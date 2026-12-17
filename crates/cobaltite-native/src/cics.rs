@@ -13,7 +13,7 @@
 use std::collections::BTreeSet;
 use std::io::Write;
 
-use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Exit, Raise, Spools, State, Stop, Store, Stores, Taken, Target, Tasks, Webs};
+use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Exit, Maps, Raise, Spools, State, Stop, Store, Stores, Taken, Target, Tasks, Webs};
 use cobaltite_description::executing::Problem;
 use cobaltite_description::given::{self, Item};
 use cobaltite_description::{Description, Does, ItemName, Value as Given};
@@ -536,6 +536,12 @@ impl Run<'_> {
                 self.assigns(c)?;
                 Ok(None)
             }
+            // The task ends, as by RETURN at link level 0, and CSPG shows the pages (dfhp320).
+            CicsCommand::SendPage if has(c, "RELEASE") => {
+                let had = self.state().message.is_some();
+                self.common_command(c)?;
+                Ok((had && self.state().paged.is_some()).then(|| self.ctx_mut().ends_task()))
+            }
             CicsCommand::Start => self.starts(c).map(|_| None),
             _ => self.common_command(c).map(|_| None),
         }
@@ -987,12 +993,13 @@ unsafe fn next_task(ctx: *mut Ctx) -> Result<Option<i32>, Problem> {
     // What the task does when it ends is not that of a command: no place of one is used.
     let all = &(*ctx).meta;
     let start = all.cics.iter().position(|m| m.command.command == CicsCommand::Start);
-    let open = || all.cics.iter().position(|m| matches!(m.command.command, CicsCommand::SpoolOpen | CicsCommand::WebSend));
+    let open = || all.cics.iter().position(|m| matches!(m.command.command, CicsCommand::SpoolOpen | CicsCommand::WebSend | CicsCommand::SendPage));
     let Some(index) = start.or_else(open) else { return Ok(None) };
     let meta = &all.cics[index];
     let mut run = Run { ctx, meta, locate: no_places, env: std::ptr::null(), index: index as u32 };
     run.ends_web()?;
     run.no_open_report("the end of the task")?;
+    run.cspg_after_task()?;
     if start.is_none() {
         return Ok(None);
     }
@@ -1018,6 +1025,18 @@ pub(crate) unsafe fn cics_commits(ctx: *mut Ctx) {
     let Some(meta) = all.cics.first() else { return };
     let mut run = Run { ctx, meta, locate: no_places, env: std::ptr::null(), index: 0 };
     run.cics_commits();
+}
+
+/// The end of the run: CSPG shows what SEND PAGE left for it, as at the end of a task.
+///
+/// # Safety
+///
+/// As for [`cbl_cics`].
+pub(crate) unsafe fn cics_ends(ctx: *mut Ctx) -> Result<(), String> {
+    let all = &(*ctx).meta;
+    let Some(meta) = all.cics.first() else { return Ok(()) };
+    let mut run = Run { ctx, meta, locate: no_places, env: std::ptr::null(), index: 0 };
+    run.cspg_after_task().map_err(text_of_problem)
 }
 
 /// The [`CicsLocate`] of what is not a command.

@@ -58,6 +58,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `mapsets` | the BMS mapsets, by their names: the path of the file of their macros, from the folder of the description, such as `S = "s.bms"`, or `{ source = "..." }` with the macros. `SEND MAP` of one of them builds the screen, see [BMS mapsets](#bms-mapsets) |
 | `screen` | the lines and columns of the terminal, DEFSCREEN of its `DEFINE TYPETERM`, `[24, 80]` if it is not there, as that page has it (HRMTRHCSDS08) |
 | `page` | the page size of `ACCUM`, PAGESIZE of the same definition, also `[24, 80]` if it is not there |
+| `paging` | for `PAGING`: `retrieve` and `purge`, the codes of the requests of CSPG, PGRET and PGPURGE of the SIT, which have no default (dfha2_sitparm_descriptions), such as `"P/"` and `"T/"`; and `ati`, whether the terminal has ATI, by which CSPG starts by itself at the end of the task (dfhp320). The requests are inputs of `input` with `text` |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -106,7 +107,7 @@ EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
 | `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, with `RRN` for relative records, and with `RBA` or `XRBA` for entry-sequenced files, but not `WRITE` to them; `TOKEN` with `READ`, `REWRITE`, `DELETE` and `UNLOCK`, not with `READNEXT` and `READPREV`. `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
-| `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ `SEND MAP` builds the screen from the macros of the mapset if the description has them ([BMS mapsets](#bms-mapsets)), else what a map looks like on the screen is not known; `ACCUM` for maps only with them, not `PAGING` |
+| `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ `SEND MAP` builds the screen from the macros of the mapset if the description has them ([BMS mapsets](#bms-mapsets)), else what a map looks like on the screen is not known; `ACCUM` and `PAGING` for maps only with them; `PURGE MESSAGE` |
 | `START`, `RETRIEVE` | ✔ also `START CHANNEL`, not `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
 | `CANCEL` | ✔ `REQID` of `START` |
@@ -257,8 +258,29 @@ macros" (dfhp3cf) and "Building the output screen" (dfhp3c3).
   command which sent it. `SEND PAGE` sends the last page and ends the message (dfhp37j); `SYNCPOINT` ends it, and its last
   page is lost (dfhp37j). `INVMPSZ` for a map wider than the page, or longer than the page while overflow is intercepted
   (dfhp4_sendmap).
-- Refused: `PAGING` and `SET` (not taken by `SEND MAP` here at all, see [todo](todo.md)), `ACCUM` without the macros
-  of the mapset, `SEND TEXT ACCUM` in a message of maps, `RETAIN` of `SEND PAGE`, `PRINT`, `ALTERNATE` (the
+- With `PAGING` on its commands the pages of the message go into temporary storage instead (dfhp4_sendmap), and
+  `SEND PAGE` completes it for CSPG (dfhp37j). The description needs `paging`. Without `RETAIN` and `RELEASE` control
+  comes back, said as the number of pages for CSPG, and when the task has ended CSPG shows the first page if the
+  terminal has ATI, else it waits for a request (dfhp320, dfha724). `RELEASE` sends the first page at once and ends
+  the task as `RETURN` at link level 0 would, with `TRANSID` for the next input; then CSPG goes on (dfhp320). `RETAIN`
+  sends the first page at once and does what CSPG does within the task (dfhp320). CSPG takes the inputs which follow
+  in `input`: with ENTER, the code of `retrieve` and `n`, `+n`, `-n`, `N`, `P`, `C` (the screen cleared, the page
+  again) or `L` retrieves a page (dfha72e); the code of `purge` and `A`, `B` or `C` purges the message, `A` with
+  DFHTP4122 (dfha72c); after that a request gets DFHTP4104, no pages (dfha7p5). Any other input deletes the message
+  (dfhp322): after the task CSPG ends there, and with `RETAIN` the program gets it by its next `RECEIVE`. With
+  `OPERPURGE` only the request to purge deletes it (dfhp4_sendpage). What CSPG does is shown below `CSPG`, or below
+  `SEND PAGE RETAIN`, each input as its key and text. `AUTOPAGE` and `NOAUTOPAGE` do nothing, as they are not for
+  3270 displays (dfhp4_sendpage). `SEND PAGE` raises `INVREQ` if the disposition changed in the message, or for
+  `TRAILER`, which a message of `SEND MAP` only cannot have (dfhp4_sendpage). `PURGE MESSAGE` deletes the message
+  which is being built, with its pages in temporary storage (dfhp4_purgemessage). `SYNCPOINT` ends it, as above.
+- Refused: `SET`, which gives the pages in the form of the page buffer of BMS (see [todo](todo.md)), `ACCUM` and
+  `PAGING` without the macros of the mapset, `PAGING` without `ACCUM`, as the pages read describe its pages only with
+  `ACCUM`; `RETAIN`, `RELEASE`, `OPERPURGE`, `AUTOPAGE` and `NOAUTOPAGE` for a message of `TERMINAL`, as dfhp320
+  describes them for `PAGING`; what no page says CSPG does: a page before the first or after the last, `N`, `P`, `C`,
+  `+n` and `-n` before a page is shown, other input with `OPERPURGE`; levels, message identifiers, `A` and `X` of
+  `retrieve` but `X` as input which is no request, `H` and `R` of `purge`, chaining and copying, which are for
+  chained, routed and printed messages; a second message of `PAGING` before CSPG showed the first; `PURGE MESSAGE`
+  without a message, of which no page says what it does; `SEND TEXT ACCUM` in a message of maps, `PRINT`, `ALTERNATE` (the
   description has only DEFSCREEN); `SAME` without `ACCUM`, as no map is before it on its page (dfhp330); a map which
   goes below the screen, which no page says what BMS does with without `ACCUM`, or which is longer than the page without
   overflow intercepted;
@@ -371,10 +393,10 @@ What this means for the commands of Cobaltite:
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
-  `TOKEN` of `READNEXT` and `READPREV`, `PAGING` of `SEND MAP`, the
+  `TOKEN` of `READNEXT` and `READPREV`, `SET` of `SEND MAP`, the
   conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
   commands such as `INQUIRE` and `SET` of resources. Of about 220 commands
-  which the pages say are supported, 78 forms are executed here. [todo.md](todo.md) has this.
+  which the pages say are supported, 79 forms are executed here. [todo.md](todo.md) has this.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
 

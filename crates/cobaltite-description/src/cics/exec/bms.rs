@@ -2,9 +2,10 @@
 
 use cobaltite_runtime::cics::{Command, Value};
 
-use super::{has, option, raised, wrong, Control, Done, Executes, Handle, Store};
+use super::{has, option, raised, wrong, Control, Done, Executes, Handle, Store, Stop};
+use crate::executing::Problem;
 use crate::cics::bms::{attribute_bits, bits, Fit, Map, Mapset, Page, Place, Placed, Screen, Symbolic};
-use crate::cics::{Entered, Input};
+use crate::cics::{Entered, Input, Paging};
 use crate::{ItemName, Value as Given};
 
 /// The flag bytes of RECEIVE MAP, which are no attribute bytes in the record of SEND MAP
@@ -66,6 +67,9 @@ pub trait Maps: Executes {
         if record.is_some() && !is_data_only && !map.fields.iter().any(|f| f.name.is_some()) {
             // "the map has no fields", with FROM and without DATAONLY (dfhp4_sendmap)
             return raised("INVREQ", 0);
+        }
+        if has(c, "PAGING") && !has(c, "ACCUM") {
+            return wrong(format!("not supported: PAGING without ACCUM, as the pages read describe the pages of PAGING only for ACCUM: {}", c.text));
         }
         if has(c, "ACCUM") {
             return self.accumulates(c, mapset, map, record.as_deref());
@@ -138,8 +142,10 @@ pub trait Maps: Executes {
         // Intercepted: HANDLE CONDITION OVERFLOW, or NOFLUSH with RESP or NOHANDLE (dfhp331).
         let is_intercepted = matches!(self.handling().now.conditions.get("OVERFLOW"), Some(Handle::Label(_))) || (has(c, "NOFLUSH") && c.handled);
         let trailer = mapset.maps.iter().filter(|m| m.is_trailer).filter_map(|m| m.size).map(|s| s.0).max().unwrap_or(0);
+        let is_paging = has(c, "PAGING");
         let state = self.state_mut();
-        let message = state.message.get_or_insert_with(|| Message::new(page_size));
+        let message = state.message.get_or_insert_with(|| Message::new(page_size, is_paging));
+        message.is_changed |= message.is_paging != is_paging;
         // Overflow processing lasts until a map which is neither header nor trailer (dfhp331).
         if !map.is_header && !map.is_trailer {
             message.is_overflowing = false;
@@ -187,51 +193,262 @@ pub trait Maps: Executes {
         }
     }
 
-    /// The page of the logical message goes to the terminal, and a new one begins: what is
-    /// shown of it.
+    /// The page of the logical message is complete, and a new one begins. With TERMINAL it goes
+    /// to the terminal: what is shown of it; with PAGING into temporary storage (dfhp37j).
     fn sends_page(&mut self) -> Done<Vec<String>> {
         let (lines, columns) = self.screen_size();
-        let old = self.state_mut().screen.take();
         let message = self.state_mut().message.as_mut().expect("there is a logical message");
         let page = std::mem::replace(&mut message.page, Page::new(message.size.0, message.size.1));
         if (page.screen.lines, page.screen.columns) != (lines, columns) {
             return wrong(format!("not supported: a page of {} lines and {} columns on a screen of {lines} and {columns}", page.screen.lines, page.screen.columns));
         }
         message.pages += 1;
-        let mut screen = match old {
-            Some(s) if !message.erases && s.lines == lines && s.columns == columns => s,
+        let cursor = message.cursor.or(message.ic).unwrap_or(0);
+        message.ic = None;
+        let (number, erases, frsets) = (message.pages, message.erases, message.frsets);
+        if message.is_paging {
+            message.stored.push((page, cursor));
+            return Ok(Vec::new());
+        }
+        Ok(self.shows_page(&page, cursor, erases, frsets, number))
+    }
+
+    /// A page goes onto the screen: what is shown of it.
+    fn shows_page(&mut self, page: &Page, cursor: usize, erases: bool, frsets: bool, number: usize) -> Vec<String> {
+        let (lines, columns) = (page.screen.lines, page.screen.columns);
+        let mut screen = match self.state_mut().screen.take() {
+            Some(s) if !erases && s.lines == lines && s.columns == columns => s,
             _ => Screen::new(lines, columns),
         };
-        if message.frsets {
+        if frsets {
             screen.reset_modified();
         }
         for (i, _) in page.written.iter().enumerate().filter(|(_, w)| **w) {
             screen.data[i] = page.screen.data[i];
             screen.attributes[i] = page.screen.attributes[i];
         }
-        screen.cursor = message.cursor.or(message.ic).unwrap_or(0);
-        let (number, cursor) = (message.pages, screen.cursor);
-        message.ic = None;
+        screen.cursor = cursor;
         let mut out = vec![format!("page {number}")];
         out.extend(screen.shown());
         out.push(format!("cursor {:02},{:02}", cursor / columns + 1, cursor % columns + 1));
         self.state_mut().screen = Some(screen);
-        Ok(out)
+        out
     }
 
-    /// SEND PAGE: the last page of the logical message goes to the terminal, and the message
-    /// ends (dfhp37j). `None` if there is no logical message of ACCUM.
+    /// SEND PAGE: the last page of the logical message is complete, and the message ends
+    /// (dfhp37j). With TERMINAL it goes to the terminal; with PAGING CSPG shows the pages
+    /// (dfhp320). `None` if there is no logical message of ACCUM.
     fn sends_last_page(&mut self, c: &Command<Self::Parts>) -> Option<Done<()>> {
-        self.state().message.as_ref()?;
-        if has(c, "RETAIN") {
-            return Some(wrong(format!("not supported: RETAIN, which is for PAGING: {}", c.text)));
+        let message = self.state().message.as_ref()?;
+        let is_paging = message.is_paging;
+        // INVREQ: the disposition changed, or TRAILER on a message of SEND MAP only
+        // (dfhp4_sendpage), which all of them are here.
+        if message.is_changed || has(c, "TRAILER") {
+            return Some(raised("INVREQ", 0));
         }
-        let out = match self.sends_page() {
-            Ok(out) => out,
-            Err(e) => return Some(Err(e)),
+        Some(self.ends_message(c, is_paging))
+    }
+
+    fn ends_message(&mut self, c: &Command<Self::Parts>, is_paging: bool) -> Done<()> {
+        for (a, b) in [("RETAIN", "RELEASE"), ("AUTOPAGE", "NOAUTOPAGE")] {
+            if has(c, a) && has(c, b) {
+                return wrong(format!("SEND PAGE has either {a} or {b}: {}", c.text));
+            }
+        }
+        if has(c, "TRANSID") && !has(c, "RELEASE") {
+            return wrong(format!("TRANSID of SEND PAGE is for RELEASE (dfhp320): {}", c.text));
+        }
+        if !is_paging {
+            if let Some(o) = ["RETAIN", "RELEASE", "OPERPURGE", "AUTOPAGE", "NOAUTOPAGE"].into_iter().find(|o| has(c, o)) {
+                return wrong(format!("not supported: {o} for a logical message of TERMINAL, as the pages read describe it for PAGING: {}", c.text));
+            }
+        }
+        let out = self.sends_page()?;
+        let message = self.state_mut().message.take().expect("there is a logical message");
+        if !is_paging {
+            return Ok(self.tells(c, &out)?);
+        }
+        if self.state().paged.is_some() {
+            return wrong(format!("not supported: a second logical message of PAGING, while CSPG has not shown the first: {}", c.text));
+        }
+        let Some(codes) = self.description().and_then(|d| d.cics.as_ref()).and_then(|c| c.paging.clone()) else {
+            return wrong(format!("PAGING needs `cics.paging` in the description, with the codes of CSPG: {}", c.text));
         };
-        self.state_mut().message = None;
-        Some(self.tells(c, &out).map_err(Into::into))
+        // AUTOPAGE and NOAUTOPAGE are not for 3270 displays (dfhp4_sendpage).
+        let mut paged = Paged { pages: message.stored, erases: message.erases, frsets: message.frsets, shown: None, operpurge: has(c, "OPERPURGE") };
+        if has(c, "RETAIN") || has(c, "RELEASE") {
+            // The first page goes to the terminal at once (dfhp320).
+            let mut out = self.shows(&mut paged, 0);
+            if has(c, "RELEASE") {
+                // The task ends, and CSPG shows the others (dfhp320).
+                self.tells(c, &out)?;
+                self.state_mut().paged = Some(paged);
+                return Ok(());
+            }
+            // RETAIN: what CSPG does, within the task, until the message is purged (dfhp320,
+            // dfhp322).
+            loop {
+                let Some(input) = self.next_input() else {
+                    self.tells(c, &out)?;
+                    return wrong(format!("SEND PAGE RETAIN waits for the operator, but the description has no more inputs: {}", c.text));
+                };
+                out.push(typed(&input));
+                match self.cspg(&mut paged, &input, &codes, &c.text)? {
+                    Request::Done(shown) => out.extend(shown),
+                    Request::Purged(shown) => {
+                        out.extend(shown);
+                        break;
+                    }
+                    Request::Other if paged.operpurge => {
+                        self.tells(c, &out)?;
+                        return wrong(format!("not supported: the input in line {}, which is no request of CSPG, with OPERPURGE, as no page says what CSPG does with it: {}", input.line, c.text));
+                    }
+                    // It deletes the message, and the program receives it (dfhp322).
+                    Request::Other => {
+                        self.gives_back_input();
+                        break;
+                    }
+                }
+            }
+            return Ok(self.tells(c, &out)?);
+        }
+        let pages = paged.pages.len();
+        self.state_mut().paged = Some(paged);
+        Ok(self.tells(c, &[format!("{pages} pages for CSPG")])?)
+    }
+
+    /// PURGE MESSAGE: the logical message is gone, with the pages in temporary storage
+    /// (dfhp4_purgemessage).
+    fn purges_message(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        if self.state_mut().message.take().is_none() {
+            return wrong(format!("not supported: PURGE MESSAGE without a logical message, which no page says what CICS does with: {}", c.text));
+        }
+        Ok(self.tells(c, &[])?)
+    }
+
+    /// The page of the message, from 0, goes onto the screen.
+    fn shows(&mut self, paged: &mut Paged, n: usize) -> Vec<String> {
+        paged.shown = Some(n);
+        let (page, cursor) = paged.pages[n].clone();
+        self.shows_page(&page, cursor, paged.erases, paged.frsets, n + 1)
+    }
+
+    /// The next input of the description, if there is one.
+    fn next_input(&mut self) -> Option<Input> {
+        let (d, taken) = self.taken()?;
+        let input = d.cics.as_ref()?.inputs.as_ref()?.get(taken.inputs).cloned()?;
+        taken.inputs += 1;
+        Some(input)
+    }
+
+    fn gives_back_input(&mut self) {
+        if let Some((_, taken)) = self.taken() {
+            taken.inputs -= 1;
+        }
+    }
+
+    /// What CSPG does with an input: a request to retrieve a page, or to purge the message
+    /// (dfha72e, dfha72c), which begins with the code of PGRET or PGPURGE, after ENTER.
+    fn cspg(&mut self, paged: &mut Paged, input: &Input, codes: &Paging, text: &str) -> Done<Request> {
+        let typed = match &input.what {
+            Entered::Text(t) if input.key.0 == "ENTER" => String::from_utf8_lossy(t).trim_end().to_string(),
+            _ => return Ok(Request::Other),
+        };
+        let line = input.line;
+        let refused = |what: &str| wrong(format!("not supported: the request {typed} of CSPG in line {line}, {what}: {text}"));
+        if let Some(rest) = typed.strip_prefix(&codes.purge) {
+            if rest.contains(',') {
+                return refused("which names a message, as there is only one");
+            }
+            return match rest {
+                // The message, and those chained to it (dfha72c); DFHTP4122 for A.
+                "A" => Ok(Request::Purged(vec!["purged".into(), "DFHTP4122".into()])),
+                "B" | "C" => Ok(Request::Purged(vec!["purged".into()])),
+                "H" | "R" => refused("which is for chained or routed messages"),
+                _ => refused("which is none of A, B, C, H and R (dfha72c)"),
+            };
+        }
+        let Some(rest) = typed.strip_prefix(&codes.retrieve) else { return Ok(Request::Other) };
+        if rest.starts_with('(') {
+            return refused("with a level, which is for chained messages");
+        }
+        if rest.contains(',') {
+            return refused("which names a message, as there is only one");
+        }
+        let last = paged.pages.len();
+        let shown = paged.shown;
+        let wanted = match (rest, shown) {
+            ("", _) => return refused("which has no operation (dfha72e)"),
+            ("X", _) => return Ok(Request::Other),
+            ("A", _) => return refused("which is for printers"),
+            ("L", _) => Some(last),
+            (_, _) if !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()) => rest.parse::<usize>().ok(),
+            (_, None) => return refused("before a page is shown, which no page says what it shows"),
+            ("N", Some(n)) => Some(n + 2),
+            ("P", Some(n)) => Some(n),
+            ("C", Some(n)) => {
+                // The screen is cleared, and the page shown again (dfha72e).
+                self.state_mut().screen = None;
+                Some(n + 1)
+            }
+            (_, Some(n)) => match (rest.as_bytes().first(), rest[1..].parse::<usize>()) {
+                (Some(b'+'), Ok(k)) if rest[1..].bytes().all(|b| b.is_ascii_digit()) => Some(n + 1 + k),
+                (Some(b'-'), Ok(k)) if rest[1..].bytes().all(|b| b.is_ascii_digit()) => (n + 1).checked_sub(k),
+                _ => return refused("which is none of n, +n, -n, N, P, C and L (dfha72e)"),
+            },
+        };
+        match wanted {
+            Some(p) if (1..=last).contains(&p) => Ok(Request::Done(self.shows(paged, p - 1))),
+            _ => refused(&format!("as the message has {last} pages, and no page says what CSPG does then")),
+        }
+    }
+
+    /// The task ended: CSPG shows the pages of a message of PAGING which SEND PAGE left, as
+    /// the inputs after the task ask (dfhp320, dfha724).
+    fn cspg_after_task(&mut self) -> Result<(), Problem> {
+        let Some(mut paged) = self.state_mut().paged.take() else { return Ok(()) };
+        let codes = self.description().and_then(|d| d.cics.as_ref()).and_then(|c| c.paging.clone()).expect("SEND PAGE looked for it");
+        let mut out = Vec::new();
+        if paged.shown.is_none() {
+            // CSPG starts by itself with ATI, else by a request of the operator (dfhp320).
+            match codes.ati {
+                Some(true) => out.extend(self.shows(&mut paged, 0)),
+                Some(false) => {}
+                None => return Err(Problem::Text("the description needs `ati` in `cics.paging`, as CSPG starts by itself at the end of the task only with ATI (dfhp320)".into())),
+            }
+        }
+        let mut is_on = true;
+        while let Some(input) = self.next_input() {
+            out.push(typed(&input));
+            if !is_on {
+                match self.cspg(&mut paged, &input, &codes, "after the task").map_err(problem)? {
+                    // No pages are waiting (dfha7p5).
+                    Request::Done(_) | Request::Purged(_) => out.push("DFHTP4104".into()),
+                    Request::Other => break,
+                }
+                continue;
+            }
+            match self.cspg(&mut paged, &input, &codes, "after the task").map_err(problem)? {
+                Request::Done(shown) => out.extend(shown),
+                Request::Purged(shown) => {
+                    out.extend(shown);
+                    is_on = false;
+                }
+                Request::Other if paged.operpurge => {
+                    return Err(Problem::Text(format!("not supported: the input in line {}, which is no request of CSPG, with OPERPURGE, as no page says what CSPG does with it", input.line)));
+                }
+                // It deletes the message (dfhp322); what comes after is for another task.
+                Request::Other => {
+                    out.push("purged".into());
+                    break;
+                }
+            }
+        }
+        writeln!(self.out(), "CSPG")?;
+        for l in out {
+            writeln!(self.out(), "    {l}")?;
+        }
+        Ok(())
     }
 
     /// RECEIVE MAP with the macros of the mapset: the fields which the input has, and those
@@ -456,14 +673,23 @@ fn write_fields(
     Ok(cursor)
 }
 
+/// A condition is not raised after the task.
+fn problem(s: Stop) -> Problem {
+    match s {
+        Stop::Problem(p) => p,
+        Stop::Raised(condition, _) => Problem::Text(format!("the condition {condition} after the task")),
+    }
+}
+
 /// A logical message of ACCUM, which begins at its first command (APG 5.3, "BMS logical
-/// messages"), with its disposition TERMINAL: its pages go to the terminal.
+/// messages"). With the disposition TERMINAL its pages go to the terminal, with PAGING into
+/// temporary storage, for CSPG (dfhp4_sendmap).
 #[derive(Clone, Debug)]
 pub struct Message {
     /// PAGESIZE of the terminal.
     pub size: (usize, usize),
     pub page: Page,
-    /// How many went to the terminal.
+    /// How many are complete.
     pub pages: usize,
     /// After OVERFLOW, until a map which is neither header nor trailer (dfhp331).
     pub is_overflowing: bool,
@@ -473,10 +699,57 @@ pub struct Message {
     pub cursor: Option<usize>,
     /// The last field with IC on the page.
     pub ic: Option<usize>,
+    /// PAGING on its first command.
+    pub is_paging: bool,
+    /// A later command had the other disposition, which SEND PAGE refuses (dfhp4_sendpage).
+    pub is_changed: bool,
+    /// The complete pages, with PAGING, and where the cursor goes on each.
+    pub stored: Vec<(Page, usize)>,
 }
 
 impl Message {
-    pub fn new(size: (usize, usize)) -> Message {
-        Message { size, page: Page::new(size.0, size.1), pages: 0, is_overflowing: false, erases: false, frsets: false, cursor: None, ic: None }
+    pub fn new(size: (usize, usize), is_paging: bool) -> Message {
+        Message {
+            size,
+            page: Page::new(size.0, size.1),
+            pages: 0,
+            is_overflowing: false,
+            erases: false,
+            frsets: false,
+            cursor: None,
+            ic: None,
+            is_paging,
+            is_changed: false,
+            stored: Vec::new(),
+        }
+    }
+}
+
+/// A logical message of PAGING which SEND PAGE completed, which CSPG shows (dfhp320, dfha724).
+#[derive(Clone, Debug)]
+pub struct Paged {
+    pub pages: Vec<(Page, usize)>,
+    pub erases: bool,
+    pub frsets: bool,
+    /// The page which is shown, from 0.
+    pub shown: Option<usize>,
+    /// OPERPURGE: only the request to purge deletes it (dfhp4_sendpage).
+    pub operpurge: bool,
+}
+
+/// What CSPG did with an input.
+pub enum Request {
+    /// It showed a page, or purged the message: what is shown.
+    Done(Vec<String>),
+    Purged(Vec<String>),
+    /// It is no request of CSPG.
+    Other,
+}
+
+/// What the operator did: the key, and what was typed.
+fn typed(input: &Input) -> String {
+    match &input.what {
+        Entered::Text(t) => format!("{} {}", input.key.0, String::from_utf8_lossy(t)),
+        _ => input.key.0.to_string(),
     }
 }

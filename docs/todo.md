@@ -576,17 +576,19 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    (`open_esql` in `crates/cobaltite-rules/src/options.rs`), of which those which change what OpenESQL itself does are
    `DATE`, `TIME`
    and their delimiters, `DETECTDATE` and `ERRORMAP` (HRDBRHSQLO03 and the pages after it).
-3. BMS mapsets: `SEND MAP`, `RECEIVE MAP` and `SEND MAP ACCUM` read the macros of `cics.mapsets` (cics.md, "BMS
-   mapsets"). Open: `PAGING` and `SET` of `SEND MAP`, `PURGE MESSAGE` and `REQID` (APG 5.3 ch. 45, pp. 829–833), and
+3. BMS mapsets: `SEND MAP`, `RECEIVE MAP`, `SEND MAP ACCUM` and `PAGING` read the macros of `cics.mapsets` (cics.md,
+   "BMS mapsets"). Open: `SET` of `SEND MAP`, `REQID` (APG 5.3 ch. 45, pp. 829–833), chained, routed and copied messages
+   of CSPG, and
    `ASSIGN MAPLINE`, `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH`, which give the last map placed, as no page found says whether
    they count from 0 or 1 (dfhp333). What the pages say:
    - `NLEOM` and `FORMFEED` of any command count for the logical message (APG 5.3, "BMS logical messages"); `REQID` is
      the same on all its commands, else `IGREQID`.
-   - `PAGING` puts the pages in temporary storage (queue REQID, `**` by default, and six digits) for CSPG, which shows
-     them as the operator asks (next, previous, a page, copy, query, purge, chaining), or `AUTOPAGE` for printers;
-     `RETAIN` shows them within the task, which becomes conversational, and `RELEASE` ends the task. The description
-     would have to give the operator's page requests. `SET` gives "a list of completed pages" with `RETPAGE`, whose
-     format is that of the internals of BMS ("the page buffer"), which no page found so far describes.
+   - `SET` gives "a list of completed pages" with `RETPAGE`. Micro Focus describes the list (fake TIOA addresses for
+     `DFHMFSET`, at most 127 entries, ending in X'FF000000') and the page buffer: 8 bytes, a length of 2, 2 more, then the
+     data stream (HCOMCMDEVEUSET, HCOMCMDEVES019, ES020, ES023). That data stream is one of the 3270, whose orders and
+     buffer addresses no page read describes.
+   - Not found for CSPG: what it does with a page before the first or after the last, and its messages other than
+     DFHTP4104 and DFHTP4122 (searched dfha724, dfha72e, dfha72c, dfha72b, dfha7p5, HRMTRHCSTX0P to 0U).
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
@@ -618,7 +620,7 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
 refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
-`TOKEN` of `READNEXT` and `READPREV` (RLS only), `PAGING` of `SEND MAP` (item 3 above), and the conversion of
+`TOKEN` of `READNEXT` and `READPREV` (RLS only), `SET` of `SEND MAP` (item 3 above), and the conversion of
 the data of containers (which needs the conversions of z/OS in the description). Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).

@@ -28,6 +28,9 @@ pub trait Terminal: Executes {
             if let Some(mapset) = self.mapset_of(c)? {
                 return self.sends_map(c, &mapset);
             }
+            if has(c, "PAGING") {
+                return wrong(format!("not supported: PAGING without the macros of the mapset in `cics.mapsets` of the description: {}", c.text));
+            }
             if has(c, "ACCUM") {
                 return wrong(format!("not supported: ACCUM without the macros of the mapset in `cics.mapsets` of the description: {}", c.text));
             }
