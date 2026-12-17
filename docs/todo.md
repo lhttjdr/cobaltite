@@ -534,11 +534,11 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   now (628 of 628), but strict mode does not go by each level: what a later version added without a new
   word is not reported at an earlier level. Make the tests of the diagrams check strict mode at each level the
   page has (and that the levels before refuse it), from the versions of the specs and the lists of changes.
-- Reserved words (◐ for 12.0 and levels 13 to 15, note ⁵): no table of their own was found; search the other
-  manuals and versions (Upgrading guides, Visual COBOL and Enterprise Developer 2.x to 12.0) for one.
-- Layouts (◐ for 2.2 Update 1, 2.2 Update 2, 2.3 and 12.0, note ⁶): the sizes of FUNCTION-POINTER,
-  EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER and SEMAPHORE-POINTER, which no manual here gives, and the
-  versions without a Language Reference.
+- Reserved words of 10.0 and 11.0: the English tables of docs.rocketsoftware.com (editions of November 2026) have
+  `CONSTANT`, `LOC`, `UTF-8`, `BOOL`, `BYTE-LENGTH`, `CODEPAGE` and `VALIDATING` (11.0 also `CONDITION-VALUE` and
+  `IGNORING`) at levels, and no `FIXED`, as 12.0 has; the Japanese ones of amc, which are taken, do not. Find out
+  which is the table that 10.0 and 11.0 shipped with (an older English edition, the release notes or the help of the
+  product), and take it (compatibility-notes.md#note-5).
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
 
 ## Execute more of COBOL

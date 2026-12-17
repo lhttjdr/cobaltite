@@ -115,7 +115,7 @@ fn directives_of_micro_focus() {
     let source = program("$SET ADDRSV \"HELLO\" \"WORLD\"", "01 X PIC X.\n01 hello PIC X.\n01 world PIC X.", "DISPLAY X");
     let r = parse(&source, mf);
     assert!(r.valid, "{:?}", r.errors);
-    assert_eq!(warnings(&r), ["hello is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24).", "world is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24)."]);
+    assert_eq!(warnings(&r), ["hello is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 12.0 (MFLEVEL 24).", "world is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 12.0 (MFLEVEL 24)."]);
     let source = program("$SET REMOVE \"HELLO\" \"WORLD\"", "01 HELLO PIC X.\n01 WORLD PIC X.", "MOVE 'A' TO HELLO\nMOVE 'B' TO WORLD");
     let r = parse(&source, mf);
     assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);

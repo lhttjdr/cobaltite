@@ -457,12 +457,22 @@ fn nchar_items() {
     // No manual tells the size of EVENT-POINTER, nor of FUNCTION-POINTER, which is only in an example
     // of JSON GENERATE which redefines a PIC S9(9) COMP-5 with one (GUID-7D25F3CC).
     // Nor of MONITOR-POINTER, MUTEX-POINTER and SEMAPHORE-POINTER, which no example passes to a library
-    // routine (mtsync of Server Express 2.2; searched on the web too, 2026-12-17).
+    // routine (mtsync of Server Express 2.2; searched on the web too, 2026-12-17). Searched again on
+    // 2026-12-18: the pages of the synchronization primitives (BKMTMTSYNCS007 to S011) and of their
+    // routines (HRCLRHCALL36, 38, 46 and 48, whose handles are USAGE POINTER) give no size; nor do the
+    // pages on pointers in 64-bit programs (HHMXCHMIXL16 and GUID-8A3FBCAA of 5.0, 8.0 and 11.0), which
+    // give only that of POINTER and PROCEDURE-POINTER, nor the Language Reference of 12.0 (MOVE,
+    // HRLHLHPDFA02; SET, HRLHLHPDFC03). So they are refused in every version.
     refused("01 E USAGE EVENT-POINTER.", "DISPLAY 'A'.", "the length of E is not known");
     refused("01 M USAGE MONITOR-POINTER.", "DISPLAY 'A'.", "the length of M is not known");
     refused("01 X USAGE MUTEX-POINTER.", "DISPLAY 'A'.", "the length of X is not known");
     refused("01 S USAGE SEMAPHORE-POINTER.", "DISPLAY 'A'.", "the length of S is not known");
     refused("01 F USAGE FUNCTION-POINTER.", "DISPLAY 'A'.", "the length of F is not known");
+    let fixed = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X USAGE MUTEX-POINTER.\n       PROCEDURE DIVISION.\n           DISPLAY 'A'.\n";
+    for syntax in ["MF:2.2U1", "MF:2.3", "MF:11.0", "MF:12.0"] {
+        let errors = lowered_at(fixed, syntax).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("the length of X is not known")), "{syntax}: {errors:?}");
+    }
 }
 
 /// HRLHLHPDF40Q: BINARY (n) takes n bytes, and those of a group are for its
