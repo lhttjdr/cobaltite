@@ -1,0 +1,45 @@
+id: lr141a
+page: 141 8.2.1 通信記述項（CD）（データコミュニケーション機能）
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X(8).
+template: 01 DN2 PIC X(8).
+template: 01 DN4 PIC X(8).
+template: 01 DN5 PIC X(8).
+template: 01 DN6 PIC X(8).
+template: 01 DN8 PIC X(8).
+template: 01 DN9 PIC X(8).
+template: 01 DN10 PIC X(8).
+template: 01 DN11 PIC X(8).
+template: 01 DN12 PIC X(8).
+template: 01 DN13 PIC X(8).
+template: 01 DN14 PIC X(8).
+template: 01 DN15 PIC X(8).
+template: 01 DN16 PIC X(8).
+template: 01 DN17 PIC X(8).
+template: 01 DN18 PIC X(8).
+template: COMMUNICATION SECTION.
+template: {}
+name: cd-name-1 | CD1
+note: 通信記述名 is cd-name, データ名 data-name; FOR, IS, KEY, SYMBOLIC, MODE and AREA of RECEIVING are drawn without an underline
+---
+CD cd-name-1
+[ FOR ] { INPUT | OUTPUT | I-O } [ FILE | STORAGE | JOURNAL | PROGRAM | COMMAND | NATIVE | HOST | REPORT ]
+[ MAP NAME [ IS ] data-name-1 ]
+[ MAPPING MODE [ IS ] data-name-2 ]
+[ STATUS [ KEY ] [ IS ] data-name-4 ]
+[ [ SYMBOLIC ] TERMINAL [ IS ] data-name-5 ]
+[ MESSAGE DATE [ IS ] data-name-8 ]
+[ MESSAGE TIME [ IS ] data-name-9 ]
+[ SYNCHRONOUS [ MODE ] [ IS ] { SYNC | ASYNC | data-name-10 } ]
+[ SWITCHING [ MODE ] [ IS ] { NORMAL | PRIOR | data-name-11 } ]
+[ NEXT TRANSACTION [ IS ] data-name-12 ]
+[ { ACTIVE { TIME | INTERVAL } | WAITING TIME } [ IS ] data-name-13 ]
+[ DETAIL [ MODE ] [ IS ] { data-name-14 } ... ]
+[ RECEIVING [ AREA ] LENGTH [ IS ] data-name-15 ]
+[ NATIVE AREA [ IS ] data-name-16 ]
+[ DESTINATION TYPE [ IS ] { PR | CRT | data-name-17 } ]
+[ TRANSFER [ MODE ] [ IS ] data-name-18 ]
+[ PAGE NAME [ IS ] data-name-6 ] "."

@@ -1,0 +1,28 @@
+id: lr135a
+page: 135 7.1.4 手続き部（報告書作成機能の拡張）, USE BEFORE REPORTING 文
+versions: 04-70
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 REPORT IS RP1.
+template: REPORT SECTION.
+template: RD RP1.
+template: 01 ID1 TYPE REPORT HEADING LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+template: PROCEDURE DIVISION.
+template: DECLARATIVES.
+template: D1 SECTION.
+template: {} .
+template: END DECLARATIVES.
+template: M1 SECTION.
+template: PN1.
+template: STOP RUN.
+name: identifier | ID1
+note: 一意名 is identifier, the name of a report group
+---
+USE BEFORE REPORTING identifier

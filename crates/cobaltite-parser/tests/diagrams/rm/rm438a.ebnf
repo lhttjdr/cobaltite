@@ -1,0 +1,7 @@
+id: rm438a
+page: 438 WRITE Statement: FROM Phrase
+versions: 12
+place: procedure
+template: WRITE R1 {}.
+---
+FROM { identifier-1 | literal-1 }

@@ -1,0 +1,28 @@
+id: lr125b
+page: 125 7.1.3 データ部（報告書作成機能の拡張）, (7) 報告集団記述項, 書き方 1
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: 01 ID2 PIC 9.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: REPORT SECTION.
+template: RD RP1.
+template: {}
+template: 01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+name: line-number-clause | LINE NUMBER IS PLUS 1
+name: next-group-clause | NEXT GROUP IS PLUS 1
+name: type-clause | TYPE IS DETAIL
+name: usage-clause | USAGE IS DISPLAY
+name: data-name | DN3
+note: データ名 is data-name, the name of the report group (general rule 1, p. 126); each clause has a page of its own, here it is one form of it
+---
+01 [ data-name ]
+[ line-number-clause ]
+[ next-group-clause ]
+type-clause
+[ usage-clause ] "."

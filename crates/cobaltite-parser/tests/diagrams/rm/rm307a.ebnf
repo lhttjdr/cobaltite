@@ -1,0 +1,7 @@
+id: rm307a
+page: 307 DISPLAY Statement (Terminal I-O): ERASE Phrase
+versions: 12
+place: procedure
+template: DISPLAY "A" WITH {}.
+---
+ERASE [ EOL | EOS ]

@@ -1,0 +1,7 @@
+id: rm383b
+page: 383 READ Statement: LOCK Phrase
+versions: 12
+place: procedure
+template: READ FN1 {}.
+---
+[ WITH ] [ NO ] LOCK

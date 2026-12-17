@@ -1,0 +1,7 @@
+id: rm426d
+page: 426 STRING Statement: NOT OVERFLOW Phrase
+versions: 12
+place: procedure
+template: STRING ID1 DELIMITED SIZE INTO ID3 {} END-STRING.
+---
+NOT [ ON ] OVERFLOW imperative-statement-2

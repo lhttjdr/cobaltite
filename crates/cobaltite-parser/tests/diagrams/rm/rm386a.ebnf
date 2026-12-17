@@ -1,0 +1,9 @@
+id: rm386a
+page: 386 RECEIVE Statement
+versions: 12
+place: procedure
+template: {}.
+also: data-division | DATA DIVISION. COMMUNICATION SECTION. CD CD1 FOR INPUT. WORKING-STORAGE SECTION. 01 ID1 PIC X(80).
+name: cd-name-1 | CD1
+---
+RECEIVE cd-name-1 { MESSAGE | SEGMENT } INTO identifier-1 [ NO DATA imperative-statement-1 ] [ [ WITH ] DATA imperative-statement-2 ] [ END-RECEIVE ]

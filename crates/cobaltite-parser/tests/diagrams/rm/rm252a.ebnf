@@ -1,0 +1,8 @@
+id: rm252a
+page: 252 ACCEPT Statement, Format 2: Accept From Implicit Definition
+versions: 12
+place: procedure
+template: {}.
+---
+ACCEPT identifier-2 FROM { CENTURY-DATE | CENTURY-DAY | DATE [ YYYYMMDD ] | DATE-AND-TIME | DATE-COMPILED | DAY [ YYYYDDD ]
+  | DAY-AND-TIME | DAY-OF-WEEK | ESCAPE [ KEY ] | EXCEPTION [ STATUS ] | TIME } [ END-ACCEPT ]

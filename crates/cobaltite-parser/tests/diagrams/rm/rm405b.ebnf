@@ -1,0 +1,7 @@
+id: rm405b
+page: 405 SET Statement, Format 2: Set Index Up/Down
+versions: 12
+place: procedure
+template: {}.
+---
+SET { { index-name-3 } ... { UP | DOWN } BY { identifier-3 | integer-2 } } ...

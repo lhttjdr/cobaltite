@@ -156,6 +156,26 @@ final class Cobol {
         }
     }
 
+    /**
+     * TRIM of ACUCOBOL-GT with a second argument: without the first character of it at the start and at the end, as
+     * TrimCharacter of cobaltite-runtime (the TRIM Function, Appendix F of extend 11.0).
+     */
+    static String trimCharacter(String text, String trimmed) {
+        if (trimmed.isEmpty()) {
+            throw new IllegalStateException("the second argument of TRIM has no character");
+        }
+        char c = trimmed.charAt(0);
+        int start = 0;
+        int end = text.length();
+        while (start < end && text.charAt(start) == c) {
+            start++;
+        }
+        while (end > start && text.charAt(end - 1) == c) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
     /** Without the spaces at the start. */
     static String trimStart(String text) {
         int start = 0;
@@ -3449,12 +3469,15 @@ final class Cobol {
             final Template data;
             /** [MF] Of a Dictionary "ofAssociations" the instances of Association which it holds, else null (cldict0r). */
             final List<Long> pairs;
+            /** [MF] Its table, as `hashing` of cobaltite-runtime. */
+            Table table;
 
-            Dictionary(boolean identity, Template keys, Template data, boolean ofAssociations) {
+            Dictionary(boolean identity, Template keys, Template data, boolean ofAssociations, Table table) {
                 this.identity = identity;
                 this.keys = keys;
                 this.data = data;
                 this.pairs = ofAssociations ? new ArrayList<>() : null;
+                this.table = table;
             }
         }
 
@@ -4729,8 +4752,30 @@ final class Cobol {
                         return giveObject(method, gives, given, madeLibrary(made, false));
                     }
                     if (library instanceof Dictionary d) {
-                        // "A new dictionary is created and returned in anewdictionary" (cldict11, cldict0w): "copyEmpty" and "add" of each entry (dictinry.cbl).
-                        Dictionary made = new Dictionary(d.identity, d.keys, d.data, d.pairs != null);
+                        // "A new dictionary is created and returned in anewdictionary" (cldict11, cldict0w): "copyEmpty" and "add" of each entry (dictinry.cbl), which
+                        // sends "hash" and "equal" to keys which have them, which is not executed here.
+                        if (!d.identity && d.keys == null) {
+                            for (long k : kept) {
+                                long key = d.pairs != null ? ((Pair) libraryOf(k)).key : k;
+                                if (key == 0 || all.get((int) key - 1).library != null) {
+                                    continue;
+                                }
+                                for (String own : new String[] {"hash", "equal"}) {
+                                    String owner = ownMethod(key, own);
+                                    if (owner != null) {
+                                        throw fail("not supported: " + q(method) + " of a Dictionary which holds a key of " + owner + ", which has a method " + q(own)
+                                                + " of its own, which \"add\" of the new dictionary sends");
+                                    }
+                                }
+                            }
+                        }
+                        int count = 0;
+                        for (long k : kept) {
+                            if (k != 0) {
+                                count++;
+                            }
+                        }
+                        Dictionary made = new Dictionary(d.identity, d.keys, d.data, d.pairs != null, copied(len, count));
                         for (long k : kept) {
                             if (made.pairs != null) {
                                 made.pairs.add(k);
@@ -4958,34 +5003,65 @@ final class Cobol {
             }
         }
 
-        /** [MF] What "deepCopy" makes, as `deep_copy` of cobaltite-runtime. */
+        /** [MF] What "deepCopy" makes, as `deep_copy` of cobaltite-runtime: the "copy" of each element written in COBOL with one of its own is asked first. */
         private static Object deepCopy(Object library, List<Long> elements, String which) {
             if (library instanceof Ordered o && o.values != null && o.sorted != null) {
                 throw fail("not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an"
                         + " OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection");
             }
             Template values = iteratedValues(library);
+            if (values != null) {
+                if (library instanceof ArrayOf) {
+                    return new ArrayOf(new ArrayList<>(elements), values);
+                }
+                if (library instanceof Ordered o) {
+                    return new Ordered(new ArrayList<>(elements), o.capacity, values, null);
+                }
+                if (library instanceof Bag) {
+                    Bag b = new Bag(values);
+                    b.elements.addAll(elements);
+                    return b;
+                }
+                return new ValueSet(new ArrayList<>(elements), null, ((ValueSet) library).identity, values);
+            }
+            String by = "\"deepCopy\" of " + which;
+            List<Long> asked = new ArrayList<>();
+            for (long e : elements) {
+                if (e != 0 && copied(which, e)) {
+                    long made = (Long) ask(e, "copy", new long[0], TAKES_OBJECT, by);
+                    if (made == 0) {
+                        throw fail("not supported: " + by + ", to which \"copy\" of " + objectForPeople(e) + " gives back null, which it adds to the copy (collectn.cbl,"
+                                + " sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as a collection holds no null element");
+                    }
+                    asked.add(made);
+                }
+            }
+            java.util.Iterator<Long> answers = asked.iterator();
             List<Long> made = new ArrayList<>();
             for (long e : elements) {
-                made.add(values != null || e == 0 ? e : copyOf(which, e));
+                made.add(e == 0 ? 0L : copyOf(e, answers));
             }
             if (library instanceof ArrayOf) {
-                return new ArrayOf(made, values);
+                return new ArrayOf(made, null);
             }
-            if (library instanceof Ordered o) {
-                return values != null ? new Ordered(made, o.capacity, values, null) : new Ordered(made, elements.size(), null);
+            if (library instanceof Ordered) {
+                return new Ordered(made, elements.size(), null);
             }
             if (library instanceof Bag) {
-                Bag b = new Bag(values);
+                Bag b = new Bag(null);
                 b.elements.addAll(made);
                 return b;
             }
             ValueSet s = (ValueSet) library;
-            return new ValueSet(made, values != null ? null : Integer.valueOf(elements.size()), s.identity, values);
+            List<Long> kept = new ArrayList<>();
+            for (long c : made) {
+                addedToSet(kept, c, "deepCopy", s.identity);
+            }
+            return new ValueSet(kept, Integer.valueOf(elements.size()), s.identity, null);
         }
 
-        /** [MF] A copy of an element of "deepCopy", as `copy_of` of cobaltite-runtime. */
-        private static long copyOf(String which, long element) {
+        /** [MF] Whether "deepCopy" asks the "copy" of an element, as `copied` of cobaltite-runtime, which refuses what it cannot copy first. */
+        private static boolean copied(String which, long element) {
             Instance o = all.get((int) element - 1);
             if (o.isGone) {
                 throw fail("\"deepCopy\" of " + which + " sends \"copy\" to an element which \"finalize\" destroyed");
@@ -4994,9 +5070,37 @@ final class Cobol {
                 throw fail(copiedWithDependents("deepCopy", which + " with " + described(element),
                         "\"deepCopy\" sends it \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1)"));
             }
+            if (o.isClass) {
+                throw fail("not supported: \"deepCopy\" of " + which + " with a class object, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of"
+                        + " Personal COBOL 1.1), as no page tells what \"copy\" of a class object makes");
+            }
+            Object l = o.library;
+            if (l == null) {
+                if (ownMethod(element, "copy") != null) {
+                    return true;
+                }
+                if (delegates.containsKey(element)) {
+                    throw fail("not supported: \"deepCopy\" of " + which + " with an object which has a delegate, which it sends \"copy\" (collectn.cbl, sequence.cbl and"
+                            + " dynarray.cbl of Personal COBOL 1.1), as no page tells whether the copy has it too");
+                }
+                return false;
+            }
+            if (l instanceof Characters c && !c.isBytes && !c.undefined || l instanceof Bag || l instanceof ValueSet || l instanceof FilenameOf) {
+                return false;
+            }
+            throw fail("not supported: \"deepCopy\" of " + which + " with " + described(element) + ", which it sends \"copy\" (collectn.cbl, sequence.cbl and"
+                    + " dynarray.cbl of Personal COBOL 1.1), as of the class library it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames,"
+                    + " whose \"copy\" the class library has");
+        }
+
+        /** [MF] A copy of an element of "deepCopy", as `copy_of` of cobaltite-runtime. */
+        private static long copyOf(long element, java.util.Iterator<Long> asked) {
+            Instance o = all.get((int) element - 1);
             Object l = o.library;
             Object copy;
-            if (l instanceof Characters c && !c.isBytes && !c.undefined) {
+            if (l == null) {
+                return ownMethod(element, "copy") != null ? asked.next() : shallowCopy(o);
+            } else if (l instanceof Characters c) {
                 copy = new Characters(c.bytes.clone(), false);
             } else if (l instanceof Bag b) {
                 Bag made = new Bag(b.values);
@@ -5004,12 +5108,8 @@ final class Cobol {
                 copy = made;
             } else if (l instanceof ValueSet s) {
                 copy = new ValueSet(new ArrayList<>(s.elements), null, s.identity, s.values);
-            } else if (l instanceof FilenameOf f) {
-                copy = new FilenameOf(f.name.clone());
             } else {
-                throw fail("not supported: \"deepCopy\" of " + which + " with " + described(element) + ", which it sends \"copy\" (collectn.cbl, sequence.cbl and"
-                        + " dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose"
-                        + " \"copy\" the class library has");
+                copy = new FilenameOf(((FilenameOf) l).name.clone());
             }
             return madeLibrary(copy, false);
         }
@@ -5091,8 +5191,9 @@ final class Cobol {
                             + " as the template: only the class Association and its clones are executed");
                 }
             }
-            sizeIn(made, arguments[arguments.length - 1]);
-            return giveObject(made, gives, given, madeLibrary(new Dictionary(identity, keys, data, ofAssociations), false));
+            // Of as many places as lnkSize (initialize of valueset.cbl).
+            Table table = new Table(sizeIn(made, arguments[arguments.length - 1]));
+            return giveObject(made, gives, given, madeLibrary(new Dictionary(identity, keys, data, ofAssociations, table), false));
         }
 
         /** [MF] The object which an argument of a method of a collection refers to, which has to be an object reference. */
@@ -5223,6 +5324,8 @@ final class Cobol {
                 return any;
             }
             String which = d.identity ? "IdentityDictionary" : "Dictionary";
+            String by = "a" + (d.identity ? "n " : " ") + which;
+            boolean hashes = !d.identity;
             List<Long> keys = new ArrayList<>();
             for (Entry e : d.entries) {
                 keys.add(e.key);
@@ -5239,9 +5342,17 @@ final class Cobol {
                 if (k == 0) {
                     throw fail("not supported: \"atPut\" with " + arguments[0].name + ", which is null, as the key");
                 }
-                int found = firstOf(keys, k, "atPut", d.identity);
+                // It grows first, before it looks for the key (dictinry.cbl).
+                if (d.table.isFull(d.entries.size())) {
+                    d.table = grownFor("atPut", d, keys, by);
+                }
+                Found place = keyPlace("atPut", d, keys, k, by);
+                int found = place.row();
                 if (found >= 0) {
                     forget(k);
+                } else if (hashes) {
+                    storable("atPut", d.table, keys, k, by);
+                    stored(d.table, place, d.entries.size());
                 }
                 long value = partIn("atPut", arguments[1], d.data);
                 if (found >= 0) {
@@ -5257,7 +5368,8 @@ final class Cobol {
                 // Raise an exception if this dictionary does not include aKey" (cldict0z).
                 Arg key = one(name, arguments);
                 long k = partIn(name, key, d.keys);
-                int found = firstOf(keys, k, name, d.identity);
+                Found place = keyPlace(name, d, keys, k, by);
+                int found = place.row();
                 if (k != 0) {
                     forget(k);
                 }
@@ -5269,6 +5381,7 @@ final class Cobol {
                     return giveBoolean("includesKey", gives, given, found >= 0, "PIC 99 COMP-5");
                 }
                 if (name.equalsIgnoreCase("removeKey")) {
+                    d.table = removed("removeKey", d.table, keys, place, false, by);
                     d.entries.remove(found);
                     return null;
                 }
@@ -5293,6 +5406,11 @@ final class Cobol {
             String which = d.identity ? "an IdentityDictionary \"ofAssociations\"" : "a Dictionary \"ofAssociations\"";
             String the = d.identity ? "IdentityDictionary" : "Dictionary";
             List<Long> pairs = d.pairs;
+            boolean hashes = !d.identity;
+            List<Long> keys = new ArrayList<>();
+            for (long q : pairs) {
+                keys.add(((Pair) libraryOf(q)).key);
+            }
             if (name.equalsIgnoreCase("add")) {
                 // "Add the association (anElement) to this dictionary. If the dictionary already contains this association then it is not added" (cldict01):
                 // dictinry.cbl of Personal COBOL 1.1 looks for it by "equal" of Intrinsic, which compares the keys (intrnsic.cbl, associtn.cbl), so
@@ -5300,14 +5418,22 @@ final class Cobol {
                 Arg e = one("add", arguments);
                 givesNothing("add", gives, given);
                 long p = pairIn("add", which, the, d, e);
-                if (!pairs.contains(p)) {
-                    long key = ((Pair) libraryOf(p)).key;
-                    if (key == 0) {
-                        throw fail("not supported: \"add\" of " + which + " with " + e.name + ", whose key is null");
+                long key = ((Pair) libraryOf(p)).key;
+                if (key == 0 && !pairs.contains(p)) {
+                    throw fail("not supported: \"add\" of " + which + " with " + e.name + ", whose key is null");
+                }
+                // It grows first, before it looks for the association, which "findElement" finds as "findKey" finds its key (dictinry.cbl, associtn.cbl).
+                if (d.table.isFull(pairs.size())) {
+                    d.table = grownFor("add", d, keys, which);
+                }
+                int i = pairs.indexOf(p);
+                Found found = i >= 0 && !hashes ? new Found(i, null) : keyPlace("add", d, keys, key, which);
+                if (found.row() < 0) {
+                    if (hashes && key != 0) {
+                        storable("add", d.table, keys, key, which);
+                        stored(d.table, found, pairs.size());
                     }
-                    if (pairWith(d, "add", key) < 0) {
-                        pairs.add(p);
-                    }
+                    pairs.add(p);
                 }
                 return null;
             }
@@ -5321,9 +5447,16 @@ final class Cobol {
                 if (k == 0) {
                     throw fail("not supported: \"atPut\" with " + arguments[0].name + ", which is null, as the key");
                 }
-                int found = pairWith(d, "atPut", k);
+                if (d.table.isFull(pairs.size())) {
+                    d.table = grownFor("atPut", d, keys, which);
+                }
+                Found place = keyPlace("atPut", d, keys, k, which);
+                int found = place.row();
                 if (found >= 0) {
                     forget(k);
+                } else if (hashes) {
+                    storable("atPut", d.table, keys, k, which);
+                    stored(d.table, place, pairs.size());
                 }
                 long value = partIn("atPut", arguments[1], d.data);
                 if (found >= 0) {
@@ -5339,7 +5472,8 @@ final class Cobol {
                 // (cldict05, cldict06, cldict02, cldict0j, cldict0z)
                 Arg key = one(name, arguments);
                 long k = partIn(name, key, d.keys);
-                int found = pairWith(d, name, k);
+                Found place = keyPlace(name, d, keys, k, which);
+                int found = place.row();
                 if (k != 0) {
                     forget(k);
                 }
@@ -5355,6 +5489,7 @@ final class Cobol {
                 }
                 if (name.equalsIgnoreCase("removeKey")) {
                     givesNothing("removeKey", gives, given);
+                    d.table = removed("removeKey", d.table, keys, place, true, which);
                     pairs.remove(found);
                     return null;
                 }
@@ -5371,18 +5506,317 @@ final class Cobol {
                 // "includes" and "remove" of ValueSet, by "equal", and so by the key; "remove" of one which is not there raises exception 12.
                 Arg e = one(name, arguments);
                 long p = pairIn(name, which, the, d, e);
-                int at = pairWith(d, name, ((Pair) libraryOf(p)).key);
+                Found place = keyPlace(name, d, keys, ((Pair) libraryOf(p)).key, which);
+                int at = place.row();
                 if (name.equalsIgnoreCase("removeAssociation")) {
                     givesNothing("removeAssociation", gives, given);
                     if (at < 0) {
                         throw raised("the " + the + " does not hold an association of the key of " + e.name + " for \"removeAssociation\"");
                     }
+                    d.table = removed("removeAssociation", d.table, keys, place, true, which);
                     pairs.remove(at);
                     return null;
                 }
                 return giveBoolean("includesAssociation", gives, given, at >= 0, "PIC 99 COMP-5");
             }
             throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
+        }
+
+        /** [MF] The capacity of a Dictionary, and the entry in each of its places while they are known, as `Table` of cobaltite-runtime (`hashing`). */
+        private static final class Table {
+            long capacity;
+            /** The index of the entry in each place which is not empty, by the place, counted from 0, or null if they are not known. */
+            java.util.TreeMap<Long, Integer> slots = new java.util.TreeMap<>();
+
+            Table(long capacity) {
+                this.capacity = capacity;
+            }
+
+            Table copy() {
+                Table t = new Table(capacity);
+                t.slots = slots == null ? null : new java.util.TreeMap<>(slots);
+                return t;
+            }
+
+            /** "multiply capacity by 7 giving growthLimit, divide 10 into growthLimit, if growthLimit <= numberelements" (dictinry.cbl). */
+            boolean isFull(int entries) {
+                return capacity * 7 / 10 <= entries;
+            }
+
+            void renumber(int row) {
+                if (slots != null) {
+                    slots.replaceAll((p, r) -> r > row ? r - 1 : r);
+                }
+            }
+        }
+
+        /** [MF] Where "findKey" found a key, as `Found` of cobaltite-runtime: the index of its entry or -1, and the place or null. */
+        private record Found(int row, Long slot) {
+        }
+
+        /** Whether a key has an "equal" and a "hash" written in COBOL. */
+        private static boolean[] ownOf(long key) {
+            Object library = all.get((int) key - 1).library;
+            if (library instanceof Value v) {
+                return new boolean[] {false, hashOf(v.template(), v.bytes()) != null};
+            }
+            if (library != null) {
+                return new boolean[] {false, false};
+            }
+            return new boolean[] {ownMethod(key, "equal") != null, ownMethod(key, "hash") != null};
+        }
+
+        /** [MF] The place where "findKey" starts to look for a key, as `start` of cobaltite-runtime. */
+        private static long startOf(long key, long capacity, String by) {
+            int hash = libraryOf(key) instanceof Value v ? hashOf(v.template(), v.bytes()) : (Integer) ask(key, "hash", new long[0], TAKES_INTEGER, by);
+            if (hash < 0) {
+                throw fail("not supported: \"hash\" of " + objectForPeople(key) + " gave back " + hash + " to " + by
+                        + ", whose remainder by the capacity, plus 1, is the place where dictinry.cbl looks, which is then not in the table, as no page tells what it does then");
+            }
+            if (capacity == 0) {
+                throw fail("not supported: " + by + " of a capacity of 0, by which dictinry.cbl divides the \"hash\" of the key, as no page tells what it does then");
+            }
+            return hash % capacity;
+        }
+
+        /** [MF] What "equal" sent to {@code receiver} with {@code other} gives back, as `equal_to` of cobaltite-runtime. */
+        private static boolean equalTo(String method, long receiver, long other, String by) {
+            if (all.get((int) receiver - 1).library != null) {
+                return areEqual(method, receiver, other);
+            }
+            if (ownMethod(receiver, "equal") == null) {
+                return receiver == other;
+            }
+            return (Boolean) ask(receiver, "equal", new long[] {other}, TAKES_FLAG, by);
+        }
+
+        /** [MF] Goes through the places from {@code start} until {@code equal} of the entry in one is true, or one is empty. */
+        private static Found probe(java.util.TreeMap<Long, Integer> slots, long capacity, long start, String by, java.util.function.IntPredicate equal) {
+            long i = start;
+            for (long n = 0; n < capacity; n++) {
+                Integer r = slots.get(i);
+                if (r == null) {
+                    return new Found(-1, i);
+                }
+                if (equal.test(r)) {
+                    return new Found(r, i);
+                }
+                i = (i + 1) % capacity;
+            }
+            throw fail("not supported: " + by + " which goes round all the " + capacity + " places of its table without an empty one or an equal key, where dictinry.cbl does not stop");
+        }
+
+        /** [MF] "findKey" of a Dictionary of object keys, which is not an IdentityDictionary, as `find_key` of cobaltite-runtime. */
+        private static Found findKey(String method, Table table, List<Long> keys, long key, String by) {
+            boolean hashes = ownOf(key)[1];
+            if (table.slots != null && hashes) {
+                long at = startOf(key, table.capacity, by);
+                return probe(table.slots, table.capacity, at, by, r -> equalTo(method, keys.get(r), key, by));
+            }
+            if (table.slots != null) {
+                for (long k : keys) {
+                    String c = ownMethod(k, "equal");
+                    if (c != null) {
+                        throw fail("not supported: " + q(method) + " of " + by + " with " + objectForPeople(key) + ", which has no \"hash\" written in COBOL, where it holds a key of " + c
+                                + ", which has an \"equal\" of its own: which keys \"findKey\" sends \"equal\" to depends on the place where it starts, of a \"hash\" of the class library,"
+                                + " for which the places are not kept, as that of Base is the object handle, which no page tells");
+                    }
+                }
+                return new Found(-1, null);
+            }
+            if (hashes) {
+                startOf(key, table.capacity, by);
+            }
+            for (int r = 0; r < keys.size(); r++) {
+                if (equalTo(method, keys.get(r), key, by)) {
+                    return new Found(r, null);
+                }
+            }
+            return new Found(-1, null);
+        }
+
+        /** [MF] Whether a key may be stored as a new entry, as `storable` of cobaltite-runtime. */
+        private static void storable(String method, Table table, List<Long> keys, long key, String by) {
+            // Intrinsic data are compared by their bytes, and so the places matter only to what "setkey" of an association does (`keySettable`).
+            if (libraryOf(key) instanceof Value) {
+                return;
+            }
+            boolean[] own = ownOf(key);
+            String what = objectForPeople(key);
+            if (own[0] && !own[1]) {
+                throw fail("not supported: " + q(method) + " of " + by + " with " + what + ", which has an \"equal\" of its own but not a \"hash\": that of Base is the object handle (base.cbl),"
+                        + " and so which keys \"findKey\" sends \"equal\" to depends on places which no page tells");
+            }
+            if (table.slots != null && !own[1] && !keys.isEmpty()) {
+                throw fail("not supported: " + q(method) + " of " + by + " with " + what + ", which has no \"hash\" written in COBOL, where it holds keys which have one: the place of " + what
+                        + " depends on a \"hash\" of the class library, for which the places are not kept, as that of Base is the object handle, which no page tells,"
+                        + " and so do the keys which \"grow\" and \"removeKey\" send \"equal\" to");
+            }
+            if (table.slots == null && own[1]) {
+                throw fail("not supported: " + q(method) + " of " + by + " with " + what + ", which has a \"hash\" written in COBOL, where it holds keys which do not: their places depend on"
+                        + " a \"hash\" of the class library, for which the places are not kept, as that of Base is the object handle, which no page tells, and so do the keys which it sends \"equal\" to");
+            }
+        }
+
+        /** [MF] Whether "setkey" or "setValue" of an association which dictionaries hold may give it this key, as `key_settable` of cobaltite-runtime. */
+        private static void keySettable(String method, Pair p, long key) {
+            for (Instance i : all) {
+                if (!(i.library instanceof Dictionary d) || d.pairs == null || i.isGone || d.pairs.stream().noneMatch(x -> libraryOf(x) == p)) {
+                    continue;
+                }
+                if (d.identity) {
+                    throw fail("not supported: " + q(method) + " of an Association which an IdentityDictionary \"ofAssociations\" holds, which then finds it by its new key in the place of"
+                            + " the old one, of a hash which idictnry.cbl makes of the object handle or of the bytes of the key, for which the places are not kept");
+                }
+                if (d.table.slots == null) {
+                    throw fail("not supported: " + q(method) + " of an Association which a Dictionary \"ofAssociations\" holds, which then finds it by its new key in the place of the old one,"
+                            + " which is not known, as the dictionary holds keys of a \"hash\" of the class library, for which the places are not kept, as that of Base is the object handle, which no page tells");
+                }
+                if (key == 0 || !ownOf(key)[1]) {
+                    throw fail("not supported: " + q(method) + " of an Association which a Dictionary \"ofAssociations\" holds with a new key whose \"hash\" is not known, by which \"findKey\""
+                            + " would look for it, as that of Base is the object handle, which no page tells");
+                }
+            }
+        }
+
+        /** [MF] The table after a key which "findKey" did not find is stored as the entry at {@code row}, as `stored` of cobaltite-runtime. */
+        private static void stored(Table table, Found found, int row) {
+            if (table.slots != null && found.slot() != null) {
+                table.slots.put(found.slot(), row);
+            } else {
+                table.slots = null;
+            }
+        }
+
+        /** [MF] How "add" of the entries again compares a key with the key in a place, as `readded` of cobaltite-runtime. */
+        private static boolean readded(String method, boolean ofAssociations, long added, long there, String by) {
+            return ofAssociations ? equalTo(method, there, added, by) : equalTo(method, added, there, by);
+        }
+
+        /** [MF] "grow" of valueset.cbl and "replaceContentsWith" of dictinry.cbl, as `grown` of cobaltite-runtime. */
+        private static Table grown(String method, Table table, List<Long> keys, boolean ofAssociations, String by) {
+            Table made = new Table((table.capacity + 5) * 2);
+            if (table.slots == null) {
+                made.slots = null;
+                return made;
+            }
+            for (int row : table.slots.values()) {
+                long key = keys.get(row);
+                long at = startOf(key, made.capacity, by);
+                Found found = probe(made.slots, made.capacity, at, by, r -> readded(method, ofAssociations, key, keys.get(r), by));
+                if (found.row() >= 0) {
+                    throw fail("not supported: " + q(method) + " of " + by + ", whose \"grow\" adds its entries again, where \"equal\" said that " + objectForPeople(key) + " and "
+                            + objectForPeople(keys.get(found.row())) + ", two keys which it holds, are equal: \"add\" then leaves one out, which no page tells");
+                }
+                made.slots.put(found.slot(), row);
+            }
+            return made;
+        }
+
+        /** [MF] The table after the entry which "findKey" found is removed: "setEmpty" and "fixCollisionsFrom" of valueset.cbl, as `removed` of cobaltite-runtime. */
+        private static Table removed(String method, Table table, List<Long> keys, Found found, boolean ofAssociations, String by) {
+            int row = found.row();
+            if (table.slots == null || found.slot() == null) {
+                if (keys.size() == 1) {
+                    return new Table(table.capacity);
+                }
+                Table t = table.copy();
+                t.renumber(row);
+                return t;
+            }
+            long capacity = table.capacity;
+            Table t = table.copy();
+            long slot = found.slot();
+            t.slots.remove(slot);
+            long i = (slot + 1) % capacity;
+            while (t.slots.get(i) != null) {
+                int r = t.slots.get(i);
+                long key = keys.get(r);
+                long at = startOf(key, capacity, by);
+                Found there = probe(t.slots, capacity, at, by, q -> readded(method, ofAssociations, key, keys.get(q), by));
+                if (there.row() >= 0 && there.row() != r) {
+                    throw fail("not supported: " + q(method) + " of " + by + ", whose \"fixCollisionsFrom\" puts its entries in their places again, where \"equal\" said that "
+                            + objectForPeople(key) + " and " + objectForPeople(keys.get(there.row())) + ", two keys which it holds, are equal: it then puts one over the other, which no page tells");
+                }
+                if (there.row() < 0 && there.slot() != i) {
+                    t.slots.put(there.slot(), r);
+                    t.slots.remove(i);
+                }
+                i = (i + 1) % capacity;
+                if (i == slot && t.slots.containsKey(i)) {
+                    throw fail("not supported: " + q(method) + " of " + by + ", whose \"fixCollisionsFrom\" goes round all its places, where valueset.cbl does not stop");
+                }
+            }
+            t.renumber(row);
+            return t;
+        }
+
+        /** [MF] The table of "copyEmpty" and "add" of each entry, in the order of the places, as `added_again` of cobaltite-runtime: the copy's rows in {@code rows}. */
+        private static Table addedAgain(String method, Table table, List<Long> keys, boolean ofAssociations, String by, List<Integer> rows) {
+            List<Integer> order = new ArrayList<>();
+            if (table.slots != null) {
+                order.addAll(table.slots.values());
+            } else {
+                for (int r = 0; r < keys.size(); r++) {
+                    order.add(r);
+                }
+            }
+            Table copy = new Table(keys.size());
+            for (int row : order) {
+                long key = keys.get(row);
+                List<Long> held = new ArrayList<>();
+                for (int r : rows) {
+                    held.add(keys.get(r));
+                }
+                if (copy.isFull(held.size())) {
+                    copy = grown(method, copy, held, ofAssociations, by);
+                }
+                Found found = new Found(-1, null);
+                if (copy.slots != null && ownOf(key)[1]) {
+                    long at = startOf(key, copy.capacity, by);
+                    found = probe(copy.slots, copy.capacity, at, by, r -> readded(method, ofAssociations, key, held.get(r), by));
+                }
+                if (found.row() >= 0) {
+                    throw fail("not supported: " + q(method) + " of " + by
+                            + ", where \"equal\" said that two keys which it holds are equal, of which \"add\" of the copy leaves one out, which no page tells");
+                }
+                storable(method, copy, held, key, by);
+                stored(copy, found, rows.size());
+                rows.add(row);
+            }
+            return copy;
+        }
+
+        /** [MF] The table of a copy of {@code count} entries by "copyEmpty" of the capacity of {@code size} entries, as `copied` of cobaltite-runtime. */
+        private static Table copied(int size, int count) {
+            Table table = new Table(size);
+            for (int n = 0; n < count; n++) {
+                if (table.isFull(n)) {
+                    table.capacity = (table.capacity + 5) * 2;
+                }
+            }
+            if (count > 0) {
+                table.slots = null;
+            }
+            return table;
+        }
+
+        /** [MF] Where a dictionary finds a key, as `key_place` of cobaltite-runtime. */
+        private static Found keyPlace(String method, Dictionary d, List<Long> keys, long key, String by) {
+            if (!d.identity && key != 0) {
+                return findKey(method, d.table, keys, key, by);
+            }
+            return new Found(firstOf(keys, key, method, d.identity), null);
+        }
+
+        /** [MF] The table of a dictionary after "grow", as `grown_for` of cobaltite-runtime. */
+        private static Table grownFor(String method, Dictionary d, List<Long> keys, String by) {
+            if (!d.identity) {
+                return grown(method, d.table, keys, d.pairs != null, by);
+            }
+            Table t = d.table.copy();
+            t.capacity = (t.capacity + 5) * 2;
+            return t;
         }
 
         /** What `toAnyDictionary` gives back for a message which it does not handle. */
@@ -5419,8 +5853,8 @@ final class Cobol {
         }
 
         /** [MF] A dictionary of the same kind and templates, with these entries or associations, as `like` in `to_any_dictionary` of cobaltite-runtime. */
-        private static Dictionary like(Dictionary d, List<Entry> entries, List<Long> pairs) {
-            Dictionary made = new Dictionary(d.identity, d.keys, d.data, d.pairs != null);
+        private static Dictionary like(Dictionary d, List<Entry> entries, List<Long> pairs, Table table) {
+            Dictionary made = new Dictionary(d.identity, d.keys, d.data, d.pairs != null, table);
             if (d.pairs != null) {
                 made.pairs.addAll(pairs);
             } else {
@@ -5488,28 +5922,48 @@ final class Cobol {
                 throw raised(the + " should not implement \"remove\"");
             }
             if (name.equalsIgnoreCase("grow")) {
-                // (cldict14)
+                // (cldict14): what it holds does not change, but its table does, of whose keys it sends "hash" and "equal" to those which have them.
                 noArguments("grow", arguments);
                 givesNothing("grow", gives, given);
+                List<Long> keys = new ArrayList<>();
+                for (long[] r : rows) {
+                    keys.add(r[0]);
+                }
+                d.table = grownFor("grow", d, keys, which);
                 return null;
             }
             if (name.equalsIgnoreCase("copy") || name.equalsIgnoreCase("basicCopy") || name.equalsIgnoreCase("deepCopy")) {
                 // (cldict0a, cldict08, cldict0d): of one "ofAssociations" "deepCopy" holds a "copy" of each association (collectn.cbl).
+                // "add" adds them to "copyEmpty" of it in the order of the places of its table (dictinry.cbl).
                 noArguments(name, arguments);
                 List<Long> pairs = d.pairs;
+                Table table = d.table.copy();
                 if (pairs != null && name.equalsIgnoreCase("deepCopy")) {
+                    List<Integer> order = new ArrayList<>();
+                    if (!d.identity) {
+                        List<Long> keys = new ArrayList<>();
+                        for (long[] r : rows) {
+                            keys.add(r[0]);
+                        }
+                        table = addedAgain("deepCopy", d.table, keys, true, which, order);
+                    } else {
+                        table = copied(pairs.size(), pairs.size());
+                        for (int r = 0; r < pairs.size(); r++) {
+                            order.add(r);
+                        }
+                    }
                     pairs = new ArrayList<>();
-                    for (long p : d.pairs) {
-                        Pair o = (Pair) libraryOf(p);
+                    for (int r : order) {
+                        Pair o = (Pair) libraryOf(d.pairs.get(r));
                         pairs.add(madeLibrary(new Pair(o.keys, o.data, o.key, o.datum), false));
                     }
                 }
-                return giveObject(name, gives, given, madeLibrary(like(d, d.entries, pairs), false));
+                return giveObject(name, gives, given, madeLibrary(like(d, d.entries, pairs, table), false));
             }
             if (name.equalsIgnoreCase("copyEmptyWithSize")) {
                 // (cldict0b)
-                sizeIn(name, one(name, arguments));
-                return giveObject(name, gives, given, madeLibrary(like(d, List.of(), List.of()), false));
+                int n = sizeIn(name, one(name, arguments));
+                return giveObject(name, gives, given, madeLibrary(like(d, List.of(), List.of(), new Table(n)), false));
             }
             if (name.equalsIgnoreCase("keys")) {
                 // (cldict0l): a ValueSet of the size of the dictionary, to which dictinry.cbl adds each key.
@@ -5652,6 +6106,12 @@ final class Cobol {
             }
             d.pairs.clear();
             d.pairs.addAll(pairs);
+            // Keys with methods written in COBOL are not compared here (`areEqual`), and so the places of the others are not known, but of none.
+            Table table = new Table(d.table.capacity);
+            if (!pairs.isEmpty()) {
+                table.slots = null;
+            }
+            d.table = table;
             return null;
         }
 
@@ -5659,7 +6119,7 @@ final class Cobol {
         private static Object toSymbolTables(String name, int gives, String given, Arg[] arguments) {
             if (!name.equalsIgnoreCase("new")) {
                 throw fail("not supported: the method " + q(name) + " of the class SymbolTable, as its pages tell only of \"new\" (clsymb04), and not what keys and data a SymbolTable which "
-                        + q(name) + " makes holds");
+                        + q(name) + " makes holds, in Server Express 2.0, 4.0 SP2 and 5.1 alike, of whose file symbtab.cbl Personal COBOL 1.1 has no source");
             }
             noArguments("new", arguments);
             return giveObject("new", gives, given, madeLibrary(new Names(false), false));
@@ -5777,23 +6237,12 @@ final class Cobol {
                 throw fail("not supported: the method " + q(name) + " of the SystemDictionary of the class library");
             }
             throw fail("not supported: the method " + q(name) + " of a SymbolTable, as its pages tell only of \"atPut\" and \"atOrNil\" of its keys, null-terminated strings"
-                    + " (clsymb01, clsymb02), and not what its other methods do with them");
+                    + " (clsymb01, clsymb02), and not what its other methods do with them, in Server Express 2.0, 4.0 SP2 and 5.1 alike, of whose file symbtab.cbl Personal COBOL 1.1 has no source");
         }
 
         private static int indexOfName(Names n, byte[] key) {
             for (int i = 0; i < n.keys.size(); i++) {
                 if (java.util.Arrays.equals(n.keys.get(i), key)) {
-                    return i;
-                }
-            }
-            return -1;
-        }
-
-        /** [MF] Where the association of a key is among those of a Dictionary "ofAssociations". */
-        private static int pairWith(Dictionary d, String method, long key) {
-            for (int i = 0; i < d.pairs.size(); i++) {
-                long k = ((Pair) libraryOf(d.pairs.get(i))).key;
-                if (equal(method, d.identity, k, key)) {
                     return i;
                 }
             }
@@ -7305,13 +7754,10 @@ final class Cobol {
                 Arg a = one(name, arguments);
                 givesNothing(name, gives, given);
                 if (setsKey) {
-                    // A Dictionary "ofAssociations" finds the associations by their keys (cldict0r).
-                    for (Instance i : all) {
-                        if (i.library instanceof Dictionary d && d.pairs != null && d.pairs.stream().anyMatch(x -> libraryOf(x) == p)) {
-                            throw fail("not supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key");
-                        }
-                    }
-                    p.key = pairPart(name, a, p.keys);
+                    // A Dictionary "ofAssociations" finds the associations by their keys (cldict0r), in the places of its table (`hashing`).
+                    long k = pairPart(name, a, p.keys);
+                    keySettable("setkey", p, k);
+                    p.key = k;
                 } else {
                     p.datum = pairPart(name, a, p.data);
                 }
@@ -7375,16 +7821,13 @@ final class Cobol {
                 }
                 Arg value = one("setValue", arguments);
                 givesNothing("setValue", gives, given);
-                for (Instance i : all) {
-                    if (i.library instanceof Dictionary d && d.pairs != null && d.pairs.stream().anyMatch(x -> libraryOf(x) == p)) {
-                        throw fail("not supported: \"setValue\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key");
-                    }
-                }
                 byte[] from = value.bytes();
                 if (from.length < ks + ds) {
                     throw fail("\"setValue\" reads " + (ks + ds) + " bytes, the size of the Association, but " + value.name + " has " + from.length + ", so it would read past its end");
                 }
-                p.key = madeLibrary(new Value(key.template(), java.util.Arrays.copyOfRange(from, 0, ks)), false);
+                long newKey = madeLibrary(new Value(key.template(), java.util.Arrays.copyOfRange(from, 0, ks)), false);
+                keySettable("setValue", p, newKey);
+                p.key = newKey;
                 p.datum = madeLibrary(new Value(datum.template(), java.util.Arrays.copyOfRange(from, ks, ks + ds)), false);
                 return null;
             }
@@ -7473,7 +7916,7 @@ final class Cobol {
             }
             if (name.equalsIgnoreCase("deepCopy")) {
                 throw fail("not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the"
-                        + " text of another method, and associtn.cbl of Personal COBOL 1.1 has no such method");
+                        + " text of another method, in Server Express 2.0, 4.0 SP2, 5.0 and 5.1 alike, and of which Personal COBOL 1.1 has no method in associtn.cbl, intrnsic.cbl or base.cbl");
             }
             throw fail("not supported: the method " + q(name) + " of an instance of Association of the class library");
         }
@@ -8469,6 +8912,9 @@ final class Cobol {
 
             /** Whether what it gives back is an object reference. */
             boolean givesObject();
+
+            /** Whether what it gives back is a number. */
+            boolean givesNumber();
 
             /** The size of the item after RETURNING, 0 without RETURNING. */
             int givenSize();
@@ -9639,6 +10085,78 @@ final class Cobol {
             return n == 1;
         }
 
+        /** [MF] What the class library takes from a method which it asks, as `Takes` of cobaltite-runtime. */
+        static final int TAKES_NOTHING = 0;
+        static final int TAKES_FLAG = 1;
+        static final int TAKES_INTEGER = 2;
+        static final int TAKES_OBJECT = 3;
+
+        /**
+         * [MF] A message which the class library sends to an object whose method is written in COBOL, with object references
+         * as its parameters, as `Host::ask` of cobaltite-runtime: a Boolean for {@code TAKES_FLAG}, an Integer for
+         * {@code TAKES_INTEGER}, a Long, 0 for null, for {@code TAKES_OBJECT}, and null for {@code TAKES_NOTHING}.
+         */
+        static Object ask(long receiver, String message, long[] passed, int takes, String by) {
+            String what = objectForPeople(receiver);
+            Instance r = all.get((int) receiver - 1);
+            if (r.isGone) {
+                throw fail(by + " sends " + q(message) + " to " + what + ", which \"finalize\" destroyed");
+            }
+            List<Kind> classes = hierarchy(r.kind);
+            for (int i = classes.size() - 1; i >= 0; i--) {
+                if (initialized.add(classes.get(i))) {
+                    classes.get(i).initialize();
+                }
+            }
+            Object m = methodOf(receiver, r, classes, message);
+            if (m == null) {
+                throw fail("not supported: " + by + " which sends " + q(message) + " to " + what + ", which has no method of it written in COBOL");
+            }
+            Entered entered = (Entered) entered(r, m);
+            if (entered.parameters() != passed.length) {
+                throw fail(by + " sends " + q(message) + " to " + what + " with " + passed.length + " parameter" + (passed.length == 1 ? "" : "s")
+                        + ", but its method has " + entered.parameters());
+            }
+            String wants = switch (takes) {
+                case TAKES_FLAG -> "1 or 0 in PIC X COMP-5";
+                case TAKES_INTEGER -> "a number in PIC S9(9) COMP-5";
+                case TAKES_OBJECT -> "an object reference";
+                default -> null;
+            };
+            if (wants != null && entered.given() == null) {
+                throw fail(q(message) + " of " + what + " gives nothing back, but " + by + " takes " + wants);
+            }
+            boolean fits = switch (takes) {
+                case TAKES_FLAG -> entered.givesByte();
+                case TAKES_INTEGER -> entered.givesNumber() && !entered.givesObject() && entered.givenSize() == 4;
+                case TAKES_OBJECT -> entered.givesObject();
+                default -> true;
+            };
+            if (!fits) {
+                throw fail(q(message) + " of " + what + " gives back " + entered.given() + ", but " + by + " takes " + wants);
+            }
+            checkAddresses(entered, passed.length, by);
+            Arg[] arguments = new Arg[passed.length];
+            for (int i = 0; i < passed.length; i++) {
+                long o = passed[i];
+                arguments[i] = new Arg(() -> o, v -> { }, "a parameter which " + by + " passes", BY_REFERENCE);
+            }
+            Object back = entered.enter(arguments);
+            return switch (takes) {
+                case TAKES_FLAG -> {
+                    long n = ((Number) back).longValue();
+                    if (n != 0 && n != 1) {
+                        throw fail("not supported: " + q(message) + " gave back " + n + " to " + by
+                                + ", which takes 1 or 0 in PIC X COMP-5, as no page tells what it does with another value");
+                    }
+                    yield n == 1;
+                }
+                case TAKES_INTEGER -> (int) ((Number) back).longValue();
+                case TAKES_OBJECT -> back == null ? 0L : (Long) back;
+                default -> null;
+            };
+        }
+
         /**
          * [MF] Whether the data {@code a} of a SortedCollection "ofValues" comes before {@code b}, by "lessThanOrEqualbyLengthValue" of the
          * template (srtdclln.cbl), as `value_comes_first` of cobaltite-runtime: characters of cobolpicx as COBOL compares them, numbers
@@ -9674,6 +10192,17 @@ final class Cobol {
                 out.add(k);
             }
             return out;
+        }
+
+        /** [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in COBOL, as the interpreter's `shallow_copy`. */
+        private static long shallowCopy(Instance object) {
+            Part[] parts = new Part[object.parts.length];
+            for (int i = 0; i < parts.length; i++) {
+                // A Part which several classes share, WITH DATA, is copied once.
+                boolean isShared = i > 0 && object.parts[i] == object.parts[i - 1];
+                parts[i] = isShared ? parts[i - 1] : object.parts[i] == null ? null : object.parts[i].copy();
+            }
+            return made(object.kind, parts, false);
         }
 
         private static long made(Kind kind, Part[] parts, boolean isClass) {
@@ -10358,13 +10887,7 @@ final class Cobol {
                     if (hasDependents(target)) {
                         throw fail("not supported: " + q(method) + " of an object which has dependents or is one, as no page tells whether the copy has them too");
                     }
-                    Part[] parts = new Part[object.parts.length];
-                    for (int i = 0; i < parts.length; i++) {
-                        // A Part which several classes share, WITH DATA, is copied once.
-                        boolean isShared = i > 0 && object.parts[i] == object.parts[i - 1];
-                        parts[i] = isShared ? parts[i - 1] : object.parts[i] == null ? null : object.parts[i].copy();
-                    }
-                    return giveObject(method, gives, given, made(kind, parts, false));
+                    return giveObject(method, gives, given, shallowCopy(object));
                 case "equal":
                     if (arguments.length != 1) {
                         throw fail("the method \"" + method + "\" has one parameter");

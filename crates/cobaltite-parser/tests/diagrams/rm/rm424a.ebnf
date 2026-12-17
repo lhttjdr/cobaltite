@@ -1,0 +1,7 @@
+id: rm424a
+page: 424 STOP Statement
+versions: 12
+place: procedure
+template: {}.
+---
+STOP { RUN [ identifier-1 | integer-1 ] | { identifier-2 | literal-1 } }

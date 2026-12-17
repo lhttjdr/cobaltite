@@ -1,0 +1,11 @@
+id: rm346a
+page: 346 MERGE Statement
+versions: 12
+place: procedure
+template: {}.
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+---
+MERGE file-name-1 { [ ON ] { ASCENDING | DESCENDING } [ KEY ] { data-name-1 } ... } ...
+[ [ COLLATING ] SEQUENCE [ IS ] alphabet-name-1 ]
+USING file-name-2 { file-name-3 } ...
+{ OUTPUT PROCEDURE [ IS ] procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] | GIVING { file-name-4 } ... }

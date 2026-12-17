@@ -194,9 +194,15 @@ impl Translator<'_> {
                 Organization::Headed if file.keyed.is_none() => format!("{size}, {}", file.smallest),
                 _ => size.to_string(),
             };
+            let allocated = match file.allocated {
+                Some(cobaltite_runtime::files::Allocated::Qsam) => ".allocatedAs(CobolFile.Allocated.QSAM)",
+                Some(cobaltite_runtime::files::Allocated::LineSequential) => ".allocatedAs(CobolFile.Allocated.LINE_SEQUENTIAL)",
+                Some(cobaltite_runtime::files::Allocated::Vsam) => ".allocatedAs(CobolFile.Allocated.VSAM)",
+                None => "",
+            };
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             let made = format!(
-                "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{status}",
+                "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{allocated}{status}",
                 quoted(assigned),
             );
             let made = match external {

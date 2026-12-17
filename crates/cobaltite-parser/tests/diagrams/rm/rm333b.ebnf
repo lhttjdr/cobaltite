@@ -1,0 +1,7 @@
+id: rm333b
+page: 333 INITIALIZE Statement: category-name
+versions: 12
+place: procedure
+template: INITIALIZE ID1 {} TO VALUE.
+---
+{| ALPHABETIC | ALPHANUMERIC | ALPHANUMERIC-EDITED | DATA-POINTER | NUMERIC | NUMERIC-EDITED |}

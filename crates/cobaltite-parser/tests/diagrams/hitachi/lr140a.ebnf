@@ -1,0 +1,17 @@
+id: lr140a
+page: 140 8.2 データ部（データコミュニケーション機能）
+versions: 04-70
+place: data-division
+name: subschema-description-entry | DB SUB1 WITHIN SCH1.
+name: file-description-entry | FD FN1. 01 R1 PIC X.
+name: data-description-entry | 01 D1 PIC X.
+name: communication-description-entry | CD CD1 FOR I-O.
+note: サブスキーマ記述項 is subschema-description-entry, ファイル記述項 file-description-entry, データ記述項 data-description-entry, 通信記述項 communication-description-entry
+---
+DATA DIVISION "."
+[ SUBSCHEMA SECTION "." [ subschema-description-entry ] ... ]
+[ FILE SECTION "." [ file-description-entry ] ... ]
+[ WORKING-STORAGE SECTION "." [ data-description-entry ] ... ]
+[ LOCAL-STORAGE SECTION "." [ data-description-entry ] ... ]
+[ LINKAGE SECTION "." [ data-description-entry ] ... ]
+[ COMMUNICATION SECTION "." [ communication-description-entry ] ... ]

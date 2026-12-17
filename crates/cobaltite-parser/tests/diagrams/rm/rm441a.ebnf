@@ -1,0 +1,8 @@
+id: rm441a
+page: 441 WRITE Statement: INVALID KEY Phrase
+versions: 12
+place: procedure
+template: WRITE R1 {} END-WRITE.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY R1.
+---
+INVALID [ KEY ] imperative-statement-1

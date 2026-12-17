@@ -1,0 +1,7 @@
+id: rm309a
+page: 309 DISPLAY Statement (Terminal I-O): MODE IS BLOCK Phrase
+versions: 12
+place: procedure
+template: DISPLAY ID1 WITH {}.
+---
+MODE [ IS ] BLOCK

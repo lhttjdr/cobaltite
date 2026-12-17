@@ -1,0 +1,7 @@
+id: rm267b
+page: 267 ACCEPT Statement (Terminal I-O): TAB Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+TAB

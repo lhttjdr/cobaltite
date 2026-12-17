@@ -1,0 +1,8 @@
+id: rm264a
+page: 264 ACCEPT Statement (Terminal I-O): LINE and POSITION Phrases
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+{ [ AT ] {| LINE [ NUMBER ] { identifier-6 | literal-5 } | { COLUMN | COL | POSITION } [ NUMBER ] { identifier-3 | literal-2 } |}
+| AT { identifier-11 | literal-9 } }

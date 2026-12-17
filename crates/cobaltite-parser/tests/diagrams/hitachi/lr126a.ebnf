@@ -1,0 +1,39 @@
+id: lr126a
+page: 126 7.1.3 データ部（報告書作成機能の拡張）, (7) 報告集団記述項, 書き方 3
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: 01 ID2 PIC 9.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: REPORT SECTION.
+template: RD RP1 CONTROL IS DN1.
+template: 01 TYPE CONTROL FOOTING DN1 LINE PLUS 1.
+template: {}
+name: line-number-clause | LINE NUMBER IS PLUS 1
+name: usage-clause | USAGE IS DISPLAY
+name: blank-when-zero-clause | BLANK WHEN ZERO
+name: column-number-clause | COLUMN NUMBER IS 1
+name: group-indicate-clause | GROUP INDICATE
+name: justified-clause | JUSTIFIED
+name: picture-clause | PIC 9
+name: source-clause | SOURCE IS ID1
+name: sum-clause | SUM ID2
+name: reset-clause | RESET ON FINAL
+name: value-clause | VALUE IS 1
+name: data-name | DN3
+note: レベル番号 is level-number, データ名 data-name; each clause has a page of its own, here it is one form of it; which clauses go together is told by general rule 2 (p. 127), not by the syntax
+---
+level-number [ data-name ]
+[ blank-when-zero-clause ]
+[ column-number-clause ]
+[ group-indicate-clause ]
+[ justified-clause ]
+[ line-number-clause ]
+picture-clause
+[ usage-clause ]
+{ source-clause | sum-clause [ reset-clause ] | value-clause } "."

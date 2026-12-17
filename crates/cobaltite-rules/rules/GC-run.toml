@@ -56,6 +56,9 @@ reports = "gnucobol"
 
 [run.files]
 assigned-name = "item-or-name"
+# Measured by hand with cobc 3.2, -std=default and ibm: the variable holds the path, and PATH(...) is a name
+# which cannot be opened (status 30).
+variable-contents = "path"
 length-of-record = "alone"
 rest-of-area = "kept"
 write-without-advancing = "same-line"

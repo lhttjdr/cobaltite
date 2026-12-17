@@ -1,0 +1,10 @@
+id: lr109a
+page: 109 6.7.1 PICTURE 句（浮動小数点形式データを扱う機能）
+versions: 04-70
+place: working-storage
+template: 01 X1 PIC {}.
+name: significand | .9999
+name: exponent | 99
+note: 仮数部 is significand, 指数部 exponent; the parts are glued into one picture string. The significand has 9 with one . or V, the exponent is 99 (rule 1, p. 109)
+---
+{ "+" | "-" } ~ significand ~ E ~ { "+" | "-" } ~ exponent

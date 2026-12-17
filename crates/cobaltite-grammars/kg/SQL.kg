@@ -47,6 +47,7 @@ def sqlStatement =
     | describeStatement
     | allocateDescriptorStatement
     | deallocateDescriptorStatement
+    | deallocatePrepareStatement
     | getDescriptorStatement
     | callStatement
     | associateLocatorsStatement
@@ -781,6 +782,9 @@ def connectStatement =
     | TO (%at (AS | USER)) [AS connectionName] USER [(%not (WITH | RETURNING | eof)) user] [password]
     | TO connectionValue [AS connectionName] [USER [(%not (WITH | RETURNING | eof)) user]] [password]
     | (%at (WITH [NO] PROMPT))
+    # [Hitachi] CONNECT AS a connection name alone: both brackets of format 1 left out (9.7.3, p. 176
+    # of 3021-3-605-60).
+    | AS connectionName
     | (user: connectionValue) [AS connectionName] [password]
       [atDatabase] [USING connectionValue]           # [Pro*COBOL E-12, E-13]
       [ALTER AUTHORIZATION connectionValue]
@@ -2059,7 +2063,7 @@ def wheneverStatement =                              # [IBM DB2 SQL Statements]
     | ( GO TO | GOTO ) [':'] hostLabel
     | STOP                                           # [Pro*COBOL E-68]
     | DO PERFORM hostLabel
-    | PERFORM hostLabel                              # [OpenESQL WHENEVER]
+    | PERFORM [':'] hostLabel                       # [OpenESQL WHENEVER]; [Hitachi] with a colon (9.6.1, pp. 171-172 of 3021-3-605-60)
     | doCall
     )
 
@@ -2246,7 +2250,8 @@ def comparison =
     )
     comparisonOp
     # [Fujitsu] The quantified predicate (8.3.9.6, p. 453 of NetCOBOL V12.2).
-    [ quantifier : (ALL | ANY) (%at '(') ]
+    # [Hitachi] SOME, a synonym of ANY (9.5.11, p. 167 of 3021-3-605-60), as in SQL-92.
+    [ quantifier : (ALL | ANY | SOME) (%at '(') ]
     # The right operand may be a bracketed expression - X > (CURRENT
     # DATE - 1 DAY).
     # The left cannot: a left parenthesis in term position is consumed as a 
@@ -2745,3 +2750,8 @@ end
 #
 # [IBM References to host variables]
 #   http://www.ibm.com/support/knowledgecenter/ssw_ibm_i_71/db2/rbafzch2host.htm
+
+# [Hitachi] DEALLOCATE PREPARE: frees what PREPARE prepared (9.8.12, p. 187 of 3021-3-605-60).
+def deallocatePrepareStatement =
+    DEALLOCATE PREPARE identifier
+end

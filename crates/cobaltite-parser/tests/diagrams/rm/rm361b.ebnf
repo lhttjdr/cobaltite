@@ -1,0 +1,7 @@
+id: rm361b
+page: 361 OPEN Statement: OUTPUT Phrase
+versions: 12
+place: procedure
+template: OPEN {}.
+---
+OUTPUT file-name-2 [ [ WITH ] LOCK ] [ [ WITH ] NO REWIND ]

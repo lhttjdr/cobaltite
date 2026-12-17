@@ -1,0 +1,7 @@
+id: rm297a
+page: 297 DELETE FILE Statement
+versions: 12
+place: procedure
+template: {}.
+---
+DELETE FILE { file-name-2 } ... [ END-DELETE ]

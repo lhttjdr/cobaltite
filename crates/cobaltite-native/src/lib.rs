@@ -1231,15 +1231,25 @@ impl Ctx {
         self.reached(Some(areas), areas.record, 0, &areas.record_reach).0
     }
 
-    fn path(&mut self, areas: &Areas) -> PathBuf {
+    /// Where the file is, or the status of OPEN if it cannot be found out, as `located` of the interpreter.
+    fn located(&mut self, file: u32, areas: &Areas) -> Result<PathBuf, files::Status> {
+        let name = self.assigned_name(areas);
+        let allocated = self.meta.files[file as usize].allocated;
+        self.described_file(&name).map_or_else(|| files::assigned_path(&name, allocated, |n| self.changed.variable(n)), Ok)
+    }
+
+    /// Where the file is, for messages: the name it is assigned to if that cannot be found out.
+    fn path(&mut self, file: u32, areas: &Areas) -> PathBuf {
+        self.located(file, areas).unwrap_or_else(|_| self.assigned_name(areas).into())
+    }
+
+    fn assigned_name(&mut self, areas: &Areas) -> String {
         let (ptr, len) = self.reached(Some(areas), areas.assigned as *mut u8, areas.assigned_length, &areas.assigned_reach);
         // SAFETY: the program gives the area of the name with its length.
         let name = unsafe { bytes(ptr, len) };
         // The name is in the characters of the run unit (8.11.1 of prnals).
         let name = cobaltite_runtime::charset::to_ascii_bytes(name);
-        let name = String::from_utf8_lossy(&name);
-        let name = name.trim_end_matches([' ', '\0']);
-        self.described_file(name).unwrap_or_else(|| files::assigned_path(name, |n| self.changed.variable(n)))
+        String::from_utf8_lossy(&name).trim_end_matches([' ', '\0']).to_string()
     }
 
     /// As `done` of the interpreter.
@@ -1266,7 +1276,7 @@ impl Ctx {
         }
         let stops = at.is_null() || connection::stops_despite_status(status, self.meta.files[file as usize].rm_file_errors);
         if stops && done.is_open && self.declared.is_none() {
-            let path = self.path(areas);
+            let path = self.path(file, areas);
             let text = files::failed_text(what, &self.meta.files[file as usize].name, &path, status);
             self.fail(&text);
         }
@@ -1384,9 +1394,12 @@ pub const EXTEND: u32 = 3;
 pub unsafe extern "C" fn cbl_open(ctx: *mut Ctx, file: u32, areas: *const Areas, mode: u32, no_rewind: bool) -> bool {
     let (ctx, areas) = (&mut *ctx, &*areas);
     let mode = [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend][mode as usize];
-    let path = ctx.path(areas);
+    let path = ctx.located(file, areas);
     ctx.check_print(file, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend));
-    let status = ctx.files[file as usize].open(&path, mode);
+    let status = match path {
+        Ok(path) => ctx.files[file as usize].open(&path, mode),
+        Err(status) => status,
+    };
     if status[0] == b'0' && ctx.meta.files[file as usize].has_linage {
         ctx.opening = Some((status, no_rewind));
         return true;
@@ -1578,7 +1591,7 @@ impl Ctx {
     /// program, as `printed` of the interpreter.
     fn printed(&mut self, file: u32, areas: &Areas, status: files::Status) {
         if status != files::OK {
-            let path = self.path(areas);
+            let path = self.path(file, areas);
             let text = files::failed_text("printing a report to", &self.meta.files[file as usize].name, &path, status);
             self.fail(&text);
         }
@@ -1920,9 +1933,13 @@ impl Ctx {
     /// Opens a file of USING or GIVING. `false` if it is left out.
     fn sort_open(&mut self, file: u32, areas: &Areas, mode: OpenMode, sort_return: &Item) -> bool {
         self.check_print(file, "SORT with", false);
-        let path = self.path(areas);
+        let path = self.located(file, areas);
         let c = &mut self.files[file as usize];
-        let status = if c.is_locked { *b"38" } else { c.opened.open(&path, mode) };
+        let status = match path {
+            _ if c.is_locked => *b"38",
+            Ok(path) => c.opened.open(&path, mode),
+            Err(status) => status,
+        };
         if status[0] != b'0' && self.rules_of(file).sorts_without_files {
             self.set_sort_return(sort_return, sorting::FAILED);
             return false;

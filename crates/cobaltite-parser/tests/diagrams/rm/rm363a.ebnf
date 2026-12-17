@@ -1,0 +1,7 @@
+id: rm363a
+page: 363 OPEN Statement: NO REWIND Phrase
+versions: 12
+place: procedure
+template: OPEN INPUT FN1 {}.
+---
+[ WITH ] NO REWIND

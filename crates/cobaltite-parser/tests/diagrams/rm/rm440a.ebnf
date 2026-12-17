@@ -1,0 +1,7 @@
+id: rm440a
+page: 440 WRITE Statement: END-OF-PAGE Phrase
+versions: 12
+place: procedure
+template: WRITE R1 {} END-WRITE.
+---
+[ AT ] { END-OF-PAGE | EOP } imperative-statement-1

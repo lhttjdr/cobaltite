@@ -1,0 +1,7 @@
+id: rm326b
+page: 326 EXIT Statement, Format 2: Exit Program
+versions: 12
+place: procedure
+template: {}.
+---
+EXIT PROGRAM

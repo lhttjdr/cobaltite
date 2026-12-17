@@ -1,0 +1,8 @@
+id: lr110a
+page: 110 6.7.3 USAGE 句（浮動小数点形式データを扱う機能）
+versions: 04-70
+place: working-storage
+template: 01 DN1 {}.
+note: IS is drawn without an underline
+---
+[ USAGE [ IS ] ] { DISPLAY | COMPUTATIONAL-1 | COMP-1 | COMPUTATIONAL-2 | COMP-2 }

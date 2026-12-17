@@ -1,0 +1,7 @@
+id: rm257a
+page: 257 ACCEPT Statement (Terminal I-O): AUTO Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+{ AUTO | AUTO-SKIP }

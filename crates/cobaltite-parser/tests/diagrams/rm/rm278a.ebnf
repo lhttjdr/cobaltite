@@ -1,0 +1,14 @@
+id: rm278a
+page: 278 ALTER Statement
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: GO TO PN2.
+template: PN2.
+template: {}.
+template: STOP RUN.
+---
+ALTER { procedure-name-1 TO [ PROCEED TO ] procedure-name-2 } ...

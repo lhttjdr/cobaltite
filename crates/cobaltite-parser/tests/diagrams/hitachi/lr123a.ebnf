@@ -1,0 +1,37 @@
+id: lr123a
+page: 123 7.1.3 データ部（報告書作成機能の拡張）, (1) ファイル記述項
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}
+template: 01 R1 PIC X(133).
+template: REPORT SECTION.
+template: RD RP1.
+template: 01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+select: SELECT FN1 ASSIGN TO "F1".
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+name: file-name | FN1
+name: block-contains-clause | BLOCK CONTAINS 2 RECORDS
+name: record-clause | RECORD CONTAINS 133 CHARACTERS
+name: code-set-clause | CODE-SET IS ALPHA1
+name: label-record-clause | LABEL RECORD IS STANDARD
+name: value-of-clause | VALUE OF FILE-ID IS "F1"
+name: data-record-clause | DATA RECORD IS R1
+name: report-clause | REPORT IS RP1
+name: recording-mode-clause | RECORDING MODE IS F
+name: global-clause | GLOBAL
+name: linage-clause | LINAGE IS 60 LINES
+note: ファイル名 is file-name; each clause has a page of its own, here it is one form of it; LINAGE is drawn but not allowed with REPORT (syntax rule, p. 123), which is not a matter of the syntax
+---
+FD file-name
+[ block-contains-clause ]
+[ record-clause ]
+[ code-set-clause ]
+[ label-record-clause ]
+[ value-of-clause ]
+[ data-record-clause ]
+report-clause
+[ recording-mode-clause ]
+[ global-clause ]
+[ linage-clause ] "."

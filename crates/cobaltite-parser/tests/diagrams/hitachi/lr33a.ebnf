@@ -1,0 +1,9 @@
+id: lr33a
+page: 33 1.2.2 文字列（日本語機能）, (a) 日本語文字定数
+versions: 04-70
+place: procedure
+template: MOVE {} TO NX1.
+also: working-storage | 01 NX1 PIC N(4).
+note: 文字 1 is any character of the Japanese character set (syntax rule 1); the quotation marks drawn are apostrophes
+---
+{ N | NC | ND } ~ apostrophe ~ { DBCS-character-1 } ... ~ apostrophe

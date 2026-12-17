@@ -62,8 +62,8 @@
 没有版本的方言，以及 `reference/` 中有关它们的资料（2026-12）：
 
 - ILE COBOL：只有 IBM i 7.3 的 Language Reference；COBOL/400 V3R0M5 是 ILE 之前的编译器。要区分版本，需要 ILE COBOL 的另一个发行版。
-- ACUCOBOL-GT：8.1.3 的 Reference Manual，以及 extend 9.0 到 10.2 的发行说明。其中编译器的变化有：.NET 组件的内联 `DISPLAY`（9.0）、带排序序列的表的 `SORT`（10.0）、用 `$` 代替 `FUNCTION`，以及函数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING` 和去除指定字符的 `TRIM`（10.2）。Cobaltite 目前都没有这些，所以版本没有可区分的内容。
-- RM/COBOL：12 的 Language Reference 和 12.14 的补充；补充中 12.01 到 12.14 的编译器条目都是修正，不改变语法，所以这里 12 是一个版本。更早版本的手册不在 `reference/` 中。
+- ACUCOBOL-GT：8.1.3 的 Reference Manual，以及 extend 9.0 到 10.2 的发行说明。其中编译器的变化有：.NET 组件的内联 `DISPLAY`（9.0）、带排序序列的表的 `SORT`（10.0）、用 `$` 代替 `FUNCTION`，以及函数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING` 和去除指定字符的 `TRIM`（10.2）。其中 Cobaltite 只有去除指定字符的 `TRIM`，按 extend 11.0 的说明执行，所以版本没有可区分的内容。
+- RM/COBOL：12 的 Language Reference 和 12.14 的补充；补充中 12.01 到 12.14 的编译器条目都是修正，不改变语法，所以这里 12 是一个版本。从 2026-12-18 起，`reference/` 里也有更早版本的手册：7.5 和 8.0 的 Language Reference、Syntax Summary 和 User's Guide，9 的第一版，10 的 10.01 readme，11 的 Supplement A，以及 12 的 User's Guide 和 12.07 到 12.13 的补充。语法图还没有按版本标记。
 - Hitachi COBOL2002：拡張仕様編的三个版次（3021-3-605-40、-50、-60，对应 04-00 到 04-70）和 3020-3-D45-Q0（01-00 到 03-05）都有变更历史，但这里的 `pdftotext` 缺少日文 CMap（poppler-data），只能取出其中的拉丁字母词：04-70 的 `STRING`、`EC-ARGUMENT-FUNCTION`、`DISPLAY-OF` 和 `NATIONAL-OF`，04-60 的 `CONVERT-CODE`。
 - NonStop COBOL：只有一本手册（862332-003，2018）。
 - GnuCOBOL：cobc 3.2 本身、3.2-dev 的手册，以及 3.2 源码中的 `NEWS`（不在 `reference/` 中），后者列出了自 OpenCOBOL 1.0 以来每个发行版的新语法。3.2 之前发行版的保留字没有资料。

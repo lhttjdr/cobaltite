@@ -68,6 +68,19 @@ Names of tables:
 
 34. Done: a database link after a table or a procedure is told apart from its name (see input.md).
 
+The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
+
+35. Strict mode (✘, note ¹⁵): no version is chosen, so what came later (the LOB statements of 8.1.5,
+    `ENABLE THREADS` of 8.1.6, and the others the manuals of each version name) is not reported for an older
+    one. Each version needs its statements from its own manual (`reference/oracle`), with tests naming the page.
+36. Reserved words (✘, note ¹⁶): the keywords of appendix B are not refused as names, as the manual's own
+    programs use some of them as host variables. Find out from all versions of the manual which words are
+    reserved where (in EXEC SQL, as host variables, as names of the program), record what was checked, and make
+    the table follow it.
+37. Running (◐, note ¹⁷): PL/SQL runs by its answer only, and some statements are refused
+    (input.md#statements-of-procobol-which-are-refused). Each refused statement: execute it by the manuals, or
+    record which manuals were checked.
+
 ## Versions of dialects
 
 How it works and the sources are in [dialect-versions.md](dialect-versions.md).
@@ -93,7 +106,8 @@ Open:
    migration guide are not in `reference/` (listed there as not found).
 5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL (after Micro Focus); what `reference/`
    has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the features of
-   extend 9.0 to 10.2 themselves; RM/COBOL manuals before 12; the Japanese text of the Hitachi
+   extend 9.0 to 10.2 themselves; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
+   `reference/` has since 2026-12-18; the Japanese text of the Hitachi
    change histories (poppler-data, or the HTML manuals); a NonStop manual of another release;
    for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.
 6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
@@ -507,6 +521,21 @@ Before turning it into an error (or a warning that strict mode makes an error), 
 golden programs (`COBALTITE_GOLDEN=full`) with the water reported, and look at each program which has some: a program
 which compiles with its compiler and has water is a gap of the grammar to close first, not a case for the recovery.
 
+The cells of Micro Focus in the version table of compatibility.md which are not ✔:
+
+- Strict mode (◐ for every version, note ⁴ and compatibility-notes.md#note-4): the diagrams are specifications
+  now (628 of 628), but strict mode does not go by each level: what a later version added without a new
+  word is not reported at an earlier level. Make the tests of the diagrams check strict mode at each level the
+  page has (and that the levels before refuse it), from the versions of the specs and the lists of changes.
+- Reserved words (◐ for 12.0 and levels 13 to 15, note ⁵): no table of their own was found; search the other
+  manuals and versions (Upgrading guides, Visual COBOL and Enterprise Developer 2.x to 12.0) for one.
+- Layouts (◐ for 2.2 Update 1, 2.2 Update 2, 2.3 and 12.0, note ⁶): the sizes of FUNCTION-POINTER,
+  EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER and SEMAPHORE-POINTER, which no manual here gives, and the
+  versions without a Language Reference.
+- Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
+- Water: the `-->` recovery of the ENVIRONMENT DIVISION and of FD and SD (above) takes any clause it does not know
+  without an error; turn it into an error after the COBOL 85 test suite and the golden programs show no water.
+
 ## Execute more of COBOL
 
 **Micro Focus comes first.** What is still not known of how it executes programs, after all the manuals here were
@@ -521,10 +550,45 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. Intrinsic functions are executed by the dialect: only those which its manual has, by the version or
    level for IBM, Micro Focus and ISO (`OF_IBM`, `OF_MF` and `functions_of` in `crates/cobaltite-ir/src/functions.rs`, see
-   [compatibility.md](compatibility.md)). Open: the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM; those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009); the `TRIM` of ACUCOBOL-GT with its second argument, the character to trim (Appendix F of extend 11.0).
+   [compatibility.md](compatibility.md)). Open: the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM; those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009).
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).
+2. RM/COBOL, after the items of Micro Focus and Pro*COBOL. What the Language Reference of RM/COBOL 12 has but
+   lowering refuses, found on 2026-12-18 by lowering the 2633 programs which its syntax diagrams make
+   (`crates/cobaltite-parser/tests/diagrams/rm`) as `--dialect RM` does. Clauses which lowering passes over
+   without a word are not in it. 25 items in 7 groups:
+   - A. (1) The communication module: CD (pp. 151–152), `DISABLE` and `ENABLE` (pp. 298–299, 318–319), `PURGE`,
+     `RECEIVE` (pp. 386–388), `SEND` (p. 401). `--dialect RM` takes the rules of Micro Focus
+     (`apps/cobaltite-cli/src/main.rs`), whose `run.communication` has no such module. The forms of RM of
+     `DISABLE` and `ENABLE` (`INPUT [TERMINAL]`, `I-O TERMINAL`, `OUTPUT`, `TERMINAL`, `[WITH] KEY`) are not
+     supported either.
+   - B. Identifiers: (2) `ADDRESS IN` (p. 14; also `SET`, p. 406); (3) `COUNT`, `COUNT-MAX`, `COUNT-MIN` (p. 14);
+     (4) `HIGHEST-VALUE`, `LOWEST-VALUE` (pp. 15, 17); (5) `INITIAL-VALUE` (p. 16); (6) `LENGTH IN` (p. 17; also
+     `SET`, p. 406); (7) `MAX-VALUE`, `MIN-VALUE` (pp. 19–20); (8) `PROCEDURE-NAME` and `PROGRAM-ID` (p. 21);
+     (9) the special register `WHEN-COMPILED` (p. 22); (10) symbolic characters as literals, also after `ALL`
+     (p. 26). Lowering has no symbolic characters at all, for any dialect.
+   - C. Conditions: (11) `LIKE` (pp. 207, 210), also in `START ... WHILE` (p. 420).
+   - D. The header of the procedure division: (12) `PROCEDURE DIVISION GIVING` (pp. 189, 192); (13) a program
+     with `USE` needs `run.files.declaratives-after-close`, which the rules of Micro Focus do not have.
+   - E. `ACCEPT` and `DISPLAY`: (14) `ACCEPT FROM CENTURY-DATE`, `CENTURY-DAY`, `DATE-AND-TIME`,
+     `DATE-COMPILED`, `DAY-AND-TIME`, `ESCAPE [KEY]`, `EXCEPTION [STATUS]` (p. 252); (15) the phrases of the
+     terminal formats, which are `UNIT`, `CONTROL`, `CONVERT`, `CURSOR`, `ECHO`, `ERASE`, `NO BEEP`, `OFF`,
+     `PROMPT CHARACTER`, `TAB` and `SIZE`, with several items in one statement, and a position with a
+     line but no column or a column but no line (pp. 255–267, 303–312); (16) of the screen section
+     `BLANK REMAINDER`, the colour names of `BACKGROUND` and `FOREGROUND`, `SIGN` and `ERASE SCREEN`
+     (pp. 164–176).
+   - F. Files: (17) `DELETE FILE` (p. 297); (18) `OPEN` with `EXCLUSIVE`, `LOCK` and `REVERSED` (pp. 358–362);
+     (19) `READ` with `LOCK`, `NO LOCK` and `PREVIOUS` (pp. 379, 383); (20) `START` with `KEY FIRST` and
+     `KEY LAST`, and `SIZE` (pp. 416, 419); (21) `WRITE ... TO LINE` (pp. 436, 439).
+   - G. Other statements: (22) `ENTER ASSEMBLER` (p. 321); (23) `INITIALIZE` with `ALL` or a category
+     `TO VALUE`, `DEFAULT` and `WITH FILLER` (p. 333); (24) `INSPECT ... TRAILING` (pp. 337–338); (25) `STOP`
+     with an identifier, and `STOP RUN` with a value (p. 424).
+
+   In this order: first rules of RM's own run time, or which of those of Micro Focus it keeps (A and D wait
+   for that); then what does not need the terminal (B, C, D, 14, 17, 20, 22 to 25); the terminal, the
+   screen section and locks (15, 16, 18, 19, 21) last, after the rules of execution are looked for in
+   the manual, as for some of them it gives only the syntax.
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
@@ -575,8 +639,8 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 | Classes | Why they are refused |
 |---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Executed or refused as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1 (srtdclln.cbl for the order of a SortedCollection). Waiting: `deepCopy` of elements written in COBOL, which needs `copy` sent from the library to methods written in COBOL. |
-| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | Executed as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1. Waiting: `display`, and the iterators, `data` and `associations` of more than one entry and `keyAtData` of data held more than once, which need the order of the entries, that of a table of the hashes of the keys (dictinry.cbl); `setkey` and `setValue` of an association which a dictionary holds; keys with an `equal` or `hash` of their own, which need methods written in COBOL to be invoked from the library; `deepCopy` of Association, whose page has the text of another method; the methods of SymbolTable other than `new`, `atPut` and `atOrNil`, whose pages do not tell what they do with its keys. |
+| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Executed or refused as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1 (srtdclln.cbl for the order of a SortedCollection). |
+| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | Executed as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1. Waiting: `display`, and the iterators, `data` and `associations` of more than one entry and `keyAtData` of data held more than once, which need the order of the entries, that of a table of the hashes of the keys (dictinry.cbl), which the pages call non-ordered. |
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services.

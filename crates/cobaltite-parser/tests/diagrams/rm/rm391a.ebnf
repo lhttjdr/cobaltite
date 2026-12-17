@@ -1,0 +1,7 @@
+id: rm391a
+page: 391 RETURN Statement
+versions: 12
+place: procedure
+template: {}.
+---
+RETURN file-name-1 [ RECORD ] [ INTO identifier-1 ] [ [ AT ] END imperative-statement-1 ] [ NOT [ AT ] END imperative-statement-2 ] [ END-RETURN ]

@@ -1,0 +1,8 @@
+id: rm251a
+page: 251 Procedure Division Statements: statements connected by THEN
+versions: 12
+place: procedure
+template: {}.
+name: conditional-statement-1 | IF ID1 = 1 DISPLAY "C"
+---
+{ imperative-statement-1 [ THEN ] } ... { imperative-statement-2 | conditional-statement-1 }

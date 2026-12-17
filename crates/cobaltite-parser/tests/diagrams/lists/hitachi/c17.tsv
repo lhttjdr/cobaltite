@@ -1,0 +1,9 @@
+# Chapter 17. CSV ファイル入出力機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr328a	328	17.2.1 環境部（CSV ファイル入出力機能）	syntax	04-70
+lr329a	329	17.2.2 データ部（CSV ファイル入出力機能）	syntax	04-70
+lr330a	330	17.2.3 手続き部（CSV ファイル入出力機能）	syntax	04-70
+lr331a	331	17.2.3 手続き部（CSV ファイル入出力機能）	syntax	04-70
+lr334a	334	17.3.1 環境部（SPECIAL-NAMES）（CSV ファイル入出力機能）	syntax	04-70
+lr334b	334	17.3.2 手続き部（CSV ファイル入出力機能）	syntax	04-70
+lr335a	335	17.3.2 手続き部（CSV ファイル入出力機能）	syntax	04-70

@@ -1,0 +1,11 @@
+id: lr206a
+page: 206 12.2.1 画面節（SCREEN SECTION）
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: {}
+name: screen-description-entry | 01 S1 LINE 1 COLUMN 1 VALUE "A".
+note: 画面記述項 is screen-description-entry, written as one entry with its period
+---
+SCREEN SECTION "."
+[ screen-description-entry ] ...

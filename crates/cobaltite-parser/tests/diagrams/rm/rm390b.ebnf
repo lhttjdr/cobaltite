@@ -1,0 +1,7 @@
+id: rm390b
+page: 390 RELEASE Statement: FROM Phrase
+versions: 12
+place: procedure
+template: RELEASE R1 {}.
+---
+FROM { identifier-1 | literal-1 }

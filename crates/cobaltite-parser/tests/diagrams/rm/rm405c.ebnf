@@ -1,0 +1,8 @@
+id: rm405c
+page: 405 SET Statement, Format 3: Set Switch On/Off
+versions: 12
+place: procedure
+template: {}.
+also: special-names | SWITCH-1 IS MN1.
+---
+SET { { mnemonic-name-1 } ... TO { ON | OFF } } ...

@@ -1,0 +1,8 @@
+id: rm419a
+page: 419 START Statement: SIZE Phrase
+versions: 12
+place: procedure
+template: START FN1 KEY IS = R1 {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY R1.
+---
+[ WITH ] SIZE { identifier-1 | integer-1 }

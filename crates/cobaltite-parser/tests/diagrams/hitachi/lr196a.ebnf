@@ -1,0 +1,18 @@
+id: lr196a
+page: 196 11.1.1 通信記述項（CD）（通信節による画面機能）
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X(8). 01 DN2 PIC X. 01 DN3 PIC X. 01 DN4 PIC X(5). 01 DN5 PIC X(8).
+template: COMMUNICATION SECTION.
+template: {}
+name: cd-name-1 | CD1
+note: 通信記述名 is cd-name, データ名 data-name; FOR, IS, KEY and SYMBOLIC are drawn without an underline
+---
+CD cd-name-1 [ FOR ] { OUTPUT | I-O } WS
+MAP NAME [ IS ] data-name-1
+[ MAPPING MODE [ IS ] data-name-2 ]
+[ DATA ABSENCE CODE [ IS ] data-name-3 ]
+[ STATUS [ KEY ] [ IS ] data-name-4 ]
+[ [ SYMBOLIC ] TERMINAL [ IS ] data-name-5 ] "."

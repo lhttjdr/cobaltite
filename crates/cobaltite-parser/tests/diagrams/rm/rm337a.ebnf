@@ -1,0 +1,9 @@
+id: rm337a
+page: 337 INSPECT Statement, Format 1: Inspect…Tallying
+versions: 12
+place: procedure
+template: {}.
+---
+INSPECT identifier-1 TALLYING
+{ identifier-2 FOR { CHARACTERS [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ...
+                   | { ALL | LEADING | TRAILING | FIRST } { { identifier-3 | literal-1 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ... } ... } ... } ...

@@ -158,6 +158,7 @@ fn callbacks() {
 #[test]
 fn sorted_collection() {
     check("oo-sorted", fixture("oo-sorted-mf"));
+    check("oo-dictkeys", fixture("oo-dictkeys-mf"));
 }
 
 /// The methods of the sequenced collections which look for elements: "firstIndexOf",
@@ -231,6 +232,33 @@ fn collection_pages() {
 #[test]
 fn whole_collections() {
     check("oo-collection-deep", fixture("oo-collection-deep-mf"));
+}
+
+/// Items of the OBJECT-STORAGE of SELF passed to a method of another object of the same class
+/// (HRLHLHPDF90D), as `micro_focus_object_storage_passed_to_another_object` of the interpreter.
+#[test]
+fn object_storage_passed_to_another_object() {
+    check("oo-object-storage-arguments", fixture("oo-object-storage-arguments-mf"));
+}
+
+/// "deepCopy" (clcoll0g, clseqn0a, cldyar0h) of elements written in COBOL, which it sends "copy"
+/// (collectn.cbl, sequence.cbl and dynarray.cbl): their own, or "copy" of Base (clbase0d); and a
+/// "copy" which gives back null, a class object and an object with a delegate, which fail, as in
+/// `micro_focus_deep_copy_of_objects_written_in_cobol` of the interpreter.
+#[test]
+fn deep_copy_of_objects_written_in_cobol() {
+    let source = fixture("oo-deep-copy-mf");
+    check("oo-deep-copy", source.clone());
+    let plain = "    MOVE 20 TO K\n    INVOKE Plain \"new\" RETURNING A\n    INVOKE A \"setKey\" USING K\n";
+    let changed = [
+        source.replace("    INVOKE Item \"new\" RETURNING R\n    INVOKE R \"setKey\" USING Key\n", "    SET R TO NULL\n"),
+        source.replace(plain, "    INVOKE Plain \"new\" RETURNING A\n    INVOKE A \"class\" RETURNING A\n"),
+        source.replace(plain, &format!("{plain}    INVOKE Plain \"new\" RETURNING B\n    INVOKE A \"setDelegate\" USING B\n")),
+    ];
+    for (n, s) in changed.into_iter().enumerate() {
+        assert_ne!(s, source);
+        check(&format!("oo-deep-copy-refused{n}"), s);
+    }
 }
 
 /// A method of the class library which gives back a number to an item of OBJECT-STORAGE of an

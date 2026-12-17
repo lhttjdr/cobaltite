@@ -1,0 +1,9 @@
+id: rm378a
+page: 378 PURGE Statement
+versions: 12
+place: procedure
+template: {}.
+also: data-division | DATA DIVISION. COMMUNICATION SECTION. CD CD1 FOR OUTPUT.
+name: cd-name-1 | CD1
+---
+PURGE cd-name-1

@@ -1,0 +1,7 @@
+id: rm283d
+page: 283 CALL Statement: NOT EXCEPTION Phrase
+versions: 12
+place: procedure
+template: CALL "P2" {} END-CALL.
+---
+NOT [ ON ] EXCEPTION imperative-statement-2
