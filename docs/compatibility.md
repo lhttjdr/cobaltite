@@ -1339,6 +1339,16 @@ COBOL 4.0 (GUID-FC9A4AF5), which is about the XML Extensions and not this syntax
 GENERATE element name beginning "xml" underscore prefix community knowledge base` and `Micro Focus "XML GENERATE" "WITH
 ATTRIBUTES" all subordinate items attributes element self-closing "/>" Visual COBOL` found nothing of Micro Focus.
 
+Searched again on 2026-12-17, also without an answer: the same pages of Enterprise Developer and Visual COBOL 2.1, 2.2, 2.2
+Update 1, 2.2 Update 2 and 2.3 (ED21 to ED23 on amc.rocketsoftware.co.jp, also under `reference/micro-focus`), which
+have the words of 3.0 to 11.0, with no page `GUID-958A71F1`; Net Express 5.1 WS1 and 6.0 and Server Express 5.1 and
+6.0, of which only a few pages are in the Wayback Machine and none of `XML GENERATE` or `XML PARSE`; and on the web
+`"XML GENERATE" Micro Focus "hex." element output example community` and `Micro Focus COBOL "XML PARSE" XMLSS "&amp;"
+entity reference CONTENT-CHARACTERS native knowledge base`, which found the pages above, IBM (APAR PM71757 on `hex.` in
+end tags, of IBM only) and guides which are not of Micro Focus. The page of Enterprise Developer 7.0 at microfocus.com
+refuses clients like this one (444); its Japanese copy here was read. So the refusals stay, each pinned by the test
+`xml_of_micro_focus`.
+
 ### Object-oriented COBOL of IBM
 
 For IBM, classes and methods written in COBOL are executed as the Language Reference and the
