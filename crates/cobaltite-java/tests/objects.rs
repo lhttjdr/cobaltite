@@ -1381,6 +1381,13 @@ fn iterators_of_dictionaries_as_in_the_interpreter() {
         format!("{associations}{}INVOKE E \"associationsDo\" USING M\nINVOKE E \"associationsDoWithOutCopy\" USING M\n{}INVOKE E \"do\" USING M\n\
                  {}INVOKE E \"select\" USING M RETURNING F\nINVOKE F \"includesAssociation\" USING A RETURNING R\nDISPLAY R\nINVOKE F \"associationAt\" USING K RETURNING P\nIF P = A DISPLAY \"same\" END-IF", callback("held"), callback("show"), callback("big")),
         format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")),
+        format!("MOVE \"xyz\" TO K\nMOVE 7 TO V\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")),
+        format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"keysdo\" USING M", callback("name")),
+        format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"keysAndDatado\" USING M", callback("pair")),
+        format!("{associations}MOVE \"xyz\" TO K\nINVOKE C \"keyData\" USING K V RETURNING A\nINVOKE E \"add\" USING A\n{}INVOKE E \"associationsDo\" USING M", callback("held")),
+        format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M\nINVOKE D \"doWithOutCopy\" USING M\n\
+                 {}INVOKE D \"select\" USING M RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L\nINVOKE D \"reject\" USING M RETURNING F\nINVOKE F \"isEmpty\" RETURNING R\nDISPLAY R\n\
+                 INVOKE D \"data\" RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L", callback("show"), callback("big")),
         format!("{}INVOKE D \"associationsDo\" USING M", callback("held")),
         format!("{}INVOKE D \"reverseDo\" USING M", callback("show")),
         format!("INVOKE IdentityDictionary \"ofValues\" USING C N RETURNING E\n{}INVOKE E \"collect\" USING M RETURNING F", callback("big")),
@@ -1388,6 +1395,28 @@ fn iterators_of_dictionaries_as_in_the_interpreter() {
     ];
     let runs: Vec<&str> = runs.iter().map(String::as_str).collect();
     check_runs("oo-dictionary-iterators", client, &[doer], &runs);
+}
+
+/// What depends on the order of the entries of a Dictionary, executed where it cannot be seen and
+/// refused where it could be, as `micro_focus_order_of_dictionaries` of the interpreter.
+#[test]
+fn order_of_dictionaries() {
+    let source = fixture("oo-dictionary-order-mf");
+    check("oo-dictionary-order", source.clone());
+    let second = "    MOVE \"xyz\" TO K\n";
+    let data = "    INVOKE D \"data\" RETURNING E\n";
+    let changed = [
+        source.replace(second, &format!("{second}    MOVE \"two\" TO V\n")),
+        source.replace(second, &format!("{second}    MOVE \"two\" TO V\n    INVOKE D \"atPut\" USING K V\n    INVOKE D \"display\"\n")),
+        source.replace(data, "    INVOKE D \"displayKeysAndData\"\n"),
+        source.replace("USING O \"yes\"", "USING O \"once\""),
+        source.replace(data, "    INVOKE D \"keyAtData\" USING V RETURNING K\n"),
+        source.replace("    INVOKE D \"atPut\" USING K V\n    INVOKE D \"display\"\n", "    INVOKE Dictionary \"ofValues\" USING Association N RETURNING E\n    INVOKE E \"atPut\" USING O O\n    INVOKE E \"display\"\n"),
+    ];
+    for (n, s) in changed.into_iter().enumerate() {
+        assert_ne!(s, source);
+        check(&format!("oo-dictionary-order-refused{n}"), s);
+    }
 }
 
 /// Rules of Micro Focus with those of the TOML `run`.

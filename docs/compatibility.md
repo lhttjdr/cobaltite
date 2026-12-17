@@ -1557,9 +1557,14 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   object (cldict0k, cldict0o), which raise an exception for data which it does not hold;
   `atOrNil` of a key which it does not hold gives low-values for intrinsic data (cldict06);
   `keys`, a ValueSet of the keys of the size of the dictionary (cldict0l); `data` and
-  `associations` of a dictionary of one entry or none, an OrderedCollection (cldict0c, cldict03;
-  of one "ofValues" `associations` is refused, as dictinry.cbl makes values of the template of the
-  associations); `copy` and `basicCopy`, a shallow copy (cldict0a, cldict08); `deepCopy`, a shallow
+  `associations` of a dictionary of one entry or none, and `data` of entries whose data are all
+  the same, an OrderedCollection (cldict0c, cldict03; of one "ofValues" `associations` is refused,
+  as dictinry.cbl makes values of the template of the associations); `display` and
+  `displayKeysAndData` (clcoll0i, clcoll0j) of a dictionary of one entry or none, or of entries
+  which all show the same: "(", then for each entry the data, or the key, "->" and the data, each
+  shown by its `display` (a CharacterArray, a ByteArray or cobolpicx data as its characters, null
+  as "nil", clnill05), and a space, then ")", without ending the line, as collectn.cbl and
+  dictinry.cbl do; `copy` and `basicCopy`, a shallow copy (cldict0a, cldict08); `deepCopy`, a shallow
   copy of key, data pairs and of one "ofAssociations" a copy of each association (cldict0d,
   collectn.cbl); `copyEmptyWithSize` (cldict0b); `grow` (cldict14); `deepFinalizeWithDepth` of a
   depth of 1 or more, which finalizes the associations, or the keys and data which are objects,
@@ -1781,10 +1786,16 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   each an object reference or the data of its template; `select` and `reject` give back a new
   dictionary of the same kind with the entries kept (cldict11, cldict0w), the same associations of
   one "ofAssociations"; `associationsDo` and `associationsDoWithOutCopy` pass the associations of
-  a dictionary "ofAssociations" (cldict04, cldict12). Interpreter, compiled programs and Java
-  alike. Refused: a dictionary of more than one entry, as a Dictionary is a ValueSet, which
+  a dictionary "ofAssociations" (cldict04, cldict12). Of more than one entry whose data are all
+  the same, `do` and `doWithOutCopy` too, and `select` and `reject` when the method gives back the
+  same for all, as no order can be seen in what they pass and give back. Interpreter, compiled
+  programs and Java alike (tests `micro_focus_iterators_of_dictionaries` and
+  `micro_focus_order_of_dictionaries`, and `oo-dictiter-mf` and `oo-dictionary-order-mf` compiled
+  and in Java). Refused: the others of more than one entry, as a Dictionary is a ValueSet, which
   "stores non-ordered elements" (cldict00, clvalu00), and no page tells in which order the entries
-  are passed (dictinry.cbl passes them in the order of a table of the hashes of the keys);
+  are passed (dictinry.cbl passes them in the order of a table of the hashes of the keys, see
+  below); `select` and `reject` whose method gives back 1 for some of the entries but not for all,
+  after it has been sent to each, as which entries the new dictionary holds depends on that order;
   `associationsDo` and `associationsDoWithOutCopy` of a dictionary "ofValues" with an entry, which
   holds no instances of Association, as dictinry.cbl passes the key and the data as it stores
   them; and `reverseDo`, `collect`, `detect` and the other iterators which it inherits from
@@ -2243,10 +2254,22 @@ These are refused:
   and the pages are the same in Server Express 2.2, 5.0 and 5.1 (SE22, SE50, SE51 on the site of
   amc); the books of Net Express here have no pages of the class library, and those of amc start at
   Server Express. Interpreter, compiled programs and Java alike.
-- Of Dictionary: the methods which depend on the order of the entries, that of a table of the
-  hashes of the keys (dictinry.cbl), which the reference does not tell: `display`, the iterators
-  (see above) and `data` and `associations` of more than one entry, `keyAtData` of data which it holds
-  more than once, and `removeAllAssociations` of a dictionary with itself; `removeAllAssociations`
+- Of Dictionary: what depends on the order of the entries where that order could be seen, as no
+  page tells it: dictinry.cbl of Personal COBOL 1.1 has the order of a table of the hashes of the
+  keys, but a Dictionary is a ValueSet, which "stores non-ordered elements" (cldict00, clvalu00),
+  and "In non-indexed collections, elements are not stored in a defined order" (opfwcl), so there
+  is none to rely on. Checked for an order or for a use which does not depend on one: the pages of
+  the class in Server Express 2.0, 4.0 SP2, 5.0 and 5.1 (cldict00, cldict03, cldict0c, cldict0e,
+  cldict0k, cldict0m, cldict0n, cldict11, clcoll0i and clvalu00 are the same word for word), and
+  "Collection Frameworks" and the collections tutorial of the Object-Oriented Programming guide
+  (opfwcl, opcolu), whose dictionary of three accounts sends `do` and tells no order. Refused so:
+  `display` and `displayKeysAndData` of entries which do not all show the same; the iterators which
+  pass keys or associations, of more than one entry, and those which pass data which are not all
+  the same (see above); `data` of more than one entry whose data are not all the same, and
+  `associations` of more than one entry; `keyAtData` of data which it holds more than once, as "the
+  first occurrence" (cldict0k) is the first in that order and the keys are never the same; and
+  `removeAllAssociations` of a dictionary with itself; `display` and `displayKeysAndData` of a key
+  or data which is not a CharacterArray, a ByteArray, cobolpicx data or null; `removeAllAssociations`
   of two dictionaries "ofValues" of the same templates, as whether they are compatible depends on
   the class of Association they were made with; `deepFinalizeWithDepth` of a depth of 0, or of 2
   or more with an element which is a collection; keys or data of a class which has an "equal" or
@@ -2254,8 +2277,9 @@ These are refused:
   written in COBOL are not executed from the class library; and a CharacterArray compared with
   an object of another class.
 - Of Bag: `remove` of an element which it does not have, which the page does not tell; null
-  elements; `copy`; and iterators. The other classes of the library are listed in
-  [todo.md](todo.md).
+  elements; `copy`; and iterators. The other classes of the library are refused: a message to
+  one which a program names in `CLASS-CONTROL` as `"<file>"` ends the run, as there is no class of
+  that name.
 
 ### The command line and the environment
 

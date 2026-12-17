@@ -2288,6 +2288,44 @@ fn held_by<O: Objects + ?Sized>(h: &O, object: usize) -> Held {
     }
 }
 
+/// [MF] Why the order of the entries of a Dictionary or IdentityDictionary is not known: what
+/// depends on it is executed only where it cannot be seen. Checked: the pages of the class in
+/// Server Express 2.0, 4.0 SP2, 5.0 and 5.1 (cldict00, cldict03, cldict0c, cldict0e, cldict0k,
+/// cldict0m, cldict0n, cldict11, clcoll0i, clvalu00, word for word the same), and "Collection
+/// Frameworks" and the tutorial of the Object-Oriented Programming guide (opfwcl, opcolu), which
+/// pass "every element" to the iterators and tell that "In non-indexed collections, elements are
+/// not stored in a defined order"; dictinry.cbl of Personal COBOL 1.1 has the order of a table of
+/// the hashes of the keys, but the pages call them non-ordered, which tells that they have none to
+/// rely on.
+pub const UNSEEN_ORDER: &str = "which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)";
+
+/// [MF] Whether parts of entries of a Dictionary are all the same: the same object, null, or
+/// data of a template with the same bytes, so that no order of them can be seen.
+pub fn all_the_same<O: Objects + ?Sized>(h: &O, parts: impl Iterator<Item = Option<usize>>) -> bool {
+    let seen = |p: Option<usize>| match p.and_then(|p| h.library(p)) {
+        Some(Library::Value(_, bytes)) => (None, Some(bytes.clone())),
+        _ => (p, None),
+    };
+    let mut parts = parts.map(seen);
+    match parts.next() {
+        Some(first) => parts.all(|p| p == first),
+        None => true,
+    }
+}
+
+/// [MF] What "display" of a key or the data of an entry of a Dictionary shows (dictinry.cbl and
+/// collectn.cbl send it "display"): the characters of a CharacterArray or ByteArray (clchar0k,
+/// clbyar0j), the bytes of cobolpicx data (clpicx0f), and "nil" for null, the NilObject
+/// (clnill05).
+fn shown_part<O: Objects + ?Sized>(h: &O, method: &str, which: &str, part: Option<usize>) -> Result<Vec<u8>, O::Error> {
+    match part.map(|p| h.library(p)) {
+        None => Ok(b"nil".to_vec()),
+        Some(Some(Library::Characters(bytes, _))) => Ok(bytes.clone()),
+        Some(Some(Library::Value(t, bytes))) if t.intrinsic == Intrinsic::PicX => Ok(bytes.clone()),
+        _ => wrong(format!("not supported: {method:?} of {which} with a key or data which is not a CharacterArray, a ByteArray, cobolpicx data or null, which display themselves (clchar0k, clbyar0j, clpicx0f, clnill05)")),
+    }
+}
+
 /// [MF] The messages to a Dictionary or IdentityDictionary which both kinds, "ofValues" and
 /// "ofAssociations", understand alike, as dictinry.cbl of Personal COBOL 1.1 has them where the
 /// pages do not tell: whether it handled the message. What depends on the order of the entries,
@@ -2360,7 +2398,7 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
             [] => return raised(format!("the {the} does not contain {} for {name:?}", h.name_of(value))),
             _ => {
                 return wrong(format!(
-                    "not supported: {name:?} of {which} which holds {} more than once, as which is the first occurrence depends on the order of its entries, which no page tells",
+                    "not supported: {name:?} of {which} which holds {} more than once, as which is the first occurrence depends on the order of its entries, {UNSEEN_ORDER}, and their keys are never the same",
                     h.name_of(value)
                 ))
             }
@@ -2434,10 +2472,13 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
     } else if is("data") || is("associations") {
         // "Return an OrderedCollection of the data values which are stored within this
         // collection" (cldict0c); "Return anOrderedCollection of Associations which make up this
-        // dictionary" (cldict03): in the order of the entries, and so only of one entry or none.
+        // dictionary" (cldict03): in the order of the entries, which no page tells (see
+        // `unseen_order`), and so only where it cannot be seen: of one entry or none, or "data"
+        // of entries whose data are all the same. The associations of entries are never the same.
         no_arguments(name)?;
-        if rows.len() > 1 {
-            return wrong(format!("not supported: {name:?} of {which} of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"));
+        if rows.len() > 1 && (is("associations") || !all_the_same(h, rows.iter().map(|&(_, d)| d))) {
+            let what = if is("data") { " whose data are not all the same" } else { "" };
+            return wrong(format!("not supported: {name:?} of {which} of more than one entry{what}, as the order of the elements of the OrderedCollection would be that of the entries, {UNSEEN_ORDER}"));
         }
         let (elements, values) = if is("data") {
             if rows.iter().any(|(_, d)| d.is_none()) {
@@ -2488,6 +2529,34 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         }
         h.finalize(object);
         h.give_object(name, None)?;
+    } else if is("display") || is("displayKeysAndData") {
+        // "Display the contents of this collection on the screen" (clcoll0i), "the keys and the
+        // values" (clcoll0j): collectn.cbl displays "(", sends "do" or "keysAndDatado" with a
+        // Callback whose method collectn.cbl or dictinry.cbl has, which sends "display" to the
+        // data, or to the key, then displays "->" and sends it to the data, and displays a
+        // space, and then displays ")", without ending the line. The entries come in their order
+        // (see `UNSEEN_ORDER`), so only where it cannot be seen: of one entry or none, or of
+        // entries which all show the same.
+        no_arguments(name)?;
+        nothing_back(name)?;
+        let mut pieces: Vec<Vec<u8>> = Vec::new();
+        for &(k, d) in &rows {
+            let mut piece = Vec::new();
+            if is("displayKeysAndData") {
+                piece.extend(shown_part(h, name, &which, k)?);
+                piece.extend(b"->");
+            }
+            piece.extend(shown_part(h, name, &which, d)?);
+            piece.push(b' ');
+            pieces.push(piece);
+        }
+        if pieces.iter().any(|p| *p != pieces[0]) {
+            return wrong(format!("not supported: {name:?} of {which} of entries which do not all show the same, as it shows them in the order of the entries, {UNSEEN_ORDER}"));
+        }
+        let mut shown = b"(".to_vec();
+        shown.extend(pieces.concat());
+        shown.push(b')');
+        h.write_out(&shown)?;
     } else if is("removeAllAssociations") {
         return remove_all_associations(h, object, arguments).map(|()| true);
     } else if is("size") || is("isEmpty") {
