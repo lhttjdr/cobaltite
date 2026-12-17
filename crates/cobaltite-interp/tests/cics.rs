@@ -384,6 +384,38 @@ fn set_of_queues_and_retrieve() {
     refused("CICS{READQ TD QUEUE('TDQ')}.", "EXEC CICS READQ TD needs INTO or SET");
 }
 
+/// SET of READ, READNEXT and READPREV: of READ "valid until the next READ command for the same
+/// file or until completion of a corresponding REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in
+/// the case of READ UPDATE SET", of a browse "until the next READNEXT or READPREV command that
+/// specifies SET for the same browse", and "no longer valid after an ENDBR or SYNCPOINT command"
+/// ("READ", dfhp4_read, and "READPREV", dfhp4_readprev, of the API reference). Enterprise
+/// Developer 11.0 fully supports SET of the three (HRRHCAPIAR01, HRRHCAPIAR02, HRRHCAPIAR03).
+#[test]
+fn set_of_files() {
+    let data = format!("{DATA} 01 P1 POINTER. 01 P2 POINTER.");
+    let linkage = "01 Q PIC X(5).\n01 Q2 PIC X(5).";
+    let text = "MOVE '01' TO K. CICS{READ FILE('CUST') SET(P1) RIDFLD(K) LENGTH(L)}. SET ADDRESS OF Q TO P1. DISPLAY Q L.
+        CICS{STARTBR FILE('CUST') RIDFLD(K)}. CICS{READNEXT FILE('CUST') SET(P2) RIDFLD(K)}. SET ADDRESS OF Q2 TO P2. DISPLAY Q2.
+        CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K)}. DISPLAY Q2 REC.
+        CICS{READPREV FILE('CUST') SET(P2) RIDFLD(K)}. DISPLAY Q. SET ADDRESS OF Q2 TO P2. DISPLAY Q2. CICS{ENDBR FILE('CUST')}.
+        MOVE '11' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K)}. DISPLAY Q.";
+    let (out, result, _) = outcome(FILE, &program("P", &data, linkage, text));
+    assert_eq!(out, "01aaa+0005\n01aaa\n01aaa02bbb\n01aaa\n02bbb\n");
+    let error = result.unwrap_err();
+    assert!(error.contains("Q is used, but its address is not that of any storage, or of storage which is gone"), "{error}");
+    let gone = |text: &str, item: &str| {
+        let error = outcome(FILE, &program("P", &data, linkage, text)).1.unwrap_err();
+        assert!(error.contains(&format!("{item} is used, but its address is not that of any storage, or of storage which is gone")), "{error}");
+    };
+    gone("MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K)}. CICS{READNEXT FILE('CUST') SET(P2) RIDFLD(K)}. SET ADDRESS OF Q2 TO P2.
+        CICS{ENDBR FILE('CUST')}. DISPLAY Q2.", "Q2");
+    gone("MOVE '01' TO K. CICS{READ FILE('CUST') SET(P1) RIDFLD(K)}. SET ADDRESS OF Q TO P1. CICS{SYNCPOINT}. DISPLAY Q.
+        CICS{READ FILE('CUST') SET(P2) RIDFLD(K) UPDATE}. SET ADDRESS OF Q2 TO P2. CICS{SYNCPOINT}. DISPLAY Q2.", "Q2");
+    gone("MOVE '01' TO K. CICS{READ FILE('CUST') SET(P2) RIDFLD(K) UPDATE}. SET ADDRESS OF Q2 TO P2.
+        CICS{REWRITE FILE('CUST') FROM(Q2)}. DISPLAY Q2.", "Q2");
+    refused("CICS{READ FILE('CUST') RIDFLD(K)}.", "EXEC CICS READ needs INTO or SET");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {
@@ -582,7 +614,7 @@ fn refusals() {
     refused("CICS{FREEMAIN}.", "EXEC CICS FREEMAIN needs DATA or DATAPOINTER");
     refused("CICS{ADDRESS ACEE(R)}.", "not supported: the option ACEE of EXEC CICS ADDRESS");
     refused("CICS{INQUIRE FILE('CUST')}.", "not supported: EXEC CICS INQUIRE");
-    refused("CICS{READ FILE('CUST') SET(R) RIDFLD(K)}.", "not supported: the option SET of EXEC CICS READ");
+    refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(R)}.", "not supported: the option TOKEN of EXEC CICS READ");
     refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RBA}.", "not supported: the option RBA of EXEC CICS READ");
     refused("CICS{LINK PROGRAM('Q') COMMAREA(A) CHANNEL('C')}.", "not supported: EXEC CICS LINK with both COMMAREA and CHANNEL");
     refused("CICS{START TRANSID('T1') CHANNEL('C') INTERVAL(10)}.", "EXEC CICS START with CHANNEL cannot have INTERVAL");

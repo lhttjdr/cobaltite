@@ -88,7 +88,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `RESP`, `RESP2`, `NOHANDLE`, `HANDLE CONDITION`, `IGNORE CONDITION`, `HANDLE AID`, `PUSH HANDLE`, `POP HANDLE` | ✔ |
 | `ABEND`, `HANDLE ABEND` | ✔ not with `PROGRAM` |
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
-| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA`, `XRBA`, `SET` or `TOKEN` |
+| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA`, `XRBA` or `TOKEN` |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
 | `START`, `RETRIEVE` | ✔ also `START CHANNEL` and `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
@@ -145,7 +145,12 @@ refuses `EXEC CICS`.
   transient data queue ("retained until another transient data command is executed"), so that a program which uses it
   then fails; that of `RETRIEVE` stays until the task ends, as the API reference does not say until when. `LENGTH`
   gets the length; it is needed with `READQ TS` and `RETRIEVE`, and refused with `READQ TD`, for which the API
-  reference only tells what `LENGTH` is with `INTO`. `SET` of the commands for files is not done yet.
+  reference only tells what `LENGTH` is with `INTO`.
+- `SET` of `READ` is gone at the next `READ` of the file, and after `REWRITE`, `DELETE` or `UNLOCK` of it, or after
+  `SYNCPOINT` with `UPDATE` ("valid until the next READ command for the same file or until completion of a corresponding
+  REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in the case of READ UPDATE SET"); that of `READNEXT` and `READPREV`
+  at the next of these with `SET` in the browse, and after `ENDBR` or `SYNCPOINT`. `LENGTH` gets the length, and is not
+  needed.
 - A program can use its current channel, which it was started with, the channels which its link level made, and
   `DFHTRANSACTION`. Those of a link level are gone after it. `LINK` passes the channel itself, so that the program
   which called it sees what was changed in it; `RETURN TRANSID` and `START` write its containers below the command.
@@ -191,7 +196,7 @@ What this means for the commands of Cobaltite:
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
-  `TOKEN`, `SET` of the commands for files, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
+  `TOKEN`, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
   conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
   commands such as `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
   which the pages say are supported, 51 forms are executed here. [todo.md](todo.md) has this.

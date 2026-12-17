@@ -149,18 +149,18 @@ const COMMANDS: &[Form] = &[
         ("CONTAINER", Named(16)), ("CHANNEL", Named(16)), ("FROM", Bytes), ("FLENGTH", Count), ("DATATYPE", Count), ("APPEND", Bare),
     ], ["FROM"]),
     form!(["READ"], Read, [0x06, 0x02], [
-        ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare),
+        ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare),
         ("UPDATE", Bare), ("EQUAL", Bare), ("GTEQ", Bare), ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare),
         ("NOSUSPEND", Bare), ("RRN", Bare),
-    ], ["FILE", "INTO", "RIDFLD"]),
+    ], ["FILE", "RIDFLD"]),
     form!(["READNEXT"], ReadNext, [0x06, 0x0e], [
-        ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
+        ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
         ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare),
-    ], ["FILE", "INTO", "RIDFLD"]),
+    ], ["FILE", "RIDFLD"]),
     form!(["READPREV"], ReadPrevious, [0x06, 0x10], [
-        ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
+        ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
         ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare),
-    ], ["FILE", "INTO", "RIDFLD"]),
+    ], ["FILE", "RIDFLD"]),
     form!(["READQ", "TD"], ReadTd, [0x08, 0x04], [
         ("TD", Bare), ("QUEUE", Named(4)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("NOSUSPEND", Bare),
     ], ["QUEUE"]),
@@ -589,7 +589,8 @@ impl Lowerer<'_> {
         if given("COMMAREA") && given("CHANNEL") {
             return error(&s, format!("not supported: EXEC CICS {name} with both COMMAREA and CHANNEL, as the API reference does not say what the program gets then"));
         }
-        if matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd) && !given("INTO") && !given("SET") {
+        if matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd | CicsCommand::Read | CicsCommand::ReadNext | CicsCommand::ReadPrevious)
+            && !given("INTO") && !given("SET") {
             return error(&s, format!("EXEC CICS {} needs INTO or SET", form.command.name()));
         }
         if given("SET") && matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd | CicsCommand::Retrieve) {
