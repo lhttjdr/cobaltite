@@ -98,6 +98,26 @@ Open:
    for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.
 6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
+7. Micro Focus, the gaps behind the ◐ of the version table of compatibility.md (notes ¹⁷ to ¹⁹,
+   audited 2026-12-17):
+   - Strict mode: syntax by the level it came with, from the lists of changes of each version
+     (Cumulative Changes 12.0 goes back to Server Express); today only reserved words and some
+     50 level marks of the grammar depend on the level. What 10.0 left out of 9.0 (`PERFORM
+     VARYING AUTO` and the rest) should be reported at levels 23 and 24, which dialects.rs now
+     takes as 22.
+   - Reserved words (each level by the table of the product nearest to it, see dialect-versions.md),
+     what is still open: tables of the products of levels 1 to 9 (before Object COBOL 4.1), of 13
+     to 15 and 17 (Net Express 5.1 WrapPack 2 to 6.0, Visual COBOL R1 to 2.2 Update 1; not in the
+     Wayback Machine, and amc has only `ED21`, `ED22`, `ED23`); at level 12 the products disagree
+     (Net Express 4.0, which is followed, against 5.0, 5.1 WrapPack 1 and Server Express 4.0 SP2),
+     which only a choice of product, not of level, could settle.
+   - Layouts: addresses of 64 bits (`MF.toml` has 4 bytes), the offset of `SYNCHRONIZED` items,
+     and the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
+     `SEMAPHORE-POINTER` and `THREAD-POINTER` (levels 11 on), which no page we have tells.
+8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
+   Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (the text
+   syntax diagrams of the Language References), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
+   coverage of their specifications gives the ✔ of their Syntax and Strict mode cells.
 
 ## Record layouts of GnuCOBOL
 
@@ -489,6 +509,28 @@ The XML syntax of Micro Focus: check the other limits of HRLHLHXMLS16 (no level 
 `INVALID KEY`, names beginning `PREXML--`). XML
 Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
 manual which tells what its statements do as syntax; see compatibility.md for what was searched.
+
+Syntax diagrams as specifications. Every diagram of 3.0 to 11.0 has been compared with the grammar by hand
+(compatibility.md, 2026-12-17), but that comparison is done once and proves nothing later. Transcribe each diagram
+into a machine-readable specification and generate the tests from it; the format and the test harness are set in
+`crates/cobaltite-parser/tests/diagrams/` (branch `mf-diagrams`, not yet on main), and each item below follows
+them. The ✔ of the columns Syntax and Strict mode of the version table is given by the coverage of these
+specifications in the output of the tests; until then those cells stay ◐. By the chapters of Enterprise Developer
+11.0 (628 diagrams, the same in Visual COBOL 11.0):
+
+1. The identification and environment divisions, the compilation group and the compiler-directing statements
+   (72 diagrams).
+2. The data division, the screen section included (77).
+3. The procedure division, first part: its header, conditions, functions, `ACCEPT`, `ADD` and the managed
+   statements (108).
+4. The procedure division, the statements from `ALTER` to `XML` (108).
+5. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
+   segmentation, double-byte characters, the extensions of object orientation and of XML, other dialects (77).
+6. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
+   declaratives and the rest).
+7. The 84 diagrams of the JVM COBOL reference.
+8. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+   so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
 

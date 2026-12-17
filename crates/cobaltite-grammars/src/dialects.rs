@@ -110,6 +110,11 @@ pub struct WordDirectives {
     /// PREPROCESS(PREXML), the XML syntax of Micro Focus (BKDIDIXMLOS002, HRLHLHXMLS16 of Visual
     /// COBOL 11.0).
     pub prexml: bool,
+    /// MF-OO: at levels up to 12 the words of object orientation are reserved only with it (the
+    /// tables of Object COBOL 4.1, Net Express 3.0 and 4.0, `lrares`: "MFOO Word reserved as part of
+    /// OO syntax when MFOO directive used"; the directive MF-OO, default NOMF-OO, in cyadir of Object
+    /// COBOL 4.1). These words are in `MF-OO.txt`.
+    pub mf_oo: bool,
     /// The level of MF or MFLEVEL, whose words are reserved in place of those of the version
     /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
     /// and the levels add up (HRLHLHARES01U005).
@@ -281,6 +286,7 @@ impl WordDirectives {
         window1: false,
         window1_color: false,
         prexml: false,
+        mf_oo: false,
         mf_level: None,
         flag: None,
         flag_as: None,
@@ -345,6 +351,9 @@ impl WordDirectives {
                 }
                 ("MF" | "MFLEVEL" | "LANGLEVEL", None) => self.no_mf = false,
                 ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) => self.no_mf = true,
+                // "MF-OO sets MF immediately" (cyadir of Object COBOL 4.1); the tables call it MFOO.
+                ("MF-OO" | "MFOO", _) => (self.mf_oo, self.no_mf) = (true, false),
+                ("NOMF-OO" | "NOMFOO", _) => self.mf_oo = false,
                 ("ANS85", _) => self.no_ans85 = false,
                 ("NOANS85", _) => self.no_ans85 = true,
                 ("OSVS", _) => (self.osvs, self.dosvs) = (true, false),
@@ -1026,10 +1035,15 @@ impl Dialect {
         // sensitive. From the manuals: the Enterprise COBOL Language References 4.2 to
         // 6.4, ILE COBOL 7.3 Reference, the HP
         // COBOL Manual for TNS/E, the RM/COBOL 12 Language Reference, and those of NetCOBOL V10.2 to V12.2 (what V13
-        // added is not known). Those of Micro Focus are from the tables of
-        // Server Express 4.0, Net Express 6.0 and Visual COBOL 2.1 to 11.0, without
-        // the names of SQL types, which they give to all dialects, and without
-        // what they call context-sensitive. Those of ISO are from a draft
+        // added is not known). Those of Micro Focus (`MF.txt`) are, for each level, from the
+        // table (HRLHLHARES01U005, `lrares`) of the product nearest to it: Object COBOL 4.1 for
+        // levels 1 to 10, Net Express 3.0 for 11, Net Express 4.0 for 12, Enterprise Developer
+        // 2.2 for 13 to 17 and 2.3 for 18 (their levels stop at 15, which 16 to 18 take), Visual COBOL 3.0 for 19,
+        // 5.0 for 20, 6.0 for 21 and 8.0 for 22, without what the tables of 2.2 to 5.0 call
+        // context-sensitive (HRLHLHARES04), and without `CHAR-VARYING` from 21 on, which the
+        // context tables of 6.0 to 11.0 leave out though they list every other SQL type, as
+        // `BLOB` and `CHAR`; the words of object orientation which the tables of levels 10 to 12
+        // reserve only with MF-OO are in `MF-OO.txt`. Those of ISO are from a draft
         // of 2014 and its list of changes; those of 1985 are the ones on which
         // cobc and the manual of IBM agree. Not known are those of 2023. For Micro Focus, the
         // directives tell which are reserved, see [`WordDirectives`]: those of MF are in
@@ -1069,15 +1083,19 @@ impl Dialect {
             _ => return None,
         };
         // After a word is the version it came with, if not with the first, and then
-        // the one which no longer reserves it, if any.
+        // the one which no longer reserves it, if any. A word can have more lines.
         let level = self.word_directives.mf_level.filter(|_| self.name == "MF").map(|l| l.to_string());
         let own = level.as_deref().or(self.version).and_then(|v| self.age(v));
-        Some(words.lines().any(|line| {
-            let mut parts = line.split(' ');
-            parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word))
-                && parts.next().is_none_or(|since| self.age(since) <= own)
-                && parts.next().is_none_or(|until| own < self.age(until))
-        }))
+        let listed = |words: &str| {
+            words.lines().any(|line| {
+                let mut parts = line.split(' ');
+                parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word))
+                    && parts.next().is_none_or(|since| self.age(since) <= own)
+                    && parts.next().is_none_or(|until| own < self.age(until))
+            })
+        };
+        let object_oriented = self.name == "MF" && self.word_directives.mf_oo && listed(include_str!("../words/MF-OO.txt"));
+        Some(object_oriented || listed(words))
     }
 
     /// Words which the source defines as names of data, files or indexes, and which this
@@ -1872,6 +1890,9 @@ impl std::fmt::Display for WordDirectives {
         }
         if self.prexml {
             set.push("PREPROCESS(PREXML) ENDP".to_string());
+        }
+        if self.mf_oo {
+            set.push("MF-OO".to_string());
         }
         if let Some(l) = self.mf_level {
             set.push(format!("MF\"{l}\""));
