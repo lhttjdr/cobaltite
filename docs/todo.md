@@ -388,10 +388,6 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- `FLAGSTD"M"` and `"I"` with `FLAGAS"S"` or `"E"` are refused, as the grammars do not mark the level 2 elements
-  of the required modules nor the modules which the minimum subset lacks (Relative and Indexed I-O, Sort-Merge,
-  Source Text Manipulation), which the tables of elements of ANSI X3.23-1985 give (HRCDRHCDIR3E). `FLAGSTD"H"`
-  works already. Being done (mf-syntax2).
 - Formats 2 to 4 of `COPY` (HRLHLHCOMP02 of 5.0 to 11.0): the English pages of microfocus.com, filled in by
   scripts, and the Wayback Machine, offline on 2026-12-17, are to be tried again for an icon.
 - The other books of Micro Focus 11.0 with syntax which the compiler takes are fetched (`reference/README.md`;
