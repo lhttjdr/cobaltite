@@ -1,0 +1,21 @@
+id: HRLHLHPDFC03IMG
+page: HRLHLHPDFB07 REWRITE 文, 書き方 3 (相対ファイルおよび索引ファイル)
+versions: 3.0-4.0
+image: 3.0 | lrpdfc03
+image: 4.0 | lrpdfc03
+# without FROM literal; NOT INVALID KEY and END-REWRITE in one box of ANS85
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM RELATIVE KEY IS ID1.
+known: REWRITE R1 INVALID DISPLAY "S1" | MF:20 flagged | the grammar takes KEY after INVALID as optional in every statement, as READ (HRLHLHPDFB09IMG) and 3.0 and 4.0 draw it; only HRLHLHPDFC03IMG of 5.0 to 11.0 underlines it
+known: REWRITE R1 INVALID DISPLAY "S1" | MF:21 flagged | the same
+known: REWRITE R1 INVALID DISPLAY "S1" | MF:22 flagged | the same
+known: REWRITE R1 INVALID DISPLAY "S1" | MF flagged | the same
+known: REWRITE R1 NOT INVALID DISPLAY "S2" | MF:20 flagged | the same
+known: REWRITE R1 NOT INVALID DISPLAY "S2" | MF:21 flagged | the same
+known: REWRITE R1 NOT INVALID DISPLAY "S2" | MF:22 flagged | the same
+known: REWRITE R1 NOT INVALID DISPLAY "S2" | MF flagged | the same
+---
+REWRITE record-name [ FROM identifier-1 ]
+  [ INVALID [ KEY ] imperative-statement-1 ]
+  <ANS85: [ NOT INVALID [ KEY ] imperative-statement-2 ] [ END-REWRITE ]>
