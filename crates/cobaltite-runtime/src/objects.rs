@@ -572,10 +572,12 @@ pub fn not_executed(method: &str, of: &str) -> String {
         "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
         "description" => ", as the class library reference does not tell what it gives for a class object",
         "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
-        "addSpy" | "addSpyCallback" | "connect" | "connectTo" | "defineInSocket" | "disconnectSignal" | "duplicatesNotOK" | "duplicatesOK"
-        | "getSignalHandlers" | "isInputSignal" | "isOutputSignal" | "makeComponent" | "removeSignalDependant" | "removeSpy"
-        | "removeSpyCallback" | "translateEventToSignal" => ", a method of the component framework (chapter 21 of \"OO Programming with Object COBOL\", opfwcm), which is not executed yet",
-        "dispatchEvent" | "doEvent" | "setEvent" | "translateEvent" => ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed",
+        "addSpy" | "addSpyCallback" | "removeSpy" | "removeSpyCallback" => ", as the page does not tell what a spy gets when the component sends a signal (clbase01, clbase02, clbase1s, clbase1t)",
+        "getSignalHandlers" => ", as the page does not tell which objects the handlers are which it gives back (clbase0v)",
+        "disconnectSignal" => ", as the page does not tell whether it disconnects every socket of the component which recognizes the signal (clbase0k)",
+        "removeSignalDependant" => ", as the page does not tell what the signal dependency list is (clbase1v)",
+        "duplicatesNotOK" => ", as the page does not tell which exception it raises (clbase0r)",
+        "dispatchEvent" | "doEvent" | "setEvent" | "translateEvent" | "translateEventToSignal" => ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed",
         "becomes" => ", as the page tells only that references to the two objects are exchanged, and warns that \"Care should be taken\", not what becomes of the methods of either which still run (clbase04)",
         "CompatibilityError" => ", as the page does not tell which error it raises (clbase09)",
         "copyContents" => ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)",

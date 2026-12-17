@@ -602,10 +602,6 @@ Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol
 are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet and Filename, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
-- The component framework of Base (chapter 21 of "OO Programming with Object COBOL", opfwcm, and its
-  example opfwex): `makeComponent`, `defineOutSignal`, `defineInSocket`, `defineInSignal`, `connect`,
-  `connectTo`, the signals and the spies. The other methods of Base and Behavior are executed or
-  refused with their pages (see compatibility.md).
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
   `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its
   methods from its pages, which are being fetched into `reference/micro-focus/server-express-2.0`:
