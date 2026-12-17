@@ -1,6 +1,6 @@
 id: lr215b
 page: 215 5.7.2 GROUP INDICATE Clause
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

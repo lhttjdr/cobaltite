@@ -1,6 +1,6 @@
 id: lr206b
 page: 206 5.5.20 SIGN Clause
-versions: 12.2
+versions: 11.0-12.2
 place: screen
 template: 01 S1.
 template: 05 PIC S9 USING ID1 {}.

@@ -1,6 +1,6 @@
 id: lr275a
 page: 275 6.4.6 CALL Statement (Inter-program Communication), format 1
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
 ---

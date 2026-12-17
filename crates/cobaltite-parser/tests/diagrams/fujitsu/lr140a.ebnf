@@ -1,6 +1,6 @@
 id: lr140a
 page: 140 5.2 File Description Entry, format 3
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 select: SELECT FN1 ASSIGN TO GS-DSP1 SYMBOLIC DESTINATION IS "DSP".
 template: DATA DIVISION.

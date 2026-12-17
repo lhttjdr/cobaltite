@@ -1,6 +1,6 @@
 id: lr377a
 page: 377 6.4.49 UNLOCK Statement
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
 ---

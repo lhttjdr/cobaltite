@@ -1,6 +1,6 @@
 id: lr659c
 page: 659 12.9.4 ENUM-AND Function
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

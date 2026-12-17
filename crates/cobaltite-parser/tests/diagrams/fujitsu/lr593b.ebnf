@@ -1,6 +1,6 @@
 id: lr593b
 page: 593 12.5.9 CUSTOM-ATTRIBUTE Phrase, format 1
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 {}.

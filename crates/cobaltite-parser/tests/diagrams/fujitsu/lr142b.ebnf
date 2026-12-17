@@ -1,6 +1,6 @@
 id: lr142b
 page: 142 5.2.5 ENCODING Clause (Sequential File, Relative File, Indexed File, and Presentation File)
-versions: 12.2
+versions: 11.0-12.2
 place: file-description
 also: special-names | ALPHABET ENC1 FOR ALPHANUMERIC IS UTF8 ALPHABET ENC2 FOR NATIONAL IS UTF16.
 name: alphabet-name-1 | ENC1

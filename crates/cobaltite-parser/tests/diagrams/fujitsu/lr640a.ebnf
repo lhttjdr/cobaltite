@@ -1,6 +1,6 @@
 id: lr640a
 page: 640 12.8.3.6 EXIT, format 1
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

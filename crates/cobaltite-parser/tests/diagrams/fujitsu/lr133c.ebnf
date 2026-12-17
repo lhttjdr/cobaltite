@@ -1,6 +1,6 @@
 id: lr133c
 page: 133 4.3.2.5 SAME Clause (Sequential, Relative, Indexed, Sort-merge,, format 3
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

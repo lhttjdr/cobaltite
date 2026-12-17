@@ -1,6 +1,6 @@
 id: lr403b
 page: 403 6.6.5 ATAN Function
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: MOVE {} TO ID1.
 ---

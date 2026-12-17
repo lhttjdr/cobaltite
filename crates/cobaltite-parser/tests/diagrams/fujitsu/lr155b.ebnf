@@ -1,6 +1,6 @@
 id: lr155b
 page: 155 5.4.3 CHARACTER TYPE Clause, format 1
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 DN1 PIC N {}.
 also: special-names | F0201 IS MN1.

@@ -1,6 +1,6 @@
 id: lr469a
 page: 469 8.7.10 Dynamic DELETE Statement (Positioned)
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: EXEC SQL DECLARE CUR1 CURSOR FOR STM1 END-EXEC.
 template: EXEC SQL {} END-EXEC.

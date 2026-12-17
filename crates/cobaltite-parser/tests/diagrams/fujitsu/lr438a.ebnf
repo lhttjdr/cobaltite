@@ -1,6 +1,6 @@
 id: lr438a
 page: 438 8.2.1 Embedded SQL Declare Section
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: {}
 name: host-variable-definition | 01 HVD1 PIC X(10).

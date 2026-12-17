@@ -1,6 +1,6 @@
 id: lr521a
 page: 521 11.4.1.1 COBOL Compilation Group
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
