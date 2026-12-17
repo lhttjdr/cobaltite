@@ -117,7 +117,13 @@ const OF_MF: &[(u8, &[&str])] = &[
     // Level 7, Microsoft COBOL 4.5 ("MF(7)", README.DOC of its first disk), has the functions of the
     // 1989 Addendum, "fully supported in Microsoft COBOL 4.5" (ibid., "Intrinsic Functions"). Level 8,
     // the default of the help of Microsoft COBOL 5.0 ("MF "8"", topic MF of cobol2.hlp), has the same
-    // 42: the table of the topic "Intrinsic Functions" (functions) of cobol1.hlp.
+    // 42: the table of the topic "Intrinsic Functions" (functions) of cobol1.hlp. So has level 9
+    // (COBOL 3.1, COBOL Workbench 3.1): the Language Reference of Micro Focus COBOL which HP reprinted
+    // for MPE/iX 5.0 ("Copyright (c) 1978-1994 Micro Focus", 3kranger.com doc3k BB243390047.15064),
+    // a book of level 10 (MF(10) on its page 81; TYPEDEF, which came with MF(10) at V3.2 by the
+    // change notes of COBOL 4.0.5, on page 33), with the DBCS and NCHAR items of V3.1, has these 42
+    // and no other (pages 47 to 49, "For ANS85: Intrinsic Functions"); a level has no function
+    // which a later product of the same line does not have.
     (
         7,
         &[
@@ -128,8 +134,8 @@ const OF_MF: &[(u8, &[&str])] = &[
             "TAN", "UPPER-CASE", "VARIANCE", "WHEN-COMPILED",
         ],
     ),
-    // Object COBOL 4.1, whose default is MF"10" (cyadir; section 11.9 of lrpdf7.htm), has 53. Which
-    // of these 11 came with level 9 (COBOL 3.1) is not known; see [`MF_NOT_KNOWN`].
+    // Object COBOL 4.1, whose default is MF"10" (cyadir; section 11.9 of lrpdf7.htm), has 53. The
+    // book of HP above, of the same level, has 42; the level has the functions of both.
     (
         10,
         &[
@@ -165,17 +171,12 @@ const OF_MF: &[(u8, &[&str])] = &[
     ),
 ];
 
-/// The levels of Micro Focus whose functions are not known: level 9 (COBOL 3.1, COBOL Workbench
-/// 3.1) has those of level 8 and maybe some of the 11 which level 10 adds, but no book or release
-/// note of it was found (the sources searched are in compatibility.md).
-const MF_NOT_KNOWN: &[u8] = &[9];
-
-/// Whether a level of Micro Focus has a function, the latest without one; `None` for the levels
-/// of [`MF_NOT_KNOWN`].
+/// Whether a level of Micro Focus has a function, the latest without one; `None` for a level
+/// which is not one of Micro Focus.
 fn mf_has(level: Option<&str>, name: &str) -> Option<bool> {
     let level = match level {
         None => u8::MAX,
-        Some(l) => cobaltite_rules::micro_focus_level(l).and_then(|l| u8::try_from(l).ok()).filter(|l| !MF_NOT_KNOWN.contains(l))?,
+        Some(l) => cobaltite_rules::micro_focus_level(l).and_then(|l| u8::try_from(l).ok())?,
     };
     Some(OF_MF.iter().filter(|(l, _)| *l <= level).any(|(_, added)| added.contains(&name)))
 }

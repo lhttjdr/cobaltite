@@ -1022,7 +1022,9 @@ fn functions_of_versions_of_ibm() {
 /// YEAR-TO-YYYY, DATE-TO-YYYYMMDD and DAY-TO-YYYYDDD. Microsoft COBOL 4.5 (level 7) and 5.0 (8)
 /// have the 42 of the 1989 Addendum (README.DOC of 4.5, "Intrinsic Functions"; the topic
 /// "Intrinsic Functions" of cobol1.hlp of 5.0), and FUNCTION is new with MF(7) (CBL-CMPT.DOC of
-/// 4.5), so level 6 has none. Those of level 9 are not known. CONCATENATE is in none of them.
+/// 4.5), so level 6 has none. Level 9 (COBOL 3.1) has the 42 too: the Language Reference which HP
+/// reprinted for MPE/iX 5.0, of level 10 (MF(10), p. 81; TYPEDEF, p. 33), has them and no other
+/// (pp. 47 to 49 of BB243390047.15064 on 3kranger.com). CONCATENATE is in none of them.
 #[test]
 fn functions_of_levels_of_micro_focus() {
     let at = |version: &str, procedure: &str| {
@@ -1059,8 +1061,12 @@ fn functions_of_levels_of_micro_focus() {
     runs("MF:2.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
     runs("MF:2.2U1", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:2.3", trim, "FUNCTION TRIM, which Micro Focus level 2.3 does not have");
-    refused("MF:9", trim, "not supported: FUNCTION TRIM, as the functions of Micro Focus level 9 are not known");
-    refused("MF:9", "DISPLAY FUNCTION UPPER-CASE('ab').", "FUNCTION UPPER-CASE, as the functions of Micro Focus level 9 are not known");
+    refused("MF:9", trim, "not supported: FUNCTION TRIM, which Micro Focus level 9 does not have, as a function of the user");
+    runs("MF:9", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
+    runs("MF:9", "COMPUTE N = FUNCTION ORD-MAX(1 5 3) DISPLAY N.", "+00000002\n");
+    refused("MF:9", "COMPUTE N = FUNCTION ABS(-1).", "FUNCTION ABS, which Micro Focus level 9 does not have");
+    refused("MF:9", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which Micro Focus level 9 does not have");
+    refused("MF:9", "DISPLAY FUNCTION NATIONAL-OF('ab').", "FUNCTION NATIONAL-OF, which Micro Focus level 9 does not have");
     runs("MF:8", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
     runs("MF:7", "COMPUTE N = FUNCTION MOD(11 4) DISPLAY N.", "+00000003\n");
     refused("MF:8", "COMPUTE N = FUNCTION FRACTION-PART(2.5).", "FUNCTION FRACTION-PART, which Micro Focus level 8 does not have");

@@ -521,8 +521,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 1. Intrinsic functions are executed in every dialect, also in those which do not have them, except for
    IBM and Micro Focus: there only those which the Language Reference of the version or level has
    (`OF_IBM` and `OF_MF` in `crates/cobaltite-ir/src/functions.rs`, see
-   [compatibility.md](compatibility.md)). Open: the other dialects; for Micro Focus, level 9 (COBOL 3.1), of which no book
-   or release note was found (the sources searched are in compatibility.md).
+   [compatibility.md](compatibility.md)). Open: the other dialects.
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).
