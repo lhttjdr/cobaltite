@@ -1,0 +1,12 @@
+id: GUID-F9CE37EA-BB53-403D-91D7-C63A8691BAFA
+page: GUID-0BD5F787-E756-4D9F-9B8D-0EB57B5B8794 STRING 文 (JVM COBOL)
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+---
+STRING { { identifier-1 | literal-1 } ... [ DELIMITED [ BY ] { identifier-2 | literal-2 | SIZE } ] } ...
+  INTO identifier-3
+  [ [ WITH ] POINTER identifier-4 ]
+  [ [ ON ] OVERFLOW imperative-statement-1 ]
+  [ NOT [ ON ] OVERFLOW imperative-statement-2 ]
+  [ END-STRING ]

@@ -4419,7 +4419,9 @@ def addStatement =
       (identifier | literal)+
       # Micro Focus without TO too: "... TO" is boxed ANS85 OSVS in lrpdf807 of 3.0 and 4.0,
       # so it is of the standard of 1974; the rules of all versions sum the operands before GIVING.
-      ( to     : TO (identifier | literal) | %at GIVING )
+      # [MF] More than one operand after TO is JVM COBOL (GUID-44434CA3 of Visual COBOL 8.0 to 11.0);
+      # the Language Reference has one (HRLHLHPDF807IMG).
+      ( to     : TO (identifier | literal) [%except(ICONJVM) (%not GIVING) (identifier | literal)+] | %at GIVING )
       ( giving : GIVING (identifier [rounded])+ )
   end
 
@@ -8232,7 +8234,7 @@ private def verbPhrase =
     | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord)
     | %only(MF) 'CREATE' cobolWord ('AS' | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) ('TRY' | 'CATCH' | 'FINALLY') (%at (--> 'END-TRY'))
-    | %only(MF) 'SYNC' (ON | %at (--> 'END-SYNC'))       # END-SYNC can be left out after ON.
+    | %only(MF) 'SYNC' (ON | %at (--> 'END-SYNC') | dataName (%at verb))   # ON and END-SYNC may both be left out (GUID-B920BABB); a statement after the name, unlike the clause SYNC or a name such as SYNC2-1
     | %only(MF) ('END-TRY' | 'END-SYNC')
     | %only(MF) ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')
     | 'TRANSCEIVE' cobolWord FROM

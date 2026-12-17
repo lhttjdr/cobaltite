@@ -1,0 +1,11 @@
+id: GUID-81641E74-444C-47FA-9E2E-C41FAFF56644
+page: GUID-D45B9275-4555-47FD-801D-7F8BC6999D66 DELETE コレクション文 (JVM COBOL)
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+---
+DELETE { collection-identifier KEY { key-literal | key-identifier }
+       | list-identifier VALUE { value-literal | value-identifier } }
+  [ INVALID KEY imperative-statement-1 ]
+  [ NOT INVALID KEY imperative-statement-2 ]
+  [ END-DELETE ]

@@ -36,6 +36,7 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 | `when` | `WORD \| name \| text`, for `place: source`: `{name}` in the template is the text of the first `when` of that name whose word is a word of the sentence, else nothing; `\n` in the text is a new line |
 | `select` | the SELECT entry of FN1, if not `SELECT FN1 ASSIGN TO "F1".`, as for a clause which needs an organization |
 | `icons` | the line of icons over the page, if a whole section belongs to other dialects |
+| `flag` | `none \| why`: `FLAG` is not checked, for a page drawn without the boxes and icons of the Language Reference (the JVM COBOL reference), whose `FLAG` the diagrams of the Language Reference check; no `icons` then |
 | `known` | `sentence \| check \| why`: a check which fails on purpose, and where that is written (docs/compatibility.md, a page). There can be more than one. With the check `refused`, every level must report the sentence, as a rule of the page forbids it, and nothing else is checked. |
 | `note` | free text |
 

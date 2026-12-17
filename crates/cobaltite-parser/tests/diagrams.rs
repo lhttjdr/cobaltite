@@ -93,6 +93,8 @@ struct Spec {
     /// More text in other places, for the names which the sentence uses.
     also: Vec<(String, String)>,
     icons: Vec<String>,
+    /// `flag: none | why`: the page draws no boxes, so FLAG is not checked.
+    no_flag: bool,
     /// The SELECT of the file `FN1`, if not the plain one.
     select: String,
     known: Vec<Known>,
@@ -180,6 +182,12 @@ fn parse_spec(file: &Path) -> Spec {
             })
             .collect(),
         icons,
+        no_flag: fields.get("flag").is_some_and(|v| {
+            let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{name}: flag needs `none | why`"));
+            assert!(what.trim() == "none" && !why.trim().is_empty(), "{name}: flag needs `none | why`");
+            assert!(!fields.contains_key("icons"), "{name}: flag none has no icons");
+            true
+        }),
         select: fields.get("select").map_or("SELECT FN1 ASSIGN TO \"F1\".".to_string(), |s| s.join("\n")),
         known,
         when: fields
@@ -452,6 +460,21 @@ fn name_for(name: &str, spec: &str) -> String {
         "compilation-variable-name" => format!("CV{n}"),
         "boolean-literal" => "B\"1\"".into(),
         "arithmetic-expression" => "2 + 3".into(),
+        // Statements (GUID-B920BABB); a boolean item alone is a boolean expression (HRLHLHPDF903IMG).
+        "statement-block" => format!("DISPLAY \"S{n}\""),
+        "boolean-expression" => format!("BX{n}"),
+        // The JVM COBOL reference: collections (GUID-81641E74, GUID-129A6E5F, GUID-7FC564F6, GUID-C13D0E12).
+        "collection-identifier" | "list-identifier" | "dictionary-identifier" => format!("COL{n}"),
+        "key-identifier" | "value-identifier" | "target-identifier" | "source-identifier" => format!("ID{n}"),
+        "key-literal" | "value-literal" | "source-literal" => format!("\"LIT{n}\""),
+        "imperative-statement" | "statement" => format!("DISPLAY \"S{n}\""),
+        // The JVM COBOL reference: EVALUATE and IF (GUID-11257470, GUID-59F456BD).
+        "condition" | "simple-condition" => "ID1 = 1".into(),
+        "expression" => "1".into(),
+        "partial-expression" => "> 1".into(),
+        // The JVM COBOL reference: INVOKE and TRY (GUID-7313A3DF, GUID-A29D74AC).
+        "method-invocation-expression" => format!("O{n}::M1()"),
+        "local-declaration" => format!("EX{n} AS TS1"),
         "constant-conditional-expression" => format!("CV{n} IS DEFINED"),
         "text" => format!("DISPLAY \"T{n}\""),
         // Divisions and source units, on one line, for the diagrams of the compilation group.
@@ -824,7 +847,7 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
         }
     }
     // FLAG reports what goes through a box with none of its icons.
-    for (flag, has) in FLAGS {
+    for (flag, has) in FLAGS.iter().filter(|_| !spec.no_flag) {
         let expected = boxes.iter().any(|b| !b.iter().any(|i| has.contains(&i.as_str())));
         let source = program(spec, &text, Some(flag));
         let r = parse(&source, "MF");
