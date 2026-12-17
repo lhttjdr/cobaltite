@@ -412,6 +412,7 @@ sqlwarn = [2]          # 组函数忽略了 NULL
 | `:R = CALL P(...)` | 与 `CALL ... INTO` 相同：只有一行的 `rows`，以及其参数的 `sets` |
 | `EXECSP P :A OUTPUT` | 与 `CALL` 相同：`sqlcode` 和 `sets` |
 | `CALL`、`EXECSP`、`QUERY ODBC` 或 `INSERT ... OUTPUT` 的游标的 `OPEN` | `rows`，`statement` 写该语句 |
+| `GET NEXT RESULT SET FOR C` | 不需要：第一个之后的结果集写在 `OPEN` 的答案的 `result-sets` 中 |
 
 ```toml
 [[sql]]
@@ -419,6 +420,8 @@ statement = ":RC = CALL GETDEPT(:EMP IN, :DEPT OUT)"
 rows = [[0]]
 sets = { DEPT = "SALES" }
 ```
+
+存储过程可以给出多个结果集（GUID-B5756FC8、BKDBDBESQLS017）：`rows` 是第一个，`result-sets = [[["C"]], []]` 是其后的各个结果集，每个都是行的列表。一个结果集的最后一行之后，`FETCH` 一直给出 100，直到 `GET NEXT RESULT SET` 使下一个结果集可用并给出 0；没有下一个时它给出 100 和 `02000`。其前的 `AT` 被拒绝，因为页面只说明没有它时语句在游标的数据库执行。
 
 `OPEN` 的行就是各 `FETCH` 语句得到的行，对 `KEYSET` 或 `DYNAMIC` 游标也是如此，尽管这类游标会显示打开期间行中的改动。OpenESQL 与 Db2 不同之处：
 

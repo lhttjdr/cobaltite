@@ -411,6 +411,7 @@ SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5
 | `:R = CALL P(...)` | `CALL ... INTO` と同じ：1 行の `rows` と、パラメーターの `sets` |
 | `EXECSP P :A OUTPUT` | `CALL` と同じ：`sqlcode` と `sets` |
 | `CALL`、`EXECSP`、`QUERY ODBC`、`INSERT ... OUTPUT` のカーソルの `OPEN` | `rows`。`statement` にはその文を書きます |
+| `GET NEXT RESULT SET FOR C` | 要りません。最初より後の結果セットは `OPEN` の答えの `result-sets` に書きます |
 
 ```toml
 [[sql]]
@@ -418,6 +419,8 @@ statement = ":RC = CALL GETDEPT(:EMP IN, :DEPT OUT)"
 rows = [[0]]
 sets = { DEPT = "SALES" }
 ```
+
+ストアド プロシージャは複数の結果セットを返せます（GUID-B5756FC8、BKDBDBESQLS017）。`rows` が最初のもの、`result-sets = [[["C"]], []]` がその後のもので、それぞれ行のリストです。ある結果セットの最後の行の後、`FETCH` は `GET NEXT RESULT SET` が次の結果セットを使えるようにする（0 を返す）まで 100 を返します。次がなければ 100 と `02000` を返します。その前の `AT` は拒否します。ページは、それがないときにカーソルのデータベースで実行することしか述べていないからです。
 
 `OPEN` の行は各 `FETCH` 文が得る行です。開いている間の行の変更を見せる `KEYSET` や `DYNAMIC` のカーソルでも同じです。OpenESQL が Db2 と異なる点：
 

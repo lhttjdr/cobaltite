@@ -285,10 +285,10 @@ With it, these statements are executed with the answers of the description, as t
   `COMMIT` closes those without `WITH HOLD`); and `FETCH PREVIOUS`, which the page of FETCH has beside `PRIOR`
   as 一つ前の行 and 前の行. Refused as they cannot be done here: `WITH PROMPT`, which asks in a dialog;
   `DATASET`, only for the OpenESQL Managed Runtime; `DESCRIBE CURSOR`, as the SQLDA of OpenESQL is not
-  executed. Not done yet, though the pages tell them (todo.md): `CALL` with `FOR` and tables, which calls the
-  procedure once for each row (ストアド プロシージャおよび結果セットの操作), `GET NEXT RESULT SET`, which gives
-  0 while there is another result set and 100 after the last, and `SQL(DBMAN=ODBC)`, which does not choose
-  the mode yet.
+  executed. Not done yet, though the pages tell it (todo.md): `CALL` with `FOR` and tables, which calls the
+  procedure once for each row (ストアド プロシージャおよび結果セットの操作). `GET NEXT RESULT SET` gives 0 while
+  there is another result set and 100 and `02000` after the last (GUID-B5756FC8; the answer of `OPEN` has them
+  in `result-sets`, [input.md](input.md#openesql)); `AT` before it is refused.
 
 Searched on the web (2026-12-17) for these: "OpenESQL FETCH PREVIOUS PRIOR difference Micro Focus embedded
 SQL" (the English pages have the same words; Informix has them as synonyms, which is not the manual of

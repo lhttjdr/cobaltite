@@ -761,6 +761,7 @@ Their answers are those of the table above: Their answers are those of the table
 | `:R = CALL P(...)` | as `CALL ... INTO`: `rows` with one row, and `sets` for its parameters |
 | `EXECSP P :A OUTPUT` | as `CALL`: `sqlcode`, and `sets` |
 | `OPEN` of a cursor of `CALL`, `EXECSP`, `QUERY ODBC` or `INSERT ... OUTPUT` | `rows`, with that statement as `statement` |
+| `GET NEXT RESULT SET FOR C` | nothing: the result sets after the first one are in `result-sets` of the answer of `OPEN` |
 
 ```toml
 [[sql]]
@@ -768,6 +769,11 @@ statement = ":RC = CALL GETDEPT(:EMP IN, :DEPT OUT)"
 rows = [[0]]
 sets = { DEPT = "SALES" }
 ```
+
+A stored procedure can give several result sets (GUID-B5756FC8, BKDBDBESQLS017): `rows` has the first, and
+`result-sets = [[["C"]], []]` those after it, each a list of rows. After the last row of one, `FETCH` gives 100
+until `GET NEXT RESULT SET` makes the next one available, with 0; when there is none it gives 100 and `02000`.
+`AT` before it is refused, as the page tells only that without it the statement is at the database of the cursor.
 
 The rows of `OPEN` are those which the `FETCH` statements get, also for a `KEYSET` or `DYNAMIC` cursor,
 which shows what is changed in the rows while it is open. Where OpenESQL differs from Db2:

@@ -2829,6 +2829,29 @@ fn cursors_of_open_esql() {
     check_open_esql(&toml, procedure, "+0000000002A  B  \n+0000000100+0000000001C  \n");
 }
 
+/// A stored procedure which gives several result sets: FETCH gives 100 at the end of each, also again,
+/// until GET NEXT RESULT SET makes the next one available, with 0; after the last it gives 100 and 02000
+/// (GET NEXT RESULT SET, GUID-B5756FC8, and ストアド プロシージャおよび結果セットの操作, BKDBDBESQLS017, of
+/// Visual COBOL 11.0). The answer of OPEN has the result sets after the first in `result-sets`.
+#[test]
+fn result_sets_of_open_esql() {
+    let toml = answer("CALL P(:N)", "rows = [[\"A\"], [\"B\"]]\nresult-sets = [[[\"C\"]], []]");
+    let procedure = "SQL{DECLARE C1 CURSOR FOR CALL P(:N)} MOVE 1 TO N. SQL{OPEN C1}
+        PERFORM 3 TIMES SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE \" \" NAME END-PERFORM.
+        SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE.
+        SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE.
+        PERFORM 2 TIMES SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE \" \" NAME END-PERFORM.
+        SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE. SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE.
+        SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE SQLSTATE. SQL{CLOSE C1}.";
+    let expected = "+0000000000 A    \n+0000000000 B    \n+0000000100 B    \n+0000000100\n+0000000000\n+0000000000 C    \n\
+        +0000000100 C    \n+0000000000\n+0000000100\n+000000010002000\n";
+    check_open_esql(&toml, procedure, expected);
+    // Without another result set, the first GET NEXT RESULT SET gives 100.
+    let toml = answer("CALL P(:N)", "rows = [[\"A\"]]");
+    let procedure = "SQL{DECLARE C1 CURSOR FOR CALL P(:N)} MOVE 1 TO N. SQL{OPEN C1} SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE SQLSTATE.";
+    check_open_esql(&toml, procedure, "+000000010002000\n");
+}
+
 /// MFSQLMESSAGETEXT, an item of its own, gets the whole message whenever SQLCODE is not 0, beyond the 70
 /// bytes of SQLERRMC, and stays as it is otherwise; it has to be PIC X(n) (BKDBDBESQLS015 of Visual COBOL
 /// 11.0).
@@ -2854,7 +2877,7 @@ fn what_open_esql_still_refuses() {
         let errors = open_esql(|| lowered(&source(procedure))).map(|p| p[0].to_string()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
     };
-    of("SQL{GET NEXT RESULT SET FOR C1}.", "as an answer of the description has the rows of one result set");
+    of("SQL{DECLARE C1 CURSOR FOR CALL P} SQL{AT DB1 GET NEXT RESULT SET FOR C1}.", "without it the statement is at the database of the DECLARE of the cursor");
     of("SQL{QUERY ODBC TABLES}.", "only for a cursor");
     of("SQL{DELETE FROM T OUTPUT DELETED.A}.", "where the rows of OUTPUT go only for INTO and a cursor");
     of("SQL{FOR :N CALL P(:NUMS)}.", "calls the procedure once for each of their rows");

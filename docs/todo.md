@@ -598,8 +598,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 2. OpenESQL, the precompiler of Micro Focus: `sql = "openesql"` executes it (footnote ¹⁶ of
    [compatibility.md](compatibility.md#precompilers)). What its pages tell and is not done yet
    (`refused_in_open_esql` in `crates/cobaltite-ir/src/sql.rs`): `CALL` with `FOR` and
-   tables, once for each row (ストアド プロシージャおよび結果セットの操作); `GET NEXT RESULT SET`, which needs
-   several result sets in an answer; and the options of the directive `SQL` which are refused as not done yet
+   tables, once for each row (ストアド プロシージャおよび結果セットの操作); and the options of the directive `SQL` which are refused as not done yet
    (`open_esql` in `crates/cobaltite-rules/src/options.rs`), of which those which change what OpenESQL itself does are
    `ALLOWNULLCHAR`, `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `CHECKDUPCURSOR`, `CURSORCASE`, `DATE`, `TIME`
    and their delimiters, `DECDEL`, `DETECTDATE`, `ERRORMAP`, `NIST`, `ODBCV3`, `PICXBINDING`, `TARGETDB` and

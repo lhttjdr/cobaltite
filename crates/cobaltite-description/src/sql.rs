@@ -260,6 +260,8 @@ struct Open {
     for_update: bool,
     /// It can have been closed by this.
     ended_by: Option<&'static str>,
+    /// OpenESQL: the result sets after this one, for GET NEXT RESULT SET.
+    result_sets: std::collections::VecDeque<Rc<[Vec<Cell>]>>,
     /// The name of the database of Pro*COBOL which it is at, if it is not the default one.
     database: Option<String>,
 }
@@ -1441,7 +1443,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let is_for_update = |t: &str| words(t).windows(2).any(|w| w[0] == "FOR" && w[1] == "UPDATE");
                 let for_update = s.oracle.is_some() && (c.current_of || other.is_some_and(is_for_update));
                 let database = self.at.as_ref().map(|(_, name)| name.clone());
-                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database };
+                let result_sets = a.result_sets.iter().cloned().collect();
+                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database, result_sets };
                 self.session.open.insert(key, open);
                 only(&a.ending)
             }
@@ -1562,6 +1565,29 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     (Ok(a), _) => only(&a.ending),
                     (_, Some(Open { ended_by: None, .. })) => Ok(Result2::default()),
                     (Err(e), _) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
+                }
+            }
+            // The next result set, before its first row; 100 and 02000 when there is none (Visual COBOL
+            // 11.0, GET NEXT RESULT SET; ストアド プロシージャおよび結果セットの操作).
+            SqlAction::NextResultSet { .. } => {
+                if let Ok(a) = &answer {
+                    if a.rows.is_some() {
+                        return wrong(format!("the answer in line {} of the description of the input has rows, but the result sets of a cursor are in `result-sets` of the answer of its OPEN", a.line));
+                    }
+                    if a.ending.code < 0 {
+                        return only(&a.ending);
+                    }
+                }
+                let key = self.cursor_key();
+                let Some(open) = self.session.open.get_mut(&key).filter(|o| o.ended_by.is_none()) else {
+                    return wrong(format!("the cursor {} is not open, and what GET NEXT RESULT SET does then is not supported", key.1));
+                };
+                match open.result_sets.pop_front() {
+                    Some(rows) => {
+                        (open.rows, open.at, open.size, open.fetched) = (rows, vec![At::row(0)], 1, 0);
+                        Ok(Result2::default())
+                    }
+                    None => Ok(Result2 { ending: Ending { code: not_found(description, s), state: Some("02000".into()), ..Ending::default() }, ..Result2::default() }),
                 }
             }
             SqlAction::Close { .. } => {

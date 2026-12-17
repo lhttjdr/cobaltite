@@ -263,7 +263,6 @@ fn refused_in_open_esql(s: &Rc<Tree>) -> Option<String> {
     let words = |c: Rc<Tree>| upper(&c).split_whitespace().map(str::to_string).collect::<Vec<_>>();
     match () {
         // The pages tell these, but they are not done yet (todo.md).
-        _ if name == "getNextResultSetStatement" => Some("as an answer of the description has the rows of one result set, and several are not done yet".into()),
         _ if s.has_child("arrayRows") && name == "callStatement" => {
             Some("as a CALL with tables, which calls the procedure once for each of their rows (Visual COBOL 11.0, ストアド プロシージャおよび結果セットの操作), is not done yet".into())
         }
@@ -610,6 +609,7 @@ impl Lowerer<'_> {
             }
             "closeStatement" if s.has_child("cursorVariable") => SqlAction::CloseVariable { host: self.cursor_variable(&s)? },
             "closeStatement" => SqlAction::Close { cursor: self.cursor(&s)? },
+            "getNextResultSetStatement" => SqlAction::NextResultSet { cursor: self.cursor(&s)? },
             // A cursor variable has only FETCH ... INTO, of the next rows (6-24).
             "fetchStatement" if s.has_child("cursorVariable") => {
                 let host = self.cursor_variable(&s)?;
@@ -1589,6 +1589,12 @@ impl Lowerer<'_> {
     fn statement_at(&self, s: &Rc<Tree>, action: &SqlAction) -> Result<Option<SqlText>> {
         // OpenESQL has AT after FOR as well, in the statement (埋め込み SQL 文 of Visual COBOL 11.0).
         let own = at_of(s).or_else(|| s.child_named("atDatabase").filter(|_| self.open_esql.is_some()));
+        // AT of GET NEXT RESULT SET can be left out, and then it is that of the DECLARE of the cursor (GET NEXT
+        // RESULT SET of Visual COBOL 11.0); what another database there does is not told.
+        if let (Some(at), SqlAction::NextResultSet { .. }) = (&own, action) {
+            let why = "as the page tells only that without it the statement is at the database of the DECLARE of the cursor (Visual COBOL 11.0, GET NEXT RESULT SET)";
+            return error(at, format!("not supported: {}, {why}", text_of(at)));
+        }
         if let (Some(at), SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }) = (&own, action) {
             return error(at, "OPEN, FETCH and CLOSE have no AT: a cursor is at the database of its DECLARE");
         }
