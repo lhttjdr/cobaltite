@@ -2705,6 +2705,12 @@ fn micro_focus_by_the_diagrams_of_the_units_and_the_environment() {
                   IDENTIFICATION DIVISION. PROGRAM-ID. N.\nEND PROGRAM N.\nEND PROGRAM P.\n";
     assert_eq!(objections(nested, "MF"), ["IDENTIFICATION"]);
     assert_eq!(objections(nested, "IBM"), [""; 0]);
+    // A header without its period, as an edit leaves it, after a program without a procedure
+    // division: the parse ends (it recursed without end when only DIVISION was looked for).
+    let unfinished = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nIDENTIFICATION DIVISION\nPROGRAM-ID. N.\n";
+    for dialect in ["IBM", "MF"] {
+        parse(unfinished, dialect);
+    }
     // The header of the configuration section left out is MF (GUID-D063F048): reported at the word
     // before it.
     let computer = |header: &str| {

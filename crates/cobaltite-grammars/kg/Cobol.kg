@@ -211,10 +211,11 @@ def programDefinition =
         | omittedProcedureDivision
           # [IBM] Nested programs without the procedure division: p. 84 of the Enterprise COBOL 6.4
           # Language Reference draws all four divisions as optional before them; MF draws them in
-          # the procedure division (HRLHLHPDF101). The header of the identification division, which IBM
-          # requires, is looked for first, so that a program of nothing is not tried again where the
-          # procedure division failed.
-          (sourceUnit : %only(IBM) (%at ((ID | IDENTIFICATION) DIVISION)) programDefinition)*
+          # the procedure division (HRLHLHPDF101). The whole header of the identification division,
+          # which IBM requires, with its period, is looked for first, so that the nested program takes
+          # it: without the period the header would be left, and a nested program of nothing tried again
+          # at the same place, without end.
+          (sourceUnit : %only(IBM) (%at ((ID | IDENTIFICATION) DIVISION .)) programDefinition)*
         ]
         )
     )
