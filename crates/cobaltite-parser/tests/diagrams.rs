@@ -67,7 +67,7 @@ const IBM: Book = Book {
     versions: &[("4.2", "IBM:4.2"), ("5.2", "IBM:5.2"), ("6.1", "IBM:6.1"), ("6.2", "IBM:6.2"), ("6.3", "IBM:6.3"), ("6.4", "IBM:6.4")],
     flags: &[],
     // The framed diagrams of the Language Reference of 6.4 (lists/ibm).
-    all: 327,
+    all: 326,
     older: &[],
     label: false,
 };
@@ -212,10 +212,11 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
     let mut at = 0;
     let mut diagram = alternatives(&tokens, &mut at, &name);
     assert_eq!(at, tokens.len(), "{name}: left over: {:?}", &tokens[at..]);
-    // `name: function-name-1 | RANDOM`: what the sentences write for a name of this diagram.
+    // `name: function-name-1 | RANDOM`: what the sentences write for a name of this diagram; `\n` is a
+    // line break, as in `when`, for a comment-entry, which goes to the end of its line.
     for n in fields.get("name").into_iter().flatten() {
         let (key, text) = n.split_once('|').unwrap_or_else(|| panic!("{name}: name needs `name | text`"));
-        assert!(rename(&mut diagram, key.trim(), text.trim()), "{name}: no name {} in the diagram", key.trim());
+        assert!(rename(&mut diagram, key.trim(), &text.trim().replace("\\n", "\n")), "{name}: no name {} in the diagram", key.trim());
     }
     let images: Vec<(String, String)> = fields
         .get("image")

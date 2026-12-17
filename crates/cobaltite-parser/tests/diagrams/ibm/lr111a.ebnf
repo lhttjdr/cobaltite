@@ -1,0 +1,24 @@
+id: lr111a
+page: 111 METHOD-ID paragraph, method identification division
+versions: 6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1 INHERITS B1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS C1 IS "C1"
+template: CLASS B1 IS "java.lang.Object".
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: PROCEDURE DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: END METHOD M1.
+template: END OBJECT.
+template: END CLASS C1.
+name: method-name | M1
+---
+{ IDENTIFICATION | ID } DIVISION "." METHOD-ID [ "." ] method-name [ "." ]
+[ AUTHOR [ "." ] [ comment-entry ] ... ] [ INSTALLATION [ "." ] [ comment-entry ] ... ]
+[ DATE-WRITTEN [ "." ] [ comment-entry ] ... ] [ DATE-COMPILED "." [ comment-entry ] ... ] [ SECURITY [ "." ] [ comment-entry ] ... ]
