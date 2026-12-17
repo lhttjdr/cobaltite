@@ -454,11 +454,19 @@ fn micro_focus_base_and_behavior() {
         "000\n001\nan object of account does not understand \"initializeClass\", so Base stops the run",
     );
     mf_check("INVOKE Account \"allInstances\" RETURNING A", "not supported: the method \"allInstances\" of Behavior of the class library");
-    mf_check("INVOKE Account \"basicNew\" RETURNING A", "not supported: the method \"basicnew\" of Behavior of the class library, whose page is not in the copies of the class library reference which are left");
+    // "basicnew" and "Name" of Behavior (clbeha05, clbeha0i of the copy of Server Express 4.0 SP2).
+    mf_check("INVOKE Account \"basicNew\" RETURNING A\nINVOKE A \"deposit\" USING N\nINVOKE A \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\nINVOKE Account \"Name\" RETURNING B\nINVOKE B \"display\"", " 0000010.00\naccount");
     mf_check("INVOKE Account \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, for a class object, as the class library reference does not tell what it gives");
     mf_check("INVOKE A \"balance\" RETURNING N", "the NilObject, which a null object reference refers to, does not understand \"balance\", so Base stops the run");
     mf_check("INVOKE NIL \"isClass\" RETURNING N", "not supported: \"isClass\" to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior");
     mf_check("INVOKE A \"storingObjects\" RETURNING N", "not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");
+    // "Return NULL" (clnill03, clnill04, clnill07 of the copy of Server Express 4.0 SP2), and "new"
+    // raises an exception (clnill09).
+    mf_check(
+        "INVOKE Account \"new\" RETURNING B\nSET C TO B\nINVOKE NIL \"copy\" RETURNING B\nINVOKE A \"deepCopy\" RETURNING C\nIF B = NULL AND C = NULL DISPLAY \"null\" END-IF\n\
+         INVOKE Account \"new\" RETURNING B\nINVOKE NIL \"finalize\" RETURNING B\nIF B = NULL DISPLAY \"finalized\" END-IF\nINVOKE NIL \"new\" RETURNING B",
+        "null\nfinalized\n\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09), so it raises an exception, which ends the run as no exception handler is registered",
+    );
 }
 
 #[test]
@@ -507,8 +515,8 @@ fn micro_focus_arguments_nil_and_initialize() {
                       SET B TO A\nINVOKE NIL \"shallowCopy\" RETURNING B\nIF B = NULL DISPLAY \"copy\" END-IF\nINVOKE NIL \"display\"";
     assert_eq!(
         mf_run(data, statements, &class),
-        "+0000000010\nok \nbad\n0001\nnot understood\nnot understood\nnil\n0000\ngx\n[  ]\ninitialized\n\
-         0001\n0000\ncopy\nnot supported: \"display\" of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left"
+        "+0000000010\nok \nbad\n001\nnot understood\nnot understood\nnil\n000\ngx\n[  ]\ninitialized\n\
+         001\n000\ncopy\nnil"
     );
     // What "doesNotUnderstand" gets, the manual does not tell.
     assert_eq!(
@@ -758,6 +766,11 @@ fn micro_focus_byte_array_and_strings() {
         "+0000000006\napple|\n001\n001\n000\nbanan|\n+0000000006\nban|\na.b|\n\
          not supported: \"equal\" with U, which does not refer to a CharacterArray"
     );
+    // Of ByteArray the same, by the pages of the copy of Server Express 4.0 SP2: "fromBuffer"
+    // (clbyar0m) and "withSpaceOrNullTerminator" (clbyar1h).
+    let statements = "MOVE 10 TO L\nINVOKE ByteArray \"fromBuffer\" USING L X RETURNING S\nINVOKE S \"sizeInBytes\" RETURNING L\nDISPLAY L\n\
+                      INVOKE ByteArray \"withSpaceOrNullTerminator\" USING Z RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"";
+    assert_eq!(mf_characters(statements), "+0000000006\napple|\n");
     assert_eq!(
         mf_characters("INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE S \"lessThan\" USING S RETURNING R"),
         "not supported: the method \"lessThan\" of a CharacterArray of the class library"
@@ -1110,15 +1123,15 @@ fn micro_focus_exception_manager() {
         mf_method("failText", number, " USING T RETURNING R", "MOVE 8 TO Num\nINVOKE SELF \"raiseExceptionWithTextCollection\" USING Num T RETURNING R"),
         mf_method(
             "onError",
-            "LOCAL-STORAGE SECTION.\n01 D PIC 9(4).\nLINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 R OBJECT REFERENCE.",
+            "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 R OBJECT REFERENCE.",
             " USING O N RETURNING R",
-            "MOVE N TO D\nDISPLAY \"error \" D\nSET R TO O",
+            "DISPLAY \"error \" N\nSET R TO O",
         ),
         mf_method(
             "onText",
-            "LOCAL-STORAGE SECTION.\n01 D PIC 9(4).\nLINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 T OBJECT REFERENCE.\n01 R OBJECT REFERENCE.",
+            "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 T OBJECT REFERENCE.\n01 R OBJECT REFERENCE.",
             " USING O N T RETURNING R",
-            "MOVE N TO D\nDISPLAY \"text \" D\nIF T = NULL DISPLAY \"no text\" END-IF\nSET R TO NULL",
+            "DISPLAY \"text \" N\nIF T = NULL DISPLAY \"no text\" END-IF\nSET R TO NULL",
         ),
     ];
     let greeter = mf_class_of("Greeter INHERITS FROM Base", "Greeter", &all, "", &object.concat());
@@ -1142,7 +1155,7 @@ fn micro_focus_exception_manager() {
                       INVOKE ExceptionManager \"cancel\" USING Q RETURNING F\nINVOKE G \"fail\" RETURNING R";
     assert_eq!(
         run(statements),
-        "error 0007\nafter\nreturned\ntext 0008\nno text\nnull\n001\n000\n\
+        "error 0000000007\nafter\nreturned\ntext 0000000008\nno text\nnull\n001\n000\n\
          not supported: the exception 7 of an object of greeter, for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available"
     );
     let twice = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"onError\" RETURNING C\n\

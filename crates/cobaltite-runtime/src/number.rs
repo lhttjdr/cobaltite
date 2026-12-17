@@ -188,6 +188,29 @@ impl Number {
         matches!(self.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { is_little: false } | Repr::Integer { is_little: false } | Repr::Wrapped { is_little: false })
     }
 
+    /// [MF] The digits of COMP-5 or COMP-X with a picture of an alphanumeric item of 1 to 8 bytes:
+    /// "this is equivalent to specifying an integer item with 2, 4, 7, 9, 12, 14, 16 or 18
+    /// decimal digit positions respectively" (the USAGE clause, lrpdf4 of Net Express 3.0 to
+    /// 4.0, lhpdf40q of 5.0, HRLHLHPDF40Q of Enterprise Developer).
+    pub fn digits_of_alphanumeric(size: usize) -> Option<u32> {
+        [2, 4, 7, 9, 12, 14, 16, 18].get(size.checked_sub(1)?).copied()
+    }
+
+    /// The digits of the picture as `DISPLAY` counts them, for a number of so many bytes. Such an
+    /// item of an alphanumeric picture holds all that its bytes hold: a PIC X COMP-X item gets the
+    /// statuses 254 and 255 (pracon of Server Express 2.0), so it has the digits of its bytes; but it
+    /// is shown as the integer item which the USAGE clause makes it equal to, see
+    /// [`Number::digits_of_alphanumeric`]. A numeric picture never has the digits of all its bytes,
+    /// as these are the fewest which hold its digits.
+    pub fn digits_shown(&self, size: usize) -> u32 {
+        match self.repr {
+            Repr::Wrapped { .. } if self.scale == 0 && self.digits == Number::digits_of_bytes(size) => {
+                Number::digits_of_alphanumeric(size).unwrap_or(self.digits)
+            }
+            _ => self.digits,
+        }
+    }
+
     /// The digits which the largest number in so many bytes has.
     pub fn digits_of_bytes(size: usize) -> u32 {
         (0..size).fold(BigInt::from(1), |n, _| n * 256u32).to_string().len() as u32
