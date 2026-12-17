@@ -42,11 +42,13 @@ def command =
     | ENQ
     | ENTER
     | EXTRACT
+    | FEPI                                           # [Enterprise Developer 11.0, CICS API 呼び出し]
     | FETCH
     | FORCE
     | FORMATTIME
     | FREE
     | FREEMAIN
+    | GDS                                            # [Enterprise Developer 11.0, CICS API 呼び出し]
     | GET
     | GETMAIN
     | GETNEXT
@@ -101,6 +103,7 @@ def command =
     | SUSPEND
     | SYNCPOINT
     | TEST
+    | TRACE                                          # [Enterprise Developer 11.0, CICS API 呼び出し]
     | TRANSFORM
     | UNLOCK
     | UPDATE

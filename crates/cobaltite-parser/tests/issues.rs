@@ -1262,3 +1262,14 @@ fn var_and_arraylen_of_pro_cobol() {
     assert_eq!(nodes(&r, "externalDataType"), ["DISPLAY", "LONG VARCHAR", "LONG RAW", "STRING", "RAW"]);
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }
+
+/// The commands which CICS API 呼び出し of Enterprise Developer 11.0 lists and the grammar did not
+/// know: GDS, which it supports, and FEPI and TRACE, which it does not.
+#[test]
+fn commands_of_cics_of_enterprise_developer() {
+    let r = free(&code("EXEC CICS GDS ALLOCATE SYSID('S1') CONVID(C) RETCODE(R) END-EXEC
+        EXEC CICS FEPI ALLOCATE POOL('P') END-EXEC
+        EXEC CICS TRACE ON SYSTEM END-EXEC"));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(nodes(&r, "cicsStatement").len(), 3);
+}
