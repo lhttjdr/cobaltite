@@ -101,6 +101,7 @@ def %nokeywords sourceUnit =
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) iteratorDefinition               # MF
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) operatorDefinition               # MF
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) valueTypeDefinition              # MF
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeDefinition              # MF
     )
 end
 
@@ -227,7 +228,7 @@ private def omittedFileSectionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONM
 private def omittedWorkingStorageSectionHeader = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at levelNumber end
 
 private def typeStart =
-    ( 'CLASS-ID' | 'INTERFACE-ID' | 'ENUM-ID' | 'DELEGATE-ID' | 'VALUETYPE-ID'
+    ( 'CLASS-ID' | 'INTERFACE-ID' | 'ENUM-ID' | 'DELEGATE-ID' | 'VALUETYPE-ID' | 'ATTRIBUTE-ID'
     | 'METHOD-ID' | 'PROPERTY-ID' | 'INDEXER-ID' | 'OPERATOR-ID' | 'ITERATOR-ID'
     )
 end
@@ -317,6 +318,7 @@ private def classMember =
     | enumDefinition
     | delegateDefinition
     | valueTypeDefinition
+    | attributeDefinition
     | copyStatement
     )
 end
@@ -534,7 +536,7 @@ end
 private def typeBodyStart =
     ( [(ID | IDENTIFICATION) DIVISION .] ('STATIC' | 'FACTORY' | 'OBJECT' | 'CLASS-OBJECT') ('.' | 'IMPLEMENTS')
     | [(ID | IDENTIFICATION) DIVISION .] typeStart
-    | 'END' ('CLASS' | 'OBJECT' | 'CLASS-OBJECT' | 'FACTORY' | 'STATIC' | 'INTERFACE' | 'VALUETYPE' | 'PROGRAM' | 'FUNCTION')
+    | 'END' ('CLASS' | 'OBJECT' | 'CLASS-OBJECT' | 'FACTORY' | 'STATIC' | 'INTERFACE' | 'VALUETYPE' | 'ATTRIBUTE' | 'PROGRAM' | 'FUNCTION')
     | levelNumber
     )
 end
@@ -549,7 +551,7 @@ end
 # [MF managed COBOL] The parameters of a method, as part of its name.
 private def signature =
     [ '(' (formalParameter)* ')' ]
-    [ RETURNING dataName AS typeName (arrayOccurs)* [attributeClause] ]
+    [ ( RETURNING | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING ) dataName AS typeName (arrayOccurs)* [attributeClause] ]   # [MF] YIELDING: GUID-6B8BB4BF
 end
 
 def formalParameter =
@@ -575,8 +577,14 @@ def propertyDefinition = %only(MF FUJITSU)
         propertyIdParagraph
     )
     [dataDivision]
+    # [MF] An indexer has the header of a procedure division, with the parameters of its accessors
+    # (GUID-3148BD21); a property can have the words PROCEDURE DIVISION, not underlined, before
+    # them (GUID-DC9A6B61).
+    [ %only(MF) PROCEDURE DIVISION (%at ('GETTER' | 'SETTER' | END))
+    | %only(MF) ( procedureDivisionHeader : procedureDivision$header )
+    ]
     ( accessor )*
-    END PROPERTY [endName] .
+    END ( PROPERTY | %only(MF) 'INDEXER' ) [endName] .
 
   where def accessor =
       ( 'GETTER' | 'SETTER' ) ([IS] modifier | attributeClause)* .
@@ -668,7 +676,8 @@ def enumDefinition = %only(MF FUJITSU)
   where def enumEntry =
       ( # The type of the values.
         ( levelNumber : (1 | 01) ) usageClause
-      | [ levelNumber : 78 ] ( entryName : anyWord )
+      | (%not (END ENUM)) [ levelNumber : 78 ] ( entryName : anyWord )
+        [ %only(MF) (%not (VALUE | '.')) managedTypeName ]   # [MF] GUID-F371F594
         [ VALUE [IS] literal ]
         [ attributeClause ]
       )
@@ -783,6 +792,29 @@ def valueTypeIdParagraph =
     | USING (parameterName)+
     | [IS] modifier
     | attributeClause
+    )*
+    [.]
+end
+
+# [MF managed COBOL] A type of attributes (GUID-61E69698).
+def attributeDefinition = %only(MF)
+    ( identificationDivision :
+        [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
+        attributeIdParagraph
+    )
+    classBody
+    END 'ATTRIBUTE' [endName] .
+end
+
+def attributeIdParagraph =
+    'ATTRIBUTE-ID' [.] ( attributeName : qualifiedWord ) [.]
+    ( [IS] modifier
+    | INHERITS typeSpecifier
+    | attributeClause
+    | USAGE [IS] ( 'ASSEMBLY' | 'CLASS' | 'CONSTRUCTOR' | 'DELEGATE' | 'ENUM' | 'EVENT' | 'FIELD' | 'INTERFACE'
+                 | 'METHOD' | 'PARAMETER' | 'PROPERTY' | 'RETURN-VALUE' | 'VALUETYPE' )+
+    | 'MULTIPLE'
+    | 'INHERITED'
     )*
     [.]
 end
@@ -992,9 +1024,9 @@ def constraintsParagraph = %only(MF FUJITSU)
     # [MF] HRLHLHPDF210
     [ %only(MF)
       ( 'CONSTRAIN' parameterName
-      | IMPLEMENTS (interfaceName)+
-      | INHERITS className
-      | IS ('NEWABLE' | VALUE 'TYPE' | 'VALUETYPE' | 'REFERENCE' 'TYPE' ['NEWABLE'])
+      | IMPLEMENTS ((%not ('CONSTRAIN' | IMPLEMENTS | INHERITS | IS | 'NEWABLE' | VALUE | 'VALUETYPE' | 'REFERENCE')) (interfaceName : typeSpecifier))+   # a type specifier in GUID-C9A2889E
+      | INHERITS (className : typeSpecifier)
+      | [IS] ('NEWABLE' | VALUE 'TYPE' | 'VALUETYPE' | 'REFERENCE' 'TYPE' ['NEWABLE'])   # IS not underlined (HRLHLHPDF212IMG), left out in GUID-C9A2889E
       )+
       [.]
     ]
@@ -2348,8 +2380,13 @@ private def constantEntry_level78 =
     ( levelNumber : 78        )
     
     ( ( entryName   : justAName ) 
+      # [MF managed COBOL] A constant field: a type, the value left out, STATIC, an access modifier
+      # and attributes (GUID-AD6B1202).
+      [ %only(MF) (%not (VALUE | GLOBAL | 'STATIC' | '.')) managedTypeName ]
       [%except(MF) globalClause]   # Micro Focus: HRLHLHPDF310IMG of Visual COBOL 8.0
-      constantValueClause
+      ( constantValueClause | %only(MF) %at ('STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL | 'ATTRIBUTE') )
+      [ %only(MF) 'STATIC' ]
+      ( %only(MF) [IS] (%at (PUBLIC | PRIVATE | PROTECTED | INTERNAL)) modifier | %only(MF) attributeClause )*
     | unknown: --> .
     )
     ( . | endOfDescriptions )
@@ -3371,6 +3408,9 @@ def procedureDivision =
           | byValue
           | %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) byOutput                     # [MF - Procedure Division Header]
           )+
+          # [MF managed COBOL] PARAMS, the last parameters as an array (GUID-ED0FD1A6).
+          [ params ]
+        | params
         | (%not (%not copyStatement))
         )
 
@@ -3382,8 +3422,10 @@ def procedureDivision =
       # [MF managed COBOL] An optional parameter, HRLHLHDPF602.
       where def defaultValue = %only(MF) '=' (literal | arithmeticExpression) end
       where def byOutput    =   [BY] OUTPUT     (arg  asTypeName )*  end
+      where def params      =   %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'PARAMS' (arg asTypeName)+  end
 
       where def arg =
+          (%not ('PARAMS' (%not (AS | '.' | RETURNING | ','))))
           [%only(GC) UNSIGNED]                     # [GNU Cobol 2.0]
           [%only(GC) sizeIs]                       # [GNU Cobol 2.0]
 
@@ -3560,8 +3602,8 @@ def sentence =
     | placeholder
     | statement ([statementConnector] statement | compilerStatement | continuationOfStatement)*
       ( .
-      | missingPeriod
       | missingPeriodBeforeTheEnd
+      | missingPeriod
       | missingPeriodAtTheEnd
       )
     )
@@ -3586,7 +3628,7 @@ private def missingPeriodAtTheEnd = %only(GC)
 end
 
 private def endOfDefinition =
-    ( 'END' ( 'PROGRAM' | 'FUNCTION' | 'METHOD' | 'PROPERTY' | 'ITERATOR' | 'OPERATOR' )
+    ( 'END' ( 'PROGRAM' | 'FUNCTION' | 'METHOD' | 'PROPERTY' | 'INDEXER' | 'ITERATOR' | 'OPERATOR' )
     | ('GETTER' | 'SETTER') ('.' | modifier)
     )
 end
@@ -5460,6 +5502,7 @@ end
 
 def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF)
     INVOKE
+    [ %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) 'AWAIT' (%not (USING | RETURNING | GIVING | '.')) ]   # [MF] an await-expression of type void (GUID-CF8F85BD)
     ( identifier [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS (OBJECT | identifier)] (literal | %only(IBM) NEW | identifier)
     # [MF managed COBOL] An expression, which an object view alone is not.
     | %only(MF) (%not (plainIdentifier objectView)) identifier
@@ -5870,13 +5913,18 @@ def varyingThrough = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09
     | VALUE dataName [AS typeName]
     | dataName [AS typeName]
+    | %only(MF) 'AUTO' dataName                                  # Enterprise Developer 9.0 (GUID-0A827FF0)
     )
-    (THROUGH | THRU) identifier
+    (THROUGH | THRU) ( identifier | %only(MF) alphanumericLiteral )   # a literal: the same
 end
 
 # [MF managed COBOL] Disposes of the resource at the end.
 def usingResource = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
-    USING dataName [AS typeName] ['=' managedValue]
+    USING
+    ( %only(MF) 'AUTO' dataName '=' managedValue                  # Enterprise Developer 9.0 (GUID-0A827FF0)
+    | dataName [AS typeName] ['=' managedValue]
+      ( %only(MF) dataName AS typeName '=' managedValue )*           # more of them: the same
+    )
 end
 
 def times =
@@ -5912,7 +5960,8 @@ def varying =
     VARYING (identifier) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
         (from:  FROM  value                 )
         (by:    BY    value                 | %except(MF ISO<2023) %at UNTIL)
-        (until: UNTIL (condition | %except(IBM<6.4 MF ISO<2023) EXIT)    )
+        (until: UNTIL (condition | %except(IBM<6.4 ISO<2023) EXIT)   # [MF] in the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0)
+           )
     
     (after: AFTER (identifier)
         (from:  FROM  value                 )
@@ -7301,7 +7350,7 @@ end
 
 # Only there to find out quickly that something is not a managedExpression.
 private def managedStart =
-    ( '(' | %only(MF) 'NEW' | 'TYPE' | 'SIZE' | 'TABLE'
+    ( '(' | %only(MF) 'NEW' | 'TYPE' | 'SIZE' | 'TABLE' | 'AWAIT' | 'RUN' | 'METHOD' | 'NAME' OF
     | alphanumericLiteral memberStart
     | anyWord (memberStart | '(' | OF | IN | ++ '.')
     )
@@ -7340,7 +7389,19 @@ end
 def managedExpression =
     ( creation (memberAccess | index)*
     | sizeOf: 'SIZE' OF identifier
+    # [MF] NAME OF, AWAIT (NET), RUN of a delegate and METHOD of a method group (GUID-CF8F85BD).
+    # NAME OF a member alone is a qualified data name.
+    | nameOf: %only(MF) 'NAME' OF ( 'TYPE' managedTypeName [':' ++ ':' anyWord] | qualifiedWord ':' ++ ':' anyWord )
+    | await: %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) 'AWAIT' managedOperand
+    | run: %only(MF) 'RUN' managedOperand
+    | methodGroup: %only(MF) 'METHOD' managedOperand
     | managedBase (memberAccess | index)+
+    )
+end
+
+private def managedOperand =
+    ( managedBase (memberAccess | index)*
+    | plainIdentifier [managedArguments]
     )
 end
 
@@ -7373,9 +7434,16 @@ def creation = %only(MF)
     ( newObject | newTable )
 end
 
-# table of string ("a" "b")
+# table of string ("a" "b"), table of ("a" "b"), table of binary-long size (3) (GUID-CF8F85BD)
 private def newTable =
-    'TABLE' OF managedTypeName '(' argument (argument)+ ')'
+    'TABLE' OF
+    ( (%at '(') tableContents
+    | managedTypeName ( 'SIZE' '(' (argument)+ ')' | tableContents )
+    )
+end
+
+private def tableContents =
+    '(' ( (%at '(') tableContents | argument )* ')'
 end
 
 private def newObject =
@@ -7408,7 +7476,9 @@ end
 
 def managedArgument =
     [ [BY] (VALUE | REFERENCE | CONTENT | 'OUTPUT') (%not ('(' | '::' | OF | IN | ')')) ]
-    [ parameterName '=' ]
+    # [MF] PARAM or PARAMETER before a named argument, PROP or PROPERTY before the initializer of
+    # a property (GUID-CF8F85BD); NAME before a property in an attribute (GUID-88EDFF44).
+    [ [ %only(MF) ('PARAM' | 'PARAMETER' | 'PROP' | PROPERTY | 'NAME') ] parameterName '=' ]
     ( anonymousMethod
     | addressOf
     | %only(MF) omitted: OMITTED          # [MF] HRLHLHCLAN33IMG
@@ -7457,8 +7527,14 @@ def functionWithoutKeyword = %except(RM ISO<2002)
     ( functionName
     | functionName : ('LENGTH' | 'BYTE-LENGTH')
     )
-    '(' [ argument ([','] argument)* [[','] (LEADING | TRAILING)] ] ')'
+    # [MF] A section called as a function takes BY REFERENCE, VALUE or CONTENT before its
+    # arguments (GUID-507DB86F and GUID-D8820FEE of Enterprise Developer 9.0).
+    '(' [ byArgument ([','] byArgument)* [[','] (LEADING | TRAILING)] ] ')'
     [referenceModifier]
+
+  where private def byArgument =
+      [ %only(MF) [BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) ] argument
+  end
 end
 
 def identifier_format1 =
@@ -7730,6 +7806,7 @@ private def simpleCondition =
     | likeCondition
     | relationCondition
     | instanceCondition
+    | containsCondition
     | classCondition            #< After relationCondition, to avoid overlap.
     | conditionNameCondition    #< Last, for good reason. See rule for more.
     )
@@ -7781,6 +7858,11 @@ end
 # [MF managed COBOL]
 def instanceCondition =
     identifier [IS] [%except(MF) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
+end
+
+# [MF managed COBOL] expression-1 CONTAINS expression-2 (GUID-CF8F85BD).
+def containsCondition =
+    relationOperand (%only(MF) 'CONTAINS' relationOperand)
 end
 
 # RM/COBOL: the pattern is a regular expression. The mark is at the keyword, as what

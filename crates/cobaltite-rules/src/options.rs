@@ -172,6 +172,14 @@ pub struct Settings {
     pub traces: bool,
     /// REPORT-LINE of Micro Focus: how long a line of a report can be, 256 by default (HRCDRHCDIR5M).
     pub report_line: usize,
+    /// RM of Micro Focus: `Some(false)` with RM, `Some(true)` with RM"ANSI", `None` with NORM, its default
+    /// (HRCDRHCDIR5R). What it changes besides the directives it sets is in cobaltite-ir.
+    pub rm: Option<bool>,
+    /// The sign which a numeric item had without SIGN before RM set it, which NORM sets back.
+    pub sign_before_rm: Option<Option<crate::DefaultSign>>,
+    /// SEQUENTIAL"LINE" of Micro Focus, which RM sets: files whose organization is sequential,
+    /// told or not, are line sequential (HRCDRHCDIR5X). SEQUENTIAL"RECORD" is its default.
+    pub sequential_lines: bool,
 }
 
 /// The compilers whose options are known here.
@@ -245,6 +253,9 @@ enum Effect {
     RecordWords(bool),
     Trace(bool),
     ReportLine(usize),
+    /// RM of Micro Focus, with RM"ANSI" `Some(true)`, or NORM, `None`, with the directives they set.
+    Rm(Option<bool>),
+    SequentialLines(bool),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
     /// ACU of Micro Focus, with the directives it sets, or NOACU.
@@ -342,6 +353,9 @@ impl Settings {
             record_words: false,
             traces: false,
             report_line: 256,
+            rm: None,
+            sign_before_rm: None,
+            sequential_lines: false,
             native_ebcdic: false,
         }
     }
@@ -509,23 +523,32 @@ impl Settings {
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
             Effect::ReportLine(length) => self.report_line = length,
+            Effect::SequentialLines(are_lines) => self.sequential_lines = are_lines,
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
             // in the page of a dialect sets in turn does not count, as the page gives what is set in
             // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
-            // ACU sets its directives in the same way, and ACU in such a list only itself.
-            Effect::Dialect(_) | Effect::Acu(true) => {
+            // ACU, RM and NORM set their directives in the same way, and ACU or RM in such a list,
+            // as RM"ANSI" in that of DIALECT"RM", only itself.
+            Effect::Dialect(_) | Effect::Acu(true) | Effect::Rm(_) => {
                 if matches!(effect, Effect::Acu(_)) {
                     self.acu = true;
                 }
                 let directives = match effect {
                     Effect::Dialect(directives) => directives,
+                    Effect::Rm(None) => NORM,
+                    Effect::Rm(Some(false)) => RM_SETS,
+                    Effect::Rm(Some(true)) => RM_ANSI_SETS,
                     _ => ACU_SETS,
                 };
-                for each in settings(directives).expect("the lists of DIALECT, NORM and ACU are directives") {
+                for each in settings(directives).expect("the lists of DIALECT, NORM, RM and ACU are directives") {
                     let effect = match by_set(family)(&each, &self.rules) {
                         Effect::Dialect(_) => Effect::None,
                         Effect::Acu(on) => {
                             self.acu = on;
+                            Effect::None
+                        }
+                        Effect::Rm(rm) => {
+                            self.rm = rm;
                             Effect::None
                         }
                         effect => effect,
@@ -533,6 +556,21 @@ impl Settings {
                     if let Err(why) = self.take(&each, effect, family, Place::BeforeAll) {
                         *self = before;
                         return Err(refused(&format!("the option {}", s.text), &format!("as it sets {}: {why}", each.text)));
+                    }
+                }
+                // The sign which RM takes is its own, and NORM gives back the one before (HRCDRHCDIR5R).
+                if let Effect::Rm(rm) = effect {
+                    self.rm = rm;
+                    match rm {
+                        Some(_) if before.rm.is_none() => self.sign_before_rm = Some(before.rules.storage.default_sign),
+                        Some(_) => {}
+                        None => {
+                            if let Some(sign) = self.sign_before_rm.take() {
+                                let mut rules = Rules::clone(&self.rules);
+                                rules.storage.default_sign = sign;
+                                self.rules = Arc::new(rules);
+                            }
+                        }
                     }
                 }
             }
@@ -1119,8 +1157,9 @@ const MF_DIALECTS: &[(&str, &str)] = &[
 
 /// Why the other dialects of DIALECT are refused (HRCDRHCDIR2P).
 const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
-    // GUID-FFB75D4D-7D3D-4AC7-98F0-D47BA5A0F71E
-    ("RM", "as it does more than its directives, such as LOCK MODE IS AUTOMATIC for all files"),
+    // GUID-FFB75D4D-7D3D-4AC7-98F0-D47BA5A0F71E of Visual COBOL 8.0 and 11.0 and Enterprise Developer 11.0. LOCK MODE IS
+    // AUTOMATIC for all files would change nothing here, as for RM; the subset of IBMCOMP and the flag are not told.
+    ("RM", "as it sets only a subset of the flags of IBMCOMP, which its page does not name, and a flag for GIVING and RETURNING of CALL, besides directives which are not supported, such as FILETYPE\"21\""),
 ];
 
 /// What ACU sets (GUID-338E190E, Visual COBOL 8.0): its other effects are those of `Settings::acu`.
@@ -1129,6 +1168,10 @@ const ACU_SETS: &str = r#"ACUSYNC ACUCOMMENT ACUUNDERSCORE LOCALSOURCEFORMAT MFS
 
 /// What NORM sets (HRCDRHCDIR5R).
 const NORM: &str = r#"COMP-6"2" SEQUENTIAL"RECORD" TRUNC"ANSI" NOOLDINDEX OPTIONAL-FILE NORETRYLOCK ALIGN"8 OPT""#;
+
+/// What RM and RM"ANSI" set, with the sign which they take for signed numeric items (HRCDRHCDIR5R).
+const RM_SETS: &str = r#"COMP-6"1" DISPLAY"CRT" SEQUENTIAL"LINE" NOTRUNC OLDINDEX NOOPTIONAL-FILE RETRYLOCK ALIGN"2 FIXED" SIGN"TRAILING-SEPARATE""#;
+const RM_ANSI_SETS: &str = r#"COMP-6"1" SEQUENTIAL"RECORD" NOTRUNC OLDINDEX NOOPTIONAL-FILE RETRYLOCK ALIGN"2 FIXED" SIGN"TRAILING""#;
 
 /// NOANS85 and ANS85"SYNTAX" give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express
 /// 2.0), but for the conditions which have others in ANSI'85 the manuals give these only for a missing
@@ -1191,10 +1234,10 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
     ("DBCHECK", ""), ("DBCS", "3"), ("NODBCSSOSI", ""), ("DBSPACE", ""), ("DEEDIT", "2"), ("NODG", ""), ("NODOSVS", ""),
     ("DYNAM", ""), ("NOENTCOBOL", ""),
     ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""),
-    ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
+    ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
     ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"), ("PERFORMTYPE", "ROCKET"),
     ("NOPROGIDCOMMENT", ""), ("NOPROTECTLINKAGE", ""), ("QUAL", ""), ("QUALPROC", ""), ("NORDW", ""), ("REPORTLINE", "256"),
-    ("SEQUENTIAL", "RECORD"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
+    ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
     ("NOSTICKYPERFORM", ""), ("SYMBSTART", "1"), ("NOTRACE", ""), ("NOTRUNCCOPY", ""), ("NOVSC2", ""), ("NOXOPEN", ""),
     ("NOZWB", ""),
 ];
@@ -1212,7 +1255,7 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
     ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
     ("LANGLEVEL", "24"), ("LINKALIAS", "ALL"), ("LITVALSIZE", "4"), ("NOLNKALIGN", ""), ("LOCALCOUNT", "0"), ("LOCKTYPE", "0"), ("NOMFSYNC", ""), ("NOSYNC", ""),
     ("NOMVS", ""), ("NONATIVEFLOATINGPOINT", ""), ("NONCHAR", ""), ("NONLS", ""), ("NOOLDBLANKLINE", ""), ("NOOLDSTRMIX", ""),
-    ("PARAMCOUNTCHECK", ""), ("PERFORMOPT", ""), ("NOPRINTEXT", ""), ("NOPROGIDINTNAME", ""), ("NORETRYLOCK", ""),
+    ("PARAMCOUNTCHECK", ""), ("PERFORMOPT", ""), ("NOPRINTEXT", ""), ("NOPROGIDINTNAME", ""),
     ("REWRITELS", ""), ("NORWHARDPAGE", ""), ("SEG", ""), ("NOSHAREOUTDD", ""), ("NOSIGNFIXUP", ""), ("SWITCHTYPE", "1"), ("SYSPUNCH", "132"),
     ("TERMPAGE", ""), ("TRUNCINC", "10"), ("UNICODE", "NATIVE"), ("NOWB", ""), ("NOWB2", ""), ("NOWB3", ""),
 ];
@@ -1391,10 +1434,21 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOCOMS85", _) if is_plain => Effect::None,
         ("MS" | "IBMMS" | "PC1", _) => Effect::Ms(true),
         // NORM sets what RM changes back (HRCDRHCDIR5R).
-        ("NORM", _) if is_plain => Effect::Dialect(NORM),
+        ("NORM", _) if is_plain => Effect::Rm(None),
         ("ACU", _) if is_plain => Effect::Acu(true),
         ("NOACU", _) if is_plain => Effect::Acu(false),
-        ("RM", _) => Refused("as it sets OLDINDEX and RETRYLOCK, which are not supported (HRCDRHCDIR5R)"),
+        // What RM does besides the directives it sets is in cobaltite-ir, see `Settings::rm`.
+        ("RM", _) if is_plain => Effect::Rm(Some(false)),
+        ("RM", Some("ANSI")) => Effect::Rm(Some(true)),
+        ("RM", Some("BEEP")) => Refused("as its page does not tell whether it sets RM\"ANSI\" as well"),
+        // HRCDRHCDIR4P: an index is a binary subscript of 16 bits, up to 65535, see `index` in cobaltite-ir.
+        ("OLDINDEX", _) if is_plain => rule("storage.index", "2"),
+        ("NOOLDINDEX", _) if is_plain => rule("storage.index", "4"),
+        // HRCDRHCDIR5P: READ waits until another program has given up the lock, which `cobaltite run`
+        // does not see, see docs/compatibility.md.
+        ("RETRYLOCK" | "NORETRYLOCK", _) if is_plain => Effect::None,
+        ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
+        ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
         ("NOANS85", _) if is_plain => Refused(ANS74),
         ("ANS85", Some("SYNTAX")) => Refused(ANS74),
         ("ISO2002", _) => Refused(ISO2002),
@@ -1820,7 +1874,18 @@ mod tests {
         let iso = refused("DIALECT\"ISO2002\"");
         assert_eq!(iso, [format!("not supported: the option DIALECT\"ISO2002\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
         assert_eq!(refused("ANS85\"SYNTAX\""), [format!("not supported: the option ANS85\"SYNTAX\", {ANS74}")]);
-        assert_eq!(refused("RM\"ANSI\"").len(), 1);
+        // RM and RM"ANSI" set their directives and take a sign of their own (HRCDRHCDIR5R), which NORM
+        // gives back; DISPLAY"CRT" stays, as NORM does not set it.
+        let rm = set("RM");
+        assert_eq!((rm.rm, rm.sequential_lines, rm.displays_on_crt, rm.rules.storage.index), (Some(false), true, true, Some(2)));
+        assert_eq!(rm.rules.storage.default_sign, Some(DefaultSign { leading: false, separate: true }));
+        let ansi = set("RM\"ANSI\"");
+        assert_eq!((ansi.rm, ansi.sequential_lines, ansi.displays_on_crt, ansi.rules.storage.index), (Some(true), false, false, Some(2)));
+        assert_eq!(ansi.rules.storage.default_sign, Some(DefaultSign { leading: false, separate: false }));
+        assert_eq!(set("SIGN\"LEADING\" RM NORM").rules.storage.default_sign, Some(DefaultSign { leading: true, separate: false }));
+        assert!(Settings { displays_on_crt: false, ..set("RM NORM") }.does_same(&plain));
+        assert!(set("RM\"ANSI\" NORM").does_same(&plain));
+        assert_eq!(refused("RM\"BEEP\"").len(), 1);
         assert_eq!(refused("ISO2002\"1\"").len(), 1);
         // NORM sets TRUNC"ANSI" and OPTIONAL-FILE again (HRCDRHCDIR5R), but not in the list of
         // DIALECT"ANS85", which has NOOPTIONAL-FILE before it.

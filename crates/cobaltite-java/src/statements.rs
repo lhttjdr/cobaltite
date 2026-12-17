@@ -1321,6 +1321,19 @@ impl<'a> Translator<'a> {
         Reach::No
     }
 
+    /// RM of Micro Focus: EXIT PROGRAM closes the files of the program, see `Program::exit_closes_files`
+    /// in cobaltite-ir.
+    pub(crate) fn close_on_exit(&mut self) {
+        if !self.ir.exit_closes_files {
+            return;
+        }
+        let own = self.fields.files.iter().zip(&self.ir.files).filter(|(_, f)| f.outer.is_none() && !f.is_for_sort);
+        let names: Vec<String> = own.map(|(name, _)| name.clone()).collect();
+        for name in names {
+            self.method.line(format!("if ({name}.isOpen()) {{\n    {name}.close();\n}}"));
+        }
+    }
+
     /// Back to the program which called this one.
     pub(crate) fn go_back(&mut self) -> Reach {
         let is_last = self.units[self.method.unit].is_last;
@@ -1334,7 +1347,10 @@ impl<'a> Translator<'a> {
         }
         let what = upper(s);
         match what.as_str() {
-            "EXIT PROGRAM" if self.is_called() => return Ok(self.go_back()),
+            "EXIT PROGRAM" if self.is_called() => {
+                self.close_on_exit();
+                return Ok(self.go_back());
+            }
             // The main program is not left by EXIT PROGRAM.
             "EXIT" | "EXIT PROGRAM" => return Ok(Reach::Yes),
             "EXIT PARAGRAPH" => return Ok(self.return_from_unit()),

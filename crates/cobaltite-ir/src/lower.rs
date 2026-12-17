@@ -477,6 +477,7 @@ fn program<'a>(
         is_initial: p.is_initial,
         is_recursive,
         calls_statically: p.settings.calls_statically(),
+        exit_closes_files: p.settings.rm == Some(false),
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         by_value,
@@ -913,7 +914,14 @@ impl<'a> Lowerer<'a> {
             }
         }
         for i in 0..p.indexes.len() {
-            let address = self.counter(&p.indexes[i].name, 9).address;
+            // With OLDINDEX of Micro Focus an index reaches 65535, and longer tables are not to have
+            // one (HRCDRHCDIR4P).
+            let most = p.items[p.indexes[i].item].occurs.as_ref().and_then(|o| o.max);
+            if self.index_size() == 2 && most.is_some_and(|n| n > 65535) {
+                let text = format!("not supported: the index {} of a table of more than 65535, with OLDINDEX", p.indexes[i].name.to_uppercase());
+                self.fail(Error { position: position(&p.indexes[i].name_node), text });
+            }
+            let address = self.counter(&p.indexes[i].name, self.index().digits).address;
             self.indexes.push(address);
         }
         self.transfers();
@@ -960,7 +968,12 @@ impl<'a> Lowerer<'a> {
     }
 
     fn index(&self) -> Number {
-        crate::rules::index(&self.rules)
+        crate::rules::index(&self.rules, self.program.settings.rules.storage.index)
+    }
+
+    /// How many bytes an index name has.
+    fn index_size(&self) -> usize {
+        hidden("", 0, self.index().digits).size
     }
 
     /// COMP-5 with a sign and so many digits, in the order of the bytes of the machine.
@@ -981,7 +994,7 @@ impl<'a> Lowerer<'a> {
                 for (&i, r) in records {
                     out.push((r.1, vec![charset::local(b' '); p.items[i].layout.map_or(0, |l| l.total() as usize)]));
                 }
-                out.extend(self.indexes.iter().map(|&address| (address, vec![charset::local(b' '); 4])));
+                out.extend(self.indexes.iter().map(|&address| (address, vec![charset::local(b' '); self.index_size()])));
                 // "A data item of class object is initialized to null" (lrpdf4 of Server Express
                 // 2.0, HRLHLHPDF40R), which ISO2002"2" does not change, as it does for pointers
                 // (HRCDRHCDIR3V).
@@ -1094,7 +1107,7 @@ impl<'a> Lowerer<'a> {
         let p = self.program;
         let mut out = Vec::new();
         if self.rules.first_value == FirstValue::Initialized {
-            let mut first = [0; 4];
+            let mut first = vec![0; self.index_size()];
             self.index().put(&mut first, cobaltite_runtime::Decimal::new(1, 0), false, false);
             out.extend(self.indexes.iter().map(|&address| (address, first.to_vec())));
         }
@@ -1681,7 +1694,7 @@ impl<'a> Lowerer<'a> {
             Some(Definition::Item(i)) => i,
             Some(Definition::Index(i)) => {
                 let kind = Rc::new(Kind::Number(self.index()));
-                return alone(Place { kind, ..hidden(&text, self.indexes[i], 9) });
+                return alone(Place { kind, ..hidden(&text, self.indexes[i], self.index().digits) });
             }
             None if text == "RETURN-CODE" => return alone(self.return_code.clone()),
             None if matches!(text.as_str(), "LIN" | "COL") && self.lin_col.is_some() => {
