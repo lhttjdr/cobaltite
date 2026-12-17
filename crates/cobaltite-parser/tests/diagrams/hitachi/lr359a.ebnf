@@ -1,0 +1,10 @@
+id: lr359a
+page: 359 18.5.8 LENGTH-OF-VARIANT 関数（OLE2 オートメーションインタフェース機能）
+versions: 04-70
+place: procedure
+template: MOVE {} TO ID5.
+also: working-storage | 01 OB1 USAGE OBJECT REFERENCE OLE. 01 OB2 USAGE OBJECT REFERENCE OLE. 01 VA1 USAGE VARIANT. 01 VA2 USAGE VARIANT. 01 ID4 PIC X(20). 01 ID5 PIC S9(9) BINARY.
+name: argument-1 | VA1
+note: 引数 is argument
+---
+FUNCTION LENGTH-OF-VARIANT "(" argument-1 ")"

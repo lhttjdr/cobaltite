@@ -1,0 +1,11 @@
+id: rm436a
+page: 436 WRITE Statement, Format 1: Write Sequential File
+versions: 12
+place: procedure
+template: {}.
+also: special-names | C01 IS MN2.
+name: mnemonic-name-2 | MN2
+---
+WRITE record-name-1 [ FROM { identifier-1 | literal-1 } ]
+[ { BEFORE | AFTER } [ ADVANCING ] { { identifier-2 | integer-1 } [ LINE | LINES ] | TO LINE { identifier-3 | integer-2 } [ ON NEXT PAGE ] | { mnemonic-name-2 | PAGE } } ]
+[ [ AT ] { END-OF-PAGE | EOP } imperative-statement-1 ] [ NOT [ AT ] { END-OF-PAGE | EOP } imperative-statement-2 ] [ END-WRITE ]

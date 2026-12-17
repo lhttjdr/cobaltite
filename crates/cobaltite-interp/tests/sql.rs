@@ -1347,10 +1347,43 @@ fn for_of_open() {
     let too_many = format!("MOVE 'AA' TO NAMES(1). MOVE 4 TO N. {declare} SQL{{FOR :N OPEN C1 USING :NAMES}}.");
     assert_eq!(outcome(&of("Q(1)", "AA"), &source(&too_many)).1.unwrap_err(), "there are 4 rows, but a table only has 3: FOR :N OPEN C1 USING :NAMES");
 
-    let two = "SQL{DECLARE C2 CURSOR FOR SELECT NAME FROM CUST WHERE A = :Q AND B = :Y}.";
-    refused(&format!("{declare} SQL{{FOR :N OPEN C1}}."), "not supported: FOR :N OPEN C1, as it has no tables");
-    refused(&format!("{declare} SQL{{FOR :N OPEN C1 USING :Q}}."), "not supported: FOR :N OPEN C1 USING :Q, as it has no tables");
-    refused(&format!("{two} SQL{{FOR :N OPEN C2 USING :NAMES, :Q}}."), "as only some of its host variables are tables");
+}
+
+/// Pro*COBOL: "simple host variables are treated as host tables of dimension one and Pro*COBOL
+/// always uses the smallest declared dimension" (G 7-10; 7-7 for INTO). So OPEN with tables and
+/// scalars in USING is for the first element of the tables, and FOR :n before an OPEN without
+/// tables can only be 1, as FOR must not exceed the smallest dimension (G 7-12, E-51, 9-21).
+#[test]
+fn open_with_scalars_of_pro_cobol() {
+    let fill = "MOVE 'AA' TO NAMES(1). MOVE 'BB' TO NAMES(2). MOVE 'CC' TO NAMES(3). MOVE 'ZZ' TO Q.";
+    let one = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST WHERE A = :Q}.";
+    let two = "SQL{DECLARE C2 CURSOR FOR SELECT NAME FROM CUST WHERE A = :Q AND B = :NAME}.";
+    let run = |toml: &str, n: u32, declare: &str, open: &str| {
+        let cursor = if declare == two { "C2" } else { "C1" };
+        let text = format!("{fill} MOVE {n} TO N. {declare} SQL{{{open}}}. SQL{{FETCH {cursor} INTO :NAME}}. DISPLAY NAME.");
+        let (out, result, d) = outcome_for(toml, &source(&text), true);
+        ((out, result), d.statements().first().map(|s| s.values.clone()).unwrap_or_default())
+    };
+    let of_two = answer("SELECT NAME FROM CUST WHERE A = :Q AND B = :NAME", "with = { 'Q(1)' = 'AA', 'NAME' = 'ZZ' }\nrows = [['B']]");
+    let pair = |a: &str, b: &str| (a.to_string(), Some(b.to_string()));
+    // Tables and a scalar: the first element of the table.
+    let (shown, values) = run(&of_two, 0, two, "OPEN C2 USING :NAMES, :Q");
+    assert_eq!(shown, ("B    \n".to_string(), Ok(0)));
+    assert_eq!(values, [pair(":Q(1)", "AA"), pair(":NAME", "ZZ")]);
+    let (shown, values) = run(&of_two, 1, two, "FOR :N OPEN C2 USING :NAMES, :Q");
+    assert_eq!(shown, ("B    \n".to_string(), Ok(0)));
+    assert_eq!(values, [pair(":Q(1)", "AA"), pair(":NAME", "ZZ"), pair(":N", "1")]);
+    let ((_, result), _) = run(&of_two, 2, two, "FOR :N OPEN C2 USING :NAMES, :Q");
+    assert_eq!(result.unwrap_err(), "there are 2 rows, but a table only has 1: FOR :N OPEN C2 USING :NAMES, :Q");
+    // No table: FOR can only be 1.
+    let of_one = answer("SELECT NAME FROM CUST WHERE A = :Q", "with = { 'Q' = 'ZZ' }\nrows = [['C']]");
+    for open in ["FOR :N OPEN C1 USING :Q", "FOR :N OPEN C1"] {
+        let (shown, values) = run(&of_one, 1, one, open);
+        assert_eq!(shown, ("C    \n".to_string(), Ok(0)), "{open}");
+        assert!(values.contains(&pair(":Q", "ZZ")) && values.contains(&pair(":N", "1")), "{open}: {values:?}");
+        let ((_, result), _) = run(&of_one, 3, one, open);
+        assert_eq!(result.unwrap_err(), format!("there are 3 rows, but a table only has 1: {open}"));
+    }
 }
 
 /// Pro*COBOL: CALL ... INTO receives the value which the function returns, with its indicator

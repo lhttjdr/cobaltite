@@ -1,0 +1,8 @@
+id: rm299b
+page: 299 DISABLE Statement: I-O TERMINAL Phrase
+versions: 12
+place: procedure
+template: DISABLE {} CD1.
+also: data-division | DATA DIVISION. COMMUNICATION SECTION. CD CD1 FOR I-O.
+---
+I-O TERMINAL

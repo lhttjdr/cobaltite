@@ -1,0 +1,19 @@
+id: lr365a
+page: 365 19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション機能）, (4) FETCH 文, 書き方 1
+versions: 04-70
+place: procedure
+template: {}
+name: record-view-name | RV1
+name: set-view-name-2 | ST2
+name: index-name-1 | IX1
+name: search-condition | KEY = DN9
+note: レコードビュー名 is record-view-name, 親子集合ビュー名 set-view-name, レコード集合ビュー名 record-set-view-name, インデクス名 index-name, パス名 path-name, 探索条件 and 検索条件 search-condition (19.1.2 (11), p. 370), データ名 data-name, 一意名 identifier, 整数 integer; FOR, BY and CURRENCY are drawn without an underline
+---
+FETCH [ [ FOR ] UPDATE ]
+{ FIRST | LAST | NEXT | PRIOR | [ RELATIVE ] { integer-1 | identifier-1 } | DYNAMIC }
+record-view-name
+[ INDEXED [ BY ] index-name-1 ]
+[ INTO data-name-2 ]
+[ WHERE search-condition ]
+[ RETAINING [ RECORD ] [ set-view-name-2 ] ... [ CURRENCY ] ]
+[ USING data-name-3 ] "."

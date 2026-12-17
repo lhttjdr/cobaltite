@@ -1,0 +1,15 @@
+id: lr244b
+page: 244 13.3.2 入出力管理段落（WINDOW SECTION）, (1) APPLY WINDOW-CONTROL-1 句
+versions: 04-70
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: I-O-CONTROL.
+template: {} .
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+note: taken as a comment by the system (p. 244)
+---
+APPLY WINDOW-CONTROL-1

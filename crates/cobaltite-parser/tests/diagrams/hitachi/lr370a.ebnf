@@ -1,0 +1,15 @@
+id: lr370a
+page: 370 19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション機能）, (11) 検索条件文
+versions: 04-70
+place: procedure
+template: FETCH NEXT RV1 WHERE {}.
+name: component-view-name-1 | CV1
+name: component-view-name-2 | CV2
+name: literal-1 | "A"
+name: literal-2 | "B"
+note: レコードビュー名 is record-view-name, 親子集合ビュー名 set-view-name, レコード集合ビュー名 record-set-view-name, インデクス名 index-name, パス名 path-name, 探索条件 and 検索条件 search-condition (19.1.2 (11), p. 370), データ名 data-name, 一意名 identifier, 整数 integer; 構成要素ビュー名 is component-view-name, 定数 literal; IS, THAN, TO and OR are drawn without an underline, OR is taken as required, as in the relational operators of the standard
+---
+{ [ CONTENT OF ] component-view-name-1 | identifier-1 | literal-1 | KEY } [ IS ]
+{ GREATER [ THAN ] | ">" | LESS [ THAN ] | "<" | EQUAL [ TO ] | "="
+| GREATER [ THAN ] OR EQUAL [ TO ] | ">=" | LESS [ THAN ] OR EQUAL [ TO ] | "<=" }
+{ [ CONTENT OF ] component-view-name-2 | identifier-2 | literal-2 }

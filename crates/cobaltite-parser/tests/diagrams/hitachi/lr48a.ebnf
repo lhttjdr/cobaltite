@@ -1,0 +1,13 @@
+id: lr48a
+page: 48 1.7.2 INITIALIZE 文（日本語機能）
+versions: 04-70
+place: procedure
+template: {}.
+also: working-storage | 01 NX1 PIC N(4). 01 NX2 PIC N(4).
+name: identifier-1 | NX1
+name: identifier-2 | NX2
+name: literal-1 | N'ア'
+note: 一意名 is identifier, 定数 literal; the categories are drawn in braces with bars, which choose one or more, each once
+---
+INITIALIZE { identifier-1 } ...
+[ REPLACING { {| ALPHABETIC | ALPHANUMERIC | ALPHANUMERIC-EDITED | BOOLEAN | NATIONAL | NATIONAL-EDITED | NUMERIC | NUMERIC-EDITED | OBJECT-REFERENCE |} [ DATA ] BY { identifier-2 | literal-1 } } ... ]

@@ -409,6 +409,14 @@ fn what_is_refused() {
     refused(&[main("EXEC DLI CHKP ID('C1') END-EXEC.")], "not supported in Java: EXEC DLI");
 }
 
+/// [MF] ENTRY of Micro Focus (HRLHLHPDF902), which only `cobaltite run` executes.
+#[test]
+fn micro_focus_entry_points() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    GOBACK.\nENTRY \"E1\".\n    GOBACK.\n";
+    let errors = translated_together(&[source.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e == "not supported in Java: ENTRY of Micro Focus, which only `cobaltite run` executes"), "{errors:?}");
+}
+
 /// BY VALUE and RETURNING by the rules of IBM: the items are described as the parameters.
 #[test]
 fn values_and_returning() {
@@ -533,4 +541,25 @@ fn passed_indexes() {
     for (i, dialect) in [Dialect::Ibm, Dialect::GnuCobol].into_iter().enumerate() {
         check_groups_by(&format!("passed-indexes-{i}"), &[vec![main.clone(), sub.clone()]], &[], dialect);
     }
+}
+
+/// IBM: the environment variable of a file has PATH or DSN (pp. 143-145 of SC27-8713-03): a path opens the
+/// file there, a data set and options which are not valid give 98.
+#[test]
+fn variables_which_allocate_files_of_ibm() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-java-{}-allocation", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = folder.join("q1").display().to_string().replace('\\', "/");
+    let absolute = if path.starts_with('/') { path } else { format!("/{path}") };
+    std::env::set_var("JALLOCQ1", format!("PATH({absolute})"));
+    std::env::set_var("JALLOCQ2", "DSN(A.B.C),SHR");
+    std::env::set_var("JALLOCV1", format!("PATH({absolute})"));
+    let select = "SELECT Q1 ASSIGN TO JALLOCQ1 STATUS S.\nSELECT Q2 ASSIGN TO JALLOCQ2 STATUS S.\n\
+                  SELECT V1 ASSIGN TO JALLOCV1 ORGANIZATION INDEXED RECORD KEY VK STATUS S.";
+    let files = "FD Q1.\n01 R1 PIC X(3).\nFD Q2.\n01 R2 PIC X(3).\nFD V1.\n01 VR.\n 02 VK PIC X(3).";
+    let procedure = "OPEN OUTPUT Q1 DISPLAY S WRITE R1 FROM 'abc' CLOSE Q1 OPEN INPUT Q1 READ Q1 DISPLAY S R1 CLOSE Q1\n\
+                     OPEN INPUT Q2 DISPLAY S OPEN OUTPUT V1 DISPLAY S STOP RUN.";
+    let program = with_files("ALLOCJ", select, files, "01 S PIC XX.", procedure);
+    check_groups_by("allocation-ibm", &[vec![program]], &[], Dialect::Ibm);
+    let _ = std::fs::remove_dir_all(&folder);
 }

@@ -1,0 +1,11 @@
+id: lr433t2
+page: 433 22.4.2 DYNAMIC LENGTH STRUCTURE 句, set as text
+versions: 04-70
+place: special-names
+template: {}.
+also: working-storage | 01 DD1 PIC X DYNAMIC LENGTH DS1 LIMIT 5.
+name: dynamic-length-structure-name-1 | DS1
+name: physical-structure-name-1 | C-STATIC-STRUCTURE
+note: 動的長構造名 is dynamic-length-structure-name, 物理構造名 physical-structure-name, only C-STATIC-STRUCTURE in this system (syntax rule 1); IS is drawn without an underline
+---
+DYNAMIC LENGTH STRUCTURE dynamic-length-structure-name-1 [ IS ] physical-structure-name-1

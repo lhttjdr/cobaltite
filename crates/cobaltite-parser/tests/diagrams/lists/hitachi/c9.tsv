@@ -1,0 +1,49 @@
+# Chapter 9. データベースアクセス機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr148a	148	9.2 埋め込み SQL 文（データベースアクセス機能）	syntax	04-70
+lr151a	151	9.3.2 全般規則（データベースアクセス機能）, the qualification of a table name and a procedure name	syntax	04-70
+lr155a	155	9.4 データ部（埋め込み SQL 宣言節）（データベースアクセス機能）	syntax	04-70
+lr156a	156	9.4.1 SQLCODE	syntax	04-70
+lr159a	159	9.4.3 標識変数（データベースアクセス機能）	syntax	04-70
+lr161a	161	9.5.1 値指定と相手指定（データベースアクセス機能）, 値指定	syntax	04-70
+lr161b	161	9.5.1 値指定と相手指定（データベースアクセス機能）, 相手指定	syntax	04-70
+lr161c	161	9.5.2 列指定（データベースアクセス機能）	syntax	04-70
+lr162a	162	9.5.3 集合関数指定（データベースアクセス機能）	syntax	04-70
+lr163a	163	9.5.4 値式（データベースアクセス機能）	syntax	04-70
+lr164a	164	9.5.6 比較述語（データベースアクセス機能）	syntax	04-70
+lr164b	164	9.5.7 BETWEEN 述語（データベースアクセス機能）	syntax	04-70
+lr165a	165	9.5.8 IN 述語（データベースアクセス機能）	syntax	04-70
+lr165b	165	9.5.9 LIKE 述語（データベースアクセス機能）	syntax	04-70
+lr166t1	166	9.5.10 NULL 述語（データベースアクセス機能）, a format set as text	syntax	04-70
+lr167a	167	9.5.11 限定述語（データベースアクセス機能）	syntax	04-70
+lr167b	167	9.5.13 探索条件（データベースアクセス機能）	syntax	04-70
+lr167t1	167	9.5.12 EXISTS 述語（データベースアクセス機能）, a format set as text	syntax	04-70
+lr168t1	168	9.5.14 表式（データベースアクセス機能）, a format set as text	syntax	04-70
+lr169a	169	9.5.15 副問い合わせ（データベースアクセス機能）	syntax	04-70
+lr170a	170	9.5.16 問い合わせ指定（データベースアクセス機能）	syntax	04-70
+lr170b	170	9.5.17 問い合わせ式（データベースアクセス機能）	syntax	04-70
+lr171a	171	9.6.1 WHENEVER（埋め込み例外宣言）文（データベースアクセス機能）	syntax	04-70
+lr172a	172	9.6.1 WHENEVER（埋め込み例外宣言）文（データベースアクセス機能）, an example of the scope of WHENEVER	not-syntax	04-70
+lr173a	173	9.6.2 DECLARE CURSOR（カーソル宣言）文（データベースアクセス機能）, 書き方 1 静的	syntax	04-70
+lr173t1	173	9.6.2 DECLARE CURSOR（カーソル宣言）文（データベースアクセス機能）, 書き方 2 動的, set as text	syntax	04-70
+lr176a	176	9.7.3 CONNECT 文（データベースアクセス機能）, 書き方 1	syntax	04-70
+lr176b	176	9.7.3 CONNECT 文（データベースアクセス機能）, 書き方 2	syntax	04-70
+lr177a	177	9.7.4 DISCONNECT 文（データベースアクセス機能）	syntax	04-70
+lr178a	178	9.7.5 SET CONNECTION 文（データベースアクセス機能）	syntax	04-70
+lr178t1	178	9.7.6 COMMIT 文（データベースアクセス機能）, a format set as text	syntax	04-70
+lr179t1	179	9.7.7 ROLLBACK 文（データベースアクセス機能）, a format set as text	syntax	04-70
+lr181a	181	9.8.2 SELECT 文（単一行）（データベースアクセス機能）	syntax	04-70
+lr182a	182	9.8.3 INSERT 文（データベースアクセス機能）	syntax	04-70
+lr182t1	182	9.8.4 DELETE 文（データベースアクセス機能）, 書き方 1 探索, set as text	syntax	04-70
+lr182t2	182	9.8.4 DELETE 文（データベースアクセス機能）, 書き方 2 位置づけ, set as text	syntax	04-70
+lr183a	183	9.8.5 UPDATE 文（データベースアクセス機能）, 書き方 1 探索	syntax	04-70
+lr183b	183	9.8.5 UPDATE 文（データベースアクセス機能）, 書き方 2 位置づけ	syntax	04-70
+lr184t1	184	9.8.6 OPEN 文（データベースアクセス機能）, 書き方 1 静的, set as text	syntax	04-70
+lr184t2	184	9.8.6 OPEN 文（データベースアクセス機能）, 書き方 2 動的, set as text	syntax	04-70
+lr184t3	184	9.8.7 FETCH 文（データベースアクセス機能）, set as text	syntax	04-70
+lr185t1	185	9.8.8 CLOSE 文（データベースアクセス機能）, set as text	syntax	04-70
+lr185t2	185	9.8.9 CALL 文（データベースアクセス機能）, set as text	syntax	04-70
+lr186a	186	9.8.10 EXECUTE IMMEDIATE 文（データベースアクセス機能）	syntax	04-70
+lr186b	186	9.8.11 PREPARE 文（データベースアクセス機能）	syntax	04-70
+lr187a	187	9.8.13 EXECUTE 文（データベースアクセス機能）	syntax	04-70
+lr187t1	187	9.8.12 DEALLOCATE PREPARE 文（データベースアクセス機能）, set as text	syntax	04-70

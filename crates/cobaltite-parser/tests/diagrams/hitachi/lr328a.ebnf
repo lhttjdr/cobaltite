@@ -1,0 +1,8 @@
+id: lr328a
+page: 328 17.2.1 環境部（CSV ファイル入出力機能）
+versions: 04-70
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {}.
+note: IS is drawn without an underline
+---
+[ ORGANIZATION [ IS ] ] CSV

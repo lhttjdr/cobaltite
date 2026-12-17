@@ -1,0 +1,8 @@
+id: rm365a
+page: 365 PERFORM Statement, Format 1: Perform (Once)
+versions: 12
+place: procedure
+template: {}.
+known: PERFORM | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+---
+PERFORM [ procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] ] [ imperative-statement-1 END-PERFORM ]

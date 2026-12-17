@@ -1,0 +1,17 @@
+id: lr324b
+page: 324 16.3.2 CALL 文（BY VALUE 指定）（C 言語インタフェース機能）, 書き方 2
+versions: 04-70
+place: procedure
+template: {}
+name: literal-1 | "SUB"
+name: literal-2 | 1
+name: imperative-statement-1 | CONTINUE
+name: imperative-statement-2 | CONTINUE
+note: 一意名 is identifier, 定数 literal, 無条件文 imperative-statement; BY and ON are drawn without an underline; RETURNING is ※, explained on p. 325
+---
+CALL { identifier-1 | literal-1 }
+USING { [ [ BY ] REFERENCE ] { identifier-2 } ... | [ BY ] CONTENT { identifier-2 } ... | [ BY ] VALUE { identifier-3 | literal-2 } ... } ...
+[ RETURNING identifier-4 ]
+[ [ ON ] EXCEPTION imperative-statement-1 ]
+[ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+[ END-CALL ] "."

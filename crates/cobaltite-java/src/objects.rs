@@ -15,7 +15,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_ir::{End, Invoked, Operand, Passing, Place, Returning};
-use cobaltite_runtime::objects::{library_class, CALLBACK, DEPENDENT, ENTRY_CALLBACK, EXCEPTION_MANAGER, ORDERED, SORTED};
+use cobaltite_runtime::objects::{library_class, ARRAY, BAG, CALLBACK, DEPENDENT, DICTIONARY, ENTRY_CALLBACK, EXCEPTION_MANAGER, IDENTITY_SET, ORDERED, SORTED, VALUE_SET};
 use cobaltite_runtime::{move_to, Kind, Repr, Source};
 use cobaltite_semantics::Section;
 
@@ -92,8 +92,10 @@ fn is_java_library(class: &str) -> bool {
 /// [MF] The classes of the class library whose methods call methods and programs written in COBOL:
 /// those implement `Cobol.Objects.Entered` then. An OrderedCollection or a SortedCollection
 /// sends "finalize" to the elements which "removeFirstandFinalize" or "removeLastandFinalize"
-/// removed.
-pub(crate) const CALLING_BACK: [&str; 5] = [CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, ORDERED, SORTED];
+/// removed; a Dictionary sends "hash" and "equal" to keys which have them (see `hashing` of
+/// cobaltite-runtime); a collection sends "copy" to elements in "deepCopy" (see `deep` of
+/// cobaltite-runtime).
+pub(crate) const CALLING_BACK: [&str; 10] = [CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, ORDERED, SORTED, DICTIONARY, ARRAY, BAG, VALUE_SET, IDENTITY_SET];
 
 /// What is after RETURNING of INVOKE, as `Cobol.Objects` takes it for the class library.
 fn shape(to: &Place) -> &'static str {
@@ -264,6 +266,7 @@ impl<'a> Translator<'a> {
         let given = self.ir.returning.as_ref().map_or("null".to_string(), |r| quoted(r.name.as_bytes()));
         let gives_object = self.ir.returning.as_ref().is_some_and(|r| matches!(&*r.kind, Kind::Object));
         let gives_byte = self.ir.returning.as_ref().is_some_and(|r| r.size == 1 && matches!(&*r.kind, Kind::Number(_)));
+        let gives_number = self.ir.returning.as_ref().is_some_and(|r| matches!(&*r.kind, Kind::Number(_)));
         for (signature, body) in [
             ("public long receiver()", receiver),
             ("public String name()", name),
@@ -272,6 +275,7 @@ impl<'a> Translator<'a> {
             ("public String given()", given),
             ("public boolean givesByte()", gives_byte.to_string()),
             ("public boolean givesObject()", gives_object.to_string()),
+            ("public boolean givesNumber()", gives_number.to_string()),
             ("public int givenSize()", self.ir.returning.as_ref().map_or(0, |r| r.size).to_string()),
         ] {
             lines.extend([String::new(), "    @Override".into(), format!("    {signature} {{"), format!("        return {body};"), "    }".into()]);

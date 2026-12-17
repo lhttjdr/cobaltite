@@ -1,0 +1,10 @@
+id: lr96b
+page: 96 5.5.2 ブール形式データが書ける文（ブール形式データを扱う機能）, (2) COMPUTE 文
+versions: 04-70
+place: procedure
+template: {}.
+also: working-storage | 01 ID1 PIC 1(3) BIT. 01 ID2 PIC 1(3) BIT. 01 A PIC 1(3) BIT. 01 B PIC 1(3) BIT.
+name: boolean-expression | NOT A AND B EXOR B'101'
+note: 一意名 is identifier, ブール式 boolean-expression (5.5.1 (1), pp. 94-95: NOT, AND, OR, EXOR)
+---
+COMPUTE { identifier-1 } ... "=" boolean-expression

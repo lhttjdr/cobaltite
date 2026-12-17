@@ -1,0 +1,7 @@
+id: lr68a
+page: 68 3.2.7 UNLOCK 文（ファイル共用機能）
+versions: 04-70
+place: procedure
+template: {}.
+---
+UNLOCK file-name-1 [ RECORD | RECORDS ]

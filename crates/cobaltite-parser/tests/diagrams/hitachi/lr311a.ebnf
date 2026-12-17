@@ -1,0 +1,8 @@
+id: lr311a
+page: 311 15.3.2 アドレスデータ項目の定義, heading on p. 310
+versions: 04-70
+place: working-storage
+template: 01 AD1 {}.
+note: IS is drawn without an underline
+---
+[ USAGE [ IS ] ] ADDRESS

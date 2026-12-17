@@ -1,0 +1,20 @@
+id: lr314b
+page: 314 15.4.2 COMPUTE 文（アドレス操作機能）, 書き方 2
+versions: 04-70
+place: procedure
+template: {}.
+also: working-storage | 01 AD1 USAGE ADDRESS. 01 AD2 USAGE ADDRESS. 01 ID4 PIC 9(4). 01 ID5 PIC X(8).
+name: address-name-1 | AD1
+name: identifier-1 | AD1
+name: address-name-2 | AD2
+name: identifier-3 | AD2
+name: ADDR-function | FUNCTION ADDR(ID5)
+name: identifier-4 | ID4
+name: literal-2 | 4
+name: integer-function | FUNCTION LENGTH(ID5)
+note: アドレス名 is address-name, 一意名 identifier, 定数 literal, ADDR関数 ADDR-function (15.4.3), 整数型関数 integer-function
+---
+COMPUTE { address-name-1 | identifier-1 } "="
+{ { address-name-2 | identifier-3 | ADDR-function } [ { "+" | "-" } { identifier-4 | literal-2 | integer-function } ]
+| ZERO | ZEROS | ZEROES }
+[ END-COMPUTE ]

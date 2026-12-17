@@ -343,6 +343,10 @@ fn refusals() {
     refused(Dialect::GnuCobol, data, "XML GENERATE d FROM G WITH ATTRIBUTES.", "writes its bytes as they are");
     refused(Dialect::Ibm, data, "XML GENERATE d FROM G WITH ENCODING 1140.", "only 1208 is");
     refused(Dialect::Ibm, data, "JSON PARSE d INTO G WITH DETAIL.", "WITH DETAIL");
+    // The schema of VALIDATING is an Optimized Schema Representation (OSR), made by xsdosrg of z/OS XML System
+    // Services (pp. 634-636 of the Programming Guide 6.4, SC27-8714-03); SA38-0681-40 maps only the control area
+    // which holds its address (p. 210), not the OSR, so it cannot be read here (lr132a/b, p. 132 of SC27-8713-03).
+    refused(Dialect::Ibm, data, "M. XML PARSE d VALIDATING WITH d PROCESSING PROCEDURE P.\nP. CONTINUE.", "not supported: VALIDATING in XML PARSE");
 }
 
 /// What is after a table with OCCURS DEPENDING ON is nearer if it has fewer

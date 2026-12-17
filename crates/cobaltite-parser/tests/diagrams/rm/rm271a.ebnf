@@ -1,0 +1,9 @@
+id: rm271a
+page: 271 ACCEPT Statement, Format 4: Accept Input CD Message Count
+versions: 12
+place: procedure
+template: {}.
+also: data-division | DATA DIVISION. COMMUNICATION SECTION. CD CD1 FOR INPUT.
+name: cd-name-1 | CD1
+---
+ACCEPT cd-name-1 [ MESSAGE ] COUNT [ END-ACCEPT ]

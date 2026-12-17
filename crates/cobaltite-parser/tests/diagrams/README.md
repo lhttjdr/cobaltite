@@ -139,3 +139,29 @@ transcribed from the pages as images; the text of the PDF has the words but not 
   is transcribed.
 
 The checks are named `IBM:6.4 accepted`, `IBM:6.1 flagged`.
+## Hitachi COBOL2002
+
+`hitachi/` has the formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60,
+`reference/hitachi/`), checked by the test `diagrams_of_hitachi` with the dialect `HITACHI`.
+The book has the extensions only: the standard part is in "COBOL2002 言語 標準仕様編", which
+is issued on CD-ROM alone and which we do not have. So the formats of the standard are not
+transcribed; where the lists name them they are `missing` rows, and they are not counted.
+
+- The id is `lr<page>` with a letter for the images of that page in the order of
+  `pdfimages`, `<page>` being the printed page (the same as the page of the PDF): `lr71b` is
+  the second image of p. 71. A format set as boxed text, not as an image, gets `lr<page>t<n>`:
+  `lr433t2` is the second such format of p. 433. Such formats were found by comparing, page by
+  page, the headings 形式 and 一般形式 with the images (chapters 9 and 22).
+- There is one version, 04-70, checked as `HITACHI`; the earlier editions (605-50, 605-40,
+  3020-3-D45-Q0) are kept for reference only.
+- The Japanese names of the formats are written as the English names of the other books
+  (一意名 identifier, データ名 data-name, 定数 literal, 整数 integer, 呼び名 mnemonic-name,
+  無条件文 imperative-statement); names of Hitachi alone keep a name of their own, as
+  `record-view-name` for レコードビュー名. Each spec says in its `note` how it named them.
+- A word drawn without an underline is written `[ WORD ]`, as the notation of the book
+  makes such words optional. Where that cannot be meant, the word stays required and the
+  `note` says why: `TO` of `SET`, `FROM` of `ACCEPT`, `SELECT`, `SYSCSV` and `OR` of a
+  relational operator. A bracket drawn around words without underlines, as `[USAGE IS]`, is
+  one optional phrase.
+- `lists/hitachi/c<N>.tsv` list the images of chapter N, one row each; examples, figures and
+  tables are `not-syntax` with the reason in the title.

@@ -1,0 +1,7 @@
+id: rm405d
+page: 405 SET Statement, Format 4: Set Condition-Name True/False
+versions: 12
+place: procedure
+template: {}.
+---
+SET { { condition-name-1 } ... TO { TRUE | FALSE } } ...

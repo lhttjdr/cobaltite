@@ -1,0 +1,21 @@
+id: lr80a
+page: 80 4.4.2 START 文（索引ファイル機能の拡張）, 書き方 1, on p. 79
+versions: 04-70
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS INDEXED ACCESS MODE IS DYNAMIC RECORD KEY IS CK1 = K1 K2 ALTERNATE RECORD KEY IS CK2 = K2 K1.
+also: file-section | 01 R2. 05 K1 PIC X(4). 05 K2 PIC X(4).
+name: composite-key-name-1 | CK2
+name: data-name-1 | K1
+known: START FN1 KEY LESS EQUAL TO K1 | HITACHI accepted | OR is drawn without an underline (p. 80, the same in 3020-3-D45-Q0 p. 77 and 3021-3-605-40 p. 73), but the relational operators are those of 標準仕様編, which is not to be had, and ISO underlines OR (8.8.4.1.1.1, p. 129 of ISO/IEC FCD 1989:2001); the grammar keeps OR required
+known: START FN1 KEY LESS THAN EQUAL K1 | HITACHI accepted | OR is drawn without an underline (p. 80, the same in 3020-3-D45-Q0 p. 77 and 3021-3-605-40 p. 73), but the relational operators are those of 標準仕様編, which is not to be had, and ISO underlines OR (8.8.4.1.1.1, p. 129 of ISO/IEC FCD 1989:2001); the grammar keeps OR required
+known: START FN1 KEY LESS EQUAL K1 | HITACHI accepted | OR is drawn without an underline (p. 80, the same in 3020-3-D45-Q0 p. 77 and 3021-3-605-40 p. 73), but the relational operators are those of 標準仕様編, which is not to be had, and ISO underlines OR (8.8.4.1.1.1, p. 129 of ISO/IEC FCD 1989:2001); the grammar keeps OR required
+known: START FN1 KEY GREATER EQUAL TO K1 | HITACHI accepted | OR is drawn without an underline (p. 80, the same in 3020-3-D45-Q0 p. 77 and 3021-3-605-40 p. 73), but the relational operators are those of 標準仕様編, which is not to be had, and ISO underlines OR (8.8.4.1.1.1, p. 129 of ISO/IEC FCD 1989:2001); the grammar keeps OR required
+known: START FN1 KEY GREATER THAN EQUAL K1 | HITACHI accepted | OR is drawn without an underline (p. 80, the same in 3020-3-D45-Q0 p. 77 and 3021-3-605-40 p. 73), but the relational operators are those of 標準仕様編, which is not to be had, and ISO underlines OR (8.8.4.1.1.1, p. 129 of ISO/IEC FCD 1989:2001); the grammar keeps OR required
+known: START FN1 KEY GREATER EQUAL K1 | HITACHI accepted | OR is drawn without an underline (p. 80, the same in 3020-3-D45-Q0 p. 77 and 3021-3-605-40 p. 73), but the relational operators are those of 標準仕様編, which is not to be had, and ISO underlines OR (8.8.4.1.1.1, p. 129 of ISO/IEC FCD 1989:2001); the grammar keeps OR required
+---
+START file-name-1
+[ KEY [ IS ] { EQUAL [ TO ] | "=" | GREATER [ THAN ] | ">" | NOT LESS [ THAN ] | NOT "<" | LESS [ THAN ] | "<" | GREATER [ THAN ] [ OR ] EQUAL [ TO ] | ">=" | LESS [ THAN ] [ OR ] EQUAL [ TO ] | "<=" | NOT GREATER [ THAN ] | NOT ">" } { data-name-1 | composite-key-name-1 } ]
+[ INVALID [ KEY ] imperative-statement-1 ]
+[ NOT INVALID [ KEY ] imperative-statement-2 ]
+[ END-START ]

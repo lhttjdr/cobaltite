@@ -160,6 +160,8 @@ pub(crate) struct Lowerer<'a> {
     pub dib: Option<Place>,
     /// The program starts at its ENTRY 'DLITCBL', which is its first statement.
     pub starts_at_entry: bool,
+    /// [MF] The entry points of its ENTRY statements.
+    pub entries: Vec<crate::Entry>,
     /// For each SQL statement.
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     /// For each SQL statement: the CONTEXT USE before it.
@@ -362,6 +364,7 @@ fn program<'a>(
         cics_area: None,
         dib: None,
         starts_at_entry: false,
+        entries: Vec::new(),
         whenever: HashMap::new(),
         contexts: HashMap::new(),
         oraca: HashMap::new(),
@@ -524,6 +527,7 @@ fn program<'a>(
         frames: l.frame_ranges(),
         blocks: std::mem::take(&mut l.blocks),
         entry: 0,
+        entries: std::mem::take(&mut l.entries),
         procedures: std::mem::take(&mut l.procedures),
         asks_exceptions: l.asks_exceptions.get(),
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),

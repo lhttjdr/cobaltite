@@ -62,7 +62,7 @@
 没有版本的方言，以及 `reference/` 中有关它们的资料（2026-12）：
 
 - ILE COBOL：只有 IBM i 7.3 的 Language Reference；COBOL/400 V3R0M5 是 ILE 之前的编译器。要区分版本，需要 ILE COBOL 的另一个发行版。
-- ACUCOBOL-GT：8.1.3 的 Reference Manual，以及 extend 9.0 到 10.2 的发行说明。其中编译器的变化有：.NET 组件的内联 `DISPLAY`（9.0）、带排序序列的表的 `SORT`（10.0）、用 `$` 代替 `FUNCTION`，以及函数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING` 和去除指定字符的 `TRIM`（10.2）。Cobaltite 目前都没有这些，所以版本没有可区分的内容。
+- ACUCOBOL-GT：8.1.3 的 Reference Manual，以及 extend 9.0 到 10.2 的发行说明。其中编译器的变化有：.NET 组件的内联 `DISPLAY`（9.0）、带排序序列的表的 `SORT`（10.0）、用 `$` 代替 `FUNCTION`，以及函数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING` 和去除指定字符的 `TRIM`（10.2）。其中 Cobaltite 只有去除指定字符的 `TRIM`，按 extend 11.0 的说明执行，所以版本没有可区分的内容。
 - RM/COBOL：12 的 Language Reference 和 12.14 的补充；补充中 12.01 到 12.14 的编译器条目都是修正，不改变语法，所以这里 12 是一个版本。从 2026-12-18 起，`reference/` 里也有更早版本的手册：7.5 和 8.0 的 Language Reference、Syntax Summary 和 User's Guide，9 的第一版，10 的 10.01 readme，11 的 Supplement A，以及 12 的 User's Guide 和 12.07 到 12.13 的补充。语法图还没有按版本标记。
 - Hitachi COBOL2002：拡張仕様編的三个版次（3021-3-605-40、-50、-60，对应 04-00 到 04-70）和 3020-3-D45-Q0（01-00 到 03-05）都有变更历史，但这里的 `pdftotext` 缺少日文 CMap（poppler-data），只能取出其中的拉丁字母词：04-70 的 `STRING`、`EC-ARGUMENT-FUNCTION`、`DISPLAY-OF` 和 `NATIONAL-OF`，04-60 的 `CONVERT-CODE`。
 - NonStop COBOL：只有一本手册（862332-003，2018）。
@@ -79,6 +79,7 @@
 
 - 按发行说明，`LOCAL-STORAGE` 和 `RECURSIVE` 随 V10.4 出现（用于其他系统的 V10.5 两者都没有：它的词与 V10.2 的相同）。V11.0 多了五个词，我们认为它们属于该版本，因为它们与 UTF-32 和字符转换相关。V10.4 本身的列表没有找到。
 - `COMP-6` 在 V11.1 中只用于 .NET，到 V12.0 才用于其他平台。自 V11.1 起，它的词表中有 `COMP-6` 和 `COL`。V12.0 和 V12.2 的列表相同。
+- 逐节比较 V11.0、V11.1 和 V12.2 语言参考的语法图：V11.1 带来了 `ALPHABET` 中的 `ASCII`、代替 `COLUMN` 的 `COL`、`ON ESCAPE` 和 `NOT ON ESCAPE`，以及第 10 章 `ACCEPT` 和 `DISPLAY` 中的 `AUTO-SKIP`、`BEEP`、`LENGTH-CHECK`、`EMPTY-CHECK`、`NO-ECHO`、`FOREGROUND-COLOUR` 和 `BACKGROUND-COLOUR`，此外还有 `COMPUTE` 的 `EQUAL` 和 `EQUALS`，以及 `CLOSE` 中 `REEL` 和 `UNIT` 之后的 `LOCK`；V12 带来了 `IS <>`，以及 `->` 之前带下标的指针外的括号，V11.0 和 V11.1 画的是没有括号的形式（1.4.4）。测试是 `crates/cobaltite-parser/tests/diagrams/fujitsu` 中富士通语法图的变体 `@11.0` 和 `@11.0-11.1`。
 - V13.0 增加了：`COPY` 和 `REPLACE` 中词的一部分，`ADD` 和 `SUBTRACT CORRESPONDING` 中含有非数字数据项的组项，`INSPECT` 的 `TRAILING` 短语，作为 `MOVE` 源的整数函数和数值函数，可以出现整数的任何地方的 `LENGTH`，`ACCEPT` 和 `DISPLAY` 的 `COMMAND-LINE`，以及与其他编译器相同的用户定义字和区位十进制数。发行说明没有提到保留字，选项 `RSV` 也没有为 V12 或 V13 指定词集，但这证明不了什么：它对 V11.1 的词也没有指定词集。
 
 `MFLEVEL` 的级别，按关于该指令的页面（自 11.0 起称为 `LANGLEVEL`，Visual COBOL 11.0 的 HRCDRHCDIR4E），1 至 9 按保留字表的图例（Server Express 4.0 SP2、Net Express 5.0 和 REUZE Developer 6.0d 的 `lhares01.htm`），11 和 12 还按 Net Express 5.0、5.1 和 Server Express 4.0 SP2 的保留字表（`lhares01.htm`）：

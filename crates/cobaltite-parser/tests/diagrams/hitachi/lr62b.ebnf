@@ -1,0 +1,14 @@
+id: lr62b
+page: 62 3.1.1 ファイル記述項（ファイル共用機能）, 書き方 3 相対ファイル
+versions: 04-70
+place: file-control
+template: {}.
+also: working-storage | 01 DNA PIC X(8). 01 DN1 PIC XX. 01 DN2 PIC X(4). 01 DN3 PIC XX. 01 DN4 PIC XX.
+name: external-device-name-1 | SYS010
+---
+SELECT [ OPTIONAL ] file-name-1 ASSIGN [ TO ] { external-device-name-1 | literal-1 } ...
+[ RESERVE integer-1 [ AREA | AREAS ] ]
+[ ORGANIZATION [ IS ] ] RELATIVE
+[ ACCESS [ MODE ] [ IS ] { SEQUENTIAL [ RELATIVE [ KEY ] [ IS ] data-name-1 ] | { RANDOM | DYNAMIC } RELATIVE [ KEY ] [ IS ] data-name-1 } ]
+[ LOCK [ MODE ] [ IS ] { MANUAL [ WITH ] LOCK ON MULTIPLE RECORDS | AUTOMATIC [ [ WITH ] LOCK ON RECORD ] | EXCLUSIVE } ]
+[ [ FILE ] STATUS [ IS ] data-name-2 ]

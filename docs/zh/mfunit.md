@@ -1,0 +1,104 @@
+# Micro Focus 的单元测试：`cobaltite test`
+
+`cobaltite test` 用解释器运行 Micro Focus Unit Testing Framework（MFUnit）的测试用例，就像 Visual COBOL
+和 Enterprise Developer 中的 `mfurun` 那样。规则来自 Visual COBOL 11.0 的页面（日文版），5.0 至 10.0 以及
+Enterprise Developer 5.0 至 11.0 的页面与之相同；另外还有教程 CBVCEL00_1100_NAUT 和
+CBVCEL00_1100_01_JVUT。每条规则都注明了页面；`crates/cobaltite-interp/tests/entries.rs` 和
+`apps/cobaltite-cli/tests/unit_test.rs` 中的测试引用这些页面。没有与这些产品做过比较。
+
+```text
+cobaltite test [-<运行器选项>]... <测试套件> [<其他源文件>]...
+```
+
+## 测试套件和测试用例
+
+- 测试套件是第一个源文件中的第一个程序，相当于 `mfurun` 得到的 `.dll`。其他源文件是它调用的程序。
+- 测试用例是名字以 `MFUT_` 开头的入口点。前缀之后名字相同的 `MFUS_` 和 `MFUE_` 是它的设置和拆卸
+  （GUID-E6B7EBE0、GUID-12A1EE74）。PROGRAM-ID 以 `MFUT_` 开头的程序本身就是测试用例（GUID-03EA7C79）。
+- 每个测试用例都像套件之前没有运行过一样运行，这就是默认的 `-isolate:true` 和 `-process:separate`
+  （GUID-E3D17BF8）。先调用程序本身，然后依次是设置、测试用例和拆卸（GUID-E6B7EBE0）。它们在同一次运行中，
+  所以 WORKING-STORAGE 和 RETURN-CODE 保持之前的调用留下的值（HRLHLHCLANU020）。
+- 测试用例在返回码为 0、并且没有单元测试例程报告失败时通过（GUID-338FFB06、GUID-530BEEE6）。
+  `GOBACK RETURNING` 只给出这一次调用的返回码（HRLHLHPDF907）；`MOVE … TO RETURN-CODE` 则会保留到拆卸。
+- 测试用例按源文件中的顺序运行；没有页面说明顺序。
+- 内置 `mfunit.cpy`，其中有各前缀、例程的名字和 `MFU-PASS-RETURN-CODE`。不带 `--project` 时，
+  `cobaltite test` 会加上 `--dialect MF` 和 `--preprocess`。
+
+## ENTRY
+
+Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` 和 `cobaltite test` 执行；`compile`
+和 `java` 拒绝它。
+
+- 对该名字的 `CALL` 从 `ENTRY` 之后的下一条可执行语句继续。名字是字面量，或者字面量与级别 78 常量的连接，
+  如 `MFU-TC-PREFIX & "Name"`。
+- 入口点只能在程序本身被调用之后调用，`CANCEL` 之后也要重新调用程序本身（HRPGRHPROG03）。在此之前的调用会使程序停止。该页面把 MFENTMAP 功能作为例外，较早的手册则把静态链接的程序作为例外（Object COBOL 4.1、Server Express 2.0 和 4.0 SP2 的 `prlimi`）；这两种情况这里都不处理。
+- 包含在其他程序中的程序不能有 `ENTRY`（HRLHLHPDF902、HRPGRHPROG03）。超过 127 字节的名字会被拒绝：
+  页面说名字截为 127 字节，但没有说对完整名字的 `CALL` 会找到什么（HRPGRHPROG03）。MAPNAME 像改变最外层程序的名字那样改变这些名字（HRCDRHCDIR8X）。
+- 拒绝：带调用约定、`USING` 或 `RETURNING` 的 `ENTRY`；以及控制从前一条语句来到 `ENTRY`。
+  HRLHLHPDF902 和 HRPGRHPROG03 没有说明这时会怎样，[查找过的资料](#查找过的资料)中列出的页面也没有。
+
+## 单元测试例程
+
+单元测试例程（GUID-D6AC86CD）中的以下例程，只在 `cobaltite test` 运行的测试用例中可用：
+
+| 例程 | 页面 | 参数 |
+| --- | --- | --- |
+| `MFU_ASSERT_FAIL`、`MFUFMSG` | GUID-4F11D926、GUID-7412461D | 按引用传递的消息，按值传递的长度 |
+| `MFU_ASSERT_FAIL_Z`、`MFUFMSGZ` | GUID-E42A30E9、GUID-655B7E7E | 以 null 结尾的消息 |
+
+拒绝：长度超过项的大小、消息中没有 null、在设置或拆卸中或在 `cobaltite test` 之外调用这些例程，以及用于数据驱动测试的
+`MFU_GET_FILE` / `MFUGETF`（GUID-232346CA、GUID-80E9EDC2）。
+
+## 运行器的选项
+
+这些是 `mfurun` 的选项（GUID-E3D17BF8）。也可以同时给出 Cobaltite 自己的选项，如 `-I` 或 `--project`。
+
+| 选项 | |
+| --- | --- |
+| `-testcase:name,…` | 只运行这些测试用例，名字与报告中显示的一样（`MFUT_…`），如同测试夹具文件中的节（GUID-D730F1F8）。`-testcase:@file` 被拒绝：没有页面说明文件的写法 |
+| `-verbose[:true\|false]` | Cobaltite 显示每个测试用例的结果。屏幕输出是 Cobaltite 自己的，不是 `mfurun` 的 |
+| `-ignore-return-code[:true\|false]` | 返回码不会使测试用例失败 |
+| `-report:printfile`、`noprintfile`、`junit`、`nojunit` | 文本报告（默认）和 JUnit 报告 |
+| `-reportfile:file`、`-outdir:folder` | 文本报告的名字，默认为 `<套件>-report.txt`；报告所在的文件夹，默认为当前文件夹 |
+| `-junit-packname:name` | JUnit 报告的包名，JUnit 报告需要它 |
+| `-process:separate`、`-isolate:true` | 默认值；`single` 和 `false` 被拒绝，因为没有页面说明这时测试用例共享什么 |
+
+其他所有选项都会被拒绝，退出码为 42：`-report:markdown`、`-report:timings-csv`、`-trait`、测试夹具文件
+（`.mfu`、`-generate-mfu`）、数据驱动测试、`-jit`、调试器、`-application-exe`、`-jenkins-ci`、`-silk-central`、
+`-diagnostics-color`、`-high-res-timer`、`-generate-flist` 和 `-shortcuts`。
+
+## 报告和退出码
+
+- 文本报告采用 GUID-F0EE10E3 的格式：通过（`Completed / Passed`）或出错的测试用例，以及时间和返回码，
+  最后是汇总。"Overall Result : Passed" 来自 CBVCEL00_1100_NAUT（第 26 页）。前两行写的是 Cobaltite。
+- JUnit 报告每个测试用例一个文件 `TEST-<包名>-<测试用例>.xml`（GUID-E3D17BF8），与 GUID-8BC34B95 的图一致。
+  出错的测试用例有 `error` 元素，其 message 是错误的第一行。
+- 错误是 Cobaltite 对使程序停止的原因的说明，带有它在源文件中的位置。
+- 报告如何表示失败的测试用例，没有页面给出：Status 行、消息和 `<failure>` 元素。所以有这样的测试用例时不写报告，
+  退出码为 42。不写报告时（`-report:noprintfile`），运行以退出码 1 表示失败。
+- 退出码是 GUID-C5A44CCA 中的：0 全部通过，1 有一个或多个失败或出错，32 参数无效，34 套件不存在，
+  35 没有这个测试用例或一个也没有，36 源文件有错误，38 无法写报告，42 被拒绝的内容。
+- 运行时被拒绝的内容也以 42 结束：测试用例中的 STOP RUN，程序本身、设置或拆卸的返回码不为 0，以及解释器不支持的内容。
+
+## 尚未支持
+
+- 测试用例的元数据（`MFUM_`）、数据驱动测试（`MFUDS_`、`MFUDE_`）以及全局入口点（`MFUGM_`、`MFUGA_`）：
+  有这样的入口点的套件会被拒绝。超时和测试夹具文件也还没有做。
+- 项 `MFU-MD-…` 和 `MFU-DD-…`（没有页面给出它们的完整描述）以及 `MFU-FAIL-RETURN-CODE`（没有页面给出它的值）：
+  `mfunit.cpy` 中没有它们，所以使用它们的程序无法编译。
+- 在编译后的程序和 Java 中运行测试，以及统计覆盖率。
+- 不检查 GUID-EA6054B9 的限制（测试用例中不能有本机面向对象 COBOL 和用户界面的语法）。
+
+## 查找过的资料
+
+- 失败的测试用例的文本报告、`<failure>` 元素和 `MFU-FAIL-RETURN-CODE` 的值：Visual COBOL 5.0 至 11.0 和
+  Enterprise Developer 5.0 至 11.0 的 MFUnit 页面（日文版；GUID-56868D50、GUID-D6AC86CD、GUID-10D3F8CE
+  及其下的页面），以及 CBVCEL00_1100_NAUT 和 CBVCEL00_1100_01_JVUT。示例中用到 `MFU-FAIL-RETURN-CODE`，
+  但都没有给出它的值。同样这些手册的英文页面无法访问：microfocus.com 返回 403，Wayback Machine 当时处于离线状态（2026-12-18）。
+- 控制落入 `ENTRY`：这里有的每个版本中的 `ENTRY` 语句页面都没有提到，它们都只说明对该名字的 `CALL`。这些页面是：
+  Object COBOL 4.1（以及 UNIX 版 4.1.20 和 Developer Suite 4.1.40）、Net Express 3.0、3.1 和 4.0、Server Express 1.0 至
+  2.2 SP1 的 `lrpdf9`，Server Express 2.2 和 4.0 SP2 日文版的 `lrpdf9`；Net Express 5.0 和 Server Express 5.0 的
+  `lhpdf902`；Visual COBOL 3.0 至 11.0 和 Enterprise Developer 2.1 至 11.0（日文版）的 HRLHLHPDF902。此外还有：
+  Visual COBOL 11.0 的 HRPGRHPROG03；Object COBOL 4.1 以及 Server Express 2.0 和 4.0 SP2 的 `prlimi`、`prwrit` 和
+  `prcall`（入口点）；Server Express 4.0 SP2 的 `lhpdf40q` 和 `lhpdf620`；以及 Personal COBOL 1.1 的类库源代码，
+  其中没有 `ENTRY` 语句。Net Express 5.0 日文版的 PDF 无法读出文本。

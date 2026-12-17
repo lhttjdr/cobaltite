@@ -39,6 +39,12 @@ Language Reference of the 2.x layout (`ED21`, `ED22`, `ED22U1`, `ED22U2`, `ED23`
 prefix of a book, the older layout of Server Express 2.2 (`node tools/mf-manuals/amc.js server-express-2.2-ja
 SE22 lr`). `NE50` and `NE51` answer 403 there; the Wayback Machine has the PDFs of `NE50`.
 
+`subtree.js` fetches a part of the help of Visual COBOL and Enterprise Developer 3.0 and later: the pages
+under a node of the contents (`mf-toc.html` of the folder), the node itself included, and their
+pictures. `node tools/mf-manuals/subtree.js visual-cobol-11.0-ja VC110/Eclipse GUID-56868D50-F836-4FA3-9255-8BCE6F895D1B.html`
+took the Micro Focus Unit Testing Framework. It never overwrites a file, appends to `sources.tsv`, and
+writes the pages of the subtree to `sub-<page>.txt`.
+
 Not to be had: the CHM files of Visual COBOL 2.0 to 2.3 and Enterprise Developer 2.x to 5.0 are only
 captured cut off at 1 MiB or 5 MiB. Of Visual COBOL 2.x in HTML only `index.html` was captured.
 

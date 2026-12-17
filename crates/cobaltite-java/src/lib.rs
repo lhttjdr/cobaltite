@@ -173,6 +173,9 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if lowered.buckets.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PERFORM-TYPE other than \"MF\"").err());
         }
+        if !lowered.entries.is_empty() {
+            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: ENTRY of Micro Focus, which only `cobaltite run` executes").err());
+        }
         if lowered.sort_return.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: SORT-RETURN").err());
         }

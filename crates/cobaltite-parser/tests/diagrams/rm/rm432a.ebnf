@@ -1,0 +1,10 @@
+id: rm432a
+page: 432 UNSTRING Statement
+versions: 12
+place: procedure
+template: {}.
+---
+UNSTRING identifier-1 [ DELIMITED [ BY ] [ ALL ] { identifier-2 | literal-1 } [ OR [ ALL ] { identifier-3 | literal-2 } ] ... ]
+INTO { identifier-4 [ DELIMITER [ IN ] identifier-5 ] [ COUNT [ IN ] identifier-6 ] } ...
+[ [ WITH ] POINTER identifier-7 ] [ TALLYING [ IN ] identifier-8 ]
+[ [ ON ] OVERFLOW imperative-statement-1 ] [ NOT [ ON ] OVERFLOW imperative-statement-2 ] [ END-UNSTRING ]

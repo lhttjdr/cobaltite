@@ -1,0 +1,11 @@
+id: lr514b
+page: 514 25.4.19 WRITE 文（印刷制御文字の直接指定，区域外書き出し）, 書き方 2
+versions: 04-70
+place: procedure
+template: {}.
+name: imperative-statement-1 | CONTINUE
+note: 一意名 is identifier, 定数 literal, データ名 data-name, 整数 integer, 呼び名 mnemonic-name, ファイル名 file-name, レコード名 record-name, 無条件文 imperative-statement; KEY is drawn without an underline
+---
+WRITE record-name-1 [ FROM identifier-1 ]
+[ INVALID [ KEY ] imperative-statement-1 ]
+[ END-WRITE ]

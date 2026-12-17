@@ -1,0 +1,13 @@
+id: lr500a
+page: 500 25.4.3 ポインタ項目の参照, (2) SET 文
+versions: 04-70
+place: procedure
+template: {}.
+also: working-storage | 01 P1 USAGE POINTER. 01 P2 USAGE POINTER. 01 X1 PIC X(8). 01 X2 PIC X(8).
+name: identifier-1 | X1
+name: identifier-2 | P1
+name: identifier-3 | X2
+name: identifier-4 | P2
+note: 一意名 is identifier, 定数 literal, データ名 data-name, 整数 integer, 呼び名 mnemonic-name, ファイル名 file-name, レコード名 record-name, 無条件文 imperative-statement
+---
+SET { ADDRESS OF identifier-1 | identifier-2 } TO { ADDRESS OF identifier-3 | identifier-4 | NULL }

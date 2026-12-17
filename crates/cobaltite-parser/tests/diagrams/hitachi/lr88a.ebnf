@@ -1,0 +1,12 @@
+id: lr88a
+page: 88 5.4.2 OCCURS 句（ブール形式データを扱う機能）
+versions: 04-70
+place: working-storage
+template: 01 DN1 PIC 99. 01 T. 05 E PIC 1 BIT {}.
+name: data-name-2 | E
+note: 整数 is integer, データ名 data-name, 指標名 index-name; TIMES, ON, KEY, IS and BY are drawn without an underline
+---
+OCCURS [ integer-1 TO ] integer-2 [ TIMES ]
+[ DEPENDING [ ON ] data-name-1 ]
+[ { ASCENDING | DESCENDING } [ KEY ] [ IS ] { data-name-2 } ... ] ...
+[ INDEXED [ BY ] { index-name-1 } ... ]

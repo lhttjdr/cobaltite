@@ -1,0 +1,7 @@
+id: rm308a
+page: 308 DISPLAY Statement (Terminal I-O): LINE and POSITION Phrases
+versions: 12
+place: procedure
+template: DISPLAY "A" WITH {}.
+---
+{ [ AT ] {| LINE { identifier-5 | literal-5 } | { COLUMN | COL | POSITION } { identifier-3 | literal-3 } |} | AT { identifier-7 | literal-7 } }

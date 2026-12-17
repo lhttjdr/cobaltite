@@ -1,0 +1,9 @@
+id: lr204a
+page: 204 12.1.4 CRT STATUS 句（SCREEN SECTION）
+versions: 04-70
+place: special-names
+template: {}.
+also: working-storage | 01 DN1 PIC 9(4). 01 DN2 PIC X(4).
+note: データ名 is data-name; IS is drawn without an underline
+---
+CRT STATUS [ IS ] data-name-2

@@ -1,0 +1,16 @@
+id: lr329a
+page: 329 17.2.2 データ部（CSV ファイル入出力機能）, heading on p. 328
+versions: 04-70
+place: data-division
+template: DATA DIVISION. FILE SECTION. {} 01 R1 PIC X(80). WORKING-STORAGE SECTION. 01 DN2 PIC 9.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS CSV.
+name: data-name-1 | R1
+note: 整数 is integer, データ名 data-name, ファイル名 file-name; IS, CONTAINS, CHARACTERS, IN, SIZE, FROM and ARE are drawn without an underline
+---
+FD file-name-1
+[ [ IS ] EXTERNAL ]
+[ [ IS ] GLOBAL ]
+[ RECORD { [ CONTAINS ] integer-1 [ CHARACTERS ]
+         | [ IS ] VARYING [ IN ] [ SIZE ] [ [ [ FROM ] integer-2 ] [ TO integer-3 ] [ CHARACTERS ] ]
+         | [ CONTAINS ] integer-4 TO integer-5 [ CHARACTERS ] } ]
+[ DATA { RECORD [ IS ] | RECORDS [ ARE ] } data-name-1 ] "."

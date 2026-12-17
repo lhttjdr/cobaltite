@@ -68,6 +68,16 @@ Names of tables:
 
 34. Done: a database link after a table or a procedure is told apart from its name (see input.md).
 
+The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
+
+36. Reserved words (✘, note ¹⁶): the keywords of appendix B are not refused as names, as the manual's own
+    programs use some of them as host variables. Find out from all versions of the manual which words are
+    reserved where (in EXEC SQL, as host variables, as names of the program), record what was checked, and make
+    the table follow it.
+37. Running (◐, note ¹⁷): PL/SQL runs by its answer only, and some statements are refused
+    (input.md#statements-of-procobol-which-are-refused). Each refused statement: execute it by the manuals, or
+    record which manuals were checked.
+
 ## Versions of dialects
 
 How it works and the sources are in [dialect-versions.md](dialect-versions.md).
@@ -242,13 +252,10 @@ statement and paragraph. Both need it; where it is lost, it has to be kept from 
     such, not left out.
   Tests: a job of several programs over two processes and one long-running service, with the counts
   which merging must give, stale counts, and a dump with reset in the middle.
-- Unit tests: `cobaltite test`, a runner for the Micro Focus Unit Testing Framework (MFUnit), so that tests
-  written for Visual COBOL and Enterprise Developer run here as they are: test cases as entry points
-  (`MFU-TC-…`), set-up and tear-down, the assertions and messages, and the results as JUnit XML, which CI
-  tools read. Its pages are in the books of Visual COBOL and Enterprise Developer 5.0 to 11.0 (Micro Focus 単体テスト
-  フレームワーク, GUID-10D3F8CE of 11.0, and the books CBVCEL00_1100_NAUT and _01_JVUT); they are on amc but
-  not fetched yet. Coverage is counted while the tests run. Later the frameworks of other dialects, as zUnit
-  of IBM, as far as their manuals tell.
+- Unit tests, beyond what `cobaltite test` does ([mfunit.md](mfunit.md)): the reports of a test case which
+  failed, once a page shows them (the English pages, when they can be fetched); metadata, data-driven tests
+  and fixture files of MFUnit; tests in compiled programs and Java; coverage counted while the tests run.
+  Later the frameworks of other dialects, as zUnit of IBM, as far as their manuals tell.
 - A debugger for IDEs: a Debug Adapter Protocol server, `cobaltite debug`, which VS Code (the extension in
   `apps/cobaltite-vscode`) and other editors which speak DAP start. Breakpoints on lines, also in
   copybooks, and on paragraphs; conditional breakpoints (a COBOL condition) and breakpoints on data which
@@ -511,6 +518,21 @@ Before turning it into an error (or a warning that strict mode makes an error), 
 golden programs (`COBALTITE_GOLDEN=full`) with the water reported, and look at each program which has some: a program
 which compiles with its compiler and has water is a gap of the grammar to close first, not a case for the recovery.
 
+The cells of Micro Focus in the version table of compatibility.md which are not ✔:
+
+- Strict mode (◐ for every version, note ⁴ and compatibility-notes.md#note-4): the diagrams are specifications
+  now (628 of 628), but strict mode does not go by each level: what a later version added without a new
+  word is not reported at an earlier level. Make the tests of the diagrams check strict mode at each level the
+  page has (and that the levels before refuse it), from the versions of the specs and the lists of changes.
+- Reserved words (◐ for 12.0 and levels 13 to 15, note ⁵): no table of their own was found; search the other
+  manuals and versions (Upgrading guides, Visual COBOL and Enterprise Developer 2.x to 12.0) for one.
+- Layouts (◐ for 2.2 Update 1, 2.2 Update 2, 2.3 and 12.0, note ⁶): the sizes of FUNCTION-POINTER,
+  EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER and SEMAPHORE-POINTER, which no manual here gives, and the
+  versions without a Language Reference.
+- Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
+- Water: the `-->` recovery of the ENVIRONMENT DIVISION and of FD and SD (above) takes any clause it does not know
+  without an error; turn it into an error after the COBOL 85 test suite and the golden programs show no water.
+
 ## Execute more of COBOL
 
 **Micro Focus comes first.** What is still not known of how it executes programs, after all the manuals here were
@@ -525,7 +547,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. Intrinsic functions are executed by the dialect: only those which its manual has, by the version or
    level for IBM, Micro Focus and ISO (`OF_IBM`, `OF_MF` and `functions_of` in `crates/cobaltite-ir/src/functions.rs`, see
-   [compatibility.md](compatibility.md)). Open: the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM; those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009); the `TRIM` of ACUCOBOL-GT with its second argument, the character to trim (Appendix F of extend 11.0).
+   [compatibility.md](compatibility.md)). Open: the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM; those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009).
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).
@@ -623,19 +645,6 @@ does with it from the API reference, and what it needs from the description. The
 Of [object-oriented COBOL](compatibility.md#object-oriented-cobol-of-ibm), only classes written in COBOL are executed, for IBM. A Java class, `NEW` with `USING` and
 JNI would need a JVM. Translating classes to Java, where they would become Java classes, is not done yet, nor are recursive
 programs which use pointers.
-
-Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol-of-micro-focus), classes written in COBOL
-are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, SystemDictionary, SymbolTable, Bag, Array, OrderedCollection, ValueSet, IdentitySet and Filename, by "OO Programming with Object COBOL" and the class library reference of Server
-Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
-
-- The other classes of the class library (the Base Class Library of the reference), which a program names in
-  `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its
-  methods from its pages, which are being fetched into `reference/micro-focus/server-express-2.0`:
-
-| Classes | Why they are refused |
-|---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Executed or refused as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1 (srtdclln.cbl for the order of a SortedCollection). Waiting: `deepCopy` of elements written in COBOL, which needs `copy` sent from the library to methods written in COBOL. |
-| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | Executed as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1. Waiting: `display`, and the iterators, `data` and `associations` of more than one entry and `keyAtData` of data held more than once, which need the order of the entries, that of a table of the hashes of the keys (dictinry.cbl); `setkey` and `setValue` of an association which a dictionary holds; keys with an `equal` or `hash` of their own, which need methods written in COBOL to be invoked from the library; `deepCopy` of Association, whose page has the text of another method; the methods of SymbolTable other than `new`, `atPut` and `atOrNil`, whose pages do not tell what they do with its keys. |
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services.

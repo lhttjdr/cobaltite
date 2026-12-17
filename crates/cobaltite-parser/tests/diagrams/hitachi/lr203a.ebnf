@@ -1,0 +1,11 @@
+id: lr203a
+page: 203 12.1.1 特殊名段落（SPECIAL-NAMES）（SCREEN SECTION）
+versions: 04-70
+place: special-names
+template: {}.
+also: working-storage | 01 DN1 PIC 9(4). 01 DN2 PIC X(4).
+note: データ名 is data-name; IS is drawn without an underline; SPECIAL-NAMES is the header of the place
+---
+[ CONSOLE [ IS ] CRT ]
+[ CURSOR [ IS ] data-name-1 ]
+[ CRT STATUS [ IS ] data-name-2 ]

@@ -1484,8 +1484,10 @@ fn micro_focus_cobolpicx_by_the_dbcs_environment() {
     let set8 = "INVOKE P AS C \"setValue\" USING J\nDISPLAY \"done\"";
     let upper = "INVOKE C \"new\" RETURNING O\nINVOKE O \"asUppercase\" RETURNING A\nDISPLAY \"done\"";
     let number = "INVOKE V AS COBOLComp5 \"asPicX\" RETURNING O\nINVOKE O \"display\"\nINVOKE V AS COBOLComp5 \"asCharacterArray\" RETURNING O\nINVOKE O \"display\"\nDISPLAY \".\"";
+    // Of four places, where the hashes of "key" and x"82A061" (clpicx0i, picx.cbl) start at the
+    // same one, so that "findKey" compares them (dictinry.cbl).
     let keys = "MOVE 3 TO I\nINVOKE cobolpicx \"newClass\" USING I RETURNING T\nSET A TO NULL\nINVOKE Association \"newClass\" USING T A RETURNING U\n\
-                MOVE 8 TO I\nINVOKE Dictionary \"ofValues\" USING U I RETURNING D\nINVOKE C \"new\" RETURNING O\nINVOKE D \"atPut\" USING H O\n\
+                MOVE 4 TO I\nINVOKE Dictionary \"ofValues\" USING U I RETURNING D\nINVOKE C \"new\" RETURNING O\nINVOKE D \"atPut\" USING H O\n\
                 INVOKE D \"includesKey\" USING H8 RETURNING R\nDISPLAY R";
     let values = "MOVE 3 TO I\nINVOKE cobolpicx \"newClass\" USING I RETURNING T\nMOVE 8 TO I\nINVOKE OrderedCollection \"ofValues\" USING T I RETURNING D\n\
                   INVOKE D \"add\" USING H8\nINVOKE D \"includes\" USING H8 RETURNING R\nDISPLAY R";
@@ -3063,7 +3065,7 @@ fn micro_focus_association_instances() {
     );
     assert_eq!(
         run("INVOKE Association \"key\" USING A RETURNING A\nINVOKE A \"deepCopy\" RETURNING A"),
-        "not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the text of another method, and associtn.cbl of Personal COBOL 1.1 has no such method"
+        "not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the text of another method, in Server Express 2.0, 4.0 SP2, 5.0 and 5.1 alike, and of which Personal COBOL 1.1 has no method in associtn.cbl, intrnsic.cbl or base.cbl"
     );
     let long = "INVOKE cobolpicx \"newClass\" USING N RETURNING T\nINVOKE Association \"newClass\" USING T S RETURNING C\nINVOKE C \"key\" USING X RETURNING A";
     assert_eq!(run(long), "\"key\" of an Association of values of 3 bytes with X, which has 6: \"only data of the same length can be stored in collections\" (clintr0j)");
@@ -3116,10 +3118,6 @@ fn micro_focus_dictionary_of_associations() {
                     IF P = T DISPLAY \"data\" END-IF";
     assert_eq!(run(identity), "000\n001\nnull\ndata\n");
     // What the pages do not tell.
-    assert_eq!(
-        run(&format!("{make}MOVE \"xyz\" TO K\nINVOKE A \"setkey\" USING K")),
-        "not supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key"
-    );
     assert_eq!(
         run(&format!("{make}INVOKE Association \"key\" USING D RETURNING B\nINVOKE D \"add\" USING B")),
         "not supported: \"add\" of a Dictionary \"ofAssociations\" with B, which is not an instance of the Association template of the Dictionary, as the pages do not tell what it does then"
@@ -3237,15 +3235,15 @@ fn micro_focus_dictionary_family() {
     assert_eq!(run(association), "+0000223394\n001\n001\n000\nabc +0000000042\nxyz +0000000005\nxyz|\nnil|\n(12->5)|\ngone\n");
     // What the pages and the source leave open, refused, and what raises an exception.
     let refusals = [
-        ("MOVE 42 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "not supported: \"keyAtData\" of a Dictionary which holds V more than once, as which is the first occurrence depends on the order of its entries, which no page tells"),
+        ("MOVE 42 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "not supported: \"keyAtData\" of a Dictionary which holds V more than once, as which is the first occurrence depends on the order of its entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00), and their keys are never the same"),
         ("MOVE 9 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "the Dictionary does not contain V for \"keyAtData\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE D \"keyAtDataByIdentity\" USING V RETURNING K", "not supported: \"keyAtDataByIdentity\" of a Dictionary whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them"),
         ("INVOKE D \"remove\" USING V", "Dictionary should not implement \"remove\", so it raises an exception, which ends the run as no exception handler is registered"),
         // "ofReferences" (cldict0t) and "withAll" (cldict13) send "shouldNotImplement" (dictinry.cbl).
         ("INVOKE Dictionary \"ofReferences\" USING N RETURNING E", "Dictionary should not implement \"ofReferences\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE IdentityDictionary \"withAll\" USING D RETURNING E", "IdentityDictionary should not implement \"withAll\", so it raises an exception, which ends the run as no exception handler is registered"),
-        ("INVOKE D \"data\" RETURNING E", "not supported: \"data\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
-        ("INVOKE D \"associations\" RETURNING E", "not supported: \"associations\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
+        ("INVOKE D \"data\" RETURNING E", "not supported: \"data\" of a Dictionary of more than one entry whose data are not all the same, as the order of the elements of the OrderedCollection would be that of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        ("INVOKE D \"associations\" RETURNING E", "not supported: \"associations\" of a Dictionary of more than one entry, as the order of the elements of the OrderedCollection would be that of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
         ("MOVE 0 TO W\nINVOKE D \"deepFinalizeWithDepth\" USING W RETURNING P", "not supported: \"deepFinalizeWithDepth\" of a depth of 0, as the page tells what depths 1 and 2 do (clcoll0m)"),
         ("INVOKE D \"removeAllAssociations\" USING D", "not supported: \"removeAllAssociations\" of a dictionary with itself, as dictinry.cbl goes through the dictionary while it removes its associations, by an order of its entries which no page tells"),
         ("INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"removeAllAssociations\" USING D", "the collections of \"removeAllAssociations\" are incompatible, so it raises an exception, which ends the run as no exception handler is registered"),
@@ -3258,13 +3256,13 @@ fn micro_focus_dictionary_family() {
         ("MOVE ALL \"a\" TO Z\nINVOKE SystemDictionary \"atz\" USING Z RETURNING P", "not supported: \"atz\" of the SystemDictionary with Z, which has no null in its first 33 characters, as a key \"can be a maximum of 32 bytes excluding the null character\" (clsyst03)"),
         ("MOVE X\"00\" TO Z\nINVOKE SystemDictionary \"atz\" USING Z RETURNING P", "not supported: \"atz\" of the SystemDictionary with Z, whose key is empty, as systemd.cbl of Personal COBOL 1.1 then moves a reference modification of length zero, which is undefined"),
         ("INVOKE SymbolTable \"new\" RETURNING E\nMOVE \"abc\" TO Y\nINVOKE E \"atPut\" USING Y D", "not supported: \"atPut\" of a SymbolTable with Y, whose key ends with a space, as the pages do not tell whether it is the same key as that without the spaces (clsymb01, clsymb02)"),
-        ("INVOKE SymbolTable \"new\" RETURNING E\nINVOKE E \"at\" USING Y RETURNING P", "not supported: the method \"at\" of a SymbolTable, as its pages tell only of \"atPut\" and \"atOrNil\" of its keys, null-terminated strings (clsymb01, clsymb02), and not what its other methods do with them"),
-        ("INVOKE SymbolTable \"ofValues\" USING C N RETURNING E", "not supported: the method \"ofValues\" of the class SymbolTable, as its pages tell only of \"new\" (clsymb04), and not what keys and data a SymbolTable which \"ofValues\" makes holds"),
+        ("INVOKE SymbolTable \"new\" RETURNING E\nINVOKE E \"at\" USING Y RETURNING P", "not supported: the method \"at\" of a SymbolTable, as its pages tell only of \"atPut\" and \"atOrNil\" of its keys, null-terminated strings (clsymb01, clsymb02), and not what its other methods do with them, in Server Express 2.0, 4.0 SP2 and 5.1 alike, of whose file symbtab.cbl Personal COBOL 1.1 has no source"),
+        ("INVOKE SymbolTable \"ofValues\" USING C N RETURNING E", "not supported: the method \"ofValues\" of the class SymbolTable, as its pages tell only of \"new\" (clsymb04), and not what keys and data a SymbolTable which \"ofValues\" makes holds, in Server Express 2.0, 4.0 SP2 and 5.1 alike, of whose file symbtab.cbl Personal COBOL 1.1 has no source"),
         ("MOVE \"abc\" TO K\nINVOKE C \"key\" USING K RETURNING A\nMOVE 2 TO W\nINVOKE A \"equalbyLengthValue\" USING W K RETURNING R", "not supported: \"equalbyLengthValue\" of an Association whose key has 3 bytes with the length 2, as associtn.cbl compares the size of the key, and the page tells of aLength"),
         ("INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"asCharacterArray\" RETURNING P", "not supported: \"asCharacterArray\" of an Association of a key of cobolpicx and data of COBOLComp5, as associtn.cbl of Personal COBOL 1.1 describes the data as data of the template of the key, and the \"description\" of cobolpicx no page tells (clpicx0e)"),
         ("INVOKE Association \"key\" USING D RETURNING A\nINVOKE A \"hash\" RETURNING L", "not supported: \"hash\" of an Association whose key is an object, which is the hash of the key: that of Base is \"based on object handles\" (clvalu00), and that of a CharacterArray no page tells"),
         ("INVOKE Association \"key\" USING D RETURNING A\nINVOKE A \"getValue\" RETURNING G", "not supported: \"getValue\" of an Association whose key or data is an object, whose bytes are an object handle, which no page tells"),
-        ("INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"deepCopy\" RETURNING P", "not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the text of another method, and associtn.cbl of Personal COBOL 1.1 has no such method"),
+        ("INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"deepCopy\" RETURNING P", "not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the text of another method, in Server Express 2.0, 4.0 SP2, 5.0 and 5.1 alike, and of which Personal COBOL 1.1 has no method in associtn.cbl, intrnsic.cbl or base.cbl"),
     ];
     for (statements, expected) in refusals {
         assert_eq!(run(statements), expected, "{statements}");
@@ -3892,12 +3890,21 @@ fn micro_focus_iterators_of_dictionaries() {
         // "do" passes the data of them; "select" keeps them in the new dictionary (dictinry.cbl).
         (format!("{associations}{}INVOKE E \"associationsDo\" USING M\nINVOKE E \"associationsDoWithOutCopy\" USING M\n{}INVOKE E \"do\" USING M\n\
                   {}INVOKE E \"select\" USING M RETURNING F\nINVOKE F \"includesAssociation\" USING A RETURNING R\nDISPLAY R\nINVOKE F \"associationAt\" USING K RETURNING P\nIF P = A DISPLAY \"same\" END-IF", callback("held"), callback("show"), callback("big")), "abc\nabc\n+0000000042\n001\nsame\n".to_string()),
+        // Of two entries of the same data no order can be seen in what "do", "doWithOutCopy",
+        // "select" and "reject" which keep both or none, and "data" give (see oo-dictionary-order-mf).
+        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M\nINVOKE D \"doWithOutCopy\" USING M\n\
+                  {}INVOKE D \"select\" USING M RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L\nINVOKE D \"reject\" USING M RETURNING F\nINVOKE F \"isEmpty\" RETURNING R\nDISPLAY R\n\
+                  INVOKE D \"data\" RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L", callback("show"), callback("big")), "+0000000042\n+0000000042\n+0000000042\n+0000000042\n+0000000002\n001\n+0000000002\n".to_string()),
     ];
     for (statements, expected) in &cases {
         assert_eq!(dictionary_iterating(statements), *expected, "{statements}");
     }
     let refusals = [
-        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")), "not supported: \"do\" of a Dictionary of more than one entry, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00), and no page tells in which order it passes them: dictinry.cbl of Personal COBOL 1.1 passes them in the order of a table of the hashes of the keys"),
+        // Of more than one entry, the order of the entries, which no page tells, could be seen.
+        (format!("MOVE \"xyz\" TO K\nMOVE 7 TO V\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")), "not supported: \"do\" of a Dictionary of more than one entry whose data are not all the same, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"keysdo\" USING M", callback("name")), "not supported: \"keysdo\" of a Dictionary of more than one entry, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"keysAndDatado\" USING M", callback("pair")), "not supported: \"keysAndDatado\" of a Dictionary of more than one entry, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        (format!("{associations}MOVE \"xyz\" TO K\nINVOKE C \"keyData\" USING K V RETURNING A\nINVOKE E \"add\" USING A\n{}INVOKE E \"associationsDo\" USING M", callback("held")), "not supported: \"associationsDo\" of a Dictionary of more than one entry, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
         (format!("{}INVOKE D \"associationsDo\" USING M", callback("held")), "not supported: \"associationsDo\" of a Dictionary \"ofValues\", which holds no instances of Association: its page passes \"each association\" (cldict04, cldict12), but dictinry.cbl of Personal COBOL 1.1 passes the key and the data as the dictionary stores them"),
         (format!("{}INVOKE D \"reverseDo\" USING M", callback("show")), "not supported: the method \"reverseDo\" of a Dictionary, which inherits it from ValueSet (cldict00), as dictinry.cbl of Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of"),
         (format!("INVOKE IdentityDictionary \"ofValues\" USING C N RETURNING E\n{}INVOKE E \"collect\" USING M RETURNING F", callback("big")), "not supported: the method \"collect\" of an IdentityDictionary, which inherits it from ValueSet (cldict00), as dictinry.cbl of Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of"),
@@ -3906,6 +3913,99 @@ fn micro_focus_iterators_of_dictionaries() {
     ];
     for (statements, expected) in &refusals {
         assert_eq!(dictionary_iterating(statements), *expected, "{statements}");
+    }
+}
+
+/// [MF] What depends on the order of the entries of a Dictionary, which no page tells (cldict00,
+/// clvalu00; checked: Server Express 2.0, 4.0 SP2, 5.0 and 5.1, opfwcl and opcolu), executed where
+/// it cannot be seen: "display" (clcoll0i) and "displayKeysAndData" (clcoll0j) of one entry, and of
+/// two entries of the same data "do", "doWithOutCopy" (cldict0e, cldict0f), "select" and "reject"
+/// which keep both or none (cldict11, cldict0w), "data" (cldict0c) and "display"
+/// (oo-dictionary-order-mf, which native code and Java run too). And where it could be seen,
+/// refused: other data, the keys, "select" which keeps one of two, "keyAtData" (cldict0k) of data
+/// held twice, and "display" of what does not display itself.
+#[test]
+fn micro_focus_order_of_dictionaries() {
+    let fixture = free_fixture("oo-dictionary-order-mf");
+    let start = "(one )|\n(abc->one )|\n";
+    let passed = format!("{start}one\none\none\none\n");
+    assert_eq!(outcome_in(&[&fixture], Dialect::MicroFocus), format!("{passed}+0000000002\n001\n+0000000002\none\n(one one )|\n"));
+    let unseen = "which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)";
+    let second = "     MOVE \"xyz\" TO K\n";
+    let data = "     INVOKE D \"data\" RETURNING E\n";
+    let cases = [
+        (
+            fixture.replace(second, &format!("{second}     MOVE \"two\" TO V\n")),
+            format!("{start}not supported: \"do\" of a Dictionary of more than one entry whose data are not all the same, as it passes them in the order of the entries, {unseen}"),
+        ),
+        (
+            fixture.replace(second, &format!("{second}     MOVE \"two\" TO V\n     INVOKE D \"atPut\" USING K V\n     INVOKE D \"display\"\n")),
+            format!("{start}not supported: \"display\" of a Dictionary of entries which do not all show the same, as it shows them in the order of the entries, {unseen}"),
+        ),
+        (
+            fixture.replace(data, "     INVOKE D \"displayKeysAndData\"\n"),
+            format!("{passed}+0000000002\n001\nnot supported: \"displayKeysAndData\" of a Dictionary of entries which do not all show the same, as it shows them in the order of the entries, {unseen}"),
+        ),
+        (
+            fixture.replace("USING O \"yes\"", "USING O \"once\""),
+            format!("{passed}not supported: \"select\" of a Dictionary of more than one entry whose method \"once\" gave back 1 for some of them but not for all, as which entries the new dictionary holds depends on the order in which it passed them, {unseen}"),
+        ),
+        (
+            fixture.replace(data, "     INVOKE D \"keyAtData\" USING V RETURNING K\n"),
+            format!("{passed}+0000000002\n001\nnot supported: \"keyAtData\" of a Dictionary which holds V more than once, as which is the first occurrence depends on the order of its entries, {unseen}, and their keys are never the same"),
+        ),
+        (
+            fixture.replace("     INVOKE D \"atPut\" USING K V\n     INVOKE D \"display\"\n", "     INVOKE Dictionary \"ofValues\" USING Association N RETURNING E\n     INVOKE E \"atPut\" USING O O\n     INVOKE E \"display\"\n"),
+            "not supported: \"display\" of a Dictionary with a key or data which is not a CharacterArray, a ByteArray, cobolpicx data or null, which display themselves (clchar0k, clbyar0j, clpicx0f, clnill05)".to_string(),
+        ),
+    ];
+    for (source, expected) in &cases {
+        assert_ne!(source, &fixture);
+        assert_eq!(outcome_in(&[source], Dialect::MicroFocus), *expected, "{source}");
+    }
+}
+
+/// [MF] Items of the OBJECT-STORAGE of SELF passed to a method of another object of the same
+/// class: "The values of the parameters referenced in the USING phrase of the INVOKE statement are
+/// made available to the invoked method at the time the INVOKE statement is executed", BY
+/// REFERENCE when no phrase is given (HRLHLHPDF90D), so the method gets the items of SELF, and
+/// BY REFERENCE changes them. oo-object-storage-arguments-mf, which native code and Java run too.
+#[test]
+fn micro_focus_object_storage_passed_to_another_object() {
+    let fixture = free_fixture("oo-object-storage-arguments-mf");
+    assert_eq!(outcome_in(&[&fixture], Dialect::MicroFocus), "0011 0021\n0011 0021\n0021 0000\n");
+}
+
+/// [MF] "deepCopy" (clcoll0g, clseqn0a, cldyar0h) of a collection whose elements are written in
+/// COBOL, which sends "copy" to each (collectn.cbl, sequence.cbl and dynarray.cbl of Personal
+/// COBOL 1.1): the "copy" of the class of the element, or "copy" of Base, "a shallow copy of the
+/// receiver" (clbase0d), of one without it; of a ValueSet "add" gets the copies
+/// (oo-deep-copy-mf, which native code and Java run too). And what is refused: a "copy" which
+/// gives back null, which the collection would hold, a class object, and an object with a
+/// delegate, of which no page tells whether the copy of Base has it too.
+#[test]
+fn micro_focus_deep_copy_of_objects_written_in_cobol() {
+    let fixture = free_fixture("oo-deep-copy-mf");
+    assert_eq!(outcome_in(&[&fixture], Dialect::MicroFocus), "copy 0010\ncopy 0030\n0010\n0020\n0030\nother\n0020\n0025\ncopy 0040\n+0000000001\n");
+    let sent = "which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1)";
+    let plain = "     MOVE 20 TO K\n     INVOKE Plain \"new\" RETURNING A\n     INVOKE A \"setKey\" USING K\n";
+    let cases = [
+        (
+            fixture.replace("     INVOKE Item \"new\" RETURNING R\n     INVOKE R \"setKey\" USING Key\n", "     SET R TO NULL\n"),
+            "copy 0010\nnot supported: \"deepCopy\" of an OrderedCollection, to which \"copy\" of an object of item gives back null, which it adds to the copy (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as a collection holds no null element".to_string(),
+        ),
+        (
+            fixture.replace(plain, "     INVOKE Plain \"new\" RETURNING A\n     INVOKE A \"class\" RETURNING A\n"),
+            format!("copy 0010\nnot supported: \"deepCopy\" of an OrderedCollection with a class object, {sent}, as no page tells what \"copy\" of a class object makes"),
+        ),
+        (
+            fixture.replace(plain, &format!("{plain}     INVOKE Plain \"new\" RETURNING B\n     INVOKE A \"setDelegate\" USING B\n")),
+            format!("copy 0010\nnot supported: \"deepCopy\" of an OrderedCollection with an object which has a delegate, {sent}, as no page tells whether the copy has it too"),
+        ),
+    ];
+    for (source, expected) in &cases {
+        assert_ne!(source, &fixture);
+        assert_eq!(&outcome_in(&[source], Dialect::MicroFocus), expected);
     }
 }
 
@@ -3936,7 +4036,7 @@ fn micro_focus_whole_collections() {
         // index by "display" of COBOLComp5, which no page tells.
         (format!("{ordered}INVOKE D \"displayKeysAndData\""), "not supported: \"displayKeysAndData\" of an OrderedCollection, as Collection displays each index with \"display\" of COBOLComp5 (collectn.cbl of Personal COBOL 1.1), which comp5.cbl does not have, so that of Base would display data, which no page tells".to_string()),
         // "deepCopy" sends "copy" to an Array (clcoll0g).
-        ("INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nINVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE D \"add\" USING T\nINVOKE D \"deepCopy\" RETURNING S".to_string(), "not supported: \"deepCopy\" of an OrderedCollection with an Array, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has".to_string()),
+        ("INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nINVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE D \"add\" USING T\nINVOKE D \"deepCopy\" RETURNING S".to_string(), "not supported: \"deepCopy\" of an OrderedCollection with an Array, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as of the class library it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has".to_string()),
         // "of the same species" (cldyar0h, clsrtd0d), or a "copy" (dynarray.cbl).
         (format!("{sorted}INVOKE D \"deepCopy\" RETURNING S"), "not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection".to_string()),
         (format!("{sorted}MOVE 3 TO E\nINVOKE D \"addNoSort\" USING E\nINVOKE D \"deepCopy\" RETURNING S"), "\"deepCopy\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)".to_string()),
@@ -3953,4 +4053,151 @@ fn micro_focus_whole_collections() {
     // ByteArray, of which Personal COBOL 1.1 has no source, may have a "copy" of its own.
     let bytes = "MOVE \"ab\" TO X\nMOVE 2 TO L\nINVOKE ByteArray \"withLengthValue\" USING L X RETURNING S\nINVOKE S \"copy\" RETURNING T";
     assert_eq!(mf_strings(bytes), "not supported: the method \"copy\" of a ByteArray of the class library");
+}
+
+/// [MF] A program with Dictionary and keys of the class Account written in COBOL, with an "id" and
+/// what `methods` gives it of "hash" and "equal": K1 of the id 1, K3 another object of the id 1,
+/// K4 of the id 17 and K2 of the id 4, and N of 3.
+fn keyed(methods: &str, statements: &str) -> String {
+    let client = format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Association IS CLASS \"associtn\"\n    \
+         Dictionary IS CLASS \"dictinry\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    CharacterArray IS CLASS \"chararry\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n\
+         01 K1 OBJECT REFERENCE.\n01 K2 OBJECT REFERENCE.\n01 K3 OBJECT REFERENCE.\n01 K4 OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n\
+         01 N PIC S9(9) COMP-5 VALUE 3.\n01 V PIC S9(9) COMP-5.\n01 L PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\n01 X PIC X(3) VALUE \"abc\".\n\
+         PROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING K1\n    MOVE 1 TO V\n    INVOKE K1 \"setId\" USING V\n    \
+         INVOKE Account \"new\" RETURNING K3\n    INVOKE K3 \"setId\" USING V\n    INVOKE Account \"new\" RETURNING K4\n    MOVE 17 TO V\n    \
+         INVOKE K4 \"setId\" USING V\n    INVOKE Account \"new\" RETURNING K2\n    MOVE 4 TO V\n    INVOKE K2 \"setId\" USING V\n{statements}\n    STOP RUN.\n"
+    );
+    let object = format!(
+        "OBJECT-STORAGE SECTION.\n01 Num PIC S9(9) COMP-5 VALUE 0.\n01 Shown PIC 99.\n01 Other PIC 99.\n{}{}{methods}",
+        mf_method("setId", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " USING L", "MOVE L TO Num"),
+        mf_method("id", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " RETURNING L", "MOVE Num TO L")
+    );
+    outcome_in(&[&client, &mf_class("Account INHERITS FROM Base", "", "", &object)], Dialect::MicroFocus)
+}
+
+/// [MF] "hash" of Account, which gives its id back, and "equal", which compares the ids, and
+/// display what they are sent.
+fn hash_and_equal() -> String {
+    let hash = mf_method("hash", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " RETURNING L", "MOVE Num TO Shown\nDISPLAY \"hash \" Shown\nMOVE Num TO L");
+    let equal = mf_method(
+        "equal",
+        "LOCAL-STORAGE SECTION.\n01 T PIC S9(9) COMP-5.\nLINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC X COMP-5.",
+        " USING O RETURNING R",
+        "INVOKE O \"id\" RETURNING T\nMOVE Num TO Shown\nMOVE T TO Other\nDISPLAY \"equal \" Shown \" \" Other\nIF T = Num MOVE 1 TO R ELSE MOVE 0 TO R END-IF",
+    );
+    hash + &equal
+}
+
+#[test]
+fn micro_focus_dictionary_keys_with_equal_and_hash() {
+    // Keys of a Dictionary with an "equal" and a "hash" written in COBOL, which the class library
+    // sends as dictinry.cbl and valueset.cbl of Personal COBOL for Windows 1.1 do, where the pages
+    // do not tell: "findKey" sends "hash" to the key (clbase0x), starts at its remainder by the
+    // capacity, of lnkSize (cldict0u), and sends "equal" (clbase0t) to the key in each place with
+    // the key, until one says true or a place is empty; "atPut" (cldict07) grows the dictionary
+    // first when seven tenths of the capacity is not more than its size, to (3 + 5) * 2 places,
+    // and adds the entries again in the order of their places, "equalbyLengthValue" of Association
+    // sending "equal" to the key which it adds; "at" (cldict05), "includesKey" (cldict0j), and
+    // "removeKey" (cldict0z), whose "fixCollisionsFrom" puts K4 in the place of K1.
+    let values = "INVOKE Dictionary \"ofValues\" USING Association N RETURNING D\n\
+                  INVOKE D \"atPut\" USING K1 K1\nINVOKE D \"atPut\" USING K4 K4\nINVOKE D \"atPut\" USING K2 K2\n\
+                  INVOKE D \"at\" USING K3 RETURNING P\nIF P = K1 DISPLAY \"K1\" END-IF\nINVOKE D \"removeKey\" USING K1\n\
+                  INVOKE D \"includesKey\" USING K4 RETURNING R\nDISPLAY R\nINVOKE D \"size\" RETURNING L\nDISPLAY L";
+    assert_eq!(
+        keyed(&hash_and_equal(), values),
+        "hash 01\nhash 17\nhash 01\nhash 17\nequal 17 01\nhash 04\nhash 01\nequal 01 01\nK1\nhash 01\nequal 01 01\nhash 17\nhash 17\nequal 17 17\n001\n+0000000002\n"
+    );
+    // Of one "ofAssociations" (cldict0r), "add" (cldict01) of an association looks for it as for
+    // its key, and "grow" (cldict14) sends "equal" of the association in the place, and so of its
+    // key (associtn.cbl, intrnsic.cbl), with the one which it adds; "includesAssociation"
+    // (cldict0p), "associationAt" (cldict02) and "removeAssociation" (cldict0y).
+    let associations = "INVOKE Dictionary \"ofAssociations\" USING Association N RETURNING D\n\
+                        INVOKE Association \"key\" USING K1 RETURNING A\nINVOKE D \"add\" USING A\n\
+                        INVOKE Association \"key\" USING K4 RETURNING B\nINVOKE D \"add\" USING B\nINVOKE D \"grow\"\n\
+                        INVOKE D \"includesAssociation\" USING A RETURNING R\nDISPLAY R\n\
+                        INVOKE D \"associationAt\" USING K3 RETURNING P\nIF P = A DISPLAY \"A\" END-IF\nINVOKE D \"removeAssociation\" USING B\n\
+                        INVOKE D \"size\" RETURNING L\nDISPLAY L";
+    assert_eq!(
+        keyed(&hash_and_equal(), associations),
+        "hash 01\nhash 17\nhash 01\nhash 17\nequal 01 17\nhash 01\nequal 01 01\n001\nhash 01\nequal 01 01\nA\nhash 17\nequal 01 17\nequal 17 17\n+0000000001\n"
+    );
+    // An IdentityDictionary sends neither: it compares the object references (clidic00;
+    // idictnry.cbl).
+    let identity = "INVOKE IdentityDictionary \"ofValues\" USING Association N RETURNING D\nINVOKE D \"atPut\" USING K1 K1\n\
+                    INVOKE D \"includesKey\" USING K3 RETURNING R\nDISPLAY R";
+    assert_eq!(keyed(&hash_and_equal(), identity), "000\n");
+    // What the pages do not tell.
+    let only_equal = mf_method("equal", "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC X COMP-5.", " USING O RETURNING R", "MOVE 1 TO R");
+    assert_eq!(
+        keyed(&only_equal, "INVOKE Dictionary \"ofValues\" USING Association N RETURNING D\nINVOKE D \"atPut\" USING K1 K1"),
+        "not supported: \"atPut\" of a Dictionary with an object of account, which has an \"equal\" of its own but not a \"hash\": that of Base is the object handle (base.cbl), and so which keys \"findKey\" sends \"equal\" to depends on places which no page tells"
+    );
+    let negative = "INVOKE Dictionary \"ofValues\" USING Association N RETURNING D\nMOVE -1 TO V\nINVOKE K1 \"setId\" USING V\nINVOKE D \"atPut\" USING K1 K1";
+    assert_eq!(
+        keyed(&hash_and_equal(), negative),
+        "hash 01\nnot supported: \"hash\" of an object of account gave back -1 to a Dictionary, whose remainder by the capacity, plus 1, is the place where dictinry.cbl looks, which is then not in the table, as no page tells what it does then"
+    );
+    let two = mf_method("equal", "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC X COMP-5.", " USING O RETURNING R", "MOVE 2 TO R");
+    let hash = mf_method("hash", "LINKAGE SECTION.\n01 L PIC S9(9) COMP-5.", " RETURNING L", "MOVE Num TO L");
+    assert_eq!(
+        keyed(&(hash.clone() + &two), "INVOKE Dictionary \"ofValues\" USING Association N RETURNING D\nINVOKE D \"atPut\" USING K1 K1\nINVOKE D \"includesKey\" USING K3 RETURNING R"),
+        "not supported: \"equal\" gave back 2 to a Dictionary, which takes 1 or 0 in PIC X COMP-5, as no page tells what it does with another value"
+    );
+    let mixed = "INVOKE Dictionary \"ofValues\" USING Association N RETURNING D\nINVOKE D \"atPut\" USING K1 K1\n\
+                 INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE D \"atPut\" USING S S";
+    assert_eq!(
+        keyed(&hash_and_equal(), mixed),
+        "hash 01\nnot supported: \"atPut\" of a Dictionary with an object of chararry, which has no \"hash\" written in COBOL, where it holds a key of account, which has an \"equal\" of its own: which keys \"findKey\" sends \"equal\" to depends on the place where it starts, of a \"hash\" of the class library, for which the places are not kept, as that of Base is the object handle, which no page tells"
+    );
+    // "setkey" (classn0r) of an association which it holds leaves it in its place, where "findKey"
+    // finds it by the new key only if it starts there or before it (associtn.cbl): K2 of the id 4
+    // starts where K1 is.
+    let set = "INVOKE Dictionary \"ofAssociations\" USING Association N RETURNING D\nINVOKE Association \"key\" USING K1 RETURNING A\nINVOKE D \"add\" USING A\n\
+               INVOKE A \"setkey\" USING K2\nINVOKE D \"includesKey\" USING K2 RETURNING R\nDISPLAY R";
+    assert_eq!(keyed(&hash_and_equal(), set), "hash 01\nhash 04\nequal 04 04\n001\n");
+    let unknown = "INVOKE Dictionary \"ofAssociations\" USING Association N RETURNING D\nINVOKE Association \"key\" USING K1 RETURNING A\nINVOKE D \"add\" USING A\n\
+                   INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE A \"setkey\" USING S";
+    assert_eq!(
+        keyed(&hash_and_equal(), unknown),
+        "hash 01\nnot supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds with a new key whose \"hash\" is not known, by which \"findKey\" would look for it, as that of Base is the object handle, which no page tells"
+    );
+    let plain = "INVOKE Dictionary \"ofAssociations\" USING Association N RETURNING D\nINVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\n\
+                 INVOKE Association \"key\" USING S RETURNING A\nINVOKE D \"add\" USING A\nINVOKE A \"setkey\" USING K1";
+    assert_eq!(
+        keyed(&hash_and_equal(), plain),
+        "not supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds, which then finds it by its new key in the place of the old one, which is not known, as the dictionary holds keys of a \"hash\" of the class library, for which the places are not kept, as that of Base is the object handle, which no page tells"
+    );
+    let identity = "INVOKE IdentityDictionary \"ofAssociations\" USING Association N RETURNING D\nINVOKE Association \"key\" USING K1 RETURNING A\nINVOKE D \"add\" USING A\n\
+                    INVOKE A \"setkey\" USING K2";
+    assert_eq!(
+        keyed(&hash_and_equal(), identity),
+        "not supported: \"setkey\" of an Association which an IdentityDictionary \"ofAssociations\" holds, which then finds it by its new key in the place of the old one, of a hash which idictnry.cbl makes of the object handle or of the bytes of the key, for which the places are not kept"
+    );
+    let wrong_hash = mf_method("hash", "LINKAGE SECTION.\n01 L PIC X(4).", " RETURNING L", "MOVE \"abcd\" TO L");
+    assert_eq!(
+        keyed(&wrong_hash, "INVOKE Dictionary \"ofValues\" USING Association N RETURNING D\nINVOKE D \"atPut\" USING K1 K1"),
+        "\"hash\" of an object of account gives back L, but a Dictionary takes a number in PIC S9(9) COMP-5"
+    );
+}
+
+#[test]
+fn micro_focus_association_new_key_in_a_dictionary() {
+    // "setkey" and "setValue" (classn0r, classn0s) of an association which a Dictionary
+    // "ofAssociations" (cldict0r) holds move the new key into it (associtn.cbl), which stays in its
+    // place: "findKey" finds it by its new key only if it starts there or before it, by the
+    // "hash" of cobolpicx (clpicx0i; see `hash_of`), of "abc" and "zzz" in the last of three
+    // places, of "xyz" in the second, which is empty (cldict0j, cldict05).
+    let set = "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nMOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE C \"keyData\" USING K V RETURNING A\n\
+               INVOKE E \"add\" USING A\nMOVE \"xyz\" TO K\nINVOKE A \"setkey\" USING K\nINVOKE E \"includesKey\" USING K RETURNING R\nDISPLAY R\n\
+               MOVE \"zzz\" TO K\nINVOKE A \"setkey\" USING K\nINVOKE E \"includesKey\" USING K RETURNING R\nDISPLAY R\n\
+               MOVE \"pqr\" TO GK\nMOVE 7 TO GV\nINVOKE A \"setValue\" USING G\nMOVE \"pqr\" TO K\nINVOKE E \"at\" USING K RETURNING V\nDISPLAY V";
+    assert_eq!(outcome_in(&[&dictionaries(set)], Dialect::MicroFocus), "000\n001\n+0000000007\n");
+    let identity = "INVOKE IdentityDictionary \"ofAssociations\" USING C N RETURNING E\nMOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE C \"keyData\" USING K V RETURNING A\n\
+                    INVOKE E \"add\" USING A\nMOVE \"pqr\" TO GK\nMOVE 7 TO GV\nINVOKE A \"setValue\" USING G";
+    assert_eq!(
+        outcome_in(&[&dictionaries(identity)], Dialect::MicroFocus),
+        "not supported: \"setValue\" of an Association which an IdentityDictionary \"ofAssociations\" holds, which then finds it by its new key in the place of the old one, of a hash which idictnry.cbl makes of the object handle or of the bytes of the key, for which the places are not kept"
+    );
 }

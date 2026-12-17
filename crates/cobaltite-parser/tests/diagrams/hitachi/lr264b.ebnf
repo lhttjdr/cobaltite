@@ -1,0 +1,13 @@
+id: lr264b
+page: 264 13.4.14 LINE NUMBER 句（WINDOW SECTION）, 書き方 4
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8). 01 ID2 PIC X(8).
+template: WINDOW SECTION.
+template: 01 POP-MAP. 02 LINE 1 COLUMN 1 PIC X VALUE "A".
+template: 77 R1 RULE VERTICAL COLUMN 10 {}.
+note: 一意名 is identifier, 整数 integer, 定数 literal, データ名 data-name, 呼び名 mnemonic-name; IS, NUMBER, WHEN, RIGHT, TYPE, LINE of RULE and CHARACTER are drawn without an underline where they stand
+---
+LINE [ NUMBER ] [ IS ] integer-6 [ { THROUGH | THRU } integer-7 ] [ integer-8 [ { THROUGH | THRU } integer-9 ] ] ...

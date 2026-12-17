@@ -1,0 +1,12 @@
+id: rm303a
+page: 303 DISPLAY Statement, Format 2: Display Terminal I-O
+versions: 12
+place: procedure
+template: {}.
+---
+DISPLAY { { identifier-1 | literal-1 } [ UNIT { identifier-2 | literal-2 } ]
+  [ WITH {| { BEEP | BELL } | BLINK | CONTROL { identifier-4 | literal-4 } | CONVERT | ERASE [ EOL | EOS ]
+         | { HIGH | HIGHLIGHT | LOW | LOWLIGHT }
+         | { [ AT ] {| LINE { identifier-5 | literal-5 } | { COLUMN | COL | POSITION } { identifier-3 | literal-3 } |}
+           | AT { identifier-7 | literal-7 } }
+         | MODE [ IS ] BLOCK | { REVERSE | REVERSED | REVERSE-VIDEO } | SIZE { identifier-6 | literal-6 } |} ] } ...

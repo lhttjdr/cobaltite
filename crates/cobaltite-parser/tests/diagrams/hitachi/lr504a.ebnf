@@ -1,0 +1,10 @@
+id: lr504a
+page: 504 25.4.8 ENTRY 文
+versions: 04-70
+place: procedure
+template: {}.
+name: literal | "SUB1"
+also: linkage | 01 DN1 PIC X(8). 01 DN2 PIC X(8).
+note: 定数 is literal, データ名 data-name
+---
+ENTRY literal [ USING { data-name-1 } ... ]

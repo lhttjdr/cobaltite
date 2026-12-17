@@ -1,0 +1,7 @@
+id: rm310a
+page: 310 DISPLAY Statement (Terminal I-O): SIZE Phrase
+versions: 12
+place: procedure
+template: DISPLAY "A" WITH {}.
+---
+SIZE { identifier-6 | literal-6 }

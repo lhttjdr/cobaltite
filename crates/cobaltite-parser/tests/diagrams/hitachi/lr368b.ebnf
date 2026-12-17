@@ -1,0 +1,13 @@
+id: lr368b
+page: 368 19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション機能）, (6) GET 文, 書き方 2
+versions: 04-70
+place: procedure
+template: {}
+name: record-view-name-2 | RV2
+name: set-view-name-1 | ST1
+note: レコードビュー名 is record-view-name, 親子集合ビュー名 set-view-name, レコード集合ビュー名 record-set-view-name, インデクス名 index-name, パス名 path-name, 探索条件 and 検索条件 search-condition (19.1.2 (11), p. 370), データ名 data-name, 一意名 identifier, 整数 integer; IS is drawn without an underline
+---
+GET DATA AREA [ IS ] data-name-1
+NEXT [ record-view-name-2 ]
+[ WITHIN set-view-name-1 ]
+[ INTO data-name-2 ] "."

@@ -71,11 +71,11 @@ text which the grammar does not know is skipped and reported. How old each versi
 | RM/COBOL, `RM` | 12 ⁹ | manual ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2 (`FUJITSU:10.2`) | manual ⁹ | ✔ | ✔ | ✔ | – | ✔ [language reference](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
-| `FUJITSU`, `FUJITSU64` | 10.4, 11.0, 11.1, 12 (`FUJITSU:10.4` ...) | reserved words, release notes | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf), [11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf), [12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf); ✘ 10.4 |
+| `FUJITSU`, `FUJITSU64` | 10.4, 11.0, 11.1, 12 (`FUJITSU:10.4` ...) | reserved words, release notes, syntax diagrams of 11.0, 11.1 and 12.2 | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf), [11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf), [12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf); ✘ 10.4 |
 | | 13 (`FUJITSU:13`) | user's guide ⁹ | ◐ | ◐ | ◐ | – | ◐ [user's guide](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
 | NetCOBOL for .NET | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
 | **Hitachi** | | | | | | | |
-| COBOL2002, `HITACHI`, `HITACHI64` | not noted ⁹ | manual | ✔ | ✘ | ✔ | – | ◐ extensions only: [04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF), [01-02 to 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
+| COBOL2002, `HITACHI`, `HITACHI64` | not noted ⁹ | manual, syntax diagrams of 拡張仕様編 04-70 | ✔ | ✘ | ✔ | – | ◐ extensions only: [04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF), [01-02 to 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
 | **HP** | | | | | | | |
 | NonStop COBOL | TNS/E | manual | ✔ | ✔ | ✘ | ✘ | ✔ [manual](https://support.hpe.com/hpesc/public/api/document/a00022741en_us) |
 | `TANDEM` | TNS, TNS/X | nothing | ◐ | ◐ | ✘ | ✘ | ✔ TNS/X: the same; ✘ TNS |
@@ -107,7 +107,9 @@ with the grammar and transcribed into specs which the test `diagrams_of_micro_fo
 stays "in part", as books are missing. Which books, and what each diagram changed:
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
-The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 290 of 300 (96.7%, 2026-12-18), all nine parts and the appendixes; the 10 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F` are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
+The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 298 of 300 (99.3%, 2026-12-18), all nine parts and the appendixes; the 2 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F`, the assignment-names and the contents of the environment variables of files are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
+
+The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are transcribed the same way and checked by the test `diagrams_of_hitachi`. Transcribed: 348 of 348 (100%, 2026-12-18), chapters 1 to 25. The book has the extensions only; the standard part, "COBOL2002 言語 標準仕様編", is issued on CD-ROM alone and is not to be had, so its formats are not counted. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams).
 
 ⁴ Strict mode does not go by each level in full: a level changes the reserved words, and some 50 marks of
 the grammar have a level; all other syntax follows the diagrams of 3.0 to 11.0. ◐ until the diagrams are
@@ -158,22 +160,23 @@ syntax which the standard does not have and strict mode does not report.
 
 ### Precompilers
 
-Pro\*COBOL of Oracle is taken with `--sql oracle` (`sql = "oracle"`). No option chooses its version, so
+Pro\*COBOL of Oracle is taken with `--sql oracle` (`sql = "oracle"`); `--sql oracle:8.0.5` chooses a version for
+strict mode (note ¹⁵), and otherwise the SQL of all versions is taken, so
 each row tells how far that version's programs are understood. The columns are those above, and
 **Running**: how far `--input` executes its SQL, with answers from a [description](input.md#sql).
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
-| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 10.1, 10.2 | manual ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
-| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
-| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
-| | 23 | manual of 10.2; this one for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
-| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ✘ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
+| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 10.1, 10.2 | manual ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
+| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
+| | 23 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
+| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
 
 ¹⁴ The grammar and what is executed follow the Programmer's Guide of 10.2, whose pages the documents cite
 (G). Where it is unclear or silent, the other versions were read, and [input.md](input.md) and
@@ -181,9 +184,15 @@ each row tells how far that version's programs are understood. The columns are t
 `COMMIT ... RELEASE`, which follows the syntax diagram of 26. Precompilers 1.8 was read only for such
 points.
 
-¹⁵ No version of Pro\*COBOL is chosen: the statements of all versions are taken in any, so those which
-came later, such as the statements of LOBs in 8.1.5 and `ENABLE THREADS` in 8.1.6, are not reported for
-an older one. SQL which the grammar does not know is skipped and reported, as for other precompilers.
+¹⁵ With `--strict` and `--sql oracle:V`, what came after version V is reported: the statements, clauses
+and pseudotypes which the appendix of embedded SQL statements of each guide and its lists of new features
+name, with the page (the test `versions_of_pro_cobol` of the parser). Without a version the SQL of all
+versions is taken. ◐: not reported are what the lists of new features name without syntax of its own
+(the datetime types of 9.0, BOOLEAN of 23, JSON of 26), the "SQL99 syntax" of 11.1, which the guide does
+not spell out, and the length of names (30 bytes before 12.2); `REQUEST BEGIN` and `REQUEST END` of 26
+are not parsed yet. The version is chosen on the command line only. SQL which the grammar does not know
+is skipped and reported, as for other precompilers. What came with which version:
+[compatibility-notes.md](compatibility-notes.md#note-18).
 
 ¹⁶ Its keywords (appendix B) are not refused as names, as the manual contradicts itself: its own
 programs use some of them as host variables. See todo.md.
@@ -337,6 +346,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | CICS Transaction Server | 5.2; 5.3 for `DOCUMENT` and `WEB` and the values of EIBFN, with pages of 5.4 and 5.5 for media types and CVDAs | the commands |
 | CICS/MVS | 2.1.2 (1991), where the pages of CICS TS are silent: CICS-Supplied Transactions (SC33-0511-1) and Messages and Codes (SC33-0514-2) | the chaining of CSPG and its levels |
 | Language Environment | z/OS 1.13 | the symbolic feedback codes |
+| Micro Focus Unit Testing Framework | Visual COBOL 11.0, whose pages those of 5.0 to 10.0 and of Enterprise Developer 5.0 to 11.0 repeat; the tutorials CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT | the runner `cobaltite test`, `mfunit.cpy`, the unit test routines, the reports; see [mfunit.md](mfunit.md) |
 | Hitachi HiRDB | 10 | SQLCA, SQLDA, SQLCSNA |
 | Micro Focus Dialog System | 2; for character mode that of Net Express 3.0 | the control blocks `DS-CNTRL.MF`, and `DS-CNTRL.ANS` for character mode. The two with the same name have other items. Which one is meant is told by the names in the program itself, such as `DS-SYSTEM-ERROR-NO` or `DS-PANEL-NAME` for character mode. Without any it is the one for graphical screens. `--dialog-system graphical` or `character`, and `dialog-system` in a `cobaltite.toml`, say it. |
 | Db2 for z/OS, Oracle Pro\*COBOL, IBM MQ, OpenTP1 | we did not note it | copybooks, and what the precompilers make of items |
@@ -369,6 +379,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | Executing programs | `run`, `ir` | ✔ in a terminal, with a description (`--input`) or arguments; without `--switches`, `--mcs` and `--debugging` |
 | SQL which programs put together, found by executing them | `sql` | ✔ in the diagram of data |
 | Messages between programs which run at the same time, see [communication.md](communication.md) | `mcs`, and `--mcs` for `run` | ✘ |
+| Unit tests of the Micro Focus Unit Testing Framework, see [mfunit.md](mfunit.md) | `test` | ✘ |
 | Translating to Java | ◐ `java` | ◐ the same |
 | Editing sources | – | ✘ |
 | Export of calls, external programs and copybooks to CSV, see [below](#exporting-a-project-and-finding-in-it) | `export` | ◐ the overview, export to CSV |
@@ -745,12 +756,12 @@ The other dialects take the functions of their manuals in the same way (`functio
 | `ISO:2014` | 87: those and 11 more, `TRIM` among them | Committee Draft 1.2 of 2009, clause 15 and Annex D.2, item 4 (p. 855) |
 | `ISO:2023`, `ISO` | the 87 of 2014; other names are not known | only the contents of ISO/IEC 1989:2023 are here, which end before clause 15 |
 | `GC` | the 115 of GnuCOBOL 3.2, the 12 it does not implement among them | Appendix C of the GnuCOBOL Manual 3.2-dev (pp. 66 to 68), the same as `function_list` of `cobc/reserved.c` of 3.2 but `ABSOLUTE-VALUE`, which only `acu.words` switches on |
-| `ACU` | the 42, `ABS` (also `ABSOLUTE-VALUE`), `COUNT-LEADING`, `COUNT-TRAILING`, `INTERVAL-TIMER`, `TRIM` | Appendix F of extend 11.0 (docs.rocketsoftware.com); the last four came with 10.2 (ECN-4487, ECN-4490, pp. 31 and 32 of its release notes). Its `TRIM` takes a second argument, the character to trim |
+| `ACU` | the 42, `ABS` (also `ABSOLUTE-VALUE`), `COUNT-LEADING`, `COUNT-TRAILING`, `INTERVAL-TIMER`, `TRIM` | Appendix F of extend 11.0 (docs.rocketsoftware.com); the last four came with 10.2 (ECN-4487, ECN-4490, pp. 31 and 32 of its release notes). Its `TRIM` takes a second argument, the character to trim: only the first character of it, which is taken away at the start and at the end, and if nothing is left the result has no characters |
 | `RM` | none | the Language Reference of RM/COBOL 12 has no intrinsic function; `FUNCTION` is only a reserved word (Appendix A, p. 445) |
 | `ILE` | 60: the 42 and 18 more, `TRIM`, `TRIML`, `TRIMR` and the date and time functions among them | Table 39 and pp. 483 to 519 of the ILE COBOL Language Reference 7.3 (SC09-2539-09) |
 | `TANDEM` | the 42, `TEST-NUMVAL`, `TEST-NUMVAL-C` | tables 97 to 100 and pp. 699 to 742 of the NonStop COBOL Manual (862332-003) |
 | `FUJITSU` | 56: the 42 and 14 more, as `ADDR`, `STORED-CHAR-LENGTH` and five of .NET | 2.7, 6.6 and 12.9 of the NetCOBOL Language References V10.2 to V12.2, the same in all five |
-| `HITACHI` | those which 拡張仕様編 and 使用の手引 name, 40 of the 42 among them (not `ORD-MAX`, `ORD-MIN`); other names are not known | its standard functions are in "COBOL2002 言語 標準仕様編", chapter 11, which is only on CD-ROM (the list of manuals on itpfdoc.hitachi.co.jp). 拡張仕様編 (3021-3-605-60) names `ADDR` (15.4.3), the functions of OLE2 (18.5) and of Unicode (25.5), those whose digits 21.10.2 extends (`ANNUITY`, `INTEGER`, `MAX`, `MOD` and others), `TRIM`, `LENGTH`, `CURRENT-DATE` and `WHEN-COMPILED`; "COBOL2002 使用の手引 手引編" (3021-3-602-40) the functions which raise exceptions (21.8.1 (1), pp. 426 and 427), the four `EXCEPTION-` functions (21.7.1, p. 420) and `STANDARD-DEVIATION` and `VARIANCE` (-PortabilityCheck, p. 723). The sections which they cite of 標準仕様編 (11.18 `CURRENT-DATE`, 11.22 to 11.25 the `EXCEPTION-` functions, 11.32 `LENGTH`, 11.72 `WHEN-COMPILED`) are not in the order of ISO, so its list cannot be taken from ISO. Searched for 標準仕様編 (2026-12-17): PDFs of 3021-3-604 (editions -00 to -70), 3020-3-D44 (editions A0 to Z0 and 10 to 60) and 4010-1J-804 (-10 to -30) on itpfdoc.hitachi.co.jp, none there; the pages of the ユーザーズガイド (3020-3-D62) and 使用の手引 (3000-3-D08, 3021-3-602-30 and -40) on functions; NDL Search, which has only "COBOL2002解説", and CiNii Books, which has nothing |
+| `HITACHI` | those which 拡張仕様編 and 使用の手引 name, 40 of the 42 among them (not `ORD-MAX`, `ORD-MIN`); other names are not known | its standard functions are in "COBOL2002 言語 標準仕様編", chapter 11, which is only on CD-ROM (the list of manuals on itpfdoc.hitachi.co.jp). 拡張仕様編 (3021-3-605-60) names `ADDR` (15.4.3), the functions of OLE2 (18.5) and of Unicode (25.5), those whose digits 21.10.2 extends (`ANNUITY`, `INTEGER`, `MAX`, `MOD` and others), `TRIM`, `LENGTH`, `CURRENT-DATE` and `WHEN-COMPILED`; "COBOL2002 使用の手引 手引編" (3021-3-602-40) the functions which raise exceptions (21.8.1 (1), pp. 426 and 427), the four `EXCEPTION-` functions (21.7.1, p. 420) and `STANDARD-DEVIATION` and `VARIANCE` (-PortabilityCheck, p. 723). The sections which they cite of 標準仕様編 (11.18 `CURRENT-DATE`, 11.22 to 11.25 the `EXCEPTION-` functions, 11.32 `LENGTH`, 11.72 `WHEN-COMPILED`) are not in the order of ISO, so its list cannot be taken from ISO. Searched for 標準仕様編 (2026-12-17): PDFs of 3021-3-604 (editions -00 to -70), 3020-3-D44 (editions A0 to Z0 and 10 to 60) and 4010-1J-804 (-10 to -30) on itpfdoc.hitachi.co.jp, none there; the pages of the ユーザーズガイド (3020-3-D62) and 使用の手引 (3000-3-D08, 3021-3-602-30 and -40) on functions; NDL Search, which has only "COBOL2002解説", and CiNii Books, which has nothing. Searched again for the names of functions (2026-12-18): 使用の手引 手引編 3021-3-602-50; the HTML manuals on itpfdoc.hitachi.co.jp, 使用の手引 操作編 (3021-3-603-40), 操作ガイド (3021-3-601-60) and Cosminexus連携機能ガイド (3021-3-606-50), all their pages; HTML editions of 3021-3-604 (-00 to -80) and 3020-3-D44, none there; the page of Hitachi on the ISO standards (`function_iso.html`), which names only `TRIM` of 2014. They name no function besides these. Chapter 11 of 標準仕様編 has at least 71 sections (`WHEN-COMPILED` is 11.71 or 11.72 by the edition of 拡張仕様編), more than the functions known here, so it has others, but which is not known |
 
 An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
 `9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
@@ -1162,7 +1173,7 @@ These are refused, as it is not known what the compiler does:
 
 - For IBM: every `ENCODING` but 1208, and 1200 for national text; items with DBCS characters; `NAMESPACE` with
   attributes of the first element; characters other than ASCII which `JSON PARSE` has for items which are
-  not national; `WITH DETAIL`; `VALIDATING`; `XML PARSE` as with the compiler option
+  not national; `WITH DETAIL`; `VALIDATING`, whose schema is an Optimized Schema Representation (OSR) of z/OS XML System Services (pp. 634-636 of SC27-8714-03), a format which is not published: SA38-0681-40 maps only the control area which holds its address (p. 210); `XML PARSE` as with the compiler option
   `XMLPARSE(COMPAT)`.
 - A document for `XML PARSE` which is not well formed ends the program with an error, as the manual has the
   codes of only a few exceptions: of an end tag which does not match, and of prefixes which are
@@ -1352,7 +1363,11 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   the method as a literal or in an item; `USING` `BY REFERENCE`, `BY CONTENT` and `BY VALUE`, with
   `SELF`, `SELFCLASS`, `NIL` and the names of classes as arguments too; `RETURNING` and `GIVING`. For Micro Focus, unlike
   ISO2002, `BY CONTENT`, `BY VALUE` and the name in an item are for any object reference (13.1.13 of
-  lrpdf9, HRLHLHPDF90D). A method is found by its name, in any case, as OOCTRL(+F) folds names, in the
+  lrpdf9, HRLHLHPDF90D). The arguments are the items as the `INVOKE` is executed (HRLHLHPDF90D):
+  an item of the `OBJECT-STORAGE` of SELF passed to a method of another object, also one of the
+  same class, is that of SELF, which `BY REFERENCE` changes (test
+  `micro_focus_object_storage_passed_to_another_object`, and `oo-object-storage-arguments-mf`
+  compiled and in Java). A method is found by its name, in any case, as OOCTRL(+F) folds names, in the
   class and those it inherits from, then for a class object in Behavior, then in Base. If none has
   it, Base sends "doesNotUnderstand" back to the object (11.3.1): a method of that name which a class
   has of its own is executed if it has no parameters and no `RETURNING`, and the program goes on
@@ -1556,16 +1571,20 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `removeAssociation` of it removes that one; `removeAssociation` of an association of a key
   which it does not hold raises exception 12, "The element searched for does not exist"
   (oocobol.err); `includes` and `occurrencesOf` look for the data. Refused, as no page tells:
-  `setkey` of an association which it holds, as the dictionary looks for a key from the slot of
-  its hash (findKey of dictinry.cbl), and an instance of another template.
+  an instance of another template.
 - Of both kinds of Dictionary and IdentityDictionary, as the pages and, where they are silent,
   dictinry.cbl tell: `keyAtData` of data which it holds once and `keyAtDataByIdentity` of an
   object (cldict0k, cldict0o), which raise an exception for data which it does not hold;
   `atOrNil` of a key which it does not hold gives low-values for intrinsic data (cldict06);
   `keys`, a ValueSet of the keys of the size of the dictionary (cldict0l); `data` and
-  `associations` of a dictionary of one entry or none, an OrderedCollection (cldict0c, cldict03;
-  of one "ofValues" `associations` is refused, as dictinry.cbl makes values of the template of the
-  associations); `copy` and `basicCopy`, a shallow copy (cldict0a, cldict08); `deepCopy`, a shallow
+  `associations` of a dictionary of one entry or none, and `data` of entries whose data are all
+  the same, an OrderedCollection (cldict0c, cldict03; of one "ofValues" `associations` is refused,
+  as dictinry.cbl makes values of the template of the associations); `display` and
+  `displayKeysAndData` (clcoll0i, clcoll0j) of a dictionary of one entry or none, or of entries
+  which all show the same: "(", then for each entry the data, or the key, "->" and the data, each
+  shown by its `display` (a CharacterArray, a ByteArray or cobolpicx data as its characters, null
+  as "nil", clnill05), and a space, then ")", without ending the line, as collectn.cbl and
+  dictinry.cbl do; `copy` and `basicCopy`, a shallow copy (cldict0a, cldict08); `deepCopy`, a shallow
   copy of key, data pairs and of one "ofAssociations" a copy of each association (cldict0d,
   collectn.cbl); `copyEmptyWithSize` (cldict0b); `grow` (cldict14); `deepFinalizeWithDepth` of a
   depth of 1 or more, which finalizes the associations, or the keys and data which are objects,
@@ -1575,6 +1594,31 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   the association template of the key and data templates (cldict0v, cldict0s). `remove`,
   `ofReferences` and `withAll` raise exception 16, "Class should not implement this method"
   (cldict0x, cldict0t, cldict13, base.cbl).
+- The places of the keys of a Dictionary, and keys with an "equal" and a "hash" written in COBOL,
+  as dictinry.cbl and valueset.cbl of Personal COBOL 1.1 have them where the pages are silent. A
+  Dictionary has as many places as the size it was made with (cldict0u, cldict0r). `findKey` sends
+  "hash" to the key (clbase0x), starts at its remainder by the capacity, and sends "equal"
+  (clbase0t) to the key in each place, with the key which it looks for, until one gives back 1 or a
+  place is empty. `atPut` and `add` first grow it when seven tenths of the capacity is not more
+  than its size, to (capacity + 5) × 2 places, and add the entries again in the order of their
+  places, sending "hash" again, and "equal" to the key which they add ("ofValues", by
+  "equalbyLengthValue" of Association) or to the key in the place ("ofAssociations", by "equal" of
+  Intrinsic); `removeKey` and `removeAssociation` put the entries after it into their places again
+  (fixCollisionsFrom), sending "hash" and "equal"; `grow` (cldict14) adds them again too, and
+  `deepCopy` of one "ofAssociations" adds the copies to a dictionary of the capacity of its size.
+  Keys of intrinsic data have the hash of their class. An IdentityDictionary sends neither
+  (idictnry.cbl). The interpreter, compiled programs and Java call the methods, "equal" giving
+  back 1 or 0 in PIC X COMP-5 and "hash" a PIC S9(9) COMP-5. `setkey` and `setValue` of an
+  association which a Dictionary "ofAssociations" holds (classn0r, classn0s) move the new key
+  into it, which stays in its place, where `findKey` finds it by the new key only if it starts
+  there or before it (associtn.cbl). Refused, as no page tells: a key with an "equal" of its own
+  but the "hash" of Base, which is the object handle; a key with a "hash" written in COBOL in a
+  dictionary of keys without one, or the other way round, as their places depend on hashes of
+  the class library which are not kept; a negative hash; "equal" which says that two keys which it
+  holds are equal while it puts them into their places again; `setkey` and `setValue` where the
+  place of the association or the hash of the new key is not known, and of an IdentityDictionary,
+  whose hashes of object handles are not kept; and `select`, `reject` and `collect` of a
+  dictionary whose keys have such methods.
 - The SystemDictionary (`systemDictionary is class "systemd"`, clsyst00), which "Enables you to
   store objects associated with 32 character keys": `at`, `atPut`, `removeKey` of a key of 32
   characters, and `atz`, `atzPut`, `removeKeyz` of a null-terminated one, which systemd.cbl of
@@ -1587,7 +1631,8 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `atOrNil` of a key which is "a null-terminated string which can be up to 32 characters long"
   (clsymb02, clsymb01), `size`, `isEmpty` and `finalize`. Refused: a key which ends with a space,
   as the pages do not tell whether it is the key without the spaces, and the other methods, of
-  which the pages do not tell what they do with such keys.
+  which the pages do not tell what they do with such keys, in Server Express 2.0, 4.0 SP2 and 5.1
+  alike, and of whose file symbtab.cbl Personal COBOL 1.1 has no source.
 - CobolComp5Association (`CobolComp5Association is class "compasoc"`, clcmpa00), which "maps pic
   x(4) comp-5 items to object references": as a clone of Association of COBOLComp5 keys and object
   data, as compasoc.cbl of Personal COBOL 1.1 makes it.
@@ -1733,14 +1778,21 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   and the size of this one, an OrderedCollection of a SortedCollection (clsrtd0d), and sends
   `copy` to each element, as collectn.cbl, sequence.cbl and dynarray.cbl do: a CharacterArray is
   copied with its characters (`basicCopy` of Base in chararry.cbl, clbase03), a Bag, ValueSet,
-  IdentitySet or Filename as by its `copy` (clbagg04, clvalu05, clflnm09); of a collection
-  "ofValues" it gives back a `copy`. `deepFinalizeWithDepth` (clcoll0m, clbagg0e) sends
+  IdentitySet or Filename as by its `copy` (clbagg04, clvalu05, clflnm09), an object written in
+  COBOL by its own `copy` method, which is asked before the copy is made, and one without such a
+  method by `copy` of Base (clbase0d), a new instance with the same data; a ValueSet adds the
+  copies by its equality. Of a collection "ofValues" it gives back a `copy`. The test
+  `micro_focus_deep_copy_of_objects_written_in_cobol`, the Java test
+  `deep_copy_of_objects_written_in_cobol` and the compiled `oo-deep-copy-mf` pin this.
+  `deepFinalizeWithDepth` (clcoll0m, clbagg0e) sends
   `finalize` to each element, a method written in COBOL or that of Base, then to the collection,
   as `deepfinalize` of collectn.cbl does; with lnkDepth 2 or more an element which is a
   collection gets `deepFinalizeWithDepth` with one level less. Interpreter, compiled programs and
-  Java alike. Refused: `deepCopy` of an element written in COBOL or of another class of the class
-  library, as here the class library sends no message to an element but those of the iterators,
-  the sort method and `finalize`; `deepCopy` of a SortedCollection "ofValues", whose page tells
+  Java alike. Refused: `deepCopy` of an element of another class of the class library, whose `copy`
+  the class library here does not have; of an element whose own `copy` gives back null, as a
+  collection holds no null element; of a class object, as no page tells what `copy` of a class
+  object makes; of an object without its own `copy` which has a delegate, as no page tells
+  whether the copy has it too; `deepCopy` of a SortedCollection "ofValues", whose page tells
   of a new OrderedCollection while dynarray.cbl gives back a SortedCollection;
   `asSortedCollectionWithSort` of a collection "ofValues", as for `setSortMethod`;
   `deepFinalizeWithDepth` with lnkDepth 0, which its page does not tell, of a collection which
@@ -1754,10 +1806,16 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   each an object reference or the data of its template; `select` and `reject` give back a new
   dictionary of the same kind with the entries kept (cldict11, cldict0w), the same associations of
   one "ofAssociations"; `associationsDo` and `associationsDoWithOutCopy` pass the associations of
-  a dictionary "ofAssociations" (cldict04, cldict12). Interpreter, compiled programs and Java
-  alike. Refused: a dictionary of more than one entry, as a Dictionary is a ValueSet, which
+  a dictionary "ofAssociations" (cldict04, cldict12). Of more than one entry whose data are all
+  the same, `do` and `doWithOutCopy` too, and `select` and `reject` when the method gives back the
+  same for all, as no order can be seen in what they pass and give back. Interpreter, compiled
+  programs and Java alike (tests `micro_focus_iterators_of_dictionaries` and
+  `micro_focus_order_of_dictionaries`, and `oo-dictiter-mf` and `oo-dictionary-order-mf` compiled
+  and in Java). Refused: the others of more than one entry, as a Dictionary is a ValueSet, which
   "stores non-ordered elements" (cldict00, clvalu00), and no page tells in which order the entries
-  are passed (dictinry.cbl passes them in the order of a table of the hashes of the keys);
+  are passed (dictinry.cbl passes them in the order of a table of the hashes of the keys, see
+  below); `select` and `reject` whose method gives back 1 for some of the entries but not for all,
+  after it has been sent to each, as which entries the new dictionary holds depends on that order;
   `associationsDo` and `associationsDoWithOutCopy` of a dictionary "ofValues" with an entry, which
   holds no instances of Association, as dictinry.cbl passes the key and the data as it stores
   them; and `reverseDo`, `collect`, `detect` and the other iterators which it inherits from
@@ -1821,7 +1879,8 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `deepFinalizeWithDepth` (classn09). Refused: the size and type of a part which is an object,
   which the pages do not tell, `hash` of a key which is an object, `getValue` and `setValue` of
   object parts, whose bytes are object handles, `asCharacterArray` of other parts, and `deepCopy`,
-  whose page has the text of another method and which associtn.cbl does not have. The methods of
+  whose page has the text of another method in Server Express 2.0, 4.0 SP2, 5.0 and 5.1 alike, and
+  which Personal COBOL 1.1 does not have (associtn.cbl, intrnsic.cbl, base.cbl). The methods of
   the collections are those
   above, with data of the length of the template where they take or give back an element:
   "Because a data item is returned, we can show it using the display verb" (7.2). Data of one
@@ -1944,13 +2003,13 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   with a name which differs only by case; `finalize` of an entryCallback whose program is
   executing, as the page tells only that it destroys one "if it is not on the stack";
   `description` of entryCallback, which gives back "a description for this instance" in PIC
-  X(81) (clentr03) and no page tells what it is; and
-  `prepareToBeSaved` of Callback, "Reset the cache. Not valid on a second run" (clcalb07), as no
-  page tells which cache, nor what a second run is. The methods for dependents are those of Dependent, as for the
-  collections. Personal COBOL for Windows 1.1 has no
-  entryCallback, and its callback.cbl no `prepareToBeSaved`. These pages are the same in Server
-  Express 2.0 and 4.0 SP2 (clentr03 and clcalb07 also in 5.0 and 5.1), and no other manual here
-  has the class library reference. ThreadedCallback (`ThreadedCallback is class
+  X(81) (clentr03) and no page tells what it is; and `prepareToBeSaved` of Callback, "Reset the
+  cache. Not valid on a second run" (clcalb07), as no page tells which cache, nor what a second
+  run is. Personal COBOL for Windows 1.1 has no entryCallback, and its callback.cbl no
+  `prepareToBeSaved`. The methods for dependents are those of Dependent, as for the collections.
+  These pages are the same in Server Express 2.0 and 4.0 SP2 (clentr03 and clcalb07 also in 5.0
+  and 5.1), and no other manual here has the class library reference. ThreadedCallback
+  (`ThreadedCallback is class
   "mcallbck"`, clmclb00) is refused when a message is sent to it, as "The ThreadedCallback
   instance starts a new thread for each "invoke" message you send it" (clmclb02) and threads are
   not executed.
@@ -2215,10 +2274,22 @@ These are refused:
   and the pages are the same in Server Express 2.2, 5.0 and 5.1 (SE22, SE50, SE51 on the site of
   amc); the books of Net Express here have no pages of the class library, and those of amc start at
   Server Express. Interpreter, compiled programs and Java alike.
-- Of Dictionary: the methods which depend on the order of the entries, that of a table of the
-  hashes of the keys (dictinry.cbl), which the reference does not tell: `display`, the iterators
-  (see above) and `data` and `associations` of more than one entry, `keyAtData` of data which it holds
-  more than once, and `removeAllAssociations` of a dictionary with itself; `removeAllAssociations`
+- Of Dictionary: what depends on the order of the entries where that order could be seen, as no
+  page tells it: dictinry.cbl of Personal COBOL 1.1 has the order of a table of the hashes of the
+  keys, but a Dictionary is a ValueSet, which "stores non-ordered elements" (cldict00, clvalu00),
+  and "In non-indexed collections, elements are not stored in a defined order" (opfwcl), so there
+  is none to rely on. Checked for an order or for a use which does not depend on one: the pages of
+  the class in Server Express 2.0, 4.0 SP2, 5.0 and 5.1 (cldict00, cldict03, cldict0c, cldict0e,
+  cldict0k, cldict0m, cldict0n, cldict11, clcoll0i and clvalu00 are the same word for word), and
+  "Collection Frameworks" and the collections tutorial of the Object-Oriented Programming guide
+  (opfwcl, opcolu), whose dictionary of three accounts sends `do` and tells no order. Refused so:
+  `display` and `displayKeysAndData` of entries which do not all show the same; the iterators which
+  pass keys or associations, of more than one entry, and those which pass data which are not all
+  the same (see above); `data` of more than one entry whose data are not all the same, and
+  `associations` of more than one entry; `keyAtData` of data which it holds more than once, as "the
+  first occurrence" (cldict0k) is the first in that order and the keys are never the same; and
+  `removeAllAssociations` of a dictionary with itself; `display` and `displayKeysAndData` of a key
+  or data which is not a CharacterArray, a ByteArray, cobolpicx data or null; `removeAllAssociations`
   of two dictionaries "ofValues" of the same templates, as whether they are compatible depends on
   the class of Association they were made with; `deepFinalizeWithDepth` of a depth of 0, or of 2
   or more with an element which is a collection; keys or data of a class which has an "equal" or
@@ -2226,8 +2297,9 @@ These are refused:
   written in COBOL are not executed from the class library; and a CharacterArray compared with
   an object of another class.
 - Of Bag: `remove` of an element which it does not have, which the page does not tell; null
-  elements; `copy`; and iterators. The other classes of the library are listed in
-  [todo.md](todo.md).
+  elements; `copy`; and iterators. The other classes of the library are refused: a message to
+  one which a program names in `CLASS-CONTROL` as `"<file>"` ends the run, as there is no class of
+  that name.
 
 ### The command line and the environment
 
@@ -2761,8 +2833,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   clears them. With `PERFORM-TYPE"MF"` it has no effect.
 - `STICKY-LINKAGE` of Micro Focus (HRCDRHCDIR6S): without it each call unlinks the records of the linkage section which
   are not parameters, so that what `SET ADDRESS` gave them is gone in the next call. `STICKY-LINKAGE"1"` unlinks only the
-  parameters of the entry point which is called, and the others keep their address; as `ENTRY` is not supported, those
-  are the parameters of the header. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
+  parameters of the entry point which is called, and the others keep their address; as `ENTRY` with `USING` is refused,
+  those are the parameters of the header. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
   not pass either, is refused, as those are not kept from one call to the next here. Java refuses records which are
   unlinked in a program which is called.
 - `BYTE-MODE-MOVE` of Micro Focus (HRCDRHCDIR8G): a `MOVE` from an alphanumeric item or group to one which starts
@@ -2776,7 +2848,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   cut to 8 characters, a digit at their start is made a letter, `0` `J` and `1` to `9` `A` to `I`, and each hyphen `0`.
   The names of the programs in others are not changed, so a `CALL` whose name it changes and which is the name of such
   a program is refused; so are `CANCEL` and `SET ... TO ENTRY` with a name which it changes, of which the page tells
-  nothing, and two outermost programs to which it gives the same name. `ENTRY` is not supported in any case.
+  nothing, and two outermost programs to which it gives the same name. It changes the names of `ENTRY`, which
+  are only in outermost programs, as well.
 - `HOSTCONTZERO` of Micro Focus (HRCDRHCDIRCT): with `RECORD CONTAINS 0` the length of the records comes from the
   catalog of Enterprise Server, so such a file is refused with it.
 - `RDW` of Micro Focus (HRCDRHCDIR95): the 4 bytes before the record area of a file have the length of the record which
@@ -3089,6 +3162,19 @@ an `OPTIONAL` file that was not there. This is so for sequential, line sequentia
 only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and GnuCOBOL. With `NOOPTIONAL-FILE`, `I-O` gives
 35. `EXTEND` of such a file is refused then, as `OPEN` tells that it is made and the directive that it is an error.
 
+### Environment variables of files, for IBM
+
+A file is where the environment variable `DD_` and its name says, or the one with the name alone, or else at the name
+itself; for IBM the name is the external name of the assignment-name, after `label-` and `S-` or `AS-` (p. 142 of
+SC27-8713-03). For IBM the variable with the name alone holds the options of a dynamic allocation, not a path (the
+rule `run.files.variable-contents = "allocation"`, "Assignment name for environment variable", pp. 143-145): `PATH(`
+and an absolute path for QSAM and line-sequential files, which is then the file, or `DSN(` and a data set of z/OS,
+with the options which pp. 144 and 145 draw for QSAM and for VSAM files. A data set cannot be allocated here, so
+`OPEN` gives the status 98, as it does for options which are not valid (p. 143), also for `SORT ... USING` and
+`GIVING`; the options are checked as drawn, the values themselves are those of z/OS. GnuCOBOL (cobc 3.2 with
+`-std=default` and `ibm`, measured by hand) and Micro Focus (3.3 of fhname, File Handling of Server Express 4.0 SP2)
+take the value as a path, `"path"`: `PATH(...)` is then a name in a folder `PATH(` which is not there. The
+interpreter, the native code and Java do the same.
 ### What can be executed
 
 | | State |
@@ -3103,6 +3189,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `DISPLAY` | ✔ for Micro Focus not of `COMP-3` with a sign, `SIGN LEADING` which is not separate, nor `COMP-X` |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
 | Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
+| `ENTRY` of Micro Focus | ◐ with the name alone, in an outermost program, after the program itself was called; not with `USING`, nor when control comes to it from the statement before it, see [mfunit.md](mfunit.md#entry) |
 | `BY VALUE` and `RETURNING` in `CALL` and in the header of the `PROCEDURE DIVISION`, `OMITTED` | ◐ see [below](#by-value-and-returning) |
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |

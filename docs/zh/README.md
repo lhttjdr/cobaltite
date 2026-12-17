@@ -32,6 +32,7 @@
 - 通过以这类输入[执行程序](input.md#查找动态-sql)来找出动态 SQL（`cobaltite sql`），并将其与程序本身给出的内容区分开来。
 - 将程序翻译为 Java（`cobaltite java`），生成的代码便于阅读和维护：段落变成方法，组项变成类，注释得以保留。适用于计算、条件、循环、段落、文件、`SORT` 和 `CALL`，按 IBM 或 GnuCOBOL 的规则；[支持的内容](compatibility.md#翻译为-java)。注释会指出程序可能丢失数位的地方。
 - 用 LLVM 将程序编译为本机程序（`cobaltite compile`），其行为与 `cobaltite run` 相同。此项工作已经开始：计算、条件、循环、段落、`CALL` 和顺序文件，其余的会被拒绝（报错）；[支持的内容](compatibility.md#编译程序)和[工作原理](native.md)。
+- 用解释器运行 Micro Focus Unit Testing Framework 的单元测试（`cobaltite test`）：作为入口点的测试用例、设置和拆卸、断言，以及 `mfurun` 的文本报告和 JUnit 报告；[功能说明](mfunit.md)。
 - 把项目的调用、外部程序、缺失的拷贝簿和拷贝簿的使用者导出为 CSV（`cobaltite export`），并借助桌面应用程序的索引查找调用者、被调用者、两个程序之间的路径、使用某个表的程序，以及谁复制了某个拷贝簿（`cobaltite find`）；[各列的说明](compatibility.md#导出项目以及在其中查找)。
 
 - 内置拷贝簿，涵盖 CICS、Db2、Pro\*COBOL、HiRDB、IBM MQ、OpenTP1、Micro Focus 的 Dialog System 和 Language Environment，供手头没有厂商拷贝簿时使用。项目自身的拷贝簿始终优先。SQL 预编译器需要选择：在 `cobaltite.toml` 中用 `sql`，或者用 `--sql`。
@@ -134,6 +135,7 @@
 | Language Environment，COBOL 运行时 | 拷贝簿 `CEEIGZCT`、`IGZIGZCT` | 无需设置 |
 | OpenTP1 | XATMI 和 TX 的拷贝簿，例如 `TPSTATUS` 和 `TXINFDEF` | 无需设置 |
 | Micro Focus Dialog System | 拷贝簿 `DS-CNTRL.MF`，以及用于字符模式的 `DS-CNTRL.ANS`。其屏幕不会被执行。 | 无需设置，或 `dialog-system` |
+| Micro Focus Unit Testing Framework | 拷贝簿 `mfunit.cpy`，用于 `cobaltite test`（[mfunit.md](mfunit.md)） | 无需设置 |
 
 设置用于 `cobaltite.toml`。在命令行中是 `--sql`，拷贝簿在使用 `--preprocess` 时可用。它们依据厂商公开的文档编写，用于图形屏幕的 `DS-CNTRL.MF` 依据[一个程序的列表](../../reference/README.md)编写；项目自身文件夹中的拷贝簿始终优先。
 
