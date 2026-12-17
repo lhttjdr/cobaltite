@@ -1,6 +1,8 @@
 id: HRLHLHPDFC29IMG
 page: HRLHLHPDFC0C USE 文, format 2 (record sequential files)
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdfc29
+image: 4.0 | lrpdfc29
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
@@ -42,6 +44,8 @@ known: USE AFTER ENDING LABEL PROCEDURE FN1 . | MF accepted | Micro Focus has BE
 known: USE AFTER ENDING LABEL PROCEDURE FN1 . | FLAG"COBOL370" not flagged | Micro Focus has BEGINNING and ENDING only with the directive OSVS, DOSVS or VSC2, which reserve the words (HRLHLHARES01U005, HRLHLHNOTN); the test sets no directive, and dialects.rs micro_focus_has_these_with_the_words_of_ibm pins the like with them
 known: USE AFTER ENDING LABEL PROCEDURE FN1 . | FLAG"OS390" not flagged | Micro Focus has BEGINNING and ENDING only with the directive OSVS, DOSVS or VSC2, which reserve the words (HRLHLHARES01U005, HRLHLHNOTN); the test sets no directive, and dialects.rs micro_focus_has_these_with_the_words_of_ibm pins the like with them
 known: USE AFTER ENDING LABEL PROCEDURE FN1 . | FLAG"ENTCOBOL" not flagged | Micro Focus has BEGINNING and ENDING only with the directive OSVS, DOSVS or VSC2, which reserve the words (HRLHLHARES01U005, HRLHLHNOTN); the test sets no directive, and dialects.rs micro_focus_has_these_with_the_words_of_ibm pins the like with them
+known: USE AFTER BEGINNING LABEL PROCEDURE FN1 . | MF:19 accepted | Micro Focus has BEGINNING and ENDING only with the directive OSVS, DOSVS or VSC2, at level 19 too (lrpdfc29 of 3.0 and 4.0 boxes the format OSVS VSC2)
+known: USE AFTER ENDING LABEL PROCEDURE FN1 . | MF:19 accepted | the same
 ---
 USE [ GLOBAL ] AFTER [ STANDARD ] [ BEGINNING | ENDING ] [ FILE | REEL | UNIT ]
   LABEL PROCEDURE [ ON ] { { file-name-1 } ... | INPUT | OUTPUT | I-O | EXTEND } "."

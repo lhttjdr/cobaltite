@@ -9,23 +9,6 @@ template: END METHOD.
 template: END CLASS C1.
 icons: ISO2002 MF | the line of icons of HRLHLHPDFX06
 note: the drawing has no period; the paragraph ends with one. The box of the access modifiers is drawn inside the brackets, around the braces and the ellipsis.
-known: METHOD-ID M1 SYNC | MF:19 flagged | the grammar does not tell the levels apart here: 3.0 and 4.0 have no SYNC, STATIC, EXTENSION, attribute clause or USING in METHOD-ID, the access modifiers only after IS, and FINAL and ABSTRACT only after IS (lrpdf109)
-known: METHOD-ID M1 STATIC | MF:19 flagged | the same
-known: METHOD-ID M1 IS STATIC | MF:19 flagged | the same
-known: METHOD-ID M1 EXTENSION | MF:19 flagged | the same
-known: METHOD-ID M1 STATIC EXTENSION | MF:19 flagged | the same
-known: METHOD-ID M1 PUBLIC | MF:19 flagged | the same
-known: METHOD-ID M1 PRIVATE | MF:19 flagged | the same
-known: METHOD-ID M1 PROTECTED | MF:19 flagged | the same
-known: METHOD-ID M1 INTERNAL | MF:19 flagged | the same
-known: METHOD-ID M1 INTERNAL PROTECTED | MF:19 flagged | the same
-known: METHOD-ID M1 PROTECTED INTERNAL | MF:19 flagged | the same
-known: METHOD-ID M1 PUBLIC PROTECTED INTERNAL | MF:19 flagged | the same
-known: METHOD-ID M1 FINAL | MF:19 flagged | the same
-known: METHOD-ID M1 ABSTRACT | MF:19 flagged | the same
-known: METHOD-ID M1 ATTRIBUTE ATT1 | MF:19 flagged | the same
-known: METHOD-ID M1 USING PAR1 | MF:19 flagged | the same
-known: METHOD-ID M1 USING PAR1 PAR1 | MF:19 flagged | the same
 ---
 METHOD-ID { method-name-1 [ AS literal-1 ] | { GET | SET } PROPERTY property-name [ AS literal-2 ] }
   [ <NET JVM: SYNC> ]

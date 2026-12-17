@@ -1,0 +1,45 @@
+id: lrpdf829
+page: HRLHLHPDF804 CALL 文, the format with a prototype
+versions: 3.0
+place: procedure
+template: {}.
+also: special-names | CALL-CONVENTION 0 IS MN1.
+also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER.
+icons: ISO2002 MF | the box of lrpdf829 around the format
+note: only 3.0 draws this format; 4.0 to 11.0 have none. BY is not underlined before CONTENT and VALUE. The phrase
+note: of GIVING and END-CALL are in boxes without icons, taken as the box around the format.
+known: CALL ID1 AS NESTED | FLAG"ANS74" flagged | lrpdf829 has one box ISO2002 MF around the format; FLAG follows the boxes which the grammar gives each part as in the other formats of 4.0 to 11.0 (procedure pointer MF COB370, OMITTED, BY CONTENT and BY VALUE, GIVING of MF), and takes CALL with a program name as format 1
+known: CALL ID1 AS NESTED | FLAG"ANS85" flagged | the same
+known: CALL ID1 AS NESTED | FLAG"COBOL370" flagged | the same
+known: CALL ID1 AS NESTED | FLAG"OS390" flagged | the same
+known: CALL ID1 AS NESTED | FLAG"ENTCOBOL" flagged | the same
+known: CALL PP1 AS NESTED | FLAG"COBOL370" flagged | the same
+known: CALL PP1 AS NESTED | FLAG"OS390" flagged | the same
+known: CALL PP1 AS NESTED | FLAG"ENTCOBOL" flagged | the same
+known: CALL PP1 AS NESTED | FLAG"ISO2002" not flagged | the same
+known: CALL PROG1 | FLAG"ANS74" flagged | the same
+known: CALL PROG1 | FLAG"ANS85" flagged | the same
+known: CALL PROG1 | FLAG"COBOL370" flagged | the same
+known: CALL PROG1 | FLAG"OS390" flagged | the same
+known: CALL PROG1 | FLAG"ENTCOBOL" flagged | the same
+known: CALL NESTED USING OMITTED | FLAG"ISO2002" not flagged | the same
+known: CALL NESTED USING ID2 OMITTED | FLAG"ISO2002" not flagged | the same
+known: CALL NESTED USING CONTENT 2 + 3 | FLAG"ISO2002" not flagged | the same
+known: CALL NESTED USING BY CONTENT 2 + 3 | FLAG"ISO2002" not flagged | the same
+known: CALL NESTED USING CONTENT "LIT3" | FLAG"ISO2002" not flagged | the same
+known: CALL NESTED USING VALUE 2 + 3 | FLAG"ISO2002" not flagged | the same
+known: CALL NESTED USING BY VALUE 2 + 3 | FLAG"ISO2002" not flagged | the same
+known: CALL NESTED USING VALUE ID6 | FLAG"ISO2002" not flagged | the same
+known: CALL NESTED USING VALUE "LIT4" | FLAG"ISO2002" not flagged | the same
+known: CALL NESTED GIVING INTO ID8 | FLAG"ISO2002" not flagged | the same
+known: CALL NESTED RETURNING INTO ID8 | FLAG"ISO2002" not flagged | the same
+known: CALL NESTED GIVING ADDRESS OF ID9 | FLAG"ISO2002" not flagged | the same
+---
+CALL [ { identifier-1 | literal-1 | procedure-pointer-1 } AS ] { NESTED | program-prototype-name-1 }
+[ USING { [ [ BY ] REFERENCE ] { identifier-2 | <MF: literal-2> | OMITTED } ...
+        | [ BY ] CONTENT { arithmetic-expression-1 | identifier-4 | literal-3 | <MF: LENGTH OF identifier-5> } ...
+        | [ BY ] VALUE { arithmetic-expression-1 | identifier-6 | literal-4 | <MF: LENGTH OF identifier-7> } ...
+        } ... ]
+[ { GIVING | RETURNING } { INTO identifier-8 | ADDRESS OF identifier-9 } ]
+[ [ ON EXCEPTION imperative-statement-1 ] [ NOT ON EXCEPTION imperative-statement-2 ] | [ ON OVERFLOW imperative-statement-3 ] ]
+[ END-CALL ]

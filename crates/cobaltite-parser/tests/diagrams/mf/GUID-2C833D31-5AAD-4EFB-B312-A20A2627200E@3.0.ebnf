@@ -1,0 +1,10 @@
+id: GUID-2C833D31-5AAD-4EFB-B312-A20A2627200E
+page: HRLHLHPDF801 ACCEPT 文, format 2
+versions: 3.0
+image: 3.0 | lrpdf802
+place: procedure
+template: {}.
+note: lrpdf802 has no DATE-AND-TIME and no DAY-AND-TIME.
+---
+ACCEPT identifier FROM { DATE [ YYYYMMDD ] | DAY [ YYYYDDD ] | <ANS85: DAY-OF-WEEK> | TIME }
+<MF XOPEN: [ END-ACCEPT ]>

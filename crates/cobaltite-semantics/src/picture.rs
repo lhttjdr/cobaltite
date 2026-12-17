@@ -46,11 +46,16 @@ pub struct PictureSettings {
     /// Where the sign of items without a SIGN clause is: by NUMERIC SIGN, or else by the
     /// rule `storage.default-sign`.
     pub numeric_sign: Option<crate::storage::Sign>,
+    /// The picture of an external floating-point item must have the form of HRLHLHPDF401IMG (rule 12 of
+    /// HRLHLHPDF40G of Micro Focus, and p. 214 of the Language Reference of Enterprise COBOL 6.4): a sign, a
+    /// significand of 1 to 16 nines with one decimal point, `E`, a sign and `99`. GnuCOBOL and ISO 2002 allow
+    /// other forms, as `9(3)E+99`.
+    pub floating_form: bool,
 }
 
 impl Default for PictureSettings {
     fn default() -> PictureSettings {
-        PictureSettings { decimal_point_is_comma: false, currency: vec!['$', '\\', '¥'], numeric_sign: None }
+        PictureSettings { decimal_point_is_comma: false, currency: vec!['$', '\\', '¥'], numeric_sign: None, floating_form: false }
     }
 }
 
@@ -86,6 +91,11 @@ impl Picture {
         }
 
         let float = has('E');
+        if float && settings.floating_form {
+            external_float(&runs, point).map_err(|why| {
+                format!("picture {text} is not one of an external floating-point item: {why} (HRLHLHPDF401IMG, rule 12 of HRLHLHPDF40G)")
+            })?;
+        }
         let insertion = has('B') || has('0') || has('/');
         let currency_count: usize = runs.iter().filter(|r| r.0 == '$').map(|r| r.1).sum();
         let numeric_editing = has('Z') || has('*') || has('+') || has('-') || has('C') || has('D')
@@ -181,6 +191,37 @@ impl Picture {
     pub fn is_numeric(&self) -> bool {
         self.category == Category::Numeric
     }
+}
+
+/// Whether `runs` have the form `{+|-} significand E {+|-} 99` of HRLHLHPDF401IMG; if not, what is wrong.
+fn external_float(runs: &[(char, usize)], point: char) -> Result<(), &'static str> {
+    let sign = |r: Option<&(char, usize)>| matches!(r, Some(&('+' | '-', 1)));
+    if !sign(runs.first()) {
+        return Err("a sign must be right before the significand");
+    }
+    let e = runs.iter().position(|r| r.0 == 'E').unwrap_or(runs.len());
+    let significand = &runs[1..e];
+    if significand.iter().any(|&(c, _)| c != '9' && c != 'V' && c != point) {
+        return Err("the significand has only 9, V and the decimal point");
+    }
+    if !significand.iter().any(|&(c, _)| c == 'V' || c == point) {
+        return Err("the significand must have a decimal point, actual or assumed");
+    }
+    let nines: usize = significand.iter().filter(|r| r.0 == '9').map(|r| r.1).sum();
+    if !(1..=16).contains(&nines) {
+        return Err("the significand has 1 to 16 digits");
+    }
+    let rest = &runs[e..];
+    if rest.first() != Some(&('E', 1)) {
+        return Err("one E must be between the significand and the exponent");
+    }
+    if !sign(rest.get(1)) {
+        return Err("a sign must be right before the exponent");
+    }
+    if rest[2..] != [('9', 2)] {
+        return Err("the exponent is 99");
+    }
+    Ok(())
 }
 
 fn runs(text: &str, currency: &dyn Fn(char) -> bool) -> Result<Vec<(char, usize)>, String> {
@@ -283,9 +324,47 @@ mod tests {
 
     #[test]
     fn special_names_settings() {
-        let s = PictureSettings { decimal_point_is_comma: true, currency: vec!['F'], numeric_sign: None };
+        let s = PictureSettings { decimal_point_is_comma: true, currency: vec!['F'], ..PictureSettings::default() };
         let p = Picture::parse("FF.FF9,99", &s).unwrap();
         assert_eq!((p.category, p.positions, p.digits, p.scale), (Category::NumericEdited, 9, 6, 2));
+    }
+
+    /// HRLHLHPDF401IMG, rule 12 of HRLHLHPDF40G of Micro Focus (3.0 to 11.0), as p. 214 of the Language Reference
+    /// of Enterprise COBOL 6.4: `{+|-} significand E {+|-} 99`, with 1 to 16 digits and one decimal point.
+    #[test]
+    fn external_floating_point_of_pdf401() {
+        let pdf401 = PictureSettings { floating_form: true, ..PictureSettings::default() };
+        for good in ["+9.9(5)E+99", "-9V9(9)E-99", "+.99E+99", "+99.E-99", "-V9E+9(2)", "+9(15)V9E-99", "+9(2).9(14)E+99"] {
+            let p = Picture::parse(good, &pdf401).unwrap_or_else(|e| panic!("{good}: {e}"));
+            assert_eq!(p.category, Category::ExternalFloat, "{good}");
+        }
+        assert_eq!(Picture::parse("+9.9(5)E+99", &pdf401).map(|p| (p.positions, p.digits, p.scale)), Ok((12, 6, 5)));
+        let comma = PictureSettings { decimal_point_is_comma: true, ..pdf401.clone() };
+        assert!(Picture::parse("+9,99E+99", &comma).is_ok());
+        assert!(Picture::parse("+9.99E+99", &comma).is_err());
+        for (bad, why) in [
+            ("9.99E+99", "a sign must be right before the significand"),
+            ("++9.99E+99", "a sign must be right before the significand"),
+            ("+9.99E99", "a sign must be right before the exponent"),
+            ("+9.99E-", "the exponent is 99"),
+            ("+999E+99", "decimal point"),
+            ("+9.99E+9", "the exponent is 99"),
+            ("+9.99E+999", "the exponent is 99"),
+            ("+9.9(16)E+99", "1 to 16 digits"),
+            ("+.E+99", "1 to 16 digits"),
+            ("+Z.99E+99", "only 9, V"),
+            ("+9.99EE+99", "one E"),
+            ("+9.99E+99E+99", "the exponent is 99"),
+            ("+9.99E+99B", "the exponent is 99"),
+        ] {
+            let e = Picture::parse(bad, &pdf401).expect_err(bad);
+            assert!(e.contains(why) && e.contains("HRLHLHPDF401IMG"), "{bad}: {e}");
+        }
+        assert!(Picture::parse("+9.9V9E+99", &pdf401).is_err(), "two decimal points");
+        // GnuCOBOL and ISO 2002 take other forms.
+        for other in ["9.99E+99", "9(3)E+99", "+9.99E+999"] {
+            assert!(Picture::parse(other, &PictureSettings::default()).is_ok(), "{other}");
+        }
     }
 
     #[test]
