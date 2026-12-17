@@ -1,0 +1,14 @@
+id: acu6-385a
+page: 6-385 6.6 WRITE Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS RANDOM RECORD KEY K1.
+also: file-section | 01 R1K. 03 K1 PIC X(4).
+also: working-storage | 01 W1 PIC X.
+name: source | W1
+note: KEY of INVALID KEY is not underlined. A format 2 WRITE is for a relative or indexed file (syntax rule 6, p. 6-385), so FN1 is indexed with random access.
+---
+WRITE record-name [ FROM source ]
+[ INVALID [ KEY ] statement-1 ]
+[ NOT INVALID [ KEY ] statement-2 ]
+[ END-WRITE ]

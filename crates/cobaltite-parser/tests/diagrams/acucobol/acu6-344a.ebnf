@@ -1,0 +1,11 @@
+id: acu6-344a
+page: 6-344 6.6 SORT Statement, SORT of a table
+versions: 8.1.3-10.2
+place: procedure
+also: special-names | ALPHABET ALPHA1 IS NATIVE.
+also: working-storage | 01 TB1. 03 DN2 OCCURS 5 ASCENDING KEY IS DN1. 05 DN1 PIC 9.
+note: this syntax is in general rule 24 of SORT (p. 6-344), printed without underlining; the words left out are those not underlined in the format of SORT (p. 6-336): ON, KEY, WITH, IN, ORDER, COLLATING and IS. ASCENDING/DESCENDING is a choice. Data-name-2 is a table of working storage (DN2, with a KEY IS phrase for the sentence without ON) and data-name-1 an item of its entries.
+---
+SORT data-name-2 [ [ ON ] { ASCENDING | DESCENDING } [ KEY ] data-name-1 ... ]
+[ [ WITH ] DUPLICATES [ IN ] [ ORDER ] ]
+[ [ COLLATING ] SEQUENCE [ IS ] alphabet-name ]

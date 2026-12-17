@@ -1,0 +1,11 @@
+id: acu5-42a
+page: 5-42 5.7.1.3 REDEFINES clause
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 G1.
+template: 05 DN2 PIC X.
+template: {} PIC X.
+name: prev-data-name | DN2
+note: FILLER is not underlined, and is in brackets. The level-number, data-name and FILLER are drawn for clarity (syntax rule 1); the level is 05, that of DN2 (syntax rule 2), which the entry follows (syntax rule 8, p. 5-43).
+---
+level-number [ data-name | FILLER ] REDEFINES prev-data-name

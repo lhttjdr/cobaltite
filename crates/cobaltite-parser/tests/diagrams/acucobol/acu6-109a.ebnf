@@ -1,0 +1,17 @@
+id: acu6-109a
+page: 6-109 6.6 CALL Statement, format 1
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 HD1 USAGE HANDLE.
+also: working-storage | 01 RV1 PIC S9(9) COMP-4.
+name: program-name | "SUB1"
+name: handle-1 | HD1
+name: return-val | RV1
+note: IN (twice), INTO and ON are not underlined. The drawing has no USING phrase, though it is followed by "where size-phrase is: [WITH MEMORY SIZE {= | IS} memory-size]" and the rules speak of USING parameters, NULL and OMITTED (syntax rules 3 to 5, pp. 6-110 and 6-111): with no place for it in the drawing, size-phrase is not written, and no USING phrase is invented. program-name is a nonnumeric literal or alphanumeric item (syntax rule 1, p. 6-110); handle-1 is USAGE HANDLE (syntax rule 2).
+---
+CALL [ [ IN ] THREAD ] program-name
+[ HANDLE [ IN ] handle-1 ]
+[ { RETURNING | GIVING } [ INTO ] return-val ]
+[ [ ON ] { EXCEPTION | OVERFLOW } statement-1 ]
+[ NOT [ ON ] { EXCEPTION | OVERFLOW } statement-2 ]
+[ END-CALL ]

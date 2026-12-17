@@ -1,0 +1,21 @@
+id: acu5-11c
+page: 5-11 5.2.1 Qualification, format 3
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: SC0 SECTION.
+template: PA0.
+template: GO TO {}.
+template: SC1 SECTION.
+template: PA1.
+template: STOP RUN.
+template: SC2 SECTION.
+template: PA1.
+template: STOP RUN.
+name: paragraph-name | PA1
+name: section-name | SC1
+note: the paragraph PA1 is in two sections, so a reference to it must be qualified (syntax rules 1 and 5, pp. 5-11 and 5-12); the whole program is the template, as the procedure of the other places has no sections. IN and OF are equivalent (syntax rule 3).
+---
+paragraph-name { OF | IN } section-name

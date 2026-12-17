@@ -1,0 +1,10 @@
+id: acu6-152a
+page: 6-152 6.6 DISPLAY Statement, format 4
+versions: 8.1.3-10.2
+place: procedure
+note: SIZE and ON are not underlined. The drawing leaves EXCEPTION of ON EXCEPTION and NOT of NOT ON EXCEPTION without underline; taken as optional they would make the phrase a bare statement and NOT ON EXCEPTION the same as ON EXCEPTION, against general rule 2 (p. 6-153), which tells the EXCEPTION and NOT EXCEPTION phrases apart, so both are taken as required, as in the other formats. statement-1 and statement-2 are imperative (syntax rule 2, p. 6-152).
+---
+DISPLAY SCREEN [ SIZE ] { "80" | "132" }
+[ [ ON ] EXCEPTION statement-1 ]
+[ NOT [ ON ] EXCEPTION statement-2 ]
+[ END-DISPLAY ]

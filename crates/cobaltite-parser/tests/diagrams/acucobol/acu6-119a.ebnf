@@ -1,0 +1,11 @@
+id: acu6-119a
+page: 6-119 6.6 CHAIN Statement
+versions: 8.1.3-10.2
+place: procedure
+template: {}.
+name: program-name | "PROG2"
+note: ON is not underlined. CHAIN is the last statement of its sequence unless EXCEPTION is written (syntax rule 4, p. 6-120), so the template ends the sentence after it. program-name is a nonnumeric literal or alphanumeric item (syntax rule 1, p. 6-119); parameter a data item or nonnumeric literal (syntax rule 2, p. 6-120); statement an imperative statement (syntax rule 3).
+---
+CHAIN program-name [ USING { parameter } ... ]
+[ [ ON ] { EXCEPTION | OVERFLOW } statement ]
+[ END-CHAIN ]

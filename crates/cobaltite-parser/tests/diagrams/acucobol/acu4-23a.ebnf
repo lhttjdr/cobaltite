@@ -1,0 +1,19 @@
+id: acu4-23a
+page: 4-23 4.3.1 File-Control Paragraph
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: {}
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1.
+template: 01 R1 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: file-control-entry | SELECT FN1 ASSIGN TO "F1".
+note: the second line of the page, "or { file-control-entry } ...", is the first without the header, which is optional; one choice here.
+---
+[ FILE-CONTROL "." ] { file-control-entry } ...

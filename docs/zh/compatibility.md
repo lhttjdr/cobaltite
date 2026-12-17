@@ -58,8 +58,8 @@
 | | 11.0（`MF:11.0`、`MF:24`；`MF`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 12.0（`MF`） | 发行说明；同 11.0 | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
-| `ACU` | 8.1.3 | 手册 ⁸ | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
-| | 9.0 至 10.2 | 无 | ◐ | ✘ | ✘ | – | ◐ 发行说明 |
+| `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
+| | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明 |
 | RM/COBOL、`RM` | 12 ⁹ | 手册 ⁸ | ✔ | ✔ | ✘ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2（`FUJITSU:10.2`） | 手册 ⁹ | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
@@ -422,7 +422,7 @@ IBM 的这类数据项按其手册所述处理，未与大型机做过比较。`
 | `ISO:2014` | 87 个：以上加 11 个，其中有 `TRIM` | 2009 年的委员会草案 1.2，第 15 章和附录 D.2 第 4 项（第 855 页） |
 | `ISO:2023`、`ISO` | 2014 年的 87 个；别的名称未知 | 这里只有 ISO/IEC 1989:2023 的目录，止于第 15 章之前 |
 | `GC` | GnuCOBOL 3.2 的 115 个，包括它未实现的 12 个 | GnuCOBOL Manual 3.2-dev 的附录 C（第 66 到 68 页），与 3.2 的 `cobc/reserved.c` 中的 `function_list` 相同，只差 `ABSOLUTE-VALUE`，它只由 `acu.words` 打开 |
-| `ACU` | 这 42 个、`ABS`（也作 `ABSOLUTE-VALUE`）、`COUNT-LEADING`、`COUNT-TRAILING`、`INTERVAL-TIMER`、`TRIM` | extend 11.0 的附录 F（docs.rocketsoftware.com）；后四个随 10.2 加入（其发行说明第 31、32 页的 ECN-4487、ECN-4490）。它的 `TRIM` 有第二个参数，即要去掉的字符：只取它的第一个字符，从开头和结尾去掉；全部去掉时结果没有字符 |
+| `ACU` | 这 42 个、`ABS`（也作 `ABSOLUTE-VALUE`）、`COUNT-LEADING`、`COUNT-TRAILING`、`INTERVAL-TIMER`、`TRIM` | extend 11.0 的附录 F（docs.rocketsoftware.com）；后四个随 10.2 加入（其发行说明第 31、32 页的 ECN-4487、ECN-4490）。它的 `TRIM` 有第二个参数，即要去掉的字符：只取它的第一个字符，从开头和结尾去掉；全部去掉时结果没有字符；它没有的 `LEADING` 和 `TRAILING` 被拒绝 |
 | `RM` | 没有 | RM/COBOL 12 的 Language Reference 没有内部函数；`FUNCTION` 只是保留字（附录 A，第 445 页） |
 | `ILE` | 60 个：这 42 个和另外 18 个，其中有 `TRIM`、`TRIML`、`TRIMR` 和日期时间函数 | ILE COBOL Language Reference 7.3（SC09-2539-09）的表 39 和第 483 到 519 页 |
 | `TANDEM` | 这 42 个、`TEST-NUMVAL`、`TEST-NUMVAL-C` | NonStop COBOL Manual（862332-003）的表 97 到 100 和第 699 到 742 页 |

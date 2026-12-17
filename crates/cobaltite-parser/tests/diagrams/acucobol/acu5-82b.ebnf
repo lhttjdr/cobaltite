@@ -1,0 +1,13 @@
+id: acu5-82b
+page: 5-82 5.7.1.14 VALUE clause, format 2
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 W1 PIC X.
+template: 88 CN1 {}.
+name: low-val | "A"
+name: high-val | "Z"
+name: false-val | "B"
+note: IS, ARE, WHEN, SET and TO are not underlined. Format 2 is for a level 88 entry (syntax rule 11, p. 5-83); high-val is greater than low-val and of its type (syntax rule 3).
+---
+{ VALUE [ IS ] | VALUES [ ARE ] } { low-val [ { THROUGH | THRU } high-val ] } ...
+[ [ WHEN ] [ SET ] [ TO ] FALSE false-val ]

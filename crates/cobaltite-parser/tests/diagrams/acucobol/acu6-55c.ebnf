@@ -1,0 +1,9 @@
+id: acu6-55c
+page: 6-55 6.4.9 Common Screen Options, UNDERLINED Phrase
+versions: 8.1.3-10.2
+place: procedure
+template: DISPLAY W1 {}
+also: working-storage | 01 W1 PIC X(10).
+note: put in DISPLAY Format 1 (p. 6-137), which takes it; the sentence has no BLINK, which UNDERLINED excludes (p. 6-56). UNDERLINE and UNDERLINED are equivalent (ACCEPT syntax rule 32, p. 6-73).
+---
+{ UNDERLINE | UNDERLINED }

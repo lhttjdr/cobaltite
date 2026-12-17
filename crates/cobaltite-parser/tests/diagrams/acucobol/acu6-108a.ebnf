@@ -1,0 +1,10 @@
+id: acu6-108a
+page: 6-108 6.6 ALTER Statement
+versions: 8.1.3-10.2
+place: procedure
+template: {}. PN2. GO TO PN1. PN3.
+name: goto-proc | PN2
+name: new-proc | PN3
+note: goto-proc is a paragraph of a single GO TO without DEPENDING (syntax rule 1, p. 6-108), PN2 of the template; new-proc a procedure name (syntax rule 2), PN3.
+---
+ALTER { goto-proc TO [ PROCEED TO ] new-proc } ...

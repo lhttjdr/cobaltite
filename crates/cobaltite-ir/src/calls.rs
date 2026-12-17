@@ -782,6 +782,10 @@ impl Lowerer<'_> {
     }
 
     pub fn cancel(&mut self, s: &Rc<Tree>) -> Result<()> {
+        // [ACU] CANCEL ALL and CANCEL SORT (formats 2 and 3, p. 6-118) name no program.
+        if nodes(s).is_empty() {
+            return unsupported(s);
+        }
         // NODYNAM of Micro Focus.
         if self.program.settings.ignores_cancel {
             // The names must still be those of programs.

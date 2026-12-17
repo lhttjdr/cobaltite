@@ -1,0 +1,17 @@
+id: acu2-31c
+page: 2-31 2.5.4 $IF Statement, format 2
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 78 K1 VALUE 1.
+template: {}
+template: 01 W1 PIC X.
+template: $END
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: constant-name-2 | K1
+---
+"$IF" constant-name-2 [ NOT ] DEFINED

@@ -1,0 +1,19 @@
+id: acu2-31b
+page: 2-31 2.5.4 $IF Statement, format 1
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 78 K1 VALUE 1.
+template: {}
+template: 01 W1 PIC X.
+template: $END
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: constant-name-1 | K1
+name: literal-1 | 1
+note: constant-name-1 is a level 78 item or a CONSTANT flag (syntax rule 1), K1 of the template; the statement is on one line (syntax rule 3).
+---
+"$IF" constant-name-1 [ NOT ] { "<" | ">" | "=" } literal-1

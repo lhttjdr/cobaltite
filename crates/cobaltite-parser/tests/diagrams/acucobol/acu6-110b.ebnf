@@ -1,0 +1,19 @@
+id: acu6-110b
+page: 6-110 6.6 CALL Statement, format 4 (HP COBOL)
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10) VALUE "SUB1".
+name: identifier-1 | W1
+note: the rules of format 4 are in "Transitioning to ACUCOBOL-GT" (note under the syntax rules, p. 6-110). INTRINSIC is in brackets; ON is not underlined. The drawing closes OVERFLOW with ")" for "}" and ends with a "]" that opens nowhere; they are read as "}" and left out. The parameters \\, @identifier-2, \identifier-2\ and \literal-2\ are written with no space between the marks and the name. identifier-1 holds the program name, W1.
+known: CALL W1 USING \\ | ACU accepted | the grammar lacks it: HP COBOL parameters of CALL USING: \\, @identifier, \identifier\, \literal\ (also lexical) (p. 6-110, format 4 (HP COBOL)); docs/todo.md
+known: CALL W1 USING @ID2 | ACU accepted | the grammar lacks it: HP COBOL parameters of CALL USING: \\, @identifier, \identifier\, \literal\ (also lexical) (p. 6-110, format 4 (HP COBOL)); docs/todo.md
+known: CALL W1 USING \ID2\ | ACU accepted | the grammar lacks it: HP COBOL parameters of CALL USING: \\, @identifier, \identifier\, \literal\ (also lexical) (p. 6-110, format 4 (HP COBOL)); docs/todo.md
+known: CALL W1 USING \"LIT2"\ | ACU accepted | the grammar lacks it: HP COBOL parameters of CALL USING: \\, @identifier, \identifier\, \literal\ (also lexical) (p. 6-110, format 4 (HP COBOL)); docs/todo.md
+known: CALL W1 USING \\ \"LIT2"\ | ACU accepted | the grammar lacks it: HP COBOL parameters of CALL USING: \\, @identifier, \identifier\, \literal\ (also lexical) (p. 6-110, format 4 (HP COBOL)); docs/todo.md
+---
+CALL { identifier-1 | [ INTRINSIC ] literal-1 }
+[ USING { "\\" | "@" ~ identifier-2 | identifier-2 | literal-2 | "\" ~ identifier-2 ~ "\" | "\" ~ literal-2 ~ "\" } ... ]
+[ GIVING identifier-3 ]
+[ [ ON ] { EXCEPTION | OVERFLOW } statement-1 ]
+[ NOT [ ON ] { EXCEPTION | OVERFLOW } statement-2 ]
+[ END-CALL ]

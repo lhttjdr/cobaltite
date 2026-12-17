@@ -1,0 +1,12 @@
+id: acu6-55b
+page: 6-55 6.4.9 Common Screen Options, TITLE Phrase
+versions: 8.1.3-10.2
+place: procedure
+template: DISPLAY PUSH-BUTTON {}
+name: title | "&OK"
+note: the brace of IS and = holds IS, which is not underlined, so either may be left out. The phrase sets a control's title (rule 1); put in DISPLAY control-type-name (Format 14, p. 6-198) with PUSH-BUTTON, with no title before it, as title may be given only once (DISPLAY syntax rule 11, p. 6-201). Title is an alphanumeric literal or item: "&OK", with a key letter (rule 3).
+known: TITLE "&OK" | ACU accepted | the grammar lacks it: TITLE phrase of a control (DISPLAY control-type-name, format 14): TITLE {IS / =} title (p. 6-55, TITLE Phrase format); docs/todo.md
+known: TITLE IS "&OK" | ACU accepted | the grammar lacks it: TITLE phrase of a control (DISPLAY control-type-name, format 14): TITLE {IS / =} title (p. 6-55, TITLE Phrase format); docs/todo.md
+known: TITLE = "&OK" | ACU accepted | the grammar lacks it: TITLE phrase of a control (DISPLAY control-type-name, format 14): TITLE {IS / =} title (p. 6-55, TITLE Phrase format); docs/todo.md
+---
+TITLE { [ IS ] | "=" } title

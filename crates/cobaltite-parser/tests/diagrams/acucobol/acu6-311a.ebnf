@@ -1,0 +1,15 @@
+id: acu6-311a
+page: 6-311 6.6 REWRITE Statement
+versions: 8.1.3-10.2
+place: procedure
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS RANDOM RECORD KEY K1.
+also: file-section | 01 R1K. 03 K1 PIC X(4).
+also: working-storage | 01 W1 PIC X.
+name: record | R1
+name: source-field | W1
+note: KEY of INVALID KEY is not underlined. The INVALID KEY phrases are not allowed for sequential files or relative files with sequential access (syntax rule 4, p. 6-311), so FN1 is an indexed file with random access; record is its record R1, source-field an item apart from it (syntax rules 2 and 5).
+---
+REWRITE record [ FROM source-field ]
+[ INVALID [ KEY ] statement-1 ]
+[ NOT INVALID [ KEY ] statement-2 ]
+[ END-REWRITE ]

@@ -1,0 +1,11 @@
+id: acu6-110a
+page: 6-110 6.6 CALL Statement, format 3
+versions: 8.1.3-10.2
+place: procedure
+name: program-name | "SUB1"
+note: ON is not underlined. There is no NOT EXCEPTION phrase with PROGRAM (syntax rule 8, p. 6-111), as drawn. program-name is a nonnumeric literal or alphanumeric item (syntax rule 1); parameter a data item or literal (syntax rule 5).
+---
+CALL PROGRAM program-name
+[ USING { parameter } ... ]
+[ [ ON ] { EXCEPTION | OVERFLOW } statement-1 ]
+[ END-CALL ]

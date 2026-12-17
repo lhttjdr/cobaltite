@@ -1,0 +1,34 @@
+id: acu4-25a
+page: 4-25 4.3.1 File-Control Paragraph, format 3 (Indexed Files)
+versions: 8.1.3-10.2
+place: file-control
+select:
+template: {}
+also: working-storage | 01 ST1 PIC XX.
+also: working-storage | 01 ST2. 03 ST2-A PIC X(6).
+also: working-storage | 01 FS1 PIC X(20).
+also: file-section | 01 R2. 03 K1 PIC X(4). 03 K2 PIC X(4). 03 K3 PIC X(4).
+also: special-names | ALPHABET ALPHA1 IS NATIVE.
+name: device | DISK
+name: file-spec | FS1
+name: number | 2
+name: status-variable | ST1
+name: status-variable-2 | ST2
+name: factor | 50
+name: key-name | K1
+name: alt-name | K2
+name: seg-name | K3
+note: multiple-option is drawn at the end of the formats (p. 4-26) and written here in its place, as in format 2. TO, IS, CONTROL, VALUE, MODE, KEY, the WITH of DUPLICATES, the second WITH and FILE are not underlined. ASSIGN is written as in format 1 (syntax rules 3 and 4). The keys are fields of a record of the file, R2.
+---
+SELECT [ OPTIONAL ] file-name
+ASSIGN [ TO ] { [ DYNAMIC | EXTERNAL ] [ device ] file-spec | device }
+[ WITH { COMPRESSION | ENCRYPTION } ... ]
+[ COMPRESSION [ CONTROL ] [ VALUE ] [ IS ] factor ]
+[ ORGANIZATION [ IS ] ] INDEXED
+[ ACCESS [ MODE ] [ IS ] { SEQUENTIAL | RANDOM | DYNAMIC } ]
+[ RECORD [ KEY ] [ IS ] key-name [ "=" seg-name ... ] [ [ WITH ] [ NO ] DUPLICATES ] ] ...
+[ ALTERNATE RECORD [ KEY ] [ IS ] alt-name [ "=" seg-name ... ] [ [ WITH ] [ NO ] DUPLICATES ] ] ...
+[ LOCK [ MODE ] [ IS ] { EXCLUSIVE [ WITH MASS-UPDATE ] | AUTOMATIC [ WITH { { LOCK ON } [ MULTIPLE ] { RECORD | RECORDS } [ WITH ROLLBACK ] | ROLLBACK } ] | MANUAL [ WITH { { LOCK ON } [ MULTIPLE ] { RECORD | RECORDS } [ WITH ROLLBACK ] | ROLLBACK } ] } ]
+[ RESERVE { number | NO } [ ALTERNATE ] [ AREA | AREAS ] ]
+[ [ FILE ] STATUS [ IS ] status-variable [ status-variable-2 ] ]
+[ [ COLLATING ] SEQUENCE [ IS ] alphabet-name ] "."

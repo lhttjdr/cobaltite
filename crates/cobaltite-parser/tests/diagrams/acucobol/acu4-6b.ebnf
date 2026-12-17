@@ -1,0 +1,8 @@
+id: acu4-6b
+page: 4-6 4.2.3 Special-Names Paragraph, format 2
+versions: 8.1.3-10.2
+place: special-names
+template: {}.
+note: an alphabet-entry of the SPECIAL-NAMES paragraph (p. 4-5). ALPHABET and IS are not underlined, so they are optional. THROUGH, THRU and ALSO are drawn as three brackets under literal-1, of which ALSO may repeat; THROUGH and THRU are one choice, as they are the same word.
+---
+[ ALPHABET ] alphabet-name [ IS ] { literal-1 [ { THROUGH | THRU } literal-2 | { ALSO literal-3 } ... ] } ...

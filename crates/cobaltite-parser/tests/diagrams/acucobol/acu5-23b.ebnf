@@ -1,0 +1,33 @@
+id: acu5-23b
+page: 5-23 5.4.1 File Description Entry
+versions: 8.1.3-10.2
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}
+template: 01 R1 PIC X(10).
+template: WORKING-STORAGE SECTION.
+template: 01 DEP1 PIC 9(4).
+also: special-names | ALPHABET ALPHA1 IS NATIVE.
+name: min | 5
+name: max | 20
+name: depend | DEP1
+name: label-lit | "L1"
+name: id-name | "F1"
+name: alphabet | ALPHA1
+name: page-size | 60
+name: footing-line | 50
+name: top-lines | 2
+name: bottom-lines | 2
+note: the format spans pp. 5-23 and 5-24. IS, CONTAINS, CHARACTERS of BLOCK (in a brace with RECORDS, so the brace is a bracket), CHARACTERS of RECORD, IN, FROM, ON, ARE, LINES, WITH and AT are not underlined. SIZE has a bar over its S, not under the word, on pp. 5-23 and 5-25, and none on p. 5-28 (the RECORD clause), so it is taken as not underlined. The clauses after IS EXTERNAL may be in any order (syntax rules 2 and 4); they are written in the drawn order. The names follow the clauses of pp. 5-27 to 5-33: depend is a numeric item of Working-Storage (p. 5-29), id-name the file-spec of the ASSIGN of FN1 (p. 5-31), label-lit a nonnumeric literal, alphabet an alphabet of SPECIAL-NAMES. The record has 10 characters, between min and max.
+---
+FD file-name [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]
+[ BLOCK [ CONTAINS ] [ min TO ] max [ RECORDS | CHARACTERS ] ]
+[ RECORD { [ CONTAINS ] [ min TO ] max [ CHARACTERS ]
+         | [ IS ] VARYING [ IN ] [ SIZE ] [ [ FROM ] min ] [ TO max ] [ CHARACTERS ] [ DEPENDING [ ON ] depend ] } ]
+[ LABEL { RECORD [ IS ] | RECORDS [ ARE ] } { STANDARD | OMITTED } ]
+[ VALUE OF LABEL [ IS ] label-lit ]
+[ VALUE OF { FILE-ID | ID } [ IS ] id-name ]
+[ CODE-SET [ IS ] alphabet ]
+[ DATA { RECORD [ IS ] | RECORDS [ ARE ] } { record-name } ... ]
+[ LINAGE [ IS ] page-size [ LINES ] [ [ WITH ] FOOTING [ AT ] footing-line ] [ [ LINES ] [ AT ] TOP top-lines ] [ [ LINES ] [ AT ] BOTTOM bottom-lines ] ] "."

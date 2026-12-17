@@ -1,0 +1,16 @@
+id: acu6-68b
+page: 6-68 6.6 ACCEPT Statement, format 4
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10).
+also: working-storage | 01 SL1 PIC 9(4).
+name: dest-item | W1
+name: screen-loc | SL1
+note: FROM and AT before LINE and COLUMN and NUMBER are not underlined; the column phrase has COLUMN, COL and POSITION only (no POS), as drawn. AT screen-loc excludes LINE and COLUMN (syntax rule 20, p. 6-73), so it is a choice within the list. screen-loc has 4 digits (syntax rule 3, p. 6-71).
+known: ACCEPT W1 FROM SCREEN AT SL1 | ACU accepted | the grammar lacks it: AT screen-loc after FROM SCREEN, and SIZE and the position phrases in any order (p. 6-68, format 4 ("Remaining phrases are optional, can appear in any order")); docs/todo.md
+known: ACCEPT W1 FROM SCREEN AT SL1 SIZE 5 | ACU accepted | the grammar lacks it: AT screen-loc after FROM SCREEN, and SIZE and the position phrases in any order (p. 6-68, format 4 ("Remaining phrases are optional, can appear in any order")); docs/todo.md
+known: ACCEPT W1 FROM SCREEN SIZE 5 AT SL1 | ACU accepted | the grammar lacks it: AT screen-loc after FROM SCREEN, and SIZE and the position phrases in any order (p. 6-68, format 4 ("Remaining phrases are optional, can appear in any order")); docs/todo.md
+---
+ACCEPT dest-item FROM SCREEN
+[ {| { AT screen-loc | {| [ FROM | AT ] LINE [ NUMBER ] line-num | [ FROM | AT ] { COLUMN | COL | POSITION } [ NUMBER ] col-num |} }
+   | SIZE length |} ]

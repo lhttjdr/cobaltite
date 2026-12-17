@@ -1,0 +1,10 @@
+id: acu6-328h
+page: 6-328 6.6 SET Statement, format 12
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 H1 USAGE HANDLE OF THREAD.
+name: thread-id | H1
+name: priority | 50
+note: thread-id is drawn in braces alone, but general rule 3 of format 12 (p. 6-334) says "if thread-id is specified ... otherwise, the current thread's priority is set", so it is written optional. Thread-id is a HANDLE OF THREAD item, priority a numeric literal or item (syntax rules 15 and 16, p. 6-329).
+---
+SET THREAD [ thread-id ] PRIORITY TO priority

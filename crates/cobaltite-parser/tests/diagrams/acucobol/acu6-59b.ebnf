@@ -1,0 +1,18 @@
+id: acu6-59b
+page: 6-59 6.5 Procedure Division Format, format 2
+versions: 8.1.3-10.2
+place: procedure-division
+also: linkage | 01 L1 PIC X.
+also: linkage | 01 L2 PIC X.
+also: working-storage | 01 W1 PIC X.
+also: working-storage | 01 W2 PIC X.
+name: parameter-1 | L1
+name: parameter-3 | L2
+name: parameter-2 | W1
+name: parameter-4 | W2
+name: paragraph-name | PARA1
+name: sentence | DISPLAY "S1".
+note: the format runs from p. 6-59 to p. 6-60, where it ends [ sentence ] ... ] ... } ..., with a bracket that has no opening one; as format 1 draws the paragraphs of a section the same way, the stray bracket is taken as a misprint and the format read as { paragraph-name. [ sentence ] ... } .... The sentence takes the place of the header, and the paragraph PN1 of the program follows its paragraphs. USING and CHAINING are written as in format 1, after syntax rules 5 and 6 (p. 6-60): two choices, each with two different names. A repeated paragraph is written with the same name, which the sentences do not avoid. A sentence is statements ended by a period (syntax rule 4).
+---
+PROCEDURE DIVISION [ USING parameter-1 [ parameter-3 ] | CHAINING parameter-2 [ parameter-4 ] ] "."
+{ paragraph-name "." [ sentence ] ... } ...

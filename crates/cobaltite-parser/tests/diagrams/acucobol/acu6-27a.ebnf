@@ -1,0 +1,10 @@
+id: acu6-27a
+page: 6-27 6.4.9 Common Screen Options, COLUMN NUMBER Phrase
+versions: 8.1.3-10.2
+place: procedure
+template: DISPLAY W1 {}
+also: working-storage | 01 W1 PIC X(10).
+name: col-num | 5
+note: AT and NUMBER are not underlined. Put in DISPLAY Format 1 (p. 6-137), which takes it (so do the Format 1 ACCEPT and the window and control formats). COLUMN, COL, POSITION and POS are equivalent (ACCEPT syntax rule 28, p. 6-73). Col-num is a numeric literal or item (DISPLAY syntax rule 5, p. 6-139): 5.
+---
+[ AT ] { COLUMN | COL | POSITION | POS } [ NUMBER ] col-num

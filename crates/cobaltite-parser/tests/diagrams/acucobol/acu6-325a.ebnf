@@ -1,0 +1,11 @@
+id: acu6-325a
+page: 6-325 6.6 SEND Statement
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10).
+also: working-storage | 01 H1 USAGE HANDLE OF THREAD.
+name: src-item | W1
+name: dest-thread | H1
+note: THREAD of the first line is not underlined, where LAST THREAD and ALL THREADS are, so it is written optional. Src-item is a literal or item, dest-thread a HANDLE OF THREAD item (syntax rules 1 and 2, p. 6-325); more than one dest-thread may be given (general rule 1a).
+---
+SEND src-item TO { { [ THREAD ] dest-thread } ... | LAST THREAD | ALL THREADS }

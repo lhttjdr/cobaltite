@@ -1,0 +1,9 @@
+id: acu6-71a
+page: 6-71 6.6 ACCEPT Statement, format 12 (HP COBOL)
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10).
+name: identifier | W1
+note: the rules of formats 10 to 12 are in "Transitioning to ACUCOBOL-GT" (note under the syntax rules, p. 6-71); identifier is W1, PIC X(10), wide enough for each value.
+---
+ACCEPT identifier FROM { DATE | DAY | DAY-OF-WEEK | TIME }

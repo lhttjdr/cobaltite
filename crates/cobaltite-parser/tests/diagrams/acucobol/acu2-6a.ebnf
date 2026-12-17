@@ -1,0 +1,9 @@
+id: acu2-6a
+page: 2-6 2.1.2.2 Nonnumeric literals, hexadecimal literal
+versions: 8.1.3-10.2
+place: procedure
+template: MOVE {} TO ID1
+name: hex-values | 4142
+note: the four forms are listed one per line, any of which is recognized; the initial H or X may be upper- or lower-case, and the hex-values are one or more pairs of hexadecimal digits (the text after the list).
+---
+{ X ~ quote ~ hex-values ~ quote | X ~ apostrophe ~ hex-values ~ apostrophe | H ~ quote ~ hex-values ~ quote | H ~ apostrophe ~ hex-values ~ apostrophe }

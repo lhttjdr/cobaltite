@@ -1,0 +1,12 @@
+id: acu6-121b
+page: 6-121 6.6 CLOSE Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 WH1 PIC X(10).
+name: window-handle | WH1
+note: WITH is not underlined. window-handle is a PIC X(10) or HANDLE item (syntax rule 3, p. 6-121).
+known: CLOSE WINDOW WH1 | ACU accepted | the grammar lacks it: CLOSE WINDOW window-handle [[WITH] NO DISPLAY] (only for MF with PREPROCESS"window1", without NO DISPLAY) (p. 6-121, format 2, syntax rule 3); docs/todo.md
+known: CLOSE WINDOW WH1 NO DISPLAY | ACU accepted | the grammar lacks it: CLOSE WINDOW window-handle [[WITH] NO DISPLAY] (only for MF with PREPROCESS"window1", without NO DISPLAY) (p. 6-121, format 2, syntax rule 3); docs/todo.md
+known: CLOSE WINDOW WH1 WITH NO DISPLAY | ACU accepted | the grammar lacks it: CLOSE WINDOW window-handle [[WITH] NO DISPLAY] (only for MF with PREPROCESS"window1", without NO DISPLAY) (p. 6-121, format 2, syntax rule 3); docs/todo.md
+---
+CLOSE WINDOW window-handle [ [ WITH ] NO DISPLAY ]

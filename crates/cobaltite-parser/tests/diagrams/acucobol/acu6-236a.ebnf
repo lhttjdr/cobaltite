@@ -1,0 +1,84 @@
+id: acu6-236a
+page: 6-236 6.6 INQUIRE Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 WH1 USAGE HANDLE OF WINDOW.
+also: working-storage | 01 GH1 USAGE HANDLE.
+also: working-storage | 01 W1 PIC X(10).
+also: working-storage | 01 LM1 USAGE HANDLE OF LAYOUT-MANAGER.
+also: working-storage | 01 MH1 USAGE HANDLE OF MENU.
+name: window-handle | WH1
+name: generic-handle | GH1
+name: line-no | ID1
+name: col-num | ID1
+name: title | W1
+name: screen-line | ID1
+name: screen-col | ID1
+name: width | ID1
+name: height | ID2
+name: system-handle | ID1
+name: layout-manager | LM1
+name: visible-state | ID1
+name: menu-1 | MH1
+note: the format spans pp. 6-236 and 6-237. NUMBER, IN and IS are not underlined; IN or = is written [ IN | "=" ]. POP-UP is underlined here, unlike format 1. window-handle is a HANDLE OF WINDOW, generic-handle a HANDLE (syntax rules 16 and 17, p. 6-239), layout-manager a HANDLE OF LAYOUT-MANAGER (syntax rule 23), menu-1 a HANDLE OF MENU (syntax rule 20); the others are numeric items (syntax rules 18 and 19) and title the alphanumeric item W1 (syntax rule 6).
+known: INQUIRE WH1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WINDOW | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WINDOW GH1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 LINE ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 LINE NUMBER ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 LINE IN ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 LINE = ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 COLUMN ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 COL ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 POSITION ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 POS ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 COLUMN NUMBER ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 COLUMN IN ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 COLUMN = ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 TITLE W1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 TITLE IN W1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 TITLE = W1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SCREEN LINE ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SCREEN LINE NUMBER ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SCREEN LINE IN ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SCREEN LINE = ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SCREEN COLUMN ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SCREEN COL ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SCREEN POSITION ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SCREEN POS ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SCREEN COLUMN NUMBER ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SCREEN COLUMN IN ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SCREEN COLUMN = ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SIZE ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SIZE IN ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SIZE = ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 LINES ID2 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 LINES IN ID2 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 LINES = ID2 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SYSTEM HANDLE ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SYSTEM HANDLE IN ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 SYSTEM HANDLE = ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 LAYOUT-MANAGER LM1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 LAYOUT-MANAGER IN LM1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 LAYOUT-MANAGER = LM1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 VISIBLE ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 VISIBLE IN ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 VISIBLE = ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 POP-UP MENU MH1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 POP-UP MENU IN MH1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 POP-UP MENU = MH1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 LINE ID1 COLUMN ID1 TITLE W1 SCREEN LINE ID1 SCREEN COLUMN ID1 SIZE ID1 LINES ID2 SYSTEM HANDLE ID1 LAYOUT-MANAGER LM1 VISIBLE ID1 POP-UP MENU MH1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+known: INQUIRE WH1 POP-UP MENU MH1 VISIBLE ID1 LAYOUT-MANAGER LM1 SYSTEM HANDLE ID1 LINES ID2 SIZE ID1 SCREEN COLUMN ID1 SCREEN LINE ID1 TITLE W1 COLUMN ID1 LINE ID1 | ACU accepted | the grammar lacks it: INQUIRE window-handle / WINDOW [generic-handle] (format 2) (p. 6-236, format 2 (p. 6-236)); docs/todo.md
+---
+INQUIRE { window-handle | WINDOW [ generic-handle ] }
+[ {| LINE [ NUMBER ] [ IN | "=" ] line-no
+   | { COLUMN | COL | POSITION | POS } [ NUMBER ] [ IN | "=" ] col-num
+   | TITLE [ IN | "=" ] title
+   | SCREEN LINE [ NUMBER ] [ IN | "=" ] screen-line
+   | SCREEN { COLUMN | COL | POSITION | POS } [ NUMBER ] [ IN | "=" ] screen-col
+   | SIZE [ IN | "=" ] width
+   | LINES [ IN | "=" ] height
+   | SYSTEM HANDLE [ IN | "=" ] system-handle
+   | LAYOUT-MANAGER [ IN | "=" ] layout-manager
+   | VISIBLE [ IN | "=" ] visible-state
+   | POP-UP MENU [ IN | "=" ] menu-1 |} ]

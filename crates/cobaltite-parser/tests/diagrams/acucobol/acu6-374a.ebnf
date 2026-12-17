@@ -1,0 +1,9 @@
+id: acu6-374a
+page: 6-374 6.6 USE Statement, format 1
+versions: 8.1.3-10.2
+place: procedure-division
+template: PROCEDURE DIVISION. DECLARATIVES. D1 SECTION. {}. END DECLARATIVES. M1 SECTION.
+name: file | FN1
+note: AFTER, STANDARD, PROCEDURE and ON are not underlined. A USE follows a section header in the Declaratives, in a sentence by itself (syntax rule 5, p. 6-375), so the template puts it in section D1 of DECLARATIVES. ERROR and EXCEPTION are the same (syntax rule 6). The file is FN1; a sentence that repeats it names FN1 twice, which syntax rule 8 forbids across USE statements, not within one.
+---
+USE [ AFTER ] [ STANDARD ] { EXCEPTION | ERROR } [ PROCEDURE ] [ ON ] { { file } ... | INPUT | OUTPUT | I-O | EXTEND | TRANSACTION }

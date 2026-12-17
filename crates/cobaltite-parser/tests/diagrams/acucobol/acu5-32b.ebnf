@@ -1,0 +1,14 @@
+id: acu5-32b
+page: 5-32 5.4.11 LINAGE Clause
+versions: 8.1.3-10.2
+place: file-description
+name: page-lines | 60
+name: footing-line | 50
+name: top-lines | 2
+name: bottom-lines | 2
+note: IS, LINES, WITH and AT are not underlined. The values are positive integers, footing-line not above page-lines (syntax rules 1 to 3, pp. 5-32 and 5-33); FN1 is sequential (syntax rule 4).
+---
+LINAGE [ IS ] page-lines [ LINES ]
+[ [ WITH ] FOOTING [ AT ] footing-line ]
+[ [ LINES ] [ AT ] TOP top-lines ]
+[ [ LINES ] [ AT ] BOTTOM bottom-lines ]

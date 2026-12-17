@@ -1,0 +1,14 @@
+id: acu5-38a
+page: 5-38 5.7.1 Data Description Entry, format 2
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 G1.
+template: 05 DN2 PIC X.
+template: 05 DN3 PIC X.
+template: {}
+name: new-name | RN1
+name: name-start | DN2
+name: name-end | DN3
+note: the renamed items are of one record, not of level 01, and name-end follows name-start (RENAMES clause, syntax rules 8, 10 and 13, p. 5-87); the entry follows the record (syntax rule 5 there).
+---
+66 new-name RENAMES name-start [ { THRU | THROUGH } name-end ] "."

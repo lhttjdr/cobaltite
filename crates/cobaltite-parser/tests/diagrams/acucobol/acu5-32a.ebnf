@@ -1,0 +1,7 @@
+id: acu5-32a
+page: 5-32 5.4.10 DATA RECORDS Clause
+versions: 8.1.3-10.2
+place: file-description
+note: IS and ARE are not underlined. Record-name is R1, the level 01 record of FN1 (syntax rule).
+---
+DATA { RECORD [ IS ] | RECORDS [ ARE ] } { record-name } ...

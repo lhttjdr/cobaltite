@@ -1,0 +1,8 @@
+id: acu5-36a
+page: 5-36 5.7 Record Description Entry
+versions: 8.1.3-10.2
+place: working-storage
+name: data-description-entry | 01 DD1 PIC X.
+note: the first entry of a record has level 01 or 77 (syntax rule), so each entry is a level 01 item. The sentence with the entry written twice repeats DD1, against the uniqueness of level 01 names (p. 5-34), which is not a rule of this syntax.
+---
+{ data-description-entry } ...

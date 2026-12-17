@@ -1,0 +1,8 @@
+id: acu5-30b
+page: 5-30 5.4.7 VALUE OF LABEL Clause
+versions: 8.1.3-10.2
+place: file-description
+name: label-lit | "L1"
+note: the clause is drawn in brackets, kept. IS is not underlined. Label-lit is a nonnumeric literal (syntax rule).
+---
+[ VALUE OF LABEL [ IS ] label-lit ]

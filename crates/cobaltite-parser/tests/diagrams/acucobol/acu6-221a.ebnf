@@ -1,0 +1,30 @@
+id: acu6-221a
+page: 6-221 6.6 EVALUATE Statement
+versions: 8.1.3-10.2
+place: procedure
+template: {}.
+name: subject | ID1
+name: cond-obj | ID1 = 1
+name: obj-item | 1
+note: obj-phrase, drawn after the format (p. 6-221), is written in place at both of its uses. ALSO (in the subjects and in the WHEN phrase), IS, THAN and TO are not underlined, but it is written required: the subjects and the objects are counted by it (syntax rules 5, 6 and 8, p. 6-222), and every example has it (p. 6-224); without it, `WHEN ANY ANY` would be one object or two. The = of "[=] cond-obj" and NOT = are one bracket each. The number of objects must match the subjects and TRUE or FALSE must pair with a condition (syntax rules 8 and 9, p. 6-222), which the sentences that repeat ALSO or take TRUE against ID1 do not keep; those are rules of the pairing, not of the drawing.
+---
+EVALUATE { subject | TRUE | FALSE } [ ALSO { subject | TRUE | FALSE } ] ...
+{ { WHEN { ANY | TRUE | FALSE | [ "=" ] cond-obj
+         | [ NOT "=" ] obj-item [ { THRU | THROUGH } obj-item ]
+         | "<" obj-item | [ IS ] LESS [ THAN ] obj-item
+         | "<=" obj-item | [ IS ] LESS [ THAN ] OR EQUAL [ TO ] obj-item
+         | "=" obj-item | [ IS ] EQUAL [ TO ] obj-item | EQUALS obj-item
+         | ">" obj-item | [ IS ] GREATER [ THAN ] obj-item | EXCEEDS obj-item
+         | ">=" obj-item | [ IS ] GREATER [ THAN ] OR EQUAL [ TO ] obj-item
+         | "<>" obj-item | [ IS ] UNEQUAL [ TO ] obj-item }
+    [ ALSO { ANY | TRUE | FALSE | [ "=" ] cond-obj
+         | [ NOT "=" ] obj-item [ { THRU | THROUGH } obj-item ]
+         | "<" obj-item | [ IS ] LESS [ THAN ] obj-item
+         | "<=" obj-item | [ IS ] LESS [ THAN ] OR EQUAL [ TO ] obj-item
+         | "=" obj-item | [ IS ] EQUAL [ TO ] obj-item | EQUALS obj-item
+         | ">" obj-item | [ IS ] GREATER [ THAN ] obj-item | EXCEEDS obj-item
+         | ">=" obj-item | [ IS ] GREATER [ THAN ] OR EQUAL [ TO ] obj-item
+         | "<>" obj-item | [ IS ] UNEQUAL [ TO ] obj-item } ] ... } ...
+  statement-1 } ...
+[ WHEN OTHER statement-2 ]
+[ END-EVALUATE ]

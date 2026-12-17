@@ -1,0 +1,10 @@
+id: acu6-28a
+page: 6-28 6.4.9 Common Screen Options, CONTROL Phrase
+versions: 8.1.3-10.2
+place: procedure
+template: DISPLAY W1 {}
+also: working-storage | 01 W1 PIC X(10).
+name: cntrl-string | "HIGH"
+note: the phrase changes the attributes of an ACCEPT or DISPLAY at runtime (rule 1); put in DISPLAY Format 1 (p. 6-138). Cntrl-string is a nonnumeric literal or data item (ACCEPT syntax rule 14, p. 6-72) holding the keywords of rule 1: "HIGH".
+---
+CONTROL cntrl-string

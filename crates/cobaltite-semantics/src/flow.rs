@@ -400,7 +400,7 @@ impl Builder<'_> {
                 // Nobody evaluated these.
                 "compilerIfStatement" | "placeholder" => self.flow.complete = false,
                 "copyStatement" => {
-                    self.flow.complete &= c.is_applied();
+                    self.flow.complete &= is_copied(&c);
                     continue;
                 }
                 "alterationClause" => {

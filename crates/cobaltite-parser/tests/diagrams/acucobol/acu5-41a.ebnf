@@ -1,0 +1,9 @@
+id: acu5-41a
+page: 5-41 5.7.1.2 The data-name or FILLER clause
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 G1.
+template: 05 {} PIC X.
+note: FILLER is not underlined, and is in brackets; without either, FILLER is implied (general rule 1). The clause follows the level-number (syntax rule 1), as the template has it.
+---
+[ data-name | FILLER ]

@@ -1,0 +1,25 @@
+id: acu5-23a
+page: 5-23 5.4 File Section
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: {io}
+template: {fc}
+template: {sc}
+template: DATA DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+when: FD | io | INPUT-OUTPUT SECTION.\nFILE-CONTROL.
+when: SD | io | INPUT-OUTPUT SECTION.\nFILE-CONTROL.
+when: FD | fc | SELECT FN1 ASSIGN TO "F1".
+when: SD | sc | SELECT SF1 ASSIGN TO SORT.
+name: file-desc | FD FN1.
+name: sort-desc | SD SF1.
+note: each file named by an entry gets its SELECT (general rule 3 of the Data Division, p. 5-21), by `when`. The sentences that write a part twice repeat its names (FD FN1, RD1), against the uniqueness of names, which is not a rule of this syntax.
+---
+FILE SECTION "."
+[ file-desc { record-description } ... ] ...
+[ sort-desc { record-description } ... ]

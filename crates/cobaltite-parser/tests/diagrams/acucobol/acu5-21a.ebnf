@@ -1,0 +1,29 @@
+id: acu5-21a
+page: 5-21 5.3 Data Division Format
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: {io}
+template: {fc}
+template: {sc}
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+when: FD | io | INPUT-OUTPUT SECTION.\nFILE-CONTROL.
+when: SD | io | INPUT-OUTPUT SECTION.\nFILE-CONTROL.
+when: FD | fc | SELECT FN1 ASSIGN TO "F1".
+when: SD | sc | SELECT SF1 ASSIGN TO SORT.
+name: file-desc | FD FN1.
+name: sort-desc | SD SF1.
+name: screen-description | 01 S1 VALUE "A".
+note: the drawing closes the bracket of FILE SECTION after the file-desc line, leaving sort-desc outside it, but a sort-desc is an entry of the File Section (general rule 2, and the format of the File Section, p. 5-23), so it is read inside. Syntax rule 2 makes the FILE SECTION header optional, which the drawing does not show; it is written as drawn. Each file named by an entry gets its SELECT (general rule 3), by `when`. The sentences that write a part twice repeat its names (FD FN1, RD1, S1), against the uniqueness of names, which is not a rule of this syntax.
+---
+[ DATA DIVISION "." ]
+[ FILE SECTION "."
+  [ file-desc { record-description } ... ] ...
+  [ sort-desc { record-description } ... ] ]
+[ WORKING-STORAGE SECTION "." [ record-description ] ... ]
+[ LINKAGE SECTION "." [ record-description ] ... ]
+[ SCREEN SECTION "." [ screen-description ] ... ]

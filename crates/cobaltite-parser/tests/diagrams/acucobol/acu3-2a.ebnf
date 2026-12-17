@@ -1,0 +1,15 @@
+id: acu3-2a
+page: 3-2 3.1 Identification Division
+versions: 8.1.3-10.2
+place: source
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: program-name | PROG1
+name: comment-entry | COMMENT1\n
+note: IDENTIFICATION DIVISION and ID DIVISION are drawn on two lines, but are interchangeable (syntax rule 2), so they are one choice here. The paragraphs after PROGRAM-ID may be in any order (syntax rule 3). A comment-entry ends with the next line that starts in Area A (syntax rule 1), so a line break ends it. IS and PROGRAM are not underlined.
+---
+[ { IDENTIFICATION | ID } DIVISION "." ]
+[ PROGRAM-ID "." program-name [ [ IS ] { INITIAL | RESIDENT } [ PROGRAM ] ] "." ]
+[ {| AUTHOR "." [ comment-entry ] ... | INSTALLATION "." [ comment-entry ] ... | DATE-WRITTEN "." [ comment-entry ] ...
+   | DATE-COMPILED "." [ comment-entry ] ... | SECURITY "." [ comment-entry ] ... | REMARKS "." [ comment-entry ] ... |} ]

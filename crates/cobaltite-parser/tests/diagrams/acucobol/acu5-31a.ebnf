@@ -1,0 +1,9 @@
+id: acu5-31a
+page: 5-31 5.4.9 CODE-SET Clause
+versions: 8.1.3-10.2
+place: file-description
+also: special-names | ALPHABET ALPHA1 IS NATIVE.
+name: alphabet | ALPHA1
+note: IS is not underlined. Alphabet is declared in SPECIAL-NAMES (syntax rule 1); FN1 is sequential and its record is USAGE DISPLAY (syntax rules 2 and 3).
+---
+CODE-SET [ IS ] alphabet

@@ -1,0 +1,23 @@
+id: acu6-294b
+page: 6-294 6.6 PERFORM Statement, format 4
+versions: 8.1.3-10.2
+place: procedure
+template: {}. STOP RUN. PN2. DISPLAY "P". PN3. DISPLAY "Q"
+also: working-storage | 01 H1 USAGE HANDLE OF THREAD.
+also: working-storage | 01 C2 PIC 99.
+name: procedure-1 | PN2
+name: procedure-2 | PN3
+name: handle-1 | H1
+name: counter | C2
+name: starting-val | 1
+name: increment | 1
+note: IN of IN THREAD, IN of HANDLE IN and WITH are not underlined. A PERFORM has exactly one of procedure-1 and statement END-PERFORM (syntax rule 9, p. 6-295), so both are written as a choice, each with the HANDLE, VARYING and AFTER phrases in their drawn places; the drawing allows AFTER with the in-line form, and so does this. Counter is a numeric item (syntax rule 6), starting-val a numeric literal and increment a non-zero one (syntax rules 7 and 8). The procedures are paragraphs after the PERFORM's own, PN2 and PN3.
+---
+PERFORM [ [ IN ] THREAD ]
+{ procedure-1 [ { THROUGH | THRU } procedure-2 ] [ HANDLE [ IN ] handle-1 ] [ [ WITH ] TEST { BEFORE | AFTER } ]
+  VARYING counter FROM starting-val BY increment UNTIL condition
+  [ AFTER counter FROM starting-val BY increment UNTIL condition ] ...
+| [ HANDLE [ IN ] handle-1 ] [ [ WITH ] TEST { BEFORE | AFTER } ]
+  VARYING counter FROM starting-val BY increment UNTIL condition
+  [ AFTER counter FROM starting-val BY increment UNTIL condition ] ...
+  statement END-PERFORM }

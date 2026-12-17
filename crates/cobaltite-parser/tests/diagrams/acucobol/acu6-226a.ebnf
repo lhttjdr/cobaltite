@@ -1,0 +1,8 @@
+id: acu6-226a
+page: 6-226 6.6 EXHIBIT Statement
+versions: 8.1.3-10.2
+place: procedure
+name: variable | ID1
+note: the format is printed with no word underlined; EXHIBIT, the verb, is taken as required, and NAMED and CHANGED are in brackets. The statement is only for IBM OSVS compatibility (-Cv, p. 6-226). The | between literal and variable is written as a choice. literal is "LIT1", variable ID1.
+---
+EXHIBIT [ NAMED ] [ CHANGED ] { literal | variable } ...

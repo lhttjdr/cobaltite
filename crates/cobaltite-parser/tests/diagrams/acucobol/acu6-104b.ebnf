@@ -1,0 +1,12 @@
+id: acu6-104b
+page: 6-104 6.6 ADD Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+name: num | ID2
+name: result | ID1
+note: the format goes on to p. 6-105 (NOT ON SIZE ERROR, END-ADD). ON is not underlined. num is a numeric literal or elementary numeric item (syntax rule 1, p. 6-105), ID2; result a numeric or numeric edited item (syntax rule 2), ID1.
+---
+ADD { num } ... TO num GIVING { result [ ROUNDED ] } ...
+[ [ ON ] SIZE ERROR statement-1 ]
+[ NOT [ ON ] SIZE ERROR statement-2 ]
+[ END-ADD ]

@@ -33,18 +33,25 @@ def copyStatement = %except(STDSTM1)
 end
 
 private def copyStatementBody =
-    COPY (%except(ICONOSVS ICONVSC2 ICONXOPEN ICONMF) (%at alphanumericLiteral) textName | textName)
-    [ %except(STDSTM2) (OF | IN) (%except(ICONOSVS ICONVSC2 ICONXOPEN ICONMF) (%at alphanumericLiteral) libraryName | libraryName) ]
-    [%except(ICONOSVS ICONVSC2 ICONMF) SUPPRESS [%except(MF) PRINTING]]
-    # [Fujitsu] The descriptor in another encoding, from V11.0 (COPY, format 3, p. 430 of V12.2; not
-    # in V10.2, p. 408).
-    [ %only(FUJITSU>=11) encoding : 'ENCODING' [IS] cobolWord [ ['OR'] cobolWord ] ]
-    [ %except(STDSTM2) replacing
-    # [Fujitsu] The whole group repeats (format 2, p. 430 of V12.2; p. 408 of V10.2); JOINING alone
-    # (format 3) is once.
-    | %only(FUJITSU MF) joining (%only(FUJITSU) (%at 'DISJOINING') joining)*    # * Fujitsu
-    | %only(MF) prefixing                             # [MF] HRLHLHCOMP02 format 2
-    ]
+    COPY
+    ( # [ACU] Format 2: a resource, such as a bitmap, which goes into the object file and not into the
+      # program text (p. 2-15 of the Reference Manual of ACUCOBOL-GT 8.1.3; syntax rule 9, p. 2-17).
+      %only(ACU) (copyResource: 'RESOURCE' (alphanumericLiteral | cobolWord) [(OF | IN) libraryName])
+    | # [ACU] INDEXED after COPY is ignored (format 1, p. 2-15, and general rule 3, p. 2-17).
+      [%only(ACU) 'INDEXED']
+      (%except(ICONOSVS ICONVSC2 ICONXOPEN ICONMF) (%at alphanumericLiteral) textName | textName)
+      [ %except(STDSTM2) (OF | IN) (%except(ICONOSVS ICONVSC2 ICONXOPEN ICONMF) (%at alphanumericLiteral) libraryName | libraryName) ]
+      [%except(ICONOSVS ICONVSC2 ICONMF) SUPPRESS [%except(MF) PRINTING]]
+      # [Fujitsu] The descriptor in another encoding, from V11.0 (COPY, format 3, p. 430 of V12.2; not
+      # in V10.2, p. 408).
+      [ %only(FUJITSU>=11) encoding : 'ENCODING' [IS] cobolWord [ ['OR'] cobolWord ] ]
+      [ %except(STDSTM2) replacing
+      # [Fujitsu] The whole group repeats (format 2, p. 430 of V12.2; p. 408 of V10.2); JOINING alone
+      # (format 3) is once.
+      | %only(FUJITSU MF) joining (%only(FUJITSU) (%at 'DISJOINING') joining)*    # * Fujitsu
+      | %only(MF) prefixing                             # [MF] HRLHLHCOMP02 format 2
+      ]
+    )
 
   where def replacing =  REPLACING (replacementInstruction)+  end
   where def prefixing =  (('PREFIXING' | 'SUFFIXING') cobolWord)+  end

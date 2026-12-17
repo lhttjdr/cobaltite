@@ -94,6 +94,14 @@ RM/COBOL Language Reference Manual 第 12 版第二版（`reference/rm-cobol/rm-
 
 语法有意保留的，在规格中写为 `known:`：START 的关系运算符中 `OR` 仍是必需的，虽然第 80 页没有给它加下划线，因为关系运算符是標準仕様編的，而 ISO 给 `OR` 加了下划线；SQL `IN` 谓词的列表要用括号（第 165 页）；既无过程名也无无条件语句的 PERFORM 被拒绝（第 460 页，备考 (a)）。
 
+<a id="acucobol-diagrams"></a>
+
+## ACUCOBOL-GT：参考手册和语法图
+
+ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf`）的格式以同样的方式转写到 `tests/diagrams/acucobol/`，由测试 `diagrams_of_acucobol` 以方言 `ACU` 的严格模式检查。分母是 275：第 2 至 6 章的每个 "General Format" 和 "Format N" 标题，正文中没有标题的格式（浮点和十六进制字面量，第 2-5、2-6 页；`$END` 和 `$ELSE`，第 2-30、2-31 页；程序，第 2-34 页；条件，第 6-8 至 6-15 页；对象表达式，第 6-49 页；表的 `SORT`，第 6-344 页），以及 6.4.9 的短语。`lists/acucobol/` 中每章一个列表（第 6 章分为三个），275 行全部是 `syntax`。带下划线的词是必需的，其余大写词是可选的；这从页面图像读出，因为 PDF 的文本没有这些线。手册我们只有一个版本；extend 9.0 至 10.2 的发行说明没有改变其中任何格式，所以每行都属于 8.1.3 至 10.2。它们加入了手册中没有格式的语法：`DISPLAY ... UPON ENVIRONMENT-VALUE`（9.0，ECN-3984）、以 `$` 代替 `FUNCTION`（10.2，ECN-4489），以及函数 `TRIM`、`COUNT-LEADING` 和 `COUNT-TRAILING`（10.2，ECN-4490）。语法对 `ACU` 已支持前者，尚未支持后者（todo.md）。这里没有 11.0 的发行说明，只有其附录 F。方言 `ACU` 没有版本，所以不按版本报告。
+
+已转写：275 个中的 275 个（100%，2026-12-18）。210 个 spec 完全通过。4250 个句子中 2777 个被接受（65.3%）；其余 1473 个各是一行 `known:`，写明语法缺少什么及其页码。其中大部分是图形语句和短语（`MODIFY`、`INQUIRE`、`DESTROY`、`CREATE`，`DISPLAY` 和 `ACCEPT` 的窗口和控件，屏幕节的控件，`USAGE HANDLE OF`）；较小的缺口列在 todo.md 中。有两张图与其规则不一致，spec 按规则写：`EVALUATE` 的 `ALSO` 没有下划线（第 6-221 页），但主体和对象按它计数（第 6-222 页语法规则 5、6、8）；`INSPECT` 的 `TALLYING` 在图中重复（第 6-246 页），但语法规则 6（第 6-246 页）和一般规则 8（第 6-248 页）说的是一个短语。由此改变的：`COPY RESOURCE`（格式 2，第 2-15 页），不向程序文本加入任何内容；`COPY` 后的 `INDEXED`，被忽略（第 2-17 页一般规则 3）；没有 `PROGRAM-ID` 的标识部段落（第 3-2 页）；`ACTUAL KEY`（格式 2，第 4-24 页），解析但不执行。为 `ACU` 加入的（语法中各注明页码）：没有 `FROM` 的 `RECORD VARYING ... TO`；`CANCEL ALL` 和 `CANCEL SORT`；`CHAIN ... ON EXCEPTION`；`CALL` 和 `PERFORM` 的 `IN THREAD` 与 `HANDLE`；`LOCK THREAD`、`STOP THREAD` 和等待线程的 `WAIT`；`UNLOCK ... ALL`；`ROLLBACK TRANSACTION`；`USE` 格式 2、3、6；`READ BACKWARD` 和 `ALLOWING UPDATERS`；`WRITE ... NO CONTROL`；`UPON COMMAND-LINE`、`ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE`；`SET` 格式 5、6、10、13；只带值的 `EXIT PROGRAM` 和 `GOBACK`；`MERGE` 和 `SORT` 的 `KEY AREA`，以及只有一个文件的 `MERGE`；`EVALUATE` 的 `= cond-obj`；`ASSIGN TO SORT`、`WITH COMPRESSION`、`COMPRESSION CONTROL`、没有 `COLLATING` 的 `SEQUENCE`、没有名字的 `RECORD DELIMITER`、没有 `RELATIVE` 的 `ACCESS RANDOM KEY`、`LOCK ON RECORD WITH ROLLBACK`，以及 `APPLY LOCK-HOLDING` 和 `PRINT-CONTROL`（第 4-24 至 4-34 页）；还有 `VALUE OF LABEL`，按手册所说被忽略（第 5-30 页）。其中解释器不执行的都会拒绝（crates/cobaltite-interp/tests/programs.rs 中的 `statements_of_acucobol_which_are_not_run`）。遇到 `USE ... OBJECT`（第 6-374 页）时，解析器在所有方言中都会无休止地重复一个空的说明节：现在省略节头的说明节需要完整的 `USE` 句子，并且什么都没读的重复会停止（tests/issues.rs 中的 `declaratives_with_a_use_which_does_not_parse`）。
+
 <a id="note-4"></a>
 
 ## 注 4：Micro Focus 各级别的严格模式

@@ -58,8 +58,8 @@
 | | 11.0（`MF:11.0`、`MF:24`。`MF`） | マニュアル ⁷、予約語 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
 | | 12.0（`MF`） | リリースノート、11.0 と同じ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |
-| `ACU` | 8.1.3 | マニュアル ⁸ | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
-| | 9.0 から 10.2 | なし | ◐ | ✘ | ✘ | – | ◐ リリースノート |
+| `ACU` | 8.1.3 | マニュアル ⁸、その 275 の[構文図](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
+| | 9.0 から 10.2 | リリースノート；8.1.3 と同じ（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート |
 | RM/COBOL、`RM` | 12 ⁹ | マニュアル ⁸ | ✔ | ✔ | ✘ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2（`FUJITSU:10.2`） | マニュアル ⁹ | ✔ | ✔ | ✔ | – | ✔ [言語解説書](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
@@ -422,7 +422,7 @@ Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`synta
 | `ISO:2014` | 87：それらと、`TRIM` を含む 11 | 2009 年の委員会原案 1.2、15 章と附属書 D.2 項目 4（855 ページ） |
 | `ISO:2023`、`ISO` | 2014 年の 87。ほかの名前はわからない | ISO/IEC 1989:2023 は目次しか手元になく、それは 15 章より前で終わる |
 | `GC` | GnuCOBOL 3.2 の 115。実装されていない 12 も含む | GnuCOBOL Manual 3.2-dev の付録 C（66 から 68 ページ）。3.2 の `cobc/reserved.c` の `function_list` と同じで、違うのは `acu.words` だけが有効にする `ABSOLUTE-VALUE` |
-| `ACU` | この 42、`ABS`（`ABSOLUTE-VALUE` とも）、`COUNT-LEADING`、`COUNT-TRAILING`、`INTERVAL-TIMER`、`TRIM` | extend 11.0 の付録 F（docs.rocketsoftware.com）。後の四つは 10.2 で加わった（そのリリースノート 31、32 ページの ECN-4487、ECN-4490）。その `TRIM` は第二引数に取り除く文字を取る。使うのはその最初の文字だけで、先頭と末尾から取り除き、何も残らなければ結果は 0 文字になる |
+| `ACU` | この 42、`ABS`（`ABSOLUTE-VALUE` とも）、`COUNT-LEADING`、`COUNT-TRAILING`、`INTERVAL-TIMER`、`TRIM` | extend 11.0 の付録 F（docs.rocketsoftware.com）。後の四つは 10.2 で加わった（そのリリースノート 31、32 ページの ECN-4487、ECN-4490）。その `TRIM` は第二引数に取り除く文字を取る。使うのはその最初の文字だけで、先頭と末尾から取り除き、何も残らなければ結果は 0 文字になる。それにない `LEADING` と `TRAILING` は拒否される |
 | `RM` | なし | RM/COBOL 12 の Language Reference には組み込み関数がない。`FUNCTION` は予約語にすぎない（付録 A、445 ページ） |
 | `ILE` | 60：この 42 とほかの 18。`TRIM`、`TRIML`、`TRIMR` と日付・時刻の関数を含む | ILE COBOL Language Reference 7.3（SC09-2539-09）の表 39 と 483 から 519 ページ |
 | `TANDEM` | この 42、`TEST-NUMVAL`、`TEST-NUMVAL-C` | NonStop COBOL Manual（862332-003）の表 97 から 100 と 699 から 742 ページ |

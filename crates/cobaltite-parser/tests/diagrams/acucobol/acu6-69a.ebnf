@@ -1,0 +1,10 @@
+id: acu6-69a
+page: 6-69 6.6 ACCEPT Statement, format 6
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10).
+also: special-names | SYSIN IS MN1.
+name: dest-item | W1
+note: mnemonic-name names a device in Special-Names (syntax rule 15, p. 6-72), here SYSIN, an input device (p. 4-9). Without FROM the statement is format 6 only with the -Ca option, else format 1 (syntax rule 40, p. 6-74); both read the same.
+---
+ACCEPT dest-item [ FROM mnemonic-name ]
