@@ -1,0 +1,34 @@
+id: HRLHLHPDFC28IMG
+page: HRLHLHPDFC0C USE 文, format 1 (sequential, relative and indexed files)
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD.
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: PROCEDURE DIVISION.
+template: DECLARATIVES.
+template: D1 SECTION.
+template: {}
+template: END DECLARATIVES.
+template: PN1 SECTION.
+template: PN2.
+template: STOP RUN.
+note: USE begins right after the section header of a declarative section (HRLHLHPDFC0C), so the template has DECLARATIVES.
+note: GLOBAL is drawn in a box of ANS85 without brackets and is not underlined, so it may be left out.
+---
+USE <ANS85: [ GLOBAL ]> AFTER [ STANDARD ] { EXCEPTION | ERROR }
+  PROCEDURE [ ON ] { { file-name-1 } ... | INPUT | OUTPUT | I-O | EXTEND }
+  [ <OSVS: GIVING data-name-1 [ data-name-2 ]> ] "."

@@ -1,0 +1,9 @@
+id: GUID-120E9C49-153C-4499-A1B4-892D103C31CF
+page: HRLHLHDRMF01U908 デフォルトの符号表現 (RM/COBOL)
+versions: 3.0-11.0
+place: special-names
+template: {}.
+icons: MF | HRLHLHDRMF01U908 has no line of icons; the NUMERIC SIGN clause of SPECIAL-NAMES is marked MF in HRLHLHPDF205
+note: what DIALECT"RM" or RM"ANSI" assumes in SPECIAL-NAMES (HRLHLHDRMF01U908).
+---
+NUMERIC SIGN IS TRAILING

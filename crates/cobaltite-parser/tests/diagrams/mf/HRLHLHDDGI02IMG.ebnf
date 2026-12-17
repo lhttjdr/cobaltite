@@ -1,0 +1,24 @@
+id: HRLHLHDDGI02IMG
+page: HRLHLHDDGI01U906 INDEX SIZE 句 (Data General Interactive COBOL)
+versions: 3.0-11.0
+place: source
+template: $SET DG
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE {}.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD.
+template: 01 R1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: a clause of the SELECT entry of a relative or indexed file, taken as a comment (HRLHLHDDGI01U906). The page has no line of icons; the chapter (HRLHLHDDGI01) is the syntax of Data General Interactive COBOL, with the DG directive. Only INDEX is underlined in the drawing, so SIZE and IS are written optional.
+---
+[ INDEX [ SIZE ] [ IS ] integer ]

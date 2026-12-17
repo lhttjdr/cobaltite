@@ -1,0 +1,10 @@
+id: HRLHLHPDFC47IMG
+page: HRLHLHPDFC0D WAIT 文, format 2 (event)
+versions: 3.0-11.0
+place: procedure
+template: {}.
+also: working-storage | 01 EP1 USAGE EVENT-POINTER.
+icons: MF | the line of icons of HRLHLHPDFC0D
+note: event-pointer-1 is USAGE EVENT-POINTER (HRLHLHPDFC0D); written EP1, declared by also.
+---
+<MF: WAIT [ FOR ] event-pointer-1>

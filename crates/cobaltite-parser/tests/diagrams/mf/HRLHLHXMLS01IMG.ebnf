@@ -1,0 +1,41 @@
+id: HRLHLHXMLS01IMG
+page: HRLHLHXMLS01 XML 構文 - SELECT 句
+versions: 3.0-11.0
+place: source
+template: $SET PREPROCESS(PREXML) ENDP
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: {}.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: XD FN1.
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X(10).
+template: 01 DN2 PIC X(10).
+template: 01 DN3 PIC 9(4).
+template: 01 DN4 PIC X(10).
+template: 01 DN5 PIC S9(9).
+template: 01 PTR1 USAGE POINTER.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: MF | the line of icons of HRLHLHXMLS01
+note: the XML syntax extensions are read by the XML preprocessor, which the template starts with $SET PREPROCESS(PREXML) ENDP (BKDIDIXMLES007).
+note: pointer-name-1 is the address of a buffer (HRLHLHXMLS01); written PTR1, a USAGE POINTER item of the template. data-name-5 is PIC S9(9) (HRLHLHXMLS01).
+note: FILE STATUS is drawn without brackets, so the shortest sentence has it; FILE is not underlined.
+note: the drawing has no period; the entry ends with one.
+---
+SELECT file-name-1 ASSIGN [ TO ]
+  [ [ NOT ] LINE [ ADVANCING ] ]
+  { literal-1 | data-name-1 | ADDRESS [ OF ] data-name-2 | pointer-name-1 LENGTH [ IS ] data-name-3 }
+  ORGANIZATION [ IS ] XML
+  [ DOCUMENT-TYPE [ IS ] { [ EXTERNAL ] { literal-2 | data-name-4 } | OMITTED } ]
+  [ CHECK [ VALIDITY ] [ ON ] { INPUT | OUTPUT } ] ...
+  [ FILE ] STATUS [ IS ] data-name-5

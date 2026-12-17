@@ -1,0 +1,9 @@
+id: HRLHLHPDF407IMG
+page: HRLHLHPDF40J RECORDING MODE 句, format 3
+versions: 5.0-11.0
+place: file-description
+icons: OSVS VSC2 MF | the line of icons of HRLHLHPDF40J
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE.
+note: format 3 is that of relative and indexed files (HRLHLHPDF40J), so FN1 is a relative file.
+---
+<MF: RECORDING [ MODE ] [ IS ] { F | FIXED | V | VARIABLE }>
