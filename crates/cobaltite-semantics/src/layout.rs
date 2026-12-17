@@ -20,8 +20,12 @@ pub(crate) fn compute(p: &mut Program, rules: &Rules) {
     l.renamed();
 }
 
-/// The bytes of a literal of characters: `"abc"` or `X"4142"`.
+/// The bytes of a literal of characters: `"abc"` or `X"4142"`, or `Z"abc"` of Micro Focus with its null
+/// at the end (lhclan of Server Express 5.1).
 fn literal_length(text: &str) -> Option<u64> {
+    if let Some(quoted) = text.strip_prefix(['Z', 'z']) {
+        return text_in(quoted).filter(|t| t.is_ascii() && !t.is_empty()).map(|t| t.len() as u64 + 1);
+    }
     if let Some(digits) = text.strip_prefix(['X', 'x']) {
         let digits = text_in(digits)?;
         return (digits.len() % 2 == 0).then_some(digits.len() as u64 / 2);

@@ -554,8 +554,8 @@ fn micro_focus_components() {
     let expected = "flipped is an output signal 001\nA recognizes data 000\nB recognizes data 001\n\
                     flipping\nlamp B is on\nlamp A is on\nflipped\nlamp B got lamp A\ndone\n";
     assert_eq!(outcome_in(&[&free_fixture("oo-components-mf")], Dialect::MicroFocus), expected);
-    // Null-terminated names in the items X and Y.
-    let data = format!("{MF_DATA}\n01 X.\n05 PIC X VALUE \"x\".\n05 PIC X VALUE X\"00\".\n01 Y.\n05 PIC X VALUE \"y\".\n05 PIC X VALUE X\"00\".");
+    // Null-terminated names in the items X and Y, Z literals (lhclan of Server Express 5.1).
+    let data = format!("{MF_DATA}\n01 X PIC X(2) VALUE z\"x\".\n01 Y PIC X(2) VALUE z\"y\".");
     let check = |statements: &str, expected: &str| assert_eq!(mf_run(&data, statements, &mf_account()), expected, "{statements}");
     // "Before you can define output signals for an object, you must make it into a component"
     // (21.2.1).

@@ -367,6 +367,17 @@ They are compared with the parameter only where it is known how they are passed:
 | COBOL2002 | only `BY VALUE`, where it is 4 bytes in binary; elsewhere it is refused |
 | the others | not known: ACUCOBOL-GT, RM/COBOL, HP NonStop COBOL and the ISO standard (1985, 2002, 2014 and 2023) |
 
+### Null-terminated literals of Micro Focus
+
+`Z"…"` is an alphanumeric literal with a null byte `X"00"` after its characters, which `LENGTH OF` counts:
+"a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the lietral) by
+expressing it as: Z"string"" (lhclan of Server Express 5.1, Net Express 5.0 WS3 and 6.0; HRLHLHCLANU014F001).
+The older Language References do not have that sentence, but the books of Server Express 2.0 and 4.0 SP2
+use such literals (prenvi, where `strlen` of C measures `z"Hello world"` without the null, and opfwcm), so
+they are taken from level 11 on; Object COBOL 4.1, level 10, has none, and below 11 strict mode reports
+them (tests `null_terminated_literals` of the parser and the interpreter, and `oo-components-mf` compiled
+and in Java). For the other dialects they are refused.
+
 ### Parameterized sections of Micro Focus
 
 Visual COBOL and Enterprise Developer 9.0 have sections with parameters and a `RETURNING` item (GUID-5F718DAC,

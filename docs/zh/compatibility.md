@@ -196,6 +196,10 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | COBOL2002 | 只在 `BY VALUE` 中，此时为 4 字节的二进制数；在其他位置会被拒绝 |
 | 其他 | 未知：ACUCOBOL-GT、RM/COBOL、HP NonStop COBOL 和 ISO 标准（1985、2002、2014 和 2023） |
 
+### Micro Focus 的以 null 结尾的字面量
+
+`Z"…"` 是字符之后带一个 null 字节 `X"00"` 的字母数字字面量，`LENGTH OF` 把它计算在内："a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the lietral) by expressing it as: Z"string""（Server Express 5.1、Net Express 5.0 WS3 和 6.0 的 lhclan；HRLHLHCLANU014F001）。较早的 Language Reference 没有这句话，但 Server Express 2.0 和 4.0 SP2 的手册使用这种字面量（prenvi，其中 C 的 `strlen` 量出的 `z"Hello world"` 长度不含 null；以及 opfwcm），因此从级别 11 起接受；级别 10 的 Object COBOL 4.1 中没有，级别 11 以下严格模式会报告（解析器和解释器的测试 `null_terminated_literals`，以及 `oo-components-mf` 编译后和在 Java 中）。其他方言拒绝。
+
 ### Micro Focus 的参数化节
 
 Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING` 数据项（GUID-5F718DAC、HRLHLHPDF601），由 `PERFORM` 给出实参（GUID-FF194F09 的格式 4），并可作为函数使用（GUID-7241BE36）。10.0 和 11.0 既没有这些页面，也没有 `PERFORM` 的格式 4。这些页面带有 MF 标记，所以其他方言的 `FLAG` 会报告参数、实参和 `RETURNING`。`check` 检查：

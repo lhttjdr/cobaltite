@@ -181,6 +181,10 @@ fn length(text: &str) -> Option<i64> {
         let inner = text.strip_prefix(quote)?.strip_suffix(quote)?;
         return inner.is_ascii().then(|| (inner.len() - inner.matches(quote).count() / 2) as i64);
     }
+    // [MF] Z"abc" has a null at the end (lhclan of Server Express 5.1).
+    if let Some(quoted) = text.strip_prefix(['Z', 'z']).filter(|q| q.starts_with(['"', '\''])) {
+        return length(quoted).map(|n| n + 1);
+    }
     if let Some(hex) = text.strip_prefix(['X', 'x']) {
         let quote = hex.chars().next().filter(|q| matches!(q, '"' | '\''))?;
         let digits = hex.strip_prefix(quote)?.strip_suffix(quote)?;

@@ -392,6 +392,20 @@ fn constant_expressions() {
     refused(data, "DISPLAY L5.", "not supported: L5");
 }
 
+/// "a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the
+/// lietral) by expressing it as: Z"string"" (lhclan of Server Express 5.1, Net Express 5.0 WS3 and
+/// 6.0), so its length counts the null, which `strlen` of C does not (prenvi of Server Express 2.0
+/// and 4.0 SP2), in a VALUE, a MOVE and a constant.
+#[test]
+fn null_terminated_literals() {
+    let data = "01 S PIC X(6) VALUE z\"abc\".\n78 K VALUE LENGTH OF z\"abc\".\n78 Z1 VALUE Z'it''s'.";
+    check(
+        data,
+        "IF S(4:1) = X\"00\" DISPLAY 'null' END-IF. DISPLAY S(1:3) ' ' K. MOVE Z1 TO S. IF S(5:1) = LOW-VALUE DISPLAY S(1:4) END-IF.",
+        "null\nabc 4\nit's\n",
+    );
+}
+
 /// HRLHLHPDF40R and the example HRLHLHEXAM0B: NEXT is the offset of the byte after the entry
 /// before it, after the first element of a table, and where the first item of a group starts;
 /// START OF is the offset of the item. For the LINKAGE SECTION and EXTERNAL records they count
