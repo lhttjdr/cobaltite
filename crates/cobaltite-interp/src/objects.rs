@@ -452,6 +452,12 @@ impl<'a> Machine<'a> {
                 (self.current.object.expect("a method of Micro Focus has SELF"), classes)
             }
         };
+        self.dispatch(object, classes, invoke, arguments, name, &[])
+    }
+
+    /// [MF] The method of `classes` by its name, for `object`, as `invoke_by_name`; `delegators`
+    /// are the objects whose delegate it is, which did not understand the message.
+    fn dispatch(&mut self, object: usize, classes: Vec<usize>, invoke: &'a Invoke, arguments: &'a [Argument], name: &str, delegators: &[usize]) -> Result1<BlockId> {
         // "A class is guaranteed to be loaded and initialized by the time it receives its first
         // message": its PROCEDURE DIVISION, "only ever executed once" (11.4.2). Those of the
         // classes it inherits from come first, as it has a copy of their data (11.4.1). Then the
@@ -500,7 +506,21 @@ impl<'a> Machine<'a> {
         // does not tell, so only one without parameters is executed, for an INVOKE without
         // RETURNING, after which the program goes on after the INVOKE.
         let all = self.hierarchy(class)?;
-        let Some(own) = self.method_by_name(&all, is_class, "doesNotUnderstand")? else {
+        let own = self.method_by_name(&all, is_class, "doesNotUnderstand")?;
+        if let Some(&delegate) = self.delegates.get(&object) {
+            let super_sent = matches!(invoke.target, Invoked::Super) && delegators.is_empty();
+            let delegators = [delegators, &[object]].concat();
+            let to = delegated::<String>(delegate, own.is_some(), super_sent, &delegators, name, what, &class_name)?;
+            if self.objects[to].is_gone {
+                return wrong(format!("{name:?} is delegated to an object which \"finalize\" destroyed"));
+            }
+            if self.objects[to].library.is_some() {
+                return self.to_library(to, invoke, arguments, name);
+            }
+            let classes = self.hierarchy(self.objects[to].class.expect("objects of Micro Focus have a class"))?;
+            return self.dispatch(to, classes, invoke, arguments, name, &delegators);
+        }
+        let Some(own) = own else {
             return wrong(format!("{what} {class_name} does not understand {name:?}, so Base stops the run"));
         };
         let program = &self.programs[own];
@@ -701,6 +721,9 @@ impl<'a> Machine<'a> {
             // it refer to the same objects.
             "copy" | "basicCopy" if !is_class => {
                 no_arguments(method)?;
+                if self.delegates.contains_key(&object) {
+                    return wrong(format!("not supported: {method:?} of an object which has a delegate, as no page tells whether the copy has it too"));
+                }
                 let mut data = Vec::new();
                 for &(unit, at) in &self.objects[object].data.clone() {
                     let size = self.programs[unit].memory.len();
@@ -722,6 +745,27 @@ impl<'a> Machine<'a> {
                 }
                 let is_same = self.object_in(&other.place)? == Some(object);
                 self.give_boolean(method, invoke, is_same, "PIC 99 COMP-5")?;
+            }
+            // "Specify an object (aDelegate) that acts as the delegate for this object if the
+            // message is not understood" (clbase1x); "Remove any delegate for this object"
+            // (clbase1r).
+            "setDelegate" | "removeDelegate" => {
+                if let Returning::Item(to) = &invoke.returning {
+                    return wrong(format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
+                }
+                if method == "removeDelegate" {
+                    no_arguments(method)?;
+                    self.delegates.remove(&object);
+                } else {
+                    let [delegate] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
+                    if !matches!(&*delegate.place.kind, Kind::Object) {
+                        return wrong(format!("the method {method:?} takes an object, but {} is not an object reference", delegate.place.name));
+                    }
+                    let Some(d) = self.object_in(&delegate.place)? else {
+                        return wrong(format!("not supported: \"setDelegate\" with {}, which is null, as the page does not tell whether it removes the delegate or makes the NilObject one", delegate.place.name));
+                    };
+                    self.delegates.insert(object, d);
+                }
             }
             // "Return true is this object is a class otherwise return false", in PIC 9 COMP-5 of
             // Behavior (clbeha0d) and PIC 99 COMP-5 of Base (clbase10).

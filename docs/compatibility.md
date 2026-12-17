@@ -1415,6 +1415,16 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
   object has a method of the name in a CharacterArray, of its class, one it inherits from,
   Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. `basicnew`, "Return an instance of the receiver", as `new` (clbeha05), and `Name`, "Return the name of this class", in a CharacterArray as `className` (clbeha0i), whose pages are in the copy of Server Express 4.0 SP2.
+- `setDelegate` of Base, "Specify an object (aDelegate) that acts as the delegate for this object
+  if the message is not understood" (clbase1x), and `removeDelegate`, "Remove any delegate for this
+  object" (clbase1r): a message which neither the classes of the object nor Behavior and Base have
+  goes to the delegate with the parameters and `RETURNING` of the `INVOKE`, as DelegateManager,
+  "used internally by the class library", determines "whether a message should be forwarded on
+  (delegated to) another object, when the original receiver has not understood the message"
+  (cldelg00); the delegate is an object written in COBOL, whose own "doesNotUnderstand" may then
+  get the message, or of the class library. Refused, as no page tells: `setDelegate` with null, a
+  delegate of an object whose class has a "doesNotUnderstand" of its own, a message to `SUPER`,
+  delegates which lead back to the object, and `copy` of an object which has a delegate.
 - Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
   class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
   their pages say the same of these methods. To make one: `withLengthValue` and
@@ -1438,7 +1448,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   quotes or apostrophes at both ends (clchar05), `trimBlanks` (clchar1c), `reverse` (clseqn0x),
   `asCharacterArray` and `asByteArray` (clchar01, clbyar01); an Array by `asArrayOfSubStrings`,
   split at characters up to x"20" (clchar1b), and an OrderedCollection by `asSeparateLines`, split
-  at x"0A" (clchar09); `growTo` to a smaller size without `RETURNING` (clchar0u); and `finalize` and
+  at x"0A" (clchar09); `growTo` to a smaller size without `RETURNING` (clchar0u); `asHEX` of one to eight hexadecimal
+  digits, in PIC 9(9) COMP-5 (clchar04, clbyar04); `isCompatible` with one of the same class
+  (clchar0y, clbyar0x); and `finalize` and
   `isClass` of Base. "display" of the class library does not end the line: "display" of a
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
@@ -1460,6 +1472,19 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   Association as its template, as a Dictionary above, but which finds a key "only if the
   dictionary contained the same object reference". Its `includes` and `occurrencesOf` are refused,
   as no page tells whether it compares the data by value too.
+- A Dictionary or IdentityDictionary "ofAssociations", which "will actually store instances of
+  assocTemplate" (cldict0r): "the actual dictionary only stores the object handles to the
+  associations" (opfwcl), so what `setData` of one stores is what `at` gives back. `add` of an
+  instance of its template, which "If the dictionary already contains this association then it
+  is not added" (cldict01); `atPut`, which stores the data in the association of the key or makes
+  a new association (cldict07); `associationAt` (cldict02), `includesAssociation` and
+  `removeAssociation` of one which it holds (cldict0p, cldict0y); and `at`, `atOrNil`,
+  `includesKey`, `removeKey`, `size`, `isEmpty` and `finalize` as of a Dictionary "ofValues".
+  Refused, as no page tells: `add` and `includesAssociation` of another association with the key
+  of one which it holds (whether it replaces it, and whether associations or keys are compared),
+  `removeAssociation` of one which it does not hold, `setkey` of an association which it holds,
+  an instance of another template, and `includes` and `occurrencesOf`, of which no page tells
+  whether they look for an association or for data.
 - A ValueSet (`ValueSet is class "valueset"`, clvalu00) "ofReferences", in which "Duplicates are
   not allowed", compared by "equal" as above, and an IdentitySet (`IdentitySet is class "iset"`,
   cliset00), which "compares object references instead of values": `add`, `includes`,
@@ -1490,6 +1515,21 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `isEmpty` and `finalize` (cldyar, clseqn). What the pages call an exception ends the run, as no
   handler is registered (20.2.6). A collection as an element of another one is refused, as its
   "equal" compares its elements (clseqn0d).
+- Of an Array and an OrderedCollection, and of a SortedCollection those which keep its order:
+  `firstIndexOf`, `lastIndexOf` and `firstIndexOfIdentity` between two indices, which give back 0
+  if the element is not there (clseqn0h, clseqn0p, clseqn0i), `isatIdentity` (clseqn0m),
+  `indexOfSubCollection` from an index, which gives back 0 if the Array, OrderedCollection or
+  SortedCollection is not there (clseqn0q), and of an OrderedCollection `isat` (cldyar0i); of an
+  Array and an OrderedCollection `atAllPut` (clseqn01) and `replaceAll` between two indices
+  (clseqn0w); of an OrderedCollection `addAllFirst` and `addAllLast` of the elements of an Array,
+  OrderedCollection or SortedCollection (clordc03, clordc04), and `addSubCollectionFirst` and
+  `addSubCollectionLast` of a part of one, which raise an exception with another object
+  (clordc0a, clordc0b). Refused, as the pages do not tell: indices out of the bounds or in the
+  other order, an empty subcollection, the elements of a collection which has no order, the
+  comparison by identity of elements "ofValues", and `removeFirstandFinalize` and
+  `removeLastandFinalize`, whose pages do not tell whether they send "finalize" to the elements,
+  which a class written in COBOL can have a method of, or destroy them as "finalize" of Base does
+  (cldyar0r, cldyar0s; the same in Server Express 2.0 and 4.0 SP2).
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
@@ -1522,7 +1562,16 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   made for another length: "only data of the same length can be stored in collections"
   (18.2.1, clintr0j); a COMP-X item is at most eight bytes long (18.3.1), and so is a COMP-5 one
   here, as no page tells its "maximumSize". `newClass` of Association takes the templates of the
-  key and of the data, or null for a part which is an object (7.3). The methods are those
+  key and of the data, or null for a part which is an object (7.3). Instances of Association and
+  of its clones "store key/data pairs" (classn00): `keyData` and `key` make one, whose data `key`
+  sets "to low values or NULL" (classn0l, classn0k); `getkey`, `getData`, `setkey` and `setData`
+  (classn0e, classn0b, classn0r, classn0q); of a part which has a template `keySize`, `dataSize`,
+  `getkeySize` and `getDataSize`, its length in PIC 9(9) COMP-5, and `keyType`, `dataType`,
+  `getkeyTemplate` and `getDataTemplate`, the intrinsic class or clone (classn0m, classn04,
+  classn0f, classn0c, classn0n, classn05, classn0g, classn0d); `baseClass` (classn02); and
+  `storingObjects`, which tells whether a part is an object (classn0t). Refused: the size and type
+  of a part which is an object, which the pages do not tell, `displayKey`, `displayData` and the
+  other methods of instances. The methods of the collections are those
   above, with data of the length of the template where they take or give back an element:
   "Because a data item is returned, we can show it using the display verb" (7.2). Data of one
   template are equal when their bytes are. Refused: other messages to intrinsic classes, and
@@ -1671,14 +1720,15 @@ These are refused:
   contents" in a way the page does not tell (clchar0x); `description`, whose text the page does
   not tell (clchar0j); `getValueWithSizeAtPosition`, as the page does not tell whether its offset
   counts from 0 or 1 (clchar0w); `equalsIgnoreCasebyLengthValue`, whose page breaks off (clchar17);
-  `isCompatible`, `getAddress`, `charLengthInBytes`, and `asPicX`, `asCOMP5Object` and `asHEX`,
-  which give intrinsic objects or unsigned numbers; growing by `growTo`, as no page tells what is
+  `isCompatible` with another class, as no page tells which collections are compatible;
+  `getAddress`; `charLengthInBytes`, as which characters are double-byte depends on a code page
+  (clchar0c); `asHEX` of other contents (the same in Server Express 2.0 and 4.0 SP2, and cldbar06 of
+  DBCSCharacterArray); `asPicX` and `asCOMP5Object`, which give intrinsic objects; growing by `growTo`, as no page tells what is
   after the characters; `asSeparateLines` of a string which is empty or ends with x"0A"; `equal`
   of strings which differ only by spaces at their end, as the page does not tell whether they are
   equal; one of the two classes with the other, as an argument or in a collection; and reading or
   writing past the end of an item. A class which inherits from CharacterArray.
-- Of Dictionary: "ofAssociations", which stores instances of Association; the methods which
-  depend on the order of the entries, which the reference does not tell, as `keys`, `do` and
+- Of Dictionary: the methods which depend on the order of the entries, which the reference does not tell, as `keys`, `do` and
   `display`; keys or data of a class which has an "equal" or "hash" of its own, as methods
   written in COBOL are not executed from the class library; and a CharacterArray compared with
   an object of another class.
