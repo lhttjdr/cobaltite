@@ -472,9 +472,6 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- `FLAG` does not report `READY TRACE` and `RESET TRACE`, which the directives grammar reads before the parser
-  (Directives.kg). Their pages have the icons of OSVS and VSC2 (HRLHLHDEBU08, HRLHLHDEBU09); known lines in
-  `HRLHLHDEBU02IMG` and `HRLHLHDEBU03IMG` of `crates/cobaltite-parser/tests/diagrams/mf` pin this.
 - The grammar does not tell the levels 19 and 20 apart from later ones where the drawings of 3.0 to 5.0 differ.
   Pinned by known lines in `crates/cobaltite-parser/tests/diagrams/mf` (the files named here, with `@3.0`,
   `@4.0-5.0` and the like for the older drawings):

@@ -3,8 +3,5 @@ page: HRLHLHDEBU08 READY TRACE 文
 versions: 3.0-11.0
 place: procedure
 icons: OSVS VSC2 | the line of icons of HRLHLHDEBU08
-known: READY TRACE . | FLAG"ANS74" flagged | READY TRACE and RESET TRACE are read as compiler-directing statements, before the parser, which FLAG does not reach though the page has only the icons OSVS VSC2; open in docs/todo.md, Syntax of Micro Focus
-known: READY TRACE . | FLAG"ANS85" flagged | READY TRACE and RESET TRACE are read as compiler-directing statements, before the parser, which FLAG does not reach though the page has only the icons OSVS VSC2; open in docs/todo.md, Syntax of Micro Focus
-known: READY TRACE . | FLAG"ISO2002" flagged | READY TRACE and RESET TRACE are read as compiler-directing statements, before the parser, which FLAG does not reach though the page has only the icons OSVS VSC2; open in docs/todo.md, Syntax of Micro Focus
 ---
 READY TRACE "."
