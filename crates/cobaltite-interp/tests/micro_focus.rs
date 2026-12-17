@@ -18,7 +18,12 @@ fn lowered_source(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String
 
 /// With `address`, addresses have so many bytes.
 fn lowered_as(source: &str, format: SourceFormat, address: Option<u64>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
-    let parser = CobolParser::new(ParserConfig { format, ..Default::default() }).unwrap();
+    lowered_with(source, ParserConfig { format, ..Default::default() }, address)
+}
+
+/// Parsed with `config`, as with `--dialect MF` when it has the dialect.
+fn lowered_with(source: &str, config: ParserConfig, address: Option<u64>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(config).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
@@ -1269,6 +1274,26 @@ fn json_of_micro_focus() {
     at_run(table, "MOVE '{\"T\":{}}' TO D\nJSON PARSE D INTO T SUPPRESS A", "no name for A, which SUPPRESS has");
     // National items: see "National and DBCS items of Micro Focus" in docs/compatibility.md.
     refused("01 N PIC N(2) USAGE NATIONAL.", "DISPLAY N", "the manuals of Micro Focus do not tell how they are displayed");
+}
+
+/// DEFINE in `$SET` (GUID-57C303C9 of Visual COBOL 11.0) gives the value which `>>DEFINE name AS
+/// PARAMETER` takes; a slash may come before a directive (HRCDRHCDIR0X).
+#[test]
+fn defines_in_set() {
+    let source = |set: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        format!("      $SET {set}\n")
+            + &lines(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n>>DEFINE Y AS PARAMETER\n\
+                 >>IF Y IS DEFINED\n>>IF Y = 5\n    DISPLAY \"FIVE\"\n>>ELSE\n    DISPLAY \"OTHER\"\n>>END-IF\n\
+                 >>ELSE\n    DISPLAY \"NONE\"\n>>END-IF\n    STOP RUN.",
+            )
+    };
+    let mf = cobaltite_parser::Dialect::from_name("MF").unwrap();
+    let run = |set: &str| shown(lowered_with(&source(set), ParserConfig { format: SourceFormat::FIXED, dialect: Some(mf), ..Default::default() }, None));
+    assert_eq!(run("DEFINE Y (5)"), "FIVE\n");
+    assert_eq!(run("/DEFINE Y (6) /NOTRUNC"), "OTHER\n");
+    assert_eq!(run("DEFINE Z (5)"), "NONE\n");
 }
 
 /// DPC-IN-DATA (GUID-CBAA6E54 of Visual COBOL 11.0): with DECIMAL-POINT IS COMMA, numbers are

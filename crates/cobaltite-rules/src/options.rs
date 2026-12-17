@@ -297,6 +297,13 @@ pub(crate) struct Setting {
     pub(crate) arguments: Vec<String>,
     /// As it is written.
     pub(crate) text: String,
+    /// Each parameter whole, in upper case, without the quotes or parentheses around it: Micro
+    /// Focus takes parentheses as it takes quotes (HRCDRHCDIR0X of Visual COBOL 11.0).
+    pub(crate) whole: Vec<String>,
+    /// There is a space in a parameter in parentheses, which Micro Focus does not allow (HHBUCHCOMP08).
+    pub(crate) spaced: bool,
+    /// After `/`, which only Micro Focus has (HRCDRHCDIR0X).
+    pub(crate) slashed: bool,
 }
 
 impl Setting {
@@ -424,10 +431,29 @@ impl Settings {
             Ok(all) => all,
             Err(rest) => return vec![format!("not understood as options: {rest}")],
         };
+        let is_micro_focus = family == Family::MicroFocus;
+        if let Some(s) = all.iter().find(|s| s.slashed && !is_micro_focus) {
+            return vec![format!("not understood as options: /{}", s.text)];
+        }
+        // "The $SET statement cannot end with a period" (HHBUCHCOMP08 of Visual COBOL 11.0).
+        if is_micro_focus && matches!(line, Line::Set(_)) && text.trim_end().ends_with('.') {
+            return vec![refused(&format!("$SET {}", text.trim()), "as it ends with a period, which Micro Focus does not allow")];
+        }
         let mut out = Vec::new();
         let mut rest = all.iter();
         while let Some(s) = rest.next() {
-            if s.name == "CONSTANT" && matches!(line, Line::Set(_)) {
+            if is_micro_focus && matches!(s.name.as_str(), "CONSTANT" | "DEFINE") && matches!(line, Line::Set(_)) {
+                // CONSTANT and DEFINE of Micro Focus, each with a name and a value: they count when the
+                // source is read, and are no options. See `definition_of_micro_focus`.
+                let named = rest.next();
+                if named.is_some_and(|n| n.whole.is_empty()) {
+                    // `CONSTANT A 1`: the value, which is refused, goes with it.
+                    rest.next();
+                }
+                if let Some(why) = definition_of_micro_focus(s, named) {
+                    out.push(why);
+                }
+            } else if s.name == "CONSTANT" && matches!(line, Line::Set(_)) {
                 // `CONSTANT A(1)`, `CONSTANT A 1`: it counts when the source is read, and is no option.
                 if rest.next().is_some_and(|name| name.arguments.is_empty()) {
                     rest.next();
@@ -639,6 +665,32 @@ impl Settings {
     }
 }
 
+/// Why `CONSTANT name value` or `DEFINE name value` in `$SET` of Micro Focus is refused, if it is.
+/// CONSTANT: the value is a number, 0 or more, in parentheses, or characters in quotes
+/// (HRCDRHCDIR24 of Visual COBOL 11.0, and cyadir of Object COBOL 4.1). DEFINE: an integer, TRUE or
+/// FALSE in parentheses, or characters in quotes (GUID-57C303C9). The page of CONSTANT of 11.0 also
+/// lets the name and the value be in the parentheses together, which no example shows.
+fn definition_of_micro_focus(directive: &Setting, named: Option<&Setting>) -> Option<String> {
+    let what = || format!("{} {}", directive.text, named.map_or("", |n| n.text.as_str()));
+    let why = |why: &str| Some(refused(&what().trim_end().to_string(), why));
+    if !directive.arguments.is_empty() {
+        return why("with the name in the parentheses, which no page shows");
+    }
+    let Some(named) = named else { return why("without a name") };
+    let [value] = named.whole.as_slice() else {
+        return why("as the value has to be in parentheses or quotes");
+    };
+    let is_number = named.text.trim_start_matches(|c: char| c.is_alphanumeric() || matches!(c, '-' | '_')).trim_start().starts_with('(');
+    let is_integer = |v: &str| !v.is_empty() && v.chars().all(|c| c.is_ascii_digit());
+    match (directive.name.as_str(), is_number) {
+        (_, false) => None,
+        ("CONSTANT", true) if is_integer(value) => None,
+        ("CONSTANT", true) => why("as the number has to be 0 or a positive integer"),
+        (_, true) if matches!(value.as_str(), "TRUE" | "FALSE") || is_integer(value.trim_start_matches(['+', '-'])) => None,
+        _ => why("as the value in parentheses has to be an integer, TRUE or FALSE"),
+    }
+}
+
 /// Measured with cobc 3.2: ASSIGN counts for the names in the ASSIGN clauses after it, also in the
 /// same program and between those of one SELECT. The settings of the program are not changed by
 /// one in it, but those of the programs after it are: see `Program::assigned` in cobaltite-semantics.
@@ -670,18 +722,27 @@ pub(crate) fn settings(text: &str) -> Result<Vec<Setting>, String> {
         } else if c == '=' && out.last().is_some_and(|s| !s.arguments.is_empty()) {
             // ADDSYN "reserved" = "word"
             i += 1;
-        } else if is_name(c) {
+        } else if is_name(c) || c == '/' && chars.get(i + 1).is_some_and(|&c| is_name(c)) {
+            let slashed = c == '/';
+            i += 1;
             while i < chars.len() && is_name(chars[i]) {
                 i += 1;
             }
-            let text: String = chars[start..i].iter().collect();
-            out.push(Setting { name: text.to_uppercase(), arguments: Vec::new(), text });
+            let text: String = chars[start + usize::from(slashed)..i].iter().collect();
+            out.push(Setting { name: text.to_uppercase(), arguments: Vec::new(), text, whole: Vec::new(), spaced: false, slashed });
         } else if let (Some(to), Some(end)) = (out.last_mut(), closing(&chars, i)) {
             let inside: String = chars[i + 1..end].iter().collect();
             i = end + 1;
             match c {
-                '(' => to.arguments.extend(parts(&inside)),
-                _ => to.arguments.push(inside.trim().to_uppercase()),
+                '(' => {
+                    to.arguments.extend(parts(&inside));
+                    to.whole.extend(Some(inside.trim().to_uppercase()).filter(|w| !w.is_empty()));
+                    to.spaced |= inside.trim().contains(char::is_whitespace);
+                }
+                _ => {
+                    to.arguments.push(inside.trim().to_uppercase());
+                    to.whole.push(inside.trim().to_uppercase());
+                }
             }
             to.text.extend(&chars[start..i]);
         } else {
@@ -1280,6 +1341,12 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
 /// From the pages on each directive in the manual of Visual COBOL 8.0. Their names are in
 /// rules/MF-run.toml.
 fn micro_focus(s: &Setting, _: &Rules) -> Effect {
+    // A parameter in parentheses is the same as one in quotes, unless a page says otherwise
+    // (HRCDRHCDIR0X of Visual COBOL 11.0), but cannot have spaces (HHBUCHCOMP08).
+    if s.spaced {
+        return Refused("as a parameter in parentheses cannot have spaces (HHBUCHCOMP08 of Visual COBOL 11.0)");
+    }
+    let s = &Setting { arguments: s.whole.clone(), ..s.clone() };
     let name = s.name.replace('-', "");
     let is_default = |(n, value): &(&str, &str)| {
         *n == name && if value.is_empty() { s.arguments.is_empty() } else { s.argument() == Some(value) }
@@ -1365,8 +1432,11 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("CHECKDIV", Some("ANSI" | "ISO2002")) => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", _) if is_plain => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
+        // "Both the quotient and the remainder get the value of the dividend" (HRCDRHCDIR1U).
+        ("CHECKDIV", Some("ACOS")) => Refused("as the quotient and the remainder of a division by zero are not given the dividend here"),
         ("DEFAULTBYTE", Some("32")) => rule("run.data-without-value", "\"spaces\""),
         ("DEFAULTBYTE", Some("0" | "00")) => rule("run.data-without-value", "\"low-values\""),
+        ("DEFAULTBYTE", Some(_)) => Refused("as items without VALUE are filled with spaces or low-values only here"),
         // CHARSET"ASCII" sets DEFAULTBYTE"32" and SIGN"ASCII" (HRCDRHCDIR1T), and NATIVE"ASCII".
         // CHARSET"EBCDIC" makes literals and data EBCDIC (prnals 8.11 of Server Express 2.0).
         ("CHARSET", Some("ASCII")) => rules(&[("storage.charset", "\"ascii\""), ("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "\"spaces\"")]),
@@ -1395,6 +1465,9 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // Fixed only if all records are described with the same length; RECORD CONTAINS does not make it so (HRCDRHCDIR5H).
         ("RECMODE", Some("OSVS" | "VSC21" | "VSC22")) => rule("run.files.record-contains", "\"by-records\""),
         ("RECMODE", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC23" | "VSC24")) => rule("run.files.record-contains", "\"all-records\""),
+        ("RECMODE", Some("V")) => Refused("as no rule here makes the records of all files variable"),
+        // RECORD CONTAINS with a range makes a file variable, even if all its records have the same length.
+        ("RECMODE", Some("RMCOBOL")) => Refused("as no rule here makes a file variable by RECORD CONTAINS with a range alone"),
         // GUID-45C29E5B: BINARY is "as s9(4) COMP", the behaviour of ACUCOBOL-GT and RM/COBOL.
         ("COMP1", Some("FLOAT")) => rule("storage.comp-1", "\"float\""),
         ("COMP1", Some("BINARY")) => rule("storage.comp-1", "\"s9(4)-comp\""),
@@ -1472,6 +1545,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("RETRYLOCK" | "NORETRYLOCK", _) if is_plain => Effect::None,
         ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
         ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
+        ("SEQUENTIAL", Some("ADVANCING" | "ANSI")) => Refused("as its page (HRCDRHCDIR5X) tells no more of such files than their names"),
         ("NOANS85", _) if is_plain => Refused(ANS74),
         ("ANS85", Some("SYNTAX")) => Refused(ANS74),
         ("ISO2002", _) => Refused(ISO2002),
@@ -1516,6 +1590,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("MF" | "MFLEVEL" | "LANGLEVEL", _) if is_plain => Effect::NoMf(false),
         ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) if is_plain => Effect::NoMf(true),
         ("FOLDCALLNAME", Some("UPPER")) => Effect::FoldCallNames(true),
+        ("FOLDCALLNAME", Some("LOWER")) => Refused("as the names of programs are in upper case here, as with NOCASE"),
         ("NOFOLDCALLNAME", _) if is_plain => Effect::FoldCallNames(false),
         ("HOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(true),
         ("NOHOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(false),
@@ -1764,7 +1839,7 @@ mod tests {
         let on = set("NOINITPTR NOFASTINIT INITPTR FASTINIT");
         assert!(on.initializes_pointers && on.fast_init);
         // What is after CONSTANT is its name and value, not options.
-        assert_eq!(set("CONSTANT MS(1) CONSTANT FOO \"X\" CONSTANT SIGN 5 NOTRUNC").rules.run.cuts_binaries, Some(false));
+        assert_eq!(set("CONSTANT MS(1) CONSTANT FOO \"X\" NOTRUNC").rules.run.cuts_binaries, Some(false));
         // Nothing changes, so it does not matter where it is.
         let defaults = Line::Set("DIALECT\"MF\" NOIBMCOMP TRUNC\"ANSI\" COMP-5\"2\" NOMS CHARSET\"ASCII\" WARNING\"3\" NOLIST INITPTR".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
@@ -1847,6 +1922,44 @@ mod tests {
         }
         assert_eq!(mapped_name("1ST-PROGRAM"), "AST0PROG");
         assert_eq!((mapped_name("0AB"), mapped_name("9-Z"), mapped_name("PROG")), ("JAB".into(), "I0Z".into(), "PROG".into()));
+    }
+
+    /// How Micro Focus writes directives (HRCDRHCDIR0X, HHBUCHCOMP08, HRCDRHCDIR24 and GUID-57C303C9 of
+    /// Visual COBOL 11.0): parentheses as quotes, without spaces in them, a slash before a name, no
+    /// period at the end, and CONSTANT and DEFINE with a name and a value.
+    #[test]
+    fn micro_focus_forms() {
+        let set = |text: &str| with(Dialect::MicroFocus, Line::Set(text.into()));
+        let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
+        assert_eq!(set("CHARSET(EBCDIC)").rules.storage.ebcdic, set("CHARSET\"EBCDIC\"").rules.storage.ebcdic);
+        assert!(set("CHARSET(EBCDIC)").rules.storage.ebcdic == Some(true));
+        assert!(set("DPC-IN-DATA(ALL)").comma_in_json && set("/DPC-IN-DATA\"ALL\" /NOTRUNC").comma_in_json);
+        let all = settings("/NOTRUNC COPYEXT(CPY,CBL) X\"a b\"").unwrap();
+        assert_eq!((all[0].name.as_str(), all[0].slashed, all[1].whole.as_slice(), all[1].arguments.len()), ("NOTRUNC", true, &["CPY,CBL".to_string()][..], 2));
+        assert_eq!((all[2].whole.as_slice(), all[2].spaced), (&["A B".to_string()][..], false));
+        assert!(refused("CHARSET( EBCDIC X )")[0].contains("cannot have spaces"), "{:?}", refused("CHARSET( EBCDIC X )"));
+        assert!(refused("NOTRUNC.")[0].contains("ends with a period"));
+        assert_eq!(refusals(Dialect::Ibm, Line::Process("NOTRUNC /ARITH(EXTEND)".into()), Place::BeforeAll), ["not understood as options: /ARITH(EXTEND)"]);
+        assert!(refused("CONSTANT SIGN 5 NOTRUNC")[0].ends_with("as the value has to be in parentheses or quotes"));
+        for good in ["CONSTANT A (5)", "CONSTANT A \"x y\"", "CONSTANT A(0)", "DEFINE X (TRUE)", "DEFINE X (false)", "DEFINE X (-3)", "DEFINE X \"a\""] {
+            assert_eq!(refused(good), [""; 0], "{good}");
+        }
+        for (wrong, why) in [
+            ("CONSTANT A 5", "the value has to be in parentheses or quotes"),
+            ("CONSTANT A (1.5)", "0 or a positive integer"),
+            ("CONSTANT A (-1)", "0 or a positive integer"),
+            ("CONSTANT(A \"B\")", "the name in the parentheses"),
+            ("DEFINE X (1.5)", "an integer, TRUE or FALSE"),
+            ("DEFINE", "without a name"),
+        ] {
+            let all = refused(wrong);
+            assert!(all.len() == 1 && all[0].contains(why), "{wrong}: {all:?}");
+        }
+        // What follows still counts.
+        assert!(refused("CONSTANT A 5 NOTRUNC").len() == 1 && set("CONSTANT A (5) NOTRUNC").rules.run.cuts_binaries == Some(false));
+        for (wrong, why) in [("CHECKDIV\"ACOS\"", "dividend"), ("FOLD-CALL-NAME\"LOWER\"", "upper case"), ("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("RECMODE\"V\"", "variable"), ("DEFAULTBYTE\"64\"", "spaces or low-values")] {
+            assert!(refused(wrong)[0].contains(why), "{wrong}: {:?}", refused(wrong));
+        }
     }
 
     /// The names of 11.0 ("What was new in 11.0", page 28 of the Cumulative Changes of 12.0) do what
@@ -1959,7 +2072,7 @@ mod tests {
         assert!(set("DPC-IN-SUBSCRIPT").comma_in_subscripts && !set("DPCINSUBSCRIPT NODPCINSUBSCRIPT").comma_in_subscripts);
         assert!(set("NOMF").no_mf && !set("NOMF MF").no_mf);
         assert!(set("FOLD-CALL-NAME\"UPPER\"").folds_call_names);
-        assert_eq!(refused("FOLDCALLNAME\"LOWER\""), ["not supported: the option FOLDCALLNAME\"LOWER\""]);
+        assert_eq!(refused("FOLDCALLNAME\"LOWER\""), ["not supported: the option FOLDCALLNAME\"LOWER\", as the names of programs are in upper case here, as with NOCASE"]);
         // With CASE the names keep their case, and how FOLD-CALL-NAME changes that is not known.
         let both = "not supported: the option CASE, as FOLD-CALL-NAME is not known with CASE";
         assert_eq!(refused("FOLDCALLNAME\"UPPER\" CASE"), [both]);
