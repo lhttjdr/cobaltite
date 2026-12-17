@@ -462,6 +462,8 @@ fn name_for(name: &str, spec: &str) -> String {
         "delegate-specifier" => "DELEGATE D1".into(),
         "enum-specifier" => "ENUM E1".into(),
         "intrinsic-function-name" => "RANDOM".into(),
+        "pseudo-text" => format!("PT{n}"),
+        "partial-word" => format!("PW{n}"),
         // The ID paragraphs, with spaces, so that `when` sees their words.
         "program-id-paragraph" => "PROGRAM-ID . PROG1 .".into(),
         "class-id-paragraph" => "CLASS-ID . C1 .".into(),

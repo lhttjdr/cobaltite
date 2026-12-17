@@ -390,9 +390,9 @@ no longer reserved is reported. Left out:
 - Formats 2 to 4 of `COPY` (HRLHLHCOMP02 of 5.0 to 11.0): the English pages of microfocus.com, filled in by
   scripts, and the Wayback Machine, offline on 2026-12-17, are to be tried again for an icon.
 - `FLAG` does not report the compiler-directing statements `EJECT`, `SKIP1` to `SKIP3`, `TITLE`, `$DISPLAY`, `$IF`,
-  `$ELSE`, `$END`, `$REGION`, `>>DEFINE` and `>>IF`, which are read before the parser. Their pages have only the
-  icons of OSVS, VSC2 and MF, or of ISO2002, ENT and MF (HRLHLHCOMP0K to HRLHLHCOMP0R, GUID-1A4F8633, GUID-FA468BC8,
-  GUID-9D3EA245), and `FLAG` flags all syntax which the dialect does not have (HRCDRHCDIR39 of Visual COBOL 11.0).
+  `$ELSE`, `$END`, `$REGION`, `>>DEFINE` and `>>IF`, nor `REPLACE` under `FLAG"ANS74"`, which are read before
+  the parser. Their pages have only the icons of OSVS, VSC2 and MF, of ISO2002, ENT and MF, or of ANS85
+  (HRLHLHCOMP03, HRLHLHCOMP0K to HRLHLHCOMP0R, GUID-1A4F8633, GUID-FA468BC8, GUID-9D3EA245), and `FLAG` flags all syntax which the dialect does not have (HRCDRHCDIR39 of Visual COBOL 11.0).
   The syntax diagrams pin what is done now with known lines (HRLHLHCOMP04IMG to 24IMG and five GUID images in
   `crates/cobaltite-parser/tests/diagrams/mf`). Also to check: `>>IF CV1 IS DEFINED DISPLAY "T1" >>END-IF` on one
   line is taken without a report (GUID-0663983E); whether the text may share the line of the directive is to be
