@@ -445,12 +445,14 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    of `syntax` in the rules (`syntax = "MF:21"`).
 2. OpenESQL, the precompiler of Micro Focus: `sql = "openesql"` executes it (footnote ¹⁶ of
    [compatibility.md](compatibility.md#precompilers)). What its pages tell and is not done yet
-   (`refused_in_open_esql` in `crates/cobaltite-ir/src/sql.rs`): the directive `SQL(DBMAN=ODBC)` choosing the
-   mode, as `--sql openesql` does (the directive `SQL` with options is refused now); `CALL` with `FOR` and
+   (`refused_in_open_esql` in `crates/cobaltite-ir/src/sql.rs`): `CALL` with `FOR` and
    tables, once for each row (ストアド プロシージャおよび結果セットの操作); `GET NEXT RESULT SET`, which needs
    several result sets in an answer; `MFSQLMESSAGETEXT`, which gets the whole message when the SQLCODE is not 0
-   (SQLCA の使用); and the SQL directive options which change what statements give, such as `CHECKSINGLETON`,
-   `ANSI92ENTRY`, `AUTOCOMMIT` and `CLOSE_ON_COMMIT`.
+   (SQLCA の使用); and the options of the directive `SQL` which are refused as not done yet
+   (`open_esql` in `crates/cobaltite-rules/src/options.rs`), of which those which change what OpenESQL itself does are
+   `ALLOWNULLCHAR`, `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `CHECKDUPCURSOR`, `CURSORCASE`, `DATE`, `TIME`
+   and their delimiters, `DECDEL`, `DETECTDATE`, `ERRORMAP`, `NIST`, `ODBCV3`, `PICXBINDING`, `TARGETDB` and
+   `USER-SQLDA` (HRDBRHSQLO03 and the pages after it).
 3. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
    [compatibility.md](compatibility.md#options-in-the-source)): its dialects (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to
    `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"BS2000"`) set the directives of their pages

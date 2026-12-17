@@ -178,7 +178,7 @@ parsed whatever `--sql` says.
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL (Micro Focus) | Visual COBOL 11.0 | manual ¹⁶ | ✘ | ✘ | ✔ ¹⁶ with `sql = "openesql"` | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
+| OpenESQL (Micro Focus) | Visual COBOL 11.0 | manual ¹⁶ | ✘ | ✘ | ✔ ¹⁶ with `sql = "openesql"` or the directive `SQL` | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
 
 ¹⁶ Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed, with the formats of its syntax and the
 examples of its pages (the test `openesql` of the parser): `EXECSP`, `QUERY ODBC`, `BEGIN TRAN`,
@@ -195,6 +195,8 @@ example of `QUERY ODBC` has `TABLETYPE` where its syntax has `TYPE`; both are ta
 shares with Pro\*COBOL and Db2 is one grammar; the semantics know which host variables these statements
 set (`GET HDBC`, the result of `CALL`, `RETURNING` of `CONNECT`), and `WHENEVER ... PERFORM` performs the
 paragraph, as `DO PERFORM` does. Without `sql = "openesql"`, `cobaltite run` refuses what is only of OpenESQL.
+The directive `SQL` of Micro Focus in the source chooses OpenESQL too, as `DBMAN=ODBC` is its default for native
+code (HRDBRHSQLO0H); what its options do is in [input.md](input.md#openesql).
 With it, these statements are executed with the answers of the description, as the others are
 ([input.md](input.md#openesql)), and the built-in `SQLCA` is that of the page SQLCA データ構造体 (HRDBRHESQL15):
 

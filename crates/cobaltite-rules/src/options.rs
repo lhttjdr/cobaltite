@@ -88,6 +88,9 @@ pub struct Settings {
     /// V2.0 (HRLHLHDMSO01 of Visual COBOL 3.0 to 11.0; lhdmso01 of Net Express 5.0). The special
     /// registers LIN and COL are declared, each `PIC S9(4) COMP` (HRLHLHDMSO01U902).
     pub ms: bool,
+    /// The SQL directive of Micro Focus, which is OpenESQL, as DBMAN=ODBC is its default for native code
+    /// (HRDBRHSQLO0H of Visual COBOL 11.0), with what its options change. `None`: NOSQL, the default.
+    pub open_esql: Option<OpenEsqlOptions>,
     /// ACCEPTREFRESH of Micro Focus (HRCDRHCDIR10): before ACCEPT of an item of the SCREEN
     /// SECTION, the items in it with USING get the value of their item, and those with TO are
     /// emptied. MS, IBM-MS and PC1 set it.
@@ -353,6 +356,8 @@ enum Effect {
     ClearAfterWrite(bool),
     /// MS or NOMS.
     Ms(bool),
+    /// SQL of Micro Focus with its options, which are known; or NOSQL.
+    OpenEsql(Option<Vec<SqlOption>>),
     /// ACCEPTREFRESH or NOACCEPTREFRESH.
     AcceptRefresh(bool),
     /// FLAG with its dialect, or NOFLAG.
@@ -474,6 +479,7 @@ impl Settings {
             fast_init,
             object_working_storage: None,
             ms: false,
+            open_esql: None,
             accept_refresh: false,
             flag: None,
             flag_as: None,
@@ -694,6 +700,13 @@ impl Settings {
                 }
             }
             Effect::Ms(false) => self.ms = false,
+            Effect::OpenEsql(None) => self.open_esql = None,
+            Effect::OpenEsql(Some(options)) => {
+                let o = self.open_esql.get_or_insert_with(OpenEsqlOptions::default);
+                for option in options {
+                    o.take(option);
+                }
+            }
             Effect::AcceptRefresh(refreshes) => self.accept_refresh = refreshes,
             Effect::Flag(flag) => {
                 self.flag = flag;
@@ -1162,6 +1175,89 @@ fn without_no(name: &str, all: &[&str]) -> bool {
     all.contains(&name) || name.strip_prefix("NO").is_some_and(|n| all.contains(&n))
 }
 
+/// What the options of the SQL directive of Micro Focus (OpenESQL) change in what a program gets, from
+/// their pages in Visual COBOL 11.0 (HRDBRHSQLO03 and those after it).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct OpenEsqlOptions {
+    /// CHECKSINGLETON (`Some(true)`) or NOCHECKSINGLETON: what a SELECT INTO with more than one row
+    /// gives (HRDBRHSQLO0B). `None`: neither, the default.
+    pub check_singleton: Option<bool>,
+    /// ANSI92ENTRY (HRDBRHSQLO05).
+    pub ansi92_entry: bool,
+    /// CLOSE_ON_COMMIT=YES, the default: COMMIT closes the cursors which are not WITH HOLD (GUID-A6D23CA1).
+    pub close_on_commit: bool,
+    /// CLOSE_ON_ROLLBACK=YES, the default: ROLLBACK closes all cursors (GUID-773F494B).
+    pub close_on_rollback: bool,
+}
+
+impl Default for OpenEsqlOptions {
+    fn default() -> Self {
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true }
+    }
+}
+
+/// An option of the SQL directive of Micro Focus which changes what a program gets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SqlOption {
+    CheckSingleton(Option<bool>),
+    Ansi92Entry(bool),
+    CloseOnCommit(bool),
+    CloseOnRollback(bool),
+    /// One which changes nothing here.
+    None,
+}
+
+impl OpenEsqlOptions {
+    fn take(&mut self, option: SqlOption) {
+        match option {
+            SqlOption::CheckSingleton(checks) => self.check_singleton = checks,
+            SqlOption::Ansi92Entry(is) => self.ansi92_entry = is,
+            SqlOption::CloseOnCommit(closes) => self.close_on_commit = closes,
+            SqlOption::CloseOnRollback(closes) => self.close_on_rollback = closes,
+            SqlOption::None => {}
+        }
+    }
+}
+
+/// The SQL directive of Micro Focus, whose options are those of OpenESQL (HRDBRHSQLO03 of Visual COBOL
+/// 11.0). Those which only trace, tune what is fetched or cached, pool connections or check at compile
+/// time change nothing here; THREAD neither, as there is one thread. The others are refused.
+fn open_esql(s: &Setting) -> Effect {
+    let mut options = Vec::new();
+    for word in s.arguments.iter().flat_map(|a| parts(a)).filter(|w| !w.is_empty()) {
+        let upper = word.to_ascii_uppercase();
+        let (name, value) = match upper.split_once('=') {
+            Some((name, value)) => (name.trim().to_string(), Some(value.trim().to_string())),
+            None => (upper.clone(), None),
+        };
+        let option = match (name.as_str(), value.as_deref()) {
+            ("DBMAN", Some("ODBC")) => SqlOption::None,
+            ("DBMAN", Some("JDBC")) => return Refused("with DBMAN=JDBC, which is for JVM COBOL (HRDBRHSQLO0H)"),
+            ("CHECKSINGLETON", None) => SqlOption::CheckSingleton(Some(true)),
+            ("NOCHECKSINGLETON", None) => SqlOption::CheckSingleton(Some(false)),
+            ("ANSI92ENTRY", None) => SqlOption::Ansi92Entry(true),
+            ("NOANSI92ENTRY", None) => SqlOption::Ansi92Entry(false),
+            ("CLOSE_ON_COMMIT", Some("YES")) => SqlOption::CloseOnCommit(true),
+            ("CLOSE_ON_COMMIT", Some("NO")) => SqlOption::CloseOnCommit(false),
+            ("CLOSE_ON_ROLLBACK", Some("YES")) => SqlOption::CloseOnRollback(true),
+            ("CLOSE_ON_ROLLBACK", Some("NO")) => SqlOption::CloseOnRollback(false),
+            // NOAUTOCOMMIT is the default (HRDBRHSQLO06).
+            ("NOAUTOCOMMIT", None) => SqlOption::None,
+            ("STMTCACHE" | "PREFETCH" | "CONNECTIONPOOL" | "ODBCTRACE" | "TRACELEVEL" | "DB" | "PASS", Some(_)) => SqlOption::None,
+            ("THREAD", Some("SHARE" | "ISOLATE")) => SqlOption::None,
+            ("CTRACE" | "NOCTRACE" | "HSFTRACE" | "NOHSFTRACE" | "SMFTRACE" | "NOSMFTRACE" | "FIPSFLAG" | "NOFIPSFLAG" | "CHECK" | "NOCHECK" | "NODB" | "NOPASS", None) => {
+                SqlOption::None
+            }
+            ("AUTOCOMMIT", None) => {
+                return Refused("with AUTOCOMMIT, as its page (HRDBRHSQLO06) does not tell whether the commit after each statement closes the cursors")
+            }
+            _ => return Refused("with an option which is not done yet (see docs/todo.md)"),
+        };
+        options.push(option);
+    }
+    Effect::OpenEsql(Some(options))
+}
+
 /// Suboptions of which none may be unknown: `'DEBUG,FLAG(I)'`
 fn only(s: &Setting, known: &[&str]) -> Effect {
     let mut words = s.arguments.iter().flat_map(|a| parts(a));
@@ -1541,8 +1637,9 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
 /// rules/MF-run.toml.
 fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     // A parameter in parentheses is the same as one in quotes, unless a page says otherwise
-    // (HRCDRHCDIR0X of Visual COBOL 11.0), but cannot have spaces (HHBUCHCOMP08).
-    if s.spaced {
+    // (HRCDRHCDIR0X of Visual COBOL 11.0), but cannot have spaces (HHBUCHCOMP08). The pages of OpenESQL
+    // give SQL with options parted by spaces in parentheses (GUID-0CF47CF6, RHDBRHSQLO09F008).
+    if s.spaced && !s.name.eq_ignore_ascii_case("SQL") {
         return Refused("as a parameter in parentheses cannot have spaces (HHBUCHCOMP08 of Visual COBOL 11.0)");
     }
     let s = &Setting { arguments: s.whole.clone(), ..s.clone() };
@@ -1716,7 +1813,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         },
         ("SSRANGE", Some("3")) => Refused("as a reference modification could have the length 0"),
         ("SSRANGE" | "NOSSRANGE", _) => Effect::None,
-        ("CALLFH" | "SQL", _) if is_plain => Effect::None,
+        ("CALLFH", _) if is_plain => Effect::None,
+        ("SQL", _) => open_esql(s),
+        ("NOSQL", _) if is_plain => Effect::OpenEsql(None),
         // The pages INITPTR and FASTINIT: both are on by default, and DIALECT"MF" sets FASTINIT.
         ("INITPTR", _) if is_plain => Effect::InitializePointers(true),
         ("NOINITPTR", _) if is_plain => Effect::InitializePointers(false),
