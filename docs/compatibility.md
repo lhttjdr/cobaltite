@@ -154,7 +154,7 @@ syntax which the standard does not have and strict mode does not report.
 
 ### Precompilers
 
-Pro\*COBOL of Oracle is taken with `--sql oracle` (`sql = "oracle"`); `--sql oracle:8.0.5` chooses a version for
+Pro\*COBOL of Oracle is taken with `--sql oracle` (`sql = "oracle"`); `--sql oracle:8.0.5` (`pro-cobol = "8.0.5"`) chooses a version for
 strict mode (note ¹⁵), and otherwise the SQL of all versions is taken, so
 each row tells how far that version's programs are understood. The columns are those above, and
 **Running**: how far `--input` executes its SQL, with answers from a [description](input.md#sql).
@@ -178,14 +178,18 @@ each row tells how far that version's programs are understood. The columns are t
 `COMMIT ... RELEASE`, which follows the syntax diagram of 26. Precompilers 1.8 was read only for such
 points.
 
-¹⁵ With `--strict` and `--sql oracle:V`, what came after version V is reported: the statements, clauses
-and pseudotypes which the appendix of embedded SQL statements of each guide and its lists of new features
-name, with the page (the test `versions_of_pro_cobol` of the parser). Without a version the SQL of all
-versions is taken. ◐: not reported are what the lists of new features name without syntax of its own
-(the datetime types of 9.0, BOOLEAN of 23, JSON of 26), the "SQL99 syntax" of 11.1, which the guide does
-not spell out, and the length of names (30 bytes before 12.2); `REQUEST BEGIN` and `REQUEST END` of 26
-are not parsed yet. The version is chosen on the command line only. SQL which the grammar does not know
-is skipped and reported, as for other precompilers. What came with which version:
+¹⁵ With `--strict`, `--sql oracle:V` (`pro-cobol = "V"` in a `cobaltite.toml`) reports what came after
+version V, with the page which says so (the test `versions_of_pro_cobol` of the parser): the statements,
+clauses and pseudotypes which the appendix of embedded SQL statements of each guide and its lists of new
+features name, the joins of SQL99 (11.1), `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6),
+and names of database objects longer than 30 bytes before 12.2, 128 from it. `--sql oracle` alone is 26.
+Without `--sql oracle` the pseudotypes are reported, whatever the dialect. ◐: not checked are the rest of
+the syntax of SQL99,
+which the guide of 11.1 leaves to the database, and COMMON_PARSER=YES, which it needs (2-8, 14-13),
+as strict mode does not see the options, a BOOLEAN column of `DECLARE TABLE`, whose columns of the types of
+Oracle the grammar does not take, and the SQL of the database itself, such as the datetime types of 9.0
+and JSON of 26, which have no syntax of the precompiler. SQL which the grammar does not know is skipped
+and reported, as for other precompilers. What came with which version:
 [compatibility-notes.md](compatibility-notes.md#note-18).
 
 ¹⁶ Its keywords (appendix B) are not refused as names, as the manual contradicts itself: its own

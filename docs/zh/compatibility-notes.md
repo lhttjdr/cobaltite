@@ -123,10 +123,13 @@ RM/COBOL Language Reference Manual 第 12 版第二版（`reference/rm-cobol/rm-
 - 1.8（Precompilers 1.8，附录 F）和 8.0.5（表 F-1，F-2 和 F-3）的 23 条语句相同；游标变量的 `ALLOCATE` 从 1.7 开始（Pro\*COBOL 1.8 Supplement）。
 - 8.1.5：`CALL`，`CONTEXT ALLOCATE`、`FREE` 和 `USE`，ANSI 动态 SQL 的描述符（`ALLOCATE`、`DEALLOCATE`、`GET` 和 `SET DESCRIPTOR`，以及用字面量、宿主变量或在 `SQL` 之后命名的描述符），`FREE` 和 LOB 语句（8.1.5 版指南的附录 F，F-1 至 F-4）；随没有单独指南的 8.1.3 而来的 LOB 伪类型、`SQL-ROWID`、`RETURNING` 和 `IN SYSDBA MODE`（9.2 版指南第 xl、xli 页）；`WHENEVER ... DO CALL`（第 xxxix 页）；`SQL-CONTEXT`（8.1.5 版指南 4-35）。Oracle 描述符即 COBOL 数据项，如 `USING DESCRIPTOR BIND-DSC`，8.0.5 也有（其指南 11-29）。
 - 8.1.6：`ENABLE THREADS`（9.2 版指南第 xxxviii 页）。
-- 11.1：可滚动游标，即 `SCROLL` 和 `FETCH` 的方向（11.2 版指南 5-14），以及 Db2 的数组语法，即 `INSERT` 的 `FOR :n ROWS` 和 `FETCH` 的 `ROWSET`（表 7-3，7-19）。
+- 11.1：可滚动游标，即 `SCROLL` 和 `FETCH` 的方向（11.2 版指南 5-14），以及 Db2 的数组语法，即 `INSERT` 的 `FOR :n ROWS` 和 `FETCH` 的 `ROWSET`（表 7-3，7-19）；COMMON_PARSER=YES 时 `SELECT`、`INSERT`、`DELETE`、`UPDATE` 和 `DECLARE CURSOR` 中的 SQL99 语法（11.1 版指南 2-8 和 14-13），指南只点名了其中的连接：PL/SQL 之外的 `JOIN`。
+- 12.2：数据库对象的名字最长 128 字节，之前为 30 字节（12.2 版指南「Changes in This Release」第 xxviii 页；Release Notes 12.2 第 1 页）。宿主变量以及游标和语句的名字「can be any length」，只有前 30 个字符（游标为 31 个）有效（10.2 版 2-5、6-22）。
+- 23：`EXEC SQL VAR` 的 `BOOLEAN`（23 版指南「New Features in Pro\*COBOL Release 23c」1-2 和 5.4）。
+- 23.6：`REQUEST BEGIN` 和 `REQUEST END`（26 版指南「Changes in Pro\*COBOL」和 5.10）。
 - 26（23.26.1）：`SQL-VECTOR`（26 版指南 4.1.4 和 4.1.4.11）。
 
-9.0 至 23 的语句与之前相同（各版指南的附录 E）。
+9.0 至 23 的语句与之前相同（各版指南的附录 E）。预编译器不是 Oracle 的时，无论哪种方言都报告其伪类型。
 
 <a id="note-19"></a>
 

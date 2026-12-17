@@ -90,6 +90,9 @@ pub struct Source {
     pub sql: SqlPrecompiler,
     /// Options of Pro*COBOL, as on its command line: `["MODE=ANSI"]`. Only with `sql` oracle.
     pub precompiler_options: Vec<String>,
+    /// The version of Pro*COBOL whose SQL strict mode checks, as `8.0.5`; the latest if empty.
+    /// Only with `sql` oracle.
+    pub pro_cobol: String,
     pub dialog_system: DialogSystem,
     /// UTF-8 if empty.
     pub encoding: String,
@@ -111,6 +114,7 @@ impl Default for Source {
             directives: s.directives,
             sql: s.sql,
             precompiler_options: Vec::new(),
+            pro_cobol: String::new(),
             dialog_system: s.dialog_system,
             encoding: s.encoding,
             extensions: ["cbl", "cob", "cobol", "pco"].map(String::from).to_vec(),
@@ -200,6 +204,8 @@ pub struct Override {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub precompiler_options: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub pro_cobol: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub dialog_system: Option<DialogSystem>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub encoding: Option<String>,
@@ -255,6 +261,17 @@ impl Config {
         };
         if not_oracle(None, Some(&self.source.precompiler_options)) || self.overrides.iter().any(|o| not_oracle(o.sql, o.precompiler_options.as_ref())) {
             return Err(ConfigError::new("precompiler-options are only for sql = \"oracle\""));
+        }
+        let not_oracle = |sql: Option<SqlPrecompiler>, version: Option<&String>| {
+            sql.unwrap_or(self.source.sql) != SqlPrecompiler::Oracle && version.is_some_and(|v| !v.is_empty())
+        };
+        if not_oracle(None, Some(&self.source.pro_cobol)) || self.overrides.iter().any(|o| not_oracle(o.sql, o.pro_cobol.as_ref())) {
+            return Err(ConfigError::new("pro-cobol is only for sql = \"oracle\""));
+        }
+        let versions = self.overrides.iter().filter_map(|o| o.pro_cobol.as_ref()).chain([&self.source.pro_cobol]);
+        if let Some(v) = versions.filter(|v| !v.is_empty()).find(|v| cobaltite_grammars::pro_cobol::version(v).is_none()) {
+            let known = cobaltite_grammars::pro_cobol::VERSIONS.join(", ");
+            return Err(ConfigError::new(format!("unknown version of Pro*COBOL `{v}`, expected one of {known}")));
         }
         if self.parser.word_length < 0 {
             return Err(ConfigError::new("word-length must not be negative"));

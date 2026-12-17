@@ -2468,6 +2468,12 @@ fn handles_of_pro_cobol() {
     assert!(why(&["THREADS=YES"], default).contains("DELETE FROM T is not after a CONTEXT USE of a runtime context"));
     let twice = "SQL{ENABLE THREADS}. SQL{ENABLE THREADS}.";
     assert!(run(&["THREADS=YES"], "", twice).1.unwrap_err().contains("for the second time"));
+    // REQUEST BEGIN and REQUEST END of 23.6 change the connection and roll back (5.10 of the guide
+    // 26), which is not executed.
+    assert!(why(&[], "SQL{REQUEST BEGIN}.").contains("not supported: REQUEST BEGIN, which marks a boundary of a request of the application (5.10"));
+    assert!(why(&[], "SQL{AT :CTX1 REQUEST END}.").contains("REQUEST END, which marks a boundary"));
+    // BOOLEAN of VAR (23, 5.4 of its guide) is refused as well.
+    assert!(why(&[], "SQL{VAR N IS BOOLEAN}.").contains("not supported: BOOLEAN of VAR (5.4 of the Pro*COBOL Programmer's Guide 23)"));
     let late = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{ENABLE THREADS}.";
     assert!(run(&["THREADS=YES"], "", late).1.unwrap_err().contains("after another executable SQL statement"));
     // Cursor variables and LOBs have tests of their own.

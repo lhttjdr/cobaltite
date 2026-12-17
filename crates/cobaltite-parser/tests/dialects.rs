@@ -4057,17 +4057,19 @@ fn rm_returning_before_using() {
 /// statements and ANSI dynamic SQL (appendix F of its guide, F-1 to F-4), with 8.1.3 RETURNING, `IN
 /// SYSDBA MODE` and the LOB pseudotypes, and itself `DO CALL` (9.2 guide, pp. xxxix to xli); 8.1.6
 /// ENABLE THREADS (p. xxxviii); 11.1 scrollable cursors and the array syntax of Db2 (11.2 guide,
-/// pp. xxvii and xxviii, 5-14, Table 7-3 on 7-19); 26 SQL-VECTOR (4.1.4 of its guide).
+/// pp. xxvii and xxviii, 5-14, Table 7-3 on 7-19); 12.2 names of 128 bytes (p. xxviii of its guide);
+/// 23.6 REQUEST BEGIN and END, 26 SQL-VECTOR (4.1.4 and 5.10 of its guide).
 #[test]
 fn versions_of_pro_cobol() {
-    let at = |version: &str, data: &str, sql: &str| -> Vec<String> {
-        let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap());
+    let seen = |dialect: &str, version: Option<&str>, data: &str, sql: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name(dialect).unwrap().with_pro_cobol(version).unwrap());
         let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
         let source = program(data, &format!("EXEC SQL {sql} END-EXEC."));
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} in {}", r.errors, source);
         r.warnings.iter().map(|w| w.text.clone()).collect()
     };
+    let at = |version: &str, data: &str, sql: &str| seen("MF", Some(version), data, sql);
     let none = |version: &str, data: &str, sql: &str| assert_eq!(at(version, data, sql), Vec::<String>::new(), "{version}: {sql}");
     let one = |version: &str, data: &str, sql: &str, what: &str, since: &str| {
         let found = at(version, data, sql);
@@ -4102,6 +4104,46 @@ fn versions_of_pro_cobol() {
     none("10.2", x, "FOR :X INSERT INTO T VALUES (:X)");
     one("23", "01 V SQL-VECTOR.", "SELECT A INTO :V FROM T", "SQL-VECTOR", "26");
     none("26", "01 V SQL-VECTOR.", "SELECT A INTO :V FROM T");
+    // The joins of SQL99 came with 11.1 ("SQL99 Syntax Support", 2-8 of its guide), not in PL/SQL.
+    one("10.2", x, "SELECT A INTO :X FROM T JOIN U ON T.K = U.K", "the joins of SQL99", "11.1");
+    one("10.2", x, "DECLARE C CURSOR FOR SELECT A FROM T LEFT OUTER JOIN U ON T.K = U.K", "the joins of SQL99", "11.1");
+    none("11.1", x, "SELECT A INTO :X FROM T JOIN U ON T.K = U.K");
+    none("10.2", x, "SELECT A INTO :X FROM T, U WHERE T.K = U.K");
+    // BOOLEAN of VAR came with 23 ("New Features in Pro*COBOL Release 23c", 1-2, and 5.4 of its guide).
+    one("21", x, "VAR X IS BOOLEAN", "BOOLEAN of VAR", "23");
+    none("23", x, "VAR X IS BOOLEAN");
+    none("21", x, "VAR X IS CHARF");
+    // REQUEST BEGIN and REQUEST END came with 23.6 ("Changes in Pro*COBOL" and 5.10 of the guide 26,
+    // Examples 5-2 to 5-7).
+    one("23", x, "REQUEST BEGIN", "REQUEST BEGIN and REQUEST END", "26");
+    none("26", x, "REQUEST BEGIN");
+    none("26", x, "AT :X REQUEST END");
+    none("26", x, "AT DB_NAME REQUEST BEGIN");
+    // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
+    // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
+    let long = |n: usize| format!("T{}", "X".repeat(n - 1));
+    let too_long = |version: &str, sql: &str, longest: usize, has: usize| {
+        let found = at(version, x, sql);
+        let expected = format!("Pro*COBOL {version} takes names of database objects of up to {longest} bytes, and ");
+        assert!(found.len() == 1 && found[0].starts_with(&expected) && found[0].contains(&format!(" has {has} (")), "{version}: {sql}: {found:?}");
+    };
+    too_long("12.1", &format!("SELECT A INTO :X FROM {}", long(31)), 30, 31);
+    none("12.1", x, &format!("SELECT A INTO :X FROM {}", long(30)));
+    none("12.2", x, &format!("SELECT A INTO :X FROM {}", long(128)));
+    too_long("26", &format!("SELECT A INTO :X FROM {}", long(129)), 128, 129);
+    too_long("12.1", &format!("SELECT A INTO :X FROM \"{}\"", long(31)), 30, 31);
+    none("12.1", x, &format!("SELECT A INTO :X FROM \"{}\"", long(30)));
+    too_long("12.1", &format!("SELECT {} INTO :X FROM T", long(31)), 30, 31);
+    too_long("12.1", &format!("UPDATE T SET {} = 1", long(31)), 30, 31);
+    let host = format!("01 {} PIC X.", long(40));
+    assert_eq!(at("12.1", &host, &format!("SELECT A INTO :{} FROM T", long(40))), Vec::<String>::new());
+    none("12.1", x, &format!("DECLARE {} CURSOR FOR SELECT A FROM T", long(40)));
+    // The pseudotypes are not COBOL, but of the precompiler: whatever the dialect with it, and
+    // reported without it (Table 4-6 on 4-12 of the guide 10.2).
+    let blob = "01 L SQL-BLOB.";
+    assert_eq!(seen("IBM", Some("26"), blob, "SELECT A INTO :L FROM T"), Vec::<String>::new());
+    assert_eq!(seen("IBM", None, blob, "SELECT A INTO :L FROM T"), ["SQL-BLOB: a pseudotype of Pro*COBOL, only with its precompiler (--sql oracle)."]);
+    assert_eq!(seen("MF", None, "01 C SQL-CURSOR.", "SELECT A INTO :C FROM T"), ["SQL-CURSOR: a pseudotype of Pro*COBOL, only with its precompiler (--sql oracle)."]);
     // Not in SQL, CALL is of COBOL.
     let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some("8.0.5")).unwrap());
     let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
