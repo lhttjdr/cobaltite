@@ -1,0 +1,14 @@
+id: GUID-49AC93D0-D118-4AEB-9DB4-7B56C4CE0A4A
+page: HRLHLHPDF90A IF 文
+versions: 3.0-5.0
+image: 3.0 | lrpdf915
+image: 4.0 | lrpdf915
+image: 5.0 | lrpdf915
+place: procedure
+template: {}.
+note: lrpdf915 has END-IF after the ELSE phrase, in a box of ANS85, whichever the statements are.
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF:19 accepted | OTHERWISE is boxed OSVS on lrpdf915 too: the grammar takes it only with the directive OSVS, DOSVS or VSC2
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF:20 accepted | the same
+---
+IF condition <OSVS ANS85: [ THEN ]> { statement-1 | NEXT SENTENCE }
+[ { ELSE | <OSVS: OTHERWISE> } { statement-2 | NEXT SENTENCE } ] <ANS85: [ END-IF ]>

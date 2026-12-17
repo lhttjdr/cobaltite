@@ -526,6 +526,9 @@ fn name_for(name: &str, spec: &str) -> String {
         "character" => format!("C{n}"),
         "hex-character-sequence" => "0041".into(),
         "DBCS-character" => "\u{30A2}".into(),
+        // The parts of the picture string of an external floating-point item (HRLHLHPDF401IMG).
+        "significand" if spec.contains("HRLHLHPDF401IMG") => "9.99".into(),
+        "exponent" if spec.contains("HRLHLHPDF401IMG") => "99".into(),
         // The parts of a floating-point literal (HRLHLHCLAN03IMG).
         "significand" => "1.5".into(),
         "exponent" => "3".into(),

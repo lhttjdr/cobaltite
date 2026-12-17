@@ -1,0 +1,31 @@
+id: HRLHLHPDF805IMG
+page: HRLHLHPDF801 ACCEPT 文, format 5
+versions: 3.0
+image: 3.0 | lrpdf805
+place: procedure
+template: {}.
+icons: MF | the mark of HRLHLHPDF801 before format 5
+note: LINE and COLUMN after AT in either order, by the rules of HRLHLHPDF801; AT needs one of them.
+known: ACCEPT ID1 | FLAG"ANS74" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT ID1 | FLAG"ANS85" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT ID1 | FLAG"COBOL370" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT ID1 | FLAG"OS390" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT ID1 | FLAG"ENTCOBOL" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT ID1 | FLAG"ISO2002" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+note: lrpdf805 has no POSITION; PROMPT reads [CHARACTER IS [literal-1]], taken as [ CHARACTER IS literal-1 ] as in 4.0 to 11.0.
+---
+ACCEPT identifier-1
+[ AT {| LINE NUMBER { identifier-2 | integer-1 } | { COLUMN | COL } NUMBER { identifier-3 | integer-2 } |}
+| AT { identifier-4 | integer-3 } ]
+[ FROM CRT ] [ MODE IS BLOCK ]
+[ WITH { { AUTO | AUTO-SKIP } | { BELL | BEEP } | BLINK | { FULL | LENGTH-CHECK } | GRID | { HIGHLIGHT | LOWLIGHT }
+       | LEFTLINE | OVERLINE | PROMPT [ CHARACTER IS literal-1 ] | { REQUIRED | EMPTY-CHECK } | REVERSE-VIDEO
+       | { SECURE | NO-ECHO } | SIZE IS { identifier-6 | integer-4 } | UNDERLINE
+       | { FOREGROUND-COLOR | FOREGROUND-COLOUR } IS integer-5
+       | { BACKGROUND-COLOR | BACKGROUND-COLOUR } IS integer-6
+       | CONTROL IS { identifier-7 | literal-2 }
+       | { TIME-OUT | TIMEOUT } AFTER { identifier-8 | integer-7 }
+       | LEFT-JUSTIFY | RIGHT-JUSTIFY | SPACE-FILL | TRAILING-SIGN | UPDATE | UPPER | LOWER | ZERO-FILL } ... ]
+[ ON { EXCEPTION | ESCAPE } imperative-statement-1 ]
+[ NOT ON { EXCEPTION | ESCAPE } imperative-statement-2 ]
+[ END-ACCEPT ]

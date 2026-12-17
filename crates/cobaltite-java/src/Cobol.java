@@ -2620,13 +2620,30 @@ final class Cobol {
             }
         }
 
-        /** "doesNotUnderstand" of a class, which is called without the arguments. */
+        /** "doesNotUnderstand" of a class, which is called without the arguments, for this message to this object. */
         static final class NotUnderstood {
             final Object method;
+            final Instance object;
+            final String message;
 
-            NotUnderstood(Object method) {
+            NotUnderstood(Object method, Instance object, String message) {
                 this.method = method;
+                this.object = object;
+                this.message = message;
             }
+        }
+
+        /** For "whatdidntIUnderstand": each "doesNotUnderstand" which Base sent and which still runs, the last first. */
+        private static final java.util.ArrayDeque<NotUnderstood> RUNNING = new java.util.ArrayDeque<>();
+
+        /** "doesNotUnderstand" which Base sent begins to run. */
+        static void understanding(NotUnderstood running) {
+            RUNNING.push(running);
+        }
+
+        /** It came back. */
+        static void understood() {
+            RUNNING.pop();
         }
 
         /** What is after RETURNING of INVOKE, as far as the methods of the class library ask for it. */
@@ -3250,6 +3267,60 @@ final class Cobol {
         /** INVOKE of a class of the class library, by its file. */
         static Object sendToLibrary(String file, String method, int gives, String given, Area givenArea, Arg... arguments) {
             return toLibraryClass(file, trimmed(method), gives, given, givenArea, arguments);
+        }
+
+        /** [MF] INVOKE ... AS: a message to intrinsic data, the first argument, as an instance of the class, the second (opfwin). */
+        static Object sendToData(String method, int gives, String given, Area givenArea, Arg... arguments) {
+            return toData(trimmed(method), gives, given, arguments);
+        }
+
+        /**
+         * [MF] "You can send a message to COBOL intrinsic data by using INVOKE...AS", which "uses the data item as an instance of the
+         * cloned class" (opfwin), as `to_data` of cobaltite-runtime: "size" and "sizeInBytes" (clintr0l, clintr0n), "setValue"
+         * (clintr0k), "isComp5" and "isCompX" (clcmp50a, clcmpx09) and "display" of cobolpicx (clpicx0f).
+         */
+        private static Object toData(String name, int gives, String given, Arg[] all) {
+            Arg item = all[0];
+            Arg of = all[1];
+            Arg[] arguments = java.util.Arrays.copyOfRange(all, 2, all.length);
+            Template t = of.object != 0 && libraryOf(of.object) instanceof IntrinsicClass c ? c.template() : null;
+            if (t == null) {
+                throw fail("INVOKE ... AS takes an intrinsic class or a clone of one, but " + of.name + " is not one");
+            }
+            byte[] bytes = item.bytes();
+            if (bytes.length != t.size()) {
+                throw fail("not supported: INVOKE " + item.name + " AS a class of data of " + t.size() + " bytes, as " + item.name + " has " + bytes.length
+                        + " and the manual does not tell which bytes the instance has then");
+            }
+            boolean isSize = name.equalsIgnoreCase("size") || name.equalsIgnoreCase("sizeInBytes");
+            if (isSize) {
+                noArguments(name, arguments);
+                return giveInteger(name, gives, given, t.size());
+            }
+            if ((name.equalsIgnoreCase("isComp5") && t.intrinsic() == Intrinsic.COMP_5) || (name.equalsIgnoreCase("isCompX") && t.intrinsic() == Intrinsic.COMP_X)) {
+                noArguments(name, arguments);
+                return giveBoolean(name, gives, given, true, "PIC 99 COMP-5");
+            }
+            if (name.equalsIgnoreCase("display") && t.intrinsic() == Intrinsic.PIC_X) {
+                noArguments("display", arguments);
+                givesNothing("display", gives, given);
+                System.out.print(textOf(bytes));
+                return null;
+            }
+            if (name.equalsIgnoreCase("setValue")) {
+                if (arguments.length != 1) {
+                    throw fail("the method \"setValue\" has one parameter");
+                }
+                givesNothing("setValue", gives, given);
+                byte[] from = arguments[0].bytes();
+                if (from.length < t.size()) {
+                    throw fail("\"setValue\" reads " + t.size() + " bytes, the size of the intrinsic, but " + arguments[0].name + " has " + from.length
+                            + ", so it would read past its end");
+                }
+                item.area.put(1, t.size(), textOf(java.util.Arrays.copyOf(from, t.size())));
+                return null;
+            }
+            throw fail("not supported: the method " + q(name) + " of intrinsic data, which INVOKE ... AS sends a message to, of " + t.intrinsic().className);
         }
 
         /** [MF] A message to a class of the class library, by its name or its class object. */
@@ -6392,7 +6463,7 @@ final class Cobol {
                         + " does not understand, with " + given
                         + " after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"");
             }
-            return new NotUnderstood(entered(object, own));
+            return new NotUnderstood(entered(object, own), object, name);
         }
 
         /** An instance method has the class object of SELF in SELFCLASS, which is made for it. */
@@ -6589,6 +6660,19 @@ final class Cobol {
                 case "Name":
                     noArguments(method, arguments);
                     return giveObject(method, gives, given, newCharacters(bytesOf(nameForPeople(method, kind)), false));
+                // The message for which Base sent "doesNotUnderstand" to a method which still runs, as `not_understood`
+                // of the class library in cobaltite-runtime (clbase25).
+                case "whatdidntIUnderstand": {
+                    noArguments(method, arguments);
+                    NotUnderstood running = RUNNING.peek();
+                    if (running == null || running.object != object) {
+                        throw fail("\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)");
+                    }
+                    if (running.message.codePoints().anyMatch(Character::isUpperCase)) {
+                        throw fail("not supported: \"whatdidntIUnderstand\" for \"" + running.message + "\", which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item");
+                    }
+                    return giveObject(method, gives, given, newCharacters(bytesOf(running.message), false));
+                }
                 // "Return the classname of this instance" (clbase06), as a CharacterArray.
                 case "className":
                     if (isClass) {

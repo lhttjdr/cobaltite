@@ -1,6 +1,7 @@
 id: GUID-E9E78C9E-A3AD-423E-8300-92F573A95356
 page: HRLHLHPDF80D DISPLAY 文, format 1
-versions: 4.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf820
 place: procedure
 template: {}.
 also: special-names | CONSOLE IS MN1.

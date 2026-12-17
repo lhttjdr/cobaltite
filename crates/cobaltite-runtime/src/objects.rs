@@ -459,6 +459,8 @@ pub trait Host: Make {
     fn put_returning(&mut self, bytes: &[u8]) -> Result<(), Self::Error>;
     /// Puts the null address into the POINTER after RETURNING.
     fn put_null_address(&mut self) -> Result<(), Self::Error>;
+    /// [MF] Puts bytes at the start of an argument passed by reference, as long as it is.
+    fn put_argument(&mut self, argument: &Self::Arg, bytes: &[u8]) -> Result<(), Self::Error>;
     /// What "display" writes: on the console, where DISPLAY writes, without ending the line.
     fn write_out(&mut self, characters: &[u8]) -> Result<(), Self::Error>;
 
@@ -551,6 +553,24 @@ pub const OF_BASE: &[&str] = &[
     "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
     "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
 ];
+/// [MF] "whatdidntIUnderstand" of Base: "Return the message this object did not understand. This
+/// should only be called for a user defined exception handler for the doesnotunderstand message
+/// otherwise, you may get unpredictable results" (clbase25 of Server Express 2.0 and 4.0 SP2), as
+/// a CharacterArray. `running` is the message for which Base sent "doesNotUnderstand" to a method
+/// which still runs, the innermost one, if that was sent to the same object. +F, the default and
+/// the only one here, folds "method names invoked by the program being compiled to lower case"
+/// (optrbl of Server Express 4.0 SP2), which is what a literal gives; whether it folds the name
+/// in an item, no page tells, which matters only for one with upper case letters.
+pub fn not_understood(running: Option<&str>) -> Result<String, String> {
+    let Some(message) = running else {
+        return Err("\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)".into());
+    };
+    if message.chars().any(|c| c.is_uppercase()) {
+        return Err(format!("not supported: \"whatdidntIUnderstand\" for {message:?}, which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item"));
+    }
+    Ok(message.to_string())
+}
+
 /// [MF] Where a message goes which an object of `class_name` does not understand and which none of
 /// the classes it inherits from has: to its `delegate`, an object which "acts as the delegate for
 /// this object if the message is not understood" (clbase1x of Server Express 2.0 and 4.0 SP2), as
@@ -2512,6 +2532,65 @@ pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], n
         return association_types(h, templates, name);
     }
     wrong(format!("not supported: the method {name:?} of an instance of Association of the class library"))
+}
+
+/// [MF] `INVOKE item AS class`: "You can send a message to COBOL intrinsic data by using
+/// INVOKE...AS"; it "uses the data item as an instance of the cloned class" (opfwin, Chapter 16 of
+/// "OO Programming with Object COBOL" of Server Express 4.0 SP2). `arguments` are the item, the
+/// class and those of the message. The item has the size of the template: of another size, the
+/// manual does not tell which bytes the instance has. Executed: "size" and "sizeInBytes", "Return
+/// the length of this intrinsic" (clintr0l, clintr0n); "setValue", of which "the number of bytes
+/// read from avalue is equal to the current size of the Intrinsic" (clintr0k); "isComp5" and
+/// "isCompX", "Return 1 indicating this is a COBOLComp-5 object" (clcmp50a, clcmpx09); "display",
+/// "Display the value of this CobolPICX" (clpicx0f), without ending the line as "display" of the
+/// class library.
+pub fn to_data<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let [item, class, arguments @ ..] = arguments else { unreachable!("INVOKE ... AS has the item and the class") };
+    let not_class = || wrong(format!("INVOKE ... AS takes an intrinsic class or a clone of one, but {} is not one", h.name_of(class)));
+    let t = match h.object_in(class)?.map(|o| h.library(o)) {
+        Some(Some(Library::Intrinsic(t))) => *t,
+        _ => return not_class(),
+    };
+    let bytes = h.bytes_of(item)?;
+    if bytes.len() != t.size {
+        return wrong(format!(
+            "not supported: INVOKE {} AS a class of data of {} bytes, as {} has {} and the manual does not tell which bytes the instance has then",
+            h.name_of(item),
+            t.size,
+            h.name_of(item),
+            bytes.len()
+        ));
+    }
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let no_arguments = |m: &str| match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    };
+    let nothing_back = |h: &H, m: &str| match h.returning() {
+        Some(Given { name: to, .. }) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    };
+    if is("size") || is("sizeInBytes") {
+        no_arguments(name)?;
+        h.give_integer(name, t.size as i32)
+    } else if (is("isComp5") && t.intrinsic == Intrinsic::Comp5) || (is("isCompX") && t.intrinsic == Intrinsic::CompX) {
+        no_arguments(name)?;
+        h.give_boolean(name, true, "PIC 99 COMP-5")
+    } else if is("display") && t.intrinsic == Intrinsic::PicX {
+        no_arguments("display")?;
+        nothing_back(h, "display")?;
+        h.write_out(&bytes)
+    } else if is("setValue") {
+        let [value] = arguments else { return wrong("the method \"setValue\" has one parameter".into()) };
+        nothing_back(h, "setValue")?;
+        let from = h.bytes_of(value)?;
+        if from.len() < t.size {
+            return wrong(format!("\"setValue\" reads {} bytes, the size of the intrinsic, but {} has {}, so it would read past its end", t.size, h.name_of(value), from.len()));
+        }
+        h.put_argument(item, &from[..t.size])
+    } else {
+        wrong(format!("not supported: the method {name:?} of intrinsic data, which INVOKE ... AS sends a message to, of {}", t.intrinsic.name()))
+    }
 }
 
 /// [MF] The template which an argument refers to, an intrinsic class or a clone of one, or

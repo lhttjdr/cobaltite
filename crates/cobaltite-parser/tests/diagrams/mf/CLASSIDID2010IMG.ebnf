@@ -6,7 +6,7 @@ template: {}.
 template: END CLASS C1.
 icons: ISO2002 MF | the line of icons of HRLHLHPDFX03
 note: the drawing has no period; the paragraph ends with one.
-known: CLASS-ID C1 STATIC | MF:19 flagged | the grammar does not tell the levels apart here: 3.0 and 4.0 have no STATIC, PUBLIC, INTERNAL, IMPLEMENTS or attribute clause in CLASS-ID, and PARTIAL, FINAL and ABSTRACT only each after IS (lrpdfx03)
+known: CLASS-ID C1 STATIC | MF:19 flagged | lrpdfx03 of 3.0 and 4.0 has no STATIC, PUBLIC, INTERNAL, IMPLEMENTS or attribute clause in CLASS-ID, and PARTIAL, FINAL and ABSTRACT only each after IS, but the class header of the managed COBOL reference of 3.0 has them all (GUID-44DDA603, GUID-FCE41781), and level 19 keeps them
 known: CLASS-ID C1 IS STATIC | MF:19 flagged | the same
 known: CLASS-ID C1 PARTIAL | MF:19 flagged | the same
 known: CLASS-ID C1 FINAL | MF:19 flagged | the same

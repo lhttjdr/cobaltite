@@ -1,6 +1,7 @@
 id: HRLHLHPDF803IMG
 page: HRLHLHPDF801 ACCEPT 文, format 3
-versions: 4.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf803
 place: procedure
 template: {}.
 icons: MF | the mark of HRLHLHPDF801 before format 3

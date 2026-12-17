@@ -4,7 +4,6 @@ versions: 5.0-11.0
 place: procedure
 template: {}.
 select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM RELATIVE KEY IS ID1.
-known: REWRITE R1 FROM "LIT1" | MF:19 flagged | the grammar does not tell the levels apart here: 3.0 and 4.0 have no FROM literal in RELEASE and REWRITE (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03)
 ---
 REWRITE record-name [ FROM { identifier-1 | <MF: literal> } ]
   [ INVALID KEY imperative-statement-1 ]

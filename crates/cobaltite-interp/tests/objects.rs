@@ -526,6 +526,46 @@ fn micro_focus_arguments_nil_and_initialize() {
 }
 
 #[test]
+fn micro_focus_what_was_not_understood() {
+    // "whatdidntIUnderstand" of Base: "Return the message this object did not understand. This
+    // should only be called for a user defined exception handler for the doesnotunderstand message
+    // otherwise, you may get unpredictable results" (clbase25 of Server Express 2.0 and 4.0 SP2).
+    let object = [
+        "OBJECT-STORAGE SECTION.\n01 Other OBJECT REFERENCE.\n".to_string(),
+        mf_method("set", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "SET Other TO L"),
+        // That of another object, which runs within it, does not change what it gets.
+        mf_method(
+            "doesNotUnderstand",
+            "LOCAL-STORAGE SECTION.\n01 S OBJECT REFERENCE.",
+            "",
+            "IF Other NOT = NULL INVOKE Other \"sing\" END-IF\nINVOKE SELF \"whatdidntIUnderstand\" RETURNING S\nINVOKE S \"display\"\nDISPLAY \" not understood\"",
+        ),
+        mf_method("ask", "LOCAL-STORAGE SECTION.\n01 S OBJECT REFERENCE.", "", "INVOKE SELF \"whatdidntIUnderstand\" RETURNING S"),
+    ];
+    let class = mf_class("Account INHERITS FROM Base", "", "", &object.concat());
+    let data = "01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 M PIC X(10).";
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"new\" RETURNING B\nINVOKE A \"fly\"\nMOVE \"swim\" TO M\nINVOKE A M\nINVOKE A \"set\" USING B\nINVOKE A \"hop\"";
+    assert_eq!(mf_run(data, statements, &class), "fly not understood\nswim not understood\nsing not understood\nhop not understood\n");
+    // +F folds the name of a method in a literal to lower case (optrbl of Server Express 4.0 SP2);
+    // whether it folds that in an item, no page tells.
+    assert_eq!(
+        mf_run(data, "INVOKE Account \"new\" RETURNING A\nMOVE \"Swim\" TO M\nINVOKE A M", &class),
+        "not supported: \"whatdidntIUnderstand\" for \"Swim\", which has upper case letters: OOCTRL(+F) folds the name of a method in a literal to lower case, but no page tells whether it folds that in an item"
+    );
+    assert_eq!(
+        mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"ask\"", &class),
+        "\"whatdidntIUnderstand\" of Base is for the method \"doesNotUnderstand\" which Base sent a message to, while it runs, as otherwise \"you may get unpredictable results\" (clbase25)"
+    );
+    // So the message is not what it gets, and with parameters or RETURNING no page tells what it gets.
+    let taking = mf_method("doesNotUnderstand", "LINKAGE SECTION.\n01 L PIC X(10).", " USING L", "DISPLAY L");
+    let taking = mf_class("Account INHERITS FROM Base", "", "", &taking);
+    assert_eq!(
+        mf_run(data, "INVOKE Account \"new\" RETURNING A\nINVOKE A \"fly\"", &taking),
+        "not supported: \"doesNotUnderstand\" of account with parameters or RETURNING, as the manual does not tell what it gets"
+    );
+}
+
+#[test]
 fn micro_focus_class_without_base() {
     // "The "new" method for creating new instances is part of the metaclass, Behavior, and is
     // always available, but you will have to implement your own method for destroying unwanted
@@ -971,6 +1011,44 @@ fn mf_class_of(head: &str, word: &str, controls: &[(&str, &str)], class_object: 
          CLASS-OBJECT.\n{class_object}\nEND CLASS-OBJECT.\nOBJECT.\n{object}\nEND OBJECT.\nEND CLASS {word}.\n",
         controls.join("\n")
     )
+}
+
+#[test]
+fn micro_focus_invoke_as() {
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    \
+             cobolpicx IS CLASS \"picx\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C OBJECT REFERENCE.\n01 V PIC X(4) COMP-5 VALUE 7.\n\
+             01 K PIC X(4) COMP-X VALUE 5.\n01 W PIC X(2) COMP-5.\n01 P PIC X(6) VALUE \"banana\".\n01 Q PIC X(6) VALUE \"cherry\".\n01 X PIC X(2).\n\
+             01 N PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let run = |statements: &str| outcome_in(&[&client(statements)], Dialect::MicroFocus);
+    // "You can send a message to COBOL intrinsic data by using INVOKE...AS"; it "uses the data item
+    // as an instance of the cloned class" (opfwin): "size" and "sizeInBytes" (clintr0l,
+    // clintr0n), "isComp5" and "isCompX" (clcmp50a, clcmpx09), "display" of cobolpicx (clpicx0f)
+    // and "setValue", which reads "the current size of the Intrinsic" (clintr0k), of an intrinsic
+    // class and of a clone of one which "newClass" made (clintr0j).
+    let used = "INVOKE V AS COBOLComp5 \"size\" RETURNING L\nDISPLAY L\nINVOKE V AS COBOLComp5 \"isComp5\" RETURNING R\nDISPLAY R\n\
+                INVOKE K AS cobolcompx \"isCompX\" RETURNING R\nDISPLAY R\nINVOKE cobolpicx \"newClass\" USING N RETURNING C\n\
+                INVOKE P AS C \"display\"\nDISPLAY \".\"\nINVOKE P AS C \"setValue\" USING Q\nDISPLAY P\nINVOKE P AS C \"sizeInBytes\" RETURNING L\nDISPLAY L";
+    assert_eq!(run(used), "+0000000004\n001\n001\nbanana.\ncherry\n+0000000006\n");
+    // What the pages do not tell.
+    assert_eq!(
+        run("INVOKE W AS COBOLComp5 \"size\" RETURNING L"),
+        "not supported: INVOKE W AS a class of data of 4 bytes, as W has 2 and the manual does not tell which bytes the instance has then"
+    );
+    assert_eq!(
+        run("INVOKE V AS COBOLComp5 \"hash\" RETURNING L"),
+        "not supported: the method \"hash\" of intrinsic data, which INVOKE ... AS sends a message to, of COBOLComp5"
+    );
+    assert_eq!(run("INVOKE V AS C \"size\" RETURNING L"), "INVOKE ... AS takes an intrinsic class or a clone of one, but C is not one");
+    // AS OBJECT, which the general format has (HRLHLHPDF922IMG), no page of Object COBOL tells.
+    refused(&[&client("INVOKE C AS OBJECT \"size\" RETURNING L")], Dialect::MicroFocus, "not supported: INVOKE C AS OBJECT, of which the manual of Object COBOL tells nothing");
+    assert_eq!(
+        run("INVOKE cobolpicx \"newClass\" USING N RETURNING C\nINVOKE P AS C \"setValue\" USING X"),
+        "\"setValue\" reads 6 bytes, the size of the intrinsic, but X has 2, so it would read past its end"
+    );
 }
 
 #[test]
