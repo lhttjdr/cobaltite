@@ -546,10 +546,9 @@ them. The ✔ of the columns Syntax and Strict mode of the version table is give
 specifications in the output of the tests; until then those cells stay ◐. By the chapters of Enterprise Developer
 11.0 (628 diagrams, the same in Visual COBOL 11.0):
 
-1. The procedure division, the statements from `ALTER` to `XML` (108).
-2. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
+1. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
    declaratives and the rest).
-3. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+2. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
