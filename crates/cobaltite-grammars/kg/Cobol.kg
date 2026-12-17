@@ -1047,19 +1047,16 @@ def constraintsParagraph = %only(MF FUJITSU)
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
-# TODO: CLASS-ATTRIBUTES.
-
 def classAttributesParagraph = %only(MF FUJITSU)
     CLASS-ATTRIBUTES.
-    [attributeClause [.]]
+    # [MF] Clauses, as many as wanted, and a period after them (GUID-D063F048, GUID-7F66976D).
+    (attributeClause)* [.]
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
-# TODO: ASSEMBLY-ATTRIBUTES.
-
 def assemblyAttributesParagraph = %only(MF FUJITSU)
     ASSEMBLY-ATTRIBUTES.
-    [attributeClause [.]]
+    (attributeClause)* [.]                 # The same as CLASS-ATTRIBUTES.
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 

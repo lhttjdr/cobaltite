@@ -1,0 +1,21 @@
+id: GUID-37768407-623E-4FD9-A466-8D69480826D7
+page: GUID-5F4A8464-4619-4ADF-829B-23E23CFBF3C4 文, statement-block
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: METHOD-ID. M1.
+template: PROCEDURE DIVISION.
+template: {}
+template: END METHOD.
+template: END CLASS C1.
+note: the statements are drawn one above the other without a brace. dettach-statement is spelt so; it is DETACH (GUID-DA75663F).
+---
+{ accept-statement | add-statement | attach-statement | create-collection-statement
+| compute-statement | continue-statement | declare-statement | delete-collection-statement
+| dettach-statement | display-statement | divide-statement | evaluate-statement
+| exit-statement | goback-statement | if-statement | inspect-statement | invoke-statement
+| move-statement | multiply-statement | perform-statement | raise-statement
+| read-collection-statement | reset-collection-statement | rewrite-collection-statement
+| set-statement | sort-statement | string-statement | subtract-statement | sync-statement
+| try-statement | unstring-statement | write-collection-statement }
