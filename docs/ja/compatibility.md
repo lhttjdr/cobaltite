@@ -308,7 +308,7 @@ Micro Focus については、その Language Reference によります：
 
 次の行に続く定数は、72 桁目までのすべての空白を含みます。エディタが空白を取り除いたためにファイルにそれがない場合でも同様です。VARIABLE 形式では cobc 3.2 と同じく 250 桁目です。`REPLACING` と `REPLACE` は、IBM のマニュアルに従い、`D` がないものとしてデバッグ行の語を見つけます。GnuCOBOL 以外のすべての方言でも同様です：cobc 3.2 ではこれらの行は注記です。`cobaltite run` と `java` は、プログラムが `WITH DEBUGGING MODE` であればそれらを実行します。cobc では、この句はファイル内でその後に続くすべてのプログラムにも適用されます。`REPLACING` と `REPLACE` が比較する原文では、規格（4.2.1、分離符）と Micro Focus の言語リファレンスのとおり、ハイフンは分離符ではありません：`==AB1234==` は `AB1234-NAME` の中では一致しません。かっことコロンは分離符なので、Micro Focus の部分語置換の例のとおり、`==(TAG)==` のような仮原文は `(TAG)-WEEK` の中で一致します。
 
-`USE FOR DEBUGGING` を持つ節は、`--debugging` を付けた場合にだけ実行されます。GnuCOBOL の `COB_SET_DEBUG=1`、IBM の実行時オプション `DEBUG` に相当します。`DEBUG-ITEM` が持つ内容は規則 `debug-item` です。IBM のマニュアルは、`DEBUG-LINE` が行をどのように持つか、`DEBUG-CONTENTS` の長さがどれだけかを示していません。ここでは行を前ゼロ付きで入れ、`DEBUG-CONTENTS` には 30 文字を入れます。次の場合には cobc 3.2 の動作に従いません。誤りに違いないためです：
+`USE FOR DEBUGGING` を持つ節は、`--debugging` を付けた場合にだけ実行されます。GnuCOBOL の `COB_SET_DEBUG=1`、IBM の実行時オプション `DEBUG` に相当します。`cobaltite java` はこれらの節を省きます。Java にはそのようなスイッチがないためです。`DEBUG-ITEM` が持つ内容は規則 `debug-item` です。IBM のマニュアルは、`DEBUG-LINE` が行をどのように持つか、`DEBUG-CONTENTS` の長さがどれだけかを示していません。ここでは行を前ゼロ付きで入れ、`DEBUG-CONTENTS` には 30 文字を入れます。次の場合には cobc 3.2 の動作に従いません。誤りに違いないためです：
 
 - cobc では `LENGTH OF DEBUG-ITEM` が常に 86 で、ある項目について `DEBUG-CONTENTS` がそれより長い場合も同様です。
 - `DEBUG-SUB-1` から `DEBUG-SUB-3` と `DEBUG-NAME` の修飾語は、`PERFORM` の中の項目についても設定されます。cobc はそれらを省くか、前の文の添字を入れます。添字がない場合は空白で、`DISPLAY` はそれをそのまま空白として表示します。
@@ -862,12 +862,13 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | `SEQUENTIAL` と `LINE SEQUENTIAL` ファイル。複数のレコードレイアウトを持つものも | ✔ |
 | `OPTIONAL` ファイル | ✔ インタプリタと同じ状態で。存在しないディレクトリについても |
 | `WITH DEBUGGING MODE` のプログラムのデバッグ行 | ✔ |
+| `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません |
 | `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL について `READ PREVIOUS` と `UNLOCK` |
 | ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | ファイルのエラーの宣言部分：`USE AFTER ERROR` | ◐ `cobaltite run` と同じ。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものも。宣言部分が終わりに達する前に再び必要になることは、エラーの後に実行されている間にだけ見つかり、`PERFORM` が実行している間には見つからない |
 | `ALTER` | ✔ `cobaltite run` と同じ。独立セグメントでも同じで、規則の定めるところで新しくします |
-| `USE FOR DEBUGGING`、`USE BEFORE REPORTING`、`CLASS`、表の `SORT`、`SORT-RETURN`、報告書、レコードと異なる長さの `RECORD CONTAINS`、通信モジュール、Micro Focus の `SIGN"EBCDIC"` と `CHARSET"EBCDIC"` | ✘ |
+| `USE BEFORE REPORTING`、`CLASS`、表の `SORT`、`SORT-RETURN`、報告書、レコードと異なる長さの `RECORD CONTAINS`、通信モジュール、Micro Focus の `SIGN"EBCDIC"` と `CHARSET"EBCDIC"` | ✘ |
 | スイッチ | ✔ 初期値は `cobaltite java --switches` が与え、すべてのプログラムがクラス `CobolSwitches` のスイッチを共有する |
 | `LINAGE`、`LINAGE-COUNTER`、`END-OF-PAGE` 付きの `WRITE` | ✔ ページは `cobaltite run` と同じ。ただし外側のプログラムのファイルの `LINAGE-COUNTER` は不可 |
 | `EXTERNAL` のデータとファイル | ✔ `cobaltite run` と同じく、すべてのプログラムが共有する。一緒に翻訳するすべてのプログラムで、`EXTERNAL` ファイルの記述、`FILE STATUS` の有無、`ADVANCING` の有無が同じでなければならない |

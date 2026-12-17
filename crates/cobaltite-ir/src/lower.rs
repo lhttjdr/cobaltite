@@ -114,6 +114,8 @@ pub(crate) struct Lowerer<'a> {
     pub debugging: Option<Rc<crate::debugging::Debugging>>,
     /// The sections with USE FOR DEBUGGING.
     pub debug_sections: HashSet<ProcedureId>,
+    /// Whether these sections can be run: see [`lower_debugging`].
+    pub debugs: bool,
     /// Whether what is lowered is in one of these, or in another declarative.
     pub is_debugging: bool,
     pub is_declarative: bool,
@@ -161,6 +163,13 @@ pub(crate) struct Lowerer<'a> {
 
 /// Makes programs from those of the model: one for each, in the same order.
 pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Program>, Vec<Error>> {
+    lower_debugging(model, options, true)
+}
+
+/// As [`lower`], but if `debugs` is false, sections with USE FOR DEBUGGING are left out, as
+/// if the debugging switch is never on when the program runs: they are comments, and nothing
+/// is done for them after the statements.
+pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let addressed = crate::pointers::addressed(model);
     let known = |rules: &sem::Rules| match rules.run.for_programs() {
@@ -192,7 +201,7 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
         let mut lowerer = None;
         // What the runtime makes of constants, as the values of items, is in the characters of the program.
         let charset = if model.programs[id].settings.rules.storage.ebcdic == Some(true) { Charset::Ebcdic } else { Charset::Ascii };
-        let lowered = charset::within(charset, || program(model, id, options.utf8, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
+        let lowered = charset::within(charset, || program(model, id, options.utf8, debugs, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
         let node = &model.programs[id].node;
         let lowered = match lowered {
             // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC (HRCDRHCDIR4I).
@@ -239,6 +248,7 @@ fn program<'a>(
     model: &'a sem::Model,
     id: sem::ProgramId,
     utf8: bool,
+    debugs: bool,
     (rules, unknown): (Rules, &'a Unknown),
     outer: Outer<'a>,
     whenever: Option<&HashMap<*const Tree, crate::sql::Whenever>>,
@@ -321,6 +331,7 @@ fn program<'a>(
         altered: HashSet::new(),
         debugging: None,
         debug_sections: HashSet::new(),
+        debugs,
         is_debugging: false,
         is_declarative: false,
         mentions: None,

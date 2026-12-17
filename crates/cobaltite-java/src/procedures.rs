@@ -64,6 +64,11 @@ impl Translator<'_> {
         // After all others: control does not come to them from those.
         self.first_declarative = self.units.len();
         for d in division.child_named("declaratives").iter().flat_map(|d| d.children_named("declarativeSection")) {
+            // USE FOR DEBUGGING is only for the switch for debugging, which Java does not have.
+            if is_for_debugging(&d) {
+                self.note("USE FOR DEBUGGING is left out: Java executes the program as `cobaltite run` does without --debugging".into());
+                continue;
+            }
             let id = self.program.procedures.iter().position(|p| Rc::ptr_eq(&p.node, &d));
             self.add_unit(id, &d);
         }
@@ -89,7 +94,9 @@ impl Translator<'_> {
             self.units[i].method = if i == 0 { "start".into() } else { self.fields.methods.add(&camel(&method)) };
             self.units[i].constant = names.add(&constant(&name));
         }
-        for s in performing(&division) {
+        // Those in sections for debugging, which are left out, are never executed.
+        let debugging: Vec<Rc<Tree>> = division.child_named("declaratives").iter().flat_map(|d| d.children_named("declarativeSection")).filter(is_for_debugging).flat_map(|d| performing(&d)).collect();
+        for s in performing(&division).into_iter().filter(|s| !debugging.iter().any(|d| Rc::ptr_eq(d, s))) {
             match self.performed_by(&s) {
                 Ok(range) => self.performed.extend(range),
                 Err(e) => self.fail(e),
@@ -746,4 +753,10 @@ impl Flow {
             jumps: self.jumps || other.jumps,
         }
     }
+}
+
+/// Whether a section of the DECLARATIVES is for USE FOR DEBUGGING.
+fn is_for_debugging(d: &Rc<Tree>) -> bool {
+    let using = d.child_named("sentence").and_then(|s| s.descendant(&["statement", "useStatement"]));
+    using.as_ref().and_then(|u| crate::syntax::nodes(u).into_iter().next()).is_some_and(|c| c.is_node_named("debugDeclarative"))
 }
