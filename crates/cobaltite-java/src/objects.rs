@@ -130,16 +130,26 @@ impl<'a> Translator<'a> {
     }
 
     /// The WORKING-STORAGE of a method, which all its invocations share (OOCTRL(-W)): a static
-    /// field of its class, as each invocation is an object of it.
+    /// field of its class, as each invocation is an object of it. The same for that of an object
+    /// or class object with -W, which all its objects share (`ir::Program::shared`).
     pub(crate) fn is_shared_by_invocations(&mut self, item: cobaltite_semantics::ItemId) -> bool {
         let i = &self.program.items[item];
-        let is_shared = matches!(self.ir.unit, ir::Unit::Method(_)) && self.program.has(item) && i.parent.is_none() && i.section == Section::WorkingStorage;
+        let is_object_data = self.is_shared_by_objects(item);
+        let is_shared = (matches!(self.ir.unit, ir::Unit::Method(_)) || is_object_data) && self.program.has(item) && i.parent.is_none() && i.section == Section::WorkingStorage;
         if is_shared && (i.is_group() || self.fields.areas.at(item).is_some()) {
             let name = i.name.clone().unwrap_or_else(|| "FILLER".into());
-            let text = format!("not supported in Java: {name}, a group in the WORKING-STORAGE of a method, which all its invocations share");
+            let whose = if is_object_data { "an object or class object, which all its objects" } else { "a method, which all its invocations" };
+            let text = format!("not supported in Java: {name}, a group in the WORKING-STORAGE of {whose} share");
             self.fail(Error { position: crate::syntax::position(&i.node), text });
         }
         is_shared
+    }
+
+    /// [MF] The WORKING-STORAGE of an object or class object with OOCTRL(-W), which all its objects
+    /// share (`ir::Program::shared`), not that of its Object-Storage Section, which is in
+    /// `Section::WorkingStorage` too.
+    pub(crate) fn is_shared_by_objects(&self, item: cobaltite_semantics::ItemId) -> bool {
+        matches!(self.ir.unit, ir::Unit::Object | ir::Unit::Factory) && !self.ir.shared.is_empty() && self.program.items[item].node.ancestor("workingStorageSection").is_some()
     }
 
     /// Whether another class inherits the data of this CLASS-OBJECT or OBJECT paragraph WITH DATA.
@@ -469,9 +479,14 @@ impl<'a> Translator<'a> {
                     let n = Num::new(format!("({given} ? 1 : 0)"), PRIMARY, Type::Int, 2, 0, false);
                     ("Boolean", self.stored_any(n, to, false)?)
                 }
-                "Cobol.Objects.GIVES_INTEGER" | "Cobol.Objects.GIVES_WHOLE" => {
+                "Cobol.Objects.GIVES_INTEGER" => {
                     let n = Num::new(given.clone(), PRIMARY, Type::Int, i32::MAX as u128 + 1, 0, true);
                     ("Integer", self.stored_any(n, to, false)?)
+                }
+                // [MF] PIC 9(9) COMP-5, whose numbers up to 4294967295 come as a Long.
+                "Cobol.Objects.GIVES_WHOLE" => {
+                    let n = Num::new(format!("{given}.longValue()"), PRIMARY, Type::Long, u32::MAX as u128 + 1, 0, true);
+                    ("java.lang.Number", self.stored_any(n, to, false)?)
                 }
                 // An address, which a pointer of four bytes has room for only if it is small.
                 "Cobol.Objects.GIVES_POINTER" => match to.size < 8 {
@@ -631,7 +646,8 @@ impl<'a> Translator<'a> {
     }
 
     /// For "copy" of the class library: `copyData` copies the fields of the OBJECT paragraph into
-    /// another object, those of the class whose data it inherits WITH DATA first.
+    /// another object, those of the class whose data it inherits WITH DATA first. Not those which all
+    /// its objects share.
     pub(crate) fn copy_method(&self, out: &mut Vec<String>) {
         if !matches!(self.ir.unit, ir::Unit::Object) {
             return;
@@ -642,7 +658,7 @@ impl<'a> Translator<'a> {
         let mut cannot = None;
         for (item, _) in &self.fields.records {
             let i = &p.items[*item];
-            let Some(name) = self.fields.names.get(item).filter(|_| p.has(*item) && !self.inherited.contains(item)) else { continue };
+            let Some(name) = self.fields.names.get(item).filter(|_| p.has(*item) && !self.inherited.contains(item) && !self.is_shared_by_objects(*item)) else { continue };
             let is_alone = i.children.is_empty() && i.occurs.is_none() && i.redefines.is_none() && self.fields.areas.at(*item).is_none();
             if !is_alone || self.fields.hidden.contains(item) {
                 cannot = Some(i.name.clone().unwrap_or_else(|| "FILLER".into()));

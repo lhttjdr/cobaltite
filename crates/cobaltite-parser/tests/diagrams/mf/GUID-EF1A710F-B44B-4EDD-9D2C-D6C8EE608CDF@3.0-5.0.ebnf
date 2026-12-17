@@ -8,8 +8,6 @@ image: 5.0 | HRLHLHPDF309IMG
 place: working-storage
 template: 01 X1 PIC X(4).
 template: {}.
-known: 88 CN1 VALUE "LIT2" WHEN SET TO FALSE "LIT4" | FLAG"ENTCOBOL" flagged | FLAG does not go by the level: it has the icons of 6.0 to 11.0, which add ENT (GUID-EF1A710F)
-known: 88 CN1 VALUE "LIT2" WHEN SET TO FALSE IS "LIT4" | FLAG"ENTCOBOL" flagged | the same
 ---
 88 condition-name { VALUE [ IS ] | VALUES [ ARE ] } { literal-2 [ { THROUGH | THRU } literal-3 ] } ...
   <ISO2002 MF: [ WHEN SET TO FALSE [ IS ] literal-4 ]>
