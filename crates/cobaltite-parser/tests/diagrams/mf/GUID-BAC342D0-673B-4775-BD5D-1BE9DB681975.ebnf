@@ -1,0 +1,9 @@
+id: GUID-BAC342D0-673B-4775-BD5D-1BE9DB681975
+page: HRLHLHCLANU045F001 修飾, format 1
+versions: 9.0
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 DN2. 05 DN1 PIC X. 88 CN1 VALUE "A".
+note: format 1 of 9.0, in place of HRLHLHCLAN20IMG: each IN or OF data-name-2 in a bracket of its own, repeated, and report-name-1 as well as file-name-1 last.
+---
+{ data-name-1 | condition-name-1 } [ [ { IN | OF } data-name-2 ] ... [ { IN | OF } { report-name-1 | file-name-1 } ] ]

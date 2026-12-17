@@ -1,0 +1,30 @@
+id: GUID-0A827FF0-2AF0-49C4-94FF-2F4F5A6BC94B
+page: GUID-A20DC585-B6AE-47FF-9F36-E6864B6F19D2 PERFORM 文 (JVM COBOL), perform-statement
+versions: 9.0
+place: procedure
+icons: NET JVM | the page has no line of icons; the mark of GUID-FF194F09 (PERFORM of the COBOL language reference) before format 3, VARYING through a collection
+note: the page has no line of icons; its context is 手続き部, 文. The image of 9.0, in place of GUID-79A3B97F: AUTO local-name and a string literal after THROUGH in the first VARYING, KEY or VALUE once each, VARYING ... FROM ... BY ... UNTIL with a condition or EXIT, and USING with an identifier, one or more local names with types and values, or AUTO.
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | VARYING ... FROM ... BY ... UNTIL with a name of the program is the inline PERFORM of ANS85 (GUID-FF194F09, format 2), which only FLAG"ANS74" reports; UNTIL EXIT, boxed MF in lrpdfb15, the grammar does not flag either (lrpdfb15)
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL EXIT DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+---
+PERFORM
+  [ { VARYING { identifier | local-name AS type-specifier | AUTO local-name } { THROUGH | THRU } { identifier | string-literal }
+    | VARYING { KEY { identifier | local-name AS type-specifier } | VALUE { identifier | local-name AS type-specifier } }
+        { THROUGH | THRU } identifier
+    | VARYING local-name [ AS type-specifier ] FROM identifier-1 BY identifier-2 UNTIL { conditional-expression | EXIT }
+    | USING { identifier | { local-name AS type-specifier "=" expression } ... | AUTO local-name "=" expression } } ]
+  imperative-statement
+  END-PERFORM
