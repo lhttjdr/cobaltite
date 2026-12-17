@@ -512,8 +512,8 @@ pub const DIALECTS: &[Dialect] = &[
     // has products stands for the latest of them (see MF_LEVELS).
     versioned("MF", "Micro Focus", &[
         "1", "2", "3", "4", "5", "6", "7", "8", "9", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP1",
-        "SX4.0SP2", "NE5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0", "6.0",
-        "7.0", "8.0", "9.0", "10.0", "11.0",
+        "SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0",
+        "6.0", "7.0", "8.0", "9.0", "10.0", "11.0",
     ]),
     dialect("GC", "GnuCOBOL"),
     dialect("ACU", "ACUCOBOL-GT"),
@@ -547,6 +547,8 @@ const MF_VERSIONS: &[(&str, &str, &str)] = &[
     // Without INTRINSIC, which Net Express 5.0 and 5.1 WrapPack 1 reserve at level 12.
     ("SX4.0SP2", "SX4.0SP2", "Server Express 4.0 SP2"),
     ("NE5.0", "NE5.0", "Net Express 5.0"),
+    // The same table (lhares01 of Server Express 5.0 on supportline, by the Wayback Machine).
+    ("SX5.0", "NE5.0", "Server Express 5.0"),
     ("NE5.1", "NE5.0", "Net Express 5.1"),
     // 2.1, 2.2 and 2.2 Update 1 have the same tables; so have 2.2 Update 2 and 2.3, whose table
     // of context-sensitive words has ELEMENT, NAME and NONNUMERIC in place of ATTRIBUTE.

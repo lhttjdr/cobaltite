@@ -30,6 +30,13 @@ fn objections(source: &str, dialect: &str) -> Vec<String> {
     r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect()
 }
 
+/// Whether a statement was skipped: no rule took it, so it is its verb and what follows, as
+/// `cobaltite` reports skipped text.
+fn skipped_statement(tree: &Rc<Tree>) -> bool {
+    (tree.is_node_named("statement") && tree.children().iter().any(|c| c.is_node_named("verb")))
+        || tree.children().iter().any(skipped_statement)
+}
+
 /// The same, parsed as the command line and the backend do: with the dialect too, whose names are
 /// names and whose NOTE starts a comment (`ParserConfig::dialect`).
 fn objections_as_the_dialect(source: &str, dialect: &str) -> Vec<String> {
@@ -180,7 +187,7 @@ fn lists_of_reserved_words() {
 
 /// Each version of Micro Focus reserves the words of the table of its product (`lrares` of
 /// Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1; `lhares01`
-/// of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1 and SP2; HRLHLHARES01U005 and
+/// of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0; HRLHLHARES01U005 and
 /// HRLHLHARES04 of 2.1 to 11.0) up to its level (HRCDRHCDIR4E). Levels 1 to 9 take the table of
 /// Object COBOL 4.1; 13 and 14 that of Net Express 5.0, which is the same as the table of REUZE Developer
 /// 6.0d (lhares01, with levels up to MF14 and no word of 13 or 14); 15 that of Enterprise Developer 2.1,
@@ -189,7 +196,7 @@ fn lists_of_reserved_words() {
 fn micro_focus_versions_of_reserved_words() {
     let all: Vec<Dialect> = Dialect::from_name("MF").unwrap().all_versions().collect();
     let names: Vec<&str> = all.iter().map(|d| d.version.unwrap()).collect();
-    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0");
+    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0");
     // The versions which reserve the word, with these directives from outside.
     let which = |word: &str, outside: &[&str]| {
         let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
@@ -210,14 +217,14 @@ fn micro_focus_versions_of_reserved_words() {
     // Express 2.0 and 2.2 SP1, whose tables are otherwise those of Net Express 3.0, nor Net Express
     // 5.0, 5.1 and Server Express 4.0 SP2, nor 2.1 on.
     assert_eq!(which("FORMAT", &[]), format!("{} NE3.0 NE4.0 SX4.0SP1", span("7", "OC4.1")));
-    // INTRINSIC (MF12): Net Express 5.0 and 5.1 WrapPack 1; not Server Express 4.0 SP2, whose
+    // INTRINSIC (MF12): Net Express 5.0 and 5.1 WrapPack 1 and Server Express 5.0; not Server Express 4.0 SP2, whose
     // table differs from theirs only in it, nor 2.1 on; 13 and 14 by the table of REUZE Developer 6.0d.
-    assert_eq!(which("INTRINSIC", &[]), "NE5.0 NE5.1 13 14");
+    assert_eq!(which("INTRINSIC", &[]), "NE5.0 SX5.0 NE5.1 13 14");
     // The words of screens: Object COBOL 4.1 (MF3), Server Express 4.0 SP2 and Net Express 5.0;
     // Net Express 3.0 to 4.0 have them only in their syntax, 2.1 to 5.0 as context-sensitive.
-    assert_eq!(which("AUTO", &[]), format!("{} SX4.0SP2 NE5.0 NE5.1 13 14", span("3", "OC4.1")));
+    assert_eq!(which("AUTO", &[]), format!("{} SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14", span("3", "OC4.1")));
     // RECURSIVE (MF12): Net Express 4.0 to 5.1 and Server Express 4.0 SP1 and SP2, not 2.1 on.
-    assert_eq!(which("RECURSIVE", &[]), "NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 NE5.1 13 14");
+    assert_eq!(which("RECURSIVE", &[]), "NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14");
     // FIXED (MF3): all tables but that of 9.0, which has it only as context-sensitive (HRLHLHARES04).
     assert_eq!(which("FIXED", &[]), format!("{} 8.0 10.0 11.0", span("3", "7.0")));
     // POINTER-32 (MF22): 8.0 on.
@@ -259,7 +266,7 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE3.0", "11.0"));
     // SIGNED (MF12) is reserved by Server Express 4.0 SP2 and Net Express 5.0 (`lhares01`) and at 13 and 14
     // (that of REUZE Developer 6.0d), and context-sensitive from 2.1 on (HRLHLHARES04).
-    assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 NE5.1 13 14");
+    assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14");
     // Only reserved in some contexts.
     for word in ["ELEMENT", "INITIALIZED", "UNBOUNDED"] {
         assert_eq!(which(word, &[]), "", "{word}");
@@ -3164,6 +3171,24 @@ fn micro_focus_by_the_jvm_cobol_reference() {
         assert!(r.valid, "{source}\n{:?}", r.errors);
         assert_eq!(objections(source, "MF"), [""; 0], "{source}");
     };
+    // What only Enterprise Developer 9.0 has: taken by 9.0 (level 22), reported by 10.0 and 11.0
+    // (levels 23 and 24), whose books have none of these diagrams nor the pages GUID-5F718DAC,
+    // GUID-7241BE36 and GUID-B798A606 on parameterized sections.
+    let only_9 = |source: &str| {
+        for dialect in ["MF:9.0", "MF:22"] {
+            let r = parse(source, dialect);
+            assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
+            assert_eq!(objections(source, dialect), [""; 0], "{dialect}: {source}");
+            assert!(!r.tree.as_ref().is_some_and(skipped_statement), "{dialect} skips: {source}");
+        }
+        // Reported: objected to, or skipped as a statement which no rule takes.
+        for dialect in ["MF:10.0", "MF:11.0", "MF"] {
+            let r = parse(source, dialect);
+            assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
+            let skipped = r.tree.as_ref().is_some_and(skipped_statement);
+            assert!(!r.warnings.is_empty() || skipped, "{dialect}: {source}");
+        }
+    };
     let class = |members: &str| format!("CLASS-ID C1.\n01 F1 STRING.\n{members}\nEND CLASS C1.\n");
     let method = |data: &str, statements: &str| {
         class(&format!("METHOD-ID M1.\nLOCAL-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statements}\nGOBACK.\nEND METHOD."))
@@ -3210,7 +3235,7 @@ fn micro_focus_by_the_jvm_cobol_reference() {
         "PERFORM USING AUTO Z = NEW C1()\nCONTINUE\nEND-PERFORM",
         "SET S TO S & \"a\"",
     ] {
-        ok(&method(locals, statement));
+        if statement.starts_with("SET") { ok(&method(locals, statement)) } else { only_9(&method(locals, statement)) }
     }
     // A section called as a function, with BY phrases (GUID-507DB86F of Enterprise Developer 9.0);
     // COMPUTE of boolean items (format 2 of HRLHLHPDF809).
@@ -3221,8 +3246,13 @@ fn micro_focus_by_the_jvm_cobol_reference() {
              ADD P1 P2 GIVING R.\n"
         )
     };
-    ok(&program("01 N BINARY-LONG.", "COMPUTE N = ADDS(BY VALUE 1 BY VALUE 2)."));
-    ok(&program("01 B1 PIC 1(8). 01 B2 PIC 1(8).", "COMPUTE B1 = B1 B-AND B2."));
+    only_9(&program("01 N BINARY-LONG.", "COMPUTE N = ADDS(BY VALUE 1 BY VALUE 2)."));
+    // A parameterized section which PERFORM gives arguments (format 4 of GUID-FF194F09 of 9.0).
+    only_9(&program("01 N BINARY-LONG.", "PERFORM ADDS(1 2) RETURNING N."));
+    // The header of the section ADDS is of 9.0 alone, so COMPUTE is tried with 9.0 there.
+    let compute = program("01 B1 PIC 1(8). 01 B2 PIC 1(8).", "COMPUTE B1 = B1 B-AND B2.");
+    assert!(parse(&compute, "MF:9.0").valid);
+    assert_eq!(objections(&compute, "MF:9.0"), [""; 0]);
 }
 
 /// The diagrams of Visual COBOL 11.0 which are not under a heading 一般形式 (the sixth batch).
