@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{check_groups_by, translated_together};
+use common::{check_groups_by, java_failures, translated_together};
 use cobaltite_semantics::Dialect;
 
 /// A program of the tests of `cobaltite compile`, in free format, as the tests parse it.
@@ -64,6 +64,23 @@ fn characters() {
 #[test]
 fn collections() {
     check("oo-collections", fixture("oo-collections-mf"));
+}
+
+/// Callback and entryCallback of the class library, which store a receiver, a message and the
+/// addresses of the parameters of "new", which come before those of "invoke" (clcalb05, clcalb06),
+/// and call an entry-point (clentr08, clentr09); "register" of the ExceptionManager, whose
+/// Callback for an object or a class object handles "raiseException" (clexpt06, 20.2.2, 20.2.3).
+#[test]
+fn callbacks() {
+    check("oo-callbacks", fixture("oo-callbacks-mf"));
+}
+
+/// SortedCollection of the class library, by "lessThanOrEqual" of its elements and by a method of
+/// "setSortMethod" which gives back 1 or 0 in PIC X COMP-5 (opfwcl, rhclex05), "addNoSort" and
+/// "reSort" (clsrtd03, clsrtd0a), and intrinsic data in ascending order.
+#[test]
+fn sorted_collection() {
+    check("oo-sorted", fixture("oo-sorted-mf"));
 }
 
 /// "className" (clbase06) and "description" (clbase0j) of Base, "Name" (clbeha0i), "respondsTo"
@@ -354,12 +371,6 @@ fn refusals() {
     let group = shared_data("       01 W.\n         05 W1 PIC 9.", "ADD 1 TO W1");
     let errors = refused(&group);
     assert!(errors.iter().any(|e| e.contains("W, a group in the WORKING-STORAGE of a method, which all its invocations share")), "{errors:?}");
-    // Of the class library SortedCollection (clsrtd00), which can sort with a method written in
-    // COBOL, is not translated.
-    let library = ZOO.replace("INVOKE A \"speak\"", "INVOKE SortedCollection \"ofReferences\" USING H RETURNING A")
-        .replace("Dog IS CLASS \"dog\".\n       DATA", "Dog IS CLASS \"dog\"\n           SortedCollection IS CLASS \"srtdclln\".\n       DATA");
-    let errors = refused(&library);
-    assert!(errors.iter().any(|e| e.contains("INVOKE of srtdclln, a class of the class library")), "{errors:?}");
 }
 
 const FACTORIAL: &str = "       IDENTIFICATION DIVISION.
@@ -481,4 +492,220 @@ fn unregistered_class_extension() {
 fn class_extension_with_data() {
     let sources = [fixture("oo-with-data-mf"), with_data("account"), with_data("savings"), with_data("extra")];
     check_groups_by("oo-extension-with-data", &[sources.to_vec()], &[], Dialect::MicroFocus);
+}
+
+/// A method of the OBJECT paragraph of a class, in free format.
+fn mf_method(name: &str, data: &str, header: &str, statements: &str) -> String {
+    format!("METHOD-ID. \"{name}\".\n{data}\nPROCEDURE DIVISION{header}.\n{statements}\n    EXIT METHOD.\nEND METHOD \"{name}\".\n")
+}
+
+/// A class which inherits from Base, with these methods of its objects.
+fn mf_class(name: &str, file: &str, storage: &str, methods: &[String]) -> String {
+    format!(
+        "CLASS-ID. {name} INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {name} IS CLASS \"{file}\"\n    Base IS CLASS \"base\".\n\
+         OBJECT.\n{storage}{}END OBJECT.\nEND CLASS {name}.\n",
+        methods.concat()
+    )
+}
+
+/// Runs, each in a program of its own, compared with the interpreter: what each displays, and
+/// that it fails where that does.
+fn check_runs(what: &str, client: impl Fn(&str, &str) -> String, others: &[String], runs: &[&str]) {
+    let groups: Vec<Vec<String>> = runs
+        .iter()
+        .enumerate()
+        .map(|(n, statements)| std::iter::once(client(&format!("Run{n}"), statements)).chain(others.iter().cloned()).collect())
+        .collect();
+    check_groups_by(what, &groups, &[], Dialect::MicroFocus);
+}
+
+/// A Callback stores the receiver, the message and the addresses of the parameters of "new",
+/// which come before those of "invoke" (clcalb05, clcalb06); an entryCallback calls an entry-point
+/// (clentr08, clentr09), with at most three parameters, and "new" with at most six after the name;
+/// "invoke" of a Callback with more than nine parameters raises an exception. Those which the
+/// interpreter does not execute fail.
+#[test]
+fn callbacks_as_in_the_interpreter() {
+    let greeter = mf_class(
+        "Greeter",
+        "greeter",
+        "",
+        &[
+            mf_method(
+                "pair",
+                "LINKAGE SECTION.\n01 P OBJECT REFERENCE.\n01 Q OBJECT REFERENCE.\n01 R OBJECT REFERENCE.",
+                " USING P Q RETURNING R",
+                "IF P = Q DISPLAY \"same\" ELSE DISPLAY \"other\" END-IF\nSET R TO Q",
+            ),
+            mf_method("check", "LOCAL-STORAGE SECTION.\n01 F PIC 99 COMP-5.\nLINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "INVOKE L \"active\" RETURNING F\nDISPLAY F"),
+        ],
+    );
+    let show = "PROGRAM-ID. show.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L1 OBJECT REFERENCE.\n01 L2 OBJECT REFERENCE.\n\
+                PROCEDURE DIVISION USING L1 L2.\n    IF L1 = L2 DISPLAY \"show same\" ELSE DISPLAY \"show other\" END-IF\n    GOBACK.\nEND PROGRAM show.\n";
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\"\n    \
+             Callback IS CLASS \"callback\"\n    entryCallback IS CLASS \"entrycll\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 Q OBJECT REFERENCE.\n\
+             01 C OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n01 F PIC 99 COMP-5.\n01 M PIC X(81).\n\
+             01 N PIC 9(9) COMP-5.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let all = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"pair\" P RETURNING C\nSET P TO G\n\
+               INVOKE C \"invoke\" USING G RETURNING R\nIF R = G DISPLAY \"back\" END-IF\n\
+               INVOKE C \"invoke\" USING Q RETURNING R\nIF R = NULL DISPLAY \"null\" END-IF\n\
+               INVOKE C \"getMessage\" RETURNING M\nDISPLAY \"[\" M(1:6) \"]\"\n\
+               INVOKE C \"getReceiver\" RETURNING R\nIF R = G DISPLAY \"receiver\" END-IF\n\
+               MOVE 1 TO N\nINVOKE C \"getParameter\" USING N RETURNING R\nIF R = G DISPLAY \"parameter\" END-IF\n\
+               INVOKE Callback \"new\" USING G \"PAIR\" RETURNING Q\nINVOKE C \"equal\" USING Q RETURNING F\nDISPLAY F\n\
+               INVOKE C \"active\" RETURNING F\nDISPLAY F\n\
+               INVOKE Callback \"new\" USING G \"check\" RETURNING Q\nINVOKE Q \"invoke\" USING Q\n\
+               INVOKE entryCallback \"new\" USING \"show\" P RETURNING E\nINVOKE E \"invoke\" USING G\nINVOKE E \"invoke\" USING E\n\
+               INVOKE C \"finalize\" RETURNING C\nIF C = NULL DISPLAY \"gone\" END-IF\n\
+               INVOKE E \"invoke\" USING G G G G";
+    let runs = [
+        all,
+        "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"pair\" RETURNING C\nINVOKE C \"invoke\" USING G G G G G G G G G G RETURNING R",
+        "INVOKE entryCallback \"new\" USING \"show\" P P P P P P P RETURNING E",
+        "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"hello\" RETURNING C\nINVOKE C \"invoke\"",
+        "INVOKE Callback \"new\" USING P \"pair\" RETURNING C",
+        "INVOKE entryCallback \"new\" USING \"abcdefghijklmnopqrstuvwxyz12345\" RETURNING E",
+        "INVOKE entryCallback \"new\" USING \"none\" RETURNING E\nINVOKE E \"invoke\"",
+        "INVOKE entryCallback \"new\" USING \"show\" RETURNING E\nINVOKE E \"description\" RETURNING M",
+    ];
+    check_runs("oo-callbacks-interp", client, &[greeter, show.to_string()], &runs);
+}
+
+/// "register" of the ExceptionManager stores a Callback for an object or a class object, which
+/// the exception handler of "raiseException" is then (clexpt06, 20.2.2, 20.2.3), and "cancel"
+/// takes it away; without one, the run ends. Those which the interpreter does not execute fail.
+#[test]
+fn exception_manager_as_in_the_interpreter() {
+    let number = "LOCAL-STORAGE SECTION.\n01 Num PIC X(4) COMP-5.\nLINKAGE SECTION.\n01 R OBJECT REFERENCE.\n01 T OBJECT REFERENCE.";
+    let greeter = mf_class(
+        "Greeter",
+        "greeter",
+        "",
+        &[
+            mf_method("fail", number, " RETURNING R", "MOVE 7 TO Num\nINVOKE SELF \"raiseException\" USING Num RETURNING R\nDISPLAY \"after\""),
+            mf_method("failText", number, " USING T RETURNING R", "MOVE 8 TO Num\nINVOKE SELF \"raiseExceptionWithTextCollection\" USING Num T RETURNING R"),
+            mf_method(
+                "onError",
+                "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 R OBJECT REFERENCE.",
+                " USING O N RETURNING R",
+                "DISPLAY \"error \" N\nSET R TO O",
+            ),
+            mf_method(
+                "onText",
+                "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 T OBJECT REFERENCE.\n01 R OBJECT REFERENCE.",
+                " USING O N T RETURNING R",
+                "DISPLAY \"text \" N\nIF T = NULL DISPLAY \"no text\" END-IF\nSET R TO NULL",
+            ),
+        ],
+    );
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\"\n    \
+             Callback IS CLASS \"callback\"\n    CharacterArray IS CLASS \"chararry\"\n    ExceptionManager IS CLASS \"exptnmgr\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 Q OBJECT REFERENCE.\n\
+             01 C OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 F PIC 99 COMP-5.\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let all = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Greeter \"new\" RETURNING P\n\
+               INVOKE Callback \"new\" USING G \"onError\" RETURNING C\nINVOKE ExceptionManager \"register\" USING G C\n\
+               INVOKE G \"fail\" RETURNING R\nIF R = G DISPLAY \"returned\" END-IF\n\
+               INVOKE Callback \"new\" USING G \"onText\" RETURNING E\nSET Q TO Greeter\nINVOKE ExceptionManager \"register\" USING Q E\n\
+               SET R TO G\nINVOKE P \"failText\" USING T RETURNING R\nIF R = NULL DISPLAY \"null\" END-IF\n\
+               INVOKE ExceptionManager \"cancel\" USING G RETURNING F\nDISPLAY F\nINVOKE ExceptionManager \"cancel\" USING G RETURNING F\nDISPLAY F\n\
+               INVOKE ExceptionManager \"cancel\" USING Q RETURNING F\nINVOKE G \"fail\" RETURNING R";
+    let runs = [
+        all,
+        "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"onError\" RETURNING C\n\
+         INVOKE ExceptionManager \"register\" USING G C\nINVOKE ExceptionManager \"register\" USING G C",
+        "SET G TO CharacterArray\nINVOKE ExceptionManager \"register\" USING G C",
+        "INVOKE ExceptionManager \"queryMessageFile\" USING \"mylibf\" \"err-file\" RETURNING F",
+    ];
+    check_runs("oo-exceptions-interp", client, &[greeter], &runs);
+}
+
+/// SortedCollection: "The default sort method of a SortedCollection instance sends the
+/// "lessThanOrEqual" message" to its elements of objects, and the method of "setSortMethod" gets
+/// two elements and gives back 1 if the first comes first, 0 if not, in PIC X COMP-5 (opfwcl,
+/// rhclex05); "addNoSort", then "reSort" (clsrtd03, clsrtd0a); intrinsic data in ascending order.
+/// Equal elements, of which no page tells which comes first, characters, "atPut", which
+/// SortedCollections should not implement, any method between "addNoSort" and "reSort" (clsrtd03),
+/// and "setSortMethod" of one with elements (clsrtd0c) fail.
+#[test]
+fn sorted_collection_as_in_the_interpreter() {
+    let item = mf_class(
+        "Item",
+        "item",
+        "OBJECT-STORAGE SECTION.\n01 Key PIC 9(4) VALUE 0.\n",
+        &[
+            mf_method("setKey", "LINKAGE SECTION.\n01 L PIC 9(4).", " USING L", "MOVE L TO Key"),
+            mf_method("key", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "MOVE Key TO L"),
+            mf_method("show", "", "", "DISPLAY Key"),
+            mf_method(
+                "lessThanOrEqual",
+                "LOCAL-STORAGE SECTION.\n01 K PIC 9(4).\nLINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC X COMP-5.",
+                " USING O RETURNING R",
+                "INVOKE O \"key\" RETURNING K\nIF Key <= K MOVE 1 TO R ELSE MOVE 0 TO R END-IF",
+            ),
+        ],
+    );
+    let sorter = mf_class(
+        "Sorter",
+        "sorter",
+        "",
+        &[mf_method(
+            "down",
+            "LOCAL-STORAGE SECTION.\n01 K1 PIC 9(4).\n01 K2 PIC 9(4).\nLINKAGE SECTION.\n01 E1 OBJECT REFERENCE.\n01 E2 OBJECT REFERENCE.\n01 R PIC X COMP-5.",
+            " USING E1 E2 RETURNING R",
+            "INVOKE E1 \"key\" RETURNING K1\nINVOKE E2 \"key\" RETURNING K2\nIF K1 > K2 MOVE 1 TO R ELSE MOVE 0 TO R END-IF",
+        )],
+    );
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Item IS CLASS \"item\"\n    Sorter IS CLASS \"sorter\"\n    \
+             SortedCollection IS CLASS \"srtdclln\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n\
+             01 I PIC S9(9) COMP-5 VALUE 4.\n01 L PIC S9(9) COMP-5.\n01 N PIC S9(9) COMP-5.\n01 K PIC 9(4).\n01 C PIC X.\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let add = |how: &str, keys: &[u32]| -> String { keys.iter().map(|k| format!("INVOKE Item \"new\" RETURNING A\nMOVE {k} TO K\nINVOKE A \"setKey\" USING K\nINVOKE D \"{how}\" USING A\n")).collect() };
+    let show = "INVOKE D \"size\" RETURNING N\nPERFORM VARYING L FROM 1 BY 1 UNTIL L > N\n    INVOKE D \"at\" USING L RETURNING A\n    INVOKE A \"show\"\nEND-PERFORM";
+    let make = "INVOKE SortedCollection \"ofReferences\" USING I RETURNING D\n";
+    let by_down = "INVOKE Sorter \"new\" RETURNING S\nINVOKE D \"setSortMethod\" USING S \"down\"\n";
+    let runs = [
+        format!("{make}{}{show}", add("add", &[30, 10, 40, 20, 50])),
+        format!("{make}{by_down}{}{show}", add("add", &[30, 10, 40, 20])),
+        format!("{make}{}INVOKE D \"reSort\"\nINVOKE D \"remove\" USING A\nINVOKE D \"first\" RETURNING A\nINVOKE A \"show\"\n{show}", add("addNoSort", &[30, 10, 20])),
+        format!("{make}{}", add("add", &[10, 20, 10])),
+        format!("{make}{by_down}{}", add("add", &[10, 10])),
+        "INVOKE SortedCollection \"ofValues\" USING COBOLComp5 I RETURNING D\n\
+         MOVE 500 TO L\nINVOKE D \"add\" USING L\nMOVE 3 TO L\nINVOKE D \"add\" USING L\nMOVE 9 TO L\nINVOKE D \"add\" USING L\n\
+         PERFORM VARYING N FROM 1 BY 1 UNTIL N > 3\n    INVOKE D \"at\" USING N RETURNING L\n    DISPLAY L\nEND-PERFORM"
+            .to_string(),
+        "MOVE 1 TO L\nINVOKE SortedCollection \"ofValues\" USING cobolpicx L RETURNING D\nMOVE \"b\" TO C\nINVOKE D \"add\" USING C\nINVOKE D \"add\" USING C".to_string(),
+        format!("{make}{}INVOKE D \"atPut\" USING L A", add("add", &[1])),
+        format!("{make}{}INVOKE D \"size\" RETURNING N", add("addNoSort", &[1])),
+        format!("{make}{}{by_down}", add("add", &[1])),
+    ];
+    let runs: Vec<&str> = runs.iter().map(String::as_str).collect();
+    check_runs("oo-sorted-interp", client, &[item, sorter], &runs);
+}
+
+/// What "invoke" of a Callback gives back is in Java only an object reference: the method, whose
+/// RETURNING would be the item after RETURNING of the INVOKE (clcalb05), is not called.
+#[test]
+fn callbacks_give_back_objects_in_java() {
+    let counter = mf_class("Counter", "counter", "", &[mf_method("count", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "DISPLAY \"counted\"\nMOVE 7 TO L")]);
+    let client = "PROGRAM-ID. Tally.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Counter IS CLASS \"counter\"\n    \
+                  Callback IS CLASS \"callback\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n\
+                  01 N PIC 9(4).\nPROCEDURE DIVISION.\n    INVOKE Counter \"new\" RETURNING G\n    INVOKE Callback \"new\" USING G \"count\" RETURNING C\n    \
+                  INVOKE C \"invoke\" RETURNING N\n    DISPLAY N\n    STOP RUN.\nEND PROGRAM Tally.\n";
+    let failures = java_failures("oo-callback-number", &[vec![client.to_string(), counter]], Dialect::MicroFocus);
+    assert!(failures.contains("not supported in Java: N after RETURNING of \"invoke\" of Callback, which is not an object reference"), "{failures}");
 }

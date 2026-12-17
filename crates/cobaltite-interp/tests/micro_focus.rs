@@ -427,9 +427,17 @@ fn nchar_items() {
     check(data, "DISPLAY LENGTH OF G. MOVE H TO G. DISPLAY G.", "000000014\nxyz           \n");
     refused(data, "MOVE N TO H.", "not supported: N has USAGE NCHAR: its characters of two bytes are in the code page of the locale");
     refused(data, "MOVE 'A' TO J.", "not supported: J has USAGE JAPANESE");
+    // THREAD-POINTER holds a thread handle, a cblt-pointer of the library routines (mtcblr of Server
+    // Express 2.2, BKMTMTWRITS014 of Visual COBOL 8.0): 4 bytes, as an address.
+    check("01 G.\n 05 T USAGE THREAD-POINTER.\n 05 X PIC X.", "DISPLAY LENGTH OF G.", "000000005\n");
     // No manual tells the size of EVENT-POINTER, nor of FUNCTION-POINTER, which is only in an example
     // of JSON GENERATE which redefines a PIC S9(9) COMP-5 with one (GUID-7D25F3CC).
+    // Nor of MONITOR-POINTER, MUTEX-POINTER and SEMAPHORE-POINTER, which no example passes to a library
+    // routine (mtsync of Server Express 2.2; searched on the web too, 2026-12-17).
     refused("01 E USAGE EVENT-POINTER.", "DISPLAY 'A'.", "the length of E is not known");
+    refused("01 M USAGE MONITOR-POINTER.", "DISPLAY 'A'.", "the length of M is not known");
+    refused("01 X USAGE MUTEX-POINTER.", "DISPLAY 'A'.", "the length of X is not known");
+    refused("01 S USAGE SEMAPHORE-POINTER.", "DISPLAY 'A'.", "the length of S is not known");
     refused("01 F USAGE FUNCTION-POINTER.", "DISPLAY 'A'.", "the length of F is not known");
 }
 
