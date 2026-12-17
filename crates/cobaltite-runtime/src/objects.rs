@@ -3,6 +3,8 @@
 
 use std::ops::Range;
 
+use crate::{is_little, Kind, Repr};
+
 /// [MF] The file of CharacterArray in the class library: "CharacterArray is class "chararry""
 /// (clchar00 of the class library reference of Server Express 2.0).
 pub const CHARACTER_ARRAY: &str = "chararry";
@@ -309,6 +311,50 @@ pub fn raised<T, E: From<String>>(text: String) -> Result<T, E> {
     wrong(format!("{text}, so it raises an exception, which ends the run as no exception handler is registered"))
 }
 
+/// [MF] What the methods of the class library need to know of a data item besides its size and
+/// name: bits of these, which [`shape_of`] gives for its description, so that the interpreter and
+/// compiled programs check items alike.
+pub const SHAPE_OBJECT: u32 = 1;
+pub const SHAPE_POINTER: u32 = 2;
+/// Binary without decimals, as COMP-5, COMP-X and BINARY are: that in which methods give back
+/// true and false, and integers.
+pub const SHAPE_BINARY: u32 = 4;
+/// A number without decimals with a sign.
+pub const SHAPE_SIGNED: u32 = 8;
+/// Without decimals, in binary of either byte order, as PIC 9(9) COMP-5 is.
+pub const SHAPE_WHOLE: u32 = 16;
+/// Without decimals, in binary whose first byte is the last, as PIC S9(9) COMP-5 is.
+pub const SHAPE_LITTLE: u32 = 32;
+
+/// [MF] The bits of `SHAPE_*` of a data item of this description.
+pub fn shape_of(kind: &Kind) -> u32 {
+    match kind {
+        Kind::Object => SHAPE_OBJECT,
+        Kind::Pointer(_) => SHAPE_POINTER,
+        Kind::Number(n) if n.scale == 0 => {
+            let mut shape = if n.signed { SHAPE_SIGNED } else { 0 };
+            if matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. }) {
+                shape |= SHAPE_BINARY;
+            }
+            match is_little(n) {
+                Some(true) => shape | SHAPE_WHOLE | SHAPE_LITTLE,
+                Some(false) => shape | SHAPE_WHOLE,
+                None => shape,
+            }
+        }
+        _ => 0,
+    }
+}
+
+/// What is after RETURNING of INVOKE.
+pub struct Given {
+    /// The name of the data item, for messages.
+    pub name: String,
+    pub size: usize,
+    /// Bits of `SHAPE_*`.
+    pub shape: u32,
+}
+
 /// What the methods of the class library read of the objects and of the arguments of INVOKE,
 /// which the interpreter and compiled programs keep each in their own way.
 pub trait Objects {
@@ -317,15 +363,12 @@ pub trait Objects {
     type Error: From<String>;
     /// The name of the data item of an argument, for messages.
     fn name_of(&self, argument: &Self::Arg) -> String;
-    fn is_object(&self, argument: &Self::Arg) -> bool;
+    /// The bits of `SHAPE_*` of the data item of an argument.
+    fn shape(&self, argument: &Self::Arg) -> u32;
     /// The bytes of the data item of an argument.
     fn bytes_of(&self, argument: &Self::Arg) -> Result<Vec<u8>, Self::Error>;
     /// The object which an argument which is an object reference refers to, or null.
     fn object_in(&self, argument: &Self::Arg) -> Result<Option<usize>, Self::Error>;
-    /// A size of the class library, PIC S9(9) COMP-5, as the argument has it.
-    fn size_in(&self, method: &str, argument: &Self::Arg) -> Result<usize, Self::Error>;
-    /// An index of the class library, PIC S9(9) COMP-5, as the argument has it.
-    fn index_in(&self, method: &str, argument: &Self::Arg) -> Result<i128, Self::Error>;
     /// What an object of the class library which is not written in COBOL holds.
     fn library(&self, object: usize) -> Option<&Library>;
     /// "finalize" destroyed it.
@@ -335,23 +378,51 @@ pub trait Objects {
     fn own_method(&self, object: usize, name: &str) -> Result<Option<String>, Self::Error>;
     /// The text of an error, for a comparison which ends a method of the class library.
     fn error_text(error: Self::Error) -> String;
+
+    fn is_object(&self, argument: &Self::Arg) -> bool {
+        self.shape(argument) & SHAPE_OBJECT != 0
+    }
+
+    /// [MF] A size of the class library, PIC S9(9) COMP-5, as the argument has it.
+    fn size_in(&self, method: &str, argument: &Self::Arg) -> Result<usize, Self::Error> {
+        let Some(size) = self.word_in(argument)? else {
+            return wrong(format!("the method {method:?} takes a size in PIC S9(9) COMP-5, but {} is not described so", self.name_of(argument)));
+        };
+        usize::try_from(size).or_else(|_| wrong(format!("the method {method:?} takes a size, but {} is {size}", self.name_of(argument))))
+    }
+
+    /// [MF] An index of the class library, PIC S9(9) COMP-5, as the argument has it.
+    fn index_in(&self, method: &str, argument: &Self::Arg) -> Result<i128, Self::Error> {
+        match self.word_in(argument)? {
+            Some(index) => Ok(index),
+            None => wrong(format!("the method {method:?} takes an index in PIC S9(9) COMP-5, but {} is not described so", self.name_of(argument))),
+        }
+    }
+
+    /// The number in an argument in PIC S9(9) COMP-5, or PIC 9(9) COMP-5, or `None` if it is
+    /// described otherwise.
+    fn word_in(&self, argument: &Self::Arg) -> Result<Option<i128>, Self::Error> {
+        let shape = self.shape(argument);
+        if shape & SHAPE_LITTLE == 0 {
+            return Ok(None);
+        }
+        let Ok(bytes) = <[u8; 4]>::try_from(self.bytes_of(argument)?) else { return Ok(None) };
+        Ok(Some(match shape & SHAPE_SIGNED != 0 {
+            true => i32::from_le_bytes(bytes) as i128,
+            false => u32::from_le_bytes(bytes) as i128,
+        }))
+    }
 }
 
 /// What a method of the class library does besides reading: it gives back what is after
 /// RETURNING, makes objects and changes them, and writes.
 pub trait Host: Objects {
-    /// The name of the data item after RETURNING, its size, and whether it is an object
-    /// reference, if INVOKE has RETURNING.
-    fn returning(&self) -> Option<(String, usize, bool)>;
-    fn give_boolean(&mut self, method: &str, value: bool, picture: &str) -> Result<(), Self::Error>;
-    fn give_integer(&mut self, method: &str, value: i32) -> Result<(), Self::Error>;
-    /// Characters at the start of the data item after RETURNING.
-    fn give_bytes(&mut self, method: &str, bytes: &[u8]) -> Result<(), Self::Error>;
-    fn give_object(&mut self, method: &str, object: Option<usize>) -> Result<(), Self::Error>;
-    /// Zero, which is null, in the PIC 9(9) COMP-5 after RETURNING.
-    fn give_null_parameter(&mut self, method: &str) -> Result<(), Self::Error>;
-    /// The null address in the POINTER after RETURNING.
-    fn give_null_address(&mut self, method: &str) -> Result<(), Self::Error>;
+    /// What is after RETURNING, if INVOKE has RETURNING.
+    fn returning(&self) -> Option<Given>;
+    /// Puts bytes at the start of the data item after RETURNING, which has room for them.
+    fn put_returning(&mut self, bytes: &[u8]) -> Result<(), Self::Error>;
+    /// Puts the null address into the POINTER after RETURNING.
+    fn put_null_address(&mut self) -> Result<(), Self::Error>;
     fn set_library(&mut self, object: usize, library: Library);
     /// "finalize" of Base destroys it.
     fn finalize(&mut self, object: usize);
@@ -362,6 +433,69 @@ pub trait Host: Objects {
     fn forget(&mut self, object: usize);
     /// What "display" writes: on the console, where DISPLAY writes, without ending the line.
     fn write_out(&mut self, characters: &[u8]) -> Result<(), Self::Error>;
+
+    /// [MF] What a method of the class library gives back for true or false: 1 or 0 in PIC X
+    /// COMP-5 (17.2.1, 17.6 of "OO Programming with Object COBOL"), in an unsigned binary item of
+    /// one byte.
+    fn give_boolean(&mut self, method: &str, value: bool, picture: &str) -> Result<(), Self::Error> {
+        match self.returning() {
+            Some(to) if to.size == 1 && to.shape & (SHAPE_BINARY | SHAPE_SIGNED) == SHAPE_BINARY => self.put_returning(&[value as u8]),
+            Some(to) => wrong(format!("the method {method:?} gives back {picture}, but {} is not described so", to.name)),
+            None => wrong(format!("the method {method:?} gives back {picture}, but INVOKE has no RETURNING")),
+        }
+    }
+
+    /// [MF] What a method of the class library gives back in PIC S9(9) COMP-5.
+    fn give_integer(&mut self, method: &str, value: i32) -> Result<(), Self::Error> {
+        match self.returning() {
+            Some(to) if to.size == 4 && to.shape & (SHAPE_BINARY | SHAPE_SIGNED) == SHAPE_BINARY | SHAPE_SIGNED => {
+                self.put_returning(&if to.shape & SHAPE_LITTLE != 0 { value.to_le_bytes() } else { value.to_be_bytes() })
+            }
+            Some(to) => wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but {} is not described so", to.name)),
+            None => wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING")),
+        }
+    }
+
+    /// [MF] Characters which a method of the class library puts at the start of the data item
+    /// after RETURNING, which has to be long enough for them.
+    fn give_bytes(&mut self, method: &str, bytes: &[u8]) -> Result<(), Self::Error> {
+        let Some(to) = self.returning() else { return wrong(format!("the method {method:?} gives back the characters, but INVOKE has no RETURNING")) };
+        if to.size < bytes.len() {
+            return wrong(format!("{method:?} puts {} characters into {}, which has {}, so it would write over what is after it", bytes.len(), to.name, to.size));
+        }
+        self.put_returning(bytes)
+    }
+
+    /// [MF] An object reference: the number of the object from 1, in big-endian, and 0 for
+    /// null, in compiled programs as in the interpreter.
+    fn give_object(&mut self, method: &str, object: Option<usize>) -> Result<(), Self::Error> {
+        match self.returning() {
+            Some(to) if to.shape & SHAPE_OBJECT != 0 => {
+                let n = object.map_or(0, |o| o as u64 + 1).to_be_bytes();
+                self.put_returning(&n[8 - to.size..])
+            }
+            Some(to) => wrong(format!("the method {method:?} gives back an object reference, but {} is not one", to.name)),
+            None => wrong(format!("the method {method:?} gives back an object reference, but INVOKE has no RETURNING")),
+        }
+    }
+
+    /// [MF] Zero, which is null, in the PIC 9(9) COMP-5 after RETURNING.
+    fn give_null_parameter(&mut self, method: &str) -> Result<(), Self::Error> {
+        match self.returning() {
+            Some(to) if to.size == 4 && to.shape & SHAPE_WHOLE != 0 => self.put_returning(&[0; 4]),
+            Some(to) => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but {} is not described so", to.name)),
+            None => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING")),
+        }
+    }
+
+    /// [MF] The null address in the POINTER after RETURNING.
+    fn give_null_address(&mut self, method: &str) -> Result<(), Self::Error> {
+        match self.returning() {
+            Some(to) if to.shape & SHAPE_POINTER != 0 => self.put_null_address(),
+            Some(to) => wrong(format!("the method {method:?} gives back a POINTER, but {} is not one", to.name)),
+            None => wrong(format!("the method {method:?} gives back a POINTER, but INVOKE has no RETURNING")),
+        }
+    }
 }
 
 /// [MF] The instance methods of Base in its class library reference (clbase00 of Server Express
@@ -432,7 +566,7 @@ pub fn to_nil<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<()
         // Base does.
         Some("display") => {
             no_arguments("display")?;
-            if let Some((to, _, _)) = h.returning() {
+            if let Some(Given { name: to, .. }) = h.returning() {
                 return wrong(format!("the method \"display\" gives nothing back, but INVOKE has {to} after RETURNING"));
             }
             h.write_out(b"nil")?;
@@ -550,7 +684,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
     } };
     let nothing_back = |m: &str| -> Result<(), H::Error> { match &returning {
-        Some((to, _, _)) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        Some(Given { name: to, .. }) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
         None => Ok(()),
     } };
     let one = |m: &str| -> Result<&H::Arg, H::Error> { match arguments {
@@ -648,7 +782,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // outside the bounds of the array" (clarry01): a character.
         let index = one("at")?;
         let i = at(h, "at", index)?;
-        if let Some((to, size, _)) = &returning {
+        if let Some(Given { name: to, size, .. }) = &returning {
             if *size != 1 {
                 return wrong(format!("not supported: \"at\" of {which} into {to}, which has {size} bytes, as the class library reference does not tell what it puts after the character"));
             }
@@ -749,7 +883,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // parameter" (clchar0u, clbyar0t): what a larger one holds after its characters, the
         // page does not tell, nor what it gives back.
         let size = one(name)?;
-        if let Some((to, _, _)) = &returning {
+        if let Some(Given { name: to, .. }) = &returning {
             return wrong(format!("not supported: \"growTo\" with {to} after RETURNING, as the class library reference does not tell what it gives back"));
         }
         let size = h.size_in(name, size)?;
@@ -905,7 +1039,7 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         // "Store lnkData at aKey. If this dictionary does not contain aKey then it creates a
         // new entry" (cldict07).
         let [key, value] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
-        if let Some((to, _, _)) = &returning {
+        if let Some(Given { name: to, .. }) = &returning {
             return wrong(format!("the method \"atPut\" gives nothing back, but INVOKE has {} after RETURNING", to));
         }
         let Some(k) = part_in(h, "atPut", key, keys)? else { return wrong(format!("not supported: \"atPut\" with {}, which is null, as the key", h.name_of(key))) };
@@ -1057,7 +1191,7 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
             [e, times] if is("addwithOccurrences") => (e, h.size_in("addwithOccurrences", times)?),
             _ => return wrong(format!("the method {name:?} has {} parameters", if is("add") { "one" } else { "two" })),
         };
-        if let Some((to, _, _)) = &returning {
+        if let Some(Given { name: to, .. }) = &returning {
             return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {} after RETURNING", to));
         }
         let o = element_in(h, name, "a Bag", e, values)?;
@@ -1247,7 +1381,7 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         // "Cause this Sequenced collection to become larger or smaller according to the
         // requiredSize parameter" (clseqn0k). What it gives back, the page does not tell.
         let [size] = arguments else { return wrong("the method \"growTo\" has one parameter".into()) };
-        if let Some((to, _, _)) = &returning {
+        if let Some(Given { name: to, .. }) = &returning {
             return wrong(format!("not supported: \"growTo\" with {} after RETURNING, as the class library reference does not tell what it gives back", to));
         }
         let size = h.size_in("growTo", size)?;
@@ -1283,7 +1417,7 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
     } };
     let nothing_back = |m: &str| -> Result<(), H::Error> { match &returning {
-        Some((to, _, _)) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        Some(Given { name: to, .. }) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
         None => Ok(()),
     } };
     let at = |this: &H, m: &str, a: &H::Arg, len: usize| -> Result<usize, H::Error> {
@@ -1522,7 +1656,7 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
     } };
     let nothing_back = |m: &str| -> Result<(), H::Error> { match &returning {
-        Some((to, _, _)) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        Some(Given { name: to, .. }) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
         None => Ok(()),
     } };
     let size_of = |all: &[usize]| i32::try_from(all.len()).map_err(|_| format!("{which} is too large for {name:?}"));
@@ -1554,7 +1688,7 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         // raise an exception. Return the element that has been removed" (clvalu0f), which
         // lists no returning parameter: so a RETURNING is not executed.
         let [e] = arguments else { return wrong("the method \"remove\" has one parameter".into()) };
-        if let Some((to, _, _)) = &returning {
+        if let Some(Given { name: to, .. }) = &returning {
             return wrong(format!("not supported: \"remove\" of {which} with {} after RETURNING, as the class library reference says that it gives back the element but lists no returning parameter", to));
         }
         let o = element_in(h, "remove", which, e, values)?;
@@ -1738,8 +1872,8 @@ pub fn give_element<H: Host>(h: &mut H, method: &str, element: Option<usize>, va
         return wrong(format!("not supported: {method:?} of a collection of values which gives back no element, as the class library reference does not tell what it puts into the data then"));
     };
     let Some(Library::Value(_, bytes)) = h.library(e).cloned() else { unreachable!("an element of a collection of values is one") };
-    if let Some((to, to_size, to_is_object)) = &returning {
-        if *to_size != t.size || *to_is_object {
+    if let Some(Given { name: to, size, shape }) = &returning {
+        if *size != t.size || shape & SHAPE_OBJECT != 0 {
             return wrong(format!("{method:?} gives back data of {} bytes, but {to} is not data of that length", t.size));
         }
     }

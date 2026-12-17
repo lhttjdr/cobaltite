@@ -12,7 +12,7 @@ use std::ops::Range;
 
 use cobaltite_description::screens::Screens;
 use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Passing, Place, Returning, Unit, BASE, ROOT};
-use cobaltite_runtime::{statements, Kind, Repr};
+use cobaltite_runtime::{statements, Kind};
 
 use crate::{Frame, Machine, Problem, Result1};
 
@@ -816,35 +816,14 @@ impl<'a> Machine<'a> {
         Ok(invoke.then)
     }
 
-    /// [MF] What a method of the class library gives back for true or false: 1 or 0 in PIC X
-    /// COMP-5 (17.2.1, 17.6 of "OO Programming with Object COBOL"), in an unsigned binary item of one byte.
+    /// [MF] True or false, see `give_boolean` of the class library in cobaltite-runtime.
     fn give_boolean(&mut self, method: &str, invoke: &Invoke, value: bool, picture: &str) -> Result1<()> {
-        let is_binary = |n: &cobaltite_runtime::Number| {
-            n.scale == 0 && !n.signed && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. })
-        };
-        match &invoke.returning {
-            Returning::Item(to) if to.size == 1 && matches!(&*to.kind, Kind::Number(n) if is_binary(n)) => {
-                let range = self.range(to)?;
-                self.memory[range].copy_from_slice(&[value as u8]);
-                Ok(())
-            }
-            Returning::Item(to) => wrong(format!("the method {method:?} gives back {picture}, but {} is not described so", to.name)),
-            Returning::Nothing => wrong(format!("the method {method:?} gives back {picture}, but INVOKE has no RETURNING")),
-        }
+        Call { m: self, invoke }.give_boolean(method, value, picture)
     }
 
-    /// [MF] What a method of the class library gives back, an object or null, into the object
-    /// reference after RETURNING.
+    /// [MF] An object reference, see `give_object` of the class library in cobaltite-runtime.
     fn give_object(&mut self, method: &str, invoke: &Invoke, object: Option<usize>) -> Result1<()> {
-        match &invoke.returning {
-            Returning::Item(to) if matches!(&*to.kind, Kind::Object) => {
-                let range = self.range(to)?;
-                self.put_object(range, object);
-                Ok(())
-            }
-            Returning::Item(to) => wrong(format!("the method {method:?} gives back an object reference, but {} is not one", to.name)),
-            Returning::Nothing => wrong(format!("the method {method:?} gives back an object reference, but INVOKE has no RETURNING")),
-        }
+        Call { m: self, invoke }.give_object(method, object)
     }
 }
 
@@ -856,29 +835,10 @@ impl<'a> Machine<'a> {
         Ok(invoke.then)
     }
 
-    /// [MF] A size of the class library, PIC S9(9) COMP-5, which the method reads from the
-    /// argument as it is there.
-    fn size_in(&self, method: &str, place: &Place) -> Result1<usize> {
-        let is_it = place.size == 4 && matches!(&*place.kind, Kind::Number(n) if n.scale == 0 && is_little(n) == Some(true));
-        if !is_it {
-            return wrong(format!("the method {method:?} takes a size in PIC S9(9) COMP-5, but {} is not described so", place.name));
-        }
-        let size = self.integer(place)?;
-        usize::try_from(size).map_err(|_| Problem::Text(format!("the method {method:?} takes a size, but {} is {size}", place.name)))
-    }
 
-    /// [MF] What a method of the class library gives back in PIC S9(9) COMP-5.
+    /// [MF] PIC S9(9) COMP-5, see `give_integer` of the class library in cobaltite-runtime.
     fn give_integer(&mut self, method: &str, invoke: &Invoke, value: i32) -> Result1<()> {
-        match &invoke.returning {
-            Returning::Item(to) if to.size == 4 && matches!(&*to.kind, Kind::Number(n) if n.scale == 0 && n.signed && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. })) => {
-                let is_little = matches!(&*to.kind, Kind::Number(n) if is_little(n) == Some(true));
-                let range = self.range(to)?;
-                self.memory[range].copy_from_slice(&if is_little { value.to_le_bytes() } else { value.to_be_bytes() });
-                Ok(())
-            }
-            Returning::Item(to) => wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but {} is not described so", to.name)),
-            Returning::Nothing => wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING")),
-        }
+        Call { m: self, invoke }.give_integer(method, value)
     }
 
     /// [MF] The bytes of a data item which a method of the class library reads.
@@ -886,16 +846,9 @@ impl<'a> Machine<'a> {
         Ok(self.memory[self.range(place)?].to_vec())
     }
 
-    /// [MF] Characters which a method of the class library puts at the start of the data item
-    /// after RETURNING, which has to be long enough for them.
+    /// [MF] Characters, see `give_bytes` of the class library in cobaltite-runtime.
     fn give_bytes(&mut self, method: &str, invoke: &Invoke, bytes: &[u8]) -> Result1<()> {
-        let Returning::Item(to) = &invoke.returning else { return wrong(format!("the method {method:?} gives back the characters, but INVOKE has no RETURNING")) };
-        let range = self.range(to)?;
-        if range.len() < bytes.len() {
-            return wrong(format!("{method:?} puts {} characters into {}, which has {}, so it would write over what is after it", bytes.len(), to.name, range.len()));
-        }
-        self.memory[range.start..range.start + bytes.len()].copy_from_slice(bytes);
-        Ok(())
+        Call { m: self, invoke }.give_bytes(method, bytes)
     }
 
     /// [MF] The characters of the CharacterArray which an argument refers to.
@@ -1033,14 +986,6 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// [MF] An index in PIC S9(9) COMP-5.
-    fn index_in(&self, method: &str, place: &Place) -> Result1<i128> {
-        let is_it = place.size == 4 && matches!(&*place.kind, Kind::Number(n) if n.scale == 0 && is_little(n) == Some(true));
-        if !is_it {
-            return wrong(format!("the method {method:?} takes an index in PIC S9(9) COMP-5, but {} is not described so", place.name));
-        }
-        self.integer(place)
-    }
 
     /// [MF] A message to Dictionary and IdentityDictionary, see `to_dictionaries` of the class library in cobaltite-runtime.
     fn to_dictionaries(&mut self, identity: bool, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
@@ -1570,8 +1515,8 @@ impl<'a> Objects for Machine<'a> {
         argument.place.name.clone()
     }
 
-    fn is_object(&self, argument: &Argument) -> bool {
-        matches!(&*argument.place.kind, Kind::Object)
+    fn shape(&self, argument: &Argument) -> u32 {
+        shape_of(&argument.place.kind)
     }
 
     fn bytes_of(&self, argument: &Argument) -> Result1<Vec<u8>> {
@@ -1580,14 +1525,6 @@ impl<'a> Objects for Machine<'a> {
 
     fn object_in(&self, argument: &Argument) -> Result1<Option<usize>> {
         Machine::object_in(self, &argument.place)
-    }
-
-    fn size_in(&self, method: &str, argument: &Argument) -> Result1<usize> {
-        Machine::size_in(self, method, &argument.place)
-    }
-
-    fn index_in(&self, method: &str, argument: &Argument) -> Result1<i128> {
-        Machine::index_in(self, method, &argument.place)
     }
 
     fn library(&self, object: usize) -> Option<&Library> {
@@ -1613,12 +1550,12 @@ impl<'a> Objects for Machine<'a> {
 }
 
 /// [MF] An INVOKE of a method of the class library in cobaltite-runtime.
-struct Call<'m, 'a> {
+struct Call<'m, 'a, 'i> {
     m: &'m mut Machine<'a>,
-    invoke: &'a Invoke,
+    invoke: &'i Invoke,
 }
 
-impl Objects for Call<'_, '_> {
+impl Objects for Call<'_, '_, '_> {
     type Arg = Argument;
     type Error = Problem;
 
@@ -1626,8 +1563,8 @@ impl Objects for Call<'_, '_> {
         Objects::name_of(&*self.m, argument)
     }
 
-    fn is_object(&self, argument: &Argument) -> bool {
-        Objects::is_object(&*self.m, argument)
+    fn shape(&self, argument: &Argument) -> u32 {
+        Objects::shape(&*self.m, argument)
     }
 
     fn bytes_of(&self, argument: &Argument) -> Result1<Vec<u8>> {
@@ -1636,14 +1573,6 @@ impl Objects for Call<'_, '_> {
 
     fn object_in(&self, argument: &Argument) -> Result1<Option<usize>> {
         Objects::object_in(&*self.m, argument)
-    }
-
-    fn size_in(&self, method: &str, argument: &Argument) -> Result1<usize> {
-        Objects::size_in(&*self.m, method, argument)
-    }
-
-    fn index_in(&self, method: &str, argument: &Argument) -> Result1<i128> {
-        Objects::index_in(&*self.m, method, argument)
     }
 
     fn library(&self, object: usize) -> Option<&Library> {
@@ -1663,48 +1592,24 @@ impl Objects for Call<'_, '_> {
     }
 }
 
-impl Host for Call<'_, '_> {
-    fn returning(&self) -> Option<(String, usize, bool)> {
+impl Host for Call<'_, '_, '_> {
+    fn returning(&self) -> Option<Given> {
         match &self.invoke.returning {
-            Returning::Item(to) => Some((to.name.clone(), to.size, matches!(&*to.kind, Kind::Object))),
+            Returning::Item(to) => Some(Given { name: to.name.clone(), size: to.size, shape: shape_of(&to.kind) }),
             Returning::Nothing => None,
         }
     }
 
-    fn give_boolean(&mut self, method: &str, value: bool, picture: &str) -> Result1<()> {
-        self.m.give_boolean(method, self.invoke, value, picture)
+    fn put_returning(&mut self, bytes: &[u8]) -> Result1<()> {
+        let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
+        let range = self.m.range(to)?;
+        self.m.memory[range.start..range.start + bytes.len()].copy_from_slice(bytes);
+        Ok(())
     }
 
-    fn give_integer(&mut self, method: &str, value: i32) -> Result1<()> {
-        self.m.give_integer(method, self.invoke, value)
-    }
-
-    fn give_bytes(&mut self, method: &str, bytes: &[u8]) -> Result1<()> {
-        self.m.give_bytes(method, self.invoke, bytes)
-    }
-
-    fn give_object(&mut self, method: &str, object: Option<usize>) -> Result1<()> {
-        self.m.give_object(method, self.invoke, object)
-    }
-
-    fn give_null_parameter(&mut self, method: &str) -> Result1<()> {
-        match &self.invoke.returning {
-            Returning::Item(to) if to.size == 4 && matches!(&*to.kind, Kind::Number(n) if n.scale == 0 && is_little(n).is_some()) => {
-                let range = self.m.range(to)?;
-                self.m.memory[range].fill(0);
-                Ok(())
-            }
-            Returning::Item(to) => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but {} is not described so", to.name)),
-            Returning::Nothing => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING")),
-        }
-    }
-
-    fn give_null_address(&mut self, method: &str) -> Result1<()> {
-        match &self.invoke.returning {
-            Returning::Item(to) if matches!(&*to.kind, Kind::Pointer(_)) => self.m.put_address(to, 0),
-            Returning::Item(to) => wrong(format!("the method {method:?} gives back a POINTER, but {} is not one", to.name)),
-            Returning::Nothing => wrong(format!("the method {method:?} gives back a POINTER, but INVOKE has no RETURNING")),
-        }
+    fn put_null_address(&mut self) -> Result1<()> {
+        let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
+        self.m.put_address(to, 0)
     }
 
     fn set_library(&mut self, object: usize, library: Library) {
