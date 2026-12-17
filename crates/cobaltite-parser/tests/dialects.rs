@@ -3268,7 +3268,7 @@ fn flagged_in_procedure(flag: Option<&str>, lines: &str) -> Vec<String> {
 /// (HRLHLHCOMP0P, HRLHLHCOMP0Q), TITLE VSC2 MF (HRLHLHCOMP0R), $DISPLAY, $IF, $ELSE and $END MF
 /// (HRLHLHCOMP0K to HRLHLHCOMP0N), $REGION MF (GUID-9D3EA245), >>DEFINE, >>IF and >>EVALUATE
 /// ISO2002 ENT MF (GUID-1A4F8633, GUID-FA468BC8, GUID-6AF0F900; >>EVALUATE FALSE MF), REPLACE ANS85
-/// (HRLHLHCOMP03).
+/// (HRLHLHCOMP03), READY TRACE and RESET TRACE OSVS VSC2 (HRLHLHDEBU08, HRLHLHDEBU09).
 #[test]
 fn flag_reaches_the_compiler_directing_statements() {
     let cases: &[(&str, &[&str], &[&str])] = &[
@@ -3283,6 +3283,8 @@ fn flag_reaches_the_compiler_directing_statements() {
         (">>EVALUATE TRUE\n>>WHEN CV1 IS DEFINED\nDISPLAY \"T1\"\n>>END-EVALUATE", &["ANS85", "COBOL370"], &["ISO2002", "ENTCOBOL", "MF"]),
         // Format 3 has the icon MF alone (GUID-6AF0F900).
         (">>EVALUATE FALSE\n>>WHEN CV1 IS DEFINED\nDISPLAY \"T1\"\n>>END-EVALUATE", &["ANS85", "ISO2002", "ENTCOBOL"], &["MF"]),
+        ("READY TRACE.", &["ANS74", "ANS85", "ISO2002"], &["OSVS", "DOSVS", "VSC2", "COBOL370", "OS390", "ENTCOBOL", "MF"]),
+        ("RESET TRACE.", &["ANS74", "ANS85", "ISO2002"], &["OSVS", "DOSVS", "VSC2", "COBOL370", "OS390", "ENTCOBOL", "MF"]),
         ("REPLACE ==T1== BY ==T2==.", &["ANS74", "OSVS", "DOSVS"], &["ANS85", "VSC2", "ISO2002", "MF"]),
     ];
     for (lines, flagged, not) in cases {
