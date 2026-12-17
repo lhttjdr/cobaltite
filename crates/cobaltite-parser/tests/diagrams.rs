@@ -379,6 +379,26 @@ fn name_for(name: &str, spec: &str) -> String {
         "level-number" => "05".into(),
         "constant-expression" => "2 + 3".into(),
         "subscript" => n.into(),
+        "character-string" => "X".into(),
+        "identifier-name" | "constant-name" => format!("K{n}"),
+        "constant-integer-arithmetic-expression" => "2 + 3".into(),
+        // Not defined by the manual (HRLHLHPDF310IMG): a boolean literal.
+        "constant-boolean" => "B\"1\"".into(),
+        "usage-clause" => "DISPLAY".into(),
+        "occurs-clause" => "3".into(),
+        "parameter" => format!("\"P{n}\""),
+        "interface-name" => format!("IF{n}"),
+        "program-proto-type-name" => format!("PP{n}"),
+        "typedef-name" => format!("T{n}"),
+        // Entries, for the diagrams of the data division as a whole.
+        "file-description-entry" => "FD FN1 LABEL RECORDS ARE STANDARD.".into(),
+        "sort-merge-file-description-entry" => "SD SF1.".into(),
+        "report-file-description-entry" => "FD FN2 LABEL RECORDS ARE STANDARD REPORT IS RP1.".into(),
+        "record-description-entry" | "record-description" => format!("01 RD{n} PIC X."),
+        "77-level-description-entry" => format!("77 L{n} PIC X."),
+        "report-description-entry" => "RD RP1.".into(),
+        "report-group-description-entry" => "01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE \"A\".".into(),
+        "screen-description-entry" => "01 S1 VALUE \"A\".".into(),
         _ => panic!("{spec}: what to write for {name}? (name_for in tests/diagrams.rs)"),
     }
 }
@@ -541,29 +561,37 @@ fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
     };
     let flag = flag.map_or(String::new(), |f| format!("$SET FLAG\"{f}\" FLAGAS\"S\"\n"));
     let fd = slot("file-description");
+    // A diagram of the data division as a whole is all of it.
+    let data = slot("data-division");
+    let data = if !data.is_empty() {
+        data
+    } else {
+        format!(
+            "DATA DIVISION.\nFILE SECTION.\nFD FN1{fd}.\n01 R1 PIC X.\n{fs}\n\
+             WORKING-STORAGE SECTION.\n01 ID1 PIC 9.\n01 ID2 PIC 9.\n01 ID3 PIC 9.\n{ws}\n{local}{linkage}{screen}",
+            // LABEL RECORDS was required in the standard of 1974, so FLAG"ANS74" reports an FD without it.
+            fd = if fd.contains("LABEL") { format!(" {fd}") } else { format!(" LABEL RECORDS ARE STANDARD {fd}") },
+            fs = slot("file-section"),
+            ws = slot("working-storage"),
+            local = section("LOCAL-STORAGE SECTION.", "local-storage"),
+            linkage = section("LINKAGE SECTION.", "linkage"),
+            screen = section("SCREEN SECTION.", "screen"),
+        )
+    };
     format!(
         "{flag}IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
          SOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\n{special}INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-         {select}\n{fc}\nDATA DIVISION.\nFILE SECTION.\nFD FN1{fd}.\n01 R1 PIC X.\n{fs}\n\
-         WORKING-STORAGE SECTION.\n01 ID1 PIC 9.\n01 ID2 PIC 9.\n01 ID3 PIC 9.\n{ws}\n{local}{linkage}{screen}\
-         PROCEDURE DIVISION.\nPN1.\n{proc}\nSTOP RUN.\n",
+         {fc}\n{select}\n{data}\nPROCEDURE DIVISION.\nPN1.\n{proc}\nSTOP RUN.\n",
         select = spec.select,
         special = section("SPECIAL-NAMES.", "special-names"),
         fc = slot("file-control"),
-        // LABEL RECORDS was required in the standard of 1974, so FLAG"ANS74" reports an FD without it.
-        fd = if fd.contains("LABEL") { format!(" {fd}") } else { format!(" LABEL RECORDS ARE STANDARD {fd}") },
-        fs = slot("file-section"),
-        ws = slot("working-storage"),
-        local = section("LOCAL-STORAGE SECTION.", "local-storage"),
-        linkage = section("LINKAGE SECTION.", "linkage"),
-        screen = section("SCREEN SECTION.", "screen"),
         proc = slot("procedure"),
     )
 }
 
 /// Where a sentence can go (`place` and `also` of the head).
 const PLACES: &[&str] =
-    &["special-names", "file-control", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure"];
+    &["special-names", "file-control", "data-division", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure"];
 
 fn parse(source: &str, dialect: &str) -> ParseResults {
     let d = Some(Dialect::from_name(dialect).unwrap());

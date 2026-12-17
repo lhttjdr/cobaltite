@@ -1,0 +1,9 @@
+id: HRLHLHPDF514IMG
+page: HRLHLHPDF50D FULL 句
+versions: 5.0-11.0
+place: screen
+template: 01 S1.
+template: 05 PIC X USING ID1 {}.
+icons: MF XOPEN | the line of icons of HRLHLHPDF50D
+---
+{ FULL | <MF: LENGTH-CHECK> }

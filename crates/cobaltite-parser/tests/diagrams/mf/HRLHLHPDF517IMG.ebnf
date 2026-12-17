@@ -1,0 +1,9 @@
+id: HRLHLHPDF517IMG
+page: HRLHLHPDF50G JUSTIFIED 句 - 画面節内
+versions: 5.0-11.0
+place: screen
+template: 01 S1.
+template: 05 PIC X(2) FROM ID1 {}.
+icons: MF XOPEN | the line of icons of HRLHLHPDF50G
+---
+{ JUSTIFIED | JUST } [ RIGHT ]

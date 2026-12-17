@@ -1,0 +1,9 @@
+id: HRLHLHPDF513IMG
+page: HRLHLHPDF50C FROM 句
+versions: 5.0-11.0
+place: screen
+template: 01 S1.
+template: 05 PIC X {}.
+icons: MF XOPEN | the line of icons of HRLHLHPDF50C
+---
+FROM { identifier-1 | literal-1 }

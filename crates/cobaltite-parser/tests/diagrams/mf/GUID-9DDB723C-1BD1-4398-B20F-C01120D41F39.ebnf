@@ -1,0 +1,7 @@
+id: GUID-9DDB723C-1BD1-4398-B20F-C01120D41F39
+page: HRLHLHPDF40G PICTURE 句
+versions: 6.0-11.0
+place: working-storage
+template: 01 X1 {}.
+---
+{ PICTURE | PIC } IS character-string <MF ENT: [ BYTE-LENGTH IS integer-1 ]>

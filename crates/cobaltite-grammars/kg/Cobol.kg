@@ -931,7 +931,8 @@ def environmentDivision =
        | ioSection
        | objectSection
        )
-      [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
+      # [MF] Not an FD or SD, which can start a data division without headers (see ioSection).
+      [(%not (typeBodyStart | FD | SD)) --> (paragraphStart | sectionStart | divisionStart)]
   end
 end
 
@@ -1432,7 +1433,10 @@ def ioSection =
       | ioControlParagraph
       | receiveControlParagraph       # HP NonStop
       )+
-      [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
+      # [MF] Not an FD or SD: Micro Focus can leave out the headers of the data division and of
+      # the file section (HRLHLHPDF330IMG of Enterprise Developer 8.0 to 11.0), so the file
+      # section can follow FILE-CONTROL.
+      [(%not (typeBodyStart | FD | SD)) --> (paragraphStart | sectionStart | divisionStart)]
   end
 end
 
@@ -2413,11 +2417,13 @@ private def dataDescriptionEntry_format1 =
       # [MF] FILLER before REDEFINES is of the standard of 1985 (HRLHLHPDF40K).
       ( %except(FLAGOSVS FLAGDOSVS ICONANS85) FILLER (%at REDEFINES)
       | FILLER
-      | (%not ('VOLATILE' .)) dataName
+      # [MF] Not a reserved word which starts a clause: with the name left out, SIGN IS left out
+      # (GUID-BAE7479C) or the clause PROPERTY, PUBLIC, PRIVATE or PROTECTED can come first.
+      | (%not (('VOLATILE' .) | clauseStartReserved)) dataName
       | %except(IBM ISO<2002) CURSOR       # If it is not reserved, it is a name like any other.
       | dataName: (cobolWord: ('TYPE' | 'COL')) (%at (PIC | PICTURE))
       # Words which start a clause, but not all dialects reserve them: FORMAT, SCREEN.
-      | (%not clauseOfOneWord) anyDataName (%at (PIC | PICTURE | . | REDEFINES | OCCURS))
+      | (%not (clauseOfOneWord | (clauseStartReserved .))) anyDataName (%at (PIC | PICTURE | . | REDEFINES | OCCURS))
       | dataName: (cobolWord: ('FLOAT' | 'DOUBLE' | 'HANDLE')) (%at (PIC | PICTURE))
       )
     | omittedDataName
@@ -2520,6 +2526,14 @@ private def endOfDescriptions =
 end
 
 # Clauses which can be all there is in an entry without a name, or come before PICTURE.
+# Words which start a clause where they are reserved: LEADING and TRAILING in all, those of the
+# managed clauses in Micro Focus (GUID-BAE7479C).
+private def clauseStartReserved =
+    ( LEADING | TRAILING
+    | %only(MF) (PROPERTY | PUBLIC | PRIVATE | PROTECTED)
+    )
+end
+
 private def clauseOfOneWord =
     ( usageOfOneWord
     | EXTERNAL | GLOBAL | TYPEDEF | BASED | CONSTANT | ALIGNED

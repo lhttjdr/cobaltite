@@ -1,0 +1,9 @@
+id: HRLHLHPDF306IMG
+page: HRLHLHPDF306 局所記憶節
+versions: 5.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: {}
+icons: ISO2002 MF OS390 | the line of icons of HRLHLHPDF306
+---
+LOCAL-STORAGE SECTION "." [ record-description | 77-level-description-entry ]
