@@ -1213,8 +1213,8 @@ fn micro_focus_collections_of_values() {
                       INVOKE D \"at\" USING H RETURNING A\nINVOKE A \"display\"\nDISPLAY \"|\"\n\
                       MOVE \"nop\" TO H\nINVOKE D \"includesKey\" USING H RETURNING R\nDISPLAY R\nINVOKE D \"size\" RETURNING L\nDISPLAY L";
     assert_eq!(mf_characters(&format!("{picx3}{statements}")), "banana|\n000\n+0000000001\n");
-    // An OrderedCollection and a ValueSet "ofValues", which ignores data equal to one there
-    // (clvalu01 of Server Express 1.0).
+    // An OrderedCollection and a ValueSet "ofValues" (clseqn0t, clvalu0d), which ignores data equal
+    // to one there (clvalu01 of Server Express 1.0).
     let statements = "INVOKE OrderedCollection \"ofValues\" USING COBOLComp5 I RETURNING D\nMOVE 5 TO L\nINVOKE D \"add\" USING L\n\
                       MOVE 3 TO L\nINVOKE D \"addFirst\" USING L\nMOVE 1 TO L\nINVOKE D \"at\" USING L RETURNING L\nDISPLAY L\n\
                       INVOKE ValueSet \"ofValues\" USING COBOLComp5 I RETURNING U\nINVOKE U \"add\" USING L\nINVOKE U \"add\" USING L\n\
@@ -2242,6 +2242,17 @@ fn micro_focus_sorted_and_private_collections() {
         outcome_in(&[client], Dialect::MicroFocus),
         "before\nnot supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00), as here \"display\" of a collection displays only CharacterArrays, ByteArrays and cobolpicx data, which hold no collection, and \"getSet\" gives back a set of a class which no page tells (clrcrs05)"
     );
+    // Each of its methods, whose pages are there twice, for the class (clrcrs03) and for its
+    // instances (clrcrszz), of which there are none here.
+    for (page, statement) in [
+        ("clrcrs01, clrcrs02", "INVOKE RecursiveSet \"add\" USING O"),
+        ("clrcrs04, clrcrs05", "INVOKE RecursiveSet \"getSet\" RETURNING O"),
+        ("clrcrs06, clrcrs07", "INVOKE RecursiveSet \"includes\" USING O RETURNING R"),
+        ("clrcrs08, clrcrs09", "INVOKE RecursiveSet \"remove\" USING O"),
+    ] {
+        let client = client.replace("INVOKE RecursiveSet \"includes\" USING O RETURNING R", statement);
+        assert!(outcome_in(&[client.as_str()], Dialect::MicroFocus).starts_with("before\nnot supported: RecursiveSet, \"a private class"), "{page}");
+    }
 }
 
 #[test]
@@ -2447,7 +2458,8 @@ fn micro_focus_association_instances() {
         );
         outcome_in(&[&client], Dialect::MicroFocus)
     };
-    // A clone with a key of three characters and data of COBOLComp5 (18.2.1, 7.3): "Return a new
+    // A clone with a key of three characters and data of COBOLComp5 (18.2.1, 7.3), which "newClass"
+    // makes, "a new clone of the class Association" (classn0p): "Return a new
     // instance of Association with the key set to aKey and the data set to aDatum" (classn0l), "the
     // key" and "the data for this association" (classn0e, classn0b, classn0q), "the number of bytes
     // required to store" them (classn0m, classn0c), "the type" (classn0n, classn0d), "Association
@@ -2652,6 +2664,7 @@ fn micro_focus_dictionary_family() {
         ("MOVE 9 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "the Dictionary does not contain V for \"keyAtData\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE D \"keyAtDataByIdentity\" USING V RETURNING K", "not supported: \"keyAtDataByIdentity\" of a Dictionary whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them"),
         ("INVOKE D \"remove\" USING V", "Dictionary should not implement \"remove\", so it raises an exception, which ends the run as no exception handler is registered"),
+        // "ofReferences" (cldict0t) and "withAll" (cldict13) send "shouldNotImplement" (dictinry.cbl).
         ("INVOKE Dictionary \"ofReferences\" USING N RETURNING E", "Dictionary should not implement \"ofReferences\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE IdentityDictionary \"withAll\" USING D RETURNING E", "IdentityDictionary should not implement \"withAll\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE D \"data\" RETURNING E", "not supported: \"data\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
@@ -3204,7 +3217,7 @@ fn micro_focus_iterators_of_collections() {
 /// and Java run too), and what of them is refused.
 #[test]
 fn micro_focus_collection_pages() {
-    let shown = displayed(&[5, 8, 7, 6, 9, 6, 7, 5, 8, 6]) + "001\n" + &displayed(&[1, 0, 4]) + "001\n000\n" + &displayed(&[2, 2, 3, 1, 4, 5, 9]);
+    let shown = displayed(&[5, 8, 7, 6, 9, 6, 7, 5, 8, 6]) + "001\n" + &displayed(&[1, 0, 4]) + "001\n000\n" + &displayed(&[2, 2, 3, 1, 4, 5, 9, 1, 0, 0]);
     let expected = shown + "null\na method is invoked on U, which refers to an object which \"finalize\" destroyed";
     assert_eq!(outcome_in(&[&free_fixture("oo-collection-pages-mf")], Dialect::MicroFocus), expected);
     let ordered = values_of("D", "OrderedCollection", &[5, 7]);
@@ -3216,6 +3229,9 @@ fn micro_focus_collection_pages() {
         // tell what it gives back.
         (format!("{ordered}INVOKE D \"asArray\" RETURNING T\nINVOKE T \"growTo\" USING N RETURNING K"), "not supported: \"growTo\" with K after RETURNING, as the class library reference does not tell what it gives back".to_string()),
         (format!("{}INVOKE D \"setSortEntry\" USING W", values_of("D", "SortedCollection", &[5])), "not supported: \"setSortEntry\" of a SortedCollection, as its page tells of the parameter lnkReceiver, which it does not have, and not how the entry-point is called (clsrtd0b)".to_string()),
+        // "privatenew" (clvalu0e) with a length of an element other than "ofValues" and
+        // "ofReferences" send (valueset.cbl).
+        ("INVOKE ValueSet \"privatenew\" USING N COBOLComp5 L RETURNING D".to_string(), "not supported: \"privatenew\" of ValueSet with lnkstride 5, not 4, the length of the data of the template, as no page and no source tells what it holds then (clvalu0e, valueset.cbl)".to_string()),
     ];
     for (statements, expected) in &refusals {
         assert_eq!(mf_collections(statements), *expected, "{statements}");

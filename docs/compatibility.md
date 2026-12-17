@@ -1754,7 +1754,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `reSort`, which "has undefined behavior" (clsrtd03); a message to a collection while it sorts.
 - Collections "ofValues", which store "intrinsic data instead of object handles" (7.2): a Bag,
   an Array, an OrderedCollection and a ValueSet "ofValues" of a template (clbagg0b, clseqn0t,
-  clvalu0d), and a Dictionary or IdentityDictionary of a clone of Association (7.3). A template
+  clvalu0d), and a Dictionary or IdentityDictionary of a clone of Association (7.3). `privatenew` of ValueSet, "PRIVATE. Method to create a ValueSet of any type" (clvalu0e), makes what `ofValues` and `ofReferences` make, which send it with the length of the data of the template or of an object reference (valueset.cbl); with another length it is refused (test `micro_focus_collection_pages`). A template
   is an intrinsic class of the library, COBOLComp5 (`COBOLComp5 is class "comp5"`, clcmp500),
   cobolcompx (`cobolcompx is class "compx"`, clcmpx00) or cobolpicx (`cobolpicx is class "picx"`,
   clpicx00), which "can store data" four, four and one byte long, or a clone which `newClass`

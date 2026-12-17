@@ -6945,9 +6945,29 @@ final class Cobol {
             return (int) i - 1;
         }
 
+        /**
+         * [MF] "privatenew" of ValueSet and IdentitySet (clvalu0e), as `private_new` of cobaltite-runtime: what "ofValues" or
+         * "ofReferences" makes, which send it with the "sizeInBytes" of the template or {@code objectReferenceSize} (valueset.cbl).
+         */
+        private static Made privateNew(String which, Arg[] arguments) {
+            if (arguments.length != 3) {
+                throw fail("the method \"privatenew\" has three parameters");
+            }
+            int size = sizeIn("privatenew", arguments[0]);
+            Template values = templateOrNull("privatenew", arguments[1]);
+            int stride = sizeIn("privatenew", arguments[2]);
+            long wanted = values != null ? values.size() : OBJECT_HANDLE_SIZE;
+            if (stride != wanted) {
+                throw fail("not supported: \"privatenew\" of " + which + " with lnkstride " + stride + ", not " + wanted + ", the length of "
+                        + (values != null ? "the data of the template" : "an object reference") + ", as no page and no source tells what it holds then (clvalu0e, valueset.cbl)");
+            }
+            return new Made(values, size);
+        }
+
         /** [MF] "ofReferences" and "ofValues" of ValueSet and IdentitySet (clvalu03, clvalu0d). */
         private static Object toSets(boolean identity, String name, int gives, String given, Arg[] arguments) {
-            Made made = madeFor(identity ? "IdentitySet" : "ValueSet", arguments, name);
+            String which = identity ? "IdentitySet" : "ValueSet";
+            Made made = name.equalsIgnoreCase("privatenew") ? privateNew(which, arguments) : madeFor(which, arguments, name);
             if (identity && made.values() != null) {
                 throw fail("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare,"
                         + " as the class library reference does not tell how it compares them");

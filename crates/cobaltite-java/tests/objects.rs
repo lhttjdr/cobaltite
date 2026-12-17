@@ -391,9 +391,18 @@ fn recursive_set_refused() {
            INVOKE RecursiveSet \"includes\" USING O RETURNING R
            STOP RUN.
 ";
-    let errors = refused(source);
     let why = "not supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00)";
-    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    // Each of its methods, whose pages are there twice, for the class (clrcrs03) and for its
+    // instances (clrcrszz).
+    for (page, statement) in [
+        ("clrcrs06, clrcrs07", "INVOKE RecursiveSet \"includes\" USING O RETURNING R"),
+        ("clrcrs01, clrcrs02", "INVOKE RecursiveSet \"add\" USING O"),
+        ("clrcrs04, clrcrs05", "INVOKE RecursiveSet \"getSet\" RETURNING O"),
+        ("clrcrs08, clrcrs09", "INVOKE RecursiveSet \"remove\" USING O"),
+    ] {
+        let errors = refused(&source.replace("INVOKE RecursiveSet \"includes\" USING O RETURNING R", statement));
+        assert!(errors.iter().any(|e| e.contains(why)), "{page}: {errors:?}");
+    }
 }
 
 /// Methods of the intrinsic classes with INVOKE ... AS (clintr00, clcmp500, clcmpx00, clpicx00,
