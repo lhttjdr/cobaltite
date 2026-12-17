@@ -1,0 +1,30 @@
+id: lr588c
+page: 588 12.5.5 METHOD-ID Paragraph
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: CUSTOM-ATTRIBUTE CA1 CLASS CLS9.
+template: REPOSITORY.
+template: INTERFACE IF1 AS "System.IDisposable"
+template: CLASS CLS9 AS "System.ObsoleteAttribute".
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: PROCEDURE DIVISION.
+template: IDENTIFICATION DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: END METHOD.
+template: END OBJECT.
+template: END CLASS C1.
+name: CUSTOM-ATTRIBUTE-phrase | CUSTOM-ATTRIBUTE IS CA1
+# the method ends with END METHOD without its name, as for a property method (12.5.10, syntax rule 5)
+---
+METHOD-ID "."
+{ method-name-1 [ AS literal-1 ] | { GET | SET } PROPERTY property-name-1 [ AS literal-1 ] }
+[ { OF interface-name-1 | OVERRIDE } ]
+[ [ IS ] { PUBLIC | PRIVATE | PROTECTED } ]
+[ CUSTOM-ATTRIBUTE-phrase ] "."

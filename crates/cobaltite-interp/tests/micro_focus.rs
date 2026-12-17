@@ -2679,4 +2679,11 @@ fn qualification_with_colons() {
     assert_eq!(shown(lowered_at(&fixed, "MF:22")), "ABCDEF\nCDAB\n");
     let errors = lowered_at(&fixed, "MF:21").unwrap_err();
     assert!(errors.iter().any(|e| e.contains("came with 9.0, level 22")), "{errors:?}");
+    // [Fujitsu] The same words are the in-line method invocation, of an object (12.3.4.2, p. 572 of
+    // NetCOBOL V12.2), never a qualification: refused, not read as N1 OF A1 OF G1.
+    let tree = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap().parse_string(&fixed).tree.unwrap();
+    let model = cobaltite_semantics::analyze(&tree, Options::of(Dialect::Fujitsu));
+    // The interpreter has no rules to run Fujitsu programs, so the analysis is what tells it.
+    let errors: Vec<String> = model.programs[0].issues.iter().map(|i| i.text.clone()).collect();
+    assert!(errors.iter().any(|e| e.contains("an in-line method invocation (12.3.4.2, p. 572")), "{errors:?}");
 }

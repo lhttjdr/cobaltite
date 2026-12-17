@@ -1,0 +1,16 @@
+id: lr611a
+page: 611 12.7.5.11 Accessibility Specifier Phrase (PUBLIC/PRIVATE/PROTECTED)
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1.
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 FLD1 BINARY-LONG {}.
+template: END OBJECT.
+template: END CLASS C1.
+# drawn "literal -1"; in the WORKING-STORAGE SECTION of an object definition, on a CLR type item (syntax rule 1)
+---
+[ IS ] { PUBLIC | PROTECTED | PRIVATE } [ AS literal-1 ]
