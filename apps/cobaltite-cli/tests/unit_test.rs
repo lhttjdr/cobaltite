@@ -15,7 +15,9 @@ impl Place {
     }
 
     fn write(&self, name: &str, text: &str) {
-        std::fs::write(self.0.join(name), text).unwrap();
+        let file = self.0.join(name);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
     }
 
     fn read(&self, name: &str) -> String {
@@ -155,4 +157,15 @@ fn test_suites_which_are_refused() {
     assert!(err.contains("MFUT_One: not supported: RETURN-CODE 4 of ENTRY MFUE_One;"), "{err}");
     p.write("none.cbl", &suite("entry \"Other\".\ngoback."));
     assert_eq!(p.test(&["none.cbl"]).0, 35);
+    // Without -outdir the reports are where the tests were run by GUID-E3D17BF8, and where the test
+    // suite is by GUID-F0EE10E3 (in Japanese of 11.0 and in English of 9.0): a suite in another
+    // folder is refused, also when there is no report.
+    p.write("sub/one.cbl", &suite("entry MFU-TC-PREFIX & \"One\".\ngoback."));
+    let (code, _, err) = p.test(&["sub/one.cbl"]);
+    assert_eq!(code, 42);
+    assert!(err.contains("not supported: sub/one.cbl is not in the current folder, and without -outdir one page puts the reports where the tests were run (GUID-E3D17BF8) and another where the test suite is (GUID-F0EE10E3)"), "{err}");
+    assert!(!p.has("one-report.txt") && !p.has("sub/one-report.txt"));
+    assert_eq!(p.test(&["-outdir:.", "sub/one.cbl"]).0, 0);
+    assert!(p.has("one-report.txt"));
+    assert_eq!(p.test(&["-report:noprintfile", "sub/one.cbl"]).0, 0);
 }

@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::{check_groups, check_groups_by, translated_together, with_files};
+use common::{check_groups, check_groups_by, java_failures, translated_together, with_files};
 use cobaltite_semantics::Dialect;
 
 fn subprogram(name: &str, data: &str, linkage: &str, using: &str, procedure: &str) -> String {
@@ -409,12 +409,49 @@ fn what_is_refused() {
     refused(&[main("EXEC DLI CHKP ID('C1') END-EXEC.")], "not supported in Java: EXEC DLI");
 }
 
-/// [MF] ENTRY of Micro Focus (HRLHLHPDF902), which only `cobaltite run` executes.
+/// A program of the tests of `cobaltite compile`, in free format, without the sequence and indicator
+/// areas.
+fn fixture(name: &str) -> String {
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/{name}.cbl", env!("CARGO_MANIFEST_DIR"));
+    let fixed = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let line = |l: &str| match l.get(6..7) {
+        Some("*") => format!("*>{}", &l[7..]),
+        Some("$") => l[6..].to_string(),
+        _ => l.get(7..).unwrap_or_default().to_string(),
+    };
+    fixed.lines().map(line).collect::<Vec<_>>().join("\n") + "\n"
+}
+
+/// [MF] ENTRY of Micro Focus (HRLHLHPDF902, HRPGRHPROG03 of Visual COBOL 11.0): the programs with
+/// ENTRY statements of the tests of `cobaltite compile`, which do the same compiled as with `run`, do
+/// the same in Java, and fail with the same messages.
 #[test]
 fn micro_focus_entry_points() {
-    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    GOBACK.\nENTRY \"E1\".\n    GOBACK.\n";
-    let errors = translated_together(&[source.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e == "not supported in Java: ENTRY of Micro Focus, which only `cobaltite run` executes"), "{errors:?}");
+    let before = |entry: &str| format!("CALL of the entry point {entry} before P itself was called, which an entry point can only be after (HRPGRHPROG03)");
+    let reached = "not supported: control reaches ENTRY E1 from the statement before it, which none of the pages which were read tells of (HRLHLHPDF902, HRPGRHPROG03)";
+    let all = [("entries-mf", before("E2")), ("entries-before-mf", before("E1")), ("entries-initial-mf", before("E1")), ("entries-falling-mf", reached.to_string())];
+    for (name, failure) in &all {
+        check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
+        let failures = java_failures(name, &[vec![fixture(name)]], Dialect::MicroFocus);
+        assert!(failures.contains(failure.as_str()), "{name}: {failures}");
+    }
+    // "This directive is supported for native COBOL only" (MAPNAME, HRCDRHCDIR8X of Visual COBOL 11.0).
+    let errors = translated_together(&[fixture("entries-mapname-mf")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e == "not supported in Java: MAPNAME, which Micro Focus has for native COBOL only"), "{errors:?}");
+}
+
+/// [MF] "When translating to JVM COBOL, the ENTRY statement is not allowed in a nested block of
+/// statements, such as in an IF statement without its end" (HRLHLHPDF902 of Visual COBOL 11.0, in
+/// other words). NEXT SENTENCE before an ENTRY statement in the same sentence would go on after it.
+#[test]
+fn micro_focus_entry_points_which_are_refused() {
+    let refused = |procedure: &str, expected: &str| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n    GOBACK.\n{procedure}\n");
+        let errors = translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+    };
+    refused("A.\n    IF N = 0\n        ENTRY \"E1\"\n    END-IF\n    GOBACK.", "not supported in Java: ENTRY in a block of statements in another statement, which JVM COBOL does not allow (HRLHLHPDF902)");
+    refused("A.\n    IF N = 0 NEXT SENTENCE END-IF ENTRY \"E1\".\n    GOBACK.", "not supported in Java: NEXT SENTENCE before an ENTRY statement in the same sentence");
 }
 
 /// BY VALUE and RETURNING by the rules of IBM: the items are described as the parameters.

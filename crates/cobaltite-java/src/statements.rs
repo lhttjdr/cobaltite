@@ -19,7 +19,7 @@ use crate::numbers::{decimals_of, field_type, is_native, is_scaled, shifted, sto
 use crate::places::{floating_of, literal, number_of};
 use crate::procedures::Jump;
 use crate::stored::Format;
-use crate::syntax::{body, nodes, position, statements, unsupported, upper, Result};
+use crate::syntax::{body, error, nodes, position, statements, unsupported, upper, Result};
 use crate::{key, Translator};
 
 /// Whether control can come to the end of some code.
@@ -127,11 +127,19 @@ struct Varying {
 impl<'a> Translator<'a> {
     // -- methods and sentences -----------------------------------------------
 
-    /// Tells whether what follows can be reached.
-    pub fn sentence(&mut self, s: &Rc<Tree>) -> bool {
+    /// The statements of a sentence, or [MF] those before or after an ENTRY statement in it; tells
+    /// whether what follows can be reached. NEXT SENTENCE before an ENTRY statement would go on
+    /// past it, in the next unit, which is not translated.
+    pub fn sentence_part(&mut self, s: &Rc<Tree>, part: std::ops::Range<usize>) -> bool {
         let from = self.method.lines.len();
         self.method.skips_sentence = false;
-        let mut reach = self.statements(&statements(s));
+        let all = statements(s);
+        let is_cut = part.end < all.len();
+        let mut reach = self.statements(&all[part]);
+        if self.method.skips_sentence && is_cut {
+            let text = "not supported in Java: NEXT SENTENCE before an ENTRY statement in the same sentence";
+            self.fail(error::<()>(s, text).unwrap_err());
+        }
         if self.method.skips_sentence {
             self.method.wrap(from, "sentence:");
             reach = Reach::Yes;

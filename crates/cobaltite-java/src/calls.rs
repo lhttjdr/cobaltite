@@ -160,7 +160,11 @@ impl<'a> World<'a> {
         out.all = all;
         let calls = |i: usize| -> BTreeSet<usize> {
             let called = out.all[i].1.blocks.iter().filter_map(|b| match &b.end {
-                End::Call { program: Operand::Text(name), .. } => out.find(i, name, !out.all[i].1.calls_statically),
+                End::Call { program: Operand::Text(name), .. } => {
+                    let is_dynamic = !out.all[i].1.calls_statically;
+                    // [MF] Or the program of an entry point of an ENTRY statement.
+                    out.find(i, name, is_dynamic).or_else(|| out.find_entry(name, is_dynamic).ok().flatten().map(|e| e.0))
+                }
                 _ => None,
             });
             called.collect()
@@ -216,6 +220,14 @@ impl<'a> World<'a> {
     /// keeps how it was called.
     pub fn is_called_statically(&self, program: usize) -> bool {
         self.called_statically.contains(&program)
+    }
+
+    /// [MF] The program and the entry point of an ENTRY statement which a CALL of this name finds,
+    /// if no program has the name, as in the interpreter.
+    pub(crate) fn find_entry(&self, name: &[u8], is_dynamic: bool) -> std::result::Result<Option<(usize, usize)>, String> {
+        let name = String::from_utf8_lossy(name).trim().to_string();
+        let programs: Vec<&ir::Program> = self.all.iter().map(|(_, l)| *l).collect();
+        cobaltite_runtime::programs::find_entry(&programs, &name, is_dynamic)
     }
 
     /// Which program a name stands for in another one: one in that, a COMMON
@@ -366,6 +378,14 @@ impl<'a> Translator<'a> {
             _ => return unsupported(s),
         };
         let Some(id) = self.world.find(self.id, called, !self.ir.calls_statically) else {
+            match self.world.find_entry(called, !self.ir.calls_statically) {
+                Ok(Some((id, k))) => {
+                    self.call_entry(id, k, &call)?;
+                    return Ok(self.phrase(body(s, "notOnException").as_ref()));
+                }
+                Ok(None) => {}
+                Err(text) => return self.no(text),
+            }
             // [MF] The name of a class extension is that of its file, which CLASS-CONTROL gives (17.3).
             if let Some(k) = self.extension_called(called) {
                 if !arguments.is_empty() || returning.is_some() {
@@ -391,6 +411,30 @@ impl<'a> Translator<'a> {
         self.called_as(id, !self.ir.calls_statically);
         self.call_one(id, &call)?;
         Ok(self.phrase(body(s, "notOnException").as_ref()))
+    }
+
+    /// [MF] A CALL of an entry point of an ENTRY statement, which `find_entry` found as the
+    /// interpreter finds it: only after the program itself was called, and not after a CANCEL since,
+    /// which makes a new object (HRPGRHPROG03 of Visual COBOL 11.0). As in the interpreter, the
+    /// items after USING of the CALL are not given to the program.
+    fn call_entry(&mut self, id: usize, k: usize, call: &Call) -> Result<()> {
+        let name = self.world.names[id].clone();
+        let entry = self.world.all[id].1.entries[k].name.clone();
+        if id == self.id || self.world.reached[id].contains(&self.id) {
+            return self.no(format!("{name} can be called again before it came back"));
+        }
+        if self.needed(id) > 0 {
+            return self.no(format!("CALL of the entry point {entry} of {name}, which has items after USING in its header"));
+        }
+        let call = Call { copies: Vec::new(), addresses: Vec::new(), arguments: &[], returning: call.returning };
+        if !self.is_as_in_header(id, &call) {
+            return self.no(format!("CALL of the entry point {entry} with RETURNING where the header of {name} has something else"));
+        }
+        let object = self.object_of(id);
+        let text = crate::texts::quoted(cobaltite_runtime::programs::entry_before_program(&entry, &name).as_bytes());
+        self.method.line(format!("if (!{object}.isCalled) {{\n    throw new IllegalStateException({text});\n}}"));
+        self.entering = Some(k);
+        self.call_one(id, &call)
     }
 
     /// GIVING of GOBACK or EXIT PROGRAM, for Micro Focus: the system area gets a number, which
@@ -557,8 +601,30 @@ impl<'a> Translator<'a> {
             self.method.names = names;
             self.method.close("");
         }
+        // [MF] Or an entry point of an ENTRY statement, if no program has the name.
+        let mut not_entered = Vec::new();
+        if !is_pointer {
+            let labels: Vec<String> = seen_all.iter().map(|&i| label(i)).collect();
+            let entries: Vec<(usize, usize, String)> = (0..self.world.all.len())
+                .filter(|&j| self.world.parents[j].is_none())
+                .flat_map(|j| self.world.all[j].1.entries.iter().enumerate().map(move |(k, e)| (j, k, e.name.clone())))
+                .filter(|(_, _, e)| !labels.contains(e))
+                .collect();
+            for (j, k, entry) in entries {
+                if j == self.id || self.world.reached[j].contains(&self.id) || self.needed(j) > 0 {
+                    not_entered.push(entry);
+                    continue;
+                }
+                self.method.open(&format!("case \"{entry}\" ->"));
+                let names = self.method.names.clone();
+                self.call_entry(j, k, call)?;
+                self.method.names = names;
+                self.method.close("");
+            }
+        }
         let fail = |why: &str| format!("throw new IllegalStateException({text} + \" {why}\");");
-        let cases = not_here.iter().map(|&i| format!("\"{}\"", label(i))).collect::<Vec<_>>().join(", ");
+        let not_here = not_here.iter().map(|&i| label(i)).chain(not_entered);
+        let cases = not_here.map(|l| format!("\"{l}\"")).collect::<Vec<_>>().join(", ");
         if !cases.is_empty() {
             self.method.line(format!("case {cases} -> {}", fail("cannot be called here")));
         }
@@ -701,6 +767,7 @@ impl<'a> Translator<'a> {
     }
 
     pub(crate) fn call_one(&mut self, id: usize, call: &Call) -> Result<()> {
+        let entering = self.entering.take();
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
         let name = &self.world.names[id];
@@ -775,7 +842,10 @@ impl<'a> Translator<'a> {
         if is_entered {
             self.method.line(format!("Cobol.Objects.running({object}, {object}.receiver());"));
         }
-        self.method.line(format!("{object}.run();"));
+        match entering {
+            Some(k) => self.method.line(format!("{object}.enterAt({k});")),
+            None => self.method.line(format!("{object}.run();")),
+        }
         if is_entered {
             self.method.line("Cobol.Objects.ranOut();");
         }

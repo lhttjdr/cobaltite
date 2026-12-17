@@ -25,6 +25,11 @@ pub(crate) struct Unit {
     pub procedure: Option<usize>,
     pub node: Rc<Tree>,
     pub sentences: Vec<Rc<Tree>>,
+    /// Its statements in each of its sentences: [MF] an ENTRY statement ends a unit, and the next
+    /// one starts after it, also in the same sentence.
+    pub parts: Vec<(Rc<Tree>, std::ops::Range<usize>)>,
+    /// [MF] The entry point which starts it, as in `entries` of the program.
+    pub entry: Option<usize>,
     /// The names of its method, and of its constant if jumps are followed.
     pub method: String,
     pub constant: String,
@@ -55,11 +60,12 @@ impl Translator<'_> {
         else {
             return;
         };
-        ["main", "run", "start", "perform", "execute"].iter().for_each(|m| self.fields.methods.reserve(m));
+        ["main", "run", "start", "perform", "execute", "enterAt"].iter().for_each(|m| self.fields.methods.reserve(m));
         if self.files_of(self.id) {
             self.fields.methods.reserve("closeFiles");
         }
         self.check_positions(&division);
+        self.find_entry_statements(&division);
         self.add_unit(None, &division);
         // After all others: control does not come to them from those.
         self.first_declarative = self.units.len();
@@ -85,12 +91,13 @@ impl Translator<'_> {
         }
         let mut names = Scope::default();
         for i in 0..self.units.len() {
-            let name = match self.units[i].procedure {
-                Some(p) => self.program.procedures[p].name.clone(),
-                None => "START".into(),
+            let name = match (self.units[i].entry, self.units[i].procedure) {
+                (Some(k), _) => format!("ENTRY-{}", self.ir.entries[k].name),
+                (None, Some(p)) => self.program.procedures[p].name.clone(),
+                (None, None) => "START".into(),
             };
             let has_paragraphs = self.units[i].node.has_child("paragraph");
-            let method = if self.units[i].procedure.is_some() && has_paragraphs { name.clone() + "-START" } else { name.clone() };
+            let method = if self.units[i].entry.is_none() && self.units[i].procedure.is_some() && has_paragraphs { name.clone() + "-START" } else { name.clone() };
             self.units[i].method = if i == 0 { "start".into() } else { self.fields.methods.add(&camel(&method)) };
             self.units[i].constant = names.add(&constant(&name));
         }
@@ -120,8 +127,7 @@ impl Translator<'_> {
             self.declaratives.insert(section, name);
         }
         for i in 0..self.units.len() {
-            let sentences = self.units[i].sentences.clone();
-            let flow = sentences.iter().fold(Flow::default(), |f, s| f.then(self.flow(i, &statements(s))));
+            let flow = self.unit_statements(i).iter().fold(Flow::default(), |f, s| f.then(self.flow(i, s)));
             (self.units[i].completes, self.units[i].jumps) = (!flow.stops || flow.returns, flow.jumps);
             self.units[i].returns = flow.returns;
         }
@@ -139,31 +145,86 @@ impl Translator<'_> {
         }
     }
 
+    /// [MF] The ENTRY statements of Micro Focus, in the order of `entries` of the program, which is
+    /// that of the source. In JVM COBOL one cannot be in a block of statements in another statement,
+    /// such as an IF statement without its end (HRLHLHPDF902 of Visual COBOL 11.0).
+    fn find_entry_statements(&mut self, division: &Rc<Tree>) {
+        if self.ir.entries.is_empty() {
+            return;
+        }
+        let all = all_named(division, &["entryStatement"]);
+        if all.len() != self.ir.entries.len() {
+            return self.fail(error::<()>(division, "not supported in Java: these ENTRY statements").unwrap_err());
+        }
+        let is_in_sentence = |s: &Rc<Tree>| s.parent().and_then(|p| p.parent()).is_some_and(|p| p.is_node_named("sentence"));
+        for s in all.iter().filter(|s| !is_in_sentence(s)) {
+            let text = "not supported in Java: ENTRY in a block of statements in another statement, which JVM COBOL does not allow (HRLHLHPDF902)";
+            self.fail(error::<()>(s, text).unwrap_err());
+        }
+        self.entry_statements = all;
+    }
+
     fn add_unit(&mut self, procedure: Option<usize>, node: &Rc<Tree>) {
         let sentences = node.children_named("sentence");
-        let does_nothing = |s: &Rc<Tree>| s.is_node_named("useStatement") || matches!(upper(s).as_str(), "EXIT" | "CONTINUE");
-        self.units.push(Unit {
-            procedure,
-            node: node.clone(),
-            is_empty: sentences.iter().flat_map(|s| statements(s)).all(|s| does_nothing(&s)),
-            sentences,
-            method: String::new(),
-            constant: String::new(),
-            jumps: false,
-            completes: true,
-            returns: false,
-            is_last: false,
-        });
+        // [MF] Each ENTRY statement ends a unit, and another starts after it.
+        let mut parts = Vec::new();
+        let mut entry = None;
+        for s in &sentences {
+            let all = statements(s);
+            let mut from = 0;
+            for (i, e) in all.iter().enumerate() {
+                let Some(k) = self.entry_statements.iter().position(|x| Rc::ptr_eq(x, e)) else { continue };
+                parts.push((s.clone(), from..i));
+                self.push_unit(procedure, node, std::mem::take(&mut parts), entry);
+                entry = Some(k);
+                from = i + 1;
+            }
+            parts.push((s.clone(), from..all.len()));
+        }
+        self.push_unit(procedure, node, parts, entry);
         for c in nodes(node).iter().filter(|c| c.is_node_named("paragraph") || c.is_node_named("section")) {
             let id = self.program.procedures.iter().position(|p| Rc::ptr_eq(&p.node, c));
             self.add_unit(id, c);
         }
     }
 
+    fn push_unit(&mut self, procedure: Option<usize>, node: &Rc<Tree>, parts: Vec<(Rc<Tree>, std::ops::Range<usize>)>, entry: Option<usize>) {
+        let parts: Vec<_> = parts.into_iter().filter(|(_, r)| !r.is_empty()).collect();
+        let does_nothing = |s: &Rc<Tree>| s.is_node_named("useStatement") || matches!(upper(s).as_str(), "EXIT" | "CONTINUE");
+        let mut sentences: Vec<Rc<Tree>> = Vec::new();
+        for (s, _) in &parts {
+            if !sentences.last().is_some_and(|l| Rc::ptr_eq(l, s)) {
+                sentences.push(s.clone());
+            }
+        }
+        let unit = Unit {
+            procedure,
+            node: node.clone(),
+            // Where an entry point starts control does not go on from the unit before.
+            is_empty: entry.is_none() && parts.iter().flat_map(|(s, r)| statements(s)[r.clone()].to_vec()).all(|s| does_nothing(&s)),
+            sentences,
+            parts,
+            entry,
+            method: String::new(),
+            constant: String::new(),
+            jumps: false,
+            completes: true,
+            returns: false,
+            is_last: false,
+        };
+        self.units.push(unit);
+    }
+
+    /// The statements of a unit, in each of its sentences.
+    pub(crate) fn unit_statements(&self, unit: usize) -> Vec<Vec<Rc<Tree>>> {
+        self.units[unit].parts.iter().map(|(s, r)| statements(s)[r.clone()].to_vec()).collect()
+    }
+
     /// The first and last unit of a section or paragraph.
     pub(crate) fn span(&self, procedure: usize) -> (usize, usize) {
         let first = self.units.iter().position(|u| u.procedure == Some(procedure)).expect("a unit for each procedure");
-        let is_in = |u: &Unit| u.procedure.is_some_and(|p| self.program.procedures[p].section == Some(procedure));
+        // [MF] Also those which an ENTRY statement in it starts.
+        let is_in = |u: &Unit| u.entry.is_some() && u.procedure == Some(procedure) || u.procedure.is_some_and(|p| self.program.procedures[p].section == Some(procedure));
         (first, first + self.units[first + 1..].iter().take_while(|u| is_in(u)).count())
     }
 
@@ -302,7 +363,7 @@ impl Translator<'_> {
     /// jump there is the same as to call it.
     pub fn ends_there(&self, unit: usize) -> bool {
         let u = &self.units[unit];
-        let last = u.sentences.iter().flat_map(|s| statements(s)).last();
+        let last = self.unit_statements(unit).into_iter().flatten().last();
         let has_jumps = !all_named(&u.node, &["goToStatement", "exitStatement"]).is_empty();
         !has_jumps
             && !u.node.has_child("paragraph")
@@ -320,14 +381,17 @@ impl Translator<'_> {
         let main = self.main_units();
         let main_jumps = main.iter().any(|&i| self.units[i].jumps);
         // Also if nothing executes the one with the jump: it is translated too.
-        self.follows_jumps = self.units.iter().any(|u| u.jumps);
+        // [MF] An entry point goes on from where it starts as the program does.
+        self.follows_jumps = self.units.iter().any(|u| u.jumps || u.entry.is_some());
         for &(first, last) in &self.performed.clone() {
             if self.is_range_with_jumps(first, last) {
                 self.follows_jumps = true;
                 continue;
             }
             let used: Vec<usize> = (first..=last).filter(|&i| !self.units[i].is_empty).collect();
-            if used.len() > 1 {
+            // Control which comes to where an entry point starts fails there.
+            let falls = (first + 1..=last).any(|i| self.falls_into(i).is_some());
+            if used.len() > 1 || falls {
                 let name_of = |u: &Unit| self.program.procedures[u.procedure.expect("not the start")].name.clone();
                 let (from, to) = (&self.units[first], &self.units[last]);
                 let is_section = self.span(from.procedure.expect("not the start")) == (first, last);
@@ -352,7 +416,11 @@ impl Translator<'_> {
 
     /// [MF] Control does not go on into a parameterized section: only PERFORM runs it (HRLHLHPDF601
     /// of Visual COBOL 9.0). The message of the interpreter for the unit where it starts.
+    /// [MF] Nor to where an entry point starts: see `micro_focus_entry` of `cobaltite-ir`.
     fn falls_into(&self, unit: usize) -> Option<String> {
+        if let Some(k) = self.units[unit].entry {
+            return Some(self.ir.entries[k].reached.clone());
+        }
         let p = self.units[unit].procedure?;
         let procedure = &self.program.procedures[p];
         (procedure.is_parameterized && self.span(p).0 == unit)
@@ -452,6 +520,9 @@ impl Translator<'_> {
         let main_jumps = main.iter().any(|&i| self.units[i].jumps);
 
         out.push("    void run() {".to_string());
+        if !self.ir.entries.is_empty() {
+            out.push("        isCalled = true;".into());
+        }
         if self.has_local_storage() {
             let name = self.fields.top.add("startLocalStorage");
             out.push(format!("        {name}();"));
@@ -480,6 +551,7 @@ impl Translator<'_> {
             }
         }
         out.push("    }".into());
+        out.extend(self.entry_methods());
         out.extend(self.entered_methods());
         if let Some(lines) = start {
             out.push(String::new());
@@ -495,19 +567,29 @@ impl Translator<'_> {
             for (name, (first, last)) in self.ranges.iter().filter(|r| r.1 .0 == i) {
                 out.push(String::new());
                 out.push(format!("    private void {name}() {{"));
-                let used = self.units[*first..=*last].iter().filter(|u| !u.is_empty);
-                out.extend(used.map(|u| format!("        {}();", u.method)));
+                for u in *first..=*last {
+                    if let Some(text) = self.falls_into(u).filter(|_| u > *first) {
+                        out.push(format!("        throw new IllegalStateException(\"{text}\");"));
+                        break;
+                    }
+                    if !self.units[u].is_empty {
+                        out.push(format!("        {}();", self.units[u].method));
+                    }
+                }
                 out.push("    }".into());
             }
             if self.units[i].is_empty || (i == 0 && !self.units[0].jumps) {
                 continue;
             }
-            let mut about = if i == 0 { Vec::new() } else { self.comments.before(&self.units[i].node.clone()) };
+            let entry = self.units[i].entry;
+            let mut about = if i == 0 || entry.is_some() { Vec::new() } else { self.comments.before(&self.units[i].node.clone()) };
             let lines = self.unit_body(i);
-            if i > 0 && !self.units[i].node.has_child("paragraph") {
+            if i > 0 && entry.is_none() && !self.units[i].node.has_child("paragraph") {
                 about.extend(self.comments.inside(&self.units[i].node.clone()));
             }
-            if !called.contains(&i) {
+            if let Some(k) = entry {
+                about.push(format!("Where the entry point {} starts.", self.ir.entries[k].name));
+            } else if !called.contains(&i) {
                 about.push("Nothing performs this.".into());
             }
             out.push(String::new());
@@ -529,6 +611,40 @@ impl Translator<'_> {
         } else {
             self.main_method(&mut out);
         }
+        out
+    }
+
+    /// [MF] The entry points of the ENTRY statements: a CALL of one goes on at the next executable
+    /// statement after the ENTRY statement (HRLHLHPDF902 of Visual COBOL 11.0), and from there as
+    /// control goes in the program. One can only be called after the program itself was, and not
+    /// after a CANCEL, which makes a new object (HRPGRHPROG03).
+    fn entry_methods(&mut self) -> Vec<String> {
+        let entered: Vec<(usize, String)> = self.units.iter().filter_map(|u| u.entry.map(|k| (k, u.constant.clone()))).collect();
+        if entered.is_empty() {
+            return Vec::new();
+        }
+        let mut out = vec![
+            String::new(),
+            "    /** [MF] It was called, and not cancelled since: only then can its entry points be called (HRPGRHPROG03). */".into(),
+            "    boolean isCalled;".into(),
+            String::new(),
+            "    /** [MF] A CALL of one of the entry points of its ENTRY statements, in their order (HRLHLHPDF902). */".into(),
+            "    void enterAt(int entry) {".into(),
+        ];
+        if let Some(name) = &self.fields.start_local_storage {
+            out.push(format!("        {name}();"));
+        }
+        out.push("        try {".into());
+        out.push("            switch (entry) {".into());
+        for (k, constant) in entered {
+            out.push(format!("                case {k} -> perform(Paragraph.{constant}, null);"));
+        }
+        out.push("                default -> throw new IllegalArgumentException(\"no entry point \" + entry);".into());
+        out.push("            }".into());
+        out.push("        } catch (Cobol.GoBack back) {".into());
+        out.push("            // This is how it returns from its other methods.".into());
+        out.push("        }".into());
+        out.push("    }".into());
         out
     }
 
@@ -575,8 +691,8 @@ impl Translator<'_> {
     fn unit_body(&mut self, unit: usize) -> Vec<String> {
         self.method = Method::new(unit, self.fields.top.clone());
         self.enter_segment(unit);
-        for s in self.units[unit].sentences.clone() {
-            if !self.sentence(&s) {
+        for (s, part) in self.units[unit].parts.clone() {
+            if !self.sentence_part(&s, part) {
                 break;
             }
         }

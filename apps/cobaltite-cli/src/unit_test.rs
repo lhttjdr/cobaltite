@@ -54,6 +54,15 @@ const OTHERS: &[(&str, &str)] = &[
 /// Ends the command with an error code of the runner.
 struct Stop(u8);
 
+/// Whether a file is in the current folder.
+fn is_here(file: &Path) -> bool {
+    let folder = file.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    match (folder.canonicalize(), std::env::current_dir().and_then(|d| d.canonicalize())) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => false,
+    }
+}
+
 fn stop(code: u8, text: &str) -> Stop {
     complain(text);
     Stop(code)
@@ -319,6 +328,12 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     let suite = Path::new(first);
     if suite.is_dir() {
         return Err(stop(INVALID_ARGUMENT, &format!("{first}: the test suite is a source, not a folder")));
+    }
+    // Without -outdir the reports are in "the directory in which the tests were run" (GUID-E3D17BF8),
+    // but "in the same directory as the test suite" by GUID-F0EE10E3 (also in English, Visual COBOL
+    // 9.0): only where both are the same is it known.
+    if runner.outdir.is_none() && (runner.printfile || runner.junit) && !is_here(suite) {
+        return Err(stop(NOT_AVAILABLE, &format!("not supported: {first} is not in the current folder, and without -outdir one page puts the reports where the tests were run (GUID-E3D17BF8) and another where the test suite is (GUID-F0EE10E3)")));
     }
     let all = lowered(&o).map_err(|_| Stop(NOT_LOADED))?;
     crate::run::report_assumed(&all);

@@ -8,15 +8,8 @@ impl<'a> Machine<'a> {
     /// The program and the entry point which a CALL of this name finds, if no program has the name.
     /// Only programs which are not in others have them (HRLHLHPDF902).
     pub(crate) fn entry_named(&self, name: &str, is_dynamic: bool) -> Result1<Option<(usize, BlockId)>> {
-        let mut found = self.programs.iter().enumerate().filter(|(_, p)| p.parent.is_none()).flat_map(|(i, p)| {
-            let wanted = p.rules.program_names.referenced(name, true, is_dynamic);
-            p.entries.iter().filter(move |e| e.name == wanted).map(move |e| (i, e.start))
-        });
-        match (found.next(), found.next()) {
-            (Some(_), Some(_)) => Err(Problem::Text(format!("there are several entry points {name}"))),
-            (first, None) => Ok(first),
-            (None, Some(_)) => unreachable!("the second comes after the first"),
-        }
+        let found = cobaltite_ir::programs::find_entry(self.programs, name, is_dynamic).map_err(Problem::Text)?;
+        Ok(found.map(|(i, k)| (i, self.programs[i].entries[k].start)))
     }
 
     /// Calls an entry point. An entry point of an ENTRY statement can be called only after the main
@@ -27,10 +20,7 @@ impl<'a> Machine<'a> {
         let program = &self.programs[id];
         if !self.loaded[id].as_ref().is_some_and(|l| !l.is_cancelled) {
             let entry = program.entries.iter().find(|e| e.start == start).map_or("", |e| e.name.as_str());
-            return Err(Problem::Text(format!(
-                "CALL of the entry point {entry} before {} itself was called, which an entry point can only be after (HRPGRHPROG03)",
-                program.name
-            )));
+            return Err(Problem::Text(cobaltite_runtime::programs::entry_before_program(entry, &program.name)));
         }
         self.check_call(id, returning)?;
         self.enter_program_at(id, Vec::new(), Vec::new(), returning, then, start)
