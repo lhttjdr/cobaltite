@@ -1415,6 +1415,16 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
   object has a method of the name in a CharacterArray, of its class, one it inherits from,
   Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. `basicnew`, "Return an instance of the receiver", as `new` (clbeha05), and `Name`, "Return the name of this class", in a CharacterArray as `className` (clbeha0i), whose pages are in the copy of Server Express 4.0 SP2.
+- `setDelegate` of Base, "Specify an object (aDelegate) that acts as the delegate for this object
+  if the message is not understood" (clbase1x), and `removeDelegate`, "Remove any delegate for this
+  object" (clbase1r): a message which neither the classes of the object nor Behavior and Base have
+  goes to the delegate with the parameters and `RETURNING` of the `INVOKE`, as DelegateManager,
+  "used internally by the class library", determines "whether a message should be forwarded on
+  (delegated to) another object, when the original receiver has not understood the message"
+  (cldelg00); the delegate is an object written in COBOL, whose own "doesNotUnderstand" may then
+  get the message, or of the class library. Refused, as no page tells: `setDelegate` with null, a
+  delegate of an object whose class has a "doesNotUnderstand" of its own, a message to `SUPER`,
+  delegates which lead back to the object, and `copy` of an object which has a delegate.
 - Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
   class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
   their pages say the same of these methods. To make one: `withLengthValue` and
@@ -1438,7 +1448,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   quotes or apostrophes at both ends (clchar05), `trimBlanks` (clchar1c), `reverse` (clseqn0x),
   `asCharacterArray` and `asByteArray` (clchar01, clbyar01); an Array by `asArrayOfSubStrings`,
   split at characters up to x"20" (clchar1b), and an OrderedCollection by `asSeparateLines`, split
-  at x"0A" (clchar09); `growTo` to a smaller size without `RETURNING` (clchar0u); and `finalize` and
+  at x"0A" (clchar09); `growTo` to a smaller size without `RETURNING` (clchar0u); `asHEX` of one to eight hexadecimal
+  digits, in PIC 9(9) COMP-5 (clchar04, clbyar04); `isCompatible` with one of the same class
+  (clchar0y, clbyar0x); and `finalize` and
   `isClass` of Base. "display" of the class library does not end the line: "display" of a
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
@@ -1460,6 +1472,19 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   Association as its template, as a Dictionary above, but which finds a key "only if the
   dictionary contained the same object reference". Its `includes` and `occurrencesOf` are refused,
   as no page tells whether it compares the data by value too.
+- A Dictionary or IdentityDictionary "ofAssociations", which "will actually store instances of
+  assocTemplate" (cldict0r): "the actual dictionary only stores the object handles to the
+  associations" (opfwcl), so what `setData` of one stores is what `at` gives back. `add` of an
+  instance of its template, which "If the dictionary already contains this association then it
+  is not added" (cldict01); `atPut`, which stores the data in the association of the key or makes
+  a new association (cldict07); `associationAt` (cldict02), `includesAssociation` and
+  `removeAssociation` of one which it holds (cldict0p, cldict0y); and `at`, `atOrNil`,
+  `includesKey`, `removeKey`, `size`, `isEmpty` and `finalize` as of a Dictionary "ofValues".
+  Refused, as no page tells: `add` and `includesAssociation` of another association with the key
+  of one which it holds (whether it replaces it, and whether associations or keys are compared),
+  `removeAssociation` of one which it does not hold, `setkey` of an association which it holds,
+  an instance of another template, and `includes` and `occurrencesOf`, of which no page tells
+  whether they look for an association or for data.
 - A ValueSet (`ValueSet is class "valueset"`, clvalu00) "ofReferences", in which "Duplicates are
   not allowed", compared by "equal" as above, and an IdentitySet (`IdentitySet is class "iset"`,
   cliset00), which "compares object references instead of values": `add`, `includes`,
@@ -1490,6 +1515,21 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `isEmpty` and `finalize` (cldyar, clseqn). What the pages call an exception ends the run, as no
   handler is registered (20.2.6). A collection as an element of another one is refused, as its
   "equal" compares its elements (clseqn0d).
+- Of an Array and an OrderedCollection, and of a SortedCollection those which keep its order:
+  `firstIndexOf`, `lastIndexOf` and `firstIndexOfIdentity` between two indices, which give back 0
+  if the element is not there (clseqn0h, clseqn0p, clseqn0i), `isatIdentity` (clseqn0m),
+  `indexOfSubCollection` from an index, which gives back 0 if the Array, OrderedCollection or
+  SortedCollection is not there (clseqn0q), and of an OrderedCollection `isat` (cldyar0i); of an
+  Array and an OrderedCollection `atAllPut` (clseqn01) and `replaceAll` between two indices
+  (clseqn0w); of an OrderedCollection `addAllFirst` and `addAllLast` of the elements of an Array,
+  OrderedCollection or SortedCollection (clordc03, clordc04), and `addSubCollectionFirst` and
+  `addSubCollectionLast` of a part of one, which raise an exception with another object
+  (clordc0a, clordc0b). Refused, as the pages do not tell: indices out of the bounds or in the
+  other order, an empty subcollection, the elements of a collection which has no order, the
+  comparison by identity of elements "ofValues", and `removeFirstandFinalize` and
+  `removeLastandFinalize`, whose pages do not tell whether they send "finalize" to the elements,
+  which a class written in COBOL can have a method of, or destroy them as "finalize" of Base does
+  (cldyar0r, cldyar0s; the same in Server Express 2.0 and 4.0 SP2).
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
@@ -1522,7 +1562,16 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   made for another length: "only data of the same length can be stored in collections"
   (18.2.1, clintr0j); a COMP-X item is at most eight bytes long (18.3.1), and so is a COMP-5 one
   here, as no page tells its "maximumSize". `newClass` of Association takes the templates of the
-  key and of the data, or null for a part which is an object (7.3). The methods are those
+  key and of the data, or null for a part which is an object (7.3). Instances of Association and
+  of its clones "store key/data pairs" (classn00): `keyData` and `key` make one, whose data `key`
+  sets "to low values or NULL" (classn0l, classn0k); `getkey`, `getData`, `setkey` and `setData`
+  (classn0e, classn0b, classn0r, classn0q); of a part which has a template `keySize`, `dataSize`,
+  `getkeySize` and `getDataSize`, its length in PIC 9(9) COMP-5, and `keyType`, `dataType`,
+  `getkeyTemplate` and `getDataTemplate`, the intrinsic class or clone (classn0m, classn04,
+  classn0f, classn0c, classn0n, classn05, classn0g, classn0d); `baseClass` (classn02); and
+  `storingObjects`, which tells whether a part is an object (classn0t). Refused: the size and type
+  of a part which is an object, which the pages do not tell, `displayKey`, `displayData` and the
+  other methods of instances. The methods of the collections are those
   above, with data of the length of the template where they take or give back an element:
   "Because a data item is returned, we can show it using the display verb" (7.2). Data of one
   template are equal when their bytes are. Refused: other messages to intrinsic classes, and
@@ -1577,15 +1626,18 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   handler, not what object that is (clexpt04); and
   MessageFileHandler (clmsgf00), which reads National Language files.
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
-  case, -G and -P, the defaults which all pages give; A, L and Q change nothing here. W is kept:
+  case, -G, the defaults which all pages give; A, L and Q change nothing here. +P makes the types of parameters known to the run-time system for COM, which changes nothing here, but "the number of parameters in any method called or declared is limited to 31, plus an optional return value" (optrbl of Server Express 4.0 SP2), so a method declared or invoked with more is refused (test `micro_focus_parameter_types`). W is kept:
   with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for
   each ("the Working-Storage Section is treated as the Object-Storage Section", lrooxt of Server
   Express 2.0, HRLHLHOOXT01), and with -W that of a method keeps its values between calls
-  (HRLHLHOOXT07). Which one is the default, the manuals do not agree: +W on the page of the
-  directive of Visual COBOL, -W in its reference of native OO COBOL (HRLHLHOOXT01), in lrooxt of
+  (HRLHLHOOXT07). With -W that of an object or class object is read "as a Working-Storage Section",
+  whose "scope ... is restricted to the factory (class object) or instance object in which the
+  section appears", beside its Object-Storage Section (opmfdi of Server Express 4.0 SP2): one
+  copy, which all its objects share (tests `micro_focus_working_storage_of_objects`, and
+  `oo-shared-data-mf` compiled and in Java). Which one is the default, the manuals do not agree: +W on the page of the directive of Visual COBOL and in the OO book of Server Express 4.0 SP2 ("The default is OOCTRL(+F-G-P+Q+W)", optrbl), -W in the reference of native OO COBOL of Visual COBOL (HRLHLHOOXT01), in lrooxt of
   Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0, and in the directives of
   Server Express 1.0, 2.0 and 2.2 (cyadir). So the WORKING-STORAGE of an object or class object
-  needs OOCTRL(+W), and that of a method OOCTRL(-W).
+  needs OOCTRL(+W) or (-W), and that of a method OOCTRL(-W).
 - Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
   whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1): its
   `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06); `shallowCopy`,
@@ -1639,9 +1691,8 @@ These are refused:
 
 - `SELFCLASS` in a class method, which is the metaclass Behavior; OOCTRL(-F), which keeps
   the case of the names of methods; OOCTRL(+G), class data global to instances, which every page
-  from Object COBOL 4.1 on calls "not recommended" and tells no more of; OOCTRL(+P), the types of
-  parameters for OLE, SOM and COM; the WORKING-STORAGE of an object or class object with -W or
-  without OOCTRL(+W), which no manual tells of with -W; and that of a method with +W, which the
+  from Object COBOL 4.1 on calls "not recommended" and tells no more of; the WORKING-STORAGE of an object or class object without
+  OOCTRL(+W) or (-W); and that of a method with +W, which the
   directives of Server Express 1.0 to 2.2 make LOCAL-STORAGE and those of Visual COBOL do not tell
   of, or without OOCTRL(-W).
 - `ON EXCEPTION` of `INVOKE`: it is in none of the formats of Micro Focus which were checked, the
@@ -1671,14 +1722,15 @@ These are refused:
   contents" in a way the page does not tell (clchar0x); `description`, whose text the page does
   not tell (clchar0j); `getValueWithSizeAtPosition`, as the page does not tell whether its offset
   counts from 0 or 1 (clchar0w); `equalsIgnoreCasebyLengthValue`, whose page breaks off (clchar17);
-  `isCompatible`, `getAddress`, `charLengthInBytes`, and `asPicX`, `asCOMP5Object` and `asHEX`,
-  which give intrinsic objects or unsigned numbers; growing by `growTo`, as no page tells what is
+  `isCompatible` with another class, as no page tells which collections are compatible;
+  `getAddress`; `charLengthInBytes`, as which characters are double-byte depends on a code page
+  (clchar0c); `asHEX` of other contents (the same in Server Express 2.0 and 4.0 SP2, and cldbar06 of
+  DBCSCharacterArray); `asPicX` and `asCOMP5Object`, which give intrinsic objects; growing by `growTo`, as no page tells what is
   after the characters; `asSeparateLines` of a string which is empty or ends with x"0A"; `equal`
   of strings which differ only by spaces at their end, as the page does not tell whether they are
   equal; one of the two classes with the other, as an argument or in a collection; and reading or
   writing past the end of an item. A class which inherits from CharacterArray.
-- Of Dictionary: "ofAssociations", which stores instances of Association; the methods which
-  depend on the order of the entries, which the reference does not tell, as `keys`, `do` and
+- Of Dictionary: the methods which depend on the order of the entries, which the reference does not tell, as `keys`, `do` and
   `display`; keys or data of a class which has an "equal" or "hash" of its own, as methods
   written in COBOL are not executed from the class library; and a CharacterArray compared with
   an object of another class.

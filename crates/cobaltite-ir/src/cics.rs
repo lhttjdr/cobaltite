@@ -211,7 +211,7 @@ const COMMANDS: &[Form] = &[
         ("MAP", Named(7)), ("MAPSET", Named(7)), ("FROM", Bytes), ("LENGTH", Count), ("DATAONLY", Bare), ("MAPONLY", Bare),
         ("CURSOR", OptCount), ("ERASE", Bare), ("ERASEAUP", Bare), ("DEFAULT", Bare), ("ALTERNATE", Bare), ("FREEKB", Bare),
         ("ALARM", Bare), ("FRSET", Bare), ("PRINT", Bare), ("TERMINAL", Bare), ("WAIT", Bare), ("LAST", Bare), ("ACCUM", Bare),
-        ("NOFLUSH", Bare),
+        ("NOFLUSH", Bare), ("PAGING", Bare), ("REQID", Named(2)),
     ], ["MAP"]),
     form!(["SEND", "TEXT"], SendText, [0x18, 0x06], [
         ("TEXT", Bare), ("FROM", Bytes), ("LENGTH", Count), ("CURSOR", Count), ("ERASE", Bare), ("DEFAULT", Bare), ("ALTERNATE", Bare),
@@ -223,7 +223,12 @@ const COMMANDS: &[Form] = &[
         ("FREEKB", Bare), ("ALARM", Bare), ("FRSET", Bare), ("FORMFEED", Bare), ("PRINT", Bare), ("TERMINAL", Bare), ("WAIT", Bare),
         ("LAST", Bare),
     ], []),
-    form!(["SEND", "PAGE"], SendPage, [0x18, 0x08], [("PAGE", Bare), ("LAST", Bare), ("RETAIN", Bare)], []),
+    form!(["SEND", "PAGE"], SendPage, [0x18, 0x08], [
+        ("PAGE", Bare), ("LAST", Bare), ("RETAIN", Bare), ("RELEASE", Bare), ("TRANSID", Named(4)), ("OPERPURGE", Bare),
+        ("AUTOPAGE", Bare), ("NOAUTOPAGE", Bare), ("TRAILER", Bytes),
+    ], []),
+    // EIBFN 180A in "Function codes of EXEC CICS commands" (CICS TS 6.x, dfha8mf).
+    form!(["PURGE", "MESSAGE"], PurgeMessage, [0x18, 0x0a], [("MESSAGE", Bare)], []),
     form!(["SEND"], Send, [0x04, 0x04], [
         ("FROM", Bytes), ("LENGTH", Count), ("FLENGTH", Count), ("ERASE", Bare), ("DEFAULT", Bare), ("ALTERNATE", Bare),
         ("CTLCHAR", Bytes), ("WAIT", Bare), ("LAST", Bare),

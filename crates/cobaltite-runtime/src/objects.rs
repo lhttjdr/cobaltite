@@ -171,6 +171,10 @@ pub enum Library {
     /// A clone of Association, "with templates for the key and data part" or "an object
     /// reference set to null" for a part which is an object (7.3).
     Association { key: Option<Template>, data: Option<Template> },
+    /// An instance of Association or of a clone of it, which "stores key/data pairs" (classn00):
+    /// the templates of the parts, none for an object, and the key and the data, an object or
+    /// null, or the data of a template.
+    Pair { templates: (Option<Template>, Option<Template>), key: Option<usize>, data: Option<usize> },
     /// The data of an element of a collection "ofValues", which "stores intrinsic data
     /// instead of object handles" (7.2), as long as its template.
     Value(Template, Vec<u8>),
@@ -178,6 +182,10 @@ pub enum Library {
     /// and data which are objects, or a clone of it: each key, and its data or null; an
     /// IdentityDictionary compares keys by object reference.
     Dictionary { entries: Vec<(usize, Option<usize>)>, identity: bool, keys: Option<Template>, data: Option<Template> },
+    /// [MF] A Dictionary or IdentityDictionary "ofAssociations", which "only stores the object
+    /// handles to the associations" (opfwcl): instances of Association (`Library::Pair`) of the
+    /// templates of the parts, whose keys it finds them by.
+    Associations { pairs: Vec<usize>, identity: bool, keys: Option<Template>, data: Option<Template> },
     /// A Bag, with its elements, as often as each was added, "ofValues" of a template or
     /// "ofReferences".
     Bag { elements: Vec<usize>, values: Option<Template> },
@@ -221,9 +229,9 @@ impl Library {
             Library::Characters(_, t) => t.file(),
             Library::Class(c) => c,
             Library::Intrinsic(t) | Library::Value(t, _) => t.intrinsic.file(),
-            Library::Association { .. } => ASSOCIATION,
-            Library::Dictionary { identity: false, .. } => DICTIONARY,
-            Library::Dictionary { identity: true, .. } => IDENTITY_DICTIONARY,
+            Library::Association { .. } | Library::Pair { .. } => ASSOCIATION,
+            Library::Dictionary { identity: false, .. } | Library::Associations { identity: false, .. } => DICTIONARY,
+            Library::Dictionary { identity: true, .. } | Library::Associations { identity: true, .. } => IDENTITY_DICTIONARY,
             Library::Set { identity: false, .. } => VALUE_SET,
             Library::Set { identity: true, .. } => IDENTITY_SET,
             Library::Bag { .. } => BAG,
@@ -469,6 +477,17 @@ pub trait Host: Make {
 
     /// [MF] Characters which a method of the class library puts at the start of the data item
     /// after RETURNING, which has to be long enough for them.
+    /// A number which a method gives back in PIC 9(9) COMP-5.
+    fn give_word(&mut self, method: &str, value: u32) -> Result<(), Self::Error> {
+        match self.returning() {
+            Some(to) if to.size == 4 && to.shape & (SHAPE_BINARY | SHAPE_SIGNED) == SHAPE_BINARY => {
+                self.put_returning(&if to.shape & SHAPE_LITTLE != 0 { value.to_le_bytes() } else { value.to_be_bytes() })
+            }
+            Some(to) => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but {} is not described so", to.name)),
+            None => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING")),
+        }
+    }
+
     fn give_bytes(&mut self, method: &str, bytes: &[u8]) -> Result<(), Self::Error> {
         let Some(to) = self.returning() else { return wrong(format!("the method {method:?} gives back the characters, but INVOKE has no RETURNING")) };
         if to.size < bytes.len() {
@@ -523,6 +542,28 @@ pub const OF_BASE: &[&str] = &[
     "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
     "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
 ];
+/// [MF] Where a message goes which an object of `class_name` does not understand and which none of
+/// the classes it inherits from has: to its `delegate`, an object which "acts as the delegate for
+/// this object if the message is not understood" (clbase1x of Server Express 2.0 and 4.0 SP2), as
+/// DelegateManager, "used internally by the class library", determines "whether a message should be
+/// forwarded on (delegated to) another object, when the original receiver has not understood the
+/// message" (cldelg00). Refused, as no page tells: a delegate beside a "doesNotUnderstand" of the
+/// class's own, a message to SUPER, and delegates which lead back to one of `delegators`.
+pub fn delegated<E: From<String>>(delegate: usize, has_own: bool, super_sent: bool, delegators: &[usize], name: &str, what: &str, class_name: &str) -> Result<usize, E> {
+    if has_own {
+        return wrong(format!(
+            "not supported: {name:?} to {what} {class_name}, which has a delegate and a method \"doesNotUnderstand\" of its own, as no page tells which of them gets the message"
+        ));
+    }
+    if super_sent {
+        return wrong(format!("not supported: {name:?} to SUPER of {what} {class_name}, which has a delegate, as no page tells whether the delegate gets it"));
+    }
+    if delegators.contains(&delegate) {
+        return wrong(format!("not supported: {name:?}, which the delegate of {what} {class_name} does not understand, comes back to an object which delegated it, as no page tells what it does then"));
+    }
+    Ok(delegate)
+}
+
 /// [MF] "raiseException", which "is implemented in the Base class and is inherited by all
 /// subclasses" (20.2.2 of "OO Programming with Object COBOL"), though the page of Base in the
 /// class library reference does not list it (clbase00).
@@ -640,7 +681,7 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
         ARRAY => to_sequences(h, ARRAY, arguments, name)?,
         ORDERED => to_sequences(h, ORDERED, arguments, name)?,
         SORTED => to_sequences(h, SORTED, arguments, name)?,
-        ASSOCIATION => to_associations(h, arguments, name)?,
+        ASSOCIATION => to_associations(h, None, arguments, name)?,
         CALLBACK | ENTRY_CALLBACK => return Ok(Some(Left::Callbacks { is_callback: class == CALLBACK })),
         EXCEPTION_MANAGER => return Ok(Some(Left::ExceptionManager)),
         _ => match library_class(class) {
@@ -663,11 +704,14 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
             let t = *t;
             to_intrinsic_class(h, t, arguments, name)?
         }
-        Library::Association { .. } => {
-            return wrong(format!("not supported: the method {name:?} of a clone of Association: of it only the class object is executed, as the template of a Dictionary"));
+        Library::Association { key, data } => {
+            let templates = (*key, *data);
+            to_associations(h, Some(templates), arguments, name)?
         }
+        Library::Pair { .. } => to_association(h, object, arguments, name)?,
         Library::Value(..) => unreachable!("the elements of collections of values are given back as data"),
         Library::Dictionary { .. } => to_dictionary(h, object, arguments, name)?,
+        Library::Associations { .. } => to_association_dictionary(h, object, arguments, name)?,
         Library::Set { .. } => to_set(h, object, arguments, name)?,
         Library::Bag { .. } => to_bag(h, object, arguments, name)?,
         Library::Array { .. } => to_array(h, object, arguments, name)?,
@@ -812,6 +856,34 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
             same_characters(name, &x, &y)?
         };
         h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
+    } else if is("asHEX") {
+        // "Assumes contents of this instance are hexadecimal numbers and returns as a PIC 9(9)
+        // COMP-5" (clchar04, clbyar04; cldbar06 of DBCSCharacterArray: "the comp5 equivalent"),
+        // the same in Server Express 2.0 and 4.0 SP2: of other contents, and of more digits
+        // than PIC 9(9) COMP-5 holds, the pages do not tell.
+        no_arguments("asHEX")?;
+        let digits = std::str::from_utf8(&characters).ok().filter(|d| (1..=8).contains(&d.len()) && d.bytes().all(|b| b.is_ascii_hexdigit()));
+        let Some(digits) = digits else {
+            return wrong(format!(
+                "not supported: \"asHEX\" of {which} which does not hold one to eight hexadecimal digits, as its page does not tell what it gives back then"
+            ));
+        };
+        let value = u32::from_str_radix(digits, 16).expect("hexadecimal digits");
+        h.give_word("asHEX", value)?;
+    } else if is("isCompatible") {
+        // "Returns true (1) if this collection and aCollection are compatible ... An exception
+        // will be raised if the collections are incompatible" (clchar0y, clbyar0x): one of the
+        // same class is; which others are, the pages do not tell.
+        let other = one("isCompatible")?;
+        let same = matches!(object_of(h, "isCompatible", other)?.and_then(|o| h.library(o)), Some(Library::Characters(_, t)) if *t == text);
+        if !same {
+            return wrong(format!("not supported: \"isCompatible\" of {which} with {}, which is not {which}, as the pages do not tell which collections are compatible", h.name_of(other)));
+        }
+        h.give_boolean("isCompatible", true, "PIC 99 COMP-5")?;
+    } else if is("charLengthInBytes") && text == Text::CharacterArray {
+        // "Return 2 if lnkChar is a Double-Byte character, 1 if lnkChar is a Single-Byte
+        // character" (clchar0c): which characters are double-byte depends on the code page.
+        return wrong("not supported: \"charLengthInBytes\" of a CharacterArray, as which characters are double-byte depends on a code page, which no page names".into());
     } else if is("getValue") {
         // "Returns the value of this instance into buffer lnkString", which has to be "long
         // enough to hold the value of this instance" (clchar0p, clbyar0o).
@@ -1016,18 +1088,22 @@ pub fn same_characters(method: &str, x: &[u8], y: &[u8]) -> Result<bool, String>
 /// key/data pairs" (cldict00), with a template which "is either the Association class, or a
 /// clone of the Association class"; "If both the key and data entries in the dictionary are
 /// to be objects you can use the Association class itself as a template" (7.3), and a clone
-/// tells the templates of the parts which are intrinsic data. "ofAssociations", which
-/// stores instances of Association, is not executed. An IdentityDictionary "compares object
-/// references instead of values" (clidic00).
+/// tells the templates of the parts which are intrinsic data. "ofAssociations" makes one which
+/// "will actually store instances of assocTemplate" (cldict0r): "A dictionary "ofAssociations"
+/// stores each element as an instance of the Association template you used to create the
+/// dictionary" (opfwcl). An IdentityDictionary "compares object references instead of values"
+/// (clidic00).
 pub fn to_dictionaries<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let which = if identity { "IdentityDictionary" } else { "Dictionary" };
-    if !name.eq_ignore_ascii_case("ofValues") {
+    let of_associations = name.eq_ignore_ascii_case("ofAssociations");
+    if !of_associations && !name.eq_ignore_ascii_case("ofValues") {
         return wrong(format!("not supported: the method {name:?} of the class {which} of the class library"));
     }
+    let name = if of_associations { "ofAssociations" } else { "ofValues" };
     // "Returns a new instance of Dictionary capable of holding a number of associations
     // indicated by lnkSize", which "grows automatically if more elements than this are
-    // added" (cldict0u, 7.3).
-    let [template, size] = arguments else { return wrong("the method \"ofValues\" has two parameters".into()) };
+    // added" (cldict0u, cldict0r, 7.3).
+    let [template, size] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
     let association = match h.is_object(template) {
         true => h.object_in(template)?.and_then(|o| h.library(o).cloned()),
         false => None,
@@ -1035,14 +1111,18 @@ pub fn to_dictionaries<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg],
     let (keys, data) = match association {
         Some(Library::Class(ASSOCIATION)) => (None, None),
         Some(Library::Association { key, data }) => (key, data),
-        _ => return wrong(format!("not supported: \"ofValues\" of {which} with {} as the template: only the class Association and its clones are executed", h.name_of(template))),
+        _ => return wrong(format!("not supported: {name:?} of {which} with {} as the template: only the class Association and its clones are executed", h.name_of(template))),
     };
     if identity && keys.is_some() {
         return wrong(format!("not supported: an IdentityDictionary with keys which are intrinsic data, which have no object references to compare, as the class library reference does not tell how it compares them"));
     }
-    h.size_in("ofValues", size)?;
-    let made = h.new_library(Library::Dictionary { entries: Vec::new(), identity, keys, data }, false);
-    h.give_object("ofValues", Some(made))?;
+    h.size_in(name, size)?;
+    let library = match of_associations {
+        true => Library::Associations { pairs: Vec::new(), identity, keys, data },
+        false => Library::Dictionary { entries: Vec::new(), identity, keys, data },
+    };
+    let made = h.new_library(library, false);
+    h.give_object(name, Some(made))?;
     Ok(())
 }
 /// [MF] The object which an argument of a method of a Dictionary refers to, which has to be
@@ -1088,7 +1168,7 @@ pub fn are_equal<O: Objects + ?Sized>(h: &O, method: &str, a: Option<usize>, b: 
     }
     // "equal" of a collection compares its elements (clseqn0d), and is not executed from
     // another collection.
-    let is_collection = |o: Option<usize>| matches!(o.map(|o| h.library(o)), Some(Some(Library::Dictionary { .. } | Library::Bag { .. } | Library::Array { .. } | Library::Ordered { .. } | Library::Set { .. })));
+    let is_collection = |o: Option<usize>| matches!(o.map(|o| h.library(o)), Some(Some(Library::Dictionary { .. } | Library::Associations { .. } | Library::Bag { .. } | Library::Array { .. } | Library::Ordered { .. } | Library::Set { .. })));
     if is_collection(a) || is_collection(b) {
         return wrong(format!("not supported: {method:?} of a collection with an element which is a collection, whose \"equal\" is not executed from another collection"));
     }
@@ -1224,6 +1304,169 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
     }
     if !h.is_gone(object) {
         h.set_library(object, Library::Dictionary { entries, identity, keys, data });
+    }
+    Ok(())
+}
+
+/// [MF] A message to a Dictionary or IdentityDictionary "ofAssociations" (cldict0r), which "only
+/// stores the object handles to the associations, and you don't have to extract the key and value
+/// from the association before putting it in the dictionary" (opfwcl): it finds them by their
+/// keys, as `to_dictionary` finds its entries. What the pages do not tell is refused: another
+/// association with the key of one which it holds, and which association "includes" looks for.
+pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let returning = h.returning();
+    let Some(Library::Associations { mut pairs, identity, keys, data }) = h.library(object).cloned() else { unreachable!("it is a Dictionary \"ofAssociations\"") };
+    let which = if identity { "an IdentityDictionary \"ofAssociations\"" } else { "a Dictionary \"ofAssociations\"" };
+    let the = if identity { "IdentityDictionary" } else { "Dictionary" };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let one = |m: &str| -> Result<&H::Arg, H::Error> { match arguments {
+        [a] => Ok(a),
+        _ => wrong(format!("the method {m:?} has one parameter")),
+    } };
+    let nothing_back = |m: &str| -> Result<(), H::Error> { match &returning {
+        Some(Given { name: to, .. }) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    } };
+    // The key and the data of an association which it holds.
+    let parts = |this: &H, p: usize| match this.library(p) {
+        Some(Library::Pair { key, data, .. }) => (*key, *data),
+        _ => unreachable!("a Dictionary \"ofAssociations\" holds instances of Association"),
+    };
+    // Where the association of a key is.
+    let find = |this: &H, m: &str, all: &[usize], key: Option<usize>| -> Result<Option<usize>, H::Error> {
+        let equal = equality(this, m, identity);
+        for (i, &p) in all.iter().enumerate() {
+            if equal(parts(this, p).0, key)? {
+                return Ok(Some(i));
+            }
+        }
+        Ok(None)
+    };
+    // "This new dictionary will actually store instances of assocTemplate" (cldict0r).
+    let pair_in = |this: &H, m: &str, a: &H::Arg| -> Result<usize, H::Error> {
+        match object_of(this, m, a)? {
+            Some(p) if matches!(this.library(p), Some(Library::Pair { templates, .. }) if *templates == (keys, data)) => Ok(p),
+            _ => wrong(format!(
+                "not supported: {m:?} of {which} with {}, which is not an instance of the Association template of the {the}, as the pages do not tell what it does then",
+                this.name_of(a)
+            )),
+        }
+    };
+    // "Raise an exception if the dictionary does not contain aKey" (cldict02, cldict05, cldict0z).
+    let missing = |this: &H, m: &str, key: &H::Arg| raised(format!("the {the} has no key {} for {m:?}", this.name_of(key)));
+    if is("add") {
+        // "Add the association (anElement) to this dictionary. If the dictionary already
+        // contains this association then it is not added" (cldict01).
+        let e = one("add")?;
+        nothing_back("add")?;
+        let p = pair_in(h, "add", e)?;
+        if !pairs.contains(&p) {
+            let key = parts(h, p).0;
+            if key.is_none() {
+                return wrong(format!("not supported: \"add\" of {which} with {}, whose key is null", h.name_of(e)));
+            }
+            if find(h, "add", &pairs, key)?.is_some() {
+                return wrong(format!(
+                    "not supported: \"add\" of {which} with {}, another association with the key of one which it holds, as the pages do not tell whether it replaces that one or is not added",
+                    h.name_of(e)
+                ));
+            }
+            pairs.push(p);
+        }
+    } else if is("atPut") {
+        // "Store lnkData at aKey. If this dictionary does not contain aKey then it creates a new
+        // entry" (cldict07): an instance of its Association template.
+        let [key, value] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
+        nothing_back("atPut")?;
+        let Some(k) = part_in(h, "atPut", key, keys)? else { return wrong(format!("not supported: \"atPut\" with {}, which is null, as the key", h.name_of(key))) };
+        let found = find(h, "atPut", &pairs, Some(k))?;
+        if found.is_some() {
+            h.forget(k);
+        }
+        let d = part_in(h, "atPut", value, data)?;
+        match found {
+            Some(i) => {
+                let key = parts(h, pairs[i]).0;
+                h.set_library(pairs[i], Library::Pair { templates: (keys, data), key, data: d });
+            }
+            None => pairs.push(h.new_library(Library::Pair { templates: (keys, data), key: Some(k), data: d }, false)),
+        }
+    } else if is("at") || is("atOrNil") || is("associationAt") || is("includesKey") || is("removeKey") {
+        // "Returns the data at aKey" (cldict05); "If this dictionary does not contain aKey then
+        // NULL is returned" (cldict06); "Returns the association at aKey" (cldict02); "Return true
+        // if this dictionary includes aKey" (cldict0j); "Remove aKey from this dictionary"
+        // (cldict0z).
+        let key = one(name)?;
+        let k = part_in(h, name, key, keys)?;
+        let found = find(h, name, &pairs, k)?;
+        k.map(|k| h.forget(k));
+        if is("includesKey") {
+            h.give_boolean("includesKey", found.is_some(), "PIC 99 COMP-5")?;
+        } else if is("removeKey") {
+            nothing_back("removeKey")?;
+            let Some(i) = found else { return missing(h, "removeKey", key) };
+            pairs.remove(i);
+        } else if is("associationAt") {
+            let Some(i) = found else { return missing(h, "associationAt", key) };
+            h.give_object("associationAt", Some(pairs[i]))?;
+        } else {
+            let value = match found {
+                Some(i) => parts(h, pairs[i]).1,
+                None if is("at") => return missing(h, "at", key),
+                None => None,
+            };
+            give_element(h, name, value, data)?;
+        }
+    } else if is("includesAssociation") || is("removeAssociation") {
+        // "Return true if this dictionary includes the association anElement" (cldict0p);
+        // "Removes the association anElement from this dictionary" (cldict0y). Whether another
+        // association with the same key is included, and what removing one which it does not hold
+        // does, the pages do not tell.
+        let e = one(name)?;
+        let p = pair_in(h, name, e)?;
+        let at = pairs.iter().position(|&q| q == p);
+        if is("removeAssociation") {
+            nothing_back("removeAssociation")?;
+            let Some(i) = at else {
+                return wrong(format!("not supported: \"removeAssociation\" of {which} with {}, which it does not hold, as its page does not tell what it does then", h.name_of(e)));
+            };
+            pairs.remove(i);
+        } else {
+            let is_there = match at {
+                Some(_) => true,
+                None if find(h, name, &pairs, parts(h, p).0)?.is_none() => false,
+                None => {
+                    return wrong(format!(
+                        "not supported: \"includesAssociation\" of {which} with {}, another association with the key of one which it holds, as its page does not tell whether it compares the associations or their keys",
+                        h.name_of(e)
+                    ))
+                }
+            };
+            h.give_boolean("includesAssociation", is_there, "PIC 99 COMP-5")?;
+        }
+    } else if is("includes") || is("occurrencesOf") {
+        return wrong(format!("not supported: {name:?} of {which}, as the pages do not tell whether it looks for an association or for data"));
+    } else if is("size") || is("isEmpty") {
+        // (clbagg0d, clcoll0s)
+        if !arguments.is_empty() {
+            return wrong(format!("the method {name:?} has no parameters, but INVOKE has USING"));
+        }
+        match is("size") {
+            true => h.give_integer("size", i32::try_from(pairs.len()).map_err(|_| format!("the {the} is too large for \"size\""))?)?,
+            false => h.give_boolean("isEmpty", pairs.is_empty(), "PIC 99 COMP-5")?,
+        }
+    } else if is("finalize") {
+        // "Destroys the collection but not the objects stored within the collection" (clcoll0n).
+        if !arguments.is_empty() {
+            return wrong("the method \"finalize\" has no parameters, but INVOKE has USING".into());
+        }
+        h.finalize(object);
+        h.give_object("finalize", None)?;
+    } else {
+        return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
+    }
+    if !h.is_gone(object) {
+        h.set_library(object, Library::Associations { pairs, identity, keys, data });
     }
     Ok(())
 }
@@ -1405,6 +1648,154 @@ pub fn count_of<O: Objects + ?Sized>(h: &O, method: &str, all: &[usize], element
     Ok(n)
 }
 
+/// [MF] The elements of a SequencedCollection which is an argument, in their order: an Array, all of
+/// whose elements are stored, an OrderedCollection or a SortedCollection, of the same kind of
+/// elements as `values`; `None` if it is not one.
+pub fn sequence_in<O: Objects + ?Sized>(h: &O, method: &str, which: &str, argument: &O::Arg, values: Option<Template>) -> Result<Option<Vec<usize>>, O::Error> {
+    let Some(o) = object_of(h, method, argument)? else { return Ok(None) };
+    let name = h.name_of(argument);
+    let (all, of) = match h.library(o) {
+        Some(Library::Ordered { sorted: Some(s), .. }) if s.is_unsorted => {
+            return wrong(format!(
+                "{method:?} of {which} with {name}, a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"
+            ))
+        }
+        Some(Library::Ordered { elements, values, .. }) => (elements.clone(), *values),
+        Some(Library::Array { elements, values }) => match elements.iter().copied().collect::<Option<Vec<_>>>() {
+            Some(all) => (all, *values),
+            None => return wrong(format!("not supported: {method:?} of {which} with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds")),
+        },
+        _ => return Ok(None),
+    };
+    match (of, values) {
+        _ if of == values => Ok(Some(all)),
+        (Some(_), None) | (None, Some(_)) => wrong(format!("{method:?} of {which} with {name}: \"You can't mix objects and intrinsics inside a single collection\" (7.2)")),
+        _ => wrong(format!("not supported: {method:?} of {which} with {name}, whose elements are intrinsic data of another class or size, as the class library reference does not tell what it does then")),
+    }
+}
+
+/// [MF] The positions from `from` to `to` of a SequencedCollection of `len` elements; those
+/// which are not in it, or come in the other order, no page tells of.
+fn range_in<O: Objects + ?Sized>(h: &O, method: &str, the: &str, from: &O::Arg, to: &O::Arg, len: usize) -> Result<Range<usize>, O::Error> {
+    let (f, t) = (h.index_in(method, from)?, h.index_in(method, to)?);
+    match 1 <= f && f <= t && t <= len as i128 {
+        true => Ok(f as usize - 1..t as usize),
+        false => wrong(format!("not supported: {method:?} from {f} to {t} of {the}, which has {len} elements, as its page does not tell what it does then")),
+    }
+}
+
+/// [MF] The methods of SequencedCollection and DynamicArrayedCollection which look for an
+/// element or a subcollection, and the names of SortedCollection which leave the order of its
+/// elements as it is, of those of OrderedCollection.
+pub const ORDER_KEPT: &[&str] = &[
+    "after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst", "removeLast", "size", "includes", "occurrencesOf", "isEmpty",
+    "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isat", "isatIdentity", "indexOfSubCollection",
+];
+
+/// [MF] The methods of a SequencedCollection which look for an element or a subcollection in
+/// `all`; `false` if it is another one. `isat` is of a DynamicArrayedCollection only.
+fn look_up<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the: &str, all: &[usize], values: Option<Template>) -> Result<bool, H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let identity = is("firstIndexOfIdentity") || is("isatIdentity");
+    if identity && values.is_some() {
+        return wrong(format!("not supported: {name:?} of {which} \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them"));
+    }
+    let same = |h: &H, a: usize, b: usize| -> Result<bool, H::Error> { if identity { Ok(a == b) } else { are_equal(h, name, Some(a), Some(b)) } };
+    if is("firstIndexOf") || is("lastIndexOf") || is("firstIndexOfIdentity") {
+        // "Return the index of the first occurrence of anElement between the index positions
+        // fromIndex and toIndex. If anElement does not occur between these indices, then return
+        // zero" (clseqn0h, clseqn0i); "of the last occurrence ... This method works backwards
+        // through the the collection" (clseqn0p).
+        let [e, from, to] = arguments else { return wrong(format!("the method {name:?} has three parameters")) };
+        let range = range_in(h, name, the, from, to, all.len())?;
+        let o = element_in(h, name, which, e, values)?;
+        let mut found = None;
+        for k in range {
+            if same(h, all[k], o)? {
+                found = Some(k);
+                if !is("lastIndexOf") {
+                    break;
+                }
+            }
+        }
+        h.forget(o);
+        h.give_integer(name, found.map_or(0, |k| k as i32 + 1))?;
+    } else if is("isat") || is("isatIdentity") {
+        // "Return true if anElement is at index position anIndex. Test is by value" (cldyar0i),
+        // "by identity" (clseqn0m, cldyar0j). Of an index out of the bounds, the pages do not
+        // tell.
+        let [e, index] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
+        let i = h.index_in(name, index)?;
+        let Some(k) = usize::try_from(i).ok().filter(|k| (1..=all.len()).contains(k)) else {
+            return wrong(format!("not supported: {name:?} with {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index)));
+        };
+        let o = element_in(h, name, which, e, values)?;
+        let is_there = same(h, all[k - 1], o)?;
+        h.forget(o);
+        h.give_boolean(name, is_there, "PIC 99 COMP-5")?;
+    } else if is("indexOfSubCollection") {
+        // "Return the index position of the first occurrence of aCollection within this
+        // SequencedCollection, starting the search at anIndex. If the subcollection is not
+        // contained within this SequencedCollection, then return zero" (clseqn0q).
+        let [c, index] = arguments else { return wrong("the method \"indexOfSubCollection\" has two parameters".into()) };
+        let Some(sub) = sequence_in(h, name, which, c, values)? else {
+            return wrong(format!("not supported: \"indexOfSubCollection\" of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell what it does then", h.name_of(c)));
+        };
+        if sub.is_empty() {
+            return wrong(format!("not supported: \"indexOfSubCollection\" of {which} with {}, which is empty, as its page does not tell what it gives back then", h.name_of(c)));
+        }
+        let i = h.index_in(name, index)?;
+        let Some(start) = usize::try_from(i).ok().filter(|k| (1..=all.len()).contains(k)) else {
+            return wrong(format!("not supported: \"indexOfSubCollection\" from {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index)));
+        };
+        let mut found = 0;
+        'at: for k in start - 1..(all.len() + 1).saturating_sub(sub.len()) {
+            for (n, &s) in sub.iter().enumerate() {
+                if !are_equal(h, name, Some(all[k + n]), Some(s))? {
+                    continue 'at;
+                }
+            }
+            found = k as i32 + 1;
+            break;
+        }
+        h.give_integer(name, found)?;
+    } else {
+        return Ok(false);
+    }
+    Ok(true)
+}
+
+/// [MF] "Replace all the occurrences of anElement between the indices fromIndex and toIndex with
+/// anElement2" (clseqn0w), by "equal".
+fn replace_all<H: Host>(h: &mut H, arguments: &[H::Arg], which: &str, the: &str, all: &mut [usize], values: Option<Template>) -> Result<(), H::Error> {
+    let [e, e2, from, to] = arguments else { return wrong("the method \"replaceAll\" has four parameters".into()) };
+    let range = range_in(h, "replaceAll", the, from, to, all.len())?;
+    // What replaces them is checked first, as the element looked for is made last.
+    let replacing = match values {
+        None => Some(element_of(h, "replaceAll", which, e2)?),
+        Some(t) => {
+            value_bytes(h, "replaceAll", which, e2, t)?;
+            None
+        }
+    };
+    let o = element_in(h, "replaceAll", which, e, values)?;
+    let mut found = Vec::new();
+    for k in range {
+        if are_equal(h, "replaceAll", Some(all[k]), Some(o))? {
+            found.push(k);
+        }
+    }
+    h.forget(o);
+    if !found.is_empty() {
+        let o2 = match replacing {
+            Some(o2) => o2,
+            None => element_in(h, "replaceAll", which, e2, values)?,
+        };
+        found.into_iter().for_each(|k| all[k] = o2);
+    }
+    Ok(())
+}
+
 /// [MF] A message to an Array of objects, "an indexed collection of objects" whose "indices
 /// ... range in value between 1 and the size of the array" (clarry00). An element which
 /// "atPut" did not store holds what the reference does not tell, so it is not used.
@@ -1476,6 +1867,26 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         }
         let size = h.size_in("growTo", size)?;
         elements.resize(size, None);
+    } else if is("atAllPut") || is("replaceAll") {
+        if let Some(Given { name: to, .. }) = &returning {
+            return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
+        }
+        if is("atAllPut") {
+            // "Place anElement at every indexable position of this SequencedCollection" (clseqn01).
+            let [e] = arguments else { return wrong("the method \"atAllPut\" has one parameter".into()) };
+            let o = element_in(h, "atAllPut", "an Array", e, values)?;
+            if elements.is_empty() {
+                h.forget(o);
+            }
+            elements.iter_mut().for_each(|x| *x = Some(o));
+        } else {
+            let mut all = stored("replaceAll", &elements)?;
+            replace_all(h, arguments, "an Array", "the Array", &mut all, values)?;
+            elements = all.into_iter().map(Some).collect();
+        }
+    } else if ["firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isatIdentity", "indexOfSubCollection"].iter().any(|m| is(m)) {
+        let all = stored(name, &elements)?;
+        look_up(h, name, arguments, "an Array", "the Array", &all, values)?;
     } else if is("add") {
         // "Raise an exception as elements cannot be added to instances of
         // ArrayedCollection" (clarrd01).
@@ -1671,6 +2082,56 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         no_arguments("finalize")?;
         h.finalize(object);
         h.give_object("finalize", None)?;
+    } else if is("atAllPut") {
+        // "Place anElement at every indexable position of this SequencedCollection" (clseqn01):
+        // those of its elements, as "at" has no others.
+        let [e] = arguments else { return wrong("the method \"atAllPut\" has one parameter".into()) };
+        nothing_back("atAllPut")?;
+        let o = element_in(h, "atAllPut", which, e, values)?;
+        if elements.is_empty() {
+            h.forget(o);
+        }
+        elements.iter_mut().for_each(|x| *x = o);
+    } else if is("replaceAll") {
+        nothing_back("replaceAll")?;
+        replace_all(h, arguments, which, the, &mut elements, values)?;
+    } else if is("addAllFirst") || is("addAllLast") {
+        // "Prefix the contents of this OrderedCollection with the contents of aCollection"
+        // (clordc03); "Append the contents of aCollection" (clordc04): of a collection which
+        // has no order, in which order, the pages do not tell.
+        let [c] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        nothing_back(name)?;
+        let Some(all) = sequence_in(h, name, which, c, values)? else {
+            return wrong(format!("not supported: {name:?} of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come", h.name_of(c)));
+        };
+        match is("addAllFirst") {
+            true => drop(elements.splice(0..0, all)),
+            false => elements.extend(all),
+        }
+    } else if is("addSubCollectionFirst") || is("addSubCollectionLast") {
+        // "Prefix the contents of this ordered collection with the subcollection indicated by
+        // the collection aCollection and the indices fromIndex and toIndex. ACollection must be
+        // a kind of sequenced collection otherwise an exception will be raised" (clordc0a);
+        // "Append" it (clordc0b).
+        let [c, from, to] = arguments else { return wrong(format!("the method {name:?} has three parameters")) };
+        nothing_back(name)?;
+        let Some(all) = sequence_in(h, name, which, c, values)? else {
+            return raised(format!("{} is not a kind of SequencedCollection, for {name:?}", h.name_of(c)));
+        };
+        let range = range_in(h, name, &h.name_of(c), from, to, all.len())?;
+        let part = all[range].to_vec();
+        match is("addSubCollectionFirst") {
+            true => drop(elements.splice(0..0, part)),
+            false => elements.extend(part),
+        }
+    } else if is("removeFirstandFinalize") || is("removeLastandFinalize") {
+        // "Remove and destroy the first aNumber of elements" (cldyar0r), "the last" (cldyar0s),
+        // the same in Server Express 2.0 and 4.0 SP2.
+        return wrong(format!(
+            "not supported: {name:?} of {which}, as its page does not tell whether it sends \"finalize\" to the elements, which a class written in COBOL can have a method of, or destroys them as \"finalize\" of Base does"
+        ));
+    } else if look_up(h, name, arguments, which, the, &elements, values)? {
+        // Looked for an element or a subcollection.
     } else {
         return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
     }
@@ -1891,11 +2352,36 @@ pub fn to_intrinsic_class<H: Host>(h: &mut H, template: Template, arguments: &[H
 /// [MF] "newClass" of Association: "Send it the "newClass" message, with templates for the
 /// key and data part of your association as parameters. If either of these is an object
 /// rather than intrinsic data, use an object reference set to null as the template" (7.3).
-pub fn to_associations<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
-    if !name.eq_ignore_ascii_case("newClass") {
-        return wrong(format!(
-            "not supported: the method {name:?} of the class Association of the class library: of it only the class object, as the template of a Dictionary, and \"newClass\" are executed"
-        ));
+pub fn to_associations<H: Host>(h: &mut H, clone: Option<(Option<Template>, Option<Template>)>, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let templates = clone.unwrap_or((None, None));
+    if is("key") || is("keyData") {
+        // "Return a new instance of Association with the key set to aKeyObject and the data set
+        // to low values or NULL depending on whether it is storing an intrinsic or an object"
+        // (classn0k); "with the key set to aKey and the data set to aDatum" (classn0l).
+        let (key, data) = match arguments {
+            [key] if is("key") => (pair_part(h, name, key, templates.0)?, None),
+            [key, data] if is("keyData") => (pair_part(h, name, key, templates.0)?, pair_part(h, name, data, templates.1)?),
+            _ => return wrong(format!("the method {name:?} of Association has {} parameters", if is("key") { "one" } else { "two" })),
+        };
+        let data = match (data, templates.1) {
+            (None, Some(t)) if is("key") => Some(h.new_library(Library::Value(t, vec![0; t.size]), false)),
+            (data, _) => data,
+        };
+        let made = h.new_library(Library::Pair { templates, key, data }, false);
+        return h.give_object(name, Some(made));
+    }
+    if is("getkeySize") || is("getDataSize") || is("getkeyTemplate") || is("getDataTemplate") || is("baseClass") || is("storingObjects") {
+        if !arguments.is_empty() {
+            return wrong(format!("the method {name:?} has no parameters, but INVOKE has USING"));
+        }
+        return association_types(h, templates, name);
+    }
+    if clone.is_some() {
+        return wrong(format!("not supported: the method {name:?} of a clone of Association of the class library"));
+    }
+    if !is("newClass") {
+        return wrong(format!("not supported: the method {name:?} of the class Association of the class library"));
     }
     let [key, data] = arguments else { return wrong("the method \"newClass\" of Association has two parameters".into()) };
     let key = template_or_null(h, "newClass", key)?;
@@ -1903,6 +2389,92 @@ pub fn to_associations<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> 
     let made = h.new_library(Library::Association { key, data }, true);
     h.give_object("newClass", Some(made))?;
     Ok(())
+}
+
+/// [MF] What Association, a clone or an instance tells of its parts (`templates`): "the number of
+/// bytes required to store the data" or "the key for this association type" (classn0c,
+/// classn0f, classn04, classn0m), "the type of data" or "of key being stored" (classn0d,
+/// classn0g, classn05, classn0n), "Association as the base class for all clones" (classn02), and
+/// "whether this static structure contains objects or not" (classn0t). Of a part which is an
+/// object, the pages tell neither its size nor its type.
+fn association_types<H: Host>(h: &mut H, templates: (Option<Template>, Option<Template>), name: &str) -> Result<(), H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    if is("baseClass") {
+        let base = class_object(h, ASSOCIATION)?;
+        return h.give_object(name, Some(base));
+    }
+    if is("storingObjects") {
+        return h.give_boolean(name, templates.0.is_none() || templates.1.is_none(), "PIC 99 COMP-5");
+    }
+    let of_data = ["getDataSize", "getDataTemplate", "dataSize", "dataType"].iter().any(|m| is(m));
+    let (part, template) = if of_data { ("data", templates.1) } else { ("key", templates.0) };
+    let Some(t) = template else {
+        return wrong(format!("not supported: {name:?} of an Association whose {part} is an object, as its page does not tell what it gives back then"));
+    };
+    if ["getDataSize", "getkeySize", "dataSize", "keySize"].iter().any(|m| is(m)) {
+        return h.give_word(name, t.size as u32);
+    }
+    let made = template_object(h, t)?;
+    h.give_object(name, Some(made))
+}
+
+/// [MF] A key or data which an argument gives to an Association: an object or null, or for a part
+/// which has a template, the data.
+fn pair_part<H: Host>(h: &mut H, method: &str, argument: &H::Arg, template: Option<Template>) -> Result<Option<usize>, H::Error> {
+    match template {
+        None => object_of(h, method, argument),
+        Some(_) => Ok(Some(element_in(h, method, "an Association", argument, template)?)),
+    }
+}
+
+/// [MF] The class object of a template: an intrinsic class, or the clone which "newClass" made.
+fn template_object<H: Host>(h: &mut H, t: Template) -> Result<usize, H::Error> {
+    if library_class(t.intrinsic.file()).is_some_and(|l| matches!(l, Library::Intrinsic(s) if s == t)) {
+        return class_object(h, t.intrinsic.file());
+    }
+    let found = (0..h.count()).find(|&o| h.is_class(o) && matches!(h.library(o), Some(Library::Intrinsic(s)) if *s == t));
+    Ok(found.expect("a clone which a template comes from is there"))
+}
+
+/// [MF] A message to an instance of Association or of a clone of it: "Return the key" or "the
+/// data for this association" (classn0e, classn0b), "Set the key" or "the data" (classn0r,
+/// classn0q), an object or intrinsic data "depending on the template used to clone the class",
+/// and what it tells of its parts (see `association_types`).
+pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let Some(Library::Pair { templates, mut key, mut data }) = h.library(object).cloned() else { unreachable!("it is an instance of Association") };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    if is("getkey") || is("getData") {
+        if !arguments.is_empty() {
+            return wrong(format!("the method {name:?} has no parameters, but INVOKE has USING"));
+        }
+        let (part, template) = if is("getkey") { (key, templates.0) } else { (data, templates.1) };
+        return give_element(h, name, part, template);
+    }
+    if is("setkey") || is("setData") {
+        let [a] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        if let Some(Given { name: to, .. }) = h.returning() {
+            return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
+        }
+        if is("setkey") {
+            // A Dictionary "ofAssociations" finds the associations by their keys (cldict0r).
+            let held = (0..h.count()).any(|o| matches!(h.library(o), Some(Library::Associations { pairs, .. }) if pairs.contains(&object)));
+            if held {
+                return wrong("not supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key".into());
+            }
+            key = pair_part(h, name, a, templates.0)?;
+        } else {
+            data = pair_part(h, name, a, templates.1)?;
+        }
+        h.set_library(object, Library::Pair { templates, key, data });
+        return Ok(());
+    }
+    if ["keySize", "dataSize", "keyType", "dataType"].iter().any(|m| is(m)) {
+        if !arguments.is_empty() {
+            return wrong(format!("the method {name:?} has no parameters, but INVOKE has USING"));
+        }
+        return association_types(h, templates, name);
+    }
+    wrong(format!("not supported: the method {name:?} of an instance of Association of the class library"))
 }
 
 /// [MF] The template which an argument refers to, an intrinsic class or a clone of one, or

@@ -13,7 +13,7 @@
 
 use std::collections::VecDeque;
 
-use cobaltite_runtime::objects::{element_in, members_for_set, raised, to_ordered, wrong, Intrinsic, Library, Sorted, Template};
+use cobaltite_runtime::objects::{element_in, members_for_set, raised, to_ordered, wrong, Intrinsic, Library, Sorted, Template, ORDER_KEPT};
 
 use super::{put, Arg, Call, Given, DONE};
 use crate::meta::UnitMeta;
@@ -144,7 +144,7 @@ impl Ctx {
             // "Raise an exception as SortedCollections should not implement this method"
             // (clsrtd05, clsrtd08).
             raised(format!("SortedCollections should not implement {name:?}"))
-        } else if ["after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst", "removeLast", "size", "includes", "occurrencesOf", "isEmpty", "finalize"].iter().any(|m| is(m)) {
+        } else if ORDER_KEPT.iter().any(|m| is(m)) {
             // Those of OrderedCollection, which leave the elements in their order.
             to_ordered(&mut Call { ctx: self, program, given }, object, arguments, name)?;
             Ok(DONE)

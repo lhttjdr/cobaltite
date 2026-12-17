@@ -409,6 +409,7 @@ impl<'a> Lowerer<'a> {
     /// out. Both class and instance methods have SELF; instance methods also SELFCLASS, as in a
     /// class method that is the metaclass Behavior (11.6.2).
     fn method_of_micro_focus(&mut self, heading: &Rc<Tree>) -> Result<Unit> {
+        self.within_parameter_types(self.parameters.len(), heading)?;
         let name = match nodes(heading).as_slice() {
             [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
                 Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
@@ -663,8 +664,10 @@ impl<'a> Lowerer<'a> {
     /// lrooxt of Server Express 2.0, HRLHLHOOXT01, HRCDRHCDIR4U), and in a method the
     /// directives of Server Express 1.0 to 2.2 (cyadir) make it LOCAL-STORAGE, of which those of
     /// Visual COBOL do not tell; with -W that of a method keeps its values between calls
-    /// (HRLHLHOOXT07), and no manual tells what that of an object or class object is. Which one
-    /// is the default, the manuals do not agree.
+    /// (HRLHLHOOXT07), and that of an object or class object is read "as a Working-Storage
+    /// Section", whose "scope .. is restricted to the factory (class object) or instance object in
+    /// which the section appears" (opmfdi of Server Express 4.0 SP2): one copy, which all its
+    /// objects share, see `shared_by_objects`. Which one is the default, the manuals do not agree.
     pub(crate) fn object_working_storage(&self, unit: &Unit) -> Result<()> {
         let is_method = matches!(unit, Unit::Method(_));
         if !self.is_micro_focus_objects() || !(is_method || matches!(unit, Unit::Object | Unit::Factory)) {
@@ -681,12 +684,28 @@ impl<'a> Lowerer<'a> {
         }
         let default = "which the page of the directive of Visual COBOL gives as the default, but its reference of native OO COBOL and those before give -W";
         match (self.program.settings.object_working_storage, is_method) {
-            (Some(true), false) | (Some(false), true) => Ok(()),
-            (Some(false), false) => error(&section, "not supported: the WORKING-STORAGE of an object or class object with OOCTRL(-W), which no manual tells of"),
+            (Some(_), false) | (Some(false), true) => Ok(()),
             (None, false) => error(&section, format!("not supported: the WORKING-STORAGE of an object or class object without OOCTRL(+W), with which it is the object storage, {default}")),
             (Some(true), true) => error(&section, "not supported: the WORKING-STORAGE of a method with OOCTRL(+W), which the directives of Server Express 1.0 to 2.2 make its LOCAL-STORAGE and those of Visual COBOL do not tell of"),
             (None, true) => error(&section, format!("not supported: the WORKING-STORAGE of a method without OOCTRL(-W), as with +W it is different, {default}")),
         }
+    }
+
+    /// [MF] [`Program::shared`]: the records of the WORKING-STORAGE of an object or class object
+    /// with OOCTRL(-W), which "the Compiler interprets .. as a Working-Storage Section" (opmfdi of
+    /// Server Express 4.0 SP2), so that its objects do not each have a copy.
+    pub(crate) fn shared_by_objects(&self, unit: &Unit) -> Vec<std::ops::Range<usize>> {
+        if !self.is_micro_focus_objects() || !matches!(unit, Unit::Object | Unit::Factory) || self.program.settings.object_working_storage != Some(false) {
+            return Vec::new();
+        }
+        // That of the Object-Storage Section, which each object has of its own, is in
+        // `Section::WorkingStorage` too.
+        let is_working_storage = |node: &Rc<Tree>| node.ancestor("workingStorageSection").is_some();
+        let items = &self.program.items;
+        let records = self.records.iter().filter(|(&i, (area, _))| *area == Area::Own && items[i].section == cobaltite_semantics::Section::WorkingStorage && is_working_storage(&items[i].node));
+        let mut all: Vec<_> = records.filter_map(|(&i, &(_, start))| Some(start..start + items[i].layout.as_ref()?.total() as usize)).collect();
+        all.sort_by_key(|r| r.start);
+        all
     }
 
     /// [MF] An object reference made for the class object of a class.
@@ -814,6 +833,15 @@ impl<'a> Lowerer<'a> {
     /// (HRLHLHPDF90D, 13.1.13 of lrpdf9 of Server Express 2.0). For Micro Focus, unlike ISO2002,
     /// BY CONTENT and BY VALUE, and the name of the method in an item, are for any object
     /// reference. The general format of Micro Focus has no ON EXCEPTION.
+    /// [MF] With OOCTRL(+P) "the number of parameters in any method called or declared is limited
+    /// to 31, plus an optional return value" (optrbl of Server Express 4.0 SP2, HRCDRHCDIR4U).
+    fn within_parameter_types(&self, count: usize, node: &Tree) -> Result<()> {
+        if self.program.settings.parameter_types && count > 31 {
+            return error(node, format!("{count} parameters, but OOCTRL(+P) allows 31 at most, besides the returning item"));
+        }
+        Ok(())
+    }
+
     fn invoke_of_micro_focus(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         use crate::calls::By;
         let mut all = parts(s).into_iter();
@@ -887,6 +915,7 @@ impl<'a> Lowerer<'a> {
                 _ => return error(s, format!("not supported: {}", text_of(s))),
             }
         }
+        self.within_parameter_types(arguments.len(), s)?;
         let then = self.block();
         let invoke = Invoke { target, method: Some(method), arguments: Vec::new(), returning, returning_type: None, then, otherwise: None, cobol: Some(arguments) };
         self.end(End::Invoke(Box::new(invoke)), s, then);

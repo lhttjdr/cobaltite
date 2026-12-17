@@ -15,8 +15,9 @@ use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Signs, Repr, SignPlace, Style};
 
 use crate::given::give;
-use crate::{words, Answer, Cell, Column, Description, Ending, Value};
+use crate::{words, Answer, Cell, Column, Description, Ending, MapMessage, Value};
 
+mod datetime;
 mod lob;
 mod variables;
 
@@ -778,6 +779,8 @@ fn is_value(wanted: &Cell, value: &Option<String>) -> bool {
         (Cell::Value(Value::Number(n)), Some(v)) => Decimal::parse(v.trim()).is_some_and(|v| v.compare(*n).is_eq()),
         (Cell::Value(Value::Text(t)), Some(v)) => t.trim_end_matches(' ') == v.trim_end_matches(' '),
         (Cell::Value(Value::Bytes(_)), _) => unreachable!("there are none in a description"),
+        (Cell::Datetime(d), Some(v)) => d.iso() == v.trim_end_matches(' '),
+        (Cell::Datetime(_), None) => false,
     }
 }
 
@@ -831,7 +834,8 @@ const DEFINITIONS: [&str; 11] = ["ALTER", "ANALYZE", "AUDIT", "COMMENT", "CREATE
 pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Place>) -> Done<()> {
     let With { memory, description, session, given, seen } = w;
     let cuts_at_null = s.open_esql.is_some_and(|o| !o.allow_null_char);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None, cuts_at_null };
+    let detects_dates = s.open_esql.filter(|o| o.detect_date);
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None, cuts_at_null, detects_dates };
     let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -856,6 +860,8 @@ struct Executing<'a, 'b, M: Memory> {
     parsed: Option<String>,
     /// OpenESQL without ALLOWNULLCHAR: a PIC X host variable is sent up to its first NUL.
     cuts_at_null: bool,
+    /// OpenESQL with DETECTDATE, for the dates, times and timestamps in PIC X host variables which are sent.
+    detects_dates: Option<OpenEsqlOptions>,
 }
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
@@ -969,10 +975,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::Lob(ref l) => Some(self.lob_statement(s, l)?),
             _ => None,
         };
-        if let Some(result) = local {
+        if let Some(mut result) = local {
             let what = words(&s.text);
             self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false });
             self.session.unknown = None;
+            self.map_errors(s, &mut result.ending)?;
             self.tell(&result, &what, s)?;
             self.session.outcome = outcome(self.description, s, result.ending.code, false);
             return Ok(());
@@ -1193,11 +1200,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let (Some((d, is_bind)), true) = (&s.describes_oracle, code >= 0) {
             self.oracle_describe(s, d, *is_bind, other.as_deref().unwrap_or_default(), result.columns.as_deref())?;
         }
+        // What the program gets, and WHENEVER goes by, is what the error map makes of it.
+        self.map_errors(s, &mut result.ending)?;
         self.tell(&result, what, s)?;
         // For Pro*COBOL SQLWARNING is also when SQLWARN0 is set (8-11): a text was cut, or the answer
         // sets a flag.
         let warned = s.oracle.is_some() && (self.truncated || !result.ending.warnings.is_empty());
-        self.session.outcome = outcome(description, s, code, warned);
+        self.session.outcome = outcome(description, s, result.ending.code, warned);
         if let SqlAction::Prepare { name, .. } = &s.action {
             let key = (self.program.source, name.clone());
             match dynamic {
@@ -1409,6 +1418,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         let answer = self.answer(s, other, values);
+        // Dates, times and timestamps are for OpenESQL, whose pages tell how PIC X host variables get them.
+        if let Ok(a) = &answer {
+            let rows = a.rows.iter().chain(&a.result_sets).flat_map(|r| r.iter()).chain(a.opens.iter().flat_map(|(_, r)| r.iter()));
+            if s.open_esql.is_none() && rows.flatten().any(|c| matches!(c, Cell::Datetime(_))) {
+                return wrong(format!("the answer in line {} of the description of the input has a date, a time or a timestamp, which are for OpenESQL: {}", a.line, short(&s.text)));
+            }
+        }
         let only = |ending: &Ending| Ok(Result2 { ending: ending.clone(), ..Result2::default() });
         let for_others = || Result2 { ending: description.other_sql.clone().unwrap_or_default(), is_other: true, ..Result2::default() };
         let dynamic_block = matches!(s.action, SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. }) && other.is_some_and(is_plsql_block);
@@ -1764,10 +1780,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 // OpenESQL without ALLOWNULLCHAR sends the characters up to the first NUL of a
                 // PIC X host variable (HRDBRHSQLO04 of Visual COBOL 11.0).
-                Kind::Text | Kind::RightText if self.cuts_at_null => {
+                // With DETECTDATE a date, a time or a timestamp in it is sent as ISO 8601 has it (HRDBRHSQLO0J).
+                Kind::Text | Kind::RightText if self.cuts_at_null || self.detects_dates.is_some() => {
                     let bytes = self.m.bytes(p)?;
-                    let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
-                    Ok(Some(String::from_utf8_lossy(&bytes[..end]).trim_end_matches(' ').to_string()))
+                    let end = bytes.iter().position(|&b| b == 0).filter(|_| self.cuts_at_null).unwrap_or(bytes.len());
+                    let text = String::from_utf8_lossy(&bytes[..end]).trim_end_matches(' ').to_string();
+                    Ok(Some(self.detects_dates.and_then(|o| datetime::detected(&text, &o)).unwrap_or(text)))
                 }
                 _ => self.host_text(&h.value).map(Some),
             },
@@ -2441,6 +2459,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("the description of the input has NULL for {}, which has no indicator", h.name));
                 }
                 Cell::Null => -1,
+                // A PIC X host variable of OpenESQL gets it as DATE, TIME and TSTAMPSEP tell (GUID-E8BBD698).
+                Cell::Datetime(d) => {
+                    let Some(o) = s.open_esql else {
+                        return wrong(format!("the description of the input has {{ date }}, {{ time }} or {{ timestamp }} for {}, which are for OpenESQL: {}", h.name, short(&s.text)));
+                    };
+                    let is_picx = h.external.is_none() && matches!(&h.value, HostValue::Item(p) if matches!(self.m.kind(p), Kind::Text | Kind::RightText));
+                    if !is_picx {
+                        return wrong(format!("not supported: {} as {{ date }}, {{ time }} or {{ timestamp }} of the description of the input, as the pages of OpenESQL tell what PIC X host variables get, but {} is not one: {}", d.iso(), h.name, short(&s.text)));
+                    }
+                    let text = datetime::shown(d, &o).map_err(Wrong::Text)?;
+                    self.set_host(h, &Value::Text(text))?;
+                    0
+                }
                 Cell::Value(v) => match self.fitted(s, h, v, occurrence.is_some())? {
                     Some((cut, length)) => {
                         self.set_host(h, &cut)?;
@@ -2755,6 +2786,35 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     // -- the communications area ---------------------------------------------
+
+    /// ERRORMAP of OpenESQL: when SQLCODE is not 0 or SQLSTATE not 00000, the first record of the map which is
+    /// for them and the message replaces them, and the message as the record tells (SQL エラー マッピング,
+    /// GUID-7736738D of Visual COBOL 11.0).
+    fn map_errors(&self, s: &Sql<M::Place>, ending: &mut Ending) -> Done<()> {
+        let Some(name) = &s.error_map else { return Ok(()) };
+        let Some(records) = self.description.error_maps.get(name) else {
+            return wrong(format!("the description of the input has no error map {name}, which ERRORMAP names, in `error-maps`"));
+        };
+        let state = match &ending.state {
+            Some(state) => Some(state.clone()),
+            None if ending.code == 0 => Some("00000".to_string()),
+            None if ending.code == not_found(self.description, s) => Some("02000".to_string()),
+            None => None,
+        };
+        if ending.code == 0 && state.as_deref() == Some("00000") {
+            return Ok(());
+        }
+        if let Some(r) = records.iter().find(|r| r.is_for(ending.code, state.as_deref(), ending.message.as_deref())) {
+            ending.code = r.new_code;
+            ending.state = Some(r.new_state.clone());
+            match &r.message {
+                MapMessage::Kept => {}
+                MapMessage::Cleared => ending.message = Some(String::new()),
+                MapMessage::Text(text) => ending.message = Some(text.clone()),
+            }
+        }
+        Ok(())
+    }
 
     /// Tells the program how a statement ended. `what` is its text.
     fn tell(&mut self, result: &Result2, what: &[String], s: &Sql<M::Place>) -> Done<()> {
@@ -3925,6 +3985,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         continue;
                     }
                     match cell {
+                        Cell::Datetime(_) => unreachable!("answers with dates are refused without OpenESQL"),
                         Cell::Null => {
                             ansi_put(entry, Fetched::Null, i, array.is_some());
                             if let Some(AnsiNumber::Ref(h)) = &entry.indicator {
