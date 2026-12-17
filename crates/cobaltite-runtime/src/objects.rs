@@ -542,6 +542,50 @@ pub const OF_BASE: &[&str] = &[
     "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
     "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
 ];
+/// [MF] Methods of Base which say whether the receiver is an object of a class of the library or of
+/// a COBOL type, which an object of a class written in COBOL, and its class object, are not: "Answer
+/// true if the receiver is a bitmap, else answer false" (clbase0z), and so of colors, the desktop,
+/// icons, menus, menu bars, parents of menus, popups, printers, process items, sequenced collections,
+/// submenus, windows and DBCSCharacterArrays (clbase11, clbase15, clbase16, clbase18, clbase19,
+/// clbase1a, clbase1e, clbase1f, clbase1g, clbase1h, clbase1i, clbase1k, clbase1w), and "Return 0
+/// inidcating this is not a COBOL Comp-5 object", and so of Comp-X (clbase12, clbase13), all in
+/// PIC 99 COMP-5.
+pub const ANSWERING_FALSE: &[&str] = &[
+    "isBitmap", "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDesktop", "isIcon", "isMenu", "isMenubar", "isMenuParent",
+    "isPopUp", "isPrinter", "isProcessItem", "isSequenced", "isSubMenu", "isWindow",
+];
+
+/// [MF] Why a method of Base or Behavior (`of`) is not executed, with the page which falls short.
+pub fn not_executed(method: &str, of: &str) -> String {
+    let why = match method {
+        "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
+        "description" => ", as the class library reference does not tell what it gives for a class object",
+        "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
+        "addSpy" | "addSpyCallback" | "connect" | "connectTo" | "defineInSocket" | "disconnectSignal" | "duplicatesNotOK" | "duplicatesOK"
+        | "getSignalHandlers" | "isInputSignal" | "isOutputSignal" | "makeComponent" | "removeSignalDependant" | "removeSpy"
+        | "removeSpyCallback" | "translateEventToSignal" => ", a method of the component framework (chapter 21 of \"OO Programming with Object COBOL\", opfwcm), which is not executed yet",
+        "dispatchEvent" | "doEvent" | "setEvent" | "translateEvent" => ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed",
+        "becomes" => ", as the page tells only that references to the two objects are exchanged, and warns that \"Care should be taken\", not what becomes of the methods of either which still run (clbase04)",
+        "CompatibilityError" => ", as the page does not tell which error it raises (clbase09)",
+        "copyContents" => ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)",
+        "containsCharacters" | "containsDBCSCharacters" => ", as the page tells what it gives for a type of collection, not for other objects (clbase0c, clbase08)",
+        "deepCopy" | "deepfinalize" | "deepfinalizeWithDepth" | "reallydeepfinalize" => ", as the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)",
+        "malloc" | "dealloc" => ", as the page does not tell what the memory has in it at first (clbase1m, clbase0f)",
+        "displayRecursion" => ", as the page does not tell what \"the recursive message\" is (clbase0n)",
+        "getTraceLevel" | "setTraceLevel" => ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)",
+        "isDBCSEnvironment" => ", as the page does not tell how the run-time system knows a DBCS environment (clbase14)",
+        "registerBaseMessageFile" => ", as the message file handler which it gives back is of a class which is not executed (clbase1u)",
+        "size" | "sizeInBytes" => ", as the page does not tell how long an object handle is (clbase20, clbase21)",
+        "allClasses" | "allInstances" | "allmethods" | "immediatesubclasses" => ", as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)",
+        "getFileName" => ", as the page does not tell of which class the object is which it gives back (clbeha08)",
+        "GetNumberOfObjects" => ", as the page does not tell which objects count, such as those which the class library makes for itself and the class objects (clbeha09)",
+        "handlefromfilename" | "handlefromfilenameAndClassName" => ", as the page does not tell what it gives for a file which no class of the run has, nor whether it loads one (clbeha0a, clbeha0h)",
+        "newIndexedInstance" => ", as the page does not tell how a class written in COBOL reaches the indexed part of its instances (clbeha0k)",
+        _ => "",
+    };
+    format!("not supported: the method {method:?} of {of} of the class library{why}")
+}
+
 /// [MF] "whatdidntIUnderstand" of Base: "Return the message this object did not understand. This
 /// should only be called for a user defined exception handler for the doesnotunderstand message
 /// otherwise, you may get unpredictable results" (clbase25 of Server Express 2.0 and 4.0 SP2), as

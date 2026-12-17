@@ -1421,7 +1421,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   instance of the class checkaccount" in a CharacterArray (clbase0j, 17.4.1); and `display`, which
   displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
   object has a method of the name in a CharacterArray, of its class, one it inherits from,
-  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. `basicnew`, "Return an instance of the receiver", as `new` (clbeha05), and `Name`, "Return the name of this class", in a CharacterArray as `className` (clbeha0i), whose pages are in the copy of Server Express 4.0 SP2.
+  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. `basicnew`, "Return an instance of the receiver", as `new` (clbeha05), and `Name`, "Return the name of this class", in a CharacterArray as `className` (clbeha0i), whose pages are in the copy of Server Express 4.0 SP2. The predicates `isBitmap`, `isColor`, `isDesktop`, `isIcon`, `isMenu`, `isMenubar`, `isMenuParent`, `isPopUp`, `isPrinter`, `isProcessItem`, `isSequenced`, `isSubMenu`, `isWindow` and `isDBCSCharacterArray` ("Answer true if the receiver is a bitmap, else answer false", clbase0z, and the like) give 0 for an object of a class written in COBOL and for its class object, and `isComp5` and `isCompX` "Return 0" (clbase12, clbase13); `isMetaClass` gives 0 of Base and 1 of Behavior (clbase1b, clbeha0e); `doIdleProcessing` does nothing and gives 1 (clbase0p); `prepareToBeSaved`, `readyForApplicationStart` and `initializeClassExtension` do nothing (clbase1o, clbase1p, clbeha0l); `species` is `class` (clbase22); `baseClass` is the class itself, which is no clone (clbeha04); `superclass` is the class object of the class it inherits from, and is refused for one which inherits from Base (clbeha0o); `isTypeOf`, `isSubclass` and `isimmediatesubclass` take the class object of a class written in COBOL (clbase1j, clbeha0f, clbeha0n) (test `micro_focus_other_methods_of_base_and_behavior`, and `oo-base-methods-mf` compiled and in Java).
 - `setDelegate` of Base, "Specify an object (aDelegate) that acts as the delegate for this object
   if the message is not understood" (clbase1x), and `removeDelegate`, "Remove any delegate for this
   object" (clbase1r): a message which neither the classes of the object nor Behavior and Base have
@@ -1643,8 +1643,15 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   copy, which all its objects share (tests `micro_focus_working_storage_of_objects`, and
   `oo-shared-data-mf` compiled and in Java). Which one is the default, the manuals do not agree: +W on the page of the directive of Visual COBOL and in the OO book of Server Express 4.0 SP2 ("The default is OOCTRL(+F-G-P+Q+W)", optrbl), -W in the reference of native OO COBOL of Visual COBOL (HRLHLHOOXT01), in lrooxt of
   Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0, and in the directives of
-  Server Express 1.0, 2.0 and 2.2 (cyadir). So the WORKING-STORAGE of an object or class object
-  needs OOCTRL(+W) or (-W), and that of a method OOCTRL(-W). With +W "a Local-Storage
+  Server Express 1.0, 2.0 and 2.2 (cyadir). Up to level 11 (Object COBOL 4.1, Net Express 3.0 and
+  3.1, Server Express 1.0 to 2.2) every page gives -W, so it is the default there (MF:11 and
+  MF:SX2.0 in `micro_focus_working_storage_of_objects`); from level 12 on the pages of one version
+  disagree (optrbl and cyadir of Server Express 4.0 SP2, HRCDRHCDIR4U and HRLHLHOOXT01 of Visual
+  COBOL 8.0 and 11.0), so there the WORKING-STORAGE of an object or class object needs OOCTRL(+W)
+  or (-W). That of a method keeps its values with -W (HRLHLHOOXT07), and with +W it is
+  "Working-Storage to mean Local-Storage in methods" (cyadir of Server Express 1.0, 2.0, 2.2 SP1
+  and 4.0 SP2; those of Visual COBOL do not tell of it), so each call starts from its VALUEs
+  (`oo-local-data-mf` compiled and in Java); from level 12 on, without OOCTRL W it is refused. With +W "a Local-Storage
   Section or Object-Storage Section, respectively, must not be specified" (cyadir of Server
   Express 2.0; HRCDRHCDIR4U the same), so an OBJECT-STORAGE SECTION beside it is an error.
 - Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
@@ -1716,9 +1723,7 @@ These are refused:
   recommended" and tells no more of, not how names are found nor which copy an object of a
   subclass reaches (checked: lrooxt of Object COBOL 4.1, cyadir of Server Express 2.0, optrbl of
   4.0 SP2, lhooxt01 of Net Express 5.0, HRCDRHCDIR4U and HRLHLHOOXT01 of Visual COBOL 11.0); the WORKING-STORAGE of an object or class object without
-  OOCTRL(+W) or (-W); and that of a method with +W, which the
-  directives of Server Express 1.0 to 2.2 make LOCAL-STORAGE and those of Visual COBOL do not tell
-  of, or without OOCTRL(-W).
+  OOCTRL(+W) or (-W) from level 12 on, as the pages of one version disagree, and so that of a method too.
 - `ON EXCEPTION` of `INVOKE`: it is in none of the formats of Micro Focus which were checked, the
   images of Server Express 2.0 (lrooxt14) and of Enterprise Developer and Visual COBOL 3.0 to 11.0
   (lrpdf922, HRLHLHPDF922), and the text of INVOKE in all of these, in Object COBOL 4.1 (lrooxt)
@@ -1737,7 +1742,20 @@ These are refused:
   and for an object of a class whose CLASS-ID in lower case is not the file which CLASS-CONTROL
   gives it, as the manual does not tell which of the two names the class at run time (11.2);
   `implements`, as the reference does not tell whether the methods which an instance inherits
-  count; and all others.
+  count; the methods of the component framework (`makeComponent`, `connect`, `connectTo`,
+  `defineInSocket`, the signals and the spies), which chapter 21 of "OO Programming with Object
+  COBOL" describes (opfwcm) and which are not executed yet; those of events (`dispatchEvent`,
+  `doEvent`, `setEvent`, `translateEvent`), of the classes of the GUI class library; and each of
+  the others with the page which does not tell enough, which its error names: `becomes`
+  (clbase04), `CompatibilityError` (clbase09), `copyContents` (clbase0e), `containsCharacters` and
+  `containsDBCSCharacters` (clbase0c, clbase08), `deepCopy`, `deepfinalize`,
+  `deepfinalizeWithDepth` and `reallydeepfinalize` (clbase0g, clbase0h, clbase0q, clbase1q),
+  `malloc` and `dealloc` (clbase1m, clbase0f), `displayRecursion` (clbase0n), `getTraceLevel` and
+  `setTraceLevel` (clbase0w, clbase1z), `isDBCSEnvironment` (clbase14), `registerBaseMessageFile`
+  (clbase1u), `size` and `sizeInBytes` (clbase20, clbase21), `allClasses`, `allInstances`,
+  `allmethods` and `immediatesubclasses` (clbeha01, clbeha02, clbeha03, clbeha0g), `getFileName`
+  (clbeha08), `GetNumberOfObjects` (clbeha09), `handlefromfilename` and
+  `handlefromfilenameAndClassName` (clbeha0a, clbeha0h), and `newIndexedInstance` (clbeha0k).
 - The other methods of CharacterArray and ByteArray: among them `new` and `withLength`, whose
   "contents are undefined" (clchar14, clchar1e, and clbyar13 of the copy of Server Express 4.0 SP2);
   `withSpaceTerminator`, whose name tells of a space

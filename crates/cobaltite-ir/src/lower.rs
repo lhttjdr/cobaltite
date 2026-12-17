@@ -933,7 +933,10 @@ impl<'a> Lowerer<'a> {
                 // the block is entered (DECLARE"2", the default, GUID-E7356F19), or in
                 // LOCAL-STORAGE (DECLARE"1"): either way each call has its own.
                 let is_block_local = self.is_recursive && p.locals.iter().any(|l| l.item == i);
-                if item.section == Section::LocalStorage || self.returning == Some(i) || is_method && self.parameters.contains(&i) || is_block_local {
+                // [MF] With OOCTRL(+W) that of a method is "Working-Storage to mean Local-Storage in methods"
+                // (cyadir of Server Express 1.0 to 4.0 SP2; those of Visual COBOL do not tell of it).
+                let is_local_working = is_method && item.section == Section::WorkingStorage && self.is_micro_focus_objects() && self.program.settings.working_storage_of_objects() == Some(true);
+                if item.section == Section::LocalStorage || is_local_working || self.returning == Some(i) || is_method && self.parameters.contains(&i) || is_block_local {
                     self.local.push(place.1..end);
                 }
             }

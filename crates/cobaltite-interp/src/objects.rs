@@ -872,19 +872,83 @@ impl<'a> Machine<'a> {
                 let made = self.new_characters(message.into_bytes());
                 self.give_object(method, invoke, Some(made))?;
             }
+            // See `ANSWERING_FALSE` of the class library in cobaltite-runtime.
+            m if cobaltite_runtime::objects::ANSWERING_FALSE.contains(&m) => {
+                no_arguments(method)?;
+                self.give_boolean(method, invoke, false, "PIC 99 COMP-5")?;
+            }
+            // "Return false this is not a metaclass" of Base (clbase1b) and "Return true this is a
+            // metaclass" of Behavior (clbeha0e), of which class objects are instances.
+            "isMetaClass" => {
+                no_arguments(method)?;
+                self.give_boolean(method, invoke, is_class, "PIC 99 COMP-5")?;
+            }
+            // "Default is to do nothing but return true so other idle interested parties can be
+            // called" (clbase0p).
+            "doIdleProcessing" => {
+                no_arguments(method)?;
+                self.give_boolean(method, invoke, true, "PIC 99 COMP-5")?;
+            }
+            // "By default prepareToBeSaved will do nothing" (clbase1o); "Dummy method so we can
+            // write a trigger to run a class" (clbase1p); "Empty initialization method for
+            // extension classes" (clbeha0l).
+            "prepareToBeSaved" | "readyForApplicationStart" | "initializeClassExtension" if method != "initializeClassExtension" || is_class => {
+                no_arguments(method)?;
+                if let Returning::Item(to) = &invoke.returning {
+                    return wrong(format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
+                }
+            }
+            // "Return the class of the receiver as the default implementation of species"
+            // (clbase22), as "class".
+            "species" if !is_class => {
+                no_arguments(method)?;
+                let made = self.class_object(class)?;
+                self.give_object(method, invoke, Some(made))?;
+            }
+            // "Return self as the base Class for a class (unless the class is a cloned class)"
+            // (clbeha04): a class written in COBOL is not a clone.
+            "baseClass" if is_class => {
+                no_arguments(method)?;
+                self.give_object(method, invoke, Some(object))?;
+            }
+            // "Return the superclass of this class" (clbeha0o).
+            "superclass" if is_class => {
+                no_arguments(method)?;
+                let Some(&parent) = self.hierarchy(class)?.get(1) else {
+                    let name = self.class_name(class);
+                    return wrong(format!("not supported: \"superclass\" of {name}, which inherits from Base, which is not a class written in COBOL"));
+                };
+                let made = self.class_object(parent)?;
+                self.give_object(method, invoke, Some(made))?;
+            }
+            // "Return true if this instance is an instance of the class lnkClass or if its class
+            // inherits either directly or indirectly from lnkClass" (clbase1j); "Return true if
+            // lnkClass is the a superclass of this class" (clbeha0f), and "the superclass"
+            // (clbeha0n).
+            "isTypeOf" | "isSubclass" | "isimmediatesubclass" if is_class == (method != "isTypeOf") => {
+                let [asked] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
+                if !matches!(&*asked.place.kind, Kind::Object) {
+                    return wrong(format!("the method {method:?} takes a class, but {} is not an object reference", asked.place.name));
+                }
+                let k = self.object_in(&asked.place)?.filter(|&o| self.objects[o].is_class).and_then(|o| self.objects[o].class);
+                let Some(k) = k else {
+                    return wrong(format!("not supported: {method:?} with {}, which is not the class object of a class written in COBOL", asked.place.name));
+                };
+                let classes = self.hierarchy(class)?;
+                let is = match method {
+                    "isTypeOf" => classes.contains(&k),
+                    "isSubclass" => classes[1..].contains(&k),
+                    _ => classes.get(1) == Some(&k),
+                };
+                self.give_boolean(method, invoke, is, "PIC 99 COMP-5")?;
+            }
             // "Report an error for this instance using ErrNumber, and a collection of text
             // strings" (clbase1n), and "raiseException", which "is implemented in the Base
             // class" (20.2.2 of "OO Programming with Object COBOL").
             "raiseException" | "raiseExceptionWithTextCollection" => return self.raise_exception(method, object, invoke, arguments),
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
-                let why = match method {
-                    "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
-                    "description" => ", as the class library reference does not tell what it gives for a class object",
-                    "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
-                    _ => "",
-                };
-                return wrong(format!("not supported: the method {method:?} of {of} of the class library{why}"));
+                return wrong(cobaltite_runtime::objects::not_executed(method, of));
             }
         }
         Ok(invoke.then)

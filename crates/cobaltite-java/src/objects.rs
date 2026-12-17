@@ -135,7 +135,9 @@ impl<'a> Translator<'a> {
     pub(crate) fn is_shared_by_invocations(&mut self, item: cobaltite_semantics::ItemId) -> bool {
         let i = &self.program.items[item];
         let is_object_data = self.is_shared_by_objects(item);
-        let is_shared = (matches!(self.ir.unit, ir::Unit::Method(_)) || is_object_data) && self.program.has(item) && i.parent.is_none() && i.section == Section::WorkingStorage;
+        // With OOCTRL(+W) that of a method is its Local-Storage Section (cyadir), of each invocation.
+        let is_method = matches!(self.ir.unit, ir::Unit::Method(_)) && !self.program.has_local_working_storage;
+        let is_shared = (is_method || is_object_data) && self.program.has(item) && i.parent.is_none() && i.section == Section::WorkingStorage;
         if is_shared && (i.is_group() || self.fields.areas.at(item).is_some()) {
             let name = i.name.clone().unwrap_or_else(|| "FILLER".into());
             let whose = if is_object_data { "an object or class object, which all its objects" } else { "a method, which all its invocations" };

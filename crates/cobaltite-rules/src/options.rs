@@ -528,6 +528,20 @@ impl Setting {
 }
 
 impl Settings {
+    /// [MF] OOCTRL W as it is for the program, see `object_working_storage`: given, or else -W up
+    /// to level 11, where all pages agree: the directives of Server Express 1.0, 2.0 and 2.2 SP1
+    /// (cyadir: OOCTRL"-W") and the references of Object COBOL 4.1, Net Express 3.0 and 3.1 and
+    /// Server Express 2.0 and 2.2 SP1 (lrooxt: OOCTRL(-G-N-P+Q-W), (+F-G-P+Q-W)). From level 12 on
+    /// the pages of one version disagree: of Server Express 4.0 SP2 the OO book gives +W (optrbl:
+    /// "The default is OOCTRL(+F-G-P+Q+W)") and the directives -W (cyadir: OOCTRL"-W"); of Visual
+    /// COBOL 8.0 and 11.0 the page of the directive gives +W (HRCDRHCDIR4U: OOCTRL(+A+F-G+L-P+Q+W))
+    /// and the reference of native OO COBOL -W (HRLHLHOOXT01: OOCTRL(+F-G-P+Q-W)), as do those of
+    /// Net Express 4.0 and 5.0 and Enterprise Developer 2.1 to 11.0, whose pages of the directive
+    /// are not here. So there, and for `MF` without a level, it is `None`.
+    pub fn working_storage_of_objects(&self) -> Option<bool> {
+        self.object_working_storage.or_else(|| self.rules.mf_level().filter(|&l| l <= 11).map(|_| false))
+    }
+
     pub fn new(rules: Arc<Rules>) -> Settings {
         // For Micro Focus NSYMBOL"DBCS" is the default (HRCDRHCDIR8A in Visual COBOL 8.0).
         let n_is_dbcs = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(true);

@@ -584,6 +584,65 @@ impl Ctx {
                     Err(text) => self.fail(&text),
                 }
             }
+            // The methods which answer false, "isMetaClass", "doIdleProcessing", those which do
+            // nothing, "species", "baseClass", "superclass" and "isTypeOf", "isSubclass" and
+            // "isimmediatesubclass", as in the interpreter.
+            m if library::ANSWERING_FALSE.contains(&m) => {
+                no_arguments(self, method);
+                self.give_boolean(program, method, given, false, "PIC 99 COMP-5");
+            }
+            "isMetaClass" => {
+                no_arguments(self, method);
+                self.give_boolean(program, method, given, is_class, "PIC 99 COMP-5");
+            }
+            "doIdleProcessing" => {
+                no_arguments(self, method);
+                self.give_boolean(program, method, given, true, "PIC 99 COMP-5");
+            }
+            "prepareToBeSaved" | "readyForApplicationStart" | "initializeClassExtension" if method != "initializeClassExtension" || is_class => {
+                no_arguments(self, method);
+                if !given.ptr.is_null() {
+                    let text = format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", self.text(given.name));
+                    self.fail(&text);
+                }
+            }
+            "species" if !is_class => {
+                no_arguments(self, method);
+                let made = self.class_object(class);
+                self.give_object(program, method, given, Some(made));
+            }
+            "baseClass" if is_class => {
+                no_arguments(self, method);
+                self.give_object(program, method, given, Some(object));
+            }
+            "superclass" if is_class => {
+                no_arguments(self, method);
+                let Some(&parent) = self.hierarchy(class).get(1) else {
+                    let name = self.class_name(class);
+                    self.fail(&format!("not supported: \"superclass\" of {name}, which inherits from Base, which is not a class written in COBOL"));
+                };
+                let made = self.class_object(parent);
+                self.give_object(program, method, given, Some(made));
+            }
+            "isTypeOf" | "isSubclass" | "isimmediatesubclass" if is_class == (method != "isTypeOf") => {
+                let [asked] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
+                if asked.shape & SHAPE_OBJECT == 0 {
+                    let text = format!("the method {method:?} takes a class, but {} is not an object reference", self.text(asked.name));
+                    self.fail(&text);
+                }
+                let k = self.object_in(asked.ptr, asked.len, asked.name).filter(|&o| self.objects.all[o].is_class).and_then(|o| self.objects.all[o].class);
+                let Some(k) = k else {
+                    let text = format!("not supported: {method:?} with {}, which is not the class object of a class written in COBOL", self.text(asked.name));
+                    self.fail(&text);
+                };
+                let classes = self.hierarchy(class);
+                let is = match method {
+                    "isTypeOf" => classes.contains(&k),
+                    "isSubclass" => classes[1..].contains(&k),
+                    _ => classes.get(1) == Some(&k),
+                };
+                self.give_boolean(program, method, given, is, "PIC 99 COMP-5");
+            }
             // The exception handlers are methods written in COBOL, which the ExceptionManager
             // registers, as `raise_exception` of the interpreter.
             "raiseException" | "raiseExceptionWithTextCollection" => {
@@ -601,13 +660,7 @@ impl Ctx {
             }
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
-                let why = match method {
-                    "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
-                    "description" => ", as the class library reference does not tell what it gives for a class object",
-                    "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
-                    _ => "",
-                };
-                self.fail(&format!("not supported: the method {method:?} of {of} of the class library{why}"));
+                self.fail(&library::not_executed(method, of));
             }
         }
         DONE
