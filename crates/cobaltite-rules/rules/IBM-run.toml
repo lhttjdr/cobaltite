@@ -19,6 +19,10 @@ binary = "picture"
 comp-5 = "by-bytes"
 comp-5-moves = "as-others"
 independent-segments = "initial"
+# Incompatible data: "your results are unpredictable" (Programming Guide 6.4, page 53), and with
+# NOINVDATA, the default, they depend on OPTIMIZE (page 377). INVDATA(FORCENUMCMP) leaves out the
+# zones only for comparisons. So no value is known, and the program ends.
+invalid-zoned = "error"
 length-digits = 9
 floating-point = "hexadecimal"
 # With DISPSIGN(COMPAT), the default.
@@ -97,6 +101,7 @@ tables = "native"
 "run.comp-5" = "manual"
 "run.comp-5-moves" = "manual"
 "run.independent-segments" = "manual"
+"run.invalid-zoned" = "open"
 "run.files.advancing-names" = "manual"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"

@@ -2276,3 +2276,32 @@ fn numeric_sign() {
     let text = with_names("NUMERIC SIGN IS TRAILING SEPARATE", data, "DISPLAY G.");
     assert_eq!(outcome(&text, Dialect::GnuCobol, b""), "12-q2\n");
 }
+
+/// DISPLAY numbers whose bytes are not digits, by `run.invalid-zoned`: cobc 3.2 reads the last
+/// four bits of each, also 10 to 15, and the zone of the negative ones in the byte with the
+/// sign. For the others nothing is known, and the program ends.
+#[test]
+fn numbers_which_are_not_digits() {
+    let data = "01 X PIC X(3).\n01 N REDEFINES X PIC 9(3).\n01 Y PIC X(3).\n01 SN REDEFINES Y PIC S9(3).\n\
+                01 Z PIC X(4).\n01 LS REDEFINES Z PIC S9(3) SIGN LEADING SEPARATE.\n01 D PIC S9(4) SIGN LEADING SEPARATE.";
+    let mut procedure = String::new();
+    for x in ["AB1", " 1 ", "1?2", "-12"] {
+        procedure += &format!("MOVE '{x}' TO X. COMPUTE D = N. DISPLAY D.\n");
+    }
+    for y in ["12:", "12}", ":12", "12y"] {
+        procedure += &format!("MOVE '{y}' TO Y. COMPUTE D = SN. DISPLAY D.\n");
+    }
+    for z in ["+1:2", "*012", "-1A2"] {
+        procedure += &format!("MOVE '{z}' TO Z. COMPUTE D = LS. DISPLAY D.\n");
+    }
+    procedure += "MOVE 'AB1' TO X. IF N = 121 DISPLAY 'EQUAL' END-IF. IF N NOT NUMERIC DISPLAY 'NOT NUMERIC' END-IF.";
+    let gnucobol = "+0121\n+0010\n+0252\n+1312\n+0130\n-0133\n+1012\n-0129\n+0202\n+0012\n-0112\nEQUAL\nNOT NUMERIC\n";
+    let ended = "N does not have a valid number in it, but X\"414231\"";
+    check(data, &procedure, gnucobol, ended);
+    assert_eq!(outcome(&source(data, &procedure), Dialect::Iso1985, b""), ended);
+    // As intermediate code of Micro Focus does by default.
+    assert_eq!(outcome(&source(data, &procedure), Dialect::MicroFocus, b""), format!("{ended} (error 163, COBRT163: the characters of a numeric item do not agree with its picture)"));
+    // A digit which is one, and a sign which is one of those of the item, are read.
+    let valid = "MOVE '12p' TO Y. COMPUTE D = SN. DISPLAY D. MOVE '-012' TO Z. COMPUTE D = LS. DISPLAY D.\nMOVE '12 ' TO Y. COMPUTE D = SN. DISPLAY D.";
+    check(data, valid, "-0120\n-0012\n+0120\n", "-0120\n-0012\nSN does not have a valid number in it, but X\"313220\"");
+}

@@ -129,6 +129,7 @@
 | Db2 for z/OS | `EXEC SQL`；带 `SQL TYPE IS` 的数据项；拷贝簿 `SQLCA`、`SQLDA` | `sql = "db2"` |
 | Oracle Pro\*COBOL | `EXEC SQL`；`VARYING` 字符串；拷贝簿 `SQLCA`、`ORACA` | `sql = "oracle"` |
 | Hitachi HiRDB | `EXEC SQL`；其预处理器添加的 SQLCA；拷贝簿 `SQLDA`、`SQLCSNA` | `sql = "hirdb"` |
+| Micro Focus OpenESQL | `EXEC SQL` 及 OpenESQL 的语句；拷贝簿 `SQLCA` | `sql = "openesql"` |
 | IBM MQ | 拷贝簿 `CMQV`、`CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO` 等 | 无需设置 |
 | Language Environment，COBOL 运行时 | 拷贝簿 `CEEIGZCT`、`IGZIGZCT` | 无需设置 |
 | OpenTP1 | XATMI 和 TX 的拷贝簿，例如 `TPSTATUS` 和 `TXINFDEF` | 无需设置 |

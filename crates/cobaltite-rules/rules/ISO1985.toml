@@ -21,6 +21,9 @@ remainder = "stored-quotient"
 # When control comes from another segment, but not when a PERFORM or CALL in this one is
 # done (XVI-2). cobc -std=cobol85 does this, too.
 independent-segments = "initial"
+# Data which is not of the class of its picture gives undefined results (VI-70, XVII-96). Not as
+# with GnuCOBOL: the program ends.
+invalid-zoned = "error"
 # (VI-28)
 whole-groups = "if-changed"
 # DISPLAY cannot have it (VI-78).
@@ -108,6 +111,7 @@ run = "open"
 "run.max-digits" = "manual"
 "run.remainder" = "manual"
 "run.independent-segments" = "manual"
+"run.invalid-zoned" = "open"
 "run.accept" = "manual"
 "run.screens" = "manual"
 "run.objects" = "manual"

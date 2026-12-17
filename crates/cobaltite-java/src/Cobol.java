@@ -411,7 +411,7 @@ final class Cobol {
             return field;
         }
         String shown = picture.startsWith("+") ? "S" + picture.substring(1) : picture.replace(" LEADING", "");
-        return show(fromZoned(field, picture), shown);
+        return show(fromZoned(field, picture, true), shown);
     }
 
     /** What DISPLAY shows of a field on the mainframe: the last or first digit is a letter if it has a sign. */
@@ -453,7 +453,7 @@ final class Cobol {
         if (!isNumeric(digitsOf(field, picture))) {
             return field;
         }
-        return displayDigits(fromZoned(field, picture), picture);
+        return displayDigits(fromZoned(field, picture, true), picture);
     }
 
     /** The same for numbers of other forms: only those below zero have a letter. */
@@ -1151,16 +1151,13 @@ final class Cobol {
         return all.length() >= count ? all.substring(all.length() - count) : "0".repeat(count - all.length()) + all;
     }
 
-    /** The number in a field with text. Spaces count as zeros, also those at the end. */
+    /**
+     * The number in a field with text, as an unsigned integer of its last 31 characters, read as the interpreter reads
+     * a zoned number (by {@link #readsLowBits}).
+     */
     static BigDecimal number(String field) {
-        StringBuilder digits = new StringBuilder("0");
-        for (char c : field.substring(Math.max(0, field.length() - 31)).toCharArray()) {
-            if ((c & 15) > 9) {
-                throw new NumberFormatException("'" + field + "' is not a number");
-            }
-            digits.append(c & 15);
-        }
-        return new BigDecimal(digits.toString());
+        String last = field.substring(Math.max(0, field.length() - 31));
+        return last.isEmpty() ? BigDecimal.ZERO : fromZoned(last, "9(" + last.length() + ")");
     }
 
     /** As DISPLAY shows a number with a picture such as S9(5)V99, or 9(5)+ with the sign at the end. */
@@ -1396,49 +1393,56 @@ final class Cobol {
         return number.signum() < 0 ? withSign(digits, picture, 0x40) : digits;
     }
 
-    /** Spaces count as zeros. */
-    static BigDecimal fromZoned(String text, String picture) {
-        return fromZoned(text, picture, false);
-    }
-
     /**
-     * The same as the interpreter reads it, also from characters which are not those of a number,
-     * as for the keys of SORT: of each digit only its last four bits count, which have to be at most 9.
+     * Whether numbers whose characters are not digits are read by the last four bits of each, also 10 to 15, as
+     * GnuCOBOL does; otherwise they are an error (run.invalid-zoned). The main method sets it.
      */
-    static BigDecimal fromZonedAsRead(String text, String picture) {
-        return fromZoned(text, picture, true);
+    static boolean readsLowBits;
+
+    /** Whether such a number is run-time error 163, as for Micro Focus (run.invalid-zoned). */
+    static boolean stopsWith163;
+
+    /** The error for a field which is not a number. */
+    static NumberFormatException notANumber(String field) {
+        return new NumberFormatException("'" + field + "' is not a number" + (stopsWith163 ? " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" : ""));
     }
 
-    private static BigDecimal fromZoned(String text, String picture, boolean asRead) {
+    /** As the interpreter reads it, by {@link #readsLowBits}. */
+    static BigDecimal fromZoned(String text, String picture) {
+        return fromZoned(text, picture, readsLowBits);
+    }
+
+    private static BigDecimal fromZoned(String text, String picture, boolean lowBits) {
         String plain = withoutSign(picture);
         int count = expand(plain).replace("V", "").length();
         String field = pad(text, count + (picture.contains("+") ? 1 : 0));
         boolean isNegative = false;
         String all = field;
-        if (picture.startsWith("+")) {
-            isNegative = field.startsWith("-");
-            all = field.substring(1);
-        } else if (picture.endsWith("+")) {
-            isNegative = field.endsWith("-");
-            all = field.substring(0, count);
+        if (picture.startsWith("+") || picture.endsWith("+")) {
+            char sign = picture.startsWith("+") ? field.charAt(0) : field.charAt(count);
+            if (!lowBits && sign != '+' && sign != '-') {
+                throw notANumber(field);
+            }
+            isNegative = sign == '-';
+            all = picture.startsWith("+") ? field.substring(1) : field.substring(0, count);
+        } else if (picture.startsWith("S") && lowBits) {
+            // With the zone of the negative ones, and the last four bits as the digit.
+            isNegative = (field.charAt(picture.endsWith(" LEADING") ? 0 : field.length() - 1) & 0xF0) == 0x70;
         } else if (hasMinus(field, picture)) {
             isNegative = true;
             all = withSign(field, picture, -0x40);
         }
-        all = all.replace(' ', '0').replace('\0', '0');
-        if (asRead) {
-            StringBuilder digits = new StringBuilder("0");
+        BigInteger number;
+        if (isNumeric(all)) {
+            number = new BigInteger(all);
+        } else if (lowBits) {
+            number = BigInteger.ZERO;
             for (char c : all.toCharArray()) {
-                if (c > 0xFF || (c & 15) > 9) {
-                    throw new NumberFormatException("'" + field + "' is not a number");
-                }
-                digits.append(c & 15);
+                number = number.multiply(BigInteger.TEN).add(BigInteger.valueOf(c & 15));
             }
-            all = digits.toString();
-        } else if (!isNumeric(all)) {
-            throw new NumberFormatException("'" + field + "' is not a number");
+        } else {
+            throw notANumber(field);
         }
-        BigInteger number = new BigInteger(all);
         return new BigDecimal(isNegative ? number.negate() : number, decimals(plain));
     }
 

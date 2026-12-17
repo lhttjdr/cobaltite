@@ -17,7 +17,7 @@ dialect = "ibm"        # 記憶域の規則: ibm, mf, fujitsu, fujitsu64, hitach
 strict = false         # true: そのコンパイラーにない構文を警告する
 syntax = ""            # strict の対象が上の dialect と異なる場合: ISO:1985、IBM:6.2、MF:12、ACU など
 directives = []        # dialect = "mf" のときのみ: そのコマンド行と同じ指令。例: ["IBMCOMP", "USE\"proj\""]
-sql = "none"           # SQL プリコンパイラー: none、oracle、db2 または hirdb
+sql = "none"           # SQL プリコンパイラー: none、oracle、db2、hirdb または openesql
 precompiler-options = []  # sql = "oracle" のときだけ：そのコマンド行と同じオプション。例 ["MODE=ANSI"]
 encoding = "UTF-8"     # または GBK、Shift_JIS など
 
@@ -47,6 +47,7 @@ xpath = "count(//paragraph)"
 - **コピー句の内容**は COPY または EXEC SQL INCLUDE 文の下に紫色の背景で表示されます。入れ子のコピー句はより濃い色になります。行番号はコピー句のもので、REPLACING で置換された部分には下線が付きます。見出しをクリックすると開閉でき、300 行を超えるものは最初は閉じています。Ctrl+P のコマンドですべて隠せます。検索(Ctrl+F)の対象はファイル本体だけです。
 - `sql = "oracle"`（Pro*COBOL）または `sql = "db2"`（Db2 for z/OS）とすると、プロジェクトに **SQLCA**、**ORACA**（Oracle）、**SQLDA**（Db2）がない場合に内蔵のものを使い、「内蔵」と表示します。プロジェクトのフォルダーにあるコピー句が常に優先されます。
 - `sql = "hirdb"`（日立 HiRDB）とすると、EXEC SQL を含むプログラムで SQLCA の名前（`SQLCODE`、`SQLERRMC` など）が認識されます。プリプロセッサーが自動的に展開するためです。`SQLDA` と `SQLCSNA`、64 ビット UNIX 用の `SQLDA64` と `SQLCSNA64` も内蔵されています。
+- `sql = "openesql"`（Micro Focus の OpenESQL）とすると、**SQLCA** を取り込むプログラムは OpenESQL の内蔵版を使い、`cobaltite run` は OpenESQL の文を入力の記述の答えで実行します。
 - **CICS** のプログラムでは設定は不要です。`DFHAID` と `DFHBMSCA` も内蔵されています。EXEC CICS を含むか `DFH…` のコピー句を使うプログラムでは、EIB の項目（`EIBAID`、`EIBCALEN` など）と `DFHCOMMAREA` も認識されます。
 - **Language Environment** の日付などのサービス（`CEEDAYS` など）用に、フィードバックコード `CEEIGZCT` が内蔵されています。COBOL 実行時ルーチンの `IGZIGZCT` も同様です。
 - **IBM MQ** のプログラムでも設定は不要です。定数の `CMQV` と、構造体の `CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO`、`CMQTM`、`CMQTMC2`、`CMQDLH`（初期値ありの `…V` と初期値なしの `…L`）が内蔵されています。PCF コマンド用の定数は含まれません。

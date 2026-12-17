@@ -665,8 +665,8 @@ fn pages_and_lengths_of_files() {
         let data = "01 N PIC 9.\nREPORT SECTION.\nRD Q PAGE 10.\n01 D TYPE DE LINE PLUS 1.\n 03 COLUMN 1 PIC 9 SOURCE N.";
         let procedure = "OPEN OUTPUT F. INITIATE Q. GENERATE D. TERMINATE Q.";
         let text = with_files("T", "SELECT F ASSIGN TO 'f'.", "FD F REPORT IS Q.", data, procedure);
-        let errors = translated_together(&[text], dialect).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("not supported in Java: REPORT for F")), "{errors:?}");
+        // Reports are translated: see `reports.rs`.
+        translated_together(&[text], dialect).unwrap_or_else(|e| panic!("{e:?}"));
     }
     let fewer = "records with fewer characters than RECORD CONTAINS has in F";
     refused("RECORD CONTAINS 5.\n01 R PIC X(3).\n01 Q PIC X(5).", "OPEN OUTPUT F.", Dialect::Ibm, fewer);
@@ -754,4 +754,26 @@ fn inspected_signed_numbers() {
     let procedure = "INSPECT S TALLYING N FOR ALL '-' M FOR ALL '5'. DISPLAY N M.
         MOVE ZERO TO M INSPECT B TALLYING M FOR ALL '5' ALL '0' BEFORE '5'. DISPLAY M. STOP RUN.";
     check_groups_by("gc-inspect-signed", &[vec![source("SIGNED", data, procedure)]], &[], Dialect::GnuCobol);
+}
+
+/// Numbers whose characters are not digits are read as the interpreter reads them, by
+/// `run.invalid-zoned`: with the last four bits of each for GnuCOBOL, and else the program ends.
+#[test]
+fn numbers_which_are_not_digits() {
+    let data = "01 X PIC X(3).\n01 N REDEFINES X PIC 9(3).\n01 Y PIC X(3).\n01 SN REDEFINES Y PIC S9(3).\n\
+                01 Z PIC X(4).\n01 LS REDEFINES Z PIC S9(3) SIGN LEADING SEPARATE.\n01 D PIC S9(4) SIGN LEADING SEPARATE.";
+    let cases = [
+        "MOVE 'AB1' TO X. COMPUTE D = N. DISPLAY D. IF N = 121 DISPLAY 'EQUAL'.",
+        "MOVE ' 1 ' TO X. COMPUTE D = N + 1. DISPLAY D.",
+        "MOVE '1?2' TO X. COMPUTE D = N * 2. DISPLAY D.",
+        "MOVE '12}' TO Y. COMPUTE D = SN. DISPLAY D.",
+        "MOVE '12:' TO Y. IF SN > 125 DISPLAY 'MORE'.",
+        "MOVE '*012' TO Z. COMPUTE D = LS. DISPLAY D.",
+        "MOVE '-1A2' TO Z. ADD LS TO D. DISPLAY D.",
+        "MOVE '12p' TO Y. MOVE '-012' TO Z. COMPUTE D = SN + LS. DISPLAY D.",
+    ];
+    for (dialect, by) in [(Dialect::GnuCobol, "GC"), (Dialect::Ibm, "IB"), (Dialect::MicroFocus, "MF")] {
+        let groups: Vec<_> = cases.iter().enumerate().map(|(n, c)| vec![source(&format!("ZONED{by}{n}"), data, &format!("{c} STOP RUN."))]).collect();
+        check_groups_by(&format!("zoned-{by}"), &groups, &[], dialect);
+    }
 }

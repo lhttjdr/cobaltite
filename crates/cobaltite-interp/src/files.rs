@@ -100,6 +100,16 @@ impl<'a> Machine<'a> {
         Ok(place.map(|p| self.integer(p)).transpose()?.map(connection::record_number))
     }
 
+    /// The RELATIVE KEY for WRITE, REWRITE and DELETE, which only use it if the access is not
+    /// sequential. Otherwise it is not read, as it may have anything in it then.
+    fn number_for_update(&self, id: FileId) -> Result1<Option<u64>> {
+        let keyed = self.programs[self.current.program].files[id].keyed.as_ref();
+        match keyed.is_some_and(|k| k.access == cobaltite_ir::Access::Sequential) {
+            true => Ok(None),
+            false => self.record_number(id),
+        }
+    }
+
     /// Sets the RELATIVE KEY.
     fn set_number(&mut self, id: FileId, number: Option<u64>) -> Result1<()> {
         let keyed = &self.programs[self.current.program].files[id].keyed;
@@ -357,7 +367,7 @@ impl<'a> Machine<'a> {
     /// which is written.
     fn keyed_operands(&self, id: FileId, is_written: bool) -> Result1<(Vec<u8>, Option<u64>)> {
         match self.programs[self.current.program].files[id].keyed.is_some() && is_written {
-            true => Ok((self.area(id)?, self.record_number(id)?)),
+            true => Ok((self.area(id)?, self.number_for_update(id)?)),
             false => Ok((Vec::new(), None)),
         }
     }
@@ -368,7 +378,7 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn delete(&mut self, id: FileId, handled: bool) -> Result1<()> {
         let area = self.area(id)?;
-        let number = self.record_number(id)?;
+        let number = self.number_for_update(id)?;
         let status = self.file(id).delete(&area, number);
         self.done("deleting from", id, status, handled)
     }

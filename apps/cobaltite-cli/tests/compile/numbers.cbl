@@ -7,7 +7,7 @@
        01 C PIC 9(3)V9(4) COMP-3.
        01 D PIC ZZ,ZZ9.99-.
        01 E PIC $$$,$$9.99CR.
-       01 F PIC 99.
+       01 F PIC 99 VALUE 0.
        01 G PIC S9(3) SIGN LEADING SEPARATE.
        01 H PIC X(8).
        01 Z PIC 9 VALUE 0.

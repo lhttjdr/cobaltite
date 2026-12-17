@@ -598,6 +598,9 @@ impl Lowerer<'_> {
     }
 
     pub fn close(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if self.close_window(s)? {
+            return Ok(());
+        }
         // Each with the words after it.
         let mut files: Vec<(Rc<Tree>, Vec<String>)> = Vec::new();
         for p in parts(s) {

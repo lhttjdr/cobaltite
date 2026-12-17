@@ -59,7 +59,7 @@ use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, F
 pub use communication::{Communication, Direction, Ending, PathKind};
 pub use calls::{check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, system_area, Passed};
 pub use data::Datum;
-pub use lower::{join, lower, Options};
+pub use lower::{join, lower, lower_debugging, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
 pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
@@ -78,6 +78,16 @@ pub type BlockId = usize;
 pub type ProcedureId = usize;
 /// Index into [`Program::files`].
 pub type FileId = usize;
+
+/// The places which the statements for reports use, and which belong to no item: see `reports.rs`.
+#[derive(Clone, Debug, Default)]
+pub struct ReportStorage {
+    /// Numbers, such as LINE-COUNTER, PAGE-COUNTER and those of SUM, and what is known of the
+    /// controls.
+    pub places: Vec<Place>,
+    /// Each line of a group, which is printed, with the items which are put into it.
+    pub lines: Vec<(Place, Vec<Place>)>,
+}
 
 #[derive(Debug)]
 pub struct Program {
@@ -177,6 +187,8 @@ pub struct Program {
     /// The order of characters, if it is not that of their bytes. HIGH-VALUE and
     /// LOW-VALUE are already what they are by it.
     pub collation: Option<Rc<Collation>>,
+    /// The places of its reports, which no item has.
+    pub report_storage: ReportStorage,
     pub rules: Rules,
     /// For Pro*COBOL: the options of its precompiler, which tell what the SQLLIB routines do
     /// (Pro*COBOL Programmer's Guide 10.2, chapter 14).

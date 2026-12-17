@@ -9,8 +9,9 @@
 - `crates/cobaltite-grammars/src/dialects.rs`：方言とそのバージョン。古いものが先です。バージョンなしの名前は最新のものを意味します。
 - `crates/cobaltite-grammars/kg/Cobol.kg`：規則の一部の前に付ける印。たとえば `%only(MF GC)`、`%except(ISO<2002)`、`%only(IBM>=6.1)`。比較の後のバージョンは、`dialects.rs` の一覧にあるものでなければなりません。`OSVS`、`DOSVS`、`VSC2<3` は、その指令を伴う Micro Focus で、この指令は IBM の古いコンパイラの語を予約します。そのような構文はその指令があるときだけ存在し、`%except(MF OSVS)` の中でも同様です。指令は語を予約するだけなので（HRLHLHNOTN）、マニュアルで `OSVS` と印の付いた構文のうち、これらの語をどれも必要としないものは `%only(MF)` です。たとえば `= TO`、`> THAN`、`A (= B OR > C)`、ピリオドのない節と段落の見出しです。括弧は引用符の代わりになるので、`$SET` は `VSC2(2)` を `VSC2"2"` として読みます（HRCDRHCDIR0X）。
 - `crates/cobaltite-grammars/words/MF-OSVS.txt`、`MF-DOSVS.txt`、`MF-VSC2.txt`、`MF-COBOL370.txt`、`MF-ENTCOBOL.txt`、`MF-MVS.txt`、`MF-OS390.txt`、`MF-SAA.txt`、`MF-ISO2002.txt`、`MF-BS2000.txt`：これらの指令が予約するもの。Visual COBOL 8.0 の表によります（VSC2、COBOL370、SAA のレベルについては `WORD 1 2`。`RETURNING` の `C370,(2)` はすべてのバージョンで `C370(2)` として読みます）。`MF-ANS85.txt` と `MF-ANS74.txt` は、その表の列 `85`（指令 ANS85）と `74`（指令なし）です。これらはどのレベルでも数えます。レベル（`MF"n"`）は Micro Focus 自身の語しか変えず（HRCDRHCDIR4E）、ANS85 はデフォルトで有効だからです（HRCDRHCDIR18）：そのため、`MF.txt` ではレベル 7 からある `BINARY` は、レベル 1 から予約されます。レベル 22 では `MF.txt` がそれらをすべて持ちます。`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` から `"VSC24"`、`"ANS85"` が設定する `NOMF` があると、それらだけが数えられます。`NOMF` または `NOANS85` があると、厳格モードは、もう予約されていないキーワードを報告します。語を必要とする構文は、その語が予約されているところにしか存在しないからです。これらのファイルはどれも、`MF.txt` と同じく、SQL の型の名前である `CHAR-VARYING` を除いています。作り直すには、`HRLHLHARES01U005.html` の最初の表の行を取ります：最初のセルが語で（`[EVALUATE]` の `[ ]` と `1. SELF` の番号は除きます）、続いて列 MF、74、85、I2、XO、SAA、OS、DVS、VS、C370、MVS、RM、MS、DG、BS、OS390、ENT、MGD、ACU が来ます。`...` は空のセルです。
-- `crates/cobaltite-grammars/words/MF-WINDOW1.txt`：`PREPROCESS"window1"` が ACUCOBOL-GT のウィンドウ構文のために予約する語（Visual COBOL 11.0 の BKUIUIWNSYS004）。`ENDP` の前に COLOR をそのプリプロセッサに渡すと、COLOR も予約されます。この構文には `WINDOW1` の印が付き、Micro Focus ではこの指令があるときだけ存在します。
   `FILE-LIMIT`、`TRACK-AREA`、`TRACK-LIMIT`、`ACTUAL KEY`、`TOTALING` は `OSVS` が予約しますが、Micro Focus のどのマニュアルにもそれらを使う構文がないので、文法は Micro Focus にはそれらを与えません：Object COBOL 4.1 から Visual COBOL と Enterprise Developer 11.0 まで、これらの語は予約語の表（lrares、HRLHLHARES01U005）にしかなく、`ACTUAL` は `ACTUAL-PARAMS` にしかありません。Object COBOL 4.1 の prlimi は `NOMINAL KEY` はサポートされないとしています。
+- `crates/cobaltite-grammars/words/MF-WINDOW1.txt`：`PREPROCESS"window1"` が ACUCOBOL-GT のウィンドウ構文のために予約する語（Visual COBOL 11.0 の BKUIUIWNSYS004）。`ENDP` の前に COLOR をそのプリプロセッサに渡すと、COLOR も予約されます。この構文には `WINDOW1` の印が付き、Micro Focus ではこの指令があるときだけ存在します。
+- `PREXML`：Micro Focus の XML 構文（`ORGANIZATION IS XML`、`XD`、`COUNT IN`、`NAMESPACE`、`PROCESSING-INSTRUCTION`、`IS ATTRIBUTE`、`DOCUMENT-TYPE`、`CHECK VALIDITY`、`ASSIGN` のストリーム）の印です。Micro Focus では `PREPROCESS(PREXML)` があるときだけこの構文があります（BKDIDIXMLOS002、HRLHLHXMLS16）。この指令がないと、厳密モードはこの構文を報告します。`DELETE`、`REWRITE`、`START`、`WRITE` の `KEY` 指定には印を付けていません。JVM COBOL の辞書にも `KEY` があるためです。このプリプロセッサが予約する語を挙げたページはありません。
 - OS/VS COBOL の NOTE（HRLHLHPDFA05、Object COBOL 4.1 の lrpdfa）。`OSVS`、`DOSVS`、`VSC2` 1 または 2 がそれを予約する場合と、Fujitsu：ピリオドまでの文は注記で、固定形式ではそれが始める段落も注記です。その文の中の引用符は定数を始めません。`COPY` と `REPLACE` にとっても同じです：`NOTE DON'T. COPY A.` は `A` を複写します。自由形式では A 領域がないので、段落の最初の文であってもピリオドまでしか注記になりません：自由形式の NOTE を述べたマニュアルはありません（Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 の lrintr の「Free Format」は、A 領域と B 領域を区別しないとしか述べていません）。その文はまず字句に分けられるので、そのためにはソースの方言を指定する必要があります。これは手続き部の中、またはどの部よりも前（登録集原文の中など）に限ります：それ以外では NOTE は名前で、`CLASS NOTE IS 'A'` のように、NOTE が予約されているときは厳格モードが報告します。
 - `crates/cobaltite-grammars/words/*.txt`：予約語。`WORD 6.1` はそのバージョンから予約され、`WORD 12 21` は 12 から 21 の前まで、`WORD` はすべてで予約されます。ISO は規格ごとにファイルを持ちます。
 - `crates/cobaltite-parser/tests/dialects.rs`：テスト。たとえば `versions_of_compilers`。
@@ -80,18 +81,18 @@ NetCOBOL について分かっていること：
 - `COMP-6` は V11.1 では .NET 用だけで、V12.0 でほかのものにも入りました。語の一覧は V11.1 からそれと `COL` を持っています。V12.0 と V12.2 の一覧は同じです。
 - V13.0 は次のものを追加しました：`COPY` と `REPLACE` での語の一部、`ADD` と `SUBTRACT CORRESPONDING` での数字でないデータ項目を持つ集団項目、`INSPECT` の `TRAILING` 指定、`MOVE` の送り出し側としての整数関数と数値関数、整数が書けるところならどこでも `LENGTH`、`ACCEPT` と `DISPLAY` の `COMMAND-LINE`、そしてほかのコンパイラと同じような利用者語とゾーン 10 進数です。リリースノートは予約語について何も述べておらず、オプション `RSV` は V12 にも V13 にもセットを挙げていませんが、それは何の証明にもなりません：V11.1 の語についてもセットを持っていないからです。
 
-`MFLEVEL` のレベル。その指令についてのページによります（11.0 からは `LANGLEVEL` と呼ばれます）：
+`MFLEVEL` のレベル。その指令についてのページ（11.0 からは `LANGLEVEL` と呼ばれます。Visual COBOL 11.0 の HRCDRHCDIR4E）により、11 と 12 は Net Express 5.0、5.1 と Server Express 4.0 SP2 の予約語の表（`lhares01.htm`）にもよります：
 
 | レベル | 製品 | レベル | 製品 |
 | --- | --- | --- | --- |
-| 10 | COBOL 3.2 | 18 | Visual COBOL 2.2 Update 2 |
-| 11 | Net Express 3.0 | 19 | 3.0 |
-| 12 | Net Express 4.0 から 5.1 | 20 | 5.0 |
-| 13 | Net Express 5.1 with WrapPack 2 | 21 | 6.0 |
-| 14 | Net Express 6.0 | 22 | 8.0 |
+| 10 | COBOL 3.2 | 18 | Visual COBOL と Enterprise Developer 2.2 Update 2 |
+| 11 | Net Express 3.0、Visual Object COBOL 1.0 | 19 | 3.0、4.0 |
+| 12 | Net Express 4.0 から 5.1、Server Express 4.0 から 5.1、Mainframe Express 3.0 と 3.1 | 20 | 5.0 |
+| 13 | Net Express 5.1 with WrapPack 2 | 21 | 6.0、7.0 |
+| 14 | Net Express 6.0 | 22 | 8.0、9.0 |
 | 15 | 6.0 with service pack 1、5.1 with WrapPack 5、Visual COBOL R1 | 23 | 10.0 |
-| 16 | Visual COBOL R3 | 24 | 11.0 |
-| 17 | Visual COBOL 2.2 Update 1 | | |
+| 16 | Visual COBOL R3、Enterprise Developer 2.0 | 24 | 11.0 |
+| 17 | Visual COBOL と Enterprise Developer 2.2 Update 1 | | |
 
 23 と 24 に対するバージョンはありません：10.0 と 11.0 の日本語マニュアルはこれらのレベルを挙げていますが、表の中にそれらを持つ語はありません。これらの表（HRLHLHARES01U005、HRLHLHARES04）は、8.0 のファイルの先頭にあるバイトオーダーマークを除けば、8.0 のものと同じです。したがってこれらのレベルは 22 と同じ語を予約します：語は増えておらず、9.0 から 11.0 のリリースノートも新しい予約語を挙げていません。古いマニュアル（Object COBOL 4.1、Net Express 3.0 から 4.0、Server Express 1.0、2.0、5.0）はこれらのレベルより前のものです。
 

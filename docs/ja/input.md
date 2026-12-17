@@ -400,6 +400,35 @@ SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5
 
 リスト、メッセージ、実行速度だけに関わるオプション（HOLD_CURSOR など）は何もしません。それ以外のオプションは拒否され、マニュアルが同時に認めない値の組み合わせも拒否されます。ソースの `EXEC ORACLE OPTION` には ORACA と何もしないオプションしか書けません。上の表のほかのオプションは、マニュアルによればコマンド行か構成ファイルからしか指定できないためです。MODE=ANSI14 では、マニュアルは 3-11 と 3-12 で COMMIT と ROLLBACK がすべてのカーソルを閉じるとし、Table 14-1 では CLOSE_ON_COMMIT を NO としています。そのため、そのようなカーソルは閉じている可能性があり、それに対する FETCH には記述での回答が必要です。
 
+### OpenESQL
+
+`sql = "openesql"`（`--sql openesql`）とすると、Micro Focus のプリコンパイラ OpenESQL の文も実行されます。その答えは上の表のとおりです。
+
+| 文 | 必要なもの |
+| --- | --- |
+| `BEGIN TRAN`、`SYNCPOINT`、`RESET CONNECTION`、`BIND CONNECTION`、`SET AUTOCOMMIT OFF`、`SET SCROLLOPTION` とほかの設定 | `sqlcode`、または `other-sql` の値 |
+| `SET :H = CURRENT CONNECTION`、`GET HDBC INTO :H`、`CONNECT ... RETURNING :H`、`INTO :H DELETE ... OUTPUT ...` | 1 行の `rows` |
+| `:R = CALL P(...)` | `CALL ... INTO` と同じ：1 行の `rows` と、パラメーターの `sets` |
+| `EXECSP P :A OUTPUT` | `CALL` と同じ：`sqlcode` と `sets` |
+| `CALL`、`EXECSP`、`QUERY ODBC`、`INSERT ... OUTPUT` のカーソルの `OPEN` | `rows`。`statement` にはその文を書きます |
+
+```toml
+[[sql]]
+statement = ":RC = CALL GETDEPT(:EMP IN, :DEPT OUT)"
+rows = [[0]]
+sets = { DEPT = "SALES" }
+```
+
+`OPEN` の行は各 `FETCH` 文が得る行です。開いている間の行の変更を見せる `KEYSET` や `DYNAMIC` のカーソルでも同じです。OpenESQL が Db2 と異なる点：
+
+- `WHENEVER SQLWARNING` は SQLCODE +1 のときです。100 以外のほかの正の値はどの条件にも当たりません。
+- 答えに複数の行がある `SELECT ... INTO` は最初の行を残し、答えに `sqlcode` がなければ SQLCODE +1、`SQLSTATE` `21000`、`SQLWARN4` を返します。
+- `FETCH` は取得した行の数を `SQLERRD(3)` に入れます。`FOR :N` と表でも同じです。
+- `SQLERRD(1)` と `SQLERRD(2)` はサーバーのエラーの番号と重大度です。記述はそれを与えないため、それを見るプログラムは拒否されます。
+- `sqlwarn` は Pro*COBOL と同じく `SQLWARN2` から `SQLWARN4` を設定できます。
+
+まだ拒否するものは [compatibility.md](compatibility.md#プリコンパイラ) にあります。
+
 ## 動的 SQL を見つける
 
 デスクトップアプリケーションでは、**Data** の下の **Execute to find SQL…** が同じことを行い、図の中に表を示します。こうして見つかった表への線にポインタを置くと、入力、それを見つけた各文のテキスト（不明な部分は `…`）、そしてテキストの既知の部分からのみ見つかったかどうかが表示されます。API では `DataTransfer` の `inputs`、`texts`、`partial` です。コマンド行では、`cobaltite sql --input a.toml --input b.toml PROG.cbl` が記述ごとにプログラムを 1 回ずつ実行し、組み立てられた文とその表を出力します：

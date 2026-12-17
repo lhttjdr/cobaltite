@@ -997,9 +997,11 @@ fn signs_of_ibm() {
                      \x20   IF N NUMERIC DISPLAY 'NUMERIC' END-IF\n    MOVE '123' TO X IF N NOT NUMERIC DISPLAY 'NOT NUMERIC' END-IF";
     let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
     assert_eq!(execute("SIGN\"EBCDIC\""), "12N A25\n-125\n 123\nNUMERIC\nNOT NUMERIC\n");
-    assert_eq!(execute(""), "12u 125\n-125\n 123\n");
+    // Without it, C is no sign, and the program ends (run.invalid-zoned).
+    let ended = "12u 125\n-125\nN does not have a valid number in it, but X\"313243\" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)";
+    assert_eq!(execute(""), ended);
     // CHARSET"ASCII" sets SIGN"ASCII" again.
-    assert_eq!(execute("SIGN\"EBCDIC\" CHARSET\"ASCII\""), "12u 125\n-125\n 123\n");
+    assert_eq!(execute("SIGN\"EBCDIC\" CHARSET\"ASCII\""), ended);
 }
 
 /// The other values of SIGN (HRCDRHCDIR61): the characters of acu, mbp and realia are those of
@@ -1403,10 +1405,12 @@ fn host_numbers() {
     let run = |set: &str, x: &str, procedure: &str| shown(Ok(lowered_as(&fixed(set, &data.replace("{x}", x), procedure), SourceFormat::FIXED, None).unwrap()));
     let moves = "    MOVE N TO T\n    MOVE N TO M\n    DISPLAY T \" \" M";
     let moved = "not supported: moving N with HOST-NUMMOVE, as its characters are not a valid number";
-    assert_eq!(run("", "A1B", moves), "A1B 112\n");
+    // Without them the program ends with error 163, as intermediate code does (run.invalid-zoned).
+    let ended = "N does not have a valid number in it, but X\"413142\" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)";
+    assert_eq!(run("", "A1B", moves), ended);
     assert_eq!(run("HOSTNUMMOVE", "123", moves), "123 123\n");
     assert_eq!(run("HOST-NUMMOVE", "A1B", moves), moved);
-    assert_eq!(run("HOSTNUMMOVE NOHOSTNUMMOVE", "A1B", moves), "A1B 112\n");
+    assert_eq!(run("HOSTNUMMOVE NOHOSTNUMMOVE", "A1B", moves), ended);
     assert_eq!(run("HOSTNUMMOVE", "A1B", "    MOVE X TO T\n    DISPLAY T"), "A1B\n");
     let compares = "    IF N = \"A1B\" DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF\n    IF N > 5 DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF";
     let compared = "not supported: comparing N with HOST-NUMCOMPARE, as its characters are not a valid number";
@@ -1852,10 +1856,11 @@ fn rm() {
                          \x20   DISPLAY L1 L2 M \"|\" UPON CONSOLE\n    MOVE \"Q\" TO E(3)\n    SET X TO 3\n    SET I TO X\n\
                          \x20   SET X TO 1\n    SET X TO I\n    IF E(X) = \"Q\" DISPLAY \"found\" UPON CONSOLE.";
     let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
-    assert_eq!(run(""), "3400012|\nfound\n");
+    // Without RM "AB" is no number, which ends the program (run.invalid-zoned).
+    assert_eq!(run(""), "this is not a valid number");
     assert_eq!(run("RM"), "42   AB|\nfound\n");
     assert_eq!(run("RM\"ANSI\""), "32   AB|\nfound\n");
-    assert_eq!(run("RM NORM"), "3400012|\nfound\n");
+    assert_eq!(run("RM NORM"), "this is not a valid number");
     // Line sequential with RM, told so or not, but not with RM"ANSI".
     let file = |set: &str, organization: &str| {
         let source = lines(&format!(
@@ -1998,24 +2003,6 @@ fn rm_file_errors() {
     assert!(errors.iter().any(|e| e.contains("RM-FILE-ERRORS, as its page does not tell what it does without a number")), "{errors:?}");
 }
 
-/// The window syntax of ACUCOBOL-GT, with PREPROCESS"window1" (BKUIUIWNSYS002 of Visual COBOL
-/// 11.0), is parsed, but its statements are not executed yet.
-#[test]
-fn window_syntax_is_refused() {
-    let cases = [
-        ("DISPLAY WINDOW LINE 2 COL 3 SIZE 10 ERASE POP-UP S", "not supported: DISPLAY WINDOW"),
-        ("DISPLAY BOX AT LINE 1 AT COL 1 SIZE 5 LINES 3", "not supported: DISPLAY BOX"),
-        ("DISPLAY LINE AT LINE 1 AT COL 1 SIZE 5", "not supported: DISPLAY LINE"),
-        ("CLOSE WINDOW S", "not supported: CLOSE WINDOW"),
-        ("ACCEPT A AT 0101 BEFORE TIME 500", "BEFORE TIME"),
-    ];
-    for (statement, expected) in cases {
-        let source = fixed("PREPROCESS\"window1\" ENDP", "01 S PIC X(10).\n01 A PIC X.", &format!("    {statement}."));
-        let errors = lowered_as(&source, SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
-    }
-}
-
 /// PIC X(n) COMP-X and COMP-5 hold all that their bytes hold, as a PIC X COMP-X item gets the
 /// statuses 254 and 255 (pracon of Server Express 2.0); DISPLAY shows them with the digits of the
 /// integer item which the USAGE clause makes them the same as (HRLHLHPDF40Q), and one more.
@@ -2136,4 +2123,26 @@ fn command_line_linkage() {
     assert_eq!(given, "T gets the command line with COMMAND-LINE-LINKAGE, so the description of the input has no `parm` or `parameters`");
     let two = source("COMMAND-LINE-LINKAGE", &format!("{p}\n01 Q PIC X."), " USING P Q.\n    DISPLAY Q");
     assert_eq!(run_with(&two, None, &[]), "T gets the command line with COMMAND-LINE-LINKAGE, so it has one parameter, not 2");
+}
+
+/// An XD of the XML syntax has no TYPEDEF, EXTERNAL, THREAD-LOCAL, VALUE or ANY LENGTH
+/// (BKDIDIXMLES004 of Visual COBOL and Enterprise Developer 3.0 to 11.0).
+#[test]
+fn an_xd_has_not_all_clauses() {
+    let program = |record: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let source = "      $SET PREPROCESS(PREXML) ENDP\n".to_string()
+            + &lines(&format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT F ASSIGN \"out.xml\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n{record}\n\
+                 WORKING-STORAGE SECTION.\n01 W PIC X VALUE 'a'.\nPROCEDURE DIVISION.\n    STOP RUN."
+            ));
+        lowered_as(&source, SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err()
+    };
+    for (record, word) in [("01 R PIC X VALUE 'a'.", "VALUE"), ("01 R PIC X IS EXTERNAL.", "EXTERNAL"), ("01 R PIC X IS THREAD-LOCAL.", "THREAD-LOCAL")] {
+        let errors = program(record);
+        assert!(errors.iter().any(|e| e.contains(&format!("{word} is not for an item of an XD"))), "{errors:?}");
+    }
+    // The VALUE of the WORKING-STORAGE is not in the XD.
+    assert!(!program("01 R PIC X.").iter().any(|e| e.contains("of an XD")));
 }

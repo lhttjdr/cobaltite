@@ -839,3 +839,15 @@ fn alter_and_independent_segments() {
         check_groups_by(name, &groups, &[], dialect);
     }
 }
+
+/// USE FOR DEBUGGING is only performed with the switch for debugging, which Java does not have, so
+/// the program does what `cobaltite run` does without --debugging. Lines for debugging are there.
+#[test]
+fn use_for_debugging_without_the_switch() {
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. DEBUGS.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+                   SOURCE-COMPUTER. X WITH DEBUGGING MODE.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\nDECLARATIVES.\nDBG SECTION.\n    USE FOR DEBUGGING ON ALL PROCEDURES.\n\
+                   D1.\n    DISPLAY DEBUG-NAME.\nEND DECLARATIVES.\nMAIN SECTION.\nM1.\n    ADD 1 TO N.\n    PERFORM P1.\n\
+                   \x20   DISPLAY N.\n    STOP RUN.\nP1.\n    ADD 2 TO N.\n";
+    check_all("debugs", &[program.to_string()]);
+}

@@ -961,12 +961,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false });
             self.session.unknown = None;
             self.tell(&result, &what, s)?;
-            self.session.outcome = match result.ending.code {
-                0 => None,
-                c if c == not_found(self.description, s) => Some(SqlOutcome::NotFound),
-                c if c < 0 => Some(SqlOutcome::Error),
-                _ => Some(SqlOutcome::Warning),
-            };
+            self.session.outcome = outcome(self.description, s, result.ending.code, false);
             return Ok(());
         }
         let through;
@@ -1189,13 +1184,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // For Pro*COBOL SQLWARNING is also when SQLWARN0 is set (8-11): a text was cut, or the answer
         // sets a flag.
         let warned = s.oracle.is_some() && (self.truncated || !result.ending.warnings.is_empty());
-        self.session.outcome = match code {
-            0 if warned => Some(SqlOutcome::Warning),
-            0 => None,
-            c if c == not_found(description, s) => Some(SqlOutcome::NotFound),
-            c if c < 0 => Some(SqlOutcome::Error),
-            _ => Some(SqlOutcome::Warning),
-        };
+        self.session.outcome = outcome(description, s, code, warned);
         if let SqlAction::Prepare { name, .. } = &s.action {
             let key = (self.program.source, name.clone());
             match dynamic {
@@ -1535,6 +1524,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             Found::NotAllBefore => Ending { code: 20237, state: Some("02504".into()), ..Ending::default() },
                         };
                         let count = match n {
+                            // OpenESQL: the rows which it got (FETCH of Visual COBOL 11.0).
+                            _ if s.open_esql => Some(rows.len()),
                             Some(_) if is_rowset => Some(rows.len()),
                             _ if n.is_some() || s.oracle.is_some() => Some(open.fetched),
                             _ => None,
@@ -2762,8 +2753,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         // SQLWARN0 and SQLWARN1 are 'W' when a text was cut, SQLWARN2 to SQLWARN4 as the answer says,
         // and SQLWARN0 with any of them (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9).
-        if !ending.warnings.is_empty() && s.oracle.is_none() {
-            return wrong(format!("`sqlwarn` in the description of the input is for Pro*COBOL, whose flags it sets: {}", short(&s.text)));
+        if !ending.warnings.is_empty() && s.oracle.is_none() && !s.open_esql {
+            return wrong(format!("`sqlwarn` in the description of the input is for Pro*COBOL and OpenESQL, whose flags it sets: {}", short(&s.text)));
         }
         if let Some(p) = &area.warnings {
             let size = self.m.bytes_mut(p)?.len();
@@ -2824,6 +2815,13 @@ fn single_row<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Resu
         None if ending.code < 0 || ending.code == not_found(description, s) => Ok(Result2 { ending, ..Result2::default() }),
         None => lacks(a, "rows", "this statement gets a row"),
         Some([one]) => Ok(Result2 { rows: vec![one.clone()], ending, ..Result2::default() }),
+        // SELECT INTO of OpenESQL keeps the first row, and without CHECKSINGLETON, NOCHECKSINGLETON
+        // and ANSI92ENTRY, which are not taken here, gives +1, 21000 and SQLWARN4 (SELECT INTO and
+        // CHECKSINGLETON of Visual COBOL 11.0).
+        Some([first, ..]) if s.open_esql && !a.tells_code && words(&s.text).first().is_some_and(|w| w == "SELECT") => {
+            let ending = Ending { code: 1, state: Some("21000".into()), warnings: vec![4], ..ending };
+            Ok(Result2 { rows: vec![first.clone()], ending, ..Result2::default() })
+        }
         Some(all) => match selected_anyway(s, a, 1)? {
             Some(first) => Ok(Result2 { rows: first.to_vec(), ending, ..Result2::default() }),
             None => wrong(format!("the answer in line {} of the description of the input has {} rows, but this statement gets one: {}", a.line, all.len(), short(&s.text))),
@@ -2942,6 +2940,21 @@ fn find_answer<'d, P>(
 /// Pro*COBOL, or +100 (Pro*COBOL Programmer's Guide 10.2, 14-14).
 fn not_found<P>(description: &Description, s: &Sql<P>) -> i32 {
     description.not_found.unwrap_or(s.oracle.map_or(100, |o| o.end_of_fetch))
+}
+
+/// Which condition of WHENEVER the SQLCODE `code` is. `warned`: SQLWARN0 is set, which is SQLWARNING
+/// only for Pro*COBOL (8-11). For OpenESQL SQLWARNING is +1, and another positive SQLCODE than
+/// that and NOT FOUND is none of them (WHENEVER, HRDBRHESQL12 of Visual COBOL 11.0).
+fn outcome<P>(description: &Description, s: &Sql<P>, code: i32, warned: bool) -> Option<SqlOutcome> {
+    match code {
+        0 if warned => Some(SqlOutcome::Warning),
+        0 => None,
+        c if c == not_found(description, s) => Some(SqlOutcome::NotFound),
+        c if c < 0 => Some(SqlOutcome::Error),
+        1 => Some(SqlOutcome::Warning),
+        _ if s.open_esql => None,
+        _ => Some(SqlOutcome::Warning),
+    }
 }
 
 // -- ANSI dynamic SQL of Pro*COBOL ---------------------------------------------
