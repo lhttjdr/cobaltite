@@ -1084,8 +1084,8 @@ fn functions_of_levels_of_micro_focus() {
 /// (Appendix A, p. 445, of its Language Reference). ILE COBOL 7.3 has TRIM (p. 515 of SC09-2539-09)
 /// but not ABS. NonStop COBOL has the 42 and TEST-NUMVAL (p. 738 of 862332-003), but not TRIM.
 /// NetCOBOL V10.2 to V12.2 has the 42 and STORED-CHAR-LENGTH (6.6.44), but not ABS or TRIM. Of
-/// COBOL2002 of Hitachi only the functions which 拡張仕様編 names are known, as MOD (21.10.2, p.
-/// 415 of 3021-3-605-60).
+/// COBOL2002 of Hitachi only the functions which 拡張仕様編 and 使用の手引 name are known, as MOD (21.10.2, p.
+/// 415 of 3021-3-605-60) and UPPER-CASE (21.8.1 of 3021-3-602-40), not ORD-MAX.
 #[test]
 fn functions_of_other_dialects() {
     let at = |syntax: &str, procedure: &str| {
@@ -1129,6 +1129,8 @@ fn functions_of_other_dialects() {
     refused("FUJITSU:12", trim, "FUNCTION TRIM, which NetCOBOL 12 does not have");
     refused("FUJITSU", abs, "FUNCTION ABS, which NetCOBOL does not have");
     runs("HITACHI", modulo, "+00000003\n");
+    runs("HITACHI", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
+    refused("HITACHI", "COMPUTE N = FUNCTION ORD-MAX(1 5 3).", "FUNCTION ORD-MAX, which is not among the functions known of COBOL2002 of Hitachi");
     refused("HITACHI", abs, "FUNCTION ABS, which is not among the functions known of COBOL2002 of Hitachi, as its standard functions");
 }
 

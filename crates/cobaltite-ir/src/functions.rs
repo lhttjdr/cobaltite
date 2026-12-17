@@ -258,15 +258,22 @@ fn functions_of(dialect: &str, version: Option<&str>) -> Option<Functions> {
         // 拡張仕様編 (3021-3-605-60) names: ADDR (15.4.3, p. 317), those of OLE2 (18.5, pp. 354 to
         // 359), of Unicode (25.5, pp. 517 to 530), those whose digits 21.10.2 extends (pp. 415 to
         // 418), TRIM and LENGTH (22.2.4, 22.7.1), and CURRENT-DATE and WHEN-COMPILED, to whose
-        // pages in 標準仕様編 it refers. Others are not known.
+        // pages in 標準仕様編 it refers. "COBOL2002 使用の手引 手引編" (3021-3-602-40) names more: the
+        // functions which raise exceptions (21.8.1 (1), pp. 426 and 427), EXCEPTION-FILE,
+        // EXCEPTION-LOCATION, EXCEPTION-STATEMENT and EXCEPTION-STATUS (21.7.1, p. 420, 11.22 to
+        // 11.25 of 標準仕様編), and STANDARD-DEVIATION and VARIANCE (-PortabilityCheck, p. 723). So
+        // 40 of the 42 of 1989 are known, all but ORD-MAX and ORD-MIN. Others are not known.
         ("HITACHI", _) => f(
             false,
             &[
-                "ADDR", "ANNUITY", "CONVERT-CODE", "CONVERT-TO-VARIANT", "COUNT-CHAR", "CURRENT-DATE", "DISPLAY-OF", "INTEGER",
-                "INTEGER-PART", "LENGTH", "LENGTH-OF-SUBSTRING", "LENGTH-OF-VARIANT", "MAX", "MEAN", "MEDIAN", "MIDRANGE",
-                "MIN", "MOD", "NATIONAL-OF", "NUMVAL", "NUMVAL-C", "RANGE", "REM", "SUBSTRING", "SUM", "TRIM",
-                "TYPE-OF-PROPERTY", "TYPE-OF-VARIANT", "VARIANT-TO-ALPHANUMERIC", "VARIANT-TO-INTEGER", "VARIANT-TO-NUMERIC",
-                "VARIANT-TO-OBJECT", "WHEN-COMPILED",
+                "ACOS", "ADDR", "ANNUITY", "ASIN", "ATAN", "CHAR", "CONVERT-CODE", "CONVERT-TO-VARIANT", "COS", "COUNT-CHAR",
+                "CURRENT-DATE", "DATE-OF-INTEGER", "DAY-OF-INTEGER", "DISPLAY-OF", "EXCEPTION-FILE", "EXCEPTION-LOCATION",
+                "EXCEPTION-STATEMENT", "EXCEPTION-STATUS", "FACTORIAL", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY",
+                "INTEGER-PART", "LENGTH", "LENGTH-OF-SUBSTRING", "LENGTH-OF-VARIANT", "LOG", "LOG10", "LOWER-CASE", "MAX", "MEAN",
+                "MEDIAN", "MIDRANGE", "MIN", "MOD", "NATIONAL-OF", "NUMVAL", "NUMVAL-C", "ORD", "PRESENT-VALUE", "RANDOM",
+                "RANGE", "REM", "REVERSE", "SIN", "SQRT", "STANDARD-DEVIATION", "SUBSTRING", "SUM", "TAN", "TRIM",
+                "TYPE-OF-PROPERTY", "TYPE-OF-VARIANT", "UPPER-CASE", "VARIANCE", "VARIANT-TO-ALPHANUMERIC", "VARIANT-TO-INTEGER",
+                "VARIANT-TO-NUMERIC", "VARIANT-TO-OBJECT", "WHEN-COMPILED",
             ],
             false,
         ),
