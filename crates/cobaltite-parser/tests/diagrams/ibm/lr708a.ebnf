@@ -1,0 +1,21 @@
+id: lr708a
+page: 708 USE statement, format 2, DEBUGGING declarative
+versions: 5.2-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X WITH DEBUGGING MODE.
+template: PROCEDURE DIVISION.
+template: DECLARATIVES.
+template: D1 SECTION.
+template: {} .
+template: END DECLARATIVES.
+template: M1 SECTION.
+template: PN1.
+template: STOP RUN.
+name: procedure-name-1 | PN1
+note: the drawing has no period; a USE statement ends with one, which the template writes.
+---
+USE [ FOR ] DEBUGGING [ ON ] { procedure-name-1 ... | ALL PROCEDURES }
