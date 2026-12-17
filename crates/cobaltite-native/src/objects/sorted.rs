@@ -137,12 +137,13 @@ impl Ctx {
     pub(super) fn sort_into(&mut self, program: usize, object: usize, size: u64, sorter: Sorter) -> Done {
         let Some(Library::Ordered { values, sorted: Some(sorted), .. }) = self.objects.all[object].library.clone() else { unreachable!("it is a SortedCollection") };
         if let Some(t) = values {
-            let is_little = self.meta.programs[program].rules.is_little_endian;
+            let rules = &self.meta.programs[program].rules;
+            let (is_little, environment) = (rules.is_little_endian, rules.dbcs_environment);
             let data = |o: usize| match &self.objects.all[o].library {
                 Some(Library::Value(_, bytes)) => bytes,
                 _ => unreachable!("an element of a collection of values is one"),
             };
-            let elements = sorter.sorted_by(|a, b| value_comes_first(t, data(a), data(b), is_little))?;
+            let elements = sorter.sorted_by(|a, b| value_comes_first(t, data(a), data(b), is_little, environment))?;
             self.sorted(object, elements);
             return Ok(DONE);
         }

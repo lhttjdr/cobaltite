@@ -13,7 +13,7 @@
 //! method of "setSortMethod" gets both (opfwcl, rhclex05). [`Sorter`] does that one question at a
 //! time, as the interpreter and compiled programs enter a method written in COBOL for each.
 
-use super::{compare_characters, value_order, wrong, Intrinsic, Library, Template};
+use super::{compare_characters, dbcs_branch, value_order, wrong, Intrinsic, Library, Template};
 
 /// What a SortedCollection does next.
 pub enum Step {
@@ -167,9 +167,14 @@ impl Sorter {
 /// [MF] Whether the data `a` of a SortedCollection "ofValues" comes before `b`: the default sort
 /// method sends "lessThanOrEqualbyLengthValue" of the template (srtdclln.cbl), which compares
 /// characters of cobolpicx as COBOL does (picx.cbl, see [`compare_characters`]) and numbers by
-/// [`value_order`].
-pub fn value_comes_first(t: Template, a: &[u8], b: &[u8], is_little: bool) -> Result<bool, String> {
+/// [`value_order`]. Of cobolpicx, "lessThanByLengthValue" and "equalbyLengthValue", which
+/// "lessThanOrEqualByLengthValue" sends (intrnsic.cbl), ask DBCSCharacterArray the length of `b`
+/// in a double-byte environment (picx.cbl), so [`dbcs_branch`] with `environment`, the rule
+/// run.dbcs-environment.
+pub fn value_comes_first(t: Template, a: &[u8], b: &[u8], is_little: bool, environment: Option<bool>) -> Result<bool, String> {
     if t.intrinsic == Intrinsic::PicX {
+        let asks = "picx.cbl of Personal COBOL for Windows 1.1 asks \"StringLengthInBytes\" of DBCSCharacterArray in \"lessThanByLengthValue\" and \"equalbyLengthValue\"";
+        dbcs_branch(environment, "\"lessThanOrEqualByLengthValue\" of cobolpicx, which a SortedCollection sends (srtdclln.cbl)", asks, &[b], false)?;
         return Ok(compare_characters(a, b).is_le());
     }
     if a.len() > 8 {
