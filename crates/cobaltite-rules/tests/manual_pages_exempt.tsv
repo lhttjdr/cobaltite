@@ -16,7 +16,6 @@ BKCICIADISS001	pending: Adis, CURSOR on a numeric item
 BKDIDIXMLES002	pending: the XML syntax extensions, whose programs are refused
 BKDIDIXMLES006	pending: an example of the XML syntax extensions
 BKUIUIWNSY	pending: the window syntax of ACUCOBOL-GT, which is parsed
-GUID-485FD903	pending: NATIONAL"1" is the default
 GUID-5A026D58	pending: -C of cob with its text in quotes or without
 GUID-5C5BE432	pending: the XML syntax turned into calls of xmlif
 GUID-7D25F3CC	pending: a procedure pointer redefined by PIC S9(9) COMP-5 in an example of JSON GENERATE
@@ -26,18 +25,6 @@ GUID-A1EA9089	pending: the XML syntax turned into calls of xmlif
 GUID-A3B817EE	pending: the innermost block of a section
 GUID-F39B1215	pending: the copybook which is not found
 HRERRHRERR2B	pending: HOSTFD, COBRT114 and COBRT203
-HRLHLHCLANU014F004	pending: national figurative constants
-HRLHLHCLANU950	pending: N literals as DISPLAY-1
 HRLHLHDRMF01	pending: RM, MOVE of characters to a numeric item
 HRLHLHDRMF01U913	pending: RM, subscripts are not checked
-HRLHLHEDBC0T	pending: the space of two bytes of DBCS
-HRLHLHPDF301IMG	pending: THREAD-LOCAL in format 1 of the file description, ANS85
-HRLHLHPDF303IMG	pending: THREAD-LOCAL in format 3 of the file description, MF
-HRLHLHPDF40B	pending: national justified items padded with NX"0020"
-HRLHLHPDF60C	pending: alphanumeric items and numbers which become national in MOVE
-HRLHLHPDF804IMG	pending: COL of ACCEPT format 4, MF
-HRLHLHPDF816IMG	pending: ROUNDED of COMPUTE boxed MF
-HRLHLHPDF922	pending: the parts of INVOKE boxed MF
-HRLHLHRWRI05IMG	pending: the box of CODE of the report writer
-HRLHLHSEGM01IMG	pending: a section header left out, OSVS MF, in segmentation
 HRLHLHXMLS17	pending: the XML syntax, whose programs are refused

@@ -390,7 +390,8 @@ fn not_yet_supported() {
 /// HRLHLHEDBC0N, HRLHLHEDBC0O: with USAGE NCHAR or JAPANESE, N, B, / and 0 are
 /// characters of two bytes, and SYNCHRONIZED is ignored. The items themselves are
 /// refused, as the code page of their characters is that of the locale, and no
-/// manual tells what MOVE makes of characters of one byte (HRLHLHEDBC0Y).
+/// manual tells what MOVE makes of characters of one byte (HRLHLHEDBC0Y), nor which space of
+/// two bytes pads them (HRLHLHEDBC0T).
 #[test]
 fn nchar_items() {
     let data = "01 G.\n 05 A PIC X VALUE 'A'.\n 05 N PIC N(3) USAGE NCHAR SYNC.\n 05 J PIC N/N USAGE JAPANESE.\n\
@@ -822,6 +823,24 @@ fn dbcs_directives_change_nothing() {
             let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
             // Items are only for IBM; the code page of literals is not known.
             assert!(e.iter().any(|e| e.contains("only for IBM") || e.contains("DBCS literal")), "{set} / {procedure}: {e:?}");
+        }
+    }
+}
+
+/// National items of Micro Focus are refused, whatever NATIONAL and NSYMBOL say. The manuals tell
+/// the national figurative constants (HRLHLHCLANU014F004), the padding of justified items with
+/// NX"0020" (HRLHLHPDF40B), and that NATIONAL"2" allows numbers and edited items with USAGE
+/// NATIONAL, "1" being the default (GUID-485FD903); but not how they are compared (HRLHLHPDF60C)
+/// or converted, and USAGE and HRLHLHCLANU950 do not agree on what PIC N is.
+#[test]
+fn national_items_are_refused() {
+    let items = ["01 N PIC N(4) USAGE NATIONAL.", "01 N PIC N(4) USAGE NATIONAL JUSTIFIED.", "01 N PIC N(4).", "01 N PIC 9(4) USAGE NATIONAL."];
+    for set in ["", "NATIONAL\"1\"", "NATIONAL\"2\"", "NSYMBOL\"NATIONAL\"", "NSYMBOL\"DBCS\""] {
+        for data in items {
+            for procedure in ["    MOVE SPACES TO N", "    MOVE \"AB\" TO N", "    IF N = SPACES DISPLAY \"S\" END-IF"] {
+                let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
+                assert!(e.iter().any(|e| e.contains("only for IBM")), "{set} / {data} / {procedure}: {e:?}");
+            }
         }
     }
 }
