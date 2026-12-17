@@ -239,6 +239,8 @@ pub struct File {
     /// NOADV of IBM: if it is written with ADVANCING, the first byte of each record
     /// is for the control character of the printer, and not printed.
     pub has_control_byte: bool,
+    /// RM-FILE-ERRORS of Micro Focus: see `stops_despite_status` in cobaltite-runtime.
+    pub rm_file_errors: u8,
     /// For a sequential file whose records have different lengths: those of records
     /// which READ takes without telling that the length is wrong, by VLR of IBM.
     /// `None`: those which fit the area.

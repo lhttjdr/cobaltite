@@ -202,6 +202,9 @@ pub struct Settings {
     pub init_by_type: bool,
     /// OSVS of Micro Focus, which DIALECT"OSVS" sets: with INIT-BY-TYPE numeric edited items are zero.
     pub osvs: bool,
+    /// RM-FILE-ERRORS of Micro Focus: 1 or 2, or 0 with NORM-FILE-ERRORS, its default (GUID-E8684D0C).
+    /// See `stops_despite_status` in cobaltite-runtime.
+    pub rm_file_errors: u8,
 }
 
 /// The compilers whose options are known here.
@@ -287,6 +290,7 @@ enum Effect {
     RestrictGoTo(bool),
     InitByType(bool),
     Osvs(bool),
+    RmFileErrors(u8),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
     /// ACU of Micro Focus, with the directives it sets, or NOACU.
@@ -403,6 +407,7 @@ impl Settings {
             restricts_go_to: false,
             init_by_type: false,
             osvs: false,
+            rm_file_errors: 0,
         }
     }
 
@@ -598,6 +603,7 @@ impl Settings {
             Effect::RestrictGoTo(restricts) => self.restricts_go_to = restricts,
             Effect::InitByType(by_type) => self.init_by_type = by_type,
             Effect::Osvs(osvs) => self.osvs = osvs,
+            Effect::RmFileErrors(level) => self.rm_file_errors = level,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
@@ -1664,6 +1670,12 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // EXIT PROGRAM (HRLHLHPDF908), so that only the main program differs, where it ends the run.
         ("EXITPROGRAM", Some("ANSI")) => Effect::ExitProgramGoesBack(false),
         ("EXITPROGRAM", Some("GOBACK")) => Effect::ExitProgramGoesBack(true),
+        // GUID-E8684D0C: "1" stops the run at a file status greater than 2 even with FILE STATUS, "2" at an invalid key
+        // too, unless a declarative or INVALID KEY handles it. Without a number the page does not tell which.
+        ("RMFILEERRORS", Some("1")) => Effect::RmFileErrors(1),
+        ("RMFILEERRORS", Some("2")) => Effect::RmFileErrors(2),
+        ("RMFILEERRORS", None) if is_plain => Refused("as its page does not tell what it does without a number"),
+        ("NORMFILEERRORS", _) if is_plain => Effect::RmFileErrors(0),
         ("INITBYTYPE", _) if is_plain => Effect::InitByType(true),
         ("NOINITBYTYPE", _) if is_plain => Effect::InitByType(false),
         ("RESTRICTGOTO", _) if is_plain => Effect::RestrictGoTo(true),

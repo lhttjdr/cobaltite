@@ -557,3 +557,35 @@ fn rm() {
     let groups = [vec![format!("$SET RM\n{}", source("RMDATA", data, procedure))], vec![top]];
     check_groups_by("mf-rm", &groups, &[], Dialect::MicroFocus);
 }
+
+/// RM-FILE-ERRORS (GUID-E8684D0C): "1" ends the run at a status greater than 2 despite FILE STATUS, "2" at an
+/// invalid key too; a declarative, and for "2" an INVALID KEY phrase, comes first.
+#[test]
+fn rm_file_errors() {
+    let program = |id: &str, set: &str, declaratives: &str, procedure: &str| {
+        format!(
+            "$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/{id}' ORGANIZATION INDEXED ACCESS RANDOM RECORD KEY K FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R.\n    03 K PIC X(2).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{declaratives}\
+             {procedure}\n"
+        )
+    };
+    let declared = "DECLARATIVES.\nUF SECTION. USE AFTER ERROR PROCEDURE ON F.\nU1. DISPLAY 'D' S.\nEND DECLARATIVES.\nMAIN SECTION.\nM1.\n";
+    let missing = "OPEN INPUT F DISPLAY S STOP RUN.";
+    let read = |phrase: &str| {
+        format!("OPEN OUTPUT F MOVE 'AB' TO K WRITE R CLOSE F OPEN INPUT F MOVE 'XY' TO K READ F {phrase} DISPLAY S CLOSE F STOP RUN.")
+    };
+    let twice = |phrase: &str| format!("OPEN OUTPUT F MOVE 'AB' TO K WRITE R WRITE R {phrase} DISPLAY S CLOSE F STOP RUN.");
+    let groups = [
+        vec![program("RM1", "RM-FILE-ERRORS\"1\"", "", missing)],
+        vec![program("RM2", "RM-FILE-ERRORS\"1\"", declared, missing)],
+        vec![program("RM3", "RM-FILE-ERRORS\"1\"", "", &read(""))],
+        vec![program("RM4", "RM-FILE-ERRORS\"2\"", "", &read(""))],
+        vec![program("RM5", "RM-FILE-ERRORS\"2\"", "", &read("INVALID KEY DISPLAY 'I' END-READ"))],
+        vec![program("RM6", "NORM-FILE-ERRORS", "", missing)],
+        vec![program("RM7", "RM-FILE-ERRORS\"2\"", "", &twice("INVALID KEY DISPLAY 'I' END-WRITE"))],
+        vec![program("RM8", "RM-FILE-ERRORS\"2\"", "", &twice(""))],
+        vec![program("RM9", "RM-FILE-ERRORS\"2\"", declared, &twice(""))],
+    ];
+    check_groups_by("mf-rm-file-errors", &groups, &[], Dialect::MicroFocus);
+}

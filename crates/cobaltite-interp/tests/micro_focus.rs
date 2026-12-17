@@ -1928,3 +1928,43 @@ fn init_by_type() {
     assert!(e.iter().any(|e| e.contains("not supported: J, a USAGE INDEX item without a VALUE with INIT-BY-TYPE")), "{e:?}");
     assert!(lowered_as(&fixed("INIT-BY-TYPE NOINIT-BY-TYPE", "01 J USAGE INDEX.", ""), SourceFormat::FIXED, None).is_ok());
 }
+
+/// RM-FILE-ERRORS (GUID-E8684D0C): "1" ends the run at a status greater than 2 despite FILE STATUS, "2" at an
+/// invalid key too; a declarative, and for "2" an INVALID KEY phrase, comes first.
+#[test]
+fn rm_file_errors() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-rmfe", std::process::id()));
+    let source = |set: &str, declaratives: &str, procedure: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' ORGANIZATION INDEXED ACCESS RANDOM RECORD KEY K FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R.\n    03 K PIC X(2).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{declaratives}\
+             {procedure}\n",
+            path.display()
+        )
+    };
+    let execute = |set: &str, declaratives: &str, procedure: &str| shown(lowered_source(&source(set, declaratives, procedure)));
+    let missing = "OPEN INPUT F DISPLAY S STOP RUN.";
+    let declared = "DECLARATIVES.\nUF SECTION. USE AFTER ERROR PROCEDURE ON F.\nU1. DISPLAY 'D' S.\nEND DECLARATIVES.\nMAIN SECTION.\nM1.\n";
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(execute("", "", missing), "35\n");
+    assert_eq!(execute("$SET RM-FILE-ERRORS\"1\" NORM-FILE-ERRORS\n", "", missing), "35\n");
+    let failed = execute("$SET RM-FILE-ERRORS\"1\"\n", "", missing);
+    assert!(failed.starts_with("opening F (") && failed.ends_with("failed with the status 35"), "{failed}");
+    assert_eq!(execute("$SET RM-FILE-ERRORS\"1\"\n", declared, missing), "D35\n35\n");
+    let key = "OPEN OUTPUT F MOVE 'AB' TO K WRITE R CLOSE F OPEN INPUT F MOVE 'XY' TO K";
+    let read = |set: &str, phrase: &str| execute(set, "", &format!("{key} READ F {phrase} DISPLAY S CLOSE F STOP RUN."));
+    assert_eq!(read("$SET RM-FILE-ERRORS\"1\"\n", ""), "23\n");
+    let failed = read("$SET RM-FILE-ERRORS\"2\"\n", "");
+    assert!(failed.contains(" F (") && failed.ends_with("failed with the status 23"), "{failed}");
+    assert_eq!(read("$SET RM-FILE-ERRORS\"2\"\n", "INVALID KEY DISPLAY 'I' END-READ"), "I\n23\n");
+    let twice = |set: &str, declaratives: &str, phrase: &str| {
+        execute(set, declaratives, &format!("OPEN OUTPUT F MOVE 'AB' TO K WRITE R WRITE R {phrase} DISPLAY S CLOSE F STOP RUN."))
+    };
+    assert_eq!(twice("$SET RM-FILE-ERRORS\"2\"\n", "", "INVALID KEY DISPLAY 'I' END-WRITE"), "I\n22\n");
+    assert!(twice("$SET RM-FILE-ERRORS\"2\"\n", "", "").ends_with("failed with the status 22"));
+    assert_eq!(twice("$SET RM-FILE-ERRORS\"2\"\n", declared, ""), "D22\n22\n");
+    let _ = std::fs::remove_file(&path);
+    let errors = lowered_source(&source("$SET RM-FILE-ERRORS\n", "", "STOP RUN.")).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("RM-FILE-ERRORS, as its page does not tell what it does without a number")), "{errors:?}");
+}

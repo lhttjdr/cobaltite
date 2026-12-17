@@ -152,7 +152,11 @@ impl Translator<'_> {
                 out.push(format!("    private final CobolSort {field} = new CobolSort(\"{name}\", {size}){lengths};"));
                 continue;
             }
-            let status = if file.status.is_some() { ".withStatus()" } else { "" };
+            let status = match (file.status.is_some(), file.rm_file_errors) {
+                (false, _) => String::new(),
+                (true, 0) => ".withStatus()".into(),
+                (true, level) => format!(".withStatus().stopsDespiteStatus({level})"),
+            };
             let whole = if file.organization == Organization::Fixed && file.keyed.is_none() && self.ir.rules.keeps_rest_of_area() {
                 ".onlyWhole()"
             } else {
@@ -387,7 +391,8 @@ impl Translator<'_> {
         let declares = !of_sort && self.declares(file);
         let looks = has_status || declares;
         let mut declaring = self.declaring(file);
-        if declares && !handled {
+        // RM-FILE-ERRORS"2" makes an invalid key an error, unless the statement has a phrase for it.
+        if (declares || self.ir.files[file].rm_file_errors == 2) && !handled {
             declaring.push_str("unexpected().");
         }
         // With null if there is none, and with an error.

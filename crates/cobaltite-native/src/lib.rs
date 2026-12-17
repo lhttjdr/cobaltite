@@ -1258,7 +1258,9 @@ impl Ctx {
             self.undefined.defines(at, 2);
             // SAFETY: a FILE STATUS has two bytes.
             unsafe { bytes_mut(at, 2) }.copy_from_slice(&status.map(cobaltite_runtime::charset::local));
-        } else if done.is_open && self.declared.is_none() {
+        }
+        let stops = at.is_null() || connection::stops_despite_status(status, self.meta.files[file as usize].rm_file_errors);
+        if stops && done.is_open && self.declared.is_none() {
             let path = self.path(areas);
             let text = files::failed_text(what, &self.meta.files[file as usize].name, &path, status);
             self.fail(&text);
