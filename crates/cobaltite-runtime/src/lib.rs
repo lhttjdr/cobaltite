@@ -48,6 +48,7 @@ pub mod statements;
 pub mod strings;
 pub mod text;
 pub mod undefined;
+pub mod unit_test;
 pub mod unknown;
 pub mod xml;
 

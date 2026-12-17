@@ -13,36 +13,10 @@
 use std::io::Write;
 
 use cobaltite_runtime::statements;
+use cobaltite_runtime::unit_test::{routine, ROUTINES};
 use cobaltite_runtime::Kind;
 
 use crate::{bytes, Ctx};
-
-/// A unit test routine (GUID-D6AC86CD of Visual COBOL 11.0).
-pub struct Routine {
-    pub name: &'static str,
-    /// Whether a length follows the message, which else ends with a null; `None` for those of
-    /// data-driven tests, which are not run.
-    pub with_length: Option<bool>,
-}
-
-/// The unit test routines: MFU_ASSERT_FAIL (GUID-4F11D926), MFUFMSG for names of eight
-/// characters (GUID-7412461D), MFU_ASSERT_FAIL_Z (GUID-E42A30E9), MFUFMSGZ (GUID-655B7E7E),
-/// MFU_GET_FILE (GUID-232346CA) and MFUGETF (GUID-80E9EDC2), as the interpreter has them.
-pub const ROUTINES: [Routine; 6] = [
-    Routine { name: "MFU_ASSERT_FAIL", with_length: Some(true) },
-    Routine { name: "MFUFMSG", with_length: Some(true) },
-    Routine { name: "MFU_ASSERT_FAIL_Z", with_length: Some(false) },
-    Routine { name: "MFUFMSGZ", with_length: Some(false) },
-    Routine { name: "MFU_GET_FILE", with_length: None },
-    Routine { name: "MFUGETF", with_length: None },
-];
-
-/// Which of [`ROUTINES`] the name of a CALL in an item is, or -1 for none.
-#[no_mangle]
-pub unsafe extern "C" fn cbl_unit_is(name: *const u8, len: u64) -> i32 {
-    let name = crate::programs::name_in(name, len);
-    ROUTINES.iter().position(|r| r.name.eq_ignore_ascii_case(&name)).map_or(-1, |i| i as i32)
-}
 
 /// The test case which the run is for.
 pub(crate) struct UnitTest {
@@ -172,52 +146,54 @@ pub unsafe extern "C" fn cbl_unit_test(ctx: *mut Ctx, enter: unsafe extern "C" f
     crate::cbl_stop(ctx, kind, ptr, len)
 }
 
-/// CALL of a unit test routine (GUID-D6AC86CD of Visual COBOL 11.0), which only a test case which
-/// the runner runs can call, as in the interpreter.
+/// Which of [`ROUTINES`] the name of a CALL in an item is, or -1 for none.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_unit_routine(ctx: *mut Ctx, name: *const u8, len: u64) {
-    let ctx = &mut *ctx;
+pub unsafe extern "C" fn cbl_unit_is(name: *const u8, len: u64) -> i32 {
+    let name = crate::programs::name_in(name, len);
+    routine(&name).and_then(|r| ROUTINES.iter().position(|o| o.name == r.name)).map_or(-1, |i| i as i32)
+}
+
+/// CALL of routine `which` of [`ROUTINES`], which only a test case which the runner runs can
+/// call, as in the interpreter.
+#[no_mangle]
+pub extern "C" fn cbl_unit_routine(ctx: &mut Ctx, which: u32) {
     if ctx.unit.is_none() {
-        let routine = String::from_utf8_lossy(bytes(name, len)).into_owned();
-        let text = format!("not supported: CALL \"{routine}\" outside `cobaltite test`, as the pages tell only what it does in a test case which the Micro Focus Unit Testing Framework runs (GUID-D6AC86CD)");
+        let text = ROUTINES[which as usize].outside();
         ctx.fail(&text);
     }
 }
 
-/// The message of MFU_ASSERT_FAIL or MFUFMSG (GUID-4F11D926, GUID-7412461D): its length is in the
-/// item of `kind` at `length`, which is BY VALUE.
+/// The message of MFU_ASSERT_FAIL or MFUFMSG (GUID-4F11D926, GUID-7412461D), which is routine
+/// `which`: its length is in the item of `kind` at `length`, which is BY VALUE. `what` names the
+/// item of the message.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_unit_fail(ctx: *mut Ctx, name: *const u8, name_len: u64, message: *const u8, message_len: u64, what: *const u8, what_len: u64, kind: u32, length: *const u8, length_len: u64) {
+pub unsafe extern "C" fn cbl_unit_fail(ctx: *mut Ctx, which: u32, message: *const u8, message_len: u64, what: *const u8, what_len: u64, kind: u32, length: *const u8, length_len: u64) {
     let ctx = &mut *ctx;
-    let routine = String::from_utf8_lossy(bytes(name, name_len)).into_owned();
-    let what = String::from_utf8_lossy(bytes(what, what_len)).into_owned();
+    let routine = &ROUTINES[which as usize];
     let given = match ctx.kind(kind) {
         Kind::Number(n) => n.get(bytes(length, length_len)).ok().and_then(|v| v.to_integer()),
         _ => None,
     };
     let Some(given) = given.and_then(|n| usize::try_from(n).ok()) else {
-        let text = format!("CALL \"{routine}\": the length of the message is not a number of 0 or more");
-        ctx.fail(&text)
+        ctx.fail(&routine.not_a_length())
     };
     if given > message_len as usize {
-        let text = format!("CALL \"{routine}\": the length {given} is more than the {message_len} bytes of {what}");
-        ctx.fail(&text);
+        let what = String::from_utf8_lossy(bytes(what, what_len)).into_owned();
+        ctx.fail(&routine.too_long(given, message_len as usize, &what));
     }
     let message = bytes(message, given as u64).to_vec();
     ctx.said(&message);
 }
 
-/// The message of MFU_ASSERT_FAIL_Z or MFUFMSGZ (GUID-E42A30E9, GUID-655B7E7E), which ends with a
-/// null.
+/// The message of MFU_ASSERT_FAIL_Z or MFUFMSGZ (GUID-E42A30E9, GUID-655B7E7E), which is routine
+/// `which`, and ends with a null.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_unit_fail_z(ctx: *mut Ctx, name: *const u8, name_len: u64, message: *const u8, message_len: u64, what: *const u8, what_len: u64) {
+pub unsafe extern "C" fn cbl_unit_fail_z(ctx: *mut Ctx, which: u32, message: *const u8, message_len: u64, what: *const u8, what_len: u64) {
     let ctx = &mut *ctx;
     let all = bytes(message, message_len);
     let Some(end) = all.iter().position(|&b| b == 0) else {
-        let routine = String::from_utf8_lossy(bytes(name, name_len)).into_owned();
         let what = String::from_utf8_lossy(bytes(what, what_len)).into_owned();
-        let text = format!("CALL \"{routine}\": {what} has no null, which ends the message");
-        ctx.fail(&text)
+        ctx.fail(&ROUTINES[which as usize].no_null(&what))
     };
     let message = all[..end].to_vec();
     ctx.said(&message);

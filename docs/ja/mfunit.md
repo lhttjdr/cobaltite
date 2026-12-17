@@ -59,8 +59,12 @@ Micro Focus の `ENTRY` 文（形式 1、HRLHLHPDF902）は `cobaltite run` と 
 errors and continue with the test run in the event of a test case failure"（GUID-E3D17BF8、Visual COBOL 9.0 の英語版）。そのプロセスでは
 ランタイムがプログラムを呼び出し、続いて準備、テスト ケース、後処理の入口点を呼び出し、単体テスト ルーチンを持ち、各呼び出しの結果を
 ランナーに伝えます。規則とメッセージはインタープリターと同じで、テキスト レポートは `interpreted` のところが `compiled` になります
-（`apps/cobaltite-cli/tests/unit_test.rs` のテスト `compiled_test_suites_do_what_interpreted_ones_do`）。Java でのスイートの実行は
-[todo.md](../todo.md) にあります。
+（`apps/cobaltite-cli/tests/unit_test.rs` のテスト `test_suites_do_the_same_compiled_and_in_java`）。`--java` を付けると、
+`cobaltite java` と同じようにスイートを翻訳し、同じやり方でテスト ケースを一つ実行するクラス `CobaltiteUnitTest` を作り、
+`javac` でコンパイルして、各テスト ケースを `java` でそれぞれの JVM で実行します。どちらも `PATH` にある必要があります。
+テキスト レポートは `in Java` になります。Java の実行時エラーはどこで起きたかを伝えないので、エラーになったテスト ケースの
+メッセージはインタープリターのものから `<ファイル>:<行>:<桁>:` を除いたものです（[todo.md](../todo.md) を参照）。Java が
+翻訳しないもの、たとえば与えられていないプログラムの `CALL` は、実行の前にコード 42 で拒否します。
 
 ## 単体テスト ルーチン
 
@@ -113,7 +117,7 @@ errors and continue with the test run in the event of a test case failure"（GUI
   そのような入口点があるスイートは拒否します。タイムアウトとテスト フィクスチャ ファイルもまだです。
 - 項目 `MFU-MD-…` と `MFU-DD-…`（完全な記述を示すページがありません）、`MFU-FAIL-RETURN-CODE`（値を示すページがありません）：
   `mfunit.cpy` にはないので、それらを使うプログラムはコンパイルできません。
-- Java でのテストの実行、カバレッジの計測。
+- カバレッジの計測。
 - GUID-EA6054B9 の制限（テスト ケースではネイティブのオブジェクト指向 COBOL とユーザー インターフェイスの構文は使えない）は検査しません。
 
 ## 調べた資料

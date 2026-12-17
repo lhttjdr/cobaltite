@@ -632,7 +632,7 @@ fn switches() {
         .replacen("DATA DIVISION.", environment, 1);
     check_groups_by("switches-gc", &[vec![main.clone(), other.clone()]], &[], Dialect::GnuCobol);
     let models = [model_by(&main, Dialect::GnuCobol), model_by(&other, Dialect::GnuCobol)];
-    let options = cobaltite_java::Options { utf8: true, switches: vec![false, true] };
+    let options = cobaltite_java::Options { utf8: true, switches: vec![false, true], ..Default::default() };
     let classes = cobaltite_java::translate(&[&models[0], &models[1]], options).unwrap();
     let switches = classes.iter().find(|c| c.name == "CobolSwitches").expect("a class for the switches");
     assert!(switches.source.contains("static final boolean[] on = {false, true, false, false};"), "{}", switches.source);
