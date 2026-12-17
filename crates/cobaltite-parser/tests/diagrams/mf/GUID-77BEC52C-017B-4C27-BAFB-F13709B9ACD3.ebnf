@@ -5,6 +5,7 @@ place: procedure
 template: {}.
 note: by the rules of the page, each literal is a numeric literal.
 icons: ANS85 | the mark of GUID-FF194F09 on the in-line PERFORM
+before: accepted | 3.0 draws the same PERFORM in four images (lrpdfb13 to lrpdfb16, GUID-FF194F09)
 ---
 PERFORM
 [ { identifier-1 | numeric-literal-1 } TIMES

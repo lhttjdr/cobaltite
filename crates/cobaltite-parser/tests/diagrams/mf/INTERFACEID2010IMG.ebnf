@@ -6,6 +6,7 @@ template: {}.
 template: END INTERFACE IF1.
 icons: ISO2002 | the line of icons of HRLHLHPDFX07
 note: the drawing has no period; the paragraph ends with one.
+before: accepted | 3.0 gives the paragraph as text: INTERFACE-ID. interface-name-1 [ AS literal-1 ] [ INHERITS FROM interface-name-2 ... ] [ USING parameter-name-1 ... ]. (HRLHLHPDFX07)
 ---
 INTERFACE-ID interface-name-1
   [ AS literal-1 ]

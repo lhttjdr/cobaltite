@@ -17,6 +17,16 @@ note: procedure-division-header, sentence and declarative-sentence are names tha
 known: PROCEDURE DIVISION . DECLARATIVES . PN1 SECTION PN1 END DECLARATIVES . PN1 SECTION | refused | here a paragraph name without its period comes before something other than a statement, and the grammar leaves that period out only before a statement; the dashed box OSVS around these periods is explained nowhere (compatibility.md, the procedure division), so they are taken no further
 known: PROCEDURE DIVISION . PN1 PN1 SECTION | refused | the same
 known: PROCEDURE DIVISION . PN1 SECTION PN1 | refused | the same
+known: PROCEDURE DIVISION . PN1 SECTION ( BY VALUE PRM1 AS BINARY-LONG ) . | MF:19 accepted | the header of a parameterized section came with 9.0, level 22 (Cumulative Changes 12.0, p. 37)
+known: PROCEDURE DIVISION . PN1 SECTION ( BY VALUE PRM1 AS BINARY-LONG ) . | MF:20 accepted | the same
+known: PROCEDURE DIVISION . PN1 SECTION ( BY VALUE PRM1 AS BINARY-LONG ) . | MF:21 accepted | the same
+known: PROCEDURE DIVISION . PN1 SECTION RETURNING ID1 AS BINARY-LONG . | MF:19 accepted | the same
+known: PROCEDURE DIVISION . PN1 SECTION RETURNING ID1 AS BINARY-LONG . | MF:20 accepted | the same
+known: PROCEDURE DIVISION . PN1 SECTION RETURNING ID1 AS BINARY-LONG . | MF:21 accepted | the same
+known: PROCEDURE DIVISION . PN1 SECTION PN1 SECTION RETURNING ID1 AS BINARY-LONG . | MF:19 accepted | the same
+known: PROCEDURE DIVISION . PN1 SECTION PN1 SECTION RETURNING ID1 AS BINARY-LONG . | MF:20 accepted | the same
+known: PROCEDURE DIVISION . PN1 SECTION PN1 SECTION RETURNING ID1 AS BINARY-LONG . | MF:21 accepted | the same
+before: accepted | sections, paragraphs and declaratives are older than any version of the book; only the header of a parameterized section came with 9.0, level 22 (Cumulative Changes 12.0, p. 37), the known lines
 ---
 procedure-division-header
 [ DECLARATIVES "."

@@ -6,6 +6,7 @@ template: XML GENERATE ID1 FROM ID2 SUPPRESS ID3 {}.
 icons: ENT MF | the line of icons of HRLHLHPDFC0G
 note: the WHEN phrase follows identifier-8 of SUPPRESS in the general format (HRLHLHPDFC49IMG); the template writes ID3 for identifier-8.
 note: OR is drawn without underline, so it may be left out.
+before: accepted | SUPPRESS of XML GENERATE came with 2.2 Update 2, level 18 (Cumulative Changes 12.0, p. 84)
 ---
 WHEN { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES }
   [ [ OR ] { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } ] ...

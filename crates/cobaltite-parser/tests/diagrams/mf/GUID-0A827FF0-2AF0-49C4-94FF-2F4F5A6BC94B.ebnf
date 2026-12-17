@@ -19,6 +19,7 @@ known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFOR
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
 known: PERFORM VARYING LN1 FROM ID1 BY ID2 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+before: accepted | the inline PERFORM and PERFORM VARYING over a collection of 3.0 (lrpdfb13 to lrpdfb16, GUID-FF194F09), with what the known lines name
 ---
 PERFORM
   [ { VARYING { identifier | local-name AS type-specifier | AUTO local-name } { THROUGH | THRU } { identifier | string-literal }

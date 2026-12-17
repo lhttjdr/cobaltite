@@ -14,6 +14,7 @@ known: OB1 IS NOT EQUAL TO OB2 | FLAG"ISO2002" flagged | the words are those of 
 known: OB1 IS = OB2 | FLAG"ANS74" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
 known: OB1 IS = OB2 | FLAG"ANS85" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
 known: OB1 IS = OB2 | FLAG"ISO2002" flagged | the words are those of any comparison: the page adds only the class of the items, which the syntax does not show
+before: accepted | 3.0 draws the comparison with identifier-1 for object-identifier-1 (HRLHLHPDF607IMG of HRLHLHPDF60F), and NOT EQUALS among the relational operators of HRLHLHPDF60A
 ---
 { object-identifier-1 | NULL }
 { IS [ NOT ] { EQUAL TO | "=" } | <MF: { IS UNEQUAL TO | IS "<>" | [ NOT ] EQUALS }> }

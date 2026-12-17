@@ -14,6 +14,7 @@ known: DN1 AS TS1 OCCURS | FLAG"ENTCOBOL" flagged | the grammar takes OCCURS onl
 known: DN1 AS TS1 OCCURS | FLAG"ISO2002" flagged | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
 known: DN1 AS TS1 OCCURS | MF:21 accepted | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
 known: DN1 AS TS1 OCCURS | MF:22 accepted | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+before: accepted | DECLARE came with 2.0, level 16 (Cumulative Changes 12.0, p. 101), for managed code; 6.0 brought it to native code (p. 51), which a level does not tell apart; the DECLARE statement of 3.0 (GUID-F772A985)
 ---
 data-name AS type-specifier
   [ OCCURS [ integer ] ... ] ...

@@ -8,6 +8,7 @@ known: ID1 IS GREATER THAN OR EQUAL TO ID2 | FLAG"ANS74" not flagged | HRLHLHPDF
 known: ID1 IS >= ID2 | FLAG"ANS74" not flagged | HRLHLHPDF605IMG, the same comparison of numbers, boxes these ANS85
 known: ID1 IS LESS THAN OR EQUAL TO ID2 | FLAG"ANS74" not flagged | HRLHLHPDF605IMG, the same comparison of numbers, boxes these ANS85
 known: ID1 IS <= ID2 | FLAG"ANS74" not flagged | HRLHLHPDF605IMG, the same comparison of numbers, boxes these ANS85
+before: accepted | the words are those of any comparison of 3.0 (HRLHLHPDF60A); what 7.0 added is the class of the items, DYNAMIC LENGTH (Cumulative Changes 12.0, p. 45), which their entries report
 ---
 { identifier-1 | literal-1 }
 { IS { [ NOT ] { GREATER THAN | LESS THAN | EQUAL TO | ">" | "<" | "=" }

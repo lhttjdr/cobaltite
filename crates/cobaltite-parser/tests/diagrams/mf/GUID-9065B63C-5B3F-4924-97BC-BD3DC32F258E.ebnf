@@ -6,5 +6,6 @@ template: MOVE {} TO ID1.
 also: working-storage | 01 DN2. 05 DN1 PIC X(4) OCCURS 3.
 note: format 1 of 9.0, in place of HRLHLHCLAN26IMG: qualified-name-1 is format 1 of qualification (the rules of the page; GUID-BAC342D0), subscripts are subscript-1 in parentheses (the rules: subscripting or indexing), and reference modification has no box.
 known: DN1 OF DN2 (1:1) | FLAG"ANS74" not flagged | reference modification is of the standard of 1985 (boxed ANS85 in HRLHLHCLAN26IMG), which FLAG"ANS74" reports; this drawing of 9.0 has no box
+before: accepted | 9.0 redraws format 1 of HRLHLHCLANU045F006 (HRLHLHCLAN26IMG of 3.0)
 ---
 qualified-name-1 [ subscripts ] [ reference-modification ]
