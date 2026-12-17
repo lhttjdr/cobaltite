@@ -667,6 +667,12 @@ fn working_storage_of_extensions() {
     check("oo-extension-data", fixture("oo-extension-data-mf"));
 }
 
+/// The component framework of Base (chapter 21 of "OO Programming with Object COBOL", opfwcm).
+#[test]
+fn components() {
+    check("oo-components", fixture("oo-components-mf"));
+}
+
 /// The methods of Base and Behavior whose pages tell all they do (clbase, clbeha).
 #[test]
 fn other_methods_of_base_and_behavior() {
