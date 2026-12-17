@@ -1,0 +1,53 @@
+id: GUID-BEFE7D3F-04FB-4899-A41F-D37696904801
+page: HRLHLHDRMF01U909 USAGE 句 (RM/COBOL)
+versions: 3.0-11.0
+place: source
+template: $SET DIALECT"RM"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: SPECIAL-NAMES.
+template: ALPHABET ALPHA1 IS STANDARD-1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 X1 PIC 9 {}.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+known: BINARY | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: USAGE BINARY | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: USAGE IS BINARY | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-1 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-1 | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-1 | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-1 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-1 | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-1 | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-3 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-3 | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-3 | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-3 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-3 | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-3 | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-4 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-4 | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-4 | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-4 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-4 | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-4 | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-5 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-5 | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-5 | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-5 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-5 | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-5 | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMPUTATIONAL-6 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: COMP-6 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+---
+[ USAGE [ IS ] ] { BINARY | COMPUTATIONAL | COMP | COMPUTATIONAL-1 | COMP-1 | COMPUTATIONAL-3 | COMP-3
+  | COMPUTATIONAL-4 | COMP-4 | COMPUTATIONAL-5 | COMP-5 | COMPUTATIONAL-6 | COMP-6 }

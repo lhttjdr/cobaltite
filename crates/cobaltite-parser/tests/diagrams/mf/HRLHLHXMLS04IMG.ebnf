@@ -1,0 +1,22 @@
+id: HRLHLHXMLS04IMG
+page: HRLHLHXMLS04 XML 構文 - IDENTIFIED BY 句
+versions: 5.0-11.0
+place: source
+template: $SET PREPROCESS(PREXML)
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 G1 {}.
+template: 05 DN1 PIC X(8).
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: MF | the line of icons of HRLHLHXMLS04
+note: the XML syntax is that of PREPROCESS(PREXML), as the parser reports without it.
+---
+IDENTIFIED [ BY ] { data-name-1 | literal-1 } [ [ IS ] ATTRIBUTE ]

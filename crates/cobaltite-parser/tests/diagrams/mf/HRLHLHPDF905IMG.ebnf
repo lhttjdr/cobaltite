@@ -1,0 +1,24 @@
+id: HRLHLHPDF905IMG
+page: HRLHLHPDF904 EXAMINE 文, format 2
+versions: 5.0-11.0
+place: procedure
+template: {}.
+icons: OSVS | the line of icons of HRLHLHPDF904
+known: EXAMINE ID1 REPLACING ALL "LIT1" BY "LIT2" | MF:20 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING ALL "LIT1" BY "LIT2" | MF:21 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING ALL "LIT1" BY "LIT2" | MF:22 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING ALL "LIT1" BY "LIT2" | MF accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING LEADING "LIT1" BY "LIT2" | MF:20 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING LEADING "LIT1" BY "LIT2" | MF:21 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING LEADING "LIT1" BY "LIT2" | MF:22 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING LEADING "LIT1" BY "LIT2" | MF accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING FIRST "LIT1" BY "LIT2" | MF:20 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING FIRST "LIT1" BY "LIT2" | MF:21 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING FIRST "LIT1" BY "LIT2" | MF:22 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING FIRST "LIT1" BY "LIT2" | MF accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING UNTIL FIRST "LIT1" BY "LIT2" | MF:20 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING UNTIL FIRST "LIT1" BY "LIT2" | MF:21 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING UNTIL FIRST "LIT1" BY "LIT2" | MF:22 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 REPLACING UNTIL FIRST "LIT1" BY "LIT2" | MF accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+---
+EXAMINE identifier REPLACING { ALL | LEADING | FIRST | UNTIL FIRST } literal-1 BY literal-2

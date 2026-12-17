@@ -1,0 +1,8 @@
+id: HRLHLHPDF907IMG
+page: HRLHLHPDF907 EXIT 文, format 3
+versions: 5.0-11.0
+place: procedure
+template: {}.
+icons: ISO2002 MF | the mark of HRLHLHPDF907 before format 3
+---
+EXIT { PARAGRAPH | SECTION }

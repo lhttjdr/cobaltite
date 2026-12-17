@@ -1,0 +1,9 @@
+id: HRLHLHPDF912IMG
+page: HRLHLHPDF908 GOBACK 文
+versions: 5.0-11.0
+place: procedure
+template: {}.
+icons: OSVS VSC2 MF | the line of icons of HRLHLHPDF908, which the box around the diagram repeats
+note: OF is not underlined.
+---
+GOBACK <MF: [ { GIVING | RETURNING } { identifier-1 | ADDRESS [ OF ] identifier-2 | integer-1 } ]>

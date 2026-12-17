@@ -1,0 +1,47 @@
+id: HRLHLHPDF509IMG
+page: GUID-728852C4-CBF1-45FD-A8E1-5A119743CEDE CONTROL 句 (RM/COBOL)
+versions: 3.0-11.0
+place: source
+template: $SET DIALECT"RM"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: SPECIAL-NAMES.
+template: ALPHABET ALPHA1 IS STANDARD-1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8).
+template: 01 ID2 PIC X(8).
+template: 01 ID3 PIC X(8).
+template: 01 ID4 PIC X(8).
+template: 01 ID5 PIC X(8).
+template: 01 ID6 PIC X(8).
+template: 01 ID7 PIC X(8).
+template: 01 ID8 PIC X(8).
+template: 01 ID9 PIC X(8).
+template: 01 ID10 PIC X(8).
+template: 01 ID11 PIC X(8).
+template: SCREEN SECTION.
+template: 01 S1.
+template: 05 VALUE "A" {}.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: the CONTROL clause of DIALECT"RM", in the screen section as the CONTROL clause of Micro Focus.
+known: CONTROL ID1 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CONTROL ID1 | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CONTROL ID1 | FLAG"COBOL370" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CONTROL ID1 | FLAG"ENTCOBOL" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CONTROL ID1 | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CONTROL ID1 | FLAG"OS390" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CONTROL IS ID1 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CONTROL IS ID1 | FLAG"ANS85" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CONTROL IS ID1 | FLAG"COBOL370" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CONTROL IS ID1 | FLAG"ENTCOBOL" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CONTROL IS ID1 | FLAG"ISO2002" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CONTROL IS ID1 | FLAG"OS390" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+---
+CONTROL [ IS ] identifier-1

@@ -1,0 +1,7 @@
+id: HRLHLHCLAN35IMG
+page: HRLHLHCLANU045F006 一意名, format 7
+versions: 3.0-11.0
+place: procedure
+template: SET ID1 TO {}.
+---
+{ data-address-identifier-1 | program-address-identifier-1 }

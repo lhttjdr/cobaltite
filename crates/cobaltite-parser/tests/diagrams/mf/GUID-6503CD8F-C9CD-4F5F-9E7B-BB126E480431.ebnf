@@ -1,0 +1,9 @@
+id: GUID-6503CD8F-C9CD-4F5F-9E7B-BB126E480431
+page: HRLHLHPDFB07 RAISE 文
+versions: 4.0-11.0
+place: procedure
+template: {}.
+icons: NET JVM | the line of icons of HRLHLHPDFB07
+note: 4.0 is the bytes of Visual COBOL; Enterprise Developer 4.0 and 5.0 draw lrpdfb17.
+---
+RAISE [ identifier-1 ]

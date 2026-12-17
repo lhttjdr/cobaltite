@@ -1,0 +1,13 @@
+id: HRLHLHPDFB06IMG
+page: HRLHLHPDFB03 READ 文, 書き方 1 (レコード順編成ファイル)
+versions: 3.0-4.0
+image: 3.0 | lrpdfb06
+image: 4.0 | lrpdfb06
+place: procedure
+template: {}.
+note: NOT AT END and END-READ share one box of ANS85; AT END is a bracket of its own.
+---
+READ file-name [ NEXT ] [ RECORD ] [ INTO identifier ]
+  <MF: [ WITH { [ KEPT | NO ] LOCK | WAIT } ]>
+  [ [ AT ] END imperative-statement-1 ]
+  <ANS85: [ NOT [ AT ] END imperative-statement-2 ] [ END-READ ]>

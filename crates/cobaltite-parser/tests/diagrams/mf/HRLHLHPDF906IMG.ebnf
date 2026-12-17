@@ -1,0 +1,8 @@
+id: HRLHLHPDF906IMG
+page: HRLHLHPDF905 EXEC(UTE) 文, format 2
+versions: 5.0-11.0
+place: procedure
+template: {}.
+note: text-data is any text without END-EXEC, by the rules of HRLHLHPDF905.
+---
+{ EXEC | EXECUTE } text-name text-data END-EXEC

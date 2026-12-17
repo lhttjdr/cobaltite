@@ -1,0 +1,26 @@
+id: HRLHLHPDF902IMG
+page: HRLHLHPDF902 ENTRY 文, format 2
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P IS EXTERNAL.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES. CALL-CONVENTION 0 IS MN1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 T1 PIC X TYPEDEF. 01 T2 PIC X(4) TYPEDEF. 01 T3 PIC X(4) TYPEDEF.
+template: LINKAGE SECTION.
+template: 01 DN1 PIC X. 01 DN2 PIC X(4). 01 DN3 PIC X(4).
+template: PROCEDURE DIVISION.
+template: {}
+template: END PROGRAM P.
+icons: MF | the mark of HRLHLHPDF902 before format 2
+note: by the rules of HRLHLHPDF902, format 2 is only in a call prototype, a program with EXTERNAL in its PROGRAM-ID, and the typedefs are in the same source.
+note: BY is not underlined before REFERENCE, VALUE and SIZE. REPEATED is taken as the end of the bracket of USING, and GIVING as after it.
+---
+ENTRY literal-1 [ mnemonic-name ]
+[ USING { [ [ BY ] REFERENCE ] { data-name-1 [ DELIMITED [ [ BY ] SIZE ] ] | typedef-name-1 | ANY } ...
+        | [ BY ] VALUE { data-name-2 | typedef-name-2 | ANY } ... } ...
+  [ REPEATED [ integer-1 TO integer-2 ] ] ]
+[ { GIVING | RETURNING } { data-name-3 | typedef-name-3 } ] "."

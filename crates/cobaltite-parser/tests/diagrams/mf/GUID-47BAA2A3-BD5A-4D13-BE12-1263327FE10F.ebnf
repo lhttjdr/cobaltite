@@ -1,0 +1,20 @@
+id: GUID-47BAA2A3-BD5A-4D13-BE12-1263327FE10F
+page: HRLHLHPDF90C INSPECT 文, format 3
+versions: 7.0-11.0
+place: procedure
+template: {}.
+note: INITIAL is not underlined.
+---
+INSPECT identifier-1 TALLYING
+{ identifier-2 FOR
+  { CHARACTERS [ { BEFORE | AFTER } [ INITIAL ] { identifier-3 <MF: [ OR identifier-11 ] ...> | literal-2 <MF: [ OR literal-9 ] ...> } ] <ANS85: ...>
+  | { ALL | LEADING } { { identifier-4 | literal-2 }
+      [ { BEFORE | AFTER } [ INITIAL ] { identifier-5 <MF: [ OR identifier-11 ] ...> | literal-3 <MF: [ OR literal-9 ] ...> } ] <ANS85: ...> } <ANS85: ...>
+  } <ANS85: ...>
+} <ANS85: ...>
+REPLACING
+{ CHARACTERS BY { identifier-6 | literal-4 }
+    [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 <MF: [ OR identifier-11 ] ...> | literal-2 <MF: [ OR literal-9 ] ...> } ] <ANS85: ...>
+| { ALL | LEADING | FIRST } { { identifier-8 | literal-6 } BY { identifier-9 | literal-7 }
+    [ { BEFORE | AFTER } [ INITIAL ] { identifier-10 <MF: [ OR identifier-11 ] ...> | literal-8 <MF: [ OR literal-9 ] ...> } ] <ANS85: ...> } <ANS85: ...>
+} <ANS85: ...>
