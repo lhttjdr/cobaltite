@@ -40,6 +40,8 @@
 # - files.record-contains: RECORD CONTAINS n makes a file fixed, and n TO m variable, whatever the
 #   records (LRM p. 106, rules 1 and 2).
 # - sort.sort-return and sort.tables: there is no SORT-RETURN, and SORT is only of files (LRM p. 410).
+# - files.variable-contents: the rule came after these rules were written (IBM, pp. 142-145 of its
+#   guide); the RM manuals are not yet searched for what an environment variable named as a file holds.
 format = 1
 name = "RM-run"
 
