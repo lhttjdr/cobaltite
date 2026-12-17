@@ -1,0 +1,11 @@
+id: lr443a
+page: 443 8.3.2.1 Numeric Literal
+versions: 10.2-12.2
+place: procedure
+template: EXEC SQL INSERT INTO T1 VALUES ( {} ) END-EXEC.
+also: working-storage | EXEC SQL BEGIN DECLARE SECTION END-EXEC. 01 HV1 PIC X(10). 01 HV2 PIC X(10). 01 HV3 PIC S9(9) BINARY. 01 IND1 PIC S9(4) BINARY. 01 G1. 05 HV4 PIC X(10). EXEC SQL END DECLARE SECTION END-EXEC.
+name: unsigned-integer | 12
+# chapter 8.3 on is written in BNF (p. 442): every word is required, <x> is a name, written x; a production that the format defines is written in its place
+# <numeric literal> is <exact numeric literal> or <approximate literal>, which is <mantissa>E<exponent>, whose <mantissa> is an <exact numeric literal>: the exact literal with E and the exponent after it or not; the parts of one token, written with ~
+---
+[ "+" | "-" ] ~ { unsigned-integer ~ [ "." ~ unsigned-integer ] | unsigned-integer ~ "." | "." ~ unsigned-integer } ~ [ E ~ [ "+" | "-" ] ~ unsigned-integer ]

@@ -1,0 +1,17 @@
+id: lr12a
+page: 12 1.2.3.1 Numeric Literal, floating-point literal
+versions: 10.2-12.2
+place: procedure
+template: MOVE {} TO ID1.
+name: numeric-character-string-1 | 12
+name: numeric-character-string-2 | 5
+name: numeric-character-string-3 | 3
+# the parts of one word, written with ~; each sign and each digit string is drawn in brackets, so each sentence, which leaves out all but one of them, lacks the digits of the mantissa or of the exponent
+# E, E3 and 12E are COBOL words, so they are taken as data names (the program text has no rule of a literal for them to break); VALUE takes them too, as constant names, and .5E as .5 and the alphabet-name E of a condition-name
+known: +E | refused | rule 4 (p. 12): the integer part and the decimal part of the mantissa have 1 to 16 digits
+known: -E | refused | rule 4 (p. 12): the integer part and the decimal part of the mantissa have 1 to 16 digits
+known: E+ | refused | rule 4 (p. 12): the integer part and the decimal part of the mantissa have 1 to 16 digits
+known: E- | refused | rule 4 (p. 12): the integer part and the decimal part of the mantissa have 1 to 16 digits
+known: .5E | refused | rule 5 (p. 12): the exponent has 1 or 2 digits
+---
+[ "+" | "-" ] ~ [ numeric-character-string-1 ] ~ [ "." ~ numeric-character-string-2 ] ~ E ~ [ "+" | "-" ] ~ [ numeric-character-string-3 ]

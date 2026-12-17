@@ -122,6 +122,10 @@ Open:
    Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (begun; the
    count is in compatibility.md), Fujitsu (COBOL文法書), Hitachi, RM/COBOL. The
    coverage of their specifications gives the ✔ of their Syntax and Strict mode cells.
+   Found with the floating-point literal of Fujitsu (`tests/diagrams/fujitsu/lr12a.ebnf`, p. 12): the parser asks
+   for no separator between a literal and the word after it, so `VALUE .5E` is taken as `.5` and the
+   alphabet-name `E` of a condition-name (`VALUE literal [IN] alphabet-name`); a character-string such as `.5E` is
+   one word and should be refused.
 8. What the grammar lacks for `ACU` by the diagrams of ACUCOBOL-GT (`tests/diagrams/acucobol/`,
    [compatibility-notes.md](compatibility-notes.md#acucobol-diagrams)): 1473 sentences of 65 specs are `known:`
    lines, each with its page. Most are the graphical statements and phrases: `MODIFY` (pp. 6-267, 6-270),

@@ -1,0 +1,14 @@
+id: lr476b
+page: 476 9.1.7.3 Exact Numeric Literal
+versions: 10.2-12.2
+place: procedure
+template: EXEC SQL INSERT INTO T1 VALUES ( {} ) END-EXEC.
+also: working-storage | EXEC SQL BEGIN DECLARE SECTION END-EXEC. 01 HV1 PIC X(10). EXEC SQL END DECLARE SECTION END-EXEC.
+name: digit-string-1 | 12
+name: digit-string-2 | 5
+# a literal of embedded DCSQL (9.1.7); the parts of one token, written with ~; the sign and both digit strings are in brackets ("a positive or negative sign can be specified", p. 476)
+known: | refused | the literal "consists of digits 0 to 9 and a decimal point" (p. 476), so it has a digit
+known: + | refused | the literal "consists of digits 0 to 9 and a decimal point" (p. 476), so it has a digit
+known: - | refused | the literal "consists of digits 0 to 9 and a decimal point" (p. 476), so it has a digit
+---
+[ "+" | "-" ] ~ [ digit-string-1 ] ~ [ "." ~ digit-string-2 ]

@@ -1,0 +1,11 @@
+id: lr476c
+page: 476 9.1.7.4 Approximate Literal
+versions: 10.2-12.2
+place: procedure
+template: EXEC SQL INSERT INTO T1 VALUES ( {} ) END-EXEC.
+also: working-storage | EXEC SQL BEGIN DECLARE SECTION END-EXEC. 01 HV1 PIC X(10). EXEC SQL END DECLARE SECTION END-EXEC.
+name: mantissa | 1.5
+name: exponent | 3
+# a literal of embedded DCSQL (9.1.7); the parts of one token, written with ~; mantissa and exponent are not defined here: written as an exact numeric literal (9.1.7.3) and digits ("a character string consisting of digits 0 to 9", p. 476)
+---
+[ "+" | "-" ] ~ mantissa ~ E ~ exponent
