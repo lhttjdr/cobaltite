@@ -1,0 +1,7 @@
+id: lr611a
+page: 611 ORD
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION ORD "(" argument-1 ")"

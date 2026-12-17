@@ -1,0 +1,7 @@
+id: lr581a
+page: 581 INTEGER-PART
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION INTEGER-PART "(" argument-1 ")"

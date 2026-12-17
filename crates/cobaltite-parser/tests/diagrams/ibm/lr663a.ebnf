@@ -1,0 +1,7 @@
+id: lr663a
+page: 663 UPPER-CASE
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION UPPER-CASE "(" argument-1 ")"

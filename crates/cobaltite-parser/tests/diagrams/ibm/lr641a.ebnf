@@ -1,0 +1,7 @@
+id: lr641a
+page: 641 SUM
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION SUM "(" { argument-1 } ... ")"

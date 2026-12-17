@@ -1,0 +1,8 @@
+id: lr531a
+page: 531 BYTE-LENGTH
+versions: 6.2-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 6.2 have no function BYTE-LENGTH
+---
+FUNCTION BYTE-LENGTH "(" argument-1 ")"

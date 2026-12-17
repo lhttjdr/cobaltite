@@ -1,0 +1,7 @@
+id: lr587a
+page: 587 LOG10
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION LOG10 "(" argument-1 ")"

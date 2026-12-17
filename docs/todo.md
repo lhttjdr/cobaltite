@@ -109,8 +109,8 @@ Open:
      Server Express 4.0 without a service pack and 5.1 (level 12; 4.0 SP1, SP2 and 5.0 have theirs), of which
      neither amc nor the Wayback Machine has a table. The sites searched are in note ¹⁸ of compatibility.md.
 8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
-   Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (the text
-   syntax diagrams of the Language References), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
+   Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (begun; the
+   count is in compatibility.md), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
    coverage of their specifications gives the ✔ of their Syntax and Strict mode cells.
 
 ## Record layouts of GnuCOBOL

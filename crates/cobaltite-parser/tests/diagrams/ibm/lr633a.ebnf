@@ -1,0 +1,8 @@
+id: lr633a
+page: 633 SIGN
+versions: 6.2-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 6.2 have no function SIGN
+---
+FUNCTION SIGN "(" argument-1 ")"

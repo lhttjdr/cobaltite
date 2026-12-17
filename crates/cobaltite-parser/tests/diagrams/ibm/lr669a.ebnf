@@ -1,0 +1,9 @@
+id: lr669a
+page: 669 UUID4
+versions: 6.1-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 6.1 have no function UUID4
+note: the diagram writes Function UUID4 in mixed case; COBOL words are the same in either case
+---
+FUNCTION UUID4

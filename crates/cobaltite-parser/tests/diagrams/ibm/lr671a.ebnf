@@ -1,0 +1,8 @@
+id: lr671a
+page: 671 UVALID
+versions: 5.2-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 5.2 have no function UVALID
+---
+FUNCTION UVALID "(" argument-1 ")"

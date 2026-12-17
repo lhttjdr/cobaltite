@@ -1,0 +1,8 @@
+id: lr631a
+page: 631 SECONDS-PAST-MIDNIGHT
+versions: 6.3-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 6.3 have no function SECONDS-PAST-MIDNIGHT
+---
+FUNCTION SECONDS-PAST-MIDNIGHT

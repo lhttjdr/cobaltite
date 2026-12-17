@@ -1,0 +1,8 @@
+id: lr537a
+page: 537 CONTENT-OF
+versions: 6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 6.4 have no function CONTENT-OF
+---
+FUNCTION CONTENT-OF "(" argument-1 ")"

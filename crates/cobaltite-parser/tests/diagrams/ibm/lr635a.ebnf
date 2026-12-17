@@ -1,0 +1,7 @@
+id: lr635a
+page: 635 SIN
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION SIN "(" argument-1 ")"
