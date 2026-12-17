@@ -1,0 +1,12 @@
+id: HRLHLHPDF605IMG
+page: HRLHLHPDF60B 数字作用対象の比較 (比較条件)
+versions: 3.0-11.0
+place: procedure
+template: IF {} DISPLAY "A".
+---
+{ arithmetic-expression-1 | numeric-literal-1 | numeric-identifier-1 }
+{ { IS | <OSVS: ARE> }
+  { [ NOT ] { GREATER THAN | LESS THAN | EQUAL TO | ">" | "<" | "=" }
+  | [ <MF: NOT> ] <ANS85: { GREATER THAN OR EQUAL TO | ">=" | LESS THAN OR EQUAL TO | "<=" }> }
+| <MF: { IS UNEQUAL TO | IS "<>" | [ NOT ] EQUALS | [ NOT ] EXCEEDS }> }
+{ arithmetic-expression-2 | numeric-literal-2 | numeric-identifier-2 }

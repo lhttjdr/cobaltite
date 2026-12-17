@@ -1,0 +1,8 @@
+id: HRLHLHPDF720IMG
+page: HRLHLHPDF70M INTEGER-OF-DAY
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF70M
+---
+FUNCTION INTEGER-OF-DAY "(" argument-1 ")"

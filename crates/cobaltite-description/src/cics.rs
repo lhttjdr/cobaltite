@@ -15,6 +15,8 @@ pub struct Cics {
     pub transaction: Option<String>,
     pub terminal: Option<String>,
     pub task: Option<i32>,
+    /// The CCSID of the region, LOCALCCSID.
+    pub ccsid: Option<i32>,
     /// The key which started the task, and where the cursor was.
     pub key: Option<Key>,
     pub cursor: Option<i32>,
@@ -23,6 +25,8 @@ pub struct Cics {
     pub tctua: Option<Vec<u8>>,
     /// What LOAD gives, by the names of the programs, in upper case.
     pub loads: BTreeMap<String, Vec<u8>>,
+    /// The templates of DOCUMENT, by their names.
+    pub templates: BTreeMap<String, Vec<u8>>,
     pub files: Vec<DataSet>,
     /// All queues which there are.
     pub temporary: Option<Vec<Queue>>,
@@ -36,6 +40,31 @@ pub struct Cics {
     pub date_format: Option<&'static str>,
     /// The programs of transactions, by their names, in upper case.
     pub transactions: BTreeMap<String, String>,
+    /// The request which CICS as an HTTP server got, for the first task.
+    pub web: Option<Request>,
+}
+
+/// A request to CICS web support: one of HTTP, or a message of the USER protocol.
+#[derive(Clone, Debug)]
+pub struct Request {
+    /// `None` for a message of the USER protocol, which is only its data.
+    pub http: Option<Http>,
+    pub body: Vec<u8>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Http {
+    pub method: String,
+    pub path: String,
+    /// Escaped, as it is after the question mark.
+    pub query: Option<String>,
+    /// As the request line has it, such as "HTTP/1.1".
+    pub version: String,
+    pub is_https: bool,
+    pub host: String,
+    pub port: Option<i32>,
+    /// In the order of the request.
+    pub headers: Vec<(String, String)>,
 }
 
 /// Its name, with what EIBAID has for it.
@@ -117,6 +146,7 @@ pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
             "transaction" => out.transaction = Some(name(key, item, 4)?),
             "terminal" => out.terminal = Some(name(key, item, 4)?),
             "task" => out.task = Some(integer(key, item)?),
+            "ccsid" => out.ccsid = Some(integer(key, item)?),
             "aid" => out.key = Some(attention(key, item)?),
             "cursor" => out.cursor = Some(integer(key, item)?),
             "commarea" => out.commarea = Some(commarea(table(key, item)?, item)?),
@@ -127,6 +157,15 @@ pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
                         return Err((format!("the name of the program {program} must have 1 to 8 characters"), value.span()));
                     }
                     out.loads.insert(program.to_uppercase(), characters_of(program, value)?);
+                }
+            }
+            "templates" => {
+                for (name, value) in table(key, item)?.iter() {
+                    // "the 48-byte name of a template"
+                    if name.is_empty() || name.len() > 48 || name.contains(' ') {
+                        return Err((format!("the name of the template {name} must have 1 to 48 characters and no spaces"), value.span()));
+                    }
+                    out.templates.insert(name.to_string(), characters_of(name, value)?);
                 }
             }
             "files" => out.files = tables(key, item)?.into_iter().map(data_set).collect::<Read<_>>()?,
@@ -152,6 +191,7 @@ pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
                 let all = ["YYMMDD", "DDMMYY", "MMDDYY"].map(|f| (f, f));
                 out.date_format = Some(choice(key, item, &all, "")?);
             }
+            "web" => out.web = Some(request(table(key, item)?, item)?),
             _ => return Err(unknown(key, "cics", item)),
         }
     }
@@ -159,6 +199,51 @@ pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
 }
 
 /// A name in upper case, as CICS has them.
+/// `[cics.web]`: `user = true` and `body` for a message of the USER protocol; else `method`,
+/// `path`, `version`, `scheme`, `host`, and maybe `port`, `query`, `headers` and `body`.
+fn request(all: &dyn TableLike, at: &Item) -> Read<Request> {
+    let (mut is_user, mut body, mut headers) = (false, Vec::new(), Vec::new());
+    let mut texts: BTreeMap<&str, String> = BTreeMap::new();
+    let (mut port, mut is_https) = (None, None);
+    for (key, item) in all.iter() {
+        match key {
+            "user" => is_user = yes_or_no(key, item)?,
+            "body" => body = characters_of(key, item)?,
+            "method" | "path" | "query" | "version" | "host" => {
+                texts.insert(["method", "path", "query", "version", "host"].into_iter().find(|k| *k == key).expect("it is one"), text(key, item)?);
+            }
+            "scheme" => is_https = Some(choice(key, item, &[("http", false), ("https", true)], "")?),
+            "port" => port = Some(integer(key, item)?),
+            "headers" => {
+                for (t, span) in tables(key, item)? {
+                    let (mut name, mut value) = (None, None);
+                    for (k, item) in t.iter() {
+                        match k {
+                            "name" => name = Some(text(k, item)?),
+                            "value" => value = Some(text(k, item)?),
+                            _ => return Err(unknown(k, "a header", item)),
+                        }
+                    }
+                    let (Some(name), Some(value)) = (name, value) else { return Err(("a header must have a name and a value".into(), span)) };
+                    headers.push((name, value));
+                }
+            }
+            _ => return Err(unknown(key, "web", item)),
+        }
+    }
+    if is_user {
+        if !texts.is_empty() || port.is_some() || is_https.is_some() || !headers.is_empty() {
+            return Err(("a message of the USER protocol has only its body".into(), at.span()));
+        }
+        return Ok(Request { http: None, body });
+    }
+    let mut needed = |key: &str| texts.remove(key).ok_or_else(|| (format!("web must have {key}, or be user = true"), at.span()));
+    let (method, path, version, host) = (needed("method")?, needed("path")?, needed("version")?, needed("host")?);
+    let Some(is_https) = is_https else { return Err(("web must have scheme, \"http\" or \"https\"".into(), at.span())) };
+    let http = Http { method, path, query: texts.remove("query"), version, is_https, host, port, headers };
+    Ok(Request { http: Some(http), body })
+}
+
 fn name(key: &str, item: &Item, longest: usize) -> Read<String> {
     let name = text(key, item)?;
     match name.len() {

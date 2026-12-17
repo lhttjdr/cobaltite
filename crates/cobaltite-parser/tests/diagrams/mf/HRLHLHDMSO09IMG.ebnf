@@ -1,0 +1,41 @@
+id: HRLHLHDMSO09IMG
+page: HRLHLHDMSO01U913 レコード ロック (Microsoft COBOL V2.0)
+versions: 3.0-11.0
+place: source
+icons: MF | the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL, with the MS directive, which no dialect of FLAG has
+template: $SET MS"2"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: {}.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD.
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: the SELECT entry, which ends with a period; LOCKING needs the MS directive (HRLHLHDMSO01U913). The page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL V1.0 and V2.0, with the MS directive.
+known: SELECT FN1 ASSIGN DISK | FLAG"ANS74" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+known: SELECT FN1 ASSIGN DISK | FLAG"ANS85" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+known: SELECT FN1 ASSIGN DISK | FLAG"COBOL370" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+known: SELECT FN1 ASSIGN DISK | FLAG"OS390" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+known: SELECT FN1 ASSIGN DISK | FLAG"ENTCOBOL" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+known: SELECT FN1 ASSIGN DISK | FLAG"ISO2002" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+known: SELECT FN1 ASSIGN TO DISK | FLAG"ANS74" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+known: SELECT FN1 ASSIGN TO DISK | FLAG"ANS85" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+known: SELECT FN1 ASSIGN TO DISK | FLAG"COBOL370" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+known: SELECT FN1 ASSIGN TO DISK | FLAG"OS390" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+known: SELECT FN1 ASSIGN TO DISK | FLAG"ENTCOBOL" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+known: SELECT FN1 ASSIGN TO DISK | FLAG"ISO2002" flagged | without LOCKING nothing in the entry is of the chapter alone, and no dialect of FLAG reports it; only LOCKING is (HRLHLHDMSO01U913)
+---
+SELECT file-name
+  ASSIGN [ TO ] DISK
+  [ LOCKING [ IS ] { EXCLUSIVE | MANUAL | AUTOMATIC } ]

@@ -329,6 +329,9 @@ struct DialectUses {
     /// Marks without text before the first token, with how many marks they
     /// were in: they go by the token after them.
     waiting: Vec<(Rc<DialectMark>, usize)>,
+    /// Marks without text in a source without any token, as an empty compilation group: no
+    /// token comes after them.
+    unplaced: Vec<Rc<DialectMark>>,
 }
 
 impl DialectUses {
@@ -349,6 +352,11 @@ impl DialectUses {
                 None => self.waiting.push((mark, self.open.len())),
             }
         }
+    }
+
+    /// At the end of the data: what still waits has no token to go by.
+    fn finish(&mut self) {
+        self.unplaced.extend(std::mem::take(&mut self.waiting).into_iter().map(|(mark, _)| mark));
     }
 
     fn token(&mut self, t: &TokenRef) {
@@ -695,6 +703,12 @@ impl<'g> Parse<'g> {
         &self.dialects.uses
     }
 
+    /// The marks of accepted syntax without text in a source without any token, as an empty
+    /// compilation group, once the parse is done.
+    pub fn unplaced_dialect_uses(&self) -> &[Rc<DialectMark>] {
+        &self.dialects.unplaced
+    }
+
     /// The stack at the point of the furthest successful match, as rule
     /// names from innermost to outermost.
     pub fn final_rule_stack(&self) -> Vec<String> {
@@ -705,6 +719,7 @@ impl<'g> Parse<'g> {
 
     /// Finishes the parse: closes the source and notifies targets.
     pub fn done(&mut self) {
+        self.dialects.finish();
         self.source.close();
         self.downstream.done();
     }

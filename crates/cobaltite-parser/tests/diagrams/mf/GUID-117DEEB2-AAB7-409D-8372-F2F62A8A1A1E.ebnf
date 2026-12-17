@@ -1,0 +1,13 @@
+id: GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E
+page: HRLHLHPDFC0G XML GENERATE 文, 汎用抑制指定
+versions: 5.0-11.0
+place: procedure
+template: XML GENERATE ID1 FROM ID2 SUPPRESS {}.
+icons: ENT MF | the line of icons of HRLHLHPDFC0G
+note: the generic suppression phrase follows SUPPRESS in the general format (HRLHLHPDFC49IMG); when-phrase is the WHEN phrase of GUID-846684AB-89AE-4ECA-81E4-73C651A98581.
+---
+[ EVERY { NUMERIC [ { ATTRIBUTE | ELEMENT } ]
+        | NONNUMERIC [ { ATTRIBUTE | ELEMENT } ]
+        | ATTRIBUTE
+        | ELEMENT } ]
+  when-phrase

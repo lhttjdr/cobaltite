@@ -1,0 +1,20 @@
+id: GUID-628E45F0-8C6B-444E-A771-E39B07E23EBF
+page: GUID-A509BE56-8BC2-4B3A-BC0A-2DBE694EE8C5 ローカル データ項目の宣言, 構文
+versions: 6.0-11.0
+place: procedure
+template: DECLARE {}
+icons: MF | the line of icons of GUID-A509BE56-8BC2-4B3A-BC0A-2DBE694EE8C5
+note: the template puts it in DECLARE, as the example of the page (declare name-list as names occurs 3). In native COBOL the type specifier is BINARY-CHAR to BINARY-DOUBLE [UNSIGNED], FLOAT-SHORT, FLOAT-LONG or a user typedef name (構文規則). The second line is in a dashed box with the icons NET and JVM.
+known: DN1 AS TS1 OCCURS | MF accepted | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+known: DN1 AS TS1 OCCURS | FLAG"ANS74" flagged | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+known: DN1 AS TS1 OCCURS | FLAG"ANS85" flagged | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+known: DN1 AS TS1 OCCURS | FLAG"COBOL370" flagged | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+known: DN1 AS TS1 OCCURS | FLAG"OS390" flagged | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+known: DN1 AS TS1 OCCURS | FLAG"ENTCOBOL" flagged | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+known: DN1 AS TS1 OCCURS | FLAG"ISO2002" flagged | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+known: DN1 AS TS1 OCCURS | MF:21 accepted | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+known: DN1 AS TS1 OCCURS | MF:22 accepted | the grammar takes OCCURS only with a size or ANY, as format 3 of the OCCURS clause draws it (HRLHLHPDF333IMG), which the type specifier names for arrays (GUID-40C97453); this drawing makes the integer optional, which no text of the page explains
+---
+data-name AS type-specifier
+  [ OCCURS [ integer ] ... ] ...
+  <NET JVM: [ OCCURS [ ANY ] ... ] ...>

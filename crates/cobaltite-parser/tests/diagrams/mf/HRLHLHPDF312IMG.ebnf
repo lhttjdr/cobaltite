@@ -1,6 +1,7 @@
 id: HRLHLHPDF312IMG
 page: HRLHLHPDF405 BLOCK CONTAINS 句
-versions: 5.0-11.0
+versions: 3.0 5.0-11.0
+image: 3.0 | lrpdf312
 place: file-description
 ---
 BLOCK [ CONTAINS ] [ integer-1 TO ] integer-2 { RECORDS | CHARACTERS }

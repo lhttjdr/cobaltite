@@ -1,0 +1,25 @@
+id: GUID-FCE41781-4391-4E69-A843-9CAEAB3A368E
+page: GUID-44DDA603-8D32-4332-8327-A612403219CC クラス, class-header
+versions: 3.0-11.0
+place: source
+icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX03, the CLASS-ID paragraph of the COBOL language reference
+template: {}
+template: END CLASS.
+note: the page (managed COBOL reference) has no line of icons. The drawing ends with a period. The ellipsis of attribute-clause is drawn outside its brackets.
+known: CLASS-ID TN1 STATIC . | FLAG"ISO2002" not flagged | boxed NET JVM in the CLASS-ID paragraph of the COBOL language reference (CLASSIDID2010IMG of HRLHLHPDFX03), which FLAG"ISO2002" reports; this page draws no box
+known: CLASS-ID TN1 ATTRIBUTE ATT1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the CLASS-ID paragraph of the COBOL language reference (CLASSIDID2010IMG of HRLHLHPDFX03), which FLAG"ISO2002" reports; this page draws no box
+known: CLASS-ID TN1 USING T1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the CLASS-ID paragraph of the COBOL language reference (CLASSIDID2010IMG of HRLHLHPDFX03), which FLAG"ISO2002" reports; this page draws no box
+known: CLASS-ID TN1 SERIALIZABLE . | FLAG"ISO2002" not flagged | not in the CLASS-ID paragraph of the COBOL language reference (CLASSIDID2010IMG of HRLHLHPDFX03, ISO2002 MF), only in this managed one, so FLAG"ISO2002" reports it; this page draws no box
+---
+CLASS-ID type-name
+  [ { ABSTRACT | FINAL } ]
+  [ STATIC ]
+  [ PARTIAL ]
+  [ SHARING PARENT ]
+  [ access-modifier ]
+  [ INHERITS type-specifier-1 ]
+  [ IMPLEMENTS type-specifier-2 ... ]
+  [ attribute-clause ] ...
+  [ generic-using-phrase ]
+  [ SERIALIZABLE ]
+  "."

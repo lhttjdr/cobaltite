@@ -11,21 +11,29 @@
 mod channels;
 mod commands;
 mod control;
+mod documents;
 pub mod eib;
+mod spool;
 mod storage;
 mod store;
 mod tasks;
 mod terminal;
 mod time;
+mod web;
 
 pub use channels::{Channels, Container, Containers, Passed};
 pub use commands::{by_default, Commands, IGNORED};
+pub use documents::Docs;
 pub use control::{Control, Exit, Handle, Handles, Handling, Label, Raise, ANY_KEY};
+pub use spool::Spools;
 pub use storage::Storage;
 pub use store::{Store, Stores};
 pub use tasks::{Started, Starts, Task, Tasks};
 pub use terminal::Terminal;
 pub use time::{checked, Times};
+pub use web::Webs;
+
+use channels::is_container_name;
 
 use std::collections::HashSet;
 use std::io::Write;
@@ -55,6 +63,9 @@ pub struct State {
     pub unknown: Vec<&'static str>,
     pub starts: Starts,
     pub areas: storage::Areas,
+    pub spool: spool::Spool,
+    pub documents: documents::Documents,
+    pub web: web::Web,
 }
 
 impl State {

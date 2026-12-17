@@ -1281,7 +1281,7 @@ impl Dialect {
         let all_words = Words::of(tree.into_iter().chain(apart));
         let syntax = this.objections(uses).into_iter().map(|u| {
             let word = all_words.starting_with(&u.first);
-            let text = this.explain(u, &word);
+            let text = this.explain(&u.mark, word.text());
             (word, text)
         });
         let devices = tree.map(device_mnemonic_names).unwrap_or_default();
@@ -1398,6 +1398,10 @@ impl Dialect {
         let write_flag = flag.filter(|f| *f == "VSC2");
         let level = this.word_directives.vsc2.unwrap_or(4);
         let writes = tree.filter(|_| write_flag.is_some()).map(|t| by_write_formats(t, write_flag.unwrap_or_default(), level)).unwrap_or_default().into_iter().filter_map(|(token, what)| {
+            // VS COBOL II has format 3, and so INVALID KEY.
+            if what.starts_with("INVALID KEY") {
+                return None;
+            }
             let word = all_words.starting_with(&token);
             let flag = write_flag.unwrap_or_default();
             let severity = this.word_directives.flag_as.unwrap_or('S');
@@ -1453,6 +1457,18 @@ impl Dialect {
         syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(occurs).chain(iconed).chain(std_iconed).collect()
     }
 
+    /// What this dialect does not have of the syntax without text in a source without any token
+    /// ([`cobaltite_core::parse::Parse::unplaced_dialect_uses`]): an empty compilation group, which
+    /// only ISO2002 and MF have (HRLHLHPDF101). There is no word to put it on.
+    pub fn check_unplaced(&self, marks: &[Rc<DialectMark>], tree: Option<&Rc<Tree>>) -> Vec<String> {
+        let mut directives = Vec::new();
+        if let Some(t) = tree {
+            directives_in(t, &mut directives);
+        }
+        let this = self.with_directives(directives);
+        marks.iter().filter(|m| !this.allows(m)).map(|m| format!("The source is empty. {}", this.explain(m, "").trim_start_matches(": "))).collect()
+    }
+
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
     /// the rules: as with `-freserved-words` and `-fnot-reserved`, measured with cobc 3.2.
     /// What directives change is not taken into account.
@@ -1462,8 +1478,7 @@ impl Dialect {
     }
 
     /// What to say about an objection, to what starts with this word.
-    fn explain(&self, u: &DialectUse, word: &TokenRef) -> String {
-        let (mark, word) = (&u.mark, word.text());
+    fn explain(&self, mark: &DialectMark, word: &str) -> String {
         let rule = words(&mark.rule);
         let terms: Vec<Term> = mark.dialects.iter().filter_map(|d| Term::new(d)).collect();
         // Is it flagged?
@@ -2230,8 +2245,11 @@ fn by_box_icons(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'sta
     found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { &["ISO2002", "MF"][..] } else { &["MF"][..] })));
     // GUID-53ED6D97 (CALL): procedure-pointer-1 MF COB370.
     found.extend(procedure_pointer_calls(tree).into_iter().map(|(t, what)| (t, what, &["MF", "COB370"][..])));
-    // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF.
-    found.extend(by_write_formats(tree, "VSC2", 4).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
+    // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF; the format, and so
+    // INVALID KEY, OSVS VSC2 MF (the icons of HRLHLHPDFC0E before format 3).
+    found.extend(by_write_formats(tree, "VSC2", 4).into_iter().map(|(t, what)| {
+        (t, what, if what.starts_with("INVALID KEY") { &["OSVS", "VSC2", "MF"][..] } else { &["MF"][..] })
+    }));
     // HRLHLHPDF801IMG (ACCEPT format 1), HRLHLHPDF80D: a function name in place of a mnemonic name
     // OSVS VSC2 MF.
     found.extend(function_names_for_mnemonics(tree).into_iter().map(|(t, what)| (t, what, &["OSVS", "VSC2", "MF"][..])));
@@ -2637,7 +2655,9 @@ fn procedure_pointer_calls(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
 /// COBOL II does not have; format 4, of relative and indexed files, has them in VS COBOL II
 /// (HRLHLHPDFC33IMG and HRLHLHPDFC34IMG of Enterprise Developer 11.0). The grammar takes both
 /// for format 4. The versions 1 and 2 of VS COBOL II lack NOT INVALID KEY in either format, and
-/// the first one lacks a bare END-WRITE too, which the marks of the grammar tell.
+/// the first one lacks a bare END-WRITE too, which the marks of the grammar tell. A WRITE is of
+/// format 3 only with INVALID KEY or NOT INVALID KEY; INVALID KEY itself is returned too, for
+/// the dialects of `FLAG` which have no format 3 (its icons are OSVS VSC2 MF).
 fn by_write_formats(tree: &Rc<Tree>, flag: &str, level: u8) -> Vec<(TokenRef, &'static str)> {
     if flag != "VSC2" || level < 3 {
         return Vec::new();
@@ -2727,12 +2747,18 @@ fn by_write_formats(tree: &Rc<Tree>, flag: &str, level: u8) -> Vec<(TokenRef, &'
                 continue;
             }
         }
-        let not_invalid = children.iter().find(|c| c.is_node_named("notInvalidKey")).and_then(|n| n.start_token());
-        if let Some(token) = not_invalid {
-            found.push((token, "NOT INVALID KEY of a WRITE to a sequential file"));
+        let invalid = children.iter().find(|c| c.is_node_named("invalidKey")).and_then(|n| n.start_token());
+        if let Some(token) = &invalid {
+            found.push((token.clone(), "INVALID KEY of a WRITE to a sequential file"));
         }
+        let not_invalid = children.iter().find(|c| c.is_node_named("notInvalidKey")).and_then(|n| n.start_token());
+        if let Some(token) = &not_invalid {
+            found.push((token.clone(), "NOT INVALID KEY of a WRITE to a sequential file"));
+        }
+        // A bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), which draws it with no box:
+        // only with INVALID KEY is the WRITE of format 3.
         let end = children.iter().find(|c| c.is_node_named("end")).and_then(|e| e.start_token());
-        if let Some(token) = end {
+        if let Some(token) = end.filter(|_| invalid.is_some() || not_invalid.is_some()) {
             if token.text().eq_ignore_ascii_case("END-WRITE") {
                 found.push((token, "END-WRITE of a WRITE to a sequential file"));
             }

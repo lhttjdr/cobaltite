@@ -1,0 +1,8 @@
+id: HRLHLHPDF712IMG
+page: HRLHLHPDF70E DISPLAY-OF
+versions: 4.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ISO2002 ENT MF | the line of icons of HRLHLHPDF70E
+---
+FUNCTION DISPLAY-OF "(" argument-1 [ argument-2 ] ")"

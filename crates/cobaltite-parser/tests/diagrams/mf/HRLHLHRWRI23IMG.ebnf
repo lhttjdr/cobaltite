@@ -24,15 +24,15 @@ known: PROCEDURE DIVISION . | FLAG"ANS85" flagged | an empty procedure division 
 known: PROCEDURE DIVISION . | FLAG"ISO2002" flagged | HRLHLHPDF601IMG, the page of the procedure division, has ISO2002 in the same box
 known: PROCEDURE DIVISION . DECLARATIVES . PN1 SECTION . USE AFTER STANDARD ERROR PROCEDURE ON FN1 . END DECLARATIVES . | FLAG"ANS85" flagged | nothing follows END DECLARATIVES, so there is no word to mark; HRLHLHPDF601IMG has ISO2002 in the box
 known: PROCEDURE DIVISION . DECLARATIVES . PN1 SECTION . USE AFTER STANDARD ERROR PROCEDURE ON FN1 . END DECLARATIVES . | FLAG"ISO2002" flagged | nothing follows END DECLARATIVES, so there is no word to mark; HRLHLHPDF601IMG has ISO2002 in the box
-known: PROCEDURE DIVISION . DISPLAY "S1". | FLAG"ISO2002" flagged | HRLHLHPDF601IMG, the page of the procedure division, has ISO2002 in the same box
+known: PROCEDURE DIVISION . DISPLAY "S1" . | FLAG"ISO2002" flagged | HRLHLHPDF601IMG, the page of the procedure division, has ISO2002 in the same box
 known: PROCEDURE DIVISION . PN1 . | FLAG"ANS85" flagged | a procedure division of paragraphs alone is format 2 of HRLHLHPDF601IMG, of the standard
 known: PROCEDURE DIVISION . PN1 . | FLAG"ISO2002" flagged | HRLHLHPDF601IMG, the page of the procedure division, has ISO2002 in the same box
-known: PROCEDURE DIVISION . PN1 . DISPLAY "S1". | FLAG"ANS85" flagged | a procedure division of paragraphs alone is format 2 of HRLHLHPDF601IMG, of the standard
-known: PROCEDURE DIVISION . PN1 . DISPLAY "S1". | FLAG"ISO2002" flagged | HRLHLHPDF601IMG, the page of the procedure division, has ISO2002 in the same box
+known: PROCEDURE DIVISION . PN1 . DISPLAY "S1" . | FLAG"ANS85" flagged | a procedure division of paragraphs alone is format 2 of HRLHLHPDF601IMG, of the standard
+known: PROCEDURE DIVISION . PN1 . DISPLAY "S1" . | FLAG"ISO2002" flagged | HRLHLHPDF601IMG, the page of the procedure division, has ISO2002 in the same box
 known: PROCEDURE DIVISION . | FLAG"ANS74" flagged | an empty procedure division has no word to mark
 known: PROCEDURE DIVISION . DECLARATIVES . PN1 SECTION . USE AFTER STANDARD ERROR PROCEDURE ON FN1 . END DECLARATIVES . | FLAG"ANS74" flagged | nothing follows END DECLARATIVES, so there is no word to mark
 known: PROCEDURE DIVISION . PN1 . | FLAG"ANS74" flagged | a procedure division of paragraphs alone is format 2 of HRLHLHPDF601IMG, of the standard of 1974
-known: PROCEDURE DIVISION . PN1 . DISPLAY "S1". | FLAG"ANS74" flagged | a procedure division of paragraphs alone is format 2 of HRLHLHPDF601IMG, of the standard of 1974
+known: PROCEDURE DIVISION . PN1 . DISPLAY "S1" . | FLAG"ANS74" flagged | a procedure division of paragraphs alone is format 2 of HRLHLHPDF601IMG, of the standard of 1974
 ---
 PROCEDURE DIVISION "."
   [ DECLARATIVES "."

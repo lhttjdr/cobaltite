@@ -1,0 +1,34 @@
+id: HRLHLHDMSO10IMG
+page: HRLHLHDMSO01U914 OPEN LOCKING 文 (Microsoft COBOL V2.0)
+versions: 3.0-11.0
+place: source
+icons: MF | the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL, with the MS directive, which no dialect of FLAG has
+template: $SET MS"2"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD.
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {} INPUT FN1.
+template: STOP RUN.
+note: LOCKING needs the MS directive (HRLHLHDMSO01U914). The drawing has neither the open mode nor the file name, and the text names NO LOCKING, which it does not draw; the grammar puts LOCKING after OPEN, before the open mode, so the template adds INPUT FN1. FN1 is a relative file, as a sequential file takes only EXCLUSIVE (general rules). The page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL V1.0 and V2.0, with the MS directive.
+known: OPEN | FLAG"ANS74" flagged | without LOCKING this is the OPEN statement of the COBOL language reference, which no dialect of FLAG reports; only LOCKING is of the chapter (HRLHLHDMSO01U914)
+known: OPEN | FLAG"ANS85" flagged | without LOCKING this is the OPEN statement of the COBOL language reference, which no dialect of FLAG reports; only LOCKING is of the chapter (HRLHLHDMSO01U914)
+known: OPEN | FLAG"COBOL370" flagged | without LOCKING this is the OPEN statement of the COBOL language reference, which no dialect of FLAG reports; only LOCKING is of the chapter (HRLHLHDMSO01U914)
+known: OPEN | FLAG"OS390" flagged | without LOCKING this is the OPEN statement of the COBOL language reference, which no dialect of FLAG reports; only LOCKING is of the chapter (HRLHLHDMSO01U914)
+known: OPEN | FLAG"ENTCOBOL" flagged | without LOCKING this is the OPEN statement of the COBOL language reference, which no dialect of FLAG reports; only LOCKING is of the chapter (HRLHLHDMSO01U914)
+known: OPEN | FLAG"ISO2002" flagged | without LOCKING this is the OPEN statement of the COBOL language reference, which no dialect of FLAG reports; only LOCKING is of the chapter (HRLHLHDMSO01U914)
+---
+OPEN [ LOCKING [ IS ] { EXCLUSIVE | MANUAL | AUTOMATIC } ] ...

@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 
+use cobaltite_runtime::objects::{self as library, Host as _, Left, Library, Text, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT};
 use cobaltite_runtime::statements;
 
 use crate::meta::UnitMeta;
@@ -30,6 +31,8 @@ struct Instance {
     is_class: bool,
     /// "finalize" destroyed it.
     is_gone: bool,
+    /// What an object of the class library which is not written in COBOL holds.
+    library: Option<Library>,
 }
 
 #[derive(Default)]
@@ -45,27 +48,18 @@ pub(crate) struct Objects {
     initialized: Vec<usize>,
 }
 
-/// An argument of INVOKE, as the program gives it: where the item is, its name, and whether it
-/// is an object reference.
+/// An argument of INVOKE, as the program gives it: where the item is, its name, and what it is,
+/// in bits of `SHAPE_*` of the class library.
 #[repr(C)]
 pub struct Arg {
     ptr: *mut u8,
     len: u64,
     name: u32,
-    is_object: u32,
+    shape: u32,
 }
 
-/// What is after RETURNING of INVOKE, as far as the methods of the class library ask for it.
-pub const GIVES_NOTHING: u32 = 0;
-pub const GIVES_OBJECT: u32 = 1;
-/// An unsigned binary item of one byte without decimals, for true or false.
-pub const GIVES_BOOLEAN: u32 = 2;
-/// A signed binary item of four bytes without decimals, big-endian and little-endian.
-pub const GIVES_INTEGER: u32 = 3;
-pub const GIVES_LITTLE_INTEGER: u32 = 4;
-pub const GIVES_OTHER: u32 = 5;
-
-/// What is after RETURNING.
+/// What is after RETURNING of INVOKE: where the item is, null without RETURNING, and what it is,
+/// in bits of `SHAPE_*` of the class library.
 struct Given {
     ptr: *mut u8,
     len: u64,
@@ -88,29 +82,6 @@ fn put(ptr: *mut u8, len: u64, object: Option<usize>) {
     unsafe { std::ptr::copy_nonoverlapping(n[8 - len..].as_ptr(), ptr, len) };
 }
 
-/// The instance methods of Base, and those of Behavior, as `OF_BASE` and `OF_BEHAVIOR` of the
-/// interpreter.
-const OF_BASE: &[&str] = &[
-    "addSpy", "addSpyCallback", "basicCopy", "becomes", "class", "className", "CompatibilityError", "connect", "connectTo",
-    "containsCharacters", "containsDBCSCharacters", "copy", "copyContents", "dealloc", "deepCopy", "deepfinalize",
-    "deepfinalizeWithDepth", "defineInSocket", "description", "disconnectSignal", "dispatchEvent", "display", "displayRecursion",
-    "doEvent", "doIdleProcessing", "duplicatesNotOK", "duplicatesOK", "equal", "finalize", "getSignalHandlers", "getTraceLevel",
-    "hash", "isBitmap", "isClass", "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDBCSEnvironment", "isDesktop",
-    "isIcon", "isInputSignal", "isMenu", "isMenubar", "isMenuParent", "isMetaClass", "isOutputSignal", "isPopUp", "isPrinter",
-    "isProcessItem", "isSequenced", "isSubMenu", "isTypeOf", "isWindow", "makeComponent", "malloc", "prepareToBeSaved",
-    "raiseExceptionWithTextCollection", "readyForApplicationStart", "reallydeepfinalize", "registerBaseMessageFile",
-    "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
-    "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
-];
-/// The methods of the NilObject, as `OF_NIL` of the interpreter.
-const OF_NIL: &[&str] = &["asParameter", "copy", "deepCopy", "display", "equal", "finalize", "getAddress", "new", "shallowCopy", "storingObjects"];
-const OF_BEHAVIOR: &[&str] = &[
-    "allClasses", "allInstances", "allmethods", "baseClass", "basicnew", "description", "getFileName", "GetNumberOfObjects",
-    "handlefromfilename", "handlefromfilenameAndClassName", "immediatesubclasses", "implements", "initializeClass",
-    "initializeClassExtension", "isClass", "isimmediatesubclass", "isMetaClass", "isSubclass", "Name", "new", "newIndexedInstance",
-    "respondsTo", "superclass",
-];
-
 impl Ctx {
     fn unit(&self, id: usize) -> &UnitMeta {
         &self.meta.programs[id].unit
@@ -129,17 +100,21 @@ impl Ctx {
 
     /// A class, and those it inherits from, as `hierarchy` of the interpreter.
     fn hierarchy(&mut self, class: usize) -> Vec<usize> {
+        self.hierarchy_of(class).unwrap_or_else(|text| self.fail(&text))
+    }
+
+    fn hierarchy_of(&self, class: usize) -> Result<Vec<usize>, String> {
         let mut out = vec![class];
         loop {
             let last = out[out.len() - 1];
-            let UnitMeta::Class { name, parent, .. } = self.unit(last).clone() else { unreachable!("it is a class") };
+            let UnitMeta::Class { name, parent, .. } = self.unit(last) else { unreachable!("it is a class") };
             if parent == ROOT || parent == BASE || parent.is_empty() {
-                return out;
+                return Ok(out);
             }
-            match self.class(&parent) {
-                Some(c) if out.contains(&c) => self.fail(&format!("the class {name} inherits from itself")),
+            match self.class(parent) {
+                Some(c) if out.contains(&c) => return Err(format!("the class {name} inherits from itself")),
                 Some(c) => out.push(c),
-                None => self.fail(&format!("the class {name} inherits from {parent}, which is not a class of this run: classes of Java are not executed")),
+                None => return Err(format!("the class {name} inherits from {parent}, which is not a class of this run: classes of Java are not executed")),
             }
         }
     }
@@ -158,14 +133,15 @@ impl Ctx {
 
     /// The object which an object reference refers to.
     unsafe fn object_in(&mut self, ptr: *const u8, len: u64, name: u32) -> Option<usize> {
+        self.object_at(ptr, len, name).unwrap_or_else(|text| self.fail(&text))
+    }
+
+    unsafe fn object_at(&self, ptr: *const u8, len: u64, name: u32) -> Result<Option<usize>, String> {
         let n = bytes(ptr, len).iter().fold(0u64, |n, b| n << 8 | *b as u64);
         match usize::try_from(n) {
-            Ok(0) => None,
-            Ok(n) if n <= self.objects.all.len() => Some(n - 1),
-            _ => {
-                let text = format!("{} does not refer to an object", self.text(name));
-                self.fail(&text)
-            }
+            Ok(0) => Ok(None),
+            Ok(n) if n <= self.objects.all.len() => Ok(Some(n - 1)),
+            _ => Err(format!("{} does not refer to an object", self.text(name))),
         }
     }
 
@@ -222,7 +198,7 @@ impl Ctx {
 
     fn new_object(&mut self, class: usize) -> usize {
         let (areas, data) = self.data_of(class, &UnitMeta::Object);
-        self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false });
+        self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false, library: None });
         self.objects.all.len() - 1
     }
 
@@ -233,7 +209,7 @@ impl Ctx {
             return o;
         }
         let (areas, data) = self.data_of(class, &UnitMeta::Factory);
-        self.objects.all.push(Instance { class: Some(class), areas, data, is_class: true, is_gone: false });
+        self.objects.all.push(Instance { class: Some(class), areas, data, is_class: true, is_gone: false, library: None });
         let object = self.objects.all.len() - 1;
         self.objects.class_objects.insert(class, object);
         object
@@ -253,6 +229,10 @@ impl Ctx {
     /// itself or in a class extension of it which a CALL registered, as `method_by_name` of the
     /// interpreter.
     fn method_by_name(&mut self, classes: &[usize], is_class: bool, name: &str) -> Option<usize> {
+        self.method_named(classes, is_class, name).unwrap_or_else(|text| self.fail(&text))
+    }
+
+    fn method_named(&self, classes: &[usize], is_class: bool, name: &str) -> Result<Option<usize>, String> {
         for &k in classes {
             let found: Vec<usize> = (0..self.meta.programs.len())
                 .filter(|&id| match self.unit(id) {
@@ -265,14 +245,13 @@ impl Ctx {
                 .collect();
             match found.as_slice() {
                 [] => {}
-                [one] => return Some(*one),
+                [one] => return Ok(Some(*one)),
                 [..] => {
-                    let text = format!("not supported: {name:?} to {}, which it has more than once with its class extensions, as the manual does not tell which is executed", self.class_name(k));
-                    self.fail(&text);
+                    return Err(format!("not supported: {name:?} to {}, which it has more than once with its class extensions, as the manual does not tell which is executed", self.class_name(k)));
                 }
             }
         }
-        None
+        Ok(None)
     }
 
     /// The class which a class extension extends, if it is one and the class is in the run.
@@ -302,7 +281,8 @@ impl Ctx {
             (TO_CLASS, _, _, c) => {
                 let c = self.text(c).to_string();
                 let Some(class) = self.class(&c) else {
-                    self.fail(&format!("not supported in a compiled program yet: {name:?} to {c}, a class of the class library"));
+                    let left = library::to_library_class(&mut Call { ctx: self, program, given }, &c, arguments, name);
+                    return self.left(left, name);
                 };
                 if let UnitMeta::Class { extends: Some(e), .. } = self.unit(class).clone() {
                     self.fail(&format!("{name:?} is sent to the class extension {c}, which gets no messages: its methods are those of {e} (17.3)"));
@@ -312,12 +292,16 @@ impl Ctx {
             (TO_OBJECT, ptr, len, place) => {
                 // "A null object handle is always taken to refer to the NilObject" (10.6.1).
                 let Some(object) = self.object_in(ptr, len, place) else {
-                    self.to_nil(arguments, given, name);
-                    return DONE;
+                    let done = library::to_nil(&mut Call { ctx: self, program, given }, arguments, name);
+                    return self.left(done.map(|_| None), name);
                 };
                 if self.objects.all[object].is_gone {
                     let text = format!("a method is invoked on {}, which refers to an object which \"finalize\" destroyed", self.text(place));
                     self.fail(&text);
+                }
+                if self.objects.all[object].library.is_some() {
+                    let left = library::to_library(&mut Call { ctx: self, program, given }, object, arguments, name);
+                    return self.left(left, name);
                 }
                 let class = self.objects.all[object].class.expect("objects of Micro Focus have a class");
                 (object, self.hierarchy(class))
@@ -361,7 +345,7 @@ impl Ctx {
             self.fail(&format!("not supported: {name:?} to {what} {class_name}, which has no method of this name and does not inherit from Base"));
         }
         let of_library = |all: &[&'static str]| all.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
-        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)) {
+        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)) {
             self.of_library(program, m, object, arguments, given);
             return DONE;
         }
@@ -372,7 +356,7 @@ impl Ctx {
         if let UnitMeta::Method { returns: true, .. } | UnitMeta::Method { has_parameters: true, .. } = self.unit(own) {
             self.fail(&format!("not supported: \"doesNotUnderstand\" of {class_name} with parameters or RETURNING, as the manual does not tell what it gets"));
         }
-        if given.shape != GIVES_NOTHING {
+        if !given.ptr.is_null() {
             let text = format!(
                 "not supported: {name:?}, which {what} {class_name} does not understand, with {} after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"",
                 self.text(given.name)
@@ -383,39 +367,24 @@ impl Ctx {
         (self.enter_method(own, object, given) + self.meta.programs.len()) as i32
     }
 
-    /// A message to the NilObject, as `to_nil` of the interpreter.
-    unsafe fn to_nil(&mut self, arguments: &[Arg], given: &Given, name: &str) {
-        let method = OF_NIL.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
-        match method {
-            Some("equal") => {
-                let [other] = arguments else { self.fail("the method \"equal\" has one parameter") };
-                if other.is_object == 0 {
-                    let text = format!("the method \"equal\" compares with an object, but {} is not an object reference", self.text(other.name));
-                    self.fail(&text);
-                }
-                let is_null = self.object_in(other.ptr, other.len, other.name).is_none();
-                self.give_boolean("equal", given, is_null, "PIC 99 COMP-5");
-            }
-            Some("shallowCopy") => {
-                if !arguments.is_empty() {
-                    self.fail("the method \"shallowCopy\" has no parameters, but INVOKE has USING");
-                }
-                self.give_object("shallowCopy", given, None);
-            }
-            Some("storingObjects") => self.fail("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back"),
-            Some(m) => self.fail(&format!("not supported: {m:?} of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left")),
-            None if OF_BASE.iter().chain(OF_BEHAVIOR).any(|m| m.eq_ignore_ascii_case(name)) => self.fail(&format!(
-                "not supported: {name:?} to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior"
-            )),
-            None => self.fail(&format!("the NilObject, which a null object reference refers to, does not understand {name:?}, so Base stops the run")),
-        }
+    /// What a method of the class library did: what it leaves to the program, methods which
+    /// execute methods written in COBOL, is not done in a compiled program yet.
+    fn left(&mut self, left: Result<Option<Left>, String>, name: &str) -> i32 {
+        let what = match left {
+            Ok(None) => return DONE,
+            Err(text) => self.fail(&text),
+            Ok(Some(Left::Callbacks { .. } | Left::Callback)) => "a Callback or entryCallback",
+            Ok(Some(Left::ExceptionManager)) => "the ExceptionManager",
+            Ok(Some(Left::Sorted)) => "a SortedCollection",
+        };
+        self.fail(&format!("not supported in a compiled program yet: {name:?} to {what} of the class library, which executes methods written in COBOL"))
     }
 
     /// Before a method is called, as `enter_by_name` of the interpreter: it is the method of
     /// the object until it comes back.
     fn enter_method(&mut self, id: usize, object: usize, given: &Given) -> usize {
         let UnitMeta::Method { name, returns, .. } = self.unit(id).clone() else { unreachable!("it is a method") };
-        match (given.shape == GIVES_NOTHING, returns) {
+        match (given.ptr.is_null(), returns) {
             (false, false) => {
                 let text = format!("the method {name:?} gives nothing back, but INVOKE has {} after RETURNING", self.text(given.name));
                 self.fail(&text);
@@ -441,58 +410,84 @@ impl Ctx {
             "new" => {
                 no_arguments(self, method);
                 let made = self.new_object(class);
-                self.give_object(method, given, Some(made));
+                self.give_object(program, method, given, Some(made));
             }
             "finalize" if !is_class => {
                 no_arguments(self, method);
                 self.objects.all[object].is_gone = true;
-                self.give_object(method, given, None);
+                self.give_object(program, method, given, None);
             }
             "class" if !is_class => {
                 no_arguments(self, method);
                 let made = self.class_object(class);
-                self.give_object(method, given, Some(made));
+                self.give_object(program, method, given, Some(made));
             }
             "copy" | "basicCopy" if !is_class => {
                 no_arguments(self, method);
                 let (areas, data) = (self.objects.all[object].areas.clone(), self.objects.all[object].data.clone());
-                self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false });
+                self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false, library: None });
                 let made = self.objects.all.len() - 1;
-                self.give_object(method, given, Some(made));
+                self.give_object(program, method, given, Some(made));
             }
             "equal" => {
                 let [other] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
-                if other.is_object == 0 {
+                if other.shape & SHAPE_OBJECT == 0 {
                     let text = format!("the method {method:?} compares with an object, but {} is not an object reference", self.text(other.name));
                     self.fail(&text);
                 }
                 let is_same = self.object_in(other.ptr, other.len, other.name) == Some(object);
-                self.give_boolean(method, given, is_same, "PIC 99 COMP-5");
+                self.give_boolean(program, method, given, is_same, "PIC 99 COMP-5");
             }
             "isClass" => {
                 no_arguments(self, method);
-                self.give_boolean(method, given, is_class, if is_class { "PIC 9 COMP-5" } else { "PIC 99 COMP-5" });
+                self.give_boolean(program, method, given, is_class, if is_class { "PIC 9 COMP-5" } else { "PIC 99 COMP-5" });
             }
             "initializeClass" if is_class => {
                 no_arguments(self, method);
-                if given.shape != GIVES_NOTHING {
+                if !given.ptr.is_null() {
                     let text = format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", self.text(given.name));
                     self.fail(&text);
                 }
             }
             "hash" => {
                 no_arguments(self, method);
-                self.give_integer(method, given, object as i32 + 1);
+                self.give_integer(program, method, given, object as i32 + 1);
             }
-            "respondsTo" if is_class => self.fail(&format!("not supported in a compiled program yet: {method:?}, which takes a CharacterArray")),
+            "respondsTo" if is_class => {
+                let [message] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
+                let characters = library::string_of(&*self, method, Text::CharacterArray, message).unwrap_or_else(|text| self.fail(&text));
+                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                let classes = self.hierarchy(class);
+                let is_library = |all: &[&str]| all.iter().any(|m| m.eq_ignore_ascii_case(&asked));
+                let responds = self.method_by_name(&classes, true, &asked).is_some() || is_library(OF_BEHAVIOR) || is_library(OF_BASE);
+                self.give_boolean(program, method, given, responds, "PIC 99 COMP-5");
+            }
+            "basicnew" => {
+                no_arguments(self, method);
+                let made = self.new_object(class);
+                self.give_object(program, method, given, Some(made));
+            }
+            // The name of the class, of Behavior for a class object (clbeha0i) and of Base for an
+            // object (clbase06), and the description of an object (clbase0j), as CharacterArrays.
+            "Name" => {
+                no_arguments(self, method);
+                let name = self.name_for_people(method, class);
+                self.give_characters(program, method, given, name);
+            }
             "className" | "description" if !is_class => {
                 no_arguments(self, method);
-                self.name_for_people(method, class);
-                self.fail(&format!("not supported in a compiled program yet: {method:?}, which gives a CharacterArray"));
+                let name = self.name_for_people(method, class);
+                let text = if method == "description" { format!("an instance of the class {name}") } else { name };
+                self.give_characters(program, method, given, text);
+            }
+            // The exception handlers are methods written in COBOL, which the ExceptionManager
+            // registers, as `raise_exception` of the interpreter.
+            "raiseException" | "raiseExceptionWithTextCollection" => {
+                self.fail(&format!("not supported in a compiled program yet: {method:?} of Base, which executes the exception handler, a method written in COBOL"));
             }
             "display" if !is_class => {
                 no_arguments(self, method);
-                if given.shape != GIVES_NOTHING {
+                if !given.ptr.is_null() {
                     let text = format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", self.text(given.name));
                     self.fail(&text);
                 }
@@ -502,7 +497,6 @@ impl Ctx {
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
                 let why = match method {
-                    "basicnew" | "Name" => ", whose page is not in the copies of the class library reference which are left",
                     "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
                     "description" => ", as the class library reference does not tell what it gives for a class object",
                     "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
@@ -513,40 +507,28 @@ impl Ctx {
         }
     }
 
-    fn give_boolean(&mut self, method: &str, given: &Given, value: bool, picture: &str) {
-        match given.shape {
-            GIVES_BOOLEAN => unsafe { *given.ptr = value as u8 },
-            GIVES_NOTHING => self.fail(&format!("the method {method:?} gives back {picture}, but INVOKE has no RETURNING")),
-            _ => {
-                let text = format!("the method {method:?} gives back {picture}, but {} is not described so", self.text(given.name));
-                self.fail(&text);
-            }
-        }
+    /// True or false, see `give_boolean` of the class library in cobaltite-runtime.
+    fn give_boolean(&mut self, program: usize, method: &str, given: &Given, value: bool, picture: &str) {
+        let done = Call { ctx: self, program, given }.give_boolean(method, value, picture);
+        done.unwrap_or_else(|text| self.fail(&text))
     }
 
-    fn give_object(&mut self, method: &str, given: &Given, object: Option<usize>) {
-        match given.shape {
-            GIVES_OBJECT => put(given.ptr, given.len, object),
-            GIVES_NOTHING => self.fail(&format!("the method {method:?} gives back an object reference, but INVOKE has no RETURNING")),
-            _ => {
-                let text = format!("the method {method:?} gives back an object reference, but {} is not one", self.text(given.name));
-                self.fail(&text);
-            }
-        }
+    /// An object reference, see `give_object` of the class library in cobaltite-runtime.
+    fn give_object(&mut self, program: usize, method: &str, given: &Given, object: Option<usize>) {
+        let done = Call { ctx: self, program, given }.give_object(method, object);
+        done.unwrap_or_else(|text| self.fail(&text))
     }
 
-    fn give_integer(&mut self, method: &str, given: &Given, value: i32) {
-        let bytes = match given.shape {
-            GIVES_INTEGER => value.to_be_bytes(),
-            GIVES_LITTLE_INTEGER => value.to_le_bytes(),
-            GIVES_NOTHING => self.fail(&format!("the method {method:?} gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING")),
-            _ => {
-                let text = format!("the method {method:?} gives back PIC S9(9) COMP-5, but {} is not described so", self.text(given.name));
-                self.fail(&text);
-            }
-        };
-        // SAFETY: the item has four bytes.
-        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), given.ptr, 4) };
+    /// A new CharacterArray with these characters.
+    fn give_characters(&mut self, program: usize, method: &str, given: &Given, text: String) {
+        let made = library::Make::new_library(self, Library::Characters(text.into_bytes(), Text::CharacterArray), false);
+        self.give_object(program, method, given, Some(made));
+    }
+
+    /// PIC S9(9) COMP-5, see `give_integer` of the class library in cobaltite-runtime.
+    fn give_integer(&mut self, program: usize, method: &str, given: &Given, value: i32) {
+        let done = Call { ctx: self, program, given }.give_integer(method, value);
+        done.unwrap_or_else(|text| self.fail(&text))
     }
 
     /// What "display" of the class library writes: where DISPLAY writes, without ending the line.
@@ -609,10 +591,10 @@ pub unsafe extern "C" fn cbl_set_object(ctx: &mut Ctx, to: *mut u8, to_len: u64,
 #[no_mangle]
 pub unsafe extern "C" fn cbl_set_class(ctx: &mut Ctx, to: *mut u8, to_len: u64, class: u32) {
     let name = ctx.text(class).to_string();
-    let Some(c) = ctx.class(&name) else {
-        ctx.fail(&format!("not supported in a compiled program yet: the class object of {name:?}, a class of the class library"));
+    let object = match ctx.class(&name) {
+        Some(c) => ctx.class_object(c),
+        None => library::class_object(ctx, &name).unwrap_or_else(|text| ctx.fail(&text)),
     };
-    let object = ctx.class_object(c);
     put(to, to_len, Some(object));
 }
 
@@ -627,7 +609,7 @@ pub unsafe extern "C" fn cbl_same(ctx: &mut Ctx, a: *const u8, a_len: u64, a_nam
 /// INVOKE in `program`: of the object at `target` with the name `target_name` for
 /// [`TO_OBJECT`], of the class whose name is the text `target_name` for [`TO_CLASS`], or of
 /// SUPER for [`TO_SUPER`]. The name of the method is at `method`. `given` is what is after
-/// RETURNING, with its shape, `GIVES_` and the like. Gives the method which the program
+/// RETURNING, null without RETURNING, with its shape, bits of `SHAPE_*`. Gives the method which the program
 /// calls with the arguments; that number and the number of programs to call it without them;
 /// a class and twice that number, whose PROCEDURE DIVISION the program executes and then the
 /// INVOKE again; or -1 if it was all done here.
@@ -703,4 +685,171 @@ pub unsafe extern "C" fn cbl_extension(ctx: &mut Ctx, name: *const u8, len: u64,
         ctx.objects.extensions.push(id);
     }
     true
+}
+
+/// [MF] The objects of a compiled program, as the class library in cobaltite-runtime reads them.
+impl library::Objects for Ctx {
+    type Arg = Arg;
+    type Error = String;
+
+    fn name_of(&self, argument: &Arg) -> String {
+        self.text(argument.name).to_string()
+    }
+
+    fn shape(&self, argument: &Arg) -> u32 {
+        argument.shape
+    }
+
+    fn bytes_of(&self, argument: &Arg) -> Result<Vec<u8>, String> {
+        // SAFETY: the program gives where the item is and its size.
+        Ok(unsafe { bytes(argument.ptr, argument.len) }.to_vec())
+    }
+
+    fn object_in(&self, argument: &Arg) -> Result<Option<usize>, String> {
+        // SAFETY: as above.
+        unsafe { self.object_at(argument.ptr, argument.len, argument.name) }
+    }
+
+    fn library(&self, object: usize) -> Option<&Library> {
+        self.objects.all[object].library.as_ref()
+    }
+
+    fn is_gone(&self, object: usize) -> bool {
+        self.objects.all[object].is_gone
+    }
+
+    fn is_class(&self, object: usize) -> bool {
+        self.objects.all[object].is_class
+    }
+
+    fn count(&self) -> usize {
+        self.objects.all.len()
+    }
+
+    fn own_method(&self, object: usize, name: &str) -> Result<Option<String>, String> {
+        let Some(class) = self.objects.all[object].class else { return Ok(None) };
+        let classes = self.hierarchy_of(class)?;
+        Ok(self.method_named(&classes, self.objects.all[object].is_class, name)?.map(|_| self.class_name(class)))
+    }
+
+    fn error_text(error: String) -> String {
+        error
+    }
+}
+
+impl library::Make for Ctx {
+    fn set_library(&mut self, object: usize, library: Library) {
+        self.objects.all[object].library = Some(library);
+    }
+
+    fn finalize(&mut self, object: usize) {
+        self.objects.all[object].is_gone = true;
+    }
+
+    fn new_library(&mut self, library: Library, is_class: bool) -> usize {
+        self.objects.all.push(Instance { class: None, areas: Vec::new(), data: Vec::new(), is_class, is_gone: false, library: Some(library) });
+        self.objects.all.len() - 1
+    }
+
+    fn forget(&mut self, element: usize) {
+        if element + 1 == self.objects.all.len() && matches!(self.objects.all[element].library, Some(Library::Value(..))) {
+            self.objects.all.pop();
+        }
+    }
+}
+
+/// [MF] An INVOKE of a method of the class library in cobaltite-runtime, in `program`.
+struct Call<'c, 'g> {
+    ctx: &'c mut Ctx,
+    program: usize,
+    given: &'g Given,
+}
+
+impl library::Objects for Call<'_, '_> {
+    type Arg = Arg;
+    type Error = String;
+
+    fn name_of(&self, argument: &Arg) -> String {
+        library::Objects::name_of(&*self.ctx, argument)
+    }
+
+    fn shape(&self, argument: &Arg) -> u32 {
+        library::Objects::shape(&*self.ctx, argument)
+    }
+
+    fn bytes_of(&self, argument: &Arg) -> Result<Vec<u8>, String> {
+        library::Objects::bytes_of(&*self.ctx, argument)
+    }
+
+    fn object_in(&self, argument: &Arg) -> Result<Option<usize>, String> {
+        library::Objects::object_in(&*self.ctx, argument)
+    }
+
+    fn library(&self, object: usize) -> Option<&Library> {
+        library::Objects::library(&*self.ctx, object)
+    }
+
+    fn is_gone(&self, object: usize) -> bool {
+        library::Objects::is_gone(&*self.ctx, object)
+    }
+
+    fn is_class(&self, object: usize) -> bool {
+        library::Objects::is_class(&*self.ctx, object)
+    }
+
+    fn count(&self) -> usize {
+        library::Objects::count(&*self.ctx)
+    }
+
+    fn own_method(&self, object: usize, name: &str) -> Result<Option<String>, String> {
+        library::Objects::own_method(&*self.ctx, object, name)
+    }
+
+    fn error_text(error: String) -> String {
+        error
+    }
+}
+
+impl library::Make for Call<'_, '_> {
+    fn set_library(&mut self, object: usize, library: Library) {
+        library::Make::set_library(&mut *self.ctx, object, library)
+    }
+
+    fn finalize(&mut self, object: usize) {
+        library::Make::finalize(&mut *self.ctx, object)
+    }
+
+    fn new_library(&mut self, library: Library, is_class: bool) -> usize {
+        library::Make::new_library(&mut *self.ctx, library, is_class)
+    }
+
+    fn forget(&mut self, element: usize) {
+        library::Make::forget(&mut *self.ctx, element)
+    }
+}
+
+impl library::Host for Call<'_, '_> {
+    fn returning(&self) -> Option<library::Given> {
+        match self.given.ptr.is_null() {
+            true => None,
+            false => Some(library::Given { name: self.ctx.text(self.given.name).to_string(), size: self.given.len as usize, shape: self.given.shape }),
+        }
+    }
+
+    fn put_returning(&mut self, bytes: &[u8]) -> Result<(), String> {
+        // SAFETY: the item has room for them, which the class library checked.
+        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), self.given.ptr, bytes.len()) };
+        Ok(())
+    }
+
+    fn put_null_address(&mut self) -> Result<(), String> {
+        // SAFETY: the item is the POINTER, whose size the program gives; null is zeros in it.
+        unsafe { std::ptr::write_bytes(self.given.ptr, 0, self.given.len as usize) };
+        Ok(())
+    }
+
+    fn write_out(&mut self, characters: &[u8]) -> Result<(), String> {
+        self.ctx.write_out(self.program, characters);
+        Ok(())
+    }
 }

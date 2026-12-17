@@ -3,6 +3,8 @@
 
 use cobaltite_ir::BlockId;
 
+use cobaltite_description::cics::exec::{Spools, Webs};
+
 use super::{Level, Tasks};
 use crate::{Machine, Result1};
 
@@ -13,6 +15,8 @@ impl Machine<'_> {
         if self.cics.eib.is_none() {
             return Ok(None);
         }
+        self.ends_web()?;
+        self.no_open_report("the end of the task")?;
         let Some(s) = self.next_started() else { return Ok(None) };
         let program = s.program;
         // All that the task had is gone.

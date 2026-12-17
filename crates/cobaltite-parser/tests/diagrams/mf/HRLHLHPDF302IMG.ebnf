@@ -1,0 +1,39 @@
+id: HRLHLHPDF302IMG
+page: HRLHLHPDF401 ファイル記述項の骨組み, 書き方 2 (行順編成ファイル)
+versions: 5.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC 9.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: 01 DN6 PIC X(8).
+template: 01 DN7 PIC X.
+template: 01 DN8 PIC X.
+template: 01 ID1 PIC X.
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS LINE SEQUENTIAL.
+icons: MF | the mark of HRLHLHPDF401 before format 2
+note: format 2 is that of line sequential files, so FN1 is one. The whole drawing is in a box with MF, and XOPEN drawn dashed, at its edge.
+note: the drawing has no period after the clauses; the entry ends with one before the record descriptions (HRLHLHPDF401), so it is written.
+note: the box of ANS85 in RECORD holds two lines, CONTAINS integer-3 CHARACTERS and IS VARYING IN SIZE, two choices (HRLHLHPDF304IMG draws their brace).
+note: the boxes of ANS85 on the brackets of LABEL are those of a part required in 1974.
+note: the ellipsis of VALUE OF is drawn after the brace of data-name-3 and literal-1.
+---
+<MF XOPEN: FD file-name-1
+  <ANS85: [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]>
+  [ [ IS ] THREAD-LOCAL ]
+  [ BLOCK [ CONTAINS ] [ integer-1 TO ] integer-2 { RECORDS | CHARACTERS } ]
+  [ RECORD { <ANS85: { [ CONTAINS ] integer-3 [ CHARACTERS ]
+                     | [ IS ] VARYING [ IN ] [ SIZE ] [ [ [ FROM ] integer-4 ] [ TO integer-5 ] [ CHARACTERS ] ] [ DEPENDING [ ON ] data-name-1 ] }>
+           | [ CONTAINS ] [ integer-6 TO ] integer-7 [ CHARACTERS ] } ]
+  <omit ANS85: [ LABEL { RECORD [ IS ] | RECORDS [ ARE ] } { STANDARD | OMITTED | <OSVS VSC2: { data-name-2 } ...> } ]>
+  [ VALUE OF { implementor-name-1 [ IS ] { data-name-3 | literal-1 } ...
+             | FILE-ID [ IS ] { data-name-6 | literal-3 } } ]
+  [ RECORDING [ MODE ] [ IS ] { F | V | FIXED | VARIABLE } ]
+  [ DATA { RECORD [ IS ] | RECORDS [ ARE ] } data-name-7 [ data-name-8 ] ... ]
+  [ CODE-SET [ IS ] alphabet-name [ FOR { identifier-1 } ... ] ]
+  "."
+  { record-description-entry } ... >

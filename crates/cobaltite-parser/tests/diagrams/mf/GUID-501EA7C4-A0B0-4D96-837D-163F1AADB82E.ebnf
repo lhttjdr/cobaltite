@@ -1,0 +1,8 @@
+id: GUID-501EA7C4-A0B0-4D96-837D-163F1AADB82E
+page: GUID-EE81BF4C-1152-4654-A509-77E0C90B0444 ALLOCATE 文
+versions: 3.0-11.0
+place: procedure
+template: {}.
+icons: ENT MF | the line of icons of GUID-EE81BF4C
+---
+ALLOCATE { arithmetic-expression-1 CHARACTERS | data-name-1 } [ INITIALIZED ] [ RETURNING data-name-2 ]

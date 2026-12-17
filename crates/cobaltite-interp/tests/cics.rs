@@ -556,6 +556,316 @@ fn entry_sequenced_files() {
     wrong("[cics]\n[[cics.files]]\nname = 'LOG'\nrelative = true\nrecord-length = 5\nrecords = [{ rba = 0, record = 'one  ' }]", "only an entry-sequenced file has rba");
 }
 
+/// SPOOLOPEN OUTPUT, SPOOLWRITE and SPOOLCLOSE (dfhp4_spoolopenoutput, dfhp4_spoolwrite,
+/// dfhp4_spoolclose of the API reference): what SPOOLCLOSE keeps goes to the standard output, and
+/// "In all other cases, the default disposition is KEEP"; LENGERR has "the difference between
+/// FLENGTH and RECORDLENGTH", NOTOPEN 8 is a report which is not open, INVREQ 16 is no USERID.
+/// An open report at SYNCPOINT, RETURN or the end of the task is refused, as SPOOLOPEN OUTPUT
+/// says CICS deletes it and SPOOLCLOSE that it keeps it. Enterprise Developer 11.0 supports
+/// SPOOLOPEN OUTPUT, SPOOLWRITE and SPOOLCLOSE (HRRHCAPIAS20, AS29, AS1V), and not SPOOLOPEN
+/// INPUT or SPOOLREAD (HRRHCAPIAS1Y, AS28).
+#[test]
+fn spool_reports() {
+    let data = format!("{DATA} 01 TK PIC X(8). 01 PTR POINTER.");
+    let run = |text: &str| outcome("[cics]", &program("P", &data, "", text));
+    let (out, result, _) = run("MOVE 'abcde' TO REC. CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*')}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('first line')}. CICS{SPOOLWRITE TOKEN(TK) FROM(REC) FLENGTH(3)}. CICS{SPOOLCLOSE TOKEN(TK)}.
+        CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') CLASS('B') RECORDLENGTH(4)}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('12345') RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{SPOOLCLOSE TOKEN(TK) DELETE}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('x') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{SPOOLOPEN OUTPUT TOKEN(TK) NODE('*') RESP(R) RESP2(R2)}. DISPLAY R R2.");
+    // What TOKEN holds is not said; here it counts.
+    let expected = "EXEC CICS SPOOLCLOSE TOKEN('SPOOL001')\n    to NODE('*') USERID('PRT1') CLASS('A')\n    'first line'\n    'abc'\n+00000022+00000001\n\
+        EXEC CICS SPOOLCLOSE TOKEN('SPOOL002') DELETE\n+00000019+00000008\n+00000016+00000016\n";
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    let fails = |text: &str, expected: &str| {
+        let error = run(text).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    let open = "CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*')}.";
+    fails(&format!("{open} CICS{{SYNCPOINT}}."), "not supported: SYNCPOINT while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} CICS{{RETURN}}."), "not supported: RETURN while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} GOBACK."), "not supported: the end of the task while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} {open}"), "not supported: a second report while 'SPOOL001' is open");
+    fails("CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') CLASS('+')}.", "not supported: CLASS('+')");
+    fails("CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') OUTDESCR(PTR)}.", "not supported: OUTDESCR");
+    refused("CICS{SPOOLOPEN INPUT TOKEN(TK) USERID('PRT1')}.", "not supported: EXEC CICS SPOOLOPEN");
+    refused("CICS{SPOOLREAD TOKEN(TK) INTO(REC)}.", "not supported: EXEC CICS SPOOLREAD");
+}
+
+/// A container of characters has the CCSID of its first PUT, FROMCCSID or "the CCSID of the
+/// region", and GET gives it in INTOCCSID or that of the region (PUT CONTAINER
+/// dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel). Which CCSIDs CICS converts
+/// between are those of "the z/OS conversion services" (dfhp3_dcprep), which the description does
+/// not have, so a conversion is refused. FROMCCSID implies CHAR, and with BIT is INVREQ 34;
+/// INTOCCSID of a BIT container is CCSIDERR 3, and CCSID of one is 0. Enterprise Developer 11.0
+/// fully supports FROMCCSID, INTOCCSID, CCSID and CONVERTST (HRRHCAPIAP0H, HRRHCAPIAG0F).
+#[test]
+fn ccsids_of_containers() {
+    let toml = "[cics]\nccsid = 37";
+    check(toml, "MOVE SPACES TO REC. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CCSID(R) INTOCCSID(37)}.
+        DISPLAY REC R. CICS{PUT CONTAINER('D') CHANNEL('X') FROM('xy') DATATYPE(DFHVALUE(CHAR))}. MOVE SPACES TO REC. CICS{GET CONTAINER('D') CHANNEL('X') INTO(REC) CCSID(R)}.
+        DISPLAY REC R. CICS{PUT CONTAINER('B') CHANNEL('X') FROM('z')}. CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) CCSID(R)}. DISPLAY R.
+        CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) INTOCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('E') CHANNEL('X') FROM('z') DATATYPE(DFHVALUE(BIT)) FROMCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "abc  +00000037\nxy   +00000037\n+00000000\n+00000123+00000003\n+00000016+00000034\n");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(1208)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC)}.",
+        "not supported: GET CONTAINER which converts from CCSID 1208 to 37");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('d') FROMCCSID(1208) APPEND}.",
+        "not supported: PUT CONTAINER which converts from CCSID 1208 to 37");
+    fails("[cics]", "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC)}.",
+        "the description of the input needs `ccsid` in `cics`, the CCSID of the region");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCODEPAGE('utf-8')}.", "not supported: FROMCODEPAGE");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('utf-8')}.", "not supported: INTOCODEPAGE");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CONVERTST(R)}.", "not supported: CONVERTST");
+}
+
+/// Documents, symbols and templates: DOCUMENT CREATE, INSERT, SET, RETRIEVE and DELETE of the API
+/// reference (dfhp4_documentcreate, dfhp4_documentinsert, dfhp4_documentset,
+/// dfhp4_documentretrieve, dfhp4_documentdelete), and "Embedded template commands", "Using
+/// symbols in document templates", "Symbols in HTML comments" and "Rules for specifying symbols
+/// and symbol lists" of the Application Programming Guide of CICS TS 5.3 (SC34-7403, chapters 40
+/// to 42). Enterprise Developer 11.0 fully supports the five (HRRHCAPIAD1C, AD1D, AD1E, AD1F, AD1G).
+#[test]
+fn documents() {
+    let toml = "[cics]\n[cics.templates]\n\
+        GREET = \"<!--#set var=WHO value='world'-->Hello, &WHO;! <!-- &WHO; --> <!--#echo var=WHO--> &NONE; <!--#echo var=NONE--><!--#include template=TAIL-->\"\n\
+        TAIL = ' (&WHO;)'\nLOOP = '<!--#include template=LOOP-->'\nODD = '<!--#exec cmd=x-->'\n";
+    let data = format!("{DATA} 01 DT PIC X(16). 01 D2 PIC X(16). 01 BUF PIC X(80).");
+    let show = "CICS{DOCUMENT RETRIEVE DOCTOKEN(DT) INTO(BUF) LENGTH(R) DATAONLY}. DISPLAY BUF(1:R).";
+    let run = |text: &str| outcome(toml, &program("P", &data, "", text));
+    let (out, result, _) = run(&format!(
+        "CICS{{DOCUMENT CREATE DOCTOKEN(DT) TEMPLATE('GREET')}}. {show}
+        CICS{{DOCUMENT CREATE DOCTOKEN(DT)}}. CICS{{DOCUMENT SET DOCTOKEN(DT) SYMBOL('WHO') VALUE('you+all%21') LENGTH(10)}}.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEMPLATE('GREET')}}. {show}
+        CICS{{DOCUMENT CREATE DOCTOKEN(DT) DELIMITER('!') SYMBOLLIST('COMPANY=BLOGGS & SON!ORDER=NUTS+BOLTS') LISTLENGTH(37) UNESCAPED}}.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) SYMBOL('ORDER')}}. CICS{{DOCUMENT INSERT DOCTOKEN(DT) SYMBOL('COMPANY')}}. {show}
+        CICS{{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2)}}. CICS{{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M1')}}.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('yz') LENGTH(2)}}. CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('1') LENGTH(1) AT('M1')}}.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('0') LENGTH(1) AT('TOP')}}. {show}
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M2')}}. CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('-') LENGTH(1) AT('M1') TO('M2')}}. {show}
+        CICS{{DOCUMENT CREATE DOCTOKEN(D2) FROMDOC(DT)}}. CICS{{DOCUMENT INSERT DOCTOKEN(D2) TEXT('!') LENGTH(1) AT('M1')}}.
+        MOVE D2 TO DT. {show}
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('M1') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('x') LENGTH(1) AT('M2') TO('M1') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('x') LENGTH(1) AT('NO') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) BOOKMARK('A B') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT RETRIEVE DOCTOKEN(DT) INTO(BUF) LENGTH(R) MAXLENGTH(3) DATAONLY RESP(R2)}}. DISPLAY R2 R BUF(1:3).
+        CICS{{DOCUMENT SET DOCTOKEN(DT) SYMBOL('A B') VALUE('x') LENGTH(1) RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT SET DOCTOKEN(DT) SYMBOLLIST('A=1') LENGTH(3) DELIMITER(' ') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT CREATE DOCTOKEN(D2) SYMBOLLIST('A=1') LISTLENGTH(3) DELIMITER(' ') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT CREATE DOCTOKEN(D2) TEMPLATE('LOOP') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT CREATE DOCTOKEN(D2) TEMPLATE('NONE') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT DELETE DOCTOKEN(DT)}}. CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('x') LENGTH(1) RESP(R) RESP2(R2)}}. DISPLAY R R2."
+    ));
+    let expected = "Hello, world! <!-- &WHO; --> world &NONE; <!--#echo var=NONE--> (world)\n\
+        Hello, you all!! <!-- &WHO; --> you all! &NONE; <!--#echo var=NONE--> (you all!)\nNUTS+BOLTSBLOGGS & SON\n0ab1yz\n0ab-\n0ab!-\n\
+        +00000014+00000000\n+00000016+00000000\n+00000013+00000005\n+00000016+00000002\n+00000022+000000050ab\n+00000116+00000000\n\
+        +00000016+00000008\n+00000013+00000008\n+00000117+00000000\n+00000013+00000003\n+00000013+00000001\n";
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    let fails = |text: &str, expected: &str| {
+        let error = run(text).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2)}. CICS{DOCUMENT RETRIEVE DOCTOKEN(DT) INTO(BUF) LENGTH(R)}.",
+        "not supported: DOCUMENT RETRIEVE without DATAONLY, as no page shows the tags");
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2) DOCSIZE(R)}.", "not supported: DOCSIZE");
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('ab') LENGTH(2) HOSTCODEPAGE('037')}.", "not supported: HOSTCODEPAGE");
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) SYMBOLLIST('A=1&B C=2') LISTLENGTH(9)}.", "not supported: the symbol \"B C\" which is not valid in a symbol list");
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT) TEMPLATE('ODD')}.", "not supported: the template command <!--#exec cmd=x-->");
+    fails("CICS{DOCUMENT CREATE DOCTOKEN(DT)}. CICS{DOCUMENT INSERT DOCTOKEN(DT) SYMBOL('NONE')}.", "not supported: SYMBOL('NONE') which has no value");
+}
+
+/// CICS web support, for CICS as an HTTP server, with the request in `cics.web`: WEB EXTRACT, READ,
+/// STARTBROWSE, READNEXT and ENDBROWSE of FORMFIELD, HTTPHEADER and QUERYPARM, RECEIVE, SEND,
+/// WRITE HTTPHEADER, RETRIEVE and PARSE URL of the Application Programming Reference of CICS TS 5.3
+/// (SC34-7402-00), and "IANA media types and character sets" of CICS TS 5.4 for the text media
+/// types. Enterprise Developer 11.0 fully supports all of their options (HRRHCAPIAW0A to AW0W, and HRRHCAPISE0I of EXTRACT WEB).
+#[test]
+fn web_support() {
+    let data = format!("{DATA} 01 V PIC X(20). 01 NM PIC X(20). 01 BUF PIC X(60). 01 MT PIC X(56). 01 CS PIC X(40). 01 SN PIC X(16).
+        01 DT PIC X(16). 01 D2 PIC X(16). 01 P POINTER. 01 HL PIC S9(8) COMP. 01 ML PIC S9(8) COMP. 01 PL PIC S9(8) COMP.
+        01 QL PIC S9(8) COMP. 01 VL PIC S9(8) COMP. 01 NL PIC S9(8) COMP. 01 PN PIC S9(8) COMP. 01 RT PIC S9(8) COMP.");
+    let run = |toml: &str, text: &str| {
+        let (out, result, _) = outcome(toml, &program("P", &data, "01 LV PIC X(20).", text));
+        (out, result)
+    };
+    let next = |what: &str, value: &str, n: usize| {
+        format!("PERFORM {n} TIMES MOVE 20 TO NL MOVE 40 TO VL CICS{{WEB READNEXT {what}(NM) NAMELENGTH(NL) VALUE({value}) VALUELENGTH(VL) RESP(R)}}
+            IF R = 20 DISPLAY R ELSE DISPLAY R ' ' NM(1:NL) '=' {value}(1:VL) END-IF END-PERFORM.")
+    };
+    let post = r#"[cics]
+[cics.web]
+method = "POST"
+path = "/app/order"
+query = "id=7&Name=J+Smith%21"
+version = "HTTP/1.1"
+scheme = "https"
+host = "shop.example.com"
+headers = [{ name = "Content-Type", value = "application/x-www-form-urlencoded; charset=ISO-8859-1" }, { name = "Accept", value = "text/html" }]
+body = "qty=2&item=nuts+%26+bolts"
+"#;
+    let text = format!(
+        "MOVE 20 TO HL. CICS{{WEB EXTRACT SCHEME(R) HOST(V) HOSTLENGTH(HL) HOSTTYPE(R2) PORTNUMBER(PN) REQUESTTYPE(RT)}}. DISPLAY R R2 PN RT ' ' V(1:HL).
+        MOVE 4 TO ML. MOVE 20 TO PL. MOVE 8 TO VL. MOVE 60 TO QL.
+        CICS{{EXTRACT WEB HTTPMETHOD(A) METHODLENGTH(ML) PATH(T) PATHLENGTH(PL) HTTPVERSION(B) VERSIONLEN(VL) QUERYSTRING(BUF) QUERYSTRLEN(QL)}}.
+        DISPLAY A ' ' T(1:PL) ' ' B(1:VL) ' ' BUF(1:QL).
+        MOVE 4 TO HL. MOVE 0 TO PL. CICS{{WEB EXTRACT HOST(V) HOSTLENGTH(HL) PATH(T) PATHLENGTH(PL) RESP(R) RESP2(R2)}}. DISPLAY R R2 HL ' ' V(1:HL).
+        MOVE 20 TO VL. CICS{{WEB READ FORMFIELD('ITEM') NAMELENGTH(4) VALUE(V) VALUELENGTH(VL)}}. DISPLAY V(1:VL).
+        MOVE 4 TO VL. CICS{{WEB READ FORMFIELD('item') NAMELENGTH(4) VALUE(V) VALUELENGTH(VL) RESP(R) RESP2(R2)}}. DISPLAY R R2 VL ' ' V(1:4).
+        CICS{{WEB READ FORMFIELD('none') NAMELENGTH(4) VALUE(V) VALUELENGTH(VL) RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{WEB READ FORMFIELD('qty') NAMELENGTH(3) SET(P) VALUELENGTH(VL)}}. SET ADDRESS OF LV TO P. DISPLAY LV(1:VL).
+        CICS{{WEB STARTBROWSE FORMFIELD('ITEM') NAMELENGTH(4)}}. {}
+        CICS{{WEB STARTBROWSE FORMFIELD RESP(R) RESP2(R2)}}. DISPLAY R R2. CICS{{WEB ENDBROWSE FORMFIELD}}.
+        CICS{{WEB ENDBROWSE FORMFIELD RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{WEB STARTBROWSE FORMFIELD}}. {} CICS{{WEB ENDBROWSE FORMFIELD}}.
+        MOVE 20 TO VL. CICS{{WEB READ QUERYPARM('name') NAMELENGTH(4) VALUE(V) VALUELENGTH(VL)}}. DISPLAY V(1:VL).
+        CICS{{WEB STARTBROWSE QUERYPARM}}. {} CICS{{WEB ENDBROWSE QUERYPARM}}.
+        MOVE 60 TO VL. CICS{{WEB READ HTTPHEADER('accept') NAMELENGTH(6) VALUE(BUF) VALUELENGTH(VL)}}. DISPLAY BUF(1:VL).
+        MOVE 4 TO VL. CICS{{WEB READ HTTPHEADER('Accept') NAMELENGTH(6) VALUE(BUF) VALUELENGTH(VL) RESP(R) RESP2(R2)}}. DISPLAY R R2 VL ' ' BUF(1:VL).
+        CICS{{WEB STARTBROWSE HTTPHEADER}}. {} CICS{{WEB ENDBROWSE HTTPHEADER}}.
+        CICS{{WEB RECEIVE INTO(BUF) LENGTH(L) MAXLENGTH(10) NOTRUNCATE TYPE(R2) MEDIATYPE(MT) BODYCHARSET(CS) RESP(R)}}.
+        DISPLAY R R2 ' ' BUF(1:L) '|' MT(1:33) '|' CS(1:10) '|'.
+        CICS{{WEB RECEIVE SET(P) LENGTH(L)}}. SET ADDRESS OF LV TO P. DISPLAY L ' ' LV(1:L).
+        CICS{{WEB RECEIVE INTO(BUF) LENGTH(L) MAXLENGTH(0) RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{WEB RECEIVE TOCONTAINER('C') RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{WEB WRITE HTTPHEADER('X-Order') NAMELENGTH(7) VALUE('42') VALUELENGTH(2)}}.
+        CICS{{WEB WRITE HTTPHEADER('X-Bad') NAMELENGTH(0) VALUE('42') VALUELENGTH(2) RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{WEB RETRIEVE DOCTOKEN(DT) RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{WEB SEND FROM('<p>ok</p>') FROMLENGTH(9) MEDIATYPE('text/html') STATUSCODE(201) STATUSTEXT('Created') STATUSLEN(7) CLOSE}}.
+        CICS{{WEB RETRIEVE DOCTOKEN(DT) RESP(R) RESP2(R2)}}. DISPLAY R R2. CICS{{RETURN}}.",
+        next("FORMFIELD", "V", 1), next("FORMFIELD", "V", 3), next("QUERYPARM", "V", 3), next("HTTPHEADER", "BUF", 3)
+    );
+    let expected = "+00001029+00000302+00000443+00001033 shop.example.com\nPOST /app/order HTTP/1.1 id=7&Name=J+Smith%21\n\
+        +00000022+00000029+00000004 shop\nnuts & bolts\n+00000022+00000005+00000012 nuts\n+00000013+00000001\n2\n\
+        +00000000 item=nuts & bolts\n+00000021+00000005\n+00000016+00000004\n+00000000 qty=2\n+00000000 item=nuts & bolts\n+00000020\n\
+        J Smith!\n+00000000 id=7\n+00000000 Name=J Smith!\n+00000020\ntext/html\n+00000022+00000002+00000004 text\n\
+        +00000022 Content-Type=application/x-www-form-urlencoded; chars\n+00000000 Accept=text/html\n+00000020\n\
+        +00000022+00001033 qty=2&item|application/x-www-form-urlencoded|ISO-8859-1|\n+0015 =nuts+%26+bolts\n+00000022+00000016\n\
+        +00000016+00000149\n+00000022+00000035\n+00000016+00000002\n+00000013+00000001\n\
+        WEB response 201 'Created'\n    'X-Order: 42'\n    'Content-Type: text/html'\n    'Connection: close'\n    '<p>ok</p>'\n";
+    assert_eq!(run(post, &text), (expected.to_string(), Ok(0)));
+
+    // HTTP/1.0, no headers, and a query string which is not all pairs.
+    let get = "[cics]\n[cics.web]\nmethod = 'GET'\npath = '/'\nquery = 'a=1&b'\nversion = 'HTTP/1.0'\nscheme = 'http'\nhost = '10.0.0.1'\nport = 8080\n";
+    let sends = [
+        "CHUNKYES FROM('a') FROMLENGTH(1)", "FROM('x') FROMLENGTH(0)", "FROM('x') FROMLENGTH(N)", "FROM('x')", "FROM('x') CHUNKNO",
+        "FROMLENGTH(1)", "", "FROM('x') FROMLENGTH(1) STATUSCODE(204)", "FROM('x') FROMLENGTH(1) MEDIATYPE('text html')",
+        "FROM('x') FROMLENGTH(1) ACTION(9)", "FROM('x') FROMLENGTH(1) CLOSESTATUS(9)", "FROM('x') FROMLENGTH(1) CHUNKING(9)",
+        "FROM('x') FROMLENGTH(1) NOSRVCONVERT CHARACTERSET('utf-8')", "FROM('x') FROMLENGTH(1) SERVERCONV(5)",
+        "DOCTOKEN('nonenonenonenone')", "CONTAINER('NONE')", "CONTAINER('NONE') CHANNEL('NOCH')", "CONTAINER('NONE') CHANNEL('CH')",
+    ];
+    let sends: String = sends.iter().map(|s| format!("CICS{{WEB SEND {s} RESP(R) RESP2(R2)}}. DISPLAY R R2.\n")).collect();
+    let text = format!(
+        "CICS{{WEB EXTRACT SCHEME(R) HOSTTYPE(R2) PORTNUMBER(PN)}}. DISPLAY R R2 PN.
+        MOVE 20 TO VL. CICS{{WEB READ QUERYPARM('a') NAMELENGTH(1) VALUE(V) VALUELENGTH(VL) RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{WEB READ FORMFIELD('a') NAMELENGTH(1) VALUE(V) VALUELENGTH(VL) RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{WEB STARTBROWSE HTTPHEADER RESP(R) RESP2(R2)}}. DISPLAY R R2.
+        CICS{{DOCUMENT CREATE DOCTOKEN(DT) TEXT('doc') LENGTH(3)}}. CICS{{WEB SEND DOCTOKEN(DT)}}.
+        CICS{{DOCUMENT INSERT DOCTOKEN(DT) TEXT('+more') LENGTH(5)}}. CICS{{WEB RETRIEVE DOCTOKEN(D2)}}.
+        CICS{{DOCUMENT RETRIEVE DOCTOKEN(D2) INTO(BUF) LENGTH(R) DATAONLY}}. DISPLAY BUF(1:R). IF D2 = DT DISPLAY 'same' END-IF.
+        MOVE -1 TO N. CICS{{PUT CONTAINER('BODY') CHANNEL('CH') FROM('from a container')}}.
+        {sends}CICS{{WEB SEND CONTAINER('BODY') CHANNEL('CH') IMMEDIATE}}.
+        CICS{{WEB RETRIEVE DOCTOKEN(D2) RESP(R) RESP2(R2)}}. DISPLAY R R2. CICS{{RETURN}}."
+    );
+    let expected = "+00001096+00000300+00008080\n+00000016+00000017\n+00000016+00000017\n+00000016+00000043\ndoc\nsame\n\
+        +00000016+00000086\n+00000016+00000131\n+00000022+00000050\n+00000016+00000124\n+00000016+00000126\n+00000016+00000122\n\
+        +00000016+00000123\n+00000016+00000072\n+00000016+00000032\n+00000016+00000011\n+00000016+00000013\n+00000016+00000120\n\
+        +00000016+00000080\n+00000016+00000046\n+00000013+00000001\n+00000016+00000145\n+00000122+00000002\n+00000110+00000002\n\
+        WEB response 200\n    'from a container'\n+00000013+00000001\n";
+    assert_eq!(run(get, &text), (expected.to_string(), Ok(0)));
+
+    // A chunked response.
+    let plain = "[cics]\n[cics.web]\nmethod = 'GET'\npath = '/'\nversion = 'HTTP/1.1'\nscheme = 'http'\nhost = 'h'\n";
+    let text = "CICS{WEB SEND CHUNKYES FROM('ab') FROMLENGTH(2) STATUSTEXT('OK') STATUSLEN(2)}.
+        CICS{WEB SEND CHUNKYES FROM('cd') FROMLENGTH(2) MEDIATYPE('text/plain') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{WEB SEND CHUNKYES FROMLENGTH(2) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{WEB SEND CHUNKYES FROM('cd') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{WEB SEND CHUNKEND FROM('x') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{WEB SEND CHUNKYES FROM('cd') FROMLENGTH(2)}. CICS{WEB SEND CHUNKEND}. CICS{RETURN}.";
+    let expected = "WEB response 200 'OK'\nWEB response chunk\n    'ab'\n+00000016+00000093\n+00000016+00000127\n+00000016+00000128\n\
+        +00000016+00000129\nWEB response chunk\n    'cd'\nWEB response end of chunks\n";
+    assert_eq!(run(plain, text), (expected.to_string(), Ok(0)));
+
+    // A message of the USER protocol.
+    let user = "[cics]\n[cics.web]\nuser = true\nbody = 'PING'\n";
+    let text = "CICS{WEB RECEIVE INTO(BUF) LENGTH(L) MAXLENGTH(10) TYPE(R2)}. DISPLAY R2 ' ' BUF(1:L).
+        CICS{WEB EXTRACT REQUESTTYPE(RT)}. DISPLAY RT.
+        MOVE 20 TO PL. CICS{WEB EXTRACT PATH(T) PATHLENGTH(PL) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        MOVE 20 TO VL. CICS{WEB READ HTTPHEADER('A') NAMELENGTH(1) VALUE(V) VALUELENGTH(VL) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{WEB SEND CHUNKYES FROM('x') FROMLENGTH(1) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{WEB SEND FROM('PONG') FROMLENGTH(4)}. CICS{RETURN}.";
+    let expected = "+00001034 PING\n+00001034\n+00000016+00000003\n+00000016+00000003\n+00000016+00000085\nWEB message\n    'PONG'\n";
+    assert_eq!(run(user, text), (expected.to_string(), Ok(0)));
+
+    // The body in a container: BIT for a media type which is not text, CHAR of ISO-8859-1 without one.
+    let json = "[cics]\nccsid = 819\n[cics.web]\nmethod = 'POST'\npath = '/'\nversion = 'HTTP/1.1'\nscheme = 'http'\nhost = 'h'\n\
+        headers = [{ name = 'Content-Type', value = 'application/json' }]\nbody = '{\"a\":1}'\n";
+    let text = "CICS{WEB RECEIVE TOCONTAINER('BODY') TOCHANNEL('WEB') BODYCHARSET(CS) MEDIATYPE(MT)}. MOVE 60 TO R.
+        CICS{GET CONTAINER('BODY') CHANNEL('WEB') INTO(BUF) FLENGTH(R) CCSID(R2)}. DISPLAY R R2 ' ' BUF(1:R) '|' CS(1:1) '|' MT(1:16) '|'.
+        CICS{WEB RECEIVE TOCONTAINER('BODY') RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{RETURN}.";
+    assert_eq!(run(json, text), ("+00000007+00000000 {\"a\":1}| |application/json|\n+00000016+00000149\n".to_string(), Ok(0)));
+    let bare = "[cics]\nccsid = 819\n[cics.web]\nmethod = 'POST'\npath = '/'\nversion = 'HTTP/1.1'\nscheme = 'http'\nhost = 'h'\nbody = 'text'\n";
+    let text = "CICS{WEB RECEIVE TOCONTAINER('BODY') TOCHANNEL('WEB') BODYCHARSET(CS)}. MOVE 60 TO R.
+        CICS{GET CONTAINER('BODY') CHANNEL('WEB') INTO(BUF) FLENGTH(R) CCSID(R2)}. DISPLAY R R2 ' ' BUF(1:R) '|' CS(1:10) '|'. CICS{RETURN}.";
+    assert_eq!(run(bare, text), ("+00000004+00000819 text|ISO-8859-1|\n".to_string(), Ok(0)));
+
+    // A form of a type which is not known: LENGERR for READ, INVREQ for STARTBROWSE.
+    let other = "[cics]\n[cics.web]\nmethod = 'POST'\npath = '/'\nversion = 'HTTP/1.1'\nscheme = 'http'\nhost = 'h'\n\
+        headers = [{ name = 'Content-Type', value = 'text/plain' }, { name = 'Accept', value = 'a' }, { name = 'accept', value = 'b' }]\nbody = 'a=1'\n";
+    let text = "MOVE 20 TO VL. CICS{WEB READ FORMFIELD('a') NAMELENGTH(1) VALUE(V) VALUELENGTH(VL) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{WEB STARTBROWSE FORMFIELD RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{RETURN}.";
+    assert_eq!(run(other, text), ("+00000022+00000153\n+00000016+00000153\n".to_string(), Ok(0)));
+
+    // WEB PARSE URL needs no request; the other commands do.
+    let text = "MOVE 20 TO HL PL QL.
+        CICS{WEB PARSE URL('https://[::a:b]:8443/x/y?q=%41') URLLENGTH(30) SCHEMENAME(SN) HOST(V) HOSTLENGTH(HL) HOSTTYPE(R) PORTNUMBER(PN)
+            PATH(T) PATHLENGTH(PL) QUERYSTRING(BUF) QUERYSTRLEN(QL)}. DISPLAY SN '|' V(1:HL) '|' R PN '|' T(1:PL) '|' BUF(1:QL).
+        MOVE 3 TO HL. MOVE 20 TO PL. CICS{WEB PARSE URL('http://1.2.3.4/') URLLENGTH(15) HOST(V) HOSTLENGTH(HL) HOSTTYPE(R2) PORTNUMBER(PN)
+            PATH(T) PATHLENGTH(PL) RESP(R)}. DISPLAY R R2 PN HL ' ' V(1:HL) ' ' T(1:PL).
+        CICS{WEB PARSE URL('example.com/') URLLENGTH(12) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{WEB PARSE URL('http://h/%4G') URLLENGTH(12) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        MOVE 20 TO HL. CICS{WEB PARSE URL('http://www.example.com:81/') URLLENGTH(26) HOST(V) HOSTLENGTH(HL) HOSTTYPE(R2) PORTNUMBER(PN)}.
+        DISPLAY R2 PN ' ' V(1:HL).
+        CICS{WEB EXTRACT REQUESTTYPE(RT) RESP(R) RESP2(R2)}. DISPLAY R R2.";
+    let expected = "HTTPS           |::a:b|+00000301+00008443|/x/y|q=%41\n+00000022+00000300+00000080+00000003 1.2 /\n\
+        +00000016+00000028\n+00000016+00000065\n+00000302+00000081 www.example.com\n+00000016+00000001\n";
+    assert_eq!(run("[cics]", text), (expected.to_string(), Ok(0)));
+
+    let fails = |toml: &str, text: &str, expected: &str| {
+        let error = run(toml, text).1.unwrap_err();
+        assert!(error.contains(expected), "{error}\n{text}");
+    };
+    fails(post, "MOVE 20 TO VL. CICS{WEB READ HTTPHEADER('A') NAMELENGTH(1) VALUE(V) VALUELENGTH(VL) SESSTOKEN(DT)}.",
+        "not supported: SESSTOKEN, which is of CICS as an HTTP client");
+    fails(post, "CICS{WEB SEND FROM('x') FROMLENGTH(1) DOCSTATUS(1)}.", "not supported: DOCSTATUS, as the values of DOCDELETE and NODOCDELETE");
+    fails(post, "CICS{WEB SEND FROM('x') FROMLENGTH(1) SRVCONVERT}.", "not supported: SRVCONVERT, as the conversions of code pages");
+    fails(post, "MOVE 20 TO VL. CICS{WEB READ FORMFIELD('a') NAMELENGTH(1) VALUE(V) VALUELENGTH(VL) HOSTCODEPAGE('037')}.", "not supported: HOSTCODEPAGE");
+    fails(post, "CICS{WEB RECEIVE INTO(BUF) LENGTH(L)}.", "not supported: INTO without MAXLENGTH");
+    fails(post, "CICS{WEB SEND FROM('x') FROMLENGTH(1) IMMEDIATE}. CICS{WEB SEND FROM('y') FROMLENGTH(1)}.",
+        "not supported: a second response after one with IMMEDIATE");
+    fails(post, "CICS{WEB SEND FROM('x') FROMLENGTH(1)}. CICS{WEB WRITE HTTPHEADER('A') VALUE('b')}.", "after WEB SEND ACTION(EVENTUAL)");
+    fails(plain, "CICS{WEB SEND CHUNKYES FROM('x') FROMLENGTH(1)}. CICS{WEB WRITE HTTPHEADER('A') VALUE('b')}.", "which would be a trailing header");
+    fails(plain, "CICS{WEB SEND CHUNKYES FROM('x') FROMLENGTH(1)}. CICS{RETURN}.", "the task ends with the abend AWBP");
+    fails(plain, "CICS{WEB SEND CHUNKEND}.", "not supported: CHUNKEND without a chunk before it");
+    fails(plain, "CICS{DOCUMENT CREATE DOCTOKEN(DT) TEXT('d') LENGTH(1)}. CICS{WEB SEND CHUNKYES DOCTOKEN(DT)}.", "not supported: a chunked response from a document");
+    fails(plain, "CICS{WEB RECEIVE SET(P) LENGTH(L) MEDIATYPE(MT)}.", "not supported: MEDIATYPE of a request without a Content-Type header");
+    fails(other, "MOVE 20 TO VL. CICS{WEB READ HTTPHEADER('ACCEPT') NAMELENGTH(6) VALUE(V) VALUELENGTH(VL)}.", "which the request has 2 times");
+    fails(other, "MOVE 20 TO VL. CICS{WEB READ HTTPHEADER('ACCEPT') NAMELENGTH(0) VALUE(V) VALUELENGTH(VL)}.", "NAMELENGTH which is not more than zero");
+    fails(post, "MOVE 0 TO ML. CICS{WEB EXTRACT HTTPMETHOD(A) METHODLENGTH(ML)}.", "METHODLENGTH which is not more than zero");
+    fails(user, "MOVE 20 TO HL. CICS{WEB EXTRACT HOST(V) HOSTLENGTH(HL)}.", "not supported: HOST of a message of the USER protocol");
+    fails(&post.replace("application/x-www-form-urlencoded; charset=ISO-8859-1", "multipart/form-data; boundary=x"),
+        "MOVE 20 TO VL. CICS{WEB READ FORMFIELD('a') NAMELENGTH(1) VALUE(V) VALUELENGTH(VL)}.", "not supported: forms of multipart/form-data");
+    fails(&post.replace("\"POST\"", "\"PUT\""), "CICS{WEB STARTBROWSE FORMFIELD}.", "the form fields of a request with the method PUT");
+    fails(&post.replace("application/x-www-form-urlencoded; charset=ISO-8859-1", "text/xml; charset=utf-8"),
+        "CICS{WEB RECEIVE TOCONTAINER('BODY') TOCHANNEL('WEB')}.", "not supported: the charset utf-8 of a CHAR container");
+    fails("[cics]", "CICS{WEB PARSE URL('http://h/x#y') URLLENGTH(12)}.", "not supported: a URL with a fragment");
+    fails("[cics]", "CICS{WEB PARSE URL('http://h') URLLENGTH(8)}.", "not supported: a URL without a path");
+    fails("[cics]", "CICS{WEB PARSE URL('ftp://h/') URLLENGTH(8)}.", "not supported: a URL of the scheme FTP without a port");
+    refused("CICS{WEB OPEN HOST('h') HOSTLENGTH(1)}.", "not supported: EXEC CICS WEB OPEN, which is of CICS as an HTTP client");
+    refused("CICS{WEB CONVERSE FROM('x') FROMLENGTH(1)}.", "not supported: EXEC CICS WEB CONVERSE, which is of CICS as an HTTP client");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {

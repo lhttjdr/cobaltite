@@ -1,0 +1,10 @@
+id: GUID-27D6C615-0638-461D-BFA2-FC746383BE0C
+page: GUID-EA039140-85C3-4F53-83E8-7493B3BF1AFE JSON GENERATE 文, when-phrase
+versions: 8.0-11.0
+place: procedure
+template: JSON GENERATE ID1 FROM ID2 SUPPRESS ID3 {}
+icons: ENT MF | the line of icons of GUID-EA039140-85C3-4F53-83E8-7493B3BF1AFE
+note: when-phrase follows identifier-5 of SUPPRESS (general rules of GUID-EA039140), though the general format (GUID-AB420206) draws SUPPRESS with identifier-5 alone.
+---
+WHEN { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES }
+  [ [ OR ] { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } ] ...

@@ -23,7 +23,10 @@ grammar Cobol extends CobolBase.
 def compilationGroup =
     ( (compilerDirective)* sourceUnit
       (compilerDirective | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) sourceUnit)*
-    | (compilerDirective)+
+    # Directives alone are no source unit either, so this is empty too: FLAG of the dialects
+    # without the box of ISO2002 and MF around the outer brackets reports it (GUID-2E962680), and
+    # cobc 3.2 refuses both ("PROGRAM-ID header missing").
+    | %only(MF ISO>=2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) (compilerDirective)+
     | %only(MF ISO>=2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) %at [eof]
     )
 
@@ -1041,7 +1044,7 @@ def constraintsParagraph = %only(MF FUJITSU)
     # [MF] HRLHLHPDF210
     [ %only(MF)
       ( 'CONSTRAIN' parameterName
-      | IMPLEMENTS ((%not ('CONSTRAIN' | IMPLEMENTS | INHERITS | IS | 'NEWABLE' | VALUE | 'VALUETYPE' | 'REFERENCE')) (interfaceName : typeSpecifier))+   # a type specifier in GUID-C9A2889E
+      | IMPLEMENTS ((%not ('CONSTRAIN' | IMPLEMENTS | INHERITS | IS | 'NEWABLE' | VALUE | 'VALUETYPE' | 'REFERENCE' | END)) (interfaceName : typeSpecifier))+   # a type specifier in GUID-C9A2889E
       | INHERITS (className : typeSpecifier)
       | [IS] ('NEWABLE' | VALUE 'TYPE' | 'VALUETYPE' | 'REFERENCE' 'TYPE' ['NEWABLE'])   # IS not underlined (HRLHLHPDF212IMG), left out in GUID-C9A2889E
       )+
@@ -1645,8 +1648,10 @@ def lockModeClause = %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2
     )
 end
 
-# [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 in SELECT (HRLHLHDMSO01U913).
-def lockingClause = %only(MF)
+# [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 in SELECT (HRLHLHDMSO01U913). No dialect of FLAG
+# has the syntax of Microsoft COBOL, whose chapter has no icons, and FLAG reports all that the
+# dialect does not have (HRCDRHCDIR39).
+def lockingClause = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     LOCKING [IS] (EXCLUSIVE | MANUAL | AUTOMATIC)
 end
 
@@ -3242,8 +3247,10 @@ def typedefClause = %except(IBM TANDEM ACU RM MF<10 ISO<2002)
     [IS] TYPEDEF [%except(MF) STRONG]
 end
 
-# Micro Focus: a type of .NET or JVM in managed COBOL (not ISO's type-name).
-def typeNameTypeClause = %except(IBM TANDEM ACU RM ISO<2002)
+# Micro Focus: a type of .NET or JVM in managed COBOL (not ISO's type-name). Only the managed
+# reference has it (TYPE type-name of simple-type-specifier, GUID-40C97453); the COBOL language
+# reference of Enterprise Developer 11.0 has no TYPE clause, so it is NET JVM for FLAG.
+def typeNameTypeClause = %except(IBM TANDEM ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     TYPE [TO | OF] typeName
 end
 
@@ -3491,7 +3498,10 @@ def procedureDivision =
     end
 
     where def returning =
-        ( RETURNING | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
+        # [MF] RETURNING is boxed ENT, VSC2, OSVS and OS390 in format 1 (GUID-429DB6B2), its rules
+        # are marked ISO2002, MF, NET and JVM (HRLHLHDPF602 of Enterprise Developer 11.0).
+        ( %except(ICONENT ICONVSC2 ICONOSVS ICONOS390 ICONISO2002 ICONMF ICONNET ICONJVM) RETURNING
+        | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
         ( %except(IBM MF ISO) omitted: 'OMITTED'      # Micro Focus: HRLHLHDPF602
         | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) AS typeName (arrayOccurs)* [attributeClause]]
         )
@@ -4307,7 +4317,8 @@ end
 # DAY-OF-WEEK of the standard of 1985 (HRLHLHPDF801 of Enterprise Developer 11.0).
 def acceptFromMnemonic = %except(STDNUC2)
     identifier_format2
-    FROM mnemonicName
+    # [MF] FROM CRT is of format 5, not a mnemonic name (the rules of HRLHLHPDF801).
+    FROM (%not (%only(MF) CRT)) mnemonicName
     ![%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) onException | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) notOnException | onEscape | notOnEscape]
     # FROM CRT followed by the phrases of acceptScreenFormat.
     (%not (AT | LINE | COL | COLUMN | COLUMNS | POSITION | MODE | WITH | screenEntryPhrase))
@@ -4349,7 +4360,8 @@ def acceptScreenFormat =
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase)+ (%at (AT | LINE | COL | COLUMN | COLUMNS | POSITION)) ]
     [ dtLineColPositioning | dtAtPositioning ]
     [ %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) FROM CRT ]
-    [ modeIsBlockPhrase ]
+    # [MF] MODE IS BLOCK is of format 5, Micro Focus (HRLHLHPDF805IMG).
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase ]
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase)+ ]
     # [MF] HRLHLHPDF801: the phrases after the identifier in any order.
     ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
@@ -5907,8 +5919,9 @@ end
 def openStatement =
     OPEN
     [%only(ACU GC) exclusive : 'EXCLUSIVE']               # [ACUCOBOL-GT]
-    # [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 (HRLHLHDMSO01U914), and NO LOCKING.
-    [%only(MF) openLocking : (NO LOCKING | LOCKING [IS] (EXCLUSIVE | MANUAL | AUTOMATIC))]
+    # [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 (HRLHLHDMSO01U914), and NO LOCKING; for FLAG
+    # as LOCKING in SELECT.
+    [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) openLocking : (NO LOCKING | LOCKING [IS] (EXCLUSIVE | MANUAL | AUTOMATIC))]
     ( ( INPUT  [sharingPhrase] [retryPhrase] (fileName openOptions)+
       | OUTPUT [sharingPhrase] [retryPhrase] (fileName openOptions)+
       | I-O    [sharingPhrase] [retryPhrase] (fileName openOptions)+
@@ -5998,8 +6011,8 @@ end
 # [MF managed COBOL] For all elements of a collection.
 def varyingThrough = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     VARYING
-    ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09
-    | VALUE dataName [AS typeName]
+    ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09: KEY and VALUE in any order
+    | VALUE dataName [AS typeName] [KEY dataName [AS typeName]]
     | dataName [AS typeName]
     | %only(MF) 'AUTO' dataName                                  # Enterprise Developer 9.0 (GUID-0A827FF0)
     )
@@ -6045,7 +6058,8 @@ def varying =
     
     # Micro Focus: BY is needed, values are not expressions, and UNTIL EXIT is a
     # format of its own (GUID-FF194F09 of Visual COBOL 8.0).
-    (%except(STDNUC2) VARYING) (identifier) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
+    # [MF] Before AS, an inline declaration, boxed MF (GUID-1C3D56C7), not an object view.
+    (%except(STDNUC2) VARYING) ( identifier : (plainIdentifier (%at AS)) | identifier ) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
         (from:  FROM  value                 )
         (by:    BY    value                 | %except(MF ISO<2023) %at UNTIL)
         (until: UNTIL (condition | %except(IBM<6.4 ISO<2023) EXIT)   # [MF] in the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0)
@@ -6552,8 +6566,9 @@ def startStatement = %except(STDREL2 STDINX2)
     ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) startThread
     | fileName
     
-    # [MF] With MS"2": LOCK and WAIT of Microsoft COBOL V2.0, documentary (HRLHLHDMSO01U916).
-    [%only(MF) LOCK] [%only(MF) WAIT]
+    # [MF] With MS"2": LOCK and WAIT of Microsoft COBOL V2.0, documentary (HRLHLHDMSO01U916); for
+    # FLAG as LOCKING in SELECT.
+    [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LOCK] [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) WAIT]
 
     [noLock]              # [FJ COBOL2000]
     
@@ -8235,10 +8250,11 @@ private def verbPhrase =
     ( 'JSON' ('GENERATE' | 'PARSE')
     | 'RESUME' 'AT'
     | 'ENTER' ('C' | 'TAL') (%not (USING | .))
-    | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord)
+    # [MF] The type and the value can both be left out (GUID-F772A985).
+    | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) 'CREATE' cobolWord ('AS' | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) ('TRY' | 'CATCH' | 'FINALLY') (%at (--> 'END-TRY'))
-    | %only(MF) 'SYNC' (ON | %at (--> 'END-SYNC'))       # END-SYNC can be left out after ON.
+    | %only(MF) 'SYNC' (ON | %at (--> 'END-SYNC') | dataName (%at verb))   # ON and END-SYNC may both be left out (GUID-B920BABB); a statement after the name, unlike the clause SYNC or a name such as SYNC2-1
     | %only(MF) ('END-TRY' | 'END-SYNC')
     | %only(MF) ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')
     | 'TRANSCEIVE' cobolWord FROM

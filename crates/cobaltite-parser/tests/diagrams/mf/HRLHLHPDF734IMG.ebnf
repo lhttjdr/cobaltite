@@ -1,0 +1,8 @@
+id: HRLHLHPDF734IMG
+page: HRLHLHPDF710 NUMVAL
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF710
+---
+FUNCTION NUMVAL "(" argument-1 ")"

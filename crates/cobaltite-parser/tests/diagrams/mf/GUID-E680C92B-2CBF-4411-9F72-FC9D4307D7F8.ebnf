@@ -1,0 +1,46 @@
+id: GUID-E680C92B-2CBF-4411-9F72-FC9D4307D7F8
+page: HRLHLHPDF205 特殊名段落
+versions: 6.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: {} .
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: 5.0 has other bytes, not transcribed yet. The icons ANS85 and MF over the page are not taken for the whole paragraph: SPECIAL-NAMES, CURRENCY and DECIMAL-POINT are of the standard of 1974 too, and the boxes in the drawing mark what is not. The drawing has no periods; the paragraph ends with one. The switches are drawn in brackets, one of them taken; SWITCH-6 is drawn as a second SWITCH-7. function-name is written system-name, as it names a device or switch, not a function (name_for). ALPHABET is boxed without brackets: writing it is ANS85; the form of 1974 without it is not transcribed.
+known: SPECIAL-NAMES . SYMBOLIC CHARACTER SC1 2 | MF:19 flagged | the grammar does not tell the levels apart here: 3.0 has no SYMBOLIC CHARACTER of MF, no PICTURE SYMBOL, no NUMERIC SIGN but TRAILING SEPARATE and no XML-SCHEMA (lrpdf204)
+known: SPECIAL-NAMES . CURRENCY "LIT6" PICTURE SYMBOL "LIT7" | MF:19 flagged | the same
+known: SPECIAL-NAMES . CURRENCY "LIT6" WITH PICTURE SYMBOL "LIT7" | MF:19 flagged | the same
+known: SPECIAL-NAMES . NUMERIC SIGN LEADING | MF:19 flagged | the same
+known: SPECIAL-NAMES . NUMERIC SIGN IS LEADING | MF:19 flagged | the same
+known: SPECIAL-NAMES . NUMERIC SIGN TRAILING | MF:19 flagged | the same
+known: SPECIAL-NAMES . NUMERIC SIGN LEADING SEPARATE | MF:19 flagged | the same
+known: SPECIAL-NAMES . NUMERIC SIGN LEADING SEPARATE CHARACTER | MF:19 flagged | the same
+known: SPECIAL-NAMES . XML-SCHEMA XS1 EXTF1 | MF:19 flagged | the same
+known: SPECIAL-NAMES . XML-SCHEMA XS1 IS EXTF1 | MF:19 flagged | the same
+known: SPECIAL-NAMES . XML-SCHEMA XS1 DN3 | MF:19 flagged | the same
+known: SPECIAL-NAMES . XML-SCHEMA XS1 "LIT8" | MF:19 flagged | the same
+---
+SPECIAL-NAMES "."
+  [ { <MF XOPEN: { SWITCH-0 | SWITCH-1 | SWITCH-2 | SWITCH-3 | SWITCH-4 | SWITCH-5 | SWITCH-6 | SWITCH-7 | SWITCH-8 }> | system-name }
+    { <omit ANS85: [ IS ]> mnemonic-name [ ON [ STATUS ] <omit ANS85: [ IS ]> condition-name-1 [ OFF [ STATUS ] <omit ANS85: [ IS ]> condition-name-2 ] ]
+    | <omit ANS85: [ IS ]> mnemonic-name [ OFF [ STATUS ] <omit ANS85: [ IS ]> condition-name-2 [ ON [ STATUS ] <omit ANS85: [ IS ]> condition-name-1 ] ] } ]
+  [ <ANS85: ALPHABET> alphabet-name-1 [ IS ]
+    { STANDARD-1 | <ANS85: STANDARD-2> | NATIVE | <MF: ASCII> | <VSC2 MF XOPEN: EBCDIC>
+    | { literal-1 [ { THROUGH | THRU } literal-2 | { ALSO literal-3 } ... ] } ... } ] ...
+  [ <ANS85: SYMBOLIC [ <MF: CHARACTER> | CHARACTERS ] { { symbolic-character-1 } ... [ IS | ARE ] { integer-1 } ... } ... [ IN alphabet-name-2 ]> ] ...
+  [ <ANS85: CLASS class-name-1 [ IS ] { literal-4 [ { THROUGH | THRU } literal-5 ] } ...> ] ...
+  [ CURRENCY [ SIGN ] [ IS ] literal-6 [ [ WITH ] PICTURE SYMBOL literal-7 ] ] ...
+  [ DECIMAL-POINT [ IS ] COMMA ]
+  [ <MF: NUMERIC SIGN [ IS ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ]> ]
+  [ <MF: CALL-CONVENTION integer-2 [ IS ] mnemonic-name> ]
+  [ <MF: CONSOLE [ IS ] CRT> ]
+  [ <MF XOPEN: CURSOR [ IS ] data-name-1> ]
+  [ <MF XOPEN: CRT STATUS [ IS ] data-name-2> ]
+  [ XML-SCHEMA xml-schema-name-1 [ IS ] { external-file-reference-1 | data-name-3 | literal-8 } ]

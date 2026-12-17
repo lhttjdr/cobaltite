@@ -40,6 +40,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | In `cics` | |
 | --- | --- |
 | `transaction`, `terminal`, `task` | for the EIB |
+| `ccsid` | the CCSID of the region, LOCALCCSID, for `FROMCCSID`, `INTOCCSID` and `CCSID` of containers |
 | `aid`, `cursor` | the key which started the task, such as `"ENTER"`, `"CLEAR"`, `"PA1"` or `"PF3"`, and the place of the cursor. Without them those of the first `input` |
 | `commarea` | `value` with its characters; or `values`, `rest` as for a [parameter](input.md#parameters), and `length` if it is shorter than `DFHCOMMAREA` |
 | `date-format` | `YYMMDD`, `DDMMYY` or `MMDDYY`: what `FORMATTIME DATE` gives |
@@ -52,6 +53,8 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"`. `CWALENG` and `TWALENG` are also the lengths of what `ADDRESS CWA` and `TWA` give |
 | `tctua` | the characters of the TCTUA, for `ADDRESS TCTUA`; without it `TCTUALENG = 0` of `assign` if there is none |
 | `load` | what `LOAD` gives, by the names of the programs: `TABLE1 = "..."` |
+| `templates` | the document templates of `TEMPLATE` of `DOCUMENT CREATE` and `INSERT`, by their names: `GREET = "Hello, &WHO;!"` |
+| `web` | the request to CICS as an HTTP server, which the first task gets: `method`, `path`, `version` such as `"HTTP/1.1"`, `scheme` (`"http"` or `"https"`), `host`, and maybe `port`, `query` (escaped), `headers` as `[{ name = "Accept", value = "text/html" }]` and `body`; or `user = true` and `body` for a message of the USER protocol |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -95,10 +98,13 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
 | `CANCEL` | ✔ `REQID` of `START` |
 | `LOAD`, `RELEASE` | ✔ of `load` of the description, not `ENTRY` |
+| `SPOOLOPEN OUTPUT`, `SPOOLWRITE`, `SPOOLCLOSE` | ✔ not `OUTDESCR`; not `SPOOLOPEN INPUT` and `SPOOLREAD`, which Enterprise Developer does not support either (HRRHCAPIAS1Y, AS28) |
+| `DOCUMENT CREATE`, `INSERT`, `SET`, `RETRIEVE`, `DELETE` | ✔ with templates and symbols; not `DOCSIZE`, the code pages, and `RETRIEVE` without `DATAONLY` (HRRHCAPIAD1C to AD1G) |
+| `WEB EXTRACT`, `READ`, `STARTBROWSE`, `READNEXT`, `ENDBROWSE`, `RECEIVE`, `SEND`, `WRITE HTTPHEADER`, `RETRIEVE`, `PARSE URL` | ✔ of CICS as an HTTP server; not those of CICS as an HTTP client, the conversions of code pages, `DOCSTATUS` and forms of multipart/form-data (HRRHCAPIAW0A to AW0W, HRRHCAPISE0I) |
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ not `ACEE` |
-| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: not `FROMCCSID`, `FROMCODEPAGE`, `INTOCCSID`, `INTOCODEPAGE`, `CONVERTST`, `CCSID` and `PREPEND` |
+| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: `FROMCCSID`, `INTOCCSID` and `CCSID`, but not `FROMCODEPAGE`, `INTOCODEPAGE`, `CONVERTST` and `PREPEND` |
 | `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
 
 Commands and options which are not supported are refused by name before anything is executed. Translating to Java
@@ -164,7 +170,10 @@ refuses `EXEC CICS`.
 - A program can use its current channel, which it was started with, the channels which its link level made, and
   `DFHTRANSACTION`. Those of a link level are gone after it. `LINK` passes the channel itself, so that the program
   which called it sees what was changed in it; `RETURN TRANSID` and `START` write its containers below the command.
-  Data is never converted, as there is one code page. `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is
+  A container of characters has the CCSID of its first `PUT`, `FROMCCSID` or "the CCSID of the region", and `GET` gives it in
+  `INTOCCSID` or that of the region (PUT CONTAINER dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel). Which
+  CCSIDs CICS converts between are those of "the z/OS conversion services" (dfhp3_dcprep), which the description does not
+  have, so data which would be converted is refused, and so are code pages, whose CCSIDs it does not have either. `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is
   room for is refused, as the API reference does not say whether that is `LENGERR`.
 - What `GETMAIN` gives stays until `FREEMAIN` or the end of the task, also after the program which got it. Its length is
   rounded up to a multiple of 16, as by CICS. Without `INITIMG` it has zeros; CICS does not say what it has. `GETMAIN`
@@ -219,6 +228,54 @@ What this means for the commands of Cobaltite:
   transaction" (dfhp3a8) and are not in the description; `RBA` of an extended file, which "CICS treats ... as being the top half
   of 8-byte XRBAs" (dfhp3_esds_upgrade); `GTEQ` of `READ` with `RBA`, which the API reference has for key-sequenced files; and
   `REWRITE` with another length, as "You cannot ... alter their lengths" (dfhp3mk) does not tell the condition.
+- What `SPOOLCLOSE` keeps goes to the standard output, after the command: "In all other cases, the default disposition is
+  KEEP" (SPOOLCLOSE, dfhp4_spoolclose). The pages say that the token is "CICS-allocated" and has 8 characters, not what it holds;
+  here it counts. Refused: a report which is open at `SYNCPOINT`, `RETURN` or the end of the task, as SPOOLOPEN OUTPUT
+  (dfhp4_spoolopenoutput) says CICS deletes it then and SPOOLCLOSE that it keeps it; a second open report, as the pages do not
+  say whether that is `SPOLBUSY`; and a `CLASS` other than a letter or a digit, as they do not say which are valid. The
+  values of EIBFN are those of Appendix A of the Application Programming Reference of CICS TS for OS/390 (SC33-1688-02).
+- Documents last as long as the task. `DOCTOKEN` counts, as the pages say only that it has 16 bytes. A template takes
+  `#set`, `#echo`, `#include` (at most 32 levels, else `TEMPLATERR`) and `&NAME;`, though not inside an HTML comment; a `#set`
+  gives the value only if the program has not set the symbol, and the last `#set` of the template counts ("Embedded template
+  commands", "Using symbols in document templates", "Symbols in HTML comments", Application Programming Guide of CICS TS 5.3,
+  SC34-7403). Values from `SET` are unescaped, `+` as a space and `%XX` as that byte, and `DELIMITER` cannot be null,
+  shift-out, shift-in, a space, `+`, `:`, `=`, `%` or `\` ("Rules for specifying symbols and symbol lists"). Refused: other
+  template commands such as `#exec`; what `RETRIEVE` gives without `DATAONLY`, whose format neither the API reference of 5.3
+  (SC34-7402-00) and of TS for OS/390 (SC33-1688-02), nor the Application Programming Guide, nor the pages of Enterprise
+  Developer, nor a web search ("DOCUMENT RETRIEVE" DATAONLY format bookmarks) describes; `DOCSIZE`, `HOSTCODEPAGE`,
+  `CLNTCODEPAGE` and `CHARACTERSET`, which need conversions; a symbol list with an invalid name or a symbol without a value, as
+  the pages do not say where the offset in RESP2 of `SYMBOLERR` and `TEMPLATERR` counts from; the bookmark `TOP`; bookmarks
+  which `FROMDOC` would repeat; and `INSERT` over data holding bookmarks. EIBFN is that of the API reference of CICS TS 5.3.
+- CICS web support is that of CICS as an HTTP server, for the request in `cics.web`, which the first task gets; a task which
+  `START` started has none, so that its commands are `INVREQ` 1. Its texts are in the characters of the program, as CICS gives
+  them in the code page of LOCALCCSID, and with no conversion option "no code page conversion takes place" of the body (WEB
+  RECEIVE). What is sent goes to the standard output: `WEB response`, the status and the reason phrase, the headers which the
+  program wrote, `Content-Type` of `MEDIATYPE` and `Connection: close` of `CLOSE` unless it wrote them, and the body; with
+  `ACTION(EVENTUAL)`, the default, at the end of the task, and only the last such response. CICS adds other headers, such as
+  Date and Content-Length, which are not shown; the pages do not say which reason phrase it gives without `STATUSTEXT`, so none
+  is shown. Names of form fields and query parameters are compared without case, as the pages say, and names of headers too,
+  as RFC 7230 says. Form fields are in the query string with GET and in the body with POST, of
+  `application/x-www-form-urlencoded`; a body of another type is "The form type is unknown", `LENGERR` 153 for READ and
+  `INVREQ` 153 for STARTBROWSE, as the pages have it. The container of `WEB RECEIVE TOCONTAINER` is CHAR for "a type that
+  begins with text/ or a type that contains +xml" ("IANA media types and character sets", CICS TS 5.4) or none, of CCSID 819,
+  ISO-8859-1, and else BIT. A length which the syntax has as optional, such as `NAMELENGTH` of WRITE HTTPHEADER, is that of its
+  area, as "the translator defaults certain lengths" ("LENGTH options in CICS commands"). A chunked response without
+  `CHUNKEND` ends the task with the abend AWBP. EIBFN is that of the API reference of CICS TS 5.3 (SC34-7402-00).
+  Refused: WEB OPEN, CONVERSE and CLOSE, and `SESSTOKEN`, `URIMAP` and `REALM`, which are of CICS as an HTTP client, as there
+  is no server; the conversions of code pages (`SRVCONVERT`, `CHARACTERSET`, `CLNTCODEPAGE`, `HOSTCODEPAGE`, and a charset
+  other than ISO-8859-1 for a CHAR container); `DOCSTATUS`, as DOCDELETE and NODOCDELETE are not in the lists of CVDAs, though
+  `DOCDELETE` and `NODOCDELETE` can be written; forms of multipart/form-data, and form fields of methods other than GET and
+  POST; `INTO` without `MAXLENGTH`, which WEB RECEIVE says is `INVREQ` 16, which its conditions do not have; a second
+  response after `IMMEDIATE`, of which the pages say only "an error is returned"; trailing headers, as the pages do not say
+  which are "not allowed as a trailing header", and WEB WRITE HTTPHEADER after a response of `ACTION(EVENTUAL)`; WEB READ
+  HTTPHEADER of a header which the request has more than once; `MEDIATYPE` of WEB RECEIVE without a Content-Type; lengths
+  which are not more than zero where the pages give no condition (`NAMELENGTH` of READ HTTPHEADER, `METHODLENGTH`,
+  `QUERYSTRLEN`, those of PARSE URL); and in PARSE URL a fragment, a URL without a path, and a scheme other than HTTP and
+  HTTPS without a port. Checked: the API reference of 5.3 and of TS for OS/390, the Application Programming Guide of 5.3,
+  the pages of Enterprise Developer (tables of support only), IBM's pages "CVDAs and numeric values in numeric sequence"
+  (dfha813, 5.5), "IANA media types and character sets" (dfhtl_iana, 5.4) and "Code page conversion for CICS as an HTTP
+  server" (dfhtl_cpcserver, 5.5), and web searches ("DOCDELETE" CVDA numeric value; "text media type" WEB RECEIVE
+  TOCONTAINER).
 - `SYSID` of the commands for files, queues, `LINK`, `START` and `CANCEL` has to name the local system, which `SYSID` in
   `cics.assign` gives, as `ASSIGN SYSID` does. Then the command is for this system: "in which case the resource to be accessed
   is assumed to be on the local system" (ASSIGN, dfhp4_assign), "unless the SYSID option names the local system" (function
@@ -228,9 +285,9 @@ What this means for the commands of Cobaltite:
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
   `TOKEN` of `READNEXT` and `READPREV`, `ACCUM` and `PAGING` of `SEND MAP`, the
-  conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
-  commands such as `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
-  which the pages say are supported, 51 forms are executed here. [todo.md](todo.md) has this.
+  conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
+  commands such as `INQUIRE` and `SET` of resources. Of about 220 commands
+  which the pages say are supported, 78 forms are executed here. [todo.md](todo.md) has this.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
 

@@ -5,7 +5,7 @@
 use cobaltite_runtime::cics::{CicsCommand, Command, Value, CONDITIONS};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, raised, wrong, Containers, Done, Executes, Storage, Store, Tasks, Terminal, Times, LONGEST};
+use super::{has, option, raised, wrong, Containers, Docs, Done, Executes, Spools, Storage, Store, Tasks, Terminal, Times, Webs, LONGEST};
 use crate::executing::Problem;
 use crate::{fits, words, Forced};
 
@@ -185,6 +185,7 @@ pub trait Commands: Executes {
         if level > 0 && (has(c, "COMMAREA") || has(c, "IMMEDIATE") || has(c, "CHANNEL")) {
             return raised("INVREQ", 2);
         }
+        self.no_open_report("RETURN")?;
         self.commarea_in(c)?;
         let channel = self.channel_for(c, "CHANNEL", false)?;
         if !c.options.is_empty() {
@@ -209,6 +210,12 @@ pub trait Commands: Executes {
             Cancel => self.cancels(c),
             GetMain | FreeMain | Address => self.storage_command(c),
             Load | Release => self.loads(c),
+            SpoolOpen | SpoolWrite | SpoolClose => self.spools(c),
+            DocumentCreate | DocumentInsert | DocumentSet | DocumentRetrieve | DocumentDelete => self.documents(c),
+            WebEndBrowseFormField | WebEndBrowseHttpHeader | WebEndBrowseQueryParm | WebExtract | WebParseUrl | WebReadFormField
+            | WebReadHttpHeader | WebReadQueryParm | WebReadNextFormField | WebReadNextHttpHeader | WebReadNextQueryParm | WebReceive
+            | WebRetrieve | WebSend | WebStartBrowseFormField | WebStartBrowseHttpHeader | WebStartBrowseQueryParm
+            | WebWriteHttpHeader => self.web(c),
             PutContainer => self.put_container(c),
             GetContainer => self.get_container(c),
             DeleteContainer => self.delete_container(c),

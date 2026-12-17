@@ -1435,8 +1435,9 @@ fn flags_of_micro_focus() {
 /// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
 /// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;
 /// MF has all ("solely for your COBOL environment you can use any feature", lrfrnt of Net Express 4.0).
-/// The header of the procedure division and FLAG: RETURNING has no mark, as the icons of its box
-/// (GUID-429DB6B2) are not those of the legend; GIVING in place of USING has only NET and JVM
+/// The header of the procedure division and FLAG: RETURNING is boxed ENT, VSC2, OSVS and OS390 in
+/// format 1 and ISO2002, MF, NET and JVM by its rule (GUID-429DB6B2), so of these only FLAG"ANS85"
+/// reports it (the spec GUID-429DB6B2 in tests/diagrams/mf pins the same); GIVING in place of USING has only NET and JVM
 /// (GUID-A39F9673), so FLAG of a dialect reports it; FLAG"MF" has every icon of HRLHLHNOTN, NET
 /// and JVM too, and takes it.
 #[test]
@@ -1450,7 +1451,7 @@ fn flags_of_micro_focus_in_the_header_of_the_procedure_division() {
     };
     let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
     for flag in all {
-        assert_eq!(with(flag, "USING A RETURNING B"), [""; 0], "{flag}");
+        assert_eq!(with(flag, "USING A RETURNING B"), if flag == "ANS85" { vec!["RETURNING"] } else { vec![] }, "{flag}");
         assert_eq!(with(flag, "GIVING A").is_empty(), flag == "MF", "{flag}");
     }
 }
@@ -2158,7 +2159,9 @@ fn flags_of_micro_focus_on_comment_after_program_name() {
     }
     // The attributes are no comment entry, and neither is a statement after the period.
     assert_eq!(with(osvs, "PROGRAM-ID. P IS INITIAL."), ["INITIAL"]);
-    assert_eq!(with(osvs, "PROGRAM-ID. P.\nREPLACE OFF."), [""; 0]);
+    // REPLACE is flagged as itself, boxed ANS85 alone (HRLHLHCOMP03), not as a comment entry.
+    assert_eq!(with(osvs, "PROGRAM-ID. P.\nREPLACE OFF."), ["REPLACE"]);
+    assert_eq!(with(vsc2, "PROGRAM-ID. P.\nREPLACE OFF."), [""; 0]);
     // Free format has no area A: a division on the same line is no comment entry.
     let one = "IDENTIFICATION DIVISION. PROGRAM-ID. P. DATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X.\n\
                PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n";
@@ -2276,9 +2279,36 @@ fn flags_of_micro_focus_on_write_formats() {
     assert_eq!(with(vsc2, seq, fd_seq, write), ["NOT", "END-WRITE"]);
     assert_eq!(with(osvs, seq, fd_seq, write), ["NOT", "END-WRITE"]);
     assert_eq!(with("", seq, fd_seq, write), [""; 0]);
-    assert_eq!(with(vsc2, seq, fd_seq, "WRITE REC-A FROM A END-WRITE."), ["END-WRITE"]);
+    // A bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), which draws it with no box; with
+    // INVALID KEY the WRITE is of format 3, which VS COBOL II has (OSVS VSC2 MF before format 3).
+    assert_eq!(with(vsc2, seq, fd_seq, "WRITE REC-A FROM A END-WRITE."), [""; 0]);
+    assert_eq!(with(vsc2, seq, fd_seq, "WRITE REC-A FROM A INVALID KEY CONTINUE END-WRITE."), ["END-WRITE"]);
     // Format 4 of a relative or indexed file has them in VS COBOL II.
     assert_eq!(with(vsc2, indexed, fd_indexed, "WRITE REC-B FROM A NOT INVALID KEY CONTINUE END-WRITE."), [""; 0]);
+}
+
+/// LOCKING in SELECT and OPEN and LOCK and WAIT in START, of Microsoft COBOL V2.0 with MS"2"
+/// (HRLHLHDMSO01U913, U914, U916): no dialect of FLAG has them (HRCDRHCDIR39), though the chapter
+/// has no icons.
+#[test]
+fn flags_of_micro_focus_on_microsoft_syntax() {
+    let program = |flag: &str, select: &str, procedure: &str| {
+        let source = format!(
+            "$SET MS\"2\" FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\n\
+             INPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"F\" ORGANIZATION IS RELATIVE \
+             ACCESS MODE IS DYNAMIC RELATIVE KEY IS K{select}.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F LABEL RECORDS ARE STANDARD. 01 R PIC X.\n\
+             WORKING-STORAGE SECTION.\n01 K PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    for f in ["ANS74", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"] {
+        assert_eq!(program(f, " LOCKING IS MANUAL", "OPEN INPUT F."), ["LOCKING"], "{f}");
+        assert_eq!(program(f, "", "OPEN LOCKING AUTOMATIC INPUT F."), ["LOCKING"], "{f}");
+        assert_eq!(program(f, "", "OPEN INPUT F.\nSTART F LOCK WAIT."), ["LOCK", "WAIT"], "{f}");
+    }
+    assert_eq!(program("MF", " LOCKING IS MANUAL", "OPEN LOCKING AUTOMATIC INPUT F.\nSTART F LOCK WAIT."), [""; 0]);
 }
 
 /// What the rest of the program tells, for FLAG of the dialects with icons, by the icons of the box
@@ -2320,6 +2350,12 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
         let write = "WRITE REC-A FROM A NOT INVALID KEY CONTINUE END-WRITE.";
         assert_eq!(program(f, &seq, &fd(""), write), each(f, &["MF"], &["NOT", "END-WRITE"]), "{f}");
         assert_eq!(program(f, &indexed, &fd(""), write), [""; 0], "{f}");
+        // INVALID KEY of a sequential file is format 3, OSVS VSC2 MF (HRLHLHPDFC0E); a bare
+        // END-WRITE is also format 1 (HRLHLHPDFC31IMG), with no box.
+        let invalid = "WRITE REC-A FROM A INVALID KEY CONTINUE END-WRITE.";
+        let words = if matches!(f, "ANS85" | "ISO2002") { vec!["INVALID", "END-WRITE"] } else { each(f, &["MF"], &["END-WRITE"]) };
+        assert_eq!(program(f, &seq, &fd(""), invalid), words, "{f}");
+        assert_eq!(program(f, &seq, &fd(""), "WRITE REC-A FROM A END-WRITE."), [""; 0], "{f}");
         // A line sequential file is MF and XOPEN.
         assert_eq!(program(f, &line, &fd(""), ""), each(f, &["MF"], &["LINE", "FD"]), "{f}");
         // In a sort file, EXTERNAL after ASSIGN and FILE STATUS are MF.
@@ -2454,6 +2490,21 @@ fn micro_focus_by_the_diagrams_of_the_data_division() {
     assert_eq!(ws("01 A PIC X EXTERNAL AS \"AX\".\n01 B PIC X IS EXTERNAL BY \"BX\"."), [""; 0]);
     // OCCURS repeated, an array of arrays (HRLHLHPDF333IMG).
     assert_eq!(ws("01 J BINARY-LONG OCCURS 3 OCCURS ANY.\n01 K BINARY-LONG OCCURS ANY ANY OCCURS 2."), [""; 0]);
+    // TYPE type-name, a type of .NET or JVM, is only in the managed reference (simple-type-specifier
+    // of GUID-40C97453); the COBOL language reference has no TYPE clause: NET JVM for FLAG.
+    let typed = |f: &str| {
+        objections(
+            &format!(
+                "$SET FLAG\"{f}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n\
+                 WORKING-STORAGE SECTION.\n01 X TYPE T.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+            ),
+            "MF",
+        )
+    };
+    for f in ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"] {
+        assert_eq!(typed(f), ["TYPE"], "{f}");
+    }
+    assert_eq!(typed("MF"), [""; 0]);
     // BLOCK CONTAINS needs RECORDS or CHARACTERS (HRLHLHPDF312IMG).
     let file = |block: &str| {
         micro_focus(
@@ -3107,4 +3158,94 @@ fn object_computer_sequence_alone() {
 fn identification_header_of_a_function() {
     let source = "$SET FLAG\"ISO2002\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. FUNCTION-ID. F1. END FUNCTION F1.\n";
     assert_eq!(objections(source, "MF"), [""; 0]);
+}
+
+/// The words at which strict mode of Micro Focus objects in a program in free format with these
+/// lines in its procedure, preprocessed, with FLAG of this dialect, or without FLAG for `None`.
+fn flagged_in_procedure(flag: Option<&str>, lines: &str) -> Vec<String> {
+    let set = flag.map_or(String::new(), |f| format!("$SET FLAG\"{f}\" FLAGAS\"S\"\n"));
+    let source = format!(
+        "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+         SOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nDATA DIVISION.\nPROCEDURE DIVISION.\nPN1.\n{lines}\nSTOP RUN.\n"
+    );
+    let strict = Some(Dialect::from_name("MF").unwrap());
+    let config = ParserConfig { format: SourceFormat::FREE, preprocessing: true, strict, dialect: strict, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    assert!(r.valid, "{:?} in {}", r.errors, source);
+    r.warnings.iter().map(|w| w.token.as_ref().map_or(String::new(), |t| t.text().to_string())).collect()
+}
+
+/// FLAG reaches the compiler-directing statements, which are read before the program, by the
+/// icons of their pages (Enterprise Developer 11.0), as it flags all syntax which the dialect does
+/// not have (HRCDRHCDIR39 of Visual COBOL 11.0): EJECT and SKIP1 to SKIP3 OSVS VSC2 MF
+/// (HRLHLHCOMP0P, HRLHLHCOMP0Q), TITLE VSC2 MF (HRLHLHCOMP0R), $DISPLAY, $IF, $ELSE and $END MF
+/// (HRLHLHCOMP0K to HRLHLHCOMP0N), $REGION MF (GUID-9D3EA245), >>DEFINE, >>IF and >>EVALUATE
+/// ISO2002 ENT MF (GUID-1A4F8633, GUID-FA468BC8, GUID-6AF0F900), REPLACE ANS85 (HRLHLHCOMP03).
+#[test]
+fn flag_reaches_the_compiler_directing_statements() {
+    let cases: &[(&str, &[&str], &[&str])] = &[
+        ("EJECT", &["ANS74", "ANS85", "ISO2002"], &["OSVS", "DOSVS", "VSC2", "COBOL370", "OS390", "ENTCOBOL", "MF"]),
+        ("SKIP2", &["ANS74", "ANS85", "ISO2002"], &["OSVS", "VSC2", "COBOL370", "MF"]),
+        ("TITLE \"T1\"", &["ANS74", "ANS85", "ISO2002", "OSVS", "DOSVS"], &["VSC2", "COBOL370", "ENTCOBOL", "MF"]),
+        ("$DISPLAY T1", &["ANS74", "ANS85", "ISO2002", "OSVS", "VSC2", "ENTCOBOL"], &["MF"]),
+        ("$IF K1 DEFINED\nDISPLAY \"T1\"\n$ELSE\nDISPLAY \"T2\"\n$END", &["ANS85", "ISO2002", "VSC2"], &["MF"]),
+        ("$REGION R1\nDISPLAY \"T1\"\n$END-REGION", &["ANS85", "ENTCOBOL"], &["MF"]),
+        (">>DEFINE CV1 AS 1", &["ANS74", "ANS85", "COBOL370", "OS390", "OSVS", "VSC2"], &["ISO2002", "ENTCOBOL", "MF"]),
+        (">>IF CV1 IS DEFINED\nDISPLAY \"T1\"\n>>ELSE\nDISPLAY \"T2\"\n>>END-IF", &["ANS85", "OS390", "VSC2"], &["ISO2002", "ENTCOBOL", "MF"]),
+        (">>EVALUATE TRUE\n>>WHEN CV1 IS DEFINED\nDISPLAY \"T1\"\n>>END-EVALUATE", &["ANS85", "COBOL370"], &["ISO2002", "ENTCOBOL", "MF"]),
+        ("REPLACE ==T1== BY ==T2==.", &["ANS74", "OSVS", "DOSVS"], &["ANS85", "VSC2", "ISO2002", "MF"]),
+    ];
+    for (lines, flagged, not) in cases {
+        assert_eq!(flagged_in_procedure(None, lines), [""; 0], "{lines} without FLAG");
+        for flag in *flagged {
+            assert_ne!(flagged_in_procedure(Some(flag), lines), [""; 0], "{lines} with FLAG\"{flag}\"");
+        }
+        for flag in *not {
+            assert_eq!(flagged_in_procedure(Some(flag), lines), [""; 0], "{lines} with FLAG\"{flag}\"");
+        }
+    }
+}
+
+/// >>IF, >>ELSE and >>END-IF each fit on their line, and text-1 starts on a new one
+/// (GUID-FA468BC8 of Enterprise Developer 11.0), so what follows the condition is no part of it.
+#[test]
+fn text_after_the_condition_of_if_directive() {
+    assert_eq!(flagged_in_procedure(None, ">>IF CV1 IS DEFINED\nDISPLAY \"T1\"\n>>END-IF"), [""; 0]);
+    assert_ne!(flagged_in_procedure(None, ">>IF CV1 IS DEFINED DISPLAY \"T1\" >>END-IF"), [""; 0]);
+    assert_ne!(flagged_in_procedure(None, ">>IF CV1 IS DEFINED >>END-IF"), [""; 0]);
+}
+
+/// A compilation group may have no source unit in ISO2002 and MF: their box is around the outer
+/// brackets (GUID-2E962680, page HRLHLHPDF101 of Enterprise Developer 11.0). FLAG of the others
+/// reports it, without a word to put it on, also when there are directives alone; so does
+/// GnuCOBOL, as cobc 3.2 refuses both ("PROGRAM-ID header missing").
+#[test]
+fn an_empty_compilation_group() {
+    let warnings = |source: &str, dialect: &str| {
+        let r = parse(source, dialect);
+        assert!(r.valid, "{:?} in {source:?}", r.errors);
+        r.warnings.iter().map(|w| (w.token.is_some(), w.text.clone())).collect::<Vec<_>>()
+    };
+    assert!(warnings("", "MF").is_empty());
+    assert!(warnings("\n", "MF").is_empty());
+    for flag in ["ISO2002", "MF"] {
+        assert!(warnings(&format!("$SET FLAG\"{flag}\" FLAGAS\"S\"\n"), "MF").is_empty(), "{flag}");
+    }
+    for flag in ["ANS74", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "OSVS", "VSC2"] {
+        assert_eq!(warnings(&format!("$SET FLAG\"{flag}\" FLAGAS\"S\"\n"), "MF").len(), 1, "{flag}");
+    }
+    let empty = warnings("", "GC");
+    assert_eq!(empty.len(), 1);
+    assert!(!empty[0].0, "{empty:?}");
+    assert_eq!(warnings(">>SOURCE FORMAT IS FREE\n", "GC").len(), 1);
+}
+
+/// A program of nothing but `END PROGRAM name.` is refused: the drawing leaves out all else
+/// (HRLHLHPDZ113IMG), but program-name-1 of END PROGRAM is to be the name which a Program-ID
+/// paragraph before it declares (HRLHLHPDF102 of Enterprise Developer 11.0; End Markers in lrpdf1
+/// of Net Express 4.0), and there is none.
+#[test]
+fn a_program_of_its_end_marker_alone() {
+    assert!(!parse("END PROGRAM PROG1.\n", "MF").valid);
+    assert!(parse("PROGRAM-ID. PROG1. END PROGRAM PROG1.\n", "MF").valid);
 }

@@ -1,0 +1,8 @@
+id: HRLHLHPDF754IMG
+page: HRLHLHPDF71G TAN
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF71G
+---
+FUNCTION TAN "(" argument-1 ")"

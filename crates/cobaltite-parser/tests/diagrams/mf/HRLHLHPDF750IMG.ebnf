@@ -1,0 +1,8 @@
+id: HRLHLHPDF750IMG
+page: HRLHLHPDF71C SIN
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF71C
+---
+FUNCTION SIN "(" argument-1 ")"

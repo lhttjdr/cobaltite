@@ -1,0 +1,8 @@
+id: HRLHLHPDF809IMG
+page: HRLHLHPDF803 ALTER 文
+versions: 5.0-11.0
+place: procedure
+template: {}.
+---
+ALTER procedure-name-1 TO [ PROCEED TO ] procedure-name-2
+  [ { procedure-name-3 TO [ PROCEED TO ] procedure-name-4 } ... ]

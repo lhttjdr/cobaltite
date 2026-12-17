@@ -1,6 +1,7 @@
 id: HRLHLHPDF517IMG
 page: HRLHLHPDF50G JUSTIFIED 句 - 画面節内
-versions: 5.0-11.0
+versions: 3.0 5.0-11.0
+image: 3.0 | lrpdf517
 place: screen
 template: 01 S1.
 template: 05 PIC X(2) FROM ID1 {}.

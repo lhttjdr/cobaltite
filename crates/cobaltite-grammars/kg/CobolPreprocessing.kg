@@ -95,7 +95,9 @@ end
 ## REPLACE statement.
 ## -----------------------------------------------------------------------------
 
-def replaceStatement = %except(STDSTM2)
+# [MF] Boxed ANS85 (HRLHLHCOMP03 of Enterprise Developer 11.0): FLAG"ANS74", "OSVS" and "DOSVS"
+# report it.
+def replaceStatement = %except(STDSTM2 FLAGOSVS FLAGDOSVS ICONANS85)
     REPLACE (replacing | off) .
 
   # Micro Focus has only pseudo-text in REPLACE, and neither ALSO nor LAST

@@ -13,6 +13,7 @@ use cobaltite_runtime::cics::{Command, Value};
 use cobaltite_runtime::Decimal;
 
 use super::{has, option, quoted, raised, wrong, Done, Executes};
+use crate::executing::Problem;
 
 /// The channel which all programs of the task can use.
 const TRANSACTION: &str = "DFHTRANSACTION";
@@ -37,6 +38,8 @@ struct Channel {
 pub struct Container {
     data: Vec<u8>,
     is_char: bool,
+    /// Of one of characters, if it is not that of the region.
+    ccsid: Option<i128>,
     /// The address of the copy which GET CONTAINER SET gave last.
     copy: Option<u64>,
 }
@@ -53,6 +56,11 @@ fn is_name(name: &str, for_put: bool) -> bool {
     let more: &[u8] = if for_put { b"" } else { b"&<" };
     let is_allowed = |b: u8| b.is_ascii_alphanumeric() || b"$@#/%?!:|\"=,;>.-_".contains(&b) || more.contains(&b);
     !name.is_empty() && name.len() <= 16 && name.bytes().all(is_allowed)
+}
+
+/// The same, for those which other commands make.
+pub(super) fn is_container_name(name: &str, for_put: bool) -> bool {
+    is_name(name, for_put)
 }
 
 /// The commands of channels and containers.
@@ -105,6 +113,20 @@ pub trait Containers: Executes {
         containers.get_mut(name).map_or_else(|| raised("CONTAINERERR", 10), Ok)
     }
 
+    /// Makes a container anew, as WEB RECEIVE TOCONTAINER does: "If the named container was created
+    /// by the user application before the WEB RECEIVE command was issued, the container is deleted
+    /// and re-created."
+    fn makes_container(&mut self, id: u64, name: String, data: Vec<u8>, is_char: bool, ccsid: Option<i128>) {
+        let containers = &mut self.state_mut().channels.all.get_mut(&id).expect("it is there").containers;
+        let old = containers.insert(name, Container { data, is_char, ccsid, copy: None });
+        self.forget_copy(old.and_then(|c| c.copy));
+    }
+
+    /// What a container of a channel holds, if it is there.
+    fn container_data(&self, id: u64, name: &str) -> Option<Vec<u8>> {
+        self.state().channels.all[&id].containers.get(name).map(|c| c.data.clone())
+    }
+
     /// Gives back the copy of GET CONTAINER SET.
     fn forget_copy(&mut self, copy: Option<u64>) {
         if let Some(address) = copy {
@@ -125,7 +147,7 @@ pub trait Containers: Executes {
     /// A copy of the channel as it is now.
     fn pass(&self, id: u64) -> Passed {
         let channel = &self.state().channels.all[&id];
-        let copy = |c: &Container| Container { data: c.data.clone(), is_char: c.is_char, copy: None };
+        let copy = |c: &Container| Container { data: c.data.clone(), is_char: c.is_char, ccsid: c.ccsid, copy: None };
         Passed { name: channel.name.clone(), containers: channel.containers.iter().map(|(n, c)| (n.clone(), copy(c))).collect() }
     }
 
@@ -154,10 +176,38 @@ pub trait Containers: Executes {
         Ok(())
     }
 
+    /// Whether two CCSIDs are the same, where none is that of the region. Which of them CICS
+    /// converts between are those of "z/OS conversion services" ("Preparing for code page
+    /// conversion with channels", dfhp3_dcprep), which the description does not have.
+    fn same_ccsid(&self, a: Option<i128>, b: Option<i128>, c: &Command<Self::Parts>) -> Result<bool, Problem> {
+        if a == b {
+            return Ok(true);
+        }
+        Ok(self.ccsid_of(a, c)? == self.ccsid_of(b, c)?)
+    }
+
+    fn ccsid_of(&self, ccsid: Option<i128>, c: &Command<Self::Parts>) -> Result<i128, Problem> {
+        if let Some(n) = ccsid {
+            return Ok(n);
+        }
+        match self.description().and_then(|d| d.cics.as_ref()).and_then(|c| c.ccsid) {
+            Some(n) => Ok(n.into()),
+            None => wrong(format!("the description of the input needs `ccsid` in `cics`, the CCSID of the region: {}", c.text)),
+        }
+    }
+
     fn put_container(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        if has(c, "FROMCODEPAGE") {
+            return wrong(format!("not supported: FROMCODEPAGE, as which CCSID a code page of IANA is is not in the description: {}", c.text));
+        }
+        let from = self.count(c, "FROMCCSID")?;
         let is_char = match self.count(c, "DATATYPE")? {
+            // "This is the default value, unless FROMCCSID or FROMCODEPAGE option is specified"
+            None if from.is_some() => Some(true),
             None => None,
             Some(CHAR) => Some(true),
+            // FROMCCSID with BIT
+            Some(BIT) if from.is_some() => return raised("INVREQ", 34),
             Some(BIT) => Some(false),
             Some(_) => return raised("INVREQ", 32),
         };
@@ -175,13 +225,21 @@ pub trait Containers: Executes {
             None => self.area_in(c, "FROM")?.unwrap_or(0),
         };
         let data = self.bytes(self.part_of(c, "FROM", length)?, length).to_vec();
+        // "The CCSID specified on the FROMCCSID option and the CCSID of the container": that of the
+        // first PUT.
+        let old = self.state().channels.all[&id].containers.get(&name).map(|o| (o.is_char, o.ccsid));
+        if let Some((true, ccsid)) = old {
+            if is_char != Some(false) && !self.same_ccsid(ccsid, from, c)? {
+                return wrong(format!("not supported: PUT CONTAINER which converts from CCSID {} to {}, as which of them CICS converts between is not in the description: {}", self.ccsid_of(from, c)?, self.ccsid_of(ccsid, c)?, c.text));
+            }
+        }
         let containers = &mut self.state_mut().channels.all.get_mut(&id).expect("it is there").containers;
         match containers.get_mut(&name) {
             Some(old) if is_char.is_some_and(|x| x != old.is_char) => return raised("INVREQ", 33),
             Some(old) if has(c, "APPEND") => old.data.extend(data),
             Some(old) => old.data = data,
             None => {
-                containers.insert(name, Container { data, is_char: is_char.unwrap_or(false), copy: None });
+                containers.insert(name, Container { data, is_char: is_char.unwrap_or(false), ccsid: from, copy: None });
             }
         }
         Ok(())
@@ -190,7 +248,30 @@ pub trait Containers: Executes {
     fn get_container(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         let id = self.channel_there(c, "CHANNEL")?;
         let name = self.container_name(c, "CONTAINER")?;
-        let data = self.container(id, &name)?.data.clone();
+        let (data, is_char, ccsid) = {
+            let container = self.container(id, &name)?;
+            (container.data.clone(), container.is_char, container.ccsid)
+        };
+        if has(c, "INTOCODEPAGE") {
+            return wrong(format!("not supported: INTOCODEPAGE, as which CCSID a code page of IANA is is not in the description: {}", c.text));
+        }
+        if has(c, "CONVERTST") {
+            return wrong(format!("not supported: CONVERTST, whose value NOCONVERT is not in DFHVALUE here: {}", c.text));
+        }
+        let into = self.count(c, "INTOCCSID")?;
+        match is_char {
+            // "The data in the container cannot be converted."
+            false if into.is_some() => return raised("CCSIDERR", 3),
+            true if !self.same_ccsid(ccsid, into, c)? => {
+                return wrong(format!("not supported: GET CONTAINER which converts from CCSID {} to {}, as which of them CICS converts between is not in the description: {}", self.ccsid_of(ccsid, c)?, self.ccsid_of(into, c)?, c.text));
+            }
+            _ => {}
+        }
+        if has(c, "CCSID") {
+            // "returns zero for BIT"
+            let n = if is_char { self.ccsid_of(ccsid, c)? } else { 0 };
+            self.puts_number(c, "CCSID", n, 4)?;
+        }
         if has(c, "NODATA") {
             return self.put_length(c, data.len());
         }

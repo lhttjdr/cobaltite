@@ -12,6 +12,6 @@ note: the drawing writes "method-name-1" in quotes, a literal; a method interfac
 ---
 METHOD-ID "." literal-1 "."
 [ linkage-section ]
-procedure-division-header
+PROCEDURE DIVISION
   [ INVOKED [ AS ] verb-signature [ OR [ AS ] verb-signature ] ... ] "."
 END METHOD literal-1 "."

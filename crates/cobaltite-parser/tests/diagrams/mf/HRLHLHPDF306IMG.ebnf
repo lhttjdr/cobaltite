@@ -1,6 +1,8 @@
 id: HRLHLHPDF306IMG
 page: HRLHLHPDF306 局所記憶節
-versions: 5.0-11.0
+versions: 3.0 5.0-11.0
+image: 3.0 | lrpdf306
+# no period is seen after SECTION in lrpdf306 of 3.0; lrcpro03, its data division, has it
 place: data-division
 template: DATA DIVISION.
 template: {}

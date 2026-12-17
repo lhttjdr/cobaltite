@@ -1,0 +1,19 @@
+id: GUID-77BEC52C-017B-4C27-BAFB-F13709B9ACD3
+page: GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 PERFORM 文, format 2 (in-line)
+versions: 6.0-11.0
+place: procedure
+template: {}.
+note: by the rules of the page, each literal is a numeric literal.
+icons: ANS85 | the mark of GUID-FF194F09 on the in-line PERFORM
+---
+PERFORM
+[ { identifier-1 | numeric-literal-1 } TIMES
+| <MF: UNTIL EXIT>
+| <ANS85: [ WITH TEST { BEFORE | AFTER } ]>
+  { UNTIL condition-1
+  | VARYING { identifier-2 | index-name-1 | <MF: inline-declaration AS type-specifier> }
+    FROM { identifier-3 | index-name-2 | numeric-literal-2 }
+    BY { identifier-4 | numeric-literal-3 } UNTIL condition-1
+    [ { AFTER { identifier-5 | index-name-3 } FROM { identifier-6 | index-name-4 | numeric-literal-4 }
+        BY { identifier-7 | numeric-literal-5 } UNTIL condition-2 } ... ] } ]
+imperative-statement-1 END-PERFORM

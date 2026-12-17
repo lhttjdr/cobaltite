@@ -113,8 +113,10 @@ interpreter decides what is right, and the tests compare with it.
   each object, and each class object, has one of them for each class of its hierarchy, as in the interpreter. A
   method is an inner class of these, and each invocation is a new object of it, so a method can invoke itself. An
   object reference is a `long`, the number of its object from 1, 0 for none, so "hash" gives what it gives in the
-  interpreter. `INVOKE` asks `Cobol.Objects` for the method, which also does what Base, Behavior and the NilObject
-  do; the methods which can have the name are then called as programs are, `doesNotUnderstand` without the arguments.
+  interpreter. `INVOKE` asks `Cobol.Objects` for the method, which also does what Base, Behavior, the NilObject,
+  CharacterArray and ByteArray do, but not yet "asArrayOfSubStrings" and "asSeparateLines", which give collections;
+  a method of the class library reads an argument, and puts characters into the item after `RETURNING`, in its
+  `Cobol.Area`, so that each data item of `INVOKE` has one. The methods which can have the name are then called as programs are, `doesNotUnderstand` without the arguments.
   The WORKING-STORAGE of a method, which all its invocations share (OOCTRL(-W)), is static fields of its class. The
   `PROCEDURE DIVISION` of a class is `initialize` of its `KIND`, executed before the first message, those of the
   classes it inherits from first. A paragraph of a class which inherits `WITH DATA` extends that of the other class,

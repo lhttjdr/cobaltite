@@ -2637,19 +2637,38 @@ final class Cobol {
         /** A signed binary item of four bytes without decimals. */
         static final int GIVES_INTEGER = 3;
         static final int GIVES_OTHER = 4;
+        /** Another binary item of four bytes without decimals, as PIC 9(9) COMP-5. */
+        static final int GIVES_WHOLE = 5;
+        static final int GIVES_POINTER = 6;
 
         private static final class Instance {
+            /** Null for an object of the class library. */
             final Kind kind;
             /** Of each class of its hierarchy, its own first. */
             final Part[] parts;
             final boolean isClass;
             /** "finalize" destroyed it. */
             boolean isGone;
+            /** What an object of the class library has, as `Library` of cobaltite-runtime. */
+            final Object library;
 
             Instance(Kind kind, Part[] parts, boolean isClass) {
                 this.kind = kind;
                 this.parts = parts;
                 this.isClass = isClass;
+                this.library = null;
+            }
+
+            Instance(Object library) {
+                this.kind = null;
+                this.parts = new Part[0];
+                this.isClass = false;
+                this.library = library;
+            }
+
+            /** The class it is of, as messages tell it: the file of one of the class library. */
+            String className() {
+                return library instanceof Characters c ? (c.isBytes ? BYTE_ARRAY : CHARACTER_ARRAY) : kind.name;
             }
         }
 
@@ -2687,6 +2706,529 @@ final class Cobol {
         private static RuntimeException fail(String text) {
             return new IllegalStateException(text);
         }
+
+        /** The bits of `SHAPE_*` of the class library in cobaltite-runtime, which tell what a data item is. */
+        static final int SHAPE_OBJECT = 1;
+        static final int SHAPE_POINTER = 2;
+        static final int SHAPE_BINARY = 4;
+        static final int SHAPE_SIGNED = 8;
+        static final int SHAPE_WHOLE = 16;
+        static final int SHAPE_LITTLE = 32;
+
+        /**
+         * An argument of INVOKE, for the methods of the class library: the object which an object reference refers to,
+         * or the storage of another item, with its name and the bits of {@code SHAPE_*}.
+         */
+        static final class Arg {
+            final long object;
+            final Area area;
+            final String name;
+            final int shape;
+
+            Arg(long object, String name) {
+                this.object = object;
+                this.area = null;
+                this.name = name;
+                this.shape = SHAPE_OBJECT;
+            }
+
+            Arg(Area area, String name, int shape) {
+                this.object = 0;
+                this.area = area;
+                this.name = name;
+                this.shape = shape;
+            }
+
+            boolean isObject() {
+                return (shape & SHAPE_OBJECT) != 0;
+            }
+
+            /** The bytes of the item. */
+            byte[] bytes() {
+                if (area == null) {
+                    throw fail("not supported in Java: " + name + ", which is not an item, for a method of the class library");
+                }
+                return bytesOf(area.text());
+            }
+
+            @Override
+            public String toString() {
+                return name;
+            }
+        }
+
+        private static byte[] bytesOf(String text) {
+            byte[] out = new byte[text.length()];
+            for (int i = 0; i < out.length; i++) {
+                out[i] = (byte) text.charAt(i);
+            }
+            return out;
+        }
+
+        private static String textOf(byte[] bytes) {
+            char[] out = new char[bytes.length];
+            for (int i = 0; i < out.length; i++) {
+                out[i] = (char) (bytes[i] & 0xFF);
+            }
+            return new String(out);
+        }
+
+        /** [MF] A CharacterArray or a ByteArray of the class library, as `Library::Characters` of cobaltite-runtime. */
+        private static final class Characters {
+            byte[] bytes;
+            final boolean isBytes;
+
+            Characters(byte[] bytes, boolean isBytes) {
+                this.bytes = bytes;
+                this.isBytes = isBytes;
+            }
+
+            String name() {
+                return isBytes ? "ByteArray" : "CharacterArray";
+            }
+        }
+
+        /** The files of CharacterArray and ByteArray (clchar00, clbyar00). */
+        static final String CHARACTER_ARRAY = "chararry";
+        static final String BYTE_ARRAY = "bytearry";
+
+        private static long madeLibrary(Object library) {
+            all.add(new Instance(library));
+            return all.size();
+        }
+
+        private static long newCharacters(byte[] bytes, boolean isBytes) {
+            return madeLibrary(new Characters(bytes, isBytes));
+        }
+
+        private static RuntimeException raised(String text) {
+            return fail(text + ", so it raises an exception, which ends the run as no exception handler is registered");
+        }
+
+        /** [MF] The number in an argument in PIC S9(9) COMP-5 or PIC 9(9) COMP-5, or null, as `word_in` of cobaltite-runtime. */
+        private static Long wordIn(Arg argument) {
+            if ((argument.shape & SHAPE_LITTLE) == 0) {
+                return null;
+            }
+            byte[] b = argument.bytes();
+            if (b.length != 4) {
+                return null;
+            }
+            long n = (b[0] & 0xFFL) | (b[1] & 0xFFL) << 8 | (b[2] & 0xFFL) << 16 | (b[3] & 0xFFL) << 24;
+            return (argument.shape & SHAPE_SIGNED) != 0 ? (long) (int) n : n;
+        }
+
+        private static int sizeIn(String method, Arg argument) {
+            Long size = wordIn(argument);
+            if (size == null) {
+                throw fail("the method \"" + method + "\" takes a size in PIC S9(9) COMP-5, but " + argument.name + " is not described so");
+            }
+            if (size < 0) {
+                throw fail("the method \"" + method + "\" takes a size, but " + argument.name + " is " + size);
+            }
+            return (int) (long) size;
+        }
+
+        private static long indexIn(String method, Arg argument) {
+            Long index = wordIn(argument);
+            if (index == null) {
+                throw fail("the method \"" + method + "\" takes an index in PIC S9(9) COMP-5, but " + argument.name + " is not described so");
+            }
+            return index;
+        }
+
+        /** [MF] Characters at the start of the item after RETURNING, as `give_bytes` of cobaltite-runtime. */
+        private static Object giveBytes(String method, int gives, String given, Area givenArea, byte[] bytes) {
+            if (gives == GIVES_NOTHING) {
+                throw fail("the method \"" + method + "\" gives back the characters, but INVOKE has no RETURNING");
+            }
+            if (givenArea == null) {
+                throw fail("not supported in Java: " + given + ", which is not an item, after RETURNING of a method of the class library");
+            }
+            if (givenArea.size < bytes.length) {
+                throw fail("\"" + method + "\" puts " + bytes.length + " characters into " + given + ", which has " + givenArea.size
+                        + ", so it would write over what is after it");
+            }
+            givenArea.put(1, bytes.length, textOf(bytes));
+            return null;
+        }
+
+        /** [MF] The characters of the CharacterArray or ByteArray which an argument refers to, as `string_of` of cobaltite-runtime. */
+        private static byte[] stringOf(String method, boolean isBytes, Arg argument) {
+            String a = isBytes ? "a ByteArray" : "a CharacterArray";
+            if (!argument.isObject()) {
+                throw fail("the method \"" + method + "\" takes " + a + ", but " + argument.name + " is not an object reference");
+            }
+            Instance o = argument.object == 0 ? null : all.get((int) argument.object - 1);
+            if (o != null && !o.isGone && o.library instanceof Characters c && c.isBytes == isBytes) {
+                return c.bytes.clone();
+            }
+            throw fail("not supported: \"" + method + "\" with " + argument.name + ", which does not refer to " + a);
+        }
+
+        /** [MF] "equal" of CharacterArray, as `same_characters` of cobaltite-runtime. */
+        private static boolean sameCharacters(String method, byte[] x, byte[] y) {
+            byte[] shorter = x.length <= y.length ? x : y;
+            byte[] longer = x.length <= y.length ? y : x;
+            boolean spacesAfter = shorter.length != longer.length && java.util.Arrays.equals(shorter, 0, shorter.length, longer, 0, shorter.length);
+            for (int i = shorter.length; spacesAfter && i < longer.length; i++) {
+                spacesAfter = longer[i] == ' ';
+            }
+            if (!spacesAfter) {
+                return java.util.Arrays.equals(x, y);
+            }
+            throw fail("not supported: \"" + method + "\" of CharacterArrays of " + x.length + " and " + y.length
+                    + " characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal");
+        }
+
+        /** [MF] Characters folded to lower or upper case, as `folded` of cobaltite-runtime. */
+        private static byte[] folded(byte[] text, boolean upper, String method, String which) {
+            byte[] out = text.clone();
+            for (int i = 0; i < out.length; i++) {
+                int b = out[i] & 0xFF;
+                if (b > 0x7F) {
+                    throw fail("not supported: \"" + method + "\" of " + which + " with the byte x\"" + String.format("%02X", b)
+                            + "\", which is not of ASCII, as the class library reference does not tell how it is folded");
+                }
+                if (upper && b >= 'a' && b <= 'z') {
+                    out[i] = (byte) (b - 32);
+                } else if (!upper && b >= 'A' && b <= 'Z') {
+                    out[i] = (byte) (b + 32);
+                }
+            }
+            return out;
+        }
+
+        /** [MF] As `internal_filename` of cobaltite-runtime. */
+        private static byte[] internalFilename(byte[] text, String which) {
+            int n = text.length;
+            boolean first = n > 0 && (text[0] == '"' || text[0] == '\'');
+            boolean last = n > 0 && (text[n - 1] == '"' || text[n - 1] == '\'');
+            if (n >= 2 && first && text[0] == text[n - 1]) {
+                return java.util.Arrays.copyOfRange(text, 1, n - 1);
+            }
+            if (first || last) {
+                throw fail("not supported: \"asInternalFilename\" of " + which
+                        + " which has a quote at one end only, or different ones at its ends, as the class library reference does not tell what it does then");
+            }
+            return text.clone();
+        }
+
+        /** [MF] As `digits_value` of cobaltite-runtime. */
+        private static int digitsValue(byte[] text, String which) {
+            boolean digits = text.length > 0 && text.length <= 9;
+            for (byte b : text) {
+                digits &= b >= '0' && b <= '9';
+            }
+            if (!digits) {
+                throw fail("not supported: \"asCOMP5\" of " + which
+                        + " which is not only digits of a number up to 999999999, as the class library reference does not tell what it does then");
+            }
+            return Integer.parseInt(textOf(text));
+        }
+
+        /** [MF] As `index_of` of cobaltite-runtime: from 1, or 0. */
+        private static int indexOf(byte[] text, byte[] search, int start) {
+            for (int i = start - 1; i + search.length <= text.length; i++) {
+                if (java.util.Arrays.equals(text, i, i + search.length, search, 0, search.length)) {
+                    return i + 1;
+                }
+            }
+            return 0;
+        }
+
+        private static Arg one(String method, Arg[] arguments) {
+            if (arguments.length != 1) {
+                throw fail("the method \"" + method + "\" has one parameter");
+            }
+            return arguments[0];
+        }
+
+        /** INVOKE of a class of the class library, by its file. */
+        static Object sendToLibrary(String file, String method, int gives, String given, Area givenArea, Arg... arguments) {
+            String name = trimmed(method);
+            switch (file) {
+                case CHARACTER_ARRAY:
+                    return toTexts(false, name, gives, given, arguments);
+                case BYTE_ARRAY:
+                    return toTexts(true, name, gives, given, arguments);
+                default:
+                    throw fail("not supported in Java yet: the class " + file + " of the class library");
+            }
+        }
+
+        /** [MF] A message to the class CharacterArray or ByteArray, as `to_texts` of cobaltite-runtime. */
+        private static Object toTexts(boolean isBytes, String name, int gives, String given, Arg[] arguments) {
+            String className = isBytes ? "ByteArray" : "CharacterArray";
+            byte[] characters;
+            if (name.equalsIgnoreCase("withValue")) {
+                // "Returns an instance of CharacterArray with the value of null-terminated string lnkString" (clchar1g, clbyar1f).
+                if (arguments.length != 1) {
+                    throw fail("the method \"withValue\" has one parameter");
+                }
+                byte[] bytes = arguments[0].bytes();
+                int end = indexOf(bytes, new byte[] {0}, 1);
+                if (bytes.length == 0 || end == 0) {
+                    throw fail("the method \"withValue\" takes a string which ends with a null, but " + arguments[0].name + " has none");
+                }
+                characters = java.util.Arrays.copyOf(bytes, end - 1);
+            } else if (name.equalsIgnoreCase("withSpaceOrNullTerminator")) {
+                // "with the value of null or space-terminated string lnkString" (clchar1i, clbyar1h).
+                if (arguments.length != 1) {
+                    throw fail("the method \"" + name + "\" has one parameter");
+                }
+                byte[] bytes = arguments[0].bytes();
+                int end = -1;
+                for (int i = 0; i < bytes.length && end < 0; i++) {
+                    end = bytes[i] == 0 || bytes[i] == ' ' ? i : -1;
+                }
+                if (end < 0) {
+                    throw fail("the method \"" + name + "\" takes a string which ends with a null or a space, but " + arguments[0].name + " has none");
+                }
+                characters = java.util.Arrays.copyOf(bytes, end);
+            } else if (name.equalsIgnoreCase("withLengthValue") || name.equalsIgnoreCase("withByteLengthValue")) {
+                // "Returns a new CharacterArray instance of length lnkSize and value lnkValue" (clchar1f, clchar1h,
+                // clbyar1e, clbyar1g).
+                if (arguments.length != 2) {
+                    throw fail("the method \"" + name + "\" has two parameters");
+                }
+                int size = sizeIn(name, arguments[0]);
+                byte[] bytes = arguments[1].bytes();
+                if (size > bytes.length) {
+                    throw fail("not supported: \"" + name + "\" with " + size + " bytes of " + arguments[1].name + ", which has " + bytes.length
+                            + ": what is after it is not read");
+                }
+                characters = java.util.Arrays.copyOf(bytes, size);
+            } else if (name.equalsIgnoreCase("fromBuffer")) {
+                // To "the last non-space and non-null character" (clchar0n, clbyar0m).
+                if (arguments.length != 2) {
+                    throw fail("the method \"fromBuffer\" has two parameters");
+                }
+                int size = sizeIn("fromBuffer", arguments[0]);
+                byte[] bytes = arguments[1].bytes();
+                if (size > bytes.length) {
+                    throw fail("not supported: \"fromBuffer\" with " + size + " bytes of " + arguments[1].name + ", which has " + bytes.length
+                            + ": what is after it is not read");
+                }
+                int end = size;
+                while (end > 0 && (bytes[end - 1] == ' ' || bytes[end - 1] == 0)) {
+                    end--;
+                }
+                characters = java.util.Arrays.copyOf(bytes, end);
+            } else if (name.equalsIgnoreCase("withAll")) {
+                // "Returns a new instance with the same size and value as CharacterArray instance lnkObject" (clchar1d).
+                characters = stringOf("withAll", isBytes, one("withAll", arguments));
+            } else if (name.equalsIgnoreCase("ofReferences")) {
+                // "Raises an exception as "ofReferences" is not a valid message for CharacterArray" (clchar15, clbyar14).
+                throw raised("\"ofReferences\" is not a valid message for " + className);
+            } else if (name.equalsIgnoreCase("withSpaceTerminator")) {
+                throw fail("not supported: \"withSpaceTerminator\" of " + className
+                        + ", whose name tells of a space at the end, but whose page tells of a null-terminated string (clchar1j, clbyar1i)");
+            } else {
+                throw fail("not supported: the method \"" + name + "\" of the class " + className + " of the class library");
+            }
+            return giveObject(name, gives, given, newCharacters(characters, isBytes));
+        }
+
+        /** [MF] A message to a CharacterArray or ByteArray, as `to_character_array` of cobaltite-runtime. */
+        private static Object toCharacters(Instance object, Characters c, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            byte[] characters = c.bytes;
+            String which = "a " + c.name();
+            byte[] made = null;
+            if (name.equalsIgnoreCase("display")) {
+                // "Display the value of this instance" (clchar0k, clbyar0j).
+                noArguments("display", arguments);
+                givesNothing("display", gives, given);
+                System.out.print(textOf(characters));
+                return null;
+            } else if (name.equalsIgnoreCase("equal") || name.equalsIgnoreCase("equalsIgnoreCase")) {
+                // (clchar0l, clbyar0k; clchar0m, clbyar0l)
+                byte[] others = stringOf(name, c.isBytes, one(name, arguments));
+                boolean isEqual = name.equalsIgnoreCase("equal")
+                        ? sameCharacters(name, characters, others)
+                        : sameCharacters(name, folded(characters, false, name, which), folded(others, false, name, which));
+                return giveBoolean(name, gives, given, isEqual, "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("getValue")) {
+                // (clchar0p, clbyar0o)
+                noArguments("getValue", arguments);
+                return giveBytes("getValue", gives, given, givenArea, characters);
+            } else if (name.equalsIgnoreCase("getValueZ") || name.equalsIgnoreCase("asParameter")) {
+                // With "one extra byte for the null byte" (clchar0r, clchar07, clbyar0q, clbyar07).
+                noArguments(name, arguments);
+                return giveBytes(name, gives, given, givenArea, java.util.Arrays.copyOf(characters, characters.length + 1));
+            } else if (name.equalsIgnoreCase("getValueWithSize")) {
+                // (clchar0q, clbyar0p)
+                int size = sizeIn(name, one(name, arguments));
+                if (size > characters.length) {
+                    throw fail("not supported: \"getValueWithSize\" of " + size + " bytes of " + which + " of " + characters.length
+                            + ", as the class library reference does not tell what it gives after them");
+                }
+                return giveBytes(name, gives, given, givenArea, java.util.Arrays.copyOf(characters, size));
+            } else if (name.equalsIgnoreCase("setValue")) {
+                // "reads the same number of bytes from lnkstring as the current size" (clchar19, clbyar18).
+                Arg value = one("setValue", arguments);
+                byte[] bytes = value.bytes();
+                if (bytes.length < characters.length) {
+                    throw fail("not supported: \"setValue\" reads " + characters.length + " characters from " + value.name + ", which has "
+                            + bytes.length + ": what is after it is not read");
+                }
+                c.bytes = java.util.Arrays.copyOf(bytes, characters.length);
+                return null;
+            } else if (name.equalsIgnoreCase("moveValue") || name.equalsIgnoreCase("resetValue")) {
+                // (clchar12, clbyar11; clchar18, clbyar17)
+                Arg other = one(name, arguments);
+                givesNothing(name, gives, given);
+                byte[] others = stringOf(name, c.isBytes, other);
+                if (name.equalsIgnoreCase("moveValue")) {
+                    byte[] moved = new byte[characters.length];
+                    java.util.Arrays.fill(moved, (byte) ' ');
+                    System.arraycopy(others, 0, moved, 0, Math.min(others.length, moved.length));
+                    others = moved;
+                }
+                c.bytes = others;
+                return null;
+            } else if (name.equalsIgnoreCase("atPut")) {
+                // (clchar0b, clbyar0b)
+                if (arguments.length != 2) {
+                    throw fail("the method \"atPut\" has two parameters");
+                }
+                givesNothing("atPut", gives, given);
+                int i = at("atPut", arguments[0], characters, which);
+                byte[] bytes = arguments[1].bytes();
+                if (bytes.length != 1) {
+                    throw fail("the method \"atPut\" takes a character in PIC X, but " + arguments[1].name + " has " + bytes.length + " bytes");
+                }
+                byte[] changed = characters.clone();
+                changed[i] = bytes[0];
+                c.bytes = changed;
+                return null;
+            } else if (name.equalsIgnoreCase("at")) {
+                // A character (clarry01).
+                int i = at("at", one("at", arguments), characters, which);
+                if (gives != GIVES_NOTHING && givenArea != null && givenArea.size != 1) {
+                    throw fail("not supported: \"at\" of " + which + " into " + given + ", which has " + givenArea.size
+                            + " bytes, as the class library reference does not tell what it puts after the character");
+                }
+                return giveBytes("at", gives, given, givenArea, new byte[] {characters[i]});
+            } else if (name.equalsIgnoreCase("sizeInBytes") || name.equalsIgnoreCase("size")) {
+                // (clchar1a, clbyar19, clseqn11)
+                noArguments(name, arguments);
+                return giveInteger(name, gives, given, characters.length);
+            } else if (name.equalsIgnoreCase("containsCharacters")) {
+                // (clchar0h, clbyar0g)
+                noArguments(name, arguments);
+                return giveBoolean(name, gives, given, true, "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("asCOMP5")) {
+                noArguments(name, arguments);
+                return giveInteger(name, gives, given, digitsValue(characters, which));
+            } else if (name.equalsIgnoreCase("indexOfSubCollection")) {
+                // (clchar13, clbyar12)
+                if (arguments.length != 2) {
+                    throw fail("the method \"" + name + "\" has two parameters");
+                }
+                byte[] search = stringOf(name, c.isBytes, arguments[0]);
+                long from = indexIn(name, arguments[1]);
+                if (from < 1 || from > characters.length || search.length == 0) {
+                    throw fail("not supported: \"" + name + "\" of " + which + " of " + characters.length + " characters from " + from
+                            + ", or of an empty string, as the class library reference does not tell what it does then");
+                }
+                return giveInteger(name, gives, given, indexOf(characters, search, (int) from));
+            } else if (name.equalsIgnoreCase("asCharacterArray") && !c.isBytes || name.equalsIgnoreCase("asByteArray") && c.isBytes) {
+                // (clchar01, clbyar01)
+                noArguments(name, arguments);
+                made = characters.clone();
+            } else if (name.equalsIgnoreCase("asLowercase") || name.equalsIgnoreCase("asUppercase")) {
+                noArguments(name, arguments);
+                made = folded(characters, name.equalsIgnoreCase("asUppercase"), name, which);
+            } else if (name.equalsIgnoreCase("asInternalFilename")) {
+                noArguments(name, arguments);
+                made = internalFilename(characters, which);
+            } else if (name.equalsIgnoreCase("trimBlanks")) {
+                // (clchar1c, clbyar1b)
+                noArguments(name, arguments);
+                int start = 0;
+                while (start < characters.length && characters[start] == ' ') {
+                    start++;
+                }
+                int end = characters.length;
+                while (end > start && characters[end - 1] == ' ') {
+                    end--;
+                }
+                made = java.util.Arrays.copyOfRange(characters, start, end);
+            } else if (name.equalsIgnoreCase("reverse")) {
+                // (clseqn0x)
+                noArguments(name, arguments);
+                made = new byte[characters.length];
+                for (int i = 0; i < made.length; i++) {
+                    made[i] = characters[characters.length - 1 - i];
+                }
+            } else if (name.equalsIgnoreCase("concat")) {
+                // (clchar0f, clbyar0e)
+                byte[] others = stringOf(name, c.isBytes, one(name, arguments));
+                made = java.util.Arrays.copyOf(characters, characters.length + others.length);
+                System.arraycopy(others, 0, made, characters.length, others.length);
+            } else if (name.equalsIgnoreCase("concatZ")) {
+                // (clchar0g, clbyar0f)
+                Arg value = one(name, arguments);
+                byte[] bytes = value.bytes();
+                int end = indexOf(bytes, new byte[] {0}, 1);
+                if (bytes.length == 0 || end == 0) {
+                    throw fail("the method \"concatZ\" takes a string which ends with a null, but " + value.name + " has none");
+                }
+                made = java.util.Arrays.copyOf(characters, characters.length + end - 1);
+                System.arraycopy(bytes, 0, made, characters.length, end - 1);
+            } else if (name.equalsIgnoreCase("copyFromTo")) {
+                // (clchar0i, clbyar0h)
+                if (arguments.length != 2) {
+                    throw fail("the method \"copyFromTo\" has two parameters");
+                }
+                long f = indexIn(name, arguments[0]);
+                long t = indexIn(name, arguments[1]);
+                if (!(1 <= f && f <= t && t <= characters.length)) {
+                    throw fail("not supported: \"copyFromTo\" of " + which + " of " + characters.length + " characters from " + f + " to " + t
+                            + ", as the class library reference does not tell what it does then");
+                }
+                made = java.util.Arrays.copyOfRange(characters, (int) f - 1, (int) t);
+            } else if (name.equalsIgnoreCase("asArrayOfSubStrings") || name.equalsIgnoreCase("asSeparateLines")) {
+                throw fail("not supported in Java yet: \"" + name + "\", which gives a collection of the class library");
+            } else if (name.equalsIgnoreCase("growTo")) {
+                // (clchar0u, clbyar0t)
+                Arg size = one(name, arguments);
+                if (gives != GIVES_NOTHING) {
+                    throw fail("not supported: \"growTo\" with " + given + " after RETURNING, as the class library reference does not tell what it gives back");
+                }
+                int n = sizeIn(name, size);
+                if (n > characters.length) {
+                    throw fail("not supported: \"growTo\" of " + which + " of " + characters.length + " characters to " + n
+                            + ", as the class library reference does not tell what it holds after them");
+                }
+                c.bytes = java.util.Arrays.copyOf(characters, n);
+                return null;
+            } else if (name.equalsIgnoreCase("finalize")) {
+                // Of Base (clbase0u).
+                noArguments("finalize", arguments);
+                object.isGone = true;
+                return giveObject("finalize", gives, given, 0);
+            } else if (name.equalsIgnoreCase("isClass")) {
+                // Of Base (clbase10).
+                noArguments("isClass", arguments);
+                return giveBoolean("isClass", gives, given, false, "PIC 99 COMP-5");
+            } else {
+                throw fail("not supported: the method \"" + name + "\" of " + which + " of the class library");
+            }
+            return giveObject(name, gives, given, newCharacters(made, c.isBytes));
+        }
+
+        /** An index from 1 to the size, or else the exception of "atPut" (clchar0b) or of "at" (clarry01). */
+        private static int at(String method, Arg argument, byte[] characters, String which) {
+            long i = indexIn(method, argument);
+            if (i < 1 || i > characters.length) {
+                throw raised(argument.name + " is " + i + ", which is outside the bounds of " + which + ", 1 to " + characters.length + ", for \""
+                        + method + "\"");
+            }
+            return (int) i - 1;
+        }
+
 
         /** The class and those which it inherits from, itself first. */
         private static List<Kind> hierarchy(Kind kind) {
@@ -2743,8 +3285,8 @@ final class Cobol {
         static long conforming(long object, Kind kind, String to) {
             if (object != 0) {
                 Instance o = all.get((int) object - 1);
-                if (!hierarchy(o.kind).contains(kind)) {
-                    throw fail(to + " cannot refer to an object of " + o.kind.name + ", which is not " + kind.name
+                if (o.kind == null || !hierarchy(o.kind).contains(kind)) {
+                    throw fail(to + " cannot refer to an object of " + o.className() + ", which is not " + kind.name
                             + " and does not inherit from it");
                 }
             }
@@ -2754,10 +3296,10 @@ final class Cobol {
         /**
          * INVOKE of a method on the object in an object reference. Gives a new invocation of the method which the
          * program calls, a {@link NotUnderstood}, or what a method of the class library gave back: a Long for an object
-         * reference, a Boolean or an Integer. The arguments are a Long for each object reference, and the name of each
-         * other item.
+         * reference, a Boolean or an Integer, or which it put into {@code givenArea}, the item after RETURNING if it is
+         * one which is not an object reference.
          */
-        static Object send(long target, String targetName, String method, int gives, String given, Object... arguments) {
+        static Object send(long target, String targetName, String method, int gives, String given, Area givenArea, Arg... arguments) {
             String name = trimmed(method);
             // "A null object handle is always taken to refer to the NilObject" (10.6.1).
             if (target == 0) {
@@ -2767,11 +3309,14 @@ final class Cobol {
             if (object.isGone) {
                 throw fail("a method is invoked on " + targetName + ", which refers to an object which \"finalize\" destroyed");
             }
+            if (object.library instanceof Characters c) {
+                return toCharacters(object, c, name, gives, given, givenArea, arguments);
+            }
             return find(target, object, hierarchy(object.kind), name, gives, given, arguments);
         }
 
         /** INVOKE of a factory method of a class. */
-        static Object sendToClass(Kind kind, String method, int gives, String given, Object... arguments) {
+        static Object sendToClass(Kind kind, String method, int gives, String given, Area givenArea, Arg... arguments) {
             if (kind.extended() != null) {
                 throw fail("\"" + trimmed(method) + "\" is sent to the class extension " + kind.name
                         + ", which gets no messages: its methods are those of " + kind.extended().name + " (17.3)");
@@ -2781,7 +3326,7 @@ final class Cobol {
         }
 
         /** INVOKE SUPER in a method of a class. */
-        static Object sendToSuper(long self, Kind of, String method, int gives, String given, Object... arguments) {
+        static Object sendToSuper(long self, Kind of, String method, int gives, String given, Area givenArea, Arg... arguments) {
             List<Kind> classes = hierarchy(of);
             classes.remove(0);
             return find(self, all.get((int) self - 1), classes, trimmed(method), gives, given, arguments);
@@ -2871,7 +3416,7 @@ final class Cobol {
             return extension.method(part, lower);
         }
 
-        private static Object find(long target, Instance object, List<Kind> classes, String name, int gives, String given, Object[] arguments) {
+        private static Object find(long target, Instance object, List<Kind> classes, String name, int gives, String given, Arg[] arguments) {
             // "A class is guaranteed to be loaded and initialized by the time it receives its first message" (11.4.2),
             // the classes it inherits from first.
             for (int i = classes.size() - 1; i >= 0; i--) {
@@ -2924,29 +3469,61 @@ final class Cobol {
         }
 
         /** A message to the NilObject. */
-        private static Object toNil(String name, int gives, String given, Object[] arguments) {
+        private static Object toNil(String name, int gives, String given, Arg[] arguments) {
             String method = ofLibrary(OF_NIL, name);
             if ("equal".equals(method)) {
                 if (arguments.length != 1) {
                     throw fail("the method \"equal\" has one parameter");
                 }
-                if (!(arguments[0] instanceof Long other)) {
+                if (!arguments[0].isObject()) {
                     throw fail("the method \"equal\" compares with an object, but " + arguments[0] + " is not an object reference");
                 }
-                return giveBoolean("equal", gives, given, other == 0, "PIC 99 COMP-5");
+                return giveBoolean("equal", gives, given, arguments[0].object == 0, "PIC 99 COMP-5");
             }
-            if ("shallowCopy".equals(method)) {
-                if (arguments.length != 0) {
-                    throw fail("the method \"shallowCopy\" has no parameters, but INVOKE has USING");
+            // "Return NULL" (clnill03, clnill04, clnill0a); "Cannot finalize this class. Return Null" (clnill07).
+            if ("shallowCopy".equals(method) || "copy".equals(method) || "deepCopy".equals(method) || "finalize".equals(method)) {
+                noArguments(method, arguments);
+                return giveObject(method, gives, given, 0);
+            }
+            // "Return NULL" in PIC 9(9) COMP-5 (clnill01).
+            if ("asParameter".equals(method)) {
+                noArguments(method, arguments);
+                if (gives == GIVES_INTEGER || gives == GIVES_WHOLE) {
+                    return 0;
                 }
-                return giveObject("shallowCopy", gives, given, 0);
+                if (gives == GIVES_NOTHING) {
+                    throw fail("the method \"asParameter\" gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING");
+                }
+                throw fail("the method \"asParameter\" gives back PIC 9(9) COMP-5, but " + given + " is not described so");
+            }
+            // "Return NULL" in a POINTER (clnill08).
+            if ("getAddress".equals(method)) {
+                noArguments(method, arguments);
+                if (gives == GIVES_POINTER) {
+                    return 0L;
+                }
+                if (gives == GIVES_NOTHING) {
+                    throw fail("the method \"getAddress\" gives back a POINTER, but INVOKE has no RETURNING");
+                }
+                throw fail("the method \"getAddress\" gives back a POINTER, but " + given + " is not one");
+            }
+            // "Display \"nil\" on the screen" (clnill05), without ending the line, as "display" of Base does.
+            if ("display".equals(method)) {
+                noArguments(method, arguments);
+                givesNothing(method, gives, given);
+                System.out.print("nil");
+                return null;
+            }
+            // "Raise an exception as there can be no instances of NULL" (clnill09).
+            if ("new".equals(method)) {
+                throw fail("\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09), so it raises an exception,"
+                        + " which ends the run as no exception handler is registered");
             }
             if ("storingObjects".equals(method)) {
                 throw fail("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");
             }
             if (method != null) {
-                throw fail("not supported: \"" + method + "\" of the NilObject, which a null object reference refers to,"
-                        + " as its page is not in the copies of the class library reference which are left");
+                throw new AssertionError("all methods of the NilObject are above");
             }
             if (ofLibrary(OF_BASE, name) != null || ofLibrary(OF_BEHAVIOR, name) != null) {
                 throw fail("not supported: \"" + name + "\" to the NilObject, which a null object reference refers to,"
@@ -2968,7 +3545,7 @@ final class Cobol {
         }
 
         /** A method of Behavior or Base. */
-        private static Object library(long target, Instance object, String method, int gives, String given, Object[] arguments) {
+        private static Object library(long target, Instance object, String method, int gives, String given, Arg[] arguments) {
             boolean isClass = object.isClass;
             Kind kind = object.kind;
             switch (method) {
@@ -3005,10 +3582,10 @@ final class Cobol {
                     if (arguments.length != 1) {
                         throw fail("the method \"" + method + "\" has one parameter");
                     }
-                    if (!(arguments[0] instanceof Long other)) {
+                    if (!arguments[0].isObject()) {
                         throw fail("the method \"" + method + "\" compares with an object, but " + arguments[0] + " is not an object reference");
                     }
-                    return giveBoolean(method, gives, given, other == target, "PIC 99 COMP-5");
+                    return giveBoolean(method, gives, given, arguments[0].object == target, "PIC 99 COMP-5");
                 case "isClass":
                     noArguments(method, arguments);
                     return giveBoolean(method, gives, given, isClass, isClass ? "PIC 9 COMP-5" : "PIC 99 COMP-5");
@@ -3022,19 +3599,51 @@ final class Cobol {
                 case "hash":
                     noArguments(method, arguments);
                     return giveInteger(method, gives, given, (int) target);
-                case "respondsTo":
+                case "respondsTo": {
+                    // "Return true if this class responds to the message lnkMessage" (clbeha0m), whose name a
+                    // CharacterArray has: a method of the class object, of its class or one it inherits from, or of
+                    // Behavior, which "is a subclass of Base" (11.3.1). The name has no case and no spaces at its end,
+                    // as that of INVOKE.
                     if (!isClass) {
                         break;
                     }
-                    throw fail("not supported in Java yet: \"" + method + "\", which takes a CharacterArray");
+                    if (arguments.length != 1) {
+                        throw fail("the method \"" + method + "\" has one parameter");
+                    }
+                    String asked = textOf(stringOf(method, false, arguments[0]));
+                    int end = asked.length();
+                    while (end > 0 && asked.charAt(end - 1) == ' ') {
+                        end--;
+                    }
+                    asked = asked.substring(0, end);
+                    boolean responds = methodOf(target, object, hierarchy(kind), asked) != null || ofLibrary(OF_BEHAVIOR, asked) != null
+                            || ofLibrary(OF_BASE, asked) != null;
+                    return giveBoolean(method, gives, given, responds, "PIC 99 COMP-5");
+                }
+                // "Return an instance of the receiver" (clbeha05 of the copy of Server Express 4.0 SP2), as "new".
+                case "basicnew":
+                    noArguments(method, arguments);
+                    return giveObject(method, gives, given, newObject(kind));
+                // "Return the name of this class" (clbeha0i of the copy of Server Express 4.0 SP2), as a
+                // CharacterArray, as "className" of Base.
+                case "Name":
+                    noArguments(method, arguments);
+                    return giveObject(method, gives, given, newCharacters(bytesOf(nameForPeople(method, kind)), false));
+                // "Return the classname of this instance" (clbase06), as a CharacterArray.
                 case "className":
+                    if (isClass) {
+                        break;
+                    }
+                    noArguments(method, arguments);
+                    return giveObject(method, gives, given, newCharacters(bytesOf(nameForPeople(method, kind)), false));
+                // "Return a string which contains the description of this object" (clbase0j), which is "an instance of
+                // the class checkaccount" for an object of CheckAccount (17.4.1).
                 case "description":
                     if (isClass) {
                         break;
                     }
                     noArguments(method, arguments);
-                    nameForPeople(method, kind);
-                    throw fail("not supported in Java yet: \"" + method + "\", which gives a CharacterArray");
+                    return giveObject(method, gives, given, newCharacters(bytesOf("an instance of the class " + nameForPeople(method, kind)), false));
                 case "display":
                     if (isClass) {
                         break;
@@ -3049,10 +3658,6 @@ final class Cobol {
             String of = isClass && OF_BEHAVIOR.contains(method) ? "Behavior" : "Base";
             String why;
             switch (method) {
-                case "basicnew":
-                case "Name":
-                    why = ", whose page is not in the copies of the class library reference which are left";
-                    break;
                 case "className":
                 case "display":
                     why = ", for a class object, as the class library reference does not tell what it gives";

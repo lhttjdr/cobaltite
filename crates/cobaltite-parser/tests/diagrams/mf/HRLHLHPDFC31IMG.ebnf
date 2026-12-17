@@ -1,0 +1,19 @@
+id: HRLHLHPDFC31IMG
+page: HRLHLHPDFC0E WRITE 文, format 1 (record sequential and line sequential files)
+versions: 6.0-11.0
+place: procedure
+template: {}.
+also: special-names | C01 IS MN1.
+note: 5.0 draws the formats of this page in other images (lrpdfc31.gif to lrpdfc34.gif), not transcribed here.
+note: END-OF-PAGE needs a LINAGE clause in the FD (HRLHLHPDFC0E), which the program does not have, as ADVANCING mnemonic-name is not allowed with one.
+known: WRITE R1 END-WRITE | FLAG"ANS74" not flagged | END-WRITE, a scope terminator, is of the standard of 1985 (HRLHLHPDFC0E), which FLAG"ANS74" reports; this drawing has no box
+---
+WRITE record-name [ FROM { identifier-1 | <MF: literal> } ]
+  [ { BEFORE | AFTER } [ ADVANCING ]
+      { { identifier-2 | integer } [ LINE | LINES ]
+      | mnemonic-name
+      | PAGE
+      | <MF: { TAB | FORMFEED }> } ]
+  <ANS85: [ [ AT ] { END-OF-PAGE | EOP } imperative-statement-1 ]>
+  <ANS85: [ NOT [ AT ] { END-OF-PAGE | EOP } imperative-statement-2 ]>
+  [ END-WRITE ]
