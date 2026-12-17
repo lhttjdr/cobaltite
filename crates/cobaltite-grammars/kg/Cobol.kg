@@ -1037,7 +1037,7 @@ def constraintsParagraph = %only(MF FUJITSU)
     # [MF] HRLHLHPDF210
     [ %only(MF)
       ( 'CONSTRAIN' parameterName
-      | IMPLEMENTS ((%not ('CONSTRAIN' | IMPLEMENTS | INHERITS | IS | 'NEWABLE' | VALUE | 'VALUETYPE' | 'REFERENCE')) (interfaceName : typeSpecifier))+   # a type specifier in GUID-C9A2889E
+      | IMPLEMENTS ((%not ('CONSTRAIN' | IMPLEMENTS | INHERITS | IS | 'NEWABLE' | VALUE | 'VALUETYPE' | 'REFERENCE' | END)) (interfaceName : typeSpecifier))+   # a type specifier in GUID-C9A2889E
       | INHERITS (className : typeSpecifier)
       | [IS] ('NEWABLE' | VALUE 'TYPE' | 'VALUETYPE' | 'REFERENCE' 'TYPE' ['NEWABLE'])   # IS not underlined (HRLHLHPDF212IMG), left out in GUID-C9A2889E
       )+

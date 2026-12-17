@@ -473,6 +473,15 @@ fn name_for(name: &str, spec: &str) -> String {
         "sequence-number" | "subject-sequence" => format!("{:06}", n.parse::<u32>().unwrap() * 100),
         "subject-sequence-range" => format!("{:06}-{:06}", n.parse::<u32>().unwrap() * 100, n.parse::<u32>().unwrap() * 100 + 50),
         "cobol-source-statement" | "cobol-statement" => "DISPLAY \"A\"".into(),
+        "source-computer-entry" | "object-computer-entry" => "COMPUTER1 .".into(),
+        "special-names-entry" => "DECIMAL-POINT IS COMMA .".into(),
+        "repository-entry" => "FUNCTION ALL INTRINSIC".into(),
+        "constraint-entry" => "CONSTRAIN PAR1".into(),
+        "class-attribute-entry" | "assembly-attribute-entry" => "ATTRIBUTE ATT1".into(),
+        // A function-name of SPECIAL-NAMES, which is a name of the system, not a function.
+        "system-name" => "CONSOLE".into(),
+        "symbolic-character" => format!("SC{n}"),
+        "xml-schema-name" => format!("XS{n}"),
         // The ID paragraphs, with spaces, so that `when` sees their words.
         "program-id-paragraph" => "PROGRAM-ID . PROG1 .".into(),
         "class-id-paragraph" => "CLASS-ID . C1 .".into(),
