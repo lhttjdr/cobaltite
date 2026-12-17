@@ -1041,13 +1041,13 @@ fn micro_focus_with_the_words_of_other_dialects() {
     assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "ALLOW"), ["ALLOW"]);
     assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "CHECKING"), ["CHECKING"]);
     // Micro Focus reserves the words of X/Open itself; without MF, XOPEN reserves them at both
-    // its levels, as each word of the column XO has both. The pages of DIALECT have NOXOPEN.
+    // its levels, as each word of the column XO has both (HRCDRHCDIR7E has the levels 3 and 4). The pages of DIALECT have NOXOPEN.
     assert_eq!(name("$SET NOMF", "CRT"), [""; 0]);
     assert_eq!(name("$SET NOMF XOPEN\"3\"", "CRT"), ["CRT"]);
     assert_eq!(name("$SET NOMF XOPEN", "CRT"), ["CRT"]);
     assert_eq!(name("$SET XOPEN DIALECT\"ANS85\"", "CRT"), [""; 0]);
     // MS without a level is MS"2", and IBM-MS and PC1 are MS"1": ZERO-FILL is of level 2 alone,
-    // PROMPT of both. DG reserves XML beyond the words of the standards. The pages of DIALECT
+    // PROMPT of both. DG reserves XML beyond the words of the standards; it has no levels (HRCDRHCDIR2O). The pages of DIALECT
     // have NOMS and NODG.
     for word in ["ZERO-FILL", "PROMPT", "XML"] {
         assert_eq!(name("$SET NOMF", word), [""; 0], "{word}");
@@ -2042,7 +2042,7 @@ fn headers_left_out_before_copy() {
 }
 
 /// FLAG on a comment entry after the program name (HRLHLHPDFX05IMG of Enterprise Developer
-/// 11.0).
+/// 11.0), which is taken without FLAG, with or without PROGID-COMMENT (HRCDRHCDIR94).
 #[test]
 fn flags_of_micro_focus_on_comment_after_program_name() {
     let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";

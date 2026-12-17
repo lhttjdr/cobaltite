@@ -37,6 +37,11 @@ class CobolFile {
         /** Lines and pages for a printer. */
         PRINT,
         /**
+         * A line advancing file of Micro Focus (fhorgs of Net Express 3.1): a carriage return first, and each record
+         * ends with one, without its spaces at the end; line feeds or a form feed go before or after it.
+         */
+        ADVANCING,
+        /**
          * As Micro Focus has them: a header of 128 bytes, and before each record one of 2 bytes, or of 4 if there can be
          * records of 4095 bytes or more. Each record ends at a multiple of 4 bytes, and takes at least 8.
          */
@@ -190,6 +195,10 @@ class CobolFile {
 
     static CobolFile print(String name, String assigned, int size) {
         return new CobolFile(Kind.PRINT, name, assigned, size);
+    }
+
+    static CobolFile lineAdvancing(String name, String assigned, int size) {
+        return new CobolFile(Kind.ADVANCING, name, assigned, size);
     }
 
     /** The name of the file which is opened next, if an item has it: a path, or an environment variable with one. */
@@ -593,7 +602,17 @@ class CobolFile {
     }
 
     void openingOutput() {
-        open(true, path -> output = new BufferedOutputStream(Files.newOutputStream(path)));
+        open(true, path -> {
+            output = new BufferedOutputStream(Files.newOutputStream(path));
+            startLine();
+        });
+    }
+
+    /** A line advancing file starts with a carriage return when it is opened. */
+    private void startLine() throws IOException {
+        if (kind == Kind.ADVANCING) {
+            output.write('\r');
+        }
     }
 
     /** To write after what is there. */
@@ -603,6 +622,7 @@ class CobolFile {
                     ? new StandardOpenOption[] {StandardOpenOption.APPEND, StandardOpenOption.CREATE}
                     : new StandardOpenOption[] {StandardOpenOption.APPEND};
             output = new BufferedOutputStream(Files.newOutputStream(path, options));
+            startLine();
         });
     }
 
@@ -1296,7 +1316,7 @@ class CobolFile {
             writeOnPage(record, 1, false, hasWholeLines);
             return;
         }
-        if (kind == Kind.PRINT) {
+        if (kind == Kind.PRINT || kind == Kind.ADVANCING) {
             writeAfter(1, record);
             return;
         }
@@ -1554,6 +1574,10 @@ class CobolFile {
         }
         try {
             writer.write(bytes(text));
+            // Each record of a line advancing file ends its line.
+            if (kind == Kind.ADVANCING) {
+                isInLine = false;
+            }
             done("writing", "00");
         } catch (IOException e) {
             done("writing", "30");
@@ -1685,7 +1709,7 @@ class CobolFile {
         if (lines < 0) {
             throw new IllegalArgumentException("the number of lines to advance is " + lines);
         }
-        if (lines == 0) {
+        if (lines == 0 && kind != Kind.ADVANCING) {
             // Over what is on the line.
             output.write('\r');
         }
@@ -1700,6 +1724,7 @@ class CobolFile {
             case LINES -> Cobol.strip(record);
             case FIXED -> Cobol.pad(record, size);
             case VARYING, COUNTED, PRINT, HEADED -> record;
+            case ADVANCING -> Cobol.strip(record) + "\r";
         };
         return text.getBytes(StandardCharsets.ISO_8859_1);
     }

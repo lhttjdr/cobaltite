@@ -657,3 +657,16 @@ fn declare_directive() {
                    S SECTION.\n    DECLARE X AS BINARY-LONG\n    ADD 1 TO N\n    IF N = 2\n        DISPLAY X\n    END-IF\n    MOVE 7 TO X.\n";
     check_groups_by("mf-declare-directive", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
 }
+
+/// SEQUENTIAL"ADVANCING" (HRCDRHCDIR5X): a sequential file is a line advancing file, as fhorgs of Net Express 3.1 has
+/// it, with the same bytes as in the interpreter.
+#[test]
+fn sequential_advancing() {
+    let select = "SELECT F ASSIGN TO '@/printed.txt'.";
+    let files = "FD F.\n01 R PIC X(4).";
+    let procedure = "OPEN OUTPUT F. MOVE 'AB' TO R WRITE R. MOVE 'C' TO R WRITE R AFTER 2. MOVE ' D' TO R WRITE R BEFORE 1. \
+                     MOVE 'E' TO R WRITE R AFTER PAGE. WRITE R BEFORE PAGE. WRITE R AFTER 0. CLOSE F. \
+                     OPEN EXTEND F. MOVE 'F' TO R WRITE R. CLOSE F. STOP RUN.";
+    let group = vec![format!("$SET SEQUENTIAL\"ADVANCING\"\n{}", with_files("MFADV", select, files, "01 X PIC X.", procedure))];
+    check_groups_by("mf-sequential-advancing", &[group], &[], Dialect::MicroFocus);
+}

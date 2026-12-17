@@ -25,7 +25,7 @@ impl Translator<'_> {
     /// that it matters what was there before.
     fn keeps_rest(&self, f: &File) -> bool {
         // Lines always have spaces after them.
-        let is_text = matches!(f.organization, Organization::Lines | Organization::Print);
+        let is_text = matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing);
         let rules = &self.ir.rules;
         (if f.is_for_sort { rules.sorts_whole_area } else { rules.keeps_rest_of_area() }) && f.smallest < f.record.size && !is_text
     }
@@ -130,6 +130,7 @@ impl Translator<'_> {
                 _ if file.keyed.is_some() => kind,
                 Organization::Lines => "lines",
                 Organization::Print => "print",
+                Organization::LineAdvancing => "lineAdvancing",
                 Organization::Varying => "varying",
                 Organization::Counted => "counted",
                 Organization::Headed => "headed",
