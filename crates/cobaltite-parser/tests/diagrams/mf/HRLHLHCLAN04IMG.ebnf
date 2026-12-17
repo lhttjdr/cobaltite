@@ -1,0 +1,8 @@
+id: HRLHLHCLAN04IMG
+page: HRLHLHCLANU014F006 連結式
+versions: 3.0-11.0
+place: procedure
+template: MOVE {} TO ID1.
+icons: ISO2002 MF XOPEN | the line of icons of HRLHLHCLANU014F006
+---
+{ literal-1 | concatenation-expression-1 } "&" literal-2

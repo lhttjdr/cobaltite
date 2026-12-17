@@ -1,0 +1,6 @@
+id: HRLHLHRWRI28IMG
+page: HRLHLHRWRI1B TERMINATE 文 (報告書作成機能)
+versions: 3.0-11.0
+place: procedure
+---
+TERMINATE { report-name-1 } ...

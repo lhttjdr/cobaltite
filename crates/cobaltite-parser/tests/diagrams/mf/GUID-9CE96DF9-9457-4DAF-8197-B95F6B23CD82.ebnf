@@ -1,0 +1,8 @@
+id: GUID-9CE96DF9-9457-4DAF-8197-B95F6B23CD82
+page: GUID-03D75585-CBD6-4342-8B0D-8589A9BF2D76 UTF-8 定数, format 2
+versions: 6.0-11.0
+place: procedure
+template: MOVE {} TO ID1.
+icons: ENT MF | the line of icons of GUID-03D75585
+---
+{ UX ~ quote ~ hex-string ~ quote | UX ~ apostrophe ~ hex-string ~ apostrophe }

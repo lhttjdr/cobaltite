@@ -1,0 +1,8 @@
+id: HRLHLHDBCS02IMG
+page: HRLHLHDBCS0W USAGE 句 (DBCS)
+versions: 3.0-11.0
+place: working-storage
+template: 01 X1 PIC G(2) {}.
+icons: VSC2 MF | the line of icons of HRLHLHDBCS01, the chapter of DBCS
+---
+[ USAGE [ IS ] ] DISPLAY-1

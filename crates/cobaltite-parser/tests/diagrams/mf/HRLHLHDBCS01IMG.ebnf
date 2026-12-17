@@ -1,0 +1,10 @@
+id: HRLHLHDBCS01IMG
+page: HRLHLHDBCS01S012 N 定数
+versions: 3.0-11.0
+place: procedure
+template: MOVE {} TO ID1.
+icons: VSC2 MF | the line of icons of HRLHLHDBCS01, the chapter of DBCS
+known: N"ア" | FLAG"ISO2002" flagged | the national literal is ISO2002 and MF (HRLHLHCLANU014F003), so FLAG"ISO2002" does not report it
+known: N"ア ア" | FLAG"ISO2002" flagged | the national literal is ISO2002 and MF (HRLHLHCLANU014F003), so FLAG"ISO2002" does not report it
+---
+N ~ quote ~ DBCS-character-1 ... ~ quote

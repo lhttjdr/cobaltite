@@ -1,0 +1,19 @@
+id: HRLHLHOOXT06IMG
+page: HRLHLHOOXT06 オブジェクト プログラム (オブジェクト指向ネイティブ COBOL)
+versions: 3.0-11.0
+place: source
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+icons: MF | the line of icons of HRLHLHOOXT06
+known: OBJECT . END OBJECT . | FLAG"ISO2002" flagged | the instance definition is ISO2002: HRLHLHPDFX05, the page of the OBJECT paragraph, has the icons ISO2002 MF
+known: IDENTIFICATION DIVISION . OBJECT . END OBJECT . | FLAG"ISO2002" flagged | the instance definition is ISO2002: HRLHLHPDFX05, the page of the OBJECT paragraph, has the icons ISO2002 MF
+known: OBJECT . DATA DIVISION. WORKING-STORAGE SECTION. 01 W1 PIC X. END OBJECT . | FLAG"ISO2002" flagged | the instance definition is ISO2002: HRLHLHPDFX05, the page of the OBJECT paragraph, has the icons ISO2002 MF
+known: OBJECT . PROCEDURE DIVISION . END OBJECT . | FLAG"ISO2002" flagged | the instance definition is ISO2002: HRLHLHPDFX05, the page of the OBJECT paragraph, has the icons ISO2002 MF
+---
+[ IDENTIFICATION DIVISION "." ]
+OBJECT "."
+[ data-division ]
+[ PROCEDURE DIVISION "." ]
+[ method-1 ] ...
+END OBJECT "."

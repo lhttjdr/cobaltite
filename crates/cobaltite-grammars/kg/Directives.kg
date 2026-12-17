@@ -112,8 +112,9 @@ def iso =
         )
     end
 
+    # [MF] FALSE is format 3, which has the icon MF alone (GUID-6AF0F900); the page has ISO2002 ENT MF.
     where def evaluate =
-        EVALUATE (true: TRUE | %only(MF) false: FALSE (%not _) | condition: cdfCondition (%not _) | unknown: _+)
+        EVALUATE (true: TRUE | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) false: FALSE (%not _) | condition: cdfCondition (%not _) | unknown: _+)
     end
 
     where def when =

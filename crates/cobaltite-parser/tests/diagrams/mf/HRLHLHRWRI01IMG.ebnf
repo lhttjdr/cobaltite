@@ -1,0 +1,73 @@
+id: HRLHLHRWRI01IMG
+page: HRLHLHRWRI0G ファイル記述項 (報告書作成機能)
+versions: 3.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC 9.
+template: 01 DN3 PIC X.
+template: 01 DN4 PIC X.
+template: REPORT SECTION.
+template: RD RP1.
+template: 01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+note: the drawing writes alphabetic-name-1 for the alphabet-name of CODE-SET.
+note: data-name-4 of DATA RECORDS is written as a name of working storage, as the file has no record.
+known: FD FN1 LABEL RECORD DN2 | FLAG"COBOL370" flagged | HRLHLHPDF319IMG, the page of the LABEL RECORDS clause, boxes data-name-1 OSVS VSC2
+known: FD FN1 LABEL RECORD DN2 | FLAG"OS390" flagged | HRLHLHPDF319IMG, the page of the LABEL RECORDS clause, boxes data-name-1 OSVS VSC2
+known: FD FN1 LABEL RECORD DN2 | FLAG"ENTCOBOL" flagged | HRLHLHPDF319IMG, the page of the LABEL RECORDS clause, boxes data-name-1 OSVS VSC2
+known: FD FN1 LABEL RECORD DN2 DN2 | FLAG"COBOL370" flagged | HRLHLHPDF319IMG, the page of the LABEL RECORDS clause, boxes data-name-1 OSVS VSC2
+known: FD FN1 LABEL RECORD DN2 DN2 | FLAG"OS390" flagged | HRLHLHPDF319IMG, the page of the LABEL RECORDS clause, boxes data-name-1 OSVS VSC2
+known: FD FN1 LABEL RECORD DN2 DN2 | FLAG"ENTCOBOL" flagged | HRLHLHPDF319IMG, the page of the LABEL RECORDS clause, boxes data-name-1 OSVS VSC2
+known: FD FN1 RECORDING F | FLAG"COBOL370" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 RECORDING F | FLAG"OS390" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 RECORDING F | FLAG"ENTCOBOL" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 RECORDING MODE F | FLAG"COBOL370" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 RECORDING MODE F | FLAG"OS390" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 RECORDING MODE F | FLAG"ENTCOBOL" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 RECORDING IS F | FLAG"COBOL370" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 RECORDING IS F | FLAG"OS390" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 RECORDING IS F | FLAG"ENTCOBOL" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 RECORDING V | FLAG"COBOL370" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 RECORDING V | FLAG"OS390" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 RECORDING V | FLAG"ENTCOBOL" flagged | HRLHLHPDF405IMG, the page of the RECORDING MODE clause, has the icons OSVS VSC2 MF
+known: FD FN1 DATA RECORD DN4 | FLAG"ANS85" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD DN4 | FLAG"COBOL370" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD DN4 | FLAG"OS390" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD DN4 | FLAG"ENTCOBOL" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD DN4 | FLAG"ISO2002" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD IS DN4 | FLAG"ANS85" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD IS DN4 | FLAG"COBOL370" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD IS DN4 | FLAG"OS390" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD IS DN4 | FLAG"ENTCOBOL" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD IS DN4 | FLAG"ISO2002" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORDS DN4 | FLAG"ANS85" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORDS DN4 | FLAG"COBOL370" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORDS DN4 | FLAG"OS390" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORDS DN4 | FLAG"ENTCOBOL" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORDS DN4 | FLAG"ISO2002" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORDS ARE DN4 | FLAG"ANS85" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORDS ARE DN4 | FLAG"COBOL370" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORDS ARE DN4 | FLAG"OS390" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORDS ARE DN4 | FLAG"ENTCOBOL" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORDS ARE DN4 | FLAG"ISO2002" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD DN4 DN5 | FLAG"ANS85" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD DN4 DN5 | FLAG"COBOL370" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD DN4 DN5 | FLAG"OS390" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD DN4 DN5 | FLAG"ENTCOBOL" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+known: FD FN1 DATA RECORD DN4 DN5 | FLAG"ISO2002" flagged | DATA RECORDS is in the standard of 1985 and not boxed on its own page, HRLHLHPDF314IMG
+---
+FD file-name
+  [ <ANS85: [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]> ]
+  [ BLOCK [ CONTAINS ] [ integer-1 TO ] integer-2 { RECORDS | CHARACTERS } ]
+  [ RECORD { [ CONTAINS ] integer-3 [ CHARACTERS ]
+           | <ANS85: [ IS ] VARYING [ IN ] [ SIZE ] [ [ [ FROM ] integer-4 ] [ TO integer-5 ] [ CHARACTERS ] ] [ DEPENDING [ ON ] data-name-1 ]>
+           | [ CONTAINS ] integer-6 TO integer-7 [ CHARACTERS ] } ]
+  <omit ANS85: [ LABEL { RECORD [ IS ] | RECORDS [ ARE ] } { STANDARD | OMITTED | <OSVS: { data-name-2 } ...> } ]>
+  [ VALUE OF { { data-name-3 [ IS ] { data-name-4 | literal-1 } } ... | <MF: FILE-ID [ IS ] { data-name-3 | literal-1 }> } ]
+  [ <OSVS: RECORDING [ MODE ] [ IS ] { F | V | <MF: { VARIABLE | FIXED }> }> ]
+  [ <OSVS MF: DATA { RECORD [ IS ] | RECORDS [ ARE ] } data-name-4 [ data-name-5 ] ...> ]
+  [ CODE-SET [ IS ] alphabet-name-1 ]
+  [ { REPORT [ IS ] | REPORTS [ ARE ] } { report-name-1 } ... ]

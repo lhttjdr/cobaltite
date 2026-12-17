@@ -101,8 +101,9 @@ impl Evaluation<'_> {
         let mut value = self.operand()?;
         while let Some(op) = self.word().filter(|w| is_operator(w)).map(str::to_string) {
             self.at += 1;
-            if op == "EXCLUSIVE" && !self.take("OR") {
-                return None;
+            // OR after EXCLUSIVE is not underlined, so it can be left out (GUID-B76959B4).
+            if op == "EXCLUSIVE" {
+                self.take("OR");
             }
             let not = self.take("NOT");
             let mut right = self.operand()?;
