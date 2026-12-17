@@ -336,7 +336,7 @@ fn usages_of_screen_items() {
     assert_eq!(count(&tree, "screenEntryPhrase"), 3);
 }
 
-/// Words which Micro Focus does not reserve (`MF.txt`, from HRLHLHARES01U005), though other
+/// Words which Micro Focus does not reserve (`words/mf`, from HRLHLHARES01U005), though other
 /// dialects start statements with them, are names of paragraphs and sections as well.
 #[test]
 fn verbs_of_others_as_procedure_names() {

@@ -103,14 +103,13 @@ Open:
    - Strict mode: syntax by the level it came with, from the lists of changes of each version
      (Cumulative Changes 12.0 goes back to Server Express); today only reserved words and some
      50 level marks of the grammar depend on the level. What 10.0 left out of 9.0 (`PERFORM
-     VARYING AUTO` and the rest) should be reported at levels 23 and 24, which dialects.rs now
-     takes as 22.
-   - Reserved words (each level by the table of the product nearest to it, see dialect-versions.md),
-     what is still open: tables of the products of levels 1 to 9 (before Object COBOL 4.1), of 13
-     to 15 and 17 (Net Express 5.1 WrapPack 2 to 6.0, Visual COBOL R1 to 2.2 Update 1; not in the
-     Wayback Machine, and amc has only `ED21`, `ED22`, `ED23`); at level 12 the products disagree
-     (Net Express 4.0, which is followed, against 5.0, 5.1 WrapPack 1 and Server Express 4.0 SP2),
-     which only a choice of product, not of level, could settle.
+     VARYING AUTO` and the rest) should be reported by 10.0 and 11.0 (`MF:10.0`, `MF:11.0`, levels
+     23 and 24), which no mark of the grammar tells apart from 9.0 yet.
+   - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
+     the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 13 to 15 (Net
+     Express 5.1 WrapPack 2 to 6.0 SP1, Studio Enterprise Edition 6.0, Visual COBOL R1), and of
+     Server Express 4.0 without SP2, 5.0 and 5.1 (level 12), which have no version of their own; the sites searched are in note ¹⁸ of
+     compatibility.md.
    - Layouts: addresses of 64 bits (`MF.toml` has 4 bytes), the offset of `SYNCHRONIZED` items,
      and the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
      `SEMAPHORE-POINTER` and `THREAD-POINTER` (levels 11 on), which no page we have tells.

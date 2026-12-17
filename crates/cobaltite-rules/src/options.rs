@@ -2646,6 +2646,17 @@ mod tests {
         assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("MF:12").syntax.as_deref(), Some("MF:12"));
         assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("IBM:6.2").syntax.as_deref(), Some("MF"));
         assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("MF").syntax.as_deref(), Some("MF"));
+        // Products are their levels (HRCDRHCDIR4E of 2.2 Update 2 and 11.0; the highest level of
+        // their tables of reserved words), for the directives as for the communication module.
+        let level = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax).level_of_micro_focus();
+        assert_eq!(level("MF:NE4.0"), Some(12));
+        assert_eq!(level("MF:SX2.2"), Some(11));
+        assert_eq!(level("MF:2.2U1"), Some(17));
+        assert_eq!(level("MF:9.0"), Some(22));
+        assert_eq!(level("MF:11.0"), Some(24));
+        assert!(Rules::of(Dialect::MicroFocus).with_syntax("MF:NE5.1").mf_has_communication());
+        assert!(!Rules::of(Dialect::MicroFocus).with_syntax("MF:2.1").mf_has_communication());
+        assert_eq!(at("MF:NE4.0", "FLAGCD"), at("MF:12", "FLAGCD"));
     }
 
     #[test]
