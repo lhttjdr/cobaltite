@@ -2283,15 +2283,14 @@ fn by_box_icons(tree: &Rc<Tree>, dialect: &Dialect) -> Vec<(TokenRef, &'static s
         .into_iter()
         .map(|(t, relative)| if relative { (t, "relative subscript", &["ANS85"][..]) } else { (t, "arithmetic expression as a subscript", &["ISO2002", "MF"][..]) })
         .collect();
-    found.extend(relative_subscript_data_names(tree).into_iter().map(|    // HRLHLHPDFB10IMG (READ) ISO2002 MF, but MF alone in 3.0 and 4.0 (lrpdfb10), level 19;
-    // HRLHLHPDFC18IMG (START) MF.
-    let read: &'static [&'static str] = if level >= 20 { &["ISO2002", "MF"] } else { &["MF"] };
-    found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { read } else { &["MF"][..] })));| (t, what, &["MF"][..])));
+    found.extend(relative_subscript_data_names(tree).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
     // GUID-651DDF89: a relative subscript of a data name ANS85; that of an index name is in the
     // standard of 1974.
     found.extend(relative_by_data_names(tree).into_iter().filter_map(|s| Some((s.start_token()?, "relative subscript", &["ANS85"][..]))));
-    // HRLHLHPDFB10IMG (READ) ISO2002 MF, HRLHLHPDFC18IMG (START) MF.
-    found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { &["ISO2002", "MF"][..] } else { &["MF"][..] })));
+    // HRLHLHPDFB10IMG (READ) ISO2002 MF, but MF alone in 3.0 and 4.0 (lrpdfb10), level 19;
+    // HRLHLHPDFC18IMG (START) MF.
+    let read: &'static [&'static str] = if level >= 20 { &["ISO2002", "MF"] } else { &["MF"] };
+    found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { read } else { &["MF"][..] })));
     // GUID-53ED6D97 (CALL): procedure-pointer-1 MF COB370.
     found.extend(procedure_pointer_calls(tree).into_iter().map(|(t, what)| (t, what, &["MF", "COB370"][..])));
     // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF; the format, and so
