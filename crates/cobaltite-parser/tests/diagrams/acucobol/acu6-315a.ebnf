@@ -1,0 +1,17 @@
+id: acu6-315a
+page: 6-315 6.6 SEARCH Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 TB1. 03 TE1 OCCURS 5 ASCENDING KEY IS TK1 TK2 INDEXED BY IX1. 05 TK1 PIC 9. 88 CN1 VALUE 1. 05 TK2 PIC 9. 88 CN2 VALUE 1.
+name: table-name | TE1
+name: tbl-item | TK1 (IX1)
+name: cond-name | CN1
+name: value | 1
+note: AT, IS and TO are not underlined; "=" is a symbol. Table-name has an OCCURS with KEY IS and INDEXED BY (syntax rule 1, p. 6-315); tbl-item is a key subscripted by the first index (syntax rule 7, p. 6-316) and cond-name a single-valued condition on a key (syntax rule 6). The names are the same in the WHEN and AND phrases, so a sentence with AND names the first key twice, where syntax rule 8 asks for the keys in order; that is a rule of the names, not of the syntax.
+---
+SEARCH ALL table-name
+[ [ AT ] END statement-1 ]
+WHEN { tbl-item { [ IS ] EQUAL [ TO ] | [ IS ] "=" } value | cond-name }
+[ AND { tbl-item { [ IS ] EQUAL [ TO ] | [ IS ] "=" } value | cond-name } ] ...
+{ statement-2 | NEXT SENTENCE }
+[ END-SEARCH ]

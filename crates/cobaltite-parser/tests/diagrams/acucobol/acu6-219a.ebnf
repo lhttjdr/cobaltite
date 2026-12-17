@@ -1,0 +1,11 @@
+id: acu6-219a
+page: 6-219 6.6 ENTRY Statement
+versions: 8.1.3-10.2
+place: procedure
+template: {}.
+also: linkage | 01 L1 PIC X.
+name: entry-name | "E1"
+name: parameter | L1
+note: entry-name is a nonnumeric literal (syntax rule 1, p. 6-219); parameter is a level 01 item of the Linkage Section (syntax rule 2), L1. The statement is written as a sentence of its own. A parameter may not appear twice in USING (syntax rule 3), which the sentence that takes the repetition twice breaks, as the drawing has one name.
+---
+ENTRY entry-name [ USING { parameter } ... ]

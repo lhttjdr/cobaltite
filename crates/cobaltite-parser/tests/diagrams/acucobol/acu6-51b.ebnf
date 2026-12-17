@@ -1,0 +1,9 @@
+id: acu6-51b
+page: 6-51 6.4.9 Common Screen Options, SAME Phrase
+versions: 8.1.3-10.2
+place: procedure
+template: DISPLAY W1 {}
+also: working-storage | 01 W1 PIC X(10).
+note: put in DISPLAY Format 1 (p. 6-138), which takes it; the sentence has none of the attribute phrases that SAME excludes (rule 2).
+---
+SAME

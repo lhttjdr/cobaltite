@@ -1,0 +1,21 @@
+id: acu5-25a
+page: 5-25 5.4.2 Sort File Description Entry
+versions: 8.1.3-10.2
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}.
+template: 01 R1 PIC X(10).
+template: WORKING-STORAGE SECTION.
+template: 01 DEP1 PIC 9(4).
+name: min | 6
+name: max | 20
+name: depend | DEP1
+name: id-name | "F1"
+note: the entry is drawn without its period, which the template writes. CONTAINS, CHARACTERS, IS, IN, FROM, ON and ARE are not underlined; SIZE has a bar over its S, not under the word (see acu5-23b), and is taken as not underlined. The clauses may be in any order (syntax rule 2); they are written in the drawn order. Id-name is the file-spec of the ASSIGN of FN1 (syntax rules 3 and 4); depend is a numeric item of Working-Storage (p. 5-29). The record has 10 characters, at least the 6 of a sort record (the note on p. 5-26).
+---
+SD file-name
+[ RECORD { [ CONTAINS ] [ min TO ] max [ CHARACTERS ]
+         | [ IS ] VARYING [ IN ] [ SIZE ] [ [ FROM ] min ] [ TO max ] [ CHARACTERS ] [ DEPENDING [ ON ] depend ] } ]
+[ DATA { RECORD [ IS ] | RECORDS [ ARE ] } { record-name } ... ]
+[ VALUE OF FILE-ID [ IS ] id-name ]

@@ -1,0 +1,23 @@
+id: acu6-305a
+page: 6-305 6.6 RECEIVE Statement
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10).
+also: working-storage | 01 H1 USAGE HANDLE OF THREAD.
+also: working-storage | 01 H2 USAGE HANDLE OF THREAD.
+also: working-storage | 01 W2 PIC 9(4).
+also: working-storage | 01 W3 PIC XX.
+name: dest-item | W1
+name: thread-1 | H1
+name: thread-2 | H2
+name: timeout | 10
+name: size-item | W2
+name: status-item | W3
+note: the format goes on to p. 6-306. "Remaining phrases are optional, can appear in any order" is taken to cover the four phrases drawn without brackets (BEFORE TIME or WITH NO WAIT, THREAD, SIZE, STATUS); the bracketed EXCEPTION phrases and END-RECEIVE follow them in the drawn order. TIME, WITH, each IN and ON are not underlined. Thread-1 and thread-2 are HANDLE OF THREAD items, size-item numeric, status-item PIC XX (syntax rules 2, 4, 5).
+---
+RECEIVE dest-item FROM { THREAD thread-1 | LAST THREAD | ANY THREAD }
+[ {| { BEFORE [ TIME ] timeout | [ WITH ] NO WAIT }
+   | THREAD [ IN ] thread-2 | SIZE [ IN ] size-item | STATUS [ IN ] status-item |} ]
+[ [ ON ] EXCEPTION statement-1 ]
+[ NOT [ ON ] EXCEPTION statement-2 ]
+[ END-RECEIVE ]

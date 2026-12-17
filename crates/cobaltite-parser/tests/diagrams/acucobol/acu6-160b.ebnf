@@ -1,0 +1,10 @@
+id: acu6-160b
+page: 6-160 6.6 DISPLAY Statement, format 9
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10).
+also: special-names | SYSOUT IS MN1.
+name: src-item | W1
+note: WITH is not underlined. mnemonic-name names a display device of Special-Names (syntax rule 3, p. 6-161), here SYSOUT, an output device (p. 4-9). Without UPON the statement is format 9 only with the -Ca option, else format 1 (syntax rule 5); both read the same. src-item is a USAGE DISPLAY literal or item (syntax rule 2).
+---
+DISPLAY { src-item } ... [ UPON mnemonic-name ] [ [ WITH ] NO ADVANCING ]

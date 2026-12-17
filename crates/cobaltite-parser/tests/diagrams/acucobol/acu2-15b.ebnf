@@ -1,0 +1,9 @@
+id: acu2-15b
+page: 2-15 2.4.1 COPY Statement, format 2
+versions: 8.1.3-10.2
+place: working-storage
+name: resource-name | "RES1.BMP"
+name: path-name | LIB1
+note: resource-name is an alphanumeric literal or a user-defined word (syntax rule 9).
+---
+COPY RESOURCE resource-name [ { IN | OF } path-name ] "."

@@ -92,6 +92,7 @@ impl Translator<'_> {
             }
             (TextFunction::ShownNumber | TextFunction::ShownArgument | TextFunction::ShownAbsolute, _) => return self.shown_number(call),
             (TextFunction::AsStored, _) => return self.no("comparing a signed number with characters with NOZWB"),
+            (TextFunction::Trim { .. }, [_, _]) => return self.no("FUNCTION TRIM with the character to trim, of ACUCOBOL-GT"),
             (_, [Given::One(argument)]) => argument,
             _ => unreachable!("all others have one argument"),
         };

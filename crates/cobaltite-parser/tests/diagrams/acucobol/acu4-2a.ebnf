@@ -1,0 +1,28 @@
+id: acu4-2a
+page: 4-2 4.1 Environment Division
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: {}
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1.
+template: 01 R1 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: source-computer-entry | COMPUTER1.
+name: object-computer-entry | COMPUTER1.
+name: special-names-entry | DECIMAL-POINT IS COMMA.
+name: i-o-control-entry | SAME AREA FOR FN1 FN2.
+name: file-control-entry | SELECT FN1 ASSIGN TO "F1". SELECT FN2 ASSIGN TO "F2".
+note: the brackets are drawn as nested as written: the configuration paragraphs go with the configuration section, and FILE-CONTROL and I-O-CONTROL with the input-output section; the division header is optional (the syntax rule). The file-control entries select FN1, which the template describes, and FN2 for I-O-CONTROL.
+---
+[ [ ENVIRONMENT DIVISION "." ]
+  [ [ CONFIGURATION SECTION "." ]
+    [ SOURCE-COMPUTER "." source-computer-entry ]
+    [ OBJECT-COMPUTER "." object-computer-entry ]
+    [ SPECIAL-NAMES "." [ special-names-entry ] ] ]
+  [ [ INPUT-OUTPUT SECTION "." ]
+    [ FILE-CONTROL "." ] { file-control-entry } ...
+    [ I-O-CONTROL "." [ i-o-control-entry ] ] ] ]

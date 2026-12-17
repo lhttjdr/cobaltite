@@ -1,0 +1,15 @@
+id: acu6-246b
+page: 6-246 6.6 INSPECT Statement, format 3
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10).
+name: source | W1
+name: counter | ID1
+name: comp-value | "A"
+name: target | "A"
+name: replace | "B"
+note: both phrases are drawn optional, but at least one is given (syntax rule 6, p. 6-246), so TALLYING is followed by an optional REPLACING, or REPLACING stands alone. comp-value, target and replace are nonnumeric literals (syntax rule 12, p. 6-247).
+---
+INSPECT source
+{ TALLYING counter FOR TRAILING comp-value [ REPLACING TRAILING target BY replace ]
+| REPLACING TRAILING target BY replace }

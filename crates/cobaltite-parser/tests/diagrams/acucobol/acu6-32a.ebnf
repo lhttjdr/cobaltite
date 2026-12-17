@@ -1,0 +1,10 @@
+id: acu6-32a
+page: 6-32 6.4.9 Common Screen Options, DEFAULT Phrase
+versions: 8.1.3-10.2
+place: procedure
+template: ACCEPT W1 {}
+also: working-storage | 01 W1 PIC X(10).
+name: default | "D1"
+note: IS is not underlined. The phrase gives an input field a default value (rule 1); put in a Format 1 ACCEPT (p. 6-66). Default is a literal or data item (ACCEPT syntax rule 9, p. 6-72): "D1".
+---
+{ DEFAULT [ [ IS ] default ] | UPDATE }

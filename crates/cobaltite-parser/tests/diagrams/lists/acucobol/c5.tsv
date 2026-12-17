@@ -1,0 +1,57 @@
+# Chapter 5. Data Division, ACUCOBOL-GT 8.1.3 Reference Manual (reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf)
+# id	page	title	kind	versions	why
+acu5-11a	5-11	5.2.1 Qualification, format 1	syntax	8.1.3-10.2
+acu5-11b	5-11	5.2.1 Qualification, format 2	syntax	8.1.3-10.2
+acu5-11c	5-11	5.2.1 Qualification, format 3	syntax	8.1.3-10.2
+acu5-11d	5-11	5.2.1 Qualification, format 4	syntax	8.1.3-10.2
+acu5-11e	5-11	5.2.1 Qualification, format 5	syntax	8.1.3-10.2
+acu5-12a	5-12	5.2.2 Subscripting	syntax	8.1.3-10.2
+acu5-14a	5-14	5.2.3 Reference Modification	syntax	8.1.3-10.2
+acu5-19a	5-19	5.2.5 RECORD-POSITION	syntax	8.1.3-10.2
+acu5-21a	5-21	5.3 Data Division Format	syntax	8.1.3-10.2
+acu5-23a	5-23	5.4 File Section	syntax	8.1.3-10.2
+acu5-23b	5-23	5.4.1 File Description Entry	syntax	8.1.3-10.2
+acu5-25a	5-25	5.4.2 Sort File Description Entry	syntax	8.1.3-10.2
+acu5-26a	5-26	5.4.3 IS EXTERNAL Clause	syntax	8.1.3-10.2
+acu5-27a	5-27	5.4.4 BLOCK CONTAINS Clause	syntax	8.1.3-10.2
+acu5-28a	5-28	5.4.5 RECORD Clause	syntax	8.1.3-10.2
+acu5-30a	5-30	5.4.6 LABEL RECORDS Clause	syntax	8.1.3-10.2
+acu5-30b	5-30	5.4.7 VALUE OF LABEL Clause	syntax	8.1.3-10.2
+acu5-30c	5-30	5.4.8 VALUE OF FILE-ID Clause	syntax	8.1.3-10.2
+acu5-31a	5-31	5.4.9 CODE-SET Clause	syntax	8.1.3-10.2
+acu5-32a	5-32	5.4.10 DATA RECORDS Clause	syntax	8.1.3-10.2
+acu5-32b	5-32	5.4.11 LINAGE Clause	syntax	8.1.3-10.2
+acu5-34a	5-34	5.5 WORKING-STORAGE Section	syntax	8.1.3-10.2
+acu5-35a	5-35	5.6 LINKAGE Section	syntax	8.1.3-10.2
+acu5-36a	5-36	5.7 Record Description Entry	syntax	8.1.3-10.2
+acu5-37a	5-37	5.7.1 Data Description Entry, format 1	syntax	8.1.3-10.2
+acu5-38a	5-38	5.7.1 Data Description Entry, format 2	syntax	8.1.3-10.2
+acu5-38b	5-38	5.7.1 Data Description Entry, format 3	syntax	8.1.3-10.2
+acu5-38c	5-38	5.7.1 Data Description Entry, format 4	syntax	8.1.3-10.2
+acu5-41a	5-41	5.7.1.2 The data-name or FILLER clause	syntax	8.1.3-10.2
+acu5-42a	5-42	5.7.1.3 REDEFINES clause	syntax	8.1.3-10.2
+acu5-44a	5-44	5.7.1.4 IS EXTERNAL clause	syntax	8.1.3-10.2
+acu5-45a	5-45	5.7.1.5 IS SPECIAL-NAMES clause	syntax	8.1.3-10.2
+acu5-46a	5-46	5.7.1.6 IS EXTERNAL-FORM clause	syntax	8.1.3-10.2
+acu5-51a	5-51	5.7.1.7 PICTURE clause	syntax	8.1.3-10.2
+acu5-60a	5-60	5.7.1.8 USAGE clause	syntax	8.1.3-10.2
+acu5-75a	5-75	5.7.1.9 SIGN clause	syntax	8.1.3-10.2
+acu5-76a	5-76	5.7.1.10 OCCURS clause, format 1	syntax	8.1.3-10.2
+acu5-76b	5-76	5.7.1.10 OCCURS clause, format 2	syntax	8.1.3-10.2
+acu5-78a	5-78	5.7.1.11 SYNCHRONIZED clause	syntax	8.1.3-10.2
+acu5-80a	5-80	5.7.1.12 JUSTIFIED clause	syntax	8.1.3-10.2
+acu5-81a	5-81	5.7.1.13 BLANK WHEN ZERO clause	syntax	8.1.3-10.2
+acu5-82a	5-82	5.7.1.14 VALUE clause, format 1	syntax	8.1.3-10.2
+acu5-82b	5-82	5.7.1.14 VALUE clause, format 2	syntax	8.1.3-10.2
+acu5-82c	5-82	5.7.1.14 VALUE clause, format 3	syntax	8.1.3-10.2
+acu5-87a	5-87	5.7.1.15 RENAMES clause	syntax	8.1.3-10.2
+acu5-89a	5-89	5.8 Screen Section	syntax	8.1.3-10.2
+acu5-89b	5-89	5.9 Screen Description Entry, format 1	syntax	8.1.3-10.2
+acu5-92a	5-92	5.9 Screen Description Entry, format 2	syntax	8.1.3-10.2
+acu5-95a	5-95	5.9 Screen Description Entry, format 3	syntax	8.1.3-10.2
+acu5-108a	5-108	5.9.1 PICTURE, FROM, TO, and USING Clauses	syntax	8.1.3-10.2
+acu5-110a	5-110	5.9.2 VALUE Clause	syntax	8.1.3-10.2
+acu5-110b	5-110	5.9.3 OCCURS Clause	syntax	8.1.3-10.2
+acu5-114a	5-114	5.9.4 LINE Clause	syntax	8.1.3-10.2
+acu5-115a	5-115	5.9.5 COLUMN Clause	syntax	8.1.3-10.2
+acu5-117a	5-117	5.9.6 PROCEDURE Clause	syntax	8.1.3-10.2

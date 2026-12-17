@@ -1,0 +1,8 @@
+id: acu5-30c
+page: 5-30 5.4.8 VALUE OF FILE-ID Clause
+versions: 8.1.3-10.2
+place: file-description
+name: id-name | "F1"
+note: the format spans pp. 5-30 and 5-31 (ID is the second line of the brace) and is drawn in brackets, kept. IS is not underlined. Id-name must be the file-spec of the ASSIGN of the file, "F1" (syntax rules 1 and 2, p. 5-31).
+---
+[ VALUE OF { FILE-ID | ID } [ IS ] id-name ]

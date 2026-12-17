@@ -1,0 +1,13 @@
+id: acu6-34a
+page: 6-34 6.4.9 Common Screen Options, EVENT-LIST, AX-EVENT-LIST, EXCLUDE-EVENT-LIST Phrases
+versions: 8.1.3-10.2
+place: procedure
+template: DISPLAY PUSH-BUTTON {}
+name: event-value | 100
+name: ax-event-value | 200
+name: list-state | 1
+note: the three phrases are drawn apart and may each be given, so they are a list, each once, in any order. The brace of IS and = holds IS, which is not underlined, so either may be left out. The list in parentheses is drawn with two or more values; with a single value the parentheses can be left out (rule 2, p. 6-35), which is written as the second choice. Put in DISPLAY control-type-name (Format 14, p. 6-200) with PUSH-BUTTON; AX-EVENT-LIST is meant for ActiveX and .NET controls (rule 6), EVENT-LIST for ACUCOBOL-GT controls (rule 5), so the control type fits only part of the sentences. Event-value and ax-event-value are numeric literals (rule 2), list-state 0 or 1 (rule 3).
+---
+{| EVENT-LIST { [ IS ] | "=" } { "(" event-value { event-value ... } ")" | event-value }
+ | AX-EVENT-LIST { [ IS ] | "=" } { "(" ax-event-value { ax-event-value ... } ")" | ax-event-value }
+ | EXCLUDE-EVENT-LIST { [ IS ] | "=" } list-state |}

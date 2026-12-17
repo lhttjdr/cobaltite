@@ -1,0 +1,19 @@
+id: acu6-361c
+page: 6-361 6.6 SUBTRACT Statement, format 4
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 T1. 03 E1 PIC 9 OCCURS 5.
+also: working-storage | 01 T2. 03 E2 PIC 9 OCCURS 5.
+name: src-table | E1
+name: dest-table | E2
+name: src-start | 1
+name: src-end | 3
+name: dest-start | 1
+note: INDEX (twice) and ON are not underlined. Src-table and dest-table are numeric table elements written without their low-order subscript (syntax rule 6, p. 6-362); src-start, src-end and dest-start are numeric literals or items (syntax rule 7).
+---
+SUBTRACT TABLE src-table FROM dest-table [ ROUNDED ]
+[ FROM [ INDEX ] src-start TO src-end ]
+[ DESTINATION [ INDEX ] dest-start ]
+[ [ ON ] SIZE ERROR statement-1 ]
+[ NOT [ ON ] SIZE ERROR statement-2 ]
+[ END-SUBTRACT ]

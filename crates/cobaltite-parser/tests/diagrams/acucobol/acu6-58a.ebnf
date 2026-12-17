@@ -1,0 +1,9 @@
+id: acu6-58a
+page: 6-58 6.4.9 Common Screen Options, VISIBLE Phrase
+versions: 8.1.3-10.2
+place: procedure
+template: DISPLAY PUSH-BUTTON {}
+name: visible-state | ID1
+note: the brace of IS and = holds IS, which is not underlined, so either may be left out. The phrase is for controls; put in DISPLAY control-type-name (Format 14, p. 6-199) with PUSH-BUTTON. Visible-state is an integer literal or data item (DISPLAY syntax rule 20, p. 6-202): ID1.
+---
+VISIBLE { [ IS ] | "=" } { TRUE | FALSE | visible-state }

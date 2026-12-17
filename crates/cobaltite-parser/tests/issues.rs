@@ -215,6 +215,15 @@ fn program_structure() {
     ]);
 }
 
+/// A USE which no rule takes, in DECLARATIVES: the parse ends, with the error. The section without
+/// its header (`%at USE`) took nothing then, and `(declarativeSection)*` repeated it without end,
+/// in every dialect; USE ... OBJECT of ACUCOBOL-GT (format 2, p. 6-374) showed it.
+#[test]
+fn declaratives_with_a_use_which_does_not_parse() {
+    let r = free("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDECLARATIVES.\nD SECTION.\n  USE EXCEPTION OBJECT.\nEND DECLARATIVES.\nM SECTION.\nP.\n    STOP RUN.\n");
+    assert!(!r.valid, "{:?}", complaints(&r));
+}
+
 /// The period at the end of the last sentence of a paragraph is required by
 /// the standard, but compilers just warn if it is missing.
 #[test]

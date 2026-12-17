@@ -1,0 +1,10 @@
+id: acu5-115a
+page: 5-115 5.9.5 COLUMN Clause
+versions: 8.1.3-10.2
+place: screen
+template: 01 SG1.
+template: 05 VALUE "A" {}.
+name: col-no | 3
+note: NUMBER and IS are not underlined; PLUS, "+" and "-" are stacked brackets, one or none. COLUMN, COL, POSITION and POS are equivalent (syntax rule 3); col-no is a numeric literal (syntax rule 1).
+---
+{ COLUMN | COL | POSITION | POS } [ [ NUMBER ] [ IS ] [ PLUS | "+" | "-" ] col-no ]

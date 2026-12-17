@@ -1,0 +1,11 @@
+id: acu5-117a
+page: 5-117 5.9.6 PROCEDURE Clause
+versions: 8.1.3-10.2
+place: screen
+template: 01 SG1.
+template: 05 VALUE "A" {}.
+name: proc-1 | PN1
+name: proc-2 | PN1
+note: PROCEDURE and IS are not underlined. NULL is not underlined on this page but is on pp. 5-92 and 5-95, the same phrase in the screen description entry, and alone in its brace; it is taken as required. Proc-1 and proc-2 are paragraphs of the program (syntax rule 1), PN1 both.
+---
+{ BEFORE | AFTER | EXCEPTION | EVENT } [ PROCEDURE ] [ IS ] { proc-1 [ { THROUGH | THRU } proc-2 ] | NULL }

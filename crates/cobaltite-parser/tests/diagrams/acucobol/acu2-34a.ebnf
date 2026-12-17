@@ -1,0 +1,14 @@
+id: acu2-34a
+page: 2-34 2.6 Program Organization, program
+versions: 8.1.3-10.2
+place: source
+template: {}
+name: identification-division | IDENTIFICATION DIVISION. PROGRAM-ID. P.
+name: string_literal | "P"
+note: the divisions are drawn in lower case, each described in its chapter; END PROGRAM is optional and in Area A (the text after the format). The identification division names the program P, which END PROGRAM names.
+---
+[ identification-division ]
+[ environment-division ]
+[ data-division ]
+procedure-division
+[ END PROGRAM string_literal "." ]

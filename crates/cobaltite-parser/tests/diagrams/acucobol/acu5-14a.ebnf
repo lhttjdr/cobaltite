@@ -1,0 +1,11 @@
+id: acu5-14a
+page: 5-14 5.2.3 Reference Modification
+versions: 8.1.3-10.2
+place: procedure
+template: MOVE {} TO W1
+also: working-storage | 01 DN1 PIC X(10).
+also: working-storage | 01 W1 PIC X(10).
+name: leftmost-position | 1
+note: leftmost-position and length are arithmetic expressions (syntax rule 1); a literal is the simplest. Data-name is alphanumeric (syntax rule 2).
+---
+data-name "(" leftmost-position ":" [ length ] ")"

@@ -1,0 +1,11 @@
+id: acu6-70d
+page: 6-70 6.6 ACCEPT Statement, format 11 (HP COBOL)
+versions: 8.1.3-10.2
+place: procedure
+also: special-names | SYSIN IS MN1.
+note: the format goes on to p. 6-71 (NOT ON INPUT ERROR, END-ACCEPT). ON is not underlined. The rules of formats 10 to 12 are in "Transitioning to ACUCOBOL-GT" (note under the syntax rules, p. 6-71). mnemonic-name names an input device, SYSIN (p. 4-9).
+---
+ACCEPT identifier FREE [ FROM { SYSIN | CONSOLE | mnemonic-name } ]
+[ [ ON ] INPUT ERROR imperative-statement-1 ]
+[ NOT [ ON ] INPUT ERROR imperative-statement-2 ]
+[ END-ACCEPT ]

@@ -1,0 +1,29 @@
+id: acu6-126b
+page: 6-126 6.6 CREATE Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 OH1 USAGE HANDLE.
+also: working-storage | 01 PARM1 PIC X(10).
+name: assembly-name | "@My.Assembly"
+name: namespace | "My.Test.Namespace"
+name: class-name | "UserControl1"
+name: object-handle | OH1
+name: version | "1.0.0.0"
+name: culture | "neutral"
+name: strong-name | "b77a5c561934e089"
+name: constructor-n | CONSTRUCTOR2
+name: parameters | PARM1
+name: module | "M1"
+name: file-path | "F1.xml"
+note: the format goes on to p. 6-127. "Remaining phrases are optional" (not "in any order"), so VERSION to FILE-PATH are optional in the drawn order. IS (each time) and the IN of HANDLE are not underlined. The quoted values are alphanumeric literals (syntax rule 6, p. 6-127), written as names whose text is a literal, with the values of the example of p. 5-108. CONSTRUCTOR[n] parameters... is written as that example writes it, CONSTRUCTOR2(PARM1, ...): a constructor name and its parameters in parentheses (general rule 8 of format 2, p. 6-129); PARM1 is a data item. The assembly is described by a NETDEFGEN COPY file in Special-Names (general rule 1, p. 6-129), which the sentences do not include.
+---
+CREATE assembly-name
+NAMESPACE [ IS ] namespace
+CLASS-NAME [ IS ] class-name
+HANDLE [ IN | IS ] object-handle
+[ VERSION [ IS ] version ]
+[ CULTURE [ IS ] culture ]
+[ STRONG-NAME [ IS ] strong-name ]
+[ CONSTRUCTOR [ IS ] constructor-n "(" { parameters } ... ")" ]
+[ MODULE [ IS ] module ]
+[ FILE-PATH [ IS ] file-path ]

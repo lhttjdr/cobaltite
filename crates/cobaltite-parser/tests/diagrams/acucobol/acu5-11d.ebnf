@@ -1,0 +1,10 @@
+id: acu5-11d
+page: 5-11 5.2.1 Qualification, format 4
+versions: 8.1.3-10.2
+place: working-storage
+template: COPY {}.
+name: lib-name | CB1
+name: dir-name | LIB1
+note: format 4 is the qualification of the COPY statement (syntax rule 9, p. 5-12), so the sentence is the library of a COPY, with the names of acu2-15a. IN and OF are equivalent (syntax rule 3, p. 5-11).
+---
+lib-name { OF | IN } dir-name

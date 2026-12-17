@@ -1,0 +1,12 @@
+id: acu6-109b
+page: 6-109 6.6 CALL Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+name: program-name | "SUB1"
+note: the format ends with END-CALL at the top of p. 6-110. ON is not underlined. program-name is a nonnumeric literal or alphanumeric item (syntax rule 1, p. 6-110); parameter a data item or literal (syntax rule 5, p. 6-111).
+---
+CALL RUN program-name
+[ USING { parameter } ... ]
+[ [ ON ] { EXCEPTION | OVERFLOW } statement-1 ]
+[ NOT [ ON ] { EXCEPTION | OVERFLOW } statement-2 ]
+[ END-CALL ]

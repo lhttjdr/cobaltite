@@ -1,0 +1,8 @@
+id: acu6-13b
+page: 6-13 6.3.6.1 Combined conditions, combined condition
+versions: 8.1.3-10.2
+place: procedure
+template: IF {} CONTINUE END-IF
+note: the heading is on p. 6-13 and the format at the top of p. 6-14. Condition may be a simple, negated simple, combined or negated combined condition (p. 6-14); the sentences use the relation condition ID1 = 1 each time.
+---
+condition { { AND | OR } condition } ...

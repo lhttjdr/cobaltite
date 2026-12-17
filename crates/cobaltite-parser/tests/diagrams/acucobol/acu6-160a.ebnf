@@ -1,0 +1,8 @@
+id: acu6-160a
+page: 6-160 6.6 DISPLAY Statement, format 8
+versions: 8.1.3-10.2
+place: procedure
+name: cmd-line | "CMD1"
+note: cmd-line is an alphanumeric item or nonnumeric literal (syntax rule 2, p. 6-160).
+---
+DISPLAY cmd-line UPON COMMAND-LINE

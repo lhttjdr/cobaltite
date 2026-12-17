@@ -1,0 +1,10 @@
+id: acu6-25a
+page: 6-25 6.4.9 Common Screen Options, COLOR Phrase
+versions: 8.1.3-10.2
+place: procedure
+template: DISPLAY W1 {}
+also: working-storage | 01 W1 PIC X(10).
+name: color-val | 2
+note: IS is not underlined. The phrase sets the colors of screen fields and controls (rule 1); it is put in DISPLAY Format 1 (p. 6-138), whose drawing has WITH before it and no IS, both optional words. Color-val is a numeric literal or item (DISPLAY syntax rule 6, p. 6-139): 2, blue.
+---
+{ COLOR | COLOUR } [ IS ] color-val

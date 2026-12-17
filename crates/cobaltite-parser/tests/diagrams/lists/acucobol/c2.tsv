@@ -1,0 +1,18 @@
+# Chapter 2. Program Structure, ACUCOBOL-GT 8.1.3 Reference Manual (reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf)
+# id	page	title	kind	versions	why
+acu2-5a	2-5	2.1.2.1 Numeric literals, floating-point literal	syntax	8.1.3-10.2
+acu2-6a	2-6	2.1.2.2 Nonnumeric literals, hexadecimal literal	syntax	8.1.3-10.2
+acu2-15a	2-15	2.4.1 COPY Statement, format 1	syntax	8.1.3-10.2
+acu2-15b	2-15	2.4.1 COPY Statement, format 2	syntax	8.1.3-10.2
+acu2-24a	2-24	2.4.3 REPLACE Statement, format 1	syntax	8.1.3-10.2
+acu2-24b	2-24	2.4.3 REPLACE Statement, format 2	syntax	8.1.3-10.2
+acu2-29a	2-29	2.5.1 $DISPLAY Statement, format 1	syntax	8.1.3-10.2
+acu2-29b	2-29	2.5.1 $DISPLAY Statement, format 2	syntax	8.1.3-10.2
+acu2-30a	2-30	2.5.2 $END Statement	syntax	8.1.3-10.2
+acu2-31a	2-31	2.5.3 $ELSE Statement	syntax	8.1.3-10.2
+acu2-31b	2-31	2.5.4 $IF Statement, format 1	syntax	8.1.3-10.2
+acu2-31c	2-31	2.5.4 $IF Statement, format 2	syntax	8.1.3-10.2
+acu2-31d	2-31	2.5.4 $IF Statement, format 3	syntax	8.1.3-10.2
+acu2-32a	2-32	2.5.5 $SET Statement, format 1	syntax	8.1.3-10.2
+acu2-32b	2-32	2.5.5 $SET Statement, format 2	syntax	8.1.3-10.2
+acu2-34a	2-34	2.6 Program Organization, program	syntax	8.1.3-10.2

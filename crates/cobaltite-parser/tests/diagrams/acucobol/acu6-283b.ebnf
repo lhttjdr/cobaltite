@@ -1,0 +1,11 @@
+id: acu6-283b
+page: 6-283 6.6 MOVE Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 G1. 03 F1 PIC X. 03 F2 PIC 9.
+also: working-storage | 01 G2. 03 F1 PIC X. 03 F2 PIC 9.
+name: source-group | G1
+name: dest-group | G2
+note: source-group and dest-group are group items (syntax rule 3, p. 6-283), with corresponding fields F1 and F2.
+---
+MOVE { CORRESPONDING | CORR } source-group TO dest-group

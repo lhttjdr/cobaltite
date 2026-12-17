@@ -1,0 +1,9 @@
+id: acu6-328b
+page: 6-328 6.6 SET Statement, format 6
+versions: 8.1.3-10.2
+place: procedure
+name: env-name | "COMPRESS-FILES"
+name: env-value | "1"
+note: TO is not underlined. Env-name is a nonnumeric literal or item, env-value a DISPLAY literal or item (syntax rules 6 and 7, p. 6-329); CONFIGURATION and ENVIRONMENT are the same (syntax rule 8).
+---
+SET { CONFIGURATION | ENVIRONMENT } { env-name [ TO ] env-value } ...

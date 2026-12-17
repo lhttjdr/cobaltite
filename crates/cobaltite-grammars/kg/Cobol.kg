@@ -194,7 +194,7 @@ def programDefinition =
             # Micro Focus makes the program-id-paragraph optional, which is
             # why we need the '%notempty' restriction above.
             # Cfr. [MF - Compilation Groups]
-            [%only(MF) metadata]                     # [MF] The paragraphs in any order (HRLHLHPDFX01).
+            [%only(MF) metadata (%at PROGRAM-ID)]                     # [MF] The paragraphs in any order (HRLHLHPDFX01). Only before PROGRAM-ID, so that without it the paragraphs are those after it, as ACUCOBOL-GT has them (p. 3-2 of its Reference Manual of 8.1.3).
             [programIdParagraph | omittedProgramId]
 
             [replaceStatement]                       # SM208A.CBL
@@ -1696,8 +1696,9 @@ def trackLimitClause = %only(GC)
     'TRACK-LIMIT' [IS] integer ('TRACK' | 'TRACKS')
 end
 
-# OS/VS COBOL
-def actualKeyClause = %only(GC)
+# OS/VS COBOL. [ACU] RANDOM ACTUAL KEY, whose record numbers start at zero (format 2, p. 4-24, and
+# general rule 6, p. 4-28, of the Reference Manual of ACUCOBOL-GT 8.1.3); not run (src/files.rs of cobaltite-ir).
+def actualKeyClause = %only(GC ACU)
     'ACTUAL' [KEY] [IS] qualifiedDataName
 end
 
@@ -3732,8 +3733,9 @@ def declarativeSection =
     | %only(MF FLAGVSC2 ICONOSVS) (sectionName SECTION [%except(ISO>=2002 STDSEG1 STDOBS) (%at integerLiteral) segmentNumber])
     # [MF] The header of a declarative section can be left out in OS/VS COBOL and VS COBOL II
     # (HRLHLHRWRI23); Micro Focus takes all that its manual boxes (HRLHLHNOTN). The USE sentence
-    # has to be there then.
-    | %only(MF ICONOSVS ICONVSC2) %at USE
+    # has to be there then. All of it is looked for: with the header alone, a USE which does
+    # not parse left a section of nothing, which `(declarativeSection)*` took again and again.
+    | %only(MF ICONOSVS ICONVSC2) %at (useStatement .)
     )
     [ sentence :
       ( statement : useStatement ) .          # GNU Cobol also has sections to perform here.

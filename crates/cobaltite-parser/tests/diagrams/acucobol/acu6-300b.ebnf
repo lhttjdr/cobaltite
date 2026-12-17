@@ -1,0 +1,17 @@
+id: acu6-300b
+page: 6-300 6.6 READ Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS RANDOM RECORD KEY K1.
+also: file-section | 01 R1K. 03 K1 PIC X(4).
+also: working-storage | 01 W1 PIC X(10).
+name: dest | W1
+name: key-name | K1
+note: RECORD, WITH, IS and KEY of INVALID KEY are not underlined. The LOCK, INTO and ALLOWING phrases may be in any order (syntax rule 12, p. 6-301). The KEY phrase is for indexed files (syntax rule 6) and format 1 is for sequential access (syntax rule 5), so FN1 is an indexed file with random access; its key K1 is in a second record of FN1.
+---
+READ file-name [ RECORD ]
+[ {| [ WITH ] [ NO | KEPT ] LOCK | INTO dest | ALLOWING UPDATERS |} ]
+[ KEY [ IS ] key-name ]
+[ INVALID [ KEY ] statement-1 ]
+[ NOT INVALID [ KEY ] statement-2 ]
+[ END-READ ]

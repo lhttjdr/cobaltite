@@ -174,6 +174,13 @@ pub(crate) fn says(node: &Tree, word: &str) -> bool {
     text_of(node).split_whitespace().any(|w| w.trim_end_matches('.').eq_ignore_ascii_case(word))
 }
 
+/// Whether the text of a COPY statement is in the program: it was copied, or it copies a resource
+/// into the object file and no text into the program (format 2 of COPY of ACUCOBOL-GT, p. 2-15 of
+/// its Reference Manual of 8.1.3).
+pub fn is_copied(copy: &Tree) -> bool {
+    copy.is_applied() || copy.has_child("copyResource")
+}
+
 /// Text which the grammar skipped without giving it a node.
 pub(crate) fn is_skipped_text(t: &Tree) -> bool {
     t.token().is_some_and(|t| t.has_tag(Tag::WATER) && is_text(t))

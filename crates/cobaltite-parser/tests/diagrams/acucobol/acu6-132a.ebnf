@@ -1,0 +1,10 @@
+id: acu6-132a
+page: 6-132 6.6 DESTROY Statement, format 1
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 H1 USAGE HANDLE.
+also: screen | 01 SN1. 03 LINE 1 COL 1 VALUE "A".
+name: handle-1 | H1
+note: screen-name-1 is a screen description entry (syntax rule 1, p. 6-133), SN1; handle-1 a USAGE HANDLE or PIC X(10) item (syntax rule 2), H1.
+---
+DESTROY { screen-name-1 | handle-1 } ...

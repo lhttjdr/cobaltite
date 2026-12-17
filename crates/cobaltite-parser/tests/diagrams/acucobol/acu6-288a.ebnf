@@ -1,0 +1,8 @@
+id: acu6-288a
+page: 6-288 6.6 NEXT SENTENCE Statement
+versions: 8.1.3-10.2
+place: procedure
+template: {}.
+note: NEXT SENTENCE is allowed wherever a statement is (syntax rule, p. 6-288); it is written as a sentence of its own.
+---
+NEXT SENTENCE

@@ -1119,6 +1119,14 @@ fn functions_of_other_dialects() {
     runs("GC", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "ab\n");
     runs("ACU", abs, "+00000003\n");
     runs("ACU", trim, "[ab]\n");
+    // The second argument of TRIM of ACUCOBOL-GT: the character trimmed from both ends, of which only the
+    // first is used, and there is no LEADING or TRAILING (the topic "TRIM Function" of Appendix F of
+    // extend 11.0, reference/acucobol/extend-11.0-appendix-f/trim_function.html).
+    runs("ACU", "DISPLAY '[' FUNCTION TRIM('**ab*c**', '*') ']'.", "[ab*c]\n");
+    runs("ACU", "DISPLAY '[' FUNCTION TRIM('xxabx', 'xy') ']'.", "[ab]\n");
+    runs("ACU", "DISPLAY '[' FUNCTION TRIM('  ab ', '*') ']'.", "[  ab ]\n");
+    refused("ACU", "DISPLAY FUNCTION TRIM(' ab ' LEADING).", "FUNCTION TRIM of ACUCOBOL-GT has no LEADING or TRAILING");
+    refused("GC", "DISPLAY FUNCTION TRIM('*ab*', '*').", "TRIM needs 1 arguments");
     refused("ACU", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which ACUCOBOL-GT does not have");
     refused("RM", modulo, "FUNCTION MOD, which RM/COBOL does not have");
     runs("ILE", trim, "[ab]\n");
@@ -1132,6 +1140,19 @@ fn functions_of_other_dialects() {
     runs("HITACHI", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
     refused("HITACHI", "COMPUTE N = FUNCTION ORD-MAX(1 5 3).", "FUNCTION ORD-MAX, which is not among the functions known of COBOL2002 of Hitachi");
     refused("HITACHI", abs, "FUNCTION ABS, which is not among the functions known of COBOL2002 of Hitachi, as its standard functions");
+}
+
+/// COPY RESOURCE of ACUCOBOL-GT puts a resource such as a bitmap into the object file and no text into
+/// the program (format 2 of COPY, p. 2-15 of the Reference Manual of 8.1.3; syntax rule 9, p. 2-17):
+/// the program runs as without it.
+#[test]
+fn copy_resource_of_acucobol() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nCOPY RESOURCE \"PIC1.BMP\".\nDISPLAY 'Y'.\n";
+    let mut rules = (*readable(cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus))).clone();
+    rules.syntax = Some("ACU".to_string());
+    let mut out = Vec::new();
+    run(&lowered_with(source, rules.into()).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "Y\n");
 }
 
 /// COMP-0 with MS by the level of Micro Focus: up to four digits S9(4) COMP and above five DISPLAY at

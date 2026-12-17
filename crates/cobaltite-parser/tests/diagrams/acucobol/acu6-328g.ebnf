@@ -1,0 +1,12 @@
+id: acu6-328g
+page: 6-328 6.6 SET Statement, format 11
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 H1 USAGE HANDLE.
+also: screen | 01 SC1. 03 PB1 PUSH-BUTTON TITLE "OK" LINE 3 COL 10.
+name: handle-1 | H1
+name: screen-1 | PB1
+name: id-1 | 1
+note: OF is not underlined. Handle-1 is a USAGE HANDLE item, screen-1 an elementary Screen Section item of a graphical control, id-1 a numeric literal or item (syntax rules 13 to 15, p. 6-329).
+---
+SET { handle-1 } ... TO HANDLE [ OF ] { screen-1 | CONTROL ID id-1 }

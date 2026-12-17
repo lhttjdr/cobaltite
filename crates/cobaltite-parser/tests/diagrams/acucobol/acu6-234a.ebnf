@@ -1,0 +1,98 @@
+id: acu6-234a
+page: 6-234 6.6 INQUIRE Statement, format 1
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 H1 USAGE HANDLE OF ENTRY-FIELD.
+also: working-storage | 01 W1 PIC X(10).
+also: working-storage | 01 SF1 PIC 9(10).
+also: working-storage | 01 MH1 USAGE HANDLE OF MENU.
+name: control-item | H1
+name: index-1 | 1
+name: screen-loc | 0101
+name: line-num | ID1
+name: col-num | ID1
+name: cline-num | ID1
+name: ccol-num | ID1
+name: title | W1
+name: value | W1
+name: length-1 | ID2
+name: style-flags | SF1
+name: help-id | ID1
+name: property-name | SELECTION-TEXT
+name: param | 1
+name: type-num | 1
+name: property-value | W1
+name: property-1 | PROP1
+name: property-2 | PROP2
+name: system-handle | ID1
+name: menu-1 | MH1
+name: width | ID1
+name: height | ID2
+name: max-height | ID1
+name: max-width | ID1
+name: min-height | ID1
+name: min-width | ID1
+name: id | ID1
+name: class-code | ID1
+name: list-state | ID1
+name: layout-data | ID1
+name: enabled-state | ID1
+name: visible-state | ID1
+note: the format spans pp. 6-234 to 6-236; param-expr and object-expression, drawn after it (p. 6-236), are written in place. AT before LINE, COLUMN, CLINE and CCOL, NUMBER, IN, POP-UP, CELL and CELLS after CLINE and CCOL, IS, and BY and NAME of param-expr are not underlined; IN or = is written [ IN | "=" ]. The AT, LINE, COLUMN, CLINE and CCOL phrases go only with CONTROL (syntax rule 3, p. 6-237), the LINE IN and COLUMN IN phrases only with control-item (syntax rule 24, p. 6-239), and property-name not with CONTROL (syntax rule 10, p. 6-238), so the statement is written as two branches, each with its list of phrases. The ^ of object-expression is drawn in braces alone, but syntax rule 14 (p. 6-238) says it can only be used with a format 5 USE, so it is taken as optional; the bracket of :: property-2 is not closed in the drawing and is closed before its ellipsis. type_num is spelled type-num as in syntax rule 13. property-value is drawn with an ellipsis, written as drawn. PROPERTY is drawn with property-name, though syntax rule 11 speaks of a property-type; it is written as drawn. control-item is a handle of a typed control, so that property-name (SELECTION-TEXT of an entry field) may be used; title, value and property-value are the alphanumeric item W1, so that LENGTH may follow them (syntax rule 15, p. 6-239); the other names are numeric items or handles as syntax rules 4 to 23 ask.
+---
+INQUIRE
+{ control-item [ "(" { index-1 } ... ")" ]
+  [ {| TITLE [ IN | "=" ] title
+     | VALUE [ IN | "=" ] [ MULTIPLE | TABLE ] value [ LENGTH [ IN | "=" ] length-1 ]
+     | STYLE [ IN | "=" ] style-flags
+     | HELP-ID [ IN | "=" ] help-id
+     | { property-name | PROPERTY property-name
+       | [ "^" ] property-1 [ "(" { { param | [ BY ] [ NAME ] parameter-name [ IS | "=" ] param | parameter-name [ IS | "=" ] param } [ AS type-num ] } ... ")" ]
+         [ "::" property-2 [ "(" { { param | [ BY ] [ NAME ] parameter-name [ IS | "=" ] param | parameter-name [ IS | "=" ] param } [ AS type-num ] } ... ")" ] ] ... }
+       [ "(" { { param | [ BY ] [ NAME ] parameter-name [ IS | "=" ] param | parameter-name [ IS | "=" ] param } [ AS type-num ] } ... ")" ]
+       [ IN | "=" ] property-value ... [ LENGTH [ IN | "=" ] length-1 ]
+     | SYSTEM HANDLE [ IN | "=" ] system-handle
+     | [ POP-UP ] MENU [ IN | "=" ] { menu-1 }
+     | LINE [ NUMBER ] [ IN | "=" ] line-num
+     | { COLUMN | COL | POSITION | POS } [ NUMBER ] [ IN | "=" ] col-num
+     | SIZE [ IN | "=" ] width
+     | LINES [ IN | "=" ] height
+     | MAX-HEIGHT [ IN | "=" ] max-height
+     | MAX-WIDTH [ IN | "=" ] max-width
+     | MIN-HEIGHT [ IN | "=" ] min-height
+     | MIN-WIDTH [ IN | "=" ] min-width
+     | ID [ IN | "=" ] id
+     | CLASS [ IN | "=" ] class-code
+     | EXCLUDE-EVENT-LIST [ IN | "=" ] list-state
+     | LAYOUT-DATA [ IN | "=" ] layout-data
+     | ENABLED [ IN | "=" ] enabled-state
+     | VISIBLE [ IN | "=" ] visible-state |} ]
+| CONTROL [ "(" { index-1 } ... ")" ]
+  [ {| AT screen-loc [ CELL | CELLS | PIXEL | PIXELS ]
+     | [ AT ] LINE [ NUMBER ] line-num [ CELL | CELLS | PIXEL | PIXELS ]
+     | [ AT ] { COLUMN | COL | POSITION | POS } [ NUMBER ] col-num [ CELL | CELLS | PIXEL | PIXELS ]
+     | [ AT ] CLINE [ NUMBER ] cline-num [ CELL | CELLS ]
+     | [ AT ] CCOL [ NUMBER ] ccol-num [ CELL | CELLS ]
+     | TITLE [ IN | "=" ] title
+     | VALUE [ IN | "=" ] [ MULTIPLE | TABLE ] value [ LENGTH [ IN | "=" ] length-1 ]
+     | STYLE [ IN | "=" ] style-flags
+     | HELP-ID [ IN | "=" ] help-id
+     | { PROPERTY property-name
+       | [ "^" ] property-1 [ "(" { { param | [ BY ] [ NAME ] parameter-name [ IS | "=" ] param | parameter-name [ IS | "=" ] param } [ AS type-num ] } ... ")" ]
+         [ "::" property-2 [ "(" { { param | [ BY ] [ NAME ] parameter-name [ IS | "=" ] param | parameter-name [ IS | "=" ] param } [ AS type-num ] } ... ")" ] ] ... }
+       [ "(" { { param | [ BY ] [ NAME ] parameter-name [ IS | "=" ] param | parameter-name [ IS | "=" ] param } [ AS type-num ] } ... ")" ]
+       [ IN | "=" ] property-value ... [ LENGTH [ IN | "=" ] length-1 ]
+     | SYSTEM HANDLE [ IN | "=" ] system-handle
+     | [ POP-UP ] MENU [ IN | "=" ] { menu-1 }
+     | SIZE [ IN | "=" ] width
+     | LINES [ IN | "=" ] height
+     | MAX-HEIGHT [ IN | "=" ] max-height
+     | MAX-WIDTH [ IN | "=" ] max-width
+     | MIN-HEIGHT [ IN | "=" ] min-height
+     | MIN-WIDTH [ IN | "=" ] min-width
+     | ID [ IN | "=" ] id
+     | CLASS [ IN | "=" ] class-code
+     | EXCLUDE-EVENT-LIST [ IN | "=" ] list-state
+     | LAYOUT-DATA [ IN | "=" ] layout-data
+     | ENABLED [ IN | "=" ] enabled-state
+     | VISIBLE [ IN | "=" ] visible-state |} ] }

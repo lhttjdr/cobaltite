@@ -1,0 +1,12 @@
+id: acu5-11e
+page: 5-11 5.2.1 Qualification, format 5
+versions: 8.1.3-10.2
+place: procedure
+template: MOVE {} TO W1
+also: file-control | SELECT FN2 ASSIGN TO "F2".
+also: file-section | FD FN2 LINAGE IS 60 LINES. 01 R2 PIC X.
+also: working-storage | 01 W1 PIC 9(4).
+name: file-name | FN2
+note: LINAGE-COUNTER exists for a file whose FD has a LINAGE clause (syntax rule 6, p. 5-12), so FN2 is declared with one. LINAGE-COUNTER is numeric (general rule 6 of the LINAGE clause, p. 5-33), and is moved to a numeric item. IN and OF are equivalent (syntax rule 3, p. 5-11).
+---
+LINAGE-COUNTER { OF | IN } file-name

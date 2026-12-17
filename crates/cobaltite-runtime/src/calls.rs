@@ -312,7 +312,9 @@ fn text_function_of(s: &dyn Surroundings, function: TextFunction, is_national: b
         }
         TextFunction::Reverse if is_national => text = reverse(&text)?,
         TextFunction::Trim { start, end } if is_national => {
-            let is_text = |c: &[u8]| c != [0, b' '];
+            // The first character of the second argument of TRIM of ACUCOBOL-GT, else a space.
+            let trimmed = texts.next().and_then(|t| t.get(..2).map(<[u8]>::to_vec)).unwrap_or_else(|| vec![0, b' ']);
+            let is_text = |c: &[u8]| c != trimmed.as_slice();
             let all = text.len() / 2;
             let first = if start { text.chunks(2).position(is_text).unwrap_or(all) } else { 0 };
             let last = if end { text.chunks(2).rposition(is_text).map_or(0, |i| i + 1) } else { all };
@@ -352,7 +354,10 @@ fn text_function_of(s: &dyn Surroundings, function: TextFunction, is_national: b
             text = written.ok_or_else(|| Wrong::Text("there is no such date or time".into()))?.into_bytes();
         }
         TextFunction::Trim { start, end } => {
-            let is_text = |b: &u8| *b != b' ';
+            // The first character of the second argument of TRIM of ACUCOBOL-GT, of which only that one
+            // is used, else a space (Appendix F of extend 11.0).
+            let trimmed = texts.next().and_then(|t| t.first().copied()).unwrap_or(b' ');
+            let is_text = |b: &u8| *b != trimmed;
             let first = if start { text.iter().position(is_text).unwrap_or(text.len()) } else { 0 };
             let last = if end { text.iter().rposition(is_text).map_or(0, |i| i + 1) } else { text.len() };
             text = text.get(first..last).unwrap_or_default().to_vec();

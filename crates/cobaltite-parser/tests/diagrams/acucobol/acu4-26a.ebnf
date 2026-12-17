@@ -1,0 +1,18 @@
+id: acu4-26a
+page: 4-26 4.3.1 File-Control Paragraph, format 4 (Sort Files)
+versions: 8.1.3-10.2
+place: file-control
+select:
+template: {}
+also: working-storage | 01 ST1 PIC XX.
+also: working-storage | 01 ST2. 03 ST2-A PIC X(6).
+also: working-storage | 01 FS1 PIC X(20).
+name: device | SORT
+name: file-spec | FS1
+name: status-variable | ST1
+name: status-variable-2 | ST2
+note: TO, IS and FILE are not underlined. ASSIGN is written as in format 1 (syntax rules 3 and 4); the device is SORT, which may be used only with sort files (syntax rule 2).
+---
+SELECT file-name
+ASSIGN [ TO ] { [ DYNAMIC | EXTERNAL ] [ device ] file-spec | device }
+[ [ FILE ] STATUS [ IS ] status-variable [ status-variable-2 ] ] "."

@@ -1,0 +1,61 @@
+id: acu5-89b
+page: 5-89 5.9 Screen Description Entry, format 1
+versions: 8.1.3-10.2
+place: screen
+template: 01 SG1.
+template: {}.
+also: working-storage | 01 W1 PIC X(10).
+also: working-storage | 01 W2 PIC X(10).
+also: working-storage | 01 W3 PIC X(10).
+name: picture-string | X(10)
+name: from-item | W1
+name: to-item | W2
+name: using-item | W3
+name: table-size | 3
+name: value-lit | "A"
+name: line-no | 2
+name: col-no | 3
+name: color-val | 2
+name: fg-color | 3
+name: bg-color | 4
+name: prompt-lit | "*"
+name: help-id | 1
+name: enabled-state | 1
+name: visible-state | 1
+name: proc-1 | PN1
+name: proc-2 | PN1
+note: the format spans pp. 5-89 to 5-92; p. 5-91 (from BACKGROUND-STANDARD to EMPTY-CHECK) was not rendered and is read from the text, its key words taken as underlined and CHARACTER and IS of PROMPT as not, as the same phrases are drawn in ACCEPT format 1 (p. 6-65), where HIGHLIGHT to STANDARD are one brace, as here (rules 51 and 52, p. 5-100). GRAPHICAL and CHARACTER, and COLOR and COLOUR (and the FOREGROUND and BACKGROUND pairs), are stacked without braces and read as a choice. IS (also in braces with "="; IS and "=" are synonyms, rule 42), USAGE IS, SIGN IS, CHARACTER, TIMES, RIGHT, WHEN, NUMBER, PROCEDURE and the VALUE of VALUE IS are not underlined; NULL is underlined on pp. 5-92 and 5-95 though not on p. 5-117. VALUE IS value-lit is written as [ VALUE [ IS ] ] value-lit: IS alone has no meaning, and a literal alone is a screen literal (examples on pp. 5-112 and 5-113). The level is 05 under the group SG1, as level 01 needs a name (syntax rule 2, p. 5-96) and OCCURS is not at level 01 (p. 5-111). The phrases may be in any order (rule 36, p. 5-100); what the rules exclude is made a choice within the list: PICTURE wants FROM, TO or USING and excludes VALUE (rule 22, p. 5-98), JUSTIFIED and BLANK WHEN ZERO want PICTURE (rule 24) and follow it, USING excludes FROM and TO (rule 26), COLOR excludes FOREGROUND-COLOR and BACKGROUND-COLOR (rule 25), and HELP-ID, ENABLED and VISIBLE are for group items only (rule 30), so they are a choice against the field phrases.
+---
+level-number [ screen-name | FILLER ]
+[ {| { GRAPHICAL | CHARACTER }
+   | { { PICTURE | PIC } [ IS ] picture-string { FROM from-item [ TO to-item ] | TO to-item | USING using-item }
+         [ { JUSTIFIED | JUST } [ RIGHT ] ] [ BLANK [ WHEN ] ZERO ]
+     | FROM from-item [ TO to-item ] | TO to-item | USING using-item
+     | [ VALUE [ IS ] ] value-lit
+     | {| HELP-ID [ IS | "=" ] help-id | ENABLED [ IS | "=" ] enabled-state | VISIBLE [ IS | "=" ] visible-state |} }
+   | [ USAGE [ IS ] ] DISPLAY
+   | [ SIGN [ IS ] ] { LEADING | TRAILING } SEPARATE [ CHARACTER ]
+   | OCCURS table-size [ TIMES ]
+   | BLANK SCREEN
+   | ERASE { LINE | EOS | EOL }
+   | LINE [ [ NUMBER ] [ IS ] [ PLUS | "+" | "-" ] line-no ]
+   | { COLUMN | COL | POSITION | POS } [ [ NUMBER ] [ IS ] [ PLUS | "+" | "-" ] col-no ]
+   | SIZE [ IS ] length
+   | { { COLOR | COLOUR } [ IS ] color-val
+     | {| { FOREGROUND-COLOR | FOREGROUND-COLOUR } [ IS ] fg-color | { BACKGROUND-COLOR | BACKGROUND-COLOUR } [ IS ] bg-color |} }
+   | { BACKGROUND-HIGH | BACKGROUND-LOW | BACKGROUND-STANDARD }
+   | { BELL | BEEP }
+   | { UNDERLINED | UNDERLINE }
+   | { HIGHLIGHT | HIGH | BOLD | LOWLIGHT | LOW | STANDARD }
+   | { BLINKING | BLINK }
+   | { REVERSE-VIDEO | REVERSED | REVERSE }
+   | SAME
+   | OUTPUT { LEFT | RIGHT | CENTERED }
+   | { NO-ECHO | NO ECHO | SECURE | OFF }
+   | PROMPT [ [ CHARACTER ] [ IS ] prompt-lit ]
+   | { UPPER | LOWER }
+   | { AUTO | AUTO-SKIP | AUTOTERMINATE | TAB }
+   | { REQUIRED | EMPTY-CHECK }
+   | { FULL | LENGTH-CHECK }
+   | { ZERO-FILL | NUMERIC-FILL }
+   | { BEFORE | AFTER | EXCEPTION } [ PROCEDURE ] [ IS ] { proc-1 [ { THROUGH | THRU } proc-2 ] | NULL } |} ]

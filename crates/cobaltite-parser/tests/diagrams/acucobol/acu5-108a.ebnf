@@ -1,0 +1,17 @@
+id: acu5-108a
+page: 5-108 5.9.1 PICTURE, FROM, TO, and USING Clauses
+versions: 8.1.3-10.2
+place: screen
+template: 01 SG1.
+template: 05 SF1 {}.
+also: working-storage | 01 W1 PIC X(10).
+also: working-storage | 01 W2 PIC X(10).
+also: working-storage | 01 W3 PIC X(10).
+name: picture-string | X(10)
+name: out-item | W1
+name: in-item | W2
+name: update-item | W3
+note: the format spans pp. 5-108 and 5-109 (its rules). IS is not underlined. Both parts are drawn optional, the second a choice of FROM and TO or USING; with PICTURE, one of FROM, TO or USING is required (rule 22 of the screen description entry, p. 5-98), and an entry with neither has nothing to show, so the second part is written required, as FROM with an optional TO, TO alone, or USING. The items are alphanumeric, so the MOVEs are legal (syntax rule 5, p. 5-109).
+---
+[ { PICTURE | PIC } [ IS ] picture-string ]
+{ FROM out-item [ TO in-item ] | TO in-item | USING update-item }

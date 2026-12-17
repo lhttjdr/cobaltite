@@ -1,0 +1,7 @@
+id: acu6-130b
+page: 6-130 6.6 DELETE Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+note: file-name is a file of the Data Division, not a sort file (syntax rule 1, p. 6-130), FN1.
+---
+DELETE FILE file-name

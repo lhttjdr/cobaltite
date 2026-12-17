@@ -1,0 +1,14 @@
+id: acu6-293a
+page: 6-293 6.6 PERFORM Statement, format 1
+versions: 8.1.3-10.2
+place: procedure
+template: {}. STOP RUN. PN2. DISPLAY "P". PN3. DISPLAY "Q"
+also: working-storage | 01 H1 USAGE HANDLE OF THREAD.
+name: procedure-1 | PN2
+name: procedure-2 | PN3
+name: handle-1 | H1
+note: IN of IN THREAD and IN of HANDLE IN are not underlined. A PERFORM has exactly one of procedure-1 and statement END-PERFORM (syntax rule 9, p. 6-295), so the drawing, where both are optional, is written as a choice between them, each with the HANDLE phrase in its drawn place; the period that may stand for END-PERFORM (same rule) is not written. Handle-1 is a HANDLE OF THREAD item (syntax rule 1); it gets the ID of the new thread (general rule 11, p. 6-297), which the drawing does not tie to THREAD. The procedures are paragraphs after the PERFORM's own, PN2 and PN3.
+---
+PERFORM [ [ IN ] THREAD ]
+{ procedure-1 [ { THROUGH | THRU } procedure-2 ] [ HANDLE [ IN ] handle-1 ]
+| [ HANDLE [ IN ] handle-1 ] statement END-PERFORM }

@@ -1,0 +1,9 @@
+id: acu6-23a
+page: 6-23 6.4.9 Common Screen Options, BELL Phrase
+versions: 8.1.3-10.2
+place: procedure
+template: ACCEPT W1 {}
+also: working-storage | 01 W1 PIC X(10).
+note: WITH is not underlined. The phrase with NO is drawn in the Format 1 ACCEPT (p. 6-65), which is where it is put; DISPLAY Format 1 draws WITH { BELL | BEEP } without NO (p. 6-137). BELL and BEEP are equivalent (ACCEPT syntax rule 29, p. 6-73).
+---
+[ WITH ] [ NO ] { BELL | BEEP }

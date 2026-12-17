@@ -1,0 +1,12 @@
+id: acu5-46a
+page: 5-46 5.7.1.6 IS EXTERNAL-FORM clause
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 G1 {}.
+template: 05 W1 PIC X(10).
+name: template-file-name | "TPL1"
+name: external-name | "EXT1"
+note: IS and BY are not underlined. EXTERNAL-FORM goes on a group item (general rule 1, p. 5-46), G1; template-file-name and external-name are alphanumeric literals (syntax rule).
+---
+[ [ IS ] EXTERNAL-FORM [ IDENTIFIED [ BY ] template-file-name ] ]
+[ [ IS ] IDENTIFIED [ BY ] external-name ]

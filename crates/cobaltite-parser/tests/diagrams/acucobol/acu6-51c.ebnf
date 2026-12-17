@@ -1,0 +1,10 @@
+id: acu6-51c
+page: 6-51 6.4.9 Common Screen Options, SCROLL Phrase
+versions: 8.1.3-10.2
+place: procedure
+template: DISPLAY W1 {}
+also: working-storage | 01 W1 PIC X(10).
+name: scrl-num | 2
+note: the format runs from p. 6-51 to p. 6-52, where DOWN and LINES are. BY is not underlined, nor are LINE and LINES, whose brace may therefore be left out. Put in DISPLAY Format 1 (p. 6-138). Scrl-num is a numeric literal or item (DISPLAY syntax rule 6, p. 6-139): 2.
+---
+SCROLL [ UP | DOWN ] [ [ BY ] scrl-num [ LINE | LINES ] ]

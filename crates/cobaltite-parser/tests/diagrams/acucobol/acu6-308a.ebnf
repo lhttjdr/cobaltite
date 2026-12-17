@@ -1,0 +1,13 @@
+id: acu6-308a
+page: 6-308 6.6 RELEASE Statement
+versions: 8.1.3-10.2
+place: procedure
+template: SORT SF1 ON ASCENDING KEY SK1 INPUT PROCEDURE IS PN2 GIVING FN1. STOP RUN. PN2. {}
+also: file-control | SELECT SF1 ASSIGN TO "SF1".
+also: file-section | SD SF1. 01 SR1. 03 SK1 PIC X.
+also: working-storage | 01 W1 PIC X.
+name: record | SR1
+name: source-rec | W1
+note: record is a record of the sort file SF1 (syntax rule 1, p. 6-308); RELEASE appears only in an input procedure of a SORT (syntax rule 3), so the template sorts SF1 with input procedure PN2, where the sentence is. Source-rec is a data item apart from the record (syntax rules 2 and 4).
+---
+RELEASE record [ FROM source-rec ]

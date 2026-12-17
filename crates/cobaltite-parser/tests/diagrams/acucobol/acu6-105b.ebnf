@@ -1,0 +1,19 @@
+id: acu6-105b
+page: 6-105 6.6 ADD Statement, format 4
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 TB1. 03 SRC1 PIC 9 OCCURS 5.
+also: working-storage | 01 TB2. 03 DST1 PIC 9 OCCURS 5.
+name: src-table | SRC1
+name: dest-table | DST1
+name: src-start | 1
+name: src-end | 3
+name: dest-start | 2
+note: INDEX (twice) and ON are not underlined. src-table and dest-table are numeric table elements written without their low-order subscript (syntax rule 6, p. 6-106); src-start, src-end and dest-start numeric literals or unsubscripted items (syntax rule 7).
+---
+ADD TABLE src-table TO dest-table [ ROUNDED ]
+[ FROM [ INDEX ] src-start TO src-end ]
+[ DESTINATION [ INDEX ] dest-start ]
+[ [ ON ] SIZE ERROR statement-1 ]
+[ NOT [ ON ] SIZE ERROR statement-2 ]
+[ END-ADD ]

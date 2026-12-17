@@ -1,0 +1,40 @@
+id: acu6-69b
+page: 6-69 6.6 ACCEPT Statement, format 7
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10).
+also: working-storage | 01 H1 USAGE HANDLE.
+also: working-storage | 01 SL1 PIC 9(4).
+also: working-storage | 01 KD1 PIC 9(4).
+also: working-storage | 01 TH1 USAGE HANDLE.
+name: control-handle | H1
+name: value | W1
+name: screen-loc | SL1
+name: cline-num | 5
+name: ccol-num | 5
+name: timeout | 100
+name: key-dest | KD1
+name: thread-1 | TH1
+note: the format goes on to p. 6-70, where the exception phrases and END-ACCEPT are drawn without brackets; as the remaining phrases are optional, they are optional, and they are written after the list (statement-1 ends the phrases), END-ACCEPT last. IN, the AT before LINE, COLUMN, CLINE and CCOL, NUMBER, the CELL and PIXEL words after LINE and COLUMN and CLINE and CCOL, WITH, BEFORE, CONTROL and IN of CONTROL KEY, ALLOWING, the THREAD of thread-1 and ON are not underlined. AT, LINE, COLUMN, CLINE and CCOL may be used only with CONTROL (syntax rule 4, p. 6-71), and AT screen-loc excludes LINE and COLUMN (syntax rule 20, p. 6-73), so the list is written twice: without the position phrases after control-handle, with them after CONTROL, AT screen-loc being a choice against the others. CONTROL KEY excludes the key-dest of ON EXCEPTION (syntax rule 41, p. 6-74): the sentences never combine them. control-handle is USAGE HANDLE (syntax rule 17, p. 6-72).
+---
+ACCEPT
+{ control-handle
+  [ {| VALUE [ IN ] [ MULTIPLE ] value
+     | [ WITH ] { BELL | BEEP }
+     | [ BEFORE ] TIME timeout
+     | [ CONTROL ] KEY [ IN ] key-dest
+     | [ ALLOWING ] MESSAGES FROM { [ THREAD ] thread-1 | LAST THREAD | ANY THREAD } |} ]
+| CONTROL
+  [ {| VALUE [ IN ] [ MULTIPLE ] value
+     | { AT screen-loc [ CELL | CELLS | PIXEL | PIXELS ]
+       | {| [ AT ] LINE [ NUMBER ] line-num [ CELL | CELLS | PIXEL | PIXELS ]
+          | [ AT ] { COLUMN | COL | POSITION | POS } [ NUMBER ] col-num [ CELL | CELLS | PIXEL | PIXELS ]
+          | [ AT ] CLINE [ NUMBER ] cline-num [ CELL | CELLS ]
+          | [ AT ] CCOL [ NUMBER ] ccol-num [ CELL | CELLS ] |} }
+     | [ WITH ] { BELL | BEEP }
+     | [ BEFORE ] TIME timeout
+     | [ CONTROL ] KEY [ IN ] key-dest
+     | [ ALLOWING ] MESSAGES FROM { [ THREAD ] thread-1 | LAST THREAD | ANY THREAD } |} ] }
+[ [ ON ] { EXCEPTION | ESCAPE } [ key-dest ] statement-1 ]
+[ NOT [ ON ] { EXCEPTION | ESCAPE } statement-2 ]
+[ END-ACCEPT ]

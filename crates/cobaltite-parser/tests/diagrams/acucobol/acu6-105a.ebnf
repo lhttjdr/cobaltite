@@ -1,0 +1,12 @@
+id: acu6-105a
+page: 6-105 6.6 ADD Statement, format 3
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 G1. 03 N1 PIC 9. 03 N2 PIC 9.
+name: group-item | G1
+note: ON is not underlined. Both operands are drawn with the one name group-item, so the sentences write G1 twice; group-item is a group with elementary numeric items (syntax rule 3, p. 6-105).
+---
+ADD { CORRESPONDING | CORR } group-item TO group-item [ ROUNDED ]
+[ [ ON ] SIZE ERROR statement-1 ]
+[ NOT [ ON ] SIZE ERROR statement-2 ]
+[ END-ADD ]

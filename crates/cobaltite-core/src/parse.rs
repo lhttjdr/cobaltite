@@ -1692,12 +1692,17 @@ impl<'g> Parse<'g> {
             }
             Node::Star(q) => {
                 while !self.rules_out(*q) {
+                    let before = self.position;
                     self.bookmark();
                     if !self.accepts(*q) {
                         self.rewind();
                         break;
                     }
                     self.commit();
+                    if self.position == before {
+                        self.repeated_nothing();
+                        break;
+                    }
                 }
                 true
             }
@@ -1709,12 +1714,17 @@ impl<'g> Parse<'g> {
                 }
                 self.commit();
                 while !self.rules_out(*q) {
+                    let before = self.position;
                     self.bookmark();
                     if !self.accepts(*q) {
                         self.rewind();
                         break;
                     }
                     self.commit();
+                    if self.position == before {
+                        self.repeated_nothing();
+                        break;
+                    }
                 }
                 true
             }
@@ -2103,6 +2113,15 @@ impl<'g> Parse<'g> {
         };
         let mark = |&(i, _): &(usize, &Data)| !(before..before + delayed).contains(&i);
         Some(added.enumerate().filter(mark).map(step).collect())
+    }
+
+    /// A repetition whose last turn read nothing: another turn would do the same, without end.
+    /// The repetition stops there. A grammar should not let it happen, so tests are told which.
+    fn repeated_nothing(&self) {
+        debug_assert!(false, "a repetition took nothing at {}, in {}", self.position, {
+            let names: Vec<String> = rules(&self.head).filter_map(|q| self.grammars.node_name(q).map(|s| s.name.to_string())).collect();
+            names.join(" < ")
+        });
     }
 
     fn match_body(&mut self, p: P, g: Gid, visibility: Visibility, body: P) -> bool {

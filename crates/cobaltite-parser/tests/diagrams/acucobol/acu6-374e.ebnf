@@ -1,0 +1,19 @@
+id: acu6-374e
+page: 6-374 6.6 USE Statement, format 5
+versions: 8.1.3-10.2
+place: procedure
+template: {}.
+also: working-storage | 01 AX1 USAGE HANDLE.
+also: working-storage | 01 AX2 USAGE HANDLE.
+name: active-x-control-item | AX1
+name: com-object-item | AX2
+name: property-1 | P1
+name: param-1 | 1
+name: property-2 | P2
+name: param2 | 2
+note: the four lines are each drawn in braces, which would make a choice of four; general rule 13 (p. 6-378) and its example (USE MyChart Legend::Font, then MODIFY statements, then END-USE) and the example on p. 6-103 (use genie1-handle Characters::Item("Genie1")) show the item, then the properties, then the statements, so they are written in that order: the first two lines a choice, the property line required as drawn. This format is a statement of the procedure, not a declarative. The items are USAGE HANDLE of a class of an ActiveX control or COM object defined in SPECIAL-NAMES (syntax rule 10), which comes from the control's COPY file; plain USAGE HANDLE stands for it here. Param2 is printed without a hyphen; it is param-2 of general rule 15.
+---
+USE { active-x-control-item | com-object-item }
+property-1 [ "(" param-1 ... ")" ] [ "::" property-2 [ "(" param2 ... ")" ] ] ...
+statement
+[ END-USE ]

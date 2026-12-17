@@ -1,0 +1,8 @@
+id: acu6-230b
+page: 6-230 6.6 GO TO Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+name: depend-item | ID1
+note: TO and ON are not underlined. depend-item is an integer elementary numeric item (syntax rule 2, p. 6-230), ID1.
+---
+GO [ TO ] { procedure-name } ... DEPENDING [ ON ] depend-item

@@ -1,0 +1,7 @@
+id: acu6-132b
+page: 6-132 6.6 DESTROY Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+note: CONTROLS is not underlined.
+---
+DESTROY ALL [ CONTROLS ]

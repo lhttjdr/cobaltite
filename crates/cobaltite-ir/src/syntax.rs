@@ -35,12 +35,15 @@ pub(crate) enum Part {
     Word(String),
 }
 
-/// Without statements which the preprocessor has applied, such as COPY, and without directives:
+/// Without statements which the preprocessor has applied, such as COPY, COPY RESOURCE, which puts no
+/// text into the program (see [`cobaltite_semantics::is_copied`]), and directives:
 /// see [`cobaltite_semantics::Program::refused`]. A word which goes on on the next line is one part.
 pub(crate) fn parts(node: &Tree) -> Vec<Part> {
     let mut out = Vec::new();
     let mut continued = false;
-    for c in node.children().into_iter().filter(|c| !c.is_applied() && !c.is_node_named("directive")) {
+    // A COPY in the procedure division is a compilerStatement of a sentence.
+    let is_copy = |c: &Tree| cobaltite_semantics::is_copied(c) || (c.is_node_named("compilerStatement") && c.child_named("copyStatement").is_some_and(|s| cobaltite_semantics::is_copied(&s)));
+    for c in node.children().into_iter().filter(|c| !is_copy(c) && !c.is_node_named("directive")) {
         if let Some(t) = c.token() {
             if is_text(t) {
                 let text = t.text().to_uppercase();

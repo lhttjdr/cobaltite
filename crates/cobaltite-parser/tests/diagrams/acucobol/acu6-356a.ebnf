@@ -1,0 +1,19 @@
+id: acu6-356a
+page: 6-356 6.6 STRING Statement
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10).
+also: working-storage | 01 W2 PIC X(20).
+also: working-storage | 01 W3 PIC 99.
+name: source | W1
+name: delimiter | ","
+name: destination | W2
+name: ptr-var | W3
+note: BY, WITH and ON are not underlined. The DELIMITED phrase may be left out only just before INTO (syntax rule 7, p. 6-356), so each repeated group has it and a last group may go without it. Source and delimiter are nonnumeric literals or DISPLAY items, destination a DISPLAY item, ptr-var an integer item one greater than its size can hold (syntax rules 1, 3, 4, 6).
+---
+STRING { ( { source } ... DELIMITED [ BY ] { delimiter | SIZE } ) ... [ { source } ... ] | { source } ... }
+INTO destination
+[ [ WITH ] POINTER ptr-var ]
+[ [ ON ] OVERFLOW statement-1 ]
+[ NOT [ ON ] OVERFLOW statement-2 ]
+[ END-STRING ]

@@ -1,0 +1,17 @@
+id: acu2-30a
+page: 2-30 2.5.2 $END Statement
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 78 K1 VALUE 1.
+template: $IF K1 = 1
+template: 01 W1 PIC X.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+note: $END ends the innermost $IF (general rule 1), so one comes before it.
+---
+"$END"

@@ -1,0 +1,8 @@
+id: acu5-80a
+page: 5-80 5.7.1.12 JUSTIFIED clause
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 W1 PIC X(4) {}.
+note: RIGHT is not underlined. The item is elementary and alphanumeric (syntax rules 2 and 3, pp. 5-80 and 5-81).
+---
+{ JUSTIFIED | JUST } [ RIGHT ]

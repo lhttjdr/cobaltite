@@ -1,0 +1,37 @@
+id: acu5-37a
+page: 5-37 5.7.1 Data Description Entry, format 1
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 DEP1 PIC 9.
+template: 01 DN2 PIC X(4).
+template: {}
+name: level-number | 01
+name: prev-data-name | DN2
+name: template-file-name | "TPL1"
+name: external-name | "EXT1"
+name: picture-string | X(4)
+name: usage-type | DISPLAY
+name: table-size | 3
+name: min | 1
+name: max | 3
+name: dep-item | DEP1
+name: key-name | DN1
+name: value-lit | "A"
+note: the format spans pp. 5-37 and 5-38. FILLER (in brackets), IS, the second IS of PICTURE and USAGE, CHARACTER, TIMES, ON, KEY, BY, LEFT and RIGHT of SYNCHRONIZED (in brackets), RIGHT of JUSTIFIED and WHEN are not underlined. The EXTERNAL-FORM line starts left of the others but is a bracket like them, closed on its own line. The clauses after REDEFINES may be in any order (syntax rule 2); they are written in the drawn order. The level is 01, which EXTERNAL and SPECIAL-NAMES need (syntax rule 3); REDEFINES names DN2, of the same level, just before (pp. 5-42 and 5-43). key-name is the entry itself (syntax rule 6 of OCCURS, p. 5-77); written twice, the second is not subordinate to it, which is a rule of the record, not of the syntax. Restructured so that IS SPECIAL-NAMES comes only with data-name: its syntax is that of naming data-name in SPECIAL-NAMES with the same phrase (syntax rule, p. 5-45), so an entry without a name cannot carry it; the clauses before it keep the drawn order in both branches.
+---
+level-number
+{ data-name [ REDEFINES prev-data-name ] [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]
+  [ [ IS ] SPECIAL-NAMES { CURSOR | CRT STATUS | CHART STATUS | SCREEN CONTROL | EVENT STATUS } ]
+| [ FILLER ] [ REDEFINES prev-data-name ] [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ] }
+[ [ IS ] EXTERNAL-FORM [ IDENTIFIED [ BY ] template-file-name ] ]
+[ [ IS ] IDENTIFIED [ BY ] external-name ]
+[ { PICTURE | PIC } [ IS ] picture-string ]
+[ [ USAGE [ IS ] ] usage-type ]
+[ [ SIGN [ IS ] ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ] ]
+[ OCCURS { table-size [ TIMES ] | min TO max [ TIMES ] DEPENDING [ ON ] dep-item }
+  [ { ASCENDING | DESCENDING } [ KEY ] [ IS ] { key-name } ... ] ...
+  [ INDEXED [ BY ] { index-name } ... ] ]
+[ { SYNCHRONIZED | SYNC } [ LEFT | RIGHT ] ]
+[ { JUSTIFIED | JUST } [ RIGHT ] ]
+[ BLANK [ WHEN ] ZERO ]
+[ VALUE [ IS ] value-lit ] "."

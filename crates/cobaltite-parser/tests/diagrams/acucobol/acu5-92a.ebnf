@@ -1,0 +1,93 @@
+id: acu5-92a
+page: 5-92 5.9 Screen Description Entry, format 2
+versions: 8.1.3-10.2
+place: screen
+template: 01 SG1.
+template: {}.
+also: working-storage | 01 W1 PIC X(10).
+also: working-storage | 01 W2 PIC X(10).
+also: working-storage | 01 W3 PIC X(10).
+also: working-storage | 01 FH1 USAGE HANDLE OF FONT.
+also: working-storage | 01 PTT. 03 PT1 PIC 9(4) OCCURS 3.
+name: control-type-name | ENTRY-FIELD
+name: control-type | 1
+name: control-id | 1
+name: picture-string | X(10)
+name: from-item | W1
+name: to-item | W2
+name: using-item | W3
+name: table-size | 3
+name: line-no | 2
+name: col-no | 3
+name: cline-num | 2
+name: ccol-num | 3
+name: clength | 5
+name: cheight | 2
+name: max-height | 10
+name: max-width | 40
+name: min-height | 1
+name: min-width | 5
+name: key-letter | "K"
+name: style | 1
+name: style-name | MULTILINE
+name: font-handle | FH1
+name: color-val | 2
+name: fg-color | 3
+name: bg-color | 4
+name: layout-data | 1
+name: enabled-state | 1
+name: visible-state | 1
+name: help-id | 1
+name: event-value | 1
+name: ax-event-value | 1
+name: list-state | 1
+name: property-name | MAX-TEXT
+name: property-type | 1
+name: property-value | 10
+name: property-table | PT1
+name: proc-1 | PN1
+name: proc-2 | PN1
+note: the format spans pp. 5-92 to 5-95; p. 5-94 (from MIN-WIDTH to REQUIRED) was not rendered and is read from the text, its key words taken as underlined and IS as not, as on the pages drawn. GRAPHICAL and CHARACTER are stacked without braces and read as a choice. IS (also in braces with "=" or with ARE and "="; IS and "=" are synonyms, rule 42, p. 5-99), TIMES, NUMBER (of LINE, COLUMN, CLINE and CCOL), PROCEDURE, and CELL to PIXELS of LINE and COLUMN (in brackets) are not underlined. EVENT-LIST and AX-EVENT-LIST draw "( event-value { event-value ... } )", at least two values, but a single value needs no parentheses (rule 31, p. 5-99), so the list is written as one or more values in parentheses, or one value alone. The phrases after the header may be in any order (rule 36, p. 5-100); what the rules exclude is made a choice within the list: PICTURE wants FROM, TO, USING or VALUE (rule 22, p. 5-98) and excludes MULTIPLE (rule 23), USING excludes FROM and TO (rule 26), COLOR excludes FOREGROUND-COLOR and BACKGROUND-COLOR (rule 25). The control is an ENTRY-FIELD, with its style MULTILINE and its property MAX-TEXT (rules 13, 17 and 18, p. 5-97); control-type and property-type are numeric (rules 14 and 19); font-handle is a HANDLE OF FONT (rule 16); property-table is an element of a one-dimensional table (rule 21, p. 5-98). The items named with MULTIPLE are not tables (rule 28), a rule of the data, not of the syntax. The level is 05 under the group SG1, as level 01 needs a name (syntax rule 2, p. 5-96).
+---
+level-number [ screen-name | FILLER ]
+{ control-type-name | OBJECT control-type }
+[ title ]
+[ {| { GRAPHICAL | CHARACTER }
+   | { IDENTIFICATION | ID } [ IS | "=" ] control-id
+   | { { PICTURE | PIC } [ IS ] picture-string { {| { FROM | VALUE } from-item | TO to-item |} | { USING | VALUE } using-item }
+     | {| { FROM | VALUE } [ MULTIPLE | TABLE ] from-item | TO [ MULTIPLE ] to-item |}
+     | { USING | VALUE } [ MULTIPLE | TABLE ] using-item }
+   | OCCURS table-size [ TIMES ]
+   | LINE [ [ NUMBER ] [ IS ] [ PLUS | "+" | "-" ] line-no ] [ CELL | CELLS | PIXEL | PIXELS ]
+   | { COLUMN | COL | POSITION | POS } [ [ NUMBER ] [ IS ] [ PLUS | "+" | "-" ] col-no ] [ CELL | CELLS | PIXEL | PIXELS ]
+   | CLINE [ NUMBER ] cline-num
+   | CCOL [ NUMBER ] ccol-num
+   | SIZE [ IS | "=" ] length [ CELL | CELLS | PIXEL | PIXELS ]
+   | LINES [ IS | "=" ] height [ CELL | CELLS | PIXEL | PIXELS ]
+   | CSIZE [ IS | "=" ] clength [ CELL | CELLS ]
+   | CLINES [ IS | "=" ] cheight [ CELL | CELLS ]
+   | MAX-HEIGHT [ IS | "=" ] max-height
+   | MAX-WIDTH [ IS | "=" ] max-width
+   | MIN-HEIGHT [ IS | "=" ] min-height
+   | MIN-WIDTH [ IS | "=" ] min-width
+   | TITLE [ IS | "=" ] title
+   | KEY [ IS | "=" ] key-letter
+   | STYLE [ IS | "=" ] style
+   | { style-name } ...
+   | FONT [ IS | "=" ] font-handle
+   | { { COLOR | COLOUR } [ IS ] color-val
+     | {| { FOREGROUND-COLOR | FOREGROUND-COLOUR } [ IS ] fg-color | { BACKGROUND-COLOR | BACKGROUND-COLOUR } [ IS ] bg-color |} }
+   | { BACKGROUND-HIGH | BACKGROUND-LOW | BACKGROUND-STANDARD }
+   | { BELL | BEEP }
+   | { HIGHLIGHT | HIGH | BOLD | LOWLIGHT | LOW | STANDARD }
+   | { REVERSE-VIDEO | REVERSED | REVERSE }
+   | { REQUIRED | EMPTY-CHECK }
+   | LAYOUT-DATA [ IS | "=" ] layout-data
+   | ENABLED [ IS | "=" ] enabled-state
+   | VISIBLE [ IS | "=" ] visible-state
+   | HELP-ID [ IS | "=" ] help-id
+   | EVENT-LIST [ IS | "=" ] { "(" { event-value } ... ")" | event-value }
+   | AX-EVENT-LIST [ IS | "=" ] { "(" { ax-event-value } ... ")" | ax-event-value }
+   | EXCLUDE-EVENT-LIST [ IS | "=" ] list-state
+   | { property-name | PROPERTY property-type } [ IS | ARE | "=" ] { property-value | "(" { property-value } ... ")" | { MULTIPLE | TABLE } property-table }
+   | { BEFORE | AFTER | EXCEPTION | EVENT } [ PROCEDURE ] [ IS ] { proc-1 [ { THROUGH | THRU } proc-2 ] | NULL } |} ]
