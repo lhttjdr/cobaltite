@@ -282,7 +282,7 @@ fn copy_formats_need_their_words() {
             assert_eq!(problems(set, dialect, copy), [""; 0], "{set} {dialect} {copy}");
         }
     }
-    let title = "Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24)";
+    let title = "Micro Focus Visual COBOL and Enterprise Developer 12.0 (MFLEVEL 24)";
     assert_eq!(
         problems("$SET MF\"12\"\n", "MF", formats[0]),
         [format!("COPY BOOK: PREFIXING is no reserved word of {title} with MF\"12\", so COPY cannot have it")]

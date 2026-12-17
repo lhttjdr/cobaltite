@@ -47,16 +47,16 @@
 | | Net Express 5.0 和 5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 5.0 的语言参考，5.0 WrapPack 3 语言参考的部分页面，5.1 WrapPack 1 的保留字：参见 [reference](../../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 至 6.0 SP1、Visual COBOL R1（`MF:13` 至 `MF:15`） | 各级别新增的保留字、手册（部分）³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0 和 Studio Enterprise Edition 6.0 语言参考的部分页面：参见 [reference](../../reference/README.md) |
 | | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ Enterprise Developer 2.1 的语言参考（426 页），2.1 和 2.2 的保留字（日文）：参见 [reference](../../reference/README.md) |
-| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 保留字和 `MFLEVEL`（日文）：参见 [reference](../../reference/README.md) |
-| | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`、`MF:18`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 保留字和 `MFLEVEL`（日文）：参见 [reference](../../reference/README.md) |
+| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../reference/README.md) |
+| | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`、`MF:18`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../reference/README.md) |
 | | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 5.0（`MF:5.0`、`MF:20`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 8.0（`MF:8.0`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 10.0（`MF:10.0`、`MF:23`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
-| | 11.0（`MF:11.0`、`MF:24`；`MF`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
-| | 12.0（`MF`） | 发行说明；同 11.0 | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
+| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 发行说明；同 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
 | | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明 |
@@ -98,9 +98,9 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 ⁴ 严格模式并不完全按各级别区分：级别改变保留字，语法中约 50 处标有级别；其余语法依照 3.0 至 11.0 的语法图。在语法图写成规格、其测试覆盖各级别的语法之前为 ◐。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
-⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别。◐：找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词；12.0 没有表。详情：[compatibility-notes.md](compatibility-notes.md#note-5)。
+⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别；12.0 采用其语言参考的表（2026 年 12 月 2 日）。◐：在查过的所有手册和存档中都找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词。详情：[compatibility-notes.md](compatibility-notes.md#note-5)。
 
-⁶ `THREAD-POINTER` 与地址一样长；含 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 或 `SEMAPHORE-POINTER` 的数据项被拒绝，因为没有手册给出其大小。◐：没有自己的语言参考的版本采用最近版本的布局。详情：[compatibility-notes.md](compatibility-notes.md#note-6)。
+⁶ `THREAD-POINTER` 与地址一样长；含 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 或 `SEMAPHORE-POINTER` 的数据项被拒绝，因为没有手册给出其大小。◐：级别 1 至 9 和 13 至 15 没有自己的语言参考，采用最近版本的布局。详情：[compatibility-notes.md](compatibility-notes.md#note-6)。
 
 ⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（2026-12-17，见[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。
 

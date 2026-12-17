@@ -193,7 +193,7 @@ fn lists_of_reserved_words() {
 /// Each version of Micro Focus reserves the words of the table of its product (`lrares` of
 /// Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1; `lhares01`
 /// of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0; HRLHLHARES01U005 and
-/// HRLHLHARES04 of 2.1 to 11.0) up to its level (HRCDRHCDIR4E). Levels 1 to 9 take the table of
+/// HRLHLHARES04 of 2.1 to 11.0; the Reserved Words Table of 12.0) up to its level (HRCDRHCDIR4E). Levels 1 to 9 take the table of
 /// Appendix D of the Language Reference of Micro Focus COBOL for UNIX, as HP printed it for MPE/iX
 /// 5.0 (pp. 81 to 83: the levels of MF(1) to MF(10), COBOL 3.2); 13 to 15 that of Net Express
 /// 5.0 with the words which the guides "Upgrading to Visual COBOL" of 2.0 and 10.0 (pp. 5 and 6)
@@ -203,7 +203,7 @@ fn lists_of_reserved_words() {
 fn micro_focus_versions_of_reserved_words() {
     let all: Vec<Dialect> = Dialect::from_name("MF").unwrap().all_versions().collect();
     let names: Vec<&str> = all.iter().map(|d| d.version.unwrap()).collect();
-    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0");
+    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0");
     // The versions which reserve the word, with these directives from outside.
     let which = |word: &str, outside: &[&str]| {
         let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
@@ -235,7 +235,7 @@ fn micro_focus_versions_of_reserved_words() {
     // FIXED (MF3): all tables but that of 9.0, which has it only as context-sensitive (HRLHLHARES04).
     assert_eq!(which("FIXED", &[]), format!("{} 8.0 10.0 11.0", span("3", "7.0")));
     // POINTER-32 (MF22): 8.0 on.
-    assert_eq!(which("POINTER-32", &[]), "8.0 9.0 10.0 11.0");
+    assert_eq!(which("POINTER-32", &[]), "8.0 9.0 10.0 11.0 12.0");
     // NAME (MF3): context-sensitive from 2.2 Update 2 on (HRLHLHARES04 of 2.2 Update 2 and 2.3).
     assert_eq!(which("NAME", &[]), span("3", "2.2U1"));
     // The names of SQL types (MF1): Server Express 4.0 SP2, Net Express 5.0 and 5.1 and 2.1 to 5.0; from 6.0 on
@@ -246,46 +246,53 @@ fn micro_focus_versions_of_reserved_words() {
     }
     // Net Express 4.0 does not have these, Server Express 4.0 SP2 and Net Express 5.0 do.
     for word in ["END-XML", "EXTERNAL-FORM", "FUNCTION-POINTER", "GET", "IMPLEMENTS"] {
-        assert_eq!(which(word, &[]), span("SX4.0SP2", "11.0"), "{word}");
+        assert_eq!(which(word, &[]), span("SX4.0SP2", "12.0"), "{word}");
     }
     // NESTED (MF12): from Server Express 4.0 SP1 on (lhares01 of the mirror of 4.0 SP1).
-    assert_eq!(which("NESTED", &[]), span("SX4.0SP1", "11.0"));
-    assert_eq!(which("XML", &[]), span("NE4.0", "11.0"));
-    assert_eq!(which("THREAD-LOCAL-STORAGE", &[]), span("NE3.0", "11.0"));
+    assert_eq!(which("NESTED", &[]), span("SX4.0SP1", "12.0"));
+    assert_eq!(which("XML", &[]), span("NE4.0", "12.0"));
+    assert_eq!(which("THREAD-LOCAL-STORAGE", &[]), span("NE3.0", "12.0"));
     // 2.1 has no level above 15, which adds OBJECT-REFERENCE.
-    assert_eq!(which("OBJECT-REFERENCE", &[]), span("15", "11.0"));
+    assert_eq!(which("OBJECT-REFERENCE", &[]), span("15", "12.0"));
     // The tables of 3.0 on date JOINING back to 13 and 14, but 3.0 is the first which has it.
-    assert_eq!(which("JOINING", &[]), span("3.0", "11.0"));
+    assert_eq!(which("JOINING", &[]), span("3.0", "12.0"));
     // The words added at 14 and 15 by the guides "Upgrading to Visual COBOL" of 2.0 and 10.0
     // (pp. 5 and 6): 14 and 15 have them from these lists, 2.1 to 2.3 not, as their own tables
     // have BIT and BOOLEAN only for ISO 2002, GROUP-USAGE not at all and DATA-POINTER as
     // context-sensitive (HRLHLHARES04), as later tables have it too.
     for word in ["BIT", "BOOLEAN", "GROUP-USAGE"] {
-        assert_eq!(which(word, &[]), format!("14 15 {}", span("3.0", "11.0")), "{word}");
+        assert_eq!(which(word, &[]), format!("14 15 {}", span("3.0", "12.0")), "{word}");
     }
     assert_eq!(which("DATA-POINTER", &[]), "15");
     // And those added at 16 (Visual COBOL R4): the tables of 2.1 to 2.3, with no column above
     // MF15, list five of them with no mark (HRLHLHARES01U005).
-    for word in ["ATTRIBUTES", "ENCODING", "NAMESPACE", "NAMESPACE-PREFIX", "VALIDATING", "XML-DECLARATION"] {
+    for word in ["ATTRIBUTES", "ENCODING", "NAMESPACE", "NAMESPACE-PREFIX", "XML-DECLARATION"] {
         assert_eq!(which(word, &[]), span("2.1", "5.0"), "{word}");
     }
-    assert_eq!(which("XML-SCHEMA", &[]), span("2.1", "11.0"));
-    assert_eq!(which("JSON", &[]), span("3.0", "11.0"));
-    assert_eq!(which("DECLARE", &[]), span("6.0", "11.0"));
+    // The table of 12.0 (Reserved Words Table, jutqn6Ry1JwIvl3NwdEOsg, of 2 December 2026) has VALIDATING at
+    // 16 again, and these at their levels, which the tables of 6.0 to 11.0 here have as context-sensitive
+    // or not at all; it has no FIXED (above).
+    assert_eq!(which("VALIDATING", &[]), format!("{} 12.0", span("2.1", "5.0")));
+    for word in ["CONSTANT", "LOC", "UTF-8", "BOOL", "BYTE-LENGTH", "CODEPAGE", "CONDITION-VALUE", "IGNORING"] {
+        assert_eq!(which(word, &[]), "12.0", "{word}");
+    }
+    assert_eq!(which("XML-SCHEMA", &[]), span("2.1", "12.0"));
+    assert_eq!(which("JSON", &[]), span("3.0", "12.0"));
+    assert_eq!(which("DECLARE", &[]), span("6.0", "12.0"));
     assert_eq!(which("TRANSACTION", &[]), span("7", "2.3"));
     // 2.1 writes NCHAR "N CHAR".
-    assert_eq!(which("NCHAR", &[]), span("5", "11.0"));
+    assert_eq!(which("NCHAR", &[]), span("5", "12.0"));
     // The words of object orientation: up to Net Express 4.0 only with MF-OO (MFOO), and which of
     // them each table has; from Server Express 4.0 SP1 on by level (MF11; MF10 and MF11 from 4.0 SP2 on).
-    assert_eq!(which("SELF", &[]), span("SX4.0SP1", "11.0"));
+    assert_eq!(which("SELF", &[]), span("SX4.0SP1", "12.0"));
     // Levels 1 to 9 have none of them, not even with MFOO, which reserves only SELFCLASS there
     // (MPE/iX 5.0, Appendix D, p. 83).
-    assert_eq!(which("SELF", &["MF-OO"]), span("OC4.1", "11.0"));
-    assert_eq!(which("METHOD", &[]), span("NE3.0", "11.0"));
-    assert_eq!(which("METHOD", &["MFOO"]), span("OC4.1", "11.0"));
+    assert_eq!(which("SELF", &["MF-OO"]), span("OC4.1", "12.0"));
+    assert_eq!(which("METHOD", &[]), span("NE3.0", "12.0"));
+    assert_eq!(which("METHOD", &["MFOO"]), span("OC4.1", "12.0"));
     assert_eq!(which("SELFCLASS", &["MFOO"]), all_but(&[]));
-    assert_eq!(which("INVOKE", &[]), span("NE4.0", "11.0"));
-    assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE3.0", "11.0"));
+    assert_eq!(which("INVOKE", &[]), span("NE4.0", "12.0"));
+    assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE3.0", "12.0"));
     // SIGNED (MF12) is reserved by Server Express 4.0 SP2 and Net Express 5.0 (`lhares01`) and at 13 to 15
     // (that of Net Express 5.0), and context-sensitive from 2.1 on (HRLHLHARES04).
     assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15");
@@ -294,10 +301,10 @@ fn micro_focus_versions_of_reserved_words() {
     // have; RIGHT-JUSTIFY it marks MF without a number, and is at 3, the level of LEFT-JUSTIFY in it
     // (p. 82) and of both in Object COBOL 4.1; REPEATED it reserves at 10, COBOL 3.2,
     // as the later tables do.
-    assert_eq!(which("MODIFIED", &[]), span("OC4.1", "11.0"));
-    assert_eq!(which("RIGHT-JUSTIFY", &[]), span("3", "11.0"));
-    assert_eq!(which("LEFT-JUSTIFY", &[]), span("3", "11.0"));
-    assert_eq!(which("REPEATED", &[]), span("OC4.1", "11.0"));
+    assert_eq!(which("MODIFIED", &[]), span("OC4.1", "12.0"));
+    assert_eq!(which("RIGHT-JUSTIFY", &[]), span("3", "12.0"));
+    assert_eq!(which("LEFT-JUSTIFY", &[]), span("3", "12.0"));
+    assert_eq!(which("REPEATED", &[]), span("OC4.1", "12.0"));
     // Only reserved in some contexts.
     for word in ["ELEMENT", "INITIALIZED", "UNBOUNDED"] {
         assert_eq!(which(word, &[]), "", "{word}");
@@ -566,7 +573,7 @@ fn names_of_editions() {
     assert_eq!(Dialect::from_name("mf:12").unwrap().full_title(), "Micro Focus Net Express 5.1 (MFLEVEL 12)");
     assert_eq!(Dialect::from_name("mf:12").unwrap().full_name(), "MF:NE5.1");
     assert_eq!(Dialect::from_name("MF:5").unwrap().full_title(), "Micro Focus MFLEVEL 5");
-    assert_eq!(Dialect::from_name("MF").unwrap().full_name(), "MF:11.0");
+    assert_eq!(Dialect::from_name("MF").unwrap().full_name(), "MF:12.0");
     assert_eq!(Dialect::from_name("IBM").unwrap().full_name(), "IBM:6.4");
     assert!(Dialect::from_name("ISO:1999").is_none() && Dialect::from_name("GC:3.2").is_none());
     let says = |d: &str, s: &str| parse(&program("01 A PIC X.", s), d).warnings[0].text.clone();
@@ -1149,7 +1156,7 @@ fn micro_focus_without_its_own_words() {
     // DOS/VS COBOL does not have OUTPUT, but that of 1974 does.
     let r = parse(&program("01 NOTE PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"OSVS\"\nIDENTIFICATION").replace("DATA DIVISION", "ENVIRONMENT DIVISION.\nDATA DIVISION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
-    assert_eq!(texts, ["NOTE is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24) with NOMF, NOANS85 and OSVS."]);
+    assert_eq!(texts, ["NOTE is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 12.0 (MFLEVEL 24) with NOMF, NOANS85 and OSVS."]);
     assert_eq!(with("$SET DIALECT\"DOSVS\"\n", "01 OUTPUT PIC X.", ""), ["OUTPUT"]);
     // Syntax which needs a word that is no longer reserved is not there.
     let statement = "EVALUATE TRUE WHEN A = 'X' CONTINUE WHEN OTHER DISPLAY A END-EVALUATE.";
@@ -1226,7 +1233,7 @@ fn micro_focus_with_the_words_of_other_dialects() {
         "MF",
     );
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
-    assert_eq!(texts, ["ALLOW is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24) with NOMF, NOANS85 and ISO2002."]);
+    assert_eq!(texts, ["ALLOW is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 12.0 (MFLEVEL 24) with NOMF, NOANS85 and ISO2002."]);
 }
 
 /// MF"n" reserves the words of Micro Focus up to that level: the table gives JSON the level 19
@@ -1247,7 +1254,7 @@ fn levels_of_micro_focus() {
     assert_eq!(with("$SET MFLEVEL(18)\n", json, ""), [""; 0]);
     assert_eq!(with("$SET LANGLEVEL\"18\"\n", json, ""), [""; 0]);
     assert_eq!(with("$SET MF\"18\" MF\"22\"\n", json, ""), ["JSON"]);
-    // 11.0 has the levels 23 and 24, which add no word (HRCDRHCDIR4E, HRLHLHARES01U005).
+    // Levels 23 and 24 add CODEPAGE, CONDITION-VALUE and IGNORING in the table of 12.0, not JSON (HRCDRHCDIR4E).
     assert_eq!(with("$SET MF\"18\" MF\"23\"\n", json, ""), ["JSON"]);
     assert_eq!(with("$SET MF\"18\" LANGLEVEL\"24\"\n", json, ""), ["JSON"]);
     assert_eq!(with("$SET MF\"20\"\n", "01 DECLARE PIC X.", ""), [""; 0]);
@@ -1313,10 +1320,14 @@ fn micro_focus_levels_within_a_version() {
         (1..=own).filter(|l| at(dialect, *l, data).iter().any(|t| t.contains("reserved"))).collect::<Vec<u32>>()
     };
     let from = |first: u32, last: u32| (first..=last).collect::<Vec<u32>>();
-    // The table of 11.0 gives JOINING 13 and GROUP-USAGE 14; 2.3 has neither.
+    // The tables of 11.0 and 12.0 give JOINING 13 and GROUP-USAGE 14; 2.3 has neither.
     assert_eq!(reserved_at("MF", "01 JOINING PIC X."), from(13, 24));
     assert_eq!(reserved_at("MF", "01 GROUP-USAGE PIC X."), from(14, 24));
     assert_eq!(reserved_at("MF:2.3", "01 JOINING PIC X."), [0u32; 0]);
+    // In the table of 12.0 BOOL is at 22 and IGNORING at 24; the table of 11.0 here has neither.
+    assert_eq!(reserved_at("MF:12.0", "01 BOOL PIC X."), from(22, 24));
+    assert_eq!(reserved_at("MF:12.0", "01 IGNORING PIC X."), [24]);
+    assert_eq!(reserved_at("MF:11.0", "01 BOOL PIC X."), [0u32; 0]);
     // 2.3 reserves OBJECT-REFERENCE from 15, its last level; NAME is context-sensitive there,
     // not in 2.2 Update 1.
     assert_eq!(reserved_at("MF:2.3", "01 OBJECT-REFERENCE PIC X."), from(15, 18));
@@ -1376,7 +1387,7 @@ fn words_of_saa() {
     assert_eq!(with("$SET MF\"4\" SAA\n", return_code), ["RETURN-CODE"]);
     let r = parse(&program(format, "STOP RUN.").replace("IDENTIFICATION", "$SET SAA\nIDENTIFICATION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
-    assert_eq!(texts, ["FORMAT is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24) with SAA\"2\"."]);
+    assert_eq!(texts, ["FORMAT is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 12.0 (MFLEVEL 24) with SAA\"2\"."]);
 }
 
 /// Directives from outside the source come before its `$SET`, and a file which `USE` names in
