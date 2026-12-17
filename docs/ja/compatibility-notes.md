@@ -161,6 +161,8 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 - 20：`JSON`（SQL Language Reference 20c の「JSON Data Type」、2-31）。その修飾子 `OBJECT`、`ARRAY`、`SCALAR` は 23 のとおりに受け付けます（第 2 章 30 ページ）。
 - 23：`BOOLEAN` または `BOOL`（SQL Language Reference 23ai 第 2 章 34 ページ「Boolean Data Type」）と `VECTOR`（39 ページ「Vector Data Type」）。
 
+Trusted Oracle の擬似列 `ROWLABEL`（Precompilers 1.8 Programmer's Guide の表 3-2、Oracle8 SQL Reference 8.0 の expr_form_I、3-79）は、SQL Reference にそれがない 8.1.5 から報告します。`INTO` の前の `BULK COLLECT` は、PL/SQL の外ではどのバージョンでも報告します：これは PL/SQL のもので（PL/SQL Language Reference 26 の「BULK COLLECT Clause」）、埋込みの `SELECT`、`FETCH`、`RETURNING` は `INTO` だけを持ちます（26 のガイド E.54、E.26、E.18、E.30、E.56）。
+
 9.0 から 23 までの文はそれ以前と同じです（各版のガイドの付録 E）。プリコンパイラが Oracle のものでなければ、方言にかかわらずその疑似型を報告します。
 
 <a id="note-19"></a>

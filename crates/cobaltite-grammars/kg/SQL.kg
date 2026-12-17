@@ -368,13 +368,13 @@ def selectStatement =
       | tableColumns: (identifier ++ '.' ++ '*')
       # The expression form subsumes aggregates, function calls, CASE and parenthesised items
       | extendedValueExpression
-      | unknown: --> (',' | INTO | FROM | eof)
+      | unknown: --> (',' | 'BULK' 'COLLECT' | INTO | FROM | eof)
       )
       [ columnLabel ]
       # Any remaining trailing decoration, up to the next item or the
       # INTO / FROM boundary. Bracket-free, so it cannot swallow a comma
       # that belongs to the list.
-      [ unknown: --> (',' | INTO | FROM | eof) ]
+      [ unknown: --> (',' | 'BULK' 'COLLECT' | INTO | FROM | eof) ]
     end
 
     where def columnLabel =
@@ -386,13 +386,13 @@ def selectStatement =
 
       # Keywords that can directly follow a select item, a bare alias must not take them.
       where private def reservedAfterSelectItem =
-          ( INTO | FROM | UNION | EXCEPT | MINUS | INTERSECT )
+          ( 'BULK' 'COLLECT' | INTO | FROM | UNION | EXCEPT | MINUS | INTERSECT )
       end
     end
   end
 
   where def into =
-      INTO 
+      [ bulkCollect ] INTO
       (target (',' target)*) %upto { FROM }
 
     where private def target =
@@ -696,7 +696,7 @@ def returningClause =                                # [Pro*COBOL 5-7, E-23, E-4
   end
 
   where def returningInto =
-      INTO hostParameterSpecification (',' hostParameterSpecification)*
+      [ bulkCollect ] INTO hostParameterSpecification (',' hostParameterSpecification)*
   end
 end
 
@@ -974,7 +974,7 @@ def fetchStatement =
   end
 
   where def fetchInto =
-      INTO (target (',' target)*)
+      [ bulkCollect ] INTO (target (',' target)*)
 
     where private def target =
       ( hostParameterSpecification
@@ -2377,6 +2377,7 @@ hiding def comparand =
     | signedNumericLiteral
     | subquery
     | scalarFunctionCall
+    | pseudocolumn
     | columnReference
     )
 end
@@ -2750,6 +2751,27 @@ def columnReference =
 
   where def tableQualifier =  identifier  end
 end
+
+# [Oracle] The pseudocolumns and the functions without arguments of Oracle which are reserved words,
+# so never the names of columns: CURRVAL, LEVEL, NEXTVAL, ROWID, ROWLABEL and ROWNUM, and SYSDATE,
+# UID and USER (Tables 3-2 and 3-3 of the Precompilers 1.8 Programmer's Guide; USER is a
+# specialRegister). Apart from columnReference, so that strict mode does not take them for reserved
+# words of PL/SQL used as names (pro_cobol.rs). ROWID and ROWLABEL may follow a table or view
+# ([schema.]table.ROWID; expr_form_I, 3-79 of the Oracle8 SQL Reference 8.0). CURRVAL and NEXTVAL
+# follow a sequence ([schema.]sequence.NEXTVAL; "CURRVAL and NEXTVAL" of the Oracle8 SQL Reference
+# 8.0). The pseudocolumns of later releases, as ORA_ROWSCN (10.1) or ORA_SHARDSPACE_NAME (20), and
+# SYSTIMESTAMP (9.0), are not reserved: a column may have their names, so they are columns here.
+def pseudocolumn =
+    ( [ identifier '.' [ identifier '.' ] ] ( 'ROWID' | rowlabelPseudocolumn: 'ROWLABEL' )
+    | identifier '.' [ identifier '.' ] ( 'CURRVAL' | 'NEXTVAL' )
+    | 'LEVEL' | 'ROWNUM' | 'SYSDATE' | 'UID'
+    ) (%not ('.' | '('))
+end
+
+# [Oracle] BULK COLLECT before the INTO of SELECT, FETCH and RETURNING, of PL/SQL ("BULK COLLECT
+# Clause" of the PL/SQL Language Reference 26); the embedded SQL of Pro*COBOL has INTO alone (E.54,
+# E.26 of the Programmer's Guide 26), and strict mode reports it outside PL/SQL (pro_cobol.rs).
+def bulkCollect =  'BULK' 'COLLECT'  end
 
 # Db2 special registers usable wherever an expression is expected.
 def specialRegister =                                # [IBM DB2 SQL Statements]

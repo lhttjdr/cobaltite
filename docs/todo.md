@@ -78,8 +78,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     syntax of Pro\*COBOL) and the JSON of 26 (4.1.3: it "cannot" be used "directly", only as text or a
     CLOB). The length of names is not checked for a name in
     double quotes in the list of a SELECT, which the grammar does not take as a name.
-36. Reserved words (◐, note ¹⁶), what is left: a reserved word of PL/SQL in an expression of SQL, where
-    the grammar does not tell a column from a pseudocolumn such as SYSDATE or USER; SQLCHECK=NONE, with
+36. Reserved words (◐, note ¹⁶), what is left: SQLCHECK=NONE, with
     which 1.8 and 8.0.5 take them (7-35 of 8.0.5), as strict mode does not see the options; and the end
     of the list of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference, A89856-01), which stops
     after TYPE in its HTML, its PDF and the copy of the Wayback Machine.

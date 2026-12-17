@@ -4210,6 +4210,20 @@ fn versions_of_pro_cobol() {
     one("21", x, &table("A BOOL"), "the BOOLEAN data type", "23");
     one("21", x, &table("A VECTOR(3, FLOAT32)"), "the VECTOR data type", "23");
     none("23", x, &table("A BOOLEAN, B VECTOR, C VECTOR(*, *), D VECTOR(1024, INT8, SPARSE)"));
+    // ROWLABEL, a pseudocolumn of Trusted Oracle (Table 3-2 of the Precompilers 1.8 Programmer's
+    // Guide; expr_form_I, 3-79 of the Oracle8 SQL Reference 8.0), which 8.1.5 does not have.
+    none("1.8", x, "SELECT ROWLABEL INTO :X FROM T");
+    none("8.0.5", x, "SELECT T.ROWLABEL INTO :X FROM T");
+    let gone = at("8.1.5", x, "SELECT ROWLABEL INTO :X FROM T");
+    assert!(gone.len() == 1 && gone[0].starts_with("Pro*COBOL 8.1.5 does not have the pseudocolumn ROWLABEL, which 8.0.5 was the last to have ("), "{gone:?}");
+    // BULK COLLECT is of PL/SQL; the embedded SELECT (E.54), FETCH (E.26) and RETURNING (E.18) of
+    // the guide 26 have INTO alone.
+    let bulk = "BULK COLLECT is of PL/SQL (\"BULK COLLECT Clause\" of the PL/SQL Language Reference 26)";
+    for sql in ["SELECT A BULK COLLECT INTO :X FROM T", "FETCH C BULK COLLECT INTO :X", "DELETE FROM T RETURNING A BULK COLLECT INTO :X"] {
+        let found = at("26", x, sql);
+        assert!(found.len() == 1 && found[0].starts_with(bulk), "{sql}: {found:?}");
+    }
+    none("26", x, "SELECT A BULK INTO :X FROM T");
     // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
     // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
     let long = |n: usize| format!("T{}", "X".repeat(n - 1));
@@ -4276,8 +4290,22 @@ fn reserved_words_of_pro_cobol() {
     none("26", x, "INSERT INTO T (\"MODE\") VALUES (:X)");
     none("26", x, "INSERT INTO T (DATE) VALUES (:X)");
     reserved("9.2", "INSERT INTO T (DATE) VALUES (:X)", "DATE", "appendix F of the PL/SQL User's Guide and Reference 9.2 and 10.1");
-    // Not in an expression, nor a host variable, nor in PL/SQL.
+    // A column of an expression, also with its table.
+    reserved("26", "SELECT MODE INTO :X FROM T", "MODE", new);
+    reserved("26", "SELECT A INTO :X FROM T WHERE MODE = 1", "MODE", new);
+    reserved("26", "SELECT T.MODE INTO :X FROM T", "MODE", new);
+    reserved("26", "UPDATE T SET A = SIZE + 1", "SIZE", new);
+    none("26", x, "SELECT \"MODE\" INTO :X FROM T");
+    // Not the pseudocolumns and functions without arguments which are reserved words (Tables 3-2
+    // and 3-3 of the Precompilers 1.8 Programmer's Guide), as of a table for ROWID (expr_form_I, 3-79
+    // of the Oracle8 SQL Reference 8.0); nor a host variable, nor in PL/SQL.
     none("9.2", x, "SELECT SYSDATE INTO :X FROM DUAL");
+    none("9.2", x, "SELECT USER, UID, ROWNUM, LEVEL, ROWID, T.ROWID, S.T.ROWID INTO :X, :X, :X, :X, :X, :X, :X FROM S.T");
+    none("1.8", x, "SELECT A INTO :X FROM T WHERE ROWNUM < 2 AND B < SYSDATE");
+    none("9.2", x, "INSERT INTO T VALUES (S.NEXTVAL, S.CURRVAL)");
+    // Those of later releases are not reserved, and may name columns (Pseudocolumns, chapter 3 of
+    // the SQL Reference 10.1; SYSTIMESTAMP, 6-160 of the SQL Reference 9.0.1).
+    none("26", x, "SELECT ORA_ROWSCN, SYSTIMESTAMP INTO :X, :X FROM T");
     none("26", "01 TABAUTH PIC X.", "SELECT A INTO :TABAUTH FROM T");
     // The keywords of appendix B (C before 10.1) which the guides themselves have as host
     // variables: HOUR (4-17), PRECISION and SCALE (Sample Program 10, 11-33), CONTEXT (ORACON,

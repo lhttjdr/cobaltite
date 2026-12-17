@@ -217,9 +217,9 @@ and reported, as for other precompilers. What came with which version:
 (appendix B or C) are not refused as names, as the guides of 8.1.5 to 26 which forbid it have host
 variables with these names themselves; the reserved words of PL/SQL of the same release are reported
 with `--strict` where SQL names a database object without double quotes, as Pro\*COBOL refuses them
-there (SQLCHECK, 14-28 of the guide 10.2; the test `reserved_words_of_pro_cobol` of the parser). ◐: not
-in an expression, where a column and a pseudocolumn such as SYSDATE look the same; SQLCHECK=NONE, with
-which 1.8 and 8.0.5 do not refuse them, is not seen; the list of PL/SQL 9.0.1 ends after TYPE.
+there, also as a column of an expression, though not the pseudocolumns which are reserved words, as
+SYSDATE (SQLCHECK, 14-28 of the guide 10.2; the test `reserved_words_of_pro_cobol` of the parser). ◐:
+SQLCHECK=NONE, with which 1.8 and 8.0.5 do not refuse them, is not seen; the list of PL/SQL 9.0.1 ends after TYPE.
 
 ¹⁷ The same for each version: queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the
 SQLCA and ORACA and the [options](input.md#options-of-procobol) are executed with the answers of the
