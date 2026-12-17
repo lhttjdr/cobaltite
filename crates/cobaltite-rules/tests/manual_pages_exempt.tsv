@@ -16,16 +16,13 @@ BKCICIADISS001	pending: Adis, CURSOR on a numeric item
 BKDIDIXMLES002	pending: the XML syntax extensions, whose programs are refused
 BKDIDIXMLES006	pending: an example of the XML syntax extensions
 BKUIUIWNSY	pending: the window syntax of ACUCOBOL-GT, which is parsed
-GUID-429DB6B2	pending: RETURNING in the header of the procedure division, without a mark
 GUID-485FD903	pending: NATIONAL"1" is the default
-GUID-59F456BD	pending: OTHERWISE in IF, only with OSVS, DOSVS or VSC2"1" and "2"
 GUID-5A026D58	pending: -C of cob with its text in quotes or without
 GUID-5C5BE432	pending: the XML syntax turned into calls of xmlif
 GUID-7D25F3CC	pending: a procedure pointer redefined by PIC S9(9) COMP-5 in an example of JSON GENERATE
 GUID-8813ACAB	pending: the copybook which is not found
 GUID-94C902E2	pending: the XML Extensions
 GUID-A1EA9089	pending: the XML syntax turned into calls of xmlif
-GUID-A39F9673	pending: YIELDING and other managed syntax in the header of the procedure division
 GUID-A3B817EE	pending: the innermost block of a section
 GUID-F39B1215	pending: the copybook which is not found
 HRERRHRERR2B	pending: HOSTFD, COBRT114 and COBRT203

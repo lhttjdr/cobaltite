@@ -760,6 +760,13 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
     assert_eq!(with("$SET DOSVS\n", "CLOSE F WITH DISP."), ["DISP"]);
     assert_eq!(with("$SET DOSVS\n", "EXAMINE A TALLYING ALL 'X'."), [""; 0]);
     assert_eq!(with("$SET VSC2\"2\"\n", "EXAMINE A TALLYING ALL 'X'."), [""; 0]);
+    // OTHERWISE in IF (GUID-59F456BD) with OSVS, DOSVS and VSC2"1" or "2", which reserve it, and not
+    // with VSC2"3".
+    let otherwise = "IF A = 'X' DISPLAY A OTHERWISE DISPLAY 'N'.";
+    for set in ["$SET DOSVS\n", "$SET VSC2\"1\"\n", "$SET VSC2\"2\"\n"] {
+        assert_eq!(with(set, otherwise), [""; 0], "{set}");
+    }
+    assert_eq!(with("$SET VSC2\"3\"\n", otherwise), ["OTHERWISE"]);
     assert_eq!(with("$SET VSC2\"3\"\n", "EXAMINE A TALLYING ALL 'X'."), ["EXAMINE"]);
     assert_eq!(with("$SET VSC2\n", "SERVICE RELOAD A."), [""; 0]);
     // PASSWORD (HRLHLHPDF209) is reserved by VSC2"3" too.
@@ -1268,6 +1275,26 @@ fn flags_of_micro_focus() {
 /// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
 /// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;
 /// MF has all ("solely for your COBOL environment you can use any feature", lrfrnt of Net Express 4.0).
+/// The header of the procedure division and FLAG: RETURNING has no mark, as the icons of its box
+/// (GUID-429DB6B2) are not those of the legend; GIVING in place of USING has only NET and JVM
+/// (GUID-A39F9673), so FLAG of a dialect reports it; FLAG"MF" has every icon of HRLHLHNOTN, NET
+/// and JVM too, and takes it.
+#[test]
+fn flags_of_micro_focus_in_the_header_of_the_procedure_division() {
+    let with = |flag: &str, header: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. LINKAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION {header}.\nMAIN.\nEXIT PROGRAM.\n"
+        );
+        objections(&source, "MF")
+    };
+    let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+    for flag in all {
+        assert_eq!(with(flag, "USING A RETURNING B"), [""; 0], "{flag}");
+        assert_eq!(with(flag, "GIVING A").is_empty(), flag == "MF", "{flag}");
+    }
+}
+
 #[test]
 fn flags_of_micro_focus_by_icons() {
     let with = |flag: &str, statements: &str| {
