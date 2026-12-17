@@ -92,7 +92,7 @@
 
 Micro Focus では、文法はここにある言語リファレンスに従います。3.0 から 11.0 はすべての構文図を文法と突き合わせ、テスト `diagrams_of_micro_focus` が確かめる仕様に書き写しました。3.0 より前は、足りない本があるため「一部」のままです。どの本が足りないか、各構文図が何を変えたか：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
-IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 269（89.7%、2026-12-17）、第 2 部から第 8 部と付録。方法と、文法がそこから取り入れたものは [compatibility-notes.md](compatibility-notes.md#ibm-diagrams) を参照してください。
+IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 286（95.3%、2026-12-17）、九つの部すべてと付録。残る 14 は `no-rule` です。方法と、文法がそこから取り入れたものは [compatibility-notes.md](compatibility-notes.md#ibm-diagrams) を参照してください。
 
 ⁴ 厳格モードはレベルごとに完全には分かれていません。レベルは予約語を変え、文法の約 50 か所にレベルの印があります。それ以外の構文は 3.0 から 11.0 の構文図に従います。構文図が仕様になり、そのテストが各レベルの構文を覆うまでは ◐ です。詳細：[compatibility-notes.md](compatibility-notes.md#note-4)。
 

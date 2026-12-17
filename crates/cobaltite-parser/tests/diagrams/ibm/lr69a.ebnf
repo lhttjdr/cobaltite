@@ -1,0 +1,8 @@
+id: lr69a
+page: 69 data-name
+versions: 4.2-6.4
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 DN2. 05 DN1 PIC X(4) OCCURS 3 INDEXED BY IX1. 88 CN1 VALUE "A".
+---
+data-name-1

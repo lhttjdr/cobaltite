@@ -1,0 +1,10 @@
+id: lr45a
+page: 45 floating-point literal
+versions: 4.2-6.4
+place: procedure
+template: MOVE {} TO ID1.
+name: mantissa | 1.5
+name: exponent | 3
+note: the literal is one word; ~ joins its parts.
+---
+[ "+" | "-" ] ~ mantissa ~ E ~ [ "+" | "-" ] ~ exponent

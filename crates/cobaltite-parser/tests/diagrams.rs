@@ -1326,12 +1326,17 @@ fn check(book: &'static Book) {
             }
         }
     }
-    let transcribed = families.keys().filter(|f| newest.contains(*f)).count();
+    // A frame of the newest version is done by its spec, or by the spec whose `image:` names it, as a
+    // diagram continued on the next page, the same as in the counts by chapter above.
+    let transcribed = newest
+        .iter()
+        .filter(|id| families.contains_key(*id) || specs.iter().any(|s| s.images.iter().any(|i| i.1 == **id)))
+        .count();
     println!(
         "diagrams of {} transcribed: {transcribed}/{all} ({:.1}%), {} of the older versions only; {} specs, {count} sentences",
         book.title,
         transcribed as f64 * 100.0 / all.max(1) as f64,
-        families.len() - transcribed,
+        families.keys().filter(|f| !newest.contains(*f)).count(),
         specs.len()
     );
     assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
