@@ -2976,6 +2976,32 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         Ok(())
     }
 
+    /// Pro*COBOL: SQLERRD(3) after a statement which ended well and does not tell it otherwise.
+    /// "The rows-processed count is zeroed after an OPEN statement" (Pro*COBOL Programmer's Guide
+    /// 10.2, 8-9; 23, 8-9; the same in 8.0.5, and in the Programmer's Guide to the Oracle
+    /// Precompilers 1.8, chapters 4 and 8). After a block of PL/SQL "the rows-processed count,
+    /// SQLERRD(3), is set to 1, not the actual number of rows fetched" (10.2, 8-9; 23, 8-11); the
+    /// guides tell it for a block which fetches several rows, and 1 for every block is a reading.
+    /// CONNECT, COMMIT, ROLLBACK, SAVEPOINT, PREPARE and CLOSE: a reading which the manuals do not
+    /// tell (Pro*COBOL 8.0.5, 9.2, 10.2, 12.2 and 23, Pro*C/C++ 11.2, Precompilers 1.8 were
+    /// checked): they process no rows, and SQLERRD(3) has "the number of rows processed by the most
+    /// recently executed SQL statement" (10.2, 8-9), so 0. After a statement which failed it is
+    /// "undefined" (8-9), and after a definition statement the manuals do not tell it: it stays.
+    fn oracle_count(&self, result: &Result2, s: &Sql<M::Place>) -> Option<i128> {
+        if s.oracle.is_none() || result.ending.code < 0 || result.count.is_some() || result.ending.rows.is_some() {
+            return None;
+        }
+        let first = |t: &str| words(t).into_iter().next().unwrap_or_default();
+        let executes = self.seen.as_ref().and_then(|seen| seen.executes.as_deref()).map(first);
+        match &s.action {
+            SqlAction::Open { .. } | SqlAction::Prepare { .. } | SqlAction::Close { .. } => Some(0),
+            SqlAction::Call if is_plsql_block(&s.text) => Some(1),
+            SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } if executes.as_deref().is_some_and(|w| w == "BEGIN" || w == "DECLARE") => Some(1),
+            SqlAction::Execute if ["CONNECT", "COMMIT", "ROLLBACK", "SAVEPOINT"].contains(&first(&s.text).as_str()) => Some(0),
+            _ => None,
+        }
+    }
+
     /// Tells the program how a statement ended. `what` is its text.
     fn tell(&mut self, result: &Result2, what: &[String], s: &Sql<M::Place>) -> Done<()> {
         let ending = &result.ending;
@@ -3006,8 +3032,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         let changes_rows = what.first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
+        let oracle_count = self.oracle_count(result, s);
         if let (Some(p), Some(n)) = (&area.count, result.count) {
             let n = ending.rows.map_or(n as i128, |n| n as i128);
+            self.set_place(p, &Value::Number(Decimal::new(n, 0)))?;
+        } else if let (Some(p), Some(n)) = (&area.count, oracle_count) {
             self.set_place(p, &Value::Number(Decimal::new(n, 0)))?;
         } else if let Some(p) = area.count.as_ref().filter(|_| changes_rows && !matches!(s.action, SqlAction::Open { .. })) {
             let count = ending.rows.or((ending.code < 0 || is_not_found).then_some(0));
