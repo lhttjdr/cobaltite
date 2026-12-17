@@ -632,19 +632,6 @@ Of [object-oriented COBOL](compatibility.md#object-oriented-cobol-of-ibm), only 
 JNI would need a JVM. Translating classes to Java, where they would become Java classes, is not done yet, nor are recursive
 programs which use pointers.
 
-Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol-of-micro-focus), classes written in COBOL
-are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, SystemDictionary, SymbolTable, Bag, Array, OrderedCollection, ValueSet, IdentitySet and Filename, by "OO Programming with Object COBOL" and the class library reference of Server
-Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
-
-- The other classes of the class library (the Base Class Library of the reference), which a program names in
-  `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its
-  methods from its pages, which are being fetched into `reference/micro-focus/server-express-2.0`:
-
-| Classes | Why they are refused |
-|---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Executed or refused as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1 (srtdclln.cbl for the order of a SortedCollection). |
-| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | Executed as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1. Waiting: `display`, and the iterators, `data` and `associations` of more than one entry and `keyAtData` of data held more than once, which need the order of the entries, that of a table of the hashes of the keys (dictinry.cbl), which the pages call non-ordered. |
-
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the

@@ -4526,21 +4526,28 @@ final class Cobol {
                     }
                 }
             }
-            // A Dictionary is a ValueSet, which "stores non-ordered elements" (cldict00, clvalu00): only one entry or none is passed.
+            // The entries of a Dictionary are passed in their order, which no page tells (UNSEEN_ORDER), so only where it cannot be seen: one entry or
+            // none, or the data of entries whose data are all the same; the new dictionary of "select" and "reject" is checked at the end.
             String part = null;
             List<long[]> entries = null;
             if (library instanceof Dictionary d) {
-                if (elements.size() > 1) {
-                    throw fail("not supported: " + q(method) + " of " + which + " of more than one entry, as a Dictionary is a ValueSet, which \"stores non-ordered"
-                            + " elements\" (cldict00, clvalu00), and no page tells in which order it passes them: dictinry.cbl of Personal COBOL 1.1 passes them in the"
-                            + " order of a table of the hashes of the keys");
-                }
                 part = switch (method) {
                     case "keysdo" -> "key";
                     case "keysAndDatado" -> "keyAndData";
                     case "associationsDo", "associationsDoWithOutCopy" -> "association";
                     default -> "data";
                 };
+                if (elements.size() > 1) {
+                    List<Long> parts = new ArrayList<>();
+                    for (long[] r : rowsOf(d)) {
+                        parts.add(r[1]);
+                    }
+                    if (!part.equals("data") || !allTheSame(parts)) {
+                        String what = part.equals("data") ? " whose data are not all the same" : "";
+                        throw fail("not supported: " + q(method) + " of " + which + " of more than one entry" + what + ", as it passes them in the order of the entries, "
+                                + UNSEEN_ORDER);
+                    }
+                }
                 if (part.equals("association") && !elements.isEmpty() && d.pairs == null) {
                     throw fail("not supported: " + q(method) + " of " + which + " \"ofValues\", which holds no instances of Association: its page passes \"each"
                             + " association\" (cldict04, cldict12), but dictinry.cbl of Personal COBOL 1.1 passes the key and the data as the dictionary stores them");
@@ -4752,6 +4759,12 @@ final class Cobol {
                         return giveObject(method, gives, given, madeLibrary(made, false));
                     }
                     if (library instanceof Dictionary d) {
+                        // Of more than one entry, whose data are all the same: which entries it holds can be seen unless it holds all or none.
+                        if (order.size() > 1 && !kept.isEmpty() && kept.size() < order.size()) {
+                            throw fail("not supported: " + q(method) + " of " + which + " of more than one entry whose method " + q(c.message)
+                                    + " gave back 1 for some of them but not for all, as which entries the new dictionary holds depends on the order in which it passed them, "
+                                    + UNSEEN_ORDER);
+                        }
                         // "A new dictionary is created and returned in anewdictionary" (cldict11, cldict0w): "copyEmpty" and "add" of each entry (dictinry.cbl), which
                         // sends "hash" and "equal" to keys which have them, which is not executed here.
                         if (!d.identity && d.keys == null) {
@@ -5822,6 +5835,42 @@ final class Cobol {
         /** What `toAnyDictionary` gives back for a message which it does not handle. */
         private static final Object NOT_HANDLED = new Object();
 
+        /** [MF] Why the order of the entries of a Dictionary is not known, as `UNSEEN_ORDER` of cobaltite-runtime, which tells what was checked. */
+        private static final String UNSEEN_ORDER = "which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)";
+
+        /** [MF] Whether parts of entries of a Dictionary are all the same, as `all_the_same` of cobaltite-runtime: the same object, null, or data with the same bytes. */
+        private static boolean allTheSame(List<Long> parts) {
+            for (int i = 1; i < parts.size(); i++) {
+                long a = parts.get(0), b = parts.get(i);
+                boolean same;
+                if (libraryOf(a) instanceof Value x) {
+                    same = libraryOf(b) instanceof Value y && java.util.Arrays.equals(x.bytes(), y.bytes());
+                } else {
+                    same = a == b;
+                }
+                if (!same) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /** [MF] What "display" of a key or the data of an entry of a Dictionary shows, as `shown_part` of cobaltite-runtime. */
+        private static byte[] shownPart(String method, String which, long part) {
+            Object l = libraryOf(part);
+            if (part == 0) {
+                return "nil".getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+            }
+            if (l instanceof Characters x && !x.undefined) {
+                return x.bytes;
+            }
+            if (l instanceof Value v && v.template().intrinsic() == Intrinsic.PIC_X) {
+                return v.bytes();
+            }
+            throw fail("not supported: " + q(method) + " of " + which
+                    + " with a key or data which is not a CharacterArray, a ByteArray, cobolpicx data or null, which display themselves (clchar0k, clbyar0j, clpicx0f, clnill05)");
+        }
+
         /** [MF] What "atOrNil" gives back for a key which a dictionary does not contain: null, or low-values (cldict06, dictinry.cbl), as `give_nil` of cobaltite-runtime. */
         private static Object giveNil(String name, int gives, String given, Area givenArea, Template data) {
             if (data == null) {
@@ -5889,6 +5938,38 @@ final class Cobol {
                         ? giveBoolean("includes", gives, given, count > 0, "PIC 99 COMP-5")
                         : giveInteger("occurrencesOf", gives, given, count);
             }
+            if (name.equalsIgnoreCase("display") || name.equalsIgnoreCase("displayKeysAndData")) {
+                // (clcoll0i, clcoll0j; collectn.cbl and dictinry.cbl of Personal COBOL 1.1): "(", the data, or the key, "->" and the data, each by its
+                // "display", and a space, of each entry, then ")". The entries come in their order (UNSEEN_ORDER), so only where it cannot be seen: of
+                // one entry or none, or of entries which all show the same.
+                noArguments(name, arguments);
+                givesNothing(name, gives, given);
+                List<byte[]> pieces = new ArrayList<>();
+                for (long[] r : rows) {
+                    java.io.ByteArrayOutputStream piece = new java.io.ByteArrayOutputStream();
+                    if (name.equalsIgnoreCase("displayKeysAndData")) {
+                        piece.writeBytes(shownPart(name, which, r[0]));
+                        piece.writeBytes(new byte[] {'-', '>'});
+                    }
+                    piece.writeBytes(shownPart(name, which, r[1]));
+                    piece.write(' ');
+                    pieces.add(piece.toByteArray());
+                }
+                for (byte[] p : pieces) {
+                    if (!java.util.Arrays.equals(p, pieces.get(0))) {
+                        throw fail("not supported: " + q(name) + " of " + which + " of entries which do not all show the same, as it shows them in the order of the entries, "
+                                + UNSEEN_ORDER);
+                    }
+                }
+                java.io.ByteArrayOutputStream shown = new java.io.ByteArrayOutputStream();
+                shown.write('(');
+                for (byte[] p : pieces) {
+                    shown.writeBytes(p);
+                }
+                shown.write(')');
+                System.out.print(textOf(shown.toByteArray()));
+                return null;
+            }
             if (name.equalsIgnoreCase("keyAtData") || name.equalsIgnoreCase("keyAtDataByIdentity")) {
                 // (cldict0k, cldict0o)
                 Arg value = one(name, arguments);
@@ -5912,7 +5993,7 @@ final class Cobol {
                 }
                 if (found.size() > 1) {
                     throw fail("not supported: " + q(name) + " of " + which + " which holds " + value.name
-                            + " more than once, as which is the first occurrence depends on the order of its entries, which no page tells");
+                            + " more than once, as which is the first occurrence depends on the order of its entries, " + UNSEEN_ORDER + ", and their keys are never the same");
                 }
                 return giveElement(name, gives, given, givenArea, found.get(0), d.keys);
             }
@@ -5975,11 +6056,17 @@ final class Cobol {
                 return giveObject("keys", gives, given, madeLibrary(new ValueSet(elements, rows.length, false, d.keys), false));
             }
             if (name.equalsIgnoreCase("data") || name.equalsIgnoreCase("associations")) {
-                // (cldict0c, cldict03): in the order of the entries, and so only of one entry or none.
+                // (cldict0c, cldict03): in the order of the entries, which no page tells (UNSEEN_ORDER), and so only where it cannot be seen: of one
+                // entry or none, or "data" of entries whose data are all the same. The associations of entries are never the same.
                 noArguments(name, arguments);
-                if (rows.length > 1) {
-                    throw fail("not supported: " + q(name) + " of " + which
-                            + " of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells");
+                List<Long> parts = new ArrayList<>();
+                for (long[] r : rows) {
+                    parts.add(r[1]);
+                }
+                if (rows.length > 1 && (name.equalsIgnoreCase("associations") || !allTheSame(parts))) {
+                    String what = name.equalsIgnoreCase("data") ? " whose data are not all the same" : "";
+                    throw fail("not supported: " + q(name) + " of " + which + " of more than one entry" + what
+                            + ", as the order of the elements of the OrderedCollection would be that of the entries, " + UNSEEN_ORDER);
                 }
                 List<Long> elements = new ArrayList<>();
                 Template values;

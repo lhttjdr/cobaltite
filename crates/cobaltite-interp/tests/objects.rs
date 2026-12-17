@@ -3235,15 +3235,15 @@ fn micro_focus_dictionary_family() {
     assert_eq!(run(association), "+0000223394\n001\n001\n000\nabc +0000000042\nxyz +0000000005\nxyz|\nnil|\n(12->5)|\ngone\n");
     // What the pages and the source leave open, refused, and what raises an exception.
     let refusals = [
-        ("MOVE 42 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "not supported: \"keyAtData\" of a Dictionary which holds V more than once, as which is the first occurrence depends on the order of its entries, which no page tells"),
+        ("MOVE 42 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "not supported: \"keyAtData\" of a Dictionary which holds V more than once, as which is the first occurrence depends on the order of its entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00), and their keys are never the same"),
         ("MOVE 9 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "the Dictionary does not contain V for \"keyAtData\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE D \"keyAtDataByIdentity\" USING V RETURNING K", "not supported: \"keyAtDataByIdentity\" of a Dictionary whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them"),
         ("INVOKE D \"remove\" USING V", "Dictionary should not implement \"remove\", so it raises an exception, which ends the run as no exception handler is registered"),
         // "ofReferences" (cldict0t) and "withAll" (cldict13) send "shouldNotImplement" (dictinry.cbl).
         ("INVOKE Dictionary \"ofReferences\" USING N RETURNING E", "Dictionary should not implement \"ofReferences\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE IdentityDictionary \"withAll\" USING D RETURNING E", "IdentityDictionary should not implement \"withAll\", so it raises an exception, which ends the run as no exception handler is registered"),
-        ("INVOKE D \"data\" RETURNING E", "not supported: \"data\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
-        ("INVOKE D \"associations\" RETURNING E", "not supported: \"associations\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
+        ("INVOKE D \"data\" RETURNING E", "not supported: \"data\" of a Dictionary of more than one entry whose data are not all the same, as the order of the elements of the OrderedCollection would be that of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        ("INVOKE D \"associations\" RETURNING E", "not supported: \"associations\" of a Dictionary of more than one entry, as the order of the elements of the OrderedCollection would be that of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
         ("MOVE 0 TO W\nINVOKE D \"deepFinalizeWithDepth\" USING W RETURNING P", "not supported: \"deepFinalizeWithDepth\" of a depth of 0, as the page tells what depths 1 and 2 do (clcoll0m)"),
         ("INVOKE D \"removeAllAssociations\" USING D", "not supported: \"removeAllAssociations\" of a dictionary with itself, as dictinry.cbl goes through the dictionary while it removes its associations, by an order of its entries which no page tells"),
         ("INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"removeAllAssociations\" USING D", "the collections of \"removeAllAssociations\" are incompatible, so it raises an exception, which ends the run as no exception handler is registered"),
@@ -3890,12 +3890,21 @@ fn micro_focus_iterators_of_dictionaries() {
         // "do" passes the data of them; "select" keeps them in the new dictionary (dictinry.cbl).
         (format!("{associations}{}INVOKE E \"associationsDo\" USING M\nINVOKE E \"associationsDoWithOutCopy\" USING M\n{}INVOKE E \"do\" USING M\n\
                   {}INVOKE E \"select\" USING M RETURNING F\nINVOKE F \"includesAssociation\" USING A RETURNING R\nDISPLAY R\nINVOKE F \"associationAt\" USING K RETURNING P\nIF P = A DISPLAY \"same\" END-IF", callback("held"), callback("show"), callback("big")), "abc\nabc\n+0000000042\n001\nsame\n".to_string()),
+        // Of two entries of the same data no order can be seen in what "do", "doWithOutCopy",
+        // "select" and "reject" which keep both or none, and "data" give (see oo-dictionary-order-mf).
+        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M\nINVOKE D \"doWithOutCopy\" USING M\n\
+                  {}INVOKE D \"select\" USING M RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L\nINVOKE D \"reject\" USING M RETURNING F\nINVOKE F \"isEmpty\" RETURNING R\nDISPLAY R\n\
+                  INVOKE D \"data\" RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L", callback("show"), callback("big")), "+0000000042\n+0000000042\n+0000000042\n+0000000042\n+0000000002\n001\n+0000000002\n".to_string()),
     ];
     for (statements, expected) in &cases {
         assert_eq!(dictionary_iterating(statements), *expected, "{statements}");
     }
     let refusals = [
-        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")), "not supported: \"do\" of a Dictionary of more than one entry, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00), and no page tells in which order it passes them: dictinry.cbl of Personal COBOL 1.1 passes them in the order of a table of the hashes of the keys"),
+        // Of more than one entry, the order of the entries, which no page tells, could be seen.
+        (format!("MOVE \"xyz\" TO K\nMOVE 7 TO V\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")), "not supported: \"do\" of a Dictionary of more than one entry whose data are not all the same, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"keysdo\" USING M", callback("name")), "not supported: \"keysdo\" of a Dictionary of more than one entry, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"keysAndDatado\" USING M", callback("pair")), "not supported: \"keysAndDatado\" of a Dictionary of more than one entry, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        (format!("{associations}MOVE \"xyz\" TO K\nINVOKE C \"keyData\" USING K V RETURNING A\nINVOKE E \"add\" USING A\n{}INVOKE E \"associationsDo\" USING M", callback("held")), "not supported: \"associationsDo\" of a Dictionary of more than one entry, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
         (format!("{}INVOKE D \"associationsDo\" USING M", callback("held")), "not supported: \"associationsDo\" of a Dictionary \"ofValues\", which holds no instances of Association: its page passes \"each association\" (cldict04, cldict12), but dictinry.cbl of Personal COBOL 1.1 passes the key and the data as the dictionary stores them"),
         (format!("{}INVOKE D \"reverseDo\" USING M", callback("show")), "not supported: the method \"reverseDo\" of a Dictionary, which inherits it from ValueSet (cldict00), as dictinry.cbl of Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of"),
         (format!("INVOKE IdentityDictionary \"ofValues\" USING C N RETURNING E\n{}INVOKE E \"collect\" USING M RETURNING F", callback("big")), "not supported: the method \"collect\" of an IdentityDictionary, which inherits it from ValueSet (cldict00), as dictinry.cbl of Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of"),
@@ -3904,6 +3913,55 @@ fn micro_focus_iterators_of_dictionaries() {
     ];
     for (statements, expected) in &refusals {
         assert_eq!(dictionary_iterating(statements), *expected, "{statements}");
+    }
+}
+
+/// [MF] What depends on the order of the entries of a Dictionary, which no page tells (cldict00,
+/// clvalu00; checked: Server Express 2.0, 4.0 SP2, 5.0 and 5.1, opfwcl and opcolu), executed where
+/// it cannot be seen: "display" (clcoll0i) and "displayKeysAndData" (clcoll0j) of one entry, and of
+/// two entries of the same data "do", "doWithOutCopy" (cldict0e, cldict0f), "select" and "reject"
+/// which keep both or none (cldict11, cldict0w), "data" (cldict0c) and "display"
+/// (oo-dictionary-order-mf, which native code and Java run too). And where it could be seen,
+/// refused: other data, the keys, "select" which keeps one of two, "keyAtData" (cldict0k) of data
+/// held twice, and "display" of what does not display itself.
+#[test]
+fn micro_focus_order_of_dictionaries() {
+    let fixture = free_fixture("oo-dictionary-order-mf");
+    let start = "(one )|\n(abc->one )|\n";
+    let passed = format!("{start}one\none\none\none\n");
+    assert_eq!(outcome_in(&[&fixture], Dialect::MicroFocus), format!("{passed}+0000000002\n001\n+0000000002\none\n(one one )|\n"));
+    let unseen = "which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)";
+    let second = "     MOVE \"xyz\" TO K\n";
+    let data = "     INVOKE D \"data\" RETURNING E\n";
+    let cases = [
+        (
+            fixture.replace(second, &format!("{second}     MOVE \"two\" TO V\n")),
+            format!("{start}not supported: \"do\" of a Dictionary of more than one entry whose data are not all the same, as it passes them in the order of the entries, {unseen}"),
+        ),
+        (
+            fixture.replace(second, &format!("{second}     MOVE \"two\" TO V\n     INVOKE D \"atPut\" USING K V\n     INVOKE D \"display\"\n")),
+            format!("{start}not supported: \"display\" of a Dictionary of entries which do not all show the same, as it shows them in the order of the entries, {unseen}"),
+        ),
+        (
+            fixture.replace(data, "     INVOKE D \"displayKeysAndData\"\n"),
+            format!("{passed}+0000000002\n001\nnot supported: \"displayKeysAndData\" of a Dictionary of entries which do not all show the same, as it shows them in the order of the entries, {unseen}"),
+        ),
+        (
+            fixture.replace("USING O \"yes\"", "USING O \"once\""),
+            format!("{passed}not supported: \"select\" of a Dictionary of more than one entry whose method \"once\" gave back 1 for some of them but not for all, as which entries the new dictionary holds depends on the order in which it passed them, {unseen}"),
+        ),
+        (
+            fixture.replace(data, "     INVOKE D \"keyAtData\" USING V RETURNING K\n"),
+            format!("{passed}+0000000002\n001\nnot supported: \"keyAtData\" of a Dictionary which holds V more than once, as which is the first occurrence depends on the order of its entries, {unseen}, and their keys are never the same"),
+        ),
+        (
+            fixture.replace("     INVOKE D \"atPut\" USING K V\n     INVOKE D \"display\"\n", "     INVOKE Dictionary \"ofValues\" USING Association N RETURNING E\n     INVOKE E \"atPut\" USING O O\n     INVOKE E \"display\"\n"),
+            "not supported: \"display\" of a Dictionary with a key or data which is not a CharacterArray, a ByteArray, cobolpicx data or null, which display themselves (clchar0k, clbyar0j, clpicx0f, clnill05)".to_string(),
+        ),
+    ];
+    for (source, expected) in &cases {
+        assert_ne!(source, &fixture);
+        assert_eq!(outcome_in(&[source], Dialect::MicroFocus), *expected, "{source}");
     }
 }
 

@@ -27,7 +27,8 @@
 //!
 //! A Dictionary or IdentityDictionary has iterators of its own (dictinry.cbl), which pass the data,
 //! the key, the two, or the association of each entry; as it is a ValueSet, which "stores
-//! non-ordered elements" (cldict00, clvalu00), only one of a single entry or none is executed.
+//! non-ordered elements" (cldict00, clvalu00), only those whose order cannot be seen are
+//! executed: of a single entry or none, or passing data which are all the same.
 
 use std::ops::Range;
 
@@ -334,21 +335,22 @@ pub fn iteration<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: 
             }
         }
     }
-    // A Dictionary is a ValueSet, which "stores non-ordered elements" (cldict00, clvalu00):
-    // dictinry.cbl passes the entries in the order of a table of the hashes of the keys, which no
-    // page tells, so only one entry or none is passed here.
+    // The entries of a Dictionary are passed in their order, which no page tells (see
+    // `UNSEEN_ORDER`), so only where it cannot be seen: one entry or none, or the data of entries
+    // whose data are all the same, as "do", "doWithOutCopy", "select" and "reject" pass them; the
+    // new dictionary of "select" and "reject" is checked at the end (see `Iteration::finish`).
+    // Their keys and associations are never the same.
     let (part, entries) = if is_dictionary {
-        if elements.len() > 1 {
-            return wrong(format!(
-                "not supported: {method:?} of {which} of more than one entry, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00), and no page tells in which order it passes them: dictinry.cbl of Personal COBOL 1.1 passes them in the order of a table of the hashes of the keys"
-            ));
-        }
         let part = match method {
             "keysdo" => Part::Key,
             "keysAndDatado" => Part::KeyAndData,
             "associationsDo" | "associationsDoWithOutCopy" => Part::Association,
             _ => Part::Data,
         };
+        if elements.len() > 1 && (part != Part::Data || !super::all_the_same(&*h, entries_of(&*h, object).into_iter().map(|(_, d)| d))) {
+            let what = if part == Part::Data { " whose data are not all the same" } else { "" };
+            return wrong(format!("not supported: {method:?} of {which} of more than one entry{what}, as it passes them in the order of the entries, {}", super::UNSEEN_ORDER));
+        }
         if part == Part::Association && !elements.is_empty() && matches!(kind, Kind::Dictionary { associations: false, .. }) {
             // "passing each association as a parameter" (cldict04, cldict12): associationsDo of
             // dictinry.cbl sends "doWithOutCopy" of ValueSet, which passes the key and the data of
@@ -600,6 +602,16 @@ impl Iteration {
                 }
                 match kind {
                     Kind::Dictionary { .. } => {
+                        // Of more than one entry, whose data are all the same: which entries it
+                        // holds can be seen unless it holds all or none.
+                        if self.order.len() > 1 && !kept.is_empty() && kept.len() < self.order.len() {
+                            return wrong(format!(
+                                "not supported: {name:?} of {} of more than one entry whose method {:?} gave back 1 for some of them but not for all, as which entries the new dictionary holds depends on the order in which it passed them, {}",
+                                which_of(&kind),
+                                self.message,
+                                super::UNSEEN_ORDER
+                            ));
+                        }
                         // "A new dictionary is created and returned in anewdictionary" (cldict11,
                         // cldict0w): "copyEmpty" and "add" of each entry (dictinry.cbl), the key
                         // and data of one "ofValues", or the association itself of one
