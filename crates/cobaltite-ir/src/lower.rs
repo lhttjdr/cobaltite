@@ -1034,6 +1034,10 @@ impl<'a> Lowerer<'a> {
             if around.clone().any(|i| p.items[i].redefines.is_some()) || around.skip(1).any(|i| p.items[i].value.is_some()) {
                 continue;
             }
+            if p.settings.init_by_type && p.items[record].section == Section::WorkingStorage {
+                out.extend(self.by_type(i));
+                continue;
+            }
             // What is all zero anyway.
             if matches!(item.usage, Usage::Float | Usage::Double | Usage::Index | Usage::ObjectReference) || self.pointer_usage(&item.usage).is_some() {
                 continue;
@@ -1053,6 +1057,33 @@ impl<'a> Lowerer<'a> {
             }
         }
         out
+    }
+
+    /// [MF] INIT-BY-TYPE: what an item of the WORKING-STORAGE SECTION without a VALUE has. "Alphabetic,
+    /// alphanumeric, alphanumeric edited and numeric edited items are initialized to spaces", numeric
+    /// edited ones to zero for OSVS; "numeric items are initialized to zero"; "pointer items are initialized
+    /// to null" (GUID-FC6FFD2F). The index names of its tables are 1, see `initial_values`. "Index items are
+    /// initialized to the value 1": whether that is also for USAGE INDEX items the page does not tell.
+    fn by_type(&mut self, i: ItemId) -> Vec<(usize, Vec<u8>)> {
+        let item = &self.program.items[i];
+        let size = item.layout.map_or(0, |l| l.size as usize);
+        let found = match item.usage {
+            Usage::Index => {
+                let name = item.name.clone().unwrap_or_default();
+                Err(Error { position: position(&item.node), text: format!("not supported: {name}, a USAGE INDEX item without a VALUE with INIT-BY-TYPE, as its page does not tell whether its \"index items\" are such items") })
+            }
+            Usage::ObjectReference | Usage::Float | Usage::Double => self.everywhere(i, vec![0; size]),
+            ref u if self.pointer_usage(u).is_some() => self.everywhere(i, vec![0; size]),
+            _ => match self.kind_of(i) {
+                Ok(k) if k.numeric_editing().is_some() && !self.program.settings.osvs => self.everywhere(i, vec![charset::local(b' '); size]),
+                Ok(_) => self.cleared_value(i),
+                Err(e) => Err(e),
+            },
+        };
+        found.unwrap_or_else(|e| {
+            self.fail(e);
+            Vec::new()
+        })
     }
 
     /// The bytes which SYNCHRONIZED leaves free after an item without a VALUE, as
@@ -1120,10 +1151,14 @@ impl<'a> Lowerer<'a> {
     fn initial_values(&mut self) -> Vec<(usize, Vec<u8>)> {
         let p = self.program;
         let mut out = Vec::new();
-        if self.rules.first_value == FirstValue::Initialized {
-            let mut first = vec![0; self.index_size()];
-            self.index().put(&mut first, cobaltite_runtime::Decimal::new(1, 0), false, false);
-            out.extend(self.indexes.iter().map(|&address| (address, first.to_vec())));
+        let mut first = vec![0; self.index_size()];
+        self.index().put(&mut first, cobaltite_runtime::Decimal::new(1, 0), false, false);
+        for (index, &address) in p.indexes.iter().zip(&self.indexes) {
+            // [MF] With INIT-BY-TYPE those of the tables of the WORKING-STORAGE SECTION (GUID-FC6FFD2F).
+            let is_by_type = p.settings.init_by_type && p.items[p.record_of(index.item)].section == Section::WorkingStorage;
+            if self.rules.first_value == FirstValue::Initialized || is_by_type {
+                out.push((address, first.clone()));
+            }
         }
         for (i, item) in p.items.iter().enumerate() {
             let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);

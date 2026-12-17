@@ -1601,7 +1601,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `COBOL370`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DOSVS`, `DPC-IN-DATA`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `ENTCOBOL`, `FASTINIT`, `FDCLEAR`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAPNAME`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OLDINDEX`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `PERFORM-TYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RETRYLOCK`, `RM`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
+| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EXITPROGRAM`, `FASTINIT`, `FCDCAT`, `FDCLEAR`, `FCDALIGN`, `FILESHARE`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `GNTLITLINKSTD`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `INIT-BY-TYPE`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OLDINDEX`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`, `PERFORM-TYPE`, `PROTOTYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RESTRICT-GOTO`, `RETRYLOCK`, `RM`, `RM-FILE-ERRORS`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `WRITELOCK`, `WRITETHROUGH`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -1937,6 +1937,43 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 - `RDW` of Micro Focus (HRCDRHCDIR95): the 4 bytes before the record area of a file have the length of the record which
   `READ` gave. They are not kept here: a subscript which reaches them, 0 or less, ends the program as any subscript out
   of range does, and pointers cannot go up or down with it, as one could point to them.
+- `EXITPROGRAM"GOBACK"` of Micro Focus (GUID-4C982429): `EXIT PROGRAM` is as `GOBACK`, which in a called program
+  is as `EXIT PROGRAM` (HRLHLHPDF908), so that only the main program differs: there it ends the run, with
+  `RETURNING` too, instead of going on to the next statement. With `RM` a called program closes its files as before.
+- `RESTRICT-GOTO` of Micro Focus (GUID-52D8FC04): a `GO TO` to a paragraph or section out of the section it is in is
+  an error.
+- `INIT-BY-TYPE` of Micro Focus (GUID-FC6FFD2F): the items of the working-storage section without a `VALUE`, not
+  `EXTERNAL` and not in a `REDEFINES`, get a value by their type: alphabetic, alphanumeric and edited items spaces,
+  numeric edited ones zero with `OSVS` (which `DIALECT"OSVS"` sets), numeric items zero, pointers and object
+  references null, and the index names of its tables 1. `USAGE INDEX` items without a `VALUE` are refused with it, as
+  the page ("index items are initialized to the value 1", the same in Visual COBOL 2.3 and 4.0) does not tell whether
+  they are meant.
+- `RM-FILE-ERRORS"1"` of Micro Focus (GUID-E8684D0C): a file status whose first digit is greater than 2 ends the
+  run even when the file has a `FILE STATUS`, unless a declarative is performed for it; `"2"` does so for an invalid
+  key too (status `2x`), unless the statement has an `INVALID KEY` phrase. The end of a file is no error with either.
+  Files which are `EXTERNAL` have to agree on it. `NORM-FILE-ERRORS`, the default, takes it back; plain
+  `RM-FILE-ERRORS` without a number is refused, as the page does not tell what it does then.
+- `SIGNDISCARD` of Micro Focus (GUID-FC4EC52A, the same in Visual COBOL 8.0; nothing more on the web): `MOVE` of a
+  signed numeric item of `USAGE DISPLAY` to a group takes the group as an alphanumeric item, so the digits go there
+  without the sign, justified left and filled with spaces, and a number with decimals is refused as it is for an
+  alphanumeric item. Without it the bytes are moved as they are, with the sign.
+- `DISPLAY-AT"fore back"` of Micro Focus (GUID-3EEF8A6D): `DISPLAY` and `ACCEPT` with `AT` (or another phrase for
+  the place), and neither `FOREGROUND-COLOR` nor `BACKGROUND-COLOR`, take these two colours, 0 to 15. Those which
+  tell both keep theirs; those without a place and items of the screen section are not changed. With only one of the
+  two it is refused, as the page does not tell whether the other one is taken from the directive then.
+  `NODISPLAY-AT`, the default, takes it back.
+- Taken without effect for Micro Focus: `GNTLITLINKSTD` (calling convention 8 in `.gnt` files on 32-bit x86,
+  GUID-941DC9BB, HRCDRHCDIR0H), `FCDALIGN` (how the FCDs of `SYSIN`, `SYSOUT` and `SYSPUNCH` are aligned,
+  GUID-333747C2), `EBC-COL-SEQ"1"` and `SORTTYPE"DFSORT"`, the defaults (GUID-AFB39961, GUID-F509BF2B), `PROTOTYPE`
+  with `RELAXED` and `OPTIONAL`, whatever the severity (HRCDRHCDIR7K), `DISPLAY-PICU` (GUID-D7ABC936), as `PIC U`
+  items are not supported, and the defaults `METHODDEFAULT"reference"`, `NOCHECKREFMOD`, `NOMAINFRAME-FLOATING-POINT`
+  and `NOFCDCAT`. `AUTOLOCK`, `WRITELOCK` and `FILESHARE`, which is the two together (HRCDRHCDIR1F, HRCDRHCDIR7C,
+  HRCDRHCDIR36), change the locks which other programs see, which `cobaltite run` does not (see the locks above);
+  `WRITETHROUGH` (HRCDRHCDIR7D) writes past the buffers of the system, which only a crash shows. `NOP64` sets `RTNCODE-SIZE"4"` (HRCDRHCDIR92). Refused: `EBC-COL-SEQ"2"`, the order of the code set
+  table which `MFCODESET` sets; `SORTTYPE"SYNCSORT"`, as the page tells no more than its name; `METHODDEFAULT"value"`,
+  `CHECKREFMOD` and `MAINFRAME-FLOATING-POINT`, which their pages tell are for JVM COBOL only; `FCDCAT` (GUID-9803B53C),
+  which uses the catalog of Enterprise Server; `P64`, reserved for the COBOL system, which sets `RTNCODE-SIZE"8"`; the
+  other values of `PROTOTYPE`, as calls are not checked against call prototypes here.
 - `ZWB` of Micro Focus only narrows the comparisons which `HOST-NUMCOMPARE` applies to, to those of unsigned items
   (cyadir of Server Express 2.0; Visual COBOL 11.0 tells only that it is not for users, HRCDRHCDIR9B), and
   `HOST-NUMCOMPARE` stops the program at any comparison which it can apply to, so `ZWB` is taken without effect.

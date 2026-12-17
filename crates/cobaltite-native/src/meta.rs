@@ -151,4 +151,6 @@ pub struct FileMeta {
     pub is_external: bool,
     /// It is the work file of SORT and MERGE.
     pub is_for_sort: bool,
+    /// RM-FILE-ERRORS of Micro Focus, see `Program::rm_file_errors` in cobaltite-ir.
+    pub rm_file_errors: u8,
 }

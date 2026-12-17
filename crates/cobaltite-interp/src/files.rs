@@ -153,7 +153,9 @@ impl<'a> Machine<'a> {
             let range = self.range(place)?;
             self.defines(&range);
             self.memory[range].copy_from_slice(&status.map(cobaltite_runtime::charset::local));
-        } else if done.is_open && self.declared.is_none() {
+        }
+        let stops = file.status.is_none() || connection::stops_despite_status(status, file.rm_file_errors);
+        if stops && done.is_open && self.declared.is_none() {
             return Err(Problem::Text(files::failed_text(what, &file.name, &self.path(file)?, status)));
         }
         Ok(())

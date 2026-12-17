@@ -226,7 +226,7 @@ impl<'a> Translator<'a> {
             return self.invalid_key_phrases(&name, &test, false, after, succeeded.as_ref(), failed.as_ref());
         }
         // Only that the key is invalid is no error if there is a phrase for it.
-        let call = if declares && handled { tried.as_str() } else { call };
+        let call = if handled && (declares || self.ir.files[file].rm_file_errors == 2) { tried.as_str() } else { call };
         self.method.line(format!("{name}.{}{at}{call};", self.declaring(file)));
         cleared(self)?;
         self.set_status(file)?;

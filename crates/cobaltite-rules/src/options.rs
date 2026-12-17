@@ -193,6 +193,25 @@ pub struct Settings {
     /// SEQUENTIAL"LINE" of Micro Focus, which RM sets: files whose organization is sequential,
     /// told or not, are line sequential (HRCDRHCDIR5X). SEQUENTIAL"RECORD" is its default.
     pub sequential_lines: bool,
+    /// EXITPROGRAM"GOBACK" of Micro Focus: EXIT PROGRAM is as GOBACK, so that in the main program it
+    /// ends the run (GUID-4C982429). EXITPROGRAM"ANSI", its default, goes on there.
+    pub exit_program_goes_back: bool,
+    /// RESTRICT-GOTO of Micro Focus: a GO TO out of the section it is in is an error (GUID-52D8FC04).
+    pub restricts_go_to: bool,
+    /// INIT-BY-TYPE of Micro Focus: the items of the WORKING-STORAGE SECTION without a VALUE have
+    /// one by their type (GUID-FC6FFD2F), see cobaltite-ir.
+    pub init_by_type: bool,
+    /// OSVS of Micro Focus, which DIALECT"OSVS" sets: with INIT-BY-TYPE numeric edited items are zero.
+    pub osvs: bool,
+    /// RM-FILE-ERRORS of Micro Focus: 1 or 2, or 0 with NORM-FILE-ERRORS, its default (GUID-E8684D0C).
+    /// See `stops_despite_status` in cobaltite-runtime.
+    pub rm_file_errors: u8,
+    /// SIGNDISCARD of Micro Focus (GUID-FC4EC52A): MOVE of a signed numeric item of USAGE DISPLAY to a group is as
+    /// to an alphanumeric item, so the sign is left out.
+    pub sign_discard: bool,
+    /// DISPLAY-AT of Micro Focus (GUID-3EEF8A6D): the foreground and background colours of DISPLAY and ACCEPT with
+    /// AT which tell none.
+    pub display_at: Option<(u8, u8)>,
 }
 
 /// The compilers whose options are known here.
@@ -274,6 +293,13 @@ enum Effect {
     /// RM of Micro Focus, with RM"ANSI" `Some(true)`, or NORM, `None`, with the directives they set.
     Rm(Option<bool>),
     SequentialLines(bool),
+    ExitProgramGoesBack(bool),
+    RestrictGoTo(bool),
+    InitByType(bool),
+    Osvs(bool),
+    RmFileErrors(u8),
+    SignDiscard(bool),
+    DisplayAt(Option<(u8, u8)>),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
     /// ACU of Micro Focus, with the directives it sets, or NOACU.
@@ -386,6 +412,13 @@ impl Settings {
             sign_before_rm: None,
             sequential_lines: false,
             native_ebcdic: false,
+            exit_program_goes_back: false,
+            restricts_go_to: false,
+            init_by_type: false,
+            osvs: false,
+            rm_file_errors: 0,
+            sign_discard: false,
+            display_at: None,
         }
     }
 
@@ -583,6 +616,13 @@ impl Settings {
             Effect::IgnoreCancel(ignores) => self.ignores_cancel = ignores,
             Effect::MapNames(maps) => self.maps_names = maps,
             Effect::ByteModeMove(by_bytes) => self.byte_mode_move = by_bytes,
+            Effect::ExitProgramGoesBack(goes_back) => self.exit_program_goes_back = goes_back,
+            Effect::RestrictGoTo(restricts) => self.restricts_go_to = restricts,
+            Effect::InitByType(by_type) => self.init_by_type = by_type,
+            Effect::Osvs(osvs) => self.osvs = osvs,
+            Effect::RmFileErrors(level) => self.rm_file_errors = level,
+            Effect::SignDiscard(discards) => self.sign_discard = discards,
+            Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
@@ -1433,6 +1473,9 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // The reserved words of these compilers, which the grammar has (WordDirectives in cobaltite-grammars);
         // their pages name nothing else but DBSPACE and DBCS"3", the defaults (HRCDRHCDIR4Y OSVS, HRCDRHCDIR8N
         // DOSVS, HRCDRHCDIR8Y MVS, HRCDRHCDIR91 OS390, HRCDRHCDIR9D ENTCOBOL, HRCDRHCDIR8L COBOL370 of Visual COBOL 11.0).
+        // Besides the reserved words, OSVS makes numeric edited items zero with INIT-BY-TYPE (GUID-FC6FFD2F).
+        ("OSVS", _) if is_plain => Effect::Osvs(true),
+        ("NOOSVS", _) if is_plain => Effect::Osvs(false),
         ("OSVS" | "DOSVS" | "MVS" | "OS390" | "ENTCOBOL", _) if is_plain => Effect::None,
         ("COBOL370", None | Some("1" | "2")) => Effect::None,
         // The reserved words of VS COBOL II and, with "1" and "2", the syntax which its releases 1.0 and 2.0
@@ -1590,6 +1633,10 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // HRCDRHCDIR5P: READ waits until another program has given up the lock, which `cobaltite run`
         // does not see, see docs/compatibility.md.
         ("RETRYLOCK" | "NORETRYLOCK", _) if is_plain => Effect::None,
+        // HRCDRHCDIR1F, HRCDRHCDIR7C, HRCDRHCDIR36: the locks which other programs see, as above. HRCDRHCDIR7D: writes
+        // past the buffers of the system, which only a crash shows.
+        ("AUTOLOCK" | "WRITELOCK" | "FILESHARE" | "WRITETHROUGH" | "WRITETHRU", _) if is_plain => Effect::None,
+        ("NOAUTOLOCK" | "NOWRITELOCK" | "NOFILESHARE" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
         ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
         ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
         ("SEQUENTIAL", Some("ADVANCING" | "ANSI")) => Refused("as its page (HRCDRHCDIR5X) tells no more of such files than their names"),
@@ -1678,6 +1725,61 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("MAPNAME", _) if is_plain => Effect::MapNames(true),
         ("NOMAPNAME", _) if is_plain => Effect::MapNames(false),
         ("BYTEMODEMOVE", _) if is_plain => Effect::ByteModeMove(true),
+        // GUID-4C982429: "GOBACK" makes EXIT PROGRAM act as GOBACK, which in a called program is as
+        // EXIT PROGRAM (HRLHLHPDF908), so that only the main program differs, where it ends the run.
+        ("EXITPROGRAM", Some("ANSI")) => Effect::ExitProgramGoesBack(false),
+        ("EXITPROGRAM", Some("GOBACK")) => Effect::ExitProgramGoesBack(true),
+        // GUID-E8684D0C: "1" stops the run at a file status greater than 2 even with FILE STATUS, "2" at an invalid key
+        // too, unless a declarative or INVALID KEY handles it. Without a number the page does not tell which.
+        ("RMFILEERRORS", Some("1")) => Effect::RmFileErrors(1),
+        ("RMFILEERRORS", Some("2")) => Effect::RmFileErrors(2),
+        ("RMFILEERRORS", None) if is_plain => Refused("as its page does not tell what it does without a number"),
+        ("NORMFILEERRORS", _) if is_plain => Effect::RmFileErrors(0),
+        ("DISPLAYAT", Some(colours)) => match colours.split_whitespace().map(|c| c.parse::<u8>().ok().filter(|c| *c <= 15)).collect::<Vec<_>>()[..] {
+            [Some(fore), Some(back)] => Effect::DisplayAt(Some((fore, back))),
+            _ => Refused("as its value has to be two colours from 0 to 15"),
+        },
+        ("NODISPLAYAT", _) if is_plain => Effect::DisplayAt(None),
+        ("SIGNDISCARD", _) if is_plain => Effect::SignDiscard(true),
+        ("NOSIGNDISCARD", _) if is_plain => Effect::SignDiscard(false),
+        ("INITBYTYPE", _) if is_plain => Effect::InitByType(true),
+        ("NOINITBYTYPE", _) if is_plain => Effect::InitByType(false),
+        ("RESTRICTGOTO", _) if is_plain => Effect::RestrictGoTo(true),
+        ("NORESTRICTGOTO", _) if is_plain => Effect::RestrictGoTo(false),
+        // GUID-941DC9BB, HRCDRHCDIR0H: whether calling convention 8 is suppressed in CALL statements of .gnt files
+        // on 32-bit Intel x86, which are not made here. GUID-333747C2: how the FCDs of SYSIN, SYSOUT and SYSPUNCH
+        // are aligned in memory, which no program here sees.
+        ("GNTLITLINKSTD" | "NOGNTLITLINKSTD" | "FCDALIGN" | "NOFCDALIGN", _) if is_plain => Effect::None,
+        // GUID-AFB39961: "1", the default, is the fixed EBCDIC order of NATIVE"EBCDIC"; "2" that of the CODESET
+        // table which the environment variable MFCODESET sets, which differs between UNIX and Windows.
+        ("EBCCOLSEQ", Some("1")) => Effect::None,
+        ("EBCCOLSEQ", Some("2")) => Refused("as the order is that of the code set table which MFCODESET sets, which differs between UNIX and Windows"),
+        // GUID-F509BF2B: which mainframe sort module is emulated, DFSORT by default. The page names them only.
+        ("SORTTYPE", Some("DFSORT")) => Effect::None,
+        ("SORTTYPE", Some("SYNCSORT")) => Refused("as its page does not tell what differs from DFSORT"),
+        // Their pages tell that they are supported only for JVM COBOL (GUID-DEF6AB39, GUID-874F9C72, GUID-1A961A27),
+        // which is not made here; the defaults change nothing.
+        ("METHODDEFAULT", Some(m)) if m.eq_ignore_ascii_case("REFERENCE") => Effect::None,
+        ("NOCHECKREFMOD" | "NOMAINFRAMEFLOATINGPOINT", _) if is_plain => Effect::None,
+        ("METHODDEFAULT" | "CHECKREFMOD" | "MAINFRAMEFLOATINGPOINT", _) => Refused("which its page tells is supported only for JVM COBOL"),
+        // GUID-9803B53C: with FCDCAT a file is accessed with what the catalog of Enterprise Server has on it.
+        ("NOFCDCAT", _) if is_plain => Effect::None,
+        ("FCDCAT", _) if is_plain => Refused("as it uses the catalog of Enterprise Server, which is not here"),
+        // HRCDRHCDIR92: reserved for the COBOL system; NOP64 sets RTNCODE-SIZE"4", P64 RTNCODE-SIZE"8" and FCD3.
+        ("NOP64", _) if is_plain => rule("run.return-code", "\"s9(9)-comp-5\""),
+        ("P64", _) if is_plain => Refused("as it is reserved for the COBOL system and sets RTNCODE-SIZE\"8\""),
+        // HRCDRHCDIR7K: how calls are checked against call prototypes; RELAXED and OPTIONAL, the defaults, check
+        // nothing that the compiler here would refuse, whatever the severity of what they find.
+        ("PROTOTYPE", Some(value)) => {
+            let words: Vec<String> = value.split_whitespace().map(str::to_ascii_uppercase).collect();
+            let is_relaxed = |w: &String| matches!(w.as_str(), "RELAXED" | "OPTIONAL" | "ERROR" | "INFO" | "SEVERE" | "WARNING");
+            match words.iter().all(is_relaxed) && !words.is_empty() {
+                true => Effect::None,
+                false => Refused("as calls are not checked against call prototypes here, and none is required"),
+            }
+        }
+        // GUID-D7ABC936: how PIC U items are displayed; such items are not supported, so that neither changes anything.
+        ("DISPLAYPICU", Some(f)) if f.eq_ignore_ascii_case("ANSI") || f.eq_ignore_ascii_case("UTF8") => Effect::None,
         ("NOBYTEMODEMOVE", _) if is_plain => Effect::ByteModeMove(false),
         ("HOSTCONTZERO", _) if is_plain => Effect::LengthFromCatalog(true),
         ("NOHOSTCONTZERO", _) if is_plain => Effect::LengthFromCatalog(false),
@@ -1861,6 +1963,24 @@ mod tests {
         let set = refusals(Dialect::Ibm, Line::Set("TRUNC".into()), Place::BeforeAll);
         assert_eq!(set, ["not supported: the option TRUNC, as the compiler has no SET directive"]);
         assert_eq!(refusals(Dialect::Ibm, Line::Other("PROPAGATE".into()), Place::InProgram), ["not supported: the directive PROPAGATE"]);
+    }
+
+    #[test]
+    fn micro_focus_run_time_directives() {
+        let set = |text: &str| set(Dialect::MicroFocus, text);
+        assert!(!set("NOTRUNC").exit_program_goes_back);
+        assert!(set("EXITPROGRAM\"GOBACK\"").exit_program_goes_back);
+        assert!(!set("EXIT-PROGRAM\"GOBACK\" EXITPROGRAM\"ANSI\"").exit_program_goes_back);
+        // Nothing changes, so it does not matter where they are.
+        let none = "GNTLITLINKSTD NOGNTLITLINKSTD FCDALIGN NOFCDALIGN EBC-COL-SEQ\"1\" SORTTYPE\"DFSORT\" METHODDEFAULT\"reference\" \
+                    NOCHECKREFMOD NOMAINFRAME-FLOATING-POINT NOFCDCAT PROTOTYPE\"RELAXED OPTIONAL WARNING\" DISPLAY-PICU\"UTF8\" \
+                    AUTOLOCK WRITE-LOCK FILESHARE WRITETHRU NOWRITETHROUGH NOFILESHARE NOWRITELOCK";
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set(none.into()), Place::InProgram), [""; 0]);
+        assert_eq!(set("NOP64").rules.run, set("RTNCODE-SIZE\"4\"").rules.run);
+        for wrong in ["EBC-COL-SEQ\"2\"", "SORTTYPE\"SYNCSORT\"", "METHODDEFAULT\"value\"", "CHECKREFMOD", "MAINFRAME-FLOATING-POINT", "FCDCAT", "P64", "PROTOTYPE\"STRICT\""] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
+        }
     }
 
     #[test]
