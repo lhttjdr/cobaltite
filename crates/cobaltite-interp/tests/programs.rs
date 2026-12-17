@@ -1083,7 +1083,7 @@ fn functions_of_levels_of_micro_focus() {
 /// the FCD of 2001) and 2014 eleven, TRIM among them (Annex D.2 of CD 1.2 of 2009); of 2023 only the
 /// contents are here, so a name which 2014 does not have is not known. GnuCOBOL 3.2 has those of
 /// Appendix C of its manual (pp. 66 to 68), CONCATENATE among them. ACUCOBOL-GT has ABS, also as
-/// ABSOLUTE-VALUE, and TRIM since 10.2 (Appendix F of extend 11.0), but not PI. RM/COBOL 12 has none
+/// ABSOLUTE-VALUE, and TRIM since 10.2 (Appendix F of extend 11.0), also with the character to trim, but not PI. RM/COBOL 12 has none
 /// (Appendix A, p. 445, of its Language Reference). ILE COBOL 7.3 has TRIM (p. 515 of SC09-2539-09)
 /// but not ABS. NonStop COBOL has the 42 and TEST-NUMVAL (p. 738 of 862332-003), but not TRIM.
 /// NetCOBOL V10.2 to V12.2 has the 42 and STORED-CHAR-LENGTH (6.6.44), but not ABS or TRIM. Of
@@ -1122,6 +1122,12 @@ fn functions_of_other_dialects() {
     runs("GC", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "ab\n");
     runs("ACU", abs, "+00000003\n");
     runs("ACU", trim, "[ab]\n");
+    // Its TRIM takes a second argument, of which only the first character is trimmed, at the start and at the end
+    // (the TRIM Function, Appendix F of extend 11.0); the others have none.
+    runs("ACU", "DISPLAY '[' FUNCTION TRIM('**a*b** ' '*-') ']' '[' FUNCTION TRIM('xxx' 'x') ']'.", "[a*b** ][]\n");
+    runs("ACU", "DISPLAY '[' FUNCTION TRIM('*a*' '*') ']' '[' FUNCTION TRIM(' a ' ' ') ']'.", "[a][a]\n");
+    refused("ISO:2014", "DISPLAY FUNCTION TRIM('*a*' '*').", "TRIM needs 1 arguments");
+    refused("GC", "DISPLAY FUNCTION TRIM('*a*' '*').", "TRIM needs 1 arguments");
     refused("ACU", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which ACUCOBOL-GT does not have");
     refused("RM", modulo, "FUNCTION MOD, which RM/COBOL does not have");
     runs("ILE", trim, "[ab]\n");

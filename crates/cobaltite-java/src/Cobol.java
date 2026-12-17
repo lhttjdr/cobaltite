@@ -156,6 +156,26 @@ final class Cobol {
         }
     }
 
+    /**
+     * TRIM of ACUCOBOL-GT with a second argument: without the first character of it at the start and at the end, as
+     * TrimCharacter of cobaltite-runtime (the TRIM Function, Appendix F of extend 11.0).
+     */
+    static String trimCharacter(String text, String trimmed) {
+        if (trimmed.isEmpty()) {
+            throw new IllegalStateException("the second argument of TRIM has no character");
+        }
+        char c = trimmed.charAt(0);
+        int start = 0;
+        int end = text.length();
+        while (start < end && text.charAt(start) == c) {
+            start++;
+        }
+        while (end > start && text.charAt(end - 1) == c) {
+            end--;
+        }
+        return text.substring(start, end);
+    }
+
     /** Without the spaces at the start. */
     static String trimStart(String text) {
         int start = 0;

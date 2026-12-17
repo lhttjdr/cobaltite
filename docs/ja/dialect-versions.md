@@ -62,7 +62,7 @@
 版のない方言と、`reference/` にあるその資料（2026-12）：
 
 - ILE COBOL：IBM i 7.3 の Language Reference だけです。COBOL/400 V3R0M5 は ILE より前のコンパイラです。版を分けるには ILE COBOL のもう一つのリリースが必要です。
-- ACUCOBOL-GT：8.1.3 の Reference Manual と extend 9.0 から 10.2 のリリースノートです。コンパイラの変更は、.NET コンポーネントのインライン `DISPLAY`（9.0）、照合順序を指定した表の `SORT`（10.0）、`FUNCTION` の代わりの `$` と関数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING`、文字を指定する `TRIM`（10.2）です。Cobaltite にはまだどれもないので、版で区別するものがありません。
+- ACUCOBOL-GT：8.1.3 の Reference Manual と extend 9.0 から 10.2 のリリースノートです。コンパイラの変更は、.NET コンポーネントのインライン `DISPLAY`（9.0）、照合順序を指定した表の `SORT`（10.0）、`FUNCTION` の代わりの `$` と関数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING`、文字を指定する `TRIM`（10.2）です。Cobaltite にあるのはこのうち文字を指定する `TRIM` だけで、extend 11.0 のとおりに実行するので、版で区別するものがありません。
 - RM/COBOL：12 の Language Reference と 12.14 の補足です。補足にある 12.01 から 12.14 のコンパイラの項目は修正で、構文を変えないので、ここでは 12 を一つの版とします。それより前の版のマニュアルは `reference/` にありません。
 - Hitachi COBOL2002：言語 拡張仕様編の三つの版（3021-3-605-40、-50、-60、04-00 から 04-70）と 3020-3-D45-Q0（01-00 から 03-05）には変更履歴がありますが、ここの `pdftotext` には日本語の CMap（poppler-data）がないため、そのうちラテン文字の語しか取り出せません：04-70 の `STRING`、`EC-ARGUMENT-FUNCTION`、`DISPLAY-OF`、`NATIONAL-OF`、04-60 の `CONVERT-CODE` です。
 - NonStop COBOL：マニュアルは一つ（862332-003、2018）です。
