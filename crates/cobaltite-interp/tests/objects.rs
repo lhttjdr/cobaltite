@@ -2947,3 +2947,43 @@ fn micro_focus_collection_pages() {
         assert_eq!(mf_collections(statements), *expected, "{statements}");
     }
 }
+
+/// [MF] "asSortedCollection" (clcoll07), "asDefaultSortedCollection" (clcoll10) and
+/// "asSortedCollectionWithSort" (clcoll13), by the sort methods of a SortedCollection; "deepCopy"
+/// (clcoll0g, clseqn0a, cldyar0h), which copies CharacterArrays, Bags, ValueSets, IdentitySets
+/// and Filenames, and of a SortedCollection makes an OrderedCollection (clsrtd0d);
+/// "deepFinalizeWithDepth" (clcoll0m, clbagg0e), which sends "finalize" to the elements and then
+/// to the collection, within lnkDepth levels (oo-collection-deep-mf, which native code and Java
+/// run too); and what of them is refused, with "displayKeysAndData" (clcoll0j).
+#[test]
+fn micro_focus_whole_collections() {
+    let keys = |all: &[&str]| -> String { all.iter().map(|k| format!("{k}\n")).collect() };
+    let expected = keys(&["0010", "0020", "0030", "0010", "0015", "0020", "0030", "0040", "0030", "0010"])
+        + &displayed(&[2, 6, 8])
+        + "(apple mango ).\nfresh\n001\n(apple pear fig ).\n(kiwi apple pear fig ).\n"
+        + "finalize 0001\nnull\n0002\nfinalize 0003\nfinalize 0004\nfinalize 0005\nnull\n"
+        + "a method is invoked on C, which refers to an object which \"finalize\" destroyed";
+    assert_eq!(outcome_in(&[&free_fixture("oo-collection-deep-mf")], Dialect::MicroFocus), expected);
+    let ordered = values_of("D", "OrderedCollection", &[5, 7]);
+    let sorted = values_of("D", "SortedCollection", &[5]);
+    let apple = "MOVE \"apple\" TO W\nINVOKE CharacterArray \"withLengthValue\" USING L W RETURNING T\n";
+    let refusals = [
+        // "Display the keys and the values of this collection on the screen" (clcoll0j), each
+        // index by "display" of COBOLComp5, which no page tells.
+        (format!("{ordered}INVOKE D \"displayKeysAndData\""), "not supported: \"displayKeysAndData\" of an OrderedCollection, as Collection displays each index with \"display\" of COBOLComp5 (collectn.cbl of Personal COBOL 1.1), which comp5.cbl does not have, so that of Base would display data, which no page tells".to_string()),
+        // "deepCopy" sends "copy" to an Array (clcoll0g).
+        ("INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nINVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE D \"add\" USING T\nINVOKE D \"deepCopy\" RETURNING S".to_string(), "not supported: \"deepCopy\" of an OrderedCollection with an Array, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has".to_string()),
+        // "of the same species" (cldyar0h, clsrtd0d), or a "copy" (dynarray.cbl).
+        (format!("{sorted}INVOKE D \"deepCopy\" RETURNING S"), "not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection".to_string()),
+        (format!("{sorted}MOVE 3 TO E\nINVOKE D \"addNoSort\" USING E\nINVOKE D \"deepCopy\" RETURNING S"), "\"deepCopy\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)".to_string()),
+        // "going down lnkDepth levels" (clcoll0m), of a Bag "up to a depth lnkDepth" (clbagg0e).
+        (format!("{ordered}MOVE 0 TO U\nINVOKE D \"deepFinalizeWithDepth\" USING U RETURNING S"), "not supported: \"deepFinalizeWithDepth\" with lnkDepth 0, as its page tells what 1 and 2 do, going down lnkDepth levels (clcoll0m)".to_string()),
+        (format!("INVOKE Bag \"ofReferences\" USING N RETURNING B\n{apple}INVOKE B \"add\" USING T\nINVOKE B \"add\" USING T\nMOVE 1 TO U\nINVOKE B \"deepFinalizeWithDepth\" USING U RETURNING S"), "not supported: \"deepFinalizeWithDepth\" of a Bag, which would send \"finalize\" twice to a CharacterArray, which it holds more than once, as its page tells that it destroys the elements and not that it destroys one again (clcoll0m)".to_string()),
+        // The sort method gets object references (opfwcl, rhclex05).
+        (format!("{ordered}INVOKE D \"asSortedCollectionWithSort\" USING D W RETURNING S"), "not supported: \"asSortedCollectionWithSort\" of an OrderedCollection \"ofValues\", as the sort method gets object references (opfwcl, rhclex05) and no page tells what it gets for intrinsic data".to_string()),
+        ("INVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE T \"asSortedCollection\" RETURNING S".to_string(), "not supported: \"asSortedCollection\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds".to_string()),
+    ];
+    for (statements, expected) in &refusals {
+        assert_eq!(mf_collections(statements), *expected, "{statements}");
+    }
+}

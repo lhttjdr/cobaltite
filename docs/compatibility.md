@@ -1643,6 +1643,30 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `withDo` of collections "ofValues"; an entryCallback; `quitIteration` while the lowest
   iteration is over another collection, as the page tells of "this collection" but collectn.cbl
   quits any; and in Java `collect` of cobolpicx data.
+- Of the same collections, `asSortedCollection` and `asDefaultSortedCollection` (clcoll07,
+  clcoll10), which make a SortedCollection with the elements, sorted by the default sort method,
+  and `asSortedCollectionWithSort` (clcoll13), sorted by the method which lnkReceiver and
+  lnkMessage name, as `setSortMethod` does; the new collection has the template and the size of
+  this one, as collectn.cbl of Personal COBOL for Windows 1.1 sends `withAll` to
+  SortedCollection. `deepCopy` (clcoll0g, clseqn0a, cldyar0h) makes a collection of the species
+  and the size of this one, an OrderedCollection of a SortedCollection (clsrtd0d), and sends
+  `copy` to each element, as collectn.cbl, sequence.cbl and dynarray.cbl do: a CharacterArray is
+  copied with its characters (`basicCopy` of Base in chararry.cbl, clbase03), a Bag, ValueSet,
+  IdentitySet or Filename as by its `copy` (clbagg04, clvalu05, clflnm09); of a collection
+  "ofValues" it gives back a `copy`. `deepFinalizeWithDepth` (clcoll0m, clbagg0e) sends
+  `finalize` to each element, a method written in COBOL or that of Base, then to the collection,
+  as `deepfinalize` of collectn.cbl does; with lnkDepth 2 or more an element which is a
+  collection gets `deepFinalizeWithDepth` with one level less. Interpreter, compiled programs and
+  Java alike. Refused: `deepCopy` of an element written in COBOL or of another class of the class
+  library, as here the class library sends no message to an element but those of the iterators,
+  the sort method and `finalize`; `deepCopy` of a SortedCollection "ofValues", whose page tells
+  of a new OrderedCollection while dynarray.cbl gives back a SortedCollection;
+  `asSortedCollectionWithSort` of a collection "ofValues", as for `setSortMethod`;
+  `deepFinalizeWithDepth` with lnkDepth 0, which its page does not tell, of a collection which
+  holds an object more than once, as the page does not tell whether it destroys it again, and
+  within lnkDepth levels of a Dictionary; and `displayKeysAndData` (clcoll0j), as collectn.cbl
+  displays each index with `display` of COBOLComp5, which comp5.cbl does not have, so that of Base
+  would display data, which no page tells.
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends

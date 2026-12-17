@@ -3,7 +3,9 @@
 
 use std::ops::Range;
 
+mod deep;
 mod iterating;
+pub use deep::{whole, WHOLES};
 pub use iterating::{iteration, quit_elsewhere_refused, quits_iteration, Answer, Answered, Call as IteratorCall, How, Iteration, Passed, ITERATORS};
 
 use crate::{is_little, Kind, Repr};
@@ -1029,13 +1031,37 @@ pub enum Left {
     Sorted,
     /// A message to a Callback or entryCallback.
     Callback,
-    /// "removeFirstandFinalize" or "removeLastandFinalize" removed these objects, which get
-    /// "finalize" in this order, as a class written in COBOL can have a method of it.
-    Finalize(Vec<usize>),
+    /// These objects get "finalize" in this order, as a class written in COBOL can have a method
+    /// of it: those which "removeFirstandFinalize" or "removeLastandFinalize" removed, or
+    /// (`removed` false) the elements and the collection of "deepFinalizeWithDepth", which still
+    /// holds them while they get it, as collectn.cbl of Personal COBOL 1.1 has it.
+    Finalize { elements: Vec<usize>, removed: bool },
+    /// "asSortedCollection" and the like made this SortedCollection, which gets these elements
+    /// by its sort method, as "addAll" would add them.
+    Sort { collection: usize, elements: Vec<usize> },
     /// An iterator method, which passes the elements to the method of a Callback.
     Iterate(Iteration),
     /// "quitIteration" of this collection (clcoll0v).
     QuitIteration,
+}
+
+/// [MF] What fails when [`Left::Finalize`] sends "finalize" to an object which "finalize"
+/// destroyed (`what` names it): of "removeFirstandFinalize" and the like if `removed`, else of
+/// "deepFinalizeWithDepth".
+pub fn finalize_gone(what: &str, removed: bool) -> String {
+    match removed {
+        true => format!("a collection sends \"finalize\" to {what}, an element which it removed, which \"finalize\" destroyed (dynarray.cbl of Personal COBOL 1.1)"),
+        false => format!("\"deepFinalizeWithDepth\" sends \"finalize\" to {what}, which \"finalize\" destroyed before (collectn.cbl of Personal COBOL 1.1)"),
+    }
+}
+
+/// [MF] What fails when [`Left::Finalize`] sends "finalize" to an object whose method of it has
+/// parameters, see [`finalize_gone`].
+pub fn finalize_parameters(what: &str, removed: bool) -> String {
+    match removed {
+        true => format!("the method \"finalize\" of {what} has parameters, but a collection sends it without arguments to an element which it removed (dynarray.cbl of Personal COBOL 1.1)"),
+        false => format!("the method \"finalize\" of {what} has parameters, but \"deepFinalizeWithDepth\" sends it without arguments (collectn.cbl of Personal COBOL 1.1)"),
+    }
 }
 
 /// [MF] Why "finalize" is not sent to a class object which "removeFirstandFinalize" or
@@ -1075,7 +1101,7 @@ fn remove_and_finalize<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], 
     h.set_library(object, Library::Ordered { elements, capacity, values, sorted });
     Ok(match values {
         Some(_) => None,
-        None => Some(Left::Finalize(removed)),
+        None => Some(Left::Finalize { elements: removed, removed: true }),
     })
 }
 
@@ -1152,6 +1178,9 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
     }
     if quits_iteration(h, object, arguments, name)? {
         return Ok(Some(Left::QuitIteration));
+    }
+    if let Some(left) = whole(h, object, arguments, name)? {
+        return Ok(left);
     }
     let is_finalize = ["removeFirstandFinalize", "removeLastandFinalize"].iter().any(|m| m.eq_ignore_ascii_case(name));
     match h.library(object).expect("it is one of the class library") {

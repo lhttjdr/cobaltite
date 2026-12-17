@@ -154,7 +154,7 @@ impl Ctx {
     }
 
     /// Puts elements where they go among those of a SortedCollection, which are in order.
-    fn sort_into(&mut self, program: usize, object: usize, size: u64, elements: Vec<usize>, new: Vec<usize>) -> Done {
+    pub(super) fn sort_into(&mut self, program: usize, object: usize, size: u64, elements: Vec<usize>, new: Vec<usize>) -> Done {
         let Some(Library::Ordered { values, sorted: Some(sorted), .. }) = self.objects.all[object].library.clone() else { unreachable!("it is a SortedCollection") };
         if let Some(t) = values {
             let elements = self.sort_values(program, t, elements, new)?;

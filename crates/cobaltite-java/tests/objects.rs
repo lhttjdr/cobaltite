@@ -181,6 +181,13 @@ fn collection_pages() {
     check("oo-collection-pages", fixture("oo-collection-pages-mf"));
 }
 
+/// "asSortedCollection", "asDefaultSortedCollection" and "asSortedCollectionWithSort" (clcoll07, clcoll10, clcoll13),
+/// "deepCopy" (clcoll0g, cldyar0h, clsrtd0d) and "deepFinalizeWithDepth" (clcoll0m).
+#[test]
+fn whole_collections() {
+    check("oo-collection-deep", fixture("oo-collection-deep-mf"));
+}
+
 /// A method of the class library which gives back a number to an item of OBJECT-STORAGE of an
 /// object or of its class object, alone or in a group, or of WORKING-STORAGE or LOCAL-STORAGE of
 /// a method: the object or class object which has the item has the area which the class library
