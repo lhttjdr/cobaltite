@@ -71,7 +71,7 @@ HRLHLHPDF301IMG	HRLHLHPDF401	ファイル記述項の骨組み / 書き方 1 の
 HRLHLHPDF302IMG	HRLHLHPDF401	ファイル記述項の骨組み / 書き方 2 の一般形式 (行順編成ファイル)	syntax	11.0
 HRLHLHPDF303IMG	HRLHLHPDF401	ファイル記述項の骨組み / 書き方 3 の一般形式 (相対ファイルおよび索引ファイル)	syntax	11.0
 HRLHLHPDF304IMG	HRLHLHPDF401	ファイル記述項の骨組み / 書き方 4 の一般形式 (整列併合ファイル)	syntax	11.0
-HRLHLHPDF401IMG	HRLHLHPDF40G	PICTURE 句 / 外部浮動小数点データの規則	no-rule	11.0
+HRLHLHPDF401IMG	HRLHLHPDF40G	PICTURE 句 / 外部浮動小数点データの規則	syntax	11.0
 HRLHLHPDF407IMG	HRLHLHPDF40J	RECORDING MODE 句 / 書き方 3 (相対ファイルおよび索引ファイル) の一般形式	syntax	11.0
 GUID-B76959B4-E1C8-4EA7-A6B3-356F01AD0826	HRLHLHPDF40R	VALUE 句 / 定数名に関する規則 (書き方 3)	syntax	11.0
 HRLHLHPDF417IMG	HRLHLHPDF40S	VALUE OF 句 / 一般形式 (すべてのファイル)	syntax	11.0
