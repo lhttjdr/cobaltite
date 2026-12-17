@@ -3798,3 +3798,47 @@ fn micro_focus_by_the_list_of_changes() {
         assert_ne!(directive_warnings(line, "MF:21"), 0, "{line}");
     }
 }
+
+/// Managed COBOL by level. From level 12: what the reserved words table of Net Express 5.0 and
+/// Server Express 5.0 (lhares01, a table of words, not a diagram) has with the directive NET,
+/// ENUM-ID, DELEGATE-ID, VALUETYPE-ID, STATIC and TRY; no earlier table has them. From level 16,
+/// by the lists of changes (Cumulative Changes 12.0): SHARING PARENT, EXTENSION, the SYNC
+/// statement and CALL ... GIVING before USING (2010 R4, pp. 103 and 104), DECLARE, GETTER, SETTER
+/// and INDEXER-ID (2.0, p. 101), ATTACH, DETACH, RUN of a delegate and delegates combined with +
+/// and - (2.2, p. 92). From level 18: ATTRIBUTE-ID (2.3, p. 81) and VOLATILE (2.3 Update 1, p. 75).
+#[test]
+fn micro_focus_managed_by_level() {
+    let by_level = |source: &str, level: u32| {
+        let from = format!("MF:{level}");
+        let before = format!("MF:{}", level - 1);
+        assert!(parse(source, &from).valid, "{from}: {source}");
+        assert_eq!(objections(source, &from), [""; 0], "{from}: {source}");
+        assert_ne!(objections(source, &before), [""; 0], "{before}: {source}");
+    };
+    let method = |locals: &str, statements: &str| {
+        format!(
+            "CLASS-ID C1.\nMETHOD-ID M1.\nLOCAL-STORAGE SECTION.\n{locals}\nPROCEDURE DIVISION.\n{statements}\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n"
+        )
+    };
+    for source in [
+        "ENUM-ID E1.\n78 RED VALUE 1.\nEND ENUM.\n",
+        "DELEGATE-ID D1.\nPROCEDURE DIVISION.\nEND DELEGATE.\n",
+        "VALUETYPE-ID V1.\nEND VALUETYPE.\n",
+        "CLASS-ID C1 STATIC.\nEND CLASS C1.\n",
+        "CLASS-ID C1.\nPROPERTY-ID P1 BINARY-LONG.\nEND PROPERTY.\nEND CLASS C1.\n",
+    ] {
+        by_level(source, 12);
+    }
+    by_level(&program("01 A PIC X.", "TRY DISPLAY A CATCH DISPLAY 'X' END-TRY."), 12);
+    for source in [
+        "CLASS-ID C1 SHARING PARENT.\nEND CLASS C1.\n".to_string(),
+        "CLASS-ID C1.\nPROPERTY-ID P1 BINARY-LONG.\nPROCEDURE DIVISION\nGETTER.\nSET PROPERTY-VALUE TO 1\nEND PROPERTY.\nEND CLASS C1.\n".to_string(),
+        method("01 N BINARY-LONG.", "DECLARE K AS BINARY-LONG = 1"),
+        method("01 O1 OBJECT REFERENCE.", "SYNC O1\nCONTINUE\nEND-SYNC"),
+        program("01 R PIC X.", "CALL 'X' GIVING R USING R."),
+    ] {
+        by_level(&source, 16);
+    }
+    by_level("ATTRIBUTE-ID AT1.\nEND ATTRIBUTE.\n", 18);
+    by_level(&program("01 V PIC X VOLATILE.", "DISPLAY V."), 18);
+}
