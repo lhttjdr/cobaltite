@@ -1826,6 +1826,17 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
     `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages, and are refused with the
     first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `COBFSTATCONV` for `DIALECT"MVS"`.
+    A dialect is taken only when every directive of its page is (HRCDRHCDIR2P). Checked one by one (2026-12-17; the
+    test `micro_focus_dialects_and_what_keeps_them_refused` in options.rs pins the lists): `ACU`, `ANS85` and `MF`
+    are taken. The cheapest of the others, `"VSC23"`, `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"` and
+    `"OS390"`, are kept refused by `COBFSTATCONV`, `HOSTFD`, `INDD` and `OUTDD` alone (see below for why each is refused and
+    what was searched); `"VSC21"` and `"VSC22"` also by `NOANS85`; `"OSVS"` and `"DOSVS"` also by `NOANS85`,
+    `ARITHMETIC"OSVS"` and `ODOOSVS`; `"MVS"` also by `PERFORM-TYPE"MVS"` and by `FLAGAS"S"` with `FLAG"MVS"`;
+    `"ISO2002"` by `NOANS85` and `ISO2002`; `"BS2000"` and `"BS2000-OFFLOAD"` by `NOANS85`, `BS2000`, `ISO2002`,
+    `FLAGAS"S"` with `FLAG"BS2000"` and `SWITCH-TYPE"3"` or `"2"`; `"SAA1"` and `"SAA2"` by `COMS85`,
+    `FLAGCD"W"`, `NESTCALL`, `NOCOBOLDIR` and `ODOOSVS` (and `"SAA1"` by `NOANS85`). `NESTCALL`, `NOCOBOLDIR` and
+    `SWITCH-TYPE"2"` are refused without a reason, and were not looked into, as each comes only with directives
+    which are refused for one (`ODOOSVS`, `BS2000`).
 - `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
   of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
   leaves out. `FDCLEAR"2"`, which clears the area after

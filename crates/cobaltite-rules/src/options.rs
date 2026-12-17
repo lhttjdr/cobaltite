@@ -2937,6 +2937,60 @@ mod tests {
         }
     }
 
+    /// A dialect is taken only when every directive of its page is (HRCDRHCDIR2P): these are all the
+    /// directives which keep each refused, set one after the other as the page has them (HRCDRHCDIRB0 to BC,
+    /// GUID-890698BF for DOSVS; cyadir of Server Express 2.0 for SAA1 and SAA2). Why each is refused is in
+    /// compatibility.md. ACU, ANS85 and MF have none.
+    #[test]
+    fn micro_focus_dialects_and_what_keeps_them_refused() {
+        let mainframe = ["COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
+        let osvs = ["NOANS85", "ARITHMETIC\"OSVS\"", "COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "ODOOSVS", "OUTDD\"SYSOUT 121 R\""];
+        let vsc2 = ["NOANS85", "COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
+        let mvs = ["COBFSTATCONV", "FLAGAS\"S\"", "NOFLAGSTD", "HOSTFD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\"", "PERFORMTYPE\"MVS\""];
+        let bs2000 = |switches: &'static str| vec!["NOANS85", "BS2000", "FLAGAS\"S\"", "NOFLAGSTD", "ISO2002", switches];
+        let saa = ["NOCOBOLDIR", "COMS85", "FLAGCD\"W\"", "NESTCALL", "ODOOSVS"];
+        let wanted: &[(&str, Vec<&str>)] = &[
+            ("ANS85", vec![]),
+            ("BS2000-OFFLOAD", bs2000("SWITCHTYPE\"2\"")),
+            ("ISO2002", vec!["NOANS85", "ISO2002"]),
+            ("MF", vec![]),
+            ("ACU", vec![]),
+            ("OSVS", osvs.to_vec()),
+            ("DOSVS", osvs.to_vec()),
+            ("VSC21", vsc2.to_vec()),
+            ("VSC22", vsc2.to_vec()),
+            ("VSC23", mainframe.to_vec()),
+            ("VSC24", mainframe.to_vec()),
+            ("COBOL370", mainframe.to_vec()),
+            ("COBOL371", mainframe.to_vec()),
+            ("COBOL372", mainframe.to_vec()),
+            ("ENTCOBOL", mainframe.to_vec()),
+            ("MVS", mvs.to_vec()),
+            ("OS390", mainframe.to_vec()),
+            ("BS2000", bs2000("SWITCHTYPE\"3\"")),
+            ("SAA1", [&["NOANS85"][..], &saa].concat()),
+            ("SAA2", saa.to_vec()),
+        ];
+        assert_eq!(wanted.iter().map(|(d, _)| *d).collect::<Vec<_>>(), MF_DIALECTS.iter().map(|(d, _)| *d).collect::<Vec<_>>());
+        for ((dialect, directives), (_, refused)) in MF_DIALECTS.iter().zip(wanted) {
+            let (mut parts, mut part, mut quoted) = (Vec::new(), String::new(), false);
+            for c in directives.chars() {
+                quoted ^= c == '"';
+                if c.is_whitespace() && !quoted {
+                    parts.extend((!part.is_empty()).then(|| std::mem::take(&mut part)));
+                } else {
+                    part.push(c);
+                }
+            }
+            parts.extend((!part.is_empty()).then_some(part));
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+            let found: Vec<String> = parts.into_iter().filter(|p| !s.apply(&Line::Set(p.clone()), Place::BeforeAll).is_empty()).collect();
+            assert_eq!(found, *refused, "{dialect}");
+            let all = refusals(Dialect::MicroFocus, Line::Set(format!("DIALECT\"{dialect}\"")), Place::BeforeAll);
+            assert_eq!(all.is_empty(), refused.is_empty(), "{dialect}: {all:?}");
+        }
+    }
+
     #[test]
     fn micro_focus_ans85_directives() {
         let set = |text: &str| set(Dialect::MicroFocus, text);
