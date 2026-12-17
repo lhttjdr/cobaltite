@@ -1,0 +1,7 @@
+id: rm176c
+page: 176 SIGN Clause
+versions: 12
+place: screen
+template: 01 S1 PIC S9 USING ID1 {}.
+---
+[ SIGN [ IS ] ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ]

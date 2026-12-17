@@ -1,0 +1,41 @@
+# Chapter 3: Environment Division, RM/COBOL Language Reference Manual, second edition
+# id	page	title	kind	versions	why
+rm58a	58	Environment Division Structure	syntax	12
+rm59a	59	Environment Division Structure, continued	syntax	12
+rm60a	60	Environment Division Structure, continued	syntax	12
+rm61a	61	SOURCE-COMPUTER Paragraph	syntax	12
+rm62a	62	OBJECT-COMPUTER Paragraph	syntax	12
+rm63a	63	SPECIAL-NAMES Paragraph	syntax	12
+rm64a	64	SPECIAL-NAMES Paragraph, continued	syntax	12
+rm64b	64	ALPHABET Clause	syntax	12
+rm67a	67	ALPHABET Clause, literals	syntax	12
+rm68a	68	CLASS Clause	syntax	12
+rm69a	69	CONSOLE IS CRT Clause	syntax	12
+rm69b	69	CRT STATUS Clause	syntax	12
+rm70a	70	CURRENCY SIGN Clause	syntax	12
+rm70b	70	CURSOR Clause	syntax	12
+rm71a	71	DECIMAL-POINT Clause	syntax	12
+rm71b	71	Mnemonic-Name Clause	syntax	12
+rm72a	72	NUMERIC SIGN Clause	syntax	12
+rm73a	73	SYMBOLIC CHARACTERS Clause	syntax	12
+rm74a	74	Input-Output Section	syntax	12
+rm75a	75	File Control Entry	syntax	12
+rm76a	76	File Control Entry, continued	syntax	12
+rm76b	76	SELECT Clause	syntax	12
+rm77a	77	ACCESS MODE Clause	syntax	12
+rm79a	79	ASSIGN Clause	syntax	12
+rm80a	80	CODE-SET Clause	syntax	12
+rm81a	81	COLLATING SEQUENCE Clause	syntax	12
+rm81b	81	FILE STATUS Clause	syntax	12
+rm82a	82	LOCK MODE Clause	syntax	12
+rm83a	83	ORGANIZATION Clause	syntax	12
+rm84a	84	PADDING CHARACTER Clause	syntax	12
+rm84b	84	RECORD DELIMITER Clause	syntax	12
+rm85a	85	RECORD KEY Clause	syntax	12
+rm85b	85	ALTERNATE RECORD KEY Clause	syntax	12
+rm87a	87	RESERVE Clause	syntax	12
+rm87b	87	Sort-Merge File Control Entry	syntax	12
+rm88a	88	I-O-CONTROL Paragraph	syntax	12
+rm89a	89	RERUN Clause	syntax	12
+rm90a	90	SAME Clause	syntax	12
+rm91a	91	MULTIPLE FILE TAPE Clause	syntax	12

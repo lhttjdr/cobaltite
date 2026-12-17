@@ -1,0 +1,7 @@
+id: rm137a
+page: 137 SIGN Clause
+versions: 12
+place: working-storage
+template: 01 DN0 PIC S9 {}.
+---
+[ SIGN [ IS ] ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ]

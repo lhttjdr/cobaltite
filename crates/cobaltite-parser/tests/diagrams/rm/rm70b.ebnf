@@ -1,0 +1,7 @@
+id: rm70b
+page: 70 CURSOR Clause
+versions: 12
+place: special-names
+template: {}.
+---
+CURSOR [ IS ] data-name-1

@@ -1,0 +1,7 @@
+id: rm87b
+page: 87 Sort-Merge File Control Entry
+versions: 12
+place: file-control
+name: device-name-1 | SORT-WORK
+---
+SELECT file-name-1 ASSIGN [ TO ] { { data-name-1 | literal-1 } | { SORT | SORT-MERGE | MERGE | device-name-1 } [ data-name-1 | literal-1 ] } "."

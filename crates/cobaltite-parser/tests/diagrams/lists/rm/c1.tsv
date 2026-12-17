@@ -1,0 +1,29 @@
+# Chapter 1: Language Structure, RM/COBOL Language Reference Manual, second edition
+# id	page	title	kind	versions	why
+rm14a	14	ADDRESS special register	syntax	12
+rm14b	14	COUNT special register	syntax	12
+rm14c	14	COUNT-MAX special register	syntax	12
+rm14d	14	COUNT-MIN special register	syntax	12
+rm15a	15	HIGHEST-VALUE special register	syntax	12
+rm16a	16	INITIAL-VALUE special register	syntax	12
+rm17a	17	LENGTH special register	syntax	12
+rm17b	17	LINAGE-COUNTER special register	syntax	12
+rm17c	17	LOWEST-VALUE special register	syntax	12
+rm19a	19	MAX-VALUE special register	syntax	12
+rm20a	20	MIN-VALUE special register	syntax	12
+rm21a	21	PROCEDURE-NAME special register	syntax	12
+rm21b	21	PROGRAM-ID special register	syntax	12
+rm21c	21	RETURN-CODE special register	syntax	12
+rm22a	22	WHEN-COMPILED special register	syntax	12
+rm26a	26	figurative constant ALL literal	syntax	12
+rm26b	26	figurative constant of a symbolic character	syntax	12
+rm28f1	28	Figure 1: Source Format	not-syntax	12	p. 28, a picture of the areas of a source line, not syntax
+rm29f2	29	Figure 2: Example of Traditional Source Format	not-syntax	12	p. 29, an example of source lines, not syntax
+rm36a	36	Source Program General Format	syntax	12
+rm43a	43	End Program Header	syntax	12
+rm44a	44	COPY Statement	syntax	12
+rm48a	48	REPLACE Statement, format 1	syntax	12
+rm48b	48	REPLACE Statement, format 2	syntax	12
+rm50a	50	IMP MARGIN-R directive	syntax	12
+rm51a	51	LISTING directive	syntax	12
+rm51b	51	PAGE directive	syntax	12

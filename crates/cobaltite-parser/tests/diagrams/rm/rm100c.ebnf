@@ -1,0 +1,6 @@
+id: rm100c
+page: 100 LABEL RECORDS Clause
+versions: 12
+place: file-description
+---
+LABEL { RECORD [ IS ] | RECORDS [ ARE ] } { STANDARD | OMITTED }

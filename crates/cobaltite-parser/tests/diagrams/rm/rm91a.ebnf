@@ -1,0 +1,17 @@
+id: rm91a
+page: 91 MULTIPLE FILE TAPE Clause
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN5 ASSIGN TO "F5".
+template: I-O-CONTROL.
+template: {}.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+---
+MULTIPLE FILE [ TAPE ] [ CONTAINS ] { file-name-5 [ POSITION [ IS ] integer-3 ] } ...

@@ -1,0 +1,7 @@
+id: rm101a
+page: 101 LINAGE Clause
+versions: 12
+place: file-description
+---
+LINAGE [ IS ] { data-name-4 | integer-7 } [ LINES ] [ [ WITH ] FOOTING [ AT ] { data-name-5 | integer-8 } ]
+[ [ LINES ] [ AT ] TOP { data-name-6 | integer-9 } ] [ [ LINES ] [ AT ] BOTTOM { data-name-7 | integer-10 } ]

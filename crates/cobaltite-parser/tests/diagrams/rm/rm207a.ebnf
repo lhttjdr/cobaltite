@@ -1,0 +1,10 @@
+id: rm207a
+page: 207 Relation Condition: relational-operator
+versions: 12
+place: procedure
+template: IF ID1 {} ID2 CONTINUE END-IF.
+---
+{ [ IS ] [ NOT ] GREATER [ THAN ] | [ IS ] [ NOT ] ">" | [ IS ] [ NOT ] LESS [ THAN ] | [ IS ] [ NOT ] "<"
+| [ IS ] [ NOT ] EQUAL [ TO ] | [ IS ] [ NOT ] "="
+| [ IS ] GREATER [ THAN ] OR EQUAL [ TO ] | [ IS ] ">=" | [ IS ] LESS [ THAN ] OR EQUAL [ TO ] | [ IS ] "<="
+| [ IS ] [ NOT ] LIKE [ {| TRIMMED [ RIGHT | LEFT ] | { CASE-INSENSITIVE | CASE-SENSITIVE } |} ] }

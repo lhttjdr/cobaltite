@@ -1,0 +1,7 @@
+id: rm82a
+page: 82 LOCK MODE Clause
+versions: 12
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {}.
+---
+LOCK [ MODE ] [ IS ] { { MANUAL | AUTOMATIC } [ [ WITH ] LOCK ON [ MULTIPLE ] { RECORD | RECORDS } ] | EXCLUSIVE }

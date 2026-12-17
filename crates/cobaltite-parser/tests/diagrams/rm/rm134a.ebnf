@@ -1,0 +1,9 @@
+id: rm134a
+page: 134 REDEFINES Clause
+versions: 12
+place: working-storage
+template: 01 G0. 05 DN2 PIC X.
+template: {} PIC X.
+note: p. 134: level-number-1 and data-name-1 or FILLER are shown for clarity, and are not part of the clause.
+---
+level-number-1 [ data-name-1 | FILLER ] [ REDEFINES data-name-2 ]

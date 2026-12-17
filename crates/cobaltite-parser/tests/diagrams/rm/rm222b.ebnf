@@ -1,0 +1,7 @@
+id: rm222b
+page: 222 Abbreviated Combined Relation Conditions
+versions: 12
+place: procedure
+template: IF {} CONTINUE END-IF.
+---
+relation-condition-1 { { AND | OR } [ NOT ] [ relational-operator ] object-1 } ...

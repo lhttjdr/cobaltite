@@ -87,6 +87,21 @@ const FUJITSU: Book = Book {
     label: false,
 };
 
+/// The Language Reference Manual of RM/COBOL 12, second edition, in `reference/rm-cobol`. The
+/// supplement of 12.14 and the XML Extensions User's Guide of 12.20 there have no syntax diagram
+/// (docs/compatibility-notes.md), so their versions are not in the specs.
+const RM_COBOL: Book = Book {
+    title: "RM/COBOL",
+    dir: "rm",
+    lists: "lists/rm",
+    versions: &[("12", "RM")],
+    flags: &[],
+    // The general formats of the Language Reference Manual (lists/rm).
+    all: 166,
+    older: &[],
+    label: false,
+};
+
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
 /// (`LANGLEVEL`, HRCDRHCDIR4E of 11.0; the dialect of the grammar has levels up to 22, and
 /// takes the later ones as `MF`).
@@ -1420,6 +1435,11 @@ fn diagrams_of_ibm() {
 #[test]
 fn diagrams_of_fujitsu() {
     check(&FUJITSU);
+}
+
+#[test]
+fn diagrams_of_rm() {
+    check(&RM_COBOL);
 }
 
 /// Checks the specs of the book, and prints how many of its diagrams are transcribed.

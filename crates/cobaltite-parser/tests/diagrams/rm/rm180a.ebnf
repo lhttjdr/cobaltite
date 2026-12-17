@@ -1,0 +1,9 @@
+id: rm180a
+page: 180 Qualification, Format 1: Data-Names, Index-Names and Condition-Names
+versions: 12
+place: procedure
+template: DISPLAY {}.
+name: cd-name-1 | CD1
+---
+{ data-name-1 | index-name-1 | condition-name-1 }
+{ { { IN | OF } data-name-2 } ... [ { IN | OF } { file-name-1 | cd-name-1 } ] | { IN | OF } { file-name-1 | cd-name-1 } }

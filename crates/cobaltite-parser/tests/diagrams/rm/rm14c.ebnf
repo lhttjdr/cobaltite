@@ -1,0 +1,7 @@
+id: rm14c
+page: 14 COUNT-MAX special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+COUNT-MAX [ IN | OF ] data-name-1

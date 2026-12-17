@@ -1,0 +1,7 @@
+id: rm67a
+page: 67 ALPHABET Clause, literals
+versions: 12
+place: special-names
+template: {}.
+---
+[ ALPHABET ] alphabet-name-1 [ IS ] { literal-1 [ { THROUGH | THRU } literal-2 ] [ ALSO literal-3 [ { THROUGH | THRU } literal-4 ] ] ... } ...

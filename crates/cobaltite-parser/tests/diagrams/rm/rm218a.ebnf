@@ -1,0 +1,8 @@
+id: rm218a
+page: 218 Class Condition
+versions: 12
+place: procedure
+template: IF {} CONTINUE END-IF.
+also: special-names | CLASS CLS1 IS "A" THRU "Z".
+---
+identifier-1 [ IS ] [ NOT ] { NUMERIC | ALPHABETIC | ALPHABETIC-LOWER | ALPHABETIC-UPPER | class-name-1 }

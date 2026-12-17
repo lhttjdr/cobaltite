@@ -1,0 +1,9 @@
+id: rm26b
+page: 26 figurative constant of a symbolic character
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+also: special-names | SYMBOLIC CHARACTERS SC1 IS 66.
+name: symbolic-character-1 | SC1
+---
+[ ALL ] symbolic-character-1

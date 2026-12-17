@@ -1,0 +1,24 @@
+id: rm75a
+page: 75 File Control Entry
+versions: 12
+image: 12 | rm76a
+place: file-control
+name: device-name-1 | DISK
+name: delimiter-name-1 | LINE-SEQUENTIAL
+name: split-key-name-1 | SK1
+name: split-key-name-2 | SK2
+note: continued on p. 76.
+---
+SELECT [ [ NOT ] OPTIONAL ] file-name-1
+ASSIGN [ TO ] { { data-name-1 | literal-1 } | { DISPLAY | INPUT | OUTPUT | INPUT-OUTPUT | RANDOM | TAPE | device-name-1 } [ data-name-1 | literal-1 ] }
+[ RESERVE { integer-1 | NO } [ ALTERNATE ] [ AREA | AREAS ] ]
+[ [ ORGANIZATION [ IS ] ] { [ BINARY | LINE ] SEQUENTIAL | RELATIVE | INDEXED } ]
+[ PADDING [ CHARACTER ] [ IS ] { data-name-2 | literal-2 } ]
+[ RECORD DELIMITER [ IS ] { STANDARD-1 | delimiter-name-1 } ]
+[ ACCESS [ MODE ] [ IS ] { SEQUENTIAL | RANDOM | DYNAMIC } [ RELATIVE [ KEY ] [ IS ] data-name-3 ] ]
+[ LOCK [ MODE ] [ IS ] { { MANUAL | AUTOMATIC } [ [ WITH ] LOCK ON [ MULTIPLE ] { RECORD | RECORDS } ] | EXCLUSIVE } ]
+[ CODE-SET [ IS ] alphabet-name-1 ]
+[ [ COLLATING ] SEQUENCE [ IS ] alphabet-name-2 ]
+[ RECORD [ KEY ] [ IS ] { data-name-4 | split-key-name-1 "=" { data-name-5 } ... } [ [ WITH ] DUPLICATES ] ]
+[ ALTERNATE RECORD [ KEY ] [ IS ] { data-name-6 | split-key-name-2 "=" { data-name-7 } ... } [ [ WITH ] DUPLICATES ] ] ...
+[ [ FILE ] STATUS [ IS ] data-name-8 ] "."

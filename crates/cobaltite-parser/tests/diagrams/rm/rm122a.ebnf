@@ -1,0 +1,7 @@
+id: rm122a
+page: 122 PICTURE Clause
+versions: 12
+place: working-storage
+template: 01 DN0 {}.
+---
+{ PICTURE | PIC } [ IS ] character-string-1

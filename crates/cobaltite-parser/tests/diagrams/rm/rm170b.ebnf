@@ -1,0 +1,7 @@
+id: rm170b
+page: 170 BLINK Clause
+versions: 12
+place: screen
+template: 01 S1 VALUE "A" {}.
+---
+BLINK
