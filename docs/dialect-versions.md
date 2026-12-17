@@ -123,8 +123,11 @@ Dialects without versions, and what `reference/` has for them (2026-12):
   `COUNT-LEADING`, `COUNT-TRAILING` and `TRIM` of a character (10.2). Cobaltite has none of
   these yet, so there is nothing for versions to tell apart.
 - RM/COBOL: the Language Reference of 12 and the supplement of 12.14, whose compiler entries
-  from 12.01 to 12.14 are fixes and change no syntax: 12 is one version here. Manuals of
-  earlier versions are not in `reference/`.
+  from 12.01 to 12.14 are fixes and change no syntax: 12 is one version here. Since 2026-12-18
+  `reference/` also has the manuals of earlier versions: the Language Reference, Syntax Summary
+  and User's Guide of 7.5 and 8.0, those of the first edition for 9, the readme of 10.01 for 10,
+  Supplement A for 11, the User's Guide of 12 and the supplements of 12.07 to 12.13. The
+  diagrams are not marked by version yet.
 - Hitachi COBOL2002: three editions of the 拡張仕様編 (3021-3-605-40, -50, -60, for 04-00 to
   04-70) and 3020-3-D45-Q0 (01-00 to 03-05) have a history of changes, but `pdftotext` here lacks
   the Japanese CMaps (poppler-data), so only the Latin words of it come out: `STRING`,
