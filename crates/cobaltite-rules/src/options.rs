@@ -800,6 +800,10 @@ impl Settings {
                 for option in options {
                     o.take(option);
                 }
+                if o.allow_null_char && o.picx_binding_not_default {
+                    let why = "as ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT (GUID-B62C5427)";
+                    return Err(refused(&format!("the option {}", s.text), why));
+                }
             }
             Effect::AcceptRefresh(refreshes) => self.accept_refresh = refreshes,
             Effect::Flag(flag) => {
@@ -1315,11 +1319,14 @@ pub struct OpenEsqlOptions {
     /// CURSORCASE: the names of cursors are told apart by case; NOCURSORCASE, the default, does not
     /// (HRDBRHSQLO0F).
     pub cursor_case: bool,
+    /// PICXBINDING other than DEFAULT (GUID-B62C5427): it only changes the spaces at the end of what a PIC X
+    /// host variable sends, which the answers do not tell apart, but ALLOWNULLCHAR goes only with DEFAULT.
+    pub picx_binding_not_default: bool,
 }
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false }
     }
 }
 
@@ -1333,6 +1340,7 @@ pub enum SqlOption {
     CheckDupCursor(bool),
     AllowNullChar(bool),
     CursorCase(bool),
+    PicxBindingNotDefault(bool),
     /// One which changes nothing here.
     None,
 }
@@ -1347,6 +1355,7 @@ impl OpenEsqlOptions {
             SqlOption::CheckDupCursor(checks) => self.check_dup_cursor = checks,
             SqlOption::AllowNullChar(allows) => self.allow_null_char = allows,
             SqlOption::CursorCase(cased) => self.cursor_case = cased,
+            SqlOption::PicxBindingNotDefault(is) => self.picx_binding_not_default = is,
             SqlOption::None => {}
         }
     }
@@ -1380,6 +1389,28 @@ fn open_esql(s: &Setting) -> Effect {
             ("NOALLOWNULLCHAR", None) => SqlOption::AllowNullChar(false),
             ("CURSORCASE", None) => SqlOption::CursorCase(true),
             ("NOCURSORCASE", None) => SqlOption::CursorCase(false),
+            // What a PIC X host variable sends differs only in the spaces at its end, and in an empty
+            // text or one space for one of only spaces, which the answers do not tell apart; that Oracle
+            // keeps an empty text as NULL is what the database does (GUID-B62C5427).
+            ("PICXBINDING", Some("DEFAULT")) => SqlOption::PicxBindingNotDefault(false),
+            ("PICXBINDING", Some("PAD" | "TRIM" | "TRIMALL" | "FIXED" | "VARIABLE")) => SqlOption::PicxBindingNotDefault(true),
+            // TARGETDB only keeps or removes a FOR READ ONLY which OpenESQL itself adds, and is not in the
+            // text which the answers are for (HRDBRHSQLO12).
+            ("TARGETDB", Some("MSSQLSERVER" | "ORACLE" | "INFORMIX" | "SYBASE" | "DB2" | "ORACLE7" | "POSTGRESQL")) => SqlOption::None,
+            ("NOTARGETDB", None) => SqlOption::None,
+            // The decimal point of the text which a number becomes for ODBC: the answers compare numbers by
+            // their values (HRDBRHSQLO0I).
+            ("DECDEL", Some("PERIOD" | "COMMA" | "LOCAL")) | ("NODECDEL", None) => SqlOption::None,
+            // It only keeps the precompiler from taking an SQLDA as a host variable; the items of an SQLDA are
+            // read as they are declared, COMP-5 or COMP (GUID-80529280).
+            ("USER-SQLDA", Some("NONE" | "ANSI" | "MAINFRAME")) => SqlOption::None,
+            ("NONIST", None) | ("NOODBCV3", None) => SqlOption::None,
+            ("NIST", None) => {
+                return Refused("with NIST, as its page (HRDBRHSQLO0R) tells only that OpenESQL then keeps to the NIST interpretation of ANSI 92 entry level, as does Server Express 4.0 SP2, and a search (2026-12-17) found no more in the pages of Visual COBOL 2.3 to 5.0")
+            }
+            ("ODBCV3", None) => {
+                return Refused("with ODBCV3, as its page (HRDBRHSQLO0U) tells that SQLCODE and SQLSTATE may then differ, but not which: OpenESQL itself gives 02000, 21000 and 24000, and the page of ANSI92ENTRY (HRDBRHSQLO05) has ODBCV3 change one 24000 to 07005")
+            }
             // NOAUTOCOMMIT is the default (HRDBRHSQLO06).
             ("NOAUTOCOMMIT", None) => SqlOption::None,
             ("STMTCACHE" | "PREFETCH" | "CONNECTIONPOOL" | "ODBCTRACE" | "TRACELEVEL" | "DB" | "PASS", Some(_)) => SqlOption::None,

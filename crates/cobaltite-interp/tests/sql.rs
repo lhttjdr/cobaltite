@@ -3015,6 +3015,47 @@ fn cursorcase_of_open_esql() {
     assert!(errors.iter().any(|e| e.contains("there is no DECLARE for the cursor C1")), "{errors:?}");
 }
 
+/// Options of OpenESQL which change nothing that the answers tell apart, and those refused as their pages
+/// do not tell what they change.
+/// - PICXBINDING (GUID-B62C5427): only the spaces at the end of what a PIC X host variable sends, or an empty
+///   text for one of only spaces with TRIMALL, which Oracle keeps as NULL as a database does; ALLOWNULLCHAR
+///   goes only with DEFAULT.
+/// - TARGETDB (HRDBRHSQLO12): only a FOR READ ONLY which OpenESQL itself adds.
+/// - DECDEL (HRDBRHSQLO0I): the decimal point of the text of a number for ODBC.
+/// - USER-SQLDA (GUID-80529280): only whether the precompiler takes an SQLDA for a host variable.
+/// - NIST (HRDBRHSQLO0R) and ODBCV3 (HRDBRHSQLO0U, HRDBRHSQLO05) are refused.
+#[test]
+fn options_of_open_esql_which_change_nothing_here() {
+    let toml = answer("INSERT INTO T VALUES (:NAME)", "with = { NAME = \"\" }\nsqlcode = 0");
+    let procedure = "MOVE SPACES TO NAME. SQL{INSERT INTO T VALUES (:NAME)} DISPLAY SQLCODE.";
+    for directive in [
+        "SQL",
+        "SQL(PICXBINDING=TRIMALL TARGETDB=ORACLE)",
+        "SQL(PICXBINDING=PAD)",
+        "SQL(PICXBINDING=FIXED TARGETDB=DB2)",
+        "SQL(PICXBINDING=TRIM PICXBINDING=VARIABLE NOTARGETDB)",
+        "SQL(PICXBINDING=DEFAULT ALLOWNULLCHAR)",
+        "SQL(DECDEL=COMMA)",
+        "SQL(NODECDEL DECDEL=LOCAL DECDEL=PERIOD)",
+        "SQL(USER-SQLDA=MAINFRAME)",
+        "SQL(USER-SQLDA=ANSI USER-SQLDA=NONE NONIST NOODBCV3)",
+    ] {
+        assert_eq!(with_sql_directive(directive, &toml, procedure), ("+0000000000\n".into(), Ok(0)), "{directive}");
+    }
+    for (directive, why) in [
+        ("SQL(NIST)", "NIST interpretation of ANSI 92 entry level"),
+        ("SQL(ODBCV3)", "may then differ, but not which"),
+        ("SQL(ALLOWNULLCHAR PICXBINDING=PAD)", "ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT"),
+        ("SQL(PICXBINDING=VARIABLE ALLOWNULLCHAR)", "ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT"),
+    ] {
+        let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
+        MICRO_FOCUS.with(|m| m.set(false));
+        assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
+    }
+}
+
 /// NOALLOWNULLCHAR, the default, sends a PIC X host variable up to its first NUL; ALLOWNULLCHAR sends it
 /// whole (HRDBRHSQLO04 of Visual COBOL 11.0).
 #[test]

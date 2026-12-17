@@ -755,8 +755,18 @@ whole (HRDBRHSQLO04); with `CURSORCASE` the names of cursors are told apart by c
 written, and without it they are not (HRDBRHSQLO0F). These
 change nothing here: `DBMAN=ODBC`, `NOAUTOCOMMIT`, `STMTCACHE`, `PREFETCH`, `CONNECTIONPOOL`, `THREAD` (there is one
 thread), the traces (`CTRACE`, `HSFTRACE`, `ODBCTRACE`, `TRACELEVEL`), and what is only for compiling (`CHECK`,
-`FIPSFLAG`, `DB`, `PASS`). `DBMAN=JDBC` is refused, as it is for JVM COBOL, `AUTOCOMMIT`, as its page does not tell
-whether the commit after each statement closes the cursors, and the other options, as they are not done yet.
+`FIPSFLAG`, `DB`, `PASS`, and `USER-SQLDA`, which only keeps the precompiler from taking an SQLDA for a host
+variable, GUID-80529280); `PICXBINDING`, as it only changes the spaces at the end of what a `PIC X` host variable
+sends, or sends an empty text for one of only spaces, which the answers do not tell apart (that Oracle keeps that as
+NULL is what the database does), but with `ALLOWNULLCHAR` only `PICXBINDING=DEFAULT` is taken (GUID-B62C5427);
+`TARGETDB`, which only keeps or removes a `FOR READ ONLY` which OpenESQL adds itself (HRDBRHSQLO12); and `DECDEL`,
+the decimal point of the text of a number for ODBC, as the answers compare numbers by value (HRDBRHSQLO0I).
+`DBMAN=JDBC` is refused, as it is for JVM COBOL; `AUTOCOMMIT`, as its page does not tell whether the commit after
+each statement closes the cursors; `NIST`, as its page tells only that it keeps to the NIST interpretation of ANSI 92
+entry level (HRDBRHSQLO0R; so does Server Express 4.0 SP2, and a search on 2026-12-17 found no more in the pages of
+Visual COBOL 2.3 to 5.0); `ODBCV3`, as its page tells that SQLCODE and SQLSTATE may differ but not which, while
+OpenESQL itself gives `02000`, `21000` and `24000`, and the page of `ANSI92ENTRY` has `ODBCV3` change one `24000`
+to `07005` (HRDBRHSQLO0U, HRDBRHSQLO05); and the other options, as they are not done yet.
 Their answers are those of the table above:
 
 | Statement | What it needs |
