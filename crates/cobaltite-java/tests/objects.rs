@@ -46,6 +46,27 @@ fn nil() {
     check("oo-nil", fixture("oo-nil-mf"));
 }
 
+/// CharacterArray and ByteArray of the class library: the methods which make one (clchar1f,
+/// clchar1g, clchar0n, clchar1i, clchar1d), those which give back characters, sizes and indexes
+/// (clchar0p, clchar1a, clbyar12, clbyar02), compare (clchar0l, clchar0m) and change one
+/// (clchar19, clbyar0b, clchar12, clchar18, clchar0u), and "ofReferences" of ByteArray, which
+/// raises an exception (clbyar14). "asArrayOfSubStrings" (clbyar1a) gives an Array, which Java
+/// does not have yet.
+#[test]
+fn characters() {
+    let array = "    INVOKE S \"asArrayOfSubStrings\" RETURNING A\n    INVOKE A \"size\" RETURNING L\n    DISPLAY L\n";
+    let source = fixture("oo-characters-mf");
+    assert!(source.contains(array));
+    check("oo-characters", source.replace(array, ""));
+}
+
+/// "className" (clbase06) and "description" (clbase0j) of Base, "Name" (clbeha0i), "respondsTo"
+/// (clbeha0m) and "basicnew" (clbeha05) of Behavior, which give and take CharacterArrays.
+#[test]
+fn names() {
+    check("oo-names", fixture("oo-names-mf"));
+}
+
 const ZOO: &str = "       IDENTIFICATION DIVISION.
        PROGRAM-ID. ZOO.
        ENVIRONMENT DIVISION.
@@ -188,10 +209,11 @@ fn refusals() {
     let group = shared_data("       01 W.\n         05 W1 PIC 9.", "ADD 1 TO W1");
     let errors = refused(&group);
     assert!(errors.iter().any(|e| e.contains("W, a group in the WORKING-STORAGE of a method, which all its invocations share")), "{errors:?}");
-    let library = ZOO.replace("INVOKE A \"speak\"", "INVOKE CharacterArray \"new\" RETURNING A")
-        .replace("Dog IS CLASS \"dog\".\n       DATA", "Dog IS CLASS \"dog\"\n           CharacterArray IS CLASS \"chararry\".\n       DATA");
+    // Of the class library only CharacterArray and ByteArray are translated: Dictionary (cldict00) is not.
+    let library = ZOO.replace("INVOKE A \"speak\"", "INVOKE Dictionary \"new\" RETURNING A")
+        .replace("Dog IS CLASS \"dog\".\n       DATA", "Dog IS CLASS \"dog\"\n           Dictionary IS CLASS \"dictinry\".\n       DATA");
     let errors = refused(&library);
-    assert!(errors.iter().any(|e| e.contains("INVOKE of chararry, a class of the class library")), "{errors:?}");
+    assert!(errors.iter().any(|e| e.contains("INVOKE of dictinry, a class of the class library")), "{errors:?}");
 }
 
 const FACTORIAL: &str = "       IDENTIFICATION DIVISION.
