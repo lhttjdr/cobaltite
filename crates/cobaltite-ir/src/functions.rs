@@ -135,10 +135,14 @@ const OF_MF: &[(u8, &[&str])] = &[
         ],
     ),
     // Net Express 3.0 and 3.1 (level 11), 4.0 (12) and Server Express 2.0 have these too, 56 in all, and
-    // so have Visual COBOL and Enterprise Developer 2.1 and 2.2 (16), 2.2 Update 1 (17), 2.2 Update 2
-    // and 2.3 (18) (HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and ED23 on amc.rocketsoftware.co.jp),
-    // 3.0 and 4.0 (19). The books of levels 13 to 15 (Net Express 5.1 WS2 to 6.0, Visual COBOL R1) are
-    // not here; with the same functions before and after them, they are taken to have these too.
+    // so have Net Express 5.0, 5.0 WS3 and 5.1 WS1 and Server Express 5.1 (12; the entries "... Function"
+    // of their contents, lhtocc.htm and lrtocc.htm), Visual COBOL and Enterprise Developer 2.1 and 2.2
+    // (16), 2.2 Update 1 (17), 2.2 Update 2 and 2.3 (18) (HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and
+    // ED23 on amc.rocketsoftware.co.jp), 3.0 and 4.0 (19). The books of levels 13 to 15 (Net Express
+    // 5.1 WS2 to 6.0 SP1, Visual COBOL R1) are not here: of Net Express 6.0 only the first page of the
+    // chapter (lhpdf790.htm) is, without the list, and on 2026-12-18 its pages on microfocus.com were
+    // gone (404) and the Wayback Machine was offline. With the same functions before and after them,
+    // they are taken to have these too.
     (11, &["DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "YEAR-TO-YYYY"]),
     // Visual COBOL and Enterprise Developer 5.0.
     (20, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
@@ -151,7 +155,10 @@ const OF_MF: &[(u8, &[&str])] = &[
             "NUMVAL-F", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "TRIM",
         ],
     ),
-    // 8.0 to 11.0. CONTENT-OF is only in the books of 9.0.
+    // 8.0 to 11.0, and Visual COBOL 12.0, of level 24 ("11.0 or later", LANGLEVEL of its Directives),
+    // whose 87 functions (the topics "The ... Function" of "Definitions of Functions") are those of
+    // the levels up to this one. CONTENT-OF is in the books of 9.0 and 12.0, not in those of 10.0 and
+    // 11.0.
     (
         22,
         &[

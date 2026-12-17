@@ -1021,7 +1021,9 @@ fn functions_of_versions_of_ibm() {
 /// The functions of Micro Focus by the level of MFLEVEL, from its Language References: TRIM came
 /// with Visual COBOL 6.0 (level 21), COMBINED-DATETIME with 8.0 (22), ULENGTH with 5.0 (20); Net
 /// Express 3.0 (11) and Visual COBOL 2.1 (16) to 2.3 (18) (HRLHLHPDF795 of ED21 to ED23) have the
-/// functions of Visual COBOL 3.0, and Object COBOL 4.1 (10) those but
+/// functions of Visual COBOL 3.0, and so has Net Express 5.1 (12; the entries "... Function" of
+/// lhtocc.htm); Visual COBOL 12.0 (24, "11.0 or later" by its LANGLEVEL) has those of 8.0 (the topics
+/// "The ... Function" of "Definitions of Functions"). Object COBOL 4.1 (10) has those but
 /// YEAR-TO-YYYY, DATE-TO-YYYYMMDD and DAY-TO-YYYYDDD. Microsoft COBOL 4.5 (level 7) and 5.0 (8)
 /// have the 42 of the 1989 Addendum (README.DOC of 4.5, "Intrinsic Functions"; the topic
 /// "Intrinsic Functions" of cobol1.hlp of 5.0), and FUNCTION is new with MF(7) (CBL-CMPT.DOC of
@@ -1055,12 +1057,18 @@ fn functions_of_levels_of_micro_focus() {
     let combined = "COMPUTE N = FUNCTION COMBINED-DATETIME(1 1) * 100000 DISPLAY N.";
     refused("MF:21", combined, "FUNCTION COMBINED-DATETIME, which Micro Focus level 21 does not have");
     runs("MF:22", combined, "+00100001\n");
+    runs("MF:24", combined, "+00100001\n");
+    runs("MF:24", trim, "[ab]\n");
+    refused("MF:24", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus level 24 does not have");
     refused("MF:19", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 19 does not have");
     runs("MF:11", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:10", trim, "not supported: FUNCTION TRIM, which Micro Focus level 10 does not have, as a function of the user");
     runs("MF:10", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:10", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99).", "FUNCTION YEAR-TO-YYYY, which Micro Focus level 10 does not have");
     runs("MF:11", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    runs("MF:NE5.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    refused("MF:NE5.1", trim, "FUNCTION TRIM, which Micro Focus level NE5.1 does not have");
+    refused("MF:12", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 12 does not have");
     runs("MF:2.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
     runs("MF:2.2U1", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:2.3", trim, "FUNCTION TRIM, which Micro Focus level 2.3 does not have");

@@ -733,11 +733,15 @@ have the same 56 functions (`lrpdf7.htm`, `HRLHLHPDF795`). 5.0 (level 20) adds `
 `INTEGER-OF-BOOLEAN`, which have pages but no line in the table; 7.0, of the same level, `TEST-DATE-YYYYMMDD`
 and `TEST-DAY-YYYYDDD`; 8.0 (22) `COMBINED-DATETIME`, the five `FORMATTED-` functions,
 `INTEGER-OF-FORMATTED-DATE`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `TEST-FORMATTED-DATETIME`
-and `UUID4`; 9.0 `CONTENT-OF`, which only its books have, not those of 10.0 and 11.0. A level has the
+and `UUID4`; 9.0 `CONTENT-OF`, which the books of 10.0 and 11.0 do not have, but those of 12.0 do. A level has the
 functions of all its products. Visual COBOL and Enterprise Developer 2.1 to 2.3 (levels 16 to 18) have the 56 too
-(HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and ED23 on amc.rocketsoftware.co.jp). Levels 13 to 15 (Net Express 5.1 WS2
+(HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and ED23 on amc.rocketsoftware.co.jp), and so have Net Express 5.0, 5.0 WS3
+and 5.1 WS1 and Server Express 5.1 (level 12; the entries "... Function" of their contents, `lhtocc.htm` and `lrtocc.htm`).
+Visual COBOL 12.0 is of level 24 ("11.0 or later", `LANGLEVEL` of its Directives), and its 87 functions (the topics "The
+... Function" of "Definitions of Functions") are those of 8.0, `CONTENT-OF` among them. Levels 13 to 15 (Net Express 5.1 WS2
 to 6.0 SP1, Visual COBOL R1, HRCDRHCDIR4E), whose books are not here, are taken to have the 56 of the levels before and
-after them. Object COBOL 4.1 (level
+after them: of Net Express 6.0 only the first page of the chapter is here (`lhpdf790.htm`), without the list, and on
+2026-12-18 its pages on microfocus.com were gone (404) and the Wayback Machine was offline. Object COBOL 4.1 (level
 10, its default) has 53 of the 56, all but `YEAR-TO-YYYY`, `DATE-TO-YYYYMMDD` and `DAY-TO-YYYYDDD` (section 11.9
 of `lrpdf7.htm`). Levels 7 and 8 have the 42 of the 1989 Addendum, the other 11 are refused: Microsoft COBOL 4.5
 (level 7, "MF(7)") supports them fully (README.DOC of its first disk, "Intrinsic Functions"), and the help of Microsoft
