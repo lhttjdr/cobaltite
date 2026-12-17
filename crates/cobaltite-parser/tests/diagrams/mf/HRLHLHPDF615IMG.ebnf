@@ -1,0 +1,23 @@
+id: HRLHLHPDF615IMG
+page: HRLHLHPDF601 手続き部の概要, 書き方 3 (インターフェイス オブジェクトまたはファクトリ)
+versions: 3.0-11.0
+image: 3.0 | lrpdf615
+image: 4.0 | lrpdf615
+place: source
+template: CLASS-ID. C1.
+template: FACTORY.
+template: {}
+template: END FACTORY.
+template: END CLASS C1.
+icons: ISO2002 MF | the mark of HRLHLHPDF601 before format 3
+note: format 3 is for a factory, an object or an interface definition (HRLHLHPDF601); a factory is taken. The whole drawing is boxed ISO2002 MF.
+note: declarative-sentence is followed by a period here, not in HRLHLHPDF601IMG (format 1), where [ sentence ] follows it directly.
+note: declarative-sentence, sentence and method-definition are names that name_for does not have yet.
+---
+<ISO2002 MF: PROCEDURE DIVISION "."
+  [ DECLARATIVES "."
+    { section-name SECTION "."
+        declarative-sentence "."
+      [ sentence ] ... [ paragraph-name "." [ sentence ] ... ] ... } ...
+    END DECLARATIVES "." ]
+  [ { method-definition } ... ]>

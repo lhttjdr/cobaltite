@@ -5,7 +5,7 @@
 use cobaltite_runtime::cics::{CicsCommand, Command, Value, CONDITIONS};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, raised, wrong, Containers, Done, Executes, Spools, Storage, Store, Tasks, Terminal, Times, LONGEST};
+use super::{has, option, raised, wrong, Containers, Docs, Done, Executes, Spools, Storage, Store, Tasks, Terminal, Times, Webs, LONGEST};
 use crate::executing::Problem;
 use crate::{fits, words, Forced};
 
@@ -211,6 +211,11 @@ pub trait Commands: Executes {
             GetMain | FreeMain | Address => self.storage_command(c),
             Load | Release => self.loads(c),
             SpoolOpen | SpoolWrite | SpoolClose => self.spools(c),
+            DocumentCreate | DocumentInsert | DocumentSet | DocumentRetrieve | DocumentDelete => self.documents(c),
+            WebEndBrowseFormField | WebEndBrowseHttpHeader | WebEndBrowseQueryParm | WebExtract | WebParseUrl | WebReadFormField
+            | WebReadHttpHeader | WebReadQueryParm | WebReadNextFormField | WebReadNextHttpHeader | WebReadNextQueryParm | WebReceive
+            | WebRetrieve | WebSend | WebStartBrowseFormField | WebStartBrowseHttpHeader | WebStartBrowseQueryParm
+            | WebWriteHttpHeader => self.web(c),
             PutContainer => self.put_container(c),
             GetContainer => self.get_container(c),
             DeleteContainer => self.delete_container(c),

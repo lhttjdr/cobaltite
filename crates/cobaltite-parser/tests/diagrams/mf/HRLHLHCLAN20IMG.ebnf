@@ -1,0 +1,8 @@
+id: HRLHLHCLAN20IMG
+page: HRLHLHCLANU045F001 修飾, format 1
+versions: 3.0 4.0 5.0 6.0 7.0 8.0 10.0 11.0
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 DN2. 05 DN1 PIC X. 88 CN1 VALUE "A".
+---
+{ data-name-1 | condition-name-1 } { [ { { IN | OF } data-name-2 } ... [ { IN | OF } file-name-1 ] ] | [ { IN | OF } file-name-1 ] }

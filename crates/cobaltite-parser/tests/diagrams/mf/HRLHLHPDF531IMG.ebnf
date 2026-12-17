@@ -1,6 +1,7 @@
 id: HRLHLHPDF531IMG
 page: HRLHLHPDF50U UNDERLINE 句
-versions: 5.0-11.0
+versions: 3.0 5.0-11.0
+image: 3.0 | lrpdf531
 place: screen
 template: 01 S1.
 template: 05 VALUE "A" {}.

@@ -1,0 +1,8 @@
+id: HRLHLHPDF608IMG
+page: HRLHLHPDF60H 字類条件
+versions: 5.0-11.0
+place: procedure
+template: IF {} DISPLAY "A".
+also: special-names | CLASS CLS1 IS "A" THRU "Z".
+---
+identifier-1 IS [ NOT ] { NUMERIC | ALPHABETIC | <ANS85: { ALPHABETIC-LOWER | ALPHABETIC-UPPER | class-name-1 }> }

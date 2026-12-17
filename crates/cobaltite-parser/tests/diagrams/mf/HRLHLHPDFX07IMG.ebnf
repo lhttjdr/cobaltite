@@ -1,6 +1,8 @@
 id: HRLHLHPDFX07IMG
 page: HRLHLHPDFX09 翻訳日付段落
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf107
+image: 4.0 | lrpdf107
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

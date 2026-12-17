@@ -29,7 +29,7 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 | `page` | the page in the Language Reference that has it, and its title |
 | `versions` | the versions whose image has these bytes, as `5.0-11.0` or `3.0 4.0`, or which an `image` line names |
 | `image` | `version \| image`: an image of an older version, named otherwise, which this file transcribes, as `3.0 \| lrpdf311`; in a file without `@` it is the same diagram redrawn, in a file `<id>@<versions>` the diagram of those versions. The row of the image in `lists/old.tsv` counts as done. There can be more than one. |
-| `place` | where in the program the sentence goes: `special-names`, `file-control`, `file-description` (clauses of `FD FN1`), `file-section`, `working-storage`, `local-storage`, `linkage`, `screen`, `procedure`; `data-division` takes the place of the whole data division |
+| `place` | where in the program the sentence goes: `special-names`, `file-control`, `file-description` (clauses of `FD FN1`), `file-section`, `working-storage`, `local-storage`, `linkage`, `screen`, `procedure`; `procedure-division` takes the place of its header; `data-division` takes the place of the whole data division |
 | `place: source` | the template is the whole source, in free format, with `{}` for the sentence and `{1}` for its first word (as in `END {1}.`); nothing is added but the line of `FLAG`, and `also` is not allowed |
 | `template` | the text around the sentence, with `{}` for it, as `01 X1 PIC X {}.`; the default is `{}` |
 | `also` | `place \| text`: more text in another place, for names which the sentence uses, as `special-names \| ALPHABET ALPHA1 IS STANDARD-1.` |
@@ -67,6 +67,7 @@ After `---`, the diagram, written the way it is drawn (HRLHLHNOTN):
 | `( a b )` | grouping, where the drawing has none but the text needs it |
 | `<ISO2002 MF: a>` | `a` in a box, with those icons at its edge |
 | `x <OSVS MF: ...>` | the ellipsis alone in a box: writing `x` a second time is what the icons have |
+| `a ~ b` | `a` and `b` with no space between them, for the parts of a literal: `N ~ quote ~ { character-1 } ... ~ quote` is `N"C1"`; `quote` and `apostrophe` are the characters |
 | `(* ... *)` | a comment, to the end of the line |
 
 A box drawn around a bracket means that the part was required in the standard of 1974 and
@@ -75,7 +76,8 @@ through the box. A box with brackets inside it, `<ICONS: [ ... ]>`, is an extens
 when it is written.
 
 The names which the test knows are in `name_for` of `tests/diagrams.rs`. Add a kind there when
-a diagram needs a new one.
+a diagram needs a new one. `new-line` is a line break, for `place: source` where a page says
+that what follows starts a new line; a sentence with one cannot be named in `known:`.
 
 ## Sentences
 
@@ -86,6 +88,9 @@ random numbers, so the sentences are always the same.
 
 A sentence that goes through a box is expected to be reported by each dialect of `FLAG` that
 has none of the box's icons. `FLAG"ANS74"` reports every box.
+Where the diagram makes the same words in more than one way, as `BY CONTENT identifier-6` of
+CALL in a box VSC2 MF and in a box ANS85, `FLAG` is expected to report them only if every way goes
+through a box without its icons.
 
 A failure names the file, the image, the sentence, the check, and what the parser said.
 

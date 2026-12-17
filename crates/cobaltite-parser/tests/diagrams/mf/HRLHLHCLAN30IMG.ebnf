@@ -1,0 +1,39 @@
+id: HRLHLHCLAN30IMG
+page: HRLHLHCLANU045F004 関数一意名
+versions: 3.0-11.0
+place: procedure
+template: MOVE {} TO ID1.
+icons: ANS85 | the line of icons of HRLHLHCLANU045F004
+note: the brackets of the arguments are boxed, each with the icon ISO2002: leaving them out is what it has. The drawing writes reference-modifer.
+known: F1 | FLAG"ANS74" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 | FLAG"ANS85" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 | FLAG"COBOL370" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 | FLAG"OS390" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 | FLAG"ENTCOBOL" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: RANDOM | FLAG"ANS74" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: RANDOM | FLAG"ANS85" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: RANDOM | FLAG"COBOL370" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: RANDOM | FLAG"OS390" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: RANDOM | FLAG"ENTCOBOL" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( ID1 ) | FLAG"ANS74" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( ID1 ) | FLAG"ANS85" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( ID1 ) | FLAG"COBOL370" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( ID1 ) | FLAG"OS390" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( ID1 ) | FLAG"ENTCOBOL" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( OMITTED ) | FLAG"ANS74" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( OMITTED ) | FLAG"ANS85" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( OMITTED ) | FLAG"COBOL370" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( OMITTED ) | FLAG"OS390" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( OMITTED ) | FLAG"ENTCOBOL" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( ID1 OMITTED ) | FLAG"ANS74" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( ID1 OMITTED ) | FLAG"ANS85" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( ID1 OMITTED ) | FLAG"COBOL370" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( ID1 OMITTED ) | FLAG"OS390" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 ( ID1 OMITTED ) | FLAG"ENTCOBOL" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 (1:1) | FLAG"ANS85" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 (1:1) | FLAG"COBOL370" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 (1:1) | FLAG"OS390" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+known: F1 (1:1) | FLAG"ENTCOBOL" flagged | without FUNCTION a name is a function only when the REPOSITORY paragraph names it (HRLHLHPDF101); without one the sentence is a data name with subscripts or a reference modifier, as the parser takes it
+---
+[ FUNCTION ] { <ISO2002: function-prototype-name-1> | intrinsic-function-name-1 }
+  <omit ISO2002: [ "(" { argument-1 | <ISO2002: OMITTED> } ... ")" ]> [ reference-modifier ]

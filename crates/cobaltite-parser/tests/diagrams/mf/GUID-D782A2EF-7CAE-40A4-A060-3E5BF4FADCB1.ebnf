@@ -1,0 +1,8 @@
+id: GUID-D782A2EF-7CAE-40A4-A060-3E5BF4FADCB1
+page: GUID-057A5A55-5AAC-47C0-971B-04AFCD4F4A9E CREATE コレクション文
+versions: 3.0-11.0
+place: procedure
+template: {}.
+icons: NET JVM | the line of icons of GUID-057A5A55
+---
+CREATE identifier

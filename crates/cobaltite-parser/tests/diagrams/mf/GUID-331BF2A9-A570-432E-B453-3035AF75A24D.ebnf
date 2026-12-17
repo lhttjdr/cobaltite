@@ -1,0 +1,18 @@
+id: GUID-331BF2A9-A570-432E-B453-3035AF75A24D
+page: GUID-C251F443-DD31-48CE-8670-705AD4AD8175 EXIT 文 (JVM COBOL), exit-statement
+versions: 5.0-11.0
+place: source
+icons: MF | the page has no line of icons; the mark of HRLHLHPDF907 (EXIT) before format 2, EXIT PERFORM
+template: {pre}
+template: {}
+template: {post}
+when: PERFORM | pre | IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nDATA DIVISION.\nPROCEDURE DIVISION.\nPN1.\nPERFORM 3 TIMES
+when: PERFORM | post | END-PERFORM\nSTOP RUN.
+when: METHOD | pre | CLASS-ID. C1.\nMETHOD-ID. M1.\nPROCEDURE DIVISION.
+when: METHOD | post | END METHOD.\nEND CLASS C1.
+when: ITERATOR | pre | CLASS-ID. C1.\nITERATOR-ID. IT1.\nPROCEDURE DIVISION.
+when: ITERATOR | post | END ITERATOR.\nEND CLASS C1.
+note: the page has no line of icons. The page says the statement ends a perform loop, a method or an iterator, so the source around it depends on its word, by `when`: an inline PERFORM, a method, an iterator.
+known: EXIT METHOD | FLAG"ISO2002" flagged | EXIT METHOD is format 5 of HRLHLHPDF907, marked ISO2002 MF, which FLAG"ISO2002" takes
+---
+EXIT { PERFORM [ CYCLE ] | METHOD | ITERATOR }

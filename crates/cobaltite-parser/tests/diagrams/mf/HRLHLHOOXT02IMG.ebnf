@@ -1,0 +1,13 @@
+id: HRLHLHOOXT02IMG
+page: HRLHLHOOXT03 クラス拡張 (オブジェクト指向ネイティブ COBOL)
+versions: 3.0-11.0
+place: source
+template: {}.
+icons: MF | the line of icons of HRLHLHOOXT03
+note: the drawing has no period after END CLASS; the template adds it.
+---
+[ IDENTIFICATION DIVISION "." ]
+CLASS-ID "." extension-name-1 EXTEND class-name-1 [ WITH DATA ] "."
+class-body
+object-program
+END CLASS extension-name-1

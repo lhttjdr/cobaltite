@@ -4,11 +4,6 @@ versions: 5.0-11.0
 place: source
 template: {}
 note: the box of ISO2002 and MF is around the outer brackets: leaving everything out is what they have.
-known:  | FLAG"ANS74" flagged | an empty compilation group is not reported under FLAG, as there is no word to mark; open in docs/todo.md, Syntax of Micro Focus
-known:  | FLAG"ANS85" flagged | an empty compilation group is not reported under FLAG, as there is no word to mark; open in docs/todo.md, Syntax of Micro Focus
-known:  | FLAG"COBOL370" flagged | an empty compilation group is not reported under FLAG, as there is no word to mark; open in docs/todo.md, Syntax of Micro Focus
-known:  | FLAG"OS390" flagged | an empty compilation group is not reported under FLAG, as there is no word to mark; open in docs/todo.md, Syntax of Micro Focus
-known:  | FLAG"ENTCOBOL" flagged | an empty compilation group is not reported under FLAG, as there is no word to mark; open in docs/todo.md, Syntax of Micro Focus
 known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"ANS74" not flagged | the text of program-definition has no environment division, which the standard of 1974 needs (the box of ANS85 at its brackets in HRLHLHPDZ113IMG, which checks that)
 ---
 <omit ISO2002 MF: [ { <MF: call-prototype>

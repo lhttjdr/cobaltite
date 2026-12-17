@@ -1,0 +1,30 @@
+id: HRLHLHXMLS05IMG
+page: HRLHLHXMLS05 XML 構文 - NAMESPACE 句
+versions: 5.0-11.0
+place: source
+template: $SET PREPROCESS(PREXML) ENDP
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS XML.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: XD FN1.
+template: 01 R1 IDENTIFIED BY "r" {}.
+template: 05 DN1 PIC X(20).
+template: 05 E1 PIC X(5) IDENTIFIED BY "e".
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: MF | the line of icons of HRLHLHXMLS05
+note: the XML syntax extensions are read by the XML preprocessor, which the template starts with $SET PREPROCESS(PREXML) ENDP (BKDIDIXMLES007).
+note: on a group, data-name-1 is to be defined directly in that group (HRLHLHXMLS05), as DN1 is in R1.
+---
+NAMESPACE [ IS ] { data-name-1 | literal-1 }

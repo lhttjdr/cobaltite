@@ -1,0 +1,8 @@
+id: HRLHLHPDF719IMG
+page: HRLHLHPDF70L INTEGER-OF-DATE
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF70L
+---
+FUNCTION INTEGER-OF-DATE "(" argument-1 ")"

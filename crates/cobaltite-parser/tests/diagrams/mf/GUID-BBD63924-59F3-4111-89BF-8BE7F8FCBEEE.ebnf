@@ -1,0 +1,22 @@
+id: GUID-BBD63924-59F3-4111-89BF-8BE7F8FCBEEE
+page: GUID-6AF0F900-91C4-47B0-A8D5-43CF6CC88E40 EVALUATE 指令, 一般形式 3
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+icons: MF | the icon MF over the heading 一般形式 3 of GUID-6AF0F900-91C4-47B0-A8D5-43CF6CC88E40 (and over 書き方 3 の一般規則); the line of the page is ISO2002 ENT MF
+note: new-line is the rule of the page that >>EVALUATE, >>WHEN, >>WHEN OTHER and >>END-EVALUATE each fit on a line of their own, and that text-1 and text-2 start on a new one.
+---
+">>EVALUATE" FALSE new-line
+  { ">>WHEN" constant-conditional-expression-1 new-line [ text-1 new-line ] } ...
+  [ ">>WHEN" OTHER new-line [ text-2 new-line ] ]
+  ">>END-EVALUATE"

@@ -1,0 +1,7 @@
+id: HRLHLHPDF612IMG
+page: HRLHLHPDF60P 組み合わせ条件と否定組み合わせ条件
+versions: 3.0-11.0
+place: procedure
+template: IF {} DISPLAY "A".
+---
+condition { { AND | OR } condition } ...

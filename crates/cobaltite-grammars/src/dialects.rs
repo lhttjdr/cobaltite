@@ -14,7 +14,10 @@
 //! `OSVS`, `DOSVS` and `VSC2` in a mark are Micro Focus with that directive set, and
 //! `VSC2<3` with `VSC2"1"` or `VSC2"2"`. They say that it has the syntax, in `%except`
 //! too: `%except(IBM MF OSVS)` is all but IBM and Micro Focus, which has it with OSVS.
-//! `PROGIDCOMMENT` and `NOPROGIDCOMMENT` are Micro Focus with PROGID-COMMENT and without it.
+//! `PROGIDCOMMENT` and `NOPROGIDCOMMENT` are Micro Focus with PROGID-COMMENT and without it,
+//! `MS` with MS"1" or MS"2" (`MS>=2` with MS"2"), the syntax of Microsoft COBOL (HRLHLHDMSO01),
+//! `DG` with DG, that of Data General Interactive COBOL (HRLHLHDDGI01), and `BS2000` with BS2000,
+//! which DIALECT"BS2000" sets, that of Siemens BS2000 COBOL (HRLHLHDSNI01).
 //! The words which such syntax needs are only reserved with these directives, and
 //! syntax which needs a word is only there where it is reserved: the notation of the
 //! Language Reference of Visual COBOL 8.0 (HRLHLHNOTN) says so.
@@ -104,6 +107,9 @@ pub struct WordDirectives {
     pub xopen: bool,
     /// The level of MS, 1 or 2; IBM-MS and PC1 are MS"1" (HRCDRHCDIR4H of Visual COBOL 8.0, 3L, 52).
     pub ms: Option<u8>,
+    /// DG, the syntax of Data General Interactive COBOL rev 1.30 (HRCDRHCDIR2O); it reserves no
+    /// words (HRLHLHDDGI01).
+    pub dg: bool,
     /// PREPROCESS"window1", the window syntax of ACUCOBOL-GT (BKUIUIWNSYS002 of Visual COBOL 11.0).
     pub window1: bool,
     /// COLOR given to that preprocessor, before ENDP, which adds `WITH COLOR` and reserves COLOR
@@ -288,6 +294,7 @@ impl WordDirectives {
         bs2000: false,
         xopen: false,
         ms: None,
+        dg: false,
         window1: false,
         window1_color: false,
         prexml: false,
@@ -408,6 +415,8 @@ impl WordDirectives {
                 ("MS", Some(level)) => self.ms = level.parse().ok().filter(|l| (1..=2).contains(l)).or(self.ms),
                 ("IBM-MS" | "PC1", _) => self.ms = Some(1),
                 ("NOMS" | "NOIBM-MS" | "NOPC1", _) => self.ms = None,
+                ("DG", _) => self.dg = true,
+                ("NODG", _) => self.dg = false,
                 ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => self.flag = Some("MF"),
                 ("FLAG", Some(dialect)) => self.flag = FLAG_DIALECTS.iter().find(|d| d.eq_ignore_ascii_case(dialect)).copied(),
                 ("NOFLAG", _) => self.flag = None,
@@ -1281,7 +1290,7 @@ impl Dialect {
         let all_words = Words::of(tree.into_iter().chain(apart));
         let syntax = this.objections(uses).into_iter().map(|u| {
             let word = all_words.starting_with(&u.first);
-            let text = this.explain(u, &word);
+            let text = this.explain(&u.mark, word.text());
             (word, text)
         });
         let devices = tree.map(device_mnemonic_names).unwrap_or_default();
@@ -1354,7 +1363,7 @@ impl Dialect {
         // subscript, and an arithmetic expression in it is the subscript of Micro Focus and the
         // standard of 2002 (HRLHLHCLANU045F002), which these do not have.
         let flag = this.word_directives.flags_errors().filter(|f| self.name == "MF" && matches!(*f, "OSVS" | "DOSVS" | "VSC2"));
-        let subscripts = tree.filter(|_| flag.is_some()).map(arithmetic_subscripts).unwrap_or_default().into_iter().filter_map(|token| {
+        let subscripts = tree.filter(|_| flag.is_some()).map(arithmetic_subscripts).unwrap_or_default().into_iter().filter_map(|(token, _)| {
             let word = all_words.starting_with(&token);
             let flag = flag.unwrap_or_default();
             let severity = this.word_directives.flag_as.unwrap_or('S');
@@ -1398,6 +1407,10 @@ impl Dialect {
         let write_flag = flag.filter(|f| *f == "VSC2");
         let level = this.word_directives.vsc2.unwrap_or(4);
         let writes = tree.filter(|_| write_flag.is_some()).map(|t| by_write_formats(t, write_flag.unwrap_or_default(), level)).unwrap_or_default().into_iter().filter_map(|(token, what)| {
+            // VS COBOL II has format 3, and so INVALID KEY.
+            if what.starts_with("INVALID KEY") {
+                return None;
+            }
             let word = all_words.starting_with(&token);
             let flag = write_flag.unwrap_or_default();
             let severity = this.word_directives.flag_as.unwrap_or('S');
@@ -1407,6 +1420,15 @@ impl Dialect {
                 self.title
             );
             Some((word, say))
+        });
+        // KEY after INVALID, which Micro Focus draws as required in WRITE and, from level 20 on,
+        // REWRITE; the grammar takes it as optional, as for the other statements.
+        let micro_focus = self.name == "MF";
+        let mf_level = this.micro_focus_level();
+        let bare = tree.filter(|_| micro_focus).map(|t| bare_invalid_keys(t, mf_level)).unwrap_or_default().into_iter().map(|(token, what)| {
+            let word = all_words.starting_with(&token);
+            let say = format!("{}: {} has no {what}.", word.text(), self.full_title());
+            (word, say)
         });
         // OCCURS is not for level 01, 66, 77 or 88 in the standard (5.8.3 of ANSI X3.23-1985,
         // 13.16.36.2 of the FCD of 2001, 13.18.37.2 of the CD 1.2 of 2009); the grammar takes it
@@ -1450,7 +1472,19 @@ impl Dialect {
             let say = format!("{}: {} with FLAGSTD\"{std}\" and FLAGAS\"{severity}\" does not take this {what}, as it is no part of the standard of 1985.", word.text(), self.title);
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(occurs).chain(iconed).chain(std_iconed).collect()
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).collect()
+    }
+
+    /// What this dialect does not have of the syntax without text in a source without any token
+    /// ([`cobaltite_core::parse::Parse::unplaced_dialect_uses`]): an empty compilation group, which
+    /// only ISO2002 and MF have (HRLHLHPDF101). There is no word to put it on.
+    pub fn check_unplaced(&self, marks: &[Rc<DialectMark>], tree: Option<&Rc<Tree>>) -> Vec<String> {
+        let mut directives = Vec::new();
+        if let Some(t) = tree {
+            directives_in(t, &mut directives);
+        }
+        let this = self.with_directives(directives);
+        marks.iter().filter(|m| !this.allows(m)).map(|m| format!("The source is empty. {}", this.explain(m, "").trim_start_matches(": "))).collect()
     }
 
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
@@ -1462,8 +1496,7 @@ impl Dialect {
     }
 
     /// What to say about an objection, to what starts with this word.
-    fn explain(&self, u: &DialectUse, word: &TokenRef) -> String {
-        let (mark, word) = (&u.mark, word.text());
+    fn explain(&self, mark: &DialectMark, word: &str) -> String {
         let rule = words(&mark.rule);
         let terms: Vec<Term> = mark.dialects.iter().filter_map(|d| Term::new(d)).collect();
         // Is it flagged?
@@ -1910,7 +1943,7 @@ struct Term {
 }
 
 /// The directives of Micro Focus in marks, with their levels.
-const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[])];
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("MS", &["1", "2"]), ("DG", &[]), ("BS2000", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -1970,6 +2003,9 @@ impl Term {
                 "WINDOW1" => d.word_directives.window1.then_some(0),
                 "PREXML" => d.word_directives.prexml.then_some(0),
                 "COMS85" => d.word_directives.coms85.then_some(0),
+                "MS" => d.word_directives.ms,
+                "DG" => d.word_directives.dg.then_some(0),
+                "BS2000" => d.word_directives.bs2000.then_some(0),
                 "PROGIDCOMMENT" => d.word_directives.progid_comment.then_some(0),
                 "NOPROGIDCOMMENT" => (!d.word_directives.progid_comment).then_some(0),
                 _ => d.word_directives.vsc2,
@@ -2071,6 +2107,9 @@ impl std::fmt::Display for WordDirectives {
         }
         if let Some(l) = self.ms {
             set.push(format!("MS\"{l}\""));
+        }
+        if self.dg {
+            set.push("DG".to_string());
         }
         if self.window1 {
             set.push(format!("PREPROCESS\"window1\"{} ENDP", if self.window1_color { " COLOR" } else { "" }));
@@ -2209,22 +2248,32 @@ fn pieces(source: &[Data]) -> Vec<String> {
 }
 
 /// What the rest of the program tells, with the icons of its box in the Language Reference of
-/// Enterprise Developer 11.0, for FLAG of the dialects with icons. A relative subscript of a data
-/// name is not here: its box has ANS85 (GUID-651DDF89), which all of them have; neither is a
+/// Enterprise Developer 11.0, for FLAG of the dialects with icons. A relative subscript of a data name is
+/// here, as the grammar does not know an index name from a data name (its box has ANS85,
+/// GUID-651DDF89). Not here is a
 /// recording mode of a line sequential file, which no format has, while the file description
 /// itself is here.
 fn by_box_icons(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'static str])> {
-    // GUID-651DDF89: an arithmetic expression ISO2002 MF, a data name after an index name MF.
-    // Without the REPOSITORY paragraph, of ISO2002, a name with parentheses is a table.
-    let mut found: Vec<(TokenRef, &'static str, &'static [&'static str])> =
-        arithmetic_subscripts(tree).into_iter().map(|t| (t, "arithmetic expression as a subscript", &["ISO2002", "MF"][..])).collect();
+    // GUID-651DDF89: an arithmetic expression ISO2002 MF, a relative subscript ANS85, a data name
+    // after an index name MF. Without the REPOSITORY paragraph, of ISO2002, a name with parentheses
+    // is a table.
+    let mut found: Vec<(TokenRef, &'static str, &'static [&'static str])> = arithmetic_subscripts(tree)
+        .into_iter()
+        .map(|(t, relative)| if relative { (t, "relative subscript", &["ANS85"][..]) } else { (t, "arithmetic expression as a subscript", &["ISO2002", "MF"][..]) })
+        .collect();
     found.extend(relative_subscript_data_names(tree).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
+    // GUID-651DDF89: a relative subscript of a data name ANS85; that of an index name is in the
+    // standard of 1974.
+    found.extend(relative_by_data_names(tree).into_iter().filter_map(|s| Some((s.start_token()?, "relative subscript", &["ANS85"][..]))));
     // HRLHLHPDFB10IMG (READ) ISO2002 MF, HRLHLHPDFC18IMG (START) MF.
     found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { &["ISO2002", "MF"][..] } else { &["MF"][..] })));
     // GUID-53ED6D97 (CALL): procedure-pointer-1 MF COB370.
     found.extend(procedure_pointer_calls(tree).into_iter().map(|(t, what)| (t, what, &["MF", "COB370"][..])));
-    // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF.
-    found.extend(by_write_formats(tree, "VSC2", 4).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
+    // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF; the format, and so
+    // INVALID KEY, OSVS VSC2 MF (the icons of HRLHLHPDFC0E before format 3).
+    found.extend(by_write_formats(tree, "VSC2", 4).into_iter().map(|(t, what)| {
+        (t, what, if what.starts_with("INVALID KEY") { &["OSVS", "VSC2", "MF"][..] } else { &["MF"][..] })
+    }));
     // HRLHLHPDF801IMG (ACCEPT format 1), HRLHLHPDF80D: a function name in place of a mnemonic name
     // OSVS VSC2 MF.
     found.extend(function_names_for_mnemonics(tree).into_iter().map(|(t, what)| (t, what, &["OSVS", "VSC2", "MF"][..])));
@@ -2368,20 +2417,31 @@ fn top_level_occurs(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
 /// subscript can be: a relative subscript is a name and an integer with one `+` or `-`
 /// (HRLHLHCLANU045F002 of Enterprise Developer 11.0). And the first words of the arithmetic
 /// subscripts of qualified names.
-fn arithmetic_subscripts(tree: &Rc<Tree>) -> Vec<TokenRef> {
+/// The subscripts which are arithmetic expressions, and, with `true`, the relative subscripts which
+/// the parser took for the argument of a function without its keyword.
+fn arithmetic_subscripts(tree: &Rc<Tree>) -> Vec<(TokenRef, bool)> {
     const SIGNS: &[&str] = &["add", "subtract"];
     const OTHERS: &[&str] = &["B-OR", "B-XOR", "B-EXOR", "B-AND", "B-SHIFT-L", "B-SHIFT-R", "B-SHIFT-LC", "B-SHIFT-RC"];
     let word = |t: &Rc<Tree>| t.tokens().into_iter().find(|k| !k.text().trim().is_empty());
+    // An index name and an integer is the relative indexing of the standard of 1974, which is no
+    // relative subscript (GUID-651DDF89).
+    let mut indexes = BTreeSet::new();
+    walk(tree, &mut |n| {
+        if n.is_node_named("indexName") {
+            indexes.insert(n.program_text().trim().to_ascii_uppercase());
+        }
+    });
     let mut found = Vec::new();
     let mut todo = vec![tree.clone()];
     while let Some(t) = todo.pop() {
         for c in t.children() {
             if c.is_node_named("functionWithoutKeyword") {
                 let name = c.children().into_iter().find(|n| n.is_node_named("functionName")).and_then(|n| word(&n));
+                let mut relatives = false;
                 let impossible = c.children().into_iter().filter(|n| n.is_node_named("argument")).any(|a| {
                     let mut signs = 0;
                     let mut other = false;
-                    let mut nodes = vec![a];
+                    let mut nodes = vec![a.clone()];
                     while let Some(n) = nodes.pop() {
                         for k in n.children() {
                             match k.name() {
@@ -2394,13 +2454,21 @@ fn arithmetic_subscripts(tree: &Rc<Tree>) -> Vec<TokenRef> {
                             }
                         }
                     }
-                    other || signs > 1
+                    // One sign is a relative subscript only between a name and an unsigned integer, as
+                    // in (DN2 + 3); (2 + 3) or (DN2 + DN3) is an arithmetic expression (GUID-651DDF89).
+                    let words: Vec<String> = a.tokens().into_iter().map(|k| k.text().trim().to_string()).filter(|k| !k.is_empty()).collect();
+                    let relative = words.len() == 3
+                        && words[0].starts_with(|c: char| c.is_ascii_alphabetic())
+                        && words[2].chars().all(|c| c.is_ascii_digit());
+                    relatives |= !other && signs == 1 && relative && !indexes.contains(&words[0].to_ascii_uppercase());
+                    other || signs > 1 || (signs == 1 && !relative)
                 });
-                found.extend(name.filter(|_| impossible));
+                found.extend(name.clone().filter(|_| impossible).map(|t| (t, false)));
+                found.extend(name.filter(|_| !impossible && relatives).map(|t| (t, true)));
             }
             // After a qualifier it can only be a subscript (see qualifiedDataName).
             if c.is_node_named("arithmeticSubscript") {
-                found.extend(word(&c));
+                found.extend(word(&c).map(|t| (t, false)));
             }
             if c.has_children() {
                 todo.push(c);
@@ -2430,6 +2498,36 @@ fn first_data_name(tree: &Rc<Tree>) -> Option<(String, TokenRef)> {
         }
     }
     None
+}
+
+/// INVALID and NOT INVALID without KEY in WRITE and REWRITE, which Micro Focus draws with KEY
+/// underlined: WRITE in all versions (lrpdfc33 and lrpdfc34 of Enterprise Developer 3.0 to 5.0,
+/// HRLHLHPDFC33IMG and HRLHLHPDFC34IMG of 6.0 to 11.0), REWRITE from 5.0 on, level 20
+/// (HRLHLHPDFC03IMG; lrpdfc03 of 3.0 and 4.0 has KEY not underlined). DELETE, READ and START draw
+/// KEY not underlined in all versions (HRLHLHPDF818IMG, HRLHLHPDFB09IMG, HRLHLHPDFC17IMG), as the
+/// standard of 1985 has it everywhere; the grammar takes it so for all statements.
+fn bare_invalid_keys(tree: &Rc<Tree>, level: Option<u32>) -> Vec<(TokenRef, &'static str)> {
+    let rewrite = level.map_or(true, |l| l >= 20);
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        let what = match n.name() {
+            Some("writeStatement") => "INVALID without KEY in WRITE",
+            Some("rewriteStatement") if rewrite => "INVALID without KEY in REWRITE",
+            _ => return,
+        };
+        for c in n.children() {
+            if !(c.is_node_named("invalidKey") || c.is_node_named("notInvalidKey")) {
+                continue;
+            }
+            let tokens: Vec<_> = c.tokens().into_iter().filter(|t| !t.text().trim().is_empty()).collect();
+            let at = tokens.iter().position(|t| t.text().eq_ignore_ascii_case("INVALID"));
+            let Some(at) = at else { continue };
+            if !tokens.get(at + 1).is_some_and(|t| t.text().eq_ignore_ascii_case("KEY")) {
+                found.push((tokens[at].clone(), what));
+            }
+        }
+    });
+    found
 }
 
 /// A split key in READ and START (HRLHLHPDFB10IMG and HRLHLHPDFC18IMG of Enterprise Developer
@@ -2611,7 +2709,9 @@ fn procedure_pointer_calls(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
 /// COBOL II does not have; format 4, of relative and indexed files, has them in VS COBOL II
 /// (HRLHLHPDFC33IMG and HRLHLHPDFC34IMG of Enterprise Developer 11.0). The grammar takes both
 /// for format 4. The versions 1 and 2 of VS COBOL II lack NOT INVALID KEY in either format, and
-/// the first one lacks a bare END-WRITE too, which the marks of the grammar tell.
+/// the first one lacks a bare END-WRITE too, which the marks of the grammar tell. A WRITE is of
+/// format 3 only with INVALID KEY or NOT INVALID KEY; INVALID KEY itself is returned too, for
+/// the dialects of `FLAG` which have no format 3 (its icons are OSVS VSC2 MF).
 fn by_write_formats(tree: &Rc<Tree>, flag: &str, level: u8) -> Vec<(TokenRef, &'static str)> {
     if flag != "VSC2" || level < 3 {
         return Vec::new();
@@ -2701,12 +2801,18 @@ fn by_write_formats(tree: &Rc<Tree>, flag: &str, level: u8) -> Vec<(TokenRef, &'
                 continue;
             }
         }
-        let not_invalid = children.iter().find(|c| c.is_node_named("notInvalidKey")).and_then(|n| n.start_token());
-        if let Some(token) = not_invalid {
-            found.push((token, "NOT INVALID KEY of a WRITE to a sequential file"));
+        let invalid = children.iter().find(|c| c.is_node_named("invalidKey")).and_then(|n| n.start_token());
+        if let Some(token) = &invalid {
+            found.push((token.clone(), "INVALID KEY of a WRITE to a sequential file"));
         }
+        let not_invalid = children.iter().find(|c| c.is_node_named("notInvalidKey")).and_then(|n| n.start_token());
+        if let Some(token) = &not_invalid {
+            found.push((token.clone(), "NOT INVALID KEY of a WRITE to a sequential file"));
+        }
+        // A bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), which draws it with no box:
+        // only with INVALID KEY is the WRITE of format 3.
         let end = children.iter().find(|c| c.is_node_named("end")).and_then(|e| e.start_token());
-        if let Some(token) = end {
+        if let Some(token) = end.filter(|_| invalid.is_some() || not_invalid.is_some()) {
             if token.text().eq_ignore_ascii_case("END-WRITE") {
                 found.push((token, "END-WRITE of a WRITE to a sequential file"));
             }

@@ -1,0 +1,23 @@
+id: GUID-7829092E-91D5-44BC-8BD2-E72D06B76B31
+page: GUID-6AF0F900-91C4-47B0-A8D5-43CF6CC88E40 EVALUATE 指令, 一般形式 1
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+icons: ISO2002 ENT MF | the line of icons of GUID-6AF0F900-91C4-47B0-A8D5-43CF6CC88E40
+note: new-line is the rule of the page that >>EVALUATE, >>WHEN, >>WHEN OTHER and >>END-EVALUATE each fit on a line of their own, and that text-1 and text-2 start on a new one.
+---
+">>EVALUATE" { literal-1 | arithmetic-expression-1 } new-line
+  { ">>WHEN" { literal-2 | arithmetic-expression-2 }
+      [ { THRU | THROUGH } { literal-3 | arithmetic-expression-3 } [ new-line text-1 ] ] new-line } ...
+  [ ">>WHEN" OTHER new-line [ text-2 new-line ] ]
+  ">>END-EVALUATE"

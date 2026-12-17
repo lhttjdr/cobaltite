@@ -1,0 +1,10 @@
+id: HRLHLHPDFB11IMG
+page: HRLHLHPDFB04 RELEASE 文
+versions: 3.0-4.0
+image: 3.0 | lrpdfb11
+image: 4.0 | lrpdfb11
+# without FROM literal
+place: procedure
+template: {}.
+---
+RELEASE record-name [ FROM identifier ]

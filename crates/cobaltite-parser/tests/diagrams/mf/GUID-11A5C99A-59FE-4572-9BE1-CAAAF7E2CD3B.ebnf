@@ -1,0 +1,8 @@
+id: GUID-11A5C99A-59FE-4572-9BE1-CAAAF7E2CD3B
+page: GUID-03D87BDE-53ED-4C32-8620-1CDDF4D890C7 HEX-TO-CHAR
+versions: 6.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ENT MF | the line of icons of GUID-03D87BDE
+---
+FUNCTION HEX-TO-CHAR "(" argument-1 ")"

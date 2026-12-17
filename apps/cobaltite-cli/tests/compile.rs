@@ -283,39 +283,3 @@ fn the_libraries_are_those_which_the_runtime_needs() {
     assert_eq!((given, given_frameworks, others), (needed, frameworks, Vec::new()), "cobaltite_cli::link::LIBRARIES and FRAMEWORKS are not what rustc tells: {told}");
 }
 
-/// [MF] What a compiled program cannot do yet of native OO COBOL, and which can be seen when it
-/// is compiled, is refused then: a message to a class of the class library whose methods execute
-/// methods written in COBOL, as Callback does (clcalb00). Messages to its other classes are
-/// executed, as `tests/compile/oo-characters-mf.cbl` and `oo-collections-mf.cbl` show.
-#[test]
-fn objects_which_are_not_compiled_yet_are_refused() {
-    let options = match native::options() {
-        Ok(o) => o,
-        Err(why) => return eprintln!("Skipped: {why}."),
-    };
-    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("refused-objects-{}", std::process::id()));
-    fs::create_dir_all(&work).unwrap();
-    let source = work.join("objects.cbl");
-    let lines = [
-        "       IDENTIFICATION DIVISION.",
-        "       PROGRAM-ID. OBJECTS.",
-        "       ENVIRONMENT DIVISION.",
-        "       OBJECT SECTION.",
-        "       CLASS-CONTROL.",
-        "           Callback IS CLASS \"callback\".",
-        "       DATA DIVISION.",
-        "       WORKING-STORAGE SECTION.",
-        "       01 A OBJECT REFERENCE.",
-        "       PROCEDURE DIVISION.",
-        "           INVOKE Callback \"new\" USING A RETURNING A",
-        "           STOP RUN.",
-    ];
-    fs::write(&source, lines.join("\n") + "\n").unwrap();
-    let program = work.join("objects");
-    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
-    assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
-    let errors = String::from_utf8_lossy(&o.stderr);
-    assert!(errors.contains("objects.cbl:11:12: not supported when compiling: INVOKE of callback, a class of the class library"), "{errors}");
-    assert!(!program.exists());
-    fs::remove_dir_all(&work).unwrap();
-}

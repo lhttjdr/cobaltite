@@ -1,0 +1,14 @@
+id: HRLHLHOOXT10IMG
+page: HRLHLHPDF305 オブジェクト記憶節, 形式
+versions: 3.0-11.0
+image: 3.0 | lrooxt10
+image: 4.0 | lrooxt10
+place: data-division
+template: DATA DIVISION.
+template: {}
+icons: MF | the line of icons of HRLHLHPDF305
+note: the page puts the section in a class object or an object program; it is put in the data division of a program, as HRLHLHPDF330IMG (概要, データ部) has it there too.
+note: data-description-entry is a name that name_for does not have yet.
+---
+OBJECT-STORAGE SECTION "."
+{ data-description-entry } ...

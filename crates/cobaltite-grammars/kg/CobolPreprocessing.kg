@@ -95,7 +95,9 @@ end
 ## REPLACE statement.
 ## -----------------------------------------------------------------------------
 
-def replaceStatement = %except(STDSTM2)
+# [MF] Boxed ANS85 (HRLHLHCOMP03 of Enterprise Developer 11.0): FLAG"ANS74", "OSVS" and "DOSVS"
+# report it.
+def replaceStatement = %except(STDSTM2 FLAGOSVS FLAGDOSVS ICONANS85)
     REPLACE (replacing | off) .
 
   # Micro Focus has only pseudo-text in REPLACE, and neither ALSO nor LAST
@@ -186,7 +188,7 @@ def alphanumericHexadecimal =
 end
 
 def nationalAlphanumericHexadecimal =
-    %except(ISO<2002) 'NX' ++ str
+    %except(ISO<2002 ICONISO2002 ICONMF) 'NX' ++ str     # [MF] ISO2002 and MF (HRLHLHCLANU014F003)
 end
 
 def booleanHexadecimal =
@@ -212,7 +214,8 @@ def nullTerminatedStringLiteral =
 end
 
 def nationalStringLiteral =
-    ( %except(ISO<2002) 'N' ++ str
+    # [MF] National, ISO2002 and MF (HRLHLHCLANU014F003); DBCS, VSC2 and MF (HRLHLHDBCS01, HRLHLHDBCS01S012).
+    ( %except(ISO<2002 ICONISO2002 ICONMF ICONVSC2) 'N' ++ str
     | %only(FUJITSU HITACHI GC) 'NC' ++ str           # * Fujitsu, Hitachi
     | %only(HITACHI) 'ND' ++ str                      # * Hitachi
     )
@@ -225,8 +228,9 @@ end
 
 # [IBM Enterprise COBOL for z/OS 6.4]
 def utf8StringLiteral =
-    ( 'U' ++ str
-    | 'UX' ++ str
+    # [MF] ENT and MF (GUID-03D75585).
+    ( %except(ICONENT ICONMF) 'U' ++ str
+    | %except(ICONENT ICONMF) 'UX' ++ str
     )
 end
 

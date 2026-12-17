@@ -23,7 +23,10 @@ grammar Cobol extends CobolBase.
 def compilationGroup =
     ( (compilerDirective)* sourceUnit
       (compilerDirective | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) sourceUnit)*
-    | (compilerDirective)+
+    # Directives alone are no source unit either, so this is empty too: FLAG of the dialects
+    # without the box of ISO2002 and MF around the outer brackets reports it (GUID-2E962680), and
+    # cobc 3.2 refuses both ("PROGRAM-ID header missing").
+    | %only(MF ISO>=2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) (compilerDirective)+
     | %only(MF ISO>=2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) %at [eof]
     )
 
@@ -301,11 +304,11 @@ end
 
 private def classBody =
     [environmentDivision]
-    [classControlParagraph]
+    [%only(MF ICONMF) classControlParagraph]   # [MF OO COBOL] HRLHLHOOXT04
     [factoryDefinition | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) staticDefinition]   # [MF] END STATIC: NET, JVM (HRLHLHPDF102)
     [instanceDefinition]
-    ( OBJECT SECTION .                        # [MF OO COBOL]
-    | classControlParagraph                   # [MF OO COBOL]
+    ( %only(MF ICONMF) (OBJECT SECTION .)     # [MF OO COBOL] HRLHLHOOXT04
+    | %only(MF ICONMF) classControlParagraph  # [MF OO COBOL]
     )*
     [dataDivision]
     [headerlessFields]
@@ -352,13 +355,13 @@ def classIdParagraph =
     CLASS-ID [.] (typeParameterizedName) [ AS literal ]
       # [MF OO COBOL] WITH DATA, by which the class uses the data of the class it inherits from
       # by name ("OO Programming with Object COBOL" 11.3.2.1, HRLHLHOOXT02).
-      ( INHERITS [FROM] ((%not (WITH DATA)) baseType)+ [%only(MF) WITH DATA]
+      ( INHERITS [FROM] ((%not (WITH DATA)) baseType)+ [%only(MF ICONMF) WITH DATA]
       | IMPLEMENTS (baseType)+
       # [MF] STATIC, the attribute clause and USING are NET and JVM (CLASSIDID2010IMG).
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+
-      | DATA [IS] (PROTECTED | %only(MF) PRIVATE | %only(MF) 'RESTRICTED')   # [MF OO COBOL] HRLHLHOOXT02
-      | %only(MF) [IS] EXTERNAL               # [MF OO COBOL] HRLHLHOOXT02
-      | %only(MF) 'EXTEND' className [WITH DATA]   # [MF OO COBOL] a class extension, HRLHLHOOXT03
+      | %except(ICONMF) (DATA [IS] (PROTECTED | %only(MF) PRIVATE | %only(MF) 'RESTRICTED'))   # [MF OO COBOL] HRLHLHOOXT02
+      | %only(MF ICONMF) [IS] EXTERNAL               # [MF OO COBOL] HRLHLHOOXT02
+      | %only(MF ICONMF) 'EXTEND' className [WITH DATA]   # [MF OO COBOL] a class extension, HRLHLHOOXT03
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at STATIC) modifier
       | [IS] modifier
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
@@ -395,7 +398,8 @@ private def modifierWord =
 end
 
 # [MF OO COBOL] Says where the classes are which this one uses.
-def classControlParagraph =
+# [MF OO COBOL] (HRLHLHOOXT04)
+def classControlParagraph = %except(ICONMF)
     CLASS-CONTROL .
     ( className IS CLASS literal )+ [.]
 end
@@ -430,7 +434,7 @@ def staticDefinition = %only(MF FUJITSU)
 end
 
 # [MF OO COBOL] Another name for a factory. The division header can be there (HRLHLHOOXT05).
-def classObjectDefinition = %only(MF FUJITSU)
+def classObjectDefinition = %only(MF FUJITSU ICONMF)
     [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
     'CLASS-OBJECT' .
     # [MF OO COBOL] The data of the class (HRLHLHOOXT05).
@@ -455,7 +459,9 @@ private def definitionBody =
     [environmentDivision]
     [dataDivision]
     [procedureDivisionHoldingMethods]
-    ( methodDefinition | propertyDefinition | copyStatement )*
+    # [MF] Methods without the header of the procedure division (HRLHLHOOXT05, HRLHLHOOXT06); ISO
+    # 2002 has them in the procedure division.
+    ( %except(ICONMF) methodDefinition | %except(ICONMF) propertyDefinition | copyStatement )*
 end
 
 def objectParagraph =
@@ -523,7 +529,7 @@ end
 def methodIdParagraph =
     METHOD-ID [.] 
       ( (GET | SET) PROPERTY (name | name : anyWord) [%only(MF) AS literal]   # [MF] HRLHLHPDFX06
-      | (name | alphanumericLiteral | name : qualifiedWord) [AS literal]
+      | (name | %except(ICONMF) alphanumericLiteral | name : qualifiedWord) [AS literal]
       )
       [typeArguments]
       signature
@@ -1646,8 +1652,10 @@ def lockModeClause = %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2
     )
 end
 
-# [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 in SELECT (HRLHLHDMSO01U913).
-def lockingClause = %only(MF)
+# [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 in SELECT (HRLHLHDMSO01U913). No dialect of FLAG
+# has the syntax of Microsoft COBOL, whose chapter has no icons, and FLAG reports all that the
+# dialect does not have (HRCDRHCDIR39).
+def lockingClause = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     LOCKING [IS] (EXCLUSIVE | MANUAL | AUTOMATIC)
 end
 
@@ -1815,7 +1823,7 @@ end
 
 def objectSection =
     %notempty (
-      [ header: OBJECT SECTION . ]     # MF: optional ?
+      [ header: (%except(ICONMF) OBJECT) SECTION . ]     # [MF OO COBOL] (HRLHLHOOXT04); MF: optional ?
       
       [ body ]
     )
@@ -1832,7 +1840,8 @@ end
 ## CLASS-CONTROL
 ## -------------------------------------------------------------------------------
 
-def classControlParagraph =
+# [MF OO COBOL] (HRLHLHOOXT04)
+def classControlParagraph = %except(ICONMF)
     CLASS-CONTROL .
         ( className IS CLASS literal
         | copyStatement
@@ -2469,6 +2478,8 @@ private def dataDescriptionEntry_format1 =
     | %except(IBM ILE TANDEM MF ISO<2002) presentWhenClause                # STD.BK
     | %except(IBM ILE TANDEM MF ISO<2002) varyingClause                    # STD.BK
     | validateStatusClause             # STD.BK
+    # [MF] Format 4 of VALUE of Siemens BS2000 COBOL (HRLHLHDSNI01U936).
+    | bs2000ValueClause
     # [MF] VALUES in format 1 is OS/VS COBOL (HRLHLHPDF40R).
     | %except(FLAGVSC2 ICONOSVS) (%at (VALUES [ARE] literal (%not (literal | FROM | THROUGH | THRU)))) valueClause
     | valueClause                      # STD.BK
@@ -2656,6 +2667,23 @@ end
 
 def justified =
     [OUTPUT] (JUSTIFIED | JUST) [LEFT | RIGHT | CENTERED]
+end
+
+# [MF] Format 4 of VALUE of Siemens BS2000 COBOL, with DIALECT"BS2000", which sets BS2000
+# (HRLHLHDSNI01, HRLHLHDSNI01U936): values from a subscript on, and REPEATED. FROM is not
+# underlined. Its appendix has no icons, so FLAG reports it for each dialect. It is taken only
+# where one of its VALUE phrases is no VALUE of format 1, of one literal (HRLHLHPDF40R).
+def bs2000ValueClause = %only(BS2000 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+    (plainValue)* (%not plainValue) value (value)*
+
+  where def plainValue =  (VALUE [IS] | VALUES [ARE]) literal (%not (literal | REPEATED | FROM | THROUGH | THRU))  end
+
+  where def value =
+      (VALUE | VALUES) [ [FROM] '(' (subscript)+ ')' ] [IS | ARE] (literal)+
+      [ REPEATED (integer TIMES | TO END) ]
+      # Not the table of format 3, whose FROM comes after the values (HRLHLHPDF40R).
+      (%not (FROM | THROUGH | THRU))
+  end
 end
 
 # TODO The recurring negations in here (%not ...) are pretty ugly...
@@ -2863,7 +2891,8 @@ def constantValueClause =
     )
     
     [ # MF
-      ( (AND | OR | %only(MF) (EXCLUSIVE OR) | %except(MF) '&' | '+' | '-' | '*' | '/')
+      # [MF] OR after EXCLUSIVE is not underlined, so it can be left out (GUID-B76959B4).
+      ( (AND | OR | %only(MF) (EXCLUSIVE [OR]) | %except(MF) '&' | '+' | '-' | '*' | '/')
         [%only(MF) NOT]
         ( NEXT
         | START  [OF] dataName
@@ -2908,7 +2937,7 @@ def externalFormClause = %only(MF ACU GC)
     [IS] 'EXTERNAL-FORM' [ 'IDENTIFIED' [BY] (literal | dataName) ]
 end
 
-def identifiedByClause = %only(MF ACU GC)
+def identifiedByClause = %only(MF ACU GC ICONMF)   # [MF] an MF page (HRLHLHXMLS04)
     [IS] 'IDENTIFIED' [BY] (literal | dataName)
     [%only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] ATTRIBUTE]                  # [MF] XML syntax, HRLHLHXMLS04
 end
@@ -3243,8 +3272,10 @@ def typedefClause = %except(IBM TANDEM ACU RM MF<10 ISO<2002)
     [IS] TYPEDEF [%except(MF) STRONG]
 end
 
-# Micro Focus: a type of .NET or JVM in managed COBOL (not ISO's type-name).
-def typeNameTypeClause = %except(IBM TANDEM ACU RM ISO<2002)
+# Micro Focus: a type of .NET or JVM in managed COBOL (not ISO's type-name). Only the managed
+# reference has it (TYPE type-name of simple-type-specifier, GUID-40C97453); the COBOL language
+# reference of Enterprise Developer 11.0 has no TYPE clause, so it is NET JVM for FLAG.
+def typeNameTypeClause = %except(IBM TANDEM ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     TYPE [TO | OF] typeName
 end
 
@@ -3315,7 +3346,7 @@ def usageOperand =
     | %only(MF) %except(MF) 'CURSOR'
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) DECIMAL                               # *.NET *JVM
     | DISPLAY
-    | %except(TANDEM ACU RM ISO) DISPLAY-1
+    | %except(TANDEM ACU RM ISO ICONVSC2 ICONMF) DISPLAY-1               # [MF] VSC2 and MF, the chapter of DBCS (HRLHLHDBCS01, HRLHLHDBCS0W)
     | %except(IBM ILE TANDEM MF RM ISO) DOUBLE                                # *ACUCOBOL-GT
     | INDEX
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) FLOAT                                 # *ACUCOBOL-GT
@@ -3337,8 +3368,8 @@ def usageOperand =
       ]
     | %only(MF>=11 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) MONITOR-POINTER                       # *MF
     | %only(MF>=11 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) EVENT-POINTER                         # [MF] HRLHLHPDF40Q
-    | %only(MF>=5) NCHAR                                  # [MF] HRLHLHEDBC0O
-    | %only(MF) 'JAPANESE'                                # [MF] HRLHLHEDBC0O
+    | %only(MF>=5 ICONMF) NCHAR                           # [MF] HRLHLHEDBC0O, an MF chapter (HRLHLHEDBC01)
+    | %only(MF ICONMF) 'JAPANESE'                         # [MF] HRLHLHEDBC0O, an MF chapter (HRLHLHEDBC01)
     | %only(MF>=11 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) MUTEX-POINTER                         # *MF
     | %except(ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) NATIONAL             # *ISO2002 *MF
     | %only(TANDEM) NATIVE-2                              # HP NonStop
@@ -3492,7 +3523,10 @@ def procedureDivision =
     end
 
     where def returning =
-        ( RETURNING | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
+        # [MF] RETURNING is boxed ENT, VSC2, OSVS and OS390 in format 1 (GUID-429DB6B2), its rules
+        # are marked ISO2002, MF, NET and JVM (HRLHLHDPF602 of Enterprise Developer 11.0).
+        ( %except(ICONENT ICONVSC2 ICONOSVS ICONOS390 ICONISO2002 ICONMF ICONNET ICONJVM) RETURNING
+        | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
         ( %except(IBM MF ISO) omitted: 'OMITTED'      # Micro Focus: HRLHLHDPF602
         | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) AS typeName (arrayOccurs)* [attributeClause]]
         )
@@ -3500,7 +3534,7 @@ def procedureDivision =
 
     # [MF] HRLHLHOOXT08, HRLHLHOOXT09
     # INVOKED and OR are needed, AS is not (HRLHLHOOXT08IMG).
-    where def invokedAs = %only(MF)
+    where def invokedAs = %only(MF ICONMF)
         ('INVOKED' | INVOKE) [AS] [FUNCTION] pseudoLiteral
         (OR [AS] [FUNCTION] pseudoLiteral)*
     end     # See definedStatement.
@@ -3703,6 +3737,7 @@ def statement =
       | EVALUATE   => evaluateStatement
       | EXAMINE    => examineStatement      # *MF
       | EXEC       => execStatement
+      | EXECUTE    => execStatement   # [MF] HRLHLHPDF924IMG, HRLHLHPDF906IMG
       | EXHIBIT    => exhibitStatement      # *MF
       | EXIT       => exitStatement
       | GENERATE   => generateStatement
@@ -4084,6 +4119,7 @@ def verb =
     | EVALUATE
     | %except(IBM ILE TANDEM ACU RM GC ISO MF OSVS DOSVS VSC2<3) EXAMINE
     | EXEC
+    | %only(IBM MF) EXECUTE
     | %except(IBM ILE TANDEM MF<3 FUJITSU RM ISO) EXHIBIT
     | EXIT
     | GENERATE
@@ -4308,7 +4344,8 @@ end
 # DAY-OF-WEEK of the standard of 1985 (HRLHLHPDF801 of Enterprise Developer 11.0).
 def acceptFromMnemonic = %except(STDNUC2)
     identifier_format2
-    FROM mnemonicName
+    # [MF] FROM CRT is of format 5, not a mnemonic name (the rules of HRLHLHPDF801).
+    FROM (%not (%only(MF) CRT)) mnemonicName
     ![%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) onException | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) notOnException | onEscape | notOnEscape]
     # FROM CRT followed by the phrases of acceptScreenFormat.
     (%not (AT | LINE | COL | COLUMN | COLUMNS | POSITION | MODE | WITH | screenEntryPhrase))
@@ -4350,7 +4387,8 @@ def acceptScreenFormat =
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase)+ (%at (AT | LINE | COL | COLUMN | COLUMNS | POSITION)) ]
     [ dtLineColPositioning | dtAtPositioning ]
     [ %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) FROM CRT ]
-    [ modeIsBlockPhrase ]
+    # [MF] MODE IS BLOCK is of format 5, Micro Focus (HRLHLHPDF805IMG).
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase ]
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase)+ ]
     # [MF] HRLHLHPDF801: the phrases after the identifier in any order.
     ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
@@ -4481,8 +4519,10 @@ def callStatement =
     | # HP NonStop: the object file which holds the program.
       %only(TANDEM) (programName: alphanumericLiteral) (IN | OF) mnemonicName
    
-    | # ACUCOBOL-GT, RM/COBOL: the program takes the place of this one.
-      %only(ACU RM) PROGRAM programName
+    | # ACUCOBOL-GT, RM/COBOL: the program takes the place of this one. Micro Focus with DG: the
+      # CALL PROGRAM of Data General Interactive COBOL, taken as CHAIN (HRLHLHDDGI01U914); its
+      # chapter has no icons, so FLAG reports it for each dialect.
+      %only(ACU RM DG FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) PROGRAM programName
 
     | # [MF - CALL statement] The mnenomic name specifies the calling convention.
       %only(MF GC ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (mnemonicName: identifier) programName
@@ -4755,7 +4795,7 @@ def displayStatement =
     | %only(HITACHI) ( dataName (THRU | THROUGH) dataName | identifier )+
       UPON ('WINDOW' (windowPhrase)* | mnemonicName (windowPhrase)+)
     | [positionSpecification]                                  # [MF - MS COBOL]
-      ( %except(IBM ILE TANDEM MF ISO) ERASE                                                  # [MF - MS COBOL]
+      ( %except(IBM ILE TANDEM MF ISO MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ERASE            # [MF] with MS (HRLHLHDMSO01U910)
       | %only(ACU GC MF) OMITTED                                                # [ACUCOBOL-GT]
       | concatenation                                          # [MF managed COBOL]
       | identifier
@@ -4770,7 +4810,7 @@ def displayStatement =
       | %except(IBM ILE TANDEM MF ISO) UNIT (identifier | literal)
       | dtAtPositioning
       | dtLineColPositioning
-      | modeIsBlockPhrase
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase      # [MF] HRLHLHPDF822IMG
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))+
       )*
     )+
@@ -4876,7 +4916,7 @@ def displayTerminalFormat =
         [ %except(MF) UNIT (identifier | literal) ]
         ( dtAtPositioning | dtLineColPositioning )
         [ uponClause ]
-        [ modeIsBlockPhrase ]
+        [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase ]
         [ [WITH] (screenEntryPhrase)+ ]
     )+
 end
@@ -5190,7 +5230,7 @@ end
 ## ENTRY statement.
 ## -----------------------------------------------------------------------------
 
-def entryStatement = %except(TANDEM RM ISO)
+def entryStatement = %except(TANDEM RM ISO ICONOSVS ICONVSC2 ICONMF)    # [MF] the icons of HRLHLHPDF902
     ENTRY
     ( %only(GC) goToTarget : (FOR GO TO literal)
     | entryPoint
@@ -5208,7 +5248,7 @@ def entryStatement = %except(TANDEM RM ISO)
             | %except(MF) byContent      # Micro Focus: HRLHLHPDF906
             ]
             ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ANY
-            | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DELIMITED [BY SIZE]]
+            | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DELIMITED [[BY] SIZE]]   # BY is not underlined (HRLHLHPDF902IMG)
             )
           )+
           [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) REPEATED [integer TO integer]]
@@ -5602,20 +5642,26 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
     
     [ USING
       ( [[BY] REFERENCE] ( addressOf | OMITTED | literal | identifier )
+      # [MF] OF after LENGTH is not underlined, and the operands after CONTENT or VALUE are
+      # all passed so (HRLHLHPDF922IMG).
       | [BY] CONTENT
-        ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH OF identifier
-        | literal    (%not moreArithmeticOp)
-        | identifier (%not moreArithmeticOp)
-        | arithmeticExpression
-        )
+        ( (%not (BY | REFERENCE | CONTENT | VALUE | RETURNING | GIVING | 'NAMED'))
+          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH [OF] identifier
+          | literal    (%not moreArithmeticOp)
+          | identifier (%not moreArithmeticOp)
+          | arithmeticExpression
+          )
+        )+
       | [BY] VALUE
-        ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH OF identifier
-        | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) integer SIZE [IS] integer
-        | literal    (%not moreArithmeticOp)     # Before integer, which would take the 1 of 1.5E0.
-        | integer    (%not moreArithmeticOp)
-        | identifier (%not moreArithmeticOp)
-        | arithmeticExpression
-        )
+        ( (%not (BY | REFERENCE | CONTENT | VALUE | RETURNING | GIVING | 'NAMED'))
+          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH [OF] identifier
+          | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) integer SIZE [IS] integer
+          | literal    (%not moreArithmeticOp)     # Before integer, which would take the 1 of 1.5E0.
+          | integer    (%not moreArithmeticOp)
+          | identifier (%not moreArithmeticOp)
+          | arithmeticExpression
+          )
+        )+
       | %only(HITACHI) 'NAMED' (literal | identifier)  # * Hitachi: the name of the preceding argument.
       )+
     ]
@@ -5643,8 +5689,19 @@ end
 def exhibitStatement = %except(IBM ILE TANDEM MF<3 FUJITSU RM ISO FLAGVSC2 ICONOSVS ICONMF)
     # Micro Focus: NAMED and CHANGED once, before all operands (HRLHLHPDF12907IMG); GnuCOBOL
     # takes them before each.
-    EXHIBIT [NAMED | CHANGED NAMED | CHANGED] (identifier | literal)
-    ( %except(MF) (NAMED | CHANGED NAMED | CHANGED) (identifier | literal) | (identifier | literal) )*
+    EXHIBIT [NAMED | CHANGED NAMED | CHANGED] exhibitOperand
+    ( %except(MF) (NAMED | CHANGED NAMED | CHANGED) exhibitOperand | exhibitOperand )*
+    # [MF] With MS: UPON (HRLHLHDMSO01U911).
+    [%only(MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) UPON mnemonicName]
+
+    # [MF] With MS: a position before each operand, and ERASE (HRLHLHDMSO01U911).
+  where private def exhibitOperand =
+      [positionSpecification]
+      ( %only(MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ERASE
+      | identifier
+      | literal
+      )
+  end
 end
 
 # Ref:
@@ -5910,8 +5967,9 @@ end
 def openStatement =
     OPEN
     [%only(ACU GC) exclusive : 'EXCLUSIVE']               # [ACUCOBOL-GT]
-    # [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 (HRLHLHDMSO01U914), and NO LOCKING.
-    [%only(MF) openLocking : (NO LOCKING | LOCKING [IS] (EXCLUSIVE | MANUAL | AUTOMATIC))]
+    # [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 (HRLHLHDMSO01U914), and NO LOCKING; for FLAG
+    # as LOCKING in SELECT.
+    [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) openLocking : (NO LOCKING | LOCKING [IS] (EXCLUSIVE | MANUAL | AUTOMATIC))]
     ( ( INPUT  [sharingPhrase] [retryPhrase] (fileName openOptions)+
       | OUTPUT [sharingPhrase] [retryPhrase] (fileName openOptions)+
       | I-O    [sharingPhrase] [retryPhrase] (fileName openOptions)+
@@ -6001,8 +6059,8 @@ end
 # [MF managed COBOL] For all elements of a collection.
 def varyingThrough = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     VARYING
-    ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09
-    | VALUE dataName [AS typeName]
+    ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09: KEY and VALUE in any order
+    | VALUE dataName [AS typeName] [KEY dataName [AS typeName]]
     | dataName [AS typeName]
     | %only(MF) 'AUTO' dataName                                  # Enterprise Developer 9.0 (GUID-0A827FF0)
     )
@@ -6048,7 +6106,8 @@ def varying =
     
     # Micro Focus: BY is needed, values are not expressions, and UNTIL EXIT is a
     # format of its own (GUID-FF194F09 of Visual COBOL 8.0).
-    (%except(STDNUC2) VARYING) (identifier) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
+    # [MF] Before AS, an inline declaration, boxed MF (GUID-1C3D56C7), not an object view.
+    (%except(STDNUC2) VARYING) ( identifier : (plainIdentifier (%at AS)) | identifier ) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
         (from:  FROM  value                 )
         (by:    BY    value                 | %except(MF ISO<2023) %at UNTIL)
         (until: UNTIL (condition | %except(IBM<6.4 ISO<2023) EXIT)   # [MF] in the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0)
@@ -6555,8 +6614,9 @@ def startStatement = %except(STDREL2 STDINX2)
     ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) startThread
     | fileName
     
-    # [MF] With MS"2": LOCK and WAIT of Microsoft COBOL V2.0, documentary (HRLHLHDMSO01U916).
-    [%only(MF) LOCK] [%only(MF) WAIT]
+    # [MF] With MS"2": LOCK and WAIT of Microsoft COBOL V2.0, documentary (HRLHLHDMSO01U916); for
+    # FLAG as LOCKING in SELECT.
+    [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LOCK] [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) WAIT]
 
     [noLock]              # [FJ COBOL2000]
     
@@ -6832,7 +6892,8 @@ def windowDeclarative = %only(HITACHI)
     [FOR] 'WINDOW' [ON] (dataName)+
 end
 
-def labelDeclarative = %except(IBM>=5.1 ISO)
+# [MF] Formats 2 and 3 of USE have the icons OSVS VSC2 (HRLHLHPDFC0C of Enterprise Developer 11.0).
+def labelDeclarative = %except(IBM>=5.1 ISO ICONOSVS ICONVSC2)
     [GLOBAL] (AFTER | %except(MF) BEFORE) [STANDARD]
     [ %except(MF OSVS DOSVS VSC2) (BEGINNING | ENDING) ]
     [ FILE | REEL | UNIT ]
@@ -7108,7 +7169,9 @@ def attributeClause = %only(MF FUJITSU)
 end
 
 # [MF - MS COBOL]
-def positionSpecification = %except(IBM TANDEM MF ISO)  # Micro Focus only with its directive MS
+# Micro Focus only with its directive MS (HRLHLHDMSO01U908), which no dialect of FLAG has: the
+# chapter of Microsoft COBOL has no icons.
+def positionSpecification = %except(IBM TANDEM MF ISO MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     '(' [lin] ',' [col] ')'
     
   where def lin =
@@ -7440,7 +7503,8 @@ end
 
 # [MF] An object view, format 5 of identifiers (HRLHLHCLANU045F010).
 def objectView = %only(MF)
-    AS ( 'UNIVERSAL' | [FACTORY OF] typeName ['ONLY'] )
+    # AS OBJECT is Micro Focus (HRLHLHPDF922IMG); the rest is also of the standard of 2002.
+    AS ( 'UNIVERSAL' | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'OBJECT' (%not ('.' | identifier)) | [FACTORY OF] typeName ['ONLY'] )
 end
 
 # Only there to find out quickly that something is not a managedExpression.
@@ -7561,7 +7625,7 @@ end
 
 # ISO 2002 and Fujitsu have methods in line: object::"method"(arguments). Nothing is
 # known of Hitachi.
-def memberAccess = %except(IBM ILE GC ACU RM TANDEM ISO<2002)
+def memberAccess = %except(IBM ILE GC ACU RM TANDEM ISO<2002 ICONISO2002 ICONMF)   # [MF] HRLHLHCLANU045F006, format 4
     ':' ++ ':' ( memberName : (anyWord | alphanumericLiteral) )
     [ typeArguments managedArguments
     | managedArguments
@@ -7720,6 +7784,8 @@ def directSubscript =
     )
 end
 
+# [MF] With a data name, of the standard of 1985 (GUID-651DDF89); dialects.rs tells an index name
+# from a data name.
 def relativeSubscript =
     identifier (%not signOfNext) ('+' | '-') integer
 end
@@ -7825,7 +7891,10 @@ hiding def base =
     | neg  : %except(STDNUC2) '-'
     | %except(IBM ILE TANDEM ISO<2002) bNOT : B-NOT
     ]
-    atom
+    # [MF] unary-expression is recursive in the JVM COBOL reference: - - ID1 (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16)
+    ( %only(MF>=22) %at ('+' | '-' | B-NOT) base
+    | atom
+    )
 end
 
 # TODO: Check sources for use of ZERO in this case.
@@ -7960,7 +8029,9 @@ end
 # relation operator. 
 # [MF managed COBOL]
 def instanceCondition =
-    identifier [IS] [%except(MF) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
+    ( identifier %at ([IS] [NOT] 'INSTANCE')
+    | %only(MF>=22) arithmeticExpression   # [MF] any expression: instance-of-expression (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16)
+    ) [IS] [%except(MF) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
 end
 
 # [MF managed COBOL] expression-1 CONTAINS expression-2 (GUID-CF8F85BD).
@@ -8244,7 +8315,8 @@ private def verbPhrase =
     ( 'JSON' ('GENERATE' | 'PARSE')
     | 'RESUME' 'AT'
     | 'ENTER' ('C' | 'TAL') (%not (USING | .))
-    | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord)
+    # [MF] The type and the value can both be left out (GUID-F772A985).
+    | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) 'CREATE' cobolWord ('AS' | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) ('TRY' | 'CATCH' | 'FINALLY') (%at (--> 'END-TRY'))
     | %only(MF) 'SYNC' (ON | %at (--> 'END-SYNC') | dataName (%at verb))   # ON and END-SYNC may both be left out (GUID-B920BABB); a statement after the name, unlike the clause SYNC or a name such as SYNC2-1

@@ -1,0 +1,7 @@
+id: GUID-195508FF-C1B8-4D12-BE95-FCEF9C31F694
+page: GUID-34FCA9A0-95C8-4EE8-91A5-6A5530D2E5BA ACCEPT 文 (JVM COBOL リファレンス), accept-statement
+versions: 4.0-11.0
+place: procedure
+note: the page has no line of icons; its context is 手続き部, 文, and it says the other formats of the statement are those of the COBOL language reference.
+---
+ACCEPT identifier

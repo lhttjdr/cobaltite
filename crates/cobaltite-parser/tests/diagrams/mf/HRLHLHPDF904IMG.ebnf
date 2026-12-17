@@ -1,0 +1,24 @@
+id: HRLHLHPDF904IMG
+page: HRLHLHPDF904 EXAMINE 文, format 1
+versions: 5.0-11.0
+place: procedure
+template: {}.
+icons: OSVS | the line of icons of HRLHLHPDF904
+known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" | MF:20 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" | MF:21 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" | MF:22 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" | MF accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING ALL "LIT1" | MF:20 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING ALL "LIT1" | MF:21 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING ALL "LIT1" | MF:22 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING ALL "LIT1" | MF accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING LEADING "LIT1" | MF:20 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING LEADING "LIT1" | MF:21 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING LEADING "LIT1" | MF:22 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING LEADING "LIT1" | MF accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" REPLACING BY "LIT2" | MF:20 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" REPLACING BY "LIT2" | MF:21 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" REPLACING BY "LIT2" | MF:22 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" REPLACING BY "LIT2" | MF accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+---
+EXAMINE identifier TALLYING { UNTIL FIRST | ALL | LEADING } literal-1 [ REPLACING BY literal-2 ]

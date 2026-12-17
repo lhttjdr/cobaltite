@@ -1,0 +1,25 @@
+id: GUID-AFDE1C5D-DCFC-4210-A4D1-31C53A3474BD
+page: HRLHLHPDFX06 メソッド名段落
+versions: 3.0-4.0
+image: 3.0 | lrpdf109
+image: 4.0 | lrpdf109
+# no SYNC, STATIC, EXTENSION or USING; REDEFINE without a box; CUSTOM-ATTRIBUTE in place of the attribute clause
+place: source
+template: CLASS-ID. C1.
+template: {}.
+template: PROCEDURE DIVISION.
+template: END METHOD.
+template: END CLASS C1.
+icons: ISO2002 MF | the line of icons of HRLHLHPDFX06
+note: the box of NET is drawn around the braces of the access modifiers, inside the brackets with IS. The box of NET on CUSTOM-ATTRIBUTE covers the word only. The period it draws is that of the template. custom-attribute-name-1 of the drawing, a user-defined word, is written class-name-1 only to get a word for the sentences (name_for has no entry for it).
+known: METHOD-ID M1 REDEFINE | FLAG"ISO2002" not flagged | 3.0 and 4.0 draw REDEFINE without a box, under the icons ISO2002 and MF of the page (lrpdf109); 5.0 to 11.0 box it NET and JVM, and the grammar follows them, as FLAG is not by level
+known: METHOD-ID M1 CUSTOM-ATTRIBUTE IS CLS1 | MF:20 flagged | the grammar does not tell the levels apart here: 3.0 and 4.0 have CUSTOM-ATTRIBUTE IS (lrpdf109); 5.0 to 11.0 have the attribute clause in its place
+known: METHOD-ID M1 CUSTOM-ATTRIBUTE IS CLS1 | MF:21 flagged | the same
+known: METHOD-ID M1 CUSTOM-ATTRIBUTE IS CLS1 | MF:22 flagged | the same
+known: METHOD-ID M1 CUSTOM-ATTRIBUTE IS CLS1 | MF flagged | the same
+---
+METHOD-ID { method-name-1 [ AS literal-1 ] | { GET | SET } PROPERTY property-name [ AS literal-2 ] }
+  [ IS <NET: { PUBLIC | PRIVATE | {| INTERNAL | PROTECTED |} }> ]
+  [ { OVERRIDE | REDEFINE } ] [ IS { FINAL | <NET: ABSTRACT> } ]
+  [ <NET: CUSTOM-ATTRIBUTE> IS class-name-1 ] ...
+  [ <NET: FOR interface-name-1> ]

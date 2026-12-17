@@ -1,0 +1,13 @@
+id: GUID-3E11AFEC-002D-4EE1-94CE-AE80AAEFB861
+page: HRLHLHPDF90C INSPECT 文, format 2
+versions: 7.0-11.0
+place: procedure
+template: {}.
+note: INITIAL is not underlined.
+---
+INSPECT identifier-1 REPLACING
+{ CHARACTERS BY { identifier-5 | literal-3 }
+    [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 <MF: [ OR identifier-6 ] ...> | literal-2 <MF: [ OR literal-4 ] ...> } ] <ANS85: ...>
+| { ALL | LEADING | FIRST } { { identifier-3 | literal-1 } BY { identifier-5 | literal-3 }
+    [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 <MF: [ OR identifier-6 ] ...> | literal-2 <MF: [ OR literal-4 ] ...> } ] <ANS85: ...> } <ANS85: ...>
+} <ANS85: ...>

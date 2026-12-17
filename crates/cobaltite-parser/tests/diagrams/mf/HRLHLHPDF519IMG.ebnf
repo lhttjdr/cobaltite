@@ -1,6 +1,7 @@
 id: HRLHLHPDF519IMG
 page: HRLHLHPDF50I LINE 句
-versions: 4.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf519
 place: screen
 template: 01 S1.
 template: 05 VALUE "A" {}.

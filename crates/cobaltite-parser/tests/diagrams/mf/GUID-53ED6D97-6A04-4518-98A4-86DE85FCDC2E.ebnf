@@ -1,0 +1,26 @@
+id: GUID-53ED6D97-6A04-4518-98A4-86DE85FCDC2E
+page: HRLHLHPDF804 CALL 文
+versions: 4.0-11.0
+place: procedure
+template: {}.
+also: special-names | CALL-CONVENTION 0 IS MN1.
+also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER.
+note: the box of END-CALL has no brackets; it is taken as optional, as the period ends the statement and the rules do not require it.
+known: CALL ID1 USING BY VALUE ID8 ID8 | FLAG"COBOL370" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN
+known: CALL ID1 USING BY VALUE ID8 ID8 | FLAG"OS390" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN
+known: CALL ID1 USING BY VALUE ID8 ID8 | FLAG"ENTCOBOL" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN
+known: CALL ID1 USING BY REFERENCE ID4 BY VALUE ID8 ID8 | FLAG"COBOL370" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN
+known: CALL ID1 USING BY REFERENCE ID4 BY VALUE ID8 ID8 | FLAG"OS390" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN
+known: CALL ID1 USING BY REFERENCE ID4 BY VALUE ID8 ID8 | FLAG"ENTCOBOL" flagged | the box MF COB370 of BY VALUE makes the same words, which the generator takes only from the box XOPEN
+---
+CALL <MF: [ mnemonic-name ]> { identifier-1 | literal-1 | <MF COB370: procedure-pointer-1> }
+[ USING { BY REFERENCE { identifier-4 | <MF: literal-3> | <VSC2 MF: ADDRESS OF identifier-5> | <MF: OMITTED> } ...
+        | <VSC2 MF: BY CONTENT { arithmetic-expression-1 | identifier-6 | literal-4 | LENGTH OF identifier-7 } ...>
+        | <ANS85: BY CONTENT { identifier-6 } ...>
+        | <MF COB370: BY VALUE { arithmetic-expression-2 | identifier-8 | literal-5 [ SIZE IS integer-1 ] | LENGTH OF identifier-9 } ...>
+        | <XOPEN: BY VALUE { identifier-8 } ...>
+        } ... ]
+<MF: [ { GIVING | RETURNING } { INTO identifier-10 | ADDRESS OF identifier-11 } ]>
+[ <ANS85: [ ON EXCEPTION imperative-statement-1 ]> <ANS85: [ NOT ON EXCEPTION imperative-statement-2 ]>
+| ON OVERFLOW imperative-statement-3 ]
+<ANS85: [ END-CALL ]>

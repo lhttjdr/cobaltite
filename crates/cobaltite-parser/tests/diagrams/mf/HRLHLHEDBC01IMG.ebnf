@@ -1,0 +1,14 @@
+id: HRLHLHEDBC01IMG
+page: HRLHLHEDBC0O USAGE 句 (DBCS)
+versions: 3.0-11.0
+place: working-storage
+template: 01 X1 PIC N(2) {}.
+icons: MF | the line of icons of HRLHLHEDBC01, the chapter of the extensions of Micro Focus for DBCS
+known:  | FLAG"ANS74" flagged | the shortest sentence leaves the clause out, which is no syntax of the page
+known:  | FLAG"ANS85" flagged | the shortest sentence leaves the clause out, which is no syntax of the page
+known:  | FLAG"COBOL370" flagged | the shortest sentence leaves the clause out, which is no syntax of the page
+known:  | FLAG"OS390" flagged | the shortest sentence leaves the clause out, which is no syntax of the page
+known:  | FLAG"ENTCOBOL" flagged | the shortest sentence leaves the clause out, which is no syntax of the page
+known:  | FLAG"ISO2002" flagged | the shortest sentence leaves the clause out, which is no syntax of the page
+---
+[ [ USAGE [ IS ] ] { NCHAR | JAPANESE } ]

@@ -236,6 +236,11 @@ pub trait Tasks: Executes {
         state.abend.clear();
         state.key = None;
         state.freed.clear();
+        // "The document exists only for the duration of the current transaction"
+        state.documents = Default::default();
+        // "Each time a request from a Web client is received, CICS starts a new task to process the
+        // request" (WEB SEND): one which START started has none.
+        state.web = super::web::Web::without_request();
         let channel = self.new_channels(s.channel);
         // It has its own EIB.
         self.eib_bytes()[..EIB_SIZE].fill(0);

@@ -1,0 +1,19 @@
+id: GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE
+page: GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 PERFORM 文, format 3
+versions: 4.0-11.0
+place: procedure
+template: {}.
+icons: NET JVM | the icons before the heading of format 3 on GUID-FF194F09
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same words as the in-line PERFORM of format 2 on GUID-FF194F09, which has no box there
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same words as the in-line PERFORM of format 2 on GUID-FF194F09, which has no box there
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same words as the in-line PERFORM of format 2 on GUID-FF194F09, which has no box there
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same words as the in-line PERFORM of format 2 on GUID-FF194F09, which has no box there
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same words as the in-line PERFORM of format 2 on GUID-FF194F09, which has no box there
+---
+PERFORM
+[ VARYING { identifier-8 | local-name AS type-specifier } { THROUGH | THRU } identifier-9
+| VARYING {| KEY { identifier-8 | local-name AS type-specifier }
+           | VALUE { identifier-8 | local-name AS type-specifier } |} { THROUGH | THRU } identifier-9
+| USING local-name [ AS type-specifier "=" expression ] ]
+imperative-statement-1
+END-PERFORM

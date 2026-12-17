@@ -1,0 +1,8 @@
+id: GUID-D2247C4E-B5E2-4A5B-AD20-80BED537680D
+page: GUID-AB0600F2-7B04-4A71-B29E-57F431451FDF USUPPLEMENTARY
+versions: 3.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ENT MF | the line of icons of GUID-AB0600F2
+---
+FUNCTION USUPPLEMENTARY "(" argument-1 ")"

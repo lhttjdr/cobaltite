@@ -385,8 +385,10 @@ impl<'a> Condition<'a> {
         let holds = if self.take("DEFINED") || self.take("SET") {
             known.is_some()
         } else if is_alone {
-            // Only what is true or false stands alone.
-            match known?.as_deref()?.to_uppercase().as_str() {
+            // Only what is true or false stands alone: a boolean literal (GUID-0A232387), or a
+            // variable with one as its value.
+            let value = if left.starts_with("B'") || left.starts_with("B\"") { unquoted(&left) } else { known?.clone()? };
+            match value.to_uppercase().as_str() {
                 "B'1" => true,
                 "B'0" => false,
                 _ => return None,
@@ -486,10 +488,13 @@ mod tests {
             "LEVEL <> 4",
             "ON AND (ON) AND NOT NO",
             "ON = B'1' AND NO <> b\"1\"",
+            // A boolean literal stands alone too (GUID-0A232387).
+            "B\"1\"",
+            "NOT B\"0\" AND b'1'",
         ] {
             assert_eq!(holds(text), Some(true), "{text}");
         }
-        for text in ["WIN DEFINED", "OS = 'WIN'", "WIN = 'X'", "LEVEL = 4 OR LEVEL < 2"] {
+        for text in ["WIN DEFINED", "OS = 'WIN'", "WIN = 'X'", "LEVEL = 4 OR LEVEL < 2", "B\"0\"", "NOT B'1'"] {
             assert_eq!(holds(text), Some(false), "{text}");
         }
         for text in ["", "OS LIKE 'U'", "LEVEL = 4 + 1", "LEVEL", "ON AND LEVEL", "SOMETHING"] {

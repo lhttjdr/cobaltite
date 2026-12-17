@@ -1,0 +1,37 @@
+id: HRLHLHRWRI10IMG
+page: HRLHLHRWRI0Q 報告集団記述項, format 3
+versions: 3.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: REPORT SECTION.
+template: RD RP1 CONTROLS ARE FINAL DN2 DN3 PAGE 60.
+template: 01 TYPE DETAIL LINE 1.
+template: 05 COLUMN 1 PIC X VALUE "A".
+template: 01 TYPE CF FINAL LINE PLUS 1.
+template: {}
+note: the SUM of the drawing is that of HRLHLHRWRI19IMG, written here as there, with data-name-2 of UPON a detail group and data-name-3 a control.
+note: the box of ZEROS and ZEROES has the icons OSVS and MF.
+known: 05 PICTURE X BLANK ZEROS SOURCE ID1 . | FLAG"COBOL370" flagged | HRLHLHPDF311IMG, the page of the BLANK WHEN ZERO clause, boxes ZEROS and ZEROES OSVS VSC2
+known: 05 PICTURE X BLANK ZEROS SOURCE ID1 . | FLAG"OS390" flagged | HRLHLHPDF311IMG, the page of the BLANK WHEN ZERO clause, boxes ZEROS and ZEROES OSVS VSC2
+known: 05 PICTURE X BLANK ZEROS SOURCE ID1 . | FLAG"ENTCOBOL" flagged | HRLHLHPDF311IMG, the page of the BLANK WHEN ZERO clause, boxes ZEROS and ZEROES OSVS VSC2
+known: 05 PICTURE X BLANK ZEROES SOURCE ID1 . | FLAG"COBOL370" flagged | HRLHLHPDF311IMG, the page of the BLANK WHEN ZERO clause, boxes ZEROS and ZEROES OSVS VSC2
+known: 05 PICTURE X BLANK ZEROES SOURCE ID1 . | FLAG"OS390" flagged | HRLHLHPDF311IMG, the page of the BLANK WHEN ZERO clause, boxes ZEROS and ZEROES OSVS VSC2
+known: 05 PICTURE X BLANK ZEROES SOURCE ID1 . | FLAG"ENTCOBOL" flagged | HRLHLHPDF311IMG, the page of the BLANK WHEN ZERO clause, boxes ZEROS and ZEROES OSVS VSC2
+---
+level-number [ data-name-1 ]
+  { PICTURE | PIC } [ IS ] character-string
+  [ [ USAGE [ IS ] ] { DISPLAY | <MF: DISPLAY-1> } ]
+  [ [ SIGN [ IS ] ] { LEADING | TRAILING } SEPARATE [ CHARACTER ] ]
+  [ { JUSTIFIED | JUST } [ RIGHT ] ]
+  [ BLANK [ WHEN ] { ZERO | <OSVS MF: { ZEROS | ZEROES }> } ]
+  [ LINE [ NUMBER ] [ IS ] { integer-1 [ ON NEXT PAGE ] | PLUS integer-2 | <OSVS: NEXT PAGE> } ]
+  [ COLUMN [ NUMBER ] [ IS ] integer-3 ]
+  { SOURCE [ IS ] identifier-1 | VALUE [ IS ] literal-1
+  | { SUM { identifier-2 } ... [ UPON { data-name-2 } ... ] } ... [ RESET [ ON ] { data-name-3 | FINAL } ] }
+  [ GROUP [ INDICATE ] ] "."

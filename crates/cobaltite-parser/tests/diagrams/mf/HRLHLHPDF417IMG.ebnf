@@ -1,0 +1,10 @@
+id: HRLHLHPDF417IMG
+page: HRLHLHPDF40S VALUE OF 句, 一般形式 (すべてのファイル)
+versions: 3.0-11.0
+image: 3.0 | lrpdf417
+image: 4.0 | lrpdf417
+place: file-description
+also: working-storage | 01 DN1 PIC X(8).
+note: implementor-name-1 is any user-defined word, LABEL or FILE-ID (HRLHLHPDF40S); data-name-1 is defined in the working-storage section.
+---
+VALUE OF { implementor-name-1 [ IS ] { data-name-1 | literal-1 } } ...

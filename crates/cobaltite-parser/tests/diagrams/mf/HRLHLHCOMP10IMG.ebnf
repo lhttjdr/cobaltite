@@ -1,6 +1,7 @@
 id: HRLHLHCOMP10IMG
 page: HRLHLHCOMP0H -INC 文
-versions: 5.0-11.0
+versions: 3.0 5.0-11.0
+image: 3.0 | lrcomp10
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
@@ -21,5 +22,6 @@ known: -INC CB1 | MF accepted | Micro Focus has -INC only with the directive LIB
 known: -INC CB1 | FLAG"COBOL370" not flagged | Micro Focus has -INC only with the directive LIBRARIAN, which DIALECT"MF" turns off (HRCDRHCDIRB7), and the test does not set it; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal
 known: -INC CB1 | FLAG"OS390" not flagged | Micro Focus has -INC only with the directive LIBRARIAN, which DIALECT"MF" turns off (HRCDRHCDIRB7), and the test does not set it; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal
 known: -INC CB1 | FLAG"ENTCOBOL" not flagged | Micro Focus has -INC only with the directive LIBRARIAN, which DIALECT"MF" turns off (HRCDRHCDIRB7), and the test does not set it; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal
+known: -INC CB1 | MF:19 accepted | as at MF:20 above: lrcomp of 3.0 draws the statement the same
 ---
 "-INC" text-name

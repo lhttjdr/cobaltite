@@ -1,0 +1,28 @@
+id: GUID-9E6464A9-4A67-4E44-AB7A-7268FCF02BCF
+page: GUID-40C97453-A118-4A9E-B2F3-F177EC8C2764 型指定子, predefined-type-specifier
+versions: 6.0-8.0 10.0-11.0
+place: working-storage
+icons: ISO2002 MF | the page has no line of icons; BINARY-CHAR to BINARY-DOUBLE are ISO2002 MF in HRLHLHPDF40Q (USAGE) and HRLHLHPDF402
+template: 01 X1 {}.
+note: the page (managed COBOL reference) has no line of icons. 9.0 is not in the downloaded manuals. The lines are drawn one under the other with no brace; they are the alternatives. The brackets after DICTIONARY and LIST are written ("note: square brackets [ ] are requried").
+known: CHARACTER | FLAG"ISO2002" not flagged | boxed NET JVM in the USAGE clause of the COBOL language reference (GUID-2A637728 of HRLHLHPDF40Q), which FLAG"ISO2002" reports; this page draws no box
+known: CONDITION-VALUE | FLAG"ISO2002" not flagged | boxed NET JVM in the USAGE clause of the COBOL language reference (GUID-2A637728 of HRLHLHPDF40Q), which FLAG"ISO2002" reports; this page draws no box
+known: DECIMAL | FLAG"ISO2002" not flagged | boxed NET JVM in the USAGE clause of the COBOL language reference (GUID-2A637728 of HRLHLHPDF40Q), which FLAG"ISO2002" reports; this page draws no box
+known: OBJECT | FLAG"ISO2002" not flagged | boxed NET JVM in the USAGE clause of the COBOL language reference (GUID-2A637728 of HRLHLHPDF40Q), which FLAG"ISO2002" reports; this page draws no box
+known: STRING | FLAG"ISO2002" not flagged | boxed NET JVM in the USAGE clause of the COBOL language reference (GUID-2A637728 of HRLHLHPDF40Q), which FLAG"ISO2002" reports; this page draws no box
+known: DICTIONARY [ TS1 TS2 ] | FLAG"ISO2002" not flagged | not in the USAGE clause of the COBOL language reference (GUID-2A637728 of HRLHLHPDF40Q), only in this managed type specifier, so FLAG"ISO2002" reports it; this page draws no box
+known: LIST [ TS1 ] | FLAG"ISO2002" not flagged | not in the USAGE clause of the COBOL language reference (GUID-2A637728 of HRLHLHPDF40Q), only in this managed type specifier, so FLAG"ISO2002" reports it; this page draws no box
+---
+{ BINARY-CHAR [ UNSIGNED ]
+| BINARY-SHORT [ UNSIGNED ]
+| BINARY-LONG [ UNSIGNED ]
+| BINARY-DOUBLE [ UNSIGNED ]
+| FLOAT-SHORT
+| FLOAT-LONG
+| CHARACTER
+| CONDITION-VALUE
+| DECIMAL
+| OBJECT
+| STRING
+| DICTIONARY "[" type-specifier-1 type-specifier-2 "]"
+| LIST "[" type-specifier "]" }

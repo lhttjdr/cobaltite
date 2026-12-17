@@ -15,6 +15,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_ir::{End, Invoked, Operand, Passing, Place, Returning};
+use cobaltite_runtime::objects::{library_class, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED};
 use cobaltite_runtime::{Kind, Repr};
 use cobaltite_semantics::Section;
 
@@ -83,6 +84,13 @@ pub(crate) fn unsupported_in(world: &World) -> Vec<Error> {
     errors
 }
 
+/// [MF] Whether `Cobol.Objects` executes a class of the class library, by its file: not those whose
+/// methods execute methods written in COBOL, Callback, entryCallback, the ExceptionManager and
+/// SortedCollection, which the runtime would have to call.
+fn is_java_library(class: &str) -> bool {
+    library_class(class).is_some() && !matches!(class, CALLBACK | ENTRY_CALLBACK | EXCEPTION_MANAGER | SORTED)
+}
+
 /// What is after RETURNING of INVOKE, as `Cobol.Objects` takes it for the class library.
 fn shape(to: &Place) -> &'static str {
     let is_binary = |n: &cobaltite_runtime::Number| n.scale == 0 && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. });
@@ -90,6 +98,8 @@ fn shape(to: &Place) -> &'static str {
         Kind::Object => "Cobol.Objects.GIVES_OBJECT",
         Kind::Number(n) if to.size == 1 && !n.signed && is_binary(n) => "Cobol.Objects.GIVES_BOOLEAN",
         Kind::Number(n) if to.size == 4 && n.signed && is_binary(n) => "Cobol.Objects.GIVES_INTEGER",
+        Kind::Number(n) if to.size == 4 && n.scale == 0 && cobaltite_runtime::is_little(n).is_some() => "Cobol.Objects.GIVES_WHOLE",
+        Kind::Pointer(_) => "Cobol.Objects.GIVES_POINTER",
         _ => "Cobol.Objects.GIVES_OTHER",
     }
 }
@@ -160,7 +170,18 @@ impl<'a> Translator<'a> {
 
     /// SET of an object reference to the class object of a class.
     pub(crate) fn set_class(&mut self, to: &Place, class: &str) -> Result<()> {
-        let value = format!("Cobol.Objects.classObject({})", self.kind_of(class)?);
+        let value = match self.world.class_named(class) {
+            None if is_java_library(class) => format!("Cobol.Objects.libraryClass({})", quoted(class.as_bytes())),
+            _ => format!("Cobol.Objects.classObject({})", self.kind_of(class)?),
+        };
+        // A class as an argument of INVOKE is an object reference which the IR makes for it, just
+        // before the INVOKE: a local variable.
+        if to.item.is_none() && to.area == cobaltite_ir::Area::Own && self.object_register(to).is_none() {
+            let name = self.method.names.add("classObject");
+            self.method.line(format!("long {name} = {value};"));
+            self.temporaries.insert(to.address, name);
+            return Ok(());
+        }
         let code = assigned(&self.path(to)?, &value);
         self.method.line(code + ";");
         Ok(())
@@ -187,20 +208,31 @@ impl<'a> Translator<'a> {
             Operand::Item(p) if !p.kind.is_national() => (self.text(method, p.size)?.code, None),
             _ => return self.no("the name of a method which is neither a literal nor an item of characters"),
         };
-        let (gives, given) = match &invoke.returning {
-            Returning::Item(to) => (shape(to), quoted(to.name.as_bytes())),
-            _ => ("Cobol.Objects.GIVES_NOTHING", "null".to_string()),
+        // The classes which are arguments, as object references which the IR sets to them.
+        for o in self.operations(s) {
+            if let ir::Operation::SetClass { to, class } = o {
+                self.set_class(to, class)?;
+            }
+        }
+        let (gives, given, given_area) = match &invoke.returning {
+            Returning::Item(to) if matches!(&*to.kind, Kind::Object) => (shape(to), quoted(to.name.as_bytes()), "null".to_string()),
+            Returning::Item(to) => (shape(to), quoted(to.name.as_bytes()), self.library_area(to)?),
+            _ => ("Cobol.Objects.GIVES_NOTHING", "null".to_string(), "null".to_string()),
         };
-        let mut sent = vec![name, gives.to_string(), given];
+        let mut sent = vec![name, gives.to_string(), given, given_area];
         for a in arguments {
+            let name = quoted(a.place.name.as_bytes());
             sent.push(match &*a.place.kind {
-                Kind::Object => self.path(&a.place)?,
-                _ => quoted(a.place.name.as_bytes()),
+                Kind::Object => format!("new Cobol.Objects.Arg({}, {name})", self.path(&a.place)?),
+                kind => format!("new Cobol.Objects.Arg({}, {name}, {})", self.library_area(&a.place)?, cobaltite_runtime::objects::shape_of(kind)),
             });
         }
         let sent = sent.join(", ");
         let send = match &invoke.target {
-            Invoked::Class(c) if self.world.class_named(c).is_none() => return self.no(format!("INVOKE of {c}, a class of the class library, yet")),
+            Invoked::Class(c) if self.world.class_named(c).is_none() => match is_java_library(c) {
+                true => format!("Cobol.Objects.sendToLibrary({}, {sent})", quoted(c.as_bytes())),
+                false => return self.no(format!("INVOKE of {c}, a class of the class library, yet")),
+            },
             Invoked::Class(c) => format!("Cobol.Objects.sendToClass({}, {sent})", self.kind_of(c)?),
             Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted(p.name.as_bytes())),
             Invoked::Super => {
@@ -282,10 +314,15 @@ impl<'a> Translator<'a> {
                     let n = Num::new(format!("({given} ? 1 : 0)"), PRIMARY, Type::Int, 2, 0, false);
                     ("Boolean", self.stored_any(n, to, false)?)
                 }
-                "Cobol.Objects.GIVES_INTEGER" => {
+                "Cobol.Objects.GIVES_INTEGER" | "Cobol.Objects.GIVES_WHOLE" => {
                     let n = Num::new(given.clone(), PRIMARY, Type::Int, i32::MAX as u128 + 1, 0, true);
                     ("Integer", self.stored_any(n, to, false)?)
                 }
+                // An address, which a pointer of four bytes has room for only if it is small.
+                "Cobol.Objects.GIVES_POINTER" => match to.size < 8 {
+                    true => ("Long", format!("Cobol.fitted({given}, {}, {})", to.size, quoted(to.name.as_bytes()))),
+                    false => ("Long", given.clone()),
+                },
                 _ => ("", String::new()),
             };
             if !class.is_empty() {
@@ -299,6 +336,17 @@ impl<'a> Translator<'a> {
             self.method.line("}");
         }
         Ok(Reach::Yes)
+    }
+
+    /// The `Cobol.Area` of an item of INVOKE, which a method of the class library reads or puts
+    /// characters into (`find_areas` makes it one), or `null` for one which is not an item.
+    fn library_area(&mut self, p: &Place) -> Result<String> {
+        let Some(item) = p.item else { return Ok("null".into()) };
+        let i = &self.program.items[item];
+        if i.layout.is_none() || i.renames.is_some() || !self.is_viewed(item) {
+            return Ok("null".into());
+        }
+        self.area_of(item, p)
     }
 
     /// Why a method cannot be called with what INVOKE has, as the interpreter tells it.

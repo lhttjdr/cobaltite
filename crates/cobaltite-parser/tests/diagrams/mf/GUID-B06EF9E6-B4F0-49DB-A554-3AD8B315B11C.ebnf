@@ -1,0 +1,30 @@
+id: GUID-B06EF9E6-B4F0-49DB-A554-3AD8B315B11C
+page: GUID-C343BC7C-9C20-4F55-B63A-EEF2B6803818 RECORD DELIMITER 句 (RM/COBOL)
+versions: 3.0-11.0
+place: source
+template: $SET DIALECT"RM"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: SPECIAL-NAMES.
+template: ALPHABET ALPHA1 IS STANDARD-1.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1" {}.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD.
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X(8).
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+known: RECORD DELIMITER LINE-SEQUENTIAL | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: RECORD DELIMITER IS LINE-SEQUENTIAL | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: RECORD DELIMITER BINARY-SEQUENTIAL | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+---
+RECORD DELIMITER [ IS ] { LINE-SEQUENTIAL | BINARY-SEQUENTIAL }

@@ -8,11 +8,16 @@
 use std::collections::HashMap;
 use std::io::Write;
 
-use cobaltite_runtime::objects::{self as library, Host as _, Left, Library, OF_BASE, OF_BEHAVIOR, SHAPE_OBJECT};
+use cobaltite_runtime::objects::{self as library, Host as _, Left, Library, Text, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT};
 use cobaltite_runtime::statements;
 
 use crate::meta::UnitMeta;
 use crate::{bytes, Ctx};
+
+mod callbacks;
+mod sorted;
+pub use callbacks::{cbl_left_arguments, LEFT_ARGUMENTS, LEFT_CALL};
+pub use sorted::{cbl_sort_answer, SORT_CALL};
 
 /// The root of the hierarchies of IBM, and the file of Base, as `cobaltite_ir::ROOT` and
 /// `cobaltite_ir::BASE`.
@@ -40,23 +45,39 @@ pub(crate) struct Objects {
     all: Vec<Instance>,
     /// The class object of each class which has one.
     class_objects: HashMap<usize, usize>,
-    /// The object of each method which has not come back, the last last.
+    /// The object of each method which has not come back, the last last, and the method.
     current: Vec<usize>,
+    methods: Vec<usize>,
     /// The class extensions which a CALL registered.
     extensions: Vec<usize>,
     /// The classes whose PROCEDURE DIVISION was executed, or is.
     initialized: Vec<usize>,
+    /// The exception handlers which "register" of the ExceptionManager stored: the object and
+    /// its Callback.
+    handlers: Vec<(usize, usize)>,
+    /// Where the arguments are of the call which the runtime gave the program to do, see
+    /// [`LEFT_CALL`].
+    left: Vec<std::ops::Range<usize>>,
+    /// The sorts of SortedCollections which wait for methods written in COBOL, the last last.
+    sortings: Vec<sorted::Sorting>,
 }
 
-/// An argument of INVOKE, as the program gives it: where the item is, its name, and what it is,
-/// in bits of `SHAPE_*` of the class library.
+/// An argument of INVOKE, as the program gives it: where the item is, its name, what it is, in
+/// bits of `SHAPE_*` of the class library, and how it is passed, [`BY_REFERENCE`] and the others.
 #[repr(C)]
 pub struct Arg {
     ptr: *mut u8,
     len: u64,
     name: u32,
     shape: u32,
+    passing: u32,
 }
+
+/// How an argument of INVOKE is passed: BY CONTENT passes a copy, which the program made.
+pub const BY_REFERENCE: u32 = 0;
+pub const BY_CONTENT: u32 = 1;
+pub const BY_VALUE: u32 = 2;
+pub const OMITTED: u32 = 3;
 
 /// What is after RETURNING of INVOKE: where the item is, null without RETURNING, and what it is,
 /// in bits of `SHAPE_*` of the class library.
@@ -128,7 +149,10 @@ impl Ctx {
     }
 
     fn name_of_object(&self, object: usize) -> String {
-        self.objects.all[object].class.map_or(ROOT.to_string(), |c| self.class_name(c))
+        match &self.objects.all[object] {
+            Instance { library: Some(l), .. } => l.class().to_string(),
+            o => o.class.map_or(ROOT.to_string(), |c| self.class_name(c)),
+        }
     }
 
     /// The object which an object reference refers to.
@@ -277,12 +301,16 @@ impl Ctx {
 
     /// INVOKE, as `invoke_by_name` of the interpreter. Gives the method to call, or [`DONE`].
     unsafe fn invoke(&mut self, program: usize, target: (u32, *const u8, u64, u32), name: &str, arguments: &[Arg], given: &Given) -> i32 {
+        // That of a SortedCollection again, after a method which it asked came back.
+        if let Some(found) = self.sort_again() {
+            return found;
+        }
         let (object, classes) = match target {
             (TO_CLASS, _, _, c) => {
                 let c = self.text(c).to_string();
                 let Some(class) = self.class(&c) else {
                     let left = library::to_library_class(&mut Call { ctx: self, program, given }, &c, arguments, name);
-                    return self.left(left, name);
+                    return self.left(program, None, target.2, left, name, arguments, given);
                 };
                 if let UnitMeta::Class { extends: Some(e), .. } = self.unit(class).clone() {
                     self.fail(&format!("{name:?} is sent to the class extension {c}, which gets no messages: its methods are those of {e} (17.3)"));
@@ -293,7 +321,7 @@ impl Ctx {
                 // "A null object handle is always taken to refer to the NilObject" (10.6.1).
                 let Some(object) = self.object_in(ptr, len, place) else {
                     let done = library::to_nil(&mut Call { ctx: self, program, given }, arguments, name);
-                    return self.left(done.map(|_| None), name);
+                    return self.left(program, None, len, done.map(|_| None), name, arguments, given);
                 };
                 if self.objects.all[object].is_gone {
                     let text = format!("a method is invoked on {}, which refers to an object which \"finalize\" destroyed", self.text(place));
@@ -301,7 +329,7 @@ impl Ctx {
                 }
                 if self.objects.all[object].library.is_some() {
                     let left = library::to_library(&mut Call { ctx: self, program, given }, object, arguments, name);
-                    return self.left(left, name);
+                    return self.left(program, Some(object), len, left, name, arguments, given);
                 }
                 let class = self.objects.all[object].class.expect("objects of Micro Focus have a class");
                 (object, self.hierarchy(class))
@@ -345,9 +373,8 @@ impl Ctx {
             self.fail(&format!("not supported: {name:?} to {what} {class_name}, which has no method of this name and does not inherit from Base"));
         }
         let of_library = |all: &[&'static str]| all.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
-        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)) {
-            self.of_library(program, m, object, arguments, given);
-            return DONE;
+        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)) {
+            return self.of_library(program, m, object, target, arguments, given);
         }
         let all = self.hierarchy(class);
         let Some(own) = self.method_by_name(&all, is_class, "doesNotUnderstand") else {
@@ -367,17 +394,20 @@ impl Ctx {
         (self.enter_method(own, object, given) + self.meta.programs.len()) as i32
     }
 
-    /// What a method of the class library did: what it leaves to the program, methods which
-    /// execute methods written in COBOL, is not done in a compiled program yet.
-    fn left(&mut self, left: Result<Option<Left>, String>, name: &str) -> i32 {
-        let what = match left {
+    /// What a method of the class library did, and what it leaves to the program, which
+    /// executes methods written in COBOL: Callback, entryCallback and the ExceptionManager are
+    /// done in [`callbacks`], SortedCollection in [`sorted`]; `object` is that which got the
+    /// message, by an object reference of `size` bytes.
+    fn left(&mut self, program: usize, object: Option<usize>, size: u64, left: Result<Option<Left>, String>, name: &str, arguments: &[Arg], given: &Given) -> i32 {
+        let done = match left {
             Ok(None) => return DONE,
-            Err(text) => self.fail(&text),
-            Ok(Some(Left::Callbacks { .. } | Left::Callback)) => "a Callback or entryCallback",
-            Ok(Some(Left::ExceptionManager)) => "the ExceptionManager",
-            Ok(Some(Left::Sorted)) => "a SortedCollection",
+            Err(text) => Err(text),
+            Ok(Some(Left::Callbacks { is_callback })) => self.to_callbacks(program, is_callback, arguments, name, given),
+            Ok(Some(Left::Callback)) => self.to_callback(program, object.expect("a Callback got it"), arguments, name, given),
+            Ok(Some(Left::ExceptionManager)) => self.to_exception_manager(program, arguments, name, given),
+            Ok(Some(Left::Sorted)) => self.to_sorted(program, object.expect("a SortedCollection got it"), size, arguments, name, given),
         };
-        self.fail(&format!("not supported in a compiled program yet: {name:?} to {what} of the class library, which executes methods written in COBOL"))
+        done.unwrap_or_else(|text| self.fail(&text))
     }
 
     /// Before a method is called, as `enter_by_name` of the interpreter: it is the method of
@@ -392,13 +422,20 @@ impl Ctx {
             (true, true) => self.fail(&format!("the method {name:?} gives something back, but INVOKE has no RETURNING")),
             _ => {}
         }
-        self.load(self.class_of_method(id));
-        self.objects.current.push(object);
+        self.push_method(id, object);
         id
     }
 
-    /// A method of Behavior or Base, as `of_library` of the interpreter.
-    unsafe fn of_library(&mut self, program: usize, method: &str, object: usize, arguments: &[Arg], given: &Given) {
+    /// A method is called on an object: it is the method of the object until it comes back.
+    fn push_method(&mut self, id: usize, object: usize) {
+        self.load(self.class_of_method(id));
+        self.objects.current.push(object);
+        self.objects.methods.push(id);
+    }
+
+    /// A method of Behavior or Base, as `of_library` of the interpreter, for an INVOKE of
+    /// `target`. Gives what [`cbl_invoke`] gives.
+    unsafe fn of_library(&mut self, program: usize, method: &str, object: usize, target: (u32, *const u8, u64, u32), arguments: &[Arg], given: &Given) -> i32 {
         let is_class = self.objects.all[object].is_class;
         let class = self.objects.all[object].class.expect("objects of Micro Focus have a class");
         let no_arguments = |ctx: &mut Ctx, m: &str| {
@@ -453,11 +490,38 @@ impl Ctx {
                 no_arguments(self, method);
                 self.give_integer(program, method, given, object as i32 + 1);
             }
-            "respondsTo" if is_class => self.fail(&format!("not supported in a compiled program yet: {method:?}, which takes a CharacterArray")),
+            "respondsTo" if is_class => {
+                let [message] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
+                let characters = library::string_of(&*self, method, Text::CharacterArray, message).unwrap_or_else(|text| self.fail(&text));
+                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                let classes = self.hierarchy(class);
+                let is_library = |all: &[&str]| all.iter().any(|m| m.eq_ignore_ascii_case(&asked));
+                let responds = self.method_by_name(&classes, true, &asked).is_some() || is_library(OF_BEHAVIOR) || is_library(OF_BASE);
+                self.give_boolean(program, method, given, responds, "PIC 99 COMP-5");
+            }
+            "basicnew" => {
+                no_arguments(self, method);
+                let made = self.new_object(class);
+                self.give_object(program, method, given, Some(made));
+            }
+            // The name of the class, of Behavior for a class object (clbeha0i) and of Base for an
+            // object (clbase06), and the description of an object (clbase0j), as CharacterArrays.
+            "Name" => {
+                no_arguments(self, method);
+                let name = self.name_for_people(method, class);
+                self.give_characters(program, method, given, name);
+            }
             "className" | "description" if !is_class => {
                 no_arguments(self, method);
-                self.name_for_people(method, class);
-                self.fail(&format!("not supported in a compiled program yet: {method:?}, which gives a CharacterArray"));
+                let name = self.name_for_people(method, class);
+                let text = if method == "description" { format!("an instance of the class {name}") } else { name };
+                self.give_characters(program, method, given, text);
+            }
+            // The exception handlers are methods written in COBOL, which the ExceptionManager
+            // registers, as `raise_exception` of the interpreter.
+            "raiseException" | "raiseExceptionWithTextCollection" => {
+                let done = self.raise_exception(program, method, object, target, arguments, given);
+                return done.unwrap_or_else(|text| self.fail(&text));
             }
             "display" if !is_class => {
                 no_arguments(self, method);
@@ -471,7 +535,6 @@ impl Ctx {
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
                 let why = match method {
-                    "basicnew" | "Name" => ", whose page is not in the copies of the class library reference which are left",
                     "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
                     "description" => ", as the class library reference does not tell what it gives for a class object",
                     "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
@@ -480,6 +543,7 @@ impl Ctx {
                 self.fail(&format!("not supported: the method {method:?} of {of} of the class library{why}"));
             }
         }
+        DONE
     }
 
     /// True or false, see `give_boolean` of the class library in cobaltite-runtime.
@@ -492,6 +556,12 @@ impl Ctx {
     fn give_object(&mut self, program: usize, method: &str, given: &Given, object: Option<usize>) {
         let done = Call { ctx: self, program, given }.give_object(method, object);
         done.unwrap_or_else(|text| self.fail(&text))
+    }
+
+    /// A new CharacterArray with these characters.
+    fn give_characters(&mut self, program: usize, method: &str, given: &Given, text: String) {
+        let made = library::Make::new_library(self, Library::Characters(text.into_bytes(), Text::CharacterArray), false);
+        self.give_object(program, method, given, Some(made));
     }
 
     /// PIC S9(9) COMP-5, see `give_integer` of the class library in cobaltite-runtime.
@@ -628,6 +698,7 @@ pub unsafe extern "C" fn cbl_self(ctx: &mut Ctx, myself: *mut u8, len: u64, self
 #[no_mangle]
 pub extern "C" fn cbl_method_back(ctx: &mut Ctx) {
     ctx.objects.current.pop();
+    ctx.objects.methods.pop();
 }
 
 /// CALL of a program whose name is not that of one: of a class extension, by the file which

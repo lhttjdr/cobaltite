@@ -1,0 +1,14 @@
+id: HRLHLHPDFB06IMG
+page: HRLHLHPDFB02 READ 文, 書き方 1 (レコード順編成ファイル)
+versions: 3.0-11.0
+place: procedure
+template: {}.
+note: 3.0 to 5.0 are the bytes of Visual COBOL; Enterprise Developer 3.0 and 4.0 draw this format in lrpdfb06.
+note: AT END and NOT AT END are drawn in a bracket with double bars (HRLHLHNOTN: one or more, each once), written [ {| |} ], as in the specs of the other statements.
+known: READ FN1 END-READ | FLAG"ANS74" not flagged | END-READ is of the standard of 1985 (3.0 and 4.0 box it ANS85, lrpdfb06 to b10); this drawing has no box on it, and the grammar follows the standard
+---
+READ file-name [ NEXT ] [ RECORD ] [ INTO identifier ]
+  <MF: [ WITH { [ KEPT | NO ] LOCK | WAIT } ]>
+  [ {| [ AT ] END imperative-statement-1
+     | <ANS85: NOT [ AT ] END imperative-statement-2> |} ]
+  [ END-READ ]

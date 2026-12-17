@@ -1,0 +1,8 @@
+id: GUID-C1E6F5C5-3181-4CA5-AD21-F7094FF54A10
+page: GUID-BDDC067E-3867-4400-813A-262927FCFA2B TEST-NUMVAL
+versions: 6.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ISO2002 ENT MF | the line of icons of GUID-BDDC067E
+---
+FUNCTION TEST-NUMVAL "(" argument-1 ")"

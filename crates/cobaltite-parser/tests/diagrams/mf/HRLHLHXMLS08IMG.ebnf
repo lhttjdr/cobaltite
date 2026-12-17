@@ -1,0 +1,32 @@
+id: HRLHLHXMLS08IMG
+page: HRLHLHXMLS08 XML 構文 - DELETE 文
+versions: 5.0-11.0
+place: source
+template: $SET PREPROCESS(PREXML) ENDP
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS XML.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: XD FN1.
+template: 01 R1 IDENTIFIED BY "r".
+template: 05 DN1 PIC X(5) IDENTIFIED BY "a".
+template: 05 DN2 PIC X(5) IDENTIFIED BY "b".
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+icons: MF | the line of icons of HRLHLHXMLS08
+note: the XML syntax extensions are read by the XML preprocessor, which the template starts with $SET PREPROCESS(PREXML) ENDP (BKDIDIXMLES007).
+note: data-name-1 has IDENTIFIED BY in the XD of file-name-1 (HRLHLHXMLS08), as DN1 has.
+---
+DELETE file-name-1 [ RECORD ]
+  KEY [ IS ] data-name-1

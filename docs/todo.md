@@ -472,17 +472,53 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- `FLAG` does not report the compiler-directing statements `EJECT`, `SKIP1` to `SKIP3`, `TITLE`, `$DISPLAY`, `$IF`,
-  `$ELSE`, `$END`, `$REGION`, `>>DEFINE` and `>>IF`, nor `REPLACE` under `FLAG"ANS74"`, which are read before
-  the parser. Their pages have only the icons of OSVS, VSC2 and MF, of ISO2002, ENT and MF, or of ANS85
-  (HRLHLHCOMP03, HRLHLHCOMP0K to HRLHLHCOMP0R, GUID-1A4F8633, GUID-FA468BC8, GUID-9D3EA245), and `FLAG` flags all syntax which the dialect does not have (HRCDRHCDIR39 of Visual COBOL 11.0).
-  The syntax diagrams pin what is done now with known lines (HRLHLHCOMP04IMG to 24IMG and five GUID images in
-  `crates/cobaltite-parser/tests/diagrams/mf`). Also to check: `>>IF CV1 IS DEFINED DISPLAY "T1" >>END-IF` on one
-  line is taken without a report (GUID-0663983E); whether the text may share the line of the directive is to be
-  read in the rules of GUID-FA468BC8.
-- An empty compilation group is what ISO2002 and MF have (the box at the outer brackets of GUID-2E962680, page
-  HRLHLHPDF101), but `FLAG` does not report it, as there is no word to put the mark on. A program of nothing but
-  `END PROGRAM name.`, which HRLHLHPDZ113IMG also allows, is refused. Both are pinned by known lines.
+- `FLAG` does not report `READY TRACE` and `RESET TRACE`, which the directives grammar reads before the parser
+  (Directives.kg). Their pages have the icons of OSVS and VSC2 (HRLHLHDEBU08, HRLHLHDEBU09); known lines in
+  `HRLHLHDEBU02IMG` and `HRLHLHDEBU03IMG` of `crates/cobaltite-parser/tests/diagrams/mf` pin this.
+- The grammar does not tell the levels 19 and 20 apart from later ones where the drawings of 3.0 to 5.0 differ.
+  Pinned by known lines in `crates/cobaltite-parser/tests/diagrams/mf` (the files named here, with `@3.0`,
+  `@4.0-5.0` and the like for the older drawings):
+  - File control (page HRLHLHPDF209; `HRLHLHPDF206IMG`, `HRLHLHPDF208IMG`, `GUID-7691A938`, `GUID-C7FFE7AA`).
+    3.0 to 5.0 have `RELATIVE KEY` only inside `ACCESS MODE` and required with `RANDOM` and `DYNAMIC`, `WITH`
+    required before `LOCK ON` and `ROLLBACK`, a device name without a file name, `FILE STATUS` without `IS`,
+    `SUPPRESS` without `ALL`, and (3.0 only) `SHARING WITH READ ONLY`. All of these are still accepted at
+    level 21 and later. 6.0 adds `BINARY SEQUENTIAL`, a `RELATIVE KEY` clause of its own, `DUPLICATES` and
+    `SUPPRESS` on the prime key, and `NO DUPLICATES`. None of these is refused at level 19 or 20.
+  - The boxes of `FLAG`, which the grammar takes from 6.0 to 11.0 for all levels (same files):
+    - In 3.0 to 5.0, `LOCK MODE` is boxed MF and XOPEN, without ISO2002.
+    - `OPTIONAL` of relative and indexed files is boxed ANS85.
+    - Leaving `RECORD` out of `ALTERNATE RECORD KEY` is boxed OSVS, VSC2 and MF.
+    - The omitted `ORGANIZATION` of indexed files is boxed ANS85.
+    - 3.0 boxes the whole line sequential format MF, XOPEN and ISO2002.
+    - 3.0 and 4.0 draw `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID` without a box, under the icons ISO2002
+      and MF of their pages. Both are flagged under ISO2002 (`CLASSIDID2010IMG@3.0-4.0`,
+      `GUID-AFDE1C5D@3.0-4.0`).
+    - Likewise elsewhere: `FLAG` is not by level, as with COMP-5 under COBOL370 and
+      `WHEN SET TO FALSE` under ISO2002 (`HRLHLHPDF415IMG@3.0-4.0`, `GUID-2A637728@3.0`).
+  - What 3.0 does not have and level 19 does not refuse:
+    - `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES` (lrpdf201; `GUID-D063F048`).
+    - `SYMBOLIC CHARACTER`, `PICTURE SYMBOL`, `NUMERIC SIGN` other than `TRAILING SEPARATE`, and `XML-SCHEMA`
+      (lrpdf204; `GUID-E680C92B`).
+    - `GROUP-USAGE UTF-8`, which 3.0 to 5.0 do not draw, is not refused at levels 19 and 20 (`GUID-B59C563A`).
+    - `FROM literal` in `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03; `HRLHLHPDFB11IMG`,
+      `HRLHLHPDFC40IMG`, `HRLHLHPDFC02IMG`, `HRLHLHPDFC03IMG`).
+    - `FLAG"ISO2002"` does not report a split key in `READ` at level 19, where 3.0 and 4.0 box it MF alone
+      (lrpdfb10; `HRLHLHPDFB10IMG`).
+    - The .NET end markers (`END DELEGATE`, `END ENUM`, `END OPERATOR`, `END STATIC`, `END VALUETYPE`) are not
+      refused at level 19. `END METHOD` without the name of the method, which only 3.0 draws, is not refused at
+      level 20 and later (`ENDMARKERID2010IMG`).
+    - What 5.0 adds to `CLASS-ID`: `STATIC`, `PUBLIC`, `INTERNAL`, `IMPLEMENTS`, the attribute clause, and the
+      modifiers without `IS` (`CLASSIDID2010IMG`). What it adds to `METHOD-ID`: `SYNC`, `STATIC`, `EXTENSION`,
+      the attribute clause, `USING`, and the access modifiers, `FINAL` and `ABSTRACT` without `IS`
+      (`GUID-AFDE1C5D`). None of these is refused at level 19.
+    - `THREAD-LOCAL` in the file description, which 3.0 and 4.0 do not draw (lrpdf302; `HRLHLHPDF302IMG`).
+  - What 3.0 and 4.0 draw and later levels still accept: `IS` before each of `PARTIAL`, `FINAL` and `ABSTRACT`
+    in `CLASS-ID` (`CLASSIDID2010IMG@3.0-4.0`), and `CUSTOM-ATTRIBUTE IS` in `METHOD-ID`
+    (`GUID-AFDE1C5D@3.0-4.0`).
+  - The other way round, what level 19 refuses although 3.0 draws it: `STATIC`, and a program without its
+    header and divisions, both accepted only from level 20 (`HRLHLHPDZ113IMG`, `HRLHLHPDZ114IMG`). Entries
+    without the header of their section, which 5.0 to 7.0 box MF, are not parsed at any level
+    (`HRLHLHPDF330IMG@5.0-7.0`).
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
@@ -521,22 +557,22 @@ manual which tells what its statements do as syntax; see compatibility.md for wh
 Syntax diagrams as specifications. Every diagram of 3.0 to 11.0 has been compared with the grammar by hand
 (compatibility.md, 2026-12-17), but that comparison is done once and proves nothing later. Transcribe each diagram
 into a machine-readable specification and generate the tests from it; the format and the test harness are set in
-`crates/cobaltite-parser/tests/diagrams/` (branch `mf-diagrams`, not yet on main), and each item below follows
+`crates/cobaltite-parser/tests/diagrams/`, and each item below follows
 them. The ✔ of the columns Syntax and Strict mode of the version table is given by the coverage of these
 specifications in the output of the tests; until then those cells stay ◐. By the chapters of Enterprise Developer
 11.0 (628 diagrams, the same in Visual COBOL 11.0):
 
-1. The identification and environment divisions, the compilation group and the compiler-directing statements
-   (72 diagrams).
-2. The data division, the screen section included (77).
-3. The procedure division, first part: its header, conditions, functions, `ACCEPT`, `ADD` and the managed
-   statements (108).
-4. The procedure division, the statements from `ALTER` to `XML` (108).
-5. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
+1. The procedure division, the statements from `ALTER` to `XML` (108).
+2. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
    segmentation, double-byte characters, the extensions of object orientation and of XML, other dialects (77).
-6. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
+3. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
    declaratives and the rest).
-7. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+   Open of them (2026-12-17): HRLHLHPDF601IMG and HRLHLHPDF602IMG. Format 2 boxes the header of the
+   procedure division `MF` as a part that can be left out, and the grammar takes that only after another part of the
+   program, so that statements alone, as in a copybook, are no program; the page says nothing either way. Both
+   formats box the periods after a paragraph name and a section header `OSVS`, drawn dashed, which the notation
+   (HRLHLHNOTN) does not explain; the grammar leaves them out only before something else.
+4. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
@@ -567,7 +603,39 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    `ALLOWNULLCHAR`, `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `CHECKDUPCURSOR`, `CURSORCASE`, `DATE`, `TIME`
    and their delimiters, `DECDEL`, `DETECTDATE`, `ERRORMAP`, `NIST`, `ODBCV3`, `PICXBINDING`, `TARGETDB` and
    `USER-SQLDA` (HRDBRHSQLO03 and the pages after it).
-3. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): none is left. The page of `COMMAND-LINE-LINKAGE` (GUID-5C6BEF2F) shows only by an example what the main program gets, a length `PIC 9(4) COMP` and the text, not whether the name of the program is in it nor how the arguments are separated; the page of the run-time tunable `command_line_linkage` (HRRTRHRTCF05), which it replaces, is not here and could not be fetched (2026-12-17). Those for .NET and JVM code are left out, as Cobaltite does not produce it.
+3. BMS mapsets (DFHMSD/DFHMDI/DFHMDF) are not read; SEND MAP only echoes the fields. Needed for map placement, ACCUM,
+   PAGING (APG 5.3 ch. 45, pp. 829–833). The source is to be read (not geometry copied into the description); SEND MAP
+   and RECEIVE MAP field layouts need it too. What the pages say, read so far (Application Programming Guide of CICS TS
+   5.3, SC34-7403, chapter 45, "BMS logical messages" to "ASSIGN options for cumulative processing"):
+   - A logical message begins at the first `ACCUM` or `PAGING`; the disposition (`PAGING`, `TERMINAL`, `SET`), `ACCUM`
+     and `REQID` must be the same on all its commands, else `INVREQ`, or `IGREQID` for `REQID`. `SEND PAGE` completes
+     it, `PURGE MESSAGE` deletes it; `SYNCPOINT` or the end of the task end it "as if you had issued SEND PAGE", but the
+     last page of `ACCUM` is lost. `CURSOR` and the WCC come from the last command; `ERASE`, `NLEOM`, `FORMFEED` from any.
+   - The page size is `PAGESIZE`, or `ALTPAGE` for the alternate screen size, of the terminal definition.
+   - Placement: by `JUSTIFY` (`FIRST` goes to a new page unless only overflow headers are on it; `LAST` and `BOTTOM`
+     put the map as low as it fits), `LINE` (a number at or below the start of the last map, else a new page; `NEXT`
+     the first unused line; `SAME` the start line of the last map), then the horizontal check with `LEFT`/`RIGHT` and
+     `COLUMN` (a number, `NEXT`, or `SAME`: that of the last map with the same `JUSTIFY` which was not a header or
+     trailer), moving the start line down one line at a time until it fits; a map placed makes the lines above it,
+     and the columns from its edge to the page edge down to the last used line, unavailable.
+   - Overflow: intercepted with `HANDLE CONDITION OVERFLOW`, or `NOFLUSH` with `RESP` or `NOHANDLE`. Then, unless the
+     map is a trailer, room is kept for the largest `TRAILER` map of the mapset (the one with most lines), and a map
+     which does not fit raises `OVERFLOW` without being sent; overflow processing lasts until the first `SEND MAP` of
+     a map which is neither header nor trailer. Without interception the page is disposed of and a new one begun.
+     `INVMPSZ` if the map is too wide, or too long while `HANDLE CONDITION OVERFLOW` is active. `ASSIGN MAPLINE`,
+     `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH` give the last map placed.
+   - `PAGING` puts the pages in temporary storage (queue REQID, `**` by default, and six digits) for CSPG, which shows
+     them as the operator asks (next, previous, a page, copy, query, purge, chaining), or `AUTOPAGE` for printers;
+     `RETAIN` shows them within the task, which becomes conversational, and `RELEASE` ends the task. The description
+     would have to give the operator's page requests. `SET` gives "a list of completed pages" with `RETPAGE`, whose
+     format is that of the internals of BMS ("the page buffer"), which no page found so far describes.
+4. SortedCollection, Callback, entryCallback and the ExceptionManager of Micro Focus in Java: `run` and compiled
+   programs execute them (see compatibility.md, native.md), but their methods execute methods written in COBOL, so
+   the runtime has to call back into the program: the sort method of "setSortMethod" of a SortedCollection, or
+   "lessThanOrEqual" of its elements (opfwcl, rhclex05), "invoke" of a Callback (clcalb05) and of an entryCallback
+   (clentr08), and the exception handler which "register" of the ExceptionManager registers (clexpt06, 20.2). Java
+   refuses them (`is_java_library` in `crates/cobaltite-java/src/objects.rs`). Session: koopa-rs-82.
+
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
@@ -598,8 +666,9 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
 refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
-`TOKEN` of `READNEXT` and `READPREV` (RLS only), `SEND MAP ACCUM` and `PAGING`, the conversion of
-the data of containers (which needs the conversions of z/OS in the description), `WEB` and `DOCUMENT`. Each needs what CICS
+`TOKEN` of `READNEXT` and `READPREV` (RLS only), `SEND MAP ACCUM` and `PAGING` (item 3 above: they need the BMS
+mapsets), and the conversion of
+the data of containers (which needs the conversions of z/OS in the description). Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
 
@@ -613,7 +682,6 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 - The `PROCEDURE DIVISION` of a class extension, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F), (+G) and (+P), the WORKING-STORAGE of an object without OOCTRL(+W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
   parameters or for an `INVOKE` with `RETURNING`, and the methods of Base and Behavior listed in compatibility.md.
-- Methods of the NilObject other than `equal` and `shallowCopy`, which get messages to null: see nilobject below.
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
   `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its
   methods from its pages, which are being fetched into `reference/micro-focus/server-express-2.0`:
@@ -628,7 +696,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 | Exceptionmanager, MessageFileHandler, event | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait (`errorMessage` looks in OOCOBOL.LNG below 10,000, USERDF.LBR\USER.LNG below 65536, else in registered files, clexpt03 of Server Express 4.0 SP2); `getSystemHandler`, as its page tells only that it returns the system handler (clexpt04). The message texts were looked for in sotocc, optocc and emtocc of Server Express 4.0 SP2, by web search ("OOCOBOL.LNG", "class library" "exception" "Micro Focus") and in reference/, and not found; the Wayback Machine, tried again on 2026-12-17 when it was back, has no capture of `*oocobol.lng*` nor of a page of the supportline books named with oocobol, clerr or ooerr; its captures of opexcu and clexpt (oc41books, ocds4140, ocds42, sx2011sp1, sx20books, sx22sp1) have the same tutorial and method pages as the local ones of Server Express 2.0 and 4.0 SP2, without a table of numbers; its search of all of microfocus.com for files ending in .lng or .err answered "Temporarily Offline": to try again for that search, for OOCOBOL.LNG and the tables of exceptions of each version of the cl* pages; MessageFileHandler needs National Language files. |
 | DelegateManager, Dependent | Delegation and dependants, which "becomes", "setDelegate" and the signals of Base use; not read. |
 | Filename | Names of files of the system, which the file handling of Cobaltite would have to give. |
-| nilobject | The class which gets the messages to a null object reference and to `NIL` (clnill00, 10.6.1). `equal` (clnill06) and `shallowCopy` (clnill0a) are executed; `asParameter`, `copy`, `deepCopy`, `display`, `finalize`, `getAddress` and `new` (clnill02) have no page in the SX 2.0 copies, nor in archived NX 3.0/3.1/4.0, SX 4.0/5.1 or OC 4.1 references; `storingObjects` (clnill0b) does not tell what it gives back. |
+| nilobject | Its methods are executed (see compatibility.md) but `storingObjects`, whose page (clnill0b) does not tell what it gives back. |
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services.

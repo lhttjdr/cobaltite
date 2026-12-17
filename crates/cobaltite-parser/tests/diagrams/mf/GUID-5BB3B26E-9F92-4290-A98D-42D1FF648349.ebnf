@@ -1,0 +1,12 @@
+id: GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349
+page: HRLHLHPDF90B INITIALIZE 文
+versions: 3.0-11.0
+place: procedure
+template: {}.
+icons: ANS85 | the line of icons of HRLHLHPDF90B
+note: WITH, TO before VALUE, THEN, DATA and TO before DEFAULT are not underlined.
+---
+INITIALIZE { identifier-1 } ... <ISO2002 MF ENT: [ [ WITH ] FILLER ]>
+<ISO2002 MF ENT: [ { ALL | category-list } [ TO ] VALUE ]>
+[ [ THEN ] REPLACING { category-list [ DATA ] BY { identifier-2 | literal-1 } } ... ]
+<ISO2002 MF ENT: [ [ THEN ] [ TO ] DEFAULT ]>

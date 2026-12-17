@@ -1,0 +1,15 @@
+id: HRLHLHPDFB07IMG
+page: HRLHLHPDFB02 READ 文, 書き方 2 (行順編成ファイル)
+versions: 3.0-11.0
+image: 3.0 | lrpdfb07
+image: 4.0 | lrpdfb07
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS LINE SEQUENTIAL.
+icons: MF | the mark of HRLHLHPDFB02 before format 2
+note: 3.0 to 5.0 are the bytes of Visual COBOL; Enterprise Developer 3.0 and 4.0 draw this format in lrpdfb07.
+---
+READ file-name [ NEXT ] [ RECORD ] [ INTO identifier ]
+  [ [ AT ] END imperative-statement-1 ]
+  [ NOT [ AT ] END imperative-statement-2 ]
+  [ END-READ ]
