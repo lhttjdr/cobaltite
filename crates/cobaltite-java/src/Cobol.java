@@ -3043,6 +3043,24 @@ final class Cobol {
         private record AssociationClone(Template key, Template data) {
         }
 
+        /**
+         * [MF] An instance of Association or of a clone of it, which "stores key/data pairs" (classn00): the templates of the parts, null
+         * for an object, and the key and the data, an object or 0, or the data of a template.
+         */
+        private static final class Pair {
+            final Template keys;
+            final Template data;
+            long key;
+            long datum;
+
+            Pair(Template keys, Template data, long key, long datum) {
+                this.keys = keys;
+                this.data = data;
+                this.key = key;
+                this.datum = datum;
+            }
+        }
+
         /** [MF] The data of an element of a collection "ofValues" (7.2). */
         private record Value(Template template, byte[] bytes) {
         }
@@ -3146,7 +3164,7 @@ final class Cobol {
             if (library instanceof Value v) {
                 return v.template().intrinsic().file;
             }
-            if (library instanceof AssociationClone) {
+            if (library instanceof AssociationClone || library instanceof Pair) {
                 return ASSOCIATION;
             }
             if (library instanceof Dictionary d) {
@@ -3245,7 +3263,7 @@ final class Cobol {
                 case EXCEPTION_MANAGER:
                     return toExceptionManager(name, gives, given, arguments);
                 case ASSOCIATION:
-                    return toAssociations(name, gives, given, arguments);
+                    return toAssociations(null, name, gives, given, arguments);
                 case PICX:
                 case COMP5:
                 case COMPX:
@@ -3267,9 +3285,11 @@ final class Cobol {
             if (library instanceof IntrinsicClass t) {
                 return toIntrinsicClass(t.template(), name, gives, given, arguments);
             }
-            if (library instanceof AssociationClone) {
-                throw fail("not supported: the method " + q(name)
-                        + " of a clone of Association: of it only the class object is executed, as the template of a Dictionary");
+            if (library instanceof AssociationClone a) {
+                return toAssociations(a, name, gives, given, arguments);
+            }
+            if (library instanceof Pair p) {
+                return toAssociation(p, name, gives, given, givenArea, arguments);
             }
             if (library instanceof Dictionary d) {
                 return toDictionary(object, d, name, gives, given, givenArea, arguments);
@@ -3704,6 +3724,31 @@ final class Cobol {
                 }
                 return null;
             }
+            if (name.equalsIgnoreCase("atAllPut")) {
+                // "Place anElement at every indexable position of this SequencedCollection" (clseqn01).
+                Arg e = one("atAllPut", arguments);
+                givesNothing("atAllPut", gives, given);
+                long o = elementIn("atAllPut", "an Array", e, a.values);
+                if (elements.isEmpty()) {
+                    forget(o);
+                }
+                java.util.Collections.fill(elements, o);
+                return null;
+            }
+            if (name.equalsIgnoreCase("replaceAll")) {
+                givesNothing("replaceAll", gives, given);
+                List<Long> all = new ArrayList<>(stored("replaceAll", elements));
+                replaceAll(arguments, "an Array", "the Array", all, a.values);
+                for (int k = 0; k < all.size(); k++) {
+                    elements.set(k, all.get(k));
+                }
+                return null;
+            }
+            for (String m : List.of("firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isatIdentity", "indexOfSubCollection")) {
+                if (m.equalsIgnoreCase(name)) {
+                    return lookUp(name, gives, given, arguments, "an Array", "the Array", stored(name, elements), a.values)[0];
+                }
+            }
             if (name.equalsIgnoreCase("add")) {
                 // "Raise an exception as elements cannot be added to instances of ArrayedCollection" (clarrd01).
                 throw raised("elements cannot be added to an Array with \"add\"");
@@ -3730,6 +3775,165 @@ final class Cobol {
                         + " of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
             }
             return elements;
+        }
+
+        /**
+         * [MF] The elements of a SequencedCollection which is an argument, in their order: an Array, all of whose elements are stored, an
+         * OrderedCollection or a SortedCollection, of the same kind of elements as {@code values}; null if it is not one, as `sequence_in` of
+         * cobaltite-runtime.
+         */
+        private static List<Long> sequenceIn(String method, String which, Arg argument, Template values) {
+            long o = objectOf(method, argument);
+            List<Long> all;
+            Template of;
+            Object l = libraryOf(o);
+            if (l instanceof Ordered c && c.sorted != null && c.sorted.isUnsorted) {
+                throw fail(q(method) + " of " + which + " with " + argument.name
+                        + ", a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)");
+            } else if (l instanceof Ordered c) {
+                all = new ArrayList<>(c.elements);
+                of = c.values;
+            } else if (l instanceof ArrayOf a) {
+                if (a.elements.contains(0L)) {
+                    throw fail("not supported: " + q(method) + " of " + which
+                            + " with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+                }
+                all = new ArrayList<>(a.elements);
+                of = a.values;
+            } else {
+                return null;
+            }
+            if (java.util.Objects.equals(of, values)) {
+                return all;
+            }
+            if (of == null || values == null) {
+                throw fail(q(method) + " of " + which + " with " + argument.name + ": \"You can't mix objects and intrinsics inside a single collection\" (7.2)");
+            }
+            throw fail("not supported: " + q(method) + " of " + which + " with " + argument.name
+                    + ", whose elements are intrinsic data of another class or size, as the class library reference does not tell what it does then");
+        }
+
+        /** [MF] The positions from {@code from} to {@code to} of a SequencedCollection of {@code len} elements, as `range_in` of cobaltite-runtime. */
+        private static int[] rangeIn(String method, String the, Arg from, Arg to, int len) {
+            long f = indexIn(method, from);
+            long t = indexIn(method, to);
+            if (1 <= f && f <= t && t <= len) {
+                return new int[] {(int) f - 1, (int) t};
+            }
+            throw fail("not supported: " + q(method) + " from " + f + " to " + t + " of " + the + ", which has " + len
+                    + " elements, as its page does not tell what it does then");
+        }
+
+        /**
+         * [MF] The methods of a SequencedCollection which look for an element or a subcollection in {@code all}; null if it is another one,
+         * as `look_up` of cobaltite-runtime. "isat" is of a DynamicArrayedCollection only.
+         */
+        private static Object[] lookUp(String name, int gives, String given, Arg[] arguments, String which, String the, List<Long> all, Template values) {
+            boolean identity = name.equalsIgnoreCase("firstIndexOfIdentity") || name.equalsIgnoreCase("isatIdentity");
+            boolean isIndexOf = name.equalsIgnoreCase("firstIndexOf") || name.equalsIgnoreCase("lastIndexOf") || name.equalsIgnoreCase("firstIndexOfIdentity");
+            boolean isAt = name.equalsIgnoreCase("isat") || name.equalsIgnoreCase("isatIdentity");
+            boolean isSub = name.equalsIgnoreCase("indexOfSubCollection");
+            if (!isIndexOf && !isAt && !isSub) {
+                return null;
+            }
+            if (identity && values != null) {
+                throw fail("not supported: " + q(name) + " of " + which
+                        + " \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them");
+            }
+            if (isIndexOf) {
+                // (clseqn0h, clseqn0i, clseqn0p)
+                if (arguments.length != 3) {
+                    throw fail("the method " + q(name) + " has three parameters");
+                }
+                int[] range = rangeIn(name, the, arguments[1], arguments[2], all.size());
+                long o = elementIn(name, which, arguments[0], values);
+                int found = -1;
+                for (int k = range[0]; k < range[1]; k++) {
+                    if (identity ? all.get(k) == o : areEqual(name, all.get(k), o)) {
+                        found = k;
+                        if (!name.equalsIgnoreCase("lastIndexOf")) {
+                            break;
+                        }
+                    }
+                }
+                forget(o);
+                return new Object[] {giveInteger(name, gives, given, found + 1)};
+            }
+            if (isAt) {
+                // (cldyar0i, clseqn0m, cldyar0j)
+                if (arguments.length != 2) {
+                    throw fail("the method " + q(name) + " has two parameters");
+                }
+                long i = indexIn(name, arguments[1]);
+                if (i < 1 || i > all.size()) {
+                    throw fail("not supported: " + q(name) + " with " + arguments[1].name + ", which is " + i + ", out of the bounds of " + the
+                            + ", as its page does not tell what it does then");
+                }
+                long o = elementIn(name, which, arguments[0], values);
+                long e = all.get((int) i - 1);
+                boolean isThere = identity ? e == o : areEqual(name, e, o);
+                forget(o);
+                return new Object[] {giveBoolean(name, gives, given, isThere, "PIC 99 COMP-5")};
+            }
+            // (clseqn0q)
+            if (arguments.length != 2) {
+                throw fail("the method \"indexOfSubCollection\" has two parameters");
+            }
+            List<Long> sub = sequenceIn(name, which, arguments[0], values);
+            if (sub == null) {
+                throw fail("not supported: \"indexOfSubCollection\" of " + which + " with " + arguments[0].name
+                        + ", which is not an Array, OrderedCollection or SortedCollection, as its page does not tell what it does then");
+            }
+            if (sub.isEmpty()) {
+                throw fail("not supported: \"indexOfSubCollection\" of " + which + " with " + arguments[0].name
+                        + ", which is empty, as its page does not tell what it gives back then");
+            }
+            long i = indexIn(name, arguments[1]);
+            if (i < 1 || i > all.size()) {
+                throw fail("not supported: \"indexOfSubCollection\" from " + arguments[1].name + ", which is " + i + ", out of the bounds of " + the
+                        + ", as its page does not tell what it does then");
+            }
+            int found = 0;
+            at:
+            for (int k = (int) i - 1; k < all.size() + 1 - sub.size(); k++) {
+                for (int n = 0; n < sub.size(); n++) {
+                    if (!areEqual(name, all.get(k + n), sub.get(n))) {
+                        continue at;
+                    }
+                }
+                found = k + 1;
+                break;
+            }
+            return new Object[] {giveInteger(name, gives, given, found)};
+        }
+
+        /** [MF] "Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2" (clseqn0w), by "equal". */
+        private static void replaceAll(Arg[] arguments, String which, String the, List<Long> all, Template values) {
+            if (arguments.length != 4) {
+                throw fail("the method \"replaceAll\" has four parameters");
+            }
+            int[] range = rangeIn("replaceAll", the, arguments[2], arguments[3], all.size());
+            // What replaces them is checked first, as the element looked for is made last.
+            long replacing = 0;
+            if (values == null) {
+                replacing = elementOf("replaceAll", which, arguments[1]);
+            } else {
+                valueBytes("replaceAll", which, arguments[1], values);
+            }
+            long o = elementIn("replaceAll", which, arguments[0], values);
+            List<Integer> found = new ArrayList<>();
+            for (int k = range[0]; k < range[1]; k++) {
+                if (areEqual("replaceAll", all.get(k), o)) {
+                    found.add(k);
+                }
+            }
+            forget(o);
+            if (!found.isEmpty()) {
+                long o2 = values == null ? replacing : elementIn("replaceAll", which, arguments[1], values);
+                for (int k : found) {
+                    all.set(k, o2);
+                }
+            }
         }
 
         /** [MF] A message to an OrderedCollection (clordc00), as `to_ordered` of cobaltite-runtime. */
@@ -3887,6 +4091,58 @@ final class Cobol {
                 noArguments("finalize", arguments);
                 object.isGone = true;
                 return giveObject("finalize", gives, given, 0);
+            }
+            if (name.equalsIgnoreCase("atAllPut")) {
+                // "Place anElement at every indexable position of this SequencedCollection" (clseqn01): those of its elements, as "at" has no others.
+                Arg e = one("atAllPut", arguments);
+                givesNothing("atAllPut", gives, given);
+                long o = elementIn("atAllPut", which, e, c.values);
+                if (elements.isEmpty()) {
+                    forget(o);
+                }
+                java.util.Collections.fill(elements, o);
+                return null;
+            }
+            if (name.equalsIgnoreCase("replaceAll")) {
+                givesNothing("replaceAll", gives, given);
+                replaceAll(arguments, which, the, elements, c.values);
+                return null;
+            }
+            if (name.equalsIgnoreCase("addAllFirst") || name.equalsIgnoreCase("addAllLast")) {
+                // (clordc03, clordc04): of a collection which has no order, in which order, the pages do not tell.
+                Arg e = one(name, arguments);
+                givesNothing(name, gives, given);
+                List<Long> all = sequenceIn(name, which, e, c.values);
+                if (all == null) {
+                    throw fail("not supported: " + q(name) + " of " + which + " with " + e.name
+                            + ", which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come");
+                }
+                elements.addAll(name.equalsIgnoreCase("addAllFirst") ? 0 : elements.size(), all);
+                return null;
+            }
+            if (name.equalsIgnoreCase("addSubCollectionFirst") || name.equalsIgnoreCase("addSubCollectionLast")) {
+                // "ACollection must be a kind of sequenced collection otherwise an exception will be raised" (clordc0a, clordc0b).
+                if (arguments.length != 3) {
+                    throw fail("the method " + q(name) + " has three parameters");
+                }
+                givesNothing(name, gives, given);
+                List<Long> all = sequenceIn(name, which, arguments[0], c.values);
+                if (all == null) {
+                    throw raised(arguments[0].name + " is not a kind of SequencedCollection, for " + q(name));
+                }
+                int[] range = rangeIn(name, arguments[0].name, arguments[1], arguments[2], all.size());
+                List<Long> part = new ArrayList<>(all.subList(range[0], range[1]));
+                elements.addAll(name.equalsIgnoreCase("addSubCollectionFirst") ? 0 : elements.size(), part);
+                return null;
+            }
+            if (name.equalsIgnoreCase("removeFirstandFinalize") || name.equalsIgnoreCase("removeLastandFinalize")) {
+                // (cldyar0r, cldyar0s), the same in Server Express 2.0 and 4.0 SP2.
+                throw fail("not supported: " + q(name) + " of " + which
+                        + ", as its page does not tell whether it sends \"finalize\" to the elements, which a class written in COBOL can have a method of, or destroys them as \"finalize\" of Base does");
+            }
+            Object[] looked = lookUp(name, gives, given, arguments, which, the, elements, c.values);
+            if (looked != null) {
+                return looked[0];
             }
             throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
         }
@@ -4070,18 +4326,126 @@ final class Cobol {
             return giveObject("newClass", gives, given, madeLibrary(new IntrinsicClass(new Template(template.intrinsic(), size)), true));
         }
 
-        /** [MF] "newClass" of Association, with templates for the key and data part (7.3). */
-        private static Object toAssociations(String name, int gives, String given, Arg[] arguments) {
+        /**
+         * [MF] A message to Association or to a clone of it ({@code clone}, else null), as `to_associations` of cobaltite-runtime: "newClass"
+         * of Association, with templates for the key and data part (7.3), new instances, and what it tells of its parts.
+         */
+        private static Object toAssociations(AssociationClone clone, String name, int gives, String given, Arg[] arguments) {
+            Template keys = clone != null ? clone.key() : null;
+            Template data = clone != null ? clone.data() : null;
+            boolean isKey = name.equalsIgnoreCase("key");
+            if (isKey || name.equalsIgnoreCase("keyData")) {
+                // "Return a new instance of Association with the key set to aKeyObject and the data set to low values or NULL depending on
+                // whether it is storing an intrinsic or an object" (classn0k); "with the key set to aKey and the data set to aDatum" (classn0l).
+                if (arguments.length != (isKey ? 1 : 2)) {
+                    throw fail("the method " + q(name) + " of Association has " + (isKey ? "one" : "two") + " parameters");
+                }
+                long key = pairPart(name, arguments[0], keys);
+                long datum;
+                if (!isKey) {
+                    datum = pairPart(name, arguments[1], data);
+                } else if (data != null) {
+                    datum = madeLibrary(new Value(data, new byte[data.size()]), false);
+                } else {
+                    datum = 0;
+                }
+                return giveObject(name, gives, given, madeLibrary(new Pair(keys, data, key, datum), false));
+            }
+            for (String m : List.of("getkeySize", "getDataSize", "getkeyTemplate", "getDataTemplate", "baseClass", "storingObjects")) {
+                if (m.equalsIgnoreCase(name)) {
+                    noArguments(name, arguments);
+                    return associationTypes(keys, data, name, gives, given);
+                }
+            }
+            if (clone != null) {
+                throw fail("not supported: the method " + q(name) + " of a clone of Association of the class library");
+            }
             if (!name.equalsIgnoreCase("newClass")) {
-                throw fail("not supported: the method " + q(name)
-                        + " of the class Association of the class library: of it only the class object, as the template of a Dictionary, and \"newClass\" are executed");
+                throw fail("not supported: the method " + q(name) + " of the class Association of the class library");
             }
             if (arguments.length != 2) {
                 throw fail("the method \"newClass\" of Association has two parameters");
             }
-            Template key = templateOrNull("newClass", arguments[0]);
-            Template data = templateOrNull("newClass", arguments[1]);
-            return giveObject("newClass", gives, given, madeLibrary(new AssociationClone(key, data), true));
+            Template keyTemplate = templateOrNull("newClass", arguments[0]);
+            Template dataTemplate = templateOrNull("newClass", arguments[1]);
+            return giveObject("newClass", gives, given, madeLibrary(new AssociationClone(keyTemplate, dataTemplate), true));
+        }
+
+        /**
+         * [MF] What Association, a clone or an instance tells of its parts, as `association_types` of cobaltite-runtime (classn0c, classn0f,
+         * classn04, classn0m, classn0d, classn0g, classn05, classn0n, classn02, classn0t). Of a part which is an object, the pages tell
+         * neither its size nor its type.
+         */
+        private static Object associationTypes(Template keys, Template data, String name, int gives, String given) {
+            if (name.equalsIgnoreCase("baseClass")) {
+                return giveObject(name, gives, given, libraryClass(ASSOCIATION));
+            }
+            if (name.equalsIgnoreCase("storingObjects")) {
+                return giveBoolean(name, gives, given, keys == null || data == null, "PIC 99 COMP-5");
+            }
+            boolean ofData = false;
+            for (String m : List.of("getDataSize", "getDataTemplate", "dataSize", "dataType")) {
+                ofData |= m.equalsIgnoreCase(name);
+            }
+            Template t = ofData ? data : keys;
+            if (t == null) {
+                throw fail("not supported: " + q(name) + " of an Association whose " + (ofData ? "data" : "key")
+                        + " is an object, as its page does not tell what it gives back then");
+            }
+            for (String m : List.of("getDataSize", "getkeySize", "dataSize", "keySize")) {
+                if (m.equalsIgnoreCase(name)) {
+                    return giveWord(name, gives, given, t.size());
+                }
+            }
+            return giveObject(name, gives, given, templateObject(t));
+        }
+
+        /** [MF] A key or data which an argument gives to an Association: an object or 0, or for a part which has a template, the data. */
+        private static long pairPart(String method, Arg argument, Template template) {
+            return template == null ? objectOf(method, argument) : elementIn(method, "an Association", argument, template);
+        }
+
+        /** [MF] The class object of a template: an intrinsic class, or the clone which "newClass" made. */
+        private static long templateObject(Template t) {
+            if (libraryClassOf(t.intrinsic().file) instanceof IntrinsicClass s && s.template().equals(t)) {
+                return libraryClass(t.intrinsic().file);
+            }
+            for (int o = 0; o < all.size(); o++) {
+                if (all.get(o).isClass && all.get(o).library instanceof IntrinsicClass s && s.template().equals(t)) {
+                    return o + 1;
+                }
+            }
+            throw new AssertionError("a clone which a template comes from is there");
+        }
+
+        /**
+         * [MF] A message to an instance of Association or of a clone of it, as `to_association` of cobaltite-runtime: "Return the key" or "the
+         * data for this association" (classn0e, classn0b), "Set the key" or "the data" (classn0r, classn0q), and what it tells of its parts.
+         */
+        private static Object toAssociation(Pair p, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            boolean isKey = name.equalsIgnoreCase("getkey");
+            if (isKey || name.equalsIgnoreCase("getData")) {
+                noArguments(name, arguments);
+                return giveElement(name, gives, given, givenArea, isKey ? p.key : p.datum, isKey ? p.keys : p.data);
+            }
+            boolean setsKey = name.equalsIgnoreCase("setkey");
+            if (setsKey || name.equalsIgnoreCase("setData")) {
+                Arg a = one(name, arguments);
+                givesNothing(name, gives, given);
+                if (setsKey) {
+                    p.key = pairPart(name, a, p.keys);
+                } else {
+                    p.datum = pairPart(name, a, p.data);
+                }
+                return null;
+            }
+            for (String m : List.of("keySize", "dataSize", "keyType", "dataType")) {
+                if (m.equalsIgnoreCase(name)) {
+                    noArguments(name, arguments);
+                    return associationTypes(p.keys, p.data, name, gives, given);
+                }
+            }
+            throw fail("not supported: the method " + q(name) + " of an instance of Association of the class library");
         }
 
         /** [MF] The template which an argument refers to, or null for null. */
@@ -4275,6 +4639,31 @@ final class Cobol {
                         ? sameCharacters(name, characters, others)
                         : sameCharacters(name, folded(characters, false, name, which), folded(others, false, name, which));
                 return giveBoolean(name, gives, given, isEqual, "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("asHEX")) {
+                // "Assumes contents of this instance are hexadecimal numbers and returns as a PIC 9(9) COMP-5" (clchar04, clbyar04; cldbar06),
+                // the same in Server Express 2.0 and 4.0 SP2: of other contents, and of more digits than PIC 9(9) COMP-5 holds, the pages do not tell.
+                noArguments("asHEX", arguments);
+                boolean isHex = characters.length >= 1 && characters.length <= 8;
+                for (byte b : characters) {
+                    isHex &= (b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F');
+                }
+                if (!isHex) {
+                    throw fail("not supported: \"asHEX\" of " + which + " which does not hold one to eight hexadecimal digits, as its page does not tell what it gives back then");
+                }
+                return giveWord("asHEX", gives, given, Long.parseLong(new String(characters, java.nio.charset.StandardCharsets.US_ASCII), 16));
+            } else if (name.equalsIgnoreCase("isCompatible")) {
+                // "Returns true (1) if this collection and aCollection are compatible ... An exception will be raised if the collections are
+                // incompatible" (clchar0y, clbyar0x): one of the same class is; which others are, the pages do not tell.
+                Arg other = one("isCompatible", arguments);
+                long o = objectOf("isCompatible", other);
+                if (!(libraryOf(o) instanceof Characters oc && oc.isBytes == c.isBytes)) {
+                    throw fail("not supported: \"isCompatible\" of " + which + " with " + other.name + ", which is not " + which
+                            + ", as the pages do not tell which collections are compatible");
+                }
+                return giveBoolean("isCompatible", gives, given, true, "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("charLengthInBytes") && !c.isBytes) {
+                // "Return 2 if lnkChar is a Double-Byte character, 1 if lnkChar is a Single-Byte character" (clchar0c).
+                throw fail("not supported: \"charLengthInBytes\" of a CharacterArray, as which characters are double-byte depends on a code page, which no page names");
             } else if (name.equalsIgnoreCase("getValue")) {
                 // (clchar0p, clbyar0o)
                 noArguments("getValue", arguments);
@@ -5111,7 +5500,8 @@ final class Cobol {
                 throw raised("SortedCollections should not implement " + q(name));
             }
             for (String m : List.of("after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst",
-                    "removeLast", "size", "includes", "occurrencesOf", "isEmpty", "finalize")) {
+                    "removeLast", "size", "includes", "occurrencesOf", "isEmpty", "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity",
+                    "isat", "isatIdentity", "indexOfSubCollection")) {
                 if (m.equalsIgnoreCase(name)) {
                     return toOrdered(object, c, name, gives, given, givenArea, arguments);
                 }
@@ -5751,6 +6141,17 @@ final class Cobol {
                 throw fail("the method \"" + method + "\" gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING");
             }
             throw fail("the method \"" + method + "\" gives back PIC S9(9) COMP-5, but " + given + " is not described so");
+        }
+
+        /** [MF] A number which a method gives back in PIC 9(9) COMP-5, as `give_word` of cobaltite-runtime. */
+        private static Long giveWord(String method, int gives, String given, long value) {
+            if (gives == GIVES_WHOLE) {
+                return value;
+            }
+            if (gives == GIVES_NOTHING) {
+                throw fail("the method \"" + method + "\" gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING");
+            }
+            throw fail("the method \"" + method + "\" gives back PIC 9(9) COMP-5, but " + given + " is not described so");
         }
 
         /** The name of a class which the class library gives people. */

@@ -469,9 +469,14 @@ impl<'a> Translator<'a> {
                     let n = Num::new(format!("({given} ? 1 : 0)"), PRIMARY, Type::Int, 2, 0, false);
                     ("Boolean", self.stored_any(n, to, false)?)
                 }
-                "Cobol.Objects.GIVES_INTEGER" | "Cobol.Objects.GIVES_WHOLE" => {
+                "Cobol.Objects.GIVES_INTEGER" => {
                     let n = Num::new(given.clone(), PRIMARY, Type::Int, i32::MAX as u128 + 1, 0, true);
                     ("Integer", self.stored_any(n, to, false)?)
+                }
+                // [MF] PIC 9(9) COMP-5, whose numbers up to 4294967295 come as a Long.
+                "Cobol.Objects.GIVES_WHOLE" => {
+                    let n = Num::new(format!("{given}.longValue()"), PRIMARY, Type::Long, u32::MAX as u128 + 1, 0, true);
+                    ("java.lang.Number", self.stored_any(n, to, false)?)
                 }
                 // An address, which a pointer of four bytes has room for only if it is small.
                 "Cobol.Objects.GIVES_POINTER" => match to.size < 8 {

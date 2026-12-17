@@ -83,6 +83,75 @@ fn sorted_collection() {
     check("oo-sorted", fixture("oo-sorted-mf"));
 }
 
+/// The methods of the sequenced collections which look for elements: "firstIndexOf",
+/// "lastIndexOf" (clseqn0h, clseqn0p), "isat" (cldyar0i), "firstIndexOfIdentity", "isatIdentity"
+/// (clseqn0i, clseqn0m) and "indexOfSubCollection" (clseqn0q); "replaceAll" (clseqn0w),
+/// "addAllFirst" (clordc03), "addSubCollectionLast" (clordc0b) and "atAllPut" (clseqn01); and
+/// "addSubCollectionFirst" with a Bag, which raises an exception (clordc0a).
+#[test]
+fn sequenced_collections() {
+    check("oo-sequences", fixture("oo-sequences-mf"));
+}
+
+/// What the pages of the sequenced collections do not tell, refused as in the interpreter:
+/// indices in the other order (clseqn0h), identity of elements "ofValues" (clseqn0i), an empty
+/// subcollection (clseqn0q), and "removeFirstandFinalize" (cldyar0r).
+#[test]
+fn sequenced_collections_refused() {
+    let make = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nMOVE 2 TO L\n";
+    check_library("oo-sequences-range", &format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
+        INVOKE D \"add\" USING S\nINVOKE D \"add\" USING S\nMOVE 1 TO I\nINVOKE D \"firstIndexOf\" USING S L I RETURNING L"));
+    check_library("oo-sequences-identity", &format!("{make}INVOKE Array \"ofValues\" USING COBOLComp5 L RETURNING D\n\
+        INVOKE D \"atAllPut\" USING I\nINVOKE D \"firstIndexOfIdentity\" USING I L L RETURNING L"));
+    check_library("oo-sequences-empty", &format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
+        INVOKE OrderedCollection \"ofReferences\" USING I RETURNING T\nINVOKE D \"add\" USING S\nMOVE 1 TO L\n\
+        INVOKE D \"indexOfSubCollection\" USING T L RETURNING L"));
+    check_library("oo-sequences-finalize", &format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
+        INVOKE D \"add\" USING S\nMOVE 1 TO L\nINVOKE D \"removeFirstandFinalize\" USING L"));
+}
+
+/// Instances of Association and of its clones: "key" and "keyData" (classn0k, classn0l), "getkey"
+/// and "getData" (classn0e, classn0b), "setkey" and "setData" (classn0r, classn0q), and the sizes
+/// and templates of the parts (classn0c, classn0f, classn04, classn0m, classn0d, classn0g,
+/// classn05, classn0n, classn02, classn0t).
+#[test]
+fn association_instances() {
+    check("oo-associations", fixture("oo-associations-mf"));
+}
+
+/// A CharacterArray or ByteArray of `text`, and `statements`.
+fn hexadecimal(class: &str, text: &str, statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    CharacterArray IS CLASS \"chararry\"\n    ByteArray IS CLASS \"bytearry\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+         01 N PIC S9(9) COMP-5 VALUE {}.\n01 X PIC X(9) VALUE \"{text}\".\n01 H PIC 9(9) COMP-5.\n01 R PIC 99 COMP-5.\n\
+         PROCEDURE DIVISION.\n    INVOKE {class} \"withLengthValue\" USING N X RETURNING S\n{statements}\n    STOP RUN.\n",
+        text.len()
+    )
+}
+
+/// "asHEX" (clchar04, clbyar04), which gives back PIC 9(9) COMP-5, up to 4294967295, and
+/// "isCompatible" (clchar0y, clbyar0x), and what their pages and that of "charLengthInBytes"
+/// (clchar0c) do not tell, refused as in the interpreter.
+#[test]
+fn hexadecimal_contents() {
+    let hex = "INVOKE S \"asHEX\" RETURNING H\nDISPLAY H";
+    let compatible = "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING T\nINVOKE S \"isCompatible\" USING T RETURNING R\nDISPLAY R";
+    let groups = [
+        hexadecimal("CharacterArray", "1fA0", hex),
+        hexadecimal("ByteArray", "FFFFFFFF", hex),
+        hexadecimal("CharacterArray", "12 4", hex),
+        hexadecimal("CharacterArray", "123456789", hex),
+        hexadecimal("CharacterArray", "1f", "INVOKE S \"asHEX\" RETURNING N"),
+        hexadecimal("CharacterArray", "ab", compatible),
+        hexadecimal("ByteArray", "ab", compatible),
+        hexadecimal("CharacterArray", "ab", "INVOKE S \"charLengthInBytes\" USING X RETURNING H"),
+    ];
+    for (n, g) in groups.into_iter().enumerate() {
+        check(&format!("oo-hexadecimal-{n}"), g);
+    }
+}
+
 /// "className" (clbase06) and "description" (clbase0j) of Base, "Name" (clbeha0i), "respondsTo"
 /// (clbeha0m) and "basicnew" (clbeha05) of Behavior, which give and take CharacterArrays.
 #[test]
