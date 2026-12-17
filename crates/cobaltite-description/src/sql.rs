@@ -260,6 +260,8 @@ struct Open {
     for_update: bool,
     /// It can have been closed by this.
     ended_by: Option<&'static str>,
+    /// OpenESQL: the result sets after this one, for GET NEXT RESULT SET.
+    result_sets: std::collections::VecDeque<Rc<[Vec<Cell>]>>,
     /// The name of the database of Pro*COBOL which it is at, if it is not the default one.
     database: Option<String>,
 }
@@ -828,7 +830,8 @@ const DEFINITIONS: [&str; 11] = ["ALTER", "ANALYZE", "AUDIT", "COMMENT", "CREATE
 /// Executes a statement.
 pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Place>) -> Done<()> {
     let With { memory, description, session, given, seen } = w;
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None };
+    let cuts_at_null = s.open_esql.is_some_and(|o| !o.allow_null_char);
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None, cuts_at_null };
     let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -851,6 +854,8 @@ struct Executing<'a, 'b, M: Memory> {
     truncated: bool,
     /// The text which the statement had Oracle parse, as CALL "SQLGLS" gives it, if it did.
     parsed: Option<String>,
+    /// OpenESQL without ALLOWNULLCHAR: a PIC X host variable is sent up to its first NUL.
+    cuts_at_null: bool,
 }
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
@@ -1398,6 +1403,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     fn answered(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<Result2> {
         let description = self.description;
+        if matches!(s.action, SqlAction::Open { .. }) && s.open_esql.is_some_and(|o| o.check_dup_cursor && !o.ansi92_entry) {
+            if let Some(Open { ended_by: None, .. }) = self.session.open.get(&self.cursor_key()) {
+                return Ok(Result2 { ending: Ending { code: -19516, state: Some("24000".into()), ..Ending::default() }, ..Result2::default() });
+            }
+        }
         let answer = self.answer(s, other, values);
         let only = |ending: &Ending| Ok(Result2 { ending: ending.clone(), ..Result2::default() });
         let for_others = || Result2 { ending: description.other_sql.clone().unwrap_or_default(), is_other: true, ..Result2::default() };
@@ -1426,7 +1436,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let key = self.cursor_key();
                 // Some databases open it again: so does Pro*COBOL, but not with MODE=ANSI (Pro*COBOL
                 // Programmer's Guide 10.2, 14-22, 5-11).
-                let opens_again = s.oracle.is_some_and(|o| o.mode != Mode::Ansi);
+                // OpenESQL without ANSI92ENTRY closes it and opens it again, or with CHECKDUPCURSOR
+                // gives -19516 and 24000 before the database is asked; with ANSI92ENTRY the page does
+                // not tell (HRDBRHSQLO0A of Visual COBOL 11.0).
+                let open_esql = s.open_esql.filter(|o| !o.ansi92_entry);
+                let opens_again = s.oracle.is_some_and(|o| o.mode != Mode::Ansi) || open_esql.is_some_and(|o| !o.check_dup_cursor);
                 if let (Some(Open { ended_by: None, .. }), false) = (self.session.open.get(&key), opens_again) {
                     return wrong(format!("the cursor {} is open already, and what happens then is not supported", key.1));
                 }
@@ -1441,7 +1455,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let is_for_update = |t: &str| words(t).windows(2).any(|w| w[0] == "FOR" && w[1] == "UPDATE");
                 let for_update = s.oracle.is_some() && (c.current_of || other.is_some_and(is_for_update));
                 let database = self.at.as_ref().map(|(_, name)| name.clone());
-                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database };
+                let result_sets = a.result_sets.iter().cloned().collect();
+                let open = Open { text, rows: rows.clone(), at: vec![At::row(0)], size: 1, fetched: 0, holds: c.holds, for_update, ended_by: None, database, result_sets };
                 self.session.open.insert(key, open);
                 only(&a.ending)
             }
@@ -1562,6 +1577,29 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     (Ok(a), _) => only(&a.ending),
                     (_, Some(Open { ended_by: None, .. })) => Ok(Result2::default()),
                     (Err(e), _) => if description.other_sql.is_some() { Ok(for_others()) } else { Err(e) },
+                }
+            }
+            // The next result set, before its first row; 100 and 02000 when there is none (Visual COBOL
+            // 11.0, GET NEXT RESULT SET; ストアド プロシージャおよび結果セットの操作).
+            SqlAction::NextResultSet { .. } => {
+                if let Ok(a) = &answer {
+                    if a.rows.is_some() {
+                        return wrong(format!("the answer in line {} of the description of the input has rows, but the result sets of a cursor are in `result-sets` of the answer of its OPEN", a.line));
+                    }
+                    if a.ending.code < 0 {
+                        return only(&a.ending);
+                    }
+                }
+                let key = self.cursor_key();
+                let Some(open) = self.session.open.get_mut(&key).filter(|o| o.ended_by.is_none()) else {
+                    return wrong(format!("the cursor {} is not open, and what GET NEXT RESULT SET does then is not supported", key.1));
+                };
+                match open.result_sets.pop_front() {
+                    Some(rows) => {
+                        (open.rows, open.at, open.size, open.fetched) = (rows, vec![At::row(0)], 1, 0);
+                        Ok(Result2::default())
+                    }
+                    None => Ok(Result2 { ending: Ending { code: not_found(description, s), state: Some("02000".into()), ..Ending::default() }, ..Result2::default() }),
                 }
             }
             SqlAction::Close { .. } => {
@@ -1723,6 +1761,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Kind::Floating(_) => {
                     let shown = display_as(Style::Readable, self.m.kind(p), self.m.bytes(p)?)?;
                     Ok(Some(String::from_utf8_lossy(&shown).trim().to_string()))
+                }
+                // OpenESQL without ALLOWNULLCHAR sends the characters up to the first NUL of a
+                // PIC X host variable (HRDBRHSQLO04 of Visual COBOL 11.0).
+                Kind::Text | Kind::RightText if self.cuts_at_null => {
+                    let bytes = self.m.bytes(p)?;
+                    let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
+                    Ok(Some(String::from_utf8_lossy(&bytes[..end]).trim_end_matches(' ').to_string()))
                 }
                 _ => self.host_text(&h.value).map(Some),
             },
@@ -2640,8 +2685,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// What a stored procedure sets.
     fn set_by_call(&mut self, s: &Sql<M::Place>, a: &Answer) -> Done<()> {
+        // A CALL of OpenESQL with tables is for each of their rows, so its answer can set the elements
+        // of those rows, as "NAMES(2)" (ストアド プロシージャおよび結果セットの操作, BKDBDBESQLS017 of
+        // Visual COBOL 11.0).
+        let rows = match (&s.open_esql, &s.rows) {
+            (Some(_), Some(_)) => Some(self.row_count(s, None)?),
+            _ => None,
+        };
         for (item, value) in &a.sets {
             let is_it = |h: &&Host<M::Place>| h.name.trim_start_matches(':').eq_ignore_ascii_case(item.text.trim_start_matches(':'));
+            let element = |h: &&Host<M::Place>| h.occurs.is_some() && h.name.trim_start_matches(':').eq_ignore_ascii_case(&item.name) && item.groups.is_empty();
+            if let (Some(n), [i], Some(h)) = (rows, &item.subscripts[..], s.uses.iter().find(element)) {
+                if *i == 0 || *i > n {
+                    return wrong(format!("this cannot set {}, as the CALL is for the rows 1 to {n}: {}", item.text, short(&s.text)));
+                }
+                let h = h.occurrence(*i);
+                self.set_host(&h, value)?;
+                if let Some(ind) = &h.indicator {
+                    self.set_place(ind, &Value::Number(Decimal::new(0, 0)))?;
+                }
+                continue;
+            }
             let Some(h) = s.uses.iter().find(is_it) else {
                 return wrong(format!("this cannot set {}, as it is not one of its host variables: {}", item.text, short(&s.text)));
             };

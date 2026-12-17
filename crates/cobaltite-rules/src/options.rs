@@ -798,7 +798,13 @@ impl Settings {
             Effect::OpenEsql(Some(options)) => {
                 let o = self.open_esql.get_or_insert_with(OpenEsqlOptions::default);
                 for option in options {
-                    o.take(option);
+                    if let Err(why) = o.take(option) {
+                        return Err(refused(&format!("the option {}", s.text), why));
+                    }
+                }
+                if o.allow_null_char && o.picx_binding_not_default {
+                    let why = "as ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT (GUID-B62C5427)";
+                    return Err(refused(&format!("the option {}", s.text), why));
                 }
             }
             Effect::AcceptRefresh(refreshes) => self.accept_refresh = refreshes,
@@ -1315,11 +1321,48 @@ pub struct OpenEsqlOptions {
     pub close_on_commit: bool,
     /// CLOSE_ON_ROLLBACK=YES, the default: ROLLBACK closes all cursors (GUID-773F494B).
     pub close_on_rollback: bool,
+    /// CHECKDUPCURSOR: OPEN of an open cursor gives -19516 and 24000; NOCHECKDUPCURSOR, the default,
+    /// closes it and opens it again (HRDBRHSQLO0A).
+    pub check_dup_cursor: bool,
+    /// ALLOWNULLCHAR: a PIC X host variable is sent whole; NOALLOWNULLCHAR, the default, cuts it at
+    /// its first NUL (HRDBRHSQLO04).
+    pub allow_null_char: bool,
+    /// CURSORCASE: the names of cursors are told apart by case; NOCURSORCASE, the default, does not
+    /// (HRDBRHSQLO0F).
+    pub cursor_case: bool,
+    /// PICXBINDING other than DEFAULT (GUID-B62C5427): it only changes the spaces at the end of what a PIC X
+    /// host variable sends, which the answers do not tell apart, but ALLOWNULLCHAR goes only with DEFAULT.
+    pub picx_binding_not_default: bool,
+    /// BEHAVIOR=ANSI: a cursor which is neither FOR UPDATE nor FOR READ ONLY is updatable; with OPTIMIZED and
+    /// MAINFRAME, the default, it is read only (HRDBRHSQLO08, GUID-F656FCDD, GUID-0B03FC41).
+    pub ansi_behavior: bool,
+    /// BEHAVIOR and TARGETDB are given, after which the primitive directives may come (RHDBRHSQLO09F008).
+    pub behavior_given: bool,
+    pub target_given: bool,
+    /// DEF_CURSOR=UPD (`Some(true)`) or RO, instead of what BEHAVIOR has (BKDBDBESQL08F001).
+    pub def_cursor_updates: Option<bool>,
+    /// Whether the database cursor of RO_CURSOR and UPD_CURSOR scrolls, instead of what BEHAVIOR has:
+    /// FORWARD for read only cursors, KEYSET or DYNAMIC for updatable ones (BKDBDBESQL08F004,
+    /// BKDBDBESQL08F006).
+    pub ro_cursor_scrolls: Option<bool>,
+    pub upd_cursor_scrolls: Option<bool>,
+}
+
+impl OpenEsqlOptions {
+    /// Whether a cursor scrolls which is not declared SCROLL, KEYSET, DYNAMIC, STATIC or FORWARD: `updates`
+    /// is whether it is FOR UPDATE, FOR READ ONLY or neither.
+    pub fn cursor_scrolls(&self, updates: Option<bool>) -> bool {
+        if updates.unwrap_or(self.def_cursor_updates.unwrap_or(self.ansi_behavior)) {
+            self.upd_cursor_scrolls.unwrap_or(true)
+        } else {
+            self.ro_cursor_scrolls.unwrap_or(false)
+        }
+    }
 }
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, behavior_given: false, target_given: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None }
     }
 }
 
@@ -1330,19 +1373,58 @@ pub enum SqlOption {
     Ansi92Entry(bool),
     CloseOnCommit(bool),
     CloseOnRollback(bool),
+    CheckDupCursor(bool),
+    AllowNullChar(bool),
+    CursorCase(bool),
+    PicxBindingNotDefault(bool),
+    /// BEHAVIOR, ANSI or not; it sets the primitive directives to its own.
+    Behavior(bool),
+    TargetDb(bool),
+    /// A primitive directive of BEHAVIOR, which comes after it and TARGETDB.
+    Primitive(Primitive),
     /// One which changes nothing here.
     None,
 }
 
+/// What a primitive directive of BEHAVIOR changes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Primitive {
+    DefCursorUpdates(bool),
+    RoCursorScrolls(bool),
+    UpdCursorScrolls(bool),
+    /// Prefetching, concurrency and isolation, which the answers do not tell apart.
+    Other,
+}
+
 impl OpenEsqlOptions {
-    fn take(&mut self, option: SqlOption) {
+    fn take(&mut self, option: SqlOption) -> Result<(), &'static str> {
         match option {
+            SqlOption::Behavior(ansi) => {
+                self.ansi_behavior = ansi;
+                self.behavior_given = true;
+                (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
+            }
+            SqlOption::TargetDb(given) => self.target_given = given,
+            SqlOption::Primitive(_) if !(self.behavior_given && self.target_given) => {
+                return Err("as a primitive directive of BEHAVIOR only works after BEHAVIOR and TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F002)");
+            }
+            SqlOption::Primitive(p) => match p {
+                Primitive::DefCursorUpdates(updates) => self.def_cursor_updates = Some(updates),
+                Primitive::RoCursorScrolls(scrolls) => self.ro_cursor_scrolls = Some(scrolls),
+                Primitive::UpdCursorScrolls(scrolls) => self.upd_cursor_scrolls = Some(scrolls),
+                Primitive::Other => {}
+            },
             SqlOption::CheckSingleton(checks) => self.check_singleton = checks,
             SqlOption::Ansi92Entry(is) => self.ansi92_entry = is,
             SqlOption::CloseOnCommit(closes) => self.close_on_commit = closes,
             SqlOption::CloseOnRollback(closes) => self.close_on_rollback = closes,
+            SqlOption::CheckDupCursor(checks) => self.check_dup_cursor = checks,
+            SqlOption::AllowNullChar(allows) => self.allow_null_char = allows,
+            SqlOption::CursorCase(cased) => self.cursor_case = cased,
+            SqlOption::PicxBindingNotDefault(is) => self.picx_binding_not_default = is,
             SqlOption::None => {}
         }
+        Ok(())
     }
 }
 
@@ -1368,6 +1450,64 @@ fn open_esql(s: &Setting) -> Effect {
             ("CLOSE_ON_COMMIT", Some("NO")) => SqlOption::CloseOnCommit(false),
             ("CLOSE_ON_ROLLBACK", Some("YES")) => SqlOption::CloseOnRollback(true),
             ("CLOSE_ON_ROLLBACK", Some("NO")) => SqlOption::CloseOnRollback(false),
+            ("CHECKDUPCURSOR", None) => SqlOption::CheckDupCursor(true),
+            ("NOCHECKDUPCURSOR", None) => SqlOption::CheckDupCursor(false),
+            ("ALLOWNULLCHAR", None) => SqlOption::AllowNullChar(true),
+            ("NOALLOWNULLCHAR", None) => SqlOption::AllowNullChar(false),
+            ("CURSORCASE", None) => SqlOption::CursorCase(true),
+            ("NOCURSORCASE", None) => SqlOption::CursorCase(false),
+            // What a PIC X host variable sends differs only in the spaces at its end, and in an empty
+            // text or one space for one of only spaces, which the answers do not tell apart; that Oracle
+            // keeps an empty text as NULL is what the database does (GUID-B62C5427).
+            ("PICXBINDING", Some("DEFAULT")) => SqlOption::PicxBindingNotDefault(false),
+            ("PICXBINDING", Some("PAD" | "TRIM" | "TRIMALL" | "FIXED" | "VARIABLE")) => SqlOption::PicxBindingNotDefault(true),
+            // TARGETDB only keeps or removes a FOR READ ONLY which OpenESQL itself adds, and is not in the
+            // text which the answers are for (HRDBRHSQLO12).
+            ("TARGETDB", Some("MSSQLSERVER")) => {
+                return Refused("with TARGETDB=MSSQLSERVER, as then AUTOFETCH is on with BEHAVIOR=OPTIMIZED, the default, and its page (HRDBRHSQLO07) tells that an error of OPEN is put off to the next FETCH once only on UNIX and once without that")
+            }
+            ("TARGETDB", Some("ORACLE" | "INFORMIX" | "SYBASE" | "DB2" | "ORACLE7" | "POSTGRESQL")) => SqlOption::TargetDb(true),
+            ("NOTARGETDB", None) => SqlOption::TargetDb(false),
+            // MAINFRAME is OPTIMIZED; UNOPTIMIZED brings back what earlier products did, FETCH after COMMIT among
+            // it, without telling which cursors COMMIT then closes, nor whether one FOR READ ONLY scrolls
+            // (HRDBRHSQLO08, GUID-643BE97C, GUID-F83D3B45).
+            ("BEHAVIOR", Some("OPTIMIZED" | "MAINFRAME")) => SqlOption::Behavior(false),
+            ("BEHAVIOR", Some("ANSI")) => SqlOption::Behavior(true),
+            ("BEHAVIOR", Some("UNOPTIMIZED")) => {
+                return Refused("with BEHAVIOR=UNOPTIMIZED, as its pages (GUID-643BE97C, GUID-F83D3B45) tell that it brings back what earlier products did, FETCH after COMMIT among it, but not which cursors COMMIT then closes, nor whether one FOR READ ONLY scrolls")
+            }
+            ("DEF_CURSOR", Some("RO")) => SqlOption::Primitive(Primitive::DefCursorUpdates(false)),
+            ("DEF_CURSOR", Some("UPD")) => SqlOption::Primitive(Primitive::DefCursorUpdates(true)),
+            // FF and IC_FH of SQL Server and FORWARD only go forward (BKDBDBESQL08F004, BKDBDBESQL08F006).
+            ("RO_CURSOR", Some("SCROLL" | "DYNAMIC" | "KEYSET" | "STATIC")) => SqlOption::Primitive(Primitive::RoCursorScrolls(true)),
+            ("RO_CURSOR", Some("FORWARD" | "FF" | "IC_FH")) => SqlOption::Primitive(Primitive::RoCursorScrolls(false)),
+            ("UPD_CURSOR", Some("SCROLL" | "DYNAMIC" | "KEYSET" | "STATIC")) => SqlOption::Primitive(Primitive::UpdCursorScrolls(true)),
+            ("UPD_CURSOR", Some("FORWARD")) => SqlOption::Primitive(Primitive::UpdCursorScrolls(false)),
+            // How many rows are fetched at once, the concurrency and the isolation: the answers have the rows
+            // (BKDBDBESQL08F002, BKDBDBESQL08F003, BKDBDBESQL08F005, GUID-C30B590B; ISOLATION is in the tables of
+            // HRDBRHSQLO08, with the values of IC_FH_ISOLATION).
+            ("PF_RO_CURSOR" | "PF_UPD_CURSOR", Some(_)) => SqlOption::Primitive(Primitive::Other),
+            ("UPD_CONCURRENCY", Some("LOCK" | "OPTIMISTIC" | "OPTCC" | "OPTCCVAL")) => SqlOption::Primitive(Primitive::Other),
+            ("IC_FH_ISOLATION" | "ISOLATION", Some("UR" | "CR" | "RR" | "SZ")) => SqlOption::Primitive(Primitive::Other),
+            // It only works with TARGETDB=MSSQLSERVER, which is refused (HRDBRHSQLO07).
+            ("AUTOFETCH" | "NOAUTOFETCH", None) => SqlOption::None,
+            // The decimal point of the text which a number becomes for ODBC: the answers compare numbers by
+            // their values (HRDBRHSQLO0I).
+            ("DECDEL", Some("PERIOD" | "COMMA" | "LOCAL")) | ("NODECDEL", None) => SqlOption::None,
+            // It only keeps the precompiler from taking an SQLDA as a host variable; the items of an SQLDA are
+            // read as they are declared, COMP-5 or COMP (GUID-80529280).
+            ("USER-SQLDA", Some("NONE" | "ANSI" | "MAINFRAME")) => SqlOption::None,
+            ("NONIST", None) | ("NOODBCV3", None) => SqlOption::None,
+            // They only decide whether the precompiler reports COBES0125 and COBES0112, which it may give
+            // wrongly for an indicator table with a host variable which is not a table (GUID-3970CF2B,
+            // GUID-5C18BD3D, HRDBRHSQLE0L).
+            ("ARRAYCHECK" | "NOARRAYCHECK", None) => SqlOption::None,
+            ("NIST", None) => {
+                return Refused("with NIST, as its page (HRDBRHSQLO0R) tells only that OpenESQL then keeps to the NIST interpretation of ANSI 92 entry level, as does Server Express 4.0 SP2, and a search (2026-12-17) found no more in the pages of Visual COBOL 2.3 to 5.0")
+            }
+            ("ODBCV3", None) => {
+                return Refused("with ODBCV3, as its page (HRDBRHSQLO0U) tells that SQLCODE and SQLSTATE may then differ, but not which: OpenESQL itself gives 02000, 21000 and 24000, and the page of ANSI92ENTRY (HRDBRHSQLO05) has ODBCV3 change one 24000 to 07005")
+            }
             // NOAUTOCOMMIT is the default (HRDBRHSQLO06).
             ("NOAUTOCOMMIT", None) => SqlOption::None,
             ("STMTCACHE" | "PREFETCH" | "CONNECTIONPOOL" | "ODBCTRACE" | "TRACELEVEL" | "DB" | "PASS", Some(_)) => SqlOption::None,
