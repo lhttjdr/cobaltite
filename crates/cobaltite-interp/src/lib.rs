@@ -158,8 +158,10 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), components: Default::default(), signalling: Vec::new(), handlers: Vec::new(), sortings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, sortings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new() };
     m.set_switches(switches);
+    // [MF] A run starts with the system exception handler of the class library.
+    cobaltite_runtime::objects::set_own_system_handler(false);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
     m.prepare_cics();
@@ -336,6 +338,12 @@ struct Machine<'a> {
     /// [MF] The exception handlers which "register" of the ExceptionManager registered: each
     /// object or class object, with its Callback.
     handlers: Vec<(usize, usize)>,
+    /// [MF] The system exception handler, which "setSystemHandler" of the ExceptionManager set
+    /// (clexpt09): an object or null; none until it is asked for or set, which is the Callback of
+    /// the class library, see `default_handler` in cobaltite-runtime.
+    system_handler: Option<Option<usize>>,
+    /// [MF] The system exception handler of the class library ends the run as STOP RUN does.
+    is_stopping: bool,
     /// [MF] The sorts of SortedCollections which wait for methods written in COBOL, the last one
     /// started at the end, and the storage which they used and which can be used again.
     sortings: objects::sorted::Sortings<'a>,
@@ -1038,7 +1046,13 @@ impl<'a> Machine<'a> {
                 crate::description::dli::exec::Commands::exec_dli(self, command)?;
                 return Ok(Some(then));
             }
-            End::Invoke(ref invoke) => self.invoke(invoke)?,
+            End::Invoke(ref invoke) => {
+                let next = self.invoke(invoke)?;
+                if self.is_stopping {
+                    return Ok(None);
+                }
+                next
+            }
             End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() => or,
             End::Leave { ref given, or } => return self.leave(given.as_ref(), or.is_some()),
             End::Stop => return Ok(None),
