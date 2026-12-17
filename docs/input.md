@@ -760,7 +760,10 @@ variable, GUID-80529280); `PICXBINDING`, as it only changes the spaces at the en
 sends, or sends an empty text for one of only spaces, which the answers do not tell apart (that Oracle keeps that as
 NULL is what the database does), but with `ALLOWNULLCHAR` only `PICXBINDING=DEFAULT` is taken (GUID-B62C5427);
 `TARGETDB`, which only keeps or removes a `FOR READ ONLY` which OpenESQL adds itself (HRDBRHSQLO12); and `DECDEL`,
-the decimal point of the text of a number for ODBC, as the answers compare numbers by value (HRDBRHSQLO0I).
+the decimal point of the text of a number for ODBC, as the answers compare numbers by value (HRDBRHSQLO0I); and
+`ARRAYCHECK` and `NOARRAYCHECK`, which only decide whether the precompiler reports COBES0125 and COBES0112, which
+it may give wrongly for an indicator table with a host variable which is not a table (GUID-3970CF2B, GUID-5C18BD3D,
+HRDBRHSQLE0L); a group then gets the indicators in order, as BKDBDBEDB2S011 has it.
 `DBMAN=JDBC` is refused, as it is for JVM COBOL; `AUTOCOMMIT`, as its page does not tell whether the commit after
 each statement closes the cursors; `NIST`, as its page tells only that it keeps to the NIST interpretation of ANSI 92
 entry level (HRDBRHSQLO0R; so does Server Express 4.0 SP2, and a search on 2026-12-17 found no more in the pages of

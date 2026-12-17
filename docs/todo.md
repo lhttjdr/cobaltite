@@ -599,7 +599,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    [compatibility.md](compatibility.md#precompilers)). What its pages tell and is not done yet
    (`refused_in_open_esql` in `crates/cobaltite-ir/src/sql.rs`): the options of the directive `SQL` which are refused as not done yet
    (`open_esql` in `crates/cobaltite-rules/src/options.rs`), of which those which change what OpenESQL itself does are
-   `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `DATE`, `TIME`
+   `BEHAVIOR` and its primitive directives, `DATE`, `TIME`
    and their delimiters, `DETECTDATE` and `ERRORMAP` (HRDBRHSQLO03 and the pages after it).
 3. BMS mapsets (DFHMSD/DFHMDI/DFHMDF) are not read; SEND MAP only echoes the fields. Needed for map placement, ACCUM,
    PAGING (APG 5.3 ch. 45, pp. 829–833). The source is to be read (not geometry copied into the description); SEND MAP

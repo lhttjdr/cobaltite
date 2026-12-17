@@ -3023,9 +3023,17 @@ fn cursorcase_of_open_esql() {
 /// - TARGETDB (HRDBRHSQLO12): only a FOR READ ONLY which OpenESQL itself adds.
 /// - DECDEL (HRDBRHSQLO0I): the decimal point of the text of a number for ODBC.
 /// - USER-SQLDA (GUID-80529280): only whether the precompiler takes an SQLDA for a host variable.
+/// - ARRAYCHECK (GUID-3970CF2B): only whether the precompiler reports COBES0125 and COBES0112, which it may
+///   give wrongly for an indicator table with a host variable which is not a table (GUID-5C18BD3D,
+///   HRDBRHSQLE0L); a group then gets the indicators in order, as BKDBDBEDB2S011 has it.
 /// - NIST (HRDBRHSQLO0R) and ODBCV3 (HRDBRHSQLO0U, HRDBRHSQLO05) are refused.
 #[test]
 fn options_of_open_esql_which_change_nothing_here() {
+    let toml = answer("SELECT A, B INTO :R:INDS FROM T", "rows = [[12, { null = true }]]");
+    let procedure = "SQL{SELECT A, B INTO :R:INDS FROM T}. DISPLAY R-N INDS(1) INDS(2).";
+    for directive in ["SQL", "SQL(ARRAYCHECK)", "SQL(NOARRAYCHECK)"] {
+        assert_eq!(with_sql_directive(directive, &toml, procedure), ("012+0000-0001\n".into(), Ok(0)), "{directive}");
+    }
     let toml = answer("INSERT INTO T VALUES (:NAME)", "with = { NAME = \"\" }\nsqlcode = 0");
     let procedure = "MOVE SPACES TO NAME. SQL{INSERT INTO T VALUES (:NAME)} DISPLAY SQLCODE.";
     for directive in [

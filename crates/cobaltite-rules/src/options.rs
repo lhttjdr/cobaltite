@@ -1405,6 +1405,10 @@ fn open_esql(s: &Setting) -> Effect {
             // read as they are declared, COMP-5 or COMP (GUID-80529280).
             ("USER-SQLDA", Some("NONE" | "ANSI" | "MAINFRAME")) => SqlOption::None,
             ("NONIST", None) | ("NOODBCV3", None) => SqlOption::None,
+            // They only decide whether the precompiler reports COBES0125 and COBES0112, which it may give
+            // wrongly for an indicator table with a host variable which is not a table (GUID-3970CF2B,
+            // GUID-5C18BD3D, HRDBRHSQLE0L).
+            ("ARRAYCHECK" | "NOARRAYCHECK", None) => SqlOption::None,
             ("NIST", None) => {
                 return Refused("with NIST, as its page (HRDBRHSQLO0R) tells only that OpenESQL then keeps to the NIST interpretation of ANSI 92 entry level, as does Server Express 4.0 SP2, and a search (2026-12-17) found no more in the pages of Visual COBOL 2.3 to 5.0")
             }
