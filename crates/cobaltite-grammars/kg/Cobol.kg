@@ -3754,6 +3754,7 @@ def usageOperand =
     | %except(IBM ILE TANDEM MF FUJITSU RM ISO) UNSIGNED-SHORT
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) STRING                                # *.NET *JVM
     | sqlType                               # [IBM Db2], Oracle Pro*COBOL
+    | sqlPseudotype                         # Oracle Pro*COBOL, whatever the dialect
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'TYPE' managedTypeName                # *.NET *JVM
     | %only(MF FUJITSU GC FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) typedefName (%not typeNameGoesOn)  # *MF, GNU Cobol
     | %only(MF FUJITSU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) className (%not typeNameGoesOn)       # *.NET *JVM
@@ -3761,6 +3762,15 @@ def usageOperand =
     )
     [typeArguments]                         # *.NET *JVM
     (arrayRank)*                            # *.NET *JVM
+end
+
+# Oracle Pro*COBOL: its pseudotypes, which are for its precompiler, not for a compiler (Pro*COBOL
+# Programmer's Guide 10.2, Table 4-6 on 4-12; SQL-VECTOR: 4.1.4 of the guide 26). Strict mode reports them
+# unless the precompiler is that of Oracle.
+def sqlPseudotype =
+    ( 'SQL-CURSOR' | 'SQL-CONTEXT' | 'SQL-ROWID' | 'SQL-BLOB' | 'SQL-CLOB' | 'SQL-NCLOB' | 'SQL-BFILE'
+    | 'SQL-VECTOR'
+    )
 end
 
 # [IBM Db2] Host variables which have no counterpart in COBOL.

@@ -56,6 +56,7 @@ def sqlStatement =
     | freeHostStatement
     | contextStatement
     | enableThreadsStatement
+    | requestStatement
     | lobStatement
     | varStatement
     | arraylenStatement
@@ -1492,6 +1493,12 @@ def enableThreadsStatement =
     ENABLE THREADS
 end
 
+# Pro*COBOL 23.6: the boundaries of a request of the application, [AT db] REQUEST BEGIN and
+# REQUEST END ("Changes in Pro*COBOL" and 5.10 of the Programmer's Guide 26, Examples 5-2 to 5-7).
+def requestStatement =
+    REQUEST ( BEGIN | END )
+end
+
 # Pro*COBOL: the statements of LOBs, each of which is [AT db] LOB ... (Pro*COBOL Programmer's
 # Guide 10.2, E-42 to E-50, 13-8 to 13-18).
 # Each host variable is lobIn, lobInOut or lobOut, as the manual marks it IN or IN OUT (13-8 to
@@ -1594,6 +1601,8 @@ def externalDataType =
     | VARCHAR
     | VARNUM
     | VARRAW
+    # 23: "New Features in Pro*COBOL Release 23c" (1-2) and 5.4 of the Programmer's Guide 23.
+    | BOOLEAN
     )
 end
 

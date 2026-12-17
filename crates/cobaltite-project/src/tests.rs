@@ -206,6 +206,22 @@ fn precompiler_options() {
     assert!(only_oracle("[source]\nsql = \"oracle\"\n[[override]]\nfiles = \"a\"\nsql = \"db2\"\nprecompiler-options = [\"MODE=ANSI\"]\n"));
 }
 
+/// `pro-cobol` chooses the version of Pro*COBOL whose SQL strict mode checks, as `--sql oracle:8.0.5`
+/// does (see cobaltite_grammars::pro_cobol).
+#[test]
+fn versions_of_pro_cobol() {
+    let text = "[source]\nsql = \"oracle\"\npro-cobol = \"8.0.5\"\n\
+                [[override]]\nfiles = \"new/**\"\npro-cobol = \"26\"\n\
+                [[override]]\nfiles = \"db2/**\"\nsql = \"db2\"\n";
+    let p = Project::new(Path::new("x"), Config::parse(text).unwrap()).unwrap();
+    assert_eq!(p.settings_for(Path::new("x/A.cbl")).pro_cobol, "8.0.5");
+    assert_eq!(p.settings_for(Path::new("x/new/A.cbl")).pro_cobol, "26");
+    assert_eq!(p.settings_for(Path::new("x/db2/A.cbl")).pro_cobol, "");
+    let wrong = |t: &str| Config::parse(t).unwrap_err().message;
+    assert!(wrong("[source]\npro-cobol = \"8.0.5\"\n").contains("pro-cobol is only for sql = \"oracle\""));
+    assert!(wrong("[source]\nsql = \"oracle\"\npro-cobol = \"8.2\"\n").contains("unknown version of Pro*COBOL `8.2`"));
+}
+
 #[test]
 fn dialog_system_for_some_files() {
     let text = "[source]\ndialog-system = \"character\"\n[[override]]\nfiles = \"gui/**\"\ndialog-system = \"by-names\"\n";

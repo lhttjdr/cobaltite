@@ -148,6 +148,12 @@ fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::
     let dialect = cobaltite_grammars::dialects::Dialect::from_name(&name).ok_or_else(|| ApiError::new(format!("Unknown dialect: {name}")))?;
     let rules = rules(settings)?;
     let dialect = dialect.with_rules(&rules).map_err(ApiError::new)?.with_outside(&*directives(settings)?).map_err(ApiError::new)?;
+    // Pro*COBOL: the version whose SQL strict mode checks, the latest if none is given.
+    let pro_cobol = (settings.sql == SqlPrecompiler::Oracle).then(|| match settings.pro_cobol.as_str() {
+        "" => cobaltite_grammars::pro_cobol::LATEST,
+        v => v,
+    });
+    let dialect = dialect.with_pro_cobol(pro_cobol).map_err(ApiError::new)?;
     Ok(dialect)
 }
 

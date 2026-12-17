@@ -16,15 +16,28 @@
 //!   of 8.1.6 says that it "can now be declared".
 //! - 8.1.6 adds ENABLE THREADS (appendix F of the 8.1.6 guide; 9.2 guide, p. xxxviii).
 //! - 11.1 adds scrollable cursors (`SCROLL`, and FETCH FIRST, PRIOR, NEXT, LAST, CURRENT, RELATIVE and
-//!   ABSOLUTE, 5-14 of the 11.2 guide) and the array syntax of Db2 (`FOR :n ROWS` of INSERT, and
-//!   `ROWSET` and `FOR n ROWS` of FETCH, Table 7-3 on 7-19); 11.2 guide, pp. xxvii and xxviii.
-//! - 26 (23.26.1) adds SQL-VECTOR (4.1.4 and 4.1.4.11 of the 26 guide).
+//!   ABSOLUTE, 5-14 of the 11.2 guide), the array syntax of Db2 (`FOR :n ROWS` of INSERT, and
+//!   `ROWSET` and `FOR n ROWS` of FETCH, Table 7-3 on 7-19), 11.2 guide, pp. xxvii and xxviii, and
+//!   the syntax of SQL99 in SELECT, INSERT, DELETE, UPDATE and DECLARE CURSOR, with COMMON_PARSER=YES
+//!   ("SQL99 Syntax Support", 2-8, and 14-13 of the 11.1 guide), of which the guide names only the
+//!   joins: a JOIN outside PL/SQL is reported before 11.1.
+//! - 12.2 takes names of database objects of up to 128 bytes, before it 30 ("Changes in This
+//!   Release" of the 12.2 guide, p. xxviii; Release Notes 12.2, p. 1). Host variables and the names
+//!   of cursors and statements "can be any length", of which the first 30 (31 for cursors) count
+//!   (2-5 and 6-22 of the 10.2 guide), so they are not reported.
+//! - 23 adds BOOLEAN, which VAR can give (`EXEC SQL VAR V IS BOOLEAN`: "New Features in Pro*COBOL
+//!   Release 23c", 1-2, and 5.4 of the 23 guide).
+//! - 26 (23.26.1) adds SQL-VECTOR (4.1.4 and 4.1.4.11 of the 26 guide); REQUEST BEGIN and REQUEST
+//!   END came with 23.6, after the guide 23 ("Changes in Pro*COBOL" and 5.10 of the 26 guide).
 //!
-//! The statements are the same in all the others (appendix E, 9.0 to 26). Not checked: what the
-//! lists of new features name without syntax of its own (the datetime types of 9.0, BOOLEAN of 23,
-//! JSON of 26), "SQL99 syntax" of 11.1, which the guide does not spell out, the length of names
-//! (30 bytes before 12.2, 128 from it), and `REQUEST BEGIN` and `REQUEST END` of 26, which the
-//! grammar does not take yet.
+//! The statements are the same in all the others (appendix E, 9.0 to 23). Not checked: what has no
+//! syntax of the precompiler, but only of the SQL of the database (the datetime types of 9.0, A-2
+//! of its guide, and JSON of 26, which "cannot" be used "directly", 4.1.3), the rest of the syntax
+//! of SQL99, which the guide leaves to the database, COMMON_PARSER, which strict mode does not see,
+//! and a BOOLEAN column of DECLARE TABLE, whose columns of the types of Oracle the grammar does not
+//! take.
+//!
+//! The pseudotypes are reported whatever the version if the precompiler is not that of Oracle.
 
 use std::rc::Rc;
 
@@ -37,6 +50,9 @@ pub const VERSIONS: &[&str] = &[
     "1.8", "8.0.5", "8.1.5", "8.1.6", "8.1.7", "9.0", "9.2", "10.1", "10.2", "11.1", "11.2", "12.1", "12.2", "18", "19", "20", "21",
     "23", "26",
 ];
+
+/// The version which `--sql oracle` and `sql = "oracle"` stand for without one.
+pub const LATEST: &str = "26";
 
 /// The version of [`VERSIONS`] with this name.
 pub fn version(name: &str) -> Option<&'static str> {
@@ -74,6 +90,14 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
         "doCall" => later("WHENEVER ... DO CALL", "8.1.5", "\"What's New\" of the Programmer's Guide 9.2, p. xxxix"),
         "connectStatement" if has_word(node, &["SYSDBA", "SYSOPER"]) => later("IN SYSDBA MODE and IN SYSOPER MODE", "8.1.5", OF_8_1_3),
         "enableThreadsStatement" => later("ENABLE THREADS", "8.1.6", "\"What's New\" of the Programmer's Guide 9.2, p. xxxviii"),
+        "externalDataType" if node.program_text().trim().eq_ignore_ascii_case("BOOLEAN") => {
+            later("BOOLEAN of VAR", "23", "\"New Features in Pro*COBOL Release 23c\" (1-2) and 5.4 of the Programmer's Guide 23")
+        }
+        // The joins of SQL99, the one feature of its syntax which the guide names; not in PL/SQL.
+        "tableReferenceList" if has_word(node, &["JOIN"]) && !in_plsql(node) => {
+            later("the joins of SQL99", "11.1", "\"SQL99 Syntax Support\", 2-8 of the Programmer's Guide 11.1")
+        }
+        "requestStatement" => later("REQUEST BEGIN and REQUEST END", "26", "from 23.6: \"Changes in Pro*COBOL\" and 5.10 of the Programmer's Guide 26"),
         "scrollability" => later("scrollable cursors", "11.1", OF_11_1),
         "fetchOrientation" => later("FETCH FIRST, PRIOR, NEXT, LAST, CURRENT, RELATIVE and ABSOLUTE", "11.1", "5-14 of the Programmer's Guide 11.2"),
         "rowsetClause" | "fetchFor" | "insertRows" => later("the array syntax of Db2", "11.1", "Table 7-3 on 7-19 of the Programmer's Guide 11.2"),
@@ -111,13 +135,47 @@ fn has_word(node: &Rc<Tree>, words: &[&str]) -> bool {
     node.children().iter().filter_map(|c| c.token()).any(|t| words.iter().any(|w| t.text().eq_ignore_ascii_case(w)))
 }
 
-/// What the program has which came after `version`, with where it is.
+/// The names in SQL which are not of database objects: host variables, and the names of
+/// cursors, statements, descriptors and databases, which are for the precompiler ("can be any
+/// length", 2-5 and 6-22 of the Programmer's Guide 10.2).
+const NOT_OF_OBJECTS: &[&str] =
+    &["hostParameterName", "bareHostParameterName", "cursorName", "statementName", "descriptorName", "databaseName"];
+
+/// The longest name of a database object, in bytes, and where the manuals say so: 30 before
+/// 12.2, 128 from it.
+fn longest_name(version: &str) -> (usize, &'static str) {
+    let page = "\"Changes in This Release\" of the Programmer's Guide 12.2, p. xxviii; Release Notes 12.2, p. 1";
+    if index(version) >= index("12.2") { (128, page) } else { (30, page) }
+}
+
+/// The text of a name, without the quotes or brackets of a delimited one.
+fn name_text(identifier: &Rc<Tree>) -> String {
+    let text = identifier.program_text();
+    let text = text.trim();
+    let delimited = identifier.children().iter().any(|c| c.is_node_named("delimitedIdentifier"));
+    if delimited && text.len() >= 2 { text[1..text.len() - 1].to_string() } else { text.to_string() }
+}
+
+/// What the program has which came after `version`, or which is too long for it, with where it is.
 pub fn objections(tree: &Rc<Tree>, version: &str) -> Vec<(TokenRef, String)> {
     let at = index(version);
+    let (longest, of_longest) = longest_name(version);
     let mut out = Vec::new();
-    let mut todo = vec![(tree.clone(), false)];
-    while let Some((node, in_sql)) = todo.pop() {
+    let mut todo = vec![(tree.clone(), false, false)];
+    while let Some((node, in_sql, not_of_objects)) = todo.pop() {
         let in_sql = in_sql || node.is_node_named("execSQLStatement");
+        let not_of_objects = not_of_objects || NOT_OF_OBJECTS.iter().any(|n| node.is_node_named(n));
+        if in_sql && !not_of_objects && node.is_node_named("identifier") {
+            let name = name_text(&node);
+            if let Some(token) = node.start_token().filter(|_| name.len() > longest) {
+                let say = format!(
+                    "Pro*COBOL {version} takes names of database objects of up to {longest} bytes, and {name} has {} ({of_longest}).",
+                    name.len()
+                );
+                out.push((token, say));
+            }
+            continue;
+        }
         let later = if in_sql { later_sql(&node) } else { None };
         let later = later.or_else(|| {
             node.is_node_named("usageOperand").then(|| later_usage(&node.program_text().trim().to_uppercase())).flatten()
@@ -134,8 +192,31 @@ pub fn objections(tree: &Rc<Tree>, version: &str) -> Vec<(TokenRef, String)> {
             continue;
         }
         for c in node.children().into_iter().rev().filter(|c| c.is_node()) {
-            todo.push((c, in_sql));
+            todo.push((c, in_sql, not_of_objects));
         }
     }
     out
+}
+
+/// The pseudotypes of Pro*COBOL in a program whose precompiler is not that of Oracle: they are
+/// not COBOL, but for its precompiler (Table 4-6 on 4-12 of the Programmer's Guide 10.2).
+pub fn pseudotypes(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
+    let mut out = Vec::new();
+    let mut todo = vec![tree.clone()];
+    while let Some(node) = todo.pop() {
+        if node.is_node_named("sqlPseudotype") {
+            if let Some(token) = node.start_token() {
+                let word = node.program_text().trim().to_uppercase();
+                out.push((token, format!("{word}: a pseudotype of Pro*COBOL, only with its precompiler (--sql oracle).")));
+            }
+            continue;
+        }
+        todo.extend(node.children().into_iter().rev().filter(|c| c.is_node()));
+    }
+    out
+}
+
+/// Whether the node is in a block of PL/SQL, which the database parses.
+fn in_plsql(node: &Rc<Tree>) -> bool {
+    std::iter::successors(node.parent(), |t| t.parent()).any(|t| t.is_node_named("plsqlBlockStatement"))
 }

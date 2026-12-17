@@ -118,7 +118,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 ### 预编译器
 
-Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql oracle:8.0.5` 为严格模式选择版本（注 ¹⁵），否则接受所有版本的 SQL，所以每一行说明该版本的程序能被理解到什么程度。各列与上表相同，另加 **运行**：`--input` 按[描述](input.md#sql)中的回答执行其 SQL 能到什么程度。
+Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql oracle:8.0.5`（`pro-cobol = "8.0.5"`）为严格模式选择版本（注 ¹⁵），否则接受所有版本的 SQL，所以每一行说明该版本的程序能被理解到什么程度。各列与上表相同，另加 **运行**：`--input` 按[描述](input.md#sql)中的回答执行其 SQL 能到什么程度。
 
 | 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 
 ¹⁴ 语法和执行的内容依据 10.2 的 Programmer's Guide，文档中引用的页码（G）出自此书。在它不清楚或没有说明的地方，查阅了其他版本，[input.md](input.md) 和 [todo.md](../todo.md) 在各处写明了查过哪些：例如伪类型、`WHENEVER ... DO CALL`，以及依据 26 的语法图的 `COMMIT ... RELEASE`。Precompilers 1.8 只在这类地方查阅。
 
-¹⁵ 用 `--strict` 和 `--sql oracle:V` 时，V 之后才有的语句、子句和伪类型会被报告，依据是各版指南中嵌入式 SQL 语句的附录和新功能列表，并注明页码（解析器的测试 `versions_of_pro_cobol`）。不指定版本时接受所有版本的 SQL。◐：新功能列表中没有自身语法的内容（9.0 的日期时间类型、23 的 BOOLEAN、26 的 JSON）、指南没有具体说明的 11.1 的「SQL99 syntax」，以及名字的长度（12.2 之前为 30 字节）不报告；26 的 `REQUEST BEGIN` 和 `REQUEST END` 尚未解析。版本只能在命令行中选择。语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。
+¹⁵ 用 `--strict` 时，`--sql oracle:V`（`cobaltite.toml` 中为 `pro-cobol = "V"`）报告版本 V 之后才有的内容，并注明出处页码（解析器的测试 `versions_of_pro_cobol`）：各版指南中嵌入式 SQL 语句的附录和新功能列表所列的语句、子句和伪类型，`VAR` 的 `BOOLEAN`（23），SQL99 的连接（11.1），`REQUEST BEGIN` 和 `REQUEST END`（23.6），以及数据库对象的名字长度：12.2 之前超过 30 字节、从 12.2 起超过 128 字节的会被报告。只写 `--sql oracle` 即为 26。没有 `--sql oracle` 时，无论哪种方言都报告伪类型。◐：不检查的有 11.1 版指南交给数据库的其余 SQL99 语法，以及它所需要的 COMMON_PARSER=YES（2-8、14-13），因为严格模式看不到选项；还有`DECLARE TABLE` 中的 BOOLEAN 列（语法不接受 Oracle 类型的列），以及数据库本身的 SQL，例如 9.0 的日期时间类型和 26 的 JSON，它们没有预编译器的语法。语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。
 
 ¹⁶ 它的关键字（附录 B）不会因用作名称而被拒绝，因为手册自相矛盾：它自己的程序就把其中一些用作宿主变量。见 todo.md。
 

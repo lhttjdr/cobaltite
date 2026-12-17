@@ -119,6 +119,7 @@ impl Project {
             directives_folder: self.root.to_string_lossy().into_owned(),
             sql: c.source.sql,
             precompiler_options: vec![c.source.precompiler_options.clone()],
+            pro_cobol: c.source.pro_cobol.clone(),
             dialog_system: c.source.dialog_system,
             transactions: c.cics.transactions.clone(),
             encoding: c.source.encoding.clone(),
@@ -176,6 +177,10 @@ impl Project {
                 s.sql = x;
                 // Those for the other files are not for this precompiler.
                 s.precompiler_options = Vec::new();
+                s.pro_cobol = String::new();
+            }
+            if let Some(x) = &o.pro_cobol {
+                s.pro_cobol = x.clone();
             }
             if let Some(x) = &o.precompiler_options {
                 s.precompiler_options = vec![x.clone()];
