@@ -899,14 +899,14 @@ These are refused, as it is not known what they do:
 - A `DISPLAY` of a character below 32, but those which clear something: the book "Adis" shows the character of the code,
   such as a diamond for 7, "or in some environments a space" (BKCICIADISS011).
 
-Both disagreements are inside one version, not between versions. Object COBOL 4.1 has them in its own
-Language Reference (lrpdf2) and its book of Adis (uiadis), and so do Visual COBOL 8.0 and 11.0 (HRLHLHPDF205 and
+Both disagreements are inside one version, not between versions. Object COBOL 4.1 and Server Express 4.0 SP2 each have them in their own
+Language Reference (lrpdf2; in Japanese for 4.0 SP2) and book of Adis (uiadis), and so do Visual COBOL 8.0 and 11.0 (HRLHLHPDF205 and
 BKCICIADISS018, 032). The Language Reference of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express 3.0 to
-4.0 and Server Express 2.0 and 2.2 SP1 says the same, and so does the book of Adis of Server Express 4.0 SP2. The
+4.0 and Server Express 2.0 and 2.2 SP1 says the same. The
 English pages of microfocus.com for Visual COBOL 2.3 to 5.0 agree with these. The search was done on 2026-12-17 with
 "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" and "Micro Focus "CURSOR IS" ACCEPT
 position "does not correspond" input field "next such field" Adis "first field"". It found no page that settles
-either point. The Language Reference of Server Express 4.0 SP2 on amc.rocketsoftware.co.jp answered with error 525.
+either point.
 
 The book "Adis" (Visual COBOL 11.0, BKCICIADISS001 to 067) adds: a place of `CURSOR` on a character of a numeric
 edited field which cannot be typed goes on to the next one which can, or else to the first field (BKCICIADISS018).
