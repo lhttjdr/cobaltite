@@ -1933,7 +1933,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALPHA-LIT-CONT`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`, `COMMAND-LINE-LINKAGE`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DECLARE`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EOF-1A`, `EXITPROGRAM`, `FASTINIT`, `FCDCAT`, `FDCLEAR`, `FCDALIGN`, `FILESHARE`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `GNTLITLINKSTD`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `IGNOREEXEC`, `INIT-BY-TYPE`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `NULL-ESCAPE`, `ODOSLIDE`, `OLDINDEX`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`, `PERFORM-TYPE`, `PROTOTYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RESTRICT-GOTO`, `RETRYLOCK`, `RM`, `RM-FILE-ERRORS`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `RUNTIME-ENCODING`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `WRITELOCK`, `WRITETHROUGH`, `XOPEN`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
+| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALPHA-LIT-CONT`, `ALPHASTART`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`, `COMMAND-LINE-LINKAGE`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DECLARE`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EOF-1A`, `EXITPROGRAM`, `EXTINDEX` (up to level 12), `FASTINIT`, `FCDCAT`, `FDCLEAR`, `FCDALIGN`, `FILESHARE`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `GNTLITLINKSTD`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `IGNOREEXEC`, `INIT-BY-TYPE`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `NULL-ESCAPE`, `ODOSLIDE`, `OLDBLANKLINE`, `OLDINDEX`, `OLDNEXTSENTENCE`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`, `PERFORM-TYPE`, `PROTOTYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RESTRICT-GOTO`, `RETRYLOCK`, `RM`, `RM-FILE-ERRORS`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `RUNTIME-ENCODING`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCALLNAME` (up to level 12), `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `WRITELOCK`, `WRITETHROUGH`, `XOPEN`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -2325,6 +2325,55 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   supported, such as `FILETYPE"21"`, it sets a subset of the flags of `IBMCOMP` which its page does not name, and a
   flag for `GIVING` and `RETURNING` of `CALL`. `LOCK MODE IS AUTOMATIC` for all files, which it sets too, would
   change nothing, as for `RM`.
+- The rest of the alphabetical list of the directives of Visual COBOL 11.0 (HRCDRHCDIR0W), 111 which were refused
+  without a reason, each from its page (2026-12-17; the test `micro_focus_rest_of_the_list` in options.rs pins each,
+  and their defaults are taken):
+  - Done: with `OLDNEXTSENTENCE` (HRCDRHCDIR4Q) `NEXT SENTENCE` does what `CONTINUE` does; with `ALPHASTART"0"`
+    (HRCDRHCDIR15) the numbers in an `ALPHABET` clause count the characters from 0, so that 66 is `B`; with
+    `OLDBLANKLINE` (HRCDRHCDIR4O) `BLANK LINE` of the screen section clears what is right of the item, as `ERASE EOL`.
+  - Taken without effect: the directives which their pages give for .NET or JVM COBOL only (`ILGEN` and the other
+    `IL` ones, `JVMGEN`, `JVMCLASSPATH`, `JVMDECIMAL`, `JVMTARGET`, `MANAGED-FNC-PARAM-BY`) with `NO`; without it they
+    are refused, as programs here are not compiled to such code. `FASTLINK`, `FIXOPT`, `INTLEVEL`, `LOCALCOUNT`,
+    `PROGID-INT-NAME` and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
+    call the program. Those which only count for what is refused in any case: `TRUNCINC` (`++INCLUDE`), `PRINT-EXT`
+    (`ASSIGN TO PRINTER` without a file name), `SHARE-OUTDD` (threads on `OUTDD`), `DISPSIGN` (the dialects of the
+    mainframe), `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
+  - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
+    which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS`, `KEYCOMPRESS` and
+    `IDXFORMAT` other than `"0"`, `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
+    those forms or with those blocks here; `ACTUAL-PARAMS`, `DIRECTIVES-IN-COMMENTS`, `JAPANESE`, `NCHAR`,
+    `LIBRARIAN`, `PANVALET` and `OLDCOPY`, for source which is not read so here; `SYMBSTART"0"` and
+    `CURRENT-DATE"DDMMYY"`, as `SYMBOLIC CHARACTERS` and the special register `CURRENT-DATE` are not supported;
+    `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
+    done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS`, `FASTCALL`, `HOSTARITHMETIC`, `INITCALL`, `INITIAL"2"`,
+    `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` other than `"4"`, `NATIVE-FLOATING-POINT`, `NLS`, `NUMPROC`,
+    `OLDREADINTO`, `PROTECT-LINKAGE`, `RWHARDPAGE` and `SIGN-FIXUP`.
+- The 72 directives which only the books up to level 12 have (cyadir of Object COBOL 4.1 and Server Express 1.0 to
+  4.0 SP2; see `MF_LEVELS` in options.rs), each from its entry there (2026-12-17; the test
+  `micro_focus_directives_up_to_level_12` in options.rs pins each). From level 13 on all of them are refused as the
+  lists of that level do not have them: for levels 13 to 19, whose lists are not here, and 20 to 23 by the contents of
+  their products, and at the last level as none of the 430 pages of the directives of Visual COBOL 11.0
+  (HRCDRHCDIR01) has them; `COMS85` by COBCH1895 (see [communication.md](communication.md)). Up to level 12:
+  - Done: with `EXTINDEX` (0107 of Object COBOL 4.1) the index names of the tables of an `EXTERNAL` record are
+    `EXTERNAL` as well, the same in all programs which have them (Java refuses them, as an index there is a field of
+    its program); `TRUNCALLNAME` (0172a of Server Express 4.0 SP2) cuts the names which `CALL` calls, as
+    `TRUNCCALLNAME` does later. `FLAGCD` is described above.
+  - Taken without effect: those for the listing, for files to build and debug with, and for the code generated for
+    16-bit machines (`64KPARA`, `64KSECT`, `ASMLIST`, `ASSUME`, `BROWSE`, `CHECKSTACK`, `CHIP`, `DATALIT`, `DEFFILE`,
+    `DEFFILETYPE`, `DLL`, `FAULTFIND`, `FIXING`, `FLAG-CHIP`, `GNTANLZ`, `GNTLEVEL`, `INCLUDE-FILLER`, `KEEP-INT`,
+    `LINKCOUNT`, `LINKLIB`, `MASM`, `MFSCCS`, `MODEL`, `OPTSIZE`, `OPTSPEED`, `PARAS`, `PROTMODE`, `PUBLICENTRY`,
+    `REALOVL`, `REGPARM`, `SEGCROSS`, `SEGSIZE`, `SHOWSHUFFLE`, `SMALLDD`, `SOURCE-EXT`, `TABLESEGCROSS`, `TARGET`,
+    `TRICKLECHECK`, and `SIGNCOMPARE`, as intermediate code compares as with it); `NESTCALL`, `NESTLOCALSTORAGE` and
+    `MF-OO`, which allow what is allowed here anyway; and the defaults of those which follow.
+  - Refused, each with why: `ANALYZE`, `CICS-CPY`, `CICSOPTIMIZE`, `EANIM`, `EDITOR`, `GANIM`, `LOGICOPT`, `RNIM`,
+    `STRUCT` and `XNIM`, which their entries do not allow in `$SET`; `BADSIGNS` and `HOSTSIGNS`, as they do not tell
+    what a sign which is not valid gives; `CALLADIS`, `CALLMAP` and `CALLMCS`, as they do not tell how the program
+    which they name is called; `CONVERTPTR` and `RDEFPTR`, which tie an item which redefines a `POINTER` to the bytes
+    of the address in the machine; `ENSUITE` and `OLDFILEIO`, for internal use only; `EXPANDDATA`, with which
+    `IS INITIAL` and `CANCEL` do not set the first values again, and `OBJLITE`, which does not tell when `CANCEL` does
+    not; `ISO2000`, which does not tell which behaviours it changes (Server Express 2.2 SP1); `OLDSTRSUB`, which does
+    not tell after which of the moves of the statement each subscript is evaluated; `SYSIN`, as for `INDD`; and
+    `EARLY-RELEASE`, which does not tell which syntax it adds.
 - `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
   item of length 0 and a figurative constant, are false, whatever the relation.
 - `ADV` of Micro Focus "has no effect unless FILETYPE"11" is set" (HRCDRHCDIR7J of Visual COBOL 8.0 and 11.0; cyadir of
