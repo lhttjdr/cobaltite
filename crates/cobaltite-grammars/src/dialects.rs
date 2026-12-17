@@ -470,12 +470,14 @@ const fn versioned(name: &'static str, title: &'static str, versions: &'static [
 pub const DIALECTS: &[Dialect] = &[
     versioned("IBM", "IBM Enterprise COBOL for z/OS", &["4.2", "5.1", "5.2", "6.1", "6.2", "6.3", "6.4"]),
     dialect("ILE", "IBM ILE COBOL"),
-    // The levels of its directive MFLEVEL, by the page of that directive in the manuals
-    // of Visual COBOL 4.0 to 11.0: 10 is COBOL 3.2, 11 Net Express 3.0, 12 Net Express
-    // 4.0 to 5.1, 13 that with WrapPack 2, 14 Net Express 6.0, 15 that with service
-    // pack 1, 5.1 with WrapPack 5 and Visual COBOL R1, 16 Visual COBOL R3 to 2.2, 17 and
-    // 18 its 2.2 Update 1 and 2, 19 is 3.0, 20 is 5.0, 21 is 6.0 and 22 is 8.0. There are
-    // also 23 (10.0) and 24 (11.0), but we have no list of their words.
+    // The levels of its directive LANGLEVEL, formerly MFLEVEL, by its page (HRCDRHCDIR4E of
+    // Visual COBOL 11.0; see docs/dialect-versions.md): 10 is COBOL 3.2, 11 Net Express 3.0,
+    // 12 Net Express and Server Express 4.0 to 5.1, 13 Net Express 5.1 with WrapPack 2,
+    // 14 Net Express 6.0, 15 that with service pack 1, 5.1 with WrapPack 5 and Visual COBOL
+    // R1, 16 Visual COBOL R3 and Enterprise Developer 2.0, 17 and 18 Visual COBOL and
+    // Enterprise Developer 2.2 Update 1 and 2, 19 is 3.0 and 4.0, 20 is 5.0, 21 is 6.0 and
+    // 7.0, 22 is 8.0 and 9.0. There are also 23 (10.0) and 24 (11.0), but we have no list of
+    // their words, so that they are taken as 22.
     versioned(
         "MF",
         "Micro Focus",
