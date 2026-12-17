@@ -1392,19 +1392,35 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   the current size" (clchar19); `moveValue`, cut or filled with spaces to its size (clchar12);
   `resetValue`, which "also resets the size" (clchar18); `atPut` of a character in `PIC X` and `at`
   into one, which raise an exception outside 1 to the size (clchar0b, clarry01); `sizeInBytes` and
-  `size` (clchar1a, clseqn11); `equal`, 1 or 0 (clchar0l), where strings of other lengths are not
-  equal unless the longer one only has spaces after the shorter one, and `equalsIgnoreCase`
+  `size` (clchar1a, clseqn11); `equal`, 1 or 0 (clchar0l), and `equalsIgnoreCase`
   (clchar0m), of ASCII letters; `containsCharacters` (clchar0h); `asCOMP5` of digits only
   (clchar02); `indexOfSubCollection` from a position in it (clchar13); new ones by `concat` with
-  another of the class (clchar0f), `concatZ` (clchar0g), `copyFromTo` within it (clchar0i),
+  another of the class or an instance of cobolpicx (clchar0f), `concatZ` (clchar0g), `copyFromTo` within it (clchar0i),
   `asLowercase` and `asUppercase` of ASCII (clchar06, clchar0a), `asInternalFilename`, without
   quotes or apostrophes at both ends (clchar05), `trimBlanks` (clchar1c), `reverse` (clseqn0x),
   `asCharacterArray` and `asByteArray` (clchar01, clbyar01); an Array by `asArrayOfSubStrings`,
   split at characters up to x"20" (clchar1b), and an OrderedCollection by `asSeparateLines`, split
-  at x"0A" (clchar09); `growTo` to a smaller size without `RETURNING` (clchar0u); `asHEX` of one to eight hexadecimal
-  digits, in PIC 9(9) COMP-5 (clchar04, clbyar04); `isCompatible` with one of the same class
-  (clchar0y, clbyar0x); and `finalize` and
-  `isClass` of Base. "display" of the class library does not end the line: "display" of a
+  at x"0A" (clchar09); `asPicX`, an instance of a clone of cobolpicx for its length (clchar08), and
+  `asCOMP5Object`, what `asCOMP5` gives in an instance of COBOLComp5 (clchar03); `asHEX` of one to eight hexadecimal
+  digits, in PIC 9(9) COMP-5 (clchar04, clbyar04); and `finalize` and
+  `isClass` of Base. Where the pages are silent, chararry.cbl of Personal COBOL for Windows 1.1
+  (1996), the source of CharacterArray, tells it: `compareTo` (-1, 0 or 1), `lessThan`,
+  `greaterThan`, `lessThanOrEqual`, `greaterThanOrEqual`, `GreaterThanbyLengthValue` and
+  `lessThanbyLengthValue` (clchar0e, clchar0z, clchar0s, clchar10, clchar0t, clchar0v, clchar11),
+  whose pages tell no order, compare as alphanumeric items, the shorter one with spaces after it,
+  with a CharacterArray, a ByteArray or an instance of cobolpicx; so does `equal`, and
+  `equalsIgnoreCase` and `equalsIgnoreCasebyLengthValue` (clchar17, whose page breaks off) in upper
+  case; `hash` (clchar0x), from the last character which is not a space back to the first, 47
+  times what it has so far and the character, refused where that has more than nine digits on
+  the way; `description` (clchar0j), its characters between quotation marks; `isCompatible`
+  (clchar0y), 1 whatever the collection; `withSpaceTerminator` (clchar1j), up to the first space,
+  though its page tells of a null; `ofValues` (clchar16), what `new` makes; `growTo` (clchar0u),
+  which chararry.cbl inherits from SequencedCollection (class "sequence"), with low-values after
+  the characters and the receiver given back; and `asSeparateLines` makes no line of no length.
+  ByteArray, whose source Personal COBOL does not have, does what chararry.cbl tells where
+  picx.cbl does the same, as "The CobolPicx class provides the same functionality as ByteArray"
+  (clbyar00): the comparisons, `equal`, `hash`, `asSeparateLines` and `growTo`; `isCompatible`
+  only with a ByteArray. "display" of the class library does not end the line: "display" of a
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
   CharacterArray (7.1).
@@ -1420,7 +1436,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `IsDirectory` and `sizeOfFile`, of the file of that name, which is taken as it is, with 0 for one
   which is not there (clflnm0c, clflnm0n, clflnm10); `setPathZ`, `setBasenameZ` and `setExtensionZ`,
   of names such as those of their examples, c:\dos\fred.txt with a path which ends with "\" and
-  one point after it (clflnm0x, clflnm0t, clflnm0v); and `finalize` (clflnm0g) and `isClass` of
+  one point after it (clflnm0x, clflnm0t, clflnm0v), and `setPath`, `setBasename` and
+  `setExtension` the same with a CharacterArray, the class whose objects `withName` takes as a
+  name (clflnm0w, clflnm0s, clflnm0u, clflnm12); and `finalize` (clflnm0g) and `isClass` of
   Base.
 - Of event, `event is class "event"` (clevnt00 of the copy of Server Express 4.0 SP2), which
   "contains information about an event raised by an object": `withObjectEventId`, which will "Create
@@ -1519,8 +1537,8 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   puts neither before nor after another one, as "lessThanOrEqual" does with equal objects, since no
   page tells where it goes; which elements are compared, and how often, no page tells either, and
   Cobaltite looks for each place by halves, and compares the element with those next to the place
-  found; elements of cobolpicx, CharacterArrays and ByteArrays, as no page tells how characters or
-  bytes are ordered; `setSortMethod` of a collection with elements (whether it sorts them again
+  found; elements of cobolpicx, CharacterArrays and ByteArrays, which the collection does not yet
+  compare as their `lessThanOrEqual` does (see CharacterArray above); `setSortMethod` of a collection with elements (whether it sorts them again
   the page does not tell) or "ofValues" (the method gets object references); `setSortEntry`, whose
   page tells of a parameter which it does not have; `withAllandSortMethod`, whose page says both
   "the default sort method" and the method it gets; other methods after `addNoSort` before
@@ -1578,7 +1596,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   clcmpx08, clpicx0i), for a number the number, for characters 47 times the hash so far plus
   each character, from the last which is not a space back to the first (picx.cbl);
   `asCharacterArray`, and `description` of a number, a CharacterArray of its digits "with no
-  leading zeroes" (clcmp501, clcmpx01, clintr02), or of the characters (clpicx01, clpicx0e). Of cobolpicx
+  leading zeroes" (clcmp501, clcmpx01, clintr02), or of the characters (clpicx01); `description`
+  of cobolpicx, that of a CharacterArray of its characters (clpicx0e, picx.cbl), which are
+  between quotation marks (chararry.cbl). Of cobolpicx
   also: `display` (clpicx0f); `at` and `atPut` (clpicx06, clpicx07), an index outside the data
   raising an exception; `containsCharacters`, true (clpicx0c, clpicx0d); `equalsIgnoreCasebyLengthValue`
   (clpicx0m), false of other lengths, else after upper case (picx.cbl); and `asUppercase`,
@@ -1609,8 +1629,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   the source the bytes of the data; a hash which has more than nine digits on the way, which the
   source does not tell; `trimBlanks` of spaces only, of which the source would take a part of no
   length; `asHEX` (clcmp504), whose form neither the pages nor the source tell; `maximumSize`
-  of cobolpicx; `description` of cobolpicx, the `description` of a CharacterArray, whose value
-  no page tells (clpicx0e); `getAddress` (clintr05); an argument which is not an instance of an
+  of cobolpicx; `getAddress` (clintr05); an argument which is not an instance of an
   intrinsic class where one is taken; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
   of Object COBOL tells nothing.
 - Callback (`Callback is class "callback"`, clcalb00) and entryCallback (`entryCallback is class
@@ -1819,35 +1838,40 @@ These are refused:
   (clbeha08), `GetNumberOfObjects` (clbeha09), `handlefromfilename` and
   `handlefromfilenameAndClassName` (clbeha0a, clbeha0h), and `newIndexedInstance` (clbeha0k).
 - The other methods of CharacterArray and ByteArray: among them those which read the contents of
-  one which `new` or `withLength` made, before `setValue`, `moveValue` or `resetValue` gives it
-  characters, as they are undefined (clchar14, clchar1e, clbyar13, clbyar1d);
-  `withSpaceTerminator`, whose name tells of a space
-  at the end but whose page tells of a null-terminated string (clchar1j, clbyar1i);
-  `compareTo`, `greaterThan`, `lessThan` and the other
-  comparisons by order, as no page tells how characters are ordered; `hash`, "calculated from its
-  contents" in a way the page does not tell (clchar0x); `description`, whose text the page does
-  not tell (clchar0j); `getValueWithSizeAtPosition`, as the page does not tell whether its offset
-  counts from 0 or 1 (clchar0w); `equalsIgnoreCasebyLengthValue`, whose page breaks off (clchar17);
-  `isCompatible` with another class, as no page tells which collections are compatible;
-  `getAddress`; `charLengthInBytes`, as which characters are double-byte depends on a code page
-  (clchar0c); `asHEX` of other contents (the same in Server Express 2.0 and 4.0 SP2, and cldbar06 of
-  DBCSCharacterArray); `asPicX` and `asCOMP5Object`, which give intrinsic objects; growing by `growTo`, as no page tells what is
-  after the characters; `asSeparateLines` of a string which is empty or ends with x"0A"; `equal`
-  of strings which differ only by spaces at their end, as the page does not tell whether they are
-  equal; one of the two classes with the other, as an argument or in a collection; and reading or
-  writing past the end of an item. A class which inherits from CharacterArray. Of the methods
-  which only the copy of Server Express 4.0 SP2 has: `getDBCSClass` and `getSBCSClass`, "the class
-  used for dbcs environments" (clchar1k to clchar1n); `asDBKatakana`, `asDoubleByte`, `asHiragana`,
-  `asSBKatakana` and `asSingleByte`, whose pages tell no purpose (clchar1o to clchar1s); `AsUnicode`,
-  as the page does not tell the encoding (clchar1t); `fromResource`, `ToOEM` and `ToOEMInLine`, of
-  resources and the OEM character set of the system (clchar1u, clchar1w, clchar1x); and `ofValues`,
-  whose page does not tell what it gives back (clchar16). The pages of these methods in Server
-  Express 2.0 and 4.0 SP2 were read again on 2026-12-17 and tell no more; no other book here uses
-  them.
+  one which `new`, `withLength` or `ofValues` made, before `setValue`, `moveValue` or `resetValue`
+  gives it characters, as they are undefined (clchar14, clchar1e, clbyar13, clbyar1d), and
+  chararry.cbl makes it by "oopsnewindexedinstance" and "initialize", which set none;
+  `getValueWithSizeAtPosition`, as the page does not tell whether its offset counts from 0 or 1
+  (clchar0w, clbyar0v, the same in Server Express 2.0), and chararry.cbl has no such method;
+  `getAddress` (clchar0o, clbyar0n), as the characters of objects of the class library are not in
+  storage of the run which a pointer addresses; `charLengthInBytes`, as which characters are
+  double-byte depends on a code page (clchar0c); `asHEX` of other contents (the same in Server
+  Express 2.0 and 4.0 SP2, and cldbar06 of DBCSCharacterArray; chararry.cbl has no `asHEX`); a
+  `hash` which has more than nine digits on the way, which the COMPUTE of chararry.cbl does not
+  hold; one of the two classes with the other where the class of the receiver is taken, as an
+  argument of `equal` or in a collection; and reading or writing past the end of an item. Of
+  ByteArray, where chararry.cbl and picx.cbl differ or picx.cbl has no such method:
+  `description` (clbyar0i), of the class of the receiver by chararry.cbl but a CharacterArray by
+  picx.cbl; `equalsIgnoreCase` and `equalsIgnoreCasebyLengthValue` of strings of other lengths
+  which differ only by spaces at their end, true by chararry.cbl but false by picx.cbl;
+  `withSpaceTerminator`, whose name and page (clbyar1i) disagree; `ofValues` (clbyar15); and
+  `isCompatible` with another class. A class which inherits from CharacterArray. Of the methods
+  which only the copy of Server Express 4.0 SP2 has, which chararry.cbl does not have:
+  `getDBCSClass` and `getSBCSClass`, "the class used for dbcs environments" (clchar1k to clchar1n),
+  and `asDBKatakana`, `asDoubleByte`, `asHiragana`, `asSBKatakana` and `asSingleByte` (clchar1o to
+  clchar1s), as no page tells what makes a run a double-byte environment, as for dbcspicx and
+  DBCSCharacterArray; `AsUnicode`, as the page does not tell the encoding nor the class
+  (clchar1t); `fromResource`, `ToOEM` and `ToOEMInLine`, of resources and the OEM character set of
+  the system (clchar1u, clchar1w, clchar1x); and `initializeClassExtension`, whose page holds the
+  texts of other methods (clchar1v). The pages of these methods in Server Express 2.0 and 4.0 SP2
+  were read again on 2026-12-17 and tell no more; no other book here uses them; Personal COBOL for
+  Windows 1.1 has the source of CharacterArray, but none of ByteArray, Filename or
+  DBCSCharacterArray (of which it has only the compiled DBCSARRY.GNT).
 - Of Filename (clflnmzz): `basename`, `extension`, `path` and `filenameWithOutDir`, as their pages
-  do not tell the class of the object which they give back, nor those of `setBasename`,
-  `setExtension` and `setPath` that of their parameter (clflnm05, clflnm0e, clflnm0r, clflnm0f,
-  clflnm0s, clflnm0u, clflnm0w), and the methods with Z of other names; `fullfilename`, whose page
+  do not tell the class of the object which they give back, a CharacterArray or a Filename, of
+  which a path is one too (clflnm05, clflnm0e, clflnm0r, clflnm0f); `setBasename`, `setExtension`
+  and `setPath` with an object of another class than CharacterArray; the methods which set a part
+  of other names; `fullfilename`, whose page
   tells what `basename` gives back (clflnm0j); `AppendDir`, whose example puts c:\windows\tmp where
   c:\dos was (clflnm01); `expandWildcards`, `findFirst` and `findNext`, as the pages do not tell
   which wildcards there are nor the order of the files (clflnm0d, clflnm0h, clflnm0i);
