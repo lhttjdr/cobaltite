@@ -1,0 +1,12 @@
+id: GUID-4FAFD785-B048-4A2D-A722-19B8B10AD7EE
+page: GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 PERFORM 文, format 3
+versions: 3.0
+image: 3.0 | lrpdfb18
+place: procedure
+template: {}.
+icons: NET | the box of lrpdfb18 around the format
+note: lrpdfb18 has VARYING with an identifier and THROUGH alone; 4.0 to 11.0 add KEY, VALUE, the local names and USING.
+---
+PERFORM VARYING identifier-8 THROUGH identifier-9
+imperative-statement-1
+END-PERFORM

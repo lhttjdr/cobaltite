@@ -1,0 +1,19 @@
+id: lrpdfb13
+page: GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 PERFORM 文, the basic PERFORM
+versions: 3.0
+place: procedure
+template: {}.
+note: lrpdfb13 to b16 of 3.0 draw the out-of-line and the in-line PERFORM in one: the bracket around the procedure names
+note: is boxed ANS85 (leaving them out, the in-line PERFORM, is of the standard of 1985), the statements and END-PERFORM
+note: are in a box of ANS85, and the bracket around END-PERFORM is marked MF (leaving it out is of Micro Focus). By the
+note: rules of the page, the statements are there when the names are not; the sentences which mix them are refused.
+note: Each literal is a numeric literal.
+known: PERFORM | refused | the in-line PERFORM without statements: by the rules of the page (GUID-FF194F09), the statements are there when the procedure names are not; lrpdfb13 to b16 draw both as optional
+known: PERFORM DISPLAY "S1" | FLAG"ANS85" flagged | leaving END-PERFORM out goes through the bracket marked MF on lrpdfb13 to b16; FLAG follows the in-line PERFORM of 4.0 to 11.0, which has END-PERFORM without a way round it, and the grammar does not flag what it does not take without END-PERFORM
+known: PERFORM DISPLAY "S1" | FLAG"COBOL370" flagged | the same
+known: PERFORM DISPLAY "S1" | FLAG"OS390" flagged | the same
+known: PERFORM DISPLAY "S1" | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM DISPLAY "S1" | FLAG"ISO2002" flagged | the same
+---
+PERFORM <omit ANS85: [ procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] ]>
+<ANS85: [ imperative-statement-1 <omit MF: [ END-PERFORM ]> ]>
