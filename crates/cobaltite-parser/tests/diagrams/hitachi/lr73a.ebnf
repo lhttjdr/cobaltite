@@ -1,0 +1,11 @@
+id: lr73a
+page: 73 4.2.1 ファイル管理記述項（FILE-CONTROL）（索引ファイル機能の拡張）, (2) RECORD KEY 句
+versions: 04-70
+place: file-control
+template: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS INDEXED {}.
+also: file-section | 01 R2. 05 K1 PIC X(4). 05 K2 PIC X(4).
+name: data-name-1 | K1
+name: data-name-2 | K2
+name: composite-key-name-1 | CK1
+---
+RECORD [ KEY ] [ IS ] { data-name-1 | composite-key-name-1 { SOURCE [ IS ] | "=" } { data-name-2 } ... }

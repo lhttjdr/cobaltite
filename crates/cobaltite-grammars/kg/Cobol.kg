@@ -1216,6 +1216,9 @@ def specialNameStatement =
     | customAttributeIs
     | positioningUnitIs                # * Fujitsu
     | printingModeIs                   # * Fujitsu
+    # [HITACHI] literal IS mnemonic-name, the character which marks the lines of a report for its CODE clause
+    # (7.1.2 (1), p. 122 of 拡張仕様編 04-70, -CompatiV3); IS is drawn without an underline.
+    | %only(HITACHI) reportCodeIs : (literal [IS] mnemonicName)
     | cobolSwitch IS mnemonicName (switchStatus)*
     | cobolSwitch (switchStatus)+
     | cobolDevice (switchStatus)+
@@ -1227,7 +1230,9 @@ def specialNameStatement =
     # Language Reference Manual).
     | %only(MF IBM FUJITSU RM FLAGOSVS FLAGDOSVS ICONANS85) (cobolSwitch mnemonicName (switchStatus)*)
     # Only the names of devices, as any two words would do otherwise.
-    | %only(MF IBM FUJITSU RM FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
+    # [HITACHI] IS not underlined after ARGUMENT-NUMBER, ARGUMENT-VALUE, ENVIRONMENT-NAME, ENVIRONMENT-VALUE
+    # (10.1.1, p. 190 of 3021-3-605-60) and COMMAND-LINE (10.2.1, p. 193).
+    | %only(MF IBM FUJITSU RM HITACHI FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
     # [IBM] UPSI-0 to UPSI-7 are the switches of environment-name-2, with IS or without (p. 125 of SC27-8713-03:
     # "Valid specifications for environment-name-2 are UPSI-0 through UPSI-7"); [MF] so is a function-name UPSI-0 to
     # UPSI-7 (HRLHLHPDF205). With IS any name is taken by cobolDevice above.
@@ -2347,7 +2352,7 @@ end
 # * Hitachi: for its transaction monitors, and for screens.
 def communicationDescriptionEntry_hitachi = %only(HITACHI)
     CD cdName [FOR] (INPUT | OUTPUT | I-O)
-    [FILE | 'STORAGE' | 'JOURNAL' | PROGRAM | 'COMMAND' | NATIVE | 'HOST' | REPORT | 'WS']
+    [FILE | 'STORAGE' | 'JOURNAL' | PROGRAM | 'COMMAND' | NATIVE (%not AREA) | 'HOST' | REPORT | 'WS']   # NATIVE AREA is a clause (p. 141)
    ![ 'MAP' 'NAME'                [IS] dataName
     | 'MAPPING' MODE              [IS] dataName
     | DATA 'ABSENCE' CODE         [IS] dataName
@@ -3151,8 +3156,9 @@ def columnClause =
     
     ( %except(MF) integerLiteral (integerLiteral)+     # report-writer: one for each
     | [PLUS | '+' | %except(MF) MINUS | '-'] (integer (%not (OF | IN | '(')) | identifier | %except(MF) literal)
+    # [HITACHI] COLUMN alone in a screen (12.2.9, p. 215 of 3021-3-605-60).
     # screen: the next column. [RM] COLUMN Clause, p. 170 of the RM/COBOL Language Reference Manual.
-    | %only(ACU MF RM) %at (%not integer)
+    | %only(ACU MF RM HITACHI) %at (%not integer)
     )
 end
 
@@ -3324,7 +3330,8 @@ def lineClause =
       %only(MF) identifier
 
     | # screen: the next line. [RM] LINE Clause, p. 173 of the RM/COBOL Language Reference Manual.
-      %only(ACU MF RM) %at (%not integer)
+      # [HITACHI] LINE alone (12.2.17, p. 219 of 3021-3-605-60).
+      %only(ACU MF RM HITACHI) %at (%not integer)
     )      
 
   where private def value =
@@ -3460,7 +3467,8 @@ def recordIsVaryingClause = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2 STDREL2
     [ [FROM] integer [TO integer] [CHARACTERS]
     # [Fujitsu] format 2 of the RECORD clause, p. 146 of V12.2; [MF] HRLHLHPDF40I; [IBM] RECORD clause, format 3 (p. 187 of SC27-8713-03; 4.2 to 6.3 too);
     # [RM] RECORD Clause, p. 105 of the RM/COBOL Language Reference Manual.
-    | %only(MF IBM FUJITSU RM) TO integer [CHARACTERS]
+    # [HITACHI] [FROM] and [TO] each optional (2.3.1, p. 56 of 拡張仕様編 04-70).
+    | %only(MF IBM FUJITSU RM HITACHI) TO integer [CHARACTERS]
     | CHARACTERS                               # [IBM] the same page: FROM, TO and CHARACTERS are each optional; [MF] HRLHLHPDF301IMG draws it too
     ]
     [DEPENDING [ON] fileName]
@@ -5492,7 +5500,8 @@ def promptPhrase =
     [ CHARACTER [IS] (identifier | literal)
     # [Fujitsu] CHARACTER and IS are not underlined, and it takes an identifier too (PROMPT clause,
     # p. 489 of V12.2; ACCEPT, format 2, p. 492).
-    | %except(MF) [IS] (literal | %only(FUJITSU) identifier)
+    # [HITACHI] So in Hitachi COBOL2002 (12.2.21 PROMPT 句, p. 222 of 3021-3-605-60).
+    | %except(MF) [IS] (literal | %only(FUJITSU HITACHI) identifier)
     ]
 end
 
@@ -6132,9 +6141,12 @@ def initializeStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
 
   # [IBM] 4.2 and 5.2 draw REPLACING alone, without FILLER, VALUE, THEN or DEFAULT (p. 368 of
   # SC23-8528-01, p. 350 of 5.2); 6.1 brings them (p. 308).
+  # [ISO] [HITACHI] category-name is drawn in choice indicators, so one phrase can name more than
+  # one category, each once (14.10.19.1 and 5.1.5.3 of ISO/IEC FCD 1989:2001, pp. 463 and 18;
+  # 1.7.2 of COBOL2002 言語 拡張仕様編 04-70, p. 48).
   where def replacing =
       [%except(IBM<6.1) THEN] REPLACING
-      ( entry: categoryName [DATA] BY (identifier | literal) )+
+      ( entry: categoryName [%only(ISO>=2002 HITACHI) (categoryName)+] [DATA] BY (identifier | literal) )+
   end
 
   # [MF] Net Express 4.0 (level 12) has it, 3.0 and 3.1 do not (lrpdf9.htm), nor Object COBOL 4.1
@@ -7053,8 +7065,9 @@ def startStatement = %except(STDREL2 STDINX2)
     
     # Fujitsu: FIRST [KEY IS {data-name-1} ...], KEY with more data names, and [WITH] REVERSED [ORDER],
     # in every version (V10.2 pp. 341-342, V12.2 pp. 363-364). FIRST RECORD is of the Micro Focus native functions
-    # (START, format 3, pp. 503-504 of V12.2).
-    [ %except(IBM ILE MF ISO<2002) (FIRST | LAST) [%only(HITACHI FUJITSU) RECORD (%at KEY) | %only(FUJITSU) RECORD] [%only(HITACHI FUJITSU) (KEY [IS] identifier [%only(FUJITSU) ((%not (SIZE | WHILE)) identifier)+])]
+    # (START, format 3, pp. 503-504 of V12.2). [HITACHI] FIRST or LAST, [RECORD] and [KEY IS ...]
+    # (4.4.2, format 2, p. 80 of 拡張仕様編 04-70).
+    [ %except(IBM ILE MF ISO<2002) (FIRST | LAST) [%only(HITACHI FUJITSU) RECORD] [%only(HITACHI FUJITSU) (KEY [IS] identifier [%only(FUJITSU) ((%not (SIZE | WHILE)) identifier)+])]
     # [RM] KEY IS FIRST or LAST, then the key (START Statement, p. 416 of the RM/COBOL Language Reference Manual).
     | %only(RM) KEY [IS] (FIRST | LAST) identifier
     | KEY [IS] generic identifier [position]      # HP NonStop

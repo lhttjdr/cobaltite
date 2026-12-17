@@ -1,0 +1,13 @@
+id: lr76a
+page: 76 4.4.1 READ 文（索引ファイル機能の拡張）, 書き方 1 順アクセスの READ 文
+versions: 04-70
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS INDEXED ACCESS MODE IS DYNAMIC RECORD KEY IS CK1 = K1 K2 ALTERNATE RECORD KEY IS CK2 = K2 K1.
+also: file-section | 01 R2. 05 K1 PIC X(4). 05 K2 PIC X(4).
+---
+READ file-name-1 [ NEXT | PREVIOUS ] [ RECORD ]
+[ INTO identifier-1 ]
+[ [ AT ] END imperative-statement-1 ]
+[ NOT [ AT ] END imperative-statement-2 ]
+[ END-READ ]

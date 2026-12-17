@@ -1,0 +1,83 @@
+# Chapter 25. その他の拡張仕様, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr483a	483	25.1.2 16 進英数字定数	syntax	04-70
+lr483b	483	25.1.3 16 進数字定数	syntax	04-70
+lr484a	484	25.1.4 表意定数（POINTER 項目）	syntax	04-70
+lr487a	487	25.2.1 プログラム間連絡機能の環境部	syntax	04-70
+lr487b	487	25.2.1 プログラム間連絡機能の環境部	syntax	04-70
+lr489a	489	25.2.2 ファイル管理記述項	syntax	04-70
+lr489b	489	25.2.2 ファイル管理記述項	syntax	04-70
+lr489c	489	25.2.2 ファイル管理記述項	syntax	04-70
+lr490a	490	25.2.2 ファイル管理記述項	syntax	04-70	not yet checked against the page
+lr490b	490	25.2.2 ファイル管理記述項	syntax	04-70	not yet checked against the page
+lr490c	490	25.2.2 ファイル管理記述項	syntax	04-70	not yet checked against the page
+lr490d	490	25.2.2 ファイル管理記述項	syntax	04-70	not yet checked against the page
+lr491a	491	25.2.2 ファイル管理記述項	syntax	04-70
+lr491b	491	25.2.2 ファイル管理記述項	syntax	04-70
+lr491c	491	25.2.3 入出力管理記述項	syntax	04-70
+lr492a	492	25.2.3 入出力管理記述項	syntax	04-70
+lr492b	492	25.2.3 入出力管理記述項	syntax	04-70
+lr493a	493	25.2.3 入出力管理記述項	syntax	04-70	not yet checked against the page
+lr494a	494	25.3.1 ファイル記述項	syntax	04-70
+lr494b	494	25.3.1 ファイル記述項	syntax	04-70
+lr495a	495	25.3.2 データ記述項	syntax	04-70
+lr497a	497	25.3.2 データ記述項	syntax	04-70
+lr497b	497	25.3.2 データ記述項	syntax	04-70
+lr498a	498	25.3.2 データ記述項	syntax	04-70
+lr499a	499	25.4.3 ポインタ項目の参照	syntax	04-70
+lr500a	500	25.4.3 ポインタ項目の参照	syntax	04-70
+lr501a	501	25.4.4 ACCEPT 文の拡張	syntax	04-70
+lr502a	502	25.4.5 CALL 文の引数指定の拡張	syntax	04-70	not yet checked against the page
+lr503a	503	25.4.7 DISPLAY 文（機能名を直接指定）	syntax	04-70	not yet checked against the page
+lr503b	503	25.4.7 DISPLAY 文（機能名を直接指定）	syntax	04-70	not yet checked against the page
+lr504a	504	25.4.8 ENTRY 文	syntax	04-70
+lr506a	506	25.4.9 EXAMINE 文と TALLY 特殊レジスタ	syntax	04-70
+lr507a	507	25.4.9 EXAMINE 文と TALLY 特殊レジスタ	syntax	04-70	not yet checked against the page
+lr508a	508	25.4.10 GO TO MORE-LABELS 文	syntax	04-70	not yet checked against the page
+lr508b	508	25.4.10 GO TO MORE-LABELS 文	syntax	04-70	not yet checked against the page
+lr508c	508	25.4.10 GO TO MORE-LABELS 文	syntax	04-70	not yet checked against the page
+lr508d	508	25.4.10 GO TO MORE-LABELS 文	syntax	04-70	not yet checked against the page
+lr509a	509	25.4.11 MOVE 文（日付と時刻用）, 書き方 1	syntax	04-70
+lr509b	509	25.4.11 MOVE 文（日付と時刻用）, 書き方 2	syntax	04-70
+lr510a	510	25.4.12 CORRESPONDING 指定のある MOVE 文（受け取り側作用対象を	syntax	04-70
+lr510b	510	25.4.13 RELEASE 文（定数 1 指定）	syntax	04-70
+lr511a	511	25.4.14 REWRITE 文（定数 1 指定）	syntax	04-70	not yet checked against the page
+lr511b	511	25.4.14 REWRITE 文（定数 1 指定）	syntax	04-70	not yet checked against the page
+lr511c	511	25.4.14 REWRITE 文（定数 1 指定）	syntax	04-70	not yet checked against the page
+lr512a	512	25.4.16 TRANSFORM 文	syntax	04-70	not yet checked against the page
+lr512b	512	25.4.16 TRANSFORM 文	syntax	04-70	not yet checked against the page
+lr513a	513	25.4.17 USE 文（GIVING 指定）	syntax	04-70
+lr513b	513	25.4.18 USE LABEL 文	syntax	04-70
+lr514a	514	25.4.18 USE LABEL 文, 書き方 1	syntax	04-70
+lr514b	514	25.4.18 USE LABEL 文, 書き方 2	syntax	04-70
+lr516a	516	25.4.20 WRITE 文（定数 1 指定）	syntax	04-70	not yet checked against the page
+lr516b	516	25.4.20 WRITE 文（定数 1 指定）	syntax	04-70	not yet checked against the page
+lr518a	518	25.5.2 CONVERT-CODE 関数	syntax	04-70	not yet checked against the page
+lr518b	518	25.5.2 CONVERT-CODE 関数	syntax	04-70	not yet checked against the page
+lr519a	519	25.5.3 COUNT-CHAR 関数	syntax	04-70	not yet checked against the page
+lr520a	520	25.5.3 COUNT-CHAR 関数	syntax	04-70	not yet checked against the page
+lr521a	521	25.5.3 COUNT-CHAR 関数	syntax	04-70	not yet checked against the page
+lr521b	521	25.5.3 COUNT-CHAR 関数	syntax	04-70	not yet checked against the page
+lr521c	521	25.5.3 COUNT-CHAR 関数	syntax	04-70	not yet checked against the page
+lr522a	522	25.5.3 COUNT-CHAR 関数	syntax	04-70	not yet checked against the page
+lr523a	523	25.5.4 DISPLAY-OF 関数	syntax	04-70	not yet checked against the page
+lr524a	524	25.5.5 LENGTH-OF-SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr524b	524	25.5.5 LENGTH-OF-SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr526a	526	25.5.5 LENGTH-OF-SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr526b	526	25.5.5 LENGTH-OF-SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr527a	527	25.5.5 LENGTH-OF-SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr527b	527	25.5.5 LENGTH-OF-SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr527c	527	25.5.5 LENGTH-OF-SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr527d	527	25.5.5 LENGTH-OF-SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr527e	527	25.5.5 LENGTH-OF-SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr528a	528	25.5.6 NATIONAL-OF 関数	syntax	04-70	not yet checked against the page
+lr530a	530	25.5.7 SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr530b	530	25.5.7 SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr532a	532	25.5.7 SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr533a	533	25.5.7 SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr533b	533	25.5.7 SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr533c	533	25.5.7 SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr533d	533	25.5.7 SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr533e	533	25.5.7 SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr533f	533	25.5.7 SUBSTRING 関数	syntax	04-70	not yet checked against the page
+lr537a	537	25.6.2 COMP-X 項目	syntax	04-70

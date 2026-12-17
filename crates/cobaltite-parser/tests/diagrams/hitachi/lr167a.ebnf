@@ -1,0 +1,12 @@
+id: lr167a
+page: 167 9.5.11 限定述語（データベースアクセス機能）
+versions: 04-70
+place: procedure
+template: EXEC SQL DELETE FROM T1 WHERE {} END-EXEC.
+also: working-storage | EXEC SQL BEGIN DECLARE SECTION END-EXEC. 01 HV1 PIC X(10). 01 HV2 PIC X(10). 01 HV3 PIC S9(9) BINARY. 01 HV4 PIC X(30). 01 HV5 PIC X(30). 01 IND1 PIC S9(9) BINARY. EXEC SQL END DECLARE SECTION END-EXEC.
+name: value-expression | C1
+name: comparison-operator | =
+name: subquery | (SELECT C1 FROM T1)
+note: 埋め込み変数 is embedded-variable (written with its colon, 9.4.2), 標識変数 indicator-variable, 表名 table-name, 相関名 correlation-name, 列名 column-name, 列指定 column-specification, 値指定 value-specification, 相手指定 target-specification, 値式 value-expression, 副問い合わせ subquery, 探索条件 search-condition, 表式 table-expression, カーソル名 cursor-name, コネクション名 connection-name, SQL文名 sql-statement-name
+---
+value-expression comparison-operator { ALL | SOME | ANY } subquery

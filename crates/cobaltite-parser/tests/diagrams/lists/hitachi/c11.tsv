@@ -1,0 +1,9 @@
+# Chapter 11. 通信節による画面機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr196a	196	11.1.1 通信記述項（CD）（通信節による画面機能）	syntax	04-70
+lr196b	196	11.1.1 通信記述項（CD）（通信節による画面機能）, a table of the data names	not-syntax	04-70
+lr197a	197	11.1.1 通信記述項（CD）（通信節による画面機能）, a table of the status codes	not-syntax	04-70
+lr199a	199	11.2.1 SEND 文（通信節による画面機能）	syntax	04-70
+lr200a	200	11.2.2 RECEIVE 文（通信節による画面機能）	syntax	04-70
+lr200b	200	11.2.3 TRANSCEIVE 文（通信節による画面機能）	syntax	04-70
+lr201a	201	11.2.4 DISABLE 文（通信節による画面機能）	syntax	04-70

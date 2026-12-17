@@ -1,0 +1,10 @@
+id: lr213b
+page: 213 12.2.6 BLANK 句（SCREEN SECTION）
+versions: 04-70
+place: screen
+template: 01 S0.
+template: 05 S1 LINE 1 COLUMN 1 {} VALUE "A".
+also: working-storage | 01 ID1 PIC 99. 01 ID2 PIC 99. 01 ID3 PIC 99. 01 ID4 PIC X(10). 01 ID5 PIC X(10). 01 ID6 PIC X(10). 01 ID7 PIC X.
+note: 一意名 is identifier, 整数 integer, 定数 literal; IS, NUMBER, CHARACTER, WHEN and RIGHT are drawn without an underline where they stand
+---
+BLANK { LINE | SCREEN }

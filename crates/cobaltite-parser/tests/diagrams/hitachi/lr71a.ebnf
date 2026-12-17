@@ -1,0 +1,27 @@
+id: lr71a
+page: 71 4.2.1 ファイル管理記述項（FILE-CONTROL）（索引ファイル機能の拡張）
+versions: 04-70
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: {} .
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1. 01 R1. 05 K1 PIC X(4). 05 K2 PIC X(4).
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC XX.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: select-clause | SELECT FN1
+name: assign-clause | ASSIGN TO "F1"
+name: reserve-clause | RESERVE 2 AREAS
+name: organization-clause | ORGANIZATION IS INDEXED
+name: access-mode-clause | ACCESS MODE IS DYNAMIC
+name: record-key-clause | RECORD KEY IS CK1 = K1 K2
+name: alternate-record-key-clause | ALTERNATE RECORD KEY IS CK2 = K2 K1 WITH DUPLICATES
+name: file-status-clause | FILE STATUS IS DN1
+note: the entry with composite keys; each 句 is drawn by its name, and is that of (1) and (2) of the page or of the standard
+---
+FILE-CONTROL "." select-clause assign-clause [ reserve-clause ] [ organization-clause ] [ access-mode-clause ] record-key-clause [ alternate-record-key-clause ] [ file-status-clause ]

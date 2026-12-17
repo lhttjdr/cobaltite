@@ -1,0 +1,10 @@
+id: lr122a
+page: 122 7.1.2 環境部（報告書作成機能の拡張）, (1) 特殊名段落
+versions: 04-70
+place: special-names
+template: {}.
+name: literal-10 | "A"
+name: mnemonic-name-8 | RPTA
+note: 定数 is literal, 呼び名 mnemonic-name; the literal is one alphanumeric character naming the lines of a report for the CODE clause (general rule 1); IS is drawn without an underline; SPECIAL-NAMES is the header of the place
+---
+[ literal-10 [ IS ] mnemonic-name-8 ] ...

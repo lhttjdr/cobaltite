@@ -1,0 +1,16 @@
+# Chapter 5. ブール形式データを扱う機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr88a	88	5.4.2 OCCURS 句（ブール形式データを扱う機能）	syntax	04-70
+lr89a	89	5.4.3 PICTURE 句（ブール形式データを扱う機能）, a table of the contents of boolean items	not-syntax	04-70
+lr89b	89	5.4.4 REDEFINES 句（ブール形式データを扱う機能）	syntax	04-70
+lr90a	90	5.4.5 RENAMES 句（ブール形式データを扱う機能）	syntax	04-70
+lr92a	92	5.4.7 USAGE 句（ブール形式データを扱う機能）, 例 1	not-syntax	04-70
+lr92b	92	5.4.7 USAGE 句（ブール形式データを扱う機能）, 例 2	not-syntax	04-70
+lr93a	93	5.4.8 VALUE 句（ブール形式データを扱う機能）, 書き方 1	syntax	04-70
+lr93b	93	5.4.8 VALUE 句（ブール形式データを扱う機能）, 書き方 2	syntax	04-70
+lr93c	93	5.4.8 VALUE 句（ブール形式データを扱う機能）, an example of 書き方 1	not-syntax	04-70
+lr96a	96	5.5.1 文に共通な規則（ブール形式データを扱う機能）, (2)(c) 字類条件	syntax	04-70
+lr96b	96	5.5.2 ブール形式データが書ける文（ブール形式データを扱う機能）, (2) COMPUTE 文	syntax	04-70
+lr97a	97	5.5.2 ブール形式データが書ける文（ブール形式データを扱う機能）, an example of COMPUTE	not-syntax	04-70
+lr98a	98	5.5.2 ブール形式データが書ける文（ブール形式データを扱う機能）, (4) EVALUATE 文	syntax	04-70
+lr99a	99	5.5.2 ブール形式データが書ける文（ブール形式データを扱う機能）, (5) INITIALIZE 文	syntax	04-70

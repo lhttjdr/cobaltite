@@ -1,0 +1,21 @@
+# Chapter 18. OLE2 オートメーションインタフェース機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr342a	342	18.2.1 OLE オブジェクト参照データ項目（OLE2 オートメーションインタ	syntax	04-70
+lr343a	343	18.2.2 バリアントデータ項目（OLE2 オートメーションインタフェース機能）	syntax	04-70
+lr345a	345	18.3.1 INVOKE 文（OLE2 オートメーションインタフェース機能）	syntax	04-70
+lr347a	347	18.3.1 INVOKE 文（OLE2 オートメーションインタフェース機能）	syntax	04-70
+lr348a	348	18.3.1 INVOKE 文（OLE2 オートメーションインタフェース機能）	syntax	04-70
+lr349a	349	18.3.2 SET 文（OLE2 オートメーションインタフェース機能）, 書き方 17 OLE プロパティからの値の取得	syntax	04-70	not yet checked against the page
+lr349b	349	18.3.2 SET 文（OLE2 オートメーションインタフェース機能）, 書き方 18 OLE プロパティへの値の設定	syntax	04-70	not yet checked against the page
+lr349c	349	18.3.2 SET 文（OLE2 オートメーションインタフェース機能）, 書き方 19 データ項目の初期化	syntax	04-70	not yet checked against the page
+lr349d	349	18.3.2 SET 文（OLE2 オートメーションインタフェース機能）, 書き方 20 バリアントデータ項目の設定	syntax	04-70	not yet checked against the page
+lr352a	352	18.3.3 OLE オブジェクト参照データ比較の条件式（OLE2 オートメーショ	syntax	04-70
+lr352b	352	18.3.4 バリアントデータ比較の条件式（OLE2 オートメーションインタ	syntax	04-70
+lr354a	354	18.5.1 CONVERT-TO-VARIANT 関数（OLE2 オートメーションインタ	syntax	04-70
+lr355a	355	18.5.2 TYPE-OF-PROPERTY 関数（OLE2 オートメーションインタフェー	syntax	04-70
+lr356a	356	18.5.3 TYPE-OF-VARIANT 関数（OLE2 オートメーションインタフェース	syntax	04-70
+lr357a	357	18.5.4 VARIANT-TO-INTEGER 関数（OLE2 オートメーションインタ	syntax	04-70
+lr357b	357	18.5.5 VARIANT-TO-NUMERIC 関数（OLE2 オートメーションインタ	syntax	04-70
+lr358a	358	18.5.6 VARIANT-TO-ALPHANUMERIC 関数（OLE2 オートメーションイ	syntax	04-70
+lr358b	358	18.5.7 VARIANT-TO-OBJECT 関数（OLE2 オートメーションインタフェー	syntax	04-70
+lr359a	359	18.5.8 LENGTH-OF-VARIANT 関数（OLE2 オートメーションインタフェー	syntax	04-70

@@ -1,0 +1,9 @@
+id: lr93a
+page: 93 5.4.8 VALUE 句（ブール形式データを扱う機能）, 書き方 1, heading on p. 92
+versions: 04-70
+place: working-storage
+template: 01 DN1 PIC 1(5) BIT {}.
+name: literal-1 | B'10101'
+note: 定数 is literal, a boolean literal or ZERO (general rule 1); IS is drawn without an underline
+---
+VALUE [ IS ] literal-1

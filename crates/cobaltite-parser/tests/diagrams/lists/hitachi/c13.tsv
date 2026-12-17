@@ -1,0 +1,100 @@
+# Chapter 13. 画面節（WINDOW SECTION）による画面機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr237a	237	13.1 概説（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr241a	241	13.2.3 画面フィールドの種類とそのサイズ（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr241b	241	13.2.3 画面フィールドの種類とそのサイズ（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr244a	244	13.3.1 特殊名段落（SPECIAL-NAMES）（WINDOW SECTION）	syntax	04-70
+lr244b	244	13.3.2 入出力管理段落（WINDOW SECTION）	syntax	04-70
+lr246a	246	13.4.1 データ記述項（WINDOW SECTION）, 書き方 1	syntax	04-70	not yet checked against the page
+lr246b	246	13.4.1 データ記述項（WINDOW SECTION）, 書き方 2	syntax	04-70	not yet checked against the page
+lr247a	247	13.4.1 データ記述項（WINDOW SECTION）, 書き方 4 247	syntax	04-70	not yet checked against the page
+lr247b	247	13.4.1 データ記述項（WINDOW SECTION）, 書き方 5	syntax	04-70	not yet checked against the page
+lr247c	247	13.4.1 データ記述項（WINDOW SECTION）, 書き方 6	syntax	04-70	not yet checked against the page
+lr247d	247	13.4.1 データ記述項（WINDOW SECTION）, 書き方 6	syntax	04-70	not yet checked against the page
+lr248a	248	13.4.1 データ記述項（WINDOW SECTION）, 書き方 2 の記述項の下位項目に別の書き方 2 の記述項を書いてもよい。この場合は 4 段階以上の階	syntax	04-70
+lr250a	250	13.4.2 BLANK WHEN ZERO 句（WINDOW SECTION）	syntax	04-70
+lr250b	250	13.4.3 BLINK 句（WINDOW SECTION）	syntax	04-70
+lr251a	251	13.4.4 COLOR 句（WINDOW SECTION）	syntax	04-70
+lr252a	252	13.4.5 COLUMN NUMBER 句（WINDOW SECTION）, 書き方 3	syntax	04-70
+lr252b	252	13.4.5 COLUMN NUMBER 句（WINDOW SECTION）, 書き方 4	syntax	04-70
+lr253a	253	13.4.5 COLUMN NUMBER 句（WINDOW SECTION）, 書き方 3	syntax	04-70
+lr254a	254	13.4.5 COLUMN NUMBER 句（WINDOW SECTION）, 書き方 4	syntax	04-70	not yet checked against the page
+lr254b	254	13.4.5 COLUMN NUMBER 句（WINDOW SECTION）, 書き方 4	syntax	04-70	not yet checked against the page
+lr254c	254	13.4.5 COLUMN NUMBER 句（WINDOW SECTION）, 書き方 4	syntax	04-70	not yet checked against the page
+lr255a	255	13.4.5 COLUMN NUMBER 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr255b	255	13.4.5 COLUMN NUMBER 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr256a	256	13.4.6 記述項名句（WINDOW SECTION）, 書き方 1（データ名）	syntax	04-70	not yet checked against the page
+lr256b	256	13.4.6 記述項名句（WINDOW SECTION）, 書き方 1（データ名）	syntax	04-70	not yet checked against the page
+lr257a	257	13.4.7 ENTER-CHECK 句（WINDOW SECTION）	syntax	04-70
+lr257b	257	13.4.8 FIELD TYPE 句（WINDOW SECTION）	syntax	04-70
+lr258a	258	13.4.9 GLOBAL 句（WINDOW SECTION）	syntax	04-70
+lr259a	259	13.4.10 HELP WINDOW 句（WINDOW SECTION）	syntax	04-70
+lr260a	260	13.4.10 HELP WINDOW 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr261a	261	13.4.11 HIGH-INTENSITY 句（WINDOW SECTION）	syntax	04-70
+lr261b	261	13.4.12 JUSTIFIED 句（WINDOW SECTION）	syntax	04-70
+lr262a	262	13.4.13 LETTER 句（WINDOW SECTION）, 書き方 1	syntax	04-70	not yet checked against the page
+lr262b	262	13.4.13 LETTER 句（WINDOW SECTION）, 書き方 2	syntax	04-70	not yet checked against the page
+lr263a	263	13.4.13 LETTER 句（WINDOW SECTION）, 書き方 2	syntax	04-70	not yet checked against the page
+lr263b	263	13.4.13 LETTER 句（WINDOW SECTION）, 書き方 2	syntax	04-70	not yet checked against the page
+lr264a	264	13.4.14 LINE NUMBER 句（WINDOW SECTION）, 書き方 3	syntax	04-70	not yet checked against the page
+lr264b	264	13.4.14 LINE NUMBER 句（WINDOW SECTION）, 書き方 4	syntax	04-70	not yet checked against the page
+lr265a	265	13.4.14 LINE NUMBER 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr266a	266	13.4.14 LINE NUMBER 句（WINDOW SECTION）, 書き方 4	syntax	04-70
+lr267a	267	13.4.14 LINE NUMBER 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr267b	267	13.4.14 LINE NUMBER 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr268a	268	13.4.15 PICTURE 句（WINDOW SECTION）, 書き方 1（基本仕様）	syntax	04-70
+lr269a	269	13.4.15 PICTURE 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr269b	269	13.4.15 PICTURE 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr269c	269	13.4.15 PICTURE 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr270a	270	13.4.16 REPEAT COLUMN 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr270b	270	13.4.16 REPEAT COLUMN 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr270c	270	13.4.16 REPEAT COLUMN 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr271a	271	13.4.16 REPEAT COLUMN 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr272a	272	13.4.16 REPEAT COLUMN 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr272b	272	13.4.16 REPEAT COLUMN 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr273a	273	13.4.17 REPEAT LINE 句（WINDOW SECTION）, 書き方 1	syntax	04-70
+lr273b	273	13.4.17 REPEAT LINE 句（WINDOW SECTION）, 書き方 2	syntax	04-70
+lr273c	273	13.4.17 REPEAT LINE 句（WINDOW SECTION）, 書き方 1	syntax	04-70
+lr274a	274	13.4.17 REPEAT LINE 句（WINDOW SECTION）, 書き方 2	syntax	04-70
+lr275a	275	13.4.17 REPEAT LINE 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr275b	275	13.4.17 REPEAT LINE 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr275c	275	13.4.17 REPEAT LINE 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr276a	276	13.4.18 RESET 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr276b	276	13.4.18 RESET 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr277a	277	13.4.19 REVERSE 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr277b	277	13.4.20 RULE LINE 句（WINDOW SECTION）, 書き方 1	syntax	04-70	not yet checked against the page
+lr278a	278	13.4.20 RULE LINE 句（WINDOW SECTION）, 書き方 3	syntax	04-70
+lr278b	278	13.4.20 RULE LINE 句（WINDOW SECTION）, 書き方 1	syntax	04-70
+lr278c	278	13.4.20 RULE LINE 句（WINDOW SECTION）, 書き方 2	syntax	04-70
+lr279a	279	13.4.20 RULE LINE 句（WINDOW SECTION）, 書き方 3	syntax	04-70	not yet checked against the page
+lr279b	279	13.4.20 RULE LINE 句（WINDOW SECTION）, 書き方 3	syntax	04-70	not yet checked against the page
+lr280a	280	13.4.21 SECRET 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr280b	280	13.4.22 SIGN 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr280c	280	13.4.22 SIGN 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr281a	281	13.4.23 SOURCE 句（WINDOW SECTION）	syntax	04-70
+lr281b	281	13.4.24 USAGE 句（WINDOW SECTION）	syntax	04-70
+lr282a	282	13.4.25 USING 句（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr282b	282	13.4.26 VALUE 句（WINDOW SECTION）, 書き方 1（データ項目）	syntax	04-70	not yet checked against the page
+lr282c	282	13.4.26 VALUE 句（WINDOW SECTION）, 書き方 1（データ項目）	syntax	04-70	not yet checked against the page
+lr284a	284	13.5.1 フィールド状態条件（WINDOW SECTION）	syntax	04-70
+lr284b	284	13.5.2 ACCEPT 文（WINDOW SECTION）, 書き方 5（画面節（WINDOW SECTION））	syntax	04-70
+lr286a	286	13.5.3 CANCEL 文（WINDOW SECTION）, 書き方 2（先読みデータのキャンセル）	syntax	04-70	not yet checked against the page
+lr286b	286	13.5.3 CANCEL 文（WINDOW SECTION）, 書き方 2（先読みデータのキャンセル）	syntax	04-70	not yet checked against the page
+lr287a	287	13.5.4 DISPLAY 文（WINDOW SECTION）, 書き方 4（画面節（WINDOW SECTION））	syntax	04-70	not yet checked against the page
+lr287b	287	13.5.4 DISPLAY 文（WINDOW SECTION）, 書き方 5（画面節（WINDOW SECTION））	syntax	04-70	not yet checked against the page
+lr288a	288	13.5.4 DISPLAY 文（WINDOW SECTION）, 書き方 5	syntax	04-70
+lr289a	289	13.5.5 ERASE 文（WINDOW SECTION）	syntax	04-70
+lr290a	290	13.5.6 EXIT USE 文（WINDOW SECTION）, 書き方 7（USE 出口）	syntax	04-70	not yet checked against the page
+lr290b	290	13.5.6 EXIT USE 文（WINDOW SECTION）, 書き方 7（USE 出口）	syntax	04-70	not yet checked against the page
+lr291a	291	13.5.7 REPLY 文（WINDOW SECTION）, 書き方 1	syntax	04-70
+lr291b	291	13.5.7 REPLY 文（WINDOW SECTION）, 書き方 2	syntax	04-70
+lr291c	291	13.5.7 REPLY 文（WINDOW SECTION）, 書き方 1	syntax	04-70
+lr292a	292	13.5.7 REPLY 文（WINDOW SECTION）, 書き方 2	syntax	04-70	not yet checked against the page
+lr293a	293	13.5.8 SET 文（WINDOW SECTION）, 書き方 15（ファンクションキー）	syntax	04-70
+lr293b	293	13.5.8 SET 文（WINDOW SECTION）, 書き方 16（スクロール）	syntax	04-70
+lr293c	293	13.5.8 SET 文（WINDOW SECTION）, 書き方 13	syntax	04-70
+lr295a	295	13.5.8 SET 文（WINDOW SECTION）, 書き方 15	syntax	04-70	not yet checked against the page
+lr295b	295	13.5.8 SET 文（WINDOW SECTION）, 書き方 16	syntax	04-70	not yet checked against the page
+lr296a	296	13.5.9 USE 文（WINDOW SECTION）, 書き方 5	syntax	04-70
+lr298a	298	13.5.10 WAIT 文（WINDOW SECTION）	syntax	04-70	not yet checked against the page
+lr298b	298	13.5.10 WAIT 文（WINDOW SECTION）	syntax	04-70	not yet checked against the page
