@@ -409,6 +409,7 @@ impl<'a> Lowerer<'a> {
     /// out. Both class and instance methods have SELF; instance methods also SELFCLASS, as in a
     /// class method that is the metaclass Behavior (11.6.2).
     fn method_of_micro_focus(&mut self, heading: &Rc<Tree>) -> Result<Unit> {
+        self.within_parameter_types(self.parameters.len(), heading)?;
         let name = match nodes(heading).as_slice() {
             [literal] if literal.is_node_named("alphanumericLiteral") => match self.literal(literal)? {
                 Operand::Text(t) => String::from_utf8_lossy(&t).into_owned(),
@@ -814,6 +815,15 @@ impl<'a> Lowerer<'a> {
     /// (HRLHLHPDF90D, 13.1.13 of lrpdf9 of Server Express 2.0). For Micro Focus, unlike ISO2002,
     /// BY CONTENT and BY VALUE, and the name of the method in an item, are for any object
     /// reference. The general format of Micro Focus has no ON EXCEPTION.
+    /// [MF] With OOCTRL(+P) "the number of parameters in any method called or declared is limited
+    /// to 31, plus an optional return value" (optrbl of Server Express 4.0 SP2, HRCDRHCDIR4U).
+    fn within_parameter_types(&self, count: usize, node: &Tree) -> Result<()> {
+        if self.program.settings.parameter_types && count > 31 {
+            return error(node, format!("{count} parameters, but OOCTRL(+P) allows 31 at most, besides the returning item"));
+        }
+        Ok(())
+    }
+
     fn invoke_of_micro_focus(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         use crate::calls::By;
         let mut all = parts(s).into_iter();
@@ -887,6 +897,7 @@ impl<'a> Lowerer<'a> {
                 _ => return error(s, format!("not supported: {}", text_of(s))),
             }
         }
+        self.within_parameter_types(arguments.len(), s)?;
         let then = self.block();
         let invoke = Invoke { target, method: Some(method), arguments: Vec::new(), returning, returning_type: None, then, otherwise: None, cobol: Some(arguments) };
         self.end(End::Invoke(Box::new(invoke)), s, then);

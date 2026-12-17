@@ -853,6 +853,30 @@ fn micro_focus_working_storage_of_objects() {
     refused(&[&client, &format!("$SET OOCTRL(+W)\n{counter}")], mf, "not supported: the WORKING-STORAGE of a method with OOCTRL(+W)");
 }
 
+#[test]
+fn micro_focus_parameter_types() {
+    // OOCTRL(+P) makes the types of parameters known for COM, and "the number of parameters in
+    // any method called or declared is limited to 31, plus an optional return value" (optrbl of
+    // Server Express 4.0 SP2, HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0). The default is -P.
+    let names = |n: usize| (1..=n).map(|i| format!("P{i}")).collect::<Vec<_>>().join(" ");
+    let items = |n: usize| (1..=n).map(|i| format!("01 P{i} PIC 9 VALUE {}.\n", i % 10)).collect::<String>();
+    let class = |n: usize| {
+        let linkage = format!("LINKAGE SECTION.\n{}", (1..=n).map(|i| format!("01 P{i} PIC 9.\n")).collect::<String>());
+        let method = mf_method("take", &linkage, &format!(" USING {}", names(n)), &format!("DISPLAY P1 P{n}"));
+        mf_class("Account INHERITS FROM Base", "", "", &method)
+    };
+    let data = |n: usize| format!("01 A OBJECT REFERENCE.\n{}", items(n));
+    let statements = |n: usize| format!("INVOKE Account \"new\" RETURNING A\nINVOKE A \"take\" USING {}", names(n));
+    assert_eq!(mf_run(&data(31), &statements(31), &format!("$SET OOCTRL(+P)\n{}", class(31))), "11\n");
+    assert_eq!(mf_run(&data(32), &statements(32), &class(32)), "12\n");
+    let mf = Dialect::MicroFocus;
+    let expected = "32 parameters, but OOCTRL(+P) allows 31 at most";
+    refused(&[&mf_client(&data(32), &statements(32)), &format!("$SET OOCTRL(+P)\n{}", class(32))], mf, expected);
+    refused(&[&format!("$SET OOCTRL(+P)\n{}", mf_client(&data(32), &statements(32))), &class(32)], mf, expected);
+    // -P after +P lifts it.
+    assert_eq!(mf_run(&data(32), &statements(32), &format!("$SET OOCTRL(+P)\n$SET OOCTRL(-P)\n{}", class(32))), "12\n");
+}
+
 /// [MF] A class which inherits from another, with the files of these classes in CLASS-CONTROL.
 fn mf_class_of(head: &str, word: &str, controls: &[(&str, &str)], class_object: &str, object: &str) -> String {
     let controls: Vec<String> = controls.iter().map(|(c, f)| format!("    {c} IS CLASS \"{f}\"")).collect();
