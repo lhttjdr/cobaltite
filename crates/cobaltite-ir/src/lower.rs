@@ -313,7 +313,7 @@ fn program<'a>(
         files: Vec::new(),
         indexes: Vec::new(),
         size: 0,
-        return_code: hidden("RETURN-CODE", 0, crate::rules::return_code(&rules).digits),
+        return_code: hidden("RETURN-CODE", 0, crate::rules::return_code(&rules, p.settings.return_code_comp5).digits),
         sort_return: None,
         lin_col: None,
         registers: Vec::new(),
@@ -752,7 +752,7 @@ impl<'a> Lowerer<'a> {
 
     /// A special register.
     fn register(&mut self, name: &str) -> Place {
-        let number = crate::rules::return_code(&self.rules);
+        let number = crate::rules::return_code(&self.rules, self.program.settings.return_code_comp5);
         Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, number.digits) }
     }
 

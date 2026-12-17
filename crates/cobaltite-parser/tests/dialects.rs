@@ -1251,12 +1251,39 @@ fn flags_of_micro_focus_by_icons() {
 fn flags_of_micro_focus_for_the_standard_of_1974() {
     let with = |flag: &str, statements: &str| {
         let source = format!(
-            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SOURCE-COMPUTER. X. OBJECT-COMPUTER. X.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
              01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
         );
         objections(&source, "MF")
     };
     assert_eq!(with("ANS74", "IF A EQUAL TO B MOVE A TO B."), [""; 0]);
+    // The boxes of ANS85 and OSVS, ANS85 and the IBM dialects, which no mark had (GUID-49AC93D0,
+    // HRLHLHPDF913IMG).
+    assert_eq!(with("ANS74", "IF A EQUAL TO B THEN MOVE A TO B."), ["THEN"]);
+    assert_eq!(with("ANS74", "MAIN-2. GO TO."), ["TO"]);
+    for flag in ["ANS85", "COBOL370", "ISO2002", "OSVS"] {
+        assert_eq!(with(flag, "IF A EQUAL TO B THEN MOVE A TO B. MAIN-2. GO TO."), [""; 0], "{flag}");
+    }
+    // The configuration section, its paragraphs and their entries left out (GUID-D063F048,
+    // HRLHLHPDF203IMG, HRLHLHDEBU01IMG): ANS85 and OSVS.
+    let environment = |flag: &str, environment: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n{environment}\n\
+             DATA DIVISION. WORKING-STORAGE SECTION.\n01 A PIC 9.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let full = "CONFIGURATION SECTION. SOURCE-COMPUTER. X WITH DEBUGGING MODE. OBJECT-COMPUTER. X.";
+    assert_eq!(environment("ANS74", full), [""; 0]);
+    assert_eq!(environment("ANS74", ""), ["."]);
+    assert_eq!(environment("ANS74", "CONFIGURATION SECTION. OBJECT-COMPUTER. X."), ["."]);
+    assert_eq!(environment("ANS74", "CONFIGURATION SECTION. SOURCE-COMPUTER. X."), ["."]);
+    assert_eq!(environment("ANS74", "CONFIGURATION SECTION. SOURCE-COMPUTER. OBJECT-COMPUTER."), [".", "."]);
+    for flag in ["ANS85", "COBOL370", "ISO2002", "OSVS", "VSC2"] {
+        assert_eq!(environment(flag, ""), [""; 0], "{flag}");
+        assert_eq!(environment(flag, "CONFIGURATION SECTION. SOURCE-COMPUTER. OBJECT-COMPUTER."), [""; 0], "{flag}");
+    }
     assert_eq!(with("ANS74", "EVALUATE A WHEN 1 CONTINUE END-EVALUATE."), ["EVALUATE"]);
     assert_eq!(with("ANS74", "IF A UNEQUAL B STOP RUN."), ["UNEQUAL"]);
     for flag in ["BS2000", "MVS", "bs2000"] {

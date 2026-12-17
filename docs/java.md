@@ -101,6 +101,31 @@ interpreter decides what is right, and the tests compare with it.
 - **Nested programs** are inner classes, with one object in the program around
   them. So they use GLOBAL data as fields, like that one does. No name is used
   twice in a source unit, apart from `run` and `closeFiles`.
+- **Native OO COBOL of Micro Focus** (`objects.rs`): a class is a Java class whose one object, `program`,
+  has the class WORKING-STORAGE, and whose `KIND` tells `Cobol.Objects` of the runtime how its objects are made and
+  which methods it has. Its CLASS-OBJECT paragraph is the inner class `Factory`, its OBJECT paragraph `Instance`;
+  each object, and each class object, has one of them for each class of its hierarchy, as in the interpreter. A
+  method is an inner class of these, and each invocation is a new object of it, so a method can invoke itself. An
+  object reference is a `long`, the number of its object from 1, 0 for none, so "hash" gives what it gives in the
+  interpreter. `INVOKE` asks `Cobol.Objects` for the method, which also does what Base, Behavior and the NilObject
+  do; the methods which can have the name are then called as programs are, `doesNotUnderstand` without the arguments.
+  The WORKING-STORAGE of a method, which all its invocations share (OOCTRL(-W)), is static fields of its class. The
+  `PROCEDURE DIVISION` of a class is `initialize` of its `KIND`, executed before the first message, those of the
+  classes it inherits from first. A paragraph of a class which inherits `WITH DATA` extends that of the other class,
+  whose fields are its copied items. A class extension has a `KIND` whose `extended` is the class it extends, which
+  lists it in `extensions`; a `CALL` of its name, as a literal or in an item, registers it with `Cobol.Objects`, which
+  then looks for its methods after those of the class and tells as the interpreter does when one is invoked before
+  that, or a class has a method twice with its extensions. An invocation of one is in a new `Factory` or `Instance`
+  of the extension for the object, which has no data of its own; `WITH DATA` it points to that of the class it
+  extends. `SUPER` in it is of that class. Refused: a group or an area in the WORKING-STORAGE of a method; a group,
+  table or redefinition which a class inherits `WITH DATA`; the class WORKING-STORAGE or `PROCEDURE DIVISION` of a
+  class extension; "copy" of an object whose data has groups or tables (when it is executed); two methods of one
+  paragraph whose names differ only in case; and, not yet, the other classes of the class library. `ON EXCEPTION` of
+  `INVOKE` is not in the general format of Micro Focus (HRLHLHPDF90D), and the IR refuses it; no other manual was
+  found which has it: searched were the Server Express 4.0 SP2 manuals on amc.rocketsoftware.co.jp (`lrpdf9` and
+  `lrooxt` are not there, `opclap` tells only that `doesNotUnderstand` of Base raises an exception), with "Micro
+  Focus COBOL INVOKE statement "ON EXCEPTION" object oriented". Object-oriented COBOL of IBM is refused: its classes are Java classes on z/OS, whose
+  methods are told apart by their signatures, and Java code for them would have to be written to fit those classes.
 - **CANCEL** makes a new object. Files of the program are closed before, with
   `closeFiles()`. If the name is in an item it is a `switch`, as for `CALL`.
 - **MOVE to several items** takes what is moved again for each of them. It is refused

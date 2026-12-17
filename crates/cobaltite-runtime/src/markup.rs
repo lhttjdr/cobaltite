@@ -31,6 +31,8 @@ pub struct Generate<P: Parts> {
     /// JSON-CODE or XML-CODE.
     pub code: P::Item,
     pub from: Shape<P>,
+    /// The decimal point of the numbers which are written.
+    pub point: char,
     /// As the manuals of Micro Focus have it: what they do not tell is refused.
     pub micro_focus: bool,
 }
@@ -41,8 +43,6 @@ pub struct XmlForm<P: Parts> {
     pub has_declaration: bool,
     pub namespace: Option<P::Text>,
     pub prefix: Option<P::Text>,
-    /// The decimal point.
-    pub point: char,
     /// There is a SUPPRESS, so that groups without anything in them are left out.
     pub suppresses: bool,
 }

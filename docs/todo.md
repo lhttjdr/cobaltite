@@ -387,15 +387,33 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- `FLAG"OSVS"`, `FLAG"DOSVS"` and `FLAG"VSC2"` with `FLAGAS"S"` or `"E"`, which these `DIALECT`s set too, report
-  what the manual boxes for other dialects (HRLHLHNOTN) through the terms `FLAGOSVS`, `FLAGDOSVS` and `FLAGVSC2`
-  of the marks: in the identification division, the environment division, the data division with the screen
-  section as a whole, the procedure division, the report writer, intrinsic functions, subscripts and reference
-  modification, and `LEADING` and `TRAILING` in `COPY ... REPLACING` and `REPLACE` (HRLHLHCOMP02, HRLHLHCOMP03).
-  Formats 2 to 4 of `COPY`, of Hitachi and Fujitsu, have no icon, so it is not known who has them.
-- The other books of Micro Focus with syntax diagrams (the windowing syntax of ACUCOBOL-GT, `DISPLAY WINDOW`,
-  `LINE` and `BOX` of BKUIUIWNSYS003F003 among them, the XML extensions and the like) are to be listed with their
-  pages and diagrams, fetched and compared.
+- `FLAGSTD` with `FLAGAS"S"` or `"E"` is refused, as the grammars do not mark what the standard of 1985 puts in
+  each level of its modules, its optional modules and its obsolete elements. With marks taken from the standard
+  itself (the levels 1 and 2 of each module, the optional modules, the list of obsolete elements) it could flag
+  as the levels and modules of its string ask (HRCDRHCDIR3E). To be given out later.
+- (mf-rules) `FLAGCD` is a directive of Object COBOL 4.1 and Server Express 1.0 to 2.2 (cyadir), that is of `MF:1` to
+  `MF:12`, but it is refused as an unknown option in every version: the options of Micro Focus
+  (`crates/cobaltite-rules/src/options.rs`) do not know the level given by `--dialect MF:n`. There it would have no
+  effect, except with the severity `S` or `E` (or none, with `FLAGAS"S"` or `"E"`) and `FLAG`, which is to be
+  refused, as the page does not tell which settings conflict.
+- Formats 2 to 4 of `COPY` (HRLHLHCOMP02 of 5.0 to 11.0): the English pages of microfocus.com, filled in by
+  scripts, and the Wayback Machine, offline on 2026-12-17, are to be tried again for an icon.
+- The other books of Micro Focus 11.0 with syntax which the compiler takes are fetched (`reference/README.md`;
+  page lists, toc subtrees and the fetch script in `reference/micro-focus/other-books/`) and are to be compared,
+  each by the session named:
+
+  | # | Book | Page id | Pages | Images | Pages of syntax in text | Session |
+  |---|------|---------|-------|--------|-------------------------|---------|
+  | 1 | ACUCOBOL-GT window syntax (`DISPLAY WINDOW`, `LINE`, `BOX`) | `BKUIUIWNSY` (VC) | 10 | 3 | 4 | 5e |
+  | 2 | XML extensions | GUID-94C902E2 (VC), and `BKDIDIXMLES002` (8 pages, VC and ED 5.0 to 11.0) | 218 + 8 | 18 | 1 | 5e |
+  | 3 | Extended `ACCEPT` and `DISPLAY` | GUID-D9C822FD (VC) | 59 | 2 | 2 | 5e |
+  | 4 | OpenESQL embedded SQL | `HRDBRHESQLOE01` (VC) | 216 | 8 | 136 | e2 |
+  | 5 | Compiler directives | `HRCDRHCDIR01` (VC) | 430 | 0 | 371 | mf-rules |
+  | 6 | CICS support commands, against [cics.md](cics.md) | GUID-D2DCA8F6 (ED) | 467 | 0 | 142 (tables of options) | e2, after 4 |
+
+  The book of `EXEC DLI` (GUID-32A6B455, ED) is a single page of explanation with no syntax, so there is
+  nothing to compare in it. The pages of DG, MS, RM and BS2000, the syntax extensions of ACUCOBOL-GT and JSON
+  are in the Language Reference and were compared with it.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`
@@ -434,7 +452,15 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
-2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
+2. OpenESQL, the precompiler of Micro Focus (session koopa-rs-e2, after the CICS item). Now each statement of
+   埋め込み SQL 文 (Visual COBOL 11.0) is parsed, and the semantics know which host variables it sets, but
+   `cobaltite run` refuses what is only of OpenESQL (`of_open_esql` in `crates/cobaltite-ir/src/sql.rs`), because
+   no setting chooses it yet. That refusal is a gap of the implementation, not of the manual. To do: a mode for it,
+   chosen the way `--sql oracle` is (`--sql openesql`, or `SQL(DBMAN=ODBC)` under Micro Focus), which executes the
+   statements and clauses which the pages tell clearly, with answers from the description. Only what the pages
+   leave unclear is refused, saying so. The list of these statements is in footnote ¹⁶ of
+   [compatibility.md](compatibility.md#precompilers).
+3. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
    [compatibility.md](compatibility.md#options-in-the-source)): its dialects (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to
    `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"BS2000"`) set the directives of their pages
    and are refused by the first which is not supported. The directives of theirs which are refused, one by
@@ -445,19 +471,18 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
-   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | refused | mf-rules |
-   | `BS2000` | BS2000 | refused | mf-rules |
-   | `COBFSTATCONV` | the 12 of IBM | refused | mf-rules |
-   | `DPCINDATA"XML"` | ENTCOBOL | refused | mf-rules |
-   | `HOSTFD` | the 12 of IBM | refused | mf-rules |
-   | `INDD"SYSIN 80 R"` | the 12 of IBM | refused | mf-rules |
+   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
+   | `BS2000` | BS2000 | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
+   | `COBFSTATCONV` | the 12 of IBM | refused, searched on the web (compatibility.md) | mf-rules |
+   | `HOSTFD` | the 12 of IBM | refused, searched on the web (compatibility.md) | mf-rules |
+   | `INDD"SYSIN 80 R"` | the 12 of IBM | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
    | `ISO2002` | BS2000 | refused |  |
    | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused | mf-rules |
-   | `PERFORMTYPE"MVS"` | MVS | refused | mf-rules |
-   | `RTNCODETYPE"COMP5"` | BS2000 | refused | mf-rules |
-   | `SWITCHTYPE"3"` | BS2000 | refused | mf-rules |
+   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
+   | `PERFORMTYPE"MVS"` | MVS | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
+   | `SWITCHTYPE"3"` | BS2000 | refused, searched on the web (compatibility.md) | mf-rules |
 
+3. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): `ACUOPT`, `ALPHA-LIT-CONT`, `BINLIT`, `CHECKREFMOD`, `COMMAND-LINE-LINKAGE`, `COPYSEARCH`, `DB2`, `DECLARE`, `DISPLAY-AT`, `DISPLAY-PICU`, `EBC-COL-SEQ`, `EOF-1A`, `EXECSQL-FLAG`, `EXITPROGRAM`, `FCDALIGN`, `FCDCAT`, `FILESHARE`, `GNTLITLINKSTD`, `HOSTRW`, `IGNOREEXEC`, `INC-FORMAT`, `INIT-BY-TYPE`, `MAINFRAME-FLOATING-POINT`, `METHODDEFAULT`, `NULL-ESCAPE`, `OSEXT`, `P64`, `PANVALET-INCLUDES-IN-COMMENTS`, `PCOMP`, `PROTOTYPE`, `RESTRICT-GOTO`, `RM-FILE-ERRORS`, `RUNTIME-ENCODING`, `SHOWPERFORMOVERLAP`, `SIGNDISCARD`, `SORTTYPE`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `XMLGEN` are refused as unknown, unless their default form is accepted without effect. Those for .NET and JVM code are left out, as Cobaltite does not produce it. Values of directives which are handled, refused as no rule here does them, which a rule could do: `CHECKDIV"ACOS"`, `DEFAULTBYTE` with another value than `32` or `0`, `RECMODE"V"` and `"RMCOBOL"`, `SEQUENTIAL"ADVANCING"` and `"ANSI"` (whose page tells no more than their names), `FOLDCALLNAME"LOWER"`.
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
@@ -510,7 +535,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | COBOLComp5, cobolcompx and cobolpicx and their clones by `newClass` are executed as the templates of collections "ofValues" (see compatibility.md). Waiting: `INVOKE ... AS`, which sends messages to intrinsic data (18.2.2), and with it the methods of the intrinsic classes; `new` of an intrinsic class; SignedCobolComp5, CobolPicX32, dbcspicx and PicXToObject, which are not read. |
 | CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray and ByteArray, the methods whose pages tell what they do are executed (see compatibility.md); the others wait: `new` and `withLength`, whose "contents are undefined", `withSpaceTerminator`, whose name and page disagree, `withValue`, `new`, `fromBuffer` and `withSpaceOrNullTerminator` of ByteArray, whose pages are missing in the copies of Server Express 2.0 and 1.0, the comparisons by order, as no page tells how characters are ordered (SortedCollection waits for them too), `hash` and `description`, whose values no page tells, `getValueWithSizeAtPosition` (offset from 0 or 1), `equalsIgnoreCasebyLengthValue` (broken page), growing by `growTo`, the intrinsic objects of `asPicX` and `asCOMP5Object`, and the comparisons with code pages and DBCS. DBCSCharacterArray: not read. |
 | ThreadedCallback | Callback and entryCallback are executed (see compatibility.md); ThreadedCallback needs threads. Waiting: `invoke` of an entryCallback with four to nine parameters, which its page both forbids and lists (clentr08), and `description`, whose value no page tells. |
-| Exceptionmanager, MessageFileHandler, event | Exceptions of the class library are raised with texts from message files, which are not here, and handled by registered methods. |
+| Exceptionmanager, MessageFileHandler, event | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait; the pages of `cancel`, `errorMessage` and `getSystemHandler` which are not in the copies of Server Express 2.0; MessageFileHandler needs National Language files. |
 | DelegateManager, Dependent | Delegation and dependants, which "becomes", "setDelegate" and the signals of Base use; not read. |
 | Filename | Names of files of the system, which the file handling of Cobaltite would have to give. |
 | nilobject | The class which gets the messages to a null object reference and to `NIL` (clnill00, 10.6.1). `equal` (clnill06) and `shallowCopy` (clnill0a) are executed; `asParameter`, `copy`, `deepCopy`, `display`, `finalize`, `getAddress` and `new` (clnill02) have no page in the SX 2.0 copies, nor in archived NX 3.0/3.1/4.0, SX 4.0/5.1 or OC 4.1 references; `storingObjects` (clnill0b) does not tell what it gives back. |
@@ -520,7 +545,6 @@ codes of IBM are missing, which are in the manual of z/OS XML System Services.
 For [Micro Focus](compatibility.md#xml-of-micro-focus) no page tells what references in a document give with `XMLSS`
 in native code, nor how `XML GENERATE` writes the letters of hexadecimal bytes, an empty element, the declaration for a
 receiver which is not national, and names which start with `xml` (ED and VC 3.0 to 11.0, NX and SE read, 2026-12-17).
-The page of `XML GENERATE` of Net Express 5.0 (`lhpdfc0g.htm`), which its contents list, is missing in `reference/`.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 

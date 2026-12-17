@@ -21,6 +21,7 @@ def sqlStatement =
     | declareTableStatement
     | declareCursorStatement
     | valuesIntoStatement
+    | intoStatement
     | selectStatement
     | insertStatement
     | updateStatement
@@ -76,7 +77,24 @@ def sqlStatement =
 
     | wheneverStatement
     | declareSectionStatement
+
+    | beginTransactionStatement
+    | execspStatement
+    | queryOdbcStatement
+    | getNextResultSetStatement
+    | resetConnectionStatement
+    | syncpointStatement
+    | getHandleStatement
+    | bindConnectionStatement
+    | unbindConnectionStatement
     )
+end
+
+# The FOR and AT of OpenESQL, which has FOR first, then AT (埋め込み SQL 文 of Visual COBOL 11.0:
+# SELECT INTO, INSERT, UPDATE, DELETE, FETCH, INTO). Pro*COBOL has AT first, which sqlStatement
+# takes.
+private def rowsAt =
+    arrayRows [ atDatabase ]
 end
 
 def includeStatement =
@@ -188,18 +206,25 @@ def valuesIntoStatement =
 end
 
 def declareCursorStatement =
-    DECLARE cursorName [sensitivity] [scrollability] CURSOR
+    DECLARE cursorName [sensitivity] [scrollability | cursorScrolling] [cursorConcurrency] CURSOR
 
     [holdability]
     [returnability]
     [positioning]                                    # [IBM DB2 SQL Statements]
 
     FOR queryExpression
-    
+
     [unknown: --> eof]
-    
+
   where def sensitivity     =  (SENSITIVE [STATIC | DYNAMIC] | INSENSITIVE | ASENSITIVE)  end
   where def scrollability   =  (SCROLL | NO SCROLL)                       end
+
+  # OpenESQL: how the cursor scrolls, and its concurrency (DECLARE CURSOR format 1 of
+  # Visual COBOL 11.0, as SET SCROLLOPTION and SET CONCURRENCY have them).
+  where def cursorScrolling =  (FORWARD | KEYSET | DYNAMIC | STATIC | DATASET)  end
+  where def cursorConcurrency =
+      ( LOCKCC | LOCK | OPTIMISTIC | OPTCCVAL | OPTCC | READ ONLY | READONLY | FASTFORWARD | FAST FORWARD )
+  end
   where def holdability     =  (WITH HOLD | WITHOUT HOLD)                 end
   where def returnability   =  (WITH RETURN | WITHOUT RETURN)             end
   where def positioning     =  (WITH ROWSET POSITIONING)                  end
@@ -214,6 +239,14 @@ def declareCursorStatement =
       ( selectStatement
       | withSelectStatement
       | subquery ( cursorSetOperator subquery )* [ cursorTail ]
+      # OpenESQL: a stored procedure which gives result sets, the catalog of ODBC, and the
+      # OUTPUT of SQL Server (DECLARE CURSOR of Visual COBOL 11.0).
+      | callStatement
+      | execspStatement
+      | queryOdbcStatement
+      | insertStatement
+      | updateStatement
+      | deleteStatement
       | statementName: identifier
       | unknown: --> eof
       )
@@ -238,11 +271,14 @@ def declareCursorStatement =
 end
 
 def selectStatement =
+    [ rowsAt ]                                       # [OpenESQL SELECT INTO]
     SELECT
     [setQuantifier]
     selectList
     [into]
-    [from]            [ unknown: --> nextBlockOrEnd ]
+    [from]            [ (%not INTO) (unknown: --> nextBlockOrEnd) ]
+    # OpenESQL: INTO after FROM, in the example of SET OPTION.
+    [into]            [ unknown: --> nextBlockOrEnd ]
     [`where]          [ unknown: --> nextBlockOrEnd ]
     [hierarchy]       [ unknown: --> nextBlockOrEnd ]
     [groupBy]         [ unknown: --> nextBlockOrEnd ]
@@ -304,7 +340,7 @@ def selectStatement =
     end
   end
 
-  where def from =  FROM  tableReferenceList  [unknown: --> nextBlockOrEnd]  end
+  where def from =  FROM  tableReferenceList  [(%not INTO) (unknown: --> nextBlockOrEnd)]  end
 
   # The boundary is balanced: a clause keyword inside parentheses - for
   # example the FROM of a subquery used as a comparison operand - must
@@ -444,8 +480,9 @@ def selectStatement =
 end
 
 def insertStatement =
-    [ arrayRows ] INSERT INTO ( tableName [ targetPartition ] | subquery )
+    [ rowsAt ] INSERT [INTO] ( tableName [ targetPartition ] | subquery )
     [ insertColumns ]
+    [ outputClause ]
     [ insertSource ]
     [ insertRows ]
     [unknown: --> eof]
@@ -492,9 +529,10 @@ def insertValues =
 end
 
 def updateStatement =
-    [ arrayRows ] UPDATE targetTable
+    [ rowsAt ] UPDATE targetTable
     [ [AS] (%not SET) correlationName ]
     set
+    [ outputClause ]
     [`where]
     [ returningClause ]
     [unknown: --> eof]
@@ -514,7 +552,7 @@ end
 def set =
       SET
       [ assignment (',' assignment)* ]
-      [ unknown: --> (WHERE | eof) ]
+      [ unknown: --> (WHERE | OUTPUT | eof) ]
 
     # column = value expression; a complex right-hand side keeps its
     # recognised prefix and falls back to water
@@ -532,7 +570,7 @@ def set =
                 | rowValues [unknown: _+]
                 | unknown: _+
                 )
-              ) %upto { %notnested (',' | WHERE) } )
+              ) %upto { %notnested (',' | WHERE | OUTPUT) } )
         )
 
       # A single column, or a parenthesised list of columns for the Db2
@@ -551,8 +589,9 @@ def set =
 end
 
 def deleteStatement =
-    [ arrayRows ] DELETE [FROM] targetTable
+    [ rowsAt ] DELETE [FROM] targetTable
     [ [AS] (%not reservedAfterTarget) correlationName ]
+    [ outputClause ]
     [`where]
     [ returningClause ]
     [unknown: --> eof]
@@ -564,6 +603,7 @@ def deleteStatement =
   where private def reservedAfterTarget =
       ( WHERE | WITH | FOR | SKIP | QUERYNO           # [IBM DB2 SQL Statements]
       | RETURNING | RETURN | LOG                      # [Oracle DELETE]
+      | OUTPUT                                       # [SQL Server, OpenESQL INTO]
       )
   end
 
@@ -593,6 +633,30 @@ def returningClause =                                # [Pro*COBOL 5-7, E-23, E-4
   end
 
   where def returningInto =
+      INTO hostParameterSpecification (',' hostParameterSpecification)*
+  end
+end
+
+# The OUTPUT of SQL Server, which gives back the rows which INSERT, UPDATE and DELETE change:
+# after the columns of INSERT, after SET of UPDATE, after the table of DELETE. OpenESQL takes
+# them into host variables with INTO, or as a cursor with DECLARE CURSOR (埋め込み SQL 文 of
+# Visual COBOL 11.0, INTO and DECLARE CURSOR format 2).
+def outputClause =
+    OUTPUT outputItem (',' outputItem)*
+
+  where def outputItem =
+      ( (INSERTED | DELETED) '.' '*'
+      | extendedValueExpression [ [AS] (%not (VALUES | SELECT | DEFAULT | WHERE | FROM)) identifier ]
+      )
+  end
+end
+
+# INTO of OpenESQL: the first row which the OUTPUT of an INSERT, UPDATE or DELETE gives back,
+# into host variables (SQL Server only).
+def intoStatement =
+    [ rowsAt ] into ( insertStatement | updateStatement | deleteStatement )
+
+  where def into =
       INTO hostParameterSpecification (',' hostParameterSpecification)*
   end
 end
@@ -696,24 +760,40 @@ def cursorVariable =
 end
 
 def rollbackStatement =
-    ROLLBACK [WORK | TRANSACTION] [RELEASE]
-    [TO SAVEPOINT [identifier]]
+    ROLLBACK [WORK | TRANSACTION | TRAN] [RELEASE]
+    # OpenESQL: TO [SAVEPOINT] name.
+    [TO [SAVEPOINT] [identifier]]
     [unknown: --> eof]
 end
 
+# OpenESQL has six formats (CONNECT of Visual COBOL 11.0): TO, with USER and its password
+# after a dot; the user first, with IDENTIFIED BY or a slash, AT and USING; WITH PROMPT; RESET;
+# DSN; USING a connection string. Each but RESET may ask for what is missing (WITH PROMPT) and
+# give back the connection string (RETURNING).
 def connectStatement =
     CONNECT
-    [ reset: RESET
-    | TO connectionValue [AS connectionName] [USER user] [password]
+    [ reset: RESET [ (%not eof) connectionName ]
+    | DSN connectionValue
+    | USING connectionValue [AS connectionName]
+    | TO (%at (AS | USER)) [AS connectionName] USER [(%not (WITH | RETURNING | eof)) user] [password]
+    | TO connectionValue [AS connectionName] [USER [(%not (WITH | RETURNING | eof)) user]] [password]
+    | (%at (WITH [NO] PROMPT))
     | (user: connectionValue) [AS connectionName] [password]
       [atDatabase] [USING connectionValue]           # [Pro*COBOL E-12, E-13]
       [ALTER AUTHORIZATION connectionValue]
       [IN (SYSDBA | SYSOPER) MODE]
     ]
+    [ prompt ]
+    [ connectReturning ]
     [unknown: --> eof]
 
   where def user     =  connectionValue  end
-  where def password =  (IDENTIFIED BY | USING) connectionValue  end
+  where def password =  ( IDENTIFIED BY | USING | '.' | '/' ) connectionValue  end
+
+  where def prompt =  WITH [NO] PROMPT  end
+
+  # The connection string which ODBC gives back.
+  where def connectReturning =  RETURNING hostParameterSpecification  end
 end
 
 def disconnectStatement =
@@ -739,9 +819,12 @@ def releaseStatement =                               # [IBM DB2 SQL Statements]
 end
 
 def savepointStatement =
-    SAVEPOINT identifier [UNIQUE]
-    [ON ROLLBACK RETAIN CURSORS]
-    [ON ROLLBACK RETAIN LOCKS]
+    ( SAVEPOINT identifier [UNIQUE]
+      [ON ROLLBACK RETAIN CURSORS]
+      [ON ROLLBACK RETAIN LOCKS]
+    # OpenESQL: SAVE TRANSACTION of SQL Server.
+    | SAVE ( TRANSACTION | TRAN ) identifier
+    )
 end
 
 def truncateStatement =
@@ -798,7 +881,7 @@ end
 ## ----------------------------------------------------------------------------
 
 def fetchStatement =
-    [ arrayRows ] FETCH [ SENSITIVE | INSENSITIVE ]
+    [ rowsAt ] FETCH [ SENSITIVE | INSENSITIVE ]
     [fetchOrientation] [rowsetClause] [FROM] ( cursorName | cursorVariable )
     [fetchFor]
     [fetchUsingDescriptor]
@@ -806,7 +889,7 @@ def fetchStatement =
     [unknown: --> eof]
 
   where def fetchOrientation =
-      ( NEXT | PRIOR | FIRST | LAST
+      ( NEXT | PRIOR | PREVIOUS | FIRST | LAST          # PREVIOUS: [OpenESQL FETCH]
       | BEFORE | AFTER
       | CURRENT
       | absolute: ABSOLUTE ( hostParameterSpecification | ['+' | '-'] numericLiteral )
@@ -845,7 +928,7 @@ end
 # (G E-11; the syntax diagram of the 26 guide, img/commit.png). COMMENT and FORCE are
 # alternatives, and RELEASE comes after COMMENT, not after FORCE.
 def commitStatement =
-    COMMIT [WORK | TRANSACTION]
+    COMMIT [WORK | TRANSACTION | TRAN]
     [ RELEASE | HOLD
     | commitComment [RELEASE]
     | commitForce
@@ -867,6 +950,7 @@ def setStatement =
     [ CONNECTION connectionName
     | registerAssignment
     | hostAssignment (',' hostAssignment)*
+    | openEsqlSetting
     ]
     [unknown: --> eof]
 
@@ -878,15 +962,39 @@ def setStatement =
 
   where def hostAssignment =
       hostParameterSpecification '='
-      ( extendedValueExpression [unknown: --> (',' | eof)]
+      ( openEsqlInformation (%at (',' | eof))
+      | extendedValueExpression [unknown: --> (',' | eof)]
       | unknown: --> (',' | eof)
+      )
+  end
+
+  # OpenESQL: the name of the current connection, the kind of its database, or the value of an
+  # option (SET host_variable of Visual COBOL 11.0).
+  where def openEsqlInformation =
+      ( CURRENT CONNECTION
+      | CURRENT DATABASE
+      | OPTION identifier [ ['='] identifier ]
+      )
+  end
+
+  # OpenESQL: how it works with ODBC, from then on (SET AUTOCOMMIT, SET CONCURRENCY, SET
+  # SCROLLOPTION, SET TRANSACTION ISOLATION, SET TRACELEVEL, SET ERRORMAP and SET OPTION of
+  # Visual COBOL 11.0). An option and its value may have = between them.
+  where def openEsqlSetting =
+      ( AUTOCOMMIT ( ON | OFF )
+      | CONCURRENCY ( READONLY | LOCKCC | OPTCCVAL | OPTCC )
+      | SCROLLOPTION ( KEYSET | DYNAMIC | FORWARD | STATIC | FASTFORWARD | FAST FORWARD )
+      | TRANSACTION ISOLATION ( READ UNCOMMITTED | READ COMMITTED | REPEATABLE READ | SERIALIZABLE )
+      | TRACELEVEL ( numericLiteral | OFF | DEFAULT )
+      | ERRORMAP ( stringLiteral | identifier )
+      | OPTION identifier ['='] ( hostParameterSpecification | stringLiteral | numericLiteral | identifier )
       )
   end
 end
 
 # GET DIAGNOSTICS [CONDITION :n] :h = ITEM_NAME, :h = ITEM_NAME ...
 def getDiagnosticsStatement =
-    GET DIAGNOSTICS
+    GET [CURRENT] DIAGNOSTICS                        # [OpenESQL GET DIAGNOSTICS]
     [ CONDITION ( hostParameterName | numericLiteral ) ]
     [ diagnosticsItem (',' diagnosticsItem)* ]
     [unknown: --> eof]
@@ -1170,6 +1278,7 @@ end
 # Pro*COBOL: the host variable can be without its colon (G 10-17), and the text, which "can only
 # be a DELETE, INSERT, or UPDATE statement", without its quotes (G E-32).
 def executeImmediateStatement =
+    [ arrayRows ]                                    # [OpenESQL EXECUTE IMMEDIATE]
     EXECUTE IMMEDIATE
     ( bareHostParameterSpecification (%at eof)
     | extendedValueExpression (%at eof)
@@ -1205,17 +1314,129 @@ end
 
 # Stored procedure call: May be named directly or through a host variable.
 def callStatement =                                  # [IBM DB2 SQL Statements]
+    [ arrayRows ]                                    # [OpenESQL CALL]
+    [ callResult ]
     CALL ( hostParameterSpecification | procedureName )
-    [ '(' [ functionArgument (',' functionArgument)* ] ')' ]
+    [ '(' [ callArgument (',' callArgument)* ] ')' ]
     [ callInto ]
     [unknown: --> eof]
 
   where def procedureName =  tableName  end
 
+  # OpenESQL: the host variable which gets the result of the procedure, `:R = CALL P`.
+  where def callResult =
+      hostParameterSpecification '='
+  end
+
+  # OpenESQL: a parameter may be named, `NAME = :V`, and say which way it goes, `:V OUT`.
+  where def callArgument =
+      [ argumentKeyword '=' ]
+      ( allColumns: '*'
+      | extendedValueExpression
+      | unknown: --> (',' | ')' | eof)
+      )
+      [ AS dataType ]
+      [ argumentMode ]
+      [ unknown: --> (',' | ')' | eof) ]
+
+    where def argumentKeyword =  identifier  end
+    where def argumentMode =  ( INPUT | INOUT | IN | OUTPUT | OUT )  end
+  end
+
   # The host variable which receives the returned value of a function, with its indicator.
   where def callInto =                               # [Pro*COBOL E-9, 6-16]
       INTO hostParameterSpecification
   end
+end
+
+## ############################################################################
+## The statements of OpenESQL, the precompiler of Micro Focus, which the other ones do not
+## have (埋め込み SQL 文 of Visual COBOL 11.0, HRDBRHESQLOE01).
+## ----------------------------------------------------------------------------
+
+# EXECSP: a stored procedure, as CALL, without parentheses; WITH RECOMPILE is ignored.
+def execspStatement =
+    [ arrayRows ]
+    EXECSP [ callResult ] procedureName
+    [ execspArgument (',' execspArgument)* ]
+    [ WITH RECOMPILE ]
+    [unknown: --> eof]
+
+  where def procedureName =  tableName  end
+
+  where def callResult =
+      hostParameterSpecification '='
+  end
+
+  where def execspArgument =
+      [ argumentKeyword '=' ]
+      ( hostParameterSpecification
+      | (%not (WITH RECOMPILE)) extendedValueExpression
+      )
+      [ argumentMode ]
+
+    where def argumentKeyword =  identifier  end
+    where def argumentMode =  ( OUTPUT | OUT )  end
+  end
+end
+
+# BEGIN TRAN: a transaction in AUTOCOMMIT mode; the name is ignored.
+def beginTransactionStatement =
+    BEGIN ( TRANSACTION | TRAN ) [ (%not eof) identifier ]
+end
+
+# QUERY ODBC: the catalog of the data source, as a result set: of the columns, the data types
+# or the tables. The example of the tables has TABLETYPE where the syntax has TYPE.
+def queryOdbcStatement =
+    QUERY ODBC
+    ( ( COLUMNS | COLUMN )
+      [ QUALIFIER catalogValue ] [ OWNER catalogValue ] [ TABLENAME catalogValue ] [ COLUMNNAME catalogValue ]
+    | ( DATATYPES | DATATYPE )
+      [ TYPE ( LONG ( VARBINARY | VARCHAR ) | catalogValue ) ]
+    | ( TABLES | TABLE )
+      [ QUALIFIER catalogValue ] [ OWNER catalogValue ] [ TABLENAME catalogValue ] [ ( TYPE | TABLETYPE ) catalogValue ]
+    )
+
+  where def catalogValue =
+      ( hostParameterSpecification
+      | stringLiteral
+      | (%not (QUALIFIER | OWNER | TABLENAME | COLUMNNAME | TYPE | TABLETYPE)) identifier
+      )
+  end
+end
+
+# GET NEXT RESULT SET: the next result set of a stored procedure, for an open cursor.
+def getNextResultSetStatement =
+    GET NEXT RESULT SET FOR cursorName
+end
+
+# RESET CONNECTION and SYNCPOINT close the cursors which are left open, for the XA switch of
+# Enterprise Server; SYNCPOINT not those WITH HOLD.
+def resetConnectionStatement =
+    RESET CONNECTION
+end
+
+def syncpointStatement =
+    SYNCPOINT
+end
+
+# GET HDBC and GET HENV: the handles of ODBC; GET CONNECTION: the connection object of JDBC.
+def getHandleStatement =
+    GET ( HDBC | HENV | CONNECTION [ (%not INTO) connectionName ] )
+    into
+
+  where def into =
+      INTO hostParameterSpecification
+  end
+end
+
+# BIND CONNECTION and UNBIND CONNECTION: a connection object of JDBC shared with OpenESQL.
+def bindConnectionStatement =
+    BIND CONNECTION [ (%not TO) connectionName ] TO hostParameterSpecification
+end
+
+def unbindConnectionStatement =
+    UNBIND CONNECTION [ (%not eof) connectionName ]
 end
 
 # Db2 result-set processing Asscociate:
@@ -1381,6 +1602,7 @@ def describeStatement =
     # Statement names follow COBOL conventions (AK001A-DYNSQL)
     DESCRIBE
     ( describeOracle
+    | CURSOR cursorName describeInto                 # [OpenESQL DESCRIBE format 2]
     | [ INPUT | OUTPUT ] cobolWord ( describeInto | describeUsing )
     )
     [unknown: --> eof]
@@ -1834,6 +2056,7 @@ def wheneverStatement =                              # [IBM DB2 SQL Statements]
     | ( GO TO | GOTO ) [':'] hostLabel
     | STOP                                           # [Pro*COBOL E-68]
     | DO PERFORM hostLabel
+    | PERFORM hostLabel                              # [OpenESQL WHENEVER]
     | doCall
     )
 
@@ -2370,6 +2593,7 @@ def tableReference =
       | UNION | EXCEPT | MINUS | INTERSECT
       | START WITH | CONNECT BY                       # [Oracle SELECT]
       | OPTIMIZE | QUERYNO                            # [IBM DB2 SQL Statements]
+      | INTO                                         # [OpenESQL SET OPTION]
       )
   end
 end

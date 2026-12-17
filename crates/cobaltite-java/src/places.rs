@@ -23,6 +23,9 @@ impl Translator<'_> {
             return Ok(path.clone());
         }
         let Some(item) = p.item else {
+            if let Some(code) = self.object_register(p) {
+                return Ok(code);
+            }
             if p.name == "RETURN-CODE" {
                 self.uses_return_code = true;
                 return Ok("returnCode".into());
