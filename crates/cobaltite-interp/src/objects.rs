@@ -12,7 +12,7 @@ use std::ops::Range;
 
 use cobaltite_description::screens::Screens;
 use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Passing, Place, Returning, Unit, BASE, ROOT};
-use cobaltite_runtime::{statements, Kind, Repr};
+use cobaltite_runtime::{statements, Kind};
 
 use crate::{Frame, Machine, Problem, Result1};
 
@@ -816,69 +816,21 @@ impl<'a> Machine<'a> {
         Ok(invoke.then)
     }
 
-    /// [MF] What a method of the class library gives back for true or false: 1 or 0 in PIC X
-    /// COMP-5 (17.2.1, 17.6 of "OO Programming with Object COBOL"), in an unsigned binary item of one byte.
+    /// [MF] True or false, see `give_boolean` of the class library in cobaltite-runtime.
     fn give_boolean(&mut self, method: &str, invoke: &Invoke, value: bool, picture: &str) -> Result1<()> {
-        let is_binary = |n: &cobaltite_runtime::Number| {
-            n.scale == 0 && !n.signed && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. })
-        };
-        match &invoke.returning {
-            Returning::Item(to) if to.size == 1 && matches!(&*to.kind, Kind::Number(n) if is_binary(n)) => {
-                let range = self.range(to)?;
-                self.memory[range].copy_from_slice(&[value as u8]);
-                Ok(())
-            }
-            Returning::Item(to) => wrong(format!("the method {method:?} gives back {picture}, but {} is not described so", to.name)),
-            Returning::Nothing => wrong(format!("the method {method:?} gives back {picture}, but INVOKE has no RETURNING")),
-        }
+        Call { m: self, invoke }.give_boolean(method, value, picture)
     }
 
-    /// [MF] What a method of the class library gives back, an object or null, into the object
-    /// reference after RETURNING.
+    /// [MF] An object reference, see `give_object` of the class library in cobaltite-runtime.
     fn give_object(&mut self, method: &str, invoke: &Invoke, object: Option<usize>) -> Result1<()> {
-        match &invoke.returning {
-            Returning::Item(to) if matches!(&*to.kind, Kind::Object) => {
-                let range = self.range(to)?;
-                self.put_object(range, object);
-                Ok(())
-            }
-            Returning::Item(to) => wrong(format!("the method {method:?} gives back an object reference, but {} is not one", to.name)),
-            Returning::Nothing => wrong(format!("the method {method:?} gives back an object reference, but INVOKE has no RETURNING")),
-        }
+        Call { m: self, invoke }.give_object(method, object)
     }
 }
 
 impl<'a> Machine<'a> {
-    /// [MF] A message to the class CharacterArray or ByteArray, see `to_texts` of the class library
-    /// in cobaltite-runtime.
-    fn to_texts(&mut self, text: Text, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_texts(&mut Call { m: self, invoke }, text, arguments, name)?;
-        Ok(invoke.then)
-    }
-
-    /// [MF] A size of the class library, PIC S9(9) COMP-5, which the method reads from the
-    /// argument as it is there.
-    fn size_in(&self, method: &str, place: &Place) -> Result1<usize> {
-        let is_it = place.size == 4 && matches!(&*place.kind, Kind::Number(n) if n.scale == 0 && is_little(n) == Some(true));
-        if !is_it {
-            return wrong(format!("the method {method:?} takes a size in PIC S9(9) COMP-5, but {} is not described so", place.name));
-        }
-        let size = self.integer(place)?;
-        usize::try_from(size).map_err(|_| Problem::Text(format!("the method {method:?} takes a size, but {} is {size}", place.name)))
-    }
-
-    /// [MF] What a method of the class library gives back in PIC S9(9) COMP-5.
+    /// [MF] PIC S9(9) COMP-5, see `give_integer` of the class library in cobaltite-runtime.
     fn give_integer(&mut self, method: &str, invoke: &Invoke, value: i32) -> Result1<()> {
-        match &invoke.returning {
-            Returning::Item(to) if to.size == 4 && matches!(&*to.kind, Kind::Number(n) if n.scale == 0 && n.signed && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. })) => {
-                let is_little = matches!(&*to.kind, Kind::Number(n) if is_little(n) == Some(true));
-                let range = self.range(to)?;
-                self.memory[range].copy_from_slice(&if is_little { value.to_le_bytes() } else { value.to_be_bytes() });
-                Ok(())
-            }
-            Returning::Item(to) => wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but {} is not described so", to.name)),
-            Returning::Nothing => wrong(format!("the method {method:?} gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING")),
-        }
+        Call { m: self, invoke }.give_integer(method, value)
     }
 
     /// [MF] The bytes of a data item which a method of the class library reads.
@@ -886,16 +838,9 @@ impl<'a> Machine<'a> {
         Ok(self.memory[self.range(place)?].to_vec())
     }
 
-    /// [MF] Characters which a method of the class library puts at the start of the data item
-    /// after RETURNING, which has to be long enough for them.
+    /// [MF] Characters, see `give_bytes` of the class library in cobaltite-runtime.
     fn give_bytes(&mut self, method: &str, invoke: &Invoke, bytes: &[u8]) -> Result1<()> {
-        let Returning::Item(to) = &invoke.returning else { return wrong(format!("the method {method:?} gives back the characters, but INVOKE has no RETURNING")) };
-        let range = self.range(to)?;
-        if range.len() < bytes.len() {
-            return wrong(format!("{method:?} puts {} characters into {}, which has {}, so it would write over what is after it", bytes.len(), to.name, range.len()));
-        }
-        self.memory[range.start..range.start + bytes.len()].copy_from_slice(bytes);
-        Ok(())
+        Call { m: self, invoke }.give_bytes(method, bytes)
     }
 
     /// [MF] The characters of the CharacterArray which an argument refers to.
@@ -907,13 +852,6 @@ impl<'a> Machine<'a> {
     /// `string_of` of the class library in cobaltite-runtime.
     fn string_of(&self, method: &str, text: Text, argument: &Argument) -> Result1<Vec<u8>> {
         string_of(self, method, text, argument)
-    }
-
-    /// [MF] A message to a CharacterArray or ByteArray, see `to_character_array` of the class
-    /// library in cobaltite-runtime.
-    fn to_character_array(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_character_array(&mut Call { m: self, invoke }, object, arguments, name)?;
-        Ok(invoke.then)
     }
 }
 
@@ -970,113 +908,46 @@ impl<'a> Machine<'a> {
     pub(crate) fn set_class(&mut self, to: &Place, class: &str) -> Result1<()> {
         let object = match self.class(class) {
             Some(c) => self.class_object(c)?,
-            None => {
-                let Some(library) = library_class(class) else {
-                    return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only {LIBRARY_CLASSES} are"));
-                };
-                let is_it = |o: &Instance| matches!((&o.library, &library), (Some(Library::Class(c)), Library::Class(d)) if c == d) || matches!((&o.library, &library), (Some(Library::Intrinsic(s)), Library::Intrinsic(t)) if s == t && o.is_class);
-                match self.objects.iter().position(is_it) {
-                    Some(o) => o,
-                    None => {
-                        self.objects.push(Instance { class: None, data: Vec::new(), is_class: true, is_gone: false, library: Some(library) });
-                        self.objects.len() - 1
-                    }
-                }
-            }
+            None => class_object(self, class)?,
         };
         let range = self.range(to)?;
         self.put_object(range, Some(object));
         Ok(())
     }
 
-    /// [MF] A message to a class of the class library, by its name or its class object.
+    /// [MF] A message to a class of the class library, see `to_library_class` of the class
+    /// library in cobaltite-runtime.
     fn to_library_class(&mut self, class: &str, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        match class {
-            CHARACTER_ARRAY => self.to_texts(Text::CharacterArray, invoke, arguments, name),
-            BYTE_ARRAY => self.to_texts(Text::ByteArray, invoke, arguments, name),
-            DICTIONARY | IDENTITY_DICTIONARY => self.to_dictionaries(class == IDENTITY_DICTIONARY, invoke, arguments, name),
-            VALUE_SET | IDENTITY_SET => self.to_sets(class == IDENTITY_SET, invoke, arguments, name),
-            BAG => self.to_bags(invoke, arguments, name),
-            ARRAY => self.to_sequences(ARRAY, invoke, arguments, name),
-            ORDERED => self.to_sequences(ORDERED, invoke, arguments, name),
-            SORTED => self.to_sequences(SORTED, invoke, arguments, name),
-            ASSOCIATION => self.to_associations(invoke, arguments, name),
-            CALLBACK | ENTRY_CALLBACK => self.to_callbacks(class == CALLBACK, invoke, arguments, name),
-            EXCEPTION_MANAGER => self.to_exception_manager(invoke, arguments, name),
-            _ => match library_class(class) {
-                Some(Library::Intrinsic(t)) => self.to_intrinsic_class(t, invoke, arguments, name),
-                _ => wrong(format!("there is no class {class:?} in this run: of the class library only Base, Behavior, {LIBRARY_CLASSES} are executed")),
-            },
-        }
+        let left = to_library_class(&mut Call { m: self, invoke }, class, arguments, name)?;
+        self.to_left(left, None, invoke, arguments, name)
     }
 
-    /// [MF] A message to an object of the class library.
+    /// [MF] A message to an object of the class library, see `to_library` of the class library
+    /// in cobaltite-runtime.
     fn to_library(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        match self.objects[object].library.as_ref().expect("it is one of the class library") {
-            Library::Characters(..) => self.to_character_array(object, invoke, arguments, name),
-            Library::Class(c) => self.to_library_class(c, invoke, arguments, name),
-            Library::Intrinsic(t) => {
-                let t = *t;
-                self.to_intrinsic_class(t, invoke, arguments, name)
-            }
-            Library::Association { .. } => wrong(format!(
-                "not supported: the method {name:?} of a clone of Association: of it only the class object is executed, as the template of a Dictionary"
-            )),
-            Library::Value(..) => unreachable!("the elements of collections of values are given back as data"),
-            Library::Dictionary { .. } => self.to_dictionary(object, invoke, arguments, name),
-            Library::Set { .. } => self.to_set(object, invoke, arguments, name),
-            Library::Bag { .. } => self.to_bag(object, invoke, arguments, name),
-            Library::Array { .. } => self.to_array(object, invoke, arguments, name),
-            Library::Ordered { sorted: Some(_), .. } => self.to_sorted(object, invoke, arguments, name),
-            Library::Ordered { sorted: None, .. } => self.to_ordered(object, invoke, arguments, name),
-            Library::Callback { .. } | Library::EntryCallback { .. } => self.to_callback(object, invoke, arguments, name),
+        let left = to_library(&mut Call { m: self, invoke }, object, arguments, name)?;
+        self.to_left(left, Some(object), invoke, arguments, name)
+    }
+
+    /// [MF] What the class library leaves to the interpreter: methods which execute methods
+    /// written in COBOL.
+    fn to_left(&mut self, left: Option<Left>, object: Option<usize>, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        match (left, object) {
+            (None, _) => Ok(invoke.then),
+            (Some(Left::Callbacks { is_callback }), _) => self.to_callbacks(is_callback, invoke, arguments, name),
+            (Some(Left::ExceptionManager), _) => self.to_exception_manager(invoke, arguments, name),
+            (Some(Left::Sorted), Some(o)) => self.to_sorted(o, invoke, arguments, name),
+            (Some(Left::Callback), Some(o)) => self.to_callback(o, invoke, arguments, name),
+            (Some(_), None) => unreachable!("a class of the class library leaves only \"new\" of Callback and the ExceptionManager"),
         }
     }
 
-    /// [MF] An index in PIC S9(9) COMP-5.
-    fn index_in(&self, method: &str, place: &Place) -> Result1<i128> {
-        let is_it = place.size == 4 && matches!(&*place.kind, Kind::Number(n) if n.scale == 0 && is_little(n) == Some(true));
-        if !is_it {
-            return wrong(format!("the method {method:?} takes an index in PIC S9(9) COMP-5, but {} is not described so", place.name));
-        }
-        self.integer(place)
-    }
 
-    /// [MF] A message to Dictionary and IdentityDictionary, see `to_dictionaries` of the class library in cobaltite-runtime.
-    fn to_dictionaries(&mut self, identity: bool, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_dictionaries(&mut Call { m: self, invoke }, identity, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to a Dictionary, see `to_dictionary` of the class library in cobaltite-runtime.
-    fn to_dictionary(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_dictionary(&mut Call { m: self, invoke }, object, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to Bag, see `to_bags` of the class library in cobaltite-runtime.
-    fn to_bags(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_bags(&mut Call { m: self, invoke }, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to a Bag, see `to_bag` of the class library in cobaltite-runtime.
-    fn to_bag(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_bag(&mut Call { m: self, invoke }, object, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to Array, OrderedCollection and SortedCollection, see `to_sequences` of the class library in cobaltite-runtime.
-    fn to_sequences(&mut self, class: &'static str, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_sequences(&mut Call { m: self, invoke }, class, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to an Array, see `to_array` of the class library in cobaltite-runtime.
-    fn to_array(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_array(&mut Call { m: self, invoke }, object, arguments, name)?;
-        Ok(invoke.then)
-    }
 
     /// [MF] A message to an OrderedCollection, see `to_ordered` of the class library in cobaltite-runtime.
     fn to_ordered(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
@@ -1084,29 +955,9 @@ impl<'a> Machine<'a> {
         Ok(invoke.then)
     }
 
-    /// [MF] A message to ValueSet and IdentitySet, see `to_sets` of the class library in cobaltite-runtime.
-    fn to_sets(&mut self, identity: bool, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_sets(&mut Call { m: self, invoke }, identity, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to a ValueSet or an IdentitySet, see `to_set` of the class library in cobaltite-runtime.
-    fn to_set(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_set(&mut Call { m: self, invoke }, object, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to a class of intrinsic data, see `to_intrinsic_class` of the class library in cobaltite-runtime.
-    fn to_intrinsic_class(&mut self, template: Template, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_intrinsic_class(&mut Call { m: self, invoke }, template, arguments, name)?;
-        Ok(invoke.then)
-    }
 
-    /// [MF] A message to Association, see `to_associations` of the class library in cobaltite-runtime.
-    fn to_associations(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        to_associations(&mut Call { m: self, invoke }, arguments, name)?;
-        Ok(invoke.then)
-    }
 }
 
 impl<'a> Machine<'a> {
@@ -1570,8 +1421,8 @@ impl<'a> Objects for Machine<'a> {
         argument.place.name.clone()
     }
 
-    fn is_object(&self, argument: &Argument) -> bool {
-        matches!(&*argument.place.kind, Kind::Object)
+    fn shape(&self, argument: &Argument) -> u32 {
+        shape_of(&argument.place.kind)
     }
 
     fn bytes_of(&self, argument: &Argument) -> Result1<Vec<u8>> {
@@ -1582,20 +1433,20 @@ impl<'a> Objects for Machine<'a> {
         Machine::object_in(self, &argument.place)
     }
 
-    fn size_in(&self, method: &str, argument: &Argument) -> Result1<usize> {
-        Machine::size_in(self, method, &argument.place)
-    }
-
-    fn index_in(&self, method: &str, argument: &Argument) -> Result1<i128> {
-        Machine::index_in(self, method, &argument.place)
-    }
-
     fn library(&self, object: usize) -> Option<&Library> {
         self.objects[object].library.as_ref()
     }
 
     fn is_gone(&self, object: usize) -> bool {
         self.objects[object].is_gone
+    }
+
+    fn is_class(&self, object: usize) -> bool {
+        self.objects[object].is_class
+    }
+
+    fn count(&self) -> usize {
+        self.objects.len()
     }
 
     fn own_method(&self, object: usize, name: &str) -> Result1<Option<String>> {
@@ -1613,12 +1464,12 @@ impl<'a> Objects for Machine<'a> {
 }
 
 /// [MF] An INVOKE of a method of the class library in cobaltite-runtime.
-struct Call<'m, 'a> {
+struct Call<'m, 'a, 'i> {
     m: &'m mut Machine<'a>,
-    invoke: &'a Invoke,
+    invoke: &'i Invoke,
 }
 
-impl Objects for Call<'_, '_> {
+impl Objects for Call<'_, '_, '_> {
     type Arg = Argument;
     type Error = Problem;
 
@@ -1626,8 +1477,8 @@ impl Objects for Call<'_, '_> {
         Objects::name_of(&*self.m, argument)
     }
 
-    fn is_object(&self, argument: &Argument) -> bool {
-        Objects::is_object(&*self.m, argument)
+    fn shape(&self, argument: &Argument) -> u32 {
+        Objects::shape(&*self.m, argument)
     }
 
     fn bytes_of(&self, argument: &Argument) -> Result1<Vec<u8>> {
@@ -1638,20 +1489,20 @@ impl Objects for Call<'_, '_> {
         Objects::object_in(&*self.m, argument)
     }
 
-    fn size_in(&self, method: &str, argument: &Argument) -> Result1<usize> {
-        Objects::size_in(&*self.m, method, argument)
-    }
-
-    fn index_in(&self, method: &str, argument: &Argument) -> Result1<i128> {
-        Objects::index_in(&*self.m, method, argument)
-    }
-
     fn library(&self, object: usize) -> Option<&Library> {
         Objects::library(&*self.m, object)
     }
 
     fn is_gone(&self, object: usize) -> bool {
         Objects::is_gone(&*self.m, object)
+    }
+
+    fn is_class(&self, object: usize) -> bool {
+        Objects::is_class(&*self.m, object)
+    }
+
+    fn count(&self) -> usize {
+        Objects::count(&*self.m)
     }
 
     fn own_method(&self, object: usize, name: &str) -> Result1<Option<String>> {
@@ -1663,67 +1514,63 @@ impl Objects for Call<'_, '_> {
     }
 }
 
-impl Host for Call<'_, '_> {
-    fn returning(&self) -> Option<(String, usize, bool)> {
+impl Make for Machine<'_> {
+    fn set_library(&mut self, object: usize, library: Library) {
+        self.objects[object].library = Some(library);
+    }
+
+    fn finalize(&mut self, object: usize) {
+        self.objects[object].is_gone = true;
+    }
+
+    fn new_library(&mut self, library: Library, is_class: bool) -> usize {
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class, is_gone: false, library: Some(library) });
+        self.objects.len() - 1
+    }
+
+    fn forget(&mut self, element: usize) {
+        if element + 1 == self.objects.len() && matches!(self.objects[element].library, Some(Library::Value(..))) {
+            self.objects.pop();
+        }
+    }
+}
+
+impl Make for Call<'_, '_, '_> {
+    fn set_library(&mut self, object: usize, library: Library) {
+        Make::set_library(&mut *self.m, object, library)
+    }
+
+    fn finalize(&mut self, object: usize) {
+        Make::finalize(&mut *self.m, object)
+    }
+
+    fn new_library(&mut self, library: Library, is_class: bool) -> usize {
+        Make::new_library(&mut *self.m, library, is_class)
+    }
+
+    fn forget(&mut self, element: usize) {
+        Make::forget(&mut *self.m, element)
+    }
+}
+
+impl Host for Call<'_, '_, '_> {
+    fn returning(&self) -> Option<Given> {
         match &self.invoke.returning {
-            Returning::Item(to) => Some((to.name.clone(), to.size, matches!(&*to.kind, Kind::Object))),
+            Returning::Item(to) => Some(Given { name: to.name.clone(), size: to.size, shape: shape_of(&to.kind) }),
             Returning::Nothing => None,
         }
     }
 
-    fn give_boolean(&mut self, method: &str, value: bool, picture: &str) -> Result1<()> {
-        self.m.give_boolean(method, self.invoke, value, picture)
+    fn put_returning(&mut self, bytes: &[u8]) -> Result1<()> {
+        let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
+        let range = self.m.range(to)?;
+        self.m.memory[range.start..range.start + bytes.len()].copy_from_slice(bytes);
+        Ok(())
     }
 
-    fn give_integer(&mut self, method: &str, value: i32) -> Result1<()> {
-        self.m.give_integer(method, self.invoke, value)
-    }
-
-    fn give_bytes(&mut self, method: &str, bytes: &[u8]) -> Result1<()> {
-        self.m.give_bytes(method, self.invoke, bytes)
-    }
-
-    fn give_object(&mut self, method: &str, object: Option<usize>) -> Result1<()> {
-        self.m.give_object(method, self.invoke, object)
-    }
-
-    fn give_null_parameter(&mut self, method: &str) -> Result1<()> {
-        match &self.invoke.returning {
-            Returning::Item(to) if to.size == 4 && matches!(&*to.kind, Kind::Number(n) if n.scale == 0 && is_little(n).is_some()) => {
-                let range = self.m.range(to)?;
-                self.m.memory[range].fill(0);
-                Ok(())
-            }
-            Returning::Item(to) => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but {} is not described so", to.name)),
-            Returning::Nothing => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING")),
-        }
-    }
-
-    fn give_null_address(&mut self, method: &str) -> Result1<()> {
-        match &self.invoke.returning {
-            Returning::Item(to) if matches!(&*to.kind, Kind::Pointer(_)) => self.m.put_address(to, 0),
-            Returning::Item(to) => wrong(format!("the method {method:?} gives back a POINTER, but {} is not one", to.name)),
-            Returning::Nothing => wrong(format!("the method {method:?} gives back a POINTER, but INVOKE has no RETURNING")),
-        }
-    }
-
-    fn set_library(&mut self, object: usize, library: Library) {
-        self.m.objects[object].library = Some(library);
-    }
-
-    fn finalize(&mut self, object: usize) {
-        self.m.objects[object].is_gone = true;
-    }
-
-    fn new_library(&mut self, library: Library, is_class: bool) -> usize {
-        self.m.objects.push(Instance { class: None, data: Vec::new(), is_class, is_gone: false, library: Some(library) });
-        self.m.objects.len() - 1
-    }
-
-    fn forget(&mut self, element: usize) {
-        if element + 1 == self.m.objects.len() && matches!(self.m.objects[element].library, Some(Library::Value(..))) {
-            self.m.objects.pop();
-        }
+    fn put_null_address(&mut self) -> Result1<()> {
+        let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
+        self.m.put_address(to, 0)
     }
 
     fn write_out(&mut self, characters: &[u8]) -> Result1<()> {
