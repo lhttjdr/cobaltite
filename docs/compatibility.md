@@ -972,15 +972,29 @@ These are refused, as it is not known what the compiler does:
   not declared. These are given to the processing procedure.
 - The XML syntax of Micro Focus: `ORGANIZATION IS XML`, `XD`, `IDENTIFIED BY`, `IS ATTRIBUTE`, `COUNT IN`,
   `NAMESPACE`, `PROCESSING-INSTRUCTION`, and `OPEN`, `READ`, `WRITE`, `REWRITE`, `DELETE`, `START` and `CLOSE`
-  of such files. It is parsed, but its programs are refused. Its pages (HRLHLHXMLS01 to HRLHLHXMLS17 and the
-  guide of the XML syntax extensions, in Visual COBOL and Enterprise Developer 3.0 to 11.0) give the syntax,
-  the status codes and two examples which read. They do not tell how a value becomes the text of an element or
-  attribute: spaces, numbers, signs, characters such as `<` and `&`. Nor do they tell what `READ` leaves in items
-  without an element, what is cut off, which declaration and new lines are written (`LINE ADVANCING`), or the
-  encoding. The status of a `WRITE` is the size of what is written, so all of that would have to be exact.
-  `CHECK VALIDITY` needs schemas, and the streams can be URLs, pipes and CGI. The pages on accessing the
-  records and on the preprocessor `PREXML` are not among those we have. Net Express, Server Express and Object
-  COBOL 4.1 do not have the syntax.
+  of such files. It is parsed, but its programs are refused. Its pages (HRLHLHXMLS01 to HRLHLHXMLS17, the
+  guide of the XML syntax extensions with BKDIDIXMLOS002 and BKDIDIXMLES002 to 009, in Visual COBOL and
+  Enterprise Developer 3.0 to 11.0) give the syntax, the status codes and examples. It needs the preprocessor:
+  `$SET PREPROCESS(PREXML) ENDP` (BKDIDIXMLOS002, BKDIDIXMLEIDBC, HRLHLHXMLS16), and an `XD` has no `TYPEDEF`,
+  `EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004); neither is checked yet. The examples show
+  `"Alpha value"` of a PIC X(80) item written without its trailing spaces, 1235 of PIC 9(18) without its leading
+  zeros (BKDIDIXMLOS002) and `<my_tag>data<?somepi?>data</my_tag>` (BKDIDIXMLES006). They do not tell signs,
+  decimal points, characters such as `<` and `&`, what `READ` leaves in items without an element, what is cut
+  off, which declaration and new lines are written (`LINE ADVANCING`), or the encoding. The status of a `WRITE`
+  is the size of what is written, so all of that would have to be exact. `CHECK VALIDITY` needs schemas, and
+  the streams can be URLs, pipes and CGI. Net Express, Server Express and Object COBOL 4.1 do not have the
+  syntax.
+- XML Extensions (the book "XML Extensions" of Visual COBOL 11.0, GUID-94C902E2, the same as in RM/COBOL and
+  ACUCOBOL-GT): `XML INITIALIZE`, `XML EXPORT FILE`, `XML IMPORT TEXT`, `XML TRANSFORM FILE` and the other
+  statements are no syntax of the compiler. The copybook `lixmlall.cpy`, copied into the WORKING-STORAGE, turns
+  them by `REPLACE` into calls of the library xmlif (GUID-A1EA9089, GUID-5C5BE432; "source text replacement" in
+  the RM/COBOL XML Extensions User's Guide 12.20, `reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`).
+  Neither book gives the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or the entry points of xmlif,
+  and the documents they read and write follow model files which the directive XMLGEN makes in a form which is
+  not told (GUID-8813ACAB, GUID-F39B1215). So a program with them stops at the copybook, which is not found.
+  Searched on 2026-12-17: the local manuals, the web ("lixmlrpl.cpy" "XML EXPORT FILE" REPLACE CALL; PREXML
+  numeric data trailing spaces), the page "COPY Files Simplify Coding" of extend ACUCOBOL-GT 9.2.5 (refused to
+  programs) and the RM/COBOL guide.
 - For GnuCOBOL: items in `COMP` and `COMP-3` as attributes, of which cobc writes the bytes as they are,
   `COMP-1` and `COMP-2`, and numbers which are not valid. Also `SUPPRESS` with
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on

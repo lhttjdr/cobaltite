@@ -425,6 +425,11 @@ the edge of a window, `HIGHLIGHT`, `LOWLIGHT` and the colours of a window (wheth
 it), `WITH COLOR`, and AUTOCLOSE. Also to check when the source is read: the statements and `EXIT PROGRAM` each alone
 on a line, the fixed format, no `COPY REPLACING` or `REPLACE`, and ANS85 (BKUIUIWNSYS004).
 
+The XML syntax of Micro Focus needs `PREPROCESS(PREXML)` (BKDIDIXMLOS002, HRLHLHXMLS16), and an `XD` has no `TYPEDEF`,
+`EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004): to check, with a mark as `WINDOW1` has. XML
+Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
+manual which tells what its statements do as syntax; see compatibility.md for what was searched.
+
 ## Execute more of COBOL
 
 **Micro Focus comes first.** What is still not known of how it executes programs, after all the manuals here were
