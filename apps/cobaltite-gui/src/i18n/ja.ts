@@ -105,7 +105,7 @@ export const ja: Messages = {
     skippedIn: (words, files) => `${files} ファイル、${words} 語`,
     missingTitle: "見つからないコピー句",
     missingHint: "cobaltite.toml に記載されたどのフォルダーにもありません",
-    missingSql: "SQLCA などは内蔵されています。プロジェクト設定で SQL プリコンパイラー（Oracle、Db2 または HiRDB）を選んでください。",
+    missingSql: "SQLCA などは内蔵されています。プロジェクト設定で SQL プリコンパイラー（Oracle、Db2、HiRDB または OpenESQL）を選んでください。",
     editFolders: "コピー句フォルダーを編集",
   },
 

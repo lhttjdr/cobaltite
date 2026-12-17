@@ -401,6 +401,35 @@ sqlwarn = [2]          # 组函数忽略了 NULL
 
 只影响列表、消息或运行速度的选项（如 HOLD_CURSOR）不起作用；其他选项会被拒绝，手册不允许同时出现的取值也会被拒绝。源代码中的 `EXEC ORACLE OPTION` 只能写 ORACA 和那些不起作用的选项，因为手册规定上表中的其他选项只能来自命令行或配置文件。MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
 
+### OpenESQL
+
+设置 `sql = "openesql"`（`--sql openesql`）后，Micro Focus 的预编译器 OpenESQL 的语句也会执行。它们的答案与上表相同：
+
+| 语句 | 需要的内容 |
+| --- | --- |
+| `BEGIN TRAN`、`SYNCPOINT`、`RESET CONNECTION`、`BIND CONNECTION`、`SET AUTOCOMMIT OFF`、`SET SCROLLOPTION` 及其他设置 | `sqlcode`，或 `other-sql` 所说的值 |
+| `SET :H = CURRENT CONNECTION`、`GET HDBC INTO :H`、`CONNECT ... RETURNING :H`、`INTO :H DELETE ... OUTPUT ...` | 只有一行的 `rows` |
+| `:R = CALL P(...)` | 与 `CALL ... INTO` 相同：只有一行的 `rows`，以及其参数的 `sets` |
+| `EXECSP P :A OUTPUT` | 与 `CALL` 相同：`sqlcode` 和 `sets` |
+| `CALL`、`EXECSP`、`QUERY ODBC` 或 `INSERT ... OUTPUT` 的游标的 `OPEN` | `rows`，`statement` 写该语句 |
+
+```toml
+[[sql]]
+statement = ":RC = CALL GETDEPT(:EMP IN, :DEPT OUT)"
+rows = [[0]]
+sets = { DEPT = "SALES" }
+```
+
+`OPEN` 的行就是各 `FETCH` 语句得到的行，对 `KEYSET` 或 `DYNAMIC` 游标也是如此，尽管这类游标会显示打开期间行中的改动。OpenESQL 与 Db2 不同之处：
+
+- `WHENEVER SQLWARNING` 对应 SQLCODE +1；100 以外的其他正值不属于任何条件。
+- 答案中有多行的 `SELECT ... INTO` 保留第一行，并给出 SQLCODE +1、`SQLSTATE` `21000` 和 `SQLWARN4`，除非答案写了 `sqlcode`。
+- `FETCH` 把它取到的行数放入 `SQLERRD(3)`，使用 `FOR :N` 和表时也是如此。
+- `SQLERRD(1)` 和 `SQLERRD(2)` 是服务器错误的编号和严重程度。查看它们的程序会被拒绝，因为描述不提供它们。
+- `sqlwarn` 可以设置 `SQLWARN2` 到 `SQLWARN4`，与 Pro*COBOL 相同。
+
+仍然拒绝的内容见 [compatibility.md](compatibility.md#预编译器)。
+
 ## 查找动态 SQL
 
 桌面应用程序在 **Data** 下的 **Execute to find SQL…** 中做同样的事，并在其图中显示表。鼠标指针停在通往这样找到的表的连线上时，会显示输入、找到它所依据的每条语句的文本（未知的部分写作 `…`），以及它是否只是从已知部分找到的。API 中它们是 `DataTransfer` 的 `inputs`、`texts` 和 `partial`。在命令行上，`cobaltite sql --input a.toml --input b.toml PROG.cbl` 为每个描述执行一次程序，并打印程序拼出的语句及其表：

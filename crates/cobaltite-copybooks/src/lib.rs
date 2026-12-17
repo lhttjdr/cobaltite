@@ -20,6 +20,8 @@ pub enum Precompiler {
     Db2,
     /// That of Hitachi HiRDB.
     HiRdb,
+    /// OpenESQL of Micro Focus.
+    OpenEsql,
 }
 
 /// Dialog System of Micro Focus has two copybooks with the same name.
@@ -56,6 +58,9 @@ const HIRDB: &[(&str, &str)] = &[
     ("SQLCSNA.cpy", include_str!("../builtin/hirdb/SQLCSNA.cpy")),
     ("SQLCSNA64.cpy", include_str!("../builtin/hirdb/SQLCSNA64.cpy")),
 ];
+
+/// OpenESQL brings only its SQLCA here; its SQLDA is not executed.
+const OPEN_ESQL: &[(&str, &str)] = &[("SQLCA.cpy", include_str!("../builtin/openesql/SQLCA.cpy"))];
 
 const CICS: &[(&str, &str)] = &[
     ("DFHAID.cpy", include_str!("../builtin/cics/DFHAID.cpy")),
@@ -136,6 +141,7 @@ pub fn folders(sql: Option<Precompiler>, dialog: DialogSystem) -> Vec<PathBuf> {
         Some(Precompiler::Oracle) => add("oracle", ORACLE),
         Some(Precompiler::Db2) => add("db2", DB2),
         Some(Precompiler::HiRdb) => add("hirdb", HIRDB),
+        Some(Precompiler::OpenEsql) => add("openesql", OPEN_ESQL),
     }
     // No setting for these: names with DFH are reserved for CICS.
     add("cics", CICS);
@@ -254,7 +260,7 @@ mod tests {
 
     #[test]
     fn fits_every_source_format() {
-        for (name, text) in ORACLE.iter().chain(DB2).chain(HIRDB).chain(CICS).chain(XOPEN).chain(MQ).chain(LE).chain(DIALOG).chain(DIALOG_CHARACTER) {
+        for (name, text) in ORACLE.iter().chain(DB2).chain(HIRDB).chain(OPEN_ESQL).chain(CICS).chain(XOPEN).chain(MQ).chain(LE).chain(DIALOG).chain(DIALOG_CHARACTER) {
             assert!(text.lines().all(|l| l.len() <= 72 && l.is_ascii() && l.starts_with("      ")), "{name}");
         }
     }

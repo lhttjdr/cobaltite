@@ -66,6 +66,8 @@ pub struct Options {
     /// Whether the SQL is for Pro*COBOL, which takes some host variables
     /// without a colon.
     pub pro_cobol: bool,
+    /// Whether the SQL is for OpenESQL of Micro Focus.
+    pub open_esql: bool,
     /// The options of its precompiler, if it is for Pro*COBOL.
     pub oracle: cobaltite_rules::oracle::OracleOptions,
     /// Items without a VALUE clause have a value from the start, as with
@@ -87,7 +89,7 @@ impl Default for Options {
 
 impl Options {
     pub fn of(dialect: Dialect) -> Options {
-        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default() }
+        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default() }
     }
 }
 
@@ -104,6 +106,8 @@ pub struct Model {
     pub sqlca: AddedSqlca,
     /// Its SQL is for Pro*COBOL, of Oracle.
     pub pro_cobol: bool,
+    /// Its SQL is for OpenESQL of Micro Focus.
+    pub open_esql: bool,
     /// The options of the precompiler of Pro*COBOL.
     pub oracle: cobaltite_rules::oracle::OracleOptions,
 }
@@ -650,6 +654,7 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
 fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     let mut model = Model::default();
     model.pro_cobol = options.pro_cobol;
+    model.open_esql = options.open_esql;
     model.oracle = options.oracle;
     build::programs(tree, &mut model, &options.rules, &options.directives);
     if options.pro_cobol {

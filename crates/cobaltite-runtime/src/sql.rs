@@ -37,6 +37,10 @@ pub struct Sql<P> {
     /// For Pro*COBOL: the options of its precompiler, which tell what it does where Db2 does
     /// something else (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
+    /// For OpenESQL of Micro Focus, which has its own outcomes of WHENEVER (HRDBRHESQL12 of
+    /// Visual COBOL 11.0).
+    #[serde(default)]
+    pub open_esql: bool,
     /// For Pro*COBOL with DYNAMIC=ANSI: DESCRIBE INPUT | OUTPUT ... USING DESCRIPTOR, and
     /// whether it is INPUT.
     pub describes_ansi: Option<(AnsiDescriptor<P>, bool)>,
@@ -673,6 +677,7 @@ impl<P> Sql<P> {
             step: self.step,
             at: self.at.as_ref().map(|t| t.map(f)),
             oracle: self.oracle,
+            open_esql: self.open_esql,
             describes_ansi: self.describes_ansi.as_ref().map(|(d, is_input)| (d.map(f), *is_input)),
             using_ansi: self.using_ansi.as_ref().map(|d| d.map(f)),
             into_ansi: self.into_ansi.as_ref().map(|d| d.map(f)),

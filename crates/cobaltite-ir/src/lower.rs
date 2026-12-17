@@ -44,6 +44,8 @@ pub(crate) struct Lowerer<'a> {
     pub program: &'a sem::Program,
     /// The options of the precompiler, if the SQL is for Pro*COBOL.
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
+    /// Whether the SQL is for OpenESQL of Micro Focus.
+    pub open_esql: bool,
     pub id: sem::ProgramId,
     /// The names of all programs of the source.
     pub programs_named: Vec<&'a str>,
@@ -279,6 +281,7 @@ fn program<'a>(
     let l = lowerer.insert(Lowerer {
         program: p,
         oracle: model.pro_cobol.then_some(model.oracle),
+        open_esql: model.open_esql,
         id,
         programs_named: model.programs.iter().map(|q| q.name.as_str()).collect(),
         nested_named: model.programs.iter().filter(|q| q.parent.is_some()).map(|q| q.name.as_str()).collect(),

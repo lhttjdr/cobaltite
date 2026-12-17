@@ -173,11 +173,12 @@ taken here unless `--precompiler-option COMMON_PARSER=YES` is given, which refus
 a host table without indicators which gets a text too long is refused, as the guide of 8.0.5 has ORA-01406
 for it (10-6).
 
-OpenESQL, the precompiler of Micro Focus, cannot be chosen: its SQL is parsed, whatever `--sql` says.
+OpenESQL, the precompiler of Micro Focus, is chosen with `sql = "openesql"` (`--sql openesql`); its SQL is
+parsed whatever `--sql` says.
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL (Micro Focus) | Visual COBOL 11.0 | manual ¹⁶ | ✘ | ✘ | ✘ ¹⁶ | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
+| OpenESQL (Micro Focus) | Visual COBOL 11.0 | manual ¹⁶ | ✘ | ✘ | ✔ ¹⁶ with `sql = "openesql"` | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
 
 ¹⁶ Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed, with the formats of its syntax and the
 examples of its pages (the test `openesql` of the parser): `EXECSP`, `QUERY ODBC`, `BEGIN TRAN`,
@@ -193,8 +194,40 @@ formats of `CONNECT` with `WITH PROMPT` and `RETURNING`, `SET AUTOCOMMIT`, `CONC
 example of `QUERY ODBC` has `TABLETYPE` where its syntax has `TYPE`; both are taken. What OpenESQL
 shares with Pro\*COBOL and Db2 is one grammar; the semantics know which host variables these statements
 set (`GET HDBC`, the result of `CALL`, `RETURNING` of `CONNECT`), and `WHENEVER ... PERFORM` performs the
-paragraph, as `DO PERFORM` does. When a program is executed, what is only of OpenESQL is refused, with the
-reason: no mode chooses OpenESQL yet, which is a gap of this implementation, not of the manual (see todo.md). Searched on the web (2026-12-17) for what the manual leaves
+paragraph, as `DO PERFORM` does. Without `sql = "openesql"`, `cobaltite run` refuses what is only of OpenESQL.
+With it, these statements are executed with the answers of the description, as the others are
+([input.md](input.md#openesql)), and the built-in `SQLCA` is that of the page SQLCA データ構造体 (HRDBRHESQL15):
+
+- `BEGIN TRAN`, `SYNCPOINT`, `RESET CONNECTION`, `BIND` and `UNBIND CONNECTION`, `SAVE TRANSACTION`, `TRAN` of
+  `COMMIT` and `ROLLBACK`, and the settings of `SET` get `sqlcode`, or what `other-sql` says. `SET :H = CURRENT
+  CONNECTION`, `GET HDBC`, `RETURNING` of `CONNECT`, `INTO` before an `INSERT`, `UPDATE` or `DELETE` with
+  `OUTPUT`, and `:R = CALL` get a row; `EXECSP` and named and directed parameters are those of a `CALL`. A
+  cursor can be of a stored procedure, of `QUERY ODBC` or of `OUTPUT`; `KEYSET`, `DYNAMIC` and `STATIC`
+  scroll, and `FORWARD` does not (SET SCROLLOPTION). `AT` after `FOR` is that of the statement, and `FOR`
+  before `SELECT ... INTO` is as with Pro\*COBOL: as many rows as the smallest of the tables, of `FOR` and of
+  the rows (SELECT INTO).
+- `WHENEVER SQLWARNING` is the SQLCODE +1, and another positive one than 100 is none of the conditions
+  (WHENEVER). A `SELECT ... INTO` which finds more rows keeps the first, with +1, `21000` and `SQLWARN4`, as
+  without `CHECKSINGLETON`, `NOCHECKSINGLETON` and `ANSI92ENTRY` (SELECT INTO, CHECKSINGLETON). `FETCH` puts the
+  rows which it got into `SQLERRD(3)` (FETCH). `SQLERRD(1)` and `SQLERRD(2)` are the number and the severity
+  of an error of the server, which the description does not give: a program which looks at them is refused.
+- Still refused, as the pages leave it open: `FOR` before `EXECUTE IMMEDIATE`, which has no host
+  variables; `QUERY ODBC` and `OUTPUT` without a cursor or `INTO`; `SET AUTOCOMMIT ON`, which commits each
+  statement, with nothing on what that does to the cursors which are open (CLOSE_ON_COMMIT only tells that
+  `COMMIT` closes those without `WITH HOLD`); and `FETCH PREVIOUS`, which the page of FETCH has beside `PRIOR`
+  as 一つ前の行 and 前の行. Refused as they cannot be done here: `WITH PROMPT`, which asks in a dialog;
+  `DATASET`, only for the OpenESQL Managed Runtime; `DESCRIBE CURSOR`, as the SQLDA of OpenESQL is not
+  executed. Not done yet, though the pages tell them (todo.md): `CALL` with `FOR` and tables, which calls the
+  procedure once for each row (ストアド プロシージャおよび結果セットの操作), `GET NEXT RESULT SET`, which gives
+  0 while there is another result set and 100 after the last, and `SQL(DBMAN=ODBC)`, which does not choose
+  the mode yet.
+
+Searched on the web (2026-12-17) for these: "OpenESQL FETCH PREVIOUS PRIOR difference Micro Focus embedded
+SQL" (the English pages have the same words; Informix has them as synonyms, which is not the manual of
+OpenESQL), "OpenESQL "SET AUTOCOMMIT ON" cursor closed commit Micro Focus" (CLOSE_ON_COMMIT and the
+AUTOCOMMIT directive of Visual COBOL; Ingres, another product, commits at CLOSE), and "Micro Focus OpenESQL
+CALL "FOR :host_integer" stored procedure host arrays" (the page of stored procedures, which is now in
+reference). Searched on the web (2026-12-17) for what the manual leaves
 open, with "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" and "Micro Focus OpenESQL "SET :host_variable"
 "OPTION" DATEDELIM embedded SQL": the results show the same example with `TABLETYPE` in the English pages of
 Visual COBOL 3.0 and 6.0 on microfocus.com; nothing was found on what `SET :H = OPTION` with a value means, nor on the character
