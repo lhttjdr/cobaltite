@@ -133,20 +133,15 @@ impl<'a> Translator<'a> {
 
     /// The WORKING-STORAGE of a method, which all its invocations share (OOCTRL(-W)): a static
     /// field of its class, as each invocation is an object of it. The same for that of an object
-    /// or class object with -W, which all its objects share (`ir::Program::shared`).
+    /// or class object with -W, which all its objects share (`ir::Program::shared`). A group, or
+    /// an item in a `Cobol.Area`, as when the class library puts bytes into it, is a static field
+    /// too, with static accessors.
     pub(crate) fn is_shared_by_invocations(&mut self, item: cobaltite_semantics::ItemId) -> bool {
         let i = &self.program.items[item];
         let is_object_data = self.is_shared_by_objects(item);
         // With OOCTRL(+W) that of a method is its Local-Storage Section (cyadir), of each invocation.
         let is_method = matches!(self.ir.unit, ir::Unit::Method(_)) && !self.program.has_local_working_storage;
-        let is_shared = (is_method || is_object_data) && self.program.has(item) && i.parent.is_none() && i.section == Section::WorkingStorage;
-        if is_shared && (i.is_group() || self.fields.areas.at(item).is_some()) {
-            let name = i.name.clone().unwrap_or_else(|| "FILLER".into());
-            let whose = if is_object_data { "an object or class object, which all its objects" } else { "a method, which all its invocations" };
-            let text = format!("not supported in Java: {name}, a group in the WORKING-STORAGE of {whose} share");
-            self.fail(Error { position: crate::syntax::position(&i.node), text });
-        }
-        is_shared
+        (is_method || is_object_data) && self.program.has(item) && i.parent.is_none() && i.section == Section::WorkingStorage
     }
 
     /// [MF] The WORKING-STORAGE of an object or class object with OOCTRL(-W), which all its objects

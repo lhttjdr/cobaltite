@@ -141,15 +141,16 @@ fn remove_and_finalize() {
 #[test]
 fn returning_to_data_of_objects() {
     check("oo-returning-storage", fixture("oo-returning-storage-mf"));
-    // WORKING-STORAGE of a method with OOCTRL(-W), which all its invocations share, is a static
-    // field, which is not one which the class library can put bytes into.
+    // WORKING-STORAGE of a method with OOCTRL(-W), which all its invocations share (cyadir): a
+    // static Cobol.Area, which the class library puts bytes into.
     let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-returning-storage-mf.cbl", env!("CARGO_MANIFEST_DIR"));
-    let fixed = std::fs::read_to_string(&path).unwrap();
+    let fixed = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
     let shared = format!("      $SET OOCTRL(-W)\n{fixed}")
         .replace("       LOCAL-STORAGE SECTION.\n", "       WORKING-STORAGE SECTION.\n       01 Ws PIC S9(9) COMP-5.\n       LOCAL-STORAGE SECTION.\n")
-        .replace("           INVOKE L \"size\" RETURNING Ls\n", "           INVOKE L \"size\" RETURNING Ls\n           INVOKE L \"size\" RETURNING Ws\n");
-    assert!(shared.contains("RETURNING Ws"));
-    assert_eq!(refused(&shared), ["not supported in Java: WS, a group in the WORKING-STORAGE of a method, which all its invocations share"]);
+        .replace("           INVOKE L \"size\" RETURNING Ls\n", "           INVOKE L \"size\" RETURNING Ls\n           INVOKE L \"size\" RETURNING Ws\n")
+        .replace("           DISPLAY Gn \" \" Gt\n", "           DISPLAY Gn \" \" Gt \" \" Ws\n");
+    assert!(shared.contains("RETURNING Ws") && shared.contains("Gt \" \" Ws"));
+    check("oo-returning-shared", free(&shared));
 }
 
 /// Instances of Association and of its clones: "key" and "keyData" (classn0k, classn0l), "getkey"
@@ -603,18 +604,16 @@ fn refused(source: &str) -> Vec<String> {
     }
 }
 
-/// What is not translated yet, or cannot be.
+/// A group in the WORKING-STORAGE of a method, which all its invocations share, or of an object
+/// or class object with OOCTRL(-W), which all its objects share: a static field of its class.
 #[test]
-fn refusals() {
-    let group = shared_data("       01 W.\n         05 W1 PIC 9.", "ADD 1 TO W1");
-    let errors = refused(&group);
-    assert!(errors.iter().any(|e| e.contains("W, a group in the WORKING-STORAGE of a method, which all its invocations share")), "{errors:?}");
+fn shared_groups() {
+    check("oo-method-group", free(&shared_data("       01 W.\n         05 W1 PIC 9 VALUE 5.", "ADD 1 TO W1")));
     let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-shared-data-mf.cbl", env!("CARGO_MANIFEST_DIR"));
     let shared = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
     let group = shared.replace("       01 Hits PIC 9 VALUE 0.\n", "       01 Hits.\n         05 H1 PIC 9 VALUE 0.\n").replace("ADD 1 TO Hits", "ADD 1 TO H1");
     assert_ne!(group, shared);
-    let errors = refused(&group);
-    assert!(errors.iter().any(|e| e.to_uppercase().contains("HITS, A GROUP IN THE WORKING-STORAGE OF AN OBJECT OR CLASS OBJECT, WHICH ALL ITS OBJECTS SHARE")), "{errors:?}");
+    check("oo-object-group", free(&group));
 }
 
 const FACTORIAL: &str = "       IDENTIFICATION DIVISION.
