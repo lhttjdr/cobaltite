@@ -1,6 +1,9 @@
 id: HRLHLHPDFC33IMG
 page: HRLHLHPDFC0E WRITE 文, format 3 (record sequential files)
-versions: 6.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdfc33
+image: 4.0 | lrpdfc33
+image: 5.0 | lrpdfc33
 place: procedure
 template: {}.
 icons: OSVS VSC2 MF | the icons of HRLHLHPDFC0E before format 3
@@ -16,6 +19,7 @@ known: WRITE R1 END-WRITE | FLAG"COBOL370" flagged | a bare END-WRITE is also of
 known: WRITE R1 END-WRITE | FLAG"OS390" flagged | a bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), where it has no box, so only FLAG"ANS74" reports it
 known: WRITE R1 END-WRITE | FLAG"ENTCOBOL" flagged | a bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), where it has no box, so only FLAG"ANS74" reports it
 known: WRITE R1 END-WRITE | FLAG"ISO2002" flagged | a bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), where it has no box, so only FLAG"ANS74" reports it
+note: lrpdfc33 of 3.0 to 5.0 writes FORM for FROM.
 ---
 WRITE record-name [ FROM { identifier-1 | <MF: literal> } ]
   [ INVALID KEY imperative-statement-1 ]

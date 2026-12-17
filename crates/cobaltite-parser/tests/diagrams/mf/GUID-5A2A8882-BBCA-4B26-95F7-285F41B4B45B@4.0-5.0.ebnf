@@ -7,9 +7,6 @@ image: 5.0 | HRLHLHPDFC09IMG
 place: procedure
 template: {}.
 icons: ANS85 | the line of icons before format 2
-known: SET CN1 TO FALSE | FLAG"ANS85" not flagged | FLAG is checked at the last level, where FALSE has a box of MF ENT ISO2002 (GUID-5A2A8882 of 6.0 to 11.0); HRLHLHPDFC09IMG of 4.0 and 5.0 draws it without one (todo.md, levels)
-known: SET CN1 TO FALSE | FLAG"COBOL370" not flagged | the same
-known: SET CN1 TO FALSE | FLAG"OS390" not flagged | the same
 ---
 SET { condition-name-1 } ... TO { TRUE | FALSE }
   <MF NET JVM: [ { { condition-name-2 } ... TO { TRUE | FALSE } } ... ]>

@@ -1,0 +1,22 @@
+id: HRLHLHPDF804IMG
+page: HRLHLHPDF801 ACCEPT 文, format 4
+versions: 3.0
+image: 3.0 | lrpdf804
+place: procedure
+template: {}.
+icons: MF XOPEN | the mark of HRLHLHPDF801 before format 4
+note: LINE and COLUMN after AT in either order, by the rules of HRLHLHPDF801; AT needs one of them.
+known: ACCEPT SN1 | FLAG"ANS74" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT SN1 | FLAG"ANS85" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT SN1 | FLAG"COBOL370" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT SN1 | FLAG"OS390" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT SN1 | FLAG"ENTCOBOL" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+known: ACCEPT SN1 | FLAG"ISO2002" flagged | the same words as format 1 (HRLHLHPDF801IMG), which has no box
+note: lrpdf804 has no POSITION, and boxes AT with LINE and COLUMN XOPEN.
+---
+ACCEPT screen-name
+[ <XOPEN: AT {| LINE NUMBER { identifier-2 | integer-1 } | { COLUMN | <MF: COL> } NUMBER { identifier-3 | integer-2 } |}>
+| <MF: AT { identifier-4 | integer-3 }> ]
+[ ON { EXCEPTION | <MF: ESCAPE> } imperative-statement-1 ]
+[ NOT ON { EXCEPTION | <MF: ESCAPE> } imperative-statement-2 ]
+[ END-ACCEPT ]

@@ -3,7 +3,6 @@ page: HRLHLHPDFB05 REWRITE 文, 書き方 2 (レコード順編成ファイル)
 versions: 5.0-11.0
 place: procedure
 template: {}.
-known: REWRITE R1 FROM "LIT1" | MF:19 flagged | the grammar does not tell the levels apart here: 3.0 and 4.0 have no FROM literal in RELEASE and REWRITE (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03)
 known: REWRITE R1 END-REWRITE | FLAG"ANS74" not flagged | END-REWRITE is of the standard of 1985 (lrpdfc03 and HRLHLHPDFC03IMG box it ANS85); the drawings of format 2 have no box on it, and the grammar follows the standard
 ---
 REWRITE record-name [ FROM { identifier-1 | <MF: literal> } ] [ END-REWRITE ]

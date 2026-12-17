@@ -56,6 +56,15 @@ fn characters() {
     check("oo-characters", fixture("oo-characters-mf"));
 }
 
+/// Filename of the class library: the methods which make one (clflnm13, clflnm11), ask the system
+/// about its file (clflnm0c, clflnm0n, clflnm10), set its path, basename and extension (clflnm0x,
+/// clflnm0t, clflnm0v) and give its name (clflnm0m, clflnm0y, clflnm02); and a CharacterArray
+/// which "new" made (clchar14).
+#[test]
+fn filename() {
+    check("oo-filename", fixture("oo-filename-mf"));
+}
+
 /// The collections of the class library: Dictionary and IdentityDictionary (cldict0u, clidic00),
 /// Association and a clone of it (7.3), Bag (clbagg0a, clbagg0b), ValueSet and IdentitySet
 /// (clvalu00, cliset00, clvalu05, clvalu0a), Array (clseqn0t) and OrderedCollection "ofValues" of
@@ -171,6 +180,14 @@ fn dictionary_of_associations_as_in_the_interpreter() {
     for (n, g) in groups.into_iter().enumerate() {
         check(&format!("oo-dictassoc-{n}"), g);
     }
+}
+
+/// INVOKE ... AS, which "uses the data item as an instance of the cloned class" (opfwin): "size",
+/// "sizeInBytes", "isComp5", "isCompX", "display" and "setValue" (clintr0l, clintr0n, clcmp50a,
+/// clcmpx09, clpicx0f, clintr0k), and "hash", which is not executed.
+#[test]
+fn invoke_as() {
+    check("oo-invoke-as", fixture("oo-invoke-as-mf"));
 }
 
 /// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not

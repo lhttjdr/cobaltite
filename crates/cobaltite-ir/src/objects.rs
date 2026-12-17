@@ -115,6 +115,10 @@ pub enum Invoked {
     /// The object of the instance method which invokes, with a method of the class which that
     /// one's class inherits from.
     Super,
+    /// [MF] Intrinsic data, which `INVOKE ... AS` "uses ... as an instance of the cloned class"
+    /// (Chapter 16 of "OO Programming with Object COBOL", opfwin): the item is the first argument,
+    /// passed by reference, and the intrinsic class, an object reference, the second.
+    Data,
 }
 
 /// INVOKE.
@@ -857,11 +861,40 @@ impl<'a> Lowerer<'a> {
 
     fn invoke_of_micro_focus(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         use crate::calls::By;
-        let mut all = parts(s).into_iter();
-        let (Some(Part::Word(_)), Some(Part::Node(first)), Some(Part::Node(second))) = (all.next(), all.next(), all.next()) else {
+        let mut all = parts(s).into_iter().peekable();
+        let (Some(Part::Word(_)), Some(Part::Node(first))) = (all.next(), all.next()) else {
+            return error(s, format!("not supported: {}", text_of(s)));
+        };
+        // [MF] "You can send a message to COBOL intrinsic data by using INVOKE...AS", with an
+        // intrinsic class or a clone of one (opfwin).
+        let mut sent_to_data = Vec::new();
+        if let Some(view) = first.child_named("objectView") {
+            return error(&view, format!("not supported: INVOKE {}, of which the manual of Object COBOL tells nothing", text_of(&first)));
+        }
+        if matches!(all.peek(), Some(Part::Word(w)) if w == "AS") {
+            all.next();
+            let Some(Part::Node(class)) = all.next() else { return unsupported(s) };
+            if special(&first).is_some() || self.object_target(&first)?.is_some() {
+                return error(&first, format!("INVOKE ... AS sends a message to data, but {} is an object reference", upper(&first)));
+            }
+            let item = self.argument_of(&first, By::Reference, None, s)?;
+            let class = match self.class_value(&class)? {
+                Some(c) => {
+                    let place = self.class_object_of(c, s);
+                    Argument { end: None, place, passing: crate::Passing::Reference, is_copy: true }
+                }
+                None => match self.object_target(&class)? {
+                    Some(place) => Argument { end: None, place, passing: crate::Passing::Reference, is_copy: false },
+                    None => return error(&class, format!("INVOKE ... AS takes an intrinsic class or an object reference to one, but {} is neither", upper(&class))),
+                },
+            };
+            sent_to_data = vec![item, class];
+        }
+        let Some(Part::Node(second)) = all.next() else {
             return error(s, format!("not supported: {}", text_of(s)));
         };
         let target = match special(&first).as_deref() {
+            _ if !sent_to_data.is_empty() => Invoked::Data,
             Some("SELF") => Invoked::Object(self.myself(&first)?),
             Some("SELFCLASS") => Invoked::Object(self.selfclass(&first)?),
             Some("SUPER") if upper(&first) == "SUPER" => {
@@ -887,7 +920,7 @@ impl<'a> Lowerer<'a> {
             }
             Operand::Item(place)
         };
-        let (mut arguments, mut returning) = (Vec::new(), Returning::Nothing);
+        let (mut arguments, mut returning) = (sent_to_data, Returning::Nothing);
         let (mut by, mut using, mut is_returning) = (By::Reference, false, false);
         for p in all {
             match p {

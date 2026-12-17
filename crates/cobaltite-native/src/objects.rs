@@ -99,6 +99,9 @@ struct Given {
 pub const TO_OBJECT: u32 = 0;
 pub const TO_CLASS: u32 = 1;
 pub const TO_SUPER: u32 = 2;
+/// [MF] Intrinsic data, which INVOKE ... AS passes as the first argument, and the class as the
+/// second (opfwin).
+pub const TO_DATA: u32 = 3;
 
 /// [`cbl_invoke`] did it all.
 const DONE: i32 = -1;
@@ -313,6 +316,10 @@ impl Ctx {
             return found;
         }
         let (object, classes) = match target {
+            (TO_DATA, ..) => {
+                let done = library::to_data(&mut Call { ctx: self, program, given }, arguments, name);
+                return self.left(program, None, 0, done.map(|_| None), name, arguments, given);
+            }
             (TO_CLASS, _, _, c) => {
                 let c = self.text(c).to_string();
                 let Some(class) = self.class(&c) else {
@@ -996,6 +1003,13 @@ impl library::Host for Call<'_, '_> {
             true => None,
             false => Some(library::Given { name: self.ctx.text(self.given.name).to_string(), size: self.given.len as usize, shape: self.given.shape }),
         }
+    }
+
+    fn put_argument(&mut self, argument: &Arg, bytes: &[u8]) -> Result<(), String> {
+        // SAFETY: the argument is passed by reference and is as long as the bytes, which the
+        // class library checked.
+        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), argument.ptr, bytes.len()) };
+        Ok(())
     }
 
     fn put_returning(&mut self, bytes: &[u8]) -> Result<(), String> {
