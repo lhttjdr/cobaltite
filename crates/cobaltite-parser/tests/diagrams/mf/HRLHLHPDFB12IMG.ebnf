@@ -1,0 +1,12 @@
+id: HRLHLHPDFB12IMG
+page: HRLHLHPDFB04 RETURN 文
+versions: 3.0-11.0
+image: 3.0 | lrpdfb12
+image: 4.0 | lrpdfb12
+place: procedure
+template: {}.
+note: END-RETURN is drawn inside the box of ANS85 without brackets; taken as optional, as lrpdfb12 of 3.0 and 4.0 draws it in brackets and the other statements have their END- optional.
+---
+RETURN file-name [ RECORD ] [ INTO identifier-1 ]
+  [ AT ] END imperative-statement-1
+  <ANS85: [ NOT [ AT ] END imperative-statement-2 ] [ END-RETURN ]>

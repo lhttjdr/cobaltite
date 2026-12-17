@@ -1,0 +1,18 @@
+id: HRLHLHOOXT09IMG
+page: HRLHLHOOXT08 メソッド インターフェイス定義 (オブジェクト指向ネイティブ COBOL), verb-signature
+versions: 3.0-11.0
+place: source
+template: CLASS-ID. C1 IS EXTERNAL.
+template: OBJECT.
+template: METHOD-ID. "M1".
+template: DATA DIVISION.
+template: LINKAGE SECTION.
+template: 01 L1 PIC X.
+template: PROCEDURE DIVISION RETURNING L1 INVOKED AS {}.
+template: END METHOD "M1".
+template: END OBJECT.
+template: END CLASS C1.
+icons: MF | the line of icons of HRLHLHOOXT08
+note: <data-name-3> is written "<DN3>", as data-name-3 is between < and > (rule of the page). RETURNING is there for FUNCTION (rule of the page).
+---
+[ FUNCTION ] "==" verb-1 { "<OBJECT>" | "<SELF>" | "<THIS>" | "<DN3>" | compulsory-word | noise-word | open-parenthesis | close-parenthesis } ... "=="

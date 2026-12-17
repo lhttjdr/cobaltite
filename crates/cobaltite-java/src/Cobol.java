@@ -2714,6 +2714,7 @@ final class Cobol {
         static final int SHAPE_SIGNED = 8;
         static final int SHAPE_WHOLE = 16;
         static final int SHAPE_LITTLE = 32;
+        static final int SHAPE_TEXT = 64;
 
         /**
          * An argument of INVOKE, for the methods of the class library: the object which an object reference refers to,

@@ -2,14 +2,14 @@ id: GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B
 page: HRLHLHPDF40Q USAGE 句
 versions: 3.0
 image: 3.0 | lrpdf413
-# drawn as [ USAGE IS ]: written USAGE IS as in the other versions, where the skeleton of the entry (GUID-BAE7479C) has the brackets; no BIT, no (integer-1), COMPUTATIONAL-5 boxed MF XOPEN OS390, .NET without JVM
+# drawn as [ USAGE IS ]: written USAGE [ IS ] as in the other versions (IS is not underlined), where the skeleton of the entry (GUID-BAE7479C) has the brackets; no BIT, no (integer-1), COMPUTATIONAL-5 boxed MF XOPEN OS390, .NET without JVM
 place: working-storage
 template: 01 X1 {}.
-known: USAGE IS COMPUTATIONAL-5 | FLAG"COBOL370" flagged | FLAG does not go by the level: it has the icons of 5.0 to 11.0, OSVS VSC2 MF (GUID-2A637728), where 3.0 has MF XOPEN OS390
-known: USAGE IS COMP-5 | FLAG"COBOL370" flagged | the same
+known: USAGE COMPUTATIONAL-5 | FLAG"COBOL370" flagged | FLAG does not go by the level: it has the icons of 5.0 to 11.0, OSVS VSC2 MF (GUID-2A637728), where 3.0 has MF XOPEN OS390
+known: USAGE COMP-5 | FLAG"COBOL370" flagged | the same
 note: the lines indented under the first of a box are its alternatives.
 ---
-USAGE IS
+USAGE [ IS ]
 { <ANS85: BINARY>
 | <ISO2002 MF: BINARY-CHAR { SIGNED | UNSIGNED }>
 | <ISO2002 MF: BINARY-SHORT { SIGNED | UNSIGNED }>

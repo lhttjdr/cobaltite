@@ -1,0 +1,11 @@
+id: HRLHLHPDFC04IMG
+page: HRLHLHPDFB06 ROLLBACK 文
+versions: 3.0-11.0
+image: 3.0 | lrpdfc04
+image: 4.0 | lrpdfc04
+# lrpdfc04 writes ROLLBLACK
+place: procedure
+template: {}.
+icons: MF | the line of icons of HRLHLHPDFB06
+---
+ROLLBACK

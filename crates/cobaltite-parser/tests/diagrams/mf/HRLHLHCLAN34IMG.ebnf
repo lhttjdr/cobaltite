@@ -1,0 +1,8 @@
+id: HRLHLHCLAN34IMG
+page: HRLHLHCLANU045F010 オブジェクト ビュー
+versions: 3.0-11.0
+place: procedure
+template: INVOKE {} "M1".
+icons: ISO2002 MF | an object view is of the object orientation of ISO2002 and MF, as the identifiers of formats 3 and 4 of HRLHLHCLANU045F006 and INVOKE, which it is written in
+---
+identifier-1 AS { [ FACTORY OF ] class-name-1 [ ONLY ] | interface-name-1 | UNIVERSAL }

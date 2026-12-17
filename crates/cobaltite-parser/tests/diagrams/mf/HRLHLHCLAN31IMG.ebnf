@@ -1,0 +1,20 @@
+id: HRLHLHCLAN31IMG
+page: HRLHLHCLANU014F003 各国文字定数, format 1
+versions: 3.0-11.0
+place: procedure
+template: MOVE {} TO ID1.
+icons: ISO2002 MF | the line of icons of HRLHLHCLANU014F003
+known: N"C1" | FLAG"COBOL370" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+known: N"C1" | FLAG"OS390" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+known: N"C1" | FLAG"ENTCOBOL" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+known: N"C1 C1" | FLAG"COBOL370" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+known: N"C1 C1" | FLAG"OS390" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+known: N"C1 C1" | FLAG"ENTCOBOL" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+known: N'C1' | FLAG"COBOL370" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+known: N'C1' | FLAG"OS390" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+known: N'C1' | FLAG"ENTCOBOL" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+known: N'C1 C1' | FLAG"COBOL370" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+known: N'C1 C1' | FLAG"OS390" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+known: N'C1 C1' | FLAG"ENTCOBOL" flagged | an N literal is also the DBCS literal of VS COBOL II and COBOL/370 (HRLHLHDBCS01S012, in a chapter with the icons VSC2 MF), so the dialects with VSC2 do not report it
+---
+{ N ~ quote ~ { character-1 } ... ~ quote | N ~ apostrophe ~ { character-1 } ... ~ apostrophe }

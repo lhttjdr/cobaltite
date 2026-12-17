@@ -1,0 +1,8 @@
+id: HRLHLHCLAN32IMG
+page: HRLHLHCLANU014F003 各国文字定数, format 2
+versions: 3.0-11.0
+place: procedure
+template: MOVE {} TO ID1.
+icons: ISO2002 MF | the line of icons of HRLHLHCLANU014F003
+---
+{ NX ~ quote ~ { hex-character-sequence-1 } ... ~ quote | NX ~ apostrophe ~ { hex-character-sequence-1 } ... ~ apostrophe }

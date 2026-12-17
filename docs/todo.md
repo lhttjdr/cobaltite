@@ -472,6 +472,9 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
+- `FLAG` does not report `READY TRACE` and `RESET TRACE`, which the directives grammar reads before the parser
+  (Directives.kg). Their pages have the icons of OSVS and VSC2 (HRLHLHDEBU08, HRLHLHDEBU09); known lines in
+  `HRLHLHDEBU02IMG` and `HRLHLHDEBU03IMG` of `crates/cobaltite-parser/tests/diagrams/mf` pin this.
 - The grammar does not tell the levels 19 and 20 apart from later ones where the drawings of 3.0 to 5.0 differ.
   Pinned by known lines in `crates/cobaltite-parser/tests/diagrams/mf` (the files named here, with `@3.0`,
   `@4.0-5.0` and the like for the older drawings):
@@ -497,6 +500,10 @@ no longer reserved is reported. Left out:
     - `SYMBOLIC CHARACTER`, `PICTURE SYMBOL`, `NUMERIC SIGN` other than `TRAILING SEPARATE`, and `XML-SCHEMA`
       (lrpdf204; `GUID-E680C92B`).
     - `GROUP-USAGE UTF-8`, which 3.0 to 5.0 do not draw, is not refused at levels 19 and 20 (`GUID-B59C563A`).
+    - `FROM literal` in `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03; `HRLHLHPDFB11IMG`,
+      `HRLHLHPDFC40IMG`, `HRLHLHPDFC02IMG`, `HRLHLHPDFC03IMG`).
+    - `FLAG"ISO2002"` does not report a split key in `READ` at level 19, where 3.0 and 4.0 box it MF alone
+      (lrpdfb10; `HRLHLHPDFB10IMG`).
     - The .NET end markers (`END DELEGATE`, `END ENUM`, `END OPERATOR`, `END STATIC`, `END VALUETYPE`) are not
       refused at level 19. `END METHOD` without the name of the method, which only 3.0 draws, is not refused at
       level 20 and later (`ENDMARKERID2010IMG`).
@@ -623,13 +630,12 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
      `RETAIN` shows them within the task, which becomes conversational, and `RELEASE` ends the task. The description
      would have to give the operator's page requests. `SET` gives "a list of completed pages" with `RETPAGE`, whose
      format is that of the internals of BMS ("the page buffer"), which no page found so far describes.
-4. Callback, entryCallback, the ExceptionManager and SortedCollection of Micro Focus in compiled programs
-   (`cobaltite compile`) and in Java: `run` executes them (see compatibility.md), but their methods execute methods
-   written in COBOL, so the runtime has to call back into the program: "invoke" of a Callback (clcalb05) and of an
-   entryCallback (clentr08), the exception handler which "register" of the ExceptionManager registers (clexpt06,
-   20.2), and the sort method of "setSortMethod" of a SortedCollection (opfwcl, rhclex05). Both refuse them when compiling
-   (`is_compiled_library` in `crates/cobaltite-llvm/src/emit.rs`, `is_java_library` in
-   `crates/cobaltite-java/src/objects.rs`). Session: koopa-rs-82, compiled programs first.
+4. SortedCollection, Callback, entryCallback and the ExceptionManager of Micro Focus in Java: `run` and compiled
+   programs execute them (see compatibility.md, native.md), but their methods execute methods written in COBOL, so
+   the runtime has to call back into the program: the sort method of "setSortMethod" of a SortedCollection, or
+   "lessThanOrEqual" of its elements (opfwcl, rhclex05), "invoke" of a Callback (clcalb05) and of an entryCallback
+   (clentr08), and the exception handler which "register" of the ExceptionManager registers (clexpt06, 20.2). Java
+   refuses them (`is_java_library` in `crates/cobaltite-java/src/objects.rs`). Session: koopa-rs-82.
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and

@@ -1,0 +1,12 @@
+id: HRLHLHPDFA07IMG
+page: HRLHLHPDFA05 NOTE 文
+versions: 5.0-11.0
+place: procedure
+template: {}.
+icons: OSVS | the line of icons of HRLHLHPDFA05
+known: NOTE X | MF:20 accepted | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
+known: NOTE X | MF:21 accepted | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
+known: NOTE X | MF:22 accepted | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
+known: NOTE X | MF accepted | the page has only the icon OSVS: the grammar takes NOTE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDFA05), and the test does not set them
+---
+NOTE character-string

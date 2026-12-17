@@ -1,0 +1,12 @@
+id: HRLHLHPDF901IMG
+page: HRLHLHPDF902 ENTRY 文, format 1
+versions: 5.0-11.0
+place: procedure
+template: {}
+also: special-names | CALL-CONVENTION 0 IS MN1.
+also: linkage | 01 DN1 PIC X. 01 DN2 PIC X(4).
+icons: OSVS VSC2 MF | the line of icons of HRLHLHPDF902
+note: BY is not underlined before REFERENCE and VALUE.
+---
+ENTRY literal-1 <MF: [ mnemonic-name ]>
+[ USING { <MF: [ [ BY ] REFERENCE ]> { data-name-1 } ... | <MF: [ BY ] VALUE { data-name-2 } ...> } ... ] "."
