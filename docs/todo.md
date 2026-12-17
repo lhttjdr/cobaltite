@@ -458,7 +458,10 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    one; "the 12 of IBM" are all but BS2000. A session takes a row by writing its name there; the conclusion of each goes
    to compatibility.md (en/zh/ja), and a row which is done leaves the table. `NOANS85` and `ISO2002` are refused on
    purpose (see compatibility.md), so the dialects which set them stay refused unless that changes. So are
-   `INDD` and `OUTDD`, which all of the 12 of IBM set, and `COBFSTATCONV` and `HOSTFD`.
+   `INDD` and `OUTDD`, which all of the 12 of IBM set, and `COBFSTATCONV` and `HOSTFD`. Before one of them is taken, the
+   size of its `PROCEDURE-POINTER` has to be decided: 8 bytes "with a mainframe dialect" (HRLHLHCLANU945 of 8.0 to
+   11.0, which names none), 4 before unless `COBOL370` (see compatibility.md); `micro_focus_run_time_directives` in
+   options.rs fails then, as it holds them refused.
 
    | Directive | Set by | State | Session |
    |---|---|---|---|
