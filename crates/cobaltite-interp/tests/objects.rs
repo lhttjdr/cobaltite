@@ -3907,6 +3907,39 @@ fn micro_focus_iterators_of_dictionaries() {
     }
 }
 
+/// [MF] "deepCopy" (clcoll0g, clseqn0a, cldyar0h) of a collection whose elements are written in
+/// COBOL, which sends "copy" to each (collectn.cbl, sequence.cbl and dynarray.cbl of Personal
+/// COBOL 1.1): the "copy" of the class of the element, or "copy" of Base, "a shallow copy of the
+/// receiver" (clbase0d), of one without it; of a ValueSet "add" gets the copies
+/// (oo-deep-copy-mf, which native code and Java run too). And what is refused: a "copy" which
+/// gives back null, which the collection would hold, a class object, and an object with a
+/// delegate, of which no page tells whether the copy of Base has it too.
+#[test]
+fn micro_focus_deep_copy_of_objects_written_in_cobol() {
+    let fixture = free_fixture("oo-deep-copy-mf");
+    assert_eq!(outcome_in(&[&fixture], Dialect::MicroFocus), "copy 0010\ncopy 0030\n0010\n0020\n0030\nother\n0020\n0025\ncopy 0040\n+0000000001\n");
+    let sent = "which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1)";
+    let plain = "     MOVE 20 TO K\n     INVOKE Plain \"new\" RETURNING A\n     INVOKE A \"setKey\" USING K\n";
+    let cases = [
+        (
+            fixture.replace("     MOVE Key TO K2\n     INVOKE Item \"new\" RETURNING R\n     INVOKE R \"setKey\" USING K2\n", "     SET R TO NULL\n"),
+            "copy 0010\nnot supported: \"deepCopy\" of an OrderedCollection, to which \"copy\" of an object of item gives back null, which it adds to the copy (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as a collection holds no null element".to_string(),
+        ),
+        (
+            fixture.replace(plain, "     INVOKE Plain \"new\" RETURNING A\n     INVOKE A \"class\" RETURNING A\n"),
+            format!("copy 0010\nnot supported: \"deepCopy\" of an OrderedCollection with a class object, {sent}, as no page tells what \"copy\" of a class object makes"),
+        ),
+        (
+            fixture.replace(plain, &format!("{plain}     INVOKE Plain \"new\" RETURNING B\n     INVOKE A \"setDelegate\" USING B\n")),
+            format!("copy 0010\nnot supported: \"deepCopy\" of an OrderedCollection with an object which has a delegate, {sent}, as no page tells whether the copy has it too"),
+        ),
+    ];
+    for (source, expected) in &cases {
+        assert_ne!(source, &fixture);
+        assert_eq!(&outcome_in(&[source], Dialect::MicroFocus), expected);
+    }
+}
+
 /// [MF] "asSortedCollection" (clcoll07), "asDefaultSortedCollection" (clcoll10) and
 /// "asSortedCollectionWithSort" (clcoll13), by the sort methods of a SortedCollection; "deepCopy"
 /// (clcoll0g, clseqn0a, cldyar0h), which copies CharacterArrays, Bags, ValueSets, IdentitySets
@@ -3934,7 +3967,7 @@ fn micro_focus_whole_collections() {
         // index by "display" of COBOLComp5, which no page tells.
         (format!("{ordered}INVOKE D \"displayKeysAndData\""), "not supported: \"displayKeysAndData\" of an OrderedCollection, as Collection displays each index with \"display\" of COBOLComp5 (collectn.cbl of Personal COBOL 1.1), which comp5.cbl does not have, so that of Base would display data, which no page tells".to_string()),
         // "deepCopy" sends "copy" to an Array (clcoll0g).
-        ("INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nINVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE D \"add\" USING T\nINVOKE D \"deepCopy\" RETURNING S".to_string(), "not supported: \"deepCopy\" of an OrderedCollection with an Array, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has".to_string()),
+        ("INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nINVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE D \"add\" USING T\nINVOKE D \"deepCopy\" RETURNING S".to_string(), "not supported: \"deepCopy\" of an OrderedCollection with an Array, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as of the class library it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has".to_string()),
         // "of the same species" (cldyar0h, clsrtd0d), or a "copy" (dynarray.cbl).
         (format!("{sorted}INVOKE D \"deepCopy\" RETURNING S"), "not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection".to_string()),
         (format!("{sorted}MOVE 3 TO E\nINVOKE D \"addNoSort\" USING E\nINVOKE D \"deepCopy\" RETURNING S"), "\"deepCopy\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)".to_string()),

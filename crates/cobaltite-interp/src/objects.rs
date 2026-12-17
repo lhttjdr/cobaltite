@@ -859,15 +859,7 @@ impl<'a> Machine<'a> {
                 if self.dependents.has_any(object) {
                     return wrong(format!("not supported: {method:?} of an object which has dependents or is one, as no page tells whether the copy has them too"));
                 }
-                let mut data = Vec::new();
-                for &(unit, at) in &self.objects[object].data.clone() {
-                    let size = self.programs[unit].memory.len();
-                    let base = self.memory.len();
-                    self.memory.extend_from_within(at..at + size);
-                    data.push((unit, base));
-                }
-                self.objects.push(Instance { class: Some(class), data, is_class: false, is_gone: false, library: None });
-                let made = self.objects.len() - 1;
+                let made = self.shallow_copy(object);
                 self.give_object(method, invoke, Some(made))?;
             }
             // "The default behavior for this method is to determine whether they are identical"
@@ -1173,6 +1165,21 @@ impl<'a> Machine<'a> {
     /// [MF] An object reference, see `give_object` of the class library in cobaltite-runtime.
     fn give_object(&mut self, method: &str, invoke: &Invoke, object: Option<usize>) -> Result1<()> {
         Call { m: self, invoke }.give_object(method, object)
+    }
+
+    /// [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in
+    /// COBOL: object references in it refer to the same objects.
+    fn shallow_copy(&mut self, object: usize) -> usize {
+        let mut data = Vec::new();
+        for &(unit, at) in &self.objects[object].data.clone() {
+            let size = self.programs[unit].memory.len();
+            let base = self.memory.len();
+            self.memory.extend_from_within(at..at + size);
+            data.push((unit, base));
+        }
+        let class = self.objects[object].class;
+        self.objects.push(Instance { class, data, is_class: false, is_gone: false, library: None });
+        self.objects.len() - 1
     }
 }
 
@@ -2129,6 +2136,14 @@ impl Host for Call<'_, '_, '_> {
 
     fn has_dependents(&self, object: usize) -> bool {
         self.m.dependents.has_any(object)
+    }
+
+    fn has_delegate(&self, object: usize) -> bool {
+        self.m.delegates.contains_key(&object)
+    }
+
+    fn shallow_copy(&mut self, object: usize) -> Result1<usize> {
+        Ok(self.m.shallow_copy(object))
     }
 
     fn ask(&self, ask: Ask) -> Result1<Answered> {

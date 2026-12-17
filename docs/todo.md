@@ -614,7 +614,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 | Classes | Why they are refused |
 |---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Executed or refused as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1 (srtdclln.cbl for the order of a SortedCollection). Waiting: `deepCopy` of elements written in COBOL, which needs `copy` sent from the library to methods written in COBOL. |
+| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Executed or refused as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1 (srtdclln.cbl for the order of a SortedCollection). |
 | Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | Executed as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1. Waiting: `display`, and the iterators, `data` and `associations` of more than one entry and `keyAtData` of data held more than once, which need the order of the entries, that of a table of the hashes of the keys (dictinry.cbl), which the pages call non-ordered. |
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
@@ -655,6 +655,10 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
 - Object-oriented COBOL (in progress, cf: native OO of Micro Focus, as far as `cobaltite run` executes it).
+  A defect found on 2026-12-18: an item of OBJECT-STORAGE passed BY REFERENCE to a method of another
+  instance of the same class arrives as the item of that instance: `INVOKE R "setKey" USING Key`, in a
+  method of Item where R is another Item, gives setKey its own Key, so the key of R stays 0, where
+  `cobaltite run` gives the Key of SELF. `oo-deep-copy-mf` passes a copy in LOCAL-STORAGE.
 - Windows: the tests of GitHub Actions are to show whether the linker warns that the C runtime
   of clang (`libcmt`) is not that of the runtime (`/MD`), which `-fms-runtime-lib=dll` would
   change, and whether clang adds `.exe` to `-o prog`; [native.md](native.md#windows) tells

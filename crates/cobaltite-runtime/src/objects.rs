@@ -778,6 +778,11 @@ pub trait Host: Make {
     fn dbcs_environment(&self) -> Option<bool>;
     /// [MF] Whether the object has dependents or is one (cldepn01), see [`Dependents`].
     fn has_dependents(&self, object: usize) -> bool;
+    /// [MF] Whether an object written in COBOL has a delegate (clbase1x).
+    fn has_delegate(&self, object: usize) -> bool;
+    /// [MF] "copy" of Base of an object written in COBOL: "Return a shallow copy of the receiver"
+    /// (clbase0d), whose object references refer to the same objects.
+    fn shallow_copy(&mut self, object: usize) -> Result<usize, Self::Error>;
 
     /// [MF] What the method written in COBOL gives back to a message which the class library
     /// sends (see `asking`): Java calls it, the interpreter and compiled programs give the answer
