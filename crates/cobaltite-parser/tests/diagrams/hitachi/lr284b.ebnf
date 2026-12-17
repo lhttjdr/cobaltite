@@ -1,0 +1,29 @@
+id: lr284b
+page: 284 13.5.2 ACCEPT 文（WINDOW SECTION）, 書き方 5（画面節（WINDOW SECTION））
+versions: 04-70
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES. WINDOW IS MN1 PF1 IS MN2.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8). 01 ID2 PIC X(8). 01 ID3 PIC X(8).
+template: WINDOW SECTION.
+template: 01 GAMEN. 02 F1 LINE 5 COLUMN 10 PIC X(8) INPUT. 02 F2 LINE 6 COLUMN 10 PIC X(8) INPUT.
+template: 01 POP-MAP. 02 LINE 1 COLUMN 1 PIC X VALUE "A".
+template: PROCEDURE DIVISION.
+template: {} .
+template: STOP RUN.
+note: 一意名 is identifier, 呼び名 mnemonic-name, 整数 integer, データ名 data-name, 定数 literal; FROM is drawn without an underline but is taken as required, as in every ACCEPT format; WITH, BY, IN and IS are drawn without an underline
+---
+ACCEPT { identifier-7 } ... FROM { WINDOW | mnemonic-name-2 }
+[ USING ONLY DATA ]
+[ AUTO-ADVANCE ]
+[ [ WITH ] NO WAIT ]
+[ [ BY ] END KEY ]
+[ BUZZER ]
+[ [ IN ] NUMERIC MODE ]
+[ FIRST FIELD [ IS ] identifier-8 ]
+[ AUTO-SHIFT integer-3 ]

@@ -1868,8 +1868,9 @@ fn micro_focus_dependent() {
     let run = |statements: &str| {
         let client = format!(
             "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\"\n    \
-             Plain IS CLASS \"plain\"\n    CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n\
-             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 N PIC S9(9) COMP-5 VALUE 6.\n\
+             Plain IS CLASS \"plain\"\n    CharacterArray IS CLASS \"chararry\"\n    \
+             OrderedCollection IS CLASS \"ordrdcll\"\n    Filename IS CLASS \"filename\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n\
+             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 F OBJECT REFERENCE.\n01 FN PIC X(6) VALUE \"a.txt\".\n01 N PIC S9(9) COMP-5 VALUE 6.\n\
              01 X PIC X(6) VALUE \"banana\".\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Account \"new\" RETURNING B\n\
              INVOKE Clerk \"new\" RETURNING C\n    INVOKE Plain \"new\" RETURNING P\n{statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
         );
@@ -1912,10 +1913,59 @@ fn micro_focus_dependent() {
         "an object of plain does not understand \"addAssociate\", which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run"
     );
     // Of the class library, a CharacterArray, which is an Array, a Collection and so a Dependent
-    // (clchar00, clarry00, clcoll00).
+    // (clchar00, clarry00, clcoll00), and an OrderedCollection: a dependent of them, and one of
+    // an object written in COBOL, which gets "changed" (cldepn02) and sends it on; and
+    // "removeDependent" (cldepn07), "removeDependencies" (cldepn06) and "finalize".
+    let s = "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE OrderedCollection \"ofReferences\" USING N RETURNING O\n";
     assert_eq!(
-        run("INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"addDependent\" USING A"),
-        "not supported: \"addDependent\" of an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent"
+        run(&format!(
+            "{s}INVOKE S \"addDependent\" USING C\nINVOKE S \"changed\" USING A\nINVOKE A \"addDependent\" USING O\nINVOKE O \"addDependent\" USING C\n\
+             INVOKE A \"changed\" USING A\nINVOKE O \"removeDependent\" USING C\nINVOKE A \"changed\" USING A\nINVOKE S \"removeDependencies\"\n\
+             INVOKE S \"changed\" USING A\nINVOKE O \"addDependent\" USING C\nINVOKE O \"finalize\" RETURNING O\nINVOKE A \"changed\" USING A\n\
+             INVOKE C \"finalize\" RETURNING C\nINVOKE S \"addDependent\" USING B\nINVOKE S \"size\" RETURNING N\nDISPLAY N"
+        )),
+        "own\nhello\nown\nhello\n+0000000006\n"
+    );
+    // A Filename, whose superclass is Base (clflnm00), is no Dependent.
+    assert_eq!(
+        run("INVOKE Filename \"withLengthValue\" USING N FN RETURNING F\nINVOKE A \"addDependent\" USING F"),
+        "an object of filename does not understand \"addAssociate\", which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run"
+    );
+    // The methods which copy the object, "copy" of Base (clbase0d), "asArray" (clcoll03), which
+    // sends "withAll" with it, and so "do", which sequence.cbl copies; those which copy an
+    // argument, "addAll" (clcoll02) by "do" (collectn.cbl); and
+    // "deepCopy" (clcoll0g) of a collection with one in it.
+    let copied = |what: &str, how: &str| {
+        format!(
+            "not supported: {what}, which has dependents or is one, as {how}, and a shallow copy (clbase03) has the same lists of dependents and associates, which the \"finalize\" of the copy empties and destroys (dependnt.cbl of Personal COBOL 1.1), which no page tells of"
+        )
+    };
+    let outcomes: Vec<String> = [
+        "INVOKE S \"copy\" RETURNING P",
+        "INVOKE S \"asArray\" RETURNING P",
+        "INVOKE O \"addAll\" USING S",
+        "INVOKE A \"addDependent\" USING S\nINVOKE O \"add\" USING S\nINVOKE O \"deepCopy\" RETURNING P",
+    ]
+    .iter()
+    .map(|statement| run(&format!("{s}INVOKE S \"addDependent\" USING C\n{statement}")))
+    .collect();
+    assert_eq!(
+        outcomes,
+        [
+            copied("\"copy\" of a CharacterArray", "base.cbl of Personal COBOL 1.1 copies it"),
+            copied("\"asArray\" of a CharacterArray", "collectn.cbl of Personal COBOL 1.1 copies it"),
+            copied("\"addAll\" of S, a CharacterArray", "\"addAll\" sends it \"do\", which copies it (collectn.cbl of Personal COBOL 1.1)"),
+            copied(
+                "\"deepCopy\" of an OrderedCollection with a CharacterArray",
+                "\"deepCopy\" sends it \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1)"
+            ),
+        ]
+    );
+    // A Callback, which is an entryCallback and so a Dependent (clentr00), as the fixture which
+    // compiled code and Java run too has it.
+    assert_eq!(
+        outcome_in(&[&free_fixture("oo-dependent-library-mf")], Dialect::MicroFocus),
+        format!("own\nhello\nown\nhello\nnone\n{}", copied("\"copy\" of a CharacterArray", "base.cbl of Personal COBOL 1.1 copies it"))
     );
     // "The notification scheme only works for instances and not classes" (cldepn00).
     assert_eq!(run("INVOKE Account \"changed\" USING A"), "the class object of account does not understand \"changed\", so Base stops the run");
@@ -2503,11 +2553,17 @@ fn micro_focus_copies_of_sequenced_collections() {
     // SortedCollections" (clsrtd0d).
     let sorted = format!("{}MOVE 1 TO F\nMOVE 2 TO G\nINVOKE D \"copyFromTo\" USING F G RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}", values_of("D", "SortedCollection", &[9, 5, 7]), shown("S"));
     assert_eq!(mf_sequences(&sorted), displayed(&[5, 7, 1]));
+    // "copyWith" of a SortedCollection, a copy, which is a SortedCollection with the same sort
+    // method, to which the element is added as "add" adds it (dynarray.cbl and srtdclln.cbl of
+    // Personal COBOL 1.1); the collection itself stays as it is.
+    let with = format!(
+        "{}MOVE 6 TO E\nINVOKE D \"copyWith\" USING E RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}{}",
+        values_of("D", "SortedCollection", &[9, 5, 7]),
+        shown("S"),
+        shown("D")
+    );
+    assert_eq!(mf_sequences(&with), displayed(&[1, 5, 6, 7, 9, 5, 7, 9]));
     let refusals = [
-        (
-            format!("{}INVOKE D \"copyWith\" USING E RETURNING S", values_of("D", "SortedCollection", &[5])),
-            "not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it".to_string(),
-        ),
         // "Raise an exception as SortedCollections should not implement this method": "atPut"
         // (clsrtd05), which "replaceSubCollection" sends, and "insertAllAfter" (clsrtd08), which
         // "concat" sends.
@@ -3179,15 +3235,15 @@ fn micro_focus_dictionary_family() {
     assert_eq!(run(association), "+0000223394\n001\n001\n000\nabc +0000000042\nxyz +0000000005\nxyz|\nnil|\n(12->5)|\ngone\n");
     // What the pages and the source leave open, refused, and what raises an exception.
     let refusals = [
-        ("MOVE 42 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "not supported: \"keyAtData\" of a Dictionary which holds V more than once, as which is the first occurrence depends on the order of its entries, which no page tells"),
+        ("MOVE 42 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "not supported: \"keyAtData\" of a Dictionary which holds V more than once, as which is the first occurrence depends on the order of its entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00), and their keys are never the same"),
         ("MOVE 9 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "the Dictionary does not contain V for \"keyAtData\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE D \"keyAtDataByIdentity\" USING V RETURNING K", "not supported: \"keyAtDataByIdentity\" of a Dictionary whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them"),
         ("INVOKE D \"remove\" USING V", "Dictionary should not implement \"remove\", so it raises an exception, which ends the run as no exception handler is registered"),
         // "ofReferences" (cldict0t) and "withAll" (cldict13) send "shouldNotImplement" (dictinry.cbl).
         ("INVOKE Dictionary \"ofReferences\" USING N RETURNING E", "Dictionary should not implement \"ofReferences\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE IdentityDictionary \"withAll\" USING D RETURNING E", "IdentityDictionary should not implement \"withAll\", so it raises an exception, which ends the run as no exception handler is registered"),
-        ("INVOKE D \"data\" RETURNING E", "not supported: \"data\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
-        ("INVOKE D \"associations\" RETURNING E", "not supported: \"associations\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
+        ("INVOKE D \"data\" RETURNING E", "not supported: \"data\" of a Dictionary of more than one entry whose data are not all the same, as the order of the elements of the OrderedCollection would be that of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        ("INVOKE D \"associations\" RETURNING E", "not supported: \"associations\" of a Dictionary of more than one entry, as the order of the elements of the OrderedCollection would be that of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
         ("MOVE 0 TO W\nINVOKE D \"deepFinalizeWithDepth\" USING W RETURNING P", "not supported: \"deepFinalizeWithDepth\" of a depth of 0, as the page tells what depths 1 and 2 do (clcoll0m)"),
         ("INVOKE D \"removeAllAssociations\" USING D", "not supported: \"removeAllAssociations\" of a dictionary with itself, as dictinry.cbl goes through the dictionary while it removes its associations, by an order of its entries which no page tells"),
         ("INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"removeAllAssociations\" USING D", "the collections of \"removeAllAssociations\" are incompatible, so it raises an exception, which ends the run as no exception handler is registered"),
@@ -3600,6 +3656,11 @@ fn micro_focus_sorted_collection() {
     let by_down = "INVOKE Sorter \"new\" RETURNING S\nINVOKE D \"setSortMethod\" USING S \"down\"\n";
     assert_eq!(run(&format!("{make}{}{show}", add("add", &[30, 10, 40, 20, 50]))), "0010\n0020\n0030\n0040\n0050\n");
     assert_eq!(run(&format!("{make}{by_down}{}{show}", add("add", &[30, 10, 40, 20]))), "0040\n0030\n0020\n0010\n");
+    // "copyWith" (clseqn08, cldyar0f): "copy" and "add" to the copy (dynarray.cbl), which sorts by
+    // the method of "setSortMethod" of the collection; the collection keeps its 3 elements.
+    let copy_with = "INVOKE Item \"new\" RETURNING A\nMOVE 20 TO K\nINVOKE A \"setKey\" USING K\nINVOKE D \"copyWith\" USING A RETURNING S\n\
+                     INVOKE D \"size\" RETURNING N\nDISPLAY N\nSET D TO S\n";
+    assert_eq!(run(&format!("{make}{by_down}{}{copy_with}{show}", add("add", &[30, 10, 40]))), "+0000000003\n0040\n0030\n0020\n0010\n");
     // "addNoSort", then "reSort" (clsrtd03, clsrtd0a); "remove" and "first" as of an
     // OrderedCollection.
     let statements = format!("{make}{}INVOKE D \"reSort\"\nINVOKE D \"remove\" USING A\nINVOKE D \"first\" RETURNING A\nINVOKE A \"show\"\n{show}", add("addNoSort", &[30, 10, 20]));
@@ -3637,7 +3698,8 @@ fn micro_focus_sorted_collection() {
 #[test]
 fn micro_focus_sorted_collection_by_its_source() {
     let lines = |all: &[&str]| -> String { all.iter().map(|k| format!("{k}\n")).collect() };
-    let expected = lines(&["0010", "0020", "0030", "0040", "0050", "0040", "0030", "0020", "0010", "0010", "0010", "0030", "+0000000003", "+0000000009", "+0000000500"])
+    let expected = lines(&["0010", "0020", "0030", "0040", "0050", "0040", "0030", "0020", "0010", "+0000000004", "0040", "0030", "0025", "0020", "0010"])
+        + &lines(&["0010", "0010", "0030", "+0000000003", "+0000000009", "+0000000500"])
         + &lines(&["0010a", "0010c", "0020b", "-", "0010b", "0010a", "-", "0010b", "0020c", "0020a", "-", "0030d", "0020d", "0010d", "-"])
         + &lines(&["0010z", "0010x", "0020w", "0030y", "-", "0030y", "0020w", "0010z", "-", "0010z", "0020w", "0030y", "-", "0010z", "0020w", "0030y", "-", "0030y", "0010z", "0020w", "-"])
         + &lines(&["+0000000003", "+0000000002", "a", "b", "b", "apple|", "fig  |", "pear |"]);
@@ -3828,12 +3890,21 @@ fn micro_focus_iterators_of_dictionaries() {
         // "do" passes the data of them; "select" keeps them in the new dictionary (dictinry.cbl).
         (format!("{associations}{}INVOKE E \"associationsDo\" USING M\nINVOKE E \"associationsDoWithOutCopy\" USING M\n{}INVOKE E \"do\" USING M\n\
                   {}INVOKE E \"select\" USING M RETURNING F\nINVOKE F \"includesAssociation\" USING A RETURNING R\nDISPLAY R\nINVOKE F \"associationAt\" USING K RETURNING P\nIF P = A DISPLAY \"same\" END-IF", callback("held"), callback("show"), callback("big")), "abc\nabc\n+0000000042\n001\nsame\n".to_string()),
+        // Of two entries of the same data no order can be seen in what "do", "doWithOutCopy",
+        // "select" and "reject" which keep both or none, and "data" give (see oo-dictionary-order-mf).
+        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M\nINVOKE D \"doWithOutCopy\" USING M\n\
+                  {}INVOKE D \"select\" USING M RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L\nINVOKE D \"reject\" USING M RETURNING F\nINVOKE F \"isEmpty\" RETURNING R\nDISPLAY R\n\
+                  INVOKE D \"data\" RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L", callback("show"), callback("big")), "+0000000042\n+0000000042\n+0000000042\n+0000000042\n+0000000002\n001\n+0000000002\n".to_string()),
     ];
     for (statements, expected) in &cases {
         assert_eq!(dictionary_iterating(statements), *expected, "{statements}");
     }
     let refusals = [
-        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")), "not supported: \"do\" of a Dictionary of more than one entry, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00), and no page tells in which order it passes them: dictinry.cbl of Personal COBOL 1.1 passes them in the order of a table of the hashes of the keys"),
+        // Of more than one entry, the order of the entries, which no page tells, could be seen.
+        (format!("MOVE \"xyz\" TO K\nMOVE 7 TO V\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")), "not supported: \"do\" of a Dictionary of more than one entry whose data are not all the same, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"keysdo\" USING M", callback("name")), "not supported: \"keysdo\" of a Dictionary of more than one entry, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"keysAndDatado\" USING M", callback("pair")), "not supported: \"keysAndDatado\" of a Dictionary of more than one entry, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
+        (format!("{associations}MOVE \"xyz\" TO K\nINVOKE C \"keyData\" USING K V RETURNING A\nINVOKE E \"add\" USING A\n{}INVOKE E \"associationsDo\" USING M", callback("held")), "not supported: \"associationsDo\" of a Dictionary of more than one entry, as it passes them in the order of the entries, which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)"),
         (format!("{}INVOKE D \"associationsDo\" USING M", callback("held")), "not supported: \"associationsDo\" of a Dictionary \"ofValues\", which holds no instances of Association: its page passes \"each association\" (cldict04, cldict12), but dictinry.cbl of Personal COBOL 1.1 passes the key and the data as the dictionary stores them"),
         (format!("{}INVOKE D \"reverseDo\" USING M", callback("show")), "not supported: the method \"reverseDo\" of a Dictionary, which inherits it from ValueSet (cldict00), as dictinry.cbl of Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of"),
         (format!("INVOKE IdentityDictionary \"ofValues\" USING C N RETURNING E\n{}INVOKE E \"collect\" USING M RETURNING F", callback("big")), "not supported: the method \"collect\" of an IdentityDictionary, which inherits it from ValueSet (cldict00), as dictinry.cbl of Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of"),
@@ -3842,6 +3913,99 @@ fn micro_focus_iterators_of_dictionaries() {
     ];
     for (statements, expected) in &refusals {
         assert_eq!(dictionary_iterating(statements), *expected, "{statements}");
+    }
+}
+
+/// [MF] What depends on the order of the entries of a Dictionary, which no page tells (cldict00,
+/// clvalu00; checked: Server Express 2.0, 4.0 SP2, 5.0 and 5.1, opfwcl and opcolu), executed where
+/// it cannot be seen: "display" (clcoll0i) and "displayKeysAndData" (clcoll0j) of one entry, and of
+/// two entries of the same data "do", "doWithOutCopy" (cldict0e, cldict0f), "select" and "reject"
+/// which keep both or none (cldict11, cldict0w), "data" (cldict0c) and "display"
+/// (oo-dictionary-order-mf, which native code and Java run too). And where it could be seen,
+/// refused: other data, the keys, "select" which keeps one of two, "keyAtData" (cldict0k) of data
+/// held twice, and "display" of what does not display itself.
+#[test]
+fn micro_focus_order_of_dictionaries() {
+    let fixture = free_fixture("oo-dictionary-order-mf");
+    let start = "(one )|\n(abc->one )|\n";
+    let passed = format!("{start}one\none\none\none\n");
+    assert_eq!(outcome_in(&[&fixture], Dialect::MicroFocus), format!("{passed}+0000000002\n001\n+0000000002\none\n(one one )|\n"));
+    let unseen = "which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)";
+    let second = "     MOVE \"xyz\" TO K\n";
+    let data = "     INVOKE D \"data\" RETURNING E\n";
+    let cases = [
+        (
+            fixture.replace(second, &format!("{second}     MOVE \"two\" TO V\n")),
+            format!("{start}not supported: \"do\" of a Dictionary of more than one entry whose data are not all the same, as it passes them in the order of the entries, {unseen}"),
+        ),
+        (
+            fixture.replace(second, &format!("{second}     MOVE \"two\" TO V\n     INVOKE D \"atPut\" USING K V\n     INVOKE D \"display\"\n")),
+            format!("{start}not supported: \"display\" of a Dictionary of entries which do not all show the same, as it shows them in the order of the entries, {unseen}"),
+        ),
+        (
+            fixture.replace(data, "     INVOKE D \"displayKeysAndData\"\n"),
+            format!("{passed}+0000000002\n001\nnot supported: \"displayKeysAndData\" of a Dictionary of entries which do not all show the same, as it shows them in the order of the entries, {unseen}"),
+        ),
+        (
+            fixture.replace("USING O \"yes\"", "USING O \"once\""),
+            format!("{passed}not supported: \"select\" of a Dictionary of more than one entry whose method \"once\" gave back 1 for some of them but not for all, as which entries the new dictionary holds depends on the order in which it passed them, {unseen}"),
+        ),
+        (
+            fixture.replace(data, "     INVOKE D \"keyAtData\" USING V RETURNING K\n"),
+            format!("{passed}+0000000002\n001\nnot supported: \"keyAtData\" of a Dictionary which holds V more than once, as which is the first occurrence depends on the order of its entries, {unseen}, and their keys are never the same"),
+        ),
+        (
+            fixture.replace("     INVOKE D \"atPut\" USING K V\n     INVOKE D \"display\"\n", "     INVOKE Dictionary \"ofValues\" USING Association N RETURNING E\n     INVOKE E \"atPut\" USING O O\n     INVOKE E \"display\"\n"),
+            "not supported: \"display\" of a Dictionary with a key or data which is not a CharacterArray, a ByteArray, cobolpicx data or null, which display themselves (clchar0k, clbyar0j, clpicx0f, clnill05)".to_string(),
+        ),
+    ];
+    for (source, expected) in &cases {
+        assert_ne!(source, &fixture);
+        assert_eq!(outcome_in(&[source], Dialect::MicroFocus), *expected, "{source}");
+    }
+}
+
+/// [MF] Items of the OBJECT-STORAGE of SELF passed to a method of another object of the same
+/// class: "The values of the parameters referenced in the USING phrase of the INVOKE statement are
+/// made available to the invoked method at the time the INVOKE statement is executed", BY
+/// REFERENCE when no phrase is given (HRLHLHPDF90D), so the method gets the items of SELF, and
+/// BY REFERENCE changes them. oo-object-storage-arguments-mf, which native code and Java run too.
+#[test]
+fn micro_focus_object_storage_passed_to_another_object() {
+    let fixture = free_fixture("oo-object-storage-arguments-mf");
+    assert_eq!(outcome_in(&[&fixture], Dialect::MicroFocus), "0011 0021\n0011 0021\n0021 0000\n");
+}
+
+/// [MF] "deepCopy" (clcoll0g, clseqn0a, cldyar0h) of a collection whose elements are written in
+/// COBOL, which sends "copy" to each (collectn.cbl, sequence.cbl and dynarray.cbl of Personal
+/// COBOL 1.1): the "copy" of the class of the element, or "copy" of Base, "a shallow copy of the
+/// receiver" (clbase0d), of one without it; of a ValueSet "add" gets the copies
+/// (oo-deep-copy-mf, which native code and Java run too). And what is refused: a "copy" which
+/// gives back null, which the collection would hold, a class object, and an object with a
+/// delegate, of which no page tells whether the copy of Base has it too.
+#[test]
+fn micro_focus_deep_copy_of_objects_written_in_cobol() {
+    let fixture = free_fixture("oo-deep-copy-mf");
+    assert_eq!(outcome_in(&[&fixture], Dialect::MicroFocus), "copy 0010\ncopy 0030\n0010\n0020\n0030\nother\n0020\n0025\ncopy 0040\n+0000000001\n");
+    let sent = "which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1)";
+    let plain = "     MOVE 20 TO K\n     INVOKE Plain \"new\" RETURNING A\n     INVOKE A \"setKey\" USING K\n";
+    let cases = [
+        (
+            fixture.replace("     INVOKE Item \"new\" RETURNING R\n     INVOKE R \"setKey\" USING Key\n", "     SET R TO NULL\n"),
+            "copy 0010\nnot supported: \"deepCopy\" of an OrderedCollection, to which \"copy\" of an object of item gives back null, which it adds to the copy (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as a collection holds no null element".to_string(),
+        ),
+        (
+            fixture.replace(plain, "     INVOKE Plain \"new\" RETURNING A\n     INVOKE A \"class\" RETURNING A\n"),
+            format!("copy 0010\nnot supported: \"deepCopy\" of an OrderedCollection with a class object, {sent}, as no page tells what \"copy\" of a class object makes"),
+        ),
+        (
+            fixture.replace(plain, &format!("{plain}     INVOKE Plain \"new\" RETURNING B\n     INVOKE A \"setDelegate\" USING B\n")),
+            format!("copy 0010\nnot supported: \"deepCopy\" of an OrderedCollection with an object which has a delegate, {sent}, as no page tells whether the copy has it too"),
+        ),
+    ];
+    for (source, expected) in &cases {
+        assert_ne!(source, &fixture);
+        assert_eq!(&outcome_in(&[source], Dialect::MicroFocus), expected);
     }
 }
 
@@ -3872,7 +4036,7 @@ fn micro_focus_whole_collections() {
         // index by "display" of COBOLComp5, which no page tells.
         (format!("{ordered}INVOKE D \"displayKeysAndData\""), "not supported: \"displayKeysAndData\" of an OrderedCollection, as Collection displays each index with \"display\" of COBOLComp5 (collectn.cbl of Personal COBOL 1.1), which comp5.cbl does not have, so that of Base would display data, which no page tells".to_string()),
         // "deepCopy" sends "copy" to an Array (clcoll0g).
-        ("INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nINVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE D \"add\" USING T\nINVOKE D \"deepCopy\" RETURNING S".to_string(), "not supported: \"deepCopy\" of an OrderedCollection with an Array, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has".to_string()),
+        ("INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nINVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE D \"add\" USING T\nINVOKE D \"deepCopy\" RETURNING S".to_string(), "not supported: \"deepCopy\" of an OrderedCollection with an Array, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as of the class library it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has".to_string()),
         // "of the same species" (cldyar0h, clsrtd0d), or a "copy" (dynarray.cbl).
         (format!("{sorted}INVOKE D \"deepCopy\" RETURNING S"), "not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection".to_string()),
         (format!("{sorted}MOVE 3 TO E\nINVOKE D \"addNoSort\" USING E\nINVOKE D \"deepCopy\" RETURNING S"), "\"deepCopy\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)".to_string()),

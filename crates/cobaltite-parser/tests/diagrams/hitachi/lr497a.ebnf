@@ -1,0 +1,10 @@
+id: lr497a
+page: 497 25.3.2 データ記述項, (4) 78 定数名の記述
+versions: 04-70
+place: working-storage
+template: {}
+name: constant-name | CN1
+name: literal | 10
+note: 定数名 is constant-name, 定数 literal; IS is drawn without an underline
+---
+78 constant-name VALUE [ IS ] literal "."

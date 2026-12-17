@@ -1,0 +1,44 @@
+id: lr460a
+page: 460 24.2.2 第 2 次規格以前の仕様（-StdVersion,1，-StdVersion,2）, PERFORM 文, heading on p. 459
+versions: 04-70
+place: procedure
+template: {}.
+name: condition-1 | ID1 > 4
+name: condition-2 | ID2 > 4
+name: condition-3 | ID3 > 4
+name: literal-2 | 1
+name: literal-3 | 1
+name: literal-5 | 1
+name: literal-6 | 1
+name: literal-8 | 1
+name: literal-9 | 1
+name: imperative-statement-1 | CONTINUE
+known: PERFORM VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 | refused | remark (a), p. 460: the inline form leaves out the procedure name and writes imperative-statement-1 END-PERFORM, so one of the two is needed
+known: PERFORM TEST BEFORE VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 | refused | the same
+known: PERFORM WITH TEST BEFORE VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 | refused | the same
+known: PERFORM TEST AFTER VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 | refused | the same
+known: PERFORM VARYING IX1 FROM ID2 BY ID3 UNTIL ID1 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM IX2 BY ID3 UNTIL ID1 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM 1 BY ID3 UNTIL ID1 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM ID2 BY 1 UNTIL ID1 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 AFTER ID4 FROM ID5 BY ID6 UNTIL ID2 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 AFTER IX4 FROM ID5 BY ID6 UNTIL ID2 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 AFTER ID4 FROM IX5 BY ID6 UNTIL ID2 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 AFTER ID4 FROM 1 BY ID6 UNTIL ID2 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 AFTER ID4 FROM ID5 BY 1 UNTIL ID2 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 AFTER ID4 FROM ID5 BY ID6 UNTIL ID2 > 4 AFTER ID7 FROM ID8 BY ID9 UNTIL ID3 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 AFTER ID4 FROM ID5 BY ID6 UNTIL ID2 > 4 AFTER IX7 FROM ID8 BY ID9 UNTIL ID3 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 AFTER ID4 FROM ID5 BY ID6 UNTIL ID2 > 4 AFTER ID7 FROM IX8 BY ID9 UNTIL ID3 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 AFTER ID4 FROM ID5 BY ID6 UNTIL ID2 > 4 AFTER ID7 FROM 1 BY ID9 UNTIL ID3 > 4 | refused | the same
+known: PERFORM VARYING ID1 FROM ID2 BY ID3 UNTIL ID1 > 4 AFTER ID4 FROM ID5 BY ID6 UNTIL ID2 > 4 AFTER ID7 FROM ID8 BY 1 UNTIL ID3 > 4 | refused | the same
+note: 手続き名 is procedure-name, 一意名 identifier, 指標名 index-name, 定数 literal, 条件 condition, 無条件文 imperative-statement; WITH is drawn without an underline; the inline form, WITH TEST and three or more AFTER are allowed with -StdVersion too (remark, p. 460)
+---
+PERFORM [ procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] ]
+[ [ WITH ] TEST { BEFORE | AFTER } ]
+VARYING { identifier-1 | index-name-1 } FROM { identifier-2 | index-name-2 | literal-2 }
+BY { identifier-3 | literal-3 } UNTIL condition-1
+[ AFTER { identifier-4 | index-name-4 } FROM { identifier-5 | index-name-5 | literal-5 }
+  BY { identifier-6 | literal-6 } UNTIL condition-2
+  [ AFTER { identifier-7 | index-name-7 } FROM { identifier-8 | index-name-8 | literal-8 }
+    BY { identifier-9 | literal-9 } UNTIL condition-3 ] ]
+[ imperative-statement-1 END-PERFORM ]

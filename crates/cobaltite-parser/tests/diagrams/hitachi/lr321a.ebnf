@@ -1,0 +1,8 @@
+id: lr321a
+page: 321 16.2.1 EXTERNAL 句（C 言語インタフェース機能）
+versions: 04-70
+place: working-storage
+template: 01 X1 {} PIC X.
+note: IS is drawn without an underline
+---
+[ IS ] EXTERNAL

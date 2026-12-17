@@ -76,6 +76,7 @@ def iso =
       | %except(MF) page
       | %except(MF) propagate
       | %except(MF) checking
+      | %only(RM) imp
       
       | %except(MF) refModZeroLength     # GnuCOBOL
       # In Net Express 3.0 (lrcomp.htm), in none of Visual COBOL 3.0 on.
@@ -151,6 +152,15 @@ def iso =
 
     where def leapSecond =  (LEAP-SECOND | LEAP-SECONDS) [onOrOff] [unknown: _+]  end
     where def listing    =  LISTING [onOrOff] [unknown: _+]                       end
+
+    # [RM] The directive which moves margin R (RM/COBOL Language Reference Manual, p. 50).
+    where def imp =
+        'IMP' 'MARGIN-R' [IS] ['AFTER']
+        ( ('COLUMN' | 'COL') (column: @NUMBER _) (%not _)
+        | 'END' [OF] ['RECORD'] (%not _)
+        | unknown: _+
+        )
+    end
     where def page       =  PAGE [comment: _+]                                    end
     where def refModZeroLength =  REF-MOD-ZERO-LENGTH [onOrOff] [unknown: _+]     end
     where def propagate  =  PROPAGATE [onOrOff] [unknown: _+]                     end

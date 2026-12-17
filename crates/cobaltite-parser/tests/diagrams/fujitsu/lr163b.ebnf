@@ -1,6 +1,6 @@
 id: lr163b
 page: 163 5.4.8 OCCURS Clause, format 2
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 DN1 PIC 9. 01 T. 05 E {}. 10 DN2 PIC X.
 # KEY and BY are drawn without an underline.

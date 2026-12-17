@@ -1,0 +1,7 @@
+id: rm173c
+page: 173 LINE Clause
+versions: 12
+place: screen
+template: 01 S1 VALUE "A" {}.
+---
+LINE [ [ NUMBER ] [ IS ] { [ PLUS | "+" ] integer-3 | identifier-1 } ]

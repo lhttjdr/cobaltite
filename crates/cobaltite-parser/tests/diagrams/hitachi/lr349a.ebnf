@@ -1,0 +1,13 @@
+id: lr349a
+page: 349 18.3.2 SET 文（OLE2 オートメーションインタフェース機能）, 書き方 17 OLE プロパティからの値の取得
+versions: 04-70
+place: procedure
+template: {}
+also: working-storage | 01 OB1 USAGE OBJECT REFERENCE OLE. 01 OB2 USAGE OBJECT REFERENCE OLE. 01 VA1 USAGE VARIANT. 01 VA2 USAGE VARIANT. 01 ID4 PIC X(20). 01 ID5 PIC S9(9) BINARY.
+name: identifier-14 | VA1
+name: identifier-15 | ID4
+name: literal-1 | "Visible"
+name: identifier-16 | OB1
+note: 一意名 is identifier, 定数 literal; 一意名 15 and 定数 1 are the property name, 一意名 16 the OLE object; TO is drawn without an underline but taken as required, as in every SET format
+---
+SET identifier-14 TO { identifier-15 | literal-1 } WITH identifier-16 "."

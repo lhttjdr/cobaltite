@@ -1,0 +1,8 @@
+id: rm385a
+page: 385 READ Statement: INVALID KEY Phrase
+versions: 12
+place: procedure
+template: READ FN1 {} END-READ.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY R1.
+---
+INVALID [ KEY ] imperative-statement-1

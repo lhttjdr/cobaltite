@@ -1,6 +1,6 @@
 id: lr224a
 page: 224 5.7.9 USAGE Clause
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

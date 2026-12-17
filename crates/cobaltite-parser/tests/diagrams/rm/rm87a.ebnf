@@ -1,0 +1,7 @@
+id: rm87a
+page: 87 RESERVE Clause
+versions: 12
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {}.
+---
+RESERVE { integer-1 | NO } [ ALTERNATE ] [ AREA | AREAS ]

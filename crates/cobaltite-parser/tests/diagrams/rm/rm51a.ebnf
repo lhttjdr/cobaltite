@@ -1,0 +1,13 @@
+id: rm51a
+page: 51 LISTING directive
+versions: 12
+place: source
+template: {}
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: ON is not underlined: without ON or OFF it is ON (p. 51).
+---
+">>" LISTING [ ON | OFF ]

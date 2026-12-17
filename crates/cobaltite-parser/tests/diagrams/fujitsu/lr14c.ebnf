@@ -1,6 +1,6 @@
 id: lr14c
 page: 14 1.2.3.4 National Nonnumeric Literal, national hexadecimal nonnumeric literal
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: MOVE {} TO ID1.
 name: hexadecimal-character-1 | 0041

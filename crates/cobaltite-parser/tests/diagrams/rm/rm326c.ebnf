@@ -1,0 +1,7 @@
+id: rm326c
+page: 326 EXIT Statement, Format 3: Exit In-Line Perform
+versions: 12
+place: procedure
+template: PERFORM UNTIL ID1 = 1 {} END-PERFORM.
+---
+EXIT PERFORM [ CYCLE ]

@@ -1,0 +1,8 @@
+id: rm85a
+page: 85 RECORD KEY Clause
+versions: 12
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" ORGANIZATION INDEXED {}.
+name: split-key-name-1 | SK1
+---
+RECORD [ KEY ] [ IS ] { data-name-4 | split-key-name-1 "=" { data-name-5 } ... } [ [ WITH ] DUPLICATES ]

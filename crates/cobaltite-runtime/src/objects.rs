@@ -206,15 +206,79 @@ pub fn get_dependents_refused(name: &str) -> String {
     format!("not supported: {name:?} of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is and dependnt.cbl of Personal COBOL 1.1 has no such method")
 }
 
-/// [MF] Why a method of Dependent is not executed for an object of the class library, if it is
-/// one: the collections, Callback, entryCallback and the ExceptionManager inherit them too
-/// (clcoll00, clentr00, clexpt00), but dependents are kept only for objects written in COBOL.
-pub fn of_dependent_library(name: &str) -> Option<String> {
-    let method = dependent_method(name)?;
-    if method == "getDependents" {
-        return Some(get_dependents_refused(name));
+/// [MF] The source of the class library of Personal COBOL for Windows 1.1 which copies an object
+/// of it for a message, if it does: "copy" and "basicCopy" of Base (base.cbl); the methods which
+/// send "copy" or "basicCopy" to SELF, as "do" iterates over a copy, and those which send them by
+/// one of these, by the class of the object (collectn.cbl, sequence.cbl, dynarray.cbl,
+/// valueset.cbl, dictinry.cbl, bag.cbl); the conversions, which send the new collection's class
+/// "withAll" with SELF, which sends it "do" (collectn.cbl, arrayed.cbl, srtdclln.cbl); "addAll" of
+/// a ValueSet or Dictionary, which adds each element by "add", which "grow" makes room for by a
+/// copy (valueset.cbl, dictinry.cbl); and "resetValue" of a CharacterArray, which becomes a copy
+/// of its argument and sends "finalize" to what it was (chararry.cbl).
+pub fn copied_by(library: &Library, name: &str) -> Option<&'static str> {
+    let is = |all: &[&str]| all.iter().any(|m| m.eq_ignore_ascii_case(name));
+    if is(&["copy", "basicCopy"]) {
+        return Some("base.cbl");
     }
-    Some(format!("not supported: {name:?} of an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent"))
+    let collection = ["deepCopy", "do", "select", "reject", "collect", "detect", "asSeparatedString", "as0aSeparatedString", "deepFinalize", "deepFinalizeWithDepth"];
+    let conversions = ["asArray", "asBag", "asValueSet", "asIdentitySet", "asOrderedCollection", "asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort"];
+    if is(&conversions) {
+        return Some("collectn.cbl");
+    }
+    let sequenced = ["withDo", "keysAndDataDo", "reverseDo", "displayKeysAndData"];
+    let set = ["minus", "grow", "reverseDo", "concat", "add", "addAll"];
+    let dictionary = ["keysDo", "data", "associationsDo", "atPut", "associations", "occurrencesOf", "includes", "keyAtData", "displayKeysAndData", "keys", "keysAndDataDo"];
+    use Library::*;
+    match library {
+        Characters(_, Text::CharacterArray) | Undefined(_, Text::CharacterArray) if is(&["resetValue"]) => Some("chararry.cbl"),
+        Characters(..) | Undefined(..) if is(&collection) || is(&sequenced) => Some("sequence.cbl"),
+        Array { .. } if is(&collection) || is(&sequenced) || is(&["display"]) => Some("sequence.cbl"),
+        Ordered { .. } if is(&collection) || is(&sequenced) || is(&["display", "copyWith"]) => Some("dynarray.cbl"),
+        Bag { .. } if is(&collection) || is(&["display"]) => Some("bag.cbl"),
+        Set { .. } if is(&collection) || is(&set) || is(&["display"]) => Some("valueset.cbl"),
+        Dictionary { .. } | Associations { .. } | Names { .. } if is(&collection) || is(&set) || is(&dictionary) || is(&["display"]) => Some("dictinry.cbl"),
+        _ => None,
+    }
+}
+
+/// [MF] Why a message to an object of the class library which has dependents or is one, or
+/// with one as an argument which the method copies, is not executed: a shallow copy (clbase03)
+/// has the same lists of dependents and associates, which dependnt.cbl of Personal COBOL for
+/// Windows 1.1 keeps in object references, and the "finalize" which the source sends it after
+/// removes the dependents of the lists and destroys them, so that those of the object refer to
+/// destroyed objects, which no page tells of.
+pub fn copied_with_dependents(name: &str, what: &str, how: &str) -> String {
+    format!(
+        "not supported: {name:?} of {what}, which has dependents or is one, as {how}, and a shallow copy (clbase03) has the same lists of dependents and associates, which the \"finalize\" of the copy empties and destroys (dependnt.cbl of Personal COBOL 1.1), which no page tells of"
+    )
+}
+
+/// [MF] Why a message to an object of the class library which has dependents or is one is not
+/// executed, if [`copied_by`] tells that the source copies it, or an argument which has them is
+/// one which the method copies: one which it sends "do", "reverseDo" or "associationsDo", which
+/// copy it ("addAll", "removeAll", "withAll" and "withAllandSortMethod" of collectn.cbl,
+/// arrayed.cbl, dynarray.cbl and srtdclln.cbl, "addAllFirst" of ordrdcll.cbl,
+/// "removeAllAssociations" of dictinry.cbl), or "copy" ("resetValue" of chararry.cbl).
+pub fn dependents_copied<H: Host + ?Sized>(h: &H, object: Option<usize>, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    if let Some(o) = object.filter(|&o| h.has_dependents(o)) {
+        if let Some(source) = h.library(o).and_then(|l| copied_by(l, name)) {
+            return wrong(copied_with_dependents(name, &deep::described(h, o), &format!("{source} of Personal COBOL 1.1 copies it")));
+        }
+    }
+    let copying = ["addAll", "removeAll", "addAllFirst", "removeAllAssociations", "withAll", "withAllandSortMethod", "resetValue"];
+    if !copying.iter().any(|m| m.eq_ignore_ascii_case(name)) {
+        return Ok(());
+    }
+    for a in arguments.iter().filter(|a| h.is_object(a)) {
+        if let Some(o) = h.object_in(a)?.filter(|&o| !h.is_gone(o) && h.has_dependents(o)) {
+            let how = match name.eq_ignore_ascii_case("resetValue") {
+                true => "\"resetValue\" sends it \"copy\" (chararry.cbl of Personal COBOL 1.1)".to_string(),
+                false => format!("{name:?} sends it \"do\", which copies it (collectn.cbl of Personal COBOL 1.1)"),
+            };
+            return wrong(copied_with_dependents(name, &format!("{}, {}", h.name_of(a), deep::described(h, o)), &how));
+        }
+    }
+    Ok(())
 }
 
 /// [MF] The dependents of objects which inherit from Dependent, and the objects which each is a
@@ -455,7 +519,7 @@ impl Library {
     /// and not classes" (cldepn00).
     pub fn is_dependent(&self) -> bool {
         use Library::*;
-        matches!(self, Characters(..) | Dictionary { .. } | Associations { .. } | Names { system: false, .. } | Set { .. } | Bag { .. } | Array { .. } | Ordered { .. } | Callback { .. } | EntryCallback { .. })
+        matches!(self, Characters(..) | Undefined(..) | Dictionary { .. } | Associations { .. } | Names { system: false, .. } | Set { .. } | Bag { .. } | Array { .. } | Ordered { .. } | Callback { .. } | EntryCallback { .. })
     }
 
     /// The file of its class.
@@ -712,6 +776,14 @@ pub trait Host: Make {
     /// [MF] Whether the run is in a double-byte environment, as the rule run.dbcs-environment
     /// has it, or `None` if it is not set.
     fn dbcs_environment(&self) -> Option<bool>;
+    /// [MF] Whether the object has dependents or is one (cldepn01), see [`Dependents`].
+    fn has_dependents(&self, object: usize) -> bool;
+    /// [MF] Whether an object written in COBOL has a delegate (clbase1x).
+    fn has_delegate(&self, object: usize) -> bool;
+    /// [MF] "copy" of Base of an object written in COBOL: "Return a shallow copy of the receiver"
+    /// (clbase0d), whose object references refer to the same objects.
+    fn shallow_copy(&mut self, object: usize) -> Result<usize, Self::Error>;
+
     /// [MF] What the method written in COBOL gives back to a message which the class library
     /// sends (see `asking`): Java calls it, the interpreter and compiled programs give the answer
     /// it gave when the method of the class library asked this before, or stop the method of the
@@ -1232,6 +1304,9 @@ pub enum Left {
     Iterate(Iteration),
     /// "quitIteration" of this collection (clcoll0v).
     QuitIteration,
+    /// A method of Dependent, which the interpreter or compiled program executes as for an
+    /// object written in COBOL, as dependnt.cbl of Personal COBOL 1.1 has it (see [`Dependents`]).
+    Dependent(&'static str),
 }
 
 /// [MF] What fails when [`Left::Finalize`] sends "finalize" to an object which "finalize"
@@ -1318,6 +1393,7 @@ pub fn class_object<H: Make>(h: &mut H, class: &str) -> Result<usize, H::Error> 
 
 /// [MF] A message to a class of the class library, by its name or its class object.
 pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
+    dependents_copied(h, None, arguments, name)?;
     if let Some(left) = with_all(h, class, arguments, name)? {
         return Ok(left);
     }
@@ -1361,9 +1437,12 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
 /// [MF] A message to an object of the class library.
 pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
     let library = h.library(object).expect("it is one of the class library");
-    if let Some(why) = of_dependent_library(name).filter(|_| library.is_dependent()) {
-        return wrong(why);
+    // The collections, CharacterArray, ByteArray, Callback and entryCallback inherit from
+    // Dependent (clcoll00, clarry00, clentr00), whose methods none of them has of its own.
+    if let Some(method) = dependent_method(name).filter(|_| library.is_dependent()) {
+        return Ok(Some(Left::Dependent(method)));
     }
+    dependents_copied(h, Some(object), arguments, name)?;
     if h.is_finalizing(object) {
         return wrong(format!("not supported: {name:?} of a collection while it sends \"finalize\" to the elements which \"removeFirstandFinalize\" or \"removeLastandFinalize\" removes, as here it removed them all at first, but dynarray.cbl of Personal COBOL 1.1 removes each after its \"finalize\""));
     }
@@ -2209,6 +2288,44 @@ fn held_by<O: Objects + ?Sized>(h: &O, object: usize) -> Held {
     }
 }
 
+/// [MF] Why the order of the entries of a Dictionary or IdentityDictionary is not known: what
+/// depends on it is executed only where it cannot be seen. Checked: the pages of the class in
+/// Server Express 2.0, 4.0 SP2, 5.0 and 5.1 (cldict00, cldict03, cldict0c, cldict0e, cldict0k,
+/// cldict0m, cldict0n, cldict11, clcoll0i, clvalu00, word for word the same), and "Collection
+/// Frameworks" and the tutorial of the Object-Oriented Programming guide (opfwcl, opcolu), which
+/// pass "every element" to the iterators and tell that "In non-indexed collections, elements are
+/// not stored in a defined order"; dictinry.cbl of Personal COBOL 1.1 has the order of a table of
+/// the hashes of the keys, but the pages call them non-ordered, which tells that they have none to
+/// rely on.
+pub const UNSEEN_ORDER: &str = "which no page tells, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00)";
+
+/// [MF] Whether parts of entries of a Dictionary are all the same: the same object, null, or
+/// data of a template with the same bytes, so that no order of them can be seen.
+pub fn all_the_same<O: Objects + ?Sized>(h: &O, parts: impl Iterator<Item = Option<usize>>) -> bool {
+    let seen = |p: Option<usize>| match p.and_then(|p| h.library(p)) {
+        Some(Library::Value(_, bytes)) => (None, Some(bytes.clone())),
+        _ => (p, None),
+    };
+    let mut parts = parts.map(seen);
+    match parts.next() {
+        Some(first) => parts.all(|p| p == first),
+        None => true,
+    }
+}
+
+/// [MF] What "display" of a key or the data of an entry of a Dictionary shows (dictinry.cbl and
+/// collectn.cbl send it "display"): the characters of a CharacterArray or ByteArray (clchar0k,
+/// clbyar0j), the bytes of cobolpicx data (clpicx0f), and "nil" for null, the NilObject
+/// (clnill05).
+fn shown_part<O: Objects + ?Sized>(h: &O, method: &str, which: &str, part: Option<usize>) -> Result<Vec<u8>, O::Error> {
+    match part.map(|p| h.library(p)) {
+        None => Ok(b"nil".to_vec()),
+        Some(Some(Library::Characters(bytes, _))) => Ok(bytes.clone()),
+        Some(Some(Library::Value(t, bytes))) if t.intrinsic == Intrinsic::PicX => Ok(bytes.clone()),
+        _ => wrong(format!("not supported: {method:?} of {which} with a key or data which is not a CharacterArray, a ByteArray, cobolpicx data or null, which display themselves (clchar0k, clbyar0j, clpicx0f, clnill05)")),
+    }
+}
+
 /// [MF] The messages to a Dictionary or IdentityDictionary which both kinds, "ofValues" and
 /// "ofAssociations", understand alike, as dictinry.cbl of Personal COBOL 1.1 has them where the
 /// pages do not tell: whether it handled the message. What depends on the order of the entries,
@@ -2281,7 +2398,7 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
             [] => return raised(format!("the {the} does not contain {} for {name:?}", h.name_of(value))),
             _ => {
                 return wrong(format!(
-                    "not supported: {name:?} of {which} which holds {} more than once, as which is the first occurrence depends on the order of its entries, which no page tells",
+                    "not supported: {name:?} of {which} which holds {} more than once, as which is the first occurrence depends on the order of its entries, {UNSEEN_ORDER}, and their keys are never the same",
                     h.name_of(value)
                 ))
             }
@@ -2355,10 +2472,13 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
     } else if is("data") || is("associations") {
         // "Return an OrderedCollection of the data values which are stored within this
         // collection" (cldict0c); "Return anOrderedCollection of Associations which make up this
-        // dictionary" (cldict03): in the order of the entries, and so only of one entry or none.
+        // dictionary" (cldict03): in the order of the entries, which no page tells (see
+        // `unseen_order`), and so only where it cannot be seen: of one entry or none, or "data"
+        // of entries whose data are all the same. The associations of entries are never the same.
         no_arguments(name)?;
-        if rows.len() > 1 {
-            return wrong(format!("not supported: {name:?} of {which} of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"));
+        if rows.len() > 1 && (is("associations") || !all_the_same(h, rows.iter().map(|&(_, d)| d))) {
+            let what = if is("data") { " whose data are not all the same" } else { "" };
+            return wrong(format!("not supported: {name:?} of {which} of more than one entry{what}, as the order of the elements of the OrderedCollection would be that of the entries, {UNSEEN_ORDER}"));
         }
         let (elements, values) = if is("data") {
             if rows.iter().any(|(_, d)| d.is_none()) {
@@ -2409,6 +2529,34 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         }
         h.finalize(object);
         h.give_object(name, None)?;
+    } else if is("display") || is("displayKeysAndData") {
+        // "Display the contents of this collection on the screen" (clcoll0i), "the keys and the
+        // values" (clcoll0j): collectn.cbl displays "(", sends "do" or "keysAndDatado" with a
+        // Callback whose method collectn.cbl or dictinry.cbl has, which sends "display" to the
+        // data, or to the key, then displays "->" and sends it to the data, and displays a
+        // space, and then displays ")", without ending the line. The entries come in their order
+        // (see `UNSEEN_ORDER`), so only where it cannot be seen: of one entry or none, or of
+        // entries which all show the same.
+        no_arguments(name)?;
+        nothing_back(name)?;
+        let mut pieces: Vec<Vec<u8>> = Vec::new();
+        for &(k, d) in &rows {
+            let mut piece = Vec::new();
+            if is("displayKeysAndData") {
+                piece.extend(shown_part(h, name, &which, k)?);
+                piece.extend(b"->");
+            }
+            piece.extend(shown_part(h, name, &which, d)?);
+            piece.push(b' ');
+            pieces.push(piece);
+        }
+        if pieces.iter().any(|p| *p != pieces[0]) {
+            return wrong(format!("not supported: {name:?} of {which} of entries which do not all show the same, as it shows them in the order of the entries, {UNSEEN_ORDER}"));
+        }
+        let mut shown = b"(".to_vec();
+        shown.extend(pieces.concat());
+        shown.push(b')');
+        h.write_out(&shown)?;
     } else if is("removeAllAssociations") {
         return remove_all_associations(h, object, arguments).map(|()| true);
     } else if is("size") || is("isEmpty") {
@@ -3154,7 +3302,7 @@ fn range_in<O: Objects + ?Sized>(h: &O, method: &str, the: &str, from: &O::Arg, 
 pub const ORDER_KEPT: &[&str] = &[
     "after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst", "removeLast", "size", "includes", "occurrencesOf", "isEmpty",
     "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isat", "isatIdentity", "indexOfSubCollection", "copyEmpty", "copyEmptyWithSize",
-    "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith", "copyWithOut", "reverse", "concat", "replaceSubCollection", "asArray", "asBag",
+    "copyFromTo", "copyReplace", "copyReplaceAll", "copyWithOut", "reverse", "concat", "replaceSubCollection", "asArray", "asBag",
     "asValueSet", "asIdentitySet", "asOrderedCollection", "isCompatible", "removeAll", "indexOf", "containsCharacters", "isIndexed", "display",
     "AsSeparatedString", "As0ASeparatedString", "atNoGC", "atAllPut", "replaceAll",
 ];
@@ -3284,11 +3432,6 @@ fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the
     };
     let is_ordered = matches!(species, Species::Ordered { .. });
     if let Species::Ordered { is_sorted: true, .. } = species {
-        if is("copyWith") {
-            // "copyWith" of DynamicArrayedCollection makes a copy, which is a SortedCollection,
-            // and adds the element to it (dynarray.cbl of Personal COBOL 1.1).
-            return wrong(format!("not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it"));
-        }
         if is("replaceSubCollection") {
             // That of SequencedCollection stores the elements with "atPut" (sequence.cbl of
             // Personal COBOL 1.1): "Raise an exception as SortedCollections should not implement

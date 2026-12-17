@@ -1,0 +1,8 @@
+id: rm383a
+page: 383 READ Statement: KEY Phrase
+versions: 12
+place: procedure
+template: READ FN1 {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY R1.
+---
+KEY [ IS ] { data-name-1 | split-key-name-1 }

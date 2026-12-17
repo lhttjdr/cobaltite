@@ -1,0 +1,10 @@
+id: rm251b
+page: 251 ACCEPT Statement, Format 1: Accept From System-Name
+versions: 12
+place: procedure
+template: {}.
+also: special-names | CONSOLE IS MN3.
+name: mnemonic-name-3 | MN3
+name: low-volume-I-O-name-1 | CONSOLE
+---
+ACCEPT identifier-1 [ FROM { mnemonic-name-3 | low-volume-I-O-name-1 } ] [ END-ACCEPT ]

@@ -1,6 +1,6 @@
 id: lr640c
 page: 640 12.8.3.6 EXIT, format 3
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

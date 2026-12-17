@@ -9,8 +9,9 @@
       * "associationsDoWithOutCopy" pass the associations of one
       * "ofAssociations" (cldict04, cldict12), as dictinry.cbl of
       * Personal COBOL 1.1 does. At the end "do" of a dictionary of
-      * two entries is refused, as a Dictionary is a ValueSet, which
-      * "stores non-ordered elements" (cldict00, clvalu00).
+      * two entries of other data is refused, as a Dictionary is a
+      * ValueSet, which "stores non-ordered elements" (cldict00,
+      * clvalu00), and the order of the data could be seen.
        ENVIRONMENT DIVISION.
        OBJECT SECTION.
        CLASS-CONTROL.
@@ -73,6 +74,7 @@
            INVOKE F "associationAt" USING K RETURNING P
            IF P = A DISPLAY "same" END-IF
            MOVE "xyz" TO K
+           MOVE 7 TO V
            INVOKE D "atPut" USING K V
            INVOKE Callback "new" USING O "show" RETURNING M
            INVOKE D "do" USING M

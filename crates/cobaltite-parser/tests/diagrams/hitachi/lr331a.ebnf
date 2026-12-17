@@ -1,0 +1,13 @@
+id: lr331a
+page: 331 17.2.3 手続き部（CSV ファイル入出力機能）, WRITE 文
+versions: 04-70
+place: procedure
+template: {}
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS CSV.
+name: record-name-1 | R1
+note: レコード名 is record-name, 一意名 identifier, 整数 integer; ADVANCING, LINE and LINES are drawn without an underline
+---
+WRITE record-name-1
+[ FROM identifier-1 ]
+[ { BEFORE | AFTER } [ ADVANCING ] { identifier-2 | integer-1 } [ LINE | LINES ] ]
+[ END-WRITE ] "."

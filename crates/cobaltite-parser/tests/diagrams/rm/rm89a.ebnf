@@ -1,0 +1,20 @@
+id: rm89a
+page: 89 RERUN Clause
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: SELECT FN2 ASSIGN TO "F2".
+template: I-O-CONTROL.
+template: {}.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+name: rerun-name-1 | DISK
+---
+RERUN [ ON { file-name-1 | rerun-name-1 } ]
+EVERY { { [ END [ OF ] ] { REEL | UNIT } | integer-1 RECORDS } [ OF ] file-name-2 | integer-2 CLOCK-UNITS | condition-name-1 }

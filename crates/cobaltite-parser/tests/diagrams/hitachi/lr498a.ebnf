@@ -1,0 +1,8 @@
+id: lr498a
+page: 498 25.3.2 データ記述項, (8) EXTERNAL 句の DYNAMIC 指定
+versions: 04-70
+place: working-storage
+template: 01 W1 USAGE POINTER {}.
+note: IS is drawn without an underline
+---
+[ IS ] EXTERNAL DYNAMIC

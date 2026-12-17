@@ -1,0 +1,15 @@
+id: lr278b
+page: 278 13.4.20 RULE LINE 句（WINDOW SECTION）, 書き方 3
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8). 01 ID2 PIC X(8).
+template: WINDOW SECTION.
+template: 01 POP-MAP. 02 LINE 1 COLUMN 1 PIC X VALUE "A".
+template: 01 GAMEN.
+template: 02 G1 LINE 11 REPEAT LINE 9 TIMES {}.
+template: 03 C1 COLUMN 10 PIC X(3).
+note: 一意名 is identifier, 整数 integer, 定数 literal, データ名 data-name, 呼び名 mnemonic-name; IS, NUMBER, WHEN, RIGHT, TYPE, LINE of RULE and CHARACTER are drawn without an underline where they stand
+---
+RULE [ LINE ] [ IS ] TABLE

@@ -1,6 +1,6 @@
 id: lr417a
 page: 417 6.6.31 NUMVAL Function
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: MOVE {} TO ID1.
 ---

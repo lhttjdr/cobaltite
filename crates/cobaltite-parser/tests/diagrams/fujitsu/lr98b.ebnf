@@ -1,6 +1,6 @@
 id: lr98b
 page: 98 4.2.3.8 CURSOR Clause
-versions: 12.2
+versions: 11.0-12.2
 place: special-names
 template: {}.
 also: working-storage | 01 DN1 PIC 9(4).

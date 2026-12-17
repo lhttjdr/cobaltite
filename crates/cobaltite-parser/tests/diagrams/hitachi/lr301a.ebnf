@@ -1,0 +1,12 @@
+id: lr301a
+page: 301 14.2.1 データ記述項（書式印刷機能）, CHARACTER TYPE 句
+versions: 04-70
+place: working-storage
+template: 01 X1 PIC N(10) {}.
+name: POINT-l | POINT-12
+name: GAP-m | GAP-20
+name: FORMAT-n | FORMAT-3
+name: INTERVAL-i | INTERVAL-5
+note: KEIS, POINT-l, GAP-m, FORMAT-n, INTERVAL-i, SHORT and SHORT-1 are not reserved words (rule 13, pp. 301-302); l, n and i are 0 to 127, m is 0 to 511 (note ※2); KEIS, GAP-m, FREE, SHORT and SHORT-1 are taken as comments (note ※1); FREE, SHORT and SHORT-1 are for MIOS7 COBOL85 and not in UNIX COBOL2002 (note ※3); CHARACTER, TYPE and IS are drawn without an underline, the bracket is read as one phrase with IS optional, as USAGE IS; the bars inside the braces choose one or more, each once
+---
+[ CHARACTER TYPE [ IS ] ] {| KEIS | POINT-l | GAP-m | FORMAT-n | INTERVAL-i | WIDE | FREE | SHORT | SHORT-1 |}

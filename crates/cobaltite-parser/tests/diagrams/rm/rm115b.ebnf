@@ -1,0 +1,9 @@
+id: rm115b
+page: 115 Data Description Entry, Format 3: Condition-Name Declaration
+versions: 12
+place: working-storage
+template: 01 DN0 PIC X.
+template: {}
+---
+88 condition-name-1 { VALUE [ IS ] | VALUES [ ARE ] } { literal-1 [ { THROUGH | THRU } literal-2 ] | relational-operator literal-1 } ...
+[ [ WHEN ] [ SET ] [ TO ] FALSE [ IS ] literal-3 ] "."

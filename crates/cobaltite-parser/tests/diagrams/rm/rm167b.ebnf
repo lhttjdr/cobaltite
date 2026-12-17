@@ -1,0 +1,7 @@
+id: rm167b
+page: 167 AUTO Clause
+versions: 12
+place: screen
+template: 01 S1 PIC X USING ID1 {}.
+---
+{ AUTO | AUTO-SKIP }

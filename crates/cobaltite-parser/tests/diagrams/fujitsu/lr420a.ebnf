@@ -1,6 +1,6 @@
 id: lr420a
 page: 420 6.6.36 PRESENT-VALUE Function
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: MOVE {} TO ID1.
 ---

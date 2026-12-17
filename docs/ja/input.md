@@ -183,7 +183,7 @@ rows = [["SMITH"]]
 
 `with` の中の名前は文中と同じように書きます。表の要素は `"NAMES(2)"`、構造の中のものは `"REC.ID"` です。文がそれを使わない場合はエラーになります。
 
-`OPEN ... USING` では、`with` に書く名前はカーソルの問い合わせのホスト変数の名前です。`USING` の表は、その各要素について `NAME(1)` から `NAME(n)` までの値を与えます。`n` は `FOR :n OPEN` の数で、なければ最も小さい表のすべての要素です。答えは `FOR :n` を書いても書かなくてもかまいません。
+`OPEN ... USING` では、`with` に書く名前はカーソルの問い合わせのホスト変数の名前です。`USING` の表は、その各要素について `NAME(1)` から `NAME(n)` までの値を与えます。`n` は `FOR :n OPEN` の数で、なければ最も小さい表のすべての要素です。答えは `FOR :n` を書いても書かなくてもかまいません。スカラーは要素 1 つの表で、最も小さい表が数を決めます（G 7-10、7-7）。`USING` にスカラーもあれば `NAME(1)` だけが与えられ、`FOR :n` は最も小さい表を超えてはならないので（G 7-12）1 にしかなりません。表のない `FOR :n OPEN` も同じです。
 
 ### 複数の行と、次でない行
 
@@ -346,7 +346,6 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 - 名前を引用符で囲まない `WHENEVER ... DO CALL`。マニュアルは名前が「may have to be in double quotes」（G 8-13）と言うだけで、その例は引用符付きです。8.1.5 から 26 の Programmer's Guide も同じ文で、12.1 から 23 の Release Notes、Getting Started ガイド、Pro\*COBOL 1.8 Supplement には記載がなく、Precompilers 1.8 Programmer's Guide の DO CALL は FORTRAN のものです。引用符のない名前が何かを述べたものはありません。
 - `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版も FOR 句（G 7-12）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。
-- `USING` に表がない、または表とスカラーの両方がある `FOR :n OPEN`。マニュアルは `FOR` が表の要素数を決めるとしか言いません（G 7-12）。ホスト変数がすべてスカラーかすべて表であることは INSERT、UPDATE、DELETE、SELECT INTO について述べており（Table 7-1、7-13）、`OPEN ... USING` については 10.2 でもほかの版でも Precompilers 1.8 Programmer's Guide でも何も述べていません。
 - INSERT、UPDATE、DELETE の表としての副問合せで、列の名前、一つの表、WHERE 句より多くを持つもの。SQL Language Reference 23（CREATE VIEW）は、集合演算子、DISTINCT、集計関数や分析関数、GROUP BY、ORDER BY、MODEL、CONNECT BY、START WITH 句、列の並びの中の式や副問合せ、または結合を持つビューを、INSTEAD OF トリガーがなければ変更させません。結合は表がキー保存であれば変更できることもありますが、それはデータベースのキーによるので、ここでは分かりません。
 
 ### 一つのソースのプログラム

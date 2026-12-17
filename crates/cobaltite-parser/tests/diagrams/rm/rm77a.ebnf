@@ -1,0 +1,7 @@
+id: rm77a
+page: 77 ACCESS MODE Clause
+versions: 12
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" ORGANIZATION RELATIVE {}.
+---
+ACCESS [ MODE ] [ IS ] { SEQUENTIAL | RANDOM | DYNAMIC } [ RELATIVE [ KEY ] [ IS ] data-name-3 ]

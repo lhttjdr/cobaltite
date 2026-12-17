@@ -1,6 +1,6 @@
 id: lr300a
 page: 300 6.4.21 GENERATE Statement
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
 ---

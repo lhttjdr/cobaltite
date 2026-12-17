@@ -1,6 +1,6 @@
 id: lr140c
 page: 140 5.2.1 BLOCK CONTAINS Clause (Sequential File, Relative File, Indexed File, and Report Writer Module)
-versions: 12.2
+versions: 11.0-12.2
 place: file-description
 # The drawing opens a bracket before BLOCK ("[BLOCK CONTAINS") which it never closes; left out.
 # CHARACTERS is drawn without an underline, RECORDS with one.

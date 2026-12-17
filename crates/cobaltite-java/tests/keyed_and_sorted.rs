@@ -227,7 +227,7 @@ fn what_it_looks_like() {
         "String text = c.at(customer.id.text()).find();\n        if (text != null) {\n            customerArea.set(text);",
     ]);
     has("DELETE C INVALID KEY DISPLAY 'NONE'.", &["if (!c.at(customer.id.text()).tryDelete()) {"]);
-    has("WRITE STOCK FROM 'X'.", &["s.at(n).write(\"X\");", "KeyedFile.relative(\"S\", \"STOCK\", 8).direct().numbersUpTo(99).fits(8, 8);"]);
+    has("WRITE STOCK FROM 'X'.", &["s.at(n).write(\"X\");", "KeyedFile.relative(\"S\", \"STOCK\", 8).direct().numbersUpTo(99).fits(8, 8)\n            .allocatedAs(CobolFile.Allocated.VSAM);"]);
     has("SORT W DESCENDING W-KEY ASCENDING W-NAME USING S GIVING C.", &[
         "w.begin(CobolSort.number(1, 3, x -> Cobol.fromZoned(x, \"999\")).reversed(), CobolSort.text(4, 5));",
         "w.addAll(s);\n        w.sort();\n        w.writeTo(c);\n        w.end();",

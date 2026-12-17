@@ -1,6 +1,6 @@
 id: lr416a
 page: 416 6.6.30 NATIONAL-OF Function
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: MOVE {} TO ID1.
 ---

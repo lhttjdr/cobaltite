@@ -1,0 +1,10 @@
+id: lr528a
+page: 528 25.5.6 NATIONAL-OF 関数, (1) 一般形式
+versions: 04-70
+place: procedure
+template: MOVE {} TO NA1.
+also: working-storage | 01 AL1 PIC X(20). 01 NA1 PIC N(10). 01 NUM1 PIC 9(4).
+name: argument-1 | AL1
+note: 引数 is argument
+---
+FUNCTION NATIONAL-OF "(" argument-1 ")"

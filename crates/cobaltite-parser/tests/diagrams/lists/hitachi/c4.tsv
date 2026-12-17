@@ -1,0 +1,10 @@
+# Chapter 4. 索引ファイル機能の拡張, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr71a	71	4.2.1 ファイル管理記述項（FILE-CONTROL）（索引ファイル機能の拡張）, 合成キーを使用する場合	syntax	04-70
+lr71b	71	4.2.1 ファイル管理記述項（FILE-CONTROL）（索引ファイル機能の拡張）, (1) ALTERNATE RECORD KEY 句	syntax	04-70
+lr73a	73	4.2.1 ファイル管理記述項（FILE-CONTROL）（索引ファイル機能の拡張）, (2) RECORD KEY 句	syntax	04-70
+lr75a	75	4.3.1 DATA FORMAT 句（索引ファイル機能の拡張）	syntax	04-70
+lr76a	76	4.4.1 READ 文（索引ファイル機能の拡張）, 書き方 1 順アクセスの READ 文	syntax	04-70
+lr76b	76	4.4.1 READ 文（索引ファイル機能の拡張）, 書き方 2 乱アクセスの READ 文	syntax	04-70
+lr80a	80	4.4.2 START 文（索引ファイル機能の拡張）, 書き方 1	syntax	04-70
+lr80b	80	4.4.2 START 文（索引ファイル機能の拡張）, 書き方 2	syntax	04-70

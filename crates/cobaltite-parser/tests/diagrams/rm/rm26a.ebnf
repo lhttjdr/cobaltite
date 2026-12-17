@@ -1,0 +1,7 @@
+id: rm26a
+page: 26 figurative constant ALL literal
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+ALL literal-1

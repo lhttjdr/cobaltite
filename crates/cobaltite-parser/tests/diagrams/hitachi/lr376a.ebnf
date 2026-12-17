@@ -1,0 +1,8 @@
+id: lr376a
+page: 376 19.2.4 データ部（リレーショナルデータベース（XDM/RD）操作シミュレーション機能）, (1) SQL 連絡領域, heading on p. 375
+versions: 04-70
+place: working-storage
+template: {}.
+note: SQLCA is drawn without an underline
+---
+COPY SQLCA

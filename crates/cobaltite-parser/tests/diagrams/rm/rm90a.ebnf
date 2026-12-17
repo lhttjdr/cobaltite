@@ -1,0 +1,18 @@
+id: rm90a
+page: 90 SAME Clause
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN3 ASSIGN TO "F3".
+template: SELECT FN4 ASSIGN TO "F4".
+template: I-O-CONTROL.
+template: {}.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+---
+SAME [ RECORD | SORT | SORT-MERGE ] [ AREA ] [ FOR ] file-name-3 { file-name-4 } ...

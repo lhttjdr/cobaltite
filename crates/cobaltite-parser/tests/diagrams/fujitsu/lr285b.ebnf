@@ -1,6 +1,6 @@
 id: lr285b
 page: 285 6.4.11 DELETE Statement
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
 ---

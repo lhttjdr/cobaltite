@@ -1,0 +1,21 @@
+id: rm74a
+page: 74 Input-Output Section
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+name: file-control-entry-1 | SELECT FN1 ASSIGN TO "F1".
+name: rerun-name-1 | DISK
+---
+[ INPUT-OUTPUT SECTION "."
+  FILE-CONTROL "." { file-control-entry-1 } ...
+  [ I-O-CONTROL "." [
+    [ RERUN [ ON { file-name-1 | rerun-name-1 } ]
+      EVERY { { [ END [ OF ] ] { REEL | UNIT } | integer-1 RECORDS } [ OF ] file-name-2 | integer-2 CLOCK-UNITS | condition-name-1 } ] ...
+    [ SAME [ RECORD | SORT | SORT-MERGE ] [ AREA ] [ FOR ] file-name-3 { file-name-4 } ... ] ...
+    [ MULTIPLE FILE [ TAPE ] [ CONTAINS ] { file-name-5 [ POSITION [ IS ] integer-3 ] } ... ] ... "." ] ] ]

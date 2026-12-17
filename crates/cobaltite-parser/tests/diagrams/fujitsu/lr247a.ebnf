@@ -1,6 +1,6 @@
 id: lr247a
 page: 247 6.3.3.3 Condition-name
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: IF {} CONTINUE END-IF.
 ---

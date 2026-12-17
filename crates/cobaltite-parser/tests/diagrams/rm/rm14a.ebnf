@@ -1,0 +1,8 @@
+id: rm14a
+page: 14 ADDRESS special register
+versions: 12
+place: procedure
+template: IF {} = NULL CONTINUE END-IF.
+note: a pointer, in a relation condition with another pointer or in USING of CALL (p. 14).
+---
+ADDRESS [ IN | OF ] identifier-1

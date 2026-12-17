@@ -1,0 +1,8 @@
+id: rm428c
+page: 428 SUBTRACT Statement, Format 3: Subtract Corresponding
+versions: 12
+place: procedure
+template: {}.
+---
+SUBTRACT { CORRESPONDING | CORR } identifier-1 FROM identifier-2 [ ROUNDED ]
+[ [ ON ] SIZE ERROR imperative-statement-1 ] [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-SUBTRACT ]

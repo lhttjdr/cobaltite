@@ -1,0 +1,8 @@
+id: lr381a
+page: 381 20.2.1 ファイル管理段落（HiRDB による索引ファイル入出力機能）, (2) ORGANIZATION 句（HiRDB による索引ファイル入出力機能）
+versions: 04-70
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {} RECORD KEY IS R2K.
+note: IS is drawn without an underline
+---
+ORGANIZATION [ IS ] RDB

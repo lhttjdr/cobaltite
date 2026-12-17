@@ -1,0 +1,7 @@
+id: rm15a
+page: 15 HIGHEST-VALUE special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+HIGHEST-VALUE [ IN | OF ] identifier-1

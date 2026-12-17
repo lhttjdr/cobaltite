@@ -1,6 +1,6 @@
 id: lr103c
 page: 103 4.3.1 File-Control Paragraph, format 2
-versions: 12.2
+versions: 11.0-12.2
 place: file-control
 name: select-clause | SELECT FN1
 name: access-mode-clause | ACCESS MODE IS SEQUENTIAL

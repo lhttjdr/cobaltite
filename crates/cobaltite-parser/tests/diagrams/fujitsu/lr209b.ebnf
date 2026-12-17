@@ -1,6 +1,6 @@
 id: lr209b
 page: 209 5.6.2 CONTROL Clause
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

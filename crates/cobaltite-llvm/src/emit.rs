@@ -569,6 +569,7 @@ impl<'a> Gen<'a> {
                         program: i as u32,
                         is_for_sort: f.is_for_sort,
                         rm_file_errors: f.rm_file_errors,
+                        allocated: f.allocated,
                     });
                 }
             }
@@ -3207,6 +3208,16 @@ impl<'a> Gen<'a> {
             }
             _ => ("null".to_string(), "0".to_string(), 0, 0),
         };
+        // Where the arguments are which a method written in COBOL gets, found before cbl_invoke
+        // makes its object the current one: an item of the data of the current object is that of
+        // the object which invokes, as in the interpreter.
+        let addressed: Vec<(String, String)> = arguments
+            .iter()
+            .map(|a| match a.passing {
+                Passing::Omitted => ("null".to_string(), "0".to_string()),
+                _ => self.argument(a),
+            })
+            .collect();
         let program = self.program;
         let found = self.call(
             "i32",
@@ -3253,8 +3264,8 @@ impl<'a> Gen<'a> {
         let initializing: Vec<String> = classes.iter().map(|_| self.label()).collect();
         let calling: Vec<String> = lefts.iter().map(|_| self.label()).collect();
         // The methods which a SortedCollection asks whether an element comes before another, also
-        // one which "asSortedCollection" and the like make.
-        let is_sorting = |k: &str| ["add", "addAll", "reSort", "setSortMethod", "withAll", "withAllandSortMethod", "asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        // one which "asSortedCollection" and the like make, and the copy of "copyWith".
+        let is_sorting = |k: &str| ["add", "addAll", "copyWith", "reSort", "setSortMethod", "withAll", "withAllandSortMethod", "asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
         let sorters: Vec<usize> = match known.as_deref().is_none_or(is_sorting) {
             true => (0..programs.len()).filter(|&id| matches!(programs[id].unit, Unit::Method(_)) && programs[id].rules.objects == Objects::MicroFocus).collect(),
             false => Vec::new(),
@@ -3332,8 +3343,11 @@ impl<'a> Gen<'a> {
         }
         for ((_, id, with_arguments), label) in cases.iter().zip(&labels) {
             self.start(label);
-            let arguments: &[cobaltite_ir::Argument] = if *with_arguments { arguments } else { &[] };
-            self.call_found(*id, false, false, arguments, Some(&invoke.returning), invoke.then);
+            let given = match with_arguments {
+                true => CallArguments::Addressed(arguments, &addressed),
+                false => CallArguments::Arguments(&[]),
+            };
+            self.call_found_to(*id, false, false, given, Some(&invoke.returning), &format!("b{}", invoke.then));
         }
         // The runtime did it all.
         self.start(&done);
@@ -3366,24 +3380,31 @@ impl<'a> Gen<'a> {
         if let Err(text) = checked {
             return self.fail(&text);
         }
-        let (arguments, count, ptrs, lens) = match given {
+        let (arguments, addressed, count, ptrs, lens) = match given {
             CallArguments::Arguments(arguments) => {
                 let arguments = self.cics_called(id, arguments);
                 let count = arguments.len();
                 let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
-                (arguments, count.to_string(), ptrs, lens)
+                (arguments, None, count.to_string(), ptrs, lens)
+            }
+            // A method, which is not a program for CICS.
+            CallArguments::Addressed(arguments, addressed) => {
+                let count = arguments.len();
+                let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
+                (arguments, Some(addressed), count.to_string(), ptrs, lens)
             }
             CallArguments::Left | CallArguments::Sort | CallArguments::Iterate | CallArguments::Ask => {
                 let n = cobaltite_native::objects::LEFT_ARGUMENTS;
                 let (ptrs, lens) = (self.alloca(&format!("[{n} x ptr]")), self.alloca(&format!("[{n} x i64]")));
                 let count = self.call("i64", "cbl_left_arguments", &format!("ptr %ctx, ptr {ptrs}, ptr {lens}"));
-                (&[][..], count, ptrs, lens)
+                (&[][..], None, count, ptrs, lens)
             }
         };
         for (i, a) in arguments.iter().enumerate() {
-            let (ptr, mut len) = match &a.passing {
-                Passing::Omitted => ("null".to_string(), "0".to_string()),
-                _ => self.argument(a),
+            let (ptr, mut len) = match (&a.passing, addressed) {
+                (Passing::Omitted, _) => ("null".to_string(), "0".to_string()),
+                (_, Some(addressed)) => addressed[i].clone(),
+                (_, None) => self.argument(a),
             };
             match cobaltite_ir::passed(by_value, callee, i, a, !matches!(a.passing, Passing::Omitted)) {
                 Ok(cobaltite_ir::Passed::AsIs) => {}
@@ -3786,6 +3807,9 @@ fn unit_meta(p: &Program) -> UnitMeta {
 #[derive(Clone, Copy)]
 enum CallArguments<'x> {
     Arguments(&'x [cobaltite_ir::Argument]),
+    /// The arguments of an INVOKE, with where each is, which the INVOKE found before the object
+    /// of the method became the current one.
+    Addressed(&'x [cobaltite_ir::Argument], &'x [(String, String)]),
     Left,
     /// The same for the method of a SortedCollection, see `cobaltite_native::objects::SORT_CALL`,
     /// whose answer goes to the runtime.

@@ -1,0 +1,15 @@
+id: lr268a
+page: 268 13.4.15 PICTURE 句（WINDOW SECTION）, 書き方 1（基本仕様）
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8). 01 ID2 PIC X(8).
+template: WINDOW SECTION.
+template: 01 POP-MAP. 02 LINE 1 COLUMN 1 PIC X VALUE "A".
+template: 01 GAMEN.
+template: 02 F1 LINE 5 COLUMN 10 {}.
+name: character-string | X(8)
+note: 文字列 is character-string; IS is drawn without an underline
+---
+{ PICTURE | PIC } [ IS ] character-string

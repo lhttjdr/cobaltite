@@ -1,0 +1,9 @@
+id: lr503b
+page: 503 25.4.7 DISPLAY 文（機能名を直接指定）
+versions: 04-70
+place: procedure
+template: {}.
+name: literal | "A"
+note: 一意名 is identifier, 定数 literal, データ名 data-name, 整数 integer, 呼び名 mnemonic-name, ファイル名 file-name, レコード名 record-name, 無条件文 imperative-statement
+---
+DISPLAY { identifier | literal } ... [ UPON { CONSOLE | SYSPUNCH | SYSPCH | SYSOUT | SYSLST | mnemonic-name } ]

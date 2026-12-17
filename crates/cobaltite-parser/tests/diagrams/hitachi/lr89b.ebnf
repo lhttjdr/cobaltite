@@ -1,0 +1,8 @@
+id: lr89b
+page: 89 5.4.4 REDEFINES 句（ブール形式データを扱う機能）
+versions: 04-70
+place: working-storage
+template: 01 G. 05 DN2 PIC 1(8) BIT. {} PIC 1(8) BIT.
+note: レベル番号 is level-number, データ名 data-name
+---
+level-number [ data-name-1 | FILLER ] REDEFINES data-name-2

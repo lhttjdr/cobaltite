@@ -1,0 +1,7 @@
+id: rm139a
+page: 139 SYNCHRONIZED Clause
+versions: 12
+place: working-storage
+template: 01 DN0 PIC 9 {}.
+---
+{ SYNCHRONIZED | SYNC } [ LEFT | RIGHT ]

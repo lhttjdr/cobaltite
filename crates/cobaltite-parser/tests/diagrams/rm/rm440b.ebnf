@@ -1,0 +1,7 @@
+id: rm440b
+page: 440 WRITE Statement: NOT END-OF-PAGE Phrase
+versions: 12
+place: procedure
+template: WRITE R1 {} END-WRITE.
+---
+NOT [ AT ] { END-OF-PAGE | EOP } imperative-statement-2

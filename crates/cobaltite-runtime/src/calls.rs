@@ -53,6 +53,9 @@ pub enum TextFunction {
     Formatted(DateTimeFormat),
     /// Takes away spaces on these sides. It can leave nothing.
     Trim { start: bool, end: bool },
+    /// Of ACUCOBOL-GT, with a second argument: takes away the first character of it at the start and
+    /// at the end (the TRIM Function, Appendix F of extend 11.0). It can leave nothing.
+    TrimCharacter,
     /// The first one of the largest, or of the smallest.
     Maximum,
     Minimum,
@@ -356,6 +359,14 @@ fn text_function_of(s: &dyn Surroundings, function: TextFunction, is_national: b
             let first = if start { text.iter().position(is_text).unwrap_or(text.len()) } else { 0 };
             let last = if end { text.iter().rposition(is_text).map_or(0, |i| i + 1) } else { text.len() };
             text = text.get(first..last).unwrap_or_default().to_vec();
+        }
+        TextFunction::TrimCharacter => {
+            // "Only the first character of argument-2 is used".
+            let trimmed = texts.next().and_then(|t| t.first().copied());
+            let trimmed = trimmed.ok_or_else(|| Wrong::Text("the second argument of TRIM has no character".into()))?;
+            let first = text.iter().position(|b| *b != trimmed).unwrap_or(text.len());
+            let last = text.iter().rposition(|b| *b != trimmed).map_or(first, |i| i + 1);
+            text = text[first..last].to_vec();
         }
     }
     Ok(text)

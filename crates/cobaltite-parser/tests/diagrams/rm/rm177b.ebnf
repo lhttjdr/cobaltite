@@ -1,0 +1,7 @@
+id: rm177b
+page: 177 VALUE Clause
+versions: 12
+place: screen
+template: 01 S1 {}.
+---
+[ VALUE [ IS ] ] literal-1

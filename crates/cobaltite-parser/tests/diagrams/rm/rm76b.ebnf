@@ -1,0 +1,7 @@
+id: rm76b
+page: 76 SELECT Clause
+versions: 12
+place: file-control
+template: {} ASSIGN TO "F2".
+---
+SELECT [ [ NOT ] OPTIONAL ] file-name-1

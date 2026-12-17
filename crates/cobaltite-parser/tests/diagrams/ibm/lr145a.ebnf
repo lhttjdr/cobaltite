@@ -1,0 +1,9 @@
+id: lr145a
+page: 145 Environment variable contents for a line-sequential file
+versions: 6.4
+check: allocation-lines | the contents of the environment variable of a line-sequential file, PATH only (p. 145)
+note: path-name is /u/a.txt.
+wrong: "PATH(u/a.txt)" | not an absolute path name (p. 145)
+wrong: "DSN(A.B.C)" | DSN, which a line-sequential file does not have
+---
+"PATH(" ~ path-name ~ ")"

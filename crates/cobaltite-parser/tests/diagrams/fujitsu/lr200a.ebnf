@@ -1,6 +1,6 @@
 id: lr200a
 page: 200 5.5.9 ERASE Clause
-versions: 12.2
+versions: 11.0-12.2
 place: screen
 template: 01 S1.
 template: 05 VALUE "A" {}.

@@ -183,7 +183,7 @@ rows = [["SMITH"]]
 
 `with` 中的名字按语句中的写法书写；表中的一个写作 `"NAMES(2)"`，结构中的一个写作 `"REC.ID"`。如果语句没有使用它，就是错误。
 
-在 `OPEN ... USING` 中，`with` 里的名字是游标查询的宿主变量的名字。`USING` 中的表为它的每个元素给出一个值，即 `NAME(1)` 到 `NAME(n)`：`n` 是 `FOR :n OPEN` 中的数目，没有它时为最小那张表的全部元素。答案写不写 `FOR :n` 都可以。
+在 `OPEN ... USING` 中，`with` 里的名字是游标查询的宿主变量的名字。`USING` 中的表为它的每个元素给出一个值，即 `NAME(1)` 到 `NAME(n)`：`n` 是 `FOR :n OPEN` 中的数目，没有它时为最小那张表的全部元素。答案写不写 `FOR :n` 都可以。标量是只有一个元素的表，起作用的是最小的那张表（G 7-10、7-7）：`USING` 中还有标量时只给出 `NAME(1)`，而 `FOR :n` 不能超过最小的表（G 7-12），所以只能是 1。没有表的 `FOR :n OPEN` 也是这样。
 
 ### 多行，以及非下一行
 
@@ -347,7 +347,6 @@ Method 4 在这里的其他做法：
 
 - 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。没有一处说明不带引号的名字是什么。
 - `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本和 FOR 子句（G 7-12）也没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
-- `USING` 中没有表，或者同时有表和标量的 `FOR :n OPEN`。手册只说 `FOR` 设定表元素的个数（G 7-12）。宿主变量要么全是标量要么全是表，这一点手册是对 INSERT、UPDATE、DELETE 和 SELECT INTO 说的（Table 7-1、7-13）；对 `OPEN ... USING`，10.2、其他版本以及 Precompilers 1.8 Programmer's Guide 都没有说。
 - 作为 INSERT、UPDATE 和 DELETE 的表的子查询，其中不只有列名、一个表和 WHERE 子句。SQL Language Reference 23（CREATE VIEW）不允许修改带有集合运算符、DISTINCT、聚合或分析函数、GROUP BY、ORDER BY、MODEL、CONNECT BY 或 START WITH 子句、列列表中有表达式或子查询，或者带连接的视图，除非它有 INSTEAD OF 触发器。连接在某个表是 key-preserved 时也可以修改，但这取决于数据库的键，这里不知道。
 
 ### 同一源文件的程序

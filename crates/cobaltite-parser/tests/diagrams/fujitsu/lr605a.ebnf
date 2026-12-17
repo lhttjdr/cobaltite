@@ -1,6 +1,6 @@
 id: lr605a
 page: 605 12.7.5.4 GLOBAL Clause
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 DN9 PIC X {}.
 ---

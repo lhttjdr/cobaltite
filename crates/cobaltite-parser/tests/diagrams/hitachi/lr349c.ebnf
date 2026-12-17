@@ -1,0 +1,10 @@
+id: lr349c
+page: 349 18.3.2 SET 文（OLE2 オートメーションインタフェース機能）, 書き方 19 データ項目の初期化
+versions: 04-70
+place: procedure
+template: {}
+also: working-storage | 01 OB1 USAGE OBJECT REFERENCE OLE. 01 OB2 USAGE OBJECT REFERENCE OLE. 01 VA1 USAGE VARIANT. 01 VA2 USAGE VARIANT. 01 ID4 PIC X(20). 01 ID5 PIC S9(9) BINARY.
+name: identifier-20 | OB1
+note: 一意名 is identifier, 定数 literal; TO, NULL and ZERO are drawn without an underline but taken as required: TO as in every SET format, NULL and ZERO as the operand
+---
+SET identifier-20 TO { NULL | ZERO } "."

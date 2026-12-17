@@ -1,0 +1,7 @@
+id: rm69b
+page: 69 CRT STATUS Clause
+versions: 12
+place: special-names
+template: {}.
+---
+CRT STATUS [ IS ] data-name-2

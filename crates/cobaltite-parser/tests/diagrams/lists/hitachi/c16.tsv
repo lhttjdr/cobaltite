@@ -1,0 +1,7 @@
+# Chapter 16. C 言語インタフェース機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr321a	321	16.2.1 EXTERNAL 句（C 言語インタフェース機能）	syntax	04-70
+lr321b	321	16.2.2 COMPUTATIONAL-5（C 言語インタフェース機能）	syntax	04-70
+lr323a	323	16.3.1 手続き部見出し（C 言語インタフェース機能）	syntax	04-70
+lr324a	324	16.3.2 CALL 文（BY VALUE 指定）（C 言語インタフェース機能）, 書き方 1	syntax	04-70
+lr324b	324	16.3.2 CALL 文（BY VALUE 指定）（C 言語インタフェース機能）, 書き方 2	syntax	04-70

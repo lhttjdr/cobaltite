@@ -1,0 +1,8 @@
+id: rm96a
+page: 96 File Section
+versions: 12
+place: data-division
+template: DATA DIVISION.
+template: {}
+---
+FILE SECTION "." [ file-description-entry-1 { record-description-entry-1 } ... | sort-merge-file-description-entry-1 { record-description-entry-2 } ... ] ...

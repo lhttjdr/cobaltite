@@ -4040,3 +4040,72 @@ fn ibm_sequence_numbers() {
         assert!(r.warnings.is_empty(), "{:?} in {source}", r.warnings);
     }
 }
+
+/// RM/COBOL takes USING and GIVING or RETURNING in either order (`{| |}` of the Procedure Division
+/// Header, p. 189 of the RM/COBOL Language Reference Manual). The sentences of the diagram (rm189a)
+/// put GIVING, the first of GIVING and RETURNING, before USING; this is RETURNING.
+#[test]
+fn rm_returning_before_using() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. LINKAGE SECTION.\n01 A PIC X.\n01 B PIC 9.\n\
+                  PROCEDURE DIVISION RETURNING B USING A.\nMAIN.\nEXIT PROGRAM.\n";
+    assert_eq!(objections_as_the_dialect(source, "RM"), Vec::<String>::new());
+}
+
+/// Pro*COBOL by its version (`--sql oracle:8.0.5`): what came later is reported. 8.0.5 has the 23
+/// statements of appendix F (Table F-1 on F-2 and F-3 of its guide), Oracle dynamic SQL with
+/// `USING DESCRIPTOR BIND-DSC` among them (11-29); 8.1.5 adds CALL, CONTEXT, FREE, the LOB
+/// statements and ANSI dynamic SQL (appendix F of its guide, F-1 to F-4), with 8.1.3 RETURNING, `IN
+/// SYSDBA MODE` and the LOB pseudotypes, and itself `DO CALL` (9.2 guide, pp. xxxix to xli); 8.1.6
+/// ENABLE THREADS (p. xxxviii); 11.1 scrollable cursors and the array syntax of Db2 (11.2 guide,
+/// pp. xxvii and xxviii, 5-14, Table 7-3 on 7-19); 26 SQL-VECTOR (4.1.4 of its guide).
+#[test]
+fn versions_of_pro_cobol() {
+    let at = |version: &str, data: &str, sql: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program(data, &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let none = |version: &str, data: &str, sql: &str| assert_eq!(at(version, data, sql), Vec::<String>::new(), "{version}: {sql}");
+    let one = |version: &str, data: &str, sql: &str, what: &str, since: &str| {
+        let found = at(version, data, sql);
+        let expected = format!("Pro*COBOL {version} does not have {what}, which came with {since} (");
+        assert!(found.len() == 1 && found[0].starts_with(&expected), "{version}: {sql}: {found:?}");
+    };
+    let x = "01 X PIC X(10).";
+    let lob = "LOB READ :X FROM :X INTO :X";
+    one("8.0.5", x, lob, "the LOB statements", "8.1.5");
+    none("8.1.5", x, lob);
+    one("1.8", x, "CALL P(:X)", "CALL", "8.1.5");
+    one("8.0.5", x, "CONTEXT ALLOCATE :X", "CONTEXT ALLOCATE, FREE and USE", "8.1.5");
+    one("8.0.5", x, "FREE :X", "FREE", "8.1.5");
+    one("8.0.5", x, "ALLOCATE DESCRIPTOR 'in'", "the descriptors of ANSI dynamic SQL", "8.1.5");
+    one("8.0.5", x, "OPEN C USING DESCRIPTOR 'in'", "the descriptors of ANSI dynamic SQL", "8.1.5");
+    one("8.0.5", x, "OPEN C USING SQL DESCRIPTOR D", "the descriptors of ANSI dynamic SQL", "8.1.5");
+    none("8.0.5", x, "OPEN C USING DESCRIPTOR BIND-DSC");
+    none("8.0.5", x, "ALLOCATE :X");
+    one("8.0.5", x, "DELETE FROM T RETURNING A INTO :X", "RETURNING", "8.1.5");
+    one("8.0.5", x, "CONNECT :X IN SYSDBA MODE", "IN SYSDBA MODE and IN SYSOPER MODE", "8.1.5");
+    none("8.0.5", x, "CONNECT :X IDENTIFIED BY :X");
+    one("8.0.5", x, "WHENEVER SQLERROR DO CALL 'E'", "WHENEVER ... DO CALL", "8.1.5");
+    one("8.0.5", "01 L SQL-BLOB.", "SELECT A INTO :L FROM T", "the LOB pseudotypes", "8.1.5");
+    one("8.0.5", "01 L SQL-CONTEXT.", "SELECT A INTO :L FROM T", "SQL-CONTEXT", "8.1.5");
+    none("8.0.5", "01 L SQL-CURSOR.", "SELECT A INTO :L FROM T");
+    one("8.1.5", x, "ENABLE THREADS", "ENABLE THREADS", "8.1.6");
+    none("8.1.6", x, "ENABLE THREADS");
+    one("10.2", x, "DECLARE C SCROLL CURSOR FOR SELECT A FROM T", "scrollable cursors", "11.1");
+    one("10.2", x, "FETCH LAST C INTO :X", "FETCH FIRST, PRIOR, NEXT, LAST, CURRENT, RELATIVE and ABSOLUTE", "11.1");
+    one("10.2", x, "INSERT INTO T VALUES (:X) FOR :X ROWS", "the array syntax of Db2", "11.1");
+    none("11.1", x, "FETCH LAST C INTO :X");
+    none("10.2", x, "FOR :X INSERT INTO T VALUES (:X)");
+    one("23", "01 V SQL-VECTOR.", "SELECT A INTO :V FROM T", "SQL-VECTOR", "26");
+    none("26", "01 V SQL-VECTOR.", "SELECT A INTO :V FROM T");
+    // Not in SQL, CALL is of COBOL.
+    let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some("8.0.5")).unwrap());
+    let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&program(x, "CALL 'P'."));
+    assert!(r.valid && r.warnings.is_empty(), "{:?}", r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>());
+    assert!(Dialect::from_name("IBM").unwrap().with_pro_cobol(Some("8.2")).unwrap_err().starts_with("Unknown version of Pro*COBOL: 8.2"));
+}

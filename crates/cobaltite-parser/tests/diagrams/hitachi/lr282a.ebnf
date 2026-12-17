@@ -1,0 +1,15 @@
+id: lr282a
+page: 282 13.4.25 USING 句（WINDOW SECTION）
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8). 01 ID2 PIC X(8).
+template: WINDOW SECTION.
+template: 01 POP-MAP. 02 LINE 1 COLUMN 1 PIC X VALUE "A".
+template: 01 GAMEN.
+template: 02 F1 LINE 5 COLUMN 10 PIC S9(5) {}.
+name: editing-string | ZZZ,ZZ9
+note: 編集文字列 is editing-string, by the rules of a PICTURE string of a numeric-edited item (rule 2)
+---
+USING editing-string

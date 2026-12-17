@@ -1,0 +1,7 @@
+id: rm180b
+page: 180 Qualification, Format 2: LINAGE-COUNTER
+versions: 12
+place: procedure
+template: DISPLAY {}.
+---
+LINAGE-COUNTER { IN | OF } file-name-2

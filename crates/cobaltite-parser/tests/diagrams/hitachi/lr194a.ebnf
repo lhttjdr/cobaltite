@@ -1,0 +1,11 @@
+id: lr194a
+page: 194 10.2.2 手続き部（コマンド行へのアクセス（一括取得））, (2) DISPLAY COMMAND-LINE
+versions: 04-70
+place: procedure
+template: {}.
+also: special-names | COMMAND-LINE IS CMD1
+also: working-storage | 01 ID1 PIC X(80).
+name: mnemonic-name | CMD1
+note: 一意名 is identifier, 定数 literal; COMMAND-LINE に対する呼び名 is the mnemonic-name of COMMAND-LINE
+---
+DISPLAY { identifier | literal } UPON { COMMAND-LINE | mnemonic-name } [ END-DISPLAY ]

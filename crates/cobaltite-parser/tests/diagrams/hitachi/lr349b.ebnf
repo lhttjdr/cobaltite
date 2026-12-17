@@ -1,0 +1,14 @@
+id: lr349b
+page: 349 18.3.2 SET 文（OLE2 オートメーションインタフェース機能）, 書き方 18 OLE プロパティへの値の設定
+versions: 04-70
+place: procedure
+template: {}
+also: working-storage | 01 OB1 USAGE OBJECT REFERENCE OLE. 01 OB2 USAGE OBJECT REFERENCE OLE. 01 VA1 USAGE VARIANT. 01 VA2 USAGE VARIANT. 01 ID4 PIC X(20). 01 ID5 PIC S9(9) BINARY.
+name: identifier-17 | ID4
+name: literal-2 | "Visible"
+name: identifier-18 | OB1
+name: identifier-19 | VA1
+name: literal-3 | 1
+note: 一意名 is identifier, 定数 literal; TO is drawn without an underline but taken as required, as in every SET format
+---
+SET { identifier-17 | literal-2 } WITH identifier-18 TO { identifier-19 | literal-3 } "."

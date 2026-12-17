@@ -1,0 +1,9 @@
+id: lr503a
+page: 503 25.4.6 CALL 文（下線付き定数の呼び出し）, the part common to 書き方 1 and 2
+versions: 04-70
+place: procedure
+template: {}.
+name: literal-1 | "_SUB1"
+note: 定数 is literal; with -UscoreStart the leading _ or __ is taken off the program name (syntax rule 1)
+---
+CALL literal-1

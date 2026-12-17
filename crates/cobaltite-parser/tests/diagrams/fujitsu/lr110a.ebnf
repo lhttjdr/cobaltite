@@ -1,6 +1,6 @@
 id: lr110a
 page: 110 4.3.1 File-Control Paragraph, FILE-CONTROL entry for a report writer file
-versions: 12.2
+versions: 11.0-12.2
 place: file-control
 name: select-clause | SELECT FN1
 name: access-mode-clause | ACCESS MODE IS SEQUENTIAL

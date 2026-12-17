@@ -1,6 +1,6 @@
 id: lr608a
 page: 608 12.7.5.9 USAGE Clause
-versions: 12.2
+versions: 11.1-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
@@ -21,6 +21,7 @@ template: PROCEDURE DIVISION.
 template: STOP RUN.
 # REFERENCE after OBJECT is not underlined, SIGNED after BINARY-SHORT, BINARY-LONG and BINARY-DOUBLE is in brackets; the underline of COMPUTATIONAL-2, COMP-2, COMPUTATIONAL-3 and COMP-3 stops before the digit, read as the whole word
 # drawn "delegate name-1"
+note: 11.0 also draws COMPUTATIONAL-4 and COMP-4 here, which 11.1 and 12.2 (p. 608) do not; they stay in the USAGE clause of chapter 5 in every version, so no version of this file is kept for 11.0.
 ---
 [ USAGE [ IS ] ]
 { BINARY | BIT | COMPUTATIONAL | COMP | COMPUTATIONAL-1 | COMP-1 | COMPUTATIONAL-2 | COMP-2

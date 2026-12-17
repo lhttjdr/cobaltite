@@ -1,0 +1,13 @@
+id: lr495a
+page: 495 25.3.2 データ記述項, (1) OCCURS 句（可変長項目の複数回記述）
+versions: 04-70
+place: working-storage
+template: 01 G1. 02 DN9 PIC 9(2). 02 E1 PIC X(4) {}.
+name: data-name-1 | DN9
+name: data-name-2 | E1
+name: index-name-1 | IX1
+note: 整数 is integer, データ名 data-name, 指標名 index-name; TIMES, ON, KEY, IS and BY are drawn without an underline
+---
+OCCURS [ integer-1 TO ] integer-2 [ TIMES ] DEPENDING [ ON ] data-name-1
+[ { ASCENDING | DESCENDING } [ KEY ] [ IS ] { data-name-2 } ... ] ...
+[ INDEXED [ BY ] { index-name-1 } ... ]

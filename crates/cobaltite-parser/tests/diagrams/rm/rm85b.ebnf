@@ -1,0 +1,8 @@
+id: rm85b
+page: 85 ALTERNATE RECORD KEY Clause
+versions: 12
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" ORGANIZATION INDEXED RECORD KEY DN4 {}.
+name: split-key-name-2 | SK2
+---
+ALTERNATE RECORD [ KEY ] [ IS ] { data-name-6 | split-key-name-2 "=" { data-name-7 } ... } [ [ WITH ] DUPLICATES ]

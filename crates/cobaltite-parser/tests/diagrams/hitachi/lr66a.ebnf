@@ -1,0 +1,13 @@
+id: lr66a
+page: 66 3.2.4 READ 文（ファイル共用機能）, 書き方 1, on p. 65
+versions: 04-70
+place: procedure
+template: {}.
+note: 一意名 is identifier, 無条件文 imperative-statement
+---
+READ file-name-1 [ NEXT ] [ RECORD ]
+[ INTO identifier-1 ]
+[ [ WITH ] [ NO ] LOCK ]
+[ [ AT ] END imperative-statement-1 ]
+[ NOT [ AT ] END imperative-statement-2 ]
+[ END-READ ]

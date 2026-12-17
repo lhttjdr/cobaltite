@@ -1,0 +1,15 @@
+id: lr80b
+page: 80 4.4.2 START 文（索引ファイル機能の拡張）, 書き方 2
+versions: 04-70
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS INDEXED ACCESS MODE IS DYNAMIC RECORD KEY IS CK1 = K1 K2 ALTERNATE RECORD KEY IS CK2 = K2 K1.
+also: file-section | 01 R2. 05 K1 PIC X(4). 05 K2 PIC X(4).
+name: composite-key-name-1 | CK2
+name: data-name-1 | K1
+---
+START file-name-1 { FIRST | LAST } [ RECORD ]
+[ KEY [ IS ] { data-name-1 | composite-key-name-1 } ]
+[ INVALID [ KEY ] imperative-statement-1 ]
+[ NOT INVALID [ KEY ] imperative-statement-2 ]
+[ END-START ]

@@ -1,6 +1,6 @@
 id: lr176a
 page: 176 5.4.10 PRINTING POSITION Clause
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 DN1 PIC X {}.
 also: special-names | POSITIONING UNIT PU1 IS 10 CPI.

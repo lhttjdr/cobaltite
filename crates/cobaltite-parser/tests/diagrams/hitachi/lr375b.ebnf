@@ -1,0 +1,11 @@
+id: lr375b
+page: 375 19.2.4 データ部（リレーショナルデータベース（XDM/RD）操作シミュレーション機能）
+versions: 04-70
+place: working-storage
+template: {}.
+name: data-description-entry | 01 HV9 PIC X(10).
+note: データ記述項 is data-description-entry, written with its own period; no period is drawn after END-EXEC
+---
+EXEC SQL BEGIN DECLARE SECTION END-EXEC
+{ data-description-entry } ...
+EXEC SQL END DECLARE SECTION END-EXEC

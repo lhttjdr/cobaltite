@@ -1,0 +1,7 @@
+id: rm181b
+page: 181 Subscripting: the syntax of each subscript
+versions: 12
+place: procedure
+template: DISPLAY DN1 ( {} ).
+---
+{ integer-1 | { data-name-2 | index-name-1 } [ { "+" | "-" } integer-2 ] }

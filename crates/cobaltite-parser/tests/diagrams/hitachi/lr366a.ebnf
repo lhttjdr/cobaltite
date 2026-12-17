@@ -1,0 +1,14 @@
+id: lr366a
+page: 366 19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション機能）, (4) FETCH 文, 書き方 4, heading on p. 365
+versions: 04-70
+place: procedure
+template: {}
+name: record-view-name | RV1
+name: set-view-name-1 | ST1
+name: search-condition | KEY = DN9
+note: レコードビュー名 is record-view-name, 親子集合ビュー名 set-view-name, レコード集合ビュー名 record-set-view-name, インデクス名 index-name, パス名 path-name, 探索条件 and 検索条件 search-condition (19.1.2 (11), p. 370), データ名 data-name, 一意名 identifier, 整数 integer; FOR and IS are drawn without an underline; drawn DATE AREA, read as DATA AREA, a misprint: 書き方 3 has DATA AREA and データ名 1 is the data area of figure 19-1 for both (rules 8 and 9, p. 366)
+---
+FETCH [ [ FOR ] UPDATE ] DATA AREA [ IS ] data-name-1
+{ FIRST | LAST }
+[ record-view-name ] WITHIN set-view-name-1
+[ WHERE search-condition ] "."

@@ -1,0 +1,11 @@
+id: lr355a
+page: 355 18.5.2 TYPE-OF-PROPERTY 関数（OLE2 オートメーションインタフェース機能）
+versions: 04-70
+place: procedure
+template: MOVE {} TO ID5.
+also: working-storage | 01 OB1 USAGE OBJECT REFERENCE OLE. 01 OB2 USAGE OBJECT REFERENCE OLE. 01 VA1 USAGE VARIANT. 01 VA2 USAGE VARIANT. 01 ID4 PIC X(20). 01 ID5 PIC S9(9) BINARY.
+name: argument-1 | OB1
+name: argument-2 | "Visible"
+note: 引数 is argument
+---
+FUNCTION TYPE-OF-PROPERTY "(" argument-1 argument-2 ")"

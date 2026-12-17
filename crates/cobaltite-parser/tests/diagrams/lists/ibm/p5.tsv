@@ -25,7 +25,7 @@ lr207a	207	Format PICTURE character-string IS PIC BYTE-LENGTH integer-1 IS	synta
 lr208a	208	A character position that can contain only a letter of the Latin alpha	not-syntax	6.4	p. 208, table: Table 12, PICTURE clause symbol meanings
 lr209a	209	A DBCS character position when specified with usage DISPLAY-1 or when 	not-syntax	6.4	p. 209, table: Table 12, PICTURE clause symbol meanings
 lr210a	210	A character position that contains a numeral. Each nine specifies one 	not-syntax	6.4	p. 210, table: Table 12, PICTURE clause symbol meanings
-lr214a	214	Format + - mantissa E + - exponent	no-rule	6.4	p. 214, the characters of an external floating-point picture string, one word: no rule inside a word
+lr214a	214	Format + - mantissa E + - exponent	syntax	6.4
 lr225a	225	Format level-number REDEFINES data-name-1 FILLER data-name-2	syntax	6.4
 lr228a	228	Format 66 data-name-1 RENAMES data-name-2 THROUGH THRU data-name-3	syntax	6.4
 lr230a	230	Format LEADING SIGN TRAILING IS SEPARATE CHARACTER	syntax	6.4

@@ -1,0 +1,7 @@
+# Chapter 22. 動的長基本項目機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr433t1	433	22.4.1 特殊名段落（動的長基本項目機能）, set as text	syntax	04-70
+lr433t2	433	22.4.2 DYNAMIC LENGTH STRUCTURE 句, set as text	syntax	04-70
+lr433a	433	22.4.2 DYNAMIC LENGTH STRUCTURE 句, a figure of the area	not-syntax	04-70
+lr435t1	435	22.5.1 DYNAMIC LENGTH 句, set as text	syntax	04-70
+lr441a	441	22.6.7 MOVE 文（動的長基本項目機能）, a figure of the area	not-syntax	04-70

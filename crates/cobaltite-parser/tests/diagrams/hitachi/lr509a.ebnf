@@ -1,0 +1,8 @@
+id: lr509a
+page: 509 25.4.11 MOVE 文（日付と時刻用）, 書き方 1
+versions: 04-70
+place: procedure
+template: {}.
+note: 一意名 is identifier, 定数 literal, データ名 data-name, 整数 integer, 呼び名 mnemonic-name, ファイル名 file-name, レコード名 record-name, 無条件文 imperative-statement
+---
+MOVE WHEN-COMPILED TO identifier

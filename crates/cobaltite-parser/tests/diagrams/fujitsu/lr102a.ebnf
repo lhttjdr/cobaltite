@@ -1,6 +1,6 @@
 id: lr102a
 page: 102 4.2.3.13 SYMBOLIC CONSTANT Clause
-versions: 12.2
+versions: 11.0-12.2
 place: special-names
 template: {}.
 name: symbolic-constant-1 | SK1

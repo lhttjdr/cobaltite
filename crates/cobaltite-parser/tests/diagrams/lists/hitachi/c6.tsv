@@ -1,0 +1,7 @@
+# Chapter 6. 浮動小数点形式データを扱う機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr109a	109	6.7.1 PICTURE 句（浮動小数点形式データを扱う機能）	syntax	04-70
+lr110a	110	6.7.3 USAGE 句（浮動小数点形式データを扱う機能）	syntax	04-70
+lr111a	111	6.7.4 VALUE 句（浮動小数点形式データを扱う機能）, (3) 条件名	syntax	04-70
+lr117a	117	6.8.2 (5) DISPLAY 文（浮動小数点形式データを扱う機能）, how an infinite value is shown	not-syntax	04-70
+lr117b	117	6.8.2 (5) DISPLAY 文（浮動小数点形式データを扱う機能）, how a NaN is shown	not-syntax	04-70

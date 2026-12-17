@@ -1,6 +1,6 @@
 id: lr122b
 page: 122 4.3.1.16 MESSAGE SEQUENCE Clause (Presentation File)
-versions: 12.2
+versions: 11.0-12.2
 place: file-control
 template: SELECT FN1 ASSIGN TO GS-DSP1 {}.
 also: working-storage | 01 DN1 PIC 9(8).

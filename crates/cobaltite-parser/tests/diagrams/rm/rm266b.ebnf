@@ -1,0 +1,7 @@
+id: rm266b
+page: 266 ACCEPT Statement (Terminal I-O): REVERSE Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+{ REVERSE | REVERSED | REVERSE-VIDEO }

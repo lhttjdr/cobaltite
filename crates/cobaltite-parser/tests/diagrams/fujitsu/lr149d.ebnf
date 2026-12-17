@@ -1,6 +1,6 @@
 id: lr149d
 page: 149 5.2.12 RECORD Clause (Report Writer Module), format 2
-versions: 12.2
+versions: 11.0-12.2
 place: file-description
 ---
 RECORD [ CONTAINS ] integer-4 TO integer-5 [ CHARACTERS ]

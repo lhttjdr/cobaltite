@@ -1,0 +1,27 @@
+id: rm366a
+page: 366 PERFORM Statement, Format 4: Perform…Varying
+versions: 12
+place: procedure
+template: {}.
+name: literal-1 | 1
+name: literal-2 | 1
+name: literal-3 | 1
+name: literal-4 | 1
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM TEST BEFORE VARYING ID2 FROM ID3 BY ID4 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM WITH TEST BEFORE VARYING ID2 FROM ID3 BY ID4 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM TEST AFTER VARYING ID2 FROM ID3 BY ID4 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM VARYING IX1 FROM ID3 BY ID4 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM VARYING ID2 FROM IX2 BY ID4 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM VARYING ID2 FROM 1 BY ID4 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM VARYING ID2 FROM ID3 BY 1 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL ID1 = 1 AFTER ID5 FROM ID6 BY ID7 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL ID1 = 1 AFTER IX3 FROM ID6 BY ID7 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL ID1 = 1 AFTER ID5 FROM IX4 BY ID7 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL ID1 = 1 AFTER ID5 FROM 1 BY ID7 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM VARYING ID2 FROM ID3 BY ID4 UNTIL ID1 = 1 AFTER ID5 FROM ID6 BY 1 UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+---
+PERFORM [ procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] ] [ [ WITH ] TEST { BEFORE | AFTER } ]
+VARYING { identifier-2 | index-name-1 } FROM { identifier-3 | index-name-2 | literal-1 } BY { identifier-4 | literal-2 } UNTIL condition-1
+[ AFTER { identifier-5 | index-name-3 } FROM { identifier-6 | index-name-4 | literal-3 } BY { identifier-7 | literal-4 } UNTIL condition-2 ] ...
+[ imperative-statement-1 END-PERFORM ]

@@ -1,0 +1,9 @@
+id: lr491a
+page: 491 25.2.2 ファイル管理記述項, (7) SELECT 句の NOT OPTIONAL 指定
+versions: 04-70
+place: file-control
+template: {} ASSIGN TO "F2".
+name: file-name | FN2
+note: ファイル名 is file-name; SELECT is drawn without an underline but taken as required, as it starts the entry
+---
+SELECT [ [ NOT ] OPTIONAL ] file-name
