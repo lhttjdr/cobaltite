@@ -73,6 +73,8 @@ pub(crate) struct Lowerer<'a> {
     pub by_value: Vec<ItemId>,
     /// What is after RETURNING in the header.
     pub returning: Option<ItemId>,
+    /// See [`Program::has_giving`].
+    pub has_giving: bool,
     pub local: Vec<Range<usize>>,
     /// See [`Program::is_recursive`].
     pub is_recursive: bool,
@@ -320,6 +322,7 @@ fn program<'a>(
         parameters: Vec::new(),
         by_value: Vec::new(),
         returning: None,
+        has_giving: false,
         local: Vec::new(),
         is_recursive,
         files: Vec::new(),
@@ -392,7 +395,7 @@ fn program<'a>(
         }),
         None => Default::default(),
     };
-    (l.parameters, l.by_value, l.returning) = (header.parameters, header.by_value, header.returning);
+    (l.parameters, l.by_value, l.returning, l.has_giving) = (header.parameters, header.by_value, header.returning, header.has_giving);
     if let Some(division) = &division {
         if l.parameters.is_empty() && l.returning.is_none() {
             match l.dli_entry(division) {
@@ -508,6 +511,7 @@ fn program<'a>(
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         by_value,
+        has_giving: l.has_giving,
         returning,
         externals: l.externals.clone(),
         data: l.data(),
@@ -648,7 +652,7 @@ fn written_name(heading: &Rc<Tree>, name: &str, names: ProgramNames) -> String {
     }
 }
 
-fn hidden(name: &str, address: usize, digits: u32) -> Place {
+pub(crate) fn hidden(name: &str, address: usize, digits: u32) -> Place {
     let kind = Rc::new(Kind::Number(Number::counter(digits)));
     let size = if digits <= 4 { 2 } else if digits <= 9 { 4 } else { 8 };
     Place { name: name.into(), area: Area::Own, address, size, kind, subscripts: Vec::new(), cut: None, slides: None, part: None, item: None }

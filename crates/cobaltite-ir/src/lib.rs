@@ -36,6 +36,7 @@ mod objects;
 mod operands;
 mod outside;
 mod pointers;
+mod registers;
 mod reports;
 mod rules;
 mod screens;
@@ -58,7 +59,7 @@ use cobaltite_runtime::text::Search;
 use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, Form, Kind};
 
 pub use communication::{Communication, Direction, Ending, PathKind};
-pub use calls::{check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, system_area, Passed};
+pub use calls::{check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, system_area, with_giving, Passed};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
@@ -123,6 +124,9 @@ pub struct Program {
     pub parameters: Vec<String>,
     /// For each of these, if it is BY VALUE: what it is described as.
     pub by_value: Vec<Option<Place>>,
+    /// With [`ByValue::GivingByReference`]: the last of `parameters` is the item of GIVING of the
+    /// header, see [`with_giving`].
+    pub has_giving: bool,
     /// What it gives back, with RETURNING in the header. It is in its own data, and as at
     /// first in every call.
     pub returning: Option<Place>,
@@ -978,6 +982,9 @@ pub enum Condition {
     Sql(SqlOutcome),
     /// Stops the program with this text: what the condition gives is not known.
     Fail(String),
+    /// The LIKE condition of RM/COBOL: whether the subject matches the pattern, a regular
+    /// expression (see [`cobaltite_runtime::pattern`]). Both are alphanumeric items or literals.
+    Like(Operand, Operand, cobaltite_runtime::pattern::Like),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

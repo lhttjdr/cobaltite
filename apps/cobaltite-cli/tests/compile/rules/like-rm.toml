@@ -1,0 +1,5 @@
+# The LIKE condition of RM/COBOL (Language Reference Manual, pp. 209-217), with GnuCOBOL's rules
+# for executing programs where RM/COBOL has none.
+format = 1
+name = 'like-rm'
+extends = ['GC-run', 'RM-run', 'RM']

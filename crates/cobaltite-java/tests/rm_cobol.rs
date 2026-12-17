@@ -37,3 +37,16 @@ fn comp_and_comp_6() {
         STOP RUN.";
     with_rules(rules(), || check_groups_by("rm-comp", &[vec![source("COMPS", data, procedure)]], &[], Dialect::GnuCobol));
 }
+
+/// GIVING of CALL and of the header is one more argument BY REFERENCE (LRM pp. 189-191, 283),
+/// which Java does not have: such programs are refused, others not.
+#[test]
+fn giving_is_refused() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G PIC 9(3).\n\
+                PROCEDURE DIVISION.\nCALL \"SUB\" GIVING G.\nSTOP RUN.\n";
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 Y PIC 9(3).\n\
+               PROCEDURE DIVISION GIVING Y.\nMOVE 7 TO Y.\nEXIT PROGRAM.\n";
+    let errors = with_rules(rules(), || common::translated_together(&[main.to_string(), sub.to_string()], Dialect::GnuCobol)).unwrap_err();
+    let refused = errors.iter().filter(|e| e.contains("GIVING as one more argument BY REFERENCE")).count();
+    assert_eq!(refused, 2, "{errors:?}");
+}

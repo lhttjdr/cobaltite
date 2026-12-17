@@ -985,7 +985,7 @@ impl Lowerer<'_> {
         let itself = || Some(literal.clone()).filter(|n| n.is_node_named("lengthOf"));
         let of = itself().or_else(|| literal.descendant(&["literalValue", "numericLiteral"])).or_else(|| literal.child_named("numericLiteral"))?;
         let item = of.child_named("identifier")?;
-        if !upper(&of).starts_with("LENGTH OF ") {
+        if !upper(&of).starts_with("LENGTH OF ") && !upper(&of).starts_with("LENGTH IN ") {
             return Some(unsupported(literal));
         }
         let measured = match self.acu_length(&item) {

@@ -1,0 +1,5 @@
+# How RM/COBOL passes GIVING (one more argument BY REFERENCE, LRM pp. 189-191, 283), with
+# GnuCOBOL's rules for executing programs where RM/COBOL has none.
+format = 1
+name = 'giving-rm'
+extends = ['GC-run', 'RM-run', 'RM']

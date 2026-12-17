@@ -21,6 +21,9 @@ use crate::{
 pub enum TextFunction {
     CurrentDate,
     WhenCompiled,
+    /// The special register WHEN-COMPILED of RM/COBOL, as its default OSVS has it: "hh.mm.ssMmm dd,
+    /// yyyy", such as "15.21.39Apr 23, 2008" (p. 334 of the User's Guide of RM/COBOL 12).
+    CompiledAt,
     /// Converts characters to national ones.
     NationalOf,
     /// The other way round.
@@ -281,6 +284,11 @@ fn text_function_of(s: &dyn Surroundings, function: TextFunction, is_national: b
         TextFunction::CurrentDate => text = s.time()?.text().into_bytes(),
         // It was just before it started.
         TextFunction::WhenCompiled => text = s.started()?.text().into_bytes(),
+        TextFunction::CompiledAt => {
+            let at = s.started()?;
+            let month = MONTHS[at.month as usize - 1];
+            text = format!("{:02}.{:02}.{:02}{month} {:02}, {:04}", at.hour, at.minute, at.second, at.day, at.year).into_bytes();
+        }
         TextFunction::ExceptionStatus => text = s.exception(false)?,
         TextFunction::ExceptionFile => text = s.exception(true)?,
         TextFunction::ModuleId => text = s.module(false),

@@ -33,6 +33,7 @@ impl Translator<'_> {
         let argument = match (call.function, &call.arguments[..]) {
             // When the run started, as in the interpreter.
             (TextFunction::WhenCompiled, _) => return self.current_date(call, "started"),
+            (TextFunction::CompiledAt, _) => return self.no("the special register WHEN-COMPILED of RM/COBOL"),
             (TextFunction::NationalOf, _) => return self.no("FUNCTION NATIONAL-OF"),
             (TextFunction::DisplayOf, _) => return self.no("FUNCTION DISPLAY-OF"),
             (TextFunction::ExceptionStatus | TextFunction::ExceptionFile, _) => return self.no("a function for exceptions"),
@@ -105,6 +106,7 @@ impl Translator<'_> {
         let (code, full, varies) = match call.function {
             TextFunction::CurrentDate
             | TextFunction::WhenCompiled
+            | TextFunction::CompiledAt
             | TextFunction::NationalOf
             | TextFunction::DisplayOf
             | TextFunction::ExceptionStatus

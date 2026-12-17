@@ -2595,16 +2595,17 @@ fn directives_of_older_compilers() {
     assert_eq!(order("ALPHASTART\"1\""), "A FIRST\n");
     let e = lowered_as(&fixed("", "01 D PIC X(8).", "    MOVE CURRENT-DATE TO D"), SourceFormat::FIXED, None).unwrap_err();
     assert!(e.iter().any(|e| e.contains("CURRENT-DATE")), "{e:?}");
-    // SYMBSTART"0" is refused, as SYMBOLIC CHARACTERS, whose numbers it changes, are not supported (HRCDRHCDIR6W).
+    // SYMBSTART"0" is refused, as symbolic characters, whose numbers it changes, are numbered from 1 here (HRCDRHCDIR6W).
     let symbolic: String = String::from(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n\
          \x20   SYMBOLIC CHARACTERS SB IS 67.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION.\n\
-         \x20   MOVE SB TO X\n    STOP RUN.",
+         \x20   MOVE SB TO X\n    DISPLAY X\n    STOP RUN.",
     )
     .lines()
     .map(|l| format!("       {l}\n"))
     .collect();
-    assert!(lowered_as(&symbolic, SourceFormat::FIXED, None).is_err());
+    assert_eq!(shown(lowered_as(&symbolic, SourceFormat::FIXED, None)), "B\n");
+    assert!(lowered_as(&format!("      $SET SYMBSTART\"0\"\n{symbolic}"), SourceFormat::FIXED, None).is_err());
 }
 
 /// Directives which only the books up to level 12 have (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0

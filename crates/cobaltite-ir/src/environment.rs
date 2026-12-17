@@ -9,7 +9,7 @@ use cobaltite_rules::{AdvancingNames, SameArea};
 use cobaltite_semantics::{Definition, OtherName, Target};
 
 use crate::lower::Lowerer;
-use crate::syntax::{below, error, only, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{below, error, nodes, only, parts, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -183,6 +183,63 @@ impl Lowerer<'_> {
             }
         }
         Ok(name)
+    }
+
+    /// The character which a symbolic character of SPECIAL-NAMES stands for, if `name` is one.
+    pub fn symbolic_character(&self, name: &Tree) -> Option<Result<u8>> {
+        let Ok(Some(Target { program, definition: Definition::Other(i) })) = self.resolved(name) else { return None };
+        let (_, there) = self.around(program)?;
+        let other = &there.program.others[i];
+        (other.kind == "symbolic character").then(|| there.character_of_symbol(other))
+    }
+
+    /// SYMBOLIC CHARACTERS: in each group the names and the numbers go together by their places; a
+    /// number is the place of the character in the order of the bytes, from 1 on, or in the
+    /// alphabet after IN.
+    fn character_of_symbol(&self, symbol: &OtherName) -> Result<u8> {
+        let mut clauses = Vec::new();
+        all_below(&self.program.node, "symbolicChars", &mut clauses);
+        for clause in &clauses {
+            let (mut pairs, mut names, mut numbers, mut alphabet) = (Vec::new(), Vec::new(), Vec::new(), None);
+            for n in nodes(clause) {
+                match n.name().unwrap_or_default() {
+                    "symbolicCharacter" if !numbers.is_empty() => {
+                        if names.len() != numbers.len() {
+                            return error(clause, "SYMBOLIC CHARACTERS needs as many numbers as names");
+                        }
+                        pairs.extend(std::mem::take(&mut names).into_iter().zip(std::mem::take(&mut numbers)));
+                        names.push(n);
+                    }
+                    "symbolicCharacter" => names.push(n),
+                    "integerLiteral" => numbers.push(n),
+                    "identifier" => alphabet = Some(n),
+                    _ => return unsupported(clause),
+                }
+            }
+            if names.len() != numbers.len() {
+                return error(clause, "SYMBOLIC CHARACTERS needs as many numbers as names");
+            }
+            pairs.extend(names.into_iter().zip(numbers));
+            let is_it = |n: &Rc<Tree>| below(n, "cobolWord").is_some_and(|w| Rc::ptr_eq(&w, &symbol.name_node));
+            let Some((_, number)) = pairs.iter().find(|(n, _)| is_it(n)) else { continue };
+            if self.is_ebcdic() {
+                return error(number, crate::ebcdic::not_yet(&format!("the symbolic character {}", symbol.name)));
+            }
+            let place = upper(number).parse::<usize>().ok().filter(|p| *p >= 1).map(|p| p - 1);
+            let order = match &alphabet {
+                Some(a) => self.alphabet(a)?,
+                None => None,
+            };
+            let character = place.and_then(|p| match &order {
+                Some(o) => o.character(p),
+                None => u8::try_from(p).ok(),
+            });
+            return match character {
+                Some(c) => Ok(c),
+                None => error(number, format!("there is no character with the number {}", upper(number))),
+            };
+        }
+        error(&symbol.name_node, format!("not supported: the symbolic character {}, whose clause was not found", symbol.name))
     }
 
     /// What a name from SPECIAL-NAMES is, if it is one.

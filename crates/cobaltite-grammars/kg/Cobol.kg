@@ -9431,7 +9431,7 @@ def addressOf =
     # [MF] ADDRESS OF PROGRAM, not PROCEDURE or FUNCTION (HRLHLHCLAN36IMG).
     ( %only(MF) 'ADDRESS' ['OF'] 'PROGRAM' (literal | identifier)
     | %except(IBM ILE TANDEM MF ISO<2002) 'ADDRESS' ['OF'] ('PROGRAM' | 'PROCEDURE' | 'FUNCTION') (literal | identifier)   # ISO 2002, GNU Cobol
-    | %except(ISO<2002) ADDRESS [OF] identifier
+    | %except(ISO<2002) ADDRESS [OF | %only(RM) IN] identifier    # [RM] IN as well (SET, p. 406 of the RM/COBOL Language Reference Manual)
     )
 end
 def lengthOf     =  LENGTH      [OF | %only(RM) IN] (identifier | %only(MF RM) literal)  end

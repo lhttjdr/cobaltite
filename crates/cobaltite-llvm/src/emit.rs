@@ -178,6 +178,7 @@ declare zeroext i1 @cbl_switch(ptr, i32)
 declare void @cbl_set_switch(ptr, i32, i1 zeroext)
 declare void @cbl_accept_clock(ptr, i32, i32, ptr, i64)
 declare zeroext i1 @cbl_characters(ptr, ptr, i64, i32)
+declare zeroext i1 @cbl_like(ptr, i32, i32, ptr, i64, i32, i32, ptr, i64, i32)
 declare i64 @cbl_occurrences(ptr, i32, i64, i32)
 declare void @cbl_fill(ptr, i64, i64, ptr, i64)
 declare void @cbl_call_begin(ptr)
@@ -1560,6 +1561,12 @@ impl<'a> Gen<'a> {
                 let a = self.place(p);
                 let class = self.t.constant(Constant::Text(all.to_vec()));
                 self.call("i1", "cbl_characters", &format!("ptr %ctx, ptr {}, i64 {}, i32 {class}", a.ptr, a.len))
+            }
+            Condition::Like(a, b, how) => {
+                let (at, ai, ap, al, _) = self.source(a);
+                let (bt, bi, bp, bl, _) = self.source(b);
+                let bits = how.left as u32 | (how.right as u32) << 1 | (how.any_case as u32) << 2 | (how.strip as u32) << 3;
+                self.call("i1", "cbl_like", &format!("ptr %ctx, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}, i32 {bits}"))
             }
             Condition::Switch(number, on) => {
                 let is_on = self.call("i1", "cbl_switch", &format!("ptr %ctx, i32 {number}"));
@@ -3361,6 +3368,20 @@ impl<'a> Gen<'a> {
         if let Err(text) = checked {
             return self.fail(&text);
         }
+        // RM/COBOL: the item of GIVING is one more argument, and nothing is given back.
+        let giving;
+        let (given, returning) = match (by_value, given) {
+            (cobaltite_ir::ByValue::GivingByReference, CallArguments::Arguments(arguments)) => {
+                match cobaltite_ir::with_giving(by_value, callee, arguments, returning) {
+                    Ok(all) => {
+                        giving = all;
+                        (CallArguments::Arguments(&giving), None)
+                    }
+                    Err(text) => return self.fail(&text),
+                }
+            }
+            (_, given) => (given, returning),
+        };
         let (arguments, addressed, count, ptrs, lens) = match given {
             CallArguments::Arguments(arguments) => {
                 let arguments = self.cics_called(id, arguments);

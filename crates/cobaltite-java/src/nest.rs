@@ -483,6 +483,10 @@ fn condition(c: &mut Condition, f: Change) {
             operand(b, f);
         }
         Condition::Class(p, _) | Condition::Characters(p, _) => place(p, f),
+        Condition::Like(a, b, _) => {
+            operand(a, f);
+            operand(b, f);
+        }
         Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Fail(_) => {}
         Condition::Same(a, b) => std::iter::once(a).chain(b).for_each(|p| place(p, f)),
         Condition::Addresses(a, _, b) => {

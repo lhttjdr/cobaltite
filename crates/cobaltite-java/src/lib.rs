@@ -176,6 +176,12 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if !lowered.entries.is_empty() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: ENTRY of Micro Focus, which only `cobaltite run` executes").err());
         }
+        let gives = |b: &ir::Block| matches!(b.end, ir::End::Call { returning: Some(ir::Returning::Item(_)), .. });
+        let is_rm = lowered.rules.by_value == ir::ByValue::GivingByReference;
+        if lowered.has_giving || is_rm && lowered.blocks.iter().any(gives) {
+            let text = "not supported in Java: GIVING as one more argument BY REFERENCE, as RM/COBOL has it (run.by-value = \"giving-by-reference\")";
+            errors.extend(syntax::error::<()>(&program.node, text).err());
+        }
         if lowered.sort_return.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: SORT-RETURN").err());
         }
