@@ -174,7 +174,9 @@ def columnDefinitions =
 end
 
 def dataType =
-    typeName [ '(' numericLiteral [',' numericLiteral] ')' ]
+    ( oracleType
+    | typeName [ '(' numericLiteral [',' numericLiteral] ')' ]
+    )
 
   where def typeName =
       ( CHARACTER | CHAR | VARCHAR | GRAPHIC | VARGRAPHIC
@@ -182,6 +184,62 @@ def dataType =
       | DECIMAL | DEC | NUMERIC | FLOAT | REAL | DOUBLE [PRECISION]
       | DATE | TIME | TIMESTAMP
       | CLOB | BLOB | DBCLOB | ROWID
+      )
+  end
+end
+
+# [Oracle] The built-in data types of Oracle (Oracle_built_in_datatypes::= of the SQL Language
+# Reference 26, chapter 2), which DECLARE TABLE of Pro*COBOL takes ("The Oracle Database
+# Datatypes", E.17 of the Programmer's Guide 26). The words are quoted, so that they stay names
+# elsewhere. Strict mode reports those which a release of Pro*COBOL does not have yet by the
+# names of the nodes (pro_cobol.rs); the others are of Oracle7 (3, "Internal Datatypes", of the
+# Precompilers Programmer's Guide 1.8).
+def oracleType =
+    ( nationalType: ( 'NCHAR' [ '(' numericLiteral ')' ] | 'NVARCHAR2' '(' numericLiteral ')' )
+    | 'CHAR' [ '(' numericLiteral [ lengthSemantics ] ')' ]
+    | 'VARCHAR2' '(' numericLiteral [ lengthSemantics ] ')'
+    | 'NUMBER' [ '(' ( numericLiteral | '*' ) [ ',' ['-'] numericLiteral ] ')' ]
+    | binaryFloatingType: ( 'BINARY' ++ '_' ++ ( 'FLOAT' | 'DOUBLE' ) )
+    | 'FLOAT' [ '(' numericLiteral ')' ]
+    | 'LONG' [ 'RAW' ]
+    | 'RAW' '(' numericLiteral ')'
+    | timestampType:
+        'TIMESTAMP' [ '(' numericLiteral ')' ] [ 'WITH' [ 'LOCAL' ] 'TIME' 'ZONE' ]
+    | intervalType:
+        'INTERVAL'
+        ( 'YEAR' [ '(' numericLiteral ')' ] 'TO' 'MONTH'
+        | 'DAY' [ '(' numericLiteral ')' ] 'TO' 'SECOND' [ '(' numericLiteral ')' ]
+        )
+    | 'DATE'
+    # Without a size: CLOB(1M) is that of Db2, which typeName takes.
+    | lobType: ( 'BLOB' | 'CLOB' | 'NCLOB' | 'BFILE' ) (%not '(')
+    | urowidType: 'UROWID' [ '(' numericLiteral ')' ]
+    | 'ROWID'
+    | mlslabelType: 'MLSLABEL'
+    | jsonType: 'JSON' [ '(' jsonModifier (',' jsonModifier)* ')' ]
+    | booleanType: ( 'BOOLEAN' | 'BOOL' )
+    | vectorType:
+        'VECTOR'
+        [ '(' ( numericLiteral | '*' )
+              [ ',' ( 'INT8' | 'FLOAT32' | 'FLOAT64' | 'BINARY' | '*' )
+                [ ',' ( 'DENSE' | 'SPARSE' ) ] ]
+          ')' ]
+    )
+
+  # BYTE or CHAR after the size: the length semantics of 9.0 (character_datatypes::=, 2-3 of the
+  # SQL Reference 9.0).
+  where def lengthSemantics =  ( 'BYTE' | 'CHAR' )  end
+
+  # The modifiers of a JSON column of 23 ("JSON Data Type", 2-30 of the SQL Language Reference 23):
+  # OBJECT, ARRAY, or SCALAR with the type of the scalar, one or more between the parentheses.
+  where def jsonModifier =
+      ( 'OBJECT'
+      | 'ARRAY'
+      | 'SCALAR'
+        [ 'BOOLEAN' | 'BINARY' [ ++ '_' ++ ( 'DOUBLE' | 'FLOAT' ) ] | 'DATE' | 'NULL' | 'NUMBER' | 'STRING'
+        | 'INTERVAL' ( 'DAY' 'TO' 'SECOND' | 'YEAR' 'TO' 'MONTH' )
+        | 'TIMESTAMP' [ 'WITH' 'TIME' 'ZONE' ]
+        ]
       )
   end
 end

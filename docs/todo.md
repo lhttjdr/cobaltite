@@ -73,10 +73,10 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
 35. Strict mode by version (◐, note ¹⁵), what is left: the syntax of SQL99 other than joins, which the
     11.1 guide leaves to "all SQL99 features that are supported by Oracle database" (2-8), and
     COMMON_PARSER=YES, which it needs from 11.1 on (14-13), as strict mode does not see the options of
-    Pro\*COBOL; a BOOLEAN column of `DECLARE TABLE` (23), whose columns of the types of Oracle (NUMBER,
-    VARCHAR2) the grammar does not take; and the SQL of the database itself, as the datetime types of 9.0
-    (A-2 of its guide: OCIInterval and OCIDateTime, no syntax of Pro\*COBOL) and JSON of 26 (4.1.3: it
-    "cannot" be used "directly", only as text or a CLOB). The length of names is not checked for a name in
+    Pro\*COBOL; and the rest of the SQL of the database itself (the column types of `DECLARE TABLE` are
+    checked, note 18), as the datetime literals of 9.0 (A-2 of its guide: OCIInterval and OCIDateTime, no
+    syntax of Pro\*COBOL) and the JSON of 26 (4.1.3: it "cannot" be used "directly", only as text or a
+    CLOB). The length of names is not checked for a name in
     double quotes in the list of a SELECT, which the grammar does not take as a name.
 36. Reserved words (◐, note ¹⁶), what is left: a reserved word of PL/SQL in an expression of SQL, where
     the grammar does not tell a column from a pseudocolumn such as SYSDATE or USER; SQLCHECK=NONE, with

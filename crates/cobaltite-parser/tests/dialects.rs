@@ -4130,6 +4130,44 @@ fn versions_of_pro_cobol() {
     none("26", x, "REQUEST BEGIN");
     none("26", x, "AT :X REQUEST END");
     none("26", x, "AT DB_NAME REQUEST BEGIN");
+    // The built-in data types of Oracle in DECLARE TABLE (E.17 of the guide 26: "datatype" is one
+    // of the Oracle Database datatypes), by the SQL Reference of the release which first has each.
+    // 1.8: CHAR, DATE, LONG, LONG RAW, NUMBER, RAW, ROWID, VARCHAR2 ("Internal Datatypes", chapter
+    // 3 of the Precompilers 1.8 Programmer's Guide).
+    let table = |columns: &str| format!("DECLARE T TABLE ({columns})");
+    none("1.8", x, &table("A CHAR(10) NOT NULL, B VARCHAR2(20), C NUMBER(7,2), D NUMBER, E DATE, F LONG, G LONG RAW, H RAW(16), I ROWID"));
+    none("1.8", x, &table("A NUMBER(*,-2), B FLOAT(10), C CHAR"));
+    // NCHAR, NVARCHAR2 and the LOBs: 2-8, 2-9, 2-17 and 2-18 of the Oracle8 SQL Reference 8.0.
+    one("1.8", x, &table("A NCHAR(10)"), "NCHAR and NVARCHAR2", "8.0.5");
+    one("1.8", x, &table("A NVARCHAR2(10)"), "NCHAR and NVARCHAR2", "8.0.5");
+    one("1.8", x, &table("A CLOB"), "BLOB, CLOB, NCLOB and BFILE", "8.0.5");
+    none("8.0.5", x, &table("A NCHAR(10), B NVARCHAR2(10), C BLOB, D CLOB, E NCLOB, F BFILE"));
+    // UROWID: 2-23 of the Oracle8i SQL Reference 8.1.5.
+    one("8.0.5", x, &table("A UROWID(100)"), "UROWID", "8.1.5");
+    none("8.1.5", x, &table("A UROWID"));
+    // MLSLABEL: 2-20 of the Oracle8 SQL Reference 8.0, which is the last to have it.
+    none("1.8", x, &table("A MLSLABEL"));
+    none("8.0.5", x, &table("A MLSLABEL"));
+    let gone = at("8.1.5", x, &table("A MLSLABEL"));
+    assert!(gone.len() == 1 && gone[0].starts_with("Pro*COBOL 8.1.5 does not have MLSLABEL, which 8.0.5 was the last to have ("), "{gone:?}");
+    // BYTE and CHAR of the size, TIMESTAMP and INTERVAL: 2-3, 2-20 and 2-22 of the Oracle9i SQL
+    // Reference 9.0.1.
+    one("8.1.7", x, &table("A VARCHAR2(10 CHAR)"), "BYTE and CHAR after the size of a column", "9.0");
+    one("8.1.7", x, &table("A TIMESTAMP(6) WITH LOCAL TIME ZONE"), "TIMESTAMP", "9.0");
+    one("8.1.7", x, &table("A INTERVAL DAY(2) TO SECOND(6)"), "INTERVAL YEAR TO MONTH and INTERVAL DAY TO SECOND", "9.0");
+    none("9.0", x, &table("A VARCHAR2(10 BYTE), B CHAR(1 CHAR), C TIMESTAMP, D TIMESTAMP WITH TIME ZONE, E INTERVAL YEAR TO MONTH"));
+    // BINARY_FLOAT and BINARY_DOUBLE: 2-14 of the SQL Reference 10g Release 1.
+    one("9.2", x, &table("A BINARY_DOUBLE"), "BINARY_FLOAT and BINARY_DOUBLE", "10.1");
+    none("10.1", x, &table("A BINARY_FLOAT, B BINARY_DOUBLE"));
+    // JSON: 2-31 of the SQL Language Reference 20c.
+    one("19", x, &table("A JSON"), "the JSON data type", "20");
+    none("20", x, &table("A JSON"));
+    none("26", x, &table("A JSON(OBJECT, SCALAR TIMESTAMP WITH TIME ZONE)"));
+    // BOOLEAN and VECTOR: pages 34 and 39 of chapter 2 of the SQL Language Reference 23ai.
+    one("21", x, &table("A BOOLEAN"), "the BOOLEAN data type", "23");
+    one("21", x, &table("A BOOL"), "the BOOLEAN data type", "23");
+    one("21", x, &table("A VECTOR(3, FLOAT32)"), "the VECTOR data type", "23");
+    none("23", x, &table("A BOOLEAN, B VECTOR, C VECTOR(*, *), D VECTOR(1024, INT8, SPARSE)"));
     // Names of database objects: 30 bytes before 12.2, 128 from it ("Changes in This Release" of
     // the guide 12.2, p. xxviii); host variables and the names of cursors are any length (2-5, 6-22).
     let long = |n: usize| format!("T{}", "X".repeat(n - 1));
