@@ -47,6 +47,20 @@ pictures. `node tools/mf-manuals/subtree.js visual-cobol-11.0-ja VC110/Eclipse G
 took the Micro Focus Unit Testing Framework. It never overwrites a file, appends to `sources.tsv`, and
 writes the pages of the subtree to `sub-<page>.txt`.
 
+`pages.js <folder> <site> <list>` fetches the pages of a list and their pictures from amc, for the help of
+Visual COBOL and Enterprise Developer 3.0 and 4.0, which has no `mf-toc.html`: the `sub-<page>.txt` of the
+same node of 5.0 stands for the contents, and the pages which the older version does not have (404) are
+written to `missing-<list>`. `amc.js` takes another node of the contents of 2.x than the Language Reference
+with `MF_NODE` (`MF_NODE=データベースアクセス node tools/mf-manuals/amc.js enterprise-developer-2.2-ja ED22`),
+and then writes `toc-<node>.tsv`.
+
+`rocket.js <folder> <bundle> [<page>...]` fetches from the documentation of Rocket Software, which has the
+books of Micro Focus from Net Express 5.1 WrapPack 1 and Server Express 5.1 WrapPack 2 on (7.0 and 8.0 under
+the names of the pages of Micro Focus, 9.0 on under names of its own). Its API needs no login:
+`https://docs-be.rocketsoftware.com/api/bundle/<bundle>/toc` gives the contents (kept as `toc.json`) and
+`.../page/<page>` a page as JSON, whose `topic_html` is written to `<page>`; with pages named, only the
+entries under them. `https://docs-be.rocketsoftware.com/search?q=<words>&format=json` finds bundles.
+
 Not to be had: the CHM files of Visual COBOL 2.0 to 2.3 and Enterprise Developer 2.x to 5.0 are only
 captured cut off at 1 MiB or 5 MiB. Of Visual COBOL 2.x in HTML only `index.html` was captured.
 
