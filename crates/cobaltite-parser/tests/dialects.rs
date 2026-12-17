@@ -1435,8 +1435,9 @@ fn flags_of_micro_focus() {
 /// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
 /// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;
 /// MF has all ("solely for your COBOL environment you can use any feature", lrfrnt of Net Express 4.0).
-/// The header of the procedure division and FLAG: RETURNING has no mark, as the icons of its box
-/// (GUID-429DB6B2) are not those of the legend; GIVING in place of USING has only NET and JVM
+/// The header of the procedure division and FLAG: RETURNING is boxed ENT, VSC2, OSVS and OS390 in
+/// format 1 and ISO2002, MF, NET and JVM by its rule (GUID-429DB6B2), so of these only FLAG"ANS85"
+/// reports it (the spec GUID-429DB6B2 in tests/diagrams/mf pins the same); GIVING in place of USING has only NET and JVM
 /// (GUID-A39F9673), so FLAG of a dialect reports it; FLAG"MF" has every icon of HRLHLHNOTN, NET
 /// and JVM too, and takes it.
 #[test]
@@ -1450,7 +1451,7 @@ fn flags_of_micro_focus_in_the_header_of_the_procedure_division() {
     };
     let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
     for flag in all {
-        assert_eq!(with(flag, "USING A RETURNING B"), [""; 0], "{flag}");
+        assert_eq!(with(flag, "USING A RETURNING B"), if flag == "ANS85" { vec!["RETURNING"] } else { vec![] }, "{flag}");
         assert_eq!(with(flag, "GIVING A").is_empty(), flag == "MF", "{flag}");
     }
 }
