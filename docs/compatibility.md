@@ -1305,6 +1305,29 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `isEmpty` and `finalize` (cldyar, clseqn). What the pages call an exception ends the run, as no
   handler is registered (20.2.6). A collection as an element of another one is refused, as its
   "equal" compares its elements (clseqn0d).
+- A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
+  "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
+  order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
+  "lessThanOrEqual" to its elements of objects, a method written in COBOL, as "There is no default
+  method for this in Base" (opfwcl); `setSortMethod` names a method of an object written in COBOL
+  which gets two elements and gives back 1 if the first comes first, 0 if not, in PIC X COMP-5
+  (clsrtd0c, opfwcl, rhclex05). Each such method is entered from the INVOKE, which goes on when it
+  comes back, as after the initialization of a class. Elements "ofValues" of COBOLComp5 and
+  cobolcompx are compared as binary numbers without a sign ("lessThanOrEqualByLengthValue",
+  clintr0g). `atPut` and `insertAllAfter` raise an exception (clsrtd05, clsrtd08); the methods of
+  OrderedCollection which keep the order are as above. Refused: an element which the sort method
+  puts neither before nor after another one, as "lessThanOrEqual" does with equal objects, since no
+  page tells where it goes; which elements are compared, and how often, no page tells either, and
+  Cobaltite looks for each place by halves, and compares the element with those next to the place
+  found; elements of cobolpicx, CharacterArrays and ByteArrays, as no page tells how characters or
+  bytes are ordered; `setSortMethod` of a collection with elements (whether it sorts them again
+  the page does not tell) or "ofValues" (the method gets object references); `setSortEntry`, whose
+  page tells of a parameter which it does not have; `withAllandSortMethod`, whose page says both
+  "the default sort method" and the method it gets; other methods after `addNoSort` before
+  `reSort`, which "has undefined behavior" (clsrtd03); a message to a collection while it sorts. Where
+  equal elements go was searched for on 2026-12-17 in the local manuals and on the web ("SortedCollection"
+  "lessThanOrEqual" equal elements order; "SortedCollection" "setSortMethod"): opfwcl of Object COBOL 4.1,
+  Server Express 2.0 and REUZE 6.0d says only "duplicates allowed".
 - Collections "ofValues", which store "intrinsic data instead of object handles" (7.2): a Bag,
   an Array, an OrderedCollection and a ValueSet "ofValues" of a template (clbagg0b, clseqn0t,
   clvalu0d), and a Dictionary or IdentityDictionary of a clone of Association (7.3). A template
@@ -2147,7 +2170,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback and ExceptionManager of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback and ExceptionManager of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
