@@ -827,6 +827,13 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
     assert_eq!(with("$SET DOSVS\n", "CLOSE F WITH DISP."), ["DISP"]);
     assert_eq!(with("$SET DOSVS\n", "EXAMINE A TALLYING ALL 'X'."), [""; 0]);
     assert_eq!(with("$SET VSC2\"2\"\n", "EXAMINE A TALLYING ALL 'X'."), [""; 0]);
+    // OTHERWISE in IF (GUID-59F456BD) with OSVS, DOSVS and VSC2"1" or "2", which reserve it, and not
+    // with VSC2"3".
+    let otherwise = "IF A = 'X' DISPLAY A OTHERWISE DISPLAY 'N'.";
+    for set in ["$SET DOSVS\n", "$SET VSC2\"1\"\n", "$SET VSC2\"2\"\n"] {
+        assert_eq!(with(set, otherwise), [""; 0], "{set}");
+    }
+    assert_eq!(with("$SET VSC2\"3\"\n", otherwise), ["OTHERWISE"]);
     assert_eq!(with("$SET VSC2\"3\"\n", "EXAMINE A TALLYING ALL 'X'."), ["EXAMINE"]);
     assert_eq!(with("$SET VSC2\n", "SERVICE RELOAD A."), [""; 0]);
     // PASSWORD (HRLHLHPDF209) is reserved by VSC2"3" too.
@@ -888,7 +895,8 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
 }
 
 /// The window syntax of ACUCOBOL-GT, which Micro Focus has with PREPROCESS"window1"
-/// (BKUIUIWNSYS002, BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0).
+/// (the book BKUIUIWNSY: BKUIUIWNSYS002, BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003 of
+/// Visual COBOL 11.0).
 #[test]
 fn micro_focus_has_the_window_syntax_with_window1() {
     let with = |set: &str, statements: &str| {
@@ -1427,6 +1435,26 @@ fn flags_of_micro_focus() {
 /// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
 /// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;
 /// MF has all ("solely for your COBOL environment you can use any feature", lrfrnt of Net Express 4.0).
+/// The header of the procedure division and FLAG: RETURNING has no mark, as the icons of its box
+/// (GUID-429DB6B2) are not those of the legend; GIVING in place of USING has only NET and JVM
+/// (GUID-A39F9673), so FLAG of a dialect reports it; FLAG"MF" has every icon of HRLHLHNOTN, NET
+/// and JVM too, and takes it.
+#[test]
+fn flags_of_micro_focus_in_the_header_of_the_procedure_division() {
+    let with = |flag: &str, header: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. LINKAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION {header}.\nMAIN.\nEXIT PROGRAM.\n"
+        );
+        objections(&source, "MF")
+    };
+    let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+    for flag in all {
+        assert_eq!(with(flag, "USING A RETURNING B"), [""; 0], "{flag}");
+        assert_eq!(with(flag, "GIVING A").is_empty(), flag == "MF", "{flag}");
+    }
+}
+
 #[test]
 fn flags_of_micro_focus_by_icons() {
     let with = |flag: &str, statements: &str| {
@@ -2477,7 +2505,8 @@ fn flags_of_micro_focus_by_icons_on_declaratives() {
     assert_eq!(flagged(&format!("{declaratives}MAIN.")), ["ANS85"]);
     assert_eq!(flagged(&format!("{declaratives}M SECTION.\nMAIN.\nDISPLAY \"A\".\nN SECTION.\nNEXT-ONE.")), [""; 0]);
     // Paragraphs before the first section are in the same box, with or without declaratives;
-    // paragraphs alone are format 2.
+    // paragraphs alone are format 2. The diagram of segmentation (HRLHLHSEGM01IMG) boxes the
+    // left-out section header OSVS MF alone, but the general format is followed: not ISO2002.
     assert_eq!(flagged("MAIN.\nDISPLAY \"A\".\nM SECTION.\nNEXT-ONE."), ["ANS85"]);
     assert_eq!(flagged("MAIN.\nDISPLAY \"A\".\nNEXT-ONE."), [""; 0]);
     assert_eq!(flagged("M SECTION.\nMAIN.\nDISPLAY \"A\"."), [""; 0]);
@@ -2669,6 +2698,42 @@ fn micro_focus_by_the_diagrams_of_the_rest() {
     let r = report("05 LINE 1 COLUMN 1 PIC X DISPLAY SOURCE A. 05 COLUMN 3 PIC S9 SIGN LEADING SEPARATE SOURCE A.");
     assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
     assert!(!report("05 LINE 1 COLUMN 1 PIC S9 SIGN LEADING SOURCE A.").valid);
+}
+
+/// Boxes of Enterprise Developer 11.0 read enlarged three times. THREAD-LOCAL of a file is boxed
+/// ANS85 in the skeleton of the file description (HRLHLHPDF301IMG) but MF in format 3 and on the
+/// page of the clause (HRLHLHPDF303IMG, HRLHLHPDF40O): kept MF. CODE of the report description
+/// (HRLHLHRWRI05IMG) matches the grammar. ROUNDED of COMPUTE is boxed MF (HRLHLHPDF816IMG) but is
+/// of the standard of 1974: no FLAG reports it. COL of ACCEPT format 4 is boxed MF
+/// (HRLHLHPDF804IMG), inside the box of the position, XOPEN MF, which FLAG reports at AT. INVOKE has
+/// no exception phrases (HRLHLHPDF922 and its image).
+#[test]
+fn micro_focus_by_boxes_read_enlarged() {
+    let source = |flag: &str, environment: &str, data: &str, procedure: &str| {
+        format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n{environment}\n\
+             DATA DIVISION.\n{data}\nPROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        )
+    };
+    let file = "INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO \"F\".";
+    let thread_local = "FILE SECTION. FD F IS THREAD-LOCAL. 01 R PIC X.";
+    assert_eq!(objections(&source("MF", file, thread_local, ""), "MF"), [""; 0]);
+    let ibm = parse(&source("MF", file, thread_local, "").replace("$SET FLAG\"MF\" FLAGAS\"S\"\n", ""), "IBM");
+    assert!(!ibm.valid || !ibm.warnings.is_empty());
+    for code in ["CODE \"A\"", "WITH CODE \"A\""] {
+        let report = format!("FILE SECTION. FD F REPORT IS R.\nREPORT SECTION.\nRD R {code}.\n01 TYPE DETAIL.\n05 LINE 1 COLUMN 1 PIC X VALUE \"A\".");
+        assert_eq!(objections(&source("MF", file, &report, ""), "MF"), [""; 0], "{code}");
+    }
+    let ws = "WORKING-STORAGE SECTION. 01 N PIC 9V9. 01 A PIC X.";
+    for flag in ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF", "VSC2", "OSVS"] {
+        assert_eq!(objections(&source(flag, "", ws, "COMPUTE N ROUNDED = 1 / 3."), "MF"), [""; 0], "{flag}");
+    }
+    let col = objections(&source("VSC2", "", ws, "ACCEPT A AT LINE 1 COL 2."), "MF");
+    let column = objections(&source("VSC2", "", ws, "ACCEPT A AT LINE 1 COLUMN 2."), "MF");
+    assert_eq!((col, column), (["AT"].map(String::from).to_vec(), ["AT"].map(String::from).to_vec()));
+    assert_eq!(objections(&source("MF", "", ws, "ACCEPT A AT LINE 1 COL 2."), "MF"), [""; 0]);
+    let invoke = parse(&source("MF", "", &format!("{ws} 01 X OBJECT REFERENCE."), "INVOKE X \"M\" ON EXCEPTION CONTINUE END-INVOKE."), "MF");
+    assert!(!invoke.valid || !invoke.warnings.is_empty());
 }
 
 

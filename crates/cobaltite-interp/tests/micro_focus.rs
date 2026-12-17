@@ -416,7 +416,8 @@ fn not_yet_supported() {
 /// HRLHLHEDBC0N, HRLHLHEDBC0O: with USAGE NCHAR or JAPANESE, N, B, / and 0 are
 /// characters of two bytes, and SYNCHRONIZED is ignored. The items themselves are
 /// refused, as the code page of their characters is that of the locale, and no
-/// manual tells what MOVE makes of characters of one byte (HRLHLHEDBC0Y).
+/// manual tells what MOVE makes of characters of one byte (HRLHLHEDBC0Y), nor which space of
+/// two bytes pads them (HRLHLHEDBC0T).
 #[test]
 fn nchar_items() {
     let data = "01 G.\n 05 A PIC X VALUE 'A'.\n 05 N PIC N(3) USAGE NCHAR SYNC.\n 05 J PIC N/N USAGE JAPANESE.\n\
@@ -424,8 +425,10 @@ fn nchar_items() {
     check(data, "DISPLAY LENGTH OF G. MOVE H TO G. DISPLAY G.", "000000014\nxyz           \n");
     refused(data, "MOVE N TO H.", "not supported: N has USAGE NCHAR: its characters of two bytes are in the code page of the locale");
     refused(data, "MOVE 'A' TO J.", "not supported: J has USAGE JAPANESE");
-    // No manual tells the size of EVENT-POINTER.
+    // No manual tells the size of EVENT-POINTER, nor of FUNCTION-POINTER, which is only in an example
+    // of JSON GENERATE which redefines a PIC S9(9) COMP-5 with one (GUID-7D25F3CC).
     refused("01 E USAGE EVENT-POINTER.", "DISPLAY 'A'.", "the length of E is not known");
+    refused("01 F USAGE FUNCTION-POINTER.", "DISPLAY 'A'.", "the length of F is not known");
 }
 
 /// HRLHLHPDF40Q: BINARY (n) takes n bytes, and those of a group are for its
@@ -873,6 +876,24 @@ fn dbcs_directives_change_nothing() {
             let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
             // Items are only for IBM; the code page of literals is not known.
             assert!(e.iter().any(|e| e.contains("only for IBM") || e.contains("DBCS literal")), "{set} / {procedure}: {e:?}");
+        }
+    }
+}
+
+/// National items of Micro Focus are refused, whatever NATIONAL and NSYMBOL say. The manuals tell
+/// the national figurative constants (HRLHLHCLANU014F004), the padding of justified items with
+/// NX"0020" (HRLHLHPDF40B), and that NATIONAL"2" allows numbers and edited items with USAGE
+/// NATIONAL, "1" being the default (GUID-485FD903); but not how they are compared (HRLHLHPDF60C)
+/// or converted, and USAGE and HRLHLHCLANU950 do not agree on what PIC N is.
+#[test]
+fn national_items_are_refused() {
+    let items = ["01 N PIC N(4) USAGE NATIONAL.", "01 N PIC N(4) USAGE NATIONAL JUSTIFIED.", "01 N PIC N(4).", "01 N PIC 9(4) USAGE NATIONAL."];
+    for set in ["", "NATIONAL\"1\"", "NATIONAL\"2\"", "NSYMBOL\"NATIONAL\"", "NSYMBOL\"DBCS\""] {
+        for data in items {
+            for procedure in ["    MOVE SPACES TO N", "    MOVE \"AB\" TO N", "    IF N = SPACES DISPLAY \"S\" END-IF"] {
+                let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
+                assert!(e.iter().any(|e| e.contains("only for IBM")), "{set} / {data} / {procedure}: {e:?}");
+            }
         }
     }
 }
@@ -1886,7 +1907,8 @@ fn record_mode_osvs() {
 /// RM (HRCDRHCDIR5R) sets SEQUENTIAL"LINE", OLDINDEX, DISPLAY"CRT" and the sign trailing separate,
 /// RM"ANSI" the same without DISPLAY"CRT" and with the sign trailing included; with both characters go to
 /// a numeric item as to one justified right (HRLHLHDRMF01U917), and with RM EXIT PROGRAM closes the
-/// files of the program (HRLHLHDRMF01U912).
+/// files of the program (HRLHLHDRMF01U912); subscripts are not checked (HRLHLHDRMF01U913), which
+/// changes nothing. The chapter on the dialect RM is HRLHLHDRMF01 of Visual COBOL 11.0.
 #[test]
 fn rm() {
     let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
@@ -1901,6 +1923,10 @@ fn rm() {
     assert_eq!(run("RM"), "42   AB|\nfound\n");
     assert_eq!(run("RM\"ANSI\""), "32   AB|\nfound\n");
     assert_eq!(run("RM NORM"), "this is not a valid number");
+    // A subscript out of range ends the program in any case.
+    let out_of_range = |set: &str| shown(lowered_as(&fixed(set, "01 T.\n    03 E PIC X OCCURS 3.\n01 J PIC 9 VALUE 4.", "    DISPLAY E(J) UPON CONSOLE"), SourceFormat::FIXED, None));
+    assert_eq!(out_of_range("RM"), out_of_range(""));
+    assert!(!out_of_range("").is_empty());
     // Line sequential with RM, told so or not, but not with RM"ANSI".
     let file = |set: &str, organization: &str| {
         let source = lines(&format!(
@@ -2286,6 +2312,27 @@ fn an_xd_has_not_all_clauses() {
     assert!(!program("01 R PIC X.").iter().any(|e| e.contains("of an XD")));
 }
 
+/// The XML syntax of Micro Focus (HRLHLHXMLS01 to HRLHLHXMLS17, and the guide, BKDIDIXMLES002 to
+/// 009) is parsed, but its programs are refused: the examples (BKDIDIXMLES006) do not tell signs,
+/// decimal points, escaped characters, declarations or the encoding, which the status of a WRITE
+/// would need exact. The XML Extensions (GUID-94C902E2) are no syntax of the compiler but a
+/// copybook which turns them into calls of the library xmlif by REPLACE (GUID-A1EA9089,
+/// GUID-5C5BE432); neither the copybooks nor the model files of XMLGEN are told (GUID-8813ACAB,
+/// GUID-F39B1215), so a program with them stops at the copybook, which is not found.
+#[test]
+fn xml_of_micro_focus_is_refused() {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let xml = "      $SET PREPROCESS(PREXML) ENDP\n".to_string()
+        + &lines("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT F ASSIGN \"out.xml\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n01 R PIC X(5).\n\
+                 PROCEDURE DIVISION.\n    OPEN OUTPUT F WRITE R CLOSE F STOP RUN.");
+    assert!(!lowered_as(&xml, SourceFormat::FIXED, None).unwrap_err().is_empty());
+    let extensions = lines("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY \"lixmlall.cpy\".\n\
+                 PROCEDURE DIVISION.\n    XML INITIALIZE.\n    STOP RUN.");
+    let errors = lowered_as(&extensions, SourceFormat::FIXED, None).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("COPY \"lixmlall.cpy\"")), "{errors:?}");
+}
+
 /// DECLARE"1" (GUID-7A717371, GUID-E7356F19): an item of DECLARE is in the LOCAL-STORAGE SECTION and keeps what it has
 /// from one PERFORM of its section to the next. With DECLARE"2", the default, it is allocated anew, so what it has
 /// then is undefined.
@@ -2461,4 +2508,20 @@ fn no_communication() {
                   01 CI-REC PIC X(87).\nPROCEDURE DIVISION.\n    STOP RUN.\n";
     let errors = lowered_source(source).unwrap_err();
     assert!(!errors.is_empty());
+}
+
+/// ALIGN"n" only puts items of levels 01 and 77 on boundaries in memory (HRCDRHCDIR14), so it
+/// changes no offset in a record, with SYNC and IBMCOMP or without.
+#[test]
+fn align_changes_no_offset() {
+    let data = "01 R.\n    03 A PIC X.\n    03 B PIC S9(4) COMP SYNC.\n    03 C PIC X.\n    03 D PIC S9(9) COMP SYNC.\n01 L PIC 9(3).";
+    let procedure = "    MOVE LENGTH OF R TO L\n    DISPLAY L\n    MOVE ALL \"x\" TO R\n    MOVE 1 TO B D\n    DISPLAY C";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    for base in ["", "IBMCOMP"] {
+        let without = run(base);
+        assert!(without.ends_with("x\n"), "{base}: {without}");
+        for align in ["ALIGN\"2\"", "ALIGN\"4\"", "ALIGN\"16\""] {
+            assert_eq!(run(&format!("{base} {align}").trim().to_string()), without, "{base} {align}");
+        }
+    }
 }
