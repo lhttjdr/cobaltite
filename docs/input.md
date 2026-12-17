@@ -308,8 +308,11 @@ PL/SQL User's Guide and Reference 2.3 (for 1.8), 8.0, 8.1.5, 8.1.6 (8.1.6 and 8.
 (9.2 and 10.1), and Table D-1 of 10.2, and of the PL/SQL Language Reference 11.1 and 11.2 to 26 (85
 words, the same in all of them). The list of 9.0.1 ends after TYPE, in its HTML and PDF; that of 2.3 is
 an image. They are reported where a name names a database object: a table, its schema and alias, the
-alias of a column, and the columns of DECLARE TABLE and of the lists of INSERT and SET; not in an
-expression, where SYSDATE or USER are pseudocolumns, nor a host variable, nor in PL/SQL.
+alias of a column, and the columns of DECLARE TABLE, of the lists of INSERT and SET and of expressions;
+not the pseudocolumns and functions without arguments which are reserved words, CURRVAL, LEVEL,
+NEXTVAL, ROWID (also after a table), ROWLABEL, ROWNUM, SYSDATE, UID and USER (Tables 3-2 and 3-3 of the
+Precompilers 1.8 Programmer's Guide), nor a host variable, nor in PL/SQL. Those of later releases, as
+ORA_ROWSCN or SYSTIMESTAMP, are not reserved words, and a column may have their names.
 
 ### EXEC SQL VAR and ARRAYLEN of Pro*COBOL
 

@@ -275,6 +275,12 @@ came with the database, by the SQL Reference of each release:
 - 23: `BOOLEAN` or `BOOL` ("Boolean Data Type", p. 34 of chapter 2 of the SQL Language Reference 23ai)
   and `VECTOR` ("Vector Data Type", p. 39).
 
+The pseudocolumn `ROWLABEL` of Trusted Oracle (Table 3-2 of the Precompilers 1.8 Programmer's Guide;
+expr_form_I, 3-79 of the Oracle8 SQL Reference 8.0) is reported from 8.1.5 on, whose SQL Reference does
+not have it. `BULK COLLECT` before `INTO` is reported in any version outside PL/SQL: it is of PL/SQL
+("BULK COLLECT Clause" of the PL/SQL Language Reference 26), and the embedded `SELECT`, `FETCH` and
+`RETURNING` have `INTO` alone (E.54, E.26, E.18, E.30 and E.56 of the 26 guide).
+
 The statements of 9.0 to 23 are the same as those before (appendix E of each guide). Where the
 precompiler is not that of Oracle, its pseudotypes are reported, whatever the dialect.
 

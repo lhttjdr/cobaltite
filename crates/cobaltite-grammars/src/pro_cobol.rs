@@ -132,6 +132,12 @@ fn gone_sql(node: &Rc<Tree>) -> Option<Later> {
             since: "8.0.5",
             page: "\"MLSLABEL Datatype\", 2-20 of the Oracle8 SQL Reference 8.0, and no datatype of the SQL Reference 8.1.5",
         }),
+        // Also of Trusted Oracle, and not in the SQL Reference 8.1.5.
+        "rowlabelPseudocolumn" => Some(Later {
+            what: "the pseudocolumn ROWLABEL",
+            since: "8.0.5",
+            page: "Table 3-2 of the Precompilers 1.8 Programmer's Guide, expr_form_I on 3-79 of the Oracle8 SQL Reference 8.0, and not in the SQL Reference 8.1.5",
+        }),
         _ => None,
     }
 }
@@ -187,12 +193,17 @@ fn name_text(identifier: &Rc<Tree>) -> String {
     if delimited && text.len() >= 2 { text[1..text.len() - 1].to_string() } else { text.to_string() }
 }
 
-/// Where a name names a database object, and not a function or a pseudocolumn of an expression,
-/// as SYSDATE and USER are: a table, its schema and alias, a column of DECLARE TABLE, of the list
-/// of INSERT or of SET, and the alias of a column.
+/// Where a name names a database object: a table, its schema and alias, a column of DECLARE
+/// TABLE, of the list of INSERT or of SET, or of an expression, the alias of a column, and the
+/// table before a pseudocolumn. The pseudocolumns and functions without arguments which are
+/// reserved words, as SYSDATE and USER, are not names (pseudocolumn and specialRegister of SQL.kg).
 const NAME_PLACES: &[&str] = &[
     "tableName", "schemaName", "catalogName", "correlationName", "columnAlias", "columnName", "insertColumns", "assignmentTargets",
+    "columnReference", "pseudocolumn",
 ];
+
+/// BULK COLLECT outside a block of PL/SQL, in any version.
+const BULK_COLLECT: &str = "BULK COLLECT is of PL/SQL (\"BULK COLLECT Clause\" of the PL/SQL Language Reference 26); the embedded SELECT, FETCH and RETURNING of Pro*COBOL have INTO alone (E.54, E.26, E.18, E.30 and E.56 of the Programmer's Guide 26).";
 
 /// The reserved words of PL/SQL of the release of a version, and where the list is. 20, which
 /// has no PL/SQL Language Reference, has that of 19 and 21, which are the same.
@@ -265,6 +276,12 @@ pub fn objections(tree: &Rc<Tree>, version: &str) -> Vec<(TokenRef, String)> {
                 out.push((token, text));
             }
             // What is in it is not reported again.
+            continue;
+        }
+        if in_sql && !in_plsql && node.is_node_named("bulkCollect") {
+            if let Some(token) = node.start_token() {
+                out.push((token, BULK_COLLECT.to_string()));
+            }
             continue;
         }
         let gone = if in_sql { gone_sql(&node) } else { None };
