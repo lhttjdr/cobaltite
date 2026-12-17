@@ -1,0 +1,44 @@
+id: GUID-5EE24FE6-0405-4521-8B63-CC50AB9A69C1
+page: GUID-1A4F8633-96F0-435D-B0EE-99BD5F32C491 DEFINE 指令
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+icons: ISO2002 ENT MF | the line of icons of GUID-1A4F8633-96F0-435D-B0EE-99BD5F32C491
+note: AS is not underlined in the drawing, so it is taken as optional.
+known: >>DEFINE CV1 2 + 3 | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 2 + 3 | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 2 + 3 | FLAG"COBOL370" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 2 + 3 | FLAG"OS390" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 AS 2 + 3 | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 AS 2 + 3 | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 AS 2 + 3 | FLAG"COBOL370" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 AS 2 + 3 | FLAG"OS390" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 "LIT1" | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 "LIT1" | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 "LIT1" | FLAG"COBOL370" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 "LIT1" | FLAG"OS390" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 PARAMETER | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 PARAMETER | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 PARAMETER | FLAG"COBOL370" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 PARAMETER | FLAG"OS390" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 2 + 3 OVERRIDE | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 2 + 3 OVERRIDE | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 2 + 3 OVERRIDE | FLAG"COBOL370" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 2 + 3 OVERRIDE | FLAG"OS390" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 OFF | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 OFF | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 OFF | FLAG"COBOL370" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: >>DEFINE CV1 OFF | FLAG"OS390" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+---
+">>DEFINE" compilation-variable-name-1
+  [ AS ] { { arithmetic-expression-1 | literal-1 | PARAMETER } [ OVERRIDE ] | OFF }

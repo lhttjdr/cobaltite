@@ -3,7 +3,7 @@
 use cobaltite_rules::{ReturnCode, Surroundings};
 use cobaltite_runtime::{Number, Repr};
 
-pub use cobaltite_rules::{FirstValue, MissingForUpdate, Precision, RestOfArea, RunRules as Rules};
+pub use cobaltite_rules::{DivisionByZero, FirstValue, MissingForUpdate, Precision, RestOfArea, RunRules as Rules};
 
 /// How RETURN-CODE is kept. `is_comp5`: RTNCODE-TYPE"COMP5" of Micro Focus (GUID-A34A0AD2 of
 /// Visual COBOL 11.0), with which it is COMP-5 in the size of RTNCODE-SIZE: in 2 bytes it then holds

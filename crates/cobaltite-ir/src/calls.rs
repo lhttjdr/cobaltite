@@ -30,15 +30,7 @@ pub(crate) enum By {
     Value,
 }
 
-/// Whether the first byte of a binary number is the last one, or `None` for others.
-pub fn is_little(n: &Number) -> Option<bool> {
-    match n.repr {
-        Repr::Binary | Repr::WholeBinary => Some(false),
-        Repr::Native { is_little } | Repr::Integer { is_little } => Some(is_little),
-        Repr::Wrapped { is_little } => Some(is_little),
-        Repr::Zoned(_) | Repr::Packed | Repr::Decimal | Repr::National(_) => None,
-    }
-}
+pub use cobaltite_runtime::is_little;
 
 /// What a program which is called gets for an argument, by its header.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

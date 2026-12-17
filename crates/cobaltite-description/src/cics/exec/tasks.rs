@@ -10,7 +10,7 @@
 use cobaltite_runtime::cics::{Command, EIB_SIZE};
 
 use super::eib::NOT_KNOWN;
-use super::{has, raised, wrong, Containers, Done, Executes, Passed, Store, Times};
+use super::{has, raised, wrong, Containers, Done, Executes, Passed, Storage, Store, Times};
 use crate::cics::Retrieve;
 use crate::executing::Problem;
 
@@ -30,6 +30,7 @@ pub struct Started {
     channel: Option<Passed>,
     /// Without PROTECT, or after a sync point of the task which started it.
     committed: bool,
+    reqid: Option<String>,
 }
 
 /// What START gave the task which it started.
@@ -51,6 +52,8 @@ pub struct Starts {
     count: u64,
     /// What START gave this task, if it started it.
     task: Option<Task>,
+    /// The REQID of each START which was only written.
+    written: Vec<String>,
 }
 
 impl Starts {
@@ -66,6 +69,11 @@ impl Starts {
     /// Whether a task comes after this one.
     pub fn is_pending(&self) -> bool {
         !self.pending.is_empty()
+    }
+
+    /// Whether the current task, which START started, has a terminal.
+    pub fn has_terminal(&self) -> bool {
+        self.task.as_ref().is_some_and(|t| t.has_terminal)
     }
 
     /// Whether the current task is one which START started.
@@ -98,19 +106,17 @@ pub trait Tasks: Executes {
         let order = starts.count;
         starts.count += 1;
         let transaction = self.name_in(c, "TRANSID")?.unwrap_or_default();
+        let reqid = self.name_in(c, "REQID")?;
         let cics = self.description().and_then(|d| d.cics.as_ref());
-        let Some(name) = cics.and_then(|x| x.transactions.get(&transaction.to_uppercase())).cloned() else { return Ok(()) };
-        let Some((program, has_cics)) = self.program_named(&name) else { return Ok(()) };
+        let Some(name) = cics.and_then(|x| x.transactions.get(&transaction.to_uppercase())).cloned() else { return self.only_written(reqid) };
+        let Some((program, has_cics)) = self.program_named(&name) else { return self.only_written(reqid) };
         if !has_cics {
             return wrong(format!("not supported: {} starts {name}, which has nothing of CICS", c.text));
         }
         let delay = if has(c, "TIME") || has(c, "AT") {
             let now = self.time_now().map_err(|_| Problem::Text(format!("the description of the input needs `now` for the time of {}", c.text)))?;
             let now = (now.hour * 3600 + now.minute * 60 + now.second) as u64;
-            if seconds < now {
-                return wrong(format!("not supported: {}, as the time is before now, and the API reference does not say clearly when the task is started then", c.text));
-            }
-            seconds - now
+            super::time::until(now, seconds, &c.text)?.unwrap_or(0)
         } else {
             seconds
         };
@@ -125,9 +131,50 @@ pub trait Tasks: Executes {
         let terminal = self.name_in(c, "TERMID")?;
         let channel = channel.map(|id| self.pass(id));
         let committed = !has(c, "PROTECT");
-        let started = Started { due: delayed + delay, order, transaction, program, terminal, retrieve, has_data, channel, committed };
+        let started = Started { due: delayed + delay, order, transaction, program, terminal, retrieve, has_data, channel, committed, reqid };
         self.state_mut().starts.pending.push(started);
         Ok(())
+    }
+
+    /// A START which is only written can still be cancelled by its REQID.
+    fn only_written(&mut self, reqid: Option<String>) -> Done<()> {
+        self.state_mut().starts.written.extend(reqid);
+        Ok(())
+    }
+
+    /// CANCEL of a START by its REQID: "as if the START was never issued", before the task
+    /// is started ("CANCEL" of the API reference). There is no DELAY of another task, as there
+    /// is one task at a time, and no POST.
+    fn cancels(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        let Some(reqid) = self.name_in(c, "REQID")? else { unreachable!("CANCEL needs REQID here") };
+        let starts = &self.state().starts;
+        let pending = starts.pending.iter().position(|s| s.reqid.as_deref() == Some(&reqid));
+        let all = starts.pending.iter().filter(|s| s.reqid.as_deref() == Some(&reqid)).count()
+            + starts.written.iter().filter(|r| **r == reqid).count();
+        if all > 1 {
+            return wrong(format!(
+                "not supported: {}, as more than one START has this REQID, which the API reference says should be unique",
+                c.text
+            ));
+        }
+        match pending {
+            Some(i) if !starts.pending[i].committed => wrong(format!(
+                "not supported: {}, as its START has PROTECT and is not committed yet, and the API reference only says that CANCEL cancels it once it is",
+                c.text
+            )),
+            Some(i) => {
+                self.state_mut().starts.pending.remove(i);
+                Ok(())
+            }
+            // It was written, and so is this.
+            None if all == 1 => {
+                self.state_mut().starts.written.retain(|r| *r != reqid);
+                self.tells(c, &[])?;
+                Ok(())
+            }
+            // "the REQID does not match an unexpired interval control command"
+            None => raised("NOTFND", 0),
+        }
     }
 
     /// What RETRIEVE gets in a task which START started: `None` if it is not one.
@@ -173,6 +220,7 @@ pub trait Tasks: Executes {
         let pending = &self.state().starts.pending;
         let i = (0..pending.len()).min_by_key(|&i| (pending[i].due, pending[i].order)).expect("there is one");
         let s = self.state_mut().starts.pending.remove(i);
+        self.areas_end();
         let delayed = self.delayed();
         if s.due > delayed {
             self.delay(s.due - delayed);

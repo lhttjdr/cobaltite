@@ -1,0 +1,14 @@
+id: DELEGATEID2010IMG
+page: HRLHLHPDFX10 デリゲート名段落
+versions: 3.0-11.0
+place: source
+template: {}.
+template: PROCEDURE DIVISION.
+template: END DELEGATE.
+icons: NET | the line of icons of HRLHLHPDFX10
+note: the drawing has no period; the paragraph ends with one.
+---
+DELEGATE-ID delegate-name-1
+  [ AS literal-1 ]
+  [ [ IS ] { PUBLIC | PRIVATE | PROTECTED | INTERNAL | INTERNAL PROTECTED | PROTECTED INTERNAL } ... ]
+  [ attribute-clause ]

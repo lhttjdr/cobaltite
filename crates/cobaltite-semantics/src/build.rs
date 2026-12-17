@@ -9,8 +9,8 @@ use crate::options::OptionsSoFar;
 use crate::syntax::*;
 use crate::*;
 
-pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, directives: &Arc<Directives>) {
-    let mut options = OptionsSoFar::new(rules, directives, tree);
+pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, directives: &Arc<Directives>, byte_order_mark: Option<bool>) {
+    let mut options = OptionsSoFar::new(rules, directives, byte_order_mark, tree);
     units(tree, None, &mut Vec::new(), model, &mut options);
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());
@@ -38,8 +38,14 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 }
             };
             let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned);
-            p.refused = options.refused();
+            p.refused.extend(options.refused());
             oracle_options(&c, &mut p.refused);
+            if parent.is_none() {
+                for t in crate::syntax::line_end_literals_past_margin(&c.tokens_after_preprocessing()) {
+                    let at = c.find(&t).unwrap_or_else(|| c.clone());
+                    p.refused.push((at, "not supported: a literal which goes on on the next line, with ALPHA-LIT-CONT\"CR\" and text after the right margin, as the page of ALPHA-LIT-CONT does not tell whether the literal then goes on to the end of the line".to_string()));
+                }
+            }
             model.programs.push(p);
             units(&c, Some(id), directives, model, options);
         } else {
@@ -137,16 +143,16 @@ fn program(
     // [MF OO COBOL] The data of a CLASS-OBJECT comes first (HRLHLHOOXT05).
     if let Some(d) = unit.child_named("objectStorageSection").filter(|_| unit.is_node_named("classObjectDefinition")) {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
-        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None }.enter(Section::WorkingStorage, &d);
+        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.enter(Section::WorkingStorage, &d);
     }
     if let Some(d) = part(unit, "dataDivision") {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
-        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None }.walk(&d);
+        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.walk(&d);
     }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
         let (section, file, open, last) = (Section::Block, None, Vec::new(), None);
-        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None }.block_locals(&d, None);
+        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.block_locals(&d, None);
     }
     p.names_of_files(before);
     p
@@ -388,6 +394,8 @@ struct DataBuilder<'a> {
     after_gap: bool,
     /// The area of the last CD.
     last_communication: Option<ItemId>,
+    /// After an XD of the XML syntax of Micro Focus, until the next file or section.
+    in_xd: bool,
 }
 
 impl DataBuilder<'_> {
@@ -497,6 +505,7 @@ impl DataBuilder<'_> {
 
     fn enter(&mut self, section: Section, node: &Rc<Tree>) {
         self.section = section;
+        self.in_xd = false;
         self.file = None;
         self.open.clear();
         self.last = None;
@@ -516,6 +525,7 @@ impl DataBuilder<'_> {
                 "reportSection" | "screenSection" | "threadLocalStorageSection"
                 | "basedStorageSection" | "constantSection" | "windowSection" => self.enter(Section::Other, &c),
                 "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => self.file_description(&c),
+                "xdFileDescriptionEntry" => self.in_xd = true,
                 "dataDescriptionEntry" => self.entry(&c),
                 "constantEntry" => self.constant(&c),
                 "communicationDescriptionEntry" => {
@@ -683,6 +693,7 @@ impl DataBuilder<'_> {
     }
 
     fn file_description(&mut self, node: &Rc<Tree>) {
+        self.in_xd = false;
         let Some(name) = first_below(node, "fileName") else { return };
         let f = self.p.file(&name);
         let file = &mut self.p.files[f];
@@ -758,7 +769,21 @@ impl DataBuilder<'_> {
         }
     }
 
+    /// "XD 段落では次のものはサポートされません": TYPEDEF, IS EXTERNAL, IS THREAD-LOCAL, VALUE and
+    /// ANY LENGTH (BKDIDIXMLES004 of Visual COBOL and Enterprise Developer 3.0 to 11.0).
+    fn xd_entry(&mut self, node: &Rc<Tree>) {
+        let clauses = [("typedefClause", "TYPEDEF"), ("externalClause", "EXTERNAL"), ("threadLocalClause", "THREAD-LOCAL"), ("valueClause", "VALUE"), ("anyLengthClause", "ANY LENGTH")];
+        for (clause, word) in clauses {
+            if let Some(c) = node.child_named(clause) {
+                self.p.issue(Certainty::Sure, &c, format!("{word} is not for an item of an XD (BKDIDIXMLES004)"));
+            }
+        }
+    }
+
     fn entry(&mut self, node: &Rc<Tree>) {
+        if self.in_xd {
+            self.xd_entry(node);
+        }
         let Some(level) = node.child_named("levelNumber").and_then(|n| text_of(&n).parse::<u32>().ok()) else {
             self.gap(node);
             return;
@@ -1206,14 +1231,29 @@ impl DataBuilder<'_> {
         // MS: COMP is DISPLAY, and COMP-0 of a number with a picture no larger than S9(4) is
         // PIC S9(4) COMP, of a larger one DISPLAY with its picture (HRLHLHDMSO01U906 of Visual
         // COBOL 3.0 to 11.0; lhdmso01 of Net Express 5.0). Decimals are not told, so COMP-0
-        // stays unknown with them.
+        // stays unknown with them. Five digits are refused below level 19: for level 12 the
+        // English pages (lhdmso01 of Net Express 5.0 and Server Express 4.0 SP2) say S9(4), but
+        // the Japanese Additional Topics of Server Express 4.0 SP2 (atamso) S9(5), as does its
+        // message 1213 (emsynt); of levels 13 to 18 and below 12 no page is here.
         if self.p.settings.ms {
             let number = picture.as_ref().filter(|p| p.category == Category::Numeric && p.scale == 0);
+            let level = self.p.settings.rules.level_of_micro_focus();
             match (operand.as_deref(), number.map(|p| p.digits)) {
                 (Some("COMP" | "COMPUTATIONAL"), _) => own_usage = Some(Usage::Display),
                 (Some("COMP-0" | "COMPUTATIONAL-0"), Some(digits)) if digits <= 4 => {
                     own_usage = Some(Usage::Binary);
                     picture = Some(made_up("S9(4)"));
+                }
+                (Some("COMP-0" | "COMPUTATIONAL-0"), Some(5)) if level.is_some_and(|l| l < 19) => {
+                    if let Some(c) = clause("usageClause") {
+                        self.p.refused.push((c, format!(
+                            "not supported: COMP-0 of five digits with MS at level {}, as the books of level 12 do not agree on it: \
+                             the English pages (lhdmso01 of Net Express 5.0 and Server Express 4.0 SP2) make it DISPLAY, the Japanese \
+                             Additional Topics of Server Express 4.0 SP2 (atamso, and its message 1213) PIC S9(4) COMP; of the other \
+                             levels below 19 no such page is here",
+                            level.unwrap_or_default()
+                        )));
+                    }
                 }
                 (Some("COMP-0" | "COMPUTATIONAL-0"), Some(_)) => own_usage = Some(Usage::Display),
                 _ => {}

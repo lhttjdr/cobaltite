@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, ProgramArea};
+use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, ProgramArea, SourceCharacters};
 use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::{Kept, Parse};
@@ -484,8 +484,9 @@ impl CobolParser {
             parse.messages().error(None, problem);
         }
         // Lines of which it is not known what they are: a program with them is not executed.
-        let unclear: Vec<String> =
+        let mut unclear: Vec<String> =
             parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems().to_vec()).unwrap_or_default();
+        unclear.extend(parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default());
         for problem in unclear {
             if self.executing {
                 accepts = false;
@@ -554,6 +555,9 @@ impl CobolParser {
         }
 
         let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+        if let (Some(tree), Some(dialect)) = (&tree, self.dialect) {
+            dialect.drop_ignored_exec(tree);
+        }
         let (tokens, token_trees) = match parse.take_target::<TokenTracker>() {
             Some(t) => (Some(t.tokens), t.trees),
             None => (None, Vec::new()),

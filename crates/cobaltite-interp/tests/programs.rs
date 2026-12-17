@@ -1057,6 +1057,30 @@ fn functions_of_levels_of_micro_focus() {
     refused("MF", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus does not have");
 }
 
+/// COMP-0 with MS by the level of Micro Focus: up to four digits S9(4) COMP and above five DISPLAY at
+/// all levels; five digits DISPLAY from level 19 on and without a level (HRLHLHDMSO01U906 of Visual
+/// COBOL 3.0 to 11.0), refused below it, as the books of level 12 do not agree.
+#[test]
+fn comp_0_by_the_level_of_micro_focus() {
+    let at = |version: &str| {
+        let source = "$SET MS\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                      01 A PIC 9(4) COMP-0.\n01 B PIC 9(5) COMP-0.\n01 C PIC 9(6) COMP-0.\n\
+                      PROCEDURE DIVISION.\nDISPLAY LENGTH OF A ' ' LENGTH OF B ' ' LENGTH OF C.\n";
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus))).clone();
+        rules.syntax = Some(version.to_string());
+        lowered_with(source, rules.into())
+    };
+    for version in ["MF", "MF:19", "MF:24"] {
+        let mut out = Vec::new();
+        run(&at(version).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "000000002 000000005 000000006\n", "{version}");
+    }
+    for version in ["MF:12", "MF:16", "MF:18"] {
+        let errors = at(version).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("COMP-0 of five digits with MS at level") && e.contains("atamso")), "{version}: {errors:?}");
+    }
+}
+
 #[test]
 fn functions_of_dates_and_parts() {
     let data = "01 N PIC S9(8).\n01 M PIC S9(5)V99.\n01 X PIC X(21).";

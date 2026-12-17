@@ -20,7 +20,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
-pub use run::{AdvancingNames, ByValue, FirstValue, InvalidZoned, MissingForUpdate, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, Surroundings};
+pub use run::{AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, MissingForUpdate, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, Surroundings};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -193,6 +193,10 @@ pub struct Storage {
 pub struct Sync {
     /// Whether the clause of a group holds for the items in it.
     pub inherited: Option<bool>,
+    /// That groups get no boundary and no padding of their own from the items with the clause in
+    /// them. Unknown where a directive such as ACUSYNC of Micro Focus pads them in a way which its
+    /// page does not tell in full; then every item with the clause which it can align is uncertain.
+    pub groups_unchanged: Option<bool>,
     pub binary: Option<Alignment>,
     pub comp_x: Option<Alignment>,
     pub address: Option<Alignment>,
@@ -426,7 +430,56 @@ pub fn built_in() -> impl Iterator<Item = (&'static str, &'static str)> {
     BUILT_IN.iter().copied()
 }
 
+/// The products of Micro Focus which are versions of their own (`MF:NE4.0`), as each has its
+/// own table of reserved words, with the level of `MFLEVEL` (`LANGLEVEL`) which they are: by the
+/// page of that directive (HRCDRHCDIR4E of 2.2 Update 2 and 11.0) and by the highest level in the
+/// table (`lrares`, `lhares01`, HRLHLHARES01U005). See docs/dialect-versions.md.
+pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
+    ("OC4.1", 10),
+    ("NE3.0", 11),
+    ("NE3.1", 11),
+    ("SX2.0", 11),
+    ("SX2.2", 11),
+    ("NE4.0", 12),
+    ("SX4.0SP2", 12),
+    ("NE5.0", 12),
+    ("NE5.1", 12),
+    ("2.1", 16),
+    ("2.2", 16),
+    ("2.2U1", 17),
+    ("2.2U2", 18),
+    ("2.3", 18),
+    ("3.0", 19),
+    ("4.0", 19),
+    ("5.0", 20),
+    ("6.0", 21),
+    ("7.0", 21),
+    ("8.0", 22),
+    ("9.0", 22),
+    ("10.0", 23),
+    ("11.0", 24),
+];
+
+/// The level of a version of Micro Focus: `12`, or that of a product, as `NE4.0`.
+pub fn micro_focus_level(version: &str) -> Option<u32> {
+    let product = || MICRO_FOCUS_PRODUCTS.iter().find(|(v, _)| v.eq_ignore_ascii_case(version)).map(|(_, l)| *l);
+    version.parse().ok().filter(|l| (1..=24).contains(l)).or_else(product)
+}
+
 impl Rules {
+    /// The level of MFLEVEL in `syntax`, as in `MF:12`, or that of its product, as `MF:NE4.0`;
+    /// none for `MF` alone, which is the last level, and for the other dialects.
+    pub fn mf_level(&self) -> Option<u8> {
+        self.level_of_micro_focus().and_then(|l| l.try_into().ok())
+    }
+
+    /// Micro Focus up to level 12 has the communication module of the standard of 1974, and with
+    /// COMS85 what the standard of 1985 added to it (atcomm of Server Express 4.0 SP2, cyadir);
+    /// later levels do not support it (COBCH1895).
+    pub fn mf_has_communication(&self) -> bool {
+        self.mf_level().is_some_and(|l| l <= 12)
+    }
+
     /// Those of one of the [`Dialect`]s.
     pub fn of(dialect: Dialect) -> Arc<Rules> {
         static ALL: OnceLock<Vec<Arc<Rules>>> = OnceLock::new();
@@ -438,6 +491,12 @@ impl Rules {
     /// paths of files ending in `.toml`, relative to `folder`.
     pub fn load(names: &[String], folder: &Path) -> Result<Rules, RuleError> {
         file::load(names, folder)
+    }
+
+    /// The level of Micro Focus whose syntax these rules have, as `MF:12` (see [`Rules::with_syntax`]);
+    /// `None` without one, which is the last, or for another dialect.
+    pub fn level_of_micro_focus(&self) -> Option<u32> {
+        micro_focus_level(self.syntax.as_deref()?.strip_prefix("MF:")?)
     }
 
     /// These rules with the version of `syntax`, as `--dialect MF:12` tells it, if they are for

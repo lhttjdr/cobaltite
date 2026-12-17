@@ -161,7 +161,8 @@ fn keys() {
     check("CURSOR IS C", data, "ACCEPT X AT 0101 DISPLAY C AT 0201.", "['b{Enter}']", &end("2,5", "  b\n0104\n"));
     // Without a valid place it is left alone.
     check("CURSOR IS C", data, "MOVE 0 TO C ACCEPT X AT 0101 DISPLAY C AT 0201.", "['b{Enter}']", &end("2,5", "b\n0000\n"));
-    // A place in no field: the next field by the Language Reference, the first by the book of Adis.
+    // A place in no field: the next field by the Language Reference, the first by the book of Adis
+    // (BKCICIADISS001 to 067 of Visual COBOL 11.0; BKCICIADISS018).
     let out = typed(&source("CURSOR IS C", data, "MOVE 0110 TO C ACCEPT X AT 0101."), "[]");
     assert!(out.ends_with("as the Language Reference puts the cursor in the next field and the book of Adis in the first one"), "{out}");
     let wrong = |keys: &str| typed(&source("", data, "ACCEPT X AT 0101."), keys);

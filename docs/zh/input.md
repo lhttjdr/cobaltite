@@ -403,7 +403,7 @@ sqlwarn = [2]          # 组函数忽略了 NULL
 
 ### OpenESQL
 
-设置 `sql = "openesql"`（`--sql openesql`）后，Micro Focus 的预编译器 OpenESQL 的语句也会执行。它们的答案与上表相同：
+设置 `sql = "openesql"`（`--sql openesql`）后，Micro Focus 的预编译器 OpenESQL 的语句也会执行。源程序中有指令 `SQL` 时也一样，因为其默认是 `DBMAN=ODBC`（Visual COBOL 11.0 的 HRDBRHSQLO0H）；内置的 `SQLCA` 仍需 `sql = "openesql"`。其选项中改变语句结果的有：`CHECKSINGLETON`、`NOCHECKSINGLETON` 和 `ANSI92ENTRY`（见下）；`CLOSE_ON_COMMIT=NO` 和 `CLOSE_ON_ROLLBACK=NO` 使游标在 `COMMIT` 和 `ROLLBACK` 之后保持打开（GUID-A6D23CA1、GUID-773F494B），但 `ANSI92ENTRY` 会关闭不是 `WITH HOLD` 的游标（HRDBRHSQLO05）。以下选项在这里不改变任何东西：`DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（只有一个线程）、跟踪（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`），以及只用于编译的（`CHECK`、`FIPSFLAG`、`DB`、`PASS`）。`DBMAN=JDBC` 被拒绝，因为它用于 JVM COBOL；`AUTOCOMMIT` 被拒绝，因为其页面没有说明每条语句之后的提交是否关闭游标；其他选项尚未实现，也被拒绝。它们的答案与上表相同：
 
 | 语句 | 需要的内容 |
 | --- | --- |
@@ -423,8 +423,9 @@ sets = { DEPT = "SALES" }
 `OPEN` 的行就是各 `FETCH` 语句得到的行，对 `KEYSET` 或 `DYNAMIC` 游标也是如此，尽管这类游标会显示打开期间行中的改动。OpenESQL 与 Db2 不同之处：
 
 - `WHENEVER SQLWARNING` 对应 SQLCODE +1；100 以外的其他正值不属于任何条件。
-- 答案中有多行的 `SELECT ... INTO` 保留第一行，并给出 SQLCODE +1、`SQLSTATE` `21000` 和 `SQLWARN4`，除非答案写了 `sqlcode`。
+- 答案中有多行的 `SELECT ... INTO` 保留第一行，并给出 SQLCODE +1、`SQLSTATE` `21000` 和 `SQLWARN4`，除非答案写了 `sqlcode`；有 `NOCHECKSINGLETON` 时给出 0 和 `00000`（HRDBRHSQLO0B）。有 `CHECKSINGLETON`（-811）或 `ANSI92ENTRY`（-1）而答案没有 `sqlcode` 时被拒绝，因为页面没有说明此时宿主变量得到什么。
 - `FETCH` 把它取到的行数放入 `SQLERRD(3)`，使用 `FOR :N` 和表时也是如此。
+- 单独声明的 `MFSQLMESSAGETEXT`（`PIC X(n)`）在 SQLCODE 不为 0 时得到答案的整个 `message`，也包括超出 `SQLERRMC` 70 字节的部分；SQLCODE 为 0 时保持不变（BKDBDBESQLS015）。
 - `SQLERRD(1)` 和 `SQLERRD(2)` 是服务器错误的编号和严重程度。查看它们的程序会被拒绝，因为描述不提供它们。
 - `sqlwarn` 可以设置 `SQLWARN2` 到 `SQLWARN4`，与 Pro*COBOL 相同。
 

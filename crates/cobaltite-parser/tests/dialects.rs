@@ -174,11 +174,95 @@ fn lists_of_reserved_words() {
     assert_eq!(editions("01 FUNCTION-POINTER PIC X.", "CONTINUE."), ["2014"]);
     assert_eq!(editions("01 QUEUE PIC X.", "CONTINUE."), ["1985", "2002"]);
     assert_eq!(versions("IBM", "01 JSON PIC X.", "CONTINUE."), ["6.1", "6.2", "6.3", "6.4"]);
-    assert_eq!(versions("MF", "01 XML PIC X.", "CONTINUE.").first().unwrap(), "12");
+    // Net Express 4.0 (level 12) is the first which reserves it (`lrares`).
+    assert_eq!(versions("MF", "01 XML PIC X.", "CONTINUE.").first().unwrap(), "NE4.0");
 }
 
-/// Micro Focus by the tables in the manuals of Server Express 4.0 and Visual COBOL 2.1 to
-/// 11.0, NetCOBOL by the appendix of the Language References of V10.2 to V12.2.
+/// Each version of Micro Focus reserves the words of the table of its product (`lrares` of
+/// Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1; `lhares01`
+/// of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP2; HRLHLHARES01U005 and
+/// HRLHLHARES04 of 2.1 to 11.0) up to its level (HRCDRHCDIR4E). Levels 1 to 9 take the table of
+/// Object COBOL 4.1, 13 to 15 that of Enterprise Developer 2.1, as none of their own is here.
+#[test]
+fn micro_focus_versions_of_reserved_words() {
+    let all: Vec<Dialect> = Dialect::from_name("MF").unwrap().all_versions().collect();
+    let names: Vec<&str> = all.iter().map(|d| d.version.unwrap()).collect();
+    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP2 NE5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0");
+    // The versions which reserve the word, with these directives from outside.
+    let which = |word: &str, outside: &[&str]| {
+        let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
+        let all = all.iter().map(|d| d.with_outside(&directives).unwrap());
+        all.filter(|d| d.reserves(word).unwrap()).map(|d| d.version.unwrap()).collect::<Vec<_>>().join(" ")
+    };
+    // The versions from one to another.
+    let span = |from: &str, to: &str| {
+        let at = |v: &str| names.iter().position(|n| *n == v).unwrap();
+        names[at(from)..=at(to)].join(" ")
+    };
+    let all_but = |but: &[&str]| names.iter().filter(|n| !but.contains(n)).copied().collect::<Vec<_>>().join(" ");
+    // MF has BINARY from level 7, but ANS85, which is on by default, reserves it at every level
+    // (HRCDRHCDIR18); the level only changes the words of Micro Focus itself (HRCDRHCDIR4E).
+    assert_eq!(which("MOVE", &[]), all_but(&[]));
+    assert_eq!(which("BINARY", &[]), all_but(&[]));
+    // FORMAT (MF7): Object COBOL 4.1, Net Express 3.0 and 4.0; not Net Express 3.1 and Server
+    // Express 2.0 and 2.2 SP1, whose tables are otherwise those of Net Express 3.0, nor Net Express
+    // 5.0, 5.1 and Server Express 4.0 SP2, nor 2.1 on.
+    assert_eq!(which("FORMAT", &[]), format!("{} NE3.0 NE4.0", span("7", "OC4.1")));
+    // INTRINSIC (MF12): Net Express 5.0 and 5.1 WrapPack 1; not Server Express 4.0 SP2, whose
+    // table differs from theirs only in it, nor 2.1 on.
+    assert_eq!(which("INTRINSIC", &[]), "NE5.0 NE5.1");
+    // The words of screens: Object COBOL 4.1 (MF3), Server Express 4.0 SP2 and Net Express 5.0;
+    // Net Express 3.0 to 4.0 have them only in their syntax, 2.1 to 5.0 as context-sensitive.
+    assert_eq!(which("AUTO", &[]), format!("{} SX4.0SP2 NE5.0 NE5.1", span("3", "OC4.1")));
+    // RECURSIVE (MF12): Net Express 4.0 to 5.1 and Server Express 4.0 SP2, not 2.1 on.
+    assert_eq!(which("RECURSIVE", &[]), "NE4.0 SX4.0SP2 NE5.0 NE5.1");
+    // FIXED (MF3): all tables but that of 9.0, which has it only as context-sensitive (HRLHLHARES04).
+    assert_eq!(which("FIXED", &[]), format!("{} 8.0 10.0 11.0", span("3", "7.0")));
+    // POINTER-32 (MF22): 8.0 on.
+    assert_eq!(which("POINTER-32", &[]), "8.0 9.0 10.0 11.0");
+    // NAME (MF3): context-sensitive from 2.2 Update 2 on (HRLHLHARES04 of 2.2 Update 2 and 2.3).
+    assert_eq!(which("NAME", &[]), span("3", "2.2U1"));
+    // The names of SQL types (MF1): Server Express 4.0 SP2, Net Express 5.0 and 5.1 and 2.1 to 5.0; from 6.0 on
+    // context-sensitive. CHAR-VARYING with them: the context tables of 6.0 to 11.0 list every other
+    // SQL type, and it is one (GUID-4F4D6B22 of 11.0).
+    for word in ["BLOB", "CHAR-VARYING", "SQL"] {
+        assert_eq!(which(word, &[]), span("SX4.0SP2", "5.0"), "{word}");
+    }
+    // Net Express 4.0 does not have these, Server Express 4.0 SP2 and Net Express 5.0 do.
+    for word in ["END-XML", "EXTERNAL-FORM", "FUNCTION-POINTER", "GET", "IMPLEMENTS", "NESTED"] {
+        assert_eq!(which(word, &[]), span("SX4.0SP2", "11.0"), "{word}");
+    }
+    assert_eq!(which("XML", &[]), span("NE4.0", "11.0"));
+    assert_eq!(which("THREAD-LOCAL-STORAGE", &[]), span("NE3.0", "11.0"));
+    // 2.1 has no level above 15, which adds OBJECT-REFERENCE.
+    assert_eq!(which("OBJECT-REFERENCE", &[]), span("15", "11.0"));
+    // The tables of 3.0 on date these back to 13 and 14, but 3.0 is the first which has them.
+    assert_eq!(which("JOINING", &[]), span("3.0", "11.0"));
+    assert_eq!(which("GROUP-USAGE", &[]), span("3.0", "11.0"));
+    assert_eq!(which("JSON", &[]), span("3.0", "11.0"));
+    assert_eq!(which("ATTRIBUTES", &[]), span("3.0", "5.0"));
+    assert_eq!(which("DECLARE", &[]), span("6.0", "11.0"));
+    assert_eq!(which("TRANSACTION", &[]), span("7", "2.3"));
+    // 2.1 writes NCHAR "N CHAR".
+    assert_eq!(which("NCHAR", &[]), span("5", "11.0"));
+    // The words of object orientation: up to Net Express 4.0 only with MF-OO (MFOO), and which of
+    // them each table has; from Server Express 4.0 SP2 and Net Express 5.0 on by level (MF10, MF11).
+    assert_eq!(which("SELF", &[]), span("SX4.0SP2", "11.0"));
+    assert_eq!(which("SELF", &["MF-OO"]), all_but(&[]));
+    assert_eq!(which("METHOD", &[]), span("NE3.0", "11.0"));
+    assert_eq!(which("METHOD", &["MFOO"]), all_but(&[]));
+    assert_eq!(which("INVOKE", &[]), span("NE4.0", "11.0"));
+    assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE3.0", "11.0"));
+    // SIGNED (MF12) is reserved by Server Express 4.0 SP2 and Net Express 5.0 (`lhares01`), and
+    // context-sensitive from 2.1 on (HRLHLHARES04).
+    assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 NE5.1");
+    // Only reserved in some contexts.
+    for word in ["ELEMENT", "INITIALIZED", "UNBOUNDED"] {
+        assert_eq!(which(word, &[]), "", "{word}");
+    }
+}
+
+/// NetCOBOL by the appendix of the Language References of V10.2 to V12.2.
 #[test]
 fn versions_of_reserved_words() {
     // The first version which reserves it, and the first one which no longer does.
@@ -191,32 +275,6 @@ fn versions_of_reserved_words() {
         assert!(!by[until..].contains(&true), "{word}");
         (name(since), name(until))
     };
-    for (words, since, until) in [
-        ("MOVE", "1", ""),
-        // MF has it from level 7, but ANS85, which is on by default, reserves it at every level
-        // (HRCDRHCDIR18); the level only changes the words of Micro Focus itself (HRCDRHCDIR4E).
-        ("BINARY", "1", ""),
-        ("JOINING DISJOINING PREFIXING SUFFIXING", "13", ""),
-        ("BIT BOOLEAN GROUP-USAGE", "14", ""),
-        ("OBJECT-REFERENCE", "15", ""),
-        ("XML-SCHEMA", "16", ""),
-        ("DATE-AND-TIME DAY-AND-TIME", "17", ""),
-        ("ATTRIBUTE", "18", ""),
-        ("ALLOCATE FREE JSON END-JSON JSON-CODE", "19", ""),
-        ("JSON-STATUS", "20", ""),
-        ("DECLARE", "21", ""),
-        ("POINTER-32", "22", ""),
-        ("PARSE", "12", "21"),
-        ("ENCODING ATTRIBUTES NAMESPACE VALIDATING", "16", "21"),
-        ("NAME", "3", "18"),
-        ("TRANSACTION", "7", "19"),
-        // Only reserved in some contexts.
-        ("AUTO ERASE SIGNED RECURSIVE CYCLE ELEMENT INITIALIZED UNBOUNDED", "", ""),
-    ] {
-        for word in words.split(' ') {
-            assert_eq!(reserved("MF", word), (since, until), "{word}");
-        }
-    }
     for (words, since) in [
         ("MOVE", "10.2"),
         ("LOCAL-STORAGE RECURSIVE", "10.4"),
@@ -415,9 +473,15 @@ fn editions_of_the_standard() {
 /// reserved words and its release notes, and those of NetCOBOL.
 #[test]
 fn versions_of_compilers() {
+    // Those of Micro Focus by their levels, which its products are.
     let before = |dialect: &str, v: &str| -> Vec<String> {
-        let all = Dialect::from_name(dialect).unwrap().versions;
-        all.iter().take_while(|x| **x != v).map(|x| x.to_string()).collect()
+        let all = Dialect::from_name(dialect).unwrap();
+        if dialect == "MF" {
+            let level: u32 = v.parse().unwrap();
+            let all = all.all_versions().filter(|d| d.micro_focus_level().unwrap() < level);
+            return all.map(|d| d.version.unwrap().to_string()).collect();
+        }
+        all.versions.iter().take_while(|x| **x != v).map(|x| x.to_string()).collect()
     };
     let d = "01 A PIC X. 01 N PIC 9(4). 01 P POINTER.";
     for (statement, since) in [
@@ -456,7 +520,10 @@ fn names_of_editions() {
     assert_eq!(Dialect::from_name("iso").unwrap().full_name(), "ISO:2023");
     assert_eq!(Dialect::from_name("iso:1985").unwrap().full_title(), "ISO standard COBOL 1985");
     assert_eq!(Dialect::from_name("GC").unwrap().full_name(), "GC");
-    assert_eq!(Dialect::from_name("mf:12").unwrap().full_title(), "Micro Focus MFLEVEL 12");
+    assert_eq!(Dialect::from_name("mf:12").unwrap().full_title(), "Micro Focus Net Express 5.1 (MFLEVEL 12)");
+    assert_eq!(Dialect::from_name("mf:12").unwrap().full_name(), "MF:NE5.1");
+    assert_eq!(Dialect::from_name("MF:5").unwrap().full_title(), "Micro Focus MFLEVEL 5");
+    assert_eq!(Dialect::from_name("MF").unwrap().full_name(), "MF:11.0");
     assert_eq!(Dialect::from_name("IBM").unwrap().full_name(), "IBM:6.4");
     assert!(Dialect::from_name("ISO:1999").is_none() && Dialect::from_name("GC:3.2").is_none());
     let says = |d: &str, s: &str| parse(&program("01 A PIC X.", s), d).warnings[0].text.clone();
@@ -505,8 +572,8 @@ fn micro_focus_has_these() {
     assert_eq!(micro_focus("", json, "JSON GENERATE A FROM G CONVERTING F1 TO JSON BOOLEAN USING 'Y'."), [""; 0]);
     // PICTURE (HRLHLHPDF40G) and ALLOCATE (GUID-EE81BF4C), both since Visual COBOL 6.0.
     let before_6 = |data: &str, s: &str| versions("MF", data, s).last().cloned();
-    assert_eq!(before_6("01 U PIC U(5) BYTE-LENGTH IS 10.", "CONTINUE."), Some("20".to_string()));
-    assert_eq!(before_6("01 P POINTER.", "ALLOCATE 10 CHARACTERS LOC 31 RETURNING P."), Some("20".to_string()));
+    assert_eq!(before_6("01 U PIC U(5) BYTE-LENGTH IS 10.", "CONTINUE."), Some("5.0".to_string()));
+    assert_eq!(before_6("01 P POINTER.", "ALLOCATE 10 CHARACTERS LOC 31 RETURNING P."), Some("5.0".to_string()));
     // COPY formats 3 and 4 (HRLHLHCOMP02), "Fujitsu's syntax", without a directive.
     let copies = "WORKING-STORAGE SECTION. 01 G. COPY SOME JOINING X AS PREFIX.\n\
                   01 H. COPY SOME DISJOINING SOME JOINING Y AS PREFIX.";
@@ -760,6 +827,13 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
     assert_eq!(with("$SET DOSVS\n", "CLOSE F WITH DISP."), ["DISP"]);
     assert_eq!(with("$SET DOSVS\n", "EXAMINE A TALLYING ALL 'X'."), [""; 0]);
     assert_eq!(with("$SET VSC2\"2\"\n", "EXAMINE A TALLYING ALL 'X'."), [""; 0]);
+    // OTHERWISE in IF (GUID-59F456BD) with OSVS, DOSVS and VSC2"1" or "2", which reserve it, and not
+    // with VSC2"3".
+    let otherwise = "IF A = 'X' DISPLAY A OTHERWISE DISPLAY 'N'.";
+    for set in ["$SET DOSVS\n", "$SET VSC2\"1\"\n", "$SET VSC2\"2\"\n"] {
+        assert_eq!(with(set, otherwise), [""; 0], "{set}");
+    }
+    assert_eq!(with("$SET VSC2\"3\"\n", otherwise), ["OTHERWISE"]);
     assert_eq!(with("$SET VSC2\"3\"\n", "EXAMINE A TALLYING ALL 'X'."), ["EXAMINE"]);
     assert_eq!(with("$SET VSC2\n", "SERVICE RELOAD A."), [""; 0]);
     // PASSWORD (HRLHLHPDF209) is reserved by VSC2"3" too.
@@ -821,7 +895,8 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
 }
 
 /// The window syntax of ACUCOBOL-GT, which Micro Focus has with PREPROCESS"window1"
-/// (BKUIUIWNSYS002, BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0).
+/// (the book BKUIUIWNSY: BKUIUIWNSYS002, BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003 of
+/// Visual COBOL 11.0).
 #[test]
 fn micro_focus_has_the_window_syntax_with_window1() {
     let with = |set: &str, statements: &str| {
@@ -961,7 +1036,7 @@ fn micro_focus_without_its_own_words() {
     // DOS/VS COBOL does not have OUTPUT, but that of 1974 does.
     let r = parse(&program("01 NOTE PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"OSVS\"\nIDENTIFICATION").replace("DATA DIVISION", "ENVIRONMENT DIVISION.\nDATA DIVISION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
-    assert_eq!(texts, ["NOTE is a reserved word of Micro Focus MFLEVEL 22 with NOMF, NOANS85 and OSVS."]);
+    assert_eq!(texts, ["NOTE is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24) with NOMF, NOANS85 and OSVS."]);
     assert_eq!(with("$SET DIALECT\"DOSVS\"\n", "01 OUTPUT PIC X.", ""), ["OUTPUT"]);
     // Syntax which needs a word that is no longer reserved is not there.
     let statement = "EVALUATE TRUE WHEN A = 'X' CONTINUE WHEN OTHER DISPLAY A END-EVALUATE.";
@@ -1009,14 +1084,16 @@ fn micro_focus_with_the_words_of_other_dialects() {
     assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "ALLOW"), ["ALLOW"]);
     assert_eq!(name("$SET DIALECT\"BS2000-OFFLOAD\"", "CHECKING"), ["CHECKING"]);
     // Micro Focus reserves the words of X/Open itself; without MF, XOPEN reserves them at both
-    // its levels, as each word of the column XO has both. The pages of DIALECT have NOXOPEN.
+    // its levels, as each word of the column XO has both (HRCDRHCDIR7E has the levels 3 and 4). The pages of DIALECT have NOXOPEN.
     assert_eq!(name("$SET NOMF", "CRT"), [""; 0]);
     assert_eq!(name("$SET NOMF XOPEN\"3\"", "CRT"), ["CRT"]);
     assert_eq!(name("$SET NOMF XOPEN", "CRT"), ["CRT"]);
     assert_eq!(name("$SET XOPEN DIALECT\"ANS85\"", "CRT"), [""; 0]);
     // MS without a level is MS"2", and IBM-MS and PC1 are MS"1": ZERO-FILL is of level 2 alone,
-    // PROMPT of both. DG reserves XML beyond the words of the standards. The pages of DIALECT
-    // have NOMS and NODG.
+    // PROMPT of both. DG, which has no levels (HRCDRHCDIR2O), reserves no words, as the chapter on Data
+    // General Interactive COBOL tells (HRLHLHDDGI01 of all versions here, lhddgi01 of Server
+    // Express 4.0 SP2), and the key of the table names no directive for
+    // its column DG (HRLHLHARES01U005). The pages of DIALECT have NOMS and NODG.
     for word in ["ZERO-FILL", "PROMPT", "XML"] {
         assert_eq!(name("$SET NOMF", word), [""; 0], "{word}");
     }
@@ -1027,15 +1104,16 @@ fn micro_focus_with_the_words_of_other_dialects() {
         assert_eq!(name(&format!("$SET NOMF {set}"), "PROMPT"), ["PROMPT"], "{set}");
     }
     assert_eq!(name("$SET NOMF MS NOPC1", "PROMPT"), [""; 0]);
-    assert_eq!(name("$SET NOMF DG", "XML"), ["XML"]);
-    assert_eq!(name("$SET NOMF DG NODG", "XML"), [""; 0]);
+    for set in ["$SET NOMF DG", "$SET NOMF DG NODG"] {
+        assert_eq!(name(set, "XML"), [""; 0], "{set}");
+    }
     assert_eq!(name("$SET MS DG DIALECT\"ANS85\"", "ZERO-FILL"), [""; 0]);
     let r = parse(
         &program("01 ALLOW PIC X.", "STOP RUN.").replace("IDENTIFICATION", "$SET DIALECT\"ISO2002\"\nIDENTIFICATION"),
         "MF",
     );
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
-    assert_eq!(texts, ["ALLOW is a reserved word of Micro Focus MFLEVEL 22 with NOMF, NOANS85 and ISO2002."]);
+    assert_eq!(texts, ["ALLOW is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24) with NOMF, NOANS85 and ISO2002."]);
 }
 
 /// MF"n" reserves the words of Micro Focus up to that level: the table gives JSON the level 19
@@ -1056,13 +1134,102 @@ fn levels_of_micro_focus() {
     assert_eq!(with("$SET MFLEVEL(18)\n", json, ""), [""; 0]);
     assert_eq!(with("$SET LANGLEVEL\"18\"\n", json, ""), [""; 0]);
     assert_eq!(with("$SET MF\"18\" MF\"22\"\n", json, ""), ["JSON"]);
-    // Of levels after 22 the words are not known.
-    assert_eq!(with("$SET MF\"18\" MF\"23\"\n", json, ""), [""; 0]);
+    // 11.0 has the levels 23 and 24, which add no word (HRCDRHCDIR4E, HRLHLHARES01U005).
+    assert_eq!(with("$SET MF\"18\" MF\"23\"\n", json, ""), ["JSON"]);
+    assert_eq!(with("$SET MF\"18\" LANGLEVEL\"24\"\n", json, ""), ["JSON"]);
     assert_eq!(with("$SET MF\"20\"\n", "01 DECLARE PIC X.", ""), [""; 0]);
     assert_eq!(with("$SET MF\"1\"\n", "01 EVALUATE PIC X.", ""), ["EVALUATE"]);
     let r = parse(&program("01 B PIC X.", "INITIALIZE B. JSON GENERATE A FROM B.").replace("IDENTIFICATION", "$SET MF\"18\"\nIDENTIFICATION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert_eq!(texts, ["JSON is no reserved word of Micro Focus with MF\"18\", so it cannot be used as one."]);
+}
+
+/// MF-OO: up to Net Express 4.0 the words of object orientation are reserved only with it. The
+/// tables of Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1
+/// mark them "MFOO Word reserved as part of OO syntax when MFOO directive used" (`lrares`); the
+/// directive is MF-OO, default NOMF-OO, and "MF-OO sets MF immediately" (cyadir of Object COBOL
+/// 4.1). Server Express 4.0 SP2 and Net Express 5.0 give them levels (`lhares01`), as do 2.1 on.
+#[test]
+fn micro_focus_object_orientation_directive() {
+    let with = |dialect: &str, set: &str, data: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             {data}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, dialect)
+    };
+    let self_item = "01 SELF PIC X.";
+    assert_eq!(with("MF:NE4.0", "", self_item), [""; 0]);
+    assert_eq!(with("MF:NE4.0", "$SET MF-OO\n", self_item), ["SELF"]);
+    assert_eq!(with("MF:NE4.0", "$SET MFOO\n", self_item), ["SELF"]);
+    assert_eq!(with("MF:NE4.0", "$SET MF-OO NOMF-OO\n", self_item), [""; 0]);
+    // MF-OO sets MF: after NOMF the words of Micro Focus are back.
+    assert_eq!(with("MF:NE4.0", "$SET NOMF MF-OO\n", self_item), ["SELF"]);
+    assert_eq!(with("MF:SX4.0SP2", "", self_item), ["SELF"]);
+    assert_eq!(with("MF:12", "", self_item), ["SELF"]);
+    assert_eq!(with("MF", "", self_item), ["SELF"]);
+    // METHOD needs it in Object COBOL 4.1 but not in Net Express 3.0; INVOKE in 3.0 but not in 4.0.
+    assert_eq!(with("MF:OC4.1", "", "01 METHOD PIC X."), [""; 0]);
+    assert_eq!(with("MF:OC4.1", "$SET MF-OO\n", "01 METHOD PIC X."), ["METHOD"]);
+    assert_eq!(with("MF:NE3.0", "", "01 METHOD PIC X."), ["METHOD"]);
+    assert_eq!(with("MF:NE3.0", "", "01 INVOKE PIC X."), [""; 0]);
+    assert_eq!(with("MF:NE3.0", "$SET MF-OO\n", "01 INVOKE PIC X."), ["INVOKE"]);
+    assert_eq!(with("MF:NE4.0", "", "01 INVOKE PIC X."), ["INVOKE"]);
+}
+
+/// MF"n" chooses the words of the version's own table up to that level (HRCDRHCDIR4E); the
+/// table is that of the version, so that the tables of 3.0 on, which date words back to levels
+/// whose own products did not reserve them, do so with MF"13" too, and Enterprise Developer
+/// 2.3, of level 18, does not. A level above that of the version is refused: no manual says
+/// what it does.
+#[test]
+fn micro_focus_levels_within_a_version() {
+    let at = |dialect: &str, level: u32, data: &str| {
+        let source = format!(
+            "$SET MF\"{level}\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             {data}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        let r = parse(&source, dialect);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>()
+    };
+    // The levels of the version at which the name is objected to as a reserved word.
+    let reserved_at = |dialect: &str, data: &str| {
+        let own = Dialect::from_name(dialect).unwrap().micro_focus_level().unwrap();
+        (1..=own).filter(|l| at(dialect, *l, data).iter().any(|t| t.contains("reserved"))).collect::<Vec<u32>>()
+    };
+    let from = |first: u32, last: u32| (first..=last).collect::<Vec<u32>>();
+    // The table of 11.0 gives JOINING 13 and GROUP-USAGE 14; 2.3 has neither.
+    assert_eq!(reserved_at("MF", "01 JOINING PIC X."), from(13, 24));
+    assert_eq!(reserved_at("MF", "01 GROUP-USAGE PIC X."), from(14, 24));
+    assert_eq!(reserved_at("MF:2.3", "01 JOINING PIC X."), [0u32; 0]);
+    // 2.3 reserves OBJECT-REFERENCE from 15, its last level; NAME is context-sensitive there,
+    // not in 2.2 Update 1.
+    assert_eq!(reserved_at("MF:2.3", "01 OBJECT-REFERENCE PIC X."), from(15, 18));
+    assert_eq!(reserved_at("MF:2.2U1", "01 NAME PIC X."), from(3, 17));
+    assert_eq!(reserved_at("MF:2.3", "01 NAME PIC X."), [0u32; 0]);
+    // FORMAT (MF7) and the words of screens (MF3) by the tables of the products of level 12.
+    assert_eq!(reserved_at("MF:NE4.0", "01 FORMAT PIC X."), from(7, 12));
+    assert_eq!(reserved_at("MF:NE5.0", "01 FORMAT PIC X."), [0u32; 0]);
+    assert_eq!(reserved_at("MF:NE5.0", "01 AUTO PIC X."), from(3, 12));
+    assert_eq!(reserved_at("MF:NE4.0", "01 AUTO PIC X."), [0u32; 0]);
+    // The names of SQL types: MF1 in Net Express 5.0.
+    assert_eq!(reserved_at("MF:NE5.0", "01 BLOB PIC X."), from(1, 12));
+    // A level after that of the version: refused, as the command line and the backend parse.
+    let refused = |dialect: &str, level: u32| {
+        let source = format!("$SET MF\"{level}\"\n{}", program("01 A PIC X.", "STOP RUN."));
+        let d = Some(Dialect::from_name(dialect).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict: d, dialect: d, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        r.errors.iter().map(|e| e.text.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(
+        refused("MF:NE4.0", 19),
+        ["not supported: MF\"19\" with Micro Focus Net Express 4.0 (MFLEVEL 12), whose levels go up to 12: its manual does not say what a later level does"]
+    );
+    assert!(refused("MF:9.0", 23)[0].contains("whose levels go up to 22"));
+    assert_eq!(refused("MF:NE4.0", 12), [""; 0]);
+    assert_eq!(refused("MF", 24), [""; 0]);
 }
 
 /// SAA reserves the words of the column SAA of the table (HRLHLHARES01U005): FORMAT and
@@ -1089,7 +1256,7 @@ fn words_of_saa() {
     assert_eq!(with("$SET MF\"4\" SAA\n", return_code), ["RETURN-CODE"]);
     let r = parse(&program(format, "STOP RUN.").replace("IDENTIFICATION", "$SET SAA\nIDENTIFICATION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
-    assert_eq!(texts, ["FORMAT is a reserved word of Micro Focus MFLEVEL 22 with SAA\"2\"."]);
+    assert_eq!(texts, ["FORMAT is a reserved word of Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24) with SAA\"2\"."]);
 }
 
 /// Directives from outside the source come before its `$SET`, and a file which `USE` names in
@@ -1117,6 +1284,37 @@ fn directives_from_outside() {
     assert_eq!(with(&["MF\"18\""], "$SET MF\"22\"\n", json), ["JSON"]);
     assert_eq!(with(&["NOMF NOANS85"], "", "01 EVALUATE PIC X."), [""; 0]);
     let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// With IGNOREEXEC of Micro Focus the EXEC statements of the procedure division are comments
+/// (GUID-BD48A3B0), from outside the source or after `$SET`, until NOIGNOREEXEC; those of the
+/// data division stay.
+#[test]
+fn exec_statements_which_are_ignored() {
+    fn count(tree: &Rc<Tree>, name: &str) -> usize {
+        tree.children().iter().map(|c| usize::from(c.is_node_named(name)) + count(c, name)).sum()
+    }
+    let execs = |outside: &[&str], source: &str| {
+        let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
+        let directives = Directives::gather(&std::env::temp_dir(), None, &lines).unwrap();
+        let dialect = Some(Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(source);
+        assert!(r.valid, "{:?}", r.errors);
+        count(r.tree.as_ref().unwrap(), "execSQLStatement")
+    };
+    let source = |set: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             EXEC SQL INCLUDE SQLCA END-EXEC.\nPROCEDURE DIVISION.\nMAIN.\n\
+             EXEC SQL COMMIT END-EXEC\nDISPLAY \"A\"\nEXEC SQL ROLLBACK END-EXEC.\nSTOP RUN.\n"
+        )
+    };
+    assert_eq!(execs(&[], &source("")), 3);
+    assert_eq!(execs(&[], &source("$SET IGNOREEXEC\n")), 1);
+    assert_eq!(execs(&["IGNOREEXEC"], &source("")), 1);
+    assert_eq!(execs(&["IGNOREEXEC"], &source("$SET NO-IGNOREEXEC\n")), 3);
+    assert_eq!(execs(&[], &source("$SET CONSTANT IGNOREEXEC 1\n")), 3);
 }
 
 /// Names of SPECIAL-NAMES and of the screen section which are reserved words.
@@ -1237,6 +1435,26 @@ fn flags_of_micro_focus() {
 /// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
 /// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;
 /// MF has all ("solely for your COBOL environment you can use any feature", lrfrnt of Net Express 4.0).
+/// The header of the procedure division and FLAG: RETURNING has no mark, as the icons of its box
+/// (GUID-429DB6B2) are not those of the legend; GIVING in place of USING has only NET and JVM
+/// (GUID-A39F9673), so FLAG of a dialect reports it; FLAG"MF" has every icon of HRLHLHNOTN, NET
+/// and JVM too, and takes it.
+#[test]
+fn flags_of_micro_focus_in_the_header_of_the_procedure_division() {
+    let with = |flag: &str, header: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. LINKAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION {header}.\nMAIN.\nEXIT PROGRAM.\n"
+        );
+        objections(&source, "MF")
+    };
+    let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+    for flag in all {
+        assert_eq!(with(flag, "USING A RETURNING B"), [""; 0], "{flag}");
+        assert_eq!(with(flag, "GIVING A").is_empty(), flag == "MF", "{flag}");
+    }
+}
+
 #[test]
 fn flags_of_micro_focus_by_icons() {
     let with = |flag: &str, statements: &str| {
@@ -1906,7 +2124,8 @@ fn headers_left_out_before_copy() {
 }
 
 /// FLAG on a comment entry after the program name (HRLHLHPDFX05IMG of Enterprise Developer
-/// 11.0).
+/// 11.0), which is only of format 1, which PROGID-COMMENT makes PROGRAM-ID of in place of format 2,
+/// that with AS and the attributes (HRCDRHCDIR94).
 #[test]
 fn flags_of_micro_focus_on_comment_after_program_name() {
     let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
@@ -1920,9 +2139,18 @@ fn flags_of_micro_focus_on_comment_after_program_name() {
         );
         objections(&source, "MF")
     };
-    assert_eq!(with("", "PROGRAM-ID. P THIS IS A COMMENT."), [""; 0]);
-    assert_eq!(with("", "PROGRAM-ID. P. THIS IS A COMMENT."), [""; 0]);
+    let comment = "$SET PROGID-COMMENT\n";
+    assert_eq!(with("", "PROGRAM-ID. P THIS IS A COMMENT."), ["THIS"]);
+    assert_eq!(with("", "PROGRAM-ID. P. THIS IS A COMMENT."), ["THIS"]);
+    assert_eq!(with("$SET PROGID-COMMENT NOPROGID-COMMENT\n", "PROGRAM-ID. P THIS IS A COMMENT."), ["THIS"]);
+    assert_eq!(with(comment, "PROGRAM-ID. P THIS IS A COMMENT."), [""; 0]);
+    assert_eq!(with(comment, "PROGRAM-ID. P. THIS IS A COMMENT."), [""; 0]);
     assert_eq!(with("", "PROGRAM-ID. P IS INITIAL."), [""; 0]);
+    assert_eq!(with("", "PROGRAM-ID. P AS \"Q\"."), [""; 0]);
+    // With PROGID-COMMENT, AS and the attributes are of format 2 only.
+    assert_eq!(with(comment, "PROGRAM-ID. P IS INITIAL."), ["IS"]);
+    assert_eq!(with(comment, "PROGRAM-ID. P AS \"Q\"."), ["AS"]);
+    assert_eq!(with(comment, "PROGRAM-ID. P."), [""; 0]);
     for set in [osvs, dosvs, vsc2] {
         assert_eq!(with(set, "PROGRAM-ID. P THIS IS A COMMENT."), ["THIS"], "{set}");
         assert_eq!(with(set, "PROGRAM-ID. P. THIS IS A COMMENT."), ["THIS"], "{set}");
@@ -2277,7 +2505,8 @@ fn flags_of_micro_focus_by_icons_on_declaratives() {
     assert_eq!(flagged(&format!("{declaratives}MAIN.")), ["ANS85"]);
     assert_eq!(flagged(&format!("{declaratives}M SECTION.\nMAIN.\nDISPLAY \"A\".\nN SECTION.\nNEXT-ONE.")), [""; 0]);
     // Paragraphs before the first section are in the same box, with or without declaratives;
-    // paragraphs alone are format 2.
+    // paragraphs alone are format 2. The diagram of segmentation (HRLHLHSEGM01IMG) boxes the
+    // left-out section header OSVS MF alone, but the general format is followed: not ISO2002.
     assert_eq!(flagged("MAIN.\nDISPLAY \"A\".\nM SECTION.\nNEXT-ONE."), ["ANS85"]);
     assert_eq!(flagged("MAIN.\nDISPLAY \"A\".\nNEXT-ONE."), [""; 0]);
     assert_eq!(flagged("M SECTION.\nMAIN.\nDISPLAY \"A\"."), [""; 0]);
@@ -2469,6 +2698,42 @@ fn micro_focus_by_the_diagrams_of_the_rest() {
     let r = report("05 LINE 1 COLUMN 1 PIC X DISPLAY SOURCE A. 05 COLUMN 3 PIC S9 SIGN LEADING SEPARATE SOURCE A.");
     assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, r.warnings);
     assert!(!report("05 LINE 1 COLUMN 1 PIC S9 SIGN LEADING SOURCE A.").valid);
+}
+
+/// Boxes of Enterprise Developer 11.0 read enlarged three times. THREAD-LOCAL of a file is boxed
+/// ANS85 in the skeleton of the file description (HRLHLHPDF301IMG) but MF in format 3 and on the
+/// page of the clause (HRLHLHPDF303IMG, HRLHLHPDF40O): kept MF. CODE of the report description
+/// (HRLHLHRWRI05IMG) matches the grammar. ROUNDED of COMPUTE is boxed MF (HRLHLHPDF816IMG) but is
+/// of the standard of 1974: no FLAG reports it. COL of ACCEPT format 4 is boxed MF
+/// (HRLHLHPDF804IMG), inside the box of the position, XOPEN MF, which FLAG reports at AT. INVOKE has
+/// no exception phrases (HRLHLHPDF922 and its image).
+#[test]
+fn micro_focus_by_boxes_read_enlarged() {
+    let source = |flag: &str, environment: &str, data: &str, procedure: &str| {
+        format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n{environment}\n\
+             DATA DIVISION.\n{data}\nPROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        )
+    };
+    let file = "INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO \"F\".";
+    let thread_local = "FILE SECTION. FD F IS THREAD-LOCAL. 01 R PIC X.";
+    assert_eq!(objections(&source("MF", file, thread_local, ""), "MF"), [""; 0]);
+    let ibm = parse(&source("MF", file, thread_local, "").replace("$SET FLAG\"MF\" FLAGAS\"S\"\n", ""), "IBM");
+    assert!(!ibm.valid || !ibm.warnings.is_empty());
+    for code in ["CODE \"A\"", "WITH CODE \"A\""] {
+        let report = format!("FILE SECTION. FD F REPORT IS R.\nREPORT SECTION.\nRD R {code}.\n01 TYPE DETAIL.\n05 LINE 1 COLUMN 1 PIC X VALUE \"A\".");
+        assert_eq!(objections(&source("MF", file, &report, ""), "MF"), [""; 0], "{code}");
+    }
+    let ws = "WORKING-STORAGE SECTION. 01 N PIC 9V9. 01 A PIC X.";
+    for flag in ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF", "VSC2", "OSVS"] {
+        assert_eq!(objections(&source(flag, "", ws, "COMPUTE N ROUNDED = 1 / 3."), "MF"), [""; 0], "{flag}");
+    }
+    let col = objections(&source("VSC2", "", ws, "ACCEPT A AT LINE 1 COL 2."), "MF");
+    let column = objections(&source("VSC2", "", ws, "ACCEPT A AT LINE 1 COLUMN 2."), "MF");
+    assert_eq!((col, column), (["AT"].map(String::from).to_vec(), ["AT"].map(String::from).to_vec()));
+    assert_eq!(objections(&source("MF", "", ws, "ACCEPT A AT LINE 1 COL 2."), "MF"), [""; 0]);
+    let invoke = parse(&source("MF", "", &format!("{ws} 01 X OBJECT REFERENCE."), "INVOKE X \"M\" ON EXCEPTION CONTINUE END-INVOKE."), "MF");
+    assert!(!invoke.valid || !invoke.warnings.is_empty());
 }
 
 
@@ -2726,15 +2991,120 @@ fn micro_focus_by_the_other_diagrams() {
     assert_eq!(flag("OSVS", "DS SECTION"), flag("OSVS", "DS SECTION."));
     // USE needs a file or a mode (HRLHLHPDFC28IMG).
     assert!(!parse(&declaratives("", "DS SECTION.").replace(" ON F.", "."), "MF").to_xml(false).contains("<errorDeclarative>"));
-    // The XML syntax is Micro Focus (HRLHLHXMLS01).
+    // The XML syntax is Micro Focus with PREPROCESS(PREXML) (HRLHLHXMLS01, BKDIDIXMLOS002, HRLHLHXMLS16).
     let xml = |flag: &str| {
         let source = format!(
             "{flag}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
-             SELECT F ASSIGN TO \"F\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\n\
-             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+             SELECT F ASSIGN TO \"F\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n01 R PIC X COUNT IN C.\n\
+             WORKING-STORAGE SECTION.\n01 C PIC 9.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
         );
         objections(&source, "MF")
     };
-    assert_eq!(xml(""), [""; 0]);
-    assert!(xml("$SET FLAG\"OSVS\" FLAGAS\"S\"\n").contains(&"ORGANIZATION".to_string()));
+    let prexml = "$SET PREPROCESS(PREXML) ENDP\n";
+    assert_eq!(xml(prexml), [""; 0]);
+    assert_eq!(xml(""), ["ORGANIZATION", "XD", "COUNT"]);
+    assert_eq!(xml(&format!("{prexml}$SET NOPREPROCESS\n")), ["ORGANIZATION", "XD", "COUNT"]);
+    assert!(xml(&format!("{prexml}$SET FLAG\"OSVS\" FLAGAS\"S\"\n")).contains(&"ORGANIZATION".to_string()));
+}
+
+/// The communication module of Micro Focus up to level 12, the syntax of the standard of 1974, and
+/// with COMS85 what the standard of 1985 added, which the chapter marks ANS85 (atcomm of Server
+/// Express 4.0 SP2). Later levels do not support it (COBCH1895).
+#[test]
+fn communication_of_micro_focus() {
+    let with = |dialect: &str, directives: &str, cds: &str, procedure: &str| {
+        let source = format!(
+            "{directives}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 X PIC X(8).\n\
+             COMMUNICATION SECTION.\n{cds}\nPROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        );
+        objections(&source, dialect)
+    };
+    let cds = "CD I FOR INPUT SYMBOLIC QUEUE IS IQ STATUS KEY IS ISTAT MESSAGE COUNT IS ICNT.\nCD O FOR OUTPUT STATUS KEY IS OSTAT.";
+    let of_1974 = "ACCEPT I MESSAGE COUNT. RECEIVE I MESSAGE INTO X NO DATA CONTINUE.\n\
+                   SEND O FROM X WITH EMI AFTER ADVANCING 1 LINE. ENABLE INPUT I WITH KEY 'K'. DISABLE OUTPUT O KEY 'K'.";
+    for level in ["MF:12", "MF:10"] {
+        assert_eq!(with(level, "", cds, of_1974), [""; 0], "{level}");
+    }
+    for level in ["MF:13", "MF"] {
+        assert_eq!(with(level, "", cds, "CONTINUE."), ["COMMUNICATION"], "{level}");
+    }
+    let both = "CD B FOR I-O STATUS KEY IS BSTAT.";
+    for (cds, procedure, objected) in [
+        (both, "CONTINUE.", vec!["CD"]),
+        (cds, "PURGE O.", vec!["PURGE"]),
+        (cds, "RECEIVE I SEGMENT INTO X WITH DATA CONTINUE END-RECEIVE.", vec!["WITH", "END-RECEIVE"]),
+        (cds, "SEND O FROM X WITH EMI REPLACING LINE.", vec!["REPLACING"]),
+        (cds, "ENABLE I-O TERMINAL I KEY 'K'.", vec!["I-O"]),
+    ] {
+        assert_eq!(with("MF:12", "", cds, procedure), objected, "{procedure}");
+        assert_eq!(with("MF:12", "$SET COMS85\n", cds, procedure), [""; 0], "{procedure}");
+        assert_eq!(with("ISO:1985", "", cds, procedure), [""; 0], "{procedure}");
+    }
+    // FLAGSTD (HRCDRHCDIR3E) by the table of the Communication module of the standard of 1985.
+    let std = |levels: &str, procedure: &str| with("MF:12", &format!("$SET FLAGSTD\"{levels}\" FLAGAS\"S\"\n"), cds, procedure);
+    let level1 = "ACCEPT I MESSAGE COUNT. RECEIVE I MESSAGE INTO X NO DATA CONTINUE. SEND O FROM X WITH EMI AFTER ADVANCING 1 LINE.";
+    assert_eq!(std("H", "CONTINUE."), ["COMMUNICATION"]);
+    assert_eq!(std("H C1", level1), [""; 0]);
+    assert_eq!(std("H C1", "RECEIVE I SEGMENT INTO X."), ["SEGMENT"]);
+    assert_eq!(std("H C1", "ENABLE INPUT I WITH KEY 'K'."), ["ENABLE"]);
+    assert_eq!(std("H C2", "ENABLE INPUT I WITH KEY 'K'."), [""; 0]);
+    assert_eq!(std("H C2 O", "ENABLE INPUT I WITH KEY 'K'."), ["WITH"]);
+}
+
+/// APPLY of OS/VS COBOL in I-O-CONTROL (HRLHLHPDF211IMG, HRLHLHPDF20A): Micro Focus has each
+/// clause only with the directives that reserve its words; TO and ON are not underlined.
+#[test]
+fn apply_of_os_vs_with_its_directives() {
+    let with = |set: &str, apply: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO 'X'.\nI-O-CONTROL. {apply}.\n\
+             DATA DIVISION. FILE SECTION. FD F LABEL RECORDS ARE STANDARD. 01 R PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X(8).\n"
+        );
+        objections(&source, "MF")
+    };
+    let cases = [
+        ("APPLY WRITE-ONLY F", "WRITE-ONLY"),
+        ("APPLY WRITE-ONLY ON F F", "WRITE-ONLY"),
+        ("APPLY CORE-INDEX F", "CORE-INDEX"),
+        ("APPLY CORE-INDEX ON F", "CORE-INDEX"),
+        ("APPLY RECORD-OVERFLOW F", "RECORD-OVERFLOW"),
+        ("APPLY REORG-CRITERIA A F", "REORG-CRITERIA"),
+        ("APPLY REORG-CRITERIA TO A ON F", "REORG-CRITERIA"),
+    ];
+    for (apply, word) in cases {
+        assert_eq!(with("", apply), [word], "{apply}");
+        assert_eq!(with("$SET OSVS\n", apply), [""; 0], "{apply}");
+    }
+    // REORG-CRITERIA names one file.
+    assert_ne!(with("$SET OSVS\n", "APPLY REORG-CRITERIA A F F"), [""; 0]);
+    // DOSVS reserves WRITE-ONLY and CORE-INDEX, but not RECORD-OVERFLOW nor
+    // REORG-CRITERIA (HRLHLHARES01U005).
+    assert_eq!(with("$SET DOSVS\n", "APPLY CORE-INDEX F"), [""; 0]);
+    assert_eq!(with("$SET DOSVS\n", "APPLY RECORD-OVERFLOW F"), ["RECORD-OVERFLOW"]);
+    assert_eq!(with("$SET VSC2\"2\"\n", "APPLY WRITE-ONLY F"), [""; 0]);
+}
+
+/// PROGRAM and COLLATING are not underlined in OBJECT-COMPUTER (HRLHLHPDF203IMG, page
+/// HRLHLHPDF204), so `SEQUENCE IS alphabet-name` alone is the clause, not more of the
+/// computer name.
+#[test]
+fn object_computer_sequence_alone() {
+    let source = |clause: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             OBJECT-COMPUTER. X1 {clause}.\nSPECIAL-NAMES. ALPHABET A1 IS STANDARD-1.\n"
+        )
+    };
+    for clause in ["SEQUENCE A1", "SEQUENCE IS A1", "PROGRAM SEQUENCE A1", "COLLATING SEQUENCE A1"] {
+        assert_eq!(objections(&source(clause), "MF"), [""; 0], "{clause}");
+    }
+}
+
+/// The header of the identification division before FUNCTION-ID is that of the function, not
+/// a program of its own without PROGRAM-ID (HRLHLHPDZ118IMG).
+#[test]
+fn identification_header_of_a_function() {
+    let source = "$SET FLAG\"ISO2002\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. FUNCTION-ID. F1. END FUNCTION F1.\n";
+    assert_eq!(objections(source, "MF"), [""; 0]);
 }

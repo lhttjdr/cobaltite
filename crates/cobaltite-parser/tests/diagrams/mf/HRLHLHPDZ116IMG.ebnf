@@ -1,0 +1,17 @@
+id: HRLHLHPDZ116IMG
+page: HRLHLHPDF101 翻訳群, method-definition, formats 1 and 2
+versions: 5.0-11.0
+place: source
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+note: the image has both formats; each is in its own box.
+---
+{ <ISO2002 MF: [ { <MF: ID> | IDENTIFICATION } DIVISION "." ]
+    METHOD-ID "." { method-name-1 [ AS literal-1 ] | { GET | SET } PROPERTY property-name-1 } [ OVERRIDE ]
+    [ environment-division ] [ data-division ] [ procedure-division ]
+    END METHOD [ method-name-1 ] ".">
+| <NET: [ { ID | IDENTIFICATION } DIVISION "." ]
+    OPERATOR-ID "." { "=" | "<>" | ">" | ">=" | "<" | "<=" | "+" | "-" | "*" | "/" | B-AND | B-OR | B-XOR | IMPLICIT | EXPLICIT } "."
+    [ environment-division ] [ data-division ] [ procedure-division ]
+    END OPERATOR "."> }

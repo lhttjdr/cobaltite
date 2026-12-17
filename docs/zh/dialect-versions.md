@@ -8,9 +8,10 @@
 
 - `crates/cobaltite-grammars/src/dialects.rs`：各方言及其版本，从最旧的开始。没有版本时，名字表示最新版本。
 - `crates/cobaltite-grammars/kg/Cobol.kg`：规则某部分之前的标记，例如 `%only(MF GC)`、`%except(ISO<2002)`、`%only(IBM>=6.1)`。比较符之后的版本必须是 `dialects.rs` 列表中的一个。`OSVS`、`DOSVS` 和 `VSC2<3` 是带有该指令的 Micro Focus，该指令保留 IBM 旧编译器的词；这样的语法只在有该指令时才存在，在 `%except(MF OSVS)` 中也是如此。这些指令只保留词（HRLHLHNOTN），所以手册中标为 `OSVS` 但不需要这些词中任何一个的语法是 `%only(MF)`，例如 `= TO`、`> THAN`、`A (= B OR > C)`，以及没有句点的节头和段落头。`$SET` 把 `VSC2(2)` 读作 `VSC2"2"`，因为括号可以代替引号（HRCDRHCDIR0X）。
-- `crates/cobaltite-grammars/words/MF-OSVS.txt`、`MF-DOSVS.txt`、`MF-VSC2.txt`、`MF-COBOL370.txt`、`MF-ENTCOBOL.txt`、`MF-MVS.txt`、`MF-OS390.txt`、`MF-SAA.txt`、`MF-ISO2002.txt`、`MF-BS2000.txt`：这些指令所保留的词，来自 Visual COBOL 8.0 的表（`WORD 1 2` 表示 VSC2、COBOL370 和 SAA 的级别；`RETURNING` 的 `C370,(2)` 在所有版本中都读作 `C370(2)`）。`MF-ANS85.txt` 和 `MF-ANS74.txt` 是该表的 `85` 列（指令 ANS85）和 `74` 列（无指令）。它们在每个级别都算数，因为级别（`MF"n"`）只改变 Micro Focus 自身的词（HRCDRHCDIR4E），而 ANS85 默认打开（HRCDRHCDIR18）：所以 `MF.txt` 中自级别 7 起才有的 `BINARY` 从级别 1 起就是保留的。在级别 22，`MF.txt` 包含它们全部。使用 `NOMF`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"` 和 `"ANS85"` 会设置它）时，只有它们算数。使用 `NOMF` 或 `NOANS85` 时，严格模式会报告不再保留的关键字，因为需要某个词的语法只在该词被保留的地方才存在。所有这些文件都与 `MF.txt` 一样略去了 SQL 类型的名字 `CHAR-VARYING`。要重新生成它们，取 `HRLHLHARES01U005.html` 第一个表的各行：第一个单元格是词（去掉 `[EVALUATE]` 的 `[ ]` 和 `1. SELF` 的编号），然后是列 MF、74、85、I2、XO、SAA、OS、DVS、VS、C370、MVS、RM、MS、DG、BS、OS390、ENT、MGD 和 ACU；`...` 是空单元格。
-- `crates/cobaltite-grammars/words/MF-WINDOW1.txt`：`PREPROCESS"window1"` 为 ACUCOBOL-GT 的窗口语法保留的词（Visual COBOL 11.0 的 BKUIUIWNSYS004）；在 `ENDP` 之前把 COLOR 交给该预处理器时，COLOR 也被保留。该语法标记为 `WINDOW1`，Micro Focus 只有在设置该指令时才有它。
+- `crates/cobaltite-grammars/words/MF-OSVS.txt`、`MF-DOSVS.txt`、`MF-VSC2.txt`、`MF-COBOL370.txt`、`MF-ENTCOBOL.txt`、`MF-MVS.txt`、`MF-OS390.txt`、`MF-SAA.txt`、`MF-ISO2002.txt`、`MF-BS2000.txt`：这些指令所保留的词，来自 Visual COBOL 8.0 的表（`WORD 1 2` 表示 VSC2、COBOL370 和 SAA 的级别；`RETURNING` 的 `C370,(2)` 在所有版本中都读作 `C370(2)`）。该表的 `DG` 列不采用，因为 `DG` 不保留任何词（见 compatibility.md）。`MF-ANS85.txt` 和 `MF-ANS74.txt` 是该表的 `85` 列（指令 ANS85）和 `74` 列（无指令）。它们在每个级别都算数，因为级别（`MF"n"`）只改变 Micro Focus 自身的词（HRCDRHCDIR4E），而 ANS85 默认打开（HRCDRHCDIR18）：所以 `words/mf` 中自级别 7 起才有的 `BINARY` 从级别 1 起就是保留的。在级别 22，`words/mf` 包含它们全部。使用 `NOMF`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"` 和 `"ANS85"` 会设置它）时，只有它们算数。使用 `NOMF` 或 `NOANS85` 时，严格模式会报告不再保留的关键字，因为需要某个词的语法只在该词被保留的地方才存在。所有这些文件都略去了 SQL 类型的名字 `CHAR-VARYING`；`words/mf` 与其他 SQL 类型名一起只保留它到 5.0 为止（见下文）。要重新生成它们，取 `HRLHLHARES01U005.html` 第一个表的各行：第一个单元格是词（去掉 `[EVALUATE]` 的 `[ ]` 和 `1. SELF` 的编号），然后是列 MF、74、85、I2、XO、SAA、OS、DVS、VS、C370、MVS、RM、MS、DG、BS、OS390、ENT、MGD 和 ACU；`...` 是空单元格。
   `FILE-LIMIT`、`TRACK-AREA`、`TRACK-LIMIT`、`ACTUAL KEY` 和 `TOTALING` 由 `OSVS` 保留，但 Micro Focus 的手册都没有使用它们的语法，所以文法不对 Micro Focus 提供它们：从 Object COBOL 4.1 到 Visual COBOL 和 Enterprise Developer 11.0，这些词只出现在保留字表中（lrares、HRLHLHARES01U005），`ACTUAL` 只出现在 `ACTUAL-PARAMS` 中；Object COBOL 4.1 的 prlimi 说不支持 `NOMINAL KEY`。
+- `crates/cobaltite-grammars/words/MF-WINDOW1.txt`：`PREPROCESS"window1"` 为 ACUCOBOL-GT 的窗口语法保留的词（Visual COBOL 11.0 的 BKUIUIWNSYS004）；在 `ENDP` 之前把 COLOR 交给该预处理器时，COLOR 也被保留。该语法标记为 `WINDOW1`，Micro Focus 只有在设置该指令时才有它。
+- `PREXML`：Micro Focus 的 XML 语法（`ORGANIZATION IS XML`、`XD`、`COUNT IN`、`NAMESPACE`、`PROCESSING-INSTRUCTION`、`IS ATTRIBUTE`、`DOCUMENT-TYPE`、`CHECK VALIDITY` 以及 `ASSIGN` 的流）的标记，Micro Focus 只有在设置 `PREPROCESS(PREXML)` 时才有这些语法（BKDIDIXMLOS002、HRLHLHXMLS16）；没有该指令时，严格模式会报告这些语法。`DELETE`、`REWRITE`、`START` 和 `WRITE` 的 `KEY` 短语没有标记，因为 JVM COBOL 的字典也有 `KEY`。没有页面列出该预处理器保留的词。
 - OS/VS COBOL 的 NOTE（HRLHLHPDFA05、Object COBOL 4.1 的 lrpdfa），在 `OSVS`、`DOSVS` 或 `VSC2` 1、2 保留它时，以及 Fujitsu：它到句点为止的文本是注释，在固定格式中由它开始的段落也是注释。该文本中的引号不开始字面量，对 `COPY` 和 `REPLACE` 也是如此：`NOTE DON'T. COPY A.` 会复制 `A`。在自由格式中，由于没有 A 区，它只注释到句点为止，作为段落的第一个句子时也是如此：没有手册说明自由格式中的 NOTE（Net Express 3.0 至 4.0、Server Express 2.0 和 Object COBOL 4.1 的 lrintr 中“Free Format”一节只说不区分 A 区和 B 区）。其文本先被切分成记号，所以为此必须给出源程序的方言。这只发生在过程部中，或在任何部之前（如副本文件中）：在其他地方 NOTE 是名称，如 `CLASS NOTE IS 'A'`，在 NOTE 被保留时由严格模式报告。
 - `crates/cobaltite-grammars/words/*.txt`：保留字。`WORD 6.1` 表示自该版本起保留，`WORD 12 21` 表示从 12 起到 21 之前保留，`WORD` 表示在所有版本中保留。ISO 每个标准一个文件。
 - `crates/cobaltite-parser/tests/dialects.rs`：测试，例如 `versions_of_compilers`。
@@ -53,7 +54,7 @@
 | --- | --- | --- |
 | ISO | 2014 年标准的草案及其变更列表；GnuCOBOL 3.2 的 `-std=cobol85`、`2002`、`2014` | 2023：只有已发布的新特性列表，没有保留字 |
 | IBM | Enterprise COBOL 语言参考 4.2、5.2、6.1 到 6.4，以及 6.4 的迁移指南 | 5.1 只有变更列表。PTF 增加的内容视为从其版本开始时就有 |
-| Micro Focus | Net Express 6.0（`lhares01.htm`）、Server Express 4.0 和 Visual COBOL 2.1 到 11.0 的保留字表和上下文相关词表，带有每个词的 `MFLEVEL` 级别；发行说明 | – |
+| Micro Focus | Object COBOL 4.1、Net Express 3.0、3.1、4.0、5.0 和 5.1 WrapPack 1、Server Express 2.0 和 4.0 SP2、Enterprise Developer 2.1 到 2.3，以及 Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的保留字表和上下文相关词表，带有每个词的 `MFLEVEL` 级别；发行说明 | 级别 1 到 9 和 13 到 15 的产品的表 |
 | ACUCOBOL-GT | Reference Manual 8.1.3 | 函数和保留字，它们在另一本书中；GnuCOBOL 3.2 的 `-std=acu` 知道其中一些词，但那不是证据 |
 | RM/COBOL | Language Reference Manual 12 及其补充 12.14 | 无；即使只有 2.0 版本的选项才使其成为名字，它的词也是保留的 |
 | Fujitsu | NetCOBOL V10.2 和 V10.5 的 COBOL文法書（B1WD-1361-03Z0、-06Z0），V11.0 到 V12.2 的 Language Reference（B1WD-3304-01ENZ0 到 -05ENZ0，B1WD-3477-01ENZ0 到 -04ENZ0），Linux 版 V12 和 Windows 版 V13 的发行说明 | V10.4 的保留字列表，以及 V13 新增的保留字（如果有的话） |
@@ -80,20 +81,20 @@
 - `COMP-6` 在 V11.1 中只用于 .NET，到 V12.0 才用于其他平台。自 V11.1 起，它的词表中有 `COMP-6` 和 `COL`。V12.0 和 V12.2 的列表相同。
 - V13.0 增加了：`COPY` 和 `REPLACE` 中词的一部分，`ADD` 和 `SUBTRACT CORRESPONDING` 中含有非数字数据项的组项，`INSPECT` 的 `TRAILING` 短语，作为 `MOVE` 源的整数函数和数值函数，可以出现整数的任何地方的 `LENGTH`，`ACCEPT` 和 `DISPLAY` 的 `COMMAND-LINE`，以及与其他编译器相同的用户定义字和区位十进制数。发行说明没有提到保留字，选项 `RSV` 也没有为 V12 或 V13 指定词集，但这证明不了什么：它对 V11.1 的词也没有指定词集。
 
-`MFLEVEL` 的级别，按关于该指令的页面（自 11.0 起称为 `LANGLEVEL`）：
+`MFLEVEL` 的级别，按关于该指令的页面（自 11.0 起称为 `LANGLEVEL`，Visual COBOL 11.0 的 HRCDRHCDIR4E），11 和 12 还按 Net Express 5.0、5.1 和 Server Express 4.0 SP2 的保留字表（`lhares01.htm`）：
 
 | 级别 | 产品 | 级别 | 产品 |
 | --- | --- | --- | --- |
-| 10 | COBOL 3.2 | 18 | Visual COBOL 2.2 Update 2 |
-| 11 | Net Express 3.0 | 19 | 3.0 |
-| 12 | Net Express 4.0 到 5.1 | 20 | 5.0 |
-| 13 | 带 WrapPack 2 的 Net Express 5.1 | 21 | 6.0 |
-| 14 | Net Express 6.0 | 22 | 8.0 |
+| 10 | COBOL 3.2 | 18 | Visual COBOL 和 Enterprise Developer 2.2 Update 2 |
+| 11 | Net Express 3.0、Visual Object COBOL 1.0 | 19 | 3.0、4.0 |
+| 12 | Net Express 4.0 到 5.1、Server Express 4.0 到 5.1、Mainframe Express 3.0 和 3.1 | 20 | 5.0 |
+| 13 | 带 WrapPack 2 的 Net Express 5.1 | 21 | 6.0、7.0 |
+| 14 | Net Express 6.0 | 22 | 8.0、9.0 |
 | 15 | 带 service pack 1 的 6.0，带 WrapPack 5 的 5.1，Visual COBOL R1 | 23 | 10.0 |
-| 16 | Visual COBOL R3 | 24 | 11.0 |
-| 17 | Visual COBOL 2.2 Update 1 | | |
+| 16 | Visual COBOL R3、Enterprise Developer 2.0 | 24 | 11.0 |
+| 17 | Visual COBOL 和 Enterprise Developer 2.2 Update 1 | | |
 
-23 和 24 没有对应的版本：10.0 和 11.0 的日文手册提到了这些级别，但其表中没有任何词带有这些级别。这些表（HRLHLHARES01U005、HRLHLHARES04）与 8.0 的相同，只是 8.0 的文件开头有字节顺序标记。因此这些级别保留的词与 22 相同：没有增加任何词，9.0 至 11.0 的发行说明也没有提到新的保留字。较旧的手册（Object COBOL 4.1、Net Express 3.0 至 4.0、Server Express 1.0、2.0 和 5.0）早于这些级别。
+23 和 24 没有对应的版本：10.0 和 11.0 的日文手册提到了这些级别，但其表中没有任何词带有这些级别。这些表（HRLHLHARES01U005、HRLHLHARES04）与 8.0 的相同，只是 8.0 的文件开头有字节顺序标记。因此这些级别保留的词与 22 相同：没有增加任何词，9.0 至 11.0 的发行说明也没有提到新的保留字。较旧的手册（Object COBOL 4.1、Net Express 3.0 至 4.0、Server Express 1.0、2.0 和 5.0）早于这些级别。因此 `$SET LANGLEVEL"23"` 和 `"24"`（以及 `MF`、`MFLEVEL`）采用 22 的保留字。
 
 Visual COBOL 12.0（2026 年 10 月）没有自己的级别。它的 "Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0"（docs-be.rocketsoftware.com，`visualcobol_rn12_120_pdf`）把 `LANGLEVEL"23"` 归于 10.0，`"24"` 归于 11.0，与手册一致。`MFLEVEL` 改名为 `LANGLEVEL`，以及 `ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` 的值 `"MF"` 改为 `"ROCKET"`，这份说明也都归于 11.0，而不是 12.0。说明没有提到 12.0 的保留字。按 "What's New in Visual COBOL 12.0"（第 22、23、25 页）和 "Significant Changes in Release 12.0"（第 105 页），12.0 对程序的改变是：
 
@@ -104,9 +105,16 @@ Visual COBOL 12.0（2026 年 10 月）没有自己的级别。它的 "Cumulative
 
 因此这里没有 12.0 这个版本：与 10.0 和 11.0 一样，保留字是级别 22 的那些。
 
-Micro Focus 称为上下文相关的词在其他地方是名字，所以不在列表中，尽管到 5.0 为止的表也把它们列在保留字中。少数词后来变成了上下文相关的：6.0 的表移动了 `PARSE`、`ENCODING` 等，2.3 的表移动了 `NAME`。`TRANSACTION` 自 3.0 起已不存在。
+Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026-12-17 核对），源程序中的 `MF"n"` 选择该表中到该级别为止的词（HRCDRHCDIR4E：级别"启用"该级别的保留字）。这些表是：Object COBOL 4.1（级别 10）、Net Express 3.0 和 3.1、Server Express 2.0 和 2.2 SP1（11）以及 Net Express 4.0（12）的 `lrares`；Net Express 5.0、5.1 WrapPack 1 和 Server Express 4.0 SP2（12）的 `lhares01`；Enterprise Developer 2.1，Visual COBOL 和 Enterprise Developer 2.2、2.2 Update 1、Update 2、2.3，以及 3.0 至 11.0 的 HRLHLHARES01U005 和 HRLHLHARES04。每个产品的级别是其表中最高的级别；2.1 至 2.3 则按 2.2 Update 2 的 `MFLEVEL` 页面，它是第一个列出级别 13 至 18 的：16 为 "Visual COBOL R3 or later; Enterprise Developer 2.0"，17 为 2.2 Update 1，18 为 2.2 Update 2（默认 `MF"18"`），所以 2.1 和 2.2 为 16；更早的 2.1、2.2 和 2.2 Update 1 的页面只列出 1 至 12。同一级别中表不同的产品是不同的版本（`MF:NE3.0`、`MF:NE3.1`），有产品的级别代表其中最新的产品：`MF:10` 即 `MF:OC4.1`，`MF:11` 即 `MF:SX2.2`，`MF:12` 即 `MF:NE5.1`，`MF:16` 即 `MF:2.2`，`MF:17` 即 `MF:2.2U1`，`MF:18` 即 `MF:2.3`，`MF:19` 即 `MF:4.0`，`MF:20` 即 `MF:5.0`，`MF:21` 即 `MF:7.0`，`MF:22` 即 `MF:9.0`，`MF:23` 即 `MF:10.0`，`MF:24` 即默认的 `MF:11.0`。级别 1 至 9 取 Object COBOL 4.1 的表，13 至 15 取 2.1 的表，因为找不到它们的产品的表。高于版本级别的级别被拒绝，因为没有手册说明它在那里的作用。各表的差别：
 
-方言不保留、但其他方言用来开始某种语法的词，在源程序把它定义为名字的地方就是名字，此时不再按那种语法解析：数据、文件和索引的名字，以及自 2026-12 起过程部中段落和节的名字，即两个句点之间或 `SECTION` 之前的词。对 Micro Focus 来说，这些词是 `ERASE`、`EXAMINE`、`NOTE`、`SERVICE`、`TRANSFORM` 和 `INITIALISE`（都不在 `MF.txt` 中；`EXAMINE`、`NOTE`、`SERVICE` 和 `TRANSFORM` 只在 `OSVS`、`DOSVS` 或 `VSC2` 下保留）。`DEFAULT` 自级别 11 起保留，而 `INITIALIZE ... TO DEFAULT` 随级别 12 出现：Net Express 4.0 的 `INITIALIZE` 有这个短语，Net Express 3.0 和 3.1（级别 11）、Object COBOL 4.1 和 Server Express 2.0 的没有（`lrpdf9.htm`）。所以在级别 11 以下，`INITIALIZE DEFAULT OF G` 指的是数据项 `DEFAULT`。Pro\*COBOL 在这里不增加词：其 Programmer's Guide（10.1、10.2）的附录 B 列出了它的关键字，其中有 `DEFAULT` 和 `ERASE`，并说它们不能作为变量；但同一本指南把该列表中的 `HOUR` 和 `MINUTE` 用作宿主变量（第 4 章的宿主结构），而 Precompilers 指南 1.8（附录 B）称 Oracle 关键字可以被重新定义。因此不拒绝它们。
+- 级别 11：Net Express 3.0 保留 `FORMAT`（MF7）；表在其他方面相同的 3.1 和 Server Express 2.0、2.2 SP1 不保留。
+- 级别 12：Net Express 4.0 只在 `MF-OO` 下保留面向对象的词（见下），不保留 SQL 类型名、`END-XML`、`EXTERNAL-FORM`、`FUNCTION-POINTER`、`GET`、`IMPLEMENTS`、`NESTED`、`SIGNED` 和屏幕的词（`AUTO`、`BELL` 等），但保留 `FORMAT`；Server Express 4.0 SP2 和 Net Express 5.0 保留除 `FORMAT` 外的所有这些词，两者在 `INTRINSIC` 上不同，只有 Net Express 5.0 和 5.1 WrapPack 1 保留它。
+- 级别 16 至 18：2.1、2.2 和 2.2 Update 1 的表相同；2.2 Update 2 和 2.3 的主表相同，其上下文相关词表用 `ELEMENT`、`NAME` 和 `NONNUMERIC` 代替了 `ATTRIBUTE`，所以 `NAME` 不再保留。它们的级别到 `MF15` 为止，`MF15` 增加了 `OBJECT-REFERENCE`。
+- 级别 19 至 22：3.0、4.0 和 5.0 的表相同，但 Enterprise Developer 3.0 的表没有 `JSON`、`END-JSON`、`ALLOCATE` 和 `FREE`，尽管其页面有这些语句（`JSON GENERATE`、`ALLOCATE`），所以视为不完整。6.0 和 7.0 的表相同；8.0 增加 `POINTER-32`；9.0 只把 `FIXED` 列在上下文相关词中，而 8.0、10.0 和 11.0 自级别 3 起保留它。3.0 起的表把一些词追溯到其产品并未保留它们的级别：3.0 给 `JOINING`、`DISJOINING`、`PREFIXING` 和 `SUFFIXING` 级别 13，`BIT`、`BOOLEAN` 和 `GROUP-USAGE` 14，XML 的词 16，`DATE-AND-TIME` 和 `DAY-AND-TIME` 17，`ATTRIBUTE` 18；所以在 11.0 下 `MF"13"` 保留 `JOINING`，而 `MF:2.3` 从不保留。
+
+表称为上下文相关的词在其他地方是名字，所以不在这些文件中，尽管 2.1 至 5.0 的表也把它们列在保留字中；6.0 起两张表有几个词含义不同地重叠（`BINARY`、`NO-ECHO`），只算第一张。6.0 把 `PARSE`、`ENCODING` 等，以及 Server Express 4.0 SP2、Net Express 5.0 和 5.1、2.1 至 5.0 对所有方言自级别 1 起保留的 SQL 类型名（`BLOB`、`CHAR`、`SQL` 等）移到了上下文相关词中。它的表仍把 `CHAR-VARYING` 给了所有方言，也包括并不保留它的 1974 和 1985 的标准，但它和其他 SQL 类型一样是 SQL 类型（11.0 的 GUID-4F4D6B22：`SQL [TYPE] [IS] CHAR-VARYING(n)`，仅限 OpenESQL），也是 6.0 至 11.0 的上下文表唯一漏掉的一个：所以视为错误，6.0 起 `CHAR-VARYING` 是名字。2.1 的表把 `NCHAR` 写成 "N CHAR"，排在 `NCHAR` 的位置。到 Net Express 4.0 为止，面向对象的词只在指令 `MF-OO`（`MFOO`；"MF-OO sets MF immediately"，默认 NOMF-OO，Object COBOL 4.1 的 cyadir）下保留，在文件中标为 `OO`：Object COBOL 4.1 的表中 16 个，Net Express 3.0、3.1 和 Server Express 2.0、2.2 SP1 的表中 17 个，4.0 的表中 14 个；自 Server Express 4.0 SP2 和 Net Express 5.0 起它们有级别。没有找到 Net Express 5.1 WrapPack 2 至 6.0 SP1、Server Express 5.1 的 WrapPack 和 6.0、Studio Enterprise Edition 6.0、Visual COBOL R1 至 R4 或 Enterprise Developer 2.0 的表（Wayback Machine：`supportline.microfocus.com/documentation/books/` 下的 `nx51ws02` 至 `nx51ws06`、`nx60`、`nx60sp1`、`nx60sp2`、`sx51ws02`、`sx51ws05`、`sx60`、`sx60sp1`、`se60`、`see60`、`studio60`、`vcr1` 至 `vcr3`、`vc20` 至 `vc22`、`ed20`、`ed21`、`mx31` 至 `mx40` 的 `lhares01.htm` 和 `HRLHLHARES01.html` 页面；有 Studio Enterprise Edition 6.0 其他页面的 infocenter `com.microfocus.eclipse.infocenter.studee60ux`；amc：只有 `ED21`、`ED22`、`ED22U1`、`ED22U2` 和 `ED23`，没有 `ED24`、`VC20` 至 `VC22`、`VCR3`、`NX60` 和 `SX60`；2026-12-17）。测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive` 和 `levels_of_micro_focus`。
+
+方言不保留、但其他方言用来开始某种语法的词，在源程序把它定义为名字的地方就是名字，此时不再按那种语法解析：数据、文件和索引的名字，以及自 2026-12 起过程部中段落和节的名字，即两个句点之间或 `SECTION` 之前的词。对 Micro Focus 来说，这些词是 `ERASE`、`EXAMINE`、`NOTE`、`SERVICE`、`TRANSFORM` 和 `INITIALISE`（都不在 `words/mf` 中；`EXAMINE`、`NOTE`、`SERVICE` 和 `TRANSFORM` 只在 `OSVS`、`DOSVS` 或 `VSC2` 下保留）。`DEFAULT` 自级别 11 起保留，而 `INITIALIZE ... TO DEFAULT` 随级别 12 出现：Net Express 4.0 的 `INITIALIZE` 有这个短语，Net Express 3.0 和 3.1（级别 11）、Object COBOL 4.1 和 Server Express 2.0 的没有（`lrpdf9.htm`）。所以在级别 11 以下，`INITIALIZE DEFAULT OF G` 指的是数据项 `DEFAULT`。Pro\*COBOL 在这里不增加词：其 Programmer's Guide（10.1、10.2）的附录 B 列出了它的关键字，其中有 `DEFAULT` 和 `ERASE`，并说它们不能作为变量；但同一本指南把该列表中的 `HOUR` 和 `MINUTE` 用作宿主变量（第 4 章的宿主结构），而 Precompilers 指南 1.8（附录 B）称 Oracle 关键字可以被重新定义。因此不拒绝它们。
 
 这里不知道其保留字的方言（ACUCOBOL-GT、Hitachi）没有这样的名字，因此改为查了它们的 `INITIALIZE`（2026-12）。ACUCOBOL-GT 8.1.3（Reference Manual，INITIALIZE Statement，6-232）有 `WITH FILLER` 和 `REPLACING`，但既没有 `ALL TO VALUE` 也没有 `TO DEFAULT`；extend 9.0 到 10.2 的发行说明对它没有补充。所以这两个短语对 `ACU` 是外来语法，严格模式下那里的 `INITIALIZE DEFAULT OF G` 会得到警告。它仍按短语解析：没有 ACUCOBOL-GT 的保留字表（Book 4 的附录 B，我们没有），`DEFAULT` 不能成为名字。NonStop COBOL（TNS/E 和 TNS/X 的手册 862332-003，2018，INITIALIZE）只有 `REPLACING`，所以 `WITH FILLER`、`ALL TO VALUE` 和 `TO DEFAULT` 对 `TANDEM` 是外来语法；`DEFAULT` 不在 `TANDEM.txt` 中，在源程序把它定义为名字的地方就是名字。Hitachi 方面我们只有 COBOL2002 的扩展规格卷（言語 拡張仕様編，3021-3-605-40/50/60 和 3020-3-D45-Q0）；`INITIALIZE` 的语法在标准规格卷（標準仕様編）中，我们没有。COBOL2002 在这里遵循 ISO 2002，后者三个短语都有，所以保留它们。
 
@@ -121,7 +129,7 @@ Micro Focus 称为上下文相关的词在其他地方是名字，所以不在�
 
 - IBM 的 PDF 中的词表会丢失列，除非用 `pdftotext -table` 提取。
 - Micro Focus 的表把 SQL 类型的名字（`CHAR`、`BLOB` 等）给了所有方言。它们被略去了，因为 NIST 程序中把它们用作名字。
-- 在 Visual COBOL 8.0 的表中，`XML` 带有所有列，也包括 74、OS 和 DVS，尽管它不是任何一个标准的词；它被排除在 `MF-ANS74.txt` 和 `MF-ANS85.txt` 之外，否则它会在每个级别都是保留的，而 `MF.txt` 自 12 起才有它。DVS 没有 74 所有的 `OUTPUT`、`LENGTH`、`TABLE`、`LINAGE-COUNTER` 和通信的词；74 不需要指令（表中写着 "none"），所以这些词在 `DOSVS` 下也仍是保留的。`EVALUATE` 写作 `[EVALUATE]`，这曾使它从 `MF-VSC2.txt` 中缺失。
+- 在 Visual COBOL 8.0 的表中，`XML` 带有所有列，也包括 74、OS 和 DVS，尽管它不是任何一个标准的词；它被排除在 `MF-ANS74.txt` 和 `MF-ANS85.txt` 之外，否则它会在每个级别都是保留的，而 `words/mf` 自 12 起才有它。DVS 没有 74 所有的 `OUTPUT`、`LENGTH`、`TABLE`、`LINAGE-COUNTER` 和通信的词；74 不需要指令（表中写着 "none"），所以这些词在 `DOSVS` 下也仍是保留的。`EVALUATE` 写作 `[EVALUATE]`，这曾使它从 `MF-VSC2.txt` 中缺失。
 - microfocus.com 和 docs.rocketsoftware.com（Visual COBOL 的手册）不希望被程序读取，software.fujitsu.com 会检查机器人。所有这些都可以用浏览器阅读。
 - Fujitsu 词表中各系统的列，只有用 `pdftotext -table` 才在正确的位置。CODASYL 和 ANSI 列中的标记不是 NetCOBOL 的词。
 - GnuCOBOL 的 NEWS 说 3.2 修改了保留字，但没有列出任何一个。gnucobol.sourceforge.io/guides 上有一份 2.2 的 Programmer's Guide，其中的列表可以拿来比较。

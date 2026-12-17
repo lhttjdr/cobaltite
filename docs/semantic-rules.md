@@ -396,17 +396,21 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 54 of them, most from the manuals of Visual
-COBOL 8.0 and with its default directives. Each tells the page where it is. The other 4 are not known, and the file
-says why. Few programs depend on these. They are refused, with the
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 57 of the 60, most from the manuals of Visual
+COBOL 8.0 and with its default directives. Each tells the page where it is. The other 3 are not known, and the file
+says why, as for `display-numbers`, which is known only in part. Each rule, known or not, is pinned by a test:
+the programs of `crates/cobaltite-rules/probe` are executed with these rules and have to give their values, or be
+refused where they are not known, and `every_rule_of_micro_focus_is_tested` in
+`crates/cobaltite-interp/tests/micro_focus_probes.rs` fails for a rule without a probe or a test, with its page or
+what was checked. Few programs depend on these. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
 What is still not known for Micro Focus, after all the manuals here were searched (the Japanese Language References of
-Visual COBOL and Enterprise Developer 3.0 to 11.0; Net Express 3.0, 3.1 and 4.0, and 5.0 up to the intrinsic functions, as
-its statements were not downloaded yet; Server Express 1.0, 2.0 with its Programmer's Guide, File Handling and Error
-Messages, 2.2 SP1, the pages of 4.0 here, and 5.0; Object COBOL 4.1 with its Programmer's Guide, and 4.1.20 for UNIX;
-COBOL for UNIX on HP MPE/iX 5.0. Net Express 6.0, Server Express 6.0, Mainframe Express and Enterprise Developer 2.1
-are still being downloaded):
+Visual COBOL and Enterprise Developer 3.0 to 11.0; Net Express 3.0, 3.1 and 4.0, and 5.0 with
+its statements; Server Express 1.0, 2.0 with its Programmer's Guide, File Handling and Error
+Messages, 2.2 SP1, all of 4.0 SP2 (Language Reference, Programmer's Guide, File Handling, Error Messages and the directives), and 5.0; Object COBOL 4.1 with its Programmer's Guide, and 4.1.20 for UNIX;
+COBOL for UNIX on HP MPE/iX 5.0; the pages here of Net Express 5.1 and 6.0, Server Express 5.1 and 6.0, Enterprise Developer 2.1,
+REUZE Developer 6.0 and Studio Enterprise Edition 6.0 for UNIX. Mainframe Express is not here):
 
 - Whether a program in another one has its own `SORT-RETURN` (`sort.sort-return`). Only `JSON-CODE` and `JSON-STATUS`
   are told to be `GLOBAL` in the outermost program (HRLHLHCLANU020).
@@ -475,7 +479,7 @@ display-numbers = "digits-and-sign"
 display-comp-5 = "as-described"
 ```
 
-With a program compiled with the directive `COMS85`, add `communication = "standard"`.
+Up to level 12 (`syntax = "MF:12"`) the communication module is there without it; for a program of a later level which needs it, add `communication = "standard"`.
 
 `screens = "gnucobol"` is in GC-run: the screen as cobc 3.2 shows it, measured in a terminal with
 [tools/screens](../tools/screens/README.md), see [what is known of it](compatibility.md#the-screen-of-gnucobol). `GC+IBM` and

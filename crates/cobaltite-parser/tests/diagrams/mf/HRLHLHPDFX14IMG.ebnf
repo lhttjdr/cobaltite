@@ -1,0 +1,11 @@
+id: HRLHLHPDFX14IMG
+page: HRLHLHPDFX05 オブジェクト段落
+versions: 5.0-11.0
+place: source
+template: CLASS-ID. C1.
+template: {}
+template: END OBJECT.
+template: END CLASS C1.
+icons: ISO2002 MF | the line of icons of HRLHLHPDFX05
+---
+OBJECT "." [ IMPLEMENTS { interface-name-1 } ... "." ]

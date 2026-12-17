@@ -40,16 +40,19 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | In `cics` | |
 | --- | --- |
 | `transaction`, `terminal`, `task` | for the EIB |
+| `ccsid` | the CCSID of the region, LOCALCCSID, for `FROMCCSID`, `INTOCCSID` and `CCSID` of containers |
 | `aid`, `cursor` | the key which started the task, such as `"ENTER"`, `"CLEAR"`, `"PA1"` or `"PF3"`, and the place of the cursor. Without them those of the first `input` |
 | `commarea` | `value` with its characters; or `values`, `rest` as for a [parameter](input.md#parameters), and `length` if it is shorter than `DFHCOMMAREA` |
 | `date-format` | `YYMMDD`, `DDMMYY` or `MMDDYY`: what `FORMATTIME DATE` gives |
-| `files` | `name`, `key` with `start` (1 is the first byte) and `length`, `record-length`, `records`; `variable = true` for records of several lengths, of which `record-length` is the longest; `relative = true` and no `key` for relative records, whose `records` are numbered from 1, or are `{ rrn = 5, record = "..." }` |
+| `files` | `name`, `key` with `start` (1 is the first byte) and `length`, `record-length`, `records`; `variable = true` for records of several lengths, of which `record-length` is the longest; `relative = true` and no `key` for relative records, whose `records` are numbered from 1, or are `{ rrn = 5, record = "..." }`; `entry-sequenced = true` and no `key` for an entry-sequenced file, and also `extended = true` for one with extended addressing, whose `records` are each `{ rba = 0, record = "..." }` |
 | `ts` | the temporary storage queues: `name` and `items`. These are all which there are; `ts = []` if there are none |
 | `td` | the transient data queues: `name` and `records` |
 | `input` | what each `RECEIVE` gets, in the order of the file: `aid`, `cursor`, and either `text` or `values` for the fields of a map, such as `values = { NAMEI = "BOB" }`, with `map` if it is only for this one |
 | `retrieve` | what each `RETRIEVE` of the first task gets: `data`, `rtransid`, `rtermid`, `queue`. `[]` if there is nothing |
 | `transactions` | the program of each transaction which `START` starts, such as `CU09 = "INQ2"`. Those of `[cics.transactions]` in `cobaltite.toml` and of `--transaction` are added, unless the description has the transaction |
-| `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"` |
+| `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"`. `CWALENG` and `TWALENG` are also the lengths of what `ADDRESS CWA` and `TWA` give |
+| `tctua` | the characters of the TCTUA, for `ADDRESS TCTUA`; without it `TCTUALENG = 0` of `assign` if there is none |
+| `load` | what `LOAD` gives, by the names of the programs: `TABLE1 = "..."` |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -84,18 +87,21 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | --- | --- |
 | The EIB, `DFHCOMMAREA`, `DFHRESP`, `DFHVALUE` | ✔ without the fields which are for APPC, such as `EIBSIG` |
 | `RESP`, `RESP2`, `NOHANDLE`, `HANDLE CONDITION`, `IGNORE CONDITION`, `HANDLE AID`, `PUSH HANDLE`, `POP HANDLE` | ✔ |
-| `ABEND`, `HANDLE ABEND` | ✔ not with `PROGRAM` |
+| `ABEND`, `HANDLE ABEND` | ✔ |
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
-| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA`, `XRBA`, `SET` or `TOKEN` |
-| `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ |
+| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, with `RRN` for relative records, and with `RBA` or `XRBA` for entry-sequenced files, but not `WRITE` to them; `TOKEN` with `READ`, `REWRITE`, `DELETE` and `UNLOCK`, not with `READNEXT` and `READPREV`. `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
+| `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
-| `START`, `RETRIEVE` | ✔ also `START CHANNEL`; the task is executed after this one if `transactions` has its program and it is among the sources |
+| `START`, `RETRIEVE` | ✔ also `START CHANNEL`, not `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
+| `CANCEL` | ✔ `REQID` of `START` |
+| `LOAD`, `RELEASE` | ✔ of `load` of the description, not `ENTRY` |
+| `SPOOLOPEN OUTPUT`, `SPOOLWRITE`, `SPOOLCLOSE` | ✔ not `OUTDESCR`; not `SPOOLOPEN INPUT` and `SPOOLREAD`, which Enterprise Developer does not support either (HRRHCAPIAS1Y, AS28) |
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
-| `ADDRESS` | ✔ `COMMAREA` and `EIB`, not `ACEE`, `CWA`, `TCTUA` and `TWA` |
-| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: not `FROMCCSID`, `FROMCODEPAGE`, `INTOCCSID`, `INTOCODEPAGE`, `CONVERTST`, `CCSID` and `PREPEND` |
-| `CANCEL`, `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
+| `ADDRESS` | ✔ not `ACEE` |
+| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: `FROMCCSID`, `INTOCCSID` and `CCSID`, but not `FROMCODEPAGE`, `INTOCODEPAGE`, `CONVERTST` and `PREPEND` |
+| `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
 
 Commands and options which are not supported are refused by name before anything is executed. Translating to Java
 refuses `EXEC CICS`.
@@ -110,29 +116,71 @@ refuses `EXEC CICS`.
 - A condition which is not handled ends the task with its abend, such as `AEIM` for `NOTFND`. This and `ABEND` go to
   `HANDLE ABEND LABEL` of the program, or of those which started it with `LINK`. Errors of COBOL itself, such as a number which
   is not one, end the program as without CICS and do not go there.
-- `DELAY` does not wait: the described time goes on.
+- `HANDLE ABEND PROGRAM` runs the program, which has to be among the sources, at the level of the program which issued
+  it, with its COMMAREA and channel, as "How it works: Abend exit code" (dfht2c00140) and "Creating a program-level abend
+  program or routine" (dfhp3mh) of CICS have it. The exit is deactivated before the program runs, so an abend in it goes to
+  an exit of a level above. Its `RETURN` goes to the level above, after the `LINK`; at the top level it ends the task normally.
+- `DELAY` does not wait: the described time goes on. With `TIME` or `UNTIL` it goes on to that time, as "Expiration
+  times" of the programming guide (dfhp3mq) has it: the time is one after the midnight before now, but one within
+  the six hours before now, even before that midnight, has expired, and `DELAY` raises `EXPIRED`, which is ignored
+  unless the program handles it; an earlier time is that of the next day. A time just six hours before now is refused,
+  as the page only says "within the previous six hours".
 - A task which `START` starts is executed when the current one has ended, if `transactions` says which program the
   transaction has and that program is among the sources. Otherwise it is only written, as `RETURN TRANSID` always is.
   There is one task at a time. The next one is the one which is due first by `INTERVAL`, `AFTER`, `TIME` or `AT`, and
   of those which are due at the same time, the one which was started first. The API reference leaves it to CICS when
   and in which order such tasks are executed: this order is Cobaltite's own. The described time goes on to when the
-  task is due. `TIME` and `AT` before the time of now are refused, as the API reference does not say clearly when the
-  task starts then.
+  task is due. `TIME` and `AT` are taken as for `DELAY`: a time which has expired starts the task at once.
 - Each task has its own EIB, with `EIBTRNID` and `EIBTRMID` of `START`; its `EIBTASKN`, `EIBAID` and `EIBCPOSN` are
   not known. Its `RETRIEVE` gets what `START` gave once, and then `ENDDATA`; `ASSIGN STARTCODE` gives `S`, or `SD` after
   `FROM`. It gets a copy of the channel as it was at `START`, and then `RETRIEVE` and `ASSIGN STARTCODE` are refused.
   With `TERMID` its `RECEIVE` gets the next `input`; without it `SEND` and `RECEIVE` are refused. `SYNCPOINT ROLLBACK`
   drops what `START PROTECT` started before it. The end of a task is a sync point. An abend which is not handled ends
   the run, and with it the tasks which were still to come.
+- `CANCEL REQID` drops a task which `START` started, as if there was no `START`; one which was only written is cancelled
+  by writing `CANCEL` too. `NOTFND` if no `START` has the `REQID` any more. It is refused without `REQID`, which is for
+  `POST`; for a `START PROTECT` which is not committed yet, as the API reference only says that `CANCEL` cancels it once
+  it is; and if more than one `START` has the `REQID`, which the API reference says should be unique.
+- `LOAD` gives a copy of what `load` of the description has for the program, and the next `LOAD` of it in the task
+  the same copy. Without `HOLD` it is released when the task ends, and with `HOLD` the next task gets it as it was
+  then. `RELEASE` of what is not loaded is `INVREQ` with `RESP2` 6, and of the program itself 5. `LOAD` of a program
+  among the sources is refused, as what its load module has is not known, and so is `ENTRY`, whose first bit depends
+  on the `AMODE` of what is loaded.
+- `SET` of `READQ TS` and `READQ TD` gives storage of CICS with the data. That of `READQ TS` is gone at
+  the next `READQ TS` ("valid until the next READQ TS command"), and that of `READQ TD` at the next command for a
+  transient data queue ("retained until another transient data command is executed"), so that a program which uses it
+  then fails. `LENGTH` gets the length; it is needed with `READQ TS`, and refused with `READQ TD`, for which the API
+  reference only tells what `LENGTH` is with `INTO`. `RETRIEVE SET` is refused, as nothing says until when what it
+  addresses stays valid: not the page "RETRIEVE" of the API reference of CICS TS 3.1, 3.2, 4.1, 4.2, 5.2, 5.5, 5.6
+  and 6.x, which only say when the data of `START` is released, nor the programming guide of 3.2, 4.1, 4.2 and 5.2
+  (the PDFs SC34-6434, 6818, 6819, 7022, 7023, 7158, 7159, 7266 and 7267 of publibfp.dhe.ibm.com). Searched the web
+  with `"RETRIEVE" "SET" CICS pointer "valid until"`, `"The minimum life of a SET buffer" CICS Transaction Server`
+  and `"EXEC CICS RETRIEVE" SET pointer storage freed released "end of task" OR "syncpoint"`, among others: the
+  INTO and SET page of TXSeries 9.1 says that "the minimum life of a SET buffer varies from command to command and is
+  documented with each command", and it is not for `RETRIEVE`.
+- `SET` of `READ` is gone at the next `READ` of the file, and after `REWRITE`, `DELETE` or `UNLOCK` of it, or after
+  `SYNCPOINT` with `UPDATE` ("valid until the next READ command for the same file or until completion of a corresponding
+  REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in the case of READ UPDATE SET"); that of `READNEXT` and `READPREV`
+  at the next of these with `SET` in the browse, and after `ENDBR` or `SYNCPOINT`. `LENGTH` gets the length, and is not
+  needed.
 - A program can use its current channel, which it was started with, the channels which its link level made, and
   `DFHTRANSACTION`. Those of a link level are gone after it. `LINK` passes the channel itself, so that the program
   which called it sees what was changed in it; `RETURN TRANSID` and `START` write its containers below the command.
-  Data is never converted, as there is one code page. `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is
+  A container of characters has the CCSID of its first `PUT`, `FROMCCSID` or "the CCSID of the region", and `GET` gives it in
+  `INTOCCSID` or that of the region (PUT CONTAINER dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel). Which
+  CCSIDs CICS converts between are those of "the z/OS conversion services" (dfhp3_dcprep), which the description does not
+  have, so data which would be converted is refused, and so are code pages, whose CCSIDs it does not have either. `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is
   room for is refused, as the API reference does not say whether that is `LENGERR`.
 - What `GETMAIN` gives stays until `FREEMAIN` or the end of the task, also after the program which got it. Its length is
   rounded up to a multiple of 16, as by CICS. Without `INITIMG` it has zeros; CICS does not say what it has. `GETMAIN`
   for which there might not be room is refused, as the limits of the storage of CICS are not known, and so is
   `FREEMAIN` of storage which was given back already.
+- `ADDRESS CWA` gives `CWALENG` bytes of `assign`, which are zeros at first ("initially set to binary zeros", `WRKAREA` of
+  the system initialization parameters) and are kept from one task to the next, as the CWA is there as long as CICS is.
+  `ADDRESS TWA` gives `TWALENG` bytes, which are zeros for each task ("initialized to binary zeroes", "Transaction work
+  area (TWA)"). `ADDRESS TCTUA` gives `tctua` of the description, as no page of CICS says what the TCTUA has at first; a
+  task which `START` started without `TERMID` has none, and with `TERMID` it is refused, as the description only has
+  that of the first task. A length of 0 gives "the null value, X'FF000000'" of the API reference.
 - `RESP2` is what the API reference has for the condition.
 - Bytes are in ASCII or UTF-8 as for the rest of a program, not in EBCDIC. So files are in this order, and the keys of
   `DFHAID` are the same characters as on a 3270, but other bytes. `PF22` and `CLRPARTN` have none in ASCII.
@@ -160,13 +208,40 @@ What this means for the commands of Cobaltite:
 - `ASSIGN ABDUMP` and `ABPROGRAM` give `x"00"`, and `USERNAME` spaces, in Enterprise Developer. Here they come from
   `assign` of the description, as for the other options of `ASSIGN`; a description for such a program should have these
   values.
+- `READ` with `TOKEN` reads for update, as "If you specify TOKEN it implies update" (READ, dfhp4_read), and a task can hold
+  several records of a file so. `REWRITE`, `DELETE` and `UNLOCK` with that `TOKEN` are for its record; one which is not in use
+  is `INVREQ` 47, and without `TOKEN` they are for the `READ UPDATE` without one (REWRITE dfhp4_rewrite, DELETE dfhp4_delete,
+  UNLOCK dfhp4_unlock). The pages only say that the value is unique; here it counts from 1. Refused: `READ UPDATE` of a record
+  which the task has read for update already, `TOKEN` of a record of another file, and `DELETE` with both `TOKEN` and `RIDFLD`,
+  of which the pages say nothing, and which Enterprise Developer only checks the syntax of (HRRHCAPIAD0F); and `UPDATE` and
+  `TOKEN` of `READNEXT` and `READPREV`, which the API reference (dfhp4_readnext) has for files accessed in RLS mode only.
+- The records of an entry-sequenced file are by their addresses, which the description has, as no page of CICS tells how they
+  are counted: "each record is identified by its relative byte address (RBA)", "After a record has been stored in an ESDS, its
+  RBA remains constant" (dfhp3mk). So `WRITE` to one is refused, as the new record would need one; Enterprise Developer fully
+  supports it (HRRHCAPIAW0X). RIDFLD needs `RBA`, or `XRBA` for an extended one (dfhp3a8); `XRBA` for another file is `INVREQ`
+  59 and `DELETE` is `INVREQ` 21 (READ dfhp4_read, DELETE dfhp4_delete). A browse starts at the first address from RIDFLD on
+  without `EQUAL`, as with relative records. Refused: `RBA` of a key-sequenced file, whose addresses "can change during the
+  transaction" (dfhp3a8) and are not in the description; `RBA` of an extended file, which "CICS treats ... as being the top half
+  of 8-byte XRBAs" (dfhp3_esds_upgrade); `GTEQ` of `READ` with `RBA`, which the API reference has for key-sequenced files; and
+  `REWRITE` with another length, as "You cannot ... alter their lengths" (dfhp3mk) does not tell the condition.
+- What `SPOOLCLOSE` keeps goes to the standard output, after the command: "In all other cases, the default disposition is
+  KEEP" (SPOOLCLOSE, dfhp4_spoolclose). The pages say that the token is "CICS-allocated" and has 8 characters, not what it holds;
+  here it counts. Refused: a report which is open at `SYNCPOINT`, `RETURN` or the end of the task, as SPOOLOPEN OUTPUT
+  (dfhp4_spoolopenoutput) says CICS deletes it then and SPOOLCLOSE that it keeps it; a second open report, as the pages do not
+  say whether that is `SPOLBUSY`; and a `CLASS` other than a letter or a digit, as they do not say which are valid. The
+  values of EIBFN are those of Appendix A of the Application Programming Reference of CICS TS for OS/390 (SC33-1688-02).
+- `SYSID` of the commands for files, queues, `LINK`, `START` and `CANCEL` has to name the local system, which `SYSID` in
+  `cics.assign` gives, as `ASSIGN SYSID` does. Then the command is for this system: "in which case the resource to be accessed
+  is assumed to be on the local system" (ASSIGN, dfhp4_assign), "unless the SYSID option names the local system" (function
+  shipping, dfht124), and of `LINK`, "CICS ignores the name" (dfhp4_link). Another system is refused, as nothing describes it;
+  `cics.conditions` can have `SYSIDERR` for such a command.
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
-- Enterprise Developer supports many options which are refused here, such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
-  `TOKEN`, `SET`, `TIME` and `UNTIL` of `DELAY`, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
-  conversion of containers, `ADDRESS ACEE`, `CWA`, `TCTUA` and `TWA`, and the options of `ASSIGN` for the screen; and
-  commands such as `CANCEL`, `LOAD`, `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
-  which the pages say are supported, 48 forms are executed here. [todo.md](todo.md) has this.
+- Enterprise Developer supports many options which are refused here, such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
+  `TOKEN` of `READNEXT` and `READPREV`, `ACCUM` and `PAGING` of `SEND MAP`, the
+  conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
+  commands such as `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
+  which the pages say are supported, 54 forms are executed here. [todo.md](todo.md) has this.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
 

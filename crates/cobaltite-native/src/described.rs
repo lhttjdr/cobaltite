@@ -236,7 +236,21 @@ impl Ctx {
     /// Makes what the first program is called with, as the description tells: as
     /// `main_parameters` of the interpreter.
     fn make_parameters(&mut self) {
-        let Some(description) = self.described.as_ref().map(|d| d.description.clone()) else { return };
+        let description = self.described.as_ref().map(|d| d.description.clone());
+        // See `Program::command_line_linkage` in cobaltite-ir.
+        if self.meta.programs[0].command_line_linkage {
+            let p = &self.meta.programs[0];
+            let elsewhere = p.cics.is_some() || description.as_ref().is_some_and(|d| d.ims.is_some());
+            let by_value = |i: usize| p.by_value.get(i).copied().unwrap_or(false);
+            let made = given::gets_command_line(description.as_ref(), elsewhere, &p.name, &p.parameters, &by_value)
+                .and_then(|gets| gets.then(|| given::command_line_parameter(&p.name, &self.changed.line(&self.arguments))).transpose());
+            match made {
+                Ok(parm) => self.parameters = parm.into_iter().collect(),
+                Err(text) => self.not_given(&text),
+            }
+            return;
+        }
+        let Some(description) = description else { return };
         if self.meta.programs[0].cics.is_some() {
             match self.start_task(&description) {
                 Ok(all) => self.parameters = all,

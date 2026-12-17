@@ -12,6 +12,7 @@ mod channels;
 mod commands;
 mod control;
 pub mod eib;
+mod spool;
 mod storage;
 mod store;
 mod tasks;
@@ -20,7 +21,8 @@ mod time;
 
 pub use channels::{Channels, Container, Containers, Passed};
 pub use commands::{by_default, Commands, IGNORED};
-pub use control::{Control, Handle, Handles, Handling, Label, Raise, ANY_KEY};
+pub use control::{Control, Exit, Handle, Handles, Handling, Label, Raise, ANY_KEY};
+pub use spool::Spools;
 pub use storage::Storage;
 pub use store::{Store, Stores};
 pub use tasks::{Started, Starts, Task, Tasks};
@@ -54,6 +56,8 @@ pub struct State {
     /// The fields of the EIB which are not known.
     pub unknown: Vec<&'static str>,
     pub starts: Starts,
+    pub areas: storage::Areas,
+    pub spool: spool::Spool,
 }
 
 impl State {
@@ -145,7 +149,7 @@ pub type Item<E> = <<E as Executes>::Parts as Parts>::Target;
 pub trait Executes {
     type Parts: Parts;
     /// Where bytes start in the storage of the run.
-    type At: Copy + Ord + Add<usize, Output = Self::At>;
+    type At: Copy + Ord + Add<usize, Output = Self::At> + From<usize> + Into<usize>;
 
     // -- what it has to give ---------------------------------------------------
 

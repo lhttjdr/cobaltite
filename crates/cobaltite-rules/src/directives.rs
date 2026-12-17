@@ -244,6 +244,8 @@ mod tests {
         assert_eq!(without.outside, ["NOCOBOLDIR", "TRUNC"]);
     }
 
+    /// `-C` of `cob` with its text in single quotes, in double quotes or without (HRCDRHCDIR13, 4C, 50
+    /// and BT of Visual COBOL 11.0, GUID-5A026D58 of 8.0); `-C` joined to its text is in no manual.
     #[test]
     fn options_of_cob() {
         assert_eq!(directives_of_cob("cob -C 'addsyn \"low\" == \"lowlight\"' a.cbl"), ["addsyn \"low\" == \"lowlight\""]);

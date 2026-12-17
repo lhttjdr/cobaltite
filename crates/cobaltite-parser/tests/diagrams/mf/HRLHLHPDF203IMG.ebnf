@@ -1,0 +1,33 @@
+id: HRLHLHPDF203IMG
+page: HRLHLHPDF204 実行用計算機段落
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: {}
+template: SPECIAL-NAMES. ALPHABET ALPHA1 IS STANDARD-1.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: the icons ANS85 and OSVS are at both brackets, the outer and the inner: leaving either out is what they have.
+known: OBJECT-COMPUTER . COMPUTER1 . | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+known: OBJECT-COMPUTER . COMPUTER1 MEMORY 2 WORDS . | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+known: OBJECT-COMPUTER . COMPUTER1 MEMORY SIZE 2 WORDS . | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+known: OBJECT-COMPUTER . COMPUTER1 MEMORY 2 CHARACTERS . | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+known: OBJECT-COMPUTER . COMPUTER1 MEMORY 2 MODULES . | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+known: OBJECT-COMPUTER . COMPUTER1 SEQUENCE ALPHA1 . | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+known: OBJECT-COMPUTER . COMPUTER1 PROGRAM SEQUENCE ALPHA1 . | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+known: OBJECT-COMPUTER . COMPUTER1 COLLATING SEQUENCE ALPHA1 . | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+known: OBJECT-COMPUTER . COMPUTER1 SEQUENCE IS ALPHA1 . | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+known: OBJECT-COMPUTER . COMPUTER1 SEGMENT-LIMIT 10 . | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+known: OBJECT-COMPUTER . COMPUTER1 SEGMENT-LIMIT IS 10 . | FLAG"ANS74" not flagged | FLAG"ANS74" reports the word ALPHABET of the template, which only ANS85 has (GUID-E680C92B boxes it ANS85); the template needs an alphabet for alphabet-name
+---
+<omit ANS85 OSVS: [ OBJECT-COMPUTER "."
+  <omit ANS85 OSVS: [ object-computer-name
+    [ MEMORY [ SIZE ] integer { WORDS | CHARACTERS | MODULES } ]
+    [ [ PROGRAM ] [ COLLATING ] SEQUENCE [ IS ] alphabet-name ]
+    [ SEGMENT-LIMIT [ IS ] segment-number ] "." ]> ]>

@@ -37,16 +37,19 @@ aid = "PF3"
 | `cics` の中 | |
 | --- | --- |
 | `transaction`、`terminal`、`task` | EIB 用 |
+| `ccsid` | リージョンの CCSID（LOCALCCSID）。コンテナの `FROMCCSID`、`INTOCCSID`、`CCSID` に使います |
 | `aid`、`cursor` | タスクを開始させたキー（`"ENTER"`、`"CLEAR"`、`"PA1"`、`"PF3"` など）と、カーソルの位置。なければ最初の `input` のもの |
 | `commarea` | その文字を書いた `value`。または [パラメータ](input.md#パラメータ)と同じく `values`、`rest`、そして `DFHCOMMAREA` より短い場合は `length` |
 | `date-format` | `YYMMDD`、`DDMMYY`、`MMDDYY`：`FORMATTIME DATE` が返すもの |
-| `files` | `name`、`start`（1 が最初のバイト）と `length` を持つ `key`、`record-length`、`records`。複数の長さのレコードには `variable = true` で、そのとき `record-length` は最長のものです。相対レコードには `relative = true` で `key` はなく、`records` は 1 から番号が付くか、`{ rrn = 5, record = "..." }` です |
+| `files` | `name`、`start`（1 が最初のバイト）と `length` を持つ `key`、`record-length`、`records`。複数の長さのレコードには `variable = true` で、そのとき `record-length` は最長のものです。相対レコードには `relative = true` で `key` はなく、`records` は 1 から番号が付くか、`{ rrn = 5, record = "..." }` です。入力順ファイルには `entry-sequenced = true` で `key` はなく、拡張アドレッシングのものにはさらに `extended = true` で、`records` はどれも `{ rba = 0, record = "..." }` です |
 | `ts` | 一時記憶域キュー：`name` と `items`。存在するのはこれですべてです。一つもなければ `ts = []` |
 | `td` | 一時データキュー：`name` と `records` |
 | `input` | 各 `RECEIVE` が受け取るもの。ファイル中の順です：`aid`、`cursor`、そして `text` か、マップのフィールドに対する `values`（`values = { NAMEI = "BOB" }` など）のどちらか。特定のマップだけのものなら `map` も |
 | `retrieve` | 最初のタスクの各 `RETRIEVE` が受け取るもの：`data`、`rtransid`、`rtermid`、`queue`。何もなければ `[]` |
 | `transactions` | `START` が開始する各トランザクションのプログラム。たとえば `CU09 = "INQ2"`。`cobaltite.toml` の `[cics.transactions]` と `--transaction` のものも加わりますが、記述にあるトランザクションはそちらが優先されます |
-| `assign` | `ASSIGN` が返すもの。そのオプションごとに書きます：`APPLID = "PROD"` |
+| `assign` | `ASSIGN` が返すもの。そのオプションごとに書きます：`APPLID = "PROD"`。`CWALENG` と `TWALENG` は `ADDRESS CWA` と `TWA` が返す領域の長さでもあります |
+| `tctua` | `ADDRESS TCTUA` のための TCTUA の文字。TCTUA がなければこれを書かず、`assign` に `TCTUALENG = 0` を書きます |
+| `load` | `LOAD` が返すもの。プログラムの名前ごとに書きます：`TABLE1 = "..."` |
 | `conditions` | 条件で終わるコマンド。後述を参照してください |
 
 ファイルとキューは、プログラムがそれを変更した後で `SYNCPOINT ROLLBACK` を使う場合、`recoverable = true` か `false` も必要です。
@@ -78,18 +81,21 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | --- | --- |
 | EIB、`DFHCOMMAREA`、`DFHRESP`、`DFHVALUE` | ✔ `EIBSIG` など APPC 用のフィールドを除きます |
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
-| `ABEND`、`HANDLE ABEND` | ✔ `PROGRAM` 付きは除きます |
+| `ABEND`、`HANDLE ABEND` | ✔ |
 | `LINK`、`XCTL`、`RETURN` | ✔ `COMMAREA` または `CHANNEL` 付き（両方は不可）。ほかのシステムへのものは除きます |
-| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、および `RRN` で相対レコードのファイルに対して。入力順ファイル、`RBA`、`XRBA`、`SET`、`TOKEN` は除きます |
-| `TS` と `TD` に対する `READQ`、`WRITEQ`、`DELETEQ` | ✔ |
+| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、`RRN` で相対レコードのファイル、`RBA` または `XRBA` で入力順ファイルに対して。ただし入力順ファイルへの `WRITE` は除きます。`TOKEN` は `READ`、`REWRITE`、`DELETE`、`UNLOCK` で使え、`READNEXT` と `READPREV` では使えません。`DATASET` は `FILE` です：「supported by the translator as a synonym for FILE」（システムプログラミングリファレンスの SET FILE） |
+| `TS` と `TD` に対する `READQ`、`WRITEQ`、`DELETEQ` | ✔ `READQ` の `SET` も |
 | `SEND` と `RECEIVE`。`TEXT`、`MAP`、`CONTROL` も | ✔ マップが画面上でどう見えるかは分かりません。マップの `ACCUM` は除きます |
-| `START`、`RETRIEVE` | ✔ `START CHANNEL` も。`transactions` にそのプログラムがあり、それがソースの中にあれば、タスクはこのタスクの後に実行されます |
+| `START`、`RETRIEVE` | ✔ `START CHANNEL` も。`RETRIEVE SET` は除きます。`transactions` にそのプログラムがあり、それがソースの中にあれば、タスクはこのタスクの後に実行されます |
 | `ASKTIME`、`FORMATTIME`、`DELAY` | ✔ `DATESTRING` と `DAYCOUNT` は除きます |
+| `CANCEL` | ✔ `START` の `REQID` |
+| `LOAD`、`RELEASE` | ✔ 記述の `load` のもの；`ENTRY` は除きます |
+| `SPOOLOPEN OUTPUT`、`SPOOLWRITE`、`SPOOLCLOSE` | ✔ `OUTDESCR` は除きます。`SPOOLOPEN INPUT` と `SPOOLREAD` も除きます。Enterprise Developer もそれらをサポートしていません（HRRHCAPIAS1Y、AS28） |
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
-| `ADDRESS` | ✔ `COMMAREA` と `EIB`；`ACEE`、`CWA`、`TCTUA`、`TWA` は除きます |
-| チャネルの `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 変換なし：`FROMCCSID`、`FROMCODEPAGE`、`INTOCCSID`、`INTOCODEPAGE`、`CONVERTST`、`CCSID`、`PREPEND` は除きます |
-| `CANCEL`、`DELETE CHANNEL`、コンテナのブラウズ、BTS のコンテナ、その他すべて | ✘ |
+| `ADDRESS` | ✔ `ACEE` は除きます |
+| チャネルの `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 変換なし：`FROMCCSID`、`INTOCCSID`、`CCSID` は使えます。`FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST`、`PREPEND` は除きます |
+| `DELETE CHANNEL`、コンテナのブラウズ、BTS のコンテナ、その他すべて | ✘ |
 
 サポートしないコマンドとオプションは、何かを実行する前に、その名前を挙げて拒否します（エラーにします）。Java への変換は `EXEC CICS` を拒否します。
 
@@ -99,11 +105,17 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - `LINK` と `XCTL` はそれぞれ、新しい記憶域を持つプログラムを得ます。`CALL` が開始させるプログラムは、CICS なしの場合と同じく記憶域を保持します。そのプログラムも `EXEC CICS` を持つ場合、トランスレータがそれを必要とするので、最初に `DFHEIBLK` と `DFHCOMMAREA` を伴って呼び出さなければなりません。
 - プログラムが処理する条件は、`CBLPSHPOP(ON)` の場合と同じく、それが呼び出すプログラムには及びません。含まれるプログラムが、それを囲むプログラムだけが処理する条件を持つ場合は拒否します。
 - 処理されない条件は、そのアベンドでタスクを終了させます。たとえば `NOTFND` では `AEIM` です。これと `ABEND` は、そのプログラムの、またはそれを `LINK` で開始させたプログラムの `HANDLE ABEND LABEL` に行きます。COBOL 自体のエラー（数値でない数値など）は、CICS なしの場合と同じくプログラムを終了させ、そこには行きません。
-- `DELAY` は待ちません：記述された時刻が進みます。
-- `START` が開始するタスクは、`transactions` がそのトランザクションのプログラムを示し、そのプログラムがソースの中にあれば、現在のタスクが終わった後に実行されます。そうでなければ、`RETURN TRANSID` と同じく書き出されるだけです。一度に実行されるタスクは一つです。次のタスクは、`INTERVAL`、`AFTER`、`TIME`、`AT` で最も早く期限が来るもので、同時に期限が来るものの中では最初に開始されたものです。そのようなタスクをいつどの順で実行するかは API リファレンスが CICS に任せており、この順序は Cobaltite 独自の選択です。記述された時刻は、そのタスクの期限まで進みます。現在時刻より前の `TIME` と `AT` は、その場合いつタスクが開始されるかを API リファレンスが明確に示していないため拒否されます。
+- `HANDLE ABEND PROGRAM` は、そのプログラム（ソースの中にある必要があります）を、それを発行したプログラムのレベルで、そのレベルの COMMAREA とチャネルで実行します。CICS の「How it works: Abend exit code」（dfht2c00140）と「Creating a program-level abend program or routine」（dfhp3mh）のとおりです。出口はプログラムが動く前に非活動化されるので、その中のアベンドは上のレベルの出口に行きます。その `RETURN` は上のレベルの `LINK` の後に戻り、最上位のレベルではタスクを正常に終了させます。
+- `DELAY` は待ちません：記述された時刻が進みます。`TIME` または `UNTIL` があれば、プログラミングガイドの「Expiration times」（dfhp3mq）のとおり、その時刻まで進みます。その時刻は現在時刻の前の午前 0 時より後のものですが、現在時刻の前 6 時間以内（その午前 0 時より前でも）であれば期限切れで、`DELAY` は `EXPIRED` を起こし、プログラムが処理しなければ無視されます。それより前の時刻は翌日のものです。ちょうど 6 時間前の時刻は、ページが「within the previous six hours」としか述べていないため拒否されます。
+- `START` が開始するタスクは、`transactions` がそのトランザクションのプログラムを示し、そのプログラムがソースの中にあれば、現在のタスクが終わった後に実行されます。そうでなければ、`RETURN TRANSID` と同じく書き出されるだけです。一度に実行されるタスクは一つです。次のタスクは、`INTERVAL`、`AFTER`、`TIME`、`AT` で最も早く期限が来るもので、同時に期限が来るものの中では最初に開始されたものです。そのようなタスクをいつどの順で実行するかは API リファレンスが CICS に任せており、この順序は Cobaltite 独自の選択です。記述された時刻は、そのタスクの期限まで進みます。`TIME` と `AT` は `DELAY` と同じく扱われ、期限切れの時刻ではタスクはすぐに開始されます。
 - 各タスクは自分の EIB を持ち、`EIBTRNID` と `EIBTRMID` は `START` のものです。`EIBTASKN`、`EIBAID`、`EIBCPOSN` はわかりません。その `RETRIEVE` は `START` が渡したものを一度受け取り、その後は `ENDDATA` です。`ASSIGN STARTCODE` は `S`、`FROM` があれば `SD` です。タスクは `START` 時点のチャネルのコピーを受け取り、その場合 `RETRIEVE` と `ASSIGN STARTCODE` は拒否されます。`TERMID` があればその `RECEIVE` は次の `input` を受け取り、なければ `SEND` と `RECEIVE` は拒否されます。`SYNCPOINT ROLLBACK` は、それより前に `START PROTECT` が開始したものを取り消します。タスクの終了は同期点です。処理されないアベンドは実行全体を終わらせ、まだ残っていたタスクも実行されません。
-- プログラムが使えるのは、開始時に渡された現在のチャネル、自分のリンクレベルが作ったチャネル、`DFHTRANSACTION` です。リンクレベルが作ったチャネルはその終了とともになくなります。`LINK` はチャネルそのものを渡すので、呼び出したプログラムはその変更を見ます。`RETURN TRANSID` と `START` はコマンドの下にそのコンテナを書きます。コードページは一つなのでデータは変換されません。入る以上のデータを残す `BYTEOFFSET` 付きの `GET CONTAINER` は、API リファレンスが `LENGERR` かどうかを示していないため拒否されます。
+- `CANCEL REQID` は、`START` が開始したタスクを、その `START` がなかったかのように取り除きます。書き出されただけの `START` は、`CANCEL` も書き出すことで取り消されます。その `REQID` を持つ `START` がもうなければ `NOTFND` です。次の場合は拒否されます：`REQID` がない場合（それは `POST` のためのものです）、まだコミットされていない `START PROTECT` の場合（API リファレンスはコミット後に `CANCEL` が取り消すとしか述べていません）、同じ `REQID` を持つ `START` が複数ある場合（API リファレンスは一意であるべきとしています）。
+- `LOAD` は、記述の `load` がそのプログラムについて持つもののコピーを返し、タスクの中での次の `LOAD` は同じコピーを返します。`HOLD` がなければタスクの終了時に解放され、`HOLD` があれば次のタスクはそのときの状態のものを受け取ります。ロードされていないものの `RELEASE` は `INVREQ` で `RESP2` は 6、プログラム自身では 5 です。ソースの中のプログラムの `LOAD` は、そのロードモジュールの内容がわからないため拒否され、`ENTRY` も、その最初のビットがロードされるものの `AMODE` によるため拒否されます。
+- `READQ TS` と `READQ TD` の `SET` は、データを入れた CICS の記憶域を返します。`READQ TS` のものは次の `READQ TS` でなくなり（「valid until the next READQ TS command」）、`READQ TD` のものは一時データキューに対する次のコマンドでなくなります（「retained until another transient data command is executed」）。そのあとでそれを使うプログラムは失敗します。`LENGTH` は長さを受け取ります。`READQ TS` では必要で、`READQ TD` では拒否されます。API リファレンスが `INTO` の場合の `LENGTH` しか示していないためです。`RETRIEVE SET` は、それが指す記憶域がいつまで有効かを述べるものがないため拒否されます。CICS TS 3.1、3.2、4.1、4.2、5.2、5.5、5.6、6.x の API リファレンスの「RETRIEVE」のページは `START` のデータがいつ解放されるかしか述べておらず、3.2、4.1、4.2、5.2 のプログラミングガイド（publibfp.dhe.ibm.com の PDF SC34-6434、6818、6819、7022、7023、7158、7159、7266、7267）にもありません。Web 検索には `"RETRIEVE" "SET" CICS pointer "valid until"`、`"The minimum life of a SET buffer" CICS Transaction Server`、`"EXEC CICS RETRIEVE" SET pointer storage freed released "end of task" OR "syncpoint"` などを使いました。TXSeries 9.1 の INTO and SET のページは「the minimum life of a SET buffer varies from command to command and is documented with each command」としていますが、`RETRIEVE` には書かれていません。
+- `READ` の `SET` は、そのファイルの次の `READ` でなくなり、その `REWRITE`、`DELETE`、`UNLOCK` の後、`UPDATE` があれば `SYNCPOINT` の後にもなくなります（「valid until the next READ command for the same file or until completion of a corresponding REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in the case of READ UPDATE SET」）。`READNEXT` と `READPREV` のものは、そのブラウズで `SET` を持つ次のこれらのコマンドでなくなり、`ENDBR` や `SYNCPOINT` の後にもなくなります。`LENGTH` は長さを受け取り、必要ではありません。
+- プログラムが使えるのは、開始時に渡された現在のチャネル、自分のリンクレベルが作ったチャネル、`DFHTRANSACTION` です。リンクレベルが作ったチャネルはその終了とともになくなります。`LINK` はチャネルそのものを渡すので、呼び出したプログラムはその変更を見ます。`RETURN TRANSID` と `START` はコマンドの下にそのコンテナを書きます。文字のコンテナの CCSID は、最初の `PUT` の `FROMCCSID` か「the CCSID of the region」で、`GET` は `INTOCCSID` かリージョンの CCSID でデータを返します（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。CICS がどの CCSID の間で変換するかは「the z/OS conversion services」（dfhp3_dcprep）によりますが、それは記述にないので、変換が必要なデータは拒否されます。コードページも、その CCSID が記述にないので拒否されます。入る以上のデータを残す `BYTEOFFSET` 付きの `GET CONTAINER` は、API リファレンスが `LENGERR` かどうかを示していないため拒否されます。
 - `GETMAIN` が与えた記憶域は、`FREEMAIN` またはタスクの終了まで、取得したプログラムの後も残ります。長さは CICS と同じく 16 の倍数に切り上げられます。`INITIMG` がなければゼロが入ります（CICS は内容を定めていません）。記憶域の上限は分からないため、領域が足りないかもしれない `GETMAIN` は拒否され、すでに返された記憶域の `FREEMAIN` も拒否されます。
+- `ADDRESS CWA` は `assign` の `CWALENG` バイトを返します。最初はゼロで（システム初期設定パラメータ `WRKAREA`：「initially set to binary zeros」）、CWA は CICS がある限り存在するので、タスクから次のタスクへ保たれます。`ADDRESS TWA` は `TWALENG` バイトを返し、タスクごとに最初はゼロです（「Transaction work area (TWA)」：「initialized to binary zeroes」）。`ADDRESS TCTUA` は記述の `tctua` を返します。TCTUA に最初に何が入っているかを述べる CICS のページがないためです。`TERMID` なしに `START` が開始したタスクには TCTUA がなく、`TERMID` があれば拒否されます。記述には最初のタスクの TCTUA しかないためです。長さが 0 なら API リファレンスの「the null value, X'FF000000'」を返します。
 - `RESP2` は、その条件について API リファレンスにあるものです。
 - バイトは、プログラムのほかの部分と同じく ASCII または UTF-8 であり、EBCDIC ではありません。そのためファイルはこの順序で、`DFHAID` のキーは 3270 と同じ文字ですが、バイトは異なります。`PF22` と `CLRPARTN` には ASCII のものがありません。
 - 組み込みの登録集は `DFHBMSCA` の値を持ちません。それを使うプログラムには IBM の登録集が必要です。
@@ -124,8 +136,12 @@ Cobaltite のコマンドにとっての意味：
 - [上](#コマンド)の表のコマンドはすべて Enterprise Developer がサポートしています。
 - Enterprise Developer が検査するだけのオプション、つまり `GETMAIN` の `BELOW`、`USERDATAKEY`、`CICSDATAKEY`、`READ`、`READNEXT`、`READPREV` の `UNCOMMITTED`、`CONSISTENT`、`REPEATABLE`、`WRITE` と `WRITEQ TS` の `NOSUSPEND` は、ここでも何もしません。タスクは一度に一つで、記憶域はキーや 16 MB 境界で分けられていないためです。
 - Enterprise Developer では `ASSIGN ABDUMP` と `ABPROGRAM` は `x"00"` を、`USERNAME` は空白を返します。ここでは `ASSIGN` のほかのオプションと同じく記述の `assign` から取られます。そのようなプログラムの記述にはこれらの値を書いてください。
+- `TOKEN` 付きの `READ` は更新のための読み取りです。「If you specify TOKEN it implies update」（READ、dfhp4_read）のとおりで、タスクはこうして 1 つのファイルの複数のレコードを保持できます。その `TOKEN` 付きの `REWRITE`、`DELETE`、`UNLOCK` はそのレコードに対するものです。使われていない `TOKEN` は `INVREQ` 47 で、`TOKEN` なしでは `TOKEN` なしの `READ UPDATE` に対するものです（REWRITE dfhp4_rewrite、DELETE dfhp4_delete、UNLOCK dfhp4_unlock）。ページは値が一意であるとしか言わないので、ここでは 1 から数えます。拒否されるのは、タスクがすでに更新のために読んだレコードの `READ UPDATE`、別のファイルのレコードの `TOKEN`、`TOKEN` と `RIDFLD` の両方を持つ `DELETE` で、どれもページは何も言わず、Enterprise Developer は最後のものの構文しか検査しません（HRRHCAPIAD0F）。また `READNEXT` と `READPREV` の `UPDATE` と `TOKEN` も拒否されます。API リファレンス（dfhp4_readnext）は RLS モードでアクセスされるファイルにしかそれらを持ちません。
+- 入力順ファイルのレコードはそのアドレスによります。CICS のどのページもアドレスの数え方を言わないので、アドレスは記述が与えます：「each record is identified by its relative byte address (RBA)」、「After a record has been stored in an ESDS, its RBA remains constant」（dfhp3mk）。そのため、新しいレコードにアドレスが必要になる `WRITE` は拒否されます。Enterprise Developer はこれを完全にサポートしています（HRRHCAPIAW0X）。RIDFLD には `RBA` が、拡張アドレッシングのものには `XRBA` が必要です（dfhp3a8）。ほかのファイルへの `XRBA` は `INVREQ` 59、`DELETE` は `INVREQ` 21 です（READ dfhp4_read、DELETE dfhp4_delete）。`EQUAL` がなければ、ブラウズは相対レコードと同じく RIDFLD 以降の最初のアドレスから始まります。拒否されるのは、アドレスが「can change during the transaction」（dfhp3a8）で記述にもないキー順ファイルの `RBA`、「CICS treats ... as being the top half of 8-byte XRBAs」（dfhp3_esds_upgrade）とされる拡張アドレッシングのファイルの `RBA`、API リファレンスがキー順ファイルにしか持たない、`RBA` 付きの `READ` の `GTEQ`、そして長さを変える `REWRITE` です。「You cannot ... alter their lengths」（dfhp3mk）は条件を言いません。
+- `SPOOLCLOSE` が保持するものは、そのコマンドの後に標準出力に出ます：「In all other cases, the default disposition is KEEP」（SPOOLCLOSE、dfhp4_spoolclose）。ページはトークンが「CICS-allocated」で 8 文字だと言いますが、その中身は言わないので、ここでは数えます。拒否されるのは、`SYNCPOINT`、`RETURN`、タスクの終わりに開いたままのレポート（SPOOLOPEN OUTPUT（dfhp4_spoolopenoutput）は CICS がそれを削除すると言い、SPOOLCLOSE は保持すると言います）、2 つ目の開いたレポート（ページはそれが `SPOLBUSY` かどうかを言いません）、英字か数字以外の `CLASS`（ページはどれが有効かを言いません）です。EIBFN の値は CICS TS for OS/390 のアプリケーションプログラミングリファレンス（SC33-1688-02）の付録 A のものです。
+- ファイル、キュー、`LINK`、`START`、`CANCEL` のコマンドの `SYSID` は、ローカルシステムを指す必要があります。ローカルシステムは、`ASSIGN SYSID` と同じく `cics.assign` の `SYSID` が与えます。そのときコマンドはこのシステムに対するものです：「in which case the resource to be accessed is assumed to be on the local system」（ASSIGN、dfhp4_assign）、「unless the SYSID option names the local system」（function shipping、dfht124）、`LINK` では「CICS ignores the name」（dfhp4_link）。ほかのシステムは、それを記述するものがないので拒否されます。`cics.conditions` はそのようなコマンドに `SYSIDERR` を持たせることができます。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。Cobaltite はこれらを CICS の API リファレンスのとおりに扱います。
-- Enterprise Developer は、ここで拒否される多くのオプションをサポートしています。たとえば `SYSID`、`DATASET`、`RBA`、`XRBA`、`TOKEN`、`SET`、`DELAY` の `TIME` と `UNTIL`、`HANDLE ABEND` の `PROGRAM`、`SEND MAP` の `ACCUM` と `PAGING`、コンテナの変換、`ADDRESS ACEE`、`CWA`、`TCTUA`、`TWA`、画面についての `ASSIGN` のオプションです。また `CANCEL`、`LOAD`、`SPOOLOPEN`、`WEB`、`DOCUMENT`、リソースの `INQUIRE` と `SET` などのコマンドもです。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 48 の形です。[todo.md](../todo.md) にあります。
+- Enterprise Developer は、ここで拒否される多くのオプションをサポートしています。たとえばほかのシステムの `SYSID`、`RBA` と `XRBA` 付きの `WRITE`、`READNEXT` と `READPREV` の `TOKEN`、`SEND MAP` の `ACCUM` と `PAGING`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。また `WEB`、`DOCUMENT`、リソースの `INQUIRE` と `SET` などのコマンドもです。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 54 の形です。[todo.md](../todo.md) にあります。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。
 
 ラベルを説明するページを探した先：docs.rocketsoftware.com と microfocus.com の Enterprise Developer のヘルプ（microfocus.com の英語のページは今では見つからないページに行き着きます）、amc.rocketsoftware.co.jp の Enterprise Developer 3.0、5.0、8.0、10.0、11.0 のページ（3.0 にはラベルがなく、8.0 の英語版は “Full” と “Recognized” を使っています）、そして Web 検索 `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`、`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`、`"The READ function is supported" CICS Micro Focus`、`docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`。このうち二つ目で COBEC のメッセージが見つかりました。Enterprise Developer との比較は一切していません。

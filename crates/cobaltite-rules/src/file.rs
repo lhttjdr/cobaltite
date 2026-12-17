@@ -207,10 +207,10 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 51] = [
+const KEYS: [&str; 52] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.comp-2", "storage.binary.signed",
     "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
-    "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
+    "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.groups", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
     "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
     "names.length", "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
     "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.reserved-words", "names.warn-after-constant-conditions", "types.add-to-types", "types.micro-focus", "types.compute-addresses",
@@ -331,6 +331,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "storage.comp-x.digits" => put!(s.comp_x_digits, sizes),
         "storage.comp-x.characters" => put!(s.comp_x_characters, sizes),
         "storage.sync.on-group" => put!(s.sync.inherited, |v| choice(v, &[("inherited", true), ("ignored", false)])),
+        "storage.sync.groups" => put!(s.sync.groups_unchanged, |v| choice(v, &[("unchanged", true)])),
         "storage.sync.binary" => put!(s.sync.binary, alignment),
         "storage.sync.comp-x" => put!(s.sync.comp_x, alignment),
         "storage.sync.address" => put!(s.sync.address, alignment),

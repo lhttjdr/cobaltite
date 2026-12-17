@@ -2227,7 +2227,10 @@ fn only_for_gnucobol() {
         refuses(BACK, "LOCK MODE MANUAL");
         let plain = BACK.replace(" LOCK MODE MANUAL SHARING ALL", "");
         for part in ["READ I PREVIOUS", "OPEN I-O I WITH LOCK", "UNLOCK I"] {
-            refuses(&plain, part);
+            // Micro Focus has UNLOCK (HRLHLHPDFC0A of Visual COBOL 11.0, see tests/micro_focus.rs).
+            if !(dialect == Dialect::MicroFocus && part == "UNLOCK I") {
+                refuses(&plain, part);
+            }
         }
     }
 }

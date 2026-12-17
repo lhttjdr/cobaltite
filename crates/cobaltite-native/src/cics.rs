@@ -13,7 +13,7 @@
 use std::collections::BTreeSet;
 use std::io::Write;
 
-use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Raise, State, Stop, Store, Stores, Taken, Target, Tasks};
+use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Exit, Raise, Spools, State, Stop, Store, Stores, Taken, Target, Tasks};
 use cobaltite_description::executing::Problem;
 use cobaltite_description::given::{self, Item};
 use cobaltite_description::{Description, Does, ItemName, Value as Given};
@@ -490,7 +490,23 @@ impl Run<'_> {
     /// Goes to the label of HANDLE ABEND: that of the current program, or of one of those which
     /// started it by LINK, which the programs after it leave for. Without one the task ends.
     fn abends(&mut self, code: &str, cancels: bool, why: &str) -> Result<i32, Problem> {
-        let (depth, to) = self.exit_for(code, cancels, why)?;
+        let (depth, to) = match self.exit_for(code, cancels, why)? {
+            (depth, Exit::Label(to)) => (depth, to),
+            // As the interpreter's `abends`: the level starts again with the program, as XCTL.
+            (depth, Exit::Program(name)) => {
+                let Some((id, _)) = self.program_named(&name) else {
+                    return Err(Problem::Text(format!("not supported: HANDLE ABEND PROGRAM('{name}'), which is not among the sources, after the abend {code}: {why}")));
+                };
+                let level = self.ctx().cics.levels.iter().rposition(|l| l.depth <= depth).expect("the program is in a level");
+                let invoked_by = self.program_of(level);
+                let (level_depth, channel) = (self.ctx().cics.levels[level].depth, self.ctx().cics.levels[level].channel);
+                self.state_mut().left(level_depth);
+                self.state_mut().handles.retain(|h| h.depth < level_depth);
+                self.leave_channels(level, channel);
+                self.ctx_mut().cics.unwinding = Some(Unwinding { level, then: Then::Transfer(id, Passed::Same, invoked_by) });
+                return Ok(LEAVES);
+            }
+        };
         if depth == self.ctx().callers.len() {
             return Ok(to as i32);
         }
@@ -970,9 +986,15 @@ pub unsafe extern "C" fn cbl_cics_main(ctx: *mut Ctx) -> i32 {
 unsafe fn next_task(ctx: *mut Ctx) -> Result<Option<i32>, Problem> {
     // What the task does when it ends is not that of a command: no place of one is used.
     let all = &(*ctx).meta;
-    let Some(index) = all.cics.iter().position(|m| m.command.command == CicsCommand::Start) else { return Ok(None) };
+    let start = all.cics.iter().position(|m| m.command.command == CicsCommand::Start);
+    let open = || all.cics.iter().position(|m| m.command.command == CicsCommand::SpoolOpen);
+    let Some(index) = start.or_else(open) else { return Ok(None) };
     let meta = &all.cics[index];
     let mut run = Run { ctx, meta, locate: no_places, env: std::ptr::null(), index: index as u32 };
+    run.no_open_report("the end of the task")?;
+    if start.is_none() {
+        return Ok(None);
+    }
     let Some(s) = run.next_started() else { return Ok(None) };
     let program = s.program;
     (*ctx).ends_level_0();

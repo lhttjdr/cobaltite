@@ -260,6 +260,42 @@ fn copy_prefixing() {
     assert_eq!(problems, ["not supported: PREFIXING and SUFFIXING of COPY BOOK, as it has ADDRESS, and the manual does not tell which address names they change"]);
 }
 
+/// Formats 2 to 4 of COPY have no dialect icon (HRLHLHCOMP02 of Visual COBOL 7.0, in English, and
+/// 11.0), so they are there where PREFIXING, SUFFIXING, JOINING and DISJOINING are reserved: MF13
+/// in the tables of Visual COBOL 3.0 to 11.0 (HRLHLHARES01U005), in none of 2.1 to 2.3, and not
+/// with NOMF, which DIALECT"OSVS" sets (HRCDRHCDIRB0).
+#[test]
+fn copy_formats_need_their_words() {
+    let problems = |set: &str, dialect: &str, copy: &str| -> Vec<String> {
+        let dir = std::env::temp_dir().join(format!("cobaltite-micro-focus-formats-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("BOOK.CPY"), "01 A-REC PIC X.\n").unwrap();
+        let source = format!("{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copy}\nPROCEDURE DIVISION.\n    STOP RUN.\n");
+        let paths: Vec<PathBuf> = vec![dir.clone()];
+        let r = parse(&source, ParserConfig { preprocessing: true, copybook_paths: paths, ..config(dialect, SourceFormat::FREE) });
+        let _ = std::fs::remove_dir_all(&dir);
+        r.preprocessing_problems
+    };
+    let formats = ["COPY BOOK PREFIXING ZZ.", "COPY BOOK SUFFIXING ZZ.", "COPY BOOK JOINING ZZ AS PREFIX.", "COPY BOOK DISJOINING A JOINING ZZ AS PREFIX."];
+    for copy in formats {
+        for (set, dialect) in [("", "MF"), ("$SET MF\"13\"\n", "MF"), ("", "MF:3.0"), ("", "MF:9.0")] {
+            assert_eq!(problems(set, dialect, copy), [""; 0], "{set} {dialect} {copy}");
+        }
+    }
+    let title = "Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24)";
+    assert_eq!(
+        problems("$SET MF\"12\"\n", "MF", formats[0]),
+        [format!("COPY BOOK: PREFIXING is no reserved word of {title} with MF\"12\", so COPY cannot have it")]
+    );
+    assert_eq!(problems("$SET NOMF\n", "MF", formats[1]), [format!("COPY BOOK: SUFFIXING is no reserved word of {title} with NOMF, so COPY cannot have it")]);
+    let osvs = problems("$SET DIALECT\"OSVS\"\n", "MF", formats[2]);
+    assert!(osvs.len() == 1 && osvs[0].starts_with("COPY BOOK: JOINING is no reserved word of "), "{osvs:?}");
+    for dialect in ["MF:2.1", "MF:2.3", "MF:NE5.1"] {
+        let found = problems("", dialect, formats[3]);
+        assert!(found.len() == 1 && found[0].starts_with("COPY BOOK: DISJOINING is no reserved word of "), "{dialect} {found:?}");
+    }
+}
+
 /// TRUNCCOPY cuts the names of copybooks to its length (HRCDRHCDIR9A), and the mainframe dialects
 /// set TRUNCCOPY"8" (HRCDRHCDIRB0 and on). The page does not tell whether a literal, which can have
 /// a folder and an extension, is cut, so a longer one is refused.
@@ -336,7 +372,7 @@ fn usages_of_screen_items() {
     assert_eq!(count(&tree, "screenEntryPhrase"), 3);
 }
 
-/// Words which Micro Focus does not reserve (`MF.txt`, from HRLHLHARES01U005), though other
+/// Words which Micro Focus does not reserve (`words/mf`, from HRLHLHARES01U005), though other
 /// dialects start statements with them, are names of paragraphs and sections as well.
 #[test]
 fn verbs_of_others_as_procedure_names() {
@@ -364,4 +400,55 @@ fn default_in_initialize() {
                   PROCEDURE DIVISION.\nINITIALIZE G TO DEFAULT.\nSTOP RUN.\n";
     assert_eq!(complaints(&parse(phrase, config("MF:12", SourceFormat::FREE))), Vec::<String>::new());
     assert!(complaints(&parse(phrase, config("MF:11", SourceFormat::FREE)))[0].contains("which came with 12"));
+}
+
+/// EOF-1A (GUID-F58A04C3): a character x"1A" ends the source file. Without it, as by default on UNIX, it is a
+/// character as others.
+#[test]
+fn eof_1a() {
+    let source = |set: &str| {
+        format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           STOP RUN.\x1A NOT COBOL\n           NOT COBOL.\n")
+    };
+    let r = parse(&source("      $SET EOF-1A\n"), config("MF", SourceFormat::FIXED));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(count(r.tree.as_ref().unwrap(), "stopStatement"), 1);
+    for set in ["", "      $SET EOF-1A\n      $SET NOEOF-1A\n"] {
+        assert!(!parse(&source(set), config("MF", SourceFormat::FIXED)).valid, "{set:?}");
+    }
+    // The end of the line comes before the next file: here the end of the copybook.
+    let (entries, problems) = copied("eof-1a", "$SET EOF-1A\n01 A PIC X.\x1A 01 B PIC X.\n01 C PIC X.\n", "COPY BOOK.\n01 D PIC X.", "MF");
+    assert_eq!((entries, problems), (vec!["01 A PIC X.".to_string(), "01 D PIC X.".to_string()], vec![]));
+}
+
+/// NULL-ESCAPE (GUID-4B78F3D5), the default: a character x"00" stands for the control character after it, which
+/// is taken as it is, also x"1A" with EOF-1A. With NONULL-ESCAPE it is a character as others.
+#[test]
+fn null_escape() {
+    let literal = |set: &str, text: &str| {
+        let source = format!(
+            "{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           DISPLAY \"{text}\"\n           STOP RUN.\n"
+        );
+        let r = parse(&source, config("MF", SourceFormat::FIXED));
+        let program = r.tree.as_ref().map(|t| t.program_text()).unwrap_or_default();
+        let shown = program.split('"').nth(1).unwrap_or_default().to_string();
+        (shown, r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>())
+    };
+    assert_eq!(literal("", "A\0\x01B"), ("A\x01B".to_string(), vec![]));
+    assert_eq!(literal("", "A\0\0B"), ("A\0B".to_string(), vec![]));
+    assert_eq!(literal("      $SET EOF-1A\n", "A\0\x1AB"), ("A\x1AB".to_string(), vec![]));
+    assert_eq!(literal("      $SET NONULL-ESCAPE\n", "A\0\x01B"), ("A\0\x01B".to_string(), vec![]));
+    assert_eq!(literal("      $SET NONULL-ESCAPE NULL-ESCAPE\n", "A\0\x01B"), ("A\x01B".to_string(), vec![]));
+    // What is not known.
+    let why = |what: &str| {
+        format!("line 4: not supported: a NUL character before {what} with NULL-ESCAPE, as GUID-4B78F3D5 only tells that it escapes other characters which cannot be printed")
+    };
+    assert_eq!(literal("", "A\0B").1, [why("a character which can be printed")]);
+    assert_eq!(literal("", "A\0\tB").1, [why("a tab")]);
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           STOP RUN.\0\n";
+    let r = parse(source, ParserConfig { executing: true, ..config("MF", SourceFormat::FIXED) });
+    assert!(!r.valid);
+    assert_eq!(r.errors.iter().map(|e| e.text.clone()).collect::<Vec<_>>(), [why("the end of a line")]);
+    // Others have the characters as they are.
+    let r = parse(&source.replace("STOP RUN.\0", "DISPLAY \"A\0\x01B\""), config("GC", SourceFormat::FIXED));
+    assert!(r.tree.unwrap().program_text().contains("A\0\x01B"));
 }

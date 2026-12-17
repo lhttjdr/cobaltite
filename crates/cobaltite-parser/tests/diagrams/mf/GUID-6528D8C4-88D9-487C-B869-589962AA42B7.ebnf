@@ -1,0 +1,20 @@
+id: GUID-6528D8C4-88D9-487C-B869-589962AA42B7
+page: HRLHLHPDF206 リポジトリ段落, interface-specifier
+versions: 8.0-11.0
+note: the versions before 8.0 have other images on this page, not transcribed yet.
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: REPOSITORY.
+template: {}
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: ISO2002 MF | the line of icons of HRLHLHPDF206
+---
+INTERFACE interface-name-2 [ AS literal-2 ] [ EXPANDS interface-name-3 USING { class-name-4 | interface-name-4 } ]

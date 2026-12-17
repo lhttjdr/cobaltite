@@ -293,7 +293,8 @@ impl Lowerer<'_> {
             false => Number { signed: false, ..Number::counter(6) },
         };
         let [line, page] = ["LINE-COUNTER", "PAGE-COUNTER"]
-            .map(|n| Place { kind: Rc::new(Kind::Number(number)), ..self.counter(n, number.digits) });
+            // In four bytes, as an unsigned int of C has ten digits.
+            .map(|n| Place { kind: Rc::new(Kind::Number(number)), ..self.counter(n, number.digits.min(9)) });
         let mut own = |what: &str| self.counter(&format!("({name}: {what})"), 9);
         let (state, printed, to, has_body) = (own("state"), own("line printed"), own("next line"), own("has body"));
         let (has_heading, next, whole) = (own("has heading"), own("next group"), own("whole page"));
@@ -936,6 +937,23 @@ impl Lowerer<'_> {
             return error(clause, format!("there are several declaratives for {}", upper(&name)));
         }
         Ok(())
+    }
+
+    /// The places of all reports, for [`Program::report_storage`].
+    pub fn report_storage(&self) -> ReportStorage {
+        let mut out = ReportStorage::default();
+        for r in &self.reports {
+            let own = [&r.line, &r.page, &r.state, &r.printed, &r.to, &r.has_body, &r.has_heading, &r.next];
+            let more = [&r.whole, &r.is_fresh, &r.ends_page, &r.level, &r.suppressed];
+            out.places.extend(own.into_iter().chain(more).cloned());
+            out.places.extend(r.controls.iter().flat_map(|c| [c.before.clone(), c.now.clone()]));
+            out.places.extend(r.sums.iter().map(|s| s.counter.clone()));
+            for g in &r.groups {
+                out.places.push(g.is_first.clone());
+                out.lines.extend(g.lines.iter().map(|l| (l.text.clone(), l.fields.iter().map(|f| f.to.clone()).collect())));
+            }
+        }
+        out
     }
 
     // -- statements ----------------------------------------------------------
