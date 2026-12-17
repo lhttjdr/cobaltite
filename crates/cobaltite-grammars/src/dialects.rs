@@ -14,7 +14,10 @@
 //! `OSVS`, `DOSVS` and `VSC2` in a mark are Micro Focus with that directive set, and
 //! `VSC2<3` with `VSC2"1"` or `VSC2"2"`. They say that it has the syntax, in `%except`
 //! too: `%except(IBM MF OSVS)` is all but IBM and Micro Focus, which has it with OSVS.
-//! `PROGIDCOMMENT` and `NOPROGIDCOMMENT` are Micro Focus with PROGID-COMMENT and without it.
+//! `PROGIDCOMMENT` and `NOPROGIDCOMMENT` are Micro Focus with PROGID-COMMENT and without it,
+//! `MS` with MS"1" or MS"2" (`MS>=2` with MS"2"), the syntax of Microsoft COBOL (HRLHLHDMSO01),
+//! `DG` with DG, that of Data General Interactive COBOL (HRLHLHDDGI01), and `BS2000` with BS2000,
+//! which DIALECT"BS2000" sets, that of Siemens BS2000 COBOL (HRLHLHDSNI01).
 //! The words which such syntax needs are only reserved with these directives, and
 //! syntax which needs a word is only there where it is reserved: the notation of the
 //! Language Reference of Visual COBOL 8.0 (HRLHLHNOTN) says so.
@@ -104,6 +107,9 @@ pub struct WordDirectives {
     pub xopen: bool,
     /// The level of MS, 1 or 2; IBM-MS and PC1 are MS"1" (HRCDRHCDIR4H of Visual COBOL 8.0, 3L, 52).
     pub ms: Option<u8>,
+    /// DG, the syntax of Data General Interactive COBOL rev 1.30 (HRCDRHCDIR2O); it reserves no
+    /// words (HRLHLHDDGI01).
+    pub dg: bool,
     /// PREPROCESS"window1", the window syntax of ACUCOBOL-GT (BKUIUIWNSYS002 of Visual COBOL 11.0).
     pub window1: bool,
     /// COLOR given to that preprocessor, before ENDP, which adds `WITH COLOR` and reserves COLOR
@@ -288,6 +294,7 @@ impl WordDirectives {
         bs2000: false,
         xopen: false,
         ms: None,
+        dg: false,
         window1: false,
         window1_color: false,
         prexml: false,
@@ -408,6 +415,8 @@ impl WordDirectives {
                 ("MS", Some(level)) => self.ms = level.parse().ok().filter(|l| (1..=2).contains(l)).or(self.ms),
                 ("IBM-MS" | "PC1", _) => self.ms = Some(1),
                 ("NOMS" | "NOIBM-MS" | "NOPC1", _) => self.ms = None,
+                ("DG", _) => self.dg = true,
+                ("NODG", _) => self.dg = false,
                 ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => self.flag = Some("MF"),
                 ("FLAG", Some(dialect)) => self.flag = FLAG_DIALECTS.iter().find(|d| d.eq_ignore_ascii_case(dialect)).copied(),
                 ("NOFLAG", _) => self.flag = None,
@@ -1925,7 +1934,7 @@ struct Term {
 }
 
 /// The directives of Micro Focus in marks, with their levels.
-const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[])];
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[]), ("MS", &["1", "2"]), ("DG", &[]), ("BS2000", &[]), ("PROGIDCOMMENT", &[]), ("NOPROGIDCOMMENT", &[])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -1985,6 +1994,9 @@ impl Term {
                 "WINDOW1" => d.word_directives.window1.then_some(0),
                 "PREXML" => d.word_directives.prexml.then_some(0),
                 "COMS85" => d.word_directives.coms85.then_some(0),
+                "MS" => d.word_directives.ms,
+                "DG" => d.word_directives.dg.then_some(0),
+                "BS2000" => d.word_directives.bs2000.then_some(0),
                 "PROGIDCOMMENT" => d.word_directives.progid_comment.then_some(0),
                 "NOPROGIDCOMMENT" => (!d.word_directives.progid_comment).then_some(0),
                 _ => d.word_directives.vsc2,
@@ -2086,6 +2098,9 @@ impl std::fmt::Display for WordDirectives {
         }
         if let Some(l) = self.ms {
             set.push(format!("MS\"{l}\""));
+        }
+        if self.dg {
+            set.push("DG".to_string());
         }
         if self.window1 {
             set.push(format!("PREPROCESS\"window1\"{} ENDP", if self.window1_color { " COLOR" } else { "" }));

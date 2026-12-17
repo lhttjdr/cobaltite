@@ -2469,6 +2469,8 @@ private def dataDescriptionEntry_format1 =
     | %except(IBM ILE TANDEM MF ISO<2002) presentWhenClause                # STD.BK
     | %except(IBM ILE TANDEM MF ISO<2002) varyingClause                    # STD.BK
     | validateStatusClause             # STD.BK
+    # [MF] Format 4 of VALUE of Siemens BS2000 COBOL (HRLHLHDSNI01U936).
+    | bs2000ValueClause
     # [MF] VALUES in format 1 is OS/VS COBOL (HRLHLHPDF40R).
     | %except(FLAGVSC2 ICONOSVS) (%at (VALUES [ARE] literal (%not (literal | FROM | THROUGH | THRU)))) valueClause
     | valueClause                      # STD.BK
@@ -2656,6 +2658,23 @@ end
 
 def justified =
     [OUTPUT] (JUSTIFIED | JUST) [LEFT | RIGHT | CENTERED]
+end
+
+# [MF] Format 4 of VALUE of Siemens BS2000 COBOL, with DIALECT"BS2000", which sets BS2000
+# (HRLHLHDSNI01, HRLHLHDSNI01U936): values from a subscript on, and REPEATED. FROM is not
+# underlined. Its appendix has no icons, so FLAG reports it for each dialect. It is taken only
+# where one of its VALUE phrases is no VALUE of format 1, of one literal (HRLHLHPDF40R).
+def bs2000ValueClause = %only(BS2000 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+    (plainValue)* (%not plainValue) value (value)*
+
+  where def plainValue =  (VALUE [IS] | VALUES [ARE]) literal (%not (literal | REPEATED | FROM | THROUGH | THRU))  end
+
+  where def value =
+      (VALUE | VALUES) [ [FROM] '(' (subscript)+ ')' ] [IS | ARE] (literal)+
+      [ REPEATED (integer TIMES | TO END) ]
+      # Not the table of format 3, whose FROM comes after the values (HRLHLHPDF40R).
+      (%not (FROM | THROUGH | THRU))
+  end
 end
 
 # TODO The recurring negations in here (%not ...) are pretty ugly...
@@ -2863,7 +2882,8 @@ def constantValueClause =
     )
     
     [ # MF
-      ( (AND | OR | %only(MF) (EXCLUSIVE OR) | %except(MF) '&' | '+' | '-' | '*' | '/')
+      # [MF] OR after EXCLUSIVE is not underlined, so it can be left out (GUID-B76959B4).
+      ( (AND | OR | %only(MF) (EXCLUSIVE [OR]) | %except(MF) '&' | '+' | '-' | '*' | '/')
         [%only(MF) NOT]
         ( NEXT
         | START  [OF] dataName
@@ -4486,8 +4506,10 @@ def callStatement =
     | # HP NonStop: the object file which holds the program.
       %only(TANDEM) (programName: alphanumericLiteral) (IN | OF) mnemonicName
    
-    | # ACUCOBOL-GT, RM/COBOL: the program takes the place of this one.
-      %only(ACU RM) PROGRAM programName
+    | # ACUCOBOL-GT, RM/COBOL: the program takes the place of this one. Micro Focus with DG: the
+      # CALL PROGRAM of Data General Interactive COBOL, taken as CHAIN (HRLHLHDDGI01U914); its
+      # chapter has no icons, so FLAG reports it for each dialect.
+      %only(ACU RM DG FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) PROGRAM programName
 
     | # [MF - CALL statement] The mnenomic name specifies the calling convention.
       %only(MF GC ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (mnemonicName: identifier) programName
@@ -4760,7 +4782,7 @@ def displayStatement =
     | %only(HITACHI) ( dataName (THRU | THROUGH) dataName | identifier )+
       UPON ('WINDOW' (windowPhrase)* | mnemonicName (windowPhrase)+)
     | [positionSpecification]                                  # [MF - MS COBOL]
-      ( %except(IBM ILE TANDEM MF ISO) ERASE                                                  # [MF - MS COBOL]
+      ( %except(IBM ILE TANDEM MF ISO MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ERASE            # [MF] with MS (HRLHLHDMSO01U910)
       | %only(ACU GC MF) OMITTED                                                # [ACUCOBOL-GT]
       | concatenation                                          # [MF managed COBOL]
       | identifier
@@ -5648,8 +5670,19 @@ end
 def exhibitStatement = %except(IBM ILE TANDEM MF<3 FUJITSU RM ISO FLAGVSC2 ICONOSVS ICONMF)
     # Micro Focus: NAMED and CHANGED once, before all operands (HRLHLHPDF12907IMG); GnuCOBOL
     # takes them before each.
-    EXHIBIT [NAMED | CHANGED NAMED | CHANGED] (identifier | literal)
-    ( %except(MF) (NAMED | CHANGED NAMED | CHANGED) (identifier | literal) | (identifier | literal) )*
+    EXHIBIT [NAMED | CHANGED NAMED | CHANGED] exhibitOperand
+    ( %except(MF) (NAMED | CHANGED NAMED | CHANGED) exhibitOperand | exhibitOperand )*
+    # [MF] With MS: UPON (HRLHLHDMSO01U911).
+    [%only(MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) UPON mnemonicName]
+
+    # [MF] With MS: a position before each operand, and ERASE (HRLHLHDMSO01U911).
+  where private def exhibitOperand =
+      [positionSpecification]
+      ( %only(MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ERASE
+      | identifier
+      | literal
+      )
+  end
 end
 
 # Ref:
@@ -6840,7 +6873,8 @@ def windowDeclarative = %only(HITACHI)
     [FOR] 'WINDOW' [ON] (dataName)+
 end
 
-def labelDeclarative = %except(IBM>=5.1 ISO)
+# [MF] Formats 2 and 3 of USE have the icons OSVS VSC2 (HRLHLHPDFC0C of Enterprise Developer 11.0).
+def labelDeclarative = %except(IBM>=5.1 ISO ICONOSVS ICONVSC2)
     [GLOBAL] (AFTER | %except(MF) BEFORE) [STANDARD]
     [ %except(MF OSVS DOSVS VSC2) (BEGINNING | ENDING) ]
     [ FILE | REEL | UNIT ]
@@ -7116,7 +7150,9 @@ def attributeClause = %only(MF FUJITSU)
 end
 
 # [MF - MS COBOL]
-def positionSpecification = %except(IBM TANDEM MF ISO)  # Micro Focus only with its directive MS
+# Micro Focus only with its directive MS (HRLHLHDMSO01U908), which no dialect of FLAG has: the
+# chapter of Microsoft COBOL has no icons.
+def positionSpecification = %except(IBM TANDEM MF ISO MS FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     '(' [lin] ',' [col] ')'
     
   where def lin =

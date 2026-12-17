@@ -2311,6 +2311,93 @@ fn flags_of_micro_focus_on_microsoft_syntax() {
     assert_eq!(program("MF", " LOCKING IS MANUAL", "OPEN LOCKING AUTOMATIC INPUT F.\nSTART F LOCK WAIT."), [""; 0]);
 }
 
+/// CALL PROGRAM of Data General Interactive COBOL, with DG (HRLHLHDDGI01U914, HRCDRHCDIR2O), and
+/// format 4 of VALUE of Siemens BS2000 COBOL, with BS2000, which DIALECT"BS2000" sets
+/// (HRLHLHDSNI01U936): Micro Focus has them only with these directives, and FLAG reports them for
+/// each dialect with icons, as their chapters have none.
+#[test]
+fn micro_focus_with_dg_and_bs2000() {
+    let program = |directives: &str, data: &str, procedure: &str| {
+        let source = format!(
+            "$SET {directives} FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n 05 E PIC X OCCURS 4{data}.\nPROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let call = "CALL PROGRAM \"P2\".";
+    let values = [" VALUE FROM (2) \"A\" \"B\"", " VALUES ARE \"A\" REPEATED TO END", " VALUE \"A\" VALUE (3) \"B\" REPEATED 2 TIMES", " VALUE \"A\" \"B\""];
+    assert_eq!(program("DG", "", call), [""; 0]);
+    assert_ne!(program("NODG", "", call), [""; 0]);
+    for v in values {
+        assert_eq!(program("BS2000", v, ""), [""; 0], "{v}");
+        assert_ne!(program("NOBS2000", v, ""), [""; 0], "{v}");
+    }
+    for f in ["ANS74", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"] {
+        assert_ne!(program(&format!("DG FLAG\"{f}\""), "", call), [""; 0], "{f}");
+        for v in values {
+            assert_ne!(program(&format!("BS2000 FLAG\"{f}\""), v, ""), [""; 0], "{f} {v}");
+        }
+    }
+    // A VALUE of the other formats is not taken as this one.
+    assert_eq!(program("BS2000", " VALUE \"A\" \"B\" FROM (1)", ""), program("NOBS2000", " VALUE \"A\" \"B\" FROM (1)", ""));
+    assert_eq!(program("BS2000 FLAG\"ANS85\"", " VALUE \"A\"", ""), program("FLAG\"ANS85\"", " VALUE \"A\"", ""));
+}
+
+/// The label declaratives, formats 2 and 3 of USE, have the icons OSVS VSC2 (HRLHLHPDFC0C of
+/// Enterprise Developer 11.0): FLAG of the dialects without them reports the declarative; format 1,
+/// the error declarative, has no box.
+#[test]
+fn flags_of_micro_focus_on_label_declaratives() {
+    let program = |flag: &str, use_: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\n\
+             INPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"F\".\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F LABEL RECORDS ARE STANDARD. 01 R PIC X.\n\
+             PROCEDURE DIVISION.\nDECLARATIVES.\nD1 SECTION.\n{use_}\nP1.\nDISPLAY \"D\".\nEND DECLARATIVES.\nMAIN SECTION.\nM1.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    for f in ["ANS74", "ANS85", "ISO2002"] {
+        assert_ne!(program(f, "USE AFTER STANDARD FILE LABEL PROCEDURE ON F."), [""; 0], "{f}");
+        assert_eq!(program(f, "USE AFTER STANDARD ERROR PROCEDURE ON F."), [""; 0], "{f}");
+    }
+    for f in ["COBOL370", "OS390", "ENTCOBOL", "MF"] {
+        assert_eq!(program(f, "USE AFTER STANDARD FILE LABEL PROCEDURE ON F."), [""; 0], "{f}");
+    }
+}
+
+/// The position specification (HRLHLHDMSO01U908), ERASE in DISPLAY (HRLHLHDMSO01U910) and the
+/// operands of EXHIBIT (HRLHLHDMSO01U911) of Microsoft COBOL: Micro Focus has them with the MS
+/// directive, and FLAG reports them for each dialect, since the chapter has no icons.
+#[test]
+fn micro_focus_on_microsoft_screen_syntax() {
+    let program = |directives: &str, procedure: &str| {
+        let source = format!(
+            "$SET {directives} FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nSPECIAL-NAMES. CONSOLE IS CRT.\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\nPROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        );
+        let r = parse(&source, "MF");
+        (r.valid, r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>())
+    };
+    // Each: the statement, what Micro Focus without MS reports, and what FLAG reports after CONSOLE
+    // of SPECIAL-NAMES (EXHIBIT is reported whole, as the outermost).
+    let cases: [(&str, &[&str], &str); 3] = [
+        ("DISPLAY (1, 1) A.", &["("], "("),
+        ("DISPLAY ERASE.", &["ERASE"], "ERASE"),
+        ("EXHIBIT NAMED (LIN + 1, COL) A ERASE UPON CRT.", &["(", "ERASE", "UPON"], "EXHIBIT"),
+    ];
+    for (s, without, flagged) in cases {
+        assert_eq!(program("MS\"2\"", s), (true, vec![]), "{s}");
+        assert_eq!(program("", s), (true, without.iter().map(|w| w.to_string()).collect()), "{s}");
+        for f in ["ANS74", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"] {
+            assert_eq!(program(&format!("MS\"2\" FLAG\"{f}\""), s), (true, vec!["CONSOLE".to_string(), flagged.to_string()]), "{f} {s}");
+        }
+    }
+}
+
 /// What the rest of the program tells, for FLAG of the dialects with icons, by the icons of the box
 /// of each in Enterprise Developer 11.0: subscripts (GUID-651DDF89), a split key in READ
 /// (HRLHLHPDFB10IMG) and START (HRLHLHPDFC18IMG), a procedure pointer in CALL (GUID-53ED6D97),
@@ -3180,7 +3267,8 @@ fn flagged_in_procedure(flag: Option<&str>, lines: &str) -> Vec<String> {
 /// not have (HRCDRHCDIR39 of Visual COBOL 11.0): EJECT and SKIP1 to SKIP3 OSVS VSC2 MF
 /// (HRLHLHCOMP0P, HRLHLHCOMP0Q), TITLE VSC2 MF (HRLHLHCOMP0R), $DISPLAY, $IF, $ELSE and $END MF
 /// (HRLHLHCOMP0K to HRLHLHCOMP0N), $REGION MF (GUID-9D3EA245), >>DEFINE, >>IF and >>EVALUATE
-/// ISO2002 ENT MF (GUID-1A4F8633, GUID-FA468BC8, GUID-6AF0F900), REPLACE ANS85 (HRLHLHCOMP03).
+/// ISO2002 ENT MF (GUID-1A4F8633, GUID-FA468BC8, GUID-6AF0F900; >>EVALUATE FALSE MF), REPLACE ANS85
+/// (HRLHLHCOMP03).
 #[test]
 fn flag_reaches_the_compiler_directing_statements() {
     let cases: &[(&str, &[&str], &[&str])] = &[
@@ -3193,6 +3281,8 @@ fn flag_reaches_the_compiler_directing_statements() {
         (">>DEFINE CV1 AS 1", &["ANS74", "ANS85", "COBOL370", "OS390", "OSVS", "VSC2"], &["ISO2002", "ENTCOBOL", "MF"]),
         (">>IF CV1 IS DEFINED\nDISPLAY \"T1\"\n>>ELSE\nDISPLAY \"T2\"\n>>END-IF", &["ANS85", "OS390", "VSC2"], &["ISO2002", "ENTCOBOL", "MF"]),
         (">>EVALUATE TRUE\n>>WHEN CV1 IS DEFINED\nDISPLAY \"T1\"\n>>END-EVALUATE", &["ANS85", "COBOL370"], &["ISO2002", "ENTCOBOL", "MF"]),
+        // Format 3 has the icon MF alone (GUID-6AF0F900).
+        (">>EVALUATE FALSE\n>>WHEN CV1 IS DEFINED\nDISPLAY \"T1\"\n>>END-EVALUATE", &["ANS85", "ISO2002", "ENTCOBOL"], &["MF"]),
         ("REPLACE ==T1== BY ==T2==.", &["ANS74", "OSVS", "DOSVS"], &["ANS85", "VSC2", "ISO2002", "MF"]),
     ];
     for (lines, flagged, not) in cases {

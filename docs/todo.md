@@ -560,6 +560,11 @@ specifications in the output of the tests; until then those cells stay ◐. By t
    segmentation, double-byte characters, the extensions of object orientation and of XML, other dialects (77).
 3. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
    declaratives and the rest).
+   Open of them (2026-12-17): HRLHLHPDF601IMG and HRLHLHPDF602IMG. Format 2 boxes the header of the
+   procedure division `MF` as a part that can be left out, and the grammar takes that only after another part of the
+   program, so that statements alone, as in a copybook, are no program; the page says nothing either way. Both
+   formats box the periods after a paragraph name and a section header `OSVS`, drawn dashed, which the notation
+   (HRLHLHNOTN) does not explain; the grammar leaves them out only before something else.
 4. The 84 diagrams of the JVM COBOL reference.
 5. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").

@@ -1,0 +1,23 @@
+id: HRLHLHDDGI03IMG
+page: HRLHLHDDGI01U914 CALL 文 (DG I COBOL)
+versions: 3.0-11.0
+place: source
+template: $SET DG
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}.
+template: STOP RUN.
+icons: MF | the page has no line of icons; the chapter (HRLHLHDDGI01) is the syntax of Data General Interactive COBOL, with the DG directive (HRCDRHCDIR2O), which no dialect of FLAG has
+note: treated as the CHAIN statement (HRLHLHDDGI01U914). The page has no line of icons; the chapter (HRLHLHDDGI01) is the syntax of Data General Interactive COBOL, with the DG directive. The ellipsis is drawn after the bracket of USING, as written; ON is not underlined.
+---
+CALL PROGRAM program-id-literal [ USING { data-name } ] ...
+  [ [ ON ] EXCEPTION imperative-statement ]
