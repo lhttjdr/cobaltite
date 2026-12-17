@@ -223,6 +223,11 @@ interpreter decides what is right, and the tests compare with it.
   | The PCB of DL/I | `dli.rs` | ✘ Java has no `EXEC DLI` |
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
+- **A run-time error** tells where it happened as the interpreter does, `<file>:<line>:<column>: <text>`
+  on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
+  a line of the Java source the place of the COBOL statement it was translated from (the file as given to
+  `cobaltite java`, a copybook relative to the folder of the program); `main` catches the exception and
+  `Cobol.failed` looks up the first frame of a translated class in it.
 - **ON EXCEPTION** is left out, with a note: the programs are all there.
 - **RETURN-CODE** is one field for a program and those in it. Otherwise it is handed
   on after each call if any of the programs uses it. For GnuCOBOL `CALL ... RETURNING` of a

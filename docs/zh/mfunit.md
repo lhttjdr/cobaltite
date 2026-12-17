@@ -50,8 +50,8 @@ of a test case failure"（GUID-E3D17BF8，Visual COBOL 9.0 英文版）。在该
 提供单元测试例程，并把每次调用的结果告诉运行器；规则和消息与解释器相同，文本报告中 `interpreted` 的位置写作 `compiled`
 （`apps/cobaltite-cli/tests/unit_test.rs` 中的测试 `test_suites_do_the_same_compiled_and_in_java`）。加上 `--java` 时，它像
 `cobaltite java` 那样翻译套件，并生成以同样方式运行一个测试用例的类 `CobaltiteUnitTest`，用 `javac` 编译，再用 `java`
-让每个测试用例在自己的 JVM 中运行；两者都必须在 `PATH` 上。文本报告写作 `in Java`。Java 的运行时错误不说明出错的位置，
-因此出错的测试用例的消息是解释器的消息去掉 `<文件>:<行>:<列>:`（见 [todo.md](../todo.md)）；Java 不翻译的内容，例如调用
+让每个测试用例在自己的 JVM 中运行；两者都必须在 `PATH` 上。文本报告写作 `in Java`。Java 的运行时错误与解释器一样说明出错的位置，
+因此三种运行的消息相同；Java 不翻译的内容，例如调用
 未给出的程序的 `CALL`，在运行之前就被拒绝，代码为 42。
 
 ## 单元测试例程

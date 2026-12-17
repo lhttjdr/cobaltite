@@ -70,9 +70,8 @@ and the messages are those of the interpreter, and the text report says `compile
 `apps/cobaltite-cli/tests/unit_test.rs`). With `--java` it translates the suite as `cobaltite java`
 does, with a class `CobaltiteUnitTest` which runs a test case in the same way, compiles them with
 `javac`, and runs each test case in a JVM of its own with `java`; both have to be on the `PATH`.
-The text report says `in Java`. A run-time error in Java does not tell where it happened, so the
-message of a test case which errored is that of the interpreter without `<file>:<line>:<column>:`
-(see [todo.md](todo.md)); what Java does not translate, as a `CALL` of a program which is not
+The text report says `in Java`. A run-time error tells where it happened, as in the interpreter, so the
+messages are the same in all three runs; what Java does not translate, as a `CALL` of a program which is not
 given, is refused before the run, with 42.
 
 ## The unit test routines

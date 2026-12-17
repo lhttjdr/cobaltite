@@ -57,7 +57,7 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
     let models: Vec<cobaltite_semantics::Model> = sources.iter().map(|(_, s)| model(s)).collect();
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
-    let classes = match cobaltite_java::translate(&all, cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default(), unit_test }) {
+    let classes = match cobaltite_java::translate(&all, cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, files: files.iter().map(|f| f.display().to_string()).collect() }) {
         Ok(classes) => classes,
         Err(errors) => {
             errors.iter().for_each(|e| complain(&told(e, "")));

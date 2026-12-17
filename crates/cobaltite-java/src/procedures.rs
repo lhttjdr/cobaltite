@@ -805,10 +805,11 @@ impl Translator<'_> {
             true => format!("{class}.program"),
             false => format!("new {class}()"),
         };
+        // What it does, which a run-time error ends.
+        let start = out.len();
         if !stops && !self.uses_return_code && !has_files && !gives {
             out.push(format!("        {instance}.run();"));
-            out.push("    }".into());
-            return;
+            return catch_failure(out, start);
         }
         out.push(format!("        {class} program = {instance};"));
         if stops || has_files {
@@ -837,7 +838,7 @@ impl Translator<'_> {
             out.push("            System.exit(program.returnCode);".into());
             out.push("        }".into());
         }
-        out.push("    }".into());
+        catch_failure(out, start);
     }
 }
 
@@ -855,6 +856,17 @@ fn performing(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
 }
 
 /// Puts what catches a GOBACK from other methods into `run`, if there is any.
+/// The end of `main`, whose lines from `start` on are what the program does: a run-time error is told
+/// with where it happened in COBOL, as `cobaltite run` tells it (see `lines.rs`).
+fn catch_failure(out: &mut Vec<String>, start: usize) {
+    out[start..].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
+    out.insert(start, "        try {".into());
+    out.push("        } catch (RuntimeException e) {".into());
+    out.push("            Cobol.failed(e);".into());
+    out.push("        }".into());
+    out.push("    }".into());
+}
+
 fn catch_go_back(out: &mut Vec<String>) {
     if !out.iter().any(|l| l.contains("new Cobol.GoBack()")) {
         return;

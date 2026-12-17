@@ -63,6 +63,7 @@
   | `EXEC CICS ADDRESS`、`GETMAIN`、`DFHCOMMAREA` | `cics.rs` | ✘ Java 没有 `EXEC CICS` |
   | DL/I 的 PCB | `dli.rs` | ✘ Java 没有 `EXEC DLI` |
 - 被调用程序中的 **STOP RUN** 是异常 `StopRun`。`GOBACK` 是 `return`，如果它在被 PERFORM 的段落中，则是异常 `GoBack`。
+- **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。
 - **ON EXCEPTION** 被省略，并带一条注释：所有程序都在。
 - **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
 - **Micro Focus 的系统区：** 头部没有 `RETURNING`、并在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序，把给出的数保存在 `givenArea` 中，`systemArea()` 给出它，否则给出该程序的 RETURN-CODE。调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `System.exit`。`COMP-5` 的整数按其值给出；其他数据项按其字节给出，`givenArea` 像该区大小的 `COMP-5` 那样保存这些字节；`GIVING ADDRESS OF` 给出地址。`givenKind` 按解释器的区分方式说明所给内容的类型和用法：`CALL` 的 `GIVING` 后的数据项必须与之相同，否则程序结束，相同时得到这些字节（`calls.rs` 中的 `area_kind`）。RETURN-CODE 按对所给内容的 `MOVE` 得到它们，所给的不是整数时被拒绝。

@@ -79,8 +79,9 @@ final class CobolUnit {
         } catch (RuntimeException e) {
             tellSaid(results, calls);
             System.out.flush();
-            String text = e.getMessage() == null ? e.toString() : e.getMessage();
-            results.println("failed " + (text.startsWith("not supported") ? 1 : 0) + " " + hex(text.getBytes(StandardCharsets.UTF_8)));
+            String message = e.getMessage() == null ? e.toString() : e.getMessage();
+            String text = Cobol.where(e) + message;
+            results.println("failed " + (message.startsWith("not supported") ? 1 : 0) + " " + hex(text.getBytes(StandardCharsets.UTF_8)));
         }
         results.close();
     }

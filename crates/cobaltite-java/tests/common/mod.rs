@@ -17,6 +17,8 @@ public class Runner {
     public static void main(String[] names) throws Exception {
         // Before Cobol is loaded, which takes the time when the program started from it.
         System.setProperty("cobaltite.clock", "2024-02-29T06:34:05.060Z,-03:30");
+        // A run-time error ends only the program which has it.
+        Cobol.exits = false;
         PrintStream out = new PrintStream(new FileOutputStream(FileDescriptor.out), false, "ISO-8859-1");
         for (String name : names) {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -134,7 +136,29 @@ pub fn translated(source: &str) -> Result<Class, Vec<String>> {
 pub fn translated_together(sources: &[String], dialect: Dialect) -> Result<Vec<Class>, Vec<String>> {
     let models = models_together(sources, dialect)?;
     let all: Vec<_> = models.iter().collect();
-    cobaltite_java::translate(&all, options()).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    // As a run-time error tells them.
+    let files = (0..sources.len()).map(source_name).collect();
+    cobaltite_java::translate(&all, cobaltite_java::Options { files, ..options() }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// The name of source `i` of those which are translated together, as a run-time error tells it.
+pub fn source_name(i: usize) -> String {
+    format!("source{i}.cbl")
+}
+
+/// What the interpreter says when the program fails, as `cobaltite run` tells it, with the sources
+/// named as [`source_name`] names them.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn interpreted_failure(sources: &[String], dialect: Dialect) -> String {
+    let models = models_together(sources, dialect).unwrap();
+    let lowered: Vec<Vec<cobaltite_ir::Program>> = models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: true }, false).unwrap()).collect();
+    let source_of: Vec<usize> = lowered.iter().enumerate().flat_map(|(i, l)| l.iter().map(move |_| i)).collect();
+    let programs = cobaltite_ir::join(lowered);
+    let world = cobaltite_interp::World { input: &mut INPUT.as_bytes(), out: &mut Vec::new(), errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+    match cobaltite_interp::run_in(&programs, world) {
+        Err(f @ cobaltite_interp::Failure::Program { program, .. }) => format!("{}:{f}", source_name(source_of[program])),
+        other => panic!("no failure of a program: {other:?}"),
+    }
 }
 
 /// What the interpreter displays, and "FAILED" if the program does.

@@ -181,7 +181,7 @@ fn test_suites_which_are_refused() {
 /// The unit test routines are those of GUID-4F11D926, GUID-7412461D, GUID-E42A30E9 and
 /// GUID-655B7E7E; MFU_GET_FILE (GUID-232346CA) is refused as in the interpreter. With `--java` the
 /// suite is translated to Java, and each test case runs in a JVM of its own, with the same
-/// outcome; how its run-time errors differ is below.
+/// outcome and messages, which tell where an error happened as the interpreter does.
 #[test]
 fn test_suites_do_the_same_compiled_and_in_java() {
     let options = match native::options() {
@@ -206,8 +206,6 @@ fn test_suites_do_the_same_compiled_and_in_java() {
         ("stop", "entry MFU-TC-PREFIX & \"One\".\nstop run.".to_string(), &[]),
         ("teardown", "entry MFU-TC-PREFIX & \"One\".\nmove 4 to return-code\ngoback.\nentry MFU-TC-TEARDOWN-PREFIX & \"One\".\ngoback.".to_string(), &["-report:noprintfile"]),
     ];
-    // The suites with a test case which errored, whose message has no file:line:col in Java.
-    const JAVA_HAS_NO_POSITIONS: &[&str] = &["length", "no-null", "count", "get-file"];
     let p = Place::new("compiled");
     for (name, procedure, arguments) in suites {
         let file = format!("{name}.cbl");
@@ -231,30 +229,12 @@ fn test_suites_do_the_same_compiled_and_in_java() {
             ran.push((code, out, err, report));
         }
         assert_eq!(ran[1], ran[0], "{name}, compiled");
-        // A known difference: a run-time error in Java has no file:line:col, as todo.md tells.
-        // Without it, what the test case came to in Java is what it came to in the interpreter.
         if *name == "errored" {
             // Java has only the programs which it is given: a CALL of another is refused when the
             // suite is translated, as for `cobaltite java`, with the code of what is refused.
             let (code, out, err, report) = &ran[2];
             assert_eq!((*code, out.as_str(), report), (42, "", &None), "{name}, in Java");
             assert!(err.contains("errored.cbl:25:8: not supported in Java: CALL of NoSuchProgram, which is not among the given programs"), "{err}");
-        } else if JAVA_HAS_NO_POSITIONS.contains(name) {
-            let at = format!("{file}:");
-            // "<file>:<line>:<column>: " taken out wherever it is.
-            let unplaced = |text: &str| {
-                let mut out = text.to_string();
-                while let Some(i) = out.find(&at) {
-                    let rest = &out[i + at.len()..];
-                    let end = rest.splitn(3, ":").take(2).map(|p| p.len() + 1).sum::<usize>();
-                    out.replace_range(i..i + at.len() + end + 1, "");
-                }
-                out
-            };
-            let (code, out, err, report) = &ran[0];
-            let expected = (*code, unplaced(out), unplaced(err), report.as_deref().map(unplaced));
-            assert_ne!(ran[2], ran[0], "{name}: Java has positions now; take it out of JAVA_HAS_NO_POSITIONS");
-            assert_eq!(ran[2], expected, "{name}, in Java");
         } else {
             assert_eq!(ran[2], ran[0], "{name}, in Java");
         }
