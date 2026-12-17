@@ -98,7 +98,7 @@ Open:
    for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.
 6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
-7. Micro Focus, the gaps behind the ◐ of the version table of compatibility.md (notes ¹⁷ to ¹⁹,
+7. Micro Focus, the gaps behind the ◐ of the version table of compatibility.md (notes ⁴ to ⁶,
    audited 2026-12-17):
    - Strict mode: syntax by the level it came with, from the lists of changes of each version
      (Cumulative Changes 12.0 goes back to Server Express); today only reserved words and some
@@ -107,7 +107,7 @@ Open:
      the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 15 (Net Express 6.0
      SP1, 5.1 WrapPack 5, Visual COBOL R1; 13 and 14 take that of REUZE Developer 6.0d), and of
      Server Express 4.0 without a service pack and 5.1 (level 12; 4.0 SP1, SP2 and 5.0 have theirs), of which
-     neither amc nor the Wayback Machine has a table. The sites searched are in note ¹⁸ of compatibility.md.
+     neither amc nor the Wayback Machine has a table. The sites searched are in note ⁵ of compatibility.md.
 8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
    Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (begun; the
    count is in compatibility.md), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
