@@ -1223,6 +1223,21 @@ XML-DECLARATION`, and tells none of the four points: its only example of `hex.` 
 letters. Its conversion of floating-point items is that of the pages of Visual COBOL. The
 default `COMPAT` of Net Express (GUID-DC36414C) is not that of Visual COBOL.
 
+The four points were searched for on the web too (2026-12-17), and nothing settles them. `Micro Focus XMLPARSE XMLSS
+native code entity reference "ATTRIBUTE-CHARACTER" OR "CONTENT-CHARACTERS" "&amp;" event` and `Visual COBOL XMLSS native
+"XMLPARSE" "COMPAT" "XMLSS" difference entity reference content characters Micro Focus documentation` found only pages
+of PL/I of Micro Focus, pages of IBM and GUID-958A71F1 again: in English for Visual COBOL 6.0 at microfocus.com (403
+here) and for Enterprise Developer 5.0 at amc.rocketsoftware.co.jp, where references are joined with `XMLSS` and
+managed COBOL; a summary of the search said `XMLSS` or the JVM, but the pages say `XMLSS` and the JVM (Visual COBOL
+11.0) or managed COBOL (Enterprise Developer 5.0). `Visual COBOL "XML GENERATE" "hex." element name hexadecimal
+uppercase lowercase invalid character` found HRLHLHPDFC0G of Visual COBOL 5.0 and IBM. `Micro Focus Visual COBOL "XML
+GENERATE" empty element spaces "XML-DECLARATION" alphanumeric receiver encoding` found a thread of the Rocket
+community (`reference/micro-focus/web/rocket-community-407.html`, KB 33370 of Micro Focus), on an item of spaces,
+which gives an element with one space, not on an element with nothing in it, and "XML considerations" of Visual
+COBOL 4.0 (GUID-FC9A4AF5), which is about the XML Extensions and not this syntax. `Rocket Software Visual COBOL XML
+GENERATE element name beginning "xml" underscore prefix community knowledge base` and `Micro Focus "XML GENERATE" "WITH
+ATTRIBUTES" all subordinate items attributes element self-closing "/>" Visual COBOL` found nothing of Micro Focus.
+
 ### Object-oriented COBOL of IBM
 
 For IBM, classes and methods written in COBOL are executed as the Language Reference and the
@@ -1764,6 +1779,19 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     the kind of locking changes nothing either.
   - `DISPLAY` and `ACCEPT` without a position or screen phrase stay those of the console. On a terminal the output is
     the same.
+  - Chapter 11 of the "Language Reference – Additional Topics" of Server Express 4.0 SP2 (`atamso.htm`, in Japanese)
+    has the rules of HRLHLHDMSO01, with two differences. It makes `COMP-0` `PIC S9(4) COMP` up to `S9(5)`, where
+    Visual COBOL 3.0 to 11.0 say `S9(4)`; the newer pages are followed. And with `LOCKING IS MANUAL` it has `UNLOCK`
+    free all locks; that would change nothing in a run either, but `UNLOCK` is only done where the file statuses of
+    GnuCOBOL are, so it stays refused for Micro Focus. It tells nothing of a numeric field without `UPDATE`, of `FROM`
+    and `TO` together, or of `BACK` and `FORE`. Searched on the web (2026-12-17): `Micro Focus "MS" directive ACCEPT
+    numeric field without UPDATE spaces initial display "Microsoft COBOL"` (HRLHLHDMSO01U909 of Visual COBOL 2.3 to 6.0,
+    lhdmso01 of Reuze 6.0 and atamso of Mainframe Express 2.5, all with the same words), `Micro Focus ACCEPTREFRESH
+    screen section field FROM and TO "USING" ACCEPT directive` (HRCDRHCDIR10 of 2.3 to 4.0 and rhcdir10 of Reuze, with
+    `USING` and `TO` only), `COBOL "DISPLAY" "WITH BACK" "FORE" color Microsoft COBOL OR "Micro Focus" screen BACK FORE
+    phrase` (only `BACKGROUND-COLOR` and `FOREGROUND-COLOR`, of Micro Focus, ACUCOBOL-GT and isCOBOL) and `Micro Focus
+    "COMP-0" "S9(5)" OR "S9(4)" "Microsoft COBOL" USAGE two-byte signed binary MS directive` (HRLHLHDMSO01U906 of 3.0 to
+    9.0, `S9(4)`). Nothing changed.
 - Micro Focus does not reserve `COLUMNS` (HRLHLHARES01U005), and its report writer has only `COLUMN NUMBER`
   (HRLHLHRWRI0S). A word after a level number which an integer follows is not taken as a name, so
   `05 COLUMNS 1 PIC X` in a report is the column clause of ISO 2002, which strict mode reports, and not a parse error;
