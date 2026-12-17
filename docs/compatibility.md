@@ -1512,10 +1512,18 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `addSubCollectionLast` of a part of one, which raise an exception with another object
   (clordc0a, clordc0b). Refused, as the pages do not tell: indices out of the bounds or in the
   other order, an empty subcollection, the elements of a collection which has no order, the
-  comparison by identity of elements "ofValues", and `removeFirstandFinalize` and
-  `removeLastandFinalize`, whose pages do not tell whether they send "finalize" to the elements,
-  which a class written in COBOL can have a method of, or destroy them as "finalize" of Base does
-  (cldyar0r, cldyar0s; the same in Server Express 2.0 and 4.0 SP2).
+  comparison by identity of elements "ofValues".
+- `removeFirstandFinalize` and `removeLastandFinalize` of an OrderedCollection and a
+  SortedCollection, "Remove and destroy the first aNumber of elements. Raise an exception if
+  there are fewer than aNumber of elements" (cldyar0r), "the last" (cldyar0s; the same in Server
+  Express 2.0 and 4.0 SP2). How they destroy them the pages do not tell; as dynarray.cbl of
+  Personal COBOL for Windows 1.1 (1996) does, each element of a collection "ofReferences" gets
+  "finalize", from the first or from the last: its own method written in COBOL, which gets no
+  arguments, or that of Base, which destroys it, as it does an object of the class library. The
+  elements of a collection "ofValues" get none. Refused: "finalize" to a class object, as no
+  page tells what it does then, and a message to the collection while its elements get
+  "finalize", as here they are all removed at first, while dynarray.cbl removes each after its
+  "finalize".
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends

@@ -8,6 +8,7 @@
 //! and Base of the class library ("OO Programming with Object COBOL" of Server Express 2.0,
 //! 11.3.1, 11.4.1); and "finalize" of Base destroys an object.
 
+use std::collections::VecDeque;
 use std::ops::Range;
 
 use cobaltite_description::screens::Screens;
@@ -235,6 +236,10 @@ impl<'a> Machine<'a> {
     pub(crate) fn invoke(&mut self, invoke: &'a Invoke) -> Result1<BlockId> {
         // [MF] A method which a SortedCollection asked came back.
         if let Some(then) = self.sort_again(invoke)? {
+            return Ok(then);
+        }
+        // [MF] A method "finalize" of an element which a collection removed came back.
+        if let Some(then) = self.finalize_again(invoke)? {
             return Ok(then);
         }
         let name = match &invoke.method {
@@ -1252,6 +1257,7 @@ impl<'a> Machine<'a> {
             (Some(Left::ExceptionManager), _) => self.to_exception_manager(invoke, arguments, name),
             (Some(Left::Sorted), Some(o)) => self.to_sorted(o, invoke, arguments, name),
             (Some(Left::Callback), Some(o)) => self.to_callback(o, invoke, arguments, name),
+            (Some(Left::Finalize(elements)), Some(o)) => self.finalize_elements(o, invoke, elements),
             (Some(_), None) => unreachable!("a class of the class library leaves only \"new\" of Callback and the ExceptionManager"),
         }
     }
@@ -1262,6 +1268,71 @@ impl<'a> Machine<'a> {
 
 
 
+
+    /// [MF] Sends "finalize" to the elements which "removeFirstandFinalize" or
+    /// "removeLastandFinalize" of `collection` removed, as dynarray.cbl of Personal COBOL 1.1
+    /// does: see `Left::Finalize` of the class library in cobaltite-runtime. A method "finalize"
+    /// written in COBOL is entered as the INVOKE of the collection would enter its own, and the
+    /// INVOKE is executed again when it comes back, as after the initialization of a class
+    /// (11.4.2); then the next element gets it.
+    fn finalize_elements(&mut self, collection: usize, invoke: &'a Invoke, elements: Vec<usize>) -> Result1<BlockId> {
+        self.finalizings.push(Finalizing { invoke, depth: self.callers.len(), collection, waiting: elements.into() });
+        self.go_on_finalizing()
+    }
+
+    /// [MF] Where the INVOKE goes on, if it is that of a collection which sends "finalize" to its
+    /// elements, after the method of one came back.
+    fn finalize_again(&mut self, invoke: &'a Invoke) -> Result1<Option<BlockId>> {
+        match self.finalizings.last() {
+            Some(f) if std::ptr::eq(f.invoke, invoke) && f.depth == self.callers.len() => self.go_on_finalizing().map(Some),
+            _ => Ok(None),
+        }
+    }
+
+    /// [MF] "finalize" to the elements which wait for it, until one has a method of it written in
+    /// COBOL or none is left.
+    fn go_on_finalizing(&mut self) -> Result1<BlockId> {
+        loop {
+            let f = self.finalizings.last_mut().expect("elements wait for \"finalize\"");
+            let invoke = f.invoke;
+            let Some(e) = f.waiting.pop_front() else {
+                self.finalizings.pop();
+                return Ok(invoke.then);
+            };
+            let what = self.object_for_people(e);
+            if self.objects[e].is_gone {
+                return wrong(format!("a collection sends \"finalize\" to {what}, an element which it removed, which \"finalize\" destroyed (dynarray.cbl of Personal COBOL 1.1)"));
+            }
+            if self.objects[e].is_class {
+                return wrong(finalize_class_refused(&what));
+            }
+            if self.objects[e].library.is_some() {
+                // Each object of the class library is destroyed, as by "finalize" of Base, with
+                // a collection "but not the objects stored within the collection" (clbase0u,
+                // clcoll0n); what it gives back dynarray.cbl does not look at.
+                Make::finalize(self, e);
+                continue;
+            }
+            let class = self.objects[e].class.expect("objects of Micro Focus have a class");
+            let classes = self.hierarchy(class)?;
+            let Some(method) = self.method_by_name(&classes, false, "finalize")? else {
+                if !self.has_base(class)? {
+                    self.dispatch(e, classes, invoke, &[], "finalize", &[])?;
+                    unreachable!("an object which does not inherit from Base does not understand \"finalize\"");
+                }
+                // That of Base, as `of_library` has it.
+                self.objects[e].is_gone = true;
+                self.dependents.forget(e);
+                continue;
+            };
+            if !self.programs[method].parameters.is_empty() {
+                return wrong(format!("the method \"finalize\" of {what} has parameters, but a collection sends it without arguments to an element which it removed (dynarray.cbl of Personal COBOL 1.1)"));
+            }
+            let entry = self.enter_method(method, e, invoke, Vec::new(), Vec::new())?;
+            self.current.again = Some(invoke);
+            return Ok(entry);
+        }
+    }
 
     /// [MF] A message to an OrderedCollection, see `to_ordered` of the class library in cobaltite-runtime.
     fn to_ordered(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
@@ -1885,6 +1956,21 @@ impl<'a> Objects for Machine<'a> {
             other => format!("{other:?}"),
         }
     }
+
+    fn is_finalizing(&self, object: usize) -> bool {
+        self.finalizings.iter().any(|f| f.collection == object)
+    }
+}
+
+/// [MF] A collection which sends "finalize" to the elements which "removeFirstandFinalize" or
+/// "removeLastandFinalize" removed, and the INVOKE of it, which is executed again after a
+/// method "finalize" written in COBOL.
+pub(crate) struct Finalizing<'a> {
+    invoke: &'a Invoke,
+    /// How many callers the INVOKE had.
+    depth: usize,
+    collection: usize,
+    waiting: VecDeque<usize>,
 }
 
 /// [MF] An INVOKE of a method of the class library in cobaltite-runtime.
@@ -1935,6 +2021,10 @@ impl Objects for Call<'_, '_, '_> {
 
     fn error_text(error: Problem) -> String {
         <Machine as Objects>::error_text(error)
+    }
+
+    fn is_finalizing(&self, object: usize) -> bool {
+        Objects::is_finalizing(&*self.m, object)
     }
 }
 

@@ -3886,6 +3886,14 @@ final class Cobol {
             if (library instanceof Characters c && c.undefined) {
                 return toUndefined(object, c, name, gives, given, givenArea, arguments);
             }
+            if (finalizing.contains(library)) {
+                throw fail("not supported: " + q(name) + " of a collection while it sends \"finalize\" to the elements which \"removeFirstandFinalize\" or"
+                        + " \"removeLastandFinalize\" removes, as here it removed them all at first, but dynarray.cbl of Personal COBOL 1.1 removes each after"
+                        + " its \"finalize\"");
+            }
+            if (library instanceof Ordered o && (name.equalsIgnoreCase("removeFirstandFinalize") || name.equalsIgnoreCase("removeLastandFinalize"))) {
+                return removeAndFinalize(o, name, gives, given, arguments);
+            }
             if (library instanceof Characters c) {
                 return toCharacters(object, c, name, gives, given, givenArea, arguments);
             }
@@ -3932,6 +3940,81 @@ final class Cobol {
                 return toCallback(object, c, name, gives, given, givenArea, arguments);
             }
             throw new AssertionError("the elements of collections of values are given back as data");
+        }
+
+        /** [MF] The collections which send "finalize" to the elements which "removeFirstandFinalize" or "removeLastandFinalize" removed. */
+        private static final List<Ordered> finalizing = new ArrayList<>();
+
+        /**
+         * [MF] "removeFirstandFinalize" and "removeLastandFinalize" of an OrderedCollection or a SortedCollection (cldyar0r,
+         * cldyar0s), as `remove_and_finalize` of cobaltite-runtime and `finalize_elements` of the interpreter: "finalize" to
+         * each element of a collection of objects which it removed, as dynarray.cbl of Personal COBOL 1.1 does.
+         */
+        private static Object removeAndFinalize(Ordered c, String name, int gives, String given, Arg[] arguments) {
+            String which = c.sorted != null ? "a SortedCollection" : "an OrderedCollection";
+            // (clsrtd03)
+            if (c.sorted != null && c.sorted.isUnsorted) {
+                throw fail(q(name) + " of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without"
+                        + " doing the resort has undefined behavior\" (clsrtd03)");
+            }
+            Arg count = one(name, arguments);
+            givesNothing(name, gives, given);
+            int n = sizeIn(name, count);
+            int len = c.elements.size();
+            if (n > len) {
+                throw raised(q(name) + " of " + n + " elements of " + which + " which has " + len);
+            }
+            boolean first = name.equalsIgnoreCase("removeFirstandFinalize");
+            List<Long> part = first ? c.elements.subList(0, n) : c.elements.subList(len - n, len);
+            List<Long> removed = new ArrayList<>(part);
+            part.clear();
+            if (!first) {
+                java.util.Collections.reverse(removed);
+            }
+            if (c.values != null) {
+                return null;
+            }
+            finalizing.add(c);
+            try {
+                for (long e : removed) {
+                    Instance o = all.get((int) e - 1);
+                    String what = objectForPeople(e);
+                    if (o.isGone) {
+                        throw fail("a collection sends \"finalize\" to " + what + ", an element which it removed, which \"finalize\" destroyed (dynarray.cbl of"
+                                + " Personal COBOL 1.1)");
+                    }
+                    if (o.isClass) {
+                        throw fail("not supported: a collection which sends \"finalize\" to " + what + ", a class object which it removed (dynarray.cbl of Personal"
+                                + " COBOL 1.1), as no page tells what \"finalize\" does to a class object");
+                    }
+                    // What it gives back dynarray.cbl does not look at.
+                    if (o.library != null) {
+                        toLibrary(o, "finalize", GIVES_OBJECT, "anobject", null, new Arg[0]);
+                        continue;
+                    }
+                    List<Kind> classes = hierarchy(o.kind);
+                    Object m = methodOf(e, o, classes, "finalize");
+                    if (m == null) {
+                        // That of Base.
+                        find(e, null, o, classes, "finalize", GIVES_OBJECT, "anobject", null, new Arg[0], false, List.of());
+                        continue;
+                    }
+                    Entered entered = (Entered) entered(e, o, m);
+                    if (entered.parameters() != 0) {
+                        throw fail("the method \"finalize\" of " + what + " has parameters, but a collection sends it without arguments to an element which it"
+                                + " removed (dynarray.cbl of Personal COBOL 1.1)");
+                    }
+                    executing();
+                    try {
+                        entered.enter(new Arg[0]);
+                    } finally {
+                        executed();
+                    }
+                }
+            } finally {
+                finalizing.remove(c);
+            }
+            return null;
         }
 
         /** [MF] "ofValues" of Dictionary and IdentityDictionary (cldict0u, 7.3), as `to_dictionaries` of cobaltite-runtime. */
@@ -4904,11 +4987,6 @@ final class Cobol {
                 List<Long> part = new ArrayList<>(all.subList(range[0], range[1]));
                 elements.addAll(name.equalsIgnoreCase("addSubCollectionFirst") ? 0 : elements.size(), part);
                 return null;
-            }
-            if (name.equalsIgnoreCase("removeFirstandFinalize") || name.equalsIgnoreCase("removeLastandFinalize")) {
-                // (cldyar0r, cldyar0s), the same in Server Express 2.0 and 4.0 SP2.
-                throw fail("not supported: " + q(name) + " of " + which
-                        + ", as its page does not tell whether it sends \"finalize\" to the elements, which a class written in COBOL can have a method of, or destroys them as \"finalize\" of Base does");
             }
             Object[] looked = lookUp(name, gives, given, arguments, which, the, elements, c.values);
             if (looked != null) {
