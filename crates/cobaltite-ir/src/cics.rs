@@ -123,7 +123,7 @@ const COMMANDS: &[Form] = &[
         ("USERDATAKEY", Bare), ("CICSDATAKEY", Bare), ("EXECUTABLE", Bare),
     ], ["SET"]),
     form!(["HANDLE", "ABEND"], HandleAbend, [0x0e, 0x0e], [
-        ("ABEND", Bare), ("LABEL", OptLabel), ("CANCEL", Bare), ("RESET", Bare),
+        ("ABEND", Bare), ("LABEL", OptLabel), ("PROGRAM", Named(8)), ("CANCEL", Bare), ("RESET", Bare),
     ], []),
     // The names of keys and conditions are looked for elsewhere.
     form!(["HANDLE", "AID"], HandleAid, [0x02, 0x06], [("AID", Bare)], []),
@@ -149,18 +149,18 @@ const COMMANDS: &[Form] = &[
         ("CONTAINER", Named(16)), ("CHANNEL", Named(16)), ("FROM", Bytes), ("FLENGTH", Count), ("DATATYPE", Count), ("APPEND", Bare),
     ], ["FROM"]),
     form!(["READ"], Read, [0x06, 0x02], [
-        ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare),
+        ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare),
         ("UPDATE", Bare), ("EQUAL", Bare), ("GTEQ", Bare), ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare),
         ("NOSUSPEND", Bare), ("RRN", Bare),
-    ], ["FILE", "INTO", "RIDFLD"]),
+    ], ["FILE", "RIDFLD"]),
     form!(["READNEXT"], ReadNext, [0x06, 0x0e], [
-        ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
+        ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
         ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare),
-    ], ["FILE", "INTO", "RIDFLD"]),
+    ], ["FILE", "RIDFLD"]),
     form!(["READPREV"], ReadPrevious, [0x06, 0x10], [
-        ("FILE", Named(8)), ("INTO", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
+        ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("REQID", Count),
         ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare),
-    ], ["FILE", "INTO", "RIDFLD"]),
+    ], ["FILE", "RIDFLD"]),
     form!(["READQ", "TD"], ReadTd, [0x08, 0x04], [
         ("TD", Bare), ("QUEUE", Named(4)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("NOSUSPEND", Bare),
     ], ["QUEUE"]),
@@ -246,7 +246,7 @@ const EITHER: &[&[&str]] = &[
     &["UNCOMMITTED", "CONSISTENT", "REPEATABLE"],
     &["DEFAULT", "ALTERNATE"],
     &["L40", "L64", "L80", "HONEOM"],
-    &["LABEL", "CANCEL", "RESET"],
+    &["LABEL", "PROGRAM", "CANCEL", "RESET"],
     &["USERDATAKEY", "CICSDATAKEY"],
     &["DATA", "DATAPOINTER"],
     &["LENGTH", "BELOW"],
@@ -589,14 +589,17 @@ impl Lowerer<'_> {
         if given("COMMAREA") && given("CHANNEL") {
             return error(&s, format!("not supported: EXEC CICS {name} with both COMMAREA and CHANNEL, as the API reference does not say what the program gets then"));
         }
-        if matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd) && !given("INTO") && !given("SET") {
+        if matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd | CicsCommand::Read | CicsCommand::ReadNext | CicsCommand::ReadPrevious)
+            && !given("INTO") && !given("SET") {
             return error(&s, format!("EXEC CICS {} needs INTO or SET", form.command.name()));
         }
-        if given("SET") && matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd | CicsCommand::Retrieve) {
+        if given("SET") && form.command == CicsCommand::Retrieve {
+            return error(&s, "not supported: EXEC CICS RETRIEVE with SET, as no version of the API reference or of the programming guide of CICS says until when what it addresses stays valid");
+        }
+        if given("SET") && matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd) {
             let length = out.iter().find(|(o, _)| *o == "LENGTH").map(|(_, v)| v);
             match length {
-                // "If you specify the SET option, the LENGTH must be specified", and of RETRIEVE
-                // "If you use SET you must also include LENGTH."
+                // "If you specify the SET option, the LENGTH must be specified"
                 None if form.command != CicsCommand::ReadTd => return error(&s, format!("EXEC CICS {} needs LENGTH with SET", form.command.name())),
                 Some(_) if form.command == CicsCommand::ReadTd => {
                     return error(&s, "not supported: EXEC CICS READQ TD with SET and LENGTH, as the API reference only tells what LENGTH is with INTO");

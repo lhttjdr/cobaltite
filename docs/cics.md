@@ -86,12 +86,12 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | --- | --- |
 | The EIB, `DFHCOMMAREA`, `DFHRESP`, `DFHVALUE` | ✔ without the fields which are for APPC, such as `EIBSIG` |
 | `RESP`, `RESP2`, `NOHANDLE`, `HANDLE CONDITION`, `IGNORE CONDITION`, `HANDLE AID`, `PUSH HANDLE`, `POP HANDLE` | ✔ |
-| `ABEND`, `HANDLE ABEND` | ✔ not with `PROGRAM` |
+| `ABEND`, `HANDLE ABEND` | ✔ |
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
-| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA`, `XRBA`, `SET` or `TOKEN` |
+| `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA`, `XRBA` or `TOKEN`. `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
-| `START`, `RETRIEVE` | ✔ also `START CHANNEL` and `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
+| `START`, `RETRIEVE` | ✔ also `START CHANNEL`, not `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
 | `CANCEL` | ✔ `REQID` of `START`, not `SYSID` |
 | `LOAD`, `RELEASE` | ✔ of `load` of the description, not `ENTRY` |
@@ -114,6 +114,10 @@ refuses `EXEC CICS`.
 - A condition which is not handled ends the task with its abend, such as `AEIM` for `NOTFND`. This and `ABEND` go to
   `HANDLE ABEND LABEL` of the program, or of those which started it with `LINK`. Errors of COBOL itself, such as a number which
   is not one, end the program as without CICS and do not go there.
+- `HANDLE ABEND PROGRAM` runs the program, which has to be among the sources, at the level of the program which issued
+  it, with its COMMAREA and channel, as "How it works: Abend exit code" (dfht2c00140) and "Creating a program-level abend
+  program or routine" (dfhp3mh) of CICS have it. The exit is deactivated before the program runs, so an abend in it goes to
+  an exit of a level above. Its `RETURN` goes to the level above, after the `LINK`; at the top level it ends the task normally.
 - `DELAY` does not wait: the described time goes on. With `TIME` or `UNTIL` it goes on to that time, as "Expiration
   times" of the programming guide (dfhp3mq) has it: the time is one after the midnight before now, but one within
   the six hours before now, even before that midnight, has expired, and `DELAY` raises `EXPIRED`, which is ignored
@@ -140,12 +144,23 @@ refuses `EXEC CICS`.
   then. `RELEASE` of what is not loaded is `INVREQ` with `RESP2` 6, and of the program itself 5. `LOAD` of a program
   among the sources is refused, as what its load module has is not known, and so is `ENTRY`, whose first bit depends
   on the `AMODE` of what is loaded.
-- `SET` of `READQ TS`, `READQ TD` and `RETRIEVE` gives storage of CICS with the data. That of `READQ TS` is gone at
+- `SET` of `READQ TS` and `READQ TD` gives storage of CICS with the data. That of `READQ TS` is gone at
   the next `READQ TS` ("valid until the next READQ TS command"), and that of `READQ TD` at the next command for a
   transient data queue ("retained until another transient data command is executed"), so that a program which uses it
-  then fails; that of `RETRIEVE` stays until the task ends, as the API reference does not say until when. `LENGTH`
-  gets the length; it is needed with `READQ TS` and `RETRIEVE`, and refused with `READQ TD`, for which the API
-  reference only tells what `LENGTH` is with `INTO`. `SET` of the commands for files is not done yet.
+  then fails. `LENGTH` gets the length; it is needed with `READQ TS`, and refused with `READQ TD`, for which the API
+  reference only tells what `LENGTH` is with `INTO`. `RETRIEVE SET` is refused, as nothing says until when what it
+  addresses stays valid: not the page "RETRIEVE" of the API reference of CICS TS 3.1, 3.2, 4.1, 4.2, 5.2, 5.5, 5.6
+  and 6.x, which only say when the data of `START` is released, nor the programming guide of 3.2, 4.1, 4.2 and 5.2
+  (the PDFs SC34-6434, 6818, 6819, 7022, 7023, 7158, 7159, 7266 and 7267 of publibfp.dhe.ibm.com). Searched the web
+  with `"RETRIEVE" "SET" CICS pointer "valid until"`, `"The minimum life of a SET buffer" CICS Transaction Server`
+  and `"EXEC CICS RETRIEVE" SET pointer storage freed released "end of task" OR "syncpoint"`, among others: the
+  INTO and SET page of TXSeries 9.1 says that "the minimum life of a SET buffer varies from command to command and is
+  documented with each command", and it is not for `RETRIEVE`.
+- `SET` of `READ` is gone at the next `READ` of the file, and after `REWRITE`, `DELETE` or `UNLOCK` of it, or after
+  `SYNCPOINT` with `UPDATE` ("valid until the next READ command for the same file or until completion of a corresponding
+  REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in the case of READ UPDATE SET"); that of `READNEXT` and `READPREV`
+  at the next of these with `SET` in the browse, and after `ENDBR` or `SYNCPOINT`. `LENGTH` gets the length, and is not
+  needed.
 - A program can use its current channel, which it was started with, the channels which its link level made, and
   `DFHTRANSACTION`. Those of a link level are gone after it. `LINK` passes the channel itself, so that the program
   which called it sees what was changed in it; `RETURN TRANSID` and `START` write its containers below the command.
@@ -190,8 +205,8 @@ What this means for the commands of Cobaltite:
   values.
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
-- Enterprise Developer supports many options which are refused here, such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
-  `TOKEN`, `SET` of the commands for files, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
+- Enterprise Developer supports many options which are refused here, such as `SYSID`, `RBA`, `XRBA`,
+  `TOKEN`, `ACCUM` and `PAGING` of `SEND MAP`, the
   conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
   commands such as `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
   which the pages say are supported, 51 forms are executed here. [todo.md](todo.md) has this.

@@ -20,7 +20,7 @@ mod time;
 
 pub use channels::{Channels, Container, Containers, Passed};
 pub use commands::{by_default, Commands, IGNORED};
-pub use control::{Control, Handle, Handles, Handling, Label, Raise, ANY_KEY};
+pub use control::{Control, Exit, Handle, Handles, Handling, Label, Raise, ANY_KEY};
 pub use storage::Storage;
 pub use store::{Store, Stores};
 pub use tasks::{Started, Starts, Task, Tasks};

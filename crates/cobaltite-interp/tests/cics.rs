@@ -147,6 +147,9 @@ fn conditions_from_the_description() {
     assert_eq!(d.unused(), ["the condition in line 8"]);
 }
 
+/// DATASET is FILE: "The DATASET keyword is supported by the translator as a synonym for FILE" (SET FILE,
+/// dfha8_setfile, of the system programming reference), and Enterprise Developer 11.0 fully supports
+/// it (HRRHCAPIAR01 and the other pages of the commands for files).
 #[test]
 fn files() {
     let read = |how: &str| format!("CICS{{READ FILE('CUST') INTO(REC) RIDFLD(K) {how} RESP(R)}}. DISPLAY R REC.");
@@ -247,6 +250,41 @@ fn other_programs() {
     check_all("[cics]\ncommarea = { value = 'wxyz' }", &both("CALL 'Q' USING DFHEIBLK DFHCOMMAREA. CALL 'Q' USING DFHEIBLK DFHCOMMAREA.", called), "1wxyz\n2wxyz\n");
     let (_, result, _) = outcome("[cics]", &both("CALL 'Q' USING A.", called));
     assert!(result.unwrap_err().contains("it has to be called with DFHEIBLK and DFHCOMMAREA first"));
+}
+
+/// The program which HANDLE ABEND PROGRAM names runs at the level of the program which issued it,
+/// with its COMMAREA, and its RETURN goes to the level above, after the LINK; at the top level
+/// the task ends normally. The exit is deactivated before it runs, so an abend in it goes to the
+/// next exit above. IBM CICS TS 6.x "How it works: Abend exit code" (dfht2c00140), "Creating a
+/// program-level abend program or routine" (dfhp3mh); ED HRRHCAPIAH01.
+#[test]
+fn abend_exit_programs() {
+    let three = |main: &str, sub: &str, exit: &str| {
+        format!(
+            "{}END PROGRAM P.\n{}END PROGRAM Q.\n{}END PROGRAM X.\n",
+            source(main),
+            program("Q", "01 A PIC X(4).", "01 DFHCOMMAREA. 05 CB PIC X(4).", sub),
+            program("X", "01 A PIC X(4). 01 B PIC X(8).", "01 DFHCOMMAREA. 05 CX PIC X(4).", exit)
+        )
+    };
+    let fails_all = |source: &str, expected: &str| {
+        let error = outcome("[cics]", source).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    let main = "MOVE 'in' TO A. CICS{LINK PROGRAM('Q') COMMAREA(A)}. DISPLAY 'back ' A. CICS{RETURN}.";
+    let sub = "CICS{HANDLE ABEND PROGRAM('X')}. MOVE 'sub' TO CB. CICS{ABEND ABCODE('OOPS')}. DISPLAY 'no'.";
+    let exit = "CICS{ASSIGN ABCODE(A) PROGRAM(B)}. DISPLAY A B EIBCALEN CX. MOVE 'exit' TO CX.";
+    check_all("[cics]", &three(main, sub, &format!("{exit} CICS{{RETURN}}.")), "OOPSX       +0004sub \nback exit\n");
+    // At the top level, its RETURN ends the task normally.
+    let top = "CICS{HANDLE ABEND PROGRAM('X')}. MOVE 'top' TO A. CICS{ABEND ABCODE('OOPS')}. DISPLAY 'no'.";
+    check_all("[cics]", &three(top, "GOBACK.", "CICS{ASSIGN ABCODE(A)}. DISPLAY A. CICS{RETURN}."), "OOPS\n");
+    // It is deactivated: another abend does not come back to it.
+    fails_all(&three(main, sub, &format!("{exit} CICS{{ABEND ABCODE('MORE')}}.")), "the task ends with the abend MORE");
+    // An abend in it goes to the exit of the level above.
+    let above = "CICS{HANDLE ABEND LABEL(L1)}. MOVE 'in' TO A. CICS{LINK PROGRAM('Q') COMMAREA(A)}. DISPLAY 'no'. L1. CICS{ASSIGN ABCODE(A)}. DISPLAY 'L1 ' A. CICS{RETURN}.";
+    check_all("[cics]", &three(above, sub, &format!("{exit} CICS{{ABEND ABCODE('MORE')}}.")), "OOPSX       +0004sub \nL1 MORE\n");
+    // A program which is not among the sources is not run.
+    fails_all(&three(main, &sub.replace("'X'", "'Y'"), "GOBACK."), "HANDLE ABEND PROGRAM('Y'), which is not among the sources");
 }
 
 /// The address of DFHCOMMAREA can be set, and that of the storage of a program which LINK
@@ -351,23 +389,23 @@ fn load_and_release() {
     refused("CICS{LOAD PROGRAM('TABLE1') ENTRY(R)}.", "not supported: the option ENTRY of EXEC CICS LOAD");
 }
 
-/// SET of READQ TS, READQ TD and RETRIEVE: the data in storage of CICS, which for READQ TS "is
+/// SET of READQ TS and READQ TD: the data in storage of CICS, which for READQ TS "is
 /// valid until the next READQ TS command" and for READQ TD "is retained until another transient
-/// data command is executed"; LENGTH "must be specified" with SET of READQ TS and RETRIEVE ("READQ
-/// TS", "READQ TD" and "RETRIEVE" of the API reference). Enterprise Developer 11.0 fully supports
-/// SET of the three (HRRHCAPIAR06, HRRHCAPIAR05, HRRHCAPIAR0J).
+/// data command is executed"; LENGTH "must be specified" with SET of READQ TS ("READQ TS" and
+/// "READQ TD" of the API reference). Enterprise Developer 11.0 fully supports SET of both, and of
+/// RETRIEVE (HRRHCAPIAR06, HRRHCAPIAR05, HRRHCAPIAR0J), which is refused: no RETRIEVE page of CICS TS
+/// 3.1 to 6.x and no programming guide of 3.2 to 5.2 says until when what SET addresses stays valid.
 #[test]
-fn set_of_queues_and_retrieve() {
+fn set_of_queues() {
     let data = format!("{DATA} 01 P1 POINTER. 01 P2 POINTER.");
     let linkage = "01 Q PIC X(5).\n01 Q2 PIC X(5).";
     let toml = "[cics]\nts = [{ name = 'TSQ', items = ['first', 'secnd'] }]\ntd = [{ name = 'TDQ', records = ['tdrec', 'tdtwo'] }]\n\
-        retrieve = [{ data = 'given' }]";
+        retrieve = []";
     let text = "CICS{READQ TS QUEUE('TSQ') SET(P1) LENGTH(L)}. SET ADDRESS OF Q TO P1. DISPLAY Q L.
         CICS{READQ TD QUEUE('TDQ') SET(P2)}. SET ADDRESS OF Q2 TO P2. DISPLAY Q2.
-        CICS{RETRIEVE SET(P2) LENGTH(L)}. SET ADDRESS OF Q2 TO P2. DISPLAY Q2 L.
         CICS{READQ TS QUEUE('TSQ') SET(P2) LENGTH(L)}. SET ADDRESS OF Q2 TO P2. DISPLAY Q2. DISPLAY Q.";
     let (out, result, _) = outcome(toml, &program("P", &data, linkage, text));
-    assert_eq!(out, "first+0005\ntdrec\ngiven+0005\nsecnd\n");
+    assert_eq!(out, "first+0005\ntdrec\nsecnd\n");
     let error = result.unwrap_err();
     assert!(error.contains("Q is used, but its address is not that of any storage, or of storage which is gone"), "{error}");
     let td = "CICS{READQ TD QUEUE('TDQ') SET(P2)}. SET ADDRESS OF Q2 TO P2. CICS{DELETEQ TD QUEUE('TDQ')}. DISPLAY Q2.";
@@ -378,10 +416,42 @@ fn set_of_queues_and_retrieve() {
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
     refused("CICS{READQ TS QUEUE('TSQ') SET(P1)}.", "EXEC CICS READQ TS needs LENGTH with SET");
-    refused("CICS{RETRIEVE SET(P1)}.", "EXEC CICS RETRIEVE needs LENGTH with SET");
+    refused("CICS{RETRIEVE SET(P1) LENGTH(L)}.", "not supported: EXEC CICS RETRIEVE with SET, as no version of the API reference");
     refused("CICS{READQ TS QUEUE('TSQ') SET(P1) LENGTH(5)}.", "LENGTH of EXEC CICS READQ TS with SET needs an item");
     refused("CICS{READQ TD QUEUE('TDQ') SET(P1) LENGTH(L)}.", "not supported: EXEC CICS READQ TD with SET and LENGTH");
     refused("CICS{READQ TD QUEUE('TDQ')}.", "EXEC CICS READQ TD needs INTO or SET");
+}
+
+/// SET of READ, READNEXT and READPREV: of READ "valid until the next READ command for the same
+/// file or until completion of a corresponding REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in
+/// the case of READ UPDATE SET", of a browse "until the next READNEXT or READPREV command that
+/// specifies SET for the same browse", and "no longer valid after an ENDBR or SYNCPOINT command"
+/// ("READ", dfhp4_read, and "READPREV", dfhp4_readprev, of the API reference). Enterprise
+/// Developer 11.0 fully supports SET of the three (HRRHCAPIAR01, HRRHCAPIAR02, HRRHCAPIAR03).
+#[test]
+fn set_of_files() {
+    let data = format!("{DATA} 01 P1 POINTER. 01 P2 POINTER.");
+    let linkage = "01 Q PIC X(5).\n01 Q2 PIC X(5).";
+    let text = "MOVE '01' TO K. CICS{READ FILE('CUST') SET(P1) RIDFLD(K) LENGTH(L)}. SET ADDRESS OF Q TO P1. DISPLAY Q L.
+        CICS{STARTBR FILE('CUST') RIDFLD(K)}. CICS{READNEXT FILE('CUST') SET(P2) RIDFLD(K)}. SET ADDRESS OF Q2 TO P2. DISPLAY Q2.
+        CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K)}. DISPLAY Q2 REC.
+        CICS{READPREV FILE('CUST') SET(P2) RIDFLD(K)}. DISPLAY Q. SET ADDRESS OF Q2 TO P2. DISPLAY Q2. CICS{ENDBR FILE('CUST')}.
+        MOVE '11' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K)}. DISPLAY Q.";
+    let (out, result, _) = outcome(FILE, &program("P", &data, linkage, text));
+    assert_eq!(out, "01aaa+0005\n01aaa\n01aaa02bbb\n01aaa\n02bbb\n");
+    let error = result.unwrap_err();
+    assert!(error.contains("Q is used, but its address is not that of any storage, or of storage which is gone"), "{error}");
+    let gone = |text: &str, item: &str| {
+        let error = outcome(FILE, &program("P", &data, linkage, text)).1.unwrap_err();
+        assert!(error.contains(&format!("{item} is used, but its address is not that of any storage, or of storage which is gone")), "{error}");
+    };
+    gone("MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K)}. CICS{READNEXT FILE('CUST') SET(P2) RIDFLD(K)}. SET ADDRESS OF Q2 TO P2.
+        CICS{ENDBR FILE('CUST')}. DISPLAY Q2.", "Q2");
+    gone("MOVE '01' TO K. CICS{READ FILE('CUST') SET(P1) RIDFLD(K)}. SET ADDRESS OF Q TO P1. CICS{SYNCPOINT}. DISPLAY Q.
+        CICS{READ FILE('CUST') SET(P2) RIDFLD(K) UPDATE}. SET ADDRESS OF Q2 TO P2. CICS{SYNCPOINT}. DISPLAY Q2.", "Q2");
+    gone("MOVE '01' TO K. CICS{READ FILE('CUST') SET(P2) RIDFLD(K) UPDATE}. SET ADDRESS OF Q2 TO P2.
+        CICS{REWRITE FILE('CUST') FROM(Q2)}. DISPLAY Q2.", "Q2");
+    refused("CICS{READ FILE('CUST') RIDFLD(K)}.", "EXEC CICS READ needs INTO or SET");
 }
 
 /// LINK passes the channel itself, and those which a link level made are gone after it.
@@ -582,7 +652,7 @@ fn refusals() {
     refused("CICS{FREEMAIN}.", "EXEC CICS FREEMAIN needs DATA or DATAPOINTER");
     refused("CICS{ADDRESS ACEE(R)}.", "not supported: the option ACEE of EXEC CICS ADDRESS");
     refused("CICS{INQUIRE FILE('CUST')}.", "not supported: EXEC CICS INQUIRE");
-    refused("CICS{READ FILE('CUST') SET(R) RIDFLD(K)}.", "not supported: the option SET of EXEC CICS READ");
+    refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(R)}.", "not supported: the option TOKEN of EXEC CICS READ");
     refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RBA}.", "not supported: the option RBA of EXEC CICS READ");
     refused("CICS{LINK PROGRAM('Q') COMMAREA(A) CHANNEL('C')}.", "not supported: EXEC CICS LINK with both COMMAREA and CHANNEL");
     refused("CICS{START TRANSID('T1') CHANNEL('C') INTERVAL(10)}.", "EXEC CICS START with CHANNEL cannot have INTERVAL");
