@@ -1,0 +1,11 @@
+id: lr497a
+page: 497 Chapter 29. Specifying a function
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+name: function-name-1 | CURRENT-DATE
+note: function-name-1 is any intrinsic function; CURRENT-DATE, which is alphanumeric, so that it takes a reference-modifier
+known: FUNCTION CURRENT-DATE ( ID1 ) | refused | the number of arguments of a function is that of its definition (p. 497), and CURRENT-DATE has none (p. 541)
+known: FUNCTION CURRENT-DATE ( ID1 ID1 ) | refused | the same
+---
+FUNCTION function-name-1 [ "(" { argument-1 } ... ")" ] [ reference-modifier ]

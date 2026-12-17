@@ -1,0 +1,7 @@
+id: lr643a
+page: 643 TAN
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION TAN "(" argument-1 ")"

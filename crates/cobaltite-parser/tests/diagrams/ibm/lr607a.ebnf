@@ -1,0 +1,7 @@
+id: lr607a
+page: 607 NUMVAL-C
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION NUMVAL-C "(" argument-1 [ argument-2 ] ")"

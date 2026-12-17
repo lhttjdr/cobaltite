@@ -1,0 +1,5 @@
+# Appendixes, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03)
+# id	page	title	kind	versions
+lr760a	760	Format SOURCE-COMPUTER. computer-name . DEBUGGING MODE WITH	syntax	6.4
+lr782a	782	Format: assignment-name for QSAM files name label- S-	syntax	6.4
+lr788a	788	EPT statement four-digit year The capability to access the four-digit 	syntax	6.4

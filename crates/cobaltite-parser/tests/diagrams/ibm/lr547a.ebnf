@@ -1,0 +1,7 @@
+id: lr547a
+page: 547 DAY-OF-INTEGER
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION DAY-OF-INTEGER "(" argument-1 ")"

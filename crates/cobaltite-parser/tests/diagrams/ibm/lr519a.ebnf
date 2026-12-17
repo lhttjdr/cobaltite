@@ -1,0 +1,7 @@
+id: lr519a
+page: 519 ACOS
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION ACOS "(" argument-1 ")"
