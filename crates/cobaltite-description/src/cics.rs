@@ -15,6 +15,8 @@ pub struct Cics {
     pub transaction: Option<String>,
     pub terminal: Option<String>,
     pub task: Option<i32>,
+    /// The CCSID of the region, LOCALCCSID.
+    pub ccsid: Option<i32>,
     /// The key which started the task, and where the cursor was.
     pub key: Option<Key>,
     pub cursor: Option<i32>,
@@ -117,6 +119,7 @@ pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
             "transaction" => out.transaction = Some(name(key, item, 4)?),
             "terminal" => out.terminal = Some(name(key, item, 4)?),
             "task" => out.task = Some(integer(key, item)?),
+            "ccsid" => out.ccsid = Some(integer(key, item)?),
             "aid" => out.key = Some(attention(key, item)?),
             "cursor" => out.cursor = Some(integer(key, item)?),
             "commarea" => out.commarea = Some(commarea(table(key, item)?, item)?),

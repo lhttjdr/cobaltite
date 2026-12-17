@@ -2005,7 +2005,7 @@ impl<'a> Gen<'a> {
                 let class = class.as_ref().map_or(NONE, |c| self.text(c));
                 self.line(format!("call void @cbl_set_object(ptr %ctx, ptr {}, i64 {}, i32 {name}, ptr {b}, i64 {b_len}, i32 {b_name}, i32 {class})", a.ptr, a.len));
             }
-            Operation::SetClass { class, .. } if !self.programs.iter().any(|p| matches!(&p.unit, Unit::Class { name, .. } if name == class)) => {
+            Operation::SetClass { class, .. } if !self.programs.iter().any(|p| matches!(&p.unit, Unit::Class { name, .. } if name == class)) && !is_compiled_library(class) => {
                 self.refuse(format_args!("the class object of {class}, a class of the class library"));
             }
             Operation::SetClass { to, class } => {
@@ -3113,7 +3113,7 @@ impl<'a> Gen<'a> {
         self.line(format!("br label %{again}"));
         self.start(&again);
         let (kind, target, target_len, target_name) = match &invoke.target {
-            Invoked::Class(c) if !is_class(c) => return self.unsupported(&format!("INVOKE of {c}, a class of the class library")),
+            Invoked::Class(c) if !is_class(c) && !is_compiled_library(c) => return self.unsupported(&format!("INVOKE of {c}, a class of the class library")),
             Invoked::Object(p) => {
                 let a = self.place(p);
                 (cobaltite_native::objects::TO_OBJECT, a.ptr, a.len, self.text(&p.name))
@@ -3146,8 +3146,8 @@ impl<'a> Gen<'a> {
                 }
             };
             let name = self.text(&a.place.name);
-            let is_object = matches!(&*a.place.kind, cobaltite_runtime::Kind::Object) as u32;
-            for (field, value) in [("ptr", ptr), ("i64", len), ("i32", name.to_string()), ("i32", is_object.to_string())].into_iter().enumerate() {
+            let shape = cobaltite_runtime::objects::shape_of(&a.place.kind);
+            for (field, value) in [("ptr", ptr), ("i64", len), ("i32", name.to_string()), ("i32", shape.to_string())].into_iter().enumerate() {
                 let at = self.value();
                 self.line(format!("{at} = getelementptr [{} x {{ ptr, i64, i32, i32 }}], ptr {all}, i64 0, i64 {i}, i32 {field}", count.max(1)));
                 self.line(format!("store {} {}, ptr {at}", value.0, value.1));
@@ -3156,9 +3156,9 @@ impl<'a> Gen<'a> {
         let (given, given_len, shape, given_name) = match &invoke.returning {
             Returning::Item(to) => {
                 let a = self.place(to);
-                (a.ptr, a.len, shape(to), self.text(&to.name))
+                (a.ptr, a.len, cobaltite_runtime::objects::shape_of(&to.kind), self.text(&to.name))
             }
-            _ => ("null".to_string(), "0".to_string(), cobaltite_native::objects::GIVES_NOTHING, 0),
+            _ => ("null".to_string(), "0".to_string(), 0, 0),
         };
         let program = self.program;
         let found = self.call(
@@ -3605,19 +3605,11 @@ fn unit_meta(p: &Program) -> UnitMeta {
     }
 }
 
-/// [MF] What the item after RETURNING of INVOKE is, for the methods of the class library: as
-/// `give_object`, `give_boolean` and `give_integer` of the interpreter take it.
-fn shape(to: &Place) -> u32 {
-    use cobaltite_native::objects::{GIVES_BOOLEAN, GIVES_INTEGER, GIVES_LITTLE_INTEGER, GIVES_OBJECT, GIVES_OTHER};
-    use cobaltite_runtime::{Kind, Repr};
-    let is_binary = |n: &cobaltite_runtime::Number| n.scale == 0 && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. });
-    match &*to.kind {
-        Kind::Object => GIVES_OBJECT,
-        Kind::Number(n) if to.size == 1 && !n.signed && is_binary(n) => GIVES_BOOLEAN,
-        Kind::Number(n) if to.size == 4 && n.signed && is_binary(n) => match cobaltite_ir::is_little(n) {
-            Some(true) => GIVES_LITTLE_INTEGER,
-            _ => GIVES_INTEGER,
-        },
-        _ => GIVES_OTHER,
-    }
+
+/// [MF] Whether a compiled program executes the methods of this class of the class library: all
+/// but those which execute methods written in COBOL, Callback, entryCallback and SortedCollection,
+/// and the ExceptionManager, whose handlers are such methods.
+fn is_compiled_library(class: &str) -> bool {
+    use cobaltite_runtime::objects::{library_class, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED};
+    library_class(class).is_some() && ![CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED].contains(&class)
 }
