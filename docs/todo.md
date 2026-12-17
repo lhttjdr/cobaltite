@@ -408,10 +408,10 @@ Enterprise Developer 2.1 (`list-ed21.tsv`) and Studio Enterprise Edition 6.0 for
 `reference/README.md` has a line for each new folder; `reference/SHA256SUMS` was made on 2026-12-16 and is made
 again when the download has ended.
 
-Next, decided on 2026-12-16: fetch these, and then search them for the rules of Micro Focus for executing
-programs which are not known yet (see [Execute more of COBOL](#execute-more-of-cobol)), the way `DISPLAY` shows
-`COMP-3` with a sign and `COMP-X` first. Each rule which is found goes into
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml) with the manual and the page it is from.
+The rules of Micro Focus for executing programs which are not known yet (see [Execute more of COBOL](#execute-more-of-cobol),
+and the header of [MF-run](../crates/cobaltite-rules/rules/MF-run.toml)) were searched again on 2026-12-17 in all the books
+which were fetched, with Server Express 4.0 SP2 complete; what was found is in MF-run.toml with the page. Mainframe
+Express is not here yet: when it is, search it for these rules as well.
 
 The window syntax of ACUCOBOL-GT (`PREPROCESS"window1"`, BKUIUIWNSY of Visual COBOL 11.0) is executed on the screen of
 Micro Focus, but for what the pages leave open (compatibility.md). Still to do: check when the source is read that the
