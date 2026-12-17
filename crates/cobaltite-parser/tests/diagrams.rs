@@ -441,8 +441,8 @@ fn name_for(name: &str, spec: &str) -> String {
         // The procedure division.
         "argument" | "numeric-identifier" => format!("ID{n}"),
         "arithmetic-expression" => "2 + 3".into(),
-        // A boolean item alone is a boolean expression (HRLHLHPDF903IMG).
-        "boolean-expression" => format!("BX{n}"),
+        // A boolean literal: the shortest expression which is boolean and nothing else (GUID-DAF10DD2, HRLHLHPDF903IMG).
+        "boolean-expression" => "B\"1\"".into(),
         "object-identifier" => format!("OB{n}"),
         "condition" | "simple-condition" => "ID1 = 1".into(),
         "imperative-statement" | "statement" => format!("DISPLAY \"S{n}\""),
@@ -831,6 +831,11 @@ fn parse(source: &str, dialect: &str) -> ParseResults {
 
 fn skipped(tree: &Rc<Tree>, out: &mut Vec<String>) {
     if (tree.is_water() || tree.is_node_named("unknown") || tree.is_node_named("water")) && !tree.program_text().trim().is_empty() {
+        out.push(tree.program_text().trim().to_string());
+        return;
+    }
+    // A statement which no rule took: its verb, and what follows skipped to the next statement.
+    if tree.is_node_named("statement") && tree.children().iter().any(|c| c.is_node_named("verb")) {
         out.push(tree.program_text().trim().to_string());
         return;
     }

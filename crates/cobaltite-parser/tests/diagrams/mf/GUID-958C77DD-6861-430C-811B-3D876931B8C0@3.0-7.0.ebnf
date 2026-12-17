@@ -1,0 +1,23 @@
+id: GUID-958C77DD-6861-430C-811B-3D876931B8C0
+page: HRLHLHPDF206 リポジトリ段落, the paragraph
+versions: 3.0-7.0
+image: 3.0 | HRLHLHPDF216IMG
+# one image for the paragraph and all its specifiers, the same bytes in 3.0 to 7.0; 8.0 splits it into eight images
+# function-specifier has no box of its own here; the specifiers are in the files of their own ids (the intrinsic format and enum-specifier have files of 3.0 to 7.0)
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: {}
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: ISO2002 MF | the line of icons of HRLHLHPDF206
+---
+REPOSITORY "."
+  [ { class-specifier | interface-specifier | program-specifier | property-specifier
+    | function-specifier | <NET: delegate-specifier> | <NET: enum-specifier> } ... ]

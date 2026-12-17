@@ -1,0 +1,27 @@
+id: HRLHLHGLOS01IMG
+page: HRLHLHGLOS01 用語集, D (部の見出し)
+versions: 3.0-11.0
+place: source
+template: {pre}
+template: {}
+template: {post}
+when: IDENTIFICATION | post | PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nDATA DIVISION.\nPROCEDURE DIVISION.\nPN1.\nSTOP RUN.
+when: ENVIRONMENT | pre | IDENTIFICATION DIVISION.\nPROGRAM-ID. P.
+when: ENVIRONMENT | post | CONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nDATA DIVISION.\nPROCEDURE DIVISION.\nPN1.\nSTOP RUN.
+when: DATA | pre | IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.
+when: DATA | post | WORKING-STORAGE SECTION.\n01 W1 PIC X.\nPROCEDURE DIVISION.\nPN1.\nSTOP RUN.
+when: PROCEDURE | pre | IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nDATA DIVISION.\nLINKAGE SECTION.\n01 DN1 PIC X.\n01 DN2 PIC X.
+when: PROCEDURE | post | PN1.\nSTOP RUN.
+note: the glossary entry "部の見出し" lists the four division headers, one per line, with no underlines (the drawing of the glossary underlines nothing); they are written as a choice of one header, each word required, and the source around it depends on which, by `when`.
+note: the parameters of USING and CHAINING are put in the linkage section.
+known: PROCEDURE DIVISION CHAINING DN1 . | FLAG"ANS74" not flagged | CHAINING is MF (the syntax rules of all formats of HRLHLHDPF602: CHAINING and USING are the same, marked MF), which every dialect of FLAG reports; the glossary draws no box
+known: PROCEDURE DIVISION CHAINING DN1 . | FLAG"ANS85" not flagged | CHAINING is MF (the syntax rules of all formats of HRLHLHDPF602: CHAINING and USING are the same, marked MF), which every dialect of FLAG reports; the glossary draws no box
+known: PROCEDURE DIVISION CHAINING DN1 . | FLAG"COBOL370" not flagged | CHAINING is MF (the syntax rules of all formats of HRLHLHDPF602: CHAINING and USING are the same, marked MF), which every dialect of FLAG reports; the glossary draws no box
+known: PROCEDURE DIVISION CHAINING DN1 . | FLAG"OS390" not flagged | CHAINING is MF (the syntax rules of all formats of HRLHLHDPF602: CHAINING and USING are the same, marked MF), which every dialect of FLAG reports; the glossary draws no box
+known: PROCEDURE DIVISION CHAINING DN1 . | FLAG"ENTCOBOL" not flagged | CHAINING is MF (the syntax rules of all formats of HRLHLHDPF602: CHAINING and USING are the same, marked MF), which every dialect of FLAG reports; the glossary draws no box
+known: PROCEDURE DIVISION CHAINING DN1 . | FLAG"ISO2002" not flagged | CHAINING is MF (the syntax rules of all formats of HRLHLHDPF602: CHAINING and USING are the same, marked MF), which every dialect of FLAG reports; the glossary draws no box
+---
+{ IDENTIFICATION DIVISION "."
+| ENVIRONMENT DIVISION "."
+| DATA DIVISION "."
+| PROCEDURE DIVISION [ { USING | CHAINING } data-name-1 [ data-name-2 ] ... ] "." }

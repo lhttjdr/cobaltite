@@ -1,0 +1,9 @@
+id: GUID-0740A5E1-E861-4B1D-B305-254535DBBA7B
+page: GUID-56FA39DA-1E77-4FF8-B149-F7F7BE6158A6 DISPLAY (JVM COBOL 言語リファレンス), display-statement
+versions: 4.0-11.0
+place: procedure
+note: the page has no line of icons; its context is 手続き部, 文. WITH is drawn not underlined.
+known: DISPLAY ID1 NO ADVANCING | FLAG"ANS74" not flagged | WITH NO ADVANCING is boxed ANS85 XOPEN in format 1 of the DISPLAY statement of the COBOL language reference (GUID-E9E78C9E of HRLHLHPDF80D), and FLAG"ANS74" reports it; this page draws no box
+known: DISPLAY ID1 WITH NO ADVANCING | FLAG"ANS74" not flagged | WITH NO ADVANCING is boxed ANS85 XOPEN in format 1 of the DISPLAY statement of the COBOL language reference (GUID-E9E78C9E of HRLHLHPDF80D), and FLAG"ANS74" reports it; this page draws no box
+---
+DISPLAY { identifier | literal } ... [ [ WITH ] NO ADVANCING ]

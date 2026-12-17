@@ -1435,8 +1435,9 @@ fn flags_of_micro_focus() {
 /// of Enterprise Developer 11.0): ANS85 has what has the icon ANS85; COBOL370, OS390 and ENTCOBOL
 /// have that, VSC2 and their own, each that of the one before it; ISO2002 has ANS85 and ISO2002;
 /// MF has all ("solely for your COBOL environment you can use any feature", lrfrnt of Net Express 4.0).
-/// The header of the procedure division and FLAG: RETURNING has no mark, as the icons of its box
-/// (GUID-429DB6B2) are not those of the legend; GIVING in place of USING has only NET and JVM
+/// The header of the procedure division and FLAG: RETURNING is boxed ENT, VSC2, OSVS and OS390 in
+/// format 1 and ISO2002, MF, NET and JVM by its rule (GUID-429DB6B2), so of these only FLAG"ANS85"
+/// reports it (the spec GUID-429DB6B2 in tests/diagrams/mf pins the same); GIVING in place of USING has only NET and JVM
 /// (GUID-A39F9673), so FLAG of a dialect reports it; FLAG"MF" has every icon of HRLHLHNOTN, NET
 /// and JVM too, and takes it.
 #[test]
@@ -1450,7 +1451,7 @@ fn flags_of_micro_focus_in_the_header_of_the_procedure_division() {
     };
     let all = ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
     for flag in all {
-        assert_eq!(with(flag, "USING A RETURNING B"), [""; 0], "{flag}");
+        assert_eq!(with(flag, "USING A RETURNING B"), if flag == "ANS85" { vec!["RETURNING"] } else { vec![] }, "{flag}");
         assert_eq!(with(flag, "GIVING A").is_empty(), flag == "MF", "{flag}");
     }
 }
@@ -2278,9 +2279,36 @@ fn flags_of_micro_focus_on_write_formats() {
     assert_eq!(with(vsc2, seq, fd_seq, write), ["NOT", "END-WRITE"]);
     assert_eq!(with(osvs, seq, fd_seq, write), ["NOT", "END-WRITE"]);
     assert_eq!(with("", seq, fd_seq, write), [""; 0]);
-    assert_eq!(with(vsc2, seq, fd_seq, "WRITE REC-A FROM A END-WRITE."), ["END-WRITE"]);
+    // A bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), which draws it with no box; with
+    // INVALID KEY the WRITE is of format 3, which VS COBOL II has (OSVS VSC2 MF before format 3).
+    assert_eq!(with(vsc2, seq, fd_seq, "WRITE REC-A FROM A END-WRITE."), [""; 0]);
+    assert_eq!(with(vsc2, seq, fd_seq, "WRITE REC-A FROM A INVALID KEY CONTINUE END-WRITE."), ["END-WRITE"]);
     // Format 4 of a relative or indexed file has them in VS COBOL II.
     assert_eq!(with(vsc2, indexed, fd_indexed, "WRITE REC-B FROM A NOT INVALID KEY CONTINUE END-WRITE."), [""; 0]);
+}
+
+/// LOCKING in SELECT and OPEN and LOCK and WAIT in START, of Microsoft COBOL V2.0 with MS"2"
+/// (HRLHLHDMSO01U913, U914, U916): no dialect of FLAG has them (HRCDRHCDIR39), though the chapter
+/// has no icons.
+#[test]
+fn flags_of_micro_focus_on_microsoft_syntax() {
+    let program = |flag: &str, select: &str, procedure: &str| {
+        let source = format!(
+            "$SET MS\"2\" FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\n\
+             INPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"F\" ORGANIZATION IS RELATIVE \
+             ACCESS MODE IS DYNAMIC RELATIVE KEY IS K{select}.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F LABEL RECORDS ARE STANDARD. 01 R PIC X.\n\
+             WORKING-STORAGE SECTION.\n01 K PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n{procedure}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    for f in ["ANS74", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"] {
+        assert_eq!(program(f, " LOCKING IS MANUAL", "OPEN INPUT F."), ["LOCKING"], "{f}");
+        assert_eq!(program(f, "", "OPEN LOCKING AUTOMATIC INPUT F."), ["LOCKING"], "{f}");
+        assert_eq!(program(f, "", "OPEN INPUT F.\nSTART F LOCK WAIT."), ["LOCK", "WAIT"], "{f}");
+    }
+    assert_eq!(program("MF", " LOCKING IS MANUAL", "OPEN LOCKING AUTOMATIC INPUT F.\nSTART F LOCK WAIT."), [""; 0]);
 }
 
 /// What the rest of the program tells, for FLAG of the dialects with icons, by the icons of the box
@@ -2322,6 +2350,12 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
         let write = "WRITE REC-A FROM A NOT INVALID KEY CONTINUE END-WRITE.";
         assert_eq!(program(f, &seq, &fd(""), write), each(f, &["MF"], &["NOT", "END-WRITE"]), "{f}");
         assert_eq!(program(f, &indexed, &fd(""), write), [""; 0], "{f}");
+        // INVALID KEY of a sequential file is format 3, OSVS VSC2 MF (HRLHLHPDFC0E); a bare
+        // END-WRITE is also format 1 (HRLHLHPDFC31IMG), with no box.
+        let invalid = "WRITE REC-A FROM A INVALID KEY CONTINUE END-WRITE.";
+        let words = if matches!(f, "ANS85" | "ISO2002") { vec!["INVALID", "END-WRITE"] } else { each(f, &["MF"], &["END-WRITE"]) };
+        assert_eq!(program(f, &seq, &fd(""), invalid), words, "{f}");
+        assert_eq!(program(f, &seq, &fd(""), "WRITE REC-A FROM A END-WRITE."), [""; 0], "{f}");
         // A line sequential file is MF and XOPEN.
         assert_eq!(program(f, &line, &fd(""), ""), each(f, &["MF"], &["LINE", "FD"]), "{f}");
         // In a sort file, EXTERNAL after ASSIGN and FILE STATUS are MF.
@@ -2456,6 +2490,21 @@ fn micro_focus_by_the_diagrams_of_the_data_division() {
     assert_eq!(ws("01 A PIC X EXTERNAL AS \"AX\".\n01 B PIC X IS EXTERNAL BY \"BX\"."), [""; 0]);
     // OCCURS repeated, an array of arrays (HRLHLHPDF333IMG).
     assert_eq!(ws("01 J BINARY-LONG OCCURS 3 OCCURS ANY.\n01 K BINARY-LONG OCCURS ANY ANY OCCURS 2."), [""; 0]);
+    // TYPE type-name, a type of .NET or JVM, is only in the managed reference (simple-type-specifier
+    // of GUID-40C97453); the COBOL language reference has no TYPE clause: NET JVM for FLAG.
+    let typed = |f: &str| {
+        objections(
+            &format!(
+                "$SET FLAG\"{f}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n\
+                 WORKING-STORAGE SECTION.\n01 X TYPE T.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+            ),
+            "MF",
+        )
+    };
+    for f in ["ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"] {
+        assert_eq!(typed(f), ["TYPE"], "{f}");
+    }
+    assert_eq!(typed("MF"), [""; 0]);
     // BLOCK CONTAINS needs RECORDS or CHARACTERS (HRLHLHPDF312IMG).
     let file = |block: &str| {
         micro_focus(

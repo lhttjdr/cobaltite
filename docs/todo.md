@@ -470,7 +470,37 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 `crates/cobaltite-grammars/src/dialects.rs`, tests `micro_focus_has_these_with_the_words_of_ibm`,
 `micro_focus_without_its_own_words` and `notes_of_os_vs_cobol` in `crates/cobaltite-parser/tests/dialects.rs`).
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
-no longer reserved is reported.
+no longer reserved is reported. Left out:
+
+- The grammar does not tell the levels 19 and 20 apart from later ones where the drawings of 3.0 to 5.0 differ.
+  Pinned by known lines in `crates/cobaltite-parser/tests/diagrams/mf` (the files named here, with `@3.0`,
+  `@4.0-5.0` and the like for the older drawings):
+  - File control (page HRLHLHPDF209; `HRLHLHPDF206IMG`, `HRLHLHPDF208IMG`, `GUID-7691A938`, `GUID-C7FFE7AA`).
+    3.0 to 5.0 have `RELATIVE KEY` only inside `ACCESS MODE` and required with `RANDOM` and `DYNAMIC`, `WITH`
+    required before `LOCK ON` and `ROLLBACK`, a device name without a file name, `FILE STATUS` without `IS`,
+    `SUPPRESS` without `ALL`, and (3.0 only) `SHARING WITH READ ONLY`. All of these are still accepted at
+    level 21 and later. 6.0 adds `BINARY SEQUENTIAL`, a `RELATIVE KEY` clause of its own, `DUPLICATES` and
+    `SUPPRESS` on the prime key, and `NO DUPLICATES`. None of these is refused at level 19 or 20.
+  - The boxes of `FLAG`, which the grammar takes from 6.0 to 11.0 for all levels (same files):
+    - In 3.0 to 5.0, `LOCK MODE` is boxed MF and XOPEN, without ISO2002.
+    - `OPTIONAL` of relative and indexed files is boxed ANS85.
+    - Leaving `RECORD` out of `ALTERNATE RECORD KEY` is boxed OSVS, VSC2 and MF.
+    - The omitted `ORGANIZATION` of indexed files is boxed ANS85.
+    - 3.0 boxes the whole line sequential format MF, XOPEN and ISO2002.
+    - Likewise elsewhere: `FLAG` is not by level, as with COMP-5 under COBOL370 and
+      `WHEN SET TO FALSE` under ISO2002 (`HRLHLHPDF415IMG@3.0-4.0`, `GUID-2A637728@3.0`).
+  - What 3.0 does not have and level 19 does not refuse:
+    - `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES` (lrpdf201; `GUID-D063F048`).
+    - `SYMBOLIC CHARACTER`, `PICTURE SYMBOL`, `NUMERIC SIGN` other than `TRAILING SEPARATE`, and `XML-SCHEMA`
+      (lrpdf204; `GUID-E680C92B`).
+    - `GROUP-USAGE UTF-8`, which 3.0 to 5.0 do not draw, is not refused at levels 19 and 20 (`GUID-B59C563A`).
+    - The .NET end markers (`END DELEGATE`, `END ENUM`, `END OPERATOR`, `END STATIC`, `END VALUETYPE`) are not
+      refused at level 19. `END METHOD` without the name of the method, which only 3.0 draws, is not refused at
+      level 20 and later (`ENDMARKERID2010IMG`).
+  - The other way round, what level 19 refuses although 3.0 draws it: `STATIC`, and a program without its
+    header and divisions, both accepted only from level 20 (`HRLHLHPDZ113IMG`, `HRLHLHPDZ114IMG`). Entries
+    without the header of their section, which 5.0 to 7.0 box MF, are not parsed at any level
+    (`HRLHLHPDF330IMG@5.0-7.0`).
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
@@ -551,6 +581,33 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    `ALLOWNULLCHAR`, `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `CHECKDUPCURSOR`, `CURSORCASE`, `DATE`, `TIME`
    and their delimiters, `DECDEL`, `DETECTDATE`, `ERRORMAP`, `NIST`, `ODBCV3`, `PICXBINDING`, `TARGETDB` and
    `USER-SQLDA` (HRDBRHSQLO03 and the pages after it).
+3. BMS mapsets (DFHMSD/DFHMDI/DFHMDF) are not read; SEND MAP only echoes the fields. Needed for map placement, ACCUM,
+   PAGING (APG 5.3 ch. 45, pp. 829–833). The source is to be read (not geometry copied into the description); SEND MAP
+   and RECEIVE MAP field layouts need it too. What the pages say, read so far (Application Programming Guide of CICS TS
+   5.3, SC34-7403, chapter 45, "BMS logical messages" to "ASSIGN options for cumulative processing"):
+   - A logical message begins at the first `ACCUM` or `PAGING`; the disposition (`PAGING`, `TERMINAL`, `SET`), `ACCUM`
+     and `REQID` must be the same on all its commands, else `INVREQ`, or `IGREQID` for `REQID`. `SEND PAGE` completes
+     it, `PURGE MESSAGE` deletes it; `SYNCPOINT` or the end of the task end it "as if you had issued SEND PAGE", but the
+     last page of `ACCUM` is lost. `CURSOR` and the WCC come from the last command; `ERASE`, `NLEOM`, `FORMFEED` from any.
+   - The page size is `PAGESIZE`, or `ALTPAGE` for the alternate screen size, of the terminal definition.
+   - Placement: by `JUSTIFY` (`FIRST` goes to a new page unless only overflow headers are on it; `LAST` and `BOTTOM`
+     put the map as low as it fits), `LINE` (a number at or below the start of the last map, else a new page; `NEXT`
+     the first unused line; `SAME` the start line of the last map), then the horizontal check with `LEFT`/`RIGHT` and
+     `COLUMN` (a number, `NEXT`, or `SAME`: that of the last map with the same `JUSTIFY` which was not a header or
+     trailer), moving the start line down one line at a time until it fits; a map placed makes the lines above it,
+     and the columns from its edge to the page edge down to the last used line, unavailable.
+   - Overflow: intercepted with `HANDLE CONDITION OVERFLOW`, or `NOFLUSH` with `RESP` or `NOHANDLE`. Then, unless the
+     map is a trailer, room is kept for the largest `TRAILER` map of the mapset (the one with most lines), and a map
+     which does not fit raises `OVERFLOW` without being sent; overflow processing lasts until the first `SEND MAP` of
+     a map which is neither header nor trailer. Without interception the page is disposed of and a new one begun.
+     `INVMPSZ` if the map is too wide, or too long while `HANDLE CONDITION OVERFLOW` is active. `ASSIGN MAPLINE`,
+     `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH` give the last map placed.
+   - `PAGING` puts the pages in temporary storage (queue REQID, `**` by default, and six digits) for CSPG, which shows
+     them as the operator asks (next, previous, a page, copy, query, purge, chaining), or `AUTOPAGE` for printers;
+     `RETAIN` shows them within the task, which becomes conversational, and `RELEASE` ends the task. The description
+     would have to give the operator's page requests. `SET` gives "a list of completed pages" with `RETPAGE`, whose
+     format is that of the internals of BMS ("the page buffer"), which no page found so far describes.
+
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
@@ -581,8 +638,9 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
 refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
-`TOKEN` of `READNEXT` and `READPREV` (RLS only), `SEND MAP ACCUM` and `PAGING`, the conversion of
-the data of containers (which needs the conversions of z/OS in the description), and `WEB`. Each needs what CICS
+`TOKEN` of `READNEXT` and `READPREV` (RLS only), `SEND MAP ACCUM` and `PAGING` (item 3 above: they need the BMS
+mapsets), and the conversion of
+the data of containers (which needs the conversions of z/OS in the description). Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
 

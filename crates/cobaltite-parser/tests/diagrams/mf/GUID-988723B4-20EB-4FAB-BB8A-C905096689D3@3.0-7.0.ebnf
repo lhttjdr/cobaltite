@@ -1,0 +1,20 @@
+id: GUID-988723B4-20EB-4FAB-BB8A-C905096689D3
+page: HRLHLHPDF206 リポジトリ段落, enum-specifier
+versions: 3.0-7.0
+# drawn in HRLHLHPDF216IMG (3.0 to 7.0), boxed NET only
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: REPOSITORY.
+template: {}
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: ISO2002 MF | the line of icons of HRLHLHPDF206
+---
+<NET: ENUM enum-name-1 [ AS literal-7 ]>

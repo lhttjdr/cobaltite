@@ -1,0 +1,8 @@
+id: GUID-AF08148C-F045-41BF-8D30-64C2188BDDBA
+page: GUID-7379DB5F-DDAD-4C77-8425-28403E3AD1AB SORT 文 (JVM COBOL), sort-statement
+versions: 4.0-11.0
+place: procedure
+icons: MF | the page has no line of icons; the mark of HRLHLHPDFC04 (SORT) before format 2, the sort of a table
+note: the page has no line of icons; its context is 手続き部, 文; the statement sorts the elements of a table.
+---
+SORT identifier

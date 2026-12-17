@@ -1,0 +1,23 @@
+id: HRLHLHPDFC33IMG
+page: HRLHLHPDFC0E WRITE 文, format 3 (record sequential files)
+versions: 6.0-11.0
+place: procedure
+template: {}.
+icons: OSVS VSC2 MF | the icons of HRLHLHPDFC0E before format 3
+note: 5.0 draws the formats of this page in other images (lrpdfc31.gif to lrpdfc34.gif), not transcribed here.
+known: WRITE R1 | FLAG"ANS74" flagged | the sentence is also of format 1 (HRLHLHPDFC31IMG), which has no icons, so no dialect of FLAG reports it
+known: WRITE R1 | FLAG"ANS85" flagged | the sentence is also of format 1 (HRLHLHPDFC31IMG), which has no icons, so no dialect of FLAG reports it
+known: WRITE R1 | FLAG"ISO2002" flagged | the sentence is also of format 1 (HRLHLHPDFC31IMG), which has no icons, so no dialect of FLAG reports it
+known: WRITE R1 FROM ID1 | FLAG"ANS74" flagged | the sentence is also of format 1 (HRLHLHPDFC31IMG), which has no icons, so no dialect of FLAG reports it
+known: WRITE R1 FROM ID1 | FLAG"ANS85" flagged | the sentence is also of format 1 (HRLHLHPDFC31IMG), which has no icons, so no dialect of FLAG reports it
+known: WRITE R1 FROM ID1 | FLAG"ISO2002" flagged | the sentence is also of format 1 (HRLHLHPDFC31IMG), which has no icons, so no dialect of FLAG reports it
+known: WRITE R1 END-WRITE | FLAG"ANS85" flagged | a bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), where it has no box, so only FLAG"ANS74" reports it
+known: WRITE R1 END-WRITE | FLAG"COBOL370" flagged | a bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), where it has no box, so only FLAG"ANS74" reports it
+known: WRITE R1 END-WRITE | FLAG"OS390" flagged | a bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), where it has no box, so only FLAG"ANS74" reports it
+known: WRITE R1 END-WRITE | FLAG"ENTCOBOL" flagged | a bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), where it has no box, so only FLAG"ANS74" reports it
+known: WRITE R1 END-WRITE | FLAG"ISO2002" flagged | a bare END-WRITE is also of format 1 (HRLHLHPDFC31IMG), where it has no box, so only FLAG"ANS74" reports it
+---
+WRITE record-name [ FROM { identifier-1 | <MF: literal> } ]
+  [ INVALID KEY imperative-statement-1 ]
+  <MF: [ NOT INVALID KEY imperative-statement-2 ]>
+  <MF: [ END-WRITE ]>

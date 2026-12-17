@@ -1,0 +1,27 @@
+id: HRLHLHPDF304IMG
+page: HRLHLHPDF401 ファイル記述項の骨組み, 書き方 4 (整列併合ファイル)
+versions: 5.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}.
+template: 01 SR1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC 9.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: 01 DN4 PIC X(8).
+note: the drawing ends with the clauses: the period and a record description, which a sort-merge file description must have (HRLHLHPDF401), are in the template.
+note: FROM is underlined here, not in the other formats of the page.
+known: SD FN1 RECORD 4 | FLAG"ANS74" flagged | the same words are also the third choice, [ CONTAINS ] [ integer-6 TO ] integer-7 [ CHARACTERS ], which has no box
+known: SD FN1 RECORD CONTAINS 4 | FLAG"ANS74" flagged | the same words are also the third choice, [ CONTAINS ] [ integer-6 TO ] integer-7 [ CHARACTERS ], which has no box
+known: SD FN1 RECORD 4 CHARACTERS | FLAG"ANS74" flagged | the same words are also the third choice, [ CONTAINS ] [ integer-6 TO ] integer-7 [ CHARACTERS ], which has no box
+---
+SD file-name-1
+  <OSVS VSC2: [ BLOCK [ CONTAINS ] [ integer-1 TO ] integer-2 { RECORDS | CHARACTERS } ]>
+  [ RECORD { <ANS85: { [ CONTAINS ] integer-3 [ CHARACTERS ]
+                     | [ IS ] VARYING [ IN ] [ SIZE ] [ [ FROM integer-4 ] [ TO integer-5 ] [ CHARACTERS ] ] [ DEPENDING [ ON ] data-name-1 ] }>
+           | [ CONTAINS ] [ integer-6 TO ] integer-7 [ CHARACTERS ] } ]
+  <OSVS VSC2: [ LABEL { RECORD [ IS ] | RECORDS [ ARE ] } { STANDARD | OMITTED | { data-name-2 } ... } ]>
+  [ DATA { RECORD [ IS ] | RECORDS [ ARE ] } { data-name-3 } ... ]
+  <MF: [ VALUE OF FILE-ID [ IS ] { data-name-4 | literal-1 } ]>
