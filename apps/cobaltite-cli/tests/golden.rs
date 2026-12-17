@@ -108,6 +108,12 @@ fn run(tsv: &str, folder: &str, config: ParserConfig, xml_prefix: &str) {
         checked += 1;
         let file = root.join(folder).join(name);
         let results = parser.parse_file(&file).unwrap();
+        // What the recovery of the ENVIRONMENT DIVISION and of FD and SD skips, with COBALTITE_WATER.
+        if std::env::var("COBALTITE_WATER").is_ok() {
+            for s in results.tree.as_ref().map(cobaltite_semantics::water::skipped).unwrap_or_default() {
+                println!("WATER\t{tsv}\t{name}\t{}:{}\t{}\t{}", s.file.as_deref().unwrap_or("-"), s.line, s.rule, s.text);
+            }
+        }
         let xml = report::normalize_xml(&results.to_xml(true));
         let hash = if results.tree.is_some() { report::sha256_hex(&xml) } else { "-".to_string() };
         let diffs = report::compare_rows(want, &report::row(name, &results, &hash), true);

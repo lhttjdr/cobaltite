@@ -37,6 +37,7 @@ pub mod picture;
 pub mod pro_cobol;
 mod resolve;
 pub mod storage;
+pub mod water;
 mod syntax;
 mod texts;
 mod types;
@@ -654,12 +655,28 @@ pub fn analyze(tree: &Rc<Tree>, options: Options) -> Model {
     model
 }
 
+/// The ENVIRONMENT DIVISION and the file and sort description entries end with a recovery which skips
+/// what the grammar does not know ([`crate::water`]): that is an error, in every dialect.
+fn skipped_clauses(tree: &Rc<Tree>, model: &mut Model) {
+    for s in crate::water::skipped(tree) {
+        let mut up = Some(s.at.clone());
+        while let Some(node) = up {
+            if let Some(p) = model.programs.iter_mut().find(|p| Rc::ptr_eq(&p.node, &node)) {
+                p.issue(Certainty::Sure, &s.at, format!("{} is not known in {}: the grammar skips it", s.text, s.place));
+                break;
+            }
+            up = node.parent();
+        }
+    }
+}
+
 fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     let mut model = Model::default();
     model.pro_cobol = options.pro_cobol;
     model.open_esql = options.open_esql;
     model.oracle = options.oracle;
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark);
+    skipped_clauses(tree, &mut model);
     if options.pro_cobol {
         pro_cobol::included_areas(&mut model, &options.oracle);
     }

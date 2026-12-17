@@ -510,20 +510,6 @@ Syntax diagrams as specifications: the diagrams of 3.0 to 11.0 are transcribed i
 columns Syntax and Strict mode of the version table, which the coverage of these specifications in the output of the
 tests is to give; until then those cells stay ◐.
 
-Recovery which hides syntax errors: the file and sort description entries end with `(--> .)  # TODO Handle skipped.`
-(`fileDescriptionEntry`, `sdFileDescriptionEntry` in Cobol.kg), and the paragraphs of the ENVIRONMENT DIVISION end with
-a `-->` to the next paragraph, section or division (`specialNamesParagraph`, `constraintsParagraph`,
-`classAttributesParagraph`, `assemblyAttributesParagraph`, `ioControlParagraph`, the bodies of the INPUT-OUTPUT SECTION and of the CONFIGURATION SECTION
-after `repositoryParagraph`). The tokens they skip are tagged as water and reported nowhere: any clause the grammar does
-not know in an `FD` or `SD`, any entry of `SPECIAL-NAMES` or `REPOSITORY` it does not know, and a lone period, are taken
-without an error or a warning. This masked `UPSI-0 MN2` without `IS` (IBM, lr125a), `VALUE OF`, `LINAGE` and `CODE-SET`
-in an `SD` (IBM, lr183a), the XML forms of `SELECT` and the empty `CONSTRAINTS`, `REPOSITORY` and `I-O-CONTROL` of
-Micro Focus, and 158 sentences of Fujitsu, until the diagrams test counted the water as a failure. The recovery is
-not marked with dialects, so every dialect is affected: Micro Focus, IBM, Fujitsu, Hitachi, GnuCOBOL and the standards.
-Before turning it into an error (or a warning that strict mode makes an error), run the COBOL 85 test suite and the
-golden programs (`COBALTITE_GOLDEN=full`) with the water reported, and look at each program which has some: a program
-which compiles with its compiler and has water is a gap of the grammar to close first, not a case for the recovery.
-
 The cells of Micro Focus in the version table of compatibility.md which are not ✔:
 
 - Strict mode (◐ for every version, note ⁴ and compatibility-notes.md#note-4): the diagrams are specifications
@@ -536,8 +522,6 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER and SEMAPHORE-POINTER, which no manual here gives, and the
   versions without a Language Reference.
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
-- Water: the `-->` recovery of the ENVIRONMENT DIVISION and of FD and SD (above) takes any clause it does not know
-  without an error; turn it into an error after the COBOL 85 test suite and the golden programs show no water.
 
 ## Execute more of COBOL
 
