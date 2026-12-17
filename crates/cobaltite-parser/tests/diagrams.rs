@@ -399,6 +399,8 @@ fn name_for(name: &str, spec: &str) -> String {
         "report-description-entry" => "RD RP1.".into(),
         "report-group-description-entry" => "01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE \"A\".".into(),
         "screen-description-entry" => "01 S1 VALUE \"A\".".into(),
+        "external-file-reference" => format!("EXTF{n}"),
+        "file-control-entry" => "SELECT FN1 ASSIGN TO \"F1\".".into(),
         _ => panic!("{spec}: what to write for {name}? (name_for in tests/diagrams.rs)"),
     }
 }
