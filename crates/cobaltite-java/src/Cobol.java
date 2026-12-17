@@ -3222,6 +3222,9 @@ final class Cobol {
         }
 
         private static RuntimeException raised(String text) {
+            if (ownSystemHandler) {
+                return fail("not supported: " + text + ", so it raises an exception, which goes to the system exception handler which the program set, with a number of the class library which no page gives");
+            }
             return fail(text + ", so it raises an exception, which ends the run as no exception handler is registered");
         }
 
@@ -6132,6 +6135,10 @@ final class Cobol {
 
         /** The exception handlers which "register" of the ExceptionManager stored: the object and its Callback. */
         private static final List<long[]> handlers = new ArrayList<>();
+        /** [MF] The system exception handler which "setSystemHandler" set, as `system_handler` of the interpreter: -1 until it is asked for or set, 0 for null. */
+        private static long systemHandler = -1;
+        /** [MF] Whether it is one of the program's own, see `raised`. */
+        private static boolean ownSystemHandler;
 
         /** The SortedCollections which sort their elements now. */
         private static final List<Ordered> sorting = new ArrayList<>();
@@ -6322,7 +6329,10 @@ final class Cobol {
         private static boolean isCallbackActive(CallbackOf c) {
             Object m;
             long object = c.receiver;
-            if (object != 0) {
+            if (object != 0 && all.get((int) object - 1).library != null) {
+                // The system exception handler of the class library ends the run.
+                return false;
+            } else if (object != 0) {
                 Instance r = all.get((int) object - 1);
                 m = methodOf(object, r, hierarchy(r.kind), c.message);
             } else {
@@ -6349,6 +6359,23 @@ final class Cobol {
             if (!isCallback && arguments.length > 3) {
                 throw fail("not supported: \"invoke\" of an entryCallback with " + arguments.length
                         + " parameters, as its page says that more than three raise an exception, but lists nine (clentr08)");
+            }
+            if (isCallback && all.get((int) c.receiver - 1).library != null) {
+                // The Callback of the system exception handler of the class library, as the interpreter's `invoke_callback`.
+                if (arguments.length != 2) {
+                    throw fail("\"invoke\" of the Callback of the system exception handler of the class library takes the object and the exception number");
+                }
+                if (!arguments[0].isObject()) {
+                    throw fail("the system exception handler of the class library takes the object in an object reference, but " + arguments[0].name + " is not one");
+                }
+                Arg number = arguments[1];
+                if ((number.shape & SHAPE_WHOLE) == 0 || number.bytes().length != 4) {
+                    throw fail("the system exception handler of the class library takes the exception number in PIC X(4) COMP-5, but " + number.name + " is not described so");
+                }
+                if (arguments[0].object > all.size()) {
+                    throw fail(arguments[0].name + " does not refer to an object");
+                }
+                return defaultHandler(arguments[0].object, integerOf(number));
             }
             List<Arg> parameters = new ArrayList<>(c.parameters);
             for (Arg a : arguments) {
@@ -6458,15 +6485,232 @@ final class Cobol {
                 boolean found = handlers.removeIf(h -> h[0] == object);
                 return giveBoolean("cancel", gives, given, found, "PIC 99 COMP-5");
             }
+            if (name.equalsIgnoreCase("errorMessage")) {
+                return errorMessage(gives, given, arguments);
+            }
+            if (name.equalsIgnoreCase("querymessagefile")) {
+                // (clexpt05): "registermessagefile" is not executed, so no file has been registered.
+                if (arguments.length != 2) {
+                    throw fail("the method \"querymessagefile\" has two parameters");
+                }
+                int[] sizes = {6, 8};
+                for (int i = 0; i < 2; i++) {
+                    if (arguments[i].isObject() || arguments[i].bytes().length != sizes[i]) {
+                        throw fail("the method \"querymessagefile\" takes a library name in PIC X(6) and a file name in PIC X(8), but " + arguments[i].name + " is not described so");
+                    }
+                }
+                return giveInteger("querymessagefile", gives, given, 0);
+            }
+            if (name.equalsIgnoreCase("getSystemHandler")) {
+                // "Return the system handler" (clexpt04).
+                noArguments("getSystemHandler", arguments);
+                return giveObject("getSystemHandler", gives, given, systemHandlerNow());
+            }
+            if (name.equalsIgnoreCase("setSystemHandler")) {
+                // "Overrides the system handler and returns the previous system handler" (clexpt09), as the interpreter's `to_exception_manager`.
+                if (arguments.length != 1) {
+                    throw fail("the method \"setSystemHandler\" has one parameter");
+                }
+                Arg handler = arguments[0];
+                if (!handler.isObject()) {
+                    throw fail("the method \"setSystemHandler\" takes an object reference, but " + handler.name + " is not one");
+                }
+                long h = handler.object;
+                if (h > all.size()) {
+                    throw fail(handler.name + " does not refer to an object");
+                }
+                if (h != 0 && all.get((int) h - 1).isGone) {
+                    throw fail(handler.name + " refers to an object which \"finalize\" destroyed");
+                }
+                long old = systemHandlerNow();
+                systemHandler = h;
+                ownSystemHandler = h != 0 && !isDefaultHandler(h);
+                return giveObject("setSystemHandler", gives, given, old);
+            }
             String why = switch (name.toLowerCase(java.util.Locale.ROOT)) {
-                case "registermessagefile", "querymessagefile", "registermessagestring" ->
-                    ", as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells";
-                case "errormessage" -> ", which looks in the file OOCOBOL.LNG, or in other message files, which are not available (clexpt03)";
-                case "setsystemhandler" -> ", as the system exception handler also gets the exceptions of the class library, whose numbers no page gives";
-                case "getsystemhandler" -> ", as its page tells only that it gives back the system handler, not what object that is (clexpt04)";
+                case "registermessagefile" -> ", as no page tells how a message file is read, nor which offset it gives back (clexpt07), and the class library of Personal COBOL for Windows 1.1 does not have it";
+                case "registermessagestring" -> ", as no page tells which exception number it gives back (clexpt08), and the class library of Personal COBOL for Windows 1.1 does not have it";
                 default -> "";
             };
             throw fail("not supported: the method " + q(name) + " of the ExceptionManager of the class library" + why);
+        }
+
+        /** [MF] The messages of the exceptions of the class library, as `OOCOBOL_MESSAGES` of cobaltite-runtime: set 1 of oocobol.err of Personal COBOL for Windows 1.1. */
+        private static final String[] OOCOBOL_MESSAGES = {
+            "Elements cannot be added to an ArrayedCollection",
+            "Size requested for Collection is too large",
+            "Subscript out of range",
+            "Size of the replacement collection does not match size indicated by indices",
+            "Cannot remove elements from a SequenceableCollection",
+            "Collections are of differing sizes",
+            "This message should be implemented by my subclass",
+            "Expecting a Callback as parameter to \"register\" in ExceptionHandler",
+            "Received the message \"new\" with an unexpected parameter",
+            "Collections are incompatible",
+            "Cannot search for an empty collection",
+            "The element searched for does not exist",
+            "There is no element after the element searched for",
+            "There is no element before the element searched for",
+            "Required an instance of the class SequencedCollection as a parameter",
+            "Class should not implement this method",
+            "Parameters index out of range",
+            "Cannot create instances of NIL",
+            "Too many externals  Current limit is 100",
+            "Too many additional parameters specified for a Callback (max = 6)",
+            "Too many actual parameters specified for a Callback Invocation (max = 3)",
+            "Receiver is not indexed",
+            "Did not create instance",
+            "Object does not understand message",
+            "Instances should not be created for this class",
+            "Method not yet implemented",
+            "Cannot invoke this method using the CALL-STATIC syntax",
+            "No description for this exception (Incorrect exception number)",
+            "No description for this exception (Message at exception number blank)",
+            "Size specified for new class is too large",
+            "Persistence store error (filename, file status code) :",
+            "Collection cannot grow any larger, already at maximum size",
+            "Invalid parameter",
+            "Error occurred while trying to load PANELS2",
+            "PANELS2 ERROR: WINDOW DOES NOT EXIST",
+            "PANELS2 ERROR: BAD HANDLE",
+            "PANELS2 ERROR: BAD PARAMETER",
+            "PANELS2 ERROR: BAD FUNCTION",
+            "PANELS2 ERROR: CANNOT INITIALIZE",
+            "PANELS2 ERROR: NO MORE MEMORY",
+            "PANELS2 ERROR: BAD ANCESTOR",
+            "PANELS2 ERROR: BAD DESCENDANT",
+            "PANELS2 ERROR: CANNOT START MANAGER",
+            "PANELS2 ERROR: BROKEN PIPE TO MANAGER",
+            "PANELS2 ERROR: NOT YET INITIALIZED",
+            "PANELS2 ERROR: PROCESS LIMIT REACHED",
+            "PANELS2 ERROR: DUPLICATE INITIALIZATION",
+            "PANELS2 ERROR: SESSION LOCKED",
+            "PANELS2 ERROR: INVALID OP ON OBJECT",
+            "PANELS2 ERROR: RESOURCE LOAD FAILURE",
+            "PANELS2 ERROR: NO MORE WINDOWS",
+            "PANELS2 ERROR: PANEL TOO LARGE",
+            "PANELS2 ERROR: ILLEGAL OPERATION",
+            "PANELS2 ERROR: BAD SCROLL DIRECTION",
+            "PANELS2 ERROR: BAD SCROLL COUNT",
+            "PANELS2 ERROR: WINDOW UNAVAILABLE",
+            "PANELS2 ERROR: NO MENU EXISTS",
+            "PANELS2 ERROR: BAD MENU ITEM ID",
+            "PANELS2 ERROR: BAD TYPE",
+            "PANELS2 ERROR: BAD STATE",
+            "PANELS2 ERROR: BAD RANGE",
+            "PANELS2 ERROR: BAD SLIDER POSITION",
+            "PANELS2 ERROR: NO VALPROC NAME",
+            "PANELS2 ERROR: INVALID LIST INDEX",
+            "PANELS2 ERROR: CB LOCKED",
+            "PANELS2 ERROR: CB REQUESTED FMT UNAVAIL",
+            "PANELS2 ERROR: CB BAD FORMAT",
+            "PANELS2 ERROR: CB EMPTY",
+            "PANELS2 ERROR: NO CURSOR DEFINED",
+            "PANELS2 ERROR: NO TABLE DEFINED",
+            "PANELS2 ERROR: HOTKEY NOT DEFINED",
+            "PANELS2 ERROR: INVALID HOTKEY",
+            "PANELS2 ERROR: BAD FONT",
+            "PANELS2 ERROR: INVALID BAND FLAGS",
+            "PANELS2 ERROR: NAMED COLOR NOT FOUND",
+            "PANELS2 ERROR: NO EXACT MATCH",
+            "PANELS2 ERROR: NO VIRTUAL COLORMAPS",
+            "PANELS2 ERROR: VIRTUAL COLORMAP FAILED",
+            "PANELS2 ERROR: COLORMAP INDEX RANGE",
+            "PANELS2 ERROR: TUTORIAL UNAVAILABLE",
+            "Error can not complete this operation as the Event Manager is not initialized",
+            "This message should have been sent before initializing the Event Manager",
+            "Cannot process request after object has been created",
+            "Cannot finalize Nil",
+            "Cannot change the size of a virtual window after it is created",
+            "Method did not compile and class was not extended",
+            "Cannot call extension file",
+            "Cannot use becomes on classes",
+            "There are no fonts matching search criteria",
+            "Could not backup the persistence file",
+            "Invalid double byte character string",
+            "PANELS2 ERROR: INVALID ATTRIBUTE INDEX",
+        };
+
+        /** [MF] "errorMessage" of the ExceptionManager, as `error_message` of cobaltite-runtime (clexpt03). */
+        private static Object errorMessage(int gives, String given, Arg[] arguments) {
+            if (arguments.length != 1) {
+                throw fail("the method \"errorMessage\" has one parameter");
+            }
+            Long n = wordIn(arguments[0]);
+            if (n == null) {
+                throw fail("the method \"errorMessage\" takes the exception number in PIC S9(9) COMP-5, but " + arguments[0].name + " is not described so");
+            }
+            if (n < 0 || n > 9999) {
+                throw fail("not supported: \"errorMessage\" of the exception " + n + ", whose message is not one of the class library: those from 10,000 on are in USERDF.LBR\\USER.LNG or in files which \"registermessagefile\" registers, or come from \"registermessagestring\", which are not executed, and the pages do not tell of numbers below zero (clexpt03)");
+            }
+            String text = n >= 1 && n <= OOCOBOL_MESSAGES.length ? OOCOBOL_MESSAGES[(int) (n - 1)] : "";
+            return giveObject("errorMessage", gives, given, newCharacters(text.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1), false));
+        }
+
+        /** [MF] The message of the Callback of the system exception handler of the class library, as `DEFAULT_HANDLER` of cobaltite-runtime. */
+        private static final String DEFAULT_HANDLER = "DefaultHandler";
+
+        /** [MF] The system exception handler, as the interpreter's `system_handler_now`. */
+        private static long systemHandlerNow() {
+            if (systemHandler < 0) {
+                systemHandler = madeLibrary(new CallbackOf(libraryClass(EXCEPTION_MANAGER), DEFAULT_HANDLER, List.of()), false);
+            }
+            return systemHandler;
+        }
+
+        /** [MF] Whether an object is a Callback of the system exception handler of the class library, as `is_default_handler` of cobaltite-runtime. */
+        private static boolean isDefaultHandler(long object) {
+            return libraryOf(object) instanceof CallbackOf c && c.message.equalsIgnoreCase(DEFAULT_HANDLER) && c.receiver != 0
+                    && libraryOf(c.receiver) instanceof LibraryClass k && k.file().equals(EXCEPTION_MANAGER);
+        }
+
+        /**
+         * [MF] The system exception handler of the class library, as the interpreter's `default_handler`: it displays what
+         * `default_handler_text` of cobaltite-runtime tells, reads a line, and ends the run as STOP RUN does.
+         */
+        private static Object defaultHandler(long object, long id) {
+            String description = null;
+            String refused = null;
+            String why = "base.cbl of Personal COBOL for Windows 1.1";
+            String prefix = "not supported: the exception " + id + " of ";
+            String suffix = " for the system exception handler of the class library, which displays the \"description\" of it (" + why + "), ";
+            if (object == 0) {
+                refused = prefix + "null" + suffix + "which is the NilObject";
+            } else {
+                Instance i = all.get((int) object - 1);
+                if (i.library != null) {
+                    refused = prefix + "an object of the class library" + suffix + "whose \"description\" no page tells";
+                } else if (i.isClass) {
+                    refused = prefix + objectForPeople(object) + suffix + "whose \"description\" no page tells";
+                } else if (methodOf(object, i, hierarchy(i.kind), "description") != null) {
+                    refused = prefix + objectForPeople(object) + suffix + "which has a method of its own for it, which is not executed from there";
+                } else {
+                    description = "an instance of the class " + nameForPeople("description", i.kind);
+                }
+            }
+            StringBuilder text = new StringBuilder(" \nException: ");
+            if (id == 23) {
+                text.append("23 not trapped instance not created");
+            } else if (id == 24) {
+                throw fail("not supported: the exception 24 for the system exception handler of the class library, which displays then the items \"adisplaymessage\" and \"anerrormessage\", which base.cbl of Personal COBOL for Windows 1.1 does not describe");
+            } else if (id >= 0 && id <= 9999) {
+                if (description == null) {
+                    throw fail(refused);
+                }
+                text.append(id).append(" not trapped by ").append(description).append(".\n");
+                String message = id >= 1 && id <= OOCOBOL_MESSAGES.length ? OOCOBOL_MESSAGES[(int) (id - 1)].replaceAll("^ +| +$", "") : "";
+                if (!message.isEmpty()) {
+                    text.append("Description: \"").append(message).append('"');
+                }
+            } else {
+                throw fail("not supported: the exception " + id + " for the system exception handler of the class library, which displays the message which \"errorMessage\" gives for it, which is not executed for it (clexpt03)");
+            }
+            text.append(" \nHit enter to terminate program.\n");
+            System.out.print(text);
+            if (typedLine() == null) {
+                throw fail("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"");
+            }
+            throw new StopRun();
         }
 
         /** [MF] An object which an exception handler is registered for: one of a class written in COBOL, or its class object (20.2.3). */
@@ -6566,22 +6810,26 @@ final class Cobol {
                 }
                 addresses.add(passedAddress(method, t));
             }
-            byte[] b = number.bytes();
-            boolean little = (number.shape & SHAPE_LITTLE) != 0;
-            long id = 0;
-            for (int i = 0; i < 4; i++) {
-                id = id << 8 | b[little ? 3 - i : i] & 0xFF;
-            }
-            if ((number.shape & SHAPE_SIGNED) != 0) {
-                id = (int) id;
-            }
+            long id = integerOf(number);
+            // As the interpreter's `raise_exception`.
             long handler = handlerFor(target);
-            if (handler == 0) {
-                throw fail("not supported: the exception " + id + " of " + objectForPeople(target)
-                        + ", for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available");
+            if (handler == 0 && systemHandler > 0) {
+                handler = systemHandler;
             }
-            if (all.get((int) handler - 1).isGone) {
+            if (handler != 0 && all.get((int) handler - 1).isGone) {
                 throw fail("the exception handler of " + objectForPeople(target) + " is a Callback which \"finalize\" destroyed");
+            }
+            if (handler != 0 && !isDefaultHandler(handler)) {
+                Object h = libraryOf(handler);
+                if (h instanceof CallbackOf k && k.receiver == 0) {
+                    throw fail("not supported: an entryCallback as the system exception handler, as an exception handler is \"a CallBack pointing to a method\" (clexpt06)");
+                }
+                if (!(h instanceof CallbackOf)) {
+                    throw fail("not supported: the exception " + id + " of " + objectForPeople(target) + ", whose system exception handler is no Callback, to which the ExceptionManager sends \"invoke\"");
+                }
+            }
+            if (handler == 0 || isDefaultHandler(handler) || isCallbackActive((CallbackOf) libraryOf(handler))) {
+                return defaultHandler(target, id);
             }
             CallbackOf c = (CallbackOf) libraryOf(handler);
             if (byName != null) {
@@ -6592,6 +6840,20 @@ final class Cobol {
             all.add(new Arg(target, "the object of " + q(method)));
             all.addAll(addresses);
             return enterCallback(c.receiver, c.message, all, gives, given);
+        }
+
+        /** [MF] The integer in an argument of four bytes of binary without decimals, in its byte order. */
+        private static long integerOf(Arg number) {
+            byte[] b = number.bytes();
+            boolean little = (number.shape & SHAPE_LITTLE) != 0;
+            long id = 0;
+            for (int i = 0; i < 4; i++) {
+                id = id << 8 | b[little ? 3 - i : i] & 0xFF;
+            }
+            if ((number.shape & SHAPE_SIGNED) != 0) {
+                id = (int) id;
+            }
+            return id;
         }
 
         /** [MF] An argument which the exception handler gets: BY REFERENCE or BY CONTENT. */
@@ -7349,8 +7611,7 @@ final class Cobol {
             }
             // "Raise an exception as there can be no instances of NULL" (clnill09).
             if ("new".equals(method)) {
-                throw fail("\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09), so it raises an exception,"
-                        + " which ends the run as no exception handler is registered");
+                throw raised("\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09)");
             }
             if ("storingObjects".equals(method)) {
                 throw fail("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");

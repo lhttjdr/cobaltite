@@ -479,8 +479,12 @@ pub fn wrong<T, E: From<String>>(text: String) -> Result<T, E> {
 }
 
 /// [MF] What a collection raises, which ends the run, as no exception handler is registered
-/// (20.2.6).
+/// (20.2.6). If the program set a system exception handler of its own, the exception goes to it,
+/// with a number of the class library which no page gives.
 pub fn raised<T, E: From<String>>(text: String) -> Result<T, E> {
+    if OWN_SYSTEM_HANDLER.with(|c| c.get()) {
+        return wrong(format!("not supported: {text}, so it raises an exception, which goes to the system exception handler which the program set, with a number of the class library which no page gives"));
+    }
     wrong(format!("{text}, so it raises an exception, which ends the run as no exception handler is registered"))
 }
 
@@ -961,6 +965,11 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
         BYTE_ARRAY => to_texts(h, Text::ByteArray, arguments, name)?,
         FILENAME => to_filenames(h, arguments, name)?,
         EVENT => to_events(h, arguments, name)?,
+        MESSAGE_FILE_HANDLER => {
+            return wrong(format!(
+                "not supported: {name:?} of MessageFileHandler, which \"will register National Language files, allowing messages to be retrieved from them\" (clmsgf00): \"getMessage\" reads them in the format .lng, which no page describes (clmsgf04; opfwex tells only that mfmsg makes one of a file .err), and without it a MessageFileHandler only holds names, which \"getLanguageLibrary\" and \"getLanguageFilename\" give back in objects of a class which no page tells (clmsgf03, clmsgf05)"
+            ));
+        }
         DBCS_ARRAY => {
             return wrong(format!(
                 "not supported: {name:?} of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what makes a run a double-byte environment (clbase14, lhdbcs01, lhedbc01)"
@@ -3181,6 +3190,10 @@ pub fn to_undefined<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], nam
     done
 }
 
+/// [MF] The file of MessageFileHandler: "MessageFileHandler is class "msgfh"" (clmsgf00 of the
+/// copy of Server Express 4.0 SP2). It is not in the class library of Personal COBOL for Windows 1.1.
+pub const MESSAGE_FILE_HANDLER: &str = "msgfh";
+
 /// [MF] The file of DBCSCharacterArray: "DBCScharacterarray is class "dbcsarry"" (cldbar00 of
 /// the copy of Server Express 4.0 SP2).
 pub const DBCS_ARRAY: &str = "dbcsarry";
@@ -3515,4 +3528,222 @@ pub fn to_event<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         return wrong(format!("not supported: the method {name:?} of an event of the class library"));
     }
     Ok(())
+}
+
+/// [MF] The messages of the exceptions of the class library, by number from 1, word for word: the
+/// "approximately ninety exception conditions" (opexcu 8.1 of Server Express 4.0 SP2) of set 1 of
+/// oocobol.err of Personal COBOL for Windows 1.1 (1996, "Last modified on 94/10/14"), whose class
+/// library is older than that of Server Express 4.0 SP2, which looks in OOCOBOL.LNG (clexpt03).
+pub const OOCOBOL_MESSAGES: [&str; 92] = [
+    "Elements cannot be added to an ArrayedCollection",
+    "Size requested for Collection is too large",
+    "Subscript out of range",
+    "Size of the replacement collection does not match size indicated by indices",
+    "Cannot remove elements from a SequenceableCollection",
+    "Collections are of differing sizes",
+    "This message should be implemented by my subclass",
+    "Expecting a Callback as parameter to \"register\" in ExceptionHandler",
+    "Received the message \"new\" with an unexpected parameter",
+    "Collections are incompatible",
+    "Cannot search for an empty collection",
+    "The element searched for does not exist",
+    "There is no element after the element searched for",
+    "There is no element before the element searched for",
+    "Required an instance of the class SequencedCollection as a parameter",
+    "Class should not implement this method",
+    "Parameters index out of range",
+    "Cannot create instances of NIL",
+    "Too many externals  Current limit is 100",
+    "Too many additional parameters specified for a Callback (max = 6)",
+    "Too many actual parameters specified for a Callback Invocation (max = 3)",
+    "Receiver is not indexed",
+    "Did not create instance",
+    "Object does not understand message",
+    "Instances should not be created for this class",
+    "Method not yet implemented",
+    "Cannot invoke this method using the CALL-STATIC syntax",
+    "No description for this exception (Incorrect exception number)",
+    "No description for this exception (Message at exception number blank)",
+    "Size specified for new class is too large",
+    "Persistence store error (filename, file status code) :",
+    "Collection cannot grow any larger, already at maximum size",
+    "Invalid parameter",
+    "Error occurred while trying to load PANELS2",
+    "PANELS2 ERROR: WINDOW DOES NOT EXIST",
+    "PANELS2 ERROR: BAD HANDLE",
+    "PANELS2 ERROR: BAD PARAMETER",
+    "PANELS2 ERROR: BAD FUNCTION",
+    "PANELS2 ERROR: CANNOT INITIALIZE",
+    "PANELS2 ERROR: NO MORE MEMORY",
+    "PANELS2 ERROR: BAD ANCESTOR",
+    "PANELS2 ERROR: BAD DESCENDANT",
+    "PANELS2 ERROR: CANNOT START MANAGER",
+    "PANELS2 ERROR: BROKEN PIPE TO MANAGER",
+    "PANELS2 ERROR: NOT YET INITIALIZED",
+    "PANELS2 ERROR: PROCESS LIMIT REACHED",
+    "PANELS2 ERROR: DUPLICATE INITIALIZATION",
+    "PANELS2 ERROR: SESSION LOCKED",
+    "PANELS2 ERROR: INVALID OP ON OBJECT",
+    "PANELS2 ERROR: RESOURCE LOAD FAILURE",
+    "PANELS2 ERROR: NO MORE WINDOWS",
+    "PANELS2 ERROR: PANEL TOO LARGE",
+    "PANELS2 ERROR: ILLEGAL OPERATION",
+    "PANELS2 ERROR: BAD SCROLL DIRECTION",
+    "PANELS2 ERROR: BAD SCROLL COUNT",
+    "PANELS2 ERROR: WINDOW UNAVAILABLE",
+    "PANELS2 ERROR: NO MENU EXISTS",
+    "PANELS2 ERROR: BAD MENU ITEM ID",
+    "PANELS2 ERROR: BAD TYPE",
+    "PANELS2 ERROR: BAD STATE",
+    "PANELS2 ERROR: BAD RANGE",
+    "PANELS2 ERROR: BAD SLIDER POSITION",
+    "PANELS2 ERROR: NO VALPROC NAME",
+    "PANELS2 ERROR: INVALID LIST INDEX",
+    "PANELS2 ERROR: CB LOCKED",
+    "PANELS2 ERROR: CB REQUESTED FMT UNAVAIL",
+    "PANELS2 ERROR: CB BAD FORMAT",
+    "PANELS2 ERROR: CB EMPTY",
+    "PANELS2 ERROR: NO CURSOR DEFINED",
+    "PANELS2 ERROR: NO TABLE DEFINED",
+    "PANELS2 ERROR: HOTKEY NOT DEFINED",
+    "PANELS2 ERROR: INVALID HOTKEY",
+    "PANELS2 ERROR: BAD FONT",
+    "PANELS2 ERROR: INVALID BAND FLAGS",
+    "PANELS2 ERROR: NAMED COLOR NOT FOUND",
+    "PANELS2 ERROR: NO EXACT MATCH",
+    "PANELS2 ERROR: NO VIRTUAL COLORMAPS",
+    "PANELS2 ERROR: VIRTUAL COLORMAP FAILED",
+    "PANELS2 ERROR: COLORMAP INDEX RANGE",
+    "PANELS2 ERROR: TUTORIAL UNAVAILABLE",
+    "Error can not complete this operation as the Event Manager is not initialized",
+    "This message should have been sent before initializing the Event Manager",
+    "Cannot process request after object has been created",
+    "Cannot finalize Nil",
+    "Cannot change the size of a virtual window after it is created",
+    "Method did not compile and class was not extended",
+    "Cannot call extension file",
+    "Cannot use becomes on classes",
+    "There are no fonts matching search criteria",
+    "Could not backup the persistence file",
+    "Invalid double byte character string",
+    "PANELS2 ERROR: INVALID ATTRIBUTE INDEX",
+];
+
+/// [MF] "errorMessage" of the ExceptionManager: "Returns the description of the error for
+/// anExceptionNumber. If the number is less than 10,000 then this is a Micro Focus predefined
+/// exception, so it looks in the file OOCOBOL.LNG", in a CharacterArray (clexpt03). For a number
+/// which the file does not have, the ExceptionManager of Personal COBOL for Windows 1.1 gives
+/// back a CharacterArray of no characters (exptnmgr.cbl). Those from 10,000 on are in
+/// USERDF.LBR\USER.LNG or in files which "registermessagefile" registered, or were registered by
+/// "registermessagestring", which are not executed; a number below zero the pages do not tell.
+pub fn error_message<H: Host>(h: &mut H, arguments: &[H::Arg]) -> Result<(), H::Error> {
+    let [number] = arguments else { return wrong("the method \"errorMessage\" has one parameter".into()) };
+    let Some(n) = h.word_in(number)? else {
+        return wrong(format!("the method \"errorMessage\" takes the exception number in PIC S9(9) COMP-5, but {} is not described so", h.name_of(number)));
+    };
+    let text = match n {
+        0..=9999 => usize::try_from(n - 1).ok().and_then(|i| OOCOBOL_MESSAGES.get(i)).map_or(&b""[..], |m| m.as_bytes()),
+        _ => {
+            return wrong(format!(
+                "not supported: \"errorMessage\" of the exception {n}, whose message is not one of the class library: those from 10,000 on are in USERDF.LBR\\USER.LNG or in files which \"registermessagefile\" registers, or come from \"registermessagestring\", which are not executed, and the pages do not tell of numbers below zero (clexpt03)"
+            ));
+        }
+    };
+    let made = h.new_library(Library::Characters(text.to_vec(), Text::CharacterArray), false);
+    h.give_object("errorMessage", Some(made))
+}
+
+/// [MF] "querymessagefile" of the ExceptionManager: "Returns the offset to which error numbers
+/// from a file which has previously been registered by invoking "registermessagefile" should be
+/// added ... If the file has not been registered, zero is returned", in PIC S9(9) COMP-5, of a
+/// library name in PIC X(6) and a file name in PIC X(8) (clexpt05). "registermessagefile" is not
+/// executed, so no file has been registered.
+pub fn query_message_file<H: Host>(h: &mut H, arguments: &[H::Arg]) -> Result<(), H::Error> {
+    let [library, file] = arguments else { return wrong("the method \"querymessagefile\" has two parameters".into()) };
+    for (argument, size) in [(library, 6), (file, 8)] {
+        if h.is_object(argument) || h.bytes_of(argument)?.len() != size {
+            return wrong(format!("the method \"querymessagefile\" takes a library name in PIC X(6) and a file name in PIC X(8), but {} is not described so", h.name_of(argument)));
+        }
+    }
+    h.give_integer("querymessagefile", 0)
+}
+
+/// [MF] The error for a method of the ExceptionManager which is not executed.
+pub fn exception_manager_refusal(name: &str) -> String {
+    let why = match name.to_ascii_lowercase().as_str() {
+        "registermessagefile" => ", as no page tells how a message file is read, nor which offset it gives back (clexpt07), and the class library of Personal COBOL for Windows 1.1 does not have it",
+        "registermessagestring" => ", as no page tells which exception number it gives back (clexpt08), and the class library of Personal COBOL for Windows 1.1 does not have it",
+        _ => "",
+    };
+    format!("not supported: the method {name:?} of the ExceptionManager of the class library{why}")
+}
+
+/// [MF] The message of the Callback which is the system exception handler until a program sets
+/// another one: the ExceptionManager does `invoke callback "new" using self messageselector
+/// returning systemhandler` with "DefaultHandler" in messageselector, and the same for
+/// backupsystemhandler, which it calls when the system handler is null or "active" (exptnmgr.cbl
+/// of the class library of Personal COBOL for Windows 1.1, 1996, older than Server Express 4.0
+/// SP2, whose pages tell only "Return the system handler" (clexpt04) and "Overrides the system
+/// handler and returns the previous system handler" (clexpt09)).
+pub const DEFAULT_HANDLER: &str = "DefaultHandler";
+
+/// [MF] A new Callback for the system exception handler of the class library: [`DEFAULT_HANDLER`]
+/// of the class object of the ExceptionManager.
+pub fn default_handler<H: Make>(h: &mut H) -> Result<usize, H::Error> {
+    let receiver = class_object(h, EXCEPTION_MANAGER)?;
+    Ok(h.new_library(Library::Callback { receiver, message: DEFAULT_HANDLER.to_string(), parameters: Vec::new() }, false))
+}
+
+/// [MF] Whether an object is a Callback for the system exception handler of the class library.
+pub fn is_default_handler<H: Objects>(h: &H, object: usize) -> bool {
+    match h.library(object) {
+        Some(Library::Callback { receiver, message, .. }) => message.eq_ignore_ascii_case(DEFAULT_HANDLER) && matches!(h.library(*receiver), Some(Library::Class(EXCEPTION_MANAGER))),
+        _ => false,
+    }
+}
+
+thread_local! {
+    /// Whether the program set a system exception handler of its own, see [`raised`].
+    static OWN_SYSTEM_HANDLER: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// [MF] "setSystemHandler" set a system exception handler of the program's own (`true`), or one
+/// of the class library or null (`false`, as also at the start of a run), see [`raised`].
+pub fn set_own_system_handler(is_own: bool) {
+    OWN_SYSTEM_HANDLER.with(|c| c.set(is_own));
+}
+
+/// [MF] What the system exception handler of the class library displays for an exception, before
+/// it reads a line and ends the run as STOP RUN does, as "defaultHandler" of Base does it (base.cbl
+/// of the class library of Personal COBOL for Windows 1.1, 1996, older than Server Express 4.0
+/// SP2, whose pages tell only that it "displays the error number and message, then terminates
+/// the application" (20.2.2 of "OO Programming with Object COBOL")): `display spaces`, then
+/// "Exception: ", the number, " not trapped by ", the "description" of the object and ".", then
+/// `Description: "` with the message which "errorMessage" gives, without blanks at its ends, and
+/// `"` if there is one, then `display space` and "Hit enter to terminate program.". Of the
+/// exception 23 it displays "23 not trapped instance not created" in place of the number and
+/// what follows. `description` is the "description" of the object, or why it is not known.
+pub fn default_handler_text(id: i128, description: Result<String, String>) -> Result<String, String> {
+    let mut text = String::from(" \nException: ");
+    match id {
+        23 => text += "23 not trapped instance not created",
+        // `display adisplaymessage` and `display anerrormessage`, which are not in base.cbl.
+        24 => {
+            return Err("not supported: the exception 24 for the system exception handler of the class library, which displays then the items \"adisplaymessage\" and \"anerrormessage\", which base.cbl of Personal COBOL for Windows 1.1 does not describe".into());
+        }
+        0..=9999 => {
+            text += &format!("{id} not trapped by {}.\n", description?);
+            let message = usize::try_from(id - 1).ok().and_then(|i| OOCOBOL_MESSAGES.get(i)).map_or("", |m| m.trim_matches(' '));
+            if !message.is_empty() {
+                text += &format!("Description: \"{message}\"");
+            }
+        }
+        _ => {
+            return Err(format!(
+                "not supported: the exception {id} for the system exception handler of the class library, which displays the message which \"errorMessage\" gives for it, which is not executed for it (clexpt03)"
+            ));
+        }
+    }
+    text += " \nHit enter to terminate program.\n";
+    Ok(text)
 }
