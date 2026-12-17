@@ -17,6 +17,7 @@ use cobaltite_runtime::{statements, Kind};
 
 use crate::{Frame, Machine, Problem, Result1};
 
+pub(crate) mod asking;
 pub(crate) mod iterating;
 pub(crate) mod sorted;
 use cobaltite_runtime::objects::*;
@@ -247,6 +248,8 @@ impl<'a> Machine<'a> {
         if let Some(then) = self.iterate_again(invoke)? {
             return Ok(then);
         }
+        // [MF] A method which the class library asked came back.
+        self.ask_again(invoke)?;
         let name = match &invoke.method {
             Some(o) => {
                 let bytes = self.characters(o, 1)?;
@@ -257,7 +260,8 @@ impl<'a> Machine<'a> {
             None => None,
         };
         if let (Some(arguments), Some(name)) = (&invoke.cobol, &name) {
-            return self.invoke_by_name(invoke, arguments, name);
+            let done = self.invoke_by_name(invoke, arguments, name);
+            return self.asked(invoke, done);
         }
         // Before anything is changed, also by the method.
         let values = invoke.arguments.iter().map(|a| Ok(self.memory[self.range(&a.place)?].to_vec())).collect::<Result1<Vec<_>>>()?;
@@ -855,15 +859,7 @@ impl<'a> Machine<'a> {
                 if self.dependents.has_any(object) {
                     return wrong(format!("not supported: {method:?} of an object which has dependents or is one, as no page tells whether the copy has them too"));
                 }
-                let mut data = Vec::new();
-                for &(unit, at) in &self.objects[object].data.clone() {
-                    let size = self.programs[unit].memory.len();
-                    let base = self.memory.len();
-                    self.memory.extend_from_within(at..at + size);
-                    data.push((unit, base));
-                }
-                self.objects.push(Instance { class: Some(class), data, is_class: false, is_gone: false, library: None });
-                let made = self.objects.len() - 1;
+                let made = self.shallow_copy(object);
                 self.give_object(method, invoke, Some(made))?;
             }
             // "The default behavior for this method is to determine whether they are identical"
@@ -1169,6 +1165,21 @@ impl<'a> Machine<'a> {
     /// [MF] An object reference, see `give_object` of the class library in cobaltite-runtime.
     fn give_object(&mut self, method: &str, invoke: &Invoke, object: Option<usize>) -> Result1<()> {
         Call { m: self, invoke }.give_object(method, object)
+    }
+
+    /// [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in
+    /// COBOL: object references in it refer to the same objects.
+    fn shallow_copy(&mut self, object: usize) -> usize {
+        let mut data = Vec::new();
+        for &(unit, at) in &self.objects[object].data.clone() {
+            let size = self.programs[unit].memory.len();
+            let base = self.memory.len();
+            self.memory.extend_from_within(at..at + size);
+            data.push((unit, base));
+        }
+        let class = self.objects[object].class;
+        self.objects.push(Instance { class, data, is_class: false, is_gone: false, library: None });
+        self.objects.len() - 1
     }
 }
 
@@ -1978,6 +1989,10 @@ impl<'a> Objects for Machine<'a> {
         self.objects.len()
     }
 
+    fn object_for_people(&self, object: usize) -> String {
+        Machine::object_for_people(self, object)
+    }
+
     fn own_method(&self, object: usize, name: &str) -> Result1<Option<String>> {
         let Some(class) = self.objects[object].class else { return Ok(None) };
         let classes = self.hierarchy(class)?;
@@ -2055,6 +2070,10 @@ impl Objects for Call<'_, '_, '_> {
         Objects::own_method(&*self.m, object, name)
     }
 
+    fn object_for_people(&self, object: usize) -> String {
+        Machine::object_for_people(&*self.m, object)
+    }
+
     fn error_text(error: Problem) -> String {
         <Machine as Objects>::error_text(error)
     }
@@ -2117,6 +2136,18 @@ impl Host for Call<'_, '_, '_> {
 
     fn has_dependents(&self, object: usize) -> bool {
         self.m.dependents.has_any(object)
+    }
+
+    fn has_delegate(&self, object: usize) -> bool {
+        self.m.delegates.contains_key(&object)
+    }
+
+    fn shallow_copy(&mut self, object: usize) -> Result1<usize> {
+        Ok(self.m.shallow_copy(object))
+    }
+
+    fn ask(&self, ask: Ask) -> Result1<Answered> {
+        self.m.answer_to(self.invoke, ask)
     }
 
     fn returning(&self) -> Option<Given> {

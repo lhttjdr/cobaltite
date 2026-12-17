@@ -1,0 +1,8 @@
+id: rm285a
+page: 285 CALL PROGRAM Statement
+versions: 12
+place: procedure
+template: {}.
+---
+CALL PROGRAM { identifier-1 | literal-1 } [ USING { identifier-2 | literal-2 | OMITTED } ... ]
+[ [ ON ] EXCEPTION imperative-statement-1 ] [ END-CALL ]

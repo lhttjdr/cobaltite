@@ -1,0 +1,7 @@
+id: lr42a
+page: 42 1.6.3 JUSTIFIED 句（日本語機能）
+versions: 04-70
+place: working-storage
+template: 01 NX1 PIC N(4) {}.
+---
+{ JUSTIFIED | JUST } [ RIGHT ]

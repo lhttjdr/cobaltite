@@ -1,0 +1,7 @@
+id: rm310b
+page: 310 DISPLAY Statement (Terminal I-O): UNIT Phrase
+versions: 12
+place: procedure
+template: DISPLAY "A" {}.
+---
+UNIT { identifier-2 | literal-2 }

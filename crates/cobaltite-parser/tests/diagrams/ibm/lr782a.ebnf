@@ -1,0 +1,7 @@
+id: lr782a
+page: 782 Appendix: assignment-name
+versions: 6.4
+check: assignment-name | the same format as p. 142, for QSAM files
+note: label- is drawn as one placeholder with its hyphen; written label and a hyphen, label being UT. name is MASTER.
+---
+[ label ~ "-" ] ~ [ "S-" ] ~ name

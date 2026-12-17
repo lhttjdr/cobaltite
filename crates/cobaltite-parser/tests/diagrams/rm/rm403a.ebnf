@@ -1,0 +1,10 @@
+id: rm403a
+page: 403 SEND Statement: ADVANCING Phrase
+versions: 12
+place: procedure
+template: SEND CD1 FROM ID1 WITH EMI {}.
+also: data-division | DATA DIVISION. COMMUNICATION SECTION. CD CD1 FOR OUTPUT. WORKING-STORAGE SECTION. 01 ID1 PIC X. 01 ID3 PIC 9.
+also: special-names | C01 IS MN2.
+name: mnemonic-name-2 | MN2
+---
+{ BEFORE | AFTER } [ ADVANCING ] { { identifier-3 | integer-1 } [ LINE | LINES ] | { mnemonic-name-2 | PAGE } }

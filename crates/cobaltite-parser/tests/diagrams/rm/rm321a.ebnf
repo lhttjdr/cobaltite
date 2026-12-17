@@ -1,0 +1,9 @@
+id: rm321a
+page: 321 ENTER Statement
+versions: 12
+place: procedure
+template: {}.
+name: language-name-1 | ASSEMBLER
+name: routine-name-1 | R1
+---
+ENTER language-name-1 [ routine-name-1 ]

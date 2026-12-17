@@ -1,0 +1,16 @@
+id: lr228b
+page: 228 12.3.1 ACCEPT 文（SCREEN SECTION）, 書き方 4（画面節（SCREEN SECTION））（一意名）
+versions: 04-70
+place: procedure
+template: {}.
+also: working-storage | 01 ID1 PIC 99. 01 ID2 PIC 99. 01 ID3 PIC 9(4). 01 ID4 PIC 9(4). 01 ID5 PIC X(10).
+also: screen | 01 S1. 05 LINE 1 COLUMN 1 PIC X(10) USING ID5.
+name: identifier-1 | ID5
+name: identifier-4 | ID4
+note: 画面名 is screen-name, 一意名 identifier, 整数 integer, 定数 literal, 無条件文 imperative-statement; AT, NUMBER and ON are drawn without an underline where they stand; the bars inside the braces choose one or more, each once; the third form of AT is a number of four or six digits (the rules)
+---
+ACCEPT identifier-1
+[ { AT {| LINE [ NUMBER ] { identifier-2 | integer-1 } | { COLUMN | COL } [ NUMBER ] { identifier-3 | integer-2 } |} | AT { identifier-4 | integer-3 } } ]
+[ [ ON ] EXCEPTION imperative-statement-1 ]
+[ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+[ END-ACCEPT ]

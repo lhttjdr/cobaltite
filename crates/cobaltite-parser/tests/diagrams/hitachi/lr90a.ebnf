@@ -1,0 +1,8 @@
+id: lr90a
+page: 90 5.4.5 RENAMES 句（ブール形式データを扱う機能）
+versions: 04-70
+place: working-storage
+template: 01 G. 05 DN2 PIC 1(4) BIT. 05 DN3 PIC 1(4) BIT. {}
+note: データ名 is data-name
+---
+66 data-name-1 RENAMES data-name-2 [ { THROUGH | THRU } data-name-3 ] "."

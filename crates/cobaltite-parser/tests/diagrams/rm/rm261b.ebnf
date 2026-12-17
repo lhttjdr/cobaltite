@@ -1,0 +1,7 @@
+id: rm261b
+page: 261 ACCEPT Statement (Terminal I-O): ECHO Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+ECHO

@@ -1,0 +1,9 @@
+id: rm401a
+page: 401 SEND Statement, Format 1: Send (Simple)
+versions: 12
+place: procedure
+template: {}.
+also: data-division | DATA DIVISION. COMMUNICATION SECTION. CD CD1 FOR OUTPUT.
+name: cd-name-1 | CD1
+---
+SEND cd-name-1 FROM { identifier-1 | literal-1 }

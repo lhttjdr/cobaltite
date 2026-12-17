@@ -108,9 +108,12 @@ impl<'a> Machine<'a> {
     }
 
     /// Opens a file of USING or GIVING. `false` if it is left out.
-    fn sort_open(&mut self, id: FileId, path: &std::path::Path, mode: OpenMode) -> Result1<bool> {
+    fn sort_open(&mut self, id: FileId, path: Result<std::path::PathBuf, files::Status>, mode: OpenMode) -> Result1<bool> {
         self.check_print(id, "SORT with", false)?;
-        let status = self.open_file(id, path, mode);
+        let status = match path {
+            Ok(path) => self.open_file(id, &path, mode),
+            Err(status) => status,
+        };
         if status[0] != b'0' && self.rules().sorts_without_files {
             self.set_sort_return(FAILED)?;
             return Ok(false);
@@ -122,8 +125,8 @@ impl<'a> Machine<'a> {
     pub(crate) fn sort_using(&mut self, id: FileId, from: FileId, merges: Option<&[SortKey]>) -> Result1<()> {
         let (file, sorted) = (self.description(from), self.description(id));
         let (lengths, to) = (self.lengths(file), self.lengths(sorted));
-        let path = self.path(file)?;
-        if !self.sort_open(from, &path, OpenMode::Input)? {
+        let path = self.located(file)?;
+        if !self.sort_open(from, path, OpenMode::Input)? {
             return Ok(());
         }
         let mut last: Option<Vec<u8>> = None;
@@ -149,9 +152,9 @@ impl<'a> Machine<'a> {
     pub(crate) fn sort_giving(&mut self, id: FileId, to: FileId) -> Result1<()> {
         let file = self.description(to);
         let lengths = self.lengths(file);
-        let path = self.path(file)?;
+        let path = self.located(file)?;
         self.not_stopped("and GIVING")?;
-        if !self.sort_open(to, &path, OpenMode::Output)? {
+        if !self.sort_open(to, path, OpenMode::Output)? {
             return Ok(());
         }
         let records = self.sort(id).as_mut().map(Work::take_records).unwrap_or_default();

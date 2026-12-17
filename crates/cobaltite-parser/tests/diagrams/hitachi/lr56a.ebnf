@@ -1,0 +1,20 @@
+id: lr56a
+page: 56 2.3.1 ファイル記述項（テキストファイル機能）
+versions: 04-70
+place: data-division
+template: DATA DIVISION. FILE SECTION. {} 01 R1 PIC X. WORKING-STORAGE SECTION. 01 DN1 PIC 9(4). 01 DN4 PIC 99. 01 DN5 PIC 99. 01 DN6 PIC 99. 01 DN7 PIC 99.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS LINE SEQUENTIAL.
+name: data-name-3 | R1
+note: 整数 is integer; データ名 3 names a record of the file
+---
+FD file-name-1
+[ IS EXTERNAL ]
+[ IS GLOBAL ]
+[ RECORD { [ CONTAINS ] integer-3 [ CHARACTERS ]
+         | [ IS ] VARYING [ IN ] [ SIZE ] [ [ FROM integer-4 ] [ TO integer-5 ] [ CHARACTERS ] ] [ DEPENDING [ ON ] data-name-1 ]
+         | [ CONTAINS ] integer-6 TO integer-7 [ CHARACTERS ] } ]
+[ DATA { RECORD [ IS ] | RECORDS [ ARE ] } { data-name-3 } ... ]
+[ LINAGE [ IS ] { data-name-4 | integer-8 } [ LINES ]
+  [ [ WITH ] FOOTING [ AT ] { data-name-5 | integer-9 } ]
+  [ [ LINES ] [ AT ] TOP { data-name-6 | integer-10 } ]
+  [ [ LINES ] [ AT ] BOTTOM { data-name-7 | integer-11 } ] ] "."

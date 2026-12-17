@@ -1,0 +1,22 @@
+id: lr126c
+page: 126 7.1.3 データ部（報告書作成機能の拡張）, (7) 報告集団記述項, the whole report group
+versions: 04-70
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: 01 ID2 PIC 9.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: REPORT SECTION.
+template: RD RP1.
+template: {}
+name: format-1 | 01 TYPE DETAIL LINE PLUS 1.
+name: format-2 | 05 LINE PLUS 1.
+name: format-3 | 10 COLUMN 1 PIC X VALUE "A".
+name: format-4 | 01 TYPE DETAIL LINE PLUS 1 COLUMN 1 PIC X VALUE "A".
+note: 書き方 1 to 4 are the entries of the four formats (pp. 125-126), each written as one entry with its period
+---
+{ format-1 [ [ format-2 ] { format-3 } ... ] ... | format-4 }

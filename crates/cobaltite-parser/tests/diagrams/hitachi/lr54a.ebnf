@@ -1,0 +1,16 @@
+id: lr54a
+page: 54 2.2.1 ファイル管理段落（テキストファイル機能）
+versions: 04-70
+place: file-control
+template: {}.
+also: working-storage | 01 DNA PIC X(8). 01 DN1 PIC XX. 01 DN2 PIC X(4). 01 DN3 PIC XX. 01 DN4 PIC XX.
+name: data-name | DNA
+name: external-device-name-1 | SYS010
+note: 外部装置名 is external-device-name, as SYS010 of the example on p. 29; データ名 data-name, 定数 literal
+---
+SELECT [ [ NOT ] OPTIONAL ] file-name ASSIGN [ TO ] { external-device-name-1 | data-name | literal-1 } ...
+[ ORGANIZATION [ IS ] ] LINE SEQUENTIAL
+[ ACCESS [ MODE ] [ IS ] SEQUENTIAL ]
+[ LOCK [ MODE ] [ IS ] { AUTOMATIC [ [ WITH ] LOCK ON RECORD ] | EXCLUSIVE } ]
+[ [ FILE ] STATUS [ IS ] data-name-1 [ data-name-2 ] ]
+[ PROCESSING [ MODE ] [ IS ] SEQUENTIAL ]

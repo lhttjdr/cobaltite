@@ -1,0 +1,9 @@
+id: rm439a
+page: 439 WRITE Statement: ADVANCING Phrase
+versions: 12
+place: procedure
+template: WRITE R1 {}.
+also: special-names | C01 IS MN2.
+name: mnemonic-name-2 | MN2
+---
+{ BEFORE | AFTER } [ ADVANCING ] { { identifier-2 | integer-1 } [ LINE | LINES ] | TO LINE { identifier-3 | integer-2 } [ ON NEXT PAGE ] | { mnemonic-name-2 | PAGE } }

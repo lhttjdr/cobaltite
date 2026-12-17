@@ -1,0 +1,179 @@
+# Chapter 6: Procedure Division Statements, RM/COBOL Language Reference Manual, second edition
+# id	page	title	kind	versions	why
+rm251a	251	Procedure Division Statements: statements connected by THEN	syntax	12
+rm251b	251	ACCEPT Statement, Format 1: Accept From System-Name	syntax	12
+rm252a	252	ACCEPT Statement, Format 2: Accept From Implicit Definition	syntax	12
+rm255a	255	ACCEPT Statement, Format 3: Accept Terminal I-O	syntax	12
+rm257a	257	ACCEPT Statement (Terminal I-O): AUTO Phrase	syntax	12
+rm258a	258	ACCEPT Statement (Terminal I-O): BEEP or NO BEEP Phrase	syntax	12
+rm258b	258	ACCEPT Statement (Terminal I-O): BLINK Phrase	syntax	12
+rm258c	258	ACCEPT Statement (Terminal I-O): CONTROL Phrase	syntax	12
+rm259a	259	ACCEPT Statement (Terminal I-O): CONVERT Phrase	syntax	12
+rm261a	261	ACCEPT Statement (Terminal I-O): CURSOR Phrase	syntax	12
+rm261b	261	ACCEPT Statement (Terminal I-O): ECHO Phrase	syntax	12
+rm261c	261	ACCEPT Statement (Terminal I-O): ERASE Phrase	syntax	12
+rm262a	262	ACCEPT Statement (Terminal I-O): ON EXCEPTION and NOT ON EXCEPTION Phrases	syntax	12
+rm263a	263	ACCEPT Statement (Terminal I-O): HIGH, LOW and OFF Phrases	syntax	12
+rm264a	264	ACCEPT Statement (Terminal I-O): LINE and POSITION Phrases	syntax	12
+rm265a	265	ACCEPT Statement (Terminal I-O): MODE IS BLOCK Phrase	syntax	12
+rm266a	266	ACCEPT Statement (Terminal I-O): PROMPT Phrase	syntax	12
+rm266b	266	ACCEPT Statement (Terminal I-O): REVERSE Phrase	syntax	12
+rm267a	267	ACCEPT Statement (Terminal I-O): SIZE Phrase	syntax	12
+rm267b	267	ACCEPT Statement (Terminal I-O): TAB Phrase	syntax	12
+rm268a	268	ACCEPT Statement (Terminal I-O): TIME Phrase	syntax	12
+rm268b	268	ACCEPT Statement (Terminal I-O): UNIT Phrase	syntax	12
+rm269a	269	ACCEPT Statement (Terminal I-O): UPDATE Phrase	syntax	12
+rm271a	271	ACCEPT Statement, Format 4: Accept Input CD Message Count	syntax	12
+rm272a	272	ACCEPT Statement, Format 5: Accept Screen-Name	syntax	12
+rm275a	275	ADD Statement, Format 1: Add…To	syntax	12
+rm275b	275	ADD Statement, Format 2: Add…Giving	syntax	12
+rm275c	275	ADD Statement, Format 3: Add Corresponding	syntax	12
+rm276a	276	ADD Statement: CORRESPONDING Phrase	syntax	12
+rm278a	278	ALTER Statement	syntax	12
+rm279a	279	CALL Statement, Format 1: Call…On Overflow	syntax	12
+rm279b	279	CALL Statement, Format 2: Call…On Exception	syntax	12
+rm281a	281	CALL Statement: USING Phrase	syntax	12
+rm283a	283	CALL Statement: GIVING Phrase	syntax	12
+rm283b	283	CALL Statement: OVERFLOW Phrase	syntax	12
+rm283c	283	CALL Statement: EXCEPTION Phrase	syntax	12
+rm283d	283	CALL Statement: NOT EXCEPTION Phrase	syntax	12
+rm285a	285	CALL PROGRAM Statement	syntax	12
+rm287a	287	CANCEL Statement	syntax	12
+rm289a	289	CLOSE Statement	syntax	12
+rm290a	290	CLOSE Statement: REEL and UNIT Phrases	syntax	12
+rm290b	290	CLOSE Statement: NO REWIND Phrase	syntax	12
+rm291a	291	CLOSE Statement: REMOVAL Phrase	syntax	12
+rm291b	291	CLOSE Statement: LOCK Phrase	syntax	12
+rm292a	292	COMPUTE Statement	syntax	12
+rm294a	294	CONTINUE Statement	syntax	12
+rm295a	295	DELETE Statement (Relative and Indexed I-O)	syntax	12
+rm297a	297	DELETE FILE Statement	syntax	12
+rm298a	298	DISABLE Statement	syntax	12
+rm299a	299	DISABLE Statement: INPUT Phrase	syntax	12
+rm299b	299	DISABLE Statement: I-O TERMINAL Phrase	syntax	12
+rm299c	299	DISABLE Statement: OUTPUT Phrase	syntax	12
+rm299d	299	DISABLE Statement: TERMINAL Phrase	syntax	12
+rm300a	300	DISABLE Statement: WITH KEY Phrase	syntax	12
+rm301a	301	DISPLAY Statement, Format 1: Display Upon System-Name	syntax	12
+rm303a	303	DISPLAY Statement, Format 2: Display Terminal I-O	syntax	12
+rm305a	305	DISPLAY Statement (Terminal I-O): BEEP Phrase	syntax	12
+rm305b	305	DISPLAY Statement (Terminal I-O): BLINK Phrase	syntax	12
+rm305c	305	DISPLAY Statement (Terminal I-O): CONTROL Phrase	syntax	12
+rm306a	306	DISPLAY Statement (Terminal I-O): CONVERT Phrase	syntax	12
+rm307a	307	DISPLAY Statement (Terminal I-O): ERASE Phrase	syntax	12
+rm307b	307	DISPLAY Statement (Terminal I-O): HIGH and LOW Phrases	syntax	12
+rm308a	308	DISPLAY Statement (Terminal I-O): LINE and POSITION Phrases	syntax	12
+rm309a	309	DISPLAY Statement (Terminal I-O): MODE IS BLOCK Phrase	syntax	12
+rm309b	309	DISPLAY Statement (Terminal I-O): REVERSE Phrase	syntax	12
+rm310a	310	DISPLAY Statement (Terminal I-O): SIZE Phrase	syntax	12
+rm310b	310	DISPLAY Statement (Terminal I-O): UNIT Phrase	syntax	12
+rm312a	312	DISPLAY Statement, Format 3: Display Screen-Name	syntax	12
+rm314a	314	DIVIDE Statement, Format 1: Divide…Into	syntax	12
+rm314b	314	DIVIDE Statement, Format 2: Divide…Into…Giving	syntax	12
+rm314c	314	DIVIDE Statement, Format 3: Divide…By…Giving	syntax	12
+rm315a	315	DIVIDE Statement, Format 4: Divide…Into…Giving…Remainder	syntax	12
+rm315b	315	DIVIDE Statement, Format 5: Divide…By…Giving…Remainder	syntax	12
+rm316a	316	DIVIDE Statement: REMAINDER Phrase	syntax	12
+rm318a	318	ENABLE Statement	syntax	12
+rm318b	318	ENABLE Statement: INPUT Phrase	syntax	12
+rm319a	319	ENABLE Statement: I-O TERMINAL Phrase	syntax	12
+rm319b	319	ENABLE Statement: OUTPUT Phrase	syntax	12
+rm319c	319	ENABLE Statement: TERMINAL Phrase	syntax	12
+rm319d	319	ENABLE Statement: WITH KEY Phrase	syntax	12
+rm321a	321	ENTER Statement	syntax	12
+rm322a	322	EVALUATE Statement	syntax	12
+rm326a	326	EXIT Statement, Format 1: Exit Paragraph	syntax	12
+rm326b	326	EXIT Statement, Format 2: Exit Program	syntax	12
+rm326c	326	EXIT Statement, Format 3: Exit In-Line Perform	syntax	12
+rm326d	326	EXIT Statement, Format 4: Exit Paragraph or Section	syntax	12
+rm328a	328	GOBACK Statement	syntax	12
+rm329a	329	GO TO Statement, Format 1: Go To (Alterable)	syntax	12
+rm329b	329	GO TO Statement, Format 2: Go To (Non-Alterable)	syntax	12
+rm329c	329	GO TO Statement, Format 3: Go To…Depending On	syntax	12
+rm329d	329	GO TO Statement: DEPENDING ON Phrase	syntax	12
+rm331a	331	IF Statement	syntax	12
+rm333a	333	INITIALIZE Statement	syntax	12
+rm333b	333	INITIALIZE Statement: category-name	syntax	12
+rm337a	337	INSPECT Statement, Format 1: Inspect…Tallying	syntax	12
+rm337b	337	INSPECT Statement, Format 2: Inspect…Replacing	syntax	12
+rm338a	338	INSPECT Statement, Format 3: Inspect…Tallying…Replacing	syntax	12
+rm338b	338	INSPECT Statement, Format 4: Inspect…Converting	syntax	12
+rm346a	346	MERGE Statement	syntax	12
+rm351a	351	MOVE Statement, Format 1: Move…To	syntax	12
+rm351b	351	MOVE Statement, Format 2: Move Corresponding	syntax	12
+rm354a	354	MOVE Statement: CORRESPONDING Phrase	syntax	12
+rm356a	356	MULTIPLY Statement, Format 1: Multiply…By	syntax	12
+rm356b	356	MULTIPLY Statement, Format 2: Multiply…Giving	syntax	12
+rm358a	358	OPEN Statement	syntax	12
+rm361a	361	OPEN Statement: INPUT Phrase	syntax	12
+rm361b	361	OPEN Statement: OUTPUT Phrase	syntax	12
+rm362a	362	OPEN Statement: I-O Phrase	syntax	12
+rm362b	362	OPEN Statement: EXTEND Phrase	syntax	12
+rm363a	363	OPEN Statement: NO REWIND Phrase	syntax	12
+rm365a	365	PERFORM Statement, Format 1: Perform (Once)	syntax	12
+rm365b	365	PERFORM Statement, Format 2: Perform…Times	syntax	12
+rm365c	365	PERFORM Statement, Format 3: Perform…Until	syntax	12
+rm366a	366	PERFORM Statement, Format 4: Perform…Varying	syntax	12
+rm369f5	369	Figure 5: PERFORM . . . VARYING Statement	not-syntax	12	p. 369, a flowchart of the actions of PERFORM VARYING, not syntax
+rm371f6	371	Figure 6: PERFORM . . . VARYING Statement	not-syntax	12	p. 371, a flowchart of the actions of PERFORM VARYING, not syntax
+rm372f7	372	Figure 7: PERFORM . . . VARYING Statement	not-syntax	12	p. 372, a flowchart of the actions of PERFORM VARYING, not syntax
+rm373f8	373	Figure 8: PERFORM . . . VARYING Statement	not-syntax	12	p. 373, a flowchart of the actions of PERFORM VARYING, not syntax
+rm375f10	375	Figure 10: PERFORM Statement Examples	not-syntax	12	p. 375, an outline of performed ranges, not syntax
+rm375f11	375	Figure 11: PERFORM Statement Examples	not-syntax	12	p. 375, an outline of performed ranges, not syntax
+rm375f9	375	Figure 9: PERFORM Statement Examples	not-syntax	12	p. 375, an outline of performed ranges, not syntax
+rm378a	378	PURGE Statement	syntax	12
+rm379a	379	READ Statement, Format 1: Read Sequential Access	syntax	12
+rm379b	379	READ Statement, Format 2: Read Random Access	syntax	12
+rm383a	383	READ Statement: KEY Phrase	syntax	12
+rm383b	383	READ Statement: LOCK Phrase	syntax	12
+rm384a	384	READ Statement: INTO Phrase	syntax	12
+rm385a	385	READ Statement: INVALID KEY Phrase	syntax	12
+rm385b	385	READ Statement: NOT INVALID KEY Phrase	syntax	12
+rm386a	386	RECEIVE Statement	syntax	12
+rm387a	387	RECEIVE Statement: NO DATA Phrase	syntax	12
+rm387b	387	RECEIVE Statement: WITH DATA Phrase	syntax	12
+rm388a	388	RECEIVE Statement: MESSAGE Phrase	syntax	12
+rm388b	388	RECEIVE Statement: SEGMENT Phrase	syntax	12
+rm390a	390	RELEASE Statement	syntax	12
+rm390b	390	RELEASE Statement: FROM Phrase	syntax	12
+rm391a	391	RETURN Statement	syntax	12
+rm393a	393	REWRITE Statement	syntax	12
+rm395a	395	REWRITE Statement: FROM Phrase	syntax	12
+rm396a	396	SEARCH Statement, Format 1: Search (Serial)	syntax	12
+rm396b	396	SEARCH Statement, Format 2: Search All (Binary)	syntax	12
+rm399f12	399	Figure 12: SEARCH Statement	not-syntax	12	p. 399, a flowchart of the actions of SEARCH, not syntax
+rm401a	401	SEND Statement, Format 1: Send (Simple)	syntax	12
+rm401b	401	SEND Statement, Format 2: Send (Advancing/Replacing)	syntax	12
+rm403a	403	SEND Statement: ADVANCING Phrase	syntax	12
+rm405a	405	SET Statement, Format 1: Set Index	syntax	12
+rm405b	405	SET Statement, Format 2: Set Index Up/Down	syntax	12
+rm405c	405	SET Statement, Format 3: Set Switch On/Off	syntax	12
+rm405d	405	SET Statement, Format 4: Set Condition-Name True/False	syntax	12
+rm405e	405	SET Statement, Format 5: Set Pointer	syntax	12
+rm406a	406	SET Statement, Format 6: Set Pointer Up/Down	syntax	12
+rm410a	410	SORT Statement	syntax	12
+rm416a	416	START Statement (Relative and Indexed I-O)	syntax	12
+rm419a	419	START Statement: SIZE Phrase	syntax	12
+rm420a	420	START Statement: WHILE Phrase	syntax	12
+rm422a	422	START Statement: INVALID KEY Phrase	syntax	12
+rm422b	422	START Statement: NOT INVALID KEY Phrase	syntax	12
+rm424a	424	STOP Statement	syntax	12
+rm425a	425	STRING Statement	syntax	12
+rm426a	426	STRING Statement: DELIMITED Phrase	syntax	12
+rm426b	426	STRING Statement: POINTER Phrase	syntax	12
+rm426c	426	STRING Statement: OVERFLOW Phrase	syntax	12
+rm426d	426	STRING Statement: NOT OVERFLOW Phrase	syntax	12
+rm428a	428	SUBTRACT Statement, Format 1: Subtract…From	syntax	12
+rm428b	428	SUBTRACT Statement, Format 2: Subtract…Giving	syntax	12
+rm428c	428	SUBTRACT Statement, Format 3: Subtract Corresponding	syntax	12
+rm429a	429	SUBTRACT Statement: CORRESPONDING Phrase	syntax	12
+rm431a	431	UNLOCK Statement	syntax	12
+rm432a	432	UNSTRING Statement	syntax	12
+rm436a	436	WRITE Statement, Format 1: Write Sequential File	syntax	12
+rm436b	436	WRITE Statement, Format 2: Write Relative and Indexed File	syntax	12
+rm438a	438	WRITE Statement: FROM Phrase	syntax	12
+rm439a	439	WRITE Statement: ADVANCING Phrase	syntax	12
+rm440a	440	WRITE Statement: END-OF-PAGE Phrase	syntax	12
+rm440b	440	WRITE Statement: NOT END-OF-PAGE Phrase	syntax	12
+rm441a	441	WRITE Statement: INVALID KEY Phrase	syntax	12
+rm441b	441	WRITE Statement: NOT INVALID KEY Phrase	syntax	12

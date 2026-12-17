@@ -1,0 +1,7 @@
+id: rm266a
+page: 266 ACCEPT Statement (Terminal I-O): PROMPT Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+PROMPT [ CHARACTER [ IS ] identifier-10 | CHARACTER [ IS ] literal-6 ]

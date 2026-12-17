@@ -1,0 +1,8 @@
+id: lr40b
+page: 40 1.6.2 GROUP-USAGE 句（日本語機能）
+versions: 04-70
+place: working-storage
+template: 01 G1 {}. 05 NX1 PIC N(4).
+note: GROUP-USAGE is written for a group (syntax rule 1)
+---
+GROUP-USAGE [ IS ] NATIONAL

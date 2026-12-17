@@ -1,0 +1,7 @@
+id: rm351a
+page: 351 MOVE Statement, Format 1: Move…To
+versions: 12
+place: procedure
+template: {}.
+---
+MOVE { identifier-1 | literal-1 } TO { identifier-2 } ...

@@ -1,0 +1,9 @@
+id: lr45a
+page: 45 1.6.6 VALUE 句（日本語機能）, 書き方 1 データ項目の初期値を指定する場合
+versions: 04-70
+place: working-storage
+template: 01 NX1 PIC N(4) {}.
+name: literal | N'ア'
+note: 定数 is a national literal or SPACE (syntax rule 1)
+---
+VALUE [ IS ] literal

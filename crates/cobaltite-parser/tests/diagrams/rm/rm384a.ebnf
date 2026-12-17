@@ -1,0 +1,7 @@
+id: rm384a
+page: 384 READ Statement: INTO Phrase
+versions: 12
+place: procedure
+template: READ FN1 {}.
+---
+INTO identifier-1

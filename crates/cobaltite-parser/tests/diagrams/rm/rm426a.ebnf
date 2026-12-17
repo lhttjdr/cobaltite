@@ -1,0 +1,7 @@
+id: rm426a
+page: 426 STRING Statement: DELIMITED Phrase
+versions: 12
+place: procedure
+template: STRING ID1 {} INTO ID3.
+---
+DELIMITED [ BY ] { identifier-2 | literal-2 | SIZE }

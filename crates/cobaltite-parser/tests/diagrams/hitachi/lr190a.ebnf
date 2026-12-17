@@ -1,0 +1,15 @@
+id: lr190a
+page: 190 10.1.1 環境部（SPECIAL-NAMES）（コマンド行，環境変数へのアクセス）
+versions: 04-70
+place: special-names
+template: {}.
+name: mnemonic-name-4 | ARGN
+name: mnemonic-name-5 | ARGV
+name: mnemonic-name-6 | ENVN
+name: mnemonic-name-7 | ENVV
+note: 呼び名 is mnemonic-name; IS is drawn without an underline; SPECIAL-NAMES is the header of the place
+---
+[ ARGUMENT-NUMBER [ IS ] mnemonic-name-4 ]
+[ ARGUMENT-VALUE [ IS ] mnemonic-name-5 ]
+[ ENVIRONMENT-NAME [ IS ] mnemonic-name-6 ]
+[ ENVIRONMENT-VALUE [ IS ] mnemonic-name-7 ]

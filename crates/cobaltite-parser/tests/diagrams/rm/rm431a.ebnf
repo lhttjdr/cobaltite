@@ -1,0 +1,7 @@
+id: rm431a
+page: 431 UNLOCK Statement
+versions: 12
+place: procedure
+template: {}.
+---
+UNLOCK file-name-1 [ RECORD | RECORDS ]

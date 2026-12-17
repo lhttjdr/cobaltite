@@ -1,0 +1,11 @@
+id: lr145b
+page: 145 Environment variable contents for a VSAM file
+versions: 6.4
+check: allocation-vsam | the contents of the environment variable of an indexed, relative or sequential VSAM file, DSN with OLD or SHR (p. 145): the run time checks them, and the data set gives the status 98, as it cannot be allocated here
+note: data-set-name is A.B.C.
+wrong: "PATH(/u/a.txt)" | PATH, which a VSAM file does not have
+wrong: "DSN(A.B.C) NEW" | NEW, which is not drawn for VSAM files
+wrong: "DSN(A.B.C(M1))" | a member, which is not drawn for VSAM files
+wrong: "DSN(A.B.C) OLD SHR" | two dispositions
+---
+"DSN(" ~ data-set-name ~ ")" [ "OLD" | "SHR" ]

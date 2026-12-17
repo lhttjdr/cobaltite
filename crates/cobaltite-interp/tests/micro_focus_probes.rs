@@ -165,6 +165,7 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
 const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.remainder", "micro_focus", "remainders", "REMAINDER\"1\" (HRCDRHCDIR96, HRLHLHPDF80E)"),
     ("run.comp-5", "micro_focus", "comp_5_wraps", "HRLHLHCLANU943, HRCDRHCDIR20"),
+    ("run.files.variable-contents", "micro_focus", "variables_hold_paths_for_micro_focus", "3.3 of fhname, File Handling of Server Express 4.0 SP2"),
     ("run.comp-5-moves", "micro_focus", "comp_5_moves", "HRCDRHCDIR73, HRLHLHCLANU943"),
     ("run.screens", "screens", "what_is_shown", "HRLHLHPDF801, HRLHLHPDF80D, HRLHLHPDF501"),
     ("run.environment", "outside", "variables_of_micro_focus", "HRLHLHPDF801, HRLHLHPDF80D, HRRTRHRTCF0P"),

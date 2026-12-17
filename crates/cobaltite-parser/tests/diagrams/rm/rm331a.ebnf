@@ -1,0 +1,7 @@
+id: rm331a
+page: 331 IF Statement
+versions: 12
+place: procedure
+template: {}.
+---
+IF condition-1 [ THEN ] { statement-1 | NEXT SENTENCE } [ ELSE { statement-2 | NEXT SENTENCE } ] [ END-IF ]

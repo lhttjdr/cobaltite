@@ -1,0 +1,7 @@
+id: rm329c
+page: 329 GO TO Statement, Format 3: Go To…Depending On
+versions: 12
+place: procedure
+template: {}.
+---
+GO [ TO ] { procedure-name-1 } ... DEPENDING [ ON ] identifier-1

@@ -1,0 +1,7 @@
+id: rm305b
+page: 305 DISPLAY Statement (Terminal I-O): BLINK Phrase
+versions: 12
+place: procedure
+template: DISPLAY "A" WITH {}.
+---
+BLINK

@@ -1,0 +1,7 @@
+id: rm290b
+page: 290 CLOSE Statement: NO REWIND Phrase
+versions: 12
+place: procedure
+template: CLOSE FN1 {}.
+---
+[ WITH ] NO REWIND

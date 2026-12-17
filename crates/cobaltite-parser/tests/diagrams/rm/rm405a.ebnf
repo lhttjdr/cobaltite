@@ -1,0 +1,7 @@
+id: rm405a
+page: 405 SET Statement, Format 1: Set Index
+versions: 12
+place: procedure
+template: {}.
+---
+SET { { index-name-1 | identifier-1 } ... TO { index-name-2 | identifier-2 | integer-1 } } ...

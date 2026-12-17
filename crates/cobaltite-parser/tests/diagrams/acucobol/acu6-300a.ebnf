@@ -7,7 +7,6 @@ also: file-section | 01 R1K. 03 K1 PIC X(4).
 also: working-storage | 01 W1 PIC X(10).
 name: dest | W1
 note: RECORD, WITH and AT (of AT END and NOT AT END) are not underlined. The LOCK, INTO and ALLOWING phrases may be in any order (syntax rule 12, p. 6-301). FN1 is an indexed file with sequential access, as PREVIOUS is not allowed for a sequential file (syntax rule 10) and NEXT or PREVIOUS is required for dynamic access (syntax rule 9); its key K1 is in a second record of FN1. KEPT is commentary (syntax rule 11).
-known: READ FN1 LOCK INTO W1 ALLOWING UPDATERS | ACU accepted | the grammar lacks it: ALLOWING UPDATERS phrase of READ, and LOCK, INTO and ALLOWING in any order (all failing sentences with ALLOWING) (p. 6-300, format 1; syntax rule 12 (p. 6-301)); docs/todo.md
 known: READ FN1 ALLOWING UPDATERS INTO W1 LOCK | ACU accepted | the grammar lacks it: ALLOWING UPDATERS phrase of READ, and LOCK, INTO and ALLOWING in any order (all failing sentences with ALLOWING) (p. 6-300, format 1; syntax rule 12 (p. 6-301)); docs/todo.md
 ---
 READ file-name [ NEXT | PREVIOUS | BACKWARD ] [ RECORD ]

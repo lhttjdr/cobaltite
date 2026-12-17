@@ -90,9 +90,13 @@ impl Translator<'_> {
                 let full = format!("Cobol.extremeText({order}{}, {})", call.function == TextFunction::Maximum, fulls.join(", "));
                 return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
             }
+            (TextFunction::TrimCharacter, all) => {
+                let texts = self.all_texts(all)?;
+                let full = format!("Cobol.trimCharacter({}, {})", texts[0].full, texts[1].full);
+                return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size: texts[0].size, is_constant: false, varies: true });
+            }
             (TextFunction::ShownNumber | TextFunction::ShownArgument | TextFunction::ShownAbsolute, _) => return self.shown_number(call),
             (TextFunction::AsStored, _) => return self.no("comparing a signed number with characters with NOZWB"),
-            (TextFunction::Trim { .. }, [_, _]) => return self.no("FUNCTION TRIM with the character to trim, of ACUCOBOL-GT"),
             (_, [Given::One(argument)]) => argument,
             _ => unreachable!("all others have one argument"),
         };
@@ -123,7 +127,8 @@ impl Translator<'_> {
             | TextFunction::ShownNumber
             | TextFunction::ShownArgument
             | TextFunction::ShownAbsolute
-            | TextFunction::AsStored => unreachable!("is done already"),
+            | TextFunction::AsStored
+            | TextFunction::TrimCharacter => unreachable!("is done already"),
             TextFunction::UpperCase => (of("upperCase", &text.code), of("upperCase", &text.full), text.varies),
             TextFunction::LowerCase => (of("lowerCase", &text.code), of("lowerCase", &text.full), text.varies),
             TextFunction::Reverse => {

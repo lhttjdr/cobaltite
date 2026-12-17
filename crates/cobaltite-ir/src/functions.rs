@@ -477,10 +477,7 @@ impl Lowerer<'_> {
                 TextFunction::Substitute { .. } if texts.len() >= 3 && texts.len() % 2 == 1 => {}
                 TextFunction::Substitute { .. } => return error(node, format!("{name} needs a text and then pairs of them")),
                 TextFunction::Maximum | TextFunction::Minimum => {}
-                // ACUCOBOL-GT: "FUNCTION TRIM (argument-1, [argument-2])", the second the character which
-                // is trimmed, of which only the first is used (the topic "TRIM Function" of Appendix F of
-                // extend 11.0, reference/acucobol/extend-11.0-appendix-f/trim_function.html).
-                TextFunction::Trim { .. } if dialect == "ACU" && texts.len() == 2 => {}
+                TextFunction::TrimCharacter => count(2)?,
                 _ => count(1)?,
             }
             // As cobc 3.2 has it.
@@ -548,6 +545,9 @@ impl Lowerer<'_> {
             ("REVERSE", None) => return text(TextFunction::Reverse),
             // TRIM of ACUCOBOL-GT trims both ends, and has no LEADING or TRAILING (Appendix F of extend 11.0).
             ("TRIM", Some(_)) if dialect == "ACU" => return error(node, "FUNCTION TRIM of ACUCOBOL-GT has no LEADING or TRAILING"),
+            // ACUCOBOL-GT: "FUNCTION TRIM (argument-1, [argument-2])", argument-2 "the character to be
+            // trimmed from the start and end" (the TRIM Function, Appendix F of extend 11.0).
+            ("TRIM", None) if dialect == "ACU" && arguments.len() == 2 => return text(TextFunction::TrimCharacter),
             ("TRIM", side) => return text(TextFunction::Trim { start: side != Some("TRAILING"), end: side != Some("LEADING") }),
             _ => {}
         }

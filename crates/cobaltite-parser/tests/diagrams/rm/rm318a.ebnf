@@ -1,0 +1,9 @@
+id: rm318a
+page: 318 ENABLE Statement
+versions: 12
+place: procedure
+template: {}.
+also: data-division | DATA DIVISION. COMMUNICATION SECTION. CD CD1 FOR I-O.
+name: cd-name-1 | CD1
+---
+ENABLE [ INPUT [ TERMINAL ] | I-O TERMINAL | OUTPUT | TERMINAL ] cd-name-1 [ [ WITH ] KEY { identifier-1 | literal-1 } ]

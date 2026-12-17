@@ -1,0 +1,8 @@
+id: rm428b
+page: 428 SUBTRACT Statement, Format 2: Subtract…Giving
+versions: 12
+place: procedure
+template: {}.
+---
+SUBTRACT { identifier-1 | literal-1 } ... FROM { identifier-2 | literal-2 } GIVING { identifier-3 [ ROUNDED ] } ...
+[ [ ON ] SIZE ERROR imperative-statement-1 ] [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-SUBTRACT ]

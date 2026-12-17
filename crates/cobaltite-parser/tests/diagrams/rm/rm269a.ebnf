@@ -1,0 +1,7 @@
+id: rm269a
+page: 269 ACCEPT Statement (Terminal I-O): UPDATE Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+UPDATE

@@ -1,0 +1,7 @@
+id: rm289a
+page: 289 CLOSE Statement
+versions: 12
+place: procedure
+template: {}.
+---
+CLOSE { file-name-1 [ { REEL | UNIT } [ [ WITH ] NO REWIND | [ FOR ] REMOVAL ] | [ WITH ] { NO REWIND | LOCK } ] } ...

@@ -1,0 +1,8 @@
+id: lr159a
+page: 159 9.4.3 標識変数（データベースアクセス機能）
+versions: 04-70
+place: working-storage
+template: EXEC SQL BEGIN DECLARE SECTION END-EXEC. {} EXEC SQL END DECLARE SECTION END-EXEC.
+note: drawn underlined as a whole, a model entry; the picture string is glued
+---
+77 INDVAR001 PIC S9 ~ "(" ~ 9 ~ ")" USAGE BINARY "."

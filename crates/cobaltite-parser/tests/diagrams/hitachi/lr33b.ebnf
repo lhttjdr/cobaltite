@@ -1,0 +1,9 @@
+id: lr33b
+page: 33 1.2.2 文字列（日本語機能）, (b) 16 進日本語文字定数
+versions: 04-70
+place: procedure
+template: MOVE {} TO NX1.
+also: working-storage | 01 NX1 PIC N(4).
+note: 文字 1 is a hexadecimal digit, and their number a multiple of 4 (syntax rules 1 and 2, p. 34), so each written is four of them
+---
+NX ~ apostrophe ~ { hex-character-sequence-1 } ... ~ apostrophe
