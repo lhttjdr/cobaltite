@@ -1,0 +1,15 @@
+id: acu4-3a
+page: 4-3 4.2.1 Source-Computer Paragraph
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: computer-name | COMPUTER1
+note: WITH is not underlined.
+---
+SOURCE-COMPUTER "." computer-name [ [ WITH ] DEBUGGING MODE ] "."

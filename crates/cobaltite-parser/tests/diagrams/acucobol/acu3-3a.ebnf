@@ -1,0 +1,12 @@
+id: acu3-3a
+page: 3-3 3.2 PROGRAM-ID Paragraph
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: program-name | PROG1
+note: IS and PROGRAM are not underlined. Program-name may be a reserved word, which is then taken as not reserved (the syntax rule); the sentences use a user-defined word.
+---
+[ PROGRAM-ID "." program-name [ [ IS ] { INITIAL | RESIDENT } [ PROGRAM ] ] "." ]

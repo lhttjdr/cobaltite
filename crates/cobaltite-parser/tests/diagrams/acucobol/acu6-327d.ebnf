@@ -1,0 +1,9 @@
+id: acu6-327d
+page: 6-327 6.6 SET Statement, format 4
+versions: 8.1.3-10.2
+place: procedure
+also: special-names | SWITCH-1 IS SW1.
+name: switch-name | SW1
+note: switch-name is a mnemonic name of an external switch in SPECIAL-NAMES (syntax rule 5, p. 6-329), SW1 for SWITCH-1.
+---
+SET { { switch-name } ... TO { ON | OFF } } ...

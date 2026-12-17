@@ -1,0 +1,29 @@
+id: acu6-193a
+page: 6-193 6.6 DISPLAY Statement, format 13
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 H1 USAGE HANDLE.
+also: working-storage | 01 FNT1 USAGE HANDLE.
+also: working-storage | 01 FNT2 USAGE HANDLE.
+name: handle-name | H1
+name: font-1 | FNT1
+name: font-2 | FNT2
+name: cell-units | 10
+name: control-type-name | PUSH-BUTTON
+name: color-val | 2
+name: fg-color | 3
+name: bg-color | 4
+note: the format goes on to p. 6-194. IS, IN, "=", WITH and FONT within CELL are not underlined. The HANDLE phrase is drawn before the optional phrases and is written there, though it may appear anywhere after the initial elements (syntax rule 8, p. 6-194). COLOR excludes FOREGROUND-COLOR and BACKGROUND-COLOR (syntax rule 7), so it is a choice within the list. handle-name is a handle (syntax rule 6); font-1 a font handle (syntax rule 5); cell-units a positive integer (syntax rule 15, p. 6-195).
+known: DISPLAY TOOL-BAR HANDLE H1 LINES = 5 | ACU accepted | the grammar lacks it: DISPLAY TOOL-BAR (format 13): "=" in LINES, CONTROL FONT and CELL SIZE phrases (the forms without "=" happen to pass) (p. 6-193, format 13 (pp. 6-193, 6-194)); docs/todo.md
+known: DISPLAY TOOL-BAR HANDLE H1 CONTROL FONT = FNT1 | ACU accepted | the grammar lacks it: DISPLAY TOOL-BAR (format 13): "=" in LINES, CONTROL FONT and CELL SIZE phrases (the forms without "=" happen to pass) (p. 6-193, format 13 (pp. 6-193, 6-194)); docs/todo.md
+known: DISPLAY TOOL-BAR HANDLE H1 CELL SIZE = 10 | ACU accepted | the grammar lacks it: DISPLAY TOOL-BAR (format 13): "=" in LINES, CONTROL FONT and CELL SIZE phrases (the forms without "=" happen to pass) (p. 6-193, format 13 (pp. 6-193, 6-194)); docs/todo.md
+---
+DISPLAY TOOL-BAR
+HANDLE [ IS | IN ] handle-name
+[ {| LINES [ IS | "=" ] height [ CELL | CELLS ]
+   | CONTROL FONT [ IS | "=" ] font-1
+   | CELL { SIZE | HEIGHT | WIDTH } [ IS | "=" ] { cell-units | control-type-name [ FONT ] font-2 [ SEPARATE ] | control-type-name [ FONT ] [ OVERLAPPED ] }
+   | { [ WITH ] { COLOR | COLOUR } color-val
+     | {| { FOREGROUND-COLOR | FOREGROUND-COLOUR } [ IS ] fg-color | { BACKGROUND-COLOR | BACKGROUND-COLOUR } [ IS ] bg-color |} }
+   | { HIGHLIGHT | HIGH | BOLD | LOWLIGHT | LOW | STANDARD }
+   | { BACKGROUND-HIGH | BACKGROUND-LOW | BACKGROUND-STANDARD } |} ]

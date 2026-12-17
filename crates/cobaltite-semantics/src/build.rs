@@ -205,7 +205,7 @@ impl Program {
         }
         for c in node.children() {
             match c.name().unwrap_or_default() {
-                "copyStatement" if c.is_applied() => {}
+                "copyStatement" if is_copied(&c) => {}
                 "copyStatement" => self.gaps.push(c.clone()),
                 _ if is_skipped_text(&c) => self.gaps.push(c.clone()),
                 "decimalIsComma" => self.pictures.decimal_point_is_comma = true,
@@ -335,7 +335,7 @@ impl Program {
                 "sentence" => continue,
                 _ if is_unit(&c) => continue,
                 "copyStatement" => {
-                    if !c.is_applied() {
+                    if !is_copied(&c) {
                         self.gaps.push(c.clone());
                     }
                     continue;
@@ -553,7 +553,7 @@ impl DataBuilder<'_> {
                         self.p.other(&n, "screen item");
                     }
                 }
-                "copyStatement" if c.is_applied() => {}
+                "copyStatement" if is_copied(&c) => {}
                 "copyStatement" => self.gap(&c),
                 _ if is_skipped_text(&c) => self.gap(&c),
                 "execSQLStatement" => {

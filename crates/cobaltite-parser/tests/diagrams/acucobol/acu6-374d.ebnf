@@ -1,0 +1,10 @@
+id: acu6-374d
+page: 6-374 6.6 USE Statement, format 4
+versions: 8.1.3-10.2
+place: procedure-division
+template: PROCEDURE DIVISION. DECLARATIVES. D1 SECTION. {}. END DECLARATIVES. M1 SECTION.
+also: working-storage | 01 DN1 PIC 9(8).
+also: working-storage | 01 DN2 PIC X(10).
+note: AFTER, STANDARD, PROCEDURE and ON are not underlined; ERROR and GIVING are. Data-name-1 is PIC 9(8) DISPLAY and data-name-2 at least as long as the record (syntax rules 3 and 4, p. 6-375). The format is valid only with the -Cv option (general rule 11, p. 6-377). A USE follows a section header in the Declaratives, in a sentence by itself (syntax rule 5), so the template puts it in section D1 of DECLARATIVES.
+---
+USE [ AFTER ] [ STANDARD ] ERROR [ PROCEDURE ] [ ON ] file-name GIVING data-name-1 [ data-name-2 ]

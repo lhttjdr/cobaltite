@@ -1,0 +1,10 @@
+id: acu6-52a
+page: 6-52 6.4.9 Common Screen Options, SIZE Phrase (with a text entry field)
+versions: 8.1.3-10.2
+place: procedure
+template: ACCEPT W1 {}
+also: working-storage | 01 W1 PIC X(10).
+name: length | 5
+note: WITH and PROTECTED are not underlined. Put in a Format 1 ACCEPT (p. 6-65), which draws PROTECTED (DISPLAY Format 1 draws WITH SIZE without it, p. 6-137). Length is a numeric literal or item (ACCEPT syntax rule 6, p. 6-72): 5.
+---
+[ WITH ] [ PROTECTED ] SIZE length

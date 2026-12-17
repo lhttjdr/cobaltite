@@ -1,0 +1,12 @@
+id: acu6-232a
+page: 6-232 6.6 INITIALIZE Statement
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 V1 PIC X.
+name: destination | ID1
+name: value | V1
+note: WITH and DATA are not underlined. The same category may not be repeated in REPLACING (syntax rule 3, p. 6-233), so the repeated brace is written as a list of the categories, each once, in any order. value must be a legal MOVE source for the category (syntax rule 2): an alphanumeric item V1 is one for each of them.
+---
+INITIALIZE { destination } ... [ [ WITH ] FILLER ]
+[ REPLACING {| ALPHABETIC [ DATA ] BY value | ALPHANUMERIC [ DATA ] BY value | NUMERIC [ DATA ] BY value
+             | ALPHANUMERIC-EDITED [ DATA ] BY value | NUMERIC-EDITED [ DATA ] BY value |} ]

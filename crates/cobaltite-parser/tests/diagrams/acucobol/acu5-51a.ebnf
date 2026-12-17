@@ -1,0 +1,9 @@
+id: acu5-51a
+page: 5-51 5.7.1.7 PICTURE clause
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 W1 {}.
+name: picture-string | X(4)
+note: IS is not underlined. PIC and PICTURE are interchangeable (syntax rule 4).
+---
+{ PICTURE | PIC } [ IS ] picture-string

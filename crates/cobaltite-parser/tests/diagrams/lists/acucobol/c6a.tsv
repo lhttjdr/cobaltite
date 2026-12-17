@@ -1,0 +1,48 @@
+# Chapter 6. Procedure Division, 6.1 to 6.5, ACUCOBOL-GT 8.1.3 Reference Manual (reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf)
+# id	page	title	kind	versions	why
+acu6-8a	6-8	6.3.1 Relation Conditions, relation condition	syntax	8.1.3-10.2
+acu6-10a	6-10	6.3.2 Class Condition, class condition	syntax	8.1.3-10.2
+acu6-11a	6-11	6.3.3 Sign Condition, sign condition	syntax	8.1.3-10.2
+acu6-13a	6-13	6.3.6 Complex Conditions, negated condition	syntax	8.1.3-10.2
+acu6-13b	6-13	6.3.6.1 Combined conditions, combined condition	syntax	8.1.3-10.2
+acu6-15a	6-15	6.3.8 Abbreviated Combined Relation Conditions, abbreviated combined relation condition	syntax	8.1.3-10.2
+acu6-22a	6-22	6.4.9 Common Screen Options, AUTO Phrase	syntax	8.1.3-10.2
+acu6-22b	6-22	6.4.9 Common Screen Options, BACKGROUND-STANDARD Phrases	syntax	8.1.3-10.2
+acu6-23a	6-23	6.4.9 Common Screen Options, BELL Phrase	syntax	8.1.3-10.2
+acu6-25a	6-25	6.4.9 Common Screen Options, COLOR Phrase	syntax	8.1.3-10.2
+acu6-27a	6-27	6.4.9 Common Screen Options, COLUMN NUMBER Phrase	syntax	8.1.3-10.2
+acu6-28a	6-28	6.4.9 Common Screen Options, CONTROL Phrase	syntax	8.1.3-10.2
+acu6-29a	6-29	6.4.9 Common Screen Options, CONVERT Phrase	syntax	8.1.3-10.2
+acu6-32a	6-32	6.4.9 Common Screen Options, DEFAULT Phrase	syntax	8.1.3-10.2
+acu6-32b	6-32	6.4.9 Common Screen Options, ECHO Phrase	syntax	8.1.3-10.2
+acu6-33a	6-33	6.4.9 Common Screen Options, ENABLED Phrase	syntax	8.1.3-10.2
+acu6-33b	6-33	6.4.9 Common Screen Options, ERASE Phrase	syntax	8.1.3-10.2
+acu6-34a	6-34	6.4.9 Common Screen Options, EVENT-LIST, AX-EVENT-LIST, EXCLUDE-EVENT-LIST Phrases	syntax	8.1.3-10.2
+acu6-35a	6-35	6.4.9 Common Screen Options, FONT Phrase	syntax	8.1.3-10.2
+acu6-37a	6-37	6.4.9 Common Screen Options, FULL Phrase	syntax	8.1.3-10.2
+acu6-38a	6-38	6.4.9 Common Screen Options, HELP-ID Phrase	syntax	8.1.3-10.2
+acu6-39a	6-39	6.4.9 Common Screen Options, IDENTIFICATION Phrase	syntax	8.1.3-10.2
+acu6-39b	6-39	6.4.9 Common Screen Options, KEY Phrase	syntax	8.1.3-10.2
+acu6-41a	6-41	6.4.9 Common Screen Options, LAYOUT-DATA Phrase	syntax	8.1.3-10.2
+acu6-41b	6-41	6.4.9 Common Screen Options, LINE NUMBER Phrase	syntax	8.1.3-10.2
+acu6-43a	6-43	6.4.9 Common Screen Options, LINES Phrase	syntax	8.1.3-10.2
+acu6-43b	6-43	6.4.9 Common Screen Options, MAX-HEIGHT, MAX-WIDTH, MIN-HEIGHT, MIN-WIDTH Phrases	syntax	8.1.3-10.2
+acu6-44a	6-44	6.4.9 Common Screen Options, NO ADVANCING Phrase	syntax	8.1.3-10.2
+acu6-45a	6-45	6.4.9 Common Screen Options, NO ECHO Phrase	syntax	8.1.3-10.2
+acu6-45b	6-45	6.4.9 Common Screen Options, OUTPUT Phrase	syntax	8.1.3-10.2
+acu6-45c	6-45	6.4.9 Common Screen Options, PROMPT Phrase	syntax	8.1.3-10.2
+acu6-49a	6-49	6.4.9 Common Screen Options, object-expression	syntax	8.1.3-10.2
+acu6-50a	6-50	6.4.9 Common Screen Options, REQUIRED Phrase	syntax	8.1.3-10.2
+acu6-51a	6-51	6.4.9 Common Screen Options, REVERSED Phrase	syntax	8.1.3-10.2
+acu6-51b	6-51	6.4.9 Common Screen Options, SAME Phrase	syntax	8.1.3-10.2
+acu6-51c	6-51	6.4.9 Common Screen Options, SCROLL Phrase	syntax	8.1.3-10.2
+acu6-52a	6-52	6.4.9 Common Screen Options, SIZE Phrase (with a text entry field)	syntax	8.1.3-10.2
+acu6-53a	6-53	6.4.9 Common Screen Options, SIZE Phrase (with Windows and Controls)	syntax	8.1.3-10.2
+acu6-55a	6-55	6.4.9 Common Screen Options, TAB Phrase	syntax	8.1.3-10.2
+acu6-55b	6-55	6.4.9 Common Screen Options, TITLE Phrase	syntax	8.1.3-10.2
+acu6-55c	6-55	6.4.9 Common Screen Options, UNDERLINED Phrase	syntax	8.1.3-10.2
+acu6-56a	6-56	6.4.9 Common Screen Options, UPON Phrase	syntax	8.1.3-10.2
+acu6-57a	6-57	6.4.9 Common Screen Options, VALUE Phrase	syntax	8.1.3-10.2
+acu6-58a	6-58	6.4.9 Common Screen Options, VISIBLE Phrase	syntax	8.1.3-10.2
+acu6-59a	6-59	6.5 Procedure Division Format, format 1	syntax	8.1.3-10.2
+acu6-59b	6-59	6.5 Procedure Division Format, format 2	syntax	8.1.3-10.2

@@ -1,0 +1,14 @@
+id: acu6-294a
+page: 6-294 6.6 PERFORM Statement, format 3
+versions: 8.1.3-10.2
+place: procedure
+template: {}. STOP RUN. PN2. DISPLAY "P". PN3. DISPLAY "Q"
+also: working-storage | 01 H1 USAGE HANDLE OF THREAD.
+name: procedure-1 | PN2
+name: procedure-2 | PN3
+name: handle-1 | H1
+note: IN of IN THREAD, IN of HANDLE IN and WITH are not underlined. A PERFORM has exactly one of procedure-1 and statement END-PERFORM (syntax rule 9, p. 6-295), so both are written as a choice, each with the HANDLE and UNTIL phrases in their drawn places. The procedures are paragraphs after the PERFORM's own, PN2 and PN3.
+---
+PERFORM [ [ IN ] THREAD ]
+{ procedure-1 [ { THROUGH | THRU } procedure-2 ] [ HANDLE [ IN ] handle-1 ] [ [ WITH ] TEST { BEFORE | AFTER } ] UNTIL condition
+| [ HANDLE [ IN ] handle-1 ] [ [ WITH ] TEST { BEFORE | AFTER } ] UNTIL condition statement END-PERFORM }

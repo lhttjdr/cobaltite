@@ -543,6 +543,8 @@ impl Lowerer<'_> {
             ("UPPER-CASE", None) => return text(TextFunction::UpperCase),
             ("LOWER-CASE", None) => return text(TextFunction::LowerCase),
             ("REVERSE", None) => return text(TextFunction::Reverse),
+            // TRIM of ACUCOBOL-GT trims both ends, and has no LEADING or TRAILING (Appendix F of extend 11.0).
+            ("TRIM", Some(_)) if dialect == "ACU" => return error(node, "FUNCTION TRIM of ACUCOBOL-GT has no LEADING or TRAILING"),
             // ACUCOBOL-GT: "FUNCTION TRIM (argument-1, [argument-2])", argument-2 "the character to be
             // trimmed from the start and end" (the TRIM Function, Appendix F of extend 11.0).
             ("TRIM", None) if dialect == "ACU" && arguments.len() == 2 => return text(TextFunction::TrimCharacter),

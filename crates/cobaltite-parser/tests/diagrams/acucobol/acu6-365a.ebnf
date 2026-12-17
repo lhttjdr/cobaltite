@@ -1,0 +1,28 @@
+id: acu6-365a
+page: 6-365 6.6 UNSTRING Statement
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10).
+also: working-storage | 01 W2 PIC X(10).
+also: working-storage | 01 W3 PIC X.
+also: working-storage | 01 W4 PIC 99.
+also: working-storage | 01 W5 PIC 99.
+also: working-storage | 01 W6 PIC 99.
+name: source | W1
+name: delim | ","
+name: dest | W2
+name: delim-dest | W3
+name: counter | W4
+name: ptr-var | W5
+name: tally-var | W6
+note: BY, each IN, WITH and ON are not underlined; "in" of DELIMITER in is printed in lower case and is read as the word IN. The DELIMITER IN and COUNT IN phrases need a DELIMITED BY phrase (syntax rule 9, p. 6-366), so the INTO phrase with them is written after DELIMITED BY and a plain INTO phrase without it. Source is alphanumeric, delim a nonnumeric literal, dest a DISPLAY item, delim-dest alphanumeric, counter, ptr-var and tally-var integer items (syntax rules 1 to 6).
+---
+UNSTRING source
+{ DELIMITED [ BY ] [ ALL ] delim [ OR [ ALL ] delim ] ...
+  INTO { dest [ DELIMITER [ IN ] delim-dest ] [ COUNT [ IN ] counter ] } ...
+| INTO { dest } ... }
+[ [ WITH ] POINTER ptr-var ]
+[ TALLYING [ IN ] tally-var ]
+[ [ ON ] OVERFLOW statement-1 ]
+[ NOT [ ON ] OVERFLOW statement-2 ]
+[ END-UNSTRING ]

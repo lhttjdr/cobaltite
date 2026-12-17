@@ -169,6 +169,10 @@ impl Lowerer<'_> {
     /// `SET ENVIRONMENT`
     pub fn set_outside(&mut self, s: &Rc<Tree>) -> Result<bool> {
         let Some(name) = s.child_named("environment") else { return Ok(false) };
+        // [ACU] More pairs (format 6, p. 6-328).
+        if s.children().iter().filter(|c| c.is_node_named("environment")).count() > 1 {
+            return unsupported(s);
+        }
         let Some(value) = s.child_named("to").filter(|_| self.rules.surroundings == Surroundings::GnuCobol) else { return unsupported(s) };
         let what = Outside::SetVariable { name: self.name_outside(&only(&name)?)?, value: self.name_outside(&only(&value)?)? };
         self.add(Operation::Outside(what), s);

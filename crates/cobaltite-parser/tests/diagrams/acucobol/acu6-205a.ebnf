@@ -1,0 +1,19 @@
+id: acu6-205a
+page: 6-205 6.6 DISPLAY Statement, format 15
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 RS1 PIC 9(4).
+name: text | "MSG1"
+name: type | 1
+name: icon | 1
+name: default | 1
+name: value | RS1
+note: the format goes on to p. 6-206. BOX and IS are not underlined. text is a literal or data item (syntax rule 1, p. 6-206); title alphanumeric (syntax rule 2); type, icon and default numeric (syntax rule 3); value a numeric item (syntax rule 4), RS1.
+---
+DISPLAY MESSAGE [ BOX ]
+{ text } ...
+[ {| TITLE [ IS | "=" ] title
+   | TYPE [ IS | "=" ] type
+   | ICON [ IS | "=" ] icon
+   | DEFAULT [ IS | "=" ] default
+   | { GIVING | RETURNING } value |} ]

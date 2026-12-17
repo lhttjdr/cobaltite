@@ -105,6 +105,7 @@ fn run_rules_not_told() {
         "run.files.line-sequential",
         "run.files.status",
         "run.files.record-contains",
+        "run.files.variable-contents",
         "run.reports",
         "run.sort.sort-return",
         "run.sort.tables",

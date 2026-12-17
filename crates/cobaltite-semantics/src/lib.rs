@@ -55,7 +55,7 @@ pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Rules, UsageSize};
 pub use storage::{Sign, SqlPseudo, Usage};
 pub use uses::{correspond, Access, Use};
-pub use syntax::{not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
+pub use syntax::{is_copied, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -678,6 +678,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     if options.pro_cobol {
         pro_cobol::check_declare_sections(&mut model, &options.oracle);
+        pro_cobol::warn_of_mixed_values(&mut model);
     }
     uses::analyze(&mut model, options);
     for id in 0..model.programs.len() {

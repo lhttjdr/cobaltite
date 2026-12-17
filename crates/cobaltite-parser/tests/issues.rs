@@ -215,6 +215,30 @@ fn program_structure() {
     ]);
 }
 
+/// A USE which no rule takes, in DECLARATIVES: the parse ends, with the error. The section without
+/// its header (`%at USE`) took nothing then, and `(declarativeSection)*` repeated it without end,
+/// in every dialect. It was found with USE ... OBJECT of ACUCOBOL-GT (format 2, p. 6-374), which
+/// the rules now take, and with INPUT and OUTPUT both, which RM/COBOL has (USE Statement, p. 198
+/// of its Language Reference Manual); here reserved words in place of the file. Each parse has a time
+/// limit, so that a parse without end fails the test.
+#[test]
+fn declaratives_with_a_use_which_does_not_parse() {
+    for using in ["USE EXCEPTION SECTION.", "USE AFTER EXCEPTION PROCEDURE ON PROGRAM."] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\nDECLARATIVES.\nS1 SECTION.\n{using}\nEND DECLARATIVES.\n");
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let r = free(&source);
+            let _ = tx.send((r.valid, complaints(&r)));
+        });
+        let (valid, said) = match rx.recv_timeout(std::time::Duration::from_secs(60)) {
+            Ok(r) => r,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => panic!("`{using}`: no end of the parse in 60 s"),
+            Err(e) => panic!("`{using}`: the parse panicked ({e})"),
+        };
+        assert!(!valid, "`{using}`: {said:?}");
+    }
+}
+
 /// The period at the end of the last sentence of a paragraph is required by
 /// the standard, but compilers just warn if it is missing.
 #[test]

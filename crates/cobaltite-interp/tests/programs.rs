@@ -1123,9 +1123,10 @@ fn functions_of_other_dialects() {
     runs("ACU", abs, "+00000003\n");
     runs("ACU", trim, "[ab]\n");
     // Its TRIM takes a second argument, of which only the first character is trimmed, at the start and at the end
-    // (the TRIM Function, Appendix F of extend 11.0); the others have none.
+    // (the TRIM Function, Appendix F of extend 11.0); the others have none. It has no LEADING or TRAILING.
     runs("ACU", "DISPLAY '[' FUNCTION TRIM('**a*b** ' '*-') ']' '[' FUNCTION TRIM('xxx' 'x') ']'.", "[a*b** ][]\n");
     runs("ACU", "DISPLAY '[' FUNCTION TRIM('*a*' '*') ']' '[' FUNCTION TRIM(' a ' ' ') ']'.", "[a][a]\n");
+    refused("ACU", "DISPLAY FUNCTION TRIM(' ab ' LEADING).", "FUNCTION TRIM of ACUCOBOL-GT has no LEADING or TRAILING");
     refused("ISO:2014", "DISPLAY FUNCTION TRIM('*a*' '*').", "TRIM needs 1 arguments");
     refused("GC", "DISPLAY FUNCTION TRIM('*a*' '*').", "TRIM needs 1 arguments");
     refused("ACU", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which ACUCOBOL-GT does not have");
@@ -1143,6 +1144,64 @@ fn functions_of_other_dialects() {
     // Neither does 3021-3-602-50, nor 3021-3-603-40, 3021-3-601-60 or 3021-3-606-50 on itpfdoc (2026-12-18).
     refused("HITACHI", "COMPUTE N = FUNCTION ORD-MIN(1 5 3).", "FUNCTION ORD-MIN, which is not among the functions known of COBOL2002 of Hitachi");
     refused("HITACHI", abs, "FUNCTION ABS, which is not among the functions known of COBOL2002 of Hitachi, as its standard functions");
+}
+
+/// COPY RESOURCE of ACUCOBOL-GT puts a resource such as a bitmap into the object file and no text into
+/// the program (format 2 of COPY, p. 2-15 of the Reference Manual of 8.1.3; syntax rule 9, p. 2-17):
+/// the program runs as without it.
+#[test]
+fn copy_resource_of_acucobol() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nCOPY RESOURCE \"PIC1.BMP\".\nDISPLAY 'Y'.\n";
+    let mut rules = (*readable(cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus))).clone();
+    rules.syntax = Some("ACU".to_string());
+    let mut out = Vec::new();
+    run(&lowered_with(source, rules.into()).unwrap(), &mut out, &mut Vec::new()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "Y\n");
+}
+
+/// Statements of ACUCOBOL-GT which are parsed but not run, by the page of its Reference Manual 8.1.3:
+/// threads, the programs of CANCEL ALL, the sort of CANCEL SORT, the locks of UNLOCK ALL, the
+/// runtime settings of SET, and transactions.
+#[test]
+fn statements_of_acucobol_which_are_not_run() {
+    let mut rules = (*readable(cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus))).clone();
+    rules.syntax = Some("ACU".to_string());
+    let rules: std::sync::Arc<_> = rules.into();
+    for (procedure, page) in [
+        ("CANCEL ALL.", "6-118, format 2"),
+        ("CANCEL SORT.", "6-118, format 3"),
+        ("CALL IN THREAD \"SUB1\".", "6-109"),
+        ("PERFORM IN THREAD P2.", "6-293"),
+        ("LOCK THREAD.", "6-256"),
+        ("STOP THREAD.", "6-354, format 3"),
+        ("WAIT FOR LAST THREAD.", "6-382"),
+        ("UNLOCK ALL.", "6-363, format 2"),
+        ("ROLLBACK TRANSACTION.", "6-313"),
+        ("SET FILE-PREFIX TO \"/tmp\".", "6-328, format 5"),
+        ("SET CONFIGURATION \"A\" TO \"1\".", "6-328, format 6"),
+        ("SET EXCEPTION VALUE 1 TO UNDO.", "6-328, format 13"),
+    ] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP1.\n{procedure}\nSTOP RUN.\nP2.\nDISPLAY 'X'.\n");
+        let errors = lowered_with(&source, rules.clone()).map(drop).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported")), "`{procedure}` (p. {page}): {errors:?}");
+    }
+    // The clauses of files, each after SELECT F, and the I-O-CONTROL paragraph.
+    for (select, control, page) in [
+        ("ASSIGN TO \"F1\" WITH COMPRESSION", "", "4-25, format 3"),
+        ("ASSIGN TO \"F1\" COMPRESSION CONTROL VALUE IS 50", "", "4-25, format 3"),
+        ("ASSIGN TO \"F1\" ORGANIZATION RELATIVE ACCESS RANDOM KEY IS RK", "", "4-24, format 2"),
+        ("ASSIGN TO SORT \"F1\"", "", "4-26, format 4; syntax rule 2 on p. 4-27"),
+        ("ASSIGN TO \"F1\"", "I-O-CONTROL. APPLY PRINT-CONTROL ON F.", "4-34"),
+        ("ASSIGN TO \"F1\"", "I-O-CONTROL. APPLY LOCK-HOLDING ON F.", "4-34"),
+    ] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F {select}.\n{control}\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\n\
+             WORKING-STORAGE SECTION.\n01 RK PIC 9(4).\nPROCEDURE DIVISION.\nOPEN INPUT F.\nCLOSE F.\nSTOP RUN.\n"
+        );
+        let errors = lowered_with(&source, rules.clone()).map(drop).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported")), "`{select} {control}` (p. {page}): {errors:?}");
+    }
 }
 
 /// COMP-0 with MS by the level of Micro Focus: up to four digits S9(4) COMP and above five DISPLAY at

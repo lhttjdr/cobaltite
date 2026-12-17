@@ -1,0 +1,10 @@
+id: acu5-110a
+page: 5-110 5.9.2 VALUE Clause
+versions: 8.1.3-10.2
+place: screen
+template: 01 SG1.
+template: 05 SF1 {}.
+name: value-lit | "A"
+note: neither VALUE nor IS is underlined; IS alone has no meaning, and a literal alone is a screen literal (examples on pp. 5-112 and 5-113), so the clause is written [ VALUE [ IS ] ] value-lit. Value-lit is an alphanumeric literal (syntax rule 1); the entry has no PICTURE (syntax rule 2).
+---
+[ VALUE [ IS ] ] value-lit

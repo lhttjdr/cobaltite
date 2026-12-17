@@ -1,0 +1,15 @@
+id: acu6-217a
+page: 6-217 6.6 DIVIDE Statement, format 5
+versions: 8.1.3-10.2
+place: procedure
+name: divisor | 2
+name: dividend | ID2
+name: result | ID1
+name: remainder | ID3
+note: ON is not underlined. divisor and dividend are numeric literals or items (syntax rules 1 and 2, p. 6-217), 2 and ID2; result and remainder numeric or numeric edited items (syntax rules 3 and 4), ID1 and ID3, not external floating-point (syntax rule 6); statement an imperative statement (syntax rule 5).
+---
+DIVIDE dividend BY divisor GIVING result [ ROUNDED ]
+REMAINDER remainder
+[ [ ON ] SIZE ERROR statement ]
+[ NOT [ ON ] SIZE ERROR statement ]
+[ END-DIVIDE ]

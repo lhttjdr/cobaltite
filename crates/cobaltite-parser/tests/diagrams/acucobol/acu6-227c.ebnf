@@ -1,0 +1,8 @@
+id: acu6-227c
+page: 6-227 6.6 EXIT Statement, format 3
+versions: 8.1.3-10.2
+place: procedure
+template: PERFORM UNTIL ID1 = 1 {} END-PERFORM
+note: EXIT PERFORM is within an in-line PERFORM (syntax rule 3, p. 6-227).
+---
+EXIT PERFORM [ CYCLE ]

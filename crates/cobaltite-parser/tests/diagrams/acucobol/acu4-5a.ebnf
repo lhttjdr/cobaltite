@@ -1,0 +1,49 @@
+id: acu4-5a
+page: 4-5 4.2.3 Special-Names Paragraph
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: {}
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 CUR1 PIC 9(4).
+template: 01 ST1 PIC 9(4).
+template: 01 CTL1.
+template: 03 CTL1-A PIC X.
+template: 01 EV1 PIC 9(4).
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: switch-name | SWITCH-1
+name: system-name | CONSOLE
+name: cond-name | CN1
+name: alphabet-entry | ALPHABET ALPHA1 IS NATIVE
+name: name | SC1
+name: number | 66
+name: lit-1 | "A"
+name: lit-2 | "Z"
+name: char | "$"
+name: cursor-name | CUR1
+name: status-name | ST1
+name: control-name | CTL1
+name: event-status | EV1
+note: the format goes on to the top of p. 4-6. The phrases may be in any order, but the switches come first and an alphabet before the SYMBOLIC CHARACTERS that name it (the text before the format); they are written in the drawn order. A switch-name needs a mnemonic-name or a cond-name, and a system-name a mnemonic-name and no STATUS (syntax rules 3 and 5), so the first line is written as those rules allow. STATUS, IS, ARE, CHARACTERS, SIGN and the second IS of the class are not underlined.
+---
+SPECIAL-NAMES "."
+[ { switch-name { IS mnemonic-name [ { ON | OFF } [ STATUS ] [ IS ] cond-name ] ... | { { ON | OFF } [ STATUS ] [ IS ] cond-name } ... }
+  | system-name IS mnemonic-name } ... ]
+[ { alphabet-entry } ... ]
+[ SYMBOLIC [ CHARACTERS ] { { name } ... { IS | ARE } { number } ... } ... [ IN alphabet-name ] ]
+[ CLASS class-name [ IS ] { lit-1 [ { THROUGH | THRU } lit-2 ] } ... ] ...
+[ CURRENCY [ SIGN ] [ IS ] char ]
+[ DECIMAL-POINT [ IS ] COMMA ]
+[ NUMERIC SIGN [ IS ] TRAILING SEPARATE ]
+[ CONSOLE [ IS ] CRT ]
+[ CURSOR [ IS ] cursor-name ]
+[ CRT STATUS [ IS ] status-name ]
+[ SCREEN CONTROL [ IS ] control-name ]
+[ EVENT STATUS [ IS ] event-status ] "."

@@ -1,0 +1,9 @@
+id: acu5-78a
+page: 5-78 5.7.1.11 SYNCHRONIZED clause
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 G1.
+template: 05 W1 PIC 9 {}.
+note: LEFT and RIGHT are not underlined, and are in brackets; they are commentary (general rule 8, p. 5-80).
+---
+{ SYNCHRONIZED | SYNC } [ LEFT | RIGHT ]

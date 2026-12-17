@@ -1,0 +1,94 @@
+id: acu6-270a
+page: 6-270 6.6 MODIFY Statement, format 2
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 WH1 USAGE HANDLE OF WINDOW.
+also: working-storage | 01 GH1 USAGE HANDLE.
+also: working-storage | 01 LM1 USAGE HANDLE OF LAYOUT-MANAGER.
+also: working-storage | 01 MH1 USAGE HANDLE OF MENU.
+name: window-handle | WH1
+name: generic-handle | GH1
+name: screen-loc | 0101
+name: screen-line | 5
+name: screen-col | 5
+name: width | 5
+name: manager | LM1
+name: visible-state | 1
+name: menu-1 | MH1
+name: enabled-state | 1
+name: proc-1 | PN1
+name: proc-2 | PN1
+name: action | 1
+note: the format spans pp. 6-270 and 6-271. NUMBER, ON, IS, PROCEDURE and the IS after it are not underlined; IS or = is written [ IS | "=" ]. ACTION is printed without underline, but it is the only word of its phrase (general rule 14, p. 6-282, speaks of the ACTION phrase), so it is taken as required. The exception phrases and END-MODIFY (not underlined) are drawn as the last members of the list; as statement-1 and statement-2 are imperative statements (syntax rule 37, p. 6-275) that would take the phrases after them, they are written after the list, END-MODIFY last. AT excludes LINE, COLUMN, SCREEN LINE and SCREEN COLUMN (syntax rule 12, p. 6-272); SCREEN LINE and SCREEN COLUMN go together and exclude AT, LINE and COLUMN (syntax rule 13): the place is one member of the list, AT, or LINE and COLUMN, or SCREEN LINE with SCREEN COLUMN. window-handle is a HANDLE OF WINDOW, generic-handle a HANDLE (syntax rules 3 and 4), manager a HANDLE OF LAYOUT-MANAGER (syntax rule 21, p. 6-273), menu-1 a HANDLE OF MENU (syntax rule 24); action is a numeric literal (syntax rule 38).
+known: MODIFY WH1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WINDOW | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WINDOW GH1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 AT 0101 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 LINE 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 LINE NUMBER 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 COLUMN 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 COL 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 POSITION 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 POS 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 COLUMN NUMBER 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 LINE 5 COLUMN 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 COLUMN 5 LINE 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 SCREEN LINE 5 SCREEN COLUMN 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 SCREEN LINE NUMBER 5 SCREEN COLUMN 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 SCREEN LINE 5 SCREEN COL 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 SCREEN LINE 5 SCREEN POSITION 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 SCREEN LINE 5 SCREEN POS 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 SCREEN LINE 5 SCREEN COLUMN NUMBER 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 SIZE 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 LINES 5 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 TITLE "T1" | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 LAYOUT-MANAGER LM1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 LAYOUT-MANAGER IS LM1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 LAYOUT-MANAGER = LM1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 VISIBLE TRUE | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 VISIBLE IS TRUE | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 VISIBLE = TRUE | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 VISIBLE FALSE | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 VISIBLE 1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 POP-UP MENU MH1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 POP-UP MENU IS MH1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 POP-UP MENU = MH1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 POP-UP MENU NULL | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 ENABLED TRUE | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 ENABLED IS TRUE | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 ENABLED = TRUE | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 ENABLED FALSE | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 ENABLED 1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 EVENT PN1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 EVENT PROCEDURE PN1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 EVENT IS PN1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 EVENT PN1 THROUGH PN1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 EVENT PN1 THRU PN1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 EVENT NULL | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 ACTION 1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 ACTION IS 1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 ACTION = 1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 AT 0101 SIZE 5 LINES 5 TITLE "T1" LAYOUT-MANAGER LM1 VISIBLE TRUE POP-UP MENU MH1 ENABLED TRUE EVENT PN1 ACTION 1 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 ACTION 1 EVENT PN1 ENABLED TRUE POP-UP MENU MH1 VISIBLE TRUE LAYOUT-MANAGER LM1 TITLE "T1" LINES 5 SIZE 5 AT 0101 | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 EXCEPTION DISPLAY "S1" | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 ON EXCEPTION DISPLAY "S1" | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 NOT EXCEPTION DISPLAY "S2" | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 NOT ON EXCEPTION DISPLAY "S2" | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+known: MODIFY WH1 END-MODIFY | ACU accepted | the grammar lacks it: MODIFY statement format 2 (floating windows): no ACU MODIFY (p. 6-270, format 2 (pp. 6-270, 6-271), syntax rules 3-4, 12-13, 21, 24, 37-38); docs/todo.md
+---
+MODIFY { window-handle | WINDOW [ generic-handle ] }
+[ {| { AT screen-loc
+     | {| LINE [ NUMBER ] line-num | { COLUMN | COL | POSITION | POS } [ NUMBER ] col-num |}
+     | SCREEN LINE [ NUMBER ] screen-line SCREEN { COLUMN | COL | POSITION | POS } [ NUMBER ] screen-col }
+   | SIZE width
+   | LINES height
+   | TITLE title
+   | LAYOUT-MANAGER [ IS | "=" ] manager
+   | VISIBLE [ IS | "=" ] { TRUE | FALSE | visible-state }
+   | POP-UP MENU [ IS | "=" ] { menu-1 | NULL }
+   | ENABLED [ IS | "=" ] { TRUE | FALSE | enabled-state }
+   | EVENT [ PROCEDURE ] [ IS ] { proc-1 [ { THROUGH | THRU } proc-2 ] | NULL }
+   | ACTION [ IS | "=" ] action |} ]
+[ [ ON ] EXCEPTION statement-1 ]
+[ NOT [ ON ] EXCEPTION statement-2 ]
+[ END-MODIFY ]

@@ -1,0 +1,18 @@
+id: acu2-32b
+page: 2-32 2.5.5 $SET Statement, format 2
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 78 K1 VALUE 1.
+template: {}
+template: 01 W1 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: identifier | K2
+name: value | 5
+note: identifier is a COBOL identifier and value any value for one (general rules 2 and 3).
+---
+"$SET" CONSTANT identifier value

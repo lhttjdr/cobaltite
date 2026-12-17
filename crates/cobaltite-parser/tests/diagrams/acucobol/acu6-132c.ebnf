@@ -1,0 +1,52 @@
+id: acu6-132c
+page: 6-132 6.6 DESTROY Statement, format 3
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 SL1 PIC 9(4).
+name: screen-loc | SL1
+name: cline-num | 5
+name: ccol-num | 5
+note: the format goes on to p. 6-133, where the brace opened before CONTROL closes with its ellipsis. CONTROL is not underlined, and neither are the AT before LINE, COLUMN, CLINE and CCOL, NUMBER, or the CELL and PIXEL words after LINE, COLUMN, CLINE and CCOL. As CONTROL may be left out, at least one of the phrases is written, the statement destroying the control at that position (general rule 14, p. 6-135). screen-loc is an integer of 4 digits (syntax rule 3, p. 6-133).
+known: DESTROY AT SL1 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY CONTROL AT SL1 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY AT SL1 CELL | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY AT SL1 CELLS | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY AT SL1 PIXEL | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY AT SL1 PIXELS | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY LINE 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY AT LINE 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY LINE NUMBER 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY LINE 5 CELL | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY LINE 5 CELLS | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY LINE 5 PIXEL | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY LINE 5 PIXELS | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY COLUMN 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY AT COLUMN 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY COL 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY POSITION 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY POS 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY COLUMN NUMBER 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY COLUMN 5 CELL | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY COLUMN 5 CELLS | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY COLUMN 5 PIXEL | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY COLUMN 5 PIXELS | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY CLINE 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY AT CLINE 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY CLINE NUMBER 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY CLINE 5 CELL | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY CLINE 5 CELLS | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY CCOL 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY AT CCOL 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY CCOL NUMBER 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY CCOL 5 CELL | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY CCOL 5 CELLS | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY AT SL1 LINE 5 COLUMN 5 CLINE 5 CCOL 5 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY CCOL 5 CLINE 5 COLUMN 5 LINE 5 AT SL1 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+known: DESTROY AT SL1 CCOL 5 CLINE 5 COLUMN 5 LINE 5 AT SL1 | ACU accepted | the grammar lacks it: DESTROY [CONTROL] with AT/LINE/COLUMN/CLINE/CCOL position phrases and CELL/PIXEL units (format 3) (p. 6-132, format 3; syntax rule 3, general rule 14 (pp. 6-133, 6-135)); docs/todo.md
+---
+DESTROY { [ CONTROL ]
+  {| AT screen-loc [ CELL | CELLS | PIXEL | PIXELS ]
+   | [ AT ] LINE [ NUMBER ] line-num [ CELL | CELLS | PIXEL | PIXELS ]
+   | [ AT ] { COLUMN | COL | POSITION | POS } [ NUMBER ] col-num [ CELL | CELLS | PIXEL | PIXELS ]
+   | [ AT ] CLINE [ NUMBER ] cline-num [ CELL | CELLS ]
+   | [ AT ] CCOL [ NUMBER ] ccol-num [ CELL | CELLS ] |} } ...

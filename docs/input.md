@@ -241,7 +241,8 @@ of `USING` gives a value for each of its elements, `NAME(1)` to `NAME(n)`: `n` i
 and without it all the elements of the smallest table. The answer can be written with or without the `FOR :n`.
 A scalar is a table of one element, and the smallest table counts (G 7-10, 7-7): with a scalar in `USING` as
 well only `NAME(1)` is given, and `FOR :n` can only be 1, as it must not exceed the smallest table (G 7-12).
-The same holds for `FOR :n OPEN` without tables.
+The same holds for `FOR :n OPEN` without tables, and for INSERT with tables and scalars in `VALUES`, which
+Pro*COBOL executes for the first element of the tables with a warning (G 7-10); so does Cobaltite.
 
 ### Several rows, and not the next one
 
@@ -617,6 +618,23 @@ statements of the program units after the one it is in, until another `WHENEVER`
 condition replaces it (G 8-15, E-69). Its action is put at the statement, so the paragraph its label
 names is one of the program with the statement; with none of that name there, it is not defined.
 
+### A subquery as the table of Pro*COBOL
+
+The table of INSERT, UPDATE and DELETE can be a subquery (G E-23, E-40, E-64), whose rows are those
+of its base table, as with a view. The SQL Language Reference 23 (CREATE VIEW, "Notes on Updatable
+Views", and DELETE) lets the rows of a view be changed only through INSTEAD OF triggers, which a
+subquery does not have, if its query has a set operator, DISTINCT, an aggregate or analytic function,
+a GROUP BY, ORDER BY, CONNECT BY or START WITH clause, or a subquery in its list of columns; and the
+subquery of these statements cannot have ORDER BY at all (DELETE). The database refuses such a
+statement, so its answer must be an error (a negative SQLCODE); one with another SQLCODE is an error of
+the description. HAVING counts as GROUP BY does, as its rows are groups; the aggregate functions are
+those of the list in that manual ("Aggregate Functions"), with an analytic one known by `OVER`; a query
+in `FROM` is looked at as well. What the rows of a join, of other functions (the database may have
+aggregates of the user) and of expressions come to depends on the database: on which tables are
+key-preserved (CREATE VIEW, and ORA-01752 of DELETE), which functions are aggregates, and what an
+UPDATE which refers to an expression does, of which the manual says only that it cannot "update base
+table rows". For these the answer tells what happens.
+
 ### Statements of Pro*COBOL which are refused
 
 These are refused, with the reason, because the manuals do not say what they do. "G" is the
@@ -624,18 +642,20 @@ Pro\*COBOL 10.2 Programmer's Guide.
 
 - `WHENEVER ... DO CALL` of a name without quotes. The manual says only that the name "may have to be
   in double quotes" (G 8-13), and its example has them. The Programmer's Guide of 8.1.5 to 26 has the
-  same sentence; the Release Notes of 12.1 to 23, the Getting Started guides and the Pro\*COBOL 1.8
-  Supplement do not mention it, and in the Precompilers 1.8 Programmer's Guide DO CALL is for FORTRAN.
-  None says what a name without quotes is.
+  same sentence and example (8.0.5 has no DO CALL); the Japanese guides of 11.1 and 26 have the same
+  ("二重引用符で囲むことが必要な場合があります"); the Release Notes of 12.1 to 23, the Getting Started
+  guides and the Pro\*COBOL 1.8 Supplement do not mention it, and in the Precompilers 1.8 Programmer's
+  Guide DO CALL is for FORTRAN. None says what a name without quotes is.
 - Tables of host variables in `RETURNING ... INTO`. The manual does not tell how they are used (G 5-7,
-  E-23, E-40, E-64), nor do its versions of 8.1.5 to 26 or the FOR clause (G 7-12). The SQL Language
-  Reference of 19, 23 and 26 says only that with several rows the values go "in bind arrays".
-- A subquery as the table of INSERT, UPDATE and DELETE with more than names of columns, one table and a
-  WHERE clause. The SQL Language Reference 23 (CREATE VIEW) does not let a view with a set operator,
-  DISTINCT, an aggregate or analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH
-  clause, an expression or a subquery in its list of columns, or a join, be changed unless it has
-  INSTEAD OF triggers. A join can also be changed where a table is key-preserved, which depends on the
-  keys of the database and is not known here.
+  E-23, E-40, E-64), nor do its versions of 8.1.5 to 26 (8.0.5 has no RETURNING), the FOR clause and
+  the chapter on host tables (G 7-12; also the Japanese guide of 26), or the tables of ANSI dynamic
+  SQL, whose `INTO DESCRIPTOR` of EXECUTE implements RETURNING ("Using Tables for Bulk Operations",
+  26). The SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in
+  bind arrays".
+- A subquery as the table of INSERT, UPDATE and DELETE with a `FOR UPDATE` or `FOR READ ONLY` clause,
+  or with what is not parsed in it, such as a MODEL clause or `WITH READ ONLY`. Of `FOR UPDATE` the SQL
+  Language Reference 23 (SELECT) says only that it is "in general not supported on views", and that it
+  can succeed where the optimizer merges the view; the others would have to be told apart first.
 
 ### Programs of one source
 

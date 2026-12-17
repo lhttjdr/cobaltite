@@ -1132,6 +1132,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         }
         let mut result = self.answered(s, other.as_deref(), &values)?;
+        if let Some(why) = s.refused_by_database.as_ref().filter(|_| result.ending.code >= 0) {
+            let code = result.ending.code;
+            let from = "SQL Language Reference 23, CREATE VIEW and DELETE";
+            return wrong(format!("the answer gives SQLCODE {code}, but the database refuses this statement, as {why} ({from}), so it has to be an error: {}", short(&s.text)));
+        }
         if let Some(message) = &result.ending.message {
             self.session.last_message = Some(message.clone());
         }

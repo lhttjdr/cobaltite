@@ -118,6 +118,21 @@ const HITACHI: Book = Book {
     label: false,
 };
 
+/// The Reference Manual of ACUCOBOL-GT 8.1.3 in `reference/acucobol`. The dialect `ACU` of the
+/// grammar has no versions; the release notes of extend 9.0 to 10.2 change none of the formats
+/// of the manual (docs/compatibility-notes.md), so each is of 8.1.3 to 10.2.
+const ACUCOBOL: Book = Book {
+    title: "ACUCOBOL-GT",
+    dir: "acucobol",
+    lists: "lists/acucobol",
+    versions: &[("8.1.3", "ACU"), ("9.0", "ACU"), ("9.1", "ACU"), ("10.0", "ACU"), ("10.1", "ACU"), ("10.2", "ACU")],
+    flags: &[],
+    // The formats of the Reference Manual of 8.1.3 (lists/acucobol).
+    all: 275,
+    older: &[],
+    label: false,
+};
+
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
 /// (`LANGLEVEL`, HRCDRHCDIR4E of 11.0; the dialect of the grammar has levels up to 22, and
 /// takes the later ones as `MF`).
@@ -1493,6 +1508,11 @@ fn diagrams_of_fujitsu() {
 }
 
 #[test]
+fn diagrams_of_acucobol() {
+    check(&ACUCOBOL);
+}
+
+#[test]
 fn diagrams_of_rm() {
     check(&RM_COBOL);
 }
@@ -1617,3 +1637,4 @@ fn sentences_cover_each_part() {
         assert_eq!(makes(&d, &s, "t"), made, "{words}");
     }
 }
+

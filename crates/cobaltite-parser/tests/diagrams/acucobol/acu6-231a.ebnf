@@ -1,0 +1,10 @@
+id: acu6-231a
+page: 6-231 6.6 IF Statement
+versions: 8.1.3-10.2
+place: procedure
+template: {}.
+note: THEN is not underlined. END-IF may not go with NEXT SENTENCE (syntax rule 4, p. 6-231), so the drawing is written as two branches: after statement-1 the three endings are drawn as they are; after NEXT SENTENCE only the two ELSE endings. statement-1 is drawn alone in its braces (no ellipsis).
+---
+IF condition [ THEN ]
+{ statement-1 [ ELSE statement-2 [ END-IF ] | ELSE NEXT SENTENCE | END-IF ]
+| NEXT SENTENCE [ ELSE statement-2 | ELSE NEXT SENTENCE ] }

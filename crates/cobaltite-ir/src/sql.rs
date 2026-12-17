@@ -355,6 +355,83 @@ fn has_below(node: &Rc<Tree>, name: &str) -> bool {
     node.children().iter().any(|c| c.is_node_named(name) || has_below(c, name))
 }
 
+/// The aggregate functions of the SQL Language Reference 23 ("Aggregate Functions"); those whose
+/// names end with `_` are families of them.
+const AGGREGATES: &[&str] = &[
+    "ANY_VALUE", "APPROX_COUNT", "APPROX_COUNT_DISTINCT", "APPROX_COUNT_DISTINCT_AGG", "APPROX_COUNT_DISTINCT_DETAIL",
+    "APPROX_MEDIAN", "APPROX_PERCENTILE", "APPROX_PERCENTILE_AGG", "APPROX_PERCENTILE_DETAIL", "APPROX_RANK", "APPROX_SUM",
+    "AVG", "BIT_AND_AGG", "BIT_OR_AGG", "BIT_XOR_AGG", "BOOLEAN_AND_AGG", "BOOLEAN_OR_AGG", "CHECKSUM", "COLLECT", "CORR",
+    "CORR_", "COUNT", "COVAR_POP", "COVAR_SAMP", "CUME_DIST", "DENSE_RANK", "EVERY", "FIRST", "GROUP_ID", "GROUPING",
+    "GROUPING_ID", "JSON_ARRAYAGG", "JSON_OBJECTAGG", "KURTOSIS_POP", "KURTOSIS_SAMP", "LAST", "LISTAGG", "MAX", "MEDIAN",
+    "MIN", "PERCENT_RANK", "PERCENTILE_CONT", "PERCENTILE_DISC", "RANK", "REGR_", "SKEWNESS_POP", "SKEWNESS_SAMP",
+    "STATS_BINOMIAL_TEST", "STATS_CROSSTAB", "STATS_F_TEST", "STATS_KS_TEST", "STATS_MODE", "STATS_MW_TEST",
+    "STATS_ONE_WAY_ANOVA", "STATS_T_TEST_", "STATS_WSR_TEST", "STDDEV", "STDDEV_POP", "STDDEV_SAMP", "SUM",
+    "SYS_OP_ZONE_ID", "SYS_XMLAGG", "TO_APPROX_COUNT_DISTINCT", "TO_APPROX_PERCENTILE", "VAR_POP", "VAR_SAMP", "VARIANCE",
+    "XMLAGG",
+];
+
+/// Why the database does not change the rows of a query as a view, if it can be told from the
+/// query (see `target_subquery`), or, as an error, why it is not known.
+fn not_updatable(select: &Rc<Tree>) -> std::result::Result<Option<String>, String> {
+    for c in select.children().into_iter().filter(|c| c.is_node()) {
+        let why = match c.name().unwrap_or_default() {
+            "selectList" | "from" | "where" | "fetchFirst" => continue,
+            "unknown" if c.all_text().trim().is_empty() => continue,
+            "setQuantifier" if c.has_child("distinct") => "has DISTINCT",
+            "setQuantifier" => continue,
+            "setOperator" => "has a set operator",
+            "groupBy" => "has a GROUP BY clause",
+            // Its rows are groups, as with GROUP BY (SELECT, HAVING clause).
+            "having" => "has a HAVING clause",
+            "orderBy" => "has an ORDER BY clause",
+            "hierarchy" => "has a CONNECT BY or START WITH clause",
+            name => return Err(format!("has {name}, of which the notes on updatable views tell nothing")),
+        };
+        return Ok(Some(why.into()));
+    }
+    let Some(list) = select.child_named("selectList") else { return Err("has no list of columns".into()) };
+    if has_below(&list, "selectStatement") || has_below(&list, "subquery") {
+        return Ok(Some("has a subquery in its list of columns".into()));
+    }
+    // Words, and what is between them.
+    let text = list.all_text().to_ascii_uppercase();
+    let is_word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '#');
+    let (mut tokens, mut word) = (Vec::new(), String::new());
+    for c in text.chars().chain([' ']) {
+        if is_word(c) {
+            word.push(c);
+            continue;
+        }
+        if !word.is_empty() {
+            tokens.push(std::mem::take(&mut word));
+        }
+        if !c.is_whitespace() {
+            tokens.push(c.to_string());
+        }
+    }
+    if tokens.iter().any(|t| t == "OVER") {
+        return Ok(Some("has an analytic function".into()));
+    }
+    for (i, name) in tokens.iter().enumerate() {
+        let is_call = tokens.get(i + 1).is_some_and(|t| t == "(") && (i == 0 || tokens[i - 1] != ".");
+        let is_aggregate = |a: &&str| if a.ends_with('_') && a.len() > 4 { name.starts_with(*a) } else { name == a };
+        if is_call && AGGREGATES.iter().any(|a| is_aggregate(a)) {
+            return Ok(Some(format!("has the aggregate function {name}")));
+        }
+    }
+    // A query in FROM is a view of a view.
+    let references = select.child_named("from").and_then(|f| f.child_named("tableReferenceList")).map(|l| l.children_named("tableReference")).unwrap_or_default();
+    if let [one] = references.as_slice() {
+        if !one.has_child("tableName") {
+            return match below(one, "selectStatement") {
+                Some(inner) => not_updatable(&inner),
+                None => Err("has a table which is not understood".into()),
+            };
+        }
+    }
+    Ok(None)
+}
+
 impl Lowerer<'_> {
     pub fn sql(&mut self, exec: &Rc<Tree>, context: Context) -> Result<()> {
         let s = statement(exec)?;
@@ -467,9 +544,10 @@ impl Lowerer<'_> {
             "updateStatement" | "deleteStatement" => s.child_named("targetTable").and_then(|t| t.child_named("subquery")),
             _ => None,
         };
-        if let Some(subquery) = target_subquery {
-            self.target_subquery(&s, &subquery)?;
-        }
+        let refused_by_database = match target_subquery {
+            Some(subquery) => self.target_subquery(&s, &subquery)?,
+            None => None,
+        };
         let describing = match s.name() {
             // For Pro*COBOL, INTO of DESCRIBE is the SQLDA of Oracle dynamic SQL Method 4.
             Some("describeStatement") if self.oracle.is_none() => Some("describeInto"),
@@ -705,6 +783,7 @@ impl Lowerer<'_> {
                 into_oracle,
                 context: runtime_context,
                 source,
+                refused_by_database,
             })),
             exec,
         );
@@ -986,6 +1065,7 @@ impl Lowerer<'_> {
         let kind = s.name().unwrap_or_default();
         let tables = |all: &[Host]| all.iter().filter(|h| h.occurs.is_some()).count();
         let (used, set) = (tables(uses), tables(into));
+        let is_values = kind == "insertStatement" && self.oracle.is_some() && has_below(s, "insertValues") && !s.has_child("insertRows");
         if set > 0 {
             match () {
                 // The manual of Pro*COBOL does not tell how tables of host variables are used in
@@ -1014,6 +1094,8 @@ impl Lowerer<'_> {
                 _ if kind == "executeStatement" && uses.iter().any(|h| h.arraylen.as_ref().is_some_and(|a| a.execute)) => {}
                 // The scalars of OPEN are tables of one element: see below.
                 _ if kind == "openStatement" => {}
+                // And so are those in VALUES of INSERT, of which the precompiler warns.
+                _ if is_values => {}
                 _ if used != uses.len() && !s.has_child("insertRows") => return no("only some of its host variables are tables"),
                 _ if upper(s).contains("WHERE CURRENT OF") => return no("there is only one current row"),
                 _ => {}
@@ -1025,11 +1107,9 @@ impl Lowerer<'_> {
         }
         // "Simple host variables are treated as host tables of dimension one and Pro*COBOL always
         // uses the smallest declared dimension" (G 7-10, and 7-7 for INTO): so an OPEN with a scalar
-        // in USING, or with no table there but FOR, is for the first element of its tables only.
-        let most = match kind {
-            "openStatement" => Some(uses.iter().map(|h| h.occurs.unwrap_or(1)).min().unwrap_or(1)),
-            _ => uses.iter().chain(into).filter_map(|h| h.occurs).min(),
-        };
+        // in USING, or with no table there but FOR, is for the first element of its tables only, and so
+        // is an INSERT with one in VALUES.
+        let most = if kind == "openStatement" || is_values { Some(uses.iter().map(|h| h.occurs.unwrap_or(1)).min().unwrap_or(1)) } else { uses.iter().chain(into).filter_map(|h| h.occurs).min() };
         Ok(Some(SqlRows { most, wanted }))
     }
 
@@ -1052,46 +1132,33 @@ impl Lowerer<'_> {
     }
 
     /// The table of INSERT, UPDATE and DELETE can be a subquery (G E-23, E-40, E-64): the rows are
-    /// changed in its base table, as in that of a view. The manual does not allow that for a query
-    /// with a set operator, DISTINCT, an aggregate or analytic function, a GROUP BY, ORDER BY, MODEL,
-    /// CONNECT BY or START WITH clause, an expression or a subquery in its list of columns, or a
-    /// join, unless the view has INSTEAD OF triggers (SQL Language Reference 23, CREATE VIEW). A
-    /// join can also be updatable where a table is key-preserved, which is not known here.
-    fn target_subquery(&self, s: &Rc<Tree>, subquery: &Rc<Tree>) -> Result<()> {
+    /// changed in its base table, as in that of a view. The rows of a view whose query has a set
+    /// operator, DISTINCT, an aggregate or analytic function, a GROUP BY, ORDER BY, CONNECT BY or
+    /// START WITH clause, or a subquery in its list of columns are changed only through INSTEAD OF
+    /// triggers (SQL Language Reference 23, CREATE VIEW, "Notes on Updatable Views", and DELETE),
+    /// which are of views, not of subqueries; and the subquery of INSERT, UPDATE and DELETE cannot
+    /// have ORDER BY (DELETE). The database refuses such a statement, so its answer must be an error:
+    /// what is returned is why. Whether the rows of a join can be changed depends on the keys of the
+    /// tables (key-preserved tables, CREATE VIEW; ORA-01752, DELETE), and the database knows which
+    /// other functions are aggregates (those of the user, CREATE FUNCTION ... AGGREGATE USING) and
+    /// what an UPDATE which refers to an expression does ("you cannot update base table rows"): for
+    /// these the answer tells what happens.
+    fn target_subquery(&self, s: &Rc<Tree>, subquery: &Rc<Tree>) -> Result<Option<String>> {
         if self.oracle.is_none() {
             return error(s, format!("not supported: {}, as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL", text_of(s)));
         }
         let no = |why: &str| error(s, format!("not supported: {}, as the subquery of its table {why}", text_of(s)));
-        let is_empty = |n: &Rc<Tree>| n.all_text().trim().is_empty();
         fn has_unknown(node: &Rc<Tree>) -> bool {
             node.children().iter().any(|c| (c.is_node_named("unknown") && !c.all_text().trim().is_empty()) || has_unknown(c))
         }
         let Some(select) = subquery.child_named("selectStatement") else { return no("is not a SELECT") };
-        if has_unknown(subquery) {
-            return no("has something in it which is not understood");
+        // What is refused is so with whatever else is in it (such as PRIOR in CONNECT BY).
+        match not_updatable(&select) {
+            Ok(Some(why)) => Ok(Some(format!("the subquery of its table {why}"))),
+            _ if has_unknown(subquery) => no("has something in it which is not understood"),
+            Err(why) => no(&why),
+            Ok(None) => Ok(None),
         }
-        for c in select.children().into_iter().filter(|c| c.is_node()) {
-            match c.name().unwrap_or_default() {
-                "selectList" | "from" | "where" => {}
-                "unknown" if is_empty(&c) => {}
-                "setQuantifier" if c.has_child("distinct") => return no("has DISTINCT"),
-                "setQuantifier" => {}
-                _ => return no("has more than a list of columns, a table and a WHERE clause"),
-            }
-        }
-        let Some(list) = select.child_named("selectList") else { return no("has no list of columns") };
-        for item in list.children().into_iter().filter(|c| c.is_node()) {
-            match item.name().unwrap_or_default() {
-                "columnReference" | "allColumns" => {}
-                "unknown" if is_empty(&item) => {}
-                _ => return no("has more than names of columns in its list of columns"),
-            }
-        }
-        let references = select.child_named("from").and_then(|f| f.child_named("tableReferenceList")).map(|l| l.children_named("tableReference")).unwrap_or_default();
-        if references.len() != 1 || !references[0].has_child("tableName") {
-            return no("is not a single table");
-        }
-        Ok(())
     }
 
     /// The number in a clause, which is a constant or in a host variable.

@@ -66,6 +66,11 @@ pub struct Sql<P> {
     /// For Pro*COBOL with ORACA=YES: the name of the file which has the statement, without its
     /// folder, and the line on which its EXEC SQL starts, for ORASFNM and ORASLNR (8-20).
     pub source: Option<(String, i32)>,
+    /// Why the database refuses it, which can be told from its text, so that its answer must be
+    /// an error: the subquery which is its table cannot be changed (see `target_subquery` of
+    /// cobaltite-ir).
+    #[serde(default)]
+    pub refused_by_database: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -702,6 +707,7 @@ impl<P> Sql<P> {
             into_oracle: self.into_oracle.as_ref().map(|d| d.map(f)),
             context: self.context.as_ref().map(|h| h.map(f)),
             source: self.source.clone(),
+            refused_by_database: self.refused_by_database.clone(),
         }
     }
 }

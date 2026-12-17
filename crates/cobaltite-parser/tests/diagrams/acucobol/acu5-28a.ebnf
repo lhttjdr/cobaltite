@@ -1,0 +1,12 @@
+id: acu5-28a
+page: 5-28 5.4.5 RECORD Clause
+versions: 8.1.3-10.2
+place: file-description
+also: working-storage | 01 DEP1 PIC 9(4).
+name: min-rec | 1
+name: max-rec | 5
+name: depend | DEP1
+note: CONTAINS, CHARACTERS, IS, IN, SIZE, FROM and ON are not underlined. Min-rec and max-rec are integer literals (syntax rules 1 and 2) around the 1 character of R1 (general rule 2, p. 5-29); depend is a numeric item of Working-Storage (syntax rule 3, p. 5-29).
+---
+RECORD { [ CONTAINS ] [ min-rec TO ] max-rec [ CHARACTERS ]
+       | [ IS ] VARYING [ IN ] [ SIZE ] [ [ FROM ] min-rec ] [ TO max-rec ] [ CHARACTERS ] [ DEPENDING [ ON ] depend ] }

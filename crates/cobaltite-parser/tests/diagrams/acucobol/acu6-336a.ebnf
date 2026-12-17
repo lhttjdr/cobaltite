@@ -1,0 +1,27 @@
+id: acu6-336a
+page: 6-336 6.6 SORT Statement
+versions: 8.1.3-10.2
+place: procedure
+template: {}. STOP RUN. PN2. DISPLAY "P". PN3. DISPLAY "Q"
+also: special-names | ALPHABET ALPHA1 IS NATIVE.
+also: file-control | SELECT SF1 ASSIGN TO "SF1".
+also: file-control | SELECT FN2 ASSIGN TO "F2".
+also: file-section | FD FN2. 01 R2 PIC X.
+also: file-section | SD SF1. 01 SR1. 03 SK1 PIC X.
+also: working-storage | 01 KT1 PIC X(7).
+name: sort-file | SF1
+name: key-table | KT1
+name: key-name | SK1
+name: alpha-name | ALPHA1
+name: in-file | FN1
+name: out-file | FN2
+name: start-proc | PN2
+name: end-proc | PN3
+note: the format goes on to p. 6-337, where proc-name is drawn ("proc-name has the following format"); it is written in its place. IS, ON, KEY of ON ... KEY, WITH, IN, ORDER and COLLATING are not underlined. The ellipsis after the KEY AREA / ON choice is read as repeating the ON phrase, and the key-name in braces is repeated too, as the examples on p. 6-344 have both (ON ASCENDING KEY MODEL-TYPE, MODEL-NUMBER; two ON phrases); a key table is written once. Key-table is an item outside the sort record whose size is a multiple of 7 (syntax rules 2 and 3); key-name is in the record of the sort file SF1 (syntax rule 4); in-file and out-file are FD files (syntax rule 6). SORT is not in an input or output procedure (syntax rule 8), so the procedures are paragraphs after its own, PN2 and PN3.
+---
+SORT sort-file
+{ KEY AREA [ IS ] key-table | ( [ ON ] { ASCENDING | DESCENDING } [ KEY ] key-name ... ) ... }
+[ [ WITH ] DUPLICATES [ IN ] [ ORDER ] ]
+[ [ COLLATING ] SEQUENCE [ IS ] alpha-name ]
+{ INPUT PROCEDURE [ IS ] start-proc [ { THRU | THROUGH } end-proc ] | USING { in-file } ... }
+{ OUTPUT PROCEDURE [ IS ] start-proc [ { THRU | THROUGH } end-proc ] | GIVING { out-file } ... }

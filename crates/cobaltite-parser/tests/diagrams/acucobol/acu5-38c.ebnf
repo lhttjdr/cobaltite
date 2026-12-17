@@ -1,0 +1,14 @@
+id: acu5-38c
+page: 5-38 5.7.1 Data Description Entry, format 4
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 W1 PIC X.
+template: {}
+name: cond-name | CN1
+name: low | "A"
+name: high | "Z"
+name: false-val | "B"
+note: IS, ARE, WHEN, SET and TO are not underlined. The entry follows its condition variable W1 (syntax rule 10, p. 5-39); high is greater than low (syntax rule 3 of the VALUE clause, p. 5-82).
+---
+88 cond-name { VALUE [ IS ] | VALUES [ ARE ] } { low [ { THRU | THROUGH } high ] } ...
+[ [ WHEN ] [ SET ] [ TO ] FALSE false-val ] "."

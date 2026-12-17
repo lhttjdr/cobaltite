@@ -1,0 +1,32 @@
+id: acu4-34a
+page: 4-34 4.3.2 I-O-Control Paragraph
+versions: 8.1.3-10.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: SELECT FN2 ASSIGN TO "F2".
+template: SELECT SF1 ASSIGN TO SORT.
+template: {}
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1.
+template: 01 R1 PIC X.
+template: FD FN2.
+template: 01 R2 PIC X.
+template: SD SF1.
+template: 01 R3 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: file | FN1
+name: tape-file | FN2
+name: pos | 2
+note: the format goes on to p. 4-35. The header is drawn without its period, which the format of the Environment Division (p. 4-2) has; it is written. AREA, FOR, TAPE and CONTAINS are not underlined. SORT and SORT-MERGE are the same (syntax rule 4) and want a sort file among the files (syntax rules 3 and 5), which is a rule of the files, not of the syntax; the sentences name FN1 each time. Each clause is drawn optional, with the period after them all; as the paragraph is empty without them, the period goes with them, and they may be in any order (syntax rule 7).
+---
+I-O-CONTROL "."
+[ {| ( APPLY { LOCK-HOLDING | PRINT-CONTROL } ... ON { file } ... ) ...
+   | ( SAME [ RECORD | SORT | SORT-MERGE ] [ AREA ] [ FOR ] { file } ... ) ...
+   | ( MULTIPLE FILE [ TAPE ] [ CONTAINS ] { tape-file [ POSITION pos ] } ... ) ... |} "." ]

@@ -1,0 +1,17 @@
+id: acu6-288b
+page: 6-288 6.6 OPEN Statement
+versions: 8.1.3-10.2
+place: procedure
+name: file | FN1
+note: the format spans pp. 6-288 and 6-289; lock-option, drawn after it, is written in place. WITH (of NO REWIND and of lock-option), FOR and OTHERS are not underlined; WITH NO REWIND and lock-option are stacked brackets, one optional choice. The rules are kept by restructuring the drawing: lock-option is not used with EXCLUSIVE (syntax rule 5, p. 6-289), MASS-UPDATE and BULK-ADDITION not with INPUT (syntax rule 3), WITH NO REWIND only with INPUT and OUTPUT (syntax rule 4); so EXCLUSIVE has its own list of modes without lock-option, and each mode has the phrases it allows. That MASS-UPDATE and BULK-ADDITION are for indexed files and NO REWIND for sequential files (syntax rules 3 and 4) is a rule of the file, FN1 for each, and I-O only for disk files (syntax rule 2).
+---
+OPEN
+{ EXCLUSIVE { { INPUT | OUTPUT } { file [ [ WITH ] NO REWIND ] } ... | { I-O | EXTEND } { file } ... } ...
+| { INPUT { file [ [ WITH ] NO REWIND
+                 | ALLOWING { NO [ OTHERS ] | READERS | WRITERS | UPDATERS | ALL }
+                 | [ WITH | FOR ] LOCK ] } ...
+  | OUTPUT { file [ [ WITH ] NO REWIND
+                  | ALLOWING { NO [ OTHERS ] | READERS | WRITERS | UPDATERS | ALL }
+                  | [ WITH | FOR ] { LOCK | MASS-UPDATE | BULK-ADDITION } ] } ...
+  | { I-O | EXTEND } { file [ ALLOWING { NO [ OTHERS ] | READERS | WRITERS | UPDATERS | ALL }
+                            | [ WITH | FOR ] { LOCK | MASS-UPDATE | BULK-ADDITION } ] } ... } ... }

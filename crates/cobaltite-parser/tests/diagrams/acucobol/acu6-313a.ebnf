@@ -1,0 +1,7 @@
+id: acu6-313a
+page: 6-313 6.6 ROLLBACK Statement
+versions: 8.1.3-10.2
+place: procedure
+note: TRANSACTION is not underlined, so ROLLBACK alone is the shortest sentence (the text calls it the ROLLBACK TRANSACTION verb, p. 6-313).
+---
+ROLLBACK [ TRANSACTION ]

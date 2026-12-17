@@ -1,0 +1,8 @@
+id: acu5-44a
+page: 5-44 5.7.1.4 IS EXTERNAL clause
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 W1 PIC X {}.
+note: the clause is drawn in brackets, kept. IS is not underlined. The item is level 01 of Working-Storage with no VALUE (syntax rules 1 and 3).
+---
+[ [ IS ] EXTERNAL ]

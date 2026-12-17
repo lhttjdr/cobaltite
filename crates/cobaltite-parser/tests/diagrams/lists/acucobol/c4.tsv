@@ -1,0 +1,14 @@
+# Chapter 4. Environment Division, ACUCOBOL-GT 8.1.3 Reference Manual (reference/acucobol/acucobol-gt-8.1.3-reference-manual.pdf)
+# id	page	title	kind	versions	why
+acu4-2a	4-2	4.1 Environment Division	syntax	8.1.3-10.2
+acu4-3a	4-3	4.2.1 Source-Computer Paragraph	syntax	8.1.3-10.2
+acu4-3b	4-3	4.2.2 Object-Computer Paragraph	syntax	8.1.3-10.2
+acu4-5a	4-5	4.2.3 Special-Names Paragraph	syntax	8.1.3-10.2
+acu4-6a	4-6	4.2.3 Special-Names Paragraph, format 1	syntax	8.1.3-10.2
+acu4-6b	4-6	4.2.3 Special-Names Paragraph, format 2	syntax	8.1.3-10.2
+acu4-23a	4-23	4.3.1 File-Control Paragraph	syntax	8.1.3-10.2
+acu4-24a	4-24	4.3.1 File-Control Paragraph, format 1 (Sequential Files)	syntax	8.1.3-10.2
+acu4-24b	4-24	4.3.1 File-Control Paragraph, format 2 (Relative Files)	syntax	8.1.3-10.2
+acu4-25a	4-25	4.3.1 File-Control Paragraph, format 3 (Indexed Files)	syntax	8.1.3-10.2
+acu4-26a	4-26	4.3.1 File-Control Paragraph, format 4 (Sort Files)	syntax	8.1.3-10.2
+acu4-34a	4-34	4.3.2 I-O-Control Paragraph	syntax	8.1.3-10.2

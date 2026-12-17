@@ -1,0 +1,12 @@
+id: acu5-38b
+page: 5-38 5.7.1 Data Description Entry, format 3
+versions: 8.1.3-10.2
+place: working-storage
+template: 01 W1 PIC X(4).
+template: {}
+name: user-name | K1
+name: literal-1 | 2
+name: literal-2 | 3
+note: IS is not underlined. The operators are a brace of four lines. Literal-1 is numeric when literal-2 is given (syntax rule 5 of the VALUE clause, p. 5-83), so it is a numeric literal.
+---
+78 user-name VALUE [ IS ] { literal-1 | NEXT } [ { "+" | "-" | "*" | "/" } literal-2 ] "."

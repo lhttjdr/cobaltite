@@ -1,0 +1,13 @@
+id: acu6-283c
+page: 6-283 6.6 MOVE Statement, format 3
+versions: 8.1.3-10.2
+place: procedure
+also: working-storage | 01 W1 PIC X(10).
+name: alpha-item | W1
+name: dest-item | ID1
+note: WITH and ON are not underlined. alpha-item is an alphanumeric item (syntax rule 4, p. 6-283), W1; dest-item the numeric item ID1.
+---
+MOVE alpha-item TO dest-item [ WITH ] { CONVERSION | CONVERT }
+[ [ ON ] EXCEPTION statement-1 ]
+[ NOT [ ON ] EXCEPTION statement-2 ]
+[ END-MOVE ]
