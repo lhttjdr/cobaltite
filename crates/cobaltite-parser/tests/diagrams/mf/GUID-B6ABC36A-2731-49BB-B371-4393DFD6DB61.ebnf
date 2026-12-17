@@ -1,0 +1,17 @@
+id: GUID-B6ABC36A-2731-49BB-B371-4393DFD6DB61
+page: GUID-B07F0C41-9DED-413E-9589-C8491167AB4E 利用者定義関数の構成
+versions: 9.0
+place: source
+template: {}
+icons: ENT | the line of icons of GUID-B07F0C41, user-defined functions in the dialect ENTCOBOL, a page of 9.0 alone
+note: "compilation group" and "compilation group end" are drawn as the start and the end of the source; the user-defined function definitions come before the programs which call them (GUID-B07F0C41). The names are written as in GUID-2E962680.
+known: FUNCTION-ID. FD1. PROCEDURE DIVISION. END FUNCTION FD1. | FLAG"ENTCOBOL" not flagged | the grammar follows the compilation group of HRLHLHPDF101 (GUID-2E962680), where function definitions and the empty group are ISO2002 MF; only 9.0 gives user-defined functions to ENTCOBOL (GUID-B07F0C41), and 10.0 and 11.0 have no such page
+known: FUNCTION-ID. FD1. PROCEDURE DIVISION. END FUNCTION FD1. | FLAG"ISO2002" flagged | the same
+known:  | FLAG"ENTCOBOL" not flagged | the same
+known:  | FLAG"ISO2002" flagged | the same
+known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"ANS85" flagged | a program definition is of the standard; the icon ENT is that of the page, about user-defined functions
+known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"COBOL370" flagged | the same
+known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"ISO2002" flagged | the same
+known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"OS390" flagged | the same
+---
+[ function-definition ] ... [ program-definition ] ...

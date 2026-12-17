@@ -213,6 +213,28 @@ fn invoke_as() {
     check("oo-invoke-as", fixture("oo-invoke-as-mf"));
 }
 
+/// ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02).
+#[test]
+fn threaded_callback_refused() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOP.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           ThreadedCallback IS CLASS \"mcallbck\".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 C OBJECT REFERENCE.
+       01 M PIC X(5) VALUE \"greet\".
+       PROCEDURE DIVISION.
+           INVOKE ThreadedCallback \"new\" USING C M RETURNING C
+           STOP RUN.
+";
+    let errors = refused(source);
+    let why = "not supported: ThreadedCallback, which \"starts a new thread for each \"invoke\" message\" (clmclb02), as threads are not executed";
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+}
+
 /// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not
 /// understood" (clbase1x, cldelg00), and "removeDelegate" (clbase1r).
 #[test]
@@ -560,15 +582,6 @@ fn refused(source: &str) -> Vec<String> {
 /// What is not translated yet, or cannot be.
 #[test]
 fn refusals() {
-    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-extensions-mf.cbl", env!("CARGO_MANIFEST_DIR"));
-    let extensions = std::fs::read_to_string(path).unwrap();
-    let own_data = extensions.replace(
-        "           Extra IS CLASS \"extra\".\n       CLASS-OBJECT.",
-        "           Extra IS CLASS \"extra\".\n       WORKING-STORAGE SECTION.\n       01 Mine PIC 9.\n       CLASS-OBJECT.",
-    );
-    assert_ne!(own_data, extensions);
-    let errors = refused(&own_data);
-    assert!(errors.iter().any(|e| e.contains("the class WORKING-STORAGE or PROCEDURE DIVISION of the class extension EXTRA")), "{errors:?}");
     let group = shared_data("       01 W.\n         05 W1 PIC 9.", "ADD 1 TO W1");
     let errors = refused(&group);
     assert!(errors.iter().any(|e| e.contains("W, a group in the WORKING-STORAGE of a method, which all its invocations share")), "{errors:?}");
@@ -648,6 +661,19 @@ fn working_storage_of_methods() {
     check("oo-method-data", free(&shared_data("       01 W PIC 9(3) VALUE 5.", "ADD 1 TO W")));
 }
 
+/// The WORKING-STORAGE of a class extension, and with OOCTRL(-W) that of its CLASS-OBJECT and OBJECT
+/// paragraphs (17.3, opmfdi of Server Express 4.0 SP2).
+#[test]
+fn working_storage_of_extensions() {
+    check("oo-extension-data", fixture("oo-extension-data-mf"));
+}
+
+/// The methods of Base and Behavior whose pages tell all they do (clbase, clbeha).
+#[test]
+fn other_methods_of_base_and_behavior() {
+    check("oo-base-methods", fixture("oo-base-methods-mf"));
+}
+
 /// "whatdidntIUnderstand" of Base in a "doesNotUnderstand" which Base sent the message (clbase25).
 #[test]
 fn what_was_not_understood() {
@@ -659,6 +685,13 @@ fn what_was_not_understood() {
 #[test]
 fn working_storage_of_objects() {
     check("oo-shared-data", fixture("oo-shared-data-mf"));
+}
+
+/// With OOCTRL(+W) the WORKING-STORAGE of an object is its Object-Storage Section and that of a
+/// method its Local-Storage Section (cyadir of Server Express 1.0 to 4.0 SP2).
+#[test]
+fn working_storage_with_plus_w() {
+    check("oo-local-data", fixture("oo-local-data-mf"));
 }
 
 /// The PROCEDURE DIVISION of a class, once before its first message, that of the class it

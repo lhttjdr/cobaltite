@@ -61,9 +61,9 @@ pub(crate) fn unsupported_in(world: &World) -> Vec<Error> {
             ir::Unit::Class { word, extends: Some(e), .. } if world.class_named(e).is_none() => {
                 refuse(&p.node, format!("the class extension {word} of {e}, which is not one of the given classes"));
             }
-            // Its methods are those of the class it extends, which have no place for other data.
-            ir::Unit::Class { word, extends: Some(_), initializes, .. } if *initializes || p.own_items.clone().next().is_some() => {
-                refuse(&p.node, format!("the class WORKING-STORAGE or PROCEDURE DIVISION of the class extension {word}"));
+            // Which the IR refuses too.
+            ir::Unit::Class { word, extends: Some(_), initializes: true, .. } => {
+                refuse(&p.node, format!("the PROCEDURE DIVISION of the class extension {word}"));
             }
             ir::Unit::Class { word, parent, extends: None, .. } if parent != ir::BASE && world.class_named(parent).is_none() => {
                 refuse(&p.node, format!("{word}, which inherits from {parent}, which is neither Base nor one of the given classes"));
@@ -135,7 +135,9 @@ impl<'a> Translator<'a> {
     pub(crate) fn is_shared_by_invocations(&mut self, item: cobaltite_semantics::ItemId) -> bool {
         let i = &self.program.items[item];
         let is_object_data = self.is_shared_by_objects(item);
-        let is_shared = (matches!(self.ir.unit, ir::Unit::Method(_)) || is_object_data) && self.program.has(item) && i.parent.is_none() && i.section == Section::WorkingStorage;
+        // With OOCTRL(+W) that of a method is its Local-Storage Section (cyadir), of each invocation.
+        let is_method = matches!(self.ir.unit, ir::Unit::Method(_)) && !self.program.has_local_working_storage;
+        let is_shared = (is_method || is_object_data) && self.program.has(item) && i.parent.is_none() && i.section == Section::WorkingStorage;
         if is_shared && (i.is_group() || self.fields.areas.at(item).is_some()) {
             let name = i.name.clone().unwrap_or_else(|| "FILLER".into());
             let whose = if is_object_data { "an object or class object, which all its objects" } else { "a method, which all its invocations" };
@@ -396,7 +398,10 @@ impl<'a> Translator<'a> {
         let send = match &invoke.target {
             Invoked::Class(c) if self.world.class_named(c).is_none() => match is_java_library(c) {
                 true => format!("Cobol.Objects.sendToLibrary({}, {sent})", quoted(c.as_bytes())),
-                false => return self.no(format!("INVOKE of {c}, which is not a class of the class library")),
+                false => match cobaltite_runtime::objects::refused_class(c) {
+                    Some(why) => return Err(crate::Error { position: self.position.clone(), text: why }),
+                    None => return self.no(format!("INVOKE of {c}, which is not a class of the class library")),
+                },
             },
             Invoked::Class(c) => format!("Cobol.Objects.sendToClass({}, {sent})", self.kind_of(c)?),
             Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted(p.name.as_bytes())),

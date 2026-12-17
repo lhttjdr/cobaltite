@@ -84,7 +84,8 @@ pub(crate) struct Lowerer<'a> {
     /// whether they are GLOBAL.
     pub by_file: Vec<((sem::ProgramId, FileId), Declarative, bool)>,
     pub by_mode: Vec<(Declarative, bool)>,
-    indexes: Vec<usize>,
+    /// Where its index names are: in its own area, or with EXTINDEX of Micro Focus in an EXTERNAL one.
+    indexes: Vec<(Area, usize)>,
     size: usize,
     pub return_code: Place,
     pub sort_return: Option<Place>,
@@ -933,7 +934,10 @@ impl<'a> Lowerer<'a> {
                 // the block is entered (DECLARE"2", the default, GUID-E7356F19), or in
                 // LOCAL-STORAGE (DECLARE"1"): either way each call has its own.
                 let is_block_local = self.is_recursive && p.locals.iter().any(|l| l.item == i);
-                if item.section == Section::LocalStorage || self.returning == Some(i) || is_method && self.parameters.contains(&i) || is_block_local {
+                // [MF] With OOCTRL(+W) that of a method is "Working-Storage to mean Local-Storage in methods"
+                // (cyadir of Server Express 1.0 to 4.0 SP2; those of Visual COBOL do not tell of it).
+                let is_local_working = is_method && item.section == Section::WorkingStorage && self.is_micro_focus_objects() && self.program.settings.working_storage_of_objects() == Some(true);
+                if item.section == Section::LocalStorage || is_local_working || self.returning == Some(i) || is_method && self.parameters.contains(&i) || is_block_local {
                     self.local.push(place.1..end);
                 }
             }
@@ -946,8 +950,17 @@ impl<'a> Lowerer<'a> {
                 let text = format!("not supported: the index {} of a table of more than 65535, with OLDINDEX", p.indexes[i].name.to_uppercase());
                 self.fail(Error { position: position(&p.indexes[i].name_node), text });
             }
+            // [MF] With EXTINDEX those of the tables of an EXTERNAL record are EXTERNAL as well, each by its name
+            // (cyadir of Object COBOL 4.1, 0107), and so have no first value here.
+            let in_external = self.records.get(&p.record_of(p.indexes[i].item)).is_some_and(|r| matches!(r.0, Area::External(_)));
+            if p.settings.external_indexes && in_external {
+                let name = format!("INDEX-NAME {}", p.indexes[i].name.to_uppercase());
+                self.externals.push(External { name, size: self.index_size(), of_file: false });
+                self.indexes.push((Area::External(self.externals.len() - 1), 0));
+                continue;
+            }
             let address = self.counter(&p.indexes[i].name, self.index().digits).address;
-            self.indexes.push(address);
+            self.indexes.push((Area::Own, address));
         }
         self.transfers();
     }
@@ -1020,7 +1033,7 @@ impl<'a> Lowerer<'a> {
                 for (&i, r) in records {
                     out.push((r.1, vec![byte; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
                 }
-                out.extend(self.indexes.iter().map(|&address| (address, vec![byte; self.index_size()])));
+                out.extend(self.indexes.iter().filter(|i| i.0 == Area::Own).map(|&(_, address)| (address, vec![byte; self.index_size()])));
                 // "A data item of class object is initialized to null" (lrpdf4 of Server Express
                 // 2.0, HRLHLHPDF40R), which ISO2002"2" does not change, as it does for pointers
                 // (HRCDRHCDIR3V).
@@ -1165,7 +1178,10 @@ impl<'a> Lowerer<'a> {
         let mut out = Vec::new();
         let mut first = vec![0; self.index_size()];
         self.index().put(&mut first, cobaltite_runtime::Decimal::new(1, 0), false, false);
-        for (index, &address) in p.indexes.iter().zip(&self.indexes) {
+        for (index, &(area, address)) in p.indexes.iter().zip(&self.indexes) {
+            if area != Area::Own {
+                continue;
+            }
             // [MF] With INIT-BY-TYPE those of the tables of the WORKING-STORAGE SECTION (GUID-FC6FFD2F).
             let is_by_type = p.settings.init_by_type && p.items[p.record_of(index.item)].section == Section::WorkingStorage;
             if self.rules.first_value == FirstValue::Initialized || is_by_type {
@@ -1755,7 +1771,8 @@ impl<'a> Lowerer<'a> {
             Some(Definition::Item(i)) => i,
             Some(Definition::Index(i)) => {
                 let kind = Rc::new(Kind::Number(self.index()));
-                return alone(Place { kind, ..hidden(&text, self.indexes[i], self.index().digits) });
+                let (area, address) = self.indexes[i];
+                return alone(Place { kind, area, ..hidden(&text, address, self.index().digits) });
             }
             None if text == "RETURN-CODE" => return alone(self.return_code.clone()),
             None if matches!(text.as_str(), "LIN" | "COL") && self.lin_col.is_some() => {

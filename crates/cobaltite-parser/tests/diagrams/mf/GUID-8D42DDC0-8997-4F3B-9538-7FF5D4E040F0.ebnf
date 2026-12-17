@@ -1,0 +1,42 @@
+id: GUID-8D42DDC0-8997-4F3B-9538-7FF5D4E040F0
+page: HRLHLHPDF804 CALL 文, 書き方 2 (静的 Java メソッドの呼び出し)
+versions: 9.0
+place: procedure
+template: {}.
+also: working-storage | 01 ID12 PIC 9. 01 ID13 PIC 9.
+icons: ENT MF | the line of icons before the heading of format 2 of HRLHLHPDF804 of 9.0, and again before its syntax rules
+note: format 2 of 9.0 alone, a static Java method: literal-2 is "Java.java-class-name.java-static-method-name" (the rules); the form of the literal is not syntax, and name_for writes a literal.
+note: INTO is underlined, in braces of its own: written as a required word.
+known: CALL "LIT2" GIVING INTO ID13 END-CALL | FLAG"ENTCOBOL" not flagged | GIVING and RETURNING of CALL are MF alone (the rules of format 1 of HRLHLHPDF804), which FLAG follows; ENT is on format 2 of 9.0 alone
+known: CALL "LIT2" RETURNING INTO ID13 END-CALL | FLAG"ENTCOBOL" not flagged | the same
+known: CALL "LIT2" END-CALL | FLAG"ANS85" flagged | CALL with a literal, USING and END-CALL is also format 1 of HRLHLHPDF804, of the standard of 1985 (BY VALUE MF, which COBOL370 and OS390 report); the icons ENT MF are those of the static Java method, which only the content of literal-2 tells
+known: CALL "LIT2" END-CALL | FLAG"COBOL370" flagged | the same
+known: CALL "LIT2" END-CALL | FLAG"ISO2002" flagged | the same
+known: CALL "LIT2" END-CALL | FLAG"OS390" flagged | the same
+known: CALL "LIT2" USING BY CONTENT ID12 END-CALL | FLAG"ANS85" flagged | the same
+known: CALL "LIT2" USING BY CONTENT ID12 END-CALL | FLAG"COBOL370" flagged | the same
+known: CALL "LIT2" USING BY CONTENT ID12 END-CALL | FLAG"ISO2002" flagged | the same
+known: CALL "LIT2" USING BY CONTENT ID12 END-CALL | FLAG"OS390" flagged | the same
+known: CALL "LIT2" USING BY CONTENT ID12 ID12 END-CALL | FLAG"ANS85" flagged | the same
+known: CALL "LIT2" USING BY CONTENT ID12 ID12 END-CALL | FLAG"COBOL370" flagged | the same
+known: CALL "LIT2" USING BY CONTENT ID12 ID12 END-CALL | FLAG"ISO2002" flagged | the same
+known: CALL "LIT2" USING BY CONTENT ID12 ID12 END-CALL | FLAG"OS390" flagged | the same
+known: CALL "LIT2" USING BY REFERENCE ID12 BY VALUE ID12 ID12 END-CALL | FLAG"COBOL370" flagged | the same
+known: CALL "LIT2" USING BY REFERENCE ID12 BY VALUE ID12 ID12 END-CALL | FLAG"OS390" flagged | the same
+known: CALL "LIT2" USING BY REFERENCE ID12 END-CALL | FLAG"ANS85" flagged | the same
+known: CALL "LIT2" USING BY REFERENCE ID12 END-CALL | FLAG"COBOL370" flagged | the same
+known: CALL "LIT2" USING BY REFERENCE ID12 END-CALL | FLAG"ISO2002" flagged | the same
+known: CALL "LIT2" USING BY REFERENCE ID12 END-CALL | FLAG"OS390" flagged | the same
+known: CALL "LIT2" USING BY REFERENCE ID12 ID12 END-CALL | FLAG"ANS85" flagged | the same
+known: CALL "LIT2" USING BY REFERENCE ID12 ID12 END-CALL | FLAG"COBOL370" flagged | the same
+known: CALL "LIT2" USING BY REFERENCE ID12 ID12 END-CALL | FLAG"ISO2002" flagged | the same
+known: CALL "LIT2" USING BY REFERENCE ID12 ID12 END-CALL | FLAG"OS390" flagged | the same
+known: CALL "LIT2" USING BY VALUE ID12 END-CALL | FLAG"COBOL370" flagged | the same
+known: CALL "LIT2" USING BY VALUE ID12 END-CALL | FLAG"OS390" flagged | the same
+known: CALL "LIT2" USING BY VALUE ID12 ID12 END-CALL | FLAG"COBOL370" flagged | the same
+known: CALL "LIT2" USING BY VALUE ID12 ID12 END-CALL | FLAG"OS390" flagged | the same
+---
+CALL literal-2
+  [ USING { BY REFERENCE { identifier-12 } ... | BY CONTENT { identifier-12 } ... | BY VALUE { identifier-12 } ... } ... ]
+  [ { GIVING | RETURNING } INTO identifier-13 ]
+  END-CALL

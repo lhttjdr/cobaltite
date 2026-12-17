@@ -7,6 +7,11 @@ use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::{Dialect, Rules};
 
 fn lowered(sources: &[&str], dialect: Dialect) -> Result<Vec<cobaltite_ir::Program>, String> {
+    lowered_at(sources, dialect, None)
+}
+
+/// The same at a version of the dialect, as `MF:11`.
+fn lowered_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> Result<Vec<cobaltite_ir::Program>, String> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
@@ -15,7 +20,7 @@ fn lowered(sources: &[&str], dialect: Dialect) -> Result<Vec<cobaltite_ir::Progr
     for source in sources {
         let results = PARSER.with(|p| p.parse_string(source));
         assert!(results.valid, "{:?}\n{source}", results.errors);
-        let rules = Rules::of(dialect);
+        let rules = syntax.map_or_else(|| Rules::of(dialect), |s| Rules::of(dialect).with_syntax(s));
         let options = cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) };
         let tree = results.tree.unwrap();
         cobaltite_semantics::inherited::inherit_data(&trees, &tree)?;
@@ -35,13 +40,19 @@ fn outcome(sources: &[&str]) -> String {
 
 #[track_caller]
 fn outcome_in(sources: &[&str], dialect: Dialect) -> String {
-    outcome_typed(sources, dialect, "")
+    outcome_typed(sources, dialect, None, "")
 }
 
-/// As `outcome_in`, with what is typed.
-fn outcome_typed(sources: &[&str], dialect: Dialect, input: &str) -> String {
+#[track_caller]
+fn outcome_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> String {
+    outcome_typed(sources, dialect, syntax, "")
+}
+
+/// As `outcome_at`, with what is typed.
+#[track_caller]
+fn outcome_typed(sources: &[&str], dialect: Dialect, syntax: Option<&str>, input: &str) -> String {
     let mut out = Vec::new();
-    let programs = lowered(sources, dialect).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
+    let programs = lowered_at(sources, dialect, syntax).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
     let world = World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let result = run_in(&programs, world);
     let mut text = String::from_utf8(out).unwrap();
@@ -458,7 +469,10 @@ fn micro_focus_base_and_behavior() {
          INVOKE Account \"initializeClass\"\nINVOKE A \"initializeClass\"",
         "000\n001\nan object of account does not understand \"initializeClass\", so Base stops the run",
     );
-    mf_check("INVOKE Account \"allInstances\" RETURNING A", "not supported: the method \"allInstances\" of Behavior of the class library");
+    mf_check(
+        "INVOKE Account \"allInstances\" RETURNING A",
+        "not supported: the method \"allInstances\" of Behavior of the class library, as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)",
+    );
     // "basicnew" and "Name" of Behavior (clbeha05, clbeha0i of the copy of Server Express 4.0 SP2).
     mf_check("INVOKE Account \"basicNew\" RETURNING A\nINVOKE A \"deposit\" USING N\nINVOKE A \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\nINVOKE Account \"Name\" RETURNING B\nINVOKE B \"display\"", " 0000010.00\naccount");
     mf_check("INVOKE Account \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, for a class object, as the class library reference does not tell what it gives");
@@ -471,6 +485,32 @@ fn micro_focus_base_and_behavior() {
         "INVOKE Account \"new\" RETURNING B\nSET C TO B\nINVOKE NIL \"copy\" RETURNING B\nINVOKE A \"deepCopy\" RETURNING C\nIF B = NULL AND C = NULL DISPLAY \"null\" END-IF\n\
          INVOKE Account \"new\" RETURNING B\nINVOKE NIL \"finalize\" RETURNING B\nIF B = NULL DISPLAY \"finalized\" END-IF\nINVOKE NIL \"new\" RETURNING B",
         "null\nfinalized\n\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09), so it raises an exception, which ends the run as no exception handler is registered",
+    );
+}
+
+/// [MF] The methods of Base and Behavior whose pages tell all they do (oo-base-methods-mf, which
+/// native code and Java run too), and why the others are refused, each with its page.
+#[test]
+fn micro_focus_other_methods_of_base_and_behavior() {
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-base-methods-mf.cbl", env!("CARGO_MANIFEST_DIR"));
+    let fixed = std::fs::read_to_string(path).unwrap();
+    // In free format: without the sequence area and the comments.
+    let free: String = fixed.lines().map(|l| l.get(6..).unwrap_or("")).filter(|l| !l.starts_with('*')).map(|l| format!("{l}\n")).collect();
+    let expected = "isWindow 000\nisSequenced 000\nisMenu of the class 000\nisComp5 000\nisMetaClass 000\nisMetaClass of the class 001\n\
+                    doIdleProcessing 001\nspecies is the class 001\na dog is an animal 001\nan animal is a dog 000\na dog is a dog 001\n\
+                    Dog is a subclass of Animal 001\nand an immediate one 001\nAnimal is a subclass of Dog 000\nDog is a subclass of Dog 000\n";
+    assert_eq!(outcome_in(&[&free], Dialect::MicroFocus), expected);
+    // "Return the superclass of this class" (clbeha0o): Base is not a class written in COBOL here.
+    mf_check("INVOKE Account \"superclass\" RETURNING A", "not supported: \"superclass\" of account, which inherits from Base, which is not a class written in COBOL");
+    mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"isTypeOf\" USING A RETURNING Same", "not supported: \"isTypeOf\" with A, which is not the class object of a class written in COBOL");
+    mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"superclass\" RETURNING B", "an object of account does not understand \"superclass\", so Base stops the run");
+    mf_check(
+        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"becomes\" USING B",
+        "not supported: the method \"becomes\" of Base of the class library, as the page tells only that references to the two objects are exchanged, and warns that \"Care should be taken\", not what becomes of the methods of either which still run (clbase04)",
+    );
+    mf_check(
+        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"makeComponent\"",
+        "not supported: the method \"makeComponent\" of Base of the class library, a method of the component framework (chapter 21 of \"OO Programming with Object COBOL\", opfwcm), which is not executed yet",
     );
 }
 
@@ -998,6 +1038,16 @@ fn micro_focus_working_storage_of_objects() {
     let client = mf_client(data, "");
     let mf = Dialect::MicroFocus;
     refused(&[&client, &class], mf, "not supported: the WORKING-STORAGE of an object or class object without OOCTRL(+W)");
+    // Up to level 11 all pages give -W: cyadir of Server Express 1.0 to 2.2 SP1, lrooxt of Object
+    // COBOL 4.1, Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1. From level 12 on those
+    // of one version disagree (optrbl and cyadir of Server Express 4.0 SP2, HRCDRHCDIR4U and
+    // HRLHLHOOXT01 of Visual COBOL 8.0 and 11.0).
+    let sources = [mf_client(data, statements), class.clone()];
+    let sources: Vec<&str> = sources.iter().map(|s| s.as_str()).collect();
+    assert_eq!(outcome_at(&sources, mf, Some("MF:11")), "3\n3\n2\n");
+    assert_eq!(outcome_at(&sources, mf, Some("MF:SX2.0")), "3\n3\n2\n");
+    let wrong = lowered_at(&sources, mf, Some("MF:12")).err().unwrap_or_default();
+    assert!(wrong.contains("without OOCTRL(+W) or (-W), as from level 12 on the pages of one version disagree on the default"), "{wrong}");
     // With -W "the Compiler interprets the Working Storage Section in a factory (class object) or
     // instance object source element as a Working-Storage Section .. The scope of the
     // Working-Storage Section is restricted to the factory (class object) or instance object in
@@ -1014,14 +1064,23 @@ fn micro_focus_working_storage_of_objects() {
     // With +W "a .. Object-Storage Section .. must not be specified" (cyadir of Server Express 2.0,
     // HRCDRHCDIR4U of Visual COBOL 11.0).
     refused(&[&client, &format!("$SET OOCTRL(+W)\n{both}")], mf, "so an OBJECT-STORAGE SECTION must not be given too");
-    // That of a method keeps its values with -W (HRLHLHOOXT07); with +W the directives of Server
-    // Express make it LOCAL-STORAGE.
+    // That of a method keeps its values with -W (HRLHLHOOXT07); with +W it is "Working-Storage to
+    // mean Local-Storage in methods" (cyadir of Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2; those
+    // of Visual COBOL do not tell of it), so each call starts from its VALUE.
     let counting = mf_method("count", "WORKING-STORAGE SECTION.\n01 Calls PIC 9 VALUE 0.\nLINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "ADD 1 TO Calls\nMOVE Calls TO L");
     let counter = mf_class("Account INHERITS FROM Base", "", "", &counting);
     let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE A \"count\" RETURNING H\nINVOKE A \"count\" RETURNING H\nDISPLAY H";
     assert_eq!(mf_run(data, statements, &format!("$SET OOCTRL(-W)\n{counter}")), "2\n");
     refused(&[&client, &counter], mf, "not supported: the WORKING-STORAGE of a method without OOCTRL(-W)");
-    refused(&[&client, &format!("$SET OOCTRL(+W)\n{counter}")], mf, "not supported: the WORKING-STORAGE of a method with OOCTRL(+W)");
+    assert_eq!(mf_run(data, statements, &format!("$SET OOCTRL(+W)\n{counter}")), "1\n");
+    let sources = [mf_client(data, statements), counter.clone()];
+    let sources: Vec<&str> = sources.iter().map(|s| s.as_str()).collect();
+    assert_eq!(outcome_at(&sources, mf, Some("MF:11")), "2\n");
+    // "When Working-Storage is used to mean Local-Storage .. a Local-Storage Section .. must not be
+    // specified" (cyadir of Server Express 2.0).
+    let both = mf_method("count", "WORKING-STORAGE SECTION.\n01 Calls PIC 9 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 Here PIC 9.\nLINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "ADD 1 TO Calls\nMOVE Calls TO L");
+    let both = mf_class("Account INHERITS FROM Base", "", "", &both);
+    refused(&[&client, &format!("$SET OOCTRL(+W)\n{both}")], mf, "so a LOCAL-STORAGE SECTION must not be given too");
 }
 
 #[test]
@@ -1093,6 +1152,19 @@ fn micro_focus_invoke_as() {
     assert_eq!(
         run("INVOKE cobolpicx \"newClass\" USING N RETURNING C\nINVOKE P AS C \"setValue\" USING X"),
         "\"setValue\" reads 6 bytes, the size of the intrinsic, but X has 2, so it would read past its end"
+    );
+}
+
+/// [MF] ThreadedCallback: "The ThreadedCallback instance starts a new thread for each "invoke"
+/// message you send it" (clmclb02), and threads are not executed.
+#[test]
+fn micro_focus_threaded_callback() {
+    let client = "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    ThreadedCallback IS CLASS \"mcallbck\".\n\
+                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C OBJECT REFERENCE.\n01 M PIC X(5) VALUE \"greet\".\nPROCEDURE DIVISION.\n\
+                  DISPLAY \"before\"\n    INVOKE ThreadedCallback \"new\" USING C M RETURNING C\n    STOP RUN.\n";
+    assert_eq!(
+        outcome_in(&[client], Dialect::MicroFocus),
+        "before\nnot supported: ThreadedCallback, which \"starts a new thread for each \"invoke\" message\" (clmclb02), as threads are not executed"
     );
 }
 
@@ -1188,7 +1260,17 @@ fn micro_focus_class_extensions() {
     let with_data = mf_class_of("Extra EXTEND Savings WITH DATA", "Extra", &all, "", "");
     refused(&[&program, &with_data], mf, "not supported: WITH DATA of EXTRA with SAVINGS, whose source does not come before it");
     let storing = mf_class_of("Extra EXTEND Savings", "Extra", &all, "", "WORKING-STORAGE SECTION.\n01 Kept PIC 9.\n");
-    refused(&[&program, &format!("$SET OOCTRL(+W)\n{storing}")], mf, "not supported: the WORKING-STORAGE of an object or class object of a class extension");
+    // "The only other sections that may be specified in the Data Division of a Class Extension are
+    // the Working-Storage Section and the Linkage Section" (17.3), and "the extension class cannot
+    // declare new class or instance data of its own, although it can declare its own working
+    // storage" (opmfdi of Server Express 4.0 SP2): with +W that of an object would be object storage.
+    refused(&[&program, &format!("$SET OOCTRL(+W)\n{storing}")], mf, "is its Object-Storage Section, which that of a class extension has empty (17.3)");
+    // Its own, and with -W those of its paragraphs, one copy of each.
+    let factory = format!("WORKING-STORAGE SECTION.\n01 Asked PIC 9 VALUE 0.\n{}", mf_method("count", "", "", "ADD 1 TO Calls\nADD 1 TO Asked\nDISPLAY Calls \" \" Asked"));
+    let object = format!("WORKING-STORAGE SECTION.\n01 Seen PIC 9 VALUE 0.\n{}", mf_method("touch", "", "", "ADD 1 TO Calls\nADD 1 TO Seen\nDISPLAY Calls \" \" Seen"));
+    let keeping = mf_class_of("Extra EXTEND Savings", "Extra", &all, &factory, &object).replacen("CLASS-OBJECT.\n", "WORKING-STORAGE SECTION.\n01 Calls PIC 9 VALUE 0.\nCLASS-OBJECT.\n", 1);
+    let statements = "CALL \"extra\"\nINVOKE Gold \"new\" RETURNING A\nINVOKE Gold \"new\" RETURNING B\nINVOKE A \"touch\"\nINVOKE B \"touch\"\nINVOKE Gold \"count\"";
+    assert_eq!(run(statements, &[&format!("$SET OOCTRL(-W)\n{keeping}")]), "1 1\n2 2\n3 1\n");
 }
 
 #[test]
@@ -1537,7 +1619,7 @@ fn micro_focus_class_initialization() {
         "CLASS-ID. Extra EXTEND Account.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}\n    Extra IS CLASS \"extra\".\n\
          PROCEDURE DIVISION.\n    EXIT PROGRAM.\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS Extra.\n"
     );
-    refused(&[&client(""), &extension], mf, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed");
+    refused(&[&client(""), &extension], mf, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed: a class \"is guaranteed to be loaded and initialized by the time it receives its first message\" (opclap), and an extension gets none");
 }
 
 #[test]
@@ -1684,7 +1766,7 @@ fn micro_focus_exception_manager() {
              01 L PIC S9(9) COMP-5.\n01 N PIC S9(9) COMP-5.\n\
              PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
         );
-        outcome_typed(&[&client, &greeter], Dialect::MicroFocus, input)
+        outcome_typed(&[&client, &greeter], Dialect::MicroFocus, None, input)
     };
     let run = |statements: &str| typed(statements, "");
     let statements = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Greeter \"new\" RETURNING P\n\
@@ -1765,7 +1847,7 @@ fn micro_focus_system_handler() {
              01 O OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n01 F PIC 99 COMP-5.\n01 M PIC X(81).\n01 N PIC X(4) COMP-5.\n\
              PROCEDURE DIVISION.\nINVOKE Greeter \"new\" RETURNING G\n{statements}\n    STOP RUN.\n"
         );
-        outcome_typed(&[&client, &greeter, &teller], Dialect::MicroFocus, input)
+        outcome_typed(&[&client, &greeter, &teller], Dialect::MicroFocus, None, input)
     };
     let shown = |number: u32, message: &str| {
         let description = if message.is_empty() { String::new() } else { format!("Description: \"{message}\"") };

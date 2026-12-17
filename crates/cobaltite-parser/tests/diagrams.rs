@@ -466,7 +466,7 @@ fn name_for(name: &str, spec: &str) -> String {
         // A boolean literal: the shortest expression which is boolean and nothing else (GUID-DAF10DD2, HRLHLHPDF903IMG).
         "boolean-expression" => "B\"1\"".into(),
         "object-identifier" => format!("OB{n}"),
-        "condition" | "simple-condition" => "ID1 = 1".into(),
+        "condition" | "simple-condition" | "conditional-expression" => "ID1 = 1".into(),
         "imperative-statement" | "statement" => format!("DISPLAY \"S{n}\""),
         "function-name" => "CONSOLE".into(),
         // A data item, by the rules of GUID-8DFE6307.
@@ -593,6 +593,25 @@ fn name_for(name: &str, spec: &str) -> String {
         "member-name" => format!("MB{n}"),
         "positional-argument" => format!("ID{n}"),
         "param-name" => format!("PRM{n}"),
+        // Parameterized sections of Enterprise Developer 9.0 (HRLHLHPDF601, GUID-7241BE36, format 4
+        // of GUID-FF194F09). type is binary-*, pointer or a typedef name; default-name is drawn but the
+        // rules call it default-value, a value that can be moved to the parameter.
+        "type" => "BINARY-LONG".into(),
+        "default-name" => "1".into(),
+        "returning-item" | "argument-name" => format!("ID{n}"),
+        "parameterized-section-name" | "parameterized-perform-name" => format!("PN{n}"),
+        "parameter-list" => format!("BY VALUE PRM{n} AS BINARY-LONG"),
+        "argument-list" => format!("BY VALUE ID{n}"),
+        // Format 1 of the identifier of Enterprise Developer 9.0 (GUID-9065B63C): qualified-name-1 is
+        // format 1 of qualification (HRLHLHCLANU045F001).
+        "qualified-name" => format!("DN{n} OF DN2"),
+        "subscripts" => "(1)".into(),
+        "reference-modification" => "(1:1)".into(),
+        // The window syntax of ACUCOBOL-GT (BKUIUIWNSYS003F003): numeric literals or data items, a
+        // nonnumeric literal or alphanumeric data item, and an item of PIC X(10).
+        "line-num" | "col-num" | "length" | "height" => "5".into(),
+        "title" => "\"T1\"".into(),
+        "save-area" => "SA1".into(),
         "named-argument" | "property-initializer" | "offset-expression" => "1".into(),
         "length-expression" => "2".into(),
         "non-parameterized-member-access" => format!("O{n}::MB{n}"),
