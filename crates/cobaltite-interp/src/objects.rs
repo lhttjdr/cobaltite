@@ -16,6 +16,9 @@ use cobaltite_runtime::{statements, Kind, Repr};
 
 use crate::{Frame, Machine, Problem, Result1};
 
+pub(crate) mod sorted;
+use sorted::{Sorted, SORTED};
+
 /// An object.
 pub(crate) struct Instance {
     /// The program of its class; `None` for java.lang.Object itself and a CharacterArray.
@@ -225,6 +228,10 @@ impl<'a> Machine<'a> {
 
     /// INVOKE. Gives where to go on.
     pub(crate) fn invoke(&mut self, invoke: &'a Invoke) -> Result1<BlockId> {
+        // [MF] A method which a SortedCollection asked came back.
+        if let Some(then) = self.sort_again(invoke)? {
+            return Ok(then);
+        }
         let name = match &invoke.method {
             Some(o) => {
                 let bytes = self.characters(o, 1)?;
@@ -1369,7 +1376,7 @@ impl<'a> Machine<'a> {
             let elements: Vec<usize> = parts.into_iter().map(|p| self.new_text(p, text)).collect();
             let library = match is("asArrayOfSubStrings") {
                 true => Library::Array { elements: elements.into_iter().map(Some).collect(), values: None },
-                false => Library::Ordered { capacity: elements.len(), elements, values: None },
+                false => Library::Ordered { capacity: elements.len(), elements, values: None, sorted: None },
             };
             self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
             let collection = self.objects.len() - 1;
@@ -1533,8 +1540,9 @@ pub(crate) enum Library {
     Bag { elements: Vec<usize>, values: Option<Template> },
     /// An Array, with an element at each index, or none where "atPut" did not store one.
     Array { elements: Vec<Option<usize>>, values: Option<Template> },
-    /// An OrderedCollection, with its elements in order and the capacity it was made with.
-    Ordered { elements: Vec<usize>, capacity: usize, values: Option<Template> },
+    /// An OrderedCollection, with its elements in order and the capacity it was made with; or a
+    /// SortedCollection, with how it sorts them.
+    Ordered { elements: Vec<usize>, capacity: usize, values: Option<Template>, sorted: Option<Sorted> },
     /// A ValueSet or IdentitySet, with its elements, the capacity it was made with until
     /// "grow" makes it larger by what the reference does not tell, and whether it compares
     /// elements by object reference, as an IdentitySet does.
@@ -1548,7 +1556,7 @@ pub(crate) enum Library {
 }
 
 /// [MF] The classes of the class library which are executed, as messages tell them.
-const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback and ExceptionManager";
+const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback and ExceptionManager";
 
 /// [MF] The class object of a class of the class library, by its file, which is not written in
 /// COBOL: "COBOLPICX can store data one byte in length; COBOLCOMP5 and COBOLCOMPX can store data
@@ -1559,7 +1567,7 @@ fn library_class(file: &str) -> Option<Library> {
         PICX => intrinsic(Intrinsic::PicX, 1),
         COMP5 => intrinsic(Intrinsic::Comp5, 4),
         COMPX => intrinsic(Intrinsic::CompX, 4),
-        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER].into_iter().find(|f| *f == file).map(Library::Class),
+        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, SORTED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER].into_iter().find(|f| *f == file).map(Library::Class),
     }
 }
 
@@ -1577,7 +1585,8 @@ impl Library {
             Library::Set { identity: true, .. } => IDENTITY_SET,
             Library::Bag { .. } => BAG,
             Library::Array { .. } => ARRAY,
-            Library::Ordered { .. } => ORDERED,
+            Library::Ordered { sorted: None, .. } => ORDERED,
+            Library::Ordered { sorted: Some(_), .. } => SORTED,
             Library::Callback { .. } => CALLBACK,
             Library::EntryCallback { .. } => ENTRY_CALLBACK,
         }
@@ -1618,7 +1627,9 @@ impl<'a> Machine<'a> {
             DICTIONARY | IDENTITY_DICTIONARY => self.to_dictionaries(class == IDENTITY_DICTIONARY, invoke, arguments, name),
             VALUE_SET | IDENTITY_SET => self.to_sets(class == IDENTITY_SET, invoke, arguments, name),
             BAG => self.to_bags(invoke, arguments, name),
-            ARRAY | ORDERED => self.to_sequences(if class == ARRAY { ARRAY } else { ORDERED }, invoke, arguments, name),
+            ARRAY => self.to_sequences(ARRAY, invoke, arguments, name),
+            ORDERED => self.to_sequences(ORDERED, invoke, arguments, name),
+            SORTED => self.to_sequences(SORTED, invoke, arguments, name),
             ASSOCIATION => self.to_associations(invoke, arguments, name),
             CALLBACK | ENTRY_CALLBACK => self.to_callbacks(class == CALLBACK, invoke, arguments, name),
             EXCEPTION_MANAGER => self.to_exception_manager(invoke, arguments, name),
@@ -1646,7 +1657,8 @@ impl<'a> Machine<'a> {
             Library::Set { .. } => self.to_set(object, invoke, arguments, name),
             Library::Bag { .. } => self.to_bag(object, invoke, arguments, name),
             Library::Array { .. } => self.to_array(object, invoke, arguments, name),
-            Library::Ordered { .. } => self.to_ordered(object, invoke, arguments, name),
+            Library::Ordered { sorted: Some(_), .. } => self.to_sorted(object, invoke, arguments, name),
+            Library::Ordered { sorted: None, .. } => self.to_ordered(object, invoke, arguments, name),
             Library::Callback { .. } | Library::EntryCallback { .. } => self.to_callback(object, invoke, arguments, name),
         }
     }
@@ -2016,18 +2028,25 @@ fn raised<T>(text: String) -> Result1<T> {
 }
 
 impl<'a> Machine<'a> {
-    /// [MF] Array and OrderedCollection: "Returns a new instance of SequencedCollection capable
+    /// [MF] Array, OrderedCollection and SortedCollection: "Returns a new instance of SequencedCollection capable
     /// of holding lnkSize objects" (clseqn0s), or "lnkSize intrinsics of type defined by the
     /// class lnkTemplate" (clseqn0t).
     fn to_sequences(&mut self, class: &'static str, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let which = if class == ARRAY { "Array" } else { "OrderedCollection" };
+        let which = match class {
+            ARRAY => "Array",
+            ORDERED => "OrderedCollection",
+            _ => "SortedCollection",
+        };
         let (values, size) = self.made_for(which, arguments, name)?;
         // "An instance of Array with space for ten elements", which "you can't exceed ... unless
         // you send it the "grow" message"; the others "grow in size if you add more elements
         // than initially specified" (7.1).
         let library = match class {
             ARRAY => Library::Array { elements: vec![None; size], values },
-            _ => Library::Ordered { elements: Vec::new(), capacity: size, values },
+            ORDERED => Library::Ordered { elements: Vec::new(), capacity: size, values, sorted: None },
+            // "A SortedCollection expands to accommodate new elements if you add more than the
+            // initially specified size" (clsrtd00).
+            _ => Library::Ordered { elements: Vec::new(), capacity: size, values, sorted: Some(Sorted::default()) },
         };
         self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
         let made = self.objects.len() - 1;
@@ -2166,9 +2185,9 @@ impl<'a> Machine<'a> {
     /// elements in the order in which they were added" and can "grow dynamically" (clordc00):
     /// "you can't use "atPut" until you have added elements" (7.1).
     fn to_ordered(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let Some(Library::Ordered { mut elements, capacity, values }) = self.objects[object].library.clone() else { unreachable!("it is an OrderedCollection") };
+        let Some(Library::Ordered { mut elements, capacity, values, sorted }) = self.objects[object].library.clone() else { unreachable!("it is an OrderedCollection") };
         let is = |m: &str| name.eq_ignore_ascii_case(m);
-        let which = "an OrderedCollection";
+        let (which, the) = if sorted.is_some() { ("a SortedCollection", "the SortedCollection") } else { ("an OrderedCollection", "the OrderedCollection") };
         let no_arguments = |m: &str| match arguments.is_empty() {
             true => Ok(()),
             false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
@@ -2181,13 +2200,13 @@ impl<'a> Machine<'a> {
             let i = this.index_in(m, &a.place)?;
             match usize::try_from(i) {
                 Ok(i) if (1..=len).contains(&i) => Ok(i - 1),
-                _ => raised(format!("{} is {i}, which is out of the bounds of the OrderedCollection, 1 to {len}, for {m:?}", a.place.name)),
+                _ => raised(format!("{} is {i}, which is out of the bounds of {the}, 1 to {len}, for {m:?}", a.place.name)),
             }
         };
         let number = |this: &Self, m: &str, a: &Argument, len: usize| -> Result1<usize> {
             let n = this.size_in(m, &a.place)?;
             if n > len {
-                return raised(format!("{m:?} of {n} elements of an OrderedCollection which has {len}"));
+                return raised(format!("{m:?} of {n} elements of {which} which has {len}"));
             }
             Ok(n)
         };
@@ -2220,7 +2239,7 @@ impl<'a> Machine<'a> {
             let o = self.element_in(name, which, e, values)?;
             let o2 = self.element_in(name, which, e2, values)?;
             let Some(i) = self.position_of(name, &elements, o2)? else {
-                return raised(format!("the OrderedCollection does not contain {} for {name:?}", e2.place.name));
+                return raised(format!("{the} does not contain {} for {name:?}", e2.place.name));
             };
             self.forget_probe(o2);
             elements.insert(if is("addAfter") { i + 1 } else { i }, o);
@@ -2231,12 +2250,12 @@ impl<'a> Machine<'a> {
             let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
             let o = self.element_in(name, which, e, values)?;
             let Some(i) = self.position_of(name, &elements, o)? else {
-                return raised(format!("the OrderedCollection does not contain {} for {name:?}", e.place.name));
+                return raised(format!("{the} does not contain {} for {name:?}", e.place.name));
             };
             self.forget_probe(o);
             let found = if is("after") { elements.get(i + 1) } else { i.checked_sub(1).and_then(|k| elements.get(k)) };
             let Some(&found) = found else {
-                return raised(format!("no element of the OrderedCollection occurs {name} {}", e.place.name));
+                return raised(format!("no element of {the} occurs {name} {}", e.place.name));
             };
             self.give_element(name, invoke, Some(found), values)?;
         } else if is("at") || is("atPut") {
@@ -2259,7 +2278,7 @@ impl<'a> Machine<'a> {
             no_arguments(name)?;
             let found = if is("first") { elements.first() } else { elements.last() };
             let Some(&found) = found else {
-                return wrong(format!("not supported: {name:?} of an empty OrderedCollection, as the class library reference does not tell what it does then"));
+                return wrong(format!("not supported: {name:?} of {which} which is empty, as the class library reference does not tell what it does then"));
             };
             self.give_element(name, invoke, Some(found), values)?;
         } else if is("remove") {
@@ -2269,7 +2288,7 @@ impl<'a> Machine<'a> {
             nothing_back("remove")?;
             let o = self.element_in("remove", which, e, values)?;
             let Some(i) = self.position_of("remove", &elements, o)? else {
-                return raised(format!("the OrderedCollection does not contain {} for \"remove\"", e.place.name));
+                return raised(format!("{the} does not contain {} for \"remove\"", e.place.name));
             };
             self.forget_probe(o);
             elements.remove(i);
@@ -2280,7 +2299,7 @@ impl<'a> Machine<'a> {
             let [index] = arguments else { return wrong("the method \"removeAtIndex\" has one parameter".into()) };
             let i = self.index_in("removeAtIndex", &index.place)?;
             let Some(k) = usize::try_from(i).ok().filter(|k| (1..=elements.len()).contains(k)) else {
-                return wrong(format!("not supported: \"removeAtIndex\" of {}, which is {i}, out of the bounds of the OrderedCollection, as the class library reference does not tell what it does then", index.place.name));
+                return wrong(format!("not supported: \"removeAtIndex\" of {}, which is {i}, out of the bounds of {the}, as the class library reference does not tell what it does then", index.place.name));
             };
             let removed = elements.remove(k - 1);
             self.give_element("removeAtIndex", invoke, Some(removed), values)?;
@@ -2298,16 +2317,16 @@ impl<'a> Machine<'a> {
         } else if is("size") {
             // "Return the number of elements within this Collection" (cldyar0u).
             no_arguments("size")?;
-            let size = i32::try_from(elements.len()).map_err(|_| Problem::Text("the OrderedCollection is too large for \"size\"".into()))?;
+            let size = i32::try_from(elements.len()).map_err(|_| Problem::Text(format!("{the} is too large for \"size\"")))?;
             self.give_integer("size", invoke, size)?;
         } else if is("capacity") {
             // "Return the number of elements this collection is capable of holding" (cldyar08):
             // by how much it grows, no page tells.
             no_arguments("capacity")?;
             if elements.len() > capacity {
-                return wrong("not supported: \"capacity\" of an OrderedCollection which has grown, as the class library reference does not tell by how much it grows".into());
+                return wrong(format!("not supported: \"capacity\" of {which} which has grown, as the class library reference does not tell by how much it grows"));
             }
-            let size = i32::try_from(capacity).map_err(|_| Problem::Text("the OrderedCollection is too large for \"capacity\"".into()))?;
+            let size = i32::try_from(capacity).map_err(|_| Problem::Text(format!("{the} is too large for \"capacity\"")))?;
             self.give_integer("capacity", invoke, size)?;
         } else if is("clear") {
             // "Clears out the contents of the collection, leaving the collection of the same
@@ -2315,7 +2334,7 @@ impl<'a> Machine<'a> {
             no_arguments("clear")?;
             nothing_back("clear")?;
             if elements.len() > capacity {
-                return wrong("not supported: \"clear\" of an OrderedCollection which has grown, as the class library reference does not tell by how much it grows".into());
+                return wrong(format!("not supported: \"clear\" of {which} which has grown, as the class library reference does not tell by how much it grows"));
             }
             elements.clear();
         } else if is("includes") || is("occurrencesOf") {
@@ -2339,10 +2358,10 @@ impl<'a> Machine<'a> {
             self.objects[object].is_gone = true;
             self.give_object("finalize", invoke, None)?;
         } else {
-            return wrong(format!("not supported: the method {name:?} of an OrderedCollection of the class library"));
+            return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
         }
         if !self.objects[object].is_gone {
-            self.objects[object].library = Some(Library::Ordered { elements, capacity, values });
+            self.objects[object].library = Some(Library::Ordered { elements, capacity, values, sorted });
         }
         Ok(invoke.then)
     }
@@ -2725,10 +2744,10 @@ impl<'a> Machine<'a> {
             return raised(format!("\"new\" of {which} gets {} parameters after the name, more than six", parameters.len()));
         }
         let receiver = match receiver {
-            Some(r) => Some(self.receiver_of(r)?),
+            Some(r) => Some(self.receiver_of("the method \"new\" of Callback", r)?),
             None => None,
         };
-        let message = self.message_of(which, message)?;
+        let message = self.message_of(which, &format!("the method \"new\" of {which}"), message)?;
         let parameters = parameters.iter().map(|p| self.address_of(which, "new", p)).collect::<Result1<Vec<_>>>()?;
         let library = match receiver {
             Some(receiver) => Library::Callback { receiver, message, parameters },
@@ -2741,9 +2760,9 @@ impl<'a> Machine<'a> {
     }
 
     /// [MF] The receiver of a Callback: an object or class object of a class written in COBOL.
-    fn receiver_of(&self, argument: &Argument) -> Result1<usize> {
+    fn receiver_of(&self, of: &str, argument: &Argument) -> Result1<usize> {
         if !matches!(&*argument.place.kind, Kind::Object) {
-            return wrong(format!("the method \"new\" of Callback takes the receiver in an object reference, but {} is not one", argument.place.name));
+            return wrong(format!("{of} takes the receiver in an object reference, but {} is not one", argument.place.name));
         }
         match self.object_in(&argument.place)? {
             Some(o) if self.objects[o].is_gone => wrong(format!("{} refers to an object which \"finalize\" destroyed", argument.place.name)),
@@ -2756,14 +2775,14 @@ impl<'a> Machine<'a> {
     /// [MF] The name in the PIC X(80) "amessagename", which ends at a space, as "getMessage"
     /// gives it back with "the space terminator" (clentr06); "The maximum message length is 30
     /// characters" (clcalb00, clentr00), and what happens to a longer one the pages do not tell.
-    fn message_of(&self, which: &str, argument: &Argument) -> Result1<String> {
+    fn message_of(&self, which: &str, of: &str, argument: &Argument) -> Result1<String> {
         if !matches!(&*argument.place.kind, Kind::Text) {
-            return wrong(format!("the method \"new\" of {which} takes the name in PIC X(80), but {} is not alphanumeric", argument.place.name));
+            return wrong(format!("{of} takes the name in PIC X(80), but {} is not alphanumeric", argument.place.name));
         }
         let bytes = self.item_bytes(&argument.place)?;
         let name = &bytes[..bytes.iter().position(|&b| b == b' ').unwrap_or(bytes.len())];
         if name.is_empty() {
-            return wrong(format!("the method \"new\" of {which} takes a name, but {} starts with a space", argument.place.name));
+            return wrong(format!("{of} takes a name, but {} starts with a space", argument.place.name));
         }
         if name.contains(&0) {
             return wrong(format!("not supported: a name with x\"00\" in it for {which}, as its pages tell only of a space after it"));
