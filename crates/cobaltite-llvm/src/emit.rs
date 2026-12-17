@@ -562,6 +562,7 @@ impl<'a> Gen<'a> {
                         program: i as u32,
                         is_for_sort: f.is_for_sort,
                         rm_file_errors: f.rm_file_errors,
+                        allocated: f.allocated,
                     });
                 }
             }

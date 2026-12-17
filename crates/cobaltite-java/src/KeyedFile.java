@@ -218,6 +218,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile allocatedAs(Allocated kind) {
+        super.allocatedAs(kind);
+        return this;
+    }
+
+    @Override
     KeyedFile optional() {
         super.optional();
         return this;
@@ -355,6 +361,8 @@ final class KeyedFile extends CobolFile {
             } else {
                 content = new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1);
             }
+        } catch (NotAllocated e) {
+            return "98";
         } catch (NoSuchFileException e) {
             if (isGnuCobol && isRelative && wasMissing && newMode == Mode.BOTH) {
                 isUncreated = true;

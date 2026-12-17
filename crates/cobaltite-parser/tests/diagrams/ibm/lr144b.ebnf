@@ -1,0 +1,10 @@
+id: lr144b
+page: 144 Environment variable contents for a QSAM file
+versions: 6.4
+check: allocation-qsam | the contents of the environment variable of a QSAM file, PATH (p. 144): the run time opens the file at path-name
+note: path-name is /u/a.txt.
+wrong: "PATH(u/a.txt)" | not an absolute path name, which begins with a slash (p. 144)
+wrong: "PATH( /u/a.txt)" | a blank within the parentheses
+wrong: "PATH(/u/a.txt" | no closing parenthesis
+---
+"PATH(" ~ path-name ~ ")"

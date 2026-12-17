@@ -120,7 +120,8 @@ impl<'a> Machine<'a> {
         }
     }
 
-    pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
+    /// Where the file is, or the status of OPEN if it cannot be found out (see `assigned_path`).
+    pub(crate) fn located(&self, file: &File) -> Result1<Result<PathBuf, Status>> {
         let name = self.characters(&file.assigned, 1)?;
         // The name is in the characters of the run unit (8.11.1 of prnals).
         let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
@@ -130,7 +131,19 @@ impl<'a> Machine<'a> {
             Some(d) => d.file(name).map_err(Problem::Text)?,
             None => None,
         };
-        Ok(described.unwrap_or_else(|| path(name, |n| self.changed.variable(n))))
+        Ok(described.map_or_else(|| path(name, file.allocated, |n| self.changed.variable(n)), Ok))
+    }
+
+    /// Where the file is, for messages: the name it is assigned to if that cannot be found out.
+    pub(crate) fn path(&self, file: &File) -> Result1<PathBuf> {
+        match self.located(file)? {
+            Ok(path) => Ok(path),
+            Err(_) => {
+                let name = self.characters(&file.assigned, 1)?;
+                let name = cobaltite_runtime::charset::to_ascii_bytes(&name);
+                Ok(String::from_utf8_lossy(&name).trim_end_matches([' ', '\0']).into())
+            }
+        }
     }
 
     /// Sets the FILE STATUS, and finds the declarative which is needed, if
@@ -172,9 +185,12 @@ impl<'a> Machine<'a> {
     }
 
     pub(crate) fn open(&mut self, id: FileId, mode: OpenMode, no_rewind: bool) -> Result1<()> {
-        let path = self.path(&self.programs[self.current.program].files[id])?;
+        let path = self.located(&self.programs[self.current.program].files[id])?;
         self.check_print(id, "reading", matches!(mode, OpenMode::Output | OpenMode::Extend))?;
-        let mut status = self.home(id).connection.open(&path, mode);
+        let mut status = match path {
+            Ok(path) => self.home(id).connection.open(&path, mode),
+            Err(status) => status,
+        };
         if status[0] == b'0' {
             if let Some(page) = self.page(id)? {
                 let (started, line) = self.home(id).connection.opened.start_page(page);

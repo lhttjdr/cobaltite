@@ -5,7 +5,8 @@
 //! `<name>.execute` has what the program gets when it is executed: its arguments, and `--debugging`
 //! for the switch for USE FOR DEBUGGING. `<name>.mcs` names the configuration of a message control
 //! system, which `run` gets with `--mcs` and the program with `COBALTITE_MCS`. `<name>.sources`
-//! names more sources, in this folder, which both get after `<name>.cbl`, in that order.
+//! names more sources, in this folder, which both get after `<name>.cbl`, in that order. `<name>.env` has
+//! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod native;
@@ -27,6 +28,13 @@ fn input(name: &str) -> Stdio {
 fn words(name: &str, extension: &str) -> Vec<String> {
     let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.{extension}"))).unwrap_or_default();
     text.split_whitespace().map(String::from).collect()
+}
+
+/// The variables of `<name>.env`, for a program which runs in `folder`.
+fn environment(name: &str, folder: &Path) -> Vec<(String, String)> {
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.env"))).unwrap_or_default();
+    let at = folder.display().to_string().replace('\\', "/");
+    text.lines().filter_map(|l| l.split_once('=')).map(|(n, v)| (n.to_string(), v.replace('@', &at))).collect()
 }
 
 fn args(name: &str) -> Vec<String> {
@@ -82,6 +90,7 @@ fn compiled_programs_do_what_run_does() {
             .args(&more)
             .arg("--")
             .args(&arguments)
+            .envs(environment(name, &folders[0]))
             .current_dir(&folders[0])
             .stdin(input(name))
             .output()
@@ -103,6 +112,7 @@ fn compiled_programs_do_what_run_does() {
             .envs((!debugging.is_empty()).then_some(("COBALTITE_DEBUGGING", "1")))
             .envs(described.iter().map(|d| ("COBALTITE_INPUT", d.as_os_str())))
             .envs(mcs.iter().map(|m| ("COBALTITE_MCS", m.as_os_str())))
+            .envs(environment(name, &folders[1]))
             .current_dir(&folders[1])
             .stdin(input(name))
             .output()

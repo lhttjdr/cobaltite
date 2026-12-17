@@ -1,0 +1,18 @@
+id: lr144a
+page: 144 Environment variable contents for a QSAM file
+versions: 6.4
+check: allocation-qsam | the contents of the environment variable of a QSAM file, DSN, read when the file is opened (pp. 143-144): the run time checks the options, and a data set gives the status 98, as it cannot be allocated here
+note: no blanks within the parentheses or between a keyword and its parenthesis (p. 144), so the parts of an option are glued; the options after DSN are separated by blanks, which may also be commas. data-set-name is A.B.C, member-name M1, nnn 10, mmmm 5, volume-serial V1, type SYSDA, storage-class SC1, management-class MC1, data-class DC1.
+wrong: "DSN(&TEMP)" | a temporary data set, which must not start with an ampersand (p. 144)
+wrong: "DSN( A.B.C)" | a blank within the parentheses
+wrong: "DSN (A.B.C)" | a blank between the keyword and its parenthesis
+wrong: "DSN(A.B.C) NEW OLD" | two dispositions: each option once, as drawn
+wrong: "DSN(A.B.C) SPACE(10)" | SPACE with one number: nnn,mmmm
+wrong: "DSN(A.B.C) BLKSIZE(80)" | an option which is not drawn
+wrong: "DSN(A.B.C)NEW" | nothing between the options
+---
+"DSN(" ~ data-set-name ~ [ "(" ~ member-name ~ ")" ] ~ ")"
+  [ "NEW" | "OLD" | "SHR" | "MOD" ] [ "TRACKS" | "CYL" ]
+  [ "SPACE(" ~ nnn ~ "," ~ mmmm ~ ")" ] [ "VOL(" ~ volume-serial ~ ")" ] [ "UNIT(" ~ type ~ ")" ]
+  [ "KEEP" | "DELETE" | "CATALOG" | "UNCATALOG" ] [ "STORCLAS(" ~ storage-class ~ ")" ]
+  [ "MGMTCLAS(" ~ management-class ~ ")" ] [ "DATACLAS(" ~ data-class ~ ")" ]

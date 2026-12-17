@@ -1,0 +1,40 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ALLOCI.
+      * The environment variable of a file has PATH or DSN for IBM
+      * (pp. 143-145 of SC27-8713-03); a data set gives 98.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT Q1 ASSIGN TO ALLOCQ1 STATUS S.
+           SELECT Q2 ASSIGN TO ALLOCQ2 STATUS S.
+           SELECT Q3 ASSIGN TO ALLOCQ3 STATUS S.
+           SELECT Q4 ASSIGN TO S-ALLOCQ4 STATUS S.
+           SELECT V1 ASSIGN TO ALLOCV1 ORGANIZATION INDEXED
+               RECORD KEY VK STATUS S.
+           SELECT L1 ASSIGN TO ALLOCL1 ORGANIZATION LINE SEQUENTIAL
+               STATUS S.
+       DATA DIVISION.
+       FILE SECTION.
+       FD Q1.
+       01 R1 PIC X(3).
+       FD Q2.
+       01 R2 PIC X(3).
+       FD Q3.
+       01 R3 PIC X(3).
+       FD Q4.
+       01 R4 PIC X(3).
+       FD V1.
+       01 VR.
+           02 VK PIC X(3).
+       FD L1.
+       01 LR PIC X(3).
+       WORKING-STORAGE SECTION.
+       01 S PIC XX.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT Q1 DISPLAY S WRITE R1 FROM "abc" CLOSE Q1.
+           OPEN INPUT Q2 DISPLAY S.
+           OPEN OUTPUT Q3 DISPLAY S.
+           OPEN OUTPUT Q4 DISPLAY S WRITE R4 FROM "def" CLOSE Q4.
+           OPEN OUTPUT V1 DISPLAY S.
+           OPEN OUTPUT L1 DISPLAY S WRITE LR FROM "ghi" CLOSE L1.
+           STOP RUN.

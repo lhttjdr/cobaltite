@@ -323,14 +323,17 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
 
 /// The checks of `check:`: the argument of NUMVAL (HRLHLHPDF710) and of NUMVAL-C with the
 /// currency sign `$` (HRLHLHPDF711), and the item of a CONTROL clause (HRLHLHPDF509, GUID-728852C4).
-/// [IBM] Also the argument of NUMVAL-F, with an exponent (p. 609 of SC27-8713-03).
-const CHECKS: &[&str] = &["numval", "numval-c", "numval-f", "control"];
+/// [IBM] Also the argument of NUMVAL-F, with an exponent (p. 609 of SC27-8713-03); an assignment-name,
+/// whose external name the run time takes (p. 142); and the contents of the environment variable of a
+/// QSAM, line-sequential or VSAM file, which the run time reads when it opens the file (pp. 143-145).
+const CHECKS: &[&str] = &["numval", "numval-c", "numval-f", "control", "assignment-name", "allocation-qsam", "allocation-lines", "allocation-vsam"];
 
 /// The string of a sentence: for NUMVAL the words with nothing between them, `space` being a
 /// space; for CONTROL the words with a space between them.
 fn string_of(check: &str, s: &Sentence) -> String {
     match check {
         "control" => s.text(),
+        _ if check.starts_with("allocation-") => s.text().replace('"', ""),
         _ => s.words.iter().filter(|w| *w != "~").map(|w| w.trim_matches('"')).collect(),
     }
 }
@@ -359,6 +362,23 @@ fn numval_of(text: &str) -> (i128, i32) {
 fn run_time(check: &str, text: &str) -> Result<(), String> {
     use cobaltite_runtime::functions::{numval, numval_error};
     match check {
+        "assignment-name" => {
+            use cobaltite_runtime::files::{external_name, is_vsam_sequential};
+            let is_vsam = is_vsam_sequential(text);
+            match external_name(text) {
+                Some("MASTER") if is_vsam == text.contains("AS-") => Ok(()),
+                name => Err(format!("the external name is {name:?}, VSAM sequential {is_vsam}")),
+            }
+        }
+        _ if check.starts_with("allocation-") => {
+            use cobaltite_runtime::files::{allocation, Allocated};
+            let kind = match check {
+                "allocation-qsam" => Allocated::Qsam,
+                "allocation-lines" => Allocated::LineSequential,
+                _ => Allocated::Vsam,
+            };
+            allocation(text, kind).map(|_| ()).ok_or_else(|| "the options are not valid".to_string())
+        }
         "numval-f" => {
             use cobaltite_runtime::functions::{numval_float, numval_float_error};
             let position = numval_float_error(text.as_bytes(), 18, false, false);
@@ -747,6 +767,20 @@ fn name_for(name: &str, spec: &str) -> String {
         // The parts of the picture string of an external floating-point item (HRLHLHPDF401IMG).
         "significand" if spec.contains("HRLHLHPDF401IMG") => "9.99".into(),
         "exponent" if spec.contains("HRLHLHPDF401IMG") => "99".into(),
+        // The parts of an assignment-name and of the contents of the environment variable of a file of IBM
+        // (pp. 142-145).
+        "label" if spec.starts_with("lr142") || spec.starts_with("lr782") => "UT".into(),
+        "name" if spec.starts_with("lr142") || spec.starts_with("lr782") => "MASTER".into(),
+        "data-set-name" if spec.starts_with("lr14") => "A.B.C".into(),
+        "member-name" if spec.starts_with("lr14") => "M1".into(),
+        "nnn" if spec.starts_with("lr14") => "10".into(),
+        "mmmm" if spec.starts_with("lr14") => "5".into(),
+        "volume-serial" if spec.starts_with("lr14") => "V1".into(),
+        "type" if spec.starts_with("lr14") => "SYSDA".into(),
+        "storage-class" if spec.starts_with("lr14") => "SC1".into(),
+        "management-class" if spec.starts_with("lr14") => "MC1".into(),
+        "data-class" if spec.starts_with("lr14") => "DC1".into(),
+        "path-name" if spec.starts_with("lr14") => "/u/a.txt".into(),
         // The same of IBM (p. 214).
         "mantissa" if spec.starts_with("lr214a") => "9.99".into(),
         "exponent" if spec.starts_with("lr214a") => "99".into(),

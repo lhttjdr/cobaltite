@@ -1,0 +1,7 @@
+id: lr142a
+page: 142 ASSIGN clause
+versions: 6.4
+check: assignment-name | assignment-name-1 for QSAM files, one word: label- and the organization S- before the external name (p. 142); the run time takes the name after them as the name of the file
+note: label- is drawn as one placeholder with its hyphen ("It must end in a hyphen"); written label and a hyphen, label being UT. name is MASTER.
+---
+[ label ~ "-" ] ~ [ "S-" ] ~ name
