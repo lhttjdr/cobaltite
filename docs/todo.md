@@ -98,6 +98,25 @@ Open:
    for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.
 6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
+7. Micro Focus, the gaps behind the ◐ of the version table of compatibility.md (notes ¹⁷ to ¹⁹,
+   audited 2026-12-17):
+   - Strict mode: syntax by the level it came with, from the lists of changes of each version
+     (Cumulative Changes 12.0 goes back to Server Express); today only reserved words and some
+     50 level marks of the grammar depend on the level. What 10.0 left out of 9.0 (`PERFORM
+     VARYING AUTO` and the rest) should be reported at levels 23 and 24, which dialects.rs now
+     takes as 22.
+   - Reserved words of levels 1 to 12: Net Express 4.0 and Server Express 4.0 SP2 (`lrares`)
+     reserve 14 words of object orientation only with `MF-OO` (`MFOO`), have no `END-XML`,
+     `EXTERNAL-FORM`, `EXTERNALLY-DESCRIBED-KEY`, `FUNCTION-POINTER`, `GET`, `IMPLEMENTS`, and
+     reserve `FORMAT` (`MF7`); `MF.txt` differs in all three. The table of Net Express 5.1
+     WrapPack 1, of the same level 12, agrees with `MF.txt` on the words of object orientation,
+     so the level alone cannot tell; the directive `MF-OO` would be needed.
+   - Reserved words of levels 12 to 20: the 23 names of SQL types (`BLOB` … `VARBINARY`) which
+     Net Express 5.1 WrapPack 1 and 3.0 to 5.0 reserve and 6.0 dropped are not in `MF.txt`.
+     Levels 13 to 18 need a table (Net Express 5.1 WrapPack 2 to Visual COBOL 2.2 Update 2).
+   - Layouts: addresses of 64 bits (`MF.toml` has 4 bytes), the offset of `SYNCHRONIZED` items,
+     and the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
+     `SEMAPHORE-POINTER` and `THREAD-POINTER` (levels 11 on), which no page we have tells.
 
 ## Record layouts of GnuCOBOL
 
