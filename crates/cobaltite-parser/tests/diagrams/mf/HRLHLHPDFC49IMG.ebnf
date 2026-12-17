@@ -1,0 +1,20 @@
+id: HRLHLHPDFC49IMG
+page: HRLHLHPDFC0G XML GENERATE 文
+versions: 3.0-11.0
+place: procedure
+template: {}.
+icons: ENT MF | the line of icons over the page
+note: NAMESPACE-PREFIX is not underlined, a slip: it is the only word before its operand, written required. identifier-8-when-phrase and generic-suppress-phrase are drawn apart (GUID-846684AB, GUID-117DEEB2) and written as one example each.
+---
+XML GENERATE identifier-1 FROM identifier-2
+  [ COUNT [ IN ] identifier-3 ]
+  [ [ WITH ] ENCODING codepage ]
+  [ [ WITH ] XML-DECLARATION ]
+  [ [ WITH ] ATTRIBUTES ]
+  [ NAMESPACE [ IS ] { identifier-4 | literal-4 } [ NAMESPACE-PREFIX [ IS ] { identifier-5 | literal-5 } ] ]
+  [ NAME [ OF ] { identifier-6 [ IS ] literal-6 } ... ]
+  [ TYPE [ OF ] { identifier-7 [ IS ] { ATTRIBUTE | ELEMENT | CONTENT } } ... ]
+  [ SUPPRESS { identifier-8-when-phrase | generic-suppress-phrase } ... ]
+  [ [ ON ] EXCEPTION imperative-statement-1 ]
+  [ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+  [ END-XML ]

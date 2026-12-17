@@ -1,0 +1,25 @@
+id: HRLHLHPDFC07IMG
+page: HRLHLHPDFC02 SERVICE 文
+versions: 3.0-11.0
+place: procedure
+template: {}.
+icons: OSVS VSC2 | the line of icons of HRLHLHPDFC02
+note: the same bytes in Enterprise Developer and Visual COBOL 3.0 to 11.0.
+known: SERVICE LABEL | MF:19 accepted | Micro Focus has SERVICE only with OSVS, DOSVS or VSC2, which reserve SERVICE and RELOAD (HRLHLHPDFC02), and the test does not set them; dialects.rs micro_focus_has_these_with_the_words_of_ibm pins it
+known: SERVICE LABEL | MF:20 accepted | the same
+known: SERVICE LABEL | MF:21 accepted | the same
+known: SERVICE LABEL | MF:22 accepted | the same
+known: SERVICE LABEL | MF accepted | the same
+known: SERVICE LABEL | FLAG"COBOL370" not flagged | the same
+known: SERVICE LABEL | FLAG"OS390" not flagged | the same
+known: SERVICE LABEL | FLAG"ENTCOBOL" not flagged | the same
+known: SERVICE RELOAD ID1 | MF:19 accepted | the same
+known: SERVICE RELOAD ID1 | MF:20 accepted | the same
+known: SERVICE RELOAD ID1 | MF:21 accepted | the same
+known: SERVICE RELOAD ID1 | MF:22 accepted | the same
+known: SERVICE RELOAD ID1 | MF accepted | the same
+known: SERVICE RELOAD ID1 | FLAG"COBOL370" not flagged | the same
+known: SERVICE RELOAD ID1 | FLAG"OS390" not flagged | the same
+known: SERVICE RELOAD ID1 | FLAG"ENTCOBOL" not flagged | the same
+---
+SERVICE { LABEL | RELOAD identifier }

@@ -177,6 +177,9 @@ pub struct Answer {
     /// Pro*COBOL: the cursor variables which a block of PL/SQL opens, with the rows of their
     /// queries (Pro*COBOL Programmer's Guide 10.2, 6-23 to 6-25).
     pub opens: Vec<(ItemName, Rc<[Vec<Cell>]>)>,
+    /// OpenESQL: the result sets after that of `rows`, which GET NEXT RESULT SET gives one after
+    /// the other (Visual COBOL 11.0, GET NEXT RESULT SET).
+    pub result_sets: Vec<Rc<[Vec<Cell>]>>,
     pub ending: Ending,
 }
 
@@ -491,7 +494,7 @@ impl Description {
                 self.tick = n.ok_or_else(|| ("tick must be a number of seconds from 1 to 86400".to_string(), item.span()))?;
             }
             "communication" => self.communication = Some(messages(table(key, item)?, item.span(), folder)?),
-            "cics" => self.cics = Some(cics::cics(table(key, item)?, source)?),
+            "cics" => self.cics = Some(cics::cics(table(key, item)?, source, folder)?),
             "ims" => self.ims = Some(Rc::new(dli::ims(table(key, item)?, item, source)?)),
             "switches" => {
                 let switches = switches(&text(key, item)?).map_err(|e| (format!("switches: {e}"), item.span()))?;
@@ -725,7 +728,7 @@ impl Ending {
 
 fn answer((table, span): Entry, source: &str) -> Read<Answer> {
     let (mut statement, mut rows, mut sets, mut repeats, mut has_code) = (None, None, Vec::new(), false, false);
-    let (mut with, mut columns, mut opens) = (Vec::new(), None, Vec::new());
+    let (mut with, mut columns, mut opens, mut result_sets) = (Vec::new(), None, Vec::new(), Vec::new());
     let mut ending = Ending::default();
     for (key, item) in table.iter() {
         has_code |= key == "sqlcode";
@@ -735,6 +738,11 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
             "rows" => rows = Some(rows_of(item)?),
             "columns" => columns = Some(tables(key, item)?.into_iter().map(column).collect::<Read<Vec<_>>>()?),
             "opens" => opens = opened(key, item)?,
+            "result-sets" => {
+                let wrong = || ("result-sets must be a list of the rows of each result set after that of rows: [[[\"A\"]], []]".to_string(), item.span());
+                let all = item.as_array().ok_or_else(wrong)?;
+                result_sets = all.iter().map(|set| rows_of(&Item::Value(set.clone())).map_err(|_| wrong())).collect::<Read<_>>()?;
+            }
             "sets" => sets = items(key, item)?,
             "repeat" => repeats = yes_or_no(key, item)?,
             _ if ending.set(key, item)? => {}
@@ -753,7 +761,10 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
     if rows.is_some() && ending.code < 0 {
         return Err(("there are no rows after an error, but sqlcode is negative".into(), span));
     }
-    Ok(Answer { statement, line: span.map_or(0, |s| line_at(source, &s)), repeats, with, rows, columns, tells_code: has_code, sets, opens, ending })
+    if !result_sets.is_empty() && rows.is_none() {
+        return Err(("result-sets are those after the first one, which rows has".into(), span));
+    }
+    Ok(Answer { statement, line: span.map_or(0, |s| line_at(source, &s)), repeats, with, rows, columns, tells_code: has_code, sets, opens, result_sets, ending })
 }
 
 /// `{ NAME = "A", N = 1, I = { null = true } }`

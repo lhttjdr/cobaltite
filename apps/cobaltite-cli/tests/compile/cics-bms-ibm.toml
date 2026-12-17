@@ -1,0 +1,6 @@
+format = 1
+
+[cics]
+mapsets = { S = "cics-bms-ibm.bms" }
+screen = [12, 40]
+page = [12, 40]

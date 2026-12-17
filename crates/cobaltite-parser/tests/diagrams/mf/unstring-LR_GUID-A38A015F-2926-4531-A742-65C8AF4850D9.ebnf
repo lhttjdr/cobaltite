@@ -1,0 +1,22 @@
+id: unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9
+page: HRLHLHPDFC0B UNSTRING 文
+versions: 5.0-11.0
+image: 5.0 | GUID-A38A015F-2926-4531-A742-65C8AF4850D9
+image: 6.0 | GUID-A38A015F-2926-4531-A742-65C8AF4850D9
+image: 7.0 | GUID-A38A015F-2926-4531-A742-65C8AF4850D9
+image: 8.0 | GUID-A38A015F-2926-4531-A742-65C8AF4850D9
+image: 9.0 | GUID-A38A015F-2926-4531-A742-65C8AF4850D9
+# 5.0 to 9.0 draw the same, with MF where 10.0 and 11.0 have ROCKET, the same icon (HRLHLHNOTN)
+place: procedure
+template: {}.
+note: OR is drawn twice, underlined, and not underlined in a box of OSVS MF: only leaving it out goes through the box.
+---
+UNSTRING identifier-1
+  [ DELIMITED [ BY ] [ ALL ] { identifier-2 | literal-1 }
+    [ { <omit OSVS MF: [ OR ]> [ ALL ] { identifier-3 | literal-2 } } ... ] ]
+  INTO { identifier-4 [ DELIMITER [ IN ] identifier-5 ] [ COUNT [ IN ] identifier-6 ] } ...
+  [ [ WITH ] POINTER identifier-7 ]
+  [ TALLYING [ IN ] identifier-8 ]
+  [ [ ON ] OVERFLOW imperative-statement-1 ]
+  <ANS85: [ NOT [ ON ] OVERFLOW imperative-statement-2 ]>
+  <ANS85: [ END-UNSTRING ]>

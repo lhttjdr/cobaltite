@@ -1,0 +1,11 @@
+id: GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A
+page: HRLHLHPDFC03 SET 文, 書き方 20 (CONDITION-VALUE 設定)
+versions: 3.0
+image: 3.0 | lrpdfc52
+# without =; the names are numbered identifier-15/16, condition-name-2/3 there, here as in 11.0; the whole format in a box of NET
+place: procedure
+also: working-storage | 01 ID16 CONDITION-VALUE. 01 ID17 CONDITION-VALUE.
+template: {}.
+icons: NET | the box of NET around the format
+---
+SET { identifier-16 | condition-name-3 } ... TO { identifier-17 | condition-name-4 | TRUE | FALSE }

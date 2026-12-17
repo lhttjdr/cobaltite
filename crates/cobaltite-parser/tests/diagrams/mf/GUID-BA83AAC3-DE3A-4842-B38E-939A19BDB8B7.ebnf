@@ -1,0 +1,9 @@
+id: GUID-BA83AAC3-DE3A-4842-B38E-939A19BDB8B7
+page: HRLHLHPDFC06 STOP 文, 書き方 3
+versions: 3.0-11.0
+# Visual COBOL 3.0 and 4.0 have it, Enterprise Developer from 5.0
+place: procedure
+template: {}.
+icons: NET JVM | the line of icons before format 3
+---
+STOP ITERATOR

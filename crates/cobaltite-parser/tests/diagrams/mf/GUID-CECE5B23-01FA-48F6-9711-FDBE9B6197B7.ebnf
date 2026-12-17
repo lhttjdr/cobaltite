@@ -1,0 +1,14 @@
+id: GUID-CECE5B23-01FA-48F6-9711-FDBE9B6197B7
+page: GUID-DC9A6B61-D2A4-40B2-9716-E8616EA59B41 プロパティ, property-specification
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+note: PROCEDURE DIVISION is not underlined and has no period.
+---
+property-header [ local-data-item ... ] [ PROCEDURE DIVISION ]
+[ GETTER [ access-modifier ] "." statement-block ]
+[ SETTER [ access-modifier ] "." statement-block ]
+END PROPERTY "."

@@ -1,0 +1,10 @@
+id: HRLHLHPDFC39IMG
+page: HRLHLHPDFC03 SET 文, 書き方 13 (モニター ポインターのアドレス)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc39
+place: procedure
+also: working-storage | 01 MP1 USAGE MONITOR-POINTER. 01 MP2 USAGE MONITOR-POINTER.
+template: {}.
+icons: MF | the line of icons before format 13
+---
+SET { monitor-pointer-1 } ... TO monitor-pointer-2

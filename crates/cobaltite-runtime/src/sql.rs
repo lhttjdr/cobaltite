@@ -78,6 +78,9 @@ pub enum SqlAction<P> {
     /// `is_rowset`: as Db2 does it, with ROWSET.
     Fetch { cursor: usize, from: FetchFrom<P>, is_rowset: bool },
     Close { cursor: usize },
+    /// OpenESQL: GET NEXT RESULT SET, the next result set of the cursor (Visual COBOL 11.0,
+    /// GET NEXT RESULT SET).
+    NextResultSet { cursor: usize },
     /// DESCRIBE
     Describe { name: String },
     /// ALLOCATE DESCRIPTOR of Pro*COBOL, with at most `most` items.
@@ -758,6 +761,7 @@ impl<P> SqlAction<P> {
             SqlAction::Open { cursor } => SqlAction::Open { cursor: *cursor },
             SqlAction::Fetch { cursor, from, is_rowset } => SqlAction::Fetch { cursor: *cursor, from: from.map(f), is_rowset: *is_rowset },
             SqlAction::Close { cursor } => SqlAction::Close { cursor: *cursor },
+            SqlAction::NextResultSet { cursor } => SqlAction::NextResultSet { cursor: *cursor },
             SqlAction::Describe { name } => SqlAction::Describe { name: name.clone() },
             SqlAction::AllocateDescriptor { name, most, array } => {
                 SqlAction::AllocateDescriptor { name: name.map(f), most: *most, array: array.as_ref().map(|n| n.map(f)) }
@@ -781,7 +785,7 @@ impl<P> SqlAction<P> {
     /// The cursor which it is for: an index into the cursors of the program.
     pub fn cursor(&self) -> Option<usize> {
         match self {
-            SqlAction::Open { cursor } | SqlAction::Fetch { cursor, .. } | SqlAction::Close { cursor } => Some(*cursor),
+            SqlAction::Open { cursor } | SqlAction::Fetch { cursor, .. } | SqlAction::Close { cursor } | SqlAction::NextResultSet { cursor } => Some(*cursor),
             _ => None,
         }
     }

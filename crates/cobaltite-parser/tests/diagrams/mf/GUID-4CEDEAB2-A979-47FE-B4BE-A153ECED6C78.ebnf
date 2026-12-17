@@ -1,0 +1,7 @@
+id: GUID-4CEDEAB2-A979-47FE-B4BE-A153ECED6C78
+page: GUID-9208FB08-A7E3-40B1-B036-85C9FE03C24A RAISE 文 (JVM COBOL)
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+---
+RAISE [ identifier ]

@@ -20,10 +20,7 @@ known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON RECORDS | FLAG"ISO2002" 
 known: SELECT FN1 ASSIGN EXTF1 LOCK EXCLUSIVE | FLAG"ISO2002" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | FLAG"ISO2002" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"ISO2002" not flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF:20 flagged | the grammar does not tell the levels apart here: 3.0 has READ ONLY in SHARING (lrpdf207), 4.0 to 11.0 do not
-known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | FLAG"ISO2002" not flagged | FLAG has no level yet: it checks at level 24, which reports READ ONLY as a sharing clause 20 removed (lrpdf206 to 209 of 3.0; not in HRLHLHPDF206IMG to 209IMG of 4.0); the expectation should use the versions of the drawing, to be done in diagrams.rs (docs/todo.md)
 ---
 SELECT [ OPTIONAL | <MF XOPEN ISO2002: NOT OPTIONAL> ] file-name-1 ASSIGN [ TO ]
   { [ EXTERNAL | DYNAMIC ] [ DISK FILE ] { external-file-reference | data-name-1 | literal-1 } ...

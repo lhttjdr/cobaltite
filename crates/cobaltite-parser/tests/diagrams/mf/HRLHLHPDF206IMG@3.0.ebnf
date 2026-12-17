@@ -22,7 +22,7 @@ known: SELECT FN1 ASSIGN EXTF1 LOCK AUTOMATIC | FLAG"ISO2002" flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON RECORD | FLAG"ISO2002" flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON MULTIPLE RECORD | FLAG"ISO2002" flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON RECORDS | FLAG"ISO2002" flagged | the same
-known: SELECT FN1 ASSIGN DISK | MF:21 flagged | the grammar does not tell the levels apart here: 3.0 to 5.0 let a device name stand without a file name, and IS of FILE STATUS be left out; 3.0 has READ ONLY in SHARING (lrpdf206, HRLHLHPDF206IMG of 4.0); 6.0 to 11.0 do not
+known: SELECT FN1 ASSIGN DISK | MF:21 flagged | the rules of 6.0 to 11.0 allow what their drawing leaves out: DISK without external-file-reference, data-name-1 or literal-1 names the file of VALUE OF FILE-ID, else file-name-1 (HRLHLHPDF209, "external-file-reference、data-name-1、または literal-1 なしで DISK を使用し、FROM オプションを使用しない場合、ファイル記述内の VALUE OF FILE-ID 句で名前が指定されたディスク ファイルが指定される"), KEYBOARD, DISPLAY, PRINTER and PRINTER-1 name the console and the printers ("KEYBOARD はコンソール入力を意味する"), and the keyword is ignored only when a name follows ("…のいずれかの後に external-file-reference、data-name-1、または literal-1 が続く場合、そのキーワードは無視される"); so a device name stands alone at every level
 known: SELECT FN1 ASSIGN DISK | MF:22 flagged | the same
 known: SELECT FN1 ASSIGN DISK | MF flagged | the same
 known: SELECT FN1 ASSIGN EXTERNAL DISK | MF:21 flagged | the same
@@ -43,7 +43,7 @@ known: SELECT FN1 ASSIGN PRINTER | MF flagged | the same
 known: SELECT FN1 ASSIGN PRINTER-1 | MF:21 flagged | the same
 known: SELECT FN1 ASSIGN PRINTER-1 | MF:22 flagged | the same
 known: SELECT FN1 ASSIGN PRINTER-1 | MF flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF:21 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF:21 flagged | the rules allow what the drawing of 6.0 to 11.0 leaves out: HRLHLHPDF206IMG to 209IMG of 11.0 underline IS, but the example of HRLHLHXMLS01 of 11.0 writes "FILE STATUS xml-status.", and 3.0 to 5.0 draw [ IS ] (lrpdf206 to 209, HRLHLHPDF206IMG to 209IMG of 4.0 and 5.0); so IS stays optional at every level
 known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF:22 flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | MF:21 flagged | the same
@@ -52,10 +52,7 @@ known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | MF flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF:21 flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF:22 flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF:21 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF:22 flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF:20 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | FLAG"ISO2002" not flagged | FLAG has no level yet: it checks at level 24, which reports READ ONLY as a sharing clause 20 removed (lrpdf206 to 209 of 3.0; not in HRLHLHPDF206IMG to 209IMG of 4.0); the expectation should use the versions of the drawing, to be done in diagrams.rs (docs/todo.md)
 ---
 SELECT [ OPTIONAL | <MF: NOT OPTIONAL> ] file-name-1 ASSIGN [ TO ]
   { [ EXTERNAL | DYNAMIC ] [ { LINE ADVANCING | MULTIPLE { REEL | UNIT } } FILE | DISK ] { external-file-reference | data-name-1 | literal-1 } ...

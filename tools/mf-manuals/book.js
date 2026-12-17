@@ -27,16 +27,26 @@ for (const line of fs.readFileSync(cdxfile, 'utf8').split(/\r?\n/)) {
 }
 const srcLog = out + 'sources.tsv';
 const done = new Set(fs.existsSync(srcLog) ? fs.readFileSync(srcLog, 'utf8').split('\n').map(l => l.split('\t')[0]) : []);
-let ok = 0, skip = 0, fail = [];
+let ok = 0, skip = 0, gone = 0, fail = [];
+// Files which the Wayback Machine does not have (404, 403, or a page in place of the file) are
+// written here, and not asked for again in later runs. MF_RETRY_GONE=1 asks for them again.
+const goneLog = WORK + 'gone/' + folder + '.txt';
+fs.mkdirSync(WORK + 'gone', { recursive: true });
+const goneSet = new Set(process.env.MF_RETRY_GONE ? [] : (fs.existsSync(goneLog) ? fs.readFileSync(goneLog, 'utf8').split('\n').filter(Boolean) : []));
+function markGone(name) { const k = name.toLowerCase(); if (!goneSet.has(k)) { goneSet.add(k); fs.appendFileSync(goneLog, k + '\n'); } }
 const { execFile } = require('child_process');
 function curl(url, dest) { return new Promise(res => execFile('curl', ['-sL', '-m', '180', '-A', 'Mozilla/5.0 (compatible; doc-archiver)', '-o', dest, '-w', '%{http_code}', url], (e, so) => res(parseInt(so) || 0))); }
 function valid(name, f) { const b = fs.readFileSync(f); if (/\.(gif|png|jpe?g)$/i.test(name)) { const h = b.slice(0, 4).toString("latin1"); return h.startsWith("GIF8") || h === "\x89PNG" || (b[0] === 0xff && b[1] === 0xd8); } const t = b.slice(0, 2000).toString("latin1"); return b.length > 200 && !/<title>[^<]*(404|not found|error)/i.test(t) && !/^404 - Not Found/.test(t); }
-async function get(name, url, ts) {
+// A file is asked for at most this many times when the archive is busy (429, or no answer), so
+// that one file does not hold up the book; it is asked for again in the next run.
+const TRIES = +(process.env.MF_TRIES || 4);
+async function get(name, url, ts, tries = TRIES) {
   const dest = out + name;
   if (fs.existsSync(dest)) { skip++; return 'skip'; }
+  if (goneSet.has(name.toLowerCase())) { gone++; return 'gone'; }
   const wb = `http://web.archive.org/web/${ts}id_/${url}`;
   const tmp = WORK + 'tmp/' + folder + '__' + name;
-  for (let a = 0; a < 20; a++) {
+  for (let a = 0; a < tries; a++) {
     fs.mkdirSync(path.dirname(tmp), { recursive: true }); const st = await curl(wb, tmp);
     if (st === 200 && fs.existsSync(tmp) && !valid(name, tmp)) { try { fs.unlinkSync(tmp); } catch (e) {} return "bad"; }
     if (st === 200 && !fs.existsSync(tmp)) { fail.push(`empty ${name}`); return "fail"; }
@@ -46,9 +56,9 @@ async function get(name, url, ts) {
     }
     try { fs.unlinkSync(tmp); } catch (e) {}
     if (st === 404 || st === 403) { fail.push(`${st} ${name}`); return 'fail'; }
-    await sleep(st === 429 || st === 0 ? 90000 : 15000);
+    if (a + 1 < tries) await sleep(st === 429 || st === 0 ? 90000 : 15000);
   }
-  fail.push(`retry ${name}`); return 'fail';
+  fail.push(`retry ${name}`); return 'busy';
 }
 async function pool(items, fn, n = 2) {
   let i = 0;
@@ -56,7 +66,22 @@ async function pool(items, fn, n = 2) {
 }
 (async () => {
   const items = [...map.entries()];
-  await pool(items, async ([k, cands]) => { cands.sort((a, b) => a.pi - b.pi || (a.ts < b.ts ? -1 : 1)); for (const c of cands) { const r = await get(path.basename(c.url.split(/[?#]/)[0]), c.url, c.ts); if (r !== 'bad') { if (r === 'fail' && cands.length > 1) continue; return; } } const r2 = await get(path.basename(cands[0].url.split(/[?#]/)[0]), cands[0].url, '2001'); if (r2 === 'bad') fail.push('bad ' + k); });
+  // Each capture of a file is tried in turn; only when none of them gives the file is it gone.
+  await pool(items, async ([k, cands]) => {
+    const name = path.basename(cands[0].url.split(/[?#]/)[0]);
+    if (goneSet.has(name.toLowerCase()) && !fs.existsSync(out + name)) { gone++; return; }
+    cands.sort((a, b) => a.pi - b.pi || (a.ts < b.ts ? -1 : 1));
+    let busy = false;
+    for (const c of cands) {
+      const r = await get(name, c.url, c.ts);
+      if (r === 'ok' || r === 'skip') return;
+      if (r === 'busy') busy = true;
+    }
+    const r2 = await get(name, cands[0].url, '2001');
+    if (r2 === 'ok' || r2 === 'skip') return;
+    if (r2 === 'busy') busy = true;
+    if (!busy) { fail.push('gone ' + k); markGone(name); }
+  });
   // images referenced by pages but not in CDX listing
   const have = new Set(fs.readdirSync(out).map(s => s.toLowerCase()));
   const imgs = new Set();
@@ -64,11 +89,25 @@ async function pool(items, fn, n = 2) {
     const t = fs.readFileSync(out + f, 'latin1');
     for (const m of t.matchAll(/src\s*=\s*"?([^"'\s>]+\.(gif|jpg|png))/gi)) { const s = m[1]; if (!s.includes('/') && !have.has(s.toLowerCase())) imgs.add(s); }
   }
-  const e0 = [...map.values()].flat().find(v => v.pi === 0); const base = (e0 ? e0.url.match(/^https?:\/\/[^/]+/)[0].replace(':80','') : 'http://supportline.microfocus.com') + prefixes[0];
-  await pool([...imgs], s => get(s, base + s, '2010'));
+  // These are not in the index of the archive (cdx.txt), which was made for the same prefixes, so
+  // the archive does not have them: of 352 in Object COBOL 4.1 none was there. They are only
+  // asked for with MF_EXTRA_IMAGES=1: each under every prefix of the book, once (twice if the
+  // archive is busy), and else it is gone.
+  const e0 = [...map.values()].flat()[0];
+  const host = e0 ? e0.url.match(/^https?:\/\/[^/]+/)[0].replace(':80', '') : 'http://supportline.microfocus.com';
+  if (process.env.MF_EXTRA_IMAGES) await pool([...imgs], async s => {
+    if (goneSet.has(s.toLowerCase())) { gone++; return; }
+    let busy = false;
+    for (const p of prefixes) {
+      const r = await get(s, host + p, '2010', 2).then(r => r, () => 'busy');
+      if (r === 'ok' || r === 'skip') return;
+      if (r === 'busy') busy = true;
+    }
+    if (!busy) markGone(s);
+  });
   // toc completeness
   const toc = fs.readdirSync(out).find(f => /^(lr|lh)tocc\.htm$/i.test(f));
-  let report = `${folder}: cdx ${map.size}, ok ${ok}, skip ${skip}, fail ${fail.length}, extra-imgs-tried ${imgs.size}`;
+  let report = `${folder}: cdx ${map.size}, ok ${ok}, skip ${skip}, known gone ${gone}, fail ${fail.length}, extra-imgs ${imgs.size}${process.env.MF_EXTRA_IMAGES ? ' tried' : ' not tried'}, gone list ${goneSet.size}`;
   if (toc) {
     const t = fs.readFileSync(out + toc, 'latin1');
     const pages = new Set([...t.matchAll(/"((?:lr|lh)[a-z0-9]+\.htm)/gi)].map(m => m[1].toLowerCase()));

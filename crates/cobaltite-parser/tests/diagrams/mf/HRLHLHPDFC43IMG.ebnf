@@ -1,0 +1,10 @@
+id: HRLHLHPDFC43IMG
+page: HRLHLHPDFC03 SET 文, 書き方 17 (セマフォ ポインターのアドレス)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc43
+place: procedure
+also: working-storage | 01 SP1 USAGE SEMAPHORE-POINTER. 01 SP2 USAGE SEMAPHORE-POINTER.
+template: {}.
+icons: MF | the line of icons before format 17
+---
+SET { semaphore-pointer-1 } ... TO semaphore-pointer-2

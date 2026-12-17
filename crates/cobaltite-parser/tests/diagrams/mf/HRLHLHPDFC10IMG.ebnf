@@ -1,0 +1,11 @@
+id: HRLHLHPDFC10IMG
+page: HRLHLHPDFC03 SET 文, 書き方 3 (データ ポインター割り当て)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc10
+# lrpdfc10 boxes the whole format MF VSC2
+place: procedure
+template: {}.
+icons: VSC2 | the line of icons before format 3
+---
+SET { ADDRESS OF identifier-1 | pointer-name-1 } ...
+  TO { ADDRESS OF identifier-2 | pointer-name-2 | NULL | NULLS }

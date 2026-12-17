@@ -1,0 +1,9 @@
+id: GUID-DD6E037E-3BA0-451D-B607-2BA19919315C
+page: GUID-C5989ABA-9A4B-4B3B-A795-7D06C52A5BDA ValueType, valuetype-specification
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: {}
+---
+valuetype-header [ constraints-paragraph ] [ static-or-instance-field ... ] [ static-or-instance-member ... ]
+END VALUETYPE "."

@@ -1,0 +1,13 @@
+id: GUID-2A8A67B5-4CB1-40C1-8450-4D7D153E6434
+page: GUID-EE7AAA74-2400-4672-9A31-A850FA03DDBE ジェネリック USING 指定, generic-using-phrase
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: METHOD-ID. M1 {} STATIC.
+template: PROCEDURE DIVISION.
+template: END METHOD.
+template: END CLASS C1.
+note: the sentences put the phrase on a method, as the example of the page does (method-id Min using T static.).
+---
+USING generic-argument

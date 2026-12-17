@@ -1,0 +1,16 @@
+id: GUID-BEC9A678-FA4A-46DF-A3C7-E8CA33509428
+page: HRLHLHPDFC07 STRING 文
+versions: 5.0-11.0
+place: procedure
+template: {}.
+note: the last group without DELIMITED is in a box of ANS85 ISO2002 MF.
+---
+STRING [ { { identifier-1 | literal-1 } ... DELIMITED [ BY ] { identifier-2 | literal-2 | SIZE } } ... ]
+  { <ANS85 ISO2002 MF: { identifier-1 | literal-1 } ...>
+  | { identifier-1 | literal-1 } ... DELIMITED [ BY ] { identifier-2 | literal-2 | SIZE }
+  }
+  INTO identifier-3
+  [ [ WITH ] POINTER identifier-4 ]
+  [ [ ON ] OVERFLOW imperative-statement-1 ]
+  <ANS85: [ NOT [ ON ] OVERFLOW imperative-statement-2 ]>
+  <ANS85: [ END-STRING ]>
