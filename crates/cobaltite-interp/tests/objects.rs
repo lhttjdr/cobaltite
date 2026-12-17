@@ -1200,6 +1200,42 @@ fn micro_focus_filename() {
     );
 }
 
+/// [MF] The last pages of CharacterArray and Filename which no test named (oo-text-pages-mf, which
+/// native code and Java run too): of CharacterArray "asCharacterArray" (clchar01), "getValueZ" and
+/// "asParameter" (clchar0r, clchar07), "getValueWithSize" (clchar0q), "copyFromTo" (clchar0i),
+/// "asCOMP5" (clchar02), "concatZ" (clchar0g), "containsCharacters" (clchar0h),
+/// "indexOfSubCollection" (clchar13), "asArrayOfSubStrings" (clchar1b) and "ofReferences", which
+/// raises an exception (clchar15); of Filename "sizeInBytes" (clflnm0z), "containsCharacters"
+/// (clflnm08), "asParameter" (clflnm04) and "finalize" (clflnm0g). And the methods of Filename which
+/// are refused, each for what its page tells or does not.
+#[test]
+fn micro_focus_text_pages() {
+    assert_eq!(
+        outcome_in(&[&free_fixture("oo-text-pages-mf")], Dialect::MicroFocus),
+        "ab cd 42|\nab cd 42|null\nab cd 42|null\nab|\n42|\n+0000000042\nab cd 42ef|\n001\n+0000000004\n+0000000003\n42|\n0000000012\n001\nc:\\dos\\a.txt|null\nnull\n\
+         \"ofReferences\" is not a valid message for CharacterArray, so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    let made = "MOVE 20 TO L\nINVOKE Filename \"withLengthValue\" USING L FP RETURNING U\n";
+    let hidden = |m: &str| format!("not supported: \"{m}\" of Filename, as the class library reference does not tell which files of the system are hidden, read-only or system files (clflnm0o, clflnm0p, clflnm0q)");
+    let wildcards = |m: &str| format!("not supported: \"{m}\" of Filename, as the class library reference does not tell which wildcards there are, nor in which order it gives the files (clflnm0d, clflnm0h)");
+    let refusals = [
+        (format!("{made}INVOKE U \"AppendDir\" USING FQ"), "not supported: \"AppendDir\" of Filename, whose example puts c:\\windows\\tmp where c:\\dos was (clflnm01)".to_string()),
+        (format!("{made}INVOKE U \"asInternalFilename\" RETURNING T"), "not supported: \"asInternalFilename\" of Filename, whose page tells only \"Return the internal filename\" (clflnm03)".to_string()),
+        (format!("{made}INVOKE U \"containsDBCSCharacters\" RETURNING R"), "not supported: \"containsDBCSCharacters\" of Filename, whose page tells what \"containsCharacters\" does (clflnm07)".to_string()),
+        ("INVOKE Filename \"expandWildcards\" USING FD RETURNING T".to_string(), wildcards("expandWildcards")),
+        ("INVOKE Filename \"findFirst\" USING FD RETURNING T".to_string(), wildcards("findFirst")),
+        (format!("{made}INVOKE U \"findNext\" RETURNING T"), "not supported: \"findNext\" of Filename, as \"findFirst\" is not executed (clflnm0i)".to_string()),
+        (format!("{made}INVOKE U \"fullfilename\" RETURNING T"), "not supported: \"fullfilename\" of Filename, whose page tells what \"basename\" gives back (clflnm0j)".to_string()),
+        (format!("{made}INVOKE U \"getAddress\" RETURNING T"), "not supported: \"getAddress\" of Filename, whose page gives back the address in an OBJECT (clflnm0k)".to_string()),
+        (format!("{made}INVOKE U \"IsHidden\" RETURNING R"), hidden("IsHidden")),
+        (format!("{made}INVOKE U \"IsReadOnly\" RETURNING R"), hidden("IsReadOnly")),
+        (format!("{made}INVOKE U \"IsSystemFile\" RETURNING R"), hidden("IsSystemFile")),
+    ];
+    for (statements, why) in refusals {
+        assert_eq!(mf_characters(&statements), why, "{statements}");
+    }
+}
+
 #[test]
 fn micro_focus_event() {
     // event (clevnt00 of the copy of Server Express 4.0 SP2): "withObjectEventId", which will
