@@ -9,16 +9,6 @@ template: {}.
 template: END CLASS C1.
 icons: ISO2002 MF | the line of icons of HRLHLHPDFX03
 note: the drawing names the classes class-name-1 and class-name-2; written classname-1 and type-specifier-1 as in the file of 5.0 to 11.0, so that the sentences of the versions compare (a class name is a type specifier). The period it draws is that of the template.
-known: CLASS-ID C1 USING PAR1 | FLAG"ISO2002" not flagged | 3.0 and 4.0 draw USING of CLASS-ID without a box, under the icons ISO2002 and MF of the page (lrpdfx03); 5.0 to 11.0 box it NET and JVM, and the grammar follows them, as FLAG is not by level
-known: CLASS-ID C1 USING PAR1 PAR1 | FLAG"ISO2002" not flagged | the same
-known: CLASS-ID C1 IS PARTIAL IS FINAL IS ABSTRACT | MF:20 flagged | the grammar does not tell the levels apart here: 3.0 and 4.0 write IS before each of PARTIAL, FINAL and ABSTRACT (lrpdfx03); 5.0 to 11.0 write one IS before them
-known: CLASS-ID C1 IS PARTIAL IS FINAL IS ABSTRACT | MF:21 flagged | the same
-known: CLASS-ID C1 IS PARTIAL IS FINAL IS ABSTRACT | MF:22 flagged | the same
-known: CLASS-ID C1 IS PARTIAL IS FINAL IS ABSTRACT | MF flagged | the same
-known: CLASS-ID C1 IS ABSTRACT IS FINAL IS PARTIAL | MF:20 flagged | the same
-known: CLASS-ID C1 IS ABSTRACT IS FINAL IS PARTIAL | MF:21 flagged | the same
-known: CLASS-ID C1 IS ABSTRACT IS FINAL IS PARTIAL | MF:22 flagged | the same
-known: CLASS-ID C1 IS ABSTRACT IS FINAL IS PARTIAL | MF flagged | the same
 ---
 CLASS-ID classname-1 [ AS literal-1 ]
   [ {| IS PARTIAL | IS FINAL | IS ABSTRACT |} ]
