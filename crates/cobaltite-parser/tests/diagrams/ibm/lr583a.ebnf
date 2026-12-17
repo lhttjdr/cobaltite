@@ -1,0 +1,7 @@
+id: lr583a
+page: 583 LENGTH
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION LENGTH "(" argument-1 ")"

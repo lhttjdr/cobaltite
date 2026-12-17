@@ -1,0 +1,25 @@
+# Part 4. ENVIRONMENT DIVISION, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03)
+# id	page	title	kind	versions
+lr121a	121	Format: CONFIGURATION SECTION. source-computer-paragraph object-comput	syntax	6.4
+lr122a	122	Format SOURCE-COMPUTER. computer-name . DEBUGGING MODE WITH	syntax	6.4
+lr123a	123	mat BJECT-COMPUTER. computer-name entry 1 MEMORY integer SIZE WORDS CH	syntax	6.4
+lr125a	125	Format: SPECIAL-NAMES paragraph SPECIAL-NAMES. environment-name-1 mnem	syntax	6.4
+lr132a	132	Format: environment variable for XML schema in an MVS data set, DSN op	syntax	6.4
+lr132b	132	Format: environment variable for XML schema in a z/OS UNIX file, PATH 	syntax	6.4
+lr133a	133	at: REPOSITORY paragraph POSITORY. CLASS class-name-1 external-class-n	syntax	6.4
+lr137a	137	Format: input-output section INPUT-OUTPUT SECTION. FILE-CONTROL. file-	syntax	6.4
+lr139a	139	at 1: sequential-file-control-entry LECT file-name-1 ASSIGN OPTIONAL a	syntax	6.4
+lr140a	140	mat 2: indexed-file-control-entry CT file-name-1 ASSIGN OPTIONAL assig	syntax	6.4
+lr141a	141	at 3: relative-file-control-entry ECT file-name-1 ASSIGN OPTIONAL assi	syntax	6.4
+lr141b	141	at 4: line-sequential-file-control-entry LECT file-name-1 ASSIGN OPTIO	syntax	6.4
+lr142a	142	Format: assignment-name for QSAM files name label- S-	syntax	6.4
+lr142b	142	Format: assignment-name for VSAM sequential file ASlabel- name	syntax	6.4
+lr142c	142	Format: assignment-name for line-sequential, VSAM indexed, or VSAM rel	syntax	6.4
+lr144a	144	Format: environment variable for QSAM files, DSN option DSN( data-set-	syntax	6.4
+lr144b	144	Format: environment variable for QSAM files, PATH option PATH( path-na	syntax	6.4
+lr145a	145	Format: environment variable for line-sequential files PATH( path-name	syntax	6.4
+lr145b	145	Format: environment variable for VSAM files, DSN option DSN( data-set-	syntax	6.4
+lr154a	154	mat: QSAM-i-o-control-entry RERUN assignment-name-1 ON phrase 1 EVERY 	syntax	6.4
+lr154b	154	mat: VSAM-i-o-control-entry RERUN assignment-name-1 ON file-name-1 SAM	syntax	6.4
+lr155a	155	at: line-sequential-i-o-control-entry ME file-name-3 RECORD AREA FOR f	syntax	6.4
+lr155b	155	mat: sort/merge-i-o-control-entry RERUN assignment-name-1 ON SAME RECO	syntax	6.4

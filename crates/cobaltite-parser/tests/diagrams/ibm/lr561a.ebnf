@@ -1,0 +1,8 @@
+id: lr561a
+page: 561 FORMATTED-CURRENT-DATE
+versions: 6.3-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 6.3 have no function FORMATTED-CURRENT-DATE
+---
+FUNCTION FORMATTED-CURRENT-DATE "(" argument-1 ")"

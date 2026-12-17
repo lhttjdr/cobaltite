@@ -1,0 +1,88 @@
+# Part 7. Intrinsic functions, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03)
+# id	page	title	kind	versions
+lr497a	497	Format: Function-identifier FUNCTION function-name-1 ( reference-modif	syntax	6.4
+lr517a	517	Format FUNCTION ABS ( argument-1 )	syntax	6.4
+lr519a	519	Format FUNCTION ACOS ( argument-1 )	syntax	6.4
+lr521a	521	Format FUNCTION ANNUITY ( argument-1 argument-2 )	syntax	6.4
+lr523a	523	Format FUNCTION ASIN ( argument-1 )	syntax	6.4
+lr525a	525	Format FUNCTION ATAN ( argument-1 )	syntax	6.4
+lr527a	527	Format FUNCTION BIT-OF ( argument-1 )	syntax	6.4
+lr529a	529	Format FUNCTION BIT-TO-CHAR ( argument-1 )	syntax	6.4
+lr531a	531	Format FUNCTION BYTE-LENGTH ( argument-1 )	syntax	6.4
+lr533a	533	Format FUNCTION CHAR ( argument-1 )	syntax	6.4
+lr535a	535	Format FUNCTION COMBINED-DATETIME ( argument-1 argument-2 )	syntax	6.4
+lr537a	537	Format FUNCTION CONTENT-OF ( argument-1 )	syntax	6.4
+lr539a	539	Format FUNCTION COS ( argument-1 )	syntax	6.4
+lr541a	541	Format FUNCTION CURRENT-DATE	syntax	6.4
+lr543a	543	Format FUNCTION DATE-OF-INTEGER ( argument-1 )	syntax	6.4
+lr545a	545	Format FUNCTION DATE-TO-YYYYMMDD ( argument-1 ) argument-2	syntax	6.4
+lr547a	547	Format FUNCTION DAY-OF-INTEGER ( argument-1 )	syntax	6.4
+lr549a	549	Format FUNCTION DAY-TO-YYYYDDD ( argument-1 ) argument-2	syntax	6.4
+lr551a	551	Format FUNCTION DISPLAY-OF ( argument-1 ) argument-2	syntax	6.4
+lr553a	553	Format FUNCTION E	syntax	6.4
+lr555a	555	Format FUNCTION EXP ( argument-1 )	syntax	6.4
+lr557a	557	Format FUNCTION EXP10 ( argument-1 )	syntax	6.4
+lr559a	559	Format FUNCTION FACTORIAL ( argument-1 )	syntax	6.4
+lr561a	561	Format FUNCTION FORMATTED-CURRENT-DATE ( argument-1 )	syntax	6.4
+lr563a	563	Format FUNCTION FORMATTED-DATE ( argument-1 argument-2 )	syntax	6.4
+lr565a	565	Format FUNCTION FORMATTED-DATETIME ) argument-4 ( argument-1 argument-	syntax	6.4
+lr567a	567	Format FUNCTION FORMATTED-TIME ( argument-1 argument-2 ) argument-3	syntax	6.4
+lr569a	569	Format FUNCTION HEX-OF ( argument-1 )	syntax	6.4
+lr571a	571	Format FUNCTION HEX-TO-CHAR ( argument-1 )	syntax	6.4
+lr573a	573	Format FUNCTION INTEGER ( argument-1 )	syntax	6.4
+lr575a	575	Format FUNCTION INTEGER-OF-DATE ( argument-1 )	syntax	6.4
+lr577a	577	Format FUNCTION INTEGER-OF-DAY ( argument-1 )	syntax	6.4
+lr579a	579	Format FUNCTION INTEGER-OF-FORMATTED-DATE ( argument-1 argument-2 )	syntax	6.4
+lr581a	581	Format FUNCTION INTEGER-PART ( argument-1 )	syntax	6.4
+lr583a	583	Format FUNCTION LENGTH ( argument-1 )	syntax	6.4
+lr585a	585	Format FUNCTION LOG ( argument-1 )	syntax	6.4
+lr587a	587	Format FUNCTION LOG10 ( argument-1 )	syntax	6.4
+lr589a	589	Format FUNCTION LOWER-CASE ( argument-1 )	syntax	6.4
+lr591a	591	Format FUNCTION MAX ( argument-1 )	syntax	6.4
+lr593a	593	Format FUNCTION MEAN ( argument-1 )	syntax	6.4
+lr595a	595	Format FUNCTION MEDIAN ( argument-1 )	syntax	6.4
+lr597a	597	Format FUNCTION MIDRANGE ( argument-1 )	syntax	6.4
+lr599a	599	Format FUNCTION MIN ( argument-1 )	syntax	6.4
+lr601a	601	Format FUNCTION MOD ( argument-1 argument-2 )	syntax	6.4
+lr603a	603	Format FUNCTION NATIONAL-OF ( argument-1 ) argument-2	syntax	6.4
+lr605a	605	Format FUNCTION NUMVAL ( argument-1 )	syntax	6.4
+lr605b	605	Format 1: argument-1 digit space + space . - digit . space digit	no-rule	6.4
+lr605c	605	Format 2: argument-1, monetary format digit . space space digit . digi	no-rule	6.4
+lr607a	607	Format FUNCTION NUMVAL-C ( argument-1 ) argument-2	syntax	6.4
+lr609a	609	Format FUNCTION NUMVAL-F ( argument-1 )	syntax	6.4
+lr609b	609	Format: argument-1 digit space + . space - digit . digit space E + spa	no-rule	6.4
+lr611a	611	Format FUNCTION ORD ( argument-1 )	syntax	6.4
+lr613a	613	Format FUNCTION ORD-MAX ( argument-1 )	syntax	6.4
+lr615a	615	Format FUNCTION ORD-MIN ( argument-1 )	syntax	6.4
+lr617a	617	Format FUNCTION PI	syntax	6.4
+lr619a	619	Format FUNCTION PRESENT-VALUE ( argument-1 argument-2 )	syntax	6.4
+lr621a	621	Format FUNCTION RANDOM ( argument-1 )	syntax	6.4
+lr623a	623	Format FUNCTION RANGE ( argument-1 )	syntax	6.4
+lr625a	625	Format FUNCTION REM ( argument-1 argument-2 )	syntax	6.4
+lr627a	627	Format FUNCTION REVERSE ( argument-1 )	syntax	6.4
+lr629a	629	Format FUNCTION SECONDS-FROM-FORMATTED-TIME ( argument-1 argument-2 )	syntax	6.4
+lr631a	631	Format FUNCTION SECONDS-PAST-MIDNIGHT	syntax	6.4
+lr633a	633	Format FUNCTION SIGN ( argument-1 )	syntax	6.4
+lr635a	635	Format FUNCTION SIN ( argument-1 )	syntax	6.4
+lr637a	637	Format FUNCTION SQRT ( argument-1 )	syntax	6.4
+lr639a	639	Format FUNCTION STANDARD-DEVIATION ( argument-1 )	syntax	6.4
+lr641a	641	Format FUNCTION SUM ( argument-1 )	syntax	6.4
+lr643a	643	Format FUNCTION TAN ( argument-1 )	syntax	6.4
+lr645a	645	Format FUNCTION TEST-DATE-YYYYMMDD ( argument-1 )	syntax	6.4
+lr647a	647	Format FUNCTION TEST-DAY-YYYYDDD ( argument-1 )	syntax	6.4
+lr649a	649	Format FUNCTION TEST-FORMATTED-DATETIME ( argument-1 argument-2 )	syntax	6.4
+lr651a	651	Format FUNCTION TEST-NUMVAL ( argument-1 )	syntax	6.4
+lr653a	653	Format FUNCTION TEST-NUMVAL-C ( argument-1 ) argument-2	syntax	6.4
+lr655a	655	Format FUNCTION TEST-NUMVAL-F ( argument-1 )	syntax	6.4
+lr657a	657	Format FUNCTION TRIM ( argument-1 ) LEADING TRAILING	syntax	6.4
+lr659a	659	Format FUNCTION ULENGTH ( argument-1 )	syntax	6.4
+lr661a	661	Format FUNCTION UPOS ( argument-1 argument-2 )	syntax	6.4
+lr663a	663	Format FUNCTION UPPER-CASE ( argument-1 )	syntax	6.4
+lr665a	665	Format FUNCTION USUBSTR ( argument-1 argument-2 argument-3 )	syntax	6.4
+lr667a	667	Format FUNCTION USUPPLEMENTARY ( argument-1 )	syntax	6.4
+lr669a	669	Format Function UUID4	syntax	6.4
+lr671a	671	Format FUNCTION UVALID ( argument-1 )	syntax	6.4
+lr675a	675	Format FUNCTION UWIDTH ( argument-1 argument-2 )	syntax	6.4
+lr677a	677	Format FUNCTION VARIANCE ( argument-1 )	syntax	6.4
+lr679a	679	Format FUNCTION WHEN-COMPILED	syntax	6.4
+lr681a	681	Format FUNCTION YEAR-TO-YYYY ( argument-1 ) argument-2	syntax	6.4

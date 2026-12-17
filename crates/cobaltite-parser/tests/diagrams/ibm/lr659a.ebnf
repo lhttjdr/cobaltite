@@ -1,0 +1,8 @@
+id: lr659a
+page: 659 ULENGTH
+versions: 5.2-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 5.2 have no function ULENGTH
+---
+FUNCTION ULENGTH "(" argument-1 ")"

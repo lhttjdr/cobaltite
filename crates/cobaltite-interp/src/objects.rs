@@ -1978,6 +1978,10 @@ impl Make for Call<'_, '_, '_> {
 }
 
 impl Host for Call<'_, '_, '_> {
+    fn is_little_endian(&self) -> bool {
+        self.m.rules().is_little_endian
+    }
+
     fn returning(&self) -> Option<Given> {
         match &self.invoke.returning {
             Returning::Item(to) => Some(Given { name: to.name.clone(), size: to.size, shape: shape_of(&to.kind) }),

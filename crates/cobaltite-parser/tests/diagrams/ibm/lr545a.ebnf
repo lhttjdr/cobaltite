@@ -1,0 +1,7 @@
+id: lr545a
+page: 545 DATE-TO-YYYYMMDD
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION DATE-TO-YYYYMMDD "(" argument-1 [ argument-2 ] ")"

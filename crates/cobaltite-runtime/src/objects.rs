@@ -115,6 +115,13 @@ pub const COMP5: &str = "comp5";
 pub const COMPX: &str = "compx";
 /// [MF] The file of cobolpicx: "cobolpicx is class "picx"" (clpicx00).
 pub const PICX: &str = "picx";
+/// [MF] The file of CobolPicX32, "the CobolPicX class initialized for storage of 32 character
+/// strings": "CobolPicX32 is class "picx32"" (clpi3200).
+pub const PICX32: &str = "picx32";
+/// [MF] The file of PicXToObject, "the Association class initialized as a template for storing 32
+/// character strings as keys, and object references as data": "PicXToObject is class "picxtoob""
+/// (clpixt00).
+pub const PICX_TO_OBJECT: &str = "picxtoob";
 /// [MF] The file of Callback: "Callback is class "callback"" (clcalb00).
 pub const CALLBACK: &str = "callback";
 /// [MF] The file of entryCallback: "entryCallback is class "entrycll"" (clentr00).
@@ -348,7 +355,7 @@ pub enum Library {
 }
 
 /// [MF] The classes of the class library which are executed, as messages tell them.
-pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback, ExceptionManager, Filename and event";
+pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event";
 
 /// [MF] The class object of a class of the class library, by its file, which is not written in
 /// COBOL: "COBOLPICX can store data one byte in length; COBOLCOMP5 and COBOLCOMPX can store data
@@ -359,6 +366,11 @@ pub fn library_class(file: &str) -> Option<Library> {
         PICX => intrinsic(Intrinsic::PicX, 1),
         COMP5 => intrinsic(Intrinsic::Comp5, 4),
         COMPX => intrinsic(Intrinsic::CompX, 4),
+        // "equivalent to sending the "newClass" message to CobolPicX and specifying a 32 character
+        // length" (clpi3200), and to the class which "newClass" of Association gives "with
+        // CobolPicX32 as key and a null object reference as data" (clpixt00).
+        PICX32 => intrinsic(Intrinsic::PicX, 32),
+        PICX_TO_OBJECT => Some(Library::Association { key: Some(Template { intrinsic: Intrinsic::PicX, size: 32 }), data: None }),
         _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, SORTED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, FILENAME, EVENT].into_iter().find(|f| *f == file).map(Library::Class),
     }
 }
@@ -611,6 +623,9 @@ pub trait Host: Make {
     fn put_argument(&mut self, argument: &Self::Arg, bytes: &[u8]) -> Result<(), Self::Error>;
     /// What "display" writes: on the console, where DISPLAY writes, without ending the line.
     fn write_out(&mut self, characters: &[u8]) -> Result<(), Self::Error>;
+    /// [MF] Whether COMP-5 has the bytes of a number in little-endian order, as the rules of the
+    /// program have it.
+    fn is_little_endian(&self) -> bool;
 
     /// [MF] What a method of the class library gives back for true or false: 1 or 0 in PIC X
     /// COMP-5 (17.2.1, 17.6 of "OO Programming with Object COBOL"), in an unsigned binary item of
@@ -1029,6 +1044,7 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
         EXCEPTION_MANAGER => return Ok(Some(Left::ExceptionManager)),
         _ => match library_class(class) {
             Some(Library::Intrinsic(t)) => to_intrinsic_class(h, t, arguments, name)?,
+            Some(Library::Association { key, data }) => to_associations(h, Some((key, data)), arguments, name)?,
             _ => {
                 let other = || format!("there is no class {class:?} in this run: of the class library only Base, Behavior, {LIBRARY_CLASSES} are executed");
                 return wrong(refused_class(class).unwrap_or_else(other));
@@ -2698,22 +2714,53 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
 /// [MF] A message to an intrinsic class or a clone of one. "newClass" "returns a class
 /// capable of storing data of the length given" (18.2.1): "Length of template must be
 /// specified. Hence only data of the same length can be stored in collections" (clintr0j).
-/// The other messages, and INVOKE ... AS, which sends messages to intrinsic data (18.2.2),
-/// are not executed.
+/// Those of the lists of class methods (clintr01, clcmp507, clcmpx06, clpicx09) which tell what
+/// they give back, there or in intrnsic.cbl, comp5.cbl, compx.cbl and picx.cbl of Personal COBOL
+/// for Windows 1.1 (1996): "size" and "sizeInBytes", the length of the template; "maximumSize"
+/// of COBOLComp5 and cobolcompx, 8; "storingObjects", false, as a template "stores intrinsic data
+/// instead of object handles" (7.2); "isComp5" of COBOLComp5 and "containsCharacters" of
+/// cobolpicx, true; and "baseClass", the class which the clone comes from.
 pub fn to_intrinsic_class<H: Host>(h: &mut H, template: Template, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let class = template.intrinsic.name();
-    if !name.eq_ignore_ascii_case("newClass") {
-        return wrong(format!("not supported: the method {name:?} of the intrinsic class {class} of the class library: of it only \"newClass\" is executed, for the templates of collections"));
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let no_arguments = |m: &str| match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    };
+    let is_number = template.intrinsic != Intrinsic::PicX;
+    if is("size") || is("sizeInBytes") {
+        // "Return the length of this Intrinsic" (clintr0m, clintr0o).
+        no_arguments(name)?;
+        return h.give_integer(name, template.size as i32);
+    } else if is("maximumSize") && is_number {
+        // "Return the maximum size that this class can be" (clcmp50c, clcmpx0b): "a COMP-X data
+        // item can't be more than eight bytes long, so the "maximumSize" method in the COBOLCOMPX
+        // class returns eight" (18.3.1), and maxsize is 8 in comp5.cbl too. PIC 9(9) COMP-5.
+        no_arguments(name)?;
+        return h.give_word(name, 8);
+    } else if is("storingObjects") {
+        // "Return a boolean indicating whether this static structure contains objects or not" (clintr0p).
+        no_arguments(name)?;
+        return h.give_boolean(name, false, "PIC 99 COMP-5");
+    } else if (is("isComp5") && template.intrinsic == Intrinsic::Comp5) || (is("containsCharacters") && !is_number) {
+        // clcmp50a, clpicx0c.
+        no_arguments(name)?;
+        return h.give_boolean(name, true, "PIC 99 COMP-5");
+    } else if is("baseClass") {
+        // "Return CobolCOMP5 as the baseclass for all clones of the class CobolCOMP5" (clcmp506,
+        // clcmpx05, clpicx08).
+        no_arguments(name)?;
+        let base = class_object(h, template.intrinsic.file())?;
+        return h.give_object(name, Some(base));
+    } else if !is("newClass") {
+        return wrong(format!("not supported: the method {name:?} of the intrinsic class {class} of the class library"));
     }
     let [size] = arguments else { return wrong("the method \"newClass\" has one parameter".into()) };
     let size = h.size_in("newClass", size)?;
     // "a COMP-X data item can't be more than eight bytes long, so the "maximumSize" method
-    // in the COBOLCOMPX class returns eight" (18.3.1); that of COBOLComp5, no page tells.
-    let too_large = match template.intrinsic {
-        Intrinsic::PicX => false,
-        Intrinsic::Comp5 | Intrinsic::CompX => size > 8,
-    };
-    if size == 0 || too_large {
+    // in the COBOLCOMPX class returns eight" (18.3.1); maxsize of comp5.cbl is 8 as well, and
+    // "newClass" raises an exception for more (intrnsic.cbl).
+    if size == 0 || (is_number && size > 8) {
         return wrong(format!("not supported: \"newClass\" of {class} for data of {size} bytes, as it stores data of 1 to 8 bytes, or of a size which the class library reference does not tell"));
     }
     let clone = Library::Intrinsic(Template { intrinsic: template.intrinsic, size });
@@ -2854,12 +2901,7 @@ pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], n
 /// INVOKE...AS"; it "uses the data item as an instance of the cloned class" (opfwin, Chapter 16 of
 /// "OO Programming with Object COBOL" of Server Express 4.0 SP2). `arguments` are the item, the
 /// class and those of the message. The item has the size of the template: of another size, the
-/// manual does not tell which bytes the instance has. Executed: "size" and "sizeInBytes", "Return
-/// the length of this intrinsic" (clintr0l, clintr0n); "setValue", of which "the number of bytes
-/// read from avalue is equal to the current size of the Intrinsic" (clintr0k); "isComp5" and
-/// "isCompX", "Return 1 indicating this is a COBOLComp-5 object" (clcmp50a, clcmpx09); "display",
-/// "Display the value of this CobolPICX" (clpicx0f), without ending the line as "display" of the
-/// class library.
+/// manual does not tell which bytes the instance has. See [`to_intrinsic_data`].
 pub fn to_data<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let [item, class, arguments @ ..] = arguments else { unreachable!("INVOKE ... AS has the item and the class") };
     let not_class = || wrong(format!("INVOKE ... AS takes an intrinsic class or a clone of one, but {} is not one", h.name_of(class)));
@@ -2877,6 +2919,67 @@ pub fn to_data<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(
             bytes.len()
         ));
     }
+    to_intrinsic_data(h, t, &bytes, item, arguments, name)
+}
+
+/// [MF] The number which data of COBOLComp5 or cobolcompx hold, "a COBOL pic x(n) comp-5" or
+/// "comp-x" (clcmp500, clcmpx00), and so without a sign: in the order of the bytes of the machine,
+/// or big-endian.
+pub fn number_in(intrinsic: Intrinsic, bytes: &[u8], is_little: bool) -> u128 {
+    let mut ordered = bytes.to_vec();
+    if intrinsic == Intrinsic::Comp5 && is_little {
+        ordered.reverse();
+    }
+    ordered.iter().fold(0u128, |n, &b| n << 8 | b as u128)
+}
+
+/// [MF] How cobolpicx compares its data with other characters: as COBOL compares them, the
+/// shorter one with spaces after it, in the order of the bytes ("if instancedata(1: sReq) <
+/// comparevalue", picx.cbl of Personal COBOL for Windows 1.1, 1996, where the pages tell only
+/// "less than").
+pub fn compare_characters(a: &[u8], b: &[u8]) -> std::cmp::Ordering {
+    let at = |s: &[u8], i: usize| s.get(i).copied().unwrap_or(b' ');
+    (0..a.len().max(b.len())).map(|i| (at(a, i), at(b, i))).find(|(x, y)| x != y).map_or(std::cmp::Ordering::Equal, |(x, y)| x.cmp(&y))
+}
+
+/// [MF] The digits of a number of COBOLComp5 or cobolcompx "with no leading zeroes" (clcmp501,
+/// clcmpx01): moved to a PIC 9(18), which keeps the last 18 digits, and from the first digit which
+/// is not zero, or the last (comp5.cbl and compx.cbl of Personal COBOL for Windows 1.1).
+pub fn digits_of(number: u128) -> Vec<u8> {
+    let digits = format!("{:018}", number % 1_000_000_000_000_000_000);
+    let first = digits.bytes().position(|d| d != b'0').unwrap_or(17);
+    digits.as_bytes()[first..].to_vec()
+}
+
+/// [MF] The hash of data of an intrinsic class (clcmp509, clcmpx08, clpicx0i, which do not tell
+/// it): by comp5.cbl, compx.cbl and picx.cbl of Personal COBOL for Windows 1.1, the number of
+/// COBOLComp5 or cobolcompx moved to a PIC S9(9) COMP-5; for cobolpicx, from its last character
+/// which is not a space back to the first, 47 times what it has so far and the character; either
+/// way without its sign. `None` where a number has more than nine digits, which that item does not
+/// hold: the move keeps what the directives the library was compiled with say, and the COMPUTE
+/// has a size error, after which the standard leaves the value undefined.
+pub fn hash_of(t: Template, bytes: &[u8], is_little: bool) -> Option<i32> {
+    const MOST: u128 = 999_999_999;
+    let value = match t.intrinsic {
+        Intrinsic::Comp5 | Intrinsic::CompX => Some(number_in(t.intrinsic, bytes, is_little)).filter(|&n| n <= MOST)?,
+        Intrinsic::PicX => {
+            let end = bytes.iter().rposition(|&b| b != b' ').map_or(0, |i| i + 1);
+            bytes[..end].iter().rev().try_fold(0u128, |n, &b| Some(n * 47 + b as u128).filter(|&n| n <= MOST))?
+        }
+    };
+    Some(value as i32)
+}
+
+/// [MF] A message to intrinsic data as an instance of an intrinsic class of template `t`, whose
+/// bytes `bytes` are those of `item` (see [`to_data`]). The methods of the intrinsic classes and of
+/// Base which the pages of Server Express 4.0 SP2 list for instances (clintrzz, clcmp5zz,
+/// clcmpxzz, clpicxzz), as they and the source of the class library of Personal COBOL for Windows
+/// 1.1 (1996), intrnsic.cbl, comp5.cbl, compx.cbl and picx.cbl, tell them where the pages are
+/// silent. That source runs them with "self" null, "if this method was invoked with an INVOKE
+/// AS", and then gives back data where it would give back an object (clpicx02). A run in a DBCS
+/// environment, where picx.cbl does otherwise, is not supported in any case.
+pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], item: &H::Arg, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let class = t.intrinsic.name();
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let no_arguments = |m: &str| match arguments.is_empty() {
         true => Ok(()),
@@ -2886,17 +2989,84 @@ pub fn to_data<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(
         Some(Given { name: to, .. }) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
         None => Ok(()),
     };
+    let is_little = h.is_little_endian();
+    let is_picx = t.intrinsic == Intrinsic::PicX;
+    // The data which the "...byLengthValue" methods compare with: "comparelength" bytes of
+    // "comparevalue", of 1 to 8 bytes for numbers ("occurs 0 to maxsize", maxsize 8, of comp5.cbl
+    // and compx.cbl, whose moves need at least one), and at least 1 for characters ("occurs 1 to
+    // maxnumberbytes").
+    let other = |h: &H, m: &str| -> Result<Vec<u8>, H::Error> {
+        let [length, value] = arguments else { return wrong(format!("the method {m:?} has two parameters")) };
+        let n = h.size_in(m, length)?;
+        let given = h.bytes_of(value)?;
+        if given.len() < n {
+            return wrong(format!("{m:?} reads {n} bytes of {}, which has {}, so it would read past its end", h.name_of(value), given.len()));
+        }
+        if n == 0 || (!is_picx && n > 8) {
+            return wrong(format!("not supported: {m:?} of {class} with the length {n}, as the data it compares with has 1 to {} bytes", if is_picx { "any number of" } else { "8" }));
+        }
+        Ok(given[..n].to_vec())
+    };
+    let order = |o: &[u8]| match is_picx {
+        true => compare_characters(bytes, o),
+        false => number_in(t.intrinsic, bytes, is_little).cmp(&number_in(t.intrinsic, o, is_little)),
+    };
+    // The truth values of COBOLComp5 are PIC 99 COMP-5, those of cobolcompx and cobolpicx PIC 99
+    // COMP-X (clcmp508, clcmpx07, clpicx0h), each one byte, as its source has PIC X COMP-5 or COMP-X.
+    let truth = if t.intrinsic == Intrinsic::Comp5 { "PIC 99 COMP-5" } else { "PIC 99 COMP-X" };
+    use std::cmp::Ordering::{Equal, Greater, Less};
+    let compared = [
+        ("lessThanbyLengthValue", &[Less][..]),
+        ("greaterThanbyLengthValue", &[Greater]),
+        ("equalbyLengthValue", &[Equal]),
+        ("lessThanOrEqualByLengthValue", &[Less, Equal]),
+        ("greaterThanOrEqualByLengthValue", &[Greater, Equal]),
+    ];
     if is("size") || is("sizeInBytes") {
+        // "Return the length of this intrinsic" (clintr0l, clintr0n).
         no_arguments(name)?;
         h.give_integer(name, t.size as i32)
+    } else if let Some((m, wanted)) = compared.iter().find(|(m, _)| is(m)) {
+        // clintr0f, clintr0g, clcmp508, clcmp50b, clcmpx07, clcmpx0a, clpicx0h, clpicx0k, clpicx0l;
+        // "equalbyLengthValue" only by the source, as the pages of the subclasses leave it out; "or
+        // equal" by "lessThan..." and then "Equal..." (intrnsic.cbl).
+        let o = other(h, m)?;
+        h.give_boolean(m, wanted.contains(&order(&o)), truth)
+    } else if is("equalsIgnoreCasebyLengthValue") && is_picx {
+        // "the comparison ignores the case of the characters" (clpicx0m): picx.cbl makes data of
+        // the length from the value and gives false if the lengths differ; else it compares them in
+        // upper case.
+        let o = other(h, "equalsIgnoreCasebyLengthValue")?;
+        let up = |s: &[u8]| folded(s, true, "equalsIgnoreCasebyLengthValue", class);
+        let same = o.len() == bytes.len() && up(bytes)? == up(&o)?;
+        h.give_boolean("equalsIgnoreCasebyLengthValue", same, truth)
     } else if (is("isComp5") && t.intrinsic == Intrinsic::Comp5) || (is("isCompX") && t.intrinsic == Intrinsic::CompX) {
+        // "Return 1 indicating this is a COBOLComp-5 object" (clcmp50a, clcmpx09).
         no_arguments(name)?;
         h.give_boolean(name, true, "PIC 99 COMP-5")
-    } else if is("display") && t.intrinsic == Intrinsic::PicX {
-        no_arguments("display")?;
-        nothing_back(h, "display")?;
-        h.write_out(&bytes)
+    } else if is("isComp5") || is("isCompX") {
+        // Those of Base: "Return 0 inidcating this is not a COBOL Comp-5 object" (clbase12, clbase13).
+        no_arguments(name)?;
+        h.give_boolean(name, false, "PIC 99 COMP-5")
+    } else if is("isIndexed") || is("isComponent") {
+        // "Return true is this object is an indexed instance", "a component" (clintr0b, clintr0a):
+        // 1 and 0 in intrnsic.cbl.
+        no_arguments(name)?;
+        h.give_boolean(name, is("isIndexed"), "PIC 99 COMP-5")
+    } else if is("containsCharacters") && is_picx {
+        // "Return true if this type of collection contains characters" (clpicx0c): true in picx.cbl.
+        no_arguments(name)?;
+        h.give_boolean(name, true, "PIC 99 COMP-5")
+    } else if is("getValue") {
+        // "Return the value of this Intrinsic" in a PIC 9(9) COMP-5 (clintr06); intrnsic.cbl gives
+        // back the bytes of the data, as many as it has: the two agree for four.
+        no_arguments("getValue")?;
+        if t.size != 4 {
+            return wrong(format!("not supported: \"getValue\" of data of {} bytes, as its page gives back PIC 9(9) COMP-5, four bytes, and the source of 1996 the bytes of the data", t.size));
+        }
+        h.give_bytes("getValue", bytes)
     } else if is("setValue") {
+        // "the number of bytes read from avalue is equal to the current size of the Intrinsic" (clintr0k).
         let [value] = arguments else { return wrong("the method \"setValue\" has one parameter".into()) };
         nothing_back(h, "setValue")?;
         let from = h.bytes_of(value)?;
@@ -2904,8 +3074,80 @@ pub fn to_data<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(
             return wrong(format!("\"setValue\" reads {} bytes, the size of the intrinsic, but {} has {}, so it would read past its end", t.size, h.name_of(value), from.len()));
         }
         h.put_argument(item, &from[..t.size])
+    } else if is("hash") {
+        no_arguments("hash")?;
+        match hash_of(t, bytes, is_little) {
+            Some(value) => h.give_integer("hash", value),
+            None => wrong(format!("not supported: \"hash\" of {class} data whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then")),
+        }
+    } else if is("display") && is_picx {
+        // "Display the value of this CobolPICX" (clpicx0f), without ending the line, as "display"
+        // of the class library does.
+        no_arguments("display")?;
+        nothing_back(h, "display")?;
+        h.write_out(bytes)
+    } else if (is("at") || is("atPut")) && is_picx {
+        // "the contents of the receiver at the index position anIndex", "Replace" them (clpicx06,
+        // clpicx07): one character, of an index from 1 to the size, else exception 3 (picx.cbl).
+        let m = if is("at") { "at" } else { "atPut" };
+        let (index, value) = match (m, arguments) {
+            ("at", [index]) => (index, None),
+            ("atPut", [index, value]) => (index, Some(value)),
+            _ => return wrong(format!("the method {m:?} has {} parameter{}", if m == "at" { "one" } else { "two" }, if m == "at" { "" } else { "s" })),
+        };
+        let i = h.index_in(m, index)?;
+        let i = match usize::try_from(i) {
+            Ok(i) if (1..=bytes.len()).contains(&i) => i - 1,
+            _ => return raised(format!("{} is {i}, which is outside the bounds of the {class} data, 1 to {}, for {m:?}", h.name_of(index), bytes.len())),
+        };
+        match value {
+            None => {
+                if let Some(Given { name: to, size, .. }) = h.returning().filter(|g| g.size != 1) {
+                    return wrong(format!("not supported: \"at\" into {to}, which has {size} bytes, as the method gives back PIC X"));
+                }
+                h.give_bytes("at", &bytes[i..=i])
+            }
+            Some(value) => {
+                nothing_back(h, "atPut")?;
+                let character = h.bytes_of(value)?;
+                let [c] = character[..] else { return wrong(format!("the method \"atPut\" takes a character in PIC X, but {} has {} bytes", h.name_of(value), character.len())) };
+                let mut changed = bytes.to_vec();
+                changed[i] = c;
+                h.put_argument(item, &changed)
+            }
+        }
+    } else if (is("asUppercase") || is("asLowercase") || is("asPicX") || is("trimBlanks")) && is_picx {
+        // With INVOKE ... AS "a static will be returned" (clpicx02, clpicx05, clpicx0o, clpicx03):
+        // in picx.cbl as many bytes as the data has, folded by CBL_TOUPPER or CBL_TOLOWER, as they
+        // are, or for "trimBlanks" those "stripped of all leading and trailing spaces" moved there,
+        // with spaces after them. Data of spaces only, it would take a part of no length of.
+        no_arguments(name)?;
+        let made = if is("asPicX") {
+            bytes.to_vec()
+        } else if is("trimBlanks") {
+            let Some(first) = bytes.iter().position(|&b| b != b' ') else {
+                return wrong(format!("not supported: \"trimBlanks\" of {class} data of spaces only, of which the source of the class library would take a part of no length"));
+            };
+            let last = bytes.iter().rposition(|&b| b != b' ').expect("there is one");
+            let mut made = bytes[first..=last].to_vec();
+            made.resize(bytes.len(), b' ');
+            made
+        } else {
+            folded(bytes, is("asUppercase"), name, class)?
+        };
+        h.give_bytes(name, &made)
+    } else if is("asCharacterArray") || (is("description") && !is_picx) {
+        // "Return an instance of a character array which has the same value as this cobolpicx"
+        // (clpicx01); the digits of a number "with no leading zeroes" (clcmp501, clcmpx01); and of
+        // a number "the value as the description", which intrnsic.cbl gives by "asCharacterArray"
+        // (clintr02). That of cobolpicx is the "description" of that CharacterArray (picx.cbl),
+        // which no page tells.
+        no_arguments(name)?;
+        let characters = if is_picx { bytes.to_vec() } else { digits_of(number_in(t.intrinsic, bytes, is_little)) };
+        let made = h.new_library(Library::Characters(characters, Text::CharacterArray), false);
+        h.give_object(name, Some(made))
     } else {
-        wrong(format!("not supported: the method {name:?} of intrinsic data, which INVOKE ... AS sends a message to, of {}", t.intrinsic.name()))
+        wrong(format!("not supported: the method {name:?} of intrinsic data, which INVOKE ... AS sends a message to, of {class}"))
     }
 }
 

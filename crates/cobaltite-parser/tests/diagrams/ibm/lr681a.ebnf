@@ -1,0 +1,7 @@
+id: lr681a
+page: 681 YEAR-TO-YYYY
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION YEAR-TO-YYYY "(" argument-1 [ argument-2 ] ")"
