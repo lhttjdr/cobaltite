@@ -373,6 +373,10 @@ pub trait Objects {
     fn library(&self, object: usize) -> Option<&Library>;
     /// "finalize" destroyed it.
     fn is_gone(&self, object: usize) -> bool;
+    /// Whether it is a class object.
+    fn is_class(&self, object: usize) -> bool;
+    /// How many objects there are, which are numbered from 0.
+    fn count(&self) -> usize;
     /// The name of the class of an object written in COBOL if it or a class it inherits from
     /// has a method of this name of its own.
     fn own_method(&self, object: usize, name: &str) -> Result<Option<String>, Self::Error>;
@@ -414,15 +418,8 @@ pub trait Objects {
     }
 }
 
-/// What a method of the class library does besides reading: it gives back what is after
-/// RETURNING, makes objects and changes them, and writes.
-pub trait Host: Objects {
-    /// What is after RETURNING, if INVOKE has RETURNING.
-    fn returning(&self) -> Option<Given>;
-    /// Puts bytes at the start of the data item after RETURNING, which has room for them.
-    fn put_returning(&mut self, bytes: &[u8]) -> Result<(), Self::Error>;
-    /// Puts the null address into the POINTER after RETURNING.
-    fn put_null_address(&mut self) -> Result<(), Self::Error>;
+/// What the methods of the class library make and change of the objects.
+pub trait Make: Objects {
     fn set_library(&mut self, object: usize, library: Library);
     /// "finalize" of Base destroys it.
     fn finalize(&mut self, object: usize);
@@ -431,6 +428,17 @@ pub trait Host: Objects {
     /// An element which a method made to look for in a collection, and which is the last object
     /// made, is no longer needed.
     fn forget(&mut self, object: usize);
+}
+
+/// What a method of the class library does besides reading and changing objects: it gives back
+/// what is after RETURNING, and writes.
+pub trait Host: Make {
+    /// What is after RETURNING, if INVOKE has RETURNING.
+    fn returning(&self) -> Option<Given>;
+    /// Puts bytes at the start of the data item after RETURNING, which has room for them.
+    fn put_returning(&mut self, bytes: &[u8]) -> Result<(), Self::Error>;
+    /// Puts the null address into the POINTER after RETURNING.
+    fn put_null_address(&mut self) -> Result<(), Self::Error>;
     /// What "display" writes: on the console, where DISPLAY writes, without ending the line.
     fn write_out(&mut self, characters: &[u8]) -> Result<(), Self::Error>;
 
@@ -598,6 +606,24 @@ pub enum Left {
     Sorted,
     /// A message to a Callback or entryCallback.
     Callback,
+}
+
+/// [MF] The class object of a class of the class library: CharacterArray, ByteArray, Dictionary,
+/// IdentityDictionary, Association, Bag, Array, OrderedCollection, ValueSet, IdentitySet and the
+/// others of [`library_class`], made when it is first needed.
+pub fn class_object<H: Make>(h: &mut H, class: &str) -> Result<usize, H::Error> {
+    let Some(library) = library_class(class) else {
+        return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only {LIBRARY_CLASSES} are"));
+    };
+    let is_it = |o: usize| match (h.library(o), &library) {
+        (Some(Library::Class(c)), Library::Class(d)) => c == d,
+        (Some(Library::Intrinsic(s)), Library::Intrinsic(t)) => s == t && h.is_class(o),
+        _ => false,
+    };
+    match (0..h.count()).find(|&o| is_it(o)) {
+        Some(o) => Ok(o),
+        None => Ok(h.new_library(library, true)),
+    }
 }
 
 /// [MF] A message to a class of the class library, by its name or its class object.

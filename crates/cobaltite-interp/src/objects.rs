@@ -908,19 +908,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn set_class(&mut self, to: &Place, class: &str) -> Result1<()> {
         let object = match self.class(class) {
             Some(c) => self.class_object(c)?,
-            None => {
-                let Some(library) = library_class(class) else {
-                    return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only {LIBRARY_CLASSES} are"));
-                };
-                let is_it = |o: &Instance| matches!((&o.library, &library), (Some(Library::Class(c)), Library::Class(d)) if c == d) || matches!((&o.library, &library), (Some(Library::Intrinsic(s)), Library::Intrinsic(t)) if s == t && o.is_class);
-                match self.objects.iter().position(is_it) {
-                    Some(o) => o,
-                    None => {
-                        self.objects.push(Instance { class: None, data: Vec::new(), is_class: true, is_gone: false, library: Some(library) });
-                        self.objects.len() - 1
-                    }
-                }
-            }
+            None => class_object(self, class)?,
         };
         let range = self.range(to)?;
         self.put_object(range, Some(object));
@@ -1453,6 +1441,14 @@ impl<'a> Objects for Machine<'a> {
         self.objects[object].is_gone
     }
 
+    fn is_class(&self, object: usize) -> bool {
+        self.objects[object].is_class
+    }
+
+    fn count(&self) -> usize {
+        self.objects.len()
+    }
+
     fn own_method(&self, object: usize, name: &str) -> Result1<Option<String>> {
         let Some(class) = self.objects[object].class else { return Ok(None) };
         let classes = self.hierarchy(class)?;
@@ -1501,12 +1497,59 @@ impl Objects for Call<'_, '_, '_> {
         Objects::is_gone(&*self.m, object)
     }
 
+    fn is_class(&self, object: usize) -> bool {
+        Objects::is_class(&*self.m, object)
+    }
+
+    fn count(&self) -> usize {
+        Objects::count(&*self.m)
+    }
+
     fn own_method(&self, object: usize, name: &str) -> Result1<Option<String>> {
         Objects::own_method(&*self.m, object, name)
     }
 
     fn error_text(error: Problem) -> String {
         <Machine as Objects>::error_text(error)
+    }
+}
+
+impl Make for Machine<'_> {
+    fn set_library(&mut self, object: usize, library: Library) {
+        self.objects[object].library = Some(library);
+    }
+
+    fn finalize(&mut self, object: usize) {
+        self.objects[object].is_gone = true;
+    }
+
+    fn new_library(&mut self, library: Library, is_class: bool) -> usize {
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class, is_gone: false, library: Some(library) });
+        self.objects.len() - 1
+    }
+
+    fn forget(&mut self, element: usize) {
+        if element + 1 == self.objects.len() && matches!(self.objects[element].library, Some(Library::Value(..))) {
+            self.objects.pop();
+        }
+    }
+}
+
+impl Make for Call<'_, '_, '_> {
+    fn set_library(&mut self, object: usize, library: Library) {
+        Make::set_library(&mut *self.m, object, library)
+    }
+
+    fn finalize(&mut self, object: usize) {
+        Make::finalize(&mut *self.m, object)
+    }
+
+    fn new_library(&mut self, library: Library, is_class: bool) -> usize {
+        Make::new_library(&mut *self.m, library, is_class)
+    }
+
+    fn forget(&mut self, element: usize) {
+        Make::forget(&mut *self.m, element)
     }
 }
 
@@ -1528,25 +1571,6 @@ impl Host for Call<'_, '_, '_> {
     fn put_null_address(&mut self) -> Result1<()> {
         let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
         self.m.put_address(to, 0)
-    }
-
-    fn set_library(&mut self, object: usize, library: Library) {
-        self.m.objects[object].library = Some(library);
-    }
-
-    fn finalize(&mut self, object: usize) {
-        self.m.objects[object].is_gone = true;
-    }
-
-    fn new_library(&mut self, library: Library, is_class: bool) -> usize {
-        self.m.objects.push(Instance { class: None, data: Vec::new(), is_class, is_gone: false, library: Some(library) });
-        self.m.objects.len() - 1
-    }
-
-    fn forget(&mut self, element: usize) {
-        if element + 1 == self.m.objects.len() && matches!(self.m.objects[element].library, Some(Library::Value(..))) {
-            self.m.objects.pop();
-        }
     }
 
     fn write_out(&mut self, characters: &[u8]) -> Result1<()> {
