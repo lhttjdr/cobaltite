@@ -297,3 +297,390 @@ impl Text {
         }
     }
 }
+
+/// What fails in a method of the class library: a text, or what the interpreter or the compiled
+/// program fails with of its own, as an error of output.
+pub fn wrong<T, E: From<String>>(text: String) -> Result<T, E> {
+    Err(E::from(text))
+}
+
+/// [MF] What a collection raises, which ends the run, as no exception handler is registered
+/// (20.2.6).
+pub fn raised<T, E: From<String>>(text: String) -> Result<T, E> {
+    wrong(format!("{text}, so it raises an exception, which ends the run as no exception handler is registered"))
+}
+
+/// What the methods of the class library read of the objects and of the arguments of INVOKE,
+/// which the interpreter and compiled programs keep each in their own way.
+pub trait Objects {
+    /// An argument of INVOKE.
+    type Arg;
+    type Error: From<String>;
+    /// The name of the data item of an argument, for messages.
+    fn name_of(&self, argument: &Self::Arg) -> String;
+    fn is_object(&self, argument: &Self::Arg) -> bool;
+    /// The bytes of the data item of an argument.
+    fn bytes_of(&self, argument: &Self::Arg) -> Result<Vec<u8>, Self::Error>;
+    /// The object which an argument which is an object reference refers to, or null.
+    fn object_in(&self, argument: &Self::Arg) -> Result<Option<usize>, Self::Error>;
+    /// A size of the class library, PIC S9(9) COMP-5, as the argument has it.
+    fn size_in(&self, method: &str, argument: &Self::Arg) -> Result<usize, Self::Error>;
+    /// An index of the class library, PIC S9(9) COMP-5, as the argument has it.
+    fn index_in(&self, method: &str, argument: &Self::Arg) -> Result<i128, Self::Error>;
+    /// What an object of the class library which is not written in COBOL holds.
+    fn library(&self, object: usize) -> Option<&Library>;
+    /// "finalize" destroyed it.
+    fn is_gone(&self, object: usize) -> bool;
+}
+
+/// What a method of the class library does besides reading: it gives back what is after
+/// RETURNING, makes objects and changes them, and writes.
+pub trait Host: Objects {
+    /// The name of the data item after RETURNING and its size, if INVOKE has RETURNING.
+    fn returning(&self) -> Option<(String, usize)>;
+    fn give_boolean(&mut self, method: &str, value: bool, picture: &str) -> Result<(), Self::Error>;
+    fn give_integer(&mut self, method: &str, value: i32) -> Result<(), Self::Error>;
+    /// Characters at the start of the data item after RETURNING.
+    fn give_bytes(&mut self, method: &str, bytes: &[u8]) -> Result<(), Self::Error>;
+    fn give_object(&mut self, method: &str, object: Option<usize>) -> Result<(), Self::Error>;
+    fn set_library(&mut self, object: usize, library: Library);
+    /// "finalize" of Base destroys it.
+    fn finalize(&mut self, object: usize);
+    fn new_library(&mut self, library: Library) -> usize;
+    /// What "display" writes: on the console, where DISPLAY writes, without ending the line.
+    fn write_out(&mut self, characters: &[u8]) -> Result<(), Self::Error>;
+}
+
+/// [MF] A message to the class CharacterArray or ByteArray: only those which make one with
+/// characters which the program gives are executed; "new" and "withLength" make one whose
+/// "contents are undefined" (clchar14, clchar1e, clbyar1d, and clbyar13 of the copy of
+/// Server Express 4.0 SP2, which has the pages of ByteArray which those of 2.0 and 1.0 lack).
+pub fn to_texts<H: Host>(h: &mut H, text: Text, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let characters = if is("withValue") {
+        // "Returns an instance of CharacterArray with the value of null-terminated string
+        // lnkString" (clchar1g; clbyar1f of Server Express 4.0 SP2 says the same of ByteArray).
+        let [value] = arguments else { return wrong("the method \"withValue\" has one parameter".into()) };
+        let bytes = h.bytes_of(value)?;
+        let Some(end) = bytes.iter().position(|&b| b == 0) else {
+            return wrong(format!("the method \"withValue\" takes a string which ends with a null, but {} has none", h.name_of(value)));
+        };
+        bytes[..end].to_vec()
+    } else if is("withSpaceOrNullTerminator") {
+        // "with the value of null or space-terminated string lnkString" (clchar1i; clbyar1h of
+        // Server Express 4.0 SP2).
+        let [value] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        let bytes = h.bytes_of(value)?;
+        let Some(end) = bytes.iter().position(|&b| b == 0 || b == b' ') else {
+            return wrong(format!("the method {name:?} takes a string which ends with a null or a space, but {} has none", h.name_of(value)));
+        };
+        bytes[..end].to_vec()
+    } else if is("withLengthValue") || is("withByteLengthValue") {
+        // "Returns a new CharacterArray instance of length lnkSize and value lnkValue.
+        // Although lnkValue here is specified as PIC X, you can pass in a string of any
+        // length. Specify lnkSize in bytes" (clchar1f), which the pages of
+        // "withByteLengthValue" say too (clchar1h, clbyar1e, clbyar1g).
+        let [size, value] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
+        let size = h.size_in(name, size)?;
+        let bytes = h.bytes_of(value)?;
+        if size > bytes.len() {
+            return wrong(format!("not supported: {name:?} with {size} bytes of {}, which has {}: what is after it is not read", h.name_of(value), bytes.len()));
+        }
+        bytes[..size].to_vec()
+    } else if is("fromBuffer") {
+        // "The length of the data is calculated by searching backwards from the end of the
+        // buffer and finding the last non-space and non-null character. Specify the buffer
+        // size in bytes in lnkSize" (clchar0n; clbyar0m of Server Express 4.0 SP2).
+        let [size, value] = arguments else { return wrong("the method \"fromBuffer\" has two parameters".into()) };
+        let size = h.size_in("fromBuffer", size)?;
+        let bytes = h.bytes_of(value)?;
+        if size > bytes.len() {
+            return wrong(format!("not supported: \"fromBuffer\" with {size} bytes of {}, which has {}: what is after it is not read", h.name_of(value), bytes.len()));
+        }
+        let end = bytes[..size].iter().rposition(|&b| b != b' ' && b != 0).map_or(0, |i| i + 1);
+        bytes[..end].to_vec()
+    } else if is("withAll") {
+        // "Returns a new instance with the same size and value as CharacterArray instance
+        // lnkObject" (clchar1d; clbyar1c of Server Express 1.0).
+        let [other] = arguments else { return wrong("the method \"withAll\" has one parameter".into()) };
+        string_of(h, "withAll", text, other)?
+    } else if is("ofReferences") {
+        // "Raises an exception as "ofReferences" is not a valid message for CharacterArray"
+        // (clchar15, clbyar14).
+        return raised(format!("\"ofReferences\" is not a valid message for {}", text.name()));
+    } else if is("withSpaceTerminator") {
+        return wrong(format!(
+            "not supported: \"withSpaceTerminator\" of {}, whose name tells of a space at the end, but whose page tells of a null-terminated string (clchar1j, clbyar1i)",
+            text.name()
+        ));
+    } else {
+        return wrong(format!("not supported: the method {name:?} of the class {} of the class library", text.name()));
+    };
+    let made = h.new_library(Library::Characters(characters, text));
+    h.give_object(name, Some(made))
+}
+
+/// [MF] The characters of the CharacterArray or ByteArray which an argument refers to, of the
+/// same class as the one which gets the message: what a method does with one of the other,
+/// the pages do not tell, but of COBOLPicX for "concat" (clchar0f, clbyar0e), which is not
+/// executed.
+pub fn string_of<O: Objects + ?Sized>(h: &O, method: &str, text: Text, argument: &O::Arg) -> Result<Vec<u8>, O::Error> {
+    if !h.is_object(argument) {
+        return wrong(format!("the method {method:?} takes {}, but {} is not an object reference", text.a(), h.name_of(argument)));
+    }
+    match h.object_in(argument)?.filter(|&o| !h.is_gone(o)).and_then(|o| h.library(o)) {
+        Some(Library::Characters(c, t)) if *t == text => Ok(c.clone()),
+        _ => wrong(format!("not supported: {method:?} with {}, which does not refer to {}", h.name_of(argument), text.a())),
+    }
+}
+
+/// [MF] A message to a CharacterArray or ByteArray. Of its methods and those it inherits
+/// (clchar00, clbyar00), only these are executed. Comparing by order ("compareTo",
+/// "greaterThan", "lessThan" and the others) is not, as no page tells how it orders
+/// characters, nor are "hash" and "description", whose values no page tells.
+pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let Some(Library::Characters(characters, text)) = h.library(object).cloned() else { unreachable!("it is a CharacterArray or ByteArray") };
+    let which = text.a();
+    let returning = h.returning();
+    let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    } };
+    let nothing_back = |m: &str| -> Result<(), H::Error> { match &returning {
+        Some((to, _)) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    } };
+    let one = |m: &str| -> Result<&H::Arg, H::Error> { match arguments {
+        [a] => Ok(a),
+        _ => wrong(format!("the method {m:?} has one parameter")),
+    } };
+    // An index from 1 to the size, or else the exception of "atPut" (clchar0b, clbyar0b) or
+    // of "at" (clarry01).
+    let at = |h: &H, m: &str, a: &H::Arg| -> Result<usize, H::Error> {
+        let i = h.index_in(m, a)?;
+        match usize::try_from(i) {
+            Ok(i) if (1..=characters.len()).contains(&i) => Ok(i - 1),
+            _ => raised(format!("{} is {i}, which is outside the bounds of {which}, 1 to {}, for {m:?}", h.name_of(a), characters.len())),
+        }
+    };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    // A new one of the same class with these characters.
+    let mut made: Option<Vec<u8>> = None;
+    if is("display") {
+        // "Display the value of this instance" (clchar0k, clbyar0j).
+        no_arguments("display")?;
+        nothing_back("display")?;
+        h.write_out(&characters)?;
+    } else if is("equal") || is("equalsIgnoreCase") {
+        // "Returns true (1) if anotherstring is equal to this instance else returns false
+        // (0)" (clchar0l, clbyar0k); "ignoring case of characters" (clchar0m, clbyar0l). For
+        // strings of other lengths see `same_characters`.
+        let other = one(name)?;
+        let others = string_of(h, name, text, other)?;
+        let is_equal = if is("equal") {
+            same_characters(name, &characters, &others)?
+        } else {
+            let x = folded(&characters, false, name, &which)?;
+            let y = folded(&others, false, name, &which)?;
+            same_characters(name, &x, &y)?
+        };
+        h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
+    } else if is("getValue") {
+        // "Returns the value of this instance into buffer lnkString", which has to be "long
+        // enough to hold the value of this instance" (clchar0p, clbyar0o).
+        no_arguments("getValue")?;
+        h.give_bytes("getValue", &characters)?;
+    } else if is("getValueZ") || is("asParameter") {
+        // "Returns the value of this string as a null-terminated string", with "one extra
+        // byte for the null byte" (clchar0r, clchar07, clbyar0q, clbyar07).
+        no_arguments(name)?;
+        let mut z = characters.clone();
+        z.push(0);
+        h.give_bytes(name, &z)?;
+    } else if is("getValueWithSize") {
+        // "Returns the first lnksize bytes of this instance into buffer lnkString"
+        // (clchar0q, clbyar0p).
+        let size = one(name)?;
+        let size = h.size_in(name, size)?;
+        if size > characters.len() {
+            return wrong(format!("not supported: \"getValueWithSize\" of {size} bytes of {which} of {}, as the class library reference does not tell what it gives after them", characters.len()));
+        }
+        h.give_bytes(name, &characters[..size])?;
+    } else if is("setValue") {
+        // "Set the value of this instance to lnkString. This method reads the same number
+        // of bytes from lnkstring as the current size of this CharacterArray instance"
+        // (clchar19, clbyar18).
+        let value = one("setValue")?;
+        let bytes = h.bytes_of(value)?;
+        if bytes.len() < characters.len() {
+            return wrong(format!("not supported: \"setValue\" reads {} characters from {}, which has {}: what is after it is not read", characters.len(), h.name_of(value), bytes.len()));
+        }
+        h.set_library(object, Library::Characters(bytes[..characters.len()].to_vec(), text));
+    } else if is("moveValue") || is("resetValue") {
+        // "Move the contents of lnkString to this instance. If lnkString is longer than this
+        // string, the contents are truncated. If it is shorter, then the remaining space in
+        // this instance is space filled" (clchar12, clbyar11); "Reset the contents of this
+        // instance so it has the same contents as lnkString. This method also resets the
+        // size of this instance" (clchar18, clbyar17).
+        let other = one(name)?;
+        nothing_back(name)?;
+        let mut others = string_of(h, name, text, other)?;
+        if is("moveValue") {
+            others.resize(characters.len(), b' ');
+        }
+        h.set_library(object, Library::Characters(others, text));
+    } else if is("atPut") {
+        // "Stores character aValue at position anIndex. Raises an exception if anindex is
+        // outside the bounds of this instance" (clchar0b, clbyar0b).
+        let [index, value] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
+        nothing_back("atPut")?;
+        let i = at(h, "atPut", index)?;
+        let bytes = h.bytes_of(value)?;
+        let [b] = bytes[..] else { return wrong(format!("the method \"atPut\" takes a character in PIC X, but {} has {} bytes", h.name_of(value), bytes.len())) };
+        let mut changed = characters.clone();
+        changed[i] = b;
+        h.set_library(object, Library::Characters(changed, text));
+    } else if is("at") {
+        // "Return the element at index position anIndex. Raise an exception if anIndex is
+        // outside the bounds of the array" (clarry01): a character.
+        let index = one("at")?;
+        let i = at(h, "at", index)?;
+        if let Some((to, size)) = &returning {
+            if *size != 1 {
+                return wrong(format!("not supported: \"at\" of {which} into {to}, which has {size} bytes, as the class library reference does not tell what it puts after the character"));
+            }
+        }
+        h.give_bytes("at", &characters[i..=i])?;
+    } else if is("sizeInBytes") || is("size") {
+        // "Returns the number of bytes required for this instance" (clchar1a, clbyar19);
+        // "Return the number of elements stored within this collection" (clseqn11).
+        no_arguments(name)?;
+        let size = i32::try_from(characters.len()).map_err(|_| format!("{which} is too long for {name:?}"))?;
+        h.give_integer(name, size)?;
+    } else if is("containsCharacters") {
+        // "Returns true if this type of collection contains characters" (clchar0h,
+        // clbyar0g).
+        no_arguments(name)?;
+        h.give_boolean(name, true, "PIC 99 COMP-5")?;
+    } else if is("asCOMP5") {
+        no_arguments(name)?;
+        let value = digits_value(&characters, &which)?;
+        h.give_integer(name, value)?;
+    } else if is("indexOfSubCollection") {
+        // "Search through this instance starting at position lnkStartCharIndexPosition,
+        // looking for the first occurrence of the contents of lnkSearch...", giving its
+        // index, or "If unsuccessful, zero" (clchar13, clbyar12).
+        let [search, start] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
+        let search = string_of(h, name, text, search)?;
+        let from = h.index_in(name, start)?;
+        let from = match usize::try_from(from) {
+            Ok(f) if (1..=characters.len()).contains(&f) && !search.is_empty() => f,
+            _ => return wrong(format!("not supported: {name:?} of {which} of {} characters from {from}, or of an empty string, as the class library reference does not tell what it does then", characters.len())),
+        };
+        let found = i32::try_from(index_of(&characters, &search, from)).map_err(|_| format!("{which} is too long for {name:?}"))?;
+        h.give_integer(name, found)?;
+    } else if is("asCharacterArray") && text == Text::CharacterArray || is("asByteArray") && text == Text::ByteArray {
+        // "Return a copy of this object as it is already a character array" (clchar01,
+        // clbyar01).
+        no_arguments(name)?;
+        made = Some(characters.clone());
+    } else if is("asLowercase") || is("asUppercase") {
+        no_arguments(name)?;
+        made = Some(folded(&characters, is("asUppercase"), name, &which)?);
+    } else if is("asInternalFilename") {
+        no_arguments(name)?;
+        made = Some(internal_filename(&characters, &which)?);
+    } else if is("trimBlanks") {
+        // "Returns a new instance stripped of all leading and trailing spaces" (clchar1c,
+        // clbyar1b).
+        no_arguments(name)?;
+        let start = characters.iter().position(|&b| b != b' ').unwrap_or(characters.len());
+        let end = characters.iter().rposition(|&b| b != b' ').map_or(start, |i| i + 1);
+        made = Some(characters[start..end].to_vec());
+    } else if is("reverse") {
+        // "Return a new collection which is of the same species as this sequenced
+        // collection, and with the same contents, but in reverse order" (clseqn0x).
+        no_arguments(name)?;
+        made = Some(characters.iter().rev().copied().collect());
+    } else if is("concat") {
+        // "Returns a new CharacterArray instance, with the value of CharacterArray or
+        // COBOLPicX instance lnkString concatenated to the value of this instance"
+        // (clchar0f, clbyar0e).
+        let other = one(name)?;
+        let others = string_of(h, name, text, other)?;
+        made = Some([&characters[..], &others[..]].concat());
+    } else if is("concatZ") {
+        // "with the null-terminated string in lnkString concatenated to the value of this
+        // instance" (clchar0g, clbyar0f).
+        let value = one(name)?;
+        let bytes = h.bytes_of(value)?;
+        let Some(end) = bytes.iter().position(|&b| b == 0) else {
+            return wrong(format!("the method \"concatZ\" takes a string which ends with a null, but {} has none", h.name_of(value)));
+        };
+        made = Some([&characters[..], &bytes[..end]].concat());
+    } else if is("copyFromTo") {
+        // "Return a new CharacterArray instance containing the same characters as this
+        // instance between indices lnkStartIndex and lnkEndIndex" (clchar0i, clbyar0h).
+        let [from, to] = arguments else { return wrong("the method \"copyFromTo\" has two parameters".into()) };
+        let (f, t) = (h.index_in(name, from)?, h.index_in(name, to)?);
+        let len = i128::try_from(characters.len()).unwrap_or(i128::MAX);
+        if !(1 <= f && f <= t && t <= len) {
+            return wrong(format!("not supported: \"copyFromTo\" of {which} of {len} characters from {f} to {t}, as the class library reference does not tell what it does then"));
+        }
+        made = Some(characters[f as usize - 1..t as usize].to_vec());
+    } else if is("asArrayOfSubStrings") || is("asSeparateLines") {
+        // "Returns an Array instance of CharacterArray instances" (clchar1b, clbyar1a);
+        // "Returns an OrderedCollection instance of CharacterArray instances" (clchar09,
+        // clbyar09).
+        no_arguments(name)?;
+        let parts = if is("asArrayOfSubStrings") { sub_strings(&characters) } else { lines(&characters, &which)? };
+        let elements: Vec<usize> = parts.into_iter().map(|p| h.new_library(Library::Characters(p, text))).collect();
+        let library = match is("asArrayOfSubStrings") {
+            true => Library::Array { elements: elements.into_iter().map(Some).collect(), values: None },
+            false => Library::Ordered { capacity: elements.len(), elements, values: None, sorted: None },
+        };
+        let collection = h.new_library(library);
+        h.give_object(name, Some(collection))?;
+    } else if is("growTo") {
+        // "Causes this instance to become larger or smaller according to the requiredSize
+        // parameter" (clchar0u, clbyar0t): what a larger one holds after its characters, the
+        // page does not tell, nor what it gives back.
+        let size = one(name)?;
+        if let Some((to, _)) = &returning {
+            return wrong(format!("not supported: \"growTo\" with {to} after RETURNING, as the class library reference does not tell what it gives back"));
+        }
+        let size = h.size_in(name, size)?;
+        if size > characters.len() {
+            return wrong(format!("not supported: \"growTo\" of {which} of {} characters to {size}, as the class library reference does not tell what it holds after them", characters.len()));
+        }
+        h.set_library(object, Library::Characters(characters[..size].to_vec(), text));
+    } else if is("finalize") {
+        // Of Base: "Destroys the object to which this message is sent. The result is always
+        // set to null" (clbase0u).
+        no_arguments("finalize")?;
+        h.finalize(object);
+        h.give_object("finalize", None)?;
+    } else if is("isClass") {
+        // Of Base (clbase10).
+        no_arguments("isClass")?;
+        h.give_boolean("isClass", false, "PIC 99 COMP-5")?;
+    } else {
+        return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
+    }
+    if let Some(characters) = made {
+        let new = h.new_library(Library::Characters(characters, text));
+        h.give_object(name, Some(new))?;
+    }
+    Ok(())
+}
+
+/// [MF] "equal" of CharacterArray: "Returns true (1) if anotherstring is equal to this
+/// instance" (clchar0l). Strings of other lengths are equal only if the longer one has
+/// spaces after the shorter one; whether they are then, the page does not tell.
+pub fn same_characters(method: &str, x: &[u8], y: &[u8]) -> Result<bool, String> {
+    let (short, long) = if x.len() <= y.len() { (x, y) } else { (y, x) };
+    if short.len() == long.len() || !long.starts_with(short) || long[short.len()..].iter().any(|&b| b != b' ') {
+        return Ok(x == y);
+    }
+    wrong(format!("not supported: {method:?} of CharacterArrays of {} and {} characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal", x.len(), y.len()))
+}

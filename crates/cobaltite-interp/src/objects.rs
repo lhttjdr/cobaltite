@@ -952,73 +952,10 @@ impl<'a> Machine<'a> {
 }
 
 impl<'a> Machine<'a> {
-    /// [MF] A message to the class CharacterArray or ByteArray: only those which make one with
-    /// characters which the program gives are executed; "new" and "withLength" make one whose
-    /// "contents are undefined" (clchar14, clchar1e, clbyar1d, and clbyar13 of the copy of
-    /// Server Express 4.0 SP2, which has the pages of ByteArray which those of 2.0 and 1.0 lack).
+    /// [MF] A message to the class CharacterArray or ByteArray, see `to_texts` of the class library
+    /// in cobaltite-runtime.
     fn to_texts(&mut self, text: Text, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let is = |m: &str| name.eq_ignore_ascii_case(m);
-        let characters = if is("withValue") {
-            // "Returns an instance of CharacterArray with the value of null-terminated string
-            // lnkString" (clchar1g; clbyar1f of Server Express 4.0 SP2 says the same of ByteArray).
-            let [value] = arguments else { return wrong("the method \"withValue\" has one parameter".into()) };
-            let bytes = self.item_bytes(&value.place)?;
-            let Some(end) = bytes.iter().position(|&b| b == 0) else {
-                return wrong(format!("the method \"withValue\" takes a string which ends with a null, but {} has none", value.place.name));
-            };
-            bytes[..end].to_vec()
-        } else if is("withSpaceOrNullTerminator") {
-            // "with the value of null or space-terminated string lnkString" (clchar1i; clbyar1h of
-            // Server Express 4.0 SP2).
-            let [value] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
-            let bytes = self.item_bytes(&value.place)?;
-            let Some(end) = bytes.iter().position(|&b| b == 0 || b == b' ') else {
-                return wrong(format!("the method {name:?} takes a string which ends with a null or a space, but {} has none", value.place.name));
-            };
-            bytes[..end].to_vec()
-        } else if is("withLengthValue") || is("withByteLengthValue") {
-            // "Returns a new CharacterArray instance of length lnkSize and value lnkValue.
-            // Although lnkValue here is specified as PIC X, you can pass in a string of any
-            // length. Specify lnkSize in bytes" (clchar1f), which the pages of
-            // "withByteLengthValue" say too (clchar1h, clbyar1e, clbyar1g).
-            let [size, value] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
-            let size = self.size_in(name, &size.place)?;
-            let bytes = self.item_bytes(&value.place)?;
-            if size > bytes.len() {
-                return wrong(format!("not supported: {name:?} with {size} bytes of {}, which has {}: what is after it is not read", value.place.name, bytes.len()));
-            }
-            bytes[..size].to_vec()
-        } else if is("fromBuffer") {
-            // "The length of the data is calculated by searching backwards from the end of the
-            // buffer and finding the last non-space and non-null character. Specify the buffer
-            // size in bytes in lnkSize" (clchar0n; clbyar0m of Server Express 4.0 SP2).
-            let [size, value] = arguments else { return wrong("the method \"fromBuffer\" has two parameters".into()) };
-            let size = self.size_in("fromBuffer", &size.place)?;
-            let bytes = self.item_bytes(&value.place)?;
-            if size > bytes.len() {
-                return wrong(format!("not supported: \"fromBuffer\" with {size} bytes of {}, which has {}: what is after it is not read", value.place.name, bytes.len()));
-            }
-            let end = bytes[..size].iter().rposition(|&b| b != b' ' && b != 0).map_or(0, |i| i + 1);
-            bytes[..end].to_vec()
-        } else if is("withAll") {
-            // "Returns a new instance with the same size and value as CharacterArray instance
-            // lnkObject" (clchar1d; clbyar1c of Server Express 1.0).
-            let [other] = arguments else { return wrong("the method \"withAll\" has one parameter".into()) };
-            self.string_of("withAll", text, other)?
-        } else if is("ofReferences") {
-            // "Raises an exception as "ofReferences" is not a valid message for CharacterArray"
-            // (clchar15, clbyar14).
-            return raised(format!("\"ofReferences\" is not a valid message for {}", text.name()));
-        } else if is("withSpaceTerminator") {
-            return wrong(format!(
-                "not supported: \"withSpaceTerminator\" of {}, whose name tells of a space at the end, but whose page tells of a null-terminated string (clchar1j, clbyar1i)",
-                text.name()
-            ));
-        } else {
-            return wrong(format!("not supported: the method {name:?} of the class {} of the class library", text.name()));
-        };
-        let made = self.new_text(characters, text);
-        self.give_object(name, invoke, Some(made))?;
+        to_texts(&mut Call { m: self, invoke }, text, arguments, name)?;
         Ok(invoke.then)
     }
 
@@ -1069,257 +1006,16 @@ impl<'a> Machine<'a> {
         self.string_of(method, Text::CharacterArray, argument)
     }
 
-    /// [MF] The characters of the CharacterArray or ByteArray which an argument refers to, of the
-    /// same class as the one which gets the message: what a method does with one of the other,
-    /// the pages do not tell, but of COBOLPicX for "concat" (clchar0f, clbyar0e), which is not
-    /// executed.
+    /// [MF] The characters of the CharacterArray or ByteArray which an argument refers to, see
+    /// `string_of` of the class library in cobaltite-runtime.
     fn string_of(&self, method: &str, text: Text, argument: &Argument) -> Result1<Vec<u8>> {
-        if !matches!(&*argument.place.kind, Kind::Object) {
-            return wrong(format!("the method {method:?} takes {}, but {} is not an object reference", text.a(), argument.place.name));
-        }
-        match self.object_in(&argument.place)?.map(|o| &self.objects[o]) {
-            Some(Instance { library: Some(Library::Characters(c, t)), is_gone: false, .. }) if *t == text => Ok(c.clone()),
-            _ => wrong(format!("not supported: {method:?} with {}, which does not refer to {}", argument.place.name, text.a())),
-        }
+        string_of(self, method, text, argument)
     }
 
-    /// [MF] A message to a CharacterArray or ByteArray. Of its methods and those it inherits
-    /// (clchar00, clbyar00), only these are executed. Comparing by order ("compareTo",
-    /// "greaterThan", "lessThan" and the others) is not, as no page tells how it orders
-    /// characters, nor are "hash" and "description", whose values no page tells.
+    /// [MF] A message to a CharacterArray or ByteArray, see `to_character_array` of the class
+    /// library in cobaltite-runtime.
     fn to_character_array(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let Some(Library::Characters(characters, text)) = self.objects[object].library.clone() else { unreachable!("it is a CharacterArray or ByteArray") };
-        let which = text.a();
-        let no_arguments = |m: &str| match arguments.is_empty() {
-            true => Ok(()),
-            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
-        };
-        let nothing_back = |m: &str| match &invoke.returning {
-            Returning::Item(to) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {} after RETURNING", to.name)),
-            Returning::Nothing => Ok(()),
-        };
-        let one = |m: &str| match arguments {
-            [a] => Ok(a),
-            _ => wrong(format!("the method {m:?} has one parameter")),
-        };
-        // An index from 1 to the size, or else the exception of "atPut" (clchar0b, clbyar0b) or
-        // of "at" (clarry01).
-        let at = |this: &Self, m: &str, a: &Argument| -> Result1<usize> {
-            let i = this.index_in(m, &a.place)?;
-            match usize::try_from(i) {
-                Ok(i) if (1..=characters.len()).contains(&i) => Ok(i - 1),
-                _ => raised(format!("{} is {i}, which is outside the bounds of {which}, 1 to {}, for {m:?}", a.place.name, characters.len())),
-            }
-        };
-        let is = |m: &str| name.eq_ignore_ascii_case(m);
-        // A new one of the same class with these characters.
-        let mut made: Option<Vec<u8>> = None;
-        if is("display") {
-            // "Display the value of this instance" (clchar0k, clbyar0j).
-            no_arguments("display")?;
-            nothing_back("display")?;
-            self.write_out(&characters)?;
-        } else if is("equal") || is("equalsIgnoreCase") {
-            // "Returns true (1) if anotherstring is equal to this instance else returns false
-            // (0)" (clchar0l, clbyar0k); "ignoring case of characters" (clchar0m, clbyar0l). For
-            // strings of other lengths see `same_characters`.
-            let other = one(name)?;
-            let others = self.string_of(name, text, other)?;
-            let is_equal = if is("equal") {
-                self.same_characters(name, &characters, &others)?
-            } else {
-                let x = folded(&characters, false, name, &which).map_err(Problem::Text)?;
-                let y = folded(&others, false, name, &which).map_err(Problem::Text)?;
-                self.same_characters(name, &x, &y)?
-            };
-            self.give_boolean(name, invoke, is_equal, "PIC 99 COMP-5")?;
-        } else if is("getValue") {
-            // "Returns the value of this instance into buffer lnkString", which has to be "long
-            // enough to hold the value of this instance" (clchar0p, clbyar0o).
-            no_arguments("getValue")?;
-            self.give_bytes("getValue", invoke, &characters)?;
-        } else if is("getValueZ") || is("asParameter") {
-            // "Returns the value of this string as a null-terminated string", with "one extra
-            // byte for the null byte" (clchar0r, clchar07, clbyar0q, clbyar07).
-            no_arguments(name)?;
-            let mut z = characters.clone();
-            z.push(0);
-            self.give_bytes(name, invoke, &z)?;
-        } else if is("getValueWithSize") {
-            // "Returns the first lnksize bytes of this instance into buffer lnkString"
-            // (clchar0q, clbyar0p).
-            let size = one(name)?;
-            let size = self.size_in(name, &size.place)?;
-            if size > characters.len() {
-                return wrong(format!("not supported: \"getValueWithSize\" of {size} bytes of {which} of {}, as the class library reference does not tell what it gives after them", characters.len()));
-            }
-            self.give_bytes(name, invoke, &characters[..size])?;
-        } else if is("setValue") {
-            // "Set the value of this instance to lnkString. This method reads the same number
-            // of bytes from lnkstring as the current size of this CharacterArray instance"
-            // (clchar19, clbyar18).
-            let value = one("setValue")?;
-            let bytes = self.item_bytes(&value.place)?;
-            if bytes.len() < characters.len() {
-                return wrong(format!("not supported: \"setValue\" reads {} characters from {}, which has {}: what is after it is not read", characters.len(), value.place.name, bytes.len()));
-            }
-            self.objects[object].library = Some(Library::Characters(bytes[..characters.len()].to_vec(), text));
-        } else if is("moveValue") || is("resetValue") {
-            // "Move the contents of lnkString to this instance. If lnkString is longer than this
-            // string, the contents are truncated. If it is shorter, then the remaining space in
-            // this instance is space filled" (clchar12, clbyar11); "Reset the contents of this
-            // instance so it has the same contents as lnkString. This method also resets the
-            // size of this instance" (clchar18, clbyar17).
-            let other = one(name)?;
-            nothing_back(name)?;
-            let mut others = self.string_of(name, text, other)?;
-            if is("moveValue") {
-                others.resize(characters.len(), b' ');
-            }
-            self.objects[object].library = Some(Library::Characters(others, text));
-        } else if is("atPut") {
-            // "Stores character aValue at position anIndex. Raises an exception if anindex is
-            // outside the bounds of this instance" (clchar0b, clbyar0b).
-            let [index, value] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
-            nothing_back("atPut")?;
-            let i = at(self, "atPut", index)?;
-            let bytes = self.item_bytes(&value.place)?;
-            let [b] = bytes[..] else { return wrong(format!("the method \"atPut\" takes a character in PIC X, but {} has {} bytes", value.place.name, bytes.len())) };
-            let mut changed = characters.clone();
-            changed[i] = b;
-            self.objects[object].library = Some(Library::Characters(changed, text));
-        } else if is("at") {
-            // "Return the element at index position anIndex. Raise an exception if anIndex is
-            // outside the bounds of the array" (clarry01): a character.
-            let index = one("at")?;
-            let i = at(self, "at", index)?;
-            if let Returning::Item(to) = &invoke.returning {
-                if to.size != 1 {
-                    return wrong(format!("not supported: \"at\" of {which} into {}, which has {} bytes, as the class library reference does not tell what it puts after the character", to.name, to.size));
-                }
-            }
-            self.give_bytes("at", invoke, &characters[i..=i])?;
-        } else if is("sizeInBytes") || is("size") {
-            // "Returns the number of bytes required for this instance" (clchar1a, clbyar19);
-            // "Return the number of elements stored within this collection" (clseqn11).
-            no_arguments(name)?;
-            let size = i32::try_from(characters.len()).map_err(|_| Problem::Text(format!("{which} is too long for {name:?}")))?;
-            self.give_integer(name, invoke, size)?;
-        } else if is("containsCharacters") {
-            // "Returns true if this type of collection contains characters" (clchar0h,
-            // clbyar0g).
-            no_arguments(name)?;
-            self.give_boolean(name, invoke, true, "PIC 99 COMP-5")?;
-        } else if is("asCOMP5") {
-            no_arguments(name)?;
-            let value = digits_value(&characters, &which).map_err(Problem::Text)?;
-            self.give_integer(name, invoke, value)?;
-        } else if is("indexOfSubCollection") {
-            // "Search through this instance starting at position lnkStartCharIndexPosition,
-            // looking for the first occurrence of the contents of lnkSearch...", giving its
-            // index, or "If unsuccessful, zero" (clchar13, clbyar12).
-            let [search, start] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
-            let search = self.string_of(name, text, search)?;
-            let from = self.index_in(name, &start.place)?;
-            let from = match usize::try_from(from) {
-                Ok(f) if (1..=characters.len()).contains(&f) && !search.is_empty() => f,
-                _ => return wrong(format!("not supported: {name:?} of {which} of {} characters from {from}, or of an empty string, as the class library reference does not tell what it does then", characters.len())),
-            };
-            let found = i32::try_from(index_of(&characters, &search, from)).map_err(|_| Problem::Text(format!("{which} is too long for {name:?}")))?;
-            self.give_integer(name, invoke, found)?;
-        } else if is("asCharacterArray") && text == Text::CharacterArray || is("asByteArray") && text == Text::ByteArray {
-            // "Return a copy of this object as it is already a character array" (clchar01,
-            // clbyar01).
-            no_arguments(name)?;
-            made = Some(characters.clone());
-        } else if is("asLowercase") || is("asUppercase") {
-            no_arguments(name)?;
-            made = Some(folded(&characters, is("asUppercase"), name, &which).map_err(Problem::Text)?);
-        } else if is("asInternalFilename") {
-            no_arguments(name)?;
-            made = Some(internal_filename(&characters, &which).map_err(Problem::Text)?);
-        } else if is("trimBlanks") {
-            // "Returns a new instance stripped of all leading and trailing spaces" (clchar1c,
-            // clbyar1b).
-            no_arguments(name)?;
-            let start = characters.iter().position(|&b| b != b' ').unwrap_or(characters.len());
-            let end = characters.iter().rposition(|&b| b != b' ').map_or(start, |i| i + 1);
-            made = Some(characters[start..end].to_vec());
-        } else if is("reverse") {
-            // "Return a new collection which is of the same species as this sequenced
-            // collection, and with the same contents, but in reverse order" (clseqn0x).
-            no_arguments(name)?;
-            made = Some(characters.iter().rev().copied().collect());
-        } else if is("concat") {
-            // "Returns a new CharacterArray instance, with the value of CharacterArray or
-            // COBOLPicX instance lnkString concatenated to the value of this instance"
-            // (clchar0f, clbyar0e).
-            let other = one(name)?;
-            let others = self.string_of(name, text, other)?;
-            made = Some([&characters[..], &others[..]].concat());
-        } else if is("concatZ") {
-            // "with the null-terminated string in lnkString concatenated to the value of this
-            // instance" (clchar0g, clbyar0f).
-            let value = one(name)?;
-            let bytes = self.item_bytes(&value.place)?;
-            let Some(end) = bytes.iter().position(|&b| b == 0) else {
-                return wrong(format!("the method \"concatZ\" takes a string which ends with a null, but {} has none", value.place.name));
-            };
-            made = Some([&characters[..], &bytes[..end]].concat());
-        } else if is("copyFromTo") {
-            // "Return a new CharacterArray instance containing the same characters as this
-            // instance between indices lnkStartIndex and lnkEndIndex" (clchar0i, clbyar0h).
-            let [from, to] = arguments else { return wrong("the method \"copyFromTo\" has two parameters".into()) };
-            let (f, t) = (self.index_in(name, &from.place)?, self.index_in(name, &to.place)?);
-            let len = i128::try_from(characters.len()).unwrap_or(i128::MAX);
-            if !(1 <= f && f <= t && t <= len) {
-                return wrong(format!("not supported: \"copyFromTo\" of {which} of {len} characters from {f} to {t}, as the class library reference does not tell what it does then"));
-            }
-            made = Some(characters[f as usize - 1..t as usize].to_vec());
-        } else if is("asArrayOfSubStrings") || is("asSeparateLines") {
-            // "Returns an Array instance of CharacterArray instances" (clchar1b, clbyar1a);
-            // "Returns an OrderedCollection instance of CharacterArray instances" (clchar09,
-            // clbyar09).
-            no_arguments(name)?;
-            let parts = if is("asArrayOfSubStrings") { sub_strings(&characters) } else { lines(&characters, &which).map_err(Problem::Text)? };
-            let elements: Vec<usize> = parts.into_iter().map(|p| self.new_text(p, text)).collect();
-            let library = match is("asArrayOfSubStrings") {
-                true => Library::Array { elements: elements.into_iter().map(Some).collect(), values: None },
-                false => Library::Ordered { capacity: elements.len(), elements, values: None, sorted: None },
-            };
-            self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
-            let collection = self.objects.len() - 1;
-            self.give_object(name, invoke, Some(collection))?;
-        } else if is("growTo") {
-            // "Causes this instance to become larger or smaller according to the requiredSize
-            // parameter" (clchar0u, clbyar0t): what a larger one holds after its characters, the
-            // page does not tell, nor what it gives back.
-            let size = one(name)?;
-            if let Returning::Item(to) = &invoke.returning {
-                return wrong(format!("not supported: \"growTo\" with {} after RETURNING, as the class library reference does not tell what it gives back", to.name));
-            }
-            let size = self.size_in(name, &size.place)?;
-            if size > characters.len() {
-                return wrong(format!("not supported: \"growTo\" of {which} of {} characters to {size}, as the class library reference does not tell what it holds after them", characters.len()));
-            }
-            self.objects[object].library = Some(Library::Characters(characters[..size].to_vec(), text));
-        } else if is("finalize") {
-            // Of Base: "Destroys the object to which this message is sent. The result is always
-            // set to null" (clbase0u).
-            no_arguments("finalize")?;
-            self.objects[object].is_gone = true;
-            self.give_object("finalize", invoke, None)?;
-        } else if is("isClass") {
-            // Of Base (clbase10).
-            no_arguments("isClass")?;
-            self.give_boolean("isClass", invoke, false, "PIC 99 COMP-5")?;
-        } else {
-            return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
-        }
-        if let Some(characters) = made {
-            let new = self.new_text(characters, text);
-            self.give_object(name, invoke, Some(new))?;
-        }
+        to_character_array(&mut Call { m: self, invoke }, object, arguments, name)?;
         Ok(invoke.then)
     }
 }
@@ -1527,15 +1223,9 @@ impl<'a> Machine<'a> {
         Ok(a == b)
     }
 
-    /// [MF] "equal" of CharacterArray: "Returns true (1) if anotherstring is equal to this
-    /// instance" (clchar0l). Strings of other lengths are equal only if the longer one has
-    /// spaces after the shorter one; whether they are then, the page does not tell.
+    /// [MF] "equal" of CharacterArray, see `same_characters` of the class library in cobaltite-runtime.
     fn same_characters(&self, method: &str, x: &[u8], y: &[u8]) -> Result1<bool> {
-        let (short, long) = if x.len() <= y.len() { (x, y) } else { (y, x) };
-        if short.len() == long.len() || !long.starts_with(short) || long[short.len()..].iter().any(|&b| b != b' ') {
-            return Ok(x == y);
-        }
-        wrong(format!("not supported: {method:?} of CharacterArrays of {} and {} characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal", x.len(), y.len()))
+        same_characters(method, x, y).map_err(Problem::Text)
     }
 
     /// [MF] A message to a Dictionary of objects (cldict00). What depends on the order of its
@@ -1787,7 +1477,7 @@ impl<'a> Machine<'a> {
 
 /// (20.2.6).
 fn raised<T>(text: String) -> Result1<T> {
-    wrong(format!("{text}, so it raises an exception, which ends the run as no exception handler is registered"))
+    cobaltite_runtime::objects::raised(text)
 }
 
 impl<'a> Machine<'a> {
@@ -2897,5 +2587,128 @@ impl<'a> Machine<'a> {
             Passing::Reference => self.range(&argument.place),
             _ => wrong(format!("not supported: {} BY VALUE for {method:?}, whose exception handler gets the addresses of its parameters", argument.place.name)),
         }
+    }
+}
+
+/// [MF] The objects of the interpreter, as the class library in cobaltite-runtime reads them.
+impl<'a> Objects for Machine<'a> {
+    type Arg = Argument;
+    type Error = Problem;
+
+    fn name_of(&self, argument: &Argument) -> String {
+        argument.place.name.clone()
+    }
+
+    fn is_object(&self, argument: &Argument) -> bool {
+        matches!(&*argument.place.kind, Kind::Object)
+    }
+
+    fn bytes_of(&self, argument: &Argument) -> Result1<Vec<u8>> {
+        self.item_bytes(&argument.place)
+    }
+
+    fn object_in(&self, argument: &Argument) -> Result1<Option<usize>> {
+        Machine::object_in(self, &argument.place)
+    }
+
+    fn size_in(&self, method: &str, argument: &Argument) -> Result1<usize> {
+        Machine::size_in(self, method, &argument.place)
+    }
+
+    fn index_in(&self, method: &str, argument: &Argument) -> Result1<i128> {
+        Machine::index_in(self, method, &argument.place)
+    }
+
+    fn library(&self, object: usize) -> Option<&Library> {
+        self.objects[object].library.as_ref()
+    }
+
+    fn is_gone(&self, object: usize) -> bool {
+        self.objects[object].is_gone
+    }
+}
+
+/// [MF] An INVOKE of a method of the class library in cobaltite-runtime.
+struct Call<'m, 'a> {
+    m: &'m mut Machine<'a>,
+    invoke: &'a Invoke,
+}
+
+impl Objects for Call<'_, '_> {
+    type Arg = Argument;
+    type Error = Problem;
+
+    fn name_of(&self, argument: &Argument) -> String {
+        Objects::name_of(&*self.m, argument)
+    }
+
+    fn is_object(&self, argument: &Argument) -> bool {
+        Objects::is_object(&*self.m, argument)
+    }
+
+    fn bytes_of(&self, argument: &Argument) -> Result1<Vec<u8>> {
+        Objects::bytes_of(&*self.m, argument)
+    }
+
+    fn object_in(&self, argument: &Argument) -> Result1<Option<usize>> {
+        Objects::object_in(&*self.m, argument)
+    }
+
+    fn size_in(&self, method: &str, argument: &Argument) -> Result1<usize> {
+        Objects::size_in(&*self.m, method, argument)
+    }
+
+    fn index_in(&self, method: &str, argument: &Argument) -> Result1<i128> {
+        Objects::index_in(&*self.m, method, argument)
+    }
+
+    fn library(&self, object: usize) -> Option<&Library> {
+        Objects::library(&*self.m, object)
+    }
+
+    fn is_gone(&self, object: usize) -> bool {
+        Objects::is_gone(&*self.m, object)
+    }
+}
+
+impl Host for Call<'_, '_> {
+    fn returning(&self) -> Option<(String, usize)> {
+        match &self.invoke.returning {
+            Returning::Item(to) => Some((to.name.clone(), to.size)),
+            Returning::Nothing => None,
+        }
+    }
+
+    fn give_boolean(&mut self, method: &str, value: bool, picture: &str) -> Result1<()> {
+        self.m.give_boolean(method, self.invoke, value, picture)
+    }
+
+    fn give_integer(&mut self, method: &str, value: i32) -> Result1<()> {
+        self.m.give_integer(method, self.invoke, value)
+    }
+
+    fn give_bytes(&mut self, method: &str, bytes: &[u8]) -> Result1<()> {
+        self.m.give_bytes(method, self.invoke, bytes)
+    }
+
+    fn give_object(&mut self, method: &str, object: Option<usize>) -> Result1<()> {
+        self.m.give_object(method, self.invoke, object)
+    }
+
+    fn set_library(&mut self, object: usize, library: Library) {
+        self.m.objects[object].library = Some(library);
+    }
+
+    fn finalize(&mut self, object: usize) {
+        self.m.objects[object].is_gone = true;
+    }
+
+    fn new_library(&mut self, library: Library) -> usize {
+        self.m.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
+        self.m.objects.len() - 1
+    }
+
+    fn write_out(&mut self, characters: &[u8]) -> Result1<()> {
+        self.m.write_out(characters)
     }
 }

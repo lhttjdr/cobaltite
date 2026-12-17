@@ -20,6 +20,12 @@ impl From<Fault> for Problem {
     }
 }
 
+impl From<String> for Problem {
+    fn from(text: String) -> Problem {
+        Problem::Text(text)
+    }
+}
+
 impl From<io::Error> for Problem {
     fn from(e: io::Error) -> Problem {
         Problem::Output(e)
