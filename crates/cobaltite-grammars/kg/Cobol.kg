@@ -1632,8 +1632,8 @@ def selectStatement =
      # Reference Manual).
      | %only(RM) collationClause : (SEQUENCE [IS] alphabetName)
      # [RM] CODE-SET Clause in the file control entry, p. 80 of the RM/COBOL Language Reference Manual.
-     # [MF] With DIALECT"RM", a page without icons (GUID-B364669E).
-     | %only(MF RM) codeSetClause
+     # [MF] Only with DIALECT"RM" (GUID-B364669E), which is refused (GUID-FFB75D4D), so not taken for MF.
+     | %only(RM) codeSetClause
      | recordDelimiterClause
      | reserveClause
      # [MF] Before level 21 the RELATIVE KEY phrase is a part of ACCESS MODE (lrpdf208 of 3.0,
