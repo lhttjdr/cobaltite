@@ -117,13 +117,19 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。没有选
 
 ¹⁵ 各版本的手册所述功能不同：8.0.5 有游标变量，但没有 LOB、`SQL-CONTEXT`、`SQL-ROWID` 和 ANSI 动态 SQL；8.1.5 有这些以及运行时上下文，但写明「Multithreaded applications are not supported in Pro\*COBOL」；8.1.6 增加了 `ENABLE THREADS` 和 THREADS=YES。从 11.1 起，`COMMON_PARSER=YES` 不接受 `INTO` 中不带冒号的宿主变量；这里按其默认值 `NO` 处理，除非给出 `--precompiler-option COMMON_PARSER=YES`，此时它会被拒绝。DBMS=V7 或 V8 时，没有指示变量的宿主表收到过长的文本会被拒绝，因为 8.0.5 版指南说这时出现 ORA-01406（10-6）。
 
-Micro Focus 的预编译器 OpenESQL 不能选择：无论 `--sql` 是什么，都解析它的 SQL。
+Micro Focus 的预编译器 OpenESQL 用 `sql = "openesql"`（`--sql openesql`）选择；无论 `--sql` 是什么，都解析它的 SQL。
 
 | 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL（Micro Focus） | Visual COBOL 11.0 | 手册 ¹⁶ | ✘ | ✘ | ✘ ¹⁶ | ✔ 埋め込み SQL 文，日文 HTML（[参考资料](../../reference/README.md)） |
+| OpenESQL（Micro Focus） | Visual COBOL 11.0 | 手册 ¹⁶ | ✘ | ✘ | ✔ ¹⁶ 需 `sql = "openesql"` | ✔ 埋め込み SQL 文，日文 HTML（[参考资料](../../reference/README.md)） |
 
-¹⁶ 埋め込み SQL 文（HRDBRHESQLOE01）的每条语句都能解析，包括其语法的各个格式和各页的示例（解析器的测试 `openesql`）：`EXECSP`、`QUERY ODBC`、`BEGIN TRAN`、`SAVE TRANSACTION`、`GET NEXT RESULT SET`、`RESET CONNECTION`、`SYNCPOINT`、`GET HDBC`、`GET HENV`、`BIND`、`GET` 和 `UNBIND CONNECTION`、`INSERT`、`UPDATE` 或 `DELETE`（带 SQL Server 的 `OUTPUT`）之前的 `INTO`、`AT` 之前的 `FOR`、`DECLARE CURSOR` 的选项及其存储过程、`QUERY ODBC` 和 `OUTPUT` 的游标、`:R = CALL` 以及带名字和方向的参数、`CONNECT` 的六种格式及 `WITH PROMPT` 和 `RETURNING`、`SET AUTOCOMMIT`、`CONCURRENCY`、`OPTION`、`SCROLLOPTION`、`TRANSACTION ISOLATION`、`TRACELEVEL` 和 `ERRORMAP`、`SET :H = CURRENT CONNECTION`、`CURRENT DATABASE` 和 `OPTION`、`GET CURRENT DIAGNOSTICS`、`DESCRIBE CURSOR`、`FETCH PREVIOUS`、不带 `DO` 的 `WHENEVER ... PERFORM`、不带 `SAVEPOINT` 的 `ROLLBACK TO`、`COMMIT` 和 `ROLLBACK` 的 `TRAN`、不带 `INTO` 的 `INSERT`，以及 `SET OPTION` 示例中 `FROM` 之后的 `INTO`。`QUERY ODBC` 的示例写 `TABLETYPE`，其语法写 `TYPE`，两者都接受。OpenESQL 与 Pro\*COBOL 和 Db2 共有的部分是同一个语法；语义分析知道这些语句设置哪些宿主变量（`GET HDBC`、`CALL` 的结果、`CONNECT` 的 `RETURNING`），`WHENEVER ... PERFORM` 与 `DO PERFORM` 一样执行该段落。执行程序时，只属于 OpenESQL 的内容带理由拒绝：还没有选择 OpenESQL 的模式，这是本实现的缺口，不是手册的（见 todo.md）。对手册未说明之处做了网上搜索（2026-12-17），搜索词为 "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" 和 "Micro Focus OpenESQL "SET :host_variable" "OPTION" DATEDELIM embedded SQL"：结果显示 microfocus.com 上 Visual COBOL 3.0 和 6.0 的英文页面有同样带 `TABLETYPE` 的示例；关于 `SET :H = OPTION` 后的值是什么意思，以及不带引号的 `DATEDELIM` 字符，没有找到说明，后者不接受。
+¹⁶ 埋め込み SQL 文（HRDBRHESQLOE01）的每条语句都能解析，包括其语法的各个格式和各页的示例（解析器的测试 `openesql`）：`EXECSP`、`QUERY ODBC`、`BEGIN TRAN`、`SAVE TRANSACTION`、`GET NEXT RESULT SET`、`RESET CONNECTION`、`SYNCPOINT`、`GET HDBC`、`GET HENV`、`BIND`、`GET` 和 `UNBIND CONNECTION`、`INSERT`、`UPDATE` 或 `DELETE`（带 SQL Server 的 `OUTPUT`）之前的 `INTO`、`AT` 之前的 `FOR`、`DECLARE CURSOR` 的选项及其存储过程、`QUERY ODBC` 和 `OUTPUT` 的游标、`:R = CALL` 以及带名字和方向的参数、`CONNECT` 的六种格式及 `WITH PROMPT` 和 `RETURNING`、`SET AUTOCOMMIT`、`CONCURRENCY`、`OPTION`、`SCROLLOPTION`、`TRANSACTION ISOLATION`、`TRACELEVEL` 和 `ERRORMAP`、`SET :H = CURRENT CONNECTION`、`CURRENT DATABASE` 和 `OPTION`、`GET CURRENT DIAGNOSTICS`、`DESCRIBE CURSOR`、`FETCH PREVIOUS`、不带 `DO` 的 `WHENEVER ... PERFORM`、不带 `SAVEPOINT` 的 `ROLLBACK TO`、`COMMIT` 和 `ROLLBACK` 的 `TRAN`、不带 `INTO` 的 `INSERT`，以及 `SET OPTION` 示例中 `FROM` 之后的 `INTO`。`QUERY ODBC` 的示例写 `TABLETYPE`，其语法写 `TYPE`，两者都接受。OpenESQL 与 Pro\*COBOL 和 Db2 共有的部分是同一个语法；语义分析知道这些语句设置哪些宿主变量（`GET HDBC`、`CALL` 的结果、`CONNECT` 的 `RETURNING`），`WHENEVER ... PERFORM` 与 `DO PERFORM` 一样执行该段落。没有 `sql = "openesql"` 时，`cobaltite run` 拒绝只属于 OpenESQL 的内容。有它时，这些语句与其他语句一样用描述中的答案执行（[input.md](input.md#openesql)），内置的 `SQLCA` 是 SQLCA データ構造体（HRDBRHESQL15）页面上的那个：
+
+- `BEGIN TRAN`、`SYNCPOINT`、`RESET CONNECTION`、`BIND` 和 `UNBIND CONNECTION`、`SAVE TRANSACTION`、`COMMIT` 和 `ROLLBACK` 的 `TRAN`，以及 `SET` 的各项设置得到 `sqlcode`，或 `other-sql` 所说的值。`SET :H = CURRENT CONNECTION`、`GET HDBC`、`CONNECT` 的 `RETURNING`、带 `OUTPUT` 的 `INSERT`、`UPDATE` 或 `DELETE` 之前的 `INTO`，以及 `:R = CALL` 得到一行；`EXECSP` 以及带名字和方向的参数与 `CALL` 相同。游标可以是存储过程、`QUERY ODBC` 或 `OUTPUT` 的游标；`KEYSET`、`DYNAMIC` 和 `STATIC` 可以滚动，`FORWARD` 不能（SET SCROLLOPTION）。`FOR` 之后的 `AT` 是该语句的 `AT`，`SELECT ... INTO` 之前的 `FOR` 与 Pro\*COBOL 相同：行数取各表、`FOR` 和结果行数中最小的（SELECT INTO）。
+- `WHENEVER SQLWARNING` 对应 SQLCODE +1，100 以外的其他正值不属于任何条件（WHENEVER）。找到多行的 `SELECT ... INTO` 保留第一行，并给出 +1、`21000` 和 `SQLWARN4`，即没有 `CHECKSINGLETON`、`NOCHECKSINGLETON` 和 `ANSI92ENTRY` 时的结果（SELECT INTO、CHECKSINGLETON）。`FETCH` 把它取到的行数放入 `SQLERRD(3)`（FETCH）。`SQLERRD(1)` 和 `SQLERRD(2)` 是服务器错误的编号和严重程度，描述不提供它们：查看它们的程序会被拒绝。
+- 仍然拒绝的，因为页面没有说明：`EXECUTE IMMEDIATE` 之前的 `FOR`（该语句没有宿主变量）；没有游标或 `INTO` 的 `QUERY ODBC` 和 `OUTPUT`；`SET AUTOCOMMIT ON`，它在每条语句后提交，但没有说明这对已打开的游标有什么影响（CLOSE_ON_COMMIT 只说 `COMMIT` 关闭不带 `WITH HOLD` 的游标）；`FETCH PREVIOUS`，FETCH 页面把它与 `PRIOR` 并列为“一つ前の行”和“前の行”。因为这里做不到而拒绝的：`WITH PROMPT`（它在对话框中询问）；`DATASET`（只用于 OpenESQL Managed Runtime）；`DESCRIBE CURSOR`（不执行 OpenESQL 的 SQLDA）。页面有说明但尚未实现的（todo.md）：带 `FOR` 和表的 `CALL`，它对每一行调用一次过程（ストアド プロシージャおよび結果セットの操作）；`GET NEXT RESULT SET`，还有结果集时给出 0，最后一个之后给出 100；以及 `SQL(DBMAN=ODBC)`，它还不能选择这个模式。
+
+对这些做了网上搜索（2026-12-17）："OpenESQL FETCH PREVIOUS PRIOR difference Micro Focus embedded SQL"（英文页面用的是同样的词；Informix 把它们当作同义词，但那不是 OpenESQL 的手册）、"OpenESQL "SET AUTOCOMMIT ON" cursor closed commit Micro Focus"（找到 Visual COBOL 的 CLOSE_ON_COMMIT 和 AUTOCOMMIT 指令；另一产品 Ingres 在 CLOSE 时提交），以及 "Micro Focus OpenESQL CALL "FOR :host_integer" stored procedure host arrays"（存储过程的页面，现已放入 reference）。对手册未说明之处做了网上搜索（2026-12-17），搜索词为 "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" 和 "Micro Focus OpenESQL "SET :host_variable" "OPTION" DATEDELIM embedded SQL"：结果显示 microfocus.com 上 Visual COBOL 3.0 和 6.0 的英文页面有同样带 `TABLETYPE` 的示例；关于 `SET :H = OPTION` 后的值是什么意思，以及不带引号的 `DATEDELIM` 字符，没有找到说明，后者不接受。
 
 ### 不做比较的编译器
 
@@ -316,7 +322,7 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 
 在下一行继续的字面量，一直到第 72 列都含有空格，即使文件中因编辑器删除而没有这些空格也是如此。在 VARIABLE 格式中是第 250 列，与 cobc 3.2 相同。按 IBM 的手册，并且对 GnuCOBOL 以外的所有其他方言，`REPLACING` 和 `REPLACE` 查找调试行中的单词时，就像 `D` 不存在一样：对 cobc 3.2 而言，这些行是注释。如果程序是 `WITH DEBUGGING MODE`，`cobaltite run` 和 `java` 会执行这些行。对 cobc 而言，该子句也适用于文件中其后的所有程序。在 `REPLACING` 和 `REPLACE` 比较的文本中，按标准（4.2.1，分隔符）和 Micro Focus 的语言参考，连字符不是分隔符：`==AB1234==` 不匹配 `AB1234-NAME` 中的部分。括号和冒号是分隔符，所以像 `==(TAG)==` 这样的伪文本会在 `(TAG)-WEEK` 中匹配，与 Micro Focus 关于部分单词替换的示例相同。
 
-带 `USE FOR DEBUGGING` 的节只在使用 `--debugging` 时执行，相当于 GnuCOBOL 的 `COB_SET_DEBUG=1` 和 IBM 的运行时选项 `DEBUG`。`DEBUG-ITEM` 中的内容由规则 `debug-item` 决定。IBM 的手册没有说明 `DEBUG-LINE` 中的行号如何存放，也没有说明 `DEBUG-CONTENTS` 有多长。我们存放前面补零的行号，`DEBUG-CONTENTS` 中为 30 个字符。在以下情况中，我们不照 cobc 3.2 的做法，因为那必定是错误：
+带 `USE FOR DEBUGGING` 的节只在使用 `--debugging` 时执行，相当于 GnuCOBOL 的 `COB_SET_DEBUG=1` 和 IBM 的运行时选项 `DEBUG`。`cobaltite java` 略去这些节，因为 Java 没有这样的开关。`DEBUG-ITEM` 中的内容由规则 `debug-item` 决定。IBM 的手册没有说明 `DEBUG-LINE` 中的行号如何存放，也没有说明 `DEBUG-CONTENTS` 有多长。我们存放前面补零的行号，`DEBUG-CONTENTS` 中为 30 个字符。在以下情况中，我们不照 cobc 3.2 的做法，因为那必定是错误：
 
 - cobc 的 `LENGTH OF DEBUG-ITEM` 总是 86，即使对某个数据项而言 `DEBUG-CONTENTS` 更长。
 - `DEBUG-SUB-1` 至 `DEBUG-SUB-3` 和 `DEBUG-NAME` 中的限定名对 `PERFORM` 中的数据项同样存在。cobc 会略去它们，或给出之前某条语句的下标。没有下标时，它们为空格，`DISPLAY` 会照样显示为空格。
@@ -414,6 +420,23 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 
 对于浮动符号的 PICTURE 放不下的过长数字，情况也一样。cobc 3.2 将 -10156.00 移动到 `PIC +(4)9.99` 时得到 `-0156.00`：丢掉的那一位数字仍然终止了零的消除。`cobaltite run` 则得到 ` -156.00`。
 
+### 字符不是数字的数
+
+`USAGE DISPLAY` 的数值数据项含有不是数字的字符、而语句把它当作数来读时（算术、比较、`MOVE` 到其他用法的数、下标、`SORT` 的键），由规则 `run.invalid-zoned` 决定结果。它涵盖各位数字、含有符号的那个字符，以及单独的符号：
+
+- GnuCOBOL 为 `"low-four-bits"`，用 cobc 3.2 对 `-std` 的所有值实测（`PROBE62`）：每位数字是其字符的最后四位，10 到 15 也算，不会出错。`'AB1'` 是 121，`' 1 '` 是 10，`'1:2'` 是 202，`PIC 999` 中的 `'-12'` 是 1312。含有符号的字符，其区位是负数的区位 X'7_' 时为负：`PIC S999` 中的 `'12}'` 是 -133。单独的符号只有是 `-` 时才为负，所以 `'*012'` 是 12。
+- IBM 和 COBOL 85 标准为 `"error"`，依据为 `open`：这样的数据结果未定义。参见标准的 VI-70 和 XVII-96，以及 Enterprise COBOL 6.4 Programming Guide 第 53 页的 "Checking for incompatible data"，在默认的 `NOINVDATA` 下结果甚至取决于 `OPTIMIZE`（第 377 页）。程序出错终止，错误中给出数据项及其字节。数字必须是 `0` 到 `9`，含有符号的字符必须是该数据项的符号之一，单独的符号必须是 `+` 或 `-`。`INVDATA` 和 `NUMCHECK` 不予遵循。
+- Micro Focus 为 `"error-163"`，依据其手册：中间代码默认以运行时错误 163 终止，因为默认打开的运行时开关 `F` 会检查它（Visual COBOL 8.0 和 11.0 的 HRRTRHRTSW0E；COBRT163 "Illegal character in numeric field"）。不带 `CHECKNUM`（默认）的本机代码把数据当作有效，结果未定义（"Incompatible Data"，HRLHLHDPF60RU033；旧知识库文章 3791 和 2343），所以 `cobaltite run` 按中间代码的方式执行。哪些字符无效与 IBM 相同，错误中给出数据项及其字节，后接 `(error 163, COBRT163: the characters of a numeric item do not agree with its picture)`。空格也不算零，因为 `SPZERO` 不是默认值（HRCDRHCDIR64）。`CHECKNUM`、`SPZERO` 和开关 `-F` 不予遵循。
+
+在线资料同样让 IBM 保持 open，并为 Micro Focus 找到了上述页面（2026-12-17 检索；页面在 `reference/` 中，见其 README）：
+
+- IBM：ibm.com/docs 上 Enterprise COBOL 6.4 的 `ZONEDATA` 页面：默认的 `PFD` 下所有数据都被当作有效，只有 `MIG` 和 `INVDATA(FORCENUMCMP)` 在比较中忽略区位。IBM Support 上的 technote 531373（数据无效时结果不受保证，不同 `OPT` 级别之间也可能不同）和 APAR PH37328（`NOINVDATA`：程序不处理无效数据）。z/Architecture Principles of Operation SA22-7832-13 中的 `PACK` 忽略区位，但编译器不一定用它。
+- Micro Focus：运行时开关 `F`（amc.rocketsoftware.co.jp 上 Visual COBOL 8.0 和 11.0 的 HRRTRHRTSW0E）只检查中间代码和用 `CHECKNUM` 生成的代码，否则结果无效。旧知识库文章 3791 和 2343（现在在 community.rocketsoftware.com 上）：没有 `CHECKNUM` 的本机代码把数据当作有效，结果未定义。只有中间代码默认给出错误 163（COBRT163，见 microfocus.com 上 Reuze Developer 6.0 的帮助）。
+- 未找到：microfocus.com/documentation 上 Visual COBOL 的页面返回 403 或 444；Wayback Machine 没有 HRRTRHRTSW0E 和 HHPFCHPERF0E 的副本，amc.rocketsoftware.co.jp 上也没有 HHPFCHPERF0E（404）。
+- 检索词："Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"; "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"; "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"; "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"; "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"; "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"; "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"; "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"; "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"。
+
+类条件 `NUMERIC` 不受此规则影响。Java 以同样的方式读这样的数（`Cobol.fromZoned`），对 Micro Focus 也给出错误 163；编译后的程序也一样，包括代码自己读这个数的地方。从这样的数据项 `MOVE` 到另一个 `USAGE DISPLAY` 的数据项不在此列：cobc 原样复制字符，见 [todo](../todo.md#execute-more-of-cobol)。
+
 ### 指针
 
 规则 `run.pointers` 指定程序使用谁的指针：`ibm`，依据 Enterprise COBOL 6.4 的 Language Reference；`gnucobol`，按 cobc 3.2 的做法；或 `micro-focus`，依据 Visual COBOL 8.0 的 Language Reference。其字节顺序与 `COMP-5` 相同（见上文）。
@@ -455,7 +478,6 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`S
 | --- | --- |
 | 没有给出 `PROMPT` 的字符时 | 一个空格 |
 | 只清除某些内容的 `DISPLAY` 在何处结束 | 在其开始处 |
-| `CURSOR` 中的位置不在任何字段内 | 其后的下一个字段，否则为第一个字段 |
 | 只有 `TO` 的屏幕项的 `DISPLAY` | 不显示 |
 | 使用屏幕时针对控制台的 `DISPLAY` 和 `ACCEPT` | 在光标处继续，在同一屏幕上 |
 
@@ -464,10 +486,37 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`S
 - 没有行或没有列的位置。
 - `DISPLAY` 中带 `SIZE` 的 `SPACE`：它是否仍然清除屏幕的其余部分。
 - `CONTROL` 的数据项中不属于其任何单词的文本（HRLHLHPDF509 只说必须是其中某些单词），以及颜色之前的 `NO`。
+- `CURSOR` 的位置不在任何字段内时光标放在哪里：Language Reference（Visual COBOL 11.0 的 HRLHLHPDF205，Server Express 2.0 的 lrpdf2）说放在其后的下一个字段，否则为第一个字段；"Adis" 一书（Visual COBOL 11.0 的 BKCICIADISS018，Object COBOL 4.1 的 uiadis）说放在第一个字段的开头。
+- `ACCEPT` 因从最后一个字段继续前进而结束（如 `AUTO`）之后的 `CRT STATUS`：Language Reference 给出字符 1（"PIC 9 DISPLAY"），"Adis" 一书给出数字 1（BKCICIADISS031、032）。
+- 码值小于 32 的字符的 `DISPLAY`（用于清除的那些除外）："Adis" 一书显示该码值的字符，例如 7 显示为菱形，"or in some environments a space"（BKCICIADISS011）。
+
+这两处分歧都出现在同一版本之内，而不是版本之间。Object COBOL 4.1 和 Server Express 4.0 SP2 各自的 Language Reference（lrpdf2）和 Adis 一书（uiadis）之间就有这两处分歧，Visual COBOL 8.0 和 11.0（HRLHLHPDF205 与 BKCICIADISS018、032）也是如此。Visual COBOL 和 Enterprise Developer 3.0 至 11.0、Net Express 3.0 至 4.0、Server Express 2.0 和 2.2 SP1 的 Language Reference 写法相同。microfocus.com 上 Visual COBOL 2.3 至 5.0 的英文页面与这些一致。2026-12-17 用 "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" 和 "Micro Focus "CURSOR IS" ACCEPT position "does not correspond" input field "next such field" Adis "first field"" 做了搜索，没有找到能确定任何一处的页面。
+
+"Adis" 一书（Visual COBOL 11.0，BKCICIADISS001 至 067）还说明：`CURSOR` 的位置落在数字编辑字段中不能键入的字符上时，移到其后可以键入的下一个字符，否则移到第一个字段（BKCICIADISS018）。书中以固定格式键入数字的示例是运行库的测试。
 
 以下内容尚未实现：`ACCEPT` 中的 `SIZE`；`TIME-OUT`；`CONTROL` 的数据项中的 `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB` 和 `ECHO`；`SCREEN SECTION` 中的 `OCCURS` 和 `GLOBAL`；带 `USING` 或 `FROM` 的 `SECURE`；带符号的数字，除非是 `SEPARATE`；语句中屏幕项之后的选项；嵌套程序外层程序的屏幕。
 
-ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 时具有它；Visual COBOL 11.0 的书 "ACUCOBOL-GT window syntax"，BKUIUIWNSY）会被解析：`DISPLAY WINDOW`、`DISPLAY LINE` 和 `DISPLAY BOX`，其短语顺序任意，`CLOSE WINDOW` 以及 `ACCEPT` 中的 `BEFORE TIME`（BKUIUIWNSY01IMG 到 03IMG，BKUIUIWNSYS003F001 到 F003）。该指令保留 BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW 和 WRAP，在 `ENDP` 之前把 COLOR 交给预处理器时还保留 COLOR（BKUIUIWNSYS002、004）；给预处理器的指令中接受 COLOR 和 NOERRQ，拒绝 AUTOCLOSE。程序运行时这些语句被拒绝。页面说明了窗口的位置、之后带位置的 `ACCEPT` 和 `DISPLAY` 从窗口的角开始计算、`ERASE`、`REVERSED` 以及 `POP-UP` 与 `CLOSE WINDOW` 的作用，以及 `BEFORE TIME` 以百分之一秒计时直到开始输入。页面没有说明用哪些字符画线、框和阴影（"the line-drawing set of the terminal"，或 "equivalent ASCII characters"），超出窗口边缘的文本如何处理，以及窗口语法开始和结束时重新显示什么。尚未检查：这些语句和 `EXIT PROGRAM` 各自单独占一行、固定格式、没有 `COPY REPLACING` 或 `REPLACE`（BKUIUIWNSYS004）。
+ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 时具有它；Visual COBOL 11.0 的书 "ACUCOBOL-GT window syntax"，BKUIUIWNSY，以及 Server Express 4.0 SP2 的 uiwnsy）会被解析：`DISPLAY WINDOW`、`DISPLAY LINE` 和 `DISPLAY BOX`，其短语顺序任意，`CLOSE WINDOW` 以及 `ACCEPT` 中的 `BEFORE TIME`（BKUIUIWNSY01IMG 到 03IMG，BKUIUIWNSYS003F001 到 F003）。该指令保留 BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW 和 WRAP，在 `ENDP` 之前把 COLOR 交给预处理器时还保留 COLOR（BKUIUIWNSYS002、004）；给预处理器的指令中接受 COLOR 和 NOERRQ，拒绝 AUTOCLOSE。
+
+以下内容会执行（BKUIUIWNSYS003F001 到 F003，uiwnsy）：
+
+- 带 `LINE`、`COLUMN`、`SIZE`、`LINES`、`ERASE`、`REVERSED` 和 `POP-UP AREA` 的 `DISPLAY WINDOW`。未给出、为零或在屏幕之外的位置取最上面一行或第一列；未给出或为零的大小一直到屏幕边缘。`REVERSED` 交换窗口的前景色和背景色，并隐含 `ERASE`。`POP-UP AREA` 的数据项得到 "system information"：这里是 10 位数字的窗口编号。没有 `BOXED` 时 `TITLE` 不起作用，`NO SCROLL` 和 `NO WRAP` 只是说明性的。
+- `CLOSE WINDOW`：重新显示窗口下面原有的内容，创建该窗口时的当前窗口再次成为当前窗口。数据项中不是某个打开的窗口放入的内容时报错，因为页面说这时 "undefined results"。
+- 当前窗口中带位置的 `ACCEPT` 和 `DISPLAY` 从窗口的角开始计算，并限于窗口之内，因为窗口是 "a virtual terminal screen"：文本在窗口的下一行继续，窗口中放不下的部分被舍去。`DISPLAY SPACES UPON CRT` 把窗口设为空格，外观不变。针对控制台的不带位置的 `ACCEPT` 和 `DISPLAY` 不在窗口中。
+- 以百分之一秒为单位的 `BEFORE TIME`：如果在时限内没有输入，`ACCEPT` 结束；输入第一个字符时停止计时。仅在有终端时。
+
+以下内容会被拒绝，因为页面没有说明其结果：
+
+- `DISPLAY LINE`、`DISPLAY BOX`、`BOXED` 和 `SHADOW`：用哪些字符画（"the line-drawing set of the terminal"，或 "equivalent ASCII characters"）。
+- `DISPLAY WINDOW` 中的 `HIGHLIGHT`、`LOWLIGHT`、颜色和 `WITH COLOR`：它们是否适用于窗口中的语句。带 `REVERSED` 的窗口中的颜色和 `REVERSE-VIDEO`：它们是否也被交换。
+- 超出屏幕边缘的窗口：页面只说它 "extends off the screen"。
+- 在窗口中：不带位置的 `ACCEPT` 或 `DISPLAY`（其数据项 "do not appear in the windows"）、`CURSOR`（是否从窗口的角开始计算），以及窗口最后一行以下的位置（是窗口上移还是屏幕上移）。
+- 创建窗口之后，`DISPLAY SPACES UPON CRT` 以外的清除：`BLANK`、`ERASE`、`ALL X"01"`、`ALL X"02"` 以及在某个位置的 `SPACE`。
+- 关闭不是最后一个打开的窗口的 `CLOSE WINDOW`：页面说明了之后哪个窗口是当前窗口，但没有说明之后创建的窗口还显示什么。
+- 带 `ON EXCEPTION` 或 `CRT STATUS` 的 `BEFORE TIME`（超时结束是否算异常，给出什么状态）、输入描述中有按键时的 `BEFORE TIME`，以及时限内输入的不是字符的键。
+- 窗口语法开始和结束时重新显示什么，这是 `AUTOCLOSE` 的用途。
+
+尚未检查：这些语句和 `EXIT PROGRAM` 各自单独占一行、固定格式、没有 `COPY REPLACING` 或 `REPLACE`（BKUIUIWNSYS004）。
 
 ### GnuCOBOL 的屏幕
 
@@ -653,7 +702,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。`LANGLEVEL`（Visual
 | | 改变程序行为的选项 |
 | --- | --- |
 | IBM | `ADV`、`APOST`、`ARITH`、`CURRENCY`、`DEFINE`、`DISPSIGN`、`DYNAM`、`INITIAL`、`INTDATE`、`LP`、`NSYMBOL`、`PGMNAME`、`QUALIFY`、`QUOTE`、`SSRANGE`、`TRUNC`、`VLR`、`ZWB` |
-| Micro Focus | `ACU-UNDERSCORE`、`ACUCOMMENT`、`ADV`、`ALTCOMMENT`、`APOST`、`AREACHECK`、`ARITHMETIC`、`ASSIGN`、`BYTE-MODE-MOVE`、`CASE`、`CHARSET`、`CHECKDIV`、`COBOL370`、`COMP-1`、`COMP-2`、`COMP-5`、`CURRENCY-SIGN`、`DBCS`、`DBCSSOSI`、`DEFAULTBYTE`、`DIALECT`、`DISPLAY`、`DOSVS`、`DPC-IN-DATA`、`DPC-IN-SUBSCRIPT`、`DYNAM`、`ENTCOBOL`、`FASTINIT`、`FDCLEAR`、`FOLD-CALL-NAME`、`FP-ROUNDING`、`HOST-NUMCOMPARE`、`HOST-NUMMOVE`、`HOSTCONTZERO`、`IBMCOMP`、`IDENTIFIERLEN`、`INITPTR`、`INTDATE`、`LANGLEVEL`、`LOCALSOURCEFORMAT`、`MAPNAME`、`MF`、`MFCOMMENT`、`MFSYNC`、`MS`、`MVS`、`NATIVE`、`NORM`、`NSYMBOL`、`ODOSLIDE`、`OLDINDEX`、`OOCTRL`、`OPTIONAL-FILE`、`OS390`、`OSVS`、`PERFORM-TYPE`、`QUOTE`、`RDW`、`RECMODE`、`REMAINDER`、`REPORT-LINE`、`RETRYLOCK`、`RM`、`RTNCODE-SIZE`、`RTNCODE-TYPE`、`SAA`、`SEG`、`SEQUENTIAL`、`SIGN`、`STICKY-LINKAGE`、`STICKY-PERFORM`、`SYNC`、`SYSPUNCH`、`TRACE`、`TRUNC`、`TRUNCCALLNAME`、`TRUNCCOPY`、`VSC2`、`ZEROLENGTHFALSE`、`ZWB`，以及它们带 `NO` 的形式 |
+| Micro Focus | `ACU-UNDERSCORE`、`ACUCOMMENT`、`ADV`、`ALTCOMMENT`、`APOST`、`AREACHECK`、`ARITHMETIC`、`ASSIGN`、`BYTE-MODE-MOVE`、`CASE`、`CHARSET`、`CHECKDIV`、`CHECKREFMOD`、`COBOL370`、`COMP-1`、`COMP-2`、`COMP-5`、`CURRENCY-SIGN`、`DBCS`、`DBCSSOSI`、`DEFAULTBYTE`、`DIALECT`、`DISPLAY`、`DISPLAY-AT`、`DISPLAY-PICU`、`DOSVS`、`DPC-IN-DATA`、`DPC-IN-SUBSCRIPT`、`DYNAM`、`EBC-COL-SEQ`、`ENTCOBOL`、`EXITPROGRAM`、`FASTINIT`、`FCDCAT`、`FDCLEAR`、`FCDALIGN`、`FILESHARE`、`FOLD-CALL-NAME`、`FP-ROUNDING`、`GNTLITLINKSTD`、`HOST-NUMCOMPARE`、`HOST-NUMMOVE`、`HOSTCONTZERO`、`IBMCOMP`、`IDENTIFIERLEN`、`INIT-BY-TYPE`、`INITPTR`、`INTDATE`、`LANGLEVEL`、`LOCALSOURCEFORMAT`、`MAINFRAME-FLOATING-POINT`、`MAPNAME`、`METHODDEFAULT`、`MF`、`MFCOMMENT`、`MFSYNC`、`MS`、`MVS`、`NATIVE`、`NORM`、`NSYMBOL`、`ODOSLIDE`、`OLDINDEX`、`OOCTRL`、`OPTIONAL-FILE`、`OS390`、`OSVS`、`P64`、`PERFORM-TYPE`、`PROTOTYPE`、`QUOTE`、`RDW`、`RECMODE`、`REMAINDER`、`REPORT-LINE`、`RESTRICT-GOTO`、`RETRYLOCK`、`RM`、`RM-FILE-ERRORS`、`RTNCODE-SIZE`、`RTNCODE-TYPE`、`SAA`、`SEG`、`SEQUENTIAL`、`SIGN`、`SIGNDISCARD`、`SORTTYPE`、`STICKY-LINKAGE`、`STICKY-PERFORM`、`SYNC`、`SYSPUNCH`、`TRACE`、`TRUNC`、`TRUNCCALLNAME`、`TRUNCCOPY`、`VSC2`、`WRITELOCK`、`WRITETHROUGH`、`ZEROLENGTHFALSE`、`ZWB`，以及它们带 `NO` 的形式 |
 | GnuCOBOL | 带 `DYNAMIC` 或 `EXTERNAL` 的 `ASSIGN`、`ODOSLIDE` |
 
 - Micro Focus 的 `DIALECT"x"` 设定该方言页面列出的指令（HRCDRHCDIR2P），每条都如同单独给出。`DIALECT"MF"` 和 `DIALECT"ANS85"` 可以使用；其他方言会被拒绝，并指出其页面中第一条不受支持的指令。`DIALECT"MF"` 把各指令设为默认值，但它的页面既没有 `NOTRUNCCALLNAME` 也没有 `NODPC-IN-SUBSCRIPT`，这两条就保持原样。`DIALECT"SAA1"` 和 `"SAA2"` 在 Visual COBOL 和 Enterprise Developer 中没有页面；它们设定 Server Express 1.0、2.0 和 2.2 SP1 的 cyadir 中所列的指令（三者相同），其中有 `COMS85` 和 `ODOOSVS`，因此被拒绝。
@@ -710,6 +759,13 @@ Micro Focus 某一级别有哪些指令，取自其手册。`LANGLEVEL`（Visual
 - Micro Focus 的 `MAPNAME`（HRCDRHCDIR8X）：最外层程序的名字和用文字的 `CALL` 的名字截为 8 个字符，开头的数字变为字母（`0` 变为 `J`，`1` 到 `9` 变为 `A` 到 `I`），每个连字符变为 `0`。包含在其他程序中的程序的名字不变，所以名字被它改变、而又是这样一个程序的名字的 `CALL` 会被拒绝；名字被它改变的 `CANCEL` 和 `SET ... TO ENTRY` 也会被拒绝（该页面没有提到它们），被它赋予相同名字的两个最外层程序也是如此。`ENTRY` 本来就不支持。
 - Micro Focus 的 `HOSTCONTZERO`（HRCDRHCDIRCT）：带 `RECORD CONTAINS 0` 时，记录长度来自 Enterprise Server 的目录，所以带它时这样的文件会被拒绝。
 - Micro Focus 的 `RDW`（HRCDRHCDIR95）：文件记录区之前的 4 个字节存放 `READ` 得到的记录的长度。这里不保留它们：到达它们的下标（0 或更小）像任何越界的下标一样结束程序，带它时指针不能上移或下移，因为指针可能指向它们。
+- Micro Focus 的 `EXITPROGRAM"GOBACK"`（GUID-4C982429）：`EXIT PROGRAM` 如同 `GOBACK`，而 `GOBACK` 在被调用的程序中如同 `EXIT PROGRAM`（HRLHLHPDF908），所以只有主程序不同：在那里它结束运行（带 `RETURNING` 时也一样），而不是继续执行下一条语句。带 `RM` 时被调用的程序仍像以前一样关闭它的文件。
+- Micro Focus 的 `RESTRICT-GOTO`（GUID-52D8FC04）：`GO TO` 到它所在节之外的段落或节是错误。
+- Micro Focus 的 `INIT-BY-TYPE`（GUID-FC6FFD2F）：工作存储节中没有 `VALUE`、不是 `EXTERNAL`、也不在 `REDEFINES` 之下的项，按类型得到值：字母、字母数字和编辑项为空格，数字编辑项在 `OSVS`（`DIALECT"OSVS"` 设置它）下为零，数字项为零，指针和对象引用为空，其表的索引名为 1。带它时拒绝没有 `VALUE` 的 `USAGE INDEX` 项，因为页面（"index items are initialized to the value 1"，Visual COBOL 2.3 和 4.0 相同）没有说是否指这些项。
+- Micro Focus 的 `RM-FILE-ERRORS"1"`（GUID-E8684D0C）：文件状态的第一位大于 2 时，即使文件有 `FILE STATUS` 也结束运行，除非为它执行了声明过程；`"2"` 对无效键（状态 `2x`）也如此，除非语句有 `INVALID KEY` 短语。两者下文件结束都不是错误。`EXTERNAL` 文件必须在这一点上一致。默认的 `NORM-FILE-ERRORS` 取消它；不带数字的 `RM-FILE-ERRORS` 被拒绝，因为页面没有说那时做什么。
+- Micro Focus 的 `SIGNDISCARD`（GUID-FC4EC52A，Visual COBOL 8.0 相同；网上没有更多内容）：把 `USAGE DISPLAY` 的有符号数字项 `MOVE` 到组项时，把组项当作字母数字项，因此数字不带符号、左对齐、以空格填充；带小数的数与字母数字项一样被拒绝。没有它时按字节原样移动，包括符号。
+- Micro Focus 的 `DISPLAY-AT"fore back"`（GUID-3EEF8A6D）：带 `AT`（或其他指定位置的短语）、且既没有 `FOREGROUND-COLOR` 也没有 `BACKGROUND-COLOR` 的 `DISPLAY` 和 `ACCEPT` 取这两个颜色（0 到 15）。两者都指定的保持原样；不指定位置的语句和屏幕节的项不受影响。只指定其中一个时拒绝，因为页面没有说那时另一个是否取自该指令。默认的 `NODISPLAY-AT` 取消它。
+- Micro Focus 中作为无效果接受：`GNTLITLINKSTD`（32 位 x86 上 `.gnt` 文件中的调用约定 8，GUID-941DC9BB、HRCDRHCDIR0H）、`FCDALIGN`（`SYSIN`、`SYSOUT`、`SYSPUNCH` 的 FCD 如何对齐，GUID-333747C2）、默认值 `EBC-COL-SEQ"1"` 和 `SORTTYPE"DFSORT"`（GUID-AFB39961、GUID-F509BF2B）、带 `RELAXED` 和 `OPTIONAL` 的 `PROTOTYPE`（无论严重级别，HRCDRHCDIR7K）、`DISPLAY-PICU`（GUID-D7ABC936，因为不支持 `PIC U` 项），以及默认值 `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT` 和 `NOFCDCAT`。`AUTOLOCK`、`WRITELOCK` 以及两者合一的 `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）改变的是其他程序看到的锁，`cobaltite run` 看不到它们（见上文关于锁的部分）；`WRITETHROUGH`（HRCDRHCDIR7D）绕过系统的缓冲区写入，只有崩溃时才看得出来。`NOP64` 设置 `RTNCODE-SIZE"4"`（HRCDRHCDIR92）。拒绝：`EBC-COL-SEQ"2"`（`MFCODESET` 所设代码集表的顺序）；`SORTTYPE"SYNCSORT"`（页面只给出名字）；`METHODDEFAULT"value"`、`CHECKREFMOD` 和 `MAINFRAME-FLOATING-POINT`（页面说只用于 JVM COBOL）；`FCDCAT`（GUID-9803B53C，使用 Enterprise Server 的目录）；`P64`（保留给 COBOL 系统，设置 `RTNCODE-SIZE"8"`）；`PROTOTYPE` 的其他值（这里不按调用原型检查调用）。
 - Micro Focus 的 `ZWB` 只是把 `HOST-NUMCOMPARE` 适用的比较缩小到无符号项的比较（Server Express 2.0 的 cyadir；Visual COBOL 11.0 只说它不是给用户用的，HRCDRHCDIR9B），而 `HOST-NUMCOMPARE` 在它可能适用的任何比较处都会使程序停止，所以 `ZWB` 被接受且没有效果。`SYSPUNCH"n"`（HRCDRHCDIR7I）只是 `SYSPUNCH` 的记录长度，而 `DISPLAY UPON SYSPUNCH` 会被拒绝，所以它也被接受且没有效果。
 - Micro Focus 拒绝：`COBFSTATCONV`（HRCDRHCDIR1W；Server Express 2.0 和 Object COBOL 4.1 的 cyadir），因为不会调用环境变量 `COBFSTATCONV` 指定的、转换文件状态的模块；`HOSTFD`（HRCDRHCDIR8S），因为文件的记录区只在文件打开期间存在，在其他时候使用它“可能”出错，而这里不跟踪这一点；`INDD` 和 `OUTDD`（HRCDRHCDIR3O、4Z；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），它们使 `ACCEPT` 和 `DISPLAY` 读写一个文件，因为没有哪个版本说明文件何时打开和关闭，也没有说明放不进记录的内容以及到达文件末尾时会怎样。
 - Micro Focus 的 `ARITHMETIC"VSC2"`、`"ENTCOBOL"` 和 `"OS390"`（Visual COBOL 8.0 的 HRCDRHCDIR1A，HRLHLPDF603S005）：大型机的中间结果。`"VSC2"` 是 Enterprise COBOL 的 `ARITH(COMPAT)`，即 “the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1”（其 6.4 迁移指南的表 24）；另外两个是 31 位的，同 `ARITH(EXTEND)`。中间结果在小数点前或后超过 18 位时，以及在浮点数中，Micro Focus 不再像大型机那样截断，所以带这些指令时这样的表达式会被拒绝。`ARITHMETIC"OSVS"` 被拒绝，因为 “the rules differ slightly for each version of COBOL”，而 OS/VS COBOL 的规则不在这里的手册中：Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir 只说 “truncate according to the rules of OS/VS COBOL”，Enterprise COBOL 6.4 的 Migration Guide 只说 `MULTIPLY` 和 `DIVIDE` 的 `ON SIZE ERROR` 也作用于中间结果。
@@ -823,7 +879,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | 报表：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 的报表，不包括 `CODE`、`GLOBAL` 以及后来的标准才有的内容，例如 `PRESENT WHEN`、`OCCURS`、多栏以及 `SOURCE` 的表达式。程序不能修改 `LINE-COUNTER`。对 GnuCOBOL 支持更少，参见上文 |
 | 其他说明性过程，从说明性过程中 `GO TO` 出去 | ✘ |
 | 从标准输入、日期和时间 `ACCEPT` | ✔ 也可以按 `--input` 的描述。对 IBM 和标准，超过 80 个字符的数据项获得多行，作为 80 个字符的记录，`FROM CONSOLE` 除外 |
-| 用于屏幕的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION` | ◐ 对 Micro Focus 和 GnuCOBOL，参见 [Micro Focus](#micro-focus-的屏幕) 和 [GnuCOBOL](#gnucobol-的屏幕) |
+| 用于屏幕的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION` | ◐ 对 Micro Focus（包括 ACUCOBOL-GT 的窗口语法）和 GnuCOBOL，参见 [Micro Focus](#micro-focus-的屏幕) 和 [GnuCOBOL](#gnucobol-的屏幕) |
 | 用于命令行和环境的 `ACCEPT` 和 `DISPLAY` | ✔ 对 GnuCOBOL 和 Micro Focus，参见[上文](#命令行和环境) |
 | 通信模块：`CD`、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE`、`ACCEPT MESSAGE COUNT` | ✔ 对 COBOL 85 标准，对 GnuCOBOL 也同样处理，因为 cobc 3.2 对它们什么都不做；✘ 对 IBM，IBM 没有它。参见 [communication.md](communication.md) |
 | COBOL 85 的所有内部函数 | ✔ |
@@ -878,12 +934,13 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | `SEQUENTIAL` 和 `LINE SEQUENTIAL` 文件，包括有多种记录布局的 | ✔ |
 | `OPTIONAL` 文件 | ✔ 采用解释器的状态，目录缺失时也是如此 |
 | `WITH DEBUGGING MODE` 程序的调试行 | ✔ |
+| `USE FOR DEBUGGING` | ◐ 略去，与 `cobaltite run` 不带 `--debugging` 时相同：Java 中没有调试开关 |
 | `INDEXED` 和 `RELATIVE` 文件 | ✔ 与 `cobaltite run` 使用相同的文件；对 GnuCOBOL 有 `READ PREVIOUS` 和 `UNLOCK` |
 | 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | 用于文件错误的说明性过程：`USE AFTER ERROR` | ◐ 与 `cobaltite run` 相同，也包括文件所在程序的外层程序中的 `USE GLOBAL` 说明性过程。说明性过程在执行到结束之前再次被需要，只在它因错误而被执行时才能发现，`PERFORM` 执行它时发现不了 |
 | `ALTER` | ✔ 与 `cobaltite run` 相同，也包括独立段，在规则要求的地方更新它们 |
-| `USE FOR DEBUGGING`、`USE BEFORE REPORTING`、`CLASS`、用于表的 `SORT`、`SORT-RETURN`、报表、长度与记录不同的 `RECORD CONTAINS`、通信模块、Micro Focus 的 `SIGN"EBCDIC"` 和 `CHARSET"EBCDIC"` | ✘ |
+| `USE BEFORE REPORTING`、`CLASS`、用于表的 `SORT`、`SORT-RETURN`、报表、长度与记录不同的 `RECORD CONTAINS`、通信模块、Micro Focus 的 `SIGN"EBCDIC"` 和 `CHARSET"EBCDIC"` | ✘ |
 | 开关 | ✔ 初值由 `cobaltite java --switches` 给出，所有程序共用类 `CobolSwitches` 中的开关 |
 | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 页面与 `cobaltite run` 相同，但不能用外层程序的文件的 `LINAGE-COUNTER` |
 | `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致 |

@@ -60,6 +60,7 @@ pub(crate) fn copybook_paths(settings: &ParserSettings) -> Vec<PathBuf> {
         SqlPrecompiler::Oracle => Some(Precompiler::Oracle),
         SqlPrecompiler::Db2 => Some(Precompiler::Db2),
         SqlPrecompiler::HiRdb => Some(Precompiler::HiRdb),
+        SqlPrecompiler::OpenEsql => Some(Precompiler::OpenEsql),
     };
     let dialog = match settings.dialog_system {
         cobaltite_api::DialogSystem::ByNames => DialogSystem::ByNames,

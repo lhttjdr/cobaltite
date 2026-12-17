@@ -282,12 +282,10 @@ impl Gen<'_> {
         out
     }
 
-    /// Adds a digit, the `i8` `d`, to the value `v`, and to `valid` that it is a digit.
-    fn add_digit(&mut self, d: &str, valid: &mut Option<String>, v: &mut String) {
-        let ok = self.value();
-        self.line(format!("{ok} = icmp ule i8 {d}, 9"));
+    /// Adds `ok` to `valid`.
+    fn and_valid(&mut self, ok: &str, valid: &mut Option<String>) {
         let both = match valid.take() {
-            None => ok,
+            None => ok.to_string(),
             Some(was) => {
                 let both = self.value();
                 self.line(format!("{both} = and i1 {was}, {ok}"));
@@ -295,6 +293,10 @@ impl Gen<'_> {
             }
         };
         *valid = Some(both);
+    }
+
+    /// Adds a digit, the `i8` `d`, to the value `v`, whatever it is, also 10 to 15.
+    fn add_digit_unchecked(&mut self, d: &str, v: &mut String) {
         let w = self.value();
         self.line(format!("{w} = zext i8 {d} to i128"));
         let t = self.value();
@@ -302,6 +304,14 @@ impl Gen<'_> {
         let sum = self.value();
         self.line(format!("{sum} = add i128 {t}, {w}"));
         *v = sum;
+    }
+
+    /// Adds a digit, the `i8` `d`, to the value `v`, and to `valid` that it is a digit.
+    fn add_digit(&mut self, d: &str, valid: &mut Option<String>, v: &mut String) {
+        let ok = self.value();
+        self.line(format!("{ok} = icmp ule i8 {d}, 9"));
+        self.and_valid(&ok, valid);
+        self.add_digit_unchecked(d, v);
     }
 
     /// The last digit of `rest`, which is not negative, and what is left without it.
@@ -322,28 +332,67 @@ impl Gen<'_> {
         let a = self.place(p);
         let (mut valid, mut v) = (None, "0".to_string());
         if let Repr::Zoned(place) = n.repr {
+            // By run.invalid-zoned: each digit is the last four bits of its byte, or the byte has to
+            // be a digit, and the byte with the sign in it may have the zone of the negative ones.
+            let low_bits = self.rules().invalid_zoned == cobaltite_runtime::InvalidZoned::LowFourBits;
             let separate = separate_sign(n, place);
             let first = if separate && place == SignPlace::Leading { 1 } else { 0 };
-            for i in 0..if separate { p.size - 1 } else { p.size } {
+            let digits = if separate { p.size - 1 } else { p.size };
+            let with_sign = match place {
+                _ if !n.signed || separate => None,
+                SignPlace::First => Some(0),
+                _ => Some(digits - 1),
+            };
+            let mut all_valid: Option<String> = None;
+            for i in 0..digits {
                 let b = self.byte_at(&a.ptr, first + i);
                 let d = self.value();
                 self.line(format!("{d} = and i8 {b}, 15"));
-                self.add_digit(&d, &mut valid, &mut v);
+                self.add_digit_unchecked(&d, &mut v);
+                if low_bits {
+                    continue;
+                }
+                let (zone, small, is_zone, ok) = (self.value(), self.value(), self.value(), self.value());
+                self.line(format!("{zone} = and i8 {b}, 240"));
+                self.line(format!("{small} = icmp ule i8 {d}, 9"));
+                if with_sign == Some(i) {
+                    let (positive, negative) = (self.value(), self.value());
+                    self.line(format!("{positive} = icmp eq i8 {zone}, 48"));
+                    self.line(format!("{negative} = icmp eq i8 {zone}, 112"));
+                    self.line(format!("{is_zone} = or i1 {positive}, {negative}"));
+                } else {
+                    self.line(format!("{is_zone} = icmp eq i8 {zone}, 48"));
+                }
+                self.line(format!("{ok} = and i1 {is_zone}, {small}"));
+                self.and_valid(&ok, &mut all_valid);
             }
-            self.unless_not_a_number(&valid.expect("has digits"), p);
+            let separate_byte = match place {
+                SignPlace::Leading => 0,
+                _ => p.size - 1,
+            };
+            if separate && !low_bits {
+                let b = self.byte_at(&a.ptr, separate_byte);
+                let (plus, minus, ok) = (self.value(), self.value(), self.value());
+                self.line(format!("{plus} = icmp eq i8 {b}, 43"));
+                self.line(format!("{minus} = icmp eq i8 {b}, 45"));
+                self.line(format!("{ok} = or i1 {plus}, {minus}"));
+                self.and_valid(&ok, &mut all_valid);
+            }
+            if let Some(valid) = all_valid {
+                self.unless_not_a_number(&valid, p);
+            }
             if !n.signed {
                 return v;
             }
-            // The sign is in the first or the last byte.
-            let b = self.byte_at(&a.ptr, if matches!(place, SignPlace::First | SignPlace::Leading) { 0 } else { p.size - 1 });
             let negative = self.value();
-            match place {
-                SignPlace::First | SignPlace::Last => {
-                    let zone = self.value();
-                    self.line(format!("{zone} = and i8 {b}, 240"));
-                    self.line(format!("{negative} = icmp eq i8 {zone}, 112"));
-                }
-                SignPlace::Leading | SignPlace::Trailing => self.line(format!("{negative} = icmp eq i8 {b}, 45")),
+            if separate {
+                let b = self.byte_at(&a.ptr, separate_byte);
+                self.line(format!("{negative} = icmp eq i8 {b}, 45"));
+            } else {
+                let b = self.byte_at(&a.ptr, first + with_sign.expect("signed"));
+                let zone = self.value();
+                self.line(format!("{zone} = and i8 {b}, 240"));
+                self.line(format!("{negative} = icmp eq i8 {zone}, 112"));
             }
             return self.negated(&v, &negative);
         }

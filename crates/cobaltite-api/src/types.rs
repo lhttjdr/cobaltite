@@ -58,6 +58,8 @@ pub enum SqlPrecompiler {
     Db2,
     /// That of Hitachi HiRDB.
     HiRdb,
+    /// OpenESQL of Micro Focus: `openesql`.
+    OpenEsql,
 }
 
 /// Which control block of Dialog System of Micro Focus programs get by `COPY "DS-CNTRL.MF"`

@@ -63,6 +63,13 @@ comp-5 = "wraps"
 comp-5-moves = "as-others"
 # (HRLHLHSEGM01U006)
 independent-segments = "initial"
+# Intermediate code ends with run-time error 163 by default: the F run-time switch, on by default,
+# checks intermediate code and code generated with CHECKNUM (HRRTRHRTSW0E of Visual COBOL 8.0
+# and 11.0; COBRT163, rhrerr3d of Reuze Developer 6.0). Native code without CHECKNUM, the default,
+# takes the data to be valid and the results are undefined (HRLHLHDPF60RU033; old KB 3791 and
+# 2343), so run does what intermediate code does. With NOSPZERO, the default, spaces are not
+# zeros either (HRCDRHCDIR64).
+invalid-zoned = "error-163"
 # (HRLHLHCLANU020)
 length-digits = 9
 # Unless the environment variable MAINFRAME_FLOATING_POINT is set (HRCDRHCDIRBD).
@@ -265,6 +272,7 @@ tables = "by-sequence"
 "run.comp-5" = "manual"
 "run.comp-5-moves" = "manual"
 "run.independent-segments" = "manual"
+"run.invalid-zoned" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
 "run.whole-groups" = "manual"

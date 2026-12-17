@@ -17,7 +17,7 @@ dialect = "ibm"        # 采用哪种存储规则：ibm、mf、fujitsu、fujitsu
 strict = false         # true：对该编译器不支持的语法给出警告
 syntax = ""            # strict 所用的方言与上面的 dialect 不同时填写：ISO:1985、IBM:6.2、MF:12、ACU 等
 directives = []        # 仅用于 dialect = "mf"：与其命令行相同的指令，例如 ["IBMCOMP", "USE\"proj\""]
-sql = "none"           # SQL 预编译器：none、oracle、db2 或 hirdb
+sql = "none"           # SQL 预编译器：none、oracle、db2、hirdb 或 openesql
 precompiler-options = []  # 仅用于 sql = "oracle"：与其命令行相同的选项，例如 ["MODE=ANSI"]
 encoding = "UTF-8"     # 或 GBK、Shift_JIS 等
 
@@ -47,6 +47,7 @@ xpath = "count(//paragraph)"
 - **copybook 的内容**显示在 COPY 或 EXEC SQL INCLUDE 语句下面，用紫色背景区分，嵌套的 copybook 颜色更深。左侧是 copybook 自己的行号，下划线标出由 REPLACING 替换的文字。点击标题可以收起或展开，超过 300 行的默认收起。按 Ctrl+P 可以隐藏全部内容。查找（Ctrl+F）只搜索文件本身。
 - 设置 `sql = "oracle"`（Pro*COBOL）或 `sql = "db2"`（Db2 for z/OS）后，如果项目中没有 **SQLCA**、**ORACA**（Oracle）或 **SQLDA**（Db2），就使用内置版本，并标明“内置”。项目文件夹中的 copybook 始终优先。
 - 设置 `sql = "hirdb"`（日立 HiRDB）后，含有 EXEC SQL 的程序可以直接识别 SQLCA 中的名称（`SQLCODE`、`SQLERRMC` 等），因为它们由预处理器自动展开。`SQLDA` 和 `SQLCSNA`，以及用于 64 位 UNIX 的 `SQLDA64` 和 `SQLCSNA64` 均已内置。
+- 设置 `sql = "openesql"`（Micro Focus 的 OpenESQL）后，包含 **SQLCA** 的程序使用 OpenESQL 的内置版本，`cobaltite run` 用输入描述中的答案执行 OpenESQL 的语句。
 - **CICS** 程序不需要设置。`DFHAID` 和 `DFHBMSCA` 同样有内置版本；含有 EXEC CICS 或复制了 `DFH…` copybook 的程序可以直接识别 EIB 字段（`EIBAID`、`EIBCALEN` 等）和 `DFHCOMMAREA`。
 - **Language Environment** 的日期等服务（`CEEDAYS` 等）所用的返回码 `CEEIGZCT`，以及 COBOL 运行时的返回码 `IGZIGZCT` 均已内置。
 - **IBM MQ** 程序同样不需要设置。内置了常量 `CMQV`，以及结构 `CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO`、`CMQTM`、`CMQTMC2`、`CMQDLH`（带初始值的 `…V` 和不带的 `…L`）。不包括 PCF 命令用的常量。

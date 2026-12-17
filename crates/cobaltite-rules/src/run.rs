@@ -145,6 +145,17 @@ pub enum FirstValue {
     Spaces,
 }
 
+/// What a DISPLAY number whose characters are not digits is, where it is read as a number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum InvalidZoned {
+    /// The program ends with an error.
+    Error,
+    /// The program ends with run-time error 163, as intermediate code of Micro Focus does by default.
+    Error163,
+    /// Each digit is the last four bits of its character, also 10 to 15, and there is no error.
+    LowFourBits,
+}
+
 /// How DISPLAY shows numbers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Shown {
@@ -494,6 +505,15 @@ run_rules! {
     /// Whether what ALTER changed in a section with a number from 50 is as at
     /// first again when control gets there from one with another number.
     renews_segments: bool = "independent-segments", |v| choice(v, &[("initial", true), ("as-left", false)]);
+    /// A DISPLAY number whose bytes are not digits, where it is read as a number: each digit
+    /// is the last four bits of its byte, also 10 to 15. The byte with a sign in it is negative
+    /// with the zone of the negative ones, and a sign of its own with `-`; there is no error.
+    /// Otherwise each digit has to be one, and the sign one of those of the item, and the
+    /// program ends with an error if not, with `error-163` that of Micro Focus. The class
+    /// condition does not depend on it.
+    invalid_zoned: InvalidZoned = "invalid-zoned", |v| {
+        choice(v, &[("error", InvalidZoned::Error), ("error-163", InvalidZoned::Error163), ("low-four-bits", InvalidZoned::LowFourBits)])
+    };
     /// LENGTH OF is like a literal with this many digits, or else with those
     /// it needs. So is FUNCTION LENGTH in the latter case.
     length_digits: Option<u32> = "length-digits", |v| match v.as_str() {

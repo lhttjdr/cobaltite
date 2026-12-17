@@ -117,13 +117,19 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 ¹⁵ 各バージョンにあるものはマニュアルによって異なります：8.0.5 にはカーソル変数がありますが、LOB、`SQL-CONTEXT`、`SQL-ROWID`、ANSI 動的 SQL はありません。8.1.5 にはそれらと実行時コンテキストがありますが、「Multithreaded applications are not supported in Pro\*COBOL」と述べています。8.1.6 で `ENABLE THREADS` と THREADS=YES が加わりました。11.1 からは `COMMON_PARSER=YES` が `INTO` のコロンのないホスト変数を受け付けません。ここではその既定値 `NO` で扱いますが、`--precompiler-option COMMON_PARSER=YES` を与えると拒否します。DBMS=V7 または V8 では、標識変数のないホスト表に長すぎるテキストが来ると拒否します。8.0.5 のガイドがこれを ORA-01406 としているためです（10-6）。
 
-Micro Focus のプリコンパイラ OpenESQL は選べません：`--sql` が何であっても、その SQL を解析します。
+Micro Focus のプリコンパイラ OpenESQL は `sql = "openesql"`（`--sql openesql`）で選びます。`--sql` が何であっても、その SQL を解析します。
 
 | プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL（Micro Focus） | Visual COBOL 11.0 | マニュアル ¹⁶ | ✘ | ✘ | ✘ ¹⁶ | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../reference/README.md)） |
+| OpenESQL（Micro Focus） | Visual COBOL 11.0 | マニュアル ¹⁶ | ✘ | ✘ | ✔ ¹⁶ `sql = "openesql"` で | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../reference/README.md)） |
 
-¹⁶ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、構文の各書き方と各ページの例のとおりに解析します（パーサーのテスト `openesql`）：`EXECSP`、`QUERY ODBC`、`BEGIN TRAN`、`SAVE TRANSACTION`、`GET NEXT RESULT SET`、`RESET CONNECTION`、`SYNCPOINT`、`GET HDBC`、`GET HENV`、`BIND`、`GET` と `UNBIND CONNECTION`、SQL Server の `OUTPUT` を持つ `INSERT`、`UPDATE`、`DELETE` の前の `INTO`、`AT` の前の `FOR`、`DECLARE CURSOR` のオプションと、ストアド プロシージャ、`QUERY ODBC`、`OUTPUT` のカーソル、`:R = CALL` と名前や方向のあるパラメーター、`CONNECT` の 6 つの書き方と `WITH PROMPT`、`RETURNING`、`SET AUTOCOMMIT`、`CONCURRENCY`、`OPTION`、`SCROLLOPTION`、`TRANSACTION ISOLATION`、`TRACELEVEL`、`ERRORMAP`、`SET :H = CURRENT CONNECTION`、`CURRENT DATABASE`、`OPTION`、`GET CURRENT DIAGNOSTICS`、`DESCRIBE CURSOR`、`FETCH PREVIOUS`、`DO` のない `WHENEVER ... PERFORM`、`SAVEPOINT` のない `ROLLBACK TO`、`COMMIT` と `ROLLBACK` の `TRAN`、`INTO` のない `INSERT`、そして `SET OPTION` の例にある `FROM` の後の `INTO`。`QUERY ODBC` の例は、構文で `TYPE` のところを `TABLETYPE` と書いています。両方を受け付けます。OpenESQL が Pro\*COBOL や Db2 と共有するものは 1 つの文法です。意味解析は、これらの文がどのホスト変数に値を設定するかを知っています（`GET HDBC`、`CALL` の結果、`CONNECT` の `RETURNING`）。`WHENEVER ... PERFORM` は `DO PERFORM` と同じくその段落を実行します。プログラムを実行するときは、OpenESQL だけのものを理由とともに拒否します。OpenESQL を選ぶモードがまだないためで、これはこの実装の欠けであり、マニュアルの欠けではありません（todo.md を参照）。マニュアルが述べていない点はウェブで検索しました（2026-12-17）。検索語は "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" と "Micro Focus OpenESQL "SET :host_variable" "OPTION" DATEDELIM embedded SQL" です。結果によると、microfocus.com の Visual COBOL 3.0 と 6.0 の英語ページにも `TABLETYPE` を使った同じ例があります。`SET :H = OPTION` の後の値の意味と、引用符のない `DATEDELIM` の文字については何も見つかりませんでした。後者は受け付けません。
+¹⁶ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、構文の各書き方と各ページの例のとおりに解析します（パーサーのテスト `openesql`）：`EXECSP`、`QUERY ODBC`、`BEGIN TRAN`、`SAVE TRANSACTION`、`GET NEXT RESULT SET`、`RESET CONNECTION`、`SYNCPOINT`、`GET HDBC`、`GET HENV`、`BIND`、`GET` と `UNBIND CONNECTION`、SQL Server の `OUTPUT` を持つ `INSERT`、`UPDATE`、`DELETE` の前の `INTO`、`AT` の前の `FOR`、`DECLARE CURSOR` のオプションと、ストアド プロシージャ、`QUERY ODBC`、`OUTPUT` のカーソル、`:R = CALL` と名前や方向のあるパラメーター、`CONNECT` の 6 つの書き方と `WITH PROMPT`、`RETURNING`、`SET AUTOCOMMIT`、`CONCURRENCY`、`OPTION`、`SCROLLOPTION`、`TRANSACTION ISOLATION`、`TRACELEVEL`、`ERRORMAP`、`SET :H = CURRENT CONNECTION`、`CURRENT DATABASE`、`OPTION`、`GET CURRENT DIAGNOSTICS`、`DESCRIBE CURSOR`、`FETCH PREVIOUS`、`DO` のない `WHENEVER ... PERFORM`、`SAVEPOINT` のない `ROLLBACK TO`、`COMMIT` と `ROLLBACK` の `TRAN`、`INTO` のない `INSERT`、そして `SET OPTION` の例にある `FROM` の後の `INTO`。`QUERY ODBC` の例は、構文で `TYPE` のところを `TABLETYPE` と書いています。両方を受け付けます。OpenESQL が Pro\*COBOL や Db2 と共有するものは 1 つの文法です。意味解析は、これらの文がどのホスト変数に値を設定するかを知っています（`GET HDBC`、`CALL` の結果、`CONNECT` の `RETURNING`）。`WHENEVER ... PERFORM` は `DO PERFORM` と同じくその段落を実行します。`sql = "openesql"` がなければ、`cobaltite run` は OpenESQL だけのものを拒否します。あれば、これらの文はほかの文と同じく記述の答えで実行され（[input.md](input.md#openesql)）、内蔵の `SQLCA` は SQLCA データ構造体（HRDBRHESQL15）のページのものです。
+
+- `BEGIN TRAN`、`SYNCPOINT`、`RESET CONNECTION`、`BIND` と `UNBIND CONNECTION`、`SAVE TRANSACTION`、`COMMIT` と `ROLLBACK` の `TRAN`、`SET` の各設定は、`sqlcode` か `other-sql` の値を得ます。`SET :H = CURRENT CONNECTION`、`GET HDBC`、`CONNECT` の `RETURNING`、`OUTPUT` を持つ `INSERT`、`UPDATE`、`DELETE` の前の `INTO`、`:R = CALL` は 1 行を得ます。`EXECSP` と、名前や方向のあるパラメーターは `CALL` と同じです。カーソルはストアド プロシージャ、`QUERY ODBC`、`OUTPUT` のものでもよく、`KEYSET`、`DYNAMIC`、`STATIC` はスクロールし、`FORWARD` はしません（SET SCROLLOPTION）。`FOR` の後の `AT` はその文の `AT` で、`SELECT ... INTO` の前の `FOR` は Pro\*COBOL と同じく、表、`FOR`、行の数のうち最も小さい数の行を取ります（SELECT INTO）。
+- `WHENEVER SQLWARNING` は SQLCODE +1 のときで、100 以外のほかの正の値はどの条件にも当たりません（WHENEVER）。複数の行を見つけた `SELECT ... INTO` は最初の行を残し、`CHECKSINGLETON`、`NOCHECKSINGLETON`、`ANSI92ENTRY` がないときのとおり +1、`21000`、`SQLWARN4` を返します（SELECT INTO、CHECKSINGLETON）。`FETCH` は取得した行の数を `SQLERRD(3)` に入れます（FETCH）。`SQLERRD(1)` と `SQLERRD(2)` はサーバーのエラーの番号と重大度で、記述はそれを与えません。それを見るプログラムは拒否されます。
+- ページが述べていないため、まだ拒否するもの：`EXECUTE IMMEDIATE` の前の `FOR`（この文にはホスト変数がありません）、カーソルや `INTO` のない `QUERY ODBC` と `OUTPUT`、各文の後でコミットする `SET AUTOCOMMIT ON`（それが開いているカーソルに何をするかが書かれていません。CLOSE_ON_COMMIT は `COMMIT` が `WITH HOLD` のないカーソルを閉じることだけを述べています）、FETCH のページが `PRIOR` と並べて「一つ前の行」と「前の行」としている `FETCH PREVIOUS`。ここではできないため拒否するもの：ダイアログで尋ねる `WITH PROMPT`、OpenESQL Managed Runtime だけの `DATASET`、OpenESQL の SQLDA を実行しないため `DESCRIBE CURSOR`。ページは述べているがまだ実装していないもの（todo.md）：行ごとにプロシージャを 1 回呼ぶ、`FOR` と表のある `CALL`（ストアド プロシージャおよび結果セットの操作）、ほかの結果セットがある間は 0、最後の後は 100 を返す `GET NEXT RESULT SET`、まだこのモードを選ばない `SQL(DBMAN=ODBC)`。
+
+これらについてウェブで検索しました（2026-12-17）："OpenESQL FETCH PREVIOUS PRIOR difference Micro Focus embedded SQL"（英語のページも同じ語を使っています。Informix はこれらを同義としていますが、OpenESQL のマニュアルではありません）、"OpenESQL "SET AUTOCOMMIT ON" cursor closed commit Micro Focus"（Visual COBOL の CLOSE_ON_COMMIT と AUTOCOMMIT 指令。別製品の Ingres は CLOSE でコミットします）、"Micro Focus OpenESQL CALL "FOR :host_integer" stored procedure host arrays"（ストアド プロシージャのページで、reference に入れました）。マニュアルが述べていない点はウェブで検索しました（2026-12-17）。検索語は "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" と "Micro Focus OpenESQL "SET :host_variable" "OPTION" DATEDELIM embedded SQL" です。結果によると、microfocus.com の Visual COBOL 3.0 と 6.0 の英語ページにも `TABLETYPE` を使った同じ例があります。`SET :H = OPTION` の後の値の意味と、引用符のない `DATEDELIM` の文字については何も見つかりませんでした。後者は受け付けません。
 
 ### 比較していないコンパイラ
 
@@ -316,7 +322,7 @@ Micro Focus については、その Language Reference によります：
 
 次の行に続く定数は、72 桁目までのすべての空白を含みます。エディタが空白を取り除いたためにファイルにそれがない場合でも同様です。VARIABLE 形式では cobc 3.2 と同じく 250 桁目です。`REPLACING` と `REPLACE` は、IBM のマニュアルに従い、`D` がないものとしてデバッグ行の語を見つけます。GnuCOBOL 以外のすべての方言でも同様です：cobc 3.2 ではこれらの行は注記です。`cobaltite run` と `java` は、プログラムが `WITH DEBUGGING MODE` であればそれらを実行します。cobc では、この句はファイル内でその後に続くすべてのプログラムにも適用されます。`REPLACING` と `REPLACE` が比較する原文では、規格（4.2.1、分離符）と Micro Focus の言語リファレンスのとおり、ハイフンは分離符ではありません：`==AB1234==` は `AB1234-NAME` の中では一致しません。かっことコロンは分離符なので、Micro Focus の部分語置換の例のとおり、`==(TAG)==` のような仮原文は `(TAG)-WEEK` の中で一致します。
 
-`USE FOR DEBUGGING` を持つ節は、`--debugging` を付けた場合にだけ実行されます。GnuCOBOL の `COB_SET_DEBUG=1`、IBM の実行時オプション `DEBUG` に相当します。`DEBUG-ITEM` が持つ内容は規則 `debug-item` です。IBM のマニュアルは、`DEBUG-LINE` が行をどのように持つか、`DEBUG-CONTENTS` の長さがどれだけかを示していません。ここでは行を前ゼロ付きで入れ、`DEBUG-CONTENTS` には 30 文字を入れます。次の場合には cobc 3.2 の動作に従いません。誤りに違いないためです：
+`USE FOR DEBUGGING` を持つ節は、`--debugging` を付けた場合にだけ実行されます。GnuCOBOL の `COB_SET_DEBUG=1`、IBM の実行時オプション `DEBUG` に相当します。`cobaltite java` はこれらの節を省きます。Java にはそのようなスイッチがないためです。`DEBUG-ITEM` が持つ内容は規則 `debug-item` です。IBM のマニュアルは、`DEBUG-LINE` が行をどのように持つか、`DEBUG-CONTENTS` の長さがどれだけかを示していません。ここでは行を前ゼロ付きで入れ、`DEBUG-CONTENTS` には 30 文字を入れます。次の場合には cobc 3.2 の動作に従いません。誤りに違いないためです：
 
 - cobc では `LENGTH OF DEBUG-ITEM` が常に 86 で、ある項目について `DEBUG-CONTENTS` がそれより長い場合も同様です。
 - `DEBUG-SUB-1` から `DEBUG-SUB-3` と `DEBUG-NAME` の修飾語は、`PERFORM` の中の項目についても設定されます。cobc はそれらを省くか、前の文の添字を入れます。添字がない場合は空白で、`DISPLAY` はそれをそのまま空白として表示します。
@@ -414,6 +420,23 @@ GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書�
 
 浮動挿入記号を持つ PICTURE には長すぎる数値についても同じことが言えます。cobc 3.2 は -10156.00 を `PIC +(4)9.99` に `-0156.00` として転記します：失われた桁が、それでもゼロ抑制を終わらせるためです。`cobaltite run` はそれを ` -156.00` にします。
 
+### 文字が数字でない数
+
+`USAGE DISPLAY` の数字項目が数字でない文字を持ち、文がそれを数として読むとき（算術、比較、他の用途の数への `MOVE`、添字、`SORT` のキー）、何が起きるかは規則 `run.invalid-zoned` が決めます。対象は各桁、符号を含む文字、および独立した符号です：
+
+- GnuCOBOL は `"low-four-bits"` で、cobc 3.2 により `-std` のすべての値で実測しました（`PROBE62`）。各桁はその文字の最後の 4 ビットで、10 から 15 も含み、エラーにはなりません。`'AB1'` は 121、`' 1 '` は 10、`'1:2'` は 202、`PIC 999` の `'-12'` は 1312 です。符号を含む文字は、ゾーンが負のもののゾーン X'7_' なら負です：`PIC S999` の `'12}'` は -133 です。独立した符号は `-` のときだけ負なので、`'*012'` は 12 です。
+- IBM と COBOL 85 標準は `"error"` で、根拠は `open` です：このようなデータの結果は未定義です。標準の VI-70 と XVII-96、および Enterprise COBOL 6.4 の Programming Guide の 53 ページの "Checking for incompatible data"（デフォルトの `NOINVDATA` では結果が `OPTIMIZE` にさえ依存します、377 ページ）を参照してください。プログラムはエラーで終わり、エラーは項目とそのバイトを示します。桁は `0` から `9`、符号を含む文字はその項目の符号のいずれか、独立した符号は `+` か `-` でなければなりません。`INVDATA` と `NUMCHECK` には従いません。
+- Micro Focus は `"error-163"` で、そのマニュアルによります：中間コードはデフォルトで実行時エラー 163 で終わります。デフォルトでオンの実行時スイッチ `F` がそれを検査するためです（Visual COBOL 8.0 と 11.0 の HRRTRHRTSW0E、COBRT163 "Illegal character in numeric field"）。`CHECKNUM` なし（デフォルト）のネイティブコードはデータを有効とみなし、結果は未定義です（"Incompatible Data"、HRLHLHDPF60RU033、旧ナレッジベース記事 3791 と 2343）。そのため `cobaltite run` は中間コードと同じように実行します。無効な文字は IBM と同じで、エラーは項目とそのバイトを示し、続けて `(error 163, COBRT163: the characters of a numeric item do not agree with its picture)` を示します。`SPZERO` はデフォルトではないので、空白もゼロではありません（HRCDRHCDIR64）。`CHECKNUM`、`SPZERO`、スイッチ `-F` には従いません。
+
+オンラインの資料でも IBM は open のままで、Micro Focus については上のページが見つかりました（2026-12-17 に検索。ページは `reference/` にあり、その README を参照）：
+
+- IBM：ibm.com/docs の Enterprise COBOL 6.4 の `ZONEDATA` のページ：既定の `PFD` ではすべてのデータが有効とみなされ、`MIG` と `INVDATA(FORCENUMCMP)` だけが比較でゾーンを無視します。IBM Support の technote 531373（無効なデータでは結果は保証されず、`OPT` レベルによっても異なりうる）と APAR PH37328（`NOINVDATA`：プログラムは無効なデータを処理しない）。z/Architecture Principles of Operation SA22-7832-13 の `PACK` はゾーンを無視しますが、コンパイラがそれを使うとは限りません。
+- Micro Focus：実行時スイッチ `F`（amc.rocketsoftware.co.jp の Visual COBOL 8.0 と 11.0 の HRRTRHRTSW0E）は中間コードと `CHECKNUM` で生成したコードだけを検査し、それ以外では結果は有効ではありません。旧ナレッジベース記事 3791 と 2343（現在は community.rocketsoftware.com）：`CHECKNUM` なしのネイティブコードはデータを有効とみなし、結果は未定義です。既定でエラー 163 になるのは中間コードだけです（COBRT163、microfocus.com の Reuze Developer 6.0 のヘルプ）。
+- 見つからなかったもの：microfocus.com/documentation の Visual COBOL のページは 403 か 444 を返します。Wayback Machine には HRRTRHRTSW0E と HHPFCHPERF0E の写しがなく、HHPFCHPERF0E は amc.rocketsoftware.co.jp にもありません（404）。
+- 検索語："Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"; "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"; "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"; "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"; "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"; "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"; "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"; "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"; "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception"。
+
+字類条件 `NUMERIC` はこの規則に依存しません。Java はこのような数を同じように読みます（`Cobol.fromZoned`）。Micro Focus ではエラー 163 になるのも同じです。コンパイルしたプログラムも、コードが自分で数を読むところを含めて同じです。このような項目から別の `USAGE DISPLAY` の項目への `MOVE` は対象外です：cobc は文字をそのままコピーします。[todo](../todo.md#execute-more-of-cobol) を参照してください。
+
 ### ポインタ
 
 規則 `run.pointers` は、プログラムがどのポインタを持つかを示します：`ibm` は Enterprise COBOL 6.4 の Language Reference によるもの、`gnucobol` は cobc 3.2 の動作、`micro-focus` は Visual COBOL 8.0 の Language Reference によるものです。そのバイトの順序は `COMP-5` のものです（上記を参照）。
@@ -455,7 +478,6 @@ Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によ�
 | --- | --- |
 | 指定がない場合の `PROMPT` の文字 | 空白 |
 | 何かを消去するだけの `DISPLAY` が終わる位置 | 開始した位置 |
-| どのフィールドにもない `CURSOR` の位置 | その後の次のフィールド、なければ最初のフィールド |
 | `TO` だけを持つ画面項目の `DISPLAY` | 表示しない |
 | 画面を使っている間のコンソールに対する `DISPLAY` と `ACCEPT` | 同じ画面上で、カーソルの位置から続ける |
 
@@ -464,10 +486,37 @@ Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によ�
 - 行のない位置、または桁のない位置。
 - `DISPLAY` の中の `SIZE` 付きの `SPACE`：それでも画面の残りを消去するかどうか。
 - `CONTROL` の項目の中の、そのどの語でもないテキスト（HRLHLHPDF509 は何らかの語でなければならないとしか述べていない）、および色の前の `NO`。
+- `CURSOR` の位置がどのフィールドにもないときにカーソルを置く場所：Language Reference（Visual COBOL 11.0 の HRLHLHPDF205、Server Express 2.0 の lrpdf2）ではその後の次のフィールド、なければ最初のフィールド、"Adis" の本（Visual COBOL 11.0 の BKCICIADISS018、Object COBOL 4.1 の uiadis）では最初のフィールドの先頭です。
+- 最後のフィールドから先に進んで終わった `ACCEPT`（`AUTO` など）の後の `CRT STATUS`：Language Reference は文字の 1（"PIC 9 DISPLAY"）、"Adis" の本は数値の 1 としています（BKCICIADISS031、032）。
+- 32 未満の文字の `DISPLAY`（何かを消去するものを除く）："Adis" の本では、そのコードの文字を表示します。たとえば 7 はひし形で、"or in some environments a space" です（BKCICIADISS011）。
+
+この 2 つの食い違いは、バージョンの間ではなく、同じバージョンの中にあります。Object COBOL 4.1 と Server Express 4.0 SP2 では、それぞれ同じバージョンの Language Reference（lrpdf2）と "Adis" の本（uiadis）の間で食い違っており、Visual COBOL 8.0 と 11.0（HRLHLHPDF205 と BKCICIADISS018、032）も同じです。Visual COBOL と Enterprise Developer 3.0 から 11.0、Net Express 3.0 から 4.0、Server Express 2.0 と 2.2 SP1 の Language Reference は同じことを書いています。microfocus.com の Visual COBOL 2.3 から 5.0 の英語ページもこれらと一致します。2026-12-17 に "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" と "Micro Focus "CURSOR IS" ACCEPT position "does not correspond" input field "next such field" Adis "first field"" で検索しましたが、どちらかを決めるページは見つかりませんでした。
+
+"Adis" の本（Visual COBOL 11.0、BKCICIADISS001 から 067）はさらに次のことを述べています：数字編集フィールドの打ち込めない文字の上にある `CURSOR` の位置は、その後の打ち込める次の文字へ、なければ最初のフィールドへ進みます（BKCICIADISS018）。固定形式で数値を打ち込む例は、ランタイムのテストになっています。
 
 次のものはまだ実装していません：`ACCEPT` の中の `SIZE`；`TIME-OUT`；`CONTROL` の項目の中の `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB`、`ECHO`；`SCREEN SECTION` の中の `OCCURS` と `GLOBAL`；`USING` または `FROM` を伴う `SECURE`；`SEPARATE` でない符号付きの数値；文の中で画面項目の後に置かれたオプション；入れ子プログラムを囲むプログラムの画面。
 
-ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"window1"` があるときに使えます。Visual COBOL 11.0 の書籍 "ACUCOBOL-GT window syntax"、BKUIUIWNSY）は解析されます：`DISPLAY WINDOW`、`DISPLAY LINE`、`DISPLAY BOX` とその任意の順の指定、`CLOSE WINDOW`、`ACCEPT` の `BEFORE TIME`（BKUIUIWNSY01IMG から 03IMG、BKUIUIWNSYS003F001 から F003）。この指令は BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW、WRAP を予約し、`ENDP` の前に COLOR をプリプロセッサに渡すと COLOR も予約します（BKUIUIWNSYS002、004）。プリプロセッサへの指令のうち COLOR と NOERRQ は受け付け、AUTOCLOSE は拒否します。プログラムを実行するときには、これらの文は拒否されます。ページが述べているのは、ウィンドウの位置、その後の位置付きの `ACCEPT` と `DISPLAY` がウィンドウの隅から数えられること、`ERASE`、`REVERSED`、`POP-UP` と `CLOSE WINDOW` の働き、`BEFORE TIME` が入力が始まるまで 100 分の 1 秒単位で数えることです。線、ボックス、影をどの文字で描くか（"the line-drawing set of the terminal"、または "equivalent ASCII characters"）、ウィンドウの端を越えるテキストがどうなるか、ウィンドウ構文の開始時と終了時に何が再表示されるかは述べていません。まだ検査していないもの：これらの文と `EXIT PROGRAM` がそれぞれ単独の行にあること、固定形式であること、`COPY REPLACING` や `REPLACE` がないこと（BKUIUIWNSYS004）。
+ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"window1"` があるときに使えます。Visual COBOL 11.0 の書籍 "ACUCOBOL-GT window syntax"、BKUIUIWNSY、および Server Express 4.0 SP2 の uiwnsy）は解析されます：`DISPLAY WINDOW`、`DISPLAY LINE`、`DISPLAY BOX` とその任意の順の指定、`CLOSE WINDOW`、`ACCEPT` の `BEFORE TIME`（BKUIUIWNSY01IMG から 03IMG、BKUIUIWNSYS003F001 から F003）。この指令は BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW、WRAP を予約し、`ENDP` の前に COLOR をプリプロセッサに渡すと COLOR も予約します（BKUIUIWNSYS002、004）。プリプロセッサへの指令のうち COLOR と NOERRQ は受け付け、AUTOCLOSE は拒否します。
+
+次のものを実行します（BKUIUIWNSYS003F001 から F003、uiwnsy）：
+
+- `LINE`、`COLUMN`、`SIZE`、`LINES`、`ERASE`、`REVERSED`、`POP-UP AREA` のある `DISPLAY WINDOW`。指定がない、ゼロ、または画面の外にある位置は、一番上の行または最初の桁になります。指定がないかゼロの大きさは画面の端までです。`REVERSED` はウィンドウの前景色と背景色を入れ替え、`ERASE` を含みます。`POP-UP AREA` の項目には "system information" が入ります。ここではウィンドウの番号を 10 桁で入れます。`TITLE` は `BOXED` がなければ何もせず、`NO SCROLL` と `NO WRAP` は注記にすぎません。
+- `CLOSE WINDOW`：ウィンドウの下にあったものをもう一度表示し、そのウィンドウを作ったときに現行だったウィンドウが再び現行になります。開いているどのウィンドウも入れていない内容の項目はエラーです。ページはそのとき "undefined results" としているためです。
+- 現行のウィンドウの中の位置付きの `ACCEPT` と `DISPLAY` は、ウィンドウの隅から数え、ウィンドウの中に収まります。ウィンドウは "a virtual terminal screen" だからです：テキストはウィンドウの次の行に続き、ウィンドウに入らない部分は捨てられます。`DISPLAY SPACES UPON CRT` はウィンドウを空白にし、見た目は変えません。コンソールに対する位置なしの `ACCEPT` と `DISPLAY` はウィンドウの中には入りません。
+- 100 分の 1 秒単位の `BEFORE TIME`：時間内に何も打たれなければ `ACCEPT` は終わり、最初の文字で時間の計測は止まります。端末があるときだけです。
+
+次のものは拒否します。ページが何が起こるかを述べていないためです：
+
+- `DISPLAY LINE`、`DISPLAY BOX`、`BOXED`、`SHADOW`：どの文字で描くか（"the line-drawing set of the terminal"、または "equivalent ASCII characters"）。
+- `DISPLAY WINDOW` の `HIGHLIGHT`、`LOWLIGHT`、色、`WITH COLOR`：ウィンドウの中の文に効くかどうか。`REVERSED` のあるウィンドウの中の色と `REVERSE-VIDEO`：それらも入れ替わるかどうか。
+- 画面の端を越えるウィンドウ：ページは "extends off the screen" としか述べていません。
+- ウィンドウの中で：位置なしの `ACCEPT` または `DISPLAY`（その項目は "do not appear in the windows"）、`CURSOR`（ウィンドウの隅から数えるかどうか）、ウィンドウの最後の行より下の位置（ウィンドウが上がるのか画面が上がるのか）。
+- ウィンドウを作った後の、`DISPLAY SPACES UPON CRT` 以外の消去：`BLANK`、`ERASE`、`ALL X"01"`、`ALL X"02"`、位置を指定した `SPACE`。
+- 最後に開いたものではないウィンドウの `CLOSE WINDOW`：ページはその後どのウィンドウが現行になるかは述べていますが、その後に作られたウィンドウの何が表示されるかは述べていません。
+- `ON EXCEPTION` または `CRT STATUS` のある `BEFORE TIME`（時間切れでの終了が例外かどうか、どの状態になるか）、入力の記述にキーがあるときの `BEFORE TIME`、時間内に打たれた文字でないキー。
+- ウィンドウ構文の開始時と終了時に何が再表示されるか。これは `AUTOCLOSE` のためのものです。
+
+まだ検査していないもの：これらの文と `EXIT PROGRAM` がそれぞれ単独の行にあること、固定形式であること、`COPY REPLACING` や `REPLACE` がないこと（BKUIUIWNSYS004）。
 
 ### GnuCOBOL の画面
 
@@ -653,7 +702,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 | | プログラムの動作を変えるもの |
 | --- | --- |
 | IBM | `ADV`、`APOST`、`ARITH`、`CURRENCY`、`DEFINE`、`DISPSIGN`、`DYNAM`、`INITIAL`、`INTDATE`、`LP`、`NSYMBOL`、`PGMNAME`、`QUALIFY`、`QUOTE`、`SSRANGE`、`TRUNC`、`VLR`、`ZWB` |
-| Micro Focus | `ACU-UNDERSCORE`、`ACUCOMMENT`、`ADV`、`ALTCOMMENT`、`APOST`、`AREACHECK`、`ARITHMETIC`、`ASSIGN`、`BYTE-MODE-MOVE`、`CASE`、`CHARSET`、`CHECKDIV`、`COBOL370`、`COMP-1`、`COMP-2`、`COMP-5`、`CURRENCY-SIGN`、`DBCS`、`DBCSSOSI`、`DEFAULTBYTE`、`DIALECT`、`DISPLAY`、`DOSVS`、`DPC-IN-DATA`、`DPC-IN-SUBSCRIPT`、`DYNAM`、`ENTCOBOL`、`FASTINIT`、`FDCLEAR`、`FOLD-CALL-NAME`、`FP-ROUNDING`、`HOST-NUMCOMPARE`、`HOST-NUMMOVE`、`HOSTCONTZERO`、`IBMCOMP`、`IDENTIFIERLEN`、`INITPTR`、`INTDATE`、`LANGLEVEL`、`LOCALSOURCEFORMAT`、`MAPNAME`、`MF`、`MFCOMMENT`、`MFSYNC`、`MS`、`MVS`、`NATIVE`、`NORM`、`NSYMBOL`、`ODOSLIDE`、`OLDINDEX`、`OOCTRL`、`OPTIONAL-FILE`、`OS390`、`OSVS`、`PERFORM-TYPE`、`QUOTE`、`RDW`、`RECMODE`、`REMAINDER`、`REPORT-LINE`、`RETRYLOCK`、`RM`、`RTNCODE-SIZE`、`RTNCODE-TYPE`、`SAA`、`SEG`、`SEQUENTIAL`、`SIGN`、`STICKY-LINKAGE`、`STICKY-PERFORM`、`SYNC`、`SYSPUNCH`、`TRACE`、`TRUNC`、`TRUNCCALLNAME`、`TRUNCCOPY`、`VSC2`、`ZEROLENGTHFALSE`、`ZWB`、およびそれらの `NO` 付きの形 |
+| Micro Focus | `ACU-UNDERSCORE`、`ACUCOMMENT`、`ADV`、`ALTCOMMENT`、`APOST`、`AREACHECK`、`ARITHMETIC`、`ASSIGN`、`BYTE-MODE-MOVE`、`CASE`、`CHARSET`、`CHECKDIV`、`CHECKREFMOD`、`COBOL370`、`COMP-1`、`COMP-2`、`COMP-5`、`CURRENCY-SIGN`、`DBCS`、`DBCSSOSI`、`DEFAULTBYTE`、`DIALECT`、`DISPLAY`、`DISPLAY-AT`、`DISPLAY-PICU`、`DOSVS`、`DPC-IN-DATA`、`DPC-IN-SUBSCRIPT`、`DYNAM`、`EBC-COL-SEQ`、`ENTCOBOL`、`EXITPROGRAM`、`FASTINIT`、`FCDCAT`、`FDCLEAR`、`FCDALIGN`、`FILESHARE`、`FOLD-CALL-NAME`、`FP-ROUNDING`、`GNTLITLINKSTD`、`HOST-NUMCOMPARE`、`HOST-NUMMOVE`、`HOSTCONTZERO`、`IBMCOMP`、`IDENTIFIERLEN`、`INIT-BY-TYPE`、`INITPTR`、`INTDATE`、`LANGLEVEL`、`LOCALSOURCEFORMAT`、`MAINFRAME-FLOATING-POINT`、`MAPNAME`、`METHODDEFAULT`、`MF`、`MFCOMMENT`、`MFSYNC`、`MS`、`MVS`、`NATIVE`、`NORM`、`NSYMBOL`、`ODOSLIDE`、`OLDINDEX`、`OOCTRL`、`OPTIONAL-FILE`、`OS390`、`OSVS`、`P64`、`PERFORM-TYPE`、`PROTOTYPE`、`QUOTE`、`RDW`、`RECMODE`、`REMAINDER`、`REPORT-LINE`、`RESTRICT-GOTO`、`RETRYLOCK`、`RM`、`RM-FILE-ERRORS`、`RTNCODE-SIZE`、`RTNCODE-TYPE`、`SAA`、`SEG`、`SEQUENTIAL`、`SIGN`、`SIGNDISCARD`、`SORTTYPE`、`STICKY-LINKAGE`、`STICKY-PERFORM`、`SYNC`、`SYSPUNCH`、`TRACE`、`TRUNC`、`TRUNCCALLNAME`、`TRUNCCOPY`、`VSC2`、`WRITELOCK`、`WRITETHROUGH`、`ZEROLENGTHFALSE`、`ZWB`、およびそれらの `NO` 付きの形 |
 | GnuCOBOL | `DYNAMIC` または `EXTERNAL` を伴う `ASSIGN`、`ODOSLIDE` |
 
 - Micro Focus の `DIALECT"x"` は、その方言のページが挙げている指令を設定します（HRCDRHCDIR2P）。それぞれを単独で指定したかのように扱います。`DIALECT"MF"` と `DIALECT"ANS85"` は受け付けます。ほかの方言は拒否され、そのページの中でサポートされていない最初の指令を示します。`DIALECT"MF"` は指令を既定値に設定しますが、そのページには `NOTRUNCCALLNAME` も `NODPC-IN-SUBSCRIPT` もないため、この二つはそのままになります。`DIALECT"SAA1"` と `"SAA2"` は Visual COBOL と Enterprise Developer にページがありません。Server Express 1.0、2.0、2.2 SP1 の cyadir の一覧（3 つとも同じ）にある指令を設定し、その中に `COMS85` と `ODOOSVS` があるので拒否します。
@@ -710,6 +759,13 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - Micro Focus の `MAPNAME`（HRCDRHCDIR8X）：一番外側のプログラムの名前と、リテラルによる `CALL` の名前を 8 文字に切り詰め、先頭の数字を英字にし（`0` は `J`、`1` から `9` は `A` から `I`）、各ハイフンを `0` にします。ほかのプログラムの中にあるプログラムの名前は変えないので、名前がこれで変わり、しかもそのようなプログラムの名前である `CALL` は拒否します。名前がこれで変わる `CANCEL` と `SET ... TO ENTRY`（そのページは何も述べていません）、およびこれで同じ名前になる一番外側のプログラム 2 つも拒否します。`ENTRY` はもともとサポートしません。
 - Micro Focus の `HOSTCONTZERO`（HRCDRHCDIRCT）：`RECORD CONTAINS 0` では、レコードの長さは Enterprise Server のカタログから取られるので、これを指定するとそのようなファイルは拒否します。
 - Micro Focus の `RDW`（HRCDRHCDIR95）：ファイルのレコード領域の前の 4 バイトに、`READ` で得たレコードの長さが入ります。ここではそれを保ちません：そこに届く添え字（0 以下）は、範囲外のどの添え字とも同じくプログラムを終わらせ、これを指定するとポインターを上下に動かせません。ポインターがそこを指すことがあり得るからです。
+- Micro Focus の `EXITPROGRAM"GOBACK"`（GUID-4C982429）：`EXIT PROGRAM` は `GOBACK` と同じになり、`GOBACK` は呼び出されたプログラムでは `EXIT PROGRAM` と同じなので（HRLHLHPDF908）、違うのはメインプログラムだけです。そこでは次の文に進まず、実行を終えます（`RETURNING` があっても同じ）。`RM` では、呼び出されたプログラムはこれまでどおりファイルを閉じます。
+- Micro Focus の `RESTRICT-GOTO`（GUID-52D8FC04）：自分のいるセクションの外の段落やセクションへの `GO TO` はエラーです。
+- Micro Focus の `INIT-BY-TYPE`（GUID-FC6FFD2F）：作業場所節の項目のうち、`VALUE` がなく、`EXTERNAL` でもなく、`REDEFINES` の下にもないものは、型に応じた値を持ちます。英字・英数字・編集項目は空白、数字編集項目は `OSVS`（`DIALECT"OSVS"` が設定する）ではゼロ、数字項目はゼロ、ポインターとオブジェクト参照は null、その表の指標名は 1 です。これがあるとき、`VALUE` のない `USAGE INDEX` 項目は拒否します。ページ（"index items are initialized to the value 1"、Visual COBOL 2.3 と 4.0 も同じ）は、それらを指すのかを述べていないからです。
+- Micro Focus の `RM-FILE-ERRORS"1"`（GUID-E8684D0C）：ファイル状態の 1 桁目が 2 より大きいとき、ファイルに `FILE STATUS` があっても実行を終えます。ただし、そのために宣言手続きが実行される場合は除きます。`"2"` は無効キー（状態 `2x`）でもそうします。ただし、文に `INVALID KEY` 指定があれば除きます。どちらでもファイルの終わりはエラーではありません。`EXTERNAL` のファイルはこれが一致しなければなりません。既定の `NORM-FILE-ERRORS` で元に戻ります。数のない `RM-FILE-ERRORS` は、そのとき何をするかをページが述べていないため拒否します。
+- Micro Focus の `SIGNDISCARD`（GUID-FC4EC52A、Visual COBOL 8.0 も同じ。ウェブにもそれ以上の記述なし）：`USAGE DISPLAY` の符号付き数字項目を集団項目に `MOVE` するとき、集団を英数字項目として扱います。そのため数字は符号なしで左詰めになり、空白で埋められます。小数部のある数は英数字項目と同じく拒否します。これがないときはバイトを符号ごとそのまま転記します。
+- Micro Focus の `DISPLAY-AT"fore back"`（GUID-3EEF8A6D）：`AT`（または位置を指定する他の指定）があり、`FOREGROUND-COLOR` も `BACKGROUND-COLOR` もない `DISPLAY` と `ACCEPT` は、この 2 つの色（0 から 15）を取ります。両方を指定したものはそのままです。位置のない文と画面節の項目は変わりません。片方だけを指定したものは、そのとき他方を指令から取るのかをページが述べていないため拒否します。既定の `NODISPLAY-AT` で元に戻ります。
+- Micro Focus で効果なしとして受け付けるもの：`GNTLITLINKSTD`（32 ビット x86 の `.gnt` ファイルでの呼び出し規約 8、GUID-941DC9BB、HRCDRHCDIR0H）、`FCDALIGN`（`SYSIN`、`SYSOUT`、`SYSPUNCH` の FCD の境界合わせ、GUID-333747C2）、デフォルトの `EBC-COL-SEQ"1"` と `SORTTYPE"DFSORT"`（GUID-AFB39961、GUID-F509BF2B）、`RELAXED` と `OPTIONAL` の `PROTOTYPE`（重大度は問わない、HRCDRHCDIR7K）、`DISPLAY-PICU`（GUID-D7ABC936。`PIC U` 項目は扱わないため）、それにデフォルトの `METHODDEFAULT"reference"`、`NOCHECKREFMOD`、`NOMAINFRAME-FLOATING-POINT`、`NOFCDCAT`。`AUTOLOCK`、`WRITELOCK`、およびその 2 つを合わせた `FILESHARE`（HRCDRHCDIR1F、HRCDRHCDIR7C、HRCDRHCDIR36）が変えるのは他のプログラムから見えるロックで、`cobaltite run` はそれを見ません（上のロックの項を参照）。`WRITETHROUGH`（HRCDRHCDIR7D）はシステムのバッファーを通さずに書き込み、それはクラッシュのときにしか分かりません。`NOP64` は `RTNCODE-SIZE"4"` を設定します（HRCDRHCDIR92）。拒否するもの：`EBC-COL-SEQ"2"`（`MFCODESET` が設定するコードセット表の順序）、`SORTTYPE"SYNCSORT"`（ページは名前しか述べていない）、`METHODDEFAULT"value"`、`CHECKREFMOD`、`MAINFRAME-FLOATING-POINT`（ページによれば JVM COBOL 専用）、`FCDCAT`（GUID-9803B53C。Enterprise Server のカタログを使う）、`P64`（COBOL システム用に予約され、`RTNCODE-SIZE"8"` を設定する）、`PROTOTYPE` のほかの値（ここでは呼び出しを呼び出しプロトタイプと照合しない）。
 - Micro Focus の `ZWB` は、`HOST-NUMCOMPARE` が適用される比較を符号なしの項目のものに狭めるだけで（Server Express 2.0 の cyadir。Visual COBOL 11.0 はユーザーが使用するものではないとだけ述べています、HRCDRHCDIR9B）、`HOST-NUMCOMPARE` は適用され得るどの比較でもプログラムを止めるので、`ZWB` は効果なしで受け付けます。`SYSPUNCH"n"`（HRCDRHCDIR7I）は `SYSPUNCH` のレコード長にすぎず、`DISPLAY UPON SYSPUNCH` は拒否するので、これも効果なしで受け付けます。
 - Micro Focus で拒否するもの：`COBFSTATCONV`（HRCDRHCDIR1W。Server Express 2.0 と Object COBOL 4.1 の cyadir）。環境変数 `COBFSTATCONV` が指す、ファイル状態を変換するモジュールを呼び出さないからです。`HOSTFD`（HRCDRHCDIR8S）。ファイルのレコード領域はファイルが開いている間しか存在せず、それ以外のときに使うとエラーになる「可能性がある」のに、ここではそれを追跡しないからです。`ACCEPT` と `DISPLAY` にファイルを読み書きさせる `INDD` と `OUTDD`（HRCDRHCDIR3O、4Z。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）。ファイルをいつ開いて閉じるのか、レコードに収まらないものやファイルの終わりでどうなるのかを、どの版も述べていないからです。
 - Micro Focus の `ARITHMETIC"VSC2"`、`"ENTCOBOL"`、`"OS390"`（Visual COBOL 8.0 の HRCDRHCDIR1A、HRLHLPDF603S005）：メインフレームの中間結果です。`"VSC2"` では Enterprise COBOL の `ARITH(COMPAT)`、つまり「the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1」（その 6.4 の移行ガイドの表 24）、ほかの 2 つでは `ARITH(EXTEND)` と同じ 31 桁のものです。小数点の前か後が 18 桁を超える中間結果と浮動小数点の中間結果は、Micro Focus がメインフレームのように切り捨てなくなるので、これらの指令ではそのような式を拒否します。`ARITHMETIC"OSVS"` は拒否します。「the rules differ slightly for each version of COBOL」であり、OS/VS COBOL の規則はここのマニュアルにないからです。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir は「truncate according to the rules of OS/VS COBOL」とだけ述べ、Enterprise COBOL 6.4 の Migration Guide は `MULTIPLY` と `DIVIDE` の `ON SIZE ERROR` が中間結果にも効いたことしか述べていません。
@@ -823,7 +879,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | 報告書：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 のもの。`CODE`、`GLOBAL`、および後の規格にあるもの、たとえば `PRESENT WHEN`、`OCCURS`、複数の列、`SOURCE` の式は不可。プログラムは `LINE-COUNTER` を変えられない。GnuCOBOL ではそれより少ない。上述を参照 |
 | その他の宣言部分、宣言部分から外への `GO TO` | ✘ |
 | 標準入力、日付、時刻からの `ACCEPT` | ✔ `--input` の記述どおりにも。IBM と規格では、80 文字を超える項目は 80 文字のレコードとして複数行を受け取る。ただし `FROM CONSOLE` は除く |
-| 画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION` | ◐ Micro Focus と GnuCOBOL について。[Micro Focus](#micro-focus-の画面) と [GnuCOBOL](#gnucobol-の画面) を参照 |
+| 画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION` | ◐ Micro Focus（ACUCOBOL-GT のウィンドウ構文を含む）と GnuCOBOL について。[Micro Focus](#micro-focus-の画面) と [GnuCOBOL](#gnucobol-の画面) を参照 |
 | コマンドラインと環境に対する `ACCEPT` と `DISPLAY` | ✔ GnuCOBOL と Micro Focus について。[上述](#コマンドラインと環境)を参照 |
 | 通信モジュール：`CD`、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE`、`ACCEPT MESSAGE COUNT` | ✔ COBOL 85 規格について。GnuCOBOL でも同じように（cobc 3.2 はそれらに何もしない）；✘ IBM（持っていない）。[communication.md](communication.md) を参照 |
 | COBOL 85 のすべての組込み関数 | ✔ |
@@ -878,12 +934,13 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | `SEQUENTIAL` と `LINE SEQUENTIAL` ファイル。複数のレコードレイアウトを持つものも | ✔ |
 | `OPTIONAL` ファイル | ✔ インタプリタと同じ状態で。存在しないディレクトリについても |
 | `WITH DEBUGGING MODE` のプログラムのデバッグ行 | ✔ |
+| `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません |
 | `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL について `READ PREVIOUS` と `UNLOCK` |
 | ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | ファイルのエラーの宣言部分：`USE AFTER ERROR` | ◐ `cobaltite run` と同じ。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものも。宣言部分が終わりに達する前に再び必要になることは、エラーの後に実行されている間にだけ見つかり、`PERFORM` が実行している間には見つからない |
 | `ALTER` | ✔ `cobaltite run` と同じ。独立セグメントでも同じで、規則の定めるところで新しくします |
-| `USE FOR DEBUGGING`、`USE BEFORE REPORTING`、`CLASS`、表の `SORT`、`SORT-RETURN`、報告書、レコードと異なる長さの `RECORD CONTAINS`、通信モジュール、Micro Focus の `SIGN"EBCDIC"` と `CHARSET"EBCDIC"` | ✘ |
+| `USE BEFORE REPORTING`、`CLASS`、表の `SORT`、`SORT-RETURN`、報告書、レコードと異なる長さの `RECORD CONTAINS`、通信モジュール、Micro Focus の `SIGN"EBCDIC"` と `CHARSET"EBCDIC"` | ✘ |
 | スイッチ | ✔ 初期値は `cobaltite java --switches` が与え、すべてのプログラムがクラス `CobolSwitches` のスイッチを共有する |
 | `LINAGE`、`LINAGE-COUNTER`、`END-OF-PAGE` 付きの `WRITE` | ✔ ページは `cobaltite run` と同じ。ただし外側のプログラムのファイルの `LINAGE-COUNTER` は不可 |
 | `EXTERNAL` のデータとファイル | ✔ `cobaltite run` と同じく、すべてのプログラムが共有する。一緒に翻訳するすべてのプログラムで、`EXTERNAL` ファイルの記述、`FILE STATUS` の有無、`ADVANCING` の有無が同じでなければならない |

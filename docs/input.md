@@ -740,6 +740,39 @@ manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its
 CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the
 description.
 
+### OpenESQL
+
+With `sql = "openesql"` (`--sql openesql`) the statements of OpenESQL, the precompiler of Micro Focus,
+are executed as well. Their answers are those of the table above:
+
+| Statement | What it needs |
+| --- | --- |
+| `BEGIN TRAN`, `SYNCPOINT`, `RESET CONNECTION`, `BIND CONNECTION`, `SET AUTOCOMMIT OFF`, `SET SCROLLOPTION` and the other settings | `sqlcode`, or what `other-sql` says |
+| `SET :H = CURRENT CONNECTION`, `GET HDBC INTO :H`, `CONNECT ... RETURNING :H`, `INTO :H DELETE ... OUTPUT ...` | `rows` with one row |
+| `:R = CALL P(...)` | as `CALL ... INTO`: `rows` with one row, and `sets` for its parameters |
+| `EXECSP P :A OUTPUT` | as `CALL`: `sqlcode`, and `sets` |
+| `OPEN` of a cursor of `CALL`, `EXECSP`, `QUERY ODBC` or `INSERT ... OUTPUT` | `rows`, with that statement as `statement` |
+
+```toml
+[[sql]]
+statement = ":RC = CALL GETDEPT(:EMP IN, :DEPT OUT)"
+rows = [[0]]
+sets = { DEPT = "SALES" }
+```
+
+The rows of `OPEN` are those which the `FETCH` statements get, also for a `KEYSET` or `DYNAMIC` cursor,
+which shows what is changed in the rows while it is open. Where OpenESQL differs from Db2:
+
+- `WHENEVER SQLWARNING` is for the SQLCODE +1; another positive one than 100 is for none of the conditions.
+- A `SELECT ... INTO` whose answer has more rows keeps the first, with SQLCODE +1, `SQLSTATE` `21000` and
+  `SQLWARN4`, unless the answer has `sqlcode`.
+- `FETCH` puts the rows which it got into `SQLERRD(3)`, also with `FOR :N` and tables.
+- `SQLERRD(1)` and `SQLERRD(2)` are the number and the severity of an error of the server. A program which
+  looks at them is refused, as the description does not give them.
+- `sqlwarn` can set `SQLWARN2` to `SQLWARN4`, as for Pro*COBOL.
+
+What is still refused is in [compatibility.md](compatibility.md#precompilers).
+
 ## Finding dynamic SQL
 
 The desktop application does the same with **Execute to find SQL…** under **Data**, and

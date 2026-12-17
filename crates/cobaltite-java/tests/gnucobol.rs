@@ -755,3 +755,25 @@ fn inspected_signed_numbers() {
         MOVE ZERO TO M INSPECT B TALLYING M FOR ALL '5' ALL '0' BEFORE '5'. DISPLAY M. STOP RUN.";
     check_groups_by("gc-inspect-signed", &[vec![source("SIGNED", data, procedure)]], &[], Dialect::GnuCobol);
 }
+
+/// Numbers whose characters are not digits are read as the interpreter reads them, by
+/// `run.invalid-zoned`: with the last four bits of each for GnuCOBOL, and else the program ends.
+#[test]
+fn numbers_which_are_not_digits() {
+    let data = "01 X PIC X(3).\n01 N REDEFINES X PIC 9(3).\n01 Y PIC X(3).\n01 SN REDEFINES Y PIC S9(3).\n\
+                01 Z PIC X(4).\n01 LS REDEFINES Z PIC S9(3) SIGN LEADING SEPARATE.\n01 D PIC S9(4) SIGN LEADING SEPARATE.";
+    let cases = [
+        "MOVE 'AB1' TO X. COMPUTE D = N. DISPLAY D. IF N = 121 DISPLAY 'EQUAL'.",
+        "MOVE ' 1 ' TO X. COMPUTE D = N + 1. DISPLAY D.",
+        "MOVE '1?2' TO X. COMPUTE D = N * 2. DISPLAY D.",
+        "MOVE '12}' TO Y. COMPUTE D = SN. DISPLAY D.",
+        "MOVE '12:' TO Y. IF SN > 125 DISPLAY 'MORE'.",
+        "MOVE '*012' TO Z. COMPUTE D = LS. DISPLAY D.",
+        "MOVE '-1A2' TO Z. ADD LS TO D. DISPLAY D.",
+        "MOVE '12p' TO Y. MOVE '-012' TO Z. COMPUTE D = SN + LS. DISPLAY D.",
+    ];
+    for (dialect, by) in [(Dialect::GnuCobol, "GC"), (Dialect::Ibm, "IB"), (Dialect::MicroFocus, "MF")] {
+        let groups: Vec<_> = cases.iter().enumerate().map(|(n, c)| vec![source(&format!("ZONED{by}{n}"), data, &format!("{c} STOP RUN."))]).collect();
+        check_groups_by(&format!("zoned-{by}"), &groups, &[], dialect);
+    }
+}

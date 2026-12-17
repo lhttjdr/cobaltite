@@ -968,9 +968,11 @@ fn signs_of_ibm() {
                      \x20   IF N NUMERIC DISPLAY 'NUMERIC' END-IF\n    MOVE '123' TO X IF N NOT NUMERIC DISPLAY 'NOT NUMERIC' END-IF";
     let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
     assert_eq!(execute("SIGN\"EBCDIC\""), "12N A25\n-125\n 123\nNUMERIC\nNOT NUMERIC\n");
-    assert_eq!(execute(""), "12u 125\n-125\n 123\n");
+    // Without it, C is no sign, and the program ends (run.invalid-zoned).
+    let ended = "12u 125\n-125\nN does not have a valid number in it, but X\"313243\" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)";
+    assert_eq!(execute(""), ended);
     // CHARSET"ASCII" sets SIGN"ASCII" again.
-    assert_eq!(execute("SIGN\"EBCDIC\" CHARSET\"ASCII\""), "12u 125\n-125\n 123\n");
+    assert_eq!(execute("SIGN\"EBCDIC\" CHARSET\"ASCII\""), ended);
 }
 
 /// The other values of SIGN (HRCDRHCDIR61): the characters of acu, mbp and realia are those of
@@ -1374,10 +1376,12 @@ fn host_numbers() {
     let run = |set: &str, x: &str, procedure: &str| shown(Ok(lowered_as(&fixed(set, &data.replace("{x}", x), procedure), SourceFormat::FIXED, None).unwrap()));
     let moves = "    MOVE N TO T\n    MOVE N TO M\n    DISPLAY T \" \" M";
     let moved = "not supported: moving N with HOST-NUMMOVE, as its characters are not a valid number";
-    assert_eq!(run("", "A1B", moves), "A1B 112\n");
+    // Without them the program ends with error 163, as intermediate code does (run.invalid-zoned).
+    let ended = "N does not have a valid number in it, but X\"413142\" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)";
+    assert_eq!(run("", "A1B", moves), ended);
     assert_eq!(run("HOSTNUMMOVE", "123", moves), "123 123\n");
     assert_eq!(run("HOST-NUMMOVE", "A1B", moves), moved);
-    assert_eq!(run("HOSTNUMMOVE NOHOSTNUMMOVE", "A1B", moves), "A1B 112\n");
+    assert_eq!(run("HOSTNUMMOVE NOHOSTNUMMOVE", "A1B", moves), ended);
     assert_eq!(run("HOSTNUMMOVE", "A1B", "    MOVE X TO T\n    DISPLAY T"), "A1B\n");
     let compares = "    IF N = \"A1B\" DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF\n    IF N > 5 DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF";
     let compared = "not supported: comparing N with HOST-NUMCOMPARE, as its characters are not a valid number";
@@ -1823,10 +1827,11 @@ fn rm() {
                          \x20   DISPLAY L1 L2 M \"|\" UPON CONSOLE\n    MOVE \"Q\" TO E(3)\n    SET X TO 3\n    SET I TO X\n\
                          \x20   SET X TO 1\n    SET X TO I\n    IF E(X) = \"Q\" DISPLAY \"found\" UPON CONSOLE.";
     let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
-    assert_eq!(run(""), "3400012|\nfound\n");
+    // Without RM "AB" is no number, which ends the program (run.invalid-zoned).
+    assert_eq!(run(""), "this is not a valid number");
     assert_eq!(run("RM"), "42   AB|\nfound\n");
     assert_eq!(run("RM\"ANSI\""), "32   AB|\nfound\n");
-    assert_eq!(run("RM NORM"), "3400012|\nfound\n");
+    assert_eq!(run("RM NORM"), "this is not a valid number");
     // Line sequential with RM, told so or not, but not with RM"ANSI".
     let file = |set: &str, organization: &str| {
         let source = lines(&format!(
@@ -1878,22 +1883,95 @@ fn rm() {
     assert!(!out.is_empty(), "{out}");
 }
 
-/// The window syntax of ACUCOBOL-GT, with PREPROCESS"window1" (BKUIUIWNSYS002 of Visual COBOL
-/// 11.0), is parsed, but its statements are not executed yet.
+/// EXITPROGRAM (GUID-4C982429): with "GOBACK" EXIT PROGRAM is as GOBACK, which ends the run in the
+/// main program; in a called program it goes back with both, as GOBACK does (HRLHLHPDF908).
 #[test]
-fn window_syntax_is_refused() {
-    let cases = [
-        ("DISPLAY WINDOW LINE 2 COL 3 SIZE 10 ERASE POP-UP S", "not supported: DISPLAY WINDOW"),
-        ("DISPLAY BOX AT LINE 1 AT COL 1 SIZE 5 LINES 3", "not supported: DISPLAY BOX"),
-        ("DISPLAY LINE AT LINE 1 AT COL 1 SIZE 5", "not supported: DISPLAY LINE"),
-        ("CLOSE WINDOW S", "not supported: CLOSE WINDOW"),
-        ("ACCEPT A AT 0101 BEFORE TIME 500", "BEFORE TIME"),
-    ];
-    for (statement, expected) in cases {
-        let source = fixed("PREPROCESS\"window1\" ENDP", "01 S PIC X(10).\n01 A PIC X.", &format!("    {statement}."));
-        let errors = lowered_as(&source, SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+fn exit_program() {
+    let main = |set: &str, exit: &str| shown(lowered_as(&fixed(set, "", &format!("    DISPLAY \"a\"\n    {exit}\n    DISPLAY \"b\"")), SourceFormat::FIXED, None));
+    for exit in ["EXIT PROGRAM", "EXIT PROGRAM RETURNING 3"] {
+        assert_eq!(main("", exit), "a\nb\n");
+        assert_eq!(main("EXITPROGRAM\"ANSI\"", exit), "a\nb\n");
+        assert_eq!(main("EXITPROGRAM\"GOBACK\"", exit), "a\n");
+        assert_eq!(main("EXITPROGRAM\"GOBACK\" EXITPROGRAM\"ANSI\"", exit), "a\nb\n");
     }
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let called = |set: &str| {
+        let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TOP.\nPROCEDURE DIVISION.\n    CALL \"SUB\"\n    DISPLAY \"back\"\n\
+                      \x20   STOP RUN.\nEND PROGRAM TOP.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n\
+                      \x20   DISPLAY \"in\"\n    EXIT PROGRAM\n    DISPLAY \"after\".\nEND PROGRAM SUB.";
+        shown(lowered_as(&format!("      $SET {set}\n{}", lines(source)), SourceFormat::FIXED, None))
+    };
+    assert_eq!(called("EXITPROGRAM\"ANSI\""), "in\nback\n");
+    assert_eq!(called("EXITPROGRAM\"GOBACK\""), "in\nback\n");
+}
+
+/// RESTRICT-GOTO (GUID-52D8FC04): a GO TO out of the section it is in is an error; within it, it goes.
+#[test]
+fn restrict_go_to() {
+    let procedure = |go: &str| format!("A SECTION.\nA1.\n    DISPLAY \"a\"\n    GO TO {go}.\nA2.\n    DISPLAY \"a2\"\n    STOP RUN.\nB SECTION.\nB1.\n    DISPLAY \"b\"\n    STOP RUN.");
+    let lowered = |set: &str, go: &str| lowered_as(&fixed(set, "", &procedure(go)), SourceFormat::FIXED, None);
+    assert_eq!(shown(lowered("RESTRICT-GOTO", "A2")), "a\na2\n");
+    assert_eq!(shown(lowered("", "B1")), "a\nb\n");
+    assert_eq!(shown(lowered("RESTRICT-GOTO NORESTRICT-GOTO", "B")), "a\nb\n");
+    for go in ["B1", "B"] {
+        let e = lowered("RESTRICT-GOTO", go).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(&format!("GO TO {go} goes out of the section it is in, which RESTRICT-GOTO does not allow"))), "{e:?}");
+    }
+}
+
+/// INIT-BY-TYPE (GUID-FC6FFD2F): what the items of the WORKING-STORAGE SECTION without a VALUE have,
+/// by their type; numeric edited items are zero with OSVS. Not those with a VALUE, nor in a REDEFINES.
+#[test]
+fn init_by_type() {
+    let data = "01 R.\n    03 X PIC X(2).\n    03 N PIC 9(3).\n    03 E PIC ZZ9.\n    03 V PIC 9(2) VALUE 7.\n\
+                01 S REDEFINES R PIC X(10).\n01 P POINTER.\n01 T.\n    03 C PIC X OCCURS 3 INDEXED BY K.\n01 I PIC 9.";
+    let procedure = "    SET I TO K\n    DISPLAY \"[\" R \"]\" I\n    IF P = NULL DISPLAY \"null\".";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("INIT-BY-TYPE"), "[  000   07]1\nnull\n");
+    assert_eq!(run("INIT-BY-TYPE OSVS"), "[  000  007]1\nnull\n");
+    let e = lowered_as(&fixed("INIT-BY-TYPE", "01 J USAGE INDEX.", ""), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: J, a USAGE INDEX item without a VALUE with INIT-BY-TYPE")), "{e:?}");
+    assert!(lowered_as(&fixed("INIT-BY-TYPE NOINIT-BY-TYPE", "01 J USAGE INDEX.", ""), SourceFormat::FIXED, None).is_ok());
+}
+
+/// RM-FILE-ERRORS (GUID-E8684D0C): "1" ends the run at a status greater than 2 despite FILE STATUS, "2" at an
+/// invalid key too; a declarative, and for "2" an INVALID KEY phrase, comes first.
+#[test]
+fn rm_file_errors() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-rmfe", std::process::id()));
+    let source = |set: &str, declaratives: &str, procedure: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' ORGANIZATION INDEXED ACCESS RANDOM RECORD KEY K FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 R.\n    03 K PIC X(2).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{declaratives}\
+             {procedure}\n",
+            path.display()
+        )
+    };
+    let execute = |set: &str, declaratives: &str, procedure: &str| shown(lowered_source(&source(set, declaratives, procedure)));
+    let missing = "OPEN INPUT F DISPLAY S STOP RUN.";
+    let declared = "DECLARATIVES.\nUF SECTION. USE AFTER ERROR PROCEDURE ON F.\nU1. DISPLAY 'D' S.\nEND DECLARATIVES.\nMAIN SECTION.\nM1.\n";
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(execute("", "", missing), "35\n");
+    assert_eq!(execute("$SET RM-FILE-ERRORS\"1\" NORM-FILE-ERRORS\n", "", missing), "35\n");
+    let failed = execute("$SET RM-FILE-ERRORS\"1\"\n", "", missing);
+    assert!(failed.starts_with("opening F (") && failed.ends_with("failed with the status 35"), "{failed}");
+    assert_eq!(execute("$SET RM-FILE-ERRORS\"1\"\n", declared, missing), "D35\n35\n");
+    let key = "OPEN OUTPUT F MOVE 'AB' TO K WRITE R CLOSE F OPEN INPUT F MOVE 'XY' TO K";
+    let read = |set: &str, phrase: &str| execute(set, "", &format!("{key} READ F {phrase} DISPLAY S CLOSE F STOP RUN."));
+    assert_eq!(read("$SET RM-FILE-ERRORS\"1\"\n", ""), "23\n");
+    let failed = read("$SET RM-FILE-ERRORS\"2\"\n", "");
+    assert!(failed.contains(" F (") && failed.ends_with("failed with the status 23"), "{failed}");
+    assert_eq!(read("$SET RM-FILE-ERRORS\"2\"\n", "INVALID KEY DISPLAY 'I' END-READ"), "I\n23\n");
+    let twice = |set: &str, declaratives: &str, phrase: &str| {
+        execute(set, declaratives, &format!("OPEN OUTPUT F MOVE 'AB' TO K WRITE R WRITE R {phrase} DISPLAY S CLOSE F STOP RUN."))
+    };
+    assert_eq!(twice("$SET RM-FILE-ERRORS\"2\"\n", "", "INVALID KEY DISPLAY 'I' END-WRITE"), "I\n22\n");
+    assert!(twice("$SET RM-FILE-ERRORS\"2\"\n", "", "").ends_with("failed with the status 22"));
+    assert_eq!(twice("$SET RM-FILE-ERRORS\"2\"\n", declared, ""), "D22\n22\n");
+    let _ = std::fs::remove_file(&path);
+    let errors = lowered_source(&source("$SET RM-FILE-ERRORS\n", "", "STOP RUN.")).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("RM-FILE-ERRORS, as its page does not tell what it does without a number")), "{errors:?}");
 }
 
 /// PIC X(n) COMP-X and COMP-5 hold all that their bytes hold, as a PIC X COMP-X item gets the
@@ -1921,4 +1999,40 @@ fn exec_statements_as_comments() {
     assert_eq!(shown(lowered_with(&source("$SET IGNOREEXEC\n"), config(), None)), "A\nB\n");
     // Else EXEC CICS needs what it is to give.
     assert!(shown(lowered_with(&source(""), config(), None)).starts_with("EXEC CICS is only executed with"));
+}
+
+/// SIGNDISCARD (GUID-FC4EC52A): MOVE of a signed numeric item of USAGE DISPLAY to a group is as to an alphanumeric
+/// item, so the sign is left out; without it the bytes are moved as they are.
+#[test]
+fn sign_discard() {
+    let data = "01 G.\n    03 G1 PIC X(3).\n    03 G2 PIC X(3).\n01 N PIC S9(3) VALUE -12.\n\
+                01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -12.\n01 U PIC 9(3) VALUE 12.";
+    let procedure = "    MOVE N TO G DISPLAY \"[\" G \"]\"\n    MOVE L TO G DISPLAY \"[\" G \"]\"\n    MOVE U TO G DISPLAY \"[\" G \"]\".";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run(""), "[01r   ]\n[-012  ]\n[012   ]\n");
+    assert_eq!(run("SIGNDISCARD"), "[012   ]\n[012   ]\n[012   ]\n");
+    assert_eq!(run("SIGNDISCARD NOSIGNDISCARD"), "[01r   ]\n[-012  ]\n[012   ]\n");
+    let d = lowered_as(&fixed("SIGNDISCARD", "01 G.\n    03 G1 PIC X(3).\n01 D PIC S9V9 VALUE -1.5.", "    MOVE D TO G DISPLAY \"[\" G \"]\"."), SourceFormat::FIXED, None);
+    assert!(d.unwrap_err().iter().any(|e| e.contains("G cannot receive a number with decimals")));
+}
+
+/// DISPLAY-AT (GUID-3EEF8A6D): the colours of DISPLAY and ACCEPT with AT which tell none.
+#[test]
+fn display_at() {
+    let colours = |set: &str, procedure: &str| {
+        let text = format!("{:?}", lowered_as(&fixed(set, "01 X PIC X(2).", procedure), SourceFormat::FIXED, None).unwrap());
+        text.split("colours: ").skip(1).map(|c| c.split(", blank:").next().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    let told = colours("", "    DISPLAY X AT 0101 WITH FOREGROUND-COLOR 2 BACKGROUND-COLOR 1\n    ACCEPT X AT 0201 WITH FOREGROUND-COLOR 2 BACKGROUND-COLOR 1.");
+    assert_eq!(told.len(), 2);
+    assert_eq!(colours("DISPLAY-AT\"2 1\"", "    DISPLAY X AT 0101\n    ACCEPT X AT 0201."), told);
+    // Those which are told stay, and without AT nothing changes.
+    let other = "    DISPLAY X AT 0101 WITH FOREGROUND-COLOR 3 BACKGROUND-COLOR 4\n    ACCEPT X AT 0201 WITH FOREGROUND-COLOR 3 BACKGROUND-COLOR 4.";
+    assert_eq!(colours("DISPLAY-AT\"2 1\"", other), colours("", other));
+    assert_eq!(colours("DISPLAY-AT\"2 1\"", "    DISPLAY X UPON CRT."), colours("", "    DISPLAY X UPON CRT."));
+    assert_eq!(colours("DISPLAY-AT\"2 1\" NODISPLAY-AT", "    DISPLAY X AT 0101."), colours("", "    DISPLAY X AT 0101."));
+    let e = lowered_as(&fixed("DISPLAY-AT\"2 1\"", "01 X PIC X(2).", "    DISPLAY X AT 0101 WITH FOREGROUND-COLOR 3."), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("only one of FOREGROUND-COLOR and BACKGROUND-COLOR with DISPLAY-AT")), "{e:?}");
+    let e = lowered_as(&fixed("DISPLAY-AT\"2 16\"", "01 X PIC X(2).", "    DISPLAY X AT 0101."), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("as its value has to be two colours from 0 to 15")), "{e:?}");
 }

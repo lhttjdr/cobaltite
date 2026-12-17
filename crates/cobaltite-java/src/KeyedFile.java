@@ -212,6 +212,12 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
+    KeyedFile stopsDespiteStatus(int level) {
+        super.stopsDespiteStatus(level);
+        return this;
+    }
+
+    @Override
     KeyedFile optional() {
         super.optional();
         return this;

@@ -149,9 +149,9 @@ Options for all commands:
                                    are replaced by built-in ones.
   -I, --copybook-path <folder>     Where to look for copybooks (repeatable).
   --sql <precompiler>              The SQL precompiler of the sources: none (the
-                                   default), oracle, db2 or hirdb, as `sql` in a
-                                   cobaltite.toml. Its SQLCA and the like are
-                                   then built in as well.
+                                   default), oracle, db2, hirdb or openesql, as
+                                   `sql` in a cobaltite.toml. Its SQLCA and the
+                                   like are then built in as well.
   --precompiler-option <option>    An option of Pro*COBOL, as on its command line:
                                    MODE=ANSI, END_OF_FETCH=100. Only with --sql
                                    oracle. Repeatable; with --project these come
@@ -399,7 +399,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "oracle" => Some(Precompiler::Oracle),
                     "db2" => Some(Precompiler::Db2),
                     "hirdb" => Some(Precompiler::HiRdb),
-                    other => return Err(format!("Unknown SQL precompiler: {other} (use none, oracle, db2 or hirdb).")),
+                    "openesql" => Some(Precompiler::OpenEsql),
+                    other => return Err(format!("Unknown SQL precompiler: {other} (use none, oracle, db2, hirdb or openesql).")),
                 };
             }
             "--precompiler-option" => o.precompiler_options.push(value(&mut i, a)?),
@@ -875,7 +876,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
                 continue;
             }
         };
-        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), oracle: o.oracle, transactions: transactions.clone(), directives: o.directives.clone() });
+        let model = cobaltite_semantics::analyze(tree, cobaltite_semantics::Options { rules: o.rules.clone(), initialized: o.syntax.name == "GC", hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, transactions: transactions.clone(), directives: o.directives.clone() });
         let each = |f: fn(&cobaltite_semantics::Program) -> String| model.programs.iter().map(f).collect::<Vec<_>>().join("\n");
         let text = match show {
             Show::Layout => each(semantic::layout),

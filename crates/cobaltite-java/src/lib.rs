@@ -124,7 +124,8 @@ pub struct Class {
 pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>, Vec<Error>> {
     let (mut lowered, mut errors) = (Vec::new(), Vec::new());
     for m in models {
-        match ir::lower(m, ir::Options { utf8: options.utf8 }) {
+        // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
+        match ir::lower_debugging(m, ir::Options { utf8: options.utf8 }, false) {
             Ok(programs) => {
                 for (program, l) in m.programs.iter().zip(&programs) {
                     let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;
@@ -184,14 +185,12 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let what = match using.as_ref().and_then(|u| syntax::nodes(u).into_iter().next()) {
                 None => continue,
                 Some(c) if c.is_node_named("errorDeclarative") => continue,
-                Some(c) if c.is_node_named("debugDeclarative") => "USE FOR DEBUGGING",
+                // They are only performed with the switch for debugging, which Java does not have.
+                Some(c) if c.is_node_named("debugDeclarative") => continue,
                 Some(c) if c.is_node_named("beforeReportingDeclarative") => "USE BEFORE REPORTING",
                 Some(_) => "this USE",
             };
             errors.extend(syntax::error::<()>(&d, format!("not supported in Java: {what}")).err());
-        }
-        if lowered.blocks.iter().any(|b| matches!(b.end, ir::End::Debug { .. })) {
-            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: USE FOR DEBUGGING").err());
         }
         if lowered.cics.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: EXEC CICS").err());

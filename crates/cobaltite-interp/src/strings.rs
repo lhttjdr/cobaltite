@@ -107,14 +107,18 @@ impl Machine<'_> {
                 }
             }
             let range = self.range(&field.to)?;
-            u.take(&field.to.kind, &mut self.memory[range.clone()], &field.to.name)?;
+            // That what is not known goes into a number is told before what it is not.
+            let took = u.take(&field.to.kind, &mut self.memory[range.clone()], &field.to.name);
             if !self.unknown.is_empty() {
                 let piece = u.piece().expect("a piece was taken");
                 let taken = self.unknown.taken(&(source.start + piece.start..source.start + piece.end));
                 if !taken.is_empty() && !unknown::moves_characters(from, &field.to) {
                     return Err(Problem::Text(cobaltite_runtime::unknown::text(&from.name, &taken[0].1)));
                 }
+                took?;
                 self.unknown.put(&taken, range);
+            } else {
+                took?;
             }
             if let Some(d) = &field.delimiter {
                 let range = self.range(d)?;

@@ -173,11 +173,12 @@ taken here unless `--precompiler-option COMMON_PARSER=YES` is given, which refus
 a host table without indicators which gets a text too long is refused, as the guide of 8.0.5 has ORA-01406
 for it (10-6).
 
-OpenESQL, the precompiler of Micro Focus, cannot be chosen: its SQL is parsed, whatever `--sql` says.
+OpenESQL, the precompiler of Micro Focus, is chosen with `sql = "openesql"` (`--sql openesql`); its SQL is
+parsed whatever `--sql` says.
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| OpenESQL (Micro Focus) | Visual COBOL 11.0 | manual ¹⁶ | ✘ | ✘ | ✘ ¹⁶ | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
+| OpenESQL (Micro Focus) | Visual COBOL 11.0 | manual ¹⁶ | ✘ | ✘ | ✔ ¹⁶ with `sql = "openesql"` | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
 
 ¹⁶ Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed, with the formats of its syntax and the
 examples of its pages (the test `openesql` of the parser): `EXECSP`, `QUERY ODBC`, `BEGIN TRAN`,
@@ -193,8 +194,40 @@ formats of `CONNECT` with `WITH PROMPT` and `RETURNING`, `SET AUTOCOMMIT`, `CONC
 example of `QUERY ODBC` has `TABLETYPE` where its syntax has `TYPE`; both are taken. What OpenESQL
 shares with Pro\*COBOL and Db2 is one grammar; the semantics know which host variables these statements
 set (`GET HDBC`, the result of `CALL`, `RETURNING` of `CONNECT`), and `WHENEVER ... PERFORM` performs the
-paragraph, as `DO PERFORM` does. When a program is executed, what is only of OpenESQL is refused, with the
-reason: no mode chooses OpenESQL yet, which is a gap of this implementation, not of the manual (see todo.md). Searched on the web (2026-12-17) for what the manual leaves
+paragraph, as `DO PERFORM` does. Without `sql = "openesql"`, `cobaltite run` refuses what is only of OpenESQL.
+With it, these statements are executed with the answers of the description, as the others are
+([input.md](input.md#openesql)), and the built-in `SQLCA` is that of the page SQLCA データ構造体 (HRDBRHESQL15):
+
+- `BEGIN TRAN`, `SYNCPOINT`, `RESET CONNECTION`, `BIND` and `UNBIND CONNECTION`, `SAVE TRANSACTION`, `TRAN` of
+  `COMMIT` and `ROLLBACK`, and the settings of `SET` get `sqlcode`, or what `other-sql` says. `SET :H = CURRENT
+  CONNECTION`, `GET HDBC`, `RETURNING` of `CONNECT`, `INTO` before an `INSERT`, `UPDATE` or `DELETE` with
+  `OUTPUT`, and `:R = CALL` get a row; `EXECSP` and named and directed parameters are those of a `CALL`. A
+  cursor can be of a stored procedure, of `QUERY ODBC` or of `OUTPUT`; `KEYSET`, `DYNAMIC` and `STATIC`
+  scroll, and `FORWARD` does not (SET SCROLLOPTION). `AT` after `FOR` is that of the statement, and `FOR`
+  before `SELECT ... INTO` is as with Pro\*COBOL: as many rows as the smallest of the tables, of `FOR` and of
+  the rows (SELECT INTO).
+- `WHENEVER SQLWARNING` is the SQLCODE +1, and another positive one than 100 is none of the conditions
+  (WHENEVER). A `SELECT ... INTO` which finds more rows keeps the first, with +1, `21000` and `SQLWARN4`, as
+  without `CHECKSINGLETON`, `NOCHECKSINGLETON` and `ANSI92ENTRY` (SELECT INTO, CHECKSINGLETON). `FETCH` puts the
+  rows which it got into `SQLERRD(3)` (FETCH). `SQLERRD(1)` and `SQLERRD(2)` are the number and the severity
+  of an error of the server, which the description does not give: a program which looks at them is refused.
+- Still refused, as the pages leave it open: `FOR` before `EXECUTE IMMEDIATE`, which has no host
+  variables; `QUERY ODBC` and `OUTPUT` without a cursor or `INTO`; `SET AUTOCOMMIT ON`, which commits each
+  statement, with nothing on what that does to the cursors which are open (CLOSE_ON_COMMIT only tells that
+  `COMMIT` closes those without `WITH HOLD`); and `FETCH PREVIOUS`, which the page of FETCH has beside `PRIOR`
+  as 一つ前の行 and 前の行. Refused as they cannot be done here: `WITH PROMPT`, which asks in a dialog;
+  `DATASET`, only for the OpenESQL Managed Runtime; `DESCRIBE CURSOR`, as the SQLDA of OpenESQL is not
+  executed. Not done yet, though the pages tell them (todo.md): `CALL` with `FOR` and tables, which calls the
+  procedure once for each row (ストアド プロシージャおよび結果セットの操作), `GET NEXT RESULT SET`, which gives
+  0 while there is another result set and 100 after the last, and `SQL(DBMAN=ODBC)`, which does not choose
+  the mode yet.
+
+Searched on the web (2026-12-17) for these: "OpenESQL FETCH PREVIOUS PRIOR difference Micro Focus embedded
+SQL" (the English pages have the same words; Informix has them as synonyms, which is not the manual of
+OpenESQL), "OpenESQL "SET AUTOCOMMIT ON" cursor closed commit Micro Focus" (CLOSE_ON_COMMIT and the
+AUTOCOMMIT directive of Visual COBOL; Ingres, another product, commits at CLOSE), and "Micro Focus OpenESQL
+CALL "FOR :host_integer" stored procedure host arrays" (the page of stored procedures, which is now in
+reference). Searched on the web (2026-12-17) for what the manual leaves
 open, with "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" and "Micro Focus OpenESQL "SET :host_variable"
 "OPTION" DATEDELIM embedded SQL": the results show the same example with `TABLETYPE` in the English pages of
 Visual COBOL 3.0 and 6.0 on microfocus.com; nothing was found on what `SET :H = OPTION` with a value means, nor on the character
@@ -504,7 +537,7 @@ Language Reference of Micro Focus: `==AB1234==` does not match in `AB1234-NAME`.
 so pseudo-text such as `==(TAG)==` matches in `(TAG)-WEEK`, as in the example of Micro Focus for partial words.
 
 Sections with `USE FOR DEBUGGING` are only performed with `--debugging`, as with `COB_SET_DEBUG=1` for
-GnuCOBOL and the run-time option `DEBUG` for IBM. What `DEBUG-ITEM` has is the rule `debug-item`. The
+GnuCOBOL and the run-time option `DEBUG` for IBM. `cobaltite java` leaves them out, as there is no such switch for Java. What `DEBUG-ITEM` has is the rule `debug-item`. The
 manual of IBM does not say how `DEBUG-LINE` has the line, nor how long `DEBUG-CONTENTS` is. We put the
 line there with zeros in front, and 30 characters are in `DEBUG-CONTENTS`. In these cases we do not do what
 cobc 3.2 does, as it must be a mistake:
@@ -808,6 +841,53 @@ The same goes for a number which is too long for a picture with floating signs. 
 moves -10156.00 to `PIC +(4)9.99` as `-0156.00`: the digit which is lost still ends the
 suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 
+### Numbers whose characters are not digits
+
+Where a numeric item of `USAGE DISPLAY` has characters which are not digits and a statement reads it as a number
+(arithmetic, comparisons, a `MOVE` to a number of another usage, subscripts, keys of `SORT`), the rule
+`run.invalid-zoned` decides what happens. It covers the digits, the character which has the sign in it, and a sign of
+its own:
+
+- GnuCOBOL, `"low-four-bits"`, measured with cobc 3.2 for all values of `-std` (`PROBE62`): each digit is the last four
+  bits of its character, also 10 to 15, and there is no error. `'AB1'` is 121, `' 1 '` is 10, `'1:2'` is 202, and `'-12'`
+  in `PIC 999` is 1312. The character with the sign in it is negative if its zone is that of the negative ones, X'7_':
+  `'12}'` in `PIC S999` is -133. A sign of its own is negative only if it is `-`, so `'*012'` is 12.
+- IBM and the COBOL 85 standard, `"error"`, with `open` as evidence: such data gives undefined results. See
+  VI-70 and XVII-96 of the standard, and "Checking for incompatible data" in the Programming Guide of Enterprise
+  COBOL 6.4, page 53, where with the default `NOINVDATA` the result even depends on `OPTIMIZE` (page 377). The program
+  ends with an error which names the item and its bytes. A digit has to be `0` to `9`, the character with the sign
+  one of those of the item, and a sign of its own `+` or `-`. `INVDATA` and `NUMCHECK` are not followed.
+- Micro Focus, `"error-163"`, from its manuals: intermediate code ends with run-time error 163 by default, as the
+  run-time switch `F`, which is on by default, checks it (HRRTRHRTSW0E of Visual COBOL 8.0 and 11.0; COBRT163, "Illegal
+  character in numeric field"). Native code without `CHECKNUM`, the default, takes the data to be valid, and its
+  results are undefined ("Incompatible Data", HRLHLHDPF60RU033; old knowledge-base articles 3791 and 2343), so
+  `cobaltite run` does what intermediate code does. The same characters are wrong as for IBM, and the error names the
+  item and its bytes, followed by `(error 163, COBRT163: the characters of a numeric item do not agree with its
+  picture)`. Spaces are not zeros either, as `SPZERO` is not a default (HRCDRHCDIR64). `CHECKNUM`, `SPZERO` and the
+  switch `-F` are not followed.
+
+What is online leaves IBM open too, and for Micro Focus it gave the pages above (searched on 2026-12-17; the pages are
+in `reference/`, see its README):
+
+- IBM: the page of `ZONEDATA` for Enterprise COBOL 6.4 on ibm.com/docs: with the default `PFD` all data is taken to
+  be valid, and only `MIG` and `INVDATA(FORCENUMCMP)` leave out the zone, in comparisons. On IBM Support the technote
+  531373 (results with invalid data are not guaranteed, also from one `OPT` level to another) and APAR PH37328
+  (`NOINVDATA`: the program does not process invalid data). `PACK` in the z/Architecture Principles of Operation,
+  SA22-7832-13, leaves out zones, but the compiler need not use it.
+- Micro Focus: the run-time switch `F` (HRRTRHRTSW0E of Visual COBOL 8.0 and 11.0 on amc.rocketsoftware.co.jp)
+  checks only intermediate code and code generated with `CHECKNUM`, and otherwise the results are not valid. The old
+  knowledge-base articles 3791 and 2343, now on community.rocketsoftware.com: native code without `CHECKNUM` takes the
+  data to be valid, and the results are undefined. Only intermediate code gives error 163 by default (COBRT163, in the
+  help of Reuze Developer 6.0 on microfocus.com).
+- Not found: the pages of Visual COBOL on microfocus.com/documentation answer 403 or 444; the Wayback Machine has no
+  copy of HRRTRHRTSW0E or HHPFCHPERF0E, and HHPFCHPERF0E is not on amc.rocketsoftware.co.jp (404).
+- Search terms: "Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"; "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"; "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"; "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"; "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"; "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"; "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"; "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"; "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception".
+
+The class condition `NUMERIC` does not depend on this rule. Java reads such numbers in the same way (`Cobol.fromZoned`),
+also with error 163 for Micro Focus, and so do compiled programs, also where the code reads the number itself.
+A `MOVE` from such an item to another one of `USAGE DISPLAY` is not covered: cobc copies the characters as they are
+there, see [todo](todo.md#execute-more-of-cobol).
+
 ### Pointers
 
 The rule `run.pointers` says whose pointers a program has: `ibm`, from the Language Reference of Enterprise COBOL 6.4,
@@ -882,7 +962,6 @@ The manual does not tell these, and we do what is written here:
 | --- | --- |
 | The character of `PROMPT` if none is given | a space |
 | Where a `DISPLAY` that only clears something ends | where it started |
-| A place in `CURSOR` which is in no field | the next field after it, or else the first one |
 | `DISPLAY` of a screen item which has only `TO` | it is not shown |
 | `DISPLAY` and `ACCEPT` for the console while the screen is used | they go on at the cursor, on the same screen |
 
@@ -892,6 +971,26 @@ These are refused, as it is not known what they do:
 - `SPACE` with `SIZE` in `DISPLAY`: whether it still clears the rest of the screen.
 - Text in the item of `CONTROL` which is none of its words (HRLHLHPDF509 only says it has to be some), and `NO`
   before a colour.
+- Where in no field the place of `CURSOR` puts the cursor: the next field after it, or else the first one, by the
+  Language Reference (HRLHLHPDF205 of Visual COBOL 11.0, lrpdf2 of Server Express 2.0), and the start of the first
+  field by the book "Adis" (BKCICIADISS018 of Visual COBOL 11.0, uiadis of Object COBOL 4.1).
+- `CRT STATUS` after an `ACCEPT` which ended by going on from its last field, as with `AUTO`: the Language Reference
+  gives the character 1 ("PIC 9 DISPLAY"), the book "Adis" the number 1 (BKCICIADISS031, 032).
+- A `DISPLAY` of a character below 32, but those which clear something: the book "Adis" shows the character of the code,
+  such as a diamond for 7, "or in some environments a space" (BKCICIADISS011).
+
+Both disagreements are inside one version, not between versions. Object COBOL 4.1 and Server Express 4.0 SP2 each have them in their own
+Language Reference (lrpdf2; in Japanese for 4.0 SP2) and book of Adis (uiadis), and so do Visual COBOL 8.0 and 11.0 (HRLHLHPDF205 and
+BKCICIADISS018, 032). The Language Reference of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express 3.0 to
+4.0 and Server Express 2.0 and 2.2 SP1 says the same. The
+English pages of microfocus.com for Visual COBOL 2.3 to 5.0 agree with these. The search was done on 2026-12-17 with
+"Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" and "Micro Focus "CURSOR IS" ACCEPT
+position "does not correspond" input field "next such field" Adis "first field"". It found no page that settles
+either point.
+
+The book "Adis" (Visual COBOL 11.0, BKCICIADISS001 to 067) adds: a place of `CURSOR` on a character of a numeric
+edited field which cannot be typed goes on to the next one which can, or else to the first field (BKCICIADISS018).
+Its examples of numbers typed in fixed format are tests of the runtime.
 
 And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `PROTECT`, `GRID`, `LEFTLINE`, `OVERLINE`, `TAB` and
 `ECHO` in the item of `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
@@ -899,17 +998,48 @@ And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `PROTECT`, `GRID`, `
 statement; screens of the program around a nested one.
 
 The window syntax of ACUCOBOL-GT, which Micro Focus has with the directive `PREPROCESS"window1"` (the book
-"ACUCOBOL-GT window syntax" of Visual COBOL 11.0, BKUIUIWNSY), is parsed: `DISPLAY WINDOW`, `DISPLAY LINE` and
-`DISPLAY BOX` with their phrases in any order, `CLOSE WINDOW` and `BEFORE TIME` in `ACCEPT` (BKUIUIWNSY01IMG to 03IMG,
-BKUIUIWNSYS003F001 to F003). The directive reserves BOX, BOXED, CENTERED, POP-UP, SCROLL, SHADOW, WINDOW and WRAP, and
-COLOR with COLOR given to the preprocessor before `ENDP` (BKUIUIWNSYS002, 004); of the directives for the
-preprocessor COLOR and NOERRQ are taken, and AUTOCLOSE is refused. The statements are refused when the program runs.
-The pages tell where a window is, that the later `ACCEPT` and `DISPLAY` with a position count from its corner, what
-`ERASE`, `REVERSED` and `POP-UP` with `CLOSE WINDOW` do, and that `BEFORE TIME` counts hundredths of a second until
-typing starts. They do not tell which characters draw lines, boxes and shadows ("the line-drawing set of the
-terminal", or "equivalent ASCII characters"), what becomes of text which goes past the edge of a window, or what is
-shown again when the window syntax starts and ends. Not checked yet: that the statements and `EXIT PROGRAM` are each
-alone on a line, the fixed format, and that there is no `COPY REPLACING` or `REPLACE` (BKUIUIWNSYS004).
+"ACUCOBOL-GT window syntax" of Visual COBOL 11.0, BKUIUIWNSY, and uiwnsy of Server Express 4.0 SP2), is parsed:
+`DISPLAY WINDOW`, `DISPLAY LINE` and `DISPLAY BOX` with their phrases in any order, `CLOSE WINDOW` and `BEFORE TIME`
+in `ACCEPT` (BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003). The directive reserves BOX, BOXED, CENTERED,
+POP-UP, SCROLL, SHADOW, WINDOW and WRAP, and COLOR with COLOR given to the preprocessor before `ENDP`
+(BKUIUIWNSYS002, 004); of the directives for the preprocessor COLOR and NOERRQ are taken, and AUTOCLOSE is refused.
+
+These are executed (BKUIUIWNSYS003F001 to F003, uiwnsy):
+
+- `DISPLAY WINDOW` with `LINE`, `COLUMN`, `SIZE`, `LINES`, `ERASE`, `REVERSED` and `POP-UP AREA`. A place which is
+  not given, zero or off the screen is the top line or the first column; a size which is not given or zero goes to the
+  edge of the screen. `REVERSED` exchanges the colours of the window and implies `ERASE`. The item of `POP-UP AREA`
+  gets "system information": here the number of the window in 10 digits. `TITLE` does nothing without `BOXED`, and
+  `NO SCROLL` and `NO WRAP` are documentary.
+- `CLOSE WINDOW`: what was under the window is shown again, and the window which was current when it was made is
+  current again. An item which no open window put there is an error, as the page gives "undefined results" then.
+- `ACCEPT` and `DISPLAY` with a position in the current window count from its corner and keep to it, as it is "a
+  virtual terminal screen": text goes on at the next line of the window, and what has no room in it is left out.
+  `DISPLAY SPACES UPON CRT` sets the window to spaces and leaves how it looks. `ACCEPT` and `DISPLAY` without a
+  position for the console are not in the window.
+- `BEFORE TIME`, in hundredths of a second: the `ACCEPT` ends if nothing is typed in time, and the first character
+  stops the time. Only with a terminal.
+
+These are refused, as the pages do not tell what happens:
+
+- `DISPLAY LINE`, `DISPLAY BOX`, `BOXED` and `SHADOW`: which characters draw them ("the line-drawing set of the
+  terminal", or "equivalent ASCII characters").
+- `HIGHLIGHT`, `LOWLIGHT`, colours and `WITH COLOR` in `DISPLAY WINDOW`: whether they count for the statements in the
+  window. Colours and `REVERSE-VIDEO` in a window with `REVERSED`: whether they are exchanged too.
+- A window which goes past the edge of the screen: the page tells only that it "extends off the screen".
+- In a window: `ACCEPT` or `DISPLAY` without a position (its items "do not appear in the windows"), `CURSOR` (whether
+  it counts from the corner of the window), and a place below its last line (whether the window goes up, or the
+  screen).
+- After a window was made, clearing other than `DISPLAY SPACES UPON CRT`: `BLANK`, `ERASE`, `ALL X"01"`, `ALL X"02"`
+  and `SPACE` at a place.
+- `CLOSE WINDOW` of a window which is not the last open one: the page tells which window is then current, but not what
+  is then shown of the windows made after it.
+- `BEFORE TIME` with `ON EXCEPTION` or `CRT STATUS` (whether the end by the time is an exception, and which status it
+  gives), with keys in a description of the input, and a key which is no character before the time is over.
+- What is shown again when the window syntax starts and ends, which `AUTOCLOSE` is for.
+
+Not checked yet: that the statements and `EXIT PROGRAM` are each alone on a line, the fixed format, and that there is
+no `COPY REPLACING` or `REPLACE` (BKUIUIWNSYS004).
 
 ### The screen of GnuCOBOL
 
@@ -1479,7 +1609,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `COBOL370`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DOSVS`, `DPC-IN-DATA`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `ENTCOBOL`, `FASTINIT`, `FDCLEAR`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAPNAME`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OLDINDEX`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `PERFORM-TYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RETRYLOCK`, `RM`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
+| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EXITPROGRAM`, `FASTINIT`, `FCDCAT`, `FDCLEAR`, `FCDALIGN`, `FILESHARE`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `GNTLITLINKSTD`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `INIT-BY-TYPE`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OLDINDEX`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`, `PERFORM-TYPE`, `PROTOTYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RESTRICT-GOTO`, `RETRYLOCK`, `RM`, `RM-FILE-ERRORS`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `WRITELOCK`, `WRITETHROUGH`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -1815,6 +1945,43 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 - `RDW` of Micro Focus (HRCDRHCDIR95): the 4 bytes before the record area of a file have the length of the record which
   `READ` gave. They are not kept here: a subscript which reaches them, 0 or less, ends the program as any subscript out
   of range does, and pointers cannot go up or down with it, as one could point to them.
+- `EXITPROGRAM"GOBACK"` of Micro Focus (GUID-4C982429): `EXIT PROGRAM` is as `GOBACK`, which in a called program
+  is as `EXIT PROGRAM` (HRLHLHPDF908), so that only the main program differs: there it ends the run, with
+  `RETURNING` too, instead of going on to the next statement. With `RM` a called program closes its files as before.
+- `RESTRICT-GOTO` of Micro Focus (GUID-52D8FC04): a `GO TO` to a paragraph or section out of the section it is in is
+  an error.
+- `INIT-BY-TYPE` of Micro Focus (GUID-FC6FFD2F): the items of the working-storage section without a `VALUE`, not
+  `EXTERNAL` and not in a `REDEFINES`, get a value by their type: alphabetic, alphanumeric and edited items spaces,
+  numeric edited ones zero with `OSVS` (which `DIALECT"OSVS"` sets), numeric items zero, pointers and object
+  references null, and the index names of its tables 1. `USAGE INDEX` items without a `VALUE` are refused with it, as
+  the page ("index items are initialized to the value 1", the same in Visual COBOL 2.3 and 4.0) does not tell whether
+  they are meant.
+- `RM-FILE-ERRORS"1"` of Micro Focus (GUID-E8684D0C): a file status whose first digit is greater than 2 ends the
+  run even when the file has a `FILE STATUS`, unless a declarative is performed for it; `"2"` does so for an invalid
+  key too (status `2x`), unless the statement has an `INVALID KEY` phrase. The end of a file is no error with either.
+  Files which are `EXTERNAL` have to agree on it. `NORM-FILE-ERRORS`, the default, takes it back; plain
+  `RM-FILE-ERRORS` without a number is refused, as the page does not tell what it does then.
+- `SIGNDISCARD` of Micro Focus (GUID-FC4EC52A, the same in Visual COBOL 8.0; nothing more on the web): `MOVE` of a
+  signed numeric item of `USAGE DISPLAY` to a group takes the group as an alphanumeric item, so the digits go there
+  without the sign, justified left and filled with spaces, and a number with decimals is refused as it is for an
+  alphanumeric item. Without it the bytes are moved as they are, with the sign.
+- `DISPLAY-AT"fore back"` of Micro Focus (GUID-3EEF8A6D): `DISPLAY` and `ACCEPT` with `AT` (or another phrase for
+  the place), and neither `FOREGROUND-COLOR` nor `BACKGROUND-COLOR`, take these two colours, 0 to 15. Those which
+  tell both keep theirs; those without a place and items of the screen section are not changed. With only one of the
+  two it is refused, as the page does not tell whether the other one is taken from the directive then.
+  `NODISPLAY-AT`, the default, takes it back.
+- Taken without effect for Micro Focus: `GNTLITLINKSTD` (calling convention 8 in `.gnt` files on 32-bit x86,
+  GUID-941DC9BB, HRCDRHCDIR0H), `FCDALIGN` (how the FCDs of `SYSIN`, `SYSOUT` and `SYSPUNCH` are aligned,
+  GUID-333747C2), `EBC-COL-SEQ"1"` and `SORTTYPE"DFSORT"`, the defaults (GUID-AFB39961, GUID-F509BF2B), `PROTOTYPE`
+  with `RELAXED` and `OPTIONAL`, whatever the severity (HRCDRHCDIR7K), `DISPLAY-PICU` (GUID-D7ABC936), as `PIC U`
+  items are not supported, and the defaults `METHODDEFAULT"reference"`, `NOCHECKREFMOD`, `NOMAINFRAME-FLOATING-POINT`
+  and `NOFCDCAT`. `AUTOLOCK`, `WRITELOCK` and `FILESHARE`, which is the two together (HRCDRHCDIR1F, HRCDRHCDIR7C,
+  HRCDRHCDIR36), change the locks which other programs see, which `cobaltite run` does not (see the locks above);
+  `WRITETHROUGH` (HRCDRHCDIR7D) writes past the buffers of the system, which only a crash shows. `NOP64` sets `RTNCODE-SIZE"4"` (HRCDRHCDIR92). Refused: `EBC-COL-SEQ"2"`, the order of the code set
+  table which `MFCODESET` sets; `SORTTYPE"SYNCSORT"`, as the page tells no more than its name; `METHODDEFAULT"value"`,
+  `CHECKREFMOD` and `MAINFRAME-FLOATING-POINT`, which their pages tell are for JVM COBOL only; `FCDCAT` (GUID-9803B53C),
+  which uses the catalog of Enterprise Server; `P64`, reserved for the COBOL system, which sets `RTNCODE-SIZE"8"`; the
+  other values of `PROTOTYPE`, as calls are not checked against call prototypes here.
 - `ZWB` of Micro Focus only narrows the comparisons which `HOST-NUMCOMPARE` applies to, to those of unsigned items
   (cyadir of Server Express 2.0; Visual COBOL 11.0 tells only that it is not for users, HRCDRHCDIR9B), and
   `HOST-NUMCOMPARE` stops the program at any comparison which it can apply to, so `ZWB` is taken without effect.
@@ -2073,7 +2240,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |
 | Other declaratives, `GO TO` out of one | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input`. For IBM and the standard an item with more than 80 characters gets several lines, as records of 80 characters, except `FROM CONSOLE` |
-| `ACCEPT` and `DISPLAY` for the screen, `SCREEN SECTION` | ◐ for Micro Focus and GnuCOBOL, see [Micro Focus](#the-screen-of-micro-focus) and [GnuCOBOL](#the-screen-of-gnucobol) |
+| `ACCEPT` and `DISPLAY` for the screen, `SCREEN SECTION` | ◐ for Micro Focus, with the window syntax of ACUCOBOL-GT, and for GnuCOBOL, see [Micro Focus](#the-screen-of-micro-focus) and [GnuCOBOL](#the-screen-of-gnucobol) |
 | `ACCEPT` and `DISPLAY` for the command line and the environment | ✔ for GnuCOBOL and Micro Focus, see [above](#the-command-line-and-the-environment) |
 | The communication module: `CD`, `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE`, `ACCEPT MESSAGE COUNT` | ✔ for the COBOL 85 standard, and in the same way for GnuCOBOL, as cobc 3.2 does nothing for them; ✘ for IBM, which does not have it. See [communication.md](communication.md) |
 | All intrinsic functions of COBOL 85 | ✔ |
@@ -2139,12 +2306,13 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | `OPTIONAL` files | ✔ with the statuses of the interpreter, also for missing directories |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |
+| `USE FOR DEBUGGING` | ◐ left out, as by `cobaltite run` without `--debugging`: there is no switch for debugging in Java |
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run`; `READ PREVIOUS` and `UNLOCK` for GnuCOBOL |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | Declaratives for errors of files: `USE AFTER ERROR` | ◐ the same as with `cobaltite run`, also `USE GLOBAL` ones of a program around the one of the file. That one is needed again before it has come to its end is only found while it was performed after an error, not while a `PERFORM` executes it |
 | `ALTER` | ✔ as with `cobaltite run`, also in independent segments, which it renews where the rules say so |
-| `USE FOR DEBUGGING`, `USE BEFORE REPORTING`, `CLASS`, `SORT` for tables, `SORT-RETURN`, reports, `RECORD CONTAINS` with another length than the records have, the communication module, `SIGN"EBCDIC"` and `CHARSET"EBCDIC"` of Micro Focus | ✘ |
+| `USE BEFORE REPORTING`, `CLASS`, `SORT` for tables, `SORT-RETURN`, reports, `RECORD CONTAINS` with another length than the records have, the communication module, `SIGN"EBCDIC"` and `CHARSET"EBCDIC"` of Micro Focus | ✘ |
 | Switches | ✔ at first as `cobaltite java --switches` tells, which all programs have together in the class `CobolSwitches` |
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ the same pages as with `cobaltite run`, but not `LINAGE-COUNTER` of a file of a program around this one |
 | `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together |

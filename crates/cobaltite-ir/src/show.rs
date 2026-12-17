@@ -235,6 +235,21 @@ impl Display for Operation {
             Operation::Outside(o) => write!(f, "{o}"),
             Operation::Markup(m) => write!(f, "{m}"),
             Operation::CallForScreen(ScreenCall::Keys { function, group }) => write!(f, "switch keys by {function} and {group}"),
+            Operation::CallForScreen(ScreenCall::Window(w)) => {
+                write!(f, "window")?;
+                optional(f, "line", &w.line)?;
+                optional(f, "column", &w.column)?;
+                optional(f, "size", &w.columns)?;
+                optional(f, "lines", &w.lines)?;
+                if w.erases {
+                    write!(f, " erase")?;
+                }
+                if w.is_reversed {
+                    write!(f, " reversed")?;
+                }
+                optional(f, "pop-up", &w.area)
+            }
+            Operation::CallForScreen(ScreenCall::CloseWindow { area }) => write!(f, "close window {area}"),
             Operation::Sql(s) => {
                 write!(f, "sql {}", s.text)?;
                 s.into.iter().try_for_each(|h| write!(f, ", sets {}", h.name))
