@@ -511,9 +511,9 @@ pub const DIALECTS: &[Dialect] = &[
     // directive LANGLEVEL, formerly MFLEVEL, which have none (see MF_VERSIONS). A level which
     // has products stands for the latest of them (see MF_LEVELS).
     versioned("MF", "Micro Focus", &[
-        "1", "2", "3", "4", "5", "6", "7", "8", "9", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP2",
-        "NE5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0", "6.0", "7.0", "8.0",
-        "9.0", "10.0", "11.0",
+        "1", "2", "3", "4", "5", "6", "7", "8", "9", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP1",
+        "SX4.0SP2", "NE5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0", "6.0",
+        "7.0", "8.0", "9.0", "10.0", "11.0",
     ]),
     dialect("GC", "GnuCOBOL"),
     dialect("ACU", "ACUCOBOL-GT"),
@@ -527,10 +527,12 @@ pub const DIALECTS: &[Dialect] = &[
 /// Each version of Micro Focus: the table of reserved words which it takes, in `words/mf`, and
 /// what it is. The levels are in [`cobaltite_rules::MICRO_FOCUS_PRODUCTS`]; the products of
 /// one level whose tables do not agree are versions apart (docs/dialect-versions.md). Levels 1
-/// to 9 have no table of their own here and take that of Object COBOL 4.1 (level 10), and
-/// levels 13 to 15 that of Enterprise Developer 2.1, as no table of Net Express 5.1 WrapPack 2
-/// to 6.0 SP1, Studio Enterprise Edition 6.0 or Visual COBOL R1 was found; tables up to 2.3 have
-/// no level above 15. Tables which are the same are one file.
+/// to 9 have no table of their own here and take that of Object COBOL 4.1 (level 10). Levels 13
+/// and 14 take that of Net Express 5.0: the table of REUZE Developer 6.0d (lhares01 on
+/// microfocus.com/documentation/reuze/60d), whose levels go up to MF14, "Net Express 6.0 and Server
+/// Express 6.0", is the same but for the second row of BINARY, and has no word of 13 or 14. Level
+/// 15 takes that of Enterprise Developer 2.1, as no table of Net Express 6.0 SP1, 5.1 WrapPack 5 or
+/// Visual COBOL R1 was found; tables up to 2.3 have no level above 15. Tables which are the same are one file.
 const MF_VERSIONS: &[(&str, &str, &str)] = &[
     ("OC4.1", "OC4.1", "Object COBOL 4.1"),
     ("NE3.0", "NE3.0", "Net Express 3.0"),
@@ -539,6 +541,9 @@ const MF_VERSIONS: &[(&str, &str, &str)] = &[
     ("SX2.0", "NE3.1", "Server Express 2.0"),
     ("SX2.2", "NE3.1", "Server Express 2.2"),
     ("NE4.0", "NE4.0", "Net Express 4.0"),
+    // Net Express 4.0 with NESTED, and the words of object orientation at level 11 rather than only
+    // with MF-OO (lhares01 of the mirror of 4.0 SP1, amc SE40).
+    ("SX4.0SP1", "SX4.0SP1", "Server Express 4.0 SP1"),
     // Without INTRINSIC, which Net Express 5.0 and 5.1 WrapPack 1 reserve at level 12.
     ("SX4.0SP2", "SX4.0SP2", "Server Express 4.0 SP2"),
     ("NE5.0", "NE5.0", "Net Express 5.0"),
@@ -591,6 +596,7 @@ fn micro_focus_table(name: &str) -> &'static str {
         "NE3.0" => include_str!("../words/mf/NE3.0.txt"),
         "NE3.1" => include_str!("../words/mf/NE3.1.txt"),
         "NE4.0" => include_str!("../words/mf/NE4.0.txt"),
+        "SX4.0SP1" => include_str!("../words/mf/SX4.0SP1.txt"),
         "SX4.0SP2" => include_str!("../words/mf/SX4.0SP2.txt"),
         "NE5.0" => include_str!("../words/mf/NE5.0.txt"),
         "2.1" => include_str!("../words/mf/2.1.txt"),
@@ -628,6 +634,7 @@ impl Dialect {
         let version = self.version.unwrap_or_default();
         match MF_VERSIONS.iter().find(|(v, ..)| *v == version) {
             Some((_, table, title)) => (table, Some(title)),
+            None if self.micro_focus_level().is_some_and(|l| l == 13 || l == 14) => ("NE5.0", None),
             None if self.micro_focus_level().is_some_and(|l| l > 12) => ("2.1", None),
             None => ("OC4.1", None),
         }

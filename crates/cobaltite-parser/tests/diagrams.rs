@@ -542,6 +542,8 @@ fn name_for(name: &str, spec: &str) -> String {
         // Commands of the processors which format 1 of EXEC hands its text to (HRLHLHPDF905).
         // A category of INITIALIZE (HRLHLHPDF90B), and a class of INVOKE (HRLHLHPDF90D).
         "category-list" => "ALPHANUMERIC".into(),
+        // The SHARING phrase of OPEN (HRLHLHPDFA07).
+        "sharing-phrase" => "SHARING WITH NO OTHER".into(),
         "template" => format!("TPL{n}"),
         "cics-command" => "RETURN".into(),
         "dli-command" => "TERM".into(),
