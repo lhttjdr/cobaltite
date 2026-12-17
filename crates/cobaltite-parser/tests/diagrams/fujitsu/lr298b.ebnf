@@ -1,6 +1,6 @@
 id: lr298b
 page: 298 6.4.18 EXIT Statement, format 2
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
 ---

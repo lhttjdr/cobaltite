@@ -1,6 +1,6 @@
 id: lr150a
 page: 150 5.2.13 REPORT Clause (Report Writer Module)
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

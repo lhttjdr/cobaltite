@@ -1,0 +1,11 @@
+id: rm279a
+page: 279 CALL Statement, Format 1: Call…On Overflow
+versions: 12
+place: procedure
+template: {}.
+---
+CALL { identifier-1 | literal-1 }
+[ {| USING { [ [ BY ] REFERENCE ] { identifier-2 | OMITTED } ... | [ BY ] CONTENT { identifier-2 | literal-2 | OMITTED } ...
+           | { identifier-2 | literal-2 | OMITTED } ... } ...
+   | { GIVING | RETURNING } identifier-3 |} ]
+[ [ ON ] OVERFLOW imperative-statement-1 ] [ END-CALL ]

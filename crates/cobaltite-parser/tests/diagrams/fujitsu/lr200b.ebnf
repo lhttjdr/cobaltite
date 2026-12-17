@@ -1,6 +1,6 @@
 id: lr200b
 page: 200 5.5.10 FOREGROUND-COLOR Clause
-versions: 12.2
+versions: 11.0-12.2
 place: screen
 template: 01 S1.
 template: 05 VALUE "A" {}.

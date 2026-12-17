@@ -1,0 +1,7 @@
+id: rm287a
+page: 287 CANCEL Statement
+versions: 12
+place: procedure
+template: {}.
+---
+CANCEL { identifier-1 | literal-1 } ...

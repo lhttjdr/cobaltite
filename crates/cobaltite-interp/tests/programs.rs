@@ -1083,7 +1083,7 @@ fn functions_of_levels_of_micro_focus() {
 /// the FCD of 2001) and 2014 eleven, TRIM among them (Annex D.2 of CD 1.2 of 2009); of 2023 only the
 /// contents are here, so a name which 2014 does not have is not known. GnuCOBOL 3.2 has those of
 /// Appendix C of its manual (pp. 66 to 68), CONCATENATE among them. ACUCOBOL-GT has ABS, also as
-/// ABSOLUTE-VALUE, and TRIM since 10.2 (Appendix F of extend 11.0), but not PI. RM/COBOL 12 has none
+/// ABSOLUTE-VALUE, and TRIM since 10.2 (Appendix F of extend 11.0), also with the character to trim, but not PI. RM/COBOL 12 has none
 /// (Appendix A, p. 445, of its Language Reference). ILE COBOL 7.3 has TRIM (p. 515 of SC09-2539-09)
 /// but not ABS. NonStop COBOL has the 42 and TEST-NUMVAL (p. 738 of 862332-003), but not TRIM.
 /// NetCOBOL V10.2 to V12.2 has the 42 and STORED-CHAR-LENGTH (6.6.44), but not ABS or TRIM. Of
@@ -1122,6 +1122,12 @@ fn functions_of_other_dialects() {
     runs("GC", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "ab\n");
     runs("ACU", abs, "+00000003\n");
     runs("ACU", trim, "[ab]\n");
+    // Its TRIM takes a second argument, of which only the first character is trimmed, at the start and at the end
+    // (the TRIM Function, Appendix F of extend 11.0); the others have none.
+    runs("ACU", "DISPLAY '[' FUNCTION TRIM('**a*b** ' '*-') ']' '[' FUNCTION TRIM('xxx' 'x') ']'.", "[a*b** ][]\n");
+    runs("ACU", "DISPLAY '[' FUNCTION TRIM('*a*' '*') ']' '[' FUNCTION TRIM(' a ' ' ') ']'.", "[a][a]\n");
+    refused("ISO:2014", "DISPLAY FUNCTION TRIM('*a*' '*').", "TRIM needs 1 arguments");
+    refused("GC", "DISPLAY FUNCTION TRIM('*a*' '*').", "TRIM needs 1 arguments");
     refused("ACU", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which ACUCOBOL-GT does not have");
     refused("RM", modulo, "FUNCTION MOD, which RM/COBOL does not have");
     runs("ILE", trim, "[ab]\n");
@@ -1593,4 +1599,41 @@ fn names_after_sentences_without_a_period() {
     }
     check(N, "MOVE 1 TO N. XYZ. DISPLAY N.", "001\n");
     check(N, "MOVE 1 TO N. CONTINUE\nXYZ.\nDISPLAY N.", "001\n");
+}
+
+/// IBM: the environment variable with the name of a file has PATH or DSN, which allocate it, and `DD_` and the
+/// name a path ("Assignment name for environment variable", pp. 143-145 of SC27-8713-03). A data set of z/OS
+/// cannot be allocated here, and options which are not valid are not either: OPEN gives the status 98 (p. 143).
+#[test]
+fn variables_which_allocate_files_of_ibm() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-interp-{}-allocation", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let path = |n: &str| folder.join(n).to_str().unwrap().replace('\\', "/");
+    // Absolute, beginning with a slash (p. 144).
+    let absolute = |n: &str| if path(n).starts_with('/') { path(n) } else { format!("/{}", path(n)) };
+    std::env::set_var("ALLOCQ1", format!("PATH({})", absolute("q1")));
+    std::env::set_var("ALLOCQ2", "DSN(A.B.C),SHR");
+    std::env::set_var("ALLOCQ3", "PATH(relative)");
+    std::env::set_var("DD_ALLOCQ4", path("q4"));
+    std::env::set_var("ALLOCV1", format!("PATH({})", absolute("v1")));
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. F.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT Q1 ASSIGN TO ALLOCQ1 STATUS S.\nSELECT Q2 ASSIGN TO ALLOCQ2 STATUS S.\nSELECT Q3 ASSIGN TO ALLOCQ3 STATUS S.\n\
+        SELECT Q4 ASSIGN TO S-ALLOCQ4 STATUS S.\nSELECT V1 ASSIGN TO ALLOCV1 ORGANIZATION INDEXED RECORD KEY VK STATUS S.\n\
+        DATA DIVISION.\nFILE SECTION.\nFD Q1.\n01 R1 PIC X(3).\nFD Q2.\n01 R2 PIC X(3).\nFD Q3.\n01 R3 PIC X(3).\nFD Q4.\n01 R4 PIC X(3).\n\
+        FD V1.\n01 VR.\n 02 VK PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\nMAIN.\n\
+        OPEN OUTPUT Q1 DISPLAY S WRITE R1 FROM 'abc' CLOSE Q1\n\
+        OPEN INPUT Q2 DISPLAY S OPEN OUTPUT Q3 DISPLAY S\n\
+        OPEN OUTPUT Q4 DISPLAY S WRITE R4 FROM 'def' CLOSE Q4\n\
+        OPEN OUTPUT V1 DISPLAY S\n\
+        STOP RUN.\n";
+    let mut out = Vec::new();
+    let programs = lowered_by(source, cobaltite_semantics::Dialect::Ibm).unwrap();
+    run(&programs, &mut out, &mut Vec::new()).unwrap();
+    let q1 = std::fs::read(absolute("q1")).ok();
+    let q4 = std::fs::read(path("q4")).ok();
+    std::fs::remove_dir_all(&folder).unwrap();
+    // A VSAM file has DSN only (p. 145).
+    assert_eq!(String::from_utf8(out).unwrap(), "00\n98\n98\n00\n98\n");
+    assert_eq!(q1.as_deref(), Some(&b"abc"[..]));
+    assert_eq!(q4.as_deref(), Some(&b"def"[..]));
 }

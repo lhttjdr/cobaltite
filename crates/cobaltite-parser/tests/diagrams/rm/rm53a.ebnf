@@ -1,0 +1,19 @@
+id: rm53a
+page: 53 Identification Division Structure
+versions: 12
+place: source
+template: {}
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+name: literal-1 | "P1"
+name: program-name-1 | P1
+---
+{ IDENTIFICATION | ID } DIVISION "."
+PROGRAM-ID "." { program-name-1 | literal-1 } [ [ IS ] {| COMMON | INITIAL |} [ PROGRAM ] ] "."
+[ AUTHOR "." [ comment-entry-1 ] ... ]
+[ INSTALLATION "." [ comment-entry-2 ] ... ]
+[ DATE-WRITTEN "." [ comment-entry-3 ] ... ]
+[ DATE-COMPILED "." [ comment-entry-4 ] ... ]
+[ SECURITY "." [ comment-entry-5 ] ... ]
+[ REMARKS "." [ comment-entry-6 ] ... ]

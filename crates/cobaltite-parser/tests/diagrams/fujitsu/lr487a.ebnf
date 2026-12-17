@@ -1,6 +1,6 @@
 id: lr487a
 page: 487 10.3.2.1.3 GRID Clause, on page 488
-versions: 12.2
+versions: 11.0-12.2
 place: screen
 template: 01 S1.
 template: 05 PIC X TO DN9 {}.

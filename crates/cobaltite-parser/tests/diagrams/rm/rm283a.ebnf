@@ -1,0 +1,7 @@
+id: rm283a
+page: 283 CALL Statement: GIVING Phrase
+versions: 12
+place: procedure
+template: CALL "P2" {}.
+---
+{ GIVING | RETURNING } identifier-3

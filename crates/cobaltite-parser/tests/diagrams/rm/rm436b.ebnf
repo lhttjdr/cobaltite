@@ -1,0 +1,9 @@
+id: rm436b
+page: 436 WRITE Statement, Format 2: Write Relative and Indexed File
+versions: 12
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY R1.
+---
+WRITE record-name-1 [ FROM { identifier-1 | literal-1 } ]
+[ INVALID [ KEY ] imperative-statement-1 ] [ NOT INVALID [ KEY ] imperative-statement-2 ] [ END-WRITE ]

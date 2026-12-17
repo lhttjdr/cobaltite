@@ -82,6 +82,8 @@ class CobolFile {
     private boolean hasOnlyText;
     /** What {@link #opensDirectories} says. */
     private boolean opensDirectories;
+    /** Which options of IBM the environment variable with the name has, as ssigned_path of cobaltite-runtime: null if it has the path. */
+    private Allocated allocated;
     /** What {@link #withControlByte} says. */
     private boolean hasControlByte;
     /** What {@link #fits} says, or -1. */
@@ -730,6 +732,8 @@ class CobolFile {
             // GnuCOBOL says it for new files with lines as well.
             boolean tells = !isNew || (kind == Kind.LINES && hasOnlyText);
             result = wasMissing && tells ? "05" : "00";
+        } catch (NotAllocated e) {
+            result = "98";
         } catch (NoSuchFileException e) {
             // The directory is missing if the file is to be created.
             result = isNew || wasMissing ? "30" : "35";
@@ -971,23 +975,81 @@ class CobolFile {
         return true;
     }
 
-    final Path path() throws NoSuchFileException {
+    /** Which files of IBM an environment variable allocates, as `Allocated` of cobaltite-runtime. */
+    enum Allocated { QSAM, LINE_SEQUENTIAL, VSAM }
+
+    /**
+     * OPEN of a file which the environment variable of IBM does not allocate: the status "98" (p. 143 of SC27-8713-03),
+     * as `NOT_ALLOCATED` of cobaltite-runtime.
+     */
+    static final class NotAllocated extends IOException {
+        private static final long serialVersionUID = 1L;
+
+        NotAllocated(String name) {
+            super(name);
+        }
+    }
+
+    /** By the rule run.files.variable-contents of IBM: the environment variable with the name has PATH or DSN. */
+    CobolFile allocatedAs(Allocated kind) {
+        allocated = kind;
+        return this;
+    }
+
+    final Path path() throws IOException {
         if (assigned.isEmpty()) {
             throw new NoSuchFileException("");
         }
         return Path.of(place());
     }
 
-    private String place() {
-        if (!assigned.isEmpty() && assigned.chars().noneMatch(c -> c == '/' || c == '\\' || c == '=')) {
-            for (String variable : new String[] {"DD_" + assigned, assigned}) {
-                String value = System.getenv(variable);
-                if (value != null && !value.isEmpty()) {
+    /** As `assigned_path` of cobaltite-runtime. */
+    private String place() throws NotAllocated {
+        if (!assigned.isEmpty() && assigned.chars().noneMatch(c -> c == '/' || c == '\\' || c == '=' || c == 0)) {
+            String path = System.getenv("DD_" + assigned);
+            if (path != null && !path.isEmpty()) {
+                return path;
+            }
+            String value = System.getenv(assigned);
+            if (value != null && !value.isEmpty()) {
+                if (allocated == null) {
                     return value;
                 }
+                String allocatedPath = allocatedPath(value, allocated);
+                if (allocatedPath == null) {
+                    throw new NotAllocated(assigned);
+                }
+                return allocatedPath;
             }
         }
         return assigned;
+    }
+
+    /** For messages: where the file is, or the name it is assigned to if that cannot be found out. */
+    private String placeOrName() {
+        try {
+            return place();
+        } catch (NotAllocated e) {
+            return assigned;
+        }
+    }
+
+    /**
+     * The path which the options in an environment variable allocate, as `allocation` of cobaltite-runtime (pp. 144-145
+     * of SC27-8713-03): null if they are not valid, or are those of a data set of z/OS, which cannot be allocated here.
+     */
+    static String allocatedPath(String contents, Allocated kind) {
+        String text = contents.replaceAll("^ +| +$", "");
+        if (text.startsWith("PATH(")) {
+            if (!text.endsWith(")")) {
+                return null;
+            }
+            String path = text.substring(5, text.length() - 1);
+            boolean isValid = kind != Allocated.VSAM && path.startsWith("/") && path.chars().noneMatch(c -> c == ' ' || c == '(' || c == ')');
+            return isValid ? path : null;
+        }
+        // DSN: a data set, which is not here; only whether its options are valid would differ, and both give "98".
+        return null;
     }
 
     /** Closes it, and gives the status. */
@@ -1783,6 +1845,6 @@ class CobolFile {
     }
 
     final void fail(String what) {
-        throw new IllegalStateException(what + " " + name + " (" + place() + ") failed with the status " + status);
+        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + status);
     }
 }

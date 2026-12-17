@@ -17,6 +17,7 @@ use cobaltite_runtime::{statements, Kind};
 
 use crate::{Frame, Machine, Problem, Result1};
 
+pub(crate) mod asking;
 pub(crate) mod iterating;
 pub(crate) mod sorted;
 use cobaltite_runtime::objects::*;
@@ -247,6 +248,8 @@ impl<'a> Machine<'a> {
         if let Some(then) = self.iterate_again(invoke)? {
             return Ok(then);
         }
+        // [MF] A method which the class library asked came back.
+        self.ask_again(invoke)?;
         let name = match &invoke.method {
             Some(o) => {
                 let bytes = self.characters(o, 1)?;
@@ -257,7 +260,8 @@ impl<'a> Machine<'a> {
             None => None,
         };
         if let (Some(arguments), Some(name)) = (&invoke.cobol, &name) {
-            return self.invoke_by_name(invoke, arguments, name);
+            let done = self.invoke_by_name(invoke, arguments, name);
+            return self.asked(invoke, done);
         }
         // Before anything is changed, also by the method.
         let values = invoke.arguments.iter().map(|a| Ok(self.memory[self.range(&a.place)?].to_vec())).collect::<Result1<Vec<_>>>()?;
@@ -608,8 +612,15 @@ impl<'a> Machine<'a> {
                 if self.objects[d].is_gone {
                     return wrong(format!("\"addDependent\" with {}, which refers to an object which \"finalize\" destroyed", dependent.place.name));
                 }
-                if self.objects[d].library.is_some() {
-                    return wrong(format!("not supported: \"addDependent\" with {}, an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent", dependent.place.name));
+                if let Some(library) = &self.objects[d].library {
+                    // Of the class library, the collections, CharacterArray, ByteArray, Callback
+                    // and entryCallback inherit "addAssociate" from Dependent.
+                    if !library.is_dependent() {
+                        let what = if self.objects[d].is_class { "the class object of" } else { "an object of" };
+                        return wrong(not_associate(what, library.class()));
+                    }
+                    self.dependents.add(object, d);
+                    return Ok(invoke.then);
                 }
                 let of = self.objects[d].class.expect("objects of Micro Focus have a class");
                 if self.objects[d].is_class || self.root_of(of)? != DEPENDENT {
@@ -625,9 +636,16 @@ impl<'a> Machine<'a> {
                     Err(text) => return wrong(text),
                 };
                 let Some(d) = to else { return Ok(invoke.then) };
-                let classes = self.hierarchy(self.objects[d].class.expect("objects of Micro Focus have a class"))?;
                 self.notifying.push(object);
-                let done = self.dispatch(d, classes, invoke, arguments, method, &[]);
+                // An object of the class library has no method of this name of its own: that of
+                // Dependent sends it on to its dependents.
+                let done = match self.objects[d].library.is_some() {
+                    true => self.of_dependent(method, d, invoke, arguments),
+                    false => {
+                        let classes = self.hierarchy(self.objects[d].class.expect("objects of Micro Focus have a class"))?;
+                        self.dispatch(d, classes, invoke, arguments, method, &[])
+                    }
+                };
                 self.notifying.pop();
                 done
             }
@@ -841,15 +859,7 @@ impl<'a> Machine<'a> {
                 if self.dependents.has_any(object) {
                     return wrong(format!("not supported: {method:?} of an object which has dependents or is one, as no page tells whether the copy has them too"));
                 }
-                let mut data = Vec::new();
-                for &(unit, at) in &self.objects[object].data.clone() {
-                    let size = self.programs[unit].memory.len();
-                    let base = self.memory.len();
-                    self.memory.extend_from_within(at..at + size);
-                    data.push((unit, base));
-                }
-                self.objects.push(Instance { class: Some(class), data, is_class: false, is_gone: false, library: None });
-                let made = self.objects.len() - 1;
+                let made = self.shallow_copy(object);
                 self.give_object(method, invoke, Some(made))?;
             }
             // "The default behavior for this method is to determine whether they are identical"
@@ -1156,6 +1166,21 @@ impl<'a> Machine<'a> {
     fn give_object(&mut self, method: &str, invoke: &Invoke, object: Option<usize>) -> Result1<()> {
         Call { m: self, invoke }.give_object(method, object)
     }
+
+    /// [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in
+    /// COBOL: object references in it refer to the same objects.
+    fn shallow_copy(&mut self, object: usize) -> usize {
+        let mut data = Vec::new();
+        for &(unit, at) in &self.objects[object].data.clone() {
+            let size = self.programs[unit].memory.len();
+            let base = self.memory.len();
+            self.memory.extend_from_within(at..at + size);
+            data.push((unit, base));
+        }
+        let class = self.objects[object].class;
+        self.objects.push(Instance { class, data, is_class: false, is_gone: false, library: None });
+        self.objects.len() - 1
+    }
 }
 
 impl<'a> Machine<'a> {
@@ -1272,6 +1297,7 @@ impl<'a> Machine<'a> {
             (Some(Left::Finalize { elements, removed }), Some(o)) => self.finalize_elements(o, invoke, elements, removed),
             (Some(Left::Sort { collection, elements }), _) => self.sort_into(collection, invoke, cobaltite_runtime::objects::Sorter::sorting(elements)),
             (Some(Left::Iterate(iteration)), Some(_)) => self.iterate(invoke, iteration),
+            (Some(Left::Dependent(method)), Some(o)) => self.of_dependent(method, o, invoke, arguments),
             (Some(Left::QuitIteration), Some(o)) => {
                 self.quit_iteration(o)?;
                 Ok(invoke.then)
@@ -1963,6 +1989,10 @@ impl<'a> Objects for Machine<'a> {
         self.objects.len()
     }
 
+    fn object_for_people(&self, object: usize) -> String {
+        Machine::object_for_people(self, object)
+    }
+
     fn own_method(&self, object: usize, name: &str) -> Result1<Option<String>> {
         let Some(class) = self.objects[object].class else { return Ok(None) };
         let classes = self.hierarchy(class)?;
@@ -2040,6 +2070,10 @@ impl Objects for Call<'_, '_, '_> {
         Objects::own_method(&*self.m, object, name)
     }
 
+    fn object_for_people(&self, object: usize) -> String {
+        Machine::object_for_people(&*self.m, object)
+    }
+
     fn error_text(error: Problem) -> String {
         <Machine as Objects>::error_text(error)
     }
@@ -2056,6 +2090,9 @@ impl Make for Machine<'_> {
 
     fn finalize(&mut self, object: usize) {
         self.objects[object].is_gone = true;
+        // That of Dependent "Cleans up the dependency links before finalizing this object"
+        // (dependnt.cbl of Personal COBOL 1.1), which those of the collections and Callback send.
+        self.dependents.forget(object);
     }
 
     fn new_library(&mut self, library: Library, is_class: bool) -> usize {
@@ -2095,6 +2132,22 @@ impl Host for Call<'_, '_, '_> {
 
     fn dbcs_environment(&self) -> Option<bool> {
         self.m.rules().dbcs_environment
+    }
+
+    fn has_dependents(&self, object: usize) -> bool {
+        self.m.dependents.has_any(object)
+    }
+
+    fn has_delegate(&self, object: usize) -> bool {
+        self.m.delegates.contains_key(&object)
+    }
+
+    fn shallow_copy(&mut self, object: usize) -> Result1<usize> {
+        Ok(self.m.shallow_copy(object))
+    }
+
+    fn ask(&self, ask: Ask) -> Result1<Answered> {
+        self.m.answer_to(self.invoke, ask)
     }
 
     fn returning(&self) -> Option<Given> {

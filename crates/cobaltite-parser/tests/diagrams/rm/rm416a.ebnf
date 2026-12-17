@@ -1,0 +1,14 @@
+id: rm416a
+page: 416 START Statement (Relative and Indexed I-O)
+versions: 12
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY R1.
+---
+START file-name-1
+[ KEY { [ IS ] [ NOT ] LESS [ THAN ] | [ IS ] [ NOT ] "<" | [ IS ] EQUAL [ TO ] | [ IS ] "=" | [ IS ] [ NOT ] GREATER [ THAN ] | [ IS ] [ NOT ] ">"
+      | [ IS ] GREATER [ THAN ] OR EQUAL [ TO ] | [ IS ] ">=" | [ IS ] LESS [ THAN ] OR EQUAL [ TO ] | [ IS ] "<=" | [ IS ] FIRST | [ IS ] LAST }
+  { data-name-1 | split-key-name-1 } ]
+[ [ WITH ] SIZE { identifier-1 | integer-1 } ]
+[ WHILE [ KEY ] [ IS ] [ NOT ] LIKE [ {| TRIMMED [ RIGHT | LEFT ] | { CASE-INSENSITIVE | CASE-SENSITIVE } |} ] { identifier-2 | literal-1 } ]
+[ INVALID [ KEY ] imperative-statement-1 ] [ NOT INVALID [ KEY ] imperative-statement-2 ] [ END-START ]

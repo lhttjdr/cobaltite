@@ -1,0 +1,8 @@
+id: rm172a
+page: 172 FOREGROUND Clause
+versions: 12
+place: screen
+template: 01 S1 VALUE "A" {}.
+name: color-name-2 | WHITE
+---
+{ FOREGROUND [ IS ] color-name-2 | FOREGROUND-COLOR [ IS ] integer-2 }

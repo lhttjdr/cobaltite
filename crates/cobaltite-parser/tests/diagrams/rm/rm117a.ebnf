@@ -1,0 +1,7 @@
+id: rm117a
+page: 117 BLANK WHEN ZERO Clause
+versions: 12
+place: working-storage
+template: 01 DN0 PIC 9 {}.
+---
+BLANK [ WHEN ] ZERO

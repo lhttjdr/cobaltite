@@ -1,0 +1,7 @@
+id: rm146a
+page: 146 VALUE Clause, Format 1: Data Item Initialization
+versions: 12
+place: working-storage
+template: 01 DN0 PIC X {}.
+---
+VALUE [ IS ] literal-1

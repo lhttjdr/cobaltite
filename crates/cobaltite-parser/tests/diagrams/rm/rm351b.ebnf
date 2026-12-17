@@ -1,0 +1,7 @@
+id: rm351b
+page: 351 MOVE Statement, Format 2: Move Corresponding
+versions: 12
+place: procedure
+template: {}.
+---
+MOVE { CORRESPONDING | CORR } identifier-1 TO { identifier-2 } ...

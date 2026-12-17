@@ -1,0 +1,7 @@
+id: rm329d
+page: 329 GO TO Statement: DEPENDING ON Phrase
+versions: 12
+place: procedure
+template: GO TO PN1 {}.
+---
+DEPENDING [ ON ] identifier-1

@@ -52,6 +52,7 @@ known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"COBOL370" not flagged | RECORDI
 known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"OS390" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
 known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"ENTCOBOL" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
 known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"ISO2002" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 VALUE OF IMPL1 DN3 "LIT1" . 01 RD1 PIC X. | refused | the ellipsis of VALUE OF is drawn after the brace of data-name-3 and literal-1 here, which contradicts HRLHLHPDF417IMG (the VALUE OF clause, HRLHLHPDF40S), where it is drawn after the pair of implementor-name and data-name or literal; the grammar follows the latter, so "LIT1" without its implementor-name is refused
 ---
 FD file-name-1
   <ANS85: [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]>

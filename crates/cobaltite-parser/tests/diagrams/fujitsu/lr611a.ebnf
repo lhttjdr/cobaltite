@@ -1,6 +1,6 @@
 id: lr611a
 page: 611 12.7.5.11 Accessibility Specifier Phrase (PUBLIC/PRIVATE/PROTECTED)
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1.

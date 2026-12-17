@@ -226,6 +226,9 @@ communication = "none"
 reports = "micro-focus"
 
 [run.files]
+# The environment variable dd_ and the name, or the name, holds the path (3.3 of fhname, File Handling of
+# Server Express 4.0 SP2).
+variable-contents = "path"
 # ASSIGN"DYNAMIC" (HRCDRHCDIR1D). But a name which is not described becomes an item of PIC X(255),
 # in which the program has to put the name of the file (BKFHFHNAMES005; cyadir, fhmisc and fhname
 # of Server Express 4.0 SP2 the same).
@@ -337,6 +340,7 @@ tables = "by-sequence"
 "run.debug-subjects" = "manual"
 "run.communication" = "manual"
 "run.files.assigned-name" = "assumed"
+"run.files.variable-contents" = "manual"
 "run.files.length-of-record" = "manual"
 "run.files.rest-of-area" = "open"
 "run.files.write-without-advancing" = "manual"

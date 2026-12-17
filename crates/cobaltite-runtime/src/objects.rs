@@ -3,10 +3,14 @@
 
 use std::ops::Range;
 
+mod asking;
 mod deep;
+mod hashing;
 mod iterating;
 mod sorter;
+pub use asking::{Ask, Takes, ASKING};
 pub use deep::{whole, with_all, WHOLES};
+pub use hashing::Table;
 pub use sorter::{characters_come_first, value_comes_first, Sorter, Step as SortStep};
 pub use iterating::{iteration, quit_elsewhere_refused, quits_iteration, Answer, Answered, Call as IteratorCall, How, Iteration, Passed, ITERATORS};
 
@@ -202,15 +206,79 @@ pub fn get_dependents_refused(name: &str) -> String {
     format!("not supported: {name:?} of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is and dependnt.cbl of Personal COBOL 1.1 has no such method")
 }
 
-/// [MF] Why a method of Dependent is not executed for an object of the class library, if it is
-/// one: the collections, Callback, entryCallback and the ExceptionManager inherit them too
-/// (clcoll00, clentr00, clexpt00), but dependents are kept only for objects written in COBOL.
-pub fn of_dependent_library(name: &str) -> Option<String> {
-    let method = dependent_method(name)?;
-    if method == "getDependents" {
-        return Some(get_dependents_refused(name));
+/// [MF] The source of the class library of Personal COBOL for Windows 1.1 which copies an object
+/// of it for a message, if it does: "copy" and "basicCopy" of Base (base.cbl); the methods which
+/// send "copy" or "basicCopy" to SELF, as "do" iterates over a copy, and those which send them by
+/// one of these, by the class of the object (collectn.cbl, sequence.cbl, dynarray.cbl,
+/// valueset.cbl, dictinry.cbl, bag.cbl); the conversions, which send the new collection's class
+/// "withAll" with SELF, which sends it "do" (collectn.cbl, arrayed.cbl, srtdclln.cbl); "addAll" of
+/// a ValueSet or Dictionary, which adds each element by "add", which "grow" makes room for by a
+/// copy (valueset.cbl, dictinry.cbl); and "resetValue" of a CharacterArray, which becomes a copy
+/// of its argument and sends "finalize" to what it was (chararry.cbl).
+pub fn copied_by(library: &Library, name: &str) -> Option<&'static str> {
+    let is = |all: &[&str]| all.iter().any(|m| m.eq_ignore_ascii_case(name));
+    if is(&["copy", "basicCopy"]) {
+        return Some("base.cbl");
     }
-    Some(format!("not supported: {name:?} of an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent"))
+    let collection = ["deepCopy", "do", "select", "reject", "collect", "detect", "asSeparatedString", "as0aSeparatedString", "deepFinalize", "deepFinalizeWithDepth"];
+    let conversions = ["asArray", "asBag", "asValueSet", "asIdentitySet", "asOrderedCollection", "asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort"];
+    if is(&conversions) {
+        return Some("collectn.cbl");
+    }
+    let sequenced = ["withDo", "keysAndDataDo", "reverseDo", "displayKeysAndData"];
+    let set = ["minus", "grow", "reverseDo", "concat", "add", "addAll"];
+    let dictionary = ["keysDo", "data", "associationsDo", "atPut", "associations", "occurrencesOf", "includes", "keyAtData", "displayKeysAndData", "keys", "keysAndDataDo"];
+    use Library::*;
+    match library {
+        Characters(_, Text::CharacterArray) | Undefined(_, Text::CharacterArray) if is(&["resetValue"]) => Some("chararry.cbl"),
+        Characters(..) | Undefined(..) if is(&collection) || is(&sequenced) => Some("sequence.cbl"),
+        Array { .. } if is(&collection) || is(&sequenced) || is(&["display"]) => Some("sequence.cbl"),
+        Ordered { .. } if is(&collection) || is(&sequenced) || is(&["display", "copyWith"]) => Some("dynarray.cbl"),
+        Bag { .. } if is(&collection) || is(&["display"]) => Some("bag.cbl"),
+        Set { .. } if is(&collection) || is(&set) || is(&["display"]) => Some("valueset.cbl"),
+        Dictionary { .. } | Associations { .. } | Names { .. } if is(&collection) || is(&set) || is(&dictionary) || is(&["display"]) => Some("dictinry.cbl"),
+        _ => None,
+    }
+}
+
+/// [MF] Why a message to an object of the class library which has dependents or is one, or
+/// with one as an argument which the method copies, is not executed: a shallow copy (clbase03)
+/// has the same lists of dependents and associates, which dependnt.cbl of Personal COBOL for
+/// Windows 1.1 keeps in object references, and the "finalize" which the source sends it after
+/// removes the dependents of the lists and destroys them, so that those of the object refer to
+/// destroyed objects, which no page tells of.
+pub fn copied_with_dependents(name: &str, what: &str, how: &str) -> String {
+    format!(
+        "not supported: {name:?} of {what}, which has dependents or is one, as {how}, and a shallow copy (clbase03) has the same lists of dependents and associates, which the \"finalize\" of the copy empties and destroys (dependnt.cbl of Personal COBOL 1.1), which no page tells of"
+    )
+}
+
+/// [MF] Why a message to an object of the class library which has dependents or is one is not
+/// executed, if [`copied_by`] tells that the source copies it, or an argument which has them is
+/// one which the method copies: one which it sends "do", "reverseDo" or "associationsDo", which
+/// copy it ("addAll", "removeAll", "withAll" and "withAllandSortMethod" of collectn.cbl,
+/// arrayed.cbl, dynarray.cbl and srtdclln.cbl, "addAllFirst" of ordrdcll.cbl,
+/// "removeAllAssociations" of dictinry.cbl), or "copy" ("resetValue" of chararry.cbl).
+pub fn dependents_copied<H: Host + ?Sized>(h: &H, object: Option<usize>, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    if let Some(o) = object.filter(|&o| h.has_dependents(o)) {
+        if let Some(source) = h.library(o).and_then(|l| copied_by(l, name)) {
+            return wrong(copied_with_dependents(name, &deep::described(h, o), &format!("{source} of Personal COBOL 1.1 copies it")));
+        }
+    }
+    let copying = ["addAll", "removeAll", "addAllFirst", "removeAllAssociations", "withAll", "withAllandSortMethod", "resetValue"];
+    if !copying.iter().any(|m| m.eq_ignore_ascii_case(name)) {
+        return Ok(());
+    }
+    for a in arguments.iter().filter(|a| h.is_object(a)) {
+        if let Some(o) = h.object_in(a)?.filter(|&o| !h.is_gone(o) && h.has_dependents(o)) {
+            let how = match name.eq_ignore_ascii_case("resetValue") {
+                true => "\"resetValue\" sends it \"copy\" (chararry.cbl of Personal COBOL 1.1)".to_string(),
+                false => format!("{name:?} sends it \"do\", which copies it (collectn.cbl of Personal COBOL 1.1)"),
+            };
+            return wrong(copied_with_dependents(name, &format!("{}, {}", h.name_of(a), deep::described(h, o)), &how));
+        }
+    }
+    Ok(())
 }
 
 /// [MF] The dependents of objects which inherit from Dependent, and the objects which each is a
@@ -375,12 +443,12 @@ pub enum Library {
     Value(Template, Vec<u8>),
     /// A Dictionary or IdentityDictionary "ofValues", whose template is Association, with keys
     /// and data which are objects, or a clone of it: each key, and its data or null; an
-    /// IdentityDictionary compares keys by object reference.
-    Dictionary { entries: Vec<(usize, Option<usize>)>, identity: bool, keys: Option<Template>, data: Option<Template> },
+    /// IdentityDictionary compares keys by object reference; and its table (see `hashing`).
+    Dictionary { entries: Vec<(usize, Option<usize>)>, identity: bool, keys: Option<Template>, data: Option<Template>, table: Table },
     /// [MF] A Dictionary or IdentityDictionary "ofAssociations", which "only stores the object
     /// handles to the associations" (opfwcl): instances of Association (`Library::Pair`) of the
-    /// templates of the parts, whose keys it finds them by.
-    Associations { pairs: Vec<usize>, identity: bool, keys: Option<Template>, data: Option<Template> },
+    /// templates of the parts, whose keys it finds them by; and its table (see `hashing`).
+    Associations { pairs: Vec<usize>, identity: bool, keys: Option<Template>, data: Option<Template>, table: Table },
     /// [MF] The SystemDictionary, whose class object "Enables you to store objects associated with
     /// 32 character keys" (clsyst00), or a SymbolTable, which stores an object reference "at
     /// position lnkKey", "a null-terminated string which can be up to 32 characters long"
@@ -451,7 +519,7 @@ impl Library {
     /// and not classes" (cldepn00).
     pub fn is_dependent(&self) -> bool {
         use Library::*;
-        matches!(self, Characters(..) | Dictionary { .. } | Associations { .. } | Names { system: false, .. } | Set { .. } | Bag { .. } | Array { .. } | Ordered { .. } | Callback { .. } | EntryCallback { .. })
+        matches!(self, Characters(..) | Undefined(..) | Dictionary { .. } | Associations { .. } | Names { system: false, .. } | Set { .. } | Bag { .. } | Array { .. } | Ordered { .. } | Callback { .. } | EntryCallback { .. })
     }
 
     /// The file of its class.
@@ -631,6 +699,8 @@ pub trait Objects {
     /// The name of the class of an object written in COBOL if it or a class it inherits from
     /// has a method of this name of its own.
     fn own_method(&self, object: usize, name: &str) -> Result<Option<String>, Self::Error>;
+    /// [MF] "an object of" or "the class object of" its class, for messages.
+    fn object_for_people(&self, object: usize) -> String;
     /// The text of an error, for a comparison which ends a method of the class library.
     fn error_text(error: Self::Error) -> String;
     /// [MF] Whether it is an OrderedCollection or SortedCollection which sends "finalize" to the
@@ -706,6 +776,51 @@ pub trait Host: Make {
     /// [MF] Whether the run is in a double-byte environment, as the rule run.dbcs-environment
     /// has it, or `None` if it is not set.
     fn dbcs_environment(&self) -> Option<bool>;
+    /// [MF] Whether the object has dependents or is one (cldepn01), see [`Dependents`].
+    fn has_dependents(&self, object: usize) -> bool;
+    /// [MF] Whether an object written in COBOL has a delegate (clbase1x).
+    fn has_delegate(&self, object: usize) -> bool;
+    /// [MF] "copy" of Base of an object written in COBOL: "Return a shallow copy of the receiver"
+    /// (clbase0d), whose object references refer to the same objects.
+    fn shallow_copy(&mut self, object: usize) -> Result<usize, Self::Error>;
+
+    /// [MF] What the method written in COBOL gives back to a message which the class library
+    /// sends (see `asking`): Java calls it, the interpreter and compiled programs give the answer
+    /// it gave when the method of the class library asked this before, or stop the method of the
+    /// class library with an error and call it.
+    fn ask(&self, ask: Ask) -> Result<Answered, Self::Error>;
+
+    /// [MF] The answer of a method asked for true or false: 1 or 0 in PIC X COMP-5, as dictinry.cbl
+    /// takes "equal" into "bool pic x comp-5" with "88 istrue value 1" and "88 isfalse value 0".
+    fn ask_flag(&self, ask: Ask) -> Result<bool, Self::Error> {
+        let (message, by) = (ask.message.clone(), ask.by.clone());
+        match self.ask(ask)? {
+            Answered::Bytes(b) if b[..] == [1] => Ok(true),
+            Answered::Bytes(b) if b[..] == [0] => Ok(false),
+            Answered::Bytes(b) => wrong(format!("not supported: {message:?} gave back {} to {by}, which takes 1 or 0 in PIC X COMP-5, as no page tells what it does with another value", b.first().copied().unwrap_or(0))),
+            _ => unreachable!("PIC X COMP-5 is data"),
+        }
+    }
+
+    /// [MF] The answer of a method asked for a number: PIC S9(9) COMP-5, as "hashvalue" of
+    /// dictinry.cbl, whose bytes it is.
+    fn ask_integer(&self, ask: Ask) -> Result<i32, Self::Error> {
+        match self.ask(ask)? {
+            Answered::Bytes(b) => {
+                let bytes: [u8; 4] = b[..4].try_into().expect("four bytes");
+                Ok(if self.is_little_endian() { i32::from_le_bytes(bytes) } else { i32::from_be_bytes(bytes) })
+            }
+            _ => unreachable!("PIC S9(9) COMP-5 is data"),
+        }
+    }
+
+    /// [MF] The answer of a method asked for an object reference: the object, or null.
+    fn ask_object(&self, ask: Ask) -> Result<Option<usize>, Self::Error> {
+        match self.ask(ask)? {
+            Answered::Object(o) => Ok(o),
+            _ => unreachable!("an object reference"),
+        }
+    }
 
     /// [MF] What a method of the class library gives back for true or false: 1 or 0 in PIC X
     /// COMP-5 (17.2.1, 17.6 of "OO Programming with Object COBOL"), in an unsigned binary item of
@@ -1189,6 +1304,9 @@ pub enum Left {
     Iterate(Iteration),
     /// "quitIteration" of this collection (clcoll0v).
     QuitIteration,
+    /// A method of Dependent, which the interpreter or compiled program executes as for an
+    /// object written in COBOL, as dependnt.cbl of Personal COBOL 1.1 has it (see [`Dependents`]).
+    Dependent(&'static str),
 }
 
 /// [MF] What fails when [`Left::Finalize`] sends "finalize" to an object which "finalize"
@@ -1275,6 +1393,7 @@ pub fn class_object<H: Make>(h: &mut H, class: &str) -> Result<usize, H::Error> 
 
 /// [MF] A message to a class of the class library, by its name or its class object.
 pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
+    dependents_copied(h, None, arguments, name)?;
     if let Some(left) = with_all(h, class, arguments, name)? {
         return Ok(left);
     }
@@ -1318,9 +1437,12 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
 /// [MF] A message to an object of the class library.
 pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
     let library = h.library(object).expect("it is one of the class library");
-    if let Some(why) = of_dependent_library(name).filter(|_| library.is_dependent()) {
-        return wrong(why);
+    // The collections, CharacterArray, ByteArray, Callback and entryCallback inherit from
+    // Dependent (clcoll00, clarry00, clentr00), whose methods none of them has of its own.
+    if let Some(method) = dependent_method(name).filter(|_| library.is_dependent()) {
+        return Ok(Some(Left::Dependent(method)));
     }
+    dependents_copied(h, Some(object), arguments, name)?;
     if h.is_finalizing(object) {
         return wrong(format!("not supported: {name:?} of a collection while it sends \"finalize\" to the elements which \"removeFirstandFinalize\" or \"removeLastandFinalize\" removes, as here it removed them all at first, but dynarray.cbl of Personal COBOL 1.1 removes each after its \"finalize\""));
     }
@@ -2029,10 +2151,11 @@ pub fn to_dictionaries<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg],
     };
     // An IdentityDictionary compares keys which are intrinsic data by their bytes: "if key1 =
     // key2" (idictnry.cbl of Personal COBOL 1.1), as a Dictionary compares data of one template.
-    h.size_in(name, size)?;
+    // Of as many places as lnkSize (initialize of valueset.cbl).
+    let table = Table::new(h.size_in(name, size)?);
     let library = match of_associations {
-        true => Library::Associations { pairs: Vec::new(), identity, keys, data },
-        false => Library::Dictionary { entries: Vec::new(), identity, keys, data },
+        true => Library::Associations { pairs: Vec::new(), identity, keys, data, table },
+        false => Library::Dictionary { entries: Vec::new(), identity, keys, data, table },
     };
     let made = h.new_library(library, false);
     h.give_object(name, Some(made))?;
@@ -2139,14 +2262,15 @@ struct Held {
     identity: bool,
     keys: Option<Template>,
     data: Option<Template>,
+    table: Table,
 }
 
 fn held_by<O: Objects + ?Sized>(h: &O, object: usize) -> Held {
     match h.library(object) {
-        Some(Library::Dictionary { entries, identity, keys, data }) => {
-            Held { rows: entries.iter().map(|(k, d)| (Some(*k), *d)).collect(), pairs: None, identity: *identity, keys: *keys, data: *data }
+        Some(Library::Dictionary { entries, identity, keys, data, table }) => {
+            Held { rows: entries.iter().map(|(k, d)| (Some(*k), *d)).collect(), pairs: None, identity: *identity, keys: *keys, data: *data, table: table.clone() }
         }
-        Some(Library::Associations { pairs, identity, keys, data }) => Held {
+        Some(Library::Associations { pairs, identity, keys, data, table }) => Held {
             rows: pairs
                 .iter()
                 .map(|&p| match h.library(p) {
@@ -2158,6 +2282,7 @@ fn held_by<O: Objects + ?Sized>(h: &O, object: usize) -> Held {
             identity: *identity,
             keys: *keys,
             data: *data,
+            table: table.clone(),
         },
         _ => unreachable!("it is a Dictionary"),
     }
@@ -2168,7 +2293,7 @@ fn held_by<O: Objects + ?Sized>(h: &O, object: usize) -> Held {
 /// pages do not tell: whether it handled the message. What depends on the order of the entries,
 /// which is that of a table of their hashes, is not executed.
 fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<bool, H::Error> {
-    let Held { rows, pairs, identity, keys, data } = held_by(h, object);
+    let Held { rows, pairs, identity, keys, data, table } = held_by(h, object);
     let returning = h.returning();
     let the = if identity { "IdentityDictionary" } else { "Dictionary" };
     let which = format!("{} {the}{}", if identity { "an" } else { "a" }, if pairs.is_some() { " \"ofAssociations\"" } else { "" });
@@ -2187,10 +2312,13 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
     } };
     let size_of = |n: usize| i32::try_from(n).map_err(|_| format!("the {the} is too large for {name:?}"));
     // A dictionary of the same kind and templates.
-    let like = |rows: &[(Option<usize>, Option<usize>)], pairs: Option<Vec<usize>>| match pairs {
-        Some(pairs) => Library::Associations { pairs, identity, keys, data },
-        None => Library::Dictionary { entries: rows.iter().map(|(k, d)| (k.expect("a Dictionary \"ofValues\" has no null key"), *d)).collect(), identity, keys, data },
+    let like = |rows: &[(Option<usize>, Option<usize>)], pairs: Option<Vec<usize>>, table: Table| match pairs {
+        Some(pairs) => Library::Associations { pairs, identity, keys, data, table },
+        None => Library::Dictionary { entries: rows.iter().map(|(k, d)| (k.expect("a Dictionary \"ofValues\" has no null key"), *d)).collect(), identity, keys, data, table },
     };
+    // Whether it finds its keys by their places in its table (see `hashing`).
+    let hashes = !identity;
+    let row_keys: Vec<usize> = rows.iter().map(|(k, _)| k.expect("a Dictionary holds no null key")).collect();
     if is("includes") || is("occurrencesOf") {
         // "Returns true (1) if this Dictionary contains anElement" (cldict0i); "Return the number
         // of times lnkData occurs within this dictionary" (cldict0q): of the data, which
@@ -2244,36 +2372,49 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         return raised(format!("{the} should not implement \"remove\""));
     } else if is("grow") {
         // "Cause this ValueSet collection to become larger in order to store more members"
-        // (cldict14): what it holds does not change.
+        // (cldict14): what it holds does not change, but its table does, of whose keys it sends
+        // "hash" and "equal" to those which have them (see `hashing`).
         no_arguments("grow")?;
         nothing_back("grow")?;
+        let table = match hashes {
+            true => hashing::grown(h, "grow", &table, &row_keys, pairs.is_some(), &which)?,
+            false => Table::new((table.capacity + 5) * 2),
+        };
+        let made = like(&rows, pairs, table);
+        h.set_library(object, made);
     } else if is("copy") || is("basicCopy") || is("deepCopy") {
         // "Returns a shallow copy of the receiver" (cldict0a, cldict08). "deepCopy": "This will
         // only provide a deep copy if the dictionary is storing associations. Therefore if the
         // dictionary is storing key, data pairs then a shallow copy of the dictionary will be
         // returned" (cldict0d); one "ofAssociations" holds "copies of all the elements", which
-        // collectn.cbl makes by "copy" of each, the same key and data.
+        // collectn.cbl makes by "copy" of each, the same key and data, which "add" adds to
+        // "copyEmpty" of it, in the order of the places of its table (dictinry.cbl).
         no_arguments(name)?;
-        let pairs = match pairs {
-            Some(pairs) if is("deepCopy") => Some(
-                pairs
+        let (pairs, table) = match pairs {
+            Some(pairs) if is("deepCopy") => {
+                let (table, order) = match hashes {
+                    true => hashing::added_again(h, "deepCopy", &table, &row_keys, true, &which)?,
+                    false => (hashing::copied(pairs.len(), pairs.len()), (0..pairs.len()).collect()),
+                };
+                let copies = order
                     .iter()
-                    .map(|&p| {
-                        let pair = h.library(p).cloned().expect("an association");
+                    .map(|&r| {
+                        let pair = h.library(pairs[r]).cloned().expect("an association");
                         h.new_library(pair, false)
                     })
-                    .collect(),
-            ),
-            pairs => pairs,
+                    .collect();
+                (Some(copies), table)
+            }
+            pairs => (pairs, table),
         };
-        let made = h.new_library(like(&rows, pairs), false);
+        let made = h.new_library(like(&rows, pairs, table), false);
         h.give_object(name, Some(made))?;
     } else if is("copyEmptyWithSize") {
         // "Returns a new Dictionary which is capable of storing the same types of key and data but
         // has the capability of storing lnkSize of them" (cldict0b).
         let n = one(name)?;
-        h.size_in(name, n)?;
-        let made = h.new_library(like(&[], pairs.map(|_| Vec::new())), false);
+        let n = h.size_in(name, n)?;
+        let made = h.new_library(like(&[], pairs.map(|_| Vec::new()), Table::new(n)), false);
         h.give_object(name, Some(made))?;
     } else if is("keys") {
         // "Return a ValueSet of the keys which this dictionary contains" (cldict0l), to which
@@ -2434,8 +2575,14 @@ fn remove_all_associations<H: Host>(h: &mut H, object: usize, arguments: &[H::Ar
     if missing.is_some() {
         return raised(format!("the dictionary does not hold an association of {} for {name:?}", h.name_of(other)));
     }
+    // Keys with methods written in COBOL are not compared here (`are_equal_in`), and so the places
+    // of the others are not known, but of none.
+    let table = match pairs.is_empty() {
+        true => Table::new(mine.table.capacity),
+        false => Table { capacity: mine.table.capacity, slots: None },
+    };
     if let Some(Library::Associations { identity, keys, data, .. }) = h.library(object).cloned() {
-        h.set_library(object, Library::Associations { pairs, identity, keys, data });
+        h.set_library(object, Library::Associations { pairs, identity, keys, data, table });
     }
     Ok(())
 }
@@ -2460,17 +2607,18 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         return Ok(());
     }
     let returning = h.returning();
-    let Some(Library::Dictionary { entries, identity, keys, data }) = h.library(object).cloned() else { unreachable!("it is a Dictionary") };
+    let Some(Library::Dictionary { entries, identity, keys, data, table }) = h.library(object).cloned() else { unreachable!("it is a Dictionary") };
     let which = if identity { "IdentityDictionary" } else { "Dictionary" };
+    let by = format!("a{} {which}", if identity { "n" } else { "" });
+    let hashes = !identity;
+    let all: Vec<usize> = entries.iter().map(|(k, _)| *k).collect();
+    let mut table = table;
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let one = |m: &str| -> Result<&H::Arg, H::Error> { match arguments {
         [a] => Ok(a),
         _ => wrong(format!("the method {m:?} has one parameter")),
     } };
-    let find = |this: &H, m: &str, key: Option<usize>| -> Result<Option<usize>, H::Error> {
-        let keys: Vec<usize> = entries.iter().map(|(k, _)| *k).collect();
-        Ok(first_of(&keys, key, &equality(this, m, identity))?)
-    };
+    let find = |this: &H, m: &str, table: &Table, key: Option<usize>| key_place(this, m, hashes, identity, table, &all, key, &by);
     // "Raise an exception if the dictionary does not contain aKey" (cldict05): without a
     // handler, "The default behavior is to display the exception number with an exception
     // message, then end the program" (20.2.6).
@@ -2484,12 +2632,19 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
             return wrong(format!("the method \"atPut\" gives nothing back, but INVOKE has {} after RETURNING", to));
         }
         let Some(k) = part_in(h, "atPut", key, keys)? else { return wrong(format!("not supported: \"atPut\" with {}, which is null, as the key", h.name_of(key))) };
-        let found = find(h, "atPut", Some(k))?;
-        if found.is_some() {
+        // It grows first, before it looks for the key (dictinry.cbl).
+        if table.is_full(entries.len()) {
+            table = grown_for(h, "atPut", hashes, &table, &all, false, &by)?;
+        }
+        let found = find(h, "atPut", &table, Some(k))?;
+        if found.row.is_some() {
             h.forget(k);
+        } else if hashes {
+            hashing::storable(h, "atPut", &table, &all, k, &by)?;
+            table = hashing::stored(&table, found, entries.len());
         }
         let d = part_in(h, "atPut", value, data)?;
-        match found {
+        match found.row {
             Some(i) => entries[i].1 = d,
             None => entries.push((k, d)),
         }
@@ -2498,7 +2653,7 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         // then NULL is returned" (cldict06).
         let key = one(name)?;
         let k = part_in(h, name, key, keys)?;
-        let found = find(h, name, k)?;
+        let found = find(h, name, &table, k)?.row;
         k.map(|k| h.forget(k));
         match found {
             Some(i) => give_element(h, name, entries[i].1, data)?,
@@ -2509,7 +2664,7 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         // "Return true if this dictionary includes aKey otherwise return false" (cldict0j).
         let key = one(name)?;
         let k = part_in(h, name, key, keys)?;
-        let found = find(h, name, k)?.is_some();
+        let found = find(h, name, &table, k)?.row.is_some();
         k.map(|k| h.forget(k));
         h.give_boolean("includesKey", found, "PIC 99 COMP-5")?;
     } else if is("removeKey") {
@@ -2517,10 +2672,11 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         // include aKey" (cldict0z).
         let key = one(name)?;
         let k = part_in(h, name, key, keys)?;
-        let found = find(h, name, k)?;
+        let found = find(h, name, &table, k)?;
         k.map(|k| h.forget(k));
-        match found {
+        match found.row {
             Some(i) => {
+                table = hashing::removed(h, "removeKey", &table, &all, found, false, &by)?;
                 entries.remove(i);
             }
             None => return missing(h, "removeKey", key),
@@ -2529,9 +2685,27 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         return wrong(format!("not supported: the method {name:?} of a{} {which} of the class library", if identity { "n" } else { "" }));
     }
     if !h.is_gone(object) {
-        h.set_library(object, Library::Dictionary { entries, identity, keys, data });
+        h.set_library(object, Library::Dictionary { entries, identity, keys, data, table });
     }
     Ok(())
+}
+
+/// [MF] Where a dictionary finds a key: by the places of its table (see `hashing`) if it finds its
+/// keys so, else as `equality` compares them.
+#[allow(clippy::too_many_arguments)]
+fn key_place<H: Host>(h: &H, method: &str, hashes: bool, identity: bool, table: &Table, keys: &[usize], key: Option<usize>, by: &str) -> Result<hashing::Found, H::Error> {
+    match (hashes, key) {
+        (true, Some(k)) => hashing::find_key(h, method, table, keys, k, by),
+        _ => Ok(hashing::Found { row: first_of(keys, key, &equality(h, method, identity))?, slot: None }),
+    }
+}
+
+/// [MF] The table of a dictionary after "grow": of its places, if it finds its keys by them.
+fn grown_for<H: Host>(h: &H, method: &str, hashes: bool, table: &Table, keys: &[usize], of_associations: bool, by: &str) -> Result<Table, H::Error> {
+    match hashes {
+        true => hashing::grown(h, method, table, keys, of_associations, by),
+        false => Ok(Table { capacity: (table.capacity + 5) * 2, slots: table.slots.clone() }),
+    }
 }
 
 /// [MF] A message to a Dictionary or IdentityDictionary "ofAssociations" (cldict0r), which "only
@@ -2544,7 +2718,8 @@ pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &
         return Ok(());
     }
     let returning = h.returning();
-    let Some(Library::Associations { mut pairs, identity, keys, data }) = h.library(object).cloned() else { unreachable!("it is a Dictionary \"ofAssociations\"") };
+    let Some(Library::Associations { mut pairs, identity, keys, data, mut table }) = h.library(object).cloned() else { unreachable!("it is a Dictionary \"ofAssociations\"") };
+    let hashes = !identity;
     let which = if identity { "an IdentityDictionary \"ofAssociations\"" } else { "a Dictionary \"ofAssociations\"" };
     let the = if identity { "IdentityDictionary" } else { "Dictionary" };
     let is = |m: &str| name.eq_ignore_ascii_case(m);
@@ -2561,16 +2736,10 @@ pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &
         Some(Library::Pair { key, data, .. }) => (*key, *data),
         _ => unreachable!("a Dictionary \"ofAssociations\" holds instances of Association"),
     };
+    // The keys of the associations which it holds, which are not null ("add" and "atPut").
+    let all: Vec<usize> = pairs.iter().map(|&p| parts(h, p).0.expect("a Dictionary holds no null key")).collect();
     // Where the association of a key is.
-    let find = |this: &H, m: &str, all: &[usize], key: Option<usize>| -> Result<Option<usize>, H::Error> {
-        let equal = equality(this, m, identity);
-        for (i, &p) in all.iter().enumerate() {
-            if equal(parts(this, p).0, key)? {
-                return Ok(Some(i));
-            }
-        }
-        Ok(None)
-    };
+    let find = |this: &H, m: &str, table: &Table, key: Option<usize>| key_place(this, m, hashes, identity, table, &all, key, which);
     // "This new dictionary will actually store instances of assocTemplate" (cldict0r).
     let pair_in = |this: &H, m: &str, a: &H::Arg| -> Result<usize, H::Error> {
         match object_of(this, m, a)? {
@@ -2593,14 +2762,26 @@ pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &
         let e = one("add")?;
         nothing_back("add")?;
         let p = pair_in(h, "add", e)?;
-        if !pairs.contains(&p) {
-            let key = parts(h, p).0;
-            if key.is_none() {
-                return wrong(format!("not supported: \"add\" of {which} with {}, whose key is null", h.name_of(e)));
+        let key = parts(h, p).0;
+        if key.is_none() && !pairs.contains(&p) {
+            return wrong(format!("not supported: \"add\" of {which} with {}, whose key is null", h.name_of(e)));
+        }
+        // It grows first, before it looks for the association (dictinry.cbl), which "findElement"
+        // finds as "findKey" finds its key: "hash" of Association sends "hash" to the key, and
+        // "equal" of the association in a place sends "equal" to its key (associtn.cbl).
+        if table.is_full(pairs.len()) {
+            table = grown_for(h, "add", hashes, &table, &all, true, which)?;
+        }
+        let found = match pairs.iter().position(|&q| q == p) {
+            Some(i) if !hashes => hashing::Found { row: Some(i), slot: None },
+            _ => find(h, "add", &table, key)?,
+        };
+        if found.row.is_none() {
+            if let (true, Some(k)) = (hashes, key) {
+                hashing::storable(h, "add", &table, &all, k, which)?;
+                table = hashing::stored(&table, found, pairs.len());
             }
-            if find(h, "add", &pairs, key)?.is_none() {
-                pairs.push(p);
-            }
+            pairs.push(p);
         }
     } else if is("atPut") {
         // "Store lnkData at aKey. If this dictionary does not contain aKey then it creates a new
@@ -2608,12 +2789,18 @@ pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &
         let [key, value] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
         nothing_back("atPut")?;
         let Some(k) = part_in(h, "atPut", key, keys)? else { return wrong(format!("not supported: \"atPut\" with {}, which is null, as the key", h.name_of(key))) };
-        let found = find(h, "atPut", &pairs, Some(k))?;
-        if found.is_some() {
+        if table.is_full(pairs.len()) {
+            table = grown_for(h, "atPut", hashes, &table, &all, true, which)?;
+        }
+        let found = find(h, "atPut", &table, Some(k))?;
+        if found.row.is_some() {
             h.forget(k);
+        } else if hashes {
+            hashing::storable(h, "atPut", &table, &all, k, which)?;
+            table = hashing::stored(&table, found, pairs.len());
         }
         let d = part_in(h, "atPut", value, data)?;
-        match found {
+        match found.row {
             Some(i) => {
                 let key = parts(h, pairs[i]).0;
                 h.set_library(pairs[i], Library::Pair { templates: (keys, data), key, data: d });
@@ -2627,13 +2814,15 @@ pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &
         // (cldict0z).
         let key = one(name)?;
         let k = part_in(h, name, key, keys)?;
-        let found = find(h, name, &pairs, k)?;
+        let place = find(h, name, &table, k)?;
+        let found = place.row;
         k.map(|k| h.forget(k));
         if is("includesKey") {
             h.give_boolean("includesKey", found.is_some(), "PIC 99 COMP-5")?;
         } else if is("removeKey") {
             nothing_back("removeKey")?;
             let Some(i) = found else { return missing(h, "removeKey", key) };
+            table = hashing::removed(h, "removeKey", &table, &all, place, true, which)?;
             pairs.remove(i);
         } else if is("associationAt") {
             let Some(i) = found else { return missing(h, "associationAt", key) };
@@ -2657,19 +2846,20 @@ pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &
         // (oocobol.err).
         let e = one(name)?;
         let p = pair_in(h, name, e)?;
-        let at = find(h, name, &pairs, parts(h, p).0)?;
+        let place = find(h, name, &table, parts(h, p).0)?;
         if is("removeAssociation") {
             nothing_back("removeAssociation")?;
-            let Some(i) = at else { return raised(format!("the {the} does not hold an association of the key of {} for \"removeAssociation\"", h.name_of(e))) };
+            let Some(i) = place.row else { return raised(format!("the {the} does not hold an association of the key of {} for \"removeAssociation\"", h.name_of(e))) };
+            table = hashing::removed(h, "removeAssociation", &table, &all, place, true, which)?;
             pairs.remove(i);
         } else {
-            h.give_boolean("includesAssociation", at.is_some(), "PIC 99 COMP-5")?;
+            h.give_boolean("includesAssociation", place.row.is_some(), "PIC 99 COMP-5")?;
         }
     } else {
         return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
     }
     if !h.is_gone(object) {
-        h.set_library(object, Library::Associations { pairs, identity, keys, data });
+        h.set_library(object, Library::Associations { pairs, identity, keys, data, table });
     }
     Ok(())
 }
@@ -2679,7 +2869,7 @@ pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &
 /// what they make of its keys.
 pub fn to_symbol_tables<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     if !name.eq_ignore_ascii_case("new") {
-        return wrong(format!("not supported: the method {name:?} of the class SymbolTable, as its pages tell only of \"new\" (clsymb04), and not what keys and data a SymbolTable which {name:?} makes holds"));
+        return wrong(format!("not supported: the method {name:?} of the class SymbolTable, as its pages tell only of \"new\" (clsymb04), and not what keys and data a SymbolTable which {name:?} makes holds, in Server Express 2.0, 4.0 SP2 and 5.1 alike, of whose file symbtab.cbl Personal COBOL 1.1 has no source"));
     }
     if !arguments.is_empty() {
         return wrong("the method \"new\" has no parameters, but INVOKE has USING".into());
@@ -2802,7 +2992,7 @@ pub fn to_names<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         return wrong(format!("not supported: the method {name:?} of the SystemDictionary of the class library"));
     } else {
         return wrong(format!(
-            "not supported: the method {name:?} of a SymbolTable, as its pages tell only of \"atPut\" and \"atOrNil\" of its keys, null-terminated strings (clsymb01, clsymb02), and not what its other methods do with them"
+            "not supported: the method {name:?} of a SymbolTable, as its pages tell only of \"atPut\" and \"atOrNil\" of its keys, null-terminated strings (clsymb01, clsymb02), and not what its other methods do with them, in Server Express 2.0, 4.0 SP2 and 5.1 alike, of whose file symbtab.cbl Personal COBOL 1.1 has no source"
         ));
     }
     h.set_library(object, Library::Names { entries, system });
@@ -3043,7 +3233,7 @@ fn range_in<O: Objects + ?Sized>(h: &O, method: &str, the: &str, from: &O::Arg, 
 pub const ORDER_KEPT: &[&str] = &[
     "after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst", "removeLast", "size", "includes", "occurrencesOf", "isEmpty",
     "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isat", "isatIdentity", "indexOfSubCollection", "copyEmpty", "copyEmptyWithSize",
-    "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith", "copyWithOut", "reverse", "concat", "replaceSubCollection", "asArray", "asBag",
+    "copyFromTo", "copyReplace", "copyReplaceAll", "copyWithOut", "reverse", "concat", "replaceSubCollection", "asArray", "asBag",
     "asValueSet", "asIdentitySet", "asOrderedCollection", "isCompatible", "removeAll", "indexOf", "containsCharacters", "isIndexed", "display",
     "AsSeparatedString", "As0ASeparatedString", "atNoGC", "atAllPut", "replaceAll",
 ];
@@ -3173,11 +3363,6 @@ fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the
     };
     let is_ordered = matches!(species, Species::Ordered { .. });
     if let Species::Ordered { is_sorted: true, .. } = species {
-        if is("copyWith") {
-            // "copyWith" of DynamicArrayedCollection makes a copy, which is a SortedCollection,
-            // and adds the element to it (dynarray.cbl of Personal COBOL 1.1).
-            return wrong(format!("not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it"));
-        }
         if is("replaceSubCollection") {
             // That of SequencedCollection stores the elements with "atPut" (sequence.cbl of
             // Personal COBOL 1.1): "Raise an exception as SortedCollections should not implement
@@ -4415,6 +4600,17 @@ fn template_object<H: Host>(h: &mut H, t: Template) -> Result<usize, H::Error> {
     Ok(found.expect("a clone which a template comes from is there"))
 }
 
+/// [MF] Whether each Dictionary "ofAssociations" which holds an association is an
+/// IdentityDictionary, and its table.
+fn holders_of<O: Objects + ?Sized>(h: &O, association: usize) -> Vec<(bool, Table)> {
+    (0..h.count())
+        .filter_map(|o| match h.library(o) {
+            Some(Library::Associations { pairs, identity, table, .. }) if pairs.contains(&association) && !h.is_gone(o) => Some((*identity, table.clone())),
+            _ => None,
+        })
+        .collect()
+}
+
 /// [MF] A message to an instance of Association or of a clone of it: "Return the key" or "the
 /// data for this association" (classn0e, classn0b), "Set the key" or "the data" (classn0r,
 /// classn0q), an object or intrinsic data "depending on the template used to clone the class",
@@ -4435,12 +4631,10 @@ pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], n
             return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
         }
         if is("setkey") {
-            // A Dictionary "ofAssociations" finds the associations by their keys (cldict0r).
-            let held = (0..h.count()).any(|o| matches!(h.library(o), Some(Library::Associations { pairs, .. }) if pairs.contains(&object)));
-            if held {
-                return wrong("not supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key".into());
-            }
+            // A Dictionary "ofAssociations" finds the associations by their keys (cldict0r), in
+            // the places of its table (see `hashing`).
             key = pair_part(h, name, a, templates.0)?;
+            hashing::key_settable(h, "setkey", &holders_of(h, object), key)?;
         } else {
             data = pair_part(h, name, a, templates.1)?;
         }
@@ -4465,7 +4659,6 @@ pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], n
         Some(Library::Value(t, bytes)) => Some((*t, bytes.clone())),
         _ => None,
     };
-    let held = |this: &H| (0..this.count()).any(|o| matches!(this.library(o), Some(Library::Associations { pairs, .. }) if pairs.contains(&object)));
     if is("hash") {
         // "Return the hash value for this association" (classn0j): that of its key (associtn.cbl
         // of Personal COBOL 1.1), by the hash of intrinsic data (see `hash_of`).
@@ -4520,14 +4713,12 @@ pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], n
         }
         let [value] = arguments else { return wrong("the method \"setValue\" has one parameter".into()) };
         nothing_back(h, "setValue")?;
-        if held(h) {
-            return wrong("not supported: \"setValue\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key".into());
-        }
         let from = h.bytes_of(value)?;
         if from.len() < s.size + t.size {
             return wrong(format!("\"setValue\" reads {} bytes, the size of the Association, but {} has {}, so it would read past its end", s.size + t.size, h.name_of(value), from.len()));
         }
         let key = Some(h.new_library(Library::Value(s, from[..s.size].to_vec()), false));
+        hashing::key_settable(h, "setValue", &holders_of(h, object), key)?;
         let data = Some(h.new_library(Library::Value(t, from[s.size..s.size + t.size].to_vec()), false));
         h.set_library(object, Library::Pair { templates, key, data });
         return Ok(());
@@ -4611,7 +4802,7 @@ pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], n
         return h.give_object("deepFinalizeWithDepth", None);
     }
     if is("deepCopy") {
-        return wrong("not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the text of another method, and associtn.cbl of Personal COBOL 1.1 has no such method".into());
+        return wrong("not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the text of another method, in Server Express 2.0, 4.0 SP2, 5.0 and 5.1 alike, and of which Personal COBOL 1.1 has no method in associtn.cbl, intrnsic.cbl or base.cbl".into());
     }
     wrong(format!("not supported: the method {name:?} of an instance of Association of the class library"))
 }

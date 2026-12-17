@@ -1,0 +1,22 @@
+id: rm113b
+page: 113 Data Description Entry, Format 1: Data-Name Full Declaration
+versions: 12
+image: 12 | rm114a
+place: working-storage
+template: 01 G0. 05 DN2 PIC X. 05 DN5 PIC X.
+template: {}
+note: continued on p. 114.
+---
+level-number-1 [ data-name-1 | FILLER ] [ REDEFINES data-name-2 ] [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]
+[ { PICTURE | PIC } [ IS ] character-string-1 ]
+[ [ USAGE [ IS ] ] { BINARY [ "(" integer-3 ")" ] | COMPUTATIONAL | COMP | COMPUTATIONAL-1 | COMP-1 | COMPUTATIONAL-3 | COMP-3
+  | COMPUTATIONAL-4 [ "(" integer-3 ")" ] | COMP-4 [ "(" integer-3 ")" ] | COMPUTATIONAL-5 [ "(" integer-3 ")" ] | COMP-5 [ "(" integer-3 ")" ]
+  | COMPUTATIONAL-6 | COMP-6 | DISPLAY | INDEX | PACKED-DECIMAL | POINTER } ]
+[ [ SIGN [ IS ] ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ] ]
+[ OCCURS { integer-2 [ TIMES ] | [ integer-1 TO ] integer-2 [ TIMES ] DEPENDING [ ON ] data-name-3 }
+  [ { ASCENDING | DESCENDING } [ KEY ] [ IS ] { data-name-4 } ... ] ... [ INDEXED [ BY ] { index-name-1 } ... ] ]
+[ { SYNCHRONIZED | SYNC } [ LEFT | RIGHT ] ]
+[ { JUSTIFIED | JUST } [ RIGHT ] ]
+[ BLANK [ WHEN ] ZERO ]
+[ SAME [ AS ] data-name-5 ]
+[ VALUE [ IS ] literal-1 ] "."

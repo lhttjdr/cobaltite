@@ -1,6 +1,6 @@
 id: lr178a
 page: 178 5.4.12 RENAMES Clause
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 G. 05 DN2 PIC X. 05 DN3 PIC X. 66 DN1 RENAMES {}
 # The drawing has neither level-number 66, data-name-1 nor RENAMES, though its note says that level-number and data-name-1 are shown; the template writes them before it.

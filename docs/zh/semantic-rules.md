@@ -283,7 +283,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 运行时规则
 
-程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 61 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../crates/cobaltite-rules/src/run.rs) 中说明。
+程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 62 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../crates/cobaltite-rules/src/run.rs) 中说明。
 
 源程序中的选项，例如 `CBL TRUNC(BIN)`，会改变它们所针对的程序的规则，参见 [options.rs](../../crates/cobaltite-rules/src/options.rs)。它们优先于所有规则文件，此时规则的证据就是该选项的证据。[这是它们的作用](compatibility.md#源程序中的选项)。以下这些值用于 IBM 的选项，也可以写在文件中：
 
@@ -294,7 +294,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 [ISO1985](../../crates/cobaltite-rules/rules/ISO1985.toml) 用于 `--dialect ISO:1985`，即 COBOL 85 标准。它包含标准所规定的内容，每条规则都附有在[其文本](https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub21-2.pdf)中的页码；凡标准留给编译器决定之处，它扩展 `GC`，并以 `open` 作为证据。关于函数的修正案不在该文本中。这与 `cobc -std=cobol85` 不同。根据 `probe` 的程序，后者在 `run` 的规则中只有三条与 cobc 的默认设置不同：`independent-segments`（此时与标准相同）、`data-without-value` 和 `files.assigned-name`。COBOL 85 测试套件中有四个测试[用它仍然失败](../todo.md#the-cobol-85-test-suite)。
 
-`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含 61 条中的 58 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 3 条未知，文件中说明了原因，`display-numbers` 也只部分已知。每条规则，无论已知与否，都由测试固定：`crates/cobaltite-rules/probe` 中的程序按这些规则执行，必须给出其值，未知的则必须被拒绝；`crates/cobaltite-interp/tests/micro_focus_probes.rs` 中的 `every_rule_of_micro_focus_is_tested` 在某条规则既没有探测程序也没有测试时失败，每条都注明了页或查过的内容。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
+`MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含 62 条中的 59 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 3 条未知，文件中说明了原因，`display-numbers` 也只部分已知。每条规则，无论已知与否，都由测试固定：`crates/cobaltite-rules/probe` 中的程序按这些规则执行，必须给出其值，未知的则必须被拒绝；`crates/cobaltite-interp/tests/micro_focus_probes.rs` 中的 `every_rule_of_micro_focus_is_tested` 在某条规则既没有探测程序也没有测试时失败，每条都注明了页或查过的内容。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
 
 查遍这里的所有手册（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的日文 Language Reference；Net Express 3.0、3.1 和 4.0，以及 5.0 及其语句；Server Express 1.0、2.0 及其 Programmer's Guide、File Handling 和 Error Messages、2.2 SP1、4.0 SP2 的全部（Language Reference、Programmer's Guide、File Handling、Error Messages 和指令），以及 5.0；Object COBOL 4.1 及其 Programmer's Guide，以及 UNIX 版 4.1.20；HP MPE/iX 上的 COBOL for UNIX 5.0；这里已有的 Net Express 5.1 和 6.0、Server Express 5.1 和 6.0、Enterprise Developer 2.1、REUZE Developer 6.0 以及 UNIX 版 Studio Enterprise Edition 6.0 的页面。Mainframe Express 不在这里）之后，Micro Focus 仍然未知的是：
 
@@ -357,7 +357,7 @@ display-comp-5 = "as-described"
 
 **请先查看你的编译器的许可证**：它是否允许这样做，以及结果是否可以公开。我们只用 GnuCOBOL 执行这些程序，也用其 `-std=ibm` 和 `-std=mf`。对于 IBM、Micro Focus、Fujitsu 和 Hitachi 的编译器，我们[不这样做](compatibility.md#不做比较的编译器)，这些编译器的内置规则只来自文档。
 
-第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 60 条规则中的 47 条（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`files.line-sequential`，以及 Micro Focus 的三条 `comp-5`、`comp-5-moves` 和 `screens`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
+第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 62 条规则中的 47 条（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`，以及 Micro Focus 的三条 `comp-5`、`comp-5-moves` 和 `screens`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

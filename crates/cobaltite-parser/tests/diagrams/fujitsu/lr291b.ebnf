@@ -1,6 +1,6 @@
 id: lr291b
 page: 291 6.4.15 DIVIDE Statement, format 3
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
 ---

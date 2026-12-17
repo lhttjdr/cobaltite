@@ -1,0 +1,14 @@
+id: rm194a
+page: 194 Procedure References
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: S1 SECTION.
+template: PN1.
+template: GO TO {}.
+name: paragraph-name-1 | PN1
+name: section-name-1 | S1
+---
+paragraph-name-1 { IN | OF } section-name-1

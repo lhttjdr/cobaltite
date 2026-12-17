@@ -1,6 +1,6 @@
 id: lr155c
 page: 155 5.4.3 CHARACTER TYPE Clause, format 2, on page 156
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 DN1 PIC N {}.
 also: special-names | GTB IS MN1.

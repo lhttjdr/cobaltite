@@ -1,6 +1,6 @@
 id: lr151a
 page: 151 5.4 Data Description Entry, format 1, on page 152
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 TN1 TYPEDEF PIC X. 01 DN3 USAGE POINTER. 01 G. 05 DN0 PIC X. {}
 also: special-names | ALPHABET ENC1 FOR ALPHANUMERIC IS UTF8.

@@ -1,6 +1,6 @@
 id: lr212a
 page: 212 5.7 Report Group Description Entry, format 1, on page 213
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

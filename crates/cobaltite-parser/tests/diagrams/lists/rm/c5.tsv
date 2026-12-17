@@ -1,0 +1,17 @@
+# Chapter 5: Procedure Division, RM/COBOL Language Reference Manual, second edition
+# id	page	title	kind	versions	why
+rm189a	189	Procedure Division Header	syntax	12
+rm192a	192	Procedure Division Structure, Format 1: Declaratives or Sections	syntax	12
+rm192b	192	Procedure Division Structure, Format 2: Paragraphs	syntax	12
+rm194a	194	Procedure References	syntax	12
+rm198a	198	USE Statement	syntax	12
+rm206a	206	Relation Condition	syntax	12
+rm207a	207	Relation Condition: relational-operator	syntax	12
+rm210a	210	LIKE Condition (Special Case of Relation Condition)	syntax	12
+rm218a	218	Class Condition	syntax	12
+rm220a	220	Sign Condition	syntax	12
+rm220b	220	Condition-Name Condition (Conditional Variable)	syntax	12
+rm220c	220	Switch-Status Condition	syntax	12
+rm221a	221	Negated Conditions	syntax	12
+rm222a	222	Combined Conditions	syntax	12
+rm222b	222	Abbreviated Combined Relation Conditions	syntax	12

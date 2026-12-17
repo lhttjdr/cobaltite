@@ -1,0 +1,7 @@
+id: rm329b
+page: 329 GO TO Statement, Format 2: Go To (Non-Alterable)
+versions: 12
+place: procedure
+template: {}.
+---
+GO [ TO ] procedure-name-1

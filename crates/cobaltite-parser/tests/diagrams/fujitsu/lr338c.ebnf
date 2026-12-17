@@ -1,6 +1,6 @@
 id: lr338c
 page: 338 6.4.34 READ Statement, format 3
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
 ---

@@ -61,6 +61,8 @@ reports = "cobol-85"
 
 [run.files]
 assigned-name = "after-last-hyphen"
+# The environment variable of a file holds PATH or DSN ("Assignment name for environment variable", pp. 143-145).
+variable-contents = "allocation"
 length-of-record = "with-header"
 # After a record which is shorter than the area what follows it is undefined: "READ statement
 # notes" and "Processing files with variable-length records or multiple record descriptions"
@@ -129,6 +131,7 @@ tables = "native"
 "run.objects" = "manual"
 "run.recursion" = "manual"
 "run.files.assigned-name" = "manual"
+"run.files.variable-contents" = "manual"
 "run.files.length-of-record" = "manual"
 "run.files.rest-of-area" = "manual"
 "run.files.write-without-advancing" = "manual"

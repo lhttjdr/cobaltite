@@ -1,0 +1,8 @@
+id: rm420a
+page: 420 START Statement: WHILE Phrase
+versions: 12
+place: procedure
+template: START FN1 {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY R1.
+---
+WHILE [ KEY ] [ IS ] [ NOT ] LIKE [ {| TRIMMED [ RIGHT | LEFT ] | { CASE-INSENSITIVE | CASE-SENSITIVE } |} ] { identifier-2 | literal-1 }

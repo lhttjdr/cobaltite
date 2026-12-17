@@ -14,11 +14,13 @@ use cobaltite_runtime::statements;
 use crate::meta::UnitMeta;
 use crate::{bytes, Ctx};
 
+mod asking;
 mod callbacks;
 mod finalizing;
 mod iterating;
 mod sorted;
 mod signals;
+pub use asking::{cbl_ask_answer, ASK_CALL};
 pub use callbacks::{cbl_left_arguments, LEFT_ARGUMENTS, LEFT_CALL};
 pub use finalizing::FINALIZE_CALL;
 pub use iterating::{cbl_iterate_answer, ITERATE_CALL};
@@ -85,6 +87,8 @@ pub(crate) struct Objects {
     finalizings: Vec<finalizing::Finalizing>,
     /// The iterations over collections which wait for the methods of their Callbacks, the last last.
     iterations: Vec<iterating::Iterating>,
+    /// The INVOKEs whose methods of the class library wait for methods written in COBOL.
+    askings: asking::Askings,
     /// The components of the component framework of Base, and the signals which are being sent.
     components: cobaltite_runtime::components::Components,
     signalling: Vec<signals::Signalling>,
@@ -153,6 +157,14 @@ impl Ctx {
     /// A class, and those it inherits from, as `hierarchy` of the interpreter.
     fn hierarchy(&mut self, class: usize) -> Vec<usize> {
         self.hierarchy_of(class).unwrap_or_else(|text| self.fail(&text))
+    }
+
+    /// [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in
+    /// COBOL: object references in it refer to the same objects.
+    fn shallow_copy(&mut self, object: usize) -> usize {
+        let (class, areas, data) = (self.objects.all[object].class, self.objects.all[object].areas.clone(), self.objects.all[object].data.clone());
+        self.objects.all.push(Instance { class, areas, data, is_class: false, is_gone: false, library: None });
+        self.objects.all.len() - 1
     }
 
     fn hierarchy_of(&self, class: usize) -> Result<Vec<usize>, String> {
@@ -353,16 +365,18 @@ impl Ctx {
         if let Some(found) = self.iterate_again(program, given) {
             return found;
         }
+        // That of a method of the class library, after a method which it asked came back.
+        self.ask_again();
         let (object, classes) = match target {
             (TO_DATA, ..) => {
                 let done = library::to_data(&mut Call { ctx: self, program, given }, arguments, name);
-                return self.left(program, None, 0, done.map(|_| None), name, arguments, given);
+                return self.left(program, None, 0, done.map(|_| None), target, name, arguments, given);
             }
             (TO_CLASS, _, _, c) => {
                 let c = self.text(c).to_string();
                 let Some(class) = self.class(&c) else {
                     let left = library::to_library_class(&mut Call { ctx: self, program, given }, &c, arguments, name);
-                    return self.left(program, None, target.2, left, name, arguments, given);
+                    return self.left(program, None, target.2, left, target, name, arguments, given);
                 };
                 if let UnitMeta::Class { extends: Some(e), .. } = self.unit(class).clone() {
                     self.fail(&format!("{name:?} is sent to the class extension {c}, which gets no messages: its methods are those of {e} (17.3)"));
@@ -373,7 +387,7 @@ impl Ctx {
                 // "A null object handle is always taken to refer to the NilObject" (10.6.1).
                 let Some(object) = self.object_in(ptr, len, place) else {
                     let done = library::to_nil(&mut Call { ctx: self, program, given }, arguments, name);
-                    return self.left(program, None, len, done.map(|_| None), name, arguments, given);
+                    return self.left(program, None, len, done.map(|_| None), target, name, arguments, given);
                 };
                 if self.objects.all[object].is_gone {
                     let text = format!("a method is invoked on {}, which refers to an object which \"finalize\" destroyed", self.text(place));
@@ -381,7 +395,7 @@ impl Ctx {
                 }
                 if self.objects.all[object].library.is_some() {
                     let left = library::to_library(&mut Call { ctx: self, program, given }, object, arguments, name);
-                    return self.left(program, Some(object), len, left, name, arguments, given);
+                    return self.left(program, Some(object), len, left, target, name, arguments, given);
                 }
                 let class = self.objects.all[object].class.expect("objects of Micro Focus have a class");
                 (object, self.hierarchy(class))
@@ -451,7 +465,7 @@ impl Ctx {
             }
             if self.objects.all[to].library.is_some() {
                 let left = library::to_library(&mut Call { ctx: self, program, given }, to, arguments, name);
-                return self.left(program, Some(to), size, left, name, arguments, given);
+                return self.left(program, Some(to), size, left, target, name, arguments, given);
             }
             let classes = self.hierarchy(self.objects.all[to].class.expect("objects of Micro Focus have a class"));
             return self.dispatch(program, to, classes, target, name, arguments, given, &delegators);
@@ -478,9 +492,12 @@ impl Ctx {
     /// executes methods written in COBOL: Callback, entryCallback and the ExceptionManager are
     /// done in [`callbacks`], SortedCollection in [`sorted`]; `object` is that which got the
     /// message, by an object reference of `size` bytes.
-    fn left(&mut self, program: usize, object: Option<usize>, size: u64, left: Result<Option<Left>, String>, name: &str, arguments: &[Arg], given: &Given) -> i32 {
+    unsafe fn left(&mut self, program: usize, object: Option<usize>, size: u64, left: Result<Option<Left>, String>, target: (u32, *const u8, u64, u32), name: &str, arguments: &[Arg], given: &Given) -> i32 {
+        if let Ok(Some(Left::Dependent(method))) = left {
+            return self.of_dependent(program, method, object.expect("an object of the class library got it"), target, arguments, given);
+        }
         let done = match left {
-            Ok(None) => return DONE,
+            Ok(None) => Ok(DONE),
             Err(text) => Err(text),
             Ok(Some(Left::Callbacks { is_callback })) => self.to_callbacks(program, is_callback, arguments, name, given),
             Ok(Some(Left::Callback)) => self.to_callback(program, object.expect("a Callback got it"), arguments, name, given),
@@ -490,7 +507,10 @@ impl Ctx {
             Ok(Some(Left::Sort { collection, elements })) => self.sort_into(program, collection, if object.is_some() { size } else { given.len }, cobaltite_runtime::objects::Sorter::sorting(elements)),
             Ok(Some(Left::Iterate(iteration))) => self.iterate(program, size, iteration, given),
             Ok(Some(Left::QuitIteration)) => self.quit_iteration(object.expect("a collection got it")),
+            Ok(Some(Left::Dependent(_))) => unreachable!("it is done above"),
         };
+        // A method written in COBOL which the class library asked, see `asking`.
+        let done = self.asked(done, size, name);
         done.unwrap_or_else(|text| self.fail(&text))
     }
 
@@ -557,8 +577,16 @@ impl Ctx {
                 if self.objects.all[d].is_gone {
                     self.fail(&format!("\"addDependent\" with {name}, which refers to an object which \"finalize\" destroyed"));
                 }
-                if self.objects.all[d].library.is_some() {
-                    self.fail(&format!("not supported: \"addDependent\" with {name}, an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent"));
+                if let Some(l) = &self.objects.all[d].library {
+                    // Of the class library, the collections, CharacterArray, ByteArray, Callback
+                    // and entryCallback inherit "addAssociate" from Dependent.
+                    if !l.is_dependent() {
+                        let what = if self.objects.all[d].is_class { "the class object of" } else { "an object of" };
+                        let text = library::not_associate(what, l.class());
+                        self.fail(&text);
+                    }
+                    self.objects.dependents.add(object, d);
+                    return DONE;
                 }
                 let of = self.objects.all[d].class.expect("objects of Micro Focus have a class");
                 if self.objects.all[d].is_class || !self.is_dependent(of) {
@@ -572,9 +600,16 @@ impl Ctx {
             _ => {
                 let to = self.objects.dependents.notified(object, method, arguments.len(), &self.objects.notifying).unwrap_or_else(|text| self.fail(&text));
                 let Some(d) = to else { return DONE };
-                let classes = self.hierarchy(self.objects.all[d].class.expect("objects of Micro Focus have a class"));
                 self.objects.notifying.push(object);
-                let done = self.dispatch(program, d, classes, target, method, arguments, given, &[]);
+                // An object of the class library has no method of this name of its own: that of
+                // Dependent sends it on to its dependents.
+                let done = match self.objects.all[d].library.is_some() {
+                    true => self.of_dependent(program, method, d, target, arguments, given),
+                    false => {
+                        let classes = self.hierarchy(self.objects.all[d].class.expect("objects of Micro Focus have a class"));
+                        self.dispatch(program, d, classes, target, method, arguments, given, &[])
+                    }
+                };
                 self.objects.notifying.pop();
                 done
             }
@@ -614,9 +649,7 @@ impl Ctx {
                 if self.objects.dependents.has_any(object) {
                     self.fail(&format!("not supported: {method:?} of an object which has dependents or is one, as no page tells whether the copy has them too"));
                 }
-                let (areas, data) = (self.objects.all[object].areas.clone(), self.objects.all[object].data.clone());
-                self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false, library: None });
-                let made = self.objects.all.len() - 1;
+                let made = self.shallow_copy(object);
                 self.give_object(program, method, given, Some(made));
             }
             "equal" => {
@@ -1119,6 +1152,10 @@ impl library::Objects for Ctx {
         self.objects.all.len()
     }
 
+    fn object_for_people(&self, object: usize) -> String {
+        Ctx::object_for_people(self, object)
+    }
+
     fn own_method(&self, object: usize, name: &str) -> Result<Option<String>, String> {
         let Some(class) = self.objects.all[object].class else { return Ok(None) };
         let classes = self.hierarchy_of(class)?;
@@ -1141,6 +1178,9 @@ impl library::Make for Ctx {
 
     fn finalize(&mut self, object: usize) {
         self.objects.all[object].is_gone = true;
+        // That of Dependent "Cleans up the dependency links before finalizing this object"
+        // (dependnt.cbl of Personal COBOL 1.1), which those of the collections and Callback send.
+        self.objects.dependents.forget(object);
     }
 
     fn new_library(&mut self, library: Library, is_class: bool) -> usize {
@@ -1202,6 +1242,10 @@ impl library::Objects for Call<'_, '_> {
         library::Objects::own_method(&*self.ctx, object, name)
     }
 
+    fn object_for_people(&self, object: usize) -> String {
+        Ctx::object_for_people(&*self.ctx, object)
+    }
+
     fn error_text(error: String) -> String {
         error
     }
@@ -1236,6 +1280,22 @@ impl library::Host for Call<'_, '_> {
 
     fn dbcs_environment(&self) -> Option<bool> {
         self.ctx.meta.programs[self.program].rules.dbcs_environment
+    }
+
+    fn has_dependents(&self, object: usize) -> bool {
+        self.ctx.objects.dependents.has_any(object)
+    }
+
+    fn has_delegate(&self, object: usize) -> bool {
+        self.ctx.objects.delegates.contains_key(&object)
+    }
+
+    fn shallow_copy(&mut self, object: usize) -> Result<usize, String> {
+        Ok(self.ctx.shallow_copy(object))
+    }
+
+    fn ask(&self, ask: library::Ask) -> Result<library::Answered, String> {
+        self.ctx.answer_to(ask)
     }
 
     fn returning(&self) -> Option<library::Given> {

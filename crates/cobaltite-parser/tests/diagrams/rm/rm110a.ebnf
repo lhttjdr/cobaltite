@@ -1,0 +1,8 @@
+id: rm110a
+page: 110 Communication Section
+versions: 12
+place: data-division
+template: DATA DIVISION.
+template: {}
+---
+COMMUNICATION SECTION "." [ communication-description-entry-1 { record-description-entry-5 } ... ] ...

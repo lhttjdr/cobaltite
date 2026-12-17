@@ -1,6 +1,6 @@
 id: lr497a
 page: 497 10.4.1.1 Class Condition
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: IF {} CONTINUE END-IF.
 also: special-names | CLASS CLS1 IS "A" THRU "Z".

@@ -87,6 +87,21 @@ const FUJITSU: Book = Book {
     label: false,
 };
 
+/// The Language Reference Manual of RM/COBOL 12, second edition, in `reference/rm-cobol`. The
+/// supplement of 12.14 and the XML Extensions User's Guide of 12.20 there have no syntax diagram
+/// (docs/compatibility-notes.md), so their versions are not in the specs.
+const RM_COBOL: Book = Book {
+    title: "RM/COBOL",
+    dir: "rm",
+    lists: "lists/rm",
+    versions: &[("12", "RM")],
+    flags: &[],
+    // The general formats of the Language Reference Manual (lists/rm).
+    all: 335,
+    older: &[],
+    label: false,
+};
+
 /// COBOL2002 言語 拡張仕様編 of Hitachi in `reference/hitachi`, 04-70 (3021-3-605-60). Its
 /// formats are pictures, read from the PDF. The grammar has one dialect of Hitachi, without
 /// versions. The formats of 標準仕様編, which is only on CD-ROM, are not to be had: where a page
@@ -324,14 +339,17 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
 
 /// The checks of `check:`: the argument of NUMVAL (HRLHLHPDF710) and of NUMVAL-C with the
 /// currency sign `$` (HRLHLHPDF711), and the item of a CONTROL clause (HRLHLHPDF509, GUID-728852C4).
-/// [IBM] Also the argument of NUMVAL-F, with an exponent (p. 609 of SC27-8713-03).
-const CHECKS: &[&str] = &["numval", "numval-c", "numval-f", "control"];
+/// [IBM] Also the argument of NUMVAL-F, with an exponent (p. 609 of SC27-8713-03); an assignment-name,
+/// whose external name the run time takes (p. 142); and the contents of the environment variable of a
+/// QSAM, line-sequential or VSAM file, which the run time reads when it opens the file (pp. 143-145).
+const CHECKS: &[&str] = &["numval", "numval-c", "numval-f", "control", "assignment-name", "allocation-qsam", "allocation-lines", "allocation-vsam"];
 
 /// The string of a sentence: for NUMVAL the words with nothing between them, `space` being a
 /// space; for CONTROL the words with a space between them.
 fn string_of(check: &str, s: &Sentence) -> String {
     match check {
         "control" => s.text(),
+        _ if check.starts_with("allocation-") => s.text().replace('"', ""),
         _ => s.words.iter().filter(|w| *w != "~").map(|w| w.trim_matches('"')).collect(),
     }
 }
@@ -360,6 +378,23 @@ fn numval_of(text: &str) -> (i128, i32) {
 fn run_time(check: &str, text: &str) -> Result<(), String> {
     use cobaltite_runtime::functions::{numval, numval_error};
     match check {
+        "assignment-name" => {
+            use cobaltite_runtime::files::{external_name, is_vsam_sequential};
+            let is_vsam = is_vsam_sequential(text);
+            match external_name(text) {
+                Some("MASTER") if is_vsam == text.contains("AS-") => Ok(()),
+                name => Err(format!("the external name is {name:?}, VSAM sequential {is_vsam}")),
+            }
+        }
+        _ if check.starts_with("allocation-") => {
+            use cobaltite_runtime::files::{allocation, Allocated};
+            let kind = match check {
+                "allocation-qsam" => Allocated::Qsam,
+                "allocation-lines" => Allocated::LineSequential,
+                _ => Allocated::Vsam,
+            };
+            allocation(text, kind).map(|_| ()).ok_or_else(|| "the options are not valid".to_string())
+        }
         "numval-f" => {
             use cobaltite_runtime::functions::{numval_float, numval_float_error};
             let position = numval_float_error(text.as_bytes(), 18, false, false);
@@ -753,6 +788,23 @@ fn name_for(name: &str, spec: &str) -> String {
         // The parts of the picture string of an external floating-point item (HRLHLHPDF401IMG).
         "significand" if spec.contains("HRLHLHPDF401IMG") => "9.99".into(),
         "exponent" if spec.contains("HRLHLHPDF401IMG") => "99".into(),
+        // The parts of an assignment-name and of the contents of the environment variable of a file of IBM
+        // (pp. 142-145).
+        "label" if spec.starts_with("lr142") || spec.starts_with("lr782") => "UT".into(),
+        "name" if spec.starts_with("lr142") || spec.starts_with("lr782") => "MASTER".into(),
+        "data-set-name" if spec.starts_with("lr14") => "A.B.C".into(),
+        "member-name" if spec.starts_with("lr14") => "M1".into(),
+        "nnn" if spec.starts_with("lr14") => "10".into(),
+        "mmmm" if spec.starts_with("lr14") => "5".into(),
+        "volume-serial" if spec.starts_with("lr14") => "V1".into(),
+        "type" if spec.starts_with("lr14") => "SYSDA".into(),
+        "storage-class" if spec.starts_with("lr14") => "SC1".into(),
+        "management-class" if spec.starts_with("lr14") => "MC1".into(),
+        "data-class" if spec.starts_with("lr14") => "DC1".into(),
+        "path-name" if spec.starts_with("lr14") => "/u/a.txt".into(),
+        // The same of IBM (p. 214).
+        "mantissa" if spec.starts_with("lr214a") => "9.99".into(),
+        "exponent" if spec.starts_with("lr214a") => "99".into(),
         // The parts of a floating-point literal (HRLHLHCLAN03IMG).
         "significand" => "1.5".into(),
         "exponent" => "3".into(),
@@ -1277,8 +1329,37 @@ fn complaints(r: &ParseResults) -> Vec<String> {
         let mut s = Vec::new();
         skipped(t, &mut s);
         out.extend(s.iter().map(|s| format!("skipped: {s}")));
+        out.extend(in_water(t).iter().map(|s| format!("skipped as water: {s}")));
     }
     out
+}
+
+/// The runs of tokens which the parser skipped to get on, as `-->` does: it tags them WATER, and they
+/// are in the tree as tokens of the rule which skipped them, not in a node of their own.
+fn in_water(tree: &Rc<Tree>) -> Vec<String> {
+    use cobaltite_core::data::Tag;
+    let mut runs: Vec<String> = Vec::new();
+    let (mut open, mut space) = (false, false);
+    for t in tree.tokens() {
+        if t.text().trim().is_empty() {
+            space = true;
+            continue;
+        }
+        match (t.has_tag(Tag::WATER), open) {
+            (true, true) => {
+                let run = runs.last_mut().unwrap();
+                if std::mem::take(&mut space) {
+                    run.push(' ');
+                }
+                run.push_str(t.text());
+            }
+            (true, false) => runs.push(t.text().to_string()),
+            (false, _) => {}
+        }
+        open = t.has_tag(Tag::WATER);
+        space = false;
+    }
+    runs
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1409,6 +1490,11 @@ fn diagrams_of_ibm() {
 #[test]
 fn diagrams_of_fujitsu() {
     check(&FUJITSU);
+}
+
+#[test]
+fn diagrams_of_rm() {
+    check(&RM_COBOL);
 }
 
 #[test]

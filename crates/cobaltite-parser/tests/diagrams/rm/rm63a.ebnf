@@ -1,0 +1,35 @@
+id: rm63a
+page: 63 SPECIAL-NAMES Paragraph
+versions: 12
+image: 12 | rm64a
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+name: switch-name-1 | SWITCH-1
+name: feature-name-1 | C01
+name: low-volume-I-O-name-1 | CONSOLE
+name: code-name-1 | EBCDIC
+name: symbolic-character-1 | SC1
+note: continued on p. 64.
+---
+SPECIAL-NAMES "." [
+  [ switch-name-1 { [ IS ] mnemonic-name-1 [ {| ON [ STATUS ] [ IS ] condition-name-1 | OFF [ STATUS ] [ IS ] condition-name-2 |} ]
+                  | {| ON [ STATUS ] [ IS ] condition-name-1 | OFF [ STATUS ] [ IS ] condition-name-2 |} }
+  | feature-name-1 [ IS ] mnemonic-name-2
+  | low-volume-I-O-name-1 [ IS ] mnemonic-name-3 ] ...
+  [ [ ALPHABET ] alphabet-name-1 [ IS ] { STANDARD-1 | STANDARD-2 | NATIVE | code-name-1
+    | { literal-1 [ { THROUGH | THRU } literal-2 ] [ ALSO literal-3 [ { THROUGH | THRU } literal-4 ] ] ... } ... } ] ...
+  [ SYMBOLIC [ CHARACTER | CHARACTERS ] { { symbolic-character-1 } ... [ IS | ARE ] { integer-1 } ... } ... [ IN alphabet-name-2 ] ] ...
+  [ CLASS class-name-1 [ IS ] { literal-5 [ { THROUGH | THRU } literal-6 ] } ... ] ...
+  [ CURRENCY [ SIGN ] [ IS ] literal-7 ]
+  [ DECIMAL-POINT [ IS ] COMMA ]
+  [ NUMERIC SIGN [ IS ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ] ]
+  [ CONSOLE [ IS ] CRT ]
+  [ CURSOR [ IS ] data-name-1 ]
+  [ CRT STATUS [ IS ] data-name-2 ] "." ]

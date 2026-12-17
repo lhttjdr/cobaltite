@@ -1258,6 +1258,65 @@ mod tests {
             assert_eq!(print(path, true), b"\na\n b\n\n\nc\n");
         });
     }
+
+    /// The options of "Environment variable contents for a QSAM file", "for a line-sequential file" and "for a
+    /// VSAM file" (pp. 144-145 of SC27-8713-03).
+    #[test]
+    fn allocations_of_ibm() {
+        use Allocated::*;
+        let path = |p: &str| Some(Allocation::Path(p.to_string()));
+        let set = |d: &str| Some(Allocation::DataSet(d.to_string()));
+        assert_eq!(allocation("PATH(/u/a.txt)", Qsam), path("/u/a.txt"));
+        assert_eq!(allocation("  PATH(/u/a.txt) ", LineSequential), path("/u/a.txt"));
+        // An absolute path name, which begins with a slash; VSAM files have DSN only.
+        assert_eq!(allocation("PATH(u/a.txt)", Qsam), None);
+        assert_eq!(allocation("PATH(/u/a.txt)", Vsam), None);
+        assert_eq!(allocation("PATH (/u/a.txt)", Qsam), None);
+        assert_eq!(allocation("DSN(A.B.C)", Qsam), set("A.B.C"));
+        assert_eq!(allocation("DSN(A.B.C(M1)),NEW,TRACKS,SPACE(10,5),VOL(V1),UNIT(SYSDA),KEEP", Qsam), set("A.B.C"));
+        assert_eq!(allocation("DSN(A.B.C) SHR STORCLAS(S1) MGMTCLAS(M1) DATACLAS(D1)", Qsam), set("A.B.C"));
+        // Each option once, a disposition only once; no temporary data set; SPACE with two numbers.
+        assert_eq!(allocation("DSN(A.B.C),NEW,OLD", Qsam), None);
+        assert_eq!(allocation("DSN(&TEMP)", Qsam), None);
+        assert_eq!(allocation("DSN(A.B.C),SPACE(10)", Qsam), None);
+        assert_eq!(allocation("DSN(A.B.C),WHATEVER", Qsam), None);
+        // Line-sequential files have PATH only; VSAM files DSN with OLD or SHR, and no member.
+        assert_eq!(allocation("DSN(A.B.C)", LineSequential), None);
+        assert_eq!(allocation("DSN(A.B.C),SHR", Vsam), set("A.B.C"));
+        assert_eq!(allocation("DSN(A.B.C),NEW", Vsam), None);
+        assert_eq!(allocation("DSN(A.B.C(M1))", Vsam), None);
+    }
+
+    /// `DD_` and the name has the path; the name alone the options, for IBM, or the path (p. 143 of SC27-8713-03).
+    #[test]
+    fn assigned_paths() {
+        let values = |name: &str| match name {
+            "DD_A" => Some("/dd/a".into()),
+            "A" | "B" => Some("PATH(/b)".into()),
+            "C" => Some("DSN(C.D)".into()),
+            _ => None,
+        };
+        let qsam = Some(Allocated::Qsam);
+        assert_eq!(assigned_path("A", qsam, values), Ok("/dd/a".into()));
+        assert_eq!(assigned_path("B", qsam, values), Ok("/b".into()));
+        assert_eq!(assigned_path("B", None, values), Ok("PATH(/b)".into()));
+        assert_eq!(assigned_path("C", qsam, values), Err(NOT_ALLOCATED));
+        assert_eq!(assigned_path("E", qsam, values), Ok("E".into()));
+        assert_eq!(assigned_path("/x/y", qsam, values), Ok("/x/y".into()));
+    }
+
+    /// The parts of an assignment-name of IBM (p. 142 of SC27-8713-03).
+    #[test]
+    fn assignment_names_of_ibm() {
+        assert_eq!(external_name("UT-S-MASTER"), Some("MASTER"));
+        assert_eq!(external_name("AS-MASTER"), Some("MASTER"));
+        assert_eq!(external_name("MASTER"), Some("MASTER"));
+        assert_eq!(external_name("MASTER-"), None);
+        assert!(is_vsam_sequential("UT-AS-MASTER"));
+        assert!(is_vsam_sequential("AS-MASTER"));
+        assert!(!is_vsam_sequential("S-MASTER"));
+        assert!(!is_vsam_sequential("MASTER"));
+    }
 }
 
 /// What OPEN, CLOSE and the like give when there is no tape to do more with.
@@ -1292,15 +1351,151 @@ pub fn not_closed_text(name: &str) -> String {
     format!("{name} could not be written")
 }
 
+/// The status of OPEN for a file which an environment variable of IBM does not allocate (p. 143 of
+/// SC27-8713-03: "If the environment variable does not contain a valid PATH or DSN option or if the dynamic
+/// allocation fails, then attempting to open the file results in file status 98").
+pub const NOT_ALLOCATED: Status = *b"98";
+
 /// Where a file is: as an environment variable says, which has the name with
 /// or without `DD_` before it. If there is none it has that name itself.
-pub fn assigned_path(assigned: &str, value: impl Fn(&str) -> Option<std::ffi::OsString>) -> std::path::PathBuf {
-    let variable = || {
-        let names = [format!("DD_{assigned}"), assigned.to_string()];
-        names.iter().find_map(|n| value(n)).filter(|v| !v.is_empty())
-    };
+///
+/// `allocated`: by the rule run.files.variable-contents of IBM, the variable with the name alone holds the
+/// options of a dynamic allocation for such a file ([`allocation`]), and not a path. `DD_` and the name stands
+/// for the DD statement, and has a path. It is [`NOT_ALLOCATED`] if the options are not valid, or are those
+/// of a data set of z/OS, which cannot be allocated here.
+pub fn assigned_path(
+    assigned: &str,
+    allocated: Option<Allocated>,
+    value: impl Fn(&str) -> Option<std::ffi::OsString>,
+) -> Result<std::path::PathBuf, Status> {
     let is_name = !assigned.is_empty() && !assigned.contains(['/', '\\', '=', '\0']);
-    is_name.then(variable).flatten().map_or_else(|| assigned.into(), std::path::PathBuf::from)
+    let found = |name: &str| value(name).filter(|v| !v.is_empty());
+    if !is_name {
+        return Ok(assigned.into());
+    }
+    if let Some(path) = found(&format!("DD_{assigned}")) {
+        return Ok(path.into());
+    }
+    match (found(assigned), allocated) {
+        (None, _) => Ok(assigned.into()),
+        (Some(path), None) => Ok(path.into()),
+        (Some(contents), Some(kind)) => match allocation(&contents.to_string_lossy(), kind) {
+            Some(Allocation::Path(path)) => Ok(path.into()),
+            Some(Allocation::DataSet(_)) | None => Err(NOT_ALLOCATED),
+        },
+    }
+}
+
+/// The external name in an assignment-name which is a word, for IBM: what comes after the last hyphen, as
+/// `label-` and the organization `S-` or `AS-` come before it (p. 142 of SC27-8713-03). Nothing if there is
+/// none.
+pub fn external_name(word: &str) -> Option<&str> {
+    word.rsplit('-').next().filter(|name| !name.is_empty())
+}
+
+/// Whether an assignment-name of IBM is that of a VSAM sequential file: its organization is `AS-` (p. 142 of
+/// SC27-8713-03: "For VSAM sequential files, the AS- (organization) field must be specified").
+pub fn is_vsam_sequential(word: &str) -> bool {
+    word.rsplit('-').nth(1).is_some_and(|organization| organization.eq_ignore_ascii_case("AS"))
+}
+
+/// Which files of IBM an environment variable allocates: their options are not the same (pp. 144-145 of
+/// SC27-8713-03).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Allocated {
+    /// QSAM files: PATH, or DSN with the options of a data set.
+    Qsam,
+    /// Line-sequential files: PATH.
+    LineSequential,
+    /// VSAM files, indexed, relative or sequential: DSN with OLD or SHR.
+    Vsam,
+}
+
+/// What an environment variable allocates for a file of IBM.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Allocation {
+    /// A z/OS UNIX file, by its absolute path.
+    Path(String),
+    /// A data set of z/OS, by its name.
+    DataSet(String),
+}
+
+/// The options in an environment variable which allocate a file of IBM, as "Environment variable contents for
+/// a QSAM file", "for a line-sequential file" and "for a VSAM file" draw them (pp. 144-145 of SC27-8713-03; the
+/// same in 4.2, 5.2 and 6.1 to 6.3). Blanks at the beginning and end do not count; there are none within the
+/// parentheses, nor between a keyword and its parenthesis; the options after DSN come in any order, each
+/// once, after a comma or blanks. Nothing if they are not valid. The values themselves are those of the DD
+/// statement of z/OS, which is not here: they are only taken as they are drawn.
+pub fn allocation(contents: &str, kind: Allocated) -> Option<Allocation> {
+    let text = contents.trim_matches(' ');
+    let inside = |s: &str| !s.is_empty() && !s.contains([' ', '(', ')', ',']);
+    if let Some(rest) = text.strip_prefix("PATH(") {
+        let path = rest.strip_suffix(')')?;
+        // "path-name must be an absolute path name; that is, it must begin with a slash."
+        let is_valid = kind != Allocated::Vsam && path.starts_with('/') && !path.contains([' ', '(', ')']);
+        return is_valid.then(|| Allocation::Path(path.to_string()));
+    }
+    let rest = text.strip_prefix("DSN(").filter(|_| kind != Allocated::LineSequential)?;
+    let end = rest.find(['(', ')'])?;
+    let (name, mut rest) = (&rest[..end], &rest[end..]);
+    // "The data set must not be a temporary data set; that is, it must not start with an ampersand."
+    if !inside(name) || name.starts_with('&') {
+        return None;
+    }
+    // A member of a partitioned data set, for QSAM files: DSN(data-set-name(member-name)).
+    if let Some(member) = rest.strip_prefix('(').filter(|_| kind == Allocated::Qsam) {
+        let end = member.find(')')?;
+        if !inside(&member[..end]) {
+            return None;
+        }
+        rest = &member[end + 1..];
+    }
+    rest = rest.strip_prefix(')')?;
+    // Each group once: the disposition, the unit of SPACE, and what is done at the end.
+    let groups: &[&[&str]] = match kind {
+        Allocated::Vsam => &[&["OLD", "SHR"]],
+        _ => &[&["NEW", "OLD", "SHR", "MOD"], &["TRACKS", "CYL"], &["KEEP", "DELETE", "CATALOG", "UNCATALOG"]],
+    };
+    let with_values: &[&str] = match kind {
+        Allocated::Vsam => &[],
+        _ => &["SPACE", "VOL", "UNIT", "STORCLAS", "MGMTCLAS", "DATACLAS"],
+    };
+    let mut seen: Vec<&str> = Vec::new();
+    while !rest.is_empty() {
+        rest = match rest.strip_prefix(',') {
+            Some(after) => after,
+            None if rest.starts_with(' ') => rest.trim_start_matches(' '),
+            None => return None,
+        };
+        let length = rest.find([' ', ',', '(']).unwrap_or(rest.len());
+        let keyword = &rest[..length];
+        rest = &rest[length..];
+        let group = groups.iter().position(|g| g.contains(&keyword));
+        let key = match group {
+            Some(g) => groups[g][0],
+            None if with_values.contains(&keyword) => {
+                let value = rest.strip_prefix('(')?;
+                let end = value.find(')')?;
+                let value = &value[..end];
+                rest = &rest[end + 2..];
+                let is_valid = match keyword {
+                    // SPACE(nnn,mmmm): the primary and the secondary quantity.
+                    "SPACE" => value.split_once(',').is_some_and(|(a, b)| [a, b].iter().all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))),
+                    _ => inside(value),
+                };
+                if !is_valid {
+                    return None;
+                }
+                keyword
+            }
+            None => return None,
+        };
+        if seen.contains(&key) {
+            return None;
+        }
+        seen.push(key);
+    }
+    Some(Allocation::DataSet(name.to_string()))
 }
 
 /// Why a file cannot be used in this way: it is written with ADVANCING.

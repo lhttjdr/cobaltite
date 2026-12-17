@@ -1,0 +1,13 @@
+id: rm401b
+page: 401 SEND Statement, Format 2: Send (Advancing/Replacing)
+versions: 12
+place: procedure
+template: {}.
+also: data-division | DATA DIVISION. COMMUNICATION SECTION. CD CD1 FOR OUTPUT.
+also: special-names | C01 IS MN2.
+name: cd-name-1 | CD1
+name: mnemonic-name-2 | MN2
+---
+SEND cd-name-1 [ FROM { identifier-1 | literal-1 } ] [ WITH ] { identifier-2 | ESI | EMI | EGI }
+[ { BEFORE | AFTER } [ ADVANCING ] { { identifier-3 | integer-1 } [ LINE | LINES ] | { mnemonic-name-2 | PAGE } } ]
+[ REPLACING [ LINE ] ]

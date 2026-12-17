@@ -1,0 +1,31 @@
+id: rm192a
+page: 192 Procedure Division Structure, Format 1: Declaratives or Sections
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1.
+template: 01 R1 PIC X.
+template: LINKAGE SECTION.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: {}
+name: section-name-1 | S1
+name: section-name-2 | S2
+name: paragraph-name-1 | PN1
+name: paragraph-name-2 | PN2
+name: segment-number-1 | 10
+name: segment-number-2 | 60
+name: USE-statement-1 | USE AFTER STANDARD ERROR PROCEDURE ON INPUT
+---
+[ PROCEDURE DIVISION [ {| USING { data-name-1 } ... | { GIVING | RETURNING } data-name-2 |} ] "."
+  [ DECLARATIVES "."
+    { section-name-1 SECTION [ segment-number-1 ] "." USE-statement-1 "." [ paragraph-name-1 "." [ sentence-1 ] ... ] ... } ...
+    END DECLARATIVES "." ]
+  { section-name-2 SECTION [ segment-number-2 ] "." [ paragraph-name-2 "." [ sentence-2 ] ... ] ... } ... ]

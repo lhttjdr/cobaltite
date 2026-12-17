@@ -24,7 +24,7 @@ template: PROCEDURE DIVISION.
 template: PN1.
 template: STOP RUN.
 note: the CODE-SET clause of DIALECT"RM" in the file control entry (rule of the page).
-known: CODE-SET ALPHA1 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
-known: CODE-SET IS ALPHA1 | FLAG"ANS74" not flagged | the page has no icons: the syntax is for compatibility with the dialect alone (HRLHLHDRMF01), which no dialect of FLAG has; DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CODE-SET ALPHA1 | refused | no level takes it; the clause is of DIALECT"RM" alone (GUID-B364669E, HRLHLHDRMF01), and DIALECT"RM" is refused (GUID-FFB75D4D, HRCDRHCDIR2P; the todo item of DIALECT with another value than MF and ANS85)
+known: CODE-SET IS ALPHA1 | refused | the same
 ---
 CODE-SET [ IS ] alphabet-name-1

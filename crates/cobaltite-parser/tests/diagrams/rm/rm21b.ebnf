@@ -1,0 +1,7 @@
+id: rm21b
+page: 21 PROGRAM-ID special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+PROGRAM-ID

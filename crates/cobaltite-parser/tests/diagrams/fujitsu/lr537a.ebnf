@@ -1,6 +1,6 @@
 id: lr537a
 page: 537 11.7.4.7 The PROPERTY Clause
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1.

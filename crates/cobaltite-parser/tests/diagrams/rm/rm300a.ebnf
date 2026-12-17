@@ -1,0 +1,8 @@
+id: rm300a
+page: 300 DISABLE Statement: WITH KEY Phrase
+versions: 12
+place: procedure
+template: DISABLE INPUT CD1 {}.
+also: data-division | DATA DIVISION. COMMUNICATION SECTION. CD CD1 FOR INPUT.
+---
+[ WITH ] KEY { identifier-1 | literal-1 }

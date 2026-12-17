@@ -1,6 +1,6 @@
 id: lr139b
 page: 139 5.2 File Description Entry, format 2
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE.
 template: DATA DIVISION.

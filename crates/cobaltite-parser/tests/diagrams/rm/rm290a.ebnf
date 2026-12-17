@@ -1,0 +1,7 @@
+id: rm290a
+page: 290 CLOSE Statement: REEL and UNIT Phrases
+versions: 12
+place: procedure
+template: CLOSE FN1 {}.
+---
+{ REEL | UNIT }

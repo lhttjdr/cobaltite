@@ -1,0 +1,7 @@
+id: rm20a
+page: 20 MIN-VALUE special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+MIN-VALUE [ IN | OF ] identifier-1

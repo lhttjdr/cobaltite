@@ -1,6 +1,6 @@
 id: lr25a
 page: 25 1.4.1 Qualification, format 1
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 DN2. 05 DN1 PIC X. 88 CN1 VALUE "A". 05 DN3 PIC X OCCURS 2 INDEXED BY IX1.

@@ -8,16 +8,17 @@
 //! for Windows 1.1 (1996) sends "withAll" to SortedCollection, which sends "addAll"; the sort
 //! method can be written in COBOL, so that is left to the interpreter and compiled programs
 //! ([`Left::Sort`]). "deepCopy" sends "copy" to each element, as collectn.cbl, sequence.cbl and
-//! dynarray.cbl do, of a collection of objects; of one "ofValues" it gives back a "copy". Here
-//! it copies the elements whose "copy" the class library has: CharacterArrays, Bags, ValueSets,
-//! IdentitySets and Filenames. "deepFinalizeWithDepth" sends "finalize" to the elements, then to
+//! dynarray.cbl do, of a collection of objects; of one "ofValues" it gives back a "copy". Of the
+//! class library it copies the elements whose "copy" it has: CharacterArrays, Bags, ValueSets,
+//! IdentitySets and Filenames; of an object written in COBOL it asks its own "copy", or makes
+//! that of Base. "deepFinalizeWithDepth" sends "finalize" to the elements, then to
 //! the collection, as "deepfinalize" of collectn.cbl does, which the interpreter and compiled
 //! programs do as for "removeFirstandFinalize" ([`Left::Finalize`]).
 //!
 //! And the class methods "withAll" of those collections and "withAllandSortMethod" of
 //! SortedCollection ([`with_all`]).
 
-use super::{added_to_set, equality_in, members_for_set, object_of, sequence_in, wrong, Host, Left, Library, Sorted, Template, Text, ARRAY, BAG, IDENTITY_SET, ORDERED, SHAPE_TEXT, SORTED, VALUE_SET};
+use super::{added_to_set, equality_in, members_for_set, object_of, sequence_in, wrong, Ask, Host, Left, Library, Sorted, Takes, Template, Text, ARRAY, BAG, IDENTITY_SET, ORDERED, SHAPE_TEXT, SORTED, VALUE_SET};
 
 /// [MF] The names of the methods which [`whole`] executes or refuses.
 pub const WHOLES: &[&str] = &["asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort", "deepCopy", "deepFinalizeWithDepth", "displayKeysAndData"];
@@ -49,7 +50,7 @@ fn unsorted<E: From<String>>(library: &Library, name: &str) -> Result<(), E> {
 }
 
 /// [MF] An object, for messages.
-fn described<H: Host>(h: &H, object: usize) -> String {
+pub(crate) fn described<H: Host + ?Sized>(h: &H, object: usize) -> String {
     match h.library(object) {
         Some(l) => match (collection(l), l) {
             (Some((_, _, which)), _) => which.to_string(),
@@ -176,45 +177,102 @@ fn sort_message<H: Host>(h: &H, method: &str, argument: &H::Arg) -> Result<Strin
 /// the collection" (clcoll0g); "a new collection of the same species and size as this
 /// collection, containing fresh copies of its elements" (clseqn0a, cldyar0h). That is, as
 /// collectn.cbl, sequence.cbl and dynarray.cbl have it, "copyEmpty", which makes one of the
-/// species of this one with its size, and the copies in the order of the elements; and for a
-/// collection "ofValues" a "copy" (clcoll0d, clbagg04, clvalu05).
+/// species of this one with its size, and the copies in the order of the elements, which "add"
+/// adds, so a ValueSet keeps one of equal copies; and for a collection "ofValues" a "copy"
+/// (clcoll0d, clbagg04, clvalu05). The "copy" of each element written in COBOL with a "copy" of
+/// its own is asked before anything is made (see `asking`).
 fn deep_copy<H: Host>(h: &mut H, library: &Library, elements: &[Option<usize>], which: &str) -> Result<Library, H::Error> {
-    let copies = |h: &mut H| -> Result<Vec<Option<usize>>, H::Error> { elements.iter().map(|e| e.map(|e| copy_of(h, which, e)).transpose()).collect() };
-    let stored = |all: Vec<Option<usize>>| all.into_iter().map(|e| e.expect("an element of a collection which is not an Array")).collect();
-    Ok(match library {
+    match library {
         // "Return OrderedCollection as the species of SortedCollections" (clsrtd0d), but of one
         // "ofValues" dynarray.cbl gives back a "copy", a SortedCollection.
         Library::Ordered { values: Some(_), sorted: Some(_), .. } => {
             return wrong("not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection".into());
         }
-        Library::Set { elements, identity, values: Some(t), .. } => Library::Set { elements: elements.clone(), capacity: None, identity: *identity, values: Some(*t) },
-        Library::Array { values: Some(_), .. } | Library::Ordered { values: Some(_), .. } | Library::Bag { values: Some(_), .. } => library.clone(),
-        Library::Array { values: None, .. } => Library::Array { elements: copies(h)?, values: None },
-        Library::Ordered { values: None, .. } => Library::Ordered { elements: stored(copies(h)?), capacity: elements.len(), values: None, sorted: None },
-        Library::Bag { values: None, .. } => Library::Bag { elements: stored(copies(h)?), values: None },
-        Library::Set { identity, values: None, .. } => Library::Set { elements: stored(copies(h)?), capacity: Some(elements.len()), identity: *identity, values: None },
+        Library::Set { elements, identity, values: Some(t), .. } => return Ok(Library::Set { elements: elements.clone(), capacity: None, identity: *identity, values: Some(*t) }),
+        Library::Array { values: Some(_), .. } | Library::Ordered { values: Some(_), .. } | Library::Bag { values: Some(_), .. } => return Ok(library.clone()),
+        _ => {}
+    }
+    let by = format!("\"deepCopy\" of {which}");
+    let mut asked = Vec::new();
+    for &e in elements.iter().flatten() {
+        if copied(h, which, e)? {
+            match h.ask_object(Ask::new(e, "copy", Vec::new(), Takes::Object, &by))? {
+                Some(made) => asked.push(made),
+                None => {
+                    let what = h.object_for_people(e);
+                    return wrong(format!("not supported: {by}, to which \"copy\" of {what} gives back null, which it adds to the copy (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as a collection holds no null element"));
+                }
+            }
+        }
+    }
+    let mut asked = asked.into_iter();
+    let mut copies = Vec::new();
+    for e in elements {
+        copies.push(match e {
+            Some(e) => Some(copy_of(h, *e, &mut asked)?),
+            None => None,
+        });
+    }
+    let stored = |all: Vec<Option<usize>>| -> Vec<usize> { all.into_iter().map(|e| e.expect("an element of a collection which is not an Array")).collect() };
+    Ok(match library {
+        Library::Array { .. } => Library::Array { elements: copies, values: None },
+        Library::Ordered { .. } => Library::Ordered { elements: stored(copies), capacity: elements.len(), values: None, sorted: None },
+        Library::Bag { .. } => Library::Bag { elements: stored(copies), values: None },
+        Library::Set { identity, .. } => {
+            let mut all = Vec::new();
+            let equal = equality_in(h, "deepCopy", *identity, None);
+            for c in stored(copies) {
+                added_to_set(&mut all, c, &equal)?;
+            }
+            Library::Set { elements: all, capacity: Some(elements.len()), identity: *identity, values: None }
+        }
         _ => unreachable!("a collection"),
     })
+}
+
+/// [MF] Whether "deepCopy" of `which` asks the "copy" of an element: one written in COBOL with
+/// a "copy" of its own. Before any is asked, what it cannot copy: an element which "finalize"
+/// destroyed, has dependents or is one, a class object, one with a delegate, which "copy" of Base
+/// would copy, and an object of the class library whose "copy" it does not have.
+fn copied<H: Host>(h: &H, which: &str, element: usize) -> Result<bool, H::Error> {
+    if h.is_gone(element) {
+        return wrong(format!("\"deepCopy\" of {which} sends \"copy\" to an element which \"finalize\" destroyed"));
+    }
+    let what = described(h, element);
+    if h.has_dependents(element) {
+        let how = "\"deepCopy\" sends it \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1)";
+        return wrong(super::copied_with_dependents("deepCopy", &format!("{which} with {what}"), how));
+    }
+    if h.is_class(element) {
+        return wrong(format!("not supported: \"deepCopy\" of {which} with a class object, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as no page tells what \"copy\" of a class object makes"));
+    }
+    match h.library(element) {
+        None if h.own_method(element, "copy")?.is_some() => Ok(true),
+        None if h.has_delegate(element) => wrong(format!(
+            "not supported: \"deepCopy\" of {which} with an object which has a delegate, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as no page tells whether the copy has it too"
+        )),
+        None => Ok(false),
+        Some(Library::Characters(_, Text::CharacterArray) | Library::Bag { .. } | Library::Filename(_) | Library::Set { .. }) => Ok(false),
+        Some(_) => wrong(format!(
+            "not supported: \"deepCopy\" of {which} with {what}, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as of the class library it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has"
+        )),
+    }
 }
 
 /// [MF] A copy of an element of "deepCopy", which sends it "copy": "Return a copy of this bag"
 /// (clbagg04), "a shallow copy of the receiver" (clvalu05), "Returns a copy of this filename"
 /// (clflnm09), and of a CharacterArray "basicCopy" of Base (chararry.cbl of Personal COBOL 1.1),
-/// which makes "a shallow copy of the receiver" (clbase03), with its characters.
-fn copy_of<H: Host>(h: &mut H, which: &str, element: usize) -> Result<usize, H::Error> {
-    if h.is_gone(element) {
-        return wrong(format!("\"deepCopy\" of {which} sends \"copy\" to an element which \"finalize\" destroyed"));
-    }
-    let copy = match h.library(element) {
-        Some(Library::Characters(bytes, Text::CharacterArray)) => Library::Characters(bytes.clone(), Text::CharacterArray),
-        Some(l @ (Library::Bag { .. } | Library::Filename(_))) => l.clone(),
-        Some(Library::Set { elements, identity, values, .. }) => Library::Set { elements: elements.clone(), capacity: None, identity: *identity, values: *values },
-        _ => {
-            let what = described(h, element);
-            return wrong(format!(
-                "not supported: \"deepCopy\" of {which} with {what}, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has"
-            ));
-        }
+/// which makes "a shallow copy of the receiver" (clbase03), with its characters; of an object
+/// written in COBOL what its own "copy" gave back, the next of `asked`, or else "copy" of Base,
+/// "a shallow copy of the receiver" (clbase0d).
+fn copy_of<H: Host>(h: &mut H, element: usize, asked: &mut impl Iterator<Item = usize>) -> Result<usize, H::Error> {
+    let copy = match h.library(element).cloned() {
+        Some(Library::Characters(bytes, Text::CharacterArray)) => Library::Characters(bytes, Text::CharacterArray),
+        Some(l @ (Library::Bag { .. } | Library::Filename(_))) => l,
+        Some(Library::Set { elements, identity, values, .. }) => Library::Set { elements, capacity: None, identity, values },
+        Some(_) => unreachable!("`copied` refused it"),
+        None if h.own_method(element, "copy")?.is_some() => return Ok(asked.next().expect("its \"copy\" was asked")),
+        None => return h.shallow_copy(element),
     };
     Ok(h.new_library(copy, false))
 }

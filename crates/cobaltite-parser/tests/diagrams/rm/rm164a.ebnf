@@ -1,0 +1,17 @@
+id: rm164a
+page: 164 Screen Description Entry, Format 1: Screen Group
+versions: 12
+place: screen
+name: level-number-1 | 01
+name: color-name-1 | BLUE
+name: color-name-2 | WHITE
+name: screen-description-entry-1 | 05 VALUE "A".
+note: p. 168: the default color names are those of Table 16 (BLACK, BLUE, GREEN, CYAN, RED, MAGENTA, BROWN, WHITE).
+---
+level-number-1 [ screen-name-1 | FILLER ]
+[ BACKGROUND [ IS ] color-name-1 | BACKGROUND-COLOR [ IS ] integer-1 ]
+[ FOREGROUND [ IS ] color-name-2 | FOREGROUND-COLOR [ IS ] integer-2 ]
+[ [ USAGE [ IS ] ] DISPLAY ]
+[ [ SIGN [ IS ] ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ] ]
+[ AUTO | AUTO-SKIP ] [ SECURE ] [ REQUIRED ] [ FULL ] "."
+{ screen-description-entry-1 } ...

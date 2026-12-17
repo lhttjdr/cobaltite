@@ -179,7 +179,7 @@ impl Lowerer<'_> {
         let (mut assigned, mut organization, mut status) = (None, Organization::Fixed, None);
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
         let (mut number, mut keys, mut is_optional, mut is_not_optional, mut delimiter) = (None, Vec::new(), false, false, None);
-        let mut locking = None;
+        let (mut locking, mut is_vsam_sequential) = (None, false);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" => {
@@ -190,7 +190,11 @@ impl Lowerer<'_> {
                 "reserveClause" | "paddingClause" => {}
                 "recordDelimiterClause" if self.rules.has_gnucobol_statuses => delimiter = Some(c),
                 "recordDelimiterClause" => {}
-                "assignClause" => assigned = Some(self.assigned(&c)?),
+                "assignClause" => {
+                    let word = upper(&c).rsplit(' ').next().unwrap_or_default().trim_matches(['\'', '"']).to_string();
+                    is_vsam_sequential = cobaltite_runtime::files::is_vsam_sequential(&word);
+                    assigned = Some(self.assigned(&c)?);
+                }
                 "organizationClause" => match upper(&c).trim_start_matches("ORGANIZATION ").trim_start_matches("IS ") {
                     "SEQUENTIAL" => {}
                     "LINE SEQUENTIAL" => {
@@ -454,9 +458,15 @@ impl Lowerer<'_> {
         let is_for_sort = file.is_sort_file;
         let declaratives = Vec::new();
         let shares_record = self.shares_record(id);
+        // Which options of IBM an environment variable can have for it (pp. 144-145 of SC27-8713-03).
+        let allocated = self.rules.variables_allocate.then_some(match () {
+            _ if keyed.is_some() || is_vsam_sequential => cobaltite_runtime::files::Allocated::Vsam,
+            _ if organization == Organization::Lines => cobaltite_runtime::files::Allocated::LineSequential,
+            _ => cobaltite_runtime::files::Allocated::Qsam,
+        });
         let name = name.clone();
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, allocated, fits, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -523,7 +533,8 @@ impl Lowerer<'_> {
                     },
                 }
             }
-            "name" => text(upper(&name).rsplit('-').next().unwrap_or_default()),
+            // The external name, after label- and S- or AS- (p. 142 of SC27-8713-03).
+            "name" => text(cobaltite_runtime::files::external_name(&upper(&name)).unwrap_or_default()),
             _ => unsupported(clause),
         }
     }

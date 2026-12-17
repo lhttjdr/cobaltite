@@ -1,0 +1,9 @@
+id: rm146b
+page: 146 VALUE Clause, Format 2: Condition-Name Values
+versions: 12
+place: working-storage
+template: 01 DN0 PIC X.
+template: 88 CN0 {}.
+---
+{ VALUE [ IS ] | VALUES [ ARE ] } { literal-1 [ { THROUGH | THRU } literal-2 ] | relational-operator literal-1 } ...
+[ [ WHEN ] [ SET ] [ TO ] FALSE [ IS ] literal-3 ]

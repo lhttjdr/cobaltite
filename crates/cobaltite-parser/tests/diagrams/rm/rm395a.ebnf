@@ -1,0 +1,7 @@
+id: rm395a
+page: 395 REWRITE Statement: FROM Phrase
+versions: 12
+place: procedure
+template: REWRITE R1 {}.
+---
+FROM { identifier-1 | literal-1 }

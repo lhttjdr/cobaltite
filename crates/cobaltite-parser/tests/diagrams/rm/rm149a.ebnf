@@ -1,0 +1,10 @@
+id: rm149a
+page: 149 Constant-Name Rules (Format 3 VALUE Clause): constant-expression
+versions: 12
+place: working-storage
+template: 01 DN4 PIC X. 01 DN5 PIC X. 01 DN6 PIC X. 01 DN7 PIC X.
+template: 78 K0 VALUE {}.
+---
+[ NOT ] { integer-1 | NEXT | { LENGTH | SIZE } [ OF ] { data-name-4 | literal-4 } | START [ OF ] data-name-6 | DATE-COMPILED | "(" constant-expression-2 ")" }
+[ { "+" | "-" | "*" | "/" | "**" | AND | OR | EXCLUSIVE [ OR ] }
+  [ NOT ] { integer-2 | NEXT | { LENGTH | SIZE } [ OF ] { data-name-5 | literal-5 } | START [ OF ] data-name-7 | DATE-COMPILED | "(" constant-expression-3 ")" } ] ...

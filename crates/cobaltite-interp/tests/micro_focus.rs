@@ -2703,3 +2703,23 @@ fn compiled_as_native_code() {
     assert_eq!(at("MF:9.0"), "native\n");
     assert_eq!(at("MF:8.0"), "other\n");
 }
+
+/// Micro Focus: the environment variable with the name of a file holds its path, whatever it is (3.3 of fhname,
+/// File Handling of Server Express 4.0 SP2): the options PATH and DSN of IBM are not read, so `PATH(...)` is a
+/// name in a folder `PATH(` which is not there, and OPEN OUTPUT gives 30.
+#[test]
+fn variables_hold_paths_for_micro_focus() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-variable", std::process::id()));
+    std::env::set_var("MFVARPATH1", &path);
+    std::env::set_var("MFVARPATH2", format!("PATH({})", path.display()));
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO 'MFVARPATH1' FILE STATUS S.\nSELECT G ASSIGN TO 'MFVARPATH2' FILE STATUS S.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD F.\n01 A PIC X(3).\nFD G.\n01 B PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+         PROCEDURE DIVISION.\nOPEN OUTPUT F DISPLAY S WRITE A FROM 'abc' CLOSE F OPEN OUTPUT G DISPLAY S.\n";
+    let mut out = Vec::new();
+    run(&lowered_source(source).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+    let content = std::fs::read(&path).ok();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(String::from_utf8(out).unwrap(), "00\n30\n");
+    assert_eq!(content.as_deref(), Some(&b"abc"[..]));
+}

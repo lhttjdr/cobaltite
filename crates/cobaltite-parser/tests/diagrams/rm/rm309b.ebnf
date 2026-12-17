@@ -1,0 +1,7 @@
+id: rm309b
+page: 309 DISPLAY Statement (Terminal I-O): REVERSE Phrase
+versions: 12
+place: procedure
+template: DISPLAY "A" WITH {}.
+---
+{ REVERSE | REVERSED | REVERSE-VIDEO }
