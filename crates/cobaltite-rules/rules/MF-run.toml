@@ -103,6 +103,8 @@ environment = "micro-focus"
 #   PIC X(n) COMP-5 has the digits of "an integer item with 2, 4, 7, 9, 12, 14, 16 or 18 decimal
 #   digit positions" for 1 to 8 bytes (the USAGE clause, lrpdf4 of Net Express 3.0 to 4.0,
 #   lhpdf40q of 5.0, HRLHLHPDF40Q), so PIC X(4) COMP-5 is shown as PIC 9(9) COMP-5 is, with 10.
+#   These digits are only for DISPLAY: the item holds all that its bytes hold, as a PIC X
+#   COMP-X item gets the statuses 254 and 255 (pracon of Server Express 2.0).
 #   The manual has a positive one, with a + in front: BINARY-LONG, which is S9(9) COMP-5
 #   (HRLHLHPDF40Q), is shown as +0000000004, +0000000103 and so on in the examples of
 #   parametrized sections of Visual COBOL and Enterprise Developer 9.0 (GUID-B798A606, "パラメーター化

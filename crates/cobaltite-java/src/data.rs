@@ -135,11 +135,11 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
     if p.wraps_binaries && matches!(i.usage, Usage::NativeBinary | Usage::CompX) {
         let repr = wrapped(i.usage == Usage::NativeBinary);
         let picture = i.picture.as_ref().filter(|_| !i.blank_when_zero)?;
-        // PIC X(2) COMP-X is a number with 2 bytes, of 4 digits.
+        // PIC X(2) COMP-X is a number with 2 bytes, which holds all they hold; DISPLAY shows 4 digits (Number::digits_shown).
         return match picture.category {
             Category::Numeric => Some(Number { repr, digits: picture.digits, scale: picture.scale, signed: picture.signed, signs: Signs::Ascii }),
             Category::Alphanumeric if (1..=8).contains(&picture.positions) => {
-                Some(Number { repr, digits: Number::digits_of_alphanumeric(picture.positions as usize)?, scale: 0, signed: false, signs: Signs::Ascii })
+                Some(Number { repr, digits: Number::digits_of_bytes(picture.positions as usize), scale: 0, signed: false, signs: Signs::Ascii })
             }
             _ => None,
         };

@@ -1821,3 +1821,15 @@ fn rm() {
     let (out, _) = calls("RM\"ANSI\"");
     assert!(!out.is_empty(), "{out}");
 }
+
+/// PIC X(n) COMP-X and COMP-5 hold all that their bytes hold, as a PIC X COMP-X item gets the
+/// statuses 254 and 255 (pracon of Server Express 2.0); DISPLAY shows them with the digits of the
+/// integer item which the USAGE clause makes them the same as (HRLHLHPDF40Q), and one more.
+#[test]
+fn alphanumeric_binaries_hold_their_bytes() {
+    check(
+        "01 X1 PIC X COMP-X VALUE 250.\n01 X2 PIC X(2) COMP-5 VALUE 65535.\n01 N PIC 9(5).",
+        "MOVE X1 TO N\nDISPLAY N\nADD 5 TO X1\nMOVE X1 TO N\nDISPLAY N\nDISPLAY X2\nSTOP RUN.",
+        "00250\n00255\n65535\n",
+    );
+}
