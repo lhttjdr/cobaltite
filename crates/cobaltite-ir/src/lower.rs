@@ -518,6 +518,7 @@ fn program<'a>(
         return_code: l.return_code.clone(),
         sort_return: l.sort_return.clone(),
         collation: l.order.clone(),
+        report_storage: l.report_storage(),
         rules,
         oracle: l.oracle,
     })
