@@ -1,0 +1,7 @@
+id: lr446b
+page: 446 SET statement, format 8: length of dynamic-length elementary items
+versions: 6.3-6.4
+place: procedure
+template: {}.
+---
+SET LENGTH OF identifier-1 TO { identifier-2 | integer-1 }

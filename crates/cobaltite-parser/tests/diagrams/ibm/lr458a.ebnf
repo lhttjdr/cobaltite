@@ -1,0 +1,9 @@
+id: lr458a
+page: 458 STRING statement
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+STRING { { identifier-1 | literal-1 } ... DELIMITED [ BY ] { identifier-2 | literal-2 | SIZE } } ...
+INTO identifier-3 [ [ WITH ] POINTER identifier-4 ]
+[ [ ON ] OVERFLOW imperative-statement-1 ] [ NOT [ ON ] OVERFLOW imperative-statement-2 ] [ END-STRING ]

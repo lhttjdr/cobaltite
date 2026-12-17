@@ -1,0 +1,16 @@
+id: lr183a
+page: 183 File description entry, format 4: sort/merge
+versions: 6.1-6.4
+image: 6.4 | lr184a
+place: file-section
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+note: clause 1 and clause 2 (which goes on in a frame of its own on p. 184, lr184a) are written in their places
+---
+SD file-name-1
+[ RECORD { [ CONTAINS ] integer-3 [ CHARACTERS ] | [ CONTAINS ] integer-4 TO integer-5 [ CHARACTERS ] | [ IS ] VARYING [ IN ] [ SIZE ] [ [ FROM ] integer-6 ] [ TO integer-7 ] [ CHARACTERS ] [ DEPENDING [ ON ] data-name-1 ] } ]
+[ DATA { RECORD [ IS ] | RECORDS [ ARE ] } { data-name-4 } ... ]
+[ BLOCK [ CONTAINS ] [ integer-1 TO ] integer-2 { CHARACTERS | RECORDS } ]
+[ LABEL { RECORD [ IS ] | RECORDS [ ARE ] } { STANDARD | OMITTED | { data-name-2 } ... } ]
+[ VALUE OF { system-name-1 [ IS ] { data-name-3 | literal-1 } } ... ]
+[ LINAGE [ IS ] { data-name-5 | integer-8 } [ LINES ] [ [ WITH ] FOOTING [ AT ] { data-name-6 | integer-9 } ] [ [ LINES ] [ AT ] TOP { data-name-7 | integer-10 } ] [ [ LINES ] [ AT ] BOTTOM { data-name-8 | integer-11 } ] ]
+[ CODE-SET [ IS ] alphabet-name ] "."

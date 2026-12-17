@@ -1,0 +1,8 @@
+id: lr419a
+page: 419 PERFORM statement, format 4: VARYING
+versions: 6.1-6.4
+place: procedure
+template: {}.
+note: phrases 1 to 3 are written in their places
+---
+PERFORM { procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] [ [ WITH ] TEST { BEFORE | AFTER } ] VARYING { identifier-2 | index-name-1 } FROM { identifier-3 | index-name-2 | literal-1 } BY { identifier-4 | literal-2 } UNTIL condition-1 [ { AFTER { identifier-5 | index-name-3 } FROM { identifier-6 | index-name-4 | literal-3 } BY { identifier-7 | literal-4 } UNTIL condition-2 } ... ] | [ [ WITH ] TEST { BEFORE | AFTER } ] VARYING { identifier-2 | index-name-1 } FROM { identifier-3 | index-name-2 | literal-1 } BY { identifier-4 | literal-2 } UNTIL condition-1 [ imperative-statement-1 ] END-PERFORM }

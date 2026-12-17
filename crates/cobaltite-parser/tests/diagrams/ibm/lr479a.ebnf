@@ -1,0 +1,17 @@
+id: lr479a
+page: 479 XML GENERATE statement
+versions: 6.1 6.3 6.4
+image: 6.4 | lr480a
+place: procedure
+template: {}.
+name: codepage | 1208
+note: codepage "Must be an unsigned integer data item or unsigned integer literal" (p. 482)
+note: when-phrase and generic-suppression-phrase, drawn in a frame of their own on p. 480 (lr480a), are written in their places
+---
+XML GENERATE identifier-1 FROM identifier-2 [ COUNT [ IN ] identifier-3 ]
+[ [ WITH ] ENCODING codepage ] [ [ WITH ] XML-DECLARATION ] [ [ WITH ] ATTRIBUTES ]
+[ NAMESPACE [ IS ] { identifier-4 | literal-4 } [ NAMESPACE-PREFIX [ IS ] { identifier-5 | literal-5 } ] ]
+[ NAME [ OF ] { identifier-6 [ IS ] literal-6 } ... ]
+[ TYPE [ OF ] { identifier-7 [ IS ] { ATTRIBUTE | CONTENT | ELEMENT } } ... ]
+[ SUPPRESS { identifier-8 [ WHEN { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } [ [ OR ] { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } ] ... ] | [ EVERY { NUMERIC [ { ATTRIBUTE | CONTENT | ELEMENT } ] | NONNUMERIC [ { ATTRIBUTE | CONTENT | ELEMENT } ] | { ATTRIBUTE | CONTENT | ELEMENT } } ] WHEN { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } [ [ OR ] { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } ] ... } ... ]
+[ [ ON ] EXCEPTION imperative-statement-1 ] [ NOT [ ON ] EXCEPTION imperative-statement-2 ] [ END-XML ]

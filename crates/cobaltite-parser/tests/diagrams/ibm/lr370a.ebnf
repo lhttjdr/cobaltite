@@ -1,0 +1,19 @@
+id: lr370a
+page: 370 JSON GENERATE statement
+versions: 6.4
+image: 6.4 | lr371a
+place: procedure
+template: {}.
+name: fig-con-1 | ZERO
+name: literal-3 | 1208
+note: literal-3 of the ENCODING phrase "must be an unsigned integer literal" (p. 373); the same name in indicating-phrase-1 is then 1208 too, which is a literal there as well
+also: working-storage | 01 CV1 PIC X. 88 CN1 VALUE "Y". 88 CN2 VALUE "N". 88 CN3 VALUE "M".
+note: the fragments when-phrase, generic-suppression-phrase, converting-phrase (formats 1 and 2) and indicating-phrase-1, drawn in a frame of their own on p. 371 (lr371a), are written in their places
+---
+JSON GENERATE identifier-1 FROM identifier-2 [ COUNT [ IN ] identifier-3 ]
+[ INDICATING ( identifier-9 [ IS ] [ JSON ] NULL [ USING ] { condition-name-2 | literal-3 IN identifier-10 } ) [ ALSO ( identifier-9 [ IS ] [ JSON ] NULL [ USING ] { condition-name-2 | literal-3 IN identifier-10 } ) ] ... ]
+[ ENCODING { identifier-6 | literal-3 | FROM CODEPAGE } ]
+[ NAME [ OF ] { identifier-4 [ IS ] { literal-1 | OMITTED } } ... ]
+[ SUPPRESS { identifier-5 [ WHEN { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } [ [ OR ] { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } ] ... ] | [ EVERY { NUMERIC | NONNUMERIC } ] WHEN { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } [ [ OR ] { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } ] ... } ... ]
+[ CONVERTING ( identifier-7 [ TO ] [ JSON ] { BOOLEAN | BOOL } [ USING ] { condition-name-1 | literal-2 } | identifier-8 [ TO ] [ JSON ] NULL [ USING ] fig-con-1 ) [ ALSO ( identifier-7 [ TO ] [ JSON ] { BOOLEAN | BOOL } [ USING ] { condition-name-1 | literal-2 } | identifier-8 [ TO ] [ JSON ] NULL [ USING ] fig-con-1 ) ] ... ]
+[ [ ON ] EXCEPTION imperative-statement-1 ] [ NOT [ ON ] EXCEPTION imperative-statement-2 ] [ END-JSON ]

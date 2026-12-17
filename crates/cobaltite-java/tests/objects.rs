@@ -149,6 +149,21 @@ fn remove_and_finalize() {
     check("oo-finalize", fixture("oo-finalize-mf"));
 }
 
+/// The methods of Array, OrderedCollection and SortedCollection which make a new collection of their
+/// species (clseqn04 to clseqn09, clseqn0l, clseqn0x, cldyar0c to cldyar0g, cldyar0q, clordc0c,
+/// clcoll0e, clcoll0f), and "replaceSubCollection" (clseqn0z).
+#[test]
+fn copies_of_sequenced_collections() {
+    check("oo-copies", fixture("oo-copies-mf"));
+}
+
+/// The methods of Collection which the collections inherit (clcoll02 to clcoll0y, clcoll12),
+/// "copy" of a Bag (clbagg04), "atNoGC" (cldyar05) and "grow" of an Array (clseqn0j).
+#[test]
+fn conversions_of_collections() {
+    check("oo-conversions", fixture("oo-conversions-mf"));
+}
+
 /// A method of the class library which gives back a number to an item of OBJECT-STORAGE of an
 /// object or of its class object, alone or in a group, or of WORKING-STORAGE or LOCAL-STORAGE of
 /// a method: the object or class object which has the item has the area which the class library
@@ -275,6 +290,29 @@ fn threaded_callback_refused() {
     assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
 }
 
+/// RecursiveSet, "a private class which is used by the class library to prevent recursive display
+/// of collections" (clrcrs00).
+#[test]
+fn recursive_set_refused() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOP.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           RecursiveSet IS CLASS \"recurset\".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 O OBJECT REFERENCE.
+       01 R PIC 99 COMP-5.
+       PROCEDURE DIVISION.
+           INVOKE RecursiveSet \"includes\" USING O RETURNING R
+           STOP RUN.
+";
+    let errors = refused(source);
+    let why = "not supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00)";
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+}
+
 /// Methods of the intrinsic classes with INVOKE ... AS (clintr00, clcmp500, clcmpx00, clpicx00,
 /// clpi3200, clpixt00), and where the pages are silent the class-library source of Personal COBOL
 /// for Windows 1.1 (intrnsic.cbl, comp5.cbl, compx.cbl, picx.cbl).
@@ -365,6 +403,42 @@ fn hexadecimal_contents() {
     ];
     for (n, g) in groups.into_iter().enumerate() {
         check(&format!("oo-hexadecimal-{n}"), g);
+    }
+}
+
+/// What the pages of CharacterArray do not tell, as chararry.cbl of Personal COBOL for Windows 1.1
+/// does it: the comparisons (clchar0e, clchar0z, clchar0t, clchar0l, clchar11, clchar17), "hash"
+/// (clchar0x), "description" (clchar0j), "isCompatible" (clchar0y), "withSpaceTerminator"
+/// (clchar1j), "ofValues" (clchar16), "growTo" (clchar0u), "asPicX", "asCOMP5Object" and "concat"
+/// with cobolpicx (clchar08, clchar03, clchar0f), ByteArray where picx.cbl agrees (clbyar00), and
+/// "setPath" of Filename with a CharacterArray (clflnm0w); and what is refused, as in the
+/// interpreter.
+#[test]
+fn character_array_by_its_source() {
+    check("oo-chararray-source", fixture("oo-chararray-source-mf"));
+    let groups = [
+        hexadecimal("CharacterArray", "abcdefgh", "INVOKE S \"hash\" RETURNING H"),
+        hexadecimal("ByteArray", "ab", "INVOKE S \"description\" RETURNING T"),
+        hexadecimal("ByteArray", "ab", "MOVE 3 TO N\nMOVE \"AB\" TO X\nINVOKE ByteArray \"withLengthValue\" USING N X RETURNING T\nINVOKE S \"equalsIgnoreCase\" USING T RETURNING R"),
+        hexadecimal("ByteArray", "a b", "INVOKE ByteArray \"withSpaceTerminator\" USING X RETURNING T"),
+        hexadecimal("ByteArray", "ab", "INVOKE ByteArray \"ofValues\" USING T N RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE S \"getAddress\" RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE S \"asHiragana\" RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE CharacterArray \"getDBCSClass\" RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE S \"AsUnicode\" RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE S \"ToOEM\" RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE CharacterArray \"fromResource\" USING T H RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE CharacterArray \"initializeClassExtension\" RETURNING R"),
+        hexadecimal("CharacterArray", "4x", "INVOKE S \"asCOMP5Object\" RETURNING T"),
+        hexadecimal(
+            "ByteArray",
+            "ab",
+            "MOVE ALL X\"0A\" TO X\nMOVE \"ab\" TO X(2:2)\nMOVE \"c\" TO X(5:1)\nMOVE 6 TO N\nINVOKE ByteArray \"withLengthValue\" USING N X RETURNING S\n\
+             INVOKE S \"asSeparateLines\" RETURNING T\nMOVE 2 TO N\nINVOKE T \"at\" USING N RETURNING S\nINVOKE S \"display\"",
+        ),
+    ];
+    for (n, g) in groups.into_iter().enumerate() {
+        check(&format!("oo-chararray-refused-{n}"), g);
     }
 }
 

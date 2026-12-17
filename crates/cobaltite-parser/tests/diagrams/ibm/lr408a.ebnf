@@ -1,0 +1,12 @@
+id: lr408a
+page: 408 OPEN statement, format 1: sequential files
+versions: 6.1-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1".
+select: SELECT FN2 ASSIGN TO "F2".
+select: SELECT FN3 ASSIGN TO "F3".
+select: SELECT FN4 ASSIGN TO "F4".
+note: footnote 1, "The REVERSED and WITH NO REWIND phrases are not valid for VSAM files", is about the files, not the syntax
+---
+OPEN { INPUT { file-name-1 [ REVERSED | [ WITH ] NO REWIND ] } ... | OUTPUT { file-name-2 [ [ WITH ] NO REWIND ] } ... | I-O { file-name-3 } ... | EXTEND { file-name-4 } ... } ...

@@ -1,0 +1,7 @@
+id: lr327a
+page: 327 CLOSE statement, format 1: sequential files
+versions: 6.1-6.4
+place: procedure
+template: {}.
+---
+CLOSE { file-name-1 [ { REEL | UNIT } [ [ FOR ] REMOVAL | WITH NO REWIND ] | [ WITH ] { NO REWIND | LOCK } ] } ...

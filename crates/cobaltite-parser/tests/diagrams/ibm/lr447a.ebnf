@@ -1,0 +1,16 @@
+id: lr447a
+page: 447 SORT statement, format 1
+versions: 6.1-6.4
+place: procedure
+template: {}.
+name: file-name-1 | SF1
+select: SELECT SF1 ASSIGN TO "S1".
+select: SELECT FN2 ASSIGN TO "F2".
+select: SELECT FN3 ASSIGN TO "F3".
+also: file-section | SD SF1. 01 SR1. 05 DN1 PIC X. FD FN2. 01 R2 PIC X. FD FN3. 01 R3 PIC X.
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+---
+SORT file-name-1 { [ ON ] { ASCENDING | DESCENDING } [ KEY ] { data-name-1 } ... } ...
+[ [ WITH ] DUPLICATES [ IN ] [ ORDER ] ] [ [ COLLATING ] SEQUENCE [ IS ] alphabet-name-1 ]
+{ USING { file-name-2 } ... | INPUT PROCEDURE [ IS ] procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] }
+{ GIVING { file-name-3 } ... | OUTPUT PROCEDURE [ IS ] procedure-name-3 [ { THROUGH | THRU } procedure-name-4 ] }

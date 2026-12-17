@@ -747,13 +747,11 @@ fn micro_focus_character_array() {
     );
     let new = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\n";
     let refused = [
-        (format!("MOVE \"apple\" TO X\n{new}INVOKE CharacterArray \"withValue\" USING Z RETURNING T\nINVOKE S \"equal\" USING T RETURNING R"),
-         "not supported: \"equal\" of CharacterArrays of 6 and 5 characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal"),
         (format!("{new}INVOKE S \"getValue\" RETURNING H"), "\"getValue\" puts 6 characters into H, which has 3, so it would write over what is after it"),
         ("INVOKE CharacterArray \"withValue\" USING X RETURNING S".to_string(), "the method \"withValue\" takes a string which ends with a null, but X has none"),
         ("INVOKE CharacterArray \"withLengthValue\" USING W X RETURNING S".to_string(), "the method \"withLengthValue\" takes a size in PIC S9(9) COMP-5, but W is not described so"),
         ("INVOKE CharacterArray \"new\" USING W RETURNING S".to_string(), "the method \"new\" takes a size in PIC S9(9) COMP-5, but W is not described so"),
-        (format!("{new}INVOKE S \"hash\" RETURNING L"), "not supported: the method \"hash\" of a CharacterArray of the class library"),
+        (format!("{new}INVOKE S \"hash\" RETURNING L"), "not supported: \"hash\" of a CharacterArray whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then"),
         (format!("{new}INVOKE S \"setValue\" USING H"), "not supported: \"setValue\" reads 6 characters from H, which has 3: what is after it is not read"),
         ("MOVE 11 TO I\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S".to_string(),
          "not supported: \"withLengthValue\" with 11 bytes of X, which has 10: what is after it is not read"),
@@ -935,8 +933,8 @@ fn micro_focus_byte_array_and_strings() {
                       INVOKE ByteArray \"withSpaceOrNullTerminator\" USING Z RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"";
     assert_eq!(mf_characters(statements), "+0000000006\napple|\n");
     assert_eq!(
-        mf_characters("INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE S \"lessThan\" USING S RETURNING R"),
-        "not supported: the method \"lessThan\" of a CharacterArray of the class library"
+        mf_characters("INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE S \"lessThan\" USING S RETURNING R\nDISPLAY R"),
+        "000\n"
     );
 }
 
@@ -992,7 +990,7 @@ fn micro_focus_filename() {
     );
     assert_eq!(
         mf_characters("MOVE 20 TO L\nINVOKE Filename \"withLengthValue\" USING L FP RETURNING U\nINVOKE U \"basename\" RETURNING T"),
-        "not supported: \"basename\" of Filename, as the class library reference does not tell the class of the object which it gives back or takes (clflnm05, clflnm0e, clflnm0r, clflnm0f, clflnm0s, clflnm0u, clflnm0w): \"setPathZ\", \"setBasenameZ\" and \"setExtensionZ\" with \"getValue\" are executed"
+        "not supported: \"basename\" of Filename, as the class library reference does not tell the class of the object which it gives back (clflnm05, clflnm0e, clflnm0r, clflnm0f), a CharacterArray or a Filename, of which a path is one too, and there is no source of Filename: \"getValue\" is executed"
     );
 }
 
@@ -1288,12 +1286,11 @@ fn micro_focus_intrinsic_instances() {
         run(characters),
         "-0000000001\n+0000000001\n001\n0000000003\n0000000005\n0000000000\n+0000000008\nbananana.\nbananana\nBANANA.\n+0000000002\nab.\nlow\n+0000000001\nbaNana.\n+0000000003\ncde.\n"
     );
-    // What neither the pages nor the source tell.
+    // "description" of cobolpicx: that of a CharacterArray of its characters (clpicx0e, picx.cbl),
+    // which are between quotation marks (chararry.cbl).
     let picx = "INVOKE cobolpicx \"withLengthValue\" USING N6 P RETURNING O\n";
-    assert_eq!(
-        run(&format!("{picx}INVOKE O \"description\" RETURNING A")),
-        "not supported: \"description\" of cobolpicx, which is the \"description\" of a CharacterArray of its characters (clpicx0e, picx.cbl), whose value no page tells"
-    );
+    assert_eq!(run(&format!("{picx}INVOKE O \"description\" RETURNING A\nINVOKE A \"display\"\nDISPLAY \".\"")), "\"banana\".\n");
+    // What neither the pages nor the source tell.
     assert_eq!(
         run("INVOKE COBOLComp5 \"new\" RETURNING O\nINVOKE O \"asHEX\" RETURNING A"),
         "not supported: the method \"asHEX\" of an instance of COBOLComp5 of the class library"
@@ -1836,8 +1833,6 @@ fn micro_focus_sequenced_collections() {
     for (statements, expected) in refusals {
         assert_eq!(mf_sequences(&format!("{}{statements}", values_of("D", "OrderedCollection", &[5, 7]))), expected, "{statements}");
     }
-    let sorted = format!("{}INVOKE D \"atAllPut\" USING E", values_of("D", "SortedCollection", &[3]));
-    assert_eq!(mf_sequences(&sorted), "not supported: the method \"atAllPut\" of a SortedCollection of the class library");
     let array = "MOVE 1 TO F\nINVOKE Array \"ofReferences\" USING F RETURNING D\nINVOKE D \"isat\" USING S F RETURNING R";
     assert_eq!(mf_sequences(array), "not supported: the method \"isat\" of an Array of the class library");
 }
@@ -1886,6 +1881,214 @@ fn micro_focus_remove_and_finalize() {
     }
 }
 
+/// [MF] Statements which make `var` an Array "ofValues" of COBOLComp5 with these elements.
+fn array_of(var: &str, keys: &[i32]) -> String {
+    let puts: String = keys.iter().enumerate().map(|(i, k)| format!("MOVE {} TO K\nMOVE {k} TO E\nINVOKE {var} \"atPut\" USING K E\n", i + 1)).collect();
+    format!("MOVE {} TO F\nINVOKE Array \"ofValues\" USING COBOLComp5 F RETURNING {var}\n{puts}", keys.len())
+}
+
+/// What `shown` displays of these elements.
+fn displayed(keys: &[i32]) -> String {
+    keys.iter().map(|k| format!("{k:+011}\n")).collect()
+}
+
+#[test]
+fn micro_focus_copies_of_sequenced_collections() {
+    let raises = ", so it raises an exception, which ends the run as no exception handler is registered";
+    // "Returns a new Sequenced collection which is a subset of this SequencedCollection determined
+    // by the indices fromIndex and toIndex" (clseqn05, cldyar0c); "with the elements between
+    // fromIndex and toIndex replaced by the contents of a collection" (clseqn06, cldyar0d);
+    // "Replaces all the occurrences of aCollection ... with aCollection2" (clseqn07, cldyar0e);
+    // "with the additional element anElement" (clseqn08, cldyar0f); "without the elements that
+    // are equal to anElement" (clseqn09, cldyar0g); "in reverse order" (clseqn0x, cldyar0q);
+    // "with the elements of aCollection inserted after the index position anIndex" (clseqn0l,
+    // clordc0c); "the elements of this collection concatenated with the elements of aCollection"
+    // (clseqn04).
+    let ordered = values_of("D", "OrderedCollection", &[5, 7, 5, 9, 5]);
+    let cases = [
+        ("MOVE 2 TO F\nMOVE 4 TO G\nINVOKE D \"copyFromTo\" USING F G RETURNING S".to_string(), vec![7, 5, 9]),
+        (format!("{}MOVE 2 TO F\nMOVE 3 TO G\nINVOKE D \"copyReplace\" USING F G B RETURNING S", values_of("B", "OrderedCollection", &[1, 2])), vec![5, 1, 2, 9, 5]),
+        (format!("{}{}INVOKE D \"copyReplaceAll\" USING B T RETURNING S", values_of("B", "OrderedCollection", &[5, 9]), array_of("T", &[8])), vec![5, 7, 8, 5]),
+        ("MOVE 4 TO E\nINVOKE D \"copyWith\" USING E RETURNING S".to_string(), vec![5, 7, 5, 9, 5, 4]),
+        ("MOVE 5 TO E\nINVOKE D \"copyWithOut\" USING E RETURNING S".to_string(), vec![7, 9]),
+        ("INVOKE D \"reverse\" RETURNING S".to_string(), vec![5, 9, 5, 7, 5]),
+        (format!("{}MOVE 1 TO F\nINVOKE D \"insertAllAfter\" USING F B RETURNING S", array_of("B", &[1, 2])), vec![5, 1, 2, 7, 5, 9, 5]),
+        (format!("{}INVOKE D \"concat\" USING B RETURNING S", values_of("B", "OrderedCollection", &[1])), vec![5, 7, 5, 9, 5, 1]),
+        // "Replace the contents of this collection between the indices toIndex and fromIndex with
+        // the contents of aCollection starting at fromSource" (clseqn0z).
+        (format!("{}MOVE 1 TO F\nMOVE 2 TO G\nMOVE 2 TO K\nINVOKE D \"replaceSubCollection\" USING F G B K\nSET S TO D", array_of("B", &[1, 2, 3])), vec![2, 3, 5, 9, 5]),
+    ];
+    for (statements, keys) in cases {
+        let all = format!("{ordered}{statements}\n{}", shown("S"));
+        assert_eq!(mf_sequences(&all), displayed(&keys), "{statements}");
+    }
+    // The new collection is an OrderedCollection: "add" puts an element at its end; of the same
+    // capacity as the size of this one, "Returns a new collection of the same species and size"
+    // (clcoll0e); "However create it with a different size" (clcoll0f).
+    let grown = format!("{ordered}INVOKE D \"reverse\" RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}", shown("S"));
+    assert_eq!(mf_sequences(&grown), displayed(&[5, 9, 5, 7, 5, 1]));
+    let empty = format!("{ordered}INVOKE D \"copyEmpty\" RETURNING S\nINVOKE S \"capacity\" RETURNING K\nDISPLAY K\nINVOKE S \"size\" RETURNING K\nDISPLAY K\nMOVE 3 TO F\nINVOKE D \"copyEmptyWithSize\" USING F RETURNING S\nINVOKE S \"capacity\" RETURNING K\nDISPLAY K");
+    assert_eq!(mf_sequences(&empty), displayed(&[5, 0, 3]));
+    // Of an Array, an Array, whose occurrences are looked for after the last one (sequence.cbl of
+    // Personal COBOL 1.1).
+    let array = array_of("D", &[5, 5, 5, 7]);
+    let cases = [
+        (format!("{}{}INVOKE D \"copyReplaceAll\" USING B T RETURNING S", array_of("B", &[5, 5]), array_of("T", &[1])), vec![1, 5, 7]),
+        ("MOVE 3 TO E\nINVOKE D \"copyWith\" USING E RETURNING S".to_string(), vec![5, 5, 5, 7, 3]),
+        ("INVOKE D \"reverse\" RETURNING S".to_string(), vec![7, 5, 5, 5]),
+        ("MOVE 2 TO F\nINVOKE D \"copyEmptyWithSize\" USING F RETURNING S\nMOVE 1 TO F\nMOVE 2 TO G\nMOVE 3 TO K\nINVOKE S \"replaceSubCollection\" USING F G D K".to_string(), vec![5, 7]),
+        // That of the species of aCollection, to which it sends "insertAllAfter" (sequence.cbl).
+        (format!("{}INVOKE D \"concat\" USING B RETURNING S\nMOVE 2 TO E\nINVOKE S \"add\" USING E", values_of("B", "OrderedCollection", &[1])), vec![5, 5, 5, 7, 1, 2]),
+    ];
+    for (statements, keys) in cases {
+        let all = format!("{array}{statements}\n{}", shown("S"));
+        assert_eq!(mf_sequences(&all), displayed(&keys), "{statements}");
+    }
+    // Of a SortedCollection, an OrderedCollection: "Return OrderedCollection as the species of
+    // SortedCollections" (clsrtd0d).
+    let sorted = format!("{}MOVE 1 TO F\nMOVE 2 TO G\nINVOKE D \"copyFromTo\" USING F G RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}", values_of("D", "SortedCollection", &[9, 5, 7]), shown("S"));
+    assert_eq!(mf_sequences(&sorted), displayed(&[5, 7, 1]));
+    let refusals = [
+        (
+            format!("{}INVOKE D \"copyWith\" USING E RETURNING S", values_of("D", "SortedCollection", &[5])),
+            "not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it".to_string(),
+        ),
+        (
+            format!("{}{}MOVE 1 TO F\nINVOKE D \"replaceSubCollection\" USING F F B F", values_of("D", "SortedCollection", &[5]), array_of("B", &[1])),
+            format!("SortedCollections should not implement \"atPut\", which \"replaceSubCollection\" sends{raises}"),
+        ),
+        (
+            format!("{}{}INVOKE D \"concat\" USING B RETURNING S", array_of("D", &[5]), values_of("B", "SortedCollection", &[1])),
+            format!("SortedCollections should not implement \"insertAllAfter\", which \"concat\" sends to the collection which it is given{raises}"),
+        ),
+        (
+            format!("{}MOVE 1 TO F\nMOVE 3 TO G\nMOVE 3 TO K\nINVOKE D \"replaceSubCollection\" USING F G D K", array_of("D", &[5, 7, 9, 4])),
+            format!("Size of the replacement collection does not match size indicated by indices, for \"replaceSubCollection\" of 3 elements from 3 of D, which has 4{raises}"),
+        ),
+        (
+            format!("{}{}INVOKE D \"copyReplaceAll\" USING B B RETURNING S", values_of("D", "OrderedCollection", &[5, 5, 5]), values_of("B", "OrderedCollection", &[5, 5])),
+            "not supported: \"copyReplaceAll\" of an OrderedCollection in which occurrences of B overlap, as its page does not tell which it replaces (cldyar0e)".to_string(),
+        ),
+        (
+            format!("{}INVOKE OrderedCollection \"ofValues\" USING COBOLComp5 N RETURNING B\nINVOKE D \"copyReplaceAll\" USING B B RETURNING S", values_of("D", "OrderedCollection", &[5])),
+            "not supported: \"copyReplaceAll\" of an OrderedCollection with B, which is empty, as its page does not tell what it replaces then".to_string(),
+        ),
+        (
+            format!("{}MOVE 3 TO F\nINVOKE D \"insertAllAfter\" USING F D RETURNING S", values_of("D", "OrderedCollection", &[5])),
+            "not supported: \"insertAllAfter\" after F, which is 3, out of the bounds of the OrderedCollection, as its page does not tell what it does then".to_string(),
+        ),
+        (
+            format!("{}INVOKE Bag \"ofValues\" USING COBOLComp5 N RETURNING B\nINVOKE D \"concat\" USING B RETURNING S", values_of("D", "OrderedCollection", &[5])),
+            "not supported: \"concat\" of an OrderedCollection with B, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come".to_string(),
+        ),
+        (
+            "MOVE 2 TO F\nINVOKE Array \"ofValues\" USING COBOLComp5 F RETURNING D\nINVOKE D \"reverse\" RETURNING S".to_string(),
+            "not supported: \"reverse\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds".to_string(),
+        ),
+    ];
+    for (statements, expected) in refusals {
+        assert_eq!(mf_sequences(&statements), expected, "{statements}");
+    }
+}
+
+/// [MF] `mf_sequences` with U in PIC 9(9) COMP-5, Y in PIC 9 COMP-5, W in PIC X(5), L of 5 and
+/// cobolpicx.
+fn mf_collections(statements: &str) -> String {
+    let client = format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    CharacterArray IS CLASS \"chararry\"\n    Array IS CLASS \"array\"\n    \
+         OrderedCollection IS CLASS \"ordrdcll\"\n    SortedCollection IS CLASS \"srtdclln\"\n    Bag IS CLASS \"bag\"\n    ValueSet IS CLASS \"valueset\"\n    \
+         COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n\
+         01 E PIC S9(9) COMP-5.\n01 F PIC S9(9) COMP-5.\n01 G PIC S9(9) COMP-5.\n01 N PIC S9(9) COMP-5 VALUE 4.\n01 K PIC S9(9) COMP-5.\n\
+         01 U PIC 9(9) COMP-5.\n01 Y PIC 9 COMP-5.\n01 R PIC 99 COMP-5.\n01 W PIC X(5).\n01 L PIC S9(9) COMP-5 VALUE 5.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+    );
+    outcome_in(&[&client], Dialect::MicroFocus)
+}
+
+#[test]
+fn micro_focus_conversions_of_collections() {
+    let raises = ", so it raises an exception, which ends the run as no exception handler is registered";
+    let ordered = values_of("D", "OrderedCollection", &[5, 7, 5, 9]);
+    // "Returns an instance of Bag", "of ValueSet with the same elements as this collection"
+    // (clcoll04, clcoll08); "Returns a copy of this collection stored as anArray" (clcoll03);
+    // "Returns an instance of OrderedCollection with the same elements" (clcoll12); "Returns the
+    // first Index of lnkElement" (clcoll0q); "Return the total number of elements capable of being
+    // stored" (clcoll09), of an Array and a Bag their size (collectn.cbl of Personal COBOL 1.1);
+    // "Return a copy of this bag" (clbagg04).
+    let cases = [
+        ("INVOKE D \"asBag\" RETURNING B\nMOVE 5 TO E\nINVOKE B \"occurrencesOf\" USING E RETURNING K\nDISPLAY K\nINVOKE B \"capacity\" RETURNING K\nDISPLAY K\nINVOKE B \"copy\" RETURNING S\nINVOKE S \"size\" RETURNING K\nDISPLAY K".to_string(), "+0000000002\n+0000000004\n+0000000004\n".to_string()),
+        ("INVOKE D \"asValueSet\" RETURNING B\nINVOKE B \"size\" RETURNING K\nDISPLAY K\nINVOKE B \"isIndexed\" RETURNING Y\nDISPLAY Y".to_string(), "+0000000003\n01\n".to_string()),
+        (format!("INVOKE D \"asArray\" RETURNING S\nINVOKE S \"capacity\" RETURNING K\nDISPLAY K\n{}", shown("S")), "+0000000004\n".to_string() + &displayed(&[5, 7, 5, 9])),
+        (format!("INVOKE D \"asArray\" RETURNING T\nINVOKE T \"asOrderedCollection\" RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}", shown("S")), displayed(&[5, 7, 5, 9, 1])),
+        ("MOVE 9 TO E\nINVOKE D \"indexOf\" USING E RETURNING U\nDISPLAY U\nMOVE 8 TO E\nINVOKE D \"indexOf\" USING E RETURNING U\nDISPLAY U".to_string(), "0000000004\n0000000000\n".to_string()),
+        // "Return true (1) if this object is an indexed instance" (clcoll0t), "if this collection
+        // and aCollection are compatible" (clcoll0r): of the same template (collectn.cbl).
+        ("INVOKE D \"isIndexed\" RETURNING Y\nDISPLAY Y\nINVOKE Bag \"ofValues\" USING COBOLComp5 N RETURNING B\nINVOKE D \"isCompatible\" USING B RETURNING R\nDISPLAY R\nINVOKE Bag \"ofReferences\" USING N RETURNING B\nINVOKE D \"isCompatible\" USING B RETURNING R\nDISPLAY R".to_string(), "01\n001\n000\n".to_string()),
+        // "If aCollection is compatible with this collection then add all the elements"
+        // (clcoll02), "remove all the elements" (clcoll0y); "Append the contents" (cldyar02).
+        (format!("{}{}INVOKE D \"addAll\" USING T\nINVOKE D \"removeAll\" USING B\n{}", array_of("T", &[5, 1]), array_of("B", &[5, 5, 5]), shown("D")), displayed(&[7, 9, 1])),
+        (format!("{}INVOKE D \"asBag\" RETURNING B\nINVOKE B \"addAll\" USING T\nINVOKE B \"removeAll\" USING D\nINVOKE B \"size\" RETURNING K\nDISPLAY K\nINVOKE D \"asValueSet\" RETURNING S\nINVOKE S \"addAll\" USING T\nINVOKE S \"size\" RETURNING K\nDISPLAY K", array_of("T", &[5, 1])), "+0000000002\n+0000000004\n".to_string()),
+        ("MOVE 2 TO F\nINVOKE D \"atNoGC\" USING F RETURNING E\nDISPLAY E".to_string(), "+0000000007\n".to_string()),
+    ];
+    for (statements, expected) in cases {
+        assert_eq!(mf_collections(&format!("{ordered}{statements}")), expected, "{statements}");
+    }
+    // Of a SortedCollection, the same.
+    let sorted = format!("{}INVOKE D \"asArray\" RETURNING S\n{}", values_of("D", "SortedCollection", &[9, 5, 7]), shown("S"));
+    assert_eq!(mf_collections(&sorted), displayed(&[5, 7, 9]));
+    // "Cause this Sequenced collection to become larger" (clseqn0j): to twice ten more than its
+    // size (sequence.cbl of Personal COBOL 1.1).
+    let grown = format!("{}INVOKE D \"grow\"\nINVOKE D \"capacity\" RETURNING K\nDISPLAY K\nMOVE 26 TO K\nINVOKE D \"atPut\" USING K E\nINVOKE D \"at\" USING K RETURNING E\nDISPLAY E", array_of("D", &[5, 7, 3]));
+    assert_eq!(mf_collections(&grown), "+0000000026\n+0000000003\n");
+    // "Display the contents of this collection on the screen" (clcoll0i), as collectn.cbl does;
+    // "Convert this collection of CharacterArrays to a single CharacterArray separated by
+    // lnkString" (clcoll06), "by the linefeed character" (clcoll0z).
+    let words = "INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nMOVE \"alpha\" TO W\nINVOKE CharacterArray \"withLengthValue\" USING L W RETURNING C\nINVOKE D \"add\" USING C\nMOVE \"beta\" TO W\nINVOKE CharacterArray \"withLengthValue\" USING L W RETURNING C\nINVOKE D \"add\" USING C\nMOVE 1 TO F\nMOVE \"-\" TO W\nINVOKE CharacterArray \"withLengthValue\" USING F W RETURNING T\n";
+    assert_eq!(mf_collections(&format!("{words}INVOKE D \"display\"\nDISPLAY \"|\"")), "(alpha beta  )|\n");
+    assert_eq!(mf_collections(&format!("{words}INVOKE D \"AsSeparatedString\" USING T RETURNING S\nINVOKE S \"display\"\nINVOKE D \"As0ASeparatedString\" RETURNING S\nINVOKE S \"display\"")), "alpha-beta alpha\nbeta ");
+    let picx = "MOVE 1 TO F\nINVOKE cobolpicx \"newClass\" USING L RETURNING C\nINVOKE OrderedCollection \"ofValues\" USING C N RETURNING D\nMOVE \"pear\" TO W\nINVOKE D \"add\" USING W\nINVOKE D \"containsCharacters\" RETURNING R\nDISPLAY R\nINVOKE D \"display\"";
+    assert_eq!(mf_collections(picx), "001\n(pear  )");
+    let refusals = [
+        (format!("{ordered}INVOKE D \"asIdentitySet\" RETURNING S"), "not supported: \"asIdentitySet\" of an OrderedCollection \"ofValues\", as an IdentitySet of intrinsic data has no object references to compare, and the class library reference does not tell how it compares them".to_string()),
+        (format!("{ordered}INVOKE D \"asBag\" RETURNING B\nINVOKE B \"asArray\" RETURNING S"), "not supported: \"asArray\" of a Bag, which \"stores non-ordered elements\" (clbagg00, clvalu00), as no page tells in which order it gives them".to_string()),
+        (format!("{ordered}INVOKE D \"asBag\" RETURNING B\nINVOKE D \"addAll\" USING B"), "not supported: \"addAll\" of an OrderedCollection with B, which is not an Array, OrderedCollection or SortedCollection, as no page tells in which order it gives its elements".to_string()),
+        (format!("{ordered}INVOKE D \"asArray\" RETURNING S\nINVOKE S \"addAll\" USING D"), format!("elements cannot be added to an Array with \"add\", which \"addAll\" sends{raises}")),
+        (format!("{ordered}INVOKE D \"asArray\" RETURNING S\nINVOKE S \"removeAll\" USING D"), format!("elements cannot be removed from Sequenced collections, with \"remove\", which \"removeAll\" sends{raises}")),
+        (format!("{ordered}INVOKE D \"asArray\" RETURNING S\nINVOKE S \"remove\" USING E"), format!("elements cannot be removed from Sequenced collections, with \"remove\"{raises}")),
+        (format!("{ordered}{}INVOKE D \"removeAll\" USING T", array_of("T", &[8])), format!("the OrderedCollection does not have an element of T for \"remove\", which \"removeAll\" sends{raises}")),
+        (format!("{ordered}INVOKE D \"containsCharacters\" RETURNING R"), "not supported: \"containsCharacters\" of an OrderedCollection \"ofValues\" of COBOLComp5, which collectn.cbl of Personal COBOL 1.1 asks the template, and no page tells what COBOLComp5 gives back".to_string()),
+        (format!("{ordered}INVOKE D \"asBag\" RETURNING B\nINVOKE B \"indexOf\" USING E RETURNING U"), "not supported: \"indexOf\" of a Bag, which has no index positions, and does not understand \"firstIndexOf\", which collectn.cbl of Personal COBOL 1.1 sends".to_string()),
+        (format!("{ordered}INVOKE D \"display\""), "not supported: \"display\" of an OrderedCollection with an element which is not a CharacterArray, a ByteArray or cobolpicx data, which display themselves (clchar0k, clbyar0j, clpicx0f)".to_string()),
+        (format!("{ordered}INVOKE D \"As0ASeparatedString\" RETURNING S"), "not supported: \"As0ASeparatedString\" of an OrderedCollection with an element which is not a CharacterArray: \"Each element must be an instance of CharacterArray\" (clcoll0z)".to_string()),
+    ];
+    for (statements, expected) in refusals {
+        assert_eq!(mf_collections(&statements), expected, "{statements}");
+    }
+}
+
+/// [MF] "atAllPut", "replaceAll" and "finalize" of a SortedCollection (clsrtd04, clsrtd09,
+/// clsrtd07), and RecursiveSet, "a private class" (clrcrs00). The own "add" and "remove" of
+/// Collection, which "Raise an exception as this should be implemented by a subclass" (clcoll01,
+/// clcoll0x), no collection here gets: each has its own.
+#[test]
+fn micro_focus_sorted_and_private_collections() {
+    let sorted = values_of("D", "SortedCollection", &[9, 5, 7]);
+    let all = format!("{sorted}MOVE 4 TO E\nINVOKE D \"atAllPut\" USING E\n{}INVOKE D \"finalize\" RETURNING S\nINVOKE D \"size\" RETURNING K", shown("D"));
+    assert_eq!(mf_collections(&all), format!("{}a method is invoked on D, which refers to an object which \"finalize\" destroyed", displayed(&[4, 4, 4])));
+    let replaced = format!("{sorted}MOVE 1 TO F\nMOVE 2 TO G\nINVOKE D \"replaceAll\" USING E K F G");
+    assert_eq!(
+        mf_collections(&replaced),
+        "not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it"
+    );
+    let client = "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    RecursiveSet IS CLASS \"recurset\".\n\
+                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\nPROCEDURE DIVISION.\n\
+                  DISPLAY \"before\"\n    INVOKE RecursiveSet \"includes\" USING O RETURNING R\n    STOP RUN.\n";
+    assert_eq!(
+        outcome_in(&[client], Dialect::MicroFocus),
+        "before\nnot supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00), as here \"display\" of a collection displays only CharacterArrays, ByteArrays and cobolpicx data, which hold no collection, and \"getSet\" gives back a set of a class which no page tells (clrcrs05)"
+    );
+}
+
 #[test]
 fn micro_focus_hexadecimal_contents() {
     let run = |class: &str, text: &str, statements: &str| {
@@ -1918,8 +2121,163 @@ fn micro_focus_hexadecimal_contents() {
     // (clchar0c).
     assert_eq!(
         run("CharacterArray", "ab", "INVOKE S \"charLengthInBytes\" USING X RETURNING H"),
-        "not supported: \"charLengthInBytes\" of a CharacterArray, as which characters are double-byte depends on a code page, which no page names"
+        "not supported: \"charLengthInBytes\" of CharacterArray, as which characters are double-byte depends on a code page, which no page names (clchar0c)"
     );
+}
+
+/// [MF] A program with CharacterArray, ByteArray, cobolpicx, COBOLComp5 and Filename, and what it
+/// displays.
+fn mf_strings(statements: &str) -> String {
+    let client = format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    CharacterArray IS CLASS \"chararry\"\n    ByteArray IS CLASS \"bytearry\"\n    \
+         cobolpicx IS CLASS \"picx\"\n    COBOLComp5 IS CLASS \"comp5\"\n    Filename IS CLASS \"filename\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n01 V OBJECT REFERENCE.\n\
+         01 N PIC S9(9) COMP-5.\n01 X PIC X(12).\n01 Y PIC X(24).\n01 L PIC S9(9) COMP-5.\n01 H PIC S9(9) COMP-5.\n01 K PIC 9(9) COMP-5.\n\
+         01 R PIC 99 COMP-5.\n01 C PIC X.\n01 P POINTER.\n01 G PIC X(3).\n\
+         PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+    );
+    outcome_in(&[&client], Dialect::MicroFocus)
+}
+
+/// [MF] INVOKE statements which make `to` an instance of `class` of these characters.
+fn made(to: &str, class: &str, text: &str) -> String {
+    format!("MOVE {} TO N\nMOVE \"{text}\" TO X\nINVOKE {class} \"withLengthValue\" USING N X RETURNING {to}\n", text.len())
+}
+
+#[test]
+fn micro_focus_character_array_by_its_source() {
+    // What the pages of CharacterArray do not tell, as chararry.cbl of Personal COBOL for Windows
+    // 1.1 (1996) does it: "compareTo", "lessThan", "greaterThan", "lessThanOrEqual" and
+    // "greaterThanOrEqual" (clchar0e, clchar0z, clchar0s, clchar10, clchar0t) compare as
+    // alphanumeric items, the shorter with spaces after it, and so does "equal" (clchar0l);
+    // "equalsIgnoreCase" in upper case (clchar0m); "GreaterThanbyLengthValue",
+    // "lessThanbyLengthValue" and "equalsIgnoreCasebyLengthValue" with the first compareLength
+    // bytes (clchar0v, clchar11, clchar17).
+    let compare = format!(
+        "{}{}{}INVOKE S \"compareTo\" USING T RETURNING L\nDISPLAY L\nINVOKE T \"compareTo\" USING S RETURNING L\nDISPLAY L\n\
+         INVOKE S \"compareTo\" USING U RETURNING L\nDISPLAY L\nINVOKE S \"lessThan\" USING T RETURNING R\nDISPLAY R\n\
+         INVOKE S \"greaterThan\" USING T RETURNING R\nDISPLAY R\nINVOKE S \"lessThanOrEqual\" USING U RETURNING R\nDISPLAY R\n\
+         INVOKE S \"greaterThanOrEqual\" USING U RETURNING R\nDISPLAY R\nINVOKE S \"equal\" USING U RETURNING R\nDISPLAY R\n\
+         {}INVOKE S \"equalsIgnoreCase\" USING V RETURNING R\nDISPLAY R\n\
+         MOVE \"apricot\" TO Y\nMOVE 2 TO N\nINVOKE S \"GreaterThanbyLengthValue\" USING N Y RETURNING R\nDISPLAY R\n\
+         MOVE 3 TO N\nINVOKE S \"lessThanbyLengthValue\" USING N Y RETURNING R\nDISPLAY R\n\
+         MOVE \"APPLEX\" TO Y\nMOVE 5 TO N\nINVOKE S \"equalsIgnoreCasebyLengthValue\" USING N Y RETURNING R\nDISPLAY R",
+        made("S", "CharacterArray", "apple"),
+        made("T", "CharacterArray", "banana"),
+        made("U", "CharacterArray", "apple  "),
+        made("V", "CharacterArray", "APPLE ")
+    );
+    assert_eq!(mf_strings(&compare), "-0000000001\n+0000000001\n+0000000000\n001\n000\n001\n001\n001\n001\n001\n001\n001\n");
+    // "hash" (clchar0x), from the last character which is not a space back to the first, 47 times
+    // what it has so far and the character; "description" (clchar0j), its characters between
+    // quotation marks; "isCompatible" (clchar0y), true whatever the collection;
+    // "withSpaceTerminator" (clchar1j) to the first space; "ofValues" (clchar16), as "new" makes
+    // it; "growTo" (clchar0u) of SequencedCollection, with low-values, giving back the receiver.
+    let more = format!(
+        "{}INVOKE S \"hash\" RETURNING H\nDISPLAY H\nINVOKE S \"description\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \".\"\n\
+         {}INVOKE S \"isCompatible\" USING U RETURNING R\nDISPLAY R\n\
+         MOVE \"pear tree\" TO X\nINVOKE CharacterArray \"withSpaceTerminator\" USING X RETURNING T\nINVOKE T \"display\"\nDISPLAY \".\"\n\
+         MOVE 5 TO N\nINVOKE CharacterArray \"ofValues\" USING V N RETURNING T\nINVOKE T \"size\" RETURNING L\nDISPLAY L\n\
+         MOVE 6 TO N\nINVOKE S \"growTo\" USING N RETURNING T\nIF T = S DISPLAY \"self\" END-IF\nINVOKE S \"at\" USING N RETURNING C\n\
+         IF C = LOW-VALUE DISPLAY \"low\" END-IF\nINVOKE S \"size\" RETURNING L\nDISPLAY L\nMOVE 1 TO N\nINVOKE S \"growTo\" USING N\nINVOKE S \"display\"\nDISPLAY \".\"",
+        made("S", "CharacterArray", "ab  "),
+        made("U", "ByteArray", "x")
+    );
+    assert_eq!(mf_strings(&more), "+0000004703\n\"ab  \".\n001\npear.\n+0000000005\nself\nlow\n+0000000006\na.\n");
+    // "asSeparateLines" (clchar09, clbyar09) makes no line of no length, as chararry.cbl and
+    // picx.cbl do: none before the first linefeed, between two, or after the last.
+    let lines = "MOVE ALL X\"0A\" TO X\nMOVE \"ab\" TO X(2:2)\nMOVE \"c\" TO X(5:1)\nMOVE 6 TO N\n\
+                 INVOKE ByteArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"asSeparateLines\" RETURNING T\n\
+                 INVOKE T \"size\" RETURNING L\nDISPLAY L\nMOVE 2 TO N\nINVOKE T \"at\" USING N RETURNING U\nINVOKE U \"display\"\nDISPLAY \".\"";
+    assert_eq!(mf_strings(lines), "+0000000002\nc.\n");
+    // "asPicX" (clchar08), an instance of a clone of cobolpicx for its length; "asCOMP5Object"
+    // (clchar03), one of COBOLComp5; "concat" with an instance of cobolpicx (clchar0f); and a
+    // comparison with one.
+    let objects = format!(
+        "{}INVOKE S \"asPicX\" RETURNING U\nINVOKE U \"size\" RETURNING L\nDISPLAY L\nINVOKE U \"display\"\nDISPLAY \".\"\n\
+         INVOKE S \"concat\" USING U RETURNING T\nINVOKE T \"display\"\nDISPLAY \".\"\n\
+         INVOKE S \"compareTo\" USING U RETURNING L\nDISPLAY L\n{}INVOKE T \"asCOMP5Object\" RETURNING V\nINVOKE V \"getValue\" RETURNING K\nDISPLAY K",
+        made("S", "CharacterArray", "kiwi"),
+        made("T", "ByteArray", "42")
+    );
+    assert_eq!(mf_strings(&objects), "+0000000004\nkiwi.\nkiwikiwi.\n+0000000000\n0000000042\n");
+    // ByteArray, of which there is no source, where picx.cbl, of cobolpicx, which "provides the
+    // same functionality as ByteArray" (clbyar00), does the same: the comparisons (clbyar0d) and
+    // "hash" (clbyar0w).
+    let bytes = format!(
+        "{}{}{}INVOKE S \"compareTo\" USING T RETURNING L\nDISPLAY L\nINVOKE S \"hash\" RETURNING H\nDISPLAY H\n\
+         INVOKE S \"equal\" USING U RETURNING R\nDISPLAY R\nINVOKE S \"lessThan\" USING T RETURNING R\nDISPLAY R",
+        made("S", "ByteArray", "ab"),
+        made("T", "ByteArray", "abd"),
+        made("U", "ByteArray", "ab ")
+    );
+    assert_eq!(mf_strings(&bytes), "-0000000001\n+0000004703\n001\n001\n");
+    let refused = [
+        (format!("{}INVOKE S \"hash\" RETURNING H", made("S", "CharacterArray", "abcdefgh")),
+         "not supported: \"hash\" of a CharacterArray whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then"),
+        (format!("{}INVOKE S \"description\" RETURNING T", made("S", "ByteArray", "ab")),
+         "not supported: \"description\" of a ByteArray, as its page does not tell it (clbyar0i), and no source of ByteArray does: chararry.cbl gives a string of the class of the receiver, picx.cbl a CharacterArray"),
+        (format!("{}{}INVOKE S \"equalsIgnoreCase\" USING T RETURNING R", made("S", "ByteArray", "ab"), made("T", "ByteArray", "AB ")),
+         "not supported: \"equalsIgnoreCase\" of ByteArrays of 2 and 3 bytes which differ only by spaces at the end, as chararry.cbl gives true then and picx.cbl, of cobolpicx, which \"provides the same functionality as ByteArray\" (clbyar00), false"),
+        ("MOVE \"pear tree\" TO X\nINVOKE ByteArray \"withSpaceTerminator\" USING X RETURNING T".to_string(),
+         "not supported: \"withSpaceTerminator\" of ByteArray, whose name tells of a space at the end, but whose page tells of a null-terminated string (clbyar1i), and no source of ByteArray tells which"),
+        ("MOVE 5 TO N\nINVOKE ByteArray \"ofValues\" USING V N RETURNING T".to_string(),
+         "not supported: \"ofValues\" of ByteArray, as its page tells only that the template is not used (clbyar15), not what it makes, and no source of ByteArray tells it"),
+        (format!("{}INVOKE S \"getAddress\" RETURNING P", made("S", "CharacterArray", "ab")),
+         "not supported: \"getAddress\" of a CharacterArray, which gives \"the address of the value in this instance\" (clchar0o), as the characters of objects of the class library are not in storage of the run which a pointer addresses"),
+        (format!("{}MOVE 1 TO N\nINVOKE S \"getValueWithSizeAtPosition\" USING N N RETURNING G", made("S", "ByteArray", "ab")),
+         "not supported: \"getValueWithSizeAtPosition\" of a ByteArray, as its page does not tell whether the position lnkOffset counts from 0 or from 1 (clbyar0v), the same in Server Express 2.0, and chararry.cbl of Personal COBOL for Windows 1.1 has no such method"),
+        ("MOVE 0 TO N\nINVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"asPicX\" RETURNING U".to_string(),
+         "not supported: \"asPicX\" of a CharacterArray of no characters, as \"newClass\" of cobolpicx, which it sends, makes a clone for 1 byte or more"),
+        (format!("{}INVOKE S \"asCOMP5Object\" RETURNING U", made("S", "CharacterArray", "4x")),
+         "not supported: \"asCOMP5Object\" of a CharacterArray which is not only digits of a number up to 999999999, as the class library reference does not tell what it does then"),
+        (format!("{}{}INVOKE S \"lessThan\" USING T RETURNING R", made("S", "CharacterArray", "ab"), "INVOKE Filename \"withLengthValue\" USING N X RETURNING T\n"),
+         "not supported: \"lessThan\" with T, which does not refer to a CharacterArray, a ByteArray or an instance of cobolpicx"),
+    ];
+    for (statements, expected) in refused {
+        assert_eq!(mf_strings(&statements), expected, "{statements}");
+    }
+}
+
+#[test]
+fn micro_focus_character_array_refusals() {
+    // The methods which only the copy of Server Express 4.0 SP2 has: of double-byte environments
+    // (clchar1k to clchar1s), Unicode (clchar1t), the OEM character set (clchar1w, clchar1x),
+    // resources (clchar1u), and "initializeClassExtension", whose page holds the texts of other
+    // methods (clchar1v).
+    let s = made("S", "CharacterArray", "ab");
+    let dbcs = |m: &str, pages: &str| format!("not supported: \"{m}\" of CharacterArray, a method of double-byte environments ({pages}), as no page tells what makes a run one (cldbar00, clbase14, lhdbcs01, lhedbc01)");
+    let refused = [
+        (format!("{s}INVOKE S \"asDBKatakana\" RETURNING T"), dbcs("asDBKatakana", "clchar1o")),
+        (format!("{s}INVOKE S \"asHiragana\" RETURNING T"), dbcs("asHiragana", "clchar1q")),
+        (format!("{s}INVOKE S \"asSingleByte\" RETURNING T"), dbcs("asSingleByte", "clchar1s")),
+        (format!("{s}INVOKE S \"asDoubleByte\" RETURNING T"), dbcs("asDoubleByte", "clchar1p")),
+        (format!("{s}INVOKE S \"asSBKatakana\" RETURNING T"), dbcs("asSBKatakana", "clchar1r")),
+        ("INVOKE CharacterArray \"getDBCSClass\" RETURNING T".to_string(), dbcs("getDBCSClass", "clchar1k, clchar1l")),
+        (format!("{s}INVOKE S \"getSBCSClass\" RETURNING T"), dbcs("getSBCSClass", "clchar1m, clchar1n")),
+        (format!("{s}INVOKE S \"AsUnicode\" RETURNING T"), "not supported: \"AsUnicode\" of CharacterArray, which \"Returns a unicode string\" (clchar1t), as no page tells its encoding nor its class".to_string()),
+        (format!("{s}INVOKE S \"ToOEMInLine\""), "not supported: the methods \"ToOEM\" and \"ToOEMInLine\" of CharacterArray, which translate into \"the OEM-defined character set\" (clchar1w, clchar1x), as no page tells which one that is".to_string()),
+        ("MOVE 1 TO K\nINVOKE CharacterArray \"fromResource\" USING S K RETURNING T".to_string(), "not supported: \"fromResource\" of CharacterArray, which loads a string \"from a resource\" of a module (clchar1u), as no page tells what a resource is on this system".to_string()),
+        ("INVOKE CharacterArray \"initializeClassExtension\" RETURNING R".to_string(), "not supported: \"initializeClassExtension\" of CharacterArray, whose page holds the texts of other methods (clchar1v)".to_string()),
+        ("MOVE \"a\" TO C\nINVOKE CharacterArray \"charLengthInBytes\" USING C RETURNING K".to_string(), "not supported: \"charLengthInBytes\" of CharacterArray, as which characters are double-byte depends on a code page, which no page names (clchar0c)".to_string()),
+    ];
+    for (statements, expected) in refused {
+        assert_eq!(mf_strings(&statements), expected, "{statements}");
+    }
+}
+
+#[test]
+fn micro_focus_filename_set_by_objects() {
+    // "setPath", "setBasename" and "setExtension" (clflnm0w, clflnm0s, clflnm0u) as their examples
+    // have them, with a CharacterArray, which "withName" takes as a name (clflnm12).
+    let statements = format!(
+        "MOVE 15 TO N\nMOVE \"c:\\dos\\fred.txt\" TO Y\nINVOKE Filename \"withLengthValue\" USING N Y RETURNING S\n{}INVOKE S \"setPath\" USING T\n{}INVOKE S \"setBasename\" USING T\n\
+         {}INVOKE S \"setExtension\" USING T\nMOVE SPACES TO Y\nINVOKE S \"getValue\" RETURNING Y\nDISPLAY Y\nINVOKE S \"setPath\" USING S",
+        made("T", "CharacterArray", "c:\\windows\\"),
+        made("T", "CharacterArray", "alfred"),
+        made("T", "CharacterArray", "bak")
+    );
+    assert_eq!(mf_strings(&statements), "c:\\windows\\alfred.bak   \nnot supported: \"setPath\" with S, which does not refer to a CharacterArray");
 }
 
 #[test]

@@ -1,0 +1,6 @@
+id: lr339a
+page: 339 ENTRY statement
+versions: 4.2-6.4
+place: procedure
+---
+ENTRY literal-1 [ USING { [ [ BY ] REFERENCE | [ BY ] VALUE ] { identifier-1 } ... } ... ] "."

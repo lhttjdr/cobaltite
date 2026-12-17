@@ -1,0 +1,21 @@
+id: lr162b
+page: 162 Chapter 18. DATA DIVISION overview, object and factory data division
+versions: 6.1-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1 INHERITS B1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS C1 IS "C1"
+template: CLASS B1 IS "java.lang.Object".
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: {}
+template: PROCEDURE DIVISION.
+template: END OBJECT.
+template: END CLASS C1.
+name: data-item-description-entry | 77 DI1 PIC X.
+---
+DATA DIVISION "."
+[ WORKING-STORAGE SECTION "." [ { record-description-entry | data-item-description-entry } ... ] ]

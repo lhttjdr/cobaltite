@@ -1,0 +1,10 @@
+id: lr353a
+page: 353 INSPECT statement, format 1: TALLYING
+versions: 6.1-6.4
+place: procedure
+template: {}.
+note: phrase 1 is written in its places
+---
+INSPECT identifier-1 TALLYING
+{ identifier-2 FOR { CHARACTERS [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ...
+                   | { ALL | LEADING } { { identifier-3 | literal-1 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ... } ... } ... } ...

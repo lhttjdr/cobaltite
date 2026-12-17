@@ -1,0 +1,15 @@
+id: lr340a
+page: 340 EVALUATE statement
+versions: 6.1-6.4
+place: procedure
+template: {}.
+note: the fragments phrase 1 and phrase 2 are written in their places
+---
+EVALUATE { identifier-1 | literal-1 | expression-1 | TRUE | FALSE }
+[ { ALSO { identifier-2 | literal-2 | expression-2 | TRUE | FALSE } } ... ]
+{ { WHEN { ANY | condition-1 | TRUE | FALSE
+         | [ NOT ] { identifier-3 | literal-3 | arithmetic-expression-1 } [ { THROUGH | THRU } { identifier-4 | literal-4 | arithmetic-expression-2 } ] }
+    [ { ALSO { ANY | condition-2 | TRUE | FALSE
+         | [ NOT ] { identifier-5 | literal-5 | arithmetic-expression-3 } [ { THROUGH | THRU } { identifier-6 | literal-6 | arithmetic-expression-4 } ] } } ... ]
+  } ... imperative-statement-1 } ...
+[ WHEN OTHER imperative-statement-2 ] [ END-EVALUATE ]

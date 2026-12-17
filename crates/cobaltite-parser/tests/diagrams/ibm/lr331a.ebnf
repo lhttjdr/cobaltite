@@ -1,0 +1,8 @@
+id: lr331a
+page: 331 COMPUTE statement
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+COMPUTE { identifier-1 [ ROUNDED ] } ... { "=" | EQUAL } arithmetic-expression
+[ [ ON ] SIZE ERROR imperative-statement-1 ] [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-COMPUTE ]

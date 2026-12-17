@@ -1,0 +1,7 @@
+id: lr304a
+page: 304 INTO and FROM phrases of input-output statements
+versions: 6.1-6.4
+place: procedure
+template: {}.
+---
+{ { READ | RETURN } file-name-1 [ RECORD ] [ INTO identifier-1 ] | { RELEASE | REWRITE | WRITE } record-name-1 [ FROM identifier-1 ] }

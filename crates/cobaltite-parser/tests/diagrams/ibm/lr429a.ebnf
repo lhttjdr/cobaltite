@@ -1,0 +1,9 @@
+id: lr429a
+page: 429 RELEASE statement
+versions: 4.2-6.4
+place: procedure
+template: {}.
+select: SELECT SF1 ASSIGN TO "S1".
+also: file-section | SD SF1. 01 R1 PIC X.
+---
+RELEASE record-name-1 [ FROM identifier-1 ]

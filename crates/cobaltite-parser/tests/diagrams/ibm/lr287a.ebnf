@@ -1,0 +1,10 @@
+id: lr287a
+page: 287 Abbreviated combined relation conditions
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+name: relation-condition | ID1 = 1
+name: relational-operator | >
+name: object | 2
+---
+relation-condition { { AND | OR } [ NOT ] [ relational-operator ] object } ...

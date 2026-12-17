@@ -31,6 +31,8 @@ pub struct Started {
     /// Without PROTECT, or after a sync point of the task which started it.
     committed: bool,
     reqid: Option<String>,
+    /// A transaction which the chain request of CSPG named, not START.
+    chained: bool,
 }
 
 /// What START gave the task which it started.
@@ -41,6 +43,8 @@ pub struct Task {
     has_data: bool,
     has_channel: bool,
     has_terminal: bool,
+    /// The chain request of CSPG started it, not START.
+    chained: bool,
 }
 
 /// What START keeps.
@@ -131,8 +135,30 @@ pub trait Tasks: Executes {
         let terminal = self.name_in(c, "TERMID")?;
         let channel = channel.map(|id| self.pass(id));
         let committed = !has(c, "PROTECT");
-        let started = Started { due: delayed + delay, order, transaction, program, terminal, retrieve, has_data, channel, committed, reqid };
+        let started = Started { due: delayed + delay, order, transaction, program, terminal, retrieve, has_data, channel, committed, reqid, chained: false };
         self.state_mut().starts.pending.push(started);
+        Ok(())
+    }
+
+    /// The chain request of CSPG: the transaction is started at the terminal, as the next task
+    /// ("messchnyyyy [parameters]", SC33-0511-1 (1991) p. 127). It comes before every task which
+    /// START started.
+    fn chains(&mut self, transaction: String, program: usize, terminal: String) {
+        let started = Started {
+            due: 0, order: 0, transaction, program, terminal: Some(terminal), retrieve: None, has_data: false, channel: None, committed: true, reqid: None, chained: true,
+        };
+        // Of those which are due first, the first one comes first.
+        self.state_mut().starts.pending.insert(0, started);
+    }
+
+    /// Refuses what a transaction which CSPG chained does, as no page says what it has then.
+    fn not_when_chained(&self, c: &Command<Self::Parts>, what: &str) -> Done<()> {
+        if self.state().starts.task.as_ref().is_some_and(|t| t.chained) {
+            return wrong(format!(
+                "not supported: {}, in a transaction which the chain request of CSPG started, as no page says {what}: SC33-0511-1 (1991) p. 127 says only that it gets the \"parameters required by transaction yyyy\"",
+                c.text
+            ));
+        }
         Ok(())
     }
 
@@ -179,6 +205,7 @@ pub trait Tasks: Executes {
 
     /// What RETRIEVE gets in a task which START started: `None` if it is not one.
     fn retrieve_started(&mut self, c: &Command<Self::Parts>) -> Done<Option<Retrieve>> {
+        self.not_when_chained(c, "what RETRIEVE gets")?;
         let Some(task) = &mut self.state_mut().starts.task else { return Ok(None) };
         if task.has_channel {
             return wrong(format!("not supported: {} in a task which START started with a channel, as the API reference does not say what it gets", c.text));
@@ -191,6 +218,7 @@ pub trait Tasks: Executes {
 
     /// ASSIGN STARTCODE in a task which START started.
     fn start_code(&self, c: &Command<Self::Parts>) -> Done<Option<&'static str>> {
+        self.not_when_chained(c, "what STARTCODE has")?;
         let Some(task) = &self.state().starts.task else { return Ok(None) };
         if task.has_channel {
             return wrong(format!("not supported: {} in a task which START started with a channel, as the API reference does not say what STARTCODE has then", c.text));
@@ -258,7 +286,7 @@ pub trait Tasks: Executes {
         let state = self.state_mut();
         state.unknown = unknown;
         let has_channel = channel.is_some();
-        state.starts.task = Some(Task { retrieve: s.retrieve, has_data: s.has_data, has_channel, has_terminal: s.terminal.is_some() });
+        state.starts.task = Some(Task { retrieve: s.retrieve, has_data: s.has_data, has_channel, has_terminal: s.terminal.is_some(), chained: s.chained });
         channel
     }
 }

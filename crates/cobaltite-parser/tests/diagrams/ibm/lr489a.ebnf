@@ -1,0 +1,14 @@
+id: lr489a
+page: 489 XML PARSE statement
+versions: 6.1-6.4
+place: procedure
+template: {}.
+name: codepage | 1208
+name: xml-schema-name-1 | XS1
+also: special-names | XML-SCHEMA XS1 IS "LIT1".
+note: codepage "must be an unsigned integer data item or an unsigned integer literal" (p. 491)
+---
+XML PARSE identifier-1 [ [ WITH ] ENCODING codepage ] [ RETURNING NATIONAL ]
+[ VALIDATING [ WITH ] { identifier-2 | FILE xml-schema-name-1 } ]
+PROCESSING PROCEDURE [ IS ] procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ]
+[ [ ON ] EXCEPTION imperative-statement-1 ] [ NOT [ ON ] EXCEPTION imperative-statement-2 ] [ END-XML ]

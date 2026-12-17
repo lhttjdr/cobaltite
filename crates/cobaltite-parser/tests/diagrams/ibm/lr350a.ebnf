@@ -1,0 +1,10 @@
+id: lr350a
+page: 350 INITIALIZE statement
+versions: 6.1-6.4
+place: procedure
+template: {}.
+name: category-name | ALPHANUMERIC
+---
+INITIALIZE { identifier-1 } ... [ [ WITH ] FILLER ] [ { ALL | category-name } [ TO ] VALUE ]
+[ [ THEN ] REPLACING { category-name [ DATA ] BY { identifier-2 | literal-1 } } ... ]
+[ [ THEN ] [ TO ] DEFAULT ]

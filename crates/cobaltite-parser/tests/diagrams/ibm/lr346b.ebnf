@@ -1,0 +1,7 @@
+id: lr346b
+page: 346 GO TO statement, format 1: unconditional
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+GO [ TO ] procedure-name-1

@@ -1,0 +1,7 @@
+id: lr442a
+page: 442 SET statement, format 2: adjusting indexes
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+SET { index-name-3 } ... { UP BY | DOWN BY } { identifier-3 | integer-2 }
