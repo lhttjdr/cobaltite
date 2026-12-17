@@ -73,8 +73,8 @@ pub(crate) struct World<'a> {
     pub calls_back: bool,
     /// [MF] Some program uses SortedCollection.
     pub sorts: bool,
-    /// [MF] Some program uses COBOLComp5 or cobolcompx, whose instances hold numbers in the order
-    /// of COMP-5 or COMP-X.
+    /// [MF] Some program uses COBOLComp5 or cobolcompx, or "asCOMP5Object", whose instances hold
+    /// numbers in the order of COMP-5 or COMP-X.
     pub numbers: bool,
 }
 
@@ -142,7 +142,12 @@ impl<'a> World<'a> {
                 // [MF] "signal" of a component invokes the methods of other components.
                 if let End::Invoke(i) = &b.end {
                     if let Some(Operand::Text(name)) = &i.method {
-                        out.calls_back |= String::from_utf8_lossy(name).trim_end_matches(' ').eq_ignore_ascii_case("signal");
+                        let method = String::from_utf8_lossy(name);
+                        let method = method.trim_end_matches(' ');
+                        out.calls_back |= method.eq_ignore_ascii_case("signal");
+                        // "asCOMP5Object" of CharacterArray and ByteArray gives back an instance of
+                        // COBOLComp5 (clchar03, clbyar03).
+                        out.numbers |= method.eq_ignore_ascii_case("asCOMP5Object");
                     }
                 }
                 for class in set.chain(sent) {
