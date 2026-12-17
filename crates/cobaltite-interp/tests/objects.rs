@@ -584,12 +584,15 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\".\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\"\n    Filename IS CLASS \"filename\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
          DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
          01 Z.\n  05 FILLER PIC X(5) VALUE \"apple\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
-         01 G PIC X(10) VALUE ALL \"*\".\n01 H PIC X(3).\n01 C PIC X.\n01 R PIC 99 COMP-5.\n\
+         01 G PIC X(10) VALUE ALL \"*\".\n01 H PIC X(3).\n01 C PIC X.\n01 R PIC 99 COMP-5.\n01 K PIC 9(9) COMP-5.\n\
+         01 FP PIC X(20) VALUE \"c:\\dos\\fred.txt\".\n01 FN PIC X(24) VALUE ALL \"*\".\n01 FD.\n  05 FILLER PIC X(10) VALUE \"Cargo.toml\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
+         01 FQ.\n  05 FILLER PIC X(11) VALUE \"c:\\windows\\\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n01 FB.\n  05 FILLER PIC X(6) VALUE \"alfred\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
+         01 FE.\n  05 FILLER PIC X(3) VALUE \"bak\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n01 FS.\n  05 FILLER PIC X(3) VALUE \"src\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
          PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
     );
     outcome_in(&[&client, &mf_account()], Dialect::MicroFocus)
@@ -629,7 +632,7 @@ fn micro_focus_character_array() {
         (format!("{new}INVOKE S \"getValue\" RETURNING H"), "\"getValue\" puts 6 characters into H, which has 3, so it would write over what is after it"),
         ("INVOKE CharacterArray \"withValue\" USING X RETURNING S".to_string(), "the method \"withValue\" takes a string which ends with a null, but X has none"),
         ("INVOKE CharacterArray \"withLengthValue\" USING W X RETURNING S".to_string(), "the method \"withLengthValue\" takes a size in PIC S9(9) COMP-5, but W is not described so"),
-        ("INVOKE CharacterArray \"new\" USING I RETURNING S".to_string(), "not supported: the method \"new\" of the class CharacterArray of the class library"),
+        ("INVOKE CharacterArray \"new\" USING W RETURNING S".to_string(), "the method \"new\" takes a size in PIC S9(9) COMP-5, but W is not described so"),
         (format!("{new}INVOKE S \"hash\" RETURNING L"), "not supported: the method \"hash\" of a CharacterArray of the class library"),
         (format!("{new}INVOKE S \"setValue\" USING H"), "not supported: \"setValue\" reads 6 characters from H, which has 3: what is after it is not read"),
         ("MOVE 11 TO I\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S".to_string(),
@@ -814,6 +817,74 @@ fn micro_focus_byte_array_and_strings() {
     assert_eq!(
         mf_characters("INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE S \"lessThan\" USING S RETURNING R"),
         "not supported: the method \"lessThan\" of a CharacterArray of the class library"
+    );
+}
+
+#[test]
+fn micro_focus_character_array_of_undefined_contents() {
+    // "new" and "withLength": "Returns a new CharacterArray instance of length lnkSize. The
+    // contents are undefined" (clchar14, clchar1e; clbyar13, clbyar1d of the copy of Server
+    // Express 4.0 SP2): its size, and "setValue" (clchar19) and "moveValue" (clchar12), which
+    // give it characters, are executed; what reads the contents before is not.
+    let statements = "INVOKE CharacterArray \"new\" USING I RETURNING S\nINVOKE S \"size\" RETURNING L\nDISPLAY L\n\
+                      INVOKE S \"setValue\" USING X\nINVOKE S \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE CharacterArray \"withLength\" USING I RETURNING T\nINVOKE T \"moveValue\" USING S\nINVOKE T \"equal\" USING S RETURNING R\nDISPLAY R\n\
+                      INVOKE ByteArray \"withLength\" USING I RETURNING U\nINVOKE U \"sizeInBytes\" RETURNING L\nDISPLAY L\nINVOKE U \"display\"";
+    assert_eq!(
+        mf_characters(statements),
+        "+0000000006\nbanana|\n001\n+0000000006\n\
+         not supported: the method \"display\" of a ByteArray whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e): \"setValue\", \"moveValue\" or \"resetValue\" gives it characters"
+    );
+    let statements = "INVOKE CharacterArray \"new\" USING I RETURNING S\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\nINVOKE T \"concat\" USING S RETURNING U";
+    assert_eq!(
+        mf_characters(statements),
+        "not supported: \"concat\" with S, a CharacterArray whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)"
+    );
+}
+
+#[test]
+fn micro_focus_filename() {
+    // Filename (clflnm00 of the copy of Server Express 4.0 SP2): "withBufferLengthValue", which
+    // trims the spaces at the end (clflnm14), "size" of the name (clflnm0y), "setPathZ",
+    // "setBasenameZ" and "setExtensionZ" as their examples have them (clflnm0x, clflnm0t,
+    // clflnm0v), "getValue" (clflnm0l), "copy" and "equal" (clflnm09, clflnm0a),
+    // "asExternalFilename", a CharacterArray in quotation marks (clflnm02), "withValue"
+    // (clflnm13), "exists", "IsDirectory" and "sizeOfFile" (clflnm0c, clflnm0n, clflnm10), of the
+    // files of the package, where cargo runs the test, and "equalsIgnoreCase" (clflnm0b).
+    let statements = "MOVE 20 TO L\nINVOKE Filename \"withBufferLengthValue\" USING L FP RETURNING S\nINVOKE S \"size\" RETURNING K\nDISPLAY K\n\
+                      INVOKE S \"setPathZ\" USING FQ\nINVOKE S \"setBasenameZ\" USING FB\nINVOKE S \"setExtensionZ\" USING FE\n\
+                      INVOKE S \"getValue\" RETURNING FN\nDISPLAY FN\nINVOKE S \"copy\" RETURNING T\nINVOKE T \"equal\" USING S RETURNING R\nDISPLAY R\n\
+                      INVOKE S \"asExternalFilename\" RETURNING U\nINVOKE U \"display\"\nDISPLAY \"|\"\n\
+                      INVOKE Filename \"withValue\" USING FD RETURNING T\nINVOKE T \"exists\" RETURNING R\nDISPLAY R\nINVOKE T \"IsDirectory\" RETURNING R\nDISPLAY R\n\
+                      INVOKE Filename \"withValue\" USING FS RETURNING U\nINVOKE U \"IsDirectory\" RETURNING R\nDISPLAY R\n\
+                      INVOKE Filename \"withValue\" USING Z RETURNING U\nINVOKE U \"exists\" RETURNING R\nDISPLAY R\nINVOKE U \"sizeOfFile\" RETURNING K\nDISPLAY K\n\
+                      INVOKE U \"equalsIgnoreCase\" USING S RETURNING R\nDISPLAY R\nINVOKE T \"setBasenameZ\" USING FB";
+    assert_eq!(
+        mf_characters(statements),
+        "0000000015\nc:\\windows\\alfred.bak***\n001\n\"c:\\windows\\alfred.bak\"|\n001\n000\n001\n000\n0000000000\n000\n\
+         not supported: \"setBasenameZ\" of a Filename without \"\\\" or with \"/\", as the class library reference shows only names such as c:\\dos\\fred.txt"
+    );
+    // What the pages do not tell: the class of what "basename" gives back (clflnm05), the files
+    // of a directory (clflnm10).
+    assert_eq!(
+        mf_characters("INVOKE Filename \"withValue\" USING FS RETURNING U\nINVOKE U \"sizeOfFile\" RETURNING K"),
+        "not supported: \"sizeOfFile\" of a Filename which names a directory, or a file of more than 999999999 bytes, as the class library reference does not tell what it gives back then (clflnm10)"
+    );
+    assert_eq!(
+        mf_characters("MOVE 20 TO L\nINVOKE Filename \"withLengthValue\" USING L FP RETURNING U\nINVOKE U \"basename\" RETURNING T"),
+        "not supported: \"basename\" of Filename, as the class library reference does not tell the class of the object which it gives back or takes (clflnm05, clflnm0e, clflnm0r, clflnm0f, clflnm0s, clflnm0u, clflnm0w): \"setPathZ\", \"setBasenameZ\" and \"setExtensionZ\" with \"getValue\" are executed"
+    );
+}
+
+#[test]
+fn micro_focus_dbcs_character_array() {
+    // "It is illegal to create instances of DBCSCharacterArray in a single-byte environment"
+    // (cldbar00 of the copy of Server Express 4.0 SP2); "isDBCSEnvironment": "Answer true if we
+    // are in a DBCS environment" (clbase14). What makes a run one, neither the class library
+    // reference nor the chapters of DBCS of the Language Reference tell (lhdbcs01, lhedbc01).
+    assert_eq!(
+        mf_characters("INVOKE DBCSCharacterArray \"withLengthValue\" USING I X RETURNING S"),
+        "not supported: \"withLengthValue\" of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what makes a run a double-byte environment (clbase14, lhdbcs01, lhedbc01)"
     );
 }
 

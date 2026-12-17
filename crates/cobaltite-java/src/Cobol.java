@@ -2853,6 +2853,8 @@ final class Cobol {
         private static final class Characters {
             byte[] bytes;
             final boolean isBytes;
+            /** "new" or "withLength" made it, whose "contents are undefined", as `Library::Undefined` of cobaltite-runtime. */
+            boolean undefined;
 
             Characters(byte[] bytes, boolean isBytes) {
                 this.bytes = bytes;
@@ -2936,6 +2938,10 @@ final class Cobol {
                 throw fail("the method \"" + method + "\" takes " + a + ", but " + argument.name + " is not an object reference");
             }
             Instance o = argument.object == 0 ? null : all.get((int) argument.object - 1);
+            if (o != null && !o.isGone && o.library instanceof Characters c && c.isBytes == isBytes && c.undefined) {
+                throw fail("not supported: \"" + method + "\" with " + argument.name + ", " + a
+                        + " whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)");
+            }
             if (o != null && !o.isGone && o.library instanceof Characters c && c.isBytes == isBytes) {
                 return c.bytes.clone();
             }
@@ -3177,6 +3183,9 @@ final class Cobol {
             if (library instanceof Characters c) {
                 return c.isBytes ? BYTE_ARRAY : CHARACTER_ARRAY;
             }
+            if (library instanceof FilenameOf) {
+                return FILENAME;
+            }
             if (library instanceof LibraryClass c) {
                 return c.file();
             }
@@ -3338,6 +3347,8 @@ final class Cobol {
                     return toCallbacks(file.equals(CALLBACK), name, gives, given, arguments);
                 case EXCEPTION_MANAGER:
                     return toExceptionManager(name, gives, given, arguments);
+                case FILENAME:
+                    return toFilenames(name, gives, given, arguments);
                 case ASSOCIATION:
                     return toAssociations(null, name, gives, given, arguments);
                 case PICX:
@@ -3352,8 +3363,14 @@ final class Cobol {
         /** [MF] A message to an object of the class library. */
         private static Object toLibrary(Instance object, String name, int gives, String given, Area givenArea, Arg[] arguments) {
             Object library = object.library;
+            if (library instanceof Characters c && c.undefined) {
+                return toUndefined(object, c, name, gives, given, givenArea, arguments);
+            }
             if (library instanceof Characters c) {
                 return toCharacters(object, c, name, gives, given, givenArea, arguments);
+            }
+            if (library instanceof FilenameOf f) {
+                return toFilename(object, f, name, gives, given, givenArea, arguments);
             }
             if (library instanceof LibraryClass c) {
                 return toLibraryClass(c.file(), name, gives, given, givenArea, arguments);
@@ -3449,6 +3466,15 @@ final class Cobol {
             }
             if (va != null || vb != null) {
                 throw fail("not supported: " + q(method) + " of a collection, which compares intrinsic data with an object or with data of another template");
+            }
+            for (long o : new long[] {a, b}) {
+                if (libraryOf(o) instanceof Characters u && u.undefined) {
+                    throw fail("not supported: " + q(method) + " of a collection with a " + u.name()
+                            + " whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)");
+                }
+                if (libraryOf(o) instanceof FilenameOf) {
+                    throw fail("not supported: " + q(method) + " of a collection with a Filename, whose \"equal\" is not executed from a collection");
+                }
             }
             Characters ca = libraryOf(a) instanceof Characters c ? c : null;
             Characters cb = libraryOf(b) instanceof Characters c ? c : null;
@@ -4839,6 +4865,15 @@ final class Cobol {
             } else if (name.equalsIgnoreCase("ofReferences")) {
                 // "Raises an exception as "ofReferences" is not a valid message for CharacterArray" (clchar15, clbyar14).
                 throw raised("\"ofReferences\" is not a valid message for " + className);
+            } else if (name.equalsIgnoreCase("new") || name.equalsIgnoreCase("withLength")) {
+                // "Returns a new CharacterArray instance of length lnkSize. The contents are undefined" (clchar14, clchar1e, clbyar13, clbyar1d).
+                if (arguments.length != 1) {
+                    throw fail("the method \"" + name + "\" has one parameter");
+                }
+                Characters u = new Characters(new byte[sizeIn(name, arguments[0])], isBytes);
+                java.util.Arrays.fill(u.bytes, (byte) ' ');
+                u.undefined = true;
+                return giveObject(name, gives, given, madeLibrary(u, false));
             } else if (name.equalsIgnoreCase("withSpaceTerminator")) {
                 throw fail("not supported: \"withSpaceTerminator\" of " + className
                         + ", whose name tells of a space at the end, but whose page tells of a null-terminated string (clchar1j, clbyar1i)");
@@ -4883,7 +4918,7 @@ final class Cobol {
                 // incompatible" (clchar0y, clbyar0x): one of the same class is; which others are, the pages do not tell.
                 Arg other = one("isCompatible", arguments);
                 long o = objectOf("isCompatible", other);
-                if (!(libraryOf(o) instanceof Characters oc && oc.isBytes == c.isBytes)) {
+                if (!(libraryOf(o) instanceof Characters oc && oc.isBytes == c.isBytes && !oc.undefined)) {
                     throw fail("not supported: \"isCompatible\" of " + which + " with " + other.name + ", which is not " + which
                             + ", as the pages do not tell which collections are compatible");
                 }
@@ -5081,6 +5116,280 @@ final class Cobol {
             return (int) i - 1;
         }
 
+
+        /** [MF] A CharacterArray or ByteArray whose contents are undefined, as `to_undefined` of cobaltite-runtime. */
+        private static Object toUndefined(Instance object, Characters c, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            boolean writes = name.equalsIgnoreCase("setValue") || name.equalsIgnoreCase("moveValue") || name.equalsIgnoreCase("resetValue");
+            boolean reads = !(writes || name.equalsIgnoreCase("size") || name.equalsIgnoreCase("sizeInBytes") || name.equalsIgnoreCase("finalize")
+                    || name.equalsIgnoreCase("isClass") || name.equalsIgnoreCase("containsCharacters"));
+            if (reads) {
+                throw fail("not supported: the method \"" + name + "\" of a " + c.name()
+                        + " whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e): \"setValue\", \"moveValue\" or \"resetValue\" gives it characters");
+            }
+            Object done = toCharacters(object, c, name, gives, given, givenArea, arguments);
+            if (writes) {
+                c.undefined = false;
+            }
+            return done;
+        }
+
+        /** [MF] A Filename of the class library, with its name, as `Library::Filename` of cobaltite-runtime (clflnm00). */
+        private static final class FilenameOf {
+            byte[] name;
+
+            FilenameOf(byte[] name) {
+                this.name = name;
+            }
+        }
+
+        /** The file of Filename (clflnm00). */
+        static final String FILENAME = "filename";
+
+        /** [MF] The name of the Filename which an argument refers to, as `filename_of` of cobaltite-runtime. */
+        private static byte[] filenameOf(String method, Arg argument) {
+            if (!argument.isObject()) {
+                throw fail("the method \"" + method + "\" takes a Filename, but " + argument.name + " is not an object reference");
+            }
+            Instance o = argument.object == 0 ? null : all.get((int) argument.object - 1);
+            if (o != null && !o.isGone && o.library instanceof FilenameOf f) {
+                return f.name.clone();
+            }
+            throw fail("not supported: \"" + method + "\" with " + argument.name + ", which does not refer to a Filename");
+        }
+
+        /** [MF] The characters of a parameter in PIC X up to a null, as `up_to_null` of cobaltite-runtime. */
+        private static byte[] upToNull(String method, Arg argument) {
+            byte[] bytes = argument.bytes();
+            for (int i = 0; i < bytes.length; i++) {
+                if (bytes[i] == 0) {
+                    return java.util.Arrays.copyOf(bytes, i);
+                }
+            }
+            throw fail("the method \"" + method + "\" takes a string which ends with a null, but " + argument.name + " has none");
+        }
+
+        /** [MF] A message to the class Filename, as `to_filenames` of cobaltite-runtime (clflnm06). */
+        private static Object toFilenames(String name, int gives, String given, Arg[] arguments) {
+            byte[] made;
+            if (name.equalsIgnoreCase("withValue")) {
+                // (clflnm13)
+                if (arguments.length != 1) {
+                    throw fail("the method \"withValue\" has one parameter");
+                }
+                made = upToNull(name, arguments[0]);
+            } else if (name.equalsIgnoreCase("withName")) {
+                // (clflnm12)
+                if (arguments.length != 1) {
+                    throw fail("the method \"withName\" has one parameter");
+                }
+                made = stringOf(name, false, arguments[0]);
+            } else if (name.equalsIgnoreCase("withLengthValue") || name.equalsIgnoreCase("withBufferLengthValue")) {
+                // (clflnm11, clflnm14)
+                if (arguments.length != 2) {
+                    throw fail("the method \"" + name + "\" has two parameters");
+                }
+                int size = sizeIn(name, arguments[0]);
+                byte[] bytes = arguments[1].bytes();
+                if (size > bytes.length) {
+                    throw fail("not supported: \"" + name + "\" with " + size + " bytes of " + arguments[1].name + ", which has " + bytes.length
+                            + ": what is after it is not read");
+                }
+                int end = size;
+                while (name.equalsIgnoreCase("withBufferLengthValue") && end > 0 && bytes[end - 1] == ' ') {
+                    end--;
+                }
+                made = java.util.Arrays.copyOf(bytes, end);
+            } else if (name.equalsIgnoreCase("expandWildcards") || name.equalsIgnoreCase("findFirst")) {
+                throw fail("not supported: \"" + name + "\" of Filename, as the class library reference does not tell which wildcards there are,"
+                        + " nor in which order it gives the files (clflnm0d, clflnm0h)");
+            } else {
+                throw fail("not supported: the method \"" + name + "\" of the class Filename of the class library");
+            }
+            return giveObject(name, gives, given, madeLibrary(new FilenameOf(made), false));
+        }
+
+        /** [MF] What the system tells of the file which a Filename names, or null if there is none, as `file_there` of cobaltite-runtime. */
+        private static java.nio.file.attribute.BasicFileAttributes fileThere(byte[] name, String method) {
+            if (name.length == 0) {
+                return null;
+            }
+            String path = new String(name, java.nio.charset.StandardCharsets.UTF_8);
+            if (!java.util.Arrays.equals(path.getBytes(java.nio.charset.StandardCharsets.UTF_8), name)) {
+                throw fail("not supported: \"" + method + "\" of a Filename whose name is not of UTF-8, which the system does not take here");
+            }
+            try {
+                return java.nio.file.Files.readAttributes(java.nio.file.Paths.get(path), java.nio.file.attribute.BasicFileAttributes.class);
+            } catch (java.nio.file.NoSuchFileException e) {
+                return null;
+            } catch (java.io.IOException | java.nio.file.InvalidPathException e) {
+                throw fail("not supported: \"" + method + "\" of a Filename whose file the system does not tell of, as the class library reference does not tell what it gives back then");
+            }
+        }
+
+        /** [MF] Where the path of a name of Filename ends, after its last "\", as `split_directory` of cobaltite-runtime. */
+        private static int splitDirectory(byte[] name, String method) {
+            int at = -1;
+            boolean slash = false;
+            for (int i = 0; i < name.length; i++) {
+                at = name[i] == '\\' ? i : at;
+                slash |= name[i] == '/';
+            }
+            if (at < 0 || slash) {
+                throw fail("not supported: \"" + method + "\" of a Filename without \"\\\" or with \"/\", as the class library reference shows only names such as c:\\dos\\fred.txt");
+            }
+            return at + 1;
+        }
+
+        /** [MF] Where the point is in the name without its path, as `split_extension` of cobaltite-runtime. */
+        private static int splitExtension(byte[] file, String method) {
+            int at = -1;
+            int points = 0;
+            for (int i = 0; i < file.length; i++) {
+                if (file[i] == '.') {
+                    at = points == 0 ? i : at;
+                    points++;
+                }
+            }
+            if (points != 1 || at == 0 || at + 1 == file.length) {
+                throw fail("not supported: \"" + method + "\" of a Filename whose name after its path has no point, more than one, or one at an end,"
+                        + " as the class library reference shows only names such as fred.txt");
+            }
+            return at;
+        }
+
+        /** [MF] A part which a method with Z puts into a name, as `new_part` of cobaltite-runtime. */
+        private static void newPart(byte[] part, String method, boolean isPath) {
+            boolean fits;
+            if (isPath) {
+                fits = part.length > 0 && part[part.length - 1] == '\\' && indexOf(part, new byte[] {'/'}, 1) == 0;
+            } else {
+                fits = part.length > 0;
+                for (byte b : part) {
+                    fits &= b != '\\' && b != '/' && b != '.';
+                }
+            }
+            if (!fits && isPath) {
+                throw fail("not supported: \"" + method + "\" with a path which does not end with \"\\\", or has \"/\", as the class library reference shows only paths such as c:\\windows\\");
+            }
+            if (!fits) {
+                throw fail("not supported: \"" + method + "\" with a part which is empty or has \"\\\", \"/\" or a point, as the class library reference does not tell what the name becomes then");
+            }
+        }
+
+        private static byte[] joined(byte[]... parts) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            for (byte[] p : parts) {
+                out.write(p, 0, p.length);
+            }
+            return out.toByteArray();
+        }
+
+        /** [MF] A message to a Filename, as `to_filename` of cobaltite-runtime. */
+        private static Object toFilename(Instance object, FilenameOf f, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            byte[] filename = f.name;
+            if (name.equalsIgnoreCase("getValue")) {
+                // (clflnm0l)
+                noArguments(name, arguments);
+                return giveBytes(name, gives, given, givenArea, filename);
+            } else if (name.equalsIgnoreCase("getValueZ") || name.equalsIgnoreCase("asParameter")) {
+                // (clflnm0m, clflnm04)
+                noArguments(name, arguments);
+                return giveBytes(name, gives, given, givenArea, java.util.Arrays.copyOf(filename, filename.length + 1));
+            } else if (name.equalsIgnoreCase("size") || name.equalsIgnoreCase("sizeInBytes")) {
+                // (clflnm0y, clflnm0z)
+                noArguments(name, arguments);
+                return giveWord(name, gives, given, filename.length);
+            } else if (name.equalsIgnoreCase("copy")) {
+                // (clflnm09)
+                noArguments(name, arguments);
+                return giveObject(name, gives, given, madeLibrary(new FilenameOf(filename.clone()), false));
+            } else if (name.equalsIgnoreCase("equal") || name.equalsIgnoreCase("equalsIgnoreCase")) {
+                // (clflnm0a, clflnm0b)
+                byte[] other = filenameOf(name, one(name, arguments));
+                boolean isEqual = name.equalsIgnoreCase("equal")
+                        ? sameCharacters(name, filename, other)
+                        : sameCharacters(name, folded(filename, false, name, "a Filename"), folded(other, false, name, "a Filename"));
+                return giveBoolean(name, gives, given, isEqual, "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("asExternalFilename")) {
+                // In quotation marks (clflnm02).
+                noArguments(name, arguments);
+                return giveObject(name, gives, given, newCharacters(joined(new byte[] {'"'}, filename, new byte[] {'"'}), false));
+            } else if (name.equalsIgnoreCase("containsCharacters")) {
+                // (clflnm08)
+                noArguments(name, arguments);
+                return giveBoolean(name, gives, given, true, "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("exists")) {
+                // (clflnm0c)
+                noArguments(name, arguments);
+                return giveBoolean(name, gives, given, fileThere(filename, name) != null, "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("IsDirectory")) {
+                // (clflnm0n)
+                noArguments(name, arguments);
+                java.nio.file.attribute.BasicFileAttributes there = fileThere(filename, name);
+                return giveBoolean(name, gives, given, there != null && there.isDirectory(), "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("sizeOfFile")) {
+                // (clflnm10)
+                noArguments(name, arguments);
+                java.nio.file.attribute.BasicFileAttributes there = fileThere(filename, name);
+                long size = 0;
+                if (there != null) {
+                    if (!there.isRegularFile() || there.size() > 999_999_999L) {
+                        throw fail("not supported: \"sizeOfFile\" of a Filename which names a directory, or a file of more than 999999999 bytes,"
+                                + " as the class library reference does not tell what it gives back then (clflnm10)");
+                    }
+                    size = there.size();
+                }
+                return giveWord(name, gives, given, size);
+            } else if (name.equalsIgnoreCase("setPathZ") || name.equalsIgnoreCase("setBasenameZ") || name.equalsIgnoreCase("setExtensionZ")) {
+                // (clflnm0x, clflnm0t, clflnm0v)
+                byte[] part = upToNull(name, one(name, arguments));
+                givesNothing(name, gives, given);
+                int file = splitDirectory(filename, name);
+                boolean isPath = name.equalsIgnoreCase("setPathZ");
+                newPart(part, name, isPath);
+                byte[] path = java.util.Arrays.copyOf(filename, file);
+                byte[] rest = java.util.Arrays.copyOfRange(filename, file, filename.length);
+                if (isPath) {
+                    f.name = joined(part, rest);
+                } else {
+                    int point = splitExtension(rest, name);
+                    byte[] base = java.util.Arrays.copyOf(rest, point);
+                    byte[] extension = java.util.Arrays.copyOfRange(rest, point + 1, rest.length);
+                    f.name = name.equalsIgnoreCase("setBasenameZ")
+                            ? joined(path, part, new byte[] {'.'}, extension)
+                            : joined(path, base, new byte[] {'.'}, part);
+                }
+                return null;
+            } else if (name.equalsIgnoreCase("finalize")) {
+                // (clflnm0g, clbase0u)
+                noArguments(name, arguments);
+                object.isGone = true;
+                return giveObject(name, gives, given, 0);
+            } else if (name.equalsIgnoreCase("isClass")) {
+                // Of Base (clbase10).
+                noArguments(name, arguments);
+                return giveBoolean(name, gives, given, false, "PIC 99 COMP-5");
+            } else if (List.of("basename", "extension", "path", "filenameWithOutDir", "setBasename", "setExtension", "setPath").stream().anyMatch(name::equalsIgnoreCase)) {
+                throw fail("not supported: \"" + name + "\" of Filename, as the class library reference does not tell the class of the object which it gives back or takes"
+                        + " (clflnm05, clflnm0e, clflnm0r, clflnm0f, clflnm0s, clflnm0u, clflnm0w): \"setPathZ\", \"setBasenameZ\" and \"setExtensionZ\" with \"getValue\" are executed");
+            } else if (name.equalsIgnoreCase("fullfilename")) {
+                throw fail("not supported: \"fullfilename\" of Filename, whose page tells what \"basename\" gives back (clflnm0j)");
+            } else if (name.equalsIgnoreCase("AppendDir")) {
+                throw fail("not supported: \"AppendDir\" of Filename, whose example puts c:\\windows\\tmp where c:\\dos was (clflnm01)");
+            } else if (name.equalsIgnoreCase("findNext")) {
+                throw fail("not supported: \"findNext\" of Filename, as \"findFirst\" is not executed (clflnm0i)");
+            } else if (name.equalsIgnoreCase("containsDBCSCharacters")) {
+                throw fail("not supported: \"containsDBCSCharacters\" of Filename, whose page tells what \"containsCharacters\" does (clflnm07)");
+            } else if (name.equalsIgnoreCase("IsHidden") || name.equalsIgnoreCase("IsReadOnly") || name.equalsIgnoreCase("IsSystemFile")) {
+                throw fail("not supported: \"" + name + "\" of Filename, as the class library reference does not tell which files of the system are hidden,"
+                        + " read-only or system files (clflnm0o, clflnm0p, clflnm0q)");
+            } else if (name.equalsIgnoreCase("getAddress")) {
+                throw fail("not supported: \"getAddress\" of Filename, whose page gives back the address in an OBJECT (clflnm0k)");
+            } else if (name.equalsIgnoreCase("asInternalFilename")) {
+                throw fail("not supported: \"asInternalFilename\" of Filename, whose page tells only \"Return the internal filename\" (clflnm03)");
+            }
+            throw fail("not supported: the method \"" + name + "\" of a Filename of the class library");
+        }
 
         /** The files of Callback, entryCallback, the ExceptionManager and SortedCollection (clcalb00, clentr00, clexpt00, clsrtd00). */
         static final String CALLBACK = "callback";
@@ -5612,7 +5921,7 @@ final class Cobol {
                 }
                 if (t.object != 0) {
                     boolean isTexts = libraryOf(t.object) instanceof Ordered o && o.values == null
-                            && o.elements.stream().allMatch(e -> libraryOf(e) instanceof Characters k && !k.isBytes);
+                            && o.elements.stream().allMatch(e -> libraryOf(e) instanceof Characters k && !k.isBytes && !k.undefined);
                     if (!isTexts) {
                         throw fail("not supported: " + q(method) + " with " + t.name
                                 + ", which refers neither to null nor to an OrderedCollection of CharacterArrays (clexpt06)");
