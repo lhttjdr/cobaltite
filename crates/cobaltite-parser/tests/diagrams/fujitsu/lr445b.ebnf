@@ -1,0 +1,38 @@
+id: lr445b
+page: 445 8.3.3 Token
+versions: 10.2-12.2
+place: procedure
+template: EXEC SQL INSERT INTO T1 VALUES ( {} ) END-EXEC.
+also: working-storage | EXEC SQL BEGIN DECLARE SECTION END-EXEC. 01 HV1 PIC X(10). EXEC SQL END DECLARE SECTION END-EXEC.
+name: alphabetic-character | A
+name: digit | 1
+name: key-word | NULL
+name: character-string-literal | 'C1'
+name: national-character-string-literal | N'ア'
+# chapter 8.3 on is written in BNF (p. 442): a production that the format defines is written in its place, a production of another section by its name; the parts of one token are written with ~
+# <key word> refers to the NetCOBOL User's Guide, which is not here: NULL, a key word of <insert value> (the INSERT statement, p. 458), stands for it
+# <separator> and <comment> are productions of the format which <token> does not use: no sentence of the token makes them
+known: , | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: ( | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: ) | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: < | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: > | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: . | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: : | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: = | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: * | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: + | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: - | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: / | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: <> | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: >= | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+known: <= | refused | p. 445: a delimiting token which is no value, alone where the template puts the token, an <insert value> (p. 458)
+---
+{ alphabetic-character [ { ~ [ "_" ] ~ { alphabetic-character | digit } } ... ]
+| national-character-string-literal
+| key-word
+| numeric-literal
+| character-string-literal
+| national-character-string-literal
+| "," | "(" | ")" | "<" | ">" | "." | ":" | "=" | "*" | "+" | "-" | "/" | "<>" | ">=" | "<="
+}

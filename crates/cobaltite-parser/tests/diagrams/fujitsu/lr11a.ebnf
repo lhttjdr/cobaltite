@@ -1,0 +1,13 @@
+id: lr11a
+page: 11 1.2.3.1 Numeric Literal, fixed-point literal
+versions: 10.2-12.2
+place: procedure
+template: MOVE {} TO ID1.
+name: numeric-character-string-1 | 12
+name: numeric-character-string-2 | 5
+# the parts of one word, written with ~; the sign is in brackets, as are both digit strings
+known:  | refused | rule 4 (p. 12): the integer part and the decimal part have 1 digit or more in all
+known: + | refused | rule 4 (p. 12): the integer part and the decimal part have 1 digit or more in all
+known: - | refused | rule 4 (p. 12): the integer part and the decimal part have 1 digit or more in all
+---
+[ "+" | "-" ] ~ [ numeric-character-string-1 ] ~ [ "." ~ numeric-character-string-2 ]

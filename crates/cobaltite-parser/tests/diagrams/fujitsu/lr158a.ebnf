@@ -1,0 +1,9 @@
+id: lr158a
+page: 158 5.4.3 CHARACTER TYPE Clause, function-name of format 2 (general rule 2 of format 2)
+versions: 10.2-12.2
+place: special-names
+template: {} IS MN1.
+also: working-storage | 01 DN1 PIC N CHARACTER TYPE IS MN1.
+# the parts of one function-name, written with ~; D- and X- are drawn as one word with their hyphen
+---
+[ G ] ~ { T | Y } ~ { A | B | C | "D-" ~ { "12P" | "9P" } | "X-" ~ { "12P" | "9P" | "7P" } } ~ [ "-" ~ { "12" | "21" | "22" } ] ~ [ "-H" ]

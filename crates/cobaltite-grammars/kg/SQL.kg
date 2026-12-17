@@ -2722,8 +2722,20 @@ def nationalLiteral =  N ++ str  end
 # The X must be tight against the string or it is an ordinary column reference.
 def hexLiteral =  X ++ str  end
 
+# An exact numeric literal, 12, 12.5, 12. or .5, and an approximate one, the exact one with E and
+# the exponent after it, 1.5E3, 1.5E+3 or 1.5E-3: <numeric literal> of 8.3.2.1 (p. 443 of the
+# NetCOBOL Language Reference V12.2, B1WD-3477-04ENZ0), as in SQL-2003.
 def numericLiteral =
-    (@NUMBER _) [++ ('.' ++ (@NUMBER _))]
+    ( (@NUMBER _) [++ '.' [++ (@NUMBER _)]]
+    | '.' ++ (@NUMBER _)
+    )
+    [++ approximateExponent]
+end
+
+# The E and the sign are quoted, so that E stays a name; E- is one word to the separation of
+# the tokens, as a hyphen is part of a word.
+private def approximateExponent =
+    ( 'E' [++ '+'] | 'E-' ) ++ (@NUMBER _)
 end
 
 private def str =
