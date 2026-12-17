@@ -528,6 +528,41 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).
+2. RM/COBOL, after the items of Micro Focus and Pro*COBOL. What the Language Reference of RM/COBOL 12 has but
+   lowering refuses, found on 2026-12-18 by lowering the 2633 programs which its syntax diagrams make
+   (`crates/cobaltite-parser/tests/diagrams/rm`) as `--dialect RM` does. Clauses which lowering passes over
+   without a word are not in it. 25 items in 7 groups:
+   - A. (1) The communication module: CD (pp. 151–152), `DISABLE` and `ENABLE` (pp. 298–299, 318–319), `PURGE`,
+     `RECEIVE` (pp. 386–388), `SEND` (p. 401). `--dialect RM` takes the rules of Micro Focus
+     (`apps/cobaltite-cli/src/main.rs`), whose `run.communication` has no such module. The forms of RM of
+     `DISABLE` and `ENABLE` (`INPUT [TERMINAL]`, `I-O TERMINAL`, `OUTPUT`, `TERMINAL`, `[WITH] KEY`) are not
+     supported either.
+   - B. Identifiers: (2) `ADDRESS IN` (p. 14; also `SET`, p. 406); (3) `COUNT`, `COUNT-MAX`, `COUNT-MIN` (p. 14);
+     (4) `HIGHEST-VALUE`, `LOWEST-VALUE` (pp. 15, 17); (5) `INITIAL-VALUE` (p. 16); (6) `LENGTH IN` (p. 17; also
+     `SET`, p. 406); (7) `MAX-VALUE`, `MIN-VALUE` (pp. 19–20); (8) `PROCEDURE-NAME` and `PROGRAM-ID` (p. 21);
+     (9) the special register `WHEN-COMPILED` (p. 22); (10) symbolic characters as literals, also after `ALL`
+     (p. 26). Lowering has no symbolic characters at all, for any dialect.
+   - C. Conditions: (11) `LIKE` (pp. 207, 210), also in `START ... WHILE` (p. 420).
+   - D. The header of the procedure division: (12) `PROCEDURE DIVISION GIVING` (pp. 189, 192); (13) a program
+     with `USE` needs `run.files.declaratives-after-close`, which the rules of Micro Focus do not have.
+   - E. `ACCEPT` and `DISPLAY`: (14) `ACCEPT FROM CENTURY-DATE`, `CENTURY-DAY`, `DATE-AND-TIME`,
+     `DATE-COMPILED`, `DAY-AND-TIME`, `ESCAPE [KEY]`, `EXCEPTION [STATUS]` (p. 252); (15) the phrases of the
+     terminal formats, which are `UNIT`, `CONTROL`, `CONVERT`, `CURSOR`, `ECHO`, `ERASE`, `NO BEEP`, `OFF`,
+     `PROMPT CHARACTER`, `TAB` and `SIZE`, with several items in one statement, and a position with a
+     line but no column or a column but no line (pp. 255–267, 303–312); (16) of the screen section
+     `BLANK REMAINDER`, the colour names of `BACKGROUND` and `FOREGROUND`, `SIGN` and `ERASE SCREEN`
+     (pp. 164–176).
+   - F. Files: (17) `DELETE FILE` (p. 297); (18) `OPEN` with `EXCLUSIVE`, `LOCK` and `REVERSED` (pp. 358–362);
+     (19) `READ` with `LOCK`, `NO LOCK` and `PREVIOUS` (pp. 379, 383); (20) `START` with `KEY FIRST` and
+     `KEY LAST`, and `SIZE` (pp. 416, 419); (21) `WRITE ... TO LINE` (pp. 436, 439).
+   - G. Other statements: (22) `ENTER ASSEMBLER` (p. 321); (23) `INITIALIZE` with `ALL` or a category
+     `TO VALUE`, `DEFAULT` and `WITH FILLER` (p. 333); (24) `INSPECT ... TRAILING` (pp. 337–338); (25) `STOP`
+     with an identifier, and `STOP RUN` with a value (p. 424).
+
+   In this order: first rules of RM's own run time, or which of those of Micro Focus it keeps (A and D wait
+   for that); then what does not need the terminal (B, C, D, 14, 17, 20, 22 to 25); the terminal, the
+   screen section and locks (15, 16, 18, 19, 21) last, after the rules of execution are looked for in
+   the manual, as for some of them it gives only the syntax.
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
