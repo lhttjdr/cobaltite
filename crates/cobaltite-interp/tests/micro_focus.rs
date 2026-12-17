@@ -2072,3 +2072,61 @@ fn an_xd_has_not_all_clauses() {
     // The VALUE of the WORKING-STORAGE is not in the XD.
     assert!(!program("01 R PIC X.").iter().any(|e| e.contains("of an XD")));
 }
+
+/// COMP-5 (HRLHLHCLANU943; HRCDRHCDIR20 with COMP-5"2", the default) holds what its bytes hold:
+/// a negative number in an unsigned one is kept as the complement of two, and the size error is
+/// by the digits of the picture (the rule run.comp-5 = "wraps" of MF-run.toml).
+#[test]
+fn comp_5_wraps() {
+    let data = "01 C PIC 9(2) COMP-5 VALUE 99.\n01 X REDEFINES C PIC X.";
+    check(data, "ADD 1 TO C ON SIZE ERROR DISPLAY 'SE' END-ADD DISPLAY C.", "SE\n099\n");
+    check(data, "COMPUTE C = 0 - 1 IF X = X'FF' DISPLAY 'FF' END-IF.", "FF\n");
+}
+
+/// A MOVE to COMP-5 stores the number as other statements do (the rule run.comp-5-moves =
+/// "as-others" of MF-run.toml): TRUNC"ANSI", the default (HRCDRHCDIR73), is not for COMP-5
+/// (HRLHLHCLANU943); only TRUNC"ACU" cuts it to its picture, see `truncation_of_acu`.
+#[test]
+fn comp_5_moves() {
+    let data = "01 C PIC 9(2) COMP-5 VALUE 0.";
+    check(data, "MOVE 123 TO C DISPLAY C.", "123\n");
+    check(data, "COMPUTE C = 123 DISPLAY C.", "123\n");
+}
+
+/// The figurative constant QUOTE is a quotation mark (the rule run.quote = "quotation-mark" of
+/// MF-run.toml): DIALECT"MF" has QUOTE (HRCDRHCDIRB7, HRCDRHCDIR5E; cyadir of Server Express 4.0
+/// SP2: NOAPOST and QUOTE); APOST makes it an apostrophe (HRCDRHCDIR19).
+#[test]
+fn quote_of_micro_focus() {
+    check("", "DISPLAY QUOTE.", "\"\n");
+    let apost = shown(lowered_as(&fixed("APOST", "", "DISPLAY QUOTE"), SourceFormat::FIXED, None));
+    assert_eq!(apost, "'\n");
+}
+
+/// INTDATE"ANSI", the default (HRCDRHCDIR3S): day 1 of INTEGER-OF-DATE is 1 January 1601 (the rule
+/// run.integer-dates = "ansi" of MF-run.toml); INTDATE"LILIAN" makes it 15 October 1582, so 1 January 1601
+/// is day 6654 then. 未定: whether the argument can then be before 1601, which INTEGER-OF-DATE does not
+/// allow (HRLHLHPDF70L: "YYYY ... 1601 以上"), while HRCDRHCDIR3S gives day 1 in 1582; such an argument
+/// ends the program, as it does without INTDATE"LILIAN".
+#[test]
+fn integer_dates() {
+    let data = "01 N PIC 9(7).";
+    check(data, "COMPUTE N = FUNCTION INTEGER-OF-DATE(16010101) DISPLAY N.", "0000001\n");
+    let lilian = |date: &str| {
+        let procedure = format!("COMPUTE N = FUNCTION INTEGER-OF-DATE({date}) DISPLAY N");
+        shown(lowered_as(&fixed("INTDATE\"LILIAN\"", data, &procedure), SourceFormat::FIXED, None))
+    };
+    assert_eq!(lilian("16010101"), "0006654\n");
+    assert_eq!(lilian("15821015"), "15821015 is not a valid argument of the function");
+}
+
+/// NOCOMS85, the default (HRCDRHCDIRB7): there is no communication module, which Visual COBOL 8.0
+/// does not support any more (COBCH1895), so a program with a CD is not executed (the rule
+/// run.communication = "none" of MF-run.toml).
+#[test]
+fn no_communication() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD CI FOR INPUT.\n\
+                  01 CI-REC PIC X(87).\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    let errors = lowered_source(source).unwrap_err();
+    assert!(!errors.is_empty());
+}
