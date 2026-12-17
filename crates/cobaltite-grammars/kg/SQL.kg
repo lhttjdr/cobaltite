@@ -1028,243 +1028,756 @@ def prepareStatement =
   end
 end
 
-# An anonymous block of PL/SQL, which Pro*COBOL takes as one statement (E-28, ch. 6). Its
-# structure is parsed (PL/SQL Language Reference 23, ch. 13): declarations, statements and
-# exception handlers, with assignments, IF, CASE, the loops, nested blocks, calls, cursors,
-# EXECUTE IMMEDIATE and the statements of SQL. Expressions are not: only their host variables,
-# their parentheses, which may be the arguments of a call, and the queries in those. A block
-# whose structure is not understood, as one with a CASE in a condition, is taken as it was
-# before: only its statements of SQL and its host variables are known.
+# An anonymous block of PL/SQL, which Pro*COBOL takes as one statement (E-28, ch. 6). The rules
+# follow the syntax diagrams of chapter 14, "PL/SQL Language Elements", of the PL/SQL Language
+# Reference 26 (the descriptions of the illustrations, docs.oracle.com/.../26/lnpls/img_text), named
+# after them in the comments: plsql_block and body of "Block", the declarations, the statements of
+# `statement`, and `expression` with the precedence of "Operator Precedence" (chapter 3). The
+# statements of SQL in it are the rules of SQL (plsqlSql); what each version of PL/SQL added is
+# reported by strict mode (crates/cobaltite-grammars/src/pro_cobol.rs).
 #
 # Each statement of SQL is walled at its semicolon, or at the parenthesis which closes a query
 # in PL/SQL, as `FOR R IN (SELECT ...) LOOP`, so that it does not take the PL/SQL after it.
 def plsqlBlockStatement =                            # [Pro*COBOL E-28]
-    EXECUTE (%at (DECLARE | BEGIN))
+    EXECUTE (%at (DECLARE | BEGIN | '<' ++ '<'))
     ( plsqlBlock (%at eof)
-    | ( plsqlSql
-      | hostParameterSpecification
-      | plsql: _
-      )*
+    # Text which is no block by the diagrams: its statements of SQL and its host variables are
+    # known, and the rest is unknown, so that it is reported, and a host variable in it may get
+    # any value.
+    | ( plsqlSql | hostParameterSpecification | unknown: _ )*
     )
 
+  # plsql_block ::= [ << label >> ]... [ DECLARE declare_section ] body
   where def plsqlBlock =
-      [ DECLARE plsqlDeclaration* ]
+      plsqlLabel*
+      [ DECLARE plsqlDeclareSection ]
+      plsqlBody
+  end
+
+  # body ::= BEGIN statement ... [ EXCEPTION exception_handler [ exception_handler ]... ] END [ name ] ;
+  # Pro*COBOL takes the semicolon after the last END as the end of the statement.
+  where def plsqlBody =
       BEGIN plsqlStatement+
       [ EXCEPTION plsqlHandler+ ]
-      # Pro*COBOL takes the semicolon after the last END as the end of the statement.
       END [ (%not ';') identifier ] ( ';' | (%at eof) )
   end
 
-  where def plsqlDeclaration =
-      (%not (BEGIN | END))
-      ( plsqlCursor
-      | plsqlSubprogram
-      | plsqlOtherDeclaration
-      | plsqlVariable
-      )
+  where def plsqlLabel =  '<' ++ '<' identifier '>' ++ '>'  end
 
-    where def plsqlCursor =
-        CURSOR identifier [ plsqlArguments ] [ RETURN plsqlType ] IS plsqlSql ';'
+  # := is one token or two, as the source is tokenized.
+  where def plsqlBecomes =  ( ':' ++ '=' | ':=' )  end
+
+  # declare_section ::= { item_list_1 [ item_list_2 ] | item_list_2 }: the items, then the
+  # definitions of cursors and subprograms, after which no item may come. Pragmas go where the
+  # items do (AUTONOMOUS_TRANSACTION, EXCEPTION_INIT, ... of chapter 14).
+  where def plsqlDeclareSection =
+      plsqlItem* plsqlDefinition*
+  end
+
+  # item_list_1 ::= { type_definition | cursor_declaration | item_declaration
+  #                 | function_declaration | procedure_declaration } ...
+  where def plsqlItem =
+      (%not (BEGIN | END))
+      ( plsqlPragma
+      | plsqlTypeDefinition
+      | plsqlSubtypeDefinition
+      | plsqlCursorDeclaration
+      # cursor_declaration of item_list_1 in 10.2 has the query (CURSOR ... IS select_statement).
+      | plsqlCursorDefinition
+      | plsqlFunctionDeclaration
+      | plsqlProcedureDeclaration
+      | plsqlItemDeclaration
+      )
+  end
+
+  # item_list_2 ::= { cursor_declaration | cursor_definition | function_declaration
+  #                 | function_definition | procedure_declaration | procedure_definition } ...
+  where def plsqlDefinition =
+      (%not (BEGIN | END))
+      ( plsqlPragma
+      | plsqlCursorDeclaration
+      | plsqlCursorDefinition
+      | plsqlFunctionDeclaration
+      | plsqlFunctionDefinition
+      | plsqlProcedureDeclaration
+      | plsqlProcedureDefinition
+      )
+  end
+
+  # type_definition ::= { collection_type_definition | record_type_definition
+  #                     | ref_cursor_type_definition | subtype_definition }
+  where def plsqlTypeDefinition =
+      TYPE identifier IS
+      ( plsqlRecordType
+      | plsqlRefCursorType
+      | plsqlAssocArrayType
+      | plsqlNestedTableType
+      | plsqlVarrayType
+      ) ';'
+
+    # record_type_definition ::= TYPE record_type IS RECORD ( field_definition [, field_definition]... ) ;
+    # field_definition ::= field datatype [ [ NOT NULL ] { := | DEFAULT } expression ]
+    where def plsqlRecordType =
+        RECORD '(' plsqlField ( ',' plsqlField )* ')'
+
+      where def plsqlField =
+          identifier plsqlDatatype [ [ NOT NULL ] plsqlDefault ]
+      end
     end
 
-    # A procedure or function of the block, or only its declaration.
-    where def plsqlSubprogram =
-        ( PROCEDURE | FUNCTION ) identifier [ plsqlArguments ] [ RETURN plsqlType ]
-        ( ';'
-        | ( IS | AS ) plsqlDeclaration*
-          BEGIN plsqlStatement+
-          [ EXCEPTION plsqlHandler+ ]
-          END [ (%not ';') identifier ] ';'
+    # ref_cursor_type_definition ::= TYPE type IS REF CURSOR [ RETURN { ...%ROWTYPE | record%TYPE
+    #                                | record_type | ref_cursor_type } ] ;
+    where def plsqlRefCursorType =
+        REF CURSOR [ RETURN plsqlDatatype ]
+    end
+
+    # assoc_array_type_def ::= TABLE OF datatype [ NOT NULL ] INDEX BY { PLS_INTEGER | BINARY_INTEGER
+    #                          | VARCHAR2 ( v_size ) | data_type }
+    where def plsqlAssocArrayType =
+        TABLE OF plsqlDatatype [ NOT NULL ] INDEX BY plsqlDatatype
+    end
+
+    # nested_table_type_def ::= TABLE OF datatype [ NOT NULL ]
+    where def plsqlNestedTableType =
+        TABLE OF plsqlDatatype [ NOT NULL ]
+    end
+
+    # varray_type_def ::= { VARRAY | [ VARYING ] ARRAY } ( size_limit ) OF datatype [ NOT NULL ]
+    where def plsqlVarrayType =
+        ( 'VARRAY' | [ VARYING ] 'ARRAY' ) '(' plsqlExpression ')' OF plsqlDatatype [ NOT NULL ]
+    end
+  end
+
+  # subtype_definition ::= SUBTYPE subtype IS base_type [ constraint | CHARACTER SET character_set ]
+  #                        [ NOT NULL ]
+  # constraint ::= { precision [, scale ] | RANGE low_value .. high_value }
+  where def plsqlSubtypeDefinition =
+      'SUBTYPE' identifier IS plsqlDatatype
+      [ RANGE plsqlExpression '.' ++ '.' plsqlExpression ]
+      [ NOT NULL ] ';'
+  end
+
+  # cursor_declaration ::= CURSOR cursor [( cursor_parameter_dec [, cursor_parameter_dec ]... )] RETURN rowtype;
+  where def plsqlCursorDeclaration =
+      CURSOR identifier [ plsqlCursorParameters ] RETURN plsqlDatatype ';'
+  end
+
+  # cursor_definition ::= CURSOR cursor [ ( cursor_parameter_dec [, cursor_parameter_dec ]... )]
+  #                       [ RETURN rowtype] IS select_statement ;
+  where def plsqlCursorDefinition =
+      CURSOR identifier [ plsqlCursorParameters ] [ RETURN plsqlDatatype ] IS plsqlSql ';'
+  end
+
+  # cursor_parameter_dec ::= parameter [IN] datatype [ { := | DEFAULT } expression ]
+  where def plsqlCursorParameters =
+      '(' plsqlCursorParameter ( ',' plsqlCursorParameter )* ')'
+
+    where def plsqlCursorParameter =
+        identifier [ IN ] plsqlDatatype [ plsqlDefault ]
+    end
+  end
+
+  # item_declaration ::= { collection_variable_decl | constant_declaration | cursor_variable_declaration
+  #                      | exception_declaration | record_variable_declaration | variable_declaration }
+  where def plsqlItemDeclaration =
+      ( plsqlExceptionDeclaration
+      | plsqlConstantDeclaration
+      | plsqlVariableDeclaration
+      )
+  end
+
+  # exception_declaration ::= exception EXCEPTION;
+  where def plsqlExceptionDeclaration =  identifier EXCEPTION ';'  end
+
+  # constant_declaration ::= constant CONSTANT datatype [NOT NULL] { := | DEFAULT } expression ;
+  where def plsqlConstantDeclaration =
+      identifier CONSTANT plsqlDatatype [ NOT NULL ] plsqlDefault ';'
+  end
+
+  # variable_declaration ::= variable datatype [ [ NOT NULL] {:= | DEFAULT} expression ] ;
+  # The declarations of collection, cursor and record variables have the same form.
+  where def plsqlVariableDeclaration =
+      identifier plsqlDatatype [ [ NOT NULL ] plsqlDefault ] ';'
+  end
+
+  where def plsqlDefault =
+      ( plsqlBecomes | DEFAULT ) ( plsqlValue: plsqlExpression )
+  end
+
+  # The pragmas of chapter 14, each with its diagram.
+  where def plsqlPragma =
+      PRAGMA
+      ( autonomousTransaction: AUTONOMOUS_TRANSACTION
+      | seriallyReusable: SERIALLY_REUSABLE
+      | udf: 'UDF'
+      # EXCEPTION_INIT ( exception, error_code )
+      | exceptionInit: EXCEPTION_INIT '(' identifier ',' plsqlExpression ')'
+      # INLINE ( subprogram , { 'YES' | 'NO' } )
+      | inline: 'INLINE' '(' identifier ',' stringLiteral ')'
+      # RESTRICT_REFERENCES ( { subprogram | method | DEFAULT } , { RNDS | WNDS | RNPS | WNPS | TRUST } ... )
+      | restrictReferences: RESTRICT_REFERENCES '(' ( DEFAULT | identifier )
+          ( ',' ( 'RNDS' | 'WNDS' | 'RNPS' | 'WNPS' | 'TRUST' ) )+ ')'
+      # DEPRECATE ( pls_identifier [, character_literal] )
+      | deprecate: 'DEPRECATE' [ '(' identifier [ ',' stringLiteral ] ')' ]
+      # COVERAGE ( 'NOT_FEASIBLE' | 'NOT_FEASIBLE_START' | 'NOT_FEASIBLE_END' )
+      | coverage: 'COVERAGE' '(' stringLiteral ')'
+      # SUPPRESS_WARNING_6009 ( pls_identifier )
+      | suppressWarning6009: SUPPRESS_WARNING_6009 '(' identifier ')'
+      ) ';'
+  end
+
+  # function_heading ::= FUNCTION function_name [ ( parameter_declaration [, parameter_declaration ] ) ]
+  #                      RETURN datatype
+  where def plsqlFunctionHeading =
+      FUNCTION identifier [ plsqlParameters ] RETURN plsqlDatatype
+  end
+
+  # function_declaration ::= function_heading [ DETERMINISTIC | PIPELINED | PARALLEL_ENABLE
+  #                          | RESULT_CACHE ]... ;
+  where def plsqlFunctionDeclaration =
+      plsqlFunctionHeading plsqlFunctionProperty* ';'
+  end
+
+  # function_definition ::= function_heading [ DETERMINISTIC | PIPELINED | PARALLEL_ENABLE
+  #                         | RESULT_CACHE [ relies_on_clause ] ]... { IS | AS } { [ declare_section ] body | call_spec }
+  where def plsqlFunctionDefinition =
+      plsqlFunctionHeading plsqlFunctionProperty* ( IS | AS ) plsqlSubprogramBody
+  end
+
+  where def plsqlFunctionProperty =
+      ( deterministic: 'DETERMINISTIC'
+      # PIPELINED { [ USING [schema.] implementation_type ] | { ROW | TABLE } POLYMORPHIC [ USING ... ] }
+      | pipelined: 'PIPELINED' [ ( ROW | TABLE ) 'POLYMORPHIC' ] [ USING plsqlName ]
+      # PARALLEL_ENABLE [ ( PARTITION argument BY { ANY | { HASH | RANGE } ( column [, column ]... )
+      #                 [ streaming_clause ] | VALUE ( column ) } ) ]
+      | parallelEnable: PARALLEL_ENABLE [ '(' 'PARTITION' identifier BY
+          ( ANY
+          | ( 'HASH' | RANGE ) '(' identifier ( ',' identifier )* ')'
+            [ ( ORDER | 'CLUSTER' ) plsqlExpression BY '(' identifier ( ',' identifier )* ')' ]
+          | VALUE '(' identifier ')'
+          ) ')' ]
+      # RESULT_CACHE [ RELIES_ON ( [ data_source [, data_source]... ] ) ]
+      | resultCache: RESULT_CACHE [ RELIES_ON '(' [ plsqlName ( ',' plsqlName )* ] ')' ]
+      # SQL_MACRO [ ( [ TYPE => ] { SCALAR | TABLE } ) ]
+      | sqlMacro: SQL_MACRO [ '(' [ TYPE '=' ++ '>' ] ( 'SCALAR' | TABLE ) ')' ]
+      | plsqlProcedureProperty
+      )
+  end
+
+  # procedure_heading ::= PROCEDURE procedure [ ( parameter_declaration [, parameter_declaration ]... ) ]
+  # procedure_declaration ::= procedure_heading [ procedure_properties ] [ ; ]
+  where def plsqlProcedureDeclaration =
+      PROCEDURE identifier [ plsqlParameters ] plsqlProcedureProperty* ';'
+  end
+
+  # procedure_definition ::= procedure_declaration { IS | AS } { [ declare_section ] body | call_spec }
+  where def plsqlProcedureDefinition =
+      PROCEDURE identifier [ plsqlParameters ] plsqlProcedureProperty* ( IS | AS ) plsqlSubprogramBody
+  end
+
+  # procedure_properties ::= [ { accessible_by_clause | default_collation_clause | invoker_rights_clause }... ]
+  where def plsqlProcedureProperty =
+      # ACCESSIBLE BY ( accessor [, accessor ]... ); accessor ::= [ unit_kind ] [schema.]unit_name
+      ( accessibleBy: 'ACCESSIBLE' BY '(' plsqlAccessor ( ',' plsqlAccessor )* ')'
+      # DEFAULT COLLATION collation_option
+      | defaultCollation: DEFAULT 'COLLATION' identifier
+      # AUTHID { CURRENT_USER | DEFINER }
+      | invokerRights: 'AUTHID' ( CURRENT_USER | 'DEFINER' )
+      )
+
+    where def plsqlAccessor =
+        [ ( FUNCTION | PROCEDURE | 'PACKAGE' | 'TRIGGER' | TYPE ) (%not (',' | ')')) ] plsqlName
+    end
+  end
+
+  where def plsqlSubprogramBody =
+      ( plsqlCallSpecification
+      | [ plsqlDeclareSection ] plsqlBody
+      )
+  end
+
+  # call_spec ::= { java_declaration | javascript_declaration | c_declaration }
+  where def plsqlCallSpecification =
+      # LANGUAGE JAVA NAME string
+      ( LANGUAGE 'JAVA' NAME stringLiteral
+      # MLE { MODULE [ schema. ] module_name [ ENV [ env_schema. ] env_name ] SIGNATURE string
+      #     | LANGUAGE language_name [PURE] string }
+      | 'MLE' ( 'MODULE' plsqlName [ 'ENV' plsqlName ] 'SIGNATURE' stringLiteral
+              | LANGUAGE identifier [ 'PURE' ] stringLiteral )
+      # { LANGUAGE C | EXTERNAL } { [ NAME name ] LIBRARY lib_name | LIBRARY lib_name [ NAME name ] }
+      #   [ AGENT IN ( argument[, argument ]... ) ] [ WITH CONTEXT ] [ PARAMETERS ( external_parameter... ) ]
+      | ( LANGUAGE 'C' | EXTERNAL )
+        ( 'LIBRARY' plsqlName [ NAME identifier ] | NAME identifier 'LIBRARY' plsqlName )
+        [ 'AGENT' IN '(' identifier ( ',' identifier )* ')' ]
+        [ WITH 'CONTEXT' ]
+        [ 'PARAMETERS' '(' plsqlExternalParameter ( ',' plsqlExternalParameter )* ')' ]
+      ) ';'
+
+    # external_parameter ::= { CONTEXT | SELF [ TDO | property ] | { parameter | RETURN } [ property ]
+    #                          [ BY REFERENCE ] [ external_datatype ] }
+    where def plsqlExternalParameter =
+        ( 'CONTEXT'
+        | 'SELF' [ 'TDO' | plsqlExternalProperty ]
+        | ( RETURN | identifier ) [ plsqlExternalProperty ] [ BY 'REFERENCE' ] [ (%not (',' | ')')) identifier ]
         )
     end
 
-    where def plsqlOtherDeclaration =
-        ( TYPE | SUBTYPE | PRAGMA ) plsqlRest ';'
-    end
-
-    # `N NUMBER(5) := 0;`, `E EXCEPTION;`
-    where def plsqlVariable =
-        identifier [ CONSTANT ] plsqlType [ NOT NULL ]
-        [ ( ':' ++ '=' | ':=' | DEFAULT ) ( plsqlValue: plsqlExpression ) ] ';'
-    end
-
-    where def plsqlType =
-        ( plsqlArguments
-        | plsql: ( (%not (';' | ':' | ':=' | ')' | DEFAULT | NOT | IS | AS | CONSTANT)) _ )
-        )+
+    # property ::= { INDICATOR [ STRUCT | TDO ] | LENGTH | DURATION | MAXLEN | CHARSETID | CHARSETFORM }
+    where def plsqlExternalProperty =
+        ( INDICATOR [ 'STRUCT' | 'TDO' ] | 'LENGTH' | 'DURATION' | 'MAXLEN' | 'CHARSETID' | 'CHARSETFORM' )
     end
   end
 
+  # parameter_declaration ::= parameter [ [ IN ] datatype [ { := | DEFAULT } expression ]
+  #                         | { OUT | IN OUT } [ NOCOPY ] datatype ]
+  where def plsqlParameters =
+      '(' plsqlParameter ( ',' plsqlParameter )* ')'
+
+    where def plsqlParameter =
+        identifier
+        ( ( OUT | IN OUT ) [ 'NOCOPY' ] plsqlDatatype
+        | [ IN ] plsqlDatatype [ plsqlDefault ]
+        )
+    end
+  end
+
+  # datatype ::= { collection_type | [ REF ] object_type | record_type | ref_cursor_type
+  #              | rowtype_attribute | scalar_datatype | type_attribute }
+  # rowtype_attribute ::= { explicit_cursor | cursor_variable | db_table_or_view } %ROWTYPE
+  # type_attribute ::= { ... | db_table_or_view.column | record_variable[.field ] | ... } %TYPE
+  # The scalar data types are those of appendix E, "PL/SQL Predefined Data Types".
+  where def plsqlDatatype =
+      ( plsqlScalarType
+      | [ REF ] plsqlName [ '@' ++ identifier ]
+        [ ( rowtypeAttribute: '%' ++ 'ROWTYPE'
+          | typeAttribute: '%' ++ TYPE
+          )
+        ]
+      )
+  end
+
+  # The types of more than one word, and those with a length, precision or scale (appendix E).
+  where def plsqlScalarType =
+      ( 'DOUBLE' 'PRECISION'
+      | 'LONG' 'RAW'
+      | ( TIMESTAMP [ '(' numericLiteral ')' ] ( WITH [ 'LOCAL' ] TIME 'ZONE' ) )
+      | INTERVAL ( YEAR [ '(' numericLiteral ')' ] TO MONTH
+                 | DAY [ '(' numericLiteral ')' ] TO SECOND [ '(' numericLiteral ')' ] )
+      | ( CHARACTER | CHAR ) VARYING '(' numericLiteral ')'
+      | NATIONAL ( CHARACTER | CHAR ) [ VARYING ] '(' numericLiteral ')'
+      | identifier '(' ( numericLiteral | '*' ) [ ( CHAR | 'BYTE' ) ] [ ',' [ '-' ] numericLiteral ] ')'
+        [ CHARACTER SET ( identifier | ANY ++ '_' ++ 'CS' ) [ '%' ++ 'CHARSET' ] ]
+      )
+  end
+
+  # statement ::= [ << label >> [ << label >> ] ...] { assignment_statement | basic_loop_statement
+  #   | case_statement | close_statement | continue_statement | cursor_for_loop_statement
+  #   | execute_immediate_statement | exit_statement | fetch_statement | for_loop_statement
+  #   | forall_statement | goto_statement | if_statement | null_statement | open_statement
+  #   | open_for_statement | pipe_row_statement | plsql_block | raise_statement | return_statement
+  #   | select_into_statement | sql_statement | while_loop_statement }, and procedure_call.
   where def plsqlStatement =
       plsqlLabel*
       (%not (END | ELSE | ELSIF | WHEN | EXCEPTION))
-      ( plsqlBlock
+      # COVERAGE and INLINE go among the statements too ("COVERAGE Pragma", p. 46; "INLINE
+      # Pragma", p. 115).
+      ( plsqlPragma
+      | plsqlBlock
       | plsqlIf
       | plsqlCase
       | plsqlLoop
+      | plsqlWhileLoop
+      | plsqlForLoop
+      | plsqlForall
       | plsqlExecuteImmediate
+      | plsqlOpenFor
       | plsqlOpen
       | plsqlFetch
       | plsqlClose
-      | plsqlSql ';'
-      | plsqlAssignment
       | plsqlNull: NULL ';'
       | plsqlExit
-      | plsqlReturn: RETURN [ plsqlExpression ] ';'
-      | plsqlRaise: RAISE [ plsqlName ] ';'
+      | plsqlContinue
       | plsqlGoto: GOTO identifier ';'
+      | plsqlRaise: RAISE [ plsqlName ] ';'
+      | plsqlReturn: RETURN [ plsqlExpression ] ';'
+      | plsqlPipeRow: 'PIPE' ROW '(' plsqlExpression ')' ';'
+      | plsqlSetTransaction
+      | plsqlSql ';'
+      | plsqlAssignment
       | plsqlCall
-      | plsqlOther: plsqlRest ';'
       )
+  end
 
-    where def plsqlLabel =  '<' ++ '<' identifier '>' ++ '>'  end
+  # if_statement ::= IF boolean_expression THEN statement [ statement ]...
+  #   [ ELSIF boolean_expression THEN statement [ statement ]... ]... [ ELSE statement [ statement ]... ] END IF ;
+  where def plsqlIf =
+      IF plsqlExpression THEN plsqlStatement+
+      ( ELSIF plsqlExpression THEN plsqlStatement+ )*
+      [ ELSE plsqlStatement+ ]
+      END IF ';'
+  end
 
-    where def plsqlIf =
-        IF plsqlCondition THEN plsqlStatement+
-        ( ELSIF plsqlCondition THEN plsqlStatement+ )*
-        [ ELSE plsqlStatement+ ]
-        END IF ';'
+  # simple_case_statement ::= CASE selector WHEN (selector_value | dangling_predicate)
+  #   [, selector_value | dangling_predicate]... THEN statement[statement]...; ... [ELSE ...] END CASE [label] ;
+  # searched_case_statement ::= CASE WHEN boolean_expression THEN statement [ statement ]... ; ...
+  where def plsqlCase =
+      CASE [ (%not WHEN) ( plsqlSelector: plsqlExpression ) ]
+      ( WHEN plsqlSelectorValue ( ',' plsqlSelectorValue )* THEN plsqlStatement+ )+
+      [ ELSE plsqlStatement+ ]
+      END CASE [ (%not ';') identifier ] ';'
+  end
+
+  # basic_loop_statement ::= LOOP statement... END LOOP [ label ] ;
+  where def plsqlLoop =
+      LOOP plsqlStatement+ END LOOP [ (%not ';') identifier ] ';'
+  end
+
+  # while_loop_statement ::= WHILE boolean_expression LOOP statement... END LOOP [ label ] ;
+  where def plsqlWhileLoop =
+      WHILE plsqlExpression plsqlLoop
+  end
+
+  # for_loop_statement ::= FOR iterator LOOP statement... END LOOP [ label ] ;
+  # cursor_for_loop_statement ::= FOR record IN { cursor [ ( ... ) ] | ( select_statement ) } LOOP ...
+  # iterator ::= iterand_decl [ , iterand_decl ] IN iteration_ctl_seq
+  # iterand_decl ::= pls_identifier [ MUTABLE | IMMUTABLE ] [ constrained_type ]
+  # iteration_ctl_seq ::= qual_iteration_ctl [, qual_iteration_ctl]...
+  where def plsqlForLoop =
+      FOR plsqlIterator plsqlLoop
+  end
+
+  where def plsqlIterator =
+      plsqlIterand [ ',' plsqlIterand ] IN plsqlIterationControl ( ',' plsqlIterationControl )*
+
+    where def plsqlIterand =
+        identifier [ mutable: ( 'MUTABLE' | 'IMMUTABLE' ) ] [ (%not (IN | ',')) plsqlDatatype ]
     end
 
-    where def plsqlCase =
-        CASE [ (%not WHEN) plsqlSelector ]
-        ( WHEN plsqlCondition THEN plsqlStatement+ )+
-        [ ELSE plsqlStatement+ ]
-        END CASE [ (%not ';') identifier ] ';'
-
-      where def plsqlSelector =
-          ( plsqlArguments
-          | hostParameterSpecification
-          | plsql: ( (%not (WHEN | ';' | ')')) _ )
-          )+
-      end
+    # qual_iteration_control ::= [ REVERSE ] iteration_control pred_clause_seq
+    # iteration_control ::= ( stepped_control | single_expression_control | values_of_control
+    #                       | indices_of_control | pairs_of_control | cursor_iteration_control )
+    # pred_clause_seq ::= [ WHILE boolean_expression ] [ WHEN boolean_expression ]
+    where def plsqlIterationControl =
+        [ reverse: 'REVERSE' ]
+        ( valuesOf: VALUES OF plsqlIterationSource
+        | indicesOf: 'INDICES' OF plsqlIterationSource
+        | pairsOf: 'PAIRS' OF plsqlIterationSource
+        | repeat: 'REPEAT' plsqlExpression
+        | cursorIteration: '(' ( plsqlDynamicSql | plsqlSql ) ')'
+        # stepped_control ::= lower_bound .. upper_bound [ BY step ]
+        | stepped: plsqlSimpleExpression '.' ++ '.' plsqlSimpleExpression [ by: BY plsqlSimpleExpression ]
+        | plsqlExpression
+        )
+        [ whileClause: WHILE plsqlExpression ]
+        [ whenClause: WHEN plsqlExpression ]
     end
 
-    # LOOP, WHILE ... LOOP, FOR ... IN ... LOOP
-    where def plsqlLoop =
-        [ WHILE ( plsqlWhile: plsqlUntilLoop )
-        | FOR identifier IN ( plsqlRange: plsqlUntilLoop )
-        ]
-        LOOP plsqlStatement+
-        END LOOP [ (%not ';') identifier ] ';'
-
-      where def plsqlUntilLoop =
-          ( plsqlArguments
-          | hostParameterSpecification
-          | plsql: ( (%not (LOOP | ';' | ')')) _ )
-          )+
-      end
+    # values_of_control ::= VALUES OF { expr | cursor_variable | ( cursor_object ) | ( dynamic_sql )
+    #                       | ( sql_statement ) }
+    where def plsqlIterationSource =
+        ( '(' ( plsqlDynamicSql | plsqlSql ) ')'
+        | plsqlExpression
+        )
     end
 
-    where def plsqlExecuteImmediate =
-        EXECUTE IMMEDIATE plsqlDynamicText
-        [ plsqlInto ]
-        [ plsqlUsing ]
-        [ ( RETURNING | RETURN ) plsqlInto ]
-        ';'
-    end
-
-    # The text of EXECUTE IMMEDIATE or OPEN ... FOR.
-    where def plsqlDynamicText =
-        ( plsqlArguments
-        | hostParameterSpecification
-        | plsql: ( (%not (INTO | BULK | USING | RETURNING | RETURN | ';' | ')')) _ )
-        )+
-    end
-
-    where def plsqlOpen =
-        OPEN plsqlCursorName [ plsqlArguments ]
-        [ FOR ( plsqlSql | plsqlDynamicText ) [ plsqlUsing ] ]
-        ';'
-    end
-
-    where def plsqlFetch =
-        FETCH plsqlCursorName plsqlInto [ LIMIT plsqlExpression ] ';'
-    end
-
-    where def plsqlClose =
-        CLOSE plsqlCursorName ';'
-    end
-
-    where def plsqlCursorName =  ( hostParameterSpecification | identifier )  end
-
-    where def plsqlInto =
-        [ BULK COLLECT ] INTO plsqlTarget ( ',' plsqlTarget )*
-    end
-
-    where def plsqlUsing =
-        USING plsqlBind ( ',' plsqlBind )*
-
-      where def plsqlBind =
-          [ IN [ OUT ] | OUT ]
-          ( plsqlArguments
-          | hostParameterSpecification
-          | plsql: ( (%not (',' | RETURNING | RETURN | ';' | ')')) _ )
-          )+
-      end
-    end
-
-    where def plsqlAssignment =
-        plsqlTarget ( ':' ++ '=' | ':=' ) plsqlExpression ';'
-    end
-
-    # `:X`, `V`, `R.FIELD`, `T(I)`
-    where def plsqlTarget =
-        ( hostParameterSpecification
-        | identifier ( '.' identifier | plsqlArguments )* )
-    end
-
-    where def plsqlExit =
-        ( EXIT | CONTINUE ) [ (%not (WHEN | ';')) identifier ] [ WHEN plsqlExpression ] ';'
-    end
-
-    where def plsqlCall =
-        plsqlName [ plsqlArguments ] ';'
+    # dynamic_sql ::= EXECUTE IMMEDIATE dynamic_sql_stmt [ USING [IN] bind_argument [,] +... ]
+    where def plsqlDynamicSql =
+        EXECUTE IMMEDIATE plsqlExpression [ plsqlUsing ]
     end
   end
 
+  # forall_statement ::= FORALL index IN bounds_clause [ SAVE EXCEPTIONS ] dml_statement;
+  # bounds_clause ::= { lower_bound .. upper_bound | INDICES OF collection [ BETWEEN lower_bound
+  #                   AND upper_bound ] | VALUES OF index_collection }
+  where def plsqlForall =
+      'FORALL' identifier IN
+      ( 'INDICES' OF plsqlName [ BETWEEN plsqlSimpleExpression AND plsqlSimpleExpression ]
+      | VALUES OF plsqlName
+      | plsqlSimpleExpression '.' ++ '.' plsqlSimpleExpression
+      )
+      [ 'SAVE' EXCEPTIONS ]
+      ( plsqlExecuteImmediate
+      | plsqlSql ';'
+      )
+  end
+
+  # execute_immediate_statement ::= EXECUTE IMMEDIATE dynamic_sql_stmt [ { into_clause
+  #   | bulk_collect_into_clause } [ using_clause ] | using_clause [ dynamic_returning_clause ]
+  #   | dynamic_returning_clause ] ;
+  # dynamic_returning_clause ::= { RETURNING | RETURN } { into_clause | bulk_collect_into_clause }
+  where def plsqlExecuteImmediate =
+      EXECUTE IMMEDIATE ( plsqlDynamicText: plsqlExpression )
+      [ plsqlInto [ plsqlUsing ]
+      | plsqlUsing [ ( RETURNING | RETURN ) plsqlInto ]
+      | ( RETURNING | RETURN ) plsqlInto
+      ] ';'
+  end
+
+  # into_clause ::= INTO { variable [, variable ]... | record )
+  # bulk_collect_into_clause ::= BULK COLLECT INTO { collection | :host_array } [, ...]...
+  where def plsqlInto =
+      [ bulkCollect: 'BULK' 'COLLECT' ] INTO plsqlTarget ( ',' plsqlTarget )*
+  end
+
+  # using_clause ::= USING [ IN | OUT | IN OUT ] bind_argument [ [,] [ [ IN | OUT | IN OUT ] bind_argument ]...
+  where def plsqlUsing =
+      USING plsqlBind ( ',' plsqlBind )*
+
+    where def plsqlBind =
+        [ IN [ OUT ] | OUT ] plsqlExpression
+    end
+  end
+
+  # open_statement ::= OPEN cursor [ ( cursor_parameter [ [,] actual_cursor_parameter ]... ) ] ;
+  where def plsqlOpen =
+      OPEN plsqlCursorName [ plsqlArguments ] ';'
+  end
+
+  # open_for_statement ::= OPEN { cursor_variable | :host_cursor_variable} FOR select_statement
+  #                        [ using_clause ] ;
+  # The query may be text, as for EXECUTE IMMEDIATE.
+  where def plsqlOpenFor =
+      OPEN plsqlCursorName FOR ( plsqlSql | plsqlDynamicText: plsqlExpression ) [ plsqlUsing ] ';'
+  end
+
+  # fetch_statement ::= FETCH { cursor | cursor_variable | :host_cursor_variable }
+  #                     { into_clause | bulk_collect_into_clause [ LIMIT numeric_expression ] } ;
+  where def plsqlFetch =
+      FETCH plsqlCursorName plsqlInto [ 'LIMIT' plsqlExpression ] ';'
+  end
+
+  # close_statement ::= CLOSE { cursor | cursor_variable | :host_cursor_variable } ;
+  where def plsqlClose =
+      CLOSE plsqlCursorName ';'
+  end
+
+  where def plsqlCursorName =  ( hostParameterSpecification | plsqlName )  end
+
+  # exit_statement ::= EXIT [ label ] [ WHEN boolean_expression ] ;
+  where def plsqlExit =
+      EXIT [ (%not (WHEN | ';')) identifier ] [ WHEN plsqlExpression ] ';'
+  end
+
+  # continue_statement ::= CONTINUE [ label ] [ WHEN boolean_expression ] ;
+  where def plsqlContinue =
+      CONTINUE [ (%not (WHEN | ';')) identifier ] [ WHEN plsqlExpression ] ';'
+  end
+
+  # SET TRANSACTION, a statement of SQL of `sql_statement` (SQL Language Reference, SET TRANSACTION).
+  where def plsqlSetTransaction =
+      SET TRANSACTION
+      ( READ ( ONLY | WRITE )
+      | ISOLATION LEVEL ( 'SERIALIZABLE' | READ 'COMMITTED' )
+      | USE 'ROLLBACK' 'SEGMENT' identifier
+      | NAME stringLiteral
+      )
+      [ NAME stringLiteral ] ';'
+  end
+
+  # assignment_statement ::= assignment_statement_target := expression ;
+  where def plsqlAssignment =
+      plsqlTarget plsqlBecomes plsqlExpression ';'
+  end
+
+  # assignment_statement_target ::= { collection_variable [ ( index ) ] | cursor_variable
+  #   | :host_cursor_variable | object[.attribute[.attribute]...] | out_parameter | placeholder
+  #   | record_variable[.field[.field]...] | scalar_variable }
+  # placeholder ::= :host_variable[:indicator_variable]
+  where def plsqlTarget =
+      ( hostParameterSpecification
+      | identifier ( '.' identifier | plsqlArguments )*
+      )
+  end
+
+  # procedure_call ::= procedure [ ( [ parameter [, parameter ]... ] ) ] ; and collection_method_call
+  # ::= collection.{ DELETE [ ( index [, index ]... ) ] | EXTEND [ ... ] | TRIM ( number ) }
+  where def plsqlCall =
+      plsqlName ( '.' plsqlMethodName | plsqlArguments )* ';'
+  end
+
+  # exception_handler ::= WHEN { exception [ OR exception ]... | OTHERS } THEN statement [ statement ]...
   where def plsqlHandler =
-      WHEN plsqlCondition THEN plsqlStatement+
+      WHEN ( OTHERS | plsqlName ( OR plsqlName )* ) THEN plsqlStatement+
   end
 
   where def plsqlName =  identifier ( '.' identifier )*  end
 
-  # Up to the semicolon of the statement.
+  # The names after a dot which are words of PL/SQL: the collection methods (DELETE, EXISTS, ...)
+  # and the attributes of SQL%BULK_EXCEPTIONS.
+  where def plsqlMethodName =
+      ( DELETE | EXISTS | 'EXTEND' | 'TRIM' | 'COUNT' | FIRST | LAST | 'LIMIT' | NEXT | PRIOR
+      | identifier
+      )
+  end
+
+  # expression, by "Operator Precedence" (Table 3-3, ch. 3, p. 28 of the PL/SQL Language Reference 26, from the
+  # highest): ** ; +, - (identity, negation) ; *, / ; +, -, || ; comparison (=, <, >, <=, >=, <>,
+  # !=, ~=, ^=, IS NULL, LIKE, BETWEEN, IN) ; NOT ; AND ; OR.
   where def plsqlExpression =
-      ( plsqlArguments
-      | hostParameterSpecification
-      | plsql: ( (%not (';' | ')')) _ )
-      )+
+      plsqlAnd ( OR plsqlAnd )*
   end
 
-  where def plsqlCondition =
-      ( plsqlArguments
-      | hostParameterSpecification
-      | plsql: ( (%not (THEN | ';' | ')')) _ )
-      )+
+  where def plsqlAnd =
+      plsqlNot ( AND plsqlNot )*
   end
 
-  # What the parts of PL/SQL above do not tell apart, up to the semicolon. Not across the words
-  # of the structure, so that one which is not understood is not taken as a statement.
-  where def plsqlRest =
-      ( plsqlSql
+  where def plsqlNot =
+      ( NOT plsqlNot
+      | plsqlComparison
+      )
+  end
+
+  # other_boolean_form ::= { collection.EXISTS ( index ) | expression { IS [ NOT ] NULL
+  #   | [ NOT ] { BETWEEN expression AND expression | IN ( expression [, expression ]... )
+  #   | LIKE pattern } | relational_operator expression } | ... }
+  # and the comparisons of collections (ch. 6, "Collection Comparisons", p. 27): IS [NOT] EMPTY,
+  # IS [NOT] A SET, [NOT] MEMBER [OF], [NOT] SUBMULTISET [OF].
+  where def plsqlComparison =
+      plsqlSimpleExpression [ plsqlComparisonTail ]
+  end
+
+  where def plsqlComparisonTail =
+      ( IS [ NOT ] ( NULL | 'EMPTY' | 'A' SET | OF [ TYPE ] '(' [ ONLY ] plsqlDatatype ( ',' [ ONLY ] plsqlDatatype )* ')' )
+      | [ NOT ] ( BETWEEN plsqlSimpleExpression AND plsqlSimpleExpression
+                | IN '(' plsqlExpression ( ',' plsqlExpression )* ')'
+                | ( LIKE | 'LIKEC' | 'LIKE2' | 'LIKE4' ) plsqlSimpleExpression [ ESCAPE plsqlSimpleExpression ]
+                | 'MEMBER' [ OF ] plsqlSimpleExpression
+                | 'SUBMULTISET' [ OF ] plsqlSimpleExpression
+                )
+      | plsqlRelationalOperator plsqlSimpleExpression
+      )
+  end
+
+  where def plsqlRelationalOperator =
+      ( notEqualsOp | '~' '=' | '<' '=' | '>' '=' | '=' | '<' | '>' )
+  end
+
+  # numeric_expression ::= numeric_subexpression [ { + | - | * | / } numeric_subexpression ]...;
+  # character_expression with ||; date_expression with + and -.
+  where def plsqlSimpleExpression =
+      plsqlTerm ( ( '+' | '-' | '|' ++ '|' ) plsqlTerm )*
+  end
+
+  where def plsqlTerm =
+      plsqlFactor ( ( '*' | '/' ) plsqlFactor )*
+  end
+
+  where def plsqlFactor =
+      ( ( '+' | '-' ) plsqlFactor
+      | plsqlPower
+      )
+  end
+
+  # numeric_subexpression ::= ... [ ** exponent ]
+  where def plsqlPower =
+      plsqlPrimary [ '*' ++ '*' plsqlFactor ]
+  end
+
+  where def plsqlPrimary =
+      ( plsqlCaseExpression
+      | plsqlLiteral
+      | hostParameterSpecification
+      | plsqlSqlAttribute
+      | plsqlParenthesized
+      | plsqlSpecialFunction
+      | plsqlReference
+      )
+  end
+
+  # ( expression ), or a query in parentheses.
+  where def plsqlParenthesized =
+      '(' ( plsqlSql | plsqlExpression ) ')'
+  end
+
+  # A name, with what may follow it: fields, attributes and methods after a dot, the arguments of a
+  # call, a subscript or a qualified expression in parentheses, and the attributes of a cursor and of
+  # a type after %: named_cursor_attribute ::= named_cursor%{ ISOPEN | FOUND | NOTFOUND | ROWCOUNT }.
+  where def plsqlReference =
+      identifier
+      ( '.' plsqlMethodName
       | plsqlArguments
-      | hostParameterSpecification
-      | plsql: ( (%not (';' | ')' | BEGIN | DECLARE | END | THEN | ELSE | ELSIF | WHEN | LOOP | EXCEPTION)) _ )
-      )+
-  end
-
-  # Parentheses: the arguments of a call, a query, or part of an expression.
-  where def plsqlArguments =
-      '('
-      ( plsqlSql
-      | plsqlArguments
-      | hostParameterSpecification
-      | plsql: ( (%not (')' | ';')) _ )
+      | cursorAttribute: '%' ++ ( 'ISOPEN' | 'FOUND' | 'NOTFOUND' | 'ROWCOUNT' )
       )*
-      ')'
+      [ '@' ++ identifier ]
   end
 
+  # implicit_cursor_attribute ::= SQL% { ISOPEN | FOUND | NOTFOUND | ROWCOUNT | BULK_ROWCOUNT ( index )
+  #   | BULK_EXCEPTIONS { .COUNT | ( index ).{ ERROR_INDEX | ERROR_CODE } } }
+  where def plsqlSqlAttribute =
+      SQL '%' ++
+      ( 'ISOPEN' | 'FOUND' | 'NOTFOUND' | 'ROWCOUNT'
+      | bulkRowcount: BULK_ROWCOUNT '(' plsqlExpression ')'
+      | bulkExceptions: BULK_EXCEPTIONS ( '.' 'COUNT' | '(' plsqlExpression ')' '.' ( ERROR_INDEX | ERROR_CODE ) )
+      )
+  end
+
+  # The arguments of a call, the index of a collection, or the aggregate of a qualified expression:
+  # qualified_expression ::= typemark ( ) | typemark (expr) | typemark ( aggregate ), with
+  # positional, named (identifier [ | ] ... => expr), indexed and OTHERS choices, and FOR iterators.
+  where def plsqlArguments =
+      '(' [ plsqlArgument ( ',' plsqlArgument )* ] ')'
+
+    where def plsqlArgument =
+        ( others: OTHERS '=' ++ '>' plsqlExpression
+        | iteratorChoice: FOR plsqlIterator [ SEQUENCE | INDEX plsqlExpression ] '=' ++ '>' plsqlExpression
+        | named: plsqlExpression ( '|' plsqlExpression )* '=' ++ '>' plsqlExpression
+        | plsqlSql
+        | plsqlExpression
+        )
+    end
+  end
+
+  # The functions of SQL which PL/SQL has, whose arguments are no list of expressions (ch. 3, p. 47,
+  # "SQL Functions in PL/SQL Expressions"; their syntax is that of the SQL Language Reference).
+  where def plsqlSpecialFunction =
+      ( 'CAST' '(' plsqlExpression AS plsqlDatatype ')'
+      | 'TREAT' '(' plsqlExpression AS [ REF ] plsqlDatatype ')'
+      | 'EXTRACT' '(' identifier FROM plsqlExpression ')'
+      | 'TRIM' '(' [ [ 'LEADING' | 'TRAILING' | 'BOTH' ] [ (%not FROM) plsqlExpression ] FROM ] plsqlExpression ')'
+      )
+  end
+
+  # searched_case_expression ::= CASE WHEN boolean_expression THEN result_value [ WHEN ... ]... [ ELSE result_value] END
+  # simple_case_expression ::= CASE selector WHEN (selector_value | dangling_predicate)
+  #   [, selector_value | dangling_predicate]... THEN result_value [ ... ]... [ ELSE result_value] END
+  where def plsqlCaseExpression =
+      CASE
+      [ (%not WHEN) ( plsqlSelector: plsqlExpression ) ]
+      ( WHEN plsqlSelectorValue ( ',' plsqlSelectorValue )* THEN plsqlExpression )+
+      [ ELSE plsqlExpression ]
+      END
+  end
+
+  # A value after WHEN, or a dangling_predicate: a comparison without its left operand, which takes
+  # the selector (23ai, "CASE Statement" and "Expression").
+  where def plsqlSelectorValue =
+      ( danglingPredicate: plsqlComparisonTail
+      | plsqlExpression
+      )
+  end
+
+  # The literals of ch. 3, "Literals" (p. 10): numbers, with an exponent and a suffix f or d, strings,
+  # TRUE, FALSE and NULL, and the literals of dates, timestamps and intervals.
+  where def plsqlLiteral =
+      ( plsqlNumber
+      | nationalLiteral
+      | stringLiteral
+      | TRUE | FALSE | NULL
+      | DATE stringLiteral
+      | TIMESTAMP stringLiteral
+      | INTERVAL stringLiteral ( YEAR | MONTH | DAY | HOUR | MINUTE | SECOND ) [ '(' numericLiteral ')' ]
+        [ TO ( YEAR | MONTH | DAY | HOUR | MINUTE | SECOND ) [ '(' numericLiteral ')' ] ]
+      )
+  end
+
+  # 1, 1.5, .5, 1E10, 1.5e-3, 2.0F, 3D. The tokens split them: 1E10 is a number and a word.
+  where def plsqlNumber =
+      ( (@NUMBER _) [ ++ '.' ++ (%not '.') [ ++ (@NUMBER _) ] ] | '.' ++ (@NUMBER _) )
+      [ ++ (@WORD _) [ ++ ( ( '+' | '-' ) ++ (@NUMBER _) | (@NUMBER _) ) ] ]
+  end
+
+  # A statement of SQL: a query, or INSERT, UPDATE, DELETE, MERGE, LOCK TABLE, COMMIT, ROLLBACK
+  # and SAVEPOINT (sql_statement), walled at the semicolon or the closing parenthesis.
   where def plsqlSql =
       ( %balancing
             <{ '(' } { ')' }>
@@ -1278,6 +1791,9 @@ def plsqlBlockStatement =                            # [Pro*COBOL E-28]
             | deleteStatement
             | mergeStatement
             | lockTableStatement
+            | commitStatement
+            | rollbackStatement
+            | savepointStatement
             ) %upto { %notnested (';' | ')') } )
       )
   end
