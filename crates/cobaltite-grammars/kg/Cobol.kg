@@ -7595,7 +7595,10 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
 end
 
 def identifier =
-    ( (%not creationStart) plainIdentifier (%not (memberStart | SECTION)) [objectView]   # Not a section-name after a missing period.
+    # [MF] NAME OF TYPE and NAME OF a member, which came with 8.0 (Cumulative Changes 12.0, p. 41):
+    # tried before a name qualified by another, which earlier levels take them as, and report.
+    ( %only(MF>=22) (%at ('NAME' OF ('TYPE' | qualifiedWord ':' ++ ':'))) managedExpression
+    | (%not creationStart) plainIdentifier (%not (memberStart | SECTION)) [objectView]   # Not a section-name after a missing period.
     | (%at managedStart) managedExpression
     )
 end
@@ -7666,7 +7669,7 @@ def managedExpression =
     | sizeOf: 'SIZE' (OF | (%not ERROR)) (identifier | literal)
     # [MF] NAME OF, AWAIT (NET), RUN of a delegate and METHOD of a method group (GUID-CF8F85BD).
     # NAME OF a member alone is a qualified data name.
-    | nameOf: %only(MF) 'NAME' OF ( 'TYPE' managedTypeName [':' ++ ':' anyWord] | qualifiedWord ':' ++ ':' anyWord )
+    | nameOf: %only(MF>=22) 'NAME' OF ( 'TYPE' managedTypeName [':' ++ ':' anyWord] | qualifiedWord ':' ++ ':' anyWord )
     | await: %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) 'AWAIT' managedOperand
     | run: %only(MF) 'RUN' managedOperand
     | methodGroup: %only(MF) 'METHOD' managedOperand

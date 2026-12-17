@@ -3725,6 +3725,19 @@ fn micro_focus_by_the_list_of_changes() {
     }
     assert_eq!(objections(&program(json, "JSON GENERATE A FROM G NAME OF F1 IS 'f' SUPPRESS F1.", ""), "MF:19"), [""; 0]);
     assert_eq!(objections(&program(json, "JSON PARSE A INTO G NAME OF F1 IS 'f' SUPPRESS F1.", ""), "MF:20"), [""; 0]);
+    // Cumulative Changes 12.0, p. 41: the NAME OF expression of JVM COBOL came with 8.0 (level 22),
+    // tried there before a name qualified by another, which level 21 reads it as and reports.
+    fn has_name_of(tree: &Rc<Tree>) -> bool {
+        tree.is_node_named("nameOf") || tree.children().iter().any(has_name_of)
+    }
+    for value in ["NAME OF TYPE STRING", "NAME OF TYPE C1::M1"] {
+        let source = format!("CLASS-ID C1.\nMETHOD-ID M1.\nLOCAL-STORAGE SECTION.\n01 S STRING.\nPROCEDURE DIVISION.\nSET S TO {value}\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n");
+        for level in ["MF:22", "MF"] {
+            let r = parse(&source, level);
+            assert!(r.valid && r.warnings.is_empty() && r.tree.as_ref().is_some_and(has_name_of), "{level}: {value}");
+        }
+        assert_ne!(objections(&source, "MF:21"), [""; 0], "{value}");
+    }
     let function = |clauses: &str| {
         format!(
             "IDENTIFICATION DIVISION. FUNCTION-ID. F1 {clauses}.\nDATA DIVISION. LINKAGE SECTION. 01 R PIC X.\n\
