@@ -11,7 +11,7 @@
 use std::ops::Range;
 
 use cobaltite_description::screens::Screens;
-use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Place, Returning, Unit, BASE, ROOT};
+use cobaltite_ir::{is_little, Argument, BlockId, Invoke, Invoked, Java, Operand, Passing, Place, Returning, Unit, BASE, ROOT};
 use cobaltite_runtime::{statements, Kind, Repr};
 
 use crate::{Frame, Machine, Problem, Result1};
@@ -618,24 +618,41 @@ impl<'a> Machine<'a> {
 
     /// [MF] Calls a method, which gets the arguments as a program which is called does.
     fn enter_by_name(&mut self, id: usize, object: usize, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
+        self.check_method_returning(id, invoke)?;
+        let parameters = self.parameters_for(id, arguments)?;
+        let copies = self.copies_of(arguments)?;
+        self.enter_method(id, object, invoke, parameters, copies)
+    }
+
+    /// The copies made BY CONTENT for a call, if a program of the run uses pointers.
+    fn copies_of(&self, arguments: &[Argument]) -> Result1<Vec<Range<usize>>> {
+        match self.programs.iter().any(|p| p.uses_pointers) {
+            true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect(),
+            false => Ok(Vec::new()),
+        }
+    }
+
+    /// [MF] Whether a method gives something back exactly when the INVOKE has RETURNING.
+    fn check_method_returning(&self, id: usize, invoke: &Invoke) -> Result1<()> {
+        let program = &self.programs[id];
+        let Unit::Method(m) = &program.unit else { unreachable!("it is a method") };
+        match (&invoke.returning, &program.returning) {
+            (Returning::Item(to), None) => wrong(format!("the method {:?} gives nothing back, but INVOKE has {} after RETURNING", m.name, to.name)),
+            (Returning::Nothing, Some(_)) => wrong(format!("the method {:?} gives something back, but INVOKE has no RETURNING", m.name)),
+            (Returning::Item(_), Some(_)) => self.check_returning(program, Some(&invoke.returning)),
+            (Returning::Nothing, None) => Ok(()),
+        }
+    }
+
+    /// [MF] Calls a method of an object with its parameters where they are.
+    fn enter_method(&mut self, id: usize, object: usize, invoke: &'a Invoke, parameters: Vec<Option<Range<usize>>>, copies: Vec<Range<usize>>) -> Result1<BlockId> {
         let programs = self.programs;
         let program = &programs[id];
         let Unit::Method(m) = &program.unit else { unreachable!("it is a method") };
-        match (&invoke.returning, &program.returning) {
-            (Returning::Item(to), None) => return wrong(format!("the method {:?} gives nothing back, but INVOKE has {} after RETURNING", m.name, to.name)),
-            (Returning::Nothing, Some(_)) => return wrong(format!("the method {:?} gives something back, but INVOKE has no RETURNING", m.name)),
-            (Returning::Item(_), Some(_)) => self.check_returning(program, Some(&invoke.returning))?,
-            (Returning::Nothing, None) => {}
-        }
         self.load_once(self.class_of_method(id))?;
         let is_called_again = self.is_called_again(id)?;
-        let parameters = self.parameters_for(id, arguments)?;
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
-        let copies = match self.programs.iter().any(|p| p.uses_pointers) {
-            true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
-            false => Vec::new(),
-        };
         let class = self.objects[object].class.expect("objects of Micro Focus have a class");
         let selfclass = match &m.selfclass {
             Some(place) => Some((place, self.class_object(class)?)),
@@ -1296,8 +1313,8 @@ impl<'a> Machine<'a> {
             let parts = if is("asArrayOfSubStrings") { sub_strings(&characters) } else { lines(&characters, &which).map_err(Problem::Text)? };
             let elements: Vec<usize> = parts.into_iter().map(|p| self.new_text(p, text)).collect();
             let library = match is("asArrayOfSubStrings") {
-                true => Library::Array(elements.into_iter().map(Some).collect()),
-                false => Library::Ordered { capacity: elements.len(), elements },
+                true => Library::Array { elements: elements.into_iter().map(Some).collect(), values: None },
+                false => Library::Ordered { capacity: elements.len(), elements, values: None },
             };
             self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
             let collection = self.objects.len() - 1;
@@ -1387,6 +1404,54 @@ const VALUE_SET: &str = "valueset";
 /// [MF] The file of IdentitySet: "IdentitySet is class "iset"" (cliset00).
 const IDENTITY_SET: &str = "iset";
 
+/// [MF] The file of COBOLComp5: "COBOLComp5 is class "comp5"" (clcmp500).
+const COMP5: &str = "comp5";
+/// [MF] The file of cobolcompx: "cobolcompx is class "compx"" (clcmpx00).
+const COMPX: &str = "compx";
+/// [MF] The file of cobolpicx: "cobolpicx is class "picx"" (clpicx00).
+const PICX: &str = "picx";
+/// [MF] The file of Callback: "Callback is class "callback"" (clcalb00).
+const CALLBACK: &str = "callback";
+/// [MF] The file of entryCallback: "entryCallback is class "entrycll"" (clentr00).
+const ENTRY_CALLBACK: &str = "entrycll";
+
+/// [MF] An intrinsic class of the library: "The three COBOL data types supported by the Class
+/// Library are: PIC X(n), PIC X(n) COMP-X, PIC X(n) COMP-5" (18.1).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) enum Intrinsic {
+    PicX,
+    Comp5,
+    CompX,
+}
+
+impl Intrinsic {
+    fn name(self) -> &'static str {
+        match self {
+            Intrinsic::PicX => "cobolpicx",
+            Intrinsic::Comp5 => "COBOLComp5",
+            Intrinsic::CompX => "cobolcompx",
+        }
+    }
+
+    fn file(self) -> &'static str {
+        match self {
+            Intrinsic::PicX => PICX,
+            Intrinsic::Comp5 => COMP5,
+            Intrinsic::CompX => COMPX,
+        }
+    }
+}
+
+/// [MF] An intrinsic class for data of a length, which "the Array knows how much space to
+/// allocate for each element" by (7.2): one of the library, which "can store data one byte in
+/// length" (COBOLPICX) or "four bytes in length" (the others), or a clone which "newClass"
+/// made for another length (18.2.1).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(crate) struct Template {
+    intrinsic: Intrinsic,
+    size: usize,
+}
+
 /// [MF] An object of the class library which is not written in COBOL.
 #[derive(Clone)]
 pub(crate) enum Library {
@@ -1394,22 +1459,51 @@ pub(crate) enum Library {
     Characters(Vec<u8>, Text),
     /// The class object of a class of the library, by its file.
     Class(&'static str),
-    /// A Dictionary or IdentityDictionary "ofValues" with Association as its template, whose
-    /// keys and data are objects: each key, and its data or null; an IdentityDictionary
-    /// compares keys by object reference.
-    Dictionary { entries: Vec<(usize, Option<usize>)>, identity: bool },
-    /// A Bag "ofReferences", with its elements, as often as each was added.
-    Bag(Vec<usize>),
-    /// An Array "ofReferences", with an element at each index, or none where "atPut" did
-    /// not store one.
-    Array(Vec<Option<usize>>),
-    /// An OrderedCollection "ofReferences", with its elements in order and the capacity it
-    /// was made with.
-    Ordered { elements: Vec<usize>, capacity: usize },
-    /// A ValueSet or IdentitySet "ofReferences", with its elements, the capacity it was made
-    /// with until "grow" makes it larger by what the reference does not tell, and whether it
-    /// compares elements by object reference, as an IdentitySet does.
-    Set { elements: Vec<usize>, capacity: Option<usize>, identity: bool },
+    /// The class object of an intrinsic class or of a clone of one, a template.
+    Intrinsic(Template),
+    /// A clone of Association, "with templates for the key and data part" or "an object
+    /// reference set to null" for a part which is an object (7.3).
+    Association { key: Option<Template>, data: Option<Template> },
+    /// The data of an element of a collection "ofValues", which "stores intrinsic data
+    /// instead of object handles" (7.2), as long as its template.
+    Value(Template, Vec<u8>),
+    /// A Dictionary or IdentityDictionary "ofValues", whose template is Association, with keys
+    /// and data which are objects, or a clone of it: each key, and its data or null; an
+    /// IdentityDictionary compares keys by object reference.
+    Dictionary { entries: Vec<(usize, Option<usize>)>, identity: bool, keys: Option<Template>, data: Option<Template> },
+    /// A Bag, with its elements, as often as each was added, "ofValues" of a template or
+    /// "ofReferences".
+    Bag { elements: Vec<usize>, values: Option<Template> },
+    /// An Array, with an element at each index, or none where "atPut" did not store one.
+    Array { elements: Vec<Option<usize>>, values: Option<Template> },
+    /// An OrderedCollection, with its elements in order and the capacity it was made with.
+    Ordered { elements: Vec<usize>, capacity: usize, values: Option<Template> },
+    /// A ValueSet or IdentitySet, with its elements, the capacity it was made with until
+    /// "grow" makes it larger by what the reference does not tell, and whether it compares
+    /// elements by object reference, as an IdentitySet does.
+    Set { elements: Vec<usize>, capacity: Option<usize>, identity: bool, values: Option<Template> },
+    /// A Callback: the object which gets the message, its name, and where the parameters which
+    /// "new" got are, whose "addresses ... are stored" (clcalb06).
+    Callback { receiver: usize, message: String, parameters: Vec<Range<usize>> },
+    /// An entryCallback: the name of the entry-point, and where the parameters which "new" got
+    /// are (clentr09).
+    EntryCallback { entry: String, parameters: Vec<Range<usize>> },
+}
+
+/// [MF] The classes of the class library which are executed, as messages tell them.
+const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback and entryCallback";
+
+/// [MF] The class object of a class of the class library, by its file, which is not written in
+/// COBOL: "COBOLPICX can store data one byte in length; COBOLCOMP5 and COBOLCOMPX can store data
+/// four bytes in length" (18.2.1).
+fn library_class(file: &str) -> Option<Library> {
+    let intrinsic = |intrinsic, size| Some(Library::Intrinsic(Template { intrinsic, size }));
+    match file {
+        PICX => intrinsic(Intrinsic::PicX, 1),
+        COMP5 => intrinsic(Intrinsic::Comp5, 4),
+        COMPX => intrinsic(Intrinsic::CompX, 4),
+        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK].into_iter().find(|f| *f == file).map(Library::Class),
+    }
 }
 
 impl Library {
@@ -1418,13 +1512,17 @@ impl Library {
         match self {
             Library::Characters(_, t) => t.file(),
             Library::Class(c) => c,
+            Library::Intrinsic(t) | Library::Value(t, _) => t.intrinsic.file(),
+            Library::Association { .. } => ASSOCIATION,
             Library::Dictionary { identity: false, .. } => DICTIONARY,
             Library::Dictionary { identity: true, .. } => IDENTITY_DICTIONARY,
             Library::Set { identity: false, .. } => VALUE_SET,
             Library::Set { identity: true, .. } => IDENTITY_SET,
-            Library::Bag(_) => BAG,
-            Library::Array(_) => ARRAY,
+            Library::Bag { .. } => BAG,
+            Library::Array { .. } => ARRAY,
             Library::Ordered { .. } => ORDERED,
+            Library::Callback { .. } => CALLBACK,
+            Library::EntryCallback { .. } => ENTRY_CALLBACK,
         }
     }
 }
@@ -1437,14 +1535,14 @@ impl<'a> Machine<'a> {
         let object = match self.class(class) {
             Some(c) => self.class_object(c)?,
             None => {
-                let Some(&file) = [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, VALUE_SET, IDENTITY_SET].iter().find(|f| **f == class) else {
-                    return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, ValueSet and IdentitySet are"));
+                let Some(library) = library_class(class) else {
+                    return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only {LIBRARY_CLASSES} are"));
                 };
-                let is_it = |o: &Instance| matches!(&o.library, Some(Library::Class(c)) if *c == file);
+                let is_it = |o: &Instance| matches!((&o.library, &library), (Some(Library::Class(c)), Library::Class(d)) if c == d) || matches!((&o.library, &library), (Some(Library::Intrinsic(s)), Library::Intrinsic(t)) if s == t && o.is_class);
                 match self.objects.iter().position(is_it) {
                     Some(o) => o,
                     None => {
-                        self.objects.push(Instance { class: None, data: Vec::new(), is_class: true, is_gone: false, library: Some(Library::Class(file)) });
+                        self.objects.push(Instance { class: None, data: Vec::new(), is_class: true, is_gone: false, library: Some(library) });
                         self.objects.len() - 1
                     }
                 }
@@ -1464,12 +1562,12 @@ impl<'a> Machine<'a> {
             VALUE_SET | IDENTITY_SET => self.to_sets(class == IDENTITY_SET, invoke, arguments, name),
             BAG => self.to_bags(invoke, arguments, name),
             ARRAY | ORDERED => self.to_sequences(if class == ARRAY { ARRAY } else { ORDERED }, invoke, arguments, name),
-            ASSOCIATION => wrong(format!(
-                "not supported: the method {name:?} of the class Association of the class library: of it only the class object is executed, as the template of a Dictionary"
-            )),
-            _ => wrong(format!(
-                "there is no class {class:?} in this run: of the class library only Base, Behavior, CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, ValueSet and IdentitySet are executed"
-            )),
+            ASSOCIATION => self.to_associations(invoke, arguments, name),
+            CALLBACK | ENTRY_CALLBACK => self.to_callbacks(class == CALLBACK, invoke, arguments, name),
+            _ => match library_class(class) {
+                Some(Library::Intrinsic(t)) => self.to_intrinsic_class(t, invoke, arguments, name),
+                _ => wrong(format!("there is no class {class:?} in this run: of the class library only Base, Behavior, {LIBRARY_CLASSES} are executed")),
+            },
         }
     }
 
@@ -1478,21 +1576,29 @@ impl<'a> Machine<'a> {
         match self.objects[object].library.as_ref().expect("it is one of the class library") {
             Library::Characters(..) => self.to_character_array(object, invoke, arguments, name),
             Library::Class(c) => self.to_library_class(c, invoke, arguments, name),
+            Library::Intrinsic(t) => {
+                let t = *t;
+                self.to_intrinsic_class(t, invoke, arguments, name)
+            }
+            Library::Association { .. } => wrong(format!(
+                "not supported: the method {name:?} of a clone of Association: of it only the class object is executed, as the template of a Dictionary"
+            )),
+            Library::Value(..) => unreachable!("the elements of collections of values are given back as data"),
             Library::Dictionary { .. } => self.to_dictionary(object, invoke, arguments, name),
             Library::Set { .. } => self.to_set(object, invoke, arguments, name),
-            Library::Bag(_) => self.to_bag(object, invoke, arguments, name),
-            Library::Array(_) => self.to_array(object, invoke, arguments, name),
+            Library::Bag { .. } => self.to_bag(object, invoke, arguments, name),
+            Library::Array { .. } => self.to_array(object, invoke, arguments, name),
             Library::Ordered { .. } => self.to_ordered(object, invoke, arguments, name),
+            Library::Callback { .. } | Library::EntryCallback { .. } => self.to_callback(object, invoke, arguments, name),
         }
     }
-
     /// [MF] A Dictionary: "Send the message "ofValues" to create a dictionary which stores
     /// key/data pairs" (cldict00), with a template which "is either the Association class, or a
     /// clone of the Association class"; "If both the key and data entries in the dictionary are
-    /// to be objects you can use the Association class itself as a template" (7.3). Clones,
-    /// which are classes made at run time, and "ofAssociations", which stores instances of
-    /// Association, are not executed.
-    /// An IdentityDictionary "compares object references instead of values" (clidic00).
+    /// to be objects you can use the Association class itself as a template" (7.3), and a clone
+    /// tells the templates of the parts which are intrinsic data. "ofAssociations", which
+    /// stores instances of Association, is not executed. An IdentityDictionary "compares object
+    /// references instead of values" (clidic00).
     fn to_dictionaries(&mut self, identity: bool, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         let which = if identity { "IdentityDictionary" } else { "Dictionary" };
         if !name.eq_ignore_ascii_case("ofValues") {
@@ -1502,18 +1608,24 @@ impl<'a> Machine<'a> {
         // indicated by lnkSize", which "grows automatically if more elements than this are
         // added" (cldict0u, 7.3).
         let [template, size] = arguments else { return wrong("the method \"ofValues\" has two parameters".into()) };
-        let is_association = matches!(&*template.place.kind, Kind::Object)
-            && matches!(self.object_in(&template.place)?.map(|o| &self.objects[o].library), Some(Some(Library::Class(ASSOCIATION))));
-        if !is_association {
-            return wrong(format!("not supported: \"ofValues\" of {which} with {} as the template: only the class Association is executed, for keys and data which are objects", template.place.name));
+        let association = match &*template.place.kind {
+            Kind::Object => self.object_in(&template.place)?.and_then(|o| self.objects[o].library.clone()),
+            _ => None,
+        };
+        let (keys, data) = match association {
+            Some(Library::Class(ASSOCIATION)) => (None, None),
+            Some(Library::Association { key, data }) => (key, data),
+            _ => return wrong(format!("not supported: \"ofValues\" of {which} with {} as the template: only the class Association and its clones are executed", template.place.name)),
+        };
+        if identity && keys.is_some() {
+            return wrong(format!("not supported: an IdentityDictionary with keys which are intrinsic data, which have no object references to compare, as the class library reference does not tell how it compares them"));
         }
         self.size_in("ofValues", &size.place)?;
-        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Dictionary { entries: Vec::new(), identity }) });
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Dictionary { entries: Vec::new(), identity, keys, data }) });
         let made = self.objects.len() - 1;
         self.give_object("ofValues", invoke, Some(made))?;
         Ok(invoke.then)
     }
-
     /// [MF] The object which an argument of a method of a Dictionary refers to, which has to be
     /// an object reference.
     fn object_of(&self, method: &str, argument: &Argument) -> Result1<Option<usize>> {
@@ -1529,6 +1641,17 @@ impl<'a> Machine<'a> {
     /// CharacterArray (clchar0l). An "equal" or "hash" which a class has of its own is not
     /// executed from a collection.
     fn are_equal(&self, method: &str, a: Option<usize>, b: Option<usize>) -> Result1<bool> {
+        // Intrinsic data of one template, of the same length and type: their bytes, which for
+        // binary data of one length are equal exactly when the numbers are.
+        let value = |o: Option<usize>| match o.map(|o| &self.objects[o].library) {
+            Some(Some(Library::Value(t, bytes))) => Some((*t, bytes)),
+            _ => None,
+        };
+        match (value(a), value(b)) {
+            (Some((s, x)), Some((t, y))) if s == t => return Ok(x == y),
+            (None, None) => {}
+            _ => return wrong(format!("not supported: {method:?} of a collection, which compares intrinsic data with an object or with data of another template")),
+        }
         let characters = |o: Option<usize>| match o.map(|o| &self.objects[o].library) {
             Some(Some(Library::Characters(c, t))) => Some((c, *t)),
             _ => None,
@@ -1546,7 +1669,7 @@ impl<'a> Machine<'a> {
         }
         // "equal" of a collection compares its elements (clseqn0d), and is not executed from
         // another collection.
-        let is_collection = |o: Option<usize>| matches!(o.map(|o| &self.objects[o].library), Some(Some(Library::Dictionary { .. } | Library::Bag(_) | Library::Array(_) | Library::Ordered { .. } | Library::Set { .. })));
+        let is_collection = |o: Option<usize>| matches!(o.map(|o| &self.objects[o].library), Some(Some(Library::Dictionary { .. } | Library::Bag { .. } | Library::Array { .. } | Library::Ordered { .. } | Library::Set { .. })));
         if is_collection(a) || is_collection(b) {
             return wrong(format!("not supported: {method:?} of a collection with an element which is a collection, whose \"equal\" is not executed from another collection"));
         }
@@ -1581,7 +1704,7 @@ impl<'a> Machine<'a> {
     /// "would only find it if the dictionary contained the same object reference as myKey"
     /// (clidic00).
     fn to_dictionary(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let Some(Library::Dictionary { entries, identity }) = self.objects[object].library.clone() else { unreachable!("it is a Dictionary") };
+        let Some(Library::Dictionary { entries, identity, keys, data }) = self.objects[object].library.clone() else { unreachable!("it is a Dictionary") };
         let which = if identity { "IdentityDictionary" } else { "Dictionary" };
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         let one = |m: &str| match arguments {
@@ -1600,13 +1723,17 @@ impl<'a> Machine<'a> {
         if is("atPut") {
             // "Store lnkData at aKey. If this dictionary does not contain aKey then it creates a
             // new entry" (cldict07).
-            let [key, data] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
+            let [key, value] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
             if let Returning::Item(to) = &invoke.returning {
                 return wrong(format!("the method \"atPut\" gives nothing back, but INVOKE has {} after RETURNING", to.name));
             }
-            let Some(k) = self.object_of("atPut", key)? else { return wrong(format!("not supported: \"atPut\" with {}, which is null, as the key", key.place.name)) };
-            let d = self.object_of("atPut", data)?;
-            match find(self, "atPut", Some(k))? {
+            let Some(k) = self.part_in("atPut", key, keys)? else { return wrong(format!("not supported: \"atPut\" with {}, which is null, as the key", key.place.name)) };
+            let found = find(self, "atPut", Some(k))?;
+            if found.is_some() {
+                self.forget_probe(k);
+            }
+            let d = self.part_in("atPut", value, data)?;
+            match found {
                 Some(i) => entries[i].1 = d,
                 None => entries.push((k, d)),
             }
@@ -1614,25 +1741,30 @@ impl<'a> Machine<'a> {
             // "Returns the data at aKey" (cldict05); "If this dictionary does not contain aKey
             // then NULL is returned" (cldict06).
             let key = one(name)?;
-            let k = self.object_of(name, key)?;
-            let data = match find(self, name, k)? {
+            let k = self.part_in(name, key, keys)?;
+            let found = find(self, name, k)?;
+            k.map(|k| self.forget_probe(k));
+            let value = match found {
                 Some(i) => entries[i].1,
                 None if is("at") => return missing("at", key),
                 None => None,
             };
-            self.give_object(name, invoke, data)?;
+            self.give_element(name, invoke, value, data)?;
         } else if is("includesKey") {
             // "Return true if this dictionary includes aKey otherwise return false" (cldict0j).
             let key = one(name)?;
-            let k = self.object_of(name, key)?;
+            let k = self.part_in(name, key, keys)?;
             let found = find(self, name, k)?.is_some();
+            k.map(|k| self.forget_probe(k));
             self.give_boolean("includesKey", invoke, found, "PIC 99 COMP-5")?;
         } else if is("removeKey") {
             // "Remove aKey from this dictionary. Raise an exception if this dictionary does not
             // include aKey" (cldict0z).
             let key = one(name)?;
-            let k = self.object_of(name, key)?;
-            match find(self, name, k)? {
+            let k = self.part_in(name, key, keys)?;
+            let found = find(self, name, k)?;
+            k.map(|k| self.forget_probe(k));
+            match found {
                 Some(i) => {
                     entries.remove(i);
                 }
@@ -1646,14 +1778,15 @@ impl<'a> Machine<'a> {
             if identity {
                 return wrong(format!("not supported: {name:?} of an IdentityDictionary, as the class library reference does not tell whether it compares the data by value or by object reference"));
             }
-            let data = one(name)?;
-            let d = self.object_of(name, data)?;
+            let value = one(name)?;
+            let d = self.part_in(name, value, data)?;
             let mut count = 0;
             for (_, e) in &entries {
                 if self.are_equal(name, *e, d)? {
                     count += 1;
                 }
             }
+            d.map(|d| self.forget_probe(d));
             if is("includes") {
                 self.give_boolean("includes", invoke, count > 0, "PIC 99 COMP-5")?;
             } else {
@@ -1685,43 +1818,48 @@ impl<'a> Machine<'a> {
             return wrong(format!("not supported: the method {name:?} of a{} {which} of the class library", if identity { "n" } else { "" }));
         }
         if !self.objects[object].is_gone {
-            self.objects[object].library = Some(Library::Dictionary { entries, identity });
+            self.objects[object].library = Some(Library::Dictionary { entries, identity, keys, data });
         }
         Ok(invoke.then)
     }
 }
 
 impl<'a> Machine<'a> {
-    /// [MF] Bag: "Use the "ofReferences" method to create an instance for storing objects"
-    /// (clbagg00, clbagg0a). "ofValues" needs a clone of an intrinsic class, a class made at
-    /// run time, which is not executed.
-    fn to_bags(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        if !name.eq_ignore_ascii_case("ofReferences") {
-            return wrong(format!("not supported: the method {name:?} of the class Bag of the class library"));
+    /// [MF] What a collection is made for: "ofReferences", for objects, or "ofValues", "to store
+    /// values rather than objects. The type and length of data to be stored is specified by
+    /// lnkTemplate", "a subclass of Intrinsic for the data type, and cloned to the length of
+    /// data which you want to store" (clbagg0b, clseqn0t, clvalu0d); and its size.
+    fn made_for(&self, which: &str, arguments: &'a [Argument], name: &str) -> Result1<(Option<Template>, usize)> {
+        if name.eq_ignore_ascii_case("ofReferences") {
+            let [size] = arguments else { return wrong("the method \"ofReferences\" has one parameter".into()) };
+            Ok((None, self.size_in("ofReferences", &size.place)?))
+        } else if name.eq_ignore_ascii_case("ofValues") {
+            let [template, size] = arguments else { return wrong("the method \"ofValues\" has two parameters".into()) };
+            let t = self.template_of("ofValues", which, template)?;
+            Ok((Some(t), self.size_in("ofValues", &size.place)?))
+        } else {
+            wrong(format!("not supported: the method {name:?} of the class {which} of the class library"))
         }
-        let [size] = arguments else { return wrong("the method \"ofReferences\" has one parameter".into()) };
-        self.size_in("ofReferences", &size.place)?;
-        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Bag(Vec::new())) });
-        let made = self.objects.len() - 1;
-        self.give_object("ofReferences", invoke, Some(made))?;
-        Ok(invoke.then)
     }
 
+    /// [MF] Bag: "Use the "ofReferences" method to create an instance for storing objects"
+    /// (clbagg00, clbagg0a), or "ofValues" (clbagg0b).
+    fn to_bags(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let (values, _) = self.made_for("Bag", arguments, name)?;
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Bag { elements: Vec::new(), values }) });
+        let made = self.objects.len() - 1;
+        self.give_object(name, invoke, Some(made))?;
+        Ok(invoke.then)
+    }
     /// [MF] A message to a Bag of objects, "a collection which stores non-ordered elements"
     /// (clbagg00), which compares them by "equal" as a collection does (7.1). What depends on
     /// the order of its elements is not executed.
     fn to_bag(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let Some(Library::Bag(mut elements)) = self.objects[object].library.clone() else { unreachable!("it is a Bag") };
+        let Some(Library::Bag { mut elements, values }) = self.objects[object].library.clone() else { unreachable!("it is a Bag") };
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         let no_arguments = |m: &str| match arguments.is_empty() {
             true => Ok(()),
             false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
-        };
-        let element = |this: &Self, m: &str, a: &Argument| -> Result1<usize> {
-            match this.object_of(m, a)? {
-                Some(o) => Ok(o),
-                None => wrong(format!("not supported: {m:?} of a Bag with {}, which is null", a.place.name)),
-            }
         };
         let count = |this: &Self, m: &str, e: usize, all: &[usize]| -> Result1<i32> {
             let mut n = 0;
@@ -1743,7 +1881,7 @@ impl<'a> Machine<'a> {
             if let Returning::Item(to) = &invoke.returning {
                 return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
             }
-            let o = element(self, name, e)?;
+            let o = self.element_in(name, "a Bag", e, values)?;
             // Each one is compared with those there, as the bag does to count them.
             count(self, name, o, &elements)?;
             elements.extend(std::iter::repeat(o).take(times));
@@ -1751,8 +1889,9 @@ impl<'a> Machine<'a> {
             // "Return true if this bag contains anElement" (clbagg07); "Return the number of
             // occurrences of anElement" (clbagg09).
             let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
-            let o = element(self, name, e)?;
+            let o = self.element_in(name, "a Bag", e, values)?;
             let n = count(self, name, o, &elements)?;
+            self.forget_probe(o);
             if is("includes") {
                 self.give_boolean("includes", invoke, n > 0, "PIC 99 COMP-5")?;
             } else {
@@ -1762,7 +1901,7 @@ impl<'a> Machine<'a> {
             // "Remove a single occurrence of anElement from this bag" (clbagg0c). What it does
             // without one, the page does not tell.
             let [e] = arguments else { return wrong("the method \"remove\" has one parameter".into()) };
-            let o = element(self, name, e)?;
+            let o = self.element_in(name, "a Bag", e, values)?;
             let mut found = None;
             for (i, &k) in elements.iter().enumerate() {
                 if self.are_equal("remove", Some(k), Some(o))? {
@@ -1770,6 +1909,7 @@ impl<'a> Machine<'a> {
                     break;
                 }
             }
+            self.forget_probe(o);
             match found {
                 Some(i) => {
                     elements.remove(i);
@@ -1800,7 +1940,7 @@ impl<'a> Machine<'a> {
             return wrong(format!("not supported: the method {name:?} of a Bag of the class library"));
         }
         if !self.objects[object].is_gone {
-            self.objects[object].library = Some(Library::Bag(elements));
+            self.objects[object].library = Some(Library::Bag { elements, values });
         }
         Ok(invoke.then)
     }
@@ -1819,21 +1959,17 @@ fn raised<T>(text: String) -> Result1<T> {
 
 impl<'a> Machine<'a> {
     /// [MF] Array and OrderedCollection: "Returns a new instance of SequencedCollection capable
-    /// of holding lnkSize objects" (clseqn0s). "ofValues" needs a clone of an intrinsic class,
-    /// a class made at run time, which is not executed.
+    /// of holding lnkSize objects" (clseqn0s), or "lnkSize intrinsics of type defined by the
+    /// class lnkTemplate" (clseqn0t).
     fn to_sequences(&mut self, class: &'static str, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         let which = if class == ARRAY { "Array" } else { "OrderedCollection" };
-        if !name.eq_ignore_ascii_case("ofReferences") {
-            return wrong(format!("not supported: the method {name:?} of the class {which} of the class library"));
-        }
-        let [size] = arguments else { return wrong("the method \"ofReferences\" has one parameter".into()) };
-        let size = self.size_in("ofReferences", &size.place)?;
+        let (values, size) = self.made_for(which, arguments, name)?;
         // "An instance of Array with space for ten elements", which "you can't exceed ... unless
         // you send it the "grow" message"; the others "grow in size if you add more elements
         // than initially specified" (7.1).
         let library = match class {
-            ARRAY => Library::Array(vec![None; size]),
-            _ => Library::Ordered { elements: Vec::new(), capacity: size },
+            ARRAY => Library::Array { elements: vec![None; size], values },
+            _ => Library::Ordered { elements: Vec::new(), capacity: size, values },
         };
         self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
         let made = self.objects.len() - 1;
@@ -1884,7 +2020,7 @@ impl<'a> Machine<'a> {
     /// ... range in value between 1 and the size of the array" (clarry00). An element which
     /// "atPut" did not store holds what the reference does not tell, so it is not used.
     fn to_array(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let Some(Library::Array(mut elements)) = self.objects[object].library.clone() else { unreachable!("it is an Array") };
+        let Some(Library::Array { mut elements, values }) = self.objects[object].library.clone() else { unreachable!("it is an Array") };
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         let no_arguments = |m: &str| match arguments.is_empty() {
             true => Ok(()),
@@ -1908,7 +2044,7 @@ impl<'a> Machine<'a> {
             // bounds of the array" (clarry02).
             let [index, value] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
             let i = at(self, "atPut", index, &elements)?;
-            elements[i] = Some(self.element_of("atPut", "an Array", value)?);
+            elements[i] = Some(self.element_in("atPut", "an Array", value, values)?);
         } else if is("at") || is("first") || is("last") {
             // "Return the element at index position anIndex. Raise an exception if anIndex is
             // outside the bounds of the array" (clarry01); "the first element" (clseqn0g) and
@@ -1920,7 +2056,7 @@ impl<'a> Machine<'a> {
                 _ => return wrong(format!("the method {name:?} has {} parameters", if is("at") { "one" } else { "no" })),
             };
             let Some(e) = elements[i] else { return unstored(name) };
-            self.give_object(name, invoke, Some(e))?;
+            self.give_element(name, invoke, Some(e), values)?;
         } else if is("size") {
             // "Return the number of elements stored within this collection" (clseqn11): the size
             // of the array, once all of them are stored.
@@ -1933,8 +2069,9 @@ impl<'a> Machine<'a> {
             // "occurrencesOf" and "includes" on indexed collections as well" (7.1).
             let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
             let all = stored(name, &elements)?;
-            let o = self.element_of(name, "an Array", e)?;
+            let o = self.element_in(name, "an Array", e, values)?;
             let n = self.count_of(name, &all, o)?;
+            self.forget_probe(o);
             if is("includes") {
                 self.give_boolean("includes", invoke, n > 0, "PIC 99 COMP-5")?;
             } else {
@@ -1962,7 +2099,7 @@ impl<'a> Machine<'a> {
             return wrong(format!("not supported: the method {name:?} of an Array of the class library"));
         }
         if !self.objects[object].is_gone {
-            self.objects[object].library = Some(Library::Array(elements));
+            self.objects[object].library = Some(Library::Array { elements, values });
         }
         Ok(invoke.then)
     }
@@ -1971,7 +2108,7 @@ impl<'a> Machine<'a> {
     /// elements in the order in which they were added" and can "grow dynamically" (clordc00):
     /// "you can't use "atPut" until you have added elements" (7.1).
     fn to_ordered(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let Some(Library::Ordered { mut elements, capacity }) = self.objects[object].library.clone() else { unreachable!("it is an OrderedCollection") };
+        let Some(Library::Ordered { mut elements, capacity, values }) = self.objects[object].library.clone() else { unreachable!("it is an OrderedCollection") };
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         let which = "an OrderedCollection";
         let no_arguments = |m: &str| match arguments.is_empty() {
@@ -2001,7 +2138,7 @@ impl<'a> Machine<'a> {
             // (clordc08) or "at the beginning of this OrderedCollection" (clordc07).
             let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
             nothing_back(name)?;
-            let o = self.element_of(name, which, e)?;
+            let o = self.element_in(name, which, e, values)?;
             if is("addFirst") {
                 elements.insert(0, o);
             } else {
@@ -2014,7 +2151,7 @@ impl<'a> Machine<'a> {
             let [e, index] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
             nothing_back(name)?;
             let i = at(self, name, index, elements.len())?;
-            let o = self.element_of(name, which, e)?;
+            let o = self.element_in(name, which, e, values)?;
             elements.insert(if is("addAfterIndex") { i + 1 } else { i }, o);
         } else if is("addAfter") || is("addBefore") {
             // "Store anElement within this OrderedCollection immediately after" or "before the
@@ -2022,38 +2159,40 @@ impl<'a> Machine<'a> {
             // contain" it (clordc01, clordc05).
             let [e, e2] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
             nothing_back(name)?;
-            let o = self.element_of(name, which, e)?;
-            let o2 = self.element_of(name, which, e2)?;
+            let o = self.element_in(name, which, e, values)?;
+            let o2 = self.element_in(name, which, e2, values)?;
             let Some(i) = self.position_of(name, &elements, o2)? else {
                 return raised(format!("the OrderedCollection does not contain {} for {name:?}", e2.place.name));
             };
+            self.forget_probe(o2);
             elements.insert(if is("addAfter") { i + 1 } else { i }, o);
         } else if is("after") || is("before") {
             // "Return the element which appears after" or "before anElement. Raise an exception
             // if this collection does not contain anElement or if no element occurs" there
             // (cldyar03, cldyar07).
             let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
-            let o = self.element_of(name, which, e)?;
+            let o = self.element_in(name, which, e, values)?;
             let Some(i) = self.position_of(name, &elements, o)? else {
                 return raised(format!("the OrderedCollection does not contain {} for {name:?}", e.place.name));
             };
+            self.forget_probe(o);
             let found = if is("after") { elements.get(i + 1) } else { i.checked_sub(1).and_then(|k| elements.get(k)) };
             let Some(&found) = found else {
                 return raised(format!("no element of the OrderedCollection occurs {name} {}", e.place.name));
             };
-            self.give_object(name, invoke, Some(found))?;
+            self.give_element(name, invoke, Some(found), values)?;
         } else if is("at") || is("atPut") {
             // "Return the element at the index position anIndex"; "Store anElement at position
             // anIndex. Raise an an exception if anIndex is out of bounds" (cldyar04, cldyar06).
             match arguments {
                 [index] if is("at") => {
                     let i = at(self, "at", index, elements.len())?;
-                    self.give_object("at", invoke, Some(elements[i]))?;
+                    self.give_element("at", invoke, Some(elements[i]), values)?;
                 }
                 [index, e] if is("atPut") => {
                     nothing_back("atPut")?;
                     let i = at(self, "atPut", index, elements.len())?;
-                    elements[i] = self.element_of("atPut", which, e)?;
+                    elements[i] = self.element_in("atPut", which, e, values)?;
                 }
                 _ => return wrong(format!("the method {name:?} has {} parameters", if is("at") { "one" } else { "two" })),
             }
@@ -2064,16 +2203,17 @@ impl<'a> Machine<'a> {
             let Some(&found) = found else {
                 return wrong(format!("not supported: {name:?} of an empty OrderedCollection, as the class library reference does not tell what it does then"));
             };
-            self.give_object(name, invoke, Some(found))?;
+            self.give_element(name, invoke, Some(found), values)?;
         } else if is("remove") {
             // "Remove the first occurrrence of anElement within this OrderedCollection. Raise an
             // exception if this collection does not contain anElement" (cldyar0l).
             let [e] = arguments else { return wrong("the method \"remove\" has one parameter".into()) };
             nothing_back("remove")?;
-            let o = self.element_of("remove", which, e)?;
+            let o = self.element_in("remove", which, e, values)?;
             let Some(i) = self.position_of("remove", &elements, o)? else {
                 return raised(format!("the OrderedCollection does not contain {} for \"remove\"", e.place.name));
             };
+            self.forget_probe(o);
             elements.remove(i);
         } else if is("removeAtIndex") {
             // "Remove the element at index position anIndex. The element that has just been
@@ -2085,7 +2225,7 @@ impl<'a> Machine<'a> {
                 return wrong(format!("not supported: \"removeAtIndex\" of {}, which is {i}, out of the bounds of the OrderedCollection, as the class library reference does not tell what it does then", index.place.name));
             };
             let removed = elements.remove(k - 1);
-            self.give_object("removeAtIndex", invoke, Some(removed))?;
+            self.give_element("removeAtIndex", invoke, Some(removed), values)?;
         } else if is("removeFirst") || is("removeLast") {
             // "Remove the first" or "last aNumber of elements. Raise an exception if there are
             // fewer than aNumber of elements" (cldyar0o, cldyar0p).
@@ -2123,8 +2263,9 @@ impl<'a> Machine<'a> {
         } else if is("includes") || is("occurrencesOf") {
             // "Return the number of elements anElement is equal to" (clseqn0r).
             let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
-            let o = self.element_of(name, which, e)?;
+            let o = self.element_in(name, which, e, values)?;
             let n = self.count_of(name, &elements, o)?;
+            self.forget_probe(o);
             if is("includes") {
                 self.give_boolean("includes", invoke, n > 0, "PIC 99 COMP-5")?;
             } else {
@@ -2143,7 +2284,7 @@ impl<'a> Machine<'a> {
             return wrong(format!("not supported: the method {name:?} of an OrderedCollection of the class library"));
         }
         if !self.objects[object].is_gone {
-            self.objects[object].library = Some(Library::Ordered { elements, capacity });
+            self.objects[object].library = Some(Library::Ordered { elements, capacity, values });
         }
         Ok(invoke.then)
     }
@@ -2198,36 +2339,45 @@ impl<'a> Machine<'a> {
     }
 
     /// [MF] ValueSet and IdentitySet: "ofReferences" makes one for objects, as of the other
-    /// collections (clvalu03). "ofValues" needs "intrinsics of type defined by the class
-    /// aTemplate" (clvalu0d), a clone of an intrinsic class, which is not executed.
+    /// collections (clvalu03), and "ofValues" one of "intrinsics of type defined by the class
+    /// aTemplate" (clvalu0d). An IdentitySet of intrinsic data, which have no object references
+    /// to compare, is not executed, as no page tells how it compares them.
     fn to_sets(&mut self, identity: bool, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         let which = if identity { "IdentitySet" } else { "ValueSet" };
-        if !name.eq_ignore_ascii_case("ofReferences") {
-            return wrong(format!("not supported: the method {name:?} of the class {which} of the class library"));
+        let (values, capacity) = self.made_for(which, arguments, name)?;
+        if identity && values.is_some() {
+            return wrong("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them".into());
         }
-        let [size] = arguments else { return wrong("the method \"ofReferences\" has one parameter".into()) };
-        let capacity = self.size_in("ofReferences", &size.place)?;
-        let library = Library::Set { elements: Vec::new(), capacity: Some(capacity), identity };
+        let library = Library::Set { elements: Vec::new(), capacity: Some(capacity), identity, values };
         self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
         let made = self.objects.len() - 1;
-        self.give_object("ofReferences", invoke, Some(made))?;
+        self.give_object(name, invoke, Some(made))?;
         Ok(invoke.then)
     }
 
-    /// [MF] The elements of a collection of objects which is an argument of a method of a set,
-    /// and whether they are compared by object reference.
-    fn members_for_set(&self, method: &str, which: &str, argument: &Argument) -> Result1<(Vec<usize>, bool)> {
-        let not_one = || wrong(format!("not supported: {method:?} of {which} with {}, which is not a Bag, Array, OrderedCollection, ValueSet or IdentitySet of objects", argument.place.name));
+    /// [MF] The elements of a collection which is an argument of a method of a set, of objects
+    /// or of values of the same template, and whether they are compared by object reference.
+    fn members_for_set(&self, method: &str, which: &str, argument: &Argument, values: Option<Template>) -> Result1<(Vec<usize>, bool)> {
+        let not_one = || {
+            wrong(format!(
+                "not supported: {method:?} of {which} with {}, which is not a Bag, Array, OrderedCollection, ValueSet or IdentitySet of the same kind of elements",
+                argument.place.name
+            ))
+        };
         let Some(o) = self.object_of(method, argument)? else { return not_one() };
-        match &self.objects[o].library {
-            Some(Library::Bag(elements) | Library::Ordered { elements, .. }) => Ok((elements.clone(), false)),
-            Some(Library::Set { elements, identity, .. }) => Ok((elements.clone(), *identity)),
-            Some(Library::Array(elements)) => match elements.iter().copied().collect::<Option<Vec<_>>>() {
-                Some(all) => Ok((all, false)),
-                None => wrong(format!("not supported: {method:?} of {which} with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds")),
+        let (members, by_reference, of) = match &self.objects[o].library {
+            Some(Library::Bag { elements, values } | Library::Ordered { elements, values, .. }) => (elements.clone(), false, *values),
+            Some(Library::Set { elements, identity, values, .. }) => (elements.clone(), *identity, *values),
+            Some(Library::Array { elements, values }) => match elements.iter().copied().collect::<Option<Vec<_>>>() {
+                Some(all) => (all, false, *values),
+                None => return wrong(format!("not supported: {method:?} of {which} with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds")),
             },
-            _ => not_one(),
+            _ => return not_one(),
+        };
+        if of != values {
+            return not_one();
         }
+        Ok((members, by_reference))
     }
 
     /// [MF] A message to a ValueSet, "a collection of non-ordered objects" which "tests for
@@ -2238,7 +2388,7 @@ impl<'a> Machine<'a> {
     /// (clchar0x): equal elements have the same hash. What depends on the order of the
     /// elements is not executed.
     fn to_set(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let Some(Library::Set { mut elements, mut capacity, identity }) = self.objects[object].library.clone() else { unreachable!("it is a set") };
+        let Some(Library::Set { mut elements, mut capacity, identity, values }) = self.objects[object].library.clone() else { unreachable!("it is a set") };
         let which = if identity { "an IdentitySet" } else { "a ValueSet" };
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         let no_arguments = |m: &str| match arguments.is_empty() {
@@ -2254,15 +2404,20 @@ impl<'a> Machine<'a> {
             // "add Using anelement" (clvalu00), with nothing after RETURNING.
             let [e] = arguments else { return wrong("the method \"add\" has one parameter".into()) };
             nothing_back("add")?;
-            let o = self.element_of("add", which, e)?;
+            let o = self.element_in("add", which, e, values)?;
+            let before = elements.len();
             added_to_set(&mut elements, o, &self.equality("add", identity)).map_err(Problem::Text)?;
+            if elements.len() == before {
+                self.forget_probe(o);
+            }
         } else if is("includes") || is("occurrencesOf") {
             // "Return true if this set contains anElement" (clvalu09 of 1.0); "The result of this
             // is either one or zero because two equal elements cannot be stored in a set"
             // (clvalu0b).
             let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
-            let o = self.element_of(name, which, e)?;
+            let o = self.element_in(name, which, e, values)?;
             let found = first_of(&elements, Some(o), &self.equality(name, identity)).map_err(Problem::Text)?.is_some();
+            self.forget_probe(o);
             if is("includes") {
                 self.give_boolean("includes", invoke, found, "PIC 99 COMP-5")?;
             } else {
@@ -2276,8 +2431,10 @@ impl<'a> Machine<'a> {
             if let Returning::Item(to) = &invoke.returning {
                 return wrong(format!("not supported: \"remove\" of {which} with {} after RETURNING, as the class library reference says that it gives back the element but lists no returning parameter", to.name));
             }
-            let o = self.element_of("remove", which, e)?;
-            match first_of(&elements, Some(o), &self.equality("remove", identity)).map_err(Problem::Text)? {
+            let o = self.element_in("remove", which, e, values)?;
+            let found = first_of(&elements, Some(o), &self.equality("remove", identity)).map_err(Problem::Text)?;
+            self.forget_probe(o);
+            match found {
                 Some(i) => {
                     elements.remove(i);
                 }
@@ -2320,7 +2477,7 @@ impl<'a> Machine<'a> {
             let made = match arguments {
                 [] if is("copy") => elements.clone(),
                 [other] if !is("copy") => {
-                    let (members, by_reference) = self.members_for_set(name, which, other)?;
+                    let (members, by_reference) = self.members_for_set(name, which, other, values)?;
                     let equal = self.equality(name, identity);
                     if is("concat") {
                         let mut made = elements.clone();
@@ -2336,7 +2493,7 @@ impl<'a> Machine<'a> {
                 }
                 _ => return wrong(format!("the method {name:?} has {} parameters", if is("copy") { "no" } else { "one" })),
             };
-            let library = Library::Set { elements: made, capacity: None, identity };
+            let library = Library::Set { elements: made, capacity: None, identity, values };
             self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
             let made = self.objects.len() - 1;
             self.give_object(name, invoke, Some(made))?;
@@ -2350,8 +2507,392 @@ impl<'a> Machine<'a> {
             return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
         }
         if !self.objects[object].is_gone {
-            self.objects[object].library = Some(Library::Set { elements, capacity, identity });
+            self.objects[object].library = Some(Library::Set { elements, capacity, identity, values });
         }
         Ok(invoke.then)
+    }
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] A message to an intrinsic class or a clone of one. "newClass" "returns a class
+    /// capable of storing data of the length given" (18.2.1): "Length of template must be
+    /// specified. Hence only data of the same length can be stored in collections" (clintr0j).
+    /// The other messages, and INVOKE ... AS, which sends messages to intrinsic data (18.2.2),
+    /// are not executed.
+    fn to_intrinsic_class(&mut self, template: Template, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let class = template.intrinsic.name();
+        if !name.eq_ignore_ascii_case("newClass") {
+            return wrong(format!("not supported: the method {name:?} of the intrinsic class {class} of the class library: of it only \"newClass\" is executed, for the templates of collections"));
+        }
+        let [size] = arguments else { return wrong("the method \"newClass\" has one parameter".into()) };
+        let size = self.size_in("newClass", &size.place)?;
+        // "a COMP-X data item can't be more than eight bytes long, so the "maximumSize" method
+        // in the COBOLCOMPX class returns eight" (18.3.1); that of COBOLComp5, no page tells.
+        let too_large = match template.intrinsic {
+            Intrinsic::PicX => false,
+            Intrinsic::Comp5 | Intrinsic::CompX => size > 8,
+        };
+        if size == 0 || too_large {
+            return wrong(format!("not supported: \"newClass\" of {class} for data of {size} bytes, as it stores data of 1 to 8 bytes, or of a size which the class library reference does not tell"));
+        }
+        let clone = Library::Intrinsic(Template { intrinsic: template.intrinsic, size });
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: true, is_gone: false, library: Some(clone) });
+        let made = self.objects.len() - 1;
+        self.give_object("newClass", invoke, Some(made))?;
+        Ok(invoke.then)
+    }
+
+    /// [MF] "newClass" of Association: "Send it the "newClass" message, with templates for the
+    /// key and data part of your association as parameters. If either of these is an object
+    /// rather than intrinsic data, use an object reference set to null as the template" (7.3).
+    fn to_associations(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        if !name.eq_ignore_ascii_case("newClass") {
+            return wrong(format!(
+                "not supported: the method {name:?} of the class Association of the class library: of it only the class object, as the template of a Dictionary, and \"newClass\" are executed"
+            ));
+        }
+        let [key, data] = arguments else { return wrong("the method \"newClass\" of Association has two parameters".into()) };
+        let key = self.template_or_null("newClass", key)?;
+        let data = self.template_or_null("newClass", data)?;
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: true, is_gone: false, library: Some(Library::Association { key, data }) });
+        let made = self.objects.len() - 1;
+        self.give_object("newClass", invoke, Some(made))?;
+        Ok(invoke.then)
+    }
+
+    /// [MF] The template which an argument refers to, an intrinsic class or a clone of one, or
+    /// none for null.
+    fn template_or_null(&self, method: &str, argument: &Argument) -> Result1<Option<Template>> {
+        let not_one = || wrong(format!("the method {method:?} takes an intrinsic class, a clone of one or null, but {} is not one", argument.place.name));
+        if !matches!(&*argument.place.kind, Kind::Object) {
+            return not_one();
+        }
+        match self.object_in(&argument.place)?.map(|o| &self.objects[o].library) {
+            None => Ok(None),
+            Some(Some(Library::Intrinsic(t))) => Ok(Some(*t)),
+            _ => not_one(),
+        }
+    }
+
+    /// [MF] The template of "ofValues" of a collection, which has to be an intrinsic class or a
+    /// clone of one.
+    fn template_of(&self, method: &str, which: &str, argument: &Argument) -> Result1<Template> {
+        match self.template_or_null(method, argument) {
+            Ok(Some(t)) => Ok(t),
+            _ => wrong(format!(
+                "not supported: {method:?} of {which} with {} as the template: only an intrinsic class or a clone of one which \"newClass\" made is executed",
+                argument.place.name
+            )),
+        }
+    }
+
+    /// [MF] The element which an argument gives to a collection: an object, or for one
+    /// "ofValues" the data of the argument, which has to be as long as the template, as "only
+    /// data of the same length can be stored in collections" (clintr0j).
+    fn element_in(&mut self, method: &str, which: &str, argument: &Argument, values: Option<Template>) -> Result1<usize> {
+        let Some(t) = values else { return self.element_of(method, which, argument) };
+        let bytes = self.value_bytes(method, which, argument, t)?;
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(Library::Value(t, bytes)) });
+        Ok(self.objects.len() - 1)
+    }
+
+    /// [MF] The data which an argument gives to a collection "ofValues" of this template.
+    fn value_bytes(&self, method: &str, which: &str, argument: &Argument, t: Template) -> Result1<Vec<u8>> {
+        if matches!(&*argument.place.kind, Kind::Object) {
+            return wrong(format!("{method:?} of {which} of values of {} takes data, but {} is an object reference: \"You can't mix objects and intrinsics inside a single collection\" (7.2)", t.intrinsic.name(), argument.place.name));
+        }
+        let bytes = self.item_bytes(&argument.place)?;
+        if bytes.len() != t.size {
+            return wrong(format!("{method:?} of {which} of values of {} bytes with {}, which has {}: \"only data of the same length can be stored in collections\" (clintr0j)", t.size, argument.place.name, bytes.len()));
+        }
+        Ok(bytes)
+    }
+
+    /// [MF] Forgets an element which `element_in` made only to look for it.
+    fn forget_probe(&mut self, element: usize) {
+        if element + 1 == self.objects.len() && matches!(self.objects[element].library, Some(Library::Value(..))) {
+            self.objects.pop();
+        }
+    }
+
+    /// [MF] What a method of a collection gives back of an element: an object, or of one
+    /// "ofValues" its data, into an item as long as the template: "Because a data item is
+    /// returned, we can show it using the display verb" (7.2).
+    fn give_element(&mut self, method: &str, invoke: &Invoke, element: Option<usize>, values: Option<Template>) -> Result1<()> {
+        let Some(t) = values else { return self.give_object(method, invoke, element) };
+        let Some(e) = element else {
+            return wrong(format!("not supported: {method:?} of a collection of values which gives back no element, as the class library reference does not tell what it puts into the data then"));
+        };
+        let Some(Library::Value(_, bytes)) = self.objects[e].library.clone() else { unreachable!("an element of a collection of values is one") };
+        if let Returning::Item(to) = &invoke.returning {
+            if to.size != t.size || matches!(&*to.kind, Kind::Object) {
+                return wrong(format!("{method:?} gives back data of {} bytes, but {} is not data of that length", t.size, to.name));
+            }
+        }
+        self.give_bytes(method, invoke, &bytes)
+    }
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] The key or the data which an argument gives to a Dictionary: an object or null, or
+    /// for a part of which a clone of Association has the template, the data (7.3).
+    fn part_in(&mut self, method: &str, argument: &Argument, template: Option<Template>) -> Result1<Option<usize>> {
+        match template {
+            None => self.object_of(method, argument),
+            Some(_) => Ok(Some(self.element_in(method, "a Dictionary", argument, template)?)),
+        }
+    }
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] "new" of Callback, which stores "the receiver aReceiver, the message selector
+    /// aMessageName and up to six parameters" (clcalb06), and of entryCallback, which stores "the
+    /// entry-point aMessageName and up to six parameters" (clentr09); "The addresses of any
+    /// parameters you pass into the "new" method are stored", and "If you pass in more than six
+    /// parameters with the "new" method then Callback raises an exception". Of the other methods
+    /// of the classes (clcalb01, clentr02) none is executed. A receiver which is an object of the
+    /// class library is not executed, as its methods are not written in COBOL.
+    fn to_callbacks(&mut self, is_callback: bool, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let which = if is_callback { "Callback" } else { "entryCallback" };
+        if !name.eq_ignore_ascii_case("new") {
+            return wrong(format!("not supported: the method {name:?} of the class {which} of the class library"));
+        }
+        let (receiver, rest) = match (is_callback, arguments) {
+            (true, [receiver, rest @ ..]) => (Some(receiver), rest),
+            (false, rest) => (None, rest),
+            (true, []) => return wrong("the method \"new\" of Callback takes the receiver and the name of the message".into()),
+        };
+        let [message, parameters @ ..] = rest else { return wrong(format!("the method \"new\" of {which} takes the name of the {}", if is_callback { "message" } else { "entry-point" })) };
+        if parameters.len() > 6 {
+            return raised(format!("\"new\" of {which} gets {} parameters after the name, more than six", parameters.len()));
+        }
+        let receiver = match receiver {
+            Some(r) => Some(self.receiver_of(r)?),
+            None => None,
+        };
+        let message = self.message_of(which, message)?;
+        let parameters = parameters.iter().map(|p| self.address_of(which, "new", p)).collect::<Result1<Vec<_>>>()?;
+        let library = match receiver {
+            Some(receiver) => Library::Callback { receiver, message, parameters },
+            None => Library::EntryCallback { entry: message, parameters },
+        };
+        self.objects.push(Instance { class: None, data: Vec::new(), is_class: false, is_gone: false, library: Some(library) });
+        let made = self.objects.len() - 1;
+        self.give_object("new", invoke, Some(made))?;
+        Ok(invoke.then)
+    }
+
+    /// [MF] The receiver of a Callback: an object or class object of a class written in COBOL.
+    fn receiver_of(&self, argument: &Argument) -> Result1<usize> {
+        if !matches!(&*argument.place.kind, Kind::Object) {
+            return wrong(format!("the method \"new\" of Callback takes the receiver in an object reference, but {} is not one", argument.place.name));
+        }
+        match self.object_in(&argument.place)? {
+            Some(o) if self.objects[o].is_gone => wrong(format!("{} refers to an object which \"finalize\" destroyed", argument.place.name)),
+            Some(o) if self.objects[o].library.is_none() => Ok(o),
+            Some(_) => wrong(format!("not supported: a Callback whose receiver {} is an object of the class library, whose methods are not written in COBOL", argument.place.name)),
+            None => wrong(format!("not supported: a Callback whose receiver {} is null, the NilObject, whose methods are not written in COBOL", argument.place.name)),
+        }
+    }
+
+    /// [MF] The name in the PIC X(80) "amessagename", which ends at a space, as "getMessage"
+    /// gives it back with "the space terminator" (clentr06); "The maximum message length is 30
+    /// characters" (clcalb00, clentr00), and what happens to a longer one the pages do not tell.
+    fn message_of(&self, which: &str, argument: &Argument) -> Result1<String> {
+        if !matches!(&*argument.place.kind, Kind::Text) {
+            return wrong(format!("the method \"new\" of {which} takes the name in PIC X(80), but {} is not alphanumeric", argument.place.name));
+        }
+        let bytes = self.item_bytes(&argument.place)?;
+        let name = &bytes[..bytes.iter().position(|&b| b == b' ').unwrap_or(bytes.len())];
+        if name.is_empty() {
+            return wrong(format!("the method \"new\" of {which} takes a name, but {} starts with a space", argument.place.name));
+        }
+        if name.contains(&0) {
+            return wrong(format!("not supported: a name with x\"00\" in it for {which}, as its pages tell only of a space after it"));
+        }
+        if name.len() > 30 {
+            return wrong(format!("not supported: a name of {} characters for {which}, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", name.len()));
+        }
+        Ok(String::from_utf8_lossy(name).into_owned())
+    }
+
+    /// [MF] Where an object reference is which a Callback or entryCallback passes on: BY
+    /// REFERENCE, as the pages tell of addresses, or BY CONTENT for "invoke".
+    fn address_of(&self, which: &str, method: &str, argument: &Argument) -> Result1<Range<usize>> {
+        if !matches!(&*argument.place.kind, Kind::Object) {
+            return wrong(format!("the method {method:?} of {which} takes object references, but {} is not one", argument.place.name));
+        }
+        let is_stored = method == "new";
+        match argument.passing {
+            Passing::Reference if !(is_stored && argument.is_copy) => self.range(&argument.place),
+            _ if is_stored => wrong(format!("not supported: {} BY CONTENT or BY VALUE for \"new\" of {which}, which stores the addresses of the parameters", argument.place.name)),
+            _ => wrong(format!("not supported: {} BY VALUE for \"invoke\" of {which}, which passes addresses", argument.place.name)),
+        }
+    }
+
+    /// [MF] A message to a Callback or entryCallback (clcalb00, clentr00). "description", whose
+    /// value the pages do not tell, the methods for dependents, and "prepareToBeSaved", which
+    /// is "Not valid on a second run", are not executed.
+    fn to_callback(&mut self, object: usize, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let (receiver, message, parameters) = match self.objects[object].library.clone() {
+            Some(Library::Callback { receiver, message, parameters }) => (Some(receiver), message, parameters),
+            Some(Library::EntryCallback { entry, parameters }) => (None, entry, parameters),
+            _ => unreachable!("it is a Callback or entryCallback"),
+        };
+        let which = if receiver.is_some() { "Callback" } else { "entryCallback" };
+        let is = |m: &str| name.eq_ignore_ascii_case(m);
+        let no_arguments = |m: &str| match arguments.is_empty() {
+            true => Ok(()),
+            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+        };
+        if is("invoke") {
+            return self.invoke_callback(receiver, &message, parameters, invoke, arguments);
+        } else if is("getMessage") {
+            // "Return the entry-point name of this Callback. Returns 81 characters as it
+            // includes the space terminator" (clentr06).
+            no_arguments("getMessage")?;
+            let mut bytes = message.into_bytes();
+            bytes.resize(81, b' ');
+            self.give_bytes("getMessage", invoke, &bytes)?;
+        } else if let (true, Some(r)) = (is("getReceiver"), receiver) {
+            // "Return the receiver" (clcalb04).
+            no_arguments("getReceiver")?;
+            self.give_object("getReceiver", invoke, Some(r))?;
+        } else if is("getParameter") {
+            // "Return the value of the nth parameter" (clentr07): of those which "new" got.
+            let [n] = arguments else { return wrong("the method \"getParameter\" has one parameter".into()) };
+            let is_it = n.place.size == 4 && matches!(&*n.place.kind, Kind::Number(x) if x.scale == 0 && is_little(x) == Some(true));
+            if !is_it {
+                return wrong(format!("the method \"getParameter\" takes PIC 9(9) COMP-5, but {} is not described so", n.place.name));
+            }
+            let i = self.integer(&n.place)?;
+            let Some(range) = usize::try_from(i).ok().filter(|&i| i >= 1).and_then(|i| parameters.get(i - 1)) else {
+                return wrong(format!("not supported: \"getParameter\" {i} of {which} with {} parameters, as the page does not tell what it gives back then (clentr07)", parameters.len()));
+            };
+            let bytes = &self.memory[range.clone()];
+            let o = bytes.iter().fold(0u64, |n, b| n << 8 | *b as u64);
+            let o = match usize::try_from(o) {
+                Ok(0) => None,
+                Ok(o) if o <= self.objects.len() => Some(o - 1),
+                _ => return wrong(format!("the parameter {i} of {which} does not refer to an object")),
+            };
+            self.give_object("getParameter", invoke, o)?;
+        } else if is("equal") {
+            // Of Callback: "Returns true if lnkCallback is a callback pointing to the same
+            // message and object as this callback" (clcalb02); of entryCallback: "Returns true
+            // if lnkCallback is an instance of EntryCallback for the same entry-point as the
+            // receiver" (clentr04). Messages have no case, as methods do not.
+            let [other] = arguments else { return wrong("the method \"equal\" has one parameter".into()) };
+            if !matches!(&*other.place.kind, Kind::Object) {
+                return wrong(format!("the method \"equal\" takes an object reference, but {} is not one", other.place.name));
+            }
+            let other = self.object_in(&other.place)?.and_then(|o| self.objects[o].library.clone());
+            let is_same = match (receiver, other) {
+                (Some(r), Some(Library::Callback { receiver, message: m, .. })) => r == receiver && m.eq_ignore_ascii_case(&message),
+                (None, Some(Library::EntryCallback { entry, .. })) if entry != message && entry.eq_ignore_ascii_case(&message) => {
+                    return wrong(format!("not supported: \"equal\" of entryCallbacks for {message:?} and {entry:?}, as the page does not tell whether names of entry-points have case"));
+                }
+                (None, Some(Library::EntryCallback { entry, .. })) => entry == message,
+                (None, Some(Library::Callback { .. })) => {
+                    return wrong("not supported: \"equal\" of an entryCallback with a Callback, as the page does not tell whether a Callback is \"an instance of EntryCallback\" for it".into());
+                }
+                _ => false,
+            };
+            self.give_boolean("equal", invoke, is_same, "PIC 99 COMP-5")?;
+        } else if is("active") {
+            // "Return true if this bound method is executing in the current call chain"
+            // (clentr01).
+            no_arguments("active")?;
+            let is_active = self.is_callback_active(receiver, &message)?;
+            self.give_boolean("active", invoke, is_active, "PIC 99 COMP-5")?;
+        } else if is("finalize") {
+            // Of Callback: "Destroys the object to which this message is sent. The result is
+            // always set to null" (clcalb03); of entryCallback: "Destroy this callback if it is
+            // not on the stack" (clentr05), and what it does if it is, the page does not tell.
+            no_arguments("finalize")?;
+            if receiver.is_none() && self.is_callback_active(None, &message)? {
+                return wrong(format!("not supported: \"finalize\" of an entryCallback for {message:?}, which is executing, as the page tells only that it destroys one \"if it is not on the stack\" (clentr05)"));
+            }
+            self.objects[object].is_gone = true;
+            self.give_object("finalize", invoke, None)?;
+        } else {
+            return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
+        }
+        Ok(invoke.then)
+    }
+
+    /// [MF] Whether the method of a Callback for its receiver, or the program of an entryCallback,
+    /// is executing.
+    fn is_callback_active(&self, receiver: Option<usize>, message: &str) -> Result1<bool> {
+        match receiver {
+            Some(r) => {
+                let class = self.objects[r].class.expect("objects of Micro Focus have a class");
+                let Some(method) = self.method_by_name(&self.hierarchy(class)?, self.objects[r].is_class, message)? else { return Ok(false) };
+                Ok(std::iter::once(&self.current).chain(&self.callers).any(|f| f.program == method && f.object == Some(r)))
+            }
+            None => Ok(self.find(message, true)?.is_some_and(|id| self.is_active(id))),
+        }
+    }
+
+    /// [MF] "invoke" of a Callback: "You can pass up to nine parameters to the "invoke" method,
+    /// and they are passed to the encapsulated method in the same order, following any
+    /// parameters you specified with the "new" method. Any return value from the encapsulated
+    /// method is passed back in lnkReturnParam. The Callback instance raises an exception if you
+    /// pass through more than nine parameters" (clcalb05). Of entryCallback the page says "The
+    /// maximum number of parameters that can be passed with the invoke call is three, if any
+    /// more are passed then an exception will be raised", but lists nine (clentr08), so four to
+    /// nine are not executed. Only a method which the class of the receiver has of its own,
+    /// written in COBOL, and a program of the run are executed.
+    fn invoke_callback(&mut self, receiver: Option<usize>, message: &str, stored: Vec<Range<usize>>, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
+        let which = if receiver.is_some() { "Callback" } else { "entryCallback" };
+        if arguments.len() > 9 {
+            return raised(format!("\"invoke\" of {which} gets {} parameters, more than nine", arguments.len()));
+        }
+        if receiver.is_none() && arguments.len() > 3 {
+            return wrong(format!("not supported: \"invoke\" of an entryCallback with {} parameters, as its page says that more than three raise an exception, but lists nine (clentr08)", arguments.len()));
+        }
+        let mut parameters: Vec<Option<Range<usize>>> = stored.into_iter().map(Some).collect();
+        for a in arguments {
+            parameters.push(Some(self.address_of(which, "invoke", a)?));
+        }
+        let copies = self.copies_of(arguments)?;
+        let Some(r) = receiver else {
+            let Some(id) = self.find(message, true)? else {
+                return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
+            };
+            self.check_addresses(id, parameters.len(), which)?;
+            let returning = match &invoke.returning {
+                Returning::Nothing => None,
+                r => Some(r),
+            };
+            self.check_call(id, returning)?;
+            return self.enter_program(id, parameters, copies, returning, invoke.then);
+        };
+        if self.objects[r].is_gone {
+            return wrong("\"invoke\" of a Callback whose receiver \"finalize\" destroyed".into());
+        }
+        let class = self.objects[r].class.expect("objects of Micro Focus have a class");
+        let classes = self.hierarchy(class)?;
+        let uninitialized = classes.iter().rev().find(|&&k| !self.initialized.contains(&k) && matches!(self.programs[k].unit, Unit::Class { initializes: true, .. }));
+        if let Some(&k) = uninitialized {
+            return self.initialize(k, invoke);
+        }
+        let is_class = self.objects[r].is_class;
+        let Some(method) = self.method_by_name(&classes, is_class, message)? else {
+            let what = if is_class { "the class object of" } else { "an object of" };
+            return wrong(format!("not supported: \"invoke\" of a Callback with {message:?}, which {what} {} has no method of its own for: only methods written in COBOL are executed from a Callback", self.class_name(class)));
+        };
+        self.check_addresses(method, parameters.len(), which)?;
+        self.check_method_returning(method, invoke)?;
+        self.enter_method(method, r, invoke, parameters, copies)
+    }
+
+    /// [MF] A Callback or entryCallback passes addresses, which a parameter BY VALUE does not get.
+    fn check_addresses(&self, id: usize, count: usize, which: &str) -> Result1<()> {
+        let program = &self.programs[id];
+        match (0..count).find(|&i| matches!(program.by_value.get(i), Some(Some(_)))) {
+            Some(i) => wrong(format!("{which} passes the addresses of its parameters, but {} has the parameter {} BY VALUE", program.name, program.parameters[i])),
+            None => Ok(()),
+        }
     }
 }
