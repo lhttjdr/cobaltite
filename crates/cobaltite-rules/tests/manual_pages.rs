@@ -1,7 +1,7 @@
-//! The pages of the manuals of Micro Focus which docs/compatibility.md cites (in English, Chinese
-//! and Japanese) are each named by a test or by the code: what they tell is pinned there. A page
-//! which only says where something comes from, with nothing which a test can show, is in
-//! `manual_pages_exempt.tsv`, with the reason.
+//! The pages of the manuals of Micro Focus which docs/compatibility.md and its details in
+//! docs/compatibility-notes.md cite (in English, Chinese and Japanese) are each named by a test
+//! or by the code: what they tell is pinned there. A page which only says where something comes
+//! from, with nothing which a test can show, is in `manual_pages_exempt.tsv`, with the reason.
 //!
 //! A page is named by its ID: `HR…` and `BK…` as they are, and `GUID-` with the first 8 hexadecimal
 //! digits of the GUID, as the docs mostly write them.
@@ -77,7 +77,14 @@ fn exempt() -> BTreeMap<String, String> {
 
 #[test]
 fn cited_pages_are_tested() {
-    let docs = ["docs/compatibility.md", "docs/zh/compatibility.md", "docs/ja/compatibility.md"];
+    let docs = [
+        "docs/compatibility.md",
+        "docs/zh/compatibility.md",
+        "docs/ja/compatibility.md",
+        "docs/compatibility-notes.md",
+        "docs/zh/compatibility-notes.md",
+        "docs/ja/compatibility-notes.md",
+    ];
     let cited: BTreeSet<String> = docs.iter().flat_map(|d| ids(&fs::read_to_string(root().join(d)).unwrap())).collect();
     let mut named = BTreeSet::new();
     ids_below(&root().join("crates"), &mut named);

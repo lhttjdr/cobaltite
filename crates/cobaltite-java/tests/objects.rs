@@ -234,6 +234,14 @@ fn threaded_callback_refused() {
     assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
 }
 
+/// Methods of the intrinsic classes with INVOKE ... AS (clintr00, clcmp500, clcmpx00, clpicx00,
+/// clpi3200, clpixt00), and where the pages are silent the class-library source of Personal COBOL
+/// for Windows 1.1 (intrnsic.cbl, comp5.cbl, compx.cbl, picx.cbl).
+#[test]
+fn intrinsic_methods() {
+    check("oo-intrinsic", fixture("oo-intrinsic-mf"));
+}
+
 /// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not
 /// understood" (clbase1x, cldelg00), and "removeDelegate" (clbase1r).
 #[test]
@@ -665,6 +673,12 @@ fn working_storage_of_methods() {
 #[test]
 fn working_storage_of_extensions() {
     check("oo-extension-data", fixture("oo-extension-data-mf"));
+}
+
+/// The component framework of Base (chapter 21 of "OO Programming with Object COBOL", opfwcm).
+#[test]
+fn components() {
+    check("oo-components", fixture("oo-components-mf"));
 }
 
 /// The methods of Base and Behavior whose pages tell all they do (clbase, clbeha).
