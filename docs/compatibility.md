@@ -1432,7 +1432,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   quotes or apostrophes at both ends (clchar05), `trimBlanks` (clchar1c), `reverse` (clseqn0x),
   `asCharacterArray` and `asByteArray` (clchar01, clbyar01); an Array by `asArrayOfSubStrings`,
   split at characters up to x"20" (clchar1b), and an OrderedCollection by `asSeparateLines`, split
-  at x"0A" (clchar09); `growTo` to a smaller size without `RETURNING` (clchar0u); and `finalize` and
+  at x"0A" (clchar09); `growTo` to a smaller size without `RETURNING` (clchar0u); `asHEX` of one to eight hexadecimal
+  digits, in PIC 9(9) COMP-5 (clchar04, clbyar04); `isCompatible` with one of the same class
+  (clchar0y, clbyar0x); and `finalize` and
   `isClass` of Base. "display" of the class library does not end the line: "display" of a
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
@@ -1680,8 +1682,10 @@ These are refused:
   contents" in a way the page does not tell (clchar0x); `description`, whose text the page does
   not tell (clchar0j); `getValueWithSizeAtPosition`, as the page does not tell whether its offset
   counts from 0 or 1 (clchar0w); `equalsIgnoreCasebyLengthValue`, whose page breaks off (clchar17);
-  `isCompatible`, `getAddress`, `charLengthInBytes`, and `asPicX`, `asCOMP5Object` and `asHEX`,
-  which give intrinsic objects or unsigned numbers; growing by `growTo`, as no page tells what is
+  `isCompatible` with another class, as no page tells which collections are compatible;
+  `getAddress`; `charLengthInBytes`, as which characters are double-byte depends on a code page
+  (clchar0c); `asHEX` of other contents (the same in Server Express 2.0 and 4.0 SP2, and cldbar06 of
+  DBCSCharacterArray); `asPicX` and `asCOMP5Object`, which give intrinsic objects; growing by `growTo`, as no page tells what is
   after the characters; `asSeparateLines` of a string which is empty or ends with x"0A"; `equal`
   of strings which differ only by spaces at their end, as the page does not tell whether they are
   equal; one of the two classes with the other, as an argument or in a collection; and reading or

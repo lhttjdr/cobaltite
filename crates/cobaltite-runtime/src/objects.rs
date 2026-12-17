@@ -469,6 +469,17 @@ pub trait Host: Make {
 
     /// [MF] Characters which a method of the class library puts at the start of the data item
     /// after RETURNING, which has to be long enough for them.
+    /// A number which a method gives back in PIC 9(9) COMP-5.
+    fn give_word(&mut self, method: &str, value: u32) -> Result<(), Self::Error> {
+        match self.returning() {
+            Some(to) if to.size == 4 && to.shape & (SHAPE_BINARY | SHAPE_SIGNED) == SHAPE_BINARY => {
+                self.put_returning(&if to.shape & SHAPE_LITTLE != 0 { value.to_le_bytes() } else { value.to_be_bytes() })
+            }
+            Some(to) => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but {} is not described so", to.name)),
+            None => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING")),
+        }
+    }
+
     fn give_bytes(&mut self, method: &str, bytes: &[u8]) -> Result<(), Self::Error> {
         let Some(to) = self.returning() else { return wrong(format!("the method {method:?} gives back the characters, but INVOKE has no RETURNING")) };
         if to.size < bytes.len() {
@@ -812,6 +823,34 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
             same_characters(name, &x, &y)?
         };
         h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
+    } else if is("asHEX") {
+        // "Assumes contents of this instance are hexadecimal numbers and returns as a PIC 9(9)
+        // COMP-5" (clchar04, clbyar04; cldbar06 of DBCSCharacterArray: "the comp5 equivalent"),
+        // the same in Server Express 2.0 and 4.0 SP2: of other contents, and of more digits
+        // than PIC 9(9) COMP-5 holds, the pages do not tell.
+        no_arguments("asHEX")?;
+        let digits = std::str::from_utf8(&characters).ok().filter(|d| (1..=8).contains(&d.len()) && d.bytes().all(|b| b.is_ascii_hexdigit()));
+        let Some(digits) = digits else {
+            return wrong(format!(
+                "not supported: \"asHEX\" of {which} which does not hold one to eight hexadecimal digits, as its page does not tell what it gives back then"
+            ));
+        };
+        let value = u32::from_str_radix(digits, 16).expect("hexadecimal digits");
+        h.give_word("asHEX", value)?;
+    } else if is("isCompatible") {
+        // "Returns true (1) if this collection and aCollection are compatible ... An exception
+        // will be raised if the collections are incompatible" (clchar0y, clbyar0x): one of the
+        // same class is; which others are, the pages do not tell.
+        let other = one("isCompatible")?;
+        let same = matches!(object_of(h, "isCompatible", other)?.and_then(|o| h.library(o)), Some(Library::Characters(_, t)) if *t == text);
+        if !same {
+            return wrong(format!("not supported: \"isCompatible\" of {which} with {}, which is not {which}, as the pages do not tell which collections are compatible", h.name_of(other)));
+        }
+        h.give_boolean("isCompatible", true, "PIC 99 COMP-5")?;
+    } else if is("charLengthInBytes") && text == Text::CharacterArray {
+        // "Return 2 if lnkChar is a Double-Byte character, 1 if lnkChar is a Single-Byte
+        // character" (clchar0c): which characters are double-byte depends on the code page.
+        return wrong("not supported: \"charLengthInBytes\" of a CharacterArray, as which characters are double-byte depends on a code page, which no page names".into());
     } else if is("getValue") {
         // "Returns the value of this instance into buffer lnkString", which has to be "long
         // enough to hold the value of this instance" (clchar0p, clbyar0o).

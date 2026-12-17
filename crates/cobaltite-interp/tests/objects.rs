@@ -1069,6 +1069,42 @@ fn micro_focus_sequenced_collections() {
 }
 
 #[test]
+fn micro_focus_hexadecimal_contents() {
+    let run = |class: &str, text: &str, statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    CharacterArray IS CLASS \"chararry\"\n    ByteArray IS CLASS \"bytearry\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n\
+             01 N PIC S9(9) COMP-5 VALUE {}.\n01 X PIC X(9) VALUE \"{text}\".\n01 H PIC 9(9) COMP-5.\n01 R PIC 99 COMP-5.\n\
+             PROCEDURE DIVISION.\n    INVOKE {class} \"withLengthValue\" USING N X RETURNING S\n{statements}\n    STOP RUN.\n",
+            text.len()
+        );
+        outcome_in(&[&client], Dialect::MicroFocus)
+    };
+    // "Assumes contents of this instance are hexadecimal numbers and returns as a PIC 9(9)
+    // COMP-5" (clchar04, clbyar04).
+    let hex = "INVOKE S \"asHEX\" RETURNING H\nDISPLAY H";
+    assert_eq!(run("CharacterArray", "1fA0", hex), "0000008096\n");
+    assert_eq!(run("ByteArray", "FFFFFFFF", hex), "4294967295\n");
+    let refused = "not supported: \"asHEX\" of a CharacterArray which does not hold one to eight hexadecimal digits, as its page does not tell what it gives back then";
+    assert_eq!(run("CharacterArray", "12 4", hex), refused);
+    assert_eq!(run("CharacterArray", "123456789", hex), refused);
+    assert_eq!(run("CharacterArray", "1f", "INVOKE S \"asHEX\" RETURNING N"), "the method \"asHEX\" gives back PIC 9(9) COMP-5, but N is not described so");
+    // "Returns true (1) if this collection and aCollection are compatible" (clchar0y, clbyar0x).
+    let compatible = "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING T\nINVOKE S \"isCompatible\" USING T RETURNING R\nDISPLAY R";
+    assert_eq!(run("CharacterArray", "ab", compatible), "001\n");
+    assert_eq!(
+        run("ByteArray", "ab", compatible),
+        "not supported: \"isCompatible\" of a ByteArray with T, which is not a ByteArray, as the pages do not tell which collections are compatible"
+    );
+    // "Return 2 if lnkChar is a Double-Byte character, 1 if lnkChar is a Single-Byte character"
+    // (clchar0c).
+    assert_eq!(
+        run("CharacterArray", "ab", "INVOKE S \"charLengthInBytes\" USING X RETURNING H"),
+        "not supported: \"charLengthInBytes\" of a CharacterArray, as which characters are double-byte depends on a code page, which no page names"
+    );
+}
+
+#[test]
 fn micro_focus_class_initialization() {
     // "Class initialization code is executed when the class is loaded by the RTS; it is only
     // ever executed once", by the time "it receives its first message" (11.4.2): that of the
