@@ -1,0 +1,7 @@
+id: rm72a
+page: 72 NUMERIC SIGN Clause
+versions: 12
+place: special-names
+template: {}.
+---
+NUMERIC SIGN [ IS ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ]

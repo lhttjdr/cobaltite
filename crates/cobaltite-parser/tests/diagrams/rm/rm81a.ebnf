@@ -1,0 +1,7 @@
+id: rm81a
+page: 81 COLLATING SEQUENCE Clause
+versions: 12
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" ORGANIZATION INDEXED RECORD KEY DN4 {}.
+---
+[ COLLATING ] SEQUENCE [ IS ] alphabet-name-2

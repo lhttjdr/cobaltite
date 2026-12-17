@@ -1,0 +1,15 @@
+id: rm48a
+page: 48 REPLACE Statement, format 1
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+name: pseudo-text-1 | OP1
+name: pseudo-text-2 | OP2
+note: the statement ends with a period or END-REPLACE (p. 48).
+---
+REPLACE { "==" ~ pseudo-text-1 ~ "==" BY "==" ~ pseudo-text-2 ~ "==" } ... { "." | END-REPLACE }

@@ -1,0 +1,12 @@
+id: rm50a
+page: 50 IMP MARGIN-R directive
+versions: 12
+place: source
+template: {}
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+---
+">>" IMP MARGIN-R [ IS ] [ AFTER ] { { COLUMN | COL } integer-1 | END [ OF ] [ RECORD ] }

@@ -1,0 +1,7 @@
+id: rm22a
+page: 22 WHEN-COMPILED special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+WHEN-COMPILED

@@ -1157,6 +1157,12 @@ def specialNamesParagraph =
     ( header: SPECIAL-NAMES . )
     ( specialNameStatement
     | copyStatement
+    # [RM] ALPHABET may be left out (ALPHABET Clause, p. 64 of the RM/COBOL Language Reference Manual,
+    # where it is not underlined, as in the standard of 1974). Only here, not in a copybook, where
+    # MOVE SPACES or VALUE 97523 would be one. Its one code-name is EBCDIC (Table 2, p. 11; Code Name
+    # Alphabets, p. 66), so that a switch-name and a mnemonic-name without IS (p. 71) are not one.
+    | %only(RM) alphabetIs : ((%not verb) identifier [IS]
+        (alphabetType : (standard1AlphabetType | standard2AlphabetType | nativeAlphabetType | ebcdicAlphabetType | explicitAlphabetType)))
     # GNU Cobol accepts a period after any of them. Micro Focus does so in I-O-CONTROL
     # (HRLHLHPDF20A of Visual COBOL 8.0), not here (HRLHLHPDF205).
     | %except(MF) . (%at specialNameStatement)
@@ -1192,10 +1198,11 @@ def specialNameStatement =
     # What is a switch depends on the compiler, e.g. UPSI-0.
     | cobolDevice IS (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*
     # [MF] IS may be left out (HRLHLHPDF205), as in the standard of 1985. [IBM] So in Enterprise COBOL
-    # (SPECIAL-NAMES paragraph, p. 125 of SC27-8713-03; the same in 4.2 and 5.2).
-    | %only(MF IBM FLAGOSVS FLAGDOSVS ICONANS85) (cobolSwitch mnemonicName (switchStatus)*)
+    # (SPECIAL-NAMES paragraph, p. 125 of SC27-8713-03; the same in 4.2 and 5.2). [RM] So in RM/COBOL
+    # (Mnemonic-Name Clause, p. 71 of its Language Reference Manual).
+    | %only(MF IBM RM FLAGOSVS FLAGDOSVS ICONANS85) (cobolSwitch mnemonicName (switchStatus)*)
     # Only the names of devices, as any two words would do otherwise.
-    | %only(MF IBM FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
+    | %only(MF IBM RM FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
     )
 
   where private def switchStatus =
@@ -7712,7 +7719,8 @@ private def managedStart =
 end
 
 private def plainIdentifier =
-    ( cicsValue
+    ( rmSpecialRegister    # [RM] Before qualifiedDataName: what a source declares as a name in a dialect without these is a name (Dialect::names).
+    | cicsValue
     | qualifiedLinageCounter
     | qualifiedReportCounter
     | identifier_format6
@@ -7940,8 +7948,19 @@ def identifier_format6 =
     )
 end
 
+# [RM] IN as well as OF (RM/COBOL Language Reference Manual, p. 14).
 def dataAddressIdentifier =
-    ADDRESS [OF] identifier
+    ADDRESS [OF | %only(RM) IN] identifier
+end
+
+# [RM] The special registers of RM/COBOL which are not those of the others (RM/COBOL Language
+# Reference Manual, pp. 14 to 22). LENGTH is with numericLiteral.
+def rmSpecialRegister = %only(RM)
+    ( ('COUNT' | 'COUNT-MAX' | 'COUNT-MIN' | 'INITIAL-VALUE' | 'HIGHEST-VALUE' | 'LOWEST-VALUE' | 'MAX-VALUE' | 'MIN-VALUE')
+      [IN | OF] identifier
+    | 'PROCEDURE-NAME' [IN | OF] ('PARAGRAPH' | 'PROCEDURE' | SECTION)
+    | 'PROGRAM-ID'
+    )
 end
 
 def qualifiedLinageCounter = %except(STDSEQ2)
@@ -8862,8 +8881,9 @@ def numericLiteral =
     | booleanLiteral
     | hexadecimal
     | octalLiteral
-    | (LENGTH | 'BYTE-LENGTH') [OF] identifier
-    | %only(MF) LENGTH [OF] literal                   # [MF] HRLHLHCLANU020
+    # [RM] LENGTH IN as well as LENGTH OF, and of a literal (RM/COBOL Language Reference Manual, p. 17).
+    | (LENGTH | 'BYTE-LENGTH') [OF | %only(RM) IN] identifier
+    | %only(MF RM) LENGTH [OF | %only(RM) IN] literal    # [MF] HRLHLHCLANU020
     )
 end
 
@@ -8909,7 +8929,7 @@ def addressOf =
     | %except(ISO<2002) ADDRESS [OF] identifier
     )
 end
-def lengthOf     =  LENGTH      [OF] (identifier | %only(MF) literal)  end
+def lengthOf     =  LENGTH      [OF | %only(RM) IN] (identifier | %only(MF RM) literal)  end
 def byteLengthOf =  'BYTE-LENGTH' [OF] identifier  end
 
 def constant =

@@ -1,0 +1,13 @@
+id: rm51b
+page: 51 PAGE directive
+versions: 12
+place: source
+template: {}
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+name: comment-text-1 | NEW PAGE HERE
+---
+">>" PAGE [ comment-text-1 ]

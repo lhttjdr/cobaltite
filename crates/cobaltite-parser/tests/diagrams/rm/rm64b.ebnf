@@ -1,0 +1,10 @@
+id: rm64b
+page: 64 ALPHABET Clause
+versions: 12
+place: special-names
+template: {}.
+name: code-name-1 | EBCDIC
+note: ALPHABET is not underlined.
+---
+[ ALPHABET ] alphabet-name-1 [ IS ] { STANDARD-1 | STANDARD-2 | NATIVE | code-name-1
+| { literal-1 [ { THROUGH | THRU } literal-2 ] [ ALSO literal-3 [ { THROUGH | THRU } literal-4 ] ] ... } ... }

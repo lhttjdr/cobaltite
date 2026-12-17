@@ -1,0 +1,15 @@
+id: rm61a
+page: 61 SOURCE-COMPUTER Paragraph
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+name: computer-name-1 | X
+---
+SOURCE-COMPUTER "." [ computer-name-1 [ [ WITH ] DEBUGGING MODE ] "." ]
