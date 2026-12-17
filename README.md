@@ -190,6 +190,7 @@ Many more are in `crates/cobaltite-semantics/tests/understood`.
 | Db2 for z/OS | `EXEC SQL`; items with `SQL TYPE IS`; copybooks `SQLCA`, `SQLDA` | `sql = "db2"` |
 | Oracle Pro\*COBOL | `EXEC SQL`; `VARYING` strings; copybooks `SQLCA`, `ORACA` | `sql = "oracle"` |
 | Hitachi HiRDB | `EXEC SQL`; the SQLCA which its preprocessor adds; copybooks `SQLDA`, `SQLCSNA` | `sql = "hirdb"` |
+| Micro Focus OpenESQL | `EXEC SQL` with the statements of OpenESQL; copybook `SQLCA` | `sql = "openesql"` |
 | IBM MQ | copybooks `CMQV`, `CMQMD`, `CMQOD`, `CMQGMO`, `CMQPMO` and others | none needed |
 | Language Environment, COBOL run-time | copybooks `CEEIGZCT`, `IGZIGZCT` | none needed |
 | OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF` | none needed |

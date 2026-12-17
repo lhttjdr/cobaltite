@@ -64,7 +64,7 @@ export const SYNTAXES: [string, string][] = [
   ["ISO:2023", "ISO COBOL 2023"],
 ];
 export type DialogSystem = "by-names" | "graphical" | "character";
-export type SqlPrecompiler = "none" | "oracle" | "db2" | "hirdb";
+export type SqlPrecompiler = "none" | "oracle" | "db2" | "hirdb" | "openesql";
 
 export interface CustomColumn {
   title: string;

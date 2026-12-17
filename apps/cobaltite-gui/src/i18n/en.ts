@@ -90,7 +90,7 @@ export const en = {
     skippedIn: (words: number, files: number) => `${words} word${s(words)} in ${files} file${s(files)}`,
     missingTitle: "Missing copybooks",
     missingHint: "Not in any folder that cobaltite.toml lists",
-    missingSql: "SQLCA and the like are built in: set the SQL precompiler, Oracle, Db2 or HiRDB, in the project settings.",
+    missingSql: "SQLCA and the like are built in: set the SQL precompiler, Oracle, Db2, HiRDB or OpenESQL, in the project settings.",
     editFolders: "Edit copybook folders",
   },
 

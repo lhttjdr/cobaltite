@@ -255,6 +255,33 @@ fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
     }
 }
 
+/// What `sql = "openesql"` still refuses of OpenESQL, with why: what the pages of Visual COBOL
+/// 11.0 leave open, and what an answer of the description cannot give.
+fn refused_in_open_esql(s: &Rc<Tree>) -> Option<String> {
+    let name = s.name().unwrap_or_default();
+    let page = |why: &str, pages: &str| Some(format!("as {why} (Visual COBOL 11.0, {pages})"));
+    let words = |c: Rc<Tree>| upper(&c).split_whitespace().map(str::to_string).collect::<Vec<_>>();
+    match () {
+        // The pages tell these, but they are not done yet (todo.md).
+        _ if name == "getNextResultSetStatement" => Some("as an answer of the description has the rows of one result set, and several are not done yet".into()),
+        _ if s.has_child("arrayRows") && name == "callStatement" => {
+            Some("as a CALL with tables, which calls the procedure once for each of their rows (Visual COBOL 11.0, ストアド プロシージャおよび結果セットの操作), is not done yet".into())
+        }
+        _ if name == "queryOdbcStatement" => page("the pages tell what becomes of its result set only for a cursor", "QUERY ODBC, DECLARE CURSOR"),
+        _ if !["intoStatement", "declareCursorStatement"].contains(&name) && below(s, "outputClause").is_some() => {
+            page("the pages tell where the rows of OUTPUT go only for INTO and a cursor", "INTO, DECLARE CURSOR")
+        }
+        _ if s.has_child("arrayRows") && name == "executeImmediateStatement" => page("the pages do not tell what FOR does there", "EXECUTE IMMEDIATE"),
+        _ if s.child_named("prompt").is_some_and(|p| !words(p).contains(&"NO".to_string())) => page("WITH PROMPT asks for what the connection needs in a dialog", "CONNECT"),
+        _ if name == "describeStatement" && s.has_child("cursorName") => Some("as the SQLDA of OpenESQL is not executed".into()),
+        _ if s.child_named("cursorScrolling").is_some_and(|c| words(c) == ["DATASET"]) => page("DATASET is only for the OpenESQL Managed Runtime", "DECLARE CURSOR"),
+        _ if s.child_named("openEsqlSetting").is_some_and(|c| words(c) == ["AUTOCOMMIT", "ON"]) => {
+            page("each statement is then committed after it, and the pages do not tell what that does to the cursors which are open", "SET AUTOCOMMIT, AUTOCOMMIT")
+        }
+        _ => None,
+    }
+}
+
 /// The AT of Pro*COBOL before a statement, which is the node of the statement.
 fn at_of(statement: &Rc<Tree>) -> Option<Rc<Tree>> {
     statement.parent().and_then(|s| s.child_named("atDatabase"))
@@ -352,8 +379,11 @@ impl Lowerer<'_> {
         if s.is_node_named("openStatement") && self.oracle.is_none() && s.has_child("openInto") {
             return order("only Pro*COBOL has INTO in OPEN", "10-18");
         }
-        if let Some(what) = of_open_esql(&s) {
-            return error(&s, format!("not supported: {}, as {what} is of OpenESQL, the precompiler of Micro Focus, for which there is no mode yet", text_of(&s)));
+        if let Some(what) = of_open_esql(&s).filter(|_| !self.open_esql) {
+            return error(&s, format!("not supported: {}, as {what} is of OpenESQL, the precompiler of Micro Focus, which needs sql = \"openesql\" (--sql openesql)", text_of(&s)));
+        }
+        if let Some(why) = refused_in_open_esql(&s).filter(|_| self.open_esql) {
+            return error(&s, format!("not supported: {}, {why}", text_of(&s)));
         }
         // These only tell something to the precompiler.
         let is_declaration = [
@@ -548,7 +578,7 @@ impl Lowerer<'_> {
             "setDescriptorStatement" => SqlAction::SetDescriptor { name: self.ansi_descriptor(&s)?, set: self.ansi_set(&s, array)? },
             "associateLocatorsStatement" | "allocateCursorStatement" | "includeStatement" => return unsupported(&s),
             // A block of PL/SQL can set its host variables as well, as a procedure can.
-            "callStatement" | "plsqlBlockStatement" => SqlAction::Call,
+            "callStatement" | "plsqlBlockStatement" | "execspStatement" => SqlAction::Call,
             "prepareStatement" => SqlAction::Prepare { name: upper(&*part(&s, "identifier")?), from: self.dynamic(&s, "FROM")? },
             "executeStatement" => SqlAction::ExecutePrepared { name: upper(&*part(&s, "identifier")?) },
             "executeImmediateStatement" => SqlAction::ExecuteImmediate { from: self.dynamic(&s, "IMMEDIATE")? },
@@ -658,6 +688,7 @@ impl Lowerer<'_> {
                 step,
                 at,
                 oracle,
+                open_esql: self.open_esql,
                 describes_ansi,
                 using_ansi,
                 into_ansi,
@@ -894,6 +925,12 @@ impl Lowerer<'_> {
             (Some(o), None) => match upper(&o).as_str() {
                 "NEXT" => FetchFrom::Next,
                 "PRIOR" => FetchFrom::Prior,
+                // OpenESQL has both, and its page of FETCH tells them apart only as 一つ前の行 and
+                // 前の行 (Visual COBOL 11.0).
+                "PREVIOUS" => {
+                    let why = "as the page of FETCH of OpenESQL has PREVIOUS (一つ前の行) beside PRIOR (前の行), and does not tell whether they are the same (Visual COBOL 11.0)";
+                    return error(&o, format!("not supported: {}, {why}", text_of(s)));
+                }
                 "FIRST" => FetchFrom::First,
                 "LAST" => FetchFrom::Last,
                 "CURRENT" => FetchFrom::Current,
@@ -1547,7 +1584,8 @@ impl Lowerer<'_> {
 
     /// The database at which a statement is executed.
     fn statement_at(&self, s: &Rc<Tree>, action: &SqlAction) -> Result<Option<SqlText>> {
-        let own = at_of(s);
+        // OpenESQL has AT after FOR as well, in the statement (埋め込み SQL 文 of Visual COBOL 11.0).
+        let own = at_of(s).or_else(|| s.child_named("atDatabase").filter(|_| self.open_esql));
         if let (Some(at), SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }) = (&own, action) {
             return error(at, "OPEN, FETCH and CLOSE have no AT: a cursor is at the database of its DECLARE");
         }
@@ -1650,7 +1688,7 @@ impl Lowerer<'_> {
                 // See `number_in` and `descriptor`.
                 "parameterList" if c.has_child("descriptorName") => {}
                 "cursorVariable" | "fetchUsingDescriptor" | "fetchOrientation" | "rowsetClause" | "fetchFor" | "insertRows" | "arrayRows" | "executeRows" | "describeInto" | "prepareInto" | "describeOracle" => {}
-                "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" | "callInto" => self.hosts(&c, true, uses, into)?,
+                "into" | "fetchInto" | "valuesInto" | "executeInto" | "returningInto" | "callInto" | "callResult" | "connectReturning" => self.hosts(&c, true, uses, into)?,
                 _ => self.hosts(&c, is_target, uses, into)?,
             }
         }
@@ -2125,6 +2163,13 @@ impl Lowerer<'_> {
         if !self.blocks.iter().any(|b| b.operations.iter().any(|(o, _)| matches!(o, Operation::Sql(_)))) {
             return Ok(nothing);
         }
+        // SQLERRD(1) and SQLERRD(2) of OpenESQL are the number and the severity of an error of the
+        // server (SQLCA データ構造体, HRDBRHESQL15 of Visual COBOL 11.0), which an answer does not give.
+        if self.open_esql && nothing.reads_total {
+            let text = "not supported: a program of OpenESQL which looks at SQLERRD(1) or SQLERRD(2), the number and the severity of an \
+                        error of the server, as an answer of the description does not give them";
+            return error(&self.program.node, text);
+        }
         if let Some(o) = self.oracle.filter(|o| matches!(o.mode, Mode::Ansi | Mode::Ansi14)) {
             return self.ansi_area(o, nothing);
         }
@@ -2155,7 +2200,7 @@ impl Lowerer<'_> {
             return Ok(SqlArea {
                 code: named("SQLCODE"),
                 count: named("SQLERRD").map(|p| occurrence(&p, 3)),
-                total: named("SQLERRD").map(|p| occurrence(&p, 2)),
+                total: named("SQLERRD").map(|p| occurrence(&p, 2)).filter(|_| !self.open_esql),
                 message: named("SQLERRML").zip(named("SQLERRMC")),
                 warnings: named("SQLWARN"),
                 ..nothing
@@ -2177,7 +2222,7 @@ impl Lowerer<'_> {
             code: Some(place(code, Vec::new())?),
             state: plain("SQLSTATE")?,
             count: third.map(|i| place(i, vec![Expression::Number(Decimal::new(3, 0))])).transpose()?,
-            total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?,
+            total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?.filter(|_| !self.open_esql),
             message: plain("SQLERRML")?.zip(plain("SQLERRMC")?),
             warnings: plain("SQLWARN")?,
             ..nothing
@@ -2260,7 +2305,7 @@ impl Lowerer<'_> {
             code: plain(if code_is { code } else { in_area("SQLCODE") })?,
             state: plain(state.filter(|_| state_is))?,
             count: third.map(|i| place(i, vec![Expression::Number(Decimal::new(3, 0))])).transpose()?,
-            total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?,
+            total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?.filter(|_| !self.open_esql),
             message: plain(in_area("SQLERRML"))?.zip(plain(in_area("SQLERRMC"))?),
             warnings: plain(in_area("SQLWARN"))?,
             ..nothing
@@ -2308,7 +2353,9 @@ fn is_oracle_sqlda_name(clause: &Rc<Tree>) -> bool {
 
 fn cursor_of(d: &Rc<Tree>, query: Query) -> Result<Cursor> {
     let says = |clause: &str, text: &str| d.child_named(clause).is_some_and(|c| upper(&c) == text);
-    let scrolls = says("scrollability", "SCROLL");
+    // KEYSET, DYNAMIC and STATIC of OpenESQL scroll; FORWARD is DYNAMIC which only goes forward
+    // (SET SCROLLOPTION of Visual COBOL 11.0).
+    let scrolls = says("scrollability", "SCROLL") || ["KEYSET", "DYNAMIC", "STATIC"].iter().any(|w| says("cursorScrolling", w));
     let sensitivity = d.child_named("sensitivity").map(|c| upper(&c).split_whitespace().collect::<Vec<_>>().join(" "));
     // SENSITIVE alone is SENSITIVE DYNAMIC.
     let counts_rows = match sensitivity.as_deref() {
