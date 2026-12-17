@@ -1,0 +1,15 @@
+id: HRLHLHOOXT05IMG
+page: HRLHLHOOXT05 クラス オブジェクト (オブジェクト指向ネイティブ COBOL)
+versions: 3.0-11.0
+place: source
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+icons: MF | the line of icons of HRLHLHOOXT05
+---
+[ IDENTIFICATION DIVISION "." ]
+CLASS-OBJECT "."
+[ data-division ]
+[ PROCEDURE DIVISION "." ]
+[ method-1 ] ...
+END CLASS-OBJECT "."

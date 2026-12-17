@@ -399,8 +399,22 @@ impl Sentence {
         std::iter::once(self.boxes.clone()).chain(self.or.iter().cloned()).collect()
     }
 
+    /// The words with a space between each two, but none on either side of `~`.
     fn text(&self) -> String {
-        self.words.join(" ")
+        let mut out = String::new();
+        let mut glued = true;
+        for w in &self.words {
+            if w == "~" {
+                glued = true;
+                continue;
+            }
+            if !glued {
+                out.push(' ');
+            }
+            out.push_str(w);
+            glued = false;
+        }
+        out
     }
 }
 
@@ -480,6 +494,39 @@ fn name_for(name: &str, spec: &str) -> String {
         "split-key-name" => format!("SPLIT{n}"),
         "source-computer-name" | "object-computer-name" => format!("COMPUTER{n}"),
         "segment-number" => "10".into(),
+        "report-name" => format!("RP{n}"),
+        // Identifiers (HRLHLHCLAN26IMG to HRLHLHCLAN36IMG).
+        "reference-modifier" => "(1:1)".into(),
+        "function-identifier" => "FUNCTION RANDOM".into(),
+        "concatenation-expression" => "\"C1\" & \"C2\"".into(),
+        "data-address-identifier" => format!("ADDRESS OF ID{}", n.parse::<u32>().unwrap() + 1),
+        "program-address-identifier" => "ADDRESS OF PROGRAM \"P1\"".into(),
+        // The parts of a literal, glued with `~` (GUID-384CA591, HRLHLHCLAN31IMG, HRLHLHDBCS01IMG).
+        "quote" => "\"".into(),
+        "apostrophe" => "'".into(),
+        "string" => "ABC".into(),
+        "hex-string" => "414243".into(),
+        "character" => format!("C{n}"),
+        "hex-character-sequence" => "0041".into(),
+        "DBCS-character" => "\u{30A2}".into(),
+        // A device of RM/COBOL (GUID-1CDEB574).
+        "low-volume-I-O-name" => "CONSOLE".into(),
+        // The parts of a class of the OO COBOL of Micro Focus (HRLHLHOOXT01IMG to HRLHLHOOXT09IMG).
+        "extension-name" => format!("EXT{n}"),
+        "class-body" => "OBJECT SECTION. CLASS-CONTROL. CLS1 IS CLASS \"C1\".".into(),
+        "object-program" => "OBJECT. END OBJECT.".into(),
+        "class-object" => "CLASS-OBJECT. END CLASS-OBJECT.".into(),
+        "method" => format!("METHOD-ID. \"M{n}\". END METHOD \"M{n}\"."),
+        "linkage-section" => "LINKAGE SECTION. 01 L1 PIC X.".into(),
+        "verb-signature" => "== V1 <SELF> ==".into(),
+        "verb" => format!("V{n}"),
+        "compulsory-word" => format!("CW{n}"),
+        "noise-word" => format!("[NW{n}]"),
+        "open-parenthesis" => "(".into(),
+        "close-parenthesis" => ")".into(),
+        // The USE statements and a sentence, for the procedure division of HRLHLHRWRI23IMG.
+        "after-standard-exception-procedure" => "AFTER STANDARD ERROR PROCEDURE ON FN1".into(),
+        "before-reporting" => "BEFORE REPORTING ID1".into(),
         "program-name" | "program-prototype-name" => format!("PROG{n}"),
         "comment-entry" => format!("COMMENT{n}"),
         "communication-description-entry" => "CD CD1 FOR INPUT.".into(),
