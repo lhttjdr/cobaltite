@@ -31,6 +31,7 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 | `place: source` | the template is the whole source, in free format, with `{}` for the sentence and `{1}` for its first word (as in `END {1}.`); nothing is added but the line of `FLAG`, and `also` is not allowed |
 | `template` | the text around the sentence, with `{}` for it, as `01 X1 PIC X {}.`; the default is `{}` |
 | `also` | `place \| text`: more text in another place, for names which the sentence uses, as `special-names \| ALPHABET ALPHA1 IS STANDARD-1.` |
+| `when` | `WORD \| name \| text`, for `place: source`: `{name}` in the template is the text of the first `when` of that name whose word is a word of the sentence, else nothing; `\n` in the text is a new line |
 | `select` | the SELECT entry of FN1, if not `SELECT FN1 ASSIGN TO "F1".`, as for a clause which needs an organization |
 | `icons` | the line of icons over the page, if a whole section belongs to other dialects |
 | `known` | `sentence \| check \| why`: a check which fails on purpose, and where that is written (docs/compatibility.md, a page). There can be more than one. With the check `refused`, every level must report the sentence, as a rule of the page forbids it, and nothing else is checked. |
