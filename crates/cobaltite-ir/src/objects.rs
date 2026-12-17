@@ -683,7 +683,13 @@ impl<'a> Lowerer<'a> {
             return error(&section, "not supported: the WORKING-STORAGE of an object or class object of a class extension, which adds methods and, as its Object-Storage Section is empty, no data (17.3)");
         }
         let default = "which the page of the directive of Visual COBOL gives as the default, but its reference of native OO COBOL and those before give -W";
+        // "When Working-Storage is used to mean Local-Storage or Object-Storage, a Local-Storage
+        // Section or Object-Storage Section, respectively, must not be specified" (cyadir of Server
+        // Express 2.0; HRCDRHCDIR4U of Visual COBOL 11.0 the same of the Object-Storage Section).
+        let in_data = node.child_named("dataDivision").and_then(|d| d.child_named("objectStorageSection"));
+        let object_storage = in_data.or_else(|| node.child_named("objectStorageSection"));
         match (self.program.settings.object_working_storage, is_method) {
+            (Some(true), false) if object_storage.is_some() => error(&section, "with OOCTRL(+W) the WORKING-STORAGE SECTION is the Object-Storage Section, so an OBJECT-STORAGE SECTION must not be given too"),
             (Some(_), false) | (Some(false), true) => Ok(()),
             (None, false) => error(&section, format!("not supported: the WORKING-STORAGE of an object or class object without OOCTRL(+W), with which it is the object storage, {default}")),
             (Some(true), true) => error(&section, "not supported: the WORKING-STORAGE of a method with OOCTRL(+W), which the directives of Server Express 1.0 to 2.2 make its LOCAL-STORAGE and those of Visual COBOL do not tell of"),

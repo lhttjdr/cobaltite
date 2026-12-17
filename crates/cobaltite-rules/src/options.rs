@@ -2731,7 +2731,14 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
 /// what a program does here. F and G are executed with their defaults, which all pages give
 /// alike: +F, by which the names of methods are folded to lower case and so have no case; -G, as
 /// class data global to instances is "not recommended" and kept "for compatibility with earlier
-/// releases". P is kept, see `Settings::parameter_types`: the types are for COM, which a
+/// releases". What F and G do is told by no more than that, on the pages of OOCTRL in Object COBOL 4.1
+/// (lrooxt, which has no F), Server Express 2.0 and 4.0 SP2 (cyadir, optrbl), Net Express 5.0
+/// (lhooxt01) and Visual COBOL 11.0 (HRCDRHCDIR4U, HRLHLHOOXT01): -F is "for Java", whose
+/// method names "are case-sensitive", and an INVOKE of a method of COBOL "must contain the
+/// method-name contained in the METHOD-ID paragraph" (lrooxt of Object COBOL 4.1), of whose case
+/// none tells; the class data which +G makes global is that which the class methods of the
+/// format of the class body of OOCTRL(-N) reach (17.4 there). So -F and +G are refused.
+/// P is kept, see `Settings::parameter_types`: the types are for COM, which a
 /// program here does not reach, but +P limits the parameters to 31. W is kept, see
 /// `Settings::object_working_storage`: its default is +W on the page of the directive of Visual
 /// COBOL, but -W in the reference of native OO COBOL of the same version (HRLHLHOOXT01), in
@@ -2753,8 +2760,8 @@ fn object_controls(options: &str) -> Effect {
             ('A' | 'L' | 'Q', _) | ('F', true) | ('G', false) => {}
             ('P', p) => parameter_types = Some(p),
             ('W', w) => working_storage = Some(w),
-            ('F', false) => return Refused("as -F keeps the case of the names of methods, which are found in any case here"),
-            ('G', true) => return Refused("as +G makes class data global to instances, which no page tells more of"),
+            ('F', false) => return Refused("as -F leaves the names of the methods which a program invokes in their case, for Java, and no page tells how a method of COBOL is found then"),
+            ('G', true) => return Refused("as +G makes class data global to instances, which no page tells more of: not how names are found, nor which copy an object of a subclass reaches"),
             _ => return Refused("as the page has no such option"),
         }
     }
@@ -2991,8 +2998,8 @@ mod tests {
         assert_eq!(set("OOCTRL(+P) OOCTRL(-W)").object_working_storage, Some(false));
         assert_eq!(set("OOCTRL(+W) OOCTRL(+P)").object_working_storage, Some(true));
         for (wrong, why) in [
-            ("OOCTRL(-F)", "as -F keeps the case of the names of methods, which are found in any case here"),
-            ("OOCTRL(+G)", "as +G makes class data global to instances, which no page tells more of"),
+            ("OOCTRL(-F)", "as -F leaves the names of the methods which a program invokes in their case, for Java, and no page tells how a method of COBOL is found then"),
+            ("OOCTRL(+G)", "as +G makes class data global to instances, which no page tells more of: not how names are found, nor which copy an object of a subclass reaches"),
             ("OOCTRL(+X)", "as the page has no such option"),
             ("OOCTRL(F)", "as its options are each + or - and a letter"),
         ] {
