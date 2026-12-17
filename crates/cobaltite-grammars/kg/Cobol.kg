@@ -8459,8 +8459,17 @@ def qualifiedDataName =
     # (HRLHLHCLANU045F002, HRLHLHCLAN26IMG); without a qualifier it is functionWithoutKeyword.
     dataName
     ( qualifier ['(' qualifiedSubscript ([','] qualifiedSubscript)* ')']
-    | ['(' subscript ([','] subscript)* ')']
+    | ['(' plainSubscript ([','] plainSubscript)* ')']
     )
+    # [MF] BY REFERENCE, VALUE or CONTENT start an argument of a section called as a function
+    # (functionWithoutKeyword, GUID-7241BE36 of Enterprise Developer 9.0), never a subscript: the
+    # words are reserved, but only where some syntax has them are they told from names, and
+    # there is none here, so without this they would be read as subscripts, as BY, VALUE and
+    # ID1 in PN1 ( BY VALUE ID1 ). Where the section call is not there, as with FLAG"ANS85" or
+    # after 9.0, the sentence is then refused.
+    where private def plainSubscript =
+        (%not ([BY] (REFERENCE | VALUE | CONTENT))) subscript
+    end
     where private def qualifiedSubscript =
         ( subscript (%not ('*' | '/' | (%not signOfNext) ('+' | '-')))
         | arithmeticSubscript
