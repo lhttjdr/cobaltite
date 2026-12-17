@@ -804,6 +804,20 @@ A stored procedure can give several result sets (GUID-B5756FC8, BKDBDBESQLS017):
 until `GET NEXT RESULT SET` makes the next one available, with 0; when there is none it gives 100 and `02000`.
 `AT` before it is refused, as the page tells only that without it the statement is at the database of the cursor.
 
+A date, a time or a timestamp of the database is `{ date = "2026-12-07" }`, `{ time = "13:05:09" }` or
+`{ timestamp = "2026-12-07 13:05:09.123456" }`, as ISO 8601 has it, in rows and in `with`; it is only for OpenESQL, and
+only a `PIC X` host variable gets one. By default it gets it as written; `DATE` (`USA` mm/dd/yyyy, `EUR` dd.mm.yyyy) and
+`DATEDELIM` change a date, `TIME` (`ISO` and `EUR` hh.mm.ss, `USA` hh:mm AM or PM) and `TIMEDELIM` a time, and
+`TSTAMPSEP` the character between the date and the time of a timestamp, which with `TSTAMPSEP='-'` is
+yyyy-mm-dd-hh.mm.ss; the fraction is as the cell has it, as how many digits there are depends on the platform
+(GUID-E8BBD698, GUID-33CA5D04, GUID-E47A78EC, GUID-CEFF4D8D, GUID-B051F24F, GUID-297498B4). `TIME=USA` refuses a
+time before 1 AM, as its page has 00:00 AM as a special case but does not tell whether such a time is put as 12 or
+as 00. With `DETECTDATE` (`CLIENT` or `PICX`) a `PIC X` host variable which is sent with a date, a time or a timestamp
+in those forms sends it as ISO 8601 has it, which is what `with` is for; with `TIME=USA` the minutes may be left out,
+and AM and PM are of either case after a space (HRDBRHSQLO0J). `DETECTDATE=SQLTYPE` is only for `SQLTYPE` host
+variables, which no longer depend on it; `DETECTDATE=SERVER` is refused, as it asks the database which host variables
+are for columns of dates and times.
+
 The rows of `OPEN` are those which the `FETCH` statements get, also for a `KEYSET` or `DYNAMIC` cursor,
 which shows what is changed in the rows while it is open. Where OpenESQL differs from Db2:
 

@@ -68,7 +68,8 @@ const DATA: &str = "01 C PIC -(4)9.
    05 SQLVAR OCCURS 0 TO 750 DEPENDING ON SQLN. 10 SQLTYPE PIC S9(4) BINARY. 10 SQLLEN PIC S9(4) BINARY. 10 SQLDATA POINTER. 10 SQLIND POINTER.
       10 SQLNAME. 49 SQLNAMEL PIC S9(4) BINARY. 49 SQLNAMEC PIC X(30).
 01 SV. 05 SV-TYPE PIC S9(4) BINARY. 05 SV-LEN PIC S9(4) BINARY. 05 SV-DATA PIC S9(9) BINARY.
-01 F2 COMP-2. 01 LV. 49 LV-L PIC S9(4) COMP. 49 LV-T PIC X(300).";
+01 F2 COMP-2. 01 LV. 49 LV-L PIC S9(4) COMP. 49 LV-T PIC X(300).
+01 DT PIC X(30). 01 TM PIC X(30). 01 TS PIC X(30).";
 
 fn source(procedure: &str) -> String {
     let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
@@ -754,7 +755,7 @@ fn wrong_answers() {
         assert_eq!(error.to_string(), format!("in.toml, {expected}"));
     };
     wrong("[[sql]]\nrows = []", "line 2: an answer of SQL must have a statement");
-    wrong(&answer("SELECT", "with = { A = { hex = '00' } }\nrows = []"), "line 4: A must be a text, a number or { null = true }");
+    wrong(&answer("SELECT", "with = { A = { hex = '00' } }\nrows = []"), "line 4: A must be a text, a number, a date, a time, a timestamp or { null = true }");
     wrong(&answer("SELECT", "columns = []\nrows = []"), "line 2: columns are only for DESCRIBE, which does not have rows or sets, nor an error");
     wrong(&answer("SELECT", "columns = [{ name = 'A' }]"), "line 4: a column must have name, type and length, as Db2 has them in SQLNAME, SQLTYPE and SQLLEN");
     wrong(&answer("SELECT", "columns = [{ name = 'A', type = 408, length = 0 }]"), "line 4: not supported: the type of a column is that of a LOB, which needs two variables in an SQLDA");
@@ -765,7 +766,7 @@ fn wrong_answers() {
     wrong(&answer("COMMIT", "sqlcode = 0\nsqlstate = '0'"), "line 5: sqlstate must have 5 characters");
     wrong(&answer("COMMIT", "cols = 0"), "line 4: cols is not something which an answer of SQL has");
     wrong(&answer("SELECT", "rows = ['A']"), "line 4: rows must be a list of rows, which are lists of values: [[\"A\", 1], [\"B\", { null = true }]]");
-    wrong(&answer("SELECT", "rows = [[true]]"), "line 4: a value must be a text, a number, { hex = \"00FF\" } or { null = true }");
+    wrong(&answer("SELECT", "rows = [[true]]"), "line 4: a value must be a text, a number, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }");
     wrong("other-sql = { row-count = 1 }", "line 2: other-sql needs sqlcode");
     wrong("not-found = 0", "line 2: not-found must be more than zero");
 }
@@ -2953,7 +2954,7 @@ fn sql_directive_of_micro_focus() {
     let failed = with("SQL(CLOSE_ON_ROLLBACK=NO ANSI92ENTRY)", &rows, &procedure).1.unwrap_err();
     assert!(failed.contains("is still open after ROLLBACK"), "{failed}");
     // What is refused, with the reason.
-    for (directive, why) in [("SQL(AUTOCOMMIT)", "AUTOCOMMIT"), ("SQL(DBMAN=JDBC)", "JVM COBOL"), ("SQL(DATE=ISO)", "not done yet")] {
+    for (directive, why) in [("SQL(AUTOCOMMIT)", "AUTOCOMMIT"), ("SQL(DBMAN=JDBC)", "JVM COBOL"), ("SQL(ESQLVERSION=2.0)", "not done yet")] {
         let source = format!("$SET {directive}\n{}", source("SQL{COMMIT} DISPLAY SQLCODE.").replace(SQLCA, OPEN_ESQL_SQLCA));
         MICRO_FOCUS.with(|m| m.set(true));
         let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
@@ -3048,6 +3049,95 @@ fn behavior_of_open_esql() {
         ("SQL(BEHAVIOR=UNOPTIMIZED)", "brings back what earlier products did"),
     ] {
         let errors = lowered(directive, "SQL{COMMIT}.").unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
+    }
+}
+
+/// A date, a time or a timestamp of the database goes into a PIC X host variable as DATE, DATEDELIM, TIME,
+/// TIMEDELIM and TSTAMPSEP tell, by default as ISO 8601 has it (GUID-E8BBD698, GUID-33CA5D04, GUID-E47A78EC,
+/// GUID-CEFF4D8D, GUID-B051F24F, GUID-297498B4); with DETECTDATE (CLIENT or PICX) one in those forms in a PIC X
+/// host variable is sent as ISO 8601 has it, and the answers are for that (HRDBRHSQLO0J). DETECTDATE=SQLTYPE is
+/// only for SQLTYPE host variables; DETECTDATE=SERVER is refused, as it asks the database.
+#[test]
+fn dates_and_times_of_open_esql() {
+    let toml = answer(
+        "SELECT D, T, S INTO :DT, :TM, :TS FROM X",
+        "rows = [[{ date = \"2026-12-07\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-07 13:05:09.123456\" }]]",
+    );
+    let procedure = "SQL{SELECT D, T, S INTO :DT, :TM, :TS FROM X} DISPLAY FUNCTION TRIM(DT) \"|\" FUNCTION TRIM(TM) \"|\" FUNCTION TRIM(TS).";
+    for (directive, shown) in [
+        ("SQL", "2026-12-07|13:05:09|2026-12-07 13:05:09.123456"),
+        ("SQL(DATE=ODBC TIME=JIS)", "2026-12-07|13:05:09|2026-12-07 13:05:09.123456"),
+        ("SQL(DATE=USA TIME=ISO)", "12/07/2026|13.05.09|2026-12-07 13:05:09.123456"),
+        ("SQL(DATE=EUR TIME=EUR)", "07.12.2026|13.05.09|2026-12-07 13:05:09.123456"),
+        ("SQL(DATE=ISO DATE=JIS TIME=USA)", "2026-12-07|01:05 PM|2026-12-07 13:05:09.123456"),
+        ("SQL(DATE=USA DATEDELIM=- TIME=EUR TIMEDELIM=:)", "12-07-2026|13:05:09|2026-12-07 13:05:09.123456"),
+        ("SQL(DATEDELIM=/ TIMEDELIM=.)", "2026/12/07|13.05.09|2026-12-07 13:05:09.123456"),
+        ("SQL(TSTAMPSEP='-')", "2026-12-07|13:05:09|2026-12-07-13.05.09.123456"),
+        ("SQL(TSTAMPSEP='T')", "2026-12-07|13:05:09|2026-12-07T13:05:09.123456"),
+        ("SQL(TSTAMPSEP=\"t\")", "2026-12-07|13:05:09|2026-12-07t13:05:09.123456"),
+    ] {
+        assert_eq!(with_sql_directive(directive, &toml, procedure), (format!("{shown}\n"), Ok(0)), "{directive}");
+    }
+    // TIME=USA does not tell how a time before 1 AM is put.
+    let midnight = answer("SELECT T INTO :TM FROM X", "rows = [[{ time = \"00:30:00\" }]]");
+    let failed = with_sql_directive("SQL(TIME=USA)", &midnight, "SQL{SELECT T INTO :TM FROM X}.").1.unwrap_err();
+    assert!(failed.contains("whether a time before 1 AM is put as 12 or as 00"), "{failed}");
+    // Only a PIC X host variable gets one.
+    let failed = with_sql_directive("SQL", &answer("SELECT D INTO :N FROM X", "rows = [[{ date = \"2026-12-07\" }]]"), "SQL{SELECT D INTO :N FROM X}.").1.unwrap_err();
+    assert!(failed.contains("but :N is not one"), "{failed}");
+    // They are for OpenESQL.
+    let failed = outcome(&toml, &source(procedure)).1.unwrap_err();
+    assert!(failed.contains("has a date, a time or a timestamp, which are for OpenESQL"), "{failed}");
+    // DETECTDATE: what is sent.
+    let sent = |cell: &str| {
+        answer("INSERT INTO X VALUES (:DT)", &format!("with = {{ DT = {cell} }}\nsqlcode = 0")) + &answer("INSERT INTO X VALUES (:DT)", "sqlcode = 100")
+    };
+    let insert = |text: &str| format!("MOVE \"{text}\" TO DT. SQL{{INSERT INTO X VALUES (:DT)}} DISPLAY SQLCODE.");
+    let (found, not_found) = ("+0000000000\n", "+0000000100\n");
+    let date = sent("{ date = \"2026-12-07\" }");
+    for (directive, text, out) in [
+        ("SQL(DETECTDATE DATE=EUR)", "07.12.2026", found),
+        ("SQL(DETECTDATE=CLIENT DATE=USA DATEDELIM=-)", "12-07-2026", found),
+        ("SQL(DETECTDATE=PICX DATE=USA)", "12/07/2026", found),
+        ("SQL(DETECTDATE)", "2026-12-07", found),
+        ("SQL(DATE=EUR)", "07.12.2026", not_found),
+        ("SQL(DETECTDATE NODETECTDATE DATE=EUR)", "07.12.2026", not_found),
+        ("SQL(DETECTDATE=SQLTYPE DATE=EUR)", "07.12.2026", not_found),
+        ("SQL(DETECTDATE DATE=EUR)", "31.02.2026", not_found),
+    ] {
+        assert_eq!(with_sql_directive(directive, &date, &insert(text)), (out.to_string(), Ok(0)), "{directive}: {text}");
+    }
+    let time = sent("{ time = \"13:00:00\" }");
+    for (directive, text, out) in [
+        ("SQL(DETECTDATE TIME=USA)", "1 PM", found),
+        ("SQL(DETECTDATE TIME=USA)", "01:00 pm", found),
+        ("SQL(DETECTDATE TIME=USA)", "1PM", not_found),
+        ("SQL(DETECTDATE TIME=ISO)", "13.00.00", found),
+        ("SQL(DETECTDATE TIME=EUR TIMEDELIM=-)", "13-00-00", found),
+    ] {
+        assert_eq!(with_sql_directive(directive, &time, &insert(text)), (out.to_string(), Ok(0)), "{directive}: {text}");
+    }
+    let midnight = sent("{ time = \"00:00:00\" }");
+    assert_eq!(with_sql_directive("SQL(DETECTDATE TIME=USA)", &midnight, &insert("00:00 AM")), (found.to_string(), Ok(0)));
+    assert_eq!(with_sql_directive("SQL(DETECTDATE TIME=USA)", &midnight, &insert("12:00 AM")), (found.to_string(), Ok(0)));
+    let stamp = sent("{ timestamp = \"2026-12-07 13:05:09.123456\" }");
+    for (directive, text, out) in [
+        ("SQL(DETECTDATE TSTAMPSEP='-')", "2026-12-07-13.05.09.123456", found),
+        ("SQL(DETECTDATE TSTAMPSEP='-')", "2026-12-07 13.05.09.123456", found),
+        ("SQL(DETECTDATE TSTAMPSEP='-')", "2026-12-07T13:05:09.123456", found),
+        ("SQL(DETECTDATE TSTAMPSEP='-')", "2026-12-07-13:05:09.123456", not_found),
+        ("SQL(DETECTDATE TSTAMPSEP='/')", "2026-12-07/13:05:09.123456", found),
+        ("SQL(DETECTDATE)", "2026-12-07 13:05:09.123456", found),
+        ("SQL(TSTAMPSEP='-')", "2026-12-07-13.05.09.123456", not_found),
+    ] {
+        assert_eq!(with_sql_directive(directive, &stamp, &insert(text)), (out.to_string(), Ok(0)), "{directive}: {text}");
+    }
+    for (directive, why) in [("SQL(DETECTDATE=SERVER)", "asks the database"), ("SQL(DATEDELIM=AB)", "not one character")] {
+        let source = format!("$SET {directive}\n{}", source("SQL{COMMIT}.").replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
+        MICRO_FOCUS.with(|m| m.set(false));
         assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
     }
 }

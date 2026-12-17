@@ -236,6 +236,92 @@ pub struct Ending {
 pub enum Cell {
     Null,
     Value(Value),
+    /// A date, a time or a timestamp of the database, for OpenESQL, whose DATE, TIME and TSTAMPSEP tell how
+    /// it is put into a PIC X host variable: `{ date = "2026-12-17" }`, `{ time = "13:05:09" }`,
+    /// `{ timestamp = "2026-12-17 13:05:09.123456" }` (OpenESQL 日付時刻データ型の処理, GUID-E8BBD698).
+    Datetime(Datetime),
+}
+
+/// Year, month and day; hour, minute and second; the digits of the fraction of a second, as they are
+/// given, as how many there are depends on the platform (GUID-297498B4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Datetime {
+    pub date: Option<(u32, u32, u32)>,
+    pub time: Option<(u32, u32, u32)>,
+    pub fraction: Option<String>,
+}
+
+impl Datetime {
+    /// As ISO 8601 has it: yyyy-mm-dd, hh:mm:ss, or both with a space between them.
+    pub fn iso(&self) -> String {
+        let date = self.date.map(|(y, m, d)| format!("{y:04}-{m:02}-{d:02}"));
+        let time = self.time.map(|(h, m, s)| format!("{h:02}:{m:02}:{s:02}{}", self.fraction.as_ref().map_or(String::new(), |f| format!(".{f}"))));
+        [date, time].into_iter().flatten().collect::<Vec<_>>().join(" ")
+    }
+
+    /// `2026-12-17`
+    pub fn date_of(text: &str) -> Option<(u32, u32, u32)> {
+        let b = text.as_bytes();
+        if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+            return None;
+        }
+        let (y, m, d) = (number(&text[0..4])?, number(&text[5..7])?, number(&text[8..10])?);
+        ((1..=12).contains(&m) && (1..=days_in(y, m)).contains(&d)).then_some((y, m, d))
+    }
+
+    /// `13:05:09`
+    pub fn time_of(text: &str) -> Option<(u32, u32, u32)> {
+        let b = text.as_bytes();
+        if b.len() != 8 || b[2] != b':' || b[5] != b':' {
+            return None;
+        }
+        let (h, m, s) = (number(&text[0..2])?, number(&text[3..5])?, number(&text[6..8])?);
+        (h < 24 && m < 60 && s < 60).then_some((h, m, s))
+    }
+
+    fn of(key: &str, text: &str) -> Option<Datetime> {
+        let no_fraction = |date, time| Some(Datetime { date, time, fraction: None });
+        match key {
+            "date" => no_fraction(Some(Datetime::date_of(text)?), None),
+            "time" => no_fraction(None, Some(Datetime::time_of(text)?)),
+            "timestamp" => {
+                let (date, rest) = text.split_once(' ')?;
+                let (time, fraction) = match rest.split_once('.') {
+                    Some((time, f)) if !f.is_empty() && f.len() <= 9 && f.bytes().all(|c| c.is_ascii_digit()) => (time, Some(f.to_string())),
+                    Some(_) => return None,
+                    None => (rest, None),
+                };
+                Some(Datetime { date: Some(Datetime::date_of(date)?), time: Some(Datetime::time_of(time)?), fraction })
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Digits only.
+pub fn number(text: &str) -> Option<u32> {
+    if text.is_empty() || !text.bytes().all(|c| c.is_ascii_digit()) { None } else { text.parse().ok() }
+}
+
+/// In the Gregorian calendar.
+pub fn days_in(year: u32, month: u32) -> u32 {
+    match month {
+        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    }
+}
+
+/// `{ date = "2026-12-17" }` and the like: `None` if it is not one of them, an error if it is one which is wrong.
+fn datetime_cell(v: &Toml) -> Option<Result<Cell, String>> {
+    let t = v.as_inline_table().filter(|t| t.len() == 1)?;
+    let (key, value) = t.iter().next()?;
+    if !["date", "time", "timestamp"].contains(&key) {
+        return None;
+    }
+    let wrong = || format!("{key} must be a text such as {}", match key { "date" => "\"2026-12-17\"", "time" => "\"13:05:09\"", _ => "\"2026-12-17 13:05:09.123456\"" });
+    Some(value.as_str().and_then(|text| Datetime::of(key, text)).map(Cell::Datetime).ok_or_else(wrong))
 }
 
 /// `"101"`: the first one and the third one are on.
@@ -771,7 +857,7 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
 fn with_of(item: &Item) -> Read<Vec<(String, Cell)>> {
     let one = |(name, value): (&str, &Item)| {
         let cell = value.as_value().and_then(cell_of).filter(|c| !matches!(c, Cell::Value(Value::Bytes(_))));
-        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number or {{ null = true }}"), value.span()))?;
+        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number, a date, a time, a timestamp or {{ null = true }}"), value.span()))?;
         Ok((name.trim_start_matches(':').replace(' ', "").to_uppercase(), cell))
     };
     table("with", item)?.iter().map(one).collect()
@@ -847,7 +933,10 @@ pub fn is_string(kind: i32) -> bool {
 fn cell_of(v: &Toml) -> Option<Cell> {
     match v.as_inline_table().filter(|t| t.len() == 1 && t.contains_key("null")) {
         Some(t) => (t.get("null").and_then(Toml::as_bool) == Some(true)).then_some(Cell::Null),
-        None => value_in(v).map(Cell::Value),
+        None => match datetime_cell(v) {
+            Some(cell) => cell.ok(),
+            None => value_in(v).map(Cell::Value),
+        },
     }
 }
 
@@ -858,7 +947,10 @@ fn rows_of(item: &Item) -> Read<Rc<[Vec<Cell>]>> {
         if let Some(t) = v.as_inline_table().filter(|t| t.len() == 1 && t.contains_key("null")) {
             return if t.get("null").and_then(Toml::as_bool) == Some(true) { Ok(Cell::Null) } else { Err(wrong(v.span())) };
         }
-        let problem = || ("a value must be a text, a number, { hex = \"00FF\" } or { null = true }".to_string(), v.span());
+        if let Some(cell) = datetime_cell(v) {
+            return cell.map_err(|why| (why, v.span()));
+        }
+        let problem = || ("a value must be a text, a number, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }".to_string(), v.span());
         value_in(v).map(Cell::Value).ok_or_else(problem)
     };
     let row = |v: &Toml| v.as_array().ok_or_else(|| wrong(v.span()))?.iter().map(cell).collect::<Read<Vec<_>>>();
