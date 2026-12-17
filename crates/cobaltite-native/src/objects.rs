@@ -487,7 +487,7 @@ impl Ctx {
             Ok(Some(Left::ExceptionManager)) => self.to_exception_manager(program, arguments, name, given),
             Ok(Some(Left::Sorted)) => self.to_sorted(program, object.expect("a SortedCollection got it"), size, arguments, name, given),
             Ok(Some(Left::Finalize { elements, removed })) => self.finalize_elements(program, object.expect("a collection got it"), elements, removed, given),
-            Ok(Some(Left::Sort { collection, elements })) => self.sort_into(program, collection, size, Vec::new(), elements),
+            Ok(Some(Left::Sort { collection, elements })) => self.sort_into(program, collection, if object.is_some() { size } else { given.len }, cobaltite_runtime::objects::Sorter::sorting(elements)),
             Ok(Some(Left::Iterate(iteration))) => self.iterate(program, size, iteration, given),
             Ok(Some(Left::QuitIteration)) => self.quit_iteration(object.expect("a collection got it")),
         };

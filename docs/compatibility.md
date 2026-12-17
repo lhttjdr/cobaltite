@@ -1724,26 +1724,34 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
-  "lessThanOrEqual" to its elements of objects, a method written in COBOL, as "There is no default
-  method for this in Base" (opfwcl); `setSortMethod` names a method of an object written in COBOL
-  which gets two elements and gives back 1 if the first comes first, 0 if not, in PIC X COMP-5
-  (clsrtd0c, opfwcl, rhclex05). Each such method is entered from the INVOKE, which goes on when it
-  comes back, as after the initialization of a class. Elements "ofValues" of COBOLComp5 and
-  cobolcompx are compared as binary numbers without a sign ("lessThanOrEqualByLengthValue",
-  clintr0g). `atPut` and `insertAllAfter` raise an exception (clsrtd05, clsrtd08); the methods of
-  OrderedCollection which keep the order are as above. Refused: an element which the sort method
-  puts neither before nor after another one, as "lessThanOrEqual" does with equal objects, since no
-  page tells where it goes; which elements are compared, and how often, no page tells either, and
-  Cobaltite looks for each place by halves, and compares the element with those next to the place
-  found; elements of cobolpicx, CharacterArrays and ByteArrays, which the collection does not yet
-  compare as their `lessThanOrEqual` does (see CharacterArray above); `setSortMethod` of a collection with elements (whether it sorts them again
-  the page does not tell) or "ofValues" (the method gets object references); `setSortEntry`, whose
-  page tells of a parameter which it does not have; `withAllandSortMethod`, whose page says both
-  "the default sort method" and the method it gets; other methods after `addNoSort` before
-  `reSort`, which "has undefined behavior" (clsrtd03); a message to a collection while it sorts. Where
-  equal elements go was searched for on 2026-12-17 in the local manuals and on the web ("SortedCollection"
-  "lessThanOrEqual" equal elements order; "SortedCollection" "setSortMethod"): opfwcl of Object COBOL 4.1,
-  Server Express 2.0 and REUZE 6.0d says only "duplicates allowed".
+  "lessThanOrEqual" to its elements of objects: a method written in COBOL, as "There is no default
+  method for this in Base" (opfwcl), or that of a CharacterArray or ByteArray (clchar10, clbyar0z);
+  `setSortMethod` names a method of an object written in COBOL which gets two elements and gives
+  back 1 if the first comes first, 0 if not, in PIC X COMP-5 (clsrtd0c, opfwcl, rhclex05). Each
+  such method is entered from the INVOKE, which goes on when it comes back, as after the
+  initialization of a class. Elements "ofValues" are compared by "lessThanOrEqualByLengthValue" of
+  the template: of COBOLComp5 and cobolcompx as binary numbers without a sign (clintr0g), of
+  SignedCobolComp5 with one (clscm506), of cobolpicx as COBOL compares characters (picx.cbl).
+  Which elements are compared, in which order, and where equal elements go, the pages do not
+  tell (searched for on 2026-12-17 in the local manuals and on the web: opfwcl of Object COBOL
+  4.1, Server Express 2.0 and REUZE 6.0d says only "duplicates allowed"); srtdclln.cbl of
+  Personal COBOL for Windows 1.1 (1996) settles it: `add` looks for the place by halves and puts
+  the element after those which the sort method puts before it ("indexForInserting"), so after
+  equal ones by "lessThanOrEqual"; `addAll` adds the elements at the end, and `reSort` and
+  `setSortMethod` leave them as they are, then each sorts them all by its quicksort ("sort"), so
+  `setSortMethod` also sorts the elements which are there; `withAllandSortMethod` (clsrtd0e)
+  makes one with the template and the size of aCollection, then sends `setSortMethod` and
+  `addAll`. `withAll` of SortedCollection, OrderedCollection, Array, Bag, ValueSet and
+  IdentitySet, "Creates a new instance of a collection with the same members as aCollection"
+  (clcoll14, clarrd03), makes one with the template and the size of aCollection and adds its
+  elements as `addAll` does (collectn.cbl), to an Array one after the other (arrayed.cbl) (test
+  `micro_focus_sorted_collection_by_its_source`, and `oo-sorted-mf` compiled and in Java). `atPut`
+  and `insertAllAfter` raise an exception (clsrtd05, clsrtd08); the methods of OrderedCollection
+  which keep the order are as above. Refused: `setSortMethod` and `withAllandSortMethod` of a
+  collection "ofValues" (the method gets object references); `withAll` of an Array or
+  OrderedCollection with a Bag, ValueSet or IdentitySet, whose order no page tells; `setSortEntry`,
+  whose page tells of a parameter which it does not have; other methods after `addNoSort` before
+  `reSort`, which "has undefined behavior" (clsrtd03); a message to a collection while it sorts.
 - Collections "ofValues", which store "intrinsic data instead of object handles" (7.2): a Bag,
   an Array, an OrderedCollection and a ValueSet "ofValues" of a template (clbagg0b, clseqn0t,
   clvalu0d), and a Dictionary or IdentityDictionary of a clone of Association (7.3). A template

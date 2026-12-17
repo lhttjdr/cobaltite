@@ -2906,22 +2906,11 @@ fn micro_focus_sorted_collection() {
     // OrderedCollection.
     let statements = format!("{make}{}INVOKE D \"reSort\"\nINVOKE D \"remove\" USING A\nINVOKE D \"first\" RETURNING A\nINVOKE A \"show\"\n{show}", add("addNoSort", &[30, 10, 20]));
     assert_eq!(run(&statements), "0010\n0010\n0030\n");
-    // Where an element goes beside an equal one, no page tells.
-    assert_eq!(
-        run(&format!("{make}{}", add("add", &[10, 20, 10]))),
-        "not supported: a SortedCollection with an object of item and an object of item, which \"lessThanOrEqual\" finds each less than or equal to the other, as no page tells which of them comes first"
-    );
-    assert_eq!(
-        run(&format!("{make}{by_down}{}", add("add", &[10, 10]))),
-        "not supported: a SortedCollection with an object of item and an object of item, which the sort method \"down\" puts neither before the other, as no page tells which of them comes first"
-    );
     // Intrinsic data in ascending order.
     let statements = "INVOKE SortedCollection \"ofValues\" USING COBOLComp5 I RETURNING D\n\
                       MOVE 500 TO L\nINVOKE D \"add\" USING L\nMOVE 3 TO L\nINVOKE D \"add\" USING L\nMOVE 9 TO L\nINVOKE D \"add\" USING L\n\
                       PERFORM VARYING N FROM 1 BY 1 UNTIL N > 3\n    INVOKE D \"at\" USING N RETURNING L\n    DISPLAY L\nEND-PERFORM";
     assert_eq!(run(statements), "+0000000003\n+0000000009\n+0000000500\n");
-    let statements = "MOVE 1 TO L\nINVOKE SortedCollection \"ofValues\" USING cobolpicx L RETURNING D\nMOVE \"b\" TO C\nINVOKE D \"add\" USING C\nINVOKE D \"add\" USING C";
-    assert_eq!(run(statements), "not supported: a SortedCollection of values of cobolpicx, as no page tells how characters are ordered");
     // "Raise an exception as SortedCollections should not implement this method" (clsrtd05).
     assert_eq!(
         run(&format!("{make}{}INVOKE D \"atPut\" USING L A", add("add", &[1]))),
@@ -2931,10 +2920,30 @@ fn micro_focus_sorted_collection() {
         run(&format!("{make}{}INVOKE D \"size\" RETURNING N", add("addNoSort", &[1]))),
         "\"size\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"
     );
+    // "withAllandSortMethod" (clsrtd0e) of a collection of values, as for "setSortMethod".
     assert_eq!(
-        run(&format!("{make}{}{by_down}", add("add", &[1]))),
-        "not supported: \"setSortMethod\" of a SortedCollection which has elements, as its page does not tell whether it sorts them again (clsrtd0c)"
+        run("INVOKE SortedCollection \"ofValues\" USING COBOLComp5 I RETURNING D\nINVOKE Sorter \"new\" RETURNING S\nINVOKE SortedCollection \"withAllandSortMethod\" USING D S \"down\" RETURNING A"),
+        "not supported: \"withAllandSortMethod\" of a collection \"ofValues\", as the sort method gets object references (opfwcl, rhclex05) and no page tells what it gets for intrinsic data"
     );
+}
+
+/// [MF] SortedCollection where the pages are silent, by srtdclln.cbl of Personal COBOL for Windows
+/// 1.1 (oo-sorted-mf, which native code and Java run too): "add" (clsrtd01) puts an element after
+/// those which come before it ("indexForInserting"), so after equal ones by "lessThanOrEqual" and
+/// before them by "down"; "reSort" (clsrtd0a), "addAll" (clsrtd02) and "setSortMethod" (clsrtd0c)
+/// sort all by its quicksort ("sort"), which swaps two equal elements at the end; "withAll" of
+/// SortedCollection, OrderedCollection, Array, Bag and ValueSet (clcoll14, clarrd03; collectn.cbl,
+/// arrayed.cbl) and "withAllandSortMethod" (clsrtd0e); data of cobolpicx by
+/// "lessThanOrEqualbyLengthValue" ("defaultSortMethod") and CharacterArrays by "lessThanOrEqual"
+/// (clchar10, chararry.cbl).
+#[test]
+fn micro_focus_sorted_collection_by_its_source() {
+    let lines = |all: &[&str]| -> String { all.iter().map(|k| format!("{k}\n")).collect() };
+    let expected = lines(&["0010", "0020", "0030", "0040", "0050", "0040", "0030", "0020", "0010", "0010", "0010", "0030", "+0000000003", "+0000000009", "+0000000500"])
+        + &lines(&["0010a", "0010c", "0020b", "-", "0010b", "0010a", "-", "0010b", "0020c", "0020a", "-", "0030d", "0020d", "0010d", "-"])
+        + &lines(&["0010z", "0010x", "0020w", "0030y", "-", "0030y", "0020w", "0010z", "-", "0010z", "0020w", "0030y", "-", "0010z", "0020w", "0030y", "-", "0030y", "0010z", "0020w", "-"])
+        + &lines(&["+0000000003", "+0000000002", "a", "b", "b", "apple|", "fig  |", "pear |"]);
+    assert_eq!(outcome_in(&[&free_fixture("oo-sorted-mf")], Dialect::MicroFocus), expected);
 }
 
 /// [MF] What a program displays with the class Doer, whose methods the Callbacks of the iterator
