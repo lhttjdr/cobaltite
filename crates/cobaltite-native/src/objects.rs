@@ -547,6 +547,33 @@ impl Ctx {
                     self.objects.delegates.insert(object, (d, delegate.len));
                 }
             }
+            // "Change references to this object to point to lnkObject and vice versa" (clbase04), as
+            // in the interpreter.
+            "becomes" => {
+                if !given.ptr.is_null() {
+                    let text = format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", self.text(given.name));
+                    self.fail(&text);
+                }
+                let [other] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
+                if other.shape & SHAPE_OBJECT == 0 {
+                    let text = format!("the method {method:?} takes an object, but {} is not an object reference", self.text(other.name));
+                    self.fail(&text);
+                }
+                let found = self.object_in(other.ptr, other.len, other.name);
+                let objects = &self.objects;
+                let of = |x: usize| library::Becoming {
+                    is_class: objects.all[x].is_class,
+                    is_gone: objects.all[x].is_gone,
+                    has_delegate: objects.delegates.contains_key(&x),
+                    has_handler: objects.handlers.iter().any(|&(h, _)| h == x),
+                    is_executing: objects.current.contains(&x),
+                };
+                let name = self.text(other.name).to_string();
+                if let Some(why) = library::becomes_refused(of(object), found.map(of), &name) {
+                    self.fail(&why);
+                }
+                self.objects.all.swap(object, found.expect("it is not null"));
+            }
             "isClass" => {
                 no_arguments(self, method);
                 self.give_boolean(program, method, given, is_class, if is_class { "PIC 9 COMP-5" } else { "PIC 99 COMP-5" });

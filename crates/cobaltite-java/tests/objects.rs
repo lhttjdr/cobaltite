@@ -188,6 +188,13 @@ fn dependent() {
     check("oo-dependent", fixture("oo-dependent-mf"));
 }
 
+/// "becomes" of Base, "Change references to this object to point to lnkObject and vice versa"
+/// (clbase04).
+#[test]
+fn becomes() {
+    check("oo-becomes", fixture("oo-becomes-mf"));
+}
+
 /// ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02).
 #[test]
 fn threaded_callback_refused() {

@@ -6107,7 +6107,7 @@ final class Cobol {
             }
             Object found = methodOf(target, object, classes, name);
             if (found != null) {
-                return entered(object, found);
+                return entered(target, object, found);
             }
             // "A COBOL call statement to extension-name-1 must be executed before any of the methods in the class extension
             // are invoked" (17.3).
@@ -6182,15 +6182,39 @@ final class Cobol {
                         + " does not understand, with " + given
                         + " after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"");
             }
-            return new NotUnderstood(entered(object, own));
+            return new NotUnderstood(entered(target, object, own));
         }
 
         /** An instance method has the class object of SELF in SELFCLASS, which is made for it. */
+        private static Object entered(long target, Instance object, Object method) {
+            if (!object.isClass) {
+                classObject(object.kind);
+            }
+            foundObject = target;
+            return method;
+        }
+
+        /** A method which the class library calls, which `running` keeps. */
         private static Object entered(Instance object, Object method) {
             if (!object.isClass) {
                 classObject(object.kind);
             }
             return method;
+        }
+
+        /** The object whose method the last INVOKE found. */
+        private static long foundObject;
+        /** The objects whose methods INVOKE called and which are executing, the last last, for "becomes". */
+        private static final List<Long> executing = new ArrayList<>();
+
+        /** The method which the last INVOKE found starts. */
+        static void executing() {
+            executing.add(foundObject);
+        }
+
+        /** It came back. */
+        static void executed() {
+            executing.remove(executing.size() - 1);
         }
 
         /** A message to the NilObject. */
@@ -6261,6 +6285,43 @@ final class Cobol {
             if (arguments.length != 0) {
                 throw fail("the method \"" + method + "\" has no parameters, but INVOKE has USING");
             }
+        }
+
+        /** [MF] Why "becomes" is not executed, if it is not, as `becomes_refused` of cobaltite-runtime; 0 is null. */
+        private static String becomesRefused(long receiver, long other, String name) {
+            if (other == 0) {
+                return "not supported: \"becomes\" with " + name + ", which is null, as the page does not tell whether references to the object become null (clbase04)";
+            }
+            Instance a = all.get((int) receiver - 1);
+            Instance b = all.get((int) other - 1);
+            if (a.isClass || b.isClass) {
+                return "not supported: \"becomes\" of a class object or with one, as \"It is not advised to send this message to a class or to send a class"
+                        + " as a parameter\" (clbase04) and the page does not tell what it does then";
+            }
+            if (b.isGone) {
+                return "\"becomes\" with " + name + ", which refers to an object which \"finalize\" destroyed";
+            }
+            if (delegates.containsKey(receiver) || delegates.containsKey(other)) {
+                return "not supported: \"becomes\" of an object which has a delegate or with one, as the page does not tell whether the delegate goes with the"
+                        + " object (clbase04)";
+            }
+            for (long[] h : handlers) {
+                if (h[0] == receiver || h[0] == other) {
+                    return "not supported: \"becomes\" of an object for which the ExceptionManager registered a handler or with one, as the page does not tell"
+                            + " whether the handler goes with the object (clbase04)";
+                }
+            }
+            if (executing.contains(receiver) || executing.contains(other)) {
+                return "not supported: \"becomes\" while a method of one of the objects is executing, as the page does not tell what its SELF and its data"
+                        + " are then (clbase04)";
+            }
+            for (Object[] r : running) {
+                if (r[1] instanceof Long l && (l == receiver || l == other)) {
+                    return "not supported: \"becomes\" while a method of one of the objects is executing, as the page does not tell what its SELF and its data"
+                            + " are then (clbase04)";
+                }
+            }
+            return null;
         }
 
         private static void givesNothing(String method, int gives, String given) {
@@ -6336,6 +6397,31 @@ final class Cobol {
                     }
                     delegates.put(target, arguments[0].object);
                     return null;
+                case "becomes": {
+                    // "Change references to this object to point to lnkObject and vice versa" (clbase04): the two swap
+                    // places, as `becomes_refused` of cobaltite-runtime.
+                    givesNothing(method, gives, given);
+                    if (arguments.length != 1) {
+                        throw fail("the method \"becomes\" has one parameter");
+                    }
+                    if (!arguments[0].isObject()) {
+                        throw fail("the method \"becomes\" takes an object, but " + arguments[0].name + " is not an object reference");
+                    }
+                    String why = becomesRefused(target, arguments[0].object, arguments[0].name);
+                    if (why != null) {
+                        throw fail(why);
+                    }
+                    java.util.Collections.swap(all, (int) target - 1, (int) arguments[0].object - 1);
+                    // SELF of a method is the handle of its data, which each takes along.
+                    for (long h : new long[] {target, arguments[0].object}) {
+                        for (Part p : all.get((int) h - 1).parts) {
+                            if (p != null) {
+                                p.handle = h;
+                            }
+                        }
+                    }
+                    return null;
+                }
                 case "isClass":
                     noArguments(method, arguments);
                     return giveBoolean(method, gives, given, isClass, isClass ? "PIC 9 COMP-5" : "PIC 99 COMP-5");

@@ -999,6 +999,52 @@ fn micro_focus_dependent() {
     assert_eq!(run("INVOKE Account \"changed\" USING A"), "the class object of account does not understand \"changed\", so Base stops the run");
 }
 
+/// [MF] "becomes" of Base: "Change references to this object to point to lnkObject and vice versa.
+/// Care should be taken when invoking this method. It is not advised to send this message to a
+/// class or to send a class as a parameter" (clbase04).
+#[test]
+fn micro_focus_becomes() {
+    let all = [("Account", "account"), ("Clerk", "clerk"), ("Base", "base")];
+    let object = [
+        "OBJECT-STORAGE SECTION.\n01 Nm PIC X(5).\n".to_string(),
+        mf_method("name", "LINKAGE SECTION.\n01 L PIC X(5).", " USING L", "MOVE L TO Nm"),
+        mf_method("show", "", "", "DISPLAY Nm"),
+        mf_method("swap", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "INVOKE SELF \"becomes\" USING L"),
+    ];
+    let account = mf_class_of("Account INHERITS FROM Base", "Account", &all, "", &object.concat());
+    let clerk = mf_class_of("Clerk INHERITS FROM Base", "Clerk", &all, "", &mf_method("show", "", "", "DISPLAY \"clerk\""));
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 K OBJECT REFERENCE.\n\
+             01 N OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Account \"new\" RETURNING B\n\
+             INVOKE Clerk \"new\" RETURNING K\n    INVOKE A \"name\" USING \"alpha\"\n    INVOKE B \"name\" USING \"beta \"\n    SET C TO A\n\
+             {statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
+        );
+        outcome_in(&[&client, &account, &clerk], Dialect::MicroFocus)
+    };
+    // Each reference to one refers to the other then, with its data and its class.
+    assert_eq!(
+        run("INVOKE A \"becomes\" USING B\nINVOKE A \"show\"\nINVOKE B \"show\"\nINVOKE C \"show\"\nINVOKE C \"becomes\" USING K\nINVOKE A \"show\"\nINVOKE K \"show\""),
+        "beta \nalpha\nbeta \nclerk\nbeta \n"
+    );
+    // What the page does not tell.
+    assert_eq!(run("INVOKE A \"becomes\" USING N"), "not supported: \"becomes\" with N, which is null, as the page does not tell whether references to the object become null (clbase04)");
+    assert_eq!(
+        run("INVOKE A \"becomes\" USING Account"),
+        "not supported: \"becomes\" of a class object or with one, as \"It is not advised to send this message to a class or to send a class as a parameter\" (clbase04) and the page does not tell what it does then"
+    );
+    assert_eq!(
+        run("INVOKE A \"setDelegate\" USING K\nINVOKE B \"becomes\" USING A"),
+        "not supported: \"becomes\" of an object which has a delegate or with one, as the page does not tell whether the delegate goes with the object (clbase04)"
+    );
+    assert_eq!(
+        run("INVOKE A \"swap\" USING B"),
+        "not supported: \"becomes\" while a method of one of the objects is executing, as the page does not tell what its SELF and its data are then (clbase04)"
+    );
+    assert_eq!(run("INVOKE A \"finalize\" RETURNING N\nINVOKE B \"becomes\" USING C"), "\"becomes\" with C, which refers to an object which \"finalize\" destroyed");
+}
+
 #[test]
 fn micro_focus_delegation() {
     let account = mf_class_of("Account INHERITS FROM Base", "Account", &[("Account", "account"), ("Base", "base")], "", "");

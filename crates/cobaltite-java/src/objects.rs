@@ -467,9 +467,12 @@ impl<'a> Translator<'a> {
                     Some(text) => self.method.line(format!("throw new IllegalStateException({});", quoted(text.as_bytes()))),
                     None => {
                         self.invoked = Some(variable.clone());
+                        // [MF] For "becomes", which is refused while a method of its objects is executing.
+                        self.method.line("Cobol.Objects.executing();".to_string());
                         let called = self.call_one(id, if with_arguments { &call } else { &alone });
                         self.invoked = None;
                         called?;
+                        self.method.line("Cobol.Objects.executed();".to_string());
                     }
                 }
                 self.method.indent -= 1;

@@ -791,6 +791,29 @@ impl<'a> Machine<'a> {
                     self.delegates.insert(object, d);
                 }
             }
+            // "Change references to this object to point to lnkObject and vice versa" (clbase04): the
+            // two swap places, see `becomes_refused` in cobaltite-runtime.
+            "becomes" => {
+                if let Returning::Item(to) = &invoke.returning {
+                    return wrong(format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
+                }
+                let [other] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
+                if !matches!(&*other.place.kind, Kind::Object) {
+                    return wrong(format!("the method {method:?} takes an object, but {} is not an object reference", other.place.name));
+                }
+                let found = self.object_in(&other.place)?;
+                let of = |m: &Self, x: usize| Becoming {
+                    is_class: m.objects[x].is_class,
+                    is_gone: m.objects[x].is_gone,
+                    has_delegate: m.delegates.contains_key(&x),
+                    has_handler: m.handlers.iter().any(|&(h, _)| h == x),
+                    is_executing: m.current.object == Some(x) || m.callers.iter().any(|f| f.object == Some(x)),
+                };
+                if let Some(why) = becomes_refused(of(self, object), found.map(|x| of(self, x)), &other.place.name) {
+                    return wrong(why);
+                }
+                self.objects.swap(object, found.expect("it is not null"));
+            }
             // "Return true is this object is a class otherwise return false", in PIC 9 COMP-5 of
             // Behavior (clbeha0d) and PIC 99 COMP-5 of Base (clbase10).
             "isClass" => {

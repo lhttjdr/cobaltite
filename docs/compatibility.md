@@ -1425,6 +1425,13 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   get the message, or of the class library. Refused, as no page tells: `setDelegate` with null, a
   delegate of an object whose class has a "doesNotUnderstand" of its own, a message to `SUPER`,
   delegates which lead back to the object, and `copy` of an object which has a delegate.
+- `becomes` of Base, "Change references to this object to point to lnkObject and vice versa"
+  (clbase04): the two objects swap places, so that each reference to one refers to the other,
+  with its data and its class. Refused, as the page tells no more than that and "It is not
+  advised to send this message to a class or to send a class as a parameter": a class object, a
+  null parameter, an object which has a delegate or for which the ExceptionManager registered a
+  handler, and `becomes` while a method of one of the objects is executing, whose SELF and data
+  would change under it. The page is the same in Server Express 2.0 and 4.0 SP2.
 - Classes written in COBOL which inherit from Dependent, `Dependent is class "dependnt"`, "an
   abstract class" whose superclass is Base: "To use the dependency mechanism, subclass Dependent"
   (cldepn00). They have the methods of Base, as Dependent adds only its own. Those are refused,

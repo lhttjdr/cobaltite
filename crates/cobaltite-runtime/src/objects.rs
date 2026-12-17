@@ -611,6 +611,49 @@ pub fn delegated<E: From<String>>(delegate: usize, has_own: bool, super_sent: bo
     Ok(delegate)
 }
 
+/// [MF] What "becomes" needs to know of the object which gets it and of its parameter.
+#[derive(Clone, Copy, Default)]
+pub struct Becoming {
+    pub is_class: bool,
+    pub is_gone: bool,
+    /// "setDelegate" gave it a delegate.
+    pub has_delegate: bool,
+    /// The ExceptionManager registered a handler for it.
+    pub has_handler: bool,
+    /// A method of it is executing.
+    pub is_executing: bool,
+}
+
+/// [MF] "becomes" of Base: "Change references to this object to point to lnkObject and vice
+/// versa. Care should be taken when invoking this method. It is not advised to send this message
+/// to a class or to send a class as a parameter" (clbase04, the same in Server Express 2.0 and
+/// 4.0 SP2). The two objects swap places, so that each reference to one refers to the other;
+/// what an object has besides its data and class, a delegate or exception handlers, and a
+/// method of it which is executing, whose SELF and data would change under it, the page does
+/// not tell of. Why it is not executed, if it is not; `other` is `None` for null.
+pub fn becomes_refused(receiver: Becoming, other: Option<Becoming>, name: &str) -> Option<String> {
+    let Some(other) = other else {
+        return Some(format!("not supported: \"becomes\" with {name}, which is null, as the page does not tell whether references to the object become null (clbase04)"));
+    };
+    let either = |f: fn(&Becoming) -> bool| f(&receiver) || f(&other);
+    if either(|b| b.is_class) {
+        return Some(r#"not supported: "becomes" of a class object or with one, as "It is not advised to send this message to a class or to send a class as a parameter" (clbase04) and the page does not tell what it does then"#.to_string());
+    }
+    if other.is_gone {
+        return Some(format!("\"becomes\" with {name}, which refers to an object which \"finalize\" destroyed"));
+    }
+    if either(|b| b.has_delegate) {
+        return Some("not supported: \"becomes\" of an object which has a delegate or with one, as the page does not tell whether the delegate goes with the object (clbase04)".to_string());
+    }
+    if either(|b| b.has_handler) {
+        return Some("not supported: \"becomes\" of an object for which the ExceptionManager registered a handler or with one, as the page does not tell whether the handler goes with the object (clbase04)".to_string());
+    }
+    if either(|b| b.is_executing) {
+        return Some("not supported: \"becomes\" while a method of one of the objects is executing, as the page does not tell what its SELF and its data are then (clbase04)".to_string());
+    }
+    None
+}
+
 /// [MF] "raiseException", which "is implemented in the Base class and is inherited by all
 /// subclasses" (20.2.2 of "OO Programming with Object COBOL"), though the page of Base in the
 /// class library reference does not list it (clbase00).
