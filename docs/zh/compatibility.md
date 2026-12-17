@@ -997,7 +997,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | `EXEC CICS` | ◐ 使用输入描述，与 `run --input` 相同；如果新链接级别上的某个程序的存储仍带有 `COMMAREA`，或其地址已被给出，`LINK` 会以不支持为由结束运行（参见 [native.md](native.md)）；`START` 启动的任务在第一个任务之后执行，与 `run` 相同 |
 | DL/I | ◐ `EXEC DLI` 使用输入描述，与 `run --input` 相同，PCB 作为第一个程序的参数，以及 `CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE`、`XML PARSE` | ✔ 与 `run` 中相同 |
-| 面向对象 COBOL | ◐ Micro Focus 的用 COBOL 编写的类，带类库的 Base 和 Behavior，以及 `NIL` 和空对象引用所指的 NilObject，CharacterArray、ByteArray、各集合类和内在数据的类，还有类扩展、类的 `PROCEDURE DIVISION` 和 `WITH DATA`，与 `run` 相同；尚未支持 Callback、entryCallback、SortedCollection 和 ExceptionManager，它们会执行用 COBOL 编写的方法，在编译时被拒绝。IBM ✘ |
+| 面向对象 COBOL | ◐ Micro Focus 的用 COBOL 编写的类，带类库的 Base 和 Behavior，以及 `NIL` 和空对象引用所指的 NilObject，CharacterArray、ByteArray、各集合类和内在数据的类，还有类扩展、类的 `PROCEDURE DIVISION` 和 `WITH DATA`，与 `run` 相同；尚未支持 Callback、entryCallback、SortedCollection 和 ExceptionManager，它们会执行用 COBOL 编写的方法，在编译时被拒绝；Base 的 "raiseException" 也尚未支持，执行时结束程序。IBM ✘ |
 
 在 Linux 和 Windows 上测试过，参见 [native.md](native.md#windows)。在 Linux 上，COBOL 85 测试套件中，按 `IBM` 的规则，全部 392 个程序都能编译；按 `GC` 和 `ISO:1985` 的规则，403 个中有 395 个能编译，只有通信模块的 8 个除外，它们需要输入描述；每个程序给出的报告都与 `cobaltite run` 给出的相同。
 

@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 
-use cobaltite_runtime::objects::{self as library, Host as _, Left, Library, Text, OF_BASE, OF_BEHAVIOR, SHAPE_OBJECT};
+use cobaltite_runtime::objects::{self as library, Host as _, Left, Library, Text, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT};
 use cobaltite_runtime::statements;
 
 use crate::meta::UnitMeta;
@@ -345,7 +345,7 @@ impl Ctx {
             self.fail(&format!("not supported: {name:?} to {what} {class_name}, which has no method of this name and does not inherit from Base"));
         }
         let of_library = |all: &[&'static str]| all.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
-        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)) {
+        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)) {
             self.of_library(program, m, object, arguments, given);
             return DONE;
         }
@@ -479,6 +479,11 @@ impl Ctx {
                 let name = self.name_for_people(method, class);
                 let text = if method == "description" { format!("an instance of the class {name}") } else { name };
                 self.give_characters(program, method, given, text);
+            }
+            // The exception handlers are methods written in COBOL, which the ExceptionManager
+            // registers, as `raise_exception` of the interpreter.
+            "raiseException" | "raiseExceptionWithTextCollection" => {
+                self.fail(&format!("not supported in a compiled program yet: {method:?} of Base, which executes the exception handler, a method written in COBOL"));
             }
             "display" if !is_class => {
                 no_arguments(self, method);
