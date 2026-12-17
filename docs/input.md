@@ -780,7 +780,7 @@ Visual COBOL 2.3 to 5.0); `TARGETDB=MSSQLSERVER`, as `AUTOFETCH` is on then
 with `BEHAVIOR=OPTIMIZED`, the default, and its page tells that an error of `OPEN` is put off to the next `FETCH`,
 once only on UNIX and once without that (HRDBRHSQLO07); `ODBCV3`, as its page tells that SQLCODE and SQLSTATE may differ but not which, while
 OpenESQL itself gives `02000`, `21000` and `24000`, and the page of `ANSI92ENTRY` has `ODBCV3` change one `24000`
-to `07005` (HRDBRHSQLO0U, HRDBRHSQLO05); and the other options, as they are not done yet.
+to `07005` (HRDBRHSQLO0U, HRDBRHSQLO05); the other options are after `ERRORMAP` below.
 Their answers are those of the table above:
 
 | Statement | What it needs |
@@ -833,6 +833,41 @@ only as what the message becomes; so is `SET ERRORMAP`.
 [error-maps]
 PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique constraint violation"]
 ```
+
+The other options (HRDBRHSQLO03): `PICXBINARY` lets a `PIC X` host variable get the bytes of a binary column
+(`{ hex = "..." }`) as they are, as many as it has; without it, the default, that is refused, as the page does not
+tell what it gets then, but an item `SQL TYPE IS BINARY(n)` gets them (GUID-4C913416). `TESTSQLSTATE` has `WHENEVER`
+go by the class of SQLSTATE, as its example has it: 01 is `SQLWARNING`, any other than 00, 01 and 02 `SQLERROR`; the
+answer of an error then needs `sqlstate`, and `WHENEVER NOT FOUND` other than `CONTINUE` is refused, as the example
+has no code for it (GUID-299C4668). With `GEN-HV-FROM-GROUP` a group of groups after `INTO` of `FETCH` or a singleton
+`SELECT` is its elementary items, in their order; without it, and elsewhere, it is refused, as the precompiler gives
+COBES0103 (GUID-244188B3). These change nothing here: `ACCESS` and `BIND`, which make stored procedures of SQL Server
+of the statements (GUID-1C2B755B, GUID-ABD2838D); `ALLOWSERVERSELECT`, which passes a `SELECT` that the precompiler
+does not know on to the server, as the answers are for the text as it is written (GUID-800C6712); `CONCAT=33` and
+`NOT=172`, the defaults; `DESCRIBEDTCHAR`, `DESCRIBEDTREC`, `DESCRIBEVARCHAR49` and `DESCRIBEVARCHARPICX`, as `type`
+in `columns` is the SQLTYPE which `DESCRIBE` puts (GUID-158F8CE2, GUID-D9FDAD96, GUID-AE7E4012, GUID-56744C9F);
+`ESQLVERSION=1.0`, `3.0` (the default) and `3.1`, as only 2.0 changes the defaults of `SET CONCURRENCY` and
+`SET SCROLLOPTION` (HRDBRHESQL0V, HRDBRHESQL0Y), and 3.1 only gives longer messages (HRDBRHSQLO0K); what only shapes
+the code of the precompiler, `GEN-CC2`, `GEN-CLASS-VAR`, `IGNORE-NESTED`, `JIT`, `PRE` and `OPTPER` (GUID-0891C8D3,
+GUID-8D21CEC7, HRDBRHSQLO0O, HRDBRHSQLO16, HRDBRHSQLO0X, GUID-5F42D98C); `IGNORESCHEMAERRORS`, for `CHECK` at compile
+time (GUID-5F8603A6); `INIT=PROT`, which protects the database when the program ends abnormally (HRDBRHSQLO0P); `MARS`,
+`PARAMARRAY` and `RESULTARRAY`, how SQL Server sends result sets and how ODBC binds arrays (HRDBRHSQLO17, HRDBRHSQLO0V,
+HRDBRHSQLO10); `ODBCVER=20`, the default (GUID-0D50DB78); `OPTIMIZECURSORS=YES`, memory and locks (GUID-9800783A);
+`OPTION=`, which is the option it names (GUID-B3314EA8); `QUALFIX`, the names of host variables in the messages of
+the database (GUID-A06C691A); `SAVE-RETURN-CODE`, as the statements do not change `RETURN-CODE` (GUID-9EF40673);
+`TRANSACTION=LOCAL`, the default (GUID-89019343); `USECURLIB`, the cursor library of ODBC (HRDBRHSQLO15); and
+`WHERECURRENT`, what PostgreSQL and MySQL need for positioned `UPDATE` and `DELETE` (GUID-DC52546D). Refused: `CONCAT`
+and `NOT` with other codes, as their pages do not tell what the character then becomes in the statement, and that of
+`CONCAT` gives 33, which is `!`, for `|` (HRDBRHSQLO0C, HRDBRHSQLO0S); `ESQLVERSION=2.0`, as it sets `AUTOCOMMIT`;
+`GEN-INIT-FLAG`, as no page tells the picture or the values of SQL-INIT-FLAG (HRDBRHSQLO0N); `GEN-SQLCA`, as its page
+has the SQLCA which it makes define `SQLCODE` and `SQLSTATE` also when the program does, which is the error COBES0003
+(GUID-F3AFCCF2, HRDBRHSQLE01); `INIT`, which connects at the start, as its page does not tell what the program gets
+when that fails; `JNDI` and `JNDIENC`, which are only for `DBMAN=JDBC` (GUID-32A34C25); `ODBCVER=30` and `38`, as
+`ODBCV3` is; `OPTIMIZECURSORS=NO`, which does what Visual COBOL did before 3.0; `OPTION=OPTIMIZESPCURSORS`, which its
+page only names; `NOSAVE-RETURN-CODE`, as its page does not tell what `RETURN-CODE` then gets; `SPDISPLAY`, which
+writes the information messages of SQL Server, which the answers do not have (GUID-542FD1FD); `TRANSACTION=GLOBAL` and
+`MIXED`, with a distributed transaction manager, and `AUTO`, which commits as `AUTOCOMMIT` does; and `XAID`, the
+connection of an XAR of an Enterprise Server region (GUID-61CB4D2C). An option which OpenESQL does not have is refused.
 
 The rows of `OPEN` are those which the `FETCH` statements get, also for a `KEYSET` or `DYNAMIC` cursor,
 which shows what is changed in the rows while it is open. Where OpenESQL differs from Db2:

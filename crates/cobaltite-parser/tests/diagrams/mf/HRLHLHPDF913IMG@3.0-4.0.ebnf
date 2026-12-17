@@ -1,0 +1,11 @@
+id: HRLHLHPDF913IMG
+page: HRLHLHPDF909 GO TO 文, format 1
+versions: 3.0-4.0
+image: 3.0 | lrpdf913
+image: 4.0 | lrpdf913
+place: procedure
+template: {}.
+note: lrpdf913 has the name in a bracket without a box. TO is not underlined; written as for 5.0 to 11.0.
+known: GO TO | FLAG"ANS74" not flagged | FLAG follows HRLHLHPDF913IMG of 5.0 to 11.0, where leaving the name out goes through a box of ANS85 OSVS VSC2 COB370 ENT; lrpdf913 has no box
+---
+GO TO [ procedure-name-1 ]

@@ -1,6 +1,8 @@
 id: HRLHLHPDFA09IMG
 page: HRLHLHPDFA07 OPEN 文, format 1 (record sequential files)
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdfa09
+image: 4.0 | lrpdfa09
 place: procedure
 template: {}.
 also: file-control | SELECT FN2 ASSIGN TO "F2". SELECT FN3 ASSIGN TO "F3". SELECT FN4 ASSIGN TO "F4".

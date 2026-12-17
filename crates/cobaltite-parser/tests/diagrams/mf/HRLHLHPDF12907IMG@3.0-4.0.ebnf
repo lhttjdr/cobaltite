@@ -1,0 +1,11 @@
+id: HRLHLHPDF12907IMG
+page: HRLHLHPDF906 EXHIBIT 文
+versions: 3.0-4.0
+image: 3.0 | lrpdf907
+image: 4.0 | lrpdf907
+place: procedure
+template: {}.
+icons: OSVS MF | the line of icons of HRLHLHPDF906
+note: lrpdf907 has one of NAMED, CHANGED NAMED and CHANGED, where 5.0 to 11.0 have [ CHANGED ] [ NAMED ].
+---
+EXHIBIT { NAMED | CHANGED NAMED | CHANGED } { identifier-1 | literal-1 } ...

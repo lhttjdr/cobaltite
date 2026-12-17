@@ -1,6 +1,8 @@
 id: HRLHLHPDF718IMG
 page: HRLHLHPDF70K INTEGER
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf718
+image: 4.0 | lrpdf718
 place: procedure
 template: DISPLAY {}.
 icons: ANS85 | the line of icons of HRLHLHPDF70K

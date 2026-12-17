@@ -1,6 +1,8 @@
 id: HRLHLHPDF921IMG
 page: HRLHLHPDF907 EXIT 文, format 5
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf921
+image: 4.0 | lrpdf921
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1.
