@@ -1628,6 +1628,10 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // HRCDRHCDIR5P: READ waits until another program has given up the lock, which `cobaltite run`
         // does not see, see docs/compatibility.md.
         ("RETRYLOCK" | "NORETRYLOCK", _) if is_plain => Effect::None,
+        // HRCDRHCDIR1F, HRCDRHCDIR7C, HRCDRHCDIR36: the locks which other programs see, as above. HRCDRHCDIR7D: writes
+        // past the buffers of the system, which only a crash shows.
+        ("AUTOLOCK" | "WRITELOCK" | "FILESHARE" | "WRITETHROUGH" | "WRITETHRU", _) if is_plain => Effect::None,
+        ("NOAUTOLOCK" | "NOWRITELOCK" | "NOFILESHARE" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
         ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
         ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
         ("SEQUENTIAL", Some("ADVANCING" | "ANSI")) => Refused("as its page (HRCDRHCDIR5X) tells no more of such files than their names"),
@@ -1957,7 +1961,8 @@ mod tests {
         assert!(!set("EXIT-PROGRAM\"GOBACK\" EXITPROGRAM\"ANSI\"").exit_program_goes_back);
         // Nothing changes, so it does not matter where they are.
         let none = "GNTLITLINKSTD NOGNTLITLINKSTD FCDALIGN NOFCDALIGN EBC-COL-SEQ\"1\" SORTTYPE\"DFSORT\" METHODDEFAULT\"reference\" \
-                    NOCHECKREFMOD NOMAINFRAME-FLOATING-POINT NOFCDCAT PROTOTYPE\"RELAXED OPTIONAL WARNING\" DISPLAY-PICU\"UTF8\"";
+                    NOCHECKREFMOD NOMAINFRAME-FLOATING-POINT NOFCDCAT PROTOTYPE\"RELAXED OPTIONAL WARNING\" DISPLAY-PICU\"UTF8\" \
+                    AUTOLOCK WRITE-LOCK FILESHARE WRITETHRU NOWRITETHROUGH NOFILESHARE NOWRITELOCK";
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set(none.into()), Place::InProgram), [""; 0]);
         assert_eq!(set("NOP64").rules.run, set("RTNCODE-SIZE\"4\"").rules.run);
         for wrong in ["EBC-COL-SEQ\"2\"", "SORTTYPE\"SYNCSORT\"", "METHODDEFAULT\"value\"", "CHECKREFMOD", "MAINFRAME-FLOATING-POINT", "FCDCAT", "P64", "PROTOTYPE\"STRICT\""] {
