@@ -105,18 +105,29 @@ Open:
      50 level marks of the grammar depend on the level. What 10.0 left out of 9.0 (`PERFORM
      VARYING AUTO` and the rest) should be reported at levels 23 and 24, which dialects.rs now
      takes as 22.
-   - Reserved words of levels 1 to 12: Net Express 4.0 and Server Express 4.0 SP2 (`lrares`)
-     reserve 14 words of object orientation only with `MF-OO` (`MFOO`), have no `END-XML`,
-     `EXTERNAL-FORM`, `EXTERNALLY-DESCRIBED-KEY`, `FUNCTION-POINTER`, `GET`, `IMPLEMENTS`, and
-     reserve `FORMAT` (`MF7`); `MF.txt` differs in all three. The table of Net Express 5.1
-     WrapPack 1, of the same level 12, agrees with `MF.txt` on the words of object orientation,
+   - Reserved words of levels 1 to 12: Object COBOL 4.1 (10), Net Express 3.0 and 3.1 and Server
+     Express 2.0 (11), Net Express 4.0 and Server Express 4.0 SP2 (12, `lrares`) reserve the words
+     of object orientation only with `MF-OO` (`MFOO`), have no `EXTERNAL-FORM` (and at 12 no
+     `END-XML`, `EXTERNALLY-DESCRIBED-KEY`, `FUNCTION-POINTER`, `GET`, `IMPLEMENTS`), and some
+     reserve `FORMAT` (`MF7`); `MF.txt` differs in all three. The tables of Net Express 5.0 and 5.1
+     WrapPack 1, of the same level 12, agree with `MF.txt` on the words of object orientation,
      so the level alone cannot tell; the directive `MF-OO` would be needed.
    - Reserved words of levels 12 to 20: the 23 names of SQL types (`BLOB` … `VARBINARY`) which
-     Net Express 5.1 WrapPack 1 and 3.0 to 5.0 reserve and 6.0 dropped are not in `MF.txt`.
-     Levels 13 to 18 need a table (Net Express 5.1 WrapPack 2 to Visual COBOL 2.2 Update 2).
+     Net Express 5.0 and 5.1 WrapPack 1, Enterprise Developer 2.2 and 3.0 to 5.0 reserve and 6.0
+     dropped are not in `MF.txt`.
+   - Reserved words of levels 13 to 18: the table of Enterprise Developer 2.2 (amc `ED22`, its
+     levels up to `MF15`) does not reserve the words which `MF.txt`, from the marks of 8.0, has
+     at 13 (`DISJOINING`, `JOINING`, `PREFIXING`, `SUFFIXING`) and 14 (`BIT`, `BOOLEAN`,
+     `GROUP-USAGE`); decide which to follow, and find tables of levels 16 to 18 (Visual COBOL
+     2.x, Enterprise Developer 2.2 Update 2). The whole Language Reference of `ED22` is on the
+     site and could be downloaded for the syntax of these levels too.
    - Layouts: addresses of 64 bits (`MF.toml` has 4 bytes), the offset of `SYNCHRONIZED` items,
      and the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
      `SEMAPHORE-POINTER` and `THREAD-POINTER` (levels 11 on), which no page we have tells.
+8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
+   Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (the text
+   syntax diagrams of the Language References), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
+   coverage of their specifications gives the ✔ of their Syntax and Strict mode cells.
 
 ## Record layouts of GnuCOBOL
 
@@ -442,6 +453,28 @@ The XML syntax of Micro Focus: check the other limits of HRLHLHXMLS16 (no level 
 `INVALID KEY`, names beginning `PREXML--`). XML
 Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
 manual which tells what its statements do as syntax; see compatibility.md for what was searched.
+
+Syntax diagrams as specifications. Every diagram of 3.0 to 11.0 has been compared with the grammar by hand
+(compatibility.md, 2026-12-17), but that comparison is done once and proves nothing later. Transcribe each diagram
+into a machine-readable specification and generate the tests from it; the format and the test harness are set in
+`crates/cobaltite-parser/tests/diagrams/` (branch `mf-diagrams`, not yet on main), and each item below follows
+them. The ✔ of the columns Syntax and Strict mode of the version table is given by the coverage of these
+specifications in the output of the tests; until then those cells stay ◐. By the chapters of Enterprise Developer
+11.0 (628 diagrams, the same in Visual COBOL 11.0):
+
+1. The identification and environment divisions, the compilation group and the compiler-directing statements
+   (72 diagrams).
+2. The data division, the screen section included (77).
+3. The procedure division, first part: its header, conditions, functions, `ACCEPT`, `ADD` and the managed
+   statements (108).
+4. The procedure division, the statements from `ALTER` to `XML` (108).
+5. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
+   segmentation, double-byte characters, the extensions of object orientation and of XML, other dialects (77).
+6. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
+   declaratives and the rest).
+7. The 84 diagrams of the JVM COBOL reference.
+8. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+   so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
 
