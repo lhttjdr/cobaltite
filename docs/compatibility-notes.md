@@ -105,22 +105,29 @@ What the grammar keeps on purpose, with `known:` in the specs: START with `OR` o
 
 ## Note 4: strict mode by level of Micro Focus
 
-Strict mode does not go by each level in full. A level changes the reserved words, and syntax which needs a
-word is only there where the word is reserved (HRLHLHNOTN); besides, some 50 marks of the grammar have a level
-(`MF<12`, `MF>=21` and the like). All other syntax is that of the grammar, which follows the diagrams of 3.0
-to 11.0: what a later version added without a new word is not reported at an earlier level, and what 10.0
-left out of 9.0 (`PERFORM VARYING AUTO` and the others named [above](#micro-focus-diagrams), and parameterized
-sections, of which 10.0 and 11.0 have no page) is reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by
-the marks `MF<23` of the grammar or as skipped text. Before 3.0 some Language References are missing (see
-below). For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with `FLAGAS"S"` or `"E"` are refused, as no icon
-stands for them, and `FLAGCD` is refused. To do: syntax by the level it came with, from the lists of changes
-of each version (Cumulative Changes 12.0 goes back to Server Express).
-Strict mode gets ✔ when the diagrams are specifications from which the tests are made, and these cover the
-syntax of the level (see the todo list); comparing them once by hand, as was done, is not enough for it.
+Strict mode goes by each level of 3.0 to 11.0 (levels 19 to 24). A level changes the reserved words, and syntax
+which needs a word is only there where the word is reserved (HRLHLHNOTN); the marks of the grammar with a level
+(`MF<20`, `MF>=21` and the like) do the rest. The tests of the diagrams check it (`diagrams_of_micro_focus` in
+`crates/cobaltite-parser/tests/diagrams.rs`). Each specification gives the versions whose image has the diagram,
+and their levels must take each sentence; the levels of the other versions of the diagram must report what those
+cannot make. A diagram which 3.0 does not have says with `before:` whether the levels before its first version
+report its syntax, which came with that version by the lists of changes (Cumulative Changes 12.0, and that of
+Visual COBOL for Visual Studio 10.0), or take it, as another page or an older image has it; the test fails on
+one without `before:` (67 of 67 have it). A level does not tell its versions apart (3.0 and 4.0 are 19, 8.0 and
+9.0 are 22), nor managed from native code: where their pages differ, the level takes what either has, and the
+`known:` lines of the specifications name each such sentence with its pages. Qualification with `::` (9.0) is
+reported by the analysis, not by the parser (`qualification_with_colons` in
+`crates/cobaltite-interp/tests/micro_focus.rs`). What 10.0 left out of 9.0 (`PERFORM VARYING AUTO` and the
+others named [above](#micro-focus-diagrams), and parameterized sections, of which 10.0 and 11.0 have no page) is
+reported at levels 23 and 24 (`MF:10.0`, `MF:11.0`, `MF`), by the marks `MF<23` of the grammar or as skipped
+text. Before 3.0 some Language References are missing (see below): the levels before 19 go by the reserved
+words, the lists of changes (below) and the marks of the grammar, and strict mode stays ◐ for them, as it does
+for 12.0, of which there are only release notes. For all levels: `FLAG"BS2000"`, `"MVS"` and `"SAA"` with
+`FLAGAS"S"` or `"E"` are refused, as no icon stands for them, and `FLAGCD` is refused.
 
 By the lists of changes (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, CC, and from Net Express to Visual COBOL for Visual Studio 10.0, VS, which agree; 2010 R4 is taken as level 16, the first with a product known to be of it, 2.1), reported at the level before in strict mode: from level 16 the `SYNC` modifier of a method (2010 R4, CC p. 104, VS p. 95; lrpdf109 of Enterprise Developer 2.1 to 4.0, the same image in all, is the page of the native method header and has none of the managed syntax of those versions); `CREATE`, `RESET` and the `KEY` and `VALUE` phrases of `READ`, `WRITE`, `REWRITE`, `DELETE` and `PERFORM VARYING`, which came with `LIST` and `DICTIONARY` (2.0, CC p. 101; these two are names of types, not reserved words); subscripts in square brackets (2.0, CC p. 102); `METHOD` before a method group (2.1, VS p. 88; on JVM with 2.1 Update 1, CC p. 95, which is the target, not syntax); `PARAM` and `PARAMETER` before a named argument, while a name and `=` alone stay, as custom attributes had them before, and optional parameters (2.2, CC p. 92); from level 17 parameters and `RETURNING` in the header of a method, an indexer, an iterator, a constructor and a delegate, and `CONSTANT` on a field (2.2 Update 1, CC pp. 87 and 88); from level 18 `ANY` as a type argument, as in `TYPE OF type-name[ANY ...]` (2.3, CC p. 81); `USING` in `ITERATOR-ID`, a generic iterator, which the grammar did not have before (2.3 Update 1, CC p. 75; GUID-EE7AAA74 names the iterator among the contexts of the generic `USING` phrase); the class conditions `DBCS`, `KANJI` and `JAPANESE` (CC p. 76; HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 and lhdbcs0z of Net Express and Server Express 5.0 say that the `DBCS` and `KANJI` tests "are not supported", and the page of 3.0 tells what all three do); and the directive `NATIONAL`, by which numbers and edited items have `USAGE NATIONAL` (2.3 Update 2, CC p. 72; national items are refused at every level). Nothing to mark: the RM/Panels syntax (2.3 Update 1, CC p. 76), which is the program runpan2.cob, its copybooks and an ADISCTRL configuration under `DIALECT"RM"` (GUID-30E5A736, GUID-3623E30C of Visual COBOL 8.0); and the "portable syntax for SET - set[string]" of 5.0 (CC p. 57), whose form no page tells: the `SET` pages of 4.0 and 5.0 (HRLHLHPDFC03, GUID-F54BF74D) are the same, text and images, no page here has `>>SET`, and two web searches found nothing (2026-12-17). A type-of-expression (`TYPE OF type-name`), a primary-expression (GUID-CF8F85BD), was skipped, alone and before a member, and is taken now. Tests: `micro_focus_managed_by_the_lists_of_changes` in `crates/cobaltite-parser/tests/dialects.rs` and `micro_focus_levels` in `crates/cobaltite-rules/src/options.rs`.
 
-Each language item of these lists, from 2010 R4 to 10.0 (CC pp. 32 to 104), was gone through on 2026-12-17, 52 in all: `docs/mf-item7.tsv` gives for each its version, level, page, kind and what was done with it. None is left open; the ◐ of strict mode stays for the reason of note ⁴ of compatibility.md, not for a missing item.
+Each language item of these lists, from 2010 R4 to 10.0 (CC pp. 32 to 104), was gone through on 2026-12-17, 52 in all: `docs/mf-item7.tsv` gives for each its version, level, page, kind and what was done with it. None is left open.
 
 The constants of conditional compilation which the compiler defines itself, from 9.0 on: `__unix` or `__windows` for the platform which compiles, and `__dotnet`, `__jvm` or `__native` for the code it compiles to, each defined without a value, for `$IF ... DEFINED` (the pages of `$IF` and `$DISPLAY` of Visual COBOL and Enterprise Developer 9.0, HRLHLHCOMP0N and HRLHLHCOMP0K; CC p. 37 and VS among what 9.0 added). They are defined for `MF:9.0` and later, `MF:22` and `MF`, not for `MF:8.0`, also of level 22, whose pages do not have them; the pages of 10.0 and 11.0 no longer tell of them, but neither list of changes takes them away (what 10.0 does not support or deprecates in VS is SafeNet and `HOSTSIGNS`), so they stay. The platform is the one Cobaltite runs on; `run`, `compile` and the other commands count as native code, `cobaltite java` as `__jvm`; nothing is `__dotnet`, as there is no .NET code here. Names given with `-D` are defined with them. Checked too, without more: the same two pages of 8.0, 10.0 and 11.0 (amc, VC80, VC100, VC110, and Enterprise Developer 11.0); the English pages of microfocus.com refuse automated requests. A name of a condition may start with underscores, for Micro Focus alone; before, `$IF __native DEFINED` was an unknown condition and both branches were compiled. Tests: `constants_which_micro_focus_defines` in `crates/cobaltite-parser/tests/dialects.rs` and `crates/cobaltite-backend/tests/backend.rs`, `compiled_as_native_code` in `crates/cobaltite-interp/tests/micro_focus.rs`, `compiled_for_the_jvm_or_natively` in `apps/cobaltite-cli/tests/input.rs`.
 

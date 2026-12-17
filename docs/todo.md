@@ -501,7 +501,7 @@ manual which tells what its statements do as syntax; see compatibility.md for wh
 
 Syntax diagrams as specifications: the diagrams of 3.0 to 11.0 are transcribed into the specifications of
 `crates/cobaltite-parser/tests/diagrams/`, all of them, those of strings at run time with `check:` (compatibility-notes.md). Open: the ✔ of the
-columns Syntax and Strict mode of the version table, which the coverage of these specifications in the output of the
+column Syntax of the version table, which the coverage of these specifications in the output of the
 tests is to give; until then those cells stay ◐.
 
 Recovery which hides syntax errors: the file and sort description entries end with `(--> .)  # TODO Handle skipped.`
@@ -520,10 +520,8 @@ which compiles with its compiler and has water is a gap of the grammar to close 
 
 The cells of Micro Focus in the version table of compatibility.md which are not ✔:
 
-- Strict mode (◐ for every version, note ⁴ and compatibility-notes.md#note-4): the diagrams are specifications
-  now (628 of 628), but strict mode does not go by each level: what a later version added without a new
-  word is not reported at an earlier level. Make the tests of the diagrams check strict mode at each level the
-  page has (and that the levels before refuse it), from the versions of the specs and the lists of changes.
+- Strict mode (◐ before 3.0 and for 12.0, note ⁴): the diagrams of 3.0 to 11.0 check each level; before 3.0
+  Language References are missing, and 12.0 has release notes only. Search the other manuals for them.
 - Reserved words (◐ for 12.0 and levels 13 to 15, note ⁵): no table of their own was found; search the other
   manuals and versions (Upgrading guides, Visual COBOL and Enterprise Developer 2.x to 12.0) for one.
 - Layouts (◐ for 2.2 Update 1, 2.2 Update 2, 2.3 and 12.0, note ⁶): the sizes of FUNCTION-POINTER,

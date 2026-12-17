@@ -60,7 +60,7 @@ const MICRO_FOCUS: Book = Book {
     all: 628,
     older: &["old"],
     label: true,
-    by_level: false,
+    by_level: true,
 };
 
 /// The Language References of Enterprise COBOL for z/OS in `reference/ibm`, and the version of
