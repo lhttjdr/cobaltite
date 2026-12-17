@@ -108,11 +108,8 @@ Open:
    - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
      the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 15 (Net Express 6.0
      SP1, 5.1 WrapPack 5, Visual COBOL R1; 13 and 14 take that of REUZE Developer 6.0d), and of
-     Server Express 4.0 without a service pack, 5.0 and 5.1 (level 12; 4.0 SP1 and SP2 have theirs), whose
-     copies on amc (`SE50`, `SE51`) are the table of Net Express 4.0, not brought up to date; the copies of
-     `supportline.microfocus.com/documentation/books/` `sx40/lrares.htm`, `sx50/lhares01.htm` and
-     `sx51/lhares01.htm` in the Wayback Machine are still to be fetched (not by this session). The sites
-     searched are in note ¹⁸ of compatibility.md.
+     Server Express 4.0 without a service pack and 5.1 (level 12; 4.0 SP1, SP2 and 5.0 have theirs), of which
+     neither amc nor the Wayback Machine has a table. The sites searched are in note ¹⁸ of compatibility.md.
 8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
    Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (the text
    syntax diagrams of the Language References), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
