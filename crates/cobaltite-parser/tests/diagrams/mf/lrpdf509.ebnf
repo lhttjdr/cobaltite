@@ -1,0 +1,36 @@
+id: lrpdf509
+page: HRLHLHPDF509 CONTROL 句
+versions: 3.0-4.0
+icons: MF
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: SPECIAL-NAMES.
+template: ALPHABET ALPHA1 IS STANDARD-1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X(8).
+template: 01 ID2 PIC X(8).
+template: 01 ID3 PIC X(8).
+template: 01 ID4 PIC X(8).
+template: 01 ID5 PIC X(8).
+template: 01 ID6 PIC X(8).
+template: 01 ID7 PIC X(8).
+template: 01 ID8 PIC X(8).
+template: 01 ID9 PIC X(8).
+template: 01 ID10 PIC X(8).
+template: 01 ID11 PIC X(8).
+template: SCREEN SECTION.
+template: 01 S1.
+template: 05 VALUE "A" {}.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: the CONTROL clause of Micro Focus in the screen section (HRLHLHPDF509, marked MF). 5.0 to 11.0 draw it with HRLHLHPDF509IMG, whose spec takes the page of RM/COBOL (GUID-728852C4), where the same image is drawn.
+note: lrpdf510 of the same page is what identifier-1 holds at run time, not source syntax: no-rule, as GUID-895E0A58 of 5.0 to 11.0.
+---
+CONTROL [ IS ] identifier-1

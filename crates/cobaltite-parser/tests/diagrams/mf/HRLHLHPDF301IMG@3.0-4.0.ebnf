@@ -1,0 +1,51 @@
+id: HRLHLHPDF301IMG
+page: HRLHLHPDF401 ファイル記述項の骨組み, 書き方 1 (レコード順編成ファイル)
+versions: 3.0-4.0
+image: 3.0 | lrpdf301
+image: 4.0 | lrpdf301
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC 9.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: 01 DN6 PIC X(8).
+template: 01 DN7 PIC X.
+template: 01 DN8 PIC X.
+template: 01 DN9 PIC 9.
+template: 01 DN10 PIC 9.
+template: 01 DN11 PIC 9.
+template: 01 DN12 PIC 9.
+template: 01 ID1 PIC X.
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+note: lrpdf301 of 3.0 and 4.0 has no THREAD-LOCAL, STATIC or VOLATILE, which 5.0 to 11.0 draw; it draws an ellipsis after data-name-2 of LABEL, as HRLHLHPDF303IMG and HRLHLHPDF304IMG do.
+note: the drawing has no period after the clauses; the entry ends with one before the record descriptions (HRLHLHPDF401), so it is written.
+note: the box of ANS85 over RECORD holds two lines, CONTAINS integer-3 CHARACTERS and IS VARYING IN SIZE, which this drawing puts on one line; HRLHLHPDF302IMG to HRLHLHPDF304IMG of the same page draw them as two lines of a brace (HRLHLHPDF304IMG with the brace drawn), and so they are written.
+note: FIXED VARIABLE is drawn on one line in its box of MF; they are two choices, as HRLHLHPDF302IMG, HRLHLHPDF303IMG and HRLHLHPDF405IMG (RECORDING MODE, format 1) draw them.
+note: the box of ANS85 around LABEL is that of a part required in 1974 (lrpdf303 draws boxes on the brackets); those around EXTERNAL and GLOBAL hold brackets, extensions.
+note: LINES AT TOP and LINES AT BOTTOM are drawn as brackets of their own after the bracket of LINAGE, not in it; written as drawn.
+note: the ellipsis of VALUE OF is drawn after the brace of data-name-3 and literal-1.
+known: FD FN1 LABEL RECORD DN2 DN2 . 01 RD1 PIC X. | MF:20 flagged | HRLHLHPDF301IMG of 5.0 to 11.0 draws data-name-2 of LABEL without the ellipsis, which lrpdf301 and formats 3 and 4 of the same page (HRLHLHPDF303IMG, HRLHLHPDF304IMG) draw; the grammar takes the list in every format
+known: FD FN1 LABEL RECORD DN2 DN2 . 01 RD1 PIC X. | MF:21 flagged | the same
+known: FD FN1 LABEL RECORD DN2 DN2 . 01 RD1 PIC X. | MF:22 flagged | the same
+known: FD FN1 LABEL RECORD DN2 DN2 . 01 RD1 PIC X. | MF flagged | the same
+---
+FD file-name-1
+  <ANS85: [ [ IS ] EXTERNAL ]>
+  <ANS85: [ [ IS ] GLOBAL ]>
+  [ BLOCK [ CONTAINS ] [ integer-1 TO ] integer-2 { RECORDS | CHARACTERS } ]
+  [ RECORD { <ANS85: { CONTAINS integer-3 [ CHARACTERS ]
+                     | [ IS ] VARYING [ IN ] [ SIZE ] [ [ [ FROM ] integer-4 ] [ TO integer-5 ] [ CHARACTERS ] ] [ DEPENDING ON data-name-1 ] }>
+           | CONTAINS [ integer-6 TO ] integer-7 [ CHARACTERS ] } ]
+  <omit ANS85: [ LABEL { RECORD [ IS ] | RECORDS [ ARE ] } { STANDARD | OMITTED | <OSVS VSC2: { data-name-2 } ...> } ]>
+  [ VALUE OF { implementor-name-1 [ IS ] { data-name-3 | literal-1 } ...
+             | <MF: FILE-ID [ IS ] { data-name-6 | literal-3 }> } ]
+  <MF OSVS VSC2: [ RECORDING [ MODE ] [ IS ] { F | V | U | S | <MF: { FIXED | VARIABLE }> } ]>
+  [ DATA { RECORD [ IS ] | RECORDS [ ARE ] } data-name-7 [ { data-name-8 } ... ] ]
+  [ LINAGE [ IS ] { data-name-9 | integer-8 } LINES [ [ WITH ] FOOTING [ AT ] { data-name-10 | integer-9 } ] ]
+  [ [ LINES ] [ AT ] TOP { data-name-11 | integer-10 } ] [ [ LINES ] [ AT ] BOTTOM { data-name-12 | integer-11 } ]
+  [ CODE-SET [ IS ] alphabet-name <MF: [ FOR { identifier-1 } ... ]> ]
+  "."
+  { record-description-entry } ...
