@@ -348,6 +348,10 @@ pub trait Host: Objects {
     /// Characters at the start of the data item after RETURNING.
     fn give_bytes(&mut self, method: &str, bytes: &[u8]) -> Result<(), Self::Error>;
     fn give_object(&mut self, method: &str, object: Option<usize>) -> Result<(), Self::Error>;
+    /// Zero, which is null, in the PIC 9(9) COMP-5 after RETURNING.
+    fn give_null_parameter(&mut self, method: &str) -> Result<(), Self::Error>;
+    /// The null address in the POINTER after RETURNING.
+    fn give_null_address(&mut self, method: &str) -> Result<(), Self::Error>;
     fn set_library(&mut self, object: usize, library: Library);
     /// "finalize" of Base destroys it.
     fn finalize(&mut self, object: usize);
@@ -358,6 +362,96 @@ pub trait Host: Objects {
     fn forget(&mut self, object: usize);
     /// What "display" writes: on the console, where DISPLAY writes, without ending the line.
     fn write_out(&mut self, characters: &[u8]) -> Result<(), Self::Error>;
+}
+
+/// [MF] The instance methods of Base in its class library reference (clbase00 of Server Express
+/// 2.0), and those of Behavior, of which class objects are instances (clbeha00).
+pub const OF_BASE: &[&str] = &[
+    "addSpy", "addSpyCallback", "basicCopy", "becomes", "class", "className", "CompatibilityError", "connect", "connectTo",
+    "containsCharacters", "containsDBCSCharacters", "copy", "copyContents", "dealloc", "deepCopy", "deepfinalize",
+    "deepfinalizeWithDepth", "defineInSocket", "description", "disconnectSignal", "dispatchEvent", "display", "displayRecursion",
+    "doEvent", "doIdleProcessing", "duplicatesNotOK", "duplicatesOK", "equal", "finalize", "getSignalHandlers", "getTraceLevel",
+    "hash", "isBitmap", "isClass", "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDBCSEnvironment", "isDesktop",
+    "isIcon", "isInputSignal", "isMenu", "isMenubar", "isMenuParent", "isMetaClass", "isOutputSignal", "isPopUp", "isPrinter",
+    "isProcessItem", "isSequenced", "isSubMenu", "isTypeOf", "isWindow", "makeComponent", "malloc", "prepareToBeSaved",
+    "raiseExceptionWithTextCollection", "readyForApplicationStart", "reallydeepfinalize", "registerBaseMessageFile",
+    "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
+    "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
+];
+/// [MF] "raiseException", which "is implemented in the Base class and is inherited by all
+/// subclasses" (20.2.2 of "OO Programming with Object COBOL"), though the page of Base in the
+/// class library reference does not list it (clbase00).
+pub const RAISING: &[&str] = &["raiseException"];
+pub const OF_BEHAVIOR: &[&str] = &[
+    "allClasses", "allInstances", "allmethods", "baseClass", "basicnew", "description", "getFileName", "GetNumberOfObjects",
+    "handlefromfilename", "handlefromfilenameAndClassName", "immediatesubclasses", "implements", "initializeClass",
+    "initializeClassExtension", "isClass", "isimmediatesubclass", "isMetaClass", "isSubclass", "Name", "new", "newIndexedInstance",
+    "respondsTo", "superclass",
+];
+
+/// [MF] The methods of the NilObject (clnill02 of the class library reference of Server Express
+/// 2.0 and 4.0 SP2), whose pages are in the copy of 4.0 SP2 of Rocket Software
+/// (amc.rocketsoftware.co.jp/manuals/SE40SP2).
+pub const OF_NIL: &[&str] = &["asParameter", "copy", "deepCopy", "display", "equal", "finalize", "getAddress", "new", "shallowCopy", "storingObjects"];
+
+/// [MF] A message to a null object reference, which "is always taken to refer to the
+/// NilObject" (10.6.1 of "OO Programming with Object COBOL").
+pub fn to_nil<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let method = OF_NIL.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
+    let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    } };
+    match method {
+        // "Return true if anObject is equal to NULL" (clnill06).
+        Some("equal") => {
+            let [other] = arguments else { return wrong("the method \"equal\" has one parameter".into()) };
+            if !h.is_object(other) {
+                return wrong(format!("the method \"equal\" compares with an object, but {} is not an object reference", h.name_of(other)));
+            }
+            let is_null = h.object_in(other)?.is_none();
+            h.give_boolean("equal", is_null, "PIC 99 COMP-5")?;
+        }
+        // "Return NULL" (clnill03, clnill04, clnill0a); "Cannot finalize this class. Return
+        // Null" (clnill07).
+        Some(m @ ("shallowCopy" | "copy" | "deepCopy" | "finalize")) => {
+            no_arguments(m)?;
+            h.give_object(m, None)?;
+        }
+        // "Return NULL" in PIC 9(9) COMP-5 (clnill01).
+        Some("asParameter") => {
+            no_arguments("asParameter")?;
+            h.give_null_parameter("asParameter")?;
+        }
+        // "Return NULL" in a POINTER (clnill08).
+        Some("getAddress") => {
+            no_arguments("getAddress")?;
+            h.give_null_address("getAddress")?;
+        }
+        // "Display "nil" on the screen" (clnill05), without ending the line, as "display" of
+        // Base does.
+        Some("display") => {
+            no_arguments("display")?;
+            if let Some((to, _, _)) = h.returning() {
+                return wrong(format!("the method \"display\" gives nothing back, but INVOKE has {to} after RETURNING"));
+            }
+            h.write_out(b"nil")?;
+        }
+        // "Raise an exception as there can be no instances of NULL" (clnill09).
+        Some("new") => return raised("\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09)".into()),
+        Some("storingObjects") => {
+            return wrong("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back".into());
+        }
+        Some(_) => unreachable!("all methods of the NilObject are above"),
+        // What the NilObject has of Behavior and Base, the reference does not tell.
+        None if OF_BASE.iter().chain(OF_BEHAVIOR).any(|m| m.eq_ignore_ascii_case(name)) => {
+            return wrong(format!("not supported: {name:?} to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior"));
+        }
+        // "Should you accidentally send a message to the NilObject it will raise a
+        // "doesNotUnderstand" exception" (10.6.1).
+        None => return wrong(format!("the NilObject, which a null object reference refers to, does not understand {name:?}, so Base stops the run")),
+    }
+    Ok(())
 }
 
 /// [MF] A message to the class CharacterArray or ByteArray: only those which make one with

@@ -385,31 +385,6 @@ impl<'a> Machine<'a> {
     }
 }
 
-/// [MF] The instance methods of Base in its class library reference (clbase00 of Server Express
-/// 2.0), and those of Behavior, of which class objects are instances (clbeha00).
-const OF_BASE: &[&str] = &[
-    "addSpy", "addSpyCallback", "basicCopy", "becomes", "class", "className", "CompatibilityError", "connect", "connectTo",
-    "containsCharacters", "containsDBCSCharacters", "copy", "copyContents", "dealloc", "deepCopy", "deepfinalize",
-    "deepfinalizeWithDepth", "defineInSocket", "description", "disconnectSignal", "dispatchEvent", "display", "displayRecursion",
-    "doEvent", "doIdleProcessing", "duplicatesNotOK", "duplicatesOK", "equal", "finalize", "getSignalHandlers", "getTraceLevel",
-    "hash", "isBitmap", "isClass", "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDBCSEnvironment", "isDesktop",
-    "isIcon", "isInputSignal", "isMenu", "isMenubar", "isMenuParent", "isMetaClass", "isOutputSignal", "isPopUp", "isPrinter",
-    "isProcessItem", "isSequenced", "isSubMenu", "isTypeOf", "isWindow", "makeComponent", "malloc", "prepareToBeSaved",
-    "raiseExceptionWithTextCollection", "readyForApplicationStart", "reallydeepfinalize", "registerBaseMessageFile",
-    "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
-    "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
-];
-/// [MF] "raiseException", which "is implemented in the Base class and is inherited by all
-/// subclasses" (20.2.2 of "OO Programming with Object COBOL"), though the page of Base in the
-/// class library reference does not list it (clbase00).
-const RAISING: &[&str] = &["raiseException"];
-const OF_BEHAVIOR: &[&str] = &[
-    "allClasses", "allInstances", "allmethods", "baseClass", "basicnew", "description", "getFileName", "GetNumberOfObjects",
-    "handlefromfilename", "handlefromfilenameAndClassName", "immediatesubclasses", "implements", "initializeClass",
-    "initializeClassExtension", "isClass", "isimmediatesubclass", "isMetaClass", "isSubclass", "Name", "new", "newIndexedInstance",
-    "respondsTo", "superclass",
-];
-
 impl<'a> Machine<'a> {
     /// [MF] Whether the program of a factory or object definition has data which each object has
     /// its own copy of: that of OBJECT, and for Micro Focus that of CLASS-OBJECT, which the class
@@ -873,84 +848,6 @@ impl<'a> Machine<'a> {
     }
 }
 
-/// [MF] The methods of the NilObject (clnill02 of the class library reference of Server Express
-/// 2.0 and 4.0 SP2), whose pages are in the copy of 4.0 SP2 of Rocket Software
-/// (amc.rocketsoftware.co.jp/manuals/SE40SP2).
-const OF_NIL: &[&str] = &["asParameter", "copy", "deepCopy", "display", "equal", "finalize", "getAddress", "new", "shallowCopy", "storingObjects"];
-
-impl<'a> Machine<'a> {
-    /// [MF] A message to a null object reference, which "is always taken to refer to the
-    /// NilObject" (10.6.1 of "OO Programming with Object COBOL").
-    fn to_nil(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
-        let method = OF_NIL.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
-        let no_arguments = |m: &str| match arguments.is_empty() {
-            true => Ok(()),
-            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
-        };
-        match method {
-            // "Return true if anObject is equal to NULL" (clnill06).
-            Some("equal") => {
-                let [other] = arguments else { return wrong("the method \"equal\" has one parameter".into()) };
-                if !matches!(&*other.place.kind, Kind::Object) {
-                    return wrong(format!("the method \"equal\" compares with an object, but {} is not an object reference", other.place.name));
-                }
-                let is_null = self.object_in(&other.place)?.is_none();
-                self.give_boolean("equal", invoke, is_null, "PIC 99 COMP-5")?;
-            }
-            // "Return NULL" (clnill03, clnill04, clnill0a); "Cannot finalize this class. Return
-            // Null" (clnill07).
-            Some(m @ ("shallowCopy" | "copy" | "deepCopy" | "finalize")) => {
-                no_arguments(m)?;
-                self.give_object(m, invoke, None)?;
-            }
-            // "Return NULL" in PIC 9(9) COMP-5 (clnill01).
-            Some("asParameter") => {
-                no_arguments("asParameter")?;
-                match &invoke.returning {
-                    Returning::Item(to) if to.size == 4 && matches!(&*to.kind, Kind::Number(n) if n.scale == 0 && is_little(n).is_some()) => {
-                        let range = self.range(to)?;
-                        self.memory[range].fill(0);
-                    }
-                    Returning::Item(to) => return wrong(format!("the method \"asParameter\" gives back PIC 9(9) COMP-5, but {} is not described so", to.name)),
-                    Returning::Nothing => return wrong("the method \"asParameter\" gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING".into()),
-                }
-            }
-            // "Return NULL" in a POINTER (clnill08).
-            Some("getAddress") => {
-                no_arguments("getAddress")?;
-                match &invoke.returning {
-                    Returning::Item(to) if matches!(&*to.kind, Kind::Pointer(_)) => self.put_address(to, 0)?,
-                    Returning::Item(to) => return wrong(format!("the method \"getAddress\" gives back a POINTER, but {} is not one", to.name)),
-                    Returning::Nothing => return wrong("the method \"getAddress\" gives back a POINTER, but INVOKE has no RETURNING".into()),
-                }
-            }
-            // "Display "nil" on the screen" (clnill05), without ending the line, as "display" of
-            // Base does.
-            Some("display") => {
-                no_arguments("display")?;
-                if let Returning::Item(to) = &invoke.returning {
-                    return wrong(format!("the method \"display\" gives nothing back, but INVOKE has {} after RETURNING", to.name));
-                }
-                self.write_out(b"nil")?;
-            }
-            // "Raise an exception as there can be no instances of NULL" (clnill09).
-            Some("new") => return raised("\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09)".into()),
-            Some("storingObjects") => {
-                return wrong("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back".into());
-            }
-            Some(_) => unreachable!("all methods of the NilObject are above"),
-            // What the NilObject has of Behavior and Base, the reference does not tell.
-            None if OF_BASE.iter().chain(OF_BEHAVIOR).any(|m| m.eq_ignore_ascii_case(name)) => {
-                return wrong(format!("not supported: {name:?} to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior"));
-            }
-            // "Should you accidentally send a message to the NilObject it will raise a
-            // "doesNotUnderstand" exception" (10.6.1).
-            None => return wrong(format!("the NilObject, which a null object reference refers to, does not understand {name:?}, so Base stops the run")),
-        }
-        Ok(invoke.then)
-    }
-}
-
 impl<'a> Machine<'a> {
     /// [MF] A message to the class CharacterArray or ByteArray, see `to_texts` of the class library
     /// in cobaltite-runtime.
@@ -1055,6 +952,14 @@ impl<'a> Machine<'a> {
             ));
         }
         Ok(name.clone())
+    }
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] A message to the NilObject, see `to_nil` of the class library in cobaltite-runtime.
+    fn to_nil(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        to_nil(&mut Call { m: self, invoke }, arguments, name)?;
+        Ok(invoke.then)
     }
 }
 
@@ -1780,6 +1685,26 @@ impl Host for Call<'_, '_> {
 
     fn give_object(&mut self, method: &str, object: Option<usize>) -> Result1<()> {
         self.m.give_object(method, self.invoke, object)
+    }
+
+    fn give_null_parameter(&mut self, method: &str) -> Result1<()> {
+        match &self.invoke.returning {
+            Returning::Item(to) if to.size == 4 && matches!(&*to.kind, Kind::Number(n) if n.scale == 0 && is_little(n).is_some()) => {
+                let range = self.m.range(to)?;
+                self.m.memory[range].fill(0);
+                Ok(())
+            }
+            Returning::Item(to) => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but {} is not described so", to.name)),
+            Returning::Nothing => wrong(format!("the method {method:?} gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING")),
+        }
+    }
+
+    fn give_null_address(&mut self, method: &str) -> Result1<()> {
+        match &self.invoke.returning {
+            Returning::Item(to) if matches!(&*to.kind, Kind::Pointer(_)) => self.m.put_address(to, 0),
+            Returning::Item(to) => wrong(format!("the method {method:?} gives back a POINTER, but {} is not one", to.name)),
+            Returning::Nothing => wrong(format!("the method {method:?} gives back a POINTER, but INVOKE has no RETURNING")),
+        }
     }
 
     fn set_library(&mut self, object: usize, library: Library) {
