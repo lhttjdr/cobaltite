@@ -42,8 +42,11 @@ private def copyStatementBody =
     [ %except(STDSTM2) replacing
     # [Fujitsu] The whole group repeats (format 2, p. 430 of V12.2; p. 408 of V10.2); JOINING alone
     # (format 3) is once.
-    | %only(FUJITSU MF) joining (%only(FUJITSU) (%at 'DISJOINING') joining)*    # * Fujitsu
-    | %only(MF) prefixing                             # [MF] HRLHLHCOMP02 format 2
+    # [MF] The formats of Hitachi (PREFIXING, SUFFIXING) and Fujitsu (JOINING, DISJOINING) came with
+    # 5.0, level 20 (HRLHLHCOMP02, formats 2 to 4): the COPY statement of Enterprise Developer 2.3,
+    # 3.0 and 4.0 (HRLHLHCOMP02) has one format, without them, and the lists of changes do not name them.
+    | %only(FUJITSU MF>=20) joining (%only(FUJITSU) (%at 'DISJOINING') joining)*    # * Fujitsu
+    | %only(MF>=20) prefixing                         # [MF] HRLHLHCOMP02 format 2
     ]
 
   where def replacing =  REPLACING (replacementInstruction)+  end
@@ -241,9 +244,11 @@ end
 
 # [IBM Enterprise COBOL for z/OS 6.4]
 def utf8StringLiteral =
-    # [MF] ENT and MF (GUID-03D75585).
-    ( %except(ICONENT ICONMF) 'U' ++ str
-    | %except(ICONENT ICONMF) 'UX' ++ str
+    # [MF] ENT and MF (GUID-03D75585), from 6.0, level 21: the data type of UTF-8 of Enterprise
+    # COBOL 6.3 came to native COBOL with 6.0 (Cumulative Changes 12.0, p. 51); 3.0 to 5.0 have no
+    # page of these literals.
+    ( %except(ICONENT ICONMF MF<21) 'U' ++ str
+    | %except(ICONENT ICONMF MF<21) 'UX' ++ str
     )
 end
 

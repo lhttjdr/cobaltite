@@ -7058,7 +7058,9 @@ private def setOther =
       | %except(ICONVSC2 ICONMF ICONISO2002<22) addressOf
       # [IBM] Format 8, SET LENGTH OF, came with the DYNAMIC LENGTH clause in 6.3 (p. 446 of
       # SC27-8713-03); 6.1 and 6.2 have formats 1 to 7 alone.
-      | %except(IBM<6.3 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
+      # [MF] Format 22 of HRLHLHPDFC03, from 7.0 with the DYNAMIC LENGTH clause (Cumulative Changes
+      # 12.0, p. 45), level 21; 3.0 to 6.0 have no format 22.
+      | %except(IBM<6.3 MF<21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
       | %only(MF ICONNET ICONJVM) ('CONTENT' | 'SIZE') [OF] identifier   # [MF managed COBOL]
       | qualifiedDataName (%not memberStart)
       | identifier
@@ -7896,7 +7898,7 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | # [MF] An argument BY CONTENT to a user-defined function: GUID-75E60AA5 of Enterprise
           # Developer 9.0, icons ENT MF; 10.0 and 11.0 have no such page (MF<23). Enterprise COBOL
           # 6.4 has it (Chapter 41, p. 537 of SC27-8713-03).
-          %only(MF<23 IBM>=6.4 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'CONTENT-OF'
+          %only(MF<23 IBM>=6.4 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) %except(MF<22) 'CONTENT-OF'
         | 'COS'                                  # *ANS85
         | 'DATE-OF-INTEGER'                      # *ANS85
         | 'DAY-OF-INTEGER'                       # *ANS85

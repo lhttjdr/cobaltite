@@ -4,5 +4,6 @@ versions: 7.0-11.0
 place: working-storage
 template: 01 X1 PIC X {}.
 icons: ENT MF | the line of icons of GUID-281996F7
+before: flagged | the DYNAMIC LENGTH clause came with 7.0, level 21 (Cumulative Changes 12.0, p. 45)
 ---
 <MF ENT: DYNAMIC [ LENGTH ] [ LIMIT [ IS ] integer-1 ]>
