@@ -215,6 +215,10 @@ length fields of VARCHAR host variables "when entering a PL/SQL block" (6-1), an
 SQLCHECK=SEMANTICS with USERID, so that Pro\*COBOL checks it against a database (6-2). What PL/SQL does
 is left to the PL/SQL User's Guide and Reference, which the guides refer to and which is not among the
 manuals here. So the answer, which stands for the database, tells what a block does.
+With `[database]` an Oracle Database executes the statements instead, and the block with them, in the interpreter
+and compiled programs; what is executed there, and what is still refused, is in
+[A database for Pro\*COBOL](input.md#a-database-for-procobol). Tests: `apps/cobaltite-cli/tests/oracle`, with
+`tools/oracle-test.sh`.
 What else is open is in todo.md.
 
 <a id="note-18"></a>

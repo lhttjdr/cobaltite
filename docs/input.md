@@ -176,8 +176,9 @@ to destinations without a file or queue.
 
 ## SQL
 
-There is no database, and nothing here knows what a statement does: `EXEC SQL` gets what the
-file has for its text. Without a description, programs with it are not executed.
+Without `[database]` there is no database, and nothing here knows what a statement does: `EXEC SQL` gets what the
+file has for its text; with it, an Oracle Database executes the statements of Pro\*COBOL, see
+[A database for Pro\*COBOL](#a-database-for-procobol). Without a description, programs with it are not executed.
 
 ```toml
 other-sql = { sqlcode = 0, row-count = 1 }   # for INSERT, COMMIT, PREPARE...
@@ -768,6 +769,43 @@ manual takes the others above only from the command line or a configuration file
 manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its Table 14-1 that
 CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the
 description.
+
+### A database for Pro\*COBOL
+
+With `[database]` an Oracle Database executes the statements of Pro\*COBOL (`--sql oracle`), and the file
+has no `[[sql]]` and no `other-sql`:
+
+```toml
+[database]
+kind = "oracle"                       # the only kind
+default = "//localhost:1521/FREEPDB1" # where CONNECT connects without USING
+```
+
+`CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`, or `CONNECT :USR-PWD` with `user/password`, connects as the
+program says. The database gets the text of each statement with its host variables as bind variables:
+those of numeric items as `NUMBER`, the others as texts, and NULL where the indicator is negative. What it
+gives is put into the host variables, the SQLCA and `SQLSTATE` as with an answer; an error `ORA-n` is the
+`SQLCODE` `-n`, with its message, and the `SQLSTATE` of Table 8-4 of the Programmer's Guide.
+
+- `OPEN` executes the query and fetches nothing; each `FETCH` fetches its own row then. So an error of a row
+  comes with the `FETCH` of that row, and `NEXTVAL` in the select list is only for the rows which are
+  fetched. `SQLERRD(3)` counts the rows fetched so far.
+- `SELECT ... INTO` fetches one row more than it takes: none is "not found", two are `-2112` with `21000`
+  (SQL-02112 of Table 8-4), or with `SELECT_ERROR=NO` the first.
+- A block of PL/SQL (`EXECUTE BEGIN ... END; END-EXEC`) and `CALL` give back what they assign to their host
+  variables; in the block a host variable is one bind variable wherever it is.
+- `COMMIT`, `ROLLBACK` and `RELEASE` end the transaction and the connection. Dynamic SQL of methods 1 to 3
+  is executed as well; `PREPARE` only keeps the text, which the database parses when it is executed.
+
+Not yet, and refused with the reason: `AT`, runtime contexts, descriptors and `DESCRIBE`, host tables,
+handles and `EXEC SQL VAR`, `RETURNING`, `CALL ... INTO`, `FOR UPDATE`, `CURRENT OF`, scrollable cursors and
+`FETCH` other than `NEXT`, `FORCE` and `COMMENT`, a block which gives back NULL, and columns of dates, times
+and LOBs (`TO_CHAR` makes a text of them). Java does not execute SQL with a database yet.
+
+The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
+run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of
+`apps/cobaltite-cli/tests/oracle` with it, interpreted and compiled, and with their answers instead of it:
+each does the same.
 
 ### OpenESQL
 

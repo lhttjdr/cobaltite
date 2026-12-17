@@ -1,0 +1,235 @@
+//! What a [`Database`] gives to a statement of Pro*COBOL, made into an [`Answer`], so that the
+//! rest is done as with the answers of a description of the input: one for each statement, and
+//! for each FETCH the rows which it fetched.
+
+use super::database::{bound, state_of_ora, Answered, Bind, Failed};
+use super::*;
+use crate::ItemName;
+
+/// The name of the cursor of a SELECT INTO, which is not one of the program.
+const SELECTED: &str = "SELECT INTO";
+
+impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
+    /// What the database of `[database]` gives to a statement.
+    pub(super) fn from_database(&mut self, s: &Sql<M::Place>, other: Option<&str>, values: &[(String, Option<String>)]) -> Done<Answer> {
+        let text = short(&s.text);
+        let refuse = |why: &str| wrong(format!("not supported with a database yet: {why}: {text}"));
+        if s.oracle.is_none() {
+            return refuse("a database is only for Pro*COBOL");
+        }
+        if self.at.is_some() || s.context.is_some() {
+            return refuse("AT and runtime contexts");
+        }
+        let descriptors = [s.describes.is_some(), s.through.is_some(), s.describes_ansi.is_some(), s.using_ansi.is_some(), s.into_ansi.is_some()];
+        let sqldas = [s.describes_oracle.is_some(), s.using_oracle.is_some(), s.into_oracle.is_some()];
+        if descriptors.into_iter().chain(sqldas).any(|x| x) {
+            return refuse("descriptors and DESCRIBE");
+        }
+        if s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some() || h.handle.is_some() || h.external.is_some()) {
+            return refuse("host tables, handles and EXEC SQL VAR");
+        }
+        if self.session.database.is_none() {
+            let d = self.description.database.as_ref().expect("it has a database");
+            self.session.database = Some(database::open(d).or_else(wrong)?);
+        }
+        // The host variables of the values, for whether they are numbers.
+        let hosts: Vec<&Host<M::Place>> = match (&s.action, self.program.cursor.map(|c| &c.query)) {
+            (SqlAction::Open { .. }, Some(Query::Text { uses, .. })) if s.uses.is_empty() => uses.iter().collect(),
+            _ => s.uses.iter().collect(),
+        };
+        if hosts.len() != values.len() {
+            return refuse("host variables which are not one for one with their values");
+        }
+        let binds: Vec<Bind> = hosts.iter().zip(values).map(|(h, (_, v))| Bind { value: v.clone(), number: self.is_number(h) }).collect();
+        // The text for the database, and for each of its bind variables which host variable it is.
+        // Those of a static statement go by their names; those of dynamic SQL by their places, one
+        // for each host variable of USING.
+        let is_dynamic = matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. })
+            || matches!(s.action, SqlAction::Open { .. }) && self.program.cursor.is_some_and(|c| matches!(c.query, Query::Prepared(_)));
+        let to_bind = |text: &str| -> Done<(String, Vec<usize>)> {
+            let (t, names) = bound(text).or_else(wrong)?;
+            let at: Option<Vec<usize>> = match is_dynamic {
+                true => (names.len() == hosts.len()).then(|| (0..names.len()).collect()),
+                false => names.iter().map(|n| hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n))).collect(),
+            };
+            match at {
+                Some(at) => Ok((t, at)),
+                None if is_dynamic => wrong(format!("not supported with a database yet: bind variables which are not one for one with the host variables of USING: {text}")),
+                None => wrong(format!("not supported with a database yet: host variables which are not those of the statement: {text}")),
+            }
+        };
+        let chosen = |at: &[usize]| -> Vec<Bind> { at.iter().map(|&i| binds[i].clone()).collect() };
+        // What a block of PL/SQL gave back, for the host variables.
+        let sets = |at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Value)>> {
+            let mut sets = Vec::new();
+            for (&i, after) in at.iter().zip(given) {
+                match &after.value {
+                    None if binds[i].value.is_none() => {}
+                    None => return wrong(format!("not supported with a database yet: a block of PL/SQL which gives back NULL: {}", short(&s.text))),
+                    Some(v) => sets.push((item_name(&hosts[i].name), value_of(v, after.number).or_else(wrong)?)),
+                }
+            }
+            Ok(sets)
+        };
+        let w = words(&s.text);
+        let first = w.first().map_or("", String::as_str);
+        let has = |word: &str| w.iter().any(|x| x == word);
+        let key = matches!(s.action, SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }).then(|| self.cursor_key());
+        let cursor = key.as_ref().map(|(source, name)| format!("{source} {name}"));
+        let is_open = key.as_ref().is_some_and(|k| self.session.open.get(k).is_some_and(|o| o.ended_by.is_none()));
+        let select_error = s.oracle.is_none_or(|o| o.select_error);
+        let declared = self.program.cursor;
+        let db = self.session.database.as_mut().expect("it is opened");
+        let answered: Answered<Answer> = match &s.action {
+            SqlAction::Execute if first == "CONNECT" => {
+                if has("ALTER") {
+                    return refuse("ALTER AUTHORIZATION");
+                }
+                let value = |i: usize| binds.get(i).and_then(|b| b.value.clone()).unwrap_or_default();
+                let (user, password) = if has("IDENTIFIED") {
+                    (value(0), value(1))
+                } else {
+                    // USERNAME/PASSWORD in one host variable (Pro*COBOL Programmer's Guide 10.2, 3-2).
+                    let both = value(0);
+                    match both.split_once('/') {
+                        Some((user, password)) => (user.to_string(), password.to_string()),
+                        None => (both, String::new()),
+                    }
+                };
+                let using = has("USING").then(|| value(binds.len().saturating_sub(1)));
+                db.connect(&user, &password, using.as_deref()).map(|()| done(None))
+            }
+            SqlAction::Execute if first == "COMMIT" || first == "ROLLBACK" => {
+                if has("FORCE") || has("COMMENT") {
+                    return refuse("FORCE and COMMENT");
+                }
+                if has("TO") {
+                    // ROLLBACK TO SAVEPOINT, which the database knows.
+                    let (t, _) = to_bind(&s.text)?;
+                    db.execute(&t, &mut []).map(|_| done(None))
+                } else {
+                    let ended = if first == "COMMIT" { db.commit() } else { db.rollback() };
+                    ended.and_then(|()| if has("RELEASE") { db.disconnect() } else { Ok(()) }).map(|()| done(None))
+                }
+            }
+            SqlAction::Execute if !s.into.is_empty() => {
+                if has("RETURNING") || has("RETURN") {
+                    return refuse("RETURNING");
+                }
+                let (t, at) = to_bind(&s.text)?;
+                // One more row than it can take, to tell whether there are too many.
+                let rows = db.open(SELECTED, &t, &chosen(&at)).and_then(|()| db.fetch(SELECTED, 2));
+                let _ = db.close(SELECTED);
+                rows.map(|mut rows| match rows.len() {
+                    0 | 1 => Answer::of_database(Some(rows), Vec::new(), Ending::default()),
+                    // SELECT_ERROR=NO: the row which the database gave first (14-40).
+                    _ if !select_error => {
+                        rows.truncate(1);
+                        Answer::of_database(Some(rows), Vec::new(), Ending::default())
+                    }
+                    // SQL-02112, SQLSTATE 21000 (Table 8-4; SELECT_ERROR, 14-40).
+                    _ => Answer::of_database(None, Vec::new(), Ending { code: -2112, state: Some("21000".into()), ..Ending::default() }),
+                })
+            }
+            SqlAction::Execute => {
+                let (t, at) = to_bind(&s.text)?;
+                let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
+                db.execute(&t, &mut chosen(&at)).map(|n| done(changes.then_some(n)))
+            }
+            // A block of PL/SQL, or CALL, which gives back the values of its host variables.
+            SqlAction::Call => {
+                if !s.into.is_empty() {
+                    return refuse("CALL ... INTO");
+                }
+                let t = match first {
+                    "EXECUTE" => s.text.splitn(2, ' ').nth(1).unwrap_or_default().to_string(),
+                    "CALL" => format!("BEGIN {}; END;", s.text.splitn(2, ' ').nth(1).unwrap_or_default()),
+                    _ => s.text.clone(),
+                };
+                let (t, at) = to_bind(&t)?;
+                let mut given = chosen(&at);
+                match db.execute(&t, &mut given) {
+                    Err(e) => Err(e),
+                    Ok(_) => Ok(Answer::of_database(None, sets(&at, &given)?, Ending::default())),
+                }
+            }
+            // It is parsed when it is executed.
+            SqlAction::Prepare { .. } => Ok(done(None)),
+            SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => {
+                let (t, at) = to_bind(other.unwrap_or_default())?;
+                let mut given = chosen(&at);
+                match db.execute(&t, &mut given) {
+                    Err(e) => Err(e),
+                    Ok(n) if !is_plsql_block(&t) => {
+                        let first = words(&t).into_iter().next().unwrap_or_default();
+                        Ok(done(["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first.as_str()).then_some(n)))
+                    }
+                    Ok(_) => Ok(Answer::of_database(None, sets(&at, &given)?, Ending::default())),
+                }
+            }
+            SqlAction::Open { .. } => {
+                let c = declared.expect("the statement is for a cursor");
+                let is_for_update = |t: &str| words(t).windows(2).any(|w| w[0] == "FOR" && w[1] == "UPDATE");
+                if c.current_of || other.is_some_and(is_for_update) || c.scrolls {
+                    return refuse("FOR UPDATE, CURRENT OF and scrollable cursors");
+                }
+                let (t, at) = to_bind(other.unwrap_or_default())?;
+                let cursor = cursor.expect("it is a cursor");
+                let _ = db.close(&cursor);
+                db.open(&cursor, &t, &chosen(&at)).map(|()| Answer::of_database(Some(Vec::new()), Vec::new(), Ending::default()))
+            }
+            SqlAction::Fetch { from, .. } => {
+                if !matches!(from, FetchFrom::Next) {
+                    return refuse("FETCH other than NEXT");
+                }
+                let cursor = cursor.expect("it is a cursor");
+                if !is_open {
+                    // Not opened, or closed by COMMIT or ROLLBACK as the options of the precompiler
+                    // have it (see `closes_cursors`).
+                    let _ = db.close(&cursor);
+                    Err(Failed::Database { code: 1001, message: "ORA-01001: invalid cursor".into() })
+                } else {
+                    db.fetch(&cursor, 1).map(|rows| Answer::of_database(Some(rows), Vec::new(), Ending::default()))
+                }
+            }
+            SqlAction::Close { .. } => {
+                let cursor = cursor.expect("it is a cursor");
+                db.close(&cursor).map(|()| done(None))
+            }
+            _ => return refuse("this statement"),
+        };
+        match answered {
+            Ok(a) => Ok(a),
+            Err(Failed::Refused(why)) => wrong(format!("{why}: {text}")),
+            Err(Failed::Database { code, message }) => {
+                let ending = Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(message), ..Ending::default() };
+                Ok(Answer::of_database(None, Vec::new(), ending))
+            }
+        }
+    }
+
+    fn is_number(&self, h: &Host<M::Place>) -> bool {
+        match &h.value {
+            HostValue::Item(p) => matches!(self.m.kind(p), Kind::Number(_) | Kind::Floating(_)),
+            HostValue::Varying { .. } => false,
+        }
+    }
+}
+
+/// It ended well: with the rows which it changed, for SQLERRD(3).
+fn done(rows: Option<u64>) -> Answer {
+    let rows = rows.map(|n| i32::try_from(n).unwrap_or(i32::MAX));
+    Answer::of_database(None, Vec::new(), Ending { rows, ..Ending::default() })
+}
+
+fn item_name(host: &str) -> ItemName {
+    let text = host.trim_start_matches(':').to_string();
+    ItemName { name: text.to_uppercase(), text, groups: Vec::new(), subscripts: Vec::new() }
+}
+
+fn value_of(text: &str, number: bool) -> Result<Value, String> {
+    if !number {
+        return Ok(Value::Text(text.to_string()));
+    }
+    Decimal::parse(text).map(Value::Number).ok_or_else(|| format!("not supported: the number {text} which a block of PL/SQL gave back, which has more digits or an exponent"))
+}

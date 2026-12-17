@@ -1,0 +1,78 @@
+//! Pro*COBOL with an Oracle Database: each program in `tests/oracle` does the same with `run`
+//! and compiled, both with the database, and with `run` and the answers of `<name>.toml`
+//! instead of it; and that is `<name>.out`. `<name>.args` has more options.
+//!
+//! The database is that of COBALTITE_ORACLE, a connect string such as
+//! `//localhost:1521/FREEPDB1`, with the user COBALTITE and the password COBALTITE, as
+//! `tools/oracle-test.sh` makes it. Without it the tests are ignored; that script runs them.
+//! They need the cargo feature `oracle`, and for compiling also clang, as `tests/native` tells.
+
+#![cfg(feature = "oracle")]
+
+mod native;
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output};
+
+const PROGRAMS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/oracle");
+
+fn cobaltite() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+}
+
+fn shown(o: &Output) -> String {
+    format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+}
+
+fn names() -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(PROGRAMS).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect();
+    names.sort();
+    names
+}
+
+fn args(name: &str) -> Vec<String> {
+    let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.args"))).unwrap_or_default();
+    text.split_whitespace().map(String::from).collect()
+}
+
+/// A description of the input which has the database.
+fn with_database(work: &Path) -> PathBuf {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let path = work.join("database.toml");
+    fs::write(&path, format!("format = 1\n\n[database]\nkind = \"oracle\"\ndefault = \"{at}\"\n")).unwrap();
+    path
+}
+
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn with_the_database_and_with_the_answers() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let database = with_database(&work);
+    let options = native::options().unwrap_or_else(|why| panic!("{why}"));
+    let mut wrong = Vec::new();
+    let names = names();
+    for name in &names {
+        let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
+        let expected = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.out"))).unwrap_or_default();
+        let run = |input: &Path| cobaltite().arg("run").arg("--input").arg(input).args(args(name)).arg(&source).current_dir(&work).output().unwrap();
+        let answered = run(&Path::new(PROGRAMS).join(format!("{name}.toml")));
+        let ran = run(&database);
+        let program = work.join(name);
+        let compiled = cobaltite().arg("compile").args(options).args(args(name)).arg(&source).arg("-o").arg(&program).output().unwrap();
+        if !compiled.status.success() {
+            wrong.push(format!("{name}: not compiled\n{}", shown(&compiled)));
+            continue;
+        }
+        let executed = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
+        for (how, o) in [("with the answers", &answered), ("run with the database", &ran), ("compiled with the database", &executed)] {
+            let o = shown(o);
+            if o != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
+                wrong.push(format!("{name} {how}:\n{o}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{} of {} programs differ from what they should do:\n{}", wrong.len(), names.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}

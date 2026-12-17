@@ -33,5 +33,10 @@ cobaltite-xpath = { path = "../../crates/cobaltite-xpath" }
 serde_json = "1"
 sha2 = "0.10"
 
+[features]
+# Pro*COBOL with a real Oracle Database (`[database]` of the description of the input); the
+# tests of `tests/oracle.rs` need it, see `tools/oracle-test.sh`.
+oracle = ["cobaltite-interp/oracle"]
+
 [dev-dependencies]
 cobaltite-terminal = { path = "../../crates/cobaltite-terminal" }

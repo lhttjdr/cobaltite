@@ -81,6 +81,8 @@ pub struct Description {
     pub bfiles: Vec<Bfile>,
     /// The SQLCODE if there are no more rows, if the description says it.
     pub not_found: Option<i32>,
+    /// The database which executes the SQL statements, in place of `sql` and `other-sql`.
+    pub database: Option<Database>,
 }
 
 #[derive(Clone, Debug)]
@@ -464,7 +466,21 @@ pub fn words(text: &str) -> Vec<String> {
     out
 }
 
+/// A database which executes the SQL statements: Oracle Database, for Pro*COBOL. CONNECT
+/// connects to it as the program says, and to `default` if it does not say where.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Database {
+    /// A connect string, such as `//localhost:1521/FREEPDB1`.
+    pub default: Option<String>,
+}
+
 impl Answer {
+    /// What a database gave to a statement.
+    pub fn of_database(rows: Option<Vec<Vec<Cell>>>, sets: Vec<(ItemName, Value)>, ending: Ending) -> Answer {
+        let rows = rows.map(Rc::from);
+        Answer { statement: Vec::new(), with: Vec::new(), line: 0, repeats: false, rows, columns: None, tells_code: true, sets, opens: Vec::new(), result_sets: Vec::new(), ending }
+    }
+
     /// Whether it is for a statement with these words.
     pub fn fits(&self, words: &[String]) -> bool {
         fits(&self.statement, words)
@@ -552,6 +568,7 @@ impl Description {
             error_maps: BTreeMap::new(),
             not_found: None,
             bfiles: Vec::new(),
+            database: None,
         };
         for (key, item) in document.iter().filter(|(k, _)| *k != "format") {
             out.entry(key, item, text, folder).map_err(failed)?;
@@ -559,6 +576,10 @@ impl Description {
         if out.tick > 0 && !matches!(out.now, Some(Clock::Stopped(_))) {
             let place = document.get("tick").and_then(Item::span);
             return Err(failed(("tick is only possible with a date and time as `now`".into(), place)));
+        }
+        if out.database.is_some() && (!out.sql.is_empty() || out.other_sql.is_some()) {
+            let place = document.get("database").and_then(Item::span);
+            return Err(failed(("database cannot be there with sql or other-sql: the database answers every statement".into(), place)));
         }
         if out.parm.is_some() && !out.parameters.is_empty() {
             let place = document.get("parm").and_then(Item::span);
@@ -718,6 +739,21 @@ impl Description {
                     return Err(("other-sql needs sqlcode".into(), item.span()));
                 }
                 self.other_sql = Some(ending);
+            }
+            "database" => {
+                let (mut kind, mut default) = (None, None);
+                for (key, item) in table(key, item)?.iter() {
+                    match key {
+                        "kind" => kind = Some(text(key, item)?),
+                        "default" => default = Some(text(key, item)?),
+                        _ => return Err(unknown(key, "database", item)),
+                    }
+                }
+                match kind.as_deref() {
+                    Some("oracle") => self.database = Some(Database { default }),
+                    Some(other) => return Err((format!("the kind of database {other} is not known: it can be \"oracle\""), item.span())),
+                    None => return Err(("database needs kind, which can be \"oracle\"".into(), item.span())),
+                }
             }
             "not-found" => {
                 let code = integer(key, item)?;

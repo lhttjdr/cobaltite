@@ -19,6 +19,10 @@ pub fn options() -> Result<&'static [String], &'static str> {
         let profile = exe.parent().unwrap();
         let mut build = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()));
         build.args(["build", "-p", "cobaltite-native", "--target-dir"]).arg(profile.parent().unwrap());
+        // With the database of Pro*COBOL, as the programs of `tests/oracle` need it.
+        if cfg!(feature = "oracle") {
+            build.args(["--features", "oracle"]);
+        }
         if !cfg!(debug_assertions) {
             build.arg("--release");
         }

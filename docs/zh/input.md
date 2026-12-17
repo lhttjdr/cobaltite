@@ -133,7 +133,7 @@ ends-group = true
 
 ## SQL
 
-这里没有数据库，也没有任何部分知道语句做什么：`EXEC SQL` 得到文件中为其文本给出的内容。没有描述时，不执行使用 SQL 的程序。
+没有 `[database]` 时，这里没有数据库，也没有任何部分知道语句做什么：`EXEC SQL` 得到文件中为其文本给出的内容；有它时，由 Oracle Database 执行 Pro\*COBOL 的语句，见 [Pro\*COBOL 的数据库](#procobol-的数据库)。没有描述时，不执行使用 SQL 的程序。
 
 ```toml
 other-sql = { sqlcode = 0, row-count = 1 }   # for INSERT, COMMIT, PREPARE...
@@ -409,6 +409,27 @@ sqlwarn = [2]          # 组函数忽略了 NULL
 | `THREADS` | YES：允许 `ENABLE THREADS`，且每个可执行语句都必须位于某个运行时上下文的 `CONTEXT USE` 之后（12-5、14-29）。它不是 MODE 的微选项；默认值为 NO。 |
 
 只影响列表、消息或运行速度的选项（如 HOLD_CURSOR）不起作用；其他选项会被拒绝，手册不允许同时出现的取值也会被拒绝。源代码中的 `EXEC ORACLE OPTION` 只能写 ORACA 和那些不起作用的选项，因为手册规定上表中的其他选项只能来自命令行或配置文件。MODE=ANSI14 时，手册在 3-11 和 3-12 说 COMMIT 和 ROLLBACK 关闭所有游标，而其 Table 14-1 说 CLOSE_ON_COMMIT 为 NO：这样的游标可能已关闭，对它的 FETCH 需要描述中给出回答。
+
+### Pro\*COBOL 的数据库
+
+有 `[database]` 时，由 Oracle Database 执行 Pro\*COBOL（`--sql oracle`）的语句，文件中不能再有 `[[sql]]` 和 `other-sql`：
+
+```toml
+[database]
+kind = "oracle"                       # 只有这一种
+default = "//localhost:1521/FREEPDB1" # CONNECT 没有 USING 时连接到这里
+```
+
+`CONNECT :USR IDENTIFIED BY :PWD [USING :DB]`，或以 `user/password` 形式的 `CONNECT :USR-PWD`，按程序所写连接。数据库得到每条语句的文本，其中宿主变量作为绑定变量：数值项作为 `NUMBER`，其他作为文本，指示符为负时为 NULL。它给出的结果与答案一样放入宿主变量、SQLCA 和 `SQLSTATE`；错误 `ORA-n` 为 `SQLCODE` `-n`，带其消息，`SQLSTATE` 按 Programmer's Guide 的表 8-4。
+
+- `OPEN` 执行查询但不取任何行；之后每个 `FETCH` 取自己的那一行。因此某一行的错误随该行的 `FETCH` 出现，选择列表中的 `NEXTVAL` 只对取到的行求值。`SQLERRD(3)` 计到目前为止取到的行数。
+- `SELECT ... INTO` 比它能接收的多取一行：没有行为"未找到"，两行为 `-2112` 和 `21000`（表 8-4 的 SQL-02112），`SELECT_ERROR=NO` 时取第一行。
+- PL/SQL 块（`EXECUTE BEGIN ... END; END-EXEC`）和 `CALL` 交回它们赋给宿主变量的值；块中一个宿主变量无论出现在哪里都是同一个绑定变量。
+- `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束事务和连接。方法 1 到 3 的动态 SQL 也执行；`PREPARE` 只保存文本，执行时由数据库解析。
+
+尚未支持、以原因拒绝的：`AT`、运行时上下文、描述符和 `DESCRIBE`、宿主表、句柄和 `EXEC SQL VAR`、`RETURNING`、`CALL ... INTO`、`FOR UPDATE`、`CURRENT OF`、可滚动游标和 `NEXT` 以外的 `FETCH`、`FORCE` 和 `COMMENT`、交回 NULL 的块，以及日期、时间和 LOB 的列（用 `TO_CHAR` 转成文本）。Java 还不能用数据库执行 SQL。
+
+解释器和编译后的程序需要 cargo 特性 `oracle`，运行时需要 Oracle Instant Client。`tools/oracle-test.sh` 在容器中启动 Oracle Database Free，用它执行 `apps/cobaltite-cli/tests/oracle` 中的程序（解释执行和编译执行），并用它们的答案代替数据库再执行一次：结果都相同。
 
 ### OpenESQL
 

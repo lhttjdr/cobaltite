@@ -86,6 +86,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     (input.md#statements-of-procobol-which-are-refused). Each refused statement: execute it by the manuals, or
     record which manuals were checked. Also `REQUEST BEGIN` and `REQUEST END` of 23.6 (5.10 of the guide 26)
     and `BOOLEAN` of `VAR` (5.4 of the guide 23), which are parsed and refused.
+    With a database (decided 2026-12-18; [input.md](input.md#a-database-for-procobol)): the statements it still refuses;
+    then Java with JDBC; then, as the second step, an interpreter of PL/SQL of our own by the PL/SQL Language Reference of
+    each version, which gives its SQL to the same `Database` and is checked against Oracle Database Free (a
+    difference is its defect, settled by the manual page). IvorySQL PL/iSQL and orafce only for its structure, not as
+    evidence of what PL/SQL does.
 
 ## Versions of dialects
 

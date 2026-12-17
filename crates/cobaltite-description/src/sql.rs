@@ -17,9 +17,13 @@ use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Signs, Repr
 use crate::given::give;
 use crate::{words, Answer, Cell, Column, Description, Ending, MapMessage, Value};
 
+pub mod database;
 mod datetime;
 mod lob;
 mod variables;
+#[cfg(feature = "oracle")]
+mod oracle;
+mod to_database;
 
 /// The storage of programs, as the interpreter or compiled programs have it.
 pub trait Memory {
@@ -139,6 +143,8 @@ pub struct Session<P = ()> {
     /// CALL "SQLGLS" gives (Pro*COBOL Programmer's Guide 10.2, 8-16).
     pub last_statement: Option<(String, i32)>,
     executed: bool,
+    /// The database of `[database]` of the description of the input, once a statement is for it.
+    database: Option<Box<dyn database::Database>>,
 }
 
 /// What a runtime context of Pro*COBOL has of a [`Session`].
@@ -172,6 +178,7 @@ impl<P> Default for Session<P> {
             contexts: HashMap::new(),
             threads: false,
             executed: false,
+            database: None,
             last_message: None,
             last_statement: None,
         }
@@ -1426,7 +1433,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 return Ok(Result2 { ending: Ending { code: -19516, state: Some("24000".into()), ..Ending::default() }, ..Result2::default() });
             }
         }
-        let answer = self.answer(s, other, values);
+        let from_database: Answer;
+        let answer = match description.database {
+            None => self.answer(s, other, values),
+            Some(_) => match self.from_database(s, other, values) {
+                Ok(a) => {
+                    from_database = a;
+                    Ok(&from_database)
+                }
+                Err(e) => Err(e),
+            },
+        };
         // Dates, times and timestamps are for OpenESQL, whose pages tell how PIC X host variables get them.
         if let Ok(a) = &answer {
             let rows = a.rows.iter().chain(&a.result_sets).flat_map(|r| r.iter()).chain(a.opens.iter().flat_map(|(_, r)| r.iter()));

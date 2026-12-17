@@ -1,0 +1,78 @@
+format = 1
+# What Oracle Database Free gave to loop.cbl, as answers: it does the same with them.
+other-sql = { sqlcode = 0 }
+
+[[sql]]
+statement = "INSERT INTO CBL_EMP VALUES (:EMPNO, :ENAME, :SAL, :COMM:COMM-IND)"
+sqlcode = 0
+row-count = 1
+repeat = true
+
+[[sql]]
+statement = "INSERT INTO CBL_EMP (EMPNO) VALUES (:EMPNO)"
+sqlcode = -1
+sqlstate = "23000"
+message = "ORA-00001: unique constraint (COBALTITE.CBL_EMP_PK) violated on table COBALTITE.CBL_EMP columns (EMPNO)"
+
+[[sql]]
+statement = "UPDATE CBL_EMP SET SAL = SAL + 100 WHERE SAL < :SAL"
+sqlcode = 0
+row-count = 2
+
+[[sql]]
+statement = "SELECT ENAME, SAL, COMM INTO ... FROM CBL_EMP WHERE EMPNO = :EMPNO"
+rows = [["SMITH", 900.00, { null = true }]]
+
+[[sql]]
+statement = "SELECT ENAME INTO :ENAME FROM CBL_EMP WHERE EMPNO = :EMPNO"
+rows = []
+
+[[sql]]
+statement = "SELECT ENAME INTO :ENAME FROM CBL_EMP"
+sqlcode = -2112
+sqlstate = "21000"
+
+[[sql]]
+statement = "SELECT EMPNO, ENAME, SAL FROM CBL_EMP ORDER BY EMPNO"
+rows = [[7369, "SMITH", 900.00], [7499, "ALLEN", 1600.00], [7521, "WARD", 1350.00]]
+
+[[sql]]
+statement = "SELECT CASE WHEN EMPNO = 7499 THEN 1 / 0 ELSE EMPNO END FROM CBL_EMP ORDER BY EMPNO"
+rows = []
+
+[[sql]]
+statement = "FETCH C2 INTO :N"
+rows = [[7369]]
+
+[[sql]]
+statement = "FETCH C2 INTO :N"
+sqlcode = -1476
+sqlstate = "22012"
+message = "ORA-01476: divisor is equal to zero\nHelp: https://docs.oracle.com/error-help/db/ora-01476/"
+
+[[sql]]
+statement = "SELECT CBL_SEQ.NEXTVAL FROM CBL_EMP"
+rows = [[1], [2], [3]]
+
+[[sql]]
+statement = "SELECT CBL_SEQ.NEXTVAL INTO :N FROM DUAL"
+rows = [[3]]
+
+[[sql]]
+statement = "EXECUTE BEGIN FOR R IN ..."
+sqlcode = 0
+sets = { SAL = 3850.00 }
+
+[[sql]]
+statement = "DELETE FROM CBL_EMP"
+sqlcode = 0
+row-count = 3
+
+[[sql]]
+statement = "SELECT COUNT(*) INTO :N FROM CBL_EMP"
+rows = [[3]]
+
+[[sql]]
+statement = "DELETE FROM CBL_EMP WHERE EMPNO > :X"
+sqlcode = 0
+row-count = 2
