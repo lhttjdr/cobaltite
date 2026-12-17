@@ -1,0 +1,9 @@
+id: HRLHLHPDF325IMG
+page: HRLHLHPDF304 スレッド局所記憶節
+versions: 3.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: {}
+icons: MF | the line of icons of HRLHLHPDF304
+---
+THREAD-LOCAL-STORAGE SECTION "." [ record-description | 77-level-description-entry ]

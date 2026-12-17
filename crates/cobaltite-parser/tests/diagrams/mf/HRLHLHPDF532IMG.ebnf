@@ -1,0 +1,9 @@
+id: HRLHLHPDF532IMG
+page: HRLHLHPDF50V USAGE 句 - 画面節内
+versions: 5.0-11.0
+place: screen
+template: 01 S1.
+template: 05 PIC X FROM ID1 {}.
+icons: MF XOPEN | the line of icons of HRLHLHPDF50V
+---
+[ USAGE [ IS ] ] { DISPLAY | <MF: DISPLAY-1> }

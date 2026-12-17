@@ -1,0 +1,9 @@
+id: HRLHLHPDF502IMG
+page: HRLHLHPDF502 AUTO 句
+versions: 5.0-11.0
+place: screen
+template: 01 S1.
+template: 05 VALUE "A" {}.
+icons: MF XOPEN | the line of icons of HRLHLHPDF502
+---
+{ AUTO | <MF: AUTO-SKIP> }

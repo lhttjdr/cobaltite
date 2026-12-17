@@ -1,0 +1,9 @@
+id: HRLHLHPDF524IMG
+page: HRLHLHPDF50N PROMPT 句
+versions: 5.0-11.0
+place: screen
+template: 01 S1.
+template: 05 PIC X USING ID1 {}.
+icons: MF | the line of icons of HRLHLHPDF50N
+---
+PROMPT [ CHARACTER [ IS ] { identifier-1 | literal-1 } ]

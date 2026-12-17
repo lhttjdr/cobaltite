@@ -27,11 +27,12 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 | `id` | the image, as in the name |
 | `page` | the page in the Language Reference that has it, and its title |
 | `versions` | the versions whose image has these bytes, as `5.0-11.0` or `3.0 4.0` |
-| `place` | where in the program the sentence goes: `special-names`, `file-control`, `file-description` (clauses of `FD FN1`), `file-section`, `working-storage`, `local-storage`, `linkage`, `screen`, `procedure` |
+| `place` | where in the program the sentence goes: `special-names`, `file-control`, `file-description` (clauses of `FD FN1`), `file-section`, `working-storage`, `local-storage`, `linkage`, `screen`, `procedure`; `data-division` takes the place of the whole data division |
 | `template` | the text around the sentence, with `{}` for it, as `01 X1 PIC X {}.`; the default is `{}` |
 | `also` | `place \| text`: more text in another place, for names which the sentence uses, as `special-names \| ALPHABET ALPHA1 IS STANDARD-1.` |
+| `select` | the SELECT entry of FN1, if not `SELECT FN1 ASSIGN TO "F1".`, as for a clause which needs an organization |
 | `icons` | the line of icons over the page, if a whole section belongs to other dialects |
-| `known` | `sentence \| check \| why`: a check which fails on purpose, and where that is written (docs/compatibility.md, a page). There can be more than one. |
+| `known` | `sentence \| check \| why`: a check which fails on purpose, and where that is written (docs/compatibility.md, a page). There can be more than one. With the check `refused`, every level must report the sentence, as a rule of the page forbids it, and nothing else is checked. |
 | `note` | free text |
 
 The checks are named as the test prints them:
