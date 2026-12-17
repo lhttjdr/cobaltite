@@ -3362,6 +3362,20 @@ final class Cobol {
         static final String PICX_TO_OBJECT = "picxtoob";
         static final String ARRAY = "array";
         static final String ORDERED = "ordrdcll";
+        static final String SYSTEM_DICTIONARY = "systemd";
+        static final String SYMBOL_TABLE = "symbtab";
+        static final String COMP5_ASSOCIATION = "compasoc";
+
+        /** [MF] The SystemDictionary (clsyst00) or a SymbolTable (clsymb00), as `Library::Names` of cobaltite-runtime: each key and its object or 0. */
+        private static final class Names {
+            final List<byte[]> keys = new ArrayList<>();
+            final List<Long> values = new ArrayList<>();
+            final boolean system;
+
+            Names(boolean system) {
+                this.system = system;
+            }
+        }
 
         /** [MF] An intrinsic class of the library (18.1), as `Intrinsic` of cobaltite-runtime. */
         private enum Intrinsic {
@@ -3533,6 +3547,9 @@ final class Cobol {
             if (library instanceof Dictionary d) {
                 return d.identity ? IDENTITY_DICTIONARY : DICTIONARY;
             }
+            if (library instanceof Names n) {
+                return n.system ? SYSTEM_DICTIONARY : SYMBOL_TABLE;
+            }
             if (library instanceof ValueSet s) {
                 return s.identity ? IDENTITY_SET : VALUE_SET;
             }
@@ -3563,6 +3580,11 @@ final class Cobol {
                     return new IntrinsicClass(new Template(Intrinsic.PIC_X, 32));
                 case PICX_TO_OBJECT:
                     return new AssociationClone(new Template(Intrinsic.PIC_X, 32), null);
+                case COMP5_ASSOCIATION:
+                    // (clcmpa00, compasoc.cbl of Personal COBOL 1.1)
+                    return new AssociationClone(new Template(Intrinsic.COMP_5, 4), null);
+                case SYSTEM_DICTIONARY:
+                    return new Names(true);
                 default:
                     return new LibraryClass(file);
             }
@@ -3575,7 +3597,8 @@ final class Cobol {
                 Instance i = all.get(o);
                 boolean isIt = i.library instanceof LibraryClass c && library instanceof LibraryClass d && c.equals(d)
                         || i.library instanceof IntrinsicClass s && library instanceof IntrinsicClass t && s.equals(t) && i.isClass
-                        || i.library instanceof AssociationClone a && library instanceof AssociationClone b && a.equals(b) && i.isClass;
+                        || i.library instanceof AssociationClone a && library instanceof AssociationClone b && a.equals(b) && i.isClass
+                        || i.library instanceof Names n && n.system && library instanceof Names;
                 if (isIt) {
                     return o + 1;
                 }
@@ -4028,6 +4051,12 @@ final class Cobol {
                 case DICTIONARY:
                 case IDENTITY_DICTIONARY:
                     return toDictionaries(file.equals(IDENTITY_DICTIONARY), name, gives, given, arguments);
+                case SYSTEM_DICTIONARY: {
+                    long system = libraryClass(SYSTEM_DICTIONARY);
+                    return toNames(all.get((int) system - 1), (Names) libraryOf(system), name, gives, given, arguments);
+                }
+                case SYMBOL_TABLE:
+                    return toSymbolTables(name, gives, given, arguments);
                 case VALUE_SET:
                 case IDENTITY_SET:
                     return toSets(file.equals(IDENTITY_SET), name, gives, given, arguments);
@@ -4049,6 +4078,7 @@ final class Cobol {
                 case ASSOCIATION:
                     return toAssociations(null, name, gives, given, arguments);
                 case PICX_TO_OBJECT:
+                case COMP5_ASSOCIATION:
                     return toAssociations((AssociationClone) libraryClassOf(file), name, gives, given, arguments);
                 case PICX:
                 case PICX32:
@@ -4066,7 +4096,7 @@ final class Cobol {
             Object library = object.library;
             // [MF] The collections, CharacterArray and ByteArray among them, and the callbacks inherit from Dependent
             // (clcoll00, clentr00), as `is_dependent` of cobaltite-runtime.
-            boolean isDependent = library instanceof Characters || library instanceof Dictionary || library instanceof ValueSet || library instanceof Bag
+            boolean isDependent = library instanceof Characters || library instanceof Dictionary || library instanceof Names n && !n.system || library instanceof ValueSet || library instanceof Bag
                     || library instanceof ArrayOf || library instanceof Ordered || library instanceof CallbackOf;
             String why = isDependent ? ofDependentLibrary(name) : null;
             if (why != null) {
@@ -4109,6 +4139,9 @@ final class Cobol {
             }
             if (library instanceof Dictionary d) {
                 return toDictionary(object, d, name, gives, given, givenArea, arguments);
+            }
+            if (library instanceof Names n) {
+                return toNames(object, n, name, gives, given, arguments);
             }
             if (library instanceof ValueSet s) {
                 return toSet(object, s, name, gives, given, givenArea, arguments);
@@ -4211,33 +4244,41 @@ final class Cobol {
         /** [MF] "ofValues" of Dictionary and IdentityDictionary (cldict0u, 7.3), as `to_dictionaries` of cobaltite-runtime. */
         private static Object toDictionaries(boolean identity, String name, int gives, String given, Arg[] arguments) {
             String which = identity ? "IdentityDictionary" : "Dictionary";
-            boolean ofAssociations = name.equalsIgnoreCase("ofAssociations");
-            if (!ofAssociations && !name.equalsIgnoreCase("ofValues")) {
+            if (name.equalsIgnoreCase("ofReferences") || name.equalsIgnoreCase("withAll")) {
+                // "shouldNotImplement" (cldict0t, cldict13, dictinry.cbl of Personal COBOL 1.1), exception 16.
+                one(name, arguments);
+                throw raised(which + " should not implement " + q(name.equalsIgnoreCase("withAll") ? "withAll" : "ofReferences"));
+            }
+            boolean auto = name.equalsIgnoreCase("ofValuesAuto") || name.equalsIgnoreCase("ofAssociationsAuto");
+            boolean ofAssociations = name.equalsIgnoreCase("ofAssociations") || name.equalsIgnoreCase("ofAssociationsAuto");
+            if (!auto && !ofAssociations && !name.equalsIgnoreCase("ofValues")) {
                 throw fail("not supported: the method " + q(name) + " of the class " + which + " of the class library");
             }
-            String made = ofAssociations ? "ofAssociations" : "ofValues";
-            if (arguments.length != 2) {
-                throw fail("the method " + q(made) + " has two parameters");
+            String made = (ofAssociations ? "ofAssociations" : "ofValues") + (auto ? "Auto" : "");
+            if (arguments.length != (auto ? 3 : 2)) {
+                throw fail("the method " + q(made) + " has " + (auto ? "three" : "two") + " parameters");
             }
-            Arg template = arguments[0];
-            Object association = template.isObject() ? libraryOf(template.object) : null;
             Template keys;
             Template data;
-            if (association instanceof LibraryClass c && c.file().equals(ASSOCIATION)) {
-                keys = null;
-                data = null;
-            } else if (association instanceof AssociationClone a) {
-                keys = a.key();
-                data = a.data();
+            if (auto) {
+                // "it creates the association template for you" of "keyTemplate and collectiontemplate" (cldict0v, cldict0s).
+                keys = templateOrNull(made, arguments[0]);
+                data = templateOrNull(made, arguments[1]);
             } else {
-                throw fail("not supported: " + q(made) + " of " + which + " with " + template.name
-                        + " as the template: only the class Association and its clones are executed");
+                Arg template = arguments[0];
+                Object association = template.isObject() ? libraryOf(template.object) : null;
+                if (association instanceof LibraryClass c && c.file().equals(ASSOCIATION)) {
+                    keys = null;
+                    data = null;
+                } else if (association instanceof AssociationClone a) {
+                    keys = a.key();
+                    data = a.data();
+                } else {
+                    throw fail("not supported: " + q(made) + " of " + which + " with " + template.name
+                            + " as the template: only the class Association and its clones are executed");
+                }
             }
-            if (identity && keys != null) {
-                throw fail("not supported: an IdentityDictionary with keys which are intrinsic data, which have no object references to compare,"
-                        + " as the class library reference does not tell how it compares them");
-            }
-            sizeIn(made, arguments[1]);
+            sizeIn(made, arguments[arguments.length - 1]);
             return giveObject(made, gives, given, madeLibrary(new Dictionary(identity, keys, data, ofAssociations), false));
         }
 
@@ -4251,7 +4292,7 @@ final class Cobol {
 
         private static boolean isCollection(long object) {
             Object l = libraryOf(object);
-            return l instanceof Dictionary || l instanceof Bag || l instanceof ArrayOf || l instanceof Ordered || l instanceof ValueSet;
+            return l instanceof Dictionary || l instanceof Names n && !n.system || l instanceof Bag || l instanceof ArrayOf || l instanceof Ordered || l instanceof ValueSet;
         }
 
         /** [MF] Whether two objects are equal for a collection (7.1), as `are_equal` of cobaltite-runtime. */
@@ -4304,6 +4345,10 @@ final class Cobol {
 
         /** [MF] By "equal", or by object reference. */
         private static boolean equal(String method, boolean identity, long a, long b) {
+            if (identity && libraryOf(a) instanceof Value va && libraryOf(b) instanceof Value vb) {
+                // Intrinsic data, which have no object references, by their bytes: "if key1 = key2" (idictnry.cbl of Personal COBOL 1.1).
+                return va.template().equals(vb.template()) && java.util.Arrays.equals(va.bytes(), vb.bytes());
+            }
             return identity ? a == b : areEqual(method, a, b);
         }
 
@@ -4336,6 +4381,10 @@ final class Cobol {
 
         /** [MF] A message to a Dictionary (cldict00), as `to_dictionary` of cobaltite-runtime. */
         private static Object toDictionary(Instance object, Dictionary d, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            Object any = toAnyDictionary(object, d, name, gives, given, givenArea, arguments);
+            if (any != NOT_HANDLED) {
+                return any;
+            }
             String which = d.identity ? "IdentityDictionary" : "Dictionary";
             List<Long> keys = new ArrayList<>();
             for (Entry e : d.entries) {
@@ -4386,44 +4435,10 @@ final class Cobol {
                     d.entries.remove(found);
                     return null;
                 }
-                return giveElement(name, gives, given, givenArea, found >= 0 ? d.entries.get(found).data : 0, d.data);
-            }
-            if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
-                // "Returns true (1) if this Dictionary contains anElement" (cldict0i); "Return the number of times lnkData occurs
-                // within this dictionary" (cldict0q): of the data.
-                if (d.identity) {
-                    throw fail("not supported: " + q(name)
-                            + " of an IdentityDictionary, as the class library reference does not tell whether it compares the data by value or by object reference");
+                if (found < 0) {
+                    return giveNil(name, gives, given, givenArea, d.data);
                 }
-                long value = partIn(name, one(name, arguments), d.data);
-                int count = 0;
-                for (Entry e : d.entries) {
-                    if (areEqual(name, e.data, value)) {
-                        count++;
-                    }
-                }
-                if (value != 0) {
-                    forget(value);
-                }
-                return name.equalsIgnoreCase("includes")
-                        ? giveBoolean("includes", gives, given, count > 0, "PIC 99 COMP-5")
-                        : giveInteger("occurrencesOf", gives, given, count);
-            }
-            if (name.equalsIgnoreCase("size")) {
-                // "Return the number of elements stored" (clbagg0d).
-                noArguments("size", arguments);
-                return giveInteger("size", gives, given, d.entries.size());
-            }
-            if (name.equalsIgnoreCase("isEmpty")) {
-                // (clcoll0s)
-                noArguments("isEmpty", arguments);
-                return giveBoolean("isEmpty", gives, given, d.entries.isEmpty(), "PIC 99 COMP-5");
-            }
-            if (name.equalsIgnoreCase("finalize")) {
-                // "Destroys the collection but not the objects stored within the collection" (clcoll0n).
-                noArguments("finalize", arguments);
-                object.isGone = true;
-                return giveObject("finalize", gives, given, 0);
+                return giveElement(name, gives, given, givenArea, d.entries.get(found).data, d.data);
             }
             throw fail("not supported: the method " + q(name) + " of a" + (d.identity ? "n" : "") + " " + which + " of the class library");
         }
@@ -4434,11 +4449,17 @@ final class Cobol {
          * associations" (opfwcl), as `to_association_dictionary` of cobaltite-runtime.
          */
         private static Object toAssociationDictionary(Instance object, Dictionary d, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            Object any = toAnyDictionary(object, d, name, gives, given, givenArea, arguments);
+            if (any != NOT_HANDLED) {
+                return any;
+            }
             String which = d.identity ? "an IdentityDictionary \"ofAssociations\"" : "a Dictionary \"ofAssociations\"";
             String the = d.identity ? "IdentityDictionary" : "Dictionary";
             List<Long> pairs = d.pairs;
             if (name.equalsIgnoreCase("add")) {
-                // "Add the association (anElement) to this dictionary. If the dictionary already contains this association then it is not added" (cldict01).
+                // "Add the association (anElement) to this dictionary. If the dictionary already contains this association then it is not added" (cldict01):
+                // dictinry.cbl of Personal COBOL 1.1 looks for it by "equal" of Intrinsic, which compares the keys (intrnsic.cbl, associtn.cbl), so
+                // another association with the key of one which it holds is not added either.
                 Arg e = one("add", arguments);
                 givesNothing("add", gives, given);
                 long p = pairIn("add", which, the, d, e);
@@ -4447,11 +4468,9 @@ final class Cobol {
                     if (key == 0) {
                         throw fail("not supported: \"add\" of " + which + " with " + e.name + ", whose key is null");
                     }
-                    if (pairWith(d, "add", key) >= 0) {
-                        throw fail("not supported: \"add\" of " + which + " with " + e.name
-                                + ", another association with the key of one which it holds, as the pages do not tell whether it replaces that one or is not added");
+                    if (pairWith(d, "add", key) < 0) {
+                        pairs.add(p);
                     }
-                    pairs.add(p);
                 }
                 return null;
             }
@@ -4505,38 +4524,252 @@ final class Cobol {
                 if (name.equalsIgnoreCase("associationAt")) {
                     return giveObject("associationAt", gives, given, pairs.get(found));
                 }
-                return giveElement(name, gives, given, givenArea, found >= 0 ? ((Pair) libraryOf(pairs.get(found))).datum : 0, d.data);
+                if (found < 0) {
+                    return giveNil(name, gives, given, givenArea, d.data);
+                }
+                return giveElement(name, gives, given, givenArea, ((Pair) libraryOf(pairs.get(found))).datum, d.data);
             }
             if (name.equalsIgnoreCase("includesAssociation") || name.equalsIgnoreCase("removeAssociation")) {
-                // "Return true if this dictionary includes the association anElement" (cldict0p); "Removes the association anElement" (cldict0y).
+                // "Return true if this dictionary includes the association anElement" (cldict0p); "Removes the association anElement" (cldict0y):
+                // "includes" and "remove" of ValueSet, by "equal", and so by the key; "remove" of one which is not there raises exception 12.
                 Arg e = one(name, arguments);
                 long p = pairIn(name, which, the, d, e);
-                int at = pairs.indexOf(p);
+                int at = pairWith(d, name, ((Pair) libraryOf(p)).key);
                 if (name.equalsIgnoreCase("removeAssociation")) {
                     givesNothing("removeAssociation", gives, given);
                     if (at < 0) {
-                        throw fail("not supported: \"removeAssociation\" of " + which + " with " + e.name
-                                + ", which it does not hold, as its page does not tell what it does then");
+                        throw raised("the " + the + " does not hold an association of the key of " + e.name + " for \"removeAssociation\"");
                     }
                     pairs.remove(at);
                     return null;
                 }
-                if (at < 0 && pairWith(d, name, ((Pair) libraryOf(p)).key) >= 0) {
-                    throw fail("not supported: \"includesAssociation\" of " + which + " with " + e.name
-                            + ", another association with the key of one which it holds, as its page does not tell whether it compares the associations or their keys");
-                }
                 return giveBoolean("includesAssociation", gives, given, at >= 0, "PIC 99 COMP-5");
             }
+            throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
+        }
+
+        /** What `toAnyDictionary` gives back for a message which it does not handle. */
+        private static final Object NOT_HANDLED = new Object();
+
+        /** [MF] What "atOrNil" gives back for a key which a dictionary does not contain: null, or low-values (cldict06, dictinry.cbl), as `give_nil` of cobaltite-runtime. */
+        private static Object giveNil(String name, int gives, String given, Area givenArea, Template data) {
+            if (data == null) {
+                return giveObject(name, gives, given, 0);
+            }
+            long low = madeLibrary(new Value(data, new byte[data.size()]), false);
+            try {
+                return giveElement(name, gives, given, givenArea, low, data);
+            } finally {
+                forget(low);
+            }
+        }
+
+        /** [MF] Each key of a Dictionary of either kind, and its data. */
+        private static long[][] rowsOf(Dictionary d) {
+            if (d.pairs == null) {
+                long[][] rows = new long[d.entries.size()][];
+                for (int i = 0; i < rows.length; i++) {
+                    rows[i] = new long[] {d.entries.get(i).key, d.entries.get(i).data};
+                }
+                return rows;
+            }
+            long[][] rows = new long[d.pairs.size()][];
+            for (int i = 0; i < rows.length; i++) {
+                Pair p = (Pair) libraryOf(d.pairs.get(i));
+                rows[i] = new long[] {p.key, p.datum};
+            }
+            return rows;
+        }
+
+        /** [MF] A dictionary of the same kind and templates, with these entries or associations, as `like` in `to_any_dictionary` of cobaltite-runtime. */
+        private static Dictionary like(Dictionary d, List<Entry> entries, List<Long> pairs) {
+            Dictionary made = new Dictionary(d.identity, d.keys, d.data, d.pairs != null);
+            if (d.pairs != null) {
+                made.pairs.addAll(pairs);
+            } else {
+                for (Entry e : entries) {
+                    made.entries.add(new Entry(e.key, e.data));
+                }
+            }
+            return made;
+        }
+
+        /**
+         * [MF] The messages to a Dictionary or IdentityDictionary which both kinds understand alike, as `to_any_dictionary` of cobaltite-runtime
+         * and dictinry.cbl of Personal COBOL 1.1 where the pages do not tell; NOT_HANDLED for another.
+         */
+        private static Object toAnyDictionary(Instance object, Dictionary d, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            String the = d.identity ? "IdentityDictionary" : "Dictionary";
+            String which = (d.identity ? "an " : "a ") + the + (d.pairs != null ? " \"ofAssociations\"" : "");
+            long[][] rows = rowsOf(d);
             if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
-                throw fail("not supported: " + q(name) + " of " + which + ", as the pages do not tell whether it looks for an association or for data");
+                // (cldict0i, cldict0q): of the data, by "equal" for either kind; idictnry.cbl does not change them.
+                long value = partIn(name, one(name, arguments), d.data);
+                int count = 0;
+                for (long[] r : rows) {
+                    if (areEqual(name, r[1], value)) {
+                        count++;
+                    }
+                }
+                if (value != 0) {
+                    forget(value);
+                }
+                return name.equalsIgnoreCase("includes")
+                        ? giveBoolean("includes", gives, given, count > 0, "PIC 99 COMP-5")
+                        : giveInteger("occurrencesOf", gives, given, count);
             }
-            if (name.equalsIgnoreCase("size")) {
-                noArguments("size", arguments);
-                return giveInteger("size", gives, given, pairs.size());
+            if (name.equalsIgnoreCase("keyAtData") || name.equalsIgnoreCase("keyAtDataByIdentity")) {
+                // (cldict0k, cldict0o)
+                Arg value = one(name, arguments);
+                boolean byIdentity = name.equalsIgnoreCase("keyAtDataByIdentity");
+                if (byIdentity && d.data != null) {
+                    throw fail("not supported: \"keyAtDataByIdentity\" of " + which
+                            + " whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them");
+                }
+                long v = partIn(name, value, d.data);
+                List<Long> found = new ArrayList<>();
+                for (long[] r : rows) {
+                    if (byIdentity ? r[1] == v : areEqual(name, r[1], v)) {
+                        found.add(r[0]);
+                    }
+                }
+                if (v != 0) {
+                    forget(v);
+                }
+                if (found.isEmpty()) {
+                    throw raised("the " + the + " does not contain " + value.name + " for " + q(name));
+                }
+                if (found.size() > 1) {
+                    throw fail("not supported: " + q(name) + " of " + which + " which holds " + value.name
+                            + " more than once, as which is the first occurrence depends on the order of its entries, which no page tells");
+                }
+                return giveElement(name, gives, given, givenArea, found.get(0), d.keys);
             }
-            if (name.equalsIgnoreCase("isEmpty")) {
-                noArguments("isEmpty", arguments);
-                return giveBoolean("isEmpty", gives, given, pairs.isEmpty(), "PIC 99 COMP-5");
+            if (name.equalsIgnoreCase("remove")) {
+                // (cldict0x): "shouldNotImplement", exception 16.
+                one("remove", arguments);
+                throw raised(the + " should not implement \"remove\"");
+            }
+            if (name.equalsIgnoreCase("grow")) {
+                // (cldict14)
+                noArguments("grow", arguments);
+                givesNothing("grow", gives, given);
+                return null;
+            }
+            if (name.equalsIgnoreCase("copy") || name.equalsIgnoreCase("basicCopy") || name.equalsIgnoreCase("deepCopy")) {
+                // (cldict0a, cldict08, cldict0d): of one "ofAssociations" "deepCopy" holds a "copy" of each association (collectn.cbl).
+                noArguments(name, arguments);
+                List<Long> pairs = d.pairs;
+                if (pairs != null && name.equalsIgnoreCase("deepCopy")) {
+                    pairs = new ArrayList<>();
+                    for (long p : d.pairs) {
+                        Pair o = (Pair) libraryOf(p);
+                        pairs.add(madeLibrary(new Pair(o.keys, o.data, o.key, o.datum), false));
+                    }
+                }
+                return giveObject(name, gives, given, madeLibrary(like(d, d.entries, pairs), false));
+            }
+            if (name.equalsIgnoreCase("copyEmptyWithSize")) {
+                // (cldict0b)
+                sizeIn(name, one(name, arguments));
+                return giveObject(name, gives, given, madeLibrary(like(d, List.of(), List.of()), false));
+            }
+            if (name.equalsIgnoreCase("keys")) {
+                // (cldict0l): a ValueSet of the size of the dictionary, to which dictinry.cbl adds each key.
+                noArguments("keys", arguments);
+                List<Long> elements = new ArrayList<>();
+                for (long[] r : rows) {
+                    addedToSet(elements, r[0], "keys", false);
+                }
+                return giveObject("keys", gives, given, madeLibrary(new ValueSet(elements, rows.length, false, d.keys), false));
+            }
+            if (name.equalsIgnoreCase("data") || name.equalsIgnoreCase("associations")) {
+                // (cldict0c, cldict03): in the order of the entries, and so only of one entry or none.
+                noArguments(name, arguments);
+                if (rows.length > 1) {
+                    throw fail("not supported: " + q(name) + " of " + which
+                            + " of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells");
+                }
+                List<Long> elements = new ArrayList<>();
+                Template values;
+                if (name.equalsIgnoreCase("data")) {
+                    for (long[] r : rows) {
+                        if (r[1] == 0) {
+                            throw fail("not supported: \"data\" of " + which + " whose data is null, as an OrderedCollection holds no null element");
+                        }
+                        elements.add(r[1]);
+                    }
+                    values = d.data;
+                } else {
+                    if (d.pairs == null) {
+                        throw fail("not supported: \"associations\" of " + which + " \"ofValues\", which holds no instances of Association: dictinry.cbl makes an"
+                                + " OrderedCollection of values of the template of the associations, whose elements no page tells how to read");
+                    }
+                    elements.addAll(d.pairs);
+                    values = null;
+                }
+                return giveObject(name, gives, given, madeLibrary(new Ordered(elements, rows.length, values), false));
+            }
+            if (name.equalsIgnoreCase("deepFinalizeWithDepth")) {
+                // (cldict0g, clcoll0m, deepfinalize of dictinry.cbl)
+                Arg depthArg = one(name, arguments);
+                Long depth = wordIn(depthArg);
+                if (depth == null) {
+                    throw fail("the method \"deepFinalizeWithDepth\" takes a depth in PIC 9(9) COMP-5, but " + depthArg.name + " is not described so");
+                }
+                if (depth < 1) {
+                    throw fail("not supported: \"deepFinalizeWithDepth\" of a depth of " + depth + ", as the page tells what depths 1 and 2 do (clcoll0m)");
+                }
+                List<Long> elements = new ArrayList<>();
+                if (d.pairs != null) {
+                    elements.addAll(d.pairs);
+                } else {
+                    for (long[] r : rows) {
+                        if (d.keys == null && r[0] != 0) {
+                            elements.add(r[0]);
+                        }
+                        if (d.data == null && r[1] != 0) {
+                            elements.add(r[1]);
+                        }
+                    }
+                }
+                long self = all.indexOf(object) + 1;
+                for (int i = 0; i < elements.size(); i++) {
+                    long e = elements.get(i);
+                    if (elements.subList(0, i).contains(e) || e == self) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of " + which + " which holds an object more than once, or itself, as it would be finalized twice");
+                    }
+                    if (depth > 1 && isCollection(e)) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of a depth of " + depth + " of " + which
+                                + " which holds a collection, whose elements it would deepFinalize too (clcoll0m)");
+                    }
+                    String c = ownMethod(e, "finalize");
+                    if (c != null) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of " + which + " which holds an object of " + c
+                                + ", which has a method \"finalize\" of its own: methods written in COBOL are not executed from the class library");
+                    }
+                }
+                for (long e : elements) {
+                    all.get((int) e - 1).isGone = true;
+                }
+                object.isGone = true;
+                return giveObject(name, gives, given, 0);
+            }
+            if (name.equalsIgnoreCase("removeAllAssociations")) {
+                return removeAllAssociations(object, d, arguments, gives, given);
+            }
+            for (String m : List.of("do", "doWithOutCopy", "keysdo", "keysAndDatado", "associationsDo", "associationsDoWithOutCopy", "select", "reject")) {
+                if (m.equalsIgnoreCase(name)) {
+                    throw fail("not supported: " + q(name) + " of " + which
+                            + ", which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells");
+                }
+            }
+            if (name.equalsIgnoreCase("size") || name.equalsIgnoreCase("isEmpty")) {
+                // (clbagg0d, clcoll0s)
+                noArguments(name, arguments);
+                return name.equalsIgnoreCase("size")
+                        ? giveInteger("size", gives, given, rows.length)
+                        : giveBoolean("isEmpty", gives, given, rows.length == 0, "PIC 99 COMP-5");
             }
             if (name.equalsIgnoreCase("finalize")) {
                 // (clcoll0n)
@@ -4544,14 +4777,187 @@ final class Cobol {
                 object.isGone = true;
                 return giveObject("finalize", gives, given, 0);
             }
-            throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
+            return NOT_HANDLED;
+        }
+
+        /** [MF] "removeAllAssociations" (cldict10), as `remove_all_associations` of cobaltite-runtime. */
+        private static Object removeAllAssociations(Instance object, Dictionary d, Arg[] arguments, int gives, String given) {
+            String name = "removeAllAssociations";
+            Arg other = one(name, arguments);
+            givesNothing(name, gives, given);
+            long o = objectOf(name, other);
+            if (!(libraryOf(o) instanceof Dictionary theirs)) {
+                throw fail("not supported: " + q(name) + " with " + other.name + ", which is not a Dictionary or IdentityDictionary, which \"must respond to associationsDo\" (cldict10)");
+            }
+            if (theirs == d) {
+                throw fail("not supported: " + q(name)
+                        + " of a dictionary with itself, as dictinry.cbl goes through the dictionary while it removes its associations, by an order of its entries which no page tells");
+            }
+            if (d.pairs == null && theirs.pairs == null && java.util.Objects.equals(d.keys, theirs.keys) && java.util.Objects.equals(d.data, theirs.data)) {
+                throw fail("not supported: " + q(name) + " of a dictionary \"ofValues\" with another one \"ofValues\", as whether they are compatible depends on whether"
+                        + " they were made with the same class of Association, which is not kept");
+            }
+            if (d.pairs == null || theirs.pairs == null) {
+                throw raised("the collections of " + q(name) + " are incompatible");
+            }
+            List<Long> pairs = new ArrayList<>(d.pairs);
+            for (long[] r : rowsOf(theirs)) {
+                int at = -1;
+                for (int i = 0; i < pairs.size(); i++) {
+                    if (equal(name, d.identity, ((Pair) libraryOf(pairs.get(i))).key, r[0])) {
+                        at = i;
+                        break;
+                    }
+                }
+                if (at < 0) {
+                    throw raised("the dictionary does not hold an association of " + other.name + " for " + q(name));
+                }
+                pairs.remove(at);
+            }
+            d.pairs.clear();
+            d.pairs.addAll(pairs);
+            return null;
+        }
+
+        /** [MF] A message to the class SymbolTable (clsymb04), as `to_symbol_tables` of cobaltite-runtime. */
+        private static Object toSymbolTables(String name, int gives, String given, Arg[] arguments) {
+            if (!name.equalsIgnoreCase("new")) {
+                throw fail("not supported: the method " + q(name) + " of the class SymbolTable, as its pages tell only of \"new\" (clsymb04), and not what keys and data a SymbolTable which "
+                        + q(name) + " makes holds");
+            }
+            noArguments("new", arguments);
+            return giveObject("new", gives, given, madeLibrary(new Names(false), false));
+        }
+
+        /** [MF] The key of an argument of a method of the SystemDictionary or a SymbolTable, as `key_of` in `to_names` of cobaltite-runtime. */
+        private static byte[] nameKey(boolean system, String m, Arg argument) {
+            String c = system ? "SystemDictionary" : "SymbolTable";
+            if (argument.isObject()) {
+                throw fail("the method " + q(m) + " of " + c + " takes a key of characters, but " + argument.name + " is an object reference");
+            }
+            byte[] bytes = argument.bytes();
+            boolean ended = !system || m.equalsIgnoreCase("atz") || m.equalsIgnoreCase("atzPut") || m.equalsIgnoreCase("removeKeyz");
+            byte[] key;
+            if (!ended) {
+                if (bytes.length < 32) {
+                    throw fail("the method " + q(m) + " of the SystemDictionary takes a key of 32 characters, but " + argument.name + " has " + bytes.length
+                            + ", so it would read what is after it");
+                }
+                key = java.util.Arrays.copyOf(bytes, 32);
+            } else {
+                int most = system ? 33 : 32;
+                int length = -1;
+                for (int i = 0; i < Math.min(most, bytes.length); i++) {
+                    if (bytes[i] == 0) {
+                        length = i;
+                        break;
+                    }
+                }
+                if (length < 0) {
+                    if (bytes.length < most) {
+                        throw fail("the method " + q(m) + " of " + c + " takes a null-terminated key, but " + argument.name + " has no null in its " + bytes.length
+                                + " characters, so it would read what is after it");
+                    }
+                    if (system) {
+                        throw fail("not supported: " + q(m) + " of the SystemDictionary with " + argument.name
+                                + ", which has no null in its first 33 characters, as a key \"can be a maximum of 32 bytes excluding the null character\" (clsyst03)");
+                    }
+                    length = 32;
+                }
+                if (system && length == 0) {
+                    throw fail("not supported: " + q(m) + " of the SystemDictionary with " + argument.name
+                            + ", whose key is empty, as systemd.cbl of Personal COBOL 1.1 then moves a reference modification of length zero, which is undefined");
+                }
+                if (!system && length > 0 && bytes[length - 1] == ' ') {
+                    throw fail("not supported: " + q(m) + " of a SymbolTable with " + argument.name
+                            + ", whose key ends with a space, as the pages do not tell whether it is the same key as that without the spaces (clsymb01, clsymb02)");
+                }
+                key = java.util.Arrays.copyOf(bytes, system ? 32 : length);
+                for (int i = length; i < key.length; i++) {
+                    key[i] = ' ';
+                }
+            }
+            if (system && key[0] == 'M' && key[1] == 'F' && key[2] == 'C' && key[3] == 'L') {
+                throw fail("not supported: " + q(m) + " of the SystemDictionary with a key which begins with \"MFCL\", as \"all class library keys are prefixed by the letters"
+                        + " \"MFCL\"\" (clsyst00), and the class library keeps none of its own here");
+            }
+            return key;
+        }
+
+        /** [MF] A message to the SystemDictionary or a SymbolTable (clsyst00, clsymb00), as `to_names` of cobaltite-runtime. */
+        private static Object toNames(Instance object, Names n, String name, int gives, String given, Arg[] arguments) {
+            boolean system = n.system;
+            if (system && name.equalsIgnoreCase("new")) {
+                // (clsyst06): "shouldNotImplement", exception 16.
+                throw raised("the SystemDictionary should not implement \"new\"");
+            }
+            boolean gets = system ? name.equalsIgnoreCase("at") || name.equalsIgnoreCase("atz") : name.equalsIgnoreCase("atOrNil");
+            boolean puts = name.equalsIgnoreCase("atPut") || system && name.equalsIgnoreCase("atzPut");
+            boolean removes = system && (name.equalsIgnoreCase("removeKey") || name.equalsIgnoreCase("removeKeyz"));
+            if (gets || removes) {
+                // (clsyst01, clsyst03, clsymb01; clsyst07, clsyst08)
+                Arg key = one(name, arguments);
+                if (removes) {
+                    givesNothing(name, gives, given);
+                }
+                int at = indexOfName(n, nameKey(system, name, key));
+                if (removes) {
+                    if (at >= 0) {
+                        n.keys.remove(at);
+                        n.values.remove(at);
+                    }
+                    return null;
+                }
+                return giveObject(name, gives, given, at >= 0 ? n.values.get(at) : 0);
+            }
+            if (puts) {
+                // (clsyst02, clsyst04, clsymb02)
+                if (arguments.length != 2) {
+                    throw fail("the method " + q(name) + " has two parameters");
+                }
+                givesNothing(name, gives, given);
+                byte[] key = nameKey(system, name, arguments[0]);
+                long value = objectOf(name, arguments[1]);
+                int at = indexOfName(n, key);
+                if (at >= 0) {
+                    n.values.set(at, value);
+                } else {
+                    n.keys.add(key);
+                    n.values.add(value);
+                }
+                return null;
+            }
+            if (!system && (name.equalsIgnoreCase("size") || name.equalsIgnoreCase("isEmpty") || name.equalsIgnoreCase("finalize"))) {
+                noArguments(name, arguments);
+                if (name.equalsIgnoreCase("finalize")) {
+                    object.isGone = true;
+                    return giveObject("finalize", gives, given, 0);
+                }
+                return name.equalsIgnoreCase("size")
+                        ? giveInteger("size", gives, given, n.keys.size())
+                        : giveBoolean("isEmpty", gives, given, n.keys.isEmpty(), "PIC 99 COMP-5");
+            }
+            if (system) {
+                throw fail("not supported: the method " + q(name) + " of the SystemDictionary of the class library");
+            }
+            throw fail("not supported: the method " + q(name) + " of a SymbolTable, as its pages tell only of \"atPut\" and \"atOrNil\" of its keys, null-terminated strings"
+                    + " (clsymb01, clsymb02), and not what its other methods do with them");
+        }
+
+        private static int indexOfName(Names n, byte[] key) {
+            for (int i = 0; i < n.keys.size(); i++) {
+                if (java.util.Arrays.equals(n.keys.get(i), key)) {
+                    return i;
+                }
+            }
+            return -1;
         }
 
         /** [MF] Where the association of a key is among those of a Dictionary "ofAssociations". */
         private static int pairWith(Dictionary d, String method, long key) {
             for (int i = 0; i < d.pairs.size(); i++) {
                 long k = ((Pair) libraryOf(d.pairs.get(i))).key;
-                if (d.identity ? k == key : areEqual(method, k, key)) {
+                if (equal(method, d.identity, k, key)) {
                     return i;
                 }
             }
@@ -6057,6 +6463,158 @@ final class Cobol {
                     noArguments(name, arguments);
                     return associationTypes(p.keys, p.data, name, gives, given);
                 }
+            }
+            Value key = p.keys != null ? (Value) libraryOf(p.key) : null;
+            Value datum = p.data != null ? (Value) libraryOf(p.datum) : null;
+            if (name.equalsIgnoreCase("hash")) {
+                // (classn0j): the hash of the key (associtn.cbl of Personal COBOL 1.1).
+                noArguments("hash", arguments);
+                if (key == null) {
+                    throw fail("not supported: \"hash\" of an Association whose key is an object, which is the hash of the key: that of Base is \"based on object handles\""
+                            + " (clvalu00), and that of a CharacterArray no page tells");
+                }
+                Integer hash = hashOf(key.template(), key.bytes());
+                if (hash == null) {
+                    throw fail("not supported: \"hash\" of an Association whose key is " + key.template().intrinsic().className
+                            + " data whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then");
+                }
+                return giveInteger("hash", gives, given, hash);
+            }
+            if (name.equalsIgnoreCase("equalbyLengthValue") || name.equalsIgnoreCase("lessThanbyLengthValue") || name.equalsIgnoreCase("GreaterThanbyLengthValue")) {
+                // (classn0a, classn0o, classn0i): the method of the template of the key with the size of the key, or of a key which is an object
+                // "equal", "lessThan" or "greaterThan" (associtn.cbl).
+                if (arguments.length != 2) {
+                    throw fail("the method " + q(name) + " has two parameters");
+                }
+                if (key != null) {
+                    int n = sizeIn(name, arguments[0]);
+                    if (n != key.template().size()) {
+                        throw fail("not supported: " + q(name) + " of an Association whose key has " + key.template().size() + " bytes with the length " + n
+                                + ", as associtn.cbl compares the size of the key, and the page tells of aLength");
+                    }
+                    return toIntrinsicData(key.template(), key.bytes().clone(), null, all.get((int) p.key - 1), name, gives, given, givenArea, arguments);
+                }
+                long o = objectOf(name, arguments[1]);
+                if (name.equalsIgnoreCase("equalbyLengthValue")) {
+                    return giveBoolean(name, gives, given, areEqual(name, p.key, o), "PIC 99 COMP-5");
+                }
+                throw fail("not supported: " + q(name)
+                        + " of an Association whose key is an object, which compares it by \"lessThan\" or \"greaterThan\" of the key (associtn.cbl), which is not executed from the class library");
+            }
+            if (name.equalsIgnoreCase("getValue") || name.equalsIgnoreCase("setValue")) {
+                // (classn0h, classn0s): the bytes of the key and then those of the data, as Association inherits them from Intrinsic (intrnsic.cbl).
+                if (key == null || datum == null) {
+                    throw fail("not supported: " + q(name) + " of an Association whose key or data is an object, whose bytes are an object handle, which no page tells");
+                }
+                int ks = key.template().size();
+                int ds = datum.template().size();
+                if (name.equalsIgnoreCase("getValue")) {
+                    noArguments("getValue", arguments);
+                    byte[] both = java.util.Arrays.copyOf(key.bytes(), ks + ds);
+                    System.arraycopy(datum.bytes(), 0, both, ks, ds);
+                    return giveBytes("getValue", gives, given, givenArea, both);
+                }
+                Arg value = one("setValue", arguments);
+                givesNothing("setValue", gives, given);
+                for (Instance i : all) {
+                    if (i.library instanceof Dictionary d && d.pairs != null && d.pairs.stream().anyMatch(x -> libraryOf(x) == p)) {
+                        throw fail("not supported: \"setValue\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key");
+                    }
+                }
+                byte[] from = value.bytes();
+                if (from.length < ks + ds) {
+                    throw fail("\"setValue\" reads " + (ks + ds) + " bytes, the size of the Association, but " + value.name + " has " + from.length + ", so it would read past its end");
+                }
+                p.key = madeLibrary(new Value(key.template(), java.util.Arrays.copyOfRange(from, 0, ks)), false);
+                p.datum = madeLibrary(new Value(datum.template(), java.util.Arrays.copyOfRange(from, ks, ks + ds)), false);
+                return null;
+            }
+            if (name.equalsIgnoreCase("displayKey") || name.equalsIgnoreCase("displayData")) {
+                // (classn08, classn07): "display" of the key or the data (associtn.cbl).
+                noArguments(name, arguments);
+                givesNothing(name, gives, given);
+                long part = name.equalsIgnoreCase("displayKey") ? p.key : p.datum;
+                if (part == 0) {
+                    return toNil("display", gives, given, new Arg[0]);
+                }
+                Instance i = all.get((int) part - 1);
+                if (i.library instanceof Value v) {
+                    return toIntrinsicData(v.template(), v.bytes().clone(), null, i, "display", gives, given, givenArea, new Arg[0]);
+                }
+                if (i.library != null) {
+                    return toLibrary(i, "display", gives, given, givenArea, new Arg[0]);
+                }
+                throw fail("not supported: " + q(name) + " of an Association whose part is an object written in COBOL, whose \"display\" is not executed from the class library");
+            }
+            if (name.equalsIgnoreCase("asCharacterArray")) {
+                // (classn01): "(", the "description" of the key, "->", that of the data and ")" (associtn.cbl), only of numbers of one template.
+                noArguments("asCharacterArray", arguments);
+                if (key == null || datum == null) {
+                    throw fail("not supported: \"asCharacterArray\" of an Association whose key or data is an object, as no page tells the \"description\" of every object");
+                }
+                Template s = key.template();
+                if (!s.equals(datum.template()) || s.intrinsic() == Intrinsic.PIC_X) {
+                    throw fail("not supported: \"asCharacterArray\" of an Association of a key of " + s.intrinsic().className + " and data of "
+                            + datum.template().intrinsic().className + ", as associtn.cbl of Personal COBOL 1.1 describes the data as data of the template of the key,"
+                            + " and the \"description\" of cobolpicx no page tells (clpicx0e)");
+                }
+                java.io.ByteArrayOutputStream text = new java.io.ByteArrayOutputStream();
+                text.write('(');
+                byte[][] parts = {key.bytes(), datum.bytes()};
+                for (int i = 0; i < 2; i++) {
+                    if (s.intrinsic() == Intrinsic.S_COMP_5 && signedIn(parts[i]).signum() < 0) {
+                        throw fail("not supported: \"asCharacterArray\" of an Association of negative SignedCobolComp5 data, as the pages tell \"no leading zeroes\""
+                                + " (clscm501, clscm502) but not how the sign shows");
+                    }
+                    text.writeBytes(digitsOf(numberIn(s.intrinsic(), parts[i])));
+                    text.writeBytes(i == 0 ? new byte[] {'-', '>'} : new byte[] {')'});
+                }
+                return giveObject("asCharacterArray", gives, given, newCharacters(text.toByteArray(), false));
+            }
+            if (name.equalsIgnoreCase("deepFinalizeWithDepth")) {
+                // (classn09, clcoll0m, deepFinalize of associtn.cbl)
+                Arg depthArg = one(name, arguments);
+                Long depth = wordIn(depthArg);
+                if (depth == null) {
+                    throw fail("the method \"deepFinalizeWithDepth\" takes a depth in PIC 9(9) COMP-5, but " + depthArg.name + " is not described so");
+                }
+                if (depth < 1) {
+                    throw fail("not supported: \"deepFinalizeWithDepth\" of a depth of " + depth + ", as the pages tell what depths 1 and 2 do (clcoll0m)");
+                }
+                List<Long> parts = new ArrayList<>();
+                if (p.keys == null && p.key != 0) {
+                    parts.add(p.key);
+                }
+                if (p.data == null && p.datum != 0) {
+                    parts.add(p.datum);
+                }
+                if (parts.size() == 2 && parts.get(0).equals(parts.get(1))) {
+                    throw fail("not supported: \"deepFinalizeWithDepth\" of an Association whose key and data are the same object, which it would finalize twice");
+                }
+                for (long o : parts) {
+                    if (depth > 1 && isCollection(o)) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of a depth of " + depth
+                                + " of an Association which holds a collection, as its page tells only that it destroys the key and the value (classn09)");
+                    }
+                    String c = ownMethod(o, "finalize");
+                    if (c != null) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of an Association which holds an object of " + c
+                                + ", which has a method \"finalize\" of its own: methods written in COBOL are not executed from the class library");
+                    }
+                }
+                for (long o : parts) {
+                    all.get((int) o - 1).isGone = true;
+                }
+                for (Instance i : all) {
+                    if (i.library == p) {
+                        i.isGone = true;
+                    }
+                }
+                return giveObject(name, gives, given, 0);
+            }
+            if (name.equalsIgnoreCase("deepCopy")) {
+                throw fail("not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the"
+                        + " text of another method, and associtn.cbl of Personal COBOL 1.1 has no such method");
             }
             throw fail("not supported: the method " + q(name) + " of an instance of Association of the class library");
         }

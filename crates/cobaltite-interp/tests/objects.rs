@@ -796,7 +796,8 @@ fn micro_focus_dictionary_and_class_names() {
          "not supported: \"atPut\" of a collection, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then"),
         (format!("{new}INVOKE Dictionary \"ofValues\" USING A I RETURNING D"),
          "not supported: \"ofValues\" of Dictionary with A as the template: only the class Association and its clones are executed"),
-        (format!("{new}INVOKE D \"keys\" RETURNING U"), "not supported: the method \"keys\" of a Dictionary of the class library"),
+        (format!("{new}INVOKE D \"select\" USING U RETURNING U"),
+         "not supported: \"select\" of a Dictionary, which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells"),
         (format!("{new}INVOKE D \"removeKey\" USING S"),
          "the Dictionary has no key S for \"removeKey\", so it raises an exception, which ends the run as no exception handler is registered"),
         (format!("{new}INVOKE Association \"newClass\" USING A A RETURNING U"),
@@ -880,8 +881,8 @@ fn micro_focus_sets_and_identity_dictionary() {
          the IdentityDictionary has no key S for \"at\", so it raises an exception, which ends the run as no exception handler is registered"
     );
     assert_eq!(
-        mf_characters(&format!("{two}INVOKE IdentityDictionary \"ofValues\" USING Association I RETURNING D\nINVOKE D \"includes\" USING S RETURNING R")),
-        "not supported: \"includes\" of an IdentityDictionary, as the class library reference does not tell whether it compares the data by value or by object reference"
+        mf_characters(&format!("{two}INVOKE IdentityDictionary \"ofValues\" USING Association I RETURNING D\nINVOKE D \"atPut\" USING S S\nINVOKE D \"includes\" USING T RETURNING R\nDISPLAY R")),
+        "001\n"
     );
 }
 
@@ -2318,8 +2319,8 @@ fn micro_focus_association_instances() {
         "not supported: \"getkeySize\" of an Association whose key is an object, as its page does not tell what it gives back then"
     );
     assert_eq!(
-        run("INVOKE Association \"key\" USING A RETURNING A\nINVOKE A \"displayKey\""),
-        "not supported: the method \"displayKey\" of an instance of Association of the class library"
+        run("INVOKE Association \"key\" USING A RETURNING A\nINVOKE A \"deepCopy\" RETURNING A"),
+        "not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the text of another method, and associtn.cbl of Personal COBOL 1.1 has no such method"
     );
     let long = "INVOKE cobolpicx \"newClass\" USING N RETURNING T\nINVOKE Association \"newClass\" USING T S RETURNING C\nINVOKE C \"key\" USING X RETURNING A";
     assert_eq!(run(long), "\"key\" of an Association of values of 3 bytes with X, which has 6: \"only data of the same length can be stored in collections\" (clintr0j)");
@@ -2372,19 +2373,6 @@ fn micro_focus_dictionary_of_associations() {
                     IF P = T DISPLAY \"data\" END-IF";
     assert_eq!(run(identity), "000\n001\nnull\ndata\n");
     // What the pages do not tell.
-    let other = format!("{make}MOVE 1 TO V\nINVOKE C \"keyData\" USING K V RETURNING B\n");
-    assert_eq!(
-        run(&format!("{other}INVOKE D \"add\" USING B")),
-        "not supported: \"add\" of a Dictionary \"ofAssociations\" with B, another association with the key of one which it holds, as the pages do not tell whether it replaces that one or is not added"
-    );
-    assert_eq!(
-        run(&format!("{other}INVOKE D \"includesAssociation\" USING B RETURNING R")),
-        "not supported: \"includesAssociation\" of a Dictionary \"ofAssociations\" with B, another association with the key of one which it holds, as its page does not tell whether it compares the associations or their keys"
-    );
-    assert_eq!(
-        run(&format!("{other}INVOKE D \"removeAssociation\" USING B")),
-        "not supported: \"removeAssociation\" of a Dictionary \"ofAssociations\" with B, which it does not hold, as its page does not tell what it does then"
-    );
     assert_eq!(
         run(&format!("{make}MOVE \"xyz\" TO K\nINVOKE A \"setkey\" USING K")),
         "not supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key"
@@ -2394,13 +2382,140 @@ fn micro_focus_dictionary_of_associations() {
         "not supported: \"add\" of a Dictionary \"ofAssociations\" with B, which is not an instance of the Association template of the Dictionary, as the pages do not tell what it does then"
     );
     assert_eq!(
-        run(&format!("{make}INVOKE D \"includes\" USING V RETURNING R")),
-        "not supported: \"includes\" of a Dictionary \"ofAssociations\", as the pages do not tell whether it looks for an association or for data"
-    );
-    assert_eq!(
         run(&format!("{make}MOVE \"xyz\" TO K\nINVOKE D \"associationAt\" USING K RETURNING B")),
         "the Dictionary has no key K for \"associationAt\", so it raises an exception, which ends the run as no exception handler is registered"
     );
+}
+
+/// A program with the classes of the Dictionary family, then `statements`: T is a clone of cobolpicx
+/// of three characters, S the class COBOLComp5, C a clone of Association of them, and D a Dictionary
+/// "ofValues" of C with the keys "abc" and "xyz" of 42 and "pqr" of 7.
+fn dictionaries(statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Association IS CLASS \"associtn\"\n    Dictionary IS CLASS \"dictinry\"\n    \
+         IdentityDictionary IS CLASS \"idictnry\"\n    CharacterArray IS CLASS \"chararry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\"\n    \
+         SystemDictionary IS CLASS \"systemd\"\n    SymbolTable IS CLASS \"symbtab\"\n    CobolComp5Association IS CLASS \"compasoc\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n\
+         01 E OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+         01 N PIC S9(9) COMP-5 VALUE 3.\n01 I PIC S9(9) COMP-5 VALUE 1.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.\n01 L PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\n\
+         01 W PIC 9(9) COMP-5 VALUE 1.\n01 X PIC X(6) VALUE \"banana\".\n01 Y PIC X(32).\n01 Z PIC X(33).\n01 G.\n    03 GK PIC X(3).\n    03 GV PIC S9(9) COMP-5.\n\
+         PROCEDURE DIVISION.\n    INVOKE cobolpicx \"newClass\" USING N RETURNING T\n    SET S TO COBOLComp5\n    INVOKE Association \"newClass\" USING T S RETURNING C\n    \
+         INVOKE Dictionary \"ofValues\" USING C N RETURNING D\n    MOVE \"abc\" TO K\n    MOVE 42 TO V\n    INVOKE D \"atPut\" USING K V\n    \
+         MOVE \"xyz\" TO K\n    INVOKE D \"atPut\" USING K V\n    MOVE \"pqr\" TO K\n    MOVE 7 TO V\n    INVOKE D \"atPut\" USING K V\n{statements}\n    STOP RUN.\n"
+    )
+}
+
+#[test]
+fn micro_focus_dictionary_family() {
+    let run = |statements: &str| outcome_in(&[&dictionaries(statements)], Dialect::MicroFocus);
+    // "Return the number of times lnkData occurs within this dictionary" (cldict0q), "Returns true
+    // (1) if this Dictionary contains anElement" (cldict0i); "Return the key at the first
+    // occurrence of lnkData" (cldict0k); "If this dictionary does not contain aKey then NULL is
+    // returned" (cldict06), low-values of intrinsic data (dictinry.cbl of Personal COBOL 1.1);
+    // "Return a ValueSet of the keys" (cldict0l); "Returns a shallow copy" (cldict0a, cldict08),
+    // "deepCopy" of key, data pairs a shallow copy (cldict0d); "copyEmptyWithSize" (cldict0b);
+    // "grow" (cldict14).
+    let values = "INVOKE D \"occurrencesOf\" USING V RETURNING L\nDISPLAY L\nMOVE 42 TO V\nINVOKE D \"occurrencesOf\" USING V RETURNING L\nDISPLAY L\n\
+                  INVOKE D \"includes\" USING V RETURNING R\nDISPLAY R\nMOVE 7 TO V\nMOVE SPACES TO K\nINVOKE D \"keyAtData\" USING V RETURNING K\nDISPLAY K\n\
+                  MOVE \"nop\" TO K\nINVOKE D \"atOrNil\" USING K RETURNING V\nDISPLAY V\n\
+                  INVOKE D \"keys\" RETURNING E\nINVOKE E \"size\" RETURNING L\nDISPLAY L\nMOVE \"xyz\" TO K\nINVOKE E \"includes\" USING K RETURNING R\nDISPLAY R\n\
+                  INVOKE D \"copy\" RETURNING E\nINVOKE E \"removeKey\" USING K\nINVOKE E \"size\" RETURNING L\nDISPLAY L\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+                  INVOKE D \"basicCopy\" RETURNING E\nINVOKE E \"size\" RETURNING L\nDISPLAY L\nINVOKE D \"deepCopy\" RETURNING E\nINVOKE E \"at\" USING K RETURNING V\nDISPLAY V\n\
+                  INVOKE D \"copyEmptyWithSize\" USING N RETURNING E\nINVOKE E \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE E \"atPut\" USING K V\nINVOKE E \"size\" RETURNING L\nDISPLAY L\n\
+                  INVOKE D \"grow\"\nINVOKE D \"size\" RETURNING L\nDISPLAY L";
+    assert_eq!(run(values), "+0000000001\n+0000000002\n001\npqr\n+0000000000\n+0000000003\n001\n+0000000002\n+0000000003\n+0000000003\n+0000000042\n001\n+0000000001\n+0000000003\n");
+    // "ofValuesAuto" "creates the association template for you" (cldict0v); an IdentityDictionary
+    // compares keys which are intrinsic data by their bytes (idictnry.cbl), and its data by
+    // "equal" (dictinry.cbl), as idictnry.cbl does not change "includes".
+    let auto = "INVOKE IdentityDictionary \"ofValuesAuto\" USING T S N RETURNING E\nMOVE \"abc\" TO K\nMOVE 1 TO V\nINVOKE E \"atPut\" USING K V\nMOVE 2 TO V\n\
+                INVOKE E \"atPut\" USING K V\nINVOKE E \"size\" RETURNING L\nDISPLAY L\nINVOKE E \"at\" USING K RETURNING V\nDISPLAY V\n\
+                INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING A\nINVOKE CharacterArray \"withLengthValue\" USING N X RETURNING B\n\
+                INVOKE IdentityDictionary \"ofValues\" USING Association N RETURNING E\nINVOKE E \"atPut\" USING A A\nINVOKE E \"includes\" USING B RETURNING R\nDISPLAY R\n\
+                INVOKE E \"includesKey\" USING B RETURNING R\nDISPLAY R\nINVOKE E \"keyAtDataByIdentity\" USING A RETURNING P\nIF P = A DISPLAY \"same\" END-IF";
+    assert_eq!(run(auto), "+0000000001\n+0000000002\n001\n000\nsame\n");
+    // "ofAssociations": another association with the key of one which it holds is not added, is
+    // included and removes that one, as dictinry.cbl looks for an association by "equal", which
+    // compares the keys (intrnsic.cbl, associtn.cbl) (cldict01, cldict0p, cldict0y);
+    // "associations" and "data" of one entry (cldict03, cldict0c); "deepCopy" copies of the
+    // associations (cldict0d, collectn.cbl); "removeAllAssociations" (cldict10);
+    // "ofAssociationsAuto" (cldict0s); "deepFinalizeWithDepth" (cldict0g).
+    let associations = "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING D\nMOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE C \"keyData\" USING K V RETURNING A\n\
+                        INVOKE D \"add\" USING A\nMOVE 5 TO V\nINVOKE C \"keyData\" USING K V RETURNING B\nINVOKE D \"add\" USING B\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+                        INVOKE D \"at\" USING K RETURNING V\nDISPLAY V\nINVOKE D \"includesAssociation\" USING B RETURNING R\nDISPLAY R\n\
+                        INVOKE D \"includes\" USING V RETURNING R\nDISPLAY R\nINVOKE D \"associations\" RETURNING O\nINVOKE O \"at\" USING I RETURNING P\nIF P = A DISPLAY \"held\" END-IF\n\
+                        INVOKE D \"data\" RETURNING O\nINVOKE O \"at\" USING I RETURNING V\nDISPLAY V\n\
+                        INVOKE D \"deepCopy\" RETURNING E\nINVOKE E \"associationAt\" USING K RETURNING P\nIF P NOT = A DISPLAY \"copied\" END-IF\n\
+                        INVOKE D \"copy\" RETURNING E\nINVOKE E \"associationAt\" USING K RETURNING P\nIF P = A DISPLAY \"shared\" END-IF\n\
+                        INVOKE Dictionary \"ofAssociationsAuto\" USING T S N RETURNING E\nINVOKE E \"add\" USING B\nINVOKE D \"removeAllAssociations\" USING E\n\
+                        INVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE E \"add\" USING A\nINVOKE E \"removeAssociation\" USING B\nINVOKE E \"size\" RETURNING L\nDISPLAY L\n\
+                        INVOKE E \"add\" USING A\nINVOKE E \"deepFinalizeWithDepth\" USING W RETURNING P\nIF P = NULL DISPLAY \"gone\" END-IF";
+    assert_eq!(run(associations), "+0000000001\n+0000000042\n001\n001\nheld\n+0000000042\ncopied\nshared\n001\n+0000000000\ngone\n");
+    // The SystemDictionary "Enables you to store objects associated with 32 character keys"
+    // (clsyst00): "at", "atPut", "atz", "atzPut", "removeKey" and "removeKeyz" (clsyst01, clsyst02,
+    // clsyst03, clsyst04, clsyst07, clsyst08), of which systemd.cbl fills a null-terminated key
+    // with spaces. A SymbolTable: "new" (clsymb04), "atPut" and "atOrNil" (clsymb02, clsymb01).
+    let names = "MOVE \"alpha\" TO Y\nINVOKE SystemDictionary \"atPut\" USING Y D\nINVOKE SystemDictionary \"at\" USING Y RETURNING P\nIF P = D DISPLAY \"at\" END-IF\n\
+                 MOVE \"alpha\" TO Z\nMOVE X\"00\" TO Z(6:1)\nINVOKE SystemDictionary \"atz\" USING Z RETURNING P\nIF P = D DISPLAY \"atz\" END-IF\n\
+                 MOVE \"beta\" TO Z\nMOVE X\"00\" TO Z(5:1)\nINVOKE SystemDictionary \"atzPut\" USING Z C\nMOVE \"beta\" TO Y\nINVOKE SystemDictionary \"at\" USING Y RETURNING P\n\
+                 IF P = C DISPLAY \"atzPut\" END-IF\nINVOKE SystemDictionary \"removeKey\" USING Y\nINVOKE SystemDictionary \"removeKey\" USING Y\n\
+                 INVOKE SystemDictionary \"at\" USING Y RETURNING P\nIF P = NULL DISPLAY \"removeKey\" END-IF\nMOVE \"alpha\" TO Z\nMOVE X\"00\" TO Z(6:1)\n\
+                 INVOKE SystemDictionary \"removeKeyz\" USING Z\nINVOKE SystemDictionary \"atz\" USING Z RETURNING P\nIF P = NULL DISPLAY \"removeKeyz\" END-IF\n\
+                 INVOKE SymbolTable \"new\" RETURNING E\nMOVE LOW-VALUES TO Y\nMOVE \"abc\" TO Y(1:3)\nINVOKE E \"atPut\" USING Y D\nMOVE \"abcdef\" TO Y\nMOVE X\"00\" TO Y(4:1)\n\
+                 INVOKE E \"atOrNil\" USING Y RETURNING P\nIF P = D DISPLAY \"symbol\" END-IF\nMOVE X\"00\" TO Y(3:1)\nINVOKE E \"atOrNil\" USING Y RETURNING P\n\
+                 IF P = NULL DISPLAY \"none\" END-IF\nINVOKE E \"size\" RETURNING L\nDISPLAY L";
+    assert_eq!(run(names), "at\natz\natzPut\nremoveKey\nremoveKeyz\nsymbol\nnone\n+0000000001\n");
+    // CobolComp5Association "maps pic x(4) comp-5 items to object references" (clcmpa00).
+    let comp5 = "MOVE 9 TO V\nINVOKE CobolComp5Association \"key\" USING V RETURNING A\nMOVE 0 TO V\nINVOKE A \"getkey\" RETURNING V\nDISPLAY V\n\
+                 INVOKE A \"getData\" RETURNING P\nIF P = NULL DISPLAY \"null\" END-IF\nINVOKE Dictionary \"ofAssociations\" USING CobolComp5Association N RETURNING E\n\
+                 INVOKE E \"add\" USING A\nMOVE 9 TO V\nINVOKE E \"associationAt\" USING V RETURNING P\nIF P = A DISPLAY \"found\" END-IF";
+    assert_eq!(run(comp5), "+0000000009\nnull\nfound\n");
+    // Association: "hash" of the key (classn0j, associtn.cbl, picx.cbl); "equalbyLengthValue",
+    // "lessThanbyLengthValue", "GreaterThanbyLengthValue" of the key (classn0a, classn0o,
+    // classn0i); "getValue" and "setValue" of the bytes of the key and the data (classn0h,
+    // classn0s, intrnsic.cbl); "displayKey" and "displayData" (classn08, classn07);
+    // "asCharacterArray" (classn01); "deepFinalizeWithDepth" (classn09).
+    let association = "MOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE C \"keyData\" USING K V RETURNING A\nINVOKE A \"hash\" RETURNING L\nDISPLAY L\nMOVE 3 TO W\n\
+                       INVOKE A \"equalbyLengthValue\" USING W K RETURNING R\nDISPLAY R\nMOVE \"abd\" TO K\nINVOKE A \"lessThanbyLengthValue\" USING W K RETURNING R\nDISPLAY R\n\
+                       INVOKE A \"GreaterThanbyLengthValue\" USING W K RETURNING R\nDISPLAY R\nINVOKE A \"getValue\" RETURNING G\nDISPLAY GK \" \" GV\n\
+                       MOVE \"xyz\" TO GK\nMOVE 5 TO GV\nINVOKE A \"setValue\" USING G\nINVOKE A \"getkey\" RETURNING K\nINVOKE A \"getData\" RETURNING V\nDISPLAY K \" \" V\n\
+                       INVOKE A \"displayKey\"\nDISPLAY \"|\"\nINVOKE Association \"key\" USING D RETURNING B\nINVOKE B \"displayData\"\nDISPLAY \"|\"\n\
+                       INVOKE Association \"newClass\" USING S S RETURNING E\nMOVE 12 TO L\nMOVE 5 TO V\nINVOKE E \"keyData\" USING L V RETURNING B\n\
+                       INVOKE B \"asCharacterArray\" RETURNING P\nINVOKE P \"display\"\nDISPLAY \"|\"\n\
+                       INVOKE Association \"keyData\" USING A D RETURNING B\nMOVE 1 TO W\nINVOKE B \"deepFinalizeWithDepth\" USING W RETURNING P\nIF P = NULL DISPLAY \"gone\" END-IF";
+    assert_eq!(run(association), "+0000223394\n001\n001\n000\nabc +0000000042\nxyz +0000000005\nxyz|\nnil|\n(12->5)|\ngone\n");
+    // What the pages and the source leave open, refused, and what raises an exception.
+    let refusals = [
+        ("MOVE 42 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "not supported: \"keyAtData\" of a Dictionary which holds V more than once, as which is the first occurrence depends on the order of its entries, which no page tells"),
+        ("MOVE 9 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "the Dictionary does not contain V for \"keyAtData\", so it raises an exception, which ends the run as no exception handler is registered"),
+        ("INVOKE D \"keyAtDataByIdentity\" USING V RETURNING K", "not supported: \"keyAtDataByIdentity\" of a Dictionary whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them"),
+        ("INVOKE D \"remove\" USING V", "Dictionary should not implement \"remove\", so it raises an exception, which ends the run as no exception handler is registered"),
+        ("INVOKE Dictionary \"ofReferences\" USING N RETURNING E", "Dictionary should not implement \"ofReferences\", so it raises an exception, which ends the run as no exception handler is registered"),
+        ("INVOKE IdentityDictionary \"withAll\" USING D RETURNING E", "IdentityDictionary should not implement \"withAll\", so it raises an exception, which ends the run as no exception handler is registered"),
+        ("INVOKE D \"data\" RETURNING E", "not supported: \"data\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
+        ("INVOKE D \"associations\" RETURNING E", "not supported: \"associations\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
+        ("INVOKE D \"do\" USING E", "not supported: \"do\" of a Dictionary, which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells"),
+        ("MOVE 0 TO W\nINVOKE D \"deepFinalizeWithDepth\" USING W RETURNING P", "not supported: \"deepFinalizeWithDepth\" of a depth of 0, as the page tells what depths 1 and 2 do (clcoll0m)"),
+        ("INVOKE D \"removeAllAssociations\" USING D", "not supported: \"removeAllAssociations\" of a dictionary with itself, as dictinry.cbl goes through the dictionary while it removes its associations, by an order of its entries which no page tells"),
+        ("INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"removeAllAssociations\" USING D", "the collections of \"removeAllAssociations\" are incompatible, so it raises an exception, which ends the run as no exception handler is registered"),
+        ("INVOKE Dictionary \"ofValues\" USING C N RETURNING E\nINVOKE E \"removeAllAssociations\" USING D", "not supported: \"removeAllAssociations\" of a dictionary \"ofValues\" with another one \"ofValues\", as whether they are compatible depends on whether they were made with the same class of Association, which is not kept"),
+        ("INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nMOVE \"abc\" TO K\nINVOKE C \"key\" USING K RETURNING A\nINVOKE E \"removeAssociation\" USING A", "the Dictionary does not hold an association of the key of A for \"removeAssociation\", so it raises an exception, which ends the run as no exception handler is registered"),
+        ("INVOKE SystemDictionary \"new\" RETURNING E", "the SystemDictionary should not implement \"new\", so it raises an exception, which ends the run as no exception handler is registered"),
+        ("MOVE \"MFCLtest\" TO Y\nINVOKE SystemDictionary \"at\" USING Y RETURNING P", "not supported: \"at\" of the SystemDictionary with a key which begins with \"MFCL\", as \"all class library keys are prefixed by the letters \"MFCL\"\" (clsyst00), and the class library keeps none of its own here"),
+        ("INVOKE SystemDictionary \"at\" USING K RETURNING P", "the method \"at\" of the SystemDictionary takes a key of 32 characters, but K has 3, so it would read what is after it"),
+        ("MOVE ALL \"a\" TO Z\nINVOKE SystemDictionary \"atz\" USING Z RETURNING P", "not supported: \"atz\" of the SystemDictionary with Z, which has no null in its first 33 characters, as a key \"can be a maximum of 32 bytes excluding the null character\" (clsyst03)"),
+        ("MOVE X\"00\" TO Z\nINVOKE SystemDictionary \"atz\" USING Z RETURNING P", "not supported: \"atz\" of the SystemDictionary with Z, whose key is empty, as systemd.cbl of Personal COBOL 1.1 then moves a reference modification of length zero, which is undefined"),
+        ("INVOKE SymbolTable \"new\" RETURNING E\nMOVE \"abc\" TO Y\nINVOKE E \"atPut\" USING Y D", "not supported: \"atPut\" of a SymbolTable with Y, whose key ends with a space, as the pages do not tell whether it is the same key as that without the spaces (clsymb01, clsymb02)"),
+        ("INVOKE SymbolTable \"new\" RETURNING E\nINVOKE E \"at\" USING Y RETURNING P", "not supported: the method \"at\" of a SymbolTable, as its pages tell only of \"atPut\" and \"atOrNil\" of its keys, null-terminated strings (clsymb01, clsymb02), and not what its other methods do with them"),
+        ("INVOKE SymbolTable \"ofValues\" USING C N RETURNING E", "not supported: the method \"ofValues\" of the class SymbolTable, as its pages tell only of \"new\" (clsymb04), and not what keys and data a SymbolTable which \"ofValues\" makes holds"),
+        ("MOVE \"abc\" TO K\nINVOKE C \"key\" USING K RETURNING A\nMOVE 2 TO W\nINVOKE A \"equalbyLengthValue\" USING W K RETURNING R", "not supported: \"equalbyLengthValue\" of an Association whose key has 3 bytes with the length 2, as associtn.cbl compares the size of the key, and the page tells of aLength"),
+        ("INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"asCharacterArray\" RETURNING P", "not supported: \"asCharacterArray\" of an Association of a key of cobolpicx and data of COBOLComp5, as associtn.cbl of Personal COBOL 1.1 describes the data as data of the template of the key, and the \"description\" of cobolpicx no page tells (clpicx0e)"),
+        ("INVOKE Association \"key\" USING D RETURNING A\nINVOKE A \"hash\" RETURNING L", "not supported: \"hash\" of an Association whose key is an object, which is the hash of the key: that of Base is \"based on object handles\" (clvalu00), and that of a CharacterArray no page tells"),
+        ("INVOKE Association \"key\" USING D RETURNING A\nINVOKE A \"getValue\" RETURNING G", "not supported: \"getValue\" of an Association whose key or data is an object, whose bytes are an object handle, which no page tells"),
+        ("INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"deepCopy\" RETURNING P", "not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the text of another method, and associtn.cbl of Personal COBOL 1.1 has no such method"),
+    ];
+    for (statements, expected) in refusals {
+        assert_eq!(run(statements), expected, "{statements}");
+    }
 }
 
 #[test]
