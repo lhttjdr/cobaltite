@@ -9,8 +9,8 @@ use crate::options::OptionsSoFar;
 use crate::syntax::*;
 use crate::*;
 
-pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, directives: &Arc<Directives>) {
-    let mut options = OptionsSoFar::new(rules, directives, tree);
+pub(crate) fn programs(tree: &Rc<Tree>, model: &mut Model, rules: &Arc<Rules>, directives: &Arc<Directives>, byte_order_mark: Option<bool>) {
+    let mut options = OptionsSoFar::new(rules, directives, byte_order_mark, tree);
     units(tree, None, &mut Vec::new(), model, &mut options);
     if let Some(last) = model.programs.iter_mut().rfind(|p| p.parent.is_none()) {
         last.refused.extend(options.refused());
@@ -40,6 +40,12 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
             let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned);
             p.refused.extend(options.refused());
             oracle_options(&c, &mut p.refused);
+            if parent.is_none() {
+                for t in crate::syntax::line_end_literals_past_margin(&c.tokens_after_preprocessing()) {
+                    let at = c.find(&t).unwrap_or_else(|| c.clone());
+                    p.refused.push((at, "not supported: a literal which goes on on the next line, with ALPHA-LIT-CONT\"CR\" and text after the right margin, as the page of ALPHA-LIT-CONT does not tell whether the literal then goes on to the end of the line".to_string()));
+                }
+            }
             model.programs.push(p);
             units(&c, Some(id), directives, model, options);
         } else {

@@ -36,7 +36,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea};
+use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -743,18 +743,20 @@ impl Dialect {
     }
 
     /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
-    /// (GUID-4B78F3D5), and NOEOF-1A, the default on UNIX (GUID-F58A04C3), as the directives from outside
-    /// the source change them. Other dialects read the characters as they are.
+    /// (GUID-4B78F3D5), NOEOF-1A, the default on UNIX (GUID-F58A04C3), and SOURCETABSTOP"8", the default of
+    /// the command line (HRCDRHCDIRCE), as the directives from outside the source change them. Other
+    /// dialects read the characters as they are.
     pub fn characters(&self) -> Characters {
         if self.name != "MF" {
             return Characters::default();
         }
-        let first = Characters { ends_at_1a: false, null_escapes: true };
+        let first = Characters { ends_at_1a: false, null_escapes: true, tabs: Tabs::Stops(8) };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
     }
 
     /// The same after this directive, when they were so before: `$SET` with EOF-1A or NULL-ESCAPE,
-    /// which can be anywhere, or with NO before them.
+    /// which can be anywhere, or with NO before them, and with SOURCETABSTOP, which the options allow
+    /// only on the first line.
     pub fn characters_after(&self, directive: &Rc<Tree>, before: Characters) -> Characters {
         if self.name != "MF" {
             return before;
@@ -772,6 +774,25 @@ impl Dialect {
             .with_parameters(self.name == "MF", &outside)
             .with_local_formats(self.has_local_formats())
             .with_local_format_directives(move |directive, before| self.local_formats_after(directive, before))
+            .with_line_end_literals(self.has_line_end_literals(), move |directive, before| self.line_end_literals_after(directive, before))
+    }
+
+    /// Whether ALPHA-LIT-CONT"CR" of Micro Focus holds before the source, by the directives from
+    /// outside it: a continued alphanumeric literal ends at the end of its line, not at the right
+    /// margin (GUID-134D0D5E of Visual COBOL 11.0); ALPHA-LIT-CONT"margin" is the default.
+    fn has_line_end_literals(&self) -> bool {
+        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| alpha_lit_cont(t, is)))
+    }
+
+    /// The same after this directive, when it held or did not before: `$SET` with ALPHA-LIT-CONT,
+    /// which can be anywhere.
+    pub fn line_end_literals_after(&self, directive: &Rc<Tree>, before: bool) -> bool {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        alpha_lit_cont(&text, before)
     }
 
     /// The program areas of a source, with MFCOMMENT and ACUCOMMENT as this dialect has them, and as `$SET`
@@ -781,6 +802,8 @@ impl Dialect {
             .with_comment_directives(move |directive, before| self.comments_by_sequence_numbers_after(directive, before))
             .with_pipe_comments(self.has_pipe_comments())
             .with_pipe_directives(move |directive, before| self.pipe_comments_after(directive, before))
+            // Tabs are padded before, see [`Dialect::characters`].
+            .with_tabs_in_one_column(self.name == "MF")
     }
 
     /// Whether a line with `*` in the first column is a comment line after this directive,
@@ -1616,6 +1639,13 @@ fn characters_by(text: &str, before: Characters) -> Characters {
             ("NOEOF1A", _) => c.ends_at_1a = false,
             ("NULLESCAPE", _) => c.null_escapes = true,
             ("NONULLESCAPE", _) => c.null_escapes = false,
+            // From 1 to 255; others are refused by the options.
+            ("SOURCETABSTOP", Some(SetPart::Text(n) | SetPart::Parenthesized(n))) => {
+                if let Some(n) = n.trim().parse().ok().filter(|n| (1..=255).contains(n)) {
+                    c.tabs = Tabs::Stops(n);
+                }
+            }
+            ("NOSOURCETABSTOP", _) => c.tabs = Tabs::OneColumn,
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
                 if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
                     c = characters_by(directives, c);
@@ -1644,6 +1674,29 @@ fn by_acu(directive: &str, text: &str, before: bool) -> bool {
                     is = by_acu(directive, directives, is);
                 }
             }
+            _ => {}
+        }
+    }
+    is
+}
+
+/// Whether ALPHA-LIT-CONT"CR" holds after directives with this text after `SET`, when it did or
+/// did not before. Other values than "margin" and "CR" change nothing here; the options refuse them.
+fn alpha_lit_cont(text: &str, before: bool) -> bool {
+    let parts = set_parts(text);
+    let mut is = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        if name.replace('-', "") != "ALPHALITCONT" {
+            continue;
+        }
+        match parts.get(i + 1) {
+            Some(SetPart::Text(v) | SetPart::Parenthesized(v)) if v == "CR" => is = true,
+            Some(SetPart::Text(v) | SetPart::Parenthesized(v)) if v == "MARGIN" => is = false,
             _ => {}
         }
     }

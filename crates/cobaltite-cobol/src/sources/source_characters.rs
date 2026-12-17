@@ -1,6 +1,7 @@
-//! What some characters of a source are, as the directives EOF-1A and NULL-ESCAPE of Micro Focus
-//! tell: a character x"1A" ends the source file (GUID-F58A04C3 of Visual COBOL 11.0), and a character
-//! x"00" is an escape character for other characters which cannot be printed (GUID-4B78F3D5).
+//! What some characters of a source are, as the directives EOF-1A, NULL-ESCAPE and SOURCETABSTOP of
+//! Micro Focus tell: a character x"1A" ends the source file (GUID-F58A04C3 of Visual COBOL 11.0), a
+//! character x"00" is an escape character for other characters which cannot be printed
+//! (GUID-4B78F3D5), and a tab is padded with spaces to its stop (HRCDRHCDIRCE).
 //!
 //! It reads the lines as they are split, before the directives: [`CompilerDirectives`](super::CompilerDirectives)
 //! changes what it does after each `$SET` through the [`Characters`] which both share.
@@ -11,7 +12,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::tokens;
 use cobaltite_core::sources::{Source, Unseen};
-use cobaltite_core::{Data, Replaced, Tag};
+use cobaltite_core::{Data, Replaced, Tag, TokenRef};
 
 /// What the directives tell of the characters of a source.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -20,6 +21,31 @@ pub struct Characters {
     pub ends_at_1a: bool,
     /// NULL-ESCAPE: a character x"00" stands for the one after it, which is taken as it is.
     pub null_escapes: bool,
+    /// SOURCETABSTOP: what a tab is.
+    pub tabs: Tabs,
+}
+
+/// What a tab of a source is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Tabs {
+    /// As the tab length and tab stops of the project tell.
+    #[default]
+    AsTheProject,
+    /// SOURCETABSTOP"n": padded with spaces to the next stop, every n columns from the first.
+    Stops(usize),
+    /// NO-SOURCETABSTOP: a tab as it is, x"09", in one column.
+    OneColumn,
+}
+
+impl Tabs {
+    /// What [`tokens::with_tab_stops`] takes, unless the project tells.
+    fn every(self) -> Option<Option<usize>> {
+        match self {
+            Tabs::AsTheProject => None,
+            Tabs::Stops(n) => Some(Some(n)),
+            Tabs::OneColumn => Some(None),
+        }
+    }
 }
 
 pub struct SourceCharacters {
@@ -68,8 +94,15 @@ impl SourceCharacters {
                 return Some(d);
             }
             let characters = self.characters.get();
+            let tabs = |t: TokenRef| match characters.tabs.every() {
+                Some(every) if t.text().contains('\t') => tokens::with_tab_stops(&t, every),
+                _ => t,
+            };
             if !characters.ends_at_1a && !characters.null_escapes {
-                return Some(d);
+                return Some(match characters.tabs {
+                    Tabs::AsTheProject => d,
+                    _ => Data::Token(tabs(t.clone())),
+                });
             }
             let text: Vec<char> = t.text().chars().collect();
             let (mut left_out, mut end) = (Vec::new(), None);
@@ -106,7 +139,7 @@ impl SourceCharacters {
                 i += 1;
             }
             let Some(end) = end else {
-                return Some(if left_out.is_empty() { d } else { Data::Token(tokens::without(t, &left_out)) });
+                return Some(Data::Token(tabs(if left_out.is_empty() { t.clone() } else { tokens::without(t, &left_out) })));
             };
             // The rest of the file is not there, but for the end of this line.
             self.ended = Some(file);
@@ -115,7 +148,7 @@ impl SourceCharacters {
                 continue;
             }
             let head = tokens::subtoken(t, 0, end);
-            return Some(Data::Token(if left_out.is_empty() { head } else { tokens::without(&head, &left_out) }));
+            return Some(Data::Token(tabs(if left_out.is_empty() { head } else { tokens::without(&head, &left_out) })));
         }
     }
 }

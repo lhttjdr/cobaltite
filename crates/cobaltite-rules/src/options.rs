@@ -23,9 +23,21 @@ pub enum Line {
     Other(String),
 }
 
+/// An encoding of SOURCE-ENCODING and RUNTIME-ENCODING of Micro Focus, by what it does to
+/// characters other than ASCII: the code pages ANSI and OEM of the system, and UTF.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Encoding {
+    Ansi,
+    Oem,
+    Utf,
+}
+
 /// Where a directive is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
+    /// From outside the source: the command line, the files of directives. As before all, but
+    /// for those which cannot be in `$SET`.
+    Outside,
     BeforeAll,
     BetweenPrograms,
     InProgram,
@@ -197,6 +209,21 @@ pub struct Settings {
     /// (GUID-BD48A3B0). The parser takes them out, see `Dialect::drop_ignored_exec` in
     /// cobaltite-grammars; here it only counts as a change.
     pub ignores_exec: bool,
+    /// SOURCE-ENCODING of Micro Focus: the encoding of the source, ANSI by default, which a byte
+    /// order mark makes UTF (GUID-8D8BB85B). The source is read as the project tells here.
+    pub source_encoding: Encoding,
+    /// RUNTIME-ENCODING of Micro Focus: how alphanumeric data is encoded (GUID-12D27CD2). Without
+    /// it as the source, but UTF-8 for any UTF.
+    pub runtime_encoding: Option<Encoding>,
+    /// Whether the encoding of the source is not known, as it is not known whether the file began
+    /// with a byte order mark.
+    pub source_unknown: bool,
+    /// SOURCETABSTOP of Micro Focus: `Some(Some(n))` with stops every n columns, `Some(None)`
+    /// with NO-SOURCETABSTOP, `None` without either, which is "8". A tab is padded with spaces to
+    /// its stop, also in a literal, but with NO-SOURCETABSTOP, where it stays x"09" (HRCDRHCDIRCE).
+    /// The parser does that, see `Dialect::characters` in cobaltite-grammars; this only tells
+    /// whether `$SET` with it changes something.
+    pub tab_stop: Option<Option<u32>>,
     /// REPORT-LINE of Micro Focus: how long a line of a report can be, 256 by default (HRCDRHCDIR5M).
     pub report_line: usize,
     /// RM of Micro Focus: `Some(false)` with RM, `Some(true)` with RM"ANSI", `None` with NORM, its default
@@ -409,6 +436,9 @@ enum Effect {
     RecordWords(bool),
     Trace(bool),
     IgnoreExec(bool),
+    SourceEncoding(Encoding),
+    RuntimeEncoding(Encoding),
+    TabStop(Option<u32>),
     ReportLine(usize),
     /// RM of Micro Focus, with RM"ANSI" `Some(true)`, or NORM, `None`, with the directives they set.
     Rm(Option<bool>),
@@ -548,6 +578,10 @@ impl Settings {
             record_words: false,
             traces: false,
             ignores_exec: false,
+            source_encoding: Encoding::Ansi,
+            runtime_encoding: None,
+            source_unknown: false,
+            tab_stop: None,
             report_line: 256,
             rm: None,
             sign_before_rm: None,
@@ -598,6 +632,25 @@ impl Settings {
 
     /// Whether options are for the program which follows them, and in place of those
     /// for the one before: so it is with IBM. Elsewhere they add to what was there.
+    /// Whether alphanumeric data is encoded otherwise than the source, by SOURCE-ENCODING and
+    /// RUNTIME-ENCODING of Micro Focus, so that characters other than ASCII are converted from
+    /// one code page to another, which is not known here; ASCII is the same in all of them.
+    /// Without RUNTIME-ENCODING the data is encoded as the source (GUID-12D27CD2).
+    pub fn converts_text(&self) -> bool {
+        Family::of(&self.rules) == Some(Family::MicroFocus) && self.runtime_encoding.is_some_and(|r| self.source_unknown || r != self.source_encoding)
+    }
+
+    /// Whether the file of the source began with a byte order mark, which makes it UTF whatever
+    /// SOURCE-ENCODING says (GUID-8D8BB85B); `None` if that is not known, and so the encoding,
+    /// unless it is UTF anyway.
+    pub fn with_byte_order_mark(&mut self, mark: Option<bool>) {
+        match mark {
+            Some(true) => self.source_encoding = Encoding::Utf,
+            None => self.source_unknown = self.source_encoding != Encoding::Utf,
+            Some(false) => {}
+        }
+    }
+
     pub fn start_anew(&self) -> bool {
         Family::of(&self.rules) == Some(Family::Ibm)
     }
@@ -798,6 +851,12 @@ impl Settings {
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
             Effect::IgnoreExec(ignores) => self.ignores_exec = ignores,
+            Effect::SourceEncoding(_) if place != Place::Outside => {
+                return Err(refused(&format!("the option {}", s.text), "in the source, as it can only be given outside it (GUID-8D8BB85B)"));
+            }
+            Effect::SourceEncoding(encoding) => self.source_encoding = encoding,
+            Effect::RuntimeEncoding(encoding) => self.runtime_encoding = Some(encoding),
+            Effect::TabStop(stop) => self.tab_stop = Some(stop),
             Effect::ReportLine(length) => self.report_line = length,
             Effect::SequentialLines(are_lines) => (self.sequential_lines, self.sequential_advancing) = (are_lines, false),
             Effect::SequentialAdvancing => (self.sequential_lines, self.sequential_advancing) = (false, true),
@@ -875,7 +934,7 @@ impl Settings {
             Family::MicroFocus => !ANYWHERE.contains(&s.name.replace('-', "").as_str()),
             _ => false,
         };
-        let is_late = place == Place::InProgram || is_for_all && place != Place::BeforeAll;
+        let is_late = place == Place::InProgram || is_for_all && !matches!(place, Place::Outside | Place::BeforeAll);
         if is_late && !is_for_clauses_after(family, s) && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };
@@ -961,7 +1020,7 @@ fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
     if !matches!(s.argument(), Some("WINDOW1" | "PREXML")) {
         return vec![refused(&what, "as only the preprocessors \"window1\" and PREXML are known")];
     }
-    if place != Place::BeforeAll {
+    if !matches!(place, Place::Outside | Place::BeforeAll) {
         return vec![refused(&what, "which is only allowed before the program (HRCDRHCDIR56)")];
     }
     if s.argument() == Some("PREXML") {
@@ -1356,7 +1415,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT"];
 
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
@@ -1735,6 +1794,17 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("TRACE", _) if is_plain => Effect::Trace(true),
         ("NOTRACE", _) if is_plain => Effect::Trace(false),
         ("IGNOREEXEC", _) if is_plain => Effect::IgnoreExec(true),
+        // GUID-8D8BB85B: UTF16 stands for UTF-16, native and portable, and makes the data UTF-8.
+        ("SOURCEENCODING", Some("ANSI")) => Effect::SourceEncoding(Encoding::Ansi),
+        ("SOURCEENCODING", Some("OEM")) => Effect::SourceEncoding(Encoding::Oem),
+        ("SOURCEENCODING", Some("UTF8" | "UTF16")) => Effect::SourceEncoding(Encoding::Utf),
+        // GUID-12D27CD2: no UTF-16, as it is for alphanumeric data.
+        ("RUNTIMEENCODING", Some("ANSI")) => Effect::RuntimeEncoding(Encoding::Ansi),
+        ("RUNTIMEENCODING", Some("OEM")) => Effect::RuntimeEncoding(Encoding::Oem),
+        ("RUNTIMEENCODING", Some("UTF8")) => Effect::RuntimeEncoding(Encoding::Utf),
+        // A number from 1 to 255 (HRCDRHCDIRCE).
+        ("SOURCETABSTOP", Some(n)) if n.parse::<u32>().is_ok_and(|n| (1..=255).contains(&n)) => Effect::TabStop(n.parse().ok()),
+        ("NOSOURCETABSTOP", _) if is_plain => Effect::TabStop(None),
         ("NOIGNOREEXEC", _) if is_plain => Effect::IgnoreExec(false),
         ("REPORTLINE", Some(length)) if length.parse::<usize>().is_ok_and(|n| n > 0) => Effect::ReportLine(length.parse().unwrap_or(256)),
         // The reserved words of these compilers, which the grammar has (WordDirectives in cobaltite-grammars);
@@ -2210,6 +2280,12 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("PANVALETINCLUDESINCOMMENTS" | "NOPANVALETINCLUDESINCOMMENTS", _) if is_plain => Effect::None,
         // Only warnings, COBCH1663 and COBCH1664 (GUID-09B6A8E7).
         ("SHOWPERFORMOVERLAP" | "NOSHOWPERFORMOVERLAP", _) if is_plain => Effect::None,
+        // The source is read so, see `Dialect::line_end_literals_after` in cobaltite-grammars
+        // (GUID-134D0D5E); the semantics refuse what its page does not tell.
+        ("ALPHALITCONT", Some("MARGIN" | "CR")) => Effect::None,
+        // How b"" literals are taken, as numbers or as booleans (GUID-9B910ADC), matters
+        // not, as they are refused for Micro Focus in any case.
+        ("BINLIT", Some("NUMERIC" | "BOOLEAN")) => Effect::None,
         // XOPEN reserves the words of X/Open, which the grammars do (`WordDirectives` in cobaltite-grammars),
         // sets RTNCODE-SIZE"4" at once, and at level 4 DBCS"3", which counts only for DBCS items, refused for
         // Micro Focus in any case; without a level it is XOPEN"4" (HRCDRHCDIR7E).
@@ -2695,6 +2771,24 @@ mod tests {
         assert!(with(Dialect::MicroFocus, Line::Set("IGNOREEXEC".into())).ignores_exec);
         assert!(refusals(Dialect::MicroFocus, Line::Set("IGNOREEXEC".into()), Place::InProgram)[0].contains("which is not before the first program"));
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("NOIGNOREEXEC".into()), Place::InProgram), [""; 0]);
+        // ALPHA-LIT-CONT, which the parser and the semantics do, and BINLIT, anywhere.
+        for line in ["ALPHA-LIT-CONT\"CR\"", "ALPHA-LIT-CONT\"margin\"", "BINLIT\"BOOLEAN\"", "BINLIT(NUMERIC)"] {
+            assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::InProgram), [""; 0], "{line}");
+        }
+        assert!(!refusals(Dialect::MicroFocus, Line::Set("ALPHA-LIT-CONT\"LF\"".into()), Place::BeforeAll).is_empty());
+        // RUNTIME-ENCODING has no UTF16 (GUID-12D27CD2), and is before the program; SOURCE-ENCODING is
+        // only from outside the source (GUID-8D8BB85B).
+        assert!(!refusals(Dialect::MicroFocus, Line::Set("RUNTIME-ENCODING\"UTF16\"".into()), Place::BeforeAll).is_empty());
+        assert!(refusals(Dialect::MicroFocus, Line::Set("RUNTIME-ENCODING\"UTF8\"".into()), Place::InProgram)[0].contains("which is not before the first program"));
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set("SOURCE-ENCODING\"UTF16\"".into()), Place::Outside), [""; 0]);
+        assert!(refusals(Dialect::MicroFocus, Line::Set("SOURCE-ENCODING\"UTF8\"".into()), Place::BeforeAll)[0].contains("can only be given outside it"));
+        // SOURCETABSTOP from 1 to 255, on the first line (HRCDRHCDIRCE).
+        assert_eq!(with(Dialect::MicroFocus, Line::Set("NO-SOURCETABSTOP".into())).tab_stop, Some(None));
+        assert_eq!(with(Dialect::MicroFocus, Line::Set("SOURCETABSTOP\"255\"".into())).tab_stop, Some(Some(255)));
+        for line in ["SOURCETABSTOP\"0\"", "SOURCETABSTOP\"256\""] {
+            assert!(!refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll).is_empty(), "{line}");
+        }
+        assert!(refusals(Dialect::MicroFocus, Line::Set("SOURCETABSTOP\"4\"".into()), Place::InProgram)[0].contains("which is not before the first program"));
     }
 
     /// FLAGCD up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2): with FLAG,

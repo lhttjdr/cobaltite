@@ -2106,6 +2106,90 @@ fn display_at() {
     assert!(e.iter().any(|e| e.contains("as its value has to be two colours from 0 to 15")), "{e:?}");
 }
 
+/// ALPHA-LIT-CONT (GUID-134D0D5E): with "margin", the default, a literal which goes on on the next
+/// line has the spaces through column 72; with "CR" it ends at the end of the line. `$SET` with it
+/// can be anywhere; with "CR" text after the right margin is refused, as the page does not tell
+/// what it does.
+#[test]
+fn literals_continued_to_the_end_of_the_line() {
+    let source = |set: &str, after: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        format!(
+            "{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n\
+             \x20          DISPLAY \"[AB{after}\n      -    \"CD]\"\n           STOP RUN.\n"
+        )
+    };
+    let config = || ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let run = |set: &str, after: &str| shown(lowered_with(&source(set, after), config(), None));
+    let padded = format!("[AB{}CD]\n", " ".repeat(49));
+    assert_eq!(run("", ""), padded);
+    assert_eq!(run("ALPHA-LIT-CONT\"margin\"", ""), padded);
+    assert_eq!(run("ALPHA-LIT-CONT\"CR\"", ""), "[ABCD]\n");
+    // The spaces which are on the line stay.
+    assert_eq!(run("ALPHA-LIT-CONT\"CR\"", "  "), "[AB  CD]\n");
+    assert_eq!(run("ALPHA-LIT-CONT\"CR\" ALPHA-LIT-CONT\"margin\"", ""), padded);
+    let long = format!("{}X", " ".repeat(52));
+    assert_eq!(run("", &long), padded);
+    let errors = lowered_with(&source("ALPHA-LIT-CONT\"CR\"", &long), config(), None).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("with ALPHA-LIT-CONT\"CR\" and text after the right margin")), "{errors:?}");
+}
+
+/// BINLIT (GUID-9B910ADC) tells whether b"" literals are numbers or booleans; they are refused
+/// here with either, so the directive has no effect.
+#[test]
+fn binary_literals_with_binlit() {
+    for set in ["", "BINLIT\"NUMERIC\"", "BINLIT\"BOOLEAN\""] {
+        let errors = lowered_as(&fixed(set, "01 N PIC 9(3).", "    MOVE B\"101\" TO N."), SourceFormat::FIXED, None).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported: B\"101\"")), "{set}: {errors:?}");
+    }
+}
+
+/// SOURCE-ENCODING (GUID-8D8BB85B) and RUNTIME-ENCODING (GUID-12D27CD2): alphanumeric data is
+/// encoded as the source, ANSI by default or UTF with a byte order mark, unless RUNTIME-ENCODING
+/// tells another encoding. Then characters other than ASCII would be converted between code pages
+/// of the system, which are not known here, so that they are refused; ASCII is the same in all.
+/// SOURCE-ENCODING cannot be in `$SET`.
+#[test]
+fn source_and_runtime_encodings() {
+    let run_with = |mark: Option<bool>, outside: &[&str], source: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}", results.errors);
+        let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
+        let directives = std::sync::Arc::new(cobaltite_semantics::Directives::gather(&std::env::temp_dir(), None, &lines).unwrap());
+        let options = Options { directives, byte_order_mark: mark, ..Options::of(Dialect::MicroFocus) };
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
+        let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
+        match programs {
+            Ok(_) => shown(programs),
+            Err(e) => e.join("\n"),
+        }
+    };
+    let run = |outside: &[&str], source: &str| run_with(Some(false), outside, source);
+    let program = |set: &str, text: &str| {
+        format!("{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY \"{text}\"\nSTOP RUN.\n")
+    };
+    let refused = "characters other than ASCII in alphanumeric literals when RUNTIME-ENCODING is not the encoding of the source";
+    // As the source, ANSI without a byte order mark: the bytes as they are.
+    assert_eq!(run(&[], &program("", "é")), "é\n");
+    assert_eq!(run(&[], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")), "é\n");
+    assert!(run(&[], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")).contains(refused));
+    assert!(run(&[], &program("$SET RUNTIME-ENCODING\"OEM\"\n", "é")).contains(refused));
+    assert_eq!(run(&[], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "e")), "e\n");
+    // A byte order mark makes the source UTF; the reader takes it away, so the options tell it.
+    assert_eq!(run_with(Some(true), &[], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")), "é\n");
+    assert!(run_with(Some(true), &[], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")).contains(refused));
+    // Where it is not known, the encoding of the source is not, unless it is UTF anyway.
+    assert!(run_with(None, &[], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")).contains(refused));
+    assert_eq!(run_with(None, &[], &program("", "é")), "é\n");
+    assert_eq!(run_with(None, &["SOURCE-ENCODING\"UTF8\""], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")), "é\n");
+    // SOURCE-ENCODING from outside the source.
+    assert_eq!(run(&["SOURCE-ENCODING\"UTF8\""], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")), "é\n");
+    assert_eq!(run(&["SOURCE-ENCODING\"OEM\" RUNTIME-ENCODING\"OEM\""], &program("", "é")), "é\n");
+    assert!(run(&["SOURCE-ENCODING\"UTF16\""], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")).contains(refused));
+    assert!(run(&[], &program("$SET SOURCE-ENCODING\"UTF8\"\n", "e")).contains("as it can only be given outside it"));
+}
+
 /// DEFAULTBYTE (HRCDRHCDIR2L): each byte of the WORKING-STORAGE SECTION without a VALUE has this byte, as it is.
 #[test]
 fn default_byte() {
@@ -2224,6 +2308,31 @@ fn declare_directive() {
     let errors = lowered_as(&with("DECLARE\"1\""), SourceFormat::FIXED, None).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: DECLARE\"1\" in a program with parameterized sections")), "{errors:?}");
     assert_eq!(shown(lowered_as(&with("DECLARE\"2\""), SourceFormat::FIXED, None)), "+0000000001\n");
+}
+
+/// SOURCETABSTOP (HRCDRHCDIRCE): a tab goes to the next stop, every 8 columns by default (that of
+/// the command line), which decides the areas in fixed format, and it is padded with spaces, also
+/// in a literal. NO-SOURCETABSTOP keeps it, x"09", which the page has it for.
+#[test]
+fn tab_stops() {
+    let config = || ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let source = |set: &str, line: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n{line}\n           STOP RUN.\n")
+    };
+    // Five spaces and a tab: with stops every 2 columns the star is in column 7, a comment line.
+    let star = "     \t* NOT A STATEMENT\n           DISPLAY \"A\"";
+    assert_eq!(shown(lowered_with(&source("SOURCETABSTOP\"2\"", star), config(), None)), "A\n");
+    let parser = CobolParser::new(config()).unwrap();
+    assert!(!parser.parse_string(&source("", star)).valid);
+    assert!(!parser.parse_string(&source("SOURCETABSTOP\"8\"", star)).valid);
+    // In a literal: the tab is in column 22, the next stop of 8 is 24, of 2 it is 22.
+    let literal = "           DISPLAY \"A\tB\"";
+    assert_eq!(shown(lowered_with(&source("", literal), config(), None)), "A   B\n");
+    assert_eq!(shown(lowered_with(&source("SOURCETABSTOP\"2\"", literal), config(), None)), "A B\n");
+    assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", literal), config(), None)), "A\tB\n");
+    // With NO-SOURCETABSTOP a tab is one column: the star after five spaces and a tab is in column 7.
+    assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", star), config(), None)), "A\n");
 }
 
 /// SEQUENTIAL"ADVANCING" (HRCDRHCDIR5X): a sequential file is a line advancing file (LINE ADVANCING FILE in

@@ -94,7 +94,7 @@ NetCOBOL について分かっていること：
 | 16 | Visual COBOL R3、Enterprise Developer 2.0 | 24 | 11.0 |
 | 17 | Visual COBOL と Enterprise Developer 2.2 Update 1 | | |
 
-23 と 24 に対するバージョンはありません：10.0 と 11.0 の日本語マニュアルはこれらのレベルを挙げていますが、表の中にそれらを持つ語はありません。これらの表（HRLHLHARES01U005、HRLHLHARES04）は、8.0 のファイルの先頭にあるバイトオーダーマークを除けば、8.0 のものと同じです。したがってこれらのレベルは 22 と同じ語を予約します：語は増えておらず、9.0 から 11.0 のリリースノートも新しい予約語を挙げていません。古いマニュアル（Object COBOL 4.1、Net Express 3.0 から 4.0、Server Express 1.0、2.0、5.0）はこれらのレベルより前のものです。
+23 と 24 に対するバージョンはありません：10.0 と 11.0 の日本語マニュアルはこれらのレベルを挙げていますが、表の中にそれらを持つ語はありません。これらの表（HRLHLHARES01U005、HRLHLHARES04）は、8.0 のファイルの先頭にあるバイトオーダーマークを除けば、8.0 のものと同じです。したがってこれらのレベルは 22 と同じ語を予約します：語は増えておらず、9.0 から 11.0 のリリースノートも新しい予約語を挙げていません。古いマニュアル（Object COBOL 4.1、Net Express 3.0 から 4.0、Server Express 1.0、2.0、5.0）はこれらのレベルより前のものです。そのため `$SET LANGLEVEL"23"` と `"24"`（`MF`、`MFLEVEL` も同じ）は 22 の予約語になります。
 
 Visual COBOL 12.0（2026 年 10 月）には独自のレベルがありません。その "Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0"（docs-be.rocketsoftware.com、`visualcobol_rn12_120_pdf`）は、マニュアルと同じく `LANGLEVEL"23"` を 10.0 に、`"24"` を 11.0 に置いています。`MFLEVEL` から `LANGLEVEL` への改名と、`ARITHMETIC`、`COPYSEARCH`、`DIALECT`、`FLAG`、`FP-ROUNDING`、`PERFORM-TYPE`、`SIGN` の値 `"MF"` から `"ROCKET"` への改名も、12.0 ではなく 11.0 のものとしています。12.0 の予約語は挙げられていません。"What's New in Visual COBOL 12.0"（22、23、25 ページ）と "Significant Changes in Release 12.0"（105 ページ）によれば、12.0 がプログラムについて変えたのは次のとおりです：
 

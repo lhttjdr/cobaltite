@@ -149,6 +149,16 @@ pub fn read_source_file(path: impl AsRef<std::path::Path>) -> std::io::Result<St
     Ok(decode_bytes(&text[..end_of_text(text)]))
 }
 
+/// Whether a file begins with the byte order mark of UTF-8, which [`read_source_file`] takes away.
+/// `None` if it cannot be read.
+pub fn has_byte_order_mark(path: impl AsRef<std::path::Path>) -> Option<bool> {
+    use std::io::Read;
+    let mut start = [0u8; 3];
+    let mut file = std::fs::File::open(path).ok()?;
+    let n = file.read(&mut start).ok()?;
+    Some(start[..n] == *b"\xEF\xBB\xBF")
+}
+
 /// Some editors put the Ctrl-Z on lines of their own.
 fn end_of_text(text: &[u8]) -> usize {
     let blank = text.iter().rposition(|b| !matches!(b, 0x1A | b'\r' | b'\n')).map_or(0, |i| i + 1);
