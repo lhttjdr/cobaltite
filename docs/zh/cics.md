@@ -80,7 +80,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | --- | --- |
 | EIB、`DFHCOMMAREA`、`DFHRESP`、`DFHVALUE` | ✔ 不含用于 APPC 的字段，例如 `EIBSIG` |
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
-| `ABEND`、`HANDLE ABEND` | ✔ 不支持 `PROGRAM` |
+| `ABEND`、`HANDLE ABEND` | ✔ |
 | `LINK`、`XCTL`、`RETURN` | ✔ 支持 `COMMAREA` 或 `CHANNEL`（不能同时使用），不支持到其他系统 |
 | `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件，以及使用 `RRN` 的相对记录文件；不支持按输入顺序的文件、`RBA`、`XRBA` 或 `TOKEN`。`DATASET` 即 `FILE`：“supported by the translator as a synonym for FILE”（系统编程参考的 SET FILE） |
 | 用于 `TS` 和 `TD` 的 `READQ`、`WRITEQ`、`DELETEQ` | ✔ 也支持 `READQ` 的 `SET` |
@@ -103,6 +103,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - 每个 `LINK` 和 `XCTL` 得到一个带新存储的程序。`CALL` 启动的程序保持其存储，与没有 CICS 时相同。如果它也有 `EXEC CICS`，则调用它时必须先传 `DFHEIBLK` 和 `DFHCOMMAREA`，因为翻译器需要这样。
 - 程序所处理的条件不适用于它所调用的程序，与 `CBLPSHPOP(ON)` 相同。如果被包含的程序有一个只由其外层程序处理的条件，则被拒绝（报错）。
 - 未被处理的条件以其异常终止码结束任务，例如 `NOTFND` 对应 `AEIM`。这种情况和 `ABEND` 都转到该程序的 `HANDLE ABEND LABEL`，或用 `LINK` 启动它的那些程序的 `HANDLE ABEND LABEL`。COBOL 本身的错误，例如不是数字的数字项，与没有 CICS 时一样结束程序，不会转到那里。
+- `HANDLE ABEND PROGRAM` 在发出它的程序所在的层级上运行该程序（它必须在源代码中），使用该层级的 COMMAREA 和通道，依据 CICS 的“How it works: Abend exit code”（dfht2c00140）和“Creating a program-level abend program or routine”（dfhp3mh）。出口在该程序运行前就被停用，所以其中的异常终止转到上面层级的出口。它的 `RETURN` 回到上一层级 `LINK` 之后；在最高层级则正常结束任务。
 - `DELAY` 不等待：所描述的时间继续流逝。带 `TIME` 或 `UNTIL` 时，时间推进到那个时刻，依据编程指南的“Expiration times”（dfhp3mq）：该时刻在当前时间之前的那个午夜之后；但若它在当前时间之前六小时以内（即使在那个午夜之前），则已到期，`DELAY` 引发 `EXPIRED`，程序不处理时忽略；更早的时刻是第二天的。恰好在当前时间之前六小时的时刻会被拒绝，因为该页只说“within the previous six hours”。
 - 如果 `transactions` 指明了事务的程序，且该程序在源程序之中，`START` 启动的任务在当前任务结束后执行；否则与 `RETURN TRANSID` 一样只是写出。同一时刻只有一个任务。下一个任务是按 `INTERVAL`、`AFTER`、`TIME` 或 `AT` 最早到期的那个，同时到期的则是最先启动的那个。API 参考把这类任务何时、按什么顺序执行留给了 CICS：这个顺序是 Cobaltite 自己的选择。所描述的时间会推进到该任务到期之时。`TIME` 和 `AT` 与 `DELAY` 的处理相同：已到期的时刻使任务立即启动。
 - 每个任务有自己的 EIB，其 `EIBTRNID` 和 `EIBTRMID` 来自 `START`；`EIBTASKN`、`EIBAID` 和 `EIBCPOSN` 未知。它的 `RETRIEVE` 得到一次 `START` 给出的内容，之后是 `ENDDATA`；`ASSIGN STARTCODE` 给出 `S`，有 `FROM` 时给出 `SD`。它得到 `START` 时通道的一份副本，此时 `RETRIEVE` 和 `ASSIGN STARTCODE` 会被拒绝。有 `TERMID` 时它的 `RECEIVE` 得到下一个 `input`；没有时 `SEND` 和 `RECEIVE` 会被拒绝。`SYNCPOINT ROLLBACK` 会取消在它之前由 `START PROTECT` 启动的任务。任务的结束是一个同步点。未被处理的异常终止会结束整个运行，尚未执行的任务也随之不再执行。
@@ -134,7 +135,7 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 - Enterprise Developer 只做检查的选项，即 `GETMAIN` 的 `BELOW`、`USERDATAKEY` 和 `CICSDATAKEY`，`READ`、`READNEXT` 和 `READPREV` 的 `UNCOMMITTED`、`CONSISTENT` 和 `REPEATABLE`，以及 `WRITE` 和 `WRITEQ TS` 的 `NOSUSPEND`，在这里也不起作用：一次只有一个任务，存储也不按键或 16 MB 线划分。
 - 在 Enterprise Developer 中 `ASSIGN ABDUMP` 和 `ABPROGRAM` 给出 `x"00"`，`USERNAME` 给出空格。这里它们与 `ASSIGN` 的其他选项一样来自描述中的 `assign`；这类程序的描述应当写上这些值。
 - 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。Cobaltite 按 CICS 的 API 参考处理它们。
-- Enterprise Developer 支持许多在这里被拒绝的选项，例如 `SYSID`、`RBA`、`XRBA`、`TOKEN`、`HANDLE ABEND` 的 `PROGRAM`、`SEND MAP` 的 `ACCUM` 和 `PAGING`、容器的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项；还有 `SPOOLOPEN`、`WEB`、`DOCUMENT`、资源的 `INQUIRE` 和 `SET` 等命令。页面说受支持的命令约有 220 个，这里执行其中的 51 种形式。见 [todo.md](../todo.md)。
+- Enterprise Developer 支持许多在这里被拒绝的选项，例如 `SYSID`、`RBA`、`XRBA`、`TOKEN`、`SEND MAP` 的 `ACCUM` 和 `PAGING`、容器的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项；还有 `SPOOLOPEN`、`WEB`、`DOCUMENT`、资源的 `INQUIRE` 和 `SET` 等命令。页面说受支持的命令约有 220 个，这里执行其中的 51 种形式。见 [todo.md](../todo.md)。
 - 语法把 `FEPI`、`GDS` 和 `TRACE` 作为命令接受，因为 Enterprise Developer 的页面有它们；运行时它们会被拒绝。
 
 为找到解释这些标签的页面所做的搜索：docs.rocketsoftware.com 和 microfocus.com 上的 Enterprise Developer 帮助（microfocus.com 的英文页面现在跳转到找不到的页面），amc.rocketsoftware.co.jp 上 Enterprise Developer 3.0、5.0、8.0、10.0 和 11.0 的页面（3.0 没有标签；8.0 英文版用 “Full” 和 “Recognized”），以及网络搜索 `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`、`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`、`"The READ function is supported" CICS Micro Focus` 和 `docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`。其中第二个找到了 COBEC 消息。没有与 Enterprise Developer 做任何比较。

@@ -86,7 +86,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | --- | --- |
 | The EIB, `DFHCOMMAREA`, `DFHRESP`, `DFHVALUE` | ✔ without the fields which are for APPC, such as `EIBSIG` |
 | `RESP`, `RESP2`, `NOHANDLE`, `HANDLE CONDITION`, `IGNORE CONDITION`, `HANDLE AID`, `PUSH HANDLE`, `POP HANDLE` | ✔ |
-| `ABEND`, `HANDLE ABEND` | ✔ not with `PROGRAM` |
+| `ABEND`, `HANDLE ABEND` | ✔ |
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
 | `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, and with `RRN` for relative records; not entry-sequenced files, `RBA`, `XRBA` or `TOKEN`. `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
@@ -114,6 +114,10 @@ refuses `EXEC CICS`.
 - A condition which is not handled ends the task with its abend, such as `AEIM` for `NOTFND`. This and `ABEND` go to
   `HANDLE ABEND LABEL` of the program, or of those which started it with `LINK`. Errors of COBOL itself, such as a number which
   is not one, end the program as without CICS and do not go there.
+- `HANDLE ABEND PROGRAM` runs the program, which has to be among the sources, at the level of the program which issued
+  it, with its COMMAREA and channel, as "How it works: Abend exit code" (dfht2c00140) and "Creating a program-level abend
+  program or routine" (dfhp3mh) of CICS have it. The exit is deactivated before the program runs, so an abend in it goes to
+  an exit of a level above. Its `RETURN` goes to the level above, after the `LINK`; at the top level it ends the task normally.
 - `DELAY` does not wait: the described time goes on. With `TIME` or `UNTIL` it goes on to that time, as "Expiration
   times" of the programming guide (dfhp3mq) has it: the time is one after the midnight before now, but one within
   the six hours before now, even before that midnight, has expired, and `DELAY` raises `EXPIRED`, which is ignored
@@ -202,7 +206,7 @@ What this means for the commands of Cobaltite:
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, such as `SYSID`, `RBA`, `XRBA`,
-  `TOKEN`, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
+  `TOKEN`, `ACCUM` and `PAGING` of `SEND MAP`, the
   conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
   commands such as `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
   which the pages say are supported, 51 forms are executed here. [todo.md](todo.md) has this.

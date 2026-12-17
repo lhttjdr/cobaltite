@@ -123,7 +123,7 @@ const COMMANDS: &[Form] = &[
         ("USERDATAKEY", Bare), ("CICSDATAKEY", Bare), ("EXECUTABLE", Bare),
     ], ["SET"]),
     form!(["HANDLE", "ABEND"], HandleAbend, [0x0e, 0x0e], [
-        ("ABEND", Bare), ("LABEL", OptLabel), ("CANCEL", Bare), ("RESET", Bare),
+        ("ABEND", Bare), ("LABEL", OptLabel), ("PROGRAM", Named(8)), ("CANCEL", Bare), ("RESET", Bare),
     ], []),
     // The names of keys and conditions are looked for elsewhere.
     form!(["HANDLE", "AID"], HandleAid, [0x02, 0x06], [("AID", Bare)], []),
@@ -246,7 +246,7 @@ const EITHER: &[&[&str]] = &[
     &["UNCOMMITTED", "CONSISTENT", "REPEATABLE"],
     &["DEFAULT", "ALTERNATE"],
     &["L40", "L64", "L80", "HONEOM"],
-    &["LABEL", "CANCEL", "RESET"],
+    &["LABEL", "PROGRAM", "CANCEL", "RESET"],
     &["USERDATAKEY", "CICSDATAKEY"],
     &["DATA", "DATAPOINTER"],
     &["LENGTH", "BELOW"],

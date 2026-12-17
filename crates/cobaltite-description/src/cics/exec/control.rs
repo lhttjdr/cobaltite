@@ -21,12 +21,20 @@ pub enum Handle {
     Ignore,
 }
 
+/// Where an abend goes: a label of the program, or a program, which runs at the link level of
+/// the one which said HANDLE ABEND PROGRAM.
+#[derive(Clone, PartialEq)]
+pub enum Exit {
+    Label(Label),
+    Program(String),
+}
+
 #[derive(Default)]
 pub struct Handling {
     pub conditions: BTreeMap<String, Handle>,
     pub keys: BTreeMap<String, Option<Label>>,
     /// Where an abend goes to, and whether it still does.
-    pub exit: Option<(Label, bool)>,
+    pub exit: Option<(Exit, bool)>,
 }
 
 /// What a program says, which so many programs called.
@@ -63,6 +71,7 @@ pub trait Control: Executes {
     }
 
     fn handle(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        let program = if c.command == CicsCommand::HandleAbend { self.name_in(c, "PROGRAM")? } else { None };
         let all = self.handling();
         let label = |v: &Value<Self::Parts>| if let Value::Label(b) = v { Some(*b) } else { None };
         match c.command {
@@ -81,9 +90,10 @@ pub trait Control: Executes {
             }
             CicsCommand::HandleAbend => {
                 all.now.exit = match option(c, "LABEL").map(label) {
-                    Some(Some(to)) => Some((to, true)),
+                    _ if program.is_some() => program.map(|p| (Exit::Program(p.to_uppercase()), true)),
+                    Some(Some(to)) => Some((Exit::Label(to), true)),
                     Some(None) => return wrong("not supported: HANDLE ABEND LABEL without a label"),
-                    None if has(c, "RESET") => all.now.exit.map(|(to, _)| (to, true)),
+                    None if has(c, "RESET") => all.now.exit.take().map(|(to, _)| (to, true)),
                     None => None,
                 };
             }
@@ -142,7 +152,7 @@ pub trait Control: Executes {
 
     /// Where an abend goes: the label of HANDLE ABEND of the current program, or of those which
     /// started it by LINK, with how many programs called that one. Without one the task ends.
-    fn exit_for(&mut self, code: &str, cancels: bool, why: &str) -> Result<(usize, Label), Problem> {
+    fn exit_for(&mut self, code: &str, cancels: bool, why: &str) -> Result<(usize, Exit), Problem> {
         if !cancels {
             let mut depth = self.depth();
             if self.is_handled_outside(|h| h.exit.is_some()) {
@@ -153,7 +163,7 @@ pub trait Control: Executes {
             loop {
                 let found = self.state_mut().handles.iter_mut().find(|h| h.depth == depth).and_then(|h| h.now.exit.as_mut()).filter(|e| e.1);
                 if let Some(exit) = found {
-                    let to = exit.0;
+                    let to = exit.0.clone();
                     // So that another one does not come here again.
                     exit.1 = false;
                     self.state_mut().abend = code.to_string();

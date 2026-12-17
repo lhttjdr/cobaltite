@@ -13,7 +13,7 @@
 use std::collections::BTreeSet;
 use std::io::Write;
 
-use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Raise, State, Stop, Store, Stores, Taken, Target, Tasks};
+use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Exit, Raise, State, Stop, Store, Stores, Taken, Target, Tasks};
 use cobaltite_description::executing::Problem;
 use cobaltite_description::given::{self, Item};
 use cobaltite_description::{Description, Does, ItemName, Value as Given};
@@ -490,7 +490,23 @@ impl Run<'_> {
     /// Goes to the label of HANDLE ABEND: that of the current program, or of one of those which
     /// started it by LINK, which the programs after it leave for. Without one the task ends.
     fn abends(&mut self, code: &str, cancels: bool, why: &str) -> Result<i32, Problem> {
-        let (depth, to) = self.exit_for(code, cancels, why)?;
+        let (depth, to) = match self.exit_for(code, cancels, why)? {
+            (depth, Exit::Label(to)) => (depth, to),
+            // As the interpreter's `abends`: the level starts again with the program, as XCTL.
+            (depth, Exit::Program(name)) => {
+                let Some((id, _)) = self.program_named(&name) else {
+                    return Err(Problem::Text(format!("not supported: HANDLE ABEND PROGRAM('{name}'), which is not among the sources, after the abend {code}: {why}")));
+                };
+                let level = self.ctx().cics.levels.iter().rposition(|l| l.depth <= depth).expect("the program is in a level");
+                let invoked_by = self.program_of(level);
+                let (level_depth, channel) = (self.ctx().cics.levels[level].depth, self.ctx().cics.levels[level].channel);
+                self.state_mut().left(level_depth);
+                self.state_mut().handles.retain(|h| h.depth < level_depth);
+                self.leave_channels(level, channel);
+                self.ctx_mut().cics.unwinding = Some(Unwinding { level, then: Then::Transfer(id, Passed::Same, invoked_by) });
+                return Ok(LEAVES);
+            }
+        };
         if depth == self.ctx().callers.len() {
             return Ok(to as i32);
         }

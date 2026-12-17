@@ -80,7 +80,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | --- | --- |
 | EIB、`DFHCOMMAREA`、`DFHRESP`、`DFHVALUE` | ✔ `EIBSIG` など APPC 用のフィールドを除きます |
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
-| `ABEND`、`HANDLE ABEND` | ✔ `PROGRAM` 付きは除きます |
+| `ABEND`、`HANDLE ABEND` | ✔ |
 | `LINK`、`XCTL`、`RETURN` | ✔ `COMMAREA` または `CHANNEL` 付き（両方は不可）。ほかのシステムへのものは除きます |
 | `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、および `RRN` で相対レコードのファイルに対して。入力順ファイル、`RBA`、`XRBA`、`TOKEN` は除きます。`DATASET` は `FILE` です：「supported by the translator as a synonym for FILE」（システムプログラミングリファレンスの SET FILE） |
 | `TS` と `TD` に対する `READQ`、`WRITEQ`、`DELETEQ` | ✔ `READQ` の `SET` も |
@@ -103,6 +103,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - `LINK` と `XCTL` はそれぞれ、新しい記憶域を持つプログラムを得ます。`CALL` が開始させるプログラムは、CICS なしの場合と同じく記憶域を保持します。そのプログラムも `EXEC CICS` を持つ場合、トランスレータがそれを必要とするので、最初に `DFHEIBLK` と `DFHCOMMAREA` を伴って呼び出さなければなりません。
 - プログラムが処理する条件は、`CBLPSHPOP(ON)` の場合と同じく、それが呼び出すプログラムには及びません。含まれるプログラムが、それを囲むプログラムだけが処理する条件を持つ場合は拒否します。
 - 処理されない条件は、そのアベンドでタスクを終了させます。たとえば `NOTFND` では `AEIM` です。これと `ABEND` は、そのプログラムの、またはそれを `LINK` で開始させたプログラムの `HANDLE ABEND LABEL` に行きます。COBOL 自体のエラー（数値でない数値など）は、CICS なしの場合と同じくプログラムを終了させ、そこには行きません。
+- `HANDLE ABEND PROGRAM` は、そのプログラム（ソースの中にある必要があります）を、それを発行したプログラムのレベルで、そのレベルの COMMAREA とチャネルで実行します。CICS の「How it works: Abend exit code」（dfht2c00140）と「Creating a program-level abend program or routine」（dfhp3mh）のとおりです。出口はプログラムが動く前に非活動化されるので、その中のアベンドは上のレベルの出口に行きます。その `RETURN` は上のレベルの `LINK` の後に戻り、最上位のレベルではタスクを正常に終了させます。
 - `DELAY` は待ちません：記述された時刻が進みます。`TIME` または `UNTIL` があれば、プログラミングガイドの「Expiration times」（dfhp3mq）のとおり、その時刻まで進みます。その時刻は現在時刻の前の午前 0 時より後のものですが、現在時刻の前 6 時間以内（その午前 0 時より前でも）であれば期限切れで、`DELAY` は `EXPIRED` を起こし、プログラムが処理しなければ無視されます。それより前の時刻は翌日のものです。ちょうど 6 時間前の時刻は、ページが「within the previous six hours」としか述べていないため拒否されます。
 - `START` が開始するタスクは、`transactions` がそのトランザクションのプログラムを示し、そのプログラムがソースの中にあれば、現在のタスクが終わった後に実行されます。そうでなければ、`RETURN TRANSID` と同じく書き出されるだけです。一度に実行されるタスクは一つです。次のタスクは、`INTERVAL`、`AFTER`、`TIME`、`AT` で最も早く期限が来るもので、同時に期限が来るものの中では最初に開始されたものです。そのようなタスクをいつどの順で実行するかは API リファレンスが CICS に任せており、この順序は Cobaltite 独自の選択です。記述された時刻は、そのタスクの期限まで進みます。`TIME` と `AT` は `DELAY` と同じく扱われ、期限切れの時刻ではタスクはすぐに開始されます。
 - 各タスクは自分の EIB を持ち、`EIBTRNID` と `EIBTRMID` は `START` のものです。`EIBTASKN`、`EIBAID`、`EIBCPOSN` はわかりません。その `RETRIEVE` は `START` が渡したものを一度受け取り、その後は `ENDDATA` です。`ASSIGN STARTCODE` は `S`、`FROM` があれば `SD` です。タスクは `START` 時点のチャネルのコピーを受け取り、その場合 `RETRIEVE` と `ASSIGN STARTCODE` は拒否されます。`TERMID` があればその `RECEIVE` は次の `input` を受け取り、なければ `SEND` と `RECEIVE` は拒否されます。`SYNCPOINT ROLLBACK` は、それより前に `START PROTECT` が開始したものを取り消します。タスクの終了は同期点です。処理されないアベンドは実行全体を終わらせ、まだ残っていたタスクも実行されません。
@@ -134,7 +135,7 @@ Cobaltite のコマンドにとっての意味：
 - Enterprise Developer が検査するだけのオプション、つまり `GETMAIN` の `BELOW`、`USERDATAKEY`、`CICSDATAKEY`、`READ`、`READNEXT`、`READPREV` の `UNCOMMITTED`、`CONSISTENT`、`REPEATABLE`、`WRITE` と `WRITEQ TS` の `NOSUSPEND` は、ここでも何もしません。タスクは一度に一つで、記憶域はキーや 16 MB 境界で分けられていないためです。
 - Enterprise Developer では `ASSIGN ABDUMP` と `ABPROGRAM` は `x"00"` を、`USERNAME` は空白を返します。ここでは `ASSIGN` のほかのオプションと同じく記述の `assign` から取られます。そのようなプログラムの記述にはこれらの値を書いてください。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。Cobaltite はこれらを CICS の API リファレンスのとおりに扱います。
-- Enterprise Developer は、ここで拒否される多くのオプションをサポートしています。たとえば `SYSID`、`RBA`、`XRBA`、`TOKEN`、`HANDLE ABEND` の `PROGRAM`、`SEND MAP` の `ACCUM` と `PAGING`、コンテナの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。また `SPOOLOPEN`、`WEB`、`DOCUMENT`、リソースの `INQUIRE` と `SET` などのコマンドもです。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 51 の形です。[todo.md](../todo.md) にあります。
+- Enterprise Developer は、ここで拒否される多くのオプションをサポートしています。たとえば `SYSID`、`RBA`、`XRBA`、`TOKEN`、`SEND MAP` の `ACCUM` と `PAGING`、コンテナの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。また `SPOOLOPEN`、`WEB`、`DOCUMENT`、リソースの `INQUIRE` と `SET` などのコマンドもです。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 51 の形です。[todo.md](../todo.md) にあります。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。
 
 ラベルを説明するページを探した先：docs.rocketsoftware.com と microfocus.com の Enterprise Developer のヘルプ（microfocus.com の英語のページは今では見つからないページに行き着きます）、amc.rocketsoftware.co.jp の Enterprise Developer 3.0、5.0、8.0、10.0、11.0 のページ（3.0 にはラベルがなく、8.0 の英語版は “Full” と “Recognized” を使っています）、そして Web 検索 `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`、`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`、`"The READ function is supported" CICS Micro Focus`、`docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`。このうち二つ目で COBEC のメッセージが見つかりました。Enterprise Developer との比較は一切していません。

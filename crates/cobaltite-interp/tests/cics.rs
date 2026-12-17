@@ -252,6 +252,41 @@ fn other_programs() {
     assert!(result.unwrap_err().contains("it has to be called with DFHEIBLK and DFHCOMMAREA first"));
 }
 
+/// The program which HANDLE ABEND PROGRAM names runs at the level of the program which issued it,
+/// with its COMMAREA, and its RETURN goes to the level above, after the LINK; at the top level
+/// the task ends normally. The exit is deactivated before it runs, so an abend in it goes to the
+/// next exit above. IBM CICS TS 6.x "How it works: Abend exit code" (dfht2c00140), "Creating a
+/// program-level abend program or routine" (dfhp3mh); ED HRRHCAPIAH01.
+#[test]
+fn abend_exit_programs() {
+    let three = |main: &str, sub: &str, exit: &str| {
+        format!(
+            "{}END PROGRAM P.\n{}END PROGRAM Q.\n{}END PROGRAM X.\n",
+            source(main),
+            program("Q", "01 A PIC X(4).", "01 DFHCOMMAREA. 05 CB PIC X(4).", sub),
+            program("X", "01 A PIC X(4). 01 B PIC X(8).", "01 DFHCOMMAREA. 05 CX PIC X(4).", exit)
+        )
+    };
+    let fails_all = |source: &str, expected: &str| {
+        let error = outcome("[cics]", source).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    let main = "MOVE 'in' TO A. CICS{LINK PROGRAM('Q') COMMAREA(A)}. DISPLAY 'back ' A. CICS{RETURN}.";
+    let sub = "CICS{HANDLE ABEND PROGRAM('X')}. MOVE 'sub' TO CB. CICS{ABEND ABCODE('OOPS')}. DISPLAY 'no'.";
+    let exit = "CICS{ASSIGN ABCODE(A) PROGRAM(B)}. DISPLAY A B EIBCALEN CX. MOVE 'exit' TO CX.";
+    check_all("[cics]", &three(main, sub, &format!("{exit} CICS{{RETURN}}.")), "OOPSX       +0004sub \nback exit\n");
+    // At the top level, its RETURN ends the task normally.
+    let top = "CICS{HANDLE ABEND PROGRAM('X')}. MOVE 'top' TO A. CICS{ABEND ABCODE('OOPS')}. DISPLAY 'no'.";
+    check_all("[cics]", &three(top, "GOBACK.", "CICS{ASSIGN ABCODE(A)}. DISPLAY A. CICS{RETURN}."), "OOPS\n");
+    // It is deactivated: another abend does not come back to it.
+    fails_all(&three(main, sub, &format!("{exit} CICS{{ABEND ABCODE('MORE')}}.")), "the task ends with the abend MORE");
+    // An abend in it goes to the exit of the level above.
+    let above = "CICS{HANDLE ABEND LABEL(L1)}. MOVE 'in' TO A. CICS{LINK PROGRAM('Q') COMMAREA(A)}. DISPLAY 'no'. L1. CICS{ASSIGN ABCODE(A)}. DISPLAY 'L1 ' A. CICS{RETURN}.";
+    check_all("[cics]", &three(above, sub, &format!("{exit} CICS{{ABEND ABCODE('MORE')}}.")), "OOPSX       +0004sub \nL1 MORE\n");
+    // A program which is not among the sources is not run.
+    fails_all(&three(main, &sub.replace("'X'", "'Y'"), "GOBACK."), "HANDLE ABEND PROGRAM('Y'), which is not among the sources");
+}
+
 /// The address of DFHCOMMAREA can be set, and that of the storage of a program which LINK
 /// started is gone after it.
 #[test]
