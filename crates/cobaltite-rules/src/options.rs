@@ -219,6 +219,10 @@ pub struct Settings {
     /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F): the first program of the run gets the command line as
     /// its parameter, see `Program::command_line_linkage` in cobaltite-ir.
     pub command_line_linkage: bool,
+    /// DECLARE"1" of Micro Focus (GUID-7A717371): the items of DECLARE are in the LOCAL-STORAGE SECTION, and keep what
+    /// they have from one entry into their section or paragraph to the next. DECLARE"2", the default, allocates them
+    /// anew at each.
+    pub declare_in_local_storage: bool,
     /// DISPLAY-AT of Micro Focus (GUID-3EEF8A6D): the foreground and background colours of DISPLAY and ACCEPT with
     /// AT which tell none.
     pub display_at: Option<(u8, u8)>,
@@ -403,6 +407,7 @@ enum Effect {
     RmFileErrors(u8),
     SignDiscard(bool),
     CommandLineLinkage(bool),
+    DeclareInLocalStorage(bool),
     DisplayAt(Option<(u8, u8)>),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
@@ -531,6 +536,7 @@ impl Settings {
             rm_file_errors: 0,
             sign_discard: false,
             command_line_linkage: false,
+            declare_in_local_storage: false,
             display_at: None,
         }
     }
@@ -754,6 +760,7 @@ impl Settings {
             Effect::RmFileErrors(level) => self.rm_file_errors = level,
             Effect::SignDiscard(discards) => self.sign_discard = discards,
             Effect::CommandLineLinkage(gets) => self.command_line_linkage = gets,
+            Effect::DeclareInLocalStorage(keeps) => self.declare_in_local_storage = keeps,
             Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
@@ -1903,6 +1910,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NOSIGNDISCARD", _) if is_plain => Effect::SignDiscard(false),
         ("COMMANDLINELINKAGE", _) if is_plain => Effect::CommandLineLinkage(true),
         ("NOCOMMANDLINELINKAGE", _) if is_plain => Effect::CommandLineLinkage(false),
+        ("DECLARE", Some("1")) => Effect::DeclareInLocalStorage(true),
+        ("DECLARE", Some("2")) => Effect::DeclareInLocalStorage(false),
+        ("DECLARE", _) => Refused("as its value has to be 1 or 2"),
         ("INITBYTYPE", _) if is_plain => Effect::InitByType(true),
         ("NOINITBYTYPE", _) if is_plain => Effect::InitByType(false),
         ("RESTRICTGOTO", _) if is_plain => Effect::RestrictGoTo(true),
@@ -2336,7 +2346,7 @@ mod tests {
         assert_eq!(set("DEFAULTBYTE\"32\"").rules.run.first_value, Some(crate::FirstValue::Byte(32)));
         // What follows still counts.
         assert!(refused("CONSTANT A 5 NOTRUNC").len() == 1 && set("CONSTANT A (5) NOTRUNC").rules.run.cuts_binaries == Some(false));
-        for (wrong, why) in [("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("DEFAULTBYTE\"255\"", "from 0 to 254")] {
+        for (wrong, why) in [("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("DEFAULTBYTE\"255\"", "from 0 to 254"), ("DECLARE\"3\"", "1 or 2")] {
             assert!(refused(wrong)[0].contains(why), "{wrong}: {:?}", refused(wrong));
         }
     }

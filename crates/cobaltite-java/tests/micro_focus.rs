@@ -648,3 +648,12 @@ fn command_line_linkage() {
     let expected = "not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first";
     assert!(errors.iter().any(|e| e == expected), "{errors:?}");
 }
+
+/// DECLARE"1" (GUID-7A717371): an item of DECLARE keeps what it has from one PERFORM of its section to the next.
+#[test]
+fn declare_directive() {
+    let program = "$SET DECLARE\"1\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. DD.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\nM SECTION.\n    PERFORM S\n    PERFORM S\n    STOP RUN.\n\
+                   S SECTION.\n    DECLARE X AS BINARY-LONG\n    ADD 1 TO N\n    IF N = 2\n        DISPLAY X\n    END-IF\n    MOVE 7 TO X.\n";
+    check_groups_by("mf-declare-directive", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
+}

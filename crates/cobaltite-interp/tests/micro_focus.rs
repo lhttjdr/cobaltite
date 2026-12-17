@@ -2146,3 +2146,27 @@ fn an_xd_has_not_all_clauses() {
     // The VALUE of the WORKING-STORAGE is not in the XD.
     assert!(!program("01 R PIC X.").iter().any(|e| e.contains("of an XD")));
 }
+
+/// DECLARE"1" (GUID-7A717371, GUID-E7356F19): an item of DECLARE is in the LOCAL-STORAGE SECTION and keeps what it has
+/// from one PERFORM of its section to the next. With DECLARE"2", the default, it is allocated anew, so what it has
+/// then is undefined.
+#[test]
+fn declare_directive() {
+    let procedure = "M SECTION.\n    PERFORM S\n    PERFORM S\n    STOP RUN.\nS SECTION.\n    DECLARE X AS BINARY-LONG\n    \
+                     ADD 1 TO N\n    IF N = 2\n        DISPLAY X\n    END-IF\n    MOVE 7 TO X.";
+    let source = |set: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n{procedure}"))
+    };
+    let run = |set: &str| shown(lowered_as(&source(set), SourceFormat::FIXED, None));
+    assert_eq!(run("DECLARE\"1\""), "+0000000007\n");
+    assert_ne!(run(""), "+0000000007\n");
+    assert_eq!(run("DECLARE\"1\" DECLARE\"2\""), run(""));
+    let parameterized = "M SECTION.\n    PERFORM P(1)\n    STOP RUN.\nP SECTION (A AS BINARY-LONG).\n    DECLARE X AS BINARY-LONG = A\n    DISPLAY X.";
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let with = |set: &str| format!("      $SET {set}\n") + &lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n{parameterized}"));
+    let errors = lowered_as(&with("DECLARE\"1\""), SourceFormat::FIXED, None).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: DECLARE\"1\" in a program with parameterized sections")), "{errors:?}");
+    assert_eq!(shown(lowered_as(&with("DECLARE\"2\""), SourceFormat::FIXED, None)), "+0000000001\n");
+}
