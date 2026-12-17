@@ -926,6 +926,9 @@ fn micro_focus_working_storage_of_objects() {
     let both = mf_class("Account INHERITS FROM Base", "", "", &both.concat());
     let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"new\" RETURNING B\nINVOKE A \"hit\"\nINVOKE A \"hit\"\nINVOKE B \"hit\"";
     assert_eq!(mf_run(data, statements, &format!("$SET OOCTRL(-W)\n{both}")), "1 1\n2 2\n3 1\n");
+    // With +W "a .. Object-Storage Section .. must not be specified" (cyadir of Server Express 2.0,
+    // HRCDRHCDIR4U of Visual COBOL 11.0).
+    refused(&[&client, &format!("$SET OOCTRL(+W)\n{both}")], mf, "so an OBJECT-STORAGE SECTION must not be given too");
     // That of a method keeps its values with -W (HRLHLHOOXT07); with +W the directives of Server
     // Express make it LOCAL-STORAGE.
     let counting = mf_method("count", "WORKING-STORAGE SECTION.\n01 Calls PIC 9 VALUE 0.\nLINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "ADD 1 TO Calls\nMOVE Calls TO L");

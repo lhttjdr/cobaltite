@@ -1,6 +1,8 @@
 id: HRLHLHPDF710IMG
 page: HRLHLHPDF70A DATE-OF-INTEGER
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf710
+image: 4.0 | lrpdf710
 place: procedure
 template: DISPLAY {}.
 icons: ANS85 | the line of icons of HRLHLHPDF70A

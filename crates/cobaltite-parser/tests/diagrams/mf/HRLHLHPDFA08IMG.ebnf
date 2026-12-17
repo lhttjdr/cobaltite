@@ -1,6 +1,8 @@
 id: HRLHLHPDFA08IMG
 page: HRLHLHPDFA06 ON 文
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdfa08
+image: 4.0 | lrpdfa08
 place: procedure
 template: {}.
 icons: OSVS | the line of icons of HRLHLHPDFA06, which the box around the diagram repeats
@@ -9,6 +11,7 @@ known: ON 2 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF:20 accepted | OTHERWISE is 
 known: ON 2 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF:21 accepted | OTHERWISE is of OSVS (HRLHLHPDFA06): the grammar takes it only with the directive OSVS, DOSVS or VSC2
 known: ON 2 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF:22 accepted | OTHERWISE is of OSVS (HRLHLHPDFA06): the grammar takes it only with the directive OSVS, DOSVS or VSC2
 known: ON 2 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF accepted | OTHERWISE is of OSVS (HRLHLHPDFA06): the grammar takes it only with the directive OSVS, DOSVS or VSC2
+known: ON 2 DISPLAY "S1" OTHERWISE DISPLAY "S2" | MF:19 accepted | Micro Focus has OTHERWISE in ON only with the directive OSVS, DOSVS or VSC2 (the line of icons OSVS of HRLHLHPDFA06), at level 19 too
 ---
 ON { numeric-literal-1 | identifier-1 } [ AND EVERY { numeric-literal-2 | identifier-2 } ]
 [ UNTIL { numeric-literal-3 | identifier-3 } ] { imperative-statement-1 | NEXT SENTENCE }

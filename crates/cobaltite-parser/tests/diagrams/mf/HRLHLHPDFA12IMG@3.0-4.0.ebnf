@@ -1,0 +1,24 @@
+id: HRLHLHPDFA12IMG
+page: HRLHLHPDFA07 OPEN 文, format 3 (synchronization items)
+versions: 3.0-4.0
+image: 3.0 | lrpdfa12
+image: 4.0 | lrpdfa12
+place: procedure
+template: {}.
+note: the page of 3.0 and 4.0 has no icons, not even the mark MF before format 3 which 5.0 to 11.0 have. By the rules
+note: of HRLHLHPDFA07, identifier-1 is an item with USAGE EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER or
+note: SEMAPHORE-POINTER; the test's ID1 is PIC 9, which the syntax does not see.
+known: OPEN ID1 | FLAG"ANS74" not flagged | FLAG follows HRLHLHPDFA07 of 5.0 to 11.0, which marks format 3 MF; the page of 3.0 and 4.0 has no icons
+known: OPEN ID1 | FLAG"ANS85" not flagged | the same
+known: OPEN ID1 | FLAG"COBOL370" not flagged | the same
+known: OPEN ID1 | FLAG"OS390" not flagged | the same
+known: OPEN ID1 | FLAG"ENTCOBOL" not flagged | the same
+known: OPEN ID1 | FLAG"ISO2002" not flagged | the same
+known: OPEN ID1 ID1 | FLAG"ANS74" not flagged | the same
+known: OPEN ID1 ID1 | FLAG"ANS85" not flagged | the same
+known: OPEN ID1 ID1 | FLAG"COBOL370" not flagged | the same
+known: OPEN ID1 ID1 | FLAG"OS390" not flagged | the same
+known: OPEN ID1 ID1 | FLAG"ENTCOBOL" not flagged | the same
+known: OPEN ID1 ID1 | FLAG"ISO2002" not flagged | the same
+---
+OPEN { identifier-1 } ...

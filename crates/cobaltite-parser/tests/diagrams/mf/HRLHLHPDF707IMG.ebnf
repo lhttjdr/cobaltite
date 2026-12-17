@@ -1,6 +1,8 @@
 id: HRLHLHPDF707IMG
 page: HRLHLHPDF707 CHAR-NATIONAL
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf707
+image: 4.0 | lrpdf707
 place: procedure
 template: DISPLAY {}.
 icons: ISO2002 MF | the line of icons of HRLHLHPDF707

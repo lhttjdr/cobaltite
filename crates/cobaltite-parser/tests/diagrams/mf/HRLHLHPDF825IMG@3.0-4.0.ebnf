@@ -1,0 +1,16 @@
+id: HRLHLHPDF825IMG
+page: HRLHLHPDF80E DIVIDE 文, format 3
+versions: 3.0-4.0
+image: 3.0 | lrpdf825
+image: 4.0 | lrpdf825
+place: procedure
+template: {}.
+note: by the rules of HRLHLHPDF80E, each literal is a numeric literal. lrpdf825 has ON SIZE ERROR in the box of ANS85,
+note: with NOT ON SIZE ERROR, and END-DIVIDE out of it.
+known: DIVIDE ID1 BY ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | FLAG"ANS74" flagged | FLAG follows HRLHLHPDF825IMG of 5.0 to 11.0 and the standard of 1974, which have ON SIZE ERROR out of the box of ANS85 and END-DIVIDE in it
+known: DIVIDE ID1 BY ID2 GIVING ID3 END-DIVIDE | FLAG"ANS74" not flagged | the same
+---
+DIVIDE { identifier-1 | numeric-literal-1 } BY { identifier-2 | numeric-literal-2 }
+GIVING { identifier-3 [ ROUNDED ] } ...
+<ANS85: [ ON SIZE ERROR imperative-statement-1 ] [ NOT ON SIZE ERROR imperative-statement-2 ]>
+[ END-DIVIDE ]

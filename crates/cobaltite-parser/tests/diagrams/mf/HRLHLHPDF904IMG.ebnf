@@ -1,6 +1,8 @@
 id: HRLHLHPDF904IMG
 page: HRLHLHPDF904 EXAMINE 文, format 1
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf904
+image: 4.0 | lrpdf904
 place: procedure
 template: {}.
 icons: OSVS | the line of icons of HRLHLHPDF904
@@ -20,5 +22,9 @@ known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" REPLACING BY "LIT2" | MF:20 accep
 known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" REPLACING BY "LIT2" | MF:21 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
 known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" REPLACING BY "LIT2" | MF:22 accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
 known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" REPLACING BY "LIT2" | MF accepted | the page has only the icon OSVS: the grammar takes EXAMINE only with the directive OSVS, DOSVS or VSC2 (HRLHLHPDF904), and the test does not set them
+known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" | MF:19 accepted | Micro Focus has EXAMINE only with the directive OSVS, DOSVS or VSC2 (the line of icons OSVS of HRLHLHPDF904), at level 19 too
+known: EXAMINE ID1 TALLYING ALL "LIT1" | MF:19 accepted | the same
+known: EXAMINE ID1 TALLYING LEADING "LIT1" | MF:19 accepted | the same
+known: EXAMINE ID1 TALLYING UNTIL FIRST "LIT1" REPLACING BY "LIT2" | MF:19 accepted | the same
 ---
 EXAMINE identifier TALLYING { UNTIL FIRST | ALL | LEADING } literal-1 [ REPLACING BY literal-2 ]
