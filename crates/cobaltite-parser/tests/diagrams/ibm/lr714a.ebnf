@@ -1,0 +1,30 @@
+id: lr714a
+page: 714 EVALUATE directive, formats 1 and 2
+versions: 6.3-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+name: arith-expr-1 | 1 + 1
+name: arith-expr-2 | 2 + 0
+name: arith-expr-3 | 3 + 0
+name: literal-1 | 2
+name: literal-2 | 1
+name: literal-3 | 4
+note: new-line is the rule that each directive is on a line of its own (p. 714); text-1 and text-2 start on a new one.
+---
+">>EVALUATE" { literal-1 | arith-expr-1 } new-line
+  { ">>WHEN" { literal-2 | arith-expr-2 } [ { THROUGH | THRU } { literal-3 | arith-expr-3 } ] new-line [ text-1 new-line ] } ...
+  [ ">>WHEN" OTHER new-line [ text-2 new-line ] ] ">>END-EVALUATE"
+| ">>EVALUATE" TRUE new-line { ">>WHEN" constant-conditional-expression-1 new-line [ text-1 new-line ] } ...
+  [ ">>WHEN" OTHER new-line [ text-2 new-line ] ] ">>END-EVALUATE"

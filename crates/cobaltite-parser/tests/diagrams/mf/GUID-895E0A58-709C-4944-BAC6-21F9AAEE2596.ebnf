@@ -1,0 +1,26 @@
+id: GUID-895E0A58-709C-4944-BAC6-21F9AAEE2596
+page: HRLHLHPDF509 CONTROL 句 / 一般規則
+versions: 5.0-11.0
+check: control | what the item of identifier-1 of the CONTROL clause holds when ACCEPT or DISPLAY uses it, a string at run time; identifier-2 is the name of a colour, BLACK to WHITE (HRLHLHPDF509)
+name: identifier-2 | BLUE
+known: ECHO | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/compatibility-notes.md, CONTROL)
+known: GRID | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/compatibility-notes.md, CONTROL)
+known: LEFTLINE | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/compatibility-notes.md, CONTROL)
+known: OVERLINE | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/compatibility-notes.md, CONTROL)
+known: PROTECT | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/compatibility-notes.md, CONTROL)
+known: TAB | refused | the run time does not support it: the page gives it no meaning of its own here, and that of its clause is not done (docs/compatibility-notes.md, CONTROL)
+known: BLANK | refused | BLANK alone: the BLANK clause has LINE or SCREEN (HRLHLHPDF505), and the page does not tell what BLANK alone does (docs/compatibility-notes.md, CONTROL)
+known: ERASE | refused | ERASE alone: the ERASE clause has EOL or EOS (HRLHLHPDF50A), and the page does not tell what ERASE alone does (docs/compatibility-notes.md, CONTROL)
+wrong: "BELL NO" | NO at its end
+wrong: "FCOLOR IS 16" | a colour above 15
+wrong: "FCOLOR IS PINK" | no such colour
+wrong: "BLINKING" | no such word
+---
+[ [ NO ] { { BELL | BEEP } | BLINK | ECHO | { HIGHLIGHT | HIGH } | { LOWLIGHT | LOW } | GRID | LEFTLINE | OVERLINE
+  | { REVERSE-VIDEO | REVERSE } | UNDERLINE
+  | { FOREGROUND-COLOR | FOREGROUND-COLOUR | FCOLOR } [ IS ] { integer-1 | identifier-2 }
+  | { BACKGROUND-COLOR | BACKGROUND-COLOUR | BCOLOR } [ IS ] { integer-1 | identifier-2 }
+  | { RIGHT-JUSTIFY | JUSTIFY | JUST } | { TRAILING-SIGN | TRAILING } | { AUTO | AUTO-SKIP }
+  | { SECURE | OFF | NO-ECHO } | { FULL | LENGTH-CHECK } | { REQUIRED | EMPTY-CHECK }
+  | PROMPT | PROTECT | ZERO-FILL | BLANK [ LINE | SCREEN ] | LOWER | UPPER | TAB | ERASE [ EOS | EOL ] | UPDATE
+  } ] ...

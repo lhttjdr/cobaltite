@@ -1,37 +1,37 @@
 version	level	page	item	kind	status
 2010 R4	15-16	103-104	SYNC statement (managed)	syntax	done: MF>=16
-2010 R4	15-16	103-104	extension methods, extending operators (EXTENSION)	syntax	done: MF>=16
+2010 R4	15-16	103-104	extension methods, extending operators (EXTENSION)	syntax	done: MF>=16, also in the header of METHOD-ID (GUID-77E5950C of 3.0 and 4.0 draws [static] [is] extension; lrpdf109 is the native header)
 2010 R4	15-16	103-104	nested classes, SHARING PARENT	syntax	done: MF>=16
 2010 R4	15-16	103-104	STATIC methods and data	syntax	done: MF>=12 (lhares01 NE5.0)
 2010 R4	15-16	103-104	enumerations ENUM-ID	syntax	done: MF>=12 (lhares01 NE5.0)
-2010 R4	15-16	104	SYNC modifier of methods	syntax	open: %only(MF>=20...) in METHOD-ID (5.0 page); the change list says 2010 R4
+2010 R4	15-16	104	SYNC modifier of methods	syntax	done: SYNC %only(MF>=16) in METHOD-ID; lrpdf109 of ED 2.1-4.0 is the native page; VS 10.0 p. 95 agrees
 2010 R4	15-16	103	CALL USING and GIVING/RETURNING in either order (ACU)	syntax	done: MF>=16
 2.0	16	101	DECLARE, inline in PERFORM VARYING and CATCH	syntax	done: MF>=16
-2.0	16	101	LIST and DICTIONARY	syntax	open
+2.0	16	101	LIST and DICTIONARY	syntax	done: MF>=16 on CREATE, RESET, KEY/VALUE of READ, WRITE, REWRITE, DELETE, PERFORM VARYING; LIST and DICTIONARY are type names, no words
 2.0	16	101	PROPERTY-ID with GETTER and SETTER	syntax	done: MF>=16
 2.0	16	101	INDEXER-ID	syntax	done: MF>=16
-2.0	16	101	zero-based [ ] subscripts	syntax	open
-2.1 U1	16	93	delegates and events on JVM, METHOD keyword	syntax	open
-2.2	16	92	named parameters	syntax	open
-2.2	16	92	optional parameters (default value)	syntax	open
+2.0	16	102	zero-based [ ] subscripts	syntax	done: [ ] subscripts %except(MF<16) in managedExpression
+2.1 U1	16	95	delegates and events on JVM, METHOD keyword	syntax	done: METHOD %only(MF>=16) (VS 10.0 p. 88: 2.1); JVM itself is the target, no syntax
+2.2	16	92	named parameters	syntax	done: PARAM/PARAMETER %only(MF>=16); name = alone stays (custom attributes)
+2.2	16	92	optional parameters (default value)	syntax	done: defaultValue %only(MF>=16)
 2.2	16	92	ATTACH and DETACH	syntax	done: MF>=16
 2.2	16	92	RUN of a delegate	syntax	done: MF>=16
 2.2	16	92	delegates combined with + and -	syntax	done: MF>=16
-2.2 U1	17	87-88	parameters and RETURNING in the method signature	syntax	open
-2.2 U1	17	88	CONSTANT on a field (managed)	syntax	open
+2.2 U1	17	87-88	parameters and RETURNING in the method signature	syntax	done: signature %except(MF<17)
+2.2 U1	17	88	CONSTANT on a field (managed)	syntax	done: field CONSTANT %only(MF>=17)
 2.2 U2	18	84	XML GENERATE NAME, TYPE, SUPPRESS	syntax	done: MF<18
 2.2 U2	18	84	ULENGTH, UPOS, USUBSTR, USUPPLEMENTARY, UVALID, UWIDTH	functions	done: MF<18 grammar marks
-2.3	18	81	TYPE OF type-name[ANY ...]	syntax	open
+2.3	18	81	TYPE OF type-name[ANY ...]	syntax	done: ANY in typeArguments %except(MF<18); TYPE OF alone now parsed (GUID-CF8F85BD)
 2.3	18	81	ATTRIBUTE-ID	syntax	done: MF>=18
 2.3 U1	18	75	VOLATILE in a data entry	syntax	done: MF>=18
-2.3 U1	18	75	generic iterators	syntax	open
-2.3 U1	18	76	class conditions DBCS, KANJI, JAPANESE	syntax	open
-2.3 U1	18	76	RM/Panels syntax	syntax	open
-2.3 U2	18	72	USAGE NATIONAL of numeric, edited and floating-point items (NATIONAL"2")	syntax	open
+2.3 U1	18	75	generic iterators	syntax	done: USING in ITERATOR-ID %only(MF>=18) (GUID-EE7AAA74), was missing
+2.3 U1	18	76	class conditions DBCS, KANJI, JAPANESE	syntax	done: %except(MF<18) DBCS KANJI, JAPANESE %only(MF>=18); ED 2.1 and NE/SX 5.0: not supported
+2.3 U1	18	76	RM/Panels syntax	syntax	done: nothing to mark: runpan2.cob, copybooks and ADISCTRL under DIALECT"RM" (GUID-30E5A736, GUID-3623E30C)
+2.3 U2	18	72	USAGE NATIONAL of numeric, edited and floating-point items (NATIONAL"2")	syntax	done: directive NATIONAL from level 18 (options.rs MF_CAME_WITH); national items refused at every level
 3.0	19	68	AS IF (managed conversion)	syntax	done: MF>=19
 5.0	20	57	>>DEFINE, >>IF, >>EVALUATE (ISO2002 conditional compilation)	syntax	done: MF<20 (Directives.kg)
 5.0	20	57	JSON PARSE	syntax	done: jsonParseStatement MF<20
-5.0	20	57	SET portable syntax set[string]	syntax	open
+5.0	20	57	SET portable syntax set[string]	syntax	done: nothing to mark: no page tells the form; SET pages of 4.0 and 5.0 identical, 2 web searches (2026-12-17)
 6.0	21	50	BIT-OF, BIT-TO-CHAR, BYTE-LENGTH, HEX-OF, HEX-TO-CHAR, NUMVAL-F, TEST-NUMVAL, TEST-NUMVAL-C, TEST-NUMVAL-F, TRIM	functions	done: grammar marks
 6.0	21	51	ALLOCATE ... LOC	syntax	done: LOC %only(MF>=21)
 6.0	21	51	CONSTANT on data items (native)	syntax	done: no mark (managed had it; ILGEN decides)
@@ -42,7 +42,7 @@ version	level	page	item	kind	status
 8.0	22	41	JSON GENERATE and PARSE: OMITTED, SUPPRESS, CONVERTING	syntax	done: MF<22
 8.0	22	41	COMBINED-DATETIME, FORMATTED-*, INTEGER-OF-FORMATTED-DATE, SECONDS-*, TEST-FORMATTED-DATETIME, UUID4	functions	done: grammar marks
 8.0	22	41	NAME OF expression (JVM)	syntax	done: MF>=22, tried first
-9.0	22	37	:: qualification	syntax	done: refused, page unreachable
+9.0	22	37	:: qualification	syntax	done: MF>=22, format 5 of HRLHLHCLANU045F001 of 9.0 (Cumulative Changes 10.0, p. 22); P1::X with a pointer refused
 9.0	22	37	parameterized sections	syntax	done: MF<23 and >=22
 9.0	22	37	__unix, __windows, __dotnet, __jvm, __native constants	syntax	done: nothing to mark in syntax; preprocessor gap in todo
 9.0	22	37	user-defined functions (ENTCOBOL)	syntax	done: nothing to mark, FUNCTION-ID from 3.0 (HRLHLHPDFX08)
@@ -50,4 +50,4 @@ version	level	page	item	kind	status
 10.0	23	32	FREE ADDRESS OF data-name	syntax	done: MF<23
 10.0	23	32	JSON ENCODING phrase	syntax	done: MF<23
 10.0	23	32	ENTRY-NAME, ENTRY-INTERFACE of FUNCTION-ID	syntax	done: MF>=23 IBM>=6.4
-10.0	23	32	pointer dereferencing DATA ... AT and ::	syntax	done: refused, page unreachable
+10.0	23	32	pointer dereferencing DATA ... AT and ::	syntax	done: refused, no page gives its syntax or meaning; the release notes only name it

@@ -231,8 +231,12 @@ impl Resolver<'_> {
                 "qualifiedDataName" => {
                     if let Some(name) = c.child_named("dataName") {
                         let qualifiers: Vec<Rc<Tree>> =
-                            c.child_named("qualifier").map(|q| q.children_named("dataName").to_vec()).unwrap_or_default();
-                        self.data(&name, &qualifiers, if is("keyIs") { place.item } else { None });
+                            c.child_named("qualifier").map(|q| crate::syntax::qualifier_names(&q)).unwrap_or_default();
+                        if self.dereferences(&c, &qualifiers) {
+                            self.data(&qualifiers[0], &qualifiers[1..], None);
+                        } else {
+                            self.data(&name, &qualifiers, if is("keyIs") { place.item } else { None });
+                        }
                     }
                     for s in c.children_named("subscript") {
                         self.walk(&s, place);
@@ -292,6 +296,38 @@ impl Resolver<'_> {
             (None, _) => (Certainty::Unsure, format!("not supported: the octal literal {text}, as the rules do not tell whether there are such literals")),
         };
         self.issues.push(Issue { certainty: told.0, text: told.1, node: node.clone() });
+    }
+
+    /// [MF] `P1::X`, the X at the address in the pointer P1, which the release notes of 10.0 name
+    /// with `DATA ... AT` ("improvements have been made in the ability to dereference pointers"):
+    /// refused, as the page which gives its syntax and meaning, Pointer Dereferencing
+    /// (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), is nowhere to be read. A
+    /// name before `::` which is a pointer is this, not a qualifier (format 5 of
+    /// HRLHLHCLANU045F001 of 9.0), as a pointer has no items; nor is one which is an object, whose
+    /// members managed COBOL names so. That format came with 9.0 and is reported before level 22.
+    fn dereferences(&mut self, node: &Rc<Tree>, qualifiers: &[Rc<Tree>]) -> bool {
+        let colons = node.child_named("qualifier").is_some_and(|q| q.child_tokens().iter().any(|t| t.text() == ":"));
+        let Some(first) = qualifiers.first().filter(|_| colons) else { return false };
+        let wanted: Vec<String> = qualifiers[1..].iter().map(|q| name_of(q)).collect();
+        let usage = |t: &Target| self.item_of(*t).map(|i| self.model.programs[t.program].items[i].usage.clone());
+        let usages: Vec<Option<Usage>> = self.candidates(&name_of(first), &wanted).iter().map(usage).collect();
+        let pointer = usages.iter().any(|u| matches!(u, Some(Usage::Pointer)));
+        // An object before `::` has members, which managed COBOL accesses so (memberAccess).
+        if usages.iter().any(|u| matches!(u, Some(Usage::ObjectReference))) {
+            return true;
+        }
+        if !pointer && self.rules.level_of_micro_focus().is_some_and(|l| l < 22) {
+            let text = format!("{}: qualification with :: came with 9.0, level 22 (Cumulative Changes 10.0, p. 22)", text_of(node));
+            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+        }
+        if pointer {
+            let text = format!(
+                "not supported: {}, the dereferencing of a pointer, as the page which gives its syntax and meaning, Pointer Dereferencing (GUID-EFD3A9F2 of Visual COBOL 10.0), is nowhere to be read; the release notes of 10.0 only name it",
+                text_of(node)
+            );
+            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+        }
+        pointer
     }
 
     // -- data names ----------------------------------------------------------
@@ -545,7 +581,8 @@ impl Resolver<'_> {
     fn paragraph_in(&self, node: &Rc<Tree>) -> Option<(Rc<Tree>, Rc<Tree>)> {
         let node = first_below(node, "qualifiedDataName")?;
         let name = node.child_named("dataName")?;
-        let qualifiers = node.child_named("qualifier")?.children_named("dataName");
+        let qualifier = node.child_named("qualifier")?;
+        let qualifiers = crate::syntax::qualifier_names(&qualifier);
         let [section] = qualifiers.as_slice() else { return None };
         let is_item = !self.candidates(&name_of(&name), &[name_of(section)]).is_empty();
         (!is_item && !node.has_child("subscript")).then(|| (name, section.clone()))

@@ -1,0 +1,26 @@
+id: lr699b
+page: 699 INSERT statement
+versions: 4.2-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+name: sequence-number-field | 000200
+known: 000100 INSERT 000200 | IBM:4.2 accepted | sequence-number "can optionally appear in columns 1 through 6, followed by a space" (p. 699): columns of the fixed reference format; the test writes free format, which has no sequence area, so 000100 is taken as a paragraph-name. In fixed format it is the sequence area and the statement is taken (dialects.rs, ibm_sequence_numbers)
+known: 000100 INSERT 000200 | IBM:5.2 accepted | sequence-number "can optionally appear in columns 1 through 6, followed by a space" (p. 699): columns of the fixed reference format; the test writes free format, which has no sequence area, so 000100 is taken as a paragraph-name. In fixed format it is the sequence area and the statement is taken (dialects.rs, ibm_sequence_numbers)
+known: 000100 INSERT 000200 | IBM:6.1 accepted | sequence-number "can optionally appear in columns 1 through 6, followed by a space" (p. 699): columns of the fixed reference format; the test writes free format, which has no sequence area, so 000100 is taken as a paragraph-name. In fixed format it is the sequence area and the statement is taken (dialects.rs, ibm_sequence_numbers)
+known: 000100 INSERT 000200 | IBM:6.2 accepted | sequence-number "can optionally appear in columns 1 through 6, followed by a space" (p. 699): columns of the fixed reference format; the test writes free format, which has no sequence area, so 000100 is taken as a paragraph-name. In fixed format it is the sequence area and the statement is taken (dialects.rs, ibm_sequence_numbers)
+known: 000100 INSERT 000200 | IBM:6.3 accepted | sequence-number "can optionally appear in columns 1 through 6, followed by a space" (p. 699): columns of the fixed reference format; the test writes free format, which has no sequence area, so 000100 is taken as a paragraph-name. In fixed format it is the sequence area and the statement is taken (dialects.rs, ibm_sequence_numbers)
+known: 000100 INSERT 000200 | IBM:6.4 accepted | sequence-number "can optionally appear in columns 1 through 6, followed by a space" (p. 699): columns of the fixed reference format; the test writes free format, which has no sequence area, so 000100 is taken as a paragraph-name. In fixed format it is the sequence area and the statement is taken (dialects.rs, ibm_sequence_numbers)
+---
+[ sequence-number ] INSERT sequence-number-field

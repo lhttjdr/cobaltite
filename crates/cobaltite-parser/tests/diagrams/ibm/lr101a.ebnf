@@ -1,0 +1,12 @@
+id: lr101a
+page: 101 PROGRAM-ID paragraph, program identification division
+versions: 4.2-6.4
+place: source
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+---
+{ IDENTIFICATION | ID } DIVISION "." PROGRAM-ID [ "." ] program-name
+[ [ IS ] { RECURSIVE | COMMON [ INITIAL ] | INITIAL [ COMMON ] } [ PROGRAM ] ] [ "." ]
+[ AUTHOR [ "." ] [ comment-entry ] ... ] [ INSTALLATION [ "." ] [ comment-entry ] ... ]
+[ DATE-WRITTEN [ "." ] [ comment-entry ] ... ] [ DATE-COMPILED "." [ comment-entry ] ... ] [ SECURITY [ "." ] [ comment-entry ] ... ]

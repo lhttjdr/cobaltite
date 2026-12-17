@@ -1,0 +1,8 @@
+id: lr71a
+page: 71 condition-name in the data division, format 1
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+also: working-storage | 01 DN1. 05 DN3 PIC X OCCURS 3. 88 CN1 VALUE "A".
+---
+condition-name-1 [ { IN | OF } data-name-1 ] ... [ { IN | OF } file-name-1 ] [ "(" subscript ... ")" ]

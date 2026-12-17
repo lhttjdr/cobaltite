@@ -1,0 +1,8 @@
+id: lr71b
+page: 71 condition-name in the SPECIAL-NAMES paragraph, format 2
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+also: special-names | UPSI-0 IS MN1 ON STATUS IS CN1.
+---
+condition-name-1 [ { IN | OF } mnemonic-name-1 ] ...

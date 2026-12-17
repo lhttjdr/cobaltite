@@ -103,8 +103,7 @@ Open:
    - Strict mode: syntax by the level it came with, from the lists of changes of each version
      (Cumulative Changes 12.0 goes back to Server Express). Open: the language items of 2010 R4 to
      2.3 Update 2 (pp. 72 to 104), and of 3.0, 5.0 and 6.0 those which compatibility-notes.md does not
-     list yet. The preprocessor does not define the constants `__unix`, `__windows`,
-     `__dotnet`, `__jvm` and `__native` of 9.0 (p. 37) for `$IF`.
+     list yet.
    - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
      the tables of the products of levels 13 to 15 (Net Express 6.0 to 6.0 SP1, 5.1 WrapPack 5, Visual
      COBOL R1; they take that of Net Express 5.0 with the words added at 14 and 15), and of
@@ -504,7 +503,7 @@ Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` a
 manual which tells what its statements do as syntax; see compatibility.md for what was searched.
 
 Syntax diagrams as specifications: the diagrams of 3.0 to 11.0 are transcribed into the specifications of
-`crates/cobaltite-parser/tests/diagrams/`, all but those of the kind `no-rule` (compatibility.md). Open: the ✔ of the
+`crates/cobaltite-parser/tests/diagrams/`, all of them, those of strings at run time with `check:` (compatibility-notes.md). Open: the ✔ of the
 columns Syntax and Strict mode of the version table, which the coverage of these specifications in the output of the
 tests is to give; until then those cells stay ◐.
 
@@ -567,7 +566,7 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol-of-micro-focus), classes written in COBOL
-are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet and Filename, by "OO Programming with Object COBOL" and the class library reference of Server
+are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, SystemDictionary, SymbolTable, Bag, Array, OrderedCollection, ValueSet, IdentitySet and Filename, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
@@ -577,8 +576,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 | Classes | Why they are refused |
 |---|---|
 | Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag, an Array, an OrderedCollection, a ValueSet and an IdentitySet "ofReferences", and all of them but IdentitySet "ofValues" of COBOLComp5, cobolcompx and cobolpicx and their clones, are executed (see compatibility.md), and a SortedCollection with "lessThanOrEqual" or `setSortMethod` (see compatibility.md); of it wait: elements of CharacterArrays, ByteArrays and cobolpicx, which the collection does not yet compare as their `lessThanOrEqual` does (see compatibility.md), elements which the sort method puts neither before nor after each other, `setSortEntry` and `withAllandSortMethod`, whose pages contradict themselves; `withAll` (clcoll14, clarrd03), and `deepCopy` of elements written in COBOL or of the classes of the class library whose `copy` is not executed (the iterator methods, `do` to `removeAllSuchThat` and `quitIteration`, the methods of Collection which the collections inherit, `asBag` to `AsSeparatedString`, the methods which make a new collection of their species, `copyFromTo` to `replaceSubCollection`, `removeFirstandFinalize` and `removeLastandFinalize` are executed as dynarray.cbl of Personal COBOL 1.1 has them, and the methods which look for elements, `atAllPut`, `replaceAll`, `addAllFirst`, `addAllLast` and `addSubCollectionFirst` and `addSubCollectionLast`, `asSortedCollection`, `asDefaultSortedCollection` and `asSortedCollectionWithSort`, `deepCopy` of CharacterArrays, Bags, sets and Filenames and `deepFinalizeWithDepth` are executed, and `displayKeysAndData` is refused, see compatibility.md). Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes and `equal`/`hash` of the elements. Also waiting: the dependents of collections, which inherit from Dependent (clcoll00), as only objects written in COBOL keep them so far (see compatibility.md). |
-| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | A Dictionary and an IdentityDictionary "ofValues" or "ofAssociations" with Association or a clone of it as the template are executed (see compatibility.md); of "ofAssociations", another association with the key of one there, `setkey` of one there and `includes` wait for a page; `includes` and `occurrencesOf` of an IdentityDictionary wait for a page which tells how it compares the data. Instances of Association and its clones are executed but for `displayKey`, `displayData`, `deepCopy`, `hash`, the comparisons by length and the size and type of a part which is an object (see compatibility.md); iterators and `keys`/`display` need the order of the entries; keys with an `equal` or `hash` of their own need methods written in COBOL to be invoked from the library. |
-| Filename | The methods whose pages tell what they do are executed (see compatibility.md). Waiting: the parts of names other than those of the examples (c:\dos\fred.txt), as on UNIX with "/"; the wildcards and the order of `expandWildcards`, `findFirst` and `findNext`; `IsHidden`, `IsReadOnly` and `IsSystemFile` on each system; `fullfilename`, `AppendDir` and `containsDBCSCharacters`, whose pages are broken. |
+| Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | Executed as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1. Waiting: `display`, and the iterators, `data` and `associations` of more than one entry and `keyAtData` of data held more than once, which need the order of the entries, that of a table of the hashes of the keys (dictinry.cbl); `setkey` and `setValue` of an association which a dictionary holds; keys with an `equal` or `hash` of their own, which need methods written in COBOL to be invoked from the library; `deepCopy` of Association, whose page has the text of another method; the methods of SymbolTable other than `new`, `atPut` and `atOrNil`, whose pages do not tell what they do with its keys. |
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services.

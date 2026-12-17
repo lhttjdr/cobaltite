@@ -682,3 +682,17 @@ fn external_indexes() {
     let errors = cobaltite_java::translate(&[&model], common::options()).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.text == "not supported in Java: the EXTERNAL index IX, with EXTINDEX"), "{:?}", errors.iter().map(|e| &e.text).collect::<Vec<_>>());
 }
+
+/// The arguments of NUMVAL and NUMVAL-C in each of their formats (HRLHLHPDF735IMG,
+/// HRLHLHPDF736IMG of HRLHLHPDF710; HRLHLHPDF738IMG, HRLHLHPDF739IMG of HRLHLHPDF711), which the
+/// specs of `tests/diagrams/mf` of cobaltite-parser check in the run time of the interpreter.
+#[test]
+fn arguments_of_numval() {
+    let data = "01 N PIC S9(5)V9(3) SIGN LEADING SEPARATE.";
+    let shown = |f: &str, args: &[&str]| args.iter().map(|a| format!("COMPUTE N = FUNCTION {f}({a}). DISPLAY N. ")).collect::<String>();
+    let procedure = shown("NUMVAL", &["' + 12.5 '", "'-.5'", "'12.'", "' 12 CR '", "'1.5DB'", "'12 +'"])
+        + &shown("NUMVAL-C", &["' - $ 1,234.5 '", "'$1,2,3'", "'+.5'", "' $ 12 CR'", "'12,345-'", "'$.25 DB'"])
+        + &shown("NUMVAL-C", &["'EUR 1,234.5' 'EUR'", "'EUR 7' 'EUR'"])
+        + "STOP RUN.";
+    check("mf-numval", data, &procedure);
+}

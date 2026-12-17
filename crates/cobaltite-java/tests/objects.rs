@@ -226,6 +226,64 @@ fn dictionary_of_associations() {
     check("oo-dictassoc", fixture("oo-dictassoc-mf"));
 }
 
+/// The Dictionary family of the class library: a Dictionary "ofValues" ("occurrencesOf",
+/// "includes", "keyAtData", "atOrNil", "keys", "copy", "basicCopy", "deepCopy",
+/// "copyEmptyWithSize", "grow": cldict0q, cldict0i, cldict0k, cldict06, cldict0l, cldict0a,
+/// cldict08, cldict0d, cldict0b, cldict14), an IdentityDictionary of "ofValuesAuto" (cldict0v), a
+/// Dictionary "ofAssociations" (cldict01, cldict0p, cldict0y, cldict03, cldict0c, cldict10,
+/// cldict0s, cldict0g), the SystemDictionary (clsyst01 to clsyst08), a SymbolTable (clsymb01,
+/// clsymb02, clsymb04), CobolComp5Association (clcmpa00), the methods of an Association (classn0j,
+/// classn0a, classn0o, classn0i, classn0h, classn0s, classn08, classn07, classn01), and "remove",
+/// which raises an exception (cldict0x).
+#[test]
+fn dictionary_family() {
+    check("oo-dictionaries", fixture("oo-dictionaries-mf"));
+}
+
+/// The program of `dictionary_family` up to its Dictionary "ofValues" D, of a clone C of
+/// Association of keys of three characters and data of COBOLComp5, then `statements`.
+fn dictionaries(statements: &str) -> String {
+    let all = fixture("oo-dictionaries-mf");
+    let start = all.find("    MOVE 42 TO V\n    INVOKE D \"occurrencesOf\"").expect("the start of the statements");
+    format!("{}{statements}\n    STOP RUN.\n", &all[..start])
+}
+
+/// What the pages of the Dictionary family and the source of Personal COBOL 1.1 leave open, refused
+/// as in the interpreter, and what raises an exception.
+#[test]
+fn dictionary_family_as_in_the_interpreter() {
+    let groups = [
+        "MOVE 42 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K",
+        "MOVE 9 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K",
+        "INVOKE D \"keyAtDataByIdentity\" USING V RETURNING K",
+        "INVOKE Dictionary \"ofReferences\" USING N RETURNING E",
+        "INVOKE D \"data\" RETURNING E",
+        "INVOKE D \"do\" USING E",
+        "MOVE 0 TO W\nINVOKE D \"deepFinalizeWithDepth\" USING W RETURNING P",
+        "INVOKE D \"removeAllAssociations\" USING D",
+        "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"removeAllAssociations\" USING D",
+        "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nMOVE \"abc\" TO K\nINVOKE C \"key\" USING K RETURNING A\nINVOKE E \"removeAssociation\" USING A",
+        "INVOKE SystemDictionary \"new\" RETURNING E",
+        "MOVE \"MFCLtest\" TO Y\nINVOKE SystemDictionary \"at\" USING Y RETURNING P",
+        "INVOKE SystemDictionary \"at\" USING K RETURNING P",
+        "MOVE ALL \"a\" TO Z\nINVOKE SystemDictionary \"atz\" USING Z RETURNING P",
+        "INVOKE SymbolTable \"new\" RETURNING E\nMOVE \"abc\" TO Y\nINVOKE E \"atPut\" USING Y D",
+        "INVOKE SymbolTable \"new\" RETURNING E\nINVOKE E \"at\" USING Y RETURNING P",
+        "MOVE \"abc\" TO K\nINVOKE C \"key\" USING K RETURNING A\nMOVE 2 TO W\nINVOKE A \"equalbyLengthValue\" USING W K RETURNING R",
+        "INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"asCharacterArray\" RETURNING P",
+        "INVOKE Association \"key\" USING D RETURNING A\nINVOKE A \"hash\" RETURNING L",
+        "INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"deepCopy\" RETURNING P",
+        // "finalize" of a dictionary "ofAssociations" destroys the associations first (cldict0h).
+        "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nMOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE C \"keyData\" USING K V RETURNING A\n\
+         INVOKE E \"add\" USING A\nINVOKE Dictionary \"ofValues\" USING Association N RETURNING O\nINVOKE O \"atPut\" USING D D\n\
+         INVOKE O \"finalize\" RETURNING O\nINVOKE D \"size\" RETURNING L\nDISPLAY L\nINVOKE E \"finalize\" RETURNING E\nIF E = NULL DISPLAY \"null\" END-IF\n\
+         INVOKE A \"getData\" RETURNING V",
+    ];
+    for (n, g) in groups.into_iter().enumerate() {
+        check(&format!("oo-dictionaries-{n}"), dictionaries(g));
+    }
+}
+
 /// A program with a clone of Association of a key of three characters and data of COBOLComp5,
 /// a Dictionary "ofAssociations" of it, D, and an association in it, A, then `statements`.
 fn associations(statements: &str) -> String {
@@ -242,10 +300,10 @@ fn associations(statements: &str) -> String {
 }
 
 /// An IdentityDictionary "ofAssociations", which finds "the same object reference as myKey"
-/// (clidic00), and what the pages of a Dictionary "ofAssociations" do not tell, refused as in the
-/// interpreter: another association with the key of one which it holds (cldict01, cldict0p),
-/// "removeAssociation" of one which it does not hold (cldict0y), "setkey" of one which it holds,
-/// an instance of another template (cldict0r) and "includes".
+/// (clidic00), and as in the interpreter: another association with the key of one which it holds,
+/// which is not added and is included (cldict01, cldict0p, dictinry.cbl of Personal COBOL 1.1),
+/// "removeAssociation" of it (cldict0y), "includes" of the data (cldict0i), and refused "setkey" of
+/// one which it holds and an instance of another template (cldict0r).
 #[test]
 fn dictionary_of_associations_as_in_the_interpreter() {
     let other = "MOVE 1 TO V\nINVOKE C \"keyData\" USING K V RETURNING B\n";
@@ -1138,4 +1196,53 @@ fn callbacks_give_back_objects_in_java() {
                   INVOKE C \"invoke\" RETURNING N\n    DISPLAY N\n    STOP RUN.\nEND PROGRAM Tally.\n";
     let failures = java_failures("oo-callback-number", &[vec![client.to_string(), counter]], Dialect::MicroFocus);
     assert!(failures.contains("not supported in Java: N after RETURNING of \"invoke\" of Callback, which is not an object reference"), "{failures}");
+}
+
+/// The iterators of a Dictionary of one entry or none, which pass its data, key, both, or
+/// association (cldict04, cldict0e, cldict0f, cldict0m, cldict0n, cldict0w, cldict11, cldict12;
+/// dictinry.cbl of Personal COBOL 1.1), and those which are refused, as in the interpreter.
+#[test]
+fn iterators_of_dictionaries_as_in_the_interpreter() {
+    let doer = mf_class(
+        "Doer",
+        "doer",
+        "",
+        &[
+            mf_method("show", "LINKAGE SECTION.\n01 V PIC S9(9) COMP-5.", " USING V", "DISPLAY V"),
+            mf_method("name", "LINKAGE SECTION.\n01 K PIC X(3).", " USING K", "DISPLAY K"),
+            mf_method("pair", "LINKAGE SECTION.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.", " USING K V", "DISPLAY K \" \" V"),
+            mf_method("big", "LINKAGE SECTION.\n01 V PIC S9(9) COMP-5.\n01 R PIC X COMP-5.", " USING V RETURNING R", "IF V > 5 MOVE 1 TO R ELSE MOVE 0 TO R END-IF"),
+            mf_method("held", "LOCAL-STORAGE SECTION.\n01 K PIC X(3).\nLINKAGE SECTION.\n01 A OBJECT REFERENCE.", " USING A", "INVOKE A \"getkey\" RETURNING K\nDISPLAY K"),
+        ],
+    );
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Doer IS CLASS \"doer\"\n    Callback IS CLASS \"callback\"\n    \
+             Association IS CLASS \"associtn\"\n    Dictionary IS CLASS \"dictinry\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    \
+             COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n\
+             01 F OBJECT REFERENCE.\n01 M OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+             01 N PIC S9(9) COMP-5 VALUE 3.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.\n01 L PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\n\
+             PROCEDURE DIVISION.\nINVOKE Doer \"new\" RETURNING O\nINVOKE cobolpicx \"newClass\" USING N RETURNING T\nSET S TO COBOLComp5\n\
+             INVOKE Association \"newClass\" USING T S RETURNING C\nINVOKE Dictionary \"ofValues\" USING C N RETURNING D\n\
+             MOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE D \"atPut\" USING K V\nINVOKE C \"keyData\" USING K V RETURNING A\n{statements}\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let callback = |m: &str| format!("INVOKE Callback \"new\" USING O \"{m}\" RETURNING M\n");
+    let associations = "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"add\" USING A\n";
+    let runs = [
+        format!("{}INVOKE D \"do\" USING M\nINVOKE D \"doWithOutCopy\" USING M\n{}INVOKE D \"keysdo\" USING M\n{}INVOKE D \"keysAndDatado\" USING M", callback("show"), callback("name"), callback("pair")),
+        format!("{}INVOKE D \"select\" USING M RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L\nINVOKE F \"at\" USING K RETURNING V\nDISPLAY V\n\
+                 INVOKE D \"reject\" USING M RETURNING F\nINVOKE F \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE F \"atPut\" USING K V\nINVOKE F \"size\" RETURNING L\nDISPLAY L", callback("big")),
+        format!("{}INVOKE D \"removeKey\" USING K\nINVOKE D \"do\" USING M\nINVOKE D \"keysAndDatado\" USING M\nDISPLAY \"none\"", callback("show")),
+        format!("{associations}{}INVOKE E \"associationsDo\" USING M\nINVOKE E \"associationsDoWithOutCopy\" USING M\n{}INVOKE E \"do\" USING M\n\
+                 {}INVOKE E \"select\" USING M RETURNING F\nINVOKE F \"includesAssociation\" USING A RETURNING R\nDISPLAY R\nINVOKE F \"associationAt\" USING K RETURNING P\nIF P = A DISPLAY \"same\" END-IF", callback("held"), callback("show"), callback("big")),
+        format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")),
+        format!("{}INVOKE D \"associationsDo\" USING M", callback("held")),
+        format!("{}INVOKE D \"reverseDo\" USING M", callback("show")),
+        format!("INVOKE IdentityDictionary \"ofValues\" USING C N RETURNING E\n{}INVOKE E \"collect\" USING M RETURNING F", callback("big")),
+        format!("{}INVOKE D \"keysdo\" USING M", callback("show")),
+    ];
+    let runs: Vec<&str> = runs.iter().map(String::as_str).collect();
+    check_runs("oo-dictionary-iterators", client, &[doer], &runs);
 }

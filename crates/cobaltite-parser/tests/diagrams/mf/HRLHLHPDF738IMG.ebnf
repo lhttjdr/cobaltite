@@ -1,0 +1,16 @@
+id: HRLHLHPDF738IMG
+page: HRLHLHPDF711 NUMVAL-C
+versions: 3.0-11.0
+image: 3.0 | lrpdf738
+image: 4.0 | lrpdf738
+check: numval-c | the argument of NUMVAL-C, a string at run time, with cs the currency sign, here `$` as argument-2 gives it; commas only before the point (HRLHLHPDF711)
+wrong: "$-12" | the currency sign before the sign: in this format it comes after it, in the other the sign comes after the number
+wrong: "12$" | the currency sign after the number
+wrong: "-$12CR" | a sign before and after
+wrong: ",12" | a comma before the first digit
+wrong: "12," | a comma after the last digit
+wrong: "1.2,3" | a comma after the point
+wrong: "$$12" | the currency sign twice
+wrong: "1,,234" | two commas together: each comes between digits
+---
+[ space ] ~ [ "+" | "-" ] ~ [ space ] ~ [ cs ] ~ [ space ] ~ { digit ~ [ "," ~ digit ] ... ~ [ "." ~ [ digit ] ] | "." ~ digit } ~ [ space ]

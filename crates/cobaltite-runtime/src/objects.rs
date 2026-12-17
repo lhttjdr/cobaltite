@@ -107,6 +107,14 @@ pub const ASSOCIATION: &str = "associtn";
 pub const BAG: &str = "bag";
 /// [MF] The file of IdentityDictionary: "identitydictionary is class "idictnry"" (clidic00).
 pub const IDENTITY_DICTIONARY: &str = "idictnry";
+/// [MF] The file of SystemDictionary: "systemDictionary is class "systemd"" (clsyst00).
+pub const SYSTEM_DICTIONARY: &str = "systemd";
+/// [MF] The file of SymbolTable: "SymbolTable is class "symbtab"" (clsymb00).
+pub const SYMBOL_TABLE: &str = "symbtab";
+/// [MF] The file of CobolComp5Association, "a specialization of the association class which maps
+/// pic x(4) comp-5 items to object references": "CobolComp5Association is class "compasoc""
+/// (clcmpa00).
+pub const COMP5_ASSOCIATION: &str = "compasoc";
 /// [MF] The file of ValueSet: "ValueSet is class "valueset"" (clvalu00).
 pub const VALUE_SET: &str = "valueset";
 /// [MF] The file of IdentitySet: "IdentitySet is class "iset"" (cliset00).
@@ -354,6 +362,11 @@ pub enum Library {
     /// handles to the associations" (opfwcl): instances of Association (`Library::Pair`) of the
     /// templates of the parts, whose keys it finds them by.
     Associations { pairs: Vec<usize>, identity: bool, keys: Option<Template>, data: Option<Template> },
+    /// [MF] The SystemDictionary, whose class object "Enables you to store objects associated with
+    /// 32 character keys" (clsyst00), or a SymbolTable, which stores an object reference "at
+    /// position lnkKey", "a null-terminated string which can be up to 32 characters long"
+    /// (clsymb02): each key, as 32 characters or as those before the null, and its object or null.
+    Names { entries: Vec<(Vec<u8>, Option<usize>)>, system: bool },
     /// A Bag, with its elements, as often as each was added, "ofValues" of a template or
     /// "ofReferences".
     Bag { elements: Vec<usize>, values: Option<Template> },
@@ -385,7 +398,7 @@ pub enum Library {
 }
 
 /// [MF] The classes of the class library which are executed, as messages tell them.
-pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event";
+pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, SystemDictionary, SymbolTable, Association, CobolComp5Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event";
 
 /// [MF] The class object of a class of the class library, by its file, which is not written in
 /// COBOL: "COBOLPICX can store data one byte in length; COBOLCOMP5 and COBOLCOMPX can store data
@@ -403,7 +416,12 @@ pub fn library_class(file: &str) -> Option<Library> {
         // CobolPicX32 as key and a null object reference as data" (clpixt00).
         PICX32 => intrinsic(Intrinsic::PicX, 32),
         PICX_TO_OBJECT => Some(Library::Association { key: Some(Template { intrinsic: Intrinsic::PicX, size: 32 }), data: None }),
-        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, SORTED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, FILENAME, EVENT].into_iter().find(|f| *f == file).map(Library::Class),
+        // "maps pic x(4) comp-5 items to object references" (clcmpa00): compasoc.cbl of Personal
+        // COBOL 1.1 sets its key template to COBOLComp5 and its data template to null.
+        COMP5_ASSOCIATION => Some(Library::Association { key: Some(Template { intrinsic: Intrinsic::Comp5, size: 4 }), data: None }),
+        // "only one SystemDictionary exists" (clsyst00): its class object holds the names.
+        SYSTEM_DICTIONARY => Some(Library::Names { entries: Vec::new(), system: true }),
+        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, SYMBOL_TABLE, ASSOCIATION, BAG, ARRAY, ORDERED, SORTED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, FILENAME, EVENT].into_iter().find(|f| *f == file).map(Library::Class),
     }
 }
 
@@ -414,7 +432,7 @@ impl Library {
     /// and not classes" (cldepn00).
     pub fn is_dependent(&self) -> bool {
         use Library::*;
-        matches!(self, Characters(..) | Dictionary { .. } | Associations { .. } | Set { .. } | Bag { .. } | Array { .. } | Ordered { .. } | Callback { .. } | EntryCallback { .. })
+        matches!(self, Characters(..) | Dictionary { .. } | Associations { .. } | Names { system: false, .. } | Set { .. } | Bag { .. } | Array { .. } | Ordered { .. } | Callback { .. } | EntryCallback { .. })
     }
 
     /// The file of its class.
@@ -426,6 +444,8 @@ impl Library {
             Library::Association { .. } | Library::Pair { .. } => ASSOCIATION,
             Library::Dictionary { identity: false, .. } | Library::Associations { identity: false, .. } => DICTIONARY,
             Library::Dictionary { identity: true, .. } | Library::Associations { identity: true, .. } => IDENTITY_DICTIONARY,
+            Library::Names { system: true, .. } => SYSTEM_DICTIONARY,
+            Library::Names { system: false, .. } => SYMBOL_TABLE,
             Library::Set { identity: false, .. } => VALUE_SET,
             Library::Set { identity: true, .. } => IDENTITY_SET,
             Library::Bag { .. } => BAG,
@@ -1118,6 +1138,7 @@ pub fn class_object<H: Make>(h: &mut H, class: &str) -> Result<usize, H::Error> 
     let is_it = |o: usize| match (h.library(o), &library) {
         (Some(Library::Class(c)), Library::Class(d)) => c == d,
         (Some(Library::Intrinsic(s)), Library::Intrinsic(t)) => s == t && h.is_class(o),
+        (Some(Library::Names { system: true, .. }), Library::Names { system: true, .. }) => true,
         _ => false,
     };
     match (0..h.count()).find(|&o| is_it(o)) {
@@ -1144,6 +1165,11 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
             ));
         }
         DICTIONARY | IDENTITY_DICTIONARY => to_dictionaries(h, class == IDENTITY_DICTIONARY, arguments, name)?,
+        SYSTEM_DICTIONARY => {
+            let system = class_object(h, SYSTEM_DICTIONARY)?;
+            to_names(h, system, arguments, name)?
+        }
+        SYMBOL_TABLE => to_symbol_tables(h, arguments, name)?,
         VALUE_SET | IDENTITY_SET => to_sets(h, class == IDENTITY_SET, arguments, name)?,
         BAG => to_bags(h, arguments, name)?,
         ARRAY => to_sequences(h, ARRAY, arguments, name)?,
@@ -1210,6 +1236,7 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         }
         Library::Dictionary { .. } => to_dictionary(h, object, arguments, name)?,
         Library::Associations { .. } => to_association_dictionary(h, object, arguments, name)?,
+        Library::Names { .. } => to_names(h, object, arguments, name)?,
         Library::Set { .. } => to_set(h, object, arguments, name)?,
         Library::Bag { .. } => to_bag(h, object, arguments, name)?,
         Library::Array { .. } => to_array(h, object, arguments, name)?,
@@ -1825,27 +1852,49 @@ pub fn same_characters(method: &str, x: &[u8], y: &[u8]) -> Result<bool, String>
 /// (clidic00).
 pub fn to_dictionaries<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let which = if identity { "IdentityDictionary" } else { "Dictionary" };
-    let of_associations = name.eq_ignore_ascii_case("ofAssociations");
-    if !of_associations && !name.eq_ignore_ascii_case("ofValues") {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    if is("ofReferences") || is("withAll") {
+        // "Raise an exception as the message ofReferences is not appropriate for Dictionaries"
+        // (cldict0t); "withAll" "reports an error as it is not always the case that there is
+        // enough information stored in aCollection to create a Dictionary" (cldict13): both send
+        // "shouldNotImplement" (dictinry.cbl of Personal COBOL 1.1), exception 16, "Class should
+        // not implement this method" (oocobol.err).
+        let [_] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        return raised(format!("{which} should not implement {:?}", if is("withAll") { "withAll" } else { "ofReferences" }));
+    }
+    let auto = is("ofValuesAuto") || is("ofAssociationsAuto");
+    let of_associations = is("ofAssociations") || is("ofAssociationsAuto");
+    if !auto && !of_associations && !is("ofValues") {
         return wrong(format!("not supported: the method {name:?} of the class {which} of the class library"));
     }
-    let name = if of_associations { "ofAssociations" } else { "ofValues" };
+    let name = match (of_associations, auto) {
+        (true, false) => "ofAssociations",
+        (false, false) => "ofValues",
+        (true, true) => "ofAssociationsAuto",
+        (false, true) => "ofValuesAuto",
+    };
     // "Returns a new instance of Dictionary capable of holding a number of associations
     // indicated by lnkSize", which "grows automatically if more elements than this are
-    // added" (cldict0u, cldict0r, 7.3).
-    let [template, size] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
-    let association = match h.is_object(template) {
-        true => h.object_in(template)?.and_then(|o| h.library(o).cloned()),
-        false => None,
+    // added" (cldict0u, cldict0r, 7.3). "ofValuesAuto" and "ofAssociationsAuto" differ "as it
+    // creates the association template for you", of "keyTemplate and collectiontemplate"
+    // (cldict0v, cldict0s), as "newClass" of Association does with them (classn0p).
+    let ((keys, data), size) = match arguments {
+        [key, data, size] if auto => ((template_or_null(h, name, key)?, template_or_null(h, name, data)?), size),
+        [template, size] if !auto => {
+            let association = match h.is_object(template) {
+                true => h.object_in(template)?.and_then(|o| h.library(o).cloned()),
+                false => None,
+            };
+            match association {
+                Some(Library::Class(ASSOCIATION)) => ((None, None), size),
+                Some(Library::Association { key, data }) => ((key, data), size),
+                _ => return wrong(format!("not supported: {name:?} of {which} with {} as the template: only the class Association and its clones are executed", h.name_of(template))),
+            }
+        }
+        _ => return wrong(format!("the method {name:?} has {} parameters", if auto { "three" } else { "two" })),
     };
-    let (keys, data) = match association {
-        Some(Library::Class(ASSOCIATION)) => (None, None),
-        Some(Library::Association { key, data }) => (key, data),
-        _ => return wrong(format!("not supported: {name:?} of {which} with {} as the template: only the class Association and its clones are executed", h.name_of(template))),
-    };
-    if identity && keys.is_some() {
-        return wrong(format!("not supported: an IdentityDictionary with keys which are intrinsic data, which have no object references to compare, as the class library reference does not tell how it compares them"));
-    }
+    // An IdentityDictionary compares keys which are intrinsic data by their bytes: "if key1 =
+    // key2" (idictnry.cbl of Personal COBOL 1.1), as a Dictionary compares data of one template.
     h.size_in(name, size)?;
     let library = match of_associations {
         true => Library::Associations { pairs: Vec::new(), identity, keys, data },
@@ -1910,7 +1959,7 @@ pub fn are_equal<O: Objects + ?Sized>(h: &O, method: &str, a: Option<usize>, b: 
     }
     // "equal" of a collection compares its elements (clseqn0d), and is not executed from
     // another collection.
-    let is_collection = |o: Option<usize>| matches!(o.map(|o| h.library(o)), Some(Some(Library::Dictionary { .. } | Library::Associations { .. } | Library::Bag { .. } | Library::Array { .. } | Library::Ordered { .. } | Library::Set { .. })));
+    let is_collection = |o: Option<usize>| matches!(o.map(|o| h.library(o)), Some(Some(Library::Dictionary { .. } | Library::Associations { .. } | Library::Names { system: false, .. } | Library::Bag { .. } | Library::Array { .. } | Library::Ordered { .. } | Library::Set { .. })));
     if is_collection(a) || is_collection(b) {
         return wrong(format!("not supported: {method:?} of a collection with an element which is a collection, whose \"equal\" is not executed from another collection"));
     }
@@ -1924,12 +1973,341 @@ pub fn are_equal<O: Objects + ?Sized>(h: &O, method: &str, a: Option<usize>, b: 
     Ok(a == b)
 }
 
+/// [MF] Whether an object is a collection of the class library, whose elements "deepFinalize"
+/// goes down to (clcoll0m).
+fn is_collection_object<O: Objects + ?Sized>(h: &O, o: usize) -> bool {
+    matches!(h.library(o), Some(Library::Dictionary { .. } | Library::Associations { .. } | Library::Names { system: false, .. } | Library::Bag { .. } | Library::Array { .. } | Library::Ordered { .. } | Library::Set { .. }))
+}
+
+/// [MF] A Dictionary or IdentityDictionary of either kind as the methods see it which do not find
+/// an entry by its key: each key and its data, and of one "ofAssociations" the associations
+/// which hold them.
+struct Held {
+    rows: Vec<(Option<usize>, Option<usize>)>,
+    pairs: Option<Vec<usize>>,
+    identity: bool,
+    keys: Option<Template>,
+    data: Option<Template>,
+}
+
+fn held_by<O: Objects + ?Sized>(h: &O, object: usize) -> Held {
+    match h.library(object) {
+        Some(Library::Dictionary { entries, identity, keys, data }) => {
+            Held { rows: entries.iter().map(|(k, d)| (Some(*k), *d)).collect(), pairs: None, identity: *identity, keys: *keys, data: *data }
+        }
+        Some(Library::Associations { pairs, identity, keys, data }) => Held {
+            rows: pairs
+                .iter()
+                .map(|&p| match h.library(p) {
+                    Some(Library::Pair { key, data, .. }) => (*key, *data),
+                    _ => unreachable!("a Dictionary \"ofAssociations\" holds instances of Association"),
+                })
+                .collect(),
+            pairs: Some(pairs.clone()),
+            identity: *identity,
+            keys: *keys,
+            data: *data,
+        },
+        _ => unreachable!("it is a Dictionary"),
+    }
+}
+
+/// [MF] The messages to a Dictionary or IdentityDictionary which both kinds, "ofValues" and
+/// "ofAssociations", understand alike, as dictinry.cbl of Personal COBOL 1.1 has them where the
+/// pages do not tell: whether it handled the message. What depends on the order of the entries,
+/// which is that of a table of their hashes, is not executed.
+fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<bool, H::Error> {
+    let Held { rows, pairs, identity, keys, data } = held_by(h, object);
+    let returning = h.returning();
+    let the = if identity { "IdentityDictionary" } else { "Dictionary" };
+    let which = format!("{} {the}{}", if identity { "an" } else { "a" }, if pairs.is_some() { " \"ofAssociations\"" } else { "" });
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    } };
+    let nothing_back = |m: &str| -> Result<(), H::Error> { match &returning {
+        Some(Given { name: to, .. }) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    } };
+    let one = |m: &str| -> Result<&H::Arg, H::Error> { match arguments {
+        [a] => Ok(a),
+        _ => wrong(format!("the method {m:?} has one parameter")),
+    } };
+    let size_of = |n: usize| i32::try_from(n).map_err(|_| format!("the {the} is too large for {name:?}"));
+    // A dictionary of the same kind and templates.
+    let like = |rows: &[(Option<usize>, Option<usize>)], pairs: Option<Vec<usize>>| match pairs {
+        Some(pairs) => Library::Associations { pairs, identity, keys, data },
+        None => Library::Dictionary { entries: rows.iter().map(|(k, d)| (k.expect("a Dictionary \"ofValues\" has no null key"), *d)).collect(), identity, keys, data },
+    };
+    if is("includes") || is("occurrencesOf") {
+        // "Returns true (1) if this Dictionary contains anElement" (cldict0i); "Return the number
+        // of times lnkData occurs within this dictionary" (cldict0q): of the data, which
+        // dictinry.cbl compares by "equal", or of intrinsic data by "equalbyLengthValue", for
+        // either kind; idictnry.cbl does not change them, so an IdentityDictionary compares its
+        // data by value too, and only its keys by object reference (clidic00).
+        let value = one(name)?;
+        let d = part_in(h, name, value, data)?;
+        let mut count = 0;
+        for (_, e) in &rows {
+            if are_equal(h, name, *e, d)? {
+                count += 1;
+            }
+        }
+        d.map(|d| h.forget(d));
+        match is("includes") {
+            true => h.give_boolean("includes", count > 0, "PIC 99 COMP-5")?,
+            false => h.give_integer("occurrencesOf", count)?,
+        }
+    } else if is("keyAtData") || is("keyAtDataByIdentity") {
+        // "Return the key at the first occurrence of lnkData. Raise an exception if the dictionary
+        // does not contain lnkData" (cldict0k), "Comparison of data values is done by identity"
+        // (cldict0o). Which is first, of more than one, depends on the order of the entries.
+        let value = one(name)?;
+        let by_identity = is("keyAtDataByIdentity");
+        if by_identity && data.is_some() {
+            return wrong(format!("not supported: \"keyAtDataByIdentity\" of {which} whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them"));
+        }
+        let d = part_in(h, name, value, data)?;
+        let mut found = Vec::new();
+        for (k, e) in &rows {
+            if if by_identity { *e == d } else { are_equal(h, name, *e, d)? } {
+                found.push(*k);
+            }
+        }
+        d.map(|d| h.forget(d));
+        match found[..] {
+            [k] => give_element(h, name, k, keys)?,
+            [] => return raised(format!("the {the} does not contain {} for {name:?}", h.name_of(value))),
+            _ => {
+                return wrong(format!(
+                    "not supported: {name:?} of {which} which holds {} more than once, as which is the first occurrence depends on the order of its entries, which no page tells",
+                    h.name_of(value)
+                ))
+            }
+        }
+    } else if is("remove") {
+        // "Raises an exception as it is not valid to remove anObject from a Dictionary"
+        // (cldict0x): "shouldNotImplement" (dictinry.cbl), exception 16.
+        one("remove")?;
+        return raised(format!("{the} should not implement \"remove\""));
+    } else if is("grow") {
+        // "Cause this ValueSet collection to become larger in order to store more members"
+        // (cldict14): what it holds does not change.
+        no_arguments("grow")?;
+        nothing_back("grow")?;
+    } else if is("copy") || is("basicCopy") || is("deepCopy") {
+        // "Returns a shallow copy of the receiver" (cldict0a, cldict08). "deepCopy": "This will
+        // only provide a deep copy if the dictionary is storing associations. Therefore if the
+        // dictionary is storing key, data pairs then a shallow copy of the dictionary will be
+        // returned" (cldict0d); one "ofAssociations" holds "copies of all the elements", which
+        // collectn.cbl makes by "copy" of each, the same key and data.
+        no_arguments(name)?;
+        let pairs = match pairs {
+            Some(pairs) if is("deepCopy") => Some(
+                pairs
+                    .iter()
+                    .map(|&p| {
+                        let pair = h.library(p).cloned().expect("an association");
+                        h.new_library(pair, false)
+                    })
+                    .collect(),
+            ),
+            pairs => pairs,
+        };
+        let made = h.new_library(like(&rows, pairs), false);
+        h.give_object(name, Some(made))?;
+    } else if is("copyEmptyWithSize") {
+        // "Returns a new Dictionary which is capable of storing the same types of key and data but
+        // has the capability of storing lnkSize of them" (cldict0b).
+        let n = one(name)?;
+        h.size_in(name, n)?;
+        let made = h.new_library(like(&[], pairs.map(|_| Vec::new())), false);
+        h.give_object(name, Some(made))?;
+    } else if is("keys") {
+        // "Return a ValueSet of the keys which this dictionary contains" (cldict0l), to which
+        // dictinry.cbl adds each, of the size of the dictionary: keys of an IdentityDictionary
+        // which are equal but not the same object are there once.
+        no_arguments("keys")?;
+        let mut elements = Vec::new();
+        let equal = equality(h, "keys", false);
+        for (k, _) in &rows {
+            let Some(k) = *k else { unreachable!("a Dictionary holds no null key") };
+            added_to_set(&mut elements, k, &equal)?;
+        }
+        drop(equal);
+        let set = Library::Set { elements, capacity: Some(rows.len()), identity: false, values: keys };
+        let made = h.new_library(set, false);
+        h.give_object("keys", Some(made))?;
+    } else if is("data") || is("associations") {
+        // "Return an OrderedCollection of the data values which are stored within this
+        // collection" (cldict0c); "Return anOrderedCollection of Associations which make up this
+        // dictionary" (cldict03): in the order of the entries, and so only of one entry or none.
+        no_arguments(name)?;
+        if rows.len() > 1 {
+            return wrong(format!("not supported: {name:?} of {which} of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"));
+        }
+        let (elements, values) = if is("data") {
+            if rows.iter().any(|(_, d)| d.is_none()) {
+                return wrong(format!("not supported: \"data\" of {which} whose data is null, as an OrderedCollection holds no null element"));
+            }
+            (rows.iter().filter_map(|(_, d)| *d).collect(), data)
+        } else {
+            let Some(pairs) = pairs else {
+                return wrong(format!(
+                    "not supported: \"associations\" of {which} \"ofValues\", which holds no instances of Association: dictinry.cbl makes an OrderedCollection of values of the template of the associations, whose elements no page tells how to read"
+                ));
+            };
+            (pairs, None)
+        };
+        let made = h.new_library(Library::Ordered { elements, capacity: rows.len(), values, sorted: None }, false);
+        h.give_object(name, Some(made))?;
+    } else if is("deepFinalizeWithDepth") {
+        // "Destroy all the elements and the collection, to a depth of lsDepth" (cldict0g):
+        // "with lnkDepth set to 1, the collection is finalized, and all the elements in it are
+        // finalized. With lnkDepth set to 2, any elements in the collection which were themselves
+        // collections, also deepFinalize those elements" (clcoll0m). The elements are the
+        // associations of one "ofAssociations", and the keys and the data which are objects of
+        // one "ofValues" (deepfinalize of dictinry.cbl).
+        let depth = one(name)?;
+        let Some(depth) = h.word_in(depth)? else {
+            return wrong(format!("the method \"deepFinalizeWithDepth\" takes a depth in PIC 9(9) COMP-5, but {} is not described so", h.name_of(depth)));
+        };
+        if depth < 1 {
+            return wrong(format!("not supported: \"deepFinalizeWithDepth\" of a depth of {depth}, as the page tells what depths 1 and 2 do (clcoll0m)"));
+        }
+        let elements: Vec<usize> = match &pairs {
+            Some(pairs) => pairs.clone(),
+            None => rows.iter().flat_map(|(k, d)| [k.filter(|_| keys.is_none()), d.filter(|_| data.is_none())]).flatten().collect(),
+        };
+        for (i, &e) in elements.iter().enumerate() {
+            if elements[..i].contains(&e) || e == object {
+                return wrong(format!("not supported: \"deepFinalizeWithDepth\" of {which} which holds an object more than once, or itself, as it would be finalized twice"));
+            }
+            if depth > 1 && is_collection_object(h, e) {
+                return wrong(format!("not supported: \"deepFinalizeWithDepth\" of a depth of {depth} of {which} which holds a collection, whose elements it would deepFinalize too (clcoll0m)"));
+            }
+            if let Some(class) = h.own_method(e, "finalize")? {
+                return wrong(format!("not supported: \"deepFinalizeWithDepth\" of {which} which holds an object of {class}, which has a method \"finalize\" of its own: methods written in COBOL are not executed from the class library"));
+            }
+        }
+        for e in elements {
+            h.finalize(e);
+        }
+        h.finalize(object);
+        h.give_object(name, None)?;
+    } else if is("removeAllAssociations") {
+        return remove_all_associations(h, object, arguments).map(|()| true);
+    } else if is("size") || is("isEmpty") {
+        // "Return the number of elements stored" (clbagg0d of Bag, which Dictionary inherits
+        // through ValueSet); "Return true (1) if this collection has nothing stored in it"
+        // (clcoll0s).
+        no_arguments(name)?;
+        match is("size") {
+            true => h.give_integer("size", size_of(rows.len())?)?,
+            false => h.give_boolean("isEmpty", rows.is_empty(), "PIC 99 COMP-5")?,
+        }
+    } else if is("finalize") {
+        // "Destroy this dictionary. If this dictionary was created via ofAssocaitions then all the
+        // associations are destroyed first" (cldict0h); "but not the objects stored within the
+        // collection" (clcoll0n): the keys and data of the associations stay. It gives back NULL
+        // as "finalize" of Base.
+        no_arguments("finalize")?;
+        for &p in pairs.iter().flatten() {
+            if !h.is_gone(p) {
+                h.finalize(p);
+            }
+        }
+        h.finalize(object);
+        h.give_object("finalize", None)?;
+    } else {
+        return Ok(false);
+    }
+    Ok(true)
+}
+
+/// [MF] "If aCollection is compatible with this collection then remove all the Associations in
+/// aCollection from this collection, otherwise raise an appropriate exception. ACollection must
+/// respond to associationsDo" (cldict10): a Dictionary. dictinry.cbl of Personal COBOL 1.1 sends
+/// "removeAssociation" for each association of it, and its collections are compatible when their
+/// templates are the same object (collectn.cbl), which for one "ofAssociations" is null and for
+/// one "ofValues" the Association class or the clone it was made with; else it raises exception
+/// 10, "Collections are incompatible" (base.cbl, oocobol.err).
+fn remove_all_associations<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg]) -> Result<(), H::Error> {
+    let name = "removeAllAssociations";
+    let [other] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+    if let Some(Given { name: to, .. }) = h.returning() {
+        return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
+    }
+    let Some(o) = object_of(h, name, other)?.filter(|&o| matches!(h.library(o), Some(Library::Dictionary { .. } | Library::Associations { .. }))) else {
+        return wrong(format!("not supported: {name:?} with {}, which is not a Dictionary or IdentityDictionary, which \"must respond to associationsDo\" (cldict10)", h.name_of(other)));
+    };
+    if o == object {
+        return wrong(format!("not supported: {name:?} of a dictionary with itself, as dictinry.cbl goes through the dictionary while it removes its associations, by an order of its entries which no page tells"));
+    }
+    let mine = held_by(h, object);
+    let theirs = held_by(h, o);
+    match (&mine.pairs, &theirs.pairs) {
+        (Some(_), Some(_)) => {}
+        (None, None) if (mine.keys, mine.data) == (theirs.keys, theirs.data) => {
+            return wrong(format!(
+                "not supported: {name:?} of a dictionary \"ofValues\" with another one \"ofValues\", as whether they are compatible depends on whether they were made with the same class of Association, which is not kept"
+            ));
+        }
+        _ => return raised(format!("the collections of {name:?} are incompatible")),
+    }
+    // Each association is removed as "removeAssociation" removes it: the one of an equal key.
+    let Some(mut pairs) = mine.pairs else { unreachable!("it holds associations") };
+    let equal = equality(h, name, mine.identity);
+    let mut missing = None;
+    for (key, _) in &theirs.rows {
+        let mut at = None;
+        for (i, &p) in pairs.iter().enumerate() {
+            let Some(Library::Pair { key: k, .. }) = h.library(p) else { unreachable!("an association") };
+            if equal(*k, *key)? {
+                at = Some(i);
+                break;
+            }
+        }
+        match at {
+            Some(i) => {
+                pairs.remove(i);
+            }
+            None => {
+                missing = Some(*key);
+                break;
+            }
+        }
+    }
+    drop(equal);
+    if missing.is_some() {
+        return raised(format!("the dictionary does not hold an association of {} for {name:?}", h.name_of(other)));
+    }
+    if let Some(Library::Associations { identity, keys, data, .. }) = h.library(object).cloned() {
+        h.set_library(object, Library::Associations { pairs, identity, keys, data });
+    }
+    Ok(())
+}
+
+/// [MF] What "atOrNil" gives back for a key which a dictionary does not contain: "NULL"
+/// (cldict06), and for intrinsic data low-values, which atOrNil of dictinry.cbl of Personal COBOL
+/// 1.1 moves to them.
+fn give_nil<H: Host>(h: &mut H, name: &str, data: Option<Template>) -> Result<(), H::Error> {
+    let Some(t) = data else { return h.give_object(name, None) };
+    let low = h.new_library(Library::Value(t, vec![0; t.size]), false);
+    let given = give_element(h, name, Some(low), data);
+    h.forget(low);
+    given
+}
 
 /// [MF] A message to a Dictionary of objects (cldict00). What depends on the order of its
 /// entries, which the reference does not tell, is not executed. An IdentityDictionary
 /// "would only find it if the dictionary contained the same object reference as myKey"
 /// (clidic00).
 pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    if to_any_dictionary(h, object, arguments, name)? {
+        return Ok(());
+    }
     let returning = h.returning();
     let Some(Library::Dictionary { entries, identity, keys, data }) = h.library(object).cloned() else { unreachable!("it is a Dictionary") };
     let which = if identity { "IdentityDictionary" } else { "Dictionary" };
@@ -1971,12 +2349,11 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         let k = part_in(h, name, key, keys)?;
         let found = find(h, name, k)?;
         k.map(|k| h.forget(k));
-        let value = match found {
-            Some(i) => entries[i].1,
+        match found {
+            Some(i) => give_element(h, name, entries[i].1, data)?,
             None if is("at") => return missing(h, "at", key),
-            None => None,
-        };
-        give_element(h, name, value, data)?;
+            None => give_nil(h, name, data)?,
+        }
     } else if is("includesKey") {
         // "Return true if this dictionary includes aKey otherwise return false" (cldict0j).
         let key = one(name)?;
@@ -1997,50 +2374,6 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
             }
             None => return missing(h, "removeKey", key),
         }
-    } else if is("includes") || is("occurrencesOf") {
-        // "Returns true (1) if this Dictionary contains anElement" (cldict0i); "Return the
-        // number of times lnkData occurs within this dictionary" (cldict0q): of the data.
-        // Whether an IdentityDictionary compares its data by object reference too, the
-        // reference does not tell: it tells so only of its keys (clidic00).
-        if identity {
-            return wrong(format!("not supported: {name:?} of an IdentityDictionary, as the class library reference does not tell whether it compares the data by value or by object reference"));
-        }
-        let value = one(name)?;
-        let d = part_in(h, name, value, data)?;
-        let mut count = 0;
-        for (_, e) in &entries {
-            if are_equal(h, name, *e, d)? {
-                count += 1;
-            }
-        }
-        d.map(|d| h.forget(d));
-        if is("includes") {
-            h.give_boolean("includes", count > 0, "PIC 99 COMP-5")?;
-        } else {
-            h.give_integer("occurrencesOf", count)?;
-        }
-    } else if is("size") {
-        // "Return the number of elements stored" (clbagg0d of Bag, which Dictionary
-        // inherits through ValueSet).
-        if !arguments.is_empty() {
-            return wrong("the method \"size\" has no parameters, but INVOKE has USING".into());
-        }
-        let size = i32::try_from(entries.len()).map_err(|_| format!("the {which} is too large for \"size\""))?;
-        h.give_integer("size", size)?;
-    } else if is("isEmpty") {
-        // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
-        if !arguments.is_empty() {
-            return wrong("the method \"isEmpty\" has no parameters, but INVOKE has USING".into());
-        }
-        h.give_boolean("isEmpty", entries.is_empty(), "PIC 99 COMP-5")?;
-    } else if is("finalize") {
-        // "Destroys the collection but not the objects stored within the collection"
-        // (clcoll0n), giving back NULL as "finalize" of Base.
-        if !arguments.is_empty() {
-            return wrong("the method \"finalize\" has no parameters, but INVOKE has USING".into());
-        }
-        h.finalize(object);
-        h.give_object("finalize", None)?;
     } else {
         return wrong(format!("not supported: the method {name:?} of a{} {which} of the class library", if identity { "n" } else { "" }));
     }
@@ -2053,9 +2386,12 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
 /// [MF] A message to a Dictionary or IdentityDictionary "ofAssociations" (cldict0r), which "only
 /// stores the object handles to the associations, and you don't have to extract the key and value
 /// from the association before putting it in the dictionary" (opfwcl): it finds them by their
-/// keys, as `to_dictionary` finds its entries. What the pages do not tell is refused: another
-/// association with the key of one which it holds, and which association "includes" looks for.
+/// keys, as `to_dictionary` finds its entries, and an association by the key of it, as
+/// dictinry.cbl of Personal COBOL 1.1 does where the pages do not tell.
 pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    if to_any_dictionary(h, object, arguments, name)? {
+        return Ok(());
+    }
     let returning = h.returning();
     let Some(Library::Associations { mut pairs, identity, keys, data }) = h.library(object).cloned() else { unreachable!("it is a Dictionary \"ofAssociations\"") };
     let which = if identity { "an IdentityDictionary \"ofAssociations\"" } else { "a Dictionary \"ofAssociations\"" };
@@ -2098,7 +2434,11 @@ pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &
     let missing = |this: &H, m: &str, key: &H::Arg| raised(format!("the {the} has no key {} for {m:?}", this.name_of(key)));
     if is("add") {
         // "Add the association (anElement) to this dictionary. If the dictionary already
-        // contains this association then it is not added" (cldict01).
+        // contains this association then it is not added" (cldict01): add of dictinry.cbl of
+        // Personal COBOL 1.1 looks for it by "equal", which an association has of Intrinsic
+        // (intrnsic.cbl) and which compares the keys, by "equalbyLengthValue" of Association
+        // (associtn.cbl); idictnry.cbl compares their keys by object reference. So another
+        // association with the key of one which it holds is not added either.
         let e = one("add")?;
         nothing_back("add")?;
         let p = pair_in(h, "add", e)?;
@@ -2107,13 +2447,9 @@ pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &
             if key.is_none() {
                 return wrong(format!("not supported: \"add\" of {which} with {}, whose key is null", h.name_of(e)));
             }
-            if find(h, "add", &pairs, key)?.is_some() {
-                return wrong(format!(
-                    "not supported: \"add\" of {which} with {}, another association with the key of one which it holds, as the pages do not tell whether it replaces that one or is not added",
-                    h.name_of(e)
-                ));
+            if find(h, "add", &pairs, key)?.is_none() {
+                pairs.push(p);
             }
-            pairs.push(p);
         }
     } else if is("atPut") {
         // "Store lnkData at aKey. If this dictionary does not contain aKey then it creates a new
@@ -2152,64 +2488,173 @@ pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &
             let Some(i) = found else { return missing(h, "associationAt", key) };
             h.give_object("associationAt", Some(pairs[i]))?;
         } else {
-            let value = match found {
-                Some(i) => parts(h, pairs[i]).1,
+            match found {
+                Some(i) => {
+                    let value = parts(h, pairs[i]).1;
+                    give_element(h, name, value, data)?
+                }
                 None if is("at") => return missing(h, "at", key),
-                None => None,
-            };
-            give_element(h, name, value, data)?;
+                None => give_nil(h, name, data)?,
+            }
         }
     } else if is("includesAssociation") || is("removeAssociation") {
         // "Return true if this dictionary includes the association anElement" (cldict0p);
-        // "Removes the association anElement from this dictionary" (cldict0y). Whether another
-        // association with the same key is included, and what removing one which it does not hold
-        // does, the pages do not tell.
+        // "Removes the association anElement from this dictionary" (cldict0y): "includes" and
+        // "remove" of ValueSet (dictinry.cbl, valueset.cbl of Personal COBOL 1.1), which look for
+        // it by "equal", as "add" does, and so for the association of its key; "remove" of one
+        // which is not there raises exception 12, "The element searched for does not exist"
+        // (oocobol.err).
         let e = one(name)?;
         let p = pair_in(h, name, e)?;
-        let at = pairs.iter().position(|&q| q == p);
+        let at = find(h, name, &pairs, parts(h, p).0)?;
         if is("removeAssociation") {
             nothing_back("removeAssociation")?;
-            let Some(i) = at else {
-                return wrong(format!("not supported: \"removeAssociation\" of {which} with {}, which it does not hold, as its page does not tell what it does then", h.name_of(e)));
-            };
+            let Some(i) = at else { return raised(format!("the {the} does not hold an association of the key of {} for \"removeAssociation\"", h.name_of(e))) };
             pairs.remove(i);
         } else {
-            let is_there = match at {
-                Some(_) => true,
-                None if find(h, name, &pairs, parts(h, p).0)?.is_none() => false,
-                None => {
-                    return wrong(format!(
-                        "not supported: \"includesAssociation\" of {which} with {}, another association with the key of one which it holds, as its page does not tell whether it compares the associations or their keys",
-                        h.name_of(e)
-                    ))
-                }
-            };
-            h.give_boolean("includesAssociation", is_there, "PIC 99 COMP-5")?;
+            h.give_boolean("includesAssociation", at.is_some(), "PIC 99 COMP-5")?;
         }
-    } else if is("includes") || is("occurrencesOf") {
-        return wrong(format!("not supported: {name:?} of {which}, as the pages do not tell whether it looks for an association or for data"));
-    } else if is("size") || is("isEmpty") {
-        // (clbagg0d, clcoll0s)
-        if !arguments.is_empty() {
-            return wrong(format!("the method {name:?} has no parameters, but INVOKE has USING"));
-        }
-        match is("size") {
-            true => h.give_integer("size", i32::try_from(pairs.len()).map_err(|_| format!("the {the} is too large for \"size\""))?)?,
-            false => h.give_boolean("isEmpty", pairs.is_empty(), "PIC 99 COMP-5")?,
-        }
-    } else if is("finalize") {
-        // "Destroys the collection but not the objects stored within the collection" (clcoll0n).
-        if !arguments.is_empty() {
-            return wrong("the method \"finalize\" has no parameters, but INVOKE has USING".into());
-        }
-        h.finalize(object);
-        h.give_object("finalize", None)?;
     } else {
         return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
     }
     if !h.is_gone(object) {
         h.set_library(object, Library::Associations { pairs, identity, keys, data });
     }
+    Ok(())
+}
+
+/// [MF] A message to the class SymbolTable: "Return a new instance of a symbol table" (clsymb04).
+/// Of the methods it inherits from Dictionary which make one (clsymb03), its pages do not tell
+/// what they make of its keys.
+pub fn to_symbol_tables<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    if !name.eq_ignore_ascii_case("new") {
+        return wrong(format!("not supported: the method {name:?} of the class SymbolTable, as its pages tell only of \"new\" (clsymb04), and not what keys and data a SymbolTable which {name:?} makes holds"));
+    }
+    if !arguments.is_empty() {
+        return wrong("the method \"new\" has no parameters, but INVOKE has USING".into());
+    }
+    let made = h.new_library(Library::Names { entries: Vec::new(), system: false }, false);
+    h.give_object("new", Some(made))
+}
+
+/// [MF] A message to the SystemDictionary, which "Enables you to store objects associated with 32
+/// character keys", of which "only one SystemDictionary exists" (clsyst00), or to a SymbolTable,
+/// which stores object references "at position lnkKey", "a null-terminated string which can be up
+/// to 32 characters long" (clsymb01, clsymb02).
+///
+/// systemd.cbl of Personal COBOL 1.1 keeps the names in an IdentityDictionary of keys of
+/// CobolPicX32, which compares them by their 32 bytes; "atz", "atzPut" and "removeKeyz" move the
+/// characters before the null to a key of 32 characters filled with spaces. The keys "prefixed by
+/// the letters "MFCL"" are those of the class library (clsyst00), which keeps here none of its
+/// own, and so they are not executed. Of a SymbolTable, the pages do not tell whether the key of
+/// characters before the null is the same as that of the characters with spaces after them, so
+/// a key which ends with a space is not executed.
+pub fn to_names<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let Some(Library::Names { mut entries, system }) = h.library(object).cloned() else { unreachable!("it is the SystemDictionary or a SymbolTable") };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let class = if system { "SystemDictionary" } else { "SymbolTable" };
+    let nothing_back = |this: &H, m: &str| -> Result<(), H::Error> { match this.returning() {
+        Some(Given { name: to, .. }) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    } };
+    // The key of an argument: of 32 characters, or of those before the null.
+    let key_of = |this: &H, m: &str, argument: &H::Arg| -> Result<Vec<u8>, H::Error> {
+        if this.is_object(argument) {
+            return wrong(format!("the method {m:?} of {class} takes a key of characters, but {} is an object reference", this.name_of(argument)));
+        }
+        let bytes = this.bytes_of(argument)?;
+        let ended = !system || ["atz", "atzPut", "removeKeyz"].iter().any(|z| z.eq_ignore_ascii_case(m));
+        let key = if !ended {
+            // "the 32 byte key lnkKey" (clsyst01, clsyst02, clsyst07).
+            if bytes.len() < 32 {
+                return wrong(format!("the method {m:?} of the SystemDictionary takes a key of 32 characters, but {} has {}, so it would read what is after it", this.name_of(argument), bytes.len()));
+            }
+            bytes[..32].to_vec()
+        } else {
+            // "the null terminated string lnkKey. LnkKey can be a maximum of 32 bytes excluding the
+            // null character" (clsyst03, clsyst04, clsyst08); "a null-terminated string which can
+            // be up to 32 characters long" of a SymbolTable, in PIC X(32) (clsymb01, clsymb02).
+            let most = if system { 33 } else { 32 };
+            let null = bytes.iter().take(most).position(|&b| b == 0);
+            let length = match null {
+                Some(n) => n,
+                None if bytes.len() < most => {
+                    return wrong(format!("the method {m:?} of {class} takes a null-terminated key, but {} has no null in its {} characters, so it would read what is after it", this.name_of(argument), bytes.len()));
+                }
+                None if system => return wrong(format!("not supported: {m:?} of the SystemDictionary with {}, which has no null in its first 33 characters, as a key \"can be a maximum of 32 bytes excluding the null character\" (clsyst03)", this.name_of(argument))),
+                None => 32,
+            };
+            if system && length == 0 {
+                return wrong(format!("not supported: {m:?} of the SystemDictionary with {}, whose key is empty, as systemd.cbl of Personal COBOL 1.1 then moves a reference modification of length zero, which is undefined", this.name_of(argument)));
+            }
+            if !system && bytes[..length].ends_with(b" ") {
+                return wrong(format!("not supported: {m:?} of a SymbolTable with {}, whose key ends with a space, as the pages do not tell whether it is the same key as that without the spaces (clsymb01, clsymb02)", this.name_of(argument)));
+            }
+            let mut key = bytes[..length].to_vec();
+            if system {
+                key.resize(32, b' ');
+            }
+            key
+        };
+        if system && key.starts_with(b"MFCL") {
+            return wrong(format!("not supported: {m:?} of the SystemDictionary with a key which begins with \"MFCL\", as \"all class library keys are prefixed by the letters \"MFCL\"\" (clsyst00), and the class library keeps none of its own here"));
+        }
+        Ok(key)
+    };
+    let at = |entries: &[(Vec<u8>, Option<usize>)], key: &[u8]| entries.iter().position(|(k, _)| k == key);
+    if system && is("new") {
+        // "Should not create instances of this class so override new to prevent it" (clsyst06):
+        // "shouldNotImplement" (systemd.cbl), exception 16.
+        return raised("the SystemDictionary should not implement \"new\"".into());
+    } else if (system && (is("at") || is("atz"))) || (!system && is("atOrNil")) {
+        // "Retrieve the object associated with the 32 byte key lnkKey. If the key is not present
+        // then return null" (clsyst01, clsyst03); "If the symbol table does not contain the key
+        // lnkKey, then null is returned in lnkParameter" (clsymb01).
+        let [key] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        let key = key_of(h, name, key)?;
+        let value = at(&entries, &key).and_then(|i| entries[i].1);
+        return h.give_object(name, value);
+    } else if (system && (is("atPut") || is("atzPut"))) || (!system && is("atPut")) {
+        // "Store the object lnkValue against the 32 byte key lnkKey" (clsyst02, clsyst04); "Store
+        // the object reference in lnkParameter in the symbol table at position lnkKey" (clsymb02).
+        let [key, value] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
+        nothing_back(h, name)?;
+        let key = key_of(h, name, key)?;
+        let value = object_of(h, name, value)?;
+        match at(&entries, &key) {
+            Some(i) => entries[i].1 = value,
+            None => entries.push((key, value)),
+        }
+    } else if system && (is("removeKey") || is("removeKeyz")) {
+        // "If the 32 byte key lnkKey is stored in the dictionary, then remove it and its associated
+        // value" (clsyst07, clsyst08).
+        let [key] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        nothing_back(h, name)?;
+        let key = key_of(h, name, key)?;
+        if let Some(i) = at(&entries, &key) {
+            entries.remove(i);
+        }
+    } else if !system && (is("size") || is("isEmpty") || is("finalize")) {
+        // (clbagg0d, clcoll0s, clcoll0n)
+        if !arguments.is_empty() {
+            return wrong(format!("the method {name:?} has no parameters, but INVOKE has USING"));
+        }
+        if is("finalize") {
+            h.finalize(object);
+            return h.give_object("finalize", None);
+        }
+        return match is("size") {
+            true => h.give_integer("size", i32::try_from(entries.len()).map_err(|_| "the SymbolTable is too large for \"size\"".to_string())?),
+            false => h.give_boolean("isEmpty", entries.is_empty(), "PIC 99 COMP-5"),
+        };
+    } else if system {
+        return wrong(format!("not supported: the method {name:?} of the SystemDictionary of the class library"));
+    } else {
+        return wrong(format!(
+            "not supported: the method {name:?} of a SymbolTable, as its pages tell only of \"atPut\" and \"atOrNil\" of its keys, null-terminated strings (clsymb01, clsymb02), and not what its other methods do with them"
+        ));
+    }
+    h.set_library(object, Library::Names { entries, system });
     Ok(())
 }
 
@@ -3406,8 +3851,17 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
 
 /// [MF] How a collection compares elements: by "equal", or by object reference.
 pub fn equality<'s, O: Objects + ?Sized>(h: &'s O, method: &'s str, identity: bool) -> Box<Equality<'s>> {
+    // Intrinsic data, which have no object references, by their bytes: "if key1 = key2"
+    // (idictnry.cbl of Personal COBOL 1.1).
+    let bytes = move |o: Option<usize>| match o.map(|o| h.library(o)) {
+        Some(Some(Library::Value(t, bytes))) => Some((*t, bytes)),
+        _ => None,
+    };
     Box::new(move |a, b| match identity {
-        true => Ok(a == b),
+        true => match (bytes(a), bytes(b)) {
+            (Some(x), Some(y)) => Ok(x == y),
+            _ => Ok(a == b),
+        },
         false => are_equal(h, method, a, b).map_err(O::error_text),
     })
 }
@@ -3804,6 +4258,166 @@ pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], n
             return wrong(format!("the method {name:?} has no parameters, but INVOKE has USING"));
         }
         return association_types(h, templates, name);
+    }
+    let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    } };
+    let nothing_back = |this: &H, m: &str| -> Result<(), H::Error> { match this.returning() {
+        Some(Given { name: to, .. }) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    } };
+    let value_of = |this: &H, part: Option<usize>| match part.and_then(|p| this.library(p)) {
+        Some(Library::Value(t, bytes)) => Some((*t, bytes.clone())),
+        _ => None,
+    };
+    let held = |this: &H| (0..this.count()).any(|o| matches!(this.library(o), Some(Library::Associations { pairs, .. }) if pairs.contains(&object)));
+    if is("hash") {
+        // "Return the hash value for this association" (classn0j): that of its key (associtn.cbl
+        // of Personal COBOL 1.1), by the hash of intrinsic data (see `hash_of`).
+        no_arguments("hash")?;
+        let Some((t, bytes)) = value_of(h, key) else {
+            return wrong("not supported: \"hash\" of an Association whose key is an object, which is the hash of the key: that of Base is \"based on object handles\" (clvalu00), and that of a CharacterArray no page tells".into());
+        };
+        return match hash_of(t, &bytes, h.is_little_endian()) {
+            Some(value) => h.give_integer("hash", value),
+            None => wrong(format!("not supported: \"hash\" of an Association whose key is {} data whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then", t.intrinsic.name())),
+        };
+    }
+    if is("equalbyLengthValue") || is("lessThanbyLengthValue") || is("GreaterThanbyLengthValue") {
+        // "Return true if the receiver's key is equal to", "less than" or "greater than" "the
+        // intrinsic key defined by aLength and akeyObject" (classn0a, classn0o, classn0i):
+        // associtn.cbl sends the method of the template of the key with the size of the key,
+        // or to a key which is an object "equal", "lessThan" or "greaterThan".
+        let [length, other] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
+        return match (templates.0, key) {
+            (Some(t), Some(k)) => {
+                let n = h.size_in(name, length)?;
+                if n != t.size {
+                    return wrong(format!("not supported: {name:?} of an Association whose key has {} bytes with the length {n}, as associtn.cbl compares the size of the key, and the page tells of aLength", t.size));
+                }
+                let (_, bytes) = value_of(h, Some(k)).expect("a key of intrinsic data");
+                to_intrinsic_data(h, t, &bytes, Holder::Object(k), arguments, name)
+            }
+            (Some(_), None) => unreachable!("a key of intrinsic data is there"),
+            (None, k) => {
+                let o = object_of(h, name, other)?;
+                if is("equalbyLengthValue") {
+                    let same = are_equal(h, name, k, o)?;
+                    h.give_boolean(name, same, "PIC 99 COMP-5")
+                } else {
+                    wrong(format!("not supported: {name:?} of an Association whose key is an object, which compares it by \"lessThan\" or \"greaterThan\" of the key (associtn.cbl), which is not executed from the class library"))
+                }
+            }
+        };
+    }
+    if is("getValue") || is("setValue") {
+        // "Return the value of this Intrinsic", "Set the Value of this Intrinsic. Note that the
+        // number of bytes read from avalue is equal to the current size of the Intrinsic"
+        // (classn0h, classn0s), as Association inherits them from Intrinsic (intrnsic.cbl): the
+        // bytes of the key and then those of the data. Of a part which is an object, those bytes
+        // are its object handle, which no page tells.
+        let (Some((s, k)), Some((t, d))) = (value_of(h, key), value_of(h, data)) else {
+            return wrong(format!("not supported: {name:?} of an Association whose key or data is an object, whose bytes are an object handle, which no page tells"));
+        };
+        if is("getValue") {
+            no_arguments("getValue")?;
+            return h.give_bytes("getValue", &[k, d].concat());
+        }
+        let [value] = arguments else { return wrong("the method \"setValue\" has one parameter".into()) };
+        nothing_back(h, "setValue")?;
+        if held(h) {
+            return wrong("not supported: \"setValue\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key".into());
+        }
+        let from = h.bytes_of(value)?;
+        if from.len() < s.size + t.size {
+            return wrong(format!("\"setValue\" reads {} bytes, the size of the Association, but {} has {}, so it would read past its end", s.size + t.size, h.name_of(value), from.len()));
+        }
+        let key = Some(h.new_library(Library::Value(s, from[..s.size].to_vec()), false));
+        let data = Some(h.new_library(Library::Value(t, from[s.size..s.size + t.size].to_vec()), false));
+        h.set_library(object, Library::Pair { templates, key, data });
+        return Ok(());
+    }
+    if is("displayKey") || is("displayData") {
+        // "Display the key for this Association", "the data" (classn08, classn07): "display" of
+        // the key or the data (associtn.cbl), an object, null, which is the NilObject, or an
+        // instance of the template.
+        no_arguments(name)?;
+        nothing_back(h, name)?;
+        let part = if is("displayKey") { key } else { data };
+        return match part {
+            None => to_nil(h, &[], "display"),
+            Some(p) => match h.library(p).cloned() {
+                Some(Library::Value(t, bytes)) => to_intrinsic_data(h, t, &bytes, Holder::Object(p), &[], "display"),
+                Some(_) => match to_library(h, p, &[], "display")? {
+                    None => Ok(()),
+                    Some(_) => wrong(format!("not supported: {name:?} of an Association whose part is an object whose \"display\" is not executed from the class library")),
+                },
+                None => wrong(format!("not supported: {name:?} of an Association whose part is an object written in COBOL, whose \"display\" is not executed from the class library")),
+            },
+        };
+    }
+    if is("asCharacterArray") {
+        // "Return a string containing a description of the key->data pair" (classn01):
+        // associtn.cbl makes "(", the "description" of the key, "->", that of the data and ")",
+        // where the "description" of a number is its digits (clintr02, see `to_intrinsic_data`).
+        // It takes that of the data as data of the template of the key, so only a key and data
+        // of one template and numbers are executed.
+        no_arguments("asCharacterArray")?;
+        let (Some((s, k)), Some((t, d))) = (value_of(h, key), value_of(h, data)) else {
+            return wrong("not supported: \"asCharacterArray\" of an Association whose key or data is an object, as no page tells the \"description\" of every object".into());
+        };
+        if s != t || s.intrinsic == Intrinsic::PicX {
+            return wrong(format!(
+                "not supported: \"asCharacterArray\" of an Association of a key of {} and data of {}, as associtn.cbl of Personal COBOL 1.1 describes the data as data of the template of the key, and the \"description\" of cobolpicx no page tells (clpicx0e)",
+                s.intrinsic.name(),
+                t.intrinsic.name()
+            ));
+        }
+        let is_little = h.is_little_endian();
+        let mut text = b"(".to_vec();
+        for (i, part) in [k, d].iter().enumerate() {
+            if s.intrinsic == Intrinsic::SComp5 && signed_in(part, is_little) < 0 {
+                return wrong("not supported: \"asCharacterArray\" of an Association of negative SignedCobolComp5 data, as the pages tell \"no leading zeroes\" (clscm501, clscm502) but not how the sign shows".into());
+            }
+            text.extend(digits_of(number_in(s.intrinsic, part, is_little)));
+            text.extend_from_slice(if i == 0 { b"->" } else { b")" });
+        }
+        let made = h.new_library(Library::Characters(text, Text::CharacterArray), false);
+        return h.give_object("asCharacterArray", Some(made));
+    }
+    if is("deepFinalizeWithDepth") {
+        // "Destroy this Association the key and the value" (classn09): "finalize" of each which
+        // is an object (deepFinalize of associtn.cbl), and then of the association; "with
+        // lnkDepth set to 2, any elements in the collection which were themselves collections,
+        // also deepFinalize those elements" (clcoll0m).
+        let [depth] = arguments else { return wrong("the method \"deepFinalizeWithDepth\" has one parameter".into()) };
+        let Some(depth) = h.word_in(depth)? else {
+            return wrong(format!("the method \"deepFinalizeWithDepth\" takes a depth in PIC 9(9) COMP-5, but {} is not described so", h.name_of(depth)));
+        };
+        if depth < 1 {
+            return wrong(format!("not supported: \"deepFinalizeWithDepth\" of a depth of {depth}, as the pages tell what depths 1 and 2 do (clcoll0m)"));
+        }
+        let parts: Vec<usize> = [key.filter(|_| templates.0.is_none()), data.filter(|_| templates.1.is_none())].into_iter().flatten().collect();
+        if parts.len() == 2 && parts[0] == parts[1] {
+            return wrong("not supported: \"deepFinalizeWithDepth\" of an Association whose key and data are the same object, which it would finalize twice".into());
+        }
+        for &p in &parts {
+            if depth > 1 && is_collection_object(h, p) {
+                return wrong(format!("not supported: \"deepFinalizeWithDepth\" of a depth of {depth} of an Association which holds a collection, as its page tells only that it destroys the key and the value (classn09)"));
+            }
+            if let Some(class) = h.own_method(p, "finalize")? {
+                return wrong(format!("not supported: \"deepFinalizeWithDepth\" of an Association which holds an object of {class}, which has a method \"finalize\" of its own: methods written in COBOL are not executed from the class library"));
+            }
+        }
+        for p in parts {
+            h.finalize(p);
+        }
+        h.finalize(object);
+        return h.give_object("deepFinalizeWithDepth", None);
+    }
+    if is("deepCopy") {
+        return wrong("not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the text of another method, and associtn.cbl of Personal COBOL 1.1 has no such method".into());
     }
     wrong(format!("not supported: the method {name:?} of an instance of Association of the class library"))
 }

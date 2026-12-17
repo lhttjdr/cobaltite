@@ -1,0 +1,27 @@
+id: lr84a
+page: 84 COBOL source program, and nested source program
+versions: 6.1-6.4
+place: source
+template: {}
+name: program-name-1 | P1
+name: program-name-2 | N1
+name: identification-division-content | AUTHOR. COMMENT1.\n
+name: environment-division-content | INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT FN1 ASSIGN TO D1.
+name: data-division-content | LINKAGE SECTION. 01 L1 PIC X.
+name: procedure-division-content | DISPLAY "D1".
+name: nested-source-program | IDENTIFICATION DIVISION. PROGRAM-ID. N2. END PROGRAM N2.
+note: the box "Nested source program" of the first format is the second format, written in its place; the box "nested source program" inside it is a nested program of the sample. The input-output section is the content of the environment division, which a nested program can have; the configuration section it cannot (p. 84).
+---
+{ IDENTIFICATION | ID } DIVISION "." PROGRAM-ID [ "." ] program-name-1
+[ [ IS ] { RECURSIVE | INITIAL } [ PROGRAM ] ] [ "." ]
+[ identification-division-content ]
+[ ENVIRONMENT DIVISION "." environment-division-content ]
+[ DATA DIVISION "." data-division-content ]
+[ PROCEDURE DIVISION "." procedure-division-content ]
+[ [ { { IDENTIFICATION | ID } DIVISION "." PROGRAM-ID [ "." ] program-name-2
+  [ [ IS ] { COMMON [ INITIAL ] | INITIAL [ COMMON ] } [ PROGRAM ] ] [ "." ]
+  [ identification-division-content ]
+  [ ENVIRONMENT DIVISION "." environment-division-content ]
+  [ DATA DIVISION "." data-division-content ]
+  [ PROCEDURE DIVISION "." procedure-division-content ]
+  [ nested-source-program ] ... END PROGRAM program-name-2 "." } ... ] END PROGRAM program-name-1 "." ]

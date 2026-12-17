@@ -11,7 +11,7 @@ use cobaltite_cobol::{SourceFormat, TabStops};
 use cobaltite_copybooks::{DialogSystem, Precompiler};
 use cobaltite_core::sources::line_endings;
 use cobaltite_core::trees::Tree;
-use cobaltite_grammars::dialects::Directives;
+use cobaltite_grammars::dialects::{CodeTarget, Directives};
 use cobaltite_rules::oracle::OracleOptions;
 use cobaltite_parser::KeptParse;
 use cobaltite_rules::{self as rules, Rules};
@@ -108,6 +108,7 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
             }
             _ => Vec::new(),
         },
+        target: CodeTarget::Native,
     })
 }
 
@@ -262,10 +263,10 @@ impl Session {
     }
 
     /// Parses a file which is to be executed, without preparing anything to show it.
-    pub fn outcome(&mut self, path: &str, settings: &ParserSettings) -> Result<ParseOutcome, ApiError> {
+    pub fn outcome(&mut self, path: &str, settings: &ParserSettings, target: CodeTarget) -> Result<ParseOutcome, ApiError> {
         // Copybooks are read with the same encoding, which this sets.
         let text = read_source(path, settings)?;
-        let opts = ParseOptions { executing: true, ..options(path, &text, settings)? };
+        let opts = ParseOptions { executing: true, target, ..options(path, &text, settings)? };
         Ok(self.parser(settings)?.parse(&text, path, &opts, None))
     }
 

@@ -1408,7 +1408,7 @@ impl DataBuilder<'_> {
             let name_node = n.child_named("dataName")?;
             let name = name_of(&name_node);
             let qualifiers: Vec<String> =
-                n.child_named("qualifier").map(|q| q.children_named("dataName").iter().map(|d| name_of(d)).collect()).unwrap_or_default();
+                n.child_named("qualifier").map(|q| crate::syntax::qualifier_names(&q).iter().map(|d| name_of(d)).collect()).unwrap_or_default();
             let is_record = self.p.items[record].name.as_ref() == Some(&name) && qualifiers.is_empty();
             if is_record && self.rules.rename_records != Some(false) {
                 if self.rules.rename_records.is_none() {

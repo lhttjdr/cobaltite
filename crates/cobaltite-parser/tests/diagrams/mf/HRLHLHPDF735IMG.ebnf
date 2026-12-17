@@ -1,0 +1,17 @@
+id: HRLHLHPDF735IMG
+page: HRLHLHPDF710 NUMVAL
+versions: 3.0-11.0
+image: 3.0 | lrpdf735
+image: 4.0 | lrpdf735
+check: numval | the argument of NUMVAL, a string at run time: space is zero or more spaces, digit one to 18 digits, 18 digits at most in all (HRLHLHPDF710)
+wrong: "+12-" | a sign before and after: neither format has both
+wrong: "12 34" | spaces within the digits
+wrong: "1.2.3" | two points
+wrong: "$12" | a currency sign, which only NUMVAL-C has
+wrong: "1,234" | a comma, which only NUMVAL-C has
+wrong: "." | a point without digits
+wrong: "+" | a sign without digits
+wrong: "1234567890123456789" | 19 digits, more than the 18 of the page
+wrong: "A1" | a letter
+---
+[ space ] ~ [ "+" | "-" ] ~ [ space ] ~ { digit ~ [ "." ~ [ digit ] ] | "." ~ digit } ~ [ space ]

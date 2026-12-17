@@ -1,0 +1,14 @@
+id: lr77a
+page: 77 function-identifier
+versions: 4.2-6.4
+place: procedure
+template: MOVE {} TO ID1.
+name: function-name-1 | RANDOM
+known: FUNCTION RANDOM ( ID1 ID1 ) | IBM:4.2 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+known: FUNCTION RANDOM ( ID1 ID1 ) | IBM:5.2 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+known: FUNCTION RANDOM ( ID1 ID1 ) | IBM:6.1 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+known: FUNCTION RANDOM ( ID1 ID1 ) | IBM:6.2 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+known: FUNCTION RANDOM ( ID1 ID1 ) | IBM:6.3 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+known: FUNCTION RANDOM ( ID1 ID1 ) | IBM:6.4 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+---
+FUNCTION function-name-1 [ "(" argument-1 ... ")" ] [ reference-modifier ]
