@@ -553,7 +553,7 @@ impl Lowerer<'_> {
         let mut text = self.program.items[m.item].name_node.as_ref().map_or(String::new(), |n| self.spelled(n));
         // Those of a condition name are not for the item.
         let qualifiers = m.node.child_named("qualifier").filter(|_| condition.is_none());
-        for q in qualifiers.iter().flat_map(|q| q.children_named("dataName").to_vec()) {
+        for q in qualifiers.iter().flat_map(|q| cobaltite_semantics::qualifier_names(q)) {
             text += &format!(" OF {}", self.name_of_qualifier(m.item, &q));
         }
         let subscripts = self.subscripts(&name.subscripts)?;

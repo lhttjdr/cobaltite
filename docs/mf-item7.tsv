@@ -1,6 +1,6 @@
 version	level	page	item	kind	status
 2010 R4	15-16	103-104	SYNC statement (managed)	syntax	done: MF>=16
-2010 R4	15-16	103-104	extension methods, extending operators (EXTENSION)	syntax	done: MF>=16
+2010 R4	15-16	103-104	extension methods, extending operators (EXTENSION)	syntax	done: MF>=16, also in the header of METHOD-ID (GUID-77E5950C of 3.0 and 4.0 draws [static] [is] extension; lrpdf109 is the native header)
 2010 R4	15-16	103-104	nested classes, SHARING PARENT	syntax	done: MF>=16
 2010 R4	15-16	103-104	STATIC methods and data	syntax	done: MF>=12 (lhares01 NE5.0)
 2010 R4	15-16	103-104	enumerations ENUM-ID	syntax	done: MF>=12 (lhares01 NE5.0)
@@ -42,7 +42,7 @@ version	level	page	item	kind	status
 8.0	22	41	JSON GENERATE and PARSE: OMITTED, SUPPRESS, CONVERTING	syntax	done: MF<22
 8.0	22	41	COMBINED-DATETIME, FORMATTED-*, INTEGER-OF-FORMATTED-DATE, SECONDS-*, TEST-FORMATTED-DATETIME, UUID4	functions	done: grammar marks
 8.0	22	41	NAME OF expression (JVM)	syntax	done: MF>=22, tried first
-9.0	22	37	:: qualification	syntax	done: refused, page unreachable
+9.0	22	37	:: qualification	syntax	done: MF>=22, format 5 of HRLHLHCLANU045F001 of 9.0 (Cumulative Changes 10.0, p. 22); P1::X with a pointer refused
 9.0	22	37	parameterized sections	syntax	done: MF<23 and >=22
 9.0	22	37	__unix, __windows, __dotnet, __jvm, __native constants	syntax	done: nothing to mark in syntax; preprocessor gap in todo
 9.0	22	37	user-defined functions (ENTCOBOL)	syntax	done: nothing to mark, FUNCTION-ID from 3.0 (HRLHLHPDFX08)
@@ -50,4 +50,4 @@ version	level	page	item	kind	status
 10.0	23	32	FREE ADDRESS OF data-name	syntax	done: MF<23
 10.0	23	32	JSON ENCODING phrase	syntax	done: MF<23
 10.0	23	32	ENTRY-NAME, ENTRY-INTERFACE of FUNCTION-ID	syntax	done: MF>=23 IBM>=6.4
-10.0	23	32	pointer dereferencing DATA ... AT and ::	syntax	done: refused, page unreachable
+10.0	23	32	pointer dereferencing DATA ... AT and ::	syntax	done: refused, no page gives its syntax or meaning; the release notes only name it

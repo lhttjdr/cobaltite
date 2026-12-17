@@ -8480,9 +8480,18 @@ def qualifiedDataName =
     # Commas do not get skipped inside of a function. GitHub issue 15.
     # A qualified name is no function, so an arithmetic expression after it is a subscript
     # (HRLHLHCLANU045F002, HRLHLHCLAN26IMG); without a qualifier it is functionWithoutKeyword.
-    dataName
-    ( qualifier ['(' qualifiedSubscript ([','] qualifiedSubscript)* ')']
-    | ['(' plainSubscript ([','] plainSubscript)* ')']
+    # [MF] Format 5 of qualification, data-name-2 :: data-name-1, the same as data-name-1 OF
+    # data-name-2: it came with 9.0 (Cumulative Changes 10.0, p. 22; HRLHLHCLANU045F001 of 9.0),
+    # so the qualifiers come before the name, outermost first. Not before an argument list, an
+    # index or another member, which are managed COBOL (memberAccess). At every level: the analysis
+    # reports it before level 22, and takes a name before `::` which is an object or a pointer for
+    # the access of a member or a dereferencing.
+    ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%at (dataName ':' ++ ':' dataName))
+      (qualifier: (dataName ':' ++ ':')+) dataName (%not ('(' | '[' | ':' ++ ':'))
+    | dataName
+      ( qualifier ['(' qualifiedSubscript ([','] qualifiedSubscript)* ')']
+      | ['(' plainSubscript ([','] plainSubscript)* ')']
+      )
     )
     # [MF] BY REFERENCE, VALUE or CONTENT start an argument of a section called as a function
     # (functionWithoutKeyword, GUID-7241BE36 of Enterprise Developer 9.0), never a subscript: the

@@ -2639,10 +2639,12 @@ fn directives_up_to_level_12() {
     assert!(uncut.is_err() && out.is_empty(), "{out:?}");
 }
 
-/// `::` qualification (9.0) and `DATA ... AT` pointer dereferencing (10.0), Cumulative Changes 12.0,
-/// pp. 37 and 32: refused, by the parser or the analysis, as the page which gives their syntax,
-/// Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), and its
-/// examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) are nowhere to be read (compatibility.md).
+/// Pointer dereferencing with `DATA ... AT` and `::`, which the release notes of 10.0 name
+/// ("improvements have been made in the ability to dereference pointers", Cumulative Changes 12.0,
+/// p. 32): refused, `DATA ... AT` by the parser or the analysis, as no rule reads it so, and `P1::X`
+/// by the analysis, as the page which gives their syntax and meaning, Pointer Dereferencing
+/// (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), and its examples
+/// (GUID-306D5973-D080-423C-BF41-DB8904EA732E) are nowhere to be read (compatibility-notes.md).
 #[test]
 fn pointer_dereferencing_is_refused() {
     for procedure in ["MOVE P1::BUFF1 TO S.", "MOVE DATA BUFF1 AT P1 TO S.", "MOVE DATA BUFF1(1:2) AT P1 TO S."] {
@@ -2651,8 +2653,30 @@ fn pointer_dereferencing_is_refused() {
              LINKAGE SECTION.\n01 BUFF1 PIC X(8).\nPROCEDURE DIVISION.\n{procedure}\n"
         );
         let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
-        if results.valid {
+        if procedure.contains("::") {
+            let errors = lowered_source(&source).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains("GUID-EFD3A9F2")), "{errors:?}");
+        } else if results.valid {
             assert!(lowered_source(&source).is_err(), "{procedure}");
         }
     }
+}
+
+/// [MF] Format 5 of qualification, `data-name-2 :: data-name-1`, the same as `data-name-1 OF
+/// data-name-2`, the outermost name first: 9.0 (HRLHLHCLANU045F001 of 9.0; Cumulative Changes
+/// 10.0, p. 22), reported before level 22.
+#[test]
+fn qualification_with_colons() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+        01 G1.\n 05 A1.\n  10 N1 PIC X(2).\n 05 A2.\n  10 N1 PIC X(2).\n01 G2.\n 05 N1 PIC X(2).\n\
+        PROCEDURE DIVISION.\n    MOVE 'AB' TO G1::A1::N1\n    MOVE 'CD' TO G1::A2::N1\n    MOVE 'EF' TO G2::N1\n\
+        DISPLAY N1 OF A1 OF G1 N1 OF A2 N1 OF G2\n    DISPLAY A2::N1 G1::A1::N1\n    STOP RUN.\n";
+    assert_eq!(shown(lowered_source(source)), "ABCDEF\nCDAB\n");
+    // N1::A1 has the names the wrong way round.
+    let wrong = source.replace("DISPLAY A2::N1 G1::A1::N1", "DISPLAY N1::A1");
+    assert!(lowered_source(&wrong).is_err());
+    let fixed: String = source.lines().map(|l| format!("       {}\n", l.trim_start())).collect();
+    assert_eq!(shown(lowered_at(&fixed, "MF:22")), "ABCDEF\nCDAB\n");
+    let errors = lowered_at(&fixed, "MF:21").unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("came with 9.0, level 22")), "{errors:?}");
 }
