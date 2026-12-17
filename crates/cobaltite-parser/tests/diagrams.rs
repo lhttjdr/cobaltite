@@ -549,6 +549,12 @@ fn makes(e: &Element, s: &Sentence, spec: &str) -> bool {
 /// A program with the sentence in its place, and what `also` adds. Only what each place needs is
 /// there, so that `FLAG` finds nothing else.
 fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
+    let flag_line = flag.map_or(String::new(), |f| format!("$SET FLAG\"{f}\" FLAGAS\"S\"\n"));
+    // The template is the whole source.
+    if spec.place == "source" {
+        assert!(spec.also.is_empty(), "{}: place source takes no also", spec.file);
+        return flag_line + &spec.template.replace("{}", sentence) + "\n";
+    }
     let mut parts: Vec<(&str, String)> = vec![(spec.place.as_str(), spec.template.replace("{}", sentence))];
     parts.extend(spec.also.iter().map(|(p, t)| (p.as_str(), t.clone())));
     for (place, _) in &parts {
@@ -591,7 +597,7 @@ fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
 
 /// Where a sentence can go (`place` and `also` of the head).
 const PLACES: &[&str] =
-    &["special-names", "file-control", "data-division", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure"];
+    &["source", "special-names", "file-control", "data-division", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure"];
 
 fn parse(source: &str, dialect: &str) -> ParseResults {
     let d = Some(Dialect::from_name(dialect).unwrap());

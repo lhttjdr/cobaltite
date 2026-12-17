@@ -28,6 +28,7 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 | `page` | the page in the Language Reference that has it, and its title |
 | `versions` | the versions whose image has these bytes, as `5.0-11.0` or `3.0 4.0` |
 | `place` | where in the program the sentence goes: `special-names`, `file-control`, `file-description` (clauses of `FD FN1`), `file-section`, `working-storage`, `local-storage`, `linkage`, `screen`, `procedure`; `data-division` takes the place of the whole data division |
+| `place: source` | the template is the whole source, in free format, with `{}` for the sentence; nothing is added but the line of `FLAG`, and `also` is not allowed |
 | `template` | the text around the sentence, with `{}` for it, as `01 X1 PIC X {}.`; the default is `{}` |
 | `also` | `place \| text`: more text in another place, for names which the sentence uses, as `special-names \| ALPHABET ALPHA1 IS STANDARD-1.` |
 | `select` | the SELECT entry of FN1, if not `SELECT FN1 ASSIGN TO "F1".`, as for a clause which needs an organization |
