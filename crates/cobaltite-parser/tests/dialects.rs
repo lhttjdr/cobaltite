@@ -4012,3 +4012,22 @@ fn micro_focus_managed_by_the_lists_of_changes() {
     taken(&method("01 T TYPE System.Type.", "SET T TO TYPE OF List[STRING]"), "MF:17");
     taken(&method("01 T TYPE System.Type.", "SET T TO TYPE OF STRING"), "MF:17");
 }
+
+/// BASIS, DELETE and INSERT with a sequence number, which "can optionally appear in columns 1
+/// through 6, followed by a space" (pp. 685, 697 and 699 of the Enterprise COBOL 6.4 Language
+/// Reference): in fixed format that is the sequence area, and the statements are taken. The
+/// diagrams test writes free format, where 000100 is a paragraph-name (`known` of lr685a, lr697a
+/// and lr699b).
+#[test]
+fn ibm_sequence_numbers() {
+    let strict = Some(Dialect::from_name("IBM").unwrap());
+    let config = || ParserConfig { format: SourceFormat::FIXED, strict, dialect: strict, ..Default::default() };
+    for statement in ["000100 BASIS CB1", "000100 DELETE 000200", "000100 INSERT 000200"] {
+        let source = format!(
+            "{statement}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n       PN1.\n           STOP RUN.\n"
+        );
+        let r = CobolParser::with_grammars(config(), GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {source}", r.errors);
+        assert!(r.warnings.is_empty(), "{:?} in {source}", r.warnings);
+    }
+}

@@ -67,7 +67,7 @@ const IBM: Book = Book {
     versions: &[("4.2", "IBM:4.2"), ("5.2", "IBM:5.2"), ("6.1", "IBM:6.1"), ("6.2", "IBM:6.2"), ("6.3", "IBM:6.3"), ("6.4", "IBM:6.4")],
     flags: &[],
     // The framed diagrams of the Language Reference of 6.4 (lists/ibm).
-    all: 326,
+    all: 300,
     older: &[],
     label: false,
 };

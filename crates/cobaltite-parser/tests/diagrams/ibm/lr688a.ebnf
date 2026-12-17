@@ -1,0 +1,25 @@
+id: lr688a
+page: 688 COPY statement
+versions: 6.2-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+name: literal-1 | "CB1"
+name: literal-2 | "LIB1"
+name: operand-1 | ==OP1==
+name: operand-2 | ==OP2==
+note: operand-1 and operand-2 are pseudo-text, an identifier, a literal or a COBOL word (p. 690); the sentences write pseudo-text.
+---
+COPY { text-name | literal-1 } [ { OF | IN } { library-name | literal-2 } ] [ SUPPRESS ]
+[ REPLACING { operand-1 BY operand-2 | { LEADING | TRAILING } "==" partial-word-1 "==" BY "==" partial-word-2 "==" } ... ] "."
