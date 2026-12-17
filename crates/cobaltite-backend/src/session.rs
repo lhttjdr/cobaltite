@@ -111,8 +111,13 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
     })
 }
 
-/// The rules which the settings ask for.
+/// The rules which the settings ask for, with the version of their syntax, as `MF:12`: see
+/// [`Rules::with_syntax`].
 pub fn rules(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
+    rules_of(settings).map(|rules| rules.with_syntax(&settings.syntax))
+}
+
+fn rules_of(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
     if settings.rules.is_empty() {
         return Ok(Rules::of(match settings.dialect {
             Dialect::Ibm => rules::Dialect::Ibm,

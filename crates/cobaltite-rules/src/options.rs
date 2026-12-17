@@ -101,6 +101,10 @@ pub struct Settings {
     /// NOFLAGSTD: what is not of that subset and the optional modules it names is flagged
     /// (HRCDRHCDIR3E).
     pub flag_std: Option<char>,
+    /// FLAGCD of Micro Focus up to level 12, which flags directives in conflict with the dialect of FLAG
+    /// (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2): its severity, `Some(None)` without
+    /// one, when that of FLAGAS counts. `None`: NOFLAGCD.
+    pub flag_cd: Option<Option<char>>,
     /// ZEROLENGTHFALSE of Micro Focus: two groups of length 0, or one and a figurative
     /// constant, are not equal (HRCDRHCDIR7G). Otherwise they are.
     pub zero_length_false: bool,
@@ -223,6 +227,97 @@ enum Family {
     Standard,
 }
 
+/// The levels of Micro Focus (`LANGLEVEL`, HRCDRHCDIR4E of Visual COBOL 11.0) whose books list a directive, for
+/// those which not all of them list: bit 0 the levels up to 12, by the books of the directives of Object COBOL 4.1
+/// and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2 (cyadir); bits 1 to 5 the levels 20 to 24, by the contents
+/// (`mf-toc.html`) of Visual COBOL and Enterprise Developer 5.0; 6.0 and 7.0; 8.0 and 9.0; 10.0; and 11.0, with the
+/// pages of its directives. A level has what one of its products has, and what the levels before and after it
+/// have. The names are without hyphens.
+const MF_LEVELS: &[(&str, u8)] = &[
+    ("64KPARA", 0b000001), ("64KSECT", 0b000001), ("ACU", 0b111110), ("ACUCOMMENT", 0b111110), ("ACUOPT", 0b111110),
+    ("ACUSYNC", 0b111110), ("ACUUNDERSCORE", 0b111110), ("ALPHALITCONT", 0b111000), ("ANALYZE", 0b000001),
+    ("ARITH", 0b111110), ("ASMLIST", 0b000001), ("ASSUME", 0b000001), ("BADSIGNS", 0b000001), ("BINLIT", 0b111110),
+    ("BROWSE", 0b000001), ("CALLADIS", 0b000001), ("CALLMAP", 0b000001), ("CALLMCS", 0b000001), ("CANCEL", 0b111110),
+    ("CHECKREFMOD", 0b111110), ("CHECKSTACK", 0b000001), ("CHIP", 0b000001), ("CICSCPY", 0b000001),
+    ("CICSOPT", 0b000001), ("CICSOPTIMIZE", 0b000001), ("COLLECTION", 0b111110), ("COMMANDLINELINKAGE", 0b111110),
+    ("COMP1", 0b111110), ("COMP2", 0b111110), ("COMS85", 0b000001), ("CONVERTPTR", 0b000001), ("COPYPATH", 0b111110),
+    ("COPYSEARCH", 0b111110), ("DATA", 0b111110), ("DATALIT", 0b000001), ("DECLARE", 0b111110), ("DEFFILE", 0b000001),
+    ("DEFFILETYPE", 0b000001), ("DEFINE", 0b111110), ("DISPLAY", 0b111110), ("DISPLAYAT", 0b111100),
+    ("DISPLAYPICU", 0b111000), ("DISPSIGN", 0b111110), ("DLL", 0b000001), ("DOTNET", 0b111110),
+    ("DPCINDATA", 0b111100), ("DPCINSUBSCRIPT", 0b111110), ("EANIM", 0b000001), ("EARLYRELEASE", 0b000001),
+    ("EBCCOLSEQ", 0b111110), ("EDITOR", 0b000001), ("ENSUITE", 0b000001), ("EOF1A", 0b111110), ("ERRFORMAT", 0b111110),
+    ("EXECSQLFLAG", 0b111100), ("EXITPROGRAM", 0b111110), ("EXPANDDATA", 0b000001), ("EXTINDEX", 0b000001),
+    ("FASTINIT", 0b111110), ("FAULTFIND", 0b000001), ("FCDALIGN", 0b111110), ("FCDCAT", 0b111110),
+    ("FIXING", 0b000001), ("FLAGCD", 0b000001), ("FLAGCHIP", 0b000001), ("FLAGEUC", 0b111110), ("GANIM", 0b000001),
+    ("GNTANLZ", 0b000001), ("GNTLEVEL", 0b000001), ("GNTLITLINKSTD", 0b111110), ("HOSTCONTZERO", 0b111110),
+    ("HOSTRW", 0b111110), ("HOSTSIGNS", 0b000001), ("IDENTIFIERLEN", 0b111110), ("IDYSRCPATH", 0b111110),
+    ("IGNOREEXEC", 0b111110), ("ILARRAYPROPERTY", 0b111110), ("ILASSEMBLY", 0b111110), ("ILCLR", 0b111110),
+    ("ILCOMPANY", 0b111110), ("ILCONDITIONPARAM", 0b111100), ("ILCOPYRIGHT", 0b111110), ("ILCULTURE", 0b111110),
+    ("ILCUTPREFIX", 0b111110), ("ILDELAYSIGN", 0b111110), ("ILDESCRIPTION", 0b111110), ("ILDOC", 0b111110),
+    ("ILDYNCALL", 0b111110), ("ILEXPONENTIATION", 0b111110), ("ILEXPOSEALPHA", 0b111000), ("ILEXPOSEGROUP", 0b111000),
+    ("ILFILEVERSION", 0b111110), ("ILGEN", 0b111110), ("ILICON", 0b111110), ("ILINCREMENTALBUILD", 0b111110),
+    ("ILKEYFILE", 0b111110), ("ILKEYNAME", 0b111110), ("ILMAIN", 0b111110), ("ILMANIFEST", 0b111110),
+    ("ILNAMESPACE", 0b111110), ("ILNATIVE", 0b111110), ("ILNATIVERESOURCE", 0b111110), ("ILNORMALIZENAMES", 0b111110),
+    ("ILOPTIMIZEDATA", 0b111110), ("ILOUTPUT", 0b111110), ("ILPARAMS", 0b111110), ("ILPINVOKE", 0b111110),
+    ("ILPRODUCT", 0b111110), ("ILPRODUCTVERSION", 0b111110), ("ILREF", 0b111110), ("ILRESOURCE", 0b111110),
+    ("ILSHOWPERFORMOVERLAP", 0b111110), ("ILSMARTLINKAGE", 0b111110), ("ILSMARTNEST", 0b111110),
+    ("ILSMARTRESTRICT", 0b111110), ("ILSMARTSERIAL", 0b111110), ("ILSMARTTRIM", 0b111110), ("ILSOURCE", 0b111110),
+    ("ILSTACKSIZE", 0b111110), ("ILSTATIC", 0b111110), ("ILSTRINGLOAD", 0b111000), ("ILTARGET", 0b111110),
+    ("ILTITLE", 0b111110), ("ILTRADEMARK", 0b111110), ("ILUSING", 0b111110), ("ILVERIFY", 0b111110),
+    ("ILVERSION", 0b111110), ("INCFORMAT", 0b111000), ("INCLUDEFILLER", 0b000001), ("INITBYTYPE", 0b111110),
+    ("INITIAL", 0b111110), ("INITPTR", 0b111110), ("ISO2000", 0b000001), ("JAVACALLABLE", 0b111000),
+    ("JAVAGENPROGS", 0b111000), ("JAVAGENSTRG", 0b111000), ("JAVAOUTPUTPATH", 0b111000), ("JAVAPACKAGENAME", 0b111000),
+    ("JVMDECIMAL", 0b111110), ("JVMGEN", 0b111110), ("JVMSOURCEBASE", 0b111110), ("JVMTARGET", 0b111110),
+    ("KEEPINT", 0b000001), ("LANGLEVEL", 0b111110), ("LINKALIAS", 0b111110), ("LINKCOUNT", 0b000001),
+    ("LINKLIB", 0b000001), ("LOCALSOURCEFORMAT", 0b111110), ("LOGICOPT", 0b000001),
+    ("MAINFRAMEFLOATINGPOINT", 0b111110), ("MANAGEDFNCPARAMBY", 0b111000), ("MASM", 0b000001),
+    ("METHODDEFAULT", 0b111110), ("MFOO", 0b000001), ("MFSCCS", 0b000001), ("MFSYNC", 0b111110), ("MODEL", 0b000001),
+    ("NATIONAL", 0b111110), ("NESTCALL", 0b000001), ("NESTLOCALSTORAGE", 0b000001), ("NULLESCAPE", 0b111110),
+    ("NUMPROC", 0b111110), ("OBJLITE", 0b000001), ("OLDFILEIO", 0b000001), ("OLDSTRSUB", 0b000001),
+    ("OPTSIZE", 0b000001), ("OPTSPEED", 0b000001), ("P", 0b111110), ("PANVALETINCLUDESINCOMMENTS", 0b111100),
+    ("PARAS", 0b000001), ("PCOMP", 0b111110), ("PPLITLINK", 0b111110), ("PRESERVECASE", 0b111110),
+    ("PROGIDINTNAME", 0b111110), ("PROTMODE", 0b000001), ("PUBLICENTRY", 0b000001), ("RDEFPTR", 0b000001),
+    ("REALOVL", 0b000001), ("REGPARM", 0b000001), ("RESTRICTGOTO", 0b111110), ("RMFILEERRORS", 0b111100),
+    ("RNIM", 0b000001), ("RTNCODETYPE", 0b111110), ("RUNTIMEENCODING", 0b111110), ("SCHEDULER", 0b111110),
+    ("SEGCROSS", 0b000001), ("SEGSIZE", 0b000001), ("SETTINGS", 0b111110), ("SHAREOUTDD", 0b111110),
+    ("SHOWPERFORMOVERLAP", 0b111000), ("SHOWSHUFFLE", 0b000001), ("SIGNCOMPARE", 0b000001), ("SIGNDISCARD", 0b111110),
+    ("SMALLDD", 0b000001), ("SORTTYPE", 0b111110), ("SOURCEENCODING", 0b111110), ("SOURCEEXT", 0b000001),
+    ("SOURCETABSTOP", 0b111110), ("STRUCT", 0b000001), ("SYSIN", 0b000001), ("TABLESEGCROSS", 0b000001),
+    ("TARGET", 0b000001), ("TESTCOVER", 0b111110), ("TRICKLECHECK", 0b000001), ("TRUNCALLNAME", 0b000001),
+    ("TRUNCCALLNAME", 0b111110), ("TRUNCINC", 0b111110), ("WARNINGS", 0b111110), ("WRITETHRU", 0b111110),
+    ("XMLGEN", 0b111110), ("XMLPARSE", 0b111110), ("XNIM", 0b000001),
+];
+
+/// Why a directive of Micro Focus is refused at a level below the last, 24, which the rules have (see
+/// [`Rules::with_syntax`]): its books do not have it, or none of the level is here. The options here are
+/// those of the pages of Visual COBOL 11.0, of level 24, which tell themselves what they do not support.
+fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
+    let name = name.replace('-', "");
+    let find = |n: &str| MF_LEVELS.iter().find(|(each, _)| *each == n).map(|(_, bits)| *bits);
+    let bits = find(&name).or_else(|| name.strip_prefix("NO").and_then(find))?;
+    let has = |bit: u8| bits & (1 << bit) != 0;
+    match level_of_micro_focus(rules)? {
+        0..=12 if !has(0) => Some(
+            "which is no directive up to level 12: the books of the directives of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2 (cyadir) do not have it",
+        ),
+        // Taken to be there if the levels before and after have it.
+        13..=19 if !(has(0) && has(1)) => Some(
+            "as the lists of the directives of levels 13 to 19 (Net Express 5.1 WS2 to Visual COBOL and Enterprise Developer 4.0) are not here; searched: the books of Net Express 3.0 to 6.0 and Server Express 4.0 to 6.0 here, which have no such list but for Server Express 4.0 SP2 (level 12), the contents of Visual COBOL and Enterprise Developer 3.0 and 4.0, which are not here, and the Wayback Machine",
+        ),
+        20 if !has(1) => Some("which is no directive of level 20: the contents of Visual COBOL and Enterprise Developer 5.0 do not have it"),
+        21 if !has(2) => Some("which is no directive of level 21: the contents of Visual COBOL and Enterprise Developer 6.0 and 7.0 do not have it"),
+        22 if !has(3) => Some("which is no directive of level 22: the contents of Visual COBOL and Enterprise Developer 8.0 and 9.0 do not have it"),
+        23 if !has(4) => Some("which is no directive of level 23: the contents of Visual COBOL and Enterprise Developer 10.0 do not have it"),
+        _ => None,
+    }
+}
+
+/// The level of Micro Focus whose syntax the rules have, as `MF:12` (see [`Rules::with_syntax`]);
+/// `None` without one, which is the last.
+fn level_of_micro_focus(rules: &Rules) -> Option<u32> {
+    rules.syntax.as_deref()?.strip_prefix("MF:")?.parse().ok()
+}
+
 impl Family {
     fn of(rules: &Rules) -> Option<Family> {
         let syntax = rules.syntax.as_deref().unwrap_or_default();
@@ -266,6 +361,7 @@ enum Effect {
     FlagAs(Option<char>),
     /// FLAGSTD with its subset, or NOFLAGSTD.
     FlagStd(Option<char>),
+    FlagCd(Option<Option<char>>),
     Currency(Option<char>),
     DbcsForN(bool),
     ZeroLengthFalse(bool),
@@ -382,6 +478,7 @@ impl Settings {
             flag: None,
             flag_as: None,
             flag_std: None,
+            flag_cd: None,
             zero_length_false: false,
             rounds_after_floating: false,
             call_names_cut: None,
@@ -508,6 +605,10 @@ impl Settings {
                     given.push(p);
                 }
                 out.extend(preprocessor(s, &given, place));
+            } else if let Some(why) = is_micro_focus.then(|| missing_at_level(&s.name, &self.rules)).flatten() {
+                // Not of the level: only those which are given are refused so, not those which DIALECT
+                // and the like set, which are of the pages of Visual COBOL 11.0.
+                out.push(refused(&format!("the option {}", s.text), why));
             } else if is_for_file(family, s) {
                 // Taken by apply_to_file; here only why it is refused.
                 if let Refused(why) = by(s, &self.rules) {
@@ -543,6 +644,15 @@ impl Settings {
             Some(flag) => {
                 let what = format!("the option {} with FLAG\"{flag}\" and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
                 Err(refused(&what, &format!("as what {flag} lacks is not known")))
+            }
+            // Only flags are told which directives conflict, as the page does not list them.
+            None if self.flag.is_some() && (matches!(self.flag_cd, Some(Some('S' | 'E'))) || self.flag_cd == Some(None) && as_errors) => {
+                let severity = match self.flag_cd {
+                    Some(Some(c)) => format!("FLAGCD\"{c}\""),
+                    _ => format!("FLAGCD and FLAGAS\"{}\"", self.flag_as.unwrap_or_default()),
+                };
+                let what = format!("the option {} with FLAG\"{}\" and {severity}", s.text, self.flag.as_deref().unwrap_or_default());
+                Err(refused(&what, "as the page of FLAGCD does not list which settings conflict with a dialect"))
             }
             None => Ok(()),
         }
@@ -595,6 +705,10 @@ impl Settings {
             }
             Effect::FlagStd(subset) => {
                 self.flag_std = subset;
+                self.flags_known(s)?;
+            }
+            Effect::FlagCd(severity) => {
+                self.flag_cd = severity;
                 self.flags_known(s)?;
             }
             Effect::Currency(sign) => self.currency = sign,
@@ -1425,7 +1539,7 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
 
 /// From the pages on each directive in the manual of Visual COBOL 8.0. Their names are in
 /// rules/MF-run.toml.
-fn micro_focus(s: &Setting, _: &Rules) -> Effect {
+fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     // A parameter in parentheses is the same as one in quotes, unless a page says otherwise
     // (HRCDRHCDIR0X of Visual COBOL 11.0), but cannot have spaces (HHBUCHCOMP08).
     if s.spaced {
@@ -1668,6 +1782,17 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
             }
         }
         ("NOFLAGSTD", _) if is_plain => Effect::FlagStd(None),
+        // FLAGCD is in the books of the directives up to level 12 (cyadir of Object COBOL 4.1 and Server
+        // Express 1.0 to 4.0 SP2), and not in the contents of Visual COBOL and Enterprise Developer 5.0 to 11.0:
+        // see MF_LEVELS.
+        ("FLAGCD" | "NOFLAGCD", _) if level_of_micro_focus(given).is_none_or(|level| level >= 24) => {
+            Refused("which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents")
+        }
+        ("FLAGCD", None) => Effect::FlagCd(Some(None)),
+        ("FLAGCD", Some(severity @ ("S" | "E" | "W" | "I" | "s" | "e" | "w" | "i"))) => {
+            Effect::FlagCd(Some(severity.chars().next().map(|c| c.to_ascii_uppercase())))
+        }
+        ("NOFLAGCD", _) if is_plain => Effect::FlagCd(None),
         ("ZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(true),
         ("NOZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(false),
         // HRCDRHCDIR5S: RETURN-CODE is PIC S9(4) COMP, or S9(9) COMP. "8" is for 64 bits on UNIX.
@@ -2193,6 +2318,59 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
             assert!(!all.iter().any(|r| r.contains("FLAGSTD")), "{line}: {all:?}");
         }
+    }
+
+    /// The directives which the books of a level do not have (see MF_LEVELS) are refused when they are
+    /// given, but not when DIALECT sets them.
+    #[test]
+    fn micro_focus_levels() {
+        let at = |level: &str, line: &str| {
+            let rules = Rules::of(Dialect::MicroFocus).with_syntax(level);
+            Settings::new(rules).apply(&Line::Set(line.into()), Place::BeforeAll)
+        };
+        // DPC-IN-DATA is in the contents from Visual COBOL 6.0 (level 21) on.
+        assert!(at("MF:20", "DPC-IN-DATA\"ALL\"")[0].ends_with("the contents of Visual COBOL and Enterprise Developer 5.0 do not have it"));
+        assert_eq!(at("MF:21", "DPC-IN-DATA\"ALL\""), [""; 0]);
+        assert_eq!(at("MF", "NODPC-IN-DATA"), [""; 0]);
+        // INITPTR is in the contents of 5.0, but in no book up to level 12, and so not known for 13 to 19.
+        assert!(at("MF:12", "NOINITPTR")[0].contains("no directive up to level 12"));
+        assert!(at("MF:16", "INITPTR")[0].contains("levels 13 to 19"));
+        assert_eq!(at("MF:20", "NOINITPTR"), [""; 0]);
+        // NOTRUNC is in all of them; MF is an older name of LANGLEVEL, which HRCDRHCDIR4E still allows.
+        for level in ["MF:10", "MF:15", "MF:22"] {
+            assert_eq!(at(level, "NOTRUNC"), [""; 0], "{level}");
+        }
+        assert!(!MF_LEVELS.iter().any(|(name, _)| matches!(*name, "MF" | "MFLEVEL" | "TRUNC")));
+        // What DIALECT sets is of the pages of 11.0, and is not checked by the level.
+        assert_eq!(at("MF:12", "DIALECT\"ANS85\""), at("MF", "DIALECT\"ANS85\""));
+    }
+
+    /// FLAGCD up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2): with FLAG,
+    /// as errors it is refused, as no page lists the directives in conflict; as flags it changes nothing.
+    #[test]
+    fn micro_focus_flags_of_conflicts() {
+        let at = |level: &str, line: &str| {
+            let rules = Rules::of(Dialect::MicroFocus).with_syntax(level);
+            Settings::new(rules).apply(&Line::Set(line.into()), Place::BeforeAll)
+        };
+        for line in [r#"FLAG"VSC2" FLAGCD"S""#, r#"FLAGCD"e" FLAG"OSVS""#, r#"FLAGAS"S" FLAGCD FLAG"VSC2""#, r#"FLAG"VSC2" FLAGCD FLAGAS"E""#] {
+            let all = at("MF:12", line);
+            assert!(all.len() == 1 && all[0].ends_with("does not list which settings conflict with a dialect"), "{line}: {all:?}");
+        }
+        for line in [r#"FLAG"VSC2" FLAGCD"W""#, r#"FLAG"VSC2" FLAGCD"I""#, r#"FLAG"VSC2" FLAGCD"#, r#"FLAGCD"S""#, r#"FLAGCD"S" NOFLAGCD FLAG"VSC2""#, r#"FLAG"VSC2" FLAGCD FLAGAS"W""#] {
+            assert_eq!(at("MF:10", line), [""; 0], "{line}");
+        }
+        assert_eq!(at("MF:12", r#"FLAGCD"X""#), ["not supported: the option FLAGCD\"X\""]);
+        for level in ["MF:13", "MF:19"] {
+            assert!(at(level, "FLAGCD")[0].contains("levels 13 to 19"), "{level}");
+        }
+        assert!(at("MF:22", "NOFLAGCD")[0].contains("no directive of level 22"));
+        for level in ["MF", "MF:24"] {
+            assert!(at(level, "NOFLAGCD")[0].contains("430 pages"), "{level}");
+        }
+        assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("MF:12").syntax.as_deref(), Some("MF:12"));
+        assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("IBM:6.2").syntax.as_deref(), Some("MF"));
+        assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("MF").syntax.as_deref(), Some("MF"));
     }
 
     #[test]

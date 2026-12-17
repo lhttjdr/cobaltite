@@ -498,8 +498,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     }
     o.storage_known = storage.is_some();
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
-        // The nearest: these have COMP-X and the like.
-        "ACU" | "RM" => cobaltite_semantics::Dialect::MicroFocus,
+        // The nearest: these have COMP-X and the like. A level of Micro Focus, as MF:12, has
+        // its storage rules, though which of them that level had is not known.
+        "ACU" | "RM" | "MF" => cobaltite_semantics::Dialect::MicroFocus,
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
     o.extends = vec![o.rules.name.clone()];
@@ -513,6 +514,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.storage_known = true;
     }
     o.syntax = o.syntax.with_rules(&o.rules)?;
+    // The version of --dialect, as MF:12, counts for the options in the source and the functions.
+    o.rules = o.rules.with_syntax(&o.syntax.full_name());
     if o.project.is_none() {
         if o.sql != Some(Precompiler::Oracle) && !o.precompiler_options.is_empty() {
             return Err("--precompiler-option is only for --sql oracle.".into());
