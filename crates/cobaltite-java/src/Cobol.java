@@ -4143,7 +4143,7 @@ final class Cobol {
                 if (name.equalsIgnoreCase("quitIteration")) {
                     return quitIteration(library, gives, given, arguments);
                 }
-                for (String m : WHOLES) {
+                for (String m : isWholeCollection(library) ? WHOLES : List.<String>of()) {
                     if (m.equalsIgnoreCase(name)) {
                         return whole(object, library, m, gives, given, arguments);
                     }
@@ -4745,6 +4745,11 @@ final class Cobol {
             }
         }
 
+        /** [MF] An Array, OrderedCollection, SortedCollection, Bag, ValueSet or IdentitySet, as `collection` of `deep` of cobaltite-runtime. */
+        private static boolean isWholeCollection(Object library) {
+            return library instanceof ArrayOf || library instanceof Ordered || library instanceof Bag || library instanceof ValueSet;
+        }
+
         /** [MF] The methods of `whole` of cobaltite-runtime. */
         private static final List<String> WHOLES = List.of("asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort", "deepCopy",
                 "deepFinalizeWithDepth", "displayKeysAndData");
@@ -4761,7 +4766,7 @@ final class Cobol {
         private static String described(long object) {
             Instance o = all.get((int) object - 1);
             Object l = o.library;
-            if (l != null && iteratedElements(l) != null) {
+            if (isWholeCollection(l)) {
                 return iteratedWhich(l);
             }
             if (l instanceof Characters c && !c.undefined) {
@@ -4917,7 +4922,7 @@ final class Cobol {
                     if (o.isClass) {
                         throw fail("not supported: \"deepFinalizeWithDepth\" of " + which + " with a class object, as no page tells what \"finalize\" does to a class object");
                     }
-                    if (depth > 1 && o.library != null && iteratedElements(o.library) != null) {
+                    if (depth > 1 && isWholeCollection(o.library)) {
                         gathered(e, depth - 1, objects);
                         continue;
                     }
