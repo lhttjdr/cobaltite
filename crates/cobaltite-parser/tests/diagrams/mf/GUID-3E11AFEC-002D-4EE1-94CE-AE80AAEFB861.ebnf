@@ -4,6 +4,18 @@ versions: 7.0-11.0
 place: procedure
 template: {}.
 note: INITIAL is not underlined.
+known: INSPECT ID1 REPLACING CHARACTERS BY ID5 BEFORE ID4 OR ID6 | MF:19 flagged | HRLHLHPDF917IMG to 920IMG of 3.0 to 6.0 draw no OR after the operands of BEFORE and AFTER, and 7.0 to 11.0 box it MF; the grammar takes it at each level, as level 21 has both drawings (6.0 and 7.0)
+known: INSPECT ID1 REPLACING CHARACTERS BY ID5 BEFORE ID4 OR ID6 | MF:20 flagged | the same
+known: INSPECT ID1 REPLACING CHARACTERS BY ID5 BEFORE "LIT2" OR "LIT4" | MF:19 flagged | the same
+known: INSPECT ID1 REPLACING CHARACTERS BY ID5 BEFORE "LIT2" OR "LIT4" | MF:20 flagged | the same
+known: INSPECT ID1 REPLACING ALL ID3 BY ID5 BEFORE ID4 OR ID6 | MF:19 flagged | the same
+known: INSPECT ID1 REPLACING ALL ID3 BY ID5 BEFORE ID4 OR ID6 | MF:20 flagged | the same
+known: INSPECT ID1 REPLACING ALL ID3 BY ID5 BEFORE "LIT2" OR "LIT4" | MF:19 flagged | the same
+known: INSPECT ID1 REPLACING ALL ID3 BY ID5 BEFORE "LIT2" OR "LIT4" | MF:20 flagged | the same
+known: INSPECT ID1 REPLACING ALL ID3 BY ID5 ID3 BY ID5 BEFORE "LIT2" OR "LIT4" | MF:19 flagged | the same
+known: INSPECT ID1 REPLACING ALL ID3 BY ID5 ID3 BY ID5 BEFORE "LIT2" OR "LIT4" | MF:20 flagged | the same
+known: INSPECT ID1 REPLACING CHARACTERS BY ID5 ALL ID3 BY ID5 ID3 BY ID5 BEFORE "LIT2" OR "LIT4" | MF:19 flagged | the same
+known: INSPECT ID1 REPLACING CHARACTERS BY ID5 ALL ID3 BY ID5 ID3 BY ID5 BEFORE "LIT2" OR "LIT4" | MF:20 flagged | the same
 ---
 INSPECT identifier-1 REPLACING
 { CHARACTERS BY { identifier-5 | literal-3 }

@@ -5,6 +5,10 @@ place: procedure
 template: {}.
 icons: ANS85 | the box around the diagram of format 4
 note: INITIAL is not underlined.
+known: INSPECT ID1 CONVERTING ID2 TO ID3 BEFORE ID4 OR ID5 | MF:19 flagged | HRLHLHPDF917IMG to 920IMG of 3.0 to 6.0 draw no OR after the operands of BEFORE and AFTER, and 7.0 to 11.0 box it MF; the grammar takes it at each level, as level 21 has both drawings (6.0 and 7.0)
+known: INSPECT ID1 CONVERTING ID2 TO ID3 BEFORE ID4 OR ID5 | MF:20 flagged | the same
+known: INSPECT ID1 CONVERTING ID2 TO ID3 BEFORE "LIT3" OR "LIT4" | MF:19 flagged | the same
+known: INSPECT ID1 CONVERTING ID2 TO ID3 BEFORE "LIT3" OR "LIT4" | MF:20 flagged | the same
 ---
 INSPECT identifier-1 CONVERTING { identifier-2 | literal-1 } TO { identifier-3 | literal-2 }
 [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 <MF: [ OR identifier-5 ] ...> | literal-3 <MF: [ OR literal-4 ] ...> } ]

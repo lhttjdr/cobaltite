@@ -417,6 +417,7 @@ impl Display for End {
                     crate::Invoked::Object(p) => write!(f, "invoke {p}")?,
                     crate::Invoked::Class(c) => write!(f, "invoke class {c}")?,
                     crate::Invoked::Super => write!(f, "invoke super")?,
+                    crate::Invoked::Data => write!(f, "invoke data")?,
                 }
                 match &i.method {
                     Some(m) => write!(f, " {m}")?,

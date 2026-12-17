@@ -1,0 +1,15 @@
+id: GUID-0A73140E-019E-4E5E-9D7E-3D9B2A90AF34
+page: HRLHLHPDF806 CHAIN 文
+versions: 3.0
+image: 3.0 | lrpdf812
+place: procedure
+template: {}.
+icons: MF | the line of icons of HRLHLHPDF806
+note: lrpdf812 has no ON EXCEPTION and no ON OVERFLOW.
+---
+CHAIN { identifier-1 | literal-1 }
+[ USING { <ANS85: [ BY REFERENCE ]> { identifier-2 | <MF: literal-2> | <VSC2 MF: ADDRESS OF identifier-3> | <MF: OMITTED> } ...
+        | <VSC2 MF: <ANS85: BY CONTENT> { <ANS85: identifier-4> | literal-3 | LENGTH OF identifier-5 } ...>
+        | <MF: <XOPEN: BY VALUE> { <XOPEN: identifier-6> | integer-1 [ SIZE IS integer-2 ] | LENGTH OF identifier-7 } ...>
+        } ... ]
+[ END-CHAIN ]
