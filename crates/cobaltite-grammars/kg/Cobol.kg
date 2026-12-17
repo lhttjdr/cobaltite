@@ -6801,7 +6801,9 @@ end
 ## -----------------------------------------------------------------------------
 
 def unlockStatement = %except(IBM ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
-    UNLOCK fileName [RECORD | RECORDS]
+    # [MF] RECORD or RECORDS may be left out from 5.0 on, level 20 (HRLHLHPDFC26IMG); lrpdfc26 of
+    # 3.0 and 4.0, Net Express 3.1 and Server Express 4.0 SP2 has them in braces.
+    UNLOCK fileName (RECORD | RECORDS | %except(MF<20) %at [eof])
 end
 
 # Refs:
@@ -6816,7 +6818,7 @@ def unstringStatement = %except(STDNUC2)
     
     [ DELIMITED [BY] [ALL] (identifier | literal)
       ( OR [ALL] (identifier | literal)
-      | %only(MF FLAGVSC2 ICONOSVS) ([ALL] (identifier | literal))    # [MF] HRLHLHPDFC0B, box OSVS MF
+      | %only(MF>=20 FLAGVSC2 ICONOSVS) ([ALL] (identifier | literal))    # [MF] HRLHLHPDFC0B, box OSVS MF from 5.0 on (not in lrpdfc27 of 3.0 and 4.0)
       )*
     ]
     

@@ -470,6 +470,12 @@ fn name_for(name: &str, spec: &str) -> String {
         "monitor-pointer" => format!("MP{n}"),
         "mutex-pointer" => format!("MX{n}"),
         "semaphore-pointer" => format!("SP{n}"),
+        "figurative-constant" => "SPACE".into(),
+        // XML GENERATE and XML PARSE: a CCSID, and the phrases of HRLHLHPDFC49IMG drawn apart
+        // (GUID-846684AB, GUID-117DEEB2).
+        "codepage" => "1208".into(),
+        "identifier-8-when-phrase" => "ID8 WHEN ZERO".into(),
+        "generic-suppress-phrase" => "EVERY NUMERIC WHEN SPACE".into(),
         // Managed code: the names of the examples of GUID-C8E7DF38.
         "delegate-instance" => format!("DEL{n}"),
         "method-group" => format!("METHOD SELF::MG{n}"),

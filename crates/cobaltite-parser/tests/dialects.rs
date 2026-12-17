@@ -298,8 +298,9 @@ fn unmarked_mode_is_silent() {
     let r = CobolParser::new(config).unwrap().parse_string(&program("01 A COMP-X PIC 9.", "UNLOCK F."));
     assert!(r.valid && r.warnings.is_empty());
     let rules: Vec<&str> = r.dialect_uses.iter().map(|u| &*u.mark.rule).collect();
-    // The program has no environment division, which the standard of 1974 needs.
-    assert_eq!(rules, ["omittedEnvironmentDivision", "usageOperand", "unlockStatement"]);
+    // The program has no environment division, which the standard of 1974 needs; UNLOCK without
+    // RECORD is not before level 20 of Micro Focus (HRLHLHPDFC26IMG, lrpdfc26).
+    assert_eq!(rules, ["omittedEnvironmentDivision", "usageOperand", "unlockStatement", "unlockStatement"]);
 }
 
 /// Whether each place with the word has it as a name.
@@ -585,9 +586,11 @@ fn micro_focus_key_after_invalid() {
 /// STRING: the last group without DELIMITED from 5.0 on, level 20 (HRLHLHPDFC07, GUID-BEC9A678),
 /// as lrpdfc21 of 3.0 and 4.0 draws DELIMITED in every group. SORT of a table: IN and ORDER after
 /// DUPLICATES each optional (HRLHLHPDFC16IMG; HRLHLHDSNI01U962 the same). SET ... UP BY: LENGTH OF
-/// without parentheses (HRLHLHPDFC11IMG, lrpdfc11).
+/// without parentheses (HRLHLHPDFC11IMG, lrpdfc11). UNLOCK: RECORD or RECORDS may be left out from 5.0
+/// on (HRLHLHPDFC26IMG), required in lrpdfc26 of 3.0 and 4.0. UNSTRING: OR between delimiters may
+/// be left out, boxed OSVS MF, from 5.0 on (GUID-A38A015F), required in lrpdfc27 of 3.0 and 4.0.
 #[test]
-fn micro_focus_string_sort_and_set_up_by() {
+fn micro_focus_statements_by_level_and_drawing() {
     let mf = Dialect::from_name("MF").unwrap();
     let before_20: Vec<String> =
         mf.all_versions().filter(|d| d.micro_focus_level().unwrap() < 20).map(|d| d.version.unwrap().to_string()).collect();
@@ -598,6 +601,11 @@ fn micro_focus_string_sort_and_set_up_by() {
         ("STRING A DELIMITED SIZE INTO B.", &none),
         ("STRING A INTO B.", &before_20),
         ("STRING A DELIMITED SIZE A INTO B.", &before_20),
+        ("UNLOCK F RECORD.", &none),
+        ("UNLOCK F RECORDS.", &none),
+        ("UNLOCK F.", &before_20),
+        ("UNSTRING A DELIMITED \",\" OR \";\" INTO B.", &none),
+        ("UNSTRING A DELIMITED \",\" \";\" INTO B.", &before_20),
     ] {
         assert_eq!(&versions("MF", d, statement), objecting, "{statement}");
     }
