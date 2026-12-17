@@ -25,6 +25,12 @@ pub(crate) struct Fields {
     pub classes: HashMap<ItemId, String>,
     /// By the program which has it, and the COBOL name.
     pub indexes: HashMap<(usize, String), String>,
+    /// The fields and methods for the places of reports, see `reports.rs`.
+    pub report_places: HashMap<(usize, String), String>,
+    pub report_lines: Vec<(String, usize)>,
+    pub report_items: Vec<crate::reports::ReportItem>,
+    /// The methods for the routines of reports, by their procedures in the IR, with their first blocks.
+    pub report_routines: std::collections::BTreeMap<usize, (usize, String)>,
     /// The objects of the programs in it.
     pub programs: HashMap<usize, String>,
     /// The methods for level 88.
@@ -497,6 +503,8 @@ impl<'a> Translator<'a> {
                 self.fields.indexes.insert(key, name);
             }
         }
+        self.name_report_storage();
+        self.name_report_routines();
         let mut scopes: HashMap<ItemId, Scope> = HashMap::new();
         for i in p.own_conditions.clone() {
             let c = &p.conditions[i];
@@ -722,6 +730,9 @@ impl<'a> Translator<'a> {
                     fields.push(format!("    private int {name}{first};"));
                 }
             }
+        }
+        if let Err(e) = self.report_declarations(&mut fields) {
+            self.fail(e);
         }
         for (kind, name) in &self.counters {
             fields.push(format!("    /** Counts for a loop which can come to itself again. */\n    private {kind} {name};"));

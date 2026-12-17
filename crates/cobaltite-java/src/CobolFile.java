@@ -122,6 +122,12 @@ class CobolFile {
     private boolean hasWholeLines;
     /** The last WRITE reached the footing, or the end of the page. */
     private boolean isAtEndOfPage;
+    /** What {@link #reportLines} says. */
+    private boolean hasReportLines;
+    /** Reports: nothing was printed since it was opened for OUTPUT. */
+    private boolean isFresh;
+    /** Reports: the printer is at the first line of a page. */
+    private boolean isAtTop;
     /** What {@link #over} says, or null. */
     private String area;
     /** For {@link Kind#HEADED}: the length of the shortest record, for the header of a new file. */
@@ -219,6 +225,15 @@ class CobolFile {
      */
     CobolFile wholeLines() {
         hasWholeLines = true;
+        return this;
+    }
+
+    /**
+     * As GnuCOBOL does it with reports: each line which is printed is a whole one, without the spaces at its end, and a
+     * page is as many lines as it has.
+     */
+    CobolFile reportLines() {
+        hasReportLines = true;
         return this;
     }
 
@@ -678,6 +693,8 @@ class CobolFile {
             lastRead = -1;
             position = 0;
             isInLine = false;
+            isFresh = isNew;
+            isAtTop = true;
             OPEN.add(this);
             // GnuCOBOL says it for new files with lines as well.
             boolean tells = !isNew || (kind == Kind.LINES && hasOnlyText);
@@ -1364,6 +1381,63 @@ class CobolFile {
             output.write('\f');
             isInLine = false;
         });
+    }
+
+    /**
+     * For a report: goes so many lines on from the one which was printed last, and prints the text there, without the
+     * spaces at its end. Without a text the lines stay empty.
+     */
+    final void print(int lines, String text) {
+        if (lines <= 0) {
+            throw new IllegalStateException("a line of a report would be above the one before it");
+        }
+        if (output == null) {
+            done("printing a report to", "48");
+            return;
+        }
+        byte[] bytes = text == null ? null : Cobol.strip(text).getBytes(StandardCharsets.ISO_8859_1);
+        try {
+            if (hasReportLines) {
+                newLines(bytes == null ? lines : lines - 1);
+                if (bytes != null) {
+                    output.write(bytes);
+                    output.write('\n');
+                }
+            } else {
+                // The first line of a page is where the printer is already.
+                newLines(lines - (isAtTop ? 1 : 0));
+                isInLine = true;
+                if (bytes != null) {
+                    output.write(bytes);
+                }
+            }
+            isFresh = false;
+            isAtTop = false;
+            done("printing a report to", "00");
+        } catch (IOException e) {
+            done("printing a report to", "30");
+        }
+    }
+
+    /** For a report: the next page. With `starts` only if something was printed since it was opened. */
+    final void printPage(boolean starts) {
+        if (output == null) {
+            done("printing a report to", "48");
+            return;
+        }
+        if (starts && isFresh) {
+            done("printing a report to", "00");
+            return;
+        }
+        isInLine = false;
+        isFresh = false;
+        isAtTop = true;
+        try {
+            output.write('\f');
+            done("printing a report to", "00");
+        } catch (IOException e) {
+            done("printing a report to", "30");
+        }
     }
 
     /** Replaces the record which was read last. */

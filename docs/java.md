@@ -98,6 +98,12 @@ interpreter decides what is right, and the tests compare with it.
   them when the program is called, and a copy `BY CONTENT` may only fill a part of them. Their bytes are read only where
   the program reads the parameter, so a number which is not one ends the program there, by `run.invalid-zoned`, as in
   the interpreter.
+- **Reports** (`reports.rs`): the IR makes the statements for them of other operations, on places which no item
+  has (`ReportStorage`). LINE-COUNTER, PAGE-COUNTER, the counters of SUM and what is known of the controls are fields;
+  each line which is printed is a `Cobol.Area`, whose items have methods as those of an area have. Each routine of
+  the IR, such as what prints a group, is a method: its blocks are the cases of a `switch` in a loop where control
+  goes back, else one after the other. `CobolFile.print` and `printPage` print the lines and go to the next page, as
+  the interpreter does.
 - **Nested programs** are inner classes, with one object in the program around
   them. So they use GLOBAL data as fields, like that one does. No name is used
   twice in a source unit, apart from `run` and `closeFiles`.

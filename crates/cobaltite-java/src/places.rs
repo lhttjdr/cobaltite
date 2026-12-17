@@ -33,6 +33,9 @@ impl Translator<'_> {
             if p.name == "LINAGE-COUNTER" {
                 return self.linage_counter(p);
             }
+            if let Some(code) = self.report_place(p).filter(|_| p.area == Area::Own) {
+                return Ok(code);
+            }
             if let Some(name) = self.temporaries.get(&p.address).filter(|_| p.area == Area::Own) {
                 return Ok(name.clone());
             }

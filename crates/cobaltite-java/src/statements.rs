@@ -237,6 +237,12 @@ impl<'a> Translator<'a> {
             "performStatement" => return self.perform(s),
             "goToStatement" => return self.go_to(s),
             "alterStatement" => self.alter(s)?,
+            "initiateStatement" | "generateStatement" | "terminateStatement" => self.report_statement(s)?,
+            "suppressStatement" => {
+                for o in self.operations(s) {
+                    self.operation(o, s)?;
+                }
+            }
             "searchStatement" => return self.search(s),
             "exitStatement" => return self.exit(s),
             "continueStatement" | "useStatement" => {}
