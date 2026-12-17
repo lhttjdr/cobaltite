@@ -113,6 +113,11 @@ pub const IDENTITY_SET: &str = "iset";
 pub const COMP5: &str = "comp5";
 /// [MF] The file of cobolcompx: "cobolcompx is class "compx"" (clcmpx00).
 pub const COMPX: &str = "compx";
+/// [MF] The file of SignedCobolComp5, which "stores a signed COBOL pic x(n) comp-5", a subclass
+/// of COBOLComp5: "SignedCobolComp5 is class "scomp5"" (clscm500).
+pub const SCOMP5: &str = "scomp5";
+/// [MF] The file of dbcspicx: "dbcspicx is class "dbcspicx"" (cldbpi00).
+pub const DBCS_PICX: &str = "dbcspicx";
 /// [MF] The file of cobolpicx: "cobolpicx is class "picx"" (clpicx00).
 pub const PICX: &str = "picx";
 /// [MF] The file of CobolPicX32, "the CobolPicX class initialized for storage of 32 character
@@ -133,9 +138,15 @@ pub const THREADED_CALLBACK: &str = "mcallbck";
 /// ThreadedCallback instance starts a new thread for each "invoke" message you send it"
 /// (clmclb02), and threads are not executed.
 pub fn refused_class(file: &str) -> Option<String> {
-    (file == THREADED_CALLBACK).then(|| {
-        r#"not supported: ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02), as threads are not executed"#.to_string()
-    })
+    let why = match file {
+        THREADED_CALLBACK => r#"not supported: ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02), as threads are not executed"#,
+        // dbcspicx counts "the length in characters" (cldbpi0c) and indexes characters
+        // (cldbpi02), which depend on which bytes are double-byte characters: picx.cbl of Personal
+        // COBOL for Windows 1.1 turns data with them into dbcspicx only in a DBCS environment.
+        DBCS_PICX => r#"not supported: dbcspicx, whose "size" is "the length in characters" (cldbpi0c), as which bytes are double-byte characters depends on a double-byte environment, and no page tells what makes a run one (clbase14, lhdbcs01, lhedbc01)"#,
+        _ => return None,
+    };
+    Some(why.to_string())
 }
 /// [MF] The file of Dependent: "Dependent is class "dependnt"" (cldepn00), "an abstract class",
 /// whose superclass is Base: "To use the dependency mechanism, subclass Dependent". A class
@@ -261,12 +272,14 @@ pub fn not_associate(what: &str, class_name: &str) -> String {
 pub const EXCEPTION_MANAGER: &str = "exptnmgr";
 
 /// [MF] An intrinsic class of the library: "The three COBOL data types supported by the Class
-/// Library are: PIC X(n), PIC X(n) COMP-X, PIC X(n) COMP-5" (18.1).
+/// Library are: PIC X(n), PIC X(n) COMP-X, PIC X(n) COMP-5" (18.1); and SignedCobolComp5, for
+/// "a signed COBOL pic x(n) comp-5" (clscm500).
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Intrinsic {
     PicX,
     Comp5,
     CompX,
+    SComp5,
 }
 
 impl Intrinsic {
@@ -275,6 +288,7 @@ impl Intrinsic {
             Intrinsic::PicX => "cobolpicx",
             Intrinsic::Comp5 => "COBOLComp5",
             Intrinsic::CompX => "cobolcompx",
+            Intrinsic::SComp5 => "SignedCobolComp5",
         }
     }
 
@@ -283,7 +297,14 @@ impl Intrinsic {
             Intrinsic::PicX => PICX,
             Intrinsic::Comp5 => COMP5,
             Intrinsic::CompX => COMPX,
+            Intrinsic::SComp5 => SCOMP5,
         }
+    }
+
+    /// Whether its data are COMP-5, in the order of the bytes of the machine: COBOLComp5 and
+    /// its subclass SignedCobolComp5.
+    pub fn is_comp5(self) -> bool {
+        matches!(self, Intrinsic::Comp5 | Intrinsic::SComp5)
     }
 }
 
@@ -355,7 +376,7 @@ pub enum Library {
 }
 
 /// [MF] The classes of the class library which are executed, as messages tell them.
-pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event";
+pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event";
 
 /// [MF] The class object of a class of the class library, by its file, which is not written in
 /// COBOL: "COBOLPICX can store data one byte in length; COBOLCOMP5 and COBOLCOMPX can store data
@@ -366,6 +387,8 @@ pub fn library_class(file: &str) -> Option<Library> {
         PICX => intrinsic(Intrinsic::PicX, 1),
         COMP5 => intrinsic(Intrinsic::Comp5, 4),
         COMPX => intrinsic(Intrinsic::CompX, 4),
+        // "See class COBOLComp5" (clscm500), whose data are four bytes long (18.2.1).
+        SCOMP5 => intrinsic(Intrinsic::SComp5, 4),
         // "equivalent to sending the "newClass" message to CobolPicX and specifying a 32 character
         // length" (clpi3200), and to the class which "newClass" of Association gives "with
         // CobolPicX32 as key and a null object reference as data" (clpixt00).
@@ -2796,7 +2819,7 @@ pub fn to_intrinsic_class<H: Host>(h: &mut H, template: Template, arguments: &[H
         // "Return a boolean indicating whether this static structure contains objects or not" (clintr0p).
         no_arguments(name)?;
         return h.give_boolean(name, false, "PIC 99 COMP-5");
-    } else if (is("isComp5") && template.intrinsic == Intrinsic::Comp5) || (is("containsCharacters") && !is_number) {
+    } else if (is("isComp5") && template.intrinsic.is_comp5()) || (is("containsCharacters") && !is_number) {
         // clcmp50a, clpicx0c.
         no_arguments(name)?;
         return h.give_boolean(name, true, "PIC 99 COMP-5");
@@ -3015,10 +3038,32 @@ pub fn to_data<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(
 /// or big-endian.
 pub fn number_in(intrinsic: Intrinsic, bytes: &[u8], is_little: bool) -> u128 {
     let mut ordered = bytes.to_vec();
-    if intrinsic == Intrinsic::Comp5 && is_little {
+    if intrinsic.is_comp5() && is_little {
         ordered.reverse();
     }
     ordered.iter().fold(0u128, |n, &b| n << 8 | b as u128)
+}
+
+/// [MF] The number which data of SignedCobolComp5 of 1 to 8 bytes hold, "a signed COBOL pic x(n)
+/// comp-5" (clscm500): in the order of the bytes of the machine, its first bit the sign of two's
+/// complement, as of COMP-5 with a sign.
+pub fn signed_in(bytes: &[u8], is_little: bool) -> i128 {
+    let n = number_in(Intrinsic::SComp5, bytes, is_little) as i128;
+    let bits = 8 * bytes.len() as u32;
+    match bits > 0 && n >> (bits - 1) & 1 == 1 {
+        true => n - (1i128 << bits),
+        false => n,
+    }
+}
+
+/// [MF] The number by which "lessThanOrEqualByLengthValue" orders data of COBOLComp5 or
+/// cobolcompx, without a sign, or of SignedCobolComp5, with one (clscm506), for a SortedCollection
+/// of values, whose data have 1 to 8 bytes.
+pub fn value_order(intrinsic: Intrinsic, bytes: &[u8], is_little: bool) -> i128 {
+    match intrinsic {
+        Intrinsic::SComp5 => signed_in(bytes, is_little),
+        _ => number_in(intrinsic, bytes, is_little) as i128,
+    }
 }
 
 /// [MF] How cobolpicx compares its data with other characters: as COBOL compares them, the
@@ -3041,7 +3086,8 @@ pub fn digits_of(number: u128) -> Vec<u8> {
 
 /// [MF] The hash of data of an intrinsic class (clcmp509, clcmpx08, clpicx0i, which do not tell
 /// it): by comp5.cbl, compx.cbl and picx.cbl of Personal COBOL for Windows 1.1, the number of
-/// COBOLComp5 or cobolcompx moved to a PIC S9(9) COMP-5; for cobolpicx, from its last character
+/// COBOLComp5 or cobolcompx moved to a PIC S9(9) COMP-5, and so of SignedCobolComp5, which has the
+/// "hash" of COBOLComp5 (clscm5zz); for cobolpicx, from its last character
 /// which is not a space back to the first, 47 times what it has so far and the character; either
 /// way without its sign. `None` where a number has more than nine digits, which that item does not
 /// hold: the move keeps what the directives the library was compiled with say, and the COMPUTE
@@ -3049,7 +3095,7 @@ pub fn digits_of(number: u128) -> Vec<u8> {
 pub fn hash_of(t: Template, bytes: &[u8], is_little: bool) -> Option<i32> {
     const MOST: u128 = 999_999_999;
     let value = match t.intrinsic {
-        Intrinsic::Comp5 | Intrinsic::CompX => Some(number_in(t.intrinsic, bytes, is_little)).filter(|&n| n <= MOST)?,
+        Intrinsic::Comp5 | Intrinsic::CompX | Intrinsic::SComp5 => Some(number_in(t.intrinsic, bytes, is_little)).filter(|&n| n <= MOST)?,
         Intrinsic::PicX => {
             let end = bytes.iter().rposition(|&b| b != b' ').map_or(0, |i| i + 1);
             bytes[..end].iter().rev().try_fold(0u128, |n, &b| Some(n * 47 + b as u128).filter(|&n| n <= MOST))?
@@ -3082,7 +3128,7 @@ fn put_held<H: Host>(h: &mut H, holder: Holder<'_, H::Arg>, t: Template, bytes: 
 /// bytes of the machine, or big-endian.
 pub fn number_bytes(intrinsic: Intrinsic, number: u128, size: usize, is_little: bool) -> Vec<u8> {
     let mut bytes = number.to_be_bytes()[16 - size..].to_vec();
-    if intrinsic == Intrinsic::Comp5 && is_little {
+    if intrinsic.is_comp5() && is_little {
         bytes.reverse();
     }
     bytes
@@ -3144,14 +3190,41 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         fits(m, n)?;
         Ok(given[..n].to_vec())
     };
-    let order = |o: &[u8]| match is_picx {
-        true => compare_characters(bytes, o),
-        false => number_in(t.intrinsic, bytes, is_little).cmp(&number_in(t.intrinsic, o, is_little)),
+    let is_signed = t.intrinsic == Intrinsic::SComp5;
+    let order = |o: &[u8]| match (is_picx, is_signed) {
+        (true, _) => compare_characters(bytes, o),
+        (false, true) => signed_in(bytes, is_little).cmp(&signed_in(o, is_little)),
+        (false, false) => number_in(t.intrinsic, bytes, is_little).cmp(&number_in(t.intrinsic, o, is_little)),
     };
-    // The truth values of COBOLComp5 are PIC 99 COMP-5, those of cobolcompx and cobolpicx PIC 99
-    // COMP-X (clcmp508, clcmpx07, clpicx0h), each one byte, as its source has PIC X COMP-5 or COMP-X.
-    let truth = if t.intrinsic == Intrinsic::Comp5 { "PIC 99 COMP-5" } else { "PIC 99 COMP-X" };
     use std::cmp::Ordering::{Equal, Greater, Less};
+    // Whether the data compare as `wanted` asks. SignedCobolComp5 has "lessThanbyLengthValue" and
+    // "GreaterThanbyLengthValue" of its own, which compare with a sign (clscm506, clscm505), but
+    // the "equalbyLengthValue" of COBOLComp5 (clscm5zz), which compares without one (comp5.cbl),
+    // and which "or equal" asks after "less than" (intrnsic.cbl): the two agree but for data of
+    // other lengths where one is negative.
+    let holds = |m: &str, o: &[u8], wanted: &[std::cmp::Ordering]| -> Result<bool, H::Error> {
+        let r = order(o);
+        let asks_equal = wanted.contains(&Equal) && !(r != Equal && wanted.contains(&r));
+        if is_signed && asks_equal && o.len() != bytes.len() && (signed_in(bytes, is_little) < 0 || signed_in(o, is_little) < 0) {
+            return wrong(format!(
+                "not supported: {m:?} of SignedCobolComp5 data of {} bytes with {} bytes where one is negative, as the class compares for \"less than\" with a sign (clscm506) and for \"equal\" by the method of COBOLComp5, without one (clscm5zz, comp5.cbl)",
+                bytes.len(),
+                o.len()
+            ));
+        }
+        Ok(wanted.contains(&r))
+    };
+    // The digits of a number "with no leading zeroes" (clcmp501, clcmpx01, clscm501, clscm502),
+    // which do not tell how the sign of SignedCobolComp5 shows.
+    let digits = |m: &str| -> Result<Vec<u8>, H::Error> {
+        if is_signed && signed_in(bytes, is_little) < 0 {
+            return wrong(format!("not supported: {m:?} of negative SignedCobolComp5 data, as the pages tell \"no leading zeroes\" (clscm501, clscm502) but not how the sign shows"));
+        }
+        Ok(digits_of(number_in(t.intrinsic, bytes, is_little)))
+    };
+    // The truth values of COBOLComp5 and SignedCobolComp5 are PIC 99 COMP-5, those of cobolcompx and cobolpicx PIC 99
+    // COMP-X (clcmp508, clscm505, clcmpx07, clpicx0h), each one byte, as its source has PIC X COMP-5 or COMP-X.
+    let truth = if t.intrinsic.is_comp5() { "PIC 99 COMP-5" } else { "PIC 99 COMP-X" };
     let compared = [
         ("lessThanbyLengthValue", &[Less][..]),
         ("greaterThanbyLengthValue", &[Greater]),
@@ -3189,14 +3262,16 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         // clpicx0h, clpicx0k, clpicx0l; "or equal" by "lessThan..." and then "Equal..."
         // (intrnsic.cbl).
         let o = other(h, m)?;
-        h.give_boolean(m, wanted.contains(&order(&o)), truth)
+        let holds = holds(m, &o, wanted)?;
+        h.give_boolean(m, holds, truth)
     } else if let Some((m, wanted)) = by_object.iter().find(|(m, _)| is(m)) {
         // "Return True if this intrinsic is less than the instance anobject" (clintr0c, clintr07,
         // clintr03, clintr0d, clintr08), in PIC 99 COMP-5: intrnsic.cbl sends the
         // "...byLengthValue" method with the size and the value of the other instance.
         let (_, o) = instance_in(h, m, one(m)?)?;
         fits(m, o.len())?;
-        h.give_boolean(m, wanted.contains(&order(&o)), "PIC 99 COMP-5")
+        let holds = holds(m, &o, wanted)?;
+        h.give_boolean(m, holds, "PIC 99 COMP-5")
     } else if is("equalsIgnoreCase") && is_picx {
         // "The comparison is not case sensitive" (clpicx0g), in PIC 99 COMP-X: false if the sizes
         // differ, else the two in upper case (picx.cbl).
@@ -3250,9 +3325,18 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
     } else if (is("asCOMP5") || is("asCompX")) && !is_picx {
         // "Return self or a new object if this was an intrinsic invoke" (clcmp502, clcmpx03);
         // "Return an instance of a COMPX with the same value as this COMP5" and the other way
-        // (clcmp503, clcmpx02), of the same size.
+        // (clcmp503, clcmpx02), of the same size. SignedCobolComp5 has them of COBOLComp5
+        // (clscm5zz), whose "asCOMP5" gives an instance of its own class ("selfclass", comp5.cbl),
+        // and whose "asCompX" has no number without a sign for a negative one.
         no_arguments(name)?;
-        let to = if is("asCOMP5") { Intrinsic::Comp5 } else { Intrinsic::CompX };
+        let to = match (is("asCOMP5"), is_signed) {
+            (true, true) => Intrinsic::SComp5,
+            (true, false) => Intrinsic::Comp5,
+            (false, _) => Intrinsic::CompX,
+        };
+        if is_signed && to == Intrinsic::CompX && signed_in(bytes, is_little) < 0 {
+            return wrong("not supported: \"asCompX\" of negative SignedCobolComp5 data, as cobolcompx holds numbers without a sign, and no page tells what \"the same value\" (clcmp503) is then".into());
+        }
         let made = match holder {
             Holder::Object(o) if to == t.intrinsic => o,
             _ => {
@@ -3265,7 +3349,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         // "Convert this comp-5 to a picx representation with no leading zeroes" (clcmp505,
         // clcmpx04): an instance with INVOKE ... AS too (comp5.cbl, compx.cbl).
         no_arguments("asPicX")?;
-        let digits = digits_of(number_in(t.intrinsic, bytes, is_little));
+        let digits = digits("asPicX")?;
         let size = digits.len();
         let made = h.new_library(Library::Value(Template { intrinsic: Intrinsic::PicX, size }, digits), false);
         h.give_object("asPicX", Some(made))
@@ -3277,7 +3361,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         let up = |s: &[u8]| folded(s, true, "equalsIgnoreCasebyLengthValue", class);
         let same = o.len() == bytes.len() && up(bytes)? == up(&o)?;
         h.give_boolean("equalsIgnoreCasebyLengthValue", same, truth)
-    } else if (is("isComp5") && t.intrinsic == Intrinsic::Comp5) || (is("isCompX") && t.intrinsic == Intrinsic::CompX) {
+    } else if (is("isComp5") && t.intrinsic.is_comp5()) || (is("isCompX") && t.intrinsic == Intrinsic::CompX) {
         // "Return 1 indicating this is a COBOLComp-5 object" (clcmp50a, clcmpx09).
         no_arguments(name)?;
         h.give_boolean(name, true, "PIC 99 COMP-5")
@@ -3385,7 +3469,7 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         // (clintr02). That of cobolpicx is the "description" of that CharacterArray (picx.cbl),
         // which no page tells.
         no_arguments(name)?;
-        let characters = if is_picx { bytes.to_vec() } else { digits_of(number_in(t.intrinsic, bytes, is_little)) };
+        let characters = if is_picx { bytes.to_vec() } else { digits(name)? };
         let made = h.new_library(Library::Characters(characters, Text::CharacterArray), false);
         h.give_object(name, Some(made))
     } else if is("description") {

@@ -1313,6 +1313,58 @@ fn micro_focus_intrinsic_instances() {
     assert!(run(&format!("{picx}INVOKE O \"getAddress\" RETURNING A")).starts_with("not supported: \"getAddress\" of cobolpicx (clintr05)"));
 }
 
+/// [MF] SignedCobolComp5, which "stores a signed COBOL pic x(n) comp-5" (clscm500), a subclass of
+/// COBOLComp5 with "lessThanbyLengthValue" and "GreaterThanbyLengthValue" of its own (clscm506,
+/// clscm505), and dbcspicx, which is refused.
+#[test]
+fn micro_focus_signed_comp5() {
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    COBOLComp5 IS CLASS \"comp5\"\n    SignedCobolComp5 IS CLASS \"scomp5\"\n    \
+             SortedCollection IS CLASS \"srtdclln\"\n    dbcspicx IS CLASS \"dbcspicx\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n\
+             01 A OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n01 NEG PIC S9(9) COMP-5 VALUE -2.\n01 POS PIC S9(9) COMP-5 VALUE 3.\n01 M1 PIC S9(4) COMP-5 VALUE -1.\n\
+             01 N2 PIC S9(9) COMP-5 VALUE 2.\n01 N3 PIC S9(9) COMP-5 VALUE 3.\n01 N4 PIC S9(9) COMP-5 VALUE 4.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(9) COMP-5.\n\
+             01 R PIC 99 COMP-5.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_in(&[&client], Dialect::MicroFocus)
+    };
+    // With a sign, where COBOLComp5 has none (comp5.cbl); "equalbyLengthValue" of COBOLComp5
+    // (clscm5zz), for data of one length; "asCharacterArray" (clscm501) and "hash" (clcmp509);
+    // "asCOMP5" gives an instance of SignedCobolComp5 (clcmp502); the class methods "maximumSize"
+    // and "isComp5" (clscm504); instances and their comparisons (clintr0q, clintr0c); and a
+    // SortedCollection of values in order with the sign.
+    let signed = "INVOKE NEG AS SignedCobolComp5 \"lessThanbyLengthValue\" USING N4 POS RETURNING R\nDISPLAY R\n\
+                  INVOKE NEG AS SignedCobolComp5 \"GreaterThanbyLengthValue\" USING N4 POS RETURNING R\nDISPLAY R\n\
+                  INVOKE NEG AS COBOLComp5 \"lessThanbyLengthValue\" USING N4 POS RETURNING R\nDISPLAY R\n\
+                  INVOKE NEG AS SignedCobolComp5 \"lessThanbyLengthValue\" USING N2 M1 RETURNING R\nDISPLAY R\n\
+                  INVOKE NEG AS SignedCobolComp5 \"equalbyLengthValue\" USING N4 NEG RETURNING R\nDISPLAY R\n\
+                  INVOKE POS AS SignedCobolComp5 \"asCharacterArray\" RETURNING O\nINVOKE O \"display\"\nDISPLAY \".\"\n\
+                  INVOKE POS AS SignedCobolComp5 \"hash\" RETURNING L\nDISPLAY L\nINVOKE POS AS SignedCobolComp5 \"asCOMP5\" RETURNING O\n\
+                  INVOKE O \"GreaterThanbyLengthValue\" USING N4 NEG RETURNING R\nDISPLAY R\nINVOKE SignedCobolComp5 \"maximumSize\" RETURNING W\nDISPLAY W\n\
+                  INVOKE SignedCobolComp5 \"isComp5\" RETURNING R\nDISPLAY R\nINVOKE SignedCobolComp5 \"withValue\" USING NEG RETURNING O\n\
+                  INVOKE SignedCobolComp5 \"withValue\" USING POS RETURNING A\nINVOKE O \"lessThan\" USING A RETURNING R\nDISPLAY R\n\
+                  INVOKE SortedCollection \"ofValues\" USING SignedCobolComp5 N3 RETURNING D\nINVOKE D \"add\" USING POS\nINVOKE D \"add\" USING NEG\n\
+                  INVOKE D \"first\" RETURNING L\nDISPLAY L";
+    assert_eq!(run(signed), "001\n000\n000\n001\n001\n3.\n+0000000003\n001\n0000000008\n001\n001\n-0000000002\n");
+    // What the pages do not tell.
+    assert_eq!(
+        run("INVOKE NEG AS SignedCobolComp5 \"equalbyLengthValue\" USING N2 M1 RETURNING R"),
+        "not supported: \"equalbyLengthValue\" of SignedCobolComp5 data of 4 bytes with 2 bytes where one is negative, as the class compares for \"less than\" with a sign (clscm506) and for \"equal\" by the method of COBOLComp5, without one (clscm5zz, comp5.cbl)"
+    );
+    assert_eq!(
+        run("INVOKE NEG AS SignedCobolComp5 \"asCharacterArray\" RETURNING O"),
+        "not supported: \"asCharacterArray\" of negative SignedCobolComp5 data, as the pages tell \"no leading zeroes\" (clscm501, clscm502) but not how the sign shows"
+    );
+    assert_eq!(
+        run("INVOKE NEG AS SignedCobolComp5 \"asCompX\" RETURNING O"),
+        "not supported: \"asCompX\" of negative SignedCobolComp5 data, as cobolcompx holds numbers without a sign, and no page tells what \"the same value\" (clcmp503) is then"
+    );
+    assert_eq!(
+        run("INVOKE dbcspicx \"new\" RETURNING O"),
+        "not supported: dbcspicx, whose \"size\" is \"the length in characters\" (cldbpi0c), as which bytes are double-byte characters depends on a double-byte environment, and no page tells what makes a run one (clbase14, lhdbcs01, lhedbc01)"
+    );
+}
+
 /// [MF] ThreadedCallback: "The ThreadedCallback instance starts a new thread for each "invoke"
 /// message you send it" (clmclb02), and threads are not executed.
 #[test]
