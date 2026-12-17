@@ -260,10 +260,20 @@ pub trait Screens: Executes {
         };
         if let Some((line, column)) = wanted {
             let place = (line - 1) * screen.columns() + column - 1;
+            // The Language Reference puts the cursor in the next field, or else the first one
+            // (HRLHLHPDF205 of Visual COBOL 11.0, lrpdf2 of Server Express 2.0), the book of Adis
+            // at the start of the first field (BKCICIADISS018, uiadis of Object COBOL 4.1).
             if !typing.go_to(place) {
-                // The next one, or else the first.
+                let why = "as the Language Reference puts the cursor in the next field and the book of Adis in the first one";
+                return Err(Problem::Text(format!("not supported: CURSOR at line {line}, column {column}, which is in no field of this ACCEPT, {why}")));
+            }
+            // On a character of a numeric edited field which cannot be typed: "the first available
+            // character to the right. If there is no further data item, the cursor returns to the
+            // first data item on the screen" (BKCICIADISS018, uiadis of Object COBOL 4.1).
+            if typing.cursor() < place {
+                let first = typing.fields.iter().map(|f| f.at).min().unwrap_or(0);
                 let next = typing.fields.iter().map(|f| f.at).filter(|at| *at > place).min();
-                next.map(|at| typing.go_to(at));
+                typing.go_to(next.unwrap_or(first));
             }
         }
         let mut described = self.keys_for_accept()?.map(Vec::into_iter);
@@ -315,7 +325,13 @@ pub trait Screens: Executes {
             // The last byte is only defined for Enter.
             match ended {
                 Ended::Enter => target.copy_from_slice(&[b'0', b'0', 13]),
-                Ended::Full => target[..2].copy_from_slice(b"01"),
+                // The second byte is "PIC 9 DISPLAY" 1 by the Language Reference (HRLHLHPDF205 of
+                // Visual COBOL 11.0, lrpdf2 of Server Express 2.0), the number 1 in a PIC 9(2) COMP-X
+                // by the book of Adis (BKCICIADISS031, 032).
+                Ended::Full => {
+                    let why = "as the Language Reference gives the character 1 for it and the book of Adis the number 1";
+                    return Err(Problem::Text(format!("not supported: CRT STATUS after the ACCEPT ended by going on from its last field, {why}")));
+                }
                 Ended::Function(n) => target[..2].copy_from_slice(&[b'1', n]),
             }
             self.put_bytes(status, &target)?;
@@ -642,6 +658,12 @@ trait Shared: Executes {
                         text.drain(..text.len() - size);
                     }
                     text.resize(size, b' ');
+                }
+                // A control code, below 32, in the data is shown as the character of that code, a diamond
+                // for 7, or in some environments as a space (BKCICIADISS011).
+                if let Some(b) = text.iter().find(|b| **b < b' ') {
+                    let why = "as the book of Adis shows the character of the code, such as a diamond for 7, or in some environments a space";
+                    return Err(Problem::Text(format!("not supported: DISPLAY of the control character {b} on the screen, {why}")));
                 }
                 return Ok(Some(screen.write(Verb::Display, at, &text, &paint)));
             }

@@ -455,7 +455,6 @@ Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によ�
 | --- | --- |
 | 指定がない場合の `PROMPT` の文字 | 空白 |
 | 何かを消去するだけの `DISPLAY` が終わる位置 | 開始した位置 |
-| どのフィールドにもない `CURSOR` の位置 | その後の次のフィールド、なければ最初のフィールド |
 | `TO` だけを持つ画面項目の `DISPLAY` | 表示しない |
 | 画面を使っている間のコンソールに対する `DISPLAY` と `ACCEPT` | 同じ画面上で、カーソルの位置から続ける |
 
@@ -464,6 +463,11 @@ Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によ�
 - 行のない位置、または桁のない位置。
 - `DISPLAY` の中の `SIZE` 付きの `SPACE`：それでも画面の残りを消去するかどうか。
 - `CONTROL` の項目の中の、そのどの語でもないテキスト（HRLHLHPDF509 は何らかの語でなければならないとしか述べていない）、および色の前の `NO`。
+- `CURSOR` の位置がどのフィールドにもないときにカーソルを置く場所：Language Reference（Visual COBOL 11.0 の HRLHLHPDF205、Server Express 2.0 の lrpdf2）ではその後の次のフィールド、なければ最初のフィールド、"Adis" の本（Visual COBOL 11.0 の BKCICIADISS018、Object COBOL 4.1 の uiadis）では最初のフィールドの先頭です。
+- 最後のフィールドから先に進んで終わった `ACCEPT`（`AUTO` など）の後の `CRT STATUS`：Language Reference は文字の 1（"PIC 9 DISPLAY"）、"Adis" の本は数値の 1 としています（BKCICIADISS031、032）。
+- 32 未満の文字の `DISPLAY`（何かを消去するものを除く）："Adis" の本では、そのコードの文字を表示します。たとえば 7 はひし形で、"or in some environments a space" です（BKCICIADISS011）。
+
+"Adis" の本（Visual COBOL 11.0、BKCICIADISS001 から 067）はさらに次のことを述べています：数字編集フィールドの打ち込めない文字の上にある `CURSOR` の位置は、その後の打ち込める次の文字へ、なければ最初のフィールドへ進みます（BKCICIADISS018）。固定形式で数値を打ち込む例は、ランタイムのテストになっています。
 
 次のものはまだ実装していません：`ACCEPT` の中の `SIZE`；`TIME-OUT`；`CONTROL` の項目の中の `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB`、`ECHO`；`SCREEN SECTION` の中の `OCCURS` と `GLOBAL`；`USING` または `FROM` を伴う `SECURE`；`SEPARATE` でない符号付きの数値；文の中で画面項目の後に置かれたオプション；入れ子プログラムを囲むプログラムの画面。
 

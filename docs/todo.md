@@ -407,7 +407,6 @@ no longer reserved is reported. Left out:
   |---|------|---------|-------|--------|-------------------------|---------|
   | 1 | ACUCOBOL-GT window syntax (`DISPLAY WINDOW`, `LINE`, `BOX`) | `BKUIUIWNSY` (VC) | 10 | 3 | 4 | 5e |
   | 2 | XML extensions | GUID-94C902E2 (VC), and `BKDIDIXMLES002` (8 pages, VC and ED 5.0 to 11.0) | 218 + 8 | 18 | 1 | 5e |
-  | 3 | Extended `ACCEPT` and `DISPLAY` | GUID-D9C822FD (VC) | 59 | 2 | 2 | 5e |
   | 4 | OpenESQL embedded SQL | `HRDBRHESQLOE01` (VC) | 216 | 8 | 136 | e2 |
   | 5 | Compiler directives | `HRCDRHCDIR01` (VC) | 430 | 0 | 371 | mf-rules |
   | 6 | CICS support commands, against [cics.md](cics.md) | GUID-D2DCA8F6 (ED) | 467 | 0 | 142 (tables of options) | e2, after 4 |
@@ -415,6 +414,11 @@ no longer reserved is reported. Left out:
   The book of `EXEC DLI` (GUID-32A6B455, ED) is a single page of explanation with no syntax, so there is
   nothing to compare in it. The pages of DG, MS, RM and BS2000, the syntax extensions of ACUCOBOL-GT and JSON
   are in the Language Reference and were compared with it.
+
+The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
+Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
+`DISPLAY` between them starts from what the first one left, that `FILLER` in a group skips its positions, that an
+`AT` below the screen scrolls one line, and that a `DISPLAY` of a binary item shows its bytes as they are stored.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`

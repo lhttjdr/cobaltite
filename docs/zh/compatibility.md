@@ -455,7 +455,6 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`S
 | --- | --- |
 | 没有给出 `PROMPT` 的字符时 | 一个空格 |
 | 只清除某些内容的 `DISPLAY` 在何处结束 | 在其开始处 |
-| `CURSOR` 中的位置不在任何字段内 | 其后的下一个字段，否则为第一个字段 |
 | 只有 `TO` 的屏幕项的 `DISPLAY` | 不显示 |
 | 使用屏幕时针对控制台的 `DISPLAY` 和 `ACCEPT` | 在光标处继续，在同一屏幕上 |
 
@@ -464,6 +463,11 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`S
 - 没有行或没有列的位置。
 - `DISPLAY` 中带 `SIZE` 的 `SPACE`：它是否仍然清除屏幕的其余部分。
 - `CONTROL` 的数据项中不属于其任何单词的文本（HRLHLHPDF509 只说必须是其中某些单词），以及颜色之前的 `NO`。
+- `CURSOR` 的位置不在任何字段内时光标放在哪里：Language Reference（Visual COBOL 11.0 的 HRLHLHPDF205，Server Express 2.0 的 lrpdf2）说放在其后的下一个字段，否则为第一个字段；"Adis" 一书（Visual COBOL 11.0 的 BKCICIADISS018，Object COBOL 4.1 的 uiadis）说放在第一个字段的开头。
+- `ACCEPT` 因从最后一个字段继续前进而结束（如 `AUTO`）之后的 `CRT STATUS`：Language Reference 给出字符 1（"PIC 9 DISPLAY"），"Adis" 一书给出数字 1（BKCICIADISS031、032）。
+- 码值小于 32 的字符的 `DISPLAY`（用于清除的那些除外）："Adis" 一书显示该码值的字符，例如 7 显示为菱形，"or in some environments a space"（BKCICIADISS011）。
+
+"Adis" 一书（Visual COBOL 11.0，BKCICIADISS001 至 067）还说明：`CURSOR` 的位置落在数字编辑字段中不能键入的字符上时，移到其后可以键入的下一个字符，否则移到第一个字段（BKCICIADISS018）。书中以固定格式键入数字的示例是运行库的测试。
 
 以下内容尚未实现：`ACCEPT` 中的 `SIZE`；`TIME-OUT`；`CONTROL` 的数据项中的 `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB` 和 `ECHO`；`SCREEN SECTION` 中的 `OCCURS` 和 `GLOBAL`；带 `USING` 或 `FROM` 的 `SECURE`；带符号的数字，除非是 `SEPARATE`；语句中屏幕项之后的选项；嵌套程序外层程序的屏幕。
 

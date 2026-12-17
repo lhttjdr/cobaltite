@@ -112,6 +112,9 @@ fn what_is_shown() {
     display("DISPLAY '*' AT 0101 WITH SIZE 5", "1,6", "*\n");
     display("DISPLAY ALL 'ab' AT 0178 WITH SIZE 7", "2,5", &format!("{}aba\nabab\n", " ".repeat(77)));
     display("DISPLAY 'ABCDE' AT 0101 WITH SIZE 3 'X'", "1,5", "ABCX\n");
+    // BKCICIADISS011: other codes below 32 show a character, such as a diamond for 7.
+    let out = typed_out(data, "DISPLAY X'07' AT 0101.");
+    assert!(out.contains("not supported: DISPLAY of the control character 7 on the screen"), "{out}");
 }
 
 #[test]
@@ -129,8 +132,11 @@ fn typing() {
     // The next field of a group follows by itself.
     accept("ACCEPT G AT 0101", "'xy12{Enter}'", "A AT 0201 B", "2,5", "xy 12\nxy12\n");
     accept("ACCEPT G AT 0101", "'x{Tab}1{BackTab}z{Enter}'", "A AT 0201 B", "2,5", "z  10\nz 10\n");
-    // With AUTO it ends without Enter.
-    accept("ACCEPT X AT 0101 WITH AUTO", "'wxyz'", "X AT 0201", "2,5", "wxyz\nwxyz\n");
+    // With AUTO it ends without Enter. CRT STATUS is then 1, a character in the Language
+    // Reference (HRLHLHPDF205) and a number in the book of Adis (BKCICIADISS031), so it is refused.
+    check("", data, "ACCEPT X AT 0101 WITH AUTO DISPLAY X AT 0201.", "['wxyz']", &end("2,5", "wxyz\nwxyz\n"));
+    let out = typed(&source(special, data, "ACCEPT X AT 0101 WITH AUTO."), "['wxyz']");
+    assert!(out.ends_with("as the Language Reference gives the character 1 for it and the book of Adis the number 1"), "{out}");
     // Nothing is typed, so nothing is changed.
     accept("MOVE 'A' TO X ACCEPT X AT 0101 WITH UPPER", "'{Enter}'", "X AT 0201", "2,5", "A\nA\n");
     accept("ACCEPT X AT 0101 WITH UPPER", "'xy{Enter}'", "X AT 0201", "2,5", "XYCD\nXYCD\n");
@@ -154,6 +160,9 @@ fn keys() {
     check("CURSOR IS C", data, "ACCEPT X AT 0101 DISPLAY C AT 0201.", "['b{Enter}']", &end("2,5", "  b\n0104\n"));
     // Without a valid place it is left alone.
     check("CURSOR IS C", data, "MOVE 0 TO C ACCEPT X AT 0101 DISPLAY C AT 0201.", "['b{Enter}']", &end("2,5", "b\n0000\n"));
+    // A place in no field: the next field by the Language Reference, the first by the book of Adis.
+    let out = typed(&source("CURSOR IS C", data, "MOVE 0110 TO C ACCEPT X AT 0101."), "[]");
+    assert!(out.ends_with("as the Language Reference puts the cursor in the next field and the book of Adis in the first one"), "{out}");
     let wrong = |keys: &str| typed(&source("", data, "ACCEPT X AT 0101."), keys);
     assert!(wrong("['ab']").ends_with("value 1 of `keys` in the description of the input does not end this ACCEPT"));
     assert!(wrong("['a{Enter}b']").ends_with("value 1 of `keys` in the description of the input goes on after the end of this ACCEPT"));

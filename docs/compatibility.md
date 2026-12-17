@@ -882,7 +882,6 @@ The manual does not tell these, and we do what is written here:
 | --- | --- |
 | The character of `PROMPT` if none is given | a space |
 | Where a `DISPLAY` that only clears something ends | where it started |
-| A place in `CURSOR` which is in no field | the next field after it, or else the first one |
 | `DISPLAY` of a screen item which has only `TO` | it is not shown |
 | `DISPLAY` and `ACCEPT` for the console while the screen is used | they go on at the cursor, on the same screen |
 
@@ -892,6 +891,17 @@ These are refused, as it is not known what they do:
 - `SPACE` with `SIZE` in `DISPLAY`: whether it still clears the rest of the screen.
 - Text in the item of `CONTROL` which is none of its words (HRLHLHPDF509 only says it has to be some), and `NO`
   before a colour.
+- Where in no field the place of `CURSOR` puts the cursor: the next field after it, or else the first one, by the
+  Language Reference (HRLHLHPDF205 of Visual COBOL 11.0, lrpdf2 of Server Express 2.0), and the start of the first
+  field by the book "Adis" (BKCICIADISS018 of Visual COBOL 11.0, uiadis of Object COBOL 4.1).
+- `CRT STATUS` after an `ACCEPT` which ended by going on from its last field, as with `AUTO`: the Language Reference
+  gives the character 1 ("PIC 9 DISPLAY"), the book "Adis" the number 1 (BKCICIADISS031, 032).
+- A `DISPLAY` of a character below 32, but those which clear something: the book "Adis" shows the character of the code,
+  such as a diamond for 7, "or in some environments a space" (BKCICIADISS011).
+
+The book "Adis" (Visual COBOL 11.0, BKCICIADISS001 to 067) adds: a place of `CURSOR` on a character of a numeric
+edited field which cannot be typed goes on to the next one which can, or else to the first field (BKCICIADISS018).
+Its examples of numbers typed in fixed format are tests of the runtime.
 
 And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `PROTECT`, `GRID`, `LEFTLINE`, `OVERLINE`, `TAB` and
 `ECHO` in the item of `CONTROL`; `OCCURS` and `GLOBAL` in the `SCREEN SECTION`;
