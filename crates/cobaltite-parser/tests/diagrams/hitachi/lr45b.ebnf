@@ -1,0 +1,9 @@
+id: lr45b
+page: 45 1.6.6 VALUE 句（日本語機能）, 書き方 2 条件名で表す値を指定する場合
+versions: 04-70
+place: working-storage
+template: 01 NX1 PIC N(4). 88 CN1 {}.
+name: literal-1 | N'ア'
+note: 定数 1 is a national literal or SPACE (syntax rule 1)
+---
+{ VALUE [ IS ] | VALUES [ ARE ] } { literal-1 } ...

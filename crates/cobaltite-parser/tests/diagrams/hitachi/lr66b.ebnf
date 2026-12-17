@@ -1,0 +1,15 @@
+id: lr66b
+page: 66 3.2.4 READ 文（ファイル共用機能）, 書き方 2
+versions: 04-70
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM RECORD KEY IS R1.
+name: data-name-1 | R1
+---
+READ file-name-1 [ RECORD ]
+[ INTO identifier-1 ]
+[ [ WITH ] [ NO ] LOCK ]
+[ KEY [ IS ] data-name-1 ]
+[ INVALID [ KEY ] imperative-statement-3 ]
+[ NOT INVALID [ KEY ] imperative-statement-4 ]
+[ END-READ ]

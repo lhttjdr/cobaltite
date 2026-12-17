@@ -1,0 +1,23 @@
+id: lr207a
+page: 207 12.2.2 画面記述項（SCREEN SECTION）, 書き方 1（集団項目）, heading on p. 206
+versions: 04-70
+place: screen
+template: 01 S0.
+template: {} 10 LINE 1 COLUMN 1 VALUE "A".
+also: working-storage | 01 ID1 PIC 99. 01 ID2 PIC 99. 01 ID3 PIC 99. 01 ID4 PIC X(10). 01 ID5 PIC X(10). 01 ID6 PIC X(10). 01 ID7 PIC X.
+note: 一意名 is identifier, 整数 integer, 定数 literal; IS, NUMBER, CHARACTER, WHEN and RIGHT are drawn without an underline where they stand
+name: identifier-1 | ID7
+name: literal-1 | "*"
+---
+level-number { screen-name-1 | FILLER }
+[ BLANK SCREEN ]
+[ { FOREGROUND-COLOR | FOREGROUND-COLOUR } [ IS ] integer-4 ]
+[ { BACKGROUND-COLOR | BACKGROUND-COLOUR } [ IS ] integer-5 ]
+[ [ USAGE [ IS ] ] { DISPLAY | NATIONAL } ]
+[ [ SIGN [ IS ] ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ] ]
+[ AUTO | AUTO-SKIP ]
+[ SECURE | NO-ECHO ]
+[ REQUIRED | EMPTY-CHECK ]
+[ PROMPT [ CHARACTER ] [ IS ] { identifier-1 | literal-1 } ]
+[ FULL | LENGTH-CHECK ]
+[ ZERO-FILL ] "."

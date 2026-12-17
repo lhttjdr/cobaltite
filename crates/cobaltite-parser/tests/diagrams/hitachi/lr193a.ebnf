@@ -1,0 +1,9 @@
+id: lr193a
+page: 193 10.2.1 環境部（SPECIAL-NAMES）（コマンド行へのアクセス（一括取得））
+versions: 04-70
+place: special-names
+template: {}.
+name: mnemonic-name | CMD1
+note: 呼び名 is mnemonic-name; IS is drawn without an underline; SPECIAL-NAMES is the header of the place
+---
+COMMAND-LINE [ IS ] mnemonic-name

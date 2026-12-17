@@ -87,6 +87,22 @@ const FUJITSU: Book = Book {
     label: false,
 };
 
+/// COBOL2002 言語 拡張仕様編 of Hitachi in `reference/hitachi`, 04-70 (3021-3-605-60). Its
+/// formats are pictures, read from the PDF. The grammar has one dialect of Hitachi, without
+/// versions. The formats of 標準仕様編, which is only on CD-ROM, are not to be had: where a page
+/// says 形式は標準仕様と同じ, the list has a row of the kind `missing`.
+const HITACHI: Book = Book {
+    title: "Hitachi COBOL2002",
+    dir: "hitachi",
+    lists: "lists/hitachi",
+    versions: &[("04-70", "HITACHI")],
+    flags: &[],
+    // The pictures of formats in 拡張仕様編 04-70 (lists/hitachi).
+    all: 430,
+    older: &[],
+    label: false,
+};
+
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
 /// (`LANGLEVEL`, HRCDRHCDIR4E of 11.0; the dialect of the grammar has levels up to 22, and
 /// takes the later ones as `MF`).
@@ -407,11 +423,16 @@ fn rename(e: &mut Element, key: &str, text: &str) -> bool {
     }
 }
 
-/// `5.0-11.0` or `3.0 4.0`.
+/// `5.0-11.0` or `3.0 4.0`. A version whose name has a hyphen, as `04-70` of Hitachi, is one
+/// version, not a range.
 fn versions(text: &str, name: &str, book: &Book) -> Vec<String> {
     let all: Vec<&str> = book.versions.iter().map(|v| v.0).collect();
     let mut out = Vec::new();
     for part in text.split([' ', ',']).filter(|p| !p.is_empty()) {
+        if all.contains(&part) {
+            out.push(part.to_string());
+            continue;
+        }
         let (a, b) = part.split_once('-').unwrap_or((part, part));
         let i = all.iter().position(|v| *v == a).unwrap_or_else(|| panic!("{name}: version {a}"));
         let j = all.iter().position(|v| *v == b).unwrap_or_else(|| panic!("{name}: version {b}"));
@@ -1388,6 +1409,11 @@ fn diagrams_of_ibm() {
 #[test]
 fn diagrams_of_fujitsu() {
     check(&FUJITSU);
+}
+
+#[test]
+fn diagrams_of_hitachi() {
+    check(&HITACHI);
 }
 
 /// Checks the specs of the book, and prints how many of its diagrams are transcribed.

@@ -1,0 +1,9 @@
+id: lr75a
+page: 75 4.3.1 DATA FORMAT 句（索引ファイル機能の拡張）
+versions: 04-70
+place: file-description
+template: {}
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS INDEXED RECORD KEY IS R1.
+note: of an indexed file of fixed length records (syntax rules 1 and 2)
+---
+DATA FORMAT [ IS ] { STANDARD | REVERSE | NATIVE }

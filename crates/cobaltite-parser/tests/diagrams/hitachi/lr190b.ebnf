@@ -1,0 +1,11 @@
+id: lr190b
+page: 190 10.1.2 手続き部（コマンド行，環境変数へのアクセス）, 書き方 1 コマンド行に現れた引数の個数を読み込む
+versions: 04-70
+place: procedure
+template: {}.
+also: special-names | ARGUMENT-NUMBER IS ARGN ARGUMENT-VALUE IS ARGV ENVIRONMENT-NAME IS ENVN ENVIRONMENT-VALUE IS ENVV
+also: working-storage | 01 ID7 PIC 99. 01 ID8 PIC X(20). 01 ID9 PIC 99. 01 ID10 PIC X(20).
+name: mnemonic-name-4 | ARGN
+note: 一意名 is identifier, 呼び名 mnemonic-name, 整数 integer, 定数 literal, 無条件文 imperative-statement; ON is drawn without an underline where so written
+---
+ACCEPT identifier-9 FROM mnemonic-name-4 [ END-ACCEPT ]

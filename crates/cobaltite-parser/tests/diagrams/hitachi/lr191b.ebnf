@@ -1,0 +1,18 @@
+id: lr191b
+page: 191 10.1.2 手続き部（コマンド行，環境変数へのアクセス）, 書き方 5 環境変数へ値を書き出す
+versions: 04-70
+place: procedure
+template: {}.
+also: special-names | ARGUMENT-NUMBER IS ARGN ARGUMENT-VALUE IS ARGV ENVIRONMENT-NAME IS ENVN ENVIRONMENT-VALUE IS ENVV
+also: working-storage | 01 ID7 PIC 99. 01 ID8 PIC X(20). 01 ID9 PIC 99. 01 ID10 PIC X(20).
+name: mnemonic-name-6 | ENVN
+name: literal-2 | "HOME"
+name: literal-3 | "VALUE1"
+name: mnemonic-name-7 | ENVV
+note: 一意名 is identifier, 呼び名 mnemonic-name, 整数 integer, 定数 literal, 無条件文 imperative-statement; ON is drawn without an underline where so written; ON of the first EXCEPTION is drawn underlined here, as written
+---
+DISPLAY { identifier-8 | literal-2 } UPON mnemonic-name-6 [ END-DISPLAY ]
+DISPLAY { identifier-9 | literal-3 } UPON mnemonic-name-7
+[ ON EXCEPTION imperative-statement-3 ]
+[ NOT [ ON ] EXCEPTION imperative-statement-4 ]
+[ END-DISPLAY ]

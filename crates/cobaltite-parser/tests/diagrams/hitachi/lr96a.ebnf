@@ -1,0 +1,9 @@
+id: lr96a
+page: 96 5.5.1 文に共通な規則（ブール形式データを扱う機能）, (2)(c) 字類条件
+versions: 04-70
+place: procedure
+template: IF {} CONTINUE END-IF.
+also: working-storage | 01 ID1 PIC 1(4).
+note: 一意名 is identifier; IS is drawn without an underline
+---
+identifier-1 [ IS ] [ NOT ] { NUMERIC | ALPHABETIC | BOOLEAN }

@@ -1,0 +1,10 @@
+id: lr111a
+page: 111 6.7.4 VALUE 句（浮動小数点形式データを扱う機能）, (3) 条件名
+versions: 04-70
+place: working-storage
+template: 01 DN1 USAGE COMP-2. 88 {}.
+name: literal-1 | 1.2E03
+name: literal-2 | 2.4E03
+note: 条件名 is condition-name, 定数 literal; IS and ARE are drawn without an underline
+---
+condition-name-1 { VALUE [ IS ] | VALUES [ ARE ] } { literal-1 [ { THRU | THROUGH } literal-2 ] } ...

@@ -1,0 +1,9 @@
+id: lr43a
+page: 43 1.6.4 PICTURE 句（日本語機能）
+versions: 04-70
+place: working-storage
+template: 01 NX1 {}.
+name: character-string | NBN
+note: 文字列 is made of N and B (syntax rule 1); NBN is a national edited item, as B1 of the example on p. 44
+---
+{ PICTURE | PIC } [ IS ] character-string

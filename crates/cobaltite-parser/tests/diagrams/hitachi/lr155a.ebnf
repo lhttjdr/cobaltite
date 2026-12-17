@@ -1,0 +1,15 @@
+id: lr155a
+page: 155 9.4 データ部（埋め込み SQL 宣言節）（データベースアクセス機能）
+versions: 04-70
+place: working-storage
+template: {}
+name: sqlcode-variable-definition | 77 SQLCODE PIC S9(9) USAGE BINARY.
+name: embedded-variable-definition | 01 HV1 PIC X(10).
+name: indicator-variable-definition | 77 INDVAR001 PIC S9(9) USAGE BINARY.
+note: SQLCODE変数定義 is sqlcode-variable-definition (9.4.1), 埋め込み変数定義 embedded-variable-definition (9.4.2), 標識変数定義 indicator-variable-definition (9.4.3); each is written as one entry with its period
+---
+EXEC SQL BEGIN DECLARE SECTION END-EXEC "."
+[ sqlcode-variable-definition ]
+[ embedded-variable-definition ] ...
+[ indicator-variable-definition ] ...
+EXEC SQL END DECLARE SECTION END-EXEC "."

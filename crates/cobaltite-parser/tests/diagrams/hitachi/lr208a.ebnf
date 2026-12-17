@@ -1,0 +1,26 @@
+id: lr208a
+page: 208 12.2.2 画面記述項（SCREEN SECTION）, 書き方 2（定数項目）
+versions: 04-70
+place: screen
+template: 01 S0.
+template: {}
+also: working-storage | 01 ID1 PIC 99. 01 ID2 PIC 99. 01 ID3 PIC 99. 01 ID4 PIC X(10). 01 ID5 PIC X(10). 01 ID6 PIC X(10). 01 ID7 PIC X.
+note: 一意名 is identifier, 整数 integer, 定数 literal; IS, NUMBER, CHARACTER, WHEN and RIGHT are drawn without an underline where they stand
+---
+level-number { screen-name-1 | FILLER }
+[ BLANK { LINE | SCREEN } ]
+[ BELL | BEEP ]
+[ BLINK ]
+[ ERASE { EOL | EOS } ]
+[ HIGHLIGHT | LOWLIGHT ]
+[ GRID ]
+[ LEFTLINE ]
+[ OVERLINE ]
+[ REVERSE-VIDEO ]
+[ UNDERLINE ]
+[ SIZE [ IS ] { identifier-1 | integer-1 } ]
+[ LINE [ [ NUMBER ] [ IS ] [ PLUS | "+" | "-" ] { identifier-2 | integer-2 } ] ]
+[ { COLUMN | COL } [ [ NUMBER ] [ IS ] [ PLUS | "+" | "-" ] { identifier-3 | integer-3 } ] ]
+[ { FOREGROUND-COLOR | FOREGROUND-COLOUR } [ IS ] integer-4 ]
+[ { BACKGROUND-COLOR | BACKGROUND-COLOUR } [ IS ] integer-5 ]
+VALUE [ IS ] literal-1 "."

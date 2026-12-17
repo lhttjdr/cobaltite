@@ -1,0 +1,32 @@
+# Chapter 19. データベース操作シミュレーション機能, COBOL2002 言語 拡張仕様編 04-70 (3021-3-605-60)
+# id	page	title	kind	versions
+lr362a	362	19.1.1 データ部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70
+lr362b	362	19.1.1 データ部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70
+lr364a	364	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70
+lr364b	364	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70
+lr364c	364	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70
+lr365a	365	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 1	syntax	04-70	not yet checked against the page
+lr365b	365	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 2	syntax	04-70	not yet checked against the page
+lr365c	365	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 3	syntax	04-70	not yet checked against the page
+lr366a	366	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70	not yet checked against the page
+lr366b	366	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70	not yet checked against the page
+lr367a	367	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 1	syntax	04-70
+lr367b	367	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 2	syntax	04-70
+lr367c	367	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 3	syntax	04-70
+lr368a	368	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 1	syntax	04-70
+lr368b	368	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 2	syntax	04-70
+lr368c	368	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70
+lr369a	369	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70
+lr369b	369	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70
+lr369c	369	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70
+lr370a	370	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション	syntax	04-70
+lr372a	372	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 1	syntax	04-70
+lr373a	373	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 2	syntax	04-70
+lr373b	373	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 3	syntax	04-70
+lr373c	373	19.1.2 手続き部（構造型データベース（XDM/SD）操作シミュレーション, 書き方 4	syntax	04-70
+lr374a	374	19.2.1 全般規則（リレーショナルデータベース（XDM/RD）操作シミュ	syntax	04-70	not yet checked against the page
+lr375a	375	19.2.1 全般規則（リレーショナルデータベース（XDM/RD）操作シミュ	syntax	04-70
+lr375b	375	19.2.4 データ部（リレーショナルデータベース（XDM/RD）操作シミュ	syntax	04-70
+lr376a	376	19.2.4 データ部（リレーショナルデータベース（XDM/RD）操作シミュ	syntax	04-70	not yet checked against the page
+lr376b	376	19.2.4 データ部（リレーショナルデータベース（XDM/RD）操作シミュ	syntax	04-70	not yet checked against the page
+lr377a	377	19.2.6 手続き部（リレーショナルデータベース（XDM/RD）操作シミュ	syntax	04-70

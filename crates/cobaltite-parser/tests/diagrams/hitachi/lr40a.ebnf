@@ -1,0 +1,12 @@
+id: lr40a
+page: 40 1.6.1 CHARACTER TYPE 句（日本語機能）
+versions: 04-70
+place: working-storage
+template: 01 DN1 PIC X {}.
+note: l, m, n and i are integers; the braces with bars choose one or more, each once
+name: l | 1
+name: m | 2
+name: n | 3
+name: i | 4
+---
+[ CHARACTER TYPE [ IS ] ] {| KEIS | POINT- ~ l | GAP- ~ m | FORMAT- ~ n | INTERVAL- ~ i | WIDE |}
