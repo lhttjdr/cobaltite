@@ -441,6 +441,8 @@ fn name_for(name: &str, spec: &str) -> String {
         // The procedure division.
         "argument" | "numeric-identifier" => format!("ID{n}"),
         "arithmetic-expression" => "2 + 3".into(),
+        // A boolean literal: the shortest expression which is boolean and nothing else (GUID-DAF10DD2, HRLHLHPDF903IMG).
+        "boolean-expression" => "B\"1\"".into(),
         "object-identifier" => format!("OB{n}"),
         "condition" | "simple-condition" => "ID1 = 1".into(),
         "imperative-statement" | "statement" => format!("DISPLAY \"S{n}\""),
@@ -460,6 +462,10 @@ fn name_for(name: &str, spec: &str) -> String {
         "expression" => "1".into(),
         "type-name" => format!("TN{n}"),
         "custom-attribute-clause" => format!("CUSTOM-ATTRIBUTE IS CA{n}"),
+        // User-defined words, by the rules of HRLHLHPDF901.
+        "language-name" => format!("LANG{n}"),
+        "routine-name" => format!("RTN{n}"),
+        "partial-expression" => "> 1".into(),
         // Entries, for the diagrams of the data division as a whole.
         "file-description-entry" => "FD FN1 LABEL RECORDS ARE STANDARD.".into(),
         "sort-merge-file-description-entry" => "SD SF1.".into(),
@@ -476,6 +482,14 @@ fn name_for(name: &str, spec: &str) -> String {
         "segment-number" => "10".into(),
         "program-name" | "program-prototype-name" => format!("PROG{n}"),
         "comment-entry" => format!("COMMENT{n}"),
+        "communication-description-entry" => "CD CD1 FOR INPUT.".into(),
+        // Commands of the processors which format 1 of EXEC hands its text to (HRLHLHPDF905).
+        // A category of INITIALIZE (HRLHLHPDF90B), and a class of INVOKE (HRLHLHPDF90D).
+        "category-list" => "ALPHANUMERIC".into(),
+        "template" => format!("TPL{n}"),
+        "cics-command" => "RETURN".into(),
+        "dli-command" => "TERM".into(),
+        "sql-statement" => "COMMIT WORK".into(),
         "classname" => "C1".into(),
         "parameter-name" => format!("PAR{n}"),
         "attribute-clause" => "ATTRIBUTE ATT1".into(),
@@ -520,16 +534,12 @@ fn name_for(name: &str, spec: &str) -> String {
         "enum-specifier" => "ENUM E1".into(),
         "intrinsic-function-name" => "RANDOM".into(),
         // Chapter b6: the parts drawn under other headings than the general format.
-        "imperative-statement" | "statement" => format!("DISPLAY \"S{n}\""),
         "sentence" => format!("DISPLAY \"S{n}\" ."),
         "declarative-sentence" => "USE AFTER STANDARD ERROR PROCEDURE ON INPUT .".into(),
         "procedure-division-header" => "PROCEDURE DIVISION .".into(),
-        "condition" => "ID1 = 1".into(),
         "relation-condition" => "ID1 > ID2".into(),
         "relational-operator" => ">".into(),
         "object" => "ID3".into(),
-        "expression" => "1".into(),
-        "boolean-expression" => "B\"1\"".into(),
         "boolean-function" => "FUNCTION BOOLEAN-OF-INTEGER(1, 1)".into(),
         "numeric-function" => "FUNCTION RANDOM".into(),
         "integer-function" => "FUNCTION INTEGER(2)".into(),
@@ -545,7 +555,6 @@ fn name_for(name: &str, spec: &str) -> String {
         "thread-pointer" => format!("TP{n}"),
         "pointer" | "pointer-name" => format!("PTR{n}"),
         "event-pointer" => format!("EP{n}"),
-        "type-name" => format!("TN{n}"),
         "simple-type-specifier" | "predefined-type-specifier" => "BINARY-LONG".into(),
         "type-phrase" => "TYPE IF1".into(),
         "access-modifier" => "PUBLIC".into(),
@@ -554,7 +563,6 @@ fn name_for(name: &str, spec: &str) -> String {
         "method-signature" => "(PAR1 AS BINARY-LONG)".into(),
         "parameter-specifier-inline" => "R1 AS BINARY-LONG".into(),
         "local-declaration" => "L1 AS BINARY-LONG".into(),
-        "local-name" => "L1".into(),
         "local-data-item" | "static-or-instance-field" => "01 L1 BINARY-LONG .".into(),
         "method-header" => "METHOD-ID . M1 .".into(),
         "class-header" => "CLASS-ID . C1 .".into(),

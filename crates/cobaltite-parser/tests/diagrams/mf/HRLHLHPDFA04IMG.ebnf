@@ -1,0 +1,10 @@
+id: HRLHLHPDFA04IMG
+page: HRLHLHPDFA03 MULTIPLY 文, format 1
+versions: 5.0-11.0
+place: procedure
+template: {}.
+note: by the rules of HRLHLHPDFA03, each literal is a numeric literal. The drawing writes END-MULITPLY.
+---
+MULTIPLY { identifier-1 | numeric-literal-1 } BY { identifier-2 [ ROUNDED ] } ...
+[ ON SIZE ERROR imperative-statement-1 ]
+<ANS85: [ NOT ON SIZE ERROR imperative-statement-2 ] [ END-MULTIPLY ]>
