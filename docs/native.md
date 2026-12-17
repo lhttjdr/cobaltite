@@ -324,8 +324,11 @@ writes LLVM IR as text. What the generated code does itself:
   with the item after `RETURNING` of the `INVOKE`; an `INVOKE` whose method can be one of these
   has those cases too. Each argument tells the runtime how it is passed, as BY CONTENT and BY
   VALUE are refused where the interpreter refuses them, and SUPER gives `SELF`, which the
-  exception handler gets. Not yet compiled: SortedCollection, which sorts with methods written
-  in COBOL, and the object-oriented COBOL of IBM. A `CALL` of a program which is not there
+  exception handler gets. SortedCollection is in `objects/sorted.rs`: to ask its sort method,
+  or "lessThanOrEqual" of an element, `cbl_invoke` gives `SORT_CALL` times the number of
+  programs plus the method, which the code calls with the two object references, gives what
+  it gives back to `cbl_sort_answer` as a number, and executes the `INVOKE` again, which goes
+  on with the sort, as in the interpreter. Not yet compiled: the object-oriented COBOL of IBM. A `CALL` of a program which is not there
   asks `cbl_extension` first whether it is a class extension, whose methods it registers.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.

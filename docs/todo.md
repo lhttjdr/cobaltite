@@ -630,14 +630,12 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
      `RETAIN` shows them within the task, which becomes conversational, and `RELEASE` ends the task. The description
      would have to give the operator's page requests. `SET` gives "a list of completed pages" with `RETPAGE`, whose
      format is that of the internals of BMS ("the page buffer"), which no page found so far describes.
-4. SortedCollection of Micro Focus in compiled programs (`cobaltite compile`), and it with Callback,
-   entryCallback and the ExceptionManager in Java: `run` executes them (see compatibility.md), and compiled programs
-   execute the other three (native.md), but their methods execute methods written in COBOL, so the runtime has to
-   call back into the program: the sort method of "setSortMethod" of a SortedCollection, or "lessThanOrEqual" of its
-   elements (opfwcl, rhclex05), "invoke" of a Callback (clcalb05) and of an entryCallback (clentr08), and the
-   exception handler which "register" of the ExceptionManager registers (clexpt06, 20.2). They are refused when
-   compiling (`is_compiled_library` in `crates/cobaltite-llvm/src/emit.rs`, `is_java_library` in
-   `crates/cobaltite-java/src/objects.rs`). Session: koopa-rs-82, SortedCollection compiled next.
+4. SortedCollection, Callback, entryCallback and the ExceptionManager of Micro Focus in Java: `run` and compiled
+   programs execute them (see compatibility.md, native.md), but their methods execute methods written in COBOL, so
+   the runtime has to call back into the program: the sort method of "setSortMethod" of a SortedCollection, or
+   "lessThanOrEqual" of its elements (opfwcl, rhclex05), "invoke" of a Callback (clcalb05) and of an entryCallback
+   (clentr08), and the exception handler which "register" of the ExceptionManager registers (clexpt06, 20.2). Java
+   refuses them (`is_java_library` in `crates/cobaltite-java/src/objects.rs`). Session: koopa-rs-82.
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and

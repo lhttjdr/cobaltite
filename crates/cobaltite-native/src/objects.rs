@@ -15,7 +15,9 @@ use crate::meta::UnitMeta;
 use crate::{bytes, Ctx};
 
 mod callbacks;
+mod sorted;
 pub use callbacks::{cbl_left_arguments, LEFT_ARGUMENTS, LEFT_CALL};
+pub use sorted::{cbl_sort_answer, SORT_CALL};
 
 /// The root of the hierarchies of IBM, and the file of Base, as `cobaltite_ir::ROOT` and
 /// `cobaltite_ir::BASE`.
@@ -56,6 +58,8 @@ pub(crate) struct Objects {
     /// Where the arguments are of the call which the runtime gave the program to do, see
     /// [`LEFT_CALL`].
     left: Vec<std::ops::Range<usize>>,
+    /// The sorts of SortedCollections which wait for methods written in COBOL, the last last.
+    sortings: Vec<sorted::Sorting>,
 }
 
 /// An argument of INVOKE, as the program gives it: where the item is, its name, what it is, in
@@ -145,7 +149,10 @@ impl Ctx {
     }
 
     fn name_of_object(&self, object: usize) -> String {
-        self.objects.all[object].class.map_or(ROOT.to_string(), |c| self.class_name(c))
+        match &self.objects.all[object] {
+            Instance { library: Some(l), .. } => l.class().to_string(),
+            o => o.class.map_or(ROOT.to_string(), |c| self.class_name(c)),
+        }
     }
 
     /// The object which an object reference refers to.
@@ -294,12 +301,16 @@ impl Ctx {
 
     /// INVOKE, as `invoke_by_name` of the interpreter. Gives the method to call, or [`DONE`].
     unsafe fn invoke(&mut self, program: usize, target: (u32, *const u8, u64, u32), name: &str, arguments: &[Arg], given: &Given) -> i32 {
+        // That of a SortedCollection again, after a method which it asked came back.
+        if let Some(found) = self.sort_again() {
+            return found;
+        }
         let (object, classes) = match target {
             (TO_CLASS, _, _, c) => {
                 let c = self.text(c).to_string();
                 let Some(class) = self.class(&c) else {
                     let left = library::to_library_class(&mut Call { ctx: self, program, given }, &c, arguments, name);
-                    return self.left(program, None, left, name, arguments, given);
+                    return self.left(program, None, target.2, left, name, arguments, given);
                 };
                 if let UnitMeta::Class { extends: Some(e), .. } = self.unit(class).clone() {
                     self.fail(&format!("{name:?} is sent to the class extension {c}, which gets no messages: its methods are those of {e} (17.3)"));
@@ -310,7 +321,7 @@ impl Ctx {
                 // "A null object handle is always taken to refer to the NilObject" (10.6.1).
                 let Some(object) = self.object_in(ptr, len, place) else {
                     let done = library::to_nil(&mut Call { ctx: self, program, given }, arguments, name);
-                    return self.left(program, None, done.map(|_| None), name, arguments, given);
+                    return self.left(program, None, len, done.map(|_| None), name, arguments, given);
                 };
                 if self.objects.all[object].is_gone {
                     let text = format!("a method is invoked on {}, which refers to an object which \"finalize\" destroyed", self.text(place));
@@ -318,7 +329,7 @@ impl Ctx {
                 }
                 if self.objects.all[object].library.is_some() {
                     let left = library::to_library(&mut Call { ctx: self, program, given }, object, arguments, name);
-                    return self.left(program, Some(object), left, name, arguments, given);
+                    return self.left(program, Some(object), len, left, name, arguments, given);
                 }
                 let class = self.objects.all[object].class.expect("objects of Micro Focus have a class");
                 (object, self.hierarchy(class))
@@ -385,17 +396,16 @@ impl Ctx {
 
     /// What a method of the class library did, and what it leaves to the program, which
     /// executes methods written in COBOL: Callback, entryCallback and the ExceptionManager are
-    /// done in [`callbacks`]; `object` is that which got the message.
-    fn left(&mut self, program: usize, object: Option<usize>, left: Result<Option<Left>, String>, name: &str, arguments: &[Arg], given: &Given) -> i32 {
+    /// done in [`callbacks`], SortedCollection in [`sorted`]; `object` is that which got the
+    /// message, by an object reference of `size` bytes.
+    fn left(&mut self, program: usize, object: Option<usize>, size: u64, left: Result<Option<Left>, String>, name: &str, arguments: &[Arg], given: &Given) -> i32 {
         let done = match left {
             Ok(None) => return DONE,
             Err(text) => Err(text),
             Ok(Some(Left::Callbacks { is_callback })) => self.to_callbacks(program, is_callback, arguments, name, given),
             Ok(Some(Left::Callback)) => self.to_callback(program, object.expect("a Callback got it"), arguments, name, given),
             Ok(Some(Left::ExceptionManager)) => self.to_exception_manager(program, arguments, name, given),
-            Ok(Some(Left::Sorted)) => {
-                Err(format!("not supported in a compiled program yet: {name:?} to a SortedCollection of the class library, which executes methods written in COBOL"))
-            }
+            Ok(Some(Left::Sorted)) => self.to_sorted(program, object.expect("a SortedCollection got it"), size, arguments, name, given),
         };
         done.unwrap_or_else(|text| self.fail(&text))
     }
@@ -412,10 +422,15 @@ impl Ctx {
             (true, true) => self.fail(&format!("the method {name:?} gives something back, but INVOKE has no RETURNING")),
             _ => {}
         }
+        self.push_method(id, object);
+        id
+    }
+
+    /// A method is called on an object: it is the method of the object until it comes back.
+    fn push_method(&mut self, id: usize, object: usize) {
         self.load(self.class_of_method(id));
         self.objects.current.push(object);
         self.objects.methods.push(id);
-        id
     }
 
     /// A method of Behavior or Base, as `of_library` of the interpreter, for an INVOKE of
