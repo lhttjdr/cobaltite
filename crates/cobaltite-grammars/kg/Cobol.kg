@@ -4902,8 +4902,9 @@ end
 # [MF] The window syntax of ACUCOBOL-GT, with PREPROCESS"window1" (BKUIUIWNSY01IMG, 02IMG and 03IMG
 # and BKUIUIWNSYS003F003 of Visual COBOL 11.0): DISPLAY WINDOW, DISPLAY LINE and DISPLAY BOX, each
 # with its phrases in any order. TOP or BOTTOM and CENTERED, LEFT or RIGHT can be left out, as the
-# general rules tell what is then used. WITH COLOR needs COLOR given to the preprocessor.
-def displayWindow = %only(WINDOW1)
+# general rules tell what is then used. WITH COLOR needs COLOR given to the preprocessor. Only
+# Micro Focus has it, with its preprocessor, so FLAG of the other dialects reports it.
+def displayWindow = %only(WINDOW1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     ( kind: 'WINDOW'
       ( windowPlace
       | windowSize
@@ -6095,8 +6096,8 @@ def performStatement =
         )
       )
         
-    | # [MF] A parameterized section: format 4 in GUID-FF194F09 of Visual COBOL 9.0.
-      %only(MF) (procedureName (%at ('(' | RETURNING)) sectionArguments)
+    | # [MF] A parameterized section: format 4 in GUID-FF194F09 of Visual COBOL 9.0, boxed MF.
+      %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (procedureName (%at ('(' | RETURNING)) sectionArguments)
 
     | # Perform procedureName
         procedureName [(THROUGH | THRU) procedureName]
@@ -7450,6 +7451,9 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | %except(IBM<6.2 ILE TANDEM FUJITSU ISO<2002) 'BYTE-LENGTH'                          # *OC
         | 'CHAR'                                 # *ANS85
         | %except(IBM ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'CHAR-NATIONAL'                        # *ISO2002 *MF
+        | # [MF] An argument BY CONTENT to a user-defined function: GUID-75E60AA5 of Enterprise
+          # Developer 9.0, icons ENT MF; 10.0 and 11.0 have no such page (MF<23).
+          %only(MF<23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'CONTENT-OF'
         | 'COS'                                  # *ANS85
         | 'DATE-OF-INTEGER'                      # *ANS85
         | 'DAY-OF-INTEGER'                       # *ANS85
@@ -7771,12 +7775,15 @@ def functionWithoutKeyword = %except(RM ISO<2002)
     )
     # [MF] A section called as a function takes BY REFERENCE, VALUE or CONTENT before its
     # arguments (GUID-507DB86F and GUID-D8820FEE of Enterprise Developer 9.0); 10.0 and 11.0 have
-    # neither, nor the page GUID-7241BE36 (MF<23).
+    # neither, nor the page GUID-7241BE36 (MF<23). The page is marked MF, which FLAG reports.
     '(' [ byArgument ([','] byArgument)* [[','] (LEADING | TRAILING)] ] ')'
     [referenceModifier]
 
   where private def byArgument =
-      [ %only(MF<23) [BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) ] argument
+      ( %only(MF<23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) argument)
+      | # Without them, BY and the rest are not arguments: FLAG reports them, not reads them as names.
+        (%not ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')))) argument
+      )
   end
 end
 

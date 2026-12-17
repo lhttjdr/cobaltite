@@ -1,0 +1,43 @@
+id: BKUIUIWNSY01IMG
+page: BKUIUIWNSYS003F003 DISPLAY (ACUCOBOL-GT ウィンドウ構文), format 1
+versions: 9.0
+icons: MF | the page has no icons; the window syntax of ACUCOBOL-GT is that of Micro Focus with its preprocessor (PREPROCESS"window1", BKUIUIWNSYS003F003), which no other dialect of FLAG has
+place: source
+template: $SET PREPROCESS"window1" COLOR ENDP
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: 01 ID2 PIC 9.
+template: 01 ID3 PIC 9(4).
+template: 01 SA1 PIC X(10).
+template: PROCEDURE DIVISION.
+template: {}.
+template: STOP RUN.
+note: the window syntax of ACUCOBOL-GT, with PREPROCESS"window1"; WITH COLOR needs the directive COLOR of the preprocessor (the rules of BKUIUIWNSYS003F003), so both are set. The page is that of Enterprise Developer 9.0 and of Visual COBOL 9.0 and 11.0; 10.0 and 11.0 of Enterprise Developer do not have it.
+note: the phrases are drawn in a brace without an ellipsis, but they are the phrases of the statement, in any order (the grammar, displayWindow); one is written each time, as drawn.
+---
+DISPLAY WINDOW
+  {
+    AT LINE NUMBER line-num
+  | AT { COLUMN | COL } NUMBER col-num
+  | SIZE length
+  | LINES height
+  | ERASE SCREEN
+  | { REVERSE-VIDEO | REVERSE | REVERSED }
+  | { HIGHLIGHT | LOWLIGHT }
+  | WITH COLOR { identifier-3 | integer-3 }
+  | { FOREGROUND-COLOR | FOREGROUND-COLOUR } IS { identifier-1 | integer-1 }
+  | { BACKGROUND-COLOR | BACKGROUND-COLOUR } IS { identifier-2 | integer-2 }
+  | BOXED
+  | SHADOW
+  | { TOP | BOTTOM } { CENTERED | LEFT | RIGHT } TITLE IS title
+  | WITH NO SCROLL
+  | WITH NO WRAP
+  | POP-UP AREA IS save-area
+  }

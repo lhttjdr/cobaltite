@@ -1,0 +1,10 @@
+id: GUID-1DA1E20E-DD2B-4F2A-9E98-70F407B13D7F
+page: GUID-75E60AA5-0E77-41BC-BC16-553D58AFAB26 CONTENT-OF
+versions: 9.0
+place: procedure
+template: DISPLAY {}.
+also: working-storage | 01 ID1 PIC X.
+icons: ENT MF | the line of icons of GUID-75E60AA5, a page of 9.0 alone
+note: CONTENT-OF passes an item BY CONTENT to a user-defined function whose USING takes it BY REFERENCE (GUID-75E60AA5); 10.0 and 11.0 have no such page.
+---
+FUNCTION CONTENT-OF "(" argument-1 ")"

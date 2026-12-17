@@ -371,7 +371,7 @@ They are compared with the parameter only where it is known how they are passed:
 
 Visual COBOL and Enterprise Developer 9.0 have sections with parameters and a `RETURNING` item (GUID-5F718DAC,
 HRLHLHPDF601), which `PERFORM` gives arguments (format 4 in GUID-FF194F09) and which can be used as functions
-(GUID-7241BE36). 10.0 and 11.0 have neither these pages nor format 4 of `PERFORM`. `check` tells:
+(GUID-7241BE36). 10.0 and 11.0 have neither these pages nor format 4 of `PERFORM`. The pages are marked MF, so `FLAG` of another dialect reports the parameters, the arguments and `RETURNING`. `check` tells:
 
 - The types of parameters, of the `RETURNING` item and of locals of `DECLARE`: `BINARY-CHAR` and the others of
   `binary-*`, `FLOAT-SHORT`, `FLOAT-LONG`, `POINTER` or a `TYPEDEF` (HRLHLHPDF601, GUID-E7356F19). A local cannot
@@ -1104,6 +1104,7 @@ The window syntax of ACUCOBOL-GT, which Micro Focus has with the directive `PREP
 in `ACCEPT` (BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003). The directive reserves BOX, BOXED, CENTERED,
 POP-UP, SCROLL, SHADOW, WINDOW and WRAP, and COLOR with COLOR given to the preprocessor before `ENDP`
 (BKUIUIWNSYS002, 004); of the directives for the preprocessor COLOR and NOERRQ are taken, and AUTOCLOSE is refused.
+Only Micro Focus has the syntax, so `FLAG` of another dialect reports `DISPLAY WINDOW`, `LINE` and `BOX`: the pages have no icons.
 
 These are executed (BKUIUIWNSYS003F001 to F003, uiwnsy):
 
