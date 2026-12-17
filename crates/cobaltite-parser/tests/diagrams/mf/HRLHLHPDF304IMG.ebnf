@@ -1,6 +1,8 @@
 id: HRLHLHPDF304IMG
 page: HRLHLHPDF401 ファイル記述項の骨組み, 書き方 4 (整列併合ファイル)
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf304
+image: 4.0 | lrpdf304
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.
@@ -12,6 +14,7 @@ template: 01 DN2 PIC X.
 template: 01 DN3 PIC X.
 template: 01 DN4 PIC X(8).
 note: the drawing ends with the clauses: the period and a record description, which a sort-merge file description must have (HRLHLHPDF401), are in the template.
+note: lrpdf304 of 3.0 and 4.0 has other bytes and the same drawing.
 note: FROM is underlined here, not in the other formats of the page.
 known: SD FN1 RECORD 4 | FLAG"ANS74" flagged | the same words are also the third choice, [ CONTAINS ] [ integer-6 TO ] integer-7 [ CHARACTERS ], which has no box
 known: SD FN1 RECORD CONTAINS 4 | FLAG"ANS74" flagged | the same words are also the third choice, [ CONTAINS ] [ integer-6 TO ] integer-7 [ CHARACTERS ], which has no box

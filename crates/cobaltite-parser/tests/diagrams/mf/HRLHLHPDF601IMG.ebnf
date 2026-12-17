@@ -1,6 +1,8 @@
 id: HRLHLHPDF601IMG
 page: HRLHLHPDF601 手続き部の概要, 書き方 1 (節を含む)
-versions: 5.0-8.0 10.0-11.0
+versions: 3.0-8.0 10.0-11.0
+image: 3.0 | lrpdf601
+image: 4.0 | lrpdf601
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
@@ -10,6 +12,7 @@ template: SOURCE-COMPUTER. X.
 template: OBJECT-COMPUTER. X.
 template: DATA DIVISION.
 template: {}
+note: lrpdf601 of 3.0 and 4.0 is the same drawing with the names in Japanese.
 note: 9.0 draws format 1 with another image (GUID-B01D26E1-C27D-4DA0-AA34-A666EA83B0F0), not this one.
 note: the brackets around the periods, boxed with OSVS drawn dashed, and those around declarative-sentence, boxed MF, are parts required in 1974 that can be left out (HRLHLHPDF601: in VSC2 and MF a section of the declaratives need not have the declarative sentence).
 note: the bracket of sentences and paragraphs before the first section, and [ sentence ] ... after a section header, are boxed ISO2002 OSVS VSC2 MF: extensions (HRLHLHPDF601: OSVS VSC2 MF need not put every paragraph in a section).

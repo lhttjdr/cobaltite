@@ -1,0 +1,20 @@
+id: GUID-1C3D56C7-59CB-41A6-9335-69B1A7C964D0
+page: GUID-FF194F09-5D0D-4AC3-BF72-1550018197C4 PERFORM 文, format 1 (out-of-line)
+versions: 4.0-5.0
+image: 4.0 | GUID-C3B69CFA-4940-40E8-8039-834A2B767AAA
+image: 5.0 | GUID-C3B69CFA-4940-40E8-8039-834A2B767AAA
+place: procedure
+template: {}.
+note: by the rules of the page, each literal is a numeric literal.
+note: GUID-C3B69CFA of 4.0 and 5.0 boxes the inline declaration NET JVM, where 6.0 to 11.0 box it MF.
+---
+PERFORM procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ]
+[ { identifier-1 | numeric-literal-1 } TIMES
+| <MF: UNTIL EXIT>
+| <ANS85: [ WITH TEST { BEFORE | AFTER } ]>
+  { UNTIL condition-1
+  | VARYING { identifier-2 | index-name-1 | <NET JVM: inline-declaration AS type-specifier> }
+    FROM { identifier-3 | index-name-2 | numeric-literal-2 }
+    BY { identifier-4 | numeric-literal-3 } UNTIL condition-1
+    [ { AFTER { identifier-5 | index-name-3 } FROM { identifier-6 | index-name-4 | numeric-literal-4 }
+        BY { identifier-7 | numeric-literal-5 } UNTIL condition-2 } ... ] } ]

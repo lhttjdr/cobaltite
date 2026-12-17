@@ -49,6 +49,8 @@ known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"COBOL370" not flagged | RECORDI
 known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"OS390" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
 known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"ENTCOBOL" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
 known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"ISO2002" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 THREAD-LOCAL . 01 RD1 PIC X. | MF:19 flagged | lrpdf301 and lrpdf303 of 3.0 and 4.0 leave THREAD-LOCAL out, but 3.0 has the THREAD-LOCAL clause, for file descriptions too (HRLHLHPDF40O), so level 19 takes it
+known: FD FN1 IS THREAD-LOCAL . 01 RD1 PIC X. | MF:19 flagged | the same
 ---
 FD file-name-1
   <ANS85: [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]>
