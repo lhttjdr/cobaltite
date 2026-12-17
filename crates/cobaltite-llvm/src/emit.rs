@@ -12,7 +12,7 @@ use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, FileMeta,
 use cobaltite_runtime::files::OpenMode;
 use cobaltite_runtime::text::Search;
 use cobaltite_rules::Objects;
-use cobaltite_runtime::{Class, Decimal};
+use cobaltite_runtime::{Class, Decimal, Kind};
 
 use crate::{Error, Tables};
 
@@ -143,6 +143,7 @@ declare void @cbl_set_class(ptr, ptr, i64, i32)
 declare zeroext i1 @cbl_same(ptr, ptr, i64, i32, ptr, i64, i32)
 declare i32 @cbl_invoke(ptr, i32, i32, ptr, i64, i32, ptr, i64, i1 zeroext, ptr, i64, ptr, i64, i32, i32)
 declare i64 @cbl_left_arguments(ptr, ptr, ptr)
+declare void @cbl_sort_answer(ptr, ptr)
 declare void @cbl_self(ptr, ptr, i64, ptr, i64)
 declare void @cbl_method_back(ptr)
 declare zeroext i1 @cbl_extension(ptr, ptr, i64, i1 zeroext, i1 zeroext)
@@ -3216,11 +3217,23 @@ impl<'a> Gen<'a> {
         let labels: Vec<String> = cases.iter().map(|_| self.label()).collect();
         let initializing: Vec<String> = classes.iter().map(|_| self.label()).collect();
         let calling: Vec<String> = lefts.iter().map(|_| self.label()).collect();
+        // The methods which a SortedCollection asks whether an element comes before another.
+        let is_sorting = |k: &str| ["add", "addAll", "reSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        let sorters: Vec<usize> = match known.as_deref().is_none_or(is_sorting) {
+            true => (0..programs.len()).filter(|&id| matches!(programs[id].unit, Unit::Method(_)) && programs[id].rules.objects == Objects::MicroFocus).collect(),
+            false => Vec::new(),
+        };
+        let sorting: Vec<String> = sorters.iter().map(|_| self.label()).collect();
         let done = self.label();
         let mut arms: String = cases.iter().zip(&labels).map(|((n, _, _), l)| format!(" i32 {n}, label %{l}")).collect();
         arms.extend(classes.iter().zip(&initializing).map(|(k, l)| format!(" i32 {}, label %{l}", 2 * programs.len() + k)));
         arms.extend(lefts.iter().zip(&calling).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::LEFT_CALL * programs.len() + id)));
+        arms.extend(sorters.iter().zip(&sorting).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::SORT_CALL * programs.len() + id)));
         self.line(format!("switch i32 {found}, label %{done} [{arms} ]"));
+        for (&id, label) in sorters.iter().zip(&sorting) {
+            self.start(label);
+            self.call_found_to(id, false, false, CallArguments::Sort, Some(&Returning::Nothing), &again);
+        }
         for (&id, label) in lefts.iter().zip(&calling) {
             self.start(label);
             let is_program = matches!(programs[id].unit, Unit::Program);
@@ -3256,7 +3269,10 @@ impl<'a> Gen<'a> {
         let callee = &programs[id];
         let by_value = self.rules().by_value;
         self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic}, i1 {by_name})"));
-        if let Err(text) = cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) {
+        // What the method gives back to a SortedCollection the runtime checks.
+        let is_sort = matches!(given, CallArguments::Sort);
+        let checked = if is_sort { Ok(()) } else { cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) };
+        if let Err(text) = checked {
             return self.fail(&text);
         }
         let (arguments, count, ptrs, lens) = match given {
@@ -3266,7 +3282,7 @@ impl<'a> Gen<'a> {
                 let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
                 (arguments, count.to_string(), ptrs, lens)
             }
-            CallArguments::Left => {
+            CallArguments::Left | CallArguments::Sort => {
                 let n = cobaltite_native::objects::LEFT_ARGUMENTS;
                 let (ptrs, lens) = (self.alloca(&format!("[{n} x ptr]")), self.alloca(&format!("[{n} x i64]")));
                 let count = self.call("i64", "cbl_left_arguments", &format!("ptr %ctx, ptr {ptrs}, ptr {lens}"));
@@ -3310,7 +3326,7 @@ impl<'a> Gen<'a> {
         // For Micro Focus a program without RETURNING gives the bytes of its system area, which
         // is its RETURN-CODE, as they are (HRLHLHPDF804), as in the interpreter.
         let is_area = callee.rules.by_value == cobaltite_ir::ByValue::SystemArea && callee.returning.is_none();
-        if let (Some(Returning::Item(_)), false) = (returning, is_area) {
+        if (matches!(returning, Some(Returning::Item(_))) || is_sort) && !is_area {
             let base = match (given.area, self.fixed(id, given)) {
                 // The item after RETURNING, of level 01 or 77.
                 (Area::Own, _) if callee.is_local(given.address) && is_plain(given) => {
@@ -3325,6 +3341,14 @@ impl<'a> Gen<'a> {
                     self.line(format!("{source} = getelementptr i8, ptr {base}, i64 {}", given.address));
                     let (kind, name) = (self.t.kind(&given.kind), self.text(&given.name));
                     self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr {source}, i64 {}, i32 {name})", cobaltite_native::ITEM, given.size));
+                    // As a number, which the runtime takes as the interpreter's `integer` does.
+                    if is_sort {
+                        let answer = self.alloca("i64");
+                        let number = Kind::Number(cobaltite_runtime::Number { repr: cobaltite_runtime::Repr::WholeBinary, digits: 18, scale: 0, signed: true, signs: cobaltite_runtime::Signs::Ascii });
+                        let kind = self.t.kind(&number);
+                        self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {answer}, i64 8)"));
+                        self.line(format!("call void @cbl_sort_answer(ptr %ctx, ptr {answer})"));
+                    }
                 }
                 None => self.refuse("what a program gives back which is not at a fixed place"),
             }
@@ -3649,7 +3673,13 @@ fn unit_meta(p: &Program) -> UnitMeta {
         }
         Unit::Factory => UnitMeta::Factory,
         Unit::Object => UnitMeta::Object,
-        Unit::Method(m) => UnitMeta::Method { name: m.name.clone(), is_factory: m.is_factory, returns: p.returning.is_some(), has_parameters: !p.parameters.is_empty() },
+        Unit::Method(m) => UnitMeta::Method {
+            name: m.name.clone(),
+            is_factory: m.is_factory,
+            returns: p.returning.is_some(),
+            has_parameters: !p.parameters.is_empty(),
+            given: p.returning.as_ref().map(|g| (g.name.clone(), g.size as u64, matches!(&*g.kind, Kind::Number(_)))),
+        },
     }
 }
 
@@ -3661,11 +3691,12 @@ fn unit_meta(p: &Program) -> UnitMeta {
 enum CallArguments<'x> {
     Arguments(&'x [cobaltite_ir::Argument]),
     Left,
+    /// The same for the method of a SortedCollection, see `cobaltite_native::objects::SORT_CALL`,
+    /// whose answer goes to the runtime.
+    Sort,
 }
 
-/// [MF] Whether a compiled program executes the methods of this class of the class library: all
-/// but SortedCollection, which sorts with methods written in COBOL.
+/// [MF] Whether a compiled program executes the methods of this class of the class library.
 fn is_compiled_library(class: &str) -> bool {
-    use cobaltite_runtime::objects::{library_class, SORTED};
-    library_class(class).is_some() && class != SORTED
+    cobaltite_runtime::objects::library_class(class).is_some()
 }

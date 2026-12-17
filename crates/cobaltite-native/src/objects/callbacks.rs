@@ -61,7 +61,7 @@ impl Ctx {
     }
 
     /// The receiver of a Callback: an object or class object of a class written in COBOL.
-    fn receiver_of(&self, of: &str, argument: &Arg) -> Result<usize, String> {
+    pub(super) fn receiver_of(&self, of: &str, argument: &Arg) -> Result<usize, String> {
         let name = self.text(argument.name);
         if argument.shape & SHAPE_OBJECT == 0 {
             return wrong(format!("{of} takes the receiver in an object reference, but {name} is not one"));
@@ -78,7 +78,7 @@ impl Ctx {
     /// The name in the PIC X(80) "amessagename", which ends at a space, as "getMessage"
     /// gives it back with "the space terminator" (clentr06); "The maximum message length is 30
     /// characters" (clcalb00, clentr00), and what happens to a longer one the pages do not tell.
-    fn message_of(&self, which: &str, of: &str, argument: &Arg) -> Result<String, String> {
+    pub(super) fn message_of(&self, which: &str, of: &str, argument: &Arg) -> Result<String, String> {
         let name = self.text(argument.name);
         if argument.shape & SHAPE_TEXT == 0 {
             return wrong(format!("{of} takes the name in PIC X(80), but {name} is not alphanumeric"));
@@ -279,7 +279,7 @@ impl Ctx {
     }
 
     /// A Callback or entryCallback passes addresses, which a parameter BY VALUE does not get.
-    fn check_addresses(&self, id: usize, count: usize, which: &str) -> Result<(), String> {
+    pub(super) fn check_addresses(&self, id: usize, count: usize, which: &str) -> Result<(), String> {
         let program = &self.meta.programs[id];
         match (0..count).find(|&i| program.by_value.get(i) == Some(&true)) {
             Some(i) => wrong(format!("{which} passes the addresses of its parameters, but {} has the parameter {} BY VALUE", program.name, program.parameters[i])),
@@ -361,7 +361,7 @@ impl Ctx {
     }
 
     /// "an object of" or "the class object of" its class, for messages.
-    fn object_for_people(&self, object: usize) -> String {
+    pub(super) fn object_for_people(&self, object: usize) -> String {
         let what = if self.objects.all[object].is_class { "the class object of" } else { "an object of" };
         format!("{what} {}", self.name_of_object(object))
     }
