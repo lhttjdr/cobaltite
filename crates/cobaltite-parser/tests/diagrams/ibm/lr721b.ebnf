@@ -1,6 +1,7 @@
 id: lr721b
 page: 721 JAVA-CALLABLE directive
 versions: 6.4
+before: flagged | "You can use JAVA-CALLABLE and JAVA-SHAREABLE directives to make your COBOL applications read/write accessible for Java applications" (Summary of changes of the Language Reference of 6.4, Improved COBOL/Java interoperability)
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

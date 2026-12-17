@@ -1,6 +1,7 @@
 id: lr163a
 page: 163 Chapter 18. DATA DIVISION overview, function prototype data division
 versions: 6.4
+before: flagged | "User-defined functions support: You can define your own functions by specifying a FUNCTION-ID paragraph", and the function prototype of APAR PH57397 (Summary of changes of the Language Reference of 6.4, SC27-8713-03); those of 4.2 to 6.3 have FUNCTION-ID only in the table of reserved words
 place: source
 template: IDENTIFICATION DIVISION.
 template: FUNCTION-ID. F1 AS "F1" IS PROTOTYPE.

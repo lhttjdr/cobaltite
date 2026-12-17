@@ -1,0 +1,11 @@
+id: lr350a
+page: 350 INITIALIZE statement
+versions: 4.2-5.2
+# 4.2 pdf p. 390 and 5.2 pdf p. 370: REPLACING alone, with the categories named in it
+place: procedure
+template: {}.
+name: category-name | ALPHANUMERIC
+note: category-name stands for the nine categories which the diagram names (ALPHABETIC, ALPHANUMERIC, ALPHANUMERIC-EDITED, NATIONAL, NATIONAL-EDITED, NUMERIC, NUMERIC-EDITED, DBCS, EGCS); it is ALPHANUMERIC, as in lr350a
+---
+INITIALIZE { identifier-1 } ...
+[ REPLACING { category-name [ DATA ] BY { identifier-2 | literal-1 } } ... ]

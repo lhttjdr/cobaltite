@@ -1,0 +1,7 @@
+# The system of the run is a double-byte environment, or not, which
+# picx.cbl of Personal COBOL for Windows 1.1 asks dbcsEnvironmentStatus.
+format = 1
+name = 'oo-picx-dbcs-false-mf'
+extends = ['MF']
+[run]
+dbcs-environment = false

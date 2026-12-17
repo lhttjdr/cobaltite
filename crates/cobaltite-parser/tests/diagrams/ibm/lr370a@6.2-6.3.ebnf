@@ -1,0 +1,15 @@
+id: lr370a
+page: 370 JSON GENERATE statement
+versions: 6.2-6.3
+place: procedure
+template: {}.
+also: working-storage | 01 CV1 PIC X. 88 CN1 VALUE "Y". 88 CN2 VALUE "N". 88 CN3 VALUE "M".
+name: identifier-6 | ID7
+# 6.2 pdf pp. 358-359 and 6.3 pdf p. 379: the when-phrase and generic-suppression-phrase of SUPPRESS (PH32356) and CONVERTING with BOOLEAN (PH28546), Summary of changes of 6.2; no INDICATING, ENCODING or JSON NULL
+note: identifier-6 of phrase-1 is written ID7, as identifier-7 of lr370a, which is the same item
+---
+JSON GENERATE identifier-1 FROM identifier-2 [ COUNT [ IN ] identifier-3 ]
+[ NAME [ OF ] { identifier-4 [ IS ] { literal-1 | OMITTED } } ... ]
+[ SUPPRESS { identifier-5 [ WHEN { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } [ [ OR ] { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } ] ... ] | [ EVERY { NUMERIC | NONNUMERIC } ] WHEN { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } [ [ OR ] { ZERO | ZEROES | ZEROS | SPACE | SPACES | LOW-VALUE | LOW-VALUES | HIGH-VALUE | HIGH-VALUES } ] ... } ... ]
+[ CONVERTING ( identifier-6 [ TO ] [ JSON ] { BOOLEAN | BOOL } [ USING ] { condition-name-1 | literal-2 } ) [ ALSO ( identifier-6 [ TO ] [ JSON ] { BOOLEAN | BOOL } [ USING ] { condition-name-1 | literal-2 } ) ] ... ]
+[ [ ON ] EXCEPTION imperative-statement-1 ] [ NOT [ ON ] EXCEPTION imperative-statement-2 ] [ END-JSON ]

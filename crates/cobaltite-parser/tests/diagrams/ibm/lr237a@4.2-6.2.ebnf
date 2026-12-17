@@ -1,0 +1,9 @@
+id: lr237a
+page: 237 USAGE clause, format 1
+versions: 4.2-6.2
+# 4.2 pdf p. 264, 5.2 (the same words), 6.1 pdf p. 230 and 6.2 pdf p. 235: no UTF-8, no POINTER-32
+place: working-storage
+template: 01 DN1 {}.
+note: the objref phrase is written in its place
+---
+[ USAGE [ IS ] ] { BINARY [ NATIVE ] | COMP [ NATIVE ] | COMP-1 [ NATIVE ] | COMP-2 [ NATIVE ] | COMP-3 [ NATIVE ] | COMP-4 [ NATIVE ] | COMP-5 [ NATIVE ] | COMPUTATIONAL [ NATIVE ] | COMPUTATIONAL-1 [ NATIVE ] | COMPUTATIONAL-2 [ NATIVE ] | COMPUTATIONAL-3 [ NATIVE ] | COMPUTATIONAL-4 [ NATIVE ] | COMPUTATIONAL-5 [ NATIVE ] | DISPLAY [ NATIVE ] | DISPLAY-1 [ NATIVE ] | INDEX | NATIONAL [ NATIVE ] | OBJECT REFERENCE [ class-name-1 ] | PACKED-DECIMAL [ NATIVE ] | POINTER | PROCEDURE-POINTER | FUNCTION-POINTER }

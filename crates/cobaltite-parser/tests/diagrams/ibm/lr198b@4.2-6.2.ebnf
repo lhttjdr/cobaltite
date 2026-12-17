@@ -1,0 +1,8 @@
+id: lr198b
+page: 198 GROUP-USAGE clause
+versions: 4.2-6.2
+# 4.2 pdf p. 225, 5.2 (the same words), 6.1 pdf p. 195 and 6.2: NATIONAL only
+place: working-storage
+template: 01 G {}. 05 DN1 PIC N.
+---
+GROUP-USAGE [ IS ] NATIONAL

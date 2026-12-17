@@ -1270,7 +1270,7 @@ impl<'a> Machine<'a> {
             (Some(Left::Sorted), Some(o)) => self.to_sorted(o, invoke, arguments, name),
             (Some(Left::Callback), Some(o)) => self.to_callback(o, invoke, arguments, name),
             (Some(Left::Finalize { elements, removed }), Some(o)) => self.finalize_elements(o, invoke, elements, removed),
-            (Some(Left::Sort { collection, elements }), Some(_)) => self.sort_into(collection, invoke, Vec::new(), elements),
+            (Some(Left::Sort { collection, elements }), _) => self.sort_into(collection, invoke, cobaltite_runtime::objects::Sorter::sorting(elements)),
             (Some(Left::Iterate(iteration)), Some(_)) => self.iterate(invoke, iteration),
             (Some(Left::QuitIteration), Some(o)) => {
                 self.quit_iteration(o)?;
