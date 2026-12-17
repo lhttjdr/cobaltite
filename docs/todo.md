@@ -557,7 +557,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    IBM and Micro Focus: there only those which the Language Reference of the version or level has
    (`OF_IBM` and `OF_MF` in `crates/cobaltite-ir/src/functions.rs`, see
    [compatibility.md](compatibility.md)). Open: the other dialects; for Micro Focus, level 9 (COBOL 3.1), of which no book
-   or release note was found (the sources searched are in compatibility.md), and levels 13 to 15.
+   or release note was found (the sources searched are in compatibility.md).
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).
@@ -639,9 +639,6 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services.
-For [Micro Focus](compatibility.md#xml-of-micro-focus) no page tells what references in a document give with `XMLSS`
-in native code, nor how `XML GENERATE` writes the letters of hexadecimal bytes, an empty element, the declaration for a
-receiver which is not national, and names which start with `xml` (ED and VC 2.1 to 11.0, NX and SE read, 2026-12-17).
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 
