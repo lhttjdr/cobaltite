@@ -2271,6 +2271,10 @@ fn by_box_icons(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'sta
     found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { &["ISO2002", "MF"][..] } else { &["MF"][..] })));
     // HRLHLHPDFC06IMG (SEARCH ALL): the key on the right OSVS.
     found.extend(reversed_search_keys(tree).into_iter().map(|(t, what)| (t, what, &["OSVS"][..])));
+    // HRLHLHPDFC03 (SET): the formats of pointers, object references and condition values.
+    found.extend(set_format_uses(tree));
+    // HRLHLHPDFC45IMG (START format 3, of a thread): MF.
+    found.extend(start_thread_uses(tree).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
     // GUID-53ED6D97 (CALL): procedure-pointer-1 MF COB370.
     found.extend(procedure_pointer_calls(tree).into_iter().map(|(t, what)| (t, what, &["MF", "COB370"][..])));
     // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF; the format, and so
@@ -2758,6 +2762,153 @@ fn procedure_pointer_calls(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
         }
     });
     found
+}
+
+/// The formats of SET which only the usage of the names before TO, UP or DOWN tells (HRLHLHPDFC03
+/// of Enterprise Developer 11.0): a pointer, format 3 with TO (VSC2, HRLHLHPDFC10IMG) and format 5
+/// with UP or DOWN (ISO2002 MF, HRLHLHPDFC11IMG); a procedure pointer, format 8 (MF,
+/// HRLHLHPDFC14IMG); an object reference, format 9 (ISO2002 MF, HRLHLHPDFC35IMG); the pointers of
+/// events, monitors, mutexes and semaphores, formats 10 to 17 (MF, HRLHLHPDFC36IMG to C39IMG,
+/// C41IMG to C44IMG); a condition value, format 20 (NET JVM, GUID-7E83ECBD). The grammar takes
+/// them as the formats of indexes and conditions, whose words they share, so the usages of the
+/// program are collected first. The data of .NET of format 21 (GUID-CAD90412) is not told from an
+/// index data item of format 6 by a usage, so it is not here.
+fn set_format_uses(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'static str])> {
+    let find = |t: &Rc<Tree>, name: &str| {
+        let mut todo = vec![t.clone()];
+        while let Some(n) = todo.pop() {
+            for c in n.children().into_iter().rev() {
+                if c.is_node_named(name) {
+                    return Some(c);
+                }
+                if c.has_children() {
+                    todo.push(c);
+                }
+            }
+        }
+        None
+    };
+    let mut usages: BTreeMap<String, &'static str> = BTreeMap::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("dataDescriptionEntry") {
+            return;
+        }
+        let Some(usage) = find(n, "usageClause") else { return };
+        let words: Vec<String> = usage.tokens().iter().map(|t| t.text().trim().to_ascii_uppercase()).filter(|t| !t.is_empty()).collect();
+        let kind = match words.iter().map(String::as_str).filter(|w| *w != "USAGE" && *w != "IS").collect::<Vec<_>>().as_slice() {
+            ["POINTER"] => "pointer",
+            ["PROCEDURE-POINTER"] => "procedure pointer",
+            ["OBJECT", "REFERENCE", ..] => "object reference",
+            ["EVENT-POINTER"] => "event pointer",
+            ["MONITOR-POINTER"] => "monitor pointer",
+            ["MUTEX-POINTER"] => "mutex pointer",
+            ["SEMAPHORE-POINTER"] => "semaphore pointer",
+            ["CONDITION-VALUE"] => "condition value",
+            _ => return,
+        };
+        if let Some(entry) = find(n, "entryName") {
+            let name = entry.program_text().trim().to_ascii_uppercase();
+            usages.insert(name, kind);
+        }
+    });
+    if usages.is_empty() {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("setStatement") {
+            return;
+        }
+        // The words, each with its first token: a name can be more than one token (`EP` `1`).
+        let mut words: Vec<(String, TokenRef)> = Vec::new();
+        let mut apart = true;
+        for t in n.tokens() {
+            let text = t.text();
+            if text.trim().is_empty() {
+                apart = true;
+                continue;
+            }
+            match words.last_mut() {
+                Some((word, _)) if !apart => word.push_str(&text.to_ascii_uppercase()),
+                _ => words.push((text.to_ascii_uppercase(), t.clone())),
+            }
+            apart = false;
+        }
+        let mut target: Option<(TokenRef, &'static str)> = None;
+        for (i, (text, t)) in words.iter().enumerate().skip(1) {
+            if matches!(text.as_str(), "TO" | "UP" | "DOWN" | "=") {
+                // A condition name set to a condition value is format 20 too (condition-name-3 TO
+                // identifier-17, GUID-7E83ECBD).
+                let value = words.get(i + 1).and_then(|(v, token)| {
+                    let kind = *usages.get(v)?;
+                    (kind == "condition value").then(|| (token.clone(), kind))
+                });
+                let Some((token, kind)) = target.take().or(value) else { break };
+                let by = text == "UP" || text == "DOWN";
+                let (what, icons): (&'static str, &'static [&'static str]) = match (kind, by) {
+                    ("pointer", false) => ("SET of a pointer", &["VSC2"]),
+                    ("pointer", true) => ("SET of a pointer UP or DOWN", &["ISO2002", "MF"]),
+                    ("object reference", _) => ("SET of an object reference", &["ISO2002", "MF"]),
+                    ("condition value", _) => ("SET of a condition value", &["NET", "JVM"]),
+                    ("procedure pointer", _) => ("SET of a procedure pointer", &["MF"]),
+                    ("event pointer", _) => ("SET of an event pointer", &["MF"]),
+                    ("monitor pointer", _) => ("SET of a monitor pointer", &["MF"]),
+                    ("mutex pointer", _) => ("SET of a mutex pointer", &["MF"]),
+                    _ => ("SET of a semaphore pointer", &["MF"]),
+                };
+                found.push((token, what, icons));
+                break;
+            }
+            if target.is_none() {
+                if let Some(kind) = usages.get(text) {
+                    target = Some((t.clone(), *kind));
+                }
+            }
+        }
+    });
+    found
+}
+
+/// START with one name and nothing else: the START of a file (format 1, HRLHLHPDFC17IMG), or, if
+/// the name is a data item of the program and no file, the START of a thread with an identifier or
+/// a procedure pointer (format 3, MF, HRLHLHPDFC45IMG), which the grammar takes as a file name. A
+/// name which the program does not declare is left a file, as a copybook may declare it.
+fn start_thread_uses(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
+    let mut files = BTreeSet::new();
+    let mut data = BTreeSet::new();
+    let mut starts = Vec::new();
+    walk(tree, &mut |n| {
+        if n.is_node_named("dataDescriptionEntry") {
+            if let Some(entry) = n.children().into_iter().find(|c| c.is_node_named("entryName")) {
+                data.insert(entry.program_text().trim().to_ascii_uppercase());
+            }
+        } else if n.is_node_named("selectStatement") || n.is_node_named("fdFileDescriptionEntry") || n.is_node_named("sdFileDescriptionEntry") {
+            let mut todo = vec![n.clone()];
+            while let Some(t) = todo.pop() {
+                for c in t.children() {
+                    if c.is_node_named("fileName") {
+                        files.insert(c.program_text().trim().to_ascii_uppercase());
+                        return;
+                    }
+                    if c.has_children() {
+                        todo.push(c);
+                    }
+                }
+            }
+        } else if n.is_node_named("startStatement") {
+            if let Some(file) = n.children().into_iter().find(|c| c.is_node_named("fileName")) {
+                starts.push(file);
+            }
+        }
+    });
+    starts
+        .into_iter()
+        .filter(|f| {
+            let name = f.program_text().trim().to_ascii_uppercase();
+            data.contains(&name) && !files.contains(&name)
+        })
+        .filter_map(|f| Some((f.start_token()?, "START of a thread")))
+        .collect()
 }
 
 /// NOT INVALID KEY and END-WRITE in format 3 of WRITE, of a record sequential file, which VS

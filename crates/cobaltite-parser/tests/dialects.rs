@@ -2518,6 +2518,21 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
         assert_eq!(program(f, "", ws, "SET A = B."), each(f, &["MF"], &["="]), "{f}");
         assert_eq!(program(f, "", ws, "SET SIZE A TO 3."), each(f, &["MF"], &["SIZE"]), "{f}");
         assert_eq!(program(f, "", ws, "SET A TO \"X\"."), each(f, &["MF"], &["\"X\""]), "{f}");
+        // SET of names which only their usages tell (HRLHLHPDFC03): an event pointer, format 10 and 11,
+        // MF (HRLHLHPDFC37IMG); a pointer UP BY, format 5, ISO2002 MF (HRLHLHPDFC11IMG); an object
+        // reference, format 9, ISO2002 MF (HRLHLHPDFC35IMG); a condition value, format 20, NET JVM
+        // (GUID-7E83ECBD). The usages themselves are reported too, by their own boxes.
+        let events = "WORKING-STORAGE SECTION. 01 EP1 USAGE EVENT-POINTER. 01 EP2 USAGE EVENT-POINTER.";
+        assert_eq!(program(f, "", events, "SET EP1 TO EP2."), each(f, &["MF"], &["EVENT-POINTER", "EVENT-POINTER", "EP1"]), "{f}");
+        let pointers = "WORKING-STORAGE SECTION. 01 PTR USAGE POINTER. 01 N PIC 9.";
+        let up = program(f, "", pointers, "SET PTR UP BY N.");
+        assert_eq!(up.contains(&"PTR".to_string()), !matches!(f, "ISO2002" | "MF"), "{f}: {up:?}");
+        let objects = "WORKING-STORAGE SECTION. 01 O1 USAGE OBJECT REFERENCE. 01 O2 USAGE OBJECT REFERENCE.";
+        let set = program(f, "", objects, "SET O1 TO O2.");
+        assert_eq!(set.contains(&"O1".to_string()), !matches!(f, "ISO2002" | "MF"), "{f}: {set:?}");
+        let values = "WORKING-STORAGE SECTION. 01 V1 CONDITION-VALUE. 01 V2 CONDITION-VALUE.";
+        let set = program(f, "", values, "SET V1 TO V2.");
+        assert_eq!(set.contains(&"V1".to_string()), f != "MF", "{f}: {set:?}");
         // STOP: GIVING and RETURNING are format 2, MF (HRLHLHPDFC20IMG); ITERATOR format 3, NET JVM
         // (GUID-BA83AAC3).
         assert_eq!(program(f, "", ws, "STOP RUN GIVING 1."), each(f, &["MF"], &["GIVING"]), "{f}");
@@ -2536,6 +2551,10 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
         let words = if matches!(f, "ANS85" | "ISO2002") { vec!["INVALID", "END-WRITE"] } else { each(f, &["MF"], &["END-WRITE"]) };
         assert_eq!(program(f, &seq, &fd(""), invalid), words, "{f}");
         assert_eq!(program(f, &seq, &fd(""), "WRITE REC-A FROM A END-WRITE."), [""; 0], "{f}");
+        // START with one name: of a file if the program has the file (format 1, HRLHLHPDFC17IMG),
+        // else of a thread, MF (format 3, HRLHLHPDFC45IMG).
+        assert_eq!(program(f, &indexed, &fd(""), "START F."), [""; 0], "{f}");
+        assert_eq!(program(f, &indexed, &fd(""), "START A."), each(f, &["MF"], &["A"]), "{f}");
         // A line sequential file is MF and XOPEN.
         assert_eq!(program(f, &line, &fd(""), ""), each(f, &["MF"], &["LINE", "FD"]), "{f}");
         // In a sort file, EXTERNAL after ASSIGN and FILE STATUS are MF.

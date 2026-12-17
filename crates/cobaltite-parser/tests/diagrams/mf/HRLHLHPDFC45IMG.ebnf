@@ -5,20 +5,9 @@ image: 3.0 | lrpdfc45
 image: 4.0 | lrpdfc45
 # lrpdfc45 boxes the whole format MF
 place: procedure
+also: working-storage | 01 ID1 PIC X(8). 01 PP1 USAGE PROCEDURE-POINTER.
 template: {}.
 icons: MF | the line of icons before format 3
-known: START ID1 | FLAG"ANS74" flagged | the grammar takes START with one name as the START of a file (format 1, HRLHLHPDFC17IMG); which format it is, only the usage of the name tells (todo.md)
-known: START ID1 | FLAG"ANS85" flagged | the same
-known: START ID1 | FLAG"COBOL370" flagged | the same
-known: START ID1 | FLAG"OS390" flagged | the same
-known: START ID1 | FLAG"ENTCOBOL" flagged | the same
-known: START ID1 | FLAG"ISO2002" flagged | the same
-known: START PP1 | FLAG"ANS74" flagged | the same
-known: START PP1 | FLAG"ANS85" flagged | the same
-known: START PP1 | FLAG"COBOL370" flagged | the same
-known: START PP1 | FLAG"OS390" flagged | the same
-known: START PP1 | FLAG"ENTCOBOL" flagged | the same
-known: START PP1 | FLAG"ISO2002" flagged | the same
 ---
 START { literal-1 | identifier-1 | procedure-pointer-1 } ...
   [ USING [ [ BY ] CONTENT ] identifier-2 ]

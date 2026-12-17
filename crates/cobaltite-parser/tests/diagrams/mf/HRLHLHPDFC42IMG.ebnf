@@ -3,31 +3,8 @@ page: HRLHLHPDFC03 SET 文, 書き方 16 (セマフォ ポインターの値)
 versions: 3.0-11.0
 image: 3.0 | lrpdfc42
 place: procedure
+also: working-storage | 01 SP1 USAGE SEMAPHORE-POINTER. 01 ID11 PIC 9.
 template: {}.
 icons: MF | the line of icons before format 16
-known: SET SP1 UP BY 5 | FLAG"ANS74" flagged | which format of SET the sentence is of only the usages of its names tell (a pointer, procedure pointer, object reference, event, monitor, mutex or semaphore pointer, mnemonic name or .NET data item), and the same words are of another format of HRLHLHPDFC03 too; FLAG does not check the usages (todo.md)
-known: SET SP1 UP BY 5 | FLAG"ANS85" flagged | the same
-known: SET SP1 UP BY 5 | FLAG"COBOL370" flagged | the same
-known: SET SP1 UP BY 5 | FLAG"OS390" flagged | the same
-known: SET SP1 UP BY 5 | FLAG"ENTCOBOL" flagged | the same
-known: SET SP1 UP BY 5 | FLAG"ISO2002" flagged | the same
-known: SET SP1 SP1 UP BY 5 | FLAG"ANS74" flagged | the same
-known: SET SP1 SP1 UP BY 5 | FLAG"ANS85" flagged | the same
-known: SET SP1 SP1 UP BY 5 | FLAG"COBOL370" flagged | the same
-known: SET SP1 SP1 UP BY 5 | FLAG"OS390" flagged | the same
-known: SET SP1 SP1 UP BY 5 | FLAG"ENTCOBOL" flagged | the same
-known: SET SP1 SP1 UP BY 5 | FLAG"ISO2002" flagged | the same
-known: SET SP1 DOWN BY 5 | FLAG"ANS74" flagged | the same
-known: SET SP1 DOWN BY 5 | FLAG"ANS85" flagged | the same
-known: SET SP1 DOWN BY 5 | FLAG"COBOL370" flagged | the same
-known: SET SP1 DOWN BY 5 | FLAG"OS390" flagged | the same
-known: SET SP1 DOWN BY 5 | FLAG"ENTCOBOL" flagged | the same
-known: SET SP1 DOWN BY 5 | FLAG"ISO2002" flagged | the same
-known: SET SP1 UP BY ID11 | FLAG"ANS74" flagged | the same
-known: SET SP1 UP BY ID11 | FLAG"ANS85" flagged | the same
-known: SET SP1 UP BY ID11 | FLAG"COBOL370" flagged | the same
-known: SET SP1 UP BY ID11 | FLAG"OS390" flagged | the same
-known: SET SP1 UP BY ID11 | FLAG"ENTCOBOL" flagged | the same
-known: SET SP1 UP BY ID11 | FLAG"ISO2002" flagged | the same
 ---
 SET { semaphore-pointer-1 } ... { UP | DOWN } BY { integer-4 | identifier-11 }
