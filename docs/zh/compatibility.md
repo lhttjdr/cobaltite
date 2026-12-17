@@ -727,6 +727,16 @@ GnuCOBOL 没有面向对象机制，所以对它以上内容都会被拒绝。Mi
     - entryCallback。
     - 最内层迭代属于另一个集合时的 `quitIteration`：页面说的是 "this collection"，而 collectn.cbl 不分集合，退出最内层的任何迭代。
     - Java 中 cobolpicx 数据的 `collect`。
+- 同样这些集合的 `asSortedCollection` 和 `asDefaultSortedCollection`（clcoll07、clcoll10）：生成含这些元素的 SortedCollection，按默认排序方法排序；`asSortedCollectionWithSort`（clcoll13）则按 lnkReceiver 和 lnkMessage 指定的方法排序，与 `setSortMethod` 相同。新集合取本集合的模板和大小，因为 Personal COBOL for Windows 1.1 的 collectn.cbl 向 SortedCollection 发 `withAll`。
+  - `deepCopy`（clcoll0g、clseqn0a、cldyar0h）生成与本集合同 species、同大小的集合（SortedCollection 的是 OrderedCollection，clsrtd0d），并像 collectn.cbl、sequence.cbl 和 dynarray.cbl 那样向每个元素发 `copy`：CharacterArray 连同字符一起复制（chararry.cbl 中 Base 的 `basicCopy`，clbase03），Bag、ValueSet、IdentitySet 和 Filename 按各自的 `copy` 复制（clbagg04、clvalu05、clflnm09）；"ofValues" 集合则返回 `copy`。
+  - `deepFinalizeWithDepth`（clcoll0m、clbagg0e）像 collectn.cbl 的 `deepfinalize` 那样，先向每个元素发 `finalize`（用 COBOL 编写的方法或 Base 的），再向集合发；lnkDepth 为 2 或更大时，作为集合的元素以少一层的深度收到 `deepFinalizeWithDepth`。
+  - 解释器、编译程序和 Java 行为一致。
+  - 拒绝：
+    - 元素是用 COBOL 编写的对象或类库其他类的对象时的 `deepCopy`，因为这里类库只向元素发迭代器、排序方法和 `finalize` 的消息。
+    - "ofValues" 的 SortedCollection 的 `deepCopy`：页面说新集合是 OrderedCollection，而 dynarray.cbl 返回 SortedCollection。
+    - "ofValues" 集合的 `asSortedCollectionWithSort`，与 `setSortMethod` 相同。
+    - lnkDepth 为 0 的 `deepFinalizeWithDepth`，页面没有说明；集合多次持有同一对象时的 `deepFinalizeWithDepth`，页面没说是否再销毁一次；以及 lnkDepth 层以内的 Dictionary。
+    - `displayKeysAndData`（clcoll0j）：collectn.cbl 用 COBOLComp5 的 `display` 显示每个下标，而 comp5.cbl 没有这个方法，于是 Base 的方法会显示数据，这没有页面说明。
 - Dictionary 和 IdentityDictionary 的迭代器方法，限于只有一个条目或没有条目的字典，照 Personal COBOL 1.1 的 dictinry.cbl：
   - `do` 和 `doWithOutCopy` 传数据（cldict0e、cldict0f），`keysdo` 传键（cldict0n），`keysAndDatado` 先传键再传数据（cldict0m）；各为对象引用，或其模板的数据。
   - `select` 和 `reject` 返回同类的新字典，含保留的条目（cldict11、cldict0w）；"ofAssociations" 的字典保留的是同一些 association。

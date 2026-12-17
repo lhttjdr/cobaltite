@@ -4143,6 +4143,11 @@ final class Cobol {
                 if (name.equalsIgnoreCase("quitIteration")) {
                     return quitIteration(library, gives, given, arguments);
                 }
+                for (String m : WHOLES) {
+                    if (m.equalsIgnoreCase(name)) {
+                        return whole(object, library, m, gives, given, arguments);
+                    }
+                }
             }
             if (library instanceof Dictionary d && d.pairs != null) {
                 return toAssociationDictionary(object, d, name, gives, given, givenArea, arguments);
@@ -4675,14 +4680,36 @@ final class Cobol {
             if (c.values != null) {
                 return null;
             }
-            finalizing.add(c);
+            finalizeEach(c, removed);
+            return null;
+        }
+
+        /** [MF] The texts of `finalize_gone` and `finalize_parameters` of cobaltite-runtime. */
+        private static String finalizeGone(String what, boolean removed) {
+            return removed ? "a collection sends \"finalize\" to " + what + ", an element which it removed, which \"finalize\" destroyed (dynarray.cbl of Personal COBOL 1.1)"
+                    : "\"deepFinalizeWithDepth\" sends \"finalize\" to " + what + ", which \"finalize\" destroyed before (collectn.cbl of Personal COBOL 1.1)";
+        }
+
+        private static String finalizeParameters(String what, boolean removed) {
+            return removed ? "the method \"finalize\" of " + what + " has parameters, but a collection sends it without arguments to an element which it removed (dynarray.cbl of Personal COBOL 1.1)"
+                    : "the method \"finalize\" of " + what + " has parameters, but \"deepFinalizeWithDepth\" sends it without arguments (collectn.cbl of Personal COBOL 1.1)";
+        }
+
+        /**
+         * [MF] "finalize" to these objects in order, as the interpreter's `go_on_finalizing`: those which `removing` removed, or, if it is null, the
+         * elements and the collection of "deepFinalizeWithDepth".
+         */
+        private static void finalizeEach(Ordered removing, List<Long> objects) {
+            boolean removed = removing != null;
+            if (removed) {
+                finalizing.add(removing);
+            }
             try {
-                for (long e : removed) {
+                for (long e : objects) {
                     Instance o = all.get((int) e - 1);
                     String what = objectForPeople(e);
                     if (o.isGone) {
-                        throw fail("a collection sends \"finalize\" to " + what + ", an element which it removed, which \"finalize\" destroyed (dynarray.cbl of"
-                                + " Personal COBOL 1.1)");
+                        throw fail(finalizeGone(what, removed));
                     }
                     if (o.isClass) {
                         throw fail("not supported: a collection which sends \"finalize\" to " + what + ", a class object which it removed (dynarray.cbl of Personal"
@@ -4702,8 +4729,7 @@ final class Cobol {
                     }
                     Entered entered = (Entered) entered(e, o, m);
                     if (entered.parameters() != 0) {
-                        throw fail("the method \"finalize\" of " + what + " has parameters, but a collection sends it without arguments to an element which it"
-                                + " removed (dynarray.cbl of Personal COBOL 1.1)");
+                        throw fail(finalizeParameters(what, removed));
                     }
                     executing();
                     try {
@@ -4713,9 +4739,215 @@ final class Cobol {
                     }
                 }
             } finally {
-                finalizing.remove(c);
+                if (removed) {
+                    finalizing.remove(removing);
+                }
             }
-            return null;
+        }
+
+        /** [MF] The methods of `whole` of cobaltite-runtime. */
+        private static final List<String> WHOLES = List.of("asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort", "deepCopy",
+                "deepFinalizeWithDepth", "displayKeysAndData");
+
+        /** [MF] (clsrtd03) */
+        private static void notUnsorted(Object library, String name) {
+            if (library instanceof Ordered o && o.sorted != null && o.sorted.isUnsorted) {
+                throw fail(q(name) + " of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without"
+                        + " doing the resort has undefined behavior\" (clsrtd03)");
+            }
+        }
+
+        /** [MF] An object, for messages, as `described` of cobaltite-runtime. */
+        private static String described(long object) {
+            Instance o = all.get((int) object - 1);
+            Object l = o.library;
+            if (l != null && iteratedElements(l) != null) {
+                return iteratedWhich(l);
+            }
+            if (l instanceof Characters c && !c.undefined) {
+                return "a " + c.name();
+            }
+            if (l instanceof FilenameOf) {
+                return "a Filename";
+            }
+            if (l != null) {
+                return "an object of the class library of the file " + q(fileOf(l));
+            }
+            return o.isClass ? "a class object" : "an object of a class written in COBOL";
+        }
+
+        /**
+         * [MF] "asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort" (clcoll07, clcoll10, clcoll13), "deepCopy" (clcoll0g,
+         * clseqn0a, cldyar0h), "deepFinalizeWithDepth" (clcoll0m, clbagg0e) and "displayKeysAndData" (clcoll0j) of a collection, as `whole` of
+         * cobaltite-runtime and the interpreter.
+         */
+        private static Object whole(Instance object, Object library, String method, int gives, String given, Arg[] arguments) {
+            List<Long> elements = iteratedElements(library);
+            Template values = iteratedValues(library);
+            String which = iteratedWhich(library);
+            notUnsorted(library, method);
+            switch (method) {
+                case "displayKeysAndData":
+                    throw fail("not supported: \"displayKeysAndData\" of " + which + ", as Collection displays each index with \"display\" of COBOLComp5 (collectn.cbl"
+                            + " of Personal COBOL 1.1), which comp5.cbl does not have, so that of Base would display data, which no page tells");
+                case "deepCopy": {
+                    noArguments(method, arguments);
+                    Object made = deepCopy(library, elements, which);
+                    return giveObject(method, gives, given, madeLibrary(made, false));
+                }
+                case "deepFinalizeWithDepth": {
+                    if (arguments.length != 1) {
+                        throw fail("the method \"deepFinalizeWithDepth\" has one parameter");
+                    }
+                    Long depth = wordIn(arguments[0]);
+                    if (depth == null) {
+                        throw fail("the method \"deepFinalizeWithDepth\" takes lnkDepth in PIC 9(9) COMP-5, but " + arguments[0].name + " is not described so");
+                    }
+                    if (depth < 1) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" with lnkDepth " + depth + ", as its page tells what 1 and 2 do, going down lnkDepth levels (clcoll0m)");
+                    }
+                    List<Long> objects = new ArrayList<>();
+                    gathered(idOf(object), depth, objects);
+                    Long back = giveObject(method, gives, given, 0);
+                    finalizeEach(null, objects);
+                    return back;
+                }
+                default: {
+                    Long receiver = null;
+                    String sortMethod = null;
+                    if (method.equals("asSortedCollectionWithSort")) {
+                        if (arguments.length != 2) {
+                            throw fail("the method \"asSortedCollectionWithSort\" has two parameters");
+                        }
+                        if (values != null) {
+                            throw fail("not supported: \"asSortedCollectionWithSort\" of " + which + " \"ofValues\", as the sort method gets object references (opfwcl,"
+                                    + " rhclex05) and no page tells what it gets for intrinsic data");
+                        }
+                        String of = "the method \"asSortedCollectionWithSort\"";
+                        receiver = receiverOf(of, arguments[0]);
+                        sortMethod = messageOf("a SortedCollection", of, arguments[1]);
+                    } else {
+                        noArguments(method, arguments);
+                    }
+                    if (elements.contains(0L)) {
+                        throw fail("not supported: " + q(method) + " of an Array with an element which \"atPut\" did not store, as the class library reference does not"
+                                + " tell what it holds");
+                    }
+                    // "withAll" makes it with the template and the size of this one (collectn.cbl).
+                    Sorted sorted = new Sorted();
+                    if (receiver != null) {
+                        sorted.receiver = receiver;
+                        sorted.method = sortMethod;
+                    }
+                    Ordered c = new Ordered(new ArrayList<>(), elements.size(), values, sorted);
+                    long made = madeLibrary(c, false);
+                    Long back = giveObject(method, gives, given, made);
+                    sortInto(all.get((int) made - 1), c, new ArrayList<>(), new ArrayList<>(elements));
+                    return back;
+                }
+            }
+        }
+
+        /** [MF] What "deepCopy" makes, as `deep_copy` of cobaltite-runtime. */
+        private static Object deepCopy(Object library, List<Long> elements, String which) {
+            if (library instanceof Ordered o && o.values != null && o.sorted != null) {
+                throw fail("not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an"
+                        + " OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection");
+            }
+            Template values = iteratedValues(library);
+            List<Long> made = new ArrayList<>();
+            for (long e : elements) {
+                made.add(values != null || e == 0 ? e : copyOf(which, e));
+            }
+            if (library instanceof ArrayOf) {
+                return new ArrayOf(made, values);
+            }
+            if (library instanceof Ordered o) {
+                return values != null ? new Ordered(made, o.capacity, values, null) : new Ordered(made, elements.size(), null);
+            }
+            if (library instanceof Bag) {
+                Bag b = new Bag(values);
+                b.elements.addAll(made);
+                return b;
+            }
+            ValueSet s = (ValueSet) library;
+            return new ValueSet(made, values != null ? null : Integer.valueOf(elements.size()), s.identity, values);
+        }
+
+        /** [MF] A copy of an element of "deepCopy", as `copy_of` of cobaltite-runtime. */
+        private static long copyOf(String which, long element) {
+            Instance o = all.get((int) element - 1);
+            if (o.isGone) {
+                throw fail("\"deepCopy\" of " + which + " sends \"copy\" to an element which \"finalize\" destroyed");
+            }
+            Object l = o.library;
+            Object copy;
+            if (l instanceof Characters c && !c.isBytes && !c.undefined) {
+                copy = new Characters(c.bytes.clone(), false);
+            } else if (l instanceof Bag b) {
+                Bag made = new Bag(b.values);
+                made.elements.addAll(b.elements);
+                copy = made;
+            } else if (l instanceof ValueSet s) {
+                copy = new ValueSet(new ArrayList<>(s.elements), null, s.identity, s.values);
+            } else if (l instanceof FilenameOf f) {
+                copy = new FilenameOf(f.name.clone());
+            } else {
+                throw fail("not supported: \"deepCopy\" of " + which + " with " + described(element) + ", which it sends \"copy\" (collectn.cbl, sequence.cbl and"
+                        + " dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose"
+                        + " \"copy\" the class library has");
+            }
+            return madeLibrary(copy, false);
+        }
+
+        /** [MF] The objects which "deepFinalizeWithDepth" sends "finalize", as `gathered` of cobaltite-runtime. */
+        private static void gathered(long collection, long depth, List<Long> objects) {
+            Object library = all.get((int) collection - 1).library;
+            String which = iteratedWhich(library);
+            notUnsorted(library, "deepFinalizeWithDepth");
+            if (iteratedValues(library) == null) {
+                for (long e : iteratedElements(library)) {
+                    if (e == 0) {
+                        continue;
+                    }
+                    Instance o = all.get((int) e - 1);
+                    if (o.isGone) {
+                        throw fail("\"deepFinalizeWithDepth\" of " + which + " sends \"finalize\" to an element which \"finalize\" destroyed");
+                    }
+                    if (o.isClass) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of " + which + " with a class object, as no page tells what \"finalize\" does to a class object");
+                    }
+                    if (depth > 1 && o.library != null && iteratedElements(o.library) != null) {
+                        gathered(e, depth - 1, objects);
+                        continue;
+                    }
+                    if (depth > 1 && o.library instanceof Dictionary) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of " + which + " with a Dictionary or an IdentityDictionary, within lnkDepth levels, as here"
+                                + " it goes down only into an Array, OrderedCollection, SortedCollection, Bag, ValueSet or IdentitySet");
+                    }
+                    once(which, e, objects);
+                }
+            }
+            once(which, collection, objects);
+        }
+
+        /** The number of an object, from 1. */
+        private static long idOf(Instance object) {
+            for (int i = 0; i < all.size(); i++) {
+                if (all.get(i) == object) {
+                    return i + 1;
+                }
+            }
+            throw new IllegalStateException("an object which is not among all of them");
+        }
+
+        /** [MF] An object which "deepFinalizeWithDepth" destroys, which it does not destroy twice. */
+        private static void once(String which, long object, List<Long> objects) {
+            if (objects.contains(object)) {
+                throw fail("not supported: \"deepFinalizeWithDepth\" of " + which + ", which would send \"finalize\" twice to " + described(object)
+                        + ", which it holds more than once, as its page tells that it destroys the elements and not that it destroys one again (clcoll0m)");
+            }
+            objects.add(object);
         }
 
         /** [MF] "ofValues" of Dictionary and IdentityDictionary (cldict0u, 7.3), as `to_dictionaries` of cobaltite-runtime. */

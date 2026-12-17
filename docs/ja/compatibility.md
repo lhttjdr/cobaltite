@@ -727,6 +727,16 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
     - entryCallback。
     - 最も内側の反復が別のコレクションのものであるときの `quitIteration`。ページは "this collection" と書いていますが、collectn.cbl はどの反復でも終了させます。
     - Java での cobolpicx データの `collect`。
+- 同じコレクションの `asSortedCollection` と `asDefaultSortedCollection`（clcoll07、clcoll10）。要素を持つ SortedCollection を作り、既定のソートメソッドで並べます。`asSortedCollectionWithSort`（clcoll13）は、`setSortMethod` と同じく lnkReceiver と lnkMessage が示すメソッドで並べます。新しいコレクションはこのコレクションのテンプレートと大きさを持ちます。Personal COBOL for Windows 1.1 の collectn.cbl が SortedCollection に `withAll` を送るからです。
+  - `deepCopy`（clcoll0g、clseqn0a、cldyar0h）は、このコレクションと同じ species、同じ大きさのコレクション（SortedCollection では OrderedCollection、clsrtd0d）を作り、collectn.cbl、sequence.cbl、dynarray.cbl のとおり各要素に `copy` を送ります。CharacterArray は文字ごと複製し（chararry.cbl での Base の `basicCopy`、clbase03）、Bag、ValueSet、IdentitySet、Filename はそれぞれの `copy` のとおりに複製します（clbagg04、clvalu05、clflnm09）。"ofValues" のコレクションでは `copy` を返します。
+  - `deepFinalizeWithDepth`（clcoll0m、clbagg0e）は、collectn.cbl の `deepfinalize` のとおり、各要素に `finalize`（COBOL で書かれたメソッドか Base のもの）を送り、次にコレクションに送ります。lnkDepth が 2 以上なら、コレクションである要素は一段浅い `deepFinalizeWithDepth` を受けます。
+  - インタプリタ、コンパイルしたプログラム、Java で同じ動作です。
+  - 拒否するもの：
+    - COBOL で書かれたオブジェクトや、クラスライブラリのほかのクラスのオブジェクトを要素とする `deepCopy`。ここでのクラスライブラリは、イテレータ、ソートメソッド、`finalize` のほかには要素にメッセージを送らないからです。
+    - "ofValues" の SortedCollection の `deepCopy`。ページは新しいコレクションを OrderedCollection としていますが、dynarray.cbl は SortedCollection を返します。
+    - "ofValues" のコレクションの `asSortedCollectionWithSort`。`setSortMethod` と同じです。
+    - lnkDepth が 0 の `deepFinalizeWithDepth`、ページが述べていません。同じオブジェクトを二度以上持つコレクションの `deepFinalizeWithDepth`、もう一度破棄するかをページが述べていません。lnkDepth の段の中の Dictionary。
+    - `displayKeysAndData`（clcoll0j）。collectn.cbl は各添字を COBOLComp5 の `display` で表示しますが、comp5.cbl にはそのメソッドがなく、Base のものがデータを表示することになり、それはどのページも述べていません。
 - Dictionary と IdentityDictionary のイテレータメソッド。項目が一つか、ない辞書に限り、Personal COBOL 1.1 の dictinry.cbl に従います。
   - `do` と `doWithOutCopy` はデータを渡します（cldict0e、cldict0f）。`keysdo` はキーを（cldict0n）、`keysAndDatado` はキー、それからデータを渡します（cldict0m）。それぞれオブジェクト参照か、そのテンプレートのデータです。
   - `select` と `reject` は、残した項目を持つ同じ種類の新しい辞書を返します（cldict11、cldict0w）。"ofAssociations" の辞書では同じ association です。
