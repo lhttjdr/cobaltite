@@ -62,9 +62,15 @@ pub enum RecordLengths {
     /// As [`RecordLengths::AsDescribed`], but RECORD CONTAINS with one number does not make records
     /// which are described with different lengths have the same: RECMODE"OSVS" of Micro Focus.
     ByRecords,
+    /// As [`RecordLengths::ByRecords`], but RECORD CONTAINS with a range makes the records of a file different
+    /// even if they are described with the same length: RECMODE"RMCOBOL" of Micro Focus (HRCDRHCDIR5H).
+    ByRecordsOrRange,
     /// Those with RECORD VARYING or RECORDING MODE V. In all others each has
     /// the length of the longest.
     Fixed,
+    /// All, even if they are described with the same length, except those with RECORDING MODE F: the records of
+    /// sequential files have their lengths with them. RECMODE"V" of Micro Focus (HRCDRHCDIR5H).
+    Variable,
 }
 
 impl RunRules {
@@ -710,7 +716,9 @@ run_rules! {
         ("all-records", RecordLengths::AsDescribed),
         ("longest", RecordLengths::OrLonger),
         ("by-records", RecordLengths::ByRecords),
+        ("by-records-or-range", RecordLengths::ByRecordsOrRange),
         ("fixed", RecordLengths::Fixed),
+        ("variable", RecordLengths::Variable),
     ]);
 
     /// See [`Reports`].

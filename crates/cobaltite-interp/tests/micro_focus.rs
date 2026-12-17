@@ -105,8 +105,14 @@ fn size_errors() {
 /// The content of a file which is written with records of 3 and 6 bytes, and
 /// what is read from it again.
 fn written(name: &str, description: &str) -> (Vec<u8>, String) {
+    written_with("", name, description)
+}
+
+/// The same after a line with `$SET` if there are `options`.
+fn written_with(options: &str, name: &str, description: &str) -> (Vec<u8>, String) {
     let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-{name}", std::process::id()));
-    let source = format!(
+    let set = if options.is_empty() { String::new() } else { format!("$SET {options}\n") };
+    let source = set + &format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO '{}' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F {description}.\n\
          01 A PIC X(3).\n01 B PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
@@ -131,13 +137,33 @@ fn lengths_of_records() {
         assert_eq!((content.len(), &content[..9]), (12, &b"UVWXYZABC"[..]), "{clause}");
         assert!(read.starts_with("00UVWXYZ\n00ABC"), "{clause}: {read}");
     }
-    for (i, clause) in ["RECORD VARYING FROM 3 TO 6", "RECORD VARYING", "RECORDING MODE V"].iter().enumerate() {
-        let (content, read) = written(&format!("varying-{i}"), clause);
+    // RECMODE"V" (HRCDRHCDIR5H): all are variable, unless RECORDING MODE F says otherwise.
+    let (content, _) = written_with("RECMODE\"V\"", "fixed-v", "RECORDING MODE F");
+    assert_eq!(content.len(), 12);
+    let all = [("", "RECORD VARYING FROM 3 TO 6"), ("", "RECORD VARYING"), ("", "RECORDING MODE V"), ("RECMODE\"V\"", ""), ("RECMODE\"RMCOBOL\"", "")];
+    for (i, (set, clause)) in all.iter().enumerate() {
+        let (content, read) = written_with(set, &format!("varying-{i}"), clause);
         assert_eq!(content[..4], [0x30, 0x7E, 0, 0], "{clause}");
         assert_eq!(content[54..62], [0, 0, 0, 6, 0, 0, 0, 3], "{clause}");
         assert_eq!(&content[128..], b"\x40\x06UVWXYZ\x40\x03ABC   ", "{clause}");
         assert_eq!(read, "00UVWXYZ\n00ABC   \n10\n", "{clause}");
     }
+    // RECMODE"RMCOBOL": a range in RECORD CONTAINS makes records of the same length variable, not with "OSVS".
+    let one = |set: &str| {
+        let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-range", std::process::id()));
+        let source = format!(
+            "$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}'.\nDATA DIVISION.\nFILE SECTION.\nFD F RECORD CONTAINS 2 TO 4 CHARACTERS.\n01 R PIC X(4).\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 'ABCD' TO R WRITE R CLOSE F STOP RUN.\n",
+            path.display()
+        );
+        run(&lowered_source(&source).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap();
+        let content = std::fs::read(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        content
+    };
+    assert_eq!(one("RECMODE\"OSVS\""), b"ABCD");
+    assert_eq!(&one("RECMODE\"RMCOBOL\"")[128..], b"\x40\x04ABCD  ");
 }
 
 /// As seen in the vendor's forum, and the positive COMP-5 as in an example of the manual: see

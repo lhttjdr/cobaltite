@@ -1583,9 +1583,9 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // Fixed only if all records are described with the same length; RECORD CONTAINS does not make it so (HRCDRHCDIR5H).
         ("RECMODE", Some("OSVS" | "VSC21" | "VSC22")) => rule("run.files.record-contains", "\"by-records\""),
         ("RECMODE", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC23" | "VSC24")) => rule("run.files.record-contains", "\"all-records\""),
-        ("RECMODE", Some("V")) => Refused("as no rule here makes the records of all files variable"),
+        ("RECMODE", Some("V")) => rule("run.files.record-contains", "\"variable\""),
         // RECORD CONTAINS with a range makes a file variable, even if all its records have the same length.
-        ("RECMODE", Some("RMCOBOL")) => Refused("as no rule here makes a file variable by RECORD CONTAINS with a range alone"),
+        ("RECMODE", Some("RMCOBOL")) => rule("run.files.record-contains", "\"by-records-or-range\""),
         // GUID-45C29E5B: BINARY is "as s9(4) COMP", the behaviour of ACUCOBOL-GT and RM/COBOL.
         ("COMP1", Some("FLOAT")) => rule("storage.comp-1", "\"float\""),
         ("COMP1", Some("BINARY")) => rule("storage.comp-1", "\"s9(4)-comp\""),
@@ -2182,7 +2182,7 @@ mod tests {
         assert_eq!(set("DEFAULTBYTE\"32\"").rules.run.first_value, Some(crate::FirstValue::Byte(32)));
         // What follows still counts.
         assert!(refused("CONSTANT A 5 NOTRUNC").len() == 1 && set("CONSTANT A (5) NOTRUNC").rules.run.cuts_binaries == Some(false));
-        for (wrong, why) in [("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("RECMODE\"V\"", "variable"), ("DEFAULTBYTE\"255\"", "from 0 to 254")] {
+        for (wrong, why) in [("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("DEFAULTBYTE\"255\"", "from 0 to 254")] {
             assert!(refused(wrong)[0].contains(why), "{wrong}: {:?}", refused(wrong));
         }
     }
