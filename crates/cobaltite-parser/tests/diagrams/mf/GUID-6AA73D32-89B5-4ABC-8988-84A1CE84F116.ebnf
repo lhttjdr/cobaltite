@@ -6,5 +6,6 @@ template: JSON GENERATE ID1 FROM ID2 CONVERTING {}
 also: working-storage | 01 ID6 PIC X. 88 CN1 VALUE "Y".
 icons: ENT MF | the line of icons of GUID-EA039140-85C3-4F53-83E8-7493B3BF1AFE
 note: phrase-1 is the operand of CONVERTING, which the general rules of GUID-EA039140 name (with ALSO for more), though the general format (GUID-AB420206) does not draw CONVERTING. identifier-6 is PIC X and condition-name-1 is a level 88 under it (syntax rules).
+before: flagged | Cumulative Changes 12.0, p. 41: the CONVERTING phrase of JSON GENERATE came with Visual COBOL 8.0; the page of 3.0 to 7.0 does not have the image (www.amc.rocketsoftware.co.jp/manuals/VC30 to VC70/Eclipse, 2026-12-18)
 ---
 identifier-6 [ TO ] [ JSON ] { BOOLEAN | BOOL } [ USING ] { condition-name-1 | literal-2 }

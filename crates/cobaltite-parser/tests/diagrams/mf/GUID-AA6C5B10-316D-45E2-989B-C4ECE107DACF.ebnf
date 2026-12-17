@@ -1,6 +1,6 @@
 id: GUID-AA6C5B10-316D-45E2-989B-C4ECE107DACF
 page: GUID-9D95497D-7AC0-4A32-9FFE-40B8D4A5497A CONTINUE 文 (JVM COBOL)
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

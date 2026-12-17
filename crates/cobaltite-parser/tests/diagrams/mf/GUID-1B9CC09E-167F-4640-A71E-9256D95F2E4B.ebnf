@@ -1,6 +1,6 @@
 id: GUID-1B9CC09E-167F-4640-A71E-9256D95F2E4B
 page: GUID-323EADF9-1D67-4125-8849-233B2DFC2367 INSPECT 文 (JVM COBOL), TALLYING
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

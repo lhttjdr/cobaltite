@@ -1,6 +1,6 @@
 id: GUID-3C4C384E-7623-42A9-B6ED-00C186A12570
 page: GUID-DA75663F-6357-4064-8112-C87E7457DE51 デリゲートおよびイベント, delegate-header
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: {}

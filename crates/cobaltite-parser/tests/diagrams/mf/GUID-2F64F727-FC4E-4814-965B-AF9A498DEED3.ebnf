@@ -1,6 +1,6 @@
 id: GUID-2F64F727-FC4E-4814-965B-AF9A498DEED3
 page: GUID-C5989ABA-9A4B-4B3B-A795-7D06C52A5BDA ValueType, valuetype-header
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: {}

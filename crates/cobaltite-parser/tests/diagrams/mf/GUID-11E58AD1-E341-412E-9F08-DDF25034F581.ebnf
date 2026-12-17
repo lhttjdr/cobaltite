@@ -1,6 +1,6 @@
 id: GUID-11E58AD1-E341-412E-9F08-DDF25034F581
 page: GUID-13A76989-23B6-4920-BDC4-FE949BF1BA17 演算子, operator-specification
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

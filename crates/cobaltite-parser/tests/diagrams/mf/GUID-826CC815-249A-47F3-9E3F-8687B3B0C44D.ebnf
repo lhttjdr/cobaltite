@@ -1,6 +1,6 @@
 id: GUID-826CC815-249A-47F3-9E3F-8687B3B0C44D
 page: GUID-323EADF9-1D67-4125-8849-233B2DFC2367 INSPECT 文 (JVM COBOL), CONVERTING
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

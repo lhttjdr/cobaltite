@@ -1,6 +1,6 @@
 id: GUID-D757EF4D-28E0-462E-B50C-298B37CB82BD
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, binary-expression
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}

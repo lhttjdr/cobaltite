@@ -1,8 +1,9 @@
 id: GUID-BC58F069-A6EB-4CE5-9CCE-78228FE26CD8
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, await-expression-invoke
-versions: 8.0-11.0
+versions: 5.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 note: the box is marked NET: .NET COBOL only; an await expression of type void is written with INVOKE (the text).
+before: flagged | Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 45: async and await (.NET COBOL only) came with 5.0; the page of 3.0 and 4.0 does not have the image, that of 5.0 to 7.0 the same bytes (www.amc.rocketsoftware.co.jp/manuals/VC30 to VC70/Eclipse, 2026-12-18)
 ---
 INVOKE AWAIT my-expression

@@ -1,6 +1,6 @@
 id: GUID-7F66976D-2CEB-4584-9165-640D1EFE2DA7
 page: GUID-50C2AD29-83A0-44B2-8D48-86BCB6023D77 アセンブリ属性段落, assembly-attributes-paragraph
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

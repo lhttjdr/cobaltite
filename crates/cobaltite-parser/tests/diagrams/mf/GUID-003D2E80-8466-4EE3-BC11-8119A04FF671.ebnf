@@ -5,5 +5,6 @@ place: procedure
 template: JSON PARSE ID1 INTO ID2 CONVERTING ID5 JSON BOOLEAN {}
 icons: ENT MF | the line of icons of GUID-B0078DBA-1185-4A09-8A60-E9C9868569B0
 note: using-phrase-1 ends phrase-1 (GUID-2EF825BF-1C22-4F8F-82ED-3A641F17379F), which follows CONVERTING; the general format of the page has neither (see that spec). USING is underlined but drawn in brackets.
+before: flagged | Cumulative Changes 12.0, p. 41: the CONVERTING phrase of JSON PARSE came with Visual COBOL 8.0; the page of 3.0 to 7.0 does not have the image (www.amc.rocketsoftware.co.jp/manuals/VC30 to VC70/Eclipse, 2026-12-18)
 ---
 [ USING ] { condition-name-1 | condition-name-2 [ AND ] condition-name-3 | literal-2 [ AND ] literal-3 }

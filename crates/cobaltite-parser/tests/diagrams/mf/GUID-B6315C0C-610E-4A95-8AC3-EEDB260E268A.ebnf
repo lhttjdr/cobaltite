@@ -1,6 +1,6 @@
 id: GUID-B6315C0C-610E-4A95-8AC3-EEDB260E268A
 page: GUID-C0C67E1E-91A9-4997-B691-2A943203E0D4 型メンバー, static-or-instance-member
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.
