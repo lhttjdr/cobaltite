@@ -419,6 +419,8 @@ The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
 `DISPLAY` between them starts from what the first one left, that `FILLER` in a group skips its positions, that an
 `AT` below the screen scrolls one line, and that a `DISPLAY` of a binary item shows its bytes as they are stored.
+The Language Reference of Server Express 4.0 SP2 (lrpdf2 on amc.rocketsoftware.co.jp/manuals/SE40SP2/) answered
+with error 525 on 2026-12-17. Try it again, to check the CURSOR and CRT STATUS disagreement against its book of Adis.
 
 Old manuals of Micro Focus from the Wayback Machine are fetched by
 [tools/mf-manuals](../tools/mf-manuals/README.md) into `reference/micro-focus`: `sh tools/mf-manuals/jobs.sh`

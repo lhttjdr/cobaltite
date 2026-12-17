@@ -467,6 +467,8 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`S
 - `ACCEPT` 因从最后一个字段继续前进而结束（如 `AUTO`）之后的 `CRT STATUS`：Language Reference 给出字符 1（"PIC 9 DISPLAY"），"Adis" 一书给出数字 1（BKCICIADISS031、032）。
 - 码值小于 32 的字符的 `DISPLAY`（用于清除的那些除外）："Adis" 一书显示该码值的字符，例如 7 显示为菱形，"or in some environments a space"（BKCICIADISS011）。
 
+这两处分歧都出现在同一版本之内，而不是版本之间。Object COBOL 4.1 自己的 Language Reference（lrpdf2）和 Adis 一书（uiadis）之间就有这两处分歧，Visual COBOL 8.0 和 11.0（HRLHLHPDF205 与 BKCICIADISS018、032）也是如此。Visual COBOL 和 Enterprise Developer 3.0 至 11.0、Net Express 3.0 至 4.0、Server Express 2.0 和 2.2 SP1 的 Language Reference 写法相同，Server Express 4.0 SP2 的 Adis 一书也一样。microfocus.com 上 Visual COBOL 2.3 至 5.0 的英文页面与这些一致。2026-12-17 用 "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" 和 "Micro Focus "CURSOR IS" ACCEPT position "does not correspond" input field "next such field" Adis "first field"" 做了搜索，没有找到能确定任何一处的页面。amc.rocketsoftware.co.jp 上 Server Express 4.0 SP2 的 Language Reference 返回错误 525。
+
 "Adis" 一书（Visual COBOL 11.0，BKCICIADISS001 至 067）还说明：`CURSOR` 的位置落在数字编辑字段中不能键入的字符上时，移到其后可以键入的下一个字符，否则移到第一个字段（BKCICIADISS018）。书中以固定格式键入数字的示例是运行库的测试。
 
 以下内容尚未实现：`ACCEPT` 中的 `SIZE`；`TIME-OUT`；`CONTROL` 的数据项中的 `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB` 和 `ECHO`；`SCREEN SECTION` 中的 `OCCURS` 和 `GLOBAL`；带 `USING` 或 `FROM` 的 `SECURE`；带符号的数字，除非是 `SEPARATE`；语句中屏幕项之后的选项；嵌套程序外层程序的屏幕。

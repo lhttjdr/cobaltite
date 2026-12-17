@@ -467,6 +467,8 @@ Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によ�
 - 最後のフィールドから先に進んで終わった `ACCEPT`（`AUTO` など）の後の `CRT STATUS`：Language Reference は文字の 1（"PIC 9 DISPLAY"）、"Adis" の本は数値の 1 としています（BKCICIADISS031、032）。
 - 32 未満の文字の `DISPLAY`（何かを消去するものを除く）："Adis" の本では、そのコードの文字を表示します。たとえば 7 はひし形で、"or in some environments a space" です（BKCICIADISS011）。
 
+この 2 つの食い違いは、バージョンの間ではなく、同じバージョンの中にあります。Object COBOL 4.1 では、同じバージョンの Language Reference（lrpdf2）と "Adis" の本（uiadis）の間で食い違っており、Visual COBOL 8.0 と 11.0（HRLHLHPDF205 と BKCICIADISS018、032）も同じです。Visual COBOL と Enterprise Developer 3.0 から 11.0、Net Express 3.0 から 4.0、Server Express 2.0 と 2.2 SP1 の Language Reference は同じことを書いており、Server Express 4.0 SP2 の "Adis" の本も同じです。microfocus.com の Visual COBOL 2.3 から 5.0 の英語ページもこれらと一致します。2026-12-17 に "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" と "Micro Focus "CURSOR IS" ACCEPT position "does not correspond" input field "next such field" Adis "first field"" で検索しましたが、どちらかを決めるページは見つかりませんでした。amc.rocketsoftware.co.jp にある Server Express 4.0 SP2 の Language Reference はエラー 525 を返しました。
+
 "Adis" の本（Visual COBOL 11.0、BKCICIADISS001 から 067）はさらに次のことを述べています：数字編集フィールドの打ち込めない文字の上にある `CURSOR` の位置は、その後の打ち込める次の文字へ、なければ最初のフィールドへ進みます（BKCICIADISS018）。固定形式で数値を打ち込む例は、ランタイムのテストになっています。
 
 次のものはまだ実装していません：`ACCEPT` の中の `SIZE`；`TIME-OUT`；`CONTROL` の項目の中の `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB`、`ECHO`；`SCREEN SECTION` の中の `OCCURS` と `GLOBAL`；`USING` または `FROM` を伴う `SECURE`；`SEPARATE` でない符号付きの数値；文の中で画面項目の後に置かれたオプション；入れ子プログラムを囲むプログラムの画面。
