@@ -20,9 +20,10 @@ use std::collections::VecDeque;
 use std::ops::Range;
 
 use cobaltite_ir::{Area, Argument, BlockId, Invoke, Invoked, Place, Returning};
+use cobaltite_runtime::objects::{element_in, members_for_set};
 use cobaltite_runtime::{Decimal, Kind};
 
-use super::{raised, wrong, Intrinsic, Library, Sorted, Template};
+use super::{raised, wrong, Call, Intrinsic, Library, Sorted, Template};
 use crate::{Machine, Result1};
 
 /// [MF] The sorts which wait for methods written in COBOL, and storage to use again.
@@ -104,21 +105,21 @@ impl<'a> Machine<'a> {
             // (clsrtd01).
             let [e] = arguments else { return wrong("the method \"add\" has one parameter".into()) };
             nothing_back("add")?;
-            let o = self.element_in("add", which, e, values)?;
+            let o = element_in(&mut Call { m: self, invoke }, "add", which, e, values)?;
             self.sort_into(object, invoke, elements, vec![o])
         } else if is("addAll") {
             // "Add all the elements of aCollection to this collection, and then resort"
             // (clsrtd02): as the elements are in order, each is put where it goes.
             let [c] = arguments else { return wrong("the method \"addAll\" has one parameter".into()) };
             nothing_back("addAll")?;
-            let (members, _) = self.members_for_set("addAll", which, c, values)?;
+            let (members, _) = members_for_set(&*self, "addAll", which, c, values)?;
             self.sort_into(object, invoke, elements, members)
         } else if is("addNoSort") {
             // "Add an element to a sorted collection without inserting it into the correct sort
             // order" (clsrtd03).
             let [e] = arguments else { return wrong("the method \"addNoSort\" has one parameter".into()) };
             nothing_back("addNoSort")?;
-            let o = self.element_in("addNoSort", which, e, values)?;
+            let o = element_in(&mut Call { m: self, invoke }, "addNoSort", which, e, values)?;
             elements.push(o);
             sorted.is_unsorted = true;
             store(self, elements, sorted);

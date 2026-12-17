@@ -330,13 +330,19 @@ pub trait Objects {
     fn library(&self, object: usize) -> Option<&Library>;
     /// "finalize" destroyed it.
     fn is_gone(&self, object: usize) -> bool;
+    /// The name of the class of an object written in COBOL if it or a class it inherits from
+    /// has a method of this name of its own.
+    fn own_method(&self, object: usize, name: &str) -> Result<Option<String>, Self::Error>;
+    /// The text of an error, for a comparison which ends a method of the class library.
+    fn error_text(error: Self::Error) -> String;
 }
 
 /// What a method of the class library does besides reading: it gives back what is after
 /// RETURNING, makes objects and changes them, and writes.
 pub trait Host: Objects {
-    /// The name of the data item after RETURNING and its size, if INVOKE has RETURNING.
-    fn returning(&self) -> Option<(String, usize)>;
+    /// The name of the data item after RETURNING, its size, and whether it is an object
+    /// reference, if INVOKE has RETURNING.
+    fn returning(&self) -> Option<(String, usize, bool)>;
     fn give_boolean(&mut self, method: &str, value: bool, picture: &str) -> Result<(), Self::Error>;
     fn give_integer(&mut self, method: &str, value: i32) -> Result<(), Self::Error>;
     /// Characters at the start of the data item after RETURNING.
@@ -345,7 +351,11 @@ pub trait Host: Objects {
     fn set_library(&mut self, object: usize, library: Library);
     /// "finalize" of Base destroys it.
     fn finalize(&mut self, object: usize);
-    fn new_library(&mut self, library: Library) -> usize;
+    /// An object which is not written in COBOL, which is a class or an instance.
+    fn new_library(&mut self, library: Library, is_class: bool) -> usize;
+    /// An element which a method made to look for in a collection, and which is the last object
+    /// made, is no longer needed.
+    fn forget(&mut self, object: usize);
     /// What "display" writes: on the console, where DISPLAY writes, without ending the line.
     fn write_out(&mut self, characters: &[u8]) -> Result<(), Self::Error>;
 }
@@ -415,7 +425,7 @@ pub fn to_texts<H: Host>(h: &mut H, text: Text, arguments: &[H::Arg], name: &str
     } else {
         return wrong(format!("not supported: the method {name:?} of the class {} of the class library", text.name()));
     };
-    let made = h.new_library(Library::Characters(characters, text));
+    let made = h.new_library(Library::Characters(characters, text), false);
     h.give_object(name, Some(made))
 }
 
@@ -446,7 +456,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
     } };
     let nothing_back = |m: &str| -> Result<(), H::Error> { match &returning {
-        Some((to, _)) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        Some((to, _, _)) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
         None => Ok(()),
     } };
     let one = |m: &str| -> Result<&H::Arg, H::Error> { match arguments {
@@ -544,7 +554,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // outside the bounds of the array" (clarry01): a character.
         let index = one("at")?;
         let i = at(h, "at", index)?;
-        if let Some((to, size)) = &returning {
+        if let Some((to, size, _)) = &returning {
             if *size != 1 {
                 return wrong(format!("not supported: \"at\" of {which} into {to}, which has {size} bytes, as the class library reference does not tell what it puts after the character"));
             }
@@ -633,19 +643,19 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // clbyar09).
         no_arguments(name)?;
         let parts = if is("asArrayOfSubStrings") { sub_strings(&characters) } else { lines(&characters, &which)? };
-        let elements: Vec<usize> = parts.into_iter().map(|p| h.new_library(Library::Characters(p, text))).collect();
+        let elements: Vec<usize> = parts.into_iter().map(|p| h.new_library(Library::Characters(p, text), false)).collect();
         let library = match is("asArrayOfSubStrings") {
             true => Library::Array { elements: elements.into_iter().map(Some).collect(), values: None },
             false => Library::Ordered { capacity: elements.len(), elements, values: None, sorted: None },
         };
-        let collection = h.new_library(library);
+        let collection = h.new_library(library, false);
         h.give_object(name, Some(collection))?;
     } else if is("growTo") {
         // "Causes this instance to become larger or smaller according to the requiredSize
         // parameter" (clchar0u, clbyar0t): what a larger one holds after its characters, the
         // page does not tell, nor what it gives back.
         let size = one(name)?;
-        if let Some((to, _)) = &returning {
+        if let Some((to, _, _)) = &returning {
             return wrong(format!("not supported: \"growTo\" with {to} after RETURNING, as the class library reference does not tell what it gives back"));
         }
         let size = h.size_in(name, size)?;
@@ -667,7 +677,7 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
     }
     if let Some(characters) = made {
-        let new = h.new_library(Library::Characters(characters, text));
+        let new = h.new_library(Library::Characters(characters, text), false);
         h.give_object(name, Some(new))?;
     }
     Ok(())
@@ -682,4 +692,971 @@ pub fn same_characters(method: &str, x: &[u8], y: &[u8]) -> Result<bool, String>
         return Ok(x == y);
     }
     wrong(format!("not supported: {method:?} of CharacterArrays of {} and {} characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal", x.len(), y.len()))
+}
+
+/// [MF] A Dictionary: "Send the message "ofValues" to create a dictionary which stores
+/// key/data pairs" (cldict00), with a template which "is either the Association class, or a
+/// clone of the Association class"; "If both the key and data entries in the dictionary are
+/// to be objects you can use the Association class itself as a template" (7.3), and a clone
+/// tells the templates of the parts which are intrinsic data. "ofAssociations", which
+/// stores instances of Association, is not executed. An IdentityDictionary "compares object
+/// references instead of values" (clidic00).
+pub fn to_dictionaries<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let which = if identity { "IdentityDictionary" } else { "Dictionary" };
+    if !name.eq_ignore_ascii_case("ofValues") {
+        return wrong(format!("not supported: the method {name:?} of the class {which} of the class library"));
+    }
+    // "Returns a new instance of Dictionary capable of holding a number of associations
+    // indicated by lnkSize", which "grows automatically if more elements than this are
+    // added" (cldict0u, 7.3).
+    let [template, size] = arguments else { return wrong("the method \"ofValues\" has two parameters".into()) };
+    let association = match h.is_object(template) {
+        true => h.object_in(template)?.and_then(|o| h.library(o).cloned()),
+        false => None,
+    };
+    let (keys, data) = match association {
+        Some(Library::Class(ASSOCIATION)) => (None, None),
+        Some(Library::Association { key, data }) => (key, data),
+        _ => return wrong(format!("not supported: \"ofValues\" of {which} with {} as the template: only the class Association and its clones are executed", h.name_of(template))),
+    };
+    if identity && keys.is_some() {
+        return wrong(format!("not supported: an IdentityDictionary with keys which are intrinsic data, which have no object references to compare, as the class library reference does not tell how it compares them"));
+    }
+    h.size_in("ofValues", size)?;
+    let made = h.new_library(Library::Dictionary { entries: Vec::new(), identity, keys, data }, false);
+    h.give_object("ofValues", Some(made))?;
+    Ok(())
+}
+/// [MF] The object which an argument of a method of a Dictionary refers to, which has to be
+/// an object reference.
+pub fn object_of<O: Objects + ?Sized>(h: &O, method: &str, argument: &O::Arg) -> Result<Option<usize>, O::Error> {
+    if !h.is_object(argument) {
+        return wrong(format!("the method {method:?} of a collection of objects takes an object reference, but {} is not one", h.name_of(argument)));
+    }
+    h.object_in(argument)
+}
+
+/// [MF] Whether two objects are equal for a collection, which "sends one object the "equal"
+/// message, passing it the other as a parameter" (7.1): with "equal" of Base, which
+/// "simply compares the object references" (17.2.1), of the NilObject (clnill06) and of
+/// CharacterArray (clchar0l). An "equal" or "hash" which a class has of its own is not
+/// executed from a collection.
+pub fn are_equal<O: Objects + ?Sized>(h: &O, method: &str, a: Option<usize>, b: Option<usize>) -> Result<bool, O::Error> {
+    // Intrinsic data of one template, of the same length and type: their bytes, which for
+    // binary data of one length are equal exactly when the numbers are.
+    let value = |o: Option<usize>| match o.map(|o| h.library(o)) {
+        Some(Some(Library::Value(t, bytes))) => Some((*t, bytes)),
+        _ => None,
+    };
+    match (value(a), value(b)) {
+        (Some((s, x)), Some((t, y))) if s == t => return Ok(x == y),
+        (None, None) => {}
+        _ => return wrong(format!("not supported: {method:?} of a collection, which compares intrinsic data with an object or with data of another template")),
+    }
+    let characters = |o: Option<usize>| match o.map(|o| h.library(o)) {
+        Some(Some(Library::Characters(c, t))) => Some((c, *t)),
+        _ => None,
+    };
+    match (characters(a), characters(b)) {
+        (Some((x, s)), Some((y, t))) if s == t => return Ok(same_characters(method, x, y)?),
+        (Some((_, t)), _) | (_, Some((_, t))) => {
+            return wrong(format!(
+                "not supported: {method:?} of a collection, which compares {} with an object of another class, as the class library reference does not tell what \"equal\" of {} does then",
+                t.a(),
+                t.name()
+            ));
+        }
+        (None, None) => {}
+    }
+    // "equal" of a collection compares its elements (clseqn0d), and is not executed from
+    // another collection.
+    let is_collection = |o: Option<usize>| matches!(o.map(|o| h.library(o)), Some(Some(Library::Dictionary { .. } | Library::Bag { .. } | Library::Array { .. } | Library::Ordered { .. } | Library::Set { .. })));
+    if is_collection(a) || is_collection(b) {
+        return wrong(format!("not supported: {method:?} of a collection with an element which is a collection, whose \"equal\" is not executed from another collection"));
+    }
+    for o in [a, b].into_iter().flatten() {
+        for own in ["equal", "hash"] {
+            if let Some(class) = h.own_method(o, own)? {
+                return wrong(format!("not supported: {method:?} of a collection with an object of {class}, which has a method {own:?} of its own: methods written in COBOL are not executed from the class library"));
+            }
+        }
+    }
+    Ok(a == b)
+}
+
+
+/// [MF] A message to a Dictionary of objects (cldict00). What depends on the order of its
+/// entries, which the reference does not tell, is not executed. An IdentityDictionary
+/// "would only find it if the dictionary contained the same object reference as myKey"
+/// (clidic00).
+pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let returning = h.returning();
+    let Some(Library::Dictionary { entries, identity, keys, data }) = h.library(object).cloned() else { unreachable!("it is a Dictionary") };
+    let which = if identity { "IdentityDictionary" } else { "Dictionary" };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let one = |m: &str| -> Result<&H::Arg, H::Error> { match arguments {
+        [a] => Ok(a),
+        _ => wrong(format!("the method {m:?} has one parameter")),
+    } };
+    let find = |this: &H, m: &str, key: Option<usize>| -> Result<Option<usize>, H::Error> {
+        let keys: Vec<usize> = entries.iter().map(|(k, _)| *k).collect();
+        Ok(first_of(&keys, key, &equality(this, m, identity))?)
+    };
+    // "Raise an exception if the dictionary does not contain aKey" (cldict05): without a
+    // handler, "The default behavior is to display the exception number with an exception
+    // message, then end the program" (20.2.6).
+    let missing = |this: &H, m: &str, key: &H::Arg| raised(format!("the {which} has no key {} for {m:?}", this.name_of(key)));
+    let mut entries = entries.clone();
+    if is("atPut") {
+        // "Store lnkData at aKey. If this dictionary does not contain aKey then it creates a
+        // new entry" (cldict07).
+        let [key, value] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
+        if let Some((to, _, _)) = &returning {
+            return wrong(format!("the method \"atPut\" gives nothing back, but INVOKE has {} after RETURNING", to));
+        }
+        let Some(k) = part_in(h, "atPut", key, keys)? else { return wrong(format!("not supported: \"atPut\" with {}, which is null, as the key", h.name_of(key))) };
+        let found = find(h, "atPut", Some(k))?;
+        if found.is_some() {
+            h.forget(k);
+        }
+        let d = part_in(h, "atPut", value, data)?;
+        match found {
+            Some(i) => entries[i].1 = d,
+            None => entries.push((k, d)),
+        }
+    } else if is("at") || is("atOrNil") {
+        // "Returns the data at aKey" (cldict05); "If this dictionary does not contain aKey
+        // then NULL is returned" (cldict06).
+        let key = one(name)?;
+        let k = part_in(h, name, key, keys)?;
+        let found = find(h, name, k)?;
+        k.map(|k| h.forget(k));
+        let value = match found {
+            Some(i) => entries[i].1,
+            None if is("at") => return missing(h, "at", key),
+            None => None,
+        };
+        give_element(h, name, value, data)?;
+    } else if is("includesKey") {
+        // "Return true if this dictionary includes aKey otherwise return false" (cldict0j).
+        let key = one(name)?;
+        let k = part_in(h, name, key, keys)?;
+        let found = find(h, name, k)?.is_some();
+        k.map(|k| h.forget(k));
+        h.give_boolean("includesKey", found, "PIC 99 COMP-5")?;
+    } else if is("removeKey") {
+        // "Remove aKey from this dictionary. Raise an exception if this dictionary does not
+        // include aKey" (cldict0z).
+        let key = one(name)?;
+        let k = part_in(h, name, key, keys)?;
+        let found = find(h, name, k)?;
+        k.map(|k| h.forget(k));
+        match found {
+            Some(i) => {
+                entries.remove(i);
+            }
+            None => return missing(h, "removeKey", key),
+        }
+    } else if is("includes") || is("occurrencesOf") {
+        // "Returns true (1) if this Dictionary contains anElement" (cldict0i); "Return the
+        // number of times lnkData occurs within this dictionary" (cldict0q): of the data.
+        // Whether an IdentityDictionary compares its data by object reference too, the
+        // reference does not tell: it tells so only of its keys (clidic00).
+        if identity {
+            return wrong(format!("not supported: {name:?} of an IdentityDictionary, as the class library reference does not tell whether it compares the data by value or by object reference"));
+        }
+        let value = one(name)?;
+        let d = part_in(h, name, value, data)?;
+        let mut count = 0;
+        for (_, e) in &entries {
+            if are_equal(h, name, *e, d)? {
+                count += 1;
+            }
+        }
+        d.map(|d| h.forget(d));
+        if is("includes") {
+            h.give_boolean("includes", count > 0, "PIC 99 COMP-5")?;
+        } else {
+            h.give_integer("occurrencesOf", count)?;
+        }
+    } else if is("size") {
+        // "Return the number of elements stored" (clbagg0d of Bag, which Dictionary
+        // inherits through ValueSet).
+        if !arguments.is_empty() {
+            return wrong("the method \"size\" has no parameters, but INVOKE has USING".into());
+        }
+        let size = i32::try_from(entries.len()).map_err(|_| format!("the {which} is too large for \"size\""))?;
+        h.give_integer("size", size)?;
+    } else if is("isEmpty") {
+        // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
+        if !arguments.is_empty() {
+            return wrong("the method \"isEmpty\" has no parameters, but INVOKE has USING".into());
+        }
+        h.give_boolean("isEmpty", entries.is_empty(), "PIC 99 COMP-5")?;
+    } else if is("finalize") {
+        // "Destroys the collection but not the objects stored within the collection"
+        // (clcoll0n), giving back NULL as "finalize" of Base.
+        if !arguments.is_empty() {
+            return wrong("the method \"finalize\" has no parameters, but INVOKE has USING".into());
+        }
+        h.finalize(object);
+        h.give_object("finalize", None)?;
+    } else {
+        return wrong(format!("not supported: the method {name:?} of a{} {which} of the class library", if identity { "n" } else { "" }));
+    }
+    if !h.is_gone(object) {
+        h.set_library(object, Library::Dictionary { entries, identity, keys, data });
+    }
+    Ok(())
+}
+
+/// [MF] What a collection is made for: "ofReferences", for objects, or "ofValues", "to store
+/// values rather than objects. The type and length of data to be stored is specified by
+/// lnkTemplate", "a subclass of Intrinsic for the data type, and cloned to the length of
+/// data which you want to store" (clbagg0b, clseqn0t, clvalu0d); and its size.
+pub fn made_for<O: Objects + ?Sized>(h: &O, which: &str, arguments: &[O::Arg], name: &str) -> Result<(Option<Template>, usize), O::Error> {
+    if name.eq_ignore_ascii_case("ofReferences") {
+        let [size] = arguments else { return wrong("the method \"ofReferences\" has one parameter".into()) };
+        Ok((None, h.size_in("ofReferences", size)?))
+    } else if name.eq_ignore_ascii_case("ofValues") {
+        let [template, size] = arguments else { return wrong("the method \"ofValues\" has two parameters".into()) };
+        let t = template_of(h, "ofValues", which, template)?;
+        Ok((Some(t), h.size_in("ofValues", size)?))
+    } else {
+        wrong(format!("not supported: the method {name:?} of the class {which} of the class library"))
+    }
+}
+
+/// [MF] Bag: "Use the "ofReferences" method to create an instance for storing objects"
+/// (clbagg00, clbagg0a), or "ofValues" (clbagg0b).
+pub fn to_bags<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let (values, _) = made_for(h, "Bag", arguments, name)?;
+    let made = h.new_library(Library::Bag { elements: Vec::new(), values }, false);
+    h.give_object(name, Some(made))?;
+    Ok(())
+}
+/// [MF] A message to a Bag of objects, "a collection which stores non-ordered elements"
+/// (clbagg00), which compares them by "equal" as a collection does (7.1). What depends on
+/// the order of its elements is not executed.
+pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let returning = h.returning();
+    let Some(Library::Bag { mut elements, values }) = h.library(object).cloned() else { unreachable!("it is a Bag") };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    } };
+    let count = |this: &H, m: &str, e: usize, all: &[usize]| -> Result<i32, H::Error> {
+        let mut n = 0;
+        for &o in all {
+            if are_equal(this, m, Some(o), Some(e))? {
+                n += 1;
+            }
+        }
+        Ok(n)
+    };
+    if is("add") || is("addwithOccurrences") {
+        // "Add anElement to this bag" (clbagg01); "Add anElement lnkOccurs times to this
+        // bag" (clbagg02).
+        let (e, times) = match arguments {
+            [e] if is("add") => (e, 1),
+            [e, times] if is("addwithOccurrences") => (e, h.size_in("addwithOccurrences", times)?),
+            _ => return wrong(format!("the method {name:?} has {} parameters", if is("add") { "one" } else { "two" })),
+        };
+        if let Some((to, _, _)) = &returning {
+            return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {} after RETURNING", to));
+        }
+        let o = element_in(h, name, "a Bag", e, values)?;
+        // Each one is compared with those there, as the bag does to count them.
+        count(h, name, o, &elements)?;
+        elements.extend(std::iter::repeat(o).take(times));
+    } else if is("includes") || is("occurrencesOf") {
+        // "Return true if this bag contains anElement" (clbagg07); "Return the number of
+        // occurrences of anElement" (clbagg09).
+        let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        let o = element_in(h, name, "a Bag", e, values)?;
+        let n = count(h, name, o, &elements)?;
+        h.forget(o);
+        if is("includes") {
+            h.give_boolean("includes", n > 0, "PIC 99 COMP-5")?;
+        } else {
+            h.give_integer("occurrencesOf", n)?;
+        }
+    } else if is("remove") {
+        // "Remove a single occurrence of anElement from this bag" (clbagg0c). What it does
+        // without one, the page does not tell.
+        let [e] = arguments else { return wrong("the method \"remove\" has one parameter".into()) };
+        let o = element_in(h, name, "a Bag", e, values)?;
+        let mut found = None;
+        for (i, &k) in elements.iter().enumerate() {
+            if are_equal(h, "remove", Some(k), Some(o))? {
+                found = Some(i);
+                break;
+            }
+        }
+        h.forget(o);
+        match found {
+            Some(i) => {
+                elements.remove(i);
+            }
+            None => return wrong(format!("not supported: \"remove\" of a Bag which does not have {}, as the class library reference does not tell what it does then", h.name_of(e))),
+        }
+    } else if is("size") {
+        // "Return the number of elements stored within this bag" (clbagg0d).
+        no_arguments("size")?;
+        let size = i32::try_from(elements.len()).map_err(|_| String::from("the Bag is too large for \"size\""))?;
+        h.give_integer("size", size)?;
+    } else if is("isEmpty") {
+        // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
+        no_arguments("isEmpty")?;
+        h.give_boolean("isEmpty", elements.is_empty(), "PIC 99 COMP-5")?;
+    } else if is("isIndexed") {
+        // "Return true is this object is an indexed instance" (clbagg08), in PIC 9 COMP-5:
+        // "non-ordered elements" (clbagg00).
+        no_arguments("isIndexed")?;
+        h.give_boolean("isIndexed", false, "PIC 9 COMP-5")?;
+    } else if is("finalize") {
+        // "Delete this bag" (clbagg06), "but not the objects stored within the collection"
+        // (clcoll0n).
+        no_arguments("finalize")?;
+        h.finalize(object);
+        h.give_object("finalize", None)?;
+    } else {
+        return wrong(format!("not supported: the method {name:?} of a Bag of the class library"));
+    }
+    if !h.is_gone(object) {
+        h.set_library(object, Library::Bag { elements, values });
+    }
+    Ok(())
+}
+
+
+/// [MF] Array, OrderedCollection and SortedCollection: "Returns a new instance of SequencedCollection capable
+/// of holding lnkSize objects" (clseqn0s), or "lnkSize intrinsics of type defined by the
+/// class lnkTemplate" (clseqn0t).
+pub fn to_sequences<H: Host>(h: &mut H, class: &'static str, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let which = match class {
+        ARRAY => "Array",
+        ORDERED => "OrderedCollection",
+        _ => "SortedCollection",
+    };
+    let (values, size) = made_for(h, which, arguments, name)?;
+    // "An instance of Array with space for ten elements", which "you can't exceed ... unless
+    // you send it the "grow" message"; the others "grow in size if you add more elements
+    // than initially specified" (7.1).
+    let library = match class {
+        ARRAY => Library::Array { elements: vec![None; size], values },
+        ORDERED => Library::Ordered { elements: Vec::new(), capacity: size, values, sorted: None },
+        // "A SortedCollection expands to accommodate new elements if you add more than the
+        // initially specified size" (clsrtd00).
+        _ => Library::Ordered { elements: Vec::new(), capacity: size, values, sorted: Some(Sorted::default()) },
+    };
+    let made = h.new_library(library, false);
+    h.give_object("ofReferences", Some(made))?;
+    Ok(())
+}
+
+
+/// [MF] The element which an argument has for a collection of objects: not null, as what a
+/// collection does with null, the class library reference does not tell.
+pub fn element_of<O: Objects + ?Sized>(h: &O, method: &str, which: &str, argument: &O::Arg) -> Result<usize, O::Error> {
+    match object_of(h, method, argument)? {
+        Some(o) => Ok(o),
+        None => wrong(format!("not supported: {method:?} of {which} with {}, which is null", h.name_of(argument))),
+    }
+}
+
+/// [MF] Where the first element equal to this one is, by "equal" (7.1).
+pub fn position_of<O: Objects + ?Sized>(h: &O, method: &str, all: &[usize], element: usize) -> Result<Option<usize>, O::Error> {
+    for (i, &k) in all.iter().enumerate() {
+        if are_equal(h, method, Some(k), Some(element))? {
+            return Ok(Some(i));
+        }
+    }
+    Ok(None)
+}
+
+/// [MF] How many elements are equal to this one.
+pub fn count_of<O: Objects + ?Sized>(h: &O, method: &str, all: &[usize], element: usize) -> Result<i32, O::Error> {
+    let mut n = 0;
+    for &k in all {
+        if are_equal(h, method, Some(k), Some(element))? {
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+/// [MF] A message to an Array of objects, "an indexed collection of objects" whose "indices
+/// ... range in value between 1 and the size of the array" (clarry00). An element which
+/// "atPut" did not store holds what the reference does not tell, so it is not used.
+pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let returning = h.returning();
+    let Some(Library::Array { mut elements, values }) = h.library(object).cloned() else { unreachable!("it is an Array") };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    } };
+    let at = |this: &H, m: &str, a: &H::Arg, elements: &[Option<usize>]| -> Result<usize, H::Error> {
+        let i = this.index_in(m, a)?;
+        match usize::try_from(i) {
+            Ok(i) if (1..=elements.len()).contains(&i) => Ok(i - 1),
+            _ => raised(format!("{} is {i}, which is outside the bounds of the Array, 1 to {}, for {m:?}", h.name_of(a), elements.len())),
+        }
+    };
+    let stored = |m: &str, elements: &[Option<usize>]| -> Result<Vec<usize>, H::Error> {
+        Ok(elements.iter().copied().collect::<Option<Vec<_>>>().ok_or_else(|| {
+            format!("not supported: {m:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds")
+        })?)
+    };
+    let unstored = |m: &str| wrong::<(), H::Error>(format!("not supported: {m:?} of an element of an Array which \"atPut\" did not store, as the class library reference does not tell what it holds"));
+    if is("atPut") {
+        // "Store aValue at position anIndex. Raise an exception if anIndex is outside the
+        // bounds of the array" (clarry02).
+        let [index, value] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
+        let i = at(h, "atPut", index, &elements)?;
+        elements[i] = Some(element_in(h, "atPut", "an Array", value, values)?);
+    } else if is("at") || is("first") || is("last") {
+        // "Return the element at index position anIndex. Raise an exception if anIndex is
+        // outside the bounds of the array" (clarry01); "the first element" (clseqn0g) and
+        // "the last element" (clseqn0o), of an Array which has one.
+        let i = match arguments {
+            [index] if is("at") => at(h, "at", index, &elements)?,
+            [] if !is("at") && !elements.is_empty() => if is("first") { 0 } else { elements.len() - 1 },
+            [] if !is("at") => return wrong(format!("not supported: {name:?} of an Array of size 0, as the class library reference does not tell what it does then")),
+            _ => return wrong(format!("the method {name:?} has {} parameters", if is("at") { "one" } else { "no" })),
+        };
+        let Some(e) = elements[i] else { return unstored(name) };
+        give_element(h, name, Some(e), values)?;
+    } else if is("size") {
+        // "Return the number of elements stored within this collection" (clseqn11): the size
+        // of the array, once all of them are stored.
+        no_arguments("size")?;
+        let all = stored("size", &elements)?;
+        let size = i32::try_from(all.len()).map_err(|_| String::from("the Array is too large for \"size\""))?;
+        h.give_integer("size", size)?;
+    } else if is("includes") || is("occurrencesOf") {
+        // "Return the number of elements anElement is equal to" (clseqn0r); "You can use
+        // "occurrencesOf" and "includes" on indexed collections as well" (7.1).
+        let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        let all = stored(name, &elements)?;
+        let o = element_in(h, name, "an Array", e, values)?;
+        let n = count_of(h, name, &all, o)?;
+        h.forget(o);
+        if is("includes") {
+            h.give_boolean("includes", n > 0, "PIC 99 COMP-5")?;
+        } else {
+            h.give_integer("occurrencesOf", n)?;
+        }
+    } else if is("growTo") {
+        // "Cause this Sequenced collection to become larger or smaller according to the
+        // requiredSize parameter" (clseqn0k). What it gives back, the page does not tell.
+        let [size] = arguments else { return wrong("the method \"growTo\" has one parameter".into()) };
+        if let Some((to, _, _)) = &returning {
+            return wrong(format!("not supported: \"growTo\" with {} after RETURNING, as the class library reference does not tell what it gives back", to));
+        }
+        let size = h.size_in("growTo", size)?;
+        elements.resize(size, None);
+    } else if is("add") {
+        // "Raise an exception as elements cannot be added to instances of
+        // ArrayedCollection" (clarrd01).
+        return raised("elements cannot be added to an Array with \"add\"".into());
+    } else if is("finalize") {
+        // "but not the objects stored within the collection" (clcoll0n).
+        no_arguments("finalize")?;
+        h.finalize(object);
+        h.give_object("finalize", None)?;
+    } else {
+        return wrong(format!("not supported: the method {name:?} of an Array of the class library"));
+    }
+    if !h.is_gone(object) {
+        h.set_library(object, Library::Array { elements, values });
+    }
+    Ok(())
+}
+
+/// [MF] A message to an OrderedCollection of objects, which "manages the storage of
+/// elements in the order in which they were added" and can "grow dynamically" (clordc00):
+/// "you can't use "atPut" until you have added elements" (7.1).
+pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let returning = h.returning();
+    let Some(Library::Ordered { mut elements, capacity, values, sorted }) = h.library(object).cloned() else { unreachable!("it is an OrderedCollection") };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let (which, the) = if sorted.is_some() { ("a SortedCollection", "the SortedCollection") } else { ("an OrderedCollection", "the OrderedCollection") };
+    let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    } };
+    let nothing_back = |m: &str| -> Result<(), H::Error> { match &returning {
+        Some((to, _, _)) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    } };
+    let at = |this: &H, m: &str, a: &H::Arg, len: usize| -> Result<usize, H::Error> {
+        let i = this.index_in(m, a)?;
+        match usize::try_from(i) {
+            Ok(i) if (1..=len).contains(&i) => Ok(i - 1),
+            _ => raised(format!("{} is {i}, which is out of the bounds of {the}, 1 to {len}, for {m:?}", h.name_of(a))),
+        }
+    };
+    let number = |this: &H, m: &str, a: &H::Arg, len: usize| -> Result<usize, H::Error> {
+        let n = this.size_in(m, a)?;
+        if n > len {
+            return raised(format!("{m:?} of {n} elements of {which} which has {len}"));
+        }
+        Ok(n)
+    };
+    if is("add") || is("addLast") || is("addFirst") {
+        // "Add anElement to this Collection" (cldyar01); "Store anElement at the end"
+        // (clordc08) or "at the beginning of this OrderedCollection" (clordc07).
+        let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        nothing_back(name)?;
+        let o = element_in(h, name, which, e, values)?;
+        if is("addFirst") {
+            elements.insert(0, o);
+        } else {
+            elements.push(o);
+        }
+    } else if is("addAfterIndex") || is("addBeforeIndex") {
+        // "Stores anElement within this OrderedCollection immediately after" or "before the
+        // index position anIndex. Raise an exception if the anIndex is out of bounds"
+        // (clordc02, clordc06).
+        let [e, index] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
+        nothing_back(name)?;
+        let i = at(h, name, index, elements.len())?;
+        let o = element_in(h, name, which, e, values)?;
+        elements.insert(if is("addAfterIndex") { i + 1 } else { i }, o);
+    } else if is("addAfter") || is("addBefore") {
+        // "Store anElement within this OrderedCollection immediately after" or "before the
+        // first occurrence of anElement2. Raise an exception if this collection does not
+        // contain" it (clordc01, clordc05).
+        let [e, e2] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
+        nothing_back(name)?;
+        let o = element_in(h, name, which, e, values)?;
+        let o2 = element_in(h, name, which, e2, values)?;
+        let Some(i) = position_of(h, name, &elements, o2)? else {
+            return raised(format!("{the} does not contain {} for {name:?}", h.name_of(e2)));
+        };
+        h.forget(o2);
+        elements.insert(if is("addAfter") { i + 1 } else { i }, o);
+    } else if is("after") || is("before") {
+        // "Return the element which appears after" or "before anElement. Raise an exception
+        // if this collection does not contain anElement or if no element occurs" there
+        // (cldyar03, cldyar07).
+        let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        let o = element_in(h, name, which, e, values)?;
+        let Some(i) = position_of(h, name, &elements, o)? else {
+            return raised(format!("{the} does not contain {} for {name:?}", h.name_of(e)));
+        };
+        h.forget(o);
+        let found = if is("after") { elements.get(i + 1) } else { i.checked_sub(1).and_then(|k| elements.get(k)) };
+        let Some(&found) = found else {
+            return raised(format!("no element of {the} occurs {name} {}", h.name_of(e)));
+        };
+        give_element(h, name, Some(found), values)?;
+    } else if is("at") || is("atPut") {
+        // "Return the element at the index position anIndex"; "Store anElement at position
+        // anIndex. Raise an an exception if anIndex is out of bounds" (cldyar04, cldyar06).
+        match arguments {
+            [index] if is("at") => {
+                let i = at(h, "at", index, elements.len())?;
+                give_element(h, "at", Some(elements[i]), values)?;
+            }
+            [index, e] if is("atPut") => {
+                nothing_back("atPut")?;
+                let i = at(h, "atPut", index, elements.len())?;
+                elements[i] = element_in(h, "atPut", which, e, values)?;
+            }
+            _ => return wrong(format!("the method {name:?} has {} parameters", if is("at") { "one" } else { "two" })),
+        }
+    } else if is("first") || is("last") {
+        // "Return the first element" (clseqn0g), "the last element" (clseqn0o).
+        no_arguments(name)?;
+        let found = if is("first") { elements.first() } else { elements.last() };
+        let Some(&found) = found else {
+            return wrong(format!("not supported: {name:?} of {which} which is empty, as the class library reference does not tell what it does then"));
+        };
+        give_element(h, name, Some(found), values)?;
+    } else if is("remove") {
+        // "Remove the first occurrrence of anElement within this OrderedCollection. Raise an
+        // exception if this collection does not contain anElement" (cldyar0l).
+        let [e] = arguments else { return wrong("the method \"remove\" has one parameter".into()) };
+        nothing_back("remove")?;
+        let o = element_in(h, "remove", which, e, values)?;
+        let Some(i) = position_of(h, "remove", &elements, o)? else {
+            return raised(format!("{the} does not contain {} for \"remove\"", h.name_of(e)));
+        };
+        h.forget(o);
+        elements.remove(i);
+    } else if is("removeAtIndex") {
+        // "Remove the element at index position anIndex. The element that has just been
+        // removed is returned in anElement" (cldyar0n), which does not tell what it does
+        // with an index out of bounds.
+        let [index] = arguments else { return wrong("the method \"removeAtIndex\" has one parameter".into()) };
+        let i = h.index_in("removeAtIndex", index)?;
+        let Some(k) = usize::try_from(i).ok().filter(|k| (1..=elements.len()).contains(k)) else {
+            return wrong(format!("not supported: \"removeAtIndex\" of {}, which is {i}, out of the bounds of {the}, as the class library reference does not tell what it does then", h.name_of(index)));
+        };
+        let removed = elements.remove(k - 1);
+        give_element(h, "removeAtIndex", Some(removed), values)?;
+    } else if is("removeFirst") || is("removeLast") {
+        // "Remove the first" or "last aNumber of elements. Raise an exception if there are
+        // fewer than aNumber of elements" (cldyar0o, cldyar0p).
+        let [n] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        nothing_back(name)?;
+        let n = number(h, name, n, elements.len())?;
+        if is("removeFirst") {
+            elements.drain(..n);
+        } else {
+            elements.truncate(elements.len() - n);
+        }
+    } else if is("size") {
+        // "Return the number of elements within this Collection" (cldyar0u).
+        no_arguments("size")?;
+        let size = i32::try_from(elements.len()).map_err(|_| format!("{the} is too large for \"size\""))?;
+        h.give_integer("size", size)?;
+    } else if is("capacity") {
+        // "Return the number of elements this collection is capable of holding" (cldyar08):
+        // by how much it grows, no page tells.
+        no_arguments("capacity")?;
+        if elements.len() > capacity {
+            return wrong(format!("not supported: \"capacity\" of {which} which has grown, as the class library reference does not tell by how much it grows"));
+        }
+        let size = i32::try_from(capacity).map_err(|_| format!("{the} is too large for \"capacity\""))?;
+        h.give_integer("capacity", size)?;
+    } else if is("clear") {
+        // "Clears out the contents of the collection, leaving the collection of the same
+        // capacity, but containing no elements" (cldyar09).
+        no_arguments("clear")?;
+        nothing_back("clear")?;
+        if elements.len() > capacity {
+            return wrong(format!("not supported: \"clear\" of {which} which has grown, as the class library reference does not tell by how much it grows"));
+        }
+        elements.clear();
+    } else if is("includes") || is("occurrencesOf") {
+        // "Return the number of elements anElement is equal to" (clseqn0r).
+        let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        let o = element_in(h, name, which, e, values)?;
+        let n = count_of(h, name, &elements, o)?;
+        h.forget(o);
+        if is("includes") {
+            h.give_boolean("includes", n > 0, "PIC 99 COMP-5")?;
+        } else {
+            h.give_integer("occurrencesOf", n)?;
+        }
+    } else if is("isEmpty") {
+        // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
+        no_arguments("isEmpty")?;
+        h.give_boolean("isEmpty", elements.is_empty(), "PIC 99 COMP-5")?;
+    } else if is("finalize") {
+        // "but not the objects stored within the collection" (clcoll0n).
+        no_arguments("finalize")?;
+        h.finalize(object);
+        h.give_object("finalize", None)?;
+    } else {
+        return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
+    }
+    if !h.is_gone(object) {
+        h.set_library(object, Library::Ordered { elements, capacity, values, sorted });
+    }
+    Ok(())
+}
+
+/// [MF] How a collection compares elements: by "equal", or by object reference.
+pub fn equality<'s, O: Objects + ?Sized>(h: &'s O, method: &'s str, identity: bool) -> Box<Equality<'s>> {
+    Box::new(move |a, b| match identity {
+        true => Ok(a == b),
+        false => are_equal(h, method, a, b).map_err(O::error_text),
+    })
+}
+
+/// [MF] ValueSet and IdentitySet: "ofReferences" makes one for objects, as of the other
+/// collections (clvalu03), and "ofValues" one of "intrinsics of type defined by the class
+/// aTemplate" (clvalu0d). An IdentitySet of intrinsic data, which have no object references
+/// to compare, is not executed, as no page tells how it compares them.
+pub fn to_sets<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let which = if identity { "IdentitySet" } else { "ValueSet" };
+    let (values, capacity) = made_for(h, which, arguments, name)?;
+    if identity && values.is_some() {
+        return wrong("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them".into());
+    }
+    let library = Library::Set { elements: Vec::new(), capacity: Some(capacity), identity, values };
+    let made = h.new_library(library, false);
+    h.give_object(name, Some(made))?;
+    Ok(())
+}
+
+/// [MF] The elements of a collection which is an argument of a method of a set, of objects
+/// or of values of the same template, and whether they are compared by object reference.
+pub fn members_for_set<O: Objects + ?Sized>(h: &O, method: &str, which: &str, argument: &O::Arg, values: Option<Template>) -> Result<(Vec<usize>, bool), O::Error> {
+    let not_one = || {
+        wrong(format!(
+            "not supported: {method:?} of {which} with {}, which is not a Bag, Array, OrderedCollection, ValueSet or IdentitySet of the same kind of elements",
+            h.name_of(argument)
+        ))
+    };
+    let Some(o) = object_of(h, method, argument)? else { return not_one() };
+    let (members, by_reference, of) = match h.library(o) {
+        Some(Library::Bag { elements, values } | Library::Ordered { elements, values, .. }) => (elements.clone(), false, *values),
+        Some(Library::Set { elements, identity, values, .. }) => (elements.clone(), *identity, *values),
+        Some(Library::Array { elements, values }) => match elements.iter().copied().collect::<Option<Vec<_>>>() {
+            Some(all) => (all, false, *values),
+            None => return wrong(format!("not supported: {method:?} of {which} with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds")),
+        },
+        _ => return not_one(),
+    };
+    if of != values {
+        return not_one();
+    }
+    Ok((members, by_reference))
+}
+
+/// [MF] A message to a ValueSet, "a collection of non-ordered objects" which "tests for
+/// duplicates by sending elements the "equal" message", or to an IdentitySet, which
+/// "compares object references instead of values" (clvalu00, cliset00). "equal" is sent
+/// only to elements of the same hash, which for those compared here is that of Base, "based
+/// on object handles" (clvalu00), or that of CharacterArray, "calculated from its contents"
+/// (clchar0x): equal elements have the same hash. What depends on the order of the
+/// elements is not executed.
+pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let returning = h.returning();
+    let Some(Library::Set { mut elements, mut capacity, identity, values }) = h.library(object).cloned() else { unreachable!("it is a set") };
+    let which = if identity { "an IdentitySet" } else { "a ValueSet" };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    } };
+    let nothing_back = |m: &str| -> Result<(), H::Error> { match &returning {
+        Some((to, _, _)) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    } };
+    let size_of = |all: &[usize]| i32::try_from(all.len()).map_err(|_| format!("{which} is too large for {name:?}"));
+    if is("add") {
+        // "add Using anelement" (clvalu00), with nothing after RETURNING.
+        let [e] = arguments else { return wrong("the method \"add\" has one parameter".into()) };
+        nothing_back("add")?;
+        let o = element_in(h, "add", which, e, values)?;
+        let before = elements.len();
+        added_to_set(&mut elements, o, &equality(h, "add", identity))?;
+        if elements.len() == before {
+            h.forget(o);
+        }
+    } else if is("includes") || is("occurrencesOf") {
+        // "Return true if this set contains anElement" (clvalu09 of 1.0); "The result of this
+        // is either one or zero because two equal elements cannot be stored in a set"
+        // (clvalu0b).
+        let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        let o = element_in(h, name, which, e, values)?;
+        let found = first_of(&elements, Some(o), &equality(h, name, identity))?.is_some();
+        h.forget(o);
+        if is("includes") {
+            h.give_boolean("includes", found, "PIC 99 COMP-5")?;
+        } else {
+            h.give_integer("occurrencesOf", i32::from(found))?;
+        }
+    } else if is("remove") {
+        // "Remove anElement from this ValueSet's members. If anElement does not exist then
+        // raise an exception. Return the element that has been removed" (clvalu0f), which
+        // lists no returning parameter: so a RETURNING is not executed.
+        let [e] = arguments else { return wrong("the method \"remove\" has one parameter".into()) };
+        if let Some((to, _, _)) = &returning {
+            return wrong(format!("not supported: \"remove\" of {which} with {} after RETURNING, as the class library reference says that it gives back the element but lists no returning parameter", to));
+        }
+        let o = element_in(h, "remove", which, e, values)?;
+        let found = first_of(&elements, Some(o), &equality(h, "remove", identity))?;
+        h.forget(o);
+        match found {
+            Some(i) => {
+                elements.remove(i);
+            }
+            None => return raised(format!("{which} does not have {} for \"remove\"", h.name_of(e))),
+        }
+    } else if is("size") || is("hash") {
+        // "Return the number of elements stored" (clvalu0h); "Returns the size of a
+        // collection as the hash value" (clcoll0o).
+        no_arguments(name)?;
+        let size = size_of(&elements)?;
+        h.give_integer(name, size)?;
+    } else if is("isEmpty") {
+        // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
+        no_arguments("isEmpty")?;
+        h.give_boolean("isEmpty", elements.is_empty(), "PIC 99 COMP-5")?;
+    } else if is("capacity") {
+        // "Return the number of elements this collection is capable of holding" (clvalu02):
+        // the size it was made with, until it holds more, as it grows "automatically"
+        // (opcolu), or "grow" makes it larger (clvalu08), by what the reference does not
+        // tell.
+        no_arguments("capacity")?;
+        let Some(c) = capacity.filter(|c| elements.len() <= *c) else {
+            return wrong(format!("not supported: \"capacity\" of {which} which has grown, as the class library reference does not tell by how much"));
+        };
+        let c = i32::try_from(c).map_err(|_| format!("{which} is too large for \"capacity\""))?;
+        h.give_integer("capacity", c)?;
+    } else if is("grow") {
+        // "Cause this ValueSet collection to become larger in order to store more members"
+        // (clvalu08).
+        no_arguments("grow")?;
+        nothing_back("grow")?;
+        capacity = None;
+    } else if is("copy") || is("concat") || is("minus") {
+        // "Return a shallow copy of the receiver" (clvalu05), in which "if the elements are
+        // objects they are not copied" (clcoll0d); "Return a new set containing the members
+        // of this set concatenated with the members of aCollection" (clvalu04); "Return a
+        // new ValueSet which containing those elements which are in this ValueSet but not in
+        // aCollection" (clvalu0a). Of what the new one is capable of holding, the reference
+        // does not tell.
+        let made = match arguments {
+            [] if is("copy") => elements.clone(),
+            [other] if !is("copy") => {
+                let (members, by_reference) = members_for_set(h, name, which, other, values)?;
+                let equal = equality(h, name, identity);
+                if is("concat") {
+                    let mut made = elements.clone();
+                    for m in members {
+                        added_to_set(&mut made, m, &equal)?;
+                    }
+                    made
+                } else if by_reference == identity {
+                    set_minus(&elements, &members, &equal)?
+                } else {
+                    return wrong(format!("not supported: \"minus\" of {which} with {}, which compares its elements otherwise, as the class library reference does not tell which comparison is used", h.name_of(other)));
+                }
+            }
+            _ => return wrong(format!("the method {name:?} has {} parameters", if is("copy") { "no" } else { "one" })),
+        };
+        let library = Library::Set { elements: made, capacity: None, identity, values };
+        let made = h.new_library(library, false);
+        h.give_object(name, Some(made))?;
+    } else if is("finalize") {
+        // "Destroys the collection but not the objects stored within the collection"
+        // (clcoll0n).
+        no_arguments("finalize")?;
+        h.finalize(object);
+        h.give_object("finalize", None)?;
+    } else {
+        return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
+    }
+    if !h.is_gone(object) {
+        h.set_library(object, Library::Set { elements, capacity, identity, values });
+    }
+    Ok(())
+}
+
+/// [MF] A message to an intrinsic class or a clone of one. "newClass" "returns a class
+/// capable of storing data of the length given" (18.2.1): "Length of template must be
+/// specified. Hence only data of the same length can be stored in collections" (clintr0j).
+/// The other messages, and INVOKE ... AS, which sends messages to intrinsic data (18.2.2),
+/// are not executed.
+pub fn to_intrinsic_class<H: Host>(h: &mut H, template: Template, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let class = template.intrinsic.name();
+    if !name.eq_ignore_ascii_case("newClass") {
+        return wrong(format!("not supported: the method {name:?} of the intrinsic class {class} of the class library: of it only \"newClass\" is executed, for the templates of collections"));
+    }
+    let [size] = arguments else { return wrong("the method \"newClass\" has one parameter".into()) };
+    let size = h.size_in("newClass", size)?;
+    // "a COMP-X data item can't be more than eight bytes long, so the "maximumSize" method
+    // in the COBOLCOMPX class returns eight" (18.3.1); that of COBOLComp5, no page tells.
+    let too_large = match template.intrinsic {
+        Intrinsic::PicX => false,
+        Intrinsic::Comp5 | Intrinsic::CompX => size > 8,
+    };
+    if size == 0 || too_large {
+        return wrong(format!("not supported: \"newClass\" of {class} for data of {size} bytes, as it stores data of 1 to 8 bytes, or of a size which the class library reference does not tell"));
+    }
+    let clone = Library::Intrinsic(Template { intrinsic: template.intrinsic, size });
+    let made = h.new_library(clone, true);
+    h.give_object("newClass", Some(made))?;
+    Ok(())
+}
+
+/// [MF] "newClass" of Association: "Send it the "newClass" message, with templates for the
+/// key and data part of your association as parameters. If either of these is an object
+/// rather than intrinsic data, use an object reference set to null as the template" (7.3).
+pub fn to_associations<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    if !name.eq_ignore_ascii_case("newClass") {
+        return wrong(format!(
+            "not supported: the method {name:?} of the class Association of the class library: of it only the class object, as the template of a Dictionary, and \"newClass\" are executed"
+        ));
+    }
+    let [key, data] = arguments else { return wrong("the method \"newClass\" of Association has two parameters".into()) };
+    let key = template_or_null(h, "newClass", key)?;
+    let data = template_or_null(h, "newClass", data)?;
+    let made = h.new_library(Library::Association { key, data }, true);
+    h.give_object("newClass", Some(made))?;
+    Ok(())
+}
+
+/// [MF] The template which an argument refers to, an intrinsic class or a clone of one, or
+/// none for null.
+pub fn template_or_null<O: Objects + ?Sized>(h: &O, method: &str, argument: &O::Arg) -> Result<Option<Template>, O::Error> {
+    let not_one = || wrong(format!("the method {method:?} takes an intrinsic class, a clone of one or null, but {} is not one", h.name_of(argument)));
+    if !h.is_object(argument) {
+        return not_one();
+    }
+    match h.object_in(argument)?.map(|o| h.library(o)) {
+        None => Ok(None),
+        Some(Some(Library::Intrinsic(t))) => Ok(Some(*t)),
+        _ => not_one(),
+    }
+}
+
+/// [MF] The template of "ofValues" of a collection, which has to be an intrinsic class or a
+/// clone of one.
+pub fn template_of<O: Objects + ?Sized>(h: &O, method: &str, which: &str, argument: &O::Arg) -> Result<Template, O::Error> {
+    match template_or_null(h, method, argument) {
+        Ok(Some(t)) => Ok(t),
+        _ => wrong(format!(
+            "not supported: {method:?} of {which} with {} as the template: only an intrinsic class or a clone of one which \"newClass\" made is executed",
+            h.name_of(argument)
+        )),
+    }
+}
+
+/// [MF] The element which an argument gives to a collection: an object, or for one
+/// "ofValues" the data of the argument, which has to be as long as the template, as "only
+/// data of the same length can be stored in collections" (clintr0j).
+pub fn element_in<H: Host>(h: &mut H, method: &str, which: &str, argument: &H::Arg, values: Option<Template>) -> Result<usize, H::Error> {
+    let Some(t) = values else { return element_of(h, method, which, argument) };
+    let bytes = value_bytes(h, method, which, argument, t)?;
+    Ok(h.new_library(Library::Value(t, bytes), false))
+}
+
+/// [MF] The data which an argument gives to a collection "ofValues" of this template.
+pub fn value_bytes<O: Objects + ?Sized>(h: &O, method: &str, which: &str, argument: &O::Arg, t: Template) -> Result<Vec<u8>, O::Error> {
+    if h.is_object(argument) {
+        return wrong(format!("{method:?} of {which} of values of {} takes data, but {} is an object reference: \"You can't mix objects and intrinsics inside a single collection\" (7.2)", t.intrinsic.name(), h.name_of(argument)));
+    }
+    let bytes = h.bytes_of(argument)?;
+    if bytes.len() != t.size {
+        return wrong(format!("{method:?} of {which} of values of {} bytes with {}, which has {}: \"only data of the same length can be stored in collections\" (clintr0j)", t.size, h.name_of(argument), bytes.len()));
+    }
+    Ok(bytes)
+}
+
+/// [MF] What a method of a collection gives back of an element: an object, or of one
+/// "ofValues" its data, into an item as long as the template: "Because a data item is
+/// returned, we can show it using the display verb" (7.2).
+pub fn give_element<H: Host>(h: &mut H, method: &str, element: Option<usize>, values: Option<Template>) -> Result<(), H::Error> {
+    let returning = h.returning();
+    let Some(t) = values else { return h.give_object(method, element) };
+    let Some(e) = element else {
+        return wrong(format!("not supported: {method:?} of a collection of values which gives back no element, as the class library reference does not tell what it puts into the data then"));
+    };
+    let Some(Library::Value(_, bytes)) = h.library(e).cloned() else { unreachable!("an element of a collection of values is one") };
+    if let Some((to, to_size, to_is_object)) = &returning {
+        if *to_size != t.size || *to_is_object {
+            return wrong(format!("{method:?} gives back data of {} bytes, but {to} is not data of that length", t.size));
+        }
+    }
+    h.give_bytes(method, &bytes)
+}
+
+/// [MF] The key or the data which an argument gives to a Dictionary: an object or null, or
+/// for a part of which a clone of Association has the template, the data (7.3).
+pub fn part_in<H: Host>(h: &mut H, method: &str, argument: &H::Arg, template: Option<Template>) -> Result<Option<usize>, H::Error> {
+    match template {
+        None => object_of(h, method, argument),
+        Some(_) => Ok(Some(element_in(h, method, "a Dictionary", argument, template)?)),
+    }
 }
