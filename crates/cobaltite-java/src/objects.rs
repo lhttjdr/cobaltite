@@ -15,7 +15,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_ir::{End, Invoked, Operand, Passing, Place, Returning};
-use cobaltite_runtime::objects::{library_class, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED};
+use cobaltite_runtime::objects::{library_class, CALLBACK, DEPENDENT, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED};
 use cobaltite_runtime::{move_to, Kind, Repr, Source};
 use cobaltite_semantics::Section;
 
@@ -65,8 +65,8 @@ pub(crate) fn unsupported_in(world: &World) -> Vec<Error> {
             ir::Unit::Class { word, extends: Some(_), initializes: true, .. } => {
                 refuse(&p.node, format!("the PROCEDURE DIVISION of the class extension {word}"));
             }
-            ir::Unit::Class { word, parent, extends: None, .. } if parent != ir::BASE && world.class_named(parent).is_none() => {
-                refuse(&p.node, format!("{word}, which inherits from {parent}, which is neither Base nor one of the given classes"));
+            ir::Unit::Class { word, parent, extends: None, .. } if parent != ir::BASE && parent != DEPENDENT && world.class_named(parent).is_none() => {
+                refuse(&p.node, format!("{word}, which inherits from {parent}, which is neither Base, Dependent nor one of the given classes"));
             }
             ir::Unit::Class { .. } => {}
             ir::Unit::Factory | ir::Unit::Object => {
@@ -469,6 +469,8 @@ impl<'a> Translator<'a> {
                     Some(text) => self.method.line(format!("throw new IllegalStateException({});", quoted(text.as_bytes()))),
                     None => {
                         self.invoked = Some(variable.clone());
+                        // [MF] For "becomes", which is refused while a method of its objects is executing.
+                        self.method.line("Cobol.Objects.executing();".to_string());
                         // "whatdidntIUnderstand" asks for the message while it runs (clbase25).
                         if !with_arguments {
                             self.method.line("Cobol.Objects.understanding(notUnderstood);");
@@ -484,6 +486,7 @@ impl<'a> Translator<'a> {
                             self.method.line("    Cobol.Objects.understood();");
                             self.method.line("}");
                         }
+                        self.method.line("Cobol.Objects.executed();".to_string());
                     }
                 }
                 self.method.indent -= 1;
@@ -605,6 +608,14 @@ impl<'a> Translator<'a> {
                 Some(u) => out.push(format!("            return program.new {}();", world.classes[u])),
                 None => out.push("            return null;".into()),
             }
+            out.push("        }".into());
+            out.push(String::new());
+        }
+        // [MF] Dependent, whose methods are refused (cldepn00).
+        if matches!(&self.ir.unit, ir::Unit::Class { parent, .. } if parent == DEPENDENT) {
+            out.push("        @Override".into());
+            out.push("        boolean dependent() {".into());
+            out.push("            return true;".into());
             out.push("        }".into());
             out.push(String::new());
         }

@@ -198,6 +198,20 @@ fn invoke_as() {
     check("oo-invoke-as", fixture("oo-invoke-as-mf"));
 }
 
+/// Classes which inherit from Dependent, whose superclass is Base (cldepn00), and its methods as
+/// dependnt.cbl of Personal COBOL 1.1 has them: "changed" goes to the dependent with its parameter.
+#[test]
+fn dependent() {
+    check("oo-dependent", fixture("oo-dependent-mf"));
+}
+
+/// "becomes" of Base, "Change references to this object to point to lnkObject and vice versa"
+/// (clbase04).
+#[test]
+fn becomes() {
+    check("oo-becomes", fixture("oo-becomes-mf"));
+}
+
 /// ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02).
 #[test]
 fn threaded_callback_refused() {

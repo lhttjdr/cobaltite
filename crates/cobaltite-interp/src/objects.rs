@@ -57,8 +57,8 @@ impl<'a> Machine<'a> {
         loop {
             let last = out[out.len() - 1];
             let Unit::Class { name, parent, .. } = &self.programs[last].unit else { unreachable!("it is a class") };
-            // Micro Focus: Base of the class library, or no class.
-            if parent == ROOT || parent == BASE || parent.is_empty() {
+            // Micro Focus: Base or Dependent of the class library, or no class.
+            if parent == ROOT || parent == BASE || parent == DEPENDENT || parent.is_empty() {
                 return Ok(out);
             }
             match self.class(parent) {
@@ -416,10 +416,18 @@ impl<'a> Machine<'a> {
         Ok(object)
     }
 
-    /// [MF] Whether the hierarchy of a class has Base at its root, and so its methods.
+    /// [MF] Whether the hierarchy of a class has Base at its root, and so its methods, or
+    /// Dependent, whose superclass Base is (cldepn00).
     fn has_base(&self, class: usize) -> Result1<bool> {
+        Ok(matches!(self.root_of(class)?, BASE | DEPENDENT))
+    }
+
+    /// [MF] What the hierarchy of a class inherits from: Base, Dependent, or nothing.
+    fn root_of(&self, class: usize) -> Result1<&'a str> {
         let top = *self.hierarchy(class)?.last().expect("it has the class");
-        Ok(matches!(&self.programs[top].unit, Unit::Class { parent, .. } if parent == BASE))
+        let programs = self.programs;
+        let Unit::Class { parent, .. } = &programs[top].unit else { unreachable!("it is a class") };
+        Ok(parent)
     }
 
     /// [MF] INVOKE: the method of the class of the object, or of one it inherits from, by its
@@ -511,6 +519,11 @@ impl<'a> Machine<'a> {
         if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)).or_else(|| of_library(cobaltite_runtime::components::NOT_ON_THE_PAGE)) {
             return self.of_library(m, object, invoke, arguments);
         }
+        if let Some(method) = dependent_method(name).filter(|_| !is_class) {
+            if self.root_of(class)? == DEPENDENT {
+                return self.of_dependent(method, object, invoke, arguments);
+            }
+        }
         // "If you want to create objects which can handle messages they don't understand, you
         // can reimplement the "doesNotUnderstand" message", which Base sends "back to the
         // object which originally received the message" (11.3.1). What it gets, the manual
@@ -548,6 +561,67 @@ impl<'a> Machine<'a> {
             self.not_understood.pop();
         }
         entered
+    }
+
+    /// [MF] A method of Dependent for an object which inherits from it, as dependnt.cbl of Personal
+    /// COBOL for Windows 1.1 has it: see `Dependents` of the class library in cobaltite-runtime.
+    fn of_dependent(&mut self, method: &'static str, object: usize, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
+        if method == "getDependents" {
+            return wrong(get_dependents_refused(method));
+        }
+        if let Returning::Item(to) = &invoke.returning {
+            return wrong(format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
+        }
+        if let Some(a) = arguments.iter().find(|a| !matches!(&*a.place.kind, Kind::Object)) {
+            return wrong(format!("the method {method:?} takes an object, but {} is not an object reference", a.place.name));
+        }
+        match method {
+            "removeDependencies" => {
+                if !arguments.is_empty() {
+                    return wrong(format!("the method {method:?} has no parameters, but INVOKE has USING"));
+                }
+                self.dependents.remove_all(object);
+                Ok(invoke.then)
+            }
+            "addDependent" | "removeDependent" => {
+                let [dependent] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
+                let found = self.object_in(&dependent.place)?;
+                if method == "removeDependent" {
+                    if let Some(d) = found {
+                        self.dependents.remove(object, d);
+                    }
+                    return Ok(invoke.then);
+                }
+                let Some(d) = found else {
+                    return wrong(format!("not supported: \"addDependent\" with {}, which is null, as the NilObject would then get \"addAssociate\" (dependnt.cbl of Personal COBOL 1.1)", dependent.place.name));
+                };
+                if self.objects[d].is_gone {
+                    return wrong(format!("\"addDependent\" with {}, which refers to an object which \"finalize\" destroyed", dependent.place.name));
+                }
+                if self.objects[d].library.is_some() {
+                    return wrong(format!("not supported: \"addDependent\" with {}, an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent", dependent.place.name));
+                }
+                let of = self.objects[d].class.expect("objects of Micro Focus have a class");
+                if self.objects[d].is_class || self.root_of(of)? != DEPENDENT {
+                    let what = if self.objects[d].is_class { "the class object of" } else { "an object of" };
+                    return wrong(not_associate(what, self.class_name(of)));
+                }
+                self.dependents.add(object, d);
+                Ok(invoke.then)
+            }
+            _ => {
+                let to = match self.dependents.notified(object, method, arguments.len(), &self.notifying) {
+                    Ok(to) => to,
+                    Err(text) => return wrong(text),
+                };
+                let Some(d) = to else { return Ok(invoke.then) };
+                let classes = self.hierarchy(self.objects[d].class.expect("objects of Micro Focus have a class"))?;
+                self.notifying.push(object);
+                let done = self.dispatch(d, classes, invoke, arguments, method, &[]);
+                self.notifying.pop();
+                done
+            }
+        }
     }
 
     /// [MF] Executes the PROCEDURE DIVISION of a class, after which the INVOKE is executed again.
@@ -736,6 +810,9 @@ impl<'a> Machine<'a> {
             "finalize" if !is_class => {
                 no_arguments(method)?;
                 self.objects[object].is_gone = true;
+                // dependnt.cbl of Personal COBOL 1.1: "Cleans up the dependency links before
+                // finalizing this object".
+                self.dependents.forget(object);
                 self.give_object(method, invoke, None)?;
             }
             // "Return the class of the receiver" (clbase05).
@@ -750,6 +827,9 @@ impl<'a> Machine<'a> {
                 no_arguments(method)?;
                 if self.delegates.contains_key(&object) {
                     return wrong(format!("not supported: {method:?} of an object which has a delegate, as no page tells whether the copy has it too"));
+                }
+                if self.dependents.has_any(object) {
+                    return wrong(format!("not supported: {method:?} of an object which has dependents or is one, as no page tells whether the copy has them too"));
                 }
                 let mut data = Vec::new();
                 for &(unit, at) in &self.objects[object].data.clone() {
@@ -793,6 +873,30 @@ impl<'a> Machine<'a> {
                     };
                     self.delegates.insert(object, d);
                 }
+            }
+            // "Change references to this object to point to lnkObject and vice versa" (clbase04): the
+            // two swap places, see `becomes_refused` in cobaltite-runtime.
+            "becomes" => {
+                if let Returning::Item(to) = &invoke.returning {
+                    return wrong(format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", to.name));
+                }
+                let [other] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
+                if !matches!(&*other.place.kind, Kind::Object) {
+                    return wrong(format!("the method {method:?} takes an object, but {} is not an object reference", other.place.name));
+                }
+                let found = self.object_in(&other.place)?;
+                let of = |m: &Self, x: usize| Becoming {
+                    is_class: m.objects[x].is_class,
+                    is_gone: m.objects[x].is_gone,
+                    has_delegate: m.delegates.contains_key(&x),
+                    has_handler: m.handlers.iter().any(|&(h, _)| h == x),
+                    has_dependents: m.dependents.has_any(x),
+                    is_executing: m.current.object == Some(x) || m.callers.iter().any(|f| f.object == Some(x)),
+                };
+                if let Some(why) = becomes_refused(of(self, object), found.map(|x| of(self, x)), &other.place.name) {
+                    return wrong(why);
+                }
+                self.objects.swap(object, found.expect("it is not null"));
             }
             // "Return true is this object is a class otherwise return false", in PIC 9 COMP-5 of
             // Behavior (clbeha0d) and PIC 99 COMP-5 of Base (clbase10).

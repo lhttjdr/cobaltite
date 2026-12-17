@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 
-use cobaltite_runtime::objects::{self as library, delegated, Host as _, Left, Library, Text, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT};
+use cobaltite_runtime::objects::{self as library, delegated, dependent_method, Host as _, Left, Library, Text, DEPENDENT, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT};
 use cobaltite_runtime::statements;
 
 use crate::meta::UnitMeta;
@@ -64,6 +64,10 @@ pub(crate) struct Objects {
     /// The exception handlers which "register" of the ExceptionManager stored: the object and
     /// its Callback.
     handlers: Vec<(usize, usize)>,
+    /// The dependents of objects which inherit from Dependent (cldepn01), and the objects which
+    /// sent "changed" or "deleted" on to them, while it goes on.
+    dependents: library::Dependents,
+    notifying: Vec<usize>,
     /// Where the arguments are of the call which the runtime gave the program to do, see
     /// [`LEFT_CALL`].
     left: Vec<std::ops::Range<usize>>,
@@ -144,7 +148,7 @@ impl Ctx {
         loop {
             let last = out[out.len() - 1];
             let UnitMeta::Class { name, parent, .. } = self.unit(last) else { unreachable!("it is a class") };
-            if parent == ROOT || parent == BASE || parent.is_empty() {
+            if parent == ROOT || parent == BASE || parent == DEPENDENT || parent.is_empty() {
                 return Ok(out);
             }
             match self.class(parent) {
@@ -254,9 +258,17 @@ impl Ctx {
         object
     }
 
+    /// Whether the hierarchy of a class has Base or Dependent at its root, as `has_base` of the
+    /// interpreter.
     fn has_base(&mut self, class: usize) -> bool {
         let top = *self.hierarchy(class).last().expect("it has the class");
-        matches!(self.unit(top), UnitMeta::Class { parent, .. } if parent == BASE)
+        matches!(self.unit(top), UnitMeta::Class { parent, .. } if parent == BASE || parent == DEPENDENT)
+    }
+
+    /// Whether the hierarchy of a class has Dependent at its root.
+    fn is_dependent(&mut self, class: usize) -> bool {
+        let top = *self.hierarchy(class).last().expect("it has the class");
+        matches!(self.unit(top), UnitMeta::Class { parent, .. } if parent == DEPENDENT)
     }
 
     fn class_of_method(&self, method: usize) -> usize {
@@ -402,6 +414,11 @@ impl Ctx {
         if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)).or_else(|| of_library(cobaltite_runtime::components::NOT_ON_THE_PAGE)) {
             return self.of_library(program, m, object, target, arguments, given);
         }
+        if let Some(method) = dependent_method(name).filter(|_| !is_class) {
+            if self.is_dependent(class) {
+                return self.of_dependent(program, method, object, target, arguments, given);
+            }
+        }
         let all = self.hierarchy(class);
         let own = self.method_by_name(&all, is_class, "doesNotUnderstand");
         if let Some(&(delegate, size)) = self.objects.delegates.get(&object) {
@@ -477,6 +494,68 @@ impl Ctx {
 
     /// A method of Behavior or Base, as `of_library` of the interpreter, for an INVOKE of
     /// `target`. Gives what [`cbl_invoke`] gives.
+    /// A method of Dependent for an object which inherits from it, as `of_dependent` of the
+    /// interpreter.
+    unsafe fn of_dependent(&mut self, program: usize, method: &'static str, object: usize, target: (u32, *const u8, u64, u32), arguments: &[Arg], given: &Given) -> i32 {
+        if method == "getDependents" {
+            self.fail(&library::get_dependents_refused(method));
+        }
+        if !given.ptr.is_null() {
+            let text = format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", self.text(given.name));
+            self.fail(&text);
+        }
+        if let Some(a) = arguments.iter().find(|a| a.shape & SHAPE_OBJECT == 0) {
+            let text = format!("the method {method:?} takes an object, but {} is not an object reference", self.text(a.name));
+            self.fail(&text);
+        }
+        match method {
+            "removeDependencies" => {
+                if !arguments.is_empty() {
+                    self.fail(&format!("the method {method:?} has no parameters, but INVOKE has USING"));
+                }
+                self.objects.dependents.remove_all(object);
+                DONE
+            }
+            "addDependent" | "removeDependent" => {
+                let [dependent] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
+                let found = self.object_in(dependent.ptr, dependent.len, dependent.name);
+                let name = self.text(dependent.name).to_string();
+                if method == "removeDependent" {
+                    if let Some(d) = found {
+                        self.objects.dependents.remove(object, d);
+                    }
+                    return DONE;
+                }
+                let Some(d) = found else {
+                    self.fail(&format!("not supported: \"addDependent\" with {name}, which is null, as the NilObject would then get \"addAssociate\" (dependnt.cbl of Personal COBOL 1.1)"));
+                };
+                if self.objects.all[d].is_gone {
+                    self.fail(&format!("\"addDependent\" with {name}, which refers to an object which \"finalize\" destroyed"));
+                }
+                if self.objects.all[d].library.is_some() {
+                    self.fail(&format!("not supported: \"addDependent\" with {name}, an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent"));
+                }
+                let of = self.objects.all[d].class.expect("objects of Micro Focus have a class");
+                if self.objects.all[d].is_class || !self.is_dependent(of) {
+                    let what = if self.objects.all[d].is_class { "the class object of" } else { "an object of" };
+                    let text = library::not_associate(what, &self.class_name(of));
+                    self.fail(&text);
+                }
+                self.objects.dependents.add(object, d);
+                DONE
+            }
+            _ => {
+                let to = self.objects.dependents.notified(object, method, arguments.len(), &self.objects.notifying).unwrap_or_else(|text| self.fail(&text));
+                let Some(d) = to else { return DONE };
+                let classes = self.hierarchy(self.objects.all[d].class.expect("objects of Micro Focus have a class"));
+                self.objects.notifying.push(object);
+                let done = self.dispatch(program, d, classes, target, method, arguments, given, &[]);
+                self.objects.notifying.pop();
+                done
+            }
+        }
+    }
+
     unsafe fn of_library(&mut self, program: usize, method: &str, object: usize, target: (u32, *const u8, u64, u32), arguments: &[Arg], given: &Given) -> i32 {
         let is_class = self.objects.all[object].is_class;
         let class = self.objects.all[object].class.expect("objects of Micro Focus have a class");
@@ -494,6 +573,7 @@ impl Ctx {
             "finalize" if !is_class => {
                 no_arguments(self, method);
                 self.objects.all[object].is_gone = true;
+                self.objects.dependents.forget(object);
                 self.give_object(program, method, given, None);
             }
             "class" if !is_class => {
@@ -505,6 +585,9 @@ impl Ctx {
                 no_arguments(self, method);
                 if self.objects.delegates.contains_key(&object) {
                     self.fail(&format!("not supported: {method:?} of an object which has a delegate, as no page tells whether the copy has it too"));
+                }
+                if self.objects.dependents.has_any(object) {
+                    self.fail(&format!("not supported: {method:?} of an object which has dependents or is one, as no page tells whether the copy has them too"));
                 }
                 let (areas, data) = (self.objects.all[object].areas.clone(), self.objects.all[object].data.clone());
                 self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false, library: None });
@@ -543,6 +626,34 @@ impl Ctx {
                     };
                     self.objects.delegates.insert(object, (d, delegate.len));
                 }
+            }
+            // "Change references to this object to point to lnkObject and vice versa" (clbase04), as
+            // in the interpreter.
+            "becomes" => {
+                if !given.ptr.is_null() {
+                    let text = format!("the method {method:?} gives nothing back, but INVOKE has {} after RETURNING", self.text(given.name));
+                    self.fail(&text);
+                }
+                let [other] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
+                if other.shape & SHAPE_OBJECT == 0 {
+                    let text = format!("the method {method:?} takes an object, but {} is not an object reference", self.text(other.name));
+                    self.fail(&text);
+                }
+                let found = self.object_in(other.ptr, other.len, other.name);
+                let objects = &self.objects;
+                let of = |x: usize| library::Becoming {
+                    is_class: objects.all[x].is_class,
+                    is_gone: objects.all[x].is_gone,
+                    has_delegate: objects.delegates.contains_key(&x),
+                    has_handler: objects.handlers.iter().any(|&(h, _)| h == x),
+                    has_dependents: objects.dependents.has_any(x),
+                    is_executing: objects.current.contains(&x),
+                };
+                let name = self.text(other.name).to_string();
+                if let Some(why) = library::becomes_refused(of(object), found.map(of), &name) {
+                    self.fail(&why);
+                }
+                self.objects.all.swap(object, found.expect("it is not null"));
             }
             "isClass" => {
                 no_arguments(self, method);

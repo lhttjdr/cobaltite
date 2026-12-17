@@ -499,10 +499,6 @@ fn micro_focus_other_methods_of_base_and_behavior() {
     mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"isTypeOf\" USING A RETURNING Same", "not supported: \"isTypeOf\" with A, which is not the class object of a class written in COBOL");
     mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"superclass\" RETURNING B", "an object of account does not understand \"superclass\", so Base stops the run");
     mf_check(
-        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"becomes\" USING B",
-        "not supported: the method \"becomes\" of Base of the class library, as the page tells only that references to the two objects are exchanged, and warns that \"Care should be taken\", not what becomes of the methods of either which still run (clbase04)",
-    );
-    mf_check(
         "INVOKE Account \"new\" RETURNING A\nINVOKE A \"addSpy\" USING A B",
         "not supported: the method \"addSpy\" of Base of the class library, as the page does not tell what a spy gets when the component sends a signal (clbase01, clbase02, clbase1s, clbase1t)",
     );
@@ -1188,6 +1184,124 @@ fn micro_focus_threaded_callback() {
         outcome_in(&[client], Dialect::MicroFocus),
         "before\nnot supported: ThreadedCallback, which \"starts a new thread for each \"invoke\" message\" (clmclb02), as threads are not executed"
     );
+}
+
+/// [MF] Dependent, "an abstract class" whose superclass is Base: "To use the dependency mechanism,
+/// subclass Dependent" (cldepn00). What the pages do not tell, the source of Dependent of Personal
+/// COBOL for Windows 1.1 (dependnt.cbl, 1996) does: "addDependent" (cldepn01) adds the dependent
+/// and sends it "addAssociate", a method of Dependent; "changed" and "deleted" (cldepn02,
+/// cldepn04) send the message with their parameter to each dependent, whose own "changed" is
+/// Dependent's unless its class has one; "removeDependent" and "removeDependencies" (cldepn07,
+/// cldepn06); and "finalize" removes the links of the object.
+#[test]
+fn micro_focus_dependent() {
+    let all = [("Account", "account"), ("Clerk", "clerk"), ("Plain", "plain"), ("Dependent", "dependnt"), ("Base", "base")];
+    let greet = mf_method("greet", "", "", "DISPLAY \"hello\"");
+    let account = mf_class_of("Account INHERITS FROM Dependent", "Account", &all, "", &greet);
+    let changed = mf_method("changed", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "DISPLAY \"own\"\nINVOKE L \"greet\"");
+    let deleted = mf_method("deleted", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "DISPLAY \"gone\"");
+    let clerk = mf_class_of("Clerk INHERITS FROM Dependent", "Clerk", &all, "", &format!("{changed}{deleted}"));
+    let plain = mf_class_of("Plain INHERITS FROM Base", "Plain", &all, "", "");
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\"\n    \
+             Plain IS CLASS \"plain\"\n    CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n\
+             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 N PIC S9(9) COMP-5 VALUE 6.\n\
+             01 X PIC X(6) VALUE \"banana\".\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Account \"new\" RETURNING B\n\
+             INVOKE Clerk \"new\" RETURNING C\n    INVOKE Plain \"new\" RETURNING P\n{statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
+        );
+        outcome_in(&[&client, &account, &clerk, &plain], Dialect::MicroFocus)
+    };
+    // Its own methods, those of Base, and a method of its own of the name of one of Dependent.
+    assert_eq!(run("INVOKE A \"greet\"\nINVOKE A \"display\"\nDISPLAY \".\"\nINVOKE C \"changed\" USING A"), "hello\nan instance of the class account.\nown\nhello\n");
+    // The dependent gets the message with the parameter; one without a "changed" of its own sends
+    // it on to its dependents; without dependents nothing happens.
+    assert_eq!(
+        run("INVOKE A \"changed\" USING A\nINVOKE A \"addDependent\" USING B\nINVOKE B \"addDependent\" USING C\nINVOKE A \"changed\" USING A\n\
+             INVOKE A \"deleted\" USING P\nINVOKE B \"removeDependent\" USING C\nINVOKE A \"changed\" USING A\nDISPLAY \"none\""),
+        "own\nhello\ngone\nnone\n"
+    );
+    assert_eq!(
+        run("INVOKE A \"addDependent\" USING C\nINVOKE A \"addDependent\" USING C\nINVOKE A \"removeDependencies\"\nINVOKE A \"changed\" USING A\n\
+             INVOKE A \"addDependent\" USING C\nINVOKE C \"finalize\" RETURNING C\nINVOKE A \"changed\" USING A\nDISPLAY \"none\""),
+        "none\n"
+    );
+    // What neither the pages nor the source tell.
+    assert_eq!(
+        run("INVOKE A \"addDependent\" USING B\nINVOKE A \"addDependent\" USING C\nINVOKE A \"changed\" USING A"),
+        "not supported: \"changed\" of an object with 2 dependents, as it goes to them in the order of an IdentitySet (dependnt.cbl of Personal COBOL 1.1), which no page tells"
+    );
+    assert_eq!(
+        run("INVOKE A \"getDependents\" RETURNING B"),
+        "not supported: \"getDependents\" of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is and dependnt.cbl of Personal COBOL 1.1 has no such method"
+    );
+    assert_eq!(
+        run("INVOKE A \"addDependent\" USING B\nINVOKE B \"addDependent\" USING A\nINVOKE A \"changed\" USING A"),
+        "not supported: \"changed\", which comes back to an object which sent it on to its dependents and would go round forever"
+    );
+    assert_eq!(
+        run("INVOKE A \"addDependent\" USING C\nINVOKE A \"changed\""),
+        "not supported: \"changed\" without its parameter, which the dependents then get as a null object reference (dependnt.cbl of Personal COBOL 1.1), as no item here holds it"
+    );
+    // What the source tells of other objects: "addAssociate" is a method of Dependent.
+    assert_eq!(
+        run("INVOKE A \"addDependent\" USING P"),
+        "an object of plain does not understand \"addAssociate\", which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run"
+    );
+    // Of the class library, a CharacterArray, which is an Array, a Collection and so a Dependent
+    // (clchar00, clarry00, clcoll00).
+    assert_eq!(
+        run("INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"addDependent\" USING A"),
+        "not supported: \"addDependent\" of an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent"
+    );
+    // "The notification scheme only works for instances and not classes" (cldepn00).
+    assert_eq!(run("INVOKE Account \"changed\" USING A"), "the class object of account does not understand \"changed\", so Base stops the run");
+}
+
+/// [MF] "becomes" of Base: "Change references to this object to point to lnkObject and vice versa.
+/// Care should be taken when invoking this method. It is not advised to send this message to a
+/// class or to send a class as a parameter" (clbase04).
+#[test]
+fn micro_focus_becomes() {
+    let all = [("Account", "account"), ("Clerk", "clerk"), ("Base", "base")];
+    let object = [
+        "OBJECT-STORAGE SECTION.\n01 Nm PIC X(5).\n".to_string(),
+        mf_method("name", "LINKAGE SECTION.\n01 L PIC X(5).", " USING L", "MOVE L TO Nm"),
+        mf_method("show", "", "", "DISPLAY Nm"),
+        mf_method("swap", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "INVOKE SELF \"becomes\" USING L"),
+    ];
+    let account = mf_class_of("Account INHERITS FROM Base", "Account", &all, "", &object.concat());
+    let clerk = mf_class_of("Clerk INHERITS FROM Base", "Clerk", &all, "", &mf_method("show", "", "", "DISPLAY \"clerk\""));
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 K OBJECT REFERENCE.\n\
+             01 N OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Account \"new\" RETURNING B\n\
+             INVOKE Clerk \"new\" RETURNING K\n    INVOKE A \"name\" USING \"alpha\"\n    INVOKE B \"name\" USING \"beta \"\n    SET C TO A\n\
+             {statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
+        );
+        outcome_in(&[&client, &account, &clerk], Dialect::MicroFocus)
+    };
+    // Each reference to one refers to the other then, with its data and its class.
+    assert_eq!(
+        run("INVOKE A \"becomes\" USING B\nINVOKE A \"show\"\nINVOKE B \"show\"\nINVOKE C \"show\"\nINVOKE C \"becomes\" USING K\nINVOKE A \"show\"\nINVOKE K \"show\""),
+        "beta \nalpha\nbeta \nclerk\nbeta \n"
+    );
+    // What the page does not tell.
+    assert_eq!(run("INVOKE A \"becomes\" USING N"), "not supported: \"becomes\" with N, which is null, as the page does not tell whether references to the object become null (clbase04)");
+    assert_eq!(
+        run("INVOKE A \"becomes\" USING Account"),
+        "not supported: \"becomes\" of a class object or with one, as \"It is not advised to send this message to a class or to send a class as a parameter\" (clbase04) and the page does not tell what it does then"
+    );
+    assert_eq!(
+        run("INVOKE A \"setDelegate\" USING K\nINVOKE B \"becomes\" USING A"),
+        "not supported: \"becomes\" of an object which has a delegate or with one, as the page does not tell whether the delegate goes with the object (clbase04)"
+    );
+    assert_eq!(
+        run("INVOKE A \"swap\" USING B"),
+        "not supported: \"becomes\" while a method of one of the objects is executing, as the page does not tell what its SELF and its data are then (clbase04)"
+    );
+    assert_eq!(run("INVOKE A \"finalize\" RETURNING N\nINVOKE B \"becomes\" USING C"), "\"becomes\" with C, which refers to an object which \"finalize\" destroyed");
 }
 
 #[test]
