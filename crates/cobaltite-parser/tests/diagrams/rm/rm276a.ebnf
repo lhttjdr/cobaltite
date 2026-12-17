@@ -1,0 +1,7 @@
+id: rm276a
+page: 276 ADD Statement: CORRESPONDING Phrase
+versions: 12
+place: procedure
+template: ADD {}.
+---
+{ CORRESPONDING | CORR } identifier-1 TO identifier-2 [ ROUNDED ]

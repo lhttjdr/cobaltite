@@ -1,0 +1,7 @@
+id: rm429a
+page: 429 SUBTRACT Statement: CORRESPONDING Phrase
+versions: 12
+place: procedure
+template: SUBTRACT {}.
+---
+{ CORRESPONDING | CORR } identifier-1 FROM identifier-2 [ ROUNDED ]

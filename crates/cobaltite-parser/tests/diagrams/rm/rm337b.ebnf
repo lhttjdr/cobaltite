@@ -1,0 +1,9 @@
+id: rm337b
+page: 337 INSPECT Statement, Format 2: Inspect…Replacing
+versions: 12
+place: procedure
+template: {}.
+---
+INSPECT identifier-1 REPLACING
+{ CHARACTERS BY { identifier-5 | literal-3 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ...
+| { ALL | LEADING | TRAILING | FIRST } { { identifier-3 | literal-1 } BY { identifier-5 | literal-3 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ... } ... } ...

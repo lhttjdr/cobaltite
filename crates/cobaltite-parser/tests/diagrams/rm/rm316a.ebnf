@@ -1,0 +1,7 @@
+id: rm316a
+page: 316 DIVIDE Statement: REMAINDER Phrase
+versions: 12
+place: procedure
+template: DIVIDE 2 INTO ID1 {}.
+---
+GIVING identifier-3 [ ROUNDED ] REMAINDER identifier-4

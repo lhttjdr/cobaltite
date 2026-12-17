@@ -1,0 +1,16 @@
+id: rm255a
+page: 255 ACCEPT Statement, Format 3: Accept Terminal I-O
+versions: 12
+place: procedure
+template: {}.
+---
+ACCEPT { identifier-1 [ UNIT { identifier-2 | literal-1 } ]
+  [ WITH {| { AUTO | AUTO-SKIP } | [ NO ] { BEEP | BELL } | BLINK | CONTROL { identifier-4 | literal-3 } | CONVERT
+         | CURSOR { identifier-5 | literal-4 } | ECHO | ERASE [ EOL | EOS ] | { HIGH | HIGHLIGHT | LOW | LOWLIGHT | SECURE | OFF }
+         | { [ AT ] {| LINE [ NUMBER ] { identifier-6 | literal-5 } | { COLUMN | COL | POSITION } [ NUMBER ] { identifier-3 | literal-2 } |}
+           | AT { identifier-11 | literal-9 } }
+         | MODE [ IS ] BLOCK | PROMPT [ CHARACTER [ IS ] identifier-10 | CHARACTER [ IS ] literal-6 ]
+         | { REVERSE | REVERSED | REVERSE-VIDEO } | SIZE { identifier-7 | literal-7 } | TAB | [ BEFORE ] TIME { identifier-8 | literal-8 }
+         | UPDATE |} ] } ...
+[ [ ON ] { EXCEPTION | ESCAPE } [ identifier-9 ] { imperative-statement-1 | NEXT SENTENCE }
+  [ NOT [ ON ] { EXCEPTION | ESCAPE } imperative-statement-2 ] ] [ END-ACCEPT ]

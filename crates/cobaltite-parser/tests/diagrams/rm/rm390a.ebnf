@@ -1,0 +1,7 @@
+id: rm390a
+page: 390 RELEASE Statement
+versions: 12
+place: procedure
+template: {}.
+---
+RELEASE record-name-1 [ FROM { identifier-1 | literal-1 } ]

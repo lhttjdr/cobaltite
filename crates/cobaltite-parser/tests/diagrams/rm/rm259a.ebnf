@@ -1,0 +1,7 @@
+id: rm259a
+page: 259 ACCEPT Statement (Terminal I-O): CONVERT Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+CONVERT

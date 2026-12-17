@@ -1,0 +1,9 @@
+id: rm379a
+page: 379 READ Statement, Format 1: Read Sequential Access
+versions: 12
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY R1.
+---
+READ file-name-1 [ NEXT | PREVIOUS ] [ RECORD ] [ {| [ WITH ] [ NO ] LOCK | INTO identifier-1 |} ]
+[ [ AT ] END imperative-statement-1 ] [ NOT [ AT ] END imperative-statement-2 ] [ END-READ ]

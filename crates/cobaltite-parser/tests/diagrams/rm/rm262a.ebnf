@@ -1,0 +1,8 @@
+id: rm262a
+page: 262 ACCEPT Statement (Terminal I-O): ON EXCEPTION and NOT ON EXCEPTION Phrases
+versions: 12
+place: procedure
+template: ACCEPT ID1 {} END-ACCEPT.
+---
+[ ON ] { EXCEPTION | ESCAPE } [ identifier-9 ] { imperative-statement-1 | NEXT SENTENCE }
+[ NOT [ ON ] { EXCEPTION | ESCAPE } imperative-statement-2 ]

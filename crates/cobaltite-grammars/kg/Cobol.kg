@@ -4329,7 +4329,9 @@ def concatenation = %only(MF)
 end
 
 # [MF] THEN or AND between two imperative statements is OS/VS COBOL (HRLHLHCPRO01U).
-private def statementConnector = %only(MF FLAGVSC2 ICONOSVS) (THEN | AND) end
+# [RM] THEN between imperative statements (Procedure Division Statements, p. 251 of the RM/COBOL
+# Language Reference Manual); not AND.
+private def statementConnector = (%only(MF RM FLAGVSC2 ICONOSVS) THEN | %only(MF FLAGVSC2 ICONOSVS) AND) end
 
 def continuationOfStatement =
     ( eventPhrase 
@@ -4571,7 +4573,9 @@ def enterStatement =
     # [MF] HRLHLHPDF901: any word or literal names the language and the routine,
     # and the statement is a comment. Obsolete in the standard of 1985 (XVII-84).
     %except(STDOBS) 'ENTER'
-    ( %only(MF) ( (%not ('C' | 'TAL'))
+    # [RM] ENTER language-name-1 [routine-name-1] (ENTER Statement, p. 321 of the RM/COBOL Language
+    # Reference Manual).
+    ( %only(MF RM) ( (%not ('C' | 'TAL'))
         (language : (alphanumericLiteral | justAName))
         (routineName : (alphanumericLiteral | justAName)) (%at .) )
     | [language : ('C' | 'TAL') (%not (USING | .))]
@@ -4660,7 +4664,12 @@ def acceptStatement =
     | acceptFromOther
     | acceptFromMnemonic
     | acceptMessageCount
+    # [RM] More than one item, each with its phrases (ACCEPT Statement, Format 3, p. 255 of the
+    # RM/COBOL Language Reference Manual). An item is taken where what can follow one comes after
+    # it, so that a name at the end of the text alone is not one, as Koopa's stages have it.
     | acceptScreenFormat
+      (%only(RM) (%at (identifier (identifier | UNIT | WITH | . | END-ACCEPT | ON | EXCEPTION | ESCAPE | NOT | verb)))
+       acceptScreenFormat)*
     # Never matches: for cobc 3.2 these attributes of screens are keywords anywhere in ACCEPT,
     # and so never the names of what is accepted (tests/gnucobol_words.rs of cobaltite-parser).
     | %only(GC)
@@ -4707,6 +4716,8 @@ def acceptFromOther = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     | %except(MF) INPUT STATUS
     | ESCAPE (KEY | escapeWithoutKey)
     | EXCEPTION STATUS
+    # [RM] STATUS may be left out (ACCEPT Statement, Format 2, p. 252 of the RM/COBOL Language Reference Manual).
+    | %only(RM) EXCEPTION
     | LINE NUMBER
     | USER NAME
     | COMMAND-LINE
@@ -4734,9 +4745,12 @@ def acceptScreenFormat =
     # [MF] MODE IS BLOCK is of format 5, Micro Focus (HRLHLHPDF805IMG).
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase ]
     [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase)+ ]
-    # [MF] HRLHLHPDF801: the phrases after the identifier in any order.
-    ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+    # [MF] HRLHLHPDF801: the phrases after the identifier in any order. [RM] So too, after one WITH,
+    # the positions and MODE IS BLOCK among them (ACCEPT Statement, Format 3, p. 255 of the RM/COBOL
+    # Language Reference Manual).
+    ( %only(MF RM FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
       ( unitPhrase
+      | %only(RM) WITH (%at (AT | LINE | COL | COLUMN | POSITION | MODE))
       | [WITH] (screenEntryPhrase)+
       | dtLineColPositioning
       | dtAtPositioning
@@ -4878,7 +4892,8 @@ def callStatement =
 
     # [MF] HRLHLHPDF804: USING and GIVING or RETURNING in either order, from 2010 R4 (level 16;
     # Cumulative Changes 12.0, p. 103).
-    [ %only(MF>=16) (giving using)
+    # [RM] So in RM/COBOL (CALL Statement, p. 279 of its Language Reference Manual).
+    [ %only(MF>=16 RM) (giving using)
     | using [ giving ]
     | giving
     ]
@@ -5112,7 +5127,10 @@ def disableStatement = %except(IBM ILE MF>=13 ISO>=2014 STDCOM2)
     DISABLE
     ( (INPUT [TERMINAL] | %except(MF COMS85) I-O TERMINAL | OUTPUT)
             cdName (%except(STDOBS) [WITH] KEY (literal | identifier))
-    | %only(HITACHI) cdName [WITH identifier]
+    # [RM] The KEY phrase is optional, and so is the mode, which may be TERMINAL alone (DISABLE Statement,
+    # p. 298 of the RM/COBOL Language Reference Manual).
+    | %only(RM) (INPUT [TERMINAL] | I-O TERMINAL | OUTPUT | TERMINAL) cdName [[WITH] KEY (literal | identifier)]
+    | %only(HITACHI RM) cdName [%only(RM) [WITH] KEY (literal | identifier) | %only(HITACHI) WITH identifier]
     )
 end
 
@@ -5162,6 +5180,9 @@ def displayStatement =
       | dtAtPositioning
       | dtLineColPositioning
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase      # [MF] HRLHLHPDF822IMG
+      # [RM] WITH before the positions and MODE IS BLOCK too (DISPLAY Statement, Format 2, p. 303 of
+      # the RM/COBOL Language Reference Manual).
+      | %only(RM) WITH (%at (AT | LINE | COL | COLUMN | POSITION | MODE))
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))+
       )*
     )+
@@ -5576,7 +5597,10 @@ def enableStatement = %except(IBM ILE ACU MF>=13 ISO>=2014 STDCOM2)
     ENABLE
     ( (INPUT [TERMINAL] | %except(MF COMS85) I-O TERMINAL | OUTPUT)
             cdName (%except(STDOBS) [WITH] KEY (literal | identifier))
-    | %only(HITACHI) cdName [WITH identifier]
+    # [RM] The KEY phrase is optional, and so is the mode, which may be TERMINAL alone (ENABLE Statement,
+    # p. 318 of the RM/COBOL Language Reference Manual).
+    | %only(RM) (INPUT [TERMINAL] | I-O TERMINAL | OUTPUT | TERMINAL) cdName [[WITH] KEY (literal | identifier)]
+    | %only(HITACHI RM) cdName [%only(RM) [WITH] KEY (literal | identifier) | %only(HITACHI) WITH identifier]
     )
 end
 
@@ -6100,6 +6124,9 @@ def initializeStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
       ( categoryName : ALL
       | categoryName
       )
+      # [RM] One or more category names, each once, in any order (INITIALIZE Statement, p. 333 of the
+      # RM/COBOL Language Reference Manual).
+      (%only(RM) categoryName)*
       [TO] VALUE
   end
 
@@ -6177,11 +6204,12 @@ def tallyingCharactersPhrase =
 end
 
 def tallyingAllLeadingOrTrailingPhrase =
-    (ALL | LEADING | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) TRAILING)
+    # [RM] FIRST (INSPECT Statement, Format 1, p. 337 of the RM/COBOL Language Reference Manual).
+    (ALL | LEADING | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) TRAILING | %only(RM) FIRST)
     [operand] (%except(FLAGOSVS FLAGDOSVS ICONANS85) operand)*
 
   where private def operand =
-      (%not (ALL | LEADING | TRAILING)) # Guard against eager looping
+      (%not (ALL | LEADING | TRAILING | FIRST)) # Guard against eager looping
       (identifier (%not FOR) | literal)
       [locationPhrase] (%except(FLAGOSVS FLAGDOSVS ICONANS85) locationPhrase)*
   end
@@ -6339,7 +6367,8 @@ end
 
 def openStatement =
     OPEN
-    [%only(ACU GC) exclusive : 'EXCLUSIVE']               # [ACUCOBOL-GT]
+    # [ACUCOBOL-GT]; [RM] OPEN Statement, p. 358 of the RM/COBOL Language Reference Manual.
+    [%only(ACU GC RM) exclusive : 'EXCLUSIVE']
     # [MF] With MS"2": LOCKING of Microsoft COBOL V2.0 (HRLHLHDMSO01U914), and NO LOCKING; for FLAG
     # as LOCKING in SELECT.
     [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) openLocking : (NO LOCKING | LOCKING [IS] (EXCLUSIVE | MANUAL | AUTOMATIC))]
@@ -6569,6 +6598,9 @@ def readStatement =
              | WAIT
              )
     ]
+    # [RM] INTO after the LOCK phrase too (READ Statement, p. 379 of the RM/COBOL Language Reference
+    # Manual).
+    [%only(RM) INTO identifier_format2]
     
     [%only(TANDEM) promptItem]          # HP NonStop
     [timeLimit]           # HP NonStop
@@ -6639,8 +6671,9 @@ def noData =
     NO DATA nestedStatements
 end
 
+# [RM] WITH is optional (RECEIVE Statement, p. 387 of the RM/COBOL Language Reference Manual).
 def withData =
-    WITH DATA nestedStatements
+    (WITH | %only(RM) (%at DATA)) DATA nestedStatements
 end
 
 
@@ -6669,8 +6702,9 @@ def returnStatement = %except(STDSRT1)
     [into: INTO identifier]
     # [IBM] The AT END phrase can be left out (RETURN statement, p. 431 of SC27-8713-03; the same
     # in the Language References of 4.2 and 5.2).
+    # [RM] So in RM/COBOL (RETURN Statement, p. 391 of its Language Reference Manual).
     ( atEnd [notAtEnd]
-    | %only(IBM) [notAtEnd]
+    | %only(IBM RM) [notAtEnd]
     )
     [%except(FLAGOSVS FLAGDOSVS ICONANS85) `end : END-RETURN]
 end
@@ -6765,7 +6799,8 @@ def sendStatement = %except(IBM ILE MF>=13 ISO>=2014 STDCOM1)
                   | ALL THREADS
                   | ([THREAD] dataName)+
                   )                                                     # *ACU
-    | cdName [FROM identifier]
+    # [RM] A literal after FROM (SEND Statement, Format 1, p. 401 of the RM/COBOL Language Reference Manual).
+    | cdName [FROM (identifier | %only(RM) literal)]
            [ [WITH] (%except(STDCOM2) ESI | EMI | EGI | %except(STDCOM2) identifier)
              [(BEFORE | AFTER) [ADVANCING] (%not 'RECEIVING') ( PAGE
                                            | (zero | integer | identifier) [LINE | LINES]
@@ -6855,7 +6890,9 @@ def setStatement =
     | setLocale
     | setForWindow
     | setProperty
-    | setOther
+    # [RM] Each format of index-names and pointers may have more than one group (SET Statement,
+    # Formats 1, 2, 5 and 6, pp. 405 and 406 of the RM/COBOL Language Reference Manual).
+    | setOther (%only(RM) (%at (ADDRESS | identifier)) setOther)*
     )
     [(%not endOfDefinition) (unknown: --> somethingFollowingAStatement)]
 end
@@ -7017,7 +7054,9 @@ def startStatement = %except(STDREL2 STDINX2)
     # Fujitsu: FIRST [KEY IS {data-name-1} ...], KEY with more data names, and [WITH] REVERSED [ORDER],
     # in every version (V10.2 pp. 341-342, V12.2 pp. 363-364). FIRST RECORD is of the Micro Focus native functions
     # (START, format 3, pp. 503-504 of V12.2).
-    [ %except(IBM ILE MF ISO<2002) (FIRST | LAST) [%only(HITACHI FUJITSU) RECORD (%at KEY) | %only(FUJITSU) RECORD] [%only(HITACHI FUJITSU) (KEY [IS] identifier [%only(FUJITSU) (identifier)+])]
+    [ %except(IBM ILE MF ISO<2002) (FIRST | LAST) [%only(HITACHI FUJITSU) RECORD (%at KEY) | %only(FUJITSU) RECORD] [%only(HITACHI FUJITSU) (KEY [IS] identifier [%only(FUJITSU) ((%not (SIZE | WHILE)) identifier)+])]
+    # [RM] KEY IS FIRST or LAST, then the key (START Statement, p. 416 of the RM/COBOL Language Reference Manual).
+    | %only(RM) KEY [IS] (FIRST | LAST) identifier
     | KEY [IS] generic identifier [position]      # HP NonStop
     | # [MF] <, <=, NOT >, NOT >= and NOT <= are Micro Focus, >= of the standard of 1985
       # (HRLHLHPDFC05 of Enterprise Developer 11.0), and so is THEN for THAN.
@@ -7026,7 +7065,7 @@ def startStatement = %except(STDREL2 STDINX2)
         ((%at ([IS] (lessThanOp | lessOrEqualOp | NOT (greaterThanOp | greaterOrEqualOp | lessOrEqualOp) | GREATER THEN))) relop)
       | relop
       )
-      (literal | identifier) [%only(FUJITSU) (identifier)+]
+      (literal | identifier) [%only(FUJITSU) ((%not (SIZE | WHILE)) identifier)+]
       [%except(IBM ILE TANDEM MF ISO<2002) [WITH] LENGTH arithmeticExpression]
       [position]                                  # HP NonStop
     | # [MF] XML syntax, HRLHLHXMLS12.
@@ -7111,8 +7150,8 @@ def stopStatement =
     | # ANSI 85, obsolete there (XVII-85)
       %except(ISO>=2002 STDOBS) literal
 
-    | # GNU Cobol
-      %only(GC) identifier
+    | # GNU Cobol; [RM] STOP identifier-2 (STOP Statement, p. 424 of the RM/COBOL Language Reference Manual).
+      %only(GC RM) identifier
     )
 end
 
@@ -7383,6 +7422,9 @@ def writeStatement =
     | (AFTER | BEFORE) [ADVANCING | %except(MF FLAGVSC2 ICONOSVS) POSITIONING]
       ( %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) TAB                 # *MF
       | %except(IBM ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) FORMFEED            # *MF
+      # [RM] To a line of this or the next page (WRITE Statement, Format 1, pp. 436 and 439 of the
+      # RM/COBOL Language Reference Manual).
+      | %only(RM) TO LINE (identifier | integer) [ON NEXT PAGE]
 
       # [MF] Not with END-OF-PAGE in ANS85, so OSVS and MF (HRLHLHPDFC0E).
       | PAGE [%except(FLAGVSC2 ICONOSVS ICONMF) %at (atEndOfPage | notAtEndOfPage)]

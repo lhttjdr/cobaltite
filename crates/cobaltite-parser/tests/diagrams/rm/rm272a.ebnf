@@ -1,0 +1,10 @@
+id: rm272a
+page: 272 ACCEPT Statement, Format 5: Accept Screen-Name
+versions: 12
+place: procedure
+template: {}.
+also: screen | 01 SN1 PIC X USING ID1.
+---
+ACCEPT screen-name-1
+[ [ AT ] {| LINE [ NUMBER ] { identifier-1 | integer-1 } | { COLUMN | COL } [ NUMBER ] { identifier-2 | integer-2 } |} | AT { identifier-3 | integer-3 } ]
+[ [ ON ] { EXCEPTION | ESCAPE } imperative-statement-1 ] [ NOT [ ON ] { EXCEPTION | ESCAPE } imperative-statement-2 ] [ END-ACCEPT ]

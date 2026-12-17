@@ -1,0 +1,7 @@
+id: rm263a
+page: 263 ACCEPT Statement (Terminal I-O): HIGH, LOW and OFF Phrases
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+{ HIGH | HIGHLIGHT | LOW | LOWLIGHT | SECURE | OFF }

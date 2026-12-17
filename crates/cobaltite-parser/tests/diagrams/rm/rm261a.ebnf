@@ -1,0 +1,7 @@
+id: rm261a
+page: 261 ACCEPT Statement (Terminal I-O): CURSOR Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+CURSOR { identifier-5 | literal-4 }

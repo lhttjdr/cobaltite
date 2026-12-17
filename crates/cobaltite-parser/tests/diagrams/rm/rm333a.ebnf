@@ -1,0 +1,9 @@
+id: rm333a
+page: 333 INITIALIZE Statement
+versions: 12
+place: procedure
+template: {}.
+name: category-name | NUMERIC
+---
+INITIALIZE { identifier-1 } ... [ [ WITH ] FILLER ] [ { ALL | category-name } [ TO ] VALUE ]
+[ [ THEN ] REPLACING { category-name [ DATA ] BY { identifier-2 | literal-1 } } ... ] [ [ THEN ] [ TO ] DEFAULT ]

@@ -1,0 +1,7 @@
+id: rm362a
+page: 362 OPEN Statement: I-O Phrase
+versions: 12
+place: procedure
+template: OPEN {}.
+---
+I-O file-name-3 [ [ WITH ] LOCK ]

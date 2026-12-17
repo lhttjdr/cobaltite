@@ -1,0 +1,7 @@
+id: rm307b
+page: 307 DISPLAY Statement (Terminal I-O): HIGH and LOW Phrases
+versions: 12
+place: procedure
+template: DISPLAY "A" WITH {}.
+---
+{ HIGH | HIGHLIGHT | LOW | LOWLIGHT }

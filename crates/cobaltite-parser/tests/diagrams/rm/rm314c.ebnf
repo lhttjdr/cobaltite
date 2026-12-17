@@ -1,0 +1,8 @@
+id: rm314c
+page: 314 DIVIDE Statement, Format 3: Divide…By…Giving
+versions: 12
+place: procedure
+template: {}.
+---
+DIVIDE { identifier-2 | literal-2 } BY { identifier-1 | literal-1 } GIVING { identifier-3 [ ROUNDED ] } ...
+[ [ ON ] SIZE ERROR imperative-statement-1 ] [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-DIVIDE ]

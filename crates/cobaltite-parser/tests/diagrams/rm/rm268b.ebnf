@@ -1,0 +1,7 @@
+id: rm268b
+page: 268 ACCEPT Statement (Terminal I-O): UNIT Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 {}.
+---
+UNIT { identifier-2 | literal-1 }

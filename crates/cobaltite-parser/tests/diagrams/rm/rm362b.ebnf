@@ -1,0 +1,7 @@
+id: rm362b
+page: 362 OPEN Statement: EXTEND Phrase
+versions: 12
+place: procedure
+template: OPEN {}.
+---
+EXTEND file-name-4 [ [ WITH ] LOCK ]

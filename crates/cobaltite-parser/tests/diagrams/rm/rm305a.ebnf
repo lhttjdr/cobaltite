@@ -1,0 +1,7 @@
+id: rm305a
+page: 305 DISPLAY Statement (Terminal I-O): BEEP Phrase
+versions: 12
+place: procedure
+template: DISPLAY "A" WITH {}.
+---
+{ BEEP | BELL }
