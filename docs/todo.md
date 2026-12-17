@@ -187,6 +187,34 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   once, and those with text from both the file and a copybook after the change. How much
   memory is needed for what is kept of an open file was not measured.
 
+## Coverage and debugging
+
+Asked for on 2026-12-17. Neither exists yet. Both start from `cobaltite run` (the interpreter), as it executes
+what the other back ends execute and the same tests already compare them; native code and Java come later.
+First find out whether the IR keeps the place in the source (file, line, column, copybook) of every
+statement and paragraph. Both need it; where it is lost, it has to be kept from the tree.
+
+- Coverage, after the manner of JaCoCo: `cobaltite run --coverage` counts what was executed: statements,
+  paragraphs and sections, and branches (each side of `IF`, each `WHEN` of `EVALUATE` with `WHEN OTHER`,
+  `AT END`, `INVALID KEY`, `ON SIZE ERROR`, `ON EXCEPTION`, the conditions of `PERFORM UNTIL` and `VARYING`,
+  `GO TO DEPENDING ON`). Lines from copybooks count for the copybook, and for the program which copied
+  them. The counts of several runs and of several programs which call each other are added up. Reports: HTML
+  with the source marked line by line, as JaCoCo has, an XML file which CI tools read (the format of
+  JaCoCo, and Cobertura), and LCOV, which the VS Code extension shows in the editor. Not executed code
+  which no path can reach (after `STOP RUN`, paragraphs no one performs) is shown as such. Tests: a
+  program for each kind of branch with the counts it must give, so that the counting does not change
+  unnoticed. Then the same for compiled programs (counters put into the code) and for Java (where JaCoCo
+  itself counts the Java lines, which have to be mapped back to COBOL lines).
+- A debugger for IDEs: a Debug Adapter Protocol server, `cobaltite debug`, which VS Code (the extension in
+  `apps/cobaltite-vscode`) and other editors which speak DAP start. Breakpoints on lines, also in
+  copybooks, and on paragraphs; conditional breakpoints (a COBOL condition) and breakpoints on data which
+  changes; step over, into (`PERFORM`, `CALL` of a program which is here) and out; the call stack of
+  `PERFORM` and `CALL`; the data of the program as it is described: groups, `OCCURS` with their
+  subscripts, `REDEFINES`, the value as `DISPLAY` would show it and the bytes in hexadecimal, files with
+  their status and record; changing a value while stopped. Screens and `ACCEPT` go to the terminal of
+  the debugged program. Tests: scripted DAP sessions (requests and the answers which must come back), so
+  that each feature is pinned. The desktop application can use the same server later.
+
 ## Speed of parsing
 
 - Embedded SQL with nested subqueries still takes longer for each line the deeper they are
