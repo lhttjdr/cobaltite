@@ -1256,8 +1256,37 @@ fn complaints(r: &ParseResults) -> Vec<String> {
         let mut s = Vec::new();
         skipped(t, &mut s);
         out.extend(s.iter().map(|s| format!("skipped: {s}")));
+        out.extend(in_water(t).iter().map(|s| format!("skipped as water: {s}")));
     }
     out
+}
+
+/// The runs of tokens which the parser skipped to get on, as `-->` does: it tags them WATER, and they
+/// are in the tree as tokens of the rule which skipped them, not in a node of their own.
+fn in_water(tree: &Rc<Tree>) -> Vec<String> {
+    use cobaltite_core::data::Tag;
+    let mut runs: Vec<String> = Vec::new();
+    let (mut open, mut space) = (false, false);
+    for t in tree.tokens() {
+        if t.text().trim().is_empty() {
+            space = true;
+            continue;
+        }
+        match (t.has_tag(Tag::WATER), open) {
+            (true, true) => {
+                let run = runs.last_mut().unwrap();
+                if std::mem::take(&mut space) {
+                    run.push(' ');
+                }
+                run.push_str(t.text());
+            }
+            (true, false) => runs.push(t.text().to_string()),
+            (false, _) => {}
+        }
+        open = t.has_tag(Tag::WATER);
+        space = false;
+    }
+    runs
 }
 
 // ---------------------------------------------------------------------------------------------

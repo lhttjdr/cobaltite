@@ -1234,26 +1234,29 @@ def nonstopFileName = %only(TANDEM)
   where private def part =  ((@WORD _ | @NUMBER _ | '#') [++ ((@WORD _ | @NUMBER _ | '-')+)])  end
 end
 
-# [NetCOBOL for .NET]
+# [NetCOBOL for .NET] The CUSTOM-ATTRIBUTE clause (12.6.1.2, p. 596 of V12.2): after USING and IS a
+# literal, a field reference or an identifier, which is a field reference, a function identifier
+# or the TYPE OF operator (syntax rule 1).
 def customAttributeIs = %only(FUJITSU)
     'CUSTOM-ATTRIBUTE' justAName 'CLASS' className
-      [ USING (literal)+ ]
-      ( PROPERTY propertyName [IS] literal )*
+      [ USING (literal | identifier)+ ]
+      ( PROPERTY propertyName [IS] (literal | identifier) )*
 end
 
-# * Fujitsu
+# * Fujitsu: 4.2.3.10 (p. 99 of V12.2); CPI is drawn without underline, so it is optional.
 def positioningUnitIs = %only(FUJITSU)
-    'POSITIONING' 'UNIT' (positioningUnitName : justAName) [IS] numericLiteral 'CPI'
+    'POSITIONING' 'UNIT' (positioningUnitName : justAName) [IS] numericLiteral ['CPI']
 end
 
-# * Fujitsu
+# * Fujitsu: 4.2.3.11 (p. 100 of V12.2); POINT, CPI and DEGREES are drawn without underline,
+# optional as IN, AT, WITH and BY are.
 def printingModeIs = %only(FUJITSU)
     'PRINTING' 'MODE' printingModeName [IS]
     [ [FOR] ('MOCS' | 'SOCS' | ALL) ]
-    [ [IN] 'SIZE' numericLiteral 'POINT' ]
-    [ [AT] 'PITCH' numericLiteral 'CPI' ]
+    [ [IN] 'SIZE' numericLiteral ['POINT'] ]
+    [ [AT] 'PITCH' numericLiteral ['CPI'] ]
     [ [WITH] 'FONT' justAName ]
-    [ [AT] 'ANGLE' integerLiteral 'DEGREES' ]
+    [ [AT] 'ANGLE' integerLiteral ['DEGREES'] ]
     [ [BY] 'FORM' justAName ]
 end
 
@@ -1338,7 +1341,16 @@ end
 # CURSOR and CRT STATUS Micro Focus (HRLHLHPDF205 of Enterprise Developer 11.0). VS COBOL II 1.0 and 2.0
 # have neither SYMBOLIC CHARACTERS nor CLASS (HRCDRHCDIR76).
 def alphabetIs = %except(FLAGOSVS FLAGDOSVS ICONANS85)
-    ALPHABET identifier [%except(MF ISO<2002) FOR (ALPHANUMERIC | NATIONAL)] [IS] alphabetType
+    ALPHABET alphabetEntry
+    # [Fujitsu] One ALPHABET, more alphabet-names: "ALPHABET { alphabet-name-1 ... | alphabet-name-2
+    # ... } ..." (4.2.3.4, p. 93 of V12.2). Not where a device, a switch or a clause of the paragraph
+    # whose word is no reserved word starts, as SYSIN IS MN would be an alphabet too.
+    ( %only(FUJITSU) (%not (deviceWord | cobolSwitch | 'PRINTING' | 'POSITIONING' | 'CUSTOM-ATTRIBUTE')) alphabetEntry )*
+
+  where private def alphabetEntry =
+      # [Fujitsu] FOR is drawn without underline, ALPHANUMERIC too (p. 93 of V12.2).
+      identifier [%except(MF ISO<2002) FOR (ALPHANUMERIC | NATIONAL) | %only(FUJITSU) (ALPHANUMERIC | NATIONAL)] [IS] alphabetType
+  end
 end
 
 def alphabetType =
@@ -1477,6 +1489,7 @@ def repositoryParagraph = %except(MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGV
         | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF ICONENT) functionSpecifier
         | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) delegateSpecifier
         | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) enumSpecifier
+        | %only(FUJITSU) methodSpecifier
         | copyStatement
         | . (%at specifierStart)    # GNU Cobol accepts this after any of them.
         )+
@@ -1484,17 +1497,17 @@ def repositoryParagraph = %except(MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGV
     ]
 
   where private def specifierStart =
-      (CLASS | INTERFACE | PROGRAM | PROPERTY | FUNCTION | DELEGATE | ENUM | COPY)
+      (CLASS | INTERFACE | PROGRAM | PROPERTY | FUNCTION | DELEGATE | ENUM | COPY | %only(FUJITSU) METHOD)
   end
 end
 
 def classSpecifier =
     # [Fujitsu] AS is not underlined in the class, program and delegate specifiers (REPOSITORY, p. 597 of V12.2).
-    CLASS className [AS literal | %only(IBM FUJITSU) ([%only(IBM) IS] literal)] [EXPANDS className USING (className | interfaceName)]
+    CLASS className [AS literal | %only(IBM FUJITSU) ([%only(IBM) IS] literal)] [EXPANDS className usingTypes]
 end
 
 def interfaceSpecifier = %except(IBM GC ACU RM TANDEM ILE ISO<2002)
-    INTERFACE interfaceName [AS literal] [EXPANDS interfaceName USING (className | interfaceName)]
+    INTERFACE interfaceName [AS literal] [EXPANDS interfaceName usingTypes]
 end
 
 def programSpecifier = %except(IBM ILE TANDEM ISO<2002)
@@ -1514,10 +1527,25 @@ end
 
 def delegateSpecifier = %only(MF FUJITSU)
     DELEGATE delegateName [AS literal | %only(FUJITSU) literal]
+    [%only(FUJITSU) EXPANDS delegateName usingTypes]
 end
 
 def enumSpecifier = %only(MF FUJITSU)
     ENUM enumName [AS literal]
+end
+
+# [Fujitsu] The method specifier of the REPOSITORY paragraph (12.6.1.3, p. 597 of V12.2).
+def methodSpecifier = %only(FUJITSU)
+    METHOD (methodIdentifier : justAName) [AS literal]
+    [EXPANDS (methodIdentifier : justAName) usingTypes]
+end
+
+# The types of an expanded generic. [Fujitsu] More than one, and delegates and enums among them:
+# "USING { class-name-4 | interface-name-4 | delegate-name-3 | enum-name-2 } ..." (REPOSITORY,
+# p. 597 of V12.2); up to the next specifier, whose word may be no reserved word.
+private def usingTypes =
+    USING (className | interfaceName)
+    ( %only(FUJITSU) (%not (CLASS | INTERFACE | PROGRAM | PROPERTY | FUNCTION | DELEGATE | ENUM | METHOD | COPY)) className )*
 end
 
 ## ###############################################################################
@@ -1598,6 +1626,26 @@ def selectStatement =
      | trackAreaClause
      | trackLimitClause
      | actualKeyClause
+     # [Fujitsu] The clauses of presentation files (4.3.1.6 to 4.3.1.33, pp. 116-130 of V12.2), each
+     # once; FORMAT and GROUP are of sequential files too (4.3.1.9, 4.3.1.10).
+     | %only(FUJITSU) ('DESTINATION-1' [IS] dataName)
+     | %only(FUJITSU) ('DESTINATION-2' [IS] dataName)
+     | %only(FUJITSU) ('DESTINATION-3' [IS] dataName)
+     | %only(FUJITSU) (END KEY [IS] dataName)
+     | %only(FUJITSU) ('FORMAT' [IS] dataName)
+     | %only(FUJITSU) ('GROUP' [IS] dataName)
+     | %only(FUJITSU) ('MESSAGE' 'CLASS' dataName)
+     | %only(FUJITSU) ('MESSAGE' 'CODE' [IS] dataName)
+     | %only(FUJITSU) ('MESSAGE' 'MODE' [IS] dataName)
+     | %only(FUJITSU) ('MESSAGE' 'OWNER' [IS] dataName)
+     | %only(FUJITSU) ('MESSAGE' 'SEQUENCE' [IS] dataName)
+     | %only(FUJITSU) ('PROCESSING' 'CONTROL' [IS] dataName)
+     | %only(FUJITSU) ('PROCESSING' 'TIME' dataName)
+     | %only(FUJITSU) ('PROCESSING' ['MODE'] [IS] dataName)
+     | %only(FUJITSU) (['SELECTED'] 'FUNCTION' [IS] dataName)
+     | %only(FUJITSU) ('SESSION' 'CONTROL' [IS] dataName)
+     | %only(FUJITSU) (['SYMBOLIC'] 'DESTINATION' [IS] (dataName | literal))
+     | %only(FUJITSU) ('UNIT' 'CONTROL' [IS] dataName)
      ]
 #    [--> .]
     .
@@ -1626,6 +1674,10 @@ def assignToClause =
       | nonstopFileName
       | (%not ( multipleReel | checkValidityClause | documentTypeClause
               | processingModeClause | fileLimitClause | trackAreaClause | trackLimitClause
+              # [Fujitsu] The clauses of presentation files, which follow ASSIGN TO GS-name (4.3.1).
+              | 'DESTINATION-1' | 'DESTINATION-2' | 'DESTINATION-3' | END KEY | 'FORMAT' | 'GROUP'
+              | 'MESSAGE' | 'PROCESSING' | 'SELECTED' | 'FUNCTION' | 'SESSION' | 'SYMBOLIC'
+              | 'DESTINATION' | 'UNIT' 'CONTROL'
               ))
         name
       )+
@@ -1805,7 +1857,7 @@ private def relativeOrIndexed =
 end
 
 def recordKeyClause = %except(STDINX1)
-    RECORD [KEY] [IS] recordKeyDefinition
+    RECORD [KEY] [IS] recordKeyDefinition (%only(FUJITSU) moreKeyNames)*
         ![ passwordClause
          | %except(IBM ISO MF<21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] [%only(GC ACU MF) NO] DUPLICATES   # [IBM ILE COBOL]; MF: 6.0 (GUID-7691A938)
          | %only(MF>=21) suppressClause                                    # [MF] HRLHLHPDF210; 6.0 (GUID-7691A938)
@@ -1815,11 +1867,19 @@ end
 def alternateRecordKeyClause = %except(STDINX2)
     # [MF] 3.0 to 5.0 box the brackets around RECORD OSVS, VSC2 and MF (lrpdf209, HRLHLHPDF209IMG of 4.0
     # and 5.0); 6.0 to 11.0 draw plain brackets.
-    ALTERNATE (RECORD | %except(ICONOSVS<21 ICONVSC2<21 ICONMF<21) (%at (KEY | IS | recordKeyDefinition))) [KEY] [IS] recordKeyDefinition
+    ALTERNATE (RECORD | %except(ICONOSVS<21 ICONVSC2<21 ICONMF<21) (%at (KEY | IS | recordKeyDefinition))) [KEY] [IS] recordKeyDefinition (%only(FUJITSU) moreKeyNames)*
         ![ passwordClause
          | suppressClause
          | [WITH] [%only(GC ACU MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NO] DUPLICATES   # NO: MF 6.0 (GUID-7691A938)
          ]
+end
+
+# [Fujitsu] A key of more than one item: "RECORD KEY IS {data-name-1} ..." (4.3.1.26, p. 126 of
+# V12.2), "ALTERNATE RECORD KEY IS {data-name-1} ..." (4.3.1.2, p. 112); up to the next clause.
+private def moreKeyNames =
+    (%not (WITH | DUPLICATES | ALTERNATE | RECORD | ACCESS | ASSIGN | FILE | STATUS | LOCK
+          | ORGANIZATION | RESERVE | PADDING | PASSWORD | SUPPRESS | SELECT | COPY))
+    qualifiedDataName
 end
 
 def recordKeyDefinition =
@@ -1924,6 +1984,10 @@ def applyClause =
     | %only(HITACHI) ('FORMS-OVERLAY' | 'FORMS-NAME') [TO] dataName [ON] (fileName)+
     | %only(HITACHI) 'FILE-SHARE' [ON] (fileName)+
     | %only(HITACHI) 'WINDOW-CONTROL-1'
+    # [Fujitsu] Presentation files: APPLY MULTICONVERSATION-MODE (4.3.2.1, p. 131 of V12.2) and
+    # APPLY SAVED-AREA (4.3.2.2, p. 132), TO not underlined; up to the next clause.
+    | %only(FUJITSU) ('MULTICONVERSATION-MODE' | 'MULTICON')
+    | %only(FUJITSU) 'SAVED-AREA' [TO] ((%not (APPLY | RERUN | SAME | MULTIPLE | COPY)) dataName)+
     )
 end
 
@@ -2081,6 +2145,10 @@ def fdFileDescriptionEntry =
     | recordingMode
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) threadLocalClause   # [MF] 3.0 and 4.0 too: lrpdf301 to lrpdf303 do not draw it, but the rule of HRLHLHPDF40O of 3.0 allows it in a file description
     | encodingClause         # * Fujitsu
+    # [Fujitsu] Sequential files: CONTROL RECORDS (5.2.3, p. 141 of V12.2); up to the next clause.
+    | %only(FUJITSU) controlRecords : ( 'CONTROL' (RECORD [IS] | RECORDS [ARE])
+        ( (%not (BLOCK | CODE-SET | DATA | 'ENCODING' | EXTERNAL | GLOBAL | LABEL | LINAGE | RECORD | VALUE | COPY))
+          dataName )+ )
     | valueOfFileId
     | valueOf
     | %only(MF) STATIC       # [MF] HRLHLHPDF301
@@ -2104,6 +2172,7 @@ def sdFileDescriptionEntry = %except(STDSRT1)
     | %except(ICONOSVS ICONVSC2) labelRecords
     | %except(MF) recordingMode   # Micro Focus: not in an SD (HRLHLHPDF304IMG)
     | valueOfFileId
+    | encodingClause         # * Fujitsu: the sort-merge file description entry (5.3, p. 150 of V12.2)
     ]
     ( copyStatement          # SM205A.CBL
     | (--> .)                # TODO Handle skipped.
