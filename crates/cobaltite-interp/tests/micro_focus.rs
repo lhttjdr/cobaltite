@@ -1271,6 +1271,32 @@ fn json_of_micro_focus() {
     refused("01 N PIC N(2) USAGE NATIONAL.", "DISPLAY N", "the manuals of Micro Focus do not tell how they are displayed");
 }
 
+/// DPC-IN-DATA (GUID-CBAA6E54 of Visual COBOL 11.0): with DECIMAL-POINT IS COMMA, numbers are
+/// written with a comma for the point by XML GENERATE with "XML", the default, by JSON GENERATE with
+/// "JSON", by both with "ALL" and by neither with NODPC-IN-DATA.
+#[test]
+fn decimal_point_in_data() {
+    let source = |set: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        set + &lines(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
+             SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 G.\n   05 N PIC S99V9 VALUE -7,8.\n01 D PIC X(99).\n01 I PIC 9(5).\nPROCEDURE DIVISION.\n\
+             XML GENERATE D FROM G COUNT I\n    DISPLAY D(1:I)\n\
+             JSON GENERATE D FROM G COUNT I\n    DISPLAY D(1:I)\n    STOP RUN.",
+        )
+    };
+    let run = |set: &str| shown(lowered_as(&source(set), SourceFormat::FIXED, None));
+    let (xml_comma, xml_point) = ("<G><N>-7,8</N></G>\n", "<G><N>-7.8</N></G>\n");
+    let (json_comma, json_point) = ("{\"G\":{\"N\":-7,8}}\n", "{\"G\":{\"N\":-7.8}}\n");
+    assert_eq!(run(""), format!("{xml_comma}{json_point}"));
+    assert_eq!(run("DPC-IN-DATA\"XML\""), format!("{xml_comma}{json_point}"));
+    assert_eq!(run("DPCINDATA\"JSON\""), format!("{xml_point}{json_comma}"));
+    assert_eq!(run("DPCINDATA\"ALL\""), format!("{xml_comma}{json_comma}"));
+    assert_eq!(run("NODPCINDATA"), format!("{xml_point}{json_point}"));
+}
+
 /// XML GENERATE and XML PARSE as IBM has them with `XMLPARSE(XMLSS)`, which is the default of
 /// Micro Focus (GUID-958A71F1, GUID-DC36414C, the table of events in HRLHLHCLANU020, and
 /// HRLHLHPDFC0G). What its manuals do not tell is refused.
@@ -1538,6 +1564,11 @@ fn size_of_return_code() {
     assert_eq!(execute("RTNCODESIZE\"2\""), "CUT\n");
     assert_eq!(execute("RTNCODESIZE\"2\" RTNCODESIZE\"4\""), "ALL\n");
     assert_eq!(execute("RTNCODESIZE\"2\" NOTRUNC"), "ALL\n");
+    // RTNCODE-TYPE"COMP5" (GUID-A34A0AD2): COMP-5 holds what its 2 bytes do, before or after the size.
+    assert_eq!(execute("RTNCODESIZE\"2\" RTNCODETYPE\"COMP5\""), "ALL\n");
+    assert_eq!(execute("RTNCODE-TYPE\"COMP5\" RTNCODESIZE\"2\""), "ALL\n");
+    assert_eq!(execute("RTNCODETYPE\"COMP5\" RTNCODETYPE\"COMP\" RTNCODESIZE\"2\""), "CUT\n");
+    assert_eq!(execute("RTNCODETYPE\"COMP5\""), "ALL\n");
     // 32768 is more than S9(4) COMP holds in 2 bytes.
     let more = "    MOVE 32767 TO RETURN-CODE\n    ADD 1 TO RETURN-CODE ON SIZE ERROR DISPLAY 'SIZE' END-ADD\n    MOVE 0 TO RETURN-CODE";
     assert_eq!(shown(lowered_as(&fixed("RTNCODESIZE\"2\" NOTRUNC", "01 X PIC X.", more), SourceFormat::FIXED, None)), "SIZE\n");

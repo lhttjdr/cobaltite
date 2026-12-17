@@ -109,6 +109,15 @@ pub struct Settings {
     /// DPC-IN-SUBSCRIPT of Micro Focus: with DECIMAL-POINT IS COMMA, a comma in a subscript is a
     /// decimal point (HRCDRHCDIRCG).
     pub comma_in_subscripts: bool,
+    /// DPC-IN-DATA of Micro Focus: whether DECIMAL-POINT IS COMMA counts for the numbers which XML
+    /// GENERATE and JSON GENERATE write (GUID-CBAA6E54 of Visual COBOL 11.0). Its default, "XML", is
+    /// that of Enterprise COBOL, whose JSON GENERATE writes a period "regardless of" the clause, and whose
+    /// XML GENERATE writes numbers as if moved to numeric-edited items (Language Reference of 6.4).
+    pub comma_in_xml: bool,
+    pub comma_in_json: bool,
+    /// RTNCODE-TYPE"COMP5" of Micro Focus: RETURN-CODE is COMP-5, not COMP (GUID-A34A0AD2 of Visual
+    /// COBOL 11.0), in the size which RTNCODE-SIZE gives.
+    pub return_code_comp5: bool,
     /// NOMF of Micro Focus, or NOLANGLEVEL: none of its own reserved words, which the grammars
     /// do (HRCDRHCDIR4E).
     pub no_mf: bool,
@@ -238,6 +247,9 @@ enum Effect {
     RoundsAfterFloating(bool),
     CallNamesCut(Option<usize>),
     CommaInSubscripts(bool),
+    /// For XML, for JSON.
+    CommaInData(bool, bool),
+    ReturnCodeComp5(bool),
     NoMf(bool),
     FoldCallNames(bool),
     HostNumMove(bool),
@@ -334,6 +346,9 @@ impl Settings {
             rounds_after_floating: false,
             call_names_cut: None,
             comma_in_subscripts: false,
+            comma_in_xml: true,
+            comma_in_json: false,
+            return_code_comp5: false,
             no_mf: false,
             folds_call_names: false,
             clears_after_write: false,
@@ -508,6 +523,8 @@ impl Settings {
             Effect::RoundsAfterFloating(rounds) => self.rounds_after_floating = rounds,
             Effect::CallNamesCut(length) => self.call_names_cut = length,
             Effect::CommaInSubscripts(is_point) => self.comma_in_subscripts = is_point,
+            Effect::CommaInData(xml, json) => (self.comma_in_xml, self.comma_in_json) = (xml, json),
+            Effect::ReturnCodeComp5(is_comp5) => self.return_code_comp5 = is_comp5,
             Effect::NoMf(no) => self.no_mf = no,
             Effect::FoldCallNames(folds) => self.folds_call_names = folds,
             Effect::HostNumMove(checks) => self.host_num_move = checks,
@@ -1288,7 +1305,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // not cut as the mainframe is refused in cobaltite-ir, see `has_host_arithmetic`.
         ("ARITHMETIC", Some("VSC2")) => rules(&[("run.arithmetic", "\"limited\""), ("run.max-digits", "18")]),
         ("ARITHMETIC", Some("ENTCOBOL" | "OS390")) => rules(&[("run.arithmetic", "\"limited-31\""), ("run.max-digits", "31")]),
-        // "The rules differ slightly for each version of COBOL" (HRLHLPDF603S005), and those of OS/VS COBOL        // are in IBM VS COBOL for OS/VS, which is not here. cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1
+        // "The rules differ slightly for each version of COBOL" (HRLHLPDF603S005), and those of OS/VS COBOL
+        // are in IBM VS COBOL for OS/VS, which is not here. cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1
         // only says "truncate according to the rules of OS/VS COBOL"; the Migration Guide of Enterprise COBOL 6.4
         // tells only that ON SIZE ERROR of MULTIPLY and DIVIDE counted for intermediate results too.
         ("ARITHMETIC", Some("OSVS")) => Refused("as the rules of OS/VS COBOL for intermediate results, which differ from those of VS COBOL II, are not in the manuals here"),
@@ -1313,12 +1331,16 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // SWITCH-TYPE"3" is for the switches TSW-n and USW-n of BS2000 COBOL, with an add-on of BS2000
         // for the run-time system (HRCDRHCDIR6V).
         ("SWITCHTYPE", Some("3")) => Refused("as it needs the add-on of BS2000 for the run-time system"),
-        // Their pages (GUID-A34A0AD2, GUID-CBAA6E54) are in the tables of contents of Visual COBOL 8.0 and        // 11.0, but not in any copy here, nor in Server Express, Net Express or Object COBOL; Enterprise Developer
-        // 4.0 to 11.0 and Visual COBOL 10.0 name RTNCODE-TYPE only on the two pages which follow. HRLHLHCLANU020
-        // tells only that RTNCODE-TYPE changes the size of RETURN-CODE, and HRLHLHDSNI01U905 that RETURN-CODE is
-        // PIC S9(8) COMP-5 SYNC with DIALECT"BS2000", which sets RTNCODE-TYPE"COMP5", but not what it is else.
-        ("RTNCODETYPE", _) => Refused("as no manual here has its page"),
-        ("DPCINDATA", _) => Refused("as no manual here has its page"),
+        // GUID-A34A0AD2 of Visual COBOL 11.0 (and Enterprise Developer 11.0), which no copy here had until
+        // it was fetched on 2026-12-17: RETURN-CODE is COMP, the default, or COMP-5, in native COBOL only.
+        ("RTNCODETYPE", Some("COMP")) => Effect::ReturnCodeComp5(false),
+        ("RTNCODETYPE", Some("COMP5")) => Effect::ReturnCodeComp5(true),
+        // GUID-CBAA6E54 of Visual COBOL 11.0, fetched the same day: whether DECIMAL-POINT IS COMMA counts
+        // for XML GENERATE, for JSON GENERATE, or for both. "XML" is the default.
+        ("DPCINDATA", Some("XML")) => Effect::CommaInData(true, false),
+        ("DPCINDATA", Some("JSON")) => Effect::CommaInData(false, true),
+        ("DPCINDATA", Some("ALL")) => Effect::CommaInData(true, true),
+        ("NODPCINDATA", _) if is_plain => Effect::CommaInData(false, false),
         ("TRUNC", Some("ANSI")) => rule("run.binary", "\"picture\""),
         ("TRUNC", _) if is_plain => rule("run.binary", "\"picture\""),
         ("NOTRUNC", _) if is_plain => rule("run.binary", "\"bytes\""),
@@ -1502,7 +1524,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("PERFORMTYPE", Some("MF")) => Effect::PerformDepth(None),
         ("PERFORMTYPE", Some("OSVS" | "VSC2" | "COBOL370" | "ENTCOBOL" | "OS390")) => Effect::PerformDepth(Some(2)),
         ("PERFORMTYPE", Some("RM")) => Effect::PerformDepth(Some(1)),
-        // Only the page of DIALECT"MVS" names it (HRCDRHCDIRB8 of Visual COBOL 11.0); that of        // PERFORM-TYPE in 11.0 and those of Server Express 1.0, 2.0 and 2.2 SP1 and Object COBOL 4.1 do not.
+        // Only the page of DIALECT"MVS" names it (HRCDRHCDIRB8 of Visual COBOL 11.0); that of
+        // PERFORM-TYPE in 11.0 and those of Server Express 1.0, 2.0 and 2.2 SP1 and Object COBOL 4.1 do not.
         ("PERFORMTYPE", Some("MVS")) => Refused("as no page tells what it does"),
         ("STICKYPERFORM", _) if is_plain => Effect::StickyPerform(true),
         ("NOSTICKYPERFORM", _) if is_plain => Effect::StickyPerform(false),
@@ -1535,13 +1558,20 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         // writes, refused for Micro Focus.
         ("SYSPUNCH", Some(length)) if length.parse::<usize>().is_ok_and(|n| n > 0) => Effect::None,
         // The module which the environment variable COBFSTATCONV names converts the file statuses
-        // (HRCDRHCDIR1W; cyadir of Server Express 2.0 and Object COBOL 4.1).
+        // (HRCDRHCDIR1W; cyadir of Server Express 2.0 and Object COBOL 4.1, whose §4.6.1 of fhstat says it
+        // is called only when the variable is set), or since then the program which CONVERTSTATUS of the
+        // file handler names, hoststat for the statuses of IBM, which no manual lists (BKFHFHFSTAS007 and
+        // HRFLRHEXFH0V of Enterprise Developer 11.0, fhfsta of REUZE Developer 6.0d; searched on the web
+        // on 2026-12-17, see compatibility.md).
         ("COBFSTATCONV", _) if is_plain => Refused("as the module which the environment variable COBFSTATCONV names is not called"),
         // The record area of a file is there only while the file is open, and using it else "may"
-        // give COBRT203 or COBRT114 (HRCDRHCDIR8S).
+        // give COBRT203 or COBRT114 (HRCDRHCDIR8S), whose pages (HRERRHRERR4D, 2B) name it only as one of
+        // their possible causes (searched on the web on 2026-12-17, see compatibility.md).
         ("HOSTFD", _) if is_plain => Refused("as the record area of a file is there only while the file is open, which is not followed here"),
-        // ACCEPT and DISPLAY become READ and WRITE of a file (HRCDRHCDIR3O, HRCDRHCDIR4Z, and        // cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, which add the code of the characters; Object
-        // COBOL 4.1 also that the files are line sequential and longer records are cut, for SYSIN). No version tells        // when the file is opened and closed, nor what a shorter record or an
+        // ACCEPT and DISPLAY become READ and WRITE of a file (HRCDRHCDIR3O, HRCDRHCDIR4Z, and
+        // cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, which add the code of the characters; Object
+        // COBOL 4.1 also that the files are line sequential and longer records are cut, for SYSIN). No version tells
+        // when the file is opened and closed, nor what a shorter record or an
         // ACCEPT at the end of the file does.
         ("INDD" | "OUTDD", _) => Refused("as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"),
         ("DIALECT", Some(dialect)) => match (micro_focus_dialect(dialect), MF_DIALECTS_REFUSED.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect))) {
@@ -1807,7 +1837,11 @@ mod tests {
         let plain = Settings::new(Rules::of(Dialect::MicroFocus));
         assert!(!plain.has_host_arithmetic() && plain.ignores_trace() && plain.longest_report_line() == Some(256));
         assert!(!Settings::new(Rules::of(Dialect::Ibm)).ignores_trace() && Settings::new(Rules::of(Dialect::Ibm)).longest_report_line().is_none());
-        for wrong in ["ARITHMETIC\"OSVS\"", "BS2000", "SWITCHTYPE\"3\"", "RTNCODETYPE\"COMP5\"", "DPCINDATA\"XML\"", "REPORTLINE\"0\""] {
+        assert!(set("RTNCODE-TYPE\"COMP5\"").return_code_comp5 && !set("RTNCODETYPE\"COMP5\" RTNCODETYPE\"COMP\"").return_code_comp5);
+        assert_eq!((plain.comma_in_xml, plain.comma_in_json), (true, false));
+        assert_eq!((set("DPCINDATA\"JSON\"").comma_in_xml, set("DPCINDATA\"JSON\"").comma_in_json), (false, true));
+        assert_eq!((set("DPC-IN-DATA\"ALL\"").comma_in_xml, set("NODPCINDATA").comma_in_xml), (true, false));
+        for wrong in ["ARITHMETIC\"OSVS\"", "BS2000", "SWITCHTYPE\"3\"", "RTNCODETYPE\"COMP6\"", "DPCINDATA\"XYZ\"", "REPORTLINE\"0\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }

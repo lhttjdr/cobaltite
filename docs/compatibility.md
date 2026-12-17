@@ -1387,7 +1387,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `COBOL370`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DOSVS`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `ENTCOBOL`, `FASTINIT`, `FDCLEAR`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAPNAME`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OLDINDEX`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `PERFORM-TYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RETRYLOCK`, `RM`, `RTNCODE-SIZE`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
+| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `COBOL370`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DOSVS`, `DPC-IN-DATA`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `ENTCOBOL`, `FASTINIT`, `FDCLEAR`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAPNAME`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OLDINDEX`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `PERFORM-TYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RETRYLOCK`, `RM`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -1631,6 +1631,9 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   4 digits, without `TRUNC` what 2 bytes do. A program without `RETURNING` gives the one which called it what it
   leaves in the system area, so a `CALL` between two programs whose `RETURN-CODE` differ in size is refused, as some
   of the bytes are then undefined or lost.
+- `RTNCODE-TYPE"COMP5"` of Micro Focus (GUID-A34A0AD2 of Visual COBOL 11.0) makes `RETURN-CODE` `COMP-5` in the size
+  which `RTNCODE-SIZE` gives, so that with `RTNCODE-SIZE"2"` it holds what 2 bytes do with `TRUNC` too; `"COMP"` is
+  the default. The page says it is for native COBOL only, so Java refuses `"COMP5"`.
 - `TRUNCCOPY` cuts the names of copybooks in `COPY` to its length, from 8 to 255 (HRCDRHCDIR9A of Visual COBOL 11.0,
   cyadir of Object COBOL 4.1); the dialects of IBM set `TRUNCCOPY"8"`, the others `NOTRUNCCOPY`, the default. The
   pages do not tell whether a literal, which can have a folder and an extension, is cut, so `COPY` with a longer
@@ -1754,10 +1757,24 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   (HRCDRHCDIR2I, 8M) only tell how DBCS literals and items are written, which are refused for Micro Focus.
 - Refused for Micro Focus: `BS2000` (HRCDRHCDIR1K; cyadir of Server Express 2.0 and 2.2 SP1 the same), whose page tells only that it changes certain features of the
   compiler, not which; `SWITCH-TYPE"3"` (HRCDRHCDIR6V), for the switches `TSW-n` and `USW-n` of BS2000 COBOL, which
-  need an add-on of BS2000 for the run-time system; `RTNCODE-TYPE` and `DPC-IN-DATA`, whose pages (GUID-A34A0AD2,
-  GUID-CBAA6E54) are in the tables of contents of Visual COBOL 8.0 and 11.0 but in no copy here, nor in Server Express, Net Express or Object COBOL; Enterprise Developer 4.0 to 11.0 and Visual COBOL 10.0 name `RTNCODE-TYPE` only on the two pages below. Of `RTNCODE-TYPE`, HRLHLHCLANU020 tells only that it changes the size of
-  `RETURN-CODE`, and HRLHLHDSNI01U905 that `RETURN-CODE` is `PIC S9(8) COMP-5 SYNC` with `DIALECT"BS2000"`, which
-  sets `RTNCODE-TYPE"COMP5"`, but not what it is otherwise.
+  need an add-on of BS2000 for the run-time system, which no manual describes.
+- Searched on the web on 2026-12-17 for the directives of Micro Focus which are refused here because the books here do
+  not tell enough (`COBFSTATCONV`, `HOSTFD`, `INDD`, `OUTDD`, `BS2000`, `SWITCH-TYPE"3"`, `ARITHMETIC"OSVS"`,
+  `PERFORM-TYPE"MVS"`, `RTNCODE-TYPE`, `DPC-IN-DATA`): the Japanese manuals of Rocket at amc.rocketsoftware.co.jp
+  (Visual COBOL and Enterprise Developer 11.0, also the books on file handling and the messages), the old manuals at
+  microfocus.com (REUZE Developer 6.0d; the pages of Visual COBOL 2.3 to 9.0 which the searches found, whose server
+  refuses programs; Object COBOL 4.2 and 4.1.30, which answer 404 now and which the Wayback Machine does not have), the Rocket community (community.rocketsoftware.com, where the old
+  knowledge base of Micro Focus is), and the community of Micro Focus. The words searched: each directive with
+  "Micro Focus" and "directive", and `hoststat`, `CONVERTSTATUS`, "record area allocated at OPEN", `INDD` with
+  `ACCEPT`, `SYSIN` and "end of file", `SWITCH-TYPE` with `BS2000`, `TSW` and `USW`, `ARITHMETIC"OSVS"` with
+  "intermediate results". What was found: the pages of `RTNCODE-TYPE` and `DPC-IN-DATA` (GUID-A34A0AD2,
+  GUID-CBAA6E54 of Visual COBOL 11.0), which are now supported; for `COBFSTATCONV`, that the statuses are converted
+  only by a program which the environment variable `COBFSTATCONV` names (on 16 bits, Object COBOL 4.1 §4.6.1) or the
+  option `CONVERTSTATUS` of the file handler (BKFHFHFSTAS007, HRFLRHEXFH0V of Enterprise Developer 11.0;
+  REUZE Developer 6.0d), which give the statuses of IBM with `hoststat` without listing them anywhere, so it stays
+  refused, as neither is read here; for `HOSTFD`, that COBRT114 and COBRT203 (HRERRHRERR2B, 4D) name a record
+  area which is not there as only one of their possible causes, so it stays refused. Two articles of the old
+  knowledge base (KB 3780 among them) on `INDD` tell only what its page does. Nothing else was found on the others.
 - `TRUNCCALLNAME"n"` of Micro Focus (HRCDRHCDIR99): the name of the program which `CALL` calls, a literal or in an
   item, is cut to `n` characters. The manual does not tell whether the names of the programs in the same source are
   cut as well: a call is refused when such a program has the name which another is cut to, or when the name is in an
@@ -1766,6 +1783,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 - `DPC-IN-SUBSCRIPT` of Micro Focus (HRCDRHCDIRCG): with `DECIMAL-POINT IS COMMA`, a comma between digits in a
   subscript, as in `A(1,2)`, is a decimal point; such a subscript is refused. With a space next to the comma it is
   a separator, as `A(1, 2)`.
+- `DPC-IN-DATA` of Micro Focus (GUID-CBAA6E54 of Visual COBOL 11.0): with `DECIMAL-POINT IS COMMA`, `XML GENERATE`
+  writes numbers with a comma for the point with `"XML"`, the default, `JSON GENERATE` with `"JSON"`, both with
+  `"ALL"`, and neither with `NODPC-IN-DATA`. For IBM `JSON GENERATE` writes a period "regardless of" the clause
+  (Language Reference of Enterprise COBOL 6.4), and numbers with decimals in `XML GENERATE` stay refused there.
 - `NOMF` of Micro Focus (HRCDRHCDIR4E): names of more than 30 characters are refused, as the page says that
   `LANGLEVEL"10"` and below cut data names to 30 characters, but not which level `NOLANGLEVEL` is.
 - `FOLD-CALL-NAME"UPPER"` of Micro Focus (HRCDRHCDIR3F): the names which `CALL` and `CANCEL` use are in upper

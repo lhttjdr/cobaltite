@@ -5,9 +5,12 @@ use cobaltite_runtime::{Number, Repr};
 
 pub use cobaltite_rules::{FirstValue, MissingForUpdate, Precision, RestOfArea, RunRules as Rules};
 
-/// How RETURN-CODE is kept.
-pub(crate) fn return_code(rules: &Rules) -> Number {
+/// How RETURN-CODE is kept. `is_comp5`: RTNCODE-TYPE"COMP5" of Micro Focus (GUID-A34A0AD2 of
+/// Visual COBOL 11.0), with which it is COMP-5 in the size of RTNCODE-SIZE: in 2 bytes it then holds
+/// what they do, with TRUNC too. In 4 it is kept as an integer of the machine anyway.
+pub(crate) fn return_code(rules: &Rules, is_comp5: bool) -> Number {
     let (repr, digits) = match rules.return_code {
+        ReturnCode::Binary4 if rules.surroundings == Surroundings::MicroFocus && is_comp5 => (Repr::WholeBinary, 4),
         // For Micro Focus it is S9(4) COMP with RTNCODE-SIZE"2" (HRCDRHCDIR5S), which holds what its
         // bytes do without TRUNC.
         ReturnCode::Binary4 if rules.surroundings == Surroundings::MicroFocus && !rules.cuts_binaries => (Repr::WholeBinary, 4),
