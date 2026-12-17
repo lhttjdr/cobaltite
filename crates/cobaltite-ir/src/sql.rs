@@ -2161,6 +2161,7 @@ impl Lowerer<'_> {
             reads_first: subscripts.iter().any(|s| !matches!(s, Some(2 | 3))),
             reads_oraca_text: ["ORACA", "ORASTXT", "ORASTXTL", "ORASTXTC", "ORASFNM", "ORASFNML", "ORASFNMC", "ORASLNR"].iter().any(|n| uses(n)),
             reads_oraca_statistics: ["ORACA", "ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"].iter().any(|n| uses(n)),
+            long_message: self.long_message()?,
             ..SqlArea::default()
         };
         if !self.blocks.iter().any(|b| b.operations.iter().any(|(o, _)| matches!(o, Operation::Sql(_)))) {
@@ -2230,6 +2231,21 @@ impl Lowerer<'_> {
             warnings: plain("SQLWARN")?,
             ..nothing
         })
+    }
+
+    /// MFSQLMESSAGETEXT of OpenESQL: an item of its own, `PIC X(n)`, which gets the message whenever
+    /// SQLCODE is not 0 (BKDBDBESQLS015 of Visual COBOL 11.0).
+    fn long_message(&self) -> Result<Option<Place>> {
+        let items = &self.program.items;
+        let found = (0..items.len()).find(|&i| items[i].parent.is_none() && items[i].name.as_deref() == Some("MFSQLMESSAGETEXT"));
+        let Some(id) = found.filter(|_| self.open_esql.is_some()) else { return Ok(None) };
+        let is_text = items[id].children.is_empty() && items[id].picture.as_ref().is_some_and(|p| p.category == cobaltite_semantics::Category::Alphanumeric);
+        if !is_text {
+            return error(&items[id].node, "not supported: MFSQLMESSAGETEXT which is not PIC X(n), as which OpenESQL wants (BKDBDBESQLS015)");
+        }
+        let target = Target { program: self.id, definition: Definition::Item(id) };
+        let place = self.place_in(Some(target), &items[id].node, Vec::new())?;
+        Ok(Some(Place { name: "MFSQLMESSAGETEXT".into(), ..place }))
     }
 
     /// The status variables of Pro*COBOL with MODE=ANSI or ANSI14: they depend on which of

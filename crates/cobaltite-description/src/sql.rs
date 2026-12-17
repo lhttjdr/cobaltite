@@ -2759,6 +2759,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             self.set_place(text, &Value::Text(stored.to_string()))?;
             self.set_place(length, &Value::Number(Decimal::new(stored.len() as i128, 0)))?;
         }
+        // MFSQLMESSAGETEXT of OpenESQL gets the whole message whenever SQLCODE is not 0, and is left as it is
+        // otherwise (BKDBDBESQLS015 of Visual COBOL 11.0).
+        if let Some(p) = area.long_message.as_ref().filter(|_| ending.code != 0) {
+            self.set_place(p, &Value::Text(ending.message.clone().unwrap_or_default()))?;
+        }
         // SQLWARN0 and SQLWARN1 are 'W' when a text was cut, SQLWARN2 to SQLWARN4 as the answer says,
         // and SQLWARN0 with any of them (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9).
         if !ending.warnings.is_empty() && s.oracle.is_none() && s.open_esql.is_none() {

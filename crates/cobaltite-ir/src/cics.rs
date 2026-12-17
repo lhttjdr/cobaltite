@@ -92,7 +92,8 @@ const COMMANDS: &[Form] = &[
         ("USERID", Out), ("USERNAME", Out), ("CHANNEL", Out),
     ], []),
     form!(["DELAY"], Delay, [0x10, 0x04], [
-        ("INTERVAL", Count), ("FOR", Bare), ("HOURS", Count), ("MINUTES", Count), ("SECONDS", Count), ("REQID", Named(8)),
+        ("INTERVAL", Count), ("TIME", Count), ("FOR", Bare), ("UNTIL", Bare), ("HOURS", Count),
+        ("MINUTES", Count), ("SECONDS", Count), ("REQID", Named(8)),
     ], []),
     // Those of channels, not of BTS.
     form!(["DELETE", "CONTAINER"], DeleteContainer, [0x34, 0x12], [("CONTAINER", Named(16)), ("CHANNEL", Named(16))], []),
@@ -231,7 +232,7 @@ const EITHER: &[&[&str]] = &[
     &["ITEM", "NEXT"],
     &["LENGTH", "FLENGTH"],
     &["MAXLENGTH", "MAXFLENGTH"],
-    &["INTERVAL", "TIME", "AFTER", "AT", "FOR"],
+    &["INTERVAL", "TIME", "AFTER", "AT", "FOR", "UNTIL"],
     &["UNCOMMITTED", "CONSISTENT", "REPEATABLE"],
     &["DEFAULT", "ALTERNATE"],
     &["L40", "L64", "L80", "HONEOM"],

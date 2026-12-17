@@ -778,6 +778,8 @@ which shows what is changed in the rows while it is open. Where OpenESQL differs
   `CHECKSINGLETON` (-811) or `ANSI92ENTRY` (-1) it is refused without `sqlcode`, as the pages do not tell what
   the host variables get then.
 - `FETCH` puts the rows which it got into `SQLERRD(3)`, also with `FOR :N` and tables.
+- An item `MFSQLMESSAGETEXT` of its own, `PIC X(n)`, gets the whole `message` of the answer whenever SQLCODE is
+  not 0, also beyond the 70 bytes of `SQLERRMC`, and stays as it is otherwise (BKDBDBESQLS015).
 - `SQLERRD(1)` and `SQLERRD(2)` are the number and the severity of an error of the server. A program which
   looks at them is refused, as the description does not give them.
 - `sqlwarn` can set `SQLWARN2` to `SQLWARN4`, as for Pro*COBOL.

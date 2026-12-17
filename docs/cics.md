@@ -110,14 +110,17 @@ refuses `EXEC CICS`.
 - A condition which is not handled ends the task with its abend, such as `AEIM` for `NOTFND`. This and `ABEND` go to
   `HANDLE ABEND LABEL` of the program, or of those which started it with `LINK`. Errors of COBOL itself, such as a number which
   is not one, end the program as without CICS and do not go there.
-- `DELAY` does not wait: the described time goes on.
+- `DELAY` does not wait: the described time goes on. With `TIME` or `UNTIL` it goes on to that time, as "Expiration
+  times" of the programming guide (dfhp3mq) has it: the time is one after the midnight before now, but one within
+  the six hours before now, even before that midnight, has expired, and `DELAY` raises `EXPIRED`, which is ignored
+  unless the program handles it; an earlier time is that of the next day. A time just six hours before now is refused,
+  as the page only says "within the previous six hours".
 - A task which `START` starts is executed when the current one has ended, if `transactions` says which program the
   transaction has and that program is among the sources. Otherwise it is only written, as `RETURN TRANSID` always is.
   There is one task at a time. The next one is the one which is due first by `INTERVAL`, `AFTER`, `TIME` or `AT`, and
   of those which are due at the same time, the one which was started first. The API reference leaves it to CICS when
   and in which order such tasks are executed: this order is Cobaltite's own. The described time goes on to when the
-  task is due. `TIME` and `AT` before the time of now are refused, as the API reference does not say clearly when the
-  task starts then.
+  task is due. `TIME` and `AT` are taken as for `DELAY`: a time which has expired starts the task at once.
 - Each task has its own EIB, with `EIBTRNID` and `EIBTRMID` of `START`; its `EIBTASKN`, `EIBAID` and `EIBCPOSN` are
   not known. Its `RETRIEVE` gets what `START` gave once, and then `ENDDATA`; `ASSIGN STARTCODE` gives `S`, or `SD` after
   `FROM`. It gets a copy of the channel as it was at `START`, and then `RETRIEVE` and `ASSIGN STARTCODE` are refused.
@@ -163,7 +166,7 @@ What this means for the commands of Cobaltite:
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
-  `TOKEN`, `SET`, `TIME` and `UNTIL` of `DELAY`, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
+  `TOKEN`, `SET`, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
   conversion of containers, `ADDRESS ACEE`, `CWA`, `TCTUA` and `TWA`, and the options of `ASSIGN` for the screen; and
   commands such as `CANCEL`, `LOAD`, `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
   which the pages say are supported, 48 forms are executed here. [todo.md](todo.md) has this.

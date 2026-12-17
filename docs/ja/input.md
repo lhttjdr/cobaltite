@@ -424,6 +424,7 @@ sets = { DEPT = "SALES" }
 - `WHENEVER SQLWARNING` は SQLCODE +1 のときです。100 以外のほかの正の値はどの条件にも当たりません。
 - 答えに複数の行がある `SELECT ... INTO` は最初の行を残し、答えに `sqlcode` がなければ SQLCODE +1、`SQLSTATE` `21000`、`SQLWARN4` を返します。`NOCHECKSINGLETON` では 0 と `00000` です（HRDBRHSQLO0B）。`CHECKSINGLETON`（-811）か `ANSI92ENTRY`（-1）で答えに `sqlcode` がなければ拒否します。そのときホスト変数が何を受け取るかをページが述べていないからです。
 - `FETCH` は取得した行の数を `SQLERRD(3)` に入れます。`FOR :N` と表でも同じです。
+- 単独で宣言した `MFSQLMESSAGETEXT`（`PIC X(n)`）は、SQLCODE が 0 でないとき答えの `message` 全体を受け取ります。`SQLERRMC` の 70 バイトを超える部分もです。SQLCODE が 0 ならそのままです（BKDBDBESQLS015）。
 - `SQLERRD(1)` と `SQLERRD(2)` はサーバーのエラーの番号と重大度です。記述はそれを与えないため、それを見るプログラムは拒否されます。
 - `sqlwarn` は Pro*COBOL と同じく `SQLWARN2` から `SQLWARN4` を設定できます。
 
