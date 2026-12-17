@@ -72,7 +72,8 @@ through the box. A box with brackets inside it, `<ICONS: [ ... ]>`, is an extens
 when it is written.
 
 The names which the test knows are in `name_for` of `tests/diagrams.rs`. Add a kind there when
-a diagram needs a new one.
+a diagram needs a new one. `new-line` is a line break, for `place: source` where a page says
+that what follows starts a new line; a sentence with one cannot be named in `known:`.
 
 ## Sentences
 

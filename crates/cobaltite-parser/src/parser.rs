@@ -520,6 +520,11 @@ impl CobolParser {
             for (token, text) in dialect.check(&dialect_uses, tree.as_ref(), &parsed_apart) {
                 parse.messages().warn(Some(token), text);
             }
+            // An empty compilation group has no word to put the objection on.
+            let unplaced = if accepts { dialect.check_unplaced(parse.unplaced_dialect_uses(), tree.as_ref()) } else { Vec::new() };
+            for text in unplaced {
+                parse.messages().warn(None, text);
+            }
             let indicators = parse.source_mut().find_source::<DebuggingIndicators>().map(|d| d.indicators().to_vec());
             for t in indicators.unwrap_or_default().into_iter().filter(|t| !dialect.has_debugging_indicator(t.text())) {
                 let text = format!("{} has no debugging lines with {}.", dialect.full_title(), t.text().trim());
