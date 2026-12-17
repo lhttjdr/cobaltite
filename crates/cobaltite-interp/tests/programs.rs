@@ -1101,7 +1101,8 @@ fn functions_of_levels_of_micro_focus() {
 /// The functions of the other dialects, by their manuals (see `functions_of` of cobaltite-ir):
 /// COBOL 85 with the amendment of 1989 has 42 (OF_1989), COBOL 2002 adds 34 (Annex D, item 77, of
 /// the FCD of 2001) and 2014 eleven, TRIM among them (Annex D.2 of CD 1.2 of 2009); of 2023 only the
-/// contents are here, so a name which 2014 does not have is not known. GnuCOBOL 3.2 has those of
+/// contents are here, so a name which 2014 does not have is not known; a refusal names the draft it
+/// rests on, as the published standards are not here. GnuCOBOL 3.2 has those of
 /// Appendix C of its manual (pp. 66 to 68), CONCATENATE among them. ACUCOBOL-GT has ABS, also as
 /// ABSOLUTE-VALUE, and TRIM since 10.2 (Appendix F of extend 11.0), also with the character to trim, but not PI. RM/COBOL 12 has none
 /// (Appendix A, p. 445, of its Language Reference). ILE COBOL 7.3 has TRIM (p. 515 of SC09-2539-09)
@@ -1137,6 +1138,10 @@ fn functions_of_other_dialects() {
     runs("ISO:2002", abs, "+00000003\n");
     refused("ISO:2002", trim, "not supported: FUNCTION TRIM, which ISO COBOL 2002 does not have, as a function of the user");
     runs("ISO:2014", trim, "[ab]\n");
+    // The published standards are not here: a refusal names the draft it rests on.
+    refused("ISO:1985", abs, "ISO COBOL 1985 does not have; by Annex D of the Final Committee Draft of COBOL 2002 (2001), a draft");
+    refused("ISO:2002", trim, "as a function of the user; by its Final Committee Draft (2001), a draft");
+    refused("ISO:2014", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which ISO COBOL 2014 does not have, as a function of the user; by its Committee Draft 1.2 (2009), a draft");
     runs("ISO:2023", trim, "[ab]\n");
     refused("ISO:2023", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which is not among the functions known of ISO COBOL 2023, as only the contents");
     runs("GC", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "ab\n");

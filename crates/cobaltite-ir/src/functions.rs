@@ -444,11 +444,20 @@ impl Lowerer<'_> {
         }
         // Only these have functions of the user besides the intrinsic ones.
         let of_user = matches!(dialect, "IBM" | "MF" | "GC") || (dialect == "ISO" && version != Some("1985"));
+        // The functions of ISO are those of its drafts, as the published standards are not here.
+        let basis = match (dialect, version) {
+            ("ISO", Some("1985")) => {
+                "; by Annex D of the Final Committee Draft of COBOL 2002 (2001), a draft, as the amendment of 1989 is not here"
+            }
+            ("ISO", Some("2002")) => "; by its Final Committee Draft (2001), a draft, as the published standard is not here",
+            ("ISO", Some("2014")) => "; by its Committee Draft 1.2 (2009), a draft, as the published standard is not here",
+            _ => "",
+        };
         match has {
             Some((Some(false), of)) if of_user => {
-                return error(node, format!("not supported: FUNCTION {name}, which {of} does not have, as a function of the user"))
+                return error(node, format!("not supported: FUNCTION {name}, which {of} does not have, as a function of the user{basis}"))
             }
-            Some((Some(false), of)) => return error(node, format!("FUNCTION {name}, which {of} does not have")),
+            Some((Some(false), of)) => return error(node, format!("FUNCTION {name}, which {of} does not have{basis}")),
             Some((None, of)) if matches!(dialect, "IBM" | "MF") => {
                 return error(node, format!("not supported: FUNCTION {name}, as the functions of {of} are not known"))
             }
