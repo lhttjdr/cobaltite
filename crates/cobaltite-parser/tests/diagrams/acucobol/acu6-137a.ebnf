@@ -14,6 +14,17 @@ name: bg-color | 4
 name: scrl-num | 1
 name: cntrl-string | "C1"
 note: the format spans pp. 6-137 and 6-138; the brace opened after DISPLAY closes with its ellipsis at the end of p. 6-138. The AT before LINE and COLUMN, NUMBER, WITH, ADVANCING, TO, OF, IS, BY, LINE and LINES of SCROLL, OUTPUT, JUSTIFIED and JUST are not underlined. UNDERLINED is drawn in one brace with HIGHLIGHT ... STANDARD, and is kept there. The two ERASE forms (VAX/ICOBOL and RM, syntax rule 25, p. 6-140) are one member of the list, as only one form is used. AT screen-loc excludes LINE and COLUMN (syntax rule 10, p. 6-139) and COLOR excludes FOREGROUND-COLOR and BACKGROUND-COLOR (syntax rule 11), so each is a choice within the list. UPON new-window comes first (syntax rule 9), as drawn. src-item is a USAGE DISPLAY literal or item (syntax rule 2); new-window a handle or PIC X(10) item (syntax rule 3); screen-loc 4 digits (syntax rule 4); cntrl-string nonnumeric (syntax rule 8).
+known: DISPLAY W1 NO | ACU accepted | the grammar lacks it: NO without ADVANCING (ADVANCING not underlined) (p. 6-137, format 1); docs/todo.md
+known: DISPLAY W1 WITH NO | ACU accepted | the grammar lacks it: NO without ADVANCING (ADVANCING not underlined) (p. 6-137, format 1); docs/todo.md
+known: DISPLAY W1 SCROLL | ACU accepted | the grammar lacks it: SCROLL phrase with UP/DOWN and LINE/LINES optional (p. 6-138, format 1); docs/todo.md
+known: DISPLAY W1 SCROLL 1 | ACU accepted | the grammar lacks it: SCROLL phrase with UP/DOWN and LINE/LINES optional (p. 6-138, format 1); docs/todo.md
+known: DISPLAY W1 SCROLL BY 1 | ACU accepted | the grammar lacks it: SCROLL phrase with UP/DOWN and LINE/LINES optional (p. 6-138, format 1); docs/todo.md
+known: DISPLAY W1 SCROLL 1 LINE | ACU accepted | the grammar lacks it: SCROLL phrase with UP/DOWN and LINE/LINES optional (p. 6-138, format 1); docs/todo.md
+known: DISPLAY W1 SCROLL 1 LINES | ACU accepted | the grammar lacks it: SCROLL phrase with UP/DOWN and LINE/LINES optional (p. 6-138, format 1); docs/todo.md
+known: DISPLAY W1 OUTPUT LEFT | ACU accepted | the grammar lacks it: OUTPUT [JUSTIFIED/JUST] {LEFT/RIGHT/CENTERED} phrase (p. 6-138, format 1); docs/todo.md
+known: DISPLAY W1 AT SL1 SIZE 5 NO ERASE BELL UNDERLINED BLINKING REVERSE-VIDEO SAME COLOR 2 SCROLL LEFT CONVERSION CONTROL "C1" UPON CRT | ACU accepted | the grammar lacks it: the two all-phrase sentences fail on NO (without ADVANCING) and SCROLL as above (p. 6-137, format 1); docs/todo.md
+known: DISPLAY W1 UPON CRT CONTROL "C1" CONVERSION LEFT SCROLL COLOR 2 SAME REVERSE-VIDEO BLINKING UNDERLINED BELL ERASE NO SIZE 5 AT SL1 | ACU accepted | the grammar lacks it: the two all-phrase sentences fail on NO (without ADVANCING) and SCROLL as above (p. 6-137, format 1); docs/todo.md
+known: DISPLAY W1 W1 UPON CRT CONTROL "C1" CONVERSION LEFT SCROLL COLOR 2 SAME REVERSE-VIDEO BLINKING UNDERLINED BELL ERASE NO SIZE 5 AT SL1 | ACU accepted | the grammar lacks it: the two all-phrase sentences fail on NO (without ADVANCING) and SCROLL as above (p. 6-137, format 1); docs/todo.md
 ---
 DISPLAY { { src-item | OMITTED }
   [ UPON new-window ]

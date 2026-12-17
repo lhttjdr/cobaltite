@@ -5,5 +5,6 @@ place: procedure
 also: working-storage | 01 W1 PIC X(10) VALUE "COBPATH".
 name: name | W1
 note: the statement is drawn at the top of p. 6-213. name is an alphanumeric Working-Storage item naming an environment or configuration variable (the syntax rule, p. 6-213), W1.
+known: DISPLAY W1 UPON ENVIRONMENT-NAME | ACU accepted | the grammar lacks it: UPON ENVIRONMENT-NAME for ACU (format 17) (p. 6-212, format 17; syntax rule (p. 6-213)); docs/todo.md
 ---
 DISPLAY name UPON ENVIRONMENT-NAME

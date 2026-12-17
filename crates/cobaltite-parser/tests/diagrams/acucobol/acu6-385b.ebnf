@@ -5,5 +5,9 @@ place: procedure
 also: working-storage | 01 W1 PIC X.
 name: source | W1
 note: WITH is not underlined; NO is. A format 3 WRITE is for a sequential file (syntax rule 10, p. 6-386), as FN1 is.
+known: WRITE R1 NO CONTROL | ACU accepted | the grammar lacks it: WRITE record [FROM source] [WITH] NO {CONTROL / CONVERSION} (p. 6-385, format 3; syntax rule 10 (p. 6-386)); docs/todo.md
+known: WRITE R1 FROM W1 NO CONTROL | ACU accepted | the grammar lacks it: WRITE record [FROM source] [WITH] NO {CONTROL / CONVERSION} (p. 6-385, format 3; syntax rule 10 (p. 6-386)); docs/todo.md
+known: WRITE R1 WITH NO CONTROL | ACU accepted | the grammar lacks it: WRITE record [FROM source] [WITH] NO {CONTROL / CONVERSION} (p. 6-385, format 3; syntax rule 10 (p. 6-386)); docs/todo.md
+known: WRITE R1 NO CONVERSION | ACU accepted | the grammar lacks it: WRITE record [FROM source] [WITH] NO {CONTROL / CONVERSION} (p. 6-385, format 3; syntax rule 10 (p. 6-386)); docs/todo.md
 ---
 WRITE record-name [ FROM source ] [ WITH ] NO { CONTROL | CONVERSION }

@@ -100,8 +100,29 @@ Open:
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
 7. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
    Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (begun; the
-   count is in compatibility.md), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
+   count is in compatibility.md), Fujitsu (COBOL文法書), Hitachi, RM/COBOL. The
    coverage of their specifications gives the ✔ of their Syntax and Strict mode cells.
+8. What the grammar lacks for `ACU` by the diagrams of ACUCOBOL-GT (`tests/diagrams/acucobol/`,
+   [compatibility-notes.md](compatibility-notes.md#acucobol-diagrams)): 1605 sentences of 95 specs are `known:`
+   lines, each with its page. Most are the graphical statements and phrases: `MODIFY` (pp. 6-267, 6-270),
+   `INQUIRE` (pp. 6-234, 6-236), `DESTROY` (p. 6-132), `CREATE` (p. 6-126), `ACCEPT` of a control (format 7,
+   p. 6-69), `DISPLAY` of windows, controls, `TOOL-BAR`, `SUBWINDOW`, `LINE` and `BOX` (pp. 6-143 to 6-213), the
+   controls of the screen section (formats 2 and 3, pp. 5-92 and 5-95), `USAGE HANDLE OF` (p. 5-61), and `USE`
+   formats 2, 3, 5 and 6 (p. 6-374). The smaller ones: `RECORD-POSITION OF` (p. 5-19); `RECORD VARYING TO`
+   without `FROM` (p. 5-23); `IS SPECIAL-NAMES` (p. 5-45); the `PROCEDURE` phrase and `POSITION` of a screen
+   entry (pp. 5-115, 5-117); `DEFAULT`, `SAME`, `NUMERIC-FILL`, `CONTROL KEY`, `ALLOWING MESSAGES` and `UNTIL` of
+   `ACCEPT` (pp. 6-32, 6-64 to 6-70); `NO` without `ADVANCING`, `OUTPUT LEFT` without `JUSTIFIED`, `SCROLL`
+   without `UP` (pp. 6-44, 6-45, 6-51); `ADD TABLE` and `SUBTRACT TABLE` (pp. 6-105, 6-361); `CALL IN THREAD`
+   and the HP COBOL parameters (pp. 6-109, 6-110); `CANCEL ALL`, `CANCEL SORT` (p. 6-118); `CHAIN ... ON
+   EXCEPTION` (p. 6-119); `CLOSE WINDOW` (p. 6-121); `UPON COMMAND-LINE`, `ENVIRONMENT-NAME` and
+   `ENVIRONMENT-VALUE` (pp. 6-160, 6-212; ECN-3984 of 9.0); `= cond-obj` of `EVALUATE` (p. 6-221); `EXIT
+   PROGRAM` and `GOBACK` with a value alone (pp. 6-227, 6-229); `LOCK THREAD` (p. 6-256); `KEY AREA` of `MERGE`
+   and `SORT`, and `MERGE` of one file (pp. 6-257, 6-336); `PERFORM IN THREAD` (pp. 6-293, 6-294); `READ
+   BACKWARD` and `ALLOWING` (p. 6-300); `ROLLBACK TRANSACTION` (p. 6-313); `SET` formats 5, 6, 10 and 13
+   (p. 6-328); `STOP THREAD` (p. 6-354); `UNLOCK ... ALL` (p. 6-363); `WAIT` for a thread (p. 6-382); `WRITE ...
+   NO CONTROL` (p. 6-385); and `$` in place of `FUNCTION` (ECN-4489 of 10.2), which has no diagram. Two
+   sentences pass only as a word is taken for a data name: `SET H1 TO HANDLE OF PB1` and `SUBTRACT TABLE E1
+   FROM E2`; check them when the rules are there.
 
 ## Record layouts of GnuCOBOL
 
@@ -510,7 +531,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. Intrinsic functions are executed by the dialect: only those which its manual has, by the version or
    level for IBM, Micro Focus and ISO (`OF_IBM`, `OF_MF` and `functions_of` in `crates/cobaltite-ir/src/functions.rs`, see
-   [compatibility.md](compatibility.md)). Open: the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM; those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009); the `TRIM` of ACUCOBOL-GT with its second argument, the character to trim (Appendix F of extend 11.0).
+   [compatibility.md](compatibility.md)). Open: the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM; those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009).
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).

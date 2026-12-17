@@ -5,5 +5,6 @@ place: procedure
 template: DISPLAY PUSH-BUTTON {}
 name: enabled-state | ID1
 note: the brace of IS and = holds IS, which is not underlined, so either may be left out (as in the examples LINES = 15 CELLS and SIZE 10 of pp. 6-43 and 6-48). The phrase is for controls; put in DISPLAY control-type-name (Format 14, p. 6-199) with PUSH-BUTTON. Enabled-state is an integer literal or data item (DISPLAY syntax rule 20, p. 6-202): ID1.
+known: ENABLED = TRUE | ACU accepted | the grammar lacks it: ENABLED {IS / =} {TRUE / FALSE / value} on a control (DISPLAY format 14); other sentences pass only because DISPLAY takes the words as identifiers (p. 6-33, ENABLED phrase; DISPLAY format 14 p. 6-199, syntax rule 20 p. 6-202); docs/todo.md
 ---
 ENABLED { [ IS ] | "=" } { TRUE | FALSE | enabled-state }

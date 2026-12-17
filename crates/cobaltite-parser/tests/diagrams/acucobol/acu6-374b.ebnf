@@ -4,5 +4,11 @@ versions: 8.1.3-10.2
 place: procedure-division
 template: PROCEDURE DIVISION. DECLARATIVES. D1 SECTION. {}. END DECLARATIVES. M1 SECTION.
 note: AFTER, STANDARD, PROCEDURE and ON are not underlined; OBJECT is. A USE follows a section header in the Declaratives, in a sentence by itself (syntax rule 5, p. 6-375), so the template puts it in section D1 of DECLARATIVES.
+known: USE EXCEPTION OBJECT | ACU accepted | the grammar lacks it: USE ... EXCEPTION/ERROR PROCEDURE ON OBJECT (p. 6-374, format 2); docs/todo.md
+known: USE AFTER EXCEPTION OBJECT | ACU accepted | the grammar lacks it: USE ... EXCEPTION/ERROR PROCEDURE ON OBJECT (p. 6-374, format 2); docs/todo.md
+known: USE STANDARD EXCEPTION OBJECT | ACU accepted | the grammar lacks it: USE ... EXCEPTION/ERROR PROCEDURE ON OBJECT (p. 6-374, format 2); docs/todo.md
+known: USE ERROR OBJECT | ACU accepted | the grammar lacks it: USE ... EXCEPTION/ERROR PROCEDURE ON OBJECT (p. 6-374, format 2); docs/todo.md
+known: USE EXCEPTION PROCEDURE OBJECT | ACU accepted | the grammar lacks it: USE ... EXCEPTION/ERROR PROCEDURE ON OBJECT (p. 6-374, format 2); docs/todo.md
+known: USE EXCEPTION ON OBJECT | ACU accepted | the grammar lacks it: USE ... EXCEPTION/ERROR PROCEDURE ON OBJECT (p. 6-374, format 2); docs/todo.md
 ---
 USE [ AFTER ] [ STANDARD ] { EXCEPTION | ERROR } [ PROCEDURE ] [ ON ] OBJECT

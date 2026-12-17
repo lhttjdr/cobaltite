@@ -4,5 +4,6 @@ versions: 8.1.3-10.2
 place: working-storage
 template: 01 W1 PIC 9(4) {}.
 note: the clause is drawn in brackets, kept. IS is not underlined. The item is the one SPECIAL-NAMES would name with that phrase (syntax rule, p. 5-45); a PIC 9(4) item serves for each, as the example on p. 5-46 gives CRT STATUS a numeric item.
+known: SPECIAL-NAMES CHART STATUS | ACU accepted | the grammar lacks it: IS SPECIAL-NAMES CHART STATUS (p. 5-45, general format); docs/todo.md
 ---
 [ [ IS ] SPECIAL-NAMES { CURSOR | CRT STATUS | CHART STATUS | SCREEN CONTROL | EVENT STATUS } ]

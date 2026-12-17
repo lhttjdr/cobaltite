@@ -5,5 +5,9 @@ place: procedure
 also: working-storage | 01 WH1 USAGE HANDLE OF WINDOW.
 name: window-1 | WH1
 note: TO is not underlined. Window-1 is a USAGE HANDLE or PIC X(10) item of a floating window (syntax rule 12, p. 6-329).
+known: SET INPUT WINDOW WH1 | ACU accepted | the grammar lacks it: SET INPUT / INPUT-OUTPUT / I-O / OUTPUT WINDOW [TO] window-1 (p. 6-328, format 10; syntax rule 12 (p. 6-329)); docs/todo.md
+known: SET INPUT-OUTPUT WINDOW WH1 | ACU accepted | the grammar lacks it: SET INPUT / INPUT-OUTPUT / I-O / OUTPUT WINDOW [TO] window-1 (p. 6-328, format 10; syntax rule 12 (p. 6-329)); docs/todo.md
+known: SET I-O WINDOW WH1 | ACU accepted | the grammar lacks it: SET INPUT / INPUT-OUTPUT / I-O / OUTPUT WINDOW [TO] window-1 (p. 6-328, format 10; syntax rule 12 (p. 6-329)); docs/todo.md
+known: SET OUTPUT WINDOW WH1 | ACU accepted | the grammar lacks it: SET INPUT / INPUT-OUTPUT / I-O / OUTPUT WINDOW [TO] window-1 (p. 6-328, format 10; syntax rule 12 (p. 6-329)); docs/todo.md
 ---
 SET { INPUT | INPUT-OUTPUT | I-O | OUTPUT } WINDOW [ TO ] window-1

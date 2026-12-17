@@ -8,6 +8,9 @@ name: program-name | "SUB1"
 name: handle-1 | HD1
 name: return-val | RV1
 note: IN (twice), INTO and ON are not underlined. The drawing has no USING phrase, though it is followed by "where size-phrase is: [WITH MEMORY SIZE {= | IS} memory-size]" and the rules speak of USING parameters, NULL and OMITTED (syntax rules 3 to 5, pp. 6-110 and 6-111): with no place for it in the drawing, size-phrase is not written, and no USING phrase is invented. program-name is a nonnumeric literal or alphanumeric item (syntax rule 1, p. 6-110); handle-1 is USAGE HANDLE (syntax rule 2).
+known: CALL IN THREAD "SUB1" | ACU accepted | the grammar lacks it: [IN] THREAD before program-name of CALL (p. 6-109, format 1); docs/todo.md
+known: CALL "SUB1" HANDLE HD1 | ACU accepted | the grammar lacks it: HANDLE [IN] handle-1 of CALL (p. 6-109, format 1, syntax rule 2); docs/todo.md
+known: CALL "SUB1" HANDLE IN HD1 | ACU accepted | the grammar lacks it: HANDLE [IN] handle-1 of CALL (p. 6-109, format 1, syntax rule 2); docs/todo.md
 ---
 CALL [ [ IN ] THREAD ] program-name
 [ HANDLE [ IN ] handle-1 ]

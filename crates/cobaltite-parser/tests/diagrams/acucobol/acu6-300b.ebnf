@@ -8,6 +8,9 @@ also: working-storage | 01 W1 PIC X(10).
 name: dest | W1
 name: key-name | K1
 note: RECORD, WITH, IS and KEY of INVALID KEY are not underlined. The LOCK, INTO and ALLOWING phrases may be in any order (syntax rule 12, p. 6-301). The KEY phrase is for indexed files (syntax rule 6) and format 1 is for sequential access (syntax rule 5), so FN1 is an indexed file with random access; its key K1 is in a second record of FN1.
+known: READ FN1 ALLOWING UPDATERS | ACU accepted | the grammar lacks it: ALLOWING UPDATERS phrase of READ, and LOCK, INTO and ALLOWING in any order (p. 6-300, format 2; syntax rule 12 (p. 6-301)); docs/todo.md
+known: READ FN1 LOCK INTO W1 ALLOWING UPDATERS | ACU accepted | the grammar lacks it: ALLOWING UPDATERS phrase of READ, and LOCK, INTO and ALLOWING in any order (p. 6-300, format 2; syntax rule 12 (p. 6-301)); docs/todo.md
+known: READ FN1 ALLOWING UPDATERS INTO W1 LOCK | ACU accepted | the grammar lacks it: ALLOWING UPDATERS phrase of READ, and LOCK, INTO and ALLOWING in any order (p. 6-300, format 2; syntax rule 12 (p. 6-301)); docs/todo.md
 ---
 READ file-name [ RECORD ]
 [ {| [ WITH ] [ NO | KEPT ] LOCK | INTO dest | ALLOWING UPDATERS |} ]

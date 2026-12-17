@@ -5,5 +5,6 @@ place: procedure
 template: DISPLAY PUSH-BUTTON {}
 name: key-letter | "K"
 note: the format is on p. 6-39 with its rules going on to p. 6-41. The brace of IS and = holds IS, which is not underlined, so either may be left out. The phrase gives a control its key letter (rule 1); put in DISPLAY control-type-name (Format 14, p. 6-198) with PUSH-BUTTON. Key-letter is an alphanumeric literal or data item (DISPLAY syntax rule 12, p. 6-201): "K".
+known: KEY = "K" | ACU accepted | the grammar lacks it: KEY {IS / =} key-letter on a control (DISPLAY format 14) (p. 6-39, KEY phrase rule 1; DISPLAY syntax rule 12 p. 6-201); docs/todo.md
 ---
 KEY { [ IS ] | "=" } key-letter

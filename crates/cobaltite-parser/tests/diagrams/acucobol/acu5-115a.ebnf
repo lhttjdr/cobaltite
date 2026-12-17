@@ -6,5 +6,7 @@ template: 01 SG1.
 template: 05 VALUE "A" {}.
 name: col-no | 3
 note: NUMBER and IS are not underlined; PLUS, "+" and "-" are stacked brackets, one or none. COLUMN, COL, POSITION and POS are equivalent (syntax rule 3); col-no is a numeric literal (syntax rule 1).
+known: POSITION | ACU accepted | the grammar lacks it: POSITION and POS as COLUMN in a screen entry (p. 5-115, syntax rule 3 (COLUMN, COL, POSITION and POS are equivalent)); docs/todo.md
+known: POS | ACU accepted | the grammar lacks it: POSITION and POS as COLUMN in a screen entry (p. 5-115, syntax rule 3 (COLUMN, COL, POSITION and POS are equivalent)); docs/todo.md
 ---
 { COLUMN | COL | POSITION | POS } [ [ NUMBER ] [ IS ] [ PLUS | "+" | "-" ] col-no ]

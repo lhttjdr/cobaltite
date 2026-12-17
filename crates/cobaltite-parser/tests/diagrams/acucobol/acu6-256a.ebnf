@@ -3,5 +3,6 @@ page: 6-256 6.6 LOCK Statement
 versions: 8.1.3-10.2
 place: procedure
 note: both words are underlined.
+known: LOCK THREAD | ACU accepted | the grammar lacks it: LOCK THREAD statement (p. 6-256, general format); docs/todo.md
 ---
 LOCK THREAD

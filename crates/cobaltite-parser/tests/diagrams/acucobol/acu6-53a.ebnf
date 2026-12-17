@@ -5,5 +5,6 @@ place: procedure
 template: DISPLAY PUSH-BUTTON {}
 name: length | 10
 note: the brace of IS and = holds IS, which is not underlined, so either may be left out. The phrase sets a window's or control's width (rule 1); put in DISPLAY control-type-name (Format 14, p. 6-198) with PUSH-BUTTON. Length is a numeric literal or item, an integer with pixels (DISPLAY syntax rule 7, p. 6-201): 10.
+known: SIZE = 10 | ACU accepted | the grammar lacks it: "=" in place of IS in the SIZE phrase of a control (DISPLAY control-type-name, format 14); format 14 itself is not in the grammar (other sentences pass only through the generic DISPLAY phrases) (p. 6-53, SIZE Phrase (with Windows and Controls) format); docs/todo.md
 ---
 SIZE { [ IS ] | "=" } length [ CELL | CELLS | PIXEL | PIXELS ]

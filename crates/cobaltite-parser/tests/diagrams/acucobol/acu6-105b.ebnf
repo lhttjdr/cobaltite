@@ -10,6 +10,10 @@ name: src-start | 1
 name: src-end | 3
 name: dest-start | 2
 note: INDEX (twice) and ON are not underlined. src-table and dest-table are numeric table elements written without their low-order subscript (syntax rule 6, p. 6-106); src-start, src-end and dest-start numeric literals or unsubscripted items (syntax rule 7).
+known: ADD TABLE SRC1 TO DST1 FROM 1 TO 3 | ACU accepted | the grammar lacks it: ADD TABLE format 4 (FROM [INDEX] .. TO .., DESTINATION [INDEX]); the sentences without these pass only with TABLE taken as a data name (p. 6-105, format 4, syntax rules 6 and 7); docs/todo.md
+known: ADD TABLE SRC1 TO DST1 FROM INDEX 1 TO 3 | ACU accepted | the grammar lacks it: ADD TABLE format 4 (FROM [INDEX] .. TO .., DESTINATION [INDEX]); the sentences without these pass only with TABLE taken as a data name (p. 6-105, format 4, syntax rules 6 and 7); docs/todo.md
+known: ADD TABLE SRC1 TO DST1 DESTINATION 2 | ACU accepted | the grammar lacks it: ADD TABLE format 4 (FROM [INDEX] .. TO .., DESTINATION [INDEX]); the sentences without these pass only with TABLE taken as a data name (p. 6-105, format 4, syntax rules 6 and 7); docs/todo.md
+known: ADD TABLE SRC1 TO DST1 DESTINATION INDEX 2 | ACU accepted | the grammar lacks it: ADD TABLE format 4 (FROM [INDEX] .. TO .., DESTINATION [INDEX]); the sentences without these pass only with TABLE taken as a data name (p. 6-105, format 4, syntax rules 6 and 7); docs/todo.md
 ---
 ADD TABLE src-table TO dest-table [ ROUNDED ]
 [ FROM [ INDEX ] src-start TO src-end ]

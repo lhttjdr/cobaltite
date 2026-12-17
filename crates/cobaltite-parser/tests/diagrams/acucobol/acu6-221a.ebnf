@@ -7,6 +7,8 @@ name: subject | ID1
 name: cond-obj | ID1 = 1
 name: obj-item | 1
 note: obj-phrase, drawn after the format (p. 6-221), is written in place at both of its uses. ALSO (in the subjects and in the WHEN phrase), IS, THAN and TO are not underlined, but it is written required: the subjects and the objects are counted by it (syntax rules 5, 6 and 8, p. 6-222), and every example has it (p. 6-224); without it, `WHEN ANY ANY` would be one object or two. The = of "[=] cond-obj" and NOT = are one bracket each. The number of objects must match the subjects and TRUE or FALSE must pair with a condition (syntax rules 8 and 9, p. 6-222), which the sentences that repeat ALSO or take TRUE against ID1 do not keep; those are rules of the pairing, not of the drawing.
+known: EVALUATE ID1 WHEN = ID1 = 1 DISPLAY "S1" | ACU accepted | the grammar lacks it: "[=] cond-obj" object of EVALUATE (= before a conditional expression) (p. 6-221, obj-phrase; syntax rules 2 and 9b (p. 6-222)); docs/todo.md
+known: EVALUATE ID1 WHEN ANY ALSO = ID1 = 1 DISPLAY "S1" | ACU accepted | the grammar lacks it: "[=] cond-obj" object of EVALUATE (= before a conditional expression) (p. 6-221, obj-phrase; syntax rules 2 and 9b (p. 6-222)); docs/todo.md
 ---
 EVALUATE { subject | TRUE | FALSE } [ ALSO { subject | TRUE | FALSE } ] ...
 { { WHEN { ANY | TRUE | FALSE | [ "=" ] cond-obj

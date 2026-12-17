@@ -6,6 +6,8 @@ also: working-storage | 01 W1 PIC X(10).
 name: dest-item | W1
 name: object-name | "OB1"
 note: KEY of ESCAPE KEY, STANDARD of STANDARD OBJECT and HANDLE of THREAD HANDLE and WINDOW HANDLE are not underlined; DATE YYYYMMDD, DAY YYYYDDD, INPUT STATUS and LINE NUMBER are underlined in full. dest-item is a USAGE DISPLAY item, but a USAGE HANDLE item for STANDARD OBJECT and THREAD HANDLE, and a handle or PIC X(10) item for WINDOW HANDLE (syntax rule 1, p. 6-71); one item serves all sentences, so W1 is PIC X(10). object-name is an alphanumeric literal or data item (syntax rule 16, p. 6-72).
+known: ACCEPT W1 FROM OBJECT "OB1" | ACU accepted | the grammar lacks it: STANDARD of STANDARD OBJECT is not underlined (p. 6-68, format 3); docs/todo.md
+known: ACCEPT W1 FROM WINDOW | ACU accepted | the grammar lacks it: HANDLE of WINDOW HANDLE is not underlined (taken as the Hitachi ACCEPT FROM WINDOW, refused for ACU); THREAD alone likewise needs [HANDLE] (p. 6-68, format 3); docs/todo.md
 ---
 ACCEPT dest-item FROM { DATE | DAY | CENTURY-DATE | DATE YYYYMMDD | CENTURY-DAY | DAY YYYYDDD | TIME | DAY-OF-WEEK
   | TERMINAL-INFO | SYSTEM-INFO | INPUT STATUS | ESCAPE [ KEY ] | LINE NUMBER | COMMAND-LINE

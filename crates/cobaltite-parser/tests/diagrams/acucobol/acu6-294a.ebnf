@@ -8,6 +8,11 @@ name: procedure-1 | PN2
 name: procedure-2 | PN3
 name: handle-1 | H1
 note: IN of IN THREAD, IN of HANDLE IN and WITH are not underlined. A PERFORM has exactly one of procedure-1 and statement END-PERFORM (syntax rule 9, p. 6-295), so both are written as a choice, each with the HANDLE and UNTIL phrases in their drawn places. The procedures are paragraphs after the PERFORM's own, PN2 and PN3.
+known: PERFORM THREAD PN2 UNTIL ID1 = 1 | ACU accepted | the grammar lacks it: IN THREAD and HANDLE IN handle-1 phrases of PERFORM ... UNTIL (p. 6-294, format 3; syntax rules 1, 9); docs/todo.md
+known: PERFORM IN THREAD PN2 UNTIL ID1 = 1 | ACU accepted | the grammar lacks it: IN THREAD and HANDLE IN handle-1 phrases of PERFORM ... UNTIL (p. 6-294, format 3; syntax rules 1, 9); docs/todo.md
+known: PERFORM PN2 HANDLE H1 UNTIL ID1 = 1 | ACU accepted | the grammar lacks it: IN THREAD and HANDLE IN handle-1 phrases of PERFORM ... UNTIL (p. 6-294, format 3; syntax rules 1, 9); docs/todo.md
+known: PERFORM PN2 HANDLE IN H1 UNTIL ID1 = 1 | ACU accepted | the grammar lacks it: IN THREAD and HANDLE IN handle-1 phrases of PERFORM ... UNTIL (p. 6-294, format 3; syntax rules 1, 9); docs/todo.md
+known: PERFORM HANDLE H1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | ACU accepted | the grammar lacks it: IN THREAD and HANDLE IN handle-1 phrases of PERFORM ... UNTIL (p. 6-294, format 3; syntax rules 1, 9); docs/todo.md
 ---
 PERFORM [ [ IN ] THREAD ]
 { procedure-1 [ { THROUGH | THRU } procedure-2 ] [ HANDLE [ IN ] handle-1 ] [ [ WITH ] TEST { BEFORE | AFTER } ] UNTIL condition

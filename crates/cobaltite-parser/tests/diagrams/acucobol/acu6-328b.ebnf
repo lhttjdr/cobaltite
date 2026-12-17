@@ -5,5 +5,9 @@ place: procedure
 name: env-name | "COMPRESS-FILES"
 name: env-value | "1"
 note: TO is not underlined. Env-name is a nonnumeric literal or item, env-value a DISPLAY literal or item (syntax rules 6 and 7, p. 6-329); CONFIGURATION and ENVIRONMENT are the same (syntax rule 8).
+known: SET CONFIGURATION "COMPRESS-FILES" "1" | ACU accepted | the grammar lacks it: SET CONFIGURATION, TO optional, several env-name env-value pairs (grammar has only ENVIRONMENT x TO y, once) (p. 6-328, format 6; syntax rules 6-8 (p. 6-329)); docs/todo.md
+known: SET ENVIRONMENT "COMPRESS-FILES" "1" | ACU accepted | the grammar lacks it: SET CONFIGURATION, TO optional, several env-name env-value pairs (grammar has only ENVIRONMENT x TO y, once) (p. 6-328, format 6; syntax rules 6-8 (p. 6-329)); docs/todo.md
+known: SET CONFIGURATION "COMPRESS-FILES" TO "1" | ACU accepted | the grammar lacks it: SET CONFIGURATION, TO optional, several env-name env-value pairs (grammar has only ENVIRONMENT x TO y, once) (p. 6-328, format 6; syntax rules 6-8 (p. 6-329)); docs/todo.md
+known: SET CONFIGURATION "COMPRESS-FILES" "1" "COMPRESS-FILES" TO "1" | ACU accepted | the grammar lacks it: SET CONFIGURATION, TO optional, several env-name env-value pairs (grammar has only ENVIRONMENT x TO y, once) (p. 6-328, format 6; syntax rules 6-8 (p. 6-329)); docs/todo.md
 ---
 SET { CONFIGURATION | ENVIRONMENT } { env-name [ TO ] env-value } ...

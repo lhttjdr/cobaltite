@@ -5,6 +5,9 @@ place: procedure
 template: {}.
 name: program-name | "PROG2"
 note: ON is not underlined. CHAIN is the last statement of its sequence unless EXCEPTION is written (syntax rule 4, p. 6-120), so the template ends the sentence after it. program-name is a nonnumeric literal or alphanumeric item (syntax rule 1, p. 6-119); parameter a data item or nonnumeric literal (syntax rule 2, p. 6-120); statement an imperative statement (syntax rule 3).
+known: CHAIN "PROG2" EXCEPTION DISPLAY "S1" | ACU accepted | the grammar lacks it: [ON] EXCEPTION/OVERFLOW statement of CHAIN (marked Micro Focus only) (p. 6-119, CHAIN format, syntax rules 3 and 4, general rule 2); docs/todo.md
+known: CHAIN "PROG2" ON EXCEPTION DISPLAY "S1" | ACU accepted | the grammar lacks it: [ON] EXCEPTION/OVERFLOW statement of CHAIN (marked Micro Focus only) (p. 6-119, CHAIN format, syntax rules 3 and 4, general rule 2); docs/todo.md
+known: CHAIN "PROG2" OVERFLOW DISPLAY "S1" | ACU accepted | the grammar lacks it: [ON] EXCEPTION/OVERFLOW statement of CHAIN (marked Micro Focus only) (p. 6-119, CHAIN format, syntax rules 3 and 4, general rule 2); docs/todo.md
 ---
 CHAIN program-name [ USING { parameter } ... ]
 [ [ ON ] { EXCEPTION | OVERFLOW } statement ]

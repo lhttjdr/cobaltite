@@ -5,5 +5,9 @@ place: procedure
 also: working-storage | 01 H1 USAGE HANDLE.
 name: handle-1 | H1
 note: WINDOW is not underlined in either line. title-1 is an alphanumeric literal or identifier (syntax rule 2, p. 6-163); handle-1 the handle of a floating window (syntax rule 3, p. 6-164), H1.
+known: DISPLAY "T1" UPON FLOATING H1 TITLE | ACU accepted | the grammar lacks it: DISPLAY title UPON FLOATING [WINDOW] handle / GLOBAL [WINDOW] TITLE (format 10) (p. 6-163, format 10; syntax rules 2-3 (pp. 6-163, 6-164)); docs/todo.md
+known: DISPLAY "T1" UPON FLOATING WINDOW H1 TITLE | ACU accepted | the grammar lacks it: DISPLAY title UPON FLOATING [WINDOW] handle / GLOBAL [WINDOW] TITLE (format 10) (p. 6-163, format 10; syntax rules 2-3 (pp. 6-163, 6-164)); docs/todo.md
+known: DISPLAY "T1" UPON GLOBAL TITLE | ACU accepted | the grammar lacks it: DISPLAY title UPON FLOATING [WINDOW] handle / GLOBAL [WINDOW] TITLE (format 10) (p. 6-163, format 10; syntax rules 2-3 (pp. 6-163, 6-164)); docs/todo.md
+known: DISPLAY "T1" UPON GLOBAL WINDOW TITLE | ACU accepted | the grammar lacks it: DISPLAY title UPON FLOATING [WINDOW] handle / GLOBAL [WINDOW] TITLE (format 10) (p. 6-163, format 10; syntax rules 2-3 (pp. 6-163, 6-164)); docs/todo.md
 ---
 DISPLAY title-1 UPON { FLOATING [ WINDOW ] handle-1 | GLOBAL [ WINDOW ] } TITLE

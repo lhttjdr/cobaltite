@@ -7,5 +7,9 @@ select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY
 also: file-section | 01 R1K. 03 K1 PIC X(4).
 name: index-file | FN1
 note: FOR and ON are not underlined. Index-file is an indexed file (syntax rule 2, p. 6-375), so FN1 is indexed. A USE follows a section header in the Declaratives, in a sentence by itself (syntax rule 5), so the template puts it in section D1 of DECLARATIVES.
+known: USE REPORTING FN1 | ACU accepted | the grammar lacks it: USE FOR REPORTING ON index-file ... (p. 6-374, format 3; syntax rule 2 (p. 6-375)); docs/todo.md
+known: USE FOR REPORTING FN1 | ACU accepted | the grammar lacks it: USE FOR REPORTING ON index-file ... (p. 6-374, format 3; syntax rule 2 (p. 6-375)); docs/todo.md
+known: USE REPORTING ON FN1 | ACU accepted | the grammar lacks it: USE FOR REPORTING ON index-file ... (p. 6-374, format 3; syntax rule 2 (p. 6-375)); docs/todo.md
+known: USE REPORTING FN1 FN1 | ACU accepted | the grammar lacks it: USE FOR REPORTING ON index-file ... (p. 6-374, format 3; syntax rule 2 (p. 6-375)); docs/todo.md
 ---
 USE [ FOR ] REPORTING [ ON ] { index-file } ...
