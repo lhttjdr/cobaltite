@@ -108,6 +108,10 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         return number_of_item(p, first);
     }
     let native = Repr::Native { is_little: p.is_little_endian };
+    // In 2 bytes with OLDINDEX of Micro Focus, see `index` in cobaltite-ir.
+    if i.usage == Usage::Index && p.index_bytes == Some(2) {
+        return Some(Number { repr: native, signed: false, ..Number::counter(4) });
+    }
     if i.usage == Usage::Index {
         return Some(Number { repr: native, ..Number::counter(9) });
     }
@@ -681,9 +685,10 @@ impl<'a> Translator<'a> {
         for i in self.program.own_indexes.clone() {
             if let Some(name) = self.fields.indexes.get(&(self.id, self.program.indexes[i].name.clone())) {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
-                    // With spaces, the four bytes are 0x20 in any order.
+                    // With spaces, the four bytes, or two with OLDINDEX of Micro Focus, are 0x20 in any order.
                     let first = match self.ir.rules.first_value {
                         FirstValue::Initialized => " = 1",
+                        FirstValue::Spaces if self.program.index_bytes == Some(2) => " = 0x2020",
                         FirstValue::Spaces => " = 0x20202020",
                         FirstValue::LowValues => "",
                     };

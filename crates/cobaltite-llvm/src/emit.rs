@@ -149,6 +149,7 @@ declare zeroext i1 @cbl_extension(ptr, ptr, i64, i1 zeroext, i1 zeroext)
 declare void @cbl_caller(ptr, i32)
 declare void @cbl_caller_back(ptr)
 declare void @cbl_cancel(ptr, i32, i32)
+declare void @cbl_close_files(ptr, i32)
 declare i64 @cbl_program_address(ptr, i32, ptr, i64, i1)
 declare i32 @cbl_called(ptr, ptr, i64, i1, i32, ptr, ptr)
 declare void @cbl_perform(ptr, i32, i32, i32)
@@ -2674,6 +2675,10 @@ impl<'a> Gen<'a> {
                     let or = self.to(*or);
                     self.line(format!("br i1 %main, label %{or}, label %{leave}"));
                     self.start(&leave);
+                    // EXIT PROGRAM with RM, see `Program::exit_closes_files` in cobaltite-ir.
+                    if self.programs[program].exit_closes_files {
+                        self.line(format!("call void @cbl_close_files(ptr %ctx, i32 {program})"));
+                    }
                 }
                 // What is in the system area, for the program which called this one or for @main.
                 // GIVING filled it; else it gets RETURN-CODE as COMP-5 of its size (HRLHLHPDF907).

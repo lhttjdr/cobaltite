@@ -235,6 +235,20 @@ impl Lowerer<'_> {
                 _ => return unsupported(&clause),
             }
         }
+        // SEQUENTIAL"LINE" of Micro Focus, which RM sets: a sequential file, told so or not, is line
+        // sequential (HRCDRHCDIR5X).
+        let settings = &self.program.settings;
+        if settings.sequential_lines && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
+            self.needs("run.files.line-sequential", select)?;
+            organization = Organization::Lines;
+        }
+        // With RM the statuses are "mapped onto their RM equivalents" (lhdrmf01 of Net Express 5.0). The table
+        // of those (fhscod of Server Express 1.0 and 2.0) is for CONVERTSTATUS"rmstat", which needs NOANS85
+        // (fhcnfg), and Visual COBOL and Enterprise Developer give them only with FILETYPE"21"
+        // (HRLHLHDRMF01U923, BKCGCGRMSCS003); neither is supported, and with RM alone it is not told.
+        if let (Some(_), Some(clause)) = (settings.rm, select.child_named("fileStatusClause")) {
+            return error(&clause, "not supported: FILE STATUS with RM, as no manual tells which statuses of RM/COBOL it gives");
+        }
         let Some(assigned) = assigned else { return error(select, format!("{name} is not assigned to anything")) };
         let mut records = file.records.iter().map(|&r| self.record(r, &file.name_node)).collect::<Result<Vec<_>>>()?;
         records.extend(instead);

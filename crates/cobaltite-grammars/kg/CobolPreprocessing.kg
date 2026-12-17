@@ -175,14 +175,14 @@ def integerLiteral =
 end
 
 def hexadecimal =
-    ( %except(ISO) 'H' ++ str
+    ( %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'H' ++ str            # [MF] HRLHLHCLANU014F002
       # Numbers of ACUCOBOL-GT: B#101, O#17, H#1F and X#1F.
     | %only(ACU GC) ('B' | 'O' | 'H' | 'X') ++ '#' ++ (@WORD _ | @NUMBER _) [++ ((@WORD _ | @NUMBER _)+)]
     )
 end
 
 def alphanumericHexadecimal =
-    %except(ISO<2002) 'X' ++ str
+    %except(ISO<2002 FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) 'X' ++ str      # [MF] VSC2 and MF (HRLHLHCLANU014F001)
 end
 
 def nationalAlphanumericHexadecimal =
@@ -208,7 +208,7 @@ def booleanLiteral =
 end
 
 def nullTerminatedStringLiteral =
-    %except(ISO) 'Z' ++ str
+    %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'Z' ++ str      # [MF] HRLHLHCLANU014F001
 end
 
 def nationalStringLiteral =

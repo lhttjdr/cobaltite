@@ -534,3 +534,26 @@ fn addresses_of_parameters_and_copies() {
     ];
     check_groups_by("mf-addresses", &groups, &[], Dialect::MicroFocus);
 }
+
+/// RM (HRCDRHCDIR5R): indexes of 2 bytes, the sign trailing separate, characters to a numeric item as
+/// to one justified right, line sequential files, and EXIT PROGRAM which closes the files of the
+/// program, so that the second call can open the file again.
+#[test]
+fn rm() {
+    let data = "01 N PIC S9(3) VALUE -12.\n01 I USAGE INDEX.\n01 M PIC 9(5).\n01 L1 PIC 9.\n01 L2 PIC 9.\n\
+                01 T.\n    03 E PIC X OCCURS 3 INDEXED BY X.";
+    let procedure = "MOVE 'AB' TO M MOVE LENGTH OF N TO L1 MOVE LENGTH OF I TO L2 DISPLAY L1 L2 M '|' UPON CONSOLE \
+                     MOVE 'Q' TO E(3) SET X TO 3 SET I TO X SET X TO 1 SET X TO I \
+                     IF E(X) = 'Q' DISPLAY 'found' UPON CONSOLE END-IF STOP RUN.";
+    let top = format!(
+        "$SET RM\nIDENTIFICATION DIVISION.\nPROGRAM-ID. RMTOP.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT G ASSIGN TO '@/rm.txt'.\nDATA DIVISION.\nFILE SECTION.\nFD G.\n01 RG PIC X.\nPROCEDURE DIVISION.\n\
+         CALL 'RMSUB' USING 'A' CALL 'RMSUB' USING 'B' OPEN INPUT G READ G DISPLAY RG UPON CONSOLE \
+         READ G AT END DISPLAY 'END' UPON CONSOLE END-READ CLOSE G STOP RUN.\nEND PROGRAM RMTOP.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. RMSUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO '@/rm.txt'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\nLINKAGE SECTION.\n01 L PIC X.\n\
+         PROCEDURE DIVISION USING L.\nOPEN OUTPUT F WRITE R FROM L EXIT PROGRAM.\nEND PROGRAM RMSUB.\n"
+    );
+    let groups = [vec![format!("$SET RM\n{}", source("RMDATA", data, procedure))], vec![top]];
+    check_groups_by("mf-rm", &groups, &[], Dialect::MicroFocus);
+}
