@@ -54,6 +54,7 @@ WS-RATE = 1.0825
 | `communication` | `CD` を持つプログラムには `--mcs` が必要です | 後述を参照してください |
 | `sql` | SQL を実行するとエラーになります | 後述を参照してください |
 | `other-sql` | `sql` に応答のない SQL はエラーになります | 後述を参照してください |
+| `error-maps` | OpenESQL の `ERRORMAP` はエラーになります | エラー マップ。後述の「OpenESQL」を参照してください |
 | `bfiles` | Pro\*COBOL の BFILE を開くこと、読むことはエラーになります | BFILE のファイル。後述の「Pro\*COBOL の LOB」を参照してください |
 | `not-found` | 100。`--sql oracle` では END_OF_FETCH の値：1403、MODE=ANSI では 100 | 行がない（残っていない）場合の `SQLCODE`。下の Pro\*COBOL のオプションを参照（Pro\*COBOL Programmer's Guide 10.2、14-14） |
 
@@ -422,6 +423,15 @@ sets = { DEPT = "SALES" }
 ```
 
 ストアド プロシージャは複数の結果セットを返せます（GUID-B5756FC8、BKDBDBESQLS017）。`rows` が最初のもの、`result-sets = [[["C"]], []]` がその後のもので、それぞれ行のリストです。ある結果セットの最後の行の後、`FETCH` は `GET NEXT RESULT SET` が次の結果セットを使えるようにする（0 を返す）まで 100 を返します。次がなければ 100 と `02000` を返します。その前の `AT` は拒否します。ページは、それがないときにカーソルのデータベースで実行することしか述べていないからです。
+
+データベースの日付、時刻、タイムスタンプは、ISO 8601 の形で `{ date = "2026-12-07" }`、`{ time = "13:05:09" }`、`{ timestamp = "2026-12-07 13:05:09.123456" }` と書き、行と `with` で使えます。OpenESQL だけのもので、得られるのは `PIC X` のホスト変数だけです。既定では書いたとおりに得ます。`DATE`（`USA` は mm/dd/yyyy、`EUR` は dd.mm.yyyy）と `DATEDELIM` が日付を、`TIME`（`ISO` と `EUR` は hh.mm.ss、`USA` は hh:mm AM または PM）と `TIMEDELIM` が時刻を、`TSTAMPSEP` がタイムスタンプの日付と時刻の間の文字を変えます。`TSTAMPSEP='-'` では yyyy-mm-dd-hh.mm.ss です。小数部の桁数はプラットフォームによるので、セルのとおりにします（GUID-E8BBD698、GUID-33CA5D04、GUID-E47A78EC、GUID-CEFF4D8D、GUID-B051F24F、GUID-297498B4）。`TIME=USA` は午前 1 時より前の時刻を拒否します。ページは 00:00 AM を特例としながら、そのような時刻を 12 とするか 00 とするかを述べていないからです。`DETECTDATE`（`CLIENT` または `PICX`）があると、送る `PIC X` のホスト変数にこれらの形の日付、時刻、タイムスタンプがあれば ISO 8601 の形で送り、`with` はその形に対するものです。`TIME=USA` では分を省略でき、AM と PM は大文字でも小文字でもよく、前に空白が要ります（HRDBRHSQLO0J）。`DETECTDATE=SQLTYPE` は `SQLTYPE` のホスト変数だけのもので、それらはもうこれに依存しません。`DETECTDATE=SERVER` は、どのホスト変数が日付や時刻の列に対応するかをデータベースに尋ねるので拒否します。
+
+`ERRORMAP=NAME` があると、0 以外の SQLCODE か `00000` 以外の SQLSTATE で終わった文は、その SQLCODE、SQLSTATE、メッセージを `error-maps` のエラー マップ `NAME` から得ます。名前は書いたとおりに大文字と小文字を区別します（GUID-E6B632EE、GUID-7736738D）。レコードは .emap ファイルのもので、それぞれ 1 つの文字列です：SQLCODE、SQLSTATE、メッセージが含むべき部分、新しい SQLCODE、新しい SQLSTATE、そしてあれば新しいメッセージ。0 と `00000` はどの SQLCODE と SQLSTATE にも、空のメッセージ部分はどのメッセージにも当てはまります。含むべき部分は大文字と小文字を区別して探し、一重引用符か二重引用符で囲んだ値はコンマを含むことができ、空白も保ちます。文に当てはまる最初のレコードを使います。新しいメッセージが `~` ならメッセージは空白になり `SQLERRML` は 0、なければ元のメッセージのままです。`WHENEVER` は新しい SQLCODE を見ます。含むべき部分としての `~` は、ページが `~` をメッセージの変わる先としてしか述べていないので拒否します。`SET ERRORMAP` も拒否します。
+
+```toml
+[error-maps]
+PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique constraint violation"]
+```
 
 `OPEN` の行は各 `FETCH` 文が得る行です。開いている間の行の変更を見せる `KEYSET` や `DYNAMIC` のカーソルでも同じです。OpenESQL が Db2 と異なる点：
 

@@ -481,24 +481,12 @@ no longer reserved is reported. Left out:
     (`GUID-AFDE1C5D@3.0-4.0`).
   - What level 19 refuses although 3.0 draws it: a program without its header and divisions, accepted only from
     level 20 (`HRLHLHPDZ113IMG`).
-  - The boxes of `FLAG`, which the grammar takes from 6.0 to 11.0 for all levels, and the diagram test checks at level
-    24, not at the levels of the versions of a spec:
-    - `SHARING WITH READ ONLY` of 3.0 is reported under `FLAG"ISO2002"` as a clause which level 20 removed.
-    - In 3.0 to 5.0, `LOCK MODE` is boxed MF and XOPEN, without ISO2002 (`HRLHLHPDF206IMG`, `HRLHLHPDF208IMG`,
-      `GUID-7691A938`, `GUID-C7FFE7AA`).
-    - `OPTIONAL` of relative and indexed files is boxed ANS85; leaving `RECORD` out of `ALTERNATE RECORD KEY`
-      OSVS, VSC2 and MF; the omitted `ORGANIZATION` of indexed files ANS85 (same files).
-    - 3.0 boxes the whole line sequential format MF, XOPEN and ISO2002 (`GUID-C7FFE7AA@3.0`).
-    - 3.0 and 4.0 draw `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID` without a box, under the icons ISO2002
-      and MF of their pages. Both are flagged under ISO2002 (`CLASSIDID2010IMG@3.0-4.0`,
-      `GUID-AFDE1C5D@3.0-4.0`).
-    - `FLAG"ISO2002"` does not report a split key in `READ` at level 19, where 3.0 and 4.0 box it MF alone
-      (lrpdfb10; `HRLHLHPDFB10IMG`).
-    - Likewise elsewhere, as with COMP-5 under COBOL370 and `WHEN SET TO FALSE` under ISO2002
-      (`HRLHLHPDF415IMG@3.0-4.0`, `GUID-2A637728@3.0`).
-    - `SET`: format 4, `ADDRESS` with `OF` not underlined, ISO2002 MF, which only 4.0 to 6.0 have beside format 3
-      (`HRLHLHPDFC55IMG`), and `FALSE` of format 2 without a box at levels 19 and 20 (lrpdfc09 boxes it MF,
-      `HRLHLHPDFC09IMG` of 4.0 and 5.0 has no box; `GUID-5A2A8882`).
+  - `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID`, which 3.0 and 4.0 draw without a box under the icons
+    ISO2002 and MF of their pages, are flagged under `FLAG"ISO2002"` at level 19 (`CLASSIDID2010IMG@3.0-4.0`,
+    `GUID-AFDE1C5D@3.0-4.0`).
+  - The boxes of `FLAG` in `SET`: format 4, `ADDRESS` with `OF` not underlined, ISO2002 MF, which only 4.0 to 6.0 have beside format 3
+    (`HRLHLHPDFC55IMG`), and `FALSE` of format 2 without a box at levels 19 and 20 (lrpdfc09 boxes it MF,
+    `HRLHLHPDFC09IMG` of 4.0 and 5.0 has no box; `GUID-5A2A8882`).
 - `FLAG` does not tell format 21 of `SET` (NET JVM, GUID-CAD90412), which sets a data item of .NET, from
   format 6 (identifier-5 TO identifier-6, no icons, HRLHLHPDFC12IMG): `set_format_uses` in
   `crates/cobaltite-grammars/src/dialects.rs` tells the other formats by the usages of the names, but no
@@ -571,22 +559,23 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).
 2. OpenESQL, the precompiler of Micro Focus: `sql = "openesql"` executes it (footnote ¹⁶ of
-   [compatibility.md](compatibility.md#precompilers)). What its pages tell and is not done yet
-   (`refused_in_open_esql` in `crates/cobaltite-ir/src/sql.rs`): the options of the directive `SQL` which are refused as not done yet
-   (`open_esql` in `crates/cobaltite-rules/src/options.rs`), of which those which change what OpenESQL itself does are
-   `DATE`, `TIME`
-   and their delimiters, `DETECTDATE` and `ERRORMAP` (HRDBRHSQLO03 and the pages after it).
-3. BMS mapsets: `SEND MAP`, `RECEIVE MAP` and `SEND MAP ACCUM` read the macros of `cics.mapsets` (cics.md, "BMS
-   mapsets"). Open: `PAGING` and `SET` of `SEND MAP`, `PURGE MESSAGE` and `REQID` (APG 5.3 ch. 45, pp. 829–833), and
+   [compatibility.md](compatibility.md#precompilers)). Open: the options of the directive `SQL` which its last arm still
+   refuses as not done yet (`open_esql` in `crates/cobaltite-rules/src/options.rs`); none of them changes what OpenESQL
+   itself does, as far as their pages were read for ERRORMAP and the others, but each is still to be taken or refused with what its page tells.
+3. BMS mapsets: `SEND MAP`, `RECEIVE MAP`, `SEND MAP ACCUM` and `PAGING` read the macros of `cics.mapsets` (cics.md,
+   "BMS mapsets"). Open: `SET` of `SEND MAP` (APG 5.3 ch. 45, pp. 829–833), chained, routed and copied messages of CSPG,
+   and
    `ASSIGN MAPLINE`, `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH`, which give the last map placed, as no page found says whether
-   they count from 0 or 1 (dfhp333). What the pages say:
-   - `NLEOM` and `FORMFEED` of any command count for the logical message (APG 5.3, "BMS logical messages"); `REQID` is
-     the same on all its commands, else `IGREQID`.
-   - `PAGING` puts the pages in temporary storage (queue REQID, `**` by default, and six digits) for CSPG, which shows
-     them as the operator asks (next, previous, a page, copy, query, purge, chaining), or `AUTOPAGE` for printers;
-     `RETAIN` shows them within the task, which becomes conversational, and `RELEASE` ends the task. The description
-     would have to give the operator's page requests. `SET` gives "a list of completed pages" with `RETPAGE`, whose
-     format is that of the internals of BMS ("the page buffer"), which no page found so far describes.
+   they count from 0 or 1 (searched dfhp333, dfhp4_assign of 5.3, ASSIGN of CICS TX 11.1, HRRHCAPIAA08); before a map
+   is placed they raise `INVREQ`, RESP2 2 (dfhp4_assign). What the pages say:
+   - `NLEOM` and `FORMFEED` of any command count for the logical message (APG 5.3, "BMS logical messages"), which
+     matters for `SEND TEXT ACCUM`.
+   - `SET` gives "a list of completed pages" with `RETPAGE`. Micro Focus describes the list (fake TIOA addresses for
+     `DFHMFSET`, at most 127 entries, ending in X'FF000000') and the page buffer: 8 bytes, a length of 2, 2 more, then the
+     data stream (HCOMCMDEVEUSET, HCOMCMDEVES019, ES020, ES023). That data stream is one of the 3270, whose orders and
+     buffer addresses no page read describes.
+   - Not found for CSPG: what it does with a page before the first or after the last, and its messages other than
+     DFHTP4104 and DFHTP4122 (searched dfha724, dfha72e, dfha72c, dfha72b, dfha7p5, HRMTRHCSTX0P to 0U).
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
@@ -618,7 +607,7 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
 refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
-`TOKEN` of `READNEXT` and `READPREV` (RLS only), `PAGING` of `SEND MAP` (item 3 above), and the conversion of
+`TOKEN` of `READNEXT` and `READPREV` (RLS only), `SET` of `SEND MAP` (item 3 above), and the conversion of
 the data of containers (which needs the conversions of z/OS in the description). Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
@@ -631,7 +620,7 @@ Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol
 are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet and IdentitySet, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
-- The `PROCEDURE DIVISION` of a class extension, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F), (+G) and (+P), the WORKING-STORAGE of an object without OOCTRL(+W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
+- The `PROCEDURE DIVISION` of a class extension, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F) and (+G), the WORKING-STORAGE of an object without OOCTRL(+W) or (-W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
   parameters or for an `INVOKE` with `RETURNING`, and the methods of Base and Behavior listed in compatibility.md.
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
   `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its

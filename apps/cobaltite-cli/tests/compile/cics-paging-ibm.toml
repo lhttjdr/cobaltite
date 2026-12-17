@@ -1,0 +1,19 @@
+format = 1
+
+[cics]
+mapsets = { S = "cics-bms-ibm.bms" }
+screen = [12, 40]
+page = [12, 40]
+
+[cics.paging]
+retrieve = "P/"
+purge = "T/"
+ati = true
+
+[[cics.input]]
+aid = "ENTER"
+text = "P/2"
+
+[[cics.input]]
+aid = "ENTER"
+text = "T/B"

@@ -1521,7 +1521,7 @@ end
 # [MF] The boxes of HRLHLHPDF209 of Enterprise Developer 11.0, over the formats which have them.
 def selectClause =
     SELECT
-    [%except(STDSEQ2 STDREL2 STDINX2) OPTIONAL | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NOT OPTIONAL]
+    [%except(STDSEQ2 STDREL2 STDINX2) OPTIONAL [optionalNotSequential] | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NOT OPTIONAL]
     fileName
 end
 
@@ -1601,7 +1601,8 @@ def organizationClause =
     # [MF] Without ORGANIZATION: the standard of 1985, and X/Open for INDEXED.
     ( ORGANIZATION [IS] organization
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) ((%not INDEXED) organization)
-    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN) organization
+    # [MF] INDEXED without ORGANIZATION: ANS85 in 3.0 to 5.0 (lrpdf209, HRLHLHPDF209IMG of 4.0 and 5.0).
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN>=21 ICONANS85<21) organization
     | %only(HITACHI) ORGANIZATION [IS] ('CSV' | 'RDB')
     | %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ORGANIZATION [IS] 'XML'          # [MF] XML syntax, HRLHLHXMLS01
     )
@@ -1653,7 +1654,9 @@ def accessModeClause =
     )
 end
 
-def lockModeClause = %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONISO2002 ICONMF)
+# [MF] 3.0 to 5.0 box LOCK MODE MF and XOPEN (lrpdf206 to 209, HRLHLHPDF206IMG to 209IMG of 4.0 and 5.0);
+# 6.0 to 11.0 add ISO2002.
+def lockModeClause = %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONISO2002>=21 ICONMF)
     LOCK [MODE] [IS]
     # [MF] EXCLUSIVE and ROLLBACK are MF, MULTIPLE ISO2002 (GUID-7691A938).
     ( %except(ICONMF) EXCLUSIVE [%only(GC ACU) [WITH] 'MASS-UPDATE']
@@ -1707,6 +1710,15 @@ private def randomAccess =
     ACCESS [MODE] [IS] (RANDOM | DYNAMIC) (%not RELATIVE)
 end
 
+# [MF] 3.0 to 5.0 box OPTIONAL of relative and indexed files ANS85 (lrpdf208 and 209, HRLHLHPDF208IMG and
+# 209IMG of 4.0 and 5.0; the standard of 1974 has OPTIONAL for sequential files only); 6.0 to 11.0 do not.
+private def optionalNotSequential = %except(ICONANS85<21)
+    %at ((--> (relativeOrIndexed | .)) relativeOrIndexed)
+end
+private def relativeOrIndexed =
+    ( relativeOrganization | [ORGANIZATION [IS]] INDEXED )
+end
+
 def recordKeyClause = %except(STDINX1)
     RECORD [KEY] [IS] recordKeyDefinition
         ![ passwordClause
@@ -1716,7 +1728,9 @@ def recordKeyClause = %except(STDINX1)
 end
 
 def alternateRecordKeyClause = %except(STDINX2)
-    ALTERNATE [RECORD] [KEY] [IS] recordKeyDefinition
+    # [MF] 3.0 to 5.0 box the brackets around RECORD OSVS, VSC2 and MF (lrpdf209, HRLHLHPDF209IMG of 4.0
+    # and 5.0); 6.0 to 11.0 draw plain brackets.
+    ALTERNATE (RECORD | %except(ICONOSVS<21 ICONVSC2<21 ICONMF<21) (%at (KEY | IS | recordKeyDefinition))) [KEY] [IS] recordKeyDefinition
         ![ passwordClause
          | suppressClause
          | [WITH] [%only(GC ACU MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NO] DUPLICATES   # NO: MF 6.0 (GUID-7691A938)
@@ -2745,7 +2759,8 @@ def valueClause =
       [%except(MF) [IN] (%not FALSE) alphabetName]
     
       # condition-name
-      [%except(ILE TANDEM IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONISO2002 ICONMF) [WHEN] [SET] [TO] FALSE [IS] literal]
+      # [MF] MF in 3.0 and 4.0 (HRLHLHPDF415IMG), ISO2002 added by 5.0, ENT by 6.0 (GUID-EF1A710F).
+      [%except(ILE TANDEM IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT>=21 ICONISO2002>=20 ICONMF) [WHEN] [SET] [TO] FALSE [IS] literal]
 
       # content-validation-entry
       [%except(MF ISO<2002) [IS | ARE] (INVALID | VALID)] [%except(MF ISO<2002) WHEN condition]

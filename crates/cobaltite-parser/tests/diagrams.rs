@@ -1100,12 +1100,14 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
             out.push((format!("{level} flagged"), !c.is_empty(), format!("not in {}; {}", other.file, c.join("; "))));
         }
     }
-    // FLAG reports what goes through a box with none of its icons.
+    // FLAG reports what goes through a box with none of its icons, at the last level of the
+    // versions of the spec: the boxes of 3.0 to 5.0 are not those of 6.0 to 11.0.
+    let flag_level = *levels.last().unwrap();
     for (flag, has) in FLAGS.iter().filter(|_| !spec.no_flag) {
         let lacks = |b: &Vec<String>| !b.iter().any(|i| has.contains(&i.as_str()));
         let expected = ways.iter().all(|way| page_icons.iter().chain(way).any(lacks));
         let source = program(spec, &text, Some(flag));
-        let r = parse(&source, "MF");
+        let r = parse(&source, flag_level);
         // What FLAG says of what `also` adds, the names which the sentence uses, is not of the
         // diagram. What it says of the section which has the sentence is: a box over a page
         // can be marked on the header of its section.

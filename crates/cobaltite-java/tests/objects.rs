@@ -540,6 +540,12 @@ fn refusals() {
     let group = shared_data("       01 W.\n         05 W1 PIC 9.", "ADD 1 TO W1");
     let errors = refused(&group);
     assert!(errors.iter().any(|e| e.contains("W, a group in the WORKING-STORAGE of a method, which all its invocations share")), "{errors:?}");
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-shared-data-mf.cbl", env!("CARGO_MANIFEST_DIR"));
+    let shared = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+    let group = shared.replace("       01 Hits PIC 9 VALUE 0.\n", "       01 Hits.\n         05 H1 PIC 9 VALUE 0.\n").replace("ADD 1 TO Hits", "ADD 1 TO H1");
+    assert_ne!(group, shared);
+    let errors = refused(&group);
+    assert!(errors.iter().any(|e| e.to_uppercase().contains("HITS, A GROUP IN THE WORKING-STORAGE OF AN OBJECT OR CLASS OBJECT, WHICH ALL ITS OBJECTS SHARE")), "{errors:?}");
 }
 
 const FACTORIAL: &str = "       IDENTIFICATION DIVISION.
@@ -608,6 +614,13 @@ fn shared_data(data: &str, statement: &str) -> String {
 #[test]
 fn working_storage_of_methods() {
     check("oo-method-data", free(&shared_data("       01 W PIC 9(3) VALUE 5.", "ADD 1 TO W")));
+}
+
+/// The WORKING-STORAGE of an object or class object with OOCTRL(-W), which all its objects share,
+/// beside the Object-Storage Section of each (opmfdi of Server Express 4.0 SP2).
+#[test]
+fn working_storage_of_objects() {
+    check("oo-shared-data", fixture("oo-shared-data-mf"));
 }
 
 /// The PROCEDURE DIVISION of a class, once before its first message, that of the class it

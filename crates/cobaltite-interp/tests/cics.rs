@@ -1073,6 +1073,12 @@ fn refusals() {
     refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) EQUAL GTEQ}.", "EXEC CICS READ cannot have both EQUAL and GTEQ");
     refused("CICS{SEND MAP('M9')}.", "there is no record M9O for the map");
     refused("CICS{HANDLE CONDITION NOTHING(L1)}. L1.", "not supported: the option NOTHING of EXEC CICS HANDLE CONDITION");
+    // No page found says whether they count from 0 or 1 (dfhp4_assign, dfhp333); SET gives pages
+    // as a 3270 data stream (HCOMCMDEVES023), which no page read describes.
+    for option in ["MAPLINE", "MAPCOLUMN", "MAPHEIGHT", "MAPWIDTH"] {
+        refused(&format!("CICS{{ASSIGN {option}(L)}}."), &format!("not supported: the option {option} of EXEC CICS ASSIGN"));
+    }
+    refused("CICS{SEND MAP('M1') MAPONLY ACCUM SET(R)}.", "not supported: the option SET of EXEC CICS SEND");
     let errors = lowered(&program("P", "01 DFHBMSCA. 02 DFHBMBRY PIC X. 01 A PIC X.", "", "MOVE DFHBMBRY TO A. CICS{RETURN}.")).map(|p| p[0].to_string()).unwrap_err();
     assert_eq!(errors, ["the value of DFHBMBRY is not known: the copybook of IBM is needed for it"]);
 }
@@ -1283,11 +1289,150 @@ fn send_map_accum_builds_pages() {
     // The commands of a logical message all have ACCUM, else INVREQ (APG 5.3, "BMS logical messages").
     check_page("CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM}. CICS{SEND MAP('H') MAPSET('S') MAPONLY RESP(R)}. DISPLAY R.",
         "EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM\n+00000016\n");
+    // REQID is that of the first command, `**` without it, else IGREQID (dfhp4_sendmap).
+    check_page("CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('AB')}. CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('AB')}.
+        CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM RESP(R)}. DISPLAY R.",
+        "EXEC CICS SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('AB')\nEXEC CICS SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('AB')\n+00000039\n");
+    check_page("CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM}. CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('**')}. CICS{SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('X1') RESP(R)}. DISPLAY R.",
+        "EXEC CICS SEND MAP('DET') MAPSET('S') MAPONLY ACCUM\nEXEC CICS SEND MAP('DET') MAPSET('S') MAPONLY ACCUM REQID('**')\n+00000039\n");
 }
 
 #[test]
 fn what_accum_needs() {
     map_fails(&format!("{PAGE}{MAPSET}"), "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM}. CICS{SEND TEXT FROM('x') ACCUM}.", "not supported: SEND TEXT in a logical message of SEND MAP ACCUM");
     map_fails("", "CICS{SEND MAP('M1') MAPSET('S') ACCUM}.", "not supported: ACCUM without the macros of the mapset");
-    map_fails(&format!("{PAGE}{MAPSET}"), "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM}. CICS{SEND PAGE RETAIN}.", "not supported: RETAIN");
+    // dfhp320 describes RETAIN and RELEASE for PAGING.
+    map_fails(&format!("{PAGE}{MAPSET}"), "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM}. CICS{SEND PAGE RETAIN}.", "not supported: RETAIN for a logical message of TERMINAL");
+}
+
+/// The codes of CSPG, which the SIT has without a default (dfha2_sitparm_descriptions), and
+/// ATI, by which CSPG starts at the end of the task (dfhp320).
+const CSPG: &str = "[cics.paging]\nretrieve = 'P/'\npurge = 'T/'\nati = true\n";
+
+/// What the operator types, after ENTER.
+fn typed(all: &[&str]) -> String {
+    all.iter().map(|t| format!("[[cics.input]]\naid = 'ENTER'\ntext = '{t}'\n")).collect()
+}
+
+/// A logical message of PAGING with two pages: a header and seven items.
+const PAGED: &str = "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING}.
+    PERFORM VARYING N FROM 1 BY 1 UNTIL N > 7 MOVE N TO ITEM-N MOVE ITEM-TEXT TO ITEMO CICS{SEND MAP('DET') MAPSET('S') ACCUM PAGING} END-PERFORM.";
+
+/// What PAGED says, as the pages go into temporary storage, not to the terminal.
+fn paged() -> String {
+    format!("EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING\n{}", "EXEC CICS SEND MAP('DET') MAPSET('S') ACCUM PAGING\n".repeat(7))
+}
+
+const PAGE_1: &str = "page 1\n    01| Header\n    02| item 1\n    03| item 2\n    04| item 3\n    05| item 4\n    06| item 5\n    cursor 01,01";
+const PAGE_2: &str = "page 2\n    01| item 6\n    02| item 7\n    cursor 01,01";
+
+#[track_caller]
+fn check_paging(toml: &str, procedure: &str, expected: &str) {
+    let d = check_all(&format!("[cics]\n{PAGE}{MAPSET}{toml}"), &program("P", &format!("{DATA} {SYMBOLIC}"), "01 DFHCOMMAREA PIC X.", procedure), expected);
+    assert_eq!(d.unused(), Vec::<String>::new());
+}
+
+#[test]
+fn send_map_paging_and_cspg() {
+    // Neither RETAIN nor RELEASE: the pages wait in temporary storage, control comes back, and
+    // CSPG shows them when the task has ended, by ATI first the first page (dfhp320, dfha724);
+    // P/N, P/n, P/L, P/C retrieve pages, T/B purges the message (dfha72e, dfha72c), and after
+    // that a request finds no pages, DFHTP4104 (dfha7p5).
+    let inputs = typed(&["P/N", "P/1", "P/L", "P/-1", "P/C", "T/B", "P/1"]);
+    check_paging(
+        &format!("{CSPG}{inputs}"),
+        &format!("{PAGED} CICS{{SEND PAGE}}. DISPLAY 'after'."),
+        &format!(
+            "{}EXEC CICS SEND PAGE\n    2 pages for CSPG\nafter\nCSPG\n    {PAGE_1}\n    ENTER P/N\n    {PAGE_2}\n    ENTER P/1\n    {PAGE_1}\n\
+            \x20   ENTER P/L\n    {PAGE_2}\n    ENTER P/-1\n    {PAGE_1}\n    ENTER P/C\n    {PAGE_1}\n    ENTER T/B\n    purged\n    ENTER P/1\n    DFHTP4104\n",
+            paged()
+        ),
+    );
+    // Without ATI CSPG starts with the request of the operator (dfhp320); T/A gives DFHTP4122
+    // (dfha72c).
+    let cspg = CSPG.replace("ati = true", "ati = false");
+    check_paging(
+        &format!("{cspg}{}", typed(&["P/2", "T/A"])),
+        &format!("{PAGED} CICS{{SEND PAGE}}."),
+        &format!("{}EXEC CICS SEND PAGE\n    2 pages for CSPG\nCSPG\n    ENTER P/2\n    {PAGE_2}\n    ENTER T/A\n    purged\n    DFHTP4122\n", paged()),
+    );
+    // Input which is no request of CSPG deletes the message, without OPERPURGE (dfhp322).
+    check_paging(
+        &format!("{CSPG}{}", typed(&["hello"])),
+        &format!("{PAGED} CICS{{SEND PAGE}}."),
+        &format!("{}EXEC CICS SEND PAGE\n    2 pages for CSPG\nCSPG\n    {PAGE_1}\n    ENTER hello\n    purged\n", paged()),
+    );
+    // RETAIN: the first page goes to the terminal at once, CSPG's requests are done within the
+    // task, and the input which is none of them is for the program, which RECEIVE gets (dfhp320,
+    // dfhp322).
+    check_paging(
+        &format!("{CSPG}{}", typed(&["P/2", "next"])),
+        &format!("{PAGED} CICS{{SEND PAGE RETAIN}}. MOVE 4 TO L. CICS{{RECEIVE INTO(A) LENGTH(L)}}. DISPLAY A."),
+        &format!("{}EXEC CICS SEND PAGE RETAIN\n    {PAGE_1}\n    ENTER P/2\n    {PAGE_2}\n    ENTER next\nnext\n", paged()),
+    );
+    // With OPERPURGE only the request to purge ends it (dfhp4_sendpage).
+    check_paging(
+        &format!("{CSPG}{}", typed(&["T/C"])),
+        &format!("{PAGED} CICS{{SEND PAGE RETAIN OPERPURGE}}. DISPLAY 'back'."),
+        &format!("{}EXEC CICS SEND PAGE RETAIN OPERPURGE\n    {PAGE_1}\n    ENTER T/C\n    purged\nback\n", paged()),
+    );
+    // RELEASE: the first page goes to the terminal, the task ends as by RETURN, and CSPG shows
+    // the others (dfhp320); AUTOPAGE is not for 3270 displays (dfhp4_sendpage).
+    check_paging(
+        &format!("{CSPG}{}", typed(&["P/2"])),
+        &format!("{PAGED} CICS{{SEND PAGE RELEASE TRANSID('NEXT') AUTOPAGE}}. DISPLAY 'not here'."),
+        &format!("{}EXEC CICS SEND PAGE RELEASE TRANSID('NEXT') AUTOPAGE\n    {PAGE_1}\nCSPG\n    ENTER P/2\n    {PAGE_2}\n", paged()),
+    );
+    // PURGE MESSAGE: the logical message is gone, with its pages (dfhp4_purgemessage).
+    check_paging(
+        CSPG,
+        "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM PAGING}. CICS{PURGE MESSAGE}. CICS{SEND MAP('H') MAPSET('S') MAPONLY ERASE}.",
+        "EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM PAGING\nEXEC CICS PURGE MESSAGE\nEXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ERASE\n    01| Header\n    cursor 01,01\n",
+    );
+    // INVREQ: the disposition changed in the message, or TRAILER with a message of SEND MAP only
+    // (dfhp4_sendpage).
+    check_paging(
+        CSPG,
+        "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM PAGING}. CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM}. CICS{SEND PAGE RESP(R)}. DISPLAY R.",
+        "EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM PAGING\nEXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM\n+00000016\n",
+    );
+    check_paging(
+        CSPG,
+        "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM PAGING}. CICS{SEND PAGE TRAILER(EO) RESP(R)}. DISPLAY R.",
+        "EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM PAGING\n+00000016\n",
+    );
+}
+
+#[test]
+fn what_paging_needs() {
+    let toml = |cspg: &str, inputs: &[&str]| format!("{PAGE}{MAPSET}{cspg}{}", typed(inputs));
+    let send = format!("{PAGED} CICS{{SEND PAGE}}.");
+    map_fails(&format!("{PAGE}{MAPSET}"), &send, "PAGING needs `cics.paging` in the description");
+    map_fails(&toml(&CSPG.replace("ati = true\n", ""), &[]), &send, "the description needs `ati` in `cics.paging`");
+    map_fails(&toml(CSPG, &[]), "CICS{SEND MAP('H') MAPSET('S') MAPONLY PAGING}.", "not supported: PAGING without ACCUM");
+    // No page says what CSPG does with these.
+    map_fails(&toml(CSPG, &["P/3"]), &send, "as the message has 2 pages");
+    map_fails(&toml(CSPG, &["P/P"]), &send, "as the message has 2 pages");
+    map_fails(&toml(&CSPG.replace("ati = true", "ati = false"), &["P/N"]), &send, "before a page is shown");
+    map_fails(&toml(CSPG, &["P/(N)1"]), &send, "with a level, which is for chained messages");
+    map_fails(&toml(CSPG, &["P/1,0000A1"]), &send, "which names a message");
+    map_fails(&toml(CSPG, &["P/A"]), &send, "which is for printers");
+    map_fails(&toml(CSPG, &["T/H"]), &send, "which is for chained or routed messages");
+    map_fails(&toml(CSPG, &["P/Q"]), &send, "which is none of n, +n, -n, N, P, C and L");
+    map_fails(&toml(CSPG, &["hello"]), &format!("{PAGED} CICS{{SEND PAGE RETAIN OPERPURGE}}."), "with OPERPURGE");
+    map_fails(&toml(CSPG, &["P/2"]), &format!("{PAGED} CICS{{SEND PAGE RETAIN}}."), "SEND PAGE RETAIN waits for the operator");
+    map_fails(&toml(CSPG, &[]), "CICS{PURGE MESSAGE}.", "not supported: PURGE MESSAGE without a logical message");
+    map_fails(&toml(CSPG, &[]), &format!("{PAGED} CICS{{SEND PAGE RETAIN RELEASE}}."), "SEND PAGE has either RETAIN or RELEASE");
+    map_fails(&toml(CSPG, &[]), &format!("{PAGED} CICS{{SEND PAGE TRANSID('NEXT')}}."), "TRANSID of SEND PAGE is for RELEASE");
+    map_fails("", "CICS{SEND MAP('M1') MAPSET('S') PAGING}.", "not supported: PAGING without the macros of the mapset");
+    // The codes, as the SIT has them (dfha2_pgret).
+    for (cspg, e) in [
+        ("[cics.paging]\nretrieve = 'P /'\npurge = 'T/'\n", "retrieve of `cics.paging` has 1 to 7 characters"),
+        ("[cics.paging]\nretrieve = 'P/'\npurge = 'P/X'\n", "must not begin alike"),
+        ("[cics.paging]\nretrieve = 'P/'\n", "`cics.paging` has `retrieve` and `purge`"),
+    ] {
+        let toml = format!("format = 1\n[cics]\n{cspg}");
+        let error = Description::parse(&toml, "in.toml", Path::new("")).unwrap_err().to_string();
+        assert!(error.contains(e), "{error}");
+    }
 }

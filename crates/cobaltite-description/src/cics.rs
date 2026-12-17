@@ -50,6 +50,18 @@ pub struct Cics {
     pub screen: Option<(usize, usize)>,
     /// PAGESIZE of the terminal: lines and columns.
     pub page: Option<(usize, usize)>,
+    /// The codes of CSPG, and whether the terminal has ATI.
+    pub paging: Option<Paging>,
+}
+
+/// What CSPG needs: the codes of PGRET and PGPURGE of the SIT, which have no default
+/// (dfha2_sitparm_descriptions), and ATI of the terminal, by which CSPG starts at the end of
+/// the task (dfhp320).
+#[derive(Clone, Debug)]
+pub struct Paging {
+    pub retrieve: String,
+    pub purge: String,
+    pub ati: Option<bool>,
 }
 
 /// A request to CICS web support: one of HTTP, or a message of the USER protocol.
@@ -218,10 +230,35 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path) -> Read<Cic
                 let size = Some(size.ok_or_else(|| (format!("{key} has the lines and the columns, as [24, 80]"), item.span()))?);
                 if key == "screen" { out.screen = size } else { out.page = size }
             }
+            "paging" => out.paging = Some(paging(table(key, item)?, item)?),
             _ => return Err(unknown(key, "cics", item)),
         }
     }
     Ok(out)
+}
+
+/// `[cics.paging]`: `retrieve` and `purge`, the codes of PGRET and PGPURGE, and `ati`.
+fn paging(all: &dyn TableLike, at: &Item) -> Read<Paging> {
+    let (mut retrieve, mut purge, mut ati) = (None, None, None);
+    for (key, item) in all.iter() {
+        match key {
+            "retrieve" | "purge" => {
+                let code = text(key, item)?;
+                // 1 to 7 characters, without parentheses, quotes, blanks and "=" (dfha2_pgret).
+                if code.is_empty() || code.len() > 7 || code.chars().any(|c| "()\x27\" =".contains(c) || !c.is_ascii_graphic()) {
+                    return Err((format!("{key} of `cics.paging` has 1 to 7 characters, without parentheses, quotes, blanks and \"=\""), item.span()));
+                }
+                if key == "retrieve" { retrieve = Some(code) } else { purge = Some(code) }
+            }
+            "ati" => ati = Some(yes_or_no(key, item)?),
+            _ => return Err(unknown(key, "cics.paging", item)),
+        }
+    }
+    match (retrieve, purge) {
+        (Some(retrieve), Some(purge)) if !retrieve.starts_with(&purge) && !purge.starts_with(&retrieve) => Ok(Paging { retrieve, purge, ati }),
+        (Some(_), Some(_)) => Err(("`retrieve` and `purge` of `cics.paging` must not begin alike".into(), at.span())),
+        _ => Err(("`cics.paging` has `retrieve` and `purge`, the codes of PGRET and PGPURGE".into(), at.span())),
+    }
 }
 
 /// A mapset: the path of its file of macros, from the folder of the description, or

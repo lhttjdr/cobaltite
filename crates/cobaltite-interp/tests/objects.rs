@@ -842,7 +842,19 @@ fn micro_focus_working_storage_of_objects() {
     let client = mf_client(data, "");
     let mf = Dialect::MicroFocus;
     refused(&[&client, &class], mf, "not supported: the WORKING-STORAGE of an object or class object without OOCTRL(+W)");
-    refused(&[&client, &format!("$SET OOCTRL(-W)\n{class}")], mf, "not supported: the WORKING-STORAGE of an object or class object with OOCTRL(-W)");
+    // With -W "the Compiler interprets the Working Storage Section in a factory (class object) or
+    // instance object source element as a Working-Storage Section .. The scope of the
+    // Working-Storage Section is restricted to the factory (class object) or instance object in
+    // which the section appears" (opmfdi of Server Express 4.0 SP2): one copy, which A and B share.
+    assert_eq!(mf_run(data, statements, &format!("$SET OOCTRL(-W)\n{class}")), "3\n3\n2\n");
+    // "You can code an Object-Storage Section too" (opmfdi), of which each object has its own copy.
+    let both = [
+        "WORKING-STORAGE SECTION.\n01 Hits PIC 9 VALUE 0.\nOBJECT-STORAGE SECTION.\n01 Mine PIC 9 VALUE 0.\n".to_string(),
+        mf_method("hit", "", "", "ADD 1 TO Hits\nADD 1 TO Mine\nDISPLAY Hits \" \" Mine"),
+    ];
+    let both = mf_class("Account INHERITS FROM Base", "", "", &both.concat());
+    let statements = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"new\" RETURNING B\nINVOKE A \"hit\"\nINVOKE A \"hit\"\nINVOKE B \"hit\"";
+    assert_eq!(mf_run(data, statements, &format!("$SET OOCTRL(-W)\n{both}")), "1 1\n2 2\n3 1\n");
     // That of a method keeps its values with -W (HRLHLHOOXT07); with +W the directives of Server
     // Express make it LOCAL-STORAGE.
     let counting = mf_method("count", "WORKING-STORAGE SECTION.\n01 Calls PIC 9 VALUE 0.\nLINKAGE SECTION.\n01 L PIC 9.", " RETURNING L", "ADD 1 TO Calls\nMOVE Calls TO L");
@@ -851,6 +863,30 @@ fn micro_focus_working_storage_of_objects() {
     assert_eq!(mf_run(data, statements, &format!("$SET OOCTRL(-W)\n{counter}")), "2\n");
     refused(&[&client, &counter], mf, "not supported: the WORKING-STORAGE of a method without OOCTRL(-W)");
     refused(&[&client, &format!("$SET OOCTRL(+W)\n{counter}")], mf, "not supported: the WORKING-STORAGE of a method with OOCTRL(+W)");
+}
+
+#[test]
+fn micro_focus_parameter_types() {
+    // OOCTRL(+P) makes the types of parameters known for COM, and "the number of parameters in
+    // any method called or declared is limited to 31, plus an optional return value" (optrbl of
+    // Server Express 4.0 SP2, HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0). The default is -P.
+    let names = |n: usize| (1..=n).map(|i| format!("P{i}")).collect::<Vec<_>>().join(" ");
+    let items = |n: usize| (1..=n).map(|i| format!("01 P{i} PIC 9 VALUE {}.\n", i % 10)).collect::<String>();
+    let class = |n: usize| {
+        let linkage = format!("LINKAGE SECTION.\n{}", (1..=n).map(|i| format!("01 P{i} PIC 9.\n")).collect::<String>());
+        let method = mf_method("take", &linkage, &format!(" USING {}", names(n)), &format!("DISPLAY P1 P{n}"));
+        mf_class("Account INHERITS FROM Base", "", "", &method)
+    };
+    let data = |n: usize| format!("01 A OBJECT REFERENCE.\n{}", items(n));
+    let statements = |n: usize| format!("INVOKE Account \"new\" RETURNING A\nINVOKE A \"take\" USING {}", names(n));
+    assert_eq!(mf_run(&data(31), &statements(31), &format!("$SET OOCTRL(+P)\n{}", class(31))), "11\n");
+    assert_eq!(mf_run(&data(32), &statements(32), &class(32)), "12\n");
+    let mf = Dialect::MicroFocus;
+    let expected = "32 parameters, but OOCTRL(+P) allows 31 at most";
+    refused(&[&mf_client(&data(32), &statements(32)), &format!("$SET OOCTRL(+P)\n{}", class(32))], mf, expected);
+    refused(&[&format!("$SET OOCTRL(+P)\n{}", mf_client(&data(32), &statements(32))), &class(32)], mf, expected);
+    // -P after +P lifts it.
+    assert_eq!(mf_run(&data(32), &statements(32), &format!("$SET OOCTRL(+P)\n$SET OOCTRL(-P)\n{}", class(32))), "12\n");
 }
 
 /// [MF] A class which inherits from another, with the files of these classes in CLASS-CONTROL.

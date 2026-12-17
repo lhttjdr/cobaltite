@@ -9,18 +9,12 @@ template: {}.
 note: the whole format is in a box of MF, XOPEN and ISO2002. As in the file of 4.0 to 11.0, that box is put on LINE and on the clauses which format 1 (lrpdf206) does not have or has in another box (NOT OPTIONAL, LOCK MODE, PASSWORD); the omitted ORGANIZATION keeps that of format 1 (ANS85), and SHARING its own box of ISO2002.
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:19 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:19 accepted | the same
-known: SELECT NOT OPTIONAL FN1 ASSIGN EXTF1 | FLAG"ISO2002" not flagged | 3.0 draws the whole format of line sequential files in a box of MF, XOPEN and ISO2002 (lrpdf207); 4.0 to 11.0 box it MF and XOPEN, and the grammar follows them, as FLAG is not by level
+known: SELECT NOT OPTIONAL FN1 ASSIGN EXTF1 | FLAG"ISO2002" not flagged | 3.0 draws the whole format of line sequential files in a box of MF, XOPEN and ISO2002 (lrpdf207); 4.0 to 11.0 box it MF and XOPEN; level 19 stands for 4.0 too, and FLAG at that level follows the later drawing
 known: SELECT FN1 ASSIGN EXTF1 LINE SEQUENTIAL | FLAG"ISO2002" not flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL | FLAG"ISO2002" flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MODE MANUAL | FLAG"ISO2002" flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK IS MANUAL | FLAG"ISO2002" flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON RECORD | FLAG"ISO2002" flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON MULTIPLE RECORD | FLAG"ISO2002" flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON RECORDS | FLAG"ISO2002" flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 LOCK EXCLUSIVE | FLAG"ISO2002" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | FLAG"ISO2002" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"ISO2002" not flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | FLAG"ISO2002" not flagged | FLAG has no level yet: it checks at level 24, which reports READ ONLY as a sharing clause 20 removed (lrpdf206 to 209 of 3.0; not in HRLHLHPDF206IMG to 209IMG of 4.0); the expectation should use the versions of the drawing, to be done in diagrams.rs (docs/todo.md)
+known: SELECT FN1 ASSIGN EXTF1 LOCK AUTOMATIC | FLAG"ISO2002" not flagged | the line sequential format of 3.0 boxes LOCK MODE MF, XOPEN and ISO2002, with only MANUAL boxed MF (lrpdf207); level 19 stands for 4.0 too, whose drawing boxes it MF and XOPEN (HRLHLHPDF207IMG of 4.0), and FLAG at that level follows the later one
 ---
 SELECT [ OPTIONAL | <MF XOPEN ISO2002: NOT OPTIONAL> ] file-name-1 ASSIGN [ TO ]
   { [ EXTERNAL | DYNAMIC ] [ DISK FILE ] { external-file-reference | data-name-1 | literal-1 } ...
