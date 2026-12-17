@@ -52,10 +52,11 @@ impl Lowerer<'_> {
         if self.entries.iter().any(|e| e.name == name) {
             return error(s, format!("ENTRY {text} twice in the program"));
         }
-        self.add(Operation::Fail(format!("not supported: control reaches ENTRY {text} from the statement before it, which none of the pages which were read tells of (HRLHLHPDF902, HRPGRHPROG03)")), s);
+        let reached = format!("not supported: control reaches ENTRY {text} from the statement before it, which none of the pages which were read tells of (HRLHLHPDF902, HRPGRHPROG03)");
+        self.add(Operation::Fail(reached.clone()), s);
         let start = self.block();
         self.end(End::Jump(start), s, start);
-        self.entries.push(Entry { name, start });
+        self.entries.push(Entry { name, start, reached });
         Ok(())
     }
 }

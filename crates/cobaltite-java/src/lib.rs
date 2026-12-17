@@ -157,6 +157,10 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         for p in m.programs.iter().filter(|p| p.settings.return_code_comp5) {
             errors.extend(syntax::error::<()>(&p.node, "not supported in Java: RTNCODE-TYPE\"COMP5\", which Micro Focus has for native COBOL only").err());
         }
+        // "This directive is supported for native COBOL only" (HRCDRHCDIR8X of Visual COBOL 11.0).
+        for p in m.programs.iter().filter(|p| p.settings.maps_names) {
+            errors.extend(syntax::error::<()>(&p.node, "not supported in Java: MAPNAME, which Micro Focus has for native COBOL only").err());
+        }
         for p in m.programs.iter().filter(|p| p.settings.rules.storage.ebcdic == Some(true)) {
             errors.extend(syntax::error::<()>(&p.node, "not supported in Java: EBCDIC data (CHARSET\"EBCDIC\")").err());
         }
@@ -172,9 +176,6 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         }
         if lowered.buckets.is_some() {
             errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PERFORM-TYPE other than \"MF\"").err());
-        }
-        if !lowered.entries.is_empty() {
-            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: ENTRY of Micro Focus, which only `cobaltite run` executes").err());
         }
         let gives = |b: &ir::Block| matches!(b.end, ir::End::Call { returning: Some(ir::Returning::Item(_)), .. });
         let is_rm = lowered.rules.by_value == ir::ByValue::GivingByReference;
@@ -385,6 +386,10 @@ struct Translator<'a> {
     /// closest one first.
     outer_files: Vec<(Vec<String>, Vec<Option<sem::ItemId>>)>,
     units: Vec<procedures::Unit>,
+    /// [MF] The ENTRY statements, in the order of `entries` of the program.
+    entry_statements: Vec<Rc<Tree>>,
+    /// [MF] The entry point which the next `call_one` calls, instead of the program.
+    entering: Option<usize>,
     /// The first and last unit of each range which is performed.
     performed: BTreeSet<(usize, usize)>,
     /// The fields of the sections of the DECLARATIVES, by their procedures.
@@ -491,6 +496,8 @@ impl<'a> Translator<'a> {
             fields: data::Fields::default(),
             outer_files: Vec::new(),
             units: Vec::new(),
+            entry_statements: Vec::new(),
+            entering: None,
             performed: BTreeSet::new(),
             declaratives: HashMap::new(),
             first_declarative: 0,

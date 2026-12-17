@@ -117,11 +117,32 @@ Dialects without versions, and what `reference/` has for them (2026-12):
 
 - ILE COBOL: only the Language Reference of IBM i 7.3; COBOL/400 V3R0M5 is the compiler before
   ILE. Versions need a second release of ILE COBOL.
-- ACUCOBOL-GT: the Reference Manual of 8.1.3 and the release notes of extend 9.0 to 10.2. Their
-  compiler changes: inline `DISPLAY` of .NET components (9.0), `SORT` of a table with a
-  collating sequence (10.0), `$` in place of `FUNCTION` and the functions `INTERVAL-TIMER`,
-  `COUNT-LEADING`, `COUNT-TRAILING` and `TRIM` of a character (10.2). Of these Cobaltite has only
-  `TRIM` of a character, as extend 11.0 has it, so there is nothing for versions to tell apart.
+- ACUCOBOL-GT: the Reference Manual of 8.1.3 and the release notes of extend 9.0, 9.1, 9.2 with 9.2.1 to
+  9.2.5, 10.0 with 10.0.1, 10.1 and 10.2 (`reference/acucobol/`). What each version added to the language,
+  by its notes (with their ECN numbers):
+  - 9.0: `DISPLAY ... UPON ENVIRONMENT-VALUE` (ECN-3984; 8.1.3 has only `UPON ENVIRONMENT-NAME`, format 17
+    of `DISPLAY`); `>>IMP MARGIN-R IS AFTER END OF RECORD` and the option `-Sl` (ECN-3892); continuation
+    lines and complex conditions of `WHEN` in `$XFD` (ECN-3953, ECN-3973); inline `DISPLAY` of .NET
+    components (ECN-3983) and .NET objects (ECN-4031).
+  - 9.1: `EXIT PROGRAM` is implied at the end of a program (ECN-4042); `INQUIRE` of the properties of a grid
+    (ECN-4059).
+  - 9.2: the properties `FOREGROUND-RGB`, `BACKGROUND-RGB`, `ITEM-COLOR`, `SELECTION-COLOR`,
+    `TRANSPARENT-COLOR` and `SORT-TYPES` (ECN-4218); `LOCK MODE AUTOMATIC WITH LOCK ON RECORD WITH ROLLBACK`
+    is parsed, a fix (ECN-4181); `CALL ... RETURNING` of a non-numeric item, which only RM/COBOL had, is no
+    longer taken (ECN-4204). 9.2.1 to 9.2.5: fixes only.
+  - 10.0: `SORT` of a table with a collating sequence (ECN-4279); the properties `AUTOFILL-*` (ECN-4341);
+    the option `-Wu` (ECN-4348). 10.0.1: fixes only.
+  - 10.1: the Unicode run time (ECN-4363); nothing in the syntax.
+  - 10.2: `$` in place of `FUNCTION` (ECN-4489); the functions `INTERVAL-TIMER`, `COUNT-LEADING`,
+    `COUNT-TRAILING` and `TRIM` of a character (ECN-4487, ECN-4490); the properties `ATW-CSS-CLASS` and
+    `ATW-CSS-ID` (ECN-4484).
+
+  None of these changes a format of the manual of 8.1.3, so each syntax diagram of it
+  (`crates/cobaltite-parser/tests/diagrams/acucobol/`) is of all versions, `versions: 8.1.3-10.2`. Not found:
+  the release notes of 10.1.1 and 10.2.1 (www.microfocus.com, dl.microfocus.com and bugzilla.microfocus.com
+  send to a page of HTML, and the Wayback Machine has no copy; 2026-12-17). ACUCOBOL-GT is one version
+  here: of what 9.0 to 10.2 added Cobaltite has only `TRIM` of a character, as extend 11.0 has it, so there
+  is nothing for versions to tell apart.
 - RM/COBOL: the Language Reference of 12 and the supplement of 12.14, whose compiler entries
   from 12.01 to 12.14 are fixes and change no syntax: 12 is one version here. Since 2026-12-18
   `reference/` also has the manuals of earlier versions: the Language Reference, Syntax Summary
@@ -232,13 +253,13 @@ level "enables the reserved words" of that level). The tables are `lrares` of Ob
 Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1 (11) and Net Express 4.0 (12); `lhares01` of Net
 Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0 (12); HRLHLHARES01U005 with HRLHLHARES04 of
 Enterprise Developer 2.1 and Visual COBOL and Enterprise Developer 2.2, 2.2 Update 1 and 2 and 2.3, and of
-3.0 to 11.0. Each product's level is the highest of its table, and for 2.1 to 2.3 that of the page of
+3.0 to 11.0; and the Reserved Words Table of 12.0 (docs.rocketsoftware.com, 2026-12-18). Each product's level is the highest of its table, and for 2.1 to 2.3 that of the page of
 `MFLEVEL` of 2.2 Update 2, the first which names levels 13 to 18: 16 is "Visual COBOL R3 or later; Enterprise
 Developer 2.0", 17 2.2 Update 1, 18 2.2 Update 2 (default `MF"18"`), so 2.1 and 2.2 are 16; earlier pages,
 those of 2.1, 2.2 and 2.2 Update 1, name only 1 to 12. Products of one level whose tables differ are versions
 apart (`MF:NE3.0`, `MF:NE3.1`), and a level with products is the latest of them: `MF:10` is `MF:OC4.1`, `MF:11`
 `MF:SX2.2`, `MF:12` `MF:NE5.1`, `MF:16` `MF:2.2`, `MF:17` `MF:2.2U1`, `MF:18` `MF:2.3`, `MF:19` `MF:4.0`, `MF:20`
-`MF:5.0`, `MF:21` `MF:7.0`, `MF:22` `MF:9.0`, `MF:23` `MF:10.0` and `MF:24` `MF:11.0`, the default. Levels 1 to
+`MF:5.0`, `MF:21` `MF:7.0`, `MF:22` `MF:9.0`, `MF:23` `MF:10.0` and `MF:24` `MF:12.0`, the default (12.0 adds no level; 11.0 is `MF:11.0`). Levels 1 to
 9 take the table of Appendix D of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, and 13 to 15 that of
 Net Express 5.0 with the words added at 14 and 15 (below), as no table of their products was found. A
 level above that of the version is refused, as no manual says what it does there. How the tables differ:
@@ -311,7 +332,7 @@ procedure division. For Micro Focus these are `ERASE`, `EXAMINE`, `NOTE`, `SERVI
 `VSC2`). `DEFAULT` is reserved from level 11 on, and `INITIALIZE ... TO DEFAULT` came with level 12: the
 `INITIALIZE` of Net Express 4.0 has the phrase, those of Net Express 3.0 and 3.1 (level 11), Object COBOL
 4.1 and Server Express 2.0 do not (`lrpdf9.htm`). So below level 11 `INITIALIZE DEFAULT OF G` is about an
-item `DEFAULT`. Pro\*COBOL adds no words here: Appendix B of its Programmer's Guide (10.1, 10.2) lists
+item `DEFAULT`. Pro\*COBOL adds no words here: Appendix B of its Programmer's Guide (10.1 to 26; C in 8.1.5 to 9.2) lists
 its keywords, among them `DEFAULT` and `ERASE`, and says they cannot be variables, but the same guide
 uses `HOUR` and `MINUTE` of that list as host variables (a host structure in chapter 4), and the
 Precompilers guide 1.8 (Appendix B) calls Oracle keywords words which can be redefined. They are not

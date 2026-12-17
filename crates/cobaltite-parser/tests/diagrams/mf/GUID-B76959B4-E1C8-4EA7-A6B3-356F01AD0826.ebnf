@@ -7,6 +7,7 @@ template: 78 X1 VALUE {}.
 note: the form of constant-expression-1 of format 3 (GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41), which is for a level-78 entry only; ID4 is declared before it, so that NEXT and START OF have a data item before them.
 note: the parentheses of constant-expression-2 and constant-expression-3 are drawn in italics with the name; they are written as characters. The whole drawing is boxed MF.
 note: the rules say an operator works on integers; a sentence with literal-5 ("LIT5") and an operator is not one a programmer would write.
+before: accepted | the constant expressions of a level 78 entry are in the text of HRLHLHPDF40R of 3.0 (NEXT, START), which draws them in format 3
 ---
 <MF: { literal-5
      | NEXT

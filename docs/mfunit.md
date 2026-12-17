@@ -32,7 +32,10 @@ cobaltite test [-<runner option>]... <test suite> [<other source>]...
 ## ENTRY
 
 The `ENTRY` statement of Micro Focus (format 1, HRLHLHPDF902) is executed by `cobaltite run` and
-`cobaltite test`; `compile` and `java` refuse it.
+`cobaltite test`, by programs which `compile` makes, and in Java. The programs
+`apps/cobaltite-cli/tests/compile/entries*-mf.cbl` do the same and fail with the same messages in
+all three (tests `compiled_programs_do_what_run_does` in `apps/cobaltite-cli/tests/compile.rs` and
+`micro_focus_entry_points` in `crates/cobaltite-java/tests/files_and_calls.rs`).
 
 - A `CALL` of the name goes on at the next executable statement after the `ENTRY`. The name is a
   literal, or a concatenation of literals and level-78 constants, as `MFU-TC-PREFIX & "Name"`.
@@ -47,6 +50,24 @@ The `ENTRY` statement of Micro Focus (format 1, HRLHLHPDF902) is executed by `co
 - Refused: `ENTRY` with a calling convention, `USING` or `RETURNING`; and control reaching an `ENTRY`
   from the statement before it. HRLHLHPDF902 and HRPGRHPROG03 do not tell what happens then, nor
   do the pages listed in [What was looked for](#what-was-looked-for).
+- An initial program starts in its initial state each time it is called (HRLHLHCPRO01U042), as
+  after a `CANCEL`, so its entry points cannot be called after it came back.
+- Refused in Java only: an `ENTRY` in a block of statements in another statement, as in an `IF`
+  without its end, which HRLHLHPDF902 does not allow when translating to JVM COBOL; `NEXT SENTENCE`
+  before an `ENTRY` of the same sentence; and a `CALL` of an entry point of a program which can be
+  running then, or which has items after `USING` in its header, as Java has one object for each
+  program and its parameters are fields of it.
+
+`cobaltite test` runs the suite with the interpreter. With `--compiled` it compiles the suite as
+`cobaltite compile` does (with `--clang` and `--native-lib` if they are given) and runs each test
+case as a process of its own, as `-process:separate` has it: "one for the test runner and one for
+each test case within the run", so that "the parent test runner process can log errors and continue
+with the test run in the event of a test case failure" (GUID-E3D17BF8, in English in Visual COBOL
+9.0). In that process the runtime calls the program and then the set-up, test case and teardown
+entry points, has the unit test routines, and tells the runner what came of each call; the rules
+and the messages are those of the interpreter, and the text report says `compiled` where it says
+`interpreted` (test `compiled_test_suites_do_what_interpreted_ones_do` in
+`apps/cobaltite-cli/tests/unit_test.rs`). Running a suite in Java is in [todo.md](todo.md).
 
 ## The unit test routines
 
@@ -72,7 +93,7 @@ These are the options of `mfurun` (GUID-E3D17BF8). Cobaltite's own options, such
 | `-verbose[:true\|false]` | What Cobaltite shows of each test case. The screen output is Cobaltite's own, not that of `mfurun` |
 | `-ignore-return-code[:true\|false]` | The return code does not make a test case fail |
 | `-report:printfile`, `noprintfile`, `junit`, `nojunit` | The text report (the default) and the JUnit reports |
-| `-reportfile:file`, `-outdir:folder` | The name of the text report, by default `<suite>-report.txt`, and the folder of the reports, by default the current one |
+| `-reportfile:file`, `-outdir:folder` | The name of the text report, by default `<suite>-report.txt`, and the folder of the reports, by default the current one. Without `-outdir` a suite in another folder is refused (42), unless there is no report: the description of `-outdir` puts the reports where the tests were run (GUID-E3D17BF8), and GUID-F0EE10E3 where the suite is (also in English, Visual COBOL 9.0) |
 | `-junit-packname:name` | The package name of the JUnit reports, which they need |
 | `-process:separate`, `-isolate:true` | The defaults; `single` and `false` are refused, as no page tells what the test cases then share |
 
@@ -108,7 +129,7 @@ All the other options are refused, with code 42: `-report:markdown`, `-report:ti
 - The items `MFU-MD-…` and `MFU-DD-…`, whose descriptions no page gives in full, and
   `MFU-FAIL-RETURN-CODE`, whose value no page gives: `mfunit.cpy` does not have them, so a program
   which uses them does not compile.
-- Running tests in compiled programs and in Java, and counting coverage.
+- Running tests in Java, and counting coverage.
 - The restrictions of GUID-EA6054B9 (no native object-oriented COBOL nor syntax of the user interface
   in test cases) are not checked.
 
@@ -118,8 +139,14 @@ All the other options are refused, with code 42: `-report:markdown`, `-report:ti
   `MFU-FAIL-RETURN-CODE`: the MFUnit pages of Visual COBOL 5.0 to 11.0 and Enterprise Developer 5.0
   to 11.0 (Japanese; GUID-56868D50, GUID-D6AC86CD and GUID-10D3F8CE and the pages below them), and
   CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT. The examples use `MFU-FAIL-RETURN-CODE` but none
-  gives its value. The English pages of the same books were not reachable: microfocus.com answers
-  403, and the Wayback Machine was offline (2026-12-18).
+  gives its value. microfocus.com answers 403 to the English pages; of the 76 MFUnit pages of Visual
+  COBOL 9.0 for Eclipse (UNIX), the Wayback Machine kept 59, captured in 2025
+  (`http://web.archive.org/web/<capture>id_/https://www.microfocus.com/documentation/visual-cobol/vc90/EclUNIX/<page>`,
+  each in `reference/micro-focus/visual-cobol-9.0-en-unix/sources.tsv`), and none of them shows these
+  either: they say what the Japanese pages say, GUID-338FFB06 that a test case which runs to its end
+  without a routine of failure or with return code zero passes, and GUID-5C286FF5 and GUID-82574520
+  use `goback returning MFU-FAIL-RETURN-CODE` without its value (2026-12-18). The other 17 were not
+  kept.
 - Falling into `ENTRY`: the page of the `ENTRY` statement in every version which is here, and none tells
   of it; each tells only of a `CALL` of the name. These are `lrpdf9` of Object COBOL 4.1 (also 4.1.20 for
   UNIX and Developer Suite 4.1.40), Net Express 3.0, 3.1 and 4.0 and Server Express 1.0 to 2.2 SP1, and

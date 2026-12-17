@@ -1,0 +1,10 @@
+id: lr476a
+page: 476 9.1.7.2 National Character String Literal
+versions: 10.2-12.2
+place: procedure
+template: EXEC SQL INSERT INTO T1 VALUES ( {} ) END-EXEC.
+also: working-storage | EXEC SQL BEGIN DECLARE SECTION END-EXEC. 01 HV1 PIC X(10). EXEC SQL END DECLARE SECTION END-EXEC.
+name: national-character-1 | ア
+# a literal of embedded DCSQL (9.1.7), in an SQL statement as those of chapter 8; the quotation mark of the page is the apostrophe
+---
+N ~ apostrophe ~ { national-character-1 } ... ~ apostrophe

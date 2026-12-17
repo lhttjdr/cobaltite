@@ -35,6 +35,7 @@ known: CALL "LIT2" USING BY VALUE ID12 END-CALL | FLAG"COBOL370" flagged | the s
 known: CALL "LIT2" USING BY VALUE ID12 END-CALL | FLAG"OS390" flagged | the same
 known: CALL "LIT2" USING BY VALUE ID12 ID12 END-CALL | FLAG"COBOL370" flagged | the same
 known: CALL "LIT2" USING BY VALUE ID12 ID12 END-CALL | FLAG"OS390" flagged | the same
+before: accepted | CALL ... GIVING or RETURNING INTO of 3.0 (GUID-53ED6D97@3.0); what 9.0 added, the call of a static Java method by the literal (Cumulative Changes 12.0, p. 37), is not syntax
 ---
 CALL literal-2
   [ USING { BY REFERENCE { identifier-12 } ... | BY CONTENT { identifier-12 } ... | BY VALUE { identifier-12 } ... } ... ]

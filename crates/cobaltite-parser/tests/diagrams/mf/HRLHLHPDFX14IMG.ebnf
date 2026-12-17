@@ -7,5 +7,6 @@ template: {}
 template: END OBJECT.
 template: END CLASS C1.
 icons: ISO2002 MF | the line of icons of HRLHLHPDFX05
+before: accepted | 3.0 gives the paragraph as text: OBJECT. [ IMPLEMENTS interface-name-1 ... . ] (HRLHLHPDFX05)
 ---
 OBJECT "." [ IMPLEMENTS { interface-name-1 } ... "." ]

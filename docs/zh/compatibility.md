@@ -37,29 +37,29 @@
 | `ILE` | 其他 | 无 | ◐ | ◐ | ✘ | – | ◐ [1994 年的 COBOL/400](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL、VS COBOL II | | 个别子句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | 级别 1 至 9（`MF:1` 至 `MF:9`）² | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ HP MPE/iX 5.0 版 COBOL for UNIX（COBOL 3.2）的语言参考的保留字及其中一些页面：见 [reference](../reference/README.md) |
+| Micro Focus COBOL | 级别 1 至 9（`MF:1` 至 `MF:9`）² | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ LEVEL II COBOL 的语言参考（级别 1；1984 年和 1985 年），HP MPE/iX 5.0 版 COBOL for UNIX（COBOL 3.2）的语言参考的保留字及其中一些页面：见 [reference](../../reference/README.md) |
 | `MF` | Object COBOL 4.1（`MF:OC4.1`、`MF:10`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ Object COBOL 4.1 和 4.1.20 的语言参考及其他书：参见 [reference](../../reference/README.md) |
 | | Net Express 3.0（`MF:NE3.0`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 语言参考：参见 [reference](../../reference/README.md) |
 | | Net Express 3.1、Server Express 2.0 和 2.2 SP1（`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`、`MF:11`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 语言参考，以及 Server Express 1.0 和 2.0 的其他书：参见 [reference](../../reference/README.md) |
 | | Net Express 4.0（`MF:NE4.0`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 语言参考：参见 [reference](../../reference/README.md) |
-| | Server Express 4.0 SP1（`MF:SX4.0SP1`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 保留字表：参见 [reference](../../reference/README.md) |
+| | Server Express 4.0 SP1（`MF:SX4.0SP1`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考，英文和日文：参见 [reference](../../reference/README.md) |
 | | Server Express 4.0 SP2（`MF:SX4.0SP2`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 语言参考（日文），Server Express 4.0、5.0、5.1 语言参考的部分页面：参见 [reference](../../reference/README.md) |
-| | Net Express 5.0 和 5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 5.0 的语言参考，5.0 WrapPack 3 语言参考的部分页面，5.1 WrapPack 1 的保留字：参见 [reference](../../reference/README.md) |
+| | Net Express 5.0 和 5.1、Server Express 5.0（`MF:NE5.0`、`MF:SX5.0`、`MF:NE5.1`、`MF:12`） | 手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ 5.0 的语言参考，5.0 WrapPack 3 语言参考的部分页面，5.1 WrapPack 1 的保留字，Server Express 5.0 和 5.1 的语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 至 6.0 SP1、Visual COBOL R1（`MF:13` 至 `MF:15`） | 各级别新增的保留字、手册（部分）³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ Net Express 6.0、Server Express 6.0 和 Studio Enterprise Edition 6.0 语言参考的部分页面：参见 [reference](../../reference/README.md) |
-| | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ Enterprise Developer 2.1 的语言参考（426 页），2.1 和 2.2 的保留字（日文）：参见 [reference](../../reference/README.md) |
-| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 保留字和 `MFLEVEL`（日文）：参见 [reference](../../reference/README.md) |
-| | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`、`MF:18`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ 保留字和 `MFLEVEL`（日文）：参见 [reference](../../reference/README.md) |
+| | Enterprise Developer 2.1、Visual COBOL 和 Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 保留字、手册（部分）³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ Enterprise Developer 2.1（英文，426 页；以及日文）和 2.2（日文）的语言参考：参见 [reference](../../reference/README.md) |
+| | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../reference/README.md) |
+| | 2.2 Update 2 和 2.3（`MF:2.2U2`、`MF:2.3`、`MF:18`） | 保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考、保留字和 `MFLEVEL`（日文）：参见 [reference](../../reference/README.md) |
 | | 3.0 和 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 5.0（`MF:5.0`、`MF:20`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 6.0 和 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 8.0（`MF:8.0`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) 的语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 9.0（`MF:9.0`、`MF:22`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
 | | 10.0（`MF:10.0`、`MF:23`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
-| | 11.0（`MF:11.0`、`MF:24`；`MF`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
-| | 12.0（`MF`） | 发行说明；同 11.0 | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 11.0（`MF:11.0`） | 手册 ⁷、保留字 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（日文）：参见 [reference](../../reference/README.md) |
+| | 12.0（`MF:12.0`、`MF:24`；`MF`） | 发行说明；同 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 语言参考（英文）：参见 [reference](../../reference/README.md)；[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
-| | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明 |
+| | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](dialect-versions.md)；没有找到 10.1.1 和 10.2.1 的发行说明 |
 | RM/COBOL、`RM` | 12 ⁹ | 手册 ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2（`FUJITSU:10.2`） | 手册 ⁹ | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
@@ -98,9 +98,9 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 ⁴ 严格模式并不完全按各级别区分：级别改变保留字，语法中约 50 处标有级别；其余语法依照 3.0 至 11.0 的语法图。在语法图写成规格、其测试覆盖各级别的语法之前为 ◐。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
-⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别。◐：找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词；12.0 没有表。详情：[compatibility-notes.md](compatibility-notes.md#note-5)。
+⁵ 每个版本取其产品自己的保留字表（`words/mf`），`MF"n"` 选择到该级别为止的词（HRCDRHCDIR4E）。级别 1 至 9 采用 HP MPE/iX 5.0 版 COBOL for UNIX 的语言参考附录 D 的表，它给出每个词的级别；12.0 采用其语言参考的表（2026 年 12 月 2 日）。◐：在查过的所有手册和存档中都找不到自己的表，所以级别 13 至 15 采用 Net Express 5.0 的表，加上指南「Upgrading to Visual COBOL」列为在 14 和 15 新增的词。详情：[compatibility-notes.md](compatibility-notes.md#note-5)。
 
-⁶ `THREAD-POINTER` 与地址一样长；含 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 或 `SEMAPHORE-POINTER` 的数据项被拒绝，因为没有手册给出其大小。◐：没有自己的语言参考的版本采用最近版本的布局。详情：[compatibility-notes.md](compatibility-notes.md#note-6)。
+⁶ `THREAD-POINTER` 与地址一样长；含 `FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 或 `SEMAPHORE-POINTER` 的数据项被拒绝，因为没有手册给出其大小。◐：级别 1 至 9 和 13 至 15 没有自己的语言参考，采用最近版本的布局。详情：[compatibility-notes.md](compatibility-notes.md#note-6)。
 
 ⁷ 3.0 至 11.0 语言参考的全部语法图都已与语法对照（2026-12-17，见[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)），只有 10 张图无法获得（Enterprise Developer 5.0 的 6 张、Visual COBOL 8.0 的 1 张，以及 3 张并非图片的）。
 
@@ -122,22 +122,22 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 
 | 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8（Precompilers 1.8） | 手册（部分）¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ Supplement 和 Programmer's Guide，HTML（[参考资料](../../reference/README.md)） |
-| | 8.0.5、8.1.5、8.1.6 和 8.1.7 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
-| | 9.0、9.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
-| | 10.1、10.2 | 手册 ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
-| | 11.1、11.2 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；日文版有 11.2，以及 11.1 的 8 章 |
-| | 12.1、12.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
-| | 18、19 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
-| | 20、21 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；20 另有日文版，21 另有发行说明 |
-| | 23 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有发行说明 |
-| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+| Pro\*COBOL | 1.8（Precompilers 1.8） | 手册（部分）¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ Supplement 和 Programmer's Guide，HTML（[参考资料](../../reference/README.md)） |
+| | 8.0.5、8.1.5、8.1.6 和 8.1.7 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
+| | 9.0、9.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
+| | 10.1、10.2 | 手册 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+| | 11.1、11.2 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；日文版有 11.2，以及 11.1 的 8 章 |
+| | 12.1、12.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 18、19 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 20、21 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；20 另有日文版，21 另有发行说明 |
+| | 23 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有发行说明 |
+| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
 
 ¹⁴ 语法和执行的内容依据 10.2 的 Programmer's Guide，文档中引用的页码（G）出自此书。在它不清楚或没有说明的地方，查阅了其他版本，[input.md](input.md) 和 [todo.md](../todo.md) 在各处写明了查过哪些：例如伪类型、`WHENEVER ... DO CALL`，以及依据 26 的语法图的 `COMMIT ... RELEASE`。Precompilers 1.8 只在这类地方查阅。
 
 ¹⁵ 用 `--strict` 时，`--sql oracle:V`（`cobaltite.toml` 中为 `pro-cobol = "V"`）报告版本 V 之后才有的内容，并注明出处页码（解析器的测试 `versions_of_pro_cobol`）：各版指南中嵌入式 SQL 语句的附录和新功能列表所列的语句、子句和伪类型，`VAR` 的 `BOOLEAN`（23），SQL99 的连接（11.1），`REQUEST BEGIN` 和 `REQUEST END`（23.6），以及数据库对象的名字长度：12.2 之前超过 30 字节、从 12.2 起超过 128 字节的会被报告。只写 `--sql oracle` 即为 26。没有 `--sql oracle` 时，无论哪种方言都报告伪类型。◐：不检查的有 11.1 版指南交给数据库的其余 SQL99 语法，以及它所需要的 COMMON_PARSER=YES（2-8、14-13），因为严格模式看不到选项；还有`DECLARE TABLE` 中的 BOOLEAN 列（语法不接受 Oracle 类型的列），以及数据库本身的 SQL，例如 9.0 的日期时间类型和 26 的 JSON，它们没有预编译器的语法。语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。
 
-¹⁶ 它的关键字（附录 B）不会因用作名称而被拒绝，因为手册自相矛盾：它自己的程序就把其中一些用作宿主变量。见 todo.md。
+¹⁶ 已检查所有版本（[input.md](input.md#procobol-的关键字用作名字)）：Pro\*COBOL 的关键字（附录 B 或 C）用作名字不会被拒绝，因为禁止这样做的 8.1.5 到 26 的指南自己就有这些名字的宿主变量；同一发行版的 PL/SQL 保留字，在 SQL 中不加双引号地用作数据库对象的名字时，`--strict` 会报告，因为 Pro\*COBOL 在那里拒绝它们（SQLCHECK，10.2 版指南 14-28；解析器的测试 `reserved_words_of_pro_cobol`）。◐：表达式中不报告，因为列和 SYSDATE 之类的伪列看起来一样；看不到 SQLCHECK=NONE（此时 1.8 和 8.0.5 不拒绝它们）；PL/SQL 9.0.1 的列表在 TYPE 之后中断。
 
 ¹⁷ 各版本相同：查询、游标、宿主表、动态 SQL、事务、LOB、运行时上下文、SQLCA 和 ORACA，以及[选项](input.md#procobol-的选项)，都按描述中的回答执行。◐：PL/SQL 只按其回答执行，有些语句[被拒绝](input.md#被拒绝的-procobol-语句)。详情：[compatibility-notes.md](compatibility-notes.md#note-17)。
 
@@ -226,7 +226,7 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 | CICS Transaction Server | 5.2；`DOCUMENT`、`WEB` 和 EIBFN 的值取自 5.3，媒体类型和 CVDA 取自 5.4 和 5.5 的页面 | 命令 |
 | CICS/MVS | 2.1.2（1991 年），用于 CICS TS 页面没有说明之处：CICS-Supplied Transactions（SC33-0511-1）和 Messages and Codes（SC33-0514-2） | CSPG 的链接及其级别 |
 | Language Environment | z/OS 1.13 | 符号反馈码 |
-| Micro Focus Unit Testing Framework | Visual COBOL 11.0，5.0 至 10.0 以及 Enterprise Developer 5.0 至 11.0 的页面与之相同；教程 CBVCEL00_1100_NAUT 和 CBVCEL00_1100_01_JVUT | 运行器 `cobaltite test`、`mfunit.cpy`、单元测试例程、报告；参见 [mfunit.md](mfunit.md) |
+| Micro Focus Unit Testing Framework | Visual COBOL 11.0，5.0 至 10.0 以及 Enterprise Developer 5.0 至 11.0 的页面与之相同；教程 CBVCEL00_1100_NAUT 和 CBVCEL00_1100_01_JVUT | 运行器 `cobaltite test`（解释执行和编译后执行，`--compiled`）、`mfunit.cpy`、单元测试例程、报告；参见 [mfunit.md](mfunit.md) |
 | Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |
 | Micro Focus Dialog System | 2；字符模式为 Net Express 3.0 所带的版本 | 控制块 `DS-CNTRL.MF`，以及用于字符模式的 `DS-CNTRL.ANS`。两个同名控制块包含不同的数据项。具体指哪一个，由程序本身使用的名称决定，例如字符模式的 `DS-SYSTEM-ERROR-NO` 或 `DS-PANEL-NAME`。没有任何这类名称时，为用于图形屏幕的那个。`--dialog-system graphical` 或 `character`，以及 `cobaltite.toml` 中的 `dialog-system`，可以指定它。 |
 | Db2 for z/OS、Oracle Pro\*COBOL、IBM MQ、OpenTP1 | 我们没有记录 | 拷贝簿，以及预编译器对数据项的处理 |
@@ -413,13 +413,13 @@ IBM 的这类数据项按其手册所述处理，未与大型机做过比较。`
 
 对 IBM，`NUMVAL` 和 `NUMVAL-C` 也是这类函数，尽管它们从文本中精确地得到数：它们 "return long (64-bit) floating-point values"（Enterprise COBOL 6.4 的 Programming Guide，"Converting to numbers (NUMVAL, NUMVAL-C, NUMVAL-F)"，第 115 页；其 Language Reference 称结果为 "a floating-point approximation"，第 605 页）。因此整个表达式以浮点计算（Programming Guide，"Fixed-point contrasted with floating-point arithmetic"，第 62 页），取最接近文本中那个数的数。Enterprise COBOL 6.4 没有 `FRACTION-PART`、`CONCATENATE`、`SUBSTITUTE` 和 `SUBSTITUTE-CASE`。按其 Language Reference，这些名称此时是用户函数的名称，程序会被拒绝。规则的 `syntax` 中给出的 IBM 版本尚没有的函数（按该版本的 Language Reference）也会被拒绝，例如 `IBM:6.1` 下的 `TRIM`。5.1 具有 5.2 的函数，因为 6.4 的 Migration Guide 说明了 5.1 的变更。对不在这些版本之中的版本，函数是未知的，每一个都会被拒绝。
 
-对 Micro Focus，同样按 `syntax` 中 `MFLEVEL` 的级别（`syntax = "MF:21"`）处理，函数取自其 Language Reference（`crates/cobaltite-ir/src/functions.rs` 中的 `OF_MF`）。级别和 IBM 的版本一样：`--dialect` 带版本时取它的（例如 `--dialect MF:12`，有 `--rules` 时也一样），否则取 `syntax` 的；源程序中的选项也用它（`FLAGCD`）。Net Express 3.0、3.1 和 4.0、Server Express 2.0，以及 Visual COBOL 和 Enterprise Developer 3.0 和 4.0（级别 11 到 19）有相同的 56 个函数（`lrpdf7.htm`、`HRLHLHPDF795`）。5.0（级别 20）增加了 `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID` 和 `UWIDTH`；6.0（21）增加了 `BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`HEX-OF`、`HEX-TO-CHAR`、`NUMVAL-F`、`TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F`、`TRIM`，以及有单独页面但不在表中的 `BOOLEAN-OF-INTEGER` 和 `INTEGER-OF-BOOLEAN`；同一级别的 7.0 增加了 `TEST-DATE-YYYYMMDD` 和 `TEST-DAY-YYYYDDD`；8.0（22）增加了 `COMBINED-DATETIME`、五个 `FORMATTED-` 函数、`INTEGER-OF-FORMATTED-DATE`、`SECONDS-FROM-FORMATTED-TIME`、`SECONDS-PAST-MIDNIGHT`、`TEST-FORMATTED-DATETIME` 和 `UUID4`；9.0 增加了 `CONTENT-OF`，只有 9.0 的手册有它，10.0 和 11.0 的没有。一个级别具有其所有产品的函数。Visual COBOL 和 Enterprise Developer 2.1 到 2.3（级别 16 到 18）也有这 56 个（amc.rocketsoftware.co.jp 上 ED21、ED22、ED22U1、ED22U2 和 ED23 的 HRLHLHPDF795）。级别 13 到 15（Net Express 5.1 WS2 到 6.0 SP1、Visual COBOL R1，HRCDRHCDIR4E）的手册不在这里，按其前后级别都有的 56 个函数处理。Object COBOL 4.1（级别 10，它的默认值）有这 56 个中的 53 个，只缺 `YEAR-TO-YYYY`、`DATE-TO-YYYYMMDD` 和 `DAY-TO-YYYYDDD`（`lrpdf7.htm` 的 11.9 节）。级别 7 和 8 有 1989 年 Addendum 的 42 个函数，其余 11 个被拒绝：Microsoft COBOL 4.5（级别 7，“MF(7)”）完全支持它们（其第一张磁盘的 README.DOC，“Intrinsic Functions”）；Microsoft COBOL 5.0 的帮助默认 `MF "8"`（cobol2.hlp 的主题 MF），列出的正是这 42 个（cobol1.hlp 的主题“Intrinsic Functions”）。级别 7 以下没有函数：`FUNCTION` 是“when using MF(7)”时的新保留字（4.5 的 CBL-CMPT.DOC；`lrares.htm`）。级别 9（COBOL 3.1、COBOL Workbench 3.1）也有这 42 个。它自己的手册没有找到，但 HP 为 MPE/iX 5.0 重印的 Micro Focus COBOL Language Reference（“Copyright (c) 1978-1994 Micro Focus”，3kranger.com 上的 BB243390047.15064，`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-*.htm`）是级别 10 的书：它列出 MF(10)，即“additional features in Micro Focus COBOL Version 3.2”（第 81 页），有 V3.2 随 MF(10) 加入的 `TYPEDEF`（第 33 页；COBOL 4.0.5 的变更说明），也有 V3.1 加入的 DBCS 和 NCHAR 数据项。它的内部函数正是这 42 个，没有别的（第 47 到 49 页）；一个级别不会有同一产品线中更晚的产品所没有的函数，所以其余 11 个在级别 9 被拒绝。级别 10 有 Object COBOL 4.1 的 53 个，因为一个级别具有其所有产品的函数。找到这本书之前查过的来源（2026-12-17）：这里的手册（Server Express 4.0 SP2、Object COBOL 4.1、DG/UX 版 COBOL 4.0.5 的变更说明，其中 V3.1 和 V3.2 的部分没有提到函数，只指向这两个版本的 Getting Started）；amc.rocketsoftware.co.jp 的手册，以及 Wayback Machine 中该网站的全部内容（没有早于 Net Express 4.0 和 Server Express 2.2 的）；archive.org，其中“Micro Focus COBOL for DOS, Windows and OS/2”（1993）只能借阅，不提供文本；Microsoft COBOL 4.5 和 5.0 的磁盘；dos-help.soulsphere.org 上 Microsoft COBOL 5.0 的帮助，它是级别 8；bitsavers，没有 Micro Focus 的文件夹。任何级别都没有的名称，例如 `CONCATENATE`，与 IBM 一样被拒绝。
+对 Micro Focus，同样按 `syntax` 中 `MFLEVEL` 的级别（`syntax = "MF:21"`）处理，函数取自其 Language Reference（`crates/cobaltite-ir/src/functions.rs` 中的 `OF_MF`）。级别和 IBM 的版本一样：`--dialect` 带版本时取它的（例如 `--dialect MF:12`，有 `--rules` 时也一样），否则取 `syntax` 的；源程序中的选项也用它（`FLAGCD`）。Net Express 3.0、3.1 和 4.0、Server Express 2.0，以及 Visual COBOL 和 Enterprise Developer 3.0 和 4.0（级别 11 到 19）有相同的 56 个函数（`lrpdf7.htm`、`HRLHLHPDF795`）。5.0（级别 20）增加了 `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID` 和 `UWIDTH`；6.0（21）增加了 `BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`HEX-OF`、`HEX-TO-CHAR`、`NUMVAL-F`、`TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F`、`TRIM`，以及有单独页面但不在表中的 `BOOLEAN-OF-INTEGER` 和 `INTEGER-OF-BOOLEAN`；同一级别的 7.0 增加了 `TEST-DATE-YYYYMMDD` 和 `TEST-DAY-YYYYDDD`；8.0（22）增加了 `COMBINED-DATETIME`、五个 `FORMATTED-` 函数、`INTEGER-OF-FORMATTED-DATE`、`SECONDS-FROM-FORMATTED-TIME`、`SECONDS-PAST-MIDNIGHT`、`TEST-FORMATTED-DATETIME` 和 `UUID4`；9.0 增加了 `CONTENT-OF`，10.0 和 11.0 的手册没有它，12.0 的又有。一个级别具有其所有产品的函数。Visual COBOL 和 Enterprise Developer 2.1 到 2.3（级别 16 到 18）也有这 56 个（amc.rocketsoftware.co.jp 上 ED21、ED22、ED22U1、ED22U2 和 ED23 的 HRLHLHPDF795），Net Express 5.0、5.0 WS3 和 5.1 WS1 以及 Server Express 5.1（级别 12；其目录 `lhtocc.htm` 和 `lrtocc.htm` 中的“... Function”条目）也一样。Visual COBOL 12.0 属于级别 24（其 Directives 中 `LANGLEVEL` 的“11.0 or later”），它的 87 个函数（“Definitions of Functions”下的“The ... Function”主题）就是 8.0 的那些，`CONTENT-OF` 也在其中。级别 13 到 15（Net Express 5.1 WS2 到 6.0 SP1、Visual COBOL R1，HRCDRHCDIR4E）的手册不在这里，按其前后级别都有的 56 个函数处理：Net Express 6.0 这里只有该章的第一页（`lhpdf790.htm`），没有列表；2026-12-18 时它在 microfocus.com 上的页面已不存在（404），Wayback Machine 也暂停服务。级别 12 之后才有的函数（例如 `TRIM`）在这些级别被拒绝时，理由是无法确定有没有，而不是说这些级别没有它。Object COBOL 4.1（级别 10，它的默认值）有这 56 个中的 53 个，只缺 `YEAR-TO-YYYY`、`DATE-TO-YYYYMMDD` 和 `DAY-TO-YYYYDDD`（`lrpdf7.htm` 的 11.9 节）。级别 7 和 8 有 1989 年 Addendum 的 42 个函数，其余 11 个被拒绝：Microsoft COBOL 4.5（级别 7，“MF(7)”）完全支持它们（其第一张磁盘的 README.DOC，“Intrinsic Functions”）；Microsoft COBOL 5.0 的帮助默认 `MF "8"`（cobol2.hlp 的主题 MF），列出的正是这 42 个（cobol1.hlp 的主题“Intrinsic Functions”）。级别 7 以下没有函数：`FUNCTION` 是“when using MF(7)”时的新保留字（4.5 的 CBL-CMPT.DOC；`lrares.htm`）。级别 9（COBOL 3.1、COBOL Workbench 3.1）也有这 42 个。它自己的手册没有找到，但 HP 为 MPE/iX 5.0 重印的 Micro Focus COBOL Language Reference（“Copyright (c) 1978-1994 Micro Focus”，3kranger.com 上的 BB243390047.15064，`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-*.htm`）是级别 10 的书：它列出 MF(10)，即“additional features in Micro Focus COBOL Version 3.2”（第 81 页），有 V3.2 随 MF(10) 加入的 `TYPEDEF`（第 33 页；COBOL 4.0.5 的变更说明），也有 V3.1 加入的 DBCS 和 NCHAR 数据项。它的内部函数正是这 42 个，没有别的（第 47 到 49 页）；一个级别不会有同一产品线中更晚的产品所没有的函数，所以其余 11 个在级别 9 被拒绝。级别 10 有 Object COBOL 4.1 的 53 个，因为一个级别具有其所有产品的函数。找到这本书之前查过的来源（2026-12-17）：这里的手册（Server Express 4.0 SP2、Object COBOL 4.1、DG/UX 版 COBOL 4.0.5 的变更说明，其中 V3.1 和 V3.2 的部分没有提到函数，只指向这两个版本的 Getting Started）；amc.rocketsoftware.co.jp 的手册，以及 Wayback Machine 中该网站的全部内容（没有早于 Net Express 4.0 和 Server Express 2.2 的）；archive.org，其中“Micro Focus COBOL for DOS, Windows and OS/2”（1993）只能借阅，不提供文本；Microsoft COBOL 4.5 和 5.0 的磁盘；dos-help.soulsphere.org 上 Microsoft COBOL 5.0 的帮助，它是级别 8；bitsavers，没有 Micro Focus 的文件夹。任何级别都没有的名称，例如 `CONCATENATE`，与 IBM 一样被拒绝。
 
 其他方言同样只认其手册中的函数（`crates/cobaltite-ir/src/functions.rs` 中的 `functions_of`），按 `syntax` 中的方言名称，对 ISO 还按其版本；别的名称被拒绝：方言有用户函数的（ISO 2002 起、GnuCOBOL），作为用户函数拒绝，否则作为该方言没有的函数拒绝。COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 COBOL 2002 最终委员会草案的 76 个（`iso/iso-iec-fcd-1989-2001.pdf` 的 15.6 到 15.81）减去其附录 D 第 77 项列为新增的 34 个；COBOL 85 本身没有函数（FIPS PUB 21-2）。各方言如下（2026-12-17 查）：
 
 | 方言 | 函数 | 来源 |
 | --- | --- | --- |
-| `ISO:1985` | 这 42 个 | 这份修正，语法把它当作 COBOL 85 的一部分 |
+| `ISO:1985` | 这 42 个 | 这份修正，语法把它当作 COBOL 85 的一部分；修正本身不在这里，这 42 个取自 2001 年 Final Committee Draft 的 Annex D，依据是草案：它的样本（`iso/iso-1989-1985-amd-1-1992-sample.pdf`）在函数之前就结束了，FIPS PUB 21-4 只提到这个模块，没有列出函数（2026-12-18） |
 | `ISO:2002` | 76 个：这 42 个和附录 D 第 77 项的 34 个 | 2001 年的最终委员会草案，第 15 章 |
 | `ISO:2014` | 87 个：以上加 11 个，其中有 `TRIM` | 2009 年的委员会草案 1.2，第 15 章和附录 D.2 第 4 项（第 855 页） |
 | `ISO:2023`、`ISO` | 2014 年的 87 个；别的名称未知 | 这里只有 ISO/IEC 1989:2023 的目录，止于第 15 章之前 |
@@ -429,7 +429,9 @@ IBM 的这类数据项按其手册所述处理，未与大型机做过比较。`
 | `ILE` | 60 个：这 42 个和另外 18 个，其中有 `TRIM`、`TRIML`、`TRIMR` 和日期时间函数 | ILE COBOL Language Reference 7.3（SC09-2539-09）的表 39 和第 483 到 519 页 |
 | `TANDEM` | 这 42 个、`TEST-NUMVAL`、`TEST-NUMVAL-C` | NonStop COBOL Manual（862332-003）的表 97 到 100 和第 699 到 742 页 |
 | `FUJITSU` | 56 个：这 42 个和另外 14 个，例如 `ADDR`、`STORED-CHAR-LENGTH` 和五个 .NET 函数 | NetCOBOL Language Reference V10.2 到 V12.2 的 2.7、6.6 和 12.9，五本都相同 |
-| `HITACHI` | 拡張仕様編和使用の手引提到的那些，其中有 1989 年 42 个中的 40 个（没有 `ORD-MAX`、`ORD-MIN`）；别的名称未知 | 其标准函数在《COBOL2002 言語 標準仕様編》第 11 章，它只以 CD-ROM 提供（itpfdoc.hitachi.co.jp 的手册列表）。拡張仕様編（3021-3-605-60）提到 `ADDR`（15.4.3）、OLE2（18.5）和 Unicode（25.5）的函数、21.10.2 扩展位数的那些（`ANNUITY`、`INTEGER`、`MAX`、`MOD` 等）、`TRIM`、`LENGTH`、`CURRENT-DATE` 和 `WHEN-COMPILED`；《COBOL2002 使用の手引 手引編》（3021-3-602-40）提到会引发异常的函数（21.8.1 (1)，第 426、427 页）、四个 `EXCEPTION-` 函数（21.7.1，第 420 页），以及 `STANDARD-DEVIATION` 和 `VARIANCE`（-PortabilityCheck，第 723 页）。它们引用的標準仕様編章节（11.18 `CURRENT-DATE`、11.22 到 11.25 四个 `EXCEPTION-` 函数、11.32 `LENGTH`、11.72 `WHEN-COMPILED`）不是 ISO 的顺序，所以其列表不能从 ISO 推出。为找標準仕様編查过的地方（2026-12-17）：itpfdoc.hitachi.co.jp 上 3021-3-604（版次 -00 到 -70）、3020-3-D44（版次 A0 到 Z0 和 10 到 60）和 4010-1J-804（-10 到 -30）的 PDF，都没有；ユーザーズガイド（3020-3-D62）和使用の手引（3000-3-D08、3021-3-602-30 和 -40）中关于函数的页面；NDL Search，只有《COBOL2002解説》；CiNii Books，没有。为找函数名再查过的地方（2026-12-18）：使用の手引 手引編 3021-3-602-50；itpfdoc.hitachi.co.jp 上的 HTML 手册，使用の手引 操作編（3021-3-603-40）、操作ガイド（3021-3-601-60）和 Cosminexus連携機能ガイド（3021-3-606-50）的全部页面；3021-3-604（-00 到 -80）和 3020-3-D44 的 HTML 版，都没有；日立关于 ISO 标准的页面（`function_iso.html`），只提到 2014 的 `TRIM`。它们没有提到上面以外的函数。標準仕様編第 11 章至少有 71 节（`WHEN-COMPILED` 按拡張仕様編的版次是 11.71 或 11.72），比这里已知的函数多，所以还有别的函数，但不知道是哪些 |
+| `HITACHI` | 拡張仕様編和使用の手引提到的那些，其中有 1989 年 42 个中的 40 个（没有 `ORD-MAX`、`ORD-MIN`）；别的名称未知 | 其标准函数在《COBOL2002 言語 標準仕様編》第 11 章，它只以 CD-ROM 提供（itpfdoc.hitachi.co.jp 的手册列表）。拡張仕様編（3021-3-605-60）提到 `ADDR`（15.4.3）、OLE2（18.5）和 Unicode（25.5）的函数、21.10.2 扩展位数的那些（`ANNUITY`、`INTEGER`、`MAX`、`MOD` 等）、`TRIM`、`LENGTH`、`CURRENT-DATE` 和 `WHEN-COMPILED`；《COBOL2002 使用の手引 手引編》（3021-3-602-40）提到会引发异常的函数（21.8.1 (1)，第 426、427 页）、四个 `EXCEPTION-` 函数（21.7.1，第 420 页），以及 `STANDARD-DEVIATION` 和 `VARIANCE`（-PortabilityCheck，第 723 页）。它们引用的標準仕様編章节（11.18 `CURRENT-DATE`、11.22 到 11.25 四个 `EXCEPTION-` 函数、11.32 `LENGTH`、11.72 `WHEN-COMPILED`）不是 ISO 的顺序，所以其列表不能从 ISO 推出。为找標準仕様編查过的地方（2026-12-17）：itpfdoc.hitachi.co.jp 上 3021-3-604（版次 -00 到 -70）、3020-3-D44（版次 A0 到 Z0 和 10 到 60）和 4010-1J-804（-10 到 -30）的 PDF，都没有；ユーザーズガイド（3020-3-D62）和使用の手引（3000-3-D08、3021-3-602-30 和 -40）中关于函数的页面；NDL Search，只有《COBOL2002解説》；CiNii Books，没有。为找函数名再查过的地方（2026-12-18）：使用の手引 手引編 3021-3-602-50；itpfdoc.hitachi.co.jp 上的 HTML 手册，使用の手引 操作編（3021-3-603-40）、操作ガイド（3021-3-601-60）和 Cosminexus連携機能ガイド（3021-3-606-50）的全部页面；3021-3-604（-00 到 -80）和 3020-3-D44 的 HTML 版，都没有；日立关于 ISO 标准的页面（`function_iso.html`），只提到 2014 的 `TRIM`。它们没有提到上面以外的函数。標準仕様編第 11 章至少有 71 节（`WHEN-COMPILED` 按拡張仕様編的版次是 11.71 或 11.72），比这里已知的函数多，所以还有别的函数，但不知道是哪些。又查了一次（2026-12-18）：这里的拡張仕様編旧版（3020-3-D45-Q0，对应 01-02 至 03-05，以及 3021-3-605-40 和 -50）和使用の手引 3021-3-602-30 的全部文字，没有别的名称（25.5.5 中的 `NCHARPOS` 是数据项） |
+
+因此 `ISO:1985`、`ISO:2002` 和 `ISO:2014` 的函数取自草案，因为正式出版的标准不在这里（2014 和 2023 的样本在目录的 15.3 处结束）。拒绝消息也写明这一点：`FUNCTION TRIM, which ISO COBOL 2002 does not have, as a function of the user; by its Final Committee Draft (2001), a draft, as the published standard is not here`。
 
 
 编辑型 PICTURE 可以在其所有数字之后有 `P`，例如 `ZZZPP`；如果数字都是 `9`，也可以在其前面。其他形式会被拒绝，例如 `VPPZZ`，cobc 3.2 对它会得出奇怪的结果。对于这类数据项放不下的过大的数，会产生长度溢出错误（size error），而 cobc 只有在多出的位数与 `P` 的个数一样多时才能发现。
@@ -899,7 +901,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。`LANGLEVEL`（Visual
 - Micro Focus 的 `STICKY-LINKAGE`（HRCDRHCDIR6S）：不带它时，每次调用都解除连接节中不是参数的记录的链接，所以 `SET ADDRESS` 给它们的地址在下一次调用中消失。`STICKY-LINKAGE"1"` 只解除被调用的入口点的参数的链接，其他记录保留地址；由于带 `USING` 的 `ENTRY` 会被拒绝，这些就是首部的参数。`STICKY-LINKAGE"2"` 下调用也不解除未传递的参数的链接，它被拒绝，因为这里不在调用之间保留这些参数。Java 拒绝被调用的程序中会被解除链接的记录。
 - Micro Focus 的 `BYTE-MODE-MOVE`（HRCDRHCDIR8G）：从字母数字项或组 `MOVE` 到一个在其内部、起点在其起点之后的项时，逐字节移动，所以已移动的内容会再次被移动：`MOVE X(1:5) TO X(2:5)` 使整个 `X` 都成为它的第一个字符。不带它时（默认），一次移动多个字节，个数取决于系统，所以这样的 `MOVE` 会使程序停止；移动到右对齐项的，以及在这样一个目标之后还有更多目标的，也会停止，因为不知道它们得到的是源原来的内容还是当时的内容。其他方言在移动前先取得源。Java 拒绝各项可能重叠的这种移动。
 - Micro Focus 的 `NODYNAM`（HRCDRHCDIR8O）：`CANCEL` 什么也不做，无论程序是用文字还是用数据项调用的。
-- Micro Focus 的 `MAPNAME`（HRCDRHCDIR8X）：最外层程序的名字和用文字的 `CALL` 的名字截为 8 个字符，开头的数字变为字母（`0` 变为 `J`，`1` 到 `9` 变为 `A` 到 `I`），每个连字符变为 `0`。包含在其他程序中的程序的名字不变，所以名字被它改变、而又是这样一个程序的名字的 `CALL` 会被拒绝；名字被它改变的 `CANCEL` 和 `SET ... TO ENTRY` 也会被拒绝（该页面没有提到它们），被它赋予相同名字的两个最外层程序也是如此。它也改变 `ENTRY` 的名字，`ENTRY` 只在最外层程序中。
+- Micro Focus 的 `MAPNAME`（HRCDRHCDIR8X）：最外层程序的名字和用文字的 `CALL` 的名字截为 8 个字符，开头的数字变为字母（`0` 变为 `J`，`1` 到 `9` 变为 `A` 到 `I`），每个连字符变为 `0`。包含在其他程序中的程序的名字不变，所以名字被它改变、而又是这样一个程序的名字的 `CALL` 会被拒绝；名字被它改变的 `CANCEL` 和 `SET ... TO ENTRY` 也会被拒绝（该页面没有提到它们），被它赋予相同名字的两个最外层程序也是如此。它也改变 `ENTRY` 的名字，`ENTRY` 只在最外层程序中。`cobaltite java` 拒绝它，因为该页面说它只支持本机 COBOL。
 - Micro Focus 的 `HOSTCONTZERO`（HRCDRHCDIRCT）：带 `RECORD CONTAINS 0` 时，记录长度来自 Enterprise Server 的目录，所以带它时这样的文件会被拒绝。
 - Micro Focus 的 `RDW`（HRCDRHCDIR95）：文件记录区之前的 4 个字节存放 `READ` 得到的记录的长度。这里不保留它们：到达它们的下标（0 或更小）像任何越界的下标一样结束程序，带它时指针不能上移或下移，因为指针可能指向它们。
 - Micro Focus 的 `EXITPROGRAM"GOBACK"`（GUID-4C982429）：`EXIT PROGRAM` 如同 `GOBACK`，而 `GOBACK` 在被调用的程序中如同 `EXIT PROGRAM`（HRLHLHPDF908），所以只有主程序不同：在那里它结束运行（带 `RETURNING` 时也一样），而不是继续执行下一条语句。带 `RM` 时被调用的程序仍像以前一样关闭它的文件。
@@ -1084,6 +1086,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | `CALL`、`CANCEL`、`LINKAGE SECTION`、`LOCAL-STORAGE SECTION` | ◐ 适用于一起给出的程序。递归的程序（`RECURSIVE`，Micro Focus 下也包括有 `LOCAL-STORAGE SECTION` 的程序）可以在返回之前再次被调用（也可以经过其他程序），其中也可以含有其他程序、带参数的节和 `DECLARE`，但使用指针或带有节的 `BY REFERENCE` 参数的程序除外，因为解释器拒绝这种情况；其他程序如果可能这样被调用则会被拒绝 |
 | 指针、`ADDRESS OF`、`SET ADDRESS OF` | ◐ 指针是一个数，即 `cobaltite run` 给出的地址，所以显示的地址相同：`SET`、`SET UP BY` 和 `DOWN BY`（Micro Focus 在记录之内）、所有比较、`DISPLAY`、指针的 `MOVE`、含指针的组项整体使用、`INITIALIZE`（也包括 `REPLACING DATA-POINTER`）、带指针的 `CALL`、`LINKAGE SECTION` 和文件的记录、程序使用其地址的参数（这时参数就在实参所在之处，调用者只是继续传递自己的参数时也是如此），给这样的参数的 `BY CONTENT` 和 `BY VALUE` 副本（在调用结束前有自己的存储），参数化节的参数（`BY REFERENCE` 在实参所在之处，`BY CONTENT` 是每个实参各有自己存储的副本），Micro Focus 的 `GIVING ADDRESS OF`、`ALLOCATE` 和 `FREE`，以及 `SET ... TO ENTRY` 和通过指针的 `CALL`。`CANCEL` 之后、以及调用结束后的 `LOCAL-STORAGE` 中已不存在的存储，在使用其地址处结束程序，与解释器相同。被拒绝的有：把指针所指的记录继续传给其地址被使用的参数，因为 Java 不知道它在哪块存储中，以及嵌套在其他程序中的程序的地址 |
 | `BY VALUE`、`RETURNING` | ◐ 数据项需要与形参有相同的描述。对 GnuCOBOL 不能是带数据项的 `RETURNING`。`OMITTED` ✘ |
+| Micro Focus 的 `ENTRY` | ◐ 与 `cobaltite run` 相同（[mfunit.md](mfunit.md#entry)），也可以对数据项中的名字 `CALL`；`CANCEL` 生成新的对象，其入口点要等程序下一次被 `CALL`。另外拒绝：在另一条语句的语句块中的 `ENTRY`（如没有结束符的 `IF` 中），HRLHLHPDF902 规定翻译为 JVM COBOL 时不允许；同一句子中 `ENTRY` 之前的 `NEXT SENTENCE`；对这时可能正在运行的程序、或程序头的 `USING` 之后有数据项的程序的入口点的 `CALL` |
 | 嵌套程序，带 `COMMON` 和 `GLOBAL` | ✔ |
 | 类、方法、`INVOKE`、对象引用 | ◐ Micro Focus 的用 COBOL 写的类，以及类库的 Base、Behavior、NilObject、CharacterArray、ByteArray、Dictionary、IdentityDictionary、SystemDictionary、SymbolTable、Association、CobolComp5Association、Bag、Array、OrderedCollection、SortedCollection、ValueSet、IdentitySet、COBOLComp5、SignedCobolComp5、cobolcompx、cobolpicx、CobolPicX32 和 PicXToObject，以及 Callback、entryCallback、Filename 和带 Base 的 "raiseException" 的 ExceptionManager（运行时让代码调用它们的排序方法、方法、程序和异常处理程序），与 `run` 相同；方法可以调用自身；方法的 WORKING-STORAGE（它的所有调用共享它）；类的 `PROCEDURE DIVISION`；`WITH DATA`；由 `CALL` 注册的类扩展。拒绝：方法的 WORKING-STORAGE 中的组项或区域、以 `WITH DATA` 继承的组项、表或重定义、类扩展的类 WORKING-STORAGE 或 `PROCEDURE DIVISION`、数据中有组项或表的对象的 "copy"，以及同一段落中名字只有大小写不同的两个方法。`INVOKE` 的 `ON EXCEPTION` 不在 Micro Focus 的格式中，IR 拒绝它。IBM 的 ✘：在 z/OS 上它的类是 Java 类，为它们写的 Java 代码必须适合那些类，见[翻译为 Java](java.md) |
 | `SEQUENTIAL` 和 `LINE SEQUENTIAL` 文件，包括有多种记录布局的 | ✔ |
@@ -1127,6 +1130,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | 内部函数 | ✔ 不包括 `EXCEPTION-STATUS` 和 `EXCEPTION-FILE` |
 | 开关 | ✔ 使用 `compile --switches` |
 | 对字面量或对字母数字数据项中的名称 `CALL`、`CANCEL`、`LINKAGE SECTION`、嵌套程序、`GLOBAL`、`COMMON`、`INITIAL` | ✔ 适用于一起编译的程序，以及输入描述中说明的程序，`BY REFERENCE`、`BY CONTENT`、`BY VALUE`、`OMITTED` 和 `RETURNING`、`RECURSIVE` 和 `LOCAL-STORAGE`，也可以通过指向程序的指针 |
+| Micro Focus 的 `ENTRY` | ◐ 与 `run` 相同，拒绝的也相同（[mfunit.md](mfunit.md#entry)） |
 | 顺序文件、行顺序文件、相对文件和索引文件：`OPEN`、`CLOSE`、`READ`（下一条、上一条、按键）、带 `ADVANCING` 的 `WRITE`、`REWRITE`、`DELETE`、`START`、`UNLOCK` | ✔ 也包括 `LINAGE`、长度存放在数据项中的记录、说明性过程（包括文件所在程序的外层程序中的 `USE GLOBAL` 说明性过程）、`EXTERNAL` 文件、`INITIAL` 程序中的文件，以及位于 `LINKAGE SECTION` 中、位于 `LOCAL-STORAGE SECTION` 中、被 `OCCURS DEPENDING ON` 移位或位于指针所指记录中的名称、FILE STATUS、RELATIVE KEY 或记录长度，它们在使用时才被找到，与解释器的做法相同 |
 | `EXTERNAL` 数据 | ✔ |
 | 独立段，由 `ALTER` 在方言规定之处使其恢复初始状态 | ✔ |

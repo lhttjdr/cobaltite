@@ -781,6 +781,21 @@ fn is_value(wanted: &Cell, value: &Option<String>) -> bool {
         (Cell::Value(Value::Bytes(_)), _) => unreachable!("there are none in a description"),
         (Cell::Datetime(d), Some(v)) => d.iso() == v.trim_end_matches(' '),
         (Cell::Datetime(_), None) => false,
+        // The database takes a text of Table 2-6 or a number for a BOOLEAN (SQL Language Reference 23,
+        // Boolean Data Type).
+        (Cell::Boolean(b), Some(v)) => boolean_of(v) == Some(*b),
+        (Cell::Boolean(_), None) => false,
+    }
+}
+
+/// TRUE or FALSE of a text, as the database takes it: the literals of Table 2-6 in any case and
+/// without the spaces around them, and numbers, of which 0 is FALSE and others TRUE (SQL Language
+/// Reference 23, Boolean Data Type).
+fn boolean_of(text: &str) -> Option<bool> {
+    match text.trim().to_lowercase().as_str() {
+        "true" | "yes" | "on" | "1" | "t" | "y" => Some(true),
+        "false" | "no" | "off" | "0" | "f" | "n" => Some(false),
+        t => Decimal::parse(t).map(|d| !d.compare(Decimal::new(0, 0)).is_eq()),
     }
 }
 
@@ -1242,6 +1257,24 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             self.session.closes_cursors(by, by == "ROLLBACK", s.oracle, s.open_esql, Some(&database));
             self.transaction_ended(database, by == "ROLLBACK");
         }
+        // REQUEST END rolls back a transaction which is not committed, and REQUEST BEGIN replaces the
+        // connection by a new one if a planned maintenance was notified or the connection does not
+        // answer (Pro*COBOL Programmer's Guide 26, 5.10). Whether either happens only the database
+        // knows: so the cursors may be closed, as by ROLLBACK after REQUEST END and all of them after
+        // REQUEST BEGIN, and the locators of LOBs of tables are no more known to be for them. ROLLBACK discards a LOB which is open (10.2, 13-9), so
+        // whether one still is is not known.
+        if s.oracle.is_some() && is(what, "REQUEST") && code >= 0 {
+            let by = if has("BEGIN") { "REQUEST BEGIN" } else { "REQUEST END" };
+            if self.lob_is_open() {
+                let why = "which may roll back the transaction or replace the connection (Pro*COBOL Programmer's Guide 26, 5.10), and ROLLBACK discards an open LOB (10.2, 13-9), but whether that happens only the database knows";
+                return wrong(format!("not supported: {by} while a LOB is open, {why}"));
+            }
+            let database = self.at.as_ref().map(|(_, name)| name.clone());
+            // A new connection has none of the cursors of the old one.
+            let oracle = if by == "REQUEST BEGIN" { None } else { s.oracle };
+            self.session.closes_cursors(by, true, oracle, None, Some(&database));
+            self.transaction_ended(database, false);
+        }
         if let Some(seen) = &mut self.seen {
             seen.code = Some(code);
         }
@@ -1295,7 +1328,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // SQLERROR and show it, which only helps if an error of EXECUTE or of OPEN of the prepared
         // statement has it saved (9-11 to 9-17). Whether CLOSE, DESCRIBE and the like have Oracle
         // parse something, or only SQLLIB does them, the Guide does not say.
-        let parses = matches!(s.action, SqlAction::Execute | SqlAction::Call | SqlAction::Prepare { .. } | SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } | SqlAction::Open { .. });
+        // REQUEST BEGIN and REQUEST END mark a request for SQLLIB (Pro*COBOL Programmer's Guide 26, 5.10).
+        let parses = matches!(s.action, SqlAction::Execute | SqlAction::Call | SqlAction::Prepare { .. } | SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } | SqlAction::Open { .. })
+            && first != "REQUEST";
         let (Some(text), true) = (self.parsed.clone(), parses) else {
             let why = format!("the ORACA after {}, as the Pro*COBOL Programmer's Guide 10.2 does not say whether Oracle parses it, and so whether its text is saved (8-20)", short(&s.text));
             return self.oraca_not_known(&places, reads, &why);
@@ -1432,6 +1467,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let rows = a.rows.iter().chain(&a.result_sets).flat_map(|r| r.iter()).chain(a.opens.iter().flat_map(|(_, r)| r.iter()));
             if s.open_esql.is_none() && rows.flatten().any(|c| matches!(c, Cell::Datetime(_))) {
                 return wrong(format!("the answer in line {} of the description of the input has a date, a time or a timestamp, which are for OpenESQL: {}", a.line, short(&s.text)));
+            }
+            // TRUE and FALSE are of the BOOLEAN of Oracle 23, into host variables (Pro*COBOL Programmer's
+            // Guide 23, 5.4); of descriptors the guide tells BOOLEAN for C only (9.18).
+            let rows = a.rows.iter().chain(&a.result_sets).flat_map(|r| r.iter()).chain(a.opens.iter().flat_map(|(_, r)| r.iter()));
+            if rows.flatten().any(|c| matches!(c, Cell::Boolean(_))) {
+                if s.oracle.is_none() {
+                    return wrong(format!("the answer in line {} of the description of the input has true or false, which are for the BOOLEAN of Pro*COBOL: {}", a.line, short(&s.text)));
+                }
+                if s.into_ansi.is_some() || s.into_oracle.is_some() {
+                    let why = "as the Pro*COBOL Programmer's Guide 23 tells BOOLEAN of descriptors for C only (9.18)";
+                    return wrong(format!("not supported: the answer in line {} of the description of the input has true or false for a descriptor, {why}: {}", a.line, short(&s.text)));
+                }
             }
         }
         let only = |ending: &Ending| Ok(Result2 { ending: ending.clone(), ..Result2::default() });
@@ -1696,6 +1743,81 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     // -- host variables ------------------------------------------------------
 
+    /// TRUE or FALSE of a BOOLEAN column into a host variable: a PIC 9 gets 1 or 0, a PIC X "a true
+    /// or false value" (Pro*COBOL Programmer's Guide 23, 5.4; Table 4-3 has PIC 9(1) and PIC X(5) for
+    /// BOOLEAN). That value is the text of CAST to CHAR(n): 'TRUE' if n is at least 4 and 'FALSE' if
+    /// it is at least 5, with spaces after it, and an error otherwise; to VARCHAR(n) without the
+    /// spaces (SQL Language Reference 23, Boolean Data Type).
+    fn put_boolean(&mut self, s: &Sql<M::Place>, h: &Host<M::Place>, b: bool) -> Done<()> {
+        if s.oracle.is_none() {
+            return wrong(format!("the description of the input has true or false for {}, which are for the BOOLEAN of Pro*COBOL: {}", h.name, short(&s.text)));
+        }
+        if let Some(e) = h.external.as_ref().filter(|e| e.kind != ExternalType::Boolean) {
+            let why = "as the Pro*COBOL Programmer's Guide 23 tells what a PIC X and a PIC 9 get from a BOOLEAN (5.4), and not what other external datatypes do";
+            return wrong(format!("not supported: true or false of the description of the input for {}, which is VAR {}, {why}: {}", h.name, e.kind.name(), short(&s.text)));
+        }
+        let plain = Host { external: None, ..h.clone() };
+        let (place, varying) = match &h.value {
+            HostValue::Item(p) => (p, false),
+            HostValue::Varying { text, .. } => (text, true),
+        };
+        match self.m.kind(place) {
+            Kind::Number(_) if !varying => self.set_host(&plain, &Value::Number(Decimal::new(b as i128, 0))),
+            Kind::Text | Kind::RightText => {
+                let word = if b { "TRUE" } else { "FALSE" };
+                let size = self.m.bytes(place)?.len();
+                if size < word.len() {
+                    return wrong(format!(
+                        "{} has {size} bytes, too few for {word}: a CAST of BOOLEAN to CHAR(n) or VARCHAR(n) is an error then (SQL Language \
+                         Reference 23, Boolean Data Type), whose number the manuals do not give; the description of the input can give it as \
+                         `sqlcode`: {}",
+                        h.name,
+                        short(&s.text)
+                    ));
+                }
+                let text = if varying { word.to_string() } else { format!("{word:<size$}") };
+                self.set_host(&plain, &Value::Text(text))
+            }
+            _ => {
+                let why = "as the Pro*COBOL Programmer's Guide 23 tells what a PIC X and a PIC 9 get from a BOOLEAN (5.4), and not what others do";
+                wrong(format!("not supported: true or false of the description of the input for {}, which is neither, {why}: {}", h.name, short(&s.text)))
+            }
+        }
+    }
+
+    /// What a host variable of VAR ... IS BOOLEAN gives the database: "TRUE" or "true", "FALSE" or
+    /// "false"; an integer other than 0 is TRUE and 0 is FALSE (Pro*COBOL Programmer's Guide 23,
+    /// 4.1.2.24).
+    fn boolean_in(&self, h: &Host<M::Place>) -> Done<String> {
+        let truth = match &h.value {
+            HostValue::Item(p) if matches!(self.m.kind(p), Kind::Number(_)) => {
+                let n = self.number(p)?;
+                match n.to_integer() {
+                    Some(i) => i != 0,
+                    None => {
+                        let why = "and a BOOLEAN takes TRUE, true, FALSE, false or an integer (Pro*COBOL Programmer's Guide 23, 4.1.2.24)";
+                        return wrong(format!("{} has {}, which is not an integer, {why}", h.name, written(n)));
+                    }
+                }
+            }
+            value => {
+                let text = self.host_text(value)?;
+                match text.trim_end_matches(' ') {
+                    "TRUE" | "true" => true,
+                    "FALSE" | "false" => false,
+                    t => match t.parse::<i128>() {
+                        Ok(n) => n != 0,
+                        Err(_) => {
+                            let why = "the values of a BOOLEAN (Pro*COBOL Programmer's Guide 23, 4.1.2.24)";
+                            return wrong(format!("{} has {t:?}, which is not TRUE, true, FALSE, false or an integer, {why}", h.name));
+                        }
+                    },
+                }
+            }
+        };
+        Ok(if truth { "TRUE" } else { "FALSE" }.to_string())
+    }
+
     /// What is in a host variable, as a text.
     fn host_value(&self, h: &Host<M::Place>) -> Done<Option<String>> {
         if let Some(value) = self.handle_value(h)? {
@@ -1705,6 +1827,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if self.number(i)?.is_negative() {
                 return Ok(None);
             }
+        }
+        if h.external.as_ref().is_some_and(|e| e.kind == ExternalType::Boolean) {
+            return self.boolean_in(h).map(Some);
         }
         if let Some(e) = &h.external {
             if matches!(
@@ -2479,6 +2604,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     let text = datetime::shown(d, &o).map_err(Wrong::Text)?;
                     self.set_host(h, &Value::Text(text))?;
+                    0
+                }
+                Cell::Boolean(b) => {
+                    self.put_boolean(s, h, *b)?;
                     0
                 }
                 Cell::Value(v) => match self.fitted(s, h, v, occurrence.is_some())? {
@@ -3888,7 +4017,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         let code = match (o.type_code_ansi, entry.kind) {
             (true, None) => return no("TYPE is not set, which TYPE_CODE=ANSI needs (Pro*COBOL Programmer's Guide 10.2, 10-3)".into()),
-            (false, None) => e.kind.code(),
+            (false, None) => match e.kind.code() {
+                Some(c) => c,
+                None => return no(format!("Table 4-2 gives VAR {} no code (Pro*COBOL Programmer's Guide 23)", e.kind.name())),
+            },
             (true, Some(c)) if c > 0 => match c {
                 1 if e.kind.is_text() || e.kind.is_raw() => 1,
                 4 if matches!(e.kind, ExternalType::Integer | ExternalType::Unsigned) => 3,
@@ -3905,7 +4037,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             },
             (_, Some(c)) => {
                 let c = if o.type_code_ansi { c.checked_neg().unwrap_or(0) } else { c };
-                let compatible = c == e.kind.code() || (matches!(c, 1 | 8 | 11 | 96) && e.kind.is_text());
+                let compatible = Some(c) == e.kind.code() || (matches!(c, 1 | 8 | 11 | 96) && e.kind.is_text());
                 if !compatible {
                     return no(format!("TYPE is {c}, which is not the external datatype {} of VAR", e.kind.name()));
                 }
@@ -4021,6 +4153,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     }
                     match cell {
                         Cell::Datetime(_) => unreachable!("answers with dates are refused without OpenESQL"),
+                        Cell::Boolean(_) => unreachable!("answers with true or false are refused for descriptors"),
                         Cell::Null => {
                             ansi_put(entry, Fetched::Null, i, array.is_some());
                             if let Some(AnsiNumber::Ref(h)) = &entry.indicator {

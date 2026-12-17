@@ -8,6 +8,7 @@ template: CONFIGURATION SECTION.
 template: {}
 template: END CLASS C1.
 icons: NET JVM | the line of icons of HRLHLHPDF210
+before: accepted | 3.0 gives the paragraph as text: CONSTRAINTS. [ CLASS parameter-name-1 IMPLEMENTS class-name-1 ... ] ... (HRLHLHPDF210)
 ---
 CONSTRAINTS "." { CONSTRAIN parameter-name-1 | IMPLEMENTS { interface-name-1 } ... | INHERITS class-name-1
   | [ IS ] { NEWABLE | VALUE TYPE | VALUETYPE | REFERENCE TYPE [ NEWABLE ] } } ...

@@ -21,6 +21,19 @@ impl Named for Program {
     fn is_program(&self) -> bool {
         matches!(self.unit, Unit::Program)
     }
+
+    fn entries(&self) -> Vec<&str> {
+        self.entries.iter().map(|e| e.name.as_str()).collect()
+    }
+
+    fn names(&self) -> cobaltite_rules::ProgramNames {
+        self.rules.program_names
+    }
+}
+
+/// [MF] The program and the entry point which a CALL of this name finds, if no program has it.
+pub fn find_entry(programs: &[Program], name: &str, is_dynamic: bool) -> Result<Option<(usize, usize)>, String> {
+    cobaltite_runtime::programs::find_entry(programs, name, is_dynamic)
 }
 
 /// Which program a name stands for, in the program `current`: one in this program, a COMMON one

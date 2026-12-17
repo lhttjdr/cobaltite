@@ -78,14 +78,19 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     (A-2 of its guide: OCIInterval and OCIDateTime, no syntax of Pro\*COBOL) and JSON of 26 (4.1.3: it
     "cannot" be used "directly", only as text or a CLOB). The length of names is not checked for a name in
     double quotes in the list of a SELECT, which the grammar does not take as a name.
-36. Reserved words (✘, note ¹⁶): the keywords of appendix B are not refused as names, as the manual's own
-    programs use some of them as host variables. Find out from all versions of the manual which words are
-    reserved where (in EXEC SQL, as host variables, as names of the program), record what was checked, and make
-    the table follow it.
-37. Running (◐, note ¹⁷): PL/SQL runs by its answer only, and some statements are refused
-    (input.md#statements-of-procobol-which-are-refused). Each refused statement: execute it by the manuals, or
-    record which manuals were checked. Also `REQUEST BEGIN` and `REQUEST END` of 23.6 (5.10 of the guide 26)
-    and `BOOLEAN` of `VAR` (5.4 of the guide 23), which are parsed and refused.
+36. Reserved words (◐, note ¹⁶), what is left: a reserved word of PL/SQL in an expression of SQL, where
+    the grammar does not tell a column from a pseudocolumn such as SYSDATE or USER; SQLCHECK=NONE, with
+    which 1.8 and 8.0.5 take them (7-35 of 8.0.5), as strict mode does not see the options; and the end
+    of the list of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference, A89856-01), which stops
+    after TYPE in its HTML, its PDF and the copy of the Wayback Machine.
+37. Running (◐, note ¹⁷): PL/SQL runs by its answer only (to be decided). Three statements stay refused,
+    as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
+    CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of
+    12.1 to 23, the Getting Started guides, the Pro*COBOL 1.8 Supplement, the Precompilers 1.8 Programmer's
+    Guide); tables of host variables in `RETURNING ... INTO` (the guides of 8.1.5 to 26, the SQL Language
+    Reference of 19, 23 and 26); a subquery as the table of INSERT, UPDATE and DELETE beyond one table,
+    names of columns and WHERE (the SQL Language Reference 23, CREATE VIEW: it depends on the keys of the
+    database).
 
 ## Versions of dialects
 
@@ -111,8 +116,8 @@ Open:
 4. Enterprise COBOL 6.5 (2025) is newer than the versions we know. Its Language Reference and
    migration guide are not in `reference/` (listed there as not found).
 5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL (after Micro Focus); what `reference/`
-   has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the features of
-   extend 9.0 to 10.2 themselves; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
+   has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the release notes of extend
+   10.1.1 and 10.2.1; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
    `reference/` has since 2026-12-18; the Japanese text of the Hitachi
    change histories (poppler-data, or the HTML manuals); a NonStop manual of another release;
    for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.
@@ -122,6 +127,10 @@ Open:
    Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (begun; the
    count is in compatibility.md), Fujitsu (COBOL文法書), Hitachi, RM/COBOL. The
    coverage of their specifications gives the ✔ of their Syntax and Strict mode cells.
+   Found with the floating-point literal of Fujitsu (`tests/diagrams/fujitsu/lr12a.ebnf`, p. 12): the parser asks
+   for no separator between a literal and the word after it, so `VALUE .5E` is taken as `.5` and the
+   alphabet-name `E` of a condition-name (`VALUE literal [IN] alphabet-name`); a character-string such as `.5E` is
+   one word and should be refused.
 8. What the grammar lacks for `ACU` by the diagrams of ACUCOBOL-GT (`tests/diagrams/acucobol/`,
    [compatibility-notes.md](compatibility-notes.md#acucobol-diagrams)): 1473 sentences of 65 specs are `known:`
    lines, each with its page. Most are the graphical statements and phrases: `MODIFY` (pp. 6-267, 6-270),
@@ -275,7 +284,9 @@ statement and paragraph. Both need it; where it is lost, it has to be kept from 
   which merging must give, stale counts, and a dump with reset in the middle.
 - Unit tests, beyond what `cobaltite test` does ([mfunit.md](mfunit.md)): the reports of a test case which
   failed, once a page shows them (the English pages, when they can be fetched); metadata, data-driven tests
-  and fixture files of MFUnit; tests in compiled programs and Java; coverage counted while the tests run.
+  and fixture files of MFUnit; tests in Java, which need a driver that calls the entry points of a suite
+  in one run, has the unit test routines and goes on after a test case fails, as `cobaltite test
+  --compiled` does for compiled programs; coverage counted while the tests run.
   Later the frameworks of other dialects, as zUnit of IBM, as far as their manuals tell.
 - A debugger for IDEs: a Debug Adapter Protocol server, `cobaltite debug`, which VS Code (the extension in
   `apps/cobaltite-vscode`) and other editors which speak DAP start. Breakpoints on lines, also in
@@ -525,34 +536,18 @@ Syntax diagrams as specifications: the diagrams of 3.0 to 11.0 are transcribed i
 columns Syntax and Strict mode of the version table, which the coverage of these specifications in the output of the
 tests is to give; until then those cells stay ◐.
 
-Recovery which hides syntax errors: the file and sort description entries end with `(--> .)  # TODO Handle skipped.`
-(`fileDescriptionEntry`, `sdFileDescriptionEntry` in Cobol.kg), and the paragraphs of the ENVIRONMENT DIVISION end with
-a `-->` to the next paragraph, section or division (`specialNamesParagraph`, `constraintsParagraph`,
-`classAttributesParagraph`, `assemblyAttributesParagraph`, `ioControlParagraph`, the bodies of the INPUT-OUTPUT SECTION and of the CONFIGURATION SECTION
-after `repositoryParagraph`). The tokens they skip are tagged as water and reported nowhere: any clause the grammar does
-not know in an `FD` or `SD`, any entry of `SPECIAL-NAMES` or `REPOSITORY` it does not know, and a lone period, are taken
-without an error or a warning. This masked `UPSI-0 MN2` without `IS` (IBM, lr125a), `VALUE OF`, `LINAGE` and `CODE-SET`
-in an `SD` (IBM, lr183a), the XML forms of `SELECT` and the empty `CONSTRAINTS`, `REPOSITORY` and `I-O-CONTROL` of
-Micro Focus, and 158 sentences of Fujitsu, until the diagrams test counted the water as a failure. The recovery is
-not marked with dialects, so every dialect is affected: Micro Focus, IBM, Fujitsu, Hitachi, GnuCOBOL and the standards.
-Before turning it into an error (or a warning that strict mode makes an error), run the COBOL 85 test suite and the
-golden programs (`COBALTITE_GOLDEN=full`) with the water reported, and look at each program which has some: a program
-which compiles with its compiler and has water is a gap of the grammar to close first, not a case for the recovery.
-
 The cells of Micro Focus in the version table of compatibility.md which are not ✔:
 
 - Strict mode (◐ for every version, note ⁴ and compatibility-notes.md#note-4): the diagrams are specifications
   now (628 of 628), but strict mode does not go by each level: what a later version added without a new
   word is not reported at an earlier level. Make the tests of the diagrams check strict mode at each level the
   page has (and that the levels before refuse it), from the versions of the specs and the lists of changes.
-- Reserved words (◐ for 12.0 and levels 13 to 15, note ⁵): no table of their own was found; search the other
-  manuals and versions (Upgrading guides, Visual COBOL and Enterprise Developer 2.x to 12.0) for one.
-- Layouts (◐ for 2.2 Update 1, 2.2 Update 2, 2.3 and 12.0, note ⁶): the sizes of FUNCTION-POINTER,
-  EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER and SEMAPHORE-POINTER, which no manual here gives, and the
-  versions without a Language Reference.
+- Reserved words of 10.0 and 11.0: the English tables of docs.rocketsoftware.com (editions of November 2026) have
+  `CONSTANT`, `LOC`, `UTF-8`, `BOOL`, `BYTE-LENGTH`, `CODEPAGE` and `VALIDATING` (11.0 also `CONDITION-VALUE` and
+  `IGNORING`) at levels, and no `FIXED`, as 12.0 has; the Japanese ones of amc, which are taken, do not. Find out
+  which is the table that 10.0 and 11.0 shipped with (an older English edition, the release notes or the help of the
+  product), and take it (compatibility-notes.md#note-5).
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
-- Water: the `-->` recovery of the ENVIRONMENT DIVISION and of FD and SD (above) takes any clause it does not know
-  without an error; turn it into an error after the COBOL 85 test suite and the golden programs show no water.
 
 ## Execute more of COBOL
 
@@ -568,7 +563,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. Intrinsic functions are executed by the dialect: only those which its manual has, by the version or
    level for IBM, Micro Focus and ISO (`OF_IBM`, `OF_MF` and `functions_of` in `crates/cobaltite-ir/src/functions.rs`, see
-   [compatibility.md](compatibility.md)). Open: the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM; those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009).
+   [compatibility.md](compatibility.md)). Open: the functions of Micro Focus levels 13 to 15 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1), taken to be the 56 of levels 12 and 16, with those which came later refused as not known, as their books are not here (searched 2026-12-18: Net Express 6.0 here has only lhpdf790.htm, microfocus.com gives 404 for nx60, nx60sp1, nx51ws02 and nx51ws05, and the Wayback Machine was offline: try its CDX for `supportline.microfocus.com/documentation/books/nx60/lhpdf7*` and `nx51ws02`); the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM (all seven Hitachi manuals here searched again on 2026-12-18, the older editions of 拡張仕様編 among them: no other name); those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 1985 with its amendment, 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009; a refusal names the draft).
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).

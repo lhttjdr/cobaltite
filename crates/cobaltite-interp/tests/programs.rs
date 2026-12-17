@@ -1021,7 +1021,11 @@ fn functions_of_versions_of_ibm() {
 /// The functions of Micro Focus by the level of MFLEVEL, from its Language References: TRIM came
 /// with Visual COBOL 6.0 (level 21), COMBINED-DATETIME with 8.0 (22), ULENGTH with 5.0 (20); Net
 /// Express 3.0 (11) and Visual COBOL 2.1 (16) to 2.3 (18) (HRLHLHPDF795 of ED21 to ED23) have the
-/// functions of Visual COBOL 3.0, and Object COBOL 4.1 (10) those but
+/// functions of Visual COBOL 3.0, and so has Net Express 5.1 (12; the entries "... Function" of
+/// lhtocc.htm); Visual COBOL 12.0 (24, "11.0 or later" by its LANGLEVEL) has those of 8.0 (the topics
+/// "The ... Function" of "Definitions of Functions"). The books of levels 13 to 15 are not here:
+/// they run the 56 of levels 12 and 16, and refuse one which came later as not known. Object
+/// COBOL 4.1 (10) has those but
 /// YEAR-TO-YYYY, DATE-TO-YYYYMMDD and DAY-TO-YYYYDDD. Microsoft COBOL 4.5 (level 7) and 5.0 (8)
 /// have the 42 of the 1989 Addendum (README.DOC of 4.5, "Intrinsic Functions"; the topic
 /// "Intrinsic Functions" of cobol1.hlp of 5.0), and FUNCTION is new with MF(7) (CBL-CMPT.DOC of
@@ -1055,12 +1059,28 @@ fn functions_of_levels_of_micro_focus() {
     let combined = "COMPUTE N = FUNCTION COMBINED-DATETIME(1 1) * 100000 DISPLAY N.";
     refused("MF:21", combined, "FUNCTION COMBINED-DATETIME, which Micro Focus level 21 does not have");
     runs("MF:22", combined, "+00100001\n");
+    runs("MF:24", combined, "+00100001\n");
+    runs("MF:24", trim, "[ab]\n");
+    refused("MF:24", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus level 24 does not have");
     refused("MF:19", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 19 does not have");
     runs("MF:11", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:10", trim, "not supported: FUNCTION TRIM, which Micro Focus level 10 does not have, as a function of the user");
     runs("MF:10", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:10", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99).", "FUNCTION YEAR-TO-YYYY, which Micro Focus level 10 does not have");
     runs("MF:11", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    // Levels 13 to 15, whose books are not here: the 56 of levels 12 and 16 run; one which came
+    // after level 12 is not known there, which is not the same as one which no level has.
+    runs("MF:14", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    runs("MF:13", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
+    for (level, procedure) in [("MF:13", "DISPLAY FUNCTION ULENGTH('ab')."), ("MF:14", trim), ("MF:15", combined)] {
+        let errors = at(level, procedure).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("is not known: it came after level 12, and the books of levels 13 to 15 are not here")), "{level}: {errors:?}");
+        assert!(!errors.iter().any(|e| e.contains("does not have")), "{level}: {errors:?}");
+    }
+    refused("MF:15", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus level 15 does not have");
+    runs("MF:NE5.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    refused("MF:NE5.1", trim, "FUNCTION TRIM, which Micro Focus level NE5.1 does not have");
+    refused("MF:12", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 12 does not have");
     runs("MF:2.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
     runs("MF:2.2U1", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:2.3", trim, "FUNCTION TRIM, which Micro Focus level 2.3 does not have");
@@ -1081,7 +1101,8 @@ fn functions_of_levels_of_micro_focus() {
 /// The functions of the other dialects, by their manuals (see `functions_of` of cobaltite-ir):
 /// COBOL 85 with the amendment of 1989 has 42 (OF_1989), COBOL 2002 adds 34 (Annex D, item 77, of
 /// the FCD of 2001) and 2014 eleven, TRIM among them (Annex D.2 of CD 1.2 of 2009); of 2023 only the
-/// contents are here, so a name which 2014 does not have is not known. GnuCOBOL 3.2 has those of
+/// contents are here, so a name which 2014 does not have is not known; a refusal names the draft it
+/// rests on, as the published standards are not here. GnuCOBOL 3.2 has those of
 /// Appendix C of its manual (pp. 66 to 68), CONCATENATE among them. ACUCOBOL-GT has ABS, also as
 /// ABSOLUTE-VALUE, and TRIM since 10.2 (Appendix F of extend 11.0), also with the character to trim, but not PI. RM/COBOL 12 has none
 /// (Appendix A, p. 445, of its Language Reference). ILE COBOL 7.3 has TRIM (p. 515 of SC09-2539-09)
@@ -1117,6 +1138,10 @@ fn functions_of_other_dialects() {
     runs("ISO:2002", abs, "+00000003\n");
     refused("ISO:2002", trim, "not supported: FUNCTION TRIM, which ISO COBOL 2002 does not have, as a function of the user");
     runs("ISO:2014", trim, "[ab]\n");
+    // The published standards are not here: a refusal names the draft it rests on.
+    refused("ISO:1985", abs, "ISO COBOL 1985 does not have; by Annex D of the Final Committee Draft of COBOL 2002 (2001), a draft");
+    refused("ISO:2002", trim, "as a function of the user; by its Final Committee Draft (2001), a draft");
+    refused("ISO:2014", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which ISO COBOL 2014 does not have, as a function of the user; by its Committee Draft 1.2 (2009), a draft");
     runs("ISO:2023", trim, "[ab]\n");
     refused("ISO:2023", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which is not among the functions known of ISO COBOL 2023, as only the contents");
     runs("GC", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "ab\n");

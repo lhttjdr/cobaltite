@@ -27,6 +27,14 @@ impl Named for ProgramMeta {
     fn is_program(&self) -> bool {
         self.unit == crate::UnitMeta::Program
     }
+
+    fn entries(&self) -> Vec<&str> {
+        self.entries.iter().map(String::as_str).collect()
+    }
+
+    fn names(&self) -> cobaltite_rules::ProgramNames {
+        self.rules.program_names
+    }
 }
 
 /// The name of a program, as the interpreter takes it from an item: with EBCDIC it is converted
@@ -151,6 +159,34 @@ impl Ctx {
 pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool) -> i32 {
     let name = name_in(name, len);
     ctx.find_program(caller, &name, is_dynamic).map_or(-1, |id| id as i32)
+}
+
+/// [MF] Which entry point the name in an item stands for, if no program has it: the program in
+/// `program` and the number of the entry point, which is returned, or -1 for none. A name of several
+/// ends the run, as for the interpreter.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_find_entry(ctx: &mut Ctx, name: *const u8, len: u64, is_dynamic: bool, program: *mut i32) -> i32 {
+    let name = name_in(name, len);
+    match programs::find_entry(&ctx.meta.programs, &name, is_dynamic) {
+        Ok(Some((id, k))) => {
+            *program = id as i32;
+            k as i32
+        }
+        Ok(None) => -1,
+        Err(text) => ctx.fail(&text),
+    }
+}
+
+/// [MF] Before a CALL of entry point `k` of program `id`: the run ends unless the program was
+/// called and not cancelled since (HRPGRHPROG03 of Visual COBOL 11.0), as in the interpreter.
+#[no_mangle]
+pub extern "C" fn cbl_entered(ctx: &mut Ctx, id: u32, k: u32) {
+    let id = id as usize;
+    if !ctx.called[id] || ctx.renew[id] {
+        let p = &ctx.meta.programs[id];
+        let text = programs::entry_before_program(&p.entries[k as usize], &p.name);
+        ctx.fail(&text);
+    }
 }
 
 /// A CALL without ON EXCEPTION of a program which is not there.

@@ -13,6 +13,18 @@ known: METHOD-ID M1 STATIC EXTENSION | MF:19 flagged | lrpdf109 of 3.0 and 4.0, 
 known: METHOD-ID M1 STATIC | MF:19 flagged | the same
 known: METHOD-ID M1 IS STATIC | MF:19 flagged | the same
 known: METHOD-ID M1 EXTENSION | MF:19 flagged | the same
+known: METHOD-ID M1 PUBLIC | MF:19 flagged | lrpdf109 of 3.0 and 4.0, the native method header, has none of these, but the managed method header of 3.0 and 4.0 has them all (GUID-E8D2C1D1 of Visual COBOL 3.0 and 4.0, amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40), and a level does not tell managed from native code, so level 19 takes them
+known: METHOD-ID M1 PRIVATE | MF:19 flagged | the same
+known: METHOD-ID M1 PROTECTED | MF:19 flagged | the same
+known: METHOD-ID M1 INTERNAL | MF:19 flagged | the same
+known: METHOD-ID M1 INTERNAL PROTECTED | MF:19 flagged | the same
+known: METHOD-ID M1 PROTECTED INTERNAL | MF:19 flagged | the same
+known: METHOD-ID M1 PUBLIC PROTECTED INTERNAL | MF:19 flagged | the same
+known: METHOD-ID M1 FINAL | MF:19 flagged | the same
+known: METHOD-ID M1 ABSTRACT | MF:19 flagged | the same
+known: METHOD-ID M1 ATTRIBUTE ATT1 | MF:19 flagged | the same
+known: METHOD-ID M1 USING PAR1 | MF:19 flagged | the same
+known: METHOD-ID M1 USING PAR1 PAR1 | MF:19 flagged | the same
 note: the drawing has no period; the paragraph ends with one. The box of the access modifiers is drawn inside the brackets, around the braces and the ellipsis.
 ---
 METHOD-ID { method-name-1 [ AS literal-1 ] | { GET | SET } PROPERTY property-name [ AS literal-2 ] }

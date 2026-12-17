@@ -45,29 +45,29 @@ text which the grammar does not know is skipped and reported. How old each versi
 | `ILE` | others | nothing | ◐ | ◐ | ✘ | – | ◐ [COBOL/400 of 1994](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | levels 1 to 9 (`MF:1` to `MF:9`) ² | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the reserved words of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0 (COBOL 3.2), and pages of it: see [reference](../reference/README.md) |
+| Micro Focus COBOL | levels 1 to 9 (`MF:1` to `MF:9`) ² | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the Language Reference of LEVEL II COBOL (level 1; 1984 and 1985), the reserved words of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0 (COBOL 3.2), and pages of it: see [reference](../reference/README.md) |
 | `MF` | Object COBOL 4.1 (`MF:OC4.1`, `MF:10`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference and other books of Object COBOL 4.1 and 4.1.20: see [reference](../reference/README.md) |
 | | Net Express 3.0 (`MF:NE3.0`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
 | | Net Express 3.1, Server Express 2.0 and 2.2 SP1 (`MF:NE3.1`, `MF:SX2.0`, `MF:SX2.2`, `MF:11`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language References, and other books of Server Express 1.0 and 2.0: see [reference](../reference/README.md) |
 | | Net Express 4.0 (`MF:NE4.0`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
-| | Server Express 4.0 SP1 (`MF:SX4.0SP1`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the table of reserved words: see [reference](../reference/README.md) |
+| | Server Express 4.0 SP1 (`MF:SX4.0SP1`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English and in Japanese: see [reference](../reference/README.md) |
 | | Server Express 4.0 SP2 (`MF:SX4.0SP2`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference (in Japanese), pages of those of Server Express 4.0, 5.0 and 5.1: see [reference](../reference/README.md) |
-| | Net Express 5.0 and 5.1, Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1: see [reference](../reference/README.md) |
+| | Net Express 5.0 and 5.1, Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1, the Language References of Server Express 5.0 and 5.1 (in Japanese): see [reference](../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1 (`MF:13` to `MF:15`) | reserved words added at each level, manual, in part ³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ pages of the Language References of Net Express 6.0, Server Express 6.0 and Studio Enterprise Edition 6.0: see [reference](../reference/README.md) |
-| | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference of Enterprise Developer 2.1 (426 pages), the reserved words of 2.1 and 2.2 (in Japanese): see [reference](../reference/README.md) |
-| | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
-| | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`, `MF:18`) | reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
+| | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References of Enterprise Developer 2.1 (in English, 426 pages, and in Japanese) and 2.2 (in Japanese): see [reference](../reference/README.md) |
+| | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
+| | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`, `MF:18`) | reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
 | | 3.0 and 4.0 (`MF:3.0`, `MF:4.0`, `MF:19`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 5.0 (`MF:5.0`, `MF:20`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../reference/README.md) |
 | | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese: see [reference](../reference/README.md) |
-| | 11.0 (`MF:11.0`, `MF:24`; `MF`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese: see [reference](../reference/README.md) |
-| | 12.0 (`MF`) | release notes; as 11.0 | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
+| | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese: see [reference](../reference/README.md) |
+| | 12.0 (`MF:12.0`, `MF:24`; `MF`) | release notes; as 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ⁸, its 275 [diagrams](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
-| | 9.0 to 10.2 | release notes; as 8.1.3 ([notes](compatibility-notes.md#acucobol-diagrams)) | ◐ | ✘ | ✘ | – | ◐ release notes |
+| | 9.0 to 10.2 | release notes; as 8.1.3 ([notes](compatibility-notes.md#acucobol-diagrams)) | ◐ | ✘ | ✘ | – | ◐ release notes; what each version added: [dialect-versions.md](dialect-versions.md); not found: 10.1.1, 10.2.1 |
 | RM/COBOL, `RM` | 12 ⁹ | manual ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2 (`FUJITSU:10.2`) | manual ⁹ | ✔ | ✔ | ✔ | – | ✔ [language reference](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
@@ -118,14 +118,15 @@ specifications whose tests cover the syntax of each level. Details:
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
 words up to that level (HRCDRHCDIR4E). Levels 1 to 9 take the table of Appendix D
-of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, which gives the level of each word. ◐: 13 to 15 take
-that of Net Express 5.0 with the words which the guides "Upgrading to Visual COBOL" list as added at 14 and 15, as
-no table of their own was found; 12.0 has none. Details:
+of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, which gives the level of each word; 12.0 that of its
+Language Reference (2 December 2026). ◐: 13 to 15 take that of Net Express 5.0 with the words which the guides
+"Upgrading to Visual COBOL" list as added at 14 and 15, as no table of their own was found in any manual or archive
+checked. Details:
 [compatibility-notes.md](compatibility-notes.md#note-5).
 
 ⁶ `THREAD-POINTER` is as long as an address; items with `FUNCTION-POINTER`, `EVENT-POINTER`,
 `MONITOR-POINTER`, `MUTEX-POINTER` or `SEMAPHORE-POINTER` are refused, as no manual gives their size. ◐:
-versions without a Language Reference take the layouts of the nearest one. Details:
+levels 1 to 9 and 13 to 15, which have no Language Reference of their own, take the layouts of the nearest one. Details:
 [compatibility-notes.md](compatibility-notes.md#note-6).
 
 ⁷ All diagrams of the Language References of 3.0 to 11.0 are compared with the grammar (2026-12-17, see
@@ -179,16 +180,16 @@ each row tells how far that version's programs are understood. The columns are t
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
-| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 10.1, 10.2 | manual ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
-| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
-| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
-| | 23 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
-| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
+| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 10.1, 10.2 | manual ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
+| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
+| | 23 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
+| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
 
 ¹⁴ The grammar and what is executed follow the Programmer's Guide of 10.2, whose pages the documents cite
 (G). Where it is unclear or silent, the other versions were read, and [input.md](input.md) and
@@ -210,8 +211,13 @@ and JSON of 26, which have no syntax of the precompiler. SQL which the grammar d
 and reported, as for other precompilers. What came with which version:
 [compatibility-notes.md](compatibility-notes.md#note-18).
 
-¹⁶ Its keywords (appendix B) are not refused as names, as the manual contradicts itself: its own
-programs use some of them as host variables. See todo.md.
+¹⁶ Checked in all versions ([input.md](input.md#keywords-of-procobol-as-names)): the keywords of Pro\*COBOL
+(appendix B or C) are not refused as names, as the guides of 8.1.5 to 26 which forbid it have host
+variables with these names themselves; the reserved words of PL/SQL of the same release are reported
+with `--strict` where SQL names a database object without double quotes, as Pro\*COBOL refuses them
+there (SQLCHECK, 14-28 of the guide 10.2; the test `reserved_words_of_pro_cobol` of the parser). ◐: not
+in an expression, where a column and a pseudocolumn such as SYSDATE look the same; SQLCHECK=NONE, with
+which 1.8 and 8.0.5 do not refuse them, is not seen; the list of PL/SQL 9.0.1 ends after TYPE.
 
 ¹⁷ The same for each version: queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the
 SQLCA and ORACA and the [options](input.md#options-of-procobol) are executed with the answers of the
@@ -362,7 +368,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | CICS Transaction Server | 5.2; 5.3 for `DOCUMENT` and `WEB` and the values of EIBFN, with pages of 5.4 and 5.5 for media types and CVDAs | the commands |
 | CICS/MVS | 2.1.2 (1991), where the pages of CICS TS are silent: CICS-Supplied Transactions (SC33-0511-1) and Messages and Codes (SC33-0514-2) | the chaining of CSPG and its levels |
 | Language Environment | z/OS 1.13 | the symbolic feedback codes |
-| Micro Focus Unit Testing Framework | Visual COBOL 11.0, whose pages those of 5.0 to 10.0 and of Enterprise Developer 5.0 to 11.0 repeat; the tutorials CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT | the runner `cobaltite test`, `mfunit.cpy`, the unit test routines, the reports; see [mfunit.md](mfunit.md) |
+| Micro Focus Unit Testing Framework | Visual COBOL 11.0, whose pages those of 5.0 to 10.0 and of Enterprise Developer 5.0 to 11.0 repeat; the tutorials CBVCEL00_1100_NAUT and CBVCEL00_1100_01_JVUT | the runner `cobaltite test`, interpreted and compiled (`--compiled`), `mfunit.cpy`, the unit test routines, the reports; see [mfunit.md](mfunit.md) |
 | Hitachi HiRDB | 10 | SQLCA, SQLDA, SQLCSNA |
 | Micro Focus Dialog System | 2; for character mode that of Net Express 3.0 | the control blocks `DS-CNTRL.MF`, and `DS-CNTRL.ANS` for character mode. The two with the same name have other items. Which one is meant is told by the names in the program itself, such as `DS-SYSTEM-ERROR-NO` or `DS-PANEL-NAME` for character mode. Without any it is the one for graphical screens. `--dialog-system graphical` or `character`, and `dialog-system` in a `cobaltite.toml`, say it. |
 | Db2 for z/OS, Oracle Pro\*COBOL, IBM MQ, OpenTP1 | we did not note it | copybooks, and what the precompilers make of items |
@@ -747,11 +753,17 @@ have the same 56 functions (`lrpdf7.htm`, `HRLHLHPDF795`). 5.0 (level 20) adds `
 `INTEGER-OF-BOOLEAN`, which have pages but no line in the table; 7.0, of the same level, `TEST-DATE-YYYYMMDD`
 and `TEST-DAY-YYYYDDD`; 8.0 (22) `COMBINED-DATETIME`, the five `FORMATTED-` functions,
 `INTEGER-OF-FORMATTED-DATE`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `TEST-FORMATTED-DATETIME`
-and `UUID4`; 9.0 `CONTENT-OF`, which only its books have, not those of 10.0 and 11.0. A level has the
+and `UUID4`; 9.0 `CONTENT-OF`, which the books of 10.0 and 11.0 do not have, but those of 12.0 do. A level has the
 functions of all its products. Visual COBOL and Enterprise Developer 2.1 to 2.3 (levels 16 to 18) have the 56 too
-(HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and ED23 on amc.rocketsoftware.co.jp). Levels 13 to 15 (Net Express 5.1 WS2
+(HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and ED23 on amc.rocketsoftware.co.jp), and so have Net Express 5.0, 5.0 WS3
+and 5.1 WS1 and Server Express 5.1 (level 12; the entries "... Function" of their contents, `lhtocc.htm` and `lrtocc.htm`).
+Visual COBOL 12.0 is of level 24 ("11.0 or later", `LANGLEVEL` of its Directives), and its 87 functions (the topics "The
+... Function" of "Definitions of Functions") are those of 8.0, `CONTENT-OF` among them. Levels 13 to 15 (Net Express 5.1 WS2
 to 6.0 SP1, Visual COBOL R1, HRCDRHCDIR4E), whose books are not here, are taken to have the 56 of the levels before and
-after them. Object COBOL 4.1 (level
+after them: of Net Express 6.0 only the first page of the chapter is here (`lhpdf790.htm`), without the list, and on
+2026-12-18 its pages on microfocus.com were gone (404) and the Wayback Machine was offline. A function which came after
+level 12, as `TRIM`, is refused at these levels as one whose presence is not known, not as one which they do not have.
+Object COBOL 4.1 (level
 10, its default) has 53 of the 56, all but `YEAR-TO-YYYY`, `DATE-TO-YYYYMMDD` and `DAY-TO-YYYYDDD` (section 11.9
 of `lrpdf7.htm`). Levels 7 and 8 have the 42 of the 1989 Addendum, the other 11 are refused: Microsoft COBOL 4.5
 (level 7, "MF(7)") supports them fully (README.DOC of its first disk, "Intrinsic Functions"), and the help of Microsoft
@@ -775,7 +787,7 @@ The other dialects take the functions of their manuals in the same way (`functio
 
 | Dialect | Functions | Source |
 | --- | --- | --- |
-| `ISO:1985` | the 42 | the amendment, which the grammar takes as part of COBOL 85 |
+| `ISO:1985` | the 42 | the amendment, which the grammar takes as part of COBOL 85; its 42 are taken from Annex D of the Final Committee Draft of 2001, a draft, as the amendment itself is not here: its sample (`iso/iso-1989-1985-amd-1-1992-sample.pdf`) ends before the functions, and FIPS PUB 21-4 names the module but not its functions (2026-12-18) |
 | `ISO:2002` | 76: the 42 and the 34 of Annex D, item 77 | Final Committee Draft of 2001, clause 15 |
 | `ISO:2014` | 87: those and 11 more, `TRIM` among them | Committee Draft 1.2 of 2009, clause 15 and Annex D.2, item 4 (p. 855) |
 | `ISO:2023`, `ISO` | the 87 of 2014; other names are not known | only the contents of ISO/IEC 1989:2023 are here, which end before clause 15 |
@@ -785,7 +797,9 @@ The other dialects take the functions of their manuals in the same way (`functio
 | `ILE` | 60: the 42 and 18 more, `TRIM`, `TRIML`, `TRIMR` and the date and time functions among them | Table 39 and pp. 483 to 519 of the ILE COBOL Language Reference 7.3 (SC09-2539-09) |
 | `TANDEM` | the 42, `TEST-NUMVAL`, `TEST-NUMVAL-C` | tables 97 to 100 and pp. 699 to 742 of the NonStop COBOL Manual (862332-003) |
 | `FUJITSU` | 56: the 42 and 14 more, as `ADDR`, `STORED-CHAR-LENGTH` and five of .NET | 2.7, 6.6 and 12.9 of the NetCOBOL Language References V10.2 to V12.2, the same in all five |
-| `HITACHI` | those which 拡張仕様編 and 使用の手引 name, 40 of the 42 among them (not `ORD-MAX`, `ORD-MIN`); other names are not known | its standard functions are in "COBOL2002 言語 標準仕様編", chapter 11, which is only on CD-ROM (the list of manuals on itpfdoc.hitachi.co.jp). 拡張仕様編 (3021-3-605-60) names `ADDR` (15.4.3), the functions of OLE2 (18.5) and of Unicode (25.5), those whose digits 21.10.2 extends (`ANNUITY`, `INTEGER`, `MAX`, `MOD` and others), `TRIM`, `LENGTH`, `CURRENT-DATE` and `WHEN-COMPILED`; "COBOL2002 使用の手引 手引編" (3021-3-602-40) the functions which raise exceptions (21.8.1 (1), pp. 426 and 427), the four `EXCEPTION-` functions (21.7.1, p. 420) and `STANDARD-DEVIATION` and `VARIANCE` (-PortabilityCheck, p. 723). The sections which they cite of 標準仕様編 (11.18 `CURRENT-DATE`, 11.22 to 11.25 the `EXCEPTION-` functions, 11.32 `LENGTH`, 11.72 `WHEN-COMPILED`) are not in the order of ISO, so its list cannot be taken from ISO. Searched for 標準仕様編 (2026-12-17): PDFs of 3021-3-604 (editions -00 to -70), 3020-3-D44 (editions A0 to Z0 and 10 to 60) and 4010-1J-804 (-10 to -30) on itpfdoc.hitachi.co.jp, none there; the pages of the ユーザーズガイド (3020-3-D62) and 使用の手引 (3000-3-D08, 3021-3-602-30 and -40) on functions; NDL Search, which has only "COBOL2002解説", and CiNii Books, which has nothing. Searched again for the names of functions (2026-12-18): 使用の手引 手引編 3021-3-602-50; the HTML manuals on itpfdoc.hitachi.co.jp, 使用の手引 操作編 (3021-3-603-40), 操作ガイド (3021-3-601-60) and Cosminexus連携機能ガイド (3021-3-606-50), all their pages; HTML editions of 3021-3-604 (-00 to -80) and 3020-3-D44, none there; the page of Hitachi on the ISO standards (`function_iso.html`), which names only `TRIM` of 2014. They name no function besides these. Chapter 11 of 標準仕様編 has at least 71 sections (`WHEN-COMPILED` is 11.71 or 11.72 by the edition of 拡張仕様編), more than the functions known here, so it has others, but which is not known |
+| `HITACHI` | those which 拡張仕様編 and 使用の手引 name, 40 of the 42 among them (not `ORD-MAX`, `ORD-MIN`); other names are not known | its standard functions are in "COBOL2002 言語 標準仕様編", chapter 11, which is only on CD-ROM (the list of manuals on itpfdoc.hitachi.co.jp). 拡張仕様編 (3021-3-605-60) names `ADDR` (15.4.3), the functions of OLE2 (18.5) and of Unicode (25.5), those whose digits 21.10.2 extends (`ANNUITY`, `INTEGER`, `MAX`, `MOD` and others), `TRIM`, `LENGTH`, `CURRENT-DATE` and `WHEN-COMPILED`; "COBOL2002 使用の手引 手引編" (3021-3-602-40) the functions which raise exceptions (21.8.1 (1), pp. 426 and 427), the four `EXCEPTION-` functions (21.7.1, p. 420) and `STANDARD-DEVIATION` and `VARIANCE` (-PortabilityCheck, p. 723). The sections which they cite of 標準仕様編 (11.18 `CURRENT-DATE`, 11.22 to 11.25 the `EXCEPTION-` functions, 11.32 `LENGTH`, 11.72 `WHEN-COMPILED`) are not in the order of ISO, so its list cannot be taken from ISO. Searched for 標準仕様編 (2026-12-17): PDFs of 3021-3-604 (editions -00 to -70), 3020-3-D44 (editions A0 to Z0 and 10 to 60) and 4010-1J-804 (-10 to -30) on itpfdoc.hitachi.co.jp, none there; the pages of the ユーザーズガイド (3020-3-D62) and 使用の手引 (3000-3-D08, 3021-3-602-30 and -40) on functions; NDL Search, which has only "COBOL2002解説", and CiNii Books, which has nothing. Searched again for the names of functions (2026-12-18): 使用の手引 手引編 3021-3-602-50; the HTML manuals on itpfdoc.hitachi.co.jp, 使用の手引 操作編 (3021-3-603-40), 操作ガイド (3021-3-601-60) and Cosminexus連携機能ガイド (3021-3-606-50), all their pages; HTML editions of 3021-3-604 (-00 to -80) and 3020-3-D44, none there; the page of Hitachi on the ISO standards (`function_iso.html`), which names only `TRIM` of 2014. They name no function besides these. Chapter 11 of 標準仕様編 has at least 71 sections (`WHEN-COMPILED` is 11.71 or 11.72 by the edition of 拡張仕様編), more than the functions known here, so it has others, but which is not known. Searched once more (2026-12-18): the earlier editions of 拡張仕様編 here (3020-3-D45-Q0, for 01-02 to 03-05, and 3021-3-605-40 and -50) and 使用の手引 3021-3-602-30, all their text: no other name (`NCHARPOS` in 25.5.5 is a data item) |
+
+The functions of `ISO:1985`, `ISO:2002` and `ISO:2014` are thus those of drafts, as the published standards are not here (the samples of 2014 and 2023 end in their contents, at 15.3), and a refusal says so: `FUNCTION TRIM, which ISO COBOL 2002 does not have, as a function of the user; by its Final Committee Draft (2001), a draft, as the published standard is not here`.
 
 An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
 `9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
@@ -2873,7 +2887,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   The names of the programs in others are not changed, so a `CALL` whose name it changes and which is the name of such
   a program is refused; so are `CANCEL` and `SET ... TO ENTRY` with a name which it changes, of which the page tells
   nothing, and two outermost programs to which it gives the same name. It changes the names of `ENTRY`, which
-  are only in outermost programs, as well.
+  are only in outermost programs, as well. `cobaltite java` refuses it, as the page says that it is supported for
+  native COBOL only.
 - `HOSTCONTZERO` of Micro Focus (HRCDRHCDIRCT): with `RECORD CONTAINS 0` the length of the records comes from the
   catalog of Enterprise Server, so such a file is refused with it.
 - `RDW` of Micro Focus (HRCDRHCDIR95): the 4 bytes before the record area of a file have the length of the record which
@@ -3302,6 +3317,7 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | `CALL`, `CANCEL`, `LINKAGE SECTION`, `LOCAL-STORAGE SECTION` | ◐ for the programs given together. A program which is recursive (`RECURSIVE`, for Micro Focus also a `LOCAL-STORAGE SECTION`) can be called again before it came back, also through others, also with programs in it, parameterized sections and `DECLARE`, but not one which uses pointers or has parameters `BY REFERENCE` of sections, as the interpreter refuses that; others are refused if they can be |
 | Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, also when the program which calls only passes on its own parameter, copies `BY CONTENT` and `BY VALUE` for them, which have storage of their own until the call ends, parameters of parameterized sections, `BY REFERENCE` where the argument is and `BY CONTENT` a copy with storage of its own for each argument, `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: a record where a pointer says passed on to a parameter whose address is used, as Java does not know which storage it is in, and the address of a program in another one |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
+| `ENTRY` of Micro Focus | ◐ as `cobaltite run` has it ([mfunit.md](mfunit.md#entry)), also with `CALL` of a name in an item; a `CANCEL` makes a new object, whose entry points wait for the next `CALL` of the program. Refused besides: `ENTRY` in a block of statements in another statement, as in an `IF` without its end, which HRLHLHPDF902 does not allow when translating to JVM COBOL; `NEXT SENTENCE` before an `ENTRY` of the same sentence; a `CALL` of an entry point of a program which can be running then, or which has items after `USING` in its header |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
 | Classes, methods, `INVOKE`, object references | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, the NilObject, CharacterArray, ByteArray, Dictionary, IdentityDictionary, SystemDictionary, SymbolTable, Association, CobolComp5Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime has the code call, as `run` has them; a method can invoke itself; the WORKING-STORAGE of a method, which all its invocations share; the `PROCEDURE DIVISION` of a class; `WITH DATA`; class extensions, which a `CALL` registers. Refused: a group or an area in the WORKING-STORAGE of a method, a group, table or redefinition which a class inherits `WITH DATA`, the class WORKING-STORAGE or `PROCEDURE DIVISION` of a class extension, "copy" of an object whose data has groups or tables, and two methods of one paragraph whose names differ only in case. `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it. For IBM ✘: its classes are Java classes on z/OS, and Java code for them would have to fit those, see [Translating to Java](java.md) |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
@@ -3349,6 +3365,7 @@ position.
 | Intrinsic functions | ✔ not `EXCEPTION-STATUS` nor `EXCEPTION-FILE` |
 | Switches | ✔ with `compile --switches` |
 | `CALL` of a literal or of a name in an alphanumeric item, `CANCEL`, `LINKAGE SECTION`, nested programs, `GLOBAL`, `COMMON`, `INITIAL` | ✔ for the programs compiled together, and those which a description of the input tells about, `BY REFERENCE`, `BY CONTENT`, `BY VALUE`, `OMITTED` and `RETURNING`, `RECURSIVE` and `LOCAL-STORAGE`, and through a pointer to a program |
+| `ENTRY` of Micro Focus | ◐ as `run` has it, with the same refusals ([mfunit.md](mfunit.md#entry)) |
 | Sequential, line sequential, relative and indexed files: `OPEN`, `CLOSE`, `READ` (next, previous, by a key), `WRITE` with `ADVANCING`, `REWRITE`, `DELETE`, `START`, `UNLOCK` | ✔ also `LINAGE`, records whose length is in an item, declaratives, also `USE GLOBAL` ones of a program around the one of the file, `EXTERNAL` files, files in `INITIAL` programs, and a name, FILE STATUS, RELATIVE KEY or length of records in the `LINKAGE SECTION`, in the `LOCAL-STORAGE SECTION`, moved by `OCCURS DEPENDING ON` or in a record which is where a pointer says, found when they are used, as the interpreter finds them |
 | `EXTERNAL` data | ✔ |
 | Independent segments, which `ALTER` starts anew where the dialect says so | ✔ |

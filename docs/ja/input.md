@@ -177,7 +177,7 @@ sqlstate = "40001"
 ```toml
 [[sql]]
 statement = "SELECT NAME INTO ... FROM CUST WHERE ID = :WS-ID"
-with = { WS-ID = 5 }                         # a text, a number or { null = true }
+with = { WS-ID = 5 }                         # a text, a number, true, false or { null = true }
 rows = [["SMITH"]]
 ```
 
@@ -208,6 +208,10 @@ rows = [["SMITH"]]
 ### 名前としての Pro*COBOL のキーワード
 
 変数は Pro*COBOL のキーワードのどれかを名前として持てます（G 付録 B、B-1 から B-3。256 語で、10.1、10.2、11.2 で同じ）。付録 B はそのような名前を「プログラム中の変数として使えない」と述べていますが、2-5 は「有効な COBOL 識別子はどれもホスト変数の識別子として使える」と述べており、マニュアル自身のプログラムや例がこれらの名前で変数を宣言して SQL の中で使っています：サンプル・プログラム ORACON（10.1、10.2、11.2、26 の第 12 章）の `CONTEXT`（`EXEC SQL CONTEXT ALLOCATE :CONTEXT`）、サンプル・プログラム 10（11-33）の `PRECISION` と `SCALE`、`FILENAME` と `DIRECTORY`（13-6、13-19）、`DATA`（10-15）、`HOUR` と `MINUTE`（4-17）。そのため拒否しません。「データベース・オブジェクト（列など）の名前として使うとエラーになることがあります」（B-1）はデータベースの話で、ここにはデータベースはありません。
+
+すべてのバージョンで同じです（2026-12-18 に確認）：この規則は 8.1.5 から 9.2 の Programmer's Guide の付録 C（8.1.5 と 8.1.6 は「should not be used」、9.0 からは「cannot」）と 10.1 から 26 の付録 B にあり、どの一覧にも HOUR、PRECISION、SCALE、CONTEXT があります。そして 8.0.5 から 26 のガイドは例にホスト変数 HOUR、PRECISION、SCALE を持ち、8.1.6 からは `:CONTEXT` もあります。8.0.5 のガイドは Oracle8 の予約語（付録 C）だけを「database objects」について挙げ、Precompilers 1.8 Programmer's Guide（付録 B）は Oracle の予約語（「cannot be redefined」）とキーワード（「can be redefined」）を挙げます。どちらにもこの規則はありません。プログラムの名前：「Reserved Namespaces」の表 B-1（B-3）は、Oracle のライブラリの名前で始まる（O、S、L、NS など）サブプログラム名を「because of potential name conflicts」として「avoid」するよう求めています。リンク時のことで、具体的な記号は挙げておらず、これらは拒否しません。
+
+SQL の中で Pro\*COBOL が名前として受け付けないのは PL/SQL の予約語です：「generates an error when PL/SQL reserved words are used in SQL statements」。ただし二重引用符で囲めば使えます（SQLCHECK：10.2 の Programmer's Guide 14-28、8.1.5 から 26 で同じ。8.0.5 の 7-35 と Precompilers 1.8 Programmer's Guide 第 6 章では SQLCHECK=SYNTAX か SEMANTICS のとき、既定は SYNTAX）。`--sql oracle` のとき厳格モードは同じリリースの PL/SQL の一覧でそれを報告します：PL/SQL User's Guide and Reference 2.3（1.8 用）、8.0、8.1.5、8.1.6（8.1.6 と 8.1.7 用）、9.0.1、9.2（9.2 と 10.1 用）の付録 E か F、10.2 の表 D-1、PL/SQL Language Reference 11.1 と 11.2 から 26 の表 D-1（85 語で、どれも同じ）。9.0.1 の一覧は HTML でも PDF でも TYPE の後で切れており、2.3 の一覧は画像です。報告するのは名前がデータベース・オブジェクトを指す場所だけです：表、そのスキーマと別名、列の別名、DECLARE TABLE と INSERT と SET の一覧の列。式の中（SYSDATE や USER は擬似列）、ホスト変数、PL/SQL の中では報告しません。
 
 ### Pro*COBOL の疑似型
 
@@ -352,10 +356,11 @@ INSERT、UPDATE、DELETE の表は副問合せでもよく（G E-23、E-40、E-6
 - `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版（8.0.5 には RETURNING がありません）も、FOR 句とホスト表の章（G 7-12、26 の日本語版も）も、EXECUTE の `INTO DESCRIPTOR` が RETURNING を実装する ANSI 動的 SQL の表（26 の「Using Tables for Bulk Operations」）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。
 - INSERT、UPDATE、DELETE の表としての副問合せで、`FOR UPDATE` 句や `FOR READ ONLY` 句を持つもの、または MODEL 句や `WITH READ ONLY` のように中に解析されないものがあるもの。`FOR UPDATE` について SQL Language Reference 23（SELECT）は「in general not supported on views」で、オプティマイザがビューをマージする場合は成功し得るとしか言いません。ほかのものはまず区別できなければなりません。
 
-次のものも、マニュアルが何をするかを述べていますが、まだ実行しないので拒否します（todo.md を参照）：
+### Pro*COBOL の REQUEST BEGIN、REQUEST END と BOOLEAN
 
-- 23.6 の `REQUEST BEGIN` と `REQUEST END`。接続を置き換えたり、コミットされていないものをロールバックしたりします（26 のガイド 5.10）。
-- 23 の `EXEC SQL VAR` の `BOOLEAN` と、`PIC X` と `PIC 9` が BOOLEAN 列から得るもの（23 のガイド 5.4）。
+23.6 の `REQUEST BEGIN` と `REQUEST END` は、`AT` があってもなくても、ほかの文と同じく入力の記述が答えます（26 のガイド 5.10）。`REQUEST END` はコミットされていないトランザクションをロールバックし、`REQUEST BEGIN` は計画メンテナンスの通知を受けたか接続が応答しないとき、接続を新しいものに置き換えます。それが起きたかはデータベースだけが知っています。そのため `REQUEST END` の後は `ROLLBACK` が閉じうるカーソルが、`REQUEST BEGIN` の後はすべてのカーソルが閉じているかもしれず、その `FETCH` には専用の答えが要ります。表の LOB のロケーターも、それを指すとはもう言えません。LOB が開いているときは止まります。`ROLLBACK` はそれを破棄するからです（13-9）。ORACA はそれらのテキストを保存しません。
+
+23 の BOOLEAN 列は、答えでは `true` か `false` と書きます。`PIC 9` は 1 か 0 を、`PIC X` は「a true or false value」を得ます（23 のガイド 5.4。表 4-3 は `PIC 9(1)` と `PIC X(5)` を挙げる）。これは BOOLEAN から CHAR(n) への CAST と同じく、`TRUE` か `FALSE` の後に空白を補ったものです。`PIC X` が短すぎると止まります。そのとき CAST はエラーだからです（SQL Language Reference 23、Boolean Data Type）。`VAR` のほかの外部データ型には拒否します。記述子も同じで、ガイドは C の記述子の BOOLEAN しか述べていません（9.18）。`EXEC SQL VAR ... IS BOOLEAN` のホスト変数は、"TRUE"、"true"、0 以外の整数を TRUE、"FALSE"、"false"、0 を FALSE として渡し、ほかの値では止まります（4.1.2.24）。表 4-2 は BOOLEAN に長さもコードも与えていないので、`BOOLEAN(n)` と方法 4 の BOOLEAN は拒否します。答えの `with` の `true` と `false` は、データベースが受け取るとおりにテキストと照合します。SQL Language Reference 23 の表 2-6 のリテラル（`true`、`yes`、`on`、`1`、`t`、`y` とその反対）を大文字小文字を問わず、そして数値です。
 
 ### 一つのソースのプログラム
 

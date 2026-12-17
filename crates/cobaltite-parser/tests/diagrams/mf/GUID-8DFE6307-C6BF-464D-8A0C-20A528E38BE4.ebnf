@@ -4,6 +4,7 @@ versions: 4.0-11.0
 place: procedure
 template: {}.
 icons: MF | the mark of HRLHLHPDF801 before format 6
+before: accepted | format 6 of HRLHLHPDF801 is first drawn in 4.0, which is level 19 as 3.0 is; strict mode, which goes by level, has no level before it to report it
 ---
 ACCEPT identifier FROM ENVIRONMENT env-name
 [ ON EXCEPTION statement-1 ] [ NOT ON EXCEPTION statement-2 ] [ END-ACCEPT ]

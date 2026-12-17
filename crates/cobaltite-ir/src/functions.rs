@@ -135,10 +135,15 @@ const OF_MF: &[(u8, &[&str])] = &[
         ],
     ),
     // Net Express 3.0 and 3.1 (level 11), 4.0 (12) and Server Express 2.0 have these too, 56 in all, and
-    // so have Visual COBOL and Enterprise Developer 2.1 and 2.2 (16), 2.2 Update 1 (17), 2.2 Update 2
-    // and 2.3 (18) (HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and ED23 on amc.rocketsoftware.co.jp),
-    // 3.0 and 4.0 (19). The books of levels 13 to 15 (Net Express 5.1 WS2 to 6.0, Visual COBOL R1) are
-    // not here; with the same functions before and after them, they are taken to have these too.
+    // so have Net Express 5.0, 5.0 WS3 and 5.1 WS1 and Server Express 5.1 (12; the entries "... Function"
+    // of their contents, lhtocc.htm and lrtocc.htm), Visual COBOL and Enterprise Developer 2.1 and 2.2
+    // (16), 2.2 Update 1 (17), 2.2 Update 2 and 2.3 (18) (HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and
+    // ED23 on amc.rocketsoftware.co.jp), 3.0 and 4.0 (19). The books of levels 13 to 15 (Net Express
+    // 5.1 WS2 to 6.0 SP1, Visual COBOL R1) are not here: of Net Express 6.0 only the first page of the
+    // chapter (lhpdf790.htm) is, without the list, and on 2026-12-18 its pages on microfocus.com were
+    // gone (404) and the Wayback Machine was offline. With the same functions before and after them,
+    // they are taken to have these too; one which came after level 12 is refused there as not known
+    // (`mf_without_book`), not as one which they do not have.
     (11, &["DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "YEAR-TO-YYYY"]),
     // Visual COBOL and Enterprise Developer 5.0.
     (20, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
@@ -151,7 +156,10 @@ const OF_MF: &[(u8, &[&str])] = &[
             "NUMVAL-F", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "TRIM",
         ],
     ),
-    // 8.0 to 11.0. CONTENT-OF is only in the books of 9.0.
+    // 8.0 to 11.0, and Visual COBOL 12.0, of level 24 ("11.0 or later", LANGLEVEL of its Directives),
+    // whose 87 functions (the topics "The ... Function" of "Definitions of Functions") are those of
+    // the levels up to this one. CONTENT-OF is in the books of 9.0 and 12.0, not in those of 10.0 and
+    // 11.0.
     (
         22,
         &[
@@ -303,6 +311,17 @@ fn other_has(functions: &Functions, name: &str) -> Option<bool> {
     if has || functions.complete { Some(has) } else { None }
 }
 
+/// Whether a level of Micro Focus is one of 13 to 15, whose books are not here: they are taken to
+/// have the 56 of levels 12 and 16, but whether they have one which came after level 12 is not known.
+fn mf_without_book(level: Option<&str>) -> Option<u32> {
+    level.and_then(cobaltite_rules::micro_focus_level).filter(|l| (13..=15).contains(l))
+}
+
+/// Whether a function is one which came after level 12 of Micro Focus.
+fn mf_after_12(name: &str) -> bool {
+    OF_MF.iter().any(|(l, added)| *l > 12 && added.contains(&name))
+}
+
 /// Whether a level of Micro Focus has a function, the latest without one; `None` for a level
 /// which is not one of Micro Focus.
 fn mf_has(level: Option<&str>, name: &str) -> Option<bool> {
@@ -412,13 +431,33 @@ impl Lowerer<'_> {
                 (other_has(&f, &name), of)
             }),
         };
+        if dialect == "MF" && mf_after_12(&name) {
+            if let Some(level) = mf_without_book(version) {
+                return error(
+                    node,
+                    format!(
+                        "not supported: FUNCTION {name}, as whether Micro Focus level {level} has it is not known: it came after \
+                         level 12, and the books of levels 13 to 15 are not here"
+                    ),
+                );
+            }
+        }
         // Only these have functions of the user besides the intrinsic ones.
         let of_user = matches!(dialect, "IBM" | "MF" | "GC") || (dialect == "ISO" && version != Some("1985"));
+        // The functions of ISO are those of its drafts, as the published standards are not here.
+        let basis = match (dialect, version) {
+            ("ISO", Some("1985")) => {
+                "; by Annex D of the Final Committee Draft of COBOL 2002 (2001), a draft, as the amendment of 1989 is not here"
+            }
+            ("ISO", Some("2002")) => "; by its Final Committee Draft (2001), a draft, as the published standard is not here",
+            ("ISO", Some("2014")) => "; by its Committee Draft 1.2 (2009), a draft, as the published standard is not here",
+            _ => "",
+        };
         match has {
             Some((Some(false), of)) if of_user => {
-                return error(node, format!("not supported: FUNCTION {name}, which {of} does not have, as a function of the user"))
+                return error(node, format!("not supported: FUNCTION {name}, which {of} does not have, as a function of the user{basis}"))
             }
-            Some((Some(false), of)) => return error(node, format!("FUNCTION {name}, which {of} does not have")),
+            Some((Some(false), of)) => return error(node, format!("FUNCTION {name}, which {of} does not have{basis}")),
             Some((None, of)) if matches!(dialect, "IBM" | "MF") => {
                 return error(node, format!("not supported: FUNCTION {name}, as the functions of {of} are not known"))
             }

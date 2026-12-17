@@ -215,6 +215,8 @@ pub struct Entry {
     pub name: String,
     /// The next executable statement after the ENTRY statement (HRLHLHPDF902).
     pub start: BlockId,
+    /// What happens when control reaches the ENTRY statement from the statement before it.
+    pub reached: String,
 }
 
 impl Program {

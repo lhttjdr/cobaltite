@@ -493,13 +493,6 @@ impl Lowerer<'_> {
         if is_of_pro_cobol && self.oracle.is_none() {
             return error(&s, format!("not supported: {}, as it is of Pro*COBOL", text_of(&s)));
         }
-        if s.is_node_named("requestStatement") {
-            // REQUEST BEGIN may replace the connection, REQUEST END rolls back what is not
-            // committed (5.10 of the Pro*COBOL Programmer's Guide 26): not a statement for the
-            // database to answer, and not executed here.
-            let why = "which marks a boundary of a request of the application (5.10 of the Pro*COBOL Programmer's Guide 26), whose rollback and change of connection are not executed";
-            return error(&s, format!("not supported: {}, {why}", text_of(&s)));
-        }
         if let Some(u) = s.child_named("contextUse") {
             // It is a directive, which only names the runtime context (12-6, E-15).
             if let Some(spec) = u.child_named("hostParameterSpecification") {
@@ -1475,12 +1468,15 @@ impl Lowerer<'_> {
             "VARCHAR2" => ExternalType::Varchar2,
             "VARNUM" => ExternalType::Varnum,
             "VARRAW" => ExternalType::Varraw,
-            // What a BOOLEAN column gives a PIC X and a PIC 9, and takes from them (5.4 of the
-            // Programmer's Guide 23), is not executed.
-            "BOOLEAN" => return error(&datatype, "not supported: BOOLEAN of VAR (5.4 of the Pro*COBOL Programmer's Guide 23), whose conversions are not executed".to_string()),
+            // Of 23: what it takes and gives is in 4.1.2.24 and 5.4 of the Programmer's Guide 23.
+            "BOOLEAN" => ExternalType::Boolean,
             _ => return unsupported(&datatype),
         };
         let (mut length, mut precision, mut scale) = (None, None, None);
+        // Table 4-2 gives BOOLEAN no length (Pro*COBOL Programmer's Guide 23), nor does 5.4.
+        if let (ExternalType::Boolean, Some(p)) = (kind, s.child_named("varTypeParameters")) {
+            return error(&p, format!("not supported: BOOLEAN{}, as the Pro*COBOL Programmer's Guide 23 gives BOOLEAN of VAR no length (Table 4-2, 5.4)", text_of(&p).trim()));
+        }
         if let Some(p) = s.child_named("varTypeParameters") {
             let inner = text_of(&p).trim().trim_start_matches('(').trim_end_matches(')').to_string();
             match inner.split_once(',') {

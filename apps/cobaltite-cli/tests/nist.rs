@@ -830,3 +830,50 @@ fn by_the_standard() {
 fn switches(dialect: &str) -> &'static str {
     if dialect == "IBM" { "10" } else { "010" }
 }
+
+/// What the recovery of the ENVIRONMENT DIVISION and of FD and SD skips in the programs of the suite,
+/// for each dialect ([`cobaltite_semantics::water`]): a clause the grammar does not know. The
+/// semantics refuse it in every dialect, and the suite has none. Runs with `COBALTITE_GOLDEN=full` or
+/// `COBALTITE_WATER=report`; it lists the runs and leaves them in `target/tmp/nist-water/water.tsv`.
+#[test]
+fn water_of_the_recovery() {
+    if std::env::var("COBALTITE_WATER").is_err() && std::env::var("COBALTITE_GOLDEN").map_or(true, |v| v != "full") {
+        return;
+    }
+    let base = Path::new(env!("CARGO_TARGET_TMPDIR")).join("nist-water");
+    let _ = fs::remove_dir_all(&base);
+    let mut rows = Vec::new();
+    for dialect in NAMES {
+        let work = base.join(dialect);
+        fs::create_dir_all(&work).unwrap();
+        let suite = Suite::extract(&work, dialect);
+        let name = if dialect == "ISO1985" { "ISO:1985" } else { dialect };
+        let config = cobaltite_parser::ParserConfig {
+            preprocessing: true,
+            copybook_paths: vec![suite.sources.clone()],
+            dialect: Some(cobaltite_parser::Dialect::from_name(name).unwrap()),
+            executing: true,
+            ..Default::default()
+        };
+        let parser = cobaltite_parser::CobolParser::new(config).unwrap();
+        let tags = tags();
+        for program in suite.called.keys() {
+            if tags.iter().any(|t| t.is_for(program) && !t.dialects.contains(&dialect)) {
+                continue;
+            }
+            let results = parser.parse_file(&suite.sources.join(format!("{program}.CBL"))).unwrap();
+            let Some(tree) = &results.tree else { continue };
+            for s in cobaltite_semantics::water::skipped(tree) {
+                let file = s.file.as_deref().and_then(|f| Path::new(f).file_name()?.to_str()).unwrap_or(program.as_str()).to_string();
+                rows.push(format!("{dialect}\t{program}\t{file}:{}\t{}\t{}", s.line, s.rule, s.text));
+            }
+        }
+    }
+    let programs: BTreeSet<(&str, &str)> = rows.iter().map(|r| { let mut c = r.split('\t'); (c.next().unwrap(), c.next().unwrap()) }).collect();
+    for r in &rows {
+        println!("{r}");
+    }
+    println!("{} runs of water in {} programs (by dialect)", rows.len(), programs.len());
+    fs::write(base.join("water.tsv"), rows.iter().map(|r| format!("{r}\n")).collect::<String>()).unwrap();
+    assert!(rows.is_empty(), "the recovery skips text in {} programs", programs.len());
+}

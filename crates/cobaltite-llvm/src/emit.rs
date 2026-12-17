@@ -18,11 +18,13 @@ use crate::{Error, Tables};
 
 mod cics;
 mod dli;
+mod entries;
 mod inline;
 mod markup;
 mod screens;
 mod sql;
 mod undefined;
+mod unit;
 
 /// The functions of the runtime, as `cobaltite-native` has them.
 const DECLARATIONS: &str = "\
@@ -111,6 +113,13 @@ declare void @cbl_performs_end(ptr)
 declare void @cbl_save_frame(ptr, ptr, i32)
 declare void @cbl_restore_frame(ptr, ptr, i32)
 declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1)
+declare i32 @cbl_find_entry(ptr, ptr, i64, i1, ptr)
+declare void @cbl_entered(ptr, i32, i32)
+declare void @cbl_unit_test(ptr, ptr, i32, ptr, i64)
+declare i32 @cbl_unit_is(ptr, i64)
+declare void @cbl_unit_routine(ptr, ptr, i64)
+declare void @cbl_unit_fail(ptr, ptr, i64, ptr, i64, ptr, i64, i32, ptr, i64)
+declare void @cbl_unit_fail_z(ptr, ptr, i64, ptr, i64, ptr, i64)
 declare void @cbl_no_program(ptr, ptr, i64) noreturn
 declare i64 @cbl_parameters(ptr)
 declare ptr @cbl_parameter_addresses(ptr)
@@ -269,6 +278,8 @@ pub(crate) struct Gen<'a> {
     altered_in: HashMap<u8, Vec<usize>>,
     /// The ways into a segment from another one, which reset what ALTER did there first.
     entries: BTreeSet<(Option<u8>, BlockId)>,
+    /// [MF] The entry point which the next call of a program is for, see `entries.rs`.
+    entry_called: Option<usize>,
     /// For each EXTERNAL record of each program, which of those of all programs it is: the
     /// global `@x` with that number.
     externals: Vec<Vec<usize>>,
@@ -366,6 +377,7 @@ impl<'a> Gen<'a> {
             segment: None,
             altered_in: HashMap::new(),
             entries: BTreeSet::new(),
+            entry_called: None,
             externals: Vec::new(),
             outer_declaratives: vec![Vec::new(); programs.len()],
             external_count: 0,
@@ -520,6 +532,7 @@ impl<'a> Gen<'a> {
                 local: p.local.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
                 frames: p.frames.iter().map(|f| f.iter().map(|r| (r.start as u64, r.end as u64)).collect()).collect(),
                 buckets: p.buckets.clone(),
+                entries: p.entries.iter().map(|e| e.name.clone()).collect(),
                 size: p.memory.len() as u64,
                 records: p.records.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
                 cics,
@@ -703,8 +716,7 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 4] = [
-            (!p.entries.is_empty(), "ENTRY of Micro Focus, which only `cobaltite run` executes"),
+        let checks: [(bool, &str); 3] = [
             (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
             (!matches!(p.unit, Unit::Program) && p.rules.objects != Objects::MicroFocus, "object-oriented COBOL of IBM"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
@@ -831,10 +843,14 @@ impl<'a> Gen<'a> {
         // A call first tells the pointers of the records in the LINKAGE SECTION where they are, and
         // makes NULL those which it unlinks.
         let mut first = format!("b{}", p.entry);
+        // [MF] A call of an entry point goes there (entries.rs).
+        if let Some(entering) = self.entering(p, &first) {
+            first = entering;
+        }
         if p.based.iter().any(|b| b.parameter.is_some() || b.unlinked) {
             self.start("called");
             self.tell_addresses();
-            self.line(format!("br label %b{}", p.entry));
+            self.line(format!("br label %{first}"));
             first = "called".into();
         }
         // [MF] A method has the object it was invoked on in SELF, and its class object in
@@ -2872,6 +2888,13 @@ impl<'a> Gen<'a> {
                 match cobaltite_ir::programs::find_program(programs, program, &name, is_dynamic) {
                     Ok(Some(id)) => self.call_found(id, is_dynamic, true, arguments, returning, then),
                     Ok(None) => {
+                        // [MF] As the interpreter: an entry point, before what else a name which no
+                        // program has can be.
+                        match cobaltite_ir::programs::find_entry(programs, &name, is_dynamic) {
+                            Ok(Some((id, k))) => return self.call_entry(id, k, returning, &format!("b{then}")),
+                            Ok(None) => {}
+                            Err(text) => return self.fail(&text),
+                        }
                         let literal = self.bytes_global(name.as_bytes());
                         self.extension(&literal, &name.len().to_string(), false, arguments, returning, then);
                         let g = self.name_global(name.as_bytes());
@@ -2901,6 +2924,7 @@ impl<'a> Gen<'a> {
                     self.call_found(i, true, true, arguments, returning, then);
                 }
                 self.start(&none);
+                self.call_entry_named(&name.ptr, &name.len, returning, then);
                 self.extension(&name.ptr, &name.len, true, arguments, returning, then);
                 self.described(&name.ptr, &name.len, None, arguments, returning, then);
                 match otherwise {
@@ -2933,6 +2957,7 @@ impl<'a> Gen<'a> {
                 let (name, length) = (self.value(), self.value());
                 self.line(format!("{name} = load ptr, ptr {called}"));
                 self.line(format!("{length} = load i64, ptr {called_len}"));
+                self.call_entry_named(&name, &length, returning, then);
                 self.extension(&name, &length, false, arguments, returning, then);
                 self.described(&name, &length, None, arguments, returning, then);
                 match otherwise {
@@ -2995,6 +3020,7 @@ impl<'a> Gen<'a> {
     /// `call_described`; else the code after this is for the program which is not there. Before
     /// that, it can be a call of DL/I; `literal` is the name if it is not in an item.
     fn described(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+        self.unit_call(name, length, literal, arguments, then);
         if literal.is_none_or(|n| cobaltite_native::dli::is_dli_call(n).is_some()) {
             self.dli_call(name, length, arguments, then);
         }
@@ -3426,7 +3452,8 @@ impl<'a> Gen<'a> {
         }
         self.enter_program(id);
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
-        self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false, i32 -1)"));
+        let declarative = self.entry_called.take().map_or(-1, entries::entering_value);
+        self.line(format!("call void @p{id}(ptr %ctx, ptr {ptrs}, ptr {lens}, i64 {count}, i1 false, i32 {declarative})"));
         self.line("call void @cbl_caller_back(ptr %ctx)");
         if matches!(callee.unit, Unit::Method(_)) {
             self.line("call void @cbl_method_back(ptr %ctx)");
@@ -3679,13 +3706,16 @@ impl<'a> Gen<'a> {
         }
         out.push('\n');
         out.push_str(&self.functions);
+        let unit_levels = if self.levels { self.main_levels() } else { String::new() };
+        out.push_str(&self.unit_enter(unit_levels));
         let _ = writeln!(
             out,
-            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {})\n{alters}{}  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n{levels}  %rc = getelementptr i8, ptr {area}, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
+            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {})\n{alters}{}  %rc = getelementptr i8, ptr {area}, i64 {}\n  call void @cbl_unit_test(ptr %ctx, ptr @unit_enter, i32 {kind}, ptr %rc, i64 {})\n  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n{levels}  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
             meta.len(),
             self.external_count,
             self.initial_cds(0, true, "%cd"),
             rc.address,
+            rc.size,
             rc.size
         );
         out

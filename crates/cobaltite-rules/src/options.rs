@@ -3168,6 +3168,16 @@ mod tests {
         for dialect in ["OSVS", "DOSVS", "VSC21", "VSC22", "VSC23", "VSC24", "COBOL370", "MF", "ANS85", "ACU"] {
             assert!(!eight_byte_procedure_pointers(dialect, None), "{dialect}");
         }
+        // The pages of storage (HRLHLHCLANU903 to HRLHLHCLANU950) of 2.2 Update 1, 2.2 Update 2 and 2.3 are those of
+        // 2.1, with "COBOL370 directive" in HRLHLHCLANU945, and their USAGE and SYNCHRONIZED (HRLHLHPDF40L to
+        // HRLHLHPDF40Q) those of 2.2 (compared on 2026-12-18); those of 12.0 are those of 11.0, with "a mainframe
+        // dialect or P64 directive" in HRLHLHCLANU945 (reference/micro-focus/visual-cobol-12.0-en).
+        let level_of = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax).level_of_micro_focus().and_then(|l| u8::try_from(l).ok());
+        for version in ["MF:2.2U1", "MF:2.2U2", "MF:2.3"] {
+            assert!(!eight_byte_procedure_pointers("ENTCOBOL", level_of(version)), "{version}");
+        }
+        assert!(eight_byte_procedure_pointers("ENTCOBOL", level_of("MF:12.0")));
+        assert_eq!(level_of("MF:12.0"), level_of("MF:11.0"));
         assert_eq!(micro_focus_dialect_name("rocket"), "MF");
         assert_eq!(micro_focus_dialect_name("entcobol"), "ENTCOBOL");
         // The dialects of the mainframe compilers are all refused for other directives which they set
@@ -3645,6 +3655,9 @@ mod tests {
         assert_eq!(level("MF:2.2U1"), Some(17));
         assert_eq!(level("MF:9.0"), Some(22));
         assert_eq!(level("MF:11.0"), Some(24));
+        // 12.0 adds no level: its default is LANGLEVEL"24" ("24: Visual COBOL and Enterprise Developer 11.0 or
+        // later", the page of LANGLEVEL of 12.0, ~E4ZeWhLTSvyOkPcN7EanA).
+        assert_eq!(level("MF:12.0"), Some(24));
         assert!(Rules::of(Dialect::MicroFocus).with_syntax("MF:NE5.1").mf_has_communication());
         assert!(!Rules::of(Dialect::MicroFocus).with_syntax("MF:2.1").mf_has_communication());
         assert_eq!(at("MF:NE4.0", "FLAGCD"), at("MF:12", "FLAGCD"));

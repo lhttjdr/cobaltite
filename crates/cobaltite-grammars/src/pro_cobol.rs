@@ -38,6 +38,10 @@
 //! take.
 //!
 //! The pseudotypes are reported whatever the version if the precompiler is not that of Oracle.
+//!
+//! The reserved words of PL/SQL of the release of each version are reported where SQL names a
+//! database object, as Pro*COBOL refuses them there (see [`plsql_reserved`]); its keywords of appendix
+//! B (C before 10.1) are not, as its guides have host variables with these names (docs/input.md).
 
 use std::rc::Rc;
 
@@ -156,15 +160,50 @@ fn name_text(identifier: &Rc<Tree>) -> String {
     if delimited && text.len() >= 2 { text[1..text.len() - 1].to_string() } else { text.to_string() }
 }
 
-/// What the program has which came after `version`, or which is too long for it, with where it is.
+/// Where a name names a database object, and not a function or a pseudocolumn of an expression,
+/// as SYSDATE and USER are: a table, its schema and alias, a column of DECLARE TABLE, of the list
+/// of INSERT or of SET, and the alias of a column.
+const NAME_PLACES: &[&str] = &[
+    "tableName", "schemaName", "catalogName", "correlationName", "columnAlias", "columnName", "insertColumns", "assignmentTargets",
+];
+
+/// The reserved words of PL/SQL of the release of a version, and where the list is. 20, which
+/// has no PL/SQL Language Reference, has that of 19 and 21, which are the same.
+fn plsql_reserved(version: &str) -> (&'static [&'static str], &'static str) {
+    match version {
+        "1.8" => (PLSQL_7_3, "appendix E of the PL/SQL User's Guide and Reference 2.3, of Oracle 7.3"),
+        "8.0.5" => (PLSQL_8_0, "appendix F of the PL/SQL User's Guide and Reference 8.0"),
+        "8.1.5" => (PLSQL_8_1_5, "appendix E of the PL/SQL User's Guide and Reference 8.1.5"),
+        "8.1.6" | "8.1.7" => (PLSQL_8_1_6, "appendix F of the PL/SQL User's Guide and Reference 8.1.6"),
+        // Its list ends after TYPE, in the HTML and the PDF.
+        "9.0" => (PLSQL_9_0_1, "appendix F of the PL/SQL User's Guide and Reference 9.0.1"),
+        "9.2" | "10.1" => (PLSQL_9_2, "appendix F of the PL/SQL User's Guide and Reference 9.2 and 10.1"),
+        "10.2" => (PLSQL_10_2, "Table D-1 of the PL/SQL User's Guide and Reference 10.2"),
+        "11.1" => (PLSQL_11_1, "Table D-1 of the PL/SQL Language Reference 11.1"),
+        _ => (PLSQL_11_2, "Table D-1 of the PL/SQL Language Reference 11.2 to 26"),
+    }
+}
+
+/// What the program has which came after `version`, or which is too long for it or reserved in
+/// it, with where it is.
 pub fn objections(tree: &Rc<Tree>, version: &str) -> Vec<(TokenRef, String)> {
     let at = index(version);
     let (longest, of_longest) = longest_name(version);
+    let (reserved, of_reserved) = plsql_reserved(version);
+    let of_sqlcheck = if index(version) <= index("8.0.5") {
+        "with SQLCHECK=SYNTAX, its default: 7-35 of the Programmer's Guide 8.0.5, chapter 6 of the Precompilers 1.8 Programmer's Guide"
+    } else {
+        "SQLCHECK, 14-28 of the Programmer's Guide 10.2"
+    };
     let mut out = Vec::new();
-    let mut todo = vec![(tree.clone(), false, false)];
-    while let Some((node, in_sql, not_of_objects)) = todo.pop() {
+    // The node; whether it is in SQL, in a name which is not of an object, in a place of names
+    // of objects, and in a block of PL/SQL.
+    let mut todo = vec![(tree.clone(), false, false, false, false)];
+    while let Some((node, in_sql, not_of_objects, in_place, in_plsql)) = todo.pop() {
         let in_sql = in_sql || node.is_node_named("execSQLStatement");
         let not_of_objects = not_of_objects || NOT_OF_OBJECTS.iter().any(|n| node.is_node_named(n));
+        let in_place = in_place || NAME_PLACES.iter().any(|n| node.is_node_named(n));
+        let in_plsql = in_plsql || node.is_node_named("plsqlBlockStatement");
         if in_sql && !not_of_objects && node.is_node_named("identifier") {
             let name = name_text(&node);
             if let Some(token) = node.start_token().filter(|_| name.len() > longest) {
@@ -173,6 +212,16 @@ pub fn objections(tree: &Rc<Tree>, version: &str) -> Vec<(TokenRef, String)> {
                     name.len()
                 );
                 out.push((token, say));
+            }
+            let delimited = node.children().iter().any(|c| c.is_node_named("delimitedIdentifier"));
+            let word = name.to_uppercase();
+            if in_place && !in_plsql && !delimited && reserved.contains(&word.as_str()) {
+                if let Some(token) = node.start_token() {
+                    let say = format!(
+                        "{word}: a reserved word of PL/SQL ({of_reserved}), which Pro*COBOL {version} does not take as a name in SQL unless it is in double quotes ({of_sqlcheck})."
+                    );
+                    out.push((token, say));
+                }
             }
             continue;
         }
@@ -192,7 +241,7 @@ pub fn objections(tree: &Rc<Tree>, version: &str) -> Vec<(TokenRef, String)> {
             continue;
         }
         for c in node.children().into_iter().rev().filter(|c| c.is_node()) {
-            todo.push((c, in_sql, not_of_objects));
+            todo.push((c, in_sql, not_of_objects, in_place, in_plsql));
         }
     }
     out
@@ -220,3 +269,186 @@ pub fn pseudotypes(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
 fn in_plsql(node: &Rc<Tree>) -> bool {
     std::iter::successors(node.parent(), |t| t.parent()).any(|t| t.is_node_named("plsqlBlockStatement"))
 }
+
+// The reserved words of PL/SQL, which Pro*COBOL refuses as names in SQL unless they are in double
+// quotes: "Pro*COBOL generates an error when PL/SQL reserved words are used in SQL statements" (the
+// option SQLCHECK: 14-28 of the Programmer's Guide 10.2, the same in 8.1.5 to 26; 7-35 of 8.0.5 and
+// chapter 6 of the Precompilers 1.8 Programmer's Guide, "If SQLCHECK=SYNTAX|SEMANTICS", SYNTAX being
+// its default). Each list is that of the PL/SQL User's Guide and Reference, or from 10.2 on of the
+// table "PL/SQL Reserved Words" (D-1) of the PL/SQL Language Reference, of the same release. 8.0
+// prints DEFINTION and SEPERATE, 8.1.5 SEPERATE, where 7.3 and 8.1.6 have DEFINITION and SEPARATE.
+
+const PLSQL_7_3: &[&str] = &[
+    "ABORT", "ACCEPT", "ACCESS", "ADD", "ALL", "ALTER", "AND", "ANY", "ARRAY", "ARRAYLEN",
+    "AS", "ASC", "ASSERT", "ASSIGN", "AT", "AUDIT", "AUTHORIZATION", "AVG", "BASE_TABLE", "BEGIN",
+    "BETWEEN", "BINARY_INTEGER", "BODY", "BOOLEAN", "BY", "CASE", "CHAR", "CHAR_BASE", "CHECK", "CLOSE",
+    "CLUSTER", "CLUSTERS", "COLAUTH", "COLUMN", "COMMENT", "COMMIT", "COMPRESS", "CONNECT", "CONSTANT", "CRASH",
+    "CREATE", "CURRENT", "CURRVAL", "CURSOR", "DATABASE", "DATA_BASE", "DATE", "DBA", "DEBUGOFF", "DEBUGON",
+    "DECLARE", "DECIMAL", "DEFAULT", "DEFINITION", "DELAY", "DELETE", "DELTA", "DESC", "DIGITS", "DISPOSE",
+    "DISTINCT", "DO", "DROP", "ELSE", "ELSIF", "END", "ENTRY", "EXCEPTION", "EXCEPTION_INIT", "EXCLUSIVE",
+    "EXISTS", "EXIT", "FALSE", "FETCH", "FILE", "FLOAT", "FOR", "FORM", "FROM", "FUNCTION",
+    "GENERIC", "GOTO", "GRANT", "GROUP", "HAVING", "IDENTIFIED", "IF", "IMMEDIATE", "IN", "INCREMENT",
+    "INDEX", "INDEXES", "INDICATOR", "INITIAL", "INSERT", "INTEGER", "INTERFACE", "INTERSECT", "INTO", "IS",
+    "LEVEL", "LIKE", "LIMITED", "LOCK", "LONG", "LOOP", "MAX", "MAXEXTENTS", "MIN", "MINUS",
+    "MLSLABEL", "MOD", "MODE", "MODIFY", "NATURAL", "NATURALN", "NEW", "NEXTVAL", "NOAUDIT", "NOCOMPRESS",
+    "NOT", "NOWAIT", "NULL", "NUMBER", "NUMBER_BASE", "OF", "OFFLINE", "ON", "ONLINE", "OPEN",
+    "OPTION", "OR", "ORDER", "OTHERS", "OUT", "PACKAGE", "PARTITION", "PCTFREE", "PLS_INTEGER", "POSITIVE",
+    "POSITIVEN", "PRAGMA", "PRIOR", "PRIVATE", "PRIVILEGES", "PROCEDURE", "PUBLIC", "RAISE", "RANGE", "RAW",
+    "REAL", "RECORD", "REF", "RELEASE", "REMR", "RENAME", "RESOURCE", "RETURN", "REVERSE", "REVOKE",
+    "ROLLBACK", "ROW", "ROWID", "ROWLABEL", "ROWNUM", "ROWS", "ROWTYPE", "RUN", "SAVEPOINT", "SCHEMA",
+    "SELECT", "SEPARATE", "SESSION", "SET", "SHARE", "SIZE", "SMALLINT", "SPACE", "SQL", "SQLCODE",
+    "SQLERRM", "START", "STATEMENT", "STDDEV", "SUBTYPE", "SUCCESSFUL", "SUM", "SYNONYM", "SYSDATE", "TABAUTH",
+    "TABLE", "TABLES", "TASK", "TERMINATE", "THEN", "TO", "TRIGGER", "TRUE", "TYPE", "UID",
+    "UNION", "UNIQUE", "UPDATE", "USE", "USER", "VALIDATE", "VALUES", "VARCHAR", "VARCHAR2", "VARIANCE",
+    "VIEW", "VIEWS", "WHEN", "WHENEVER", "WHERE", "WHILE", "WITH", "WORK", "WRITE", "XOR",
+];
+
+const PLSQL_8_0: &[&str] = &[
+    "ABORT", "ACCEPT", "ACCESS", "ADD", "ALL", "ALTER", "AND", "ANY", "ARRAY", "ARRAYLEN",
+    "AS", "ASC", "ASSERT", "ASSIGN", "AT", "AUDIT", "AUTHORIZATION", "AVG", "BASE_TABLE", "BEGIN",
+    "BETWEEN", "BINARY_INTEGER", "BODY", "BOOLEAN", "BY", "CASE", "CHAR", "CHAR_BASE", "CHECK", "CLOSE",
+    "CLUSTER", "CLUSTERS", "COLAUTH", "COLUMN", "COMMENT", "COMMIT", "COMPRESS", "CONNECT", "CONSTANT", "CRASH",
+    "CREATE", "CURRENT", "CURRVAL", "CURSOR", "DATABASE", "DATA_BASE", "DATE", "DBA", "DEBUGOFF", "DEBUGON",
+    "DECLARE", "DECIMAL", "DEFAULT", "DEFINITION", "DELAY", "DELETE", "DESC", "DIGITS", "DISPOSE", "DISTINCT",
+    "DO", "DROP", "ELSE", "ELSIF", "END", "ENTRY", "EXCEPTION", "EXCEPTION_INIT", "EXCLUSIVE", "EXISTS",
+    "EXIT", "FALSE", "FETCH", "FILE", "FLOAT", "FOR", "FORM", "FROM", "FUNCTION", "GENERIC",
+    "GOTO", "GRANT", "GROUP", "HAVING", "IDENTIFIED", "IF", "IMMEDIATE", "IN", "INCREMENT", "INDEX",
+    "INDEXES", "INDICATOR", "INITIAL", "INSERT", "INTEGER", "INTERFACE", "INTERSECT", "INTO", "IS", "LEVEL",
+    "LIKE", "LIMITED", "LOCK", "LONG", "LOOP", "MAX", "MAXEXTENTS", "MIN", "MINUS", "MLSLABEL",
+    "MOD", "MODE", "NATURAL", "NATURALN", "NEW", "NEXTVAL", "NOAUDIT", "NOCOMPRESS", "NOT", "NOWAIT",
+    "NULL", "NUMBER", "NUMBER_BASE", "OF", "OFFLINE", "ON", "ONLINE", "OPEN", "OPTION", "OR",
+    "ORDER", "OTHERS", "OUT", "PACKAGE", "PARTITION", "PCTFREE", "PLS_INTEGER", "POSITIVE", "POSITIVEN", "PRAGMA",
+    "PRIOR", "PRIVATE", "PRIVILEGES", "PROCEDURE", "PUBLIC", "RAISE", "RANGE", "RAW", "REAL", "RECORD",
+    "REF", "RELEASE", "REMR", "RENAME", "RESOURCE", "RETURN", "REVERSE", "REVOKE", "ROLLBACK", "ROW",
+    "ROWID", "ROWLABEL", "ROWNUM", "ROWS", "ROWTYPE", "RUN", "SAVEPOINT", "SCHEMA", "SELECT", "SEPARATE",
+    "SESSION", "SET", "SHARE", "SIGNTYPE", "SMALLINT", "SPACE", "SQL", "SQLCODE", "SQLERRM", "START",
+    "STATEMENT", "STDDEV", "SUBTYPE", "SUCCESSFUL", "SUM", "SYNONYM", "SYSDATE", "TABAUTH", "TABLE", "TABLES",
+    "TASK", "TERMINATE", "THEN", "TO", "TRIGGER", "TRUE", "TYPE", "UID", "UNION", "UNIQUE",
+    "UPDATE", "USE", "USER", "VALIDATE", "VALUES", "VARCHAR", "VARCHAR2", "VARIANCE", "VIEW", "VIEWS",
+    "WHEN", "WHENEVER", "WHERE", "WHILE", "WITH", "WORK", "WRITE", "XOR",
+];
+
+const PLSQL_8_1_5: &[&str] = &[
+    "ALL", "ALTER", "AND", "ANY", "ARRAY", "AS", "ASC", "AUTHID", "AVG", "BEGIN",
+    "BETWEEN", "BINARY_INTEGER", "BODY", "BOOLEAN", "BULK", "BY", "CHAR", "CHAR_BASE", "CHECK", "CLOSE",
+    "CLUSTER", "COLLECT", "COMMENT", "COMMIT", "COMPRESS", "CONNECT", "CONSTANT", "CREATE", "CURRENT", "CURRVAL",
+    "CURSOR", "DATE", "DAY", "DECLARE", "DECIMAL", "DEFAULT", "DELETE", "DESC", "DISTINCT", "DO",
+    "DROP", "ELSE", "ELSIF", "END", "EXCEPTION", "EXCLUSIVE", "EXECUTE", "EXISTS", "EXIT", "EXTENDS",
+    "FALSE", "FETCH", "FLOAT", "FOR", "FORALL", "FROM", "FUNCTION", "GOTO", "GROUP", "HAVING",
+    "HEAP", "HOUR", "IF", "IMMEDIATE", "IN", "INDEX", "INDICATOR", "INSERT", "INTEGER", "INTERFACE",
+    "INTERSECT", "INTERVAL", "INTO", "IS", "ISOLATION", "JAVA", "LEVEL", "LIKE", "LIMITED", "LOCK",
+    "LONG", "LOOP", "MAX", "MIN", "MINUS", "MINUTE", "MLSLABEL", "MOD", "MODE", "MONTH",
+    "NATURAL", "NATURALN", "NEW", "NEXTVAL", "NOCOPY", "NOT", "NOWAIT", "NULL", "NUMBER", "NUMBER_BASE",
+    "OCIROWID", "OF", "ON", "OPAQUE", "OPEN", "OPERATOR", "OPTION", "OR", "ORDER", "ORGANIZATION",
+    "OTHERS", "OUT", "PACKAGE", "PARTITION", "PCTFREE", "PLS_INTEGER", "POSITIVE", "POSITIVEN", "PRAGMA", "PRIOR",
+    "PRIVATE", "PROCEDURE", "PUBLIC", "RAISE", "RANGE", "RAW", "REAL", "RECORD", "REF", "RELEASE",
+    "RETURN", "REVERSE", "ROLLBACK", "ROW", "ROWID", "ROWLABEL", "ROWNUM", "ROWTYPE", "SAVEPOINT", "SECOND",
+    "SELECT", "SEPARATE", "SET", "SHARE", "SMALLINT", "SPACE", "SQL", "SQLCODE", "SQLERRM", "START",
+    "STDDEV", "SUBTYPE", "SUCCESSFUL", "SUM", "SYNONYM", "SYSDATE", "TABLE", "THEN", "TIME", "TIMESTAMP",
+    "TO", "TRIGGER", "TRUE", "TYPE", "UID", "UNION", "UNIQUE", "UPDATE", "USE", "USER",
+    "VALIDATE", "VALUES", "VARCHAR", "VARCHAR2", "VARIANCE", "VIEW", "WHEN", "WHENEVER", "WHERE", "WHILE",
+    "WITH", "WORK", "WRITE", "YEAR", "ZONE",
+];
+
+const PLSQL_8_1_6: &[&str] = &[
+    "ALL", "ALTER", "AND", "ANY", "ARRAY", "AS", "ASC", "AT", "AUTHID", "AVG",
+    "BEGIN", "BETWEEN", "BINARY_INTEGER", "BODY", "BOOLEAN", "BULK", "BY", "CHAR", "CHAR_BASE", "CHECK",
+    "CLOSE", "CLUSTER", "COLLECT", "COMMENT", "COMMIT", "COMPRESS", "CONNECT", "CONSTANT", "CREATE", "CURRENT",
+    "CURRVAL", "CURSOR", "DATE", "DAY", "DECLARE", "DECIMAL", "DEFAULT", "DELETE", "DESC", "DISTINCT",
+    "DO", "DROP", "ELSE", "ELSIF", "END", "EXCEPTION", "EXCLUSIVE", "EXECUTE", "EXISTS", "EXIT",
+    "EXTENDS", "FALSE", "FETCH", "FLOAT", "FOR", "FORALL", "FROM", "FUNCTION", "GOTO", "GROUP",
+    "HAVING", "HEAP", "HOUR", "IF", "IMMEDIATE", "IN", "INDEX", "INDICATOR", "INSERT", "INTEGER",
+    "INTERFACE", "INTERSECT", "INTERVAL", "INTO", "IS", "ISOLATION", "JAVA", "LEVEL", "LIKE", "LIMITED",
+    "LOCK", "LONG", "LOOP", "MAX", "MIN", "MINUS", "MINUTE", "MLSLABEL", "MOD", "MODE",
+    "MONTH", "NATURAL", "NATURALN", "NEW", "NEXTVAL", "NOCOPY", "NOT", "NOWAIT", "NULL", "NUMBER",
+    "NUMBER_BASE", "OCIROWID", "OF", "ON", "OPAQUE", "OPEN", "OPERATOR", "OPTION", "OR", "ORDER",
+    "ORGANIZATION", "OTHERS", "OUT", "PACKAGE", "PARTITION", "PCTFREE", "PLS_INTEGER", "POSITIVE", "POSITIVEN", "PRAGMA",
+    "PRIOR", "PRIVATE", "PROCEDURE", "PUBLIC", "RAISE", "RANGE", "RAW", "REAL", "RECORD", "REF",
+    "RELEASE", "RETURN", "REVERSE", "ROLLBACK", "ROW", "ROWID", "ROWNUM", "ROWTYPE", "SAVEPOINT", "SECOND",
+    "SELECT", "SEPARATE", "SET", "SHARE", "SMALLINT", "SPACE", "SQL", "SQLCODE", "SQLERRM", "START",
+    "STDDEV", "SUBTYPE", "SUCCESSFUL", "SUM", "SYNONYM", "SYSDATE", "TABLE", "THEN", "TIME", "TIMESTAMP",
+    "TO", "TRIGGER", "TRUE", "TYPE", "UID", "UNION", "UNIQUE", "UPDATE", "USE", "USER",
+    "VALIDATE", "VALUES", "VARCHAR", "VARCHAR2", "VARIANCE", "VIEW", "WHEN", "WHENEVER", "WHERE", "WHILE",
+    "WITH", "WORK", "WRITE", "YEAR", "ZONE",
+];
+
+const PLSQL_9_0_1: &[&str] = &[
+    "ALL", "ALTER", "AND", "ANY", "ARRAY", "AS", "ASC", "AT", "AUTHID", "AVG",
+    "BEGIN", "BETWEEN", "BINARY_INTEGER", "BODY", "BOOLEAN", "BULK", "BY", "CASE", "CHAR", "CHAR_BASE",
+    "CHECK", "CLOSE", "CLUSTER", "COALESCE", "COLLECT", "COMMENT", "COMMIT", "COMPRESS", "CONNECT", "CONSTANT",
+    "CREATE", "CURRENT", "CURRVAL", "CURSOR", "DATE", "DAY", "DECLARE", "DECIMAL", "DEFAULT", "DELETE",
+    "DESC", "DISTINCT", "DO", "DROP", "ELSE", "ELSIF", "END", "EXCEPTION", "EXCLUSIVE", "EXECUTE",
+    "EXISTS", "EXIT", "EXTENDS", "EXTRACT", "FALSE", "FETCH", "FLOAT", "FOR", "FORALL", "FROM",
+    "FUNCTION", "GOTO", "GROUP", "HAVING", "HEAP", "HOUR", "IF", "IMMEDIATE", "IN", "INDEX",
+    "INDICATOR", "INSERT", "INTEGER", "INTERFACE", "INTERSECT", "INTERVAL", "INTO", "IS", "ISOLATION", "JAVA",
+    "LEVEL", "LIKE", "LIMITED", "LOCK", "LONG", "LOOP", "MAX", "MIN", "MINUS", "MINUTE",
+    "MLSLABEL", "MOD", "MODE", "MONTH", "NATURAL", "NATURALN", "NEW", "NEXTVAL", "NOCOPY", "NOT",
+    "NOWAIT", "NULL", "NULLIF", "NUMBER", "NUMBER_BASE", "OCIROWID", "OF", "ON", "OPAQUE", "OPEN",
+    "OPERATOR", "OPTION", "OR", "ORDER", "ORGANIZATION", "OTHERS", "OUT", "PACKAGE", "PARTITION", "PCTFREE",
+    "PLS_INTEGER", "POSITIVE", "POSITIVEN", "PRAGMA", "PRIOR", "PRIVATE", "PROCEDURE", "PUBLIC", "RAISE", "RANGE",
+    "RAW", "REAL", "RECORD", "REF", "RELEASE", "RETURN", "REVERSE", "ROLLBACK", "ROW", "ROWID",
+    "ROWNUM", "ROWTYPE", "SAVEPOINT", "SECOND", "SELECT", "SEPARATE", "SET", "SHARE", "SMALLINT", "SPACE",
+    "SQL", "SQLCODE", "SQLERRM", "START", "STDDEV", "SUBTYPE", "SUCCESSFUL", "SUM", "SYNONYM", "SYSDATE",
+    "TABLE", "THEN", "TIME", "TIMESTAMP", "TIMEZONE_REGION", "TIMEZONE_ABBR", "TIMEZONE_MINUTE", "TIMEZONE_HOUR", "TO", "TRIGGER",
+    "TRUE", "TYPE",
+];
+
+const PLSQL_9_2: &[&str] = &[
+    "ALL", "ALTER", "AND", "ANY", "ARRAY", "AS", "ASC", "AT", "AUTHID", "AVG",
+    "BEGIN", "BETWEEN", "BINARY_INTEGER", "BODY", "BOOLEAN", "BULK", "BY", "CASE", "CHAR", "CHAR_BASE",
+    "CHECK", "CLOSE", "CLUSTER", "COALESCE", "COLLECT", "COMMENT", "COMMIT", "COMPRESS", "CONNECT", "CONSTANT",
+    "CREATE", "CURRENT", "CURRVAL", "CURSOR", "DATE", "DAY", "DECLARE", "DECIMAL", "DEFAULT", "DELETE",
+    "DESC", "DISTINCT", "DO", "DROP", "ELSE", "ELSIF", "END", "EXCEPTION", "EXCLUSIVE", "EXECUTE",
+    "EXISTS", "EXIT", "EXTENDS", "EXTRACT", "FALSE", "FETCH", "FLOAT", "FOR", "FORALL", "FROM",
+    "FUNCTION", "GOTO", "GROUP", "HAVING", "HEAP", "HOUR", "IF", "IMMEDIATE", "IN", "INDEX",
+    "INDICATOR", "INSERT", "INTEGER", "INTERFACE", "INTERSECT", "INTERVAL", "INTO", "IS", "ISOLATION", "JAVA",
+    "LEVEL", "LIKE", "LIMITED", "LOCK", "LONG", "LOOP", "MAX", "MIN", "MINUS", "MINUTE",
+    "MLSLABEL", "MOD", "MODE", "MONTH", "NATURAL", "NATURALN", "NEW", "NEXTVAL", "NOCOPY", "NOT",
+    "NOWAIT", "NULL", "NULLIF", "NUMBER", "NUMBER_BASE", "OCIROWID", "OF", "ON", "OPAQUE", "OPEN",
+    "OPERATOR", "OPTION", "OR", "ORDER", "ORGANIZATION", "OTHERS", "OUT", "PACKAGE", "PARTITION", "PCTFREE",
+    "PLS_INTEGER", "POSITIVE", "POSITIVEN", "PRAGMA", "PRIOR", "PRIVATE", "PROCEDURE", "PUBLIC", "RAISE", "RANGE",
+    "RAW", "REAL", "RECORD", "REF", "RELEASE", "RETURN", "REVERSE", "ROLLBACK", "ROW", "ROWID",
+    "ROWNUM", "ROWTYPE", "SAVEPOINT", "SECOND", "SELECT", "SEPARATE", "SET", "SHARE", "SMALLINT", "SPACE",
+    "SQL", "SQLCODE", "SQLERRM", "START", "STDDEV", "SUBTYPE", "SUCCESSFUL", "SUM", "SYNONYM", "SYSDATE",
+    "TABLE", "THEN", "TIME", "TIMESTAMP", "TIMEZONE_REGION", "TIMEZONE_ABBR", "TIMEZONE_MINUTE", "TIMEZONE_HOUR", "TO", "TRIGGER",
+    "TRUE", "TYPE", "UID", "UNION", "UNIQUE", "UPDATE", "USE", "USER", "VALIDATE", "VALUES",
+    "VARCHAR", "VARCHAR2", "VARIANCE", "VIEW", "WHEN", "WHENEVER", "WHERE", "WHILE", "WITH", "WORK",
+    "WRITE", "YEAR", "ZONE",
+];
+
+const PLSQL_10_2: &[&str] = &[
+    "ALL", "ALTER", "AND", "ANY", "ARRAY", "ARROW", "AS", "ASC", "AT", "BEGIN",
+    "BETWEEN", "BY", "CASE", "CHECK", "CLUSTERS", "CLUSTER", "COLAUTH", "COLUMNS", "COMPRESS", "CONNECT",
+    "CRASH", "CREATE", "CURRENT", "DECIMAL", "DECLARE", "DEFAULT", "DELETE", "DESC", "DISTINCT", "DROP",
+    "ELSE", "END", "EXCEPTION", "EXCLUSIVE", "EXISTS", "FETCH", "FORM", "FOR", "FROM", "GOTO",
+    "GRANT", "GROUP", "HAVING", "IDENTIFIED", "IF", "IN", "INDEXES", "INDEX", "INSERT", "INTERSECT",
+    "INTO", "IS", "LIKE", "LOCK", "MINUS", "MODE", "NOCOMPRESS", "NOT", "NOWAIT", "NULL",
+    "OF", "ON", "OPTION", "OR", "ORDER", "OVERLAPS", "PRIOR", "PROCEDURE", "PUBLIC", "RANGE",
+    "RECORD", "RESOURCE", "REVOKE", "SELECT", "SHARE", "SIZE", "SQL", "START", "SUBTYPE", "TABAUTH",
+    "TABLE", "THEN", "TO", "TYPE", "UNION", "UNIQUE", "UPDATE", "USE", "VALUES", "VIEW",
+    "VIEWS", "WHEN", "WHERE", "WITH",
+];
+
+const PLSQL_11_1: &[&str] = &[
+    "ALL", "ALTER", "AND", "ANY", "AS", "ASC", "AT", "BEGIN", "BETWEEN", "BY",
+    "CASE", "CHECK", "CLUSTER", "CLUSTERS", "COLAUTH", "COLUMNS", "COMPRESS", "CONNECT", "CRASH", "CREATE",
+    "CURRENT", "DECLARE", "DEFAULT", "DELETE", "DESC", "DISTINCT", "DROP", "ELSE", "END", "EXCEPTION",
+    "EXCLUSIVE", "EXISTS", "FETCH", "FOR", "FROM", "GOTO", "GRANT", "GROUP", "HAVING", "IDENTIFIED",
+    "IF", "IN", "INDEX", "INDEXES", "INSERT", "INTERSECT", "INTO", "IS", "LIKE", "LOCK",
+    "MINUS", "MODE", "NOCOMPRESS", "NOT", "NOWAIT", "NULL", "OF", "ON", "OPTION", "OR",
+    "ORDER", "OVERLAPS", "PRIOR", "PROCEDURE", "PUBLIC", "RESOURCE", "REVOKE", "SELECT", "SHARE", "SIZE",
+    "SQL", "START", "TABAUTH", "TABLE", "THEN", "TO", "UNION", "UNIQUE", "UPDATE", "VALUES",
+    "VIEW", "VIEWS", "WHEN", "WHERE", "WITH",
+];
+
+const PLSQL_11_2: &[&str] = &[
+    "ALL", "ALTER", "AND", "ANY", "AS", "ASC", "AT", "BEGIN", "BETWEEN", "BY",
+    "CASE", "CHECK", "CLUSTERS", "CLUSTER", "COLAUTH", "COLUMNS", "COMPRESS", "CONNECT", "CRASH", "CREATE",
+    "CURSOR", "DECLARE", "DEFAULT", "DESC", "DISTINCT", "DROP", "ELSE", "END", "EXCEPTION", "EXCLUSIVE",
+    "FETCH", "FOR", "FROM", "FUNCTION", "GOTO", "GRANT", "GROUP", "HAVING", "IDENTIFIED", "IF",
+    "IN", "INDEX", "INDEXES", "INSERT", "INTERSECT", "INTO", "IS", "LIKE", "LOCK", "MINUS",
+    "MODE", "NOCOMPRESS", "NOT", "NOWAIT", "NULL", "OF", "ON", "OPTION", "OR", "ORDER",
+    "OVERLAPS", "PROCEDURE", "PUBLIC", "RESOURCE", "REVOKE", "SELECT", "SHARE", "SIZE", "SQL", "START",
+    "SUBTYPE", "TABAUTH", "TABLE", "THEN", "TO", "TYPE", "UNION", "UNIQUE", "UPDATE", "VALUES",
+    "VIEW", "VIEWS", "WHEN", "WHERE", "WITH",
+];

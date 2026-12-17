@@ -229,7 +229,7 @@ An entry can be for certain values in the host variables which the statement use
 ```toml
 [[sql]]
 statement = "SELECT NAME INTO ... FROM CUST WHERE ID = :WS-ID"
-with = { WS-ID = 5 }                         # a text, a number or { null = true }
+with = { WS-ID = 5 }                         # a text, a number, true, false or { null = true }
 rows = [["SMITH"]]
 ```
 
@@ -287,6 +287,29 @@ and use them in SQL: `CONTEXT` (`EXEC SQL CONTEXT ALLOCATE :CONTEXT`) in the Sam
 `FILENAME` and `DIRECTORY` (13-6, 13-19), `DATA` (10-15), and `HOUR` and `MINUTE` (4-17). They are
 therefore not refused. "An error may result if they are used as the name of a database object such
 as a column" (B-1) is the database, which is not here.
+
+All versions say the same (checked 2026-12-18): the rule is in appendix C of the Programmer's Guide
+8.1.5 to 9.2 ("should not be used" in 8.1.5 and 8.1.6, "cannot" from 9.0) and appendix B of 10.1 to 26,
+whose lists all have HOUR, PRECISION, SCALE and CONTEXT, and the guides of 8.0.5 to 26 have the host
+variables HOUR, PRECISION and SCALE in their examples, from 8.1.6 on `:CONTEXT` too. The guide of 8.0.5
+lists only the reserved words of Oracle8 (appendix C), for "database objects", and the Precompilers 1.8
+Programmer's Guide (appendix B) the reserved words of Oracle, which "cannot be redefined", and its
+keywords, which "can be redefined"; neither has the rule. The names of programs: Table B-1 (B-3) of
+"Reserved Namespaces" asks to "avoid" names of subprograms which begin as those of the libraries of
+Oracle (O, S, L, NS...), "because of potential name conflicts" when they are linked; it names no
+symbols, and these are not refused.
+
+In SQL it is the reserved words of PL/SQL which Pro\*COBOL refuses as names: it "generates an error when
+PL/SQL reserved words are used in SQL statements", unless they are in double quotes (SQLCHECK: 14-28 of
+the Programmer's Guide 10.2, the same in 8.1.5 to 26; 7-35 of 8.0.5 and chapter 6 of the Precompilers
+1.8 Programmer's Guide with SQLCHECK=SYNTAX or SEMANTICS, SYNTAX being its default). Strict mode with
+`--sql oracle` reports them with the list of the PL/SQL of the same release: appendix E or F of the
+PL/SQL User's Guide and Reference 2.3 (for 1.8), 8.0, 8.1.5, 8.1.6 (8.1.6 and 8.1.7), 9.0.1 and 9.2
+(9.2 and 10.1), and Table D-1 of 10.2, and of the PL/SQL Language Reference 11.1 and 11.2 to 26 (85
+words, the same in all of them). The list of 9.0.1 ends after TYPE, in its HTML and PDF; that of 2.3 is
+an image. They are reported where a name names a database object: a table, its schema and alias, the
+alias of a column, and the columns of DECLARE TABLE and of the lists of INSERT and SET; not in an
+expression, where SYSDATE or USER are pseudocolumns, nor a host variable, nor in PL/SQL.
 
 ### EXEC SQL VAR and ARRAYLEN of Pro*COBOL
 
@@ -657,12 +680,26 @@ Pro\*COBOL 10.2 Programmer's Guide.
   Language Reference 23 (SELECT) says only that it is "in general not supported on views", and that it
   can succeed where the optimizer merges the view; the others would have to be told apart first.
 
-Refused as well, though the manuals say what they do, as it is not executed yet (see todo.md):
+### REQUEST BEGIN, REQUEST END and BOOLEAN of Pro*COBOL
 
-- `REQUEST BEGIN` and `REQUEST END` of 23.6, which may replace the connection and roll back what
-  is not committed (5.10 of the guide 26).
-- `BOOLEAN` of `EXEC SQL VAR` of 23, with what a `PIC X` and a `PIC 9` get from a BOOLEAN column
-  (5.4 of the guide 23).
+`REQUEST BEGIN` and `REQUEST END` of 23.6, with `AT` or without it, are answered by the description of
+the input as other statements are (5.10 of the guide 26). `REQUEST END` rolls back a transaction which
+is not committed, and `REQUEST BEGIN` replaces the connection by a new one if a planned maintenance was
+notified or the connection does not answer. Whether that happens only the database knows: so after
+`REQUEST END` the cursors which `ROLLBACK` may close may be closed, after `REQUEST BEGIN` all of them, and
+a `FETCH` of them needs its own answer; a locator of a LOB of a table is no more known to be for it.
+With a LOB open they stop, as `ROLLBACK` discards it (13-9). The ORACA does not get their text.
+
+A BOOLEAN column of 23 is `true` or `false` in an answer. A `PIC 9` gets 1 or 0, a `PIC X` "a true or
+false value" (5.4 of the guide 23; Table 4-3 has `PIC 9(1)` and `PIC X(5)`), which is `TRUE` or `FALSE`
+with spaces after it, as a CAST of BOOLEAN to CHAR(n) gives it; a `PIC X` too short for it stops, as the
+CAST is an error then (SQL Language Reference 23, Boolean Data Type). Other external datatypes of `VAR`
+are refused for it, and so are descriptors, for which the guide tells BOOLEAN of C only (9.18). A host
+variable of `EXEC SQL VAR ... IS BOOLEAN` gives TRUE for "TRUE", "true" and an integer other than 0, and
+FALSE for "FALSE", "false" and 0; other values stop (4.1.2.24). Table 4-2 gives BOOLEAN no length and no
+code, so `BOOLEAN(n)` and BOOLEAN in Method 4 are refused. In `with` of an answer `true` and `false` match
+a text as the database takes it: the literals of Table 2-6 of the SQL Language Reference 23 (`true`,
+`yes`, `on`, `1`, `t`, `y` and the others) in any case, and numbers.
 
 ### Programs of one source
 

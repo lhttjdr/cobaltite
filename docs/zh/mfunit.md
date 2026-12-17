@@ -26,8 +26,10 @@ cobaltite test [-<运行器选项>]... <测试套件> [<其他源文件>]...
 
 ## ENTRY
 
-Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` 和 `cobaltite test` 执行；`compile`
-和 `java` 拒绝它。
+Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` 和 `cobaltite test` 执行，`compile`
+生成的程序和 Java 中也执行。程序 `apps/cobaltite-cli/tests/compile/entries*-mf.cbl` 在三者中做同样的事，失败时给出同样的消息
+（`apps/cobaltite-cli/tests/compile.rs` 中的测试 `compiled_programs_do_what_run_does` 和
+`crates/cobaltite-java/tests/files_and_calls.rs` 中的 `micro_focus_entry_points`）。
 
 - 对该名字的 `CALL` 从 `ENTRY` 之后的下一条可执行语句继续。名字是字面量，或者字面量与级别 78 常量的连接，
   如 `MFU-TC-PREFIX & "Name"`。
@@ -36,6 +38,18 @@ Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` �
   页面说名字截为 127 字节，但没有说对完整名字的 `CALL` 会找到什么（HRPGRHPROG03）。MAPNAME 像改变最外层程序的名字那样改变这些名字（HRCDRHCDIR8X）。
 - 拒绝：带调用约定、`USING` 或 `RETURNING` 的 `ENTRY`；以及控制从前一条语句来到 `ENTRY`。
   HRLHLHPDF902 和 HRPGRHPROG03 没有说明这时会怎样，[查找过的资料](#查找过的资料)中列出的页面也没有。
+- 初始程序每次被调用时都从初始状态开始（HRLHLHCPRO01U042），如同 `CANCEL` 之后，所以它返回之后不能调用它的入口点。
+- 只在 Java 中拒绝：在另一条语句的语句块中的 `ENTRY`（如没有结束符的 `IF` 中），HRLHLHPDF902 规定翻译为 JVM COBOL
+  时不允许；同一句子中 `ENTRY` 之前的 `NEXT SENTENCE`；以及对这时可能正在运行的程序、或程序头的 `USING` 之后有数据项的程序的入口点的
+  `CALL`，因为 Java 中每个程序只有一个对象，其参数是该对象的字段。
+
+`cobaltite test` 用解释器运行测试套件。加上 `--compiled` 时，它像 `cobaltite compile` 那样编译套件（给出 `--clang` 和
+`--native-lib` 时使用它们），并按 `-process:separate` 的规定让每个测试用例在自己的进程中运行："one for the test runner and one for
+each test case within the run"，因此 "the parent test runner process can log errors and continue with the test run in the event
+of a test case failure"（GUID-E3D17BF8，Visual COBOL 9.0 英文版）。在该进程中，运行时先调用程序，再调用设置、测试用例和清理入口点，
+提供单元测试例程，并把每次调用的结果告诉运行器；规则和消息与解释器相同，文本报告中 `interpreted` 的位置写作 `compiled`
+（`apps/cobaltite-cli/tests/unit_test.rs` 中的测试 `compiled_test_suites_do_what_interpreted_ones_do`）。在 Java 中运行套件在
+[todo.md](../todo.md) 中。
 
 ## 单元测试例程
 
@@ -59,7 +73,7 @@ Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` �
 | `-verbose[:true\|false]` | Cobaltite 显示每个测试用例的结果。屏幕输出是 Cobaltite 自己的，不是 `mfurun` 的 |
 | `-ignore-return-code[:true\|false]` | 返回码不会使测试用例失败 |
 | `-report:printfile`、`noprintfile`、`junit`、`nojunit` | 文本报告（默认）和 JUnit 报告 |
-| `-reportfile:file`、`-outdir:folder` | 文本报告的名字，默认为 `<套件>-report.txt`；报告所在的文件夹，默认为当前文件夹 |
+| `-reportfile:file`、`-outdir:folder` | 文本报告的名字，默认为 `<套件>-report.txt`；报告所在的文件夹，默认为当前文件夹。没有 `-outdir` 时，其他文件夹中的套件会被拒绝（42），除非没有报告：`-outdir` 的说明把报告放在运行测试的目录（GUID-E3D17BF8），而 GUID-F0EE10E3 把它放在套件所在的目录（Visual COBOL 9.0 的英文页面也是如此） |
 | `-junit-packname:name` | JUnit 报告的包名，JUnit 报告需要它 |
 | `-process:separate`、`-isolate:true` | 默认值；`single` 和 `false` 被拒绝，因为没有页面说明这时测试用例共享什么 |
 
@@ -86,7 +100,7 @@ Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` �
   有这样的入口点的套件会被拒绝。超时和测试夹具文件也还没有做。
 - 项 `MFU-MD-…` 和 `MFU-DD-…`（没有页面给出它们的完整描述）以及 `MFU-FAIL-RETURN-CODE`（没有页面给出它的值）：
   `mfunit.cpy` 中没有它们，所以使用它们的程序无法编译。
-- 在编译后的程序和 Java 中运行测试，以及统计覆盖率。
+- 在 Java 中运行测试，以及统计覆盖率。
 - 不检查 GUID-EA6054B9 的限制（测试用例中不能有本机面向对象 COBOL 和用户界面的语法）。
 
 ## 查找过的资料
@@ -94,7 +108,12 @@ Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` �
 - 失败的测试用例的文本报告、`<failure>` 元素和 `MFU-FAIL-RETURN-CODE` 的值：Visual COBOL 5.0 至 11.0 和
   Enterprise Developer 5.0 至 11.0 的 MFUnit 页面（日文版；GUID-56868D50、GUID-D6AC86CD、GUID-10D3F8CE
   及其下的页面），以及 CBVCEL00_1100_NAUT 和 CBVCEL00_1100_01_JVUT。示例中用到 `MFU-FAIL-RETURN-CODE`，
-  但都没有给出它的值。同样这些手册的英文页面无法访问：microfocus.com 返回 403，Wayback Machine 当时处于离线状态（2026-12-18）。
+  但都没有给出它的值。microfocus.com 对英文页面返回 403；Visual COBOL 9.0 for Eclipse（UNIX）的 76 个 MFUnit 页面中，
+  Wayback Machine 保存了 59 个，都是 2025 年的快照
+  （`http://web.archive.org/web/<capture>id_/https://www.microfocus.com/documentation/visual-cobol/vc90/EclUNIX/<page>`，
+  每个都在 `reference/micro-focus/visual-cobol-9.0-en-unix/sources.tsv` 中），其中也没有这些：它们说的与日文页面相同，
+  GUID-338FFB06 说运行到结束、没有调用表示失败的例程或返回码为零的测试用例算作通过，GUID-5C286FF5 和 GUID-82574520
+  使用 `goback returning MFU-FAIL-RETURN-CODE` 但没有给出它的值（2026-12-18）。其余 17 个没有被保存。
 - 控制落入 `ENTRY`：这里有的每个版本中的 `ENTRY` 语句页面都没有提到，它们都只说明对该名字的 `CALL`。这些页面是：
   Object COBOL 4.1（以及 UNIX 版 4.1.20 和 Developer Suite 4.1.40）、Net Express 3.0、3.1 和 4.0、Server Express 1.0 至
   2.2 SP1 的 `lrpdf9`，Server Express 2.2 和 4.0 SP2 日文版的 `lrpdf9`；Net Express 5.0 和 Server Express 5.0 的

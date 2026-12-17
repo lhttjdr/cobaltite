@@ -217,6 +217,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             Cell::Null => None,
             Cell::Value(v) => Some(v),
             Cell::Datetime(_) => unreachable!("answers with dates are refused without OpenESQL"),
+            Cell::Boolean(_) => return wrong(format!("in the description of the input, {} is a locator, which true or false is not for", h.name)),
         };
         if kind == HandleKind::Rowid {
             let rowid = match value {
@@ -273,6 +274,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return self.lob_error(s, "a LOB was written through the LOB Buffering Subsystem and not flushed", "13-7");
         }
         Ok(())
+    }
+
+    /// Whether a LOB is open (13-9).
+    pub(super) fn lob_is_open(&self) -> bool {
+        self.session.lobs.iter().any(|l| l.open.is_some())
     }
 
     /// After a transaction ended: the locators of LOBs of tables are no more for them (13-3),
