@@ -142,7 +142,8 @@ const OF_MF: &[(u8, &[&str])] = &[
     // 5.1 WS2 to 6.0 SP1, Visual COBOL R1) are not here: of Net Express 6.0 only the first page of the
     // chapter (lhpdf790.htm) is, without the list, and on 2026-12-18 its pages on microfocus.com were
     // gone (404) and the Wayback Machine was offline. With the same functions before and after them,
-    // they are taken to have these too.
+    // they are taken to have these too; one which came after level 12 is refused there as not known
+    // (`mf_without_book`), not as one which they do not have.
     (11, &["DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "YEAR-TO-YYYY"]),
     // Visual COBOL and Enterprise Developer 5.0.
     (20, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
@@ -310,6 +311,17 @@ fn other_has(functions: &Functions, name: &str) -> Option<bool> {
     if has || functions.complete { Some(has) } else { None }
 }
 
+/// Whether a level of Micro Focus is one of 13 to 15, whose books are not here: they are taken to
+/// have the 56 of levels 12 and 16, but whether they have one which came after level 12 is not known.
+fn mf_without_book(level: Option<&str>) -> Option<u32> {
+    level.and_then(cobaltite_rules::micro_focus_level).filter(|l| (13..=15).contains(l))
+}
+
+/// Whether a function is one which came after level 12 of Micro Focus.
+fn mf_after_12(name: &str) -> bool {
+    OF_MF.iter().any(|(l, added)| *l > 12 && added.contains(&name))
+}
+
 /// Whether a level of Micro Focus has a function, the latest without one; `None` for a level
 /// which is not one of Micro Focus.
 fn mf_has(level: Option<&str>, name: &str) -> Option<bool> {
@@ -419,6 +431,17 @@ impl Lowerer<'_> {
                 (other_has(&f, &name), of)
             }),
         };
+        if dialect == "MF" && mf_after_12(&name) {
+            if let Some(level) = mf_without_book(version) {
+                return error(
+                    node,
+                    format!(
+                        "not supported: FUNCTION {name}, as whether Micro Focus level {level} has it is not known: it came after \
+                         level 12, and the books of levels 13 to 15 are not here"
+                    ),
+                );
+            }
+        }
         // Only these have functions of the user besides the intrinsic ones.
         let of_user = matches!(dialect, "IBM" | "MF" | "GC") || (dialect == "ISO" && version != Some("1985"));
         match has {

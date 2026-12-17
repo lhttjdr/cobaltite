@@ -1023,7 +1023,9 @@ fn functions_of_versions_of_ibm() {
 /// Express 3.0 (11) and Visual COBOL 2.1 (16) to 2.3 (18) (HRLHLHPDF795 of ED21 to ED23) have the
 /// functions of Visual COBOL 3.0, and so has Net Express 5.1 (12; the entries "... Function" of
 /// lhtocc.htm); Visual COBOL 12.0 (24, "11.0 or later" by its LANGLEVEL) has those of 8.0 (the topics
-/// "The ... Function" of "Definitions of Functions"). Object COBOL 4.1 (10) has those but
+/// "The ... Function" of "Definitions of Functions"). The books of levels 13 to 15 are not here:
+/// they run the 56 of levels 12 and 16, and refuse one which came later as not known. Object
+/// COBOL 4.1 (10) has those but
 /// YEAR-TO-YYYY, DATE-TO-YYYYMMDD and DAY-TO-YYYYDDD. Microsoft COBOL 4.5 (level 7) and 5.0 (8)
 /// have the 42 of the 1989 Addendum (README.DOC of 4.5, "Intrinsic Functions"; the topic
 /// "Intrinsic Functions" of cobol1.hlp of 5.0), and FUNCTION is new with MF(7) (CBL-CMPT.DOC of
@@ -1066,6 +1068,16 @@ fn functions_of_levels_of_micro_focus() {
     runs("MF:10", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:10", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99).", "FUNCTION YEAR-TO-YYYY, which Micro Focus level 10 does not have");
     runs("MF:11", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    // Levels 13 to 15, whose books are not here: the 56 of levels 12 and 16 run; one which came
+    // after level 12 is not known there, which is not the same as one which no level has.
+    runs("MF:14", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+    runs("MF:13", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
+    for (level, procedure) in [("MF:13", "DISPLAY FUNCTION ULENGTH('ab')."), ("MF:14", trim), ("MF:15", combined)] {
+        let errors = at(level, procedure).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("is not known: it came after level 12, and the books of levels 13 to 15 are not here")), "{level}: {errors:?}");
+        assert!(!errors.iter().any(|e| e.contains("does not have")), "{level}: {errors:?}");
+    }
+    refused("MF:15", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus level 15 does not have");
     runs("MF:NE5.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
     refused("MF:NE5.1", trim, "FUNCTION TRIM, which Micro Focus level NE5.1 does not have");
     refused("MF:12", "DISPLAY FUNCTION ULENGTH('ab').", "FUNCTION ULENGTH, which Micro Focus level 12 does not have");

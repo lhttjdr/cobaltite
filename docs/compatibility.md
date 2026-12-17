@@ -724,7 +724,9 @@ Visual COBOL 12.0 is of level 24 ("11.0 or later", `LANGLEVEL` of its Directives
 ... Function" of "Definitions of Functions") are those of 8.0, `CONTENT-OF` among them. Levels 13 to 15 (Net Express 5.1 WS2
 to 6.0 SP1, Visual COBOL R1, HRCDRHCDIR4E), whose books are not here, are taken to have the 56 of the levels before and
 after them: of Net Express 6.0 only the first page of the chapter is here (`lhpdf790.htm`), without the list, and on
-2026-12-18 its pages on microfocus.com were gone (404) and the Wayback Machine was offline. Object COBOL 4.1 (level
+2026-12-18 its pages on microfocus.com were gone (404) and the Wayback Machine was offline. A function which came after
+level 12, as `TRIM`, is refused at these levels as one whose presence is not known, not as one which they do not have.
+Object COBOL 4.1 (level
 10, its default) has 53 of the 56, all but `YEAR-TO-YYYY`, `DATE-TO-YYYYMMDD` and `DAY-TO-YYYYDDD` (section 11.9
 of `lrpdf7.htm`). Levels 7 and 8 have the 42 of the 1989 Addendum, the other 11 are refused: Microsoft COBOL 4.5
 (level 7, "MF(7)") supports them fully (README.DOC of its first disk, "Intrinsic Functions"), and the help of Microsoft
