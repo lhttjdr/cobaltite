@@ -45,7 +45,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | `ILE` | others | nothing | ◐ | ◐ | ✘ | – | ◐ [COBOL/400 of 1994](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | levels 1 to 9 (`MF:1` to `MF:9`) ² | manual, in part ³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ✘ none before Object COBOL 4.1 |
+| Micro Focus COBOL | levels 1 to 9 (`MF:1` to `MF:9`) ² | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the reserved words of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0 (COBOL 3.2), and pages of it: see [reference](../reference/README.md) |
 | `MF` | Object COBOL 4.1 (`MF:OC4.1`, `MF:10`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference and other books of Object COBOL 4.1 and 4.1.20: see [reference](../reference/README.md) |
 | | Net Express 3.0 (`MF:NE3.0`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
 | | Net Express 3.1, Server Express 2.0 and 2.2 SP1 (`MF:NE3.1`, `MF:SX2.0`, `MF:SX2.2`, `MF:11`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language References, and other books of Server Express 1.0 and 2.0: see [reference](../reference/README.md) |
@@ -53,7 +53,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | Server Express 4.0 SP1 (`MF:SX4.0SP1`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the table of reserved words: see [reference](../reference/README.md) |
 | | Server Express 4.0 SP2 (`MF:SX4.0SP2`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference (in Japanese), pages of those of Server Express 4.0, 5.0 and 5.1: see [reference](../reference/README.md) |
 | | Net Express 5.0 and 5.1, Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1: see [reference](../reference/README.md) |
-| | Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1 (`MF:13` to `MF:15`) | reserved words of later versions, manual, in part ³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ pages of the Language References of Net Express 6.0, Server Express 6.0 and Studio Enterprise Edition 6.0: see [reference](../reference/README.md) |
+| | Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1 (`MF:13` to `MF:15`) | reserved words added at each level, manual, in part ³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ pages of the Language References of Net Express 6.0, Server Express 6.0 and Studio Enterprise Edition 6.0: see [reference](../reference/README.md) |
 | | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference of Enterprise Developer 2.1 (426 pages), the reserved words of 2.1 and 2.2 (in Japanese): see [reference](../reference/README.md) |
 | | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
 | | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`, `MF:18`) | reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
@@ -115,8 +115,10 @@ specifications whose tests cover the syntax of each level. Details:
 [compatibility-notes.md](compatibility-notes.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
-words up to that level (HRCDRHCDIR4E). ◐: levels 1 to 9 take the marks of the table of Object COBOL 4.1, and
-15 those of Enterprise Developer 2.1, as no table of their own was found; 12.0 has none. Details:
+words up to that level (HRCDRHCDIR4E). Levels 1 to 9 take the table of Appendix D
+of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, which gives the level of each word. ◐: 13 to 15 take
+that of Net Express 5.0 with the words which the guides "Upgrading to Visual COBOL" list as added at 14 and 15, as
+no table of their own was found; 12.0 has none. Details:
 [compatibility-notes.md](compatibility-notes.md#note-5).
 
 ⁶ `THREAD-POINTER` is as long as an address; items with `FUNCTION-POINTER`, `EVENT-POINTER`,

@@ -106,8 +106,8 @@ Open:
      list yet. The preprocessor does not define the constants `__unix`, `__windows`,
      `__dotnet`, `__jvm` and `__native` of 9.0 (p. 37) for `$IF`.
    - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
-     the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 15 (Net Express 6.0
-     SP1, 5.1 WrapPack 5, Visual COBOL R1; 13 and 14 take that of REUZE Developer 6.0d), and of
+     the tables of the products of levels 13 to 15 (Net Express 6.0 to 6.0 SP1, 5.1 WrapPack 5, Visual
+     COBOL R1; they take that of Net Express 5.0 with the words added at 14 and 15), and of
      Server Express 4.0 without a service pack and 5.1 (level 12; 4.0 SP1, SP2 and 5.0 have theirs), of which
      neither amc nor the Wayback Machine has a table. The sites searched are in note ⁵ of compatibility.md.
 8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
