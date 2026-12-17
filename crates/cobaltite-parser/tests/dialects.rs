@@ -3209,7 +3209,8 @@ fn flagged_in_procedure(flag: Option<&str>, lines: &str) -> Vec<String> {
 /// not have (HRCDRHCDIR39 of Visual COBOL 11.0): EJECT and SKIP1 to SKIP3 OSVS VSC2 MF
 /// (HRLHLHCOMP0P, HRLHLHCOMP0Q), TITLE VSC2 MF (HRLHLHCOMP0R), $DISPLAY, $IF, $ELSE and $END MF
 /// (HRLHLHCOMP0K to HRLHLHCOMP0N), $REGION MF (GUID-9D3EA245), >>DEFINE, >>IF and >>EVALUATE
-/// ISO2002 ENT MF (GUID-1A4F8633, GUID-FA468BC8, GUID-6AF0F900), REPLACE ANS85 (HRLHLHCOMP03).
+/// ISO2002 ENT MF (GUID-1A4F8633, GUID-FA468BC8, GUID-6AF0F900; >>EVALUATE FALSE MF), REPLACE ANS85
+/// (HRLHLHCOMP03).
 #[test]
 fn flag_reaches_the_compiler_directing_statements() {
     let cases: &[(&str, &[&str], &[&str])] = &[
@@ -3222,6 +3223,8 @@ fn flag_reaches_the_compiler_directing_statements() {
         (">>DEFINE CV1 AS 1", &["ANS74", "ANS85", "COBOL370", "OS390", "OSVS", "VSC2"], &["ISO2002", "ENTCOBOL", "MF"]),
         (">>IF CV1 IS DEFINED\nDISPLAY \"T1\"\n>>ELSE\nDISPLAY \"T2\"\n>>END-IF", &["ANS85", "OS390", "VSC2"], &["ISO2002", "ENTCOBOL", "MF"]),
         (">>EVALUATE TRUE\n>>WHEN CV1 IS DEFINED\nDISPLAY \"T1\"\n>>END-EVALUATE", &["ANS85", "COBOL370"], &["ISO2002", "ENTCOBOL", "MF"]),
+        // Format 3 has the icon MF alone (GUID-6AF0F900).
+        (">>EVALUATE FALSE\n>>WHEN CV1 IS DEFINED\nDISPLAY \"T1\"\n>>END-EVALUATE", &["ANS85", "ISO2002", "ENTCOBOL"], &["MF"]),
         ("REPLACE ==T1== BY ==T2==.", &["ANS74", "OSVS", "DOSVS"], &["ANS85", "VSC2", "ISO2002", "MF"]),
     ];
     for (lines, flagged, not) in cases {
