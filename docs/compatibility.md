@@ -2064,12 +2064,22 @@ These are refused:
   (clflnm0o, clflnm0p, clflnm0q); `asInternalFilename`, "Return the internal filename" (clflnm03);
   `getAddress`, which gives back an address in an OBJECT (clflnm0k); `sizeOfFile` of a directory or
   of more than 999999999 bytes; and a Filename in a collection. Server Express 2.0 has the same
-  pages but those of `withLengthValue` and `withName`; the class library is not in the books of
-  Visual COBOL and Enterprise Developer here, and no book here uses Filename.
+  pages but those of `withLengthValue` and `withName`, and Server Express 2.2 (books/clflnm*), 5.0
+  and 5.1, whose pages are on the site of amc (www.amc.rocketsoftware.co.jp/manuals/SE22, SE50,
+  SE51), have the same pages word for word: the summary of the class of 2.2 and 5.0 (clflnm00)
+  names what `basename`, `extension`, `path`, `filenameWithOutDir` and `fullfilename` give back
+  "lnkPath", but not its class. Personal COBOL for Windows 1.1 has no source of Filename; its Base
+  gives false for `containsDBCSCharacters` (base.cbl), which does not tell what that of Filename,
+  which has a page of its own, gives. The class library is not in the books of Visual COBOL and
+  Enterprise Developer here, and no book here uses Filename.
 - DBCSCharacterArray: "It is illegal to create instances of DBCSCharacterArray in a single-byte
   environment" (cldbar00), and what makes a run a double-byte environment neither the class library
   reference (`isDBCSEnvironment`, clbase14) nor the chapters of DBCS of the Language Reference tell
-  (lhdbcs01, lhedbc01, of the directives of the compiler).
+  (lhdbcs01, lhedbc01, of the directives of the compiler), and the pages are the same in Server
+  Express 2.2, 5.0 and 5.1. The source of Base in Personal COBOL for Windows 1.1 takes it as bit 0 of
+  the DBCS support which CBL_GET_OS_INFO gives (base.cbl), which a run here has no value for, as it
+  keeps no code page of the system; chararry.cbl and picx.cbl read an EXTERNAL item,
+  dbcsEnvironmentStatus, which none of the sources of 1996 sets.
 - Of Dictionary: the methods which depend on the order of the entries, that of a table of the
   hashes of the keys (dictinry.cbl), which the reference does not tell: `do`, `doWithOutCopy`,
   `keysdo`, `keysAndDatado`, `associationsDo`, `associationsDoWithOutCopy`, `select`, `reject` and
