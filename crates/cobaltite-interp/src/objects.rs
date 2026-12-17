@@ -853,9 +853,8 @@ impl<'a> Machine<'a> {
 }
 
 /// [MF] The methods of the NilObject (clnill02 of the class library reference of Server Express
-/// 2.0), of which only `equal` and `shallowCopy` have pages which tell what they do. The class
-/// library references of Net Express 3.0, 3.1 and 4.0, Server Express 4.0 and 5.1 and Object
-/// COBOL 4.1 are not in the Wayback Machine.
+/// 2.0 and 4.0 SP2), whose pages are in the copy of 4.0 SP2 of Rocket Software
+/// (amc.rocketsoftware.co.jp/manuals/SE40SP2).
 const OF_NIL: &[&str] = &["asParameter", "copy", "deepCopy", "display", "equal", "finalize", "getAddress", "new", "shallowCopy", "storingObjects"];
 
 impl<'a> Machine<'a> {
@@ -863,6 +862,10 @@ impl<'a> Machine<'a> {
     /// NilObject" (10.6.1 of "OO Programming with Object COBOL").
     fn to_nil(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         let method = OF_NIL.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
+        let no_arguments = |m: &str| match arguments.is_empty() {
+            true => Ok(()),
+            false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+        };
         match method {
             // "Return true if anObject is equal to NULL" (clnill06).
             Some("equal") => {
@@ -873,17 +876,48 @@ impl<'a> Machine<'a> {
                 let is_null = self.object_in(&other.place)?.is_none();
                 self.give_boolean("equal", invoke, is_null, "PIC 99 COMP-5")?;
             }
-            // "Return NULL" (clnill0a).
-            Some("shallowCopy") => {
-                if !arguments.is_empty() {
-                    return wrong("the method \"shallowCopy\" has no parameters, but INVOKE has USING".into());
-                }
-                self.give_object("shallowCopy", invoke, None)?;
+            // "Return NULL" (clnill03, clnill04, clnill0a); "Cannot finalize this class. Return
+            // Null" (clnill07).
+            Some(m @ ("shallowCopy" | "copy" | "deepCopy" | "finalize")) => {
+                no_arguments(m)?;
+                self.give_object(m, invoke, None)?;
             }
+            // "Return NULL" in PIC 9(9) COMP-5 (clnill01).
+            Some("asParameter") => {
+                no_arguments("asParameter")?;
+                match &invoke.returning {
+                    Returning::Item(to) if to.size == 4 && matches!(&*to.kind, Kind::Number(n) if n.scale == 0 && is_little(n).is_some()) => {
+                        let range = self.range(to)?;
+                        self.memory[range].fill(0);
+                    }
+                    Returning::Item(to) => return wrong(format!("the method \"asParameter\" gives back PIC 9(9) COMP-5, but {} is not described so", to.name)),
+                    Returning::Nothing => return wrong("the method \"asParameter\" gives back PIC 9(9) COMP-5, but INVOKE has no RETURNING".into()),
+                }
+            }
+            // "Return NULL" in a POINTER (clnill08).
+            Some("getAddress") => {
+                no_arguments("getAddress")?;
+                match &invoke.returning {
+                    Returning::Item(to) if matches!(&*to.kind, Kind::Pointer(_)) => self.put_address(to, 0)?,
+                    Returning::Item(to) => return wrong(format!("the method \"getAddress\" gives back a POINTER, but {} is not one", to.name)),
+                    Returning::Nothing => return wrong("the method \"getAddress\" gives back a POINTER, but INVOKE has no RETURNING".into()),
+                }
+            }
+            // "Display "nil" on the screen" (clnill05), without ending the line, as "display" of
+            // Base does.
+            Some("display") => {
+                no_arguments("display")?;
+                if let Returning::Item(to) = &invoke.returning {
+                    return wrong(format!("the method \"display\" gives nothing back, but INVOKE has {} after RETURNING", to.name));
+                }
+                self.write_out(b"nil")?;
+            }
+            // "Raise an exception as there can be no instances of NULL" (clnill09).
+            Some("new") => return raised("\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09)".into()),
             Some("storingObjects") => {
                 return wrong("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back".into());
             }
-            Some(m) => return wrong(format!("not supported: {m:?} of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left")),
+            Some(_) => unreachable!("all methods of the NilObject are above"),
             // What the NilObject has of Behavior and Base, the reference does not tell.
             None if OF_BASE.iter().chain(OF_BEHAVIOR).any(|m| m.eq_ignore_ascii_case(name)) => {
                 return wrong(format!("not supported: {name:?} to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior"));

@@ -459,6 +459,13 @@ fn micro_focus_base_and_behavior() {
     mf_check("INVOKE A \"balance\" RETURNING N", "the NilObject, which a null object reference refers to, does not understand \"balance\", so Base stops the run");
     mf_check("INVOKE NIL \"isClass\" RETURNING N", "not supported: \"isClass\" to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior");
     mf_check("INVOKE A \"storingObjects\" RETURNING N", "not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");
+    // "Return NULL" (clnill03, clnill04, clnill07 of the copy of Server Express 4.0 SP2), and "new"
+    // raises an exception (clnill09).
+    mf_check(
+        "INVOKE Account \"new\" RETURNING B\nSET C TO B\nINVOKE NIL \"copy\" RETURNING B\nINVOKE A \"deepCopy\" RETURNING C\nIF B = NULL AND C = NULL DISPLAY \"null\" END-IF\n\
+         INVOKE Account \"new\" RETURNING B\nINVOKE NIL \"finalize\" RETURNING B\nIF B = NULL DISPLAY \"finalized\" END-IF\nINVOKE NIL \"new\" RETURNING B",
+        "null\nfinalized\n\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09), so it raises an exception, which ends the run as no exception handler is registered",
+    );
 }
 
 #[test]
@@ -508,7 +515,7 @@ fn micro_focus_arguments_nil_and_initialize() {
     assert_eq!(
         mf_run(data, statements, &class),
         "+0000000010\nok \nbad\n001\nnot understood\nnot understood\nnil\n000\ngx\n[  ]\ninitialized\n\
-         001\n000\ncopy\nnot supported: \"display\" of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left"
+         001\n000\ncopy\nnil"
     );
     // What "doesNotUnderstand" gets, the manual does not tell.
     assert_eq!(

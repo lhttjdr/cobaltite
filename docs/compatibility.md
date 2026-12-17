@@ -1271,8 +1271,15 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   needs OOCTRL(+W), and that of a method OOCTRL(-W).
 - Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
   whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1): its
-  `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06), and `shallowCopy`,
-  which gives back `NULL` (clnill0a). For a name which it does not have, the run ends with
+  `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06); `shallowCopy`,
+  `copy`, `deepCopy` and `finalize` ("Cannot finalize this class. Return Null"), which give back
+  `NULL` (clnill0a, clnill03, clnill04, clnill07); `asParameter`, "Return NULL" in PIC 9(9)
+  COMP-5, which is 0 (clnill01); `getAddress`, `NULL` in a POINTER (clnill08); `display`, which
+  displays "nil" without ending the line, as `display` of Base (clnill05); and `new`, which
+  raises an exception "as there can be no instances of NULL" (clnill09). The pages of all but
+  `equal` and `shallowCopy` are in the copy of the class library reference of Server Express 4.0
+  SP2 of Rocket Software (amc.rocketsoftware.co.jp/manuals/SE40SP2), not in those of Server
+  Express 2.0 on the Wayback Machine. For a name which it does not have, the run ends with
   "doesNotUnderstand" (10.6.1).
 - Class extensions, `CLASS-ID. extension-name-1 EXTEND class-name-1` (17.3 of lrooxt of Object
   COBOL 4.1 and Server Express 2.0, HRLHLHOOXT03): "a COBOL call statement to extension-name-1",
@@ -1326,13 +1333,9 @@ These are refused:
   and in Net Express 3.0, 3.1 and 4.0 (lrpdf9, lrooxt) tells of no exception or overflow. The
   images of Object COBOL 4.1 and Net Express 3.x and 4.0 and the books of Net Express 5.0 could not
   be had.
-- The other methods of the NilObject (clnill02): `asParameter`, `copy`, `deepCopy`, `display`,
-  `finalize`, `getAddress` and `new`, whose pages are not in the copies of the class library
-  reference of Server Express 2.0 which are left; the references of Net Express 3.0, 3.1 and 4.0,
-  Server Express 4.0 and 5.1 and Object COBOL 4.1, which were looked for, are not archived, and
-  the later books have no class nilobject; `storingObjects`, whose page (clnill0b) does not tell
-  what it gives back for the NilObject; and the methods of Base and Behavior, of which the
-  reference does not tell what the NilObject does with them.
+- Of the NilObject (clnill02): `storingObjects`, whose page (clnill0b) does not tell what it gives
+  back for the NilObject, and the methods of Base and Behavior, of which the reference does not
+  tell what the NilObject does with them.
 - A "doesNotUnderstand" of a class's own with parameters or `RETURNING`, or for an `INVOKE` with
   `RETURNING`, as the manual does not tell what it gets; and a message which an object of a class
   without Base has no method for.
