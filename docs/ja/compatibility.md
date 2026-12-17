@@ -59,7 +59,7 @@
 | | 12.0（`MF`） | リリースノート、11.0 と同じ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ⁸、その 275 の[構文図](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
-| | 9.0 から 10.2 | リリースノート；8.1.3 と同じ（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート |
+| | 9.0 から 10.2 | リリースノート；8.1.3 と同じ（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ リリースノート。各版で加わったものは [dialect-versions.md](dialect-versions.md)。10.1.1 と 10.2.1 のものは見つからない |
 | RM/COBOL、`RM` | 12 ⁹ | マニュアル ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2（`FUJITSU:10.2`） | マニュアル ⁹ | ✔ | ✔ | ✔ | – | ✔ [言語解説書](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |

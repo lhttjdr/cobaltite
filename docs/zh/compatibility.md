@@ -59,7 +59,7 @@
 | | 12.0（`MF`） | 发行说明；同 11.0 | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | 手册（部分）³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | 手册 ⁸，其 275 张[语法图](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [参考手册](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)，不含附录 |
-| | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明 |
+| | 9.0 至 10.2 | 发行说明；同 8.1.3（[注](compatibility-notes.md#acucobol-diagrams)） | ◐ | ✘ | ✘ | – | ◐ 发行说明；各版本新增的内容见 [dialect-versions.md](dialect-versions.md)；没有找到 10.1.1 和 10.2.1 的发行说明 |
 | RM/COBOL、`RM` | 12 ⁹ | 手册 ⁸ | ✔ | ✔ | ◐ ⁹ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2（`FUJITSU:10.2`） | 手册 ⁹ | ✔ | ✔ | ✔ | – | ✔ [语言参考](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |

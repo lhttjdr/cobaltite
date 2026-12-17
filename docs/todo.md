@@ -111,8 +111,8 @@ Open:
 4. Enterprise COBOL 6.5 (2025) is newer than the versions we know. Its Language Reference and
    migration guide are not in `reference/` (listed there as not found).
 5. Versions of ILE, ACUCOBOL-GT, RM/COBOL, COBOL2002, NonStop and GnuCOBOL (after Micro Focus); what `reference/`
-   has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the features of
-   extend 9.0 to 10.2 themselves; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
+   has is in dialect-versions.md. Missing: a second ILE release; for ACUCOBOL-GT the release notes of extend
+   10.1.1 and 10.2.1; for RM/COBOL, marking the diagrams by version with the manuals of 7.5 to 11, which
    `reference/` has since 2026-12-18; the Japanese text of the Hitachi
    change histories (poppler-data, or the HTML manuals); a NonStop manual of another release;
    for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.

@@ -62,7 +62,15 @@
 没有版本的方言，以及 `reference/` 中有关它们的资料（2026-12）：
 
 - ILE COBOL：只有 IBM i 7.3 的 Language Reference；COBOL/400 V3R0M5 是 ILE 之前的编译器。要区分版本，需要 ILE COBOL 的另一个发行版。
-- ACUCOBOL-GT：8.1.3 的 Reference Manual，以及 extend 9.0 到 10.2 的发行说明。其中编译器的变化有：.NET 组件的内联 `DISPLAY`（9.0）、带排序序列的表的 `SORT`（10.0）、用 `$` 代替 `FUNCTION`，以及函数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING` 和去除指定字符的 `TRIM`（10.2）。其中 Cobaltite 只有去除指定字符的 `TRIM`，按 extend 11.0 的说明执行，所以版本没有可区分的内容。
+- ACUCOBOL-GT：8.1.3 的 Reference Manual，以及 extend 9.0、9.1、9.2（含 9.2.1 至 9.2.5）、10.0（含 10.0.1）、10.1 和 10.2 的发行说明（`reference/acucobol/`）。按发行说明，各版本在语言上新增的内容（附 ECN 编号）：
+  - 9.0：`DISPLAY ... UPON ENVIRONMENT-VALUE`（ECN-3984；8.1.3 只有 `UPON ENVIRONMENT-NAME`，即 `DISPLAY` 的格式 17）；`>>IMP MARGIN-R IS AFTER END OF RECORD` 和选项 `-Sl`（ECN-3892）；`$XFD` 中的续行和 `WHEN` 的复杂条件（ECN-3953、ECN-3973）；.NET 组件的内联 `DISPLAY`（ECN-3983）和 .NET 对象（ECN-4031）。
+  - 9.1：程序末尾隐含 `EXIT PROGRAM`（ECN-4042）；对网格属性的 `INQUIRE`（ECN-4059）。
+  - 9.2：属性 `FOREGROUND-RGB`、`BACKGROUND-RGB`、`ITEM-COLOR`、`SELECTION-COLOR`、`TRANSPARENT-COLOR` 和 `SORT-TYPES`（ECN-4218）；`LOCK MODE AUTOMATIC WITH LOCK ON RECORD WITH ROLLBACK` 可以解析，这是一个修正（ECN-4181）；只有 RM/COBOL 才有的非数值项的 `CALL ... RETURNING` 不再接受（ECN-4204）。9.2.1 至 9.2.5 只有修正。
+  - 10.0：带排序序列的表的 `SORT`（ECN-4279）；属性 `AUTOFILL-*`（ECN-4341）；选项 `-Wu`（ECN-4348）。10.0.1 只有修正。
+  - 10.1：Unicode 运行时（ECN-4363）；语法没有变化。
+  - 10.2：用 `$` 代替 `FUNCTION`（ECN-4489）；函数 `INTERVAL-TIMER`、`COUNT-LEADING`、`COUNT-TRAILING` 和去除指定字符的 `TRIM`（ECN-4487、ECN-4490）；属性 `ATW-CSS-CLASS` 和 `ATW-CSS-ID`（ECN-4484）。
+
+  这些都没有改变 8.1.3 手册中的格式，所以它的每张语法图（`crates/cobaltite-parser/tests/diagrams/acucobol/`）都适用于所有版本，即 `versions: 8.1.3-10.2`。没有找到：10.1.1 和 10.2.1 的发行说明（www.microfocus.com、dl.microfocus.com 和 bugzilla.microfocus.com 都转到一个 HTML 页面，Wayback Machine 也没有副本；2026-12-17）。这里 ACUCOBOL-GT 只有一个版本：9.0 至 10.2 新增的内容中 Cobaltite 只有去除指定字符的 `TRIM`，按 extend 11.0 的说明执行，所以版本没有可区分的内容。
 - RM/COBOL：12 的 Language Reference 和 12.14 的补充；补充中 12.01 到 12.14 的编译器条目都是修正，不改变语法，所以这里 12 是一个版本。从 2026-12-18 起，`reference/` 里也有更早版本的手册：7.5 和 8.0 的 Language Reference、Syntax Summary 和 User's Guide，9 的第一版，10 的 10.01 readme，11 的 Supplement A，以及 12 的 User's Guide 和 12.07 到 12.13 的补充。语法图还没有按版本标记。
 - Hitachi COBOL2002：拡張仕様編的三个版次（3021-3-605-40、-50、-60，对应 04-00 到 04-70）和 3020-3-D45-Q0（01-00 到 03-05）都有变更历史，但这里的 `pdftotext` 缺少日文 CMap（poppler-data），只能取出其中的拉丁字母词：04-70 的 `STRING`、`EC-ARGUMENT-FUNCTION`、`DISPLAY-OF` 和 `NATIONAL-OF`，04-60 的 `CONVERT-CODE`。
 - NonStop COBOL：只有一本手册（862332-003，2018）。
