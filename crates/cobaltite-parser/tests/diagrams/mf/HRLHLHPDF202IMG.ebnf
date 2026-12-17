@@ -1,0 +1,17 @@
+id: HRLHLHPDF202IMG
+page: HRLHLHPDF203 翻訳用計算機段落
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: the icons ANS85 and OSVS are at both brackets: leaving the entry out is what they have.
+---
+SOURCE-COMPUTER "." <omit ANS85 OSVS: [ source-computer-name [ WITH DEBUGGING MODE ] "." ]>

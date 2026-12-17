@@ -1,0 +1,40 @@
+id: GUID-C7FFE7AA-B02D-4BF4-8540-01D3A24A9A58
+page: HRLHLHPDF209 ファイル管理記述項, format 2 (line sequential)
+versions: 4.0-11.0
+place: file-control
+select:
+template: {}.
+note: the whole format is in a box of MF and XOPEN. As a sentence without LINE is one of format 1, that box is put on LINE and on the clauses which format 1 does not have or has in another box; RECORD DELIMITER and SHARING keep their own boxes, and the omitted ORGANIZATION that of format 1 (ANS85).
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL | FLAG"ISO2002" flagged | the whole format is in the box of MF and XOPEN, but ISO2002 has LOCK MODE and SHARING for the files of format 1 (HRLHLHPDF206IMG), and the grammar does not tell them apart by organization
+known: SELECT FN1 ASSIGN EXTF1 LOCK MODE MANUAL | FLAG"ISO2002" flagged | the whole format is in the box of MF and XOPEN, but ISO2002 has LOCK MODE and SHARING for the files of format 1 (HRLHLHPDF206IMG), and the grammar does not tell them apart by organization
+known: SELECT FN1 ASSIGN EXTF1 LOCK IS MANUAL | FLAG"ISO2002" flagged | the whole format is in the box of MF and XOPEN, but ISO2002 has LOCK MODE and SHARING for the files of format 1 (HRLHLHPDF206IMG), and the grammar does not tell them apart by organization
+known: SELECT FN1 ASSIGN EXTF1 LOCK AUTOMATIC | FLAG"ISO2002" flagged | the whole format is in the box of MF and XOPEN, but ISO2002 has LOCK MODE and SHARING for the files of format 1 (HRLHLHPDF206IMG), and the grammar does not tell them apart by organization
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON RECORD | FLAG"ISO2002" flagged | the whole format is in the box of MF and XOPEN, but ISO2002 has LOCK MODE and SHARING for the files of format 1 (HRLHLHPDF206IMG), and the grammar does not tell them apart by organization
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON MULTIPLE RECORD | FLAG"ISO2002" flagged | the whole format is in the box of MF and XOPEN, but ISO2002 has LOCK MODE and SHARING for the files of format 1 (HRLHLHPDF206IMG), and the grammar does not tell them apart by organization
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON RECORDS | FLAG"ISO2002" flagged | the whole format is in the box of MF and XOPEN, but ISO2002 has LOCK MODE and SHARING for the files of format 1 (HRLHLHPDF206IMG), and the grammar does not tell them apart by organization
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:19 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:20 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:21 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:22 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:19 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:20 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:21 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:22 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 SHARING WITH ALL | FLAG"ISO2002" flagged | the whole format is in the box of MF and XOPEN, but ISO2002 has LOCK MODE and SHARING for the files of format 1 (HRLHLHPDF206IMG), and the grammar does not tell them apart by organization
+known: SELECT FN1 ASSIGN EXTF1 SHARING WITH ALL OTHER | FLAG"ISO2002" flagged | the whole format is in the box of MF and XOPEN, but ISO2002 has LOCK MODE and SHARING for the files of format 1 (HRLHLHPDF206IMG), and the grammar does not tell them apart by organization
+known: SELECT FN1 ASSIGN EXTF1 SHARING WITH NO | FLAG"ISO2002" flagged | the whole format is in the box of MF and XOPEN, but ISO2002 has LOCK MODE and SHARING for the files of format 1 (HRLHLHPDF206IMG), and the grammar does not tell them apart by organization
+known: SELECT FN1 ASSIGN EXTF1 SHARING WITH NO OTHER | FLAG"ISO2002" flagged | the whole format is in the box of MF and XOPEN, but ISO2002 has LOCK MODE and SHARING for the files of format 1 (HRLHLHPDF206IMG), and the grammar does not tell them apart by organization
+---
+SELECT [ OPTIONAL | <MF XOPEN: NOT OPTIONAL> ] file-name-1 ASSIGN [ TO ]
+  { [ EXTERNAL | DYNAMIC ] [ DISK FILE ] { external-file-reference | data-name-1 | literal-1 } ...
+  | [ EXTERNAL | DYNAMIC ] { DISK | KEYBOARD | DISPLAY | PRINTER | PRINTER-1 } { external-file-reference | data-name-1 | literal-1 } ...
+  | DISK FROM data-name-1 }
+  [ <omit ANS85: [ ORGANIZATION [ IS ] ]> <MF XOPEN: [ LINE ]> SEQUENTIAL ]
+  <ANS85: [ RECORD DELIMITER [ IS ] { STANDARD-1 | character-string } ]>
+  [ ACCESS [ MODE ] [ IS ] SEQUENTIAL ]
+  <MF XOPEN: [ LOCK [ MODE ] [ IS ] { { <MF: MANUAL> | AUTOMATIC } [ WITH { LOCK ON [ MULTIPLE ] { RECORD | RECORDS } | ROLLBACK } ] | EXCLUSIVE } ]>
+  [ [ FILE ] STATUS [ IS ] data-name-2 ]
+  <MF XOPEN: [ PASSWORD [ IS ] data-name-4 ]>
+  <MF: [ SHARING WITH { ALL [ OTHER ] | NO [ OTHER ] } ]>

@@ -983,7 +983,7 @@ end
 
 # GNU Cobol accepts several words as the name of a computer.
 private def furtherWord =
-    (%not (WITH | DEBUGGING | MEMORY | PROGRAM | COLLATING | SEGMENT-LIMIT | CHARACTER | CLASSIFICATION)) anyWord
+    (%not (WITH | DEBUGGING | MEMORY | PROGRAM | COLLATING | SEQUENCE | SEGMENT-LIMIT | CHARACTER | CLASSIFICATION)) anyWord
 end
 
 def withDebuggingMode =
@@ -1760,8 +1760,8 @@ def applyClause =
     APPLY
     # [MF] HRLHLHPDF20A. The words are only reserved with OSVS, DOSVS or VSC2, some not with all.
     ( %except(MF OSVS DOSVS VSC2 ICONOSVS ICONVSC2) WRITE-ONLY [ON] (fileName)+
-    # Before the form of GnuCOBOL, which would take it.
-    | %except(MF OSVS VSC2<3 FLAGVSC2 ICONOSVS) REORG-CRITERIA TO dataName ON fileName (%not fileName)
+    # Before the form of GnuCOBOL, which would take it. TO and ON are not underlined (HRLHLHPDF211IMG).
+    | %except(MF OSVS VSC2<3 FLAGVSC2 ICONOSVS) REORG-CRITERIA [TO] dataName [ON] fileName (%not fileName)
     # OS/VS COBOL.
     | %only(GC) CORE-INDEX [TO] dataName ON (fileName)+
     | %only(GC) ('CYL-INDEX' | 'MASTER-INDEX') [TO] integer [ON] (fileName)+

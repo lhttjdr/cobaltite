@@ -2934,3 +2934,53 @@ fn communication_of_micro_focus() {
     assert_eq!(std("H C2", "ENABLE INPUT I WITH KEY 'K'."), [""; 0]);
     assert_eq!(std("H C2 O", "ENABLE INPUT I WITH KEY 'K'."), ["WITH"]);
 }
+
+/// APPLY of OS/VS COBOL in I-O-CONTROL (HRLHLHPDF211IMG, HRLHLHPDF20A): Micro Focus has each
+/// clause only with the directives that reserve its words; TO and ON are not underlined.
+#[test]
+fn apply_of_os_vs_with_its_directives() {
+    let with = |set: &str, apply: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO 'X'.\nI-O-CONTROL. {apply}.\n\
+             DATA DIVISION. FILE SECTION. FD F LABEL RECORDS ARE STANDARD. 01 R PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X(8).\n"
+        );
+        objections(&source, "MF")
+    };
+    let cases = [
+        ("APPLY WRITE-ONLY F", "WRITE-ONLY"),
+        ("APPLY WRITE-ONLY ON F F", "WRITE-ONLY"),
+        ("APPLY CORE-INDEX F", "CORE-INDEX"),
+        ("APPLY CORE-INDEX ON F", "CORE-INDEX"),
+        ("APPLY RECORD-OVERFLOW F", "RECORD-OVERFLOW"),
+        ("APPLY REORG-CRITERIA A F", "REORG-CRITERIA"),
+        ("APPLY REORG-CRITERIA TO A ON F", "REORG-CRITERIA"),
+    ];
+    for (apply, word) in cases {
+        assert_eq!(with("", apply), [word], "{apply}");
+        assert_eq!(with("$SET OSVS\n", apply), [""; 0], "{apply}");
+    }
+    // REORG-CRITERIA names one file.
+    assert_ne!(with("$SET OSVS\n", "APPLY REORG-CRITERIA A F F"), [""; 0]);
+    // DOSVS reserves WRITE-ONLY and CORE-INDEX, but not RECORD-OVERFLOW nor
+    // REORG-CRITERIA (HRLHLHARES01U005).
+    assert_eq!(with("$SET DOSVS\n", "APPLY CORE-INDEX F"), [""; 0]);
+    assert_eq!(with("$SET DOSVS\n", "APPLY RECORD-OVERFLOW F"), ["RECORD-OVERFLOW"]);
+    assert_eq!(with("$SET VSC2\"2\"\n", "APPLY WRITE-ONLY F"), [""; 0]);
+}
+
+/// PROGRAM and COLLATING are not underlined in OBJECT-COMPUTER (HRLHLHPDF203IMG, page
+/// HRLHLHPDF204), so `SEQUENCE IS alphabet-name` alone is the clause, not more of the
+/// computer name.
+#[test]
+fn object_computer_sequence_alone() {
+    let source = |clause: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             OBJECT-COMPUTER. X1 {clause}.\nSPECIAL-NAMES. ALPHABET A1 IS STANDARD-1.\n"
+        )
+    };
+    for clause in ["SEQUENCE A1", "SEQUENCE IS A1", "PROGRAM SEQUENCE A1", "COLLATING SEQUENCE A1"] {
+        assert_eq!(objections(&source(clause), "MF"), [""; 0], "{clause}");
+    }
+}
