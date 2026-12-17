@@ -257,6 +257,9 @@ pub struct Settings {
     /// OLDBLANKLINE of Micro Focus: BLANK LINE in the screen section clears what is right of the item, as ERASE EOL
     /// does, not the whole line (HRCDRHCDIR4O).
     pub old_blank_line: bool,
+    /// EXTINDEX of Micro Focus up to level 12: the index names of the tables of an EXTERNAL record are EXTERNAL
+    /// themselves, the same in all programs which have them (cyadir of Object COBOL 4.1, 0107).
+    pub external_indexes: bool,
     /// INIT-BY-TYPE of Micro Focus: the items of the WORKING-STORAGE SECTION without a VALUE have
     /// one by their type (GUID-FC6FFD2F), see cobaltite-ir.
     pub init_by_type: bool,
@@ -374,6 +377,12 @@ fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
     }
 }
 
+/// Whether only the books up to level 12 have a directive (see MF_LEVELS); `name` is without hyphens.
+fn only_up_to_level_12(name: &str) -> bool {
+    let find = |n: &str| MF_LEVELS.iter().find(|(each, _)| *each == n).map(|(_, bits)| *bits);
+    find(name).or_else(|| name.strip_prefix("NO").and_then(find)) == Some(0b000001)
+}
+
 /// The level of Micro Focus whose syntax the rules have, as `MF:12` (see [`Rules::with_syntax`]);
 /// `None` without one, which is the last.
 fn level_of_micro_focus(rules: &Rules) -> Option<u32> {
@@ -466,6 +475,7 @@ enum Effect {
     AlphabetStart(u8),
     OldBlankLine(bool),
     InitByType(bool),
+    ExternalIndexes(bool),
     Osvs(bool),
     RmFileErrors(u8),
     SignDiscard(bool),
@@ -614,6 +624,7 @@ impl Settings {
             next_sentence_continues: false,
             alphabet_start: 1,
             old_blank_line: false,
+            external_indexes: false,
             init_by_type: false,
             osvs: false,
             rm_file_errors: 0,
@@ -879,6 +890,7 @@ impl Settings {
             Effect::NextSentenceContinues(continues) => self.next_sentence_continues = continues,
             Effect::AlphabetStart(start) => self.alphabet_start = start,
             Effect::OldBlankLine(old) => self.old_blank_line = old,
+            Effect::ExternalIndexes(external) => self.external_indexes = external,
             Effect::InitByType(by_type) => self.init_by_type = by_type,
             Effect::Osvs(osvs) => self.osvs = osvs,
             Effect::RmFileErrors(level) => self.rm_file_errors = level,
@@ -2503,12 +2515,69 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             }
         }
         ("NOFLAGSTD", _) if is_plain => Effect::FlagStd(None),
-        // FLAGCD is in the books of the directives up to level 12 (cyadir of Object COBOL 4.1 and Server
-        // Express 1.0 to 4.0 SP2), and not in the contents of Visual COBOL and Enterprise Developer 5.0 to 11.0:
-        // see MF_LEVELS.
-        ("FLAGCD" | "NOFLAGCD", _) if level_of_micro_focus(given).is_none_or(|level| level >= 24) => {
+        // FLAGCD and the others which are in the books of the directives up to level 12 only (cyadir of Object
+        // COBOL 4.1 and Server Express 1.0 to 4.0 SP2), and not in the contents of Visual COBOL and Enterprise
+        // Developer 5.0 to 11.0 (see MF_LEVELS), at the last level; levels 13 to 23 are refused by
+        // missing_at_level, and COMS85 above by COBCH1895.
+        (name, _) if level_of_micro_focus(given).is_none_or(|level| level >= 24) && only_up_to_level_12(name) => {
             Refused("which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents")
         }
+        // The rest of those up to level 12, by their entries in cyadir: of Server Express 4.0 SP2 where it has
+        // one (anchors as uers, 0027), else of 2.2 SP1, 2.0 or 1.0, else of Object COBOL 4.1 (0012 and on).
+        // Levels 13 to 23 do not come here (missing_at_level), nor the last (the arm before).
+        // No effect: what they change is the listing, files for building and debugging, the code generated for
+        // 16-bit machines (OC 0012, 0013, 0033, 0054, 0055, 0080, 0114, 0117, 0173, 0195, 0196, 0214, 0227, 0238,
+        // 0239, 0248, 0277, 0283, and SIGNCOMPARE, 0247, as intermediate code compares as with it), where things
+        // are looked for (SE 0168 TARGET, OC 0172), or what is allowed (NESTCALL and NESTLOCALSTORAGE, SE 0105 and
+        // 0106, which are allowed here anyway; MF-OO, OC 0171, which sets MF).
+        (
+            "64KPARA" | "NO64KPARA" | "64KSECT" | "NO64KSECT" | "ASMLIST" | "NOASMLIST" | "ASSUME" | "NOASSUME" | "BROWSE" | "NOBROWSE"
+            | "CHECKSTACK" | "NOCHECKSTACK" | "CHIP" | "NOCHIP" | "DATALIT" | "NODATALIT" | "DEFFILE" | "NODEFFILE" | "DEFFILETYPE"
+            | "DLL" | "NODLL" | "FAULTFIND" | "NOFAULTFIND" | "FIXING" | "FLAGCHIP" | "NOFLAGCHIP" | "GNTANLZ" | "NOGNTANLZ"
+            | "GNTLEVEL" | "INCLUDEFILLER" | "NOINCLUDEFILLER" | "KEEPINT" | "NOKEEPINT" | "LINKCOUNT" | "NOLINKCOUNT" | "LINKLIB"
+            | "NOLINKLIB" | "MASM" | "NOMASM" | "MFOO" | "NOMFOO" | "MFSCCS" | "NOMFSCCS" | "MODEL" | "NESTCALL" | "NONESTCALL"
+            | "NESTLOCALSTORAGE" | "NONESTLOCALSTORAGE" | "OPTSIZE" | "OPTSPEED" | "PARAS" | "NOPARAS" | "PROTMODE" | "NOPROTMODE"
+            | "PUBLICENTRY" | "NOPUBLICENTRY" | "REALOVL" | "NOREALOVL" | "REGPARM" | "NOREGPARM" | "SEGCROSS" | "NOSEGCROSS"
+            | "SEGSIZE" | "SHOWSHUFFLE" | "NOSHOWSHUFFLE" | "SIGNCOMPARE" | "NOSIGNCOMPARE" | "SMALLDD" | "NOSMALLDD" | "SOURCEEXT"
+            | "TABLESEGCROSS" | "NOTABLESEGCROSS" | "TARGET" | "TRICKLECHECK" | "NOTRICKLECHECK",
+            _,
+        ) => Effect::None,
+        // Their properties do not let them be in $SET: OC 0023, 0098, 0128, 0164, 0234, 0273, 0295; SE 0034, 0035, uedi.
+        (
+            "ANALYZE" | "NOANALYZE" | "CICSCPY" | "NOCICSCPY" | "CICSOPT" | "NOCICSOPT" | "CICSOPTIMIZE" | "NOCICSOPTIMIZE" | "EANIM"
+            | "NOEANIM" | "EDITOR" | "NOEDITOR" | "GANIM" | "NOGANIM" | "LOGICOPT" | "NOLOGICOPT" | "RNIM" | "NORNIM" | "STRUCT"
+            | "NOSTRUCT" | "XNIM" | "NOXNIM",
+            _,
+        ) => Refused("as its page does not let it be set in the source"),
+        ("EXTINDEX", _) if is_plain => Effect::ExternalIndexes(true),
+        ("NOEXTINDEX", _) if is_plain => Effect::ExternalIndexes(false),
+        ("TRUNCALLNAME", Some(length)) => match length.parse::<usize>() {
+            Ok(length @ 1..) => Effect::CallNamesCut(Some(length)),
+            _ => Refused(""),
+        },
+        ("NOTRUNCALLNAME", _) if is_plain => Effect::CallNamesCut(None),
+        // Their defaults, which the books give.
+        (
+            "NOBADSIGNS" | "NOHOSTSIGNS" | "NOCALLADIS" | "NOCALLMAP" | "NOCALLMCS" | "NOCONVERTPTR" | "NORDEFPTR" | "NOOLDFILEIO"
+            | "NOEXPANDDATA" | "NOOBJLITE" | "NOISO2000" | "NOOLDSTRSUB" | "NOSYSIN" | "NOEARLYRELEASE",
+            _,
+        ) if is_plain => Effect::None,
+        ("BADSIGNS" | "HOSTSIGNS", _) => Refused("as its page does not tell what a sign which is not valid gives (OC 0035, SE uhos)"),
+        ("CALLADIS" | "CALLMAP" | "CALLMCS", _) => {
+            Refused("as its page does not tell how the program which it names is called (SE 0027, 0029; SE 2.0 0028)")
+        }
+        ("CONVERTPTR" | "RDEFPTR", _) => {
+            Refused("as its page ties the value of an item which redefines a POINTER to the bytes of the address in the machine (OC 0070, 0221)")
+        }
+        ("ENSUITE" | "NOENSUITE" | "OLDFILEIO", _) => Refused("as its page tells only that it is for internal use (SE 0062, 0110)"),
+        ("EXPANDDATA", _) => Refused("as with it IS INITIAL and CANCEL do not give the data its first values again (OC 0106)"),
+        ("OBJLITE", _) => Refused("as its page does not tell when CANCEL does not give the data its first values again (OC 0181)"),
+        ("ISO2000", _) => Refused("as its page does not tell which behaviours it changes (SE 2.2 SP1, udi2)"),
+        ("OLDSTRSUB", _) => {
+            Refused("as its page does not tell after which of the moves of the statement each subscript is evaluated (OC 0191)")
+        }
+        ("SYSIN", _) => Refused("as the manuals do not tell when the files SYSIN and SYSOUT are opened and closed, nor what happens at the end of the file (OC 0276)"),
+        ("EARLYRELEASE", _) => Refused("as its page does not tell which syntax it adds (SE uers)"),
         ("FLAGCD", None) => Effect::FlagCd(Some(None)),
         ("FLAGCD", Some(severity @ ("S" | "E" | "W" | "I" | "s" | "e" | "w" | "i"))) => {
             Effect::FlagCd(Some(severity.chars().next().map(|c| c.to_ascii_uppercase())))
@@ -3290,6 +3359,77 @@ mod tests {
         assert!(!MF_LEVELS.iter().any(|(name, _)| matches!(*name, "MF" | "MFLEVEL" | "TRUNC")));
         // What DIALECT sets is of the pages of 11.0, and is not checked by the level.
         assert_eq!(at("MF:12", "DIALECT\"ANS85\""), at("MF", "DIALECT\"ANS85\""));
+    }
+
+    /// The directives which only the books up to level 12 have (cyadir of Object COBOL 4.1, OC, and Server Express
+    /// 1.0 to 4.0 SP2, SE), each by its entry there; from level 13 on, see micro_focus_levels.
+    #[test]
+    fn micro_focus_directives_up_to_level_12() {
+        let at = |level: &str, line: &str| {
+            let rules = Rules::of(Dialect::MicroFocus).with_syntax(level);
+            Settings::new(rules).apply(&Line::Set(line.into()), Place::BeforeAll)
+        };
+        let none = "64KPARA NO64KSECT ASMLIST NOASSUME BROWSE CHECKSTACK CHIP\"16\" NODATALIT DEFFILE\"x.def\" DEFFILETYPE\"NT\" NODLL \
+                    FAULTFIND FIXING\"20\" FLAGCHIP GNTANLZ\"TICK\" GNTLEVEL\"1\" INCLUDEFILLER NOKEEPINT LINKCOUNT\"100\" NOLINKLIB \
+                    MASM MFOO NOMFSCCS MODEL\"LARGE\" NESTCALL NONESTLOCALSTORAGE OPTSPEED OPTSIZE PARAS NOPROTMODE NOPUBLICENTRY \
+                    REALOVL REGPARM\"IN\" SEGCROSS SEGSIZE\"4096\" SHOWSHUFFLE SIGNCOMPARE SMALLDD SOURCEEXT\"cob\" TABLESEGCROSS \
+                    TARGET\"486\" TRICKLECHECK EXTINDEX NOEXTINDEX TRUNCALLNAME\"8\" NOTRUNCALLNAME NOBADSIGNS NOHOSTSIGNS NOCALLADIS \
+                    NOCALLMAP NOCALLMCS NOCONVERTPTR NORDEFPTR NOOLDFILEIO NOEXPANDDATA NOOBJLITE NOISO2000 NOOLDSTRSUB NOSYSIN \
+                    NOEARLYRELEASE";
+        assert_eq!(at("MF:12", none), [""; 0]);
+        let set_at = |level: &str, line: &str| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(level));
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            s
+        };
+        assert!(set_at("MF:12", "EXTINDEX").external_indexes && !set_at("MF:12", "EXTINDEX NOEXTINDEX").external_indexes);
+        assert_eq!(set_at("MF:12", "TRUNCALLNAME\"6\"").call_names_cut, Some(6));
+        for (line, why) in [
+            ("ANALYZE", "does not let it be set in the source"),
+            ("NOCICS-CPY", "does not let it be set in the source"),
+            ("CICSOPTIMIZE", "does not let it be set in the source"),
+            ("EANIM\"2\"", "does not let it be set in the source"),
+            ("EDITOR\"MF\"", "does not let it be set in the source"),
+            ("GANIM", "does not let it be set in the source"),
+            ("LOGICOPT", "does not let it be set in the source"),
+            ("RNIM", "does not let it be set in the source"),
+            ("NOSTRUCT", "does not let it be set in the source"),
+            ("XNIM", "does not let it be set in the source"),
+            ("BADSIGNS", "what a sign which is not valid gives"),
+            ("HOSTSIGNS", "what a sign which is not valid gives"),
+            ("CALLADIS\"H\"", "how the program which it names is called"),
+            ("CALLMAP\"H\"", "how the program which it names is called"),
+            ("CALLMCS", "how the program which it names is called"),
+            ("CONVERTPTR", "redefines a POINTER"),
+            ("RDEFPTR", "redefines a POINTER"),
+            ("ENSUITE\"1\"", "for internal use"),
+            ("OLDFILEIO", "for internal use"),
+            ("EXPANDDATA", "IS INITIAL and CANCEL"),
+            ("OBJLITE", "when CANCEL"),
+            ("ISO2000", "which behaviours it changes"),
+            ("OLDSTRSUB", "each subscript is evaluated"),
+            ("SYSIN", "SYSIN and SYSOUT"),
+            ("EARLY-RELEASE", "which syntax it adds"),
+            ("TRUNCALLNAME\"0\"", ""),
+        ] {
+            let all = at("MF:12", line);
+            assert!(all.len() == 1 && all[0].contains(why), "{line}: {all:?}");
+        }
+        // At the last level each of them is refused as the pages of Visual COBOL 11.0 do not have it, but COMS85.
+        let old = "64KPARA 64KSECT ANALYZE ASMLIST ASSUME BADSIGNS BROWSE CALLADIS CALLMAP CALLMCS CHECKSTACK CHIP CICSCPY \
+                   CICSOPT CICSOPTIMIZE CONVERTPTR DATALIT DEFFILE DEFFILETYPE DLL EANIM EARLYRELEASE EDITOR ENSUITE EXPANDDATA \
+                   EXTINDEX FAULTFIND FIXING FLAGCD FLAGCHIP GANIM GNTANLZ GNTLEVEL HOSTSIGNS INCLUDEFILLER ISO2000 KEEPINT \
+                   LINKCOUNT LINKLIB LOGICOPT MASM MFOO MFSCCS MODEL NESTCALL NESTLOCALSTORAGE OBJLITE OLDFILEIO OLDSTRSUB \
+                   OPTSIZE OPTSPEED PARAS PROTMODE PUBLICENTRY RDEFPTR REALOVL REGPARM RNIM SEGCROSS SEGSIZE SHOWSHUFFLE \
+                   SIGNCOMPARE SMALLDD SOURCEEXT STRUCT SYSIN TABLESEGCROSS TARGET TRICKLECHECK TRUNCALLNAME XNIM";
+        let old: Vec<&str> = old.split(' ').filter(|n| !n.is_empty()).collect();
+        assert_eq!(old.len() + 1, MF_LEVELS.iter().filter(|(_, bits)| *bits == 0b000001).count());
+        for name in old {
+            for line in [name.to_string(), format!("NO{name}")] {
+                let all = at("MF", &line);
+                assert!(all.len() == 1 && all[0].contains("none of the 430 pages"), "{line}: {all:?}");
+            }
+        }
     }
 
     /// Directives for finding sources and copybooks, for warnings, and for precompilers and files

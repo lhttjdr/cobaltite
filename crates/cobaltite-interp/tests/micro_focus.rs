@@ -2592,3 +2592,35 @@ fn directives_of_older_compilers() {
     .collect();
     assert!(lowered_as(&symbolic, SourceFormat::FIXED, None).is_err());
 }
+
+/// Directives which only the books up to level 12 have (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0
+/// SP2), and which change what a program does.
+#[test]
+fn directives_up_to_level_12() {
+    let fixed_lines = |set: &str, text: &str| -> String {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &text.lines().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    // EXTINDEX (OC 0107): the index of a table of an EXTERNAL record is the same in both programs.
+    let program = |name: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R EXTERNAL.\n\
+             \x20   05 E PIC X OCCURS 9 INDEXED BY IX.\n01 N PIC 9.\nPROCEDURE DIVISION.\n{procedure}\nEND PROGRAM {name}.\n"
+        )
+    };
+    let both = program("T", "    SET IX TO 3\n    CALL 'S'\n    SET N TO IX\n    DISPLAY N\n    STOP RUN.")
+        + &program("S", "    SET N TO IX\n    DISPLAY N\n    SET IX TO 5\n    EXIT PROGRAM.");
+    assert_eq!(shown(lowered_at(&fixed_lines("EXTINDEX", &both), "MF:12")), "3\n5\n");
+    let own = shown(lowered_at(&fixed_lines("NOEXTINDEX", &both), "MF:12"));
+    assert!(own.ends_with("\n3\n"), "{own}");
+    // From level 13 on no book has it.
+    let e = lowered_at(&fixed_lines("EXTINDEX", &both), "MF").unwrap_err();
+    assert!(e.iter().any(|e| e.contains("430 pages")), "{e:?}");
+    // TRUNCALLNAME (SE 0172a) cuts the names which CALL calls, as TRUNCCALLNAME does later.
+    let call = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL 'SUBX'\n    STOP RUN.\nEND PROGRAM T.\n\
+                IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n    DISPLAY 'SUB'\n    EXIT PROGRAM.\nEND PROGRAM SUB.\n";
+    assert_eq!(shown(lowered_at(&fixed_lines("TRUNCALLNAME\"3\"", call), "MF:12")), "SUB\n");
+    let mut out = Vec::new();
+    let uncut = run(&lowered_at(&fixed_lines("", call), "MF:12").unwrap(), &mut out, &mut Vec::new());
+    assert!(uncut.is_err() && out.is_empty(), "{out:?}");
+}

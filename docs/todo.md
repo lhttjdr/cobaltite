@@ -634,20 +634,6 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   enough, see [compatibility.md](compatibility.md#options-in-the-source); `NUMCHECK` with `ABD` for zoned or packed items,
   as numbers which are not valid do not stop programs here. Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
-  [compatibility.md](compatibility.md#options-in-the-source); the size of `PROCEDURE-POINTER` of the mainframe
-  dialects is decided there; `micro_focus_run_time_directives` in options.rs fails when one is taken, as it holds
-  them refused), `FDCLEAR"2"` and `"3"` (see there too),
-  `COMS85` from level 13 on, as the compiler does not support the communication module (COBCH1895; up to level 12 see
-  [communication.md](communication.md)), `RM"BEEP"` and `FILE STATUS` with `RM` (see
-  [compatibility.md](compatibility.md#options-in-the-source)), `NOANS85` and `ANS85"SYNTAX"` (see
-  [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
-  does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
-  statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
-  page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`, and so the dialects which set
-  `CHARSET"EBCDIC"`, which stay refused (see [compatibility.md](compatibility.md#options-in-the-source)). `DIALECT"RM"` is refused, as its page
-  (GUID-FFB75D4D) sets a subset of the flags of `IBMCOMP` which it does not name, and a flag for `CALL`. `SAA1` and `SAA2`, from the lists of Server Express, set
-  `ODOOSVS`.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 
 For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,
