@@ -1,6 +1,8 @@
 id: HRLHLHPDF923IMG
 page: HRLHLHPDF907 EXIT 文, format 6
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf923
+image: 4.0 | lrpdf923
 place: source
 template: IDENTIFICATION DIVISION.
 template: FUNCTION-ID. F1.
