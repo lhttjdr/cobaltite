@@ -362,6 +362,9 @@ def classIdParagraph =
       # [MF OO COBOL] WITH DATA, by which the class uses the data of the class it inherits from
       # by name ("OO Programming with Object COBOL" 11.3.2.1, HRLHLHOOXT02).
       ( INHERITS [FROM] ((%not (WITH DATA)) baseType)+ [%only(MF ICONMF) WITH DATA]
+      # [MF] lrpdfx03 of 3.0 and 4.0 draws no STATIC, PUBLIC, INTERNAL, IMPLEMENTS or attribute clause,
+      # and IS before each of PARTIAL, FINAL and ABSTRACT, but the class header of the managed COBOL
+      # reference of 3.0 has them all (GUID-44DDA603, HRLHLHOOXT02), so level 19 keeps them.
       | IMPLEMENTS (baseType)+
       # [MF] STATIC, the attribute clause and USING are NET and JVM (CLASSIDID2010IMG).
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+
@@ -541,11 +544,21 @@ def methodIdParagraph =
       signature
       # [MF] SYNC, EXTENSION, the access modifiers, REDEFINE, ABSTRACT, FOR, the attribute clause
       # and USING are NET and JVM (GUID-AFDE1C5D).
-      ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at (EXTENSION | PUBLIC | PRIVATE | PROTECTED | INTERNAL | 'REDEFINE' | ABSTRACT)) modifier
-      | [IS] modifier
-      | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) SYNC                       # [MF managed COBOL] HRLHLHPDFX06
-      | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+     # [MF managed COBOL] a generic method, HRLHLHPDFX06
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
+      # [MF] 3.0 and 4.0 have the access modifiers, FINAL and ABSTRACT only after IS, OVERRIDE and
+      # REDEFINE, CUSTOM-ATTRIBUTE IS and FOR; SYNC, STATIC, EXTENSION, the attribute clause and USING
+      # came with 5.0 (lrpdf109, GUID-AFDE1C5D@3.0-4.0). What serves level 19 comes first, as a
+      # mark objects to what took the words.
+      ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
+        ( IS (%at (PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT)) modifier [(%at (PROTECTED | INTERNAL)) modifier]
+        | (%at 'REDEFINE') modifier
+        )
+      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at (EXTENSION | PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT)) modifier
+      | ( IS (%at FINAL) | (%at OVERRIDE) ) modifier
+      | %except(MF<20) [IS] modifier
+      | %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) SYNC                       # [MF managed COBOL] HRLHLHPDFX06
+      | %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+     # [MF managed COBOL] a generic method, HRLHLHPDFX06
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at CUSTOM-ATTRIBUTE) attributeClause
+      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) FOR typeSpecifier                    # Explicit implementation of an interface.
       # [MF managed COBOL] The signature is one more item of the list (GUID-E8D2C1D1).
       | %only(MF) (%at ('(' | RETURNING)) signature
@@ -1991,7 +2004,7 @@ def fdFileDescriptionEntry =
     | dataRecords
     | labelRecords
     | recordingMode
-    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) threadLocalClause
+    | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) threadLocalClause   # [MF] not in 3.0 and 4.0 (lrpdf302)
     | encodingClause         # * Fujitsu
     | valueOfFileId
     | valueOf
@@ -6315,7 +6328,7 @@ end
 ## -----------------------------------------------------------------------------
 
 def releaseStatement = %except(STDSRT1)
-    RELEASE recordName [FROM (identifier | %except(IBM ILE TANDEM ISO<2002) literal)]
+    RELEASE recordName [FROM (identifier | %except(IBM ILE TANDEM ISO<2002 MF<20) literal)]   # [MF] no literal in 3.0 and 4.0 (lrpdfb11, lrpdfc40)
 end
 
 ## #############################################################################
@@ -6351,7 +6364,7 @@ def rewriteStatement =
 
     [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] qualifiedDataName]     # [MF] XML syntax, HRLHLHXMLS11
 
-    [FROM (identifier | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal)]
+    [FROM (identifier | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) literal)]   # [MF] no literal in 3.0 and 4.0 (lrpdfc02, lrpdfc03)
     [%only(MF) KEY (literal | identifier)]      # [MF JVM COBOL] of a collection, GUID-54161CCB
 
     [retryPhrase]
@@ -6595,10 +6608,15 @@ private def setOther =
         | off: %except(ICONANS85) OFF                          # STD Format 3 (switch setting)
 
         | true:  %except(STDNUC2 ICONANS85) TRUE                          # STD Format 4 (condition setting)
-        | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONISO2002 ICONMF) FALSE                         # STD Format 4 (condition setting)
+        # [MF] FALSE of format 2 is boxed MF ENT ISO2002 from 6.0 (GUID-5A2A8882); 4.0 and 5.0 draw it
+        # without a box, under the icon ANS85 of the format (HRLHLHPDFC09IMG), and level 19 follows 4.0.
+        | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT>=21 ICONISO2002>=21 ICONMF ICONANS85<21) FALSE   # STD Format 4 (condition setting)
 
         # Was from "setFormatDataPointerAssignment"
-        | %except(ICONVSC2 ICONMF) addressOf    # [MF] Format 3 VSC2, format 4 ISO2002 MF (HRLHLHPDFC10IMG, C55IMG)
+        # [MF] Format 3 VSC2 (HRLHLHPDFC10IMG). 4.0 to 6.0 have format 4 beside it, ISO2002 MF, with OF
+        # not underlined (HRLHLHPDFC55IMG): ADDRESS without OF is of format 4 alone there.
+        | %except(ICONISO2002<22 ICONMF ICONVSC2>=22) (%at addressWithoutOf) addressOf
+        | %except(ICONVSC2 ICONMF ICONISO2002<22) addressOf
 
         # Was from "setFormatMonitorValue"
         | %only(MF ICONMF) formatMonitor:
@@ -6607,8 +6625,8 @@ private def setOther =
 
         # Was from "setFormatProcedurePointerAssignment"
         | entry: %except(TANDEM RM ISO ICONMF) ENTRY (identifier | literal)
-        | null: %except(ISO<2002 ICONVSC2 ICONMF) NULL
-        | null: %except(ISO ICONVSC2 ICONMF) NULLS
+        | null: %except(ISO<2002 ICONVSC2 ICONMF ICONISO2002<22) NULL      # [MF] format 4 too in 4.0 to 6.0 (HRLHLHPDFC55IMG)
+        | null: %except(ISO ICONVSC2 ICONMF ICONISO2002<22) NULLS
 
         | figurativeConstant
         | creation (%not memberStart)          # [MF managed COBOL]
@@ -6640,13 +6658,15 @@ private def setOther =
     )
 
   where private def setTarget =
-      ( %except(ICONVSC2 ICONMF) addressOf
+      ( %except(ICONISO2002<22 ICONMF ICONVSC2>=22) (%at addressWithoutOf) addressOf   # [MF] as the value (HRLHLHPDFC55IMG)
+      | %except(ICONVSC2 ICONMF ICONISO2002<22) addressOf
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
       | %only(MF ICONNET ICONJVM) ('CONTENT' | 'SIZE') [OF] identifier   # [MF managed COBOL]
       | qualifiedDataName (%not memberStart)
       | identifier
       )
   end
+  where private def addressWithoutOf = ADDRESS (%not (OF | 'PROGRAM' | 'PROCEDURE' | 'FUNCTION')) end
 end
 
 # Refs:
