@@ -1,0 +1,37 @@
+id: HRLHLHCLAN22IMG
+page: HRLHLHCLANU045F001 修飾, format 3
+versions: 3.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: COPY {}.
+template: STOP RUN.
+icons: MF XOPEN | the line of icons under format 3 of HRLHLHCLANU045F001
+note: the text name of COPY, as in HRLHLHCOMP02IMG; the parser reads COPY without finding the copybook.
+known: CB1 | FLAG"ANS74" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 | FLAG"ANS85" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 | FLAG"COBOL370" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 | FLAG"OS390" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 | FLAG"ENTCOBOL" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 | FLAG"ISO2002" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 IN LIB1 | FLAG"ANS74" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 IN LIB1 | FLAG"ANS85" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 IN LIB1 | FLAG"COBOL370" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 IN LIB1 | FLAG"OS390" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 IN LIB1 | FLAG"ENTCOBOL" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 IN LIB1 | FLAG"ISO2002" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 OF LIB1 | FLAG"ANS74" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 OF LIB1 | FLAG"ANS85" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 OF LIB1 | FLAG"COBOL370" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 OF LIB1 | FLAG"OS390" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 OF LIB1 | FLAG"ENTCOBOL" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+known: CB1 OF LIB1 | FLAG"ISO2002" flagged | the page of COPY draws the text name and IN or OF library-name outside any box (HRLHLHCOMP02IMG), of the standard, which FLAG follows; the icons MF XOPEN under format 3 of HRLHLHCLANU045F001 disagree
+---
+text-name [ { IN | OF } library-name ]
