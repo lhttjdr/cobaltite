@@ -187,6 +187,10 @@ pub struct Settings {
     /// executed, in a way which is not told, so that it is refused. With NOTRACE, its default, READY
     /// TRACE and RESET TRACE do nothing (HRCDRHCDIR71).
     pub traces: bool,
+    /// IGNOREEXEC of Micro Focus: the EXEC statements of the procedure division are comments
+    /// (GUID-BD48A3B0). The parser takes them out, see `Dialect::drop_ignored_exec` in
+    /// cobaltite-grammars; here it only counts as a change.
+    pub ignores_exec: bool,
     /// REPORT-LINE of Micro Focus: how long a line of a report can be, 256 by default (HRCDRHCDIR5M).
     pub report_line: usize,
     /// RM of Micro Focus: `Some(false)` with RM, `Some(true)` with RM"ANSI", `None` with NORM, its default
@@ -366,6 +370,7 @@ enum Effect {
     LengthFromCatalog(bool),
     RecordWords(bool),
     Trace(bool),
+    IgnoreExec(bool),
     ReportLine(usize),
     /// RM of Micro Focus, with RM"ANSI" `Some(true)`, or NORM, `None`, with the directives they set.
     Rm(Option<bool>),
@@ -478,6 +483,7 @@ impl Settings {
             length_from_catalog: false,
             record_words: false,
             traces: false,
+            ignores_exec: false,
             report_line: 256,
             rm: None,
             sign_before_rm: None,
@@ -700,6 +706,7 @@ impl Settings {
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
+            Effect::IgnoreExec(ignores) => self.ignores_exec = ignores,
             Effect::ReportLine(length) => self.report_line = length,
             Effect::SequentialLines(are_lines) => self.sequential_lines = are_lines,
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
@@ -1543,6 +1550,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("SEG", _) if is_plain => rule("run.independent-segments", "\"initial\""),
         ("TRACE", _) if is_plain => Effect::Trace(true),
         ("NOTRACE", _) if is_plain => Effect::Trace(false),
+        ("IGNOREEXEC", _) if is_plain => Effect::IgnoreExec(true),
+        ("NOIGNOREEXEC", _) if is_plain => Effect::IgnoreExec(false),
         ("REPORTLINE", Some(length)) if length.parse::<usize>().is_ok_and(|n| n > 0) => Effect::ReportLine(length.parse().unwrap_or(256)),
         // The reserved words of these compilers, which the grammar has (WordDirectives in cobaltite-grammars);
         // their pages name nothing else but DBSPACE and DBCS"3", the defaults (HRCDRHCDIR4Y OSVS, HRCDRHCDIR8N
@@ -2261,6 +2270,10 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].contains(why), "{line}: {all:?}");
         }
+        // IGNOREEXEC, which the parser does, only before a program (see `Dialect::drop_ignored_exec`).
+        assert!(with(Dialect::MicroFocus, Line::Set("IGNOREEXEC".into())).ignores_exec);
+        assert!(refusals(Dialect::MicroFocus, Line::Set("IGNOREEXEC".into()), Place::InProgram)[0].contains("which is not before the first program"));
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set("NOIGNOREEXEC".into()), Place::InProgram), [""; 0]);
     }
 
     /// FLAGCD up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2): with FLAG,

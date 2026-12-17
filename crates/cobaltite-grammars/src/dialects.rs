@@ -644,6 +644,37 @@ impl Dialect {
         mf_comment(&text, before)
     }
 
+    /// Takes the EXEC statements of the procedure division out of the tree where IGNOREEXEC of
+    /// Micro Focus holds, which makes them comments (GUID-BD48A3B0 of Visual COBOL 11.0); it is
+    /// off by default. As the directives from outside the source have it, then as `$SET` changes
+    /// it, which can be anywhere; the options refuse it after the start of the first program. Those in the
+    /// data division stay.
+    pub fn drop_ignored_exec(&self, tree: &Rc<Tree>) {
+        if self.name != "MF" {
+            return;
+        }
+        let mut on = self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_switch("IGNOREEXEC", t, is)));
+        self.drop_exec_within(tree, &mut on);
+    }
+
+    fn drop_exec_within(&self, tree: &Rc<Tree>, on: &mut bool) {
+        let mut i = 0;
+        while let Some(c) = tree.child(i as isize) {
+            if c.is_node_named("directive") {
+                if let Some(text) = set_text(&c) {
+                    let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+                    *on = by_switch("IGNOREEXEC", &text, *on);
+                }
+            } else if *on && c.is_node_named("statement") && c.children().iter().any(|e| e.name().is_some_and(|n| EXEC_STATEMENTS.contains(&n))) {
+                tree.remove_child(i);
+                continue;
+            } else {
+                self.drop_exec_within(&c, on);
+            }
+            i += 1;
+        }
+    }
+
     pub fn allows(&self, mark: &DialectMark) -> bool {
         let terms: Vec<Term> = mark.dialects.iter().filter_map(|d| Term::new(d)).collect();
         let named = terms.iter().any(|t| t.directive.is_none() && t.covers(self));
@@ -1406,6 +1437,30 @@ fn by_acu(directive: &str, text: &str, before: bool) -> bool {
                 }
             }
             _ => {}
+        }
+    }
+    is
+}
+
+/// The kinds of EXEC statements, by the names of their rules.
+const EXEC_STATEMENTS: &[&str] = &["execSQLStatement", "execCICSStatement", "execDLIStatement", "execHTMLStatement", "execTextDataStatement"];
+
+/// Whether a directive which is on or off, by its name without hyphens, holds after directives
+/// with this text after `SET`, when it did or did not before. No DIALECT sets IGNOREEXEC.
+fn by_switch(directive: &str, text: &str, before: bool) -> bool {
+    let parts = set_parts(text);
+    let mut is = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        let name = name.replace('-', "");
+        if name == directive {
+            is = true;
+        } else if name.strip_prefix("NO") == Some(directive) {
+            is = false;
         }
     }
     is

@@ -1907,3 +1907,18 @@ fn alphanumeric_binaries_hold_their_bytes() {
         "00250\n00255\n65535\n",
     );
 }
+
+/// IGNOREEXEC makes the EXEC statements of the procedure division comments (GUID-BD48A3B0).
+#[test]
+fn exec_statements_as_comments() {
+    let config = || ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let source = |set: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY \"A\"\n\
+             EXEC CICS RETURN END-EXEC\nEXEC SQL COMMIT END-EXEC\nDISPLAY \"B\"\nSTOP RUN.\n"
+        )
+    };
+    assert_eq!(shown(lowered_with(&source("$SET IGNOREEXEC\n"), config(), None)), "A\nB\n");
+    // Else EXEC CICS needs what it is to give.
+    assert!(shown(lowered_with(&source(""), config(), None)).starts_with("EXEC CICS is only executed with"));
+}
