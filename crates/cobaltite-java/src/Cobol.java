@@ -2609,6 +2609,11 @@ final class Cobol {
                 return false;
             }
 
+            /** [MF] It inherits from Dependent of the class library, not from Base (cldepn00). */
+            boolean dependent() {
+                return false;
+            }
+
             /** The class which it extends, if it is a class extension. */
             Kind extended() {
                 return null;
@@ -2765,9 +2770,6 @@ final class Cobol {
                 case "setEvent":
                 case "translateEvent":
                     why = ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed";
-                    break;
-                case "becomes":
-                    why = ", as the page tells only that references to the two objects are exchanged, and warns that \"Care should be taken\", not what becomes of the methods of either which still run (clbase04)";
                     break;
                 case "CompatibilityError":
                     why = ", as the page does not tell which error it raises (clbase09)";
@@ -3476,6 +3478,14 @@ final class Cobol {
         /** [MF] A message to an object of the class library. */
         private static Object toLibrary(Instance object, String name, int gives, String given, Area givenArea, Arg[] arguments) {
             Object library = object.library;
+            // [MF] The collections, CharacterArray and ByteArray among them, and the callbacks inherit from Dependent
+            // (clcoll00, clentr00), as `is_dependent` of cobaltite-runtime.
+            boolean isDependent = library instanceof Characters || library instanceof Dictionary || library instanceof ValueSet || library instanceof Bag
+                    || library instanceof ArrayOf || library instanceof Ordered || library instanceof CallbackOf;
+            String why = isDependent ? ofDependentLibrary(name) : null;
+            if (why != null) {
+                throw fail(why);
+            }
             if (library instanceof Characters c && c.undefined) {
                 return toUndefined(object, c, name, gives, given, givenArea, arguments);
             }
@@ -6493,6 +6503,165 @@ final class Cobol {
             return method.substring(0, end);
         }
 
+        /** [MF] The methods of Dependent (cldepn00), by the name which the pages give them, as `dependent_method` of cobaltite-runtime. */
+        static String dependentMethod(String name) {
+            for (String m : new String[] {"addDependent", "changed", "deleted", "getDependents", "removeDependencies", "removeDependent"}) {
+                if (m.equalsIgnoreCase(name)) {
+                    return m;
+                }
+            }
+            return null;
+        }
+
+        /** [MF] As `get_dependents_refused` of cobaltite-runtime. */
+        private static String getDependentsRefused(String name) {
+            return "not supported: \"" + name + "\" of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list"
+                    + " is and dependnt.cbl of Personal COBOL 1.1 has no such method";
+        }
+
+        /** [MF] Why a method of Dependent is not executed for an object of the class library, as `of_dependent_library` of cobaltite-runtime. */
+        static String ofDependentLibrary(String name) {
+            String method = dependentMethod(name);
+            if (method == null) {
+                return null;
+            }
+            if (method.equals("getDependents")) {
+                return getDependentsRefused(name);
+            }
+            return "not supported: \"" + name + "\" of an object of the class library, as dependents are kept only for objects written in COBOL which inherit"
+                    + " from Dependent";
+        }
+
+        /** [MF] The dependents of objects which inherit from Dependent and the objects which each is one of, as `Dependents` of cobaltite-runtime. */
+        private static final java.util.Map<Long, List<Long>> dependentsOf = new java.util.HashMap<>();
+        private static final java.util.Map<Long, List<Long>> associatesOf = new java.util.HashMap<>();
+        /** The objects which sent "changed" or "deleted" on to their dependents, while it goes on. */
+        private static final List<Long> notifying = new ArrayList<>();
+
+        private static boolean hasDependents(long object) {
+            return !dependentsOf.getOrDefault(object, List.of()).isEmpty() || !associatesOf.getOrDefault(object, List.of()).isEmpty();
+        }
+
+        private static void removeDependent(long object, long dependent) {
+            List<Long> all = dependentsOf.get(object);
+            if (all != null && all.remove(Long.valueOf(dependent))) {
+                associatesOf.getOrDefault(dependent, new ArrayList<>()).remove(Long.valueOf(object));
+            }
+        }
+
+        private static void removeDependencies(long object) {
+            for (long d : dependentsOf.getOrDefault(object, List.of())) {
+                associatesOf.getOrDefault(d, new ArrayList<>()).remove(Long.valueOf(object));
+            }
+            dependentsOf.remove(object);
+        }
+
+        /** dependnt.cbl of Personal COBOL 1.1: "Cleans up the dependency links before finalizing this object". */
+        private static void forgetDependents(long object) {
+            removeDependencies(object);
+            for (long a : associatesOf.getOrDefault(object, List.of())) {
+                dependentsOf.getOrDefault(a, new ArrayList<>()).remove(Long.valueOf(object));
+            }
+            associatesOf.remove(object);
+        }
+
+        /** [MF] A method of Dependent for an object which inherits from it, as `of_dependent` of the interpreter. */
+        private static Object ofDependent(long target, String method, int gives, String given, Area givenArea, Arg[] arguments) {
+            if (method.equals("getDependents")) {
+                throw fail(getDependentsRefused(method));
+            }
+            givesNothing(method, gives, given);
+            for (Arg a : arguments) {
+                if (!a.isObject()) {
+                    throw fail("the method \"" + method + "\" takes an object, but " + a.name + " is not an object reference");
+                }
+            }
+            switch (method) {
+                case "removeDependencies":
+                    if (arguments.length != 0) {
+                        throw fail("the method \"" + method + "\" has no parameters, but INVOKE has USING");
+                    }
+                    removeDependencies(target);
+                    return null;
+                case "addDependent":
+                case "removeDependent": {
+                    if (arguments.length != 1) {
+                        throw fail("the method \"" + method + "\" has one parameter");
+                    }
+                    long d = arguments[0].object;
+                    String name = arguments[0].name;
+                    if (method.equals("removeDependent")) {
+                        if (d != 0) {
+                            removeDependent(target, d);
+                        }
+                        return null;
+                    }
+                    if (d == 0) {
+                        throw fail("not supported: \"addDependent\" with " + name + ", which is null, as the NilObject would then get \"addAssociate\""
+                                + " (dependnt.cbl of Personal COBOL 1.1)");
+                    }
+                    Instance o = all.get((int) d - 1);
+                    if (o.isGone) {
+                        throw fail("\"addDependent\" with " + name + ", which refers to an object which \"finalize\" destroyed");
+                    }
+                    if (o.library != null) {
+                        throw fail("not supported: \"addDependent\" with " + name + ", an object of the class library, as dependents are kept only for"
+                                + " objects written in COBOL which inherit from Dependent");
+                    }
+                    if (o.isClass || !rootOf(o.kind).dependent()) {
+                        throw fail((o.isClass ? "the class object of" : "an object of") + " " + o.kind.name + " does not understand \"addAssociate\","
+                                + " which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run");
+                    }
+                    List<Long> of = dependentsOf.computeIfAbsent(target, k -> new ArrayList<>());
+                    if (!of.contains(d)) {
+                        of.add(d);
+                    }
+                    List<Long> back = associatesOf.computeIfAbsent(d, k -> new ArrayList<>());
+                    if (!back.contains(target)) {
+                        back.add(target);
+                    }
+                    return null;
+                }
+                default: {
+                    if (arguments.length == 0) {
+                        throw fail("not supported: \"" + method + "\" without its parameter, which the dependents then get as a null object reference"
+                                + " (dependnt.cbl of Personal COBOL 1.1), as no item here holds it");
+                    }
+                    if (arguments.length > 1) {
+                        throw fail("the method \"" + method + "\" has one parameter");
+                    }
+                    List<Long> of = dependentsOf.getOrDefault(target, List.of());
+                    if (of.isEmpty()) {
+                        return null;
+                    }
+                    if (of.size() > 1) {
+                        throw fail("not supported: \"" + method + "\" of an object with " + of.size() + " dependents, as it goes to them in the order of an"
+                                + " IdentitySet (dependnt.cbl of Personal COBOL 1.1), which no page tells");
+                    }
+                    long d = of.get(0);
+                    if (d == target || notifying.contains(d)) {
+                        throw fail("not supported: \"" + method + "\", which comes back to an object which sent it on to its dependents and would go round"
+                                + " forever");
+                    }
+                    Instance o = all.get((int) d - 1);
+                    notifying.add(target);
+                    try {
+                        return find(d, null, o, hierarchy(o.kind), method, gives, given, givenArea, arguments, false, List.of());
+                    } finally {
+                        notifying.remove(notifying.size() - 1);
+                    }
+                }
+            }
+        }
+
+        private static Kind rootOf(Kind kind) {
+            Kind root = kind;
+            while (root.parent != null) {
+                root = root.parent;
+            }
+            return root;
+        }
+
         private static String ofLibrary(List<String> all, String name) {
             for (String m : all) {
                 if (m.equalsIgnoreCase(name)) {
@@ -6584,7 +6753,7 @@ final class Cobol {
             }
             Object found = methodOf(target, object, classes, name);
             if (found != null) {
-                return entered(object, found);
+                return entered(target, object, found);
             }
             // "A COBOL call statement to extension-name-1 must be executed before any of the methods in the class extension
             // are invoked" (17.3).
@@ -6612,6 +6781,10 @@ final class Cobol {
             }
             if (m != null) {
                 return library(target, object, m, gives, given, arguments);
+            }
+            String dependent = isClass ? null : dependentMethod(name);
+            if (dependent != null && rootOf(object.kind).dependent()) {
+                return ofDependent(target, dependent, gives, given, givenArea, arguments);
             }
             Object own = methodOf(target, object, hierarchy(object.kind), "doesNotUnderstand");
             Long delegate = delegates.get(target);
@@ -6649,15 +6822,39 @@ final class Cobol {
                         + " does not understand, with " + given
                         + " after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"");
             }
-            return new NotUnderstood(entered(object, own), object, name);
+            return new NotUnderstood(entered(target, object, own), object, name);
         }
 
         /** An instance method has the class object of SELF in SELFCLASS, which is made for it. */
+        private static Object entered(long target, Instance object, Object method) {
+            if (!object.isClass) {
+                classObject(object.kind);
+            }
+            foundObject = target;
+            return method;
+        }
+
+        /** A method which the class library calls, which `running` keeps. */
         private static Object entered(Instance object, Object method) {
             if (!object.isClass) {
                 classObject(object.kind);
             }
             return method;
+        }
+
+        /** The object whose method the last INVOKE found. */
+        private static long foundObject;
+        /** The objects whose methods INVOKE called and which are executing, the last last, for "becomes". */
+        private static final List<Long> executing = new ArrayList<>();
+
+        /** The method which the last INVOKE found starts. */
+        static void executing() {
+            executing.add(foundObject);
+        }
+
+        /** It came back. */
+        static void executed() {
+            executing.remove(executing.size() - 1);
         }
 
         /** A message to the NilObject. */
@@ -6730,6 +6927,47 @@ final class Cobol {
             }
         }
 
+        /** [MF] Why "becomes" is not executed, if it is not, as `becomes_refused` of cobaltite-runtime; 0 is null. */
+        private static String becomesRefused(long receiver, long other, String name) {
+            if (other == 0) {
+                return "not supported: \"becomes\" with " + name + ", which is null, as the page does not tell whether references to the object become null (clbase04)";
+            }
+            Instance a = all.get((int) receiver - 1);
+            Instance b = all.get((int) other - 1);
+            if (a.isClass || b.isClass) {
+                return "not supported: \"becomes\" of a class object or with one, as \"It is not advised to send this message to a class or to send a class"
+                        + " as a parameter\" (clbase04) and the page does not tell what it does then";
+            }
+            if (b.isGone) {
+                return "\"becomes\" with " + name + ", which refers to an object which \"finalize\" destroyed";
+            }
+            if (delegates.containsKey(receiver) || delegates.containsKey(other)) {
+                return "not supported: \"becomes\" of an object which has a delegate or with one, as the page does not tell whether the delegate goes with the"
+                        + " object (clbase04)";
+            }
+            if (hasDependents(receiver) || hasDependents(other)) {
+                return "not supported: \"becomes\" of an object which has dependents or is one, or with one, as the page does not tell whether they go with"
+                        + " the object (clbase04)";
+            }
+            for (long[] h : handlers) {
+                if (h[0] == receiver || h[0] == other) {
+                    return "not supported: \"becomes\" of an object for which the ExceptionManager registered a handler or with one, as the page does not tell"
+                            + " whether the handler goes with the object (clbase04)";
+                }
+            }
+            if (executing.contains(receiver) || executing.contains(other)) {
+                return "not supported: \"becomes\" while a method of one of the objects is executing, as the page does not tell what its SELF and its data"
+                        + " are then (clbase04)";
+            }
+            for (Object[] r : running) {
+                if (r[1] instanceof Long l && (l == receiver || l == other)) {
+                    return "not supported: \"becomes\" while a method of one of the objects is executing, as the page does not tell what its SELF and its data"
+                            + " are then (clbase04)";
+                }
+            }
+            return null;
+        }
+
         private static void givesNothing(String method, int gives, String given) {
             if (gives != GIVES_NOTHING) {
                 throw fail("the method \"" + method + "\" gives nothing back, but INVOKE has " + given + " after RETURNING");
@@ -6750,6 +6988,7 @@ final class Cobol {
                     }
                     noArguments(method, arguments);
                     object.isGone = true;
+                    forgetDependents(target);
                     return giveObject(method, gives, given, 0);
                 case "class":
                     if (isClass) {
@@ -6765,6 +7004,9 @@ final class Cobol {
                     noArguments(method, arguments);
                     if (delegates.containsKey(target)) {
                         throw fail("not supported: " + q(method) + " of an object which has a delegate, as no page tells whether the copy has it too");
+                    }
+                    if (hasDependents(target)) {
+                        throw fail("not supported: " + q(method) + " of an object which has dependents or is one, as no page tells whether the copy has them too");
                     }
                     Part[] parts = new Part[object.parts.length];
                     for (int i = 0; i < parts.length; i++) {
@@ -6803,6 +7045,31 @@ final class Cobol {
                     }
                     delegates.put(target, arguments[0].object);
                     return null;
+                case "becomes": {
+                    // "Change references to this object to point to lnkObject and vice versa" (clbase04): the two swap
+                    // places, as `becomes_refused` of cobaltite-runtime.
+                    givesNothing(method, gives, given);
+                    if (arguments.length != 1) {
+                        throw fail("the method \"becomes\" has one parameter");
+                    }
+                    if (!arguments[0].isObject()) {
+                        throw fail("the method \"becomes\" takes an object, but " + arguments[0].name + " is not an object reference");
+                    }
+                    String why = becomesRefused(target, arguments[0].object, arguments[0].name);
+                    if (why != null) {
+                        throw fail(why);
+                    }
+                    java.util.Collections.swap(all, (int) target - 1, (int) arguments[0].object - 1);
+                    // SELF of a method is the handle of its data, which each takes along.
+                    for (long h : new long[] {target, arguments[0].object}) {
+                        for (Part p : all.get((int) h - 1).parts) {
+                            if (p != null) {
+                                p.handle = h;
+                            }
+                        }
+                    }
+                    return null;
+                }
                 case "isClass":
                     noArguments(method, arguments);
                     return giveBoolean(method, gives, given, isClass, isClass ? "PIC 9 COMP-5" : "PIC 99 COMP-5");
