@@ -617,7 +617,7 @@ Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol
 are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet and IdentitySet, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
-- The `PROCEDURE DIVISION` of a class extension, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F), (+G) and (+P), the WORKING-STORAGE of an object without OOCTRL(+W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
+- The `PROCEDURE DIVISION` of a class extension, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F) and (+G), the WORKING-STORAGE of an object without OOCTRL(+W) or (-W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
   parameters or for an `INVOKE` with `RETURNING`, and the methods of Base and Behavior listed in compatibility.md.
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
   `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its

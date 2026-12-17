@@ -157,6 +157,11 @@ pub struct Program {
     /// its own: LOCAL-STORAGE, the item after RETURNING, the parameters of a method, and the
     /// copies for programs which a RECURSIVE program calls.
     pub local: Vec<Range<usize>>,
+    /// [MF] The parts of the memory of an OBJECT or CLASS-OBJECT paragraph which all its objects
+    /// share, not each object with its own copy: its WORKING-STORAGE with OOCTRL(-W), "restricted
+    /// to the factory (class object) or instance object in which the section appears" (opmfdi of
+    /// Server Express 4.0 SP2). They are in the memory of the paragraph itself.
+    pub shared: Vec<Range<usize>>,
     /// What [`Operation::SaveFrame`] keeps: the locals of parameterized sections, and what
     /// their statements use.
     pub frames: Vec<Vec<Range<usize>>>,
@@ -200,6 +205,11 @@ impl Program {
     /// has it of its own, also one before the program came back.
     pub fn is_local(&self, address: usize) -> bool {
         self.local.iter().any(|r| r.contains(&address))
+    }
+
+    /// Whether what is at this address of its memory is one of [`Program::shared`].
+    pub fn is_shared(&self, address: usize) -> bool {
+        self.shared.iter().any(|r| r.contains(&address))
     }
 }
 

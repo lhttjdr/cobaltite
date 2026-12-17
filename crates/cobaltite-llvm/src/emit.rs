@@ -975,6 +975,9 @@ impl<'a> Gen<'a> {
     /// number of the runtime: the occurrence which `cobaltite_runtime::sql::Occurrence` asks for.
     fn place_with(&mut self, p: &Place, last: Option<&str>) -> Address {
         let (base, known) = match p.area {
+            // [MF] What all objects of an OBJECT or CLASS-OBJECT paragraph share, its WORKING-STORAGE
+            // with OOCTRL(-W), is its own memory, as the interpreter's `area_at` finds it.
+            Area::Outer(up) if self.is_object_data(self.outer(up)) && self.programs[self.outer(up)].is_shared(p.address) => (format!("@m{}", self.outer(up)), None),
             // The data of the current object, as the interpreter's `object_data` finds it.
             Area::Outer(up) if self.is_object_data(self.outer(up)) => {
                 let of = self.outer(up);

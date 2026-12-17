@@ -92,6 +92,11 @@ pub struct Settings {
     /// class object is its object storage, `Some(false)` with -W. `None` when no OOCTRL gives it,
     /// as the manuals do not agree on the default (see `object_controls`).
     pub object_working_storage: Option<bool>,
+    /// OOCTRL P of Micro Focus: +P "make[s] parameter type information available to the run-time
+    /// system", for COM, and so "the number of parameters in any method called or declared is
+    /// limited to 31, plus an optional return value" (optrbl of Server Express 4.0 SP2,
+    /// HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0). Its default is -P.
+    pub parameter_types: bool,
     /// NATIVE"EBCDIC" of Micro Focus: comparisons are in the order of EBCDIC (HRCDRHCDIR4I).
     /// CHARSET"EBCDIC" sets it at the end (HRCDRHCDIR1T), and then the data is EBCDIC and the
     /// order that of its bytes; otherwise it is not supported.
@@ -394,7 +399,8 @@ enum Effect {
     EmptyParts(bool),
     InitializePointers(bool),
     FastInit(bool),
-    ObjectWorkingStorage(bool),
+    /// OOCTRL: W, if it is given, and P, if it is given.
+    ObjectControls(Option<bool>, Option<bool>),
     DisplayOnCrt(bool),
     IdentifierLength(usize),
     NativeEbcdic(bool),
@@ -546,6 +552,7 @@ impl Settings {
             initializes_pointers: true,
             fast_init,
             object_working_storage: None,
+            parameter_types: false,
             ms: false,
             open_esql: None,
             error_map: None,
@@ -782,7 +789,10 @@ impl Settings {
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
-            Effect::ObjectWorkingStorage(w) => self.object_working_storage = Some(w),
+            Effect::ObjectControls(w, p) => {
+                self.object_working_storage = w.or(self.object_working_storage);
+                self.parameter_types = p.unwrap_or(self.parameter_types);
+            }
             Effect::DisplayOnCrt(is_crt) => self.displays_on_crt = is_crt,
             Effect::IdentifierLength(n) => self.identifier_length = Some(n),
             Effect::NativeEbcdic(is_ebcdic) => self.native_ebcdic = is_ebcdic,
@@ -2608,10 +2618,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
 /// (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0). Of the options, A (the OLE class library for
 /// ActiveX controls), L (comments in the inheritance files .cls and .ins) and Q (IN and OF in the
 /// verb signatures of method interface definitions, which are refused in any case) do not change
-/// what a program does here. F, G and P are executed with their defaults, which all pages give
+/// what a program does here. F and G are executed with their defaults, which all pages give
 /// alike: +F, by which the names of methods are folded to lower case and so have no case; -G, as
 /// class data global to instances is "not recommended" and kept "for compatibility with earlier
-/// releases"; -P, as the types of parameters are for OLE, SOM and COM. W is kept, see
+/// releases". P is kept, see `Settings::parameter_types`: the types are for COM, which a
+/// program here does not reach, but +P limits the parameters to 31. W is kept, see
 /// `Settings::object_working_storage`: its default is +W on the page of the directive of Visual
 /// COBOL, but -W in the reference of native OO COBOL of the same version (HRLHLHOOXT01), in
 /// those of Object COBOL 4.1, Net Express 3.0 to 4.0 and Server Express 2.0 (lrooxt) and in the
@@ -2621,7 +2632,7 @@ fn object_controls(options: &str) -> Effect {
     if chars.is_empty() || chars.len() % 2 != 0 {
         return Refused("as its options are each + or - and a letter");
     }
-    let mut working_storage = None;
+    let (mut working_storage, mut parameter_types) = (None, None);
     for pair in chars.chunks(2) {
         let on = match pair[0] {
             '+' => true,
@@ -2629,15 +2640,18 @@ fn object_controls(options: &str) -> Effect {
             _ => return Refused("as its options are each + or - and a letter"),
         };
         match (pair[1].to_ascii_uppercase(), on) {
-            ('A' | 'L' | 'Q', _) | ('F', true) | ('G', false) | ('P', false) => {}
+            ('A' | 'L' | 'Q', _) | ('F', true) | ('G', false) => {}
+            ('P', p) => parameter_types = Some(p),
             ('W', w) => working_storage = Some(w),
             ('F', false) => return Refused("as -F keeps the case of the names of methods, which are found in any case here"),
             ('G', true) => return Refused("as +G makes class data global to instances, which no page tells more of"),
-            ('P', true) => return Refused("as +P makes the types of parameters known for OLE, SOM and COM"),
             _ => return Refused("as the page has no such option"),
         }
     }
-    working_storage.map_or(Effect::None, Effect::ObjectWorkingStorage)
+    match (working_storage, parameter_types) {
+        (None, None) => Effect::None,
+        (w, p) => Effect::ObjectControls(w, p),
+    }
 }
 
 #[cfg(test)]
@@ -2859,10 +2873,16 @@ mod tests {
         assert_eq!(set("NOTRUNC").object_working_storage, None);
         assert_eq!(set("OOCTRL(+W)").object_working_storage, Some(true));
         assert_eq!(set("OOCTRL(+W) OOCTRL(+A-W)").object_working_storage, Some(false));
+        // P: the types of parameters for COM, and 31 parameters at most (optrbl of Server Express
+        // 4.0 SP2, HRCDRHCDIR4U).
+        assert!(!set("NOTRUNC").parameter_types);
+        assert!(set("OOCTRL(+P)").parameter_types);
+        assert!(!set("OOCTRL(+P) OOCTRL(-P)").parameter_types);
+        assert_eq!(set("OOCTRL(+P) OOCTRL(-W)").object_working_storage, Some(false));
+        assert_eq!(set("OOCTRL(+W) OOCTRL(+P)").object_working_storage, Some(true));
         for (wrong, why) in [
             ("OOCTRL(-F)", "as -F keeps the case of the names of methods, which are found in any case here"),
             ("OOCTRL(+G)", "as +G makes class data global to instances, which no page tells more of"),
-            ("OOCTRL(+P)", "as +P makes the types of parameters known for OLE, SOM and COM"),
             ("OOCTRL(+X)", "as the page has no such option"),
             ("OOCTRL(F)", "as its options are each + or - and a letter"),
         ] {
