@@ -97,6 +97,9 @@ pub struct Settings {
     /// are refused, as what fails to compile is not known.
     pub flag: Option<String>,
     pub flag_as: Option<char>,
+    /// FLAGSTD of Micro Focus, or NOFLAGSTD: what is not of the given levels and optional modules
+    /// of the standard of 1985 is flagged (HRCDRHCDIR3E).
+    pub flag_std: bool,
     /// ZEROLENGTHFALSE of Micro Focus: two groups of length 0, or one and a figurative
     /// constant, are not equal (HRCDRHCDIR7G). Otherwise they are.
     pub zero_length_false: bool,
@@ -241,6 +244,8 @@ enum Effect {
     Flag(Option<String>),
     /// FLAGAS with its severity, or NOFLAGAS.
     FlagAs(Option<char>),
+    /// FLAGSTD with its levels, or NOFLAGSTD.
+    FlagStd(bool),
     Currency(Option<char>),
     DbcsForN(bool),
     ZeroLengthFalse(bool),
@@ -349,6 +354,7 @@ impl Settings {
             accept_refresh: false,
             flag: None,
             flag_as: None,
+            flag_std: false,
             zero_length_false: false,
             rounds_after_floating: false,
             call_names_cut: None,
@@ -486,13 +492,17 @@ impl Settings {
     fn flags_known(&self, s: &Setting) -> Result<(), String> {
         let as_errors = matches!(self.flag_as, Some('S' | 'E'));
         // OSVS, DOSVS and VSC2 by the marks of the grammar, the others by the icons on the boxes
-        // of the Language Reference (HRLHLHNOTN). SAA, MVS and the rest have no icon, and no
-        // manual lists FLAG"XOPEN".
-        let known = ["OSVS", "DOSVS", "VSC2", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
+        // of the Language Reference (HRLHLHNOTN), ANS74 all that is boxed. SAA, MVS and the rest
+        // have no icon, and no manual lists FLAG"XOPEN".
+        let known = ["OSVS", "DOSVS", "VSC2", "ANS74", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF"];
         match self.flag.as_deref().filter(|f| as_errors && !known.contains(f)) {
             Some(flag) => {
                 let what = format!("the option {} with FLAG\"{flag}\" and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
                 Err(refused(&what, &format!("as what {flag} lacks is not known")))
+            }
+            None if as_errors && self.flag_std => {
+                let what = format!("the option {} with FLAGSTD and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
+                Err(refused(&what, "as the levels, the optional modules and the obsolete elements of the standard of 1985 have no marks in the grammars"))
             }
             None => Ok(()),
         }
@@ -541,6 +551,10 @@ impl Settings {
             }
             Effect::FlagAs(severity) => {
                 self.flag_as = severity;
+                self.flags_known(s)?;
+            }
+            Effect::FlagStd(on) => {
+                self.flag_std = on;
                 self.flags_known(s)?;
             }
             Effect::Currency(sign) => self.currency = sign,
@@ -1297,7 +1311,7 @@ const ODOOSVS: &str = "as no manual tells which changes of the object of OCCURS 
 const MF_WITHOUT_EFFECT: &[&str] = &[
     "ALIGN", "ANIM", "BELL", "BOUND", "BOUNDOPT", "BRIEF", "CHANGEMESSAGE", "CHECK", "CHECKNUM", "COBIDY", "COLLECTION", "CONFIRM", "COPYEXT",
     "COPYLBR", "COPYLIST", "COPYLISTCOMMENT", "COPYPATH", "DATAMAP", "DATE", "ECHO", "ECHOALL", "ERRFORMAT", "ERRLIST", "ERRQ",
-    "FLAGEUC", "FLAGMIG", "FLAGQ", "FLAGSINEDIT", "FLAGSTD", "FOLDCOPYNAME", "FORM", "GNT", "HIDEMESSAGE", "IDYSRCPATH", "IMPLICITSCOPE",
+    "FLAGEUC", "FLAGMIG", "FLAGQ", "FLAGSINEDIT", "FOLDCOPYNAME", "FORM", "GNT", "HIDEMESSAGE", "IDYSRCPATH", "IMPLICITSCOPE",
     "INFORETURN", "INT", "LINECOUNT", "LINKCHECK", "LIST", "LISTPATH", "LISTWIDTH", "LITLINK", "LW", "MAXERROR", "MOVELENCHECK", "OBJ", "OPT",
     "PPLITLINK", "PREPLIST", "PRINT", "PROFILE", "QUERY", "RAWLIST", "RDFPATH", "RECURSECHECK", "REENTRANT", "REF", "REFNO", "REPOSITORY",
     "RESEQ", "SCHEDULER", "SEQCHK", "SERIAL", "SETTING", "SETTINGS", "SHOWDIR", "STDERR", "SUPFF", "TESTCOVER", "TIME", "VERBOSE", "WARNING",
@@ -1562,6 +1576,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOFLAG", _) if is_plain => Effect::Flag(None),
         ("FLAGAS", Some(severity)) => Effect::FlagAs(severity.chars().next().map(|c| c.to_ascii_uppercase())),
         ("NOFLAGAS", _) if is_plain => Effect::FlagAs(None),
+        ("FLAGSTD", Some(_)) => Effect::FlagStd(true),
+        ("NOFLAGSTD", _) if is_plain => Effect::FlagStd(false),
         ("ZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(true),
         ("NOZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(false),
         // HRCDRHCDIR5S: RETURN-CODE is PIC S9(4) COMP, or S9(9) COMP. "8" is for 64 bits on UNIX.
@@ -1983,17 +1999,27 @@ mod tests {
     }
 
     /// FLAG with FLAGAS"S" or "E" is known for the dialects with icons on the boxes of the Language
-    /// Reference (HRLHLHNOTN), and for OSVS, DOSVS and VSC2; not for SAA, MVS and the others.
+    /// Reference (HRLHLHNOTN), for ANS74, and for OSVS, DOSVS and VSC2; not for SAA, MVS and the others.
     #[test]
     fn micro_focus_flags_as_errors() {
-        for known in ["OSVS", "DOSVS", "VSC2", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF", "ROCKET"] {
+        for known in ["OSVS", "DOSVS", "VSC2", "ANS74", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002", "MF", "ROCKET"] {
             let line = format!("FLAG\"{known}\" FLAGAS\"S\"");
             assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.as_str().into()), Place::BeforeAll), [""; 0], "{line}");
         }
-        for unknown in ["SAA", "MVS", "ANS74", "XOPEN", "BS2000"] {
+        for unknown in ["SAA", "MVS", "XOPEN", "BS2000"] {
             let line = format!("FLAG\"{unknown}\" FLAGAS\"E\"");
             let all = refusals(Dialect::MicroFocus, Line::Set(line.as_str().into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].ends_with(&format!("as what {unknown} lacks is not known")), "{all:?}");
+        }
+        // FLAGSTD flags what is not of levels and modules of the standard of 1985 (HRCDRHCDIR3E),
+        // which the grammars do not mark; as warnings it changes nothing.
+        for line in [r#"FLAGSTD"H C2 D2 S2 R" FLAGAS"S""#, r#"FLAGAS"E" FLAGSTD"M""#] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].ends_with("have no marks in the grammars"), "{line}: {all:?}");
+        }
+        for line in [r#"FLAGSTD"H""#, r#"FLAGSTD"H" FLAGAS"W""#, r#"FLAGSTD"H" NOFLAGSTD FLAGAS"S""#, r#"DIALECT"ANS85""#] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
+            assert!(!all.iter().any(|r| r.contains("FLAGSTD")), "{line}: {all:?}");
         }
     }
 
