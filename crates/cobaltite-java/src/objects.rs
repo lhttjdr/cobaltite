@@ -272,6 +272,7 @@ impl<'a> Translator<'a> {
             ("public String given()", given),
             ("public boolean givesByte()", gives_byte.to_string()),
             ("public boolean givesObject()", gives_object.to_string()),
+            ("public int givenSize()", self.ir.returning.as_ref().map_or(0, |r| r.size).to_string()),
         ] {
             lines.extend([String::new(), "    @Override".into(), format!("    {signature} {{"), format!("        return {body};"), "    }".into()]);
         }

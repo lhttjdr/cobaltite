@@ -125,7 +125,8 @@ pub enum UnitMeta {
     Factory,
     Object,
     /// A method, by the name of METHOD-ID, with whether it has RETURNING, and parameters, and
-    /// the name and size of the item after RETURNING, and whether it is a number.
+    /// the name and size of the item after RETURNING, and whether it is a number or an object
+    /// reference.
     Method {
         name: String,
         is_factory: bool,
@@ -133,6 +134,9 @@ pub enum UnitMeta {
         has_parameters: bool,
         #[serde(default)]
         given: Option<(String, u64, bool)>,
+        /// [MF] The item after RETURNING is an object reference.
+        #[serde(default)]
+        gives_object: bool,
     },
 }
 

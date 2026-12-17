@@ -144,6 +144,7 @@ declare zeroext i1 @cbl_same(ptr, ptr, i64, i32, ptr, i64, i32)
 declare i32 @cbl_invoke(ptr, i32, i32, ptr, i64, i32, ptr, i64, i1 zeroext, ptr, i64, ptr, i64, i32, i32)
 declare i64 @cbl_left_arguments(ptr, ptr, ptr)
 declare void @cbl_sort_answer(ptr, ptr)
+declare void @cbl_iterate_answer(ptr, ptr, i64)
 declare void @cbl_self(ptr, ptr, i64, ptr, i64)
 declare void @cbl_method_back(ptr)
 declare zeroext i1 @cbl_extension(ptr, ptr, i64, i1 zeroext, i1 zeroext)
@@ -3250,6 +3251,12 @@ impl<'a> Gen<'a> {
             false => Vec::new(),
         };
         let signalling: Vec<String> = signallers.iter().map(|_| self.label()).collect();
+        // The methods of the Callbacks of iterator methods, see `cobaltite_native::objects::ITERATE_CALL`.
+        let iterators: Vec<usize> = match known.as_deref().is_none_or(|k| cobaltite_runtime::objects::ITERATORS.iter().any(|m| m.eq_ignore_ascii_case(k))) {
+            true => (0..programs.len()).filter(|&id| matches!(programs[id].unit, Unit::Method(_)) && programs[id].rules.objects == Objects::MicroFocus).collect(),
+            false => Vec::new(),
+        };
+        let iterating: Vec<String> = iterators.iter().map(|_| self.label()).collect();
         let done = self.label();
         let mut arms: String = cases.iter().zip(&labels).map(|((n, _, _), l)| format!(" i32 {n}, label %{l}")).collect();
         arms.extend(classes.iter().zip(&initializing).map(|(k, l)| format!(" i32 {}, label %{l}", 2 * programs.len() + k)));
@@ -3257,6 +3264,7 @@ impl<'a> Gen<'a> {
         arms.extend(sorters.iter().zip(&sorting).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::SORT_CALL * programs.len() + id)));
         arms.extend(finalizers.iter().zip(&finalizing).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::FINALIZE_CALL * programs.len() + id)));
         arms.extend(signallers.iter().zip(&signalling).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::SIGNAL_CALL * programs.len() + id)));
+        arms.extend(iterators.iter().zip(&iterating).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::ITERATE_CALL * programs.len() + id)));
         self.line(format!("switch i32 {found}, label %{done} [{arms} ]"));
         for (&id, label) in finalizers.iter().zip(&finalizing) {
             self.start(label);
@@ -3265,6 +3273,10 @@ impl<'a> Gen<'a> {
         for (&id, label) in signallers.iter().zip(&signalling) {
             self.start(label);
             self.call_found_to(id, false, false, CallArguments::Left, Some(&Returning::Nothing), &again);
+        }
+        for (&id, label) in iterators.iter().zip(&iterating) {
+            self.start(label);
+            self.call_found_to(id, false, false, CallArguments::Iterate, Some(&Returning::Nothing), &again);
         }
         for (&id, label) in sorters.iter().zip(&sorting) {
             self.start(label);
@@ -3307,7 +3319,9 @@ impl<'a> Gen<'a> {
         self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic}, i1 {by_name})"));
         // What the method gives back to a SortedCollection the runtime checks.
         let is_sort = matches!(given, CallArguments::Sort);
-        let checked = if is_sort { Ok(()) } else { cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) };
+        // What it gives back to an iterator method the runtime takes as it is, as it checked it.
+        let is_iterate = matches!(given, CallArguments::Iterate) && callee.returning.is_some();
+        let checked = if is_sort || matches!(given, CallArguments::Iterate) { Ok(()) } else { cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) };
         if let Err(text) = checked {
             return self.fail(&text);
         }
@@ -3318,7 +3332,7 @@ impl<'a> Gen<'a> {
                 let (ptrs, lens) = (self.alloca(&format!("[{} x ptr]", count.max(1))), self.alloca(&format!("[{} x i64]", count.max(1))));
                 (arguments, count.to_string(), ptrs, lens)
             }
-            CallArguments::Left | CallArguments::Sort => {
+            CallArguments::Left | CallArguments::Sort | CallArguments::Iterate => {
                 let n = cobaltite_native::objects::LEFT_ARGUMENTS;
                 let (ptrs, lens) = (self.alloca(&format!("[{n} x ptr]")), self.alloca(&format!("[{n} x i64]")));
                 let count = self.call("i64", "cbl_left_arguments", &format!("ptr %ctx, ptr {ptrs}, ptr {lens}"));
@@ -3362,7 +3376,7 @@ impl<'a> Gen<'a> {
         // For Micro Focus a program without RETURNING gives the bytes of its system area, which
         // is its RETURN-CODE, as they are (HRLHLHPDF804), as in the interpreter.
         let is_area = callee.rules.by_value == cobaltite_ir::ByValue::SystemArea && callee.returning.is_none();
-        if (matches!(returning, Some(Returning::Item(_))) || is_sort) && !is_area {
+        if (matches!(returning, Some(Returning::Item(_))) || is_sort || is_iterate) && (!is_area || is_iterate) {
             let base = match (given.area, self.fixed(id, given)) {
                 // The item after RETURNING, of level 01 or 77.
                 (Area::Own, _) if callee.is_local(given.address) && is_plain(given) => {
@@ -3375,6 +3389,9 @@ impl<'a> Gen<'a> {
                 Some(base) => {
                     let source = self.value();
                     self.line(format!("{source} = getelementptr i8, ptr {base}, i64 {}", given.address));
+                    if is_iterate {
+                        self.line(format!("call void @cbl_iterate_answer(ptr %ctx, ptr {source}, i64 {})", given.size));
+                    }
                     let (kind, name) = (self.t.kind(&given.kind), self.text(&given.name));
                     self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr {source}, i64 {}, i32 {name})", cobaltite_native::ITEM, given.size));
                     // As a number, which the runtime takes as the interpreter's `integer` does.
@@ -3715,6 +3732,7 @@ fn unit_meta(p: &Program) -> UnitMeta {
             returns: p.returning.is_some(),
             has_parameters: !p.parameters.is_empty(),
             given: p.returning.as_ref().map(|g| (g.name.clone(), g.size as u64, matches!(&*g.kind, Kind::Number(_)))),
+            gives_object: p.returning.as_ref().is_some_and(|g| matches!(&*g.kind, Kind::Object)),
         },
     }
 }
@@ -3730,6 +3748,9 @@ enum CallArguments<'x> {
     /// The same for the method of a SortedCollection, see `cobaltite_native::objects::SORT_CALL`,
     /// whose answer goes to the runtime.
     Sort,
+    /// The same for the method of the Callback of an iterator method, see
+    /// `cobaltite_native::objects::ITERATE_CALL`, whose answer goes to the runtime as it is.
+    Iterate,
 }
 
 /// [MF] Whether a compiled program executes the methods of this class of the class library, or

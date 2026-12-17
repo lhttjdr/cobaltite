@@ -4108,6 +4108,16 @@ final class Cobol {
             if (library instanceof Dictionary d) {
                 return toDictionary(object, d, name, gives, given, givenArea, arguments);
             }
+            if (iteratedElements(library) != null) {
+                for (String m : ITERATORS) {
+                    if (m.equalsIgnoreCase(name)) {
+                        return iterate(library, name, gives, given, givenArea, arguments);
+                    }
+                }
+                if (name.equalsIgnoreCase("quitIteration")) {
+                    return quitIteration(library, gives, given, arguments);
+                }
+            }
             if (library instanceof ValueSet s) {
                 return toSet(object, s, name, gives, given, givenArea, arguments);
             }
@@ -4129,6 +4139,366 @@ final class Cobol {
             // An instance of an intrinsic class: the elements of collections of values are given back as data.
             Value v = (Value) library;
             return toIntrinsicData(v.template(), v.bytes().clone(), null, object, name, gives, given, givenArea, arguments);
+        }
+
+        /** [MF] The names of the iterator methods, as `ITERATORS` of cobaltite-runtime. */
+        private static final List<String> ITERATORS = List.of("do", "doWithOutCopy", "reverseDo", "withDo", "keysAndDatado", "findFirst", "findLast",
+                "select", "reject", "collect", "detect", "removeAllSuchThat");
+
+        /** [MF] An iteration over a collection whose Callback's method runs: "quitIteration" of the collection marks it. */
+        private static final class Iterating {
+            final Object collection;
+            boolean quit;
+
+            Iterating(Object collection) {
+                this.collection = collection;
+            }
+        }
+
+        /** The iterations whose Callbacks' methods run, the last last. */
+        private static final List<Iterating> iterating = new ArrayList<>();
+
+        /** [MF] The elements of an Array, OrderedCollection, SortedCollection, Bag, ValueSet or IdentitySet, 0 where an Array has none, or null. */
+        private static List<Long> iteratedElements(Object library) {
+            if (library instanceof ArrayOf a) {
+                return a.elements;
+            }
+            if (library instanceof Ordered o) {
+                return o.elements;
+            }
+            if (library instanceof Bag b) {
+                return b.elements;
+            }
+            if (library instanceof ValueSet s) {
+                return s.elements;
+            }
+            return null;
+        }
+
+        private static Template iteratedValues(Object library) {
+            if (library instanceof ArrayOf a) {
+                return a.values;
+            }
+            if (library instanceof Ordered o) {
+                return o.values;
+            }
+            if (library instanceof Bag b) {
+                return b.values;
+            }
+            return ((ValueSet) library).values;
+        }
+
+        private static String iteratedWhich(Object library) {
+            if (library instanceof ArrayOf) {
+                return "an Array";
+            }
+            if (library instanceof Ordered o) {
+                return o.sorted != null ? "a SortedCollection" : "an OrderedCollection";
+            }
+            if (library instanceof Bag) {
+                return "a Bag";
+            }
+            return ((ValueSet) library).identity ? "an IdentitySet" : "a ValueSet";
+        }
+
+        /** [MF] "quitIteration" (clcoll0v), as `quits_iteration` of cobaltite-runtime and the interpreter's `quit_iteration`. */
+        private static Object quitIteration(Object library, int gives, String given, Arg[] arguments) {
+            if (arguments.length != 0) {
+                throw fail("the method \"quitIteration\" has no parameters, but INVOKE has USING");
+            }
+            givesNothing("quitIteration", gives, given);
+            if (!iterating.isEmpty()) {
+                Iterating last = iterating.get(iterating.size() - 1);
+                if (last.collection != library) {
+                    throw fail("not supported: \"quitIteration\" of a collection while the lowest level of iteration is over another one, as its page tells"
+                            + " of \"the lowest level of iteration over this collection\" (clcoll0v), but collectn.cbl of Personal COBOL 1.1 quits the lowest"
+                            + " level of any");
+                }
+                last.quit = true;
+            }
+            return null;
+        }
+
+        /**
+         * [MF] The iterator methods of the collections, as `iteration` and `Iteration` of cobaltite-runtime: each element goes to the method of
+         * a Callback, which the class library calls here as it is.
+         */
+        private static Object iterate(Object library, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            String method = null;
+            for (String m : ITERATORS) {
+                if (m.equalsIgnoreCase(name)) {
+                    method = m;
+                }
+            }
+            List<Long> elements = new ArrayList<>(iteratedElements(library));
+            Template values = iteratedValues(library);
+            String which = iteratedWhich(library);
+            boolean isSequenced = library instanceof ArrayOf || library instanceof Ordered;
+            boolean hasIt = switch (method) {
+                case "reverseDo" -> isSequenced || library instanceof ValueSet;
+                case "withDo", "keysAndDatado", "findFirst", "findLast" -> isSequenced;
+                case "removeAllSuchThat" -> library instanceof Ordered;
+                default -> true;
+            };
+            if (!hasIt) {
+                throw fail("not supported: the method " + q(method) + " of " + which
+                        + ", which its class does not have: of the iterator methods it has those of Collection (clcoll00) and of its own class");
+            }
+            boolean isWith = method.equals("withDo");
+            if (isWith ? arguments.length != 2 : arguments.length != 1) {
+                throw fail(isWith ? "the method \"withDo\" has two parameters, the collection and the Callback (clseqn12)" : "the method " + q(method) + " has one parameter, the Callback");
+            }
+            Arg messageArg = arguments[isWith ? 1 : 0];
+            boolean isDo = method.equals("do") || method.equals("doWithOutCopy") || method.equals("reverseDo");
+            boolean givesNone = isDo || isWith || method.equals("keysAndDatado") || method.equals("removeAllSuchThat");
+            boolean isNew = method.equals("select") || method.equals("reject") || method.equals("collect");
+            boolean isFind = method.equals("findFirst") || method.equals("findLast");
+            if (givesNone && gives != GIVES_NOTHING) {
+                throw fail("the method " + q(method) + " gives nothing back, but INVOKE has " + given + " after RETURNING");
+            }
+            if (!givesNone && gives == GIVES_NOTHING) {
+                String what = isNew ? "the new collection" : isFind ? "the index in PIC S9(9) COMP-5" : "the element";
+                throw fail("the method " + q(method) + " gives back " + what + ", but INVOKE has no RETURNING");
+            }
+            if (isNew && gives != GIVES_OBJECT) {
+                throw fail("the method " + q(method) + " gives back a new collection, but " + given + " is not an object reference");
+            }
+            if (isFind && gives != GIVES_INTEGER) {
+                throw fail("the method " + q(method) + " gives back PIC S9(9) COMP-5 (clseqn0e, clseqn0f), but " + given + " is not described so");
+            }
+            if (!messageArg.isObject()) {
+                throw fail("the method " + q(method) + " takes a Callback, but " + messageArg.name + " is not an object reference");
+            }
+            long callback = messageArg.object;
+            if (callback == 0) {
+                throw fail("the method " + q(method) + " takes a Callback, but " + messageArg.name + " is null");
+            }
+            if (all.get((int) callback - 1).isGone) {
+                throw fail(messageArg.name + " refers to a Callback which \"finalize\" destroyed");
+            }
+            if (!(libraryOf(callback) instanceof CallbackOf c)) {
+                throw fail("not supported: " + q(method) + " with " + messageArg.name
+                        + ", which is not a Callback, as its pages tell only of \"a Callback pointing to a method\" (clcoll0k, opfwcl)");
+            }
+            if (c.receiver == 0) {
+                throw fail("not supported: an entryCallback for " + q(method)
+                        + ", as its pages tell of \"a Callback pointing to a method\" (clcoll0k, opfwcl), which an entryCallback is not");
+            }
+            if (library instanceof Ordered o && o.sorted != null && o.sorted.isUnsorted) {
+                throw fail(q(method) + " of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without"
+                        + " doing the resort has undefined behavior\" (clsrtd03)");
+            }
+            if (library instanceof Bag || library instanceof ValueSet) {
+                boolean identity = library instanceof ValueSet s && s.identity;
+                for (int i = 1; i < elements.size(); i++) {
+                    if (!equal(method, identity, elements.get(0), elements.get(i))) {
+                        throw fail("not supported: " + q(method) + " of " + which
+                                + " with elements which are not equal, as it \"stores non-ordered elements\" (clbagg00, clvalu00) and no page tells in which order it passes them");
+                    }
+                }
+            }
+            List<Integer> order = new ArrayList<>();
+            for (int i = 0; i < elements.size(); i++) {
+                order.add(i);
+            }
+            if ((method.equals("reverseDo") && isSequenced) || method.equals("findLast")) {
+                java.util.Collections.reverse(order);
+            }
+            List<Long> others = null;
+            if (isWith) {
+                Arg other = arguments[0];
+                Object theirs = other.isObject() && other.object != 0 ? libraryOf(other.object) : null;
+                if (theirs == null && !(other.isObject() && other.object != 0)) {
+                    throw fail("the method \"withDo\" takes a collection, but " + other.name + " is not an object reference to one");
+                }
+                List<Long> their = iteratedElements(theirs);
+                if (their == null) {
+                    throw fail("not supported: \"withDo\" with " + other.name + ", which is not an Array, OrderedCollection or SortedCollection");
+                }
+                if (!(theirs instanceof ArrayOf || theirs instanceof Ordered)) {
+                    throw fail("not supported: \"withDo\" with " + other.name
+                            + ", which is not an Array, OrderedCollection or SortedCollection, as sequence.cbl of Personal COBOL 1.1 sends \"at\" to it");
+                }
+                if (their.size() != elements.size()) {
+                    throw raised("Collections are of differing sizes, for \"withDo\" of " + which + " of " + elements.size() + " elements with " + other.name
+                            + ", which has " + their.size());
+                }
+                if (values != null || iteratedValues(theirs) != null) {
+                    throw fail("not supported: \"withDo\" with collections \"ofValues\", as sequence.cbl of Personal COBOL 1.1 passes the data of the other"
+                            + " collection with the length of the elements of this one, which the pages do not tell of");
+                }
+                if (their.contains(0L) && theirs instanceof ArrayOf) {
+                    throw fail("not supported: \"withDo\" with " + other.name
+                            + ", an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+                }
+                others = new ArrayList<>(their);
+            }
+            boolean readsItself = method.equals("doWithOutCopy") || isFind || method.equals("removeAllSuchThat")
+                    || ((method.equals("select") || method.equals("reject")) && library instanceof ArrayOf);
+            List<Long> expected = readsItself ? new ArrayList<>(elements) : null;
+            List<Long> kept = new ArrayList<>();
+            long found = 0;
+            int foundIndex = 0;
+            int removed = 0;
+            Iterating it = new Iterating(library);
+            Instance r = all.get((int) c.receiver - 1);
+            String what = objectForPeople(c.receiver);
+            for (int step = 0; step < order.size(); step++) {
+                if (it.quit && !(isFind || method.equals("removeAllSuchThat"))) {
+                    break;
+                }
+                int i = order.get(step);
+                long e = elements.get(i);
+                if (e == 0) {
+                    throw fail("not supported: " + q(method) + " of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+                }
+                if (r.isGone) {
+                    throw fail("an iterator method sends to the receiver of its Callback, which \"finalize\" destroyed");
+                }
+                List<Kind> classes = hierarchy(r.kind);
+                for (int k = classes.size() - 1; k >= 0; k--) {
+                    if (initialized.add(classes.get(k))) {
+                        classes.get(k).initialize();
+                    }
+                }
+                Object m = methodOf(c.receiver, r, classes, c.message);
+                if (m == null) {
+                    throw fail("not supported: " + q(method) + " with a Callback for " + q(c.message) + ", which " + what
+                            + " has no method of its own for: only methods written in COBOL are executed from a Callback");
+                }
+                Entered entered = (Entered) entered(r, m);
+                List<Arg> passed = new ArrayList<>(c.parameters);
+                int own = method.equals("keysAndDatado") || isWith ? 2 : 1;
+                if (entered.parameters() != c.parameters.size() + own) {
+                    throw fail("the Callback passes " + (c.parameters.size() + own) + " parameters to " + q(c.message) + " for " + q(method) + ", " + c.parameters.size()
+                            + " which \"new\" stored and " + own + " of " + q(method) + ", but the method of " + what + " has " + entered.parameters()
+                            + " (clcalb05, opfwcl)");
+                }
+                boolean isBoolean = !(isDo || isWith || method.equals("keysAndDatado") || method.equals("collect"));
+                String misfit = null;
+                String boolPages = "(clcoll11, clcoll0w, clcoll0h, clseqn0e, cldyar0m)";
+                if (!isBoolean && !method.equals("collect") && entered.given() != null) {
+                    misfit = "not supported: the method " + q(c.message) + " of " + what + " gives back " + entered.given() + ", but the method of " + q(method)
+                            + " gives nothing back in its interface (opfwcl), and no page tells what is done with it";
+                } else if (isBoolean && entered.given() == null) {
+                    misfit = "the method " + q(c.message) + " of " + what + " gives nothing back, but " + q(method) + " takes 1 or 0 in a pic x comp-5 " + boolPages;
+                } else if (isBoolean && !entered.givesByte()) {
+                    misfit = "the method " + q(c.message) + " of " + what + " gives back " + entered.given() + ", but " + q(method) + " takes 1 or 0 in a pic x comp-5 " + boolPages;
+                } else if (method.equals("collect") && entered.given() == null) {
+                    misfit = "the method " + q(c.message) + " of " + what + " gives nothing back, but \"collect\" takes \"an element of the same type as the elements in this collection\" (clseqn03)";
+                } else if (method.equals("collect") && values == null && !entered.givesObject()) {
+                    misfit = "the method " + q(c.message) + " of " + what + " gives back " + entered.given()
+                            + ", but \"collect\" of a collection of objects takes an object reference (opfwcl, clcoll0b)";
+                } else if (method.equals("collect") && values != null && (entered.givesObject() || entered.givenSize() != values.size())) {
+                    misfit = "the method " + q(c.message) + " of " + what + " gives back " + entered.given() + ", but \"collect\" of a collection of values takes data of "
+                            + values.size() + " bytes, \"an element of the same type as the elements in this collection\" (clseqn03)";
+                }
+                if (misfit != null) {
+                    throw fail(misfit);
+                }
+                checkAddresses(entered, c.parameters.size() + own, "a Callback");
+                if (method.equals("keysAndDatado")) {
+                    int index = i + 1;
+                    byte[] b = isLittle ? new byte[] {(byte) index, (byte) (index >> 8), (byte) (index >> 16), (byte) (index >> 24)}
+                            : new byte[] {(byte) (index >> 24), (byte) (index >> 16), (byte) (index >> 8), (byte) index};
+                    passed.add(new Arg(new Area(4, textOf(b)), "the index of \"keysAndDatado\"", 0, BY_REFERENCE));
+                }
+                if (values != null) {
+                    passed.add(new Arg(new Area(values.size(), textOf(((Value) libraryOf(e)).bytes())), "an element of " + which, 0, BY_REFERENCE));
+                } else {
+                    passed.add(new Arg(() -> e, v -> { }, "an element of " + which, BY_REFERENCE));
+                }
+                if (isWith) {
+                    long o = others.get(i);
+                    passed.add(new Arg(() -> o, v -> { }, "an element of the other collection", BY_REFERENCE));
+                }
+                iterating.add(it);
+                Object back;
+                try {
+                    back = entered.enter(passed.toArray(new Arg[0]));
+                } finally {
+                    iterating.remove(iterating.size() - 1);
+                }
+                if (isBoolean) {
+                    long n = ((Number) back).longValue();
+                    if (n != 0 && n != 1) {
+                        throw fail("the method " + q(c.message) + " gave back " + n + " to " + q(method) + ", which takes 1 or 0 in a pic x comp-5 " + boolPages);
+                    }
+                    boolean isTrue = n == 1;
+                    if (method.equals("select") && isTrue || method.equals("reject") && !isTrue) {
+                        kept.add(e);
+                    } else if (isTrue && (method.equals("detect") || isFind)) {
+                        found = e;
+                        foundIndex = i + 1;
+                        step = order.size();
+                    } else if (isTrue && method.equals("removeAllSuchThat")) {
+                        // As "removeAtIndex" (dynarray.cbl), before the next element.
+                        int at = i - removed;
+                        expected.remove(at);
+                        ((Ordered) library).elements.remove(at);
+                        removed++;
+                    }
+                } else if (method.equals("collect")) {
+                    if (values == null) {
+                        long o = ((Number) back).longValue();
+                        if (o == 0) {
+                            throw fail("not supported: \"collect\" whose method " + q(c.message) + " gave back null, as no page tells whether the new collection stores it");
+                        }
+                        kept.add(o);
+                    } else {
+                        if (values.intrinsic() == Intrinsic.PIC_X) {
+                            throw fail("not supported in Java: \"collect\" of a collection of values of cobolpicx, as a method which the class library calls gives back a number or an object reference");
+                        }
+                        long n = ((Number) back).longValue();
+                        byte[] b = new byte[values.size()];
+                        for (int k = 0; k < b.length; k++) {
+                            b[isLittle ? k : b.length - 1 - k] = (byte) (n >> (8 * k));
+                        }
+                        kept.add(madeLibrary(new Value(values, b), false));
+                    }
+                }
+                if (expected != null && !expected.equals(iteratedElements(library))) {
+                    throw fail("not supported: " + q(method) + " of a collection which the method " + q(c.message)
+                            + " changed, as it reads the collection itself at each element (sequence.cbl, dynarray.cbl, valueset.cbl of Personal COBOL 1.1)"
+                            + " and no page tells which elements it passes then");
+                }
+            }
+            switch (method) {
+                case "findFirst", "findLast":
+                    return giveInteger(method, gives, given, foundIndex);
+                case "detect":
+                    if (found == 0) {
+                        throw raised("The element searched for does not exist, for \"detect\" of " + which + ", as " + q(c.message) + " gave back 1 for none of its elements");
+                    }
+                    return giveElement(method, gives, given, givenArea, found, values);
+                case "select", "reject", "collect": {
+                    int len = elements.size();
+                    if (library instanceof ArrayOf) {
+                        if (method.equals("collect")) {
+                            while (kept.size() < len) {
+                                kept.add(0L);
+                            }
+                        }
+                        return giveCopy(method, gives, given, true, kept, kept.size(), values);
+                    }
+                    if (library instanceof Ordered) {
+                        return giveCopy(method, gives, given, false, kept, len, values);
+                    }
+                    if (library instanceof Bag) {
+                        Bag made = new Bag(values);
+                        made.elements.addAll(kept);
+                        return giveObject(method, gives, given, madeLibrary(made, false));
+                    }
+                    ValueSet s = (ValueSet) library;
+                    List<Long> members = new ArrayList<>();
+                    for (long k : kept) {
+                        addedToSet(members, k, method, s.identity);
+                    }
+                    return giveObject(method, gives, given, madeLibrary(new ValueSet(members, s.capacity, s.identity, values), false));
+                }
+                default:
+                    return null;
+            }
         }
 
         /** [MF] The collections which send "finalize" to the elements which "removeFirstandFinalize" or "removeLastandFinalize" removed. */
@@ -6862,6 +7232,9 @@ final class Cobol {
 
             /** Whether what it gives back is an object reference. */
             boolean givesObject();
+
+            /** The size of the item after RETURNING, 0 without RETURNING. */
+            int givenSize();
         }
 
         /** Before a method or program which the class library calls gets its arguments: there must be as many as it has parameters. */

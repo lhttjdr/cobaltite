@@ -3,6 +3,9 @@
 
 use std::ops::Range;
 
+mod iterating;
+pub use iterating::{iteration, quit_elsewhere_refused, quits_iteration, Answer, Answered, Call as IteratorCall, How, Iteration, Passed, ITERATORS};
+
 use crate::{is_little, Kind, Repr};
 
 /// [MF] The file of CharacterArray in the class library: "CharacterArray is class "chararry""
@@ -1031,6 +1034,10 @@ pub enum Left {
     /// "removeFirstandFinalize" or "removeLastandFinalize" removed these objects, which get
     /// "finalize" in this order, as a class written in COBOL can have a method of it.
     Finalize(Vec<usize>),
+    /// An iterator method, which passes the elements to the method of a Callback.
+    Iterate(Iteration),
+    /// "quitIteration" of this collection (clcoll0v).
+    QuitIteration,
 }
 
 /// [MF] Why "finalize" is not sent to a class object which "removeFirstandFinalize" or
@@ -1141,6 +1148,12 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
     }
     if h.is_finalizing(object) {
         return wrong(format!("not supported: {name:?} of a collection while it sends \"finalize\" to the elements which \"removeFirstandFinalize\" or \"removeLastandFinalize\" removes, as here it removed them all at first, but dynarray.cbl of Personal COBOL 1.1 removes each after its \"finalize\""));
+    }
+    if let Some(it) = iteration(h, object, arguments, name)? {
+        return Ok(Some(Left::Iterate(it)));
+    }
+    if quits_iteration(h, object, arguments, name)? {
+        return Ok(Some(Left::QuitIteration));
     }
     let is_finalize = ["removeFirstandFinalize", "removeLastandFinalize"].iter().any(|m| m.eq_ignore_ascii_case(name));
     match h.library(object).expect("it is one of the class library") {

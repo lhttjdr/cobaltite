@@ -16,10 +16,12 @@ use crate::{bytes, Ctx};
 
 mod callbacks;
 mod finalizing;
+mod iterating;
 mod sorted;
 mod signals;
 pub use callbacks::{cbl_left_arguments, LEFT_ARGUMENTS, LEFT_CALL};
 pub use finalizing::FINALIZE_CALL;
+pub use iterating::{cbl_iterate_answer, ITERATE_CALL};
 pub use sorted::{cbl_sort_answer, SORT_CALL};
 pub use signals::SIGNAL_CALL;
 
@@ -81,6 +83,8 @@ pub(crate) struct Objects {
     /// The collections which send "finalize" to the elements which "removeFirstandFinalize" or
     /// "removeLastandFinalize" removed, the last last.
     finalizings: Vec<finalizing::Finalizing>,
+    /// The iterations over collections which wait for the methods of their Callbacks, the last last.
+    iterations: Vec<iterating::Iterating>,
     /// The components of the component framework of Base, and the signals which are being sent.
     components: cobaltite_runtime::components::Components,
     signalling: Vec<signals::Signalling>,
@@ -345,6 +349,10 @@ impl Ctx {
         if let Some(found) = self.finalize_again(program, given) {
             return found;
         }
+        // That of an iterator method, after the method of its Callback came back.
+        if let Some(found) = self.iterate_again(program, given) {
+            return found;
+        }
         let (object, classes) = match target {
             (TO_DATA, ..) => {
                 let done = library::to_data(&mut Call { ctx: self, program, given }, arguments, name);
@@ -479,6 +487,8 @@ impl Ctx {
             Ok(Some(Left::ExceptionManager)) => self.to_exception_manager(program, arguments, name, given),
             Ok(Some(Left::Sorted)) => self.to_sorted(program, object.expect("a SortedCollection got it"), size, arguments, name, given),
             Ok(Some(Left::Finalize(elements))) => self.finalize_elements(program, object.expect("a collection got it"), elements, given),
+            Ok(Some(Left::Iterate(iteration))) => self.iterate(program, size, iteration, given),
+            Ok(Some(Left::QuitIteration)) => self.quit_iteration(object.expect("a collection got it")),
         };
         done.unwrap_or_else(|text| self.fail(&text))
     }
