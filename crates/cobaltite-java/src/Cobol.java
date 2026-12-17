@@ -4667,7 +4667,7 @@ final class Cobol {
                         throw fail("not supported: \"deepFinalizeWithDepth\" with lnkDepth " + depth + ", as its page tells what 1 and 2 do, going down lnkDepth levels (clcoll0m)");
                     }
                     List<Long> objects = new ArrayList<>();
-                    gathered(idOf(object), depth, objects);
+                    gathered(all.indexOf(object) + 1, depth, objects);
                     Long back = giveObject(method, gives, given, 0);
                     finalizeEach(null, objects);
                     return back;
@@ -4789,16 +4789,6 @@ final class Cobol {
                 }
             }
             once(which, collection, objects);
-        }
-
-        /** The number of an object, from 1. */
-        private static long idOf(Instance object) {
-            for (int i = 0; i < all.size(); i++) {
-                if (all.get(i) == object) {
-                    return i + 1;
-                }
-            }
-            throw new IllegalStateException("an object which is not among all of them");
         }
 
         /** [MF] An object which "deepFinalizeWithDepth" destroys, which it does not destroy twice. */
@@ -7226,6 +7216,10 @@ final class Cobol {
                 int n = sizeIn(name, one(name, arguments));
                 c.bytes = java.util.Arrays.copyOf(characters, n);
                 return gives == GIVES_NOTHING ? null : giveObject(name, gives, given, all.indexOf(object) + 1);
+            } else if ((name.equalsIgnoreCase("copy") || name.equalsIgnoreCase("basicCopy")) && !c.isBytes) {
+                // "Copy" of chararry.cbl of Personal COBOL for Windows 1.1 invokes "basicCopy" of Base (clbase0d, clbase03), as `to_character_array` of cobaltite-runtime.
+                noArguments(name, arguments);
+                made = characters.clone();
             } else if (name.equalsIgnoreCase("finalize")) {
                 // Of Base (clbase0u).
                 noArguments("finalize", arguments);

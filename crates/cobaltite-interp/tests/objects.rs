@@ -2954,13 +2954,16 @@ fn micro_focus_collection_pages() {
 /// and Filenames, and of a SortedCollection makes an OrderedCollection (clsrtd0d);
 /// "deepFinalizeWithDepth" (clcoll0m, clbagg0e), which sends "finalize" to the elements and then
 /// to the collection, within lnkDepth levels (oo-collection-deep-mf, which native code and Java
-/// run too); and what of them is refused, with "displayKeysAndData" (clcoll0j).
+/// run too), with "copy" and "basicCopy" of a CharacterArray, "Copy" of chararry.cbl of Personal
+/// COBOL 1.1, which invokes "basicCopy" of Base (clbase0d, clbase03); and what of them is
+/// refused, with "displayKeysAndData" (clcoll0j) and "copy" of a ByteArray, of which there is no
+/// source.
 #[test]
 fn micro_focus_whole_collections() {
     let keys = |all: &[&str]| -> String { all.iter().map(|k| format!("{k}\n")).collect() };
     let expected = keys(&["0010", "0020", "0030", "0010", "0015", "0020", "0030", "0040", "0030", "0010"])
         + &displayed(&[2, 6, 8])
-        + "(apple mango ).\nfresh\n001\n(apple pear fig ).\n(kiwi apple pear fig ).\n"
+        + "(apple mango ).\nfresh\n001\nfresh\nmango.\n(apple pear fig ).\n(kiwi apple pear fig ).\n"
         + "finalize 0001\nnull\n0002\nfinalize 0003\nfinalize 0004\nfinalize 0005\nnull\n"
         + "a method is invoked on C, which refers to an object which \"finalize\" destroyed";
     assert_eq!(outcome_in(&[&free_fixture("oo-collection-deep-mf")], Dialect::MicroFocus), expected);
@@ -2986,4 +2989,7 @@ fn micro_focus_whole_collections() {
     for (statements, expected) in &refusals {
         assert_eq!(mf_collections(statements), *expected, "{statements}");
     }
+    // ByteArray, of which Personal COBOL 1.1 has no source, may have a "copy" of its own.
+    let bytes = "MOVE \"ab\" TO X\nMOVE 2 TO L\nINVOKE ByteArray \"withLengthValue\" USING L X RETURNING S\nINVOKE S \"copy\" RETURNING T";
+    assert_eq!(mf_strings(bytes), "not supported: the method \"copy\" of a ByteArray of the class library");
 }

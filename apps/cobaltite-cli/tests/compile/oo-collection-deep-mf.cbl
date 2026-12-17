@@ -13,6 +13,8 @@
       * (clcoll0m): with 1 the Items and the collection in it get
       * "finalize", not the Item in that collection; with 2 that Item
       * too. Then a message to the destroyed collection ends the run.
+      * Also "copy" and "basicCopy" of a CharacterArray (clbase0d,
+      * clbase03; "Copy" of chararry.cbl of Personal COBOL 1.1).
        ENVIRONMENT DIVISION.
        OBJECT SECTION.
        CLASS-CONTROL.
@@ -102,6 +104,14 @@
            IF A = X DISPLAY "same" ELSE DISPLAY "fresh" END-IF
            INVOKE A "equal" USING X RETURNING R
            DISPLAY R
+      * "copy" of a CharacterArray, which is "Copy" of chararry.cbl,
+      * which invokes "basicCopy" of Base (clbase0d, clbase03): a
+      * fresh one with the same characters.
+           INVOKE X "copy" RETURNING A
+           IF A = X DISPLAY "same" ELSE DISPLAY "fresh" END-IF
+           INVOKE A "basicCopy" RETURNING T
+           INVOKE T "display"
+           DISPLAY "."
       * Of a SortedCollection, sorted by "longer" of the Sorter.
            INVOKE Bag "ofReferences" USING I RETURNING C
            MOVE 3 TO L

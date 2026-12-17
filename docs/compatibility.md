@@ -1437,8 +1437,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   split at characters up to x"20" (clchar1b), and an OrderedCollection by `asSeparateLines`, split
   at x"0A" (clchar09); `asPicX`, an instance of a clone of cobolpicx for its length (clchar08), and
   `asCOMP5Object`, what `asCOMP5` gives in an instance of COBOLComp5 (clchar03); `asHEX` of one to eight hexadecimal
-  digits, in PIC 9(9) COMP-5 (clchar04, clbyar04); and `finalize` and
-  `isClass` of Base. Where the pages are silent, chararry.cbl of Personal COBOL for Windows 1.1
+  digits, in PIC 9(9) COMP-5 (clchar04, clbyar04); `copy` of a CharacterArray, a new one with
+  its characters, as chararry.cbl invokes `basicCopy` of Base (clbase0d, clbase03), and that
+  `basicCopy`; and `finalize` and `isClass` of Base. Where the pages are silent, chararry.cbl of Personal COBOL for Windows 1.1
   (1996), the source of CharacterArray, tells it: `compareTo` (-1, 0 or 1), `lessThan`,
   `greaterThan`, `lessThanOrEqual`, `greaterThanOrEqual`, `GreaterThanbyLengthValue` and
   `lessThanbyLengthValue` (clchar0e, clchar0z, clchar0s, clchar10, clchar0t, clchar0v, clchar11),
@@ -2015,8 +2016,9 @@ These are refused:
   `description` (clbyar0i), of the class of the receiver by chararry.cbl but a CharacterArray by
   picx.cbl; `equalsIgnoreCase` and `equalsIgnoreCasebyLengthValue` of strings of other lengths
   which differ only by spaces at their end, true by chararry.cbl but false by picx.cbl;
-  `withSpaceTerminator`, whose name and page (clbyar1i) disagree; `ofValues` (clbyar15); and
-  `isCompatible` with another class. A class which inherits from CharacterArray. Of the methods
+  `withSpaceTerminator`, whose name and page (clbyar1i) disagree; `ofValues` (clbyar15);
+  `isCompatible` with another class; and `copy` and `basicCopy`, as no source of ByteArray tells
+  whether it has a `copy` of its own. A class which inherits from CharacterArray. Of the methods
   which only the copy of Server Express 4.0 SP2 has, which chararry.cbl does not have:
   `getDBCSClass` and `getSBCSClass`, "the class used for dbcs environments" (clchar1k to clchar1n),
   and `asDBKatakana`, `asDoubleByte`, `asHiragana`, `asSBKatakana` and `asSingleByte` (clchar1o to

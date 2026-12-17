@@ -1773,6 +1773,13 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         if returning.is_some() {
             h.give_object(name, Some(object))?;
         }
+    } else if (is("copy") || is("basicCopy")) && text == Text::CharacterArray {
+        // "Return a copy of this character array": "Copy" of chararry.cbl of Personal COBOL for
+        // Windows 1.1 invokes "basicCopy" of Base, as "copy" of Base would (clbase0d), "a shallow
+        // copy of the receiver" (clbase03), which has its characters. ByteArray, of which there
+        // is no source, may have a "copy" of its own.
+        no_arguments(name)?;
+        made = Some(characters.clone());
     } else if is("finalize") {
         // Of Base: "Destroys the object to which this message is sent. The result is always
         // set to null" (clbase0u).
