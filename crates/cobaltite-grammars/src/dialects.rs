@@ -1370,7 +1370,9 @@ impl Dialect {
         // (GUID-53ED6D97). The grammar takes all of them for data names.
         let split_keys = tree.filter(|_| flag.is_some()).map(split_key_uses).unwrap_or_default();
         let pointers = tree.filter(|_| flag.is_some()).map(procedure_pointer_calls).unwrap_or_default();
-        let contextual = split_keys.into_iter().chain(pointers).filter_map(|(token, what)| {
+        // A comparison with the key on the right in SEARCH ALL is OSVS alone (HRLHLHPDFC06IMG).
+        let reversed = tree.filter(|_| flag == Some("VSC2")).map(reversed_search_keys).unwrap_or_default();
+        let contextual = split_keys.into_iter().chain(pointers).chain(reversed).filter_map(|(token, what)| {
             let word = all_words.starting_with(&token);
             let flag = flag.unwrap_or_default();
             let severity = this.word_directives.flag_as.unwrap_or('S');
@@ -2245,6 +2247,8 @@ fn by_box_icons(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'sta
     found.extend(relative_subscript_data_names(tree).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
     // HRLHLHPDFB10IMG (READ) ISO2002 MF, HRLHLHPDFC18IMG (START) MF.
     found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { &["ISO2002", "MF"][..] } else { &["MF"][..] })));
+    // HRLHLHPDFC06IMG (SEARCH ALL): the key on the right OSVS.
+    found.extend(reversed_search_keys(tree).into_iter().map(|(t, what)| (t, what, &["OSVS"][..])));
     // GUID-53ED6D97 (CALL): procedure-pointer-1 MF COB370.
     found.extend(procedure_pointer_calls(tree).into_iter().map(|(t, what)| (t, what, &["MF", "COB370"][..])));
     // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF; the format, and so
@@ -2457,6 +2461,57 @@ fn first_data_name(tree: &Rc<Tree>) -> Option<(String, TokenRef)> {
         }
     }
     None
+}
+
+/// A WHEN of SEARCH ALL which compares with the key on the right, `value EQUAL key`: boxed OSVS
+/// (HRLHLHPDFC06IMG of Enterprise Developer 11.0, the same bytes in 3.0 to 10.0). The grammar takes
+/// any condition after WHEN, so the keys are those which the KEY phrases of OCCURS in the program
+/// name; a comparison is the other way round if its object is one of them and its subject is not.
+fn reversed_search_keys(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
+    let mut keys = BTreeSet::new();
+    walk(tree, &mut |n| {
+        if n.is_node_named("keyIs") {
+            for c in n.children().into_iter().filter(|c| c.is_node_named("qualifiedDataName")) {
+                if let Some((name, _)) = first_data_name(&c) {
+                    keys.insert(name);
+                }
+            }
+        }
+    });
+    if keys.is_empty() {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("searchStatement") {
+            return;
+        }
+        let children = n.children();
+        let all = children.iter().find(|c| c.is_token() && !c.text().trim().is_empty() && !c.text().eq_ignore_ascii_case("SEARCH"));
+        if !all.is_some_and(|c| c.text().eq_ignore_ascii_case("ALL")) {
+            return;
+        }
+        for when in children.iter().filter(|c| c.is_node_named("when")) {
+            let condition = when.children().into_iter().find(|c| c.is_node_named("condition"));
+            let Some(condition) = condition else { continue };
+            walk(&condition, &mut |r| {
+                if !r.is_node_named("relationCondition") {
+                    return;
+                }
+                let parts = r.children();
+                let subject = parts.iter().find(|c| c.is_node_named("relationSubject"));
+                let object = parts.iter().find(|c| c.is_node_named("relationObject"));
+                let (Some(subject), Some(object)) = (subject, object) else { return };
+                let is_key = |t: &Rc<Tree>| first_data_name(t).is_some_and(|(name, _)| keys.contains(&name));
+                if is_key(object) && !is_key(subject) {
+                    if let Some(token) = subject.tokens().into_iter().find(|t| !t.text().trim().is_empty()) {
+                        found.push((token, "comparison with the key on the right in SEARCH ALL"));
+                    }
+                }
+            });
+        }
+    });
+    found
 }
 
 /// INVALID and NOT INVALID without KEY in WRITE and REWRITE, which Micro Focus draws with KEY

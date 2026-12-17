@@ -2364,6 +2364,9 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
     let each = |flag: &str, but: &[&str], words: &[&'static str]| -> Vec<&'static str> { if but.contains(&flag) { vec![] } else { words.to_vec() } };
     let table = "WORKING-STORAGE SECTION. 01 A PIC X(4). 01 T. 05 E PIC 9 OCCURS 3 INDEXED BY I. 01 J PIC 9.";
     let pointer = "WORKING-STORAGE SECTION. 01 PP USAGE PROCEDURE-POINTER.";
+    let keyed = "WORKING-STORAGE SECTION. 01 A PIC 9. 01 T. 05 E OCCURS 3 ASCENDING KEY IS K INDEXED BY I. 10 K PIC 9.";
+    assert_eq!(program("VSC2", "", keyed, "SEARCH ALL E WHEN 1 = K CONTINUE END-SEARCH."), ["1"]);
+    assert_eq!(program("OSVS", "", keyed, "SEARCH ALL E WHEN 1 = K DISPLAY A."), [""; 0]);
     let files = |select: &str| format!("INPUT-OUTPUT SECTION. FILE-CONTROL. {select}");
     let fd = |clauses: &str| format!("FILE SECTION. FD F LABEL RECORDS ARE STANDARD{clauses}. 01 REC-A PIC X. 01 K PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X.");
     let seq = files("SELECT F ASSIGN TO \"F\" ORGANIZATION IS SEQUENTIAL.");
@@ -2377,6 +2380,10 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
         assert_eq!(program(f, "", table, "MOVE T(I * 2) TO A."), each(f, &["ISO2002", "MF"], &["T"]), "{f}");
         assert_eq!(program(f, "", table, "MOVE T(I + J) TO A."), each(f, &["MF"], &["J"]), "{f}");
         assert_eq!(program(f, "", table, "MOVE T(I + 1) TO A."), [""; 0], "{f}");
+        // A WHEN of SEARCH ALL with the key on the right is OSVS (HRLHLHPDFC06IMG).
+        assert_eq!(program(f, "", keyed, "SEARCH ALL E WHEN K = 1 CONTINUE END-SEARCH."), [""; 0], "{f}");
+        assert_eq!(program(f, "", keyed, "SEARCH ALL E WHEN 1 = K CONTINUE END-SEARCH."), each(f, &["MF"], &["1"]), "{f}");
+        assert_eq!(program(f, "", keyed, "SEARCH ALL E WHEN A = K CONTINUE END-SEARCH."), each(f, &["MF"], &["A"]), "{f}");
         // A procedure pointer: its usage and CALL are MF and COB370.
         let pointers = each(f, &["COBOL370", "OS390", "ENTCOBOL", "MF"], &["PROCEDURE-POINTER", "PP"]);
         assert_eq!(program(f, "", pointer, "CALL PP."), pointers, "{f}");
