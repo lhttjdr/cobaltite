@@ -2545,7 +2545,8 @@ private def dataDescriptionEntry_format1 =
       | FILLER
       # [MF] Not a reserved word which starts a clause: with the name left out, SIGN IS left out
       # (GUID-BAE7479C) or the clause PROPERTY, PUBLIC, PRIVATE or PROTECTED can come first.
-      | (%not (('VOLATILE' .) | clauseStartReserved)) dataName
+      # [IBM] DATE FORMAT starts the clause of 4.2 (dateFormatClause), not an entry named DATE.
+      | (%not (('VOLATILE' .) | ('DATE' 'FORMAT') | clauseStartReserved)) dataName
       | %except(IBM ISO<2002) CURSOR       # If it is not reserved, it is a name like any other.
       | dataName: (cobolWord: ('TYPE' | 'COL')) (%at (PIC | PICTURE))
       # Words which start a clause, but not all dialects reserve them: FORMAT, SCREEN.
@@ -2605,6 +2606,7 @@ private def dataDescriptionEntry_format1 =
     | likeClause                       # [IBM ILE COBOL]
     | indicatorClause                  # [IBM ILE COBOL]
     | formatDateClause                 # [IBM ILE COBOL]
+    | dateFormatClause                 # [IBM Enterprise COBOL for z/OS 4.2]
     # Micro Focus has these only in the screen section (HRLHLHPDF402 of Visual COBOL 8.0).
     | %except(IBM ILE TANDEM MF ISO<2002) dtLinePos
     | %except(IBM ILE TANDEM MF ISO<2002) columnClause
@@ -2755,6 +2757,11 @@ def volatileClause    = %only(IBM>=5.2 MF>=18 GC)  'VOLATILE'                   
 def byteLengthClause  = %only(IBM>=6.3 MF>=21)  'BYTE-LENGTH' [IS] integer                         end
 def likeClause        = %only(ILE GC)  LIKE dataName ['(' ['+' | '-'] integer ')']        end
 def indicatorClause   = %only(ILE)  ('INDICATOR' | 'INDICATORS' | 'INDIC') [IS | ARE] integer end
+
+# [IBM] DATE FORMAT, of the millennium language extensions: format 1 of the data description entry and
+# the DATE FORMAT clause, pp. 193 and 196 of the Language Reference of 4.2 (SC23-8528-01); the
+# date-pattern is a string such as YYXXXX. 5.2 draws no date-format-clause in format 1 (p. 187).
+def dateFormatClause = %only(IBM<5.2)  'DATE' 'FORMAT' [IS] (pattern: justAName)  end
 
 def formatDateClause = %only(ILE)
     FORMAT [OF] (DATE | TIME | TIMESTAMP) [[IS] (literal | dataName)]
@@ -3400,8 +3407,9 @@ end
 
 def usageClause =
     [USAGE [IS]]
-    # [IBM] NATIVE after these usages (USAGE clause, format 1, p. 237 of SC27-8713-03; the same in 6.3).
-    ( (%at (nativeUsage NATIVE)) usageOperand (%only(IBM>=6.3) NATIVE)
+    # [IBM] NATIVE after these usages (USAGE clause, format 1, p. 237 of SC27-8713-03; the same in 6.3,
+    # 6.2, 6.1 and 4.2, p. 242 of SC23-8528-01, whose note 1 makes it a comment in all phrases that show it).
+    ( (%at (nativeUsage NATIVE)) usageOperand (%only(IBM) NATIVE)
     | usageOperand
     )
 
@@ -5877,8 +5885,10 @@ def initializeStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
       [TO] VALUE
   end
 
+  # [IBM] 4.2 and 5.2 draw REPLACING alone, without FILLER, VALUE, THEN or DEFAULT (p. 368 of
+  # SC23-8528-01, p. 350 of 5.2); 6.1 brings them (p. 308).
   where def replacing =
-      [THEN] REPLACING
+      [%except(IBM<6.1) THEN] REPLACING
       ( entry: categoryName [DATA] BY (identifier | literal) )+
   end
 
@@ -6750,7 +6760,9 @@ private def setOther =
   where private def setTarget =
       ( %except(ICONISO2002<22 ICONMF ICONVSC2>=22) (%at addressWithoutOf) addressOf   # [MF] as the value (HRLHLHPDFC55IMG)
       | %except(ICONVSC2 ICONMF ICONISO2002<22) addressOf
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
+      # [IBM] Format 8, SET LENGTH OF, came with the DYNAMIC LENGTH clause in 6.3 (p. 446 of
+      # SC27-8713-03); 6.1 and 6.2 have formats 1 to 7 alone.
+      | %except(IBM<6.3 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
       | %only(MF ICONNET ICONJVM) ('CONTENT' | 'SIZE') [OF] identifier   # [MF managed COBOL]
       | qualifiedDataName (%not memberStart)
       | identifier
@@ -7177,7 +7189,7 @@ def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO 
      | %except(MF<23 IBM<6.4) jsonEncoding
      | NAME [OF] (naming)+
      | SUPPRESS (suppression)+
-     | %except(MF<22) CONVERTING converting (ALSO converting)*
+     | %except(MF<22 IBM<6.2) CONVERTING converting (ALSO converting)*
      ]
     ![onException | notOnException]
     [`end : END-JSON]
@@ -7188,12 +7200,13 @@ def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO 
 
   # [MF] OMITTED, the WHEN phrases of SUPPRESS and CONVERTING came with 8.0 (Cumulative Changes
   # 12.0, p. 41), whose page GUID-EA039140 is the first to draw when-phrase, generic-suppression-phrase
-  # and phrase-1.
+  # and phrase-1. [IBM] CONVERTING (PH28546) and the WHEN phrases of SUPPRESS (PH32356) are of 6.2
+  # (Summary of changes of its Language Reference); 6.1 draws neither (JSON GENERATE, p. 326).
   where def naming = identifier [IS] (literal | %except(MF<22) OMITTED) end
 
   where def suppression =
-      ( %except(MF<22) [ EVERY (NUMERIC | NONNUMERIC) ] whenPhrase
-      | identifier [%except(MF<22) whenPhrase]
+      ( %except(MF<22 IBM<6.2) [ EVERY (NUMERIC | NONNUMERIC) ] whenPhrase
+      | identifier [%except(MF<22 IBM<6.2) whenPhrase]
       )
   end
 

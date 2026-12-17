@@ -69,8 +69,10 @@ def replacementInstruction =
 
   where private def partsOfWords =  pseudoLiteral BY pseudoLiteral  end
 
-  where def leading  =  LEADING   end
-  where def trailing =  TRAILING  end
+  # [IBM] LEADING and TRAILING came with 5.2, in COPY and in REPLACE, with change bars (pp. 543
+  # and 556 of its Language Reference); 4.2 replaces operands and pseudo-text alone (pp. 557, 567).
+  where def leading  =  %except(IBM<5.2) LEADING   end
+  where def trailing =  %except(IBM<5.2) TRAILING  end
 end
 
 def replacementOperand = 

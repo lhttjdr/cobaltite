@@ -5,5 +5,17 @@ place: working-storage
 template: 01 DN1 {}.
 name: character-string | U
 note: the character-string is U, the one symbol which BYTE-LENGTH allows (p. 209)
+known: PICTURE U | IBM:4.2 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
+known: PICTURE U | IBM:5.2 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
+known: PICTURE U | IBM:6.1 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
+known: PICTURE U | IBM:6.2 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
+known: PIC U | IBM:4.2 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
+known: PIC U | IBM:5.2 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
+known: PIC U | IBM:6.1 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
+known: PIC U | IBM:6.2 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
+known: PICTURE IS U | IBM:4.2 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
+known: PICTURE IS U | IBM:5.2 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
+known: PICTURE IS U | IBM:6.1 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
+known: PICTURE IS U | IBM:6.2 flagged | U, the picture symbol of UTF-8 data items, came with 6.3 (p. 207 of 6.4; 6.2 and before have no symbol U, 6.1 pdf p. 202); the parser does not check the symbols of a picture string, so U is not flagged at the levels of 4.2 to 6.2
 ---
 { PICTURE | PIC } [ IS ] character-string [ BYTE-LENGTH [ IS ] integer-1 ]

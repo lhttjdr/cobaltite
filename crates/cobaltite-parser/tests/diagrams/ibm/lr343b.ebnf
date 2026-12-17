@@ -1,6 +1,7 @@
 id: lr343b
 page: 343 EXIT statement, format 2
-versions: 5.2-6.4
+versions: 4.2-6.4
+note: 4.2 (pdf p. 383) draws EXIT PROGRAM, with a period, as a statement of its own (p. 361); 5.2 (pdf p. 362) makes it format 2 of EXIT; 6.1 to 6.3 have the box of 6.4.
 place: procedure
 template: {}.
 ---

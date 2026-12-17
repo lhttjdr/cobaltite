@@ -1,6 +1,7 @@
 id: lr344b
 page: 344 EXIT statement, format 6 (procedure)
-versions: 6.1-6.4
+versions: 5.2-6.4
+before: flagged | "Format 5, EXIT PERFORM statement for exiting from an inline PERFORM statement" and "Format 6, EXIT PARAGRAPH or EXIT SECTION statement for exiting from the middle of a paragraph or exiting from a section respectively" (Summary of changes of the Language Reference of 5.2, with change bars on its pages 343-344); 4.2 has only paragraph-name. EXIT (pdf p. 381)
 place: procedure
 template: {}.
 ---
