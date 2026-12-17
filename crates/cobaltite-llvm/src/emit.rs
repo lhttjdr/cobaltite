@@ -352,9 +352,10 @@ impl<'a> Gen<'a> {
             declaratives: HashMap::new(),
             renewed,
             cancels: programs.iter().flat_map(|p| &p.blocks).flat_map(|b| &b.operations).any(|(o, _)| matches!(o, Operation::Cancel { .. })),
-            levels: has_cics(&[CicsCommand::Link, CicsCommand::Xctl, CicsCommand::Start]),
-            unwinds: has_cics(&[CicsCommand::Link, CicsCommand::Xctl, CicsCommand::HandleAbend, CicsCommand::Start]),
-            starts: has_cics(&[CicsCommand::Start]),
+            // SEND PAGE: the chain request of CSPG starts a transaction, as START does.
+            levels: has_cics(&[CicsCommand::Link, CicsCommand::Xctl, CicsCommand::Start, CicsCommand::SendPage]),
+            unwinds: has_cics(&[CicsCommand::Link, CicsCommand::Xctl, CicsCommand::HandleAbend, CicsCommand::Start, CicsCommand::SendPage]),
+            starts: has_cics(&[CicsCommand::Start, CicsCommand::SendPage]),
             labels: BTreeSet::new(),
             pointers,
             frames: pointers || programs.iter().any(|p| p.parent.is_some()),

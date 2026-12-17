@@ -218,6 +218,7 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | 製品 | バージョン | そこから来ているもの |
 | --- | --- | --- |
 | CICS Transaction Server | 5.2。`DOCUMENT`、`WEB`、EIBFN の値は 5.3、メディアタイプと CVDA は 5.4 と 5.5 のページ | コマンド |
+| CICS/MVS | 2.1.2（1991 年）。CICS TS のページが述べていないところ：CICS-Supplied Transactions（SC33-0511-1）と Messages and Codes（SC33-0514-2） | CSPG のチェーンとそのレベル |
 | Language Environment | z/OS 1.13 | 記号フィードバックコード |
 | Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |
 | Micro Focus Dialog System | 2；文字モードについては Net Express 3.0 のもの | 制御ブロック `DS-CNTRL.MF`、および文字モード用の `DS-CNTRL.ANS`。同じ名前の二つは別の項目を持つ。どちらを指すかはプログラム自身の中の名前、たとえば文字モード用の `DS-SYSTEM-ERROR-NO` や `DS-PANEL-NAME` で判断する。どれもなければグラフィカルな画面用のもの。`--dialog-system graphical` または `character`、および `cobaltite.toml` の `dialog-system` で指定できる。 |
