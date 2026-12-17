@@ -18,3 +18,7 @@ cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }
 postcard = { version = "1", default-features = false, features = ["use-std"] }
 serde = { version = "1", features = ["derive"] }
+
+[features]
+# Pro*COBOL with a real Oracle Database (`[database]` of the description of the input).
+oracle = ["cobaltite-description/oracle"]

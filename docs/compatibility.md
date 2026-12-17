@@ -223,7 +223,9 @@ which 1.8 and 8.0.5 do not refuse them, is not seen; the list of PL/SQL 9.0.1 en
 
 ¹⁷ The same for each version: queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the
 SQLCA and ORACA and the [options](input.md#options-of-procobol) are executed with the answers of the
-description. ◐: PL/SQL runs by its answer only, and some statements are
+description, or with an Oracle Database: CONNECT, queries and cursors fetched row by row, DML, COMMIT and
+ROLLBACK, blocks of PL/SQL and dynamic SQL of methods 1 to 3, in the interpreter and compiled programs
+([A database for Pro\*COBOL](input.md#a-database-for-procobol)). ◐: PL/SQL runs by its answer only, and some statements are
 [refused](input.md#statements-of-procobol-which-are-refused). Details:
 [compatibility-notes.md](compatibility-notes.md#note-17).
 

@@ -38,7 +38,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// FETCH of a cursor variable: the next row, or the next rows into tables, with NOT FOUND
     /// when there are fewer; SQLERRD(3) counts all which were fetched (6-24, 8-6). An answer for
     /// the FETCH itself is taken first, as for a cursor.
-    pub(super) fn fetch_variable(&mut self, s: &Sql<M::Place>, host: &Host<M::Place>, answer: Done<&'a Answer>) -> Done<Result2> {
+    pub(super) fn fetch_variable(&mut self, s: &Sql<M::Place>, host: &Host<M::Place>, answer: Done<&Answer>) -> Done<Result2> {
         let description = self.description;
         let handle = self.cursor_handle(s, host)?;
         let is_table = s.into.iter().any(|h| h.occurs.is_some());

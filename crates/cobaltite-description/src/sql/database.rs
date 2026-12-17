@@ -1,0 +1,350 @@
+//! A database which executes the SQL statements of Pro*COBOL, in place of the answers of a
+//! description of the input: `[database]` there.
+//!
+//! [`Database`] is what is asked of it, statement by statement. A cursor is opened without
+//! fetching anything, and each FETCH gets its own rows from it, so that an error of a row, and
+//! what its select list does, such as NEXTVAL of a sequence, comes with the FETCH of that row, as
+//! with Pro*COBOL. A SELECT INTO is a cursor of its own, from which one row more than it can take
+//! is fetched, to tell whether there are too many. A block of PL/SQL is one statement: whatever
+//! executes it, Oracle Database or one day an interpreter of PL/SQL which gives its own SQL
+//! statements to another [`Database`], it gives back the values of its host variables.
+//!
+//! The text which the database gets is that of the program, with each host variable, and its
+//! indicator, replaced by a bind variable `:1`, `:2` and so on, in their order; and without the
+//! INTO of a query, whose host variables get the rows.
+
+use crate::Cell;
+
+/// A value of a host variable for a statement, or which a block of PL/SQL gives back.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bind {
+    /// As a text, `None` for NULL.
+    pub value: Option<String>,
+    /// It is of a numeric host variable, and so a NUMBER for the database.
+    pub number: bool,
+}
+
+/// Why a statement failed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Failed {
+    /// ORA-n: the number, and the message, with ORA-n in front.
+    Database { code: i32, message: String },
+    /// What is not supported, which is refused.
+    Refused(String),
+}
+
+pub type Answered<T> = Result<T, Failed>;
+
+/// What executes the statements, one after the other, in a transaction until COMMIT or
+/// ROLLBACK. `cursor` is the name of a cursor, unique in the run.
+pub trait Database {
+    /// CONNECT: at `using`, or at the default database if it is `None`.
+    fn connect(&mut self, user: &str, password: &str, using: Option<&str>) -> Answered<()>;
+    /// A statement which is not a query. A block of PL/SQL, or CALL, changes `binds` to what it
+    /// gives back. The rows which it changed, for SQLERRD(3).
+    fn execute(&mut self, text: &str, binds: &mut [Bind]) -> Answered<u64>;
+    /// Opens a cursor for a query, and fetches nothing yet.
+    fn open(&mut self, cursor: &str, text: &str, binds: &[Bind]) -> Answered<()>;
+    /// The next `n` rows of an open cursor, each fetched when it is wanted; fewer when there are
+    /// no more.
+    fn fetch(&mut self, cursor: &str, n: usize) -> Answered<Vec<Vec<Cell>>>;
+    fn close(&mut self, cursor: &str) -> Answered<()>;
+    fn commit(&mut self) -> Answered<()>;
+    fn rollback(&mut self) -> Answered<()>;
+    /// RELEASE of COMMIT and ROLLBACK: after that, it is not connected.
+    fn disconnect(&mut self) -> Answered<()>;
+}
+
+/// The database of `[database]`, before CONNECT.
+pub fn open(d: &crate::Database) -> Result<Box<dyn Database>, String> {
+    #[cfg(feature = "oracle")]
+    {
+        Ok(Box::new(super::oracle::Oracle::new(d.default.clone())))
+    }
+    #[cfg(not(feature = "oracle"))]
+    {
+        let _ = d;
+        Err("not supported: the description of the input has a database, but this was built without Oracle (the cargo feature \"oracle\")".into())
+    }
+}
+
+/// The text of a statement for the database, from the text in the program: each host variable,
+/// with its indicator, is a bind variable `:1`, `:2` and so on, and the INTO of a query is left
+/// out. Also the names of the host variables of the bind variables, in upper case and without
+/// their colons. In SQL each is a bind variable of its own, as the database binds them by their
+/// places; in a block of PL/SQL, where it binds them by their names, a host variable is one bind
+/// variable wherever it is, INTO is its own, and a colon before `=` is that of `:=`. A block ends
+/// with a semicolon, which the text in the program does not have.
+pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
+    let block = super::is_plsql_block(text);
+    let chars: Vec<char> = text.chars().collect();
+    let is_name = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '$' || c == '#' || !c.is_ascii();
+    let mut out = String::with_capacity(text.len());
+    let (mut i, mut depth) = (0, 0usize);
+    let mut names: Vec<String> = Vec::new();
+    // A host variable, with its indicator: where it ends.
+    let host = |mut i: usize| -> usize {
+        let name = |mut i: usize| {
+            while i < chars.len() && (is_name(chars[i]) || chars[i] == '.') {
+                i += 1;
+            }
+            i
+        };
+        i = name(i + 1);
+        // :X:I, or :X INDICATOR :I (Pro*COBOL Programmer's Guide 10.2, 4-19).
+        if chars.get(i) == Some(&':') && chars.get(i + 1).is_some_and(|&c| is_name(c)) {
+            return name(i + 1);
+        }
+        let mut j = i;
+        while chars.get(j).is_some_and(|c| c.is_whitespace()) {
+            j += 1;
+        }
+        let word: String = chars[j..].iter().take_while(|&&c| is_name(c)).collect();
+        if word.eq_ignore_ascii_case("INDICATOR") {
+            let mut k = j + word.len();
+            while chars.get(k).is_some_and(|c| c.is_whitespace()) {
+                k += 1;
+            }
+            if chars.get(k) == Some(&':') {
+                return name(k + 1);
+            }
+        }
+        i
+    };
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            '\'' | '"' => {
+                let mut j = i + 1;
+                while j < chars.len() {
+                    if chars[j] == c {
+                        if chars.get(j + 1) == Some(&c) {
+                            j += 2;
+                            continue;
+                        }
+                        break;
+                    }
+                    j += 1;
+                }
+                let j = (j + 1).min(chars.len());
+                out.extend(&chars[i..j]);
+                i = j;
+            }
+            '(' => {
+                depth += 1;
+                out.push(c);
+                i += 1;
+            }
+            ')' => {
+                depth = depth.saturating_sub(1);
+                out.push(c);
+                i += 1;
+            }
+            ':' if chars.get(i + 1).is_some_and(|&c| is_name(c) && c != '-') => {
+                let end = i + 1 + chars[i + 1..].iter().take_while(|&&c| is_name(c) || c == '.').count();
+                let name = chars[i + 1..end].iter().collect::<String>().to_uppercase();
+                let n = match names.iter().position(|n| block && *n == name) {
+                    Some(at) => at + 1,
+                    None => {
+                        names.push(name);
+                        names.len()
+                    }
+                };
+                out.push_str(&format!(":{n}"));
+                i = host(i);
+            }
+            _ if !block && depth == 0 && is_word(&chars, i, "INTO") => {
+                // INTO :A, :B of a query: up to the next word which is not a host variable.
+                let mut j = i + 4;
+                let mut hosts = 0;
+                loop {
+                    while chars.get(j).is_some_and(|c| c.is_whitespace() || *c == ',') {
+                        j += 1;
+                    }
+                    if chars.get(j) != Some(&':') {
+                        break;
+                    }
+                    j = host(j);
+                    hosts += 1;
+                }
+                if hosts == 0 {
+                    out.push_str("INTO");
+                    i += 4;
+                } else {
+                    i = j;
+                    out.push(' ');
+                }
+            }
+            _ => {
+                let word_start = i == 0 || !is_name(chars[i - 1]);
+                if word_start && is_name(c) {
+                    let end = i + chars[i..].iter().take_while(|&&c| is_name(c)).count();
+                    out.extend(&chars[i..end]);
+                    i = end;
+                } else {
+                    out.push(c);
+                    i += 1;
+                }
+            }
+        }
+    }
+    if block && !out.trim_end().ends_with(';') {
+        out.push(';');
+    }
+    Ok((out, names))
+}
+
+fn is_word(chars: &[char], i: usize, word: &str) -> bool {
+    let is_name = |c: &char| c.is_ascii_alphanumeric() || *c == '-' || *c == '_';
+    let w: Vec<char> = word.chars().collect();
+    (i == 0 || !is_name(&chars[i - 1]))
+        && chars.len() >= i + w.len()
+        && chars[i..i + w.len()].iter().zip(&w).all(|(a, b)| a.eq_ignore_ascii_case(b))
+        && chars.get(i + w.len()).is_none_or(|c| !is_name(c))
+}
+
+/// The SQLSTATE of an error of the database, by Table 8-4 of the Pro*COBOL Programmer's Guide
+/// (26, "How Errors Map to SQLSTATE Codes"; the same in 10.2, 8-23 to 8-26). Single numbers come
+/// before the ranges which have them, as 01405 of 22002 is in 01401 to 01489 of 72000. Any other
+/// is 99999 ("all others").
+pub fn state_of_ora(code: i32) -> &'static str {
+    const SINGLE: &[(i32, &str)] = &[
+        (0, "00000"),
+        (1095, "02000"),
+        (1403, "02000"),
+        (1427, "21000"),
+        (1401, "22001"),
+        (1406, "22001"),
+        (1405, "22002"),
+        (1426, "22003"),
+        (1438, "22003"),
+        (1455, "22003"),
+        (1457, "22003"),
+        (1476, "22012"),
+        (911, "22019"),
+        (1425, "22019"),
+        (1411, "22022"),
+        (1025, "22023"),
+        (1488, "22023"),
+        (1424, "22025"),
+        (1400, "23000"),
+        (1, "23000"),
+        (1410, "24000"),
+        (8006, "24000"),
+        (22, "42000"),
+        (251, "42000"),
+        (1031, "42000"),
+        (1402, "44000"),
+    ];
+    const RANGES: &[(i32, i32, &str)] = &[
+        (1479, 1480, "22024"),
+        (1001, 1003, "24000"),
+        (2091, 2092, "40000"),
+        (2290, 2299, "23000"),
+        (1490, 1493, "42000"),
+        (2420, 2424, "42000"),
+        (4000, 4019, "22023"),
+        (3000, 3099, "0A000"),
+        (1800, 1899, "22008"),
+        (900, 999, "42000"),
+        (1700, 1799, "42000"),
+        (1900, 2099, "42000"),
+        (2140, 2289, "42000"),
+        (2450, 2499, "42000"),
+        (3276, 3299, "42000"),
+        (4040, 4059, "42000"),
+        (4070, 4099, "42000"),
+        (370, 429, "60000"),
+        (600, 899, "60000"),
+        (6430, 6449, "60000"),
+        (7200, 7999, "60000"),
+        (9700, 9999, "60000"),
+        (18, 35, "61000"),
+        (50, 68, "61000"),
+        (2376, 2399, "61000"),
+        (4020, 4039, "61000"),
+        (100, 120, "62000"),
+        (440, 569, "62000"),
+        (150, 159, "63000"),
+        (2700, 2899, "63000"),
+        (3100, 3199, "63000"),
+        (6200, 6249, "63000"),
+        (200, 369, "64000"),
+        (1100, 1250, "64000"),
+        (6500, 6599, "65000"),
+        (6000, 6149, "66000"),
+        (6250, 6429, "66000"),
+        (6600, 6999, "66000"),
+        (12100, 12299, "66000"),
+        (12500, 12599, "66000"),
+        (430, 439, "67000"),
+        (570, 599, "69000"),
+        (7000, 7199, "69000"),
+        (1000, 1099, "72000"),
+        (1401, 1489, "72000"),
+        (1495, 1499, "72000"),
+        (1500, 1699, "72000"),
+        (2400, 2419, "72000"),
+        (2425, 2449, "72000"),
+        (4060, 4069, "72000"),
+        (8000, 8190, "72000"),
+        (12000, 12019, "72000"),
+        (12300, 12499, "72000"),
+        (12700, 21999, "72000"),
+        (10000, 10999, "90000"),
+    ];
+    if let Some((_, state)) = SINGLE.iter().find(|(c, _)| *c == code) {
+        return state;
+    }
+    RANGES.iter().filter(|(from, to, _)| (*from..=*to).contains(&code)).min_by_key(|(from, to, _)| to - from).map_or("99999", |(_, _, state)| state)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn host_variables_are_bind_variables() {
+        let (text, names) = bound("SELECT ENAME, SAL INTO :EMP-NAME, :SALARY:SAL-IND FROM EMP WHERE EMPNO = :emp-number").unwrap();
+        assert_eq!(text, "SELECT ENAME, SAL  FROM EMP WHERE EMPNO = :1");
+        assert_eq!(names, ["EMP-NUMBER"]);
+        let (text, names) = bound("UPDATE EMP SET SAL = :SAL INDICATOR :SAL-IND, COMM = ':X' WHERE EMPNO = :ID OR MGR = :ID").unwrap();
+        assert_eq!(text, "UPDATE EMP SET SAL = :1, COMM = ':X' WHERE EMPNO = :2 OR MGR = :3");
+        assert_eq!(names, ["SAL", "ID", "ID"]);
+        // INTO of INSERT is not that of a query.
+        let (text, _) = bound("INSERT INTO EMP (EMPNO) VALUES (:ID)").unwrap();
+        assert_eq!(text, "INSERT INTO EMP (EMPNO) VALUES (:1)");
+        // In a block of PL/SQL INTO and := are its own, and a host variable is one bind variable.
+        let (text, names) = bound("BEGIN SELECT COUNT(*) INTO :N FROM EMP; :M := :N + 1; END").unwrap();
+        assert_eq!(text, "BEGIN SELECT COUNT(*) INTO :1 FROM EMP; :2 := :1 + 1; END;");
+        assert_eq!(names, ["N", "M"]);
+    }
+
+    /// `[database]`, which cannot be there with answers (input.md, "A database for Pro*COBOL").
+    #[test]
+    fn a_description_with_a_database() {
+        let read = |t: &str| crate::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new(""));
+        let d = read("[database]\nkind = \"oracle\"\ndefault = \"//h:1521/X\"").unwrap();
+        assert_eq!(d.database, Some(crate::Database { default: Some("//h:1521/X".into()) }));
+        let e = read("other-sql = { sqlcode = 0 }\n[database]\nkind = \"oracle\"").unwrap_err();
+        assert!(e.message.contains("database cannot be there with sql or other-sql"), "{e}");
+        let e = read("[database]\nkind = \"db2\"").unwrap_err();
+        assert!(e.message.contains("the kind of database db2 is not known"), "{e}");
+    }
+
+    /// Pro*COBOL Programmer's Guide 26, Table 8-4 (error-handling-and-diagnostics.html of the
+    /// Japanese one, whose table has its rows where they belong).
+    #[test]
+    fn sqlstate_by_table_8_4() {
+        assert_eq!(state_of_ora(1403), "02000");
+        assert_eq!(state_of_ora(1), "23000");
+        assert_eq!(state_of_ora(1405), "22002");
+        assert_eq!(state_of_ora(1476), "22012");
+        assert_eq!(state_of_ora(1427), "21000");
+        assert_eq!(state_of_ora(942), "42000");
+        assert_eq!(state_of_ora(1450), "72000");
+        assert_eq!(state_of_ora(1002), "24000");
+        assert_eq!(state_of_ora(6502), "65000");
+        assert_eq!(state_of_ora(30000), "99999");
+    }
+}

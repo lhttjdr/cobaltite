@@ -3617,3 +3617,16 @@ fn boolean_of_pro_cobol() {
     // Table 4-2 gives BOOLEAN no length.
     assert!(why("SQL{VAR BX IS BOOLEAN(5)}.").contains("gives BOOLEAN of VAR no length"));
 }
+
+/// `[database]` of the description: an Oracle Database executes the statements of Pro*COBOL, which
+/// needs the cargo feature `oracle` (input.md, "A database for Pro*COBOL"); and only them.
+#[test]
+fn a_database_for_pro_cobol() {
+    let toml = "[database]\nkind = \"oracle\"";
+    let (_, result, _) = outcome_for(toml, &source("SQL{COMMIT}."), false);
+    assert!(result.unwrap_err().contains("not supported with a database yet: a database is only for Pro*COBOL: COMMIT"));
+    if cfg!(not(feature = "oracle")) {
+        let (_, result, _) = outcome_for(toml, &source("SQL{COMMIT}."), true);
+        assert!(result.unwrap_err().contains("this was built without Oracle (the cargo feature \"oracle\")"));
+    }
+}

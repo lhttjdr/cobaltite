@@ -11,3 +11,8 @@ cobaltite-mcs = { path = "../cobaltite-mcs" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }
 toml_edit = "0.25"
+oracle = { version = "0.6", optional = true }
+
+[features]
+# Pro*COBOL with a real Oracle Database: `[database]` in the description of the input.
+oracle = ["dep:oracle"]

@@ -139,7 +139,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 ¹⁶ すべてのバージョンを確認しました（[input.md](input.md#名前としての-procobol-のキーワード)）：Pro\*COBOL のキーワード（付録 B か C）は名前として使っても拒否しません。それを禁じる 8.1.5 から 26 のガイド自身が、その名前のホスト変数を持っているからです。同じリリースの PL/SQL の予約語は、SQL が二重引用符なしでデータベース・オブジェクトの名前にしたとき `--strict` で報告します。Pro\*COBOL がそこで拒否するからです（SQLCHECK、10.2 のガイド 14-28。パーサーのテスト `reserved_words_of_pro_cobol`）。◐：式の中では、列と SYSDATE のような擬似列が同じに見えるので報告しません。SQLCHECK=NONE（そのとき 1.8 と 8.0.5 は拒否しない）は見えません。PL/SQL 9.0.1 の一覧は TYPE の後で切れています。
 
-¹⁷ どのバージョンも同じです。問合せ、カーソル、ホスト表、動的 SQL、トランザクション、LOB、実行時コンテキスト、SQLCA と ORACA、[オプション](input.md#procobol-のオプション)を、記述の答えで実行します。◐：PL/SQL は答えによってだけ実行し、一部の文は[拒否します](input.md#拒否する-procobol-の文)。詳細：[compatibility-notes.md](compatibility-notes.md#note-17)。
+¹⁷ どのバージョンも同じです。問合せ、カーソル、ホスト表、動的 SQL、トランザクション、LOB、実行時コンテキスト、SQLCA と ORACA、[オプション](input.md#procobol-のオプション)を、記述の答え、または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロック、方法 1 から 3 の動的 SQL を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](input.md#procobol-のデータベース)）。◐：PL/SQL は答えによってだけ実行し、一部の文は[拒否します](input.md#拒否する-procobol-の文)。詳細：[compatibility-notes.md](compatibility-notes.md#note-17)。
 
 ¹⁸ バージョンによって異なります。8.0.5 には LOB、実行時コンテキスト、ANSI 動的 SQL がなく、8.1.5 はマルチスレッドをサポートしません（8.1.6 で `ENABLE THREADS` が加わりました）。11.1 からは `COMMON_PARSER=YES` が `INTO` のコロンのないホスト変数を拒否します。詳細：[compatibility-notes.md](compatibility-notes.md#note-18)。
 

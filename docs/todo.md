@@ -83,7 +83,7 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     which 1.8 and 8.0.5 take them (7-35 of 8.0.5), as strict mode does not see the options; and the end
     of the list of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference, A89856-01), which stops
     after TYPE in its HTML, its PDF and the copy of the Wayback Machine.
-37. Running (◐, note ¹⁷): PL/SQL runs by its answer only (to be decided). Three statements stay refused,
+37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Three statements stay refused,
     as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
     CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of
     12.1 to 23, the Getting Started guides, the Pro*COBOL 1.8 Supplement, the Precompilers 1.8 Programmer's
@@ -91,6 +91,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     Reference of 19, 23 and 26); a subquery as the table of INSERT, UPDATE and DELETE beyond one table,
     names of columns and WHERE (the SQL Language Reference 23, CREATE VIEW: it depends on the keys of the
     database).
+    With a database (decided 2026-12-18; [input.md](input.md#a-database-for-procobol)): the statements it still refuses;
+    then Java with JDBC; then, as the second step, an interpreter of PL/SQL of our own by the PL/SQL Language Reference of
+    each version, which gives its SQL to the same `Database` and is checked against Oracle Database Free (a
+    difference is its defect, settled by the manual page). IvorySQL PL/iSQL and orafce only for its structure, not as
+    evidence of what PL/SQL does.
 
 ## Versions of dialects
 
