@@ -3769,6 +3769,18 @@ fn micro_focus_by_the_list_of_changes() {
         }
         assert_ne!(objections(&source, "MF:21"), [""; 0], "{value}");
     }
+    // Format 5 of qualification, G1::N1 (HRLHLHCLANU045F001 of 9.0; Cumulative Changes 10.0, p. 22): a
+    // qualified data name at every level, as only the analysis tells it from the access of a member
+    // of an object; it reports it before level 22 (qualification_with_colons in cobaltite-interp).
+    fn has(tree: &Rc<Tree>, name: &str) -> bool {
+        tree.is_node_named(name) || tree.children().iter().any(|c| has(c, name))
+    }
+    let qualified = program("01 G1. 05 N1 PIC X.\n01 S PIC X.", "MOVE G1::N1 TO S.", "");
+    for level in ["MF:21", "MF:22", "MF"] {
+        assert_eq!(objections(&qualified, level), [""; 0], "{level}");
+        let tree = parse(&qualified, level).tree.unwrap();
+        assert!(has(&tree, "qualifiedDataName") && !has(&tree, "memberAccess"), "{level}");
+    }
     let function = |clauses: &str| {
         format!(
             "IDENTIFICATION DIVISION. FUNCTION-ID. F1 {clauses}.\nDATA DIVISION. LINKAGE SECTION. 01 R PIC X.\n\

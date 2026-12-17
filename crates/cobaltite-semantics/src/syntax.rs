@@ -118,6 +118,17 @@ pub fn octal_literal(text: &str) -> Option<String> {
     is_octal.then(|| u128::from_str_radix(digits, 8).ok()).flatten().map(|n| n.to_string())
 }
 
+/// The names in the qualifier of a qualified data name, innermost first: those after OF or IN as
+/// they come, those before `::` (format 5 of Micro Focus, HRLHLHCLANU045F001 of 9.0), which come
+/// outermost first, the other way round.
+pub fn qualifier_names(qualifier: &Tree) -> Vec<Rc<Tree>> {
+    let mut names = qualifier.children_named("dataName");
+    if qualifier.child_tokens().iter().any(|t| t.text() == ":") {
+        names.reverse();
+    }
+    names
+}
+
 /// The text of a name.
 pub(crate) fn name_of(node: &Tree) -> String {
     text_of(node).to_uppercase()
