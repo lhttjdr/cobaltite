@@ -2709,47 +2709,55 @@ fn flags_of_micro_focus_by_icons_on_declaratives() {
     assert_eq!(objections(&source, "MF"), ["."]);
 }
 
-/// FLAG on a procedure division which leaves out its header (HRLHLHPDF602IMG of Enterprise
-/// Developer 11.0).
+/// The header of the procedure division can be left out (format 2, HRLHLHPDF602IMG of Enterprise
+/// Developer 11.0) only if no division comes before it and the division begins with a sentence
+/// (HRLHLHPDF601 of 11.0; lrpdf6 of Net Express 4.0): Micro Focus refuses it after another division,
+/// or before a paragraph or section header or DECLARATIVES, and FLAG"OSVS", "DOSVS" and "VSC2"
+/// report it, as its box has only the icon MF.
 #[test]
-fn flags_of_micro_focus_on_omitted_procedure_header() {
-    let osvs = "$SET FLAG\"OSVS\" FLAGAS\"S\"\n";
-    let dosvs = "$SET FLAG\"DOSVS\" FLAGAS\"S\"\n";
-    let vsc2 = "$SET FLAG\"VSC2\" FLAGAS\"S\"\n";
-    let with = |set: &str| {
+fn micro_focus_on_omitted_procedure_header() {
+    let program = |set: &str, text: &str| parse(&format!("{set}{text}"), "MF");
+    let alone = "MOVE \"X\" TO A.\nMAIN.\nSTOP RUN.\n";
+    let r = program("", alone);
+    assert!(r.valid, "{:?}", r.errors);
+    assert!(r.warnings.is_empty());
+    assert_eq!(r.tree.map_or(0, |tree| count(&tree, "moveStatement")), 1);
+    for f in ["OSVS", "DOSVS", "VSC2"] {
+        let r = program(&format!("$SET FLAG\"{f}\" FLAGAS\"S\"\n"), alone);
+        assert!(r.valid, "{f}: {:?}", r.errors);
+        assert!(!r.warnings.is_empty(), "{f}");
+    }
+    // Not before a paragraph or section header or DECLARATIVES.
+    for text in ["MAIN.\nMOVE \"X\" TO A.\n", "DECLARATIVES.\nD SECTION.\nUSE AFTER ERROR PROCEDURE ON INPUT.\nEND DECLARATIVES.\nMOVE \"X\" TO A.\n", "M SECTION.\nMAIN.\nMOVE \"X\" TO A.\n", "MOVE \"X\" TO A.\nM SECTION.\nMAIN.\nSTOP RUN.\n"] {
+        let r = program("", text);
+        assert!(!r.valid || r.tree.is_none_or(|tree| count(&tree, "moveStatement") == 0), "{text}");
+    }
+    // Not after another division, in free or fixed format.
+    let after = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\nMOVE \"X\" TO A.\nSTOP RUN.\n";
+    assert!(!program("", after).valid);
+    let fixed = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n\
+                 \x20      01 A PIC X.\n       MAIN.\n           MOVE \"X\" TO A.\n           STOP RUN.\n";
+    let config = ParserConfig { format: SourceFormat::FIXED, strict: Dialect::from_name("MF"), ..Default::default() };
+    assert!(!CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(fixed).valid);
+}
+
+
+/// A segment number is an integer from 0 to 99 (HRLHLHSEGM01S008F001), a literal: a name after a
+/// section header is the paragraph after a header without its period, which is OS/VS COBOL
+/// (HRLHLHPDF601IMG), not a segment number.
+#[test]
+fn segment_number_is_a_literal() {
+    let program = |flag: &str, procedure: &str| {
         let source = format!(
-            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
-             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\n\
-             MAIN.\nMOVE \"X\" TO A.\nSTOP RUN.\n"
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nDATA DIVISION.\nPROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n"
         );
         objections(&source, "MF")
     };
-    assert_eq!(with(""), [""; 0]);
-    for set in [osvs, dosvs, vsc2] {
-        assert_eq!(with(set), ["."], "{set}");
-    }
-    // Statements alone, as in a copybook, are no program without the header of its procedure
-    // division.
-    let r = parse("MAIN.\nMOVE \"X\" TO A.\nSTOP RUN.\n", "MF");
-    assert!(r.tree.is_none_or(|tree| count(&tree, "moveStatement") == 0));
-    // In fixed format the body starts in area A; what is in area B after a data division is no
-    // procedure, as in SM101A.
-    let fixed = |name: &str| {
-        let source = format!(
-            "      $SET FLAG\"VSC2\" FLAGAS\"S\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n\
-             \x20      DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC X.\n\
-             {name}\n           MOVE \"X\" TO A.\n           STOP RUN.\n"
-        );
-        let strict = Dialect::from_name("MF");
-        let config = ParserConfig { format: SourceFormat::FIXED, strict, ..Default::default() };
-        CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source)
-    };
-    let r = fixed("       MAIN.");
-    assert!(r.valid, "{:?}", r.errors);
-    assert_eq!(r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect::<Vec<_>>(), ["."]);
-    assert!(!fixed("            MAIN.").valid);
+    assert_eq!(program("ANS85", "M SECTION 10.\nP1."), [""; 0]);
+    assert_ne!(program("ANS85", "M SECTION\nP1."), [""; 0]);
+    assert_eq!(program("OSVS", "M SECTION\nP1."), [""; 0]);
 }
-
 
 /// The phrases of INITIALIZE: NonStop has only REPLACING (its manual of 2018), ACUCOBOL-GT
 /// also WITH FILLER, but not VALUE or DEFAULT (Reference Manual 8.1.3, 6-232).
