@@ -103,8 +103,7 @@ Open:
    - Strict mode: syntax by the level it came with, from the lists of changes of each version
      (Cumulative Changes 12.0 goes back to Server Express). Open: the language items of 2010 R4 to
      2.3 Update 2 (pp. 72 to 104), and of 3.0, 5.0 and 6.0 those which compatibility-notes.md does not
-     list yet. The preprocessor does not define the constants `__unix`, `__windows`,
-     `__dotnet`, `__jvm` and `__native` of 9.0 (p. 37) for `$IF`.
+     list yet.
    - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
      the tables of the products of levels 13 to 15 (Net Express 6.0 to 6.0 SP1, 5.1 WrapPack 5, Visual
      COBOL R1; they take that of Net Express 5.0 with the words added at 14 and 15), and of

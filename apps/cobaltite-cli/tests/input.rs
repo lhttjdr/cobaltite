@@ -541,3 +541,21 @@ Other inputs can lead to other SQL.
     let lines: Vec<&str> = out.lines().map(str::trim_end).collect();
     assert_eq!(lines, ["ORA-00942: table or view does not exist", "IN UPDATE ORDERS_EU SET STATUS = 'A' WHERE AGE > :D", "ON LINE 0046 OF ORDPURGE.cbl"]);
 }
+
+/// Of what Micro Focus defines from 9.0 on for conditional compilation, `__dotnet`, `__jvm` or
+/// `__native` (the page of $IF of Visual COBOL and Enterprise Developer 9.0, HRLHLHCOMP0N), a
+/// program which runs or is compiled has `__native`, and one translated to Java `__jvm`.
+#[test]
+fn compiled_for_the_jvm_or_natively() {
+    let p = Place::new("targets");
+    let lines = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n$IF __native DEFINED\nDISPLAY \"is-native\"\n$END\n\
+                 $IF __jvm DEFINED\nDISPLAY \"is-jvm\"\n$END\nSTOP RUN.\n";
+    p.write("t.cob", lines);
+    let (code, out, _) = p.run(&["run", "--format", "FREE", "--dialect", "MF", "t.cob"]);
+    assert_eq!((code, out.as_str()), (0, "is-native\n"));
+    let (code, out, _) = p.run(&["java", "--format", "FREE", "--dialect", "MF", "t.cob"]);
+    assert_eq!(code, 0);
+    // What is not compiled stays as a comment.
+    let shown = |out: &str, what: &str| out.contains(&format!("println(\"{what}\")"));
+    assert!(shown(&out, "is-jvm") && !shown(&out, "is-native"), "{out}");
+}

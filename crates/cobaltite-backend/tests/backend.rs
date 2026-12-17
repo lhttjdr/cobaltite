@@ -708,3 +708,26 @@ fn detects_the_dialect_of_a_file() {
     assert_eq!((d.verdict, d.fits.len(), d.why, d.configured), (DetectVerdict::Common, 0, None, Dialect::Mf));
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// The constants which Micro Focus defines itself from 9.0 on, as `__native` (the page of $IF of
+/// Visual COBOL and Enterprise Developer 9.0, HRLHLHCOMP0N), count with and without preprocessing,
+/// and so do the names given from outside.
+#[test]
+fn constants_which_micro_focus_defines() {
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                $IF __native DEFINED\n01 NATIVE-1 PIC X.\n$ELSE\n01 OTHER-1 PIC X.\n$END\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    let names = |settings: &ParserSettings| {
+        let r = CobaltiteBackend::new().parse_text("p.cbl", text.to_string(), settings).unwrap();
+        assert!(r.valid_input, "{:?}", r.messages);
+        let data = &r.outline[0].children[1].children[0].children;
+        data.iter().map(|i| i.name.clone()).collect::<Vec<_>>()
+    };
+    for preprocessing in [false, true] {
+        let mf = ParserSettings { format: SourceFormat::Free, dialect: Dialect::Mf, preprocessing, ..Default::default() };
+        assert_eq!(names(&mf), ["01 NATIVE-1"], "preprocessing {preprocessing}");
+        let ibm = ParserSettings { dialect: Dialect::Ibm, ..mf.clone() };
+        assert_eq!(names(&ibm), ["01 OTHER-1"], "preprocessing {preprocessing}");
+        let old = ParserSettings { syntax: "MF:8.0".into(), ..mf.clone() };
+        assert_eq!(names(&old), ["01 OTHER-1"], "preprocessing {preprocessing}");
+    }
+}
