@@ -4020,7 +4020,7 @@ final class Cobol {
             if (self != null) {
                 if (name.equalsIgnoreCase("finalize")) {
                     noArguments(name, arguments);
-                    self.isGone = true;
+                    destroy(self);
                     return giveObject(name, gives, given, 0);
                 }
                 if (name.equalsIgnoreCase("isClass")) {
@@ -4144,6 +4144,7 @@ final class Cobol {
 
         /** [MF] A message to a class of the class library, by its name or its class object. */
         private static Object toLibraryClass(String file, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            dependentsCopied(0, name, arguments);
             boolean isCollection = List.of(ARRAY, ORDERED, SORTED, BAG, VALUE_SET, IDENTITY_SET).contains(file);
             if (isCollection && (name.equalsIgnoreCase("withAll") || (file.equals(SORTED) && name.equalsIgnoreCase("withAllandSortMethod")))) {
                 return withAll(file, name, gives, given, arguments);
@@ -4199,14 +4200,13 @@ final class Cobol {
         /** [MF] A message to an object of the class library. */
         private static Object toLibrary(Instance object, String name, int gives, String given, Area givenArea, Arg[] arguments) {
             Object library = object.library;
-            // [MF] The collections, CharacterArray and ByteArray among them, and the callbacks inherit from Dependent
-            // (clcoll00, clentr00), as `is_dependent` of cobaltite-runtime.
-            boolean isDependent = library instanceof Characters || library instanceof Dictionary || library instanceof Names n && !n.system || library instanceof ValueSet || library instanceof Bag
-                    || library instanceof ArrayOf || library instanceof Ordered || library instanceof CallbackOf;
-            String why = isDependent ? ofDependentLibrary(name) : null;
-            if (why != null) {
-                throw fail(why);
+            // [MF] The methods of Dependent, as `to_library` of cobaltite-runtime leaves them.
+            long id = all.indexOf(object) + 1;
+            String method = dependentMethod(name);
+            if (method != null && isDependent(library)) {
+                return ofDependent(id, method, gives, given, givenArea, arguments);
             }
+            dependentsCopied(id, name, arguments);
             if (library instanceof Characters c && c.undefined) {
                 return toUndefined(object, c, name, gives, given, givenArea, arguments);
             }
@@ -4990,6 +4990,10 @@ final class Cobol {
             if (o.isGone) {
                 throw fail("\"deepCopy\" of " + which + " sends \"copy\" to an element which \"finalize\" destroyed");
             }
+            if (hasDependents(element)) {
+                throw fail(copiedWithDependents("deepCopy", which + " with " + described(element),
+                        "\"deepCopy\" sends it \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1)"));
+            }
             Object l = o.library;
             Object copy;
             if (l instanceof Characters c && !c.isBytes && !c.undefined) {
@@ -5583,9 +5587,9 @@ final class Cobol {
                     }
                 }
                 for (long e : elements) {
-                    all.get((int) e - 1).isGone = true;
+                    destroy(all.get((int) e - 1));
                 }
-                object.isGone = true;
+                destroy(object);
                 return giveObject(name, gives, given, 0);
             }
             if (name.equalsIgnoreCase("removeAllAssociations")) {
@@ -5603,10 +5607,10 @@ final class Cobol {
                 noArguments("finalize", arguments);
                 if (d.pairs != null) {
                     for (long p : d.pairs) {
-                        all.get((int) p - 1).isGone = true;
+                        destroy(all.get((int) p - 1));
                     }
                 }
-                object.isGone = true;
+                destroy(object);
                 return giveObject("finalize", gives, given, 0);
             }
             return NOT_HANDLED;
@@ -5762,7 +5766,7 @@ final class Cobol {
             if (!system && (name.equalsIgnoreCase("size") || name.equalsIgnoreCase("isEmpty") || name.equalsIgnoreCase("finalize"))) {
                 noArguments(name, arguments);
                 if (name.equalsIgnoreCase("finalize")) {
-                    object.isGone = true;
+                    destroy(object);
                     return giveObject("finalize", gives, given, 0);
                 }
                 return name.equalsIgnoreCase("size")
@@ -6168,7 +6172,7 @@ final class Cobol {
             if (name.equalsIgnoreCase("finalize")) {
                 // (clbagg06, clcoll0n)
                 noArguments("finalize", arguments);
-                object.isGone = true;
+                destroy(object);
                 return giveObject("finalize", gives, given, 0);
             }
             throw fail("not supported: the method " + q(name) + " of a Bag of the class library");
@@ -6331,7 +6335,7 @@ final class Cobol {
             }
             if (name.equalsIgnoreCase("finalize")) {
                 noArguments("finalize", arguments);
-                object.isGone = true;
+                destroy(object);
                 return giveObject("finalize", gives, given, 0);
             }
             throw fail("not supported: the method " + q(name) + " of an Array of the class library");
@@ -6669,7 +6673,7 @@ final class Cobol {
             }
             if (name.equalsIgnoreCase("finalize")) {
                 noArguments("finalize", arguments);
-                object.isGone = true;
+                destroy(object);
                 return giveObject("finalize", gives, given, 0);
             }
             if (name.equalsIgnoreCase("atAllPut")) {
@@ -7114,7 +7118,7 @@ final class Cobol {
             }
             if (name.equalsIgnoreCase("finalize")) {
                 noArguments("finalize", arguments);
-                object.isGone = true;
+                destroy(object);
                 return giveObject("finalize", gives, given, 0);
             }
             throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
@@ -7458,11 +7462,11 @@ final class Cobol {
                     }
                 }
                 for (long o : parts) {
-                    all.get((int) o - 1).isGone = true;
+                    destroy(all.get((int) o - 1));
                 }
                 for (Instance i : all) {
                     if (i.library == p) {
-                        i.isGone = true;
+                        destroy(i);
                     }
                 }
                 return giveObject(name, gives, given, 0);
@@ -8051,7 +8055,7 @@ final class Cobol {
             } else if (name.equalsIgnoreCase("finalize")) {
                 // Of Base (clbase0u).
                 noArguments("finalize", arguments);
-                object.isGone = true;
+                destroy(object);
                 return giveObject("finalize", gives, given, 0);
             } else if (name.equalsIgnoreCase("isClass")) {
                 // Of Base (clbase10).
@@ -8165,7 +8169,7 @@ final class Cobol {
             } else if (name.equalsIgnoreCase("finalize")) {
                 // Of Base (clbase0u).
                 noArguments(name, arguments);
-                object.isGone = true;
+                destroy(object);
                 return giveObject(name, gives, given, 0);
             } else if (name.equalsIgnoreCase("isClass")) {
                 // Of Base (clbase10).
@@ -8394,7 +8398,7 @@ final class Cobol {
             } else if (name.equalsIgnoreCase("finalize")) {
                 // (clflnm0g, clbase0u)
                 noArguments(name, arguments);
-                object.isGone = true;
+                destroy(object);
                 return giveObject(name, gives, given, 0);
             } else if (name.equalsIgnoreCase("isClass")) {
                 // Of Base (clbase10).
@@ -8796,7 +8800,7 @@ final class Cobol {
                     throw fail("not supported: \"finalize\" of an entryCallback for " + q(c.message)
                             + ", which is executing, as the page tells only that it destroys one \"if it is not on the stack\" (clentr05)");
                 }
-                object.isGone = true;
+                destroy(object);
                 return giveObject("finalize", gives, given, 0);
             }
             throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
@@ -9765,17 +9769,83 @@ final class Cobol {
                     + " is and dependnt.cbl of Personal COBOL 1.1 has no such method";
         }
 
-        /** [MF] Why a method of Dependent is not executed for an object of the class library, as `of_dependent_library` of cobaltite-runtime. */
-        static String ofDependentLibrary(String name) {
-            String method = dependentMethod(name);
-            if (method == null) {
-                return null;
+        /** [MF] The collections, CharacterArray and ByteArray among them, and the callbacks inherit from Dependent (clcoll00, clentr00), as `is_dependent` of cobaltite-runtime. */
+        static boolean isDependent(Object library) {
+            return library instanceof Characters || library instanceof Dictionary || library instanceof Names n && !n.system || library instanceof ValueSet || library instanceof Bag
+                    || library instanceof ArrayOf || library instanceof Ordered || library instanceof CallbackOf;
+        }
+
+        /** [MF] "finalize" of an object of the class library: that of Dependent "Cleans up the dependency links before finalizing this object" (dependnt.cbl of Personal COBOL 1.1). */
+        static void destroy(Instance object) {
+            object.isGone = true;
+            if (!dependentsOf.isEmpty() || !associatesOf.isEmpty()) {
+                forgetDependents(all.indexOf(object) + 1);
             }
-            if (method.equals("getDependents")) {
-                return getDependentsRefused(name);
+        }
+
+        /** [MF] As `copied_by` of cobaltite-runtime: the source which copies an object of the class library for a message, or null. */
+        static String copiedBy(Object library, String name) {
+            java.util.function.Predicate<String[]> is = all -> java.util.Arrays.stream(all).anyMatch(m -> m.equalsIgnoreCase(name));
+            if (is.test(new String[] {"copy", "basicCopy"})) {
+                return "base.cbl";
             }
-            return "not supported: \"" + name + "\" of an object of the class library, as dependents are kept only for objects written in COBOL which inherit"
-                    + " from Dependent";
+            String[] collection = {"deepCopy", "do", "select", "reject", "collect", "detect", "asSeparatedString", "as0aSeparatedString", "deepFinalize", "deepFinalizeWithDepth"};
+            String[] conversions = {"asArray", "asBag", "asValueSet", "asIdentitySet", "asOrderedCollection", "asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort"};
+            if (is.test(conversions)) {
+                return "collectn.cbl";
+            }
+            String[] sequenced = {"withDo", "keysAndDataDo", "reverseDo", "displayKeysAndData"};
+            String[] set = {"minus", "grow", "reverseDo", "concat", "add", "addAll"};
+            String[] dictionary = {"keysDo", "data", "associationsDo", "atPut", "associations", "occurrencesOf", "includes", "keyAtData", "displayKeysAndData", "keys", "keysAndDataDo"};
+            if (library instanceof Characters c && !c.isBytes && is.test(new String[] {"resetValue"})) {
+                return "chararry.cbl";
+            }
+            if (library instanceof Characters && (is.test(collection) || is.test(sequenced))) {
+                return "sequence.cbl";
+            }
+            if (library instanceof ArrayOf && (is.test(collection) || is.test(sequenced) || is.test(new String[] {"display"}))) {
+                return "sequence.cbl";
+            }
+            if (library instanceof Ordered && (is.test(collection) || is.test(sequenced) || is.test(new String[] {"display", "copyWith"}))) {
+                return "dynarray.cbl";
+            }
+            if (library instanceof Bag && (is.test(collection) || is.test(new String[] {"display"}))) {
+                return "bag.cbl";
+            }
+            if (library instanceof ValueSet && (is.test(collection) || is.test(set) || is.test(new String[] {"display"}))) {
+                return "valueset.cbl";
+            }
+            if ((library instanceof Dictionary || library instanceof Names) && (is.test(collection) || is.test(set) || is.test(dictionary) || is.test(new String[] {"display"}))) {
+                return "dictinry.cbl";
+            }
+            return null;
+        }
+
+        /** [MF] As `copied_with_dependents` of cobaltite-runtime. */
+        static String copiedWithDependents(String name, String what, String how) {
+            return "not supported: " + q(name) + " of " + what + ", which has dependents or is one, as " + how + ", and a shallow copy (clbase03) has the same lists"
+                    + " of dependents and associates, which the \"finalize\" of the copy empties and destroys (dependnt.cbl of Personal COBOL 1.1), which no page tells of";
+        }
+
+        /** [MF] As `dependents_copied` of cobaltite-runtime: {@code object} is 0 for a message to a class. */
+        static void dependentsCopied(long object, String name, Arg[] arguments) {
+            if (object != 0 && hasDependents(object)) {
+                String source = copiedBy(all.get((int) object - 1).library, name);
+                if (source != null) {
+                    throw fail(copiedWithDependents(name, described(object), source + " of Personal COBOL 1.1 copies it"));
+                }
+            }
+            String[] copying = {"addAll", "removeAll", "addAllFirst", "removeAllAssociations", "withAll", "withAllandSortMethod", "resetValue"};
+            if (java.util.Arrays.stream(copying).noneMatch(m -> m.equalsIgnoreCase(name))) {
+                return;
+            }
+            for (Arg a : arguments) {
+                if (a.isObject() && a.object != 0 && !all.get((int) a.object - 1).isGone && hasDependents(a.object)) {
+                    String how = name.equalsIgnoreCase("resetValue") ? "\"resetValue\" sends it \"copy\" (chararry.cbl of Personal COBOL 1.1)"
+                            : q(name) + " sends it \"do\", which copies it (collectn.cbl of Personal COBOL 1.1)";
+                    throw fail(copiedWithDependents(name, a.name + ", " + described(a.object), how));
+                }
+            }
         }
 
         /** [MF] The dependents of objects which inherit from Dependent and the objects which each is one of, as `Dependents` of cobaltite-runtime. */
@@ -9850,12 +9920,10 @@ final class Cobol {
                     if (o.isGone) {
                         throw fail("\"addDependent\" with " + name + ", which refers to an object which \"finalize\" destroyed");
                     }
-                    if (o.library != null) {
-                        throw fail("not supported: \"addDependent\" with " + name + ", an object of the class library, as dependents are kept only for"
-                                + " objects written in COBOL which inherit from Dependent");
-                    }
-                    if (o.isClass || !rootOf(o.kind).dependent()) {
-                        throw fail((o.isClass ? "the class object of" : "an object of") + " " + o.kind.name + " does not understand \"addAssociate\","
+                    // Of the class library, the collections, CharacterArray, ByteArray, Callback and entryCallback inherit "addAssociate" from Dependent.
+                    boolean understands = o.library != null ? isDependent(o.library) : !o.isClass && rootOf(o.kind).dependent();
+                    if (!understands) {
+                        throw fail((o.isClass ? "the class object of" : "an object of") + " " + (o.library != null ? fileOf(o.library) : o.kind.name) + " does not understand \"addAssociate\","
                                 + " which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run");
                     }
                     List<Long> of = dependentsOf.computeIfAbsent(target, k -> new ArrayList<>());
@@ -9892,7 +9960,9 @@ final class Cobol {
                     Instance o = all.get((int) d - 1);
                     notifying.add(target);
                     try {
-                        return find(d, null, o, hierarchy(o.kind), method, gives, given, givenArea, arguments, false, List.of());
+                        // An object of the class library has no method of this name of its own: that of Dependent sends it on to its dependents.
+                        return o.library != null ? ofDependent(d, method, gives, given, givenArea, arguments)
+                                : find(d, null, o, hierarchy(o.kind), method, gives, given, givenArea, arguments, false, List.of());
                     } finally {
                         notifying.remove(notifying.size() - 1);
                     }

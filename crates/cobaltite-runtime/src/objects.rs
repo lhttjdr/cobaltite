@@ -185,15 +185,79 @@ pub fn get_dependents_refused(name: &str) -> String {
     format!("not supported: {name:?} of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is and dependnt.cbl of Personal COBOL 1.1 has no such method")
 }
 
-/// [MF] Why a method of Dependent is not executed for an object of the class library, if it is
-/// one: the collections, Callback, entryCallback and the ExceptionManager inherit them too
-/// (clcoll00, clentr00, clexpt00), but dependents are kept only for objects written in COBOL.
-pub fn of_dependent_library(name: &str) -> Option<String> {
-    let method = dependent_method(name)?;
-    if method == "getDependents" {
-        return Some(get_dependents_refused(name));
+/// [MF] The source of the class library of Personal COBOL for Windows 1.1 which copies an object
+/// of it for a message, if it does: "copy" and "basicCopy" of Base (base.cbl); the methods which
+/// send "copy" or "basicCopy" to SELF, as "do" iterates over a copy, and those which send them by
+/// one of these, by the class of the object (collectn.cbl, sequence.cbl, dynarray.cbl,
+/// valueset.cbl, dictinry.cbl, bag.cbl); the conversions, which send the new collection's class
+/// "withAll" with SELF, which sends it "do" (collectn.cbl, arrayed.cbl, srtdclln.cbl); "addAll" of
+/// a ValueSet or Dictionary, which adds each element by "add", which "grow" makes room for by a
+/// copy (valueset.cbl, dictinry.cbl); and "resetValue" of a CharacterArray, which becomes a copy
+/// of its argument and sends "finalize" to what it was (chararry.cbl).
+pub fn copied_by(library: &Library, name: &str) -> Option<&'static str> {
+    let is = |all: &[&str]| all.iter().any(|m| m.eq_ignore_ascii_case(name));
+    if is(&["copy", "basicCopy"]) {
+        return Some("base.cbl");
     }
-    Some(format!("not supported: {name:?} of an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent"))
+    let collection = ["deepCopy", "do", "select", "reject", "collect", "detect", "asSeparatedString", "as0aSeparatedString", "deepFinalize", "deepFinalizeWithDepth"];
+    let conversions = ["asArray", "asBag", "asValueSet", "asIdentitySet", "asOrderedCollection", "asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort"];
+    if is(&conversions) {
+        return Some("collectn.cbl");
+    }
+    let sequenced = ["withDo", "keysAndDataDo", "reverseDo", "displayKeysAndData"];
+    let set = ["minus", "grow", "reverseDo", "concat", "add", "addAll"];
+    let dictionary = ["keysDo", "data", "associationsDo", "atPut", "associations", "occurrencesOf", "includes", "keyAtData", "displayKeysAndData", "keys", "keysAndDataDo"];
+    use Library::*;
+    match library {
+        Characters(_, Text::CharacterArray) | Undefined(_, Text::CharacterArray) if is(&["resetValue"]) => Some("chararry.cbl"),
+        Characters(..) | Undefined(..) if is(&collection) || is(&sequenced) => Some("sequence.cbl"),
+        Array { .. } if is(&collection) || is(&sequenced) || is(&["display"]) => Some("sequence.cbl"),
+        Ordered { .. } if is(&collection) || is(&sequenced) || is(&["display", "copyWith"]) => Some("dynarray.cbl"),
+        Bag { .. } if is(&collection) || is(&["display"]) => Some("bag.cbl"),
+        Set { .. } if is(&collection) || is(&set) || is(&["display"]) => Some("valueset.cbl"),
+        Dictionary { .. } | Associations { .. } | Names { .. } if is(&collection) || is(&set) || is(&dictionary) || is(&["display"]) => Some("dictinry.cbl"),
+        _ => None,
+    }
+}
+
+/// [MF] Why a message to an object of the class library which has dependents or is one, or
+/// with one as an argument which the method copies, is not executed: a shallow copy (clbase03)
+/// has the same lists of dependents and associates, which dependnt.cbl of Personal COBOL for
+/// Windows 1.1 keeps in object references, and the "finalize" which the source sends it after
+/// removes the dependents of the lists and destroys them, so that those of the object refer to
+/// destroyed objects, which no page tells of.
+pub fn copied_with_dependents(name: &str, what: &str, how: &str) -> String {
+    format!(
+        "not supported: {name:?} of {what}, which has dependents or is one, as {how}, and a shallow copy (clbase03) has the same lists of dependents and associates, which the \"finalize\" of the copy empties and destroys (dependnt.cbl of Personal COBOL 1.1), which no page tells of"
+    )
+}
+
+/// [MF] Why a message to an object of the class library which has dependents or is one is not
+/// executed, if [`copied_by`] tells that the source copies it, or an argument which has them is
+/// one which the method copies: one which it sends "do", "reverseDo" or "associationsDo", which
+/// copy it ("addAll", "removeAll", "withAll" and "withAllandSortMethod" of collectn.cbl,
+/// arrayed.cbl, dynarray.cbl and srtdclln.cbl, "addAllFirst" of ordrdcll.cbl,
+/// "removeAllAssociations" of dictinry.cbl), or "copy" ("resetValue" of chararry.cbl).
+pub fn dependents_copied<H: Host + ?Sized>(h: &H, object: Option<usize>, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    if let Some(o) = object.filter(|&o| h.has_dependents(o)) {
+        if let Some(source) = h.library(o).and_then(|l| copied_by(l, name)) {
+            return wrong(copied_with_dependents(name, &deep::described(h, o), &format!("{source} of Personal COBOL 1.1 copies it")));
+        }
+    }
+    let copying = ["addAll", "removeAll", "addAllFirst", "removeAllAssociations", "withAll", "withAllandSortMethod", "resetValue"];
+    if !copying.iter().any(|m| m.eq_ignore_ascii_case(name)) {
+        return Ok(());
+    }
+    for a in arguments.iter().filter(|a| h.is_object(a)) {
+        if let Some(o) = h.object_in(a)?.filter(|&o| !h.is_gone(o) && h.has_dependents(o)) {
+            let how = match name.eq_ignore_ascii_case("resetValue") {
+                true => "\"resetValue\" sends it \"copy\" (chararry.cbl of Personal COBOL 1.1)".to_string(),
+                false => format!("{name:?} sends it \"do\", which copies it (collectn.cbl of Personal COBOL 1.1)"),
+            };
+            return wrong(copied_with_dependents(name, &format!("{}, {}", h.name_of(a), deep::described(h, o)), &how));
+        }
+    }
+    Ok(())
 }
 
 /// [MF] The dependents of objects which inherit from Dependent, and the objects which each is a
@@ -434,7 +498,7 @@ impl Library {
     /// and not classes" (cldepn00).
     pub fn is_dependent(&self) -> bool {
         use Library::*;
-        matches!(self, Characters(..) | Dictionary { .. } | Associations { .. } | Names { system: false, .. } | Set { .. } | Bag { .. } | Array { .. } | Ordered { .. } | Callback { .. } | EntryCallback { .. })
+        matches!(self, Characters(..) | Undefined(..) | Dictionary { .. } | Associations { .. } | Names { system: false, .. } | Set { .. } | Bag { .. } | Array { .. } | Ordered { .. } | Callback { .. } | EntryCallback { .. })
     }
 
     /// The file of its class.
@@ -689,6 +753,8 @@ pub trait Host: Make {
     /// [MF] Whether the run is in a double-byte environment, as the rule run.dbcs-environment
     /// has it, or `None` if it is not set.
     fn dbcs_environment(&self) -> Option<bool>;
+    /// [MF] Whether the object has dependents or is one (cldepn01), see [`Dependents`].
+    fn has_dependents(&self, object: usize) -> bool;
 
     /// [MF] What a method of the class library gives back for true or false: 1 or 0 in PIC X
     /// COMP-5 (17.2.1, 17.6 of "OO Programming with Object COBOL"), in an unsigned binary item of
@@ -1172,6 +1238,9 @@ pub enum Left {
     Iterate(Iteration),
     /// "quitIteration" of this collection (clcoll0v).
     QuitIteration,
+    /// A method of Dependent, which the interpreter or compiled program executes as for an
+    /// object written in COBOL, as dependnt.cbl of Personal COBOL 1.1 has it (see [`Dependents`]).
+    Dependent(&'static str),
 }
 
 /// [MF] What fails when [`Left::Finalize`] sends "finalize" to an object which "finalize"
@@ -1258,6 +1327,7 @@ pub fn class_object<H: Make>(h: &mut H, class: &str) -> Result<usize, H::Error> 
 
 /// [MF] A message to a class of the class library, by its name or its class object.
 pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
+    dependents_copied(h, None, arguments, name)?;
     if let Some(left) = with_all(h, class, arguments, name)? {
         return Ok(left);
     }
@@ -1301,9 +1371,12 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
 /// [MF] A message to an object of the class library.
 pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
     let library = h.library(object).expect("it is one of the class library");
-    if let Some(why) = of_dependent_library(name).filter(|_| library.is_dependent()) {
-        return wrong(why);
+    // The collections, CharacterArray, ByteArray, Callback and entryCallback inherit from
+    // Dependent (clcoll00, clarry00, clentr00), whose methods none of them has of its own.
+    if let Some(method) = dependent_method(name).filter(|_| library.is_dependent()) {
+        return Ok(Some(Left::Dependent(method)));
     }
+    dependents_copied(h, Some(object), arguments, name)?;
     if h.is_finalizing(object) {
         return wrong(format!("not supported: {name:?} of a collection while it sends \"finalize\" to the elements which \"removeFirstandFinalize\" or \"removeLastandFinalize\" removes, as here it removed them all at first, but dynarray.cbl of Personal COBOL 1.1 removes each after its \"finalize\""));
     }

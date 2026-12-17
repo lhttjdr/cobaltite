@@ -1406,9 +1406,21 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   IdentitySet, which no page tells; without their parameter, which the dependents then get as
   null; a message which comes back to an object which sent it on; `getDependents`, "a list of
   dependents" (cldepn05) of a class which no page names, which dependnt.cbl does not have;
-  `copy` of an object which has dependents or is one; and the dependents of the collections,
-  CharacterArray and ByteArray among them, and the callbacks, which also inherit from Dependent
-  (clcoll00, clarry00, clentr00). The pages are the same in Server Express 2.0 and 4.0 SP2, and
+  `copy` of an object which has dependents or is one. Objects of the class library which inherit
+  from Dependent have the same methods: the collections, CharacterArray and ByteArray among them
+  (clcoll00, clarry00), and Callback and entryCallback (clentr00); a Filename, whose superclass is
+  Base (clflnm00), is no dependent. Refused for them: a message whose method in the class-library
+  source of Personal COBOL 1.1 copies the object while it has dependents or is one (`copy` and
+  `basicCopy`, base.cbl; `do`, `select`, `collect`, `detect`, `reject` and the other methods
+  which iterate over a copy, sequence.cbl, bag.cbl, valueset.cbl and dictinry.cbl; the
+  conversions such as `asArray` (clcoll03), which send `withAll`, collectn.cbl; `copyWith` and
+  `display` of an OrderedCollection or SortedCollection, dynarray.cbl), and one which copies an
+  argument which has them (`addAll` (clcoll02), `removeAll`, `withAll`, `addAllFirst` and
+  `removeAllAssociations`, which send it `do` or the like, and `resetValue`, which sends it
+  `copy`); and `deepCopy` (clcoll0g) of a collection with such an element. A shallow copy
+  (clbase03) has the same lists of dependents and associates as the object, which the
+  `finalize` of the copy empties and destroys (dependnt.cbl), which no page tells of (tests
+  `micro_focus_dependent`, and `oo-dependent-library-mf` compiled and in Java). The pages are the same in Server Express 2.0 and 4.0 SP2, and
   no other manual here tells of dependents.
 - Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
   class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
@@ -1917,8 +1929,8 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `getParameter` outside the stored parameters; `equal` of an entryCallback with a Callback or
   with a name which differs only by case; `finalize` of an entryCallback whose program is
   executing, as the page tells only that it destroys one "if it is not on the stack";
-  `description`, whose value the pages do not tell, the methods for dependents and
-  `prepareToBeSaved`. These pages are the same in Server Express 2.0 and 4.0 SP2, and no other
+  `description`, whose value the pages do not tell, and `prepareToBeSaved`; the methods for
+  dependents are those of Dependent, as for the collections. These pages are the same in Server Express 2.0 and 4.0 SP2, and no other
   manual here has the class library reference. ThreadedCallback (`ThreadedCallback is class
   "mcallbck"`, clmclb00) is refused when a message is sent to it, as "The ThreadedCallback
   instance starts a new thread for each "invoke" message you send it" (clmclb02) and threads are
