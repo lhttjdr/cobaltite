@@ -1,0 +1,32 @@
+id: lr154a
+page: 154 I-O-CONTROL paragraph, QSAM-i-o-control-entry
+versions: 6.1-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: SELECT FN2 ASSIGN TO "F2".
+template: SELECT FN3 ASSIGN TO "F3".
+template: SELECT FN4 ASSIGN TO "F4".
+template: SELECT FN5 ASSIGN TO "F5".
+template: I-O-CONTROL.
+template: {}.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1. 01 R1. 05 K1 PIC X.
+template: FD FN2. 01 R2. 05 K2 PIC X.
+template: FD FN3. 01 R3. 05 K3 PIC X.
+template: FD FN4. 01 R4. 05 K4 PIC X.
+template: FD FN5. 01 R5. 05 K5 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: assignment-name-1 | DD1
+note: phrase 1 is written in its place; footnote 1 (MULTIPLE FILE and APPLY WRITE-ONLY are not supported for VSAM files) is about the files
+---
+{ RERUN [ ON ] { assignment-name-1 | file-name-1 } [ EVERY ] { integer-1 RECORDS | END [ OF ] { REEL | UNIT } } [ OF ] file-name-1
+| SAME [ RECORD ] [ AREA ] [ FOR ] file-name-3 { file-name-4 } ...
+| MULTIPLE FILE [ TAPE ] [ CONTAINS ] { file-name-5 [ POSITION integer-2 ] } ...
+| APPLY WRITE-ONLY [ ON ] { file-name-2 } ... }

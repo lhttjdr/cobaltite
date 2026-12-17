@@ -1,0 +1,8 @@
+id: lr141b
+page: 141 FILE-CONTROL paragraph, format 4: line-sequential-file-control-entry
+versions: 6.1-6.4
+place: file-control
+name: assignment-name-1 | DD1
+---
+SELECT [ OPTIONAL ] file-name-1 ASSIGN [ TO ] { assignment-name-1 } ... [ ORGANIZATION [ IS ] ] LINE SEQUENTIAL
+[ ACCESS [ MODE ] [ IS ] SEQUENTIAL ] [ [ FILE ] STATUS [ IS ] data-name-1 ] "."
