@@ -7,7 +7,6 @@ name: min-rec | 1
 name: max-rec | 5
 name: depend | DEP1
 note: CONTAINS, CHARACTERS, IS, IN, SIZE, FROM and ON are not underlined. Min-rec and max-rec are integer literals (syntax rules 1 and 2) around the 1 character of R1 (general rule 2, p. 5-29); depend is a numeric item of Working-Storage (syntax rule 3, p. 5-29).
-known: RECORD VARYING TO 5 | ACU accepted | the grammar lacks it: RECORD IS VARYING with TO max and no FROM (p. 5-28, general format, general rule 3 (min-rec omitted = max-rec)); docs/todo.md
 ---
 RECORD { [ CONTAINS ] [ min-rec TO ] max-rec [ CHARACTERS ]
        | [ IS ] VARYING [ IN ] [ SIZE ] [ [ FROM ] min-rec ] [ TO max-rec ] [ CHARACTERS ] [ DEPENDING [ ON ] depend ] }

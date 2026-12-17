@@ -5,6 +5,5 @@ place: procedure
 template: {}.
 name: return-value | ID1
 note: RETURNING and GIVING are not underlined, so they are an optional choice before return-value; the outer braces hold the bracket alone and are left out. GOBACK ends its sentence (syntax rule 1, p. 6-229). return-value is a numeric literal or data item (syntax rule 2), ID1.
-known: GOBACK ID1 | ACU accepted | the grammar lacks it: GOBACK return-value without RETURNING/GIVING (words not underlined) (p. 6-229, general format; syntax rule 2); docs/todo.md
 ---
 GOBACK [ [ RETURNING | GIVING ] return-value ]

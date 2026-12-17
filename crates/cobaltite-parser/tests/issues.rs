@@ -217,11 +217,12 @@ fn program_structure() {
 
 /// A USE which no rule takes, in DECLARATIVES: the parse ends, with the error. The section without
 /// its header (`%at USE`) took nothing then, and `(declarativeSection)*` repeated it without end,
-/// in every dialect: USE ... OBJECT of ACUCOBOL-GT (format 2, p. 6-374), and USE with INPUT and
-/// OUTPUT both. Each parse has a time limit, so that a parse without end fails the test.
+/// in every dialect. It was found with USE ... OBJECT of ACUCOBOL-GT (format 2, p. 6-374), which
+/// the rules now take; here a reserved word in place of the file, and USE with INPUT and OUTPUT
+/// both. Each parse has a time limit, so that a parse without end fails the test.
 #[test]
 fn declaratives_with_a_use_which_does_not_parse() {
-    for using in ["USE EXCEPTION OBJECT.", "USE AFTER EXCEPTION PROCEDURE INPUT OUTPUT."] {
+    for using in ["USE EXCEPTION SECTION.", "USE AFTER EXCEPTION PROCEDURE INPUT OUTPUT."] {
         let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\nDECLARATIVES.\nS1 SECTION.\n{using}\nEND DECLARATIVES.\n");
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {

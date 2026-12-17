@@ -5,6 +5,5 @@ place: procedure
 select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K1.
 also: file-section | 01 R1K. 03 K1 PIC X(4).
 note: neither ALL nor RECORD/RECORDS is underlined, so both are optional and UNLOCK file-name alone is the shortest sentence. File-name is a relative or indexed file (the syntax rule, p. 6-364), so FN1 is indexed.
-known: UNLOCK FN1 ALL | ACU accepted | the grammar lacks it: ALL (not underlined) after the file name of UNLOCK format 1 (p. 6-363, format 1); docs/todo.md
 ---
 UNLOCK file-name [ ALL ] [ RECORD | RECORDS ]

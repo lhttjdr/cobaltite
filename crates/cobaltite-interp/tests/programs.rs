@@ -1155,6 +1155,51 @@ fn copy_resource_of_acucobol() {
     assert_eq!(String::from_utf8(out).unwrap(), "Y\n");
 }
 
+/// Statements of ACUCOBOL-GT which are parsed but not run, by the page of its Reference Manual 8.1.3:
+/// threads, the programs of CANCEL ALL, the sort of CANCEL SORT, the locks of UNLOCK ALL, the
+/// runtime settings of SET, and transactions.
+#[test]
+fn statements_of_acucobol_which_are_not_run() {
+    let mut rules = (*readable(cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus))).clone();
+    rules.syntax = Some("ACU".to_string());
+    let rules: std::sync::Arc<_> = rules.into();
+    for (procedure, page) in [
+        ("CANCEL ALL.", "6-118, format 2"),
+        ("CANCEL SORT.", "6-118, format 3"),
+        ("CALL IN THREAD \"SUB1\".", "6-109"),
+        ("PERFORM IN THREAD P2.", "6-293"),
+        ("LOCK THREAD.", "6-256"),
+        ("STOP THREAD.", "6-354, format 3"),
+        ("WAIT FOR LAST THREAD.", "6-382"),
+        ("UNLOCK ALL.", "6-363, format 2"),
+        ("ROLLBACK TRANSACTION.", "6-313"),
+        ("SET FILE-PREFIX TO \"/tmp\".", "6-328, format 5"),
+        ("SET CONFIGURATION \"A\" TO \"1\".", "6-328, format 6"),
+        ("SET EXCEPTION VALUE 1 TO UNDO.", "6-328, format 13"),
+    ] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP1.\n{procedure}\nSTOP RUN.\nP2.\nDISPLAY 'X'.\n");
+        let errors = lowered_with(&source, rules.clone()).map(drop).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported")), "`{procedure}` (p. {page}): {errors:?}");
+    }
+    // The clauses of files, each after SELECT F, and the I-O-CONTROL paragraph.
+    for (select, control, page) in [
+        ("ASSIGN TO \"F1\" WITH COMPRESSION", "", "4-25, format 3"),
+        ("ASSIGN TO \"F1\" COMPRESSION CONTROL VALUE IS 50", "", "4-25, format 3"),
+        ("ASSIGN TO \"F1\" ORGANIZATION RELATIVE ACCESS RANDOM KEY IS RK", "", "4-24, format 2"),
+        ("ASSIGN TO SORT \"F1\"", "", "4-26, format 4; syntax rule 2 on p. 4-27"),
+        ("ASSIGN TO \"F1\"", "I-O-CONTROL. APPLY PRINT-CONTROL ON F.", "4-34"),
+        ("ASSIGN TO \"F1\"", "I-O-CONTROL. APPLY LOCK-HOLDING ON F.", "4-34"),
+    ] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F {select}.\n{control}\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\n\
+             WORKING-STORAGE SECTION.\n01 RK PIC 9(4).\nPROCEDURE DIVISION.\nOPEN INPUT F.\nCLOSE F.\nSTOP RUN.\n"
+        );
+        let errors = lowered_with(&source, rules.clone()).map(drop).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported")), "`{select} {control}` (p. {page}): {errors:?}");
+    }
+}
+
 /// COMP-0 with MS by the level of Micro Focus: up to four digits S9(4) COMP and above five DISPLAY at
 /// all levels; five digits DISPLAY from level 19 on and without a level (HRLHLHDMSO01U906 of Visual
 /// COBOL 3.0 to 11.0), refused below it, as the books of level 12 do not agree.

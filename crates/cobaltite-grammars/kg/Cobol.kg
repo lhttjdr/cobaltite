@@ -1598,6 +1598,7 @@ def selectStatement =
      | trackAreaClause
      | trackLimitClause
      | actualKeyClause
+     | compressionClause
      ]
 #    [--> .]
     .
@@ -1622,10 +1623,17 @@ def assignToClause =
     [TO] [%except(IBM ILE TANDEM ISO) (EXTERNAL | DYNAMIC)]
     ( %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) xmlStream     # [MF] XML syntax, an MF page (HRLHLHXMLS01 to 13)
     | diskClause
+    # [ACU] The devices SORT, MERGE and SORT-MERGE, with a file-spec or none (p. 4-26, syntax rule 2
+    # on p. 4-27).
+    | %only(ACU) (SORT | MERGE | SORT-MERGE) [literal | name]
     | ( literal
       | nonstopFileName
       | (%not ( multipleReel | checkValidityClause | documentTypeClause
               | processingModeClause | fileLimitClause | trackAreaClause | trackLimitClause
+              | compressionClause
+              # [Fujitsu] MESSAGE SEQUENCE of a presentation file (4.3.1.16, p. 122 of V12.2), which the
+              # grammar lacks; as a name it would leave SEQUENCE to the clause of ACUCOBOL-GT.
+              | 'MESSAGE' SEQUENCE
               ))
         name
       )+
@@ -1669,13 +1677,23 @@ def diskClause =
 end
 
 def collationClause =
-    COLLATING [SEQUENCE]
+    # [ACU] COLLATING can be left out for an indexed file (format 3, p. 4-25).
+    ( COLLATING [SEQUENCE] | %only(ACU) SEQUENCE )
     [ %except(IBM ILE TANDEM ISO<2002) OF (dataName [','])+ ]        # ISO 2002, GNU Cobol
     [IS] alphabetName
 end
 
+# [ACU] STANDARD-1 can be left out (format 1, p. 4-24).
 def recordDelimiterClause = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2)
-    RECORD DELIMITER [IS] ( STANDARD-1 | literal | name )
+    RECORD DELIMITER [IS] ( STANDARD-1 | literal | name | %only(ACU) %at [eof] )
+end
+
+# [ACU] WITH COMPRESSION, WITH ENCRYPTION and the factor of compression (format 3, p. 4-25; general
+# rules 12 and 13 on pp. 4-30 and 4-31, syntax rule 7 on p. 4-27).
+def compressionClause = %only(ACU)
+    ( WITH ('COMPRESSION' | 'ENCRYPTION')+
+    | 'COMPRESSION' ['CONTROL'] [VALUE] [IS] integer
+    )
 end
 
 def reserveClause = %except(STDSEQ2 STDREL2 STDINX2)
@@ -1730,7 +1748,11 @@ end
 def accessModeClause =
     ACCESS [MODE] [IS]
     ( SEQUENTIAL
-    | %except(STDREL1 STDINX1) RANDOM [(%not RELATIVE) relativeKeyLeftOut]
+    # [ACU] RANDOM [KEY] [IS] rel-key, without RELATIVE (format 2, p. 4-24). ACTUAL KEY is a clause.
+    | %except(STDREL1 STDINX1) RANDOM
+      [ %only(ACU) acuRelativeKey : ((%not 'ACTUAL') [KEY] [IS] dataName)
+      | (%not RELATIVE) relativeKeyLeftOut
+      ]
     | %except(STDREL2 STDINX2) DYNAMIC [(%not RELATIVE) relativeKeyLeftOut]
     | %except(IBM ILE TANDEM MF ISO<2002)
       ( EXCLUSIVE
@@ -1763,7 +1785,8 @@ def lockModeWithClause =
     # and 5.0).
     ( WITH | %except(MF<21) (%at (ROLLBACK | LOCK)) )
     ( %except(ICONMF) ROLLBACK
-    | LOCK ON [%except(ICONISO2002) MULTIPLE] (RECORD | RECORDS)
+    # [ACU] WITH ROLLBACK after it (formats 2 and 3, pp. 4-24 and 4-25).
+    | LOCK ON [%except(ICONISO2002) MULTIPLE] (RECORD | RECORDS) [%only(ACU) WITH ROLLBACK]
     )
 end
 
@@ -1925,6 +1948,9 @@ def applyClause =
     | %only(HITACHI) ('FORMS-OVERLAY' | 'FORMS-NAME') [TO] dataName [ON] (fileName)+
     | %only(HITACHI) 'FILE-SHARE' [ON] (fileName)+
     | %only(HITACHI) 'WINDOW-CONTROL-1'
+    # [ACU] PRINT-CONTROL makes print files, LOCK-HOLDING holds the locks as LOCK ON MULTIPLE RECORDS
+    # does (p. 4-34; general rule 1 on pp. 4-35 and 4-36).
+    | %only(ACU) acuApply : (('LOCK-HOLDING' | 'PRINT-CONTROL')+ ON (fileName)+)
     )
 end
 
@@ -2768,6 +2794,8 @@ end
 def valueOf = %except(ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDRPW1 STDOBS)
     VALUE OF (
       (IDENTIFICATION | ID | justAName) [IS] (dataName | literal)
+    # [ACU] VALUE OF LABEL IS label-lit, which the compiler ignores (5.4.7, p. 5-30).
+    | %only(ACU) LABEL [IS] literal
     )+
 end
 
@@ -3317,7 +3345,7 @@ def recordContainsClause = [CONTAINS] integer [TO integer] [CHARACTERS] end
 def recordIsVaryingClause = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2 STDREL2 STDINX2 STDSRT1)
     [IS] VARYING [IN] [SIZE]
     [ [FROM] integer [TO integer] [CHARACTERS]
-    | %only(MF IBM FUJITSU) TO integer [CHARACTERS]    # [Fujitsu] format 2 of the RECORD clause, p. 146 of V12.2; [MF] HRLHLHPDF40I; [IBM] RECORD clause, format 3 (p. 187 of SC27-8713-03; 4.2 to 6.3 too)
+    | %only(MF IBM FUJITSU ACU) TO integer [CHARACTERS]    # [ACU] FROM and TO are brackets of their own (RECORD clause, p. 5-28; FD, p. 5-23; SD, p. 5-25); [Fujitsu] format 2 of the RECORD clause, p. 146 of V12.2; [MF] HRLHLHPDF40I; [IBM] RECORD clause, format 3 (p. 187 of SC27-8713-03; 4.2 to 6.3 too)
     | CHARACTERS                               # [IBM] the same page: FROM, TO and CHARACTERS are each optional; [MF] HRLHLHPDF301IMG draws it too
     ]
     [DEPENDING [ON] fileName]
@@ -3981,6 +4009,7 @@ def statement =
     | nonstopStatement
     | ileStatement
     | hitachiStatement
+    | lockThreadStatement
     | managedStatement
 
     | verb
@@ -3994,6 +4023,11 @@ end
 def definedStatement = %only(MF)
     atDefinedStatement (statementName : word)
     (literal | (%not verb) identifier)*
+end
+
+# [ACU] LOCK THREAD (p. 6-256): no other thread runs until UNLOCK THREAD.
+def lockThreadStatement = %only(ACU)
+    LOCK THREAD
 end
 
 # * Hitachi COBOL2002, 3021-3-605-60: chapters 11 (TRANSCEIVE), 13 (WINDOW SECTION), and 19
@@ -4704,6 +4738,9 @@ end
 
 def callStatement =
     CALL
+    # [ACU] Format 1, p. 6-109: the program runs in a thread of its own, whose handle HANDLE gives. A
+    # program named THREAD is not this.
+    [%only(ACU) threadPhrase : ([IN] THREAD (%not (USING | GIVING | RETURNING | . | ON | NOT | END-CALL)))]
     
     ( %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) [ programName AS ] NESTED                                   # Format 3; [MF] lrpdf829 of 3.0
     |   %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) programName AS   programPrototypeName                     # Format 3
@@ -4722,6 +4759,7 @@ def callStatement =
     | programName                                                 # Format 1, 2
     )
 
+    [%only(ACU) handlePhrase : (HANDLE [IN] identifier)]           # [ACU] p. 6-109
     [ linkagePhrase ]                                             # * Fujitsu, GNU Cobol
 
     # [MF] HRLHLHPDF804: USING and GIVING or RETURNING in either order, from 2010 R4 (level 16;
@@ -4815,6 +4853,8 @@ end
 def cancelStatement = %except(STDIPC2)
     CANCEL
     ( %only(HITACHI) MESSAGE [(literal | identifier) [WITH identifier]]
+    # [ACU] Formats 2 and 3, p. 6-118: all the programs called, or the sort or merge in progress.
+    | %only(ACU) (ALL | SORT)
     | (identifier | alphanumeric)+
     )
 end
@@ -4826,7 +4866,7 @@ end
 def chainStatement = %only(MF>=3 GC ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     CHAIN (identifier | literal)
     [ chainUsing ]
-    [ %only(MF) (onException | onOverflow) ]   # [MF] HRLHLHPDF806
+    [ %only(MF ACU) (onException | onOverflow) ]   # [MF] HRLHLHPDF806; [ACU] p. 6-119
     [`end : END-CHAIN]
 end
 
@@ -5027,9 +5067,11 @@ end
 
 def uponClause = %except(STDNUC2)
     UPON
-    ( %except(IBM ILE TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
-      ( ARGUMENT-NUMBER
-      | COMMAND-LINE
+    ( %except(IBM ILE TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) ARGUMENT-NUMBER
+    # [ACU] COMMAND-LINE and ENVIRONMENT-NAME are formats 8 and 17 of DISPLAY (pp. 6-160, 6-212);
+    # ENVIRONMENT-VALUE came with 9.0 (ECN-3984 of its release notes).
+    | %except(IBM ILE TANDEM RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
+      ( COMMAND-LINE
       | ENVIRONMENT-VALUE
       | ENVIRONMENT-NAME
       )
@@ -5536,6 +5578,10 @@ def object =
     # condition without the arithmetic expression."
     #
     # TODO abbreviatedDisjunction is hiding. Apply a fixed name here ? Which one ?
+    # [ACU] "[=] cond-obj" (p. 6-221): = before a condition. Only where the condition has a
+    # relational operator after its first operand, so that WHEN = X stays a partial expression.
+    | %only(ACU) '=' (%at (arithmeticExpression relop)) condition (%not moreArithmeticOp)
+
     # [MF] Partial expressions are Micro Focus and the standard of 2002 (HRLHLHPDF903 of
     # Enterprise Developer 11.0).
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) ((%at relop) abbreviatedDisjunction)
@@ -5712,7 +5758,8 @@ def exitStatement =
     
     # [MF] Only formats 1 and 4 are not Micro Focus, the standard of 2002 or .NET, and GIVING
     # after EXIT PROGRAM is Micro Focus (HRLHLHPDF907 of Enterprise Developer 11.0).
-    ( (endpoint : PROGRAM) [exitGiving]        # STD.BK
+    # [ACU] EXIT PROGRAM with a value alone (format 2, p. 6-227).
+    ( (endpoint : PROGRAM) [exitGiving | %only(ACU) returningPhrase : (integer | identifier)]        # STD.BK
     | [ endpoint :
       ( %except(IBM<5.2 ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) PARAGRAPH          # STD.BK
       | %except(IBM<5.2 ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) SECTION            # STD.BK; Fujitsu V10.2 p. 283, V12.2 p. 298
@@ -5733,8 +5780,9 @@ def exitStatement =
 end
 
 def returningPhrase =
+    # [ACU] The value is a numeric literal or item (EXIT PROGRAM, format 2, p. 6-227).
     (GIVING | RETURNING)
-    (integer | addressOf | %only(MF) identifier)      # Micro Focus: HRLHLHPDF907
+    (integer | addressOf | %only(MF ACU) identifier)      # Micro Focus: HRLHLHPDF907
 end
 
 # Refs:
@@ -5767,7 +5815,8 @@ end
 
 def gobackStatement = %except(TANDEM MF<5 ISO<2002 ICONOSVS ICONVSC2 ICONMF)
     GOBACK
-        [ %except(IBM ILE ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (GIVING | RETURNING)          # *MF
+        # [ACU] RETURNING and GIVING are not underlined (p. 6-229).
+        [ %except(IBM ILE ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (GIVING | RETURNING | %only(ACU) %at (identifier | integer))          # *MF
           ( (addressOf | identifier | integer) (%not moreArithmeticOp)
           | %except(MF) arithmeticExpression     # Micro Focus: HRLHLHPDF908
           )
@@ -6071,17 +6120,22 @@ end
 
 def mergeStatement = %except(STDSRT1)
     MERGE fileName
+        # [ACU] The keys in a table, KEY AREA (p. 6-257).
+        ( %only(ACU) keyArea : (KEY 'AREA' [IS] identifier)
+        |
         ( key : 
           [ON] (asc: ASCENDING | desc: DESCENDING) [KEY]
           [%except(FLAGVSC2 ICONOSVS) IS] (qualifiedDataName)+ 
         )+
+        )
         
         [ sequence :
           [collating: COLLATING] SEQUENCE [IS] alphabetName
         ]
 
         ( using :
-          USING fileName (fileName)+
+          # [ACU] One file is enough (p. 6-257: {in-file} ..., and syntax rule 6 asks no more).
+          USING fileName ((fileName)+ | %only(ACU) %at (OUTPUT | GIVING))
         )
         
         ( output: 
@@ -6240,9 +6294,13 @@ end
 
 def performStatement =
     PERFORM 
+    # [ACU] Formats 1 to 4, pp. 6-293 and 6-294: the procedure or the statements run in a thread of
+    # their own, whose handle HANDLE gives. A paragraph named THREAD is not this.
+    [%only(ACU) threadPhrase : ([IN] THREAD (%not (. | THROUGH | THRU | TIMES)))]
     ( # Perform inline, without procedureName: of the standard of 1985 (GUID-FF194F09 of Enterprise
       # Developer 11.0).
       %except(FLAGOSVS FLAGDOSVS ICONANS85) (
+        [%only(ACU) handlePhrase : (HANDLE [IN] identifier)]
         [ times
         # Fujitsu: PERFORM WITH NO LIMIT, a loop which only EXIT PERFORM or a jump ends, in every
         # version (V10.2 p. 310, V12.2 p. 330).
@@ -6263,6 +6321,7 @@ def performStatement =
 
     | # Perform procedureName
         procedureName [(THROUGH | THRU) procedureName]
+        [%only(ACU) handlePhrase : (HANDLE [IN] identifier)]
         [ times
         | until
         | varying
@@ -6402,6 +6461,7 @@ def readStatement =
     | %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) PREVIOUS
     | %only(ILE) PRIOR               # [IBM ILE COBOL]
     | %only(TANDEM) REVERSED            # HP NonStop
+    | %only(ACU) 'BACKWARD'           # [ACU] the same as PREVIOUS (format 1, p. 6-300)
     | %only(ILE) (FIRST | LAST)      # [IBM ILE COBOL]
     ]
     [RECORD] [INTO identifier_format2]
@@ -6417,6 +6477,9 @@ def readStatement =
              | WAIT
              )
     ]
+    # [ACU] Format 1, p. 6-300; only after the lock phrase here, though syntax rule 12 (p. 6-301) lets
+    # INTO, the lock phrase and this come in any order.
+    [%only(ACU) 'ALLOWING' 'UPDATERS']
     
     [%only(TANDEM) promptItem]          # HP NonStop
     [timeLimit]           # HP NonStop
@@ -6557,7 +6620,8 @@ end
 ## -----------------------------------------------------------------------------
 
 def rollbackStatement = %except(IBM TANDEM RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
-    ROLLBACK [%only(HITACHI) WITH 'STOPPING']
+    # [ACU] TRANSACTION after ROLLBACK (p. 6-313), as after COMMIT.
+    ROLLBACK [%only(HITACHI) WITH 'STOPPING' | %only(ACU) TRANSACTION]
 end
 
 # Refs:
@@ -6651,12 +6715,16 @@ def sortStatement = %except(STDSRT1)
     ( # File format
         SORT fileName
 
+        # [ACU] The keys in a table, KEY AREA (p. 6-336).
+        ( %only(ACU) keyArea : (KEY 'AREA' [IS] identifier)
+        |
         ( [ON] 
           ( key:
             (asc: ASCENDING | desc: DESCENDING) [KEY]
             [%except(FLAGVSC2 ICONOSVS) IS] (qualifiedDataName)+
           )+
         )+
+        )
 
         [ duplicates : %except(FLAGOSVS FLAGDOSVS ICONANS85) [WITH] DUPLICATES [IN] [ORDER] ]
         [ sequence   : [COLLATING] SEQUENCE [IS] alphabetName ]
@@ -6698,6 +6766,7 @@ end
 def setStatement =
     SET
     ( setEnvironmentVariable
+    | setOfAcucobol
     | setScreenAttribute
     | setLastException
     | setLocale
@@ -6710,8 +6779,26 @@ end
 
 # Based on a sample found in the wild...
 private def setEnvironmentVariable = %except(IBM ILE TANDEM MF ISO)  # ACUCOBOL-GT; not Micro Focus but by DIALECT"ACU"
-    (environment: ENVIRONMENT (literal | identifier))
-    (to: TO (literal | identifier))
+    # [ACU] Format 6, p. 6-328: CONFIGURATION too, TO is not underlined, and the pairs repeat.
+    ( (environment: ENVIRONMENT (literal | identifier))
+    | %only(ACU) (configuration: 'CONFIGURATION' (literal | identifier))
+    )
+    (to: (TO | %only(ACU) %at (literal | identifier)) (literal | identifier))
+    (%only(ACU) (environment: (literal | identifier)) (to: [TO] (literal | identifier)))*
+end
+
+# [ACU] Formats 5, 10 and 13, p. 6-328: the prefix of the names of files; the windows of input and
+# output; the exception values of the actions on the clipboard and of help.
+private def setOfAcucobol = %only(ACU)
+    ( filePrefix : 'FILE-PREFIX' [TO] (literal | identifier)
+    | windowOf : (INPUT | INPUT-OUTPUT | I-O | OUTPUT) 'WINDOW' [TO] identifier
+    | exceptionValues : EXCEPTION [VALUE | 'VALUES']
+      ( (identifier | integer) TO
+        ( 'ITEM-HELP' | 'HELP-CURSOR' | 'CUT-SELECTION' | 'COPY-SELECTION' | 'PASTE-SELECTION'
+        | 'DELETE-SELECTION' | 'UNDO' | 'SELECT-ALL-SELECTION'
+        )
+      )+
+    )
 end
 
 # * Hitachi: for the WINDOW SECTION.
@@ -6953,6 +7040,9 @@ def stopStatement =
     | # [MF] Format 3: NET JVM (GUID-BA83AAC3).
       %only(MF ICONNET ICONJVM) endpoint : ITERATOR
 
+    | # [ACU] Format 3, p. 6-354: a thread, this one without its identifier.
+      %only(ACU) THREAD [identifier]
+
     | # GNU Cobol
       %only(GC) ERROR
 
@@ -7061,7 +7151,12 @@ end
 def unlockStatement = %except(IBM ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     # [MF] RECORD or RECORDS may be left out from 5.0 on, level 20 (HRLHLHPDFC26IMG); lrpdfc26 of
     # 3.0 and 4.0, Net Express 3.1 and Server Express 4.0 SP2 has them in braces.
-    UNLOCK fileName (RECORD | RECORDS | %except(MF<20) %at [eof])
+    UNLOCK
+    ( # [ACU] Format 2, p. 6-363: the records of all files.
+      %only(ACU) ALL [RECORDS]
+    | # [ACU] ALL after the file, and RECORD or RECORDS optional (format 1, p. 6-363).
+      fileName [%only(ACU) ALL] (RECORD | RECORDS | %except(MF<20) %at [eof])
+    )
 end
 
 # Refs:
@@ -7110,6 +7205,8 @@ def useStatement =
     | labelDeclarative
     | conditionDeclarative
     | beforeReportingDeclarative
+    | indexReportingDeclarative
+    | programDeclarative
     | %only(FUJITSU) deadLockDeclarative : (FOR DEAD-LOCK)    # Fujitsu: V10.2, V12.2 p. 389
     | windowDeclarative)
 end
@@ -7127,6 +7224,7 @@ def errorDeclarative =
     | OUTPUT
     | I-O
     | %except(STDSEQ2 STDREL2 STDINX2) EXTEND
+    | %only(ACU) OBJECT          # [ACU] Format 2, p. 6-374: the exceptions of objects.
     | fileName (%except(STDSEQ2 STDREL2 STDINX2) fileName)*
     )
     [%except(FLAGVSC2 ICONOSVS) GIVING dataName [dataName]]
@@ -7149,6 +7247,16 @@ def debugDeclarative = %except(ISO>=2002 STDDEB1 STDOBS)
     | procedureName
     | fileName
     )+
+end
+
+# [ACU] Format 3, p. 6-374: the procedure which reports the progress of a rebuild of an index.
+def indexReportingDeclarative = %only(ACU)
+    [FOR] REPORTING [ON] (fileName)+
+end
+
+# [ACU] Format 6, p. 6-374: the procedures done as the program starts and ends.
+def programDeclarative = %only(ACU)
+    [AT] PROGRAM (START | END)
 end
 
 def windowDeclarative = %only(HITACHI)
@@ -7189,7 +7297,17 @@ end
 ## -----------------------------------------------------------------------------
 
 def waitStatement =
-    ( %only(MF ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) WAIT [FOR] threadPointer
+    ( # [ACU] p. 6-382: a thread, the last or any; where the words after FOR cannot be those of the
+      # format below, which ACUCOBOL-GT shares with Micro Focus.
+      %only(ACU) WAIT FOR
+        (%at (THREAD | LAST | ANY | threadPointer (BEFORE | 'TEST' | THREAD | SIZE | STATUS IN)))
+        ( [THREAD] threadPointer | LAST THREAD | ANY THREAD )
+        ![ BEFORE ['TIME'] (identifier | literal) | 'TEST' 'ONLY'
+         | THREAD [IN] identifier | SIZE [IN] identifier | STATUS [IN] identifier
+         ]
+        ![onException | notOnException]
+        [`end : END-WAIT]
+    | %only(MF ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) WAIT [FOR] threadPointer
         [RETURNING [INTO] identifier]
         [STATUS [IS] identifier]
         ![onException | notOnException]
@@ -7234,6 +7352,8 @@ def writeStatement =
       | (identifier | integer | zero) [LINE | LINES]
       | %except(STDSEQ2) mnemonicName
       )
+    # [ACU] Format 3, p. 6-385: a line sequential record without line ends, or without the conversion.
+    | %only(ACU) [WITH] NO (CONTROL | 'CONVERSION')
     ]
 
     ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2 ICONANS85 ICONMF) `end : END-WRITE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).

@@ -20,7 +20,6 @@ name: footing-line | 50
 name: top-lines | 2
 name: bottom-lines | 2
 note: the format spans pp. 5-23 and 5-24. IS, CONTAINS, CHARACTERS of BLOCK (in a brace with RECORDS, so the brace is a bracket), CHARACTERS of RECORD, IN, FROM, ON, ARE, LINES, WITH and AT are not underlined. SIZE has a bar over its S, not under the word, on pp. 5-23 and 5-25, and none on p. 5-28 (the RECORD clause), so it is taken as not underlined. The clauses after IS EXTERNAL may be in any order (syntax rules 2 and 4); they are written in the drawn order. The names follow the clauses of pp. 5-27 to 5-33: depend is a numeric item of Working-Storage (p. 5-29), id-name the file-spec of the ASSIGN of FN1 (p. 5-31), label-lit a nonnumeric literal, alphabet an alphabet of SPECIAL-NAMES. The record has 10 characters, between min and max.
-known: FD FN1 RECORD VARYING TO 20 . | ACU accepted | the grammar lacks it: RECORD IS VARYING with TO max and no FROM (p. 5-23, general format (also RECORD clause p. 5-28: [FROM min-rec] and [TO max-rec] are separate brackets)); docs/todo.md
 ---
 FD file-name [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]
 [ BLOCK [ CONTAINS ] [ min TO ] max [ RECORDS | CHARACTERS ] ]

@@ -9,11 +9,6 @@ name: procedure-2 | PN3
 name: handle-1 | H1
 name: number | 3
 note: IN of IN THREAD and IN of HANDLE IN are not underlined. A PERFORM has exactly one of procedure-1 and statement END-PERFORM (syntax rule 9, p. 6-295), so both are written as a choice, each with the HANDLE and TIMES phrases in their drawn places; the period that may stand for END-PERFORM is not written. Number is an integer literal or item (syntax rule 4); handle-1 is a HANDLE OF THREAD item (syntax rule 1). The procedures are paragraphs after the PERFORM's own, PN2 and PN3.
-known: PERFORM THREAD PN2 3 TIMES | ACU accepted | the grammar lacks it: IN THREAD and HANDLE IN handle-1 phrases of PERFORM ... TIMES (p. 6-293, format 2; syntax rules 1, 4, 9); docs/todo.md
-known: PERFORM IN THREAD PN2 3 TIMES | ACU accepted | the grammar lacks it: IN THREAD and HANDLE IN handle-1 phrases of PERFORM ... TIMES (p. 6-293, format 2; syntax rules 1, 4, 9); docs/todo.md
-known: PERFORM PN2 HANDLE H1 3 TIMES | ACU accepted | the grammar lacks it: IN THREAD and HANDLE IN handle-1 phrases of PERFORM ... TIMES (p. 6-293, format 2; syntax rules 1, 4, 9); docs/todo.md
-known: PERFORM PN2 HANDLE IN H1 3 TIMES | ACU accepted | the grammar lacks it: IN THREAD and HANDLE IN handle-1 phrases of PERFORM ... TIMES (p. 6-293, format 2; syntax rules 1, 4, 9); docs/todo.md
-known: PERFORM HANDLE H1 3 TIMES DISPLAY "S1" END-PERFORM | ACU accepted | the grammar lacks it: IN THREAD and HANDLE IN handle-1 phrases of PERFORM ... TIMES (p. 6-293, format 2; syntax rules 1, 4, 9); docs/todo.md
 ---
 PERFORM [ [ IN ] THREAD ]
 { procedure-1 [ { THROUGH | THRU } procedure-2 ] [ HANDLE [ IN ] handle-1 ] number TIMES

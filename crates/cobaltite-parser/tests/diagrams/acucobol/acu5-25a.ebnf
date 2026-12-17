@@ -13,7 +13,6 @@ name: max | 20
 name: depend | DEP1
 name: id-name | "F1"
 note: the entry is drawn without its period, which the template writes. CONTAINS, CHARACTERS, IS, IN, FROM, ON and ARE are not underlined; SIZE has a bar over its S, not under the word (see acu5-23b), and is taken as not underlined. The clauses may be in any order (syntax rule 2); they are written in the drawn order. Id-name is the file-spec of the ASSIGN of FN1 (syntax rules 3 and 4); depend is a numeric item of Working-Storage (p. 5-29). The record has 10 characters, at least the 6 of a sort record (the note on p. 5-26).
-known: SD FN1 RECORD VARYING TO 20 | ACU accepted | the grammar lacks it: RECORD IS VARYING with TO max and no FROM (SD) (p. 5-25, general format (RECORD clause p. 5-28)); docs/todo.md
 ---
 SD file-name
 [ RECORD { [ CONTAINS ] [ min TO ] max [ CHARACTERS ]

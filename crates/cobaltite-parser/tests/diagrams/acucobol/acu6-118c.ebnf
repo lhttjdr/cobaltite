@@ -3,6 +3,5 @@ page: 6-118 6.6 CANCEL Statement, format 3
 versions: 8.1.3-10.2
 place: procedure
 note: CANCEL SORT ends an active sort (general rule 7, p. 6-119).
-known: CANCEL SORT | ACU accepted | the grammar lacks it: CANCEL SORT (p. 6-118, format 3, general rule 7); docs/todo.md
 ---
 CANCEL SORT

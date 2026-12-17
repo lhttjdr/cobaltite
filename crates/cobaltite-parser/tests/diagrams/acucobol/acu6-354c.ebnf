@@ -5,7 +5,5 @@ place: procedure
 also: working-storage | 01 H1 USAGE HANDLE OF THREAD.
 name: thread-id | H1
 note: thread-id is a HANDLE OF THREAD item (syntax rule 3, p. 6-354).
-known: STOP THREAD | ACU accepted | the grammar lacks it: STOP THREAD [thread-id] (grammar takes STOP THREAD only as GnuCOBOL's STOP identifier) (p. 6-354, format 3; syntax rule 3); docs/todo.md
-known: STOP THREAD H1 | ACU accepted | the grammar lacks it: STOP THREAD [thread-id] (grammar takes STOP THREAD only as GnuCOBOL's STOP identifier) (p. 6-354, format 3; syntax rule 3); docs/todo.md
 ---
 STOP THREAD [ thread-id ]

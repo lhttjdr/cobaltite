@@ -4,8 +4,5 @@ versions: 8.1.3-10.2
 place: procedure-division
 template: PROCEDURE DIVISION. DECLARATIVES. D1 SECTION. {}. END DECLARATIVES. M1 SECTION.
 note: AT is not underlined. A format 6 USE in the Declaratives makes a START or END procedure of the program (general rule 17, p. 6-378), so the template puts it in section D1 of DECLARATIVES.
-known: USE PROGRAM START | ACU accepted | the grammar lacks it: USE AT PROGRAM START / END (p. 6-374, format 6; general rule 17 (p. 6-378)); docs/todo.md
-known: USE AT PROGRAM START | ACU accepted | the grammar lacks it: USE AT PROGRAM START / END (p. 6-374, format 6; general rule 17 (p. 6-378)); docs/todo.md
-known: USE PROGRAM END | ACU accepted | the grammar lacks it: USE AT PROGRAM START / END (p. 6-374, format 6; general rule 17 (p. 6-378)); docs/todo.md
 ---
 USE [ AT ] PROGRAM { START | END }

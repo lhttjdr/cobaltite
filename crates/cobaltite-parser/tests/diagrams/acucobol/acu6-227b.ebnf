@@ -4,6 +4,5 @@ versions: 8.1.3-10.2
 place: procedure
 name: return-value | ID1
 note: RETURNING and GIVING are not underlined, so they are an optional choice before return-value. return-value is a numeric literal or data item (syntax rule 2, p. 6-227), ID1.
-known: EXIT PROGRAM ID1 | ACU accepted | the grammar lacks it: EXIT PROGRAM return-value without RETURNING/GIVING (words not underlined); return-value a numeric data item too (p. 6-227, format 2; syntax rule 2); docs/todo.md
 ---
 EXIT PROGRAM [ [ RETURNING | GIVING ] return-value ]

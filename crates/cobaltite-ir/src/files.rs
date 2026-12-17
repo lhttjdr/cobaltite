@@ -745,6 +745,10 @@ impl Lowerer<'_> {
         // Micro Focus: UNLOCK frees all record locks which the run unit holds on the file (HRLHLHPDFC0A of
         // Visual COBOL 11.0), with MS those of LOCKING IS MANUAL (atamso of Server Express 4.0 SP2); here there
         // is one run unit, which locks nothing against itself. The file has to be open.
+        // [ACU] UNLOCK ALL, of all files (format 2, p. 6-363).
+        if !s.has_child("fileName") {
+            return unsupported(s);
+        }
         let open_needed = !self.rules.has_gnucobol_statuses;
         if open_needed && !(self.is_micro_focus() || self.program.settings.ms) {
             return unsupported(s);

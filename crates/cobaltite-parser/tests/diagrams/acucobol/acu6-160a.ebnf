@@ -4,6 +4,5 @@ versions: 8.1.3-10.2
 place: procedure
 name: cmd-line | "CMD1"
 note: cmd-line is an alphanumeric item or nonnumeric literal (syntax rule 2, p. 6-160).
-known: DISPLAY "CMD1" UPON COMMAND-LINE | ACU accepted | the grammar lacks it: UPON COMMAND-LINE for ACU (format 8) (p. 6-160, format 8; syntax rule 2); docs/todo.md
 ---
 DISPLAY cmd-line UPON COMMAND-LINE

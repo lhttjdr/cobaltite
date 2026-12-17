@@ -4,6 +4,5 @@ versions: 8.1.3-10.2
 place: procedure
 name: file-prefix | "/tmp"
 note: TO is not underlined. File-prefix is a nonnumeric literal or alphanumeric item (syntax rule 3, p. 6-329).
-known: SET FILE-PREFIX "/tmp" | ACU accepted | the grammar lacks it: SET FILE-PREFIX [TO] file-prefix (p. 6-328, format 5; syntax rule 3 (p. 6-329)); docs/todo.md
 ---
 SET FILE-PREFIX [ TO ] file-prefix

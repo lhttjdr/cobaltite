@@ -310,6 +310,11 @@ impl Lowerer<'_> {
         let mut areas: Vec<FileId> = (0..files.len()).collect();
         let mut named = vec![false; files.len()];
         let mut clauses = Vec::new();
+        // [ACU] APPLY PRINT-CONTROL makes print files, and LOCK-HOLDING changes the locks (p. 4-34).
+        all_below(&self.program.node, "acuApply", &mut clauses);
+        if let Some(clause) = clauses.pop() {
+            return unsupported(&clause);
+        }
         all_below(&self.program.node, "sameAreaClause", &mut clauses);
         for clause in clauses {
             let for_records = says(&clause, &["RECORD"]);

@@ -34,7 +34,7 @@ name: event-status | EV1
 note: the format goes on to the top of p. 4-6. The phrases may be in any order, but the switches come first and an alphabet before the SYMBOLIC CHARACTERS that name it (the text before the format); they are written in the drawn order. A switch-name needs a mnemonic-name or a cond-name, and a system-name a mnemonic-name and no STATUS (syntax rules 3 and 5), so the first line is written as those rules allow. STATUS, IS, ARE, CHARACTERS, SIGN and the second IS of the class are not underlined.
 ---
 SPECIAL-NAMES "."
-[ { switch-name { IS mnemonic-name [ { ON | OFF } [ STATUS ] [ IS ] cond-name ] ... | { ON | OFF } [ STATUS ] [ IS ] cond-name ... }
+[ { switch-name { IS mnemonic-name [ { ON | OFF } [ STATUS ] [ IS ] cond-name ] ... | { { ON | OFF } [ STATUS ] [ IS ] cond-name } ... }
   | system-name IS mnemonic-name } ... ]
 [ { alphabet-entry } ... ]
 [ SYMBOLIC [ CHARACTERS ] { { name } ... { IS | ARE } { number } ... } ... [ IN alphabet-name ] ]
