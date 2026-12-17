@@ -1508,7 +1508,7 @@ end
 
 def assignToClause =
     [TO] [%except(IBM ILE TANDEM ISO) (EXTERNAL | DYNAMIC)]
-    ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) xmlStream     # [MF] XML syntax, an MF page (HRLHLHXMLS01 to 13)
+    ( %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) xmlStream     # [MF] XML syntax, an MF page (HRLHLHXMLS01 to 13)
     | diskClause
     | ( literal
       | nonstopFileName
@@ -1534,12 +1534,12 @@ def assignToClause =
 end
 
 # [MF] XML syntax, HRLHLHXMLS01.
-def documentTypeClause = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+def documentTypeClause = %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'DOCUMENT-TYPE' [IS] ([EXTERNAL] (literal | dataName) | OMITTED)
 end
 
 # [MF] XML syntax, HRLHLHXMLS01.
-def checkValidityClause = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+def checkValidityClause = %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'CHECK' 'VALIDITY' [ON] (INPUT | OUTPUT)
 end
 
@@ -1576,7 +1576,7 @@ def organizationClause =
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) ((%not INDEXED) organization)
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN) organization
     | %only(HITACHI) ORGANIZATION [IS] ('CSV' | 'RDB')
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ORGANIZATION [IS] 'XML'          # [MF] XML syntax, HRLHLHXMLS01
+    | %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ORGANIZATION [IS] 'XML'          # [MF] XML syntax, HRLHLHXMLS01
     )
 
   where private def organization =
@@ -1901,7 +1901,7 @@ def fileDescriptionEntry =
 end
 
 # [MF] XML syntax, HRLHLHXMLS02.
-def xdFileDescriptionEntry = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+def xdFileDescriptionEntry = %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'XD' fileName .
 end
 
@@ -2498,9 +2498,9 @@ private def dataDescriptionEntry_format1 =
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'EVENT'                          # [MF managed COBOL] a field of a delegate type which is an event
     | %only(ACU GC MF) [IS] 'SPECIAL-NAMES' (CRT STATUS | 'CURSOR' | 'EVENT' STATUS | 'SCREEN' 'CONTROL')   # [ACUCOBOL-GT], GNU Cobol
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NAMESPACE [IS] (dataName | literal)   # [MF] XML syntax, HRLHLHXMLS05
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] 'PROCESSING-INSTRUCTION'    # [MF] XML syntax, HRLHLHXMLS06
+    | %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
+    | %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NAMESPACE [IS] (dataName | literal)   # [MF] XML syntax, HRLHLHXMLS05
+    | %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] 'PROCESSING-INSTRUCTION'    # [MF] XML syntax, HRLHLHXMLS06
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause    # [MF] boxed NET and JVM (GUID-BAE7479C)
     
     | usageClause      # STD.BK -- Note: This has some catch-alls in it.
@@ -2888,7 +2888,7 @@ end
 
 def identifiedByClause = %only(MF ACU GC)
     [IS] 'IDENTIFIED' [BY] (literal | dataName)
-    [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] ATTRIBUTE]                  # [MF] XML syntax, HRLHLHXMLS04
+    [%only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] ATTRIBUTE]                  # [MF] XML syntax, HRLHLHXMLS04
 end
 
 def externalClause = %except(STDIPC2)

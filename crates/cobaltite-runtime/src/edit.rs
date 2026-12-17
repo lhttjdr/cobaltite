@@ -31,11 +31,18 @@ pub struct Editing {
     digits: u32,
     scale: i32,
     blank_when_zero: bool,
+    /// As it is written, for those which translate the program.
+    picture: String,
 }
 
 impl Editing {
     pub fn blank_when_zero(&self) -> bool {
         self.blank_when_zero
+    }
+
+    /// The picture as it is written.
+    pub fn picture(&self) -> &str {
+        &self.picture
     }
 
     /// For the picture of a numeric-edited item, with how many digits it has
@@ -71,7 +78,7 @@ impl Editing {
                 c => Symbol::Fixed(c as u8),
             });
         }
-        Ok(Editing { symbols, is_numeric: true, digits, scale, blank_when_zero })
+        Ok(Editing { symbols, is_numeric: true, digits, scale, blank_when_zero, picture: picture.to_string() })
     }
 
     /// For the picture of an alphanumeric-edited item, or a national-edited one.
@@ -85,7 +92,7 @@ impl Editing {
                 _ => Err(format!("unexpected {c} in the edited picture {picture}")),
             })
             .collect::<Result<_, _>>()?;
-        Ok(Editing { symbols, is_numeric: false, digits: 0, scale: 0, blank_when_zero: false })
+        Ok(Editing { symbols, is_numeric: false, digits: 0, scale: 0, blank_when_zero: false, picture: picture.to_string() })
     }
 
     /// The symbols, for code which checks or makes edited characters as this

@@ -9,8 +9,9 @@
 - `crates/cobaltite-grammars/src/dialects.rs`：各方言及其版本，从最旧的开始。没有版本时，名字表示最新版本。
 - `crates/cobaltite-grammars/kg/Cobol.kg`：规则某部分之前的标记，例如 `%only(MF GC)`、`%except(ISO<2002)`、`%only(IBM>=6.1)`。比较符之后的版本必须是 `dialects.rs` 列表中的一个。`OSVS`、`DOSVS` 和 `VSC2<3` 是带有该指令的 Micro Focus，该指令保留 IBM 旧编译器的词；这样的语法只在有该指令时才存在，在 `%except(MF OSVS)` 中也是如此。这些指令只保留词（HRLHLHNOTN），所以手册中标为 `OSVS` 但不需要这些词中任何一个的语法是 `%only(MF)`，例如 `= TO`、`> THAN`、`A (= B OR > C)`，以及没有句点的节头和段落头。`$SET` 把 `VSC2(2)` 读作 `VSC2"2"`，因为括号可以代替引号（HRCDRHCDIR0X）。
 - `crates/cobaltite-grammars/words/MF-OSVS.txt`、`MF-DOSVS.txt`、`MF-VSC2.txt`、`MF-COBOL370.txt`、`MF-ENTCOBOL.txt`、`MF-MVS.txt`、`MF-OS390.txt`、`MF-SAA.txt`、`MF-ISO2002.txt`、`MF-BS2000.txt`：这些指令所保留的词，来自 Visual COBOL 8.0 的表（`WORD 1 2` 表示 VSC2、COBOL370 和 SAA 的级别；`RETURNING` 的 `C370,(2)` 在所有版本中都读作 `C370(2)`）。`MF-ANS85.txt` 和 `MF-ANS74.txt` 是该表的 `85` 列（指令 ANS85）和 `74` 列（无指令）。它们在每个级别都算数，因为级别（`MF"n"`）只改变 Micro Focus 自身的词（HRCDRHCDIR4E），而 ANS85 默认打开（HRCDRHCDIR18）：所以 `MF.txt` 中自级别 7 起才有的 `BINARY` 从级别 1 起就是保留的。在级别 22，`MF.txt` 包含它们全部。使用 `NOMF`（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"` 和 `"ANS85"` 会设置它）时，只有它们算数。使用 `NOMF` 或 `NOANS85` 时，严格模式会报告不再保留的关键字，因为需要某个词的语法只在该词被保留的地方才存在。所有这些文件都与 `MF.txt` 一样略去了 SQL 类型的名字 `CHAR-VARYING`。要重新生成它们，取 `HRLHLHARES01U005.html` 第一个表的各行：第一个单元格是词（去掉 `[EVALUATE]` 的 `[ ]` 和 `1. SELF` 的编号），然后是列 MF、74、85、I2、XO、SAA、OS、DVS、VS、C370、MVS、RM、MS、DG、BS、OS390、ENT、MGD 和 ACU；`...` 是空单元格。
-- `crates/cobaltite-grammars/words/MF-WINDOW1.txt`：`PREPROCESS"window1"` 为 ACUCOBOL-GT 的窗口语法保留的词（Visual COBOL 11.0 的 BKUIUIWNSYS004）；在 `ENDP` 之前把 COLOR 交给该预处理器时，COLOR 也被保留。该语法标记为 `WINDOW1`，Micro Focus 只有在设置该指令时才有它。
   `FILE-LIMIT`、`TRACK-AREA`、`TRACK-LIMIT`、`ACTUAL KEY` 和 `TOTALING` 由 `OSVS` 保留，但 Micro Focus 的手册都没有使用它们的语法，所以文法不对 Micro Focus 提供它们：从 Object COBOL 4.1 到 Visual COBOL 和 Enterprise Developer 11.0，这些词只出现在保留字表中（lrares、HRLHLHARES01U005），`ACTUAL` 只出现在 `ACTUAL-PARAMS` 中；Object COBOL 4.1 的 prlimi 说不支持 `NOMINAL KEY`。
+- `crates/cobaltite-grammars/words/MF-WINDOW1.txt`：`PREPROCESS"window1"` 为 ACUCOBOL-GT 的窗口语法保留的词（Visual COBOL 11.0 的 BKUIUIWNSYS004）；在 `ENDP` 之前把 COLOR 交给该预处理器时，COLOR 也被保留。该语法标记为 `WINDOW1`，Micro Focus 只有在设置该指令时才有它。
+- `PREXML`：Micro Focus 的 XML 语法（`ORGANIZATION IS XML`、`XD`、`COUNT IN`、`NAMESPACE`、`PROCESSING-INSTRUCTION`、`IS ATTRIBUTE`、`DOCUMENT-TYPE`、`CHECK VALIDITY` 以及 `ASSIGN` 的流）的标记，Micro Focus 只有在设置 `PREPROCESS(PREXML)` 时才有这些语法（BKDIDIXMLOS002、HRLHLHXMLS16）；没有该指令时，严格模式会报告这些语法。`DELETE`、`REWRITE`、`START` 和 `WRITE` 的 `KEY` 短语没有标记，因为 JVM COBOL 的字典也有 `KEY`。没有页面列出该预处理器保留的词。
 - OS/VS COBOL 的 NOTE（HRLHLHPDFA05、Object COBOL 4.1 的 lrpdfa），在 `OSVS`、`DOSVS` 或 `VSC2` 1、2 保留它时，以及 Fujitsu：它到句点为止的文本是注释，在固定格式中由它开始的段落也是注释。该文本中的引号不开始字面量，对 `COPY` 和 `REPLACE` 也是如此：`NOTE DON'T. COPY A.` 会复制 `A`。在自由格式中，由于没有 A 区，它只注释到句点为止，作为段落的第一个句子时也是如此：没有手册说明自由格式中的 NOTE（Net Express 3.0 至 4.0、Server Express 2.0 和 Object COBOL 4.1 的 lrintr 中“Free Format”一节只说不区分 A 区和 B 区）。其文本先被切分成记号，所以为此必须给出源程序的方言。这只发生在过程部中，或在任何部之前（如副本文件中）：在其他地方 NOTE 是名称，如 `CLASS NOTE IS 'A'`，在 NOTE 被保留时由严格模式报告。
 - `crates/cobaltite-grammars/words/*.txt`：保留字。`WORD 6.1` 表示自该版本起保留，`WORD 12 21` 表示从 12 起到 21 之前保留，`WORD` 表示在所有版本中保留。ISO 每个标准一个文件。
 - `crates/cobaltite-parser/tests/dialects.rs`：测试，例如 `versions_of_compilers`。
@@ -80,18 +81,18 @@
 - `COMP-6` 在 V11.1 中只用于 .NET，到 V12.0 才用于其他平台。自 V11.1 起，它的词表中有 `COMP-6` 和 `COL`。V12.0 和 V12.2 的列表相同。
 - V13.0 增加了：`COPY` 和 `REPLACE` 中词的一部分，`ADD` 和 `SUBTRACT CORRESPONDING` 中含有非数字数据项的组项，`INSPECT` 的 `TRAILING` 短语，作为 `MOVE` 源的整数函数和数值函数，可以出现整数的任何地方的 `LENGTH`，`ACCEPT` 和 `DISPLAY` 的 `COMMAND-LINE`，以及与其他编译器相同的用户定义字和区位十进制数。发行说明没有提到保留字，选项 `RSV` 也没有为 V12 或 V13 指定词集，但这证明不了什么：它对 V11.1 的词也没有指定词集。
 
-`MFLEVEL` 的级别，按关于该指令的页面（自 11.0 起称为 `LANGLEVEL`）：
+`MFLEVEL` 的级别，按关于该指令的页面（自 11.0 起称为 `LANGLEVEL`，Visual COBOL 11.0 的 HRCDRHCDIR4E），11 和 12 还按 Net Express 5.0、5.1 和 Server Express 4.0 SP2 的保留字表（`lhares01.htm`）：
 
 | 级别 | 产品 | 级别 | 产品 |
 | --- | --- | --- | --- |
-| 10 | COBOL 3.2 | 18 | Visual COBOL 2.2 Update 2 |
-| 11 | Net Express 3.0 | 19 | 3.0 |
-| 12 | Net Express 4.0 到 5.1 | 20 | 5.0 |
-| 13 | 带 WrapPack 2 的 Net Express 5.1 | 21 | 6.0 |
-| 14 | Net Express 6.0 | 22 | 8.0 |
+| 10 | COBOL 3.2 | 18 | Visual COBOL 和 Enterprise Developer 2.2 Update 2 |
+| 11 | Net Express 3.0、Visual Object COBOL 1.0 | 19 | 3.0、4.0 |
+| 12 | Net Express 4.0 到 5.1、Server Express 4.0 到 5.1、Mainframe Express 3.0 和 3.1 | 20 | 5.0 |
+| 13 | 带 WrapPack 2 的 Net Express 5.1 | 21 | 6.0、7.0 |
+| 14 | Net Express 6.0 | 22 | 8.0、9.0 |
 | 15 | 带 service pack 1 的 6.0，带 WrapPack 5 的 5.1，Visual COBOL R1 | 23 | 10.0 |
-| 16 | Visual COBOL R3 | 24 | 11.0 |
-| 17 | Visual COBOL 2.2 Update 1 | | |
+| 16 | Visual COBOL R3、Enterprise Developer 2.0 | 24 | 11.0 |
+| 17 | Visual COBOL 和 Enterprise Developer 2.2 Update 1 | | |
 
 23 和 24 没有对应的版本：10.0 和 11.0 的日文手册提到了这些级别，但其表中没有任何词带有这些级别。这些表（HRLHLHARES01U005、HRLHLHARES04）与 8.0 的相同，只是 8.0 的文件开头有字节顺序标记。因此这些级别保留的词与 22 相同：没有增加任何词，9.0 至 11.0 的发行说明也没有提到新的保留字。较旧的手册（Object COBOL 4.1、Net Express 3.0 至 4.0、Server Express 1.0、2.0 和 5.0）早于这些级别。
 

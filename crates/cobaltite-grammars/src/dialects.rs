@@ -107,6 +107,9 @@ pub struct WordDirectives {
     /// COLOR given to that preprocessor, before ENDP, which adds `WITH COLOR` and reserves COLOR
     /// (BKUIUIWNSYS003F003, BKUIUIWNSYS004).
     pub window1_color: bool,
+    /// PREPROCESS(PREXML), the XML syntax of Micro Focus (BKDIDIXMLOS002, HRLHLHXMLS16 of Visual
+    /// COBOL 11.0).
+    pub prexml: bool,
     /// The level of MF or MFLEVEL, whose words are reserved in place of those of the version
     /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
     /// and the levels add up (HRLHLHARES01U005).
@@ -277,6 +280,7 @@ impl WordDirectives {
         dg: false,
         window1: false,
         window1_color: false,
+        prexml: false,
         mf_level: None,
         flag: None,
         flag_as: None,
@@ -327,8 +331,11 @@ impl WordDirectives {
                     if preprocessor.eq_ignore_ascii_case("window1") {
                         self.window1 = true;
                     }
+                    if preprocessor.eq_ignore_ascii_case("prexml") {
+                        self.prexml = true;
+                    }
                 }
-                ("NOPREPROCESS" | "NOP", _) => (self.window1, self.window1_color) = (false, false),
+                ("NOPREPROCESS" | "NOP", _) => (self.window1, self.window1_color, self.prexml) = (false, false, false),
                 // LANGLEVEL is the name since Visual COBOL 11.0; MF and MFLEVEL still work
                 // (HRCDRHCDIR4E).
                 ("MF" | "MFLEVEL" | "LANGLEVEL", Some(level)) => {
@@ -1601,7 +1608,7 @@ struct Term {
 }
 
 /// The directives of Micro Focus in marks, with their levels.
-const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("COMS85", &[])];
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -1657,6 +1664,7 @@ impl Term {
                 "OSVS" => d.word_directives.osvs.then_some(0),
                 "DOSVS" => d.word_directives.dosvs.then_some(0),
                 "WINDOW1" => d.word_directives.window1.then_some(0),
+                "PREXML" => d.word_directives.prexml.then_some(0),
                 "COMS85" => d.word_directives.coms85.then_some(0),
                 _ => d.word_directives.vsc2,
             };
@@ -1695,6 +1703,9 @@ impl Term {
         };
         if *name == "WINDOW1" {
             return "PREPROCESS\"window1\"".to_string();
+        }
+        if *name == "PREXML" {
+            return "PREPROCESS(PREXML)".to_string();
         }
         if levels.is_empty() {
             return name.to_string();
@@ -1754,6 +1765,9 @@ impl std::fmt::Display for WordDirectives {
         }
         if self.window1 {
             set.push(format!("PREPROCESS\"window1\"{} ENDP", if self.window1_color { " COLOR" } else { "" }));
+        }
+        if self.prexml {
+            set.push("PREPROCESS(PREXML) ENDP".to_string());
         }
         if let Some(l) = self.mf_level {
             set.push(format!("MF\"{l}\""));
