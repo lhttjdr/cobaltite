@@ -270,6 +270,10 @@ pub enum ProgramNames {
     IbmLongUpper,
     /// Names are as they are written.
     IbmLongMixed,
+    /// Names are the same in upper and in lower case, as with `AnyCase`, but in lower case: FOLD-CALL-NAME"LOWER"
+    /// of Micro Focus, for the names of CALL, CANCEL, ENTRY, CHAIN and PROGRAM-ID (HRCDRHCDIR3F). So a program
+    /// with `AnyCase` does not find one with it.
+    LowerCase,
 }
 
 impl ProgramNames {
@@ -285,6 +289,7 @@ impl ProgramNames {
             ProgramNames::IbmCompat if is_outer => module_name(name, true),
             ProgramNames::IbmLongUpper if is_outer => module_name(name, false),
             ProgramNames::AnyCase | ProgramNames::IbmCompat | ProgramNames::IbmLongUpper => name.to_ascii_uppercase(),
+            ProgramNames::LowerCase => name.to_ascii_lowercase(),
         }
     }
 
@@ -564,6 +569,7 @@ run_rules! {
             ("ibm-compat", ProgramNames::IbmCompat),
             ("ibm-long-upper", ProgramNames::IbmLongUpper),
             ("ibm-long-mixed", ProgramNames::IbmLongMixed),
+            ("lower-case", ProgramNames::LowerCase),
         ])
     };
     /// INSPECT looks for what one phrase wants in all of the text, and then
@@ -735,5 +741,6 @@ mod tests {
         assert_eq!(IbmLongUpper.referenced("Long-Program-Name", true, false), "LONG0PROGRAM0NAME");
         assert_eq!(IbmLongUpper.referenced("Long-Program-Name", false, true), "LONG-PROGRAM-NAME");
         assert_eq!([AnyCase.referenced("ab", true, true), SameCase.referenced("ab", true, true)], ["AB", "ab"]);
+        assert_eq!([LowerCase.referenced("Ab", true, true), LowerCase.defined("AB", false)], ["ab", "ab"]);
     }
 }

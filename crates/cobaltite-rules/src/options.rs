@@ -129,6 +129,9 @@ pub struct Settings {
     /// case (HRCDRHCDIR3F). They are with NOCASE anyway, see [`ProgramNames::AnyCase`](crate::ProgramNames); with
     /// CASE it is refused.
     pub folds_call_names: bool,
+    /// FOLD-CALL-NAME"LOWER": the same in lower case, which makes [`ProgramNames::LowerCase`](crate::ProgramNames)
+    /// of `AnyCase`.
+    pub folds_to_lower: bool,
     /// FDCLEAR of Micro Focus, or FDCLEAR"1", before the first SELECT: after each WRITE the
     /// record area of its file has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA
     /// (HRCDRHCDIR35). Where it is set between SELECT clauses it is refused.
@@ -277,6 +280,7 @@ enum Effect {
     ReturnCodeComp5(bool),
     NoMf(bool),
     FoldCallNames(bool),
+    FoldCallNamesToLower,
     HostNumMove(bool),
     HostNumCompare(bool),
     PerformDepth(Option<usize>),
@@ -397,6 +401,7 @@ impl Settings {
             return_code_comp5: false,
             no_mf: false,
             folds_call_names: false,
+            folds_to_lower: false,
             clears_after_write: false,
             acu: false,
             displays_on_crt: false,
@@ -619,7 +624,8 @@ impl Settings {
             Effect::CommaInData(xml, json) => (self.comma_in_xml, self.comma_in_json) = (xml, json),
             Effect::ReturnCodeComp5(is_comp5) => self.return_code_comp5 = is_comp5,
             Effect::NoMf(no) => self.no_mf = no,
-            Effect::FoldCallNames(folds) => self.folds_call_names = folds,
+            Effect::FoldCallNames(folds) => (self.folds_call_names, self.folds_to_lower) = (folds, false),
+            Effect::FoldCallNamesToLower => (self.folds_call_names, self.folds_to_lower) = (true, true),
             Effect::HostNumMove(checks) => self.host_num_move = checks,
             Effect::HostNumCompare(checks) => self.host_num_compare = checks,
             Effect::PerformDepth(depth) => self.perform_depth = depth,
@@ -699,6 +705,12 @@ impl Settings {
 
             Refused(why) => return Err(refused(&format!("the option {}", s.text), why)),
             Effect::Unknown => return Err(format!("there is no option {}", s.text)),
+        }
+        // NOCASE and FOLD-CALL-NAME"LOWER" together, in any order.
+        match (self.folds_to_lower, self.rules.run.program_names) {
+            (true, Some(ProgramNames::AnyCase)) => self.change(&[("run.program-names", "\"lower-case\"")], Evidence::Manual, &s.text),
+            (false, Some(ProgramNames::LowerCase)) => self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text),
+            _ => {}
         }
         if self.folds_call_names && self.rules.run.program_names == Some(ProgramNames::SameCase) {
             *self = before;
@@ -1712,7 +1724,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("MF" | "MFLEVEL" | "LANGLEVEL", _) if is_plain => Effect::NoMf(false),
         ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) if is_plain => Effect::NoMf(true),
         ("FOLDCALLNAME", Some("UPPER")) => Effect::FoldCallNames(true),
-        ("FOLDCALLNAME", Some("LOWER")) => Refused("as the names of programs are in upper case here, as with NOCASE"),
+        ("FOLDCALLNAME", Some("LOWER")) => Effect::FoldCallNamesToLower,
         ("NOFOLDCALLNAME", _) if is_plain => Effect::FoldCallNames(false),
         ("HOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(true),
         ("NOHOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(false),
@@ -2159,10 +2171,18 @@ mod tests {
             assert!(all.len() == 1 && all[0].contains(why), "{wrong}: {all:?}");
         }
         assert_eq!(set("DEFAULTBYTE\"64\"").rules.run.first_value, Some(crate::FirstValue::Byte(64)));
+        // FOLD-CALL-NAME"LOWER" with NOCASE, in any order; not with CASE.
+        for text in ["FOLDCALLNAME\"LOWER\"", "CASE NOCASE FOLDCALLNAME\"LOWER\"", "NOCASE FOLD-CALL-NAME\"LOWER\""] {
+            assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::LowerCase), "{text}");
+        }
+        for text in ["FOLDCALLNAME\"LOWER\" NOFOLDCALLNAME", "FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\""] {
+            assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::AnyCase), "{text}");
+        }
+        assert!(refused("FOLDCALLNAME\"LOWER\" CASE")[0].contains("FOLD-CALL-NAME is not known with CASE"));
         assert_eq!(set("DEFAULTBYTE\"32\"").rules.run.first_value, Some(crate::FirstValue::Byte(32)));
         // What follows still counts.
         assert!(refused("CONSTANT A 5 NOTRUNC").len() == 1 && set("CONSTANT A (5) NOTRUNC").rules.run.cuts_binaries == Some(false));
-        for (wrong, why) in [("CHECKDIV\"ACOS\"", "dividend"), ("FOLD-CALL-NAME\"LOWER\"", "upper case"), ("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("RECMODE\"V\"", "variable"), ("DEFAULTBYTE\"255\"", "from 0 to 254")] {
+        for (wrong, why) in [("CHECKDIV\"ACOS\"", "dividend"), ("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("RECMODE\"V\"", "variable"), ("DEFAULTBYTE\"255\"", "from 0 to 254")] {
             assert!(refused(wrong)[0].contains(why), "{wrong}: {:?}", refused(wrong));
         }
     }
@@ -2291,7 +2311,7 @@ mod tests {
         assert!(set("DPC-IN-SUBSCRIPT").comma_in_subscripts && !set("DPCINSUBSCRIPT NODPCINSUBSCRIPT").comma_in_subscripts);
         assert!(set("NOMF").no_mf && !set("NOMF MF").no_mf);
         assert!(set("FOLD-CALL-NAME\"UPPER\"").folds_call_names);
-        assert_eq!(refused("FOLDCALLNAME\"LOWER\""), ["not supported: the option FOLDCALLNAME\"LOWER\", as the names of programs are in upper case here, as with NOCASE"]);
+        assert!(set("FOLDCALLNAME\"LOWER\"").folds_to_lower && !set("FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\"").folds_to_lower);
         // With CASE the names keep their case, and how FOLD-CALL-NAME changes that is not known.
         let both = "not supported: the option CASE, as FOLD-CALL-NAME is not known with CASE";
         assert_eq!(refused("FOLDCALLNAME\"UPPER\" CASE"), [both]);

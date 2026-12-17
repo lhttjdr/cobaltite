@@ -749,6 +749,9 @@ fn call_names_cut() {
     // without CASE.
     assert_eq!(run("FOLDCALLNAME\"UPPER\"", short, "    CALL \"abcdefgh\"").unwrap(), "CALLED\n");
     assert_eq!(run("FOLDCALLNAME\"UPPER\"", short, "    MOVE \"abcdefgh\" TO N\n    CALL N(1:8)").unwrap(), "CALLED\n");
+    // FOLD-CALL-NAME"LOWER": all of them in lower case, PROGRAM-ID as well.
+    assert_eq!(run("FOLDCALLNAME\"LOWER\"", short, "    CALL \"AbcdefGH\"").unwrap(), "CALLED\n");
+    assert_eq!(run("FOLD-CALL-NAME\"LOWER\"", short, "    MOVE \"ABCDEFGH\" TO N\n    CALL N(1:8)").unwrap(), "CALLED\n");
 }
 
 /// ZEROLENGTHFALSE (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between
