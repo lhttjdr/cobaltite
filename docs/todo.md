@@ -487,6 +487,9 @@ no longer reserved is reported. Left out:
     - Leaving `RECORD` out of `ALTERNATE RECORD KEY` is boxed OSVS, VSC2 and MF.
     - The omitted `ORGANIZATION` of indexed files is boxed ANS85.
     - 3.0 boxes the whole line sequential format MF, XOPEN and ISO2002.
+    - 3.0 and 4.0 draw `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID` without a box, under the icons ISO2002
+      and MF of their pages. Both are flagged under ISO2002 (`CLASSIDID2010IMG@3.0-4.0`,
+      `GUID-AFDE1C5D@3.0-4.0`).
     - Likewise elsewhere: `FLAG` is not by level, as with COMP-5 under COBOL370 and
       `WHEN SET TO FALSE` under ISO2002 (`HRLHLHPDF415IMG@3.0-4.0`, `GUID-2A637728@3.0`).
   - What 3.0 does not have and level 19 does not refuse:
@@ -497,6 +500,13 @@ no longer reserved is reported. Left out:
     - The .NET end markers (`END DELEGATE`, `END ENUM`, `END OPERATOR`, `END STATIC`, `END VALUETYPE`) are not
       refused at level 19. `END METHOD` without the name of the method, which only 3.0 draws, is not refused at
       level 20 and later (`ENDMARKERID2010IMG`).
+    - What 5.0 adds to `CLASS-ID`: `STATIC`, `PUBLIC`, `INTERNAL`, `IMPLEMENTS`, the attribute clause, and the
+      modifiers without `IS` (`CLASSIDID2010IMG`). What it adds to `METHOD-ID`: `SYNC`, `STATIC`, `EXTENSION`,
+      the attribute clause, `USING`, and the access modifiers, `FINAL` and `ABSTRACT` without `IS`
+      (`GUID-AFDE1C5D`). None of these is refused at level 19.
+  - What 3.0 and 4.0 draw and later levels still accept: `IS` before each of `PARTIAL`, `FINAL` and `ABSTRACT`
+    in `CLASS-ID` (`CLASSIDID2010IMG@3.0-4.0`), and `CUSTOM-ATTRIBUTE IS` in `METHOD-ID`
+    (`GUID-AFDE1C5D@3.0-4.0`).
   - The other way round, what level 19 refuses although 3.0 draws it: `STATIC`, and a program without its
     header and divisions, both accepted only from level 20 (`HRLHLHPDZ113IMG`, `HRLHLHPDZ114IMG`). Entries
     without the header of their section, which 5.0 to 7.0 box MF, are not parsed at any level
