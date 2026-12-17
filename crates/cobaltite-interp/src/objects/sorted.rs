@@ -149,12 +149,12 @@ impl<'a> Machine<'a> {
     pub(super) fn sort_into(&mut self, object: usize, invoke: &'a Invoke, sorter: Sorter) -> Result1<BlockId> {
         let Some(Library::Ordered { values, sorted: Some(sorted), .. }) = self.objects[object].library.clone() else { unreachable!("it is a SortedCollection") };
         if let Some(t) = values {
-            let is_little = self.rules().is_little_endian;
+            let (is_little, environment) = (self.rules().is_little_endian, self.rules().dbcs_environment);
             let data = |o: usize| match &self.objects[o].library {
                 Some(Library::Value(_, bytes)) => bytes,
                 _ => unreachable!("an element of a collection of values is one"),
             };
-            let elements = sorter.sorted_by(|a, b| value_comes_first(t, data(a), data(b), is_little).or_else(wrong))?;
+            let elements = sorter.sorted_by(|a, b| value_comes_first(t, data(a), data(b), is_little, environment).or_else(wrong))?;
             self.sorted(object, elements);
             return Ok(invoke.then);
         }

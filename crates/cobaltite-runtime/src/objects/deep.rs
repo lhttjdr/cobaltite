@@ -17,7 +17,7 @@
 //! And the class methods "withAll" of those collections and "withAllandSortMethod" of
 //! SortedCollection ([`with_all`]).
 
-use super::{added_to_set, equality, members_for_set, object_of, sequence_in, wrong, Host, Left, Library, Sorted, Template, Text, ARRAY, BAG, IDENTITY_SET, ORDERED, SHAPE_TEXT, SORTED, VALUE_SET};
+use super::{added_to_set, equality_in, members_for_set, object_of, sequence_in, wrong, Host, Left, Library, Sorted, Template, Text, ARRAY, BAG, IDENTITY_SET, ORDERED, SHAPE_TEXT, SORTED, VALUE_SET};
 
 /// [MF] The names of the methods which [`whole`] executes or refuses.
 pub const WHOLES: &[&str] = &["asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort", "deepCopy", "deepFinalizeWithDepth", "displayKeysAndData"];
@@ -322,7 +322,7 @@ pub fn with_all<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], name: &st
             }
             let members = members_for_set(h, name, a, c, values)?.0;
             let mut elements = Vec::new();
-            let equal = equality(h, name, identity);
+            let equal = equality_in(h, name, identity, values);
             for m in members {
                 added_to_set(&mut elements, m, &equal)?;
             }
