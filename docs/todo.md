@@ -68,6 +68,19 @@ Names of tables:
 
 34. Done: a database link after a table or a procedure is told apart from its name (see input.md).
 
+The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
+
+35. Strict mode (✘, note ¹⁵): no version is chosen, so what came later (the LOB statements of 8.1.5,
+    `ENABLE THREADS` of 8.1.6, and the others the manuals of each version name) is not reported for an older
+    one. Each version needs its statements from its own manual (`reference/oracle`), with tests naming the page.
+36. Reserved words (✘, note ¹⁶): the keywords of appendix B are not refused as names, as the manual's own
+    programs use some of them as host variables. Find out from all versions of the manual which words are
+    reserved where (in EXEC SQL, as host variables, as names of the program), record what was checked, and make
+    the table follow it.
+37. Running (◐, note ¹⁷): PL/SQL runs by its answer only, and some statements are refused
+    (input.md#statements-of-procobol-which-are-refused). Each refused statement: execute it by the manuals, or
+    record which manuals were checked.
+
 ## Versions of dialects
 
 How it works and the sources are in [dialect-versions.md](dialect-versions.md).
@@ -526,6 +539,21 @@ Before turning it into an error (or a warning that strict mode makes an error), 
 golden programs (`COBALTITE_GOLDEN=full`) with the water reported, and look at each program which has some: a program
 which compiles with its compiler and has water is a gap of the grammar to close first, not a case for the recovery.
 
+The cells of Micro Focus in the version table of compatibility.md which are not ✔:
+
+- Strict mode (◐ for every version, note ⁴ and compatibility-notes.md#note-4): the diagrams are specifications
+  now (628 of 628), but strict mode does not go by each level: what a later version added without a new
+  word is not reported at an earlier level. Make the tests of the diagrams check strict mode at each level the
+  page has (and that the levels before refuse it), from the versions of the specs and the lists of changes.
+- Reserved words (◐ for 12.0 and levels 13 to 15, note ⁵): no table of their own was found; search the other
+  manuals and versions (Upgrading guides, Visual COBOL and Enterprise Developer 2.x to 12.0) for one.
+- Layouts (◐ for 2.2 Update 1, 2.2 Update 2, 2.3 and 12.0, note ⁶): the sizes of FUNCTION-POINTER,
+  EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER and SEMAPHORE-POINTER, which no manual here gives, and the
+  versions without a Language Reference.
+- Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
+- Water: the `-->` recovery of the ENVIRONMENT DIVISION and of FD and SD (above) takes any clause it does not know
+  without an error; turn it into an error after the COBOL 85 test suite and the golden programs show no water.
+
 ## Execute more of COBOL
 
 **Micro Focus comes first.** What is still not known of how it executes programs, after all the manuals here were
@@ -670,10 +698,6 @@ compiles all programs of the COBOL 85 test suite: 392 by the rules of `IBM`, and
 `GC` and of `ISO:1985`. Next, for programs beyond the suite:
 
 - Object-oriented COBOL (in progress, cf: native OO of Micro Focus, as far as `cobaltite run` executes it).
-  A defect found on 2026-12-18: an item of OBJECT-STORAGE passed BY REFERENCE to a method of another
-  instance of the same class arrives as the item of that instance: `INVOKE R "setKey" USING Key`, in a
-  method of Item where R is another Item, gives setKey its own Key, so the key of R stays 0, where
-  `cobaltite run` gives the Key of SELF. `oo-deep-copy-mf` passes a copy in LOCAL-STORAGE.
 - Windows: the tests of GitHub Actions are to show whether the linker warns that the C runtime
   of clang (`libcmt`) is not that of the runtime (`/MD`), which `-fms-runtime-lib=dll` would
   change, and whether clang adds `.exe` to `-o prog`; [native.md](native.md#windows) tells

@@ -3907,6 +3907,17 @@ fn micro_focus_iterators_of_dictionaries() {
     }
 }
 
+/// [MF] Items of the OBJECT-STORAGE of SELF passed to a method of another object of the same
+/// class: "The values of the parameters referenced in the USING phrase of the INVOKE statement are
+/// made available to the invoked method at the time the INVOKE statement is executed", BY
+/// REFERENCE when no phrase is given (HRLHLHPDF90D), so the method gets the items of SELF, and
+/// BY REFERENCE changes them. oo-object-storage-arguments-mf, which native code and Java run too.
+#[test]
+fn micro_focus_object_storage_passed_to_another_object() {
+    let fixture = free_fixture("oo-object-storage-arguments-mf");
+    assert_eq!(outcome_in(&[&fixture], Dialect::MicroFocus), "0011 0021\n0011 0021\n0021 0000\n");
+}
+
 /// [MF] "deepCopy" (clcoll0g, clseqn0a, cldyar0h) of a collection whose elements are written in
 /// COBOL, which sends "copy" to each (collectn.cbl, sequence.cbl and dynarray.cbl of Personal
 /// COBOL 1.1): the "copy" of the class of the element, or "copy" of Base, "a shallow copy of the
@@ -3922,7 +3933,7 @@ fn micro_focus_deep_copy_of_objects_written_in_cobol() {
     let plain = "     MOVE 20 TO K\n     INVOKE Plain \"new\" RETURNING A\n     INVOKE A \"setKey\" USING K\n";
     let cases = [
         (
-            fixture.replace("     MOVE Key TO K2\n     INVOKE Item \"new\" RETURNING R\n     INVOKE R \"setKey\" USING K2\n", "     SET R TO NULL\n"),
+            fixture.replace("     INVOKE Item \"new\" RETURNING R\n     INVOKE R \"setKey\" USING Key\n", "     SET R TO NULL\n"),
             "copy 0010\nnot supported: \"deepCopy\" of an OrderedCollection, to which \"copy\" of an object of item gives back null, which it adds to the copy (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as a collection holds no null element".to_string(),
         ),
         (

@@ -1141,6 +1141,8 @@ fn functions_of_other_dialects() {
     runs("HITACHI", modulo, "+00000003\n");
     runs("HITACHI", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
     refused("HITACHI", "COMPUTE N = FUNCTION ORD-MAX(1 5 3).", "FUNCTION ORD-MAX, which is not among the functions known of COBOL2002 of Hitachi");
+    // Neither does 3021-3-602-50, nor 3021-3-603-40, 3021-3-601-60 or 3021-3-606-50 on itpfdoc (2026-12-18).
+    refused("HITACHI", "COMPUTE N = FUNCTION ORD-MIN(1 5 3).", "FUNCTION ORD-MIN, which is not among the functions known of COBOL2002 of Hitachi");
     refused("HITACHI", abs, "FUNCTION ABS, which is not among the functions known of COBOL2002 of Hitachi, as its standard functions");
 }
 

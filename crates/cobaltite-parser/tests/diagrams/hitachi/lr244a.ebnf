@@ -1,0 +1,10 @@
+id: lr244a
+page: 244 13.3.1 特殊名段落（SPECIAL-NAMES）（WINDOW SECTION）
+versions: 04-70
+place: special-names
+template: {}.
+name: function-name-1 | WINDOW
+name: mnemonic-name-3 | WIN1
+note: 機能名 is function-name, WINDOW or PF1 to PF24 (general rule 1); 呼び名 mnemonic-name; IS is underlined; SPECIAL-NAMES is the header of the place
+---
+[ function-name-1 IS mnemonic-name-3 ] ...
