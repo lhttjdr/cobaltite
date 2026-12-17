@@ -200,7 +200,7 @@ impl<'a> Lowerer<'a> {
             self.fail(error::<()>(&self.program.node, "not supported: the special registers of XML and JSON in a program with others in it, for GnuCOBOL").unwrap_err());
         }
         let number = match self.rules.is_exact() {
-            true => crate::rules::return_code(&self.rules),
+            true => crate::rules::return_code(&self.rules, self.program.settings.return_code_comp5),
             false => Number { repr: if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary }, ..Number::counter(9) },
         };
         // S9(9) BINARY and COMP for Micro Focus too (HRLHLHCLANU020).
@@ -346,18 +346,27 @@ impl<'a> Lowerer<'a> {
             None => None,
         };
         let text = |l: &Self, n: Option<Rc<Tree>>, is_prefix| n.map(|n| l.name_of_namespace(&n, is_prefix, is_unicode)).transpose();
+        // For Micro Focus DPC-IN-DATA tells whether DECIMAL-POINT IS COMMA counts for XML, for JSON, or
+        // for both (GUID-CBAA6E54 of Visual COBOL 11.0). Enterprise COBOL writes a period in JSON
+        // "regardless of" the clause (Language Reference of 6.4), and so does GnuCOBOL here.
+        let settings = &self.program.settings;
+        let counts = match (is_xml, self.is_micro_focus()) {
+            (true, true) => settings.comma_in_xml,
+            (false, true) => settings.comma_in_json,
+            (is_xml, false) => is_xml,
+        };
+        let point = if counts && self.program.pictures.decimal_point_is_comma { ',' } else { '.' };
         let xml = match is_xml {
             true => {
-                let point = if self.program.pictures.decimal_point_is_comma { ',' } else { '.' };
-                if point == ',' && !is_gnucobol && has_decimals(&shape.element) {
+                if point == ',' && !is_gnucobol && !self.is_micro_focus() && has_decimals(&shape.element) {
                     return error(s, "not supported: numbers with decimals in XML with DECIMAL-POINT IS COMMA, as it is not known how they are written");
                 }
-                Some(XmlForm { has_declaration, namespace: text(self, namespace, false)?, prefix: text(self, prefix, true)?, point, suppresses })
+                Some(XmlForm { has_declaration, namespace: text(self, namespace, false)?, prefix: text(self, prefix, true)?, suppresses })
             }
             false => None,
         };
         let code = self.needed_register(if is_xml { "XML-CODE" } else { "JSON-CODE" }, s)?;
-        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape, micro_focus: self.is_micro_focus() }))), s);
+        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape, point, micro_focus: self.is_micro_focus() }))), s);
         self.markup_phrases(s, context)
     }
 

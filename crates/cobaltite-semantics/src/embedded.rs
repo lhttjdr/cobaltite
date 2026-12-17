@@ -81,6 +81,9 @@ fn sql_access(within: &[String]) -> Access {
     let innermost = within.iter().rev().find(|w| !matches!(w.as_str(), "hostParameterSpecification" | "bareHostParameterSpecification" | "indicator"));
     match innermost.map(|s| s.as_str()).unwrap_or_default() {
         "into" | "fetchInto" | "valuesInto" | "returningInto" | "callInto" | "diagnosticsItem" | "hostAssignment" => Access::Write,
+        // OpenESQL: the result of a procedure, `:R = CALL P`, and the connection string which
+        // CONNECT gives back (Visual COBOL 11.0, CALL, EXECSP and CONNECT).
+        "callResult" | "connectReturning" => Access::Write,
         // Pro*COBOL: ALLOCATE puts a handle in it, CONTEXT FREE a null pointer (E-7, E-14, E-15,
         // 12-7); a locator of a LOB which the manual marks IN OUT can be changed (13-8 to 13-18).
         "allocateHostStatement" | "contextAllocate" | "contextFree" | "lobOut" => Access::Write,
@@ -88,7 +91,7 @@ fn sql_access(within: &[String]) -> Access {
         _ if is("executeInto") => Access::Write,
         // Only the procedure knows which of its parameters it sets, and the program of WHENEVER
         // ... DO CALL which of its own.
-        _ if is("callStatement") || is("descriptorName") || is("doCall") => Access::Any,
+        _ if is("callStatement") || is("execspStatement") || is("descriptorName") || is("doCall") => Access::Any,
         // What GET DESCRIPTOR fills.
         "descriptorItem" | "count" if is("getDescriptorStatement") => Access::Write,
         _ => Access::Read,

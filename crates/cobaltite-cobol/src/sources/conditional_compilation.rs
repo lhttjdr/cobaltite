@@ -40,6 +40,8 @@ pub struct ConditionalCompilation {
     variables: HashMap<String, Value>,
     /// Those of the option DEFINE, which count when a directive asks for them.
     parameters: HashMap<String, Value>,
+    /// `$SET DEFINE name value` of Micro Focus gives such a parameter (GUID-57C303C9 of Visual COBOL 11.0).
+    parameters_by_set: bool,
     blocks: Vec<Block>,
 }
 
@@ -47,6 +49,15 @@ impl ConditionalCompilation {
     /// Defines a variable, as the command line of a compiler would.
     pub fn define(&mut self, name: &str, value: Value) {
         self.variables.insert(name.to_uppercase(), value);
+    }
+
+    /// A parameter, which counts when `>>DEFINE name AS PARAMETER` asks for it; `parameters_by_set`:
+    /// whether `$SET DEFINE name value` gives one, as with Micro Focus.
+    pub fn with_parameters(&mut self, by_set: bool, given: &[(String, String)]) {
+        self.parameters_by_set = by_set;
+        for (name, value) in given {
+            self.parameters.insert(name.to_uppercase(), Some(value.clone()));
+        }
     }
 
     /// Do lines count at this point?
@@ -183,16 +194,24 @@ impl ConditionalCompilation {
         }
     }
 
-    /// `$SET CONSTANT NAME(value)`
+    /// `$SET CONSTANT NAME(value)`, and `$SET DEFINE NAME(value)` of Micro Focus, whose value is
+    /// a parameter: an integer, TRUE or FALSE in parentheses, or characters in quotes (GUID-57C303C9).
     fn define_constants(&mut self, node: &Rc<Tree>) {
         let settings: Vec<String> = node.children_named("setting").iter().map(|s| s.all_text()).collect();
         for pair in settings.windows(2) {
-            if !pair[0].trim().eq_ignore_ascii_case("CONSTANT") {
+            let keyword = pair[0].trim().trim_start_matches('/').to_uppercase();
+            let is_parameter = keyword == "DEFINE" && self.parameters_by_set;
+            if keyword != "CONSTANT" && !is_parameter {
                 continue;
             }
             if let Some((name, value)) = pair[1].split_once(['(', '"', '\'']) {
                 let value = value.trim_end_matches([')', '"', '\'']);
-                self.define(name.trim(), Some(unquoted(value)));
+                if !is_parameter {
+                    self.define(name.trim(), Some(unquoted(value)));
+                    continue;
+                }
+                let in_parentheses = pair[1][name.len()..].starts_with('(');
+                self.parameters.insert(name.trim().to_uppercase(), Some(parameter(value, in_parentheses)));
             }
         }
     }
@@ -253,6 +272,16 @@ impl ConditionalCompilation {
             }
             None => Condition::new(self, &format!("{subject} = {text}")).holds(),
         }
+    }
+}
+
+/// The value of a parameter of Micro Focus: TRUE and FALSE in parentheses are B'1' and B'0'
+/// (GUID-57C303C9), as the parameters of IBM without a value (`define_options`).
+pub fn parameter(value: &str, in_parentheses: bool) -> String {
+    match value.trim().to_uppercase().as_str() {
+        "TRUE" if in_parentheses => unquoted("B'1'"),
+        "FALSE" if in_parentheses => unquoted("B'0'"),
+        _ => unquoted(value),
     }
 }
 

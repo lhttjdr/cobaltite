@@ -222,6 +222,12 @@ private def omittedProcedureDivision = %except(FLAGOSVS FLAGDOSVS ICONANS85) %at
 private def omittedProcedureDivisionHeader = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at [eof] end
 # The header may be in what is copied.
 private def omittedConfigurationHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (SOURCE-COMPUTER | OBJECT-COMPUTER | SPECIAL-NAMES | REPOSITORY) end
+# [MF] Leaving out the configuration section, SOURCE-COMPUTER or OBJECT-COMPUTER, or the entry of either, is boxed
+# ANS85 and OSVS (GUID-D063F048, HRLHLHPDF203IMG, HRLHLHDEBU01IMG): only FLAG"ANS74" reports it.
+private def omittedConfigurationSection = %except(ICONANS85 ICONOSVS) %at (%not (CONFIGURATION | SOURCE-COMPUTER | OBJECT-COMPUTER | SPECIAL-NAMES | REPOSITORY | COPY)) end
+private def omittedSourceComputer = %except(ICONANS85 ICONOSVS) %at (%not (SOURCE-COMPUTER | COPY)) end
+private def omittedObjectComputer = %except(ICONANS85 ICONOSVS) %at (%not (OBJECT-COMPUTER | COPY)) end
+private def omittedComputerEntry = %except(ICONANS85 ICONOSVS) %at (%not COPY) end
 private def omittedFileControlHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at SELECT end
 private def omittedDataDivisionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (%not COPY) end
 private def omittedFileSectionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (FD | SD) end
@@ -912,7 +918,7 @@ def environmentDivision =
     %notempty (
       # Micro Focus Cobol makes the environment division header optional.
       # Cfr. [MF - Environment Division]
-      [ header: ENVIRONMENT DIVISION . | omittedEnvironmentHeader ]
+      [ header: ENVIRONMENT DIVISION . [omittedConfigurationSection] | omittedEnvironmentHeader ]
 
       [ body ]
     )
@@ -935,8 +941,8 @@ end
 def configurationSection =
     %notempty (
       # [MF] Leaving out the header is MF (GUID-D063F048); leaving out SOURCE-COMPUTER or
-      # OBJECT-COMPUTER, or their entries, ANS85 and OSVS, which all dialects of FLAG have.
-      [ header: CONFIGURATION SECTION . | omittedConfigurationHeader ]
+      # OBJECT-COMPUTER, or their entries, ANS85 and OSVS, which all dialects of FLAG but ANS74 have.
+      [ header: CONFIGURATION SECTION . [omittedSourceComputer] | omittedConfigurationHeader ]
       
       [ body ]
     )
@@ -967,8 +973,9 @@ end
 def sourceComputerParagraph =
     SOURCE-COMPUTER .
     # Micro Focus: one COBOL word (HRLHLHPDF203 and HRLHLHPDF204 of Visual COBOL 8.0).
-    [computerName (%except(MF) furtherWord)* [withDebuggingMode] .]
+    ( computerName (%except(MF) furtherWord)* [withDebuggingMode] . | omittedComputerEntry )
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
+    [omittedObjectComputer]
 end
 
 # GNU Cobol accepts several words as the name of a computer.
@@ -982,14 +989,16 @@ end
 
 def objectComputerParagraph =
     OBJECT-COMPUTER .
-    [ %notempty (
+    ( %notempty (
         [computerName (%except(MF) furtherWord)*]
         ![ memorySizeClause
          | programCollatingSequenceClause
          | segmentLimitClause
          | characterClassificationClause
          ]
-      ) . ]
+      ) .
+    | omittedComputerEntry
+    )
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
 
@@ -5496,7 +5505,7 @@ def goToStatement =
     ( %only(GC) goToEntry : (ENTRY (alphanumericLiteral)+) [dependingOn]
     | (procedureName)+ dependingOn
     | procedureName                    # One without DEPENDING (HRLHLHPDF913IMG).
-    | %except(ISO>=2002) %at somethingFollowingAStatement      # Waits for an ALTER.
+    | %except(ISO>=2002 ICONANS85 ICONOSVS ICONVSC2 ICONCOB370 ICONENT) %at somethingFollowingAStatement      # Waits for an ALTER; boxed so in HRLHLHPDF913IMG.
     | (procedureName)* [dependingOn]
     )
 end
@@ -5513,14 +5522,15 @@ def ifStatement =
     IF condition
     ( thenBranch
       [elseBranch]
-    | [THEN] (%at END-IF)                   # MF
-    | %except(IBM ILE TANDEM ISO) [THEN] elseBranch     # GNU Cobol
+    | [%except(ICONOSVS ICONANS85) THEN] (%at END-IF)                   # MF
+    | %except(IBM ILE TANDEM ISO) [%except(ICONOSVS ICONANS85) THEN] elseBranch     # GNU Cobol
     )
     [%except(FLAGOSVS FLAGDOSVS ICONANS85 ICONVSC2 ICONMF) `end : END-IF]
 end
 
 def thenBranch =
-    [THEN] (
+    # [MF] THEN is boxed OSVS and ANS85 (GUID-49AC93D0).
+    [%except(ICONOSVS ICONANS85) THEN] (
       nestedStatements : (statement : nextSentenceStatement)
       [%except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) %at ([elseBranch] END-IF)]   # [MF] With END-IF: VSC2 and MF (HRLHLHPDF90A).
     | nestedStatements

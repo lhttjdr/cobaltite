@@ -568,8 +568,8 @@ impl Finder<'_> {
                 let statements = self.block_immediates(s);
                 self.dynamic(statements);
             }
-            "callStatement" => {
-                let has_arguments = !all_below(&s, "functionArgument").is_empty();
+            "callStatement" | "execspStatement" => {
+                let has_arguments = !all_below(&s, "callArgument").is_empty() || !all_below(&s, "execspArgument").is_empty();
                 let name = s.child_named("procedureName").or_else(|| s.child_named("hostParameterSpecification"));
                 let way = if has_arguments { Way::Both } else { Way::None };
                 if let Some(n) = name {

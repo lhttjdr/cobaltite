@@ -265,7 +265,23 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
             }
             End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } => {}
             // Refused before.
-            End::Cics { .. } | End::Dli { .. } | End::XmlEvent(_) | End::Invoke(_) => {}
+            End::Invoke(i) => {
+                if let ir::Invoked::Object(p) = &mut i.target {
+                    place(p, f);
+                }
+                i.method.iter_mut().for_each(|m| operand(m, f));
+                i.arguments.iter_mut().for_each(|a| place(&mut a.place, f));
+                for a in i.cobol.iter_mut().flatten() {
+                    place(&mut a.place, f);
+                    if let ir::Passing::Value(from) = &mut a.passing {
+                        operand(from, f);
+                    }
+                }
+                if let ir::Returning::Item(to) = &mut i.returning {
+                    place(to, f);
+                }
+            }
+            End::Cics { .. } | End::Dli { .. } | End::XmlEvent(_) => {}
             End::Leave { .. } | End::Stop | End::Debug { .. } => {}
         }
     }
@@ -364,7 +380,8 @@ fn operation(o: &mut Operation, f: Change) {
         }
         Operation::Free { pointer } => place(pointer, f),
         // Nor does one with these.
-        Operation::SetObject { .. } | Operation::SetClass { .. } => {}
+        Operation::SetObject { to, from, .. } => std::iter::once(to).chain(from).for_each(|p| place(p, f)),
+        Operation::SetClass { to, .. } => place(to, f),
         Operation::Receive { .. } | Operation::Send { .. } | Operation::Purge { .. } => {}
         Operation::SwitchPaths { .. } | Operation::MessageCount { .. } => {}
         Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) | Operation::Outside(_) | Operation::Markup(_) => {}
@@ -460,7 +477,8 @@ fn condition(c: &mut Condition, f: Change) {
             operand(b, f);
         }
         Condition::Class(p, _) | Condition::Characters(p, _) => place(p, f),
-        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Same(..) | Condition::Fail(_) => {}
+        Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Fail(_) => {}
+        Condition::Same(a, b) => std::iter::once(a).chain(b).for_each(|p| place(p, f)),
         Condition::Addresses(a, _, b) => {
             address(a, f);
             address(b, f);

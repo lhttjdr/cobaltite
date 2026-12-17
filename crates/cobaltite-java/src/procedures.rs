@@ -243,6 +243,7 @@ impl Translator<'_> {
         match s.name().unwrap_or_default() {
             "stopStatement" | "gobackStatement" => stops,
             "exitStatement" if upper(s) == "EXIT PROGRAM" && self.is_called() => stops,
+            "exitStatement" if upper(s) == "EXIT METHOD" => stops,
             "exitStatement" if matches!(upper(s).as_str(), "EXIT PARAGRAPH" | "EXIT SECTION") => {
                 Flow { returns: true, ..stops }
             }
@@ -432,6 +433,10 @@ impl Translator<'_> {
 
     pub fn procedures(&mut self) -> Vec<String> {
         let mut out = Vec::new();
+        // [MF] A class, its factory and its object definition have data and no statements.
+        if self.units.is_empty() && !matches!(self.ir.unit, cobaltite_ir::Unit::Program) {
+            return out;
+        }
         let main = self.main_units();
         let main_jumps = main.iter().any(|&i| self.units[i].jumps);
 

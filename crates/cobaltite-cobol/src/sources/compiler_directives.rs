@@ -130,6 +130,13 @@ impl CompilerDirectives {
         }
     }
 
+    /// Parameters for `>>DEFINE name AS PARAMETER`, and whether `$SET DEFINE` gives them, as with
+    /// Micro Focus: see [`ConditionalCompilation::with_parameters`].
+    pub fn with_parameters(mut self, by_set: bool, given: &[(String, String)]) -> CompilerDirectives {
+        self.conditions.with_parameters(by_set, given);
+        self
+    }
+
     /// Defines variables for conditional compilation, given as `NAME` or
     /// `NAME=value`.
     pub fn with_defines(mut self, defines: &[String]) -> CompilerDirectives {

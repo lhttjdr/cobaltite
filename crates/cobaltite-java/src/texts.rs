@@ -712,7 +712,13 @@ impl Translator<'_> {
                 let code = self.addresses_test(a, *relation, b)?;
                 Test::simple(code, negated)
             }
-            Condition::Same(..) => return self.no("object references"),
+            Condition::Same(a, b) => {
+                let other = match b {
+                    Some(b) => self.path(b)?,
+                    None => "0L".into(),
+                };
+                Test::relation(self.path(a)?, if negated { Relation::NotEqual } else { Relation::Equal }, &other)
+            }
             Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Fail(_) => return self.no("this condition"),
         })
     }
