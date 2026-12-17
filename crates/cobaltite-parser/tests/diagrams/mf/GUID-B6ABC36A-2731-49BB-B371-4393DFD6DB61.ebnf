@@ -13,5 +13,6 @@ known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"ANS85" fl
 known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"COBOL370" flagged | the same
 known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"ISO2002" flagged | the same
 known: IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1. | FLAG"OS390" flagged | the same
+before: accepted | function definitions of 3.0 (FUNCTION-ID, HRLHLHPDFX08, ISO2002) and programs in one source; what 9.0 added for ENTCOBOL (Cumulative Changes 12.0, p. 37) is the dialect, not syntax
 ---
 [ function-definition ] ... [ program-definition ] ...

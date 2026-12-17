@@ -1,6 +1,7 @@
 id: GUID-2D5E9319-6B7D-4304-8AF6-06B65E10C592
 page: GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B メソッド名 (COBOL 言語リファレンス), method-specification
-versions: 5.0-11.0
+versions: 3.0-11.0
+note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 place: source
 icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX06, the METHOD-ID paragraph of the COBOL language reference
 template: CLASS-ID. C1.

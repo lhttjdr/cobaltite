@@ -10,6 +10,7 @@ known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the inline PERFO
 known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
 known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
 known: PERFORM VARYING KEY ID1 KEY L1 AS BINARY-LONG THROUGH ID1 DISPLAY "S1" END-PERFORM | refused | the ellipsis repeats { KEY | VALUE } with its name, but format 3 of GUID-FF194F09, the same PERFORM in the COBOL language reference, draws KEY and VALUE in a bracket with double bars, each once (HRLHLHNOTN), so KEY twice is no rule's
+before: accepted | the inline PERFORM of 3.0 (lrpdfb13 to lrpdfb16) and PERFORM VARYING over a collection of 3.0 (GUID-FF194F09, format 3)
 ---
 PERFORM
   [ { VARYING { identifier | local-declaration } { THROUGH | THRU } identifier

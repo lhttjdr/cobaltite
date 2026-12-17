@@ -6,5 +6,6 @@ template: {}
 template: PROCEDURE DIVISION.
 template: END FUNCTION F1.
 icons: ISO2002 | the line of icons of HRLHLHPDFX08
+before: accepted | 3.0 gives format 1 as text: FUNCTION-ID. user-function-name-1 [ AS literal-1 ]. (HRLHLHPDFX08, ISO2002)
 ---
 FUNCTION-ID "." user-function-name-1 [ AS literal-1 ] "."

@@ -1,6 +1,7 @@
 id: BKUIUIWNSY03IMG
 page: BKUIUIWNSYS003F003 DISPLAY (ACUCOBOL-GT ウィンドウ構文), format 3
-versions: 9.0
+versions: 3.0-11.0
+note: the image of Visual COBOL 3.0 and 4.0 is the same, bytes and name, on the page of the same ID (amc.rocketsoftware.co.jp/manuals/VC30/Eclipse and VC40, checked 2026-12-18); the local copies of 3.0 to 7.0 lack the page
 icons: MF | the page has no icons; the window syntax of ACUCOBOL-GT is that of Micro Focus with its preprocessor (PREPROCESS"window1", BKUIUIWNSYS003F003), which no other dialect of FLAG has
 place: source
 template: $SET PREPROCESS"window1" COLOR ENDP

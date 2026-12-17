@@ -5,6 +5,7 @@ place: procedure
 template: {}.
 icons: ISO2002 MF | the line of icons before format 4
 note: format 4 is only in 4.0 to 6.0; it is format 3 with OF not underlined.
+before: accepted | format 3 of HRLHLHPDFC03 of 3.0 with OF not underlined; 3.0 and 4.0 are one level, 19
 ---
 SET { ADDRESS [ OF ] identifier-1 | pointer-name-1 } ...
   TO { ADDRESS [ OF ] identifier-2 | pointer-name-2 | NULL | NULLS }

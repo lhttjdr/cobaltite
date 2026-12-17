@@ -5,6 +5,7 @@ place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 G1. 05 DN1 PIC 9 OCCURS 3 INDEXED BY IX1. 88 CN1 VALUE 1.
 also: working-storage | 01 DN2 PIC 9. 01 DN3 PIC 9.
+before: accepted | the subscripts of 3.0 (HRLHLHCLAN24IMG); index-name-1 + data-name-3, which 7.0 adds to the drawing, is an arithmetic expression, which HRLHLHCLAN24IMG has as a subscript (ISO2002 MF)
 ---
 { condition-name-1 | data-name-1 } "("
   { <ANS85: ALL> | <ISO2002 MF: arithmetic-expression-1> | integer-1 | data-name-2 <ANS85: [ { "+" | "-" } integer-2 ]>

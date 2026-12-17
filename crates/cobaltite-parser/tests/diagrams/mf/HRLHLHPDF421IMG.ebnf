@@ -3,5 +3,6 @@ page: HRLHLHPDF40R VALUE 句, format 5
 versions: 5.0-11.0
 place: working-storage
 template: 01 X1 PIC 1 {}.
+before: accepted | format 5 of HRLHLHPDF40R is in Enterprise Developer 2.1 (HRLHLHPDF40R, Format 5, for USAGE CONDITION-VALUE), level 16; the Japanese books of 2.3 to 4.0 leave it out
 ---
 VALUE { TRUE | FALSE }
