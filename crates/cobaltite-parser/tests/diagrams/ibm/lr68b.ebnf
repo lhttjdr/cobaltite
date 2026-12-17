@@ -1,0 +1,9 @@
+id: lr68b
+page: 68 qualification of a procedure-name, format 1
+versions: 4.2-6.4
+place: procedure
+template: PERFORM {}.
+name: paragraph-name-1 | PN1
+name: section-name-1 | S1
+---
+paragraph-name-1 [ { IN | OF } section-name-1 ]

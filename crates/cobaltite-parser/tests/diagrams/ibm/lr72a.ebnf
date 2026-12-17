@@ -1,0 +1,11 @@
+id: lr72a
+page: 72 subscripting
+versions: 4.2-6.4
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 DN2. 05 DN1 PIC X(4) OCCURS 3 INDEXED BY IX1. 88 CN1 VALUE "A".
+also: working-storage | 01 DN3 PIC 9.
+name: index-name-1 | IX1
+---
+{ condition-name-1 | data-name-1 } [ { IN | OF } data-name-2 ] ... [ { IN | OF } file-name-1 ]
+"(" { integer-1 | ALL | data-name-3 [ { "+" | "-" } integer-2 ] | index-name-1 [ { "+" | "-" } integer-3 ] } ... ")"

@@ -1,0 +1,13 @@
+id: lr68a
+page: 68 qualification of a text-name
+versions: 4.2-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: COPY {}.
+template: STOP RUN.
+note: the text-name of COPY; the parser reads COPY without finding the copybook.
+---
+text-name-1 [ { IN | OF } library-name-1 ]

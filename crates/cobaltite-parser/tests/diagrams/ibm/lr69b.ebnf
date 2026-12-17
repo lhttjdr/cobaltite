@@ -1,0 +1,12 @@
+id: lr69b
+page: 69 identifier, format 1
+versions: 4.2-6.4
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 DN2. 05 DN1 PIC X(4) OCCURS 3 INDEXED BY IX1. 88 CN1 VALUE "A".
+name: leftmost-character-position | 1
+name: length | 2
+---
+data-name-1 [ { IN | OF } data-name-2 ] ... [ { IN | OF } file-name-1 ]
+[ "(" subscript ... ")" ]
+[ "(" leftmost-character-position ":" [ length ] ")" ]
