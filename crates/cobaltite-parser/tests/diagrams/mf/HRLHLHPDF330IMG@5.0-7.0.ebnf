@@ -9,6 +9,22 @@ place: data-division
 also: file-control | SELECT FN2 ASSIGN TO "F2". SELECT SF1 ASSIGN TO "S1".
 note: the brackets of the headers of the division and of the file section are boxed MF: the headers can be left out. The
 note: outer bracket of the header of the division, which is not boxed, is the division left out as a whole.
+known: 01 RD1 PIC X. | MF:20 accepted | the grammar does not take entries without the header of their section, which 5.0 to 7.0 box MF so that it can be left out (GUID-CDE1F36E); 8.0 to 11.0 draw it without a box (HRLHLHPDF330IMG)
+known: 01 RD1 PIC X. | MF:21 accepted | the same
+known: 01 RD1 PIC X. | FLAG"ANS74" flagged | the same
+known: 01 RD1 PIC X. | FLAG"ANS85" flagged | the same
+known: 01 RD1 PIC X. | FLAG"COBOL370" flagged | the same
+known: 01 RD1 PIC X. | FLAG"OS390" flagged | the same
+known: 01 RD1 PIC X. | FLAG"ENTCOBOL" flagged | the same
+known: 01 RD1 PIC X. | FLAG"ISO2002" flagged | the same
+known: 77 L1 PIC X. | MF:20 accepted | the same
+known: 77 L1 PIC X. | MF:21 accepted | the same
+known: 77 L1 PIC X. | FLAG"ANS74" flagged | the same
+known: 77 L1 PIC X. | FLAG"ANS85" flagged | the same
+known: 77 L1 PIC X. | FLAG"COBOL370" flagged | the same
+known: 77 L1 PIC X. | FLAG"OS390" flagged | the same
+known: 77 L1 PIC X. | FLAG"ENTCOBOL" flagged | the same
+known: 77 L1 PIC X. | FLAG"ISO2002" flagged | the same
 ---
 [ <omit MF: [ DATA DIVISION "." ]>
   [ <omit MF: [ FILE SECTION "." ]>

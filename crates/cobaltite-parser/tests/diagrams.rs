@@ -639,7 +639,10 @@ fn ends(e: &Element, words: &[String], at: usize, spec: &str) -> BTreeSet<usize>
             let mut todo = vec![at];
             while let Some(a) = todo.pop() {
                 for e in ends(inner, words, a, spec) {
-                    if e > a && out.insert(e) {
+                    // `[ x ] ...` can be nothing at all.
+                    if e == a {
+                        out.insert(a);
+                    } else if out.insert(e) {
                         todo.push(e);
                     }
                 }
