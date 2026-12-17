@@ -210,6 +210,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         end_before(&format!("{} and {} have different characters, CHARSET\"EBCDIC\" and CHARSET\"ASCII\", which programs of the same run cannot", meta.programs[0].name, p.name));
     }
     cobaltite_runtime::charset::set(if meta.programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
+    cobaltite_runtime::set_invalid_zoned(meta.programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
     // As `cobaltite run` does.
     let stdout = io::stdout();
     let out: Box<dyn Write> = if stdout.is_terminal() { Box::new(Characters::new(stdout)) } else { Box::new(BufWriter::new(stdout)) };
@@ -1258,7 +1259,9 @@ impl Ctx {
             self.undefined.defines(at, 2);
             // SAFETY: a FILE STATUS has two bytes.
             unsafe { bytes_mut(at, 2) }.copy_from_slice(&status.map(cobaltite_runtime::charset::local));
-        } else if done.is_open && self.declared.is_none() {
+        }
+        let stops = at.is_null() || connection::stops_despite_status(status, self.meta.files[file as usize].rm_file_errors);
+        if stops && done.is_open && self.declared.is_none() {
             let path = self.path(areas);
             let text = files::failed_text(what, &self.meta.files[file as usize].name, &path, status);
             self.fail(&text);

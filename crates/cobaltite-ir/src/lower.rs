@@ -44,6 +44,8 @@ pub(crate) struct Lowerer<'a> {
     pub program: &'a sem::Program,
     /// The options of the precompiler, if the SQL is for Pro*COBOL.
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
+    /// Whether the SQL is for OpenESQL of Micro Focus.
+    pub open_esql: bool,
     pub id: sem::ProgramId,
     /// The names of all programs of the source.
     pub programs_named: Vec<&'a str>,
@@ -114,6 +116,8 @@ pub(crate) struct Lowerer<'a> {
     pub debugging: Option<Rc<crate::debugging::Debugging>>,
     /// The sections with USE FOR DEBUGGING.
     pub debug_sections: HashSet<ProcedureId>,
+    /// Whether these sections can be run: see [`lower_debugging`].
+    pub debugs: bool,
     /// Whether what is lowered is in one of these, or in another declarative.
     pub is_debugging: bool,
     pub is_declarative: bool,
@@ -161,6 +165,13 @@ pub(crate) struct Lowerer<'a> {
 
 /// Makes programs from those of the model: one for each, in the same order.
 pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Program>, Vec<Error>> {
+    lower_debugging(model, options, true)
+}
+
+/// As [`lower`], but if `debugs` is false, sections with USE FOR DEBUGGING are left out, as
+/// if the debugging switch is never on when the program runs: they are comments, and nothing
+/// is done for them after the statements.
+pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let addressed = crate::pointers::addressed(model);
     let known = |rules: &sem::Rules| match rules.run.for_programs() {
@@ -192,7 +203,7 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
         let mut lowerer = None;
         // What the runtime makes of constants, as the values of items, is in the characters of the program.
         let charset = if model.programs[id].settings.rules.storage.ebcdic == Some(true) { Charset::Ebcdic } else { Charset::Ascii };
-        let lowered = charset::within(charset, || program(model, id, options.utf8, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
+        let lowered = charset::within(charset, || program(model, id, options.utf8, debugs, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
         let node = &model.programs[id].node;
         let lowered = match lowered {
             // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC (HRCDRHCDIR4I).
@@ -239,6 +250,7 @@ fn program<'a>(
     model: &'a sem::Model,
     id: sem::ProgramId,
     utf8: bool,
+    debugs: bool,
     (rules, unknown): (Rules, &'a Unknown),
     outer: Outer<'a>,
     whenever: Option<&HashMap<*const Tree, crate::sql::Whenever>>,
@@ -279,6 +291,7 @@ fn program<'a>(
     let l = lowerer.insert(Lowerer {
         program: p,
         oracle: model.pro_cobol.then_some(model.oracle),
+        open_esql: model.open_esql,
         id,
         programs_named: model.programs.iter().map(|q| q.name.as_str()).collect(),
         nested_named: model.programs.iter().filter(|q| q.parent.is_some()).map(|q| q.name.as_str()).collect(),
@@ -321,6 +334,7 @@ fn program<'a>(
         altered: HashSet::new(),
         debugging: None,
         debug_sections: HashSet::new(),
+        debugs,
         is_debugging: false,
         is_declarative: false,
         mentions: None,
@@ -1020,6 +1034,10 @@ impl<'a> Lowerer<'a> {
             if around.clone().any(|i| p.items[i].redefines.is_some()) || around.skip(1).any(|i| p.items[i].value.is_some()) {
                 continue;
             }
+            if p.settings.init_by_type && p.items[record].section == Section::WorkingStorage {
+                out.extend(self.by_type(i));
+                continue;
+            }
             // What is all zero anyway.
             if matches!(item.usage, Usage::Float | Usage::Double | Usage::Index | Usage::ObjectReference) || self.pointer_usage(&item.usage).is_some() {
                 continue;
@@ -1039,6 +1057,33 @@ impl<'a> Lowerer<'a> {
             }
         }
         out
+    }
+
+    /// [MF] INIT-BY-TYPE: what an item of the WORKING-STORAGE SECTION without a VALUE has. "Alphabetic,
+    /// alphanumeric, alphanumeric edited and numeric edited items are initialized to spaces", numeric
+    /// edited ones to zero for OSVS; "numeric items are initialized to zero"; "pointer items are initialized
+    /// to null" (GUID-FC6FFD2F). The index names of its tables are 1, see `initial_values`. "Index items are
+    /// initialized to the value 1": whether that is also for USAGE INDEX items the page does not tell.
+    fn by_type(&mut self, i: ItemId) -> Vec<(usize, Vec<u8>)> {
+        let item = &self.program.items[i];
+        let size = item.layout.map_or(0, |l| l.size as usize);
+        let found = match item.usage {
+            Usage::Index => {
+                let name = item.name.clone().unwrap_or_default();
+                Err(Error { position: position(&item.node), text: format!("not supported: {name}, a USAGE INDEX item without a VALUE with INIT-BY-TYPE, as its page does not tell whether its \"index items\" are such items") })
+            }
+            Usage::ObjectReference | Usage::Float | Usage::Double => self.everywhere(i, vec![0; size]),
+            ref u if self.pointer_usage(u).is_some() => self.everywhere(i, vec![0; size]),
+            _ => match self.kind_of(i) {
+                Ok(k) if k.numeric_editing().is_some() && !self.program.settings.osvs => self.everywhere(i, vec![charset::local(b' '); size]),
+                Ok(_) => self.cleared_value(i),
+                Err(e) => Err(e),
+            },
+        };
+        found.unwrap_or_else(|e| {
+            self.fail(e);
+            Vec::new()
+        })
     }
 
     /// The bytes which SYNCHRONIZED leaves free after an item without a VALUE, as
@@ -1106,10 +1151,14 @@ impl<'a> Lowerer<'a> {
     fn initial_values(&mut self) -> Vec<(usize, Vec<u8>)> {
         let p = self.program;
         let mut out = Vec::new();
-        if self.rules.first_value == FirstValue::Initialized {
-            let mut first = vec![0; self.index_size()];
-            self.index().put(&mut first, cobaltite_runtime::Decimal::new(1, 0), false, false);
-            out.extend(self.indexes.iter().map(|&address| (address, first.to_vec())));
+        let mut first = vec![0; self.index_size()];
+        self.index().put(&mut first, cobaltite_runtime::Decimal::new(1, 0), false, false);
+        for (index, &address) in p.indexes.iter().zip(&self.indexes) {
+            // [MF] With INIT-BY-TYPE those of the tables of the WORKING-STORAGE SECTION (GUID-FC6FFD2F).
+            let is_by_type = p.settings.init_by_type && p.items[p.record_of(index.item)].section == Section::WorkingStorage;
+            if self.rules.first_value == FirstValue::Initialized || is_by_type {
+                out.push((address, first.clone()));
+            }
         }
         for (i, item) in p.items.iter().enumerate() {
             let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own);

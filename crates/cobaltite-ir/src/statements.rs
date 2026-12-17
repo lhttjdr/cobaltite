@@ -496,12 +496,15 @@ impl Lowerer<'_> {
             _ => Place { kind: Rc::new(Kind::Text), ..p.clone() },
         };
         let is_wide = |k: &Kind| k.is_national() || *k == Kind::Dbcs;
+        let is_signed_zoned = |p: &Place| crate::conditions::is_zoned(p) && matches!(&*p.kind, Kind::Number(n) if n.signed);
         let from_group = matches!(&from, Operand::Item(p) if is_group(self, p));
         let mut moves: Vec<(Operand, Vec<Place>)> = Vec::new();
         for (place, node) in to {
             let (from, place) = match &from {
                 Operand::Item(_) if from_group => (from.clone(), raw(&place)),
                 Operand::Item(p) if is_wide(&place.kind) && self.is_plain_group(p) => (from.clone(), raw(&place)),
+                // SIGNDISCARD of Micro Focus (GUID-FC4EC52A): the group is taken as an alphanumeric item.
+                Operand::Item(p) if is_group(self, &place) && self.program.settings.sign_discard && is_signed_zoned(p) => (from.clone(), place),
                 Operand::Item(p) if is_group(self, &place) || is_wide(&p.kind) && self.is_plain_group(&place) => {
                     (Operand::Item(raw(p)), place)
                 }
@@ -1397,6 +1400,18 @@ impl Lowerer<'_> {
                 return error(s, "not supported: GO TO into a section of the DECLARATIVES, or out of it");
             }
         }
+        // [MF] RESTRICT-GOTO: "a syntax error for GO TO statements that transfer control outside the current
+        // section" (GUID-52D8FC04).
+        if self.program.settings.restricts_go_to {
+            let procedures = &self.program.procedures;
+            let section = |p: ProcedureId| if procedures[p].is_section { Some(p) } else { procedures[p].section };
+            let here = context.procedure.and_then(section);
+            for n in names.iter() {
+                if section(self.procedure(n)?) != here {
+                    return error(s, format!("GO TO {} goes out of the section it is in, which RESTRICT-GOTO does not allow", text_of(n)));
+                }
+            }
+        }
         let targets = names.iter().map(|n| Ok(self.starts[self.procedure(n)?])).collect::<Result<Vec<_>>>()?;
         let altered = context.procedure.filter(|p| self.altered.contains(p));
         match (s.child_named("dependingOn"), targets.as_slice()) {
@@ -1518,6 +1533,20 @@ impl Lowerer<'_> {
         Ok(area)
     }
 
+    /// EXIT PROGRAM: in a program which was not called it goes on, or, with EXITPROGRAM"GOBACK" of
+    /// Micro Focus, it is GOBACK there, which ends the run (GUID-4C982429, HRLHLHPDF908). In a called
+    /// program it is the same with both, closing the files with RM.
+    fn exit_program(&mut self, given: Option<Place>, s: &Rc<Tree>) {
+        let next = self.block();
+        if !self.program.settings.exit_program_goes_back {
+            self.end(End::Leave { or: Some(next), given }, s, next);
+            return;
+        }
+        let back = self.block();
+        self.end(End::Leave { or: Some(back), given: given.clone() }, s, back);
+        self.end(End::Leave { or: None, given }, s, next);
+    }
+
     fn exit(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         // With RM it closes the files of the program, see `Program::exit_closes_files`.
         let has_externals = (0..self.program.files.len()).any(|f| self.external_name(f).is_some());
@@ -1530,8 +1559,7 @@ impl Lowerer<'_> {
             }
             // A program which was not called goes on.
             let given = self.give_back(&only(&phrase)?, s)?;
-            let next = self.block();
-            self.end(End::Leave { or: Some(next), given: Some(given) }, s, next);
+            self.exit_program(Some(given), s);
             return Ok(());
         }
         let is_section = |p: ProcedureId| self.program.procedures[p].is_section;
@@ -1544,8 +1572,7 @@ impl Lowerer<'_> {
             }
             "EXIT PROGRAM" if self.is_method() => return error(s, "a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM"),
             "EXIT PROGRAM" => {
-                let next = self.block();
-                self.end(End::Leave { or: Some(next), given: None }, s, next);
+                self.exit_program(None, s);
                 return Ok(());
             }
             "EXIT PARAGRAPH" => context.procedure.filter(|&p| !is_section(p)).map(|p| self.ends[p]),

@@ -397,13 +397,14 @@ fn what_is_refused() {
     refused(&[main("CALL 'S' USING A."), s(two, "X Y", "MOVE X TO Y.")], "with 1 of the 2 items");
     refused(&[main("CALL 'S' USING A."), s("01 X PIC X(3).", "X", "DISPLAY X.")], "shorter than X");
     refused(&[main("CALL 'S'."), s("", "", "CALL 'M'.")], "called again before it came back");
-    // Also where they are never executed, as there is no DEBUGGING MODE.
+    // USE FOR DEBUGGING is left out, as without the switch for debugging; also without DEBUGGING MODE.
     let file = |files: &str, procedure: &str| with_files("F", IN, files, "01 N PIC 9.", procedure);
     let declaring = file("FD F.\n01 R PIC X.", "DECLARATIVES.\nDBG SECTION. USE FOR DEBUGGING ON M.\nEND DECLARATIVES.\nM SECTION. OPEN INPUT F.");
-    refused(&[declaring], "not supported in Java: USE FOR DEBUGGING");
+    let translated = |sources: &[String]| translated_together(sources, Default::default()).map(|_| ()).unwrap_or_else(|e| panic!("{e:?}"));
+    translated(&[declaring]);
     let debugging = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X WITH DEBUGGING MODE.\n\
                      PROCEDURE DIVISION.\nDECLARATIVES.\nDX SECTION. USE FOR DEBUGGING ON ALL PROCEDURES.\nD1. EXIT.\nEND DECLARATIVES.\nM SECTION. STOP RUN.\n";
-    refused(&[debugging.into()], "not supported in Java: USE FOR DEBUGGING");
+    translated(&[debugging.into()]);
     refused(&[main("EXEC CICS RETURN END-EXEC.")], "not supported in Java: EXEC CICS");
     refused(&[main("EXEC DLI CHKP ID('C1') END-EXEC.")], "not supported in Java: EXEC DLI");
 }

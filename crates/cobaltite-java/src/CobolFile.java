@@ -65,6 +65,8 @@ class CobolFile {
     /** The length of the shortest record. */
     int smallest;
     private boolean hasStatus;
+    /** See {@link #stopsDespiteStatus}. */
+    private int rmFileErrors;
     /** What {@link #asGnuCobol} says. */
     boolean isGnuCobol;
     /** It was closed WITH LOCK. */
@@ -269,6 +271,15 @@ class CobolFile {
     /** For a program which looks at {@link #status}. */
     CobolFile withStatus() {
         hasStatus = true;
+        return this;
+    }
+
+    /**
+     * RM-FILE-ERRORS of Micro Focus: with 1 a file status greater than 2 ends the program, even with FILE STATUS, and with
+     * 2 an invalid key too, unless a declarative or INVALID KEY handles it.
+     */
+    CobolFile stopsDespiteStatus(int level) {
+        rmFileErrors = level;
         return this;
     }
 
@@ -1651,7 +1662,8 @@ class CobolFile {
                     break;
                 }
             }
-            if (!hasStatus && declared == null) {
+            boolean stops = rmFileErrors == 1 && result.charAt(0) > '2' || rmFileErrors == 2 && result.charAt(0) >= '2';
+            if ((!hasStatus || stops) && declared == null) {
                 fail(what);
             }
         }

@@ -129,6 +129,7 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 | Db2 for z/OS | `EXEC SQL`；`SQL TYPE IS` を持つ項目；登録集 `SQLCA`、`SQLDA` | `sql = "db2"` |
 | Oracle Pro\*COBOL | `EXEC SQL`；`VARYING` の文字列；登録集 `SQLCA`、`ORACA` | `sql = "oracle"` |
 | Hitachi HiRDB | `EXEC SQL`；そのプリプロセッサが追加する SQLCA；登録集 `SQLDA`、`SQLCSNA` | `sql = "hirdb"` |
+| Micro Focus OpenESQL | `EXEC SQL` と OpenESQL の文；登録集 `SQLCA` | `sql = "openesql"` |
 | IBM MQ | 登録集 `CMQV`、`CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO` など | 不要 |
 | Language Environment、COBOL ランタイム | 登録集 `CEEIGZCT`、`IGZIGZCT` | 不要 |
 | OpenTP1 | XATMI と TX の登録集。`TPSTATUS` や `TXINFDEF` など | 不要 |

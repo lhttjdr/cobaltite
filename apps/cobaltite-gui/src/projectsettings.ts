@@ -291,7 +291,7 @@ export class ProjectSettings {
   }
 
   private precompilers(): [SqlPrecompiler, string][] {
-    return [["none", t.project.sqlNone], ["oracle", "Oracle Pro*COBOL"], ["db2", "IBM Db2"], ["hirdb", "Hitachi HiRDB"]];
+    return [["none", t.project.sqlNone], ["oracle", "Oracle Pro*COBOL"], ["db2", "IBM Db2"], ["hirdb", "Hitachi HiRDB"], ["openesql", "Micro Focus OpenESQL"]];
   }
 
   private dialogSystems(): [DialogSystem, string][] {

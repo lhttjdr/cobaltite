@@ -42,7 +42,7 @@ impl Translator<'_> {
         let x = self.method.names.clone().add("x");
         let code = match &*k.kind {
             // As the interpreter reads it, also if it is not a number.
-            Kind::Number(n) => match decimal(n, length, &x).map(|v| v.replacen("Cobol.fromZoned(", "Cobol.fromZonedAsRead(", 1)) {
+            Kind::Number(n) => match decimal(n, length, &x) {
                 Some(value) => format!("CobolSort.number({position}, {length}, {x} -> {value})"),
                 None => return self.no(format!("SORT by {}", k.name)),
             },
