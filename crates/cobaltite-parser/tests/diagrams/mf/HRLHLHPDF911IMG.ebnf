@@ -1,0 +1,7 @@
+id: HRLHLHPDF911IMG
+page: HRLHLHPDF907 EXIT 文, format 4
+versions: 5.0-11.0
+place: procedure
+template: {}.
+---
+EXIT PROGRAM <MF: [ { GIVING | RETURNING } { identifier-1 | ADDRESS OF identifier-2 | integer-1 } ]>

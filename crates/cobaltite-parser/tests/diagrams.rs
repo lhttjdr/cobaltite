@@ -441,6 +441,8 @@ fn name_for(name: &str, spec: &str) -> String {
         // The procedure division.
         "argument" | "numeric-identifier" => format!("ID{n}"),
         "arithmetic-expression" => "2 + 3".into(),
+        // A boolean item alone is a boolean expression (HRLHLHPDF903IMG).
+        "boolean-expression" => format!("BX{n}"),
         "object-identifier" => format!("OB{n}"),
         "condition" | "simple-condition" => "ID1 = 1".into(),
         "imperative-statement" | "statement" => format!("DISPLAY \"S{n}\""),
@@ -460,6 +462,10 @@ fn name_for(name: &str, spec: &str) -> String {
         "expression" => "1".into(),
         "type-name" => format!("TN{n}"),
         "custom-attribute-clause" => format!("CUSTOM-ATTRIBUTE IS CA{n}"),
+        // User-defined words, by the rules of HRLHLHPDF901.
+        "language-name" => format!("LANG{n}"),
+        "routine-name" => format!("RTN{n}"),
+        "partial-expression" => "> 1".into(),
         // Entries, for the diagrams of the data division as a whole.
         "file-description-entry" => "FD FN1 LABEL RECORDS ARE STANDARD.".into(),
         "sort-merge-file-description-entry" => "SD SF1.".into(),
@@ -476,6 +482,11 @@ fn name_for(name: &str, spec: &str) -> String {
         "segment-number" => "10".into(),
         "program-name" | "program-prototype-name" => format!("PROG{n}"),
         "comment-entry" => format!("COMMENT{n}"),
+        "communication-description-entry" => "CD CD1 FOR INPUT.".into(),
+        // Commands of the processors which format 1 of EXEC hands its text to (HRLHLHPDF905).
+        "cics-command" => "RETURN".into(),
+        "dli-command" => "TERM".into(),
+        "sql-statement" => "COMMIT WORK".into(),
         "classname" => "C1".into(),
         "parameter-name" => format!("PAR{n}"),
         "attribute-clause" => "ATTRIBUTE ATT1".into(),

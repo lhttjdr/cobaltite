@@ -1,0 +1,9 @@
+id: HRLHLHPDF909IMG
+page: HRLHLHPDF907 EXIT 文, format 2
+versions: 5.0-11.0
+place: procedure
+template: PERFORM UNTIL ID1 = 1 {} END-PERFORM.
+icons: MF | the mark of HRLHLHPDF907 before format 2
+note: by the rules of HRLHLHPDF907, format 2 is only in an in-line PERFORM.
+---
+EXIT PERFORM [ CYCLE ]

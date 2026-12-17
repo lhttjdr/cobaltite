@@ -3701,6 +3701,7 @@ def statement =
       | EVALUATE   => evaluateStatement
       | EXAMINE    => examineStatement      # *MF
       | EXEC       => execStatement
+      | EXECUTE    => execStatement   # [MF] HRLHLHPDF924IMG, HRLHLHPDF906IMG
       | EXHIBIT    => exhibitStatement      # *MF
       | EXIT       => exitStatement
       | GENERATE   => generateStatement
@@ -4082,6 +4083,7 @@ def verb =
     | EVALUATE
     | %except(IBM ILE TANDEM ACU RM GC ISO MF OSVS DOSVS VSC2<3) EXAMINE
     | EXEC
+    | %only(IBM MF) EXECUTE
     | %except(IBM ILE TANDEM MF<3 FUJITSU RM ISO) EXHIBIT
     | EXIT
     | GENERATE
@@ -4768,7 +4770,7 @@ def displayStatement =
       | %except(IBM ILE TANDEM MF ISO) UNIT (identifier | literal)
       | dtAtPositioning
       | dtLineColPositioning
-      | modeIsBlockPhrase
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase      # [MF] HRLHLHPDF822IMG
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] (screenEntryPhrase: (displayedPhrase | %except(GC) inputPhrase))+
       )*
     )+
@@ -4874,7 +4876,7 @@ def displayTerminalFormat =
         [ %except(MF) UNIT (identifier | literal) ]
         ( dtAtPositioning | dtLineColPositioning )
         [ uponClause ]
-        [ modeIsBlockPhrase ]
+        [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) modeIsBlockPhrase ]
         [ [WITH] (screenEntryPhrase)+ ]
     )+
 end
@@ -5188,7 +5190,7 @@ end
 ## ENTRY statement.
 ## -----------------------------------------------------------------------------
 
-def entryStatement = %except(TANDEM RM ISO)
+def entryStatement = %except(TANDEM RM ISO ICONOSVS ICONVSC2 ICONMF)    # [MF] the icons of HRLHLHPDF902
     ENTRY
     ( %only(GC) goToTarget : (FOR GO TO literal)
     | entryPoint
@@ -5206,7 +5208,7 @@ def entryStatement = %except(TANDEM RM ISO)
             | %except(MF) byContent      # Micro Focus: HRLHLHPDF906
             ]
             ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ANY
-            | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DELIMITED [BY SIZE]]
+            | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) DELIMITED [[BY] SIZE]]   # BY is not underlined (HRLHLHPDF902IMG)
             )
           )+
           [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) REPEATED [integer TO integer]]

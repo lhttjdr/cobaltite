@@ -5,4 +5,4 @@ place: working-storage
 template: 01 X1 PIC X {}.
 icons: ISO2002 | the line of icons of HRLHLHPDF40H; GUID-BAE7479C boxes PROPERTY ISO2002
 ---
-PROPERTY [ WITH NO { GET | SET } ]
+PROPERTY [ [ WITH ] NO { GET | SET } ]
