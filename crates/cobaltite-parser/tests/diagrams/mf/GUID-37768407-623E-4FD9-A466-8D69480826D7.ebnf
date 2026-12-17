@@ -1,6 +1,6 @@
 id: GUID-37768407-623E-4FD9-A466-8D69480826D7
 page: GUID-5F4A8464-4619-4ADF-829B-23E23CFBF3C4 文, statement-block
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

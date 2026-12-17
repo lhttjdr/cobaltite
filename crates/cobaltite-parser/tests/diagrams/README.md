@@ -115,7 +115,7 @@ to be had. The lists are by chapter, so that each session transcribes its own:
 | `b3a`, `b3b` | part 2: the procedure division |
 | `b4` | part 1, the concepts, and part 3, the additional topics |
 | `b6` | the second count of 11.0: images under other headings than the general format |
-| `jvm` | the JVM COBOL reference (the images of Visual COBOL 8.0, the same bytes as those of 11.0) |
+| `jvm` | the JVM COBOL reference (the images of Visual COBOL 8.0, the same bytes as those of 11.0; the managed COBOL reference of 3.0 to 7.0 has most of them) |
 | `old` | what only 3.0 to 10.0 have; not counted in the 628 |
 
 The test prints, for each list, how many of its diagrams are transcribed, and the total of the

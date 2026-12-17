@@ -1,6 +1,6 @@
 id: GUID-F78E46E0-D9E0-4D1D-B22B-1C03C765BFDD
 page: GUID-B0FE6647-455F-4B4C-A9CD-31043531B0C8 MULTIPLY 文 (JVM COBOL)
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

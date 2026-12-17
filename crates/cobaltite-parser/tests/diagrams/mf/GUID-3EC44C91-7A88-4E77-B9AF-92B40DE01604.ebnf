@@ -4,5 +4,12 @@ versions: 8.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}
+before: flagged | Cumulative Changes 12.0, p. 41: the NAME OF expression came with Visual COBOL 8.0; the page of 3.0 to 7.0 does not have the image (www.amc.rocketsoftware.co.jp/manuals/VC30 to VC70/Eclipse, 2026-12-18)
+known: NAME OF TS1 | MF:19 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
+known: NAME OF TS1 | MF:20 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
+known: NAME OF TS1 | MF:21 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
+known: NAME OF MB1 | MF:19 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
+known: NAME OF MB1 | MF:20 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
+known: NAME OF MB1 | MF:21 flagged | without TYPE, NAME OF a name is also a qualified data name, NAME in that name (HRLHLHCLANU045F001), which every level takes; NAME OF TYPE, which no level before 22 takes, is reported
 ---
 NAME OF { type-specifier | type-specifier "::" member-name | member-name }

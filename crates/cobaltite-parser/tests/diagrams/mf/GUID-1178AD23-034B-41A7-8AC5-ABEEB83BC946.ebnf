@@ -1,6 +1,6 @@
 id: GUID-1178AD23-034B-41A7-8AC5-ABEEB83BC946
 page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, concatenation-expression
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: SET ID9 TO {}

@@ -1,6 +1,6 @@
 id: GUID-C74EFDFF-591F-4C81-A954-72E8BBF57C8A
 page: GUID-1DFADC8F-4F74-46FB-96F7-D2F1BBEADDBE アクセス修飾子, access-modifier
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

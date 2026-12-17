@@ -1,6 +1,6 @@
 id: GUID-09582974-899A-4995-9FC8-B6EF614F7868
 page: GUID-DC9A6B61-D2A4-40B2-9716-E8616EA59B41 プロパティ, property-header
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.
