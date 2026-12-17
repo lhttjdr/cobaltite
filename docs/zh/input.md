@@ -183,7 +183,7 @@ rows = [["SMITH"]]
 
 `with` 中的名字按语句中的写法书写；表中的一个写作 `"NAMES(2)"`，结构中的一个写作 `"REC.ID"`。如果语句没有使用它，就是错误。
 
-在 `OPEN ... USING` 中，`with` 里的名字是游标查询的宿主变量的名字。`USING` 中的表为它的每个元素给出一个值，即 `NAME(1)` 到 `NAME(n)`：`n` 是 `FOR :n OPEN` 中的数目，没有它时为最小那张表的全部元素。答案写不写 `FOR :n` 都可以。标量是只有一个元素的表，起作用的是最小的那张表（G 7-10、7-7）：`USING` 中还有标量时只给出 `NAME(1)`，而 `FOR :n` 不能超过最小的表（G 7-12），所以只能是 1。没有表的 `FOR :n OPEN` 也是这样。
+在 `OPEN ... USING` 中，`with` 里的名字是游标查询的宿主变量的名字。`USING` 中的表为它的每个元素给出一个值，即 `NAME(1)` 到 `NAME(n)`：`n` 是 `FOR :n OPEN` 中的数目，没有它时为最小那张表的全部元素。答案写不写 `FOR :n` 都可以。标量是只有一个元素的表，起作用的是最小的那张表（G 7-10、7-7）：`USING` 中还有标量时只给出 `NAME(1)`，而 `FOR :n` 不能超过最小的表（G 7-12），所以只能是 1。没有表的 `FOR :n OPEN` 也是这样。`VALUES` 中同时有表和标量的 INSERT 也一样：Pro*COBOL 只对表的第一个元素执行，并给出警告（G 7-10），Cobaltite 也是如此。
 
 ### 多行，以及非下一行
 
@@ -341,13 +341,17 @@ Method 4 在这里的其他做法：
 
 `WHENEVER` 的作用范围按位置算：一直管到源文件末尾，对它所在程序之后的程序单位中的 SQL 语句也有效，直到同一条件的另一个 `WHENEVER` 取代它（G 8-15、E-69）。它的动作放在语句处，所以其标号所指的段属于语句所在的程序；该程序中没有这个段名时，它未定义。
 
+### Pro*COBOL 中作为表的子查询
+
+INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），它的行就是其基表的行，和视图一样。按 SQL Language Reference 23（CREATE VIEW 的“Notes on Updatable Views”以及 DELETE），查询中带有集合运算符、DISTINCT、聚合或分析函数、GROUP BY、ORDER BY、CONNECT BY 或 START WITH 子句，或者列列表中有子查询的视图，其行只能通过 INSTEAD OF 触发器修改，而子查询没有这种触发器；这些语句的子查询也根本不能带 ORDER BY（DELETE）。数据库会拒绝这样的语句，所以它的答案必须是错误（负的 SQLCODE），给出其他 SQLCODE 的答案是描述文件的错误。HAVING 和 GROUP BY 一样处理，因为它的行是分组；聚合函数是该手册列表（“Aggregate Functions”）中的那些，分析函数由 `OVER` 识别；`FROM` 中的查询也会检查。连接、其他函数（数据库中可能有用户定义的聚合函数）和表达式的行会怎样，取决于数据库：哪些表是 key-preserved（CREATE VIEW，以及 DELETE 的 ORA-01752）、哪些函数是聚合函数、引用表达式的 UPDATE 做什么（手册只说不能“update base table rows”）。对这些情况，由答案说明发生什么。
+
 ### 被拒绝的 Pro*COBOL 语句
 
 以下语句会被拒绝并给出理由，因为手册没有说明它们做什么。“G” 指 Pro\*COBOL 10.2 Programmer's Guide。
 
-- 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。没有一处说明不带引号的名字是什么。
-- `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本和 FOR 子句（G 7-12）也没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
-- 作为 INSERT、UPDATE 和 DELETE 的表的子查询，其中不只有列名、一个表和 WHERE 子句。SQL Language Reference 23（CREATE VIEW）不允许修改带有集合运算符、DISTINCT、聚合或分析函数、GROUP BY、ORDER BY、MODEL、CONNECT BY 或 START WITH 子句、列列表中有表达式或子查询，或者带连接的视图，除非它有 INSTEAD OF 触发器。连接在某个表是 key-preserved 时也可以修改，但这取决于数据库的键，这里不知道。
+- 名字不带引号的 `WHENEVER ... DO CALL`。手册只说这个名字“may have to be in double quotes”（G 8-13），其示例带有引号。8.1.5 到 26 的 Programmer's Guide 都是同一句话和同一示例（8.0.5 没有 DO CALL），11.1 和 26 的日文版也一样（“二重引用符で囲むことが必要な場合があります”）；12.1 到 23 的 Release Notes、Getting Started 指南和 Pro\*COBOL 1.8 Supplement 没有提到它，Precompilers 1.8 Programmer's Guide 中的 DO CALL 是针对 FORTRAN 的。没有一处说明不带引号的名字是什么。
+- `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本（8.0.5 没有 RETURNING）、FOR 子句和宿主表一章（G 7-12，26 的日文版也是），以及 EXECUTE 的 `INTO DESCRIPTOR` 用来实现 RETURNING 的 ANSI 动态 SQL 的表（26 的“Using Tables for Bulk Operations”）也都没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
+- 作为 INSERT、UPDATE 和 DELETE 的表的子查询，带有 `FOR UPDATE` 或 `FOR READ ONLY` 子句，或者其中有未被解析的内容，例如 MODEL 子句或 `WITH READ ONLY`。关于 `FOR UPDATE`，SQL Language Reference 23（SELECT）只说它“in general not supported on views”，在优化器合并视图时可能成功；其他的要先能区分出来。
 
 ### 同一源文件的程序
 

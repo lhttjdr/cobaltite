@@ -503,6 +503,38 @@ fn changing_several_rows() {
     refused("SQL{FOR :N DELETE FROM T1 WHERE A = :NAME}.", "as it has no tables");
 }
 
+/// Pro*COBOL: "Mixing simple host variables with host tables in the VALUES clause of an INSERT
+/// ... causes only the first element of any host table to be processed because simple host
+/// variables are treated as host tables of dimension one ... You receive a warning when this
+/// occurs" (G 7-10).
+#[test]
+fn tables_and_scalars_in_values_of_pro_cobol() {
+    let fill = "MOVE 'AA' TO NAMES(1). MOVE 'BB' TO NAMES(2). MOVE 7 TO N.";
+    let insert = "INSERT INTO T1 (A, B) VALUES (:NAMES, :N)";
+    let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(&format!("{fill} SQL{{{insert}}}. DISPLAY SQLCODE.")), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let pair = |a: &str, b: &str| (a.to_string(), Some(b.to_string()));
+    assert_eq!(d.statements()[0].values, [pair(":NAMES(1)", "AA"), pair(":N", "7")]);
+    // FOR cannot go beyond the one element.
+    let more = format!("{fill} MOVE 2 TO I. SQL{{FOR :I {insert}}}.");
+    assert_eq!(outcome_for("other-sql = { sqlcode = 0 }", &source(&more), true).1.unwrap_err(), format!("there are 2 rows, but a table only has 1: FOR :I {insert}"));
+
+    // The warning, which is not given where all are tables or all are scalars.
+    let remarks = |statement: &str| {
+        let text = source(&format!("SQL{{{statement}}}."));
+        let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&text);
+        let options = cobaltite_semantics::Options { pro_cobol: true, ..Default::default() };
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
+        let found: Vec<_> = model.programs[0].issues.iter().filter(|i| i.text.contains("7-10")).map(|i| (i.certainty, i.text.clone())).collect();
+        found
+    };
+    let warning = "only the first element of the host tables in VALUES is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)";
+    assert_eq!(remarks(insert), [(cobaltite_semantics::Certainty::Remark, warning.to_string())]);
+    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAMES, :NUMS:NUM-INDS)"), []);
+    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAME, :N)"), []);
+    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark, warning.to_string())]);
+}
+
 #[test]
 fn answers_by_values() {
     let one = |with: &str, name: &str| answer("SELECT NAME INTO ... WHERE N = :N", &format!("with = {{ {with} }}\nrepeat = true\nrows = [['{name}']]"));
@@ -1548,14 +1580,18 @@ fn commit_of_pro_cobol() {
 }
 
 /// Pro*COBOL: a subquery as the table of INSERT, UPDATE and DELETE, which changes the rows of its
-/// base table as that of a view is (G E-23, E-40, E-64). The manual does not allow that for a query
-/// with more than names of columns, one table and a WHERE clause.
+/// base table as that of a view is (G E-23, E-40, E-64). The database refuses it where the query
+/// has a set operator, DISTINCT, an aggregate or analytic function, GROUP BY, ORDER BY, CONNECT BY
+/// or START WITH, or a subquery in its list of columns (SQL Language Reference 23, CREATE VIEW,
+/// "Notes on Updatable Views", and DELETE), so its answer must be an error. For a join, functions
+/// which are not aggregates of the manual, and expressions, the answer tells what happens.
 #[test]
 fn subquery_as_the_table() {
-    let run = |procedure: &str| {
-        let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(procedure), true);
+    let with = |toml: &str, procedure: &str| {
+        let (out, result, d) = outcome_for(toml, &source(procedure), true);
         ((out, result), d)
     };
+    let run = |procedure: &str| with("other-sql = { sqlcode = 0 }", procedure);
     let (shown, d) = run("MOVE 7 TO N. SQL{DELETE FROM (SELECT A FROM T WHERE A = :N) WHERE B = 1}. DISPLAY SQLCODE.");
     assert_eq!(shown, ("+0000000000\n".to_string(), Ok(0)));
     assert_eq!(d.statements()[0].values, [(":N".to_string(), Some("7".to_string()))]);
@@ -1567,15 +1603,44 @@ fn subquery_as_the_table() {
         let errors = lowered_for(&source(procedure), true).map(|p| p[0].to_string()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
     };
-    let why = "as the subquery of its table";
-    refused("SQL{DELETE FROM (SELECT DISTINCT A FROM T)}.", &format!("{why} has DISTINCT"));
-    refused("SQL{DELETE FROM (SELECT A FROM T UNION SELECT A FROM U)}.", &format!("{why} has more than a list of columns, a table and a WHERE clause"));
-    refused("SQL{DELETE FROM (SELECT A FROM T ORDER BY A)}.", &format!("{why} has more than a list of columns, a table and a WHERE clause"));
-    refused("SQL{DELETE FROM (SELECT A FROM T GROUP BY A)}.", &format!("{why} has more than a list of columns, a table and a WHERE clause"));
-    refused("SQL{DELETE FROM (SELECT COUNT(*) FROM T)}.", &format!("{why} has more than names of columns in its list of columns"));
-    refused("SQL{DELETE FROM (SELECT A + 1 FROM T)}.", &format!("{why} has more than names of columns in its list of columns"));
-    refused("SQL{DELETE FROM (SELECT A FROM T, U)}.", &format!("{why} is not a single table"));
-    refused("SQL{DELETE FROM (SELECT A FROM (SELECT A FROM T))}.", &format!("{why} is not a single table"));
+    // What the database refuses: an error is the answer, and none other.
+    let error = "other-sql = { sqlcode = -1732 }";
+    for (query, why) in [
+        ("SELECT DISTINCT A FROM T", "has DISTINCT"),
+        ("SELECT A FROM T UNION SELECT A FROM U", "has a set operator"),
+        ("SELECT A FROM T ORDER BY A", "has an ORDER BY clause"),
+        ("SELECT A FROM T GROUP BY A", "has a GROUP BY clause"),
+        ("SELECT A FROM T GROUP BY A HAVING A > 1", "has a GROUP BY clause"),
+        ("SELECT A FROM T START WITH A = 1 CONNECT BY PRIOR A = B", "has a CONNECT BY or START WITH clause"),
+        ("SELECT COUNT(*) FROM T", "has the aggregate function COUNT"),
+        ("SELECT A, REGR_SLOPE(A, B) FROM T", "has the aggregate function REGR_SLOPE"),
+        ("SELECT A, RANK() OVER (ORDER BY A) FROM T", "has an analytic function"),
+        ("SELECT A, (SELECT B FROM U) FROM T", "has a subquery in its list of columns"),
+        ("SELECT A FROM (SELECT DISTINCT A FROM T)", "has DISTINCT"),
+    ] {
+        let statement = format!("DELETE FROM ({query})");
+        let ((shown, result), _) = with(error, &format!("SQL{{{statement}}}. DISPLAY SQLCODE."));
+        assert_eq!((shown.as_str(), result), ("-0000001732\n", Ok(0)), "{query}");
+        let ((_, result), _) = run(&format!("SQL{{{statement}}}."));
+        let expected = format!("the answer gives SQLCODE 0, but the database refuses this statement, as the subquery of its table {why} (SQL Language Reference 23, CREATE VIEW and DELETE), so it has to be an error: {statement}");
+        assert_eq!(result, Err(expected), "{query}");
+    }
+    // What the database tells.
+    for statement in [
+        "DELETE FROM (SELECT A FROM T, U WHERE T.B = U.B)",
+        "DELETE FROM (SELECT A FROM T JOIN U ON T.B = U.B)",
+        "UPDATE (SELECT A FROM (SELECT A FROM T)) SET A = 1",
+        "UPDATE (SELECT A, UPPER(B) C FROM T) SET A = 1",
+        "DELETE FROM (SELECT A + 1 FROM T)",
+        "INSERT INTO (SELECT A, B FROM T, U) VALUES (1, 2)",
+    ] {
+        assert_eq!(run(&format!("SQL{{{statement}}}. DISPLAY SQLCODE.")).0, ("+0000000000\n".to_string(), Ok(0)), "{statement}");
+        assert_eq!(with(error, &format!("SQL{{{statement}}}. DISPLAY SQLCODE.")).0, ("-0000001732\n".to_string(), Ok(0)), "{statement}");
+    }
+    refused("SQL{DELETE FROM (SELECT A FROM T FOR UPDATE)}.", "as the subquery of its table has updatability, of which the notes on updatable views tell nothing");
+    refused("SQL{DELETE FROM (SELECT A FROM T FOR READ ONLY)}.", "as the subquery of its table has updatability");
+    refused("SQL{DELETE FROM (SELECT A FROM T WITH READ ONLY)}.", "as the subquery of its table");
+    refused("SQL{DELETE FROM (SELECT A FROM T MODEL DIMENSION BY (A) MEASURES (B) RULES (B[1] = 0))}.", "as the subquery of its table");
     let errors = lowered(&source("SQL{DELETE FROM (SELECT A FROM T)}.")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: DELETE FROM (SELECT A FROM T), as a subquery as the table of INSERT, UPDATE and DELETE is of Pro*COBOL")), "{errors:?}");
 }

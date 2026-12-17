@@ -183,7 +183,7 @@ rows = [["SMITH"]]
 
 `with` の中の名前は文中と同じように書きます。表の要素は `"NAMES(2)"`、構造の中のものは `"REC.ID"` です。文がそれを使わない場合はエラーになります。
 
-`OPEN ... USING` では、`with` に書く名前はカーソルの問い合わせのホスト変数の名前です。`USING` の表は、その各要素について `NAME(1)` から `NAME(n)` までの値を与えます。`n` は `FOR :n OPEN` の数で、なければ最も小さい表のすべての要素です。答えは `FOR :n` を書いても書かなくてもかまいません。スカラーは要素 1 つの表で、最も小さい表が数を決めます（G 7-10、7-7）。`USING` にスカラーもあれば `NAME(1)` だけが与えられ、`FOR :n` は最も小さい表を超えてはならないので（G 7-12）1 にしかなりません。表のない `FOR :n OPEN` も同じです。
+`OPEN ... USING` では、`with` に書く名前はカーソルの問い合わせのホスト変数の名前です。`USING` の表は、その各要素について `NAME(1)` から `NAME(n)` までの値を与えます。`n` は `FOR :n OPEN` の数で、なければ最も小さい表のすべての要素です。答えは `FOR :n` を書いても書かなくてもかまいません。スカラーは要素 1 つの表で、最も小さい表が数を決めます（G 7-10、7-7）。`USING` にスカラーもあれば `NAME(1)` だけが与えられ、`FOR :n` は最も小さい表を超えてはならないので（G 7-12）1 にしかなりません。表のない `FOR :n OPEN` も同じです。`VALUES` に表とスカラーがある INSERT も同じで、Pro*COBOL は表の最初の要素だけについて実行し、警告を出します（G 7-10）。Cobaltite もそうします。
 
 ### 複数の行と、次でない行
 
@@ -340,13 +340,17 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 
 `WHENEVER` の範囲は位置で決まります：同じ条件の別の `WHENEVER` に置き換えられるまで、ソースファイルの最後まで、それが書かれたプログラムの後のプログラム単位にある SQL 文にも及びます（G 8-15、E-69）。その動作は文の所に置かれるので、ラベルが指す段落は文のあるプログラムのものです。その名前の段落がそこになければ、未定義です。
 
+### Pro*COBOL の表としての副問合せ
+
+INSERT、UPDATE、DELETE の表は副問合せでもよく（G E-23、E-40、E-64）、その行はビューと同じく基表の行です。SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DELETE）によれば、問合せが集合演算子、DISTINCT、集計関数や分析関数、GROUP BY、ORDER BY、CONNECT BY、START WITH 句、または列の並びの中の副問合せを持つビューの行は、INSTEAD OF トリガーを通してしか変更できず、副問合せにはそのトリガーがありません。またこれらの文の副問合せは ORDER BY をまったく持てません（DELETE）。データベースはそのような文を拒否するので、その答えはエラー（負の SQLCODE）でなければならず、ほかの SQLCODE の答えは記述のエラーです。HAVING は、その行がグループなので GROUP BY と同じに扱います。集計関数はそのマニュアルの一覧（「Aggregate Functions」）のもので、分析関数は `OVER` で分かります。`FROM` の中の問合せも調べます。結合、ほかの関数（データベースにはユーザーの集計関数があり得ます）、式の行がどうなるかはデータベースによります：どの表がキー保存か（CREATE VIEW、DELETE の ORA-01752）、どの関数が集計関数か、式を参照する UPDATE が何をするか（マニュアルは「update base table rows」できないとしか言いません）。これらは答えが何が起こるかを示します。
+
 ### 拒否する Pro*COBOL の文
 
 次のものは、マニュアルが何をするかを述べていないので、理由を示して拒否します。「G」は Pro\*COBOL 10.2 Programmer's Guide です。
 
-- 名前を引用符で囲まない `WHENEVER ... DO CALL`。マニュアルは名前が「may have to be in double quotes」（G 8-13）と言うだけで、その例は引用符付きです。8.1.5 から 26 の Programmer's Guide も同じ文で、12.1 から 23 の Release Notes、Getting Started ガイド、Pro\*COBOL 1.8 Supplement には記載がなく、Precompilers 1.8 Programmer's Guide の DO CALL は FORTRAN のものです。引用符のない名前が何かを述べたものはありません。
-- `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版も FOR 句（G 7-12）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。
-- INSERT、UPDATE、DELETE の表としての副問合せで、列の名前、一つの表、WHERE 句より多くを持つもの。SQL Language Reference 23（CREATE VIEW）は、集合演算子、DISTINCT、集計関数や分析関数、GROUP BY、ORDER BY、MODEL、CONNECT BY、START WITH 句、列の並びの中の式や副問合せ、または結合を持つビューを、INSTEAD OF トリガーがなければ変更させません。結合は表がキー保存であれば変更できることもありますが、それはデータベースのキーによるので、ここでは分かりません。
+- 名前を引用符で囲まない `WHENEVER ... DO CALL`。マニュアルは名前が「may have to be in double quotes」（G 8-13）と言うだけで、その例は引用符付きです。8.1.5 から 26 の Programmer's Guide も同じ文と例で（8.0.5 には DO CALL がありません）、11.1 と 26 の日本語版も同じ（「二重引用符で囲むことが必要な場合があります」）です。12.1 から 23 の Release Notes、Getting Started ガイド、Pro\*COBOL 1.8 Supplement には記載がなく、Precompilers 1.8 Programmer's Guide の DO CALL は FORTRAN のものです。引用符のない名前が何かを述べたものはありません。
+- `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版（8.0.5 には RETURNING がありません）も、FOR 句とホスト表の章（G 7-12、26 の日本語版も）も、EXECUTE の `INTO DESCRIPTOR` が RETURNING を実装する ANSI 動的 SQL の表（26 の「Using Tables for Bulk Operations」）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。
+- INSERT、UPDATE、DELETE の表としての副問合せで、`FOR UPDATE` 句や `FOR READ ONLY` 句を持つもの、または MODEL 句や `WITH READ ONLY` のように中に解析されないものがあるもの。`FOR UPDATE` について SQL Language Reference 23（SELECT）は「in general not supported on views」で、オプティマイザがビューをマージする場合は成功し得るとしか言いません。ほかのものはまず区別できなければなりません。
 
 ### 一つのソースのプログラム
 
