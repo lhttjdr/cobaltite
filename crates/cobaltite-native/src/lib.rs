@@ -965,6 +965,23 @@ pub unsafe extern "C" fn cbl_compare(ctx: *mut Ctx, program: u32, at: u32, ai: u
     }
 }
 
+/// The LIKE condition of RM/COBOL. `how` has 1 for TRIMMED LEFT, 2 for TRIMMED RIGHT, 4 for
+/// CASE-INSENSITIVE and 8 if the pattern is an item, whose trailing spaces are not part of it.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_like(ctx: *mut Ctx, at: u32, ai: u32, ap: *const u8, al: u64, bt: u32, bi: u32, bp: *const u8, bl: u64, how: u32) -> bool {
+    let ctx = &mut *ctx;
+    let text = |s: Source<'_>| match s {
+        Source::Item(_, b) | Source::Text(b) => b.to_vec(),
+        _ => unreachable!("LIKE has alphanumeric items and literals"),
+    };
+    let (subject, pattern) = (text(ctx.source(at, ai, bytes(ap, al))), text(ctx.source(bt, bi, bytes(bp, bl))));
+    let how = cobaltite_runtime::pattern::Like { left: how & 1 != 0, right: how & 2 != 0, any_case: how & 4 != 0, strip: how & 8 != 0 };
+    match cobaltite_runtime::pattern::like(&subject, &pattern, how) {
+        Ok(matches) => matches,
+        Err(why) => ctx.fail(&why),
+    }
+}
+
 /// A class condition: 0 NUMERIC, 1 ALPHABETIC, 2 ALPHABETIC-LOWER, 3 ALPHABETIC-UPPER.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_class(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64, class: u32) -> bool {

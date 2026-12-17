@@ -3,7 +3,7 @@
 //! stays unknown, and the comments of rules/RM-run.toml and rules/RM.toml say why.
 
 use cobaltite_rules::{
-    AdvancingNames, Comp, Comp1, Dialect, EmbeddedSign, MissingForUpdate, Objects, Recursion, Rules, SameArea, Screens, Surroundings,
+    AdvancingNames, ByValue, Comp, Comp1, Dialect, EmbeddedSign, MissingForUpdate, Objects, Recursion, Rules, SameArea, Screens, Surroundings,
     UsageSize,
 };
 
@@ -50,6 +50,8 @@ fn run_rules_from_the_manuals() {
     assert_eq!(r.inspects_by_phrase, Some(false)); // LRM p. 340
     assert_eq!(r.sets_varying_to_index, Some(false)); // LRM p. 398, rule 8b
     assert_eq!(r.display_has_exceptions, Some(false)); // LRM pp. 279, 301, 303, 312
+    assert_eq!(r.by_value, Some(ByValue::GivingByReference)); // LRM pp. 190-191, 279, 281, 283
+    assert_eq!(r.variables_allocate, Some(false)); // UG pp. 24-25, 68-70
     assert_eq!(r.surroundings, Some(Surroundings::None)); // LRM pp. 251-252, 301
     assert_eq!(r.externals_can_be_shorter, Some(false)); // LRM p. 118
     assert_eq!(r.inherits_collation, Some(true)); // LRM pp. 61-62
@@ -92,7 +94,6 @@ fn run_rules_not_told() {
         "run.integer-dates",
         "run.program-names",
         "run.accept",
-        "run.by-value",
         "run.pointers",
         "run.dbcs-environment",
         "run.ord-and-char",
@@ -105,7 +106,6 @@ fn run_rules_not_told() {
         "run.files.line-sequential",
         "run.files.status",
         "run.files.record-contains",
-        "run.files.variable-contents",
         "run.reports",
         "run.sort.sort-return",
         "run.sort.tables",

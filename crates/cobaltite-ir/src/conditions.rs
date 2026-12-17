@@ -101,6 +101,7 @@ impl Lowerer<'_> {
                 out.push(Item::Condition(self.sign(Value::Expression(self.raw(&e)?), node)?));
             }
             "classCondition" => out.push(Item::Condition(self.class(node)?)),
+            "likeCondition" => out.push(Item::Condition(self.like(node)?)),
             "conditionNameCondition" => {
                 let name = only(node)?;
                 if let Some(c) = self.switch_condition(&name)? {
@@ -127,6 +128,44 @@ impl Lowerer<'_> {
         };
         let relation = if node.has_child("not") { relation.inverse() } else { relation };
         compared(self, value, relation, Value::Operand(Operand::Figurative(Figurative::Zero)), node)
+    }
+
+    /// [RM] The LIKE condition (Language Reference Manual of RM/COBOL 12, pp. 209-217): the subject
+    /// is an alphanumeric item or literal, the pattern one as well. A literal pattern which is not
+    /// one is an error here; that of an item makes the condition false when it is executed.
+    fn like(&self, node: &Rc<Tree>) -> Result<Condition> {
+        let operands: Vec<_> = nodes(node).into_iter().filter(|n| !n.is_node_named("not")).collect();
+        let [subject, pattern] = operands.as_slice() else { return unsupported(node) };
+        let words: Vec<String> = parts(node).into_iter().filter_map(|p| match p {
+            Part::Word(w) => Some(w.to_uppercase()),
+            Part::Node(_) => None,
+        }).collect();
+        let says = |word: &str| words.iter().any(|w| w == word);
+        let (left, right) = match (says("TRIMMED"), says("LEFT"), says("RIGHT")) {
+            (false, ..) => (false, false),
+            (true, true, _) => (true, false),
+            (true, _, true) => (false, true),
+            (true, false, false) => (true, true),
+        };
+        let alphanumeric = |n: &Rc<Tree>, what: &str| match self.operand(n)? {
+            Operand::Item(p) if matches!(*p.kind, Kind::Text | Kind::RightText) => Ok(Operand::Item(p)),
+            Operand::Item(p) if matches!(*p.kind, Kind::Pointer(_)) && what == "pattern" => {
+                error(n, format!("not supported: the pattern in the pointer {}, which only C$CompilePattern of RM/COBOL makes", p.name))
+            }
+            Operand::Text(t) => Ok(Operand::Text(t)),
+            _ => error(n, format!("the {what} of LIKE has to be an alphanumeric item or a nonnumeric literal, not {}", text_of(n))),
+        };
+        let (subject, pattern) = (alphanumeric(subject, "subject")?, alphanumeric(pattern, "pattern")?);
+        if let Operand::Text(t) = &pattern {
+            match cobaltite_runtime::pattern::Pattern::compile(t) {
+                Ok(_) => {}
+                Err(cobaltite_runtime::pattern::Wrong::Invalid(why)) => return error(node, format!("the pattern of LIKE is not valid: {why}")),
+                Err(cobaltite_runtime::pattern::Wrong::Unknown(why)) => return error(node, why),
+            }
+        }
+        let how = cobaltite_runtime::pattern::Like { left, right, any_case: says("CASE-INSENSITIVE"), strip: matches!(pattern, Operand::Item(_)) };
+        let like = Condition::Like(subject, pattern, how);
+        Ok(if node.has_child("not") { Condition::Not(Box::new(like)) } else { like })
     }
 
     fn class(&self, node: &Rc<Tree>) -> Result<Condition> {

@@ -27,8 +27,6 @@
 #   reserved (LRM p. 445).
 # - debug-item, debug-subjects, reports: the modules Debug and Report Writer "are not implemented"
 #   (LRM p. 443; UG p. 673).
-# - by-value: there is no BY VALUE (LRM pp. 279, 281), and GIVING of the called program need not be
-#   in the CALL (pp. 190-191, 283).
 # - pointers: they are compared with any relational operator (LRM pp. 207, 209).
 # - files.status: a WRITE past the page of LINAGE does not end the run (LRM p. 440), and READ
 #   PREVIOUS is there (LRM p. 379), but status 02 is for duplicate keys (UG p. 419).
@@ -40,8 +38,6 @@
 # - files.record-contains: RECORD CONTAINS n makes a file fixed, and n TO m variable, whatever the
 #   records (LRM p. 106, rules 1 and 2).
 # - sort.sort-return and sort.tables: there is no SORT-RETURN, and SORT is only of files (LRM p. 410).
-# - files.variable-contents: the rule came after these rules were written (IBM, pp. 142-145 of its
-#   guide); the RM manuals are not yet searched for what an environment variable named as a file holds.
 format = 1
 name = "RM-run"
 
@@ -78,6 +74,9 @@ quote = "quotation-mark"
 inspect = "by-position"
 # An identifier after VARYING which is not an index goes up by 1 with the index (LRM p. 398, rule 8b).
 search-varying = "by-one"
+# There is no BY VALUE (LRM pp. 279, 281). GIVING of CALL and of the header is one more argument BY
+# REFERENCE, which either program can leave out (pp. 190-191, 283).
+by-value = "giving-by-reference"
 # DISPLAY has no ON EXCEPTION (LRM pp. 301, 303, 312); CALL has (p. 279).
 on-exception-after-display = "of-call"
 # ACCEPT FROM has only CONSOLE, SYSIN and the dates and times (LRM pp. 251-252), DISPLAY UPON only
@@ -97,6 +96,9 @@ objects = "none"
 screens = "not-supported"
 
 [run.files]
+# An environment variable named as the file access name holds the name which replaces it: a path,
+# a device, or a generic name looked for along RUNPATH (UG pp. 24-25 for UNIX, 68-70 for Windows).
+variable-contents = "path"
 # A declarative for INPUT, OUTPUT, I-O or EXTEND is for the files which are open in that mode, or
 # are being opened in it (LRM p. 199, rules 2 to 5), so not for one which has been closed.
 declaratives-after-close = "no"
@@ -148,6 +150,7 @@ return-after-end = "error"
 "run.quote" = "manual"
 "run.inspect" = "manual"
 "run.search-varying" = "manual"
+"run.by-value" = "manual"
 "run.on-exception-after-display" = "manual"
 "run.environment" = "manual"
 "run.external-records" = "manual"
@@ -156,6 +159,7 @@ return-after-end = "error"
 "run.objects" = "manual"
 "run.screens" = "manual"
 "run.files.declaratives-after-close" = "manual"
+"run.files.variable-contents" = "manual"
 "run.files.first-declarative" = "manual"
 "run.files.write-without-advancing" = "manual"
 "run.files.advancing-names" = "manual"

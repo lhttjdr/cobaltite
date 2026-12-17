@@ -759,6 +759,15 @@ impl<'a> Machine<'a> {
             }
         };
         self.check_call(id, returning)?;
+        // RM/COBOL: the item of GIVING is one more argument, and nothing is given back.
+        let giving;
+        let (arguments, returning) = match self.rules().by_value {
+            cobaltite_ir::ByValue::GivingByReference => {
+                giving = cobaltite_ir::with_giving(self.rules().by_value, &self.programs[id], arguments, returning).map_err(Problem::Text)?;
+                (giving.as_slice(), None)
+            }
+            _ => (arguments, returning),
+        };
         let parameters = self.parameters_for(id, arguments)?;
         let copies = match self.programs.iter().any(|p| p.uses_pointers) {
             true => arguments.iter().filter(|a| a.is_copy).map(|a| self.range(&a.place)).collect::<Result1<_>>()?,
@@ -1646,6 +1655,16 @@ impl<'a> Machine<'a> {
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
             Condition::Sql(outcome) => self.sql.ended_if_known(*outcome).map_err(Problem::Text)?,
             Condition::Fail(text) => return Err(Problem::Text(text.clone())),
+            Condition::Like(a, b, how) => {
+                let bytes = |o: &Operand| -> Result1<Vec<u8>> {
+                    Ok(match o {
+                        Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
+                        Operand::Text(t) => t.clone(),
+                        _ => unreachable!("LIKE has alphanumeric items and literals"),
+                    })
+                };
+                cobaltite_runtime::pattern::like(&bytes(a)?, &bytes(b)?, *how).map_err(Problem::Text)?
+            }
         })
     }
 

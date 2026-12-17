@@ -192,7 +192,7 @@ impl Lowerer<'_> {
         self.needs_pointers(node)?;
         let item = only(node)?;
         let is_plain = parts(node).iter().all(|p| match p {
-            Part::Word(w) => matches!(w.as_str(), "ADDRESS" | "OF"),
+            Part::Word(w) => matches!(w.as_str(), "ADDRESS" | "OF" | "IN"),
             Part::Node(n) => n.is_node_named("identifier"),
         });
         if !is_plain {

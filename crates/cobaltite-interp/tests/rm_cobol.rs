@@ -172,6 +172,54 @@ fn synchronized() {
     refused("01 G.\n 05 A PIC X.\n 05 N PIC X(3) SYNC.", "MOVE G TO G.", "the length of G is not known");
 }
 
+/// What a run of these programs shows; the first one is executed.
+#[track_caller]
+fn ran(source: &str) -> String {
+    let mut out = Vec::new();
+    match run(&lowered_source(source).unwrap(), &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(format!("error: {text}").bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// A program SUB with this header and procedure, called by one which has an item G of 3 digits,
+/// at first 111, and shows it after `call`.
+fn giving(call: &str, header: &str, procedure: &str) -> String {
+    ran(&format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 A PIC 9(3) VALUE 5.\n01 G PIC 9(3) VALUE 111.\nPROCEDURE DIVISION.\n{call}\nDISPLAY G.\nSTOP RUN.\n\
+         END PROGRAM MAIN.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n\
+         01 X PIC 9(3).\n01 Y PIC 9(3).\n01 Z PIC 9(3).\nPROCEDURE DIVISION {header}.\n{procedure}\nEXIT PROGRAM.\n\
+         END PROGRAM SUB.\n"
+    ))
+}
+
+/// LRM pp. 189-191 and 283: GIVING (or RETURNING) of CALL and of the header is one more argument
+/// BY REFERENCE, after those of USING. Without it in the header the item of the CALL is not
+/// changed; without it in the CALL, the program can use its item only as the operand of ADDRESS
+/// OF, which is NULL.
+#[test]
+fn giving_by_reference() {
+    let sets = "ADD X TO Y.";
+    assert_eq!(giving("CALL \"SUB\" USING A GIVING G.", "USING X GIVING Y", sets), "116\n");
+    assert_eq!(giving("CALL \"SUB\" USING A RETURNING G.", "USING X RETURNING Y", sets), "116\n");
+    assert_eq!(giving("CALL \"SUB\" GIVING G.", "GIVING Y", "MOVE 7 TO Y."), "007\n");
+    // GIVING or RETURNING can be before USING in the header (p. 189).
+    assert_eq!(giving("CALL \"SUB\" USING A GIVING G.", "GIVING Y USING X", sets), "116\n");
+    assert_eq!(giving("CALL \"SUB\" USING A GIVING G.", "RETURNING Y USING X", sets), "116\n");
+    // The CALL has fewer arguments of USING than the header: the item of GIVING still goes to Y.
+    assert_eq!(giving("CALL \"SUB\" USING A GIVING G.", "USING X Z GIVING Y", sets), "116\n");
+    // The header has no GIVING.
+    assert_eq!(giving("CALL \"SUB\" USING A GIVING G.", "USING X", "MOVE 9 TO X."), "111\n");
+    // The CALL has no GIVING.
+    assert_eq!(giving("CALL \"SUB\" USING A.", "USING X GIVING Y", "IF ADDRESS OF Y = NULL DISPLAY \"NULL\"."), "NULL\n111\n");
+    // More arguments of USING than the header has before GIVING.
+    let more = giving("CALL \"SUB\" USING A A GIVING G.", "USING X GIVING Y", sets);
+    assert!(more.contains("SUB is called with 2 arguments, but has 1 parameters before GIVING"), "{more}");
+}
+
 /// LRM p. 145: a pointer has 24 bytes; UG p. 168: an index data item has 4.
 #[test]
 fn pointers_and_indexes() {
@@ -209,4 +257,146 @@ fn unknown_rules() {
     assert!(errors[0].text.starts_with(expected), "{}", errors[0].text);
     // COMP-6 has no sign (LRM p. 144).
     refused("01 N PIC S9(3) COMP-6.", "MOVE 1 TO N.", "has USAGE COMP-6, which has no sign");
+}
+
+/// What `procedure` shows with these items, in a program "Regs" whose statements are in the
+/// paragraph P-ONE of the section MAIN-S. R is numeric edited, to show the numbers.
+fn registers(procedure: &str) -> String {
+    ran(&format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. \"Regs\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 T.\n 05 E PIC X OCCURS 3.\n01 N PIC 9 VALUE 2.\n01 V.\n 05 F PIC X OCCURS 1 TO 5 DEPENDING ON N.\n\
+         01 A PIC X(3) VALUE \"ABC\".\n01 H PIC X(3).\n01 B PIC S9(4) BINARY (2).\n01 P PIC S9(2) COMP-3.\n\
+         01 U PIC 9(3) COMP-6.\n01 Z PIC S9(3)V9 VALUE -12.5.\n01 R PIC -9(6).99.\n\
+         LINKAGE SECTION.\n01 L PIC X(3).\n\
+         PROCEDURE DIVISION.\nMAIN-S SECTION.\nP-ONE.\n{procedure}\nSTOP RUN.\n"
+    ))
+}
+
+/// LRM p. 14: COUNT is the number of occurrences, by DEPENDING ON if there is one; COUNT-MAX and
+/// COUNT-MIN those of OCCURS, all three the same for a fixed table.
+#[test]
+fn count_registers() {
+    let shows = |what: &str| registers(&format!("MOVE {what} TO R. DISPLAY R."));
+    assert_eq!(shows("COUNT OF E"), " 000003.00\n");
+    assert_eq!(shows("COUNT-MIN IN E"), " 000003.00\n");
+    assert_eq!(shows("COUNT-MAX OF F"), " 000005.00\n");
+    assert_eq!(shows("COUNT-MIN OF F"), " 000001.00\n");
+    assert_eq!(shows("COUNT OF F"), " 000002.00\n");
+    assert_eq!(registers("MOVE 4 TO N. MOVE COUNT OF F TO R. DISPLAY R."), " 000004.00\n");
+    refused("01 A PIC X.", "DISPLAY COUNT OF A.", "A after COUNT has no OCCURS");
+}
+
+/// LRM pp. 15-20 and Tables 3 and 4: HIGHEST-VALUE and LOWEST-VALUE by the picture, unless the
+/// bytes hold less; MAX-VALUE and MIN-VALUE by the bytes. Unsigned items have ZERO as the least,
+/// alphanumeric ones HIGH-VALUES and LOW-VALUES.
+#[test]
+fn value_registers() {
+    let shows = |what: &str| registers(&format!("MOVE {what} TO R. DISPLAY R."));
+    // PIC S9(4) BINARY (2).
+    assert_eq!(shows("HIGHEST-VALUE OF B"), " 009999.00\n");
+    assert_eq!(shows("MAX-VALUE OF B"), " 032767.00\n");
+    assert_eq!(shows("LOWEST-VALUE OF B"), "-009999.00\n");
+    assert_eq!(shows("MIN-VALUE OF B"), "-032768.00\n");
+    // PIC S9(2) COMP-3: two bytes, three digits.
+    assert_eq!(shows("HIGHEST-VALUE OF P"), " 000099.00\n");
+    assert_eq!(shows("MAX-VALUE OF P"), " 000999.00\n");
+    assert_eq!(shows("MIN-VALUE OF P"), "-000999.00\n");
+    // PIC 9(3) COMP-6: two bytes, four digits, no sign.
+    assert_eq!(shows("HIGHEST-VALUE OF U"), " 000999.00\n");
+    assert_eq!(shows("MAX-VALUE OF U"), " 009999.00\n");
+    assert_eq!(shows("LOWEST-VALUE OF U"), " 000000.00\n");
+    assert_eq!(shows("MIN-VALUE OF U"), " 000000.00\n");
+    // PIC S9(3)V9, one digit in a byte.
+    assert_eq!(shows("HIGHEST-VALUE OF Z"), " 000999.90\n");
+    assert_eq!(shows("MIN-VALUE OF Z"), "-000999.90\n");
+    // LRM p. 19: MOVE cuts the digits. That COMPUTE without ON SIZE ERROR keeps them is a rule of
+    // arithmetic, which RM-run.toml does not have yet.
+    assert_eq!(registers("MOVE MAX-VALUE OF B TO B. MOVE B TO R. DISPLAY R."), " 002767.00\n");
+    let high = "MOVE HIGHEST-VALUE OF A TO H. IF H = HIGH-VALUES DISPLAY \"HIGH\" END-IF.\n\
+                MOVE MIN-VALUE OF A TO H. IF H = LOW-VALUES DISPLAY \"LOW\" END-IF.";
+    assert_eq!(registers(high), "HIGH\nLOW\n");
+}
+
+/// LRM p. 16: INITIAL-VALUE is the literal of VALUE, or else ZERO, SPACES or NULL.
+#[test]
+fn initial_value_register() {
+    assert_eq!(registers("MOVE \"XYZ\" TO A. MOVE INITIAL-VALUE OF A TO H. DISPLAY H \"|\"."), "ABC|\n");
+    assert_eq!(registers("MOVE INITIAL-VALUE OF Z TO R. DISPLAY R."), "-000012.50\n");
+    assert_eq!(registers("MOVE 5 TO B. MOVE INITIAL-VALUE OF B TO R. DISPLAY R."), " 000000.00\n");
+    assert_eq!(registers("MOVE \"Q\" TO H. MOVE INITIAL-VALUE OF H TO H. DISPLAY H \"|\"."), "   |\n");
+    refused("01 A PIC X(3).", "DISPLAY INITIAL-VALUE OF A(1:2).", "A(1:2) after INITIAL-VALUE cannot have reference modification");
+    refused("01 N PIC ZZ9.", "MOVE INITIAL-VALUE OF N TO N.", "INITIAL-VALUE of N, which is numeric edited and has no VALUE");
+}
+
+/// LRM p. 21: PROCEDURE-NAME is the name of the paragraph, of the section or both, in upper case;
+/// PROGRAM-ID is the name of the program, as the literal has it. LRM p. 17: LENGTH IN is LENGTH
+/// OF; p. 14 and p. 406: ADDRESS IN is ADDRESS OF.
+#[test]
+fn names_lengths_and_addresses() {
+    let names = "DISPLAY PROCEDURE-NAME OF PARAGRAPH. DISPLAY PROCEDURE-NAME IN SECTION.\n\
+                 DISPLAY PROCEDURE-NAME OF PROCEDURE. DISPLAY PROGRAM-ID.";
+    assert_eq!(registers(names), "P-ONE\nMAIN-S\nP-ONE IN MAIN-S\nRegs\n");
+    assert_eq!(registers("MOVE LENGTH IN A TO R. DISPLAY R."), " 000003.00\n");
+    assert_eq!(registers("SET ADDRESS IN L TO ADDRESS IN A. DISPLAY L."), "ABC\n");
+    assert_eq!(registers("IF ADDRESS IN L = NULL DISPLAY \"NULL\" END-IF."), "NULL\n");
+}
+
+/// What `procedure` shows with S, "  Ab12  ", and the pattern P, "Ab\d+" and spaces.
+fn like(procedure: &str) -> String {
+    ran(&format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 S PIC X(8) VALUE \"  Ab12  \".\n01 P PIC X(10) VALUE \"Ab\\d+\".\n\
+         PROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n"
+    ))
+}
+
+/// LRM pp. 209-217: LIKE matches all of the subject, or without its leading or trailing spaces with
+/// TRIMMED, against a regular expression; trailing spaces of a pattern in an item are not part of
+/// it (UG p. 355); a pattern in an item which is not one makes the condition false, a literal one
+/// is an error.
+#[test]
+fn like_condition() {
+    assert_eq!(like("IF \"ABC\" LIKE \"A.C\" DISPLAY \"1\" END-IF."), "1\n");
+    assert_eq!(like("IF S LIKE \"Ab12\" DISPLAY \"no\" ELSE DISPLAY \"2\" END-IF."), "2\n");
+    assert_eq!(like("IF S LIKE TRIMMED \"Ab[0-9]+\" DISPLAY \"3\" END-IF."), "3\n");
+    assert_eq!(like("IF S IS LIKE TRIMMED LEFT \"Ab12 *\" DISPLAY \"4\" END-IF."), "4\n");
+    assert_eq!(like("IF S NOT LIKE TRIMMED RIGHT \"Ab12\" DISPLAY \"5\" END-IF."), "5\n");
+    assert_eq!(like("IF S LIKE TRIMMED CASE-INSENSITIVE \"AB12\" DISPLAY \"6\" END-IF."), "6\n");
+    assert_eq!(like("IF S LIKE TRIMMED CASE-SENSITIVE \"AB12\" DISPLAY \"no\" ELSE DISPLAY \"7\" END-IF."), "7\n");
+    assert_eq!(like("IF S LIKE TRIMMED P DISPLAY \"8\" END-IF."), "8\n");
+    assert_eq!(like("MOVE \"(A\" TO P. IF S LIKE P DISPLAY \"no\" ELSE DISPLAY \"9\" END-IF."), "9\n");
+    refused("01 A PIC X.", "IF A LIKE \"(A\" DISPLAY A END-IF.", "the pattern of LIKE is not valid");
+    refused("01 N PIC 9.", "IF N LIKE \"1\" DISPLAY N END-IF.", "the subject of LIKE has to be an alphanumeric item");
+    // Whether the letters of 80h to FFh have another case the manual does not tell.
+    let unknown = like("IF X\"E9\" LIKE CASE-INSENSITIVE X\"C9\" DISPLAY \"no\" END-IF.");
+    assert!(unknown.contains("depends on whether CASE-INSENSITIVE"), "{unknown}");
+}
+
+/// LRM p. 73: a symbolic character is the character at its place, from 1 on, in the order of the
+/// bytes, or in the alphabet after IN; p. 26: it is a figurative constant, also after ALL.
+#[test]
+fn symbolic_characters() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n\
+                  ALPHABET BACKWARDS IS \"ZYX\"\n\
+                  SYMBOLIC CHARACTERS STAR PLUS-SIGN ARE 43 44\n\
+                  SYMBOLIC CHARACTER LAST-ONE IS 1 IN BACKWARDS.\n\
+                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 H PIC X(3).\n\
+                  PROCEDURE DIVISION.\nMOVE ALL STAR TO H. DISPLAY H \"|\" PLUS-SIGN \"|\" LAST-ONE.\n\
+                  MOVE STAR TO H. IF H = ALL STAR DISPLAY \"ALL\" END-IF.\nSTOP RUN.\n";
+    assert_eq!(ran(source), "***|+|Z\nALL\n");
+}
+
+/// LRM p. 22 and UG p. 334: WHEN-COMPILED is "hh.mm.ssMmm dd, yyyy" by default (OSVS), such as
+/// "15.21.39Apr 23, 2008"; the program is compiled when the run starts here.
+#[test]
+fn when_compiled_register() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W PIC X(22).\n\
+                  PROCEDURE DIVISION.\nMOVE WHEN-COMPILED TO W. DISPLAY W \"|\".\n\
+                  IF W LIKE TRIMMED \"\\d\\d\\.\\d\\d\\.\\d\\d(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \\d\\d, \\d{4}\"\n\
+                  DISPLAY \"OSVS\" END-IF.\nSTOP RUN.\n";
+    let out = ran(source);
+    let (shown, rest) = out.split_once('|').expect("W is shown");
+    assert_eq!(shown.len(), 22, "{out}");
+    assert!(shown.ends_with("  "), "20 characters: {out}");
+    assert_eq!(rest, "\nOSVS\n", "{out}");
 }

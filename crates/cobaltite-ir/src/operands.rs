@@ -293,6 +293,13 @@ impl Lowerer<'_> {
     // -- literals ------------------------------------------------------------
 
     pub fn literal(&self, node: &Rc<Tree>) -> Result<Operand> {
+        // ALL and a symbolic character, which stands for the same as the character.
+        let figurative = node.descendant(&["literalValue", "figurativeConstant"]).or_else(|| node.child_named("figurativeConstant"));
+        let figurative = figurative.or_else(|| Some(node.clone()).filter(|n| n.is_node_named("figurativeConstant")));
+        if let Some(symbol) = figurative.and_then(|f| f.child_named("symbolicCharacter")) {
+            let Some(c) = self.symbolic_character(&symbol) else { return error(&symbol, format!("{} is not a symbolic character", upper(&symbol))) };
+            return Ok(Operand::Figurative(Figurative::Character(c?)));
+        }
         if node.has_child("concatenatedLiteral") {
             return self.joined_literals(node);
         }
@@ -542,6 +549,10 @@ impl Lowerer<'_> {
         }
         // Any name after WHEN is taken for that of a condition.
         let in_name = node.child_named("identifier").filter(|_| node.is_node_named("conditionName"));
+        // [RM] COUNT OF, HIGHEST-VALUE OF and the others (LRM pp. 14-21).
+        if let Some(register) = in_name.as_ref().unwrap_or(node).child_named("rmSpecialRegister") {
+            return self.rm_register(&register);
+        }
         if let Some(address) = in_name.as_ref().unwrap_or(node).child_named("dataAddressIdentifier") {
             return self.address_of(&address).map(Value::Address);
         }
@@ -603,10 +614,16 @@ impl Lowerer<'_> {
     }
 
     fn named(&self, node: &Rc<Tree>) -> Result<Operand> {
+        if let Some(register) = self.when_compiled_register(node) {
+            return Ok(register);
+        }
         if linage_counter(node).is_some() || report_counter(node).is_some() {
             return Ok(Operand::Item(self.place(node)?));
         }
         let name = self.name(node)?;
+        if let Some(c) = self.symbolic_character(&name.node) {
+            return Ok(Operand::Figurative(Figurative::Character(c?)));
+        }
         if let Some(Target { program, definition: Definition::Constant(i) }) = self.resolved(&name.node)? {
             let is_plain = name.subscripts.is_empty() && name.modifier.is_none();
             let Some((_, there)) = self.around(program).filter(|_| is_plain) else { return unsupported(node) };

@@ -1,0 +1,5 @@
+# The special registers of RM/COBOL (Language Reference Manual, pp. 14-21), with GnuCOBOL's rules
+# for executing programs where RM/COBOL has none.
+format = 1
+name = 'registers-rm'
+extends = ['GC-run', 'RM-run', 'RM']

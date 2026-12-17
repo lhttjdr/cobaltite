@@ -2960,7 +2960,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("PANVALET", _) => Refused("as ++INCLUDE is not read here (HRCDRHCDIR93)"),
         ("OLDCOPY", _) if is_plain => Refused("as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
         // What a program does, which the pages do not tell enough of.
-        ("SYMBSTART", _) => Refused("as SYMBOLIC CHARACTERS are not supported here (HRCDRHCDIR6W)"),
+        ("SYMBSTART", _) => Refused("as symbolic characters are numbered from 1 here (HRCDRHCDIR6W)"),
         ("CALLRECOVERY", _) => Refused("as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),
         ("DATACONTEXT", _) if is_plain => Refused("as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"),
         ("CMPR2", _) if is_plain => Refused("as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
@@ -3800,7 +3800,7 @@ mod tests {
             ("LIBRARIAN\"1\"", "as -INC is not read here (HRCDRHCDIR8W)"),
             ("PANVALET", "as ++INCLUDE is not read here (HRCDRHCDIR93)"),
             ("OLDCOPY", "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
-            ("SYMBSTART\"0\"", "as SYMBOLIC CHARACTERS are not supported here (HRCDRHCDIR6W)"),
+            ("SYMBSTART\"0\"", "as symbolic characters are numbered from 1 here (HRCDRHCDIR6W)"),
             ("CALL-RECOVERY\"2\"", "as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),
             ("DATA-CONTEXT", "as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"),
             ("CMPR2", "as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),

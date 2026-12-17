@@ -146,6 +146,18 @@ Layouts of RM/COBOL are from Appendix C of its User's Guide, second edition (the
 each byte and a byte for the sign, `COMP-1` of two bytes, `COMP-6` with two digits in each byte and no sign.
 Items with `SYNCHRONIZED` are refused, as it pads items of any usage to an even length (Language Reference
 Manual, pp. 139-140), which the rules cannot say.
+The special registers of RM/COBOL are there (pp. 14-21): `COUNT`, `COUNT-MAX` and `COUNT-MIN` of a table,
+`HIGHEST-VALUE` and `LOWEST-VALUE` by the picture, `MAX-VALUE` and `MIN-VALUE` by the bytes, `INITIAL-VALUE`,
+`PROCEDURE-NAME`, `PROGRAM-ID`, `WHEN-COMPILED` ("hh.mm.ssMmm dd, yyyy", the default of p. 334 of the User's Guide; not in `VALUE` clauses), and `IN` as well as `OF` after `ADDRESS` and `LENGTH`. `INITIAL-VALUE` of a
+group without `VALUE`, and of a numeric-edited item without it, is refused: the manual does not tell what it is.
+The `LIKE` condition is there (pp. 209-217), with a pattern in a literal or an alphanumeric item, whose trailing
+spaces are not part of it (User's Guide, p. 355); not with one in a pointer, which only `C$CompilePattern` makes,
+and not in `START ... WHILE`. The characters are the Unicode code points 00h to FFh. A run ends with an error where
+the result depends on what the manuals do not tell: whether `CASE-INSENSITIVE` takes the letters from 80h to FFh as
+those of the other case, and which version of Unicode gives the categories of A7h, AAh, ADh, B6h and BAh, which
+changed in Unicode 4.0 and 6.1.
+Symbolic characters of `SYMBOLIC CHARACTERS` (pp. 26, 73) are figurative constants, also after `ALL`, in all dialects:
+the character at that place, from 1 on, in the order of the bytes or in the alphabet after `IN`.
 
 ¹⁰ With its default configuration, 64-bit. Not with `-std=ibm`, `-std=mf` and
 others, which store binary items in other sizes.
@@ -481,7 +493,7 @@ the same (939 µs a line at six levels, 495 for 2,000 lines of SQL). So it is no
 
 `cobaltite run` refuses a program with anything which is not supported. It follows the
 rules of `--dialect IBM`, the default, `--dialect MF`, `--dialect GC` or `--dialect ISO:1985`, and refuses the
-other dialects. `--dialect RM` has the rules for storage of RM/COBOL, and 34 of the 62 rules for executing
+other dialects. `--dialect RM` has the rules for storage of RM/COBOL, and 36 of the 63 rules for executing
 programs, from its manuals ([RM-run.toml](../crates/cobaltite-rules/rules/RM-run.toml)); the others, such as how
 many digits intermediate results keep, are not told there, so its programs are still refused, with the names of
 these rules. Those of IBM and Micro Focus are from their manuals; those of GnuCOBOL are what cobc 3.2
@@ -508,6 +520,14 @@ program is refused, or ends with an error at the `CALL`.
 | Numeric literals `BY REFERENCE` or `BY CONTENT` | refused | `COMP-5` items of 4 bytes, or of 8 if they have decimals or are larger |
 | `CALL ... RETURNING` | the item after `RETURNING` in the header of the other program, which needs the same description | the `RETURN-CODE` of the other program |
 | `RETURNING` in the header | in programs which are called and not nested | refused: cobc gives the item no storage, and using it crashes |
+
+For RM/COBOL (`by-value = "giving-by-reference"`, Language Reference Manual of RM/COBOL 12, pp. 189-191
+and 283): there is no `BY VALUE`. `GIVING` or `RETURNING` of the `CALL` and of the header is one more argument
+`BY REFERENCE`, after those of `USING`; in the header it can also be before `USING`, and its item has level 01 or 77
+in the `LINKAGE SECTION`, without `REDEFINES`. If the `CALL` has fewer arguments of `USING`, the item still goes
+to that of `GIVING`. If the header has no `GIVING`, the item of the `CALL` is not changed; if the `CALL` has none,
+that of the header can only be the operand of `ADDRESS OF`, which is `NULL`. Tested in the interpreter and in
+compiled programs (`giving-rm` in `apps/cobaltite-cli/tests/compile`); Java refuses RM/COBOL.
 
 For Micro Focus, from its Language Reference:
 
@@ -2788,8 +2808,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS`, `KEYCOMPRESS` and
     `IDXFORMAT` other than `"0"`, `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
     those forms or with those blocks here; `ACTUAL-PARAMS`, `DIRECTIVES-IN-COMMENTS`, `JAPANESE`, `NCHAR`,
-    `LIBRARIAN`, `PANVALET` and `OLDCOPY`, for source which is not read so here; `SYMBSTART"0"` and
-    `CURRENT-DATE"DDMMYY"`, as `SYMBOLIC CHARACTERS` and the special register `CURRENT-DATE` are not supported;
+    `LIBRARIAN`, `PANVALET` and `OLDCOPY`, for source which is not read so here; `SYMBSTART"0"`, as
+    symbolic characters are numbered from 1 here; `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
     done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS`, `FASTCALL`, `HOSTARITHMETIC`, `INITCALL`, `INITIAL"2"`,
     `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` other than `"4"`, `NATIVE-FLOATING-POINT`, `NLS`, `NUMPROC`,
@@ -3193,7 +3213,7 @@ with the options which pp. 144 and 145 draw for QSAM and for VSAM files. A data 
 `OPEN` gives the status 98, as it does for options which are not valid (p. 143), also for `SORT ... USING` and
 `GIVING`; the options are checked as drawn, the values themselves are those of z/OS. GnuCOBOL (cobc 3.2 with
 `-std=default` and `ibm`, measured by hand) and Micro Focus (3.3 of fhname, File Handling of Server Express 4.0 SP2)
-take the value as a path, `"path"`: `PATH(...)` is then a name in a folder `PATH(` which is not there. The
+take the value as a path, `"path"`, and so does RM/COBOL (User's Guide of RM/COBOL 12, pp. 24-25 and 68-70): `PATH(...)` is then a name in a folder `PATH(` which is not there. The
 interpreter, the native code and Java do the same.
 ### What can be executed
 

@@ -616,6 +616,7 @@ impl Display for Condition {
             Condition::Succeeded => write!(f, "succeeded"),
             Condition::Sql(outcome) => write!(f, "sql {outcome:?}"),
             Condition::Fail(text) => write!(f, "fail: {text}"),
+            Condition::Like(a, b, how) => write!(f, "{a} like {b} {how:?}"),
         }
     }
 }

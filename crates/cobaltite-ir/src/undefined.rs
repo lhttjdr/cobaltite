@@ -178,6 +178,10 @@ pub fn condition_uses(condition: &Condition) -> Vec<&Place> {
             operand(b, &mut out);
         }
         Condition::Class(p, _) | Condition::Characters(p, _) => place(p, &mut out),
+        Condition::Like(a, b, _) => {
+            operand(a, &mut out);
+            operand(b, &mut out);
+        }
         _ => {}
     }
     out

@@ -20,6 +20,8 @@ pub(crate) struct Header {
     pub parameters: Vec<ItemId>,
     pub by_value: Vec<ItemId>,
     pub returning: Option<ItemId>,
+    /// See [`Program::has_giving`].
+    pub has_giving: bool,
 }
 
 /// How the arguments of a phrase are passed.
@@ -86,6 +88,33 @@ fn by_value(rule: ByValue, a: &Argument, to: &Place) -> std::result::Result<Pass
     Ok(Passed::Value { size: to.size, reverses: !has_order && !is_shorter })
 }
 
+/// The arguments which `called` gets, with [`ByValue::GivingByReference`] as `rule`: those of
+/// USING, and where the header of `called` has GIVING the item of GIVING of the CALL, BY
+/// REFERENCE, or OMITTED if the CALL has none; arguments of USING which it lacks are OMITTED
+/// before that. If the header has no GIVING, that of the CALL is left out, and its item is not
+/// changed (Language Reference Manual of RM/COBOL 12, pp. 190-191, 283). With other rules the
+/// arguments as they are.
+pub fn with_giving(rule: ByValue, called: &Program, arguments: &[Argument], returning: Option<&Returning>) -> std::result::Result<Vec<Argument>, String> {
+    if rule != ByValue::GivingByReference || !called.has_giving {
+        return Ok(arguments.to_vec());
+    }
+    let using = called.parameters.len() - 1;
+    if arguments.len() > using {
+        return Err(format!("{} is called with {} arguments, but has {using} parameters before GIVING", called.name, arguments.len()));
+    }
+    let omitted = || {
+        let place = Place { size: 0, kind: Rc::new(Kind::Text), ..crate::lower::hidden("OMITTED", 0, 4) };
+        Argument { place, passing: Passing::Omitted, end: None, is_copy: false }
+    };
+    let mut out = arguments.to_vec();
+    out.resize_with(using, omitted);
+    out.push(match returning {
+        Some(Returning::Item(place)) => Argument { place: place.clone(), passing: Passing::Reference, end: None, is_copy: false },
+        _ => omitted(),
+    });
+    Ok(out)
+}
+
 /// The system area of a program of Micro Focus as a number: COMP-5 with a sign, of the size of
 /// the area. So it gets the RETURN-CODE of a program which does not give anything else, and so
 /// the program which called gets it in its own RETURN-CODE (HRLHLHPDF804, HRLHLHPDF907).
@@ -121,7 +150,8 @@ pub fn check_return_codes(caller: &Program, called: &Program, returning: Option<
 pub fn check_returning(rule: ByValue, called: &Program, returning: Option<&Returning>) -> std::result::Result<(), String> {
     let name = &called.name;
     match rule {
-        ByValue::Integers => return Ok(()),
+        // GIVING is an argument, which either program may leave out: see `with_giving`.
+        ByValue::Integers | ByValue::GivingByReference => return Ok(()),
         ByValue::SystemArea if called.returning.is_none() => {
             let (size, _) = system_area(called)?;
             return match returning {
@@ -191,11 +221,19 @@ impl Lowerer<'_> {
         let mut out = Header::default();
         let Some(header) = division.child_named("header") else { return unsupported(division) };
         let mut all = nodes(&header);
-        if let Some(r) = all.pop_if(|n| n.is_node_named("returning")) {
+        let mut giving = None;
+        if self.rules.by_value == ByValue::GivingByReference {
+            // RM has GIVING before or after USING; alone, or first, it is read as a `using` of
+            // the format of Micro Focus with GIVING.
+            let given = |n: &Rc<Tree>| n.is_node_named("returning") || n.is_node_named("using") && upper(n).starts_with("GIVING ");
+            if let Some(i) = all.iter().position(given) {
+                giving = Some(self.giving_in_header(&all.remove(i))?);
+            }
+        } else if let Some(r) = all.pop_if(|n| n.is_node_named("returning")) {
             out.returning = Some(self.returned_by_header(&r)?);
         }
         let groups = match all.as_slice() {
-            [] if out.returning.is_some() || upper(&header).trim_end_matches(['.', ' ']) == "PROCEDURE DIVISION" => return Ok(out),
+            [] if out.returning.is_some() || giving.is_some() || upper(&header).trim_end_matches(['.', ' ']) == "PROCEDURE DIVISION" => Vec::new(),
             [using] if using.is_node_named("using") && upper(using).starts_with("USING ") => nodes(using),
             _ => return unsupported(&header),
         };
@@ -221,7 +259,42 @@ impl Lowerer<'_> {
                 }
             }
         }
+        if let Some((item, node)) = giving {
+            if out.parameters.contains(&item) {
+                return error(&node, format!("{} cannot be after USING and after GIVING", upper(&node)));
+            }
+            out.parameters.push(item);
+            out.has_giving = true;
+        }
         Ok(out)
+    }
+
+    /// GIVING or RETURNING of the header with [`ByValue::GivingByReference`]: an item of level 01
+    /// or 77 of the LINKAGE SECTION, without REDEFINES (Language Reference Manual of RM/COBOL 12,
+    /// pp. 189-190).
+    fn giving_in_header(&self, node: &Rc<Tree>) -> Result<(ItemId, Rc<Tree>)> {
+        self.needs("run.by-value", node)?;
+        let name = match nodes(node).as_slice() {
+            [n] if n.is_node_named("dataName") => n.clone(),
+            // GIVING read as a `using`: one argument BY REFERENCE, without BY or REFERENCE.
+            [r] if r.is_node_named("byReference") && !upper(r).starts_with("BY ") && !upper(r).starts_with("REFERENCE ") => match nodes(r).as_slice() {
+                [a] if a.is_node_named("arg") => {
+                    let name = only(&*only(a)?)?;
+                    if !name.is_node_named("dataName") {
+                        return unsupported(node);
+                    }
+                    name
+                }
+                _ => return unsupported(node),
+            },
+            _ => return unsupported(node),
+        };
+        let item = self.linkage_item(&name)?;
+        let i = &self.program.items[item];
+        if i.parent.is_some() || i.redefines.is_some() {
+            return error(node, format!("{} after GIVING must have level 01 or 77, and no REDEFINES", upper(&name)));
+        }
+        Ok((item, name))
     }
 
     fn linkage_item(&self, name: &Tree) -> Result<ItemId> {

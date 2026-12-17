@@ -275,6 +275,12 @@ pub enum ByValue {
     /// is in the system area, its RETURN-CODE or what GIVING of GOBACK or EXIT PROGRAM
     /// names.
     SystemArea,
+    /// As RM/COBOL has it: there is no BY VALUE, and GIVING (or RETURNING) of CALL and of the
+    /// header is one more argument BY REFERENCE, after those of USING. Either program can leave
+    /// it out: without it in the CALL the program which is called cannot use its item, and
+    /// without it in the header the item of the CALL is not changed (Language Reference Manual
+    /// of RM/COBOL 12, pp. 190-191, 283).
+    GivingByReference,
 }
 
 /// What ACCEPT and DISPLAY do on the screen.
@@ -634,7 +640,7 @@ run_rules! {
     /// first one did. Otherwise all need the same number.
     externals_can_be_shorter: bool = "external-records", |v| choice(v, &[("same-length", false), ("can-be-shorter", true)]);
     by_value: ByValue = "by-value", |v| {
-        choice(v, &[("as-described", ByValue::AsDescribed), ("integers", ByValue::Integers), ("system-area", ByValue::SystemArea)])
+        choice(v, &[("as-described", ByValue::AsDescribed), ("integers", ByValue::Integers), ("system-area", ByValue::SystemArea), ("giving-by-reference", ByValue::GivingByReference)])
     };
     /// COMP-5 and pointers have the lowest byte first, as on Intel. Otherwise the highest, as on
     /// the mainframe.
