@@ -1105,6 +1105,51 @@ fn micro_focus_hexadecimal_contents() {
 }
 
 #[test]
+fn micro_focus_association_instances() {
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Association IS CLASS \"associtn\"\n    CharacterArray IS CLASS \"chararry\"\n    \
+             COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+             01 N PIC S9(9) COMP-5 VALUE 3.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.\n01 W PIC 9(9) COMP-5.\n01 R PIC 99 COMP-5.\n01 X PIC X(6) VALUE \"banana\".\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_in(&[&client], Dialect::MicroFocus)
+    };
+    // A clone with a key of three characters and data of COBOLComp5 (18.2.1, 7.3): "Return a new
+    // instance of Association with the key set to aKey and the data set to aDatum" (classn0l), "the
+    // key" and "the data for this association" (classn0e, classn0b, classn0q), "the number of bytes
+    // required to store" them (classn0m, classn0c), "the type" (classn0n, classn0d), "Association
+    // as the base class for all clones" (classn02), "whether this static structure contains
+    // objects" (classn0t), and the data "set to low values" by "key" (classn0k).
+    let clone = "INVOKE cobolpicx \"newClass\" USING N RETURNING T\nSET S TO COBOLComp5\nINVOKE Association \"newClass\" USING T S RETURNING C\n\
+                 MOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE C \"keyData\" USING K V RETURNING A\n\
+                 MOVE SPACES TO K\nINVOKE A \"getkey\" RETURNING K\nDISPLAY K\nMOVE 0 TO V\nINVOKE A \"getData\" RETURNING V\nDISPLAY V\n\
+                 MOVE 7 TO V\nINVOKE A \"setData\" USING V\nMOVE 0 TO V\nINVOKE A \"getData\" RETURNING V\nDISPLAY V\n\
+                 INVOKE A \"keySize\" RETURNING W\nDISPLAY W\nINVOKE C \"getDataSize\" RETURNING W\nDISPLAY W\n\
+                 INVOKE A \"keyType\" RETURNING P\nIF P = T DISPLAY \"clone\" END-IF\nINVOKE C \"getDataTemplate\" RETURNING P\nIF P = S DISPLAY \"comp5\" END-IF\n\
+                 INVOKE C \"baseClass\" RETURNING P\nSET S TO Association\nIF P = S DISPLAY \"base\" END-IF\n\
+                 INVOKE C \"storingObjects\" RETURNING R\nDISPLAY R\nINVOKE C \"key\" USING K RETURNING A\nINVOKE A \"getData\" RETURNING V\nDISPLAY V";
+    assert_eq!(run(clone), "abc\n+0000000042\n+0000000007\n0000000003\n0000000004\nclone\ncomp5\nbase\n000\n+0000000000\n");
+    // Association itself, whose key and data are objects: "NULL" data of "key".
+    let objects = "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE Association \"key\" USING S RETURNING A\n\
+                   INVOKE A \"getData\" RETURNING P\nIF P = NULL DISPLAY \"null\" END-IF\nINVOKE A \"getkey\" RETURNING P\nINVOKE P \"display\"\nDISPLAY \".\"\n\
+                   INVOKE A \"setData\" USING A\nINVOKE A \"getData\" RETURNING P\nIF P = A DISPLAY \"self\" END-IF\n\
+                   INVOKE Association \"storingObjects\" RETURNING R\nDISPLAY R";
+    assert_eq!(run(objects), "null\nban.\nself\n001\n");
+    assert_eq!(
+        run("INVOKE Association \"getkeySize\" RETURNING W"),
+        "not supported: \"getkeySize\" of an Association whose key is an object, as its page does not tell what it gives back then"
+    );
+    assert_eq!(
+        run("INVOKE Association \"key\" USING A RETURNING A\nINVOKE A \"displayKey\""),
+        "not supported: the method \"displayKey\" of an instance of Association of the class library"
+    );
+    let long = "INVOKE cobolpicx \"newClass\" USING N RETURNING T\nINVOKE Association \"newClass\" USING T S RETURNING C\nINVOKE C \"key\" USING X RETURNING A";
+    assert_eq!(run(long), "\"key\" of an Association of values of 3 bytes with X, which has 6: \"only data of the same length can be stored in collections\" (clintr0j)");
+}
+
+#[test]
 fn micro_focus_class_initialization() {
     // "Class initialization code is executed when the class is loaded by the RTS; it is only
     // ever executed once", by the time "it receives its first message" (11.4.2): that of the

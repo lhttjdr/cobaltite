@@ -1533,7 +1533,16 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   made for another length: "only data of the same length can be stored in collections"
   (18.2.1, clintr0j); a COMP-X item is at most eight bytes long (18.3.1), and so is a COMP-5 one
   here, as no page tells its "maximumSize". `newClass` of Association takes the templates of the
-  key and of the data, or null for a part which is an object (7.3). The methods are those
+  key and of the data, or null for a part which is an object (7.3). Instances of Association and
+  of its clones "store key/data pairs" (classn00): `keyData` and `key` make one, whose data `key`
+  sets "to low values or NULL" (classn0l, classn0k); `getkey`, `getData`, `setkey` and `setData`
+  (classn0e, classn0b, classn0r, classn0q); of a part which has a template `keySize`, `dataSize`,
+  `getkeySize` and `getDataSize`, its length in PIC 9(9) COMP-5, and `keyType`, `dataType`,
+  `getkeyTemplate` and `getDataTemplate`, the intrinsic class or clone (classn0m, classn04,
+  classn0f, classn0c, classn0n, classn05, classn0g, classn0d); `baseClass` (classn02); and
+  `storingObjects`, which tells whether a part is an object (classn0t). Refused: the size and type
+  of a part which is an object, which the pages do not tell, `displayKey`, `displayData` and the
+  other methods of instances. The methods of the collections are those
   above, with data of the length of the template where they take or give back an element:
   "Because a data item is returned, we can show it using the display verb" (7.2). Data of one
   template are equal when their bytes are. Refused: other messages to intrinsic classes, and

@@ -171,6 +171,10 @@ pub enum Library {
     /// A clone of Association, "with templates for the key and data part" or "an object
     /// reference set to null" for a part which is an object (7.3).
     Association { key: Option<Template>, data: Option<Template> },
+    /// An instance of Association or of a clone of it, which "stores key/data pairs" (classn00):
+    /// the templates of the parts, none for an object, and the key and the data, an object or
+    /// null, or the data of a template.
+    Pair { templates: (Option<Template>, Option<Template>), key: Option<usize>, data: Option<usize> },
     /// The data of an element of a collection "ofValues", which "stores intrinsic data
     /// instead of object handles" (7.2), as long as its template.
     Value(Template, Vec<u8>),
@@ -221,7 +225,7 @@ impl Library {
             Library::Characters(_, t) => t.file(),
             Library::Class(c) => c,
             Library::Intrinsic(t) | Library::Value(t, _) => t.intrinsic.file(),
-            Library::Association { .. } => ASSOCIATION,
+            Library::Association { .. } | Library::Pair { .. } => ASSOCIATION,
             Library::Dictionary { identity: false, .. } => DICTIONARY,
             Library::Dictionary { identity: true, .. } => IDENTITY_DICTIONARY,
             Library::Set { identity: false, .. } => VALUE_SET,
@@ -651,7 +655,7 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
         ARRAY => to_sequences(h, ARRAY, arguments, name)?,
         ORDERED => to_sequences(h, ORDERED, arguments, name)?,
         SORTED => to_sequences(h, SORTED, arguments, name)?,
-        ASSOCIATION => to_associations(h, arguments, name)?,
+        ASSOCIATION => to_associations(h, None, arguments, name)?,
         CALLBACK | ENTRY_CALLBACK => return Ok(Some(Left::Callbacks { is_callback: class == CALLBACK })),
         EXCEPTION_MANAGER => return Ok(Some(Left::ExceptionManager)),
         _ => match library_class(class) {
@@ -674,9 +678,11 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
             let t = *t;
             to_intrinsic_class(h, t, arguments, name)?
         }
-        Library::Association { .. } => {
-            return wrong(format!("not supported: the method {name:?} of a clone of Association: of it only the class object is executed, as the template of a Dictionary"));
+        Library::Association { key, data } => {
+            let templates = (*key, *data);
+            to_associations(h, Some(templates), arguments, name)?
         }
+        Library::Pair { .. } => to_association(h, object, arguments, name)?,
         Library::Value(..) => unreachable!("the elements of collections of values are given back as data"),
         Library::Dictionary { .. } => to_dictionary(h, object, arguments, name)?,
         Library::Set { .. } => to_set(h, object, arguments, name)?,
@@ -2148,11 +2154,36 @@ pub fn to_intrinsic_class<H: Host>(h: &mut H, template: Template, arguments: &[H
 /// [MF] "newClass" of Association: "Send it the "newClass" message, with templates for the
 /// key and data part of your association as parameters. If either of these is an object
 /// rather than intrinsic data, use an object reference set to null as the template" (7.3).
-pub fn to_associations<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
-    if !name.eq_ignore_ascii_case("newClass") {
-        return wrong(format!(
-            "not supported: the method {name:?} of the class Association of the class library: of it only the class object, as the template of a Dictionary, and \"newClass\" are executed"
-        ));
+pub fn to_associations<H: Host>(h: &mut H, clone: Option<(Option<Template>, Option<Template>)>, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let templates = clone.unwrap_or((None, None));
+    if is("key") || is("keyData") {
+        // "Return a new instance of Association with the key set to aKeyObject and the data set
+        // to low values or NULL depending on whether it is storing an intrinsic or an object"
+        // (classn0k); "with the key set to aKey and the data set to aDatum" (classn0l).
+        let (key, data) = match arguments {
+            [key] if is("key") => (pair_part(h, name, key, templates.0)?, None),
+            [key, data] if is("keyData") => (pair_part(h, name, key, templates.0)?, pair_part(h, name, data, templates.1)?),
+            _ => return wrong(format!("the method {name:?} of Association has {} parameters", if is("key") { "one" } else { "two" })),
+        };
+        let data = match (data, templates.1) {
+            (None, Some(t)) if is("key") => Some(h.new_library(Library::Value(t, vec![0; t.size]), false)),
+            (data, _) => data,
+        };
+        let made = h.new_library(Library::Pair { templates, key, data }, false);
+        return h.give_object(name, Some(made));
+    }
+    if is("getkeySize") || is("getDataSize") || is("getkeyTemplate") || is("getDataTemplate") || is("baseClass") || is("storingObjects") {
+        if !arguments.is_empty() {
+            return wrong(format!("the method {name:?} has no parameters, but INVOKE has USING"));
+        }
+        return association_types(h, templates, name);
+    }
+    if clone.is_some() {
+        return wrong(format!("not supported: the method {name:?} of a clone of Association of the class library"));
+    }
+    if !is("newClass") {
+        return wrong(format!("not supported: the method {name:?} of the class Association of the class library"));
     }
     let [key, data] = arguments else { return wrong("the method \"newClass\" of Association has two parameters".into()) };
     let key = template_or_null(h, "newClass", key)?;
@@ -2160,6 +2191,87 @@ pub fn to_associations<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> 
     let made = h.new_library(Library::Association { key, data }, true);
     h.give_object("newClass", Some(made))?;
     Ok(())
+}
+
+/// [MF] What Association, a clone or an instance tells of its parts (`templates`): "the number of
+/// bytes required to store the data" or "the key for this association type" (classn0c,
+/// classn0f, classn04, classn0m), "the type of data" or "of key being stored" (classn0d,
+/// classn0g, classn05, classn0n), "Association as the base class for all clones" (classn02), and
+/// "whether this static structure contains objects or not" (classn0t). Of a part which is an
+/// object, the pages tell neither its size nor its type.
+fn association_types<H: Host>(h: &mut H, templates: (Option<Template>, Option<Template>), name: &str) -> Result<(), H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    if is("baseClass") {
+        let base = class_object(h, ASSOCIATION)?;
+        return h.give_object(name, Some(base));
+    }
+    if is("storingObjects") {
+        return h.give_boolean(name, templates.0.is_none() || templates.1.is_none(), "PIC 99 COMP-5");
+    }
+    let of_data = ["getDataSize", "getDataTemplate", "dataSize", "dataType"].iter().any(|m| is(m));
+    let (part, template) = if of_data { ("data", templates.1) } else { ("key", templates.0) };
+    let Some(t) = template else {
+        return wrong(format!("not supported: {name:?} of an Association whose {part} is an object, as its page does not tell what it gives back then"));
+    };
+    if ["getDataSize", "getkeySize", "dataSize", "keySize"].iter().any(|m| is(m)) {
+        return h.give_word(name, t.size as u32);
+    }
+    let made = template_object(h, t)?;
+    h.give_object(name, Some(made))
+}
+
+/// [MF] A key or data which an argument gives to an Association: an object or null, or for a part
+/// which has a template, the data.
+fn pair_part<H: Host>(h: &mut H, method: &str, argument: &H::Arg, template: Option<Template>) -> Result<Option<usize>, H::Error> {
+    match template {
+        None => object_of(h, method, argument),
+        Some(_) => Ok(Some(element_in(h, method, "an Association", argument, template)?)),
+    }
+}
+
+/// [MF] The class object of a template: an intrinsic class, or the clone which "newClass" made.
+fn template_object<H: Host>(h: &mut H, t: Template) -> Result<usize, H::Error> {
+    if library_class(t.intrinsic.file()).is_some_and(|l| matches!(l, Library::Intrinsic(s) if s == t)) {
+        return class_object(h, t.intrinsic.file());
+    }
+    let found = (0..h.count()).find(|&o| h.is_class(o) && matches!(h.library(o), Some(Library::Intrinsic(s)) if *s == t));
+    Ok(found.expect("a clone which a template comes from is there"))
+}
+
+/// [MF] A message to an instance of Association or of a clone of it: "Return the key" or "the
+/// data for this association" (classn0e, classn0b), "Set the key" or "the data" (classn0r,
+/// classn0q), an object or intrinsic data "depending on the template used to clone the class",
+/// and what it tells of its parts (see `association_types`).
+pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let Some(Library::Pair { templates, mut key, mut data }) = h.library(object).cloned() else { unreachable!("it is an instance of Association") };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    if is("getkey") || is("getData") {
+        if !arguments.is_empty() {
+            return wrong(format!("the method {name:?} has no parameters, but INVOKE has USING"));
+        }
+        let (part, template) = if is("getkey") { (key, templates.0) } else { (data, templates.1) };
+        return give_element(h, name, part, template);
+    }
+    if is("setkey") || is("setData") {
+        let [a] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        if let Some(Given { name: to, .. }) = h.returning() {
+            return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
+        }
+        if is("setkey") {
+            key = pair_part(h, name, a, templates.0)?;
+        } else {
+            data = pair_part(h, name, a, templates.1)?;
+        }
+        h.set_library(object, Library::Pair { templates, key, data });
+        return Ok(());
+    }
+    if ["keySize", "dataSize", "keyType", "dataType"].iter().any(|m| is(m)) {
+        if !arguments.is_empty() {
+            return wrong(format!("the method {name:?} has no parameters, but INVOKE has USING"));
+        }
+        return association_types(h, templates, name);
+    }
+    wrong(format!("not supported: the method {name:?} of an instance of Association of the class library"))
 }
 
 /// [MF] The template which an argument refers to, an intrinsic class or a clone of one, or
