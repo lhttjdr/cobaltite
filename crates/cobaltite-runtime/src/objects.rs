@@ -1887,6 +1887,9 @@ pub fn to_bags<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(
 /// the order of its elements is not executed.
 pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let returning = h.returning();
+    if converts(h, object, arguments, name)? {
+        return Ok(());
+    }
     let Some(Library::Bag { mut elements, values }) = h.library(object).cloned() else { unreachable!("it is a Bag") };
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
@@ -1957,6 +1960,17 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
         no_arguments("isEmpty")?;
         h.give_boolean("isEmpty", elements.is_empty(), "PIC 99 COMP-5")?;
+    } else if is("capacity") {
+        // "Return the total number of elements capable of being stored within this
+        // collection" (clcoll09): its size (collectn.cbl of Personal COBOL 1.1).
+        no_arguments("capacity")?;
+        let size = i32::try_from(elements.len()).map_err(|_| String::from("the Bag is too large for \"capacity\""))?;
+        h.give_integer("capacity", size)?;
+    } else if is("copy") {
+        // "Return a copy of this bag" (clbagg04), whose elements "are not copied" (clcoll0d).
+        no_arguments("copy")?;
+        let made = h.new_library(Library::Bag { elements: elements.clone(), values }, false);
+        h.give_object("copy", Some(made))?;
     } else if is("isIndexed") {
         // "Return true is this object is an indexed instance" (clbagg08), in PIC 9 COMP-5:
         // "non-ordered elements" (clbagg00).
@@ -2076,7 +2090,9 @@ fn range_in<O: Objects + ?Sized>(h: &O, method: &str, the: &str, from: &O::Arg, 
 pub const ORDER_KEPT: &[&str] = &[
     "after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst", "removeLast", "size", "includes", "occurrencesOf", "isEmpty",
     "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isat", "isatIdentity", "indexOfSubCollection", "copyEmpty", "copyEmptyWithSize",
-    "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith", "copyWithOut", "reverse", "concat", "replaceSubCollection",
+    "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith", "copyWithOut", "reverse", "concat", "replaceSubCollection", "asArray", "asBag",
+    "asValueSet", "asIdentitySet", "asOrderedCollection", "isCompatible", "removeAll", "indexOf", "containsCharacters", "isIndexed", "display",
+    "AsSeparatedString", "As0ASeparatedString", "atNoGC",
 ];
 
 /// [MF] The methods of a SequencedCollection which look for an element or a subcollection in
@@ -2395,6 +2411,231 @@ fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the
     Ok(None)
 }
 
+/// [MF] The methods of Collection which Bag, ValueSet, IdentitySet, Array, OrderedCollection and
+/// SortedCollection inherit, as `converts` executes them.
+pub const CONVERTING: &[&str] = &[
+    "asArray", "asBag", "asValueSet", "asIdentitySet", "asOrderedCollection", "isCompatible", "addAll", "removeAll", "indexOf", "containsCharacters", "isIndexed",
+    "display", "AsSeparatedString", "As0ASeparatedString",
+];
+
+/// [MF] The methods of Collection which Bag, ValueSet, IdentitySet, Array, OrderedCollection and
+/// SortedCollection inherit (clcoll03 to clcoll06, clcoll08, clcoll0c, clcoll0i, clcoll0p to
+/// clcoll0u, clcoll0y, clcoll0z, clcoll12, cldyar02), as collectn.cbl of Personal COBOL for
+/// Windows 1.1 has them where the pages are silent: "asArray" and the others make a new
+/// collection with "withAll", that is "ofValues" with the template and the size of this one, and
+/// "addAll" (clcoll14), which sends "add" with each element; "removeAll" sends "remove". What
+/// depends on the order of the elements of a Bag, a ValueSet or an IdentitySet is not executed,
+/// as no page tells it. `false` if it is another method. A SortedCollection gets "addAll" of its
+/// own, which sorts.
+pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<bool, H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let library = h.library(object).cloned().expect("it is one of the class library");
+    // A Bag is not indexed (clbagg08).
+    if !CONVERTING.iter().any(|m| is(m)) || (is("isIndexed") && matches!(library, Library::Bag { .. })) {
+        return Ok(false);
+    }
+    let (elements, values, which, the, is_ordered): (Vec<Option<usize>>, Option<Template>, &str, &str, bool) = match &library {
+        Library::Bag { elements, values } => (elements.iter().map(|&e| Some(e)).collect(), *values, "a Bag", "the Bag", false),
+        Library::Set { elements, identity, values, .. } => {
+            let (which, the) = if *identity { ("an IdentitySet", "the IdentitySet") } else { ("a ValueSet", "the ValueSet") };
+            (elements.iter().map(|&e| Some(e)).collect(), *values, which, the, false)
+        }
+        Library::Array { elements, values } => (elements.clone(), *values, "an Array", "the Array", true),
+        Library::Ordered { elements, values, sorted, .. } => {
+            let (which, the) = if sorted.is_some() { ("a SortedCollection", "the SortedCollection") } else { ("an OrderedCollection", "the OrderedCollection") };
+            (elements.iter().map(|&e| Some(e)).collect(), *values, which, the, true)
+        }
+        _ => unreachable!("a collection"),
+    };
+    let returning = h.returning();
+    let no_arguments = || -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {name:?} has no parameters, but INVOKE has USING")),
+    } };
+    let nothing_back = || -> Result<(), H::Error> { match &returning {
+        Some(Given { name: to, .. }) => wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    } };
+    let stored = || -> Result<Vec<usize>, H::Error> {
+        Ok(elements.iter().copied().collect::<Option<Vec<_>>>().ok_or_else(|| {
+            format!("not supported: {name:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds")
+        })?)
+    };
+    let unordered = || wrong::<bool, H::Error>(format!("not supported: {name:?} of {which}, which \"stores non-ordered elements\" (clbagg00, clvalu00), as no page tells in which order it gives them"));
+    if is("asBag") || is("asValueSet") || is("asIdentitySet") {
+        // "Returns an instance of Bag", "of ValueSet", "of IdentitySet with the same elements as
+        // this collection" (clcoll04, clcoll08, clcoll05).
+        no_arguments()?;
+        let all = stored()?;
+        let made = if is("asBag") {
+            Library::Bag { elements: all.clone(), values }
+        } else {
+            let identity = is("asIdentitySet");
+            if identity && values.is_some() {
+                return wrong(format!("not supported: \"asIdentitySet\" of {which} \"ofValues\", as an IdentitySet of intrinsic data has no object references to compare, and the class library reference does not tell how it compares them"));
+            }
+            let mut members = Vec::new();
+            {
+                let equal = equality(h, name, identity);
+                for &e in &all {
+                    added_to_set(&mut members, e, &equal)?;
+                }
+            }
+            Library::Set { elements: members, capacity: Some(all.len()), identity, values }
+        };
+        let made = h.new_library(made, false);
+        h.give_object(name, Some(made))?;
+    } else if is("asArray") || is("asOrderedCollection") {
+        // "Returns a copy of this collection stored as anArray" (clcoll03); "Returns an instance
+        // of OrderedCollection with the same elements as this collection" (clcoll12). Of an
+        // Array, "asArray" is "basicCopy" (array.cbl of Personal COBOL 1.1).
+        no_arguments()?;
+        if !is_ordered {
+            return unordered();
+        }
+        let made = match is("asArray") {
+            true => Library::Array { elements: elements.clone(), values },
+            false => Library::Ordered { elements: stored()?, capacity: elements.len(), values, sorted: None },
+        };
+        let made = h.new_library(made, false);
+        h.give_object(name, Some(made))?;
+    } else if is("isCompatible") {
+        // "Return true if this collection and aCollection are compatible" (clcoll0r): of the
+        // same template (collectn.cbl of Personal COBOL 1.1).
+        let [c] = arguments else { return wrong("the method \"isCompatible\" has one parameter".into()) };
+        let other = match object_of(h, name, c)?.and_then(|o| h.library(o)) {
+            Some(Library::Bag { values, .. } | Library::Set { values, .. } | Library::Array { values, .. } | Library::Ordered { values, .. }) => *values,
+            _ => return wrong(format!("not supported: \"isCompatible\" of {which} with {}, which is not a Bag, ValueSet, IdentitySet, Array, OrderedCollection or SortedCollection, as the class library reference does not tell what the template of another object is", h.name_of(c))),
+        };
+        h.give_boolean(name, other == values, "PIC 99 COMP-5")?;
+    } else if is("addAll") || is("removeAll") {
+        // "If aCollection is compatible with this collection then add all the elements in
+        // aCollection to this collection" (clcoll02), "remove all the elements" (clcoll0y);
+        // "Append the contents of aCollection to this Collection" (cldyar02). They send "add"
+        // or "remove" with each element (collectn.cbl of Personal COBOL 1.1), which an Array
+        // does not take (clarrd01, clseqn0v).
+        let [c] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        nothing_back()?;
+        let members = if is_ordered && !matches!(library, Library::Array { .. }) {
+            match sequence_in(h, name, which, c, values)? {
+                Some(all) => all,
+                None => return wrong(format!("not supported: {name:?} of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as no page tells in which order it gives its elements", h.name_of(c))),
+            }
+        } else {
+            members_for_set(h, name, which, c, values)?.0
+        };
+        let is_bag = matches!(library, Library::Bag { .. });
+        let mut library = library;
+        match &mut library {
+            Library::Array { .. } if !members.is_empty() && is("addAll") => return raised("elements cannot be added to an Array with \"add\", which \"addAll\" sends".into()),
+            Library::Array { .. } if !members.is_empty() => return raised("elements cannot be removed from Sequenced collections, with \"remove\", which \"removeAll\" sends".into()),
+            Library::Array { .. } => {}
+            Library::Bag { elements, .. } | Library::Ordered { elements, .. } if is("addAll") => elements.extend(members),
+            Library::Set { elements, identity, .. } if is("addAll") => {
+                let equal = equality(h, name, *identity);
+                for m in members {
+                    added_to_set(elements, m, &equal)?;
+                }
+            }
+            Library::Bag { elements, .. } | Library::Ordered { elements, .. } | Library::Set { elements, .. } => {
+                for m in members {
+                    let found = position_of(h, name, elements, m)?;
+                    match (found, is_bag) {
+                        (Some(i), _) => drop(elements.remove(i)),
+                        (None, true) => return wrong(format!("not supported: \"removeAll\" of a Bag which does not have an element of {}, as the class library reference does not tell what \"remove\" does then", h.name_of(c))),
+                        (None, false) => return raised(format!("{the} does not have an element of {} for \"remove\", which \"removeAll\" sends", h.name_of(c))),
+                    }
+                }
+            }
+            _ => unreachable!("a collection"),
+        }
+        h.set_library(object, library);
+    } else if is("indexOf") {
+        // "Returns the first Index of lnkElement within this collection" (clcoll0q), in PIC
+        // 9(9) COMP-5: "firstIndexOf" from 1 to the size, which gives back zero if it is not
+        // there (collectn.cbl of Personal COBOL 1.1, clseqn0h).
+        let [e] = arguments else { return wrong("the method \"indexOf\" has one parameter".into()) };
+        if !is_ordered {
+            return wrong(format!("not supported: \"indexOf\" of {which}, which has no index positions, and does not understand \"firstIndexOf\", which collectn.cbl of Personal COBOL 1.1 sends"));
+        }
+        let all = stored()?;
+        let o = element_in(h, name, which, e, values)?;
+        let found = position_of(h, name, &all, o)?;
+        h.forget(o);
+        h.give_word(name, found.map_or(0, |k| k as u32 + 1))?;
+    } else if is("containsCharacters") {
+        // "Returns true (1) if this type of collection contains characters" (clcoll0c), which
+        // collectn.cbl of Personal COBOL 1.1 asks the template.
+        no_arguments()?;
+        match values {
+            Some(t) if t.intrinsic == Intrinsic::PicX => h.give_boolean(name, true, "PIC 99 COMP-5")?,
+            Some(t) => return wrong(format!("not supported: \"containsCharacters\" of {which} \"ofValues\" of {}, which collectn.cbl of Personal COBOL 1.1 asks the template, and no page tells what {} gives back", t.intrinsic.name(), t.intrinsic.name())),
+            None => return wrong(format!("not supported: \"containsCharacters\" of {which} \"ofReferences\", which has no template, which collectn.cbl of Personal COBOL 1.1 asks")),
+        }
+    } else if is("isIndexed") {
+        // "Return true (1) if this object is an indexed instance" (clcoll0t), in PIC 9 COMP-5:
+        // true for all but a Bag (collectn.cbl and bag.cbl of Personal COBOL 1.1, clbagg08).
+        no_arguments()?;
+        h.give_boolean(name, true, "PIC 9 COMP-5")?;
+    } else if is("display") {
+        // "Display the contents of this collection on the screen" (clcoll0i): "(", then each
+        // element, which displays itself, and a space, then ")", without ending the line
+        // (collectn.cbl of Personal COBOL 1.1).
+        no_arguments()?;
+        nothing_back()?;
+        if !is_ordered {
+            return unordered();
+        }
+        let all = stored()?;
+        let mut shown = b"(".to_vec();
+        for &e in &all {
+            match h.library(e) {
+                Some(Library::Characters(bytes, _)) => shown.extend(bytes),
+                Some(Library::Value(t, bytes)) if t.intrinsic == Intrinsic::PicX => shown.extend(bytes),
+                _ => return wrong(format!("not supported: \"display\" of {which} with an element which is not a CharacterArray, a ByteArray or cobolpicx data, which display themselves (clchar0k, clbyar0j, clpicx0f)")),
+            }
+            shown.push(b' ');
+        }
+        shown.push(b')');
+        h.write_out(&shown)?;
+    } else {
+        // "Convert this collection of CharacterArrays to a single CharacterArray separated by
+        // lnkString" (clcoll06); "separated by the linefeed character. Each element must be an
+        // instance of CharacterArray" (clcoll0z): each followed by it but the last
+        // (collectn.cbl of Personal COBOL 1.1).
+        let separator = if is("As0ASeparatedString") {
+            no_arguments()?;
+            vec![0x0A]
+        } else {
+            let [s] = arguments else { return wrong("the method \"AsSeparatedString\" has one parameter".into()) };
+            match object_of(h, name, s)?.and_then(|o| h.library(o)) {
+                Some(Library::Characters(bytes, Text::CharacterArray)) => bytes.clone(),
+                _ => return wrong(format!("not supported: \"AsSeparatedString\" with {}, which is not a CharacterArray, as clcoll06 tells of no other", h.name_of(s))),
+            }
+        };
+        if !is_ordered {
+            return unordered();
+        }
+        let all = stored()?;
+        if all.is_empty() {
+            return wrong(format!("not supported: {name:?} of {which} which is empty, as its page does not tell what it gives back then"));
+        }
+        let mut made = Vec::new();
+        for (k, &e) in all.iter().enumerate() {
+            match h.library(e) {
+                Some(Library::Characters(bytes, Text::CharacterArray)) => made.extend(bytes),
+                _ => return wrong(format!("not supported: {name:?} of {which} with an element which is not a CharacterArray: \"Each element must be an instance of CharacterArray\" (clcoll0z)")),
+            }
+            if k + 1 < all.len() {
+                made.extend(&separator);
+            }
+        }
+        let made = h.new_library(Library::Characters(made, Text::CharacterArray), false);
+        h.give_object(name, Some(made))?;
+    }
+    Ok(true)
+}
+
 /// [MF] "Replace all the occurrences of anElement between the indices fromIndex and toIndex with
 /// anElement2" (clseqn0w), by "equal".
 fn replace_all<H: Host>(h: &mut H, arguments: &[H::Arg], which: &str, the: &str, all: &mut [usize], values: Option<Template>) -> Result<(), H::Error> {
@@ -2431,6 +2672,9 @@ fn replace_all<H: Host>(h: &mut H, arguments: &[H::Arg], which: &str, the: &str,
 /// "atPut" did not store holds what the reference does not tell, so it is not used.
 pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let returning = h.returning();
+    if converts(h, object, arguments, name)? {
+        return Ok(());
+    }
     let Some(Library::Array { mut elements, values }) = h.library(object).cloned() else { unreachable!("it is an Array") };
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
@@ -2525,6 +2769,25 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         // "Raise an exception as elements cannot be added to instances of
         // ArrayedCollection" (clarrd01).
         return raised("elements cannot be added to an Array with \"add\"".into());
+    } else if is("remove") {
+        // "Raise an exception as elements cannot be removed from Sequenced collections"
+        // (clseqn0v).
+        return raised("elements cannot be removed from Sequenced collections, with \"remove\"".into());
+    } else if is("grow") {
+        // "Cause this Sequenced collection to become larger" (clseqn0j): to twice ten more
+        // than its capacity, which is its size, with low-values in the new positions
+        // (sequence.cbl and collectn.cbl of Personal COBOL 1.1), which "atPut" did not store.
+        no_arguments("grow")?;
+        if let Some(Given { name: to, .. }) = &returning {
+            return wrong(format!("the method \"grow\" gives nothing back, but INVOKE has {to} after RETURNING"));
+        }
+        elements.resize(2 * (elements.len() + 10), None);
+    } else if is("capacity") {
+        // "Return the total number of elements capable of being stored within this
+        // collection" (clcoll09): its size (collectn.cbl of Personal COBOL 1.1).
+        no_arguments("capacity")?;
+        let size = i32::try_from(elements.len()).map_err(|_| String::from("the Array is too large for \"capacity\""))?;
+        h.give_integer("capacity", size)?;
     } else if is("finalize") {
         // "but not the objects stored within the collection" (clcoll0n).
         no_arguments("finalize")?;
@@ -2544,6 +2807,9 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
 /// "you can't use "atPut" until you have added elements" (7.1).
 pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let returning = h.returning();
+    if converts(h, object, arguments, name)? {
+        return Ok(());
+    }
     let Some(Library::Ordered { mut elements, capacity, values, sorted }) = h.library(object).cloned() else { unreachable!("it is an OrderedCollection") };
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let (which, the) = if sorted.is_some() { ("a SortedCollection", "the SortedCollection") } else { ("an OrderedCollection", "the OrderedCollection") };
@@ -2617,20 +2883,21 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
             return raised(format!("no element of {the} occurs {name} {}", h.name_of(e)));
         };
         give_element(h, name, Some(found), values)?;
-    } else if is("at") || is("atPut") {
+    } else if is("at") || is("atPut") || is("atNoGC") {
         // "Return the element at the index position anIndex"; "Store anElement at position
-        // anIndex. Raise an an exception if anIndex is out of bounds" (cldyar04, cldyar06).
+        // anIndex. Raise an an exception if anIndex is out of bounds" (cldyar04, cldyar06);
+        // "atNoGC" says what "at" does (cldyar05).
         match arguments {
-            [index] if is("at") => {
-                let i = at(h, "at", index, elements.len())?;
-                give_element(h, "at", Some(elements[i]), values)?;
+            [index] if !is("atPut") => {
+                let i = at(h, name, index, elements.len())?;
+                give_element(h, name, Some(elements[i]), values)?;
             }
             [index, e] if is("atPut") => {
                 nothing_back("atPut")?;
                 let i = at(h, "atPut", index, elements.len())?;
                 elements[i] = element_in(h, "atPut", which, e, values)?;
             }
-            _ => return wrong(format!("the method {name:?} has {} parameters", if is("at") { "one" } else { "two" })),
+            _ => return wrong(format!("the method {name:?} has {} parameters", if is("atPut") { "two" } else { "one" })),
         }
     } else if is("first") || is("last") {
         // "Return the first element" (clseqn0g), "the last element" (clseqn0o).
@@ -2833,6 +3100,9 @@ pub fn members_for_set<O: Objects + ?Sized>(h: &O, method: &str, which: &str, ar
 /// elements is not executed.
 pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let returning = h.returning();
+    if converts(h, object, arguments, name)? {
+        return Ok(());
+    }
     let Some(Library::Set { mut elements, mut capacity, identity, values }) = h.library(object).cloned() else { unreachable!("it is a set") };
     let which = if identity { "an IdentitySet" } else { "a ValueSet" };
     let is = |m: &str| name.eq_ignore_ascii_case(m);

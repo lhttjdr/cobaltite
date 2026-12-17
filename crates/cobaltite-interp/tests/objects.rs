@@ -1824,6 +1824,81 @@ fn micro_focus_copies_of_sequenced_collections() {
     }
 }
 
+/// [MF] `mf_sequences` with U in PIC 9(9) COMP-5, Y in PIC 9 COMP-5, W in PIC X(5), L of 5 and
+/// cobolpicx.
+fn mf_collections(statements: &str) -> String {
+    let client = format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    CharacterArray IS CLASS \"chararry\"\n    Array IS CLASS \"array\"\n    \
+         OrderedCollection IS CLASS \"ordrdcll\"\n    SortedCollection IS CLASS \"srtdclln\"\n    Bag IS CLASS \"bag\"\n    ValueSet IS CLASS \"valueset\"\n    \
+         COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n\
+         01 E PIC S9(9) COMP-5.\n01 F PIC S9(9) COMP-5.\n01 G PIC S9(9) COMP-5.\n01 N PIC S9(9) COMP-5 VALUE 4.\n01 K PIC S9(9) COMP-5.\n\
+         01 U PIC 9(9) COMP-5.\n01 Y PIC 9 COMP-5.\n01 R PIC 99 COMP-5.\n01 W PIC X(5).\n01 L PIC S9(9) COMP-5 VALUE 5.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+    );
+    outcome_in(&[&client], Dialect::MicroFocus)
+}
+
+#[test]
+fn micro_focus_conversions_of_collections() {
+    let raises = ", so it raises an exception, which ends the run as no exception handler is registered";
+    let ordered = values_of("D", "OrderedCollection", &[5, 7, 5, 9]);
+    // "Returns an instance of Bag", "of ValueSet with the same elements as this collection"
+    // (clcoll04, clcoll08); "Returns a copy of this collection stored as anArray" (clcoll03);
+    // "Returns an instance of OrderedCollection with the same elements" (clcoll12); "Returns the
+    // first Index of lnkElement" (clcoll0q); "Return the total number of elements capable of being
+    // stored" (clcoll09), of an Array and a Bag their size (collectn.cbl of Personal COBOL 1.1);
+    // "Return a copy of this bag" (clbagg04).
+    let cases = [
+        ("INVOKE D \"asBag\" RETURNING B\nMOVE 5 TO E\nINVOKE B \"occurrencesOf\" USING E RETURNING K\nDISPLAY K\nINVOKE B \"capacity\" RETURNING K\nDISPLAY K\nINVOKE B \"copy\" RETURNING S\nINVOKE S \"size\" RETURNING K\nDISPLAY K".to_string(), "+0000000002\n+0000000004\n+0000000004\n".to_string()),
+        ("INVOKE D \"asValueSet\" RETURNING B\nINVOKE B \"size\" RETURNING K\nDISPLAY K\nINVOKE B \"isIndexed\" RETURNING Y\nDISPLAY Y".to_string(), "+0000000003\n01\n".to_string()),
+        (format!("INVOKE D \"asArray\" RETURNING S\nINVOKE S \"capacity\" RETURNING K\nDISPLAY K\n{}", shown("S")), "+0000000004\n".to_string() + &displayed(&[5, 7, 5, 9])),
+        (format!("INVOKE D \"asArray\" RETURNING T\nINVOKE T \"asOrderedCollection\" RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}", shown("S")), displayed(&[5, 7, 5, 9, 1])),
+        ("MOVE 9 TO E\nINVOKE D \"indexOf\" USING E RETURNING U\nDISPLAY U\nMOVE 8 TO E\nINVOKE D \"indexOf\" USING E RETURNING U\nDISPLAY U".to_string(), "0000000004\n0000000000\n".to_string()),
+        // "Return true (1) if this object is an indexed instance" (clcoll0t), "if this collection
+        // and aCollection are compatible" (clcoll0r): of the same template (collectn.cbl).
+        ("INVOKE D \"isIndexed\" RETURNING Y\nDISPLAY Y\nINVOKE Bag \"ofValues\" USING COBOLComp5 N RETURNING B\nINVOKE D \"isCompatible\" USING B RETURNING R\nDISPLAY R\nINVOKE Bag \"ofReferences\" USING N RETURNING B\nINVOKE D \"isCompatible\" USING B RETURNING R\nDISPLAY R".to_string(), "01\n001\n000\n".to_string()),
+        // "If aCollection is compatible with this collection then add all the elements"
+        // (clcoll02), "remove all the elements" (clcoll0y); "Append the contents" (cldyar02).
+        (format!("{}{}INVOKE D \"addAll\" USING T\nINVOKE D \"removeAll\" USING B\n{}", array_of("T", &[5, 1]), array_of("B", &[5, 5, 5]), shown("D")), displayed(&[7, 9, 1])),
+        (format!("{}INVOKE D \"asBag\" RETURNING B\nINVOKE B \"addAll\" USING T\nINVOKE B \"removeAll\" USING D\nINVOKE B \"size\" RETURNING K\nDISPLAY K\nINVOKE D \"asValueSet\" RETURNING S\nINVOKE S \"addAll\" USING T\nINVOKE S \"size\" RETURNING K\nDISPLAY K", array_of("T", &[5, 1])), "+0000000002\n+0000000004\n".to_string()),
+        ("MOVE 2 TO F\nINVOKE D \"atNoGC\" USING F RETURNING E\nDISPLAY E".to_string(), "+0000000007\n".to_string()),
+    ];
+    for (statements, expected) in cases {
+        assert_eq!(mf_collections(&format!("{ordered}{statements}")), expected, "{statements}");
+    }
+    // Of a SortedCollection, the same.
+    let sorted = format!("{}INVOKE D \"asArray\" RETURNING S\n{}", values_of("D", "SortedCollection", &[9, 5, 7]), shown("S"));
+    assert_eq!(mf_collections(&sorted), displayed(&[5, 7, 9]));
+    // "Cause this Sequenced collection to become larger" (clseqn0j): to twice ten more than its
+    // size (sequence.cbl of Personal COBOL 1.1).
+    let grown = format!("{}INVOKE D \"grow\"\nINVOKE D \"capacity\" RETURNING K\nDISPLAY K\nMOVE 26 TO K\nINVOKE D \"atPut\" USING K E\nINVOKE D \"at\" USING K RETURNING E\nDISPLAY E", array_of("D", &[5, 7, 3]));
+    assert_eq!(mf_collections(&grown), "+0000000026\n+0000000003\n");
+    // "Display the contents of this collection on the screen" (clcoll0i), as collectn.cbl does;
+    // "Convert this collection of CharacterArrays to a single CharacterArray separated by
+    // lnkString" (clcoll06), "by the linefeed character" (clcoll0z).
+    let words = "INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nMOVE \"alpha\" TO W\nINVOKE CharacterArray \"withLengthValue\" USING L W RETURNING C\nINVOKE D \"add\" USING C\nMOVE \"beta\" TO W\nINVOKE CharacterArray \"withLengthValue\" USING L W RETURNING C\nINVOKE D \"add\" USING C\nMOVE 1 TO F\nMOVE \"-\" TO W\nINVOKE CharacterArray \"withLengthValue\" USING F W RETURNING T\n";
+    assert_eq!(mf_collections(&format!("{words}INVOKE D \"display\"\nDISPLAY \"|\"")), "(alpha beta  )|\n");
+    assert_eq!(mf_collections(&format!("{words}INVOKE D \"AsSeparatedString\" USING T RETURNING S\nINVOKE S \"display\"\nINVOKE D \"As0ASeparatedString\" RETURNING S\nINVOKE S \"display\"")), "alpha-beta alpha\nbeta ");
+    let picx = "MOVE 1 TO F\nINVOKE cobolpicx \"newClass\" USING L RETURNING C\nINVOKE OrderedCollection \"ofValues\" USING C N RETURNING D\nMOVE \"pear\" TO W\nINVOKE D \"add\" USING W\nINVOKE D \"containsCharacters\" RETURNING R\nDISPLAY R\nINVOKE D \"display\"";
+    assert_eq!(mf_collections(picx), "001\n(pear  )");
+    let refusals = [
+        (format!("{ordered}INVOKE D \"asIdentitySet\" RETURNING S"), "not supported: \"asIdentitySet\" of an OrderedCollection \"ofValues\", as an IdentitySet of intrinsic data has no object references to compare, and the class library reference does not tell how it compares them".to_string()),
+        (format!("{ordered}INVOKE D \"asBag\" RETURNING B\nINVOKE B \"asArray\" RETURNING S"), "not supported: \"asArray\" of a Bag, which \"stores non-ordered elements\" (clbagg00, clvalu00), as no page tells in which order it gives them".to_string()),
+        (format!("{ordered}INVOKE D \"asBag\" RETURNING B\nINVOKE D \"addAll\" USING B"), "not supported: \"addAll\" of an OrderedCollection with B, which is not an Array, OrderedCollection or SortedCollection, as no page tells in which order it gives its elements".to_string()),
+        (format!("{ordered}INVOKE D \"asArray\" RETURNING S\nINVOKE S \"addAll\" USING D"), format!("elements cannot be added to an Array with \"add\", which \"addAll\" sends{raises}")),
+        (format!("{ordered}INVOKE D \"asArray\" RETURNING S\nINVOKE S \"removeAll\" USING D"), format!("elements cannot be removed from Sequenced collections, with \"remove\", which \"removeAll\" sends{raises}")),
+        (format!("{ordered}INVOKE D \"asArray\" RETURNING S\nINVOKE S \"remove\" USING E"), format!("elements cannot be removed from Sequenced collections, with \"remove\"{raises}")),
+        (format!("{ordered}{}INVOKE D \"removeAll\" USING T", array_of("T", &[8])), format!("the OrderedCollection does not have an element of T for \"remove\", which \"removeAll\" sends{raises}")),
+        (format!("{ordered}INVOKE D \"containsCharacters\" RETURNING R"), "not supported: \"containsCharacters\" of an OrderedCollection \"ofValues\" of COBOLComp5, which collectn.cbl of Personal COBOL 1.1 asks the template, and no page tells what COBOLComp5 gives back".to_string()),
+        (format!("{ordered}INVOKE D \"asBag\" RETURNING B\nINVOKE B \"indexOf\" USING E RETURNING U"), "not supported: \"indexOf\" of a Bag, which has no index positions, and does not understand \"firstIndexOf\", which collectn.cbl of Personal COBOL 1.1 sends".to_string()),
+        (format!("{ordered}INVOKE D \"display\""), "not supported: \"display\" of an OrderedCollection with an element which is not a CharacterArray, a ByteArray or cobolpicx data, which display themselves (clchar0k, clbyar0j, clpicx0f)".to_string()),
+        (format!("{ordered}INVOKE D \"As0ASeparatedString\" RETURNING S"), "not supported: \"As0ASeparatedString\" of an OrderedCollection with an element which is not a CharacterArray: \"Each element must be an instance of CharacterArray\" (clcoll0z)".to_string()),
+    ];
+    for (statements, expected) in refusals {
+        assert_eq!(mf_collections(&statements), expected, "{statements}");
+    }
+}
+
 #[test]
 fn micro_focus_hexadecimal_contents() {
     let run = |class: &str, text: &str, statements: &str| {

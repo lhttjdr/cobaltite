@@ -1533,6 +1533,25 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   for `copyReplaceAll` of an OrderedCollection, which dynarray.cbl looks for from the position
   after the last one, an empty collection to replace, indices out of the bounds or in the other
   order, and a collection which has no order as the argument.
+- The methods of Collection which a Bag, a ValueSet, an IdentitySet, an Array, an
+  OrderedCollection and a SortedCollection inherit: `asBag`, `asValueSet` and `asIdentitySet`
+  (clcoll04, clcoll08, clcoll05), `asArray` and `asOrderedCollection` (clcoll03, clcoll12),
+  `isCompatible`, by the template (clcoll0r), `addAll` and `removeAll`, which send `add` and
+  `remove` with each element (clcoll02, clcoll0y, cldyar02), so an Array raises the exceptions of
+  clarrd01 and clseqn0v, `indexOf`, 0 if the element is not there (clcoll0q), `isIndexed`, true
+  for all but a Bag (clcoll0t, clbagg08), `containsCharacters` of a collection of cobolpicx
+  (clcoll0c), `display`, "(", each element and a space, ")" (clcoll0i), `AsSeparatedString` and
+  `As0ASeparatedString` (clcoll06, clcoll0z), and `capacity` of an Array and a Bag, their size
+  (clcoll09); also `copy` of a Bag (clbagg04), `atNoGC` of an OrderedCollection, which does
+  what `at` does (cldyar05), and of an Array `grow`, to twice ten more than its size
+  (clseqn0j), and `remove`, which raises an exception (clseqn0v). Where the pages are silent,
+  as collectn.cbl, sequence.cbl and bag.cbl of Personal COBOL for Windows 1.1 have them.
+  Refused: what depends on the order of the elements of a Bag, a ValueSet or an IdentitySet
+  (`asArray`, `addAll` of an OrderedCollection with one, `display`), `indexOf` of them, which
+  have no index positions, `asIdentitySet` of intrinsic data, `containsCharacters` of the other
+  collections, as collectn.cbl asks the template, of which no page tells it, `display` of
+  elements other than CharacterArrays, ByteArrays and cobolpicx data, and
+  `AsSeparatedString` of elements other than CharacterArrays or of an empty collection.
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
