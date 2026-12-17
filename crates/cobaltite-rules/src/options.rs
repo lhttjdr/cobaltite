@@ -2186,11 +2186,15 @@ mod tests {
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
         // Up to level 12 COMS85 adds to the communication module (atcomm of Server Express 4.0 SP2).
-        for (syntax, refused) in [("MF:12", false), ("MF:1", false), ("MF:13", true), ("MF", true)] {
+        // Levels 13 to 19 refuse it as their lists of directives are not here; later ones by COBCH1895.
+        for (syntax, why) in [("MF:12", None), ("MF:1", None), ("MF:13", Some("levels 13 to 19")), ("MF", Some("from level 13 on (COBCH1895)"))] {
             let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
             rules.syntax = Some(syntax.into());
             let all = Settings::new(rules.into()).apply(&Line::Set("COMS85 NOCOMS85".into()), Place::BeforeAll);
-            assert_eq!(all.iter().any(|r| r.contains("from level 13 on (COBCH1895)")), refused, "{syntax}: {all:?}");
+            match why {
+                None => assert!(all.is_empty(), "{syntax}: {all:?}"),
+                Some(why) => assert!(!all.is_empty() && all.iter().all(|r| r.contains(why)), "{syntax}: {all:?}"),
+            }
         }
         // MS, IBM-MS and PC1 set DEFAULTBYTE"0" and ACCEPTREFRESH, which NOMS leaves.
         for text in ["MS", "MS\"2\"", "MS\"1\"", "PC1", "IBM-MS"] {

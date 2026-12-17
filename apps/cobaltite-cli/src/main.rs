@@ -504,7 +504,6 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
     o.extends = vec![o.rules.name.clone()];
-    let built_in = rules.is_empty();
     if !rules.is_empty() {
         let all = Rules::load(&rules, Path::new("")).map_err(|e| e.to_string())?;
         if let Some(s) = all.syntax.as_ref().filter(|_| !has_syntax) {
@@ -513,13 +512,6 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.rules = Arc::new(all);
         o.extends = rules;
         o.storage_known = true;
-    }
-    // The version of --dialect is that of the built-in rules too, as `syntax` of a rule file is: the
-    // functions and the communication module of a level of Micro Focus depend on it.
-    if has_syntax && built_in && o.rules.syntax.as_deref() == Some(o.syntax.name) {
-        let mut with_version = (*o.rules).clone();
-        with_version.syntax = Some(o.syntax.full_name());
-        o.rules = Arc::new(with_version);
     }
     o.syntax = o.syntax.with_rules(&o.rules)?;
     // The version of --dialect, as MF:12, counts for the options in the source and the functions.
