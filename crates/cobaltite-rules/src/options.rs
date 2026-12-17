@@ -1965,6 +1965,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             ("storage.sync.usage.PROGRAM-POINTER", "\"unknown\""),
             ("storage.sync.usage.POINTER-32", "\"unknown\""),
             ("storage.sync.usage.OBJECT-REFERENCE", "\"unknown\""),
+            ("storage.sync.usage.THREAD-POINTER", "\"unknown\""),
         ]),
         // Byte-storage mode, where SYNCHRONIZED is documentary only (rules/MF.toml).
         ("NOIBMCOMP", _) if is_plain => rules(&[
@@ -1981,6 +1982,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             ("storage.sync.usage.PROGRAM-POINTER", "1"),
             ("storage.sync.usage.POINTER-32", "1"),
             ("storage.sync.usage.OBJECT-REFERENCE", "1"),
+            ("storage.sync.usage.THREAD-POINTER", "1"),
         ]),
         ("NSYMBOL", Some("DBCS")) => Effect::DbcsForN(true),
         ("NSYMBOL", Some("NATIONAL")) => Effect::DbcsForN(false),
@@ -2181,23 +2183,26 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // P64 RTNCODE-SIZE"8" and FCD3. With P64 programs "manipulate 64-bit pointers" (the same page), so POINTER
         // has 8 bytes, and PROCEDURE-POINTER as well ("with a mainframe dialect or the P64 directive, 8 bytes",
         // HRLHLHCLANU945 of Visual COBOL and Enterprise Developer 8.0 to 11.0), and PROGRAM-POINTER, which is one
-        // (HRLHLHPDF40Q). An object reference keeps 4 (rules/MF.toml), INDEX too, as only AMODE"64" gives it 8
+        // (HRLHLHPDF40Q), and THREAD-POINTER, which holds a thread handle (rules/MF.toml).
+        // An object reference keeps 4 (rules/MF.toml), INDEX too, as only AMODE"64" gives it 8
         // (HRLHLHPDF40Q). RETURN-CODE of 8 bytes is not executed, so programs are refused by run.return-code.
         // NOP64 gives addresses 4 bytes back, and a PROCEDURE-POINTER which P64 made 8 bytes long too; one which
         // COBOL370 made so keeps them, as P64 then leaves it alone.
         ("NOP64", _) if is_plain && set_by(given, "storage.procedure-pointer", "P64") => rules(&[
             ("run.return-code", "\"s9(9)-comp-5\""),
             ("storage.address", "4"),
+            ("storage.usage.THREAD-POINTER", "4"),
             ("storage.procedure-pointer", "4"),
             ("storage.usage.PROGRAM-POINTER", "4"),
         ]),
-        ("NOP64", _) if is_plain => rules(&[("run.return-code", "\"s9(9)-comp-5\""), ("storage.address", "4")]),
+        ("NOP64", _) if is_plain => rules(&[("run.return-code", "\"s9(9)-comp-5\""), ("storage.address", "4"), ("storage.usage.THREAD-POINTER", "4")]),
         ("P64", _) if is_plain && given.storage.procedure_pointer == Some(8) => {
-            rules(&[("run.return-code", "\"unknown\""), ("storage.address", "8")])
+            rules(&[("run.return-code", "\"unknown\""), ("storage.address", "8"), ("storage.usage.THREAD-POINTER", "8")])
         }
         ("P64", _) if is_plain => rules(&[
             ("run.return-code", "\"unknown\""),
             ("storage.address", "8"),
+            ("storage.usage.THREAD-POINTER", "8"),
             ("storage.procedure-pointer", "8"),
             ("storage.usage.PROGRAM-POINTER", "8"),
         ]),
@@ -2456,6 +2461,13 @@ mod tests {
         let p64 = set("P64");
         assert_eq!((p64.rules.storage.address, p64.rules.storage.procedure_pointer, p64.rules.run.return_code), (Some(8), Some(8), None));
         assert_eq!(set("P64 NOP64").rules.storage.address, Some(4));
+        // THREAD-POINTER holds a thread handle, which the library routines take as a cblt-pointer (mtcblr of
+        // Server Express 2.2; BKMTMTWRITS014 of Visual COBOL 8.0 passes one BY VALUE): as long as an address.
+        let tp = |text: &str| set(text).rules.storage.usage("THREAD-POINTER").cloned();
+        assert_eq!(tp(""), Some(crate::UsageSize::Bytes(4)));
+        assert_eq!(tp("P64"), Some(crate::UsageSize::Bytes(8)));
+        assert_eq!(tp("P64 NOP64"), Some(crate::UsageSize::Bytes(4)));
+        assert_eq!(tp("COBOL370 P64"), Some(crate::UsageSize::Bytes(8)));
         // PROCEDURE-POINTER: 8 bytes with COBOL370 (HRLHLHPDF40Q; lhclan of Server Express 4.0 SP2) or P64
         // (HRLHLHCLANU945 of 8.0 to 11.0), and "with a mainframe dialect" (the same), which it does not name.
         let pp = |text: &str| set(text).rules.storage.procedure_pointer;

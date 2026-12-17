@@ -23,10 +23,15 @@ charset = "ascii"
 # (GUID-1DBCBAE5), as in common.toml. No page tells the size of FUNCTION-POINTER.
 # NCHAR and JAPANESE, the same (HRLHLHEDBC01), have only N, B, / and 0 in the picture, each a
 # character of two bytes (HRLHLHEDBC0N, HRLHLHEDBC0O of Visual COBOL and Enterprise Developer
-# 3.0 to 11.0); SYNCHRONIZED is ignored, as [storage.sync] other does. No manual tells the size
-# of EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER, SEMAPHORE-POINTER or THREAD-POINTER.
+# 3.0 to 11.0); SYNCHRONIZED is ignored, as [storage.sync] other does. THREAD-POINTER holds the
+# handle of a thread, which START returns and the library routines take as a cblt-pointer (USAGE
+# POINTER): the examples pass such an item BY VALUE as the thread-id of CBL_THREAD_IDDATA_GET
+# (mtwrit and mtcblr of Server Express 2.2, BKMTMTWRITS012 and 014 of Visual COBOL 8.0), so it is
+# as long as an address, 8 bytes with P64 (options.rs). No manual tells the size of EVENT-POINTER,
+# MONITOR-POINTER, MUTEX-POINTER or SEMAPHORE-POINTER, which no example passes to a routine.
 [storage.usage]
 PROGRAM-POINTER = 4
+THREAD-POINTER = 4
 # "The amount of storage allocated for an object reference data item is four bytes" (HRLHLHPDF40Q of
 # Visual COBOL and Enterprise Developer 4.0 to 11.0, lhpdf40q of Server Express 4.0 SP2 and Net Express
 # 5.0), with no exception for 64 bits, where addresses have 8.
@@ -71,6 +76,7 @@ other = 1
 
 [storage.sync.usage]
 PROGRAM-POINTER = 1
+THREAD-POINTER = 1
 POINTER-32 = 1
 OBJECT-REFERENCE = 1
 

@@ -110,9 +110,6 @@ Open:
      Express 5.1 WrapPack 2 to 6.0 SP1, Studio Enterprise Edition 6.0, Visual COBOL R1), and of
      Server Express 4.0 without SP2, 5.0 and 5.1 (level 12), which have no version of their own; the sites searched are in note ¹⁸ of
      compatibility.md.
-   - Layouts: addresses of 64 bits (`MF.toml` has 4 bytes), the offset of `SYNCHRONIZED` items,
-     and the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
-     `SEMAPHORE-POINTER` and `THREAD-POINTER` (levels 11 on), which no page we have tells.
 8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
    Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (the text
    syntax diagrams of the Language References), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The

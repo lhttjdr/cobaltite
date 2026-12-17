@@ -38,23 +38,23 @@
 | OS/VS COBOL、VS COBOL II | | 個々の句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
 | Micro Focus COBOL | レベル 1 から 9（`MF:1` から `MF:9`）⁶ | マニュアル（一部）¹ | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ✘ Object COBOL 4.1 より前はなし |
-| `MF` | Object COBOL 4.1（`MF:OC4.1`、`MF:10`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ Object COBOL 4.1、4.1.20 の言語リファレンスとほかの本：[reference](../../reference/README.md) を参照 |
-| | Net Express 3.0（`MF:NE3.0`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ 言語リファレンス：[reference](../../reference/README.md) を参照 |
-| | Net Express 3.1、Server Express 2.0、2.2 SP1（`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`、`MF:11`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ 言語リファレンスと、Server Express 1.0、2.0 のほかの本：[reference](../../reference/README.md) を参照 |
-| | Net Express 4.0（`MF:NE4.0`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ 言語リファレンス：[reference](../../reference/README.md) を参照 |
-| | Server Express 4.0 SP2（`MF:SX4.0SP2`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ 言語リファレンス（日本語）、Server Express 4.0、5.0、5.1 の言語リファレンスの一部のページ：[reference](../../reference/README.md) を参照 |
-| | Net Express 5.0、5.1（`MF:NE5.0`、`MF:NE5.1`、`MF:12`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ 5.0 の言語リファレンス、5.0 WrapPack 3 の言語リファレンスの一部のページ、5.1 WrapPack 1 の予約語：[reference](../../reference/README.md) を参照 |
+| `MF` | Object COBOL 4.1（`MF:OC4.1`、`MF:10`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ Object COBOL 4.1、4.1.20 の言語リファレンスとほかの本：[reference](../../reference/README.md) を参照 |
+| | Net Express 3.0（`MF:NE3.0`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ 言語リファレンス：[reference](../../reference/README.md) を参照 |
+| | Net Express 3.1、Server Express 2.0、2.2 SP1（`MF:NE3.1`、`MF:SX2.0`、`MF:SX2.2`、`MF:11`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ 言語リファレンスと、Server Express 1.0、2.0 のほかの本：[reference](../../reference/README.md) を参照 |
+| | Net Express 4.0（`MF:NE4.0`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ 言語リファレンス：[reference](../../reference/README.md) を参照 |
+| | Server Express 4.0 SP2（`MF:SX4.0SP2`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ 言語リファレンス（日本語）、Server Express 4.0、5.0、5.1 の言語リファレンスの一部のページ：[reference](../../reference/README.md) を参照 |
+| | Net Express 5.0、5.1（`MF:NE5.0`、`MF:NE5.1`、`MF:12`） | マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ 5.0 の言語リファレンス、5.0 WrapPack 3 の言語リファレンスの一部のページ、5.1 WrapPack 1 の予約語：[reference](../../reference/README.md) を参照 |
 | | Net Express 5.1 WrapPack 2 から 6.0 SP1、Visual COBOL R1（`MF:13` から `MF:15`） | 後の版の予約語、マニュアル（一部）¹ | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ◐ Net Express 6.0、Server Express 6.0、Studio Enterprise Edition 6.0 の言語リファレンスの一部のページ：[reference](../../reference/README.md) を参照 |
-| | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ Enterprise Developer 2.1 の言語リファレンス（426 ページ）、2.1 と 2.2 の予約語（日本語）：[reference](../../reference/README.md) を参照 |
+| | Enterprise Developer 2.1、Visual COBOL と Enterprise Developer 2.2（`MF:2.1`、`MF:2.2`、`MF:16`） | 予約語、マニュアル（一部）¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ Enterprise Developer 2.1 の言語リファレンス（426 ページ）、2.1 と 2.2 の予約語（日本語）：[reference](../../reference/README.md) を参照 |
 | | 2.2 Update 1（`MF:2.2U1`、`MF:17`） | 予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ 予約語と `MFLEVEL`（日本語）：[reference](../../reference/README.md) を参照 |
 | | 2.2 Update 2 と 2.3（`MF:2.2U2`、`MF:2.3`、`MF:18`） | 予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ◐ 予約語と `MFLEVEL`（日本語）：[reference](../../reference/README.md) を参照 |
-| | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 5.0（`MF:5.0`、`MF:20`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 8.0（`MF:8.0`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 9.0（`MF:9.0`、`MF:22`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 11.0（`MF:11.0`、`MF:24`。`MF`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 3.0 と 4.0（`MF:3.0`、`MF:4.0`、`MF:19`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 5.0（`MF:5.0`、`MF:20`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 8.0（`MF:8.0`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 9.0（`MF:9.0`、`MF:22`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 11.0（`MF:11.0`、`MF:24`。`MF`） | マニュアル ²⁰、予約語 | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
 | | 12.0（`MF`） | リリースノート、11.0 と同じ | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ◐ [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ¹ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ¹⁰ | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
@@ -103,7 +103,7 @@ Enterprise Developer 11.0 の構文図（544。第五陣で見つかった JVM C
 
 ¹⁸ 各バージョンは自分の製品の予約語の表を使います（`words/mf`。Object COBOL 4.1、Net Express 3.0、3.1、4.0、Server Express 2.0、2.2 SP1 の `lrares`、Net Express 5.0、5.1 WrapPack 1、Server Express 4.0 SP2 の `lhares01`、2.1 から 11.0 の HRLHLHARES01U005 と HRLHLHARES04。2026-12-17 に確認）。ソースの `MF"n"` はその表のそのレベルまでの語を選びます（HRCDRHCDIR4E）。バージョンのレベルより上のレベルは、その働きを述べたマニュアルがないので拒否します。同じレベルで表が異なる製品は別のバージョンです：レベル 11 では Net Express 3.0 が `FORMAT` を予約し、3.1 と Server Express 2.0、2.2 SP1 は予約しません。レベル 12 には Net Express 4.0（オブジェクト指向の語は `MF-OO` のときだけ、SQL の型名なし、`FORMAT` あり）、Server Express 4.0 SP2、Net Express 5.0 と 5.1 があり、後の二つは `INTRINSIC` で異なります。レベル 22 では 9.0 だけが `FIXED` を文脈依存語としてのみ持ち、8.0、10.0、11.0 と異なります。同じ表は一つにしています：2.1、2.2、2.2 Update 1。2.2 Update 2 と 2.3。3.0、4.0、5.0（Enterprise Developer 3.0 の表には `JSON`、`END-JSON`、`ALLOCATE`、`FREE` がありませんが、そのページにはこれらの文があるので、不完全とみなします）。6.0 と 7.0。8.0、10.0、11.0。除いたもの：2.1 から 5.0 の表が文脈依存とする語と、6.0 からの `CHAR-VARYING`。その表はこれをまだ 1974 年と 1985 年の規格も含むすべての方言に与えていますが、ほかと同じく SQL の型であり（11.0 の GUID-4F4D6B22）、文脈依存語の表が漏らしている唯一の型です。テスト：`crates/cobaltite-parser/tests/dialects.rs` の `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive`、`levels_of_micro_focus`。◐：レベル 1 から 9 は Object COBOL 4.1（レベル 10 の製品）の表の印だけ、13 から 15 は Enterprise Developer 2.1 の印だけです。Net Express 5.1 WrapPack 2 から 6.0 SP1、Studio Enterprise Edition 6.0、Visual COBOL R1 の表が見つからないためです（Wayback Machine：`supportline.microfocus.com/documentation/books/` の `nx51ws02` から `nx51ws06`、`nx60`、`nx60sp1`、`nx60sp2`、`sx51ws02`、`sx51ws05`、`sx60`、`sx60sp1`、`se60`、`see60`、`studio60`、`vcr1` から `vcr3`、`vc20` から `vc22`、`ed20`、`ed21`、`mx31` から `mx40` の `lhares01.htm` と `HRLHLHARES01.html`、ほかのページはある infocenter `com.microfocus.eclipse.infocenter.studee60ux`。amc：`ED21`、`ED22`、`ED22U1`、`ED22U2`、`ED23` のみ。2026-12-17）。12.0 には表がありません。
 
-¹⁹ レベル 11 から、`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER`、`THREAD-POINTER` の大きさが不明で、それを示すマニュアルがありません（2026-12-17 にウェブでも検索）。これらを持つ項目は不確かです。`SYNCHRONIZED` と 64 ビットは対応済みです（[レコードレイアウトの詳細](#レコードレイアウトの詳細)の注 ²¹ と ²² を参照）。「メインフレームの方言では」の `PROCEDURE-POINTER` の大きさは未決ですが、それらの `DIALECT` の値は拒否されます。
+¹⁹ `THREAD-POINTER` はアドレスと同じ長さで、`P64` では 8 バイトです。スレッドのハンドルを持ち、ライブラリルーチンはハンドルを `cblt-pointer`（`USAGE POINTER`）として受け取り、例ではそのような項目を `CBL_THREAD_IDDATA_GET` の thread-id として `BY VALUE` で渡しています（Server Express 2.2 の mtwrit と mtcblr、Visual COBOL 8.0 の BKMTMTWRITS012 と 014）。`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` の大きさを示すマニュアルはなく（2026-12-17 にウェブでも検索）、これらを持つ項目は拒否します（「the length of ... is not known」）。テスト：`crates/cobaltite-interp/tests/micro_focus.rs` の `nchar_items` と `crates/cobaltite-rules/src/options.rs` の `micro_focus_dialects`。`SYNCHRONIZED` と 64 ビットは対応済みです（[レコードレイアウトの詳細](#レコードレイアウトの詳細)の注 ²¹ と ²² を参照）。「メインフレームの方言では」の `PROCEDURE-POINTER` の大きさは未決ですが、`DIALECT` のそれらの値は拒否します。◐：自分の言語リファレンスのない版（レベル 1 から 9、2.2 Update 1 から 2.3、13 から 15、12.0）は、言語リファレンスのある最も近い版のレイアウトによります。
 
 ²⁰ 3.0 から 11.0 の言語リファレンスの構文図はすべて文法と照合済みです（2026-12-17、[下](#方言とバージョン)を参照）。ただし手に入らない 10 枚を除きます（Enterprise Developer 5.0 の 6 枚、Visual COBOL 8.0 の 1 枚、画像でない 3 枚）。
 
@@ -483,7 +483,7 @@ GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書�
 | `SET ... TO ENTRY`、ポインタによる `CALL` | ✔ 入れ子プログラムの `ENTRY` は不可 | ✔ 未知の名前は `NULL` になる | IBM と同じ |
 | Java | ◐ [Java への変換](#java-への変換)を参照 | ◐ 同左 | ◐ 同左 |
 
-Micro Focus の `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER`、`THREAD-POINTER` は拒否されます。その大きさを示すマニュアルはありません：Visual COBOL と Enterprise Developer 3.0 から 11.0 の `USAGE` 句にも、Net Express 3.1、4.0 と Server Express 2.0 のものにもありません。`CBL_EVENT_OPEN` などのルーチンのページは手元にありません。その `OPEN`、`CLOSE`、`SET`、`WAIT` には、実行時システムのスレッドも必要です。
+Micro Focus の `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` は拒否されます。`THREAD-POINTER` はアドレスと同じ長さです（注 ¹⁹）。それ以外の大きさを示すマニュアルはありません：Visual COBOL と Enterprise Developer 3.0 から 11.0 の `USAGE` 句にも、Net Express 3.1、4.0 と Server Express 2.0 のものにもありません。`CBL_EVENT_OPEN` などのルーチンのページは手元にありません。その `OPEN`、`CLOSE`、`SET`、`WAIT` には、実行時システムのスレッドも必要で、`THREAD-POINTER` を使う `START` と `WAIT` も同じです。
 
 アドレスはコンピュータのものではなく、インタプリタのものです：項目のバイトに入った数値なので、集団項目やファイルの `MOVE` で保たれます。アドレスが二度割り当てられることはないので、なくなった記憶域へのポインタ、たとえば終了したプログラムの `LOCAL-STORAGE`、取り消されたプログラムの記憶域、`FREE` が返した記憶域へのポインタは、使われた場所でエラーになります。アドレスを持たない `LINKAGE` の項目、`NULL` の `CALL`、`ALLOCATE` が与えたものでないアドレスの `FREE` も同様です。IBM のマニュアルはその場合に何が起こるかは定義されていないとしており、cobc 3.2 は他の記憶域を読むか、クラッシュするか、何もしません。GnuCOBOL についてわかっている違いは、アドレスの数値が異なることを除けば、これだけです。`INITIALIZED` のない `ALLOCATE` はゼロを与えます。呼び出し側が渡さなかったパラメータは、IBM ではマニュアルのとおりアドレスを持たず、GnuCOBOL では cobc 3.2 と同じくその `ADDRESS OF` が `NULL` です。
 
