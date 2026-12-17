@@ -423,6 +423,15 @@ fn name_for(name: &str, spec: &str) -> String {
         "type-specifier" => format!("TS{n}"),
         "value-expression" => "1".into(),
         "procedure-pointer" => format!("PP{n}"),
+        // Managed code: the names of the examples of GUID-C8E7DF38.
+        "delegate-instance" => format!("DEL{n}"),
+        "method-group" => format!("METHOD SELF::MG{n}"),
+        "event-expression" => format!("ID{n}::EV{n}"),
+        "statement-block" => format!("DISPLAY \"S{n}\""),
+        "local-name" => format!("LN{n}"),
+        "expression" => "1".into(),
+        "type-name" => format!("TN{n}"),
+        "custom-attribute-clause" => format!("CUSTOM-ATTRIBUTE IS CA{n}"),
         // Entries, for the diagrams of the data division as a whole.
         "file-description-entry" => "FD FN1 LABEL RECORDS ARE STANDARD.".into(),
         "sort-merge-file-description-entry" => "SD SF1.".into(),

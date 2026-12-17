@@ -5997,8 +5997,8 @@ end
 # [MF managed COBOL] For all elements of a collection.
 def varyingThrough = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     VARYING
-    ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09
-    | VALUE dataName [AS typeName]
+    ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09: KEY and VALUE in any order
+    | VALUE dataName [AS typeName] [KEY dataName [AS typeName]]
     | dataName [AS typeName]
     | %only(MF) 'AUTO' dataName                                  # Enterprise Developer 9.0 (GUID-0A827FF0)
     )
@@ -8237,7 +8237,7 @@ private def verbPhrase =
     | %only(MF) 'DECLARE' cobolWord ('AS' | '=' | cobolWord | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) 'CREATE' cobolWord ('AS' | . | verb | endOfStatementMarker | verbPhrase | END)
     | %only(MF) ('TRY' | 'CATCH' | 'FINALLY') (%at (--> 'END-TRY'))
-    | %only(MF) 'SYNC' (ON | %at (--> 'END-SYNC'))       # END-SYNC can be left out after ON.
+    | %only(MF) 'SYNC' (ON | %at (--> 'END-SYNC') | dataName (%at verb))   # ON and END-SYNC may both be left out (GUID-B920BABB); a statement after the name, unlike the clause SYNC or a name such as SYNC2-1
     | %only(MF) ('END-TRY' | 'END-SYNC')
     | %only(MF) ('ATTACH' | 'DETACH') ('METHOD' | 'DELEGATE' | 'NEW')
     | 'TRANSCEIVE' cobolWord FROM

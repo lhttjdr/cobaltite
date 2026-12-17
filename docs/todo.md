@@ -520,15 +520,13 @@ specifications in the output of the tests; until then those cells stay ◐. By t
 
 1. The identification and environment divisions, the compilation group and the compiler-directing statements
    (72 diagrams).
-2. The procedure division, first part: its header, conditions, functions, `ACCEPT`, `ADD` and the managed
-   statements (108).
-3. The procedure division, the statements from `ALTER` to `XML` (108).
-4. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
+2. The procedure division, the statements from `ALTER` to `XML` (108).
+3. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
    segmentation, double-byte characters, the extensions of object orientation and of XML, other dialects (77).
-5. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
+4. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
    declaratives and the rest).
-6. The 84 diagrams of the JVM COBOL reference.
-7. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+5. The 84 diagrams of the JVM COBOL reference.
+6. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
