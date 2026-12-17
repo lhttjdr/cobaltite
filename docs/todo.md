@@ -78,10 +78,11 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     (A-2 of its guide: OCIInterval and OCIDateTime, no syntax of Pro\*COBOL) and JSON of 26 (4.1.3: it
     "cannot" be used "directly", only as text or a CLOB). The length of names is not checked for a name in
     double quotes in the list of a SELECT, which the grammar does not take as a name.
-36. Reserved words (✘, note ¹⁶): the keywords of appendix B are not refused as names, as the manual's own
-    programs use some of them as host variables. Find out from all versions of the manual which words are
-    reserved where (in EXEC SQL, as host variables, as names of the program), record what was checked, and make
-    the table follow it.
+36. Reserved words (◐, note ¹⁶), what is left: a reserved word of PL/SQL in an expression of SQL, where
+    the grammar does not tell a column from a pseudocolumn such as SYSDATE or USER; SQLCHECK=NONE, with
+    which 1.8 and 8.0.5 take them (7-35 of 8.0.5), as strict mode does not see the options; and the end
+    of the list of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference, A89856-01), which stops
+    after TYPE in its HTML, its PDF and the copy of the Wayback Machine.
 37. Running (◐, note ¹⁷): PL/SQL runs by its answer only, and some statements are refused
     (input.md#statements-of-procobol-which-are-refused). Each refused statement: execute it by the manuals, or
     record which manuals were checked. Also `REQUEST BEGIN` and `REQUEST END` of 23.6 (5.10 of the guide 26)

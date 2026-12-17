@@ -297,7 +297,7 @@ procedure division. For Micro Focus these are `ERASE`, `EXAMINE`, `NOTE`, `SERVI
 `VSC2`). `DEFAULT` is reserved from level 11 on, and `INITIALIZE ... TO DEFAULT` came with level 12: the
 `INITIALIZE` of Net Express 4.0 has the phrase, those of Net Express 3.0 and 3.1 (level 11), Object COBOL
 4.1 and Server Express 2.0 do not (`lrpdf9.htm`). So below level 11 `INITIALIZE DEFAULT OF G` is about an
-item `DEFAULT`. Pro\*COBOL adds no words here: Appendix B of its Programmer's Guide (10.1, 10.2) lists
+item `DEFAULT`. Pro\*COBOL adds no words here: Appendix B of its Programmer's Guide (10.1 to 26; C in 8.1.5 to 9.2) lists
 its keywords, among them `DEFAULT` and `ERASE`, and says they cannot be variables, but the same guide
 uses `HOUR` and `MINUTE` of that list as host variables (a host structure in chapter 4), and the
 Precompilers guide 1.8 (Appendix B) calls Oracle keywords words which can be redefined. They are not
