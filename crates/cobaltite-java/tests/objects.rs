@@ -112,7 +112,7 @@ fn sequenced_collections() {
 
 /// What the pages of the sequenced collections do not tell, refused as in the interpreter:
 /// indices in the other order (clseqn0h), identity of elements "ofValues" (clseqn0i), an empty
-/// subcollection (clseqn0q), and "removeFirstandFinalize" (cldyar0r).
+/// subcollection (clseqn0q).
 #[test]
 fn sequenced_collections_refused() {
     let make = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nMOVE 2 TO L\n";
@@ -123,8 +123,15 @@ fn sequenced_collections_refused() {
     check_library("oo-sequences-empty", &format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
         INVOKE OrderedCollection \"ofReferences\" USING I RETURNING T\nINVOKE D \"add\" USING S\nMOVE 1 TO L\n\
         INVOKE D \"indexOfSubCollection\" USING T L RETURNING L"));
-    check_library("oo-sequences-finalize", &format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
-        INVOKE D \"add\" USING S\nMOVE 1 TO L\nINVOKE D \"removeFirstandFinalize\" USING L"));
+}
+
+/// "removeFirstandFinalize" and "removeLastandFinalize" (cldyar0r, cldyar0s), which send
+/// "finalize" to the elements of a collection of objects, as dynarray.cbl of Personal COBOL 1.1
+/// does: a method written in COBOL, or that of Base, and refuse a message to the collection from
+/// such a method.
+#[test]
+fn remove_and_finalize() {
+    check("oo-finalize", fixture("oo-finalize-mf"));
 }
 
 /// Instances of Association and of its clones: "key" and "keyData" (classn0k, classn0l), "getkey"

@@ -15,8 +15,10 @@ use crate::meta::UnitMeta;
 use crate::{bytes, Ctx};
 
 mod callbacks;
+mod finalizing;
 mod sorted;
 pub use callbacks::{cbl_left_arguments, LEFT_ARGUMENTS, LEFT_CALL};
+pub use finalizing::FINALIZE_CALL;
 pub use sorted::{cbl_sort_answer, SORT_CALL};
 
 /// The root of the hierarchies of IBM, and the file of Base, as `cobaltite_ir::ROOT` and
@@ -71,6 +73,9 @@ pub(crate) struct Objects {
     left: Vec<std::ops::Range<usize>>,
     /// The sorts of SortedCollections which wait for methods written in COBOL, the last last.
     sortings: Vec<sorted::Sorting>,
+    /// The collections which send "finalize" to the elements which "removeFirstandFinalize" or
+    /// "removeLastandFinalize" removed, the last last.
+    finalizings: Vec<finalizing::Finalizing>,
 }
 
 /// An argument of INVOKE, as the program gives it: where the item is, its name, what it is, in
@@ -327,6 +332,11 @@ impl Ctx {
         if let Some(found) = self.sort_again() {
             return found;
         }
+        // That of a collection which sends "finalize" to its elements, after the method of one
+        // came back.
+        if let Some(found) = self.finalize_again(program, given) {
+            return found;
+        }
         let (object, classes) = match target {
             (TO_DATA, ..) => {
                 let done = library::to_data(&mut Call { ctx: self, program, given }, arguments, name);
@@ -460,6 +470,7 @@ impl Ctx {
             Ok(Some(Left::Callback)) => self.to_callback(program, object.expect("a Callback got it"), arguments, name, given),
             Ok(Some(Left::ExceptionManager)) => self.to_exception_manager(program, arguments, name, given),
             Ok(Some(Left::Sorted)) => self.to_sorted(program, object.expect("a SortedCollection got it"), size, arguments, name, given),
+            Ok(Some(Left::Finalize(elements))) => self.finalize_elements(program, object.expect("a collection got it"), elements, given),
         };
         done.unwrap_or_else(|text| self.fail(&text))
     }
@@ -1015,6 +1026,10 @@ impl library::Objects for Ctx {
     fn error_text(error: String) -> String {
         error
     }
+
+    fn is_finalizing(&self, object: usize) -> bool {
+        self.objects.finalizings.iter().any(|f| f.collection == object)
+    }
 }
 
 impl library::Make for Ctx {
@@ -1087,6 +1102,10 @@ impl library::Objects for Call<'_, '_> {
 
     fn error_text(error: String) -> String {
         error
+    }
+
+    fn is_finalizing(&self, object: usize) -> bool {
+        library::Objects::is_finalizing(&*self.ctx, object)
     }
 }
 

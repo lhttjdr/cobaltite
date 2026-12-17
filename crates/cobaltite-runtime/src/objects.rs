@@ -546,6 +546,12 @@ pub trait Objects {
     fn own_method(&self, object: usize, name: &str) -> Result<Option<String>, Self::Error>;
     /// The text of an error, for a comparison which ends a method of the class library.
     fn error_text(error: Self::Error) -> String;
+    /// [MF] Whether it is an OrderedCollection or SortedCollection which sends "finalize" to the
+    /// elements which "removeFirstandFinalize" or "removeLastandFinalize" removed, see
+    /// [`Left::Finalize`].
+    fn is_finalizing(&self, _object: usize) -> bool {
+        false
+    }
 
     fn is_object(&self, argument: &Self::Arg) -> bool {
         self.shape(argument) & SHAPE_OBJECT != 0
@@ -914,6 +920,50 @@ pub enum Left {
     Sorted,
     /// A message to a Callback or entryCallback.
     Callback,
+    /// "removeFirstandFinalize" or "removeLastandFinalize" removed these objects, which get
+    /// "finalize" in this order, as a class written in COBOL can have a method of it.
+    Finalize(Vec<usize>),
+}
+
+/// [MF] Why "finalize" is not sent to a class object which "removeFirstandFinalize" or
+/// "removeLastandFinalize" removed (`what` names it).
+pub fn finalize_class_refused(what: &str) -> String {
+    format!("not supported: a collection which sends \"finalize\" to {what}, a class object which it removed (dynarray.cbl of Personal COBOL 1.1), as no page tells what \"finalize\" does to a class object")
+}
+
+/// [MF] "Remove and destroy the first aNumber of elements. Raise an exception if there are fewer
+/// than aNumber of elements" (cldyar0r), "the last" (cldyar0s), the same in Server Express 2.0
+/// and 4.0 SP2, of an OrderedCollection or a SortedCollection, whose superclass is
+/// dynamicArrayedCollection (clordc00, clsrtd00). How they destroy them the pages do not tell;
+/// dynarray.cbl of Personal COBOL for Windows 1.1 (1996) sends "finalize" to each element of a
+/// collection of objects, from the first or from the last, before it removes it, and none to
+/// those of a collection "ofValues". Here the elements are removed at first, and the collection
+/// gets no messages until all of them have had "finalize".
+fn remove_and_finalize<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
+    let Some(Library::Ordered { mut elements, capacity, values, sorted }) = h.library(object).cloned() else { unreachable!("it is an OrderedCollection") };
+    let which = if sorted.is_some() { "a SortedCollection" } else { "an OrderedCollection" };
+    // (clsrtd03)
+    if sorted.as_ref().is_some_and(|s| s.is_unsorted) {
+        return wrong(format!("{name:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"));
+    }
+    let [n] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+    if let Some(Given { name: to, .. }) = h.returning() {
+        return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
+    }
+    let n = h.size_in(name, n)?;
+    let len = elements.len();
+    if n > len {
+        return raised(format!("{name:?} of {n} elements of {which} which has {len}"));
+    }
+    let removed: Vec<usize> = match name.eq_ignore_ascii_case("removeFirstandFinalize") {
+        true => elements.drain(..n).collect(),
+        false => elements.drain(len - n..).rev().collect(),
+    };
+    h.set_library(object, Library::Ordered { elements, capacity, values, sorted });
+    Ok(match values {
+        Some(_) => None,
+        None => Some(Left::Finalize(removed)),
+    })
 }
 
 /// [MF] The class object of a class of the class library: CharacterArray, ByteArray, Dictionary,
@@ -975,7 +1025,12 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
     if let Some(why) = of_dependent_library(name).filter(|_| library.is_dependent()) {
         return wrong(why);
     }
+    if h.is_finalizing(object) {
+        return wrong(format!("not supported: {name:?} of a collection while it sends \"finalize\" to the elements which \"removeFirstandFinalize\" or \"removeLastandFinalize\" removes, as here it removed them all at first, but dynarray.cbl of Personal COBOL 1.1 removes each after its \"finalize\""));
+    }
+    let is_finalize = ["removeFirstandFinalize", "removeLastandFinalize"].iter().any(|m| m.eq_ignore_ascii_case(name));
     match h.library(object).expect("it is one of the class library") {
+        Library::Ordered { .. } if is_finalize => return remove_and_finalize(h, object, arguments, name),
         Library::Characters(..) => to_character_array(h, object, arguments, name)?,
         Library::Undefined(..) => to_undefined(h, object, arguments, name)?,
         Library::Filename(_) => to_filename(h, object, arguments, name)?,
@@ -2428,12 +2483,6 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
             true => drop(elements.splice(0..0, part)),
             false => elements.extend(part),
         }
-    } else if is("removeFirstandFinalize") || is("removeLastandFinalize") {
-        // "Remove and destroy the first aNumber of elements" (cldyar0r), "the last" (cldyar0s),
-        // the same in Server Express 2.0 and 4.0 SP2.
-        return wrong(format!(
-            "not supported: {name:?} of {which}, as its page does not tell whether it sends \"finalize\" to the elements, which a class written in COBOL can have a method of, or destroys them as \"finalize\" of Base does"
-        ));
     } else if look_up(h, name, arguments, which, the, &elements, values)? {
         // Looked for an element or a subcollection.
     } else {

@@ -3229,12 +3229,25 @@ impl<'a> Gen<'a> {
             false => Vec::new(),
         };
         let sorting: Vec<String> = sorters.iter().map(|_| self.label()).collect();
+        // The methods "finalize" which a collection sends to the elements which
+        // "removeFirstandFinalize" or "removeLastandFinalize" removed.
+        let is_finalizing = |k: &str| ["removeFirstandFinalize", "removeLastandFinalize"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        let finalizers: Vec<usize> = match known.as_deref().is_none_or(is_finalizing) {
+            true => (0..programs.len()).filter(|&id| is_method(&programs[id], "finalize")).collect(),
+            false => Vec::new(),
+        };
+        let finalizing: Vec<String> = finalizers.iter().map(|_| self.label()).collect();
         let done = self.label();
         let mut arms: String = cases.iter().zip(&labels).map(|((n, _, _), l)| format!(" i32 {n}, label %{l}")).collect();
         arms.extend(classes.iter().zip(&initializing).map(|(k, l)| format!(" i32 {}, label %{l}", 2 * programs.len() + k)));
         arms.extend(lefts.iter().zip(&calling).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::LEFT_CALL * programs.len() + id)));
         arms.extend(sorters.iter().zip(&sorting).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::SORT_CALL * programs.len() + id)));
+        arms.extend(finalizers.iter().zip(&finalizing).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::FINALIZE_CALL * programs.len() + id)));
         self.line(format!("switch i32 {found}, label %{done} [{arms} ]"));
+        for (&id, label) in finalizers.iter().zip(&finalizing) {
+            self.start(label);
+            self.call_found_to(id, false, false, CallArguments::Arguments(&[]), Some(&Returning::Nothing), &again);
+        }
         for (&id, label) in sorters.iter().zip(&sorting) {
             self.start(label);
             self.call_found_to(id, false, false, CallArguments::Sort, Some(&Returning::Nothing), &again);

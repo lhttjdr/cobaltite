@@ -1511,10 +1511,6 @@ fn micro_focus_sequenced_collections() {
             "INVOKE OrderedCollection \"ofValues\" USING COBOLComp5 N RETURNING B\nMOVE 1 TO F\nINVOKE D \"indexOfSubCollection\" USING B F RETURNING K".to_string(),
             "not supported: \"indexOfSubCollection\" of an OrderedCollection with B, which is empty, as its page does not tell what it gives back then",
         ),
-        (
-            "MOVE 1 TO F\nINVOKE D \"removeFirstandFinalize\" USING F".to_string(),
-            "not supported: \"removeFirstandFinalize\" of an OrderedCollection, as its page does not tell whether it sends \"finalize\" to the elements, which a class written in COBOL can have a method of, or destroys them as \"finalize\" of Base does",
-        ),
     ];
     for (statements, expected) in refusals {
         assert_eq!(mf_sequences(&format!("{}{statements}", values_of("D", "OrderedCollection", &[5, 7]))), expected, "{statements}");
@@ -1523,6 +1519,50 @@ fn micro_focus_sequenced_collections() {
     assert_eq!(mf_sequences(&sorted), "not supported: the method \"atAllPut\" of a SortedCollection of the class library");
     let array = "MOVE 1 TO F\nINVOKE Array \"ofReferences\" USING F RETURNING D\nINVOKE D \"isat\" USING S F RETURNING R";
     assert_eq!(mf_sequences(array), "not supported: the method \"isat\" of an Array of the class library");
+}
+
+/// [MF] "removeFirstandFinalize" and "removeLastandFinalize" of DynamicArrayedCollection: "Remove
+/// and destroy the first aNumber of elements. Raise an exception if there are fewer than aNumber of
+/// elements" (cldyar0r), "the last" (cldyar0s), which the pages do not tell more of. As
+/// dynarray.cbl of Personal COBOL for Windows 1.1 (1996) does, each element of a collection of
+/// objects gets "finalize", from the first or from the last, a method written in COBOL or that of
+/// Base (oo-finalize-mf, which native code and Java run too), and those of a collection "ofValues"
+/// none.
+#[test]
+fn micro_focus_remove_and_finalize() {
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-finalize-mf.cbl", env!("CARGO_MANIFEST_DIR"));
+    let fixed = std::fs::read_to_string(path).unwrap();
+    let free: String = fixed.lines().map(|l| l.get(6..).unwrap_or("")).filter(|l| !l.starts_with('*')).map(|l| format!("{l}\n")).collect();
+    let refused = "not supported: \"add\" of a collection while it sends \"finalize\" to the elements which \"removeFirstandFinalize\" or \"removeLastandFinalize\" removes, as here it removed them all at first, but dynarray.cbl of Personal COBOL 1.1 removes each after its \"finalize\"";
+    let before = "finalize alpha\nfinalize beta \n+0000000003\nfinalize delta\nfinalize gamma\n+0000000001\nfinalize omega\n";
+    assert_eq!(outcome_in(&[&free], Dialect::MicroFocus), format!("{before}{refused}"));
+    // Thing, which has no method "finalize" of its own, gets that of Base, which destroys it.
+    let omega = free.find("\"omega\"").unwrap();
+    let tail = free[..free[..omega].rfind("INVOKE Item").unwrap()].rfind('\n').unwrap() + 1;
+    let gone = format!("{}MOVE 1 TO K\nINVOKE D \"removeFirstandFinalize\" USING K\nINVOKE D \"size\" RETURNING S\nDISPLAY S\nINVOKE T \"show\"\nSTOP RUN.\n{}", &free[..tail], &free[free.find("END PROGRAM").unwrap()..]);
+    assert_eq!(outcome_in(&[&gone], Dialect::MicroFocus), "finalize alpha\nfinalize beta \n+0000000003\nfinalize delta\nfinalize gamma\n+0000000001\n+0000000000\na method is invoked on T, which refers to an object which \"finalize\" destroyed");
+    // "ofValues": no element is an object, and none gets "finalize".
+    let values = format!("{}MOVE 2 TO F\nINVOKE D \"removeFirstandFinalize\" USING F\n{}", values_of("D", "OrderedCollection", &[5, 7, 9]), shown("D"));
+    assert_eq!(mf_sequences(&values), "+0000000009\n");
+    let values = format!("{}MOVE 2 TO F\nINVOKE D \"removeLastandFinalize\" USING F\n{}", values_of("D", "SortedCollection", &[9, 5, 7]), shown("D"));
+    assert_eq!(mf_sequences(&values), "+0000000005\n");
+    let refusals = [
+        (
+            format!("{}MOVE 3 TO F\nINVOKE D \"removeFirstandFinalize\" USING F", values_of("D", "OrderedCollection", &[5, 7])),
+            "\"removeFirstandFinalize\" of 3 elements of an OrderedCollection which has 2, so it raises an exception, which ends the run as no exception handler is registered",
+        ),
+        (
+            format!("{}INVOKE D \"addNoSort\" USING E\nMOVE 1 TO F\nINVOKE D \"removeLastandFinalize\" USING F", values_of("D", "SortedCollection", &[5])),
+            "\"removeLastandFinalize\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)",
+        ),
+        (
+            format!("{}MOVE 1 TO F\nINVOKE D \"removeFirstandFinalize\" USING F RETURNING S", values_of("D", "OrderedCollection", &[5])),
+            "the method \"removeFirstandFinalize\" gives nothing back, but INVOKE has S after RETURNING",
+        ),
+    ];
+    for (statements, expected) in refusals {
+        assert_eq!(mf_sequences(&statements), expected, "{statements}");
+    }
 }
 
 #[test]
