@@ -210,6 +210,22 @@ statement and paragraph. Both need it; where it is lost, it has to be kept from 
   program for each kind of branch with the counts it must give, so that the counting does not change
   unnoticed. Then the same for compiled programs (counters put into the code) and for Java (where JaCoCo
   itself counts the Java lines, which have to be mapped back to COBOL lines).
+- How coverage is switched on, after the manner of the JaCoCo agent: COBOL has no JVM, but programs which
+  `cobaltite run` executes run in our own runtime, so that is where the agent goes. An environment
+  variable, `COBALTITE_COVERAGE=destfile=…,append=true` (as `-javaagent:jacocoagent.jar=destfile=…`), turns
+  counting on for every program the runtime executes, without changing how tests are started or what they
+  call; at the end of the run unit the counts go to that file, and `cobaltite coverage report` merges such
+  files and writes the reports. Compiled programs carry the counters (a flag of `cobaltite compile`, as
+  `--coverage` of gcc), and the same variable makes the runtime library write them. Translated Java is
+  counted by JaCoCo itself; the Java has to carry the COBOL lines (an SMAP of JSR-45, or a table of our own)
+  for the report to show COBOL.
+- Unit tests: `cobaltite test`, a runner for the Micro Focus Unit Testing Framework (MFUnit), so that tests
+  written for Visual COBOL and Enterprise Developer run here as they are: test cases as entry points
+  (`MFU-TC-…`), set-up and tear-down, the assertions and messages, and the results as JUnit XML, which CI
+  tools read. Its pages are in the books of Visual COBOL and Enterprise Developer 5.0 to 11.0 (Micro Focus 単体テスト
+  フレームワーク, GUID-10D3F8CE of 11.0, and the books CBVCEL00_1100_NAUT and _01_JVUT); they are on amc but
+  not fetched yet. Coverage is counted while the tests run. Later the frameworks of other dialects, as zUnit
+  of IBM, as far as their manuals tell.
 - A debugger for IDEs: a Debug Adapter Protocol server, `cobaltite debug`, which VS Code (the extension in
   `apps/cobaltite-vscode`) and other editors which speak DAP start. Breakpoints on lines, also in
   copybooks, and on paragraphs; conditional breakpoints (a COBOL condition) and breakpoints on data which
