@@ -49,7 +49,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `td` | the transient data queues: `name` and `records` |
 | `input` | what each `RECEIVE` gets, in the order of the file: `aid`, `cursor`, and either `text` or `values` for the fields of a map, such as `values = { NAMEI = "BOB" }`, with `map` if it is only for this one |
 | `retrieve` | what each `RETRIEVE` of the first task gets: `data`, `rtransid`, `rtermid`, `queue`. `[]` if there is nothing |
-| `transactions` | the program of each transaction which `START` starts, such as `CU09 = "INQ2"`. Those of `[cics.transactions]` in `cobaltite.toml` and of `--transaction` are added, unless the description has the transaction |
+| `transactions` | the program of each transaction which `START` or the chain request of CSPG starts, such as `CU09 = "INQ2"`. Those of `[cics.transactions]` in `cobaltite.toml` and of `--transaction` are added, unless the description has the transaction |
 | `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"`. `CWALENG` and `TWALENG` are also the lengths of what `ADDRESS CWA` and `TWA` give |
 | `tctua` | the characters of the TCTUA, for `ADDRESS TCTUA`; without it `TCTUALENG = 0` of `assign` if there is none |
 | `load` | what `LOAD` gives, by the names of the programs: `TABLE1 = "..."` |
@@ -145,6 +145,7 @@ refuses `EXEC CICS`.
   as the page only says "within the previous six hours".
 - A task which `START` starts is executed when the current one has ended, if `transactions` says which program the
   transaction has and that program is among the sources. Otherwise it is only written, as `RETURN TRANSID` always is.
+  The chain request of CSPG also starts a transaction (see BMS below); it comes before them.
   There is one task at a time. The next one is the one which is due first by `INTERVAL`, `AFTER`, `TIME` or `AT`, and
   of those which are due at the same time, the one which was started first. The API reference leaves it to CICS when
   and in which order such tasks are executed: this order is Cobaltite's own. The described time goes on to when the
@@ -280,6 +281,22 @@ macros" (dfhp3cf) and "Building the output screen" (dfhp3c3).
   `TRAILER`, which a message of `SEND MAP` only cannot have (dfhp4_sendpage). `PURGE MESSAGE` deletes the message
   which is being built, with its pages in temporary storage (dfhp4_purgemessage). `SYNCPOINT` ends it, as above. `REQID`
   is the same on all commands of the message, that of the first, `**` without it, else `IGREQID` (dfhp4_sendmap).
+- Chaining, after the manuals of CICS/MVS 2.1.2 of 1991 where the pages of CICS TS are silent: CICS-Supplied
+  Transactions (SC33-0511-1, pp. 123–131) and Messages and Codes (SC33-0514-2, pp. 128–131). With ENTER, the code of
+  `chain` and a transaction, such as `C/PREC 1043`, starts that transaction at `terminal` when the task has ended, if
+  `transactions` has its program among the sources (p. 127). Output of `TERMINAL` is shown at once, and when the
+  transaction ends CSPG goes on with the level which was viewed (p. 127). A message of `PAGING` with `RELEASE` or
+  `RETAIN` is a new level of the chain; one without them is queued, and comes when all levels are terminated, by ATI or
+  at a request (pp. 127–128). A chain request at a lower level purges the levels above it (pp. 127, 129). `P/(a)b`
+  retrieves `b` of level `a`, which is `n`, `+n`, `-n`, `P`, `C`, `N` or `L` (p. 124); a level which is not there
+  gives DFHTP4107, one which begins as a number but is none DFHTP4127. `T/C` terminates the current level and those
+  above it, and the last level left is shown; `T/H` terminates the levels above the base and shows the page of the base
+  shown last; `T/B` terminates all levels, `T/A` also those queued (pp. 129–130). `T/R` terminates the routed
+  messages, of which there are none, as `ROUTE` is refused and CMSG is not there, and shows the page again (p. 130).
+  `P/Q`, and a message by its number, while a page is shown give DFHTP4116; other input while a message of `OPERPURGE`
+  is there gives DFHTP4114 after the task, and DFHTP4115 within `SEND PAGE RETAIN` (the messages of CICS TS 6.x;
+  SC33-0514-2 pp. 129–130). Within `RETAIN` of a chained transaction the levels below can be retrieved, and the task
+  goes on when its level is terminated.
 - Refused: `SET`, as no page says which orders BMS writes for a page of maps. The page list and the page buffer are
   described (dfhp32q of 5.3; HCOMCMDEVEUSET, HCOMCMDEVES019 to ES024), with the page control area after the data
   (DFHPGAKS of the data areas of 5.4, dfhs3c0078, dfhp32h), and so are the orders and buffer addresses of the 3270 data
@@ -294,11 +311,16 @@ macros" (dfhp3cf) and "Building the output screen" (dfhp3c3).
   `PAGING` without the macros of the mapset, `PAGING` without `ACCUM`, as the pages read describe its pages only with
   `ACCUM`; `RETAIN`, `RELEASE`, `OPERPURGE`, `AUTOPAGE` and `NOAUTOPAGE` for a message of `TERMINAL`, as dfhp320
   describes them for `PAGING`; what no page says CSPG does: `N`, `P`, `C`,
-  `+n` and `-n` before a page is shown, other input with `OPERPURGE`; levels, message identifiers, `A` and `X` of
-  `retrieve` but `X` as input which is no request, `H` and `R` of `purge`, which are for chained and routed messages,
-  `Q`, which lists the messages for the terminal in a form which no page shows (DFHTP4110), a request of `chain`, as the
-  pages of CICS TS which say what the pages of the chained transaction do could not be read (dfha72b) and the messages
-  tell only of the chain value (DFHTP4107), a copy to the terminal itself, of which no page tells; `ROUTE`, which
+  `+n` and `-n` before a page is shown; message identifiers, which CICS makes up and only the display of `P/Q` tells,
+  and that display, in pages which no page shows (SC33-0511-1 p. 126, DFHTP4117), so also `P/Q` and `T/R` before a
+  page is shown or after all are purged; `A` and `X` of `retrieve` but `X` as input which is no request; a level which
+  is none of those above; a chain request before a page is shown, below a level of `OPERPURGE`, where "you will be asked
+  to purge them", or within `RETAIN`, where "further chaining requests are rejected", with messages which no page names
+  (p. 127); other input while the chain has levels, as p. 128 says only that "all pages on levels higher than the current
+  level are deleted", or while a message is queued; `RECEIVE`, `RETRIEVE`, `ASSIGN STARTCODE` and the TCTUA in the
+  chained transaction, as p. 127 says only that it gets the "parameters required by transaction yyyy" (searched also
+  the Application Programmer's Reference SC33-0512-1 and dfha72b of CICS TS, which could not be read); routed messages,
+  which need `ROUTE` or CMSG; a copy to the terminal itself, of which no page tells; `ROUTE`, which
   Enterprise Developer does not support ("ROUTE コマンドはサポートされていません", HRRHCAPIAR0Q), and whose messages CICS
   TS delivers to other terminals, while one for the terminal alone raises `RTEFAIL` (dfhp4_route), after which no page
   says what becomes of the message; a second message of `PAGING` before CSPG showed the first; `PURGE MESSAGE`
