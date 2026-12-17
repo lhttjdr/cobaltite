@@ -85,6 +85,9 @@ struct Spec {
     family: String,
     id: String,
     versions: Vec<String>,
+    /// `image: 3.0 | lrpdf311`: images of older versions, named otherwise, which this spec
+    /// transcribes: redrawn with the same content, or the version of the diagram in this file.
+    images: Vec<(String, String)>,
     place: String,
     template: String,
     /// More text in other places, for the names which the sentence uses.
@@ -142,6 +145,17 @@ fn parse_spec(file: &Path) -> Spec {
     let mut at = 0;
     let diagram = alternatives(&tokens, &mut at, &name);
     assert_eq!(at, tokens.len(), "{name}: left over: {:?}", &tokens[at..]);
+    let images: Vec<(String, String)> = fields
+        .get("image")
+        .into_iter()
+        .flatten()
+        .map(|i| {
+            let (v, image) = i.split_once('|').unwrap_or_else(|| panic!("{name}: image needs `version | image`"));
+            let (v, image) = (v.trim().to_string(), image.trim().to_string());
+            assert!(versions.contains(&v), "{name}: image {image} of {v}, which is not in its versions");
+            (v, image)
+        })
+        .collect();
     let id = one("id");
     let family = name.split('@').next().unwrap().to_string();
     assert!(family == id || name.starts_with(&id), "{name}: the file is not named by its id {id}");
@@ -150,6 +164,7 @@ fn parse_spec(file: &Path) -> Spec {
         family,
         id,
         versions,
+        images,
         place: one("place"),
         template: fields.get("template").map_or("{}".to_string(), |t| t.join("\n")),
         also: fields
@@ -760,7 +775,8 @@ fn diagrams_of_micro_focus() {
     let mut of_11 = BTreeSet::new();
     for (name, rows) in &lists {
         let wanted: Vec<&str> = rows.iter().filter(|r| r.1 != "not-syntax" && r.1 != "missing").map(|r| r.0.as_str()).collect();
-        let done = wanted.iter().filter(|id| families.contains_key(*id)).count();
+        // An image of an older version is done by the spec whose `image:` names it.
+        let done = wanted.iter().filter(|id| families.contains_key(*id) || specs.iter().any(|s| s.images.iter().any(|i| i.1 == **id))).count();
         println!("  {name}: {done}/{} ({})", wanted.len(), rows.first().map_or("", |r| r.2.as_str()));
         if name != "old" {
             of_11.extend(wanted);
@@ -770,6 +786,13 @@ fn diagrams_of_micro_focus() {
     for family in families.keys() {
         if !lists.iter().any(|(_, rows)| rows.iter().any(|r| r.0 == *family)) {
             failures.push(format!("{family}: in no list of tests/diagrams/lists"));
+        }
+    }
+    for spec in &specs {
+        for (v, image) in &spec.images {
+            if !lists.iter().any(|(_, rows)| rows.iter().any(|r| r.0 == *image)) {
+                failures.push(format!("{}: image {image} of {v} is in no list of tests/diagrams/lists", spec.file));
+            }
         }
     }
     let transcribed = families.keys().filter(|f| of_11.contains(*f)).count();
