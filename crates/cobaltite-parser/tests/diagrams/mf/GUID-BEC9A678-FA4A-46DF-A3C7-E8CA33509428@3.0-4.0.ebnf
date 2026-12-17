@@ -1,0 +1,15 @@
+id: GUID-BEC9A678-FA4A-46DF-A3C7-E8CA33509428
+page: HRLHLHPDFC07 STRING 文
+versions: 3.0-4.0
+image: 3.0 | lrpdfc21
+image: 4.0 | lrpdfc21
+# every group with DELIMITED; NOT ON OVERFLOW and END-STRING in one box of ANS85
+place: procedure
+template: {}.
+note: SIZE is not underlined here, a slip: it is the only word of its alternative, written as in 5.0 to 11.0.
+---
+STRING { { identifier-1 | literal-1 } ... DELIMITED [ BY ] { identifier-2 | literal-2 | SIZE } } ...
+  INTO identifier-3
+  [ [ WITH ] POINTER identifier-4 ]
+  [ [ ON ] OVERFLOW imperative-statement-1 ]
+  <ANS85: [ NOT [ ON ] OVERFLOW imperative-statement-2 ] [ END-STRING ]>

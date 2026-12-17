@@ -1,0 +1,12 @@
+id: GUID-A564417D-F9CC-48E1-8613-AAC360267733
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, data-item
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: SET ID9 TO {}
+known: DN1 ID1 | MF:22 accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 | MF accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 ID1 | MF:22 accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+known: DN1 ID1 ID1 | MF accepted | the drawing has names after the data name with nothing between them; a qualifier takes OF or IN (HRLHLHCLANU045), and the page tells no form without them
+---
+data-name [ [ identifier ... ] ... ]

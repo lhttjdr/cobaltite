@@ -27,7 +27,7 @@ known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | FLAG"COBOL370
 known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | FLAG"OS390" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
 known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | FLAG"ENTCOBOL" flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
 known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | FLAG"ISO2002" not flagged | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM)
-known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | MF:19 accepted | the grammar has STATIC only from level 20, but lrpdf114 of 3.0 draws { FACTORY | STATIC } as 5.0 to 11.0 do
+known: CLASS-ID . CLS1 . FACTORY . END STATIC . END CLASS CLS1 . | MF:19 accepted | the drawing lets END FACTORY or END STATIC close either; the grammar pairs each with its own word, as HRLHLHPDF102 has them as two end markers (END FACTORY ISO2002, END STATIC NET and JVM); lrpdf114 of 3.0 draws { FACTORY | STATIC } as 5.0 to 11.0 do
 known: CLASS-ID . CLS1 . STATIC . END FACTORY . END CLASS CLS1 . | MF:19 accepted | the same
 ---
 [ { <MF: ID> | IDENTIFICATION } DIVISION "." ]

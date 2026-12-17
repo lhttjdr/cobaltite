@@ -1,0 +1,17 @@
+id: unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9
+page: HRLHLHPDFC0B UNSTRING 文
+versions: 3.0-4.0
+image: 3.0 | lrpdfc27
+image: 4.0 | lrpdfc27
+# OR always underlined; NOT ON OVERFLOW and END-UNSTRING in one box of ANS85; Net Express 3.1 the same
+place: procedure
+template: {}.
+---
+UNSTRING identifier-1
+  [ DELIMITED [ BY ] [ ALL ] { identifier-2 | literal-1 }
+    [ OR [ ALL ] { identifier-3 | literal-2 } ] ... ]
+  INTO { identifier-4 [ DELIMITER [ IN ] identifier-5 ] [ COUNT [ IN ] identifier-6 ] } ...
+  [ [ WITH ] POINTER identifier-7 ]
+  [ TALLYING [ IN ] identifier-8 ]
+  [ [ ON ] OVERFLOW imperative-statement-1 ]
+  <ANS85: [ NOT [ ON ] OVERFLOW imperative-statement-2 ] [ END-UNSTRING ]>

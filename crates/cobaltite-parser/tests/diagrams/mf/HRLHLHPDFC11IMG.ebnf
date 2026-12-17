@@ -1,0 +1,20 @@
+id: HRLHLHPDFC11IMG
+page: HRLHLHPDFC03 SET 文, 書き方 5 (データ ポインター算術)
+versions: 4.0-11.0
+place: procedure
+also: working-storage | 01 PTR3 USAGE POINTER. 01 ID3 PIC 9.
+template: {}.
+icons: ISO2002 MF | the line of icons before format 5
+known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:19 accepted | the grammar takes LENGTH OF without parentheses: the rule of the same page and the diagrams of 3.0 (lrpdfc11), Net Express 3.1 and Object COBOL 4.1 have none
+known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:20 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:21 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF:22 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH ID4 ) | MF accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:19 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:20 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:21 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF:22 accepted | the same
+known: SET ADDRESS ID2 UP BY ( LENGTH OF ID4 ) | MF accepted | the same
+---
+SET { <MF: ADDRESS [ OF ] identifier-2> | pointer-name-3 } ... { UP | DOWN }
+  BY { identifier-3 | integer-1 | "(" LENGTH [ OF ] identifier-4 ")" }

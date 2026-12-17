@@ -210,7 +210,8 @@ const COMMANDS: &[Form] = &[
     form!(["SEND", "MAP"], SendMap, [0x18, 0x04], [
         ("MAP", Named(7)), ("MAPSET", Named(7)), ("FROM", Bytes), ("LENGTH", Count), ("DATAONLY", Bare), ("MAPONLY", Bare),
         ("CURSOR", OptCount), ("ERASE", Bare), ("ERASEAUP", Bare), ("DEFAULT", Bare), ("ALTERNATE", Bare), ("FREEKB", Bare),
-        ("ALARM", Bare), ("FRSET", Bare), ("PRINT", Bare), ("TERMINAL", Bare), ("WAIT", Bare), ("LAST", Bare),
+        ("ALARM", Bare), ("FRSET", Bare), ("PRINT", Bare), ("TERMINAL", Bare), ("WAIT", Bare), ("LAST", Bare), ("ACCUM", Bare),
+        ("NOFLUSH", Bare),
     ], ["MAP"]),
     form!(["SEND", "TEXT"], SendText, [0x18, 0x06], [
         ("TEXT", Bare), ("FROM", Bytes), ("LENGTH", Count), ("CURSOR", Count), ("ERASE", Bare), ("DEFAULT", Bare), ("ALTERNATE", Bare),

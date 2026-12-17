@@ -1,0 +1,10 @@
+id: GUID-924AD690-08EE-4983-BCAD-D6DE0D989609
+page: HRLHLHPDFC03 SET 文, 書き方 19 (配列の内容)
+versions: 3.0
+image: 3.0 | lrpdfc51
+# without = and without identifier in the parentheses; the whole format in a box of NET
+place: procedure
+template: {}.
+icons: NET | the box of NET around the format
+---
+SET CONTENT [ OF ] identifier-14 TO "(" { literal-2 } ... ")"

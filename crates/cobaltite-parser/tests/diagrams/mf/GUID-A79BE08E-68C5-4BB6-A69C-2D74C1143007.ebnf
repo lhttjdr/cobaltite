@@ -1,0 +1,12 @@
+id: GUID-A79BE08E-68C5-4BB6-A69C-2D74C1143007
+page: GUID-166F104C-1064-4A8D-997B-3190ED333C9F 手続き部, procedure-division
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: METHOD-ID. M1.
+template: {}
+template: END METHOD.
+template: END CLASS C1.
+---
+[ procedure-division-header ] [ statement-block ]

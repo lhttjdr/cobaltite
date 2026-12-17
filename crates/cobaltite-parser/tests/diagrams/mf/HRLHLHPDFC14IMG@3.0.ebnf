@@ -1,0 +1,16 @@
+id: HRLHLHPDFC14IMG
+page: HRLHLHPDFC03 SET 文, 書き方 8 (手続きポインター割り当て)
+versions: 3.0
+image: 3.0 | lrpdfc14
+# one procedure pointer before TO, without the ellipsis; ENTRY takes integer-1 in place of literal-1; the whole format in a box of MF
+place: procedure
+also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER. 01 PP2 USAGE PROCEDURE-POINTER.
+template: {}.
+icons: MF | the box of MF around the format
+known: SET PP1 TO ENTRY 2 | MF:20 flagged | an integer is a literal, which literal-1 of HRLHLHPDFC14IMG covers
+known: SET PP1 TO ENTRY 2 | MF:21 flagged | the same
+known: SET PP1 TO ENTRY 2 | MF:22 flagged | the same
+known: SET PP1 TO ENTRY 2 | MF flagged | the same
+---
+SET { procedure-pointer-name-1 } TO
+  { procedure-pointer-name-2 | ENTRY { identifier-8 | integer-1 } | NULL | NULLS }

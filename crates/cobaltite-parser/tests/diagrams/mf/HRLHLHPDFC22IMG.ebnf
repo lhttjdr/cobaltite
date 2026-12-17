@@ -1,0 +1,11 @@
+id: HRLHLHPDFC22IMG
+page: HRLHLHPDFC08 SUBTRACT 文, 書き方 1
+versions: 3.0-11.0
+image: 3.0 | lrpdfc22
+image: 4.0 | lrpdfc22
+place: procedure
+template: {}.
+---
+SUBTRACT { identifier-1 | literal-1 } ... FROM { identifier-2 [ ROUNDED ] } ...
+  [ [ ON ] SIZE ERROR imperative-statement-1 ]
+  <ANS85: [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-SUBTRACT ]>

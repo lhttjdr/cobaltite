@@ -1,0 +1,20 @@
+id: HRLHLHPDFC17IMG
+page: HRLHLHPDFC05 START 文, 書き方 1 (相対ファイル)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc17
+image: 4.0 | lrpdfc17
+# lrpdfc17 draws IS before each relation, not underlined; NOT before its last <= is not underlined, a slip
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS DYNAMIC RELATIVE KEY IS DN1.
+note: > =, < = and the like are drawn with a space, written ">=" and "<=".
+---
+START file-name-1 [ KEY [ IS ]
+  { EQUAL [ TO ] | "=" | GREATER [ THAN ] | ">" | NOT LESS [ THAN ] | NOT "<"
+    | <ANS85: { GREATER [ THAN ] OR EQUAL [ TO ] | ">=" }>
+    | <MF: { LESS [ THAN ] | "<" | NOT GREATER [ THAN ] | NOT ">" | LESS [ THAN ] OR EQUAL [ TO ] | "<="
+           | NOT GREATER [ THAN ] OR EQUAL [ TO ] | NOT ">=" | NOT LESS [ THAN ] OR EQUAL [ TO ] | NOT "<=" }>
+    }
+  data-name-1 ]
+  [ INVALID [ KEY ] imperative-statement-1 ]
+  <ANS85: [ NOT INVALID [ KEY ] imperative-statement-2 ] [ END-START ]>

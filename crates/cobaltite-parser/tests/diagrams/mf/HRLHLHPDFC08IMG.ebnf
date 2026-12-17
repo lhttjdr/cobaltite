@@ -1,0 +1,10 @@
+id: HRLHLHPDFC08IMG
+page: HRLHLHPDFC03 SET 文, 書き方 1 (スイッチ設定)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc08
+# lrpdfc08 boxes the whole format ANS85
+place: procedure
+template: {}.
+icons: ANS85 | the line of icons before format 1
+---
+SET { { mnemonic-name-1 } ... TO { ON | OFF } } ...

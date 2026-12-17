@@ -1,0 +1,10 @@
+id: HRLHLHPDFC42IMG
+page: HRLHLHPDFC03 SET 文, 書き方 16 (セマフォ ポインターの値)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc42
+place: procedure
+also: working-storage | 01 SP1 USAGE SEMAPHORE-POINTER. 01 ID11 PIC 9.
+template: {}.
+icons: MF | the line of icons before format 16
+---
+SET { semaphore-pointer-1 } ... { UP | DOWN } BY { integer-4 | identifier-11 }

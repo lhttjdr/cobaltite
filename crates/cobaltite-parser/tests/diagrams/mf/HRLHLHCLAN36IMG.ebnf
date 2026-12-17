@@ -3,5 +3,17 @@ page: HRLHLHCLANU045F012 プログラム アドレス一意名
 versions: 3.0-11.0
 place: procedure
 template: SET ID1 TO {}.
+known: ADDRESS PROGRAM ID1 | FLAG"ANS74" not flagged | FLAG follows the box of format 3 of SET, VSC2 MF, where the template puts the address (HRLHLHPDFC03); the page of identifiers has no icons, and every statement which takes this identifier boxes it
+known: ADDRESS PROGRAM ID1 | FLAG"ANS85" not flagged | the same
+known: ADDRESS PROGRAM ID1 | FLAG"ISO2002" not flagged | the same
+known: ADDRESS OF PROGRAM ID1 | FLAG"ANS74" not flagged | the same
+known: ADDRESS OF PROGRAM ID1 | FLAG"ANS85" not flagged | the same
+known: ADDRESS OF PROGRAM ID1 | FLAG"ISO2002" not flagged | the same
+known: ADDRESS PROGRAM "LIT1" | FLAG"ANS74" not flagged | the same
+known: ADDRESS PROGRAM "LIT1" | FLAG"ANS85" not flagged | the same
+known: ADDRESS PROGRAM "LIT1" | FLAG"ISO2002" not flagged | the same
+known: ADDRESS PROGRAM PROG1 | FLAG"ANS74" not flagged | the same
+known: ADDRESS PROGRAM PROG1 | FLAG"ANS85" not flagged | the same
+known: ADDRESS PROGRAM PROG1 | FLAG"ISO2002" not flagged | the same
 ---
 ADDRESS [ OF ] PROGRAM { identifier-1 | literal-1 | program-prototype-name-1 }

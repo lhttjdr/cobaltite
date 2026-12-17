@@ -1,0 +1,10 @@
+id: HRLHLHPDFC37IMG
+page: HRLHLHPDFC03 SET 文, 書き方 11 (イベント ポインターのアドレス)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc37
+place: procedure
+also: working-storage | 01 EP1 USAGE EVENT-POINTER. 01 EP2 USAGE EVENT-POINTER.
+template: {}.
+icons: MF | the line of icons before format 11
+---
+SET { event-pointer-1 } ... TO event-pointer-2

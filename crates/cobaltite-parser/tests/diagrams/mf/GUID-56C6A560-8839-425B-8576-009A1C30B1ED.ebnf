@@ -1,0 +1,12 @@
+id: GUID-56C6A560-8839-425B-8576-009A1C30B1ED
+page: HRLHLHPDFC0H TRY 文
+versions: 3.0-11.0
+place: procedure
+template: {}.
+icons: NET JVM | the line of icons over the page
+note: the drawing writes impertive-statement, taken as imperative-statement.
+---
+TRY imperative-statement-1
+  [ CATCH [ identifier-1 ] imperative-statement-2 ] ...
+  [ FINALLY imperative-statement-3 ]
+  END-TRY

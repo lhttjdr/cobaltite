@@ -1,0 +1,12 @@
+id: GUID-44434CA3-005B-4CFE-9BEA-46B709424D58
+page: GUID-E8FEFA36-F6BB-4F22-B306-0ABCA13A599F ADD 文 (JVM COBOL)
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+---
+ADD { identifier-1 | literal-1 } ...
+  TO { { identifier-2 [ ROUNDED ] } ...
+     | { identifier-2 | literal-2 } ... GIVING { identifier-3 [ ROUNDED ] } ...
+     }
+  [ [ NOT ] SIZE ERROR statement-block ]
+[ END-ADD ]

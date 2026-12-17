@@ -1,0 +1,16 @@
+id: GUID-5A2A8882-BBCA-4B26-95F7-285F41B4B45B
+page: HRLHLHPDFC03 SET 文, 書き方 2 (条件設定)
+versions: 3.0
+image: 3.0 | lrpdfc09
+# the whole format in a box of ANS85; FALSE in a box of MF, and the ellipsis after the outer brace in a box of MF
+place: procedure
+template: {}.
+icons: ANS85 | the box of ANS85 around the format
+known: SET CN1 TO FALSE | FLAG"ENTCOBOL" flagged | FLAG is checked at the last level, where FALSE has a box of MF ENT ISO2002 (GUID-5A2A8882 of 6.0 to 11.0); lrpdfc09 boxes it MF alone
+known: SET CN1 TO FALSE | FLAG"ISO2002" flagged | the same
+known: SET CN1 TO TRUE CN1 TO FALSE | MF:21 flagged | lrpdfc09 repeats the group with condition-name-1, the later drawings name the conditions of the later groups condition-name-2 (CN2); the grammar takes both
+known: SET CN1 TO TRUE CN1 TO FALSE | MF:22 flagged | the same
+known: SET CN1 TO TRUE CN1 TO FALSE | MF flagged | the same
+known: SET CN1 TO TRUE CN1 TO FALSE | MF:20 flagged | the same
+---
+SET { { condition-name-1 } ... TO { TRUE | <MF: FALSE> } } <MF: ...>

@@ -1,0 +1,18 @@
+id: HRLHLHPDFC45IMG
+page: HRLHLHPDFC05 START 文, 書き方 3 (スレッド)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc45
+image: 4.0 | lrpdfc45
+# lrpdfc45 boxes the whole format MF
+place: procedure
+also: working-storage | 01 ID1 PIC X(8). 01 PP1 USAGE PROCEDURE-POINTER.
+template: {}.
+icons: MF | the line of icons before format 3
+---
+START { literal-1 | identifier-1 | procedure-pointer-1 } ...
+  [ USING [ [ BY ] CONTENT ] identifier-2 ]
+  [ RETURNING [ INTO ] identifier-3 | IDENTIFIED [ BY ] thread-pointer-1 ]
+  [ STATUS [ IS ] identifier-4 ]
+  [ [ ON ] EXCEPTION imperative-statement-1 ]
+  [ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+  [ END-START ]

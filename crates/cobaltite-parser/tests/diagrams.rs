@@ -93,6 +93,8 @@ struct Spec {
     /// More text in other places, for the names which the sentence uses.
     also: Vec<(String, String)>,
     icons: Vec<String>,
+    /// `flag: none | why`: the page draws no boxes, so FLAG is not checked.
+    no_flag: bool,
     /// The SELECT of the file `FN1`, if not the plain one.
     select: String,
     known: Vec<Known>,
@@ -180,6 +182,12 @@ fn parse_spec(file: &Path) -> Spec {
             })
             .collect(),
         icons,
+        no_flag: fields.get("flag").is_some_and(|v| {
+            let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{name}: flag needs `none | why`"));
+            assert!(what.trim() == "none" && !why.trim().is_empty(), "{name}: flag needs `none | why`");
+            assert!(!fields.contains_key("icons"), "{name}: flag none has no icons");
+            true
+        }),
         select: fields.get("select").map_or("SELECT FN1 ASSIGN TO \"F1\".".to_string(), |s| s.join("\n")),
         known,
         when: fields
@@ -470,6 +478,12 @@ fn name_for(name: &str, spec: &str) -> String {
         "monitor-pointer" => format!("MP{n}"),
         "mutex-pointer" => format!("MX{n}"),
         "semaphore-pointer" => format!("SP{n}"),
+        "figurative-constant" => "SPACE".into(),
+        // XML GENERATE and XML PARSE: a CCSID, and the phrases of HRLHLHPDFC49IMG drawn apart
+        // (GUID-846684AB, GUID-117DEEB2).
+        "codepage" => "1208".into(),
+        "identifier-8-when-phrase" => "ID8 WHEN ZERO".into(),
+        "generic-suppress-phrase" => "EVERY NUMERIC WHEN SPACE".into(),
         // Managed code: the names of the examples of GUID-C8E7DF38.
         "delegate-instance" => format!("DEL{n}"),
         "method-group" => format!("METHOD SELF::MG{n}"),
@@ -558,6 +572,97 @@ fn name_for(name: &str, spec: &str) -> String {
         "directive-setting" => "OSVS".into(),
         "compilation-variable-name" => format!("CV{n}"),
         "boolean-literal" => "B\"1\"".into(),
+        // Statements (GUID-B920BABB); a boolean item alone is a boolean expression (HRLHLHPDF903IMG).
+        // The JVM COBOL reference: collections (GUID-81641E74, GUID-129A6E5F, GUID-7FC564F6, GUID-C13D0E12).
+        "collection-identifier" | "list-identifier" | "dictionary-identifier" => format!("COL{n}"),
+        "key-identifier" | "value-identifier" | "target-identifier" | "source-identifier" => format!("ID{n}"),
+        "key-literal" | "value-literal" | "source-literal" => format!("\"LIT{n}\""),
+        // The JVM COBOL reference: EVALUATE and IF (GUID-11257470, GUID-59F456BD).
+        // The JVM COBOL reference: INVOKE and TRY (GUID-7313A3DF, GUID-A29D74AC).
+        "method-invocation-expression" => format!("O{n}::M1()"),
+        // The JVM COBOL reference: expressions (GUID-CF8F85BD).
+        "primary-expression" => format!("ID{n}"),
+        "unary-expression" => format!("- ID{n}"),
+        "binary-expression" => format!("ID{n} + 1"),
+        "member-name" => format!("MB{n}"),
+        "positional-argument" => format!("ID{n}"),
+        "param-name" => format!("PRM{n}"),
+        "named-argument" | "property-initializer" | "offset-expression" => "1".into(),
+        "length-expression" => "2".into(),
+        "non-parameterized-member-access" => format!("O{n}::MB{n}"),
+        "array-contents" => format!("\"AC{n}\""),
+        "integer-literal" => format!("{}", n.parse::<u32>().unwrap() + 1),
+        "integer-identifier" => format!("ID{n}"),
+        "unary-operator" => "-".into(),
+        "binary-operator" => "*".into(),
+        "my-expression" => format!("O{n}::M1()"),
+        // The JVM COBOL reference: members and the statements of a statement block.
+        "operator-header" => "OPERATOR-ID + .".into(),
+        "accept-statement" => "ACCEPT ID1".into(),
+        "add-statement" => "ADD 1 TO ID1".into(),
+        "attach-statement" => "ATTACH METHOD O1::M1 TO ID1".into(),
+        "create-collection-statement" => "CREATE COL1".into(),
+        "compute-statement" => "COMPUTE ID1 = 1".into(),
+        "continue-statement" => "CONTINUE".into(),
+        "declare-statement" => "DECLARE EX1 AS TS1".into(),
+        "delete-collection-statement" => "DELETE COL1 KEY ID1".into(),
+        "dettach-statement" | "detach-statement" => "DETACH METHOD O1::M1 FROM ID1".into(),
+        "display-statement" => "DISPLAY ID1".into(),
+        "divide-statement" => "DIVIDE 2 INTO ID1".into(),
+        "evaluate-statement" => "EVALUATE ID1 WHEN 1 CONTINUE END-EVALUATE".into(),
+        "exit-statement" => "EXIT METHOD".into(),
+        "goback-statement" => "GOBACK".into(),
+        "if-statement" => "IF ID1 = 1 CONTINUE END-IF".into(),
+        "inspect-statement" => "INSPECT ID1 TALLYING ID2 FOR ALL \"A\"".into(),
+        "invoke-statement" => "INVOKE O1::M1()".into(),
+        "move-statement" => "MOVE 1 TO ID1".into(),
+        "multiply-statement" => "MULTIPLY 2 BY ID1".into(),
+        "perform-statement" => "PERFORM 2 TIMES CONTINUE END-PERFORM".into(),
+        "raise-statement" => "RAISE ID1".into(),
+        "read-collection-statement" => "READ COL1 INTO ID1 KEY ID2".into(),
+        "reset-collection-statement" => "RESET COL1".into(),
+        "rewrite-collection-statement" => "REWRITE COL1 FROM ID1 KEY ID2".into(),
+        "set-statement" => "SET ID1 TO 1".into(),
+        "sort-statement" => "SORT ID1".into(),
+        "string-statement" => "STRING ID1 DELIMITED BY SIZE INTO ID2".into(),
+        "subtract-statement" => "SUBTRACT 1 FROM ID1".into(),
+        "sync-statement" => "SYNC ON ID1 CONTINUE END-SYNC".into(),
+        "try-statement" => "TRY CONTINUE CATCH EX1 CONTINUE END-TRY".into(),
+        "unstring-statement" => "UNSTRING ID1 INTO ID2".into(),
+        "write-collection-statement" => "WRITE COL1 FROM ID1".into(),
+        "attribute-header" => "ATTRIBUTE-ID AT1 .".into(),
+        "attribute-name" => format!("AT{n}"),
+        "instance-field" => format!("01 FLD{n} PIC X."),
+        "instance-member" => format!("METHOD-ID. IM{n}. END METHOD."),
+        "constructor-parameters" => format!("\"CP{n}\""),
+        "property-value" => format!("\"PV{n}\""),
+        "generic-argument" => format!("GA{n}"),
+        "access-modifier" => "PUBLIC".into(),
+        "valuetype-header" => "VALUETYPE-ID V1 .".into(),
+        "interface-header" => "INTERFACE-ID IF1 .".into(),
+        "indexer-header" => "INDEXER-ID BINARY-LONG .".into(),
+        "property-header" => "PROPERTY-ID P1 BINARY-LONG .".into(),
+        "constructor-header" => "METHOD-ID NEW .".into(),
+        "iterator-header" => "ITERATOR-ID IT1 .".into(),
+        "enum-header" => "ENUM-ID E1 .".into(),
+        "delegate-header" => "DELEGATE-ID D1 .".into(),
+        "return-item-name" => format!("RI{n}"),
+        "chained-constructor" => "INVOKE SUPER::NEW()".into(),
+        "variable-field" => format!("01 FLD{n} BINARY-LONG."),
+        "constant-field" => format!("78 CF{n} VALUE 1."),
+        "enum-constant" => format!("78 EC{n} VALUE 1."),
+        "interface-member" | "method-specification" => format!("METHOD-ID MS{n} . END METHOD."),
+        "constructor-specification" => "METHOD-ID NEW . END METHOD.".into(),
+        "property-specification" => "PROPERTY-ID PS1 BINARY-LONG . END PROPERTY.".into(),
+        "indexer-specification" => "INDEXER-ID BINARY-LONG . PROCEDURE DIVISION USING BY VALUE IX1 AS BINARY-LONG. END INDEXER.".into(),
+        "operator-specification" => "OPERATOR-ID + . PROCEDURE DIVISION. END OPERATOR.".into(),
+        "iterator-specification" => "ITERATOR-ID IT1 . END ITERATOR.".into(),
+        "class-specification" => "CLASS-ID CS1 . END CLASS CS1.".into(),
+        "delegate-specification" => "DELEGATE-ID DS1 . PROCEDURE DIVISION. END DELEGATE.".into(),
+        "enum-specification" => "ENUM-ID ES1 . 78 EC1 VALUE 1. END ENUM.".into(),
+        "interface-specification" => "INTERFACE-ID IS1 . END INTERFACE IS1.".into(),
+        "valuetype-specification" => "VALUETYPE-ID VS1 . END VALUETYPE.".into(),
+        "attribute-specification" => "ATTRIBUTE-ID AS1 . END ATTRIBUTE.".into(),
         "constant-conditional-expression" => format!("CV{n} IS DEFINED"),
         "text" => format!("DISPLAY \"T{n}\""),
         // A line break, where a page says that what follows starts a new line (place source).
@@ -609,7 +714,6 @@ fn name_for(name: &str, spec: &str) -> String {
         "event-pointer" => format!("EP{n}"),
         "simple-type-specifier" | "predefined-type-specifier" => "BINARY-LONG".into(),
         "type-phrase" => "TYPE IF1".into(),
-        "access-modifier" => "PUBLIC".into(),
         "generic-using-phrase" => "USING T1".into(),
         "attribute-phrase" => "ATTRIBUTE ATT1".into(),
         "method-signature" => "(PAR1 AS BINARY-LONG)".into(),
@@ -997,7 +1101,7 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
         }
     }
     // FLAG reports what goes through a box with none of its icons.
-    for (flag, has) in FLAGS {
+    for (flag, has) in FLAGS.iter().filter(|_| !spec.no_flag) {
         let lacks = |b: &Vec<String>| !b.iter().any(|i| has.contains(&i.as_str()));
         let expected = ways.iter().all(|way| page_icons.iter().chain(way).any(lacks));
         let source = program(spec, &text, Some(flag));
