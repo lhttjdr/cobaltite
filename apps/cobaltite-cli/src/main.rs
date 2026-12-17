@@ -10,6 +10,7 @@ mod project;
 mod run;
 mod sql;
 mod terminal;
+mod unit_test;
 
 use std::collections::HashMap;
 use std::io::Write;
@@ -79,6 +80,15 @@ Commands:
                                    nothing is executed then. Gives the
                                    RETURN-CODE.
   ir <source>...                   Print the operations which run executes.
+  test [-<runner option>]... <source>...
+                                   Run the test cases of the Micro Focus Unit
+                                   Testing Framework in the first program: its
+                                   entry points MFUT_, with MFUS_ and MFUE_.
+                                   Takes -testcase:, -verbose:, -report:,
+                                   -reportfile:, -outdir:, -junit-packname: and
+                                   -ignore-return-code: of mfurun. Without
+                                   --project it adds --dialect MF and
+                                   --preprocess. See docs/mfunit.md.
   compile <source>... -o <program>
                                    Compile programs to a native program, with
                                    clang of LLVM, which is found as --clang or
@@ -643,6 +653,9 @@ fn start() -> ExitCode {
     }
     if command == "mcs" {
         return mcs::cmd_mcs(&args[1..]);
+    }
+    if command == "test" {
+        return unit_test::cmd_test(&args[1..]);
     }
     let o = match parse_args(&args[1..]) {
         Ok(o) => o,

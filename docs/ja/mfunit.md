@@ -1,0 +1,115 @@
+# Micro Focus の単体テスト：`cobaltite test`
+
+`cobaltite test` は、Micro Focus Unit Testing Framework（MFUnit）のテスト ケースを、Visual COBOL と
+Enterprise Developer の `mfurun` と同じようにインタープリターで実行します。規則は Visual COBOL 11.0 のページ（日本語版）
+によります。5.0 から 10.0 と Enterprise Developer 5.0 から 11.0 のページも同じです。ほかにチュートリアル
+CBVCEL00_1100_NAUT と CBVCEL00_1100_01_JVUT によります。どの規則にもページを示しています。
+`crates/cobaltite-interp/tests/entries.rs` と `apps/cobaltite-cli/tests/unit_test.rs` のテストがそれらを引用します。
+製品とは比較していません。
+
+```text
+cobaltite test [-<ランナーのオプション>]... <テスト スイート> [<ほかのソース>]...
+```
+
+## テスト スイートとテスト ケース
+
+- テスト スイートは最初のソースの最初のプログラムで、`mfurun` が受け取る `.dll` に当たります。ほかのソースは、
+  それが呼び出すプログラムです。
+- テスト ケースは、名前が `MFUT_` で始まる入口点です。接頭辞の後が同じ名前の `MFUS_` と `MFUE_` が、その
+  セットアップとティアダウンです（GUID-E6B7EBE0、GUID-12A1EE74）。PROGRAM-ID が `MFUT_` で始まるプログラムは、
+  それ自体がテスト ケースです（GUID-03EA7C79）。
+- どのテスト ケースも、スイートが前に実行されていないかのように実行します。デフォルトの `-isolate:true` と
+  `-process:separate` のとおりです（GUID-E3D17BF8）。まずプログラム自体を呼び出し、次にセットアップ、テスト ケース、
+  ティアダウンの順です（GUID-E6B7EBE0）。これらは 1 回の実行の中なので、WORKING-STORAGE と RETURN-CODE は前の呼び出しが
+  残したままです（HRLHLHCLANU020）。
+- テスト ケースは、戻りコードが 0 で、どの単体テスト ルーチンも失敗を伝えなかったときに合格です（GUID-338FFB06、
+  GUID-530BEEE6）。`GOBACK RETURNING` はその呼び出しのコードだけを返します（HRLHLHPDF907）。`MOVE … TO RETURN-CODE`
+  はティアダウンまで残ります。
+- テスト ケースはソースの順に実行します。順序を示すページはありません。
+- `mfunit.cpy` を組み込みで持っています。接頭辞、ルーチンの名前、`MFU-PASS-RETURN-CODE` があります。`--project`
+  がないとき、`cobaltite test` は `--dialect MF` と `--preprocess` を加えます。
+
+## ENTRY
+
+Micro Focus の `ENTRY` 文（形式 1、HRLHLHPDF902）は `cobaltite run` と `cobaltite test` が実行します。`compile` と
+`java` は拒否します。
+
+- その名前の `CALL` は、`ENTRY` の次の実行可能文から続けます。名前はリテラル、またはリテラルとレベル 78 の定数の連結
+  （`MFU-TC-PREFIX & "Name"` など）です。
+- 入口点を呼び出せるのは、プログラム自体が呼ばれた後だけです。`CANCEL` の後も同じです（HRPGRHPROG03）。それより前の
+  呼び出しはプログラムを止めます。このページは MFENTMAP 機能を、古いマニュアルは静的にリンクしたプログラムを例外としています
+  （Object COBOL 4.1、Server Express 2.0 と 4.0 SP2 の `prlimi`）。どちらもここでは扱いません。
+- ほかのプログラムの中にあるプログラムには `ENTRY` を書けません（HRLHLHPDF902、HRPGRHPROG03）。127 バイトを超える名前は
+  拒否します。名前は 127 バイトに切り詰められるとページにありますが、名前全体の `CALL` が何を見つけるかは書かれていないためです
+  （HRPGRHPROG03）。MAPNAME は一番外側のプログラムの名前と同じようにこれらの名前を変えます（HRCDRHCDIR8X）。
+- 拒否するもの：呼び出し規則、`USING`、`RETURNING` 付きの `ENTRY`。前の文から制御が `ENTRY` に来ること。そのとき
+  どうなるかは HRLHLHPDF902 にも HRPGRHPROG03 にも、[調べた資料](#調べた資料)のページにも書かれていません。
+
+## 単体テスト ルーチン
+
+単体テスト ルーチン（GUID-D6AC86CD）のうち次のものを、`cobaltite test` が実行するテスト ケースの中でだけ使えます。
+
+| ルーチン | ページ | 受け取るもの |
+| --- | --- | --- |
+| `MFU_ASSERT_FAIL`、`MFUFMSG` | GUID-4F11D926、GUID-7412461D | 参照渡しのメッセージ、値渡しのその長さ |
+| `MFU_ASSERT_FAIL_Z`、`MFUFMSGZ` | GUID-E42A30E9、GUID-655B7E7E | null で終わるメッセージ |
+
+拒否するもの：項目より大きい長さ、null のないメッセージ、セットアップやティアダウンの中、または `cobaltite test` の外での
+これらのルーチン、データ駆動型テストのための `MFU_GET_FILE` / `MFUGETF`（GUID-232346CA、GUID-80E9EDC2）。
+
+## ランナーのオプション
+
+`mfurun` のオプションです（GUID-E3D17BF8）。`-I` や `--project` など、Cobaltite 自身のオプションも一緒に指定できます。
+
+| オプション | |
+| --- | --- |
+| `-testcase:name,…` | これらのテスト ケースだけ。名前はレポートに出るとおり（`MFUT_…`）で、テスト フィクスチャ ファイルのセクションと同じです（GUID-D730F1F8）。`-testcase:@file` は拒否します。ファイルの書き方を示すページがないためです |
+| `-verbose[:true\|false]` | Cobaltite が各テスト ケースの結果を表示します。画面の出力は Cobaltite 独自のもので、`mfurun` のものではありません |
+| `-ignore-return-code[:true\|false]` | 戻りコードではテスト ケースを失敗にしません |
+| `-report:printfile`、`noprintfile`、`junit`、`nojunit` | テキスト レポート（デフォルト）と JUnit レポート |
+| `-reportfile:file`、`-outdir:folder` | テキスト レポートの名前（デフォルトは `<スイート>-report.txt`）と、レポートのフォルダー（デフォルトはカレント フォルダー） |
+| `-junit-packname:name` | JUnit レポートのパッケージ名。JUnit レポートに必要です |
+| `-process:separate`、`-isolate:true` | デフォルト値です。`single` と `false` は拒否します。そのときテスト ケースが何を共有するかを示すページがないためです |
+
+ほかのオプションはすべて拒否し、コードは 42 です：`-report:markdown`、`-report:timings-csv`、`-trait`、テスト フィクスチャ
+ファイル（`.mfu`、`-generate-mfu`）、データ駆動型テスト、`-jit`、デバッガー、`-application-exe`、`-jenkins-ci`、
+`-silk-central`、`-diagnostics-color`、`-high-res-timer`、`-generate-flist`、`-shortcuts`。
+
+## レポートと終了コード
+
+- テキスト レポートは GUID-F0EE10E3 の形式です。合格（`Completed / Passed`）またはエラーのテスト ケースと、その時間と戻りコード、
+  そして集計です。"Overall Result : Passed" は CBVCEL00_1100_NAUT（26 ページ）によります。最初の 2 行は Cobaltite の名前です。
+- JUnit レポートはテスト ケースごとに 1 つのファイル `TEST-<パッケージ>-<テスト ケース>.xml` で（GUID-E3D17BF8）、
+  GUID-8BC34B95 の図のとおりです。エラーのテスト ケースには `error` 要素があり、その message はエラーの最初の行です。
+- エラーは、プログラムを止めたものについての Cobaltite のメッセージで、ソースの中の位置が付きます。
+- 失敗したテスト ケースをレポートがどう示すかは、どのページにもありません：Status 行、メッセージ、`<failure>` 要素。
+  そのため、そのようなテスト ケースがあるときはレポートを書かず、コードは 42 です。レポートなし（`-report:noprintfile`）
+  なら、コード 1 で失敗を伝えます。
+- 終了コードは GUID-C5A44CCA のとおりです：0 すべて合格、1 失敗またはエラーが 1 つ以上、32 無効な引数、34 スイートがない、
+  35 そのテスト ケースがない、または 1 つもない、36 ソースにエラーがある、38 レポートを書けない、42 拒否したもの。
+- 実行時に拒否するものも 42 で終わります：テスト ケースの中の STOP RUN、プログラム自体・セットアップ・ティアダウンの
+  0 でない戻りコード、インタープリターがサポートしないもの。
+
+## まだのもの
+
+- テスト ケースのメタデータ（`MFUM_`）、データ駆動型テスト（`MFUDS_`、`MFUDE_`）、グローバルな入口点（`MFUGM_`、`MFUGA_`）：
+  そのような入口点があるスイートは拒否します。タイムアウトとテスト フィクスチャ ファイルもまだです。
+- 項目 `MFU-MD-…` と `MFU-DD-…`（完全な記述を示すページがありません）、`MFU-FAIL-RETURN-CODE`（値を示すページがありません）：
+  `mfunit.cpy` にはないので、それらを使うプログラムはコンパイルできません。
+- コンパイルしたプログラムと Java でのテストの実行、カバレッジの計測。
+- GUID-EA6054B9 の制限（テスト ケースではネイティブのオブジェクト指向 COBOL とユーザー インターフェイスの構文は使えない）は検査しません。
+
+## 調べた資料
+
+- 失敗したテスト ケースのテキスト レポート、`<failure>` 要素、`MFU-FAIL-RETURN-CODE` の値：Visual COBOL 5.0 から 11.0 と
+  Enterprise Developer 5.0 から 11.0 の MFUnit のページ（日本語版。GUID-56868D50、GUID-D6AC86CD、GUID-10D3F8CE と
+  その下のページ）、CBVCEL00_1100_NAUT と CBVCEL00_1100_01_JVUT。例では `MFU-FAIL-RETURN-CODE` を使っていますが、
+  値を示すものはありません。同じマニュアルの英語版のページには届きませんでした。microfocus.com は 403 を返し、Wayback
+  Machine はオフラインでした（2026-12-18）。
+- `ENTRY` への制御の流れ込み：ここにあるどの版の `ENTRY` 文のページにも書かれていません。どれもその名前の `CALL` のことだけです。
+  それらのページは次のとおりです：Object COBOL 4.1（UNIX 版 4.1.20 と Developer Suite 4.1.40 も）、Net Express 3.0、3.1、4.0、
+  Server Express 1.0 から 2.2 SP1 の `lrpdf9`、Server Express 2.2 と 4.0 SP2 の日本語版の `lrpdf9`、Net Express 5.0 と
+  Server Express 5.0 の `lhpdf902`、Visual COBOL 3.0 から 11.0 と Enterprise Developer 2.1 から 11.0（日本語版）の
+  HRLHLHPDF902。ほかに：Visual COBOL 11.0 の HRPGRHPROG03、Object COBOL 4.1 と Server Express 2.0、4.0 SP2 の `prlimi`、
+  `prwrit`、`prcall`（入口点）、Server Express 4.0 SP2 の `lhpdf40q` と `lhpdf620`、`ENTRY` 文のない Personal COBOL 1.1
+  のクラス ライブラリのソース。Net Express 5.0 日本語版の PDF はテキストとして読めませんでした。

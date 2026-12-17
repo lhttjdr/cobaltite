@@ -106,6 +106,12 @@ const XOPEN: &[(&str, &str)] = &[
 /// with its extension. Its DS-CNTRL.ANS is not known.
 const DIALOG: &[(&str, &str)] = &[("DS-CNTRL.MF", include_str!("../builtin/dialog/DS-CNTRL.MF"))];
 
+/// [MF] For the tests of the Micro Focus Unit Testing Framework, which `cobaltite test` runs.
+const MFUNIT: &[(&str, &str)] = &[
+    ("mfunit.cpy", include_str!("../builtin/mfunit/mfunit.cpy")),
+    ("mfunit_prototypes.cpy", include_str!("../builtin/mfunit/mfunit_prototypes.cpy")),
+];
+
 /// The same for character mode: see [`is_meant`].
 const DIALOG_CHARACTER: &[(&str, &str)] = &[
     ("DS-CNTRL.MF", include_str!("../builtin/dialog-character/DS-CNTRL.MF")),
@@ -149,6 +155,7 @@ pub fn folders(sql: Option<Precompiler>, dialog: DialogSystem) -> Vec<PathBuf> {
     add("xopen", XOPEN);
     add("mq", MQ);
     add("le", LE);
+    add("mfunit", MFUNIT);
     match dialog {
         DialogSystem::ByNames => {
             add("dialog-by-names/graphical", DIALOG);

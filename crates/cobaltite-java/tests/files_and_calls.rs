@@ -409,6 +409,14 @@ fn what_is_refused() {
     refused(&[main("EXEC DLI CHKP ID('C1') END-EXEC.")], "not supported in Java: EXEC DLI");
 }
 
+/// [MF] ENTRY of Micro Focus (HRLHLHPDF902), which only `cobaltite run` executes.
+#[test]
+fn micro_focus_entry_points() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    GOBACK.\nENTRY \"E1\".\n    GOBACK.\n";
+    let errors = translated_together(&[source.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e == "not supported in Java: ENTRY of Micro Focus, which only `cobaltite run` executes"), "{errors:?}");
+}
+
 /// BY VALUE and RETURNING by the rules of IBM: the items are described as the parameters.
 #[test]
 fn values_and_returning() {

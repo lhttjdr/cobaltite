@@ -64,6 +64,9 @@ their copybooks or a compiler, and copes with embedded SQL, CICS and DLI.
   `cobaltite run` does. This has begun: calculations, conditions, loops, paragraphs, `CALL` and
   sequential files, the rest is refused; [what is supported](docs/compatibility.md#compiling-programs)
   and [how it works](docs/native.md).
+- Runs the unit tests of the Micro Focus Unit Testing Framework with the interpreter (`cobaltite test`):
+  test cases as entry points, set-up and teardown, the assertions, and the text and JUnit reports of
+  `mfurun`; [what it does](docs/mfunit.md).
 - Exports the calls, external programs, missing copybooks and the users of copybooks of a project
   to CSV (`cobaltite export`), and finds callers, callees, a path between two programs, the
   programs which use a table, and who copies a copybook (`cobaltite find`), with the index of the
@@ -195,6 +198,7 @@ Many more are in `crates/cobaltite-semantics/tests/understood`.
 | Language Environment, COBOL run-time | copybooks `CEEIGZCT`, `IGZIGZCT` | none needed |
 | OpenTP1 | copybooks of XATMI and TX, such as `TPSTATUS` and `TXINFDEF` | none needed |
 | Micro Focus Dialog System | copybooks `DS-CNTRL.MF` and, for character mode, `DS-CNTRL.ANS`. Its screens are not executed. | none needed, or `dialog-system` |
+| Micro Focus Unit Testing Framework | copybook `mfunit.cpy`, for `cobaltite test` ([mfunit.md](docs/mfunit.md)) | none needed |
 
 The setting is for `cobaltite.toml`. On the command line it is `--sql`, and the copybooks
 are there with `--preprocess`. They were written after the vendors' public

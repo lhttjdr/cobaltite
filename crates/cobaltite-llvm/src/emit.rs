@@ -702,7 +702,8 @@ impl<'a> Gen<'a> {
     fn check_program(&mut self, i: usize, p: &Program) {
         self.program = i;
         self.position = p.blocks.get(p.entry).and_then(|b| b.operations.first().map(|o| o.1.clone())).unwrap_or_default();
-        let checks: [(bool, &str); 3] = [
+        let checks: [(bool, &str); 4] = [
+            (!p.entries.is_empty(), "ENTRY of Micro Focus, which only `cobaltite run` executes"),
             (p.communications.iter().any(|c| self.fixed(i, &c.area) != Some((i, c.area.address))), "a CD which is not at a fixed place"),
             (!matches!(p.unit, Unit::Program) && p.rules.objects != Objects::MicroFocus, "object-oriented COBOL of IBM"),
             (p.asks_exceptions, "EXCEPTION-STATUS and EXCEPTION-FILE"),
