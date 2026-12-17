@@ -467,26 +467,14 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- The levels 19 and 20, where the drawings of 3.0 to 5.0 differ from later ones, and the grammar does not tell
-  them apart yet (the rest is done, compatibility.md). Pinned by known lines in
-  `crates/cobaltite-parser/tests/diagrams/mf`:
-  - What 3.0 and 4.0 do not have and level 19 does not refuse: `FROM literal` in `RELEASE` and `REWRITE`
-    (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03; `HRLHLHPDFB11IMG`, `HRLHLHPDFC40IMG`, `HRLHLHPDFC02IMG`,
-    `HRLHLHPDFC03IMG`); what 5.0 adds to `CLASS-ID`: `STATIC`, `PUBLIC`, `INTERNAL`, `IMPLEMENTS`, the attribute
-    clause, and the modifiers without `IS` (`CLASSIDID2010IMG`); what it adds to `METHOD-ID`: `SYNC`, `STATIC`,
-    `EXTENSION`, the attribute clause, `USING`, and the access modifiers, `FINAL` and `ABSTRACT` without `IS`
-    (`GUID-AFDE1C5D`); `THREAD-LOCAL` in the file description (lrpdf302; `HRLHLHPDF302IMG`).
+- The levels 19 and 20, where the drawings of 3.0 to 5.0 differ from later ones (the rest is done,
+  compatibility.md). Pinned by known lines in `crates/cobaltite-parser/tests/diagrams/mf`:
   - What 3.0 and 4.0 draw and later levels still accept: `IS` before each of `PARTIAL`, `FINAL` and `ABSTRACT`
     in `CLASS-ID` (`CLASSIDID2010IMG@3.0-4.0`), and `CUSTOM-ATTRIBUTE IS` in `METHOD-ID`
     (`GUID-AFDE1C5D@3.0-4.0`).
-  - What level 19 refuses although 3.0 draws it: a program without its header and divisions, accepted only from
-    level 20 (`HRLHLHPDZ113IMG`).
   - `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID`, which 3.0 and 4.0 draw without a box under the icons
     ISO2002 and MF of their pages, are flagged under `FLAG"ISO2002"` at level 19 (`CLASSIDID2010IMG@3.0-4.0`,
     `GUID-AFDE1C5D@3.0-4.0`).
-  - The boxes of `FLAG` in `SET`: format 4, `ADDRESS` with `OF` not underlined, ISO2002 MF, which only 4.0 to 6.0 have beside format 3
-    (`HRLHLHPDFC55IMG`), and `FALSE` of format 2 without a box at levels 19 and 20 (lrpdfc09 boxes it MF,
-    `HRLHLHPDFC09IMG` of 4.0 and 5.0 has no box; `GUID-5A2A8882`).
 - `FLAG` does not tell format 21 of `SET` (NET JVM, GUID-CAD90412), which sets a data item of .NET, from
   format 6 (identifier-5 TO identifier-6, no icons, HRLHLHPDFC12IMG): `set_format_uses` in
   `crates/cobaltite-grammars/src/dialects.rs` tells the other formats by the usages of the names, but no
