@@ -1,0 +1,7 @@
+id: lr408a
+page: 408 6.6.14 INTEGER Function
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION INTEGER "(" argument-1 ")"

@@ -1,0 +1,42 @@
+id: lr491a
+page: 491 10.3.3.1 ACCEPT Statement (Screen Operation), format 2, on pages 491-493
+versions: 12.2
+place: procedure
+template: {}.
+also: working-storage | 01 DN1 PIC X(10).
+# the second AT is drawn with identifier-4 and integer-3 between vertical bars, but it takes one of them: the syntax rules give one item or integer of four or six digits (rules 1-2 of format 1 and 6-7 of format 2 of ACCEPT, p. 492), so it is written as a choice
+# in the brace of WITH, {AUTO | AUTO-SKIP} is drawn above its top and UPDATE and ZERO-FILL below its bottom, inside the bracket; they are taken as alternatives of the brace
+# CONTROL IS is drawn with IS underlined too
+---
+ACCEPT identifier-1
+[ [ AT ] {| LINE [ NUMBER ] { identifier-2 | integer-1 } | { COLUMN | COL } [ NUMBER ] { identifier-3 | integer-2 } |}
+| AT { identifier-4 | integer-3 } ]
+[ FROM CRT ]
+[ MODE [ IS ] BLOCK ]
+[ WITH
+  { { AUTO | AUTO-SKIP }
+  | { BELL | BEEP }
+  | BLINK
+  | { FULL | LENGTH-CHECK }
+  | GRID
+  | { HIGHLIGHT | LOWLIGHT }
+  | LEFTLINE
+  | OVERLINE
+  | PROMPT [ [ CHARACTER ] [ IS ] { identifier-5 | literal-1 } ]
+  | { REQUIRED | EMPTY-CHECK }
+  | REVERSE-VIDEO
+  | { SECURE | NO-ECHO }
+  | SIZE [ IS ] { identifier-6 | integer-4 }
+  | UNDERLINE
+  | { FOREGROUND-COLOR | FOREGROUND-COLOUR } [ IS ] integer-5
+  | { BACKGROUND-COLOR | BACKGROUND-COLOUR } [ IS ] integer-6
+  | CONTROL IS { data-name-1 | literal-2 }
+  | LEFT-JUSTIFY
+  | RIGHT-JUSTIFY
+  | SPACE-FILL
+  | TRAILING-SIGN
+  | UPDATE
+  | ZERO-FILL } ... ]
+[ [ ON ] { EXCEPTION | ESCAPE } imperative-statement-1 ]
+[ NOT [ ON ] { EXCEPTION | ESCAPE } imperative-statement-2 ]
+[ END-ACCEPT ]

@@ -1,0 +1,43 @@
+id: lr89a
+page: 89 4.2.3 SPECIAL-NAMES Paragraph
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X(3).
+template: 01 DN2 PIC 9(4).
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: function-name-1-clause | CONSOLE IS MN1
+name: function-name-2-clause | SWITCH-1 IS MN2 ON STATUS IS CN1
+name: function-name-3-clause | ARGUMENT-NUMBER IS MN3
+name: ALPHABET-clause | ALPHABET ALPHA1 IS STANDARD-1
+name: CLASS-clause | CLASS CLS1 IS "A" THRU "Z"
+name: CRT-STATUS-clause | CRT STATUS IS DN1
+name: CURRENCY-SIGN-clause | CURRENCY SIGN IS "$"
+name: CURSOR-clause | CURSOR IS DN2
+name: DECIMAL-POINT-IS-COMMA-clause | DECIMAL-POINT IS COMMA
+name: POSITIONING-UNIT-clause | POSITIONING UNIT PU1 IS 1 CPI
+name: PRINTING-MODE-clause | PRINTING MODE PM1 IS FOR ALL
+name: SYMBOLIC-CHARACTERS-clause | SYMBOLIC CHARACTERS SC1 IS 66
+name: SYMBOLIC-CONSTANT-clause | SYMBOLIC CONSTANT SK1 IS 1
+---
+SPECIAL-NAMES "."
+[ [ { function-name-1-clause } ... ]
+  [ { function-name-2-clause } ... ]
+  [ { function-name-3-clause } ... ]
+  [ { ALPHABET-clause } ... ]
+  [ { CLASS-clause } ... ]
+  [ CRT-STATUS-clause ]
+  [ CURRENCY-SIGN-clause ]
+  [ CURSOR-clause ]
+  [ DECIMAL-POINT-IS-COMMA-clause ]
+  [ { POSITIONING-UNIT-clause } ... ]
+  [ { PRINTING-MODE-clause } ... ]
+  [ { SYMBOLIC-CHARACTERS-clause } ... ]
+  [ { SYMBOLIC-CONSTANT-clause } ... ] "." ]

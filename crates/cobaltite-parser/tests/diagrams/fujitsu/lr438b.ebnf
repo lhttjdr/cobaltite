@@ -1,0 +1,23 @@
+id: lr438b
+page: 438 8.2.2 Host Variable Definitions
+versions: 12.2
+place: working-storage
+template: EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+template: 01 HV0 PIC X(10).
+template: {}
+template: EXEC SQL END DECLARE SECTION END-EXEC.
+name: level-number | 01
+name: variable-name | HV1
+name: REDEFINES-clause | REDEFINES HV0
+# the REDEFINES clause is drawn by its name; HV0 before it is the item it redefines, inside the same declare section (general rule 4 of 8.2.1)
+# SEPARATE CHARACTER is drawn inside the braces, on the line of LEADING only, and CHARACTER is not underlined
+# the period after the OCCURS bracket ends the entry
+---
+level-number variable-name
+[ REDEFINES-clause ]
+[ [ IS ] EXTERNAL ]
+[ [ IS ] GLOBAL ]
+[ { PICTURE | PIC } [ IS ] character-string ]
+[ [ USAGE [ IS ] ] { BINARY | COMPUTATIONAL | COMP | COMPUTATIONAL-5 | COMP-5 | COMP-1 | COMP-2 | DISPLAY | PACKED-DECIMAL } ]
+[ [ SIGN [ IS ] ] { LEADING SEPARATE [ CHARACTER ] | TRAILING } ]
+[ OCCURS integer-1 [ TIMES ] ] "."

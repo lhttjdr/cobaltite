@@ -1,0 +1,14 @@
+id: lr244a
+page: 244 6.3.3.1 Relation Condition
+versions: 12.2
+place: procedure
+template: IF {} CONTINUE END-IF.
+# arthmetic-expression-1 and arithmetic- xpression-2 are misprints
+name: arthmetic-expression-1 | ID1 + 1
+also: working-storage | 01 T1. 05 E1 PIC X OCCURS 3 INDEXED BY IX1 IX2.
+---
+{ identifier-1 | literal-1 | arthmetic-expression-1 | index-name-1 }
+{ [ IS ] [ NOT ] GREATER [ THAN ] | [ IS ] [ NOT ] LESS [ THAN ] | [ IS ] [ NOT ] EQUAL [ TO ]
+| [ IS ] [ NOT ] ">" | [ IS ] [ NOT ] "<" | [ IS ] [ NOT ] "="
+| [ IS ] GREATER [ THAN ] OR EQUAL [ TO ] | [ IS ] ">=" | [ IS ] LESS [ THAN ] OR EQUAL [ TO ] | [ IS ] "<=" | [ IS ] "<>" }
+{ identifier-2 | literal-2 | arithmetic-expression-2 | index-name-2 }

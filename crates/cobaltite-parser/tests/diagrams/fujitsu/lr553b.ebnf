@@ -1,0 +1,23 @@
+id: lr553b
+page: 553 11.8.6.5 The EXIT Statement (Object-oriented Programming), format 2
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1 INHERITS CLS1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS CLS1.
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: PROCEDURE DIVISION.
+template: IDENTIFICATION DIVISION.
+template: METHOD-ID. M1.
+template: PROCEDURE DIVISION.
+template: {}.
+template: END METHOD M1.
+template: END OBJECT.
+template: END CLASS C1.
+note: "(For Methods)"
+---
+EXIT METHOD

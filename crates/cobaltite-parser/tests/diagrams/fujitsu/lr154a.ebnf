@@ -1,0 +1,12 @@
+id: lr154a
+page: 154 5.4.1 BASED ON Clause
+versions: 12.2
+place: data-division
+template: DATA DIVISION.
+template: BASED-STORAGE SECTION.
+template: 01 B1 PIC X {}.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 USAGE POINTER.
+note: the clause is for an entry of level 01 or 77 of the based-storage section; data-name-1 is a pointer data item (syntax rules 1 and 4)
+---
+BASED [ ON ] data-name-1

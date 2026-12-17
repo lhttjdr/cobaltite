@@ -1,0 +1,8 @@
+id: lr320c
+page: 320 6.4.28 MOVE Statement, format 3
+versions: 11.0-12.2
+before: flagged | V10.2 and V10.5 have no format 3 of MOVE (6.4.28)
+place: procedure
+template: {}.
+---
+MOVE { CONVERSION | CONV } identifier-3 TO identifier-4

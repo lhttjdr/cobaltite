@@ -1,0 +1,9 @@
+id: lr482a
+page: 482 10.2 Hexadecimal Numeric Literal
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+name: hexadecimal-character-string-1 | 0A
+# drawn H"hexadecimal-character-string-1 ...", the ellipsis inside the quotation marks; the repetition is written with a space between its parts, as for every literal (lr13a); rules 1 to 3 make the string one run of 2 to 16 hexadecimal characters
+---
+H ~ quote ~ hexadecimal-character-string-1 ... ~ quote

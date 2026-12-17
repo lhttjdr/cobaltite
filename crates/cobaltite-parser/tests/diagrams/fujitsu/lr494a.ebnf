@@ -1,0 +1,13 @@
+id: lr494a
+page: 494 10.3.3.2 DISPLAY Statement (Screen Operation), format 1
+versions: 12.2
+place: procedure
+template: {}.
+name: data-name-1 | SN1
+also: screen | 01 SN1 VALUE "A".
+# the second AT is drawn with identifier-3 and integer-3 between vertical bars, but it takes one of them: the syntax rules give one item or integer of four or six digits (rules 1-2 of format 1 and 6-7 of format 2 of ACCEPT, p. 492), so it is written as a choice
+---
+DISPLAY data-name-1
+[ [ AT ] {| LINE [ NUMBER ] { identifier-1 | integer-1 } | { COLUMN | COL } [ NUMBER ] { identifier-2 | integer-2 } |}
+| AT { identifier-3 | integer-3 } ]
+[ END-DISPLAY ]

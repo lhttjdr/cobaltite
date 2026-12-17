@@ -1,0 +1,10 @@
+id: lr285b
+page: 285 6.4.11 DELETE Statement
+versions: 12.2
+place: procedure
+template: {}.
+---
+DELETE file-name-1 [ RECORD ]
+[ INVALID [ KEY ] imperative-statement-1 ]
+[ NOT INVALID [ KEY ] imperative-statement-2 ]
+[ END-DELETE ]

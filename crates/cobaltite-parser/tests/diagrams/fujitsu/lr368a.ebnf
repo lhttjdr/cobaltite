@@ -1,0 +1,7 @@
+id: lr368a
+page: 368 6.4.44 STOP Statement
+versions: 12.2
+place: procedure
+template: {}.
+---
+STOP { RUN | literal-1 }

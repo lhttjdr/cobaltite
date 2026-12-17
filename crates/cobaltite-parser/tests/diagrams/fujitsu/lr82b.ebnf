@@ -1,0 +1,12 @@
+id: lr82b
+page: 82 3.1.1 Program-Id Paragraph
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: program-name-literal | "PROG1"
+---
+PROGRAM-ID "." { program-name [ AS literal-1 ] | program-name-literal }
+[ [ IS ] { {| COMMON | INITIAL |} | RECURSIVE } PROGRAM ] "."

@@ -1,0 +1,10 @@
+id: lr284a
+page: 269 6.4.9 COMPUTE Statement, format 1, of V10.2 (V10.5 p. 271, and V11.0)
+versions: 10.2-11.0
+place: procedure
+template: {}.
+---
+COMPUTE { identifier-1 [ ROUNDED ] } ... "=" arithmetic-expression-1
+[ [ ON ] SIZE ERROR imperative-statement-1 ]
+[ NOT [ ON ] SIZE ERROR imperative-statement-2 ]
+[ END-COMPUTE ]

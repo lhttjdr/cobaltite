@@ -1,0 +1,10 @@
+id: lr514a
+page: 514 11.3.3.1 Identifier, format 9
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+name: pointer-qualifier | DN9 ->
+also: working-storage | 01 DN1 PIC X. 01 DN9 POINTER.
+# "(Pointer qualifier)": drawn "Pointer-qualifier data-name-1", with a capital P; pointer-qualifier is that of 1.4.4 (page 31)
+---
+pointer-qualifier data-name-1
