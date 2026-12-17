@@ -1771,10 +1771,11 @@ fn rm() {
                          \x20   DISPLAY L1 L2 M \"|\" UPON CONSOLE\n    MOVE \"Q\" TO E(3)\n    SET X TO 3\n    SET I TO X\n\
                          \x20   SET X TO 1\n    SET X TO I\n    IF E(X) = \"Q\" DISPLAY \"found\" UPON CONSOLE.";
     let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
-    assert_eq!(run(""), "3400012|\nfound\n");
+    // Without RM "AB" is no number, which ends the program (run.invalid-zoned).
+    assert_eq!(run(""), "this is not a valid number");
     assert_eq!(run("RM"), "42   AB|\nfound\n");
     assert_eq!(run("RM\"ANSI\""), "32   AB|\nfound\n");
-    assert_eq!(run("RM NORM"), "3400012|\nfound\n");
+    assert_eq!(run("RM NORM"), "this is not a valid number");
     // Line sequential with RM, told so or not, but not with RM"ANSI".
     let file = |set: &str, organization: &str| {
         let source = lines(&format!(
