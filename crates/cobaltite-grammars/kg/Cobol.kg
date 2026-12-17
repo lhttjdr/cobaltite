@@ -5678,7 +5678,11 @@ end
 def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF)
     INVOKE
     [ %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) 'AWAIT' (%not (USING | RETURNING | GIVING | '.')) ]   # [MF] an await-expression of type void (GUID-CF8F85BD)
-    ( identifier [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS (OBJECT | identifier)] (literal | %only(IBM) NEW | identifier)
+    # [MF] INVOKE ... AS, which sends a message to data (HRLHLHPDF922IMG, opfwin): the item
+    # alone, as an identifier would take AS and the class as an object view. AS OBJECT, and the
+    # object views which are no class, stay those of the identifier.
+    ( %only(MF) (%not creationStart) plainIdentifier AS (%not ('UNIVERSAL' | FACTORY)) identifier (%not 'ONLY') (literal | identifier)
+    | identifier [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS (OBJECT | identifier)] (literal | %only(IBM) NEW | identifier)
     # [MF managed COBOL] An expression, which an object view alone is not.
     | %only(MF) (%not (plainIdentifier objectView)) identifier
     | %only(HITACHI) literal literal                   # * Hitachi: for OLE.

@@ -400,6 +400,8 @@ impl<'a> Translator<'a> {
             },
             Invoked::Class(c) => format!("Cobol.Objects.sendToClass({}, {sent})", self.kind_of(c)?),
             Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted(p.name.as_bytes())),
+            // [MF] INVOKE ... AS, with the item and the class as the first arguments (opfwin).
+            Invoked::Data => format!("Cobol.Objects.sendToData({sent})"),
             Invoked::Super => {
                 // That of a class extension is the class it extends, whose methods its methods are (17.3).
                 let class = self.world.class_of_method(self.id);

@@ -3243,6 +3243,60 @@ final class Cobol {
             return toLibraryClass(file, trimmed(method), gives, given, givenArea, arguments);
         }
 
+        /** [MF] INVOKE ... AS: a message to intrinsic data, the first argument, as an instance of the class, the second (opfwin). */
+        static Object sendToData(String method, int gives, String given, Area givenArea, Arg... arguments) {
+            return toData(trimmed(method), gives, given, arguments);
+        }
+
+        /**
+         * [MF] "You can send a message to COBOL intrinsic data by using INVOKE...AS", which "uses the data item as an instance of the
+         * cloned class" (opfwin), as `to_data` of cobaltite-runtime: "size" and "sizeInBytes" (clintr0l, clintr0n), "setValue"
+         * (clintr0k), "isComp5" and "isCompX" (clcmp50a, clcmpx09) and "display" of cobolpicx (clpicx0f).
+         */
+        private static Object toData(String name, int gives, String given, Arg[] all) {
+            Arg item = all[0];
+            Arg of = all[1];
+            Arg[] arguments = java.util.Arrays.copyOfRange(all, 2, all.length);
+            Template t = of.object != 0 && libraryOf(of.object) instanceof IntrinsicClass c ? c.template() : null;
+            if (t == null) {
+                throw fail("INVOKE ... AS takes an intrinsic class or a clone of one, but " + of.name + " is not one");
+            }
+            byte[] bytes = item.bytes();
+            if (bytes.length != t.size()) {
+                throw fail("not supported: INVOKE " + item.name + " AS a class of data of " + t.size() + " bytes, as " + item.name + " has " + bytes.length
+                        + " and the manual does not tell which bytes the instance has then");
+            }
+            boolean isSize = name.equalsIgnoreCase("size") || name.equalsIgnoreCase("sizeInBytes");
+            if (isSize) {
+                noArguments(name, arguments);
+                return giveInteger(name, gives, given, t.size());
+            }
+            if ((name.equalsIgnoreCase("isComp5") && t.intrinsic() == Intrinsic.COMP_5) || (name.equalsIgnoreCase("isCompX") && t.intrinsic() == Intrinsic.COMP_X)) {
+                noArguments(name, arguments);
+                return giveBoolean(name, gives, given, true, "PIC 99 COMP-5");
+            }
+            if (name.equalsIgnoreCase("display") && t.intrinsic() == Intrinsic.PIC_X) {
+                noArguments("display", arguments);
+                givesNothing("display", gives, given);
+                System.out.print(textOf(bytes));
+                return null;
+            }
+            if (name.equalsIgnoreCase("setValue")) {
+                if (arguments.length != 1) {
+                    throw fail("the method \"setValue\" has one parameter");
+                }
+                givesNothing("setValue", gives, given);
+                byte[] from = arguments[0].bytes();
+                if (from.length < t.size()) {
+                    throw fail("\"setValue\" reads " + t.size() + " bytes, the size of the intrinsic, but " + arguments[0].name + " has " + from.length
+                            + ", so it would read past its end");
+                }
+                item.area.put(1, t.size(), textOf(java.util.Arrays.copyOf(from, t.size())));
+                return null;
+            }
+            throw fail("not supported: the method " + q(name) + " of intrinsic data, which INVOKE ... AS sends a message to, of " + t.intrinsic().className);
+        }
+
         /** [MF] A message to a class of the class library, by its name or its class object. */
         private static Object toLibraryClass(String file, String name, int gives, String given, Area givenArea, Arg[] arguments) {
             switch (file) {

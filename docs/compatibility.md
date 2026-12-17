@@ -1574,12 +1574,23 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   other methods of instances. The methods of the collections are those
   above, with data of the length of the template where they take or give back an element:
   "Because a data item is returned, we can show it using the display verb" (7.2). Data of one
-  template are equal when their bytes are. Refused: other messages to intrinsic classes, and
-  `INVOKE ... AS`, which sends messages to intrinsic data (18.2.2); `new` of an intrinsic class;
+  template are equal when their bytes are. Refused: other messages to intrinsic classes but those
+  which `INVOKE ... AS` sends (below); `new` of an intrinsic class;
   an IdentitySet "ofValues", and an IdentityDictionary with intrinsic keys, which have no object
   references to compare; `atOrNil` of a key which a Dictionary of intrinsic data does not have,
   as no page tells what it puts into the data then; and objects and data in one collection, as
   "You can't mix objects and intrinsics inside a single collection" (7.2).
+- `INVOKE item AS class`: "You can send a message to COBOL intrinsic data by using INVOKE...AS",
+  which "uses the data item as an instance of the cloned class" (opfwin, 18.2.2). The class is
+  COBOLComp5, cobolcompx or cobolpicx, or a clone of one in an object reference. Executed:
+  `size` and `sizeInBytes` (clintr0l, clintr0n); `isComp5` and `isCompX`, which give true
+  (clcmp50a, clcmpx09); `display` of cobolpicx (clpicx0f); and `setValue`, which sets the item
+  from its parameter, reading "the current size of the Intrinsic" (clintr0k). Refused, as no
+  page tells: an item whose length is not that of the class, as the manual does not tell which
+  bytes the instance has then; a parameter of `setValue` shorter than that size, past whose end
+  it would read; the other methods of the intrinsic classes, among them `hash`, whose value no
+  page tells, `getValue` and the comparisons; and `AS OBJECT`, of which the manual of Object
+  COBOL tells nothing.
 - Callback (`Callback is class "callback"`, clcalb00) and entryCallback (`entryCallback is class
   "entrycll"`, clentr00). `new` of Callback takes the receiver, the name of the message and up
   to six object references, whose "addresses ... are stored" (clcalb06); that of entryCallback
