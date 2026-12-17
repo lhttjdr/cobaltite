@@ -4151,3 +4151,51 @@ fn versions_of_pro_cobol() {
     assert!(r.valid && r.warnings.is_empty(), "{:?}", r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>());
     assert!(Dialect::from_name("IBM").unwrap().with_pro_cobol(Some("8.2")).unwrap_err().starts_with("Unknown version of Pro*COBOL: 8.2"));
 }
+
+/// Pro*COBOL "generates an error when PL/SQL reserved words are used in SQL statements", unless
+/// they are in double quotes (SQLCHECK: 14-28 of the Programmer's Guide 10.2, the same in 8.1.5 to
+/// 26; 7-35 of 8.0.5 with SQLCHECK=SYNTAX, its default). The words are those of the PL/SQL of the
+/// same release (Table D-1 of the PL/SQL Language Reference 11.2 to 26; appendix F of the PL/SQL
+/// User's Guide and Reference 9.2), where a name names a database object: not a pseudocolumn of an
+/// expression, nor a host variable, whose names "any valid COBOL identifier" can be (2-5), although
+/// appendix B says that its keywords cannot be variables: its own programs have HOUR, PRECISION,
+/// SCALE and CONTEXT, which that list has (4-17, 11-33, chapter 12), in 8.0.5 to 26.
+#[test]
+fn reserved_words_of_pro_cobol() {
+    let at = |version: &str, data: &str, sql: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program(data, &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let x = "01 X PIC X(10).";
+    let reserved = |version: &str, sql: &str, word: &str, list: &str| {
+        let found = at(version, x, sql);
+        let expected = format!("{word}: a reserved word of PL/SQL ({list}), which Pro*COBOL {version} does not take as a name in SQL unless it is in double quotes (");
+        assert!(found.len() == 1 && found[0].starts_with(&expected), "{version}: {sql}: {found:?}");
+    };
+    let none = |version: &str, data: &str, sql: &str| assert_eq!(at(version, data, sql), Vec::<String>::new(), "{version}: {sql}");
+    let new = "Table D-1 of the PL/SQL Language Reference 11.2 to 26";
+    reserved("26", "INSERT INTO T (MODE) VALUES (:X)", "MODE", new);
+    reserved("26", "UPDATE T SET MODE = 1", "MODE", new);
+    reserved("26", "SELECT A INTO :X FROM MODE", "MODE", new);
+    reserved("26", "SELECT A SIZE INTO :X FROM T", "SIZE", new);
+    none("26", x, "INSERT INTO T (\"MODE\") VALUES (:X)");
+    none("26", x, "INSERT INTO T (DATE) VALUES (:X)");
+    reserved("9.2", "INSERT INTO T (DATE) VALUES (:X)", "DATE", "appendix F of the PL/SQL User's Guide and Reference 9.2 and 10.1");
+    // Not in an expression, nor a host variable, nor in PL/SQL.
+    none("9.2", x, "SELECT SYSDATE INTO :X FROM DUAL");
+    none("26", "01 TABAUTH PIC X.", "SELECT A INTO :TABAUTH FROM T");
+    // The keywords of appendix B (C before 10.1) which the guides themselves have as host
+    // variables: HOUR (4-17), PRECISION and SCALE (Sample Program 10, 11-33), CONTEXT (ORACON,
+    // chapter 12; from 8.1.6).
+    none("26", "01 HOUR PIC 99.", "SELECT A INTO :HOUR FROM T");
+    none("8.0.5", "01 HOUR PIC 99.", "SELECT A INTO :HOUR FROM T");
+    none("10.2", "01 PRECISION PIC S9(9) COMP. 01 SCALE PIC S9(9) COMP.", "SELECT A, B INTO :PRECISION, :SCALE FROM T");
+    none("8.1.6", "01 CONTEXT SQL-CONTEXT.", "CONTEXT ALLOCATE :CONTEXT");
+    none("26", x, "EXECUTE BEGIN UPDATE T SET MODE = 1; END;");
+    let old = at("8.0.5", x, "UPDATE T SET MODE = 1");
+    assert!(old.len() == 1 && old[0].contains("(with SQLCHECK=SYNTAX, its default: 7-35 of the Programmer's Guide 8.0.5"), "{old:?}");
+}

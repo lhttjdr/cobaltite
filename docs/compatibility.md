@@ -167,16 +167,16 @@ each row tells how far that version's programs are understood. The columns are t
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
-| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 10.1, 10.2 | manual ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
-| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
-| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
-| | 23 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
-| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ◐ ¹⁵ | ✘ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
+| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 10.1, 10.2 | manual ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
+| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
+| | 23 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
+| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
 
 ¹⁴ The grammar and what is executed follow the Programmer's Guide of 10.2, whose pages the documents cite
 (G). Where it is unclear or silent, the other versions were read, and [input.md](input.md) and
@@ -198,8 +198,13 @@ and JSON of 26, which have no syntax of the precompiler. SQL which the grammar d
 and reported, as for other precompilers. What came with which version:
 [compatibility-notes.md](compatibility-notes.md#note-18).
 
-¹⁶ Its keywords (appendix B) are not refused as names, as the manual contradicts itself: its own
-programs use some of them as host variables. See todo.md.
+¹⁶ Checked in all versions ([input.md](input.md#keywords-of-procobol-as-names)): the keywords of Pro\*COBOL
+(appendix B or C) are not refused as names, as the guides of 8.1.5 to 26 which forbid it have host
+variables with these names themselves; the reserved words of PL/SQL of the same release are reported
+with `--strict` where SQL names a database object without double quotes, as Pro\*COBOL refuses them
+there (SQLCHECK, 14-28 of the guide 10.2; the test `reserved_words_of_pro_cobol` of the parser). ◐: not
+in an expression, where a column and a pseudocolumn such as SYSDATE look the same; SQLCHECK=NONE, with
+which 1.8 and 8.0.5 do not refuse them, is not seen; the list of PL/SQL 9.0.1 ends after TYPE.
 
 ¹⁷ The same for each version: queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the
 SQLCA and ORACA and the [options](input.md#options-of-procobol) are executed with the answers of the

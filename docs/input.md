@@ -288,6 +288,29 @@ and use them in SQL: `CONTEXT` (`EXEC SQL CONTEXT ALLOCATE :CONTEXT`) in the Sam
 therefore not refused. "An error may result if they are used as the name of a database object such
 as a column" (B-1) is the database, which is not here.
 
+All versions say the same (checked 2026-12-18): the rule is in appendix C of the Programmer's Guide
+8.1.5 to 9.2 ("should not be used" in 8.1.5 and 8.1.6, "cannot" from 9.0) and appendix B of 10.1 to 26,
+whose lists all have HOUR, PRECISION, SCALE and CONTEXT, and the guides of 8.0.5 to 26 have the host
+variables HOUR, PRECISION and SCALE in their examples, from 8.1.6 on `:CONTEXT` too. The guide of 8.0.5
+lists only the reserved words of Oracle8 (appendix C), for "database objects", and the Precompilers 1.8
+Programmer's Guide (appendix B) the reserved words of Oracle, which "cannot be redefined", and its
+keywords, which "can be redefined"; neither has the rule. The names of programs: Table B-1 (B-3) of
+"Reserved Namespaces" asks to "avoid" names of subprograms which begin as those of the libraries of
+Oracle (O, S, L, NS...), "because of potential name conflicts" when they are linked; it names no
+symbols, and these are not refused.
+
+In SQL it is the reserved words of PL/SQL which Pro\*COBOL refuses as names: it "generates an error when
+PL/SQL reserved words are used in SQL statements", unless they are in double quotes (SQLCHECK: 14-28 of
+the Programmer's Guide 10.2, the same in 8.1.5 to 26; 7-35 of 8.0.5 and chapter 6 of the Precompilers
+1.8 Programmer's Guide with SQLCHECK=SYNTAX or SEMANTICS, SYNTAX being its default). Strict mode with
+`--sql oracle` reports them with the list of the PL/SQL of the same release: appendix E or F of the
+PL/SQL User's Guide and Reference 2.3 (for 1.8), 8.0, 8.1.5, 8.1.6 (8.1.6 and 8.1.7), 9.0.1 and 9.2
+(9.2 and 10.1), and Table D-1 of 10.2, and of the PL/SQL Language Reference 11.1 and 11.2 to 26 (85
+words, the same in all of them). The list of 9.0.1 ends after TYPE, in its HTML and PDF; that of 2.3 is
+an image. They are reported where a name names a database object: a table, its schema and alias, the
+alias of a column, and the columns of DECLARE TABLE and of the lists of INSERT and SET; not in an
+expression, where SYSDATE or USER are pseudocolumns, nor a host variable, nor in PL/SQL.
+
 ### EXEC SQL VAR and ARRAYLEN of Pro*COBOL
 
 `EXEC SQL VAR` gives a host variable an external datatype of Pro*COBOL (G 4-34 to 4-36, E-66),
