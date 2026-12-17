@@ -1848,6 +1848,25 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   of cobolpicx; `getAddress` (clintr05); an argument which is not an instance of an
   intrinsic class where one is taken; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
   of Object COBOL tells nothing.
+  By the rule `run.dbcs-environment` (see DBCSCharacterArray below): picx.cbl does otherwise
+  "if not isSBCSEnv", where it asks DBCSCharacterArray "StringLengthInBytes" of the value of
+  the "...byLengthValue" comparisons (clpicx0h, clpicx0k, clpicx0l; lines 123, 192, 268, 304),
+  which `equal`, `lessThan` and the others of intrnsic.cbl send; "charLengthInBytes" of the
+  character of `atPut` (clpicx07; line 451); and "isDBCSStringLengthValue" of the value of
+  `setValue` (line 859), which `withValue` and `withLengthValue` send (intrnsic.cbl; picx.cbl, line 67),
+  as do the methods which make new cobolpicx data of an instance (`concat`, `asUppercase`,
+  `asLowercase`, `trimBlanks`, `asSeparateLines`, `equalsIgnoreCasebyLengthValue`; lines 165,
+  353, 544, 712, 755, 811, 829), `asPicX` of numbers and of a CharacterArray (comp5.cbl, line
+  326; compx.cbl, line 279; chararry.cbl, line 816); `asCharacterArray` and `description` make
+  a CharacterArray by "withLengthValue", whose "setValue" asks the same (chararry.cbl, lines 64
+  and 487). A Dictionary compares keys and data of a template by "equalbyLengthValue" of the
+  template (dictinry.cbl, line 954), and a collection "ofValues" other data as they are
+  (collectn.cbl, line 269; valueset.cbl, dynarray.cbl). With `false`, the single-byte way is
+  executed; with `true`, these are refused, as DBCSCharacterArray is; with `"system"`, they are
+  executed only where the bytes which that reads have none of x"80" or more, as those are
+  single-byte characters in every code set (cyswit, lhedbc01, gsfeat), else refused with the
+  name of the rule. Interpreter, compiled programs and Java alike; Java takes no data of x"80"
+  or more in any case.
 - SignedCobolComp5 (`SignedCobolComp5 is class "scomp5"`), which "stores a signed COBOL pic x(n)
   comp-5" (clscm500), a subclass of COBOLComp5, of data four bytes long, as a template, with
   `INVOKE ... AS` and in instances: the methods of COBOLComp5 above, but `lessThanbyLengthValue`
