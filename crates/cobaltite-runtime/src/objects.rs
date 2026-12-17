@@ -2162,11 +2162,6 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         h.give_object(name, None)?;
     } else if is("removeAllAssociations") {
         return remove_all_associations(h, object, arguments).map(|()| true);
-    } else if ["do", "doWithOutCopy", "keysdo", "keysAndDatado", "associationsDo", "associationsDoWithOutCopy", "select", "reject"].iter().any(|m| is(m)) {
-        // (cldict0e, cldict0f, cldict0n, cldict0m, cldict04, cldict12, cldict11, cldict0w)
-        return wrong(format!(
-            "not supported: {name:?} of {which}, which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells"
-        ));
     } else if is("size") || is("isEmpty") {
         // "Return the number of elements stored" (clbagg0d of Bag, which Dictionary inherits
         // through ValueSet); "Return true (1) if this collection has nothing stored in it"
