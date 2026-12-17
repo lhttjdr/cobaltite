@@ -447,6 +447,30 @@ fn started_tasks() {
     assert!(error.contains("needs `now` for the time of"), "{error}");
 }
 
+/// CANCEL of a START by its REQID, "as if the START was never issued", and NOTFND when "the
+/// REQID does not match an unexpired interval control command" ("CANCEL" of the API reference).
+/// Enterprise Developer 11.0 fully supports REQID, SYSID and TRANSID of CANCEL (HRRHCAPIAC01).
+#[test]
+fn cancel() {
+    let main = program("P", DATA, "",
+        "CICS{START TRANSID('CU12') REQID('R1')}. CICS{START TRANSID('CU12') REQID('R2') INTERVAL(10)}.
+         CICS{START TRANSID('NONE') REQID('R3')}. CICS{CANCEL REQID('R1')}. CICS{CANCEL REQID('R3') TRANSID('NONE')}.
+         CICS{CANCEL REQID('R1') RESP(R)}. DISPLAY R. CICS{RETURN}.");
+    let t = program("T", DATA, "", "DISPLAY 'started ' EIBTIME. CICS{RETURN}.");
+    let toml = "now = 2024-12-31T08:30:05+01:00\n[cics]\n[cics.transactions]\nCU12 = 'T'";
+    check_all(toml, &format!("{main}END PROGRAM P.\n{t}END PROGRAM T.\n"),
+        "EXEC CICS START TRANSID('CU12') REQID('R1')\nEXEC CICS START TRANSID('CU12') REQID('R2') INTERVAL(10)\nEXEC CICS START TRANSID('NONE') REQID('R3')\n\
+         EXEC CICS CANCEL REQID('R3') TRANSID('NONE')\n+00000013\nstarted +0083015\n");
+    let fails = |procedure: &str, expected: &str| {
+        let error = outcome(toml, &format!("{}END PROGRAM P.\n{t}END PROGRAM T.\n", program("P", DATA, "", procedure))).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    fails("CICS{START TRANSID('CU12') REQID('R1') PROTECT}. CICS{CANCEL REQID('R1')}.", "as its START has PROTECT and is not committed yet");
+    fails("CICS{START TRANSID('CU12') REQID('R1')}. CICS{START TRANSID('NONE') REQID('R1')}. CICS{CANCEL REQID('R1')}.", "as more than one START has this REQID");
+    refused("CICS{CANCEL}.", "not supported: EXEC CICS CANCEL without REQID");
+    refused("CICS{CANCEL REQID('R1') SYSID('B')}.", "not supported: the option SYSID of EXEC CICS CANCEL");
+}
+
 /// TIME and UNTIL of DELAY, and TIME and AT of START, as "Expiration times" of the
 /// programming guide of CICS (dfhp3mq) has them: a time within the six hours before now,
 /// even before midnight, is due at once, and one before that is the next day. DELAY then

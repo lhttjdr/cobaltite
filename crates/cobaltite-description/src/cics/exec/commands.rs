@@ -5,7 +5,7 @@
 use cobaltite_runtime::cics::{CicsCommand, Command, Value, CONDITIONS};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, raised, wrong, Containers, Done, Executes, Storage, Store, Terminal, Times, LONGEST};
+use super::{has, option, raised, wrong, Containers, Done, Executes, Storage, Store, Tasks, Terminal, Times, LONGEST};
 use crate::executing::Problem;
 use crate::{fits, words, Forced};
 
@@ -179,6 +179,7 @@ pub trait Commands: Executes {
             Receive | ReceiveMap => self.receives(c),
             Retrieve => self.retrieves(c),
             AskTime | FormatTime | Delay => self.time_command(c),
+            Cancel => self.cancels(c),
             GetMain | FreeMain | Address => self.storage_command(c),
             PutContainer => self.put_container(c),
             GetContainer => self.get_container(c),

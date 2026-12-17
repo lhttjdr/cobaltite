@@ -93,6 +93,8 @@ const COMMANDS: &[Form] = &[
         ("SCRNHT", Out), ("SCRNWD", Out), ("STARTCODE", Out), ("SYSID", Out), ("TCTUALENG", Out), ("TWALENG", Out),
         ("USERID", Out), ("USERNAME", Out), ("CHANNEL", Out),
     ], []),
+    // Not SYSID, as there is no other system.
+    form!(["CANCEL"], Cancel, [0x10, 0x0c], [("REQID", Named(8)), ("TRANSID", Named(4))], []),
     form!(["DELAY"], Delay, [0x10, 0x04], [
         ("INTERVAL", Count), ("TIME", Count), ("FOR", Bare), ("UNTIL", Bare), ("HOURS", Count),
         ("MINUTES", Count), ("SECONDS", Count), ("REQID", Named(8)),
@@ -580,6 +582,9 @@ impl Lowerer<'_> {
         }
         if given("COMMAREA") && given("CHANNEL") {
             return error(&s, format!("not supported: EXEC CICS {name} with both COMMAREA and CHANNEL, as the API reference does not say what the program gets then"));
+        }
+        if form.command == CicsCommand::Cancel && !given("REQID") {
+            return error(&s, "not supported: EXEC CICS CANCEL without REQID, which cancels a POST, and POST is not done here");
         }
         if form.command == CicsCommand::Return && given("CHANNEL") && !given("TRANSID") {
             return error(&s, "not supported: EXEC CICS RETURN with CHANNEL but without TRANSID, which the API reference only has for the next transaction");

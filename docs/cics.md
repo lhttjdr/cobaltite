@@ -92,11 +92,12 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
 | `START`, `RETRIEVE` | ✔ also `START CHANNEL`; the task is executed after this one if `transactions` has its program and it is among the sources |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
+| `CANCEL` | ✔ `REQID` of `START`, not `SYSID` |
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ not `ACEE` |
 | `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: not `FROMCCSID`, `FROMCODEPAGE`, `INTOCCSID`, `INTOCODEPAGE`, `CONVERTST`, `CCSID` and `PREPEND` |
-| `CANCEL`, `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
+| `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
 
 Commands and options which are not supported are refused by name before anything is executed. Translating to Java
 refuses `EXEC CICS`.
@@ -128,6 +129,10 @@ refuses `EXEC CICS`.
   With `TERMID` its `RECEIVE` gets the next `input`; without it `SEND` and `RECEIVE` are refused. `SYNCPOINT ROLLBACK`
   drops what `START PROTECT` started before it. The end of a task is a sync point. An abend which is not handled ends
   the run, and with it the tasks which were still to come.
+- `CANCEL REQID` drops a task which `START` started, as if there was no `START`; one which was only written is cancelled
+  by writing `CANCEL` too. `NOTFND` if no `START` has the `REQID` any more. It is refused without `REQID`, which is for
+  `POST`; for a `START PROTECT` which is not committed yet, as the API reference only says that `CANCEL` cancels it once
+  it is; and if more than one `START` has the `REQID`, which the API reference says should be unique.
 - A program can use its current channel, which it was started with, the channels which its link level made, and
   `DFHTRANSACTION`. Those of a link level are gone after it. `LINK` passes the channel itself, so that the program
   which called it sees what was changed in it; `RETURN TRANSID` and `START` write its containers below the command.
@@ -175,8 +180,8 @@ What this means for the commands of Cobaltite:
 - Enterprise Developer supports many options which are refused here, such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
   `TOKEN`, `SET`, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
   conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
-  commands such as `CANCEL`, `LOAD`, `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
-  which the pages say are supported, 48 forms are executed here. [todo.md](todo.md) has this.
+  commands such as `LOAD`, `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
+  which the pages say are supported, 49 forms are executed here. [todo.md](todo.md) has this.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
 
