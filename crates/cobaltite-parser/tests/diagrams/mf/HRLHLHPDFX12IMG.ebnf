@@ -1,0 +1,12 @@
+id: HRLHLHPDFX12IMG
+page: HRLHLHPDFX04 ファクトリ段落
+versions: 5.0-11.0
+place: source
+template: CLASS-ID. C1.
+template: {}
+template: END {1}.
+template: END CLASS C1.
+icons: ISO2002 MF | the line of icons of HRLHLHPDFX04
+known: STATIC . | FLAG"ISO2002" not flagged | STATIC is reserved only for managed COBOL (column MGD of HRLHLHARES01U005), and END STATIC is NET and JVM (HRLHLHPDF102); the grammar follows those pages, though this drawing does not box STATIC
+---
+{ FACTORY | STATIC } "." [ IMPLEMENTS { interface-name-1 } ... "." ]

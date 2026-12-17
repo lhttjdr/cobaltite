@@ -1,0 +1,31 @@
+id: HRLHLHCOMP09IMG
+page: HRLHLHCOMP0N $IF 文, format 2
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: $END
+template: STOP RUN.
+icons: MF | the line of icons of HRLHLHCOMP0N
+known: $IF K2 DEFINED | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: $IF K2 DEFINED | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: $IF K2 DEFINED | FLAG"COBOL370" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: $IF K2 DEFINED | FLAG"OS390" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: $IF K2 DEFINED | FLAG"ENTCOBOL" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: $IF K2 DEFINED | FLAG"ISO2002" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: $IF K2 NOT DEFINED | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: $IF K2 NOT DEFINED | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: $IF K2 NOT DEFINED | FLAG"COBOL370" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: $IF K2 NOT DEFINED | FLAG"OS390" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: $IF K2 NOT DEFINED | FLAG"ENTCOBOL" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+known: $IF K2 NOT DEFINED | FLAG"ISO2002" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
+---
+$IF constant-name-2 [ NOT ] DEFINED

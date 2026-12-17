@@ -416,7 +416,8 @@ fn not_yet_supported() {
 /// HRLHLHEDBC0N, HRLHLHEDBC0O: with USAGE NCHAR or JAPANESE, N, B, / and 0 are
 /// characters of two bytes, and SYNCHRONIZED is ignored. The items themselves are
 /// refused, as the code page of their characters is that of the locale, and no
-/// manual tells what MOVE makes of characters of one byte (HRLHLHEDBC0Y).
+/// manual tells what MOVE makes of characters of one byte (HRLHLHEDBC0Y), nor which space of
+/// two bytes pads them (HRLHLHEDBC0T).
 #[test]
 fn nchar_items() {
     let data = "01 G.\n 05 A PIC X VALUE 'A'.\n 05 N PIC N(3) USAGE NCHAR SYNC.\n 05 J PIC N/N USAGE JAPANESE.\n\
@@ -424,8 +425,10 @@ fn nchar_items() {
     check(data, "DISPLAY LENGTH OF G. MOVE H TO G. DISPLAY G.", "000000014\nxyz           \n");
     refused(data, "MOVE N TO H.", "not supported: N has USAGE NCHAR: its characters of two bytes are in the code page of the locale");
     refused(data, "MOVE 'A' TO J.", "not supported: J has USAGE JAPANESE");
-    // No manual tells the size of EVENT-POINTER.
+    // No manual tells the size of EVENT-POINTER, nor of FUNCTION-POINTER, which is only in an example
+    // of JSON GENERATE which redefines a PIC S9(9) COMP-5 with one (GUID-7D25F3CC).
     refused("01 E USAGE EVENT-POINTER.", "DISPLAY 'A'.", "the length of E is not known");
+    refused("01 F USAGE FUNCTION-POINTER.", "DISPLAY 'A'.", "the length of F is not known");
 }
 
 /// HRLHLHPDF40Q: BINARY (n) takes n bytes, and those of a group are for its
@@ -873,6 +876,24 @@ fn dbcs_directives_change_nothing() {
             let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
             // Items are only for IBM; the code page of literals is not known.
             assert!(e.iter().any(|e| e.contains("only for IBM") || e.contains("DBCS literal")), "{set} / {procedure}: {e:?}");
+        }
+    }
+}
+
+/// National items of Micro Focus are refused, whatever NATIONAL and NSYMBOL say. The manuals tell
+/// the national figurative constants (HRLHLHCLANU014F004), the padding of justified items with
+/// NX"0020" (HRLHLHPDF40B), and that NATIONAL"2" allows numbers and edited items with USAGE
+/// NATIONAL, "1" being the default (GUID-485FD903); but not how they are compared (HRLHLHPDF60C)
+/// or converted, and USAGE and HRLHLHCLANU950 do not agree on what PIC N is.
+#[test]
+fn national_items_are_refused() {
+    let items = ["01 N PIC N(4) USAGE NATIONAL.", "01 N PIC N(4) USAGE NATIONAL JUSTIFIED.", "01 N PIC N(4).", "01 N PIC 9(4) USAGE NATIONAL."];
+    for set in ["", "NATIONAL\"1\"", "NATIONAL\"2\"", "NSYMBOL\"NATIONAL\"", "NSYMBOL\"DBCS\""] {
+        for data in items {
+            for procedure in ["    MOVE SPACES TO N", "    MOVE \"AB\" TO N", "    IF N = SPACES DISPLAY \"S\" END-IF"] {
+                let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
+                assert!(e.iter().any(|e| e.contains("only for IBM")), "{set} / {data} / {procedure}: {e:?}");
+            }
         }
     }
 }
@@ -1886,7 +1907,8 @@ fn record_mode_osvs() {
 /// RM (HRCDRHCDIR5R) sets SEQUENTIAL"LINE", OLDINDEX, DISPLAY"CRT" and the sign trailing separate,
 /// RM"ANSI" the same without DISPLAY"CRT" and with the sign trailing included; with both characters go to
 /// a numeric item as to one justified right (HRLHLHDRMF01U917), and with RM EXIT PROGRAM closes the
-/// files of the program (HRLHLHDRMF01U912).
+/// files of the program (HRLHLHDRMF01U912); subscripts are not checked (HRLHLHDRMF01U913), which
+/// changes nothing. The chapter on the dialect RM is HRLHLHDRMF01 of Visual COBOL 11.0.
 #[test]
 fn rm() {
     let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
@@ -1901,6 +1923,10 @@ fn rm() {
     assert_eq!(run("RM"), "42   AB|\nfound\n");
     assert_eq!(run("RM\"ANSI\""), "32   AB|\nfound\n");
     assert_eq!(run("RM NORM"), "this is not a valid number");
+    // A subscript out of range ends the program in any case.
+    let out_of_range = |set: &str| shown(lowered_as(&fixed(set, "01 T.\n    03 E PIC X OCCURS 3.\n01 J PIC 9 VALUE 4.", "    DISPLAY E(J) UPON CONSOLE"), SourceFormat::FIXED, None));
+    assert_eq!(out_of_range("RM"), out_of_range(""));
+    assert!(!out_of_range("").is_empty());
     // Line sequential with RM, told so or not, but not with RM"ANSI".
     let file = |set: &str, organization: &str| {
         let source = lines(&format!(
@@ -2106,6 +2132,90 @@ fn display_at() {
     assert!(e.iter().any(|e| e.contains("as its value has to be two colours from 0 to 15")), "{e:?}");
 }
 
+/// ALPHA-LIT-CONT (GUID-134D0D5E): with "margin", the default, a literal which goes on on the next
+/// line has the spaces through column 72; with "CR" it ends at the end of the line. `$SET` with it
+/// can be anywhere; with "CR" text after the right margin is refused, as the page does not tell
+/// what it does.
+#[test]
+fn literals_continued_to_the_end_of_the_line() {
+    let source = |set: &str, after: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        format!(
+            "{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n\
+             \x20          DISPLAY \"[AB{after}\n      -    \"CD]\"\n           STOP RUN.\n"
+        )
+    };
+    let config = || ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let run = |set: &str, after: &str| shown(lowered_with(&source(set, after), config(), None));
+    let padded = format!("[AB{}CD]\n", " ".repeat(49));
+    assert_eq!(run("", ""), padded);
+    assert_eq!(run("ALPHA-LIT-CONT\"margin\"", ""), padded);
+    assert_eq!(run("ALPHA-LIT-CONT\"CR\"", ""), "[ABCD]\n");
+    // The spaces which are on the line stay.
+    assert_eq!(run("ALPHA-LIT-CONT\"CR\"", "  "), "[AB  CD]\n");
+    assert_eq!(run("ALPHA-LIT-CONT\"CR\" ALPHA-LIT-CONT\"margin\"", ""), padded);
+    let long = format!("{}X", " ".repeat(52));
+    assert_eq!(run("", &long), padded);
+    let errors = lowered_with(&source("ALPHA-LIT-CONT\"CR\"", &long), config(), None).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("with ALPHA-LIT-CONT\"CR\" and text after the right margin")), "{errors:?}");
+}
+
+/// BINLIT (GUID-9B910ADC) tells whether b"" literals are numbers or booleans; they are refused
+/// here with either, so the directive has no effect.
+#[test]
+fn binary_literals_with_binlit() {
+    for set in ["", "BINLIT\"NUMERIC\"", "BINLIT\"BOOLEAN\""] {
+        let errors = lowered_as(&fixed(set, "01 N PIC 9(3).", "    MOVE B\"101\" TO N."), SourceFormat::FIXED, None).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported: B\"101\"")), "{set}: {errors:?}");
+    }
+}
+
+/// SOURCE-ENCODING (GUID-8D8BB85B) and RUNTIME-ENCODING (GUID-12D27CD2): alphanumeric data is
+/// encoded as the source, ANSI by default or UTF with a byte order mark, unless RUNTIME-ENCODING
+/// tells another encoding. Then characters other than ASCII would be converted between code pages
+/// of the system, which are not known here, so that they are refused; ASCII is the same in all.
+/// SOURCE-ENCODING cannot be in `$SET`.
+#[test]
+fn source_and_runtime_encodings() {
+    let run_with = |mark: Option<bool>, outside: &[&str], source: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}", results.errors);
+        let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
+        let directives = std::sync::Arc::new(cobaltite_semantics::Directives::gather(&std::env::temp_dir(), None, &lines).unwrap());
+        let options = Options { directives, byte_order_mark: mark, ..Options::of(Dialect::MicroFocus) };
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
+        let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
+        match programs {
+            Ok(_) => shown(programs),
+            Err(e) => e.join("\n"),
+        }
+    };
+    let run = |outside: &[&str], source: &str| run_with(Some(false), outside, source);
+    let program = |set: &str, text: &str| {
+        format!("{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY \"{text}\"\nSTOP RUN.\n")
+    };
+    let refused = "characters other than ASCII in alphanumeric literals when RUNTIME-ENCODING is not the encoding of the source";
+    // As the source, ANSI without a byte order mark: the bytes as they are.
+    assert_eq!(run(&[], &program("", "é")), "é\n");
+    assert_eq!(run(&[], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")), "é\n");
+    assert!(run(&[], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")).contains(refused));
+    assert!(run(&[], &program("$SET RUNTIME-ENCODING\"OEM\"\n", "é")).contains(refused));
+    assert_eq!(run(&[], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "e")), "e\n");
+    // A byte order mark makes the source UTF; the reader takes it away, so the options tell it.
+    assert_eq!(run_with(Some(true), &[], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")), "é\n");
+    assert!(run_with(Some(true), &[], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")).contains(refused));
+    // Where it is not known, the encoding of the source is not, unless it is UTF anyway.
+    assert!(run_with(None, &[], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")).contains(refused));
+    assert_eq!(run_with(None, &[], &program("", "é")), "é\n");
+    assert_eq!(run_with(None, &["SOURCE-ENCODING\"UTF8\""], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")), "é\n");
+    // SOURCE-ENCODING from outside the source.
+    assert_eq!(run(&["SOURCE-ENCODING\"UTF8\""], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")), "é\n");
+    assert_eq!(run(&["SOURCE-ENCODING\"OEM\" RUNTIME-ENCODING\"OEM\""], &program("", "é")), "é\n");
+    assert!(run(&["SOURCE-ENCODING\"UTF16\""], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")).contains(refused));
+    assert!(run(&[], &program("$SET SOURCE-ENCODING\"UTF8\"\n", "e")).contains("as it can only be given outside it"));
+}
+
 /// DEFAULTBYTE (HRCDRHCDIR2L): each byte of the WORKING-STORAGE SECTION without a VALUE has this byte, as it is.
 #[test]
 fn default_byte() {
@@ -2202,6 +2312,27 @@ fn an_xd_has_not_all_clauses() {
     assert!(!program("01 R PIC X.").iter().any(|e| e.contains("of an XD")));
 }
 
+/// The XML syntax of Micro Focus (HRLHLHXMLS01 to HRLHLHXMLS17, and the guide, BKDIDIXMLES002 to
+/// 009) is parsed, but its programs are refused: the examples (BKDIDIXMLES006) do not tell signs,
+/// decimal points, escaped characters, declarations or the encoding, which the status of a WRITE
+/// would need exact. The XML Extensions (GUID-94C902E2) are no syntax of the compiler but a
+/// copybook which turns them into calls of the library xmlif by REPLACE (GUID-A1EA9089,
+/// GUID-5C5BE432); neither the copybooks nor the model files of XMLGEN are told (GUID-8813ACAB,
+/// GUID-F39B1215), so a program with them stops at the copybook, which is not found.
+#[test]
+fn xml_of_micro_focus_is_refused() {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let xml = "      $SET PREPROCESS(PREXML) ENDP\n".to_string()
+        + &lines("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT F ASSIGN \"out.xml\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n01 R PIC X(5).\n\
+                 PROCEDURE DIVISION.\n    OPEN OUTPUT F WRITE R CLOSE F STOP RUN.");
+    assert!(!lowered_as(&xml, SourceFormat::FIXED, None).unwrap_err().is_empty());
+    let extensions = lines("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY \"lixmlall.cpy\".\n\
+                 PROCEDURE DIVISION.\n    XML INITIALIZE.\n    STOP RUN.");
+    let errors = lowered_as(&extensions, SourceFormat::FIXED, None).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("COPY \"lixmlall.cpy\"")), "{errors:?}");
+}
+
 /// DECLARE"1" (GUID-7A717371, GUID-E7356F19): an item of DECLARE is in the LOCAL-STORAGE SECTION and keeps what it has
 /// from one PERFORM of its section to the next. With DECLARE"2", the default, it is allocated anew, so what it has
 /// then is undefined.
@@ -2224,6 +2355,31 @@ fn declare_directive() {
     let errors = lowered_as(&with("DECLARE\"1\""), SourceFormat::FIXED, None).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("not supported: DECLARE\"1\" in a program with parameterized sections")), "{errors:?}");
     assert_eq!(shown(lowered_as(&with("DECLARE\"2\""), SourceFormat::FIXED, None)), "+0000000001\n");
+}
+
+/// SOURCETABSTOP (HRCDRHCDIRCE): a tab goes to the next stop, every 8 columns by default (that of
+/// the command line), which decides the areas in fixed format, and it is padded with spaces, also
+/// in a literal. NO-SOURCETABSTOP keeps it, x"09", which the page has it for.
+#[test]
+fn tab_stops() {
+    let config = || ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let source = |set: &str, line: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n{line}\n           STOP RUN.\n")
+    };
+    // Five spaces and a tab: with stops every 2 columns the star is in column 7, a comment line.
+    let star = "     \t* NOT A STATEMENT\n           DISPLAY \"A\"";
+    assert_eq!(shown(lowered_with(&source("SOURCETABSTOP\"2\"", star), config(), None)), "A\n");
+    let parser = CobolParser::new(config()).unwrap();
+    assert!(!parser.parse_string(&source("", star)).valid);
+    assert!(!parser.parse_string(&source("SOURCETABSTOP\"8\"", star)).valid);
+    // In a literal: the tab is in column 22, the next stop of 8 is 24, of 2 it is 22.
+    let literal = "           DISPLAY \"A\tB\"";
+    assert_eq!(shown(lowered_with(&source("", literal), config(), None)), "A   B\n");
+    assert_eq!(shown(lowered_with(&source("SOURCETABSTOP\"2\"", literal), config(), None)), "A B\n");
+    assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", literal), config(), None)), "A\tB\n");
+    // With NO-SOURCETABSTOP a tab is one column: the star after five spaces and a tab is in column 7.
+    assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", star), config(), None)), "A\n");
 }
 
 /// SEQUENTIAL"ADVANCING" (HRCDRHCDIR5X): a sequential file is a line advancing file (LINE ADVANCING FILE in
@@ -2352,4 +2508,20 @@ fn no_communication() {
                   01 CI-REC PIC X(87).\nPROCEDURE DIVISION.\n    STOP RUN.\n";
     let errors = lowered_source(source).unwrap_err();
     assert!(!errors.is_empty());
+}
+
+/// ALIGN"n" only puts items of levels 01 and 77 on boundaries in memory (HRCDRHCDIR14), so it
+/// changes no offset in a record, with SYNC and IBMCOMP or without.
+#[test]
+fn align_changes_no_offset() {
+    let data = "01 R.\n    03 A PIC X.\n    03 B PIC S9(4) COMP SYNC.\n    03 C PIC X.\n    03 D PIC S9(9) COMP SYNC.\n01 L PIC 9(3).";
+    let procedure = "    MOVE LENGTH OF R TO L\n    DISPLAY L\n    MOVE ALL \"x\" TO R\n    MOVE 1 TO B D\n    DISPLAY C";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    for base in ["", "IBMCOMP"] {
+        let without = run(base);
+        assert!(without.ends_with("x\n"), "{base}: {without}");
+        for align in ["ALIGN\"2\"", "ALIGN\"4\"", "ALIGN\"16\""] {
+            assert_eq!(run(&format!("{base} {align}").trim().to_string()), without, "{base} {align}");
+        }
+    }
 }

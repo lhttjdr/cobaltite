@@ -103,14 +103,13 @@ Open:
    - Strict mode: syntax by the level it came with, from the lists of changes of each version
      (Cumulative Changes 12.0 goes back to Server Express); today only reserved words and some
      50 level marks of the grammar depend on the level. What 10.0 left out of 9.0 (`PERFORM
-     VARYING AUTO` and the rest) should be reported at levels 23 and 24, which dialects.rs now
-     takes as 22.
-   - Reserved words (each level by the table of the product nearest to it, see dialect-versions.md),
-     what is still open: tables of the products of levels 1 to 9 (before Object COBOL 4.1), of 13
-     to 15 and 17 (Net Express 5.1 WrapPack 2 to 6.0, Visual COBOL R1 to 2.2 Update 1; not in the
-     Wayback Machine, and amc has only `ED21`, `ED22`, `ED23`); at level 12 the products disagree
-     (Net Express 4.0, which is followed, against 5.0, 5.1 WrapPack 1 and Server Express 4.0 SP2),
-     which only a choice of product, not of level, could settle.
+     VARYING AUTO` and the rest) should be reported by 10.0 and 11.0 (`MF:10.0`, `MF:11.0`, levels
+     23 and 24), which no mark of the grammar tells apart from 9.0 yet.
+   - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
+     the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 13 to 15 (Net
+     Express 5.1 WrapPack 2 to 6.0 SP1, Studio Enterprise Edition 6.0, Visual COBOL R1), and of
+     Server Express 4.0 without SP2, 5.0 and 5.1 (level 12), which have no version of their own; the sites searched are in note ¹⁸ of
+     compatibility.md.
    - Layouts: addresses of 64 bits (`MF.toml` has 4 bytes), the offset of `SYNCHRONIZED` items,
      and the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
      `SEMAPHORE-POINTER` and `THREAD-POINTER` (levels 11 on), which no page we have tells.
@@ -459,8 +458,8 @@ they are used before the items are laid out, as in a `PICTURE` (other expression
 `types.constant-logic`). `COPY ... PREFIXING` leaves out a copybook with
 `ADDRESS` in it, as the Japanese page names "アドレス名" among what is prefixed and no page we have explains it
 (HRLHLHCOMP02 of Visual COBOL 8.0 and 11.0, Enterprise Developer 3.0 to 11.0; not in Net Express 3.0 to 4.0, Server
-Express 2.0 or Object COBOL 4.1; the standard part of Hitachi, whose syntax it is, is not here); the English page could
-not be fetched on 2026-12-17 (the site refuses programs, and the Wayback Machine was offline).
+Express 2.0 or Object COBOL 4.1; the standard part of Hitachi, whose syntax it is, is not here); the English page of Visual
+COBOL 7.0, from the Wayback Machine, says "address name" and does not explain it either.
 
 No manual we have tells of these, which are accepted because programs have them: `INVOKED AS` in a call
 prototype (the copybook which uses it, of 1994, calls it an early release feature that may go away), an `ELSE` or `WHEN OTHER` without statements, a prototype or method with data but without the
@@ -473,8 +472,17 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- Formats 2 to 4 of `COPY` (HRLHLHCOMP02 of 5.0 to 11.0): the English pages of microfocus.com, filled in by
-  scripts, and the Wayback Machine, offline on 2026-12-17, are to be tried again for an icon.
+- `FLAG` does not report the compiler-directing statements `EJECT`, `SKIP1` to `SKIP3`, `TITLE`, `$DISPLAY`, `$IF`,
+  `$ELSE`, `$END`, `$REGION`, `>>DEFINE` and `>>IF`, nor `REPLACE` under `FLAG"ANS74"`, which are read before
+  the parser. Their pages have only the icons of OSVS, VSC2 and MF, of ISO2002, ENT and MF, or of ANS85
+  (HRLHLHCOMP03, HRLHLHCOMP0K to HRLHLHCOMP0R, GUID-1A4F8633, GUID-FA468BC8, GUID-9D3EA245), and `FLAG` flags all syntax which the dialect does not have (HRCDRHCDIR39 of Visual COBOL 11.0).
+  The syntax diagrams pin what is done now with known lines (HRLHLHCOMP04IMG to 24IMG and five GUID images in
+  `crates/cobaltite-parser/tests/diagrams/mf`). Also to check: `>>IF CV1 IS DEFINED DISPLAY "T1" >>END-IF` on one
+  line is taken without a report (GUID-0663983E); whether the text may share the line of the directive is to be
+  read in the rules of GUID-FA468BC8.
+- An empty compilation group is what ISO2002 and MF have (the box at the outer brackets of GUID-2E962680, page
+  HRLHLHPDF101), but `FLAG` does not report it, as there is no word to put the mark on. A program of nothing but
+  `END PROGRAM name.`, which HRLHLHPDZ113IMG also allows, is refused. Both are pinned by known lines.
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
@@ -557,7 +565,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    `ALLOWNULLCHAR`, `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `CHECKDUPCURSOR`, `CURSORCASE`, `DATE`, `TIME`
    and their delimiters, `DECDEL`, `DETECTDATE`, `ERRORMAP`, `NIST`, `ODBCV3`, `PICXBINDING`, `TARGETDB` and
    `USER-SQLDA` (HRDBRHSQLO03 and the pages after it).
-3. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): `ALPHA-LIT-CONT`, `BINLIT`, `RUNTIME-ENCODING`, `SOURCE-ENCODING`, `SOURCETABSTOP` are refused as unknown, unless their default form is accepted without effect. The page of `COMMAND-LINE-LINKAGE` (GUID-5C6BEF2F) shows only by an example what the main program gets, a length `PIC 9(4) COMP` and the text, not whether the name of the program is in it nor how the arguments are separated; the page of the run-time tunable `command_line_linkage` (HRRTRHRTCF05), which it replaces, is not here and could not be fetched (2026-12-17). Those for .NET and JVM code are left out, as Cobaltite does not produce it.
+3. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): none is left. The page of `COMMAND-LINE-LINKAGE` (GUID-5C6BEF2F) shows only by an example what the main program gets, a length `PIC 9(4) COMP` and the text, not whether the name of the program is in it nor how the arguments are separated; the page of the run-time tunable `command_line_linkage` (HRRTRHRTCF05), which it replaces, is not here and could not be fetched (2026-12-17). Those for .NET and JVM code are left out, as Cobaltite does not produce it.
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
@@ -587,9 +595,9 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 `EIBTASKN`, `EIBAID` and `EIBCPOSN`, which only CICS knows. `COMMAREA` with `CHANNEL` is refused, as the API reference does not say what the program gets then, and so is `GET CONTAINER` with
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
-refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID`, `RBA`, `XRBA`,
-`TOKEN`, `SEND MAP ACCUM` and `PAGING`, the conversion of
-containers, `SPOOLOPEN`, `WEB` and `DOCUMENT`. Each needs what CICS
+refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
+`TOKEN` of `READNEXT` and `READPREV` (RLS only), `SEND MAP ACCUM` and `PAGING`, the conversion of
+the data of containers (which needs the conversions of z/OS in the description), `WEB` and `DOCUMENT`. Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
 
@@ -615,7 +623,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | COBOLComp5, cobolcompx and cobolpicx and their clones by `newClass` are executed as the templates of collections "ofValues" (see compatibility.md). Waiting: `INVOKE ... AS`, which sends messages to intrinsic data (18.2.2), and with it the methods of the intrinsic classes; `new` of an intrinsic class; SignedCobolComp5, CobolPicX32, dbcspicx and PicXToObject, which are not read. |
 | CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray and ByteArray, the methods whose pages tell what they do are executed (see compatibility.md); the others wait: `new` and `withLength`, whose "contents are undefined", `withSpaceTerminator`, whose name and page disagree, the comparisons by order, as no page tells how characters or bytes are ordered (the pages of `compareTo`, `greaterThan` and `lessThan` of ByteArray in Server Express 4.0 SP2 do not either) (SortedCollection waits for them too), `hash` and `description`, whose values no page tells, `getValueWithSizeAtPosition` (offset from 0 or 1), `equalsIgnoreCasebyLengthValue` (broken page), growing by `growTo`, the intrinsic objects of `asPicX` and `asCOMP5Object`, and the comparisons with code pages and DBCS. DBCSCharacterArray: not read. |
 | ThreadedCallback | Callback and entryCallback are executed (see compatibility.md); ThreadedCallback needs threads. Waiting: `invoke` of an entryCallback with four to nine parameters, which its page both forbids and lists (clentr08), and `description`, whose value no page tells. |
-| Exceptionmanager, MessageFileHandler, event | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait (`errorMessage` looks in OOCOBOL.LNG below 10,000, USERDF.LBR\USER.LNG below 65536, else in registered files, clexpt03 of Server Express 4.0 SP2); `getSystemHandler`, as its page tells only that it returns the system handler (clexpt04). The message texts were looked for in sotocc, optocc and emtocc of Server Express 4.0 SP2, by web search ("OOCOBOL.LNG", "class library" "exception" "Micro Focus") and in reference/, and not found; the Wayback Machine was offline on 2026-12-17, and again when it was tried later that day (its CDX search for `*oocobol.lng*` and for the pages of exceptions of the class library, clexpt and opexcu, of each version under microfocus.com/documentation answered "Temporarily Offline"): to try again, for OOCOBOL.LNG and the tables of exceptions of each version of the cl* pages; MessageFileHandler needs National Language files. |
+| Exceptionmanager, MessageFileHandler, event | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait (`errorMessage` looks in OOCOBOL.LNG below 10,000, USERDF.LBR\USER.LNG below 65536, else in registered files, clexpt03 of Server Express 4.0 SP2); `getSystemHandler`, as its page tells only that it returns the system handler (clexpt04). The message texts were looked for in sotocc, optocc and emtocc of Server Express 4.0 SP2, by web search ("OOCOBOL.LNG", "class library" "exception" "Micro Focus") and in reference/, and not found; the Wayback Machine, tried again on 2026-12-17 when it was back, has no capture of `*oocobol.lng*` nor of a page of the supportline books named with oocobol, clerr or ooerr; its captures of opexcu and clexpt (oc41books, ocds4140, ocds42, sx2011sp1, sx20books, sx22sp1) have the same tutorial and method pages as the local ones of Server Express 2.0 and 4.0 SP2, without a table of numbers; its search of all of microfocus.com for files ending in .lng or .err answered "Temporarily Offline": to try again for that search, for OOCOBOL.LNG and the tables of exceptions of each version of the cl* pages; MessageFileHandler needs National Language files. |
 | DelegateManager, Dependent | Delegation and dependants, which "becomes", "setDelegate" and the signals of Base use; not read. |
 | Filename | Names of files of the system, which the file handling of Cobaltite would have to give. |
 | nilobject | The class which gets the messages to a null object reference and to `NIL` (clnill00, 10.6.1). `equal` (clnill06) and `shallowCopy` (clnill0a) are executed; `asParameter`, `copy`, `deepCopy`, `display`, `finalize`, `getAddress` and `new` (clnill02) have no page in the SX 2.0 copies, nor in archived NX 3.0/3.1/4.0, SX 4.0/5.1 or OC 4.1 references; `storingObjects` (clnill0b) does not tell what it gives back. |

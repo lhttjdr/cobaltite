@@ -454,6 +454,172 @@ fn set_of_files() {
     refused("CICS{READ FILE('CUST') RIDFLD(K)}.", "EXEC CICS READ needs INTO or SET");
 }
 
+/// READ UPDATE with TOKEN can hold more than one record of a file, and REWRITE, DELETE and UNLOCK
+/// with the TOKEN are for that record: "a unique identifier for this READ UPDATE request", "If you
+/// specify TOKEN it implies update"; INVREQ 47 for "a token whose value cannot be matched against
+/// any token", INVREQ 30 for "A REWRITE command is issued without a token and no previous READ for
+/// UPDATE (also without a token) can be found" (READ dfhp4_read, REWRITE dfhp4_rewrite, DELETE
+/// dfhp4_delete, UNLOCK dfhp4_unlock of the API reference). READNEXT and READPREV have UPDATE and
+/// TOKEN for RLS only (dfhp4_readnext). Enterprise Developer 11.0 fully supports TOKEN of READ,
+/// READNEXT, READPREV, REWRITE, DELETE and UNLOCK (HRRHCAPIAR01, AR02, AR03, AR0P, AD09, AU01), and only checks
+/// the syntax of DELETE with RIDFLD and TOKEN (HRRHCAPIAD0F).
+#[test]
+fn tokens() {
+    let data = format!("{DATA} 01 T1 PIC S9(8) COMP. 01 T2 PIC S9(8) COMP.");
+    let text = "MOVE '01' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}. MOVE '02' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) UPDATE TOKEN(T2)}.
+        IF T1 NOT = T2 DISPLAY 'two' END-IF. MOVE '02new' TO REC. CICS{REWRITE FILE('CUST') FROM(REC) TOKEN(T2)}.
+        MOVE '01new' TO REC. CICS{REWRITE FILE('CUST') FROM(REC) TOKEN(T1)}. CICS{REWRITE FILE('CUST') FROM(REC) TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        MOVE '11' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(T1)}. CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') UPDATE}.
+        CICS{REWRITE FILE('CUST') FROM(REC)}. CICS{REWRITE FILE('CUST') FROM(REC) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{DELETE FILE('CUST') TOKEN(T1)}. CICS{UNLOCK FILE('CUST') TOKEN(T1) RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{UNLOCK FILE('CUST')}.
+        CICS{READ FILE('CUST') INTO(REC) RIDFLD('11') RESP(R)}. DISPLAY R.";
+    let (out, result, _) = outcome(FILE, &program("P", &data, "", text));
+    // What TOKEN holds is not said beyond "unique"; here it counts.
+    let expected = "two\nEXEC CICS REWRITE FILE('CUST') FROM('02new') TOKEN(2)\nEXEC CICS REWRITE FILE('CUST') FROM('01new') TOKEN(1)\n+00000016+00000047\n\
+        EXEC CICS REWRITE FILE('CUST') FROM('01new')\n+00000016+00000030\nEXEC CICS DELETE FILE('CUST') TOKEN(3)\n    the key is '11'\n+00000016+00000047\n+00000013\n";
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    let fails = |text: &str, expected: &str| {
+        let error = outcome(FILE, &program("P", &data, "", text)).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    fails("CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T1)}. CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') TOKEN(T2)}.",
+        "not supported: READ UPDATE of a record which the task has read for update already");
+    refused("CICS{STARTBR FILE('CUST') RIDFLD(K)}. CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(R)}.",
+        "not supported: EXEC CICS READNEXT with UPDATE or TOKEN, which the API reference has only for files accessed in RLS mode");
+    refused("CICS{DELETE FILE('CUST') RIDFLD(K) TOKEN(R)}.", "not supported: EXEC CICS DELETE with both TOKEN and RIDFLD");
+}
+
+/// SYSID which names the local system, which ASSIGN SYSID gives, is for this system: "the resource
+/// to be accessed is assumed to be on the local system" (ASSIGN, dfhp4_assign), "unless the SYSID
+/// option names the local system" (function shipping, dfht124), "CICS ignores the name" (LINK,
+/// dfhp4_link). Another system is refused, but the description can have SYSIDERR for a command.
+/// Enterprise Developer 11.0 fully supports SYSID of the commands for files, queues, LINK, START
+/// and CANCEL (HRRHCAPIAR01, AW13, AL01, AS2C, AC01 and the others in cics-support.tsv).
+#[test]
+fn the_local_system() {
+    let toml = format!("{FILE}[cics.assign]\nSYSID = 'CICA'\n");
+    check(&toml, "CICS{ASSIGN SYSID(A)}. MOVE '01' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) SYSID(A)}. DISPLAY A REC.", "CICA01aaa\n");
+    fails(&toml, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') SYSID('CICB')}.",
+        "not supported: SYSID('CICB'), which is not the local system, SYSID in `cics.assign`, as nothing describes another one");
+    fails(FILE, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') SYSID('CICA')}.", "the description of the input needs the name of the local system");
+    let other = format!("{toml}[[cics.conditions]]\ncommand = \"READ FILE('CUST') ... SYSID('CICB') ...\"\ncondition = 'SYSIDERR'\nresp2 = 130\n");
+    check(&other, "CICS{READ FILE('CUST') INTO(REC) RIDFLD('01') SYSID('CICB') RESP(R) RESP2(R2)}. DISPLAY R R2.", "+00000053+00000130\n");
+}
+
+/// The records of an entry-sequenced file are by their addresses, which the description has, as
+/// no page tells how CICS counts them: "An entry-sequenced data set is one in which each record is
+/// identified by its relative byte address (RBA)", "After a record has been stored in an ESDS, its
+/// RBA remains constant", "You cannot delete records or alter their lengths" (dfhp3mk); "All file
+/// control commands that refer to an ESDS base, and specify the RIDFLD option, must also specify
+/// the RBA option" (dfhp3a8). XRBA is for an extended one, and INVREQ 59 for another (READ
+/// dfhp4_read, STARTBR dfhp4_startbr); DELETE is INVREQ 21 (dfhp4_delete). Enterprise Developer
+/// 11.0 fully supports RBA and XRBA of READ, READNEXT, READPREV, RESETBR, STARTBR and WRITE
+/// (HRRHCAPIAR01, AR02, AR03, AR0G, AS2G, AW0X), and only checks the syntax of RBA of DELETE (HRRHCAPIAD09).
+#[test]
+fn entry_sequenced_files() {
+    let toml = "[cics]\n[[cics.files]]\nname = 'LOG'\nentry-sequenced = true\nrecord-length = 5\n\
+        records = [{ rba = 0, record = 'one  ' }, { rba = 100, record = 'two  ' }, { rba = 250, record = 'three' }]\n\
+        [[cics.files]]\nname = 'BIG'\nentry-sequenced = true\nextended = true\nrecord-length = 5\nrecords = [{ rba = 5000000000, record = 'far  ' }]\n\
+        [[cics.files]]\nname = 'CUST'\nkey = { start = 1, length = 2 }\nrecord-length = 5\nrecords = ['01aaa']\n";
+    let data = format!("{DATA} 01 RB PIC S9(8) COMP. 01 XB PIC S9(18) COMP.");
+    let run = |text: &str| outcome(toml, &program("P", &data, "", text));
+    let (out, result, _) = run("MOVE 100 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA}. DISPLAY REC.
+        MOVE 50 TO RB. CICS{STARTBR FILE('LOG') RIDFLD(RB) RBA}. PERFORM 3 TIMES CICS{READNEXT FILE('LOG') INTO(REC) RIDFLD(RB) RBA RESP(R)} DISPLAY R REC RB END-PERFORM.
+        CICS{READPREV FILE('LOG') INTO(REC) RIDFLD(RB) RBA}. DISPLAY REC RB. CICS{ENDBR FILE('LOG')}.
+        MOVE 0 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA UPDATE}. MOVE 'ONE' TO REC. CICS{REWRITE FILE('LOG') FROM(REC)}.
+        CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA}. DISPLAY REC.
+        MOVE 5000000000 TO XB. CICS{READ FILE('BIG') INTO(REC) RIDFLD(XB) XRBA}. DISPLAY REC.
+        CICS{READ FILE('LOG') INTO(REC) RIDFLD(XB) XRBA RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{DELETE FILE('LOG') RIDFLD(RB) RBA RESP(R) RESP2(R2)}. DISPLAY R R2.
+        MOVE 7 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA RESP(R) RESP2(R2)}. DISPLAY R R2.");
+    let expected = "two  \n+00000000two  +00000100\n+00000000three+00000250\n+00000020three+00000250\nthree+00000250\n\
+        EXEC CICS REWRITE FILE('LOG') FROM('ONE  ')\nONE  \nfar  \n+00000016+00000059\n+00000016+00000021\n+00000013+00000080\n";
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    let fails = |text: &str, expected: &str| {
+        let error = run(text).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    fails("CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB)}.", "LOG is entry-sequenced, so RIDFLD needs RBA");
+    fails("CICS{READ FILE('CUST') INTO(REC) RIDFLD(RB) RBA}.", "not supported: RBA for CUST, which is key-sequenced");
+    fails("CICS{READ FILE('BIG') INTO(REC) RIDFLD(RB) RBA}.", "not supported: RBA for BIG, which is an extended entry-sequenced file");
+    fails("CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA GTEQ}.", "not supported: GTEQ of READ with RBA");
+    fails("CICS{WRITE FILE('LOG') FROM(REC) RIDFLD(RB) RBA}.", "not supported: WRITE to LOG, which is entry-sequenced, as no page tells which RBA CICS gives the new record");
+    let variable = toml.replacen("record-length = 5\n", "record-length = 5\nvariable = true\n", 1);
+    let text = "MOVE 0 TO RB. CICS{READ FILE('LOG') INTO(REC) RIDFLD(RB) RBA UPDATE}. CICS{REWRITE FILE('LOG') FROM('ab') LENGTH(2)}.";
+    let error = outcome(&variable, &program("P", &data, "", text)).1.unwrap_err();
+    assert!(error.contains("not supported: REWRITE with another length of a record of an entry-sequenced file"), "{error}");
+    let wrong = |toml: &str, expected: &str| {
+        let error = Description::parse(&format!("format = 1\n{toml}"), "in.toml", Path::new("")).err().expect("it is wrong").to_string();
+        assert!(error.contains(expected), "{error}");
+    };
+    wrong("[cics]\n[[cics.files]]\nname = 'LOG'\nentry-sequenced = true\nrecord-length = 5\nrecords = ['one  ']", "each record of LOG, which is entry-sequenced, needs its rba");
+    wrong("[cics]\n[[cics.files]]\nname = 'LOG'\nrelative = true\nrecord-length = 5\nrecords = [{ rba = 0, record = 'one  ' }]", "only an entry-sequenced file has rba");
+}
+
+/// SPOOLOPEN OUTPUT, SPOOLWRITE and SPOOLCLOSE (dfhp4_spoolopenoutput, dfhp4_spoolwrite,
+/// dfhp4_spoolclose of the API reference): what SPOOLCLOSE keeps goes to the standard output, and
+/// "In all other cases, the default disposition is KEEP"; LENGERR has "the difference between
+/// FLENGTH and RECORDLENGTH", NOTOPEN 8 is a report which is not open, INVREQ 16 is no USERID.
+/// An open report at SYNCPOINT, RETURN or the end of the task is refused, as SPOOLOPEN OUTPUT
+/// says CICS deletes it and SPOOLCLOSE that it keeps it. Enterprise Developer 11.0 supports
+/// SPOOLOPEN OUTPUT, SPOOLWRITE and SPOOLCLOSE (HRRHCAPIAS20, AS29, AS1V), and not SPOOLOPEN
+/// INPUT or SPOOLREAD (HRRHCAPIAS1Y, AS28).
+#[test]
+fn spool_reports() {
+    let data = format!("{DATA} 01 TK PIC X(8). 01 PTR POINTER.");
+    let run = |text: &str| outcome("[cics]", &program("P", &data, "", text));
+    let (out, result, _) = run("MOVE 'abcde' TO REC. CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*')}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('first line')}. CICS{SPOOLWRITE TOKEN(TK) FROM(REC) FLENGTH(3)}. CICS{SPOOLCLOSE TOKEN(TK)}.
+        CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') CLASS('B') RECORDLENGTH(4)}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('12345') RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{SPOOLCLOSE TOKEN(TK) DELETE}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('x') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{SPOOLOPEN OUTPUT TOKEN(TK) NODE('*') RESP(R) RESP2(R2)}. DISPLAY R R2.");
+    // What TOKEN holds is not said; here it counts.
+    let expected = "EXEC CICS SPOOLCLOSE TOKEN('SPOOL001')\n    to NODE('*') USERID('PRT1') CLASS('A')\n    'first line'\n    'abc'\n+00000022+00000001\n\
+        EXEC CICS SPOOLCLOSE TOKEN('SPOOL002') DELETE\n+00000019+00000008\n+00000016+00000016\n";
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    let fails = |text: &str, expected: &str| {
+        let error = run(text).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    let open = "CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*')}.";
+    fails(&format!("{open} CICS{{SYNCPOINT}}."), "not supported: SYNCPOINT while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} CICS{{RETURN}}."), "not supported: RETURN while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} GOBACK."), "not supported: the end of the task while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} {open}"), "not supported: a second report while 'SPOOL001' is open");
+    fails("CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') CLASS('+')}.", "not supported: CLASS('+')");
+    fails("CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') OUTDESCR(PTR)}.", "not supported: OUTDESCR");
+    refused("CICS{SPOOLOPEN INPUT TOKEN(TK) USERID('PRT1')}.", "not supported: EXEC CICS SPOOLOPEN");
+    refused("CICS{SPOOLREAD TOKEN(TK) INTO(REC)}.", "not supported: EXEC CICS SPOOLREAD");
+}
+
+/// A container of characters has the CCSID of its first PUT, FROMCCSID or "the CCSID of the
+/// region", and GET gives it in INTOCCSID or that of the region (PUT CONTAINER
+/// dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel). Which CCSIDs CICS converts
+/// between are those of "the z/OS conversion services" (dfhp3_dcprep), which the description does
+/// not have, so a conversion is refused. FROMCCSID implies CHAR, and with BIT is INVREQ 34;
+/// INTOCCSID of a BIT container is CCSIDERR 3, and CCSID of one is 0. Enterprise Developer 11.0
+/// fully supports FROMCCSID, INTOCCSID, CCSID and CONVERTST (HRRHCAPIAP0H, HRRHCAPIAG0F).
+#[test]
+fn ccsids_of_containers() {
+    let toml = "[cics]\nccsid = 37";
+    check(toml, "MOVE SPACES TO REC. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CCSID(R) INTOCCSID(37)}.
+        DISPLAY REC R. CICS{PUT CONTAINER('D') CHANNEL('X') FROM('xy') DATATYPE(DFHVALUE(CHAR))}. MOVE SPACES TO REC. CICS{GET CONTAINER('D') CHANNEL('X') INTO(REC) CCSID(R)}.
+        DISPLAY REC R. CICS{PUT CONTAINER('B') CHANNEL('X') FROM('z')}. CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) CCSID(R)}. DISPLAY R.
+        CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) INTOCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('E') CHANNEL('X') FROM('z') DATATYPE(DFHVALUE(BIT)) FROMCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "abc  +00000037\nxy   +00000037\n+00000000\n+00000123+00000003\n+00000016+00000034\n");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(1208)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC)}.",
+        "not supported: GET CONTAINER which converts from CCSID 1208 to 37");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('d') FROMCCSID(1208) APPEND}.",
+        "not supported: PUT CONTAINER which converts from CCSID 1208 to 37");
+    fails("[cics]", "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC)}.",
+        "the description of the input needs `ccsid` in `cics`, the CCSID of the region");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCODEPAGE('utf-8')}.", "not supported: FROMCODEPAGE");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('utf-8')}.", "not supported: INTOCODEPAGE");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CONVERTST(R)}.", "not supported: CONVERTST");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {
@@ -598,7 +764,7 @@ fn cancel() {
     fails("CICS{START TRANSID('CU12') REQID('R1') PROTECT}. CICS{CANCEL REQID('R1')}.", "as its START has PROTECT and is not committed yet");
     fails("CICS{START TRANSID('CU12') REQID('R1')}. CICS{START TRANSID('NONE') REQID('R1')}. CICS{CANCEL REQID('R1')}.", "as more than one START has this REQID");
     refused("CICS{CANCEL}.", "not supported: EXEC CICS CANCEL without REQID");
-    refused("CICS{CANCEL REQID('R1') SYSID('B')}.", "not supported: the option SYSID of EXEC CICS CANCEL");
+    fails("CICS{CANCEL REQID('R1') SYSID('B')}.", "the description of the input needs the name of the local system");
 }
 
 /// TIME and UNTIL of DELAY, and TIME and AT of START, as "Expiration times" of the
@@ -652,8 +818,6 @@ fn refusals() {
     refused("CICS{FREEMAIN}.", "EXEC CICS FREEMAIN needs DATA or DATAPOINTER");
     refused("CICS{ADDRESS ACEE(R)}.", "not supported: the option ACEE of EXEC CICS ADDRESS");
     refused("CICS{INQUIRE FILE('CUST')}.", "not supported: EXEC CICS INQUIRE");
-    refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(R)}.", "not supported: the option TOKEN of EXEC CICS READ");
-    refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RBA}.", "not supported: the option RBA of EXEC CICS READ");
     refused("CICS{LINK PROGRAM('Q') COMMAREA(A) CHANNEL('C')}.", "not supported: EXEC CICS LINK with both COMMAREA and CHANNEL");
     refused("CICS{START TRANSID('T1') CHANNEL('C') INTERVAL(10)}.", "EXEC CICS START with CHANNEL cannot have INTERVAL");
     refused("CICS{GET CONTAINER('A') FLENGTH(R)}.", "EXEC CICS GET CONTAINER needs INTO, SET or NODATA");

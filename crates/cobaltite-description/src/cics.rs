@@ -15,6 +15,8 @@ pub struct Cics {
     pub transaction: Option<String>,
     pub terminal: Option<String>,
     pub task: Option<i32>,
+    /// The CCSID of the region, LOCALCCSID.
+    pub ccsid: Option<i32>,
     /// The key which started the task, and where the cursor was.
     pub key: Option<Key>,
     pub cursor: Option<i32>,
@@ -55,6 +57,9 @@ pub struct DataSet {
     /// their numbers, in four bytes as RIDFLD has them.
     pub key: std::ops::Range<usize>,
     pub is_relative: bool,
+    /// For an entry-sequenced file, the bytes of its addresses: 4 for RBA, 8 for XRBA of an
+    /// extended one. Its records are by their addresses, as RIDFLD has them.
+    pub address: Option<usize>,
     /// Of the longest record.
     pub size: usize,
     pub is_variable: bool,
@@ -114,6 +119,7 @@ pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
             "transaction" => out.transaction = Some(name(key, item, 4)?),
             "terminal" => out.terminal = Some(name(key, item, 4)?),
             "task" => out.task = Some(integer(key, item)?),
+            "ccsid" => out.ccsid = Some(integer(key, item)?),
             "aid" => out.key = Some(attention(key, item)?),
             "cursor" => out.cursor = Some(integer(key, item)?),
             "commarea" => out.commarea = Some(commarea(table(key, item)?, item)?),
@@ -219,7 +225,7 @@ fn commarea(all: &dyn TableLike, at: &Item) -> Read<Commarea> {
 
 fn data_set((all, span): Entry) -> Read<DataSet> {
     let (mut called, mut key, mut size, mut is_variable, mut records, mut recoverable) = (None, None, None, false, Vec::new(), None);
-    let mut is_relative = false;
+    let (mut is_relative, mut is_entry_sequenced, mut is_extended) = (false, false, false);
     for (entry, item) in all.iter() {
         match entry {
             "name" => called = Some(name(entry, item, 8)?),
@@ -246,12 +252,21 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
             }
             "recoverable" => recoverable = Some(yes_or_no(entry, item)?),
             "relative" => is_relative = yes_or_no(entry, item)?,
+            "entry-sequenced" => is_entry_sequenced = yes_or_no(entry, item)?,
+            "extended" => is_extended = yes_or_no(entry, item)?,
             _ => return Err(unknown(entry, "a file", item)),
         }
     }
     let Some(called) = called else { return Err(("a file must have a name".into(), span)) };
-    let key = match (key, is_relative) {
-        (Some(_), true) => return Err((format!("the file {called} has relative records, which have no key"), span)),
+    if is_relative && is_entry_sequenced {
+        return Err((format!("the file {called} cannot have both relative records and be entry-sequenced"), span));
+    }
+    if is_extended && !is_entry_sequenced {
+        return Err((format!("only an entry-sequenced file can be extended: {called}"), span));
+    }
+    let address = is_entry_sequenced.then_some(if is_extended { 8 } else { 4 });
+    let key = match (key, is_relative || is_entry_sequenced) {
+        (Some(_), true) => return Err((format!("the file {called} has records by their numbers or addresses, which have no key"), span)),
         (None, true) => 0..0,
         (Some(key), false) => key,
         (None, false) => return Err((format!("the file {called} must have a key"), span)),
@@ -267,8 +282,18 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
             return Err((format!("a record of {called} has {} bytes, which does not fit", r.len()), at));
         }
         let key = match (number, is_relative) {
+            _ if is_entry_sequenced => match number {
+                // "After a record has been stored in an ESDS, its RBA remains constant": there is
+                // no rule for it here.
+                Some(Number::Rba(n)) if is_extended => n.to_be_bytes().to_vec(),
+                Some(Number::Rba(n)) if n < u64::from(u32::MAX) => (n as u32).to_be_bytes().to_vec(),
+                Some(Number::Rba(_)) => return Err((format!("an rba of {called}, which is not extended, is less than 4294967295"), at)),
+                _ => return Err((format!("each record of {called}, which is entry-sequenced, needs its rba"), at)),
+            },
+            (Some(Number::Rba(_)), _) => return Err((format!("only an entry-sequenced file has rba: {called}"), at)),
             (Some(_), false) => return Err((format!("only a file with relative records has rrn: {called}"), at)),
             (number, true) => {
+                let number = number.map(|(Number::Rrn(n) | Number::Rba(n))| n as u32);
                 let n = number.unwrap_or(next);
                 next = n + 1;
                 n.to_be_bytes().to_vec()
@@ -279,26 +304,39 @@ fn data_set((all, span): Entry) -> Read<DataSet> {
             return Err((format!("two records of {called} have the same key, or number"), at));
         }
     }
-    Ok(DataSet { name: called, key, is_relative, size, is_variable, records: sorted, recoverable })
+    Ok(DataSet { name: called, key, is_relative, address, size, is_variable, records: sorted, recoverable })
+}
+
+/// Where a record of the description is.
+#[derive(Clone, Copy)]
+enum Number {
+    Rrn(u64),
+    Rba(u64),
 }
 
 /// A record of a file, or `{ rrn = 5, record = "..." }` for that number of one with relative
-/// records. Those without it come after the one before.
-fn record(value: &Toml) -> Read<(Option<u32>, Vec<u8>, Option<std::ops::Range<usize>>)> {
+/// records, or `{ rba = 0, record = "..." }` for the address of one of an entry-sequenced file.
+/// Relative records without a number come after the one before.
+fn record(value: &Toml) -> Read<(Option<Number>, Vec<u8>, Option<std::ops::Range<usize>>)> {
     let at = value.span();
-    let Some(t) = value.as_inline_table().filter(|t| t.contains_key("rrn")) else { return Ok((None, characters("records", value)?, at)) };
+    let numbered = |t: &&toml_edit::InlineTable| t.contains_key("rrn") || t.contains_key("rba");
+    let Some(t) = value.as_inline_table().filter(numbered) else { return Ok((None, characters("records", value)?, at)) };
     let (mut number, mut data) = (None, None);
     for (k, v) in t.iter() {
         match k {
             "rrn" => match v.as_integer().and_then(|n| u32::try_from(n).ok()).filter(|n| (1..i32::MAX as u32).contains(n)) {
-                Some(n) => number = Some(n),
+                Some(n) => number = Some(Number::Rrn(n.into())),
                 None => return Err(("rrn must be a number from 1 on".into(), v.span())),
             },
+            "rba" => match v.as_integer().and_then(|n| u64::try_from(n).ok()) {
+                Some(n) => number = Some(Number::Rba(n)),
+                None => return Err(("rba must be a number from 0 on".into(), v.span())),
+            },
             "record" => data = Some(characters(k, v)?),
-            _ => return Err((format!("a record with rrn has only rrn and record, not {k}"), v.span())),
+            _ => return Err((format!("a record with rrn or rba has only that and record, not {k}"), v.span())),
         }
     }
-    let Some(data) = data else { return Err(("a record with rrn needs record".into(), value.span())) };
+    let Some(data) = data else { return Err(("a record with rrn or rba needs record".into(), value.span())) };
     Ok((number, data, at))
 }
 

@@ -250,6 +250,13 @@ impl CopyInclude {
             }
         }
         let library_name = statement::all_text_of(copy, "libraryName");
+        // Formats 2 to 4 of Micro Focus have no dialect icon (HRLHLHCOMP02 of Visual COBOL 7.0, in
+        // English, and 11.0), so they are there where their words are reserved: from MF"13" of the
+        // products whose table has them (HRLHLHARES01U005), not with NOMF.
+        if let Some(why) = self.dialect.filter(|d| d.name == "MF").and_then(|d| unreserved_copy_word(&d, copy)) {
+            self.problems.push(format!("COPY {text_name}: {why}"));
+            return false;
+        }
         // Left out where it cannot be done, so that the program is known to be incomplete.
         let renaming = match self.renaming(copy, library_name.as_deref()) {
             Ok(renaming) => renaming,
@@ -293,8 +300,8 @@ impl CopyInclude {
         };
 
         // The page of PREFIXING also names "アドレス名", which no page we have explains (HRLHLHCOMP02
-        // of Visual COBOL 11.0; no English one could be had): a copybook which may have such names
-        // is left out.
+        // of Visual COBOL 11.0; "address name" in the English one of 7.0): a copybook which may
+        // have such names is left out.
         if matches!(renaming, Some(Renaming::Prefixing { .. })) && has_word(&text, "ADDRESS") {
             self.problems.push(format!(
                 "not supported: PREFIXING and SUFFIXING of COPY {text_name}, as it has ADDRESS, and the manual does not tell which address names they change"
@@ -339,6 +346,24 @@ impl CopyInclude {
         self.handled.push(copy.clone());
         true
     }
+}
+
+/// Why the dialect, with its directives, cannot have the phrase of the COPY statement: one of
+/// PREFIXING, SUFFIXING, JOINING and DISJOINING which it does not reserve.
+fn unreserved_copy_word(dialect: &Dialect, copy: &Tree) -> Option<String> {
+    let names = ["cobolWord", "disjoined", "joined", "prefix", "suffix"];
+    let words = ["prefixing", "joining"].into_iter().filter_map(|n| copy.child_named(n)).flat_map(|p| {
+        p.children()
+            .iter()
+            .filter(|c| !names.iter().any(|n| c.is_node_named(n)))
+            .map(|c| c.all_text().trim().to_uppercase())
+            .filter(|w| matches!(w.as_str(), "PREFIXING" | "SUFFIXING" | "JOINING" | "DISJOINING"))
+            .collect::<Vec<_>>()
+    });
+    let word = words.into_iter().find(|w| dialect.reserves(w) == Some(false))?;
+    let with = dialect.word_directives.to_string();
+    let with = if with.is_empty() { String::new() } else { format!(" with {with}") };
+    Some(format!("{word} is no reserved word of {}{with}, so COPY cannot have it", dialect.full_title()))
 }
 
 /// Whether the text has the word, in any case, outside of literals and of the comment lines of

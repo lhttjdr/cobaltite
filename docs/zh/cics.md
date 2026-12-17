@@ -37,10 +37,11 @@ aid = "PF3"
 | 在 `cics` 中 | |
 | --- | --- |
 | `transaction`、`terminal`、`task` | 用于 EIB |
+| `ccsid` | 区域的 CCSID，即 LOCALCCSID，用于容器的 `FROMCCSID`、`INTOCCSID` 和 `CCSID` |
 | `aid`、`cursor` | 启动任务的键，例如 `"ENTER"`、`"CLEAR"`、`"PA1"` 或 `"PF3"`，以及光标的位置。没有它们时取第一个 `input` 的 |
 | `commarea` | 带其字符的 `value`；或者像[参数](input.md#参数)那样的 `values`、`rest`，如果它比 `DFHCOMMAREA` 短，还有 `length` |
 | `date-format` | `YYMMDD`、`DDMMYY` 或 `MMDDYY`：`FORMATTIME DATE` 给出的格式 |
-| `files` | `name`、带 `start`（1 是第一个字节）和 `length` 的 `key`、`record-length`、`records`；对有多种长度的记录用 `variable = true`，此时 `record-length` 是最长的长度；相对记录用 `relative = true` 且没有 `key`，其 `records` 从 1 开始编号，或写作 `{ rrn = 5, record = "..." }` |
+| `files` | `name`、带 `start`（1 是第一个字节）和 `length` 的 `key`、`record-length`、`records`；对有多种长度的记录用 `variable = true`，此时 `record-length` 是最长的长度；相对记录用 `relative = true` 且没有 `key`，其 `records` 从 1 开始编号，或写作 `{ rrn = 5, record = "..." }`；按输入顺序的文件用 `entry-sequenced = true` 且没有 `key`，扩展寻址的再加 `extended = true`，其 `records` 每条都写作 `{ rba = 0, record = "..." }` |
 | `ts` | 临时存储队列：`name` 和 `items`。这就是存在的全部队列；没有时写 `ts = []` |
 | `td` | 暂时数据队列：`name` 和 `records` |
 | `input` | 每个 `RECEIVE` 得到的内容，按文件中的顺序：`aid`、`cursor`，以及 `text` 或用于映像字段的 `values`，例如 `values = { NAMEI = "BOB" }`，如果只用于某一个映像则带 `map` |
@@ -82,17 +83,18 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
 | `ABEND`、`HANDLE ABEND` | ✔ |
 | `LINK`、`XCTL`、`RETURN` | ✔ 支持 `COMMAREA` 或 `CHANNEL`（不能同时使用），不支持到其他系统 |
-| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件，以及使用 `RRN` 的相对记录文件；不支持按输入顺序的文件、`RBA`、`XRBA` 或 `TOKEN`。`DATASET` 即 `FILE`：“supported by the translator as a synonym for FILE”（系统编程参考的 SET FILE） |
+| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件、使用 `RRN` 的相对记录文件，以及使用 `RBA` 或 `XRBA` 的按输入顺序的文件，但不能对后者 `WRITE`；`TOKEN` 可用于 `READ`、`REWRITE`、`DELETE` 和 `UNLOCK`，不能用于 `READNEXT` 和 `READPREV`。`DATASET` 即 `FILE`：“supported by the translator as a synonym for FILE”（系统编程参考的 SET FILE） |
 | 用于 `TS` 和 `TD` 的 `READQ`、`WRITEQ`、`DELETEQ` | ✔ 也支持 `READQ` 的 `SET` |
 | `SEND` 和 `RECEIVE`，也包括 `TEXT`、`MAP` 和 `CONTROL` | ✔ 映像在屏幕上的样子是未知的；映像不支持 `ACCUM` |
 | `START`、`RETRIEVE` | ✔ 也支持 `START CHANNEL`，不支持 `RETRIEVE SET`；如果 `transactions` 中有其程序且该程序在源程序之中，该任务在当前任务之后执行 |
 | `ASKTIME`、`FORMATTIME`、`DELAY` | ✔ 不支持 `DATESTRING` 和 `DAYCOUNT` |
-| `CANCEL` | ✔ `START` 的 `REQID`，不支持 `SYSID` |
+| `CANCEL` | ✔ `START` 的 `REQID` |
 | `LOAD`、`RELEASE` | ✔ 描述中 `load` 的内容，不支持 `ENTRY` |
+| `SPOOLOPEN OUTPUT`、`SPOOLWRITE`、`SPOOLCLOSE` | ✔ 不支持 `OUTDESCR`；不支持 `SPOOLOPEN INPUT` 和 `SPOOLREAD`，Enterprise Developer 也不支持它们（HRRHCAPIAS1Y、AS28） |
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ 不支持 `ACEE` |
-| 通道的 `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 不做转换：不支持 `FROMCCSID`、`FROMCODEPAGE`、`INTOCCSID`、`INTOCODEPAGE`、`CONVERTST`、`CCSID` 和 `PREPEND` |
+| 通道的 `PUT`、`GET`、`MOVE`、`DELETE CONTAINER` | ✔ 不做转换：支持 `FROMCCSID`、`INTOCCSID` 和 `CCSID`，不支持 `FROMCODEPAGE`、`INTOCODEPAGE`、`CONVERTST` 和 `PREPEND` |
 | `DELETE CHANNEL`、浏览容器、BTS 的容器，以及所有其他命令 | ✘ |
 
 不支持的命令和选项在执行任何东西之前按名字被拒绝（报错）。翻译为 Java 会拒绝（报错）`EXEC CICS`。
@@ -111,7 +113,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - `LOAD` 给出描述中 `load` 为该程序所写内容的一份副本，任务中对它的下一次 `LOAD` 给出同一份副本。没有 `HOLD` 时它在任务结束时释放；有 `HOLD` 时下一个任务得到它在那时的样子。对未装入的内容执行 `RELEASE` 为 `INVREQ`，`RESP2` 为 6；对程序自身为 5。对源程序中的程序执行 `LOAD` 会被拒绝，因为不知道其装入模块的内容；`ENTRY` 也会被拒绝，因为其第一位取决于所装入内容的 `AMODE`。
 - `READQ TS` 和 `READQ TD` 的 `SET` 给出存有数据的 CICS 存储。`READQ TS` 的存储在下一个 `READQ TS` 时消失（“valid until the next READQ TS command”），`READQ TD` 的存储在下一个用于暂时数据队列的命令时消失（“retained until another transient data command is executed”），之后使用它的程序会失败。`LENGTH` 得到长度；`READQ TS` 需要它，`READQ TD` 则拒绝它，因为 API 参考只说明了带 `INTO` 时 `LENGTH` 的含义。`RETRIEVE SET` 会被拒绝，因为没有任何资料说明它所指向的存储有效到何时：CICS TS 3.1、3.2、4.1、4.2、5.2、5.5、5.6 和 6.x 的 API 参考“RETRIEVE”页只说明 `START` 的数据何时释放，3.2、4.1、4.2 和 5.2 的编程指南（publibfp.dhe.ibm.com 上的 PDF SC34-6434、6818、6819、7022、7023、7158、7159、7266 和 7267）也没有说明。网上搜索用了 `"RETRIEVE" "SET" CICS pointer "valid until"`、`"The minimum life of a SET buffer" CICS Transaction Server` 和 `"EXEC CICS RETRIEVE" SET pointer storage freed released "end of task" OR "syncpoint"` 等：TXSeries 9.1 的 INTO and SET 页说“the minimum life of a SET buffer varies from command to command and is documented with each command”，而 `RETRIEVE` 没有写。
 - `READ` 的 `SET` 在对该文件的下一个 `READ` 时消失，在对它的 `REWRITE`、`DELETE` 或 `UNLOCK` 之后消失，带 `UPDATE` 时在 `SYNCPOINT` 之后也消失（“valid until the next READ command for the same file or until completion of a corresponding REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in the case of READ UPDATE SET”）；`READNEXT` 和 `READPREV` 的 `SET` 在该浏览中下一个带 `SET` 的这两种命令时消失，在 `ENDBR` 或 `SYNCPOINT` 之后也消失。`LENGTH` 得到长度，不是必需的。
-- 程序可以使用启动它时传入的当前通道、它自己的链接层建立的通道，以及 `DFHTRANSACTION`。链接层建立的通道在该层结束后即不复存在。`LINK` 传递的是通道本身，因此调用它的程序能看到其中的改动；`RETURN TRANSID` 和 `START` 在命令下方写出其容器。由于只有一个代码页，数据从不转换。带 `BYTEOFFSET` 且剩余数据多于可容纳空间的 `GET CONTAINER` 会被拒绝，因为 API 参考没有说明这是否为 `LENGERR`。
+- 程序可以使用启动它时传入的当前通道、它自己的链接层建立的通道，以及 `DFHTRANSACTION`。链接层建立的通道在该层结束后即不复存在。`LINK` 传递的是通道本身，因此调用它的程序能看到其中的改动；`RETURN TRANSID` 和 `START` 在命令下方写出其容器。字符容器的 CCSID 是其第一次 `PUT` 的 `FROMCCSID` 或“the CCSID of the region”，`GET` 以 `INTOCCSID` 或区域的 CCSID 给出数据（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。CICS 在哪些 CCSID 之间转换取决于“the z/OS conversion services”（dfhp3_dcprep），描述中没有这些，所以需要转换的数据被拒绝；代码页也被拒绝，因为描述中也没有它们的 CCSID。带 `BYTEOFFSET` 且剩余数据多于可容纳空间的 `GET CONTAINER` 会被拒绝，因为 API 参考没有说明这是否为 `LENGERR`。
 - `GETMAIN` 得到的存储一直保留到 `FREEMAIN` 或任务结束，在得到它的程序结束后也是如此。其长度与 CICS 一样向上取整为 16 的倍数。没有 `INITIMG` 时其中为零（CICS 未规定其内容）。由于不知道 CICS 存储的上限，可能没有足够空间的 `GETMAIN` 会被拒绝，对已归还的存储执行 `FREEMAIN` 也会被拒绝。
 - `ADDRESS CWA` 给出 `assign` 中 `CWALENG` 个字节，开始时为零（系统初始化参数 `WRKAREA`：“initially set to binary zeros”），并从一个任务保留到下一个任务，因为 CWA 与 CICS 同在。`ADDRESS TWA` 给出 `TWALENG` 个字节，每个任务开始时为零（“Transaction work area (TWA)”：“initialized to binary zeroes”）。`ADDRESS TCTUA` 给出描述中的 `tctua`，因为 CICS 没有哪一页说明 TCTUA 开始时的内容；由 `START` 启动且没有 `TERMID` 的任务没有 TCTUA，有 `TERMID` 时会被拒绝，因为描述只有第一个任务的 TCTUA。长度为 0 时给出 API 参考中的“the null value, X'FF000000'”。
 - `RESP2` 是 API 参考中为该条件给出的值。
@@ -134,8 +136,12 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 - [上面](#命令)表中的每个命令 Enterprise Developer 都支持。
 - Enterprise Developer 只做检查的选项，即 `GETMAIN` 的 `BELOW`、`USERDATAKEY` 和 `CICSDATAKEY`，`READ`、`READNEXT` 和 `READPREV` 的 `UNCOMMITTED`、`CONSISTENT` 和 `REPEATABLE`，以及 `WRITE` 和 `WRITEQ TS` 的 `NOSUSPEND`，在这里也不起作用：一次只有一个任务，存储也不按键或 16 MB 线划分。
 - 在 Enterprise Developer 中 `ASSIGN ABDUMP` 和 `ABPROGRAM` 给出 `x"00"`，`USERNAME` 给出空格。这里它们与 `ASSIGN` 的其他选项一样来自描述中的 `assign`；这类程序的描述应当写上这些值。
+- 带 `TOKEN` 的 `READ` 是为更新而读，依据“If you specify TOKEN it implies update”（READ，dfhp4_read），任务可以这样持有一个文件的多条记录。带该 `TOKEN` 的 `REWRITE`、`DELETE` 和 `UNLOCK` 针对它的记录；不在使用中的 `TOKEN` 是 `INVREQ` 47，不带 `TOKEN` 时它们针对不带 `TOKEN` 的 `READ UPDATE`（REWRITE dfhp4_rewrite、DELETE dfhp4_delete、UNLOCK dfhp4_unlock）。页面只说这个值是唯一的；这里从 1 开始计数。被拒绝的有：对任务已为更新而读的记录再做 `READ UPDATE`、另一个文件的记录的 `TOKEN`、同时带 `TOKEN` 和 `RIDFLD` 的 `DELETE`，这些页面都没有说明，而 Enterprise Developer 对最后一种只检查语法（HRRHCAPIAD0F）；以及 `READNEXT` 和 `READPREV` 的 `UPDATE` 和 `TOKEN`，API 参考（dfhp4_readnext）只对以 RLS 方式访问的文件给出它们。
+- 按输入顺序的文件的记录按其地址排列，地址由描述给出，因为 CICS 没有任何页面说明它们如何计算：“each record is identified by its relative byte address (RBA)”，“After a record has been stored in an ESDS, its RBA remains constant”（dfhp3mk）。所以对它的 `WRITE` 被拒绝，因为新记录需要一个地址；Enterprise Developer 完全支持它（HRRHCAPIAW0X）。RIDFLD 需要 `RBA`，扩展寻址的文件需要 `XRBA`（dfhp3a8）；对其他文件用 `XRBA` 是 `INVREQ` 59，`DELETE` 是 `INVREQ` 21（READ dfhp4_read、DELETE dfhp4_delete）。没有 `EQUAL` 时，浏览从 RIDFLD 起的第一个地址开始，与相对记录相同。被拒绝的有：按键排序的文件的 `RBA`，其地址“can change during the transaction”（dfhp3a8），且不在描述中；扩展寻址的文件的 `RBA`，“CICS treats ... as being the top half of 8-byte XRBAs”（dfhp3_esds_upgrade）；带 `RBA` 的 `READ` 的 `GTEQ`，API 参考只对按键排序的文件给出它；以及改变长度的 `REWRITE`，因为“You cannot ... alter their lengths”（dfhp3mk）没有说明是哪个条件。
+- `SPOOLCLOSE` 保留的内容在该命令之后写到标准输出：“In all other cases, the default disposition is KEEP”（SPOOLCLOSE，dfhp4_spoolclose）。页面说令牌是“CICS-allocated”且有 8 个字符，没有说它的内容；这里按顺序计数。被拒绝的有：在 `SYNCPOINT`、`RETURN` 或任务结束时仍打开的报告，因为 SPOOLOPEN OUTPUT（dfhp4_spoolopenoutput）说 CICS 这时删除它，而 SPOOLCLOSE 说保留它；第二个打开的报告，因为页面没有说这是否是 `SPOLBUSY`；以及字母或数字以外的 `CLASS`，因为页面没有说哪些有效。EIBFN 的值取自 CICS TS for OS/390 应用编程参考（SC33-1688-02）的附录 A。
+- 文件、队列、`LINK`、`START` 和 `CANCEL` 命令的 `SYSID` 必须指明本地系统，本地系统由 `cics.assign` 中的 `SYSID` 给出，与 `ASSIGN SYSID` 相同。这时命令针对本系统：“in which case the resource to be accessed is assumed to be on the local system”（ASSIGN，dfhp4_assign），“unless the SYSID option names the local system”（function shipping，dfht124），`LINK` 则是“CICS ignores the name”（dfhp4_link）。其他系统被拒绝，因为没有任何内容描述它；`cics.conditions` 可以为这样的命令给出 `SYSIDERR`。
 - 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。Cobaltite 按 CICS 的 API 参考处理它们。
-- Enterprise Developer 支持许多在这里被拒绝的选项，例如 `SYSID`、`RBA`、`XRBA`、`TOKEN`、`SEND MAP` 的 `ACCUM` 和 `PAGING`、容器的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项；还有 `SPOOLOPEN`、`WEB`、`DOCUMENT`、资源的 `INQUIRE` 和 `SET` 等命令。页面说受支持的命令约有 220 个，这里执行其中的 51 种形式。见 [todo.md](../todo.md)。
+- Enterprise Developer 支持许多在这里被拒绝的选项，例如其他系统的 `SYSID`、带 `RBA` 和 `XRBA` 的 `WRITE`、`READNEXT` 和 `READPREV` 的 `TOKEN`、`SEND MAP` 的 `ACCUM` 和 `PAGING`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项；还有 `WEB`、`DOCUMENT`、资源的 `INQUIRE` 和 `SET` 等命令。页面说受支持的命令约有 220 个，这里执行其中的 54 种形式。见 [todo.md](../todo.md)。
 - 语法把 `FEPI`、`GDS` 和 `TRACE` 作为命令接受，因为 Enterprise Developer 的页面有它们；运行时它们会被拒绝。
 
 为找到解释这些标签的页面所做的搜索：docs.rocketsoftware.com 和 microfocus.com 上的 Enterprise Developer 帮助（microfocus.com 的英文页面现在跳转到找不到的页面），amc.rocketsoftware.co.jp 上 Enterprise Developer 3.0、5.0、8.0、10.0 和 11.0 的页面（3.0 没有标签；8.0 英文版用 “Full” 和 “Recognized”），以及网络搜索 `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`、`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`、`"The READ function is supported" CICS Micro Focus` 和 `docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`。其中第二个找到了 COBEC 消息。没有与 Enterprise Developer 做任何比较。

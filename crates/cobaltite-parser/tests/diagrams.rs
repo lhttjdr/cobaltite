@@ -85,6 +85,9 @@ struct Spec {
     family: String,
     id: String,
     versions: Vec<String>,
+    /// `image: 3.0 | lrpdf311`: images of older versions, named otherwise, which this spec
+    /// transcribes: redrawn with the same content, or the version of the diagram in this file.
+    images: Vec<(String, String)>,
     place: String,
     template: String,
     /// More text in other places, for the names which the sentence uses.
@@ -93,6 +96,9 @@ struct Spec {
     /// The SELECT of the file `FN1`, if not the plain one.
     select: String,
     known: Vec<Known>,
+    /// `when: WORD | name | text`: in a template of place source, `{name}` is the text of the
+    /// first line whose word is in the sentence, else nothing.
+    when: Vec<(String, String, String)>,
     diagram: Element,
 }
 
@@ -142,6 +148,17 @@ fn parse_spec(file: &Path) -> Spec {
     let mut at = 0;
     let diagram = alternatives(&tokens, &mut at, &name);
     assert_eq!(at, tokens.len(), "{name}: left over: {:?}", &tokens[at..]);
+    let images: Vec<(String, String)> = fields
+        .get("image")
+        .into_iter()
+        .flatten()
+        .map(|i| {
+            let (v, image) = i.split_once('|').unwrap_or_else(|| panic!("{name}: image needs `version | image`"));
+            let (v, image) = (v.trim().to_string(), image.trim().to_string());
+            assert!(versions.contains(&v), "{name}: image {image} of {v}, which is not in its versions");
+            (v, image)
+        })
+        .collect();
     let id = one("id");
     let family = name.split('@').next().unwrap().to_string();
     assert!(family == id || name.starts_with(&id), "{name}: the file is not named by its id {id}");
@@ -150,6 +167,7 @@ fn parse_spec(file: &Path) -> Spec {
         family,
         id,
         versions,
+        images,
         place: one("place"),
         template: fields.get("template").map_or("{}".to_string(), |t| t.join("\n")),
         also: fields
@@ -164,6 +182,16 @@ fn parse_spec(file: &Path) -> Spec {
         icons,
         select: fields.get("select").map_or("SELECT FN1 ASSIGN TO \"F1\".".to_string(), |s| s.join("\n")),
         known,
+        when: fields
+            .get("when")
+            .into_iter()
+            .flatten()
+            .map(|w| {
+                let parts: Vec<&str> = w.splitn(3, '|').map(str::trim).collect();
+                assert!(parts.len() == 3, "{name}: when needs `WORD | name | text`");
+                (parts[0].to_string(), parts[1].to_string(), parts[2].replace("\\n", "\n"))
+            })
+            .collect(),
         diagram,
     }
 }
@@ -448,6 +476,79 @@ fn name_for(name: &str, spec: &str) -> String {
         "segment-number" => "10".into(),
         "program-name" | "program-prototype-name" => format!("PROG{n}"),
         "comment-entry" => format!("COMMENT{n}"),
+        "classname" => "C1".into(),
+        "parameter-name" => format!("PAR{n}"),
+        "attribute-clause" => "ATTRIBUTE ATT1".into(),
+        "user-function-name" | "function-prototype-name" => format!("F{n}"),
+        "method-name" => format!("M{n}"),
+        "property-name" => format!("P{n}"),
+        "delegate-name" => format!("D{n}"),
+        "enum-name" => format!("E{n}"),
+        "value-type-name" => format!("V{n}"),
+        "iterator-name" => format!("IT{n}"),
+        "operator-name" => "+".into(),
+        "text-data" => "HELLO".into(),
+        "version-number" => "1".into(),
+        "directive-setting" => "OSVS".into(),
+        "compilation-variable-name" => format!("CV{n}"),
+        "boolean-literal" => "B\"1\"".into(),
+        "constant-conditional-expression" => format!("CV{n} IS DEFINED"),
+        "text" => format!("DISPLAY \"T{n}\""),
+        // Divisions and source units, on one line, for the diagrams of the compilation group.
+        "environment-division" => "ENVIRONMENT DIVISION. CONFIGURATION SECTION. SOURCE-COMPUTER. X. OBJECT-COMPUTER. X.".into(),
+        "data-division" => "DATA DIVISION. WORKING-STORAGE SECTION. 01 W1 PIC X.".into(),
+        "procedure-division" => "PROCEDURE DIVISION.".into(),
+        "program-definition" => "IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1.".into(),
+        "call-prototype" => "PROGRAM-ID. CP1 IS EXTERNAL. END PROGRAM CP1.".into(),
+        "function-prototype" => "FUNCTION-ID. FP1 IS PROTOTYPE. END FUNCTION FP1.".into(),
+        "program-prototype" => "PROGRAM-ID. PP1 IS PROTOTYPE. END PROGRAM PP1.".into(),
+        "function-definition" => "FUNCTION-ID. FD1. PROCEDURE DIVISION. END FUNCTION FD1.".into(),
+        "class-definition" => "CLASS-ID. CD1. END CLASS CD1.".into(),
+        "interface-definition" => "INTERFACE-ID. ID1. END INTERFACE ID1.".into(),
+        "delegate-definition" => "DELEGATE-ID. DD1. PROCEDURE DIVISION. END DELEGATE.".into(),
+        "enum-definition" => "ENUM-ID. ED1. END ENUM.".into(),
+        "operator-definition" => "OPERATOR-ID. +. PROCEDURE DIVISION. END OPERATOR.".into(),
+        "valuetype-definition" => "VALUETYPE-ID. VD1. END VALUETYPE.".into(),
+        "class-specifier" => "CLASS CLS1".into(),
+        "interface-specifier" => "INTERFACE IF1".into(),
+        "program-specifier" => "PROGRAM PROG1".into(),
+        "property-specifier" => "PROPERTY P1".into(),
+        "function-specifier" => "FUNCTION F1".into(),
+        "delegate-specifier" => "DELEGATE D1".into(),
+        "enum-specifier" => "ENUM E1".into(),
+        "intrinsic-function-name" => "RANDOM".into(),
+        "pseudo-text" => format!("PT{n}"),
+        "partial-word" => format!("PW{n}"),
+        "copybook-name" => "CB1".into(),
+        "external-file-name-literal" => "\"CB1.cpy\"".into(),
+        "library-name" => "LIB1".into(),
+        "library-name-literal" => "\"LIB1\"".into(),
+        "word" => format!("W{n}"),
+        "text-name" => "CB1".into(),
+        "sequence-number" | "subject-sequence" => format!("{:06}", n.parse::<u32>().unwrap() * 100),
+        "subject-sequence-range" => format!("{:06}-{:06}", n.parse::<u32>().unwrap() * 100, n.parse::<u32>().unwrap() * 100 + 50),
+        "cobol-source-statement" | "cobol-statement" => "DISPLAY \"A\"".into(),
+        "source-computer-entry" | "object-computer-entry" => "COMPUTER1 .".into(),
+        "special-names-entry" => "DECIMAL-POINT IS COMMA .".into(),
+        "repository-entry" => "FUNCTION ALL INTRINSIC".into(),
+        "constraint-entry" => "CONSTRAIN PAR1".into(),
+        "class-attribute-entry" | "assembly-attribute-entry" => "ATTRIBUTE ATT1".into(),
+        // A function-name of SPECIAL-NAMES, which is a name of the system, not a function.
+        "system-name" => "CONSOLE".into(),
+        "symbolic-character" => format!("SC{n}"),
+        "xml-schema-name" => format!("XS{n}"),
+        // The ID paragraphs, with spaces, so that `when` sees their words.
+        "program-id-paragraph" => "PROGRAM-ID . PROG1 .".into(),
+        "class-id-paragraph" => "CLASS-ID . C1 .".into(),
+        "factory-paragraph" => "FACTORY .".into(),
+        "object-paragraph" => "OBJECT .".into(),
+        "method-id-paragraph" => "METHOD-ID . M1 .".into(),
+        "interface-id-paragraph" => "INTERFACE-ID . IF1 .".into(),
+        "function-id-paragraph" => "FUNCTION-ID . F1 .".into(),
+        "delegate-id-paragraph" => "DELEGATE-ID . D1 .".into(),
+        "enum-id-paragraph" => "ENUM-ID . E1 .".into(),
+        "operator-id-paragraph" => "OPERATOR-ID + .".into(),
+        "valuetype-id-paragraph" => "VALUETYPE-ID . V1 .".into(),
         _ => panic!("{spec}: what to write for {name}? (name_for in tests/diagrams.rs)"),
     }
 }
@@ -612,8 +713,17 @@ fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
     // The template is the whole source.
     if spec.place == "source" {
         assert!(spec.also.is_empty(), "{}: place source takes no also", spec.file);
-        return flag_line + &spec.template.replace("{}", sentence) + "\n";
+        // `{1}`: the first word of the sentence, for an end marker such as END FACTORY or END STATIC.
+        let first = sentence.split_whitespace().next().unwrap_or("");
+        let mut text = spec.template.replace("{}", sentence).replace("{1}", first);
+        let words: Vec<&str> = sentence.split_whitespace().collect();
+        for (_, name, _) in &spec.when {
+            let chosen = spec.when.iter().find(|w| &w.1 == name && words.contains(&w.0.as_str()));
+            text = text.replace(&format!("{{{name}}}"), chosen.map_or("", |w| w.2.as_str()));
+        }
+        return flag_line + &text + "\n";
     }
+    assert!(spec.when.is_empty(), "{}: when is only for place source", spec.file);
     let mut parts: Vec<(&str, String)> = vec![(spec.place.as_str(), spec.template.replace("{}", sentence))];
     parts.extend(spec.also.iter().map(|(p, t)| (p.as_str(), t.clone())));
     for (place, _) in &parts {
@@ -827,7 +937,8 @@ fn diagrams_of_micro_focus() {
     let mut of_11 = BTreeSet::new();
     for (name, rows) in &lists {
         let wanted: Vec<&str> = rows.iter().filter(|r| r.1 != "not-syntax" && r.1 != "missing").map(|r| r.0.as_str()).collect();
-        let done = wanted.iter().filter(|id| families.contains_key(*id)).count();
+        // An image of an older version is done by the spec whose `image:` names it.
+        let done = wanted.iter().filter(|id| families.contains_key(*id) || specs.iter().any(|s| s.images.iter().any(|i| i.1 == **id))).count();
         println!("  {name}: {done}/{} ({})", wanted.len(), rows.first().map_or("", |r| r.2.as_str()));
         if name != "old" {
             of_11.extend(wanted);
@@ -837,6 +948,13 @@ fn diagrams_of_micro_focus() {
     for family in families.keys() {
         if !lists.iter().any(|(_, rows)| rows.iter().any(|r| r.0 == *family)) {
             failures.push(format!("{family}: in no list of tests/diagrams/lists"));
+        }
+    }
+    for spec in &specs {
+        for (v, image) in &spec.images {
+            if !lists.iter().any(|(_, rows)| rows.iter().any(|r| r.0 == *image)) {
+                failures.push(format!("{}: image {image} of {v} is in no list of tests/diagrams/lists", spec.file));
+            }
         }
     }
     let transcribed = families.keys().filter(|f| of_11.contains(*f)).count();

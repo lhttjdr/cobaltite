@@ -284,7 +284,9 @@ fn the_libraries_are_those_which_the_runtime_needs() {
 }
 
 /// [MF] What a compiled program cannot do yet of native OO COBOL, and which can be seen when it
-/// is compiled, is refused then: a message to a class of the class library.
+/// is compiled, is refused then: a message to a class of the class library whose methods execute
+/// methods written in COBOL, as Callback does (clcalb00). Messages to its other classes are
+/// executed, as `tests/compile/oo-characters-mf.cbl` and `oo-collections-mf.cbl` show.
 #[test]
 fn objects_which_are_not_compiled_yet_are_refused() {
     let options = match native::options() {
@@ -300,12 +302,12 @@ fn objects_which_are_not_compiled_yet_are_refused() {
         "       ENVIRONMENT DIVISION.",
         "       OBJECT SECTION.",
         "       CLASS-CONTROL.",
-        "           CharacterArray IS CLASS \"chararry\".",
+        "           Callback IS CLASS \"callback\".",
         "       DATA DIVISION.",
         "       WORKING-STORAGE SECTION.",
         "       01 A OBJECT REFERENCE.",
         "       PROCEDURE DIVISION.",
-        "           INVOKE CharacterArray \"new\" RETURNING A",
+        "           INVOKE Callback \"new\" USING A RETURNING A",
         "           STOP RUN.",
     ];
     fs::write(&source, lines.join("\n") + "\n").unwrap();
@@ -313,7 +315,7 @@ fn objects_which_are_not_compiled_yet_are_refused() {
     let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
     assert_eq!(o.status.code(), Some(1), "{}", shown(&o));
     let errors = String::from_utf8_lossy(&o.stderr);
-    assert!(errors.contains("objects.cbl:11:12: not supported when compiling: INVOKE of chararry, a class of the class library"), "{errors}");
+    assert!(errors.contains("objects.cbl:11:12: not supported when compiling: INVOKE of callback, a class of the class library"), "{errors}");
     assert!(!program.exists());
     fs::remove_dir_all(&work).unwrap();
 }

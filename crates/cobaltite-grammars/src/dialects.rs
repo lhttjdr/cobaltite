@@ -36,7 +36,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea};
+use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -115,7 +115,7 @@ pub struct WordDirectives {
     /// MF-OO: at levels up to 12 the words of object orientation are reserved only with it (the
     /// tables of Object COBOL 4.1, Net Express 3.0 and 4.0, `lrares`: "MFOO Word reserved as part of
     /// OO syntax when MFOO directive used"; the directive MF-OO, default NOMF-OO, in cyadir of Object
-    /// COBOL 4.1). These words are in `MF-OO.txt`.
+    /// COBOL 4.1). These words are those marked `OO` in the files of `words/mf`.
     pub mf_oo: bool,
     /// PROGID-COMMENT, by which PROGRAM-ID is of its format 1, a comment entry after the program name, and not
     /// of format 2, with the attributes (HRCDRHCDIR94; HRLHLHPDFX02 of Enterprise Developer 11.0). The pages of
@@ -353,7 +353,7 @@ impl WordDirectives {
                 ("MF" | "MFLEVEL" | "LANGLEVEL", Some(level)) => {
                     self.no_mf = false;
                     // Levels of which the words are known; another changes nothing.
-                    self.mf_level = level.parse().ok().filter(|l| (1..=22).contains(l)).or(self.mf_level);
+                    self.mf_level = level.parse().ok().filter(|l| (1..=24).contains(l)).or(self.mf_level);
                 }
                 ("MF" | "MFLEVEL" | "LANGLEVEL", None) => self.no_mf = false,
                 ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) => self.no_mf = true,
@@ -446,7 +446,7 @@ impl WordDirectives {
     }
 
     /// Whether these directives reserve the word, but for MF, whose words depend on the level
-    /// and are in `MF.txt`. Those of the standards count at every level, see [`WordDirectives`].
+    /// and are in `words/mf`. Those of the standards count at every level, see [`WordDirectives`].
     fn reserves(&self, word: &str) -> bool {
         let listed = |words: &str| words.lines().any(|l| l.trim_end().eq_ignore_ascii_case(word));
         let standard = listed(include_str!("../words/MF-ANS74.txt"))
@@ -498,22 +498,14 @@ const fn versioned(name: &'static str, title: &'static str, versions: &'static [
 pub const DIALECTS: &[Dialect] = &[
     versioned("IBM", "IBM Enterprise COBOL for z/OS", &["4.2", "5.1", "5.2", "6.1", "6.2", "6.3", "6.4"]),
     dialect("ILE", "IBM ILE COBOL"),
-    // The levels of its directive LANGLEVEL, formerly MFLEVEL, by its page (HRCDRHCDIR4E of
-    // Visual COBOL 11.0; see docs/dialect-versions.md): 10 is COBOL 3.2, 11 Net Express 3.0,
-    // 12 Net Express and Server Express 4.0 to 5.1, 13 Net Express 5.1 with WrapPack 2,
-    // 14 Net Express 6.0, 15 that with service pack 1, 5.1 with WrapPack 5 and Visual COBOL
-    // R1, 16 Visual COBOL R3 and Enterprise Developer 2.0, 17 and 18 Visual COBOL and
-    // Enterprise Developer 2.2 Update 1 and 2, 19 is 3.0 and 4.0, 20 is 5.0, 21 is 6.0 and
-    // 7.0, 22 is 8.0 and 9.0. There are also 23 (10.0) and 24 (11.0), but we have no list of
-    // their words, so that they are taken as 22.
-    versioned(
-        "MF",
-        "Micro Focus",
-        &[
-            "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20",
-            "21", "22",
-        ],
-    ),
+    // The products which have a table of reserved words of their own, and the levels of the
+    // directive LANGLEVEL, formerly MFLEVEL, which have none (see MF_VERSIONS). A level which
+    // has products stands for the latest of them (see MF_LEVELS).
+    versioned("MF", "Micro Focus", &[
+        "1", "2", "3", "4", "5", "6", "7", "8", "9", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP2",
+        "NE5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0", "6.0", "7.0", "8.0",
+        "9.0", "10.0", "11.0",
+    ]),
     dialect("GC", "GnuCOBOL"),
     dialect("ACU", "ACUCOBOL-GT"),
     dialect("RM", "RM/COBOL"),
@@ -523,15 +515,112 @@ pub const DIALECTS: &[Dialect] = &[
     versioned("ISO", "ISO standard COBOL", &["1985", "2002", "2014", "2023"]),
 ];
 
+/// Each version of Micro Focus: the table of reserved words which it takes, in `words/mf`, and
+/// what it is. The levels are in [`cobaltite_rules::MICRO_FOCUS_PRODUCTS`]; the products of
+/// one level whose tables do not agree are versions apart (docs/dialect-versions.md). Levels 1
+/// to 9 have no table of their own here and take that of Object COBOL 4.1 (level 10), and
+/// levels 13 to 15 that of Enterprise Developer 2.1, as no table of Net Express 5.1 WrapPack 2
+/// to 6.0 SP1, Studio Enterprise Edition 6.0 or Visual COBOL R1 was found; tables up to 2.3 have
+/// no level above 15. Tables which are the same are one file.
+const MF_VERSIONS: &[(&str, &str, &str)] = &[
+    ("OC4.1", "OC4.1", "Object COBOL 4.1"),
+    ("NE3.0", "NE3.0", "Net Express 3.0"),
+    // Net Express 3.1 and Server Express 2.0 and 2.2 SP1 have the same table, without FORMAT.
+    ("NE3.1", "NE3.1", "Net Express 3.1"),
+    ("SX2.0", "NE3.1", "Server Express 2.0"),
+    ("SX2.2", "NE3.1", "Server Express 2.2"),
+    ("NE4.0", "NE4.0", "Net Express 4.0"),
+    // Without INTRINSIC, which Net Express 5.0 and 5.1 WrapPack 1 reserve at level 12.
+    ("SX4.0SP2", "SX4.0SP2", "Server Express 4.0 SP2"),
+    ("NE5.0", "NE5.0", "Net Express 5.0"),
+    ("NE5.1", "NE5.0", "Net Express 5.1"),
+    // 2.1, 2.2 and 2.2 Update 1 have the same tables; so have 2.2 Update 2 and 2.3, whose table
+    // of context-sensitive words has ELEMENT, NAME and NONNUMERIC in place of ATTRIBUTE.
+    ("2.1", "2.1", "Enterprise Developer 2.1"),
+    ("2.2", "2.1", "Visual COBOL and Enterprise Developer 2.2"),
+    ("2.2U1", "2.1", "Visual COBOL and Enterprise Developer 2.2 Update 1"),
+    ("2.2U2", "2.3", "Visual COBOL and Enterprise Developer 2.2 Update 2"),
+    ("2.3", "2.3", "Visual COBOL and Enterprise Developer 2.3"),
+    // 3.0 to 5.0 have the same table, but for that of Enterprise Developer 3.0, which lacks
+    // ALLOCATE, FREE, JSON and END-JSON though its pages have these statements.
+    ("3.0", "3.0", "Visual COBOL and Enterprise Developer 3.0"),
+    ("4.0", "3.0", "Visual COBOL and Enterprise Developer 4.0"),
+    ("5.0", "3.0", "Visual COBOL and Enterprise Developer 5.0"),
+    ("6.0", "6.0", "Visual COBOL and Enterprise Developer 6.0"),
+    ("7.0", "6.0", "Visual COBOL and Enterprise Developer 7.0"),
+    // 8.0 adds POINTER-32; 9.0 has no FIXED, which 8.0, 10.0 and 11.0 reserve from level 3.
+    ("8.0", "8.0", "Visual COBOL and Enterprise Developer 8.0"),
+    ("9.0", "9.0", "Visual COBOL and Enterprise Developer 9.0"),
+    ("10.0", "8.0", "Visual COBOL and Enterprise Developer 10.0"),
+    ("11.0", "8.0", "Visual COBOL and Enterprise Developer 11.0"),
+];
+
+/// The levels of `MFLEVEL` (`LANGLEVEL`, HRCDRHCDIR4E of 11.0), which marks of the grammar name.
+const MF_LEVEL_NAMES: &[&str] =
+    &["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24"];
+
+/// The levels which stand for the latest product of theirs.
+const MF_LEVELS: &[(&str, &str)] = &[
+    ("10", "OC4.1"),
+    ("11", "SX2.2"),
+    ("12", "NE5.1"),
+    ("16", "2.2"),
+    ("17", "2.2U1"),
+    ("18", "2.3"),
+    ("19", "4.0"),
+    ("20", "5.0"),
+    ("21", "7.0"),
+    ("22", "9.0"),
+    ("23", "10.0"),
+    ("24", "11.0"),
+];
+
+/// The words of a table of `words/mf`.
+fn micro_focus_table(name: &str) -> &'static str {
+    match name {
+        "OC4.1" => include_str!("../words/mf/OC4.1.txt"),
+        "NE3.0" => include_str!("../words/mf/NE3.0.txt"),
+        "NE3.1" => include_str!("../words/mf/NE3.1.txt"),
+        "NE4.0" => include_str!("../words/mf/NE4.0.txt"),
+        "SX4.0SP2" => include_str!("../words/mf/SX4.0SP2.txt"),
+        "NE5.0" => include_str!("../words/mf/NE5.0.txt"),
+        "2.1" => include_str!("../words/mf/2.1.txt"),
+        "2.3" => include_str!("../words/mf/2.3.txt"),
+        "3.0" => include_str!("../words/mf/3.0.txt"),
+        "6.0" => include_str!("../words/mf/6.0.txt"),
+        "8.0" => include_str!("../words/mf/8.0.txt"),
+        "9.0" => include_str!("../words/mf/9.0.txt"),
+        _ => unreachable!("no table {name}"),
+    }
+}
+
 impl Dialect {
     /// The dialect with the given name, in any case: `ISO`, or `ISO:1985` for
     /// one of its versions.
     pub fn from_name(name: &str) -> Option<Dialect> {
         let (name, version) = name.split_once(':').map_or((name, None), |(n, v)| (n, Some(v)));
         let known = DIALECTS.iter().find(|d| d.name.eq_ignore_ascii_case(name)).copied()?;
+        let latest = |v: &str| MF_LEVELS.iter().find(|(level, _)| *level == v).map(|(_, product)| *product);
         match version {
             None => Some(known),
+            Some(v) if known.name == "MF" && latest(v).is_some() => Some(Dialect { version: latest(v), ..known }),
             Some(v) => known.all_versions().find(|d| d.version.is_some_and(|x| x.eq_ignore_ascii_case(v))),
+        }
+    }
+
+    /// The level of Micro Focus which this version is (HRCDRHCDIR4E); none for other dialects.
+    pub fn micro_focus_level(&self) -> Option<u32> {
+        self.version.filter(|_| self.name == "MF").and_then(cobaltite_rules::micro_focus_level)
+    }
+
+    /// The table of reserved words of this version of Micro Focus, and its title, if it is a
+    /// product.
+    fn micro_focus_version(&self) -> (&'static str, Option<&'static str>) {
+        let version = self.version.unwrap_or_default();
+        match MF_VERSIONS.iter().find(|(v, ..)| *v == version) {
+            Some((_, table, title)) => (table, Some(title)),
+            None if self.micro_focus_level().is_some_and(|l| l > 12) => ("2.1", None),
+            None => ("OC4.1", None),
         }
     }
 
@@ -549,12 +638,22 @@ impl Dialect {
     }
 
     pub fn full_title(&self) -> String {
-        let level = if self.name == "MF" { "MFLEVEL " } else { "" };
-        self.version.map_or(self.title.into(), |v| format!("{} {}{}", self.title, level, v))
+        match (self.name, self.version) {
+            ("MF", Some(v)) => match self.micro_focus_version().1 {
+                Some(product) => format!("{} {} (MFLEVEL {})", self.title, product, self.micro_focus_level().unwrap_or_default()),
+                None => format!("{} MFLEVEL {}", self.title, v),
+            },
+            (_, Some(v)) => format!("{} {}", self.title, v),
+            (_, None) => self.title.into(),
+        }
     }
 
-    /// Where a version is among those of the dialect. Their names need not sort.
+    /// Where a version is among those of the dialect. Their names need not sort. Those of
+    /// Micro Focus go by their levels, so that the products of one level are that level.
     fn age(&self, version: &str) -> Option<usize> {
+        if self.name == "MF" {
+            return cobaltite_rules::micro_focus_level(version).map(|l| l as usize);
+        }
         self.versions.iter().position(|v| *v == version)
     }
 
@@ -644,18 +743,20 @@ impl Dialect {
     }
 
     /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
-    /// (GUID-4B78F3D5), and NOEOF-1A, the default on UNIX (GUID-F58A04C3), as the directives from outside
-    /// the source change them. Other dialects read the characters as they are.
+    /// (GUID-4B78F3D5), NOEOF-1A, the default on UNIX (GUID-F58A04C3), and SOURCETABSTOP"8", the default of
+    /// the command line (HRCDRHCDIRCE), as the directives from outside the source change them. Other
+    /// dialects read the characters as they are.
     pub fn characters(&self) -> Characters {
         if self.name != "MF" {
             return Characters::default();
         }
-        let first = Characters { ends_at_1a: false, null_escapes: true };
+        let first = Characters { ends_at_1a: false, null_escapes: true, tabs: Tabs::Stops(8) };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
     }
 
     /// The same after this directive, when they were so before: `$SET` with EOF-1A or NULL-ESCAPE,
-    /// which can be anywhere, or with NO before them.
+    /// which can be anywhere, or with NO before them, and with SOURCETABSTOP, which the options allow
+    /// only on the first line.
     pub fn characters_after(&self, directive: &Rc<Tree>, before: Characters) -> Characters {
         if self.name != "MF" {
             return before;
@@ -673,6 +774,25 @@ impl Dialect {
             .with_parameters(self.name == "MF", &outside)
             .with_local_formats(self.has_local_formats())
             .with_local_format_directives(move |directive, before| self.local_formats_after(directive, before))
+            .with_line_end_literals(self.has_line_end_literals(), move |directive, before| self.line_end_literals_after(directive, before))
+    }
+
+    /// Whether ALPHA-LIT-CONT"CR" of Micro Focus holds before the source, by the directives from
+    /// outside it: a continued alphanumeric literal ends at the end of its line, not at the right
+    /// margin (GUID-134D0D5E of Visual COBOL 11.0); ALPHA-LIT-CONT"margin" is the default.
+    fn has_line_end_literals(&self) -> bool {
+        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| alpha_lit_cont(t, is)))
+    }
+
+    /// The same after this directive, when it held or did not before: `$SET` with ALPHA-LIT-CONT,
+    /// which can be anywhere.
+    pub fn line_end_literals_after(&self, directive: &Rc<Tree>, before: bool) -> bool {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        alpha_lit_cont(&text, before)
     }
 
     /// The program areas of a source, with MFCOMMENT and ACUCOMMENT as this dialect has them, and as `$SET`
@@ -682,6 +802,8 @@ impl Dialect {
             .with_comment_directives(move |directive, before| self.comments_by_sequence_numbers_after(directive, before))
             .with_pipe_comments(self.has_pipe_comments())
             .with_pipe_directives(move |directive, before| self.pipe_comments_after(directive, before))
+            // Tabs are padded before, see [`Dialect::characters`].
+            .with_tabs_in_one_column(self.name == "MF")
     }
 
     /// Whether a line with `*` in the first column is a comment line after this directive,
@@ -982,6 +1104,21 @@ impl Dialect {
                             break;
                         }
                     }
+                    // The page of the directive of each product names its levels up to its own
+                    // (HRCDRHCDIR4E, cyadir), and none says what a later one does there.
+                    "MF" | "MFLEVEL" | "LANGLEVEL" => {
+                        let given = match parts.get(i) {
+                            Some(SetPart::Text(level) | SetPart::Parenthesized(level)) => level.parse::<u32>().ok(),
+                            _ => None,
+                        };
+                        let own = self.micro_focus_level().unwrap_or(u32::MAX);
+                        if let Some(given) = given.filter(|g| *g > own) {
+                            problems.push(format!(
+                                "not supported: {name}\"{given}\" with {}, whose levels go up to {own}: its manual does not say what a later level does",
+                                self.full_title()
+                            ));
+                        }
+                    }
                     _ => {}
                 }
                 continue;
@@ -1040,21 +1177,36 @@ impl Dialect {
         // sensitive. From the manuals: the Enterprise COBOL Language References 4.2 to
         // 6.4, ILE COBOL 7.3 Reference, the HP
         // COBOL Manual for TNS/E, the RM/COBOL 12 Language Reference, and those of NetCOBOL V10.2 to V12.2 (what V13
-        // added is not known). Those of Micro Focus (`MF.txt`) are, for each level, from the
-        // table (HRLHLHARES01U005, `lrares`) of the product nearest to it: Object COBOL 4.1 for
-        // levels 1 to 10, Net Express 3.0 for 11, Net Express 4.0 for 12, Enterprise Developer
-        // 2.2 for 13 to 17 and 2.3 for 18 (their levels stop at 15, which 16 to 18 take), Visual COBOL 3.0 for 19,
-        // 5.0 for 20, 6.0 for 21 and 8.0 for 22, without what the tables of 2.2 to 5.0 call
-        // context-sensitive (HRLHLHARES04), and without `CHAR-VARYING` from 21 on, which the
-        // context tables of 6.0 to 11.0 leave out though they list every other SQL type, as
-        // `BLOB` and `CHAR`; the words of object orientation which the tables of levels 10 to 12
-        // reserve only with MF-OO are in `MF-OO.txt`. Those of ISO are from a draft
-        // of 2014 and its list of changes; those of 1985 are the ones on which
-        // cobc and the manual of IBM agree. Not known are those of 2023. For Micro Focus, the
-        // directives tell which are reserved, see [`WordDirectives`]: those of MF are in
-        // `MF.txt`, the others from the table of Visual COBOL 8.0 (HRLHLHARES01U005).
+        // added is not known). Those of Micro Focus are in `words/mf`, one file for each table
+        // of a product (HRLHLHARES01U005, `lhares01`, `lrares`; see [`MF_VERSIONS`]): a word
+        // with the level from which the table reserves it, or `OO` for those which it reserves
+        // only with MF-OO. Left out are what the tables of 2.1 to 5.0 call context-sensitive
+        // (HRLHLHARES04), and `CHAR-VARYING` from 6.0 on, which the context tables of 6.0 to
+        // 11.0 leave out though they list every other SQL type, as `BLOB` and `CHAR`. Those of
+        // ISO are from a draft of 2014 and its list of changes; those of 1985 are the ones on
+        // which cobc and the manual of IBM agree. Not known are those of 2023. For Micro Focus,
+        // the directives tell which are reserved, see [`WordDirectives`]: those of MF are in
+        // `words/mf`, the others from the table of Visual COBOL 8.0 (HRLHLHARES01U005).
         if self.name == "MF" && self.word_directives.reserves(word) {
             return Some(true);
+        }
+        if self.name == "MF" {
+            if self.word_directives.no_mf {
+                return Some(false);
+            }
+            // The level of MF in the source, else that of the version; the table is that of
+            // the version (HRCDRHCDIR4E: the level chooses the words of the product's table).
+            let level = self.word_directives.mf_level.map(u32::from).or(self.micro_focus_level())?;
+            let table = micro_focus_table(self.micro_focus_version().0);
+            return Some(table.lines().any(|line| {
+                let mut parts = line.trim_end().split(' ');
+                parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word))
+                    && match parts.next() {
+                        Some("OO") => self.word_directives.mf_oo,
+                        Some(since) => since.parse::<u32>().is_ok_and(|since| since <= level),
+                        None => false,
+                    }
+            }));
         }
         let words = match self.name {
             "ISO" => match self.version {
@@ -1064,8 +1216,6 @@ impl Dialect {
                 _ => return None,
             },
             "IBM" => include_str!("../words/IBM.txt"),
-            "MF" if self.word_directives.no_mf => return Some(false),
-            "MF" => include_str!("../words/MF.txt"),
             "FUJITSU" => include_str!("../words/FUJITSU.txt"),
             "ILE" => include_str!("../words/ILE.txt"),
             "GC" => match self.list {
@@ -1089,18 +1239,13 @@ impl Dialect {
         };
         // After a word is the version it came with, if not with the first, and then
         // the one which no longer reserves it, if any. A word can have more lines.
-        let level = self.word_directives.mf_level.filter(|_| self.name == "MF").map(|l| l.to_string());
-        let own = level.as_deref().or(self.version).and_then(|v| self.age(v));
-        let listed = |words: &str| {
-            words.lines().any(|line| {
-                let mut parts = line.split(' ');
-                parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word))
-                    && parts.next().is_none_or(|since| self.age(since) <= own)
-                    && parts.next().is_none_or(|until| own < self.age(until))
-            })
-        };
-        let object_oriented = self.name == "MF" && self.word_directives.mf_oo && listed(include_str!("../words/MF-OO.txt"));
-        Some(object_oriented || listed(words))
+        let own = self.version.and_then(|v| self.age(v));
+        Some(words.lines().any(|line| {
+            let mut parts = line.split(' ');
+            parts.next().is_some_and(|w| w.eq_ignore_ascii_case(word))
+                && parts.next().is_none_or(|since| self.age(since) <= own)
+                && parts.next().is_none_or(|until| own < self.age(until))
+        }))
     }
 
     /// Words which the source defines as names of data, files or indexes, and which this
@@ -1494,6 +1639,13 @@ fn characters_by(text: &str, before: Characters) -> Characters {
             ("NOEOF1A", _) => c.ends_at_1a = false,
             ("NULLESCAPE", _) => c.null_escapes = true,
             ("NONULLESCAPE", _) => c.null_escapes = false,
+            // From 1 to 255; others are refused by the options.
+            ("SOURCETABSTOP", Some(SetPart::Text(n) | SetPart::Parenthesized(n))) => {
+                if let Some(n) = n.trim().parse().ok().filter(|n| (1..=255).contains(n)) {
+                    c.tabs = Tabs::Stops(n);
+                }
+            }
+            ("NOSOURCETABSTOP", _) => c.tabs = Tabs::OneColumn,
             ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
                 if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
                     c = characters_by(directives, c);
@@ -1522,6 +1674,29 @@ fn by_acu(directive: &str, text: &str, before: bool) -> bool {
                     is = by_acu(directive, directives, is);
                 }
             }
+            _ => {}
+        }
+    }
+    is
+}
+
+/// Whether ALPHA-LIT-CONT"CR" holds after directives with this text after `SET`, when it did or
+/// did not before. Other values than "margin" and "CR" change nothing here; the options refuse them.
+fn alpha_lit_cont(text: &str, before: bool) -> bool {
+    let parts = set_parts(text);
+    let mut is = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        if name.replace('-', "") != "ALPHALITCONT" {
+            continue;
+        }
+        match parts.get(i + 1) {
+            Some(SetPart::Text(v) | SetPart::Parenthesized(v)) if v == "CR" => is = true,
+            Some(SetPart::Text(v) | SetPart::Parenthesized(v)) if v == "MARGIN" => is = false,
             _ => {}
         }
     }
@@ -1764,6 +1939,8 @@ impl Term {
         let (dialect, versions, directive) = match DIRECTIVES.iter().find(|(n, _)| *n == name) {
             Some((n, levels)) => (Dialect::from_name("MF")?, *levels, Some(*n)),
             None if flag => return None,
+            // Marks of Micro Focus name levels, which its products are (see `Dialect::age`).
+            None if name == "MF" => (Dialect::from_name("MF")?, MF_LEVEL_NAMES, None),
             None => {
                 let d = *DIALECTS.iter().find(|d| d.name == name)?;
                 (d, d.versions, None)

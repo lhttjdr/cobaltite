@@ -1,0 +1,16 @@
+id: ITERATORID2010IMG
+page: HRLHLHPDFX14 反復子名段落
+versions: 3.0-11.0
+place: source
+template: CLASS-ID. C1.
+template: {}.
+template: PROCEDURE DIVISION.
+template: END ITERATOR.
+template: END CLASS C1.
+icons: NET JVM | the line of icons of HRLHLHPDFX14
+note: the drawing has no period; the paragraph ends with one.
+---
+ITERATOR-ID iterator-name-1
+  [ AS literal-1 ]
+  [ [ IS ] { PUBLIC | PRIVATE | PROTECTED | INTERNAL | INTERNAL PROTECTED | PROTECTED INTERNAL } ]
+  [ attribute-clause ]

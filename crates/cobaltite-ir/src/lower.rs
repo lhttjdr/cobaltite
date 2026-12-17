@@ -1874,6 +1874,15 @@ impl<'a> Lowerer<'a> {
         Some(record.map_or(place.address + place.size, |r| owner.extents[&r]))
     }
 
+    /// Those of alphanumeric text, which SOURCE-ENCODING and RUNTIME-ENCODING of Micro Focus
+    /// can convert, see [`cobaltite_rules::options::Settings::converts_text`].
+    pub fn alphanumeric_bytes_of(&self, text: &str, node: &Tree) -> Result<Vec<u8>> {
+        if self.program.settings.converts_text() && !text.is_ascii() {
+            return error(node, "not supported: characters other than ASCII in alphanumeric literals when RUNTIME-ENCODING is not the encoding of the source, as the code pages of the system to convert them are not known here (GUID-12D27CD2)");
+        }
+        self.bytes_of(text, node)
+    }
+
     pub fn bytes_of(&self, text: &str, node: &Tree) -> Result<Vec<u8>> {
         if !self.utf8 && !text.is_ascii() {
             return error(node, "not supported: characters other than ASCII, unless the source is in UTF-8");

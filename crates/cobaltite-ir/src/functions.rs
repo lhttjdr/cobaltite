@@ -157,7 +157,7 @@ const OF_MF: &[(u8, &[&str])] = &[
 fn mf_has(level: Option<&str>, name: &str) -> Option<bool> {
     let level = match level {
         None => u8::MAX,
-        Some(l) => l.parse::<u8>().ok().filter(|l| *l >= OF_MF[0].0)?,
+        Some(l) => cobaltite_rules::micro_focus_level(l).and_then(|l| u8::try_from(l).ok()).filter(|l| *l >= OF_MF[0].0)?,
     };
     Some(OF_MF.iter().filter(|(l, _)| *l <= level).any(|(_, added)| added.contains(&name)))
 }
@@ -628,7 +628,7 @@ impl Lowerer<'_> {
         }
         let sign = match clauses.as_slice() {
             // In the characters of the program, as a literal is.
-            [] => self.bytes_of(&self.program.settings.currency.unwrap_or('$').to_string(), node)?,
+            [] => self.alphanumeric_bytes_of(&self.program.settings.currency.unwrap_or('$').to_string(), node)?,
             [clause] if clause.has_child("symbol") => {
                 return error(node, "not supported: the currency sign of a program with PICTURE SYMBOL, if the function has no argument for it");
             }

@@ -260,6 +260,42 @@ fn copy_prefixing() {
     assert_eq!(problems, ["not supported: PREFIXING and SUFFIXING of COPY BOOK, as it has ADDRESS, and the manual does not tell which address names they change"]);
 }
 
+/// Formats 2 to 4 of COPY have no dialect icon (HRLHLHCOMP02 of Visual COBOL 7.0, in English, and
+/// 11.0), so they are there where PREFIXING, SUFFIXING, JOINING and DISJOINING are reserved: MF13
+/// in the tables of Visual COBOL 3.0 to 11.0 (HRLHLHARES01U005), in none of 2.1 to 2.3, and not
+/// with NOMF, which DIALECT"OSVS" sets (HRCDRHCDIRB0).
+#[test]
+fn copy_formats_need_their_words() {
+    let problems = |set: &str, dialect: &str, copy: &str| -> Vec<String> {
+        let dir = std::env::temp_dir().join(format!("cobaltite-micro-focus-formats-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("BOOK.CPY"), "01 A-REC PIC X.\n").unwrap();
+        let source = format!("{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copy}\nPROCEDURE DIVISION.\n    STOP RUN.\n");
+        let paths: Vec<PathBuf> = vec![dir.clone()];
+        let r = parse(&source, ParserConfig { preprocessing: true, copybook_paths: paths, ..config(dialect, SourceFormat::FREE) });
+        let _ = std::fs::remove_dir_all(&dir);
+        r.preprocessing_problems
+    };
+    let formats = ["COPY BOOK PREFIXING ZZ.", "COPY BOOK SUFFIXING ZZ.", "COPY BOOK JOINING ZZ AS PREFIX.", "COPY BOOK DISJOINING A JOINING ZZ AS PREFIX."];
+    for copy in formats {
+        for (set, dialect) in [("", "MF"), ("$SET MF\"13\"\n", "MF"), ("", "MF:3.0"), ("", "MF:9.0")] {
+            assert_eq!(problems(set, dialect, copy), [""; 0], "{set} {dialect} {copy}");
+        }
+    }
+    let title = "Micro Focus Visual COBOL and Enterprise Developer 11.0 (MFLEVEL 24)";
+    assert_eq!(
+        problems("$SET MF\"12\"\n", "MF", formats[0]),
+        [format!("COPY BOOK: PREFIXING is no reserved word of {title} with MF\"12\", so COPY cannot have it")]
+    );
+    assert_eq!(problems("$SET NOMF\n", "MF", formats[1]), [format!("COPY BOOK: SUFFIXING is no reserved word of {title} with NOMF, so COPY cannot have it")]);
+    let osvs = problems("$SET DIALECT\"OSVS\"\n", "MF", formats[2]);
+    assert!(osvs.len() == 1 && osvs[0].starts_with("COPY BOOK: JOINING is no reserved word of "), "{osvs:?}");
+    for dialect in ["MF:2.1", "MF:2.3", "MF:NE5.1"] {
+        let found = problems("", dialect, formats[3]);
+        assert!(found.len() == 1 && found[0].starts_with("COPY BOOK: DISJOINING is no reserved word of "), "{dialect} {found:?}");
+    }
+}
+
 /// TRUNCCOPY cuts the names of copybooks to its length (HRCDRHCDIR9A), and the mainframe dialects
 /// set TRUNCCOPY"8" (HRCDRHCDIRB0 and on). The page does not tell whether a literal, which can have
 /// a folder and an extension, is cut, so a longer one is refused.
@@ -336,7 +372,7 @@ fn usages_of_screen_items() {
     assert_eq!(count(&tree, "screenEntryPhrase"), 3);
 }
 
-/// Words which Micro Focus does not reserve (`MF.txt`, from HRLHLHARES01U005), though other
+/// Words which Micro Focus does not reserve (`words/mf`, from HRLHLHARES01U005), though other
 /// dialects start statements with them, are names of paragraphs and sections as well.
 #[test]
 fn verbs_of_others_as_procedure_names() {

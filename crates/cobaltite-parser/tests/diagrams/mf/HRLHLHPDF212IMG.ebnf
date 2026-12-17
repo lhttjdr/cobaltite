@@ -1,0 +1,13 @@
+id: HRLHLHPDF212IMG
+page: HRLHLHPDF210 制約段落
+versions: 5.0-11.0
+place: source
+template: CLASS-ID. C1 USING PAR1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: END CLASS C1.
+icons: NET JVM | the line of icons of HRLHLHPDF210
+---
+CONSTRAINTS "." { CONSTRAIN parameter-name-1 | IMPLEMENTS { interface-name-1 } ... | INHERITS class-name-1
+  | [ IS ] { NEWABLE | VALUE TYPE | VALUETYPE | REFERENCE TYPE [ NEWABLE ] } } ...

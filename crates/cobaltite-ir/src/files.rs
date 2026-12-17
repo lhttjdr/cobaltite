@@ -490,7 +490,7 @@ impl Lowerer<'_> {
         }
         let name = only(&to)?;
         // In the characters of the program, as literals and items are (8.11.1 of prnals).
-        let text = |t: &str| Ok(Operand::Text(self.bytes_of(t, &name)?));
+        let text = |t: &str| Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?));
         // The directive sets it, else it is as for the program.
         let to_items = self.program.rules_of_assigned(&name).run.assigns_to_items.unwrap_or(self.rules.assigns_to_items);
         match name.name().unwrap_or_default() {
