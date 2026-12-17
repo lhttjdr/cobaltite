@@ -392,10 +392,11 @@ impl Lowerer<'_> {
     }
 
     /// The names of CANCEL and ENTRY are not those which CALL calls, and TRUNCCALLNAME tells
-    /// nothing of them.
+    /// nothing of them. MAPNAME names ENTRY too (HRCDRHCDIR8X), so `micro_focus_entry` changes its
+    /// name before this, and those of CANCEL and SET ... TO ENTRY are refused with it.
     pub(crate) fn not_cut(&self, name: Operand, node: &Rc<Tree>, what: &str) -> Result<Operand> {
         if let Some((written, mapped)) = self.changed_by_mapname(&name) {
-            return error(node, format!("not supported: {what} of {written} with MAPNAME, whose page tells only of CALL, so that it is not known whether {mapped} is meant"));
+            return error(node, format!("not supported: {what} of {written} with MAPNAME, whose page tells of the program names, CALL with a literal and ENTRY, but not of {what}, so that it is not known whether {mapped} is meant"));
         }
         let Some(most) = self.program.settings.call_names_cut else { return Ok(name) };
         let length = match &name {

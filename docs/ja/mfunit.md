@@ -31,8 +31,10 @@ cobaltite test [-<ランナーのオプション>]... <テスト スイート> [
 
 ## ENTRY
 
-Micro Focus の `ENTRY` 文（形式 1、HRLHLHPDF902）は `cobaltite run` と `cobaltite test` が実行します。`compile` と
-`java` は拒否します。
+Micro Focus の `ENTRY` 文（形式 1、HRLHLHPDF902）は `cobaltite run` と `cobaltite test` が実行し、`compile` が作る
+プログラムと Java でも実行されます。プログラム `apps/cobaltite-cli/tests/compile/entries*-mf.cbl` は三つのどれでも同じことをし、
+同じメッセージで失敗します（`apps/cobaltite-cli/tests/compile.rs` のテスト `compiled_programs_do_what_run_does` と
+`crates/cobaltite-java/tests/files_and_calls.rs` の `micro_focus_entry_points`）。
 
 - その名前の `CALL` は、`ENTRY` の次の実行可能文から続けます。名前はリテラル、またはリテラルとレベル 78 の定数の連結
   （`MFU-TC-PREFIX & "Name"` など）です。
@@ -44,6 +46,18 @@ Micro Focus の `ENTRY` 文（形式 1、HRLHLHPDF902）は `cobaltite run` と 
   （HRPGRHPROG03）。MAPNAME は一番外側のプログラムの名前と同じようにこれらの名前を変えます（HRCDRHCDIR8X）。
 - 拒否するもの：呼び出し規則、`USING`、`RETURNING` 付きの `ENTRY`。前の文から制御が `ENTRY` に来ること。そのとき
   どうなるかは HRLHLHPDF902 にも HRPGRHPROG03 にも、[調べた資料](#調べた資料)のページにも書かれていません。
+- 初期プログラムは呼ばれるたびに初期状態から始まる（HRLHLHCPRO01U042）ので、`CANCEL` の後と同じく、戻った後にはその入口点を
+  呼び出せません。
+- Java でだけ拒否するもの：ほかの文の中の文のブロックにある `ENTRY`（終わりのない `IF` の中など）。HRLHLHPDF902 は JVM COBOL
+  への変換時にこれを許可していません。同じ文の中で `ENTRY` より前にある `NEXT SENTENCE`。そのとき実行中かもしれないプログラムや、
+  見出しの `USING` の後に項目があるプログラムの入口点の `CALL`。Java ではプログラムごとにオブジェクトが一つで、パラメーターはその
+  フィールドだからです。
+
+`cobaltite test` はテスト スイートをインタープリターで実行し、コンパイルして実行したり Java で実行したりするオプションはありません。
+ランナーは一つのスイートの準備、テスト ケース、後処理の入口点を一回の実行の中で呼び出し、`WORKING-STORAGE` はそのあいだ保たれます。
+テスト ケースが失敗しても次のテスト ケースに進み、単体テスト ルーチンのメッセージをテスト ケースから受け取ります。コンパイルした
+プログラムや Java のクラスには、外からの呼び出しも、これらのルーチンも、失敗の後に続ける方法もないので、それぞれに専用のドライバーが
+必要です。これは [todo.md](todo.md) にあります。
 
 ## 単体テスト ルーチン
 
@@ -67,7 +81,7 @@ Micro Focus の `ENTRY` 文（形式 1、HRLHLHPDF902）は `cobaltite run` と 
 | `-verbose[:true\|false]` | Cobaltite が各テスト ケースの結果を表示します。画面の出力は Cobaltite 独自のもので、`mfurun` のものではありません |
 | `-ignore-return-code[:true\|false]` | 戻りコードではテスト ケースを失敗にしません |
 | `-report:printfile`、`noprintfile`、`junit`、`nojunit` | テキスト レポート（デフォルト）と JUnit レポート |
-| `-reportfile:file`、`-outdir:folder` | テキスト レポートの名前（デフォルトは `<スイート>-report.txt`）と、レポートのフォルダー（デフォルトはカレント フォルダー） |
+| `-reportfile:file`、`-outdir:folder` | テキスト レポートの名前（デフォルトは `<スイート>-report.txt`）と、レポートのフォルダー（デフォルトはカレント フォルダー）。`-outdir` がないとき、ほかのフォルダーにあるスイートは拒否します（42）。ただしレポートがない場合は別です。`-outdir` の説明はレポートをテストを実行したディレクトリに置き（GUID-E3D17BF8）、GUID-F0EE10E3 はスイートと同じディレクトリに置くとしているためです（Visual COBOL 9.0 の英語版も同じ） |
 | `-junit-packname:name` | JUnit レポートのパッケージ名。JUnit レポートに必要です |
 | `-process:separate`、`-isolate:true` | デフォルト値です。`single` と `false` は拒否します。そのときテスト ケースが何を共有するかを示すページがないためです |
 
@@ -104,8 +118,13 @@ Micro Focus の `ENTRY` 文（形式 1、HRLHLHPDF902）は `cobaltite run` と 
 - 失敗したテスト ケースのテキスト レポート、`<failure>` 要素、`MFU-FAIL-RETURN-CODE` の値：Visual COBOL 5.0 から 11.0 と
   Enterprise Developer 5.0 から 11.0 の MFUnit のページ（日本語版。GUID-56868D50、GUID-D6AC86CD、GUID-10D3F8CE と
   その下のページ）、CBVCEL00_1100_NAUT と CBVCEL00_1100_01_JVUT。例では `MFU-FAIL-RETURN-CODE` を使っていますが、
-  値を示すものはありません。同じマニュアルの英語版のページには届きませんでした。microfocus.com は 403 を返し、Wayback
-  Machine はオフラインでした（2026-12-18）。
+  値を示すものはありません。microfocus.com は英語版のページに 403 を返します。Visual COBOL 9.0 for Eclipse（UNIX）の
+  MFUnit のページ 76 のうち、Wayback Machine が保存していた 59 は 2025 年のもので
+  （`http://web.archive.org/web/<capture>id_/https://www.microfocus.com/documentation/visual-cobol/vc90/EclUNIX/<page>`、
+  それぞれ `reference/micro-focus/visual-cobol-9.0-en-unix/sources.tsv` にあります）、そのどれにもこれらはありません。
+  日本語版のページと同じことが書かれていて、GUID-338FFB06 は失敗のルーチンを呼ばずに最後まで実行したかリターン コードが 0 の
+  テスト ケースは合格とし、GUID-5C286FF5 と GUID-82574520 は値を示さずに `goback returning MFU-FAIL-RETURN-CODE` を
+  使っています（2026-12-18）。残りの 17 は保存されていませんでした。
 - `ENTRY` への制御の流れ込み：ここにあるどの版の `ENTRY` 文のページにも書かれていません。どれもその名前の `CALL` のことだけです。
   それらのページは次のとおりです：Object COBOL 4.1（UNIX 版 4.1.20 と Developer Suite 4.1.40 も）、Net Express 3.0、3.1、4.0、
   Server Express 1.0 から 2.2 SP1 の `lrpdf9`、Server Express 2.2 と 4.0 SP2 の日本語版の `lrpdf9`、Net Express 5.0 と

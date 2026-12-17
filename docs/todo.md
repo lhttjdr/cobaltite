@@ -243,7 +243,9 @@ statement and paragraph. Both need it; where it is lost, it has to be kept from 
   which merging must give, stale counts, and a dump with reset in the middle.
 - Unit tests, beyond what `cobaltite test` does ([mfunit.md](mfunit.md)): the reports of a test case which
   failed, once a page shows them (the English pages, when they can be fetched); metadata, data-driven tests
-  and fixture files of MFUnit; tests in compiled programs and Java; coverage counted while the tests run.
+  and fixture files of MFUnit; tests in compiled programs and Java, which need a driver that calls the
+  entry points of a suite in one run, has the unit test routines and goes on after a test case fails
+  (`ENTRY` itself is done in both); coverage counted while the tests run.
   Later the frameworks of other dialects, as zUnit of IBM, as far as their manuals tell.
 - A debugger for IDEs: a Debug Adapter Protocol server, `cobaltite debug`, which VS Code (the extension in
   `apps/cobaltite-vscode`) and other editors which speak DAP start. Breakpoints on lines, also in

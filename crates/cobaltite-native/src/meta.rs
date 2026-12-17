@@ -80,6 +80,9 @@ pub struct ProgramMeta {
     /// PERFORM-TYPE"OSVS" and the like, as `cobaltite_ir::Program::buckets`.
     #[serde(default)]
     pub buckets: Option<cobaltite_runtime::performs::Buckets>,
+    /// [MF] The names of the entry points of its ENTRY statements, as `cobaltite_ir::Program::entries`.
+    #[serde(default)]
+    pub entries: Vec<String>,
     /// How many bytes its memory has, and where its records are in it, as
     /// `cobaltite_ir::Program::records`: each is a piece of storage of its own for pointers.
     pub size: u64,

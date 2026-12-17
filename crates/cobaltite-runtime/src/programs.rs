@@ -12,6 +12,58 @@ pub trait Named {
     fn is_common(&self) -> bool;
     /// It is a program, not a class or a method.
     fn is_program(&self) -> bool;
+    /// [MF] The names of the entry points of its ENTRY statements, as CALL finds them.
+    fn entries(&self) -> Vec<&str> {
+        Vec::new()
+    }
+    /// The rules of its names, for the names of its entry points.
+    fn names(&self) -> ProgramNames;
+}
+
+impl<T: Named> Named for &T {
+    fn name(&self) -> &str {
+        (*self).name()
+    }
+
+    fn parent(&self) -> Option<usize> {
+        (*self).parent()
+    }
+
+    fn is_common(&self) -> bool {
+        (*self).is_common()
+    }
+
+    fn is_program(&self) -> bool {
+        (*self).is_program()
+    }
+
+    fn entries(&self) -> Vec<&str> {
+        (*self).entries()
+    }
+
+    fn names(&self) -> ProgramNames {
+        (*self).names()
+    }
+}
+
+/// [MF] The program and which of its entry points a CALL of this name finds, if no program has
+/// the name: only programs which are not in others have them (HRLHLHPDF902 of Visual COBOL 11.0).
+/// The interpreter and compiled programs both go by this.
+pub fn find_entry<P: Named>(programs: &[P], name: &str, is_dynamic: bool) -> Result<Option<(usize, usize)>, String> {
+    let mut found = programs.iter().enumerate().filter(|(_, p)| p.parent().is_none()).flat_map(|(i, p)| {
+        let wanted = p.names().referenced(name, true, is_dynamic);
+        p.entries().into_iter().enumerate().filter(move |(_, e)| *e == wanted).map(move |(k, _)| (i, k)).collect::<Vec<_>>()
+    });
+    match (found.next(), found.next()) {
+        (Some(_), Some(_)) => Err(format!("there are several entry points {name}")),
+        (first, _) => Ok(first),
+    }
+}
+
+/// [MF] A CALL of an entry point of a program which was not called itself, or was cancelled since:
+/// an entry point can only be called after the program was (HRPGRHPROG03 of Visual COBOL 11.0).
+pub fn entry_before_program(entry: &str, program: &str) -> String {
+    format!("CALL of the entry point {entry} before {program} itself was called, which an entry point can only be after (HRPGRHPROG03)")
 }
 
 /// Which program a name stands for, in the program `current`, whose rules give `names`: one in
