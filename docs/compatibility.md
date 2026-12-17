@@ -1343,7 +1343,11 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   the method as a literal or in an item; `USING` `BY REFERENCE`, `BY CONTENT` and `BY VALUE`, with
   `SELF`, `SELFCLASS`, `NIL` and the names of classes as arguments too; `RETURNING` and `GIVING`. For Micro Focus, unlike
   ISO2002, `BY CONTENT`, `BY VALUE` and the name in an item are for any object reference (13.1.13 of
-  lrpdf9, HRLHLHPDF90D). A method is found by its name, in any case, as OOCTRL(+F) folds names, in the
+  lrpdf9, HRLHLHPDF90D). The arguments are the items as the `INVOKE` is executed (HRLHLHPDF90D):
+  an item of the `OBJECT-STORAGE` of SELF passed to a method of another object, also one of the
+  same class, is that of SELF, which `BY REFERENCE` changes (test
+  `micro_focus_object_storage_passed_to_another_object`, and `oo-object-storage-arguments-mf`
+  compiled and in Java). A method is found by its name, in any case, as OOCTRL(+F) folds names, in the
   class and those it inherits from, then for a class object in Behavior, then in Base. If none has
   it, Base sends "doesNotUnderstand" back to the object (11.3.1): a method of that name which a class
   has of its own is executed if it has no parameters and no `RETURNING`, and the program goes on
