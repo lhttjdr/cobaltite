@@ -107,10 +107,7 @@ pub trait Tasks: Executes {
         let delay = if has(c, "TIME") || has(c, "AT") {
             let now = self.time_now().map_err(|_| Problem::Text(format!("the description of the input needs `now` for the time of {}", c.text)))?;
             let now = (now.hour * 3600 + now.minute * 60 + now.second) as u64;
-            if seconds < now {
-                return wrong(format!("not supported: {}, as the time is before now, and the API reference does not say clearly when the task is started then", c.text));
-            }
-            seconds - now
+            super::time::until(now, seconds, &c.text)?.unwrap_or(0)
         } else {
             seconds
         };

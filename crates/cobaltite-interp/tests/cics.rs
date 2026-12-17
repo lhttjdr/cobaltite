@@ -410,9 +410,32 @@ fn started_tasks() {
     let late = program("P", DATA, "", "CICS{START TRANSID('CU09') TIME(090000)}.");
     let error = outcome("[cics]\n[cics.transactions]\nCU09 = 'Q'", &format!("{late}END PROGRAM P.\n{q}END PROGRAM Q.\n")).1.unwrap_err();
     assert!(error.contains("needs `now` for the time of"), "{error}");
-    let early = program("P", DATA, "", "CICS{START TRANSID('CU09') AT HOURS(8)}.");
-    let error = outcome(toml, &format!("{early}END PROGRAM P.\n{q}END PROGRAM Q.\n")).1.unwrap_err();
-    assert!(error.contains("as the time is before now"), "{error}");
+}
+
+/// TIME and UNTIL of DELAY, and TIME and AT of START, as "Expiration times" of the
+/// programming guide of CICS (dfhp3mq) has them: a time within the six hours before now,
+/// even before midnight, is due at once, and one before that is the next day. DELAY then
+/// raises EXPIRED, which is ignored without RESP ("DELAY" of the API reference). Enterprise
+/// Developer 11.0 fully supports TIME and UNTIL of DELAY (HRRHCAPIAD08).
+#[test]
+fn delay_and_start_by_the_time_of_day() {
+    let now = "now = 2024-12-31T08:30:05+01:00\n[cics]\n";
+    let delay = "CICS{DELAY UNTIL HOURS(8) RESP(R)}. CICS{ASKTIME}. DISPLAY R EIBTIME.
+        CICS{DELAY TIME(090000)}. CICS{ASKTIME}. DISPLAY EIBTIME.
+        CICS{DELAY UNTIL MINUTES(120) RESP(R)}. CICS{ASKTIME}. DISPLAY R EIBTIME EIBDATE.
+        CICS{DELAY TIME(230000) RESP(R)}. DISPLAY R. CICS{DELAY TIME(010000)}. CICS{ASKTIME}. DISPLAY EIBTIME.";
+    check(now, delay, "+00000031+0083005\n+0090000\n+00000000+0020000+0125001\n+00000031\n+0020000\n");
+    // Not said: just six hours before now.
+    let error = outcome(now, &program("P", DATA, "", "CICS{DELAY TIME(023005)}.")).1.unwrap_err();
+    assert!(error.contains("as the time is just six hours before now"), "{error}");
+    let start = program("P", DATA, "", "CICS{START TRANSID('CU12') TIME(020000)}. CICS{START TRANSID('CU12') AT HOURS(8)}. DISPLAY 'first'. CICS{RETURN}.");
+    let t = program("T", DATA, "", "DISPLAY EIBTIME EIBDATE. CICS{RETURN}.");
+    let toml = format!("{now}[cics.transactions]\nCU12 = 'T'");
+    check_all(&toml, &format!("{start}END PROGRAM P.\n{t}END PROGRAM T.\n"),
+        "EXEC CICS START TRANSID('CU12') TIME(20000)\nEXEC CICS START TRANSID('CU12') AT HOURS(8)\nfirst\n+0083005+0124366\n+0020000+0125001\n");
+    let late = program("P", DATA, "", "CICS{START TRANSID('CU12') AT HOURS(2) MINUTES(30) SECONDS(5)}.");
+    let error = outcome(&toml, &format!("{late}END PROGRAM P.\n{t}END PROGRAM T.\n")).1.unwrap_err();
+    assert!(error.contains("as the time is just six hours before now"), "{error}");
 }
 
 #[test]

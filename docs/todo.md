@@ -501,14 +501,14 @@ API reference only says that CICS works out the RBA of a new record, which depen
 not whether `REWRITE` can change the length of a record. With `RRN`, `WRITE` to a number which has a record is refused,
 as the API reference only has `DUPREC` for a key which is there, and so are `GENERIC` and `KEYLENGTH`, for which it has
 no condition.
-The first program of the task cannot be given a channel. Of a task which `START` starts, `TIME` and `AT` before now are
-refused, as the API reference does not say clearly when it starts then, and so are `RETRIEVE` and `ASSIGN STARTCODE` after
+The first program of the task cannot be given a channel. Of a task which `START` starts, a time just six hours before now is
+refused, as "Expiration times" only says "within the previous six hours", and so are `RETRIEVE` and `ASSIGN STARTCODE` after
 `START CHANNEL`, for which it does not say what they give. Such a task cannot use `SEND` and `RECEIVE` without `TERMID`, nor
 `EIBTASKN`, `EIBAID` and `EIBCPOSN`, which only CICS knows. `COMMAREA` with `CHANNEL` is refused, as the API reference does not say what the program gets then, and so is `GET CONTAINER` with
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
 refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
-`TOKEN`, `SET`, `DELAY TIME` and `UNTIL`, `HANDLE ABEND PROGRAM`, `SEND MAP ACCUM` and `PAGING`, the conversion of
+`TOKEN`, `SET`, `HANDLE ABEND PROGRAM`, `SEND MAP ACCUM` and `PAGING`, the conversion of
 containers, `ADDRESS CWA`, `TCTUA` and `TWA`, `CANCEL`, `LOAD`, `SPOOLOPEN`, `WEB` and `DOCUMENT`. Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
