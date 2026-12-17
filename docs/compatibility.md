@@ -50,6 +50,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | Net Express 3.0 (`MF:NE3.0`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
 | | Net Express 3.1, Server Express 2.0 and 2.2 SP1 (`MF:NE3.1`, `MF:SX2.0`, `MF:SX2.2`, `MF:11`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language References, and other books of Server Express 1.0 and 2.0: see [reference](../reference/README.md) |
 | | Net Express 4.0 (`MF:NE4.0`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
+| | Server Express 4.0 SP1 (`MF:SX4.0SP1`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the table of reserved words: see [reference](../reference/README.md) |
 | | Server Express 4.0 SP2 (`MF:SX4.0SP2`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language Reference (in Japanese), pages of those of Server Express 4.0, 5.0 and 5.1: see [reference](../reference/README.md) |
 | | Net Express 5.0 and 5.1 (`MF:NE5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ¹ | ◐ ¹⁷ | ✔ ¹⁸ | ✔ ¹⁹ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1: see [reference](../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1 (`MF:13` to `MF:15`) | reserved words of later versions, manual, in part ¹ | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ◐ pages of the Language References of Net Express 6.0, Server Express 6.0 and Studio Enterprise Edition 6.0: see [reference](../reference/README.md) |
@@ -134,12 +135,12 @@ syntax of the level (see the todo list); comparing them once by hand, as was don
 
 ¹⁸ Each version takes the table of reserved words of its own product (`words/mf`; `lrares` of Object COBOL
 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1, `lhares01` of Net Express 5.0 and 5.1
-WrapPack 1 and Server Express 4.0 SP2, HRLHLHARES01U005 and HRLHLHARES04 of 2.1 to 11.0; checked 2026-12-17),
+WrapPack 1 and Server Express 4.0 SP1 and SP2, HRLHLHARES01U005 and HRLHLHARES04 of 2.1 to 11.0; checked 2026-12-17),
 and `MF"n"` in the source chooses its words up to that level (HRCDRHCDIR4E); a level above that of the
 version is refused, as no manual says what it does. Products of one level whose tables differ are versions
 apart: at 11 Net Express 3.0 reserves `FORMAT`, 3.1 and Server Express 2.0 and 2.2 SP1 do not; at 12 Net
-Express 4.0 (words of object orientation only with `MF-OO`, no names of SQL types, `FORMAT`), Server Express
-4.0 SP2 and Net Express 5.0 and 5.1, which differ in `INTRINSIC`; at 22 9.0 has `FIXED` only as
+Express 4.0 (words of object orientation only with `MF-OO`, no names of SQL types, `FORMAT`), Server Express 4.0 SP1 (that of Net Express 4.0 with `NESTED`,
+and the words of object orientation at level 11), Server Express 4.0 SP2 and Net Express 5.0 and 5.1, which differ in `INTRINSIC`; at 22 9.0 has `FIXED` only as
 context-sensitive, unlike 8.0, 10.0 and 11.0. Tables which are the same are one: 2.1, 2.2 and 2.2 Update 1;
 2.2 Update 2 and 2.3; 3.0, 4.0 and 5.0, but for the table of Enterprise Developer 3.0, which lacks `JSON`,
 `END-JSON`, `ALLOCATE` and `FREE` though its pages have these statements, so it is taken as incomplete; 6.0
@@ -160,7 +161,7 @@ Studio Enterprise Edition 6.0 or Visual COBOL R1 was found (microfocus.com: `doc
 `sx51ws02`, `sx51ws05`, `sx60`, `sx60sp1`, `se60`, `see60`, `studio60`, `vcr1` to `vcr3`, `vc20` to `vc22`,
 `ed20`, `ed21`, `mx31` to `mx40`, `lhares01.htm` and `HRLHLHARES01.html`, and the infocenter
 `com.microfocus.eclipse.infocenter.studee60ux`, whose other pages are there; amc: `ED21`, `ED22`, `ED22U1`,
-`ED22U2` and `ED23` only; 2026-12-17); 12.0 has no table.
+`ED22U2` and `ED23` only; 2026-12-17). Server Express 4.0 without a service pack, 5.0 and 5.1 have no table here: the amc mirror has `lhares01.htm` of `SE50` and `SE51` (in Japanese, 2006), but both are the table of Net Express 4.0, without `NESTED`, which 4.0 SP1 reserves, so they are taken as not brought up to date (2026-12-17). 12.0 has no table.
 
 ¹⁹ `THREAD-POINTER` is as long as an address, 8 bytes with `P64`: it holds the handle of a thread, which the library routines take as a `cblt-pointer` (`USAGE POINTER`), and the examples pass such an item `BY VALUE` as the thread-id of `CBL_THREAD_IDDATA_GET` (mtwrit and mtcblr of Server Express 2.2, BKMTMTWRITS012 and 014 of Visual COBOL 8.0). No manual gives the size of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER` (searched on the web too, 2026-12-17), so items with them are refused ("the length of ... is not known"). Tests: `nchar_items` in `crates/cobaltite-interp/tests/micro_focus.rs` and `micro_focus_dialects` in `crates/cobaltite-rules/src/options.rs`. `SYNCHRONIZED` and 64 bits are done (see [more on record layouts](#more-on-record-layouts), notes ²¹ and ²²); the size of `PROCEDURE-POINTER` "with a mainframe dialect" is not decided, but those values of `DIALECT` are refused. ◐: the versions without a Language Reference of their own (levels 1 to 9, 2.2 Update 1 to 2.3, 13 to 15, and 12.0) take the layouts of the nearest version which has one.
 

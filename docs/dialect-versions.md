@@ -208,7 +208,7 @@ Each version of Micro Focus takes the table of reserved words of its own product
 2026-12-17), and `MF"n"` in the source chooses the words of that table up to that level (HRCDRHCDIR4E: the
 level "enables the reserved words" of that level). The tables are `lrares` of Object COBOL 4.1 (level 10),
 Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1 (11) and Net Express 4.0 (12); `lhares01` of Net
-Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP2 (12); HRLHLHARES01U005 with HRLHLHARES04 of
+Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1 and SP2 (12); HRLHLHARES01U005 with HRLHLHARES04 of
 Enterprise Developer 2.1 and Visual COBOL and Enterprise Developer 2.2, 2.2 Update 1 and 2 and 2.3, and of
 3.0 to 11.0. Each product's level is the highest of its table, and for 2.1 to 2.3 that of the page of
 `MFLEVEL` of 2.2 Update 2, the first which names levels 13 to 18: 16 is "Visual COBOL R3 or later; Enterprise
@@ -217,16 +217,19 @@ those of 2.1, 2.2 and 2.2 Update 1, name only 1 to 12. Products of one level who
 apart (`MF:NE3.0`, `MF:NE3.1`), and a level with products is the latest of them: `MF:10` is `MF:OC4.1`, `MF:11`
 `MF:SX2.2`, `MF:12` `MF:NE5.1`, `MF:16` `MF:2.2`, `MF:17` `MF:2.2U1`, `MF:18` `MF:2.3`, `MF:19` `MF:4.0`, `MF:20`
 `MF:5.0`, `MF:21` `MF:7.0`, `MF:22` `MF:9.0`, `MF:23` `MF:10.0` and `MF:24` `MF:11.0`, the default. Levels 1 to
-9 take the table of Object COBOL 4.1, and 13 to 15 that of 2.1, as no table of their products was found. A
+9 take the table of Object COBOL 4.1, 13 and 14 that of Net Express 5.0 (below), and 15 that of 2.1, as no table of their products was found. A
 level above that of the version is refused, as no manual says what it does there. How the tables differ:
 
 - Level 11: Net Express 3.0 reserves `FORMAT` (MF7); 3.1 and Server Express 2.0 and 2.2 SP1, whose tables are
   otherwise the same, do not.
 - Level 12: Net Express 4.0 reserves the words of object orientation only with `MF-OO` (below), not the names
   of SQL types, `END-XML`, `EXTERNAL-FORM`, `FUNCTION-POINTER`, `GET`, `IMPLEMENTS`, `NESTED`, `SIGNED` and
-  the words of screens (`AUTO`, `BELL` and the others), and reserves `FORMAT`; Server Express 4.0 SP2 and
-  Net Express 5.0 reserve all those but `FORMAT`, and differ in `INTRINSIC`, which only Net Express 5.0 and
-  5.1 WrapPack 1 reserve.
+  the words of screens (`AUTO`, `BELL` and the others), and reserves `FORMAT`; Server Express 4.0 SP1 is Net Express 4.0 with `NESTED`, and has the words of object
+  orientation at level 11; Server Express 4.0 SP2 and Net Express 5.0 reserve all those but `FORMAT`, and differ
+  in `INTRINSIC`, which only Net Express 5.0 and 5.1 WrapPack 1 reserve. Server Express 4.0 without a service
+  pack, 5.0 and 5.1 have no table here: the `lhares01.htm` of `SE50` and `SE51` on the amc mirror (in Japanese,
+  "V1.3.12 060827") are both the table of Net Express 4.0, without the `NESTED` of 4.0 SP1, so they are taken as
+  not brought up to date (2026-12-17).
 - Levels 16 to 18: 2.1, 2.2 and 2.2 Update 1 have the same tables; 2.2 Update 2 and 2.3 have the same main
   table, and their table of context-sensitive words has `ELEMENT`, `NAME` and `NONNUMERIC` in place of
   `ATTRIBUTE`, so that `NAME` is no longer reserved. Their levels stop at `MF15`, which adds
@@ -252,7 +255,7 @@ on `CHAR-VARYING` is a name. The table of 2.1 writes `NCHAR` "N CHAR", where `NC
 Express 4.0 the words of object orientation are only reserved with the directive `MF-OO` (`MFOO`; "MF-OO
 sets MF immediately", default NOMF-OO, cyadir of Object COBOL 4.1), marked `OO` in the files: 16 in the
 table of Object COBOL 4.1, 17 in those of Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1, and 14
-in that of 4.0; from Server Express 4.0 SP2 and Net Express 5.0 on they have levels. The table of REUZE Developer 6.0d (`lhares01.htm` on microfocus.com, 2026-12-17), whose levels go up to 14, "Net
+in that of 4.0; from Server Express 4.0 SP1 on they have levels: 11, and from 4.0 SP2 on 10 for `OOSTACKPTR`, `SELF`, `SELFCLASS` and `SUPER`. The table of REUZE Developer 6.0d (`lhares01.htm` on microfocus.com, 2026-12-17), whose levels go up to 14, "Net
 Express 6.0 and Server Express 6.0", is that of Net Express 5.0 but for a second row of `BINARY`, and none of its
 words has 13 or 14: levels 13 and 14 take it. No other table was found of
 Net Express 5.1 WrapPack 2 to 6.0 SP1, Server Express 5.1 WrapPacks and 6.0, Studio Enterprise Edition 6.0,

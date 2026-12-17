@@ -511,9 +511,9 @@ pub const DIALECTS: &[Dialect] = &[
     // directive LANGLEVEL, formerly MFLEVEL, which have none (see MF_VERSIONS). A level which
     // has products stands for the latest of them (see MF_LEVELS).
     versioned("MF", "Micro Focus", &[
-        "1", "2", "3", "4", "5", "6", "7", "8", "9", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP2",
-        "NE5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0", "6.0", "7.0", "8.0",
-        "9.0", "10.0", "11.0",
+        "1", "2", "3", "4", "5", "6", "7", "8", "9", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP1",
+        "SX4.0SP2", "NE5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0", "6.0",
+        "7.0", "8.0", "9.0", "10.0", "11.0",
     ]),
     dialect("GC", "GnuCOBOL"),
     dialect("ACU", "ACUCOBOL-GT"),
@@ -541,6 +541,9 @@ const MF_VERSIONS: &[(&str, &str, &str)] = &[
     ("SX2.0", "NE3.1", "Server Express 2.0"),
     ("SX2.2", "NE3.1", "Server Express 2.2"),
     ("NE4.0", "NE4.0", "Net Express 4.0"),
+    // Net Express 4.0 with NESTED, and the words of object orientation at level 11 rather than only
+    // with MF-OO (lhares01 of the mirror of 4.0 SP1, amc SE40).
+    ("SX4.0SP1", "SX4.0SP1", "Server Express 4.0 SP1"),
     // Without INTRINSIC, which Net Express 5.0 and 5.1 WrapPack 1 reserve at level 12.
     ("SX4.0SP2", "SX4.0SP2", "Server Express 4.0 SP2"),
     ("NE5.0", "NE5.0", "Net Express 5.0"),
@@ -593,6 +596,7 @@ fn micro_focus_table(name: &str) -> &'static str {
         "NE3.0" => include_str!("../words/mf/NE3.0.txt"),
         "NE3.1" => include_str!("../words/mf/NE3.1.txt"),
         "NE4.0" => include_str!("../words/mf/NE4.0.txt"),
+        "SX4.0SP1" => include_str!("../words/mf/SX4.0SP1.txt"),
         "SX4.0SP2" => include_str!("../words/mf/SX4.0SP2.txt"),
         "NE5.0" => include_str!("../words/mf/NE5.0.txt"),
         "2.1" => include_str!("../words/mf/2.1.txt"),
