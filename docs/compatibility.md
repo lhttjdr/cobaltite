@@ -1479,6 +1479,14 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   of names such as those of their examples, c:\dos\fred.txt with a path which ends with "\" and
   one point after it (clflnm0x, clflnm0t, clflnm0v); and `finalize` (clflnm0g) and `isClass` of
   Base.
+- Of event, `event is class "event"` (clevnt00 of the copy of Server Express 4.0 SP2), which
+  "contains information about an event raised by an object": `withObjectEventId`, which will "Create
+  a new event object for lnkObject and lnkEventId" (clevnt05), an object reference, which can be
+  null, and a PIC 9(9) COMP-5 item; of an instance, `getId` (clevnt02) and `setId` (clevnt04), in
+  PIC 9(9) COMP-5, `getObject`, "the object that received the event" (clevnt03), the one it was made
+  for, and `finalize` and `isClass` of Base. Refused: `new` of Base, as no page tells which object
+  and id such an event has; `dispatchEvent` and `setEventTo` of Base, which send events, are not
+  executed.
 - The names of the classes of `CLASS-CONTROL` as values, after `USING` of `INVOKE` and in `SET`: "It
   creates a data item for each class named. At run-time, these data items hold an object handle to
   the class object" (5.1.2); not into an object reference of a class.
@@ -1747,7 +1755,11 @@ These are refused:
   images of Object COBOL 4.1 and Net Express 3.x and 4.0 and the books of Net Express 5.0 could not
   be had.
 - Of the NilObject (clnill02): `storingObjects`, whose page (clnill0b) does not tell what it gives
-  back for the NilObject, and the methods of Base and Behavior, of which the reference does not
+  back for the NilObject: it has the words of those of intrinsic and Association, "whether this
+  static structure contains objects or not" (clintr0p, classn0t), and the NilObject is no such
+  structure. Server Express 2.0 has the same page; the other books here do not name the method
+  outside the class pages, and a web search and the Wayback Machine (2026-12-17) found no other
+  copy. And the methods of Base and Behavior, of which the reference does not
   tell what the NilObject does with them.
 - A "doesNotUnderstand" of a class's own with parameters or `RETURNING`, or for an `INVOKE` with
   `RETURNING`, as the manual does not tell what it gets (the message it gets from
@@ -2688,7 +2700,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback, ExceptionManager and Filename of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback, ExceptionManager, Filename and event of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java

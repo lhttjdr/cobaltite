@@ -584,7 +584,7 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\"\n    Filename IS CLASS \"filename\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\"\n    Filename IS CLASS \"filename\"\n    Event IS CLASS \"event\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
          DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
@@ -873,6 +873,34 @@ fn micro_focus_filename() {
     assert_eq!(
         mf_characters("MOVE 20 TO L\nINVOKE Filename \"withLengthValue\" USING L FP RETURNING U\nINVOKE U \"basename\" RETURNING T"),
         "not supported: \"basename\" of Filename, as the class library reference does not tell the class of the object which it gives back or takes (clflnm05, clflnm0e, clflnm0r, clflnm0f, clflnm0s, clflnm0u, clflnm0w): \"setPathZ\", \"setBasenameZ\" and \"setExtensionZ\" with \"getValue\" are executed"
+    );
+}
+
+#[test]
+fn micro_focus_event() {
+    // event (clevnt00 of the copy of Server Express 4.0 SP2): "withObjectEventId", which will
+    // "Create a new event object for lnkObject and lnkEventId" (clevnt05), "getId" (clevnt02),
+    // "getObject", "the object that received the event" (clevnt03), "setId" (clevnt04), with a
+    // null object too, and "finalize" of Base (clbase0u).
+    let statements = "INVOKE Account \"new\" RETURNING A\nMOVE 7 TO K\nINVOKE Event \"withObjectEventId\" USING A K RETURNING S\n\
+                      INVOKE S \"getId\" RETURNING K\nDISPLAY K\nINVOKE S \"getObject\" RETURNING T\nIF T = A DISPLAY \"same\" END-IF\n\
+                      MOVE 12 TO K\nINVOKE S \"setId\" USING K\nMOVE 0 TO K\nINVOKE S \"getId\" RETURNING K\nDISPLAY K\n\
+                      INVOKE Event \"withObjectEventId\" USING D K RETURNING U\nINVOKE U \"getObject\" RETURNING T\nIF T = NULL DISPLAY \"null\" END-IF\n\
+                      INVOKE S \"finalize\" RETURNING S\nIF S = NULL DISPLAY \"gone\" END-IF";
+    assert_eq!(mf_characters(statements), "0000000007\nsame\n0000000012\nnull\ngone\n");
+    // What the pages do not tell: the object and id of an event which "new" of Base makes; and
+    // the id is PIC 9(9) COMP-5 (clevnt04).
+    assert_eq!(
+        mf_characters("INVOKE Event \"new\" RETURNING S"),
+        "not supported: \"new\" of event, as the class library reference tells which object and id an event has only when \"withObjectEventId\" makes it (clevnt05)"
+    );
+    assert_eq!(
+        mf_characters("INVOKE Event \"withObjectEventId\" USING D L RETURNING S"),
+        "the method \"withObjectEventId\" takes the id of an event in PIC 9(9) COMP-5, but L is not described so"
+    );
+    assert_eq!(
+        mf_characters("INVOKE Event \"withObjectEventId\" USING D K RETURNING S\nINVOKE S \"deepCopy\" RETURNING T"),
+        "not supported: the method \"deepCopy\" of an event of the class library"
     );
 }
 
