@@ -1,0 +1,20 @@
+id: GUID-BCF10108-9F8F-4AB3-9319-A4DAF8B5C90E
+page: HRLHLHPDF206 リポジトリ段落, function-specifier, format 1 (user-defined)
+versions: 8.0-11.0
+note: the versions before 8.0 have other images on this page, not transcribed yet.
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: REPOSITORY.
+template: {}
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: ISO2002 MF | the line of icons of HRLHLHPDF206
+---
+FUNCTION function-prototype-name-1 [ AS literal-5 ]

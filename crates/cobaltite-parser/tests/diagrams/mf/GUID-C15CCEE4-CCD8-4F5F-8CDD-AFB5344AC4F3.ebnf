@@ -1,0 +1,20 @@
+id: GUID-C15CCEE4-CCD8-4F5F-8CDD-AFB5344AC4F3
+page: HRLHLHPDF206 リポジトリ段落, function-specifier, format 2 (intrinsic)
+versions: 8.0-11.0
+note: the versions before 8.0 have other images on this page, not transcribed yet.
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: REPOSITORY.
+template: {}
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: ISO2002 MF | the line of icons of HRLHLHPDF206
+---
+<MF ISO2002 ENT: FUNCTION { { intrinsic-function-name-1 } ... | ALL } INTRINSIC>
