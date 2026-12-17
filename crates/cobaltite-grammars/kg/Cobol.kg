@@ -1136,14 +1136,18 @@ end
 
 def constraintsParagraph = %only(MF FUJITSU)
     CONSTRAINTS.
-    # [MF] HRLHLHPDF210
+    # [MF] HRLHLHPDF210. The entries are optional before the closing period (HRLHLHPDF202IMG:
+    # [ constraint-entry ] ... "."), and each entry has its own period (GUID-C9A2889E and its
+    # example: constrain T implements type System.IComparable.).
     [ %only(MF)
-      ( 'CONSTRAIN' parameterName
-      | IMPLEMENTS ((%not ('CONSTRAIN' | IMPLEMENTS | INHERITS | IS | 'NEWABLE' | VALUE | 'VALUETYPE' | 'REFERENCE' | END)) (interfaceName : typeSpecifier))+   # a type specifier in GUID-C9A2889E
-      | INHERITS (className : typeSpecifier)
-      | [IS] ('NEWABLE' | VALUE 'TYPE' | 'VALUETYPE' | 'REFERENCE' 'TYPE' ['NEWABLE'])   # IS not underlined (HRLHLHPDF212IMG), left out in GUID-C9A2889E
+      ( ( 'CONSTRAIN' parameterName
+        | IMPLEMENTS ((%not ('CONSTRAIN' | IMPLEMENTS | INHERITS | IS | 'NEWABLE' | VALUE | 'VALUETYPE' | 'REFERENCE' | END)) (interfaceName : typeSpecifier))+   # a type specifier in GUID-C9A2889E
+        | INHERITS (className : typeSpecifier)
+        | [IS] ('NEWABLE' | VALUE 'TYPE' | 'VALUETYPE' | 'REFERENCE' 'TYPE' ['NEWABLE'])   # IS not underlined (HRLHLHPDF212IMG), left out in GUID-C9A2889E
+        )+
+        [.]
+      | .
       )+
-      [.]
     ]
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
@@ -1211,14 +1215,23 @@ def specialNameStatement =
     | cobolDevice IS (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*
     # [MF] IS may be left out (HRLHLHPDF205), as in the standard of 1985. [IBM] So in Enterprise COBOL
     # (SPECIAL-NAMES paragraph, p. 125 of SC27-8713-03; the same in 4.2 and 5.2). Fujitsu draws IS not
-    # underlined (V12.2 pp. 89-93, function-name-1 to 3).
-    | %only(MF IBM FUJITSU FLAGOSVS FLAGDOSVS ICONANS85) (cobolSwitch mnemonicName (switchStatus)*)
+    # underlined (V12.2 pp. 89-93, function-name-1 to 3). [RM] So in RM/COBOL (Mnemonic-Name Clause, p. 71 of its
+    # Language Reference Manual).
+    | %only(MF IBM FUJITSU RM FLAGOSVS FLAGDOSVS ICONANS85) (cobolSwitch mnemonicName (switchStatus)*)
     # Only the names of devices, as any two words would do otherwise.
-    | %only(MF IBM FUJITSU FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
+    | %only(MF IBM FUJITSU RM FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : deviceWord) (mnemonicName | mnemonicName : cobolDevice) (switchStatus)*)
+    # [IBM] UPSI-0 to UPSI-7 are the switches of environment-name-2, with IS or without (p. 125 of SC27-8713-03:
+    # "Valid specifications for environment-name-2 are UPSI-0 through UPSI-7"); [MF] so is a function-name UPSI-0 to
+    # UPSI-7 (HRLHLHPDF205). With IS any name is taken by cobolDevice above.
+    | %only(MF IBM FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : upsiSwitch) mnemonicName (switchStatus)*)
     )
 
   where private def switchStatus =
       (ON | OFF) [STATUS] [IS] conditionName
+  end
+
+  where private def upsiSwitch =
+      ('UPSI-0' | 'UPSI-1' | 'UPSI-2' | 'UPSI-3' | 'UPSI-4' | 'UPSI-5' | 'UPSI-6' | 'UPSI-7')
   end
 end
 
@@ -1494,6 +1507,9 @@ def repositoryParagraph = %except(MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGV
         | . (%at specifierStart)    # GNU Cobol accepts this after any of them.
         )+
       ( . | %at (typeBodyStart | paragraphStart | sectionStart | divisionStart) )
+    # [MF] The entries are optional before the closing period (HRLHLHPDF202IMG:
+    # [ repository-entry ] ... ".").
+    | %only(MF) .
     ]
 
   where private def specifierStart =
@@ -1646,6 +1662,10 @@ def selectStatement =
      | %only(FUJITSU) ('SESSION' 'CONTROL' [IS] dataName)
      | %only(FUJITSU) (['SYMBOLIC'] 'DESTINATION' [IS] (dataName | literal))
      | %only(FUJITSU) ('UNIT' 'CONTROL' [IS] dataName)
+     # [MF] With DG, the DATA SIZE and INDEX SIZE clauses of Data General Interactive COBOL, taken as
+     # comments (HRLHLHDDGI01U905, HRLHLHDDGI01U906); only DATA and INDEX are underlined. Its chapter has
+     # no icons, so FLAG reports them for each dialect, as CALL PROGRAM.
+     | %only(DG FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (DATA | INDEX) ['SIZE'] [IS] integer
      ]
 #    [--> .]
     .
@@ -1678,6 +1698,9 @@ def assignToClause =
               | 'DESTINATION-1' | 'DESTINATION-2' | 'DESTINATION-3' | END KEY | 'FORMAT' | 'GROUP'
               | 'MESSAGE' | 'PROCESSING' | 'SELECTED' | 'FUNCTION' | 'SESSION' | 'SYMBOLIC'
               | 'DESTINATION' | 'UNIT' 'CONTROL'
+              # CODE-SET is a reserved word, not a name (HRLHLHARES01): it starts the CODE-SET clause of
+              # RM/COBOL (GUID-B364669E), which is not taken here.
+              | 'CODE-SET'
               ))
         name
       )+
@@ -1687,13 +1710,15 @@ def assignToClause =
 
   where private def multipleReel =  [FOR] MULTIPLE (REEL | UNIT)  end
 
-  # [MF] XML syntax, HRLHLHXMLS01: what other forms do not take.
+  # [MF] XML syntax, HRLHLHXMLS01: what other forms do not take. ADVANCING and OF are not underlined
+  # there, so LINE goes without ADVANCING and ADDRESS without OF.
   where def xmlStream =
-      ( NOT LINE ADVANCING (address | pointerAndLength | literal | dataName)
-      | [LINE ADVANCING] (address | pointerAndLength)
+      ( NOT LINE [ADVANCING] (address | pointerAndLength | literal | dataName)
+      | [LINE [ADVANCING]] (address | pointerAndLength)
+      | LINE (literal | dataName)
       )
   end
-  where private def address = ADDRESS OF dataName end
+  where private def address = ADDRESS [OF] dataName end
   where private def pointerAndLength = dataName LENGTH [IS] dataName end
 end
 
@@ -1702,9 +1727,9 @@ def documentTypeClause = %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'DOCUMENT-TYPE' [IS] ([EXTERNAL] (literal | dataName) | OMITTED)
 end
 
-# [MF] XML syntax, HRLHLHXMLS01.
+# [MF] XML syntax, HRLHLHXMLS01, where VALIDITY is not underlined.
 def checkValidityClause = %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
-    'CHECK' 'VALIDITY' [ON] (INPUT | OUTPUT)
+    'CHECK' ['VALIDITY'] [ON] (INPUT | OUTPUT)
 end
 
 def diskClause =
@@ -1928,6 +1953,10 @@ def ioControlParagraph =
     ( copyStatement
     # [MF] A period after each clause: OSVS and VSC2 (HRLHLHPDF20A).
     | (ioControlClause)+ [%except(ICONOSVS ICONVSC2) . (%at ioControlClause) | .]
+    # [MF] All the clauses are optional before the closing period (HRLHLHPDF211IMG); [RM] so in RM/COBOL
+    # (I-O-CONTROL Paragraph, pp. 74 and 88 of its Language Reference Manual 12) and Fujitsu (4.3.2, p. 130 of
+    # V12.2).
+    | %only(MF RM FUJITSU) .
     )*
     [(%not typeBodyStart) --> (paragraphStart | sectionStart | divisionStart)]
 end
@@ -2173,6 +2202,11 @@ def sdFileDescriptionEntry = %except(STDSRT1)
     | %except(MF) recordingMode   # Micro Focus: not in an SD (HRLHLHPDF304IMG)
     | valueOfFileId
     | encodingClause         # * Fujitsu: the sort-merge file description entry (5.3, p. 150 of V12.2)
+    # [IBM] Format 4 of the file description entry draws VALUE OF, LINAGE and CODE-SET in an SD too (p. 183 of
+    # SC27-8713-03; the same in 4.2 and 5.2).
+    | %only(IBM) valueOf
+    | %only(IBM) linageClause
+    | %only(IBM) codeSetClause
     ]
     ( copyStatement          # SM205A.CBL
     | (--> .)                # TODO Handle skipped.

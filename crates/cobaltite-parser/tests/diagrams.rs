@@ -732,6 +732,9 @@ fn name_for(name: &str, spec: &str) -> String {
         // The parts of the picture string of an external floating-point item (HRLHLHPDF401IMG).
         "significand" if spec.contains("HRLHLHPDF401IMG") => "9.99".into(),
         "exponent" if spec.contains("HRLHLHPDF401IMG") => "99".into(),
+        // The same of IBM (p. 214).
+        "mantissa" if spec.starts_with("lr214a") => "9.99".into(),
+        "exponent" if spec.starts_with("lr214a") => "99".into(),
         // The parts of a floating-point literal (HRLHLHCLAN03IMG).
         "significand" => "1.5".into(),
         "exponent" => "3".into(),
