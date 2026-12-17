@@ -1,0 +1,7 @@
+id: rm268a
+page: 268 ACCEPT Statement (Terminal I-O): TIME Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+[ BEFORE ] TIME { identifier-8 | literal-8 }

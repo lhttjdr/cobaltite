@@ -1,0 +1,8 @@
+id: rm295a
+page: 295 DELETE Statement (Relative and Indexed I-O)
+versions: 12
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION RELATIVE ACCESS DYNAMIC.
+---
+DELETE file-name-1 [ RECORD ] [ INVALID [ KEY ] imperative-statement-1 ] [ NOT INVALID [ KEY ] imperative-statement-2 ] [ END-DELETE ]

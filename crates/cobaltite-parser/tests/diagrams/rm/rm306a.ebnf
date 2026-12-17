@@ -1,0 +1,7 @@
+id: rm306a
+page: 306 DISPLAY Statement (Terminal I-O): CONVERT Phrase
+versions: 12
+place: procedure
+template: DISPLAY ID1 WITH {}.
+---
+CONVERT

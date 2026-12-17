@@ -1,0 +1,7 @@
+id: rm267a
+page: 267 ACCEPT Statement (Terminal I-O): SIZE Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+SIZE { identifier-7 | literal-7 }

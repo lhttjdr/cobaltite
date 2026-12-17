@@ -1,0 +1,7 @@
+id: rm361a
+page: 361 OPEN Statement: INPUT Phrase
+versions: 12
+place: procedure
+template: OPEN {}.
+---
+INPUT file-name-1 [ [ WITH ] LOCK ] [ REVERSED | [ WITH ] NO REWIND ]

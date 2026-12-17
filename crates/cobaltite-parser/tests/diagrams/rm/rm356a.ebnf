@@ -1,0 +1,8 @@
+id: rm356a
+page: 356 MULTIPLY Statement, Format 1: Multiply…By
+versions: 12
+place: procedure
+template: {}.
+---
+MULTIPLY { identifier-1 | literal-1 } BY { identifier-2 [ ROUNDED ] } ...
+[ [ ON ] SIZE ERROR imperative-statement-1 ] [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-MULTIPLY ]

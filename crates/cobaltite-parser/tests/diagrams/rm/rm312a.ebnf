@@ -1,0 +1,9 @@
+id: rm312a
+page: 312 DISPLAY Statement, Format 3: Display Screen-Name
+versions: 12
+place: procedure
+template: {}.
+also: screen | 01 SN1 VALUE "A".
+---
+DISPLAY { screen-name-1 [ [ AT ] {| LINE [ NUMBER ] { identifier-1 | integer-1 } | { COLUMN | COL } [ NUMBER ] { identifier-2 | integer-2 } |}
+                        | AT { identifier-3 | integer-3 } ] } ...

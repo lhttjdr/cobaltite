@@ -1,0 +1,16 @@
+id: rm329a
+page: 329 GO TO Statement, Format 1: Go To (Alterable)
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: ALTER PN2 TO PROCEED TO PN3.
+template: PN2.
+template: {}.
+template: PN3.
+template: STOP RUN.
+name: procedure-name-1 | PN3
+---
+GO [ TO ] [ procedure-name-1 ]

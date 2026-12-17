@@ -1,0 +1,7 @@
+id: rm405e
+page: 405 SET Statement, Format 5: Set Pointer
+versions: 12
+place: procedure
+template: {}.
+---
+SET { { ADDRESS [ IN | OF ] data-name-1 | identifier-4 } ... TO { ADDRESS [ IN | OF ] identifier-5 | identifier-6 | NULL | NULLS } } ...

@@ -1,0 +1,12 @@
+id: rm365c
+page: 365 PERFORM Statement, Format 3: Perform…Until
+versions: 12
+place: procedure
+template: {}.
+known: PERFORM UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM TEST BEFORE UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM WITH TEST BEFORE UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+known: PERFORM TEST AFTER UNTIL ID1 = 1 | refused | p. 365: without procedure-name-1, imperative-statement-1 and END-PERFORM must be specified
+---
+PERFORM [ procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] ] [ [ WITH ] TEST { BEFORE | AFTER } ] UNTIL condition-1
+[ imperative-statement-1 END-PERFORM ]

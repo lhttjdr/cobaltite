@@ -1,0 +1,7 @@
+id: rm406a
+page: 406 SET Statement, Format 6: Set Pointer Up/Down
+versions: 12
+place: procedure
+template: {}.
+---
+SET { { ADDRESS [ IN | OF ] data-name-1 | identifier-4 } ... { UP | DOWN } BY { identifier-7 | integer-3 | LENGTH [ IN | OF ] identifier-8 } } ...

@@ -1,0 +1,7 @@
+id: rm258c
+page: 258 ACCEPT Statement (Terminal I-O): CONTROL Phrase
+versions: 12
+place: procedure
+template: ACCEPT ID1 WITH {}.
+---
+CONTROL { identifier-4 | literal-3 }

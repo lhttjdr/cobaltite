@@ -1,0 +1,8 @@
+id: rm396a
+page: 396 SEARCH Statement, Format 1: Search (Serial)
+versions: 12
+place: procedure
+template: {}.
+---
+SEARCH identifier-1 [ VARYING { identifier-2 | index-name-1 } ] [ [ AT ] END imperative-statement-1 ]
+{ WHEN condition-1 { imperative-statement-2 | NEXT SENTENCE } } ... [ END-SEARCH ]

@@ -1,0 +1,8 @@
+id: rm281a
+page: 281 CALL Statement: USING Phrase
+versions: 12
+place: procedure
+template: CALL "P2" {}.
+---
+USING { [ [ BY ] REFERENCE ] { identifier-2 | OMITTED } ... | [ BY ] CONTENT { identifier-2 | literal-2 | OMITTED } ...
+      | { identifier-2 | literal-2 | OMITTED } ... } ...

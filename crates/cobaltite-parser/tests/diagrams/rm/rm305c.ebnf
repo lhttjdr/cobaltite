@@ -1,0 +1,7 @@
+id: rm305c
+page: 305 DISPLAY Statement (Terminal I-O): CONTROL Phrase
+versions: 12
+place: procedure
+template: DISPLAY "A" WITH {}.
+---
+CONTROL { identifier-4 | literal-4 }

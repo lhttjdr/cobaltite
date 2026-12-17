@@ -97,7 +97,7 @@ const RM_COBOL: Book = Book {
     versions: &[("12", "RM")],
     flags: &[],
     // The general formats of the Language Reference Manual (lists/rm).
-    all: 166,
+    all: 335,
     older: &[],
     label: false,
 };

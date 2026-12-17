@@ -1,0 +1,7 @@
+id: rm326d
+page: 326 EXIT Statement, Format 4: Exit Paragraph or Section
+versions: 12
+place: procedure
+template: {}.
+---
+EXIT { PARAGRAPH | SECTION }
