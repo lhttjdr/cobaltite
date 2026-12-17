@@ -727,6 +727,22 @@ the Wayback Machine (nothing older than Net Express 4.0 and Server Express 2.2);
 DOS, Windows and OS/2" (1993) can only be borrowed and its text is not given; the disks of Microsoft COBOL 4.5 and 5.0;
 the help of Microsoft COBOL 5.0 on dos-help.soulsphere.org, which is level 8; bitsavers, which has no Micro Focus folder. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
 
+The other dialects take the functions of their manuals in the same way (`functions_of` in `crates/cobaltite-ir/src/functions.rs`), by the name in `syntax` and, for ISO, its version; another name is refused, as a function of the user where the dialect has those (ISO from 2002, GnuCOBOL), else as a function which the dialect does not have. The 42 functions of the amendment of 1989 to COBOL 85 (ISO 1989:1985/Amd 1) are the 76 of the Final Committee Draft of COBOL 2002 (15.6 to 15.81 of `iso/iso-iec-fcd-1989-2001.pdf`) but the 34 which its Annex D, item 77, names as new; COBOL 85 itself has none (FIPS PUB 21-2). By dialect (searched on 2026-12-17):
+
+| Dialect | Functions | Source |
+| --- | --- | --- |
+| `ISO:1985` | the 42 | the amendment, which the grammar takes as part of COBOL 85 |
+| `ISO:2002` | 76: the 42 and the 34 of Annex D, item 77 | Final Committee Draft of 2001, clause 15 |
+| `ISO:2014` | 87: those and 11 more, `TRIM` among them | Committee Draft 1.2 of 2009, clause 15 and Annex D.2, item 4 (p. 855) |
+| `ISO:2023`, `ISO` | the 87 of 2014; other names are not known | only the contents of ISO/IEC 1989:2023 are here, which end before clause 15 |
+| `GC` | the 115 of GnuCOBOL 3.2, the 12 it does not implement among them | Appendix C of the GnuCOBOL Manual 3.2-dev (pp. 66 to 68), the same as `function_list` of `cobc/reserved.c` of 3.2 but `ABSOLUTE-VALUE`, which only `acu.words` switches on |
+| `ACU` | the 42, `ABS` (also `ABSOLUTE-VALUE`), `COUNT-LEADING`, `COUNT-TRAILING`, `INTERVAL-TIMER`, `TRIM` | Appendix F of extend 11.0 (docs.rocketsoftware.com); the last four came with 10.2 (ECN-4487, ECN-4490, pp. 31 and 32 of its release notes). Its `TRIM` takes a second argument, the character to trim |
+| `RM` | none | the Language Reference of RM/COBOL 12 has no intrinsic function; `FUNCTION` is only a reserved word (Appendix A, p. 445) |
+| `ILE` | 60: the 42 and 18 more, `TRIM`, `TRIML`, `TRIMR` and the date and time functions among them | Table 39 and pp. 483 to 519 of the ILE COBOL Language Reference 7.3 (SC09-2539-09) |
+| `TANDEM` | the 42, `TEST-NUMVAL`, `TEST-NUMVAL-C` | tables 97 to 100 and pp. 699 to 742 of the NonStop COBOL Manual (862332-003) |
+| `FUJITSU` | 56: the 42 and 14 more, as `ADDR`, `STORED-CHAR-LENGTH` and five of .NET | 2.7, 6.6 and 12.9 of the NetCOBOL Language References V10.2 to V12.2, the same in all five |
+| `HITACHI` | those which 拡張仕様編 and 使用の手引 name, 40 of the 42 among them (not `ORD-MAX`, `ORD-MIN`); other names are not known | its standard functions are in "COBOL2002 言語 標準仕様編", chapter 11, which is only on CD-ROM (the list of manuals on itpfdoc.hitachi.co.jp). 拡張仕様編 (3021-3-605-60) names `ADDR` (15.4.3), the functions of OLE2 (18.5) and of Unicode (25.5), those whose digits 21.10.2 extends (`ANNUITY`, `INTEGER`, `MAX`, `MOD` and others), `TRIM`, `LENGTH`, `CURRENT-DATE` and `WHEN-COMPILED`; "COBOL2002 使用の手引 手引編" (3021-3-602-40) the functions which raise exceptions (21.8.1 (1), pp. 426 and 427), the four `EXCEPTION-` functions (21.7.1, p. 420) and `STANDARD-DEVIATION` and `VARIANCE` (-PortabilityCheck, p. 723). The sections which they cite of 標準仕様編 (11.18 `CURRENT-DATE`, 11.22 to 11.25 the `EXCEPTION-` functions, 11.32 `LENGTH`, 11.72 `WHEN-COMPILED`) are not in the order of ISO, so its list cannot be taken from ISO. Searched for 標準仕様編 (2026-12-17): PDFs of 3021-3-604 (editions -00 to -70), 3020-3-D44 (editions A0 to Z0 and 10 to 60) and 4010-1J-804 (-10 to -30) on itpfdoc.hitachi.co.jp, none there; the pages of the ユーザーズガイド (3020-3-D62) and 使用の手引 (3000-3-D08, 3021-3-602-30 and -40) on functions; NDL Search, which has only "COBOL2002解説", and CiNii Books, which has nothing |
+
 An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
 `9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
 large for such an item there is a size error, which cobc finds only if it has as many digits
