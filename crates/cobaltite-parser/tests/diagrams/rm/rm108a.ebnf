@@ -1,0 +1,8 @@
+id: rm108a
+page: 108 Working-Storage Section
+versions: 12
+place: data-division
+template: DATA DIVISION.
+template: {}
+---
+WORKING-STORAGE SECTION "." [ 77-level-description-entry-1 | record-description-entry-3 ] ...

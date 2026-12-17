@@ -1,0 +1,7 @@
+id: rm17b
+page: 17 LINAGE-COUNTER special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+LINAGE-COUNTER [ { IN | OF } file-name-1 ]

@@ -1,0 +1,8 @@
+id: rm135a
+page: 135 RENAMES Clause
+versions: 12
+place: working-storage
+template: 01 G0. 05 DN2 PIC X. 05 DN3 PIC X.
+template: {}
+---
+66 data-name-1 RENAMES data-name-2 [ { THROUGH | THRU } data-name-3 ] "."

@@ -1,0 +1,7 @@
+id: rm80a
+page: 80 CODE-SET Clause
+versions: 12
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {}.
+---
+CODE-SET [ IS ] alphabet-name-1

@@ -1,0 +1,8 @@
+id: rm84b
+page: 84 RECORD DELIMITER Clause
+versions: 12
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {}.
+name: delimiter-name-1 | LINE-SEQUENTIAL
+---
+RECORD DELIMITER [ IS ] { STANDARD-1 | delimiter-name-1 }

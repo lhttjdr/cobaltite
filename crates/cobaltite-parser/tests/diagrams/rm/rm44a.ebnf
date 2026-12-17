@@ -1,0 +1,26 @@
+id: rm44a
+page: 44 COPY Statement
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+name: text-name-1 | CB1
+name: library-name-1 | LIB1
+name: literal-1 | "CB1"
+name: literal-2 | "LIB1"
+name: pseudo-text-1 | OP1
+name: pseudo-text-2 | OP2
+name: word-1 | W1
+name: word-2 | W2
+note: a period or END-COPY follows COPY, not both (p. 44); the parser reads COPY without finding the copybook.
+---
+COPY { text-name-1 | literal-1 } [ { IN | OF } { library-name-1 | literal-2 } ] [ SUPPRESS [ PRINTING ] ]
+[ REPLACING { { "==" ~ pseudo-text-1 ~ "==" | identifier-1 | literal-3 | word-1 } BY { "==" ~ pseudo-text-2 ~ "==" | identifier-2 | literal-4 | word-2 } } ... ]
+{ "." | END-COPY }

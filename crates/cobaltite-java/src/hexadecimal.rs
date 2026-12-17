@@ -251,7 +251,7 @@ impl<'a> Translator<'a> {
             }
             NumberFunction::NumvalFloat => {
                 let text = self.characters(call.text.as_ref().expect("has a text"), 1)?;
-                return Ok(format!("HexFloat.numvalF({})", text.code));
+                return Ok(format!("HexFloat.numvalF({}, {})", text.code, self.ir.rules.numval_f_signs_after));
             }
             // The number which the text has, made a long floating-point number, as the
             // interpreter does.

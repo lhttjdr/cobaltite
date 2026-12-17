@@ -1,0 +1,7 @@
+id: rm16a
+page: 16 INITIAL-VALUE special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+INITIAL-VALUE [ IN | OF ] data-name-1

@@ -1,0 +1,22 @@
+id: rm166a
+page: 166 Screen Description Entry, Format 3: Screen Field
+versions: 12
+image: 12 | rm167a
+place: screen
+template: 01 S0.
+template: {}
+name: color-name-1 | BLUE
+name: color-name-2 | WHITE
+note: continued on p. 167.
+---
+level-number-1 [ screen-name-1 | FILLER ]
+[ BELL | BEEP ] [ BLANK { SCREEN | LINE | REMAINDER } ] [ BLINK ] [ ERASE { EOS | EOL | SCREEN } ]
+[ [ NO ] HIGHLIGHT | LOWLIGHT ] [ REVERSE | REVERSED | REVERSE-VIDEO ] [ UNDERLINE ]
+[ BACKGROUND [ IS ] color-name-1 | BACKGROUND-COLOR [ IS ] integer-1 ]
+[ FOREGROUND [ IS ] color-name-2 | FOREGROUND-COLOR [ IS ] integer-2 ]
+[ LINE [ [ NUMBER ] [ IS ] { [ PLUS | "+" ] integer-3 | identifier-1 } ] ]
+[ { COLUMN | COL } [ [ NUMBER ] [ IS ] { [ PLUS | "+" ] integer-4 | identifier-2 } ] ]
+{ PICTURE | PIC } [ IS ] character-string-1 { {| FROM { identifier-7 | literal-1 } | TO identifier-8 |} | USING identifier-9 }
+[ [ USAGE [ IS ] ] DISPLAY ] [ BLANK [ WHEN ] ZERO ] [ { JUSTIFIED | JUST } [ RIGHT ] ]
+[ [ SIGN [ IS ] ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ] ]
+[ AUTO | AUTO-SKIP ] [ SECURE ] [ REQUIRED ] [ FULL ] "."

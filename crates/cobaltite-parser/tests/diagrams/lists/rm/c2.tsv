@@ -1,0 +1,7 @@
+# Chapter 2: Identification Division, RM/COBOL Language Reference Manual, second edition
+# id	page	title	kind	versions	why
+rm53a	53	Identification Division Structure	syntax	12
+rm54a	54	Program Identification, the division header	syntax	12
+rm54b	54	PROGRAM-ID Paragraph	syntax	12
+rm55a	55	AUTHOR, INSTALLATION, DATE-WRITTEN, SECURITY, and REMARKS Paragraphs	syntax	12
+rm55b	55	DATE-COMPILED Paragraph	syntax	12

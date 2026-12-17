@@ -1,0 +1,86 @@
+# Chapter 4: Data Division, RM/COBOL Language Reference Manual, second edition
+# id	page	title	kind	versions	why
+rm95a	95	Data Division Structure	syntax	12
+rm96a	96	File Section	syntax	12
+rm96b	96	File Description Entry	syntax	12
+rm97a	97	File Description Entry, continued	syntax	12
+rm97b	97	Sort-Merge File Description Entry	syntax	12
+rm98a	98	BLOCK CONTAINS Clause	syntax	12
+rm99a	99	CODE-SET Clause	syntax	12
+rm99b	99	DATA RECORDS Clause	syntax	12
+rm100a	100	EXTERNAL Clause	syntax	12
+rm100b	100	GLOBAL Clause	syntax	12
+rm100c	100	LABEL RECORDS Clause	syntax	12
+rm101a	101	LINAGE Clause	syntax	12
+rm104f3	104	Figure 3: Logical Page Layout for a General LINAGE Clause	not-syntax	12	p. 104, a picture of the logical page, not syntax
+rm105a	105	RECORD Clause	syntax	12
+rm105f4	105	Figure 4: Logical Page Layout for a Specific LINAGE Clause	not-syntax	12	p. 105, a picture of the logical page, not syntax
+rm107a	107	VALUE OF Clause	syntax	12
+rm108a	108	Working-Storage Section	syntax	12
+rm108b	108	Linkage Section	syntax	12
+rm110a	110	Communication Section	syntax	12
+rm111a	111	Screen Section	syntax	12
+rm112a	112	Record Description Entry	syntax	12
+rm113a	113	77-Level Description Entry	syntax	12
+rm113b	113	Data Description Entry, Format 1: Data-Name Full Declaration	syntax	12
+rm114a	114	Data Description Entry, Format 1, continued	syntax	12
+rm115a	115	Data Description Entry, Format 2: Data-Name Renames	syntax	12
+rm115b	115	Data Description Entry, Format 3: Condition-Name Declaration	syntax	12
+rm115c	115	Data Description Entry, Format 4: Constant-Name Declaration	syntax	12
+rm117a	117	BLANK WHEN ZERO Clause	syntax	12
+rm117b	117	EXTERNAL Clause	syntax	12
+rm118a	118	GLOBAL Clause	syntax	12
+rm119a	119	JUSTIFIED Clause	syntax	12
+rm120a	120	OCCURS Clause, Format 1: Fixed Occurrences	syntax	12
+rm120b	120	OCCURS Clause, Format 2: Variable Occurrences	syntax	12
+rm122a	122	PICTURE Clause	syntax	12
+rm134a	134	REDEFINES Clause	syntax	12
+rm135a	135	RENAMES Clause	syntax	12
+rm136a	136	SAME AS Clause	syntax	12
+rm137a	137	SIGN Clause	syntax	12
+rm139a	139	SYNCHRONIZED Clause	syntax	12
+rm140a	140	USAGE Clause	syntax	12
+rm146a	146	VALUE Clause, Format 1: Data Item Initialization	syntax	12
+rm146b	146	VALUE Clause, Format 2: Condition-Name Values	syntax	12
+rm146c	146	VALUE Clause, Format 3: Constant-Name Value	syntax	12
+rm149a	149	Constant-Name Rules (Format 3 VALUE Clause): constant-expression	syntax	12
+rm151a	151	Communication Description Entry, Format 1: Input CD	syntax	12
+rm151b	151	Communication Description Entry, Format 2: Output CD	syntax	12
+rm152a	152	Communication Description Entry, Format 3: Input-Output CD	syntax	12
+rm164a	164	Screen Description Entry, Format 1: Screen Group	syntax	12
+rm165a	165	Screen Description Entry, Format 2: Screen Literal	syntax	12
+rm166a	166	Screen Description Entry, Format 3: Screen Field	syntax	12
+rm167a	167	Screen Description Entry, Format 3, continued	syntax	12
+rm167b	167	AUTO Clause	syntax	12
+rm168a	168	BACKGROUND Clause	syntax	12
+rm169a	169	BELL Clause	syntax	12
+rm169b	169	BLANK LINE Clause	syntax	12
+rm169c	169	BLANK REMAINDER Clause	syntax	12
+rm169d	169	BLANK SCREEN Clause	syntax	12
+rm170a	170	BLANK WHEN ZERO Clause	syntax	12
+rm170b	170	BLINK Clause	syntax	12
+rm170c	170	COLUMN Clause	syntax	12
+rm171a	171	ERASE Clause	syntax	12
+rm172a	172	FOREGROUND Clause	syntax	12
+rm172b	172	FULL Clause	syntax	12
+rm173a	173	HIGHLIGHT and LOWLIGHT Clauses	syntax	12
+rm173b	173	JUSTIFIED Clause	syntax	12
+rm173c	173	LINE Clause	syntax	12
+rm175a	175	PICTURE Clause	syntax	12
+rm175b	175	REQUIRED Clause	syntax	12
+rm176a	176	REVERSE Clause	syntax	12
+rm176b	176	SECURE Clause	syntax	12
+rm176c	176	SIGN Clause	syntax	12
+rm176d	176	UNDERLINE Clause	syntax	12
+rm177a	177	USAGE Clause	syntax	12
+rm177b	177	VALUE Clause	syntax	12
+rm180a	180	Qualification, Format 1: Data-Names, Index-Names and Condition-Names	syntax	12
+rm180b	180	Qualification, Format 2: LINAGE-COUNTER	syntax	12
+rm180c	180	Qualification, Format 3: Screen-Names	syntax	12
+rm180d	180	Qualification, Format 4: Split-Key-Names	syntax	12
+rm181a	181	Subscripting	syntax	12
+rm181b	181	Subscripting: the syntax of each subscript	syntax	12
+rm182a	182	Reference Modification	syntax	12
+rm184a	184	Identifier	syntax	12
+rm184b	184	Condition-Name	syntax	12
+rm184c	184	Index-Name	syntax	12

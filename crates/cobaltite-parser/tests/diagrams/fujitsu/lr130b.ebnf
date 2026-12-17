@@ -25,9 +25,6 @@ name: MULTIPLE-FILE-TAPE-clause | MULTIPLE FILE TAPE CONTAINS FN1
 name: RERUN-clause | RERUN ON F9 EVERY 10 RECORDS OF FN1
 name: SAME-clause | SAME AREA FOR FN1 FN2
 # the clauses are drawn by their names; "[APPLY {MULTICONVERSATION-MODE | MULTICON} clause]" is written as a choice of the two names of the clause of 4.3.2.1
-known: I-O-CONTROL . . | FUJITSU:12 accepted | the drawing (p. 130) brackets the clauses and their period together, all clauses optional, which makes an empty paragraph of a lone period; a period on its own is no entry, and the parser skips it
-known: I-O-CONTROL . . | FUJITSU:11 accepted | the drawing (p. 130) brackets the clauses and their period together, all clauses optional, which makes an empty paragraph of a lone period; a period on its own is no entry, and the parser skips it
-known: I-O-CONTROL . . | FUJITSU:11.1 accepted | the drawing (p. 130) brackets the clauses and their period together, all clauses optional, which makes an empty paragraph of a lone period; a period on its own is no entry, and the parser skips it
 ---
 I-O-CONTROL "."
 [ [ { APPLY-MULTICONVERSATION-MODE-clause | APPLY-MULTICON-clause } ]

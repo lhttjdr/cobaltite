@@ -40,7 +40,7 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 | `known` | `sentence \| check \| why`: a check which fails on purpose, and where that is written (docs/compatibility.md, a page). There can be more than one. With the check `refused`, every level must report the sentence, as a rule of the page forbids it, and nothing else is checked. |
 | `name` | `name \| text`: what the sentences write for a name of this diagram, in place of what `name_for` gives, where the page asks for a particular kind of it, as `function-name-1 \| CURRENT-DATE` |
 | `before` | `flagged \| why`: the syntax is new in the first version of the spec, so each version of the book before it (which no other file of the diagram has) must report each sentence |
-| `check` | `kind \| why`, for a diagram of a string which the program gives at run time: the sentences go to that check of the run time (`numval`, `numval-c`, `control`; `CHECKS` in `tests/diagrams.rs`), which has to take each, but those which `known: sentence \| refused \| why` names. No `place`, `template`, `icons` or levels then. For `numval` and `numval-c` the words are put together without spaces, `space` is a space, `digit` is `12` and `cs` is `$`; for `control` they have a space between them |
+| `check` | `kind \| why`, for a diagram of a string which the program gives at run time: the sentences go to that check of the run time (`numval`, `numval-c`, `numval-f`, `control`; `CHECKS` in `tests/diagrams.rs`), which has to take each, but those which `known: sentence \| refused \| why` names. No `place`, `template`, `icons` or levels then. For `numval`, `numval-c` and `numval-f` the words are put together without spaces, `space` and `space-string` are a space, `digit` and `n` are `12` and `cs` is `$`; `numval-f` gives the value of the part before `E` with the exponent; for `control` they have a space between them |
 | `wrong` | `"text" \| why`, with `check`: a string which the diagram does not make, which the check has to refuse. There can be more than one. |
 | `note` | free text |
 
@@ -103,7 +103,7 @@ A failure names the file, the image, the sentence, the check, and what the parse
 
 `lists/*.tsv` name every diagram, one per line: the image, its page, the title of the page, the
 kind, and the versions. `#` starts a comment line. The kind is `syntax`; `run-time` for a string
-which the program gives at run time (the arguments of `NUMVAL` and `NUMVAL-C`, the item of the
+which the program gives at run time (the arguments of `NUMVAL`, `NUMVAL-C` and `NUMVAL-F`, the item of the
 `CONTROL` clause), whose spec has `check:`;
 `not-syntax` for figures, flowcharts and the notation legend; `missing` for an image which is not
 to be had. The lists are by chapter, so that each session transcribes its own:

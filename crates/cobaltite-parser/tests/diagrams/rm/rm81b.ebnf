@@ -1,0 +1,7 @@
+id: rm81b
+page: 81 FILE STATUS Clause
+versions: 12
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {}.
+---
+[ FILE ] STATUS [ IS ] data-name-8

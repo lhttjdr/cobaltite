@@ -1,0 +1,7 @@
+id: rm120a
+page: 120 OCCURS Clause, Format 1: Fixed Occurrences
+versions: 12
+place: working-storage
+template: 01 G0. 05 T0 {}. 10 DN4 PIC X.
+---
+OCCURS integer-2 [ TIMES ] [ { ASCENDING | DESCENDING } [ KEY ] [ IS ] { data-name-4 } ... ] ... [ INDEXED [ BY ] { index-name-1 } ... ]

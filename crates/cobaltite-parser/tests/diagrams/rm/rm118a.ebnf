@@ -1,0 +1,7 @@
+id: rm118a
+page: 118 GLOBAL Clause
+versions: 12
+place: working-storage
+template: 01 DN0 PIC X {}.
+---
+[ IS ] GLOBAL

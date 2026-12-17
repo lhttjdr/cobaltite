@@ -1,0 +1,7 @@
+id: rm83a
+page: 83 ORGANIZATION Clause
+versions: 12
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {}.
+---
+[ ORGANIZATION [ IS ] ] { [ BINARY | LINE ] SEQUENTIAL | RELATIVE | INDEXED }

@@ -24,6 +24,8 @@ end
 def copyStatement = %except(STDSTM1)
     copyStatementBody
     ( .
+    | # [RM] END-COPY in place of the period, not both (RM/COBOL Language Reference Manual, p. 44).
+      %only(RM) 'END-COPY'
     | # Some compilers accept a missing period when a data description, or another
       # COPY, follows. Micro Focus needs it (HRLHLHCOMP02 of Visual COBOL 8.0).
       %except(MF) %at (COPY | integerLiteral)
@@ -106,7 +108,8 @@ end
 # [MF] Boxed ANS85 (HRLHLHCOMP03 of Enterprise Developer 11.0): FLAG"ANS74", "OSVS" and "DOSVS"
 # report it.
 def replaceStatement = %except(STDSTM2 FLAGOSVS FLAGDOSVS ICONANS85)
-    REPLACE (replacing | off) .
+    # [RM] END-REPLACE in place of the period (RM/COBOL Language Reference Manual, p. 48).
+    REPLACE (replacing | off) (. | %only(RM) 'END-REPLACE')
 
   # Micro Focus has only pseudo-text in REPLACE, and neither ALSO nor LAST
   # (HRLHLHCOMP03 of Visual COBOL 8.0).

@@ -1,0 +1,7 @@
+id: rm21c
+page: 21 RETURN-CODE special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+RETURN-CODE

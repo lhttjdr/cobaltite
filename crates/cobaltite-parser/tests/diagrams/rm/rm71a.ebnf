@@ -1,0 +1,7 @@
+id: rm71a
+page: 71 DECIMAL-POINT Clause
+versions: 12
+place: special-names
+template: {}.
+---
+DECIMAL-POINT [ IS ] COMMA

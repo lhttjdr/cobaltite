@@ -1,0 +1,7 @@
+id: rm176b
+page: 176 SECURE Clause
+versions: 12
+place: screen
+template: 01 S1 PIC X USING ID1 {}.
+---
+SECURE

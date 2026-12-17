@@ -1,0 +1,7 @@
+id: rm210a
+page: 210 LIKE Condition (Special Case of Relation Condition)
+versions: 12
+place: procedure
+template: IF {} CONTINUE END-IF.
+---
+{ identifier-1 | literal-1 } [ IS ] [ NOT ] LIKE [ {| TRIMMED [ RIGHT | LEFT ] | { CASE-INSENSITIVE | CASE-SENSITIVE } |} ] { identifier-2 | literal-2 }

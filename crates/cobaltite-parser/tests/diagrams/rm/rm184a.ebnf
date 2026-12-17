@@ -1,0 +1,11 @@
+id: rm184a
+page: 184 Identifier
+versions: 12
+place: procedure
+template: DISPLAY {}.
+name: cd-name-1 | CD1
+name: leftmost-character-position-1 | 2
+---
+data-name-1 [ { IN | OF } data-name-2 ] ... [ { IN | OF } { file-name-1 | cd-name-1 } ]
+[ "(" { subscript-1 } ... ")" ]
+[ "(" leftmost-character-position-1 ":" [ length-1 ] [ { JUSTIFIED | JUST } [ RIGHT ] ] ")" ]

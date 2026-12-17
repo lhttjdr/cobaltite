@@ -1,0 +1,8 @@
+id: rm182a
+page: 182 Reference Modification
+versions: 12
+place: procedure
+template: DISPLAY {}.
+name: leftmost-character-position-1 | 2
+---
+data-name-1 "(" leftmost-character-position-1 ":" [ length-1 ] [ { JUSTIFIED | JUST } [ RIGHT ] ] ")"

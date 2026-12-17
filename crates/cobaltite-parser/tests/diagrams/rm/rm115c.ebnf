@@ -1,0 +1,6 @@
+id: rm115c
+page: 115 Data Description Entry, Format 4: Constant-Name Declaration
+versions: 12
+place: working-storage
+---
+78 constant-name-1 VALUE [ IS ] { literal-1 | constant-expression-1 } "."

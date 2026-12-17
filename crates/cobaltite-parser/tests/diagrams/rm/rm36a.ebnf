@@ -1,0 +1,15 @@
+id: rm36a
+page: 36 Source Program General Format
+versions: 12
+place: source
+template: {}
+name: identification-division | IDENTIFICATION DIVISION. PROGRAM-ID. P.
+name: environment-division | ENVIRONMENT DIVISION.
+name: data-division | DATA DIVISION. WORKING-STORAGE SECTION. 01 ID1 PIC X.
+name: procedure-division | PROCEDURE DIVISION. PN1. STOP RUN.
+name: nested-source-program | IDENTIFICATION DIVISION. PROGRAM-ID. Q. END PROGRAM Q.
+name: end-program-header | END PROGRAM P.
+known: IDENTIFICATION DIVISION. PROGRAM-ID. P. IDENTIFICATION DIVISION. PROGRAM-ID. Q. END PROGRAM Q. | refused | p. 36: end-program-header must be there when the program contains another
+---
+identification-division [ environment-division ] [ data-division ] [ procedure-division ]
+[ nested-source-program ] ... [ end-program-header ]

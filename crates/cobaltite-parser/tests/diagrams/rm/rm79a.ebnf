@@ -1,0 +1,8 @@
+id: rm79a
+page: 79 ASSIGN Clause
+versions: 12
+place: file-control
+template: SELECT FN2 {}.
+name: device-name-1 | DISK
+---
+ASSIGN [ TO ] { { data-name-1 | literal-1 } | { DISPLAY | INPUT | OUTPUT | INPUT-OUTPUT | RANDOM | TAPE | device-name-1 } [ data-name-1 | literal-1 ] }

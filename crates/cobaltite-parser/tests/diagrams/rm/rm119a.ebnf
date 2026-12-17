@@ -1,0 +1,7 @@
+id: rm119a
+page: 119 JUSTIFIED Clause
+versions: 12
+place: working-storage
+template: 01 DN0 PIC X {}.
+---
+{ JUSTIFIED | JUST } [ RIGHT ]

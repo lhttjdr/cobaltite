@@ -1,0 +1,10 @@
+id: lr605c
+page: 605 NUMVAL
+versions: 6.4
+check: numval | format 2 of the argument of NUMVAL, the monetary format, with the sign after the number (p. 605)
+wrong: "12 - CR" | two signs after it
+wrong: "12C" | CR cut short
+wrong: "CR12" | CR before the number, which neither format has
+wrong: "12-+" | two signs after it
+---
+[ space ] ~ { digit ~ [ "." ~ [ digit ] ] | "." ~ digit } ~ [ space ] ~ [ "+" | "-" | CR | DB ] ~ [ space ]

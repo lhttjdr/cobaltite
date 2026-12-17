@@ -1,0 +1,7 @@
+id: rm99a
+page: 99 CODE-SET Clause
+versions: 12
+place: file-description
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+---
+CODE-SET [ IS ] alphabet-name-1

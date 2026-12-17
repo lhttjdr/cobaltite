@@ -1,0 +1,7 @@
+id: rm206a
+page: 206 Relation Condition
+versions: 12
+place: procedure
+template: IF {} CONTINUE END-IF.
+---
+{ identifier-1 | literal-1 | arithmetic-expression-1 | index-name-1 } relational-operator { identifier-2 | literal-2 | arithmetic-expression-2 | index-name-2 }

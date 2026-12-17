@@ -1,0 +1,7 @@
+id: rm14b
+page: 14 COUNT special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+COUNT [ IN | OF ] data-name-1

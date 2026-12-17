@@ -46,11 +46,11 @@ lr599a	599	Format FUNCTION MIN ( argument-1 )	syntax	6.4
 lr601a	601	Format FUNCTION MOD ( argument-1 argument-2 )	syntax	6.4
 lr603a	603	Format FUNCTION NATIONAL-OF ( argument-1 ) argument-2	syntax	6.4
 lr605a	605	Format FUNCTION NUMVAL ( argument-1 )	syntax	6.4
-lr605b	605	Format 1: argument-1 digit space + space . - digit . space digit	no-rule	6.4	p. 605, the characters of an argument of NUMVAL, a value at run time: no rule of the grammar takes it
-lr605c	605	Format 2: argument-1, monetary format digit . space space digit . digi	no-rule	6.4	p. 605, the characters of an argument of NUMVAL, a value at run time: no rule of the grammar takes it
+lr605b	605	Format 1: argument-1 digit space + space . - digit . space digit	run-time	6.4
+lr605c	605	Format 2: argument-1, monetary format digit . space space digit . digi	run-time	6.4
 lr607a	607	Format FUNCTION NUMVAL-C ( argument-1 ) argument-2	syntax	6.4
 lr609a	609	Format FUNCTION NUMVAL-F ( argument-1 )	syntax	6.4
-lr609b	609	Format: argument-1 digit space + . space - digit . digit space E + spa	no-rule	6.4	p. 609, the characters of an argument of NUMVAL-F, a value at run time: no rule of the grammar takes it
+lr609b	609	Format: argument-1 digit space + . space - digit . digit space E + spa	run-time	6.4
 lr611a	611	Format FUNCTION ORD ( argument-1 )	syntax	6.4
 lr613a	613	Format FUNCTION ORD-MAX ( argument-1 )	syntax	6.4
 lr615a	615	Format FUNCTION ORD-MIN ( argument-1 )	syntax	6.4

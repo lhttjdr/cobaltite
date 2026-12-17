@@ -1,0 +1,8 @@
+id: rm70a
+page: 70 CURRENCY SIGN Clause
+versions: 12
+place: special-names
+template: {}.
+name: literal-7 | "$"
+---
+CURRENCY [ SIGN ] [ IS ] literal-7

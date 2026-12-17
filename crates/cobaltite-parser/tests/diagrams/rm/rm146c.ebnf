@@ -1,0 +1,7 @@
+id: rm146c
+page: 146 VALUE Clause, Format 3: Constant-Name Value
+versions: 12
+place: working-storage
+template: 78 K0 {}.
+---
+VALUE [ IS ] { literal-1 | constant-expression-1 }

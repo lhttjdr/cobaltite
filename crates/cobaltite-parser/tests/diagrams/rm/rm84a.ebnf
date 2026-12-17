@@ -1,0 +1,7 @@
+id: rm84a
+page: 84 PADDING CHARACTER Clause
+versions: 12
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {}.
+---
+PADDING [ CHARACTER ] [ IS ] { data-name-2 | literal-2 }

@@ -1,0 +1,7 @@
+id: rm180c
+page: 180 Qualification, Format 3: Screen-Names
+versions: 12
+place: procedure
+template: DISPLAY {}.
+---
+screen-name-1 { { IN | OF } screen-name-2 } ...
