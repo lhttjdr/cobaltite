@@ -690,6 +690,7 @@ impl Lowerer<'_> {
                 at,
                 oracle,
                 open_esql: self.open_esql,
+                error_map: self.error_map.clone(),
                 describes_ansi,
                 using_ansi,
                 into_ansi,

@@ -3142,6 +3142,56 @@ fn dates_and_times_of_open_esql() {
     }
 }
 
+/// ERRORMAP names an error map, which the description has in `error-maps` with the records of its file: when
+/// SQLCODE is not 0 or SQLSTATE not 00000, the first record for them and the message, of which 0 and 00000 are
+/// for any and the substring is looked for in the whole message in its case, replaces them, and the message
+/// unless it is left out; ~ makes it spaces with a length of 0 (SQL エラー マッピング GUID-7736738D, with its
+/// examples; GUID-E6B632EE).
+#[test]
+fn error_maps_of_open_esql() {
+    let maps = "[error-maps]\nPgMap = [\"1, 21000, ,-811, 21000\", '0, 00000,\"duplicate\", -803, 22002, Unique constraint violation', \
+                \"0, 01004, , 0, 00000, ~\", \"100, 02000, , 1403, 02000\", \"0, 00000, 'a, b', 5, 01ABC, 'x, y '\"]\n";
+    let ending = |body: &str| format!("{maps}{}", answer("DELETE FROM T", body));
+    let procedure = "SQL{DELETE FROM T} DISPLAY SQLCODE SQLSTATE \"|\" FUNCTION TRIM(SQLERRMC) \"|\". MOVE SQLERRML TO C. DISPLAY C.";
+    for (body, shown) in [
+        ("sqlcode = 1\nsqlstate = \"21000\"\nmessage = \"more than one row\"", "-000000081121000|more than one row|\n   17"),
+        ("sqlcode = -1\nsqlstate = \"23505\"\nmessage = \"ERROR: duplicate key value\"", "-000000080322002|Unique constraint violation|\n   27"),
+        ("sqlcode = -1\nsqlstate = \"23505\"\nmessage = \"ERROR: Duplicate key value\"", "-000000000123505|ERROR: Duplicate key value|\n   26"),
+        ("sqlcode = 0\nsqlstate = \"01004\"\nmessage = \"data truncated\"", "+000000000000000|"),
+        ("sqlcode = 100", "+000000140302000|"),
+        ("sqlcode = -2\nsqlstate = \"42000\"\nmessage = \"it has a, b in it\"", "+000000000501ABC|x, y|\n    5"),
+        ("sqlcode = -1\nsqlstate = \"42000\"\nmessage = \"syntax\"", "-000000000142000|syntax|\n    6"),
+    ] {
+        let (out, result) = with_sql_directive("SQL(ERRORMAP=PgMap)", &ending(body), procedure);
+        assert_eq!(result, Ok(0), "{body}");
+        assert!(out.starts_with(shown), "{body}: {out:?}");
+    }
+    // ~ leaves the message as spaces, with a length of 0.
+    let (out, _) = with_sql_directive("SQL(ERRORMAP=PgMap)", &ending("sqlcode = 0\nsqlstate = \"01004\"\nmessage = \"data truncated\""), procedure);
+    assert!(out.ends_with("    0\n") && !out.contains("data truncated"), "{out:?}");
+    // WHENEVER looks at the SQLCODE as mapped: the +1 of a SELECT with more rows becomes -811, an error.
+    let whenever = "SQL{WHENEVER SQLERROR GO TO E}. SQL{WHENEVER SQLWARNING CONTINUE}. SQL{DELETE FROM T}. DISPLAY 'ON'. STOP RUN. E. DISPLAY 'E'.";
+    let more = ending("sqlcode = 1\nsqlstate = \"21000\"\nmessage = \"more than one row\"");
+    assert_eq!(with_sql_directive("SQL(ERRORMAP=PgMap)", &more, whenever), ("E\n".into(), Ok(0)));
+    assert_eq!(with_sql_directive("SQL", &more, whenever), ("ON\n".into(), Ok(0)));
+    // Without ERRORMAP nothing is mapped.
+    let (out, _) = with_sql_directive("SQL", &ending("sqlcode = 1\nsqlstate = \"21000\"\nmessage = \"more than one row\""), procedure);
+    assert!(out.starts_with("+000000000121000|"), "{out:?}");
+    let failed = with_sql_directive("SQL(ERRORMAP=pgmap)", &ending("sqlcode = -1\nsqlstate = \"42000\""), procedure).1.unwrap_err();
+    assert!(failed.contains("has no error map pgmap"), "{failed}");
+    for (records, why) in [
+        ("\"1, 21000\"", "has 2 values, but a record has 5 or 6"),
+        ("\"0, 00000, ~, 1, 00000\"", "tells ~ only as what the message becomes"),
+        ("\"x, 00000, , 1, 00000\"", "is not an SQLCODE"),
+        ("\"0, 0000, , 1, 00000\"", "is not an SQLSTATE of 5 characters"),
+        ("\"0, 00000, 'a, 1, 00000\"", "a quote which is not closed"),
+    ] {
+        let text = format!("format = 1\n[error-maps]\nM = [{records}]\n");
+        let failed = Description::parse(&text, "in.toml", Path::new("")).map(|_| ()).unwrap_err().to_string();
+        assert!(failed.contains(why), "{records}: {failed}");
+    }
+}
+
 /// The names of cursors are told apart by case with CURSORCASE, and not with NOCURSORCASE, the default
 /// (HRDBRHSQLO0F of Visual COBOL 11.0).
 #[test]

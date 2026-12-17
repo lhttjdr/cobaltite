@@ -15,7 +15,7 @@ use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Signs, Repr, SignPlace, Style};
 
 use crate::given::give;
-use crate::{words, Answer, Cell, Column, Description, Ending, Value};
+use crate::{words, Answer, Cell, Column, Description, Ending, MapMessage, Value};
 
 mod datetime;
 mod lob;
@@ -975,10 +975,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::Lob(ref l) => Some(self.lob_statement(s, l)?),
             _ => None,
         };
-        if let Some(result) = local {
+        if let Some(mut result) = local {
             let what = words(&s.text);
             self.seen = Some(Seen { dynamic: None, executes: None, values: Vec::new(), code: None, partial: false });
             self.session.unknown = None;
+            self.map_errors(s, &mut result.ending)?;
             self.tell(&result, &what, s)?;
             self.session.outcome = outcome(self.description, s, result.ending.code, false);
             return Ok(());
@@ -1199,11 +1200,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let (Some((d, is_bind)), true) = (&s.describes_oracle, code >= 0) {
             self.oracle_describe(s, d, *is_bind, other.as_deref().unwrap_or_default(), result.columns.as_deref())?;
         }
+        // What the program gets, and WHENEVER goes by, is what the error map makes of it.
+        self.map_errors(s, &mut result.ending)?;
         self.tell(&result, what, s)?;
         // For Pro*COBOL SQLWARNING is also when SQLWARN0 is set (8-11): a text was cut, or the answer
         // sets a flag.
         let warned = s.oracle.is_some() && (self.truncated || !result.ending.warnings.is_empty());
-        self.session.outcome = outcome(description, s, code, warned);
+        self.session.outcome = outcome(description, s, result.ending.code, warned);
         if let SqlAction::Prepare { name, .. } = &s.action {
             let key = (self.program.source, name.clone());
             match dynamic {
@@ -2783,6 +2786,35 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     // -- the communications area ---------------------------------------------
+
+    /// ERRORMAP of OpenESQL: when SQLCODE is not 0 or SQLSTATE not 00000, the first record of the map which is
+    /// for them and the message replaces them, and the message as the record tells (SQL エラー マッピング,
+    /// GUID-7736738D of Visual COBOL 11.0).
+    fn map_errors(&self, s: &Sql<M::Place>, ending: &mut Ending) -> Done<()> {
+        let Some(name) = &s.error_map else { return Ok(()) };
+        let Some(records) = self.description.error_maps.get(name) else {
+            return wrong(format!("the description of the input has no error map {name}, which ERRORMAP names, in `error-maps`"));
+        };
+        let state = match &ending.state {
+            Some(state) => Some(state.clone()),
+            None if ending.code == 0 => Some("00000".to_string()),
+            None if ending.code == not_found(self.description, s) => Some("02000".to_string()),
+            None => None,
+        };
+        if ending.code == 0 && state.as_deref() == Some("00000") {
+            return Ok(());
+        }
+        if let Some(r) = records.iter().find(|r| r.is_for(ending.code, state.as_deref(), ending.message.as_deref())) {
+            ending.code = r.new_code;
+            ending.state = Some(r.new_state.clone());
+            match &r.message {
+                MapMessage::Kept => {}
+                MapMessage::Cleared => ending.message = Some(String::new()),
+                MapMessage::Text(text) => ending.message = Some(text.clone()),
+            }
+        }
+        Ok(())
+    }
 
     /// Tells the program how a statement ended. `what` is its text.
     fn tell(&mut self, result: &Result2, what: &[String], s: &Sql<M::Place>) -> Done<()> {

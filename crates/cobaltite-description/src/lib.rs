@@ -74,6 +74,9 @@ pub struct Description {
     pub sql: Vec<Answer>,
     /// For SQL statements without an answer, if they do not get anything.
     pub other_sql: Option<Ending>,
+    /// The error maps of OpenESQL which ERRORMAP names, each with its records as the .emap file has them
+    /// (SQL エラー マッピング, GUID-7736738D of Visual COBOL 11.0).
+    pub error_maps: BTreeMap<String, Vec<MapRecord>>,
     /// The files of BFILEs of Pro*COBOL, which the server has (Pro*COBOL Programmer's Guide 10.2, 13-1, 13-6).
     pub bfiles: Vec<Bfile>,
     /// The SQLCODE if there are no more rows, if the description says it.
@@ -229,6 +232,95 @@ pub struct Ending {
     /// Which of the flags SQLWARN2, SQLWARN3 and SQLWARN4 of the SQLCA of Pro*COBOL are set, by
     /// their numbers (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9). SQLWARN0 is set with any.
     pub warnings: Vec<u8>,
+}
+
+/// A record of an error map of OpenESQL: `{SC-ret-val|0},{SS-ret-val|0},[msg-substr],SC-repl-val,SS-repl-val,[msg-substr-repl-val]`
+/// (GUID-7736738D).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MapRecord {
+    /// The SQLCODE and the SQLSTATE which it is for; 0 and 00000 are for any.
+    pub code: Option<i32>,
+    pub state: Option<String>,
+    /// What the whole message has to have, in its case.
+    pub substring: Option<String>,
+    pub new_code: i32,
+    pub new_state: String,
+    pub message: MapMessage,
+}
+
+/// What a record of an error map does to the message: nothing if it is left out, spaces and a length of 0
+/// with `~`, or another one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MapMessage {
+    Kept,
+    Cleared,
+    Text(String),
+}
+
+impl MapRecord {
+    fn of(text: &str) -> Result<MapRecord, String> {
+        let fields: Vec<String> = map_fields(text)?.into_iter().map(|(f, quoted)| if quoted { f } else { f.trim().to_string() }).collect();
+        if !(5..=6).contains(&fields.len()) {
+            return Err(format!("{text:?} has {} values, but a record has 5 or 6", fields.len()));
+        }
+        let code = |f: &str| f.trim().parse::<i32>().map_err(|_| format!("{f:?} in {text:?} is not an SQLCODE"));
+        let state = |f: &str| {
+            let f = f.trim();
+            if f.chars().count() == 5 { Ok(f.to_string()) } else { Err(format!("{f:?} in {text:?} is not an SQLSTATE of 5 characters")) }
+        };
+        let (old_code, old_state) = (code(&fields[0])?, state(&fields[1])?);
+        // The page tells ~ as what the message becomes, but this one is what is looked for.
+        let substring = match fields[2].as_str() {
+            "" => None,
+            "~" => return Err(format!("~ in {text:?} is where the record has what the message has to have, and its page tells ~ only as what the message becomes (GUID-7736738D)")),
+            s => Some(s.to_string()),
+        };
+        let message = match fields.get(5).map(String::as_str) {
+            None | Some("") => MapMessage::Kept,
+            Some("~") => MapMessage::Cleared,
+            Some(m) => MapMessage::Text(m.to_string()),
+        };
+        Ok(MapRecord {
+            code: (old_code != 0).then_some(old_code),
+            state: (old_state != "00000").then_some(old_state),
+            substring,
+            new_code: code(&fields[3])?,
+            new_state: state(&fields[4])?,
+            message,
+        })
+    }
+
+    /// Whether it is for this SQLCODE, SQLSTATE and message.
+    pub fn is_for(&self, code: i32, state: Option<&str>, message: Option<&str>) -> bool {
+        self.code.is_none_or(|c| c == code)
+            && self.state.as_deref().is_none_or(|s| state == Some(s))
+            && self.substring.as_deref().is_none_or(|s| message.is_some_and(|m| m.contains(s)))
+    }
+}
+
+/// The values of a record, separated by commas, and whether each is in quotes: one in single or double
+/// quotes may have commas, and is without its quotes.
+fn map_fields(text: &str) -> Result<Vec<(String, bool)>, String> {
+    let (mut out, mut field, mut quote, mut quoted) = (Vec::new(), String::new(), None, false);
+    for c in text.chars() {
+        match (quote, c) {
+            (Some(q), c) if c == q => quote = None,
+            (Some(_), c) => field.push(c),
+            (None, '\'' | '"') if field.trim().is_empty() && !quoted => {
+                field.clear();
+                (quote, quoted) = (Some(c), true);
+            }
+            (None, ',') => out.push((std::mem::take(&mut field), std::mem::take(&mut quoted))),
+            (None, c) if quoted && c.is_whitespace() => {}
+            (None, c) if quoted => return Err(format!("{text:?} has {c:?} after a value in quotes")),
+            (None, c) => field.push(c),
+        }
+    }
+    if quote.is_some() {
+        return Err(format!("{text:?} has a quote which is not closed"));
+    }
+    out.push((field, quoted));
+    Ok(out)
 }
 
 /// A value in a row.
@@ -457,6 +549,7 @@ impl Description {
             calls: Vec::new(),
             sql: Vec::new(),
             other_sql: None,
+            error_maps: BTreeMap::new(),
             not_found: None,
             bfiles: Vec::new(),
         };
@@ -605,6 +698,14 @@ impl Description {
             "calls" => self.calls = tables(key, item)?.into_iter().map(|t| call(t, source)).collect::<Read<_>>()?,
             "sql" => self.sql = tables(key, item)?.into_iter().map(|t| answer(t, source)).collect::<Read<_>>()?,
             "bfiles" => self.bfiles = tables(key, item)?.into_iter().map(bfile).collect::<Read<_>>()?,
+            "error-maps" => {
+                for (name, records) in table(key, item)?.iter() {
+                    let wrong = || (format!("the error map {name} must be a list of records, such as [\"1, 21000, , -811, 21000\"]"), records.span());
+                    let all = records.as_array().ok_or_else(wrong)?;
+                    let read = all.iter().map(|r| r.as_str().ok_or_else(wrong).and_then(|t| MapRecord::of(t).map_err(|why| (format!("in the error map {name}: {why}"), records.span()))));
+                    self.error_maps.insert(name.to_string(), read.collect::<Read<_>>()?);
+                }
+            }
             "other-sql" => {
                 let (mut ending, mut has_code) = (Ending::default(), false);
                 for (key, item) in table(key, item)?.iter() {

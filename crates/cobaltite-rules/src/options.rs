@@ -103,6 +103,8 @@ pub struct Settings {
     /// The SQL directive of Micro Focus, which is OpenESQL, as DBMAN=ODBC is its default for native code
     /// (HRDBRHSQLO0H of Visual COBOL 11.0), with what its options change. `None`: NOSQL, the default.
     pub open_esql: Option<OpenEsqlOptions>,
+    /// ERRORMAP of the SQL directive: the name of the error map of OpenESQL (GUID-E6B632EE).
+    pub error_map: Option<String>,
     /// ACCEPTREFRESH of Micro Focus (HRCDRHCDIR10): before ACCEPT of an item of the SCREEN
     /// SECTION, the items in it with USING get the value of their item, and those with TO are
     /// emptied. MS, IBM-MS and PC1 set it.
@@ -546,6 +548,7 @@ impl Settings {
             object_working_storage: None,
             ms: false,
             open_esql: None,
+            error_map: None,
             accept_refresh: false,
             flag: None,
             flag_as: None,
@@ -794,10 +797,13 @@ impl Settings {
                 }
             }
             Effect::Ms(false) => self.ms = false,
-            Effect::OpenEsql(None) => self.open_esql = None,
+            Effect::OpenEsql(None) => (self.open_esql, self.error_map) = (None, None),
             Effect::OpenEsql(Some(options)) => {
                 let o = self.open_esql.get_or_insert_with(OpenEsqlOptions::default);
                 for option in options {
+                    if let SqlOption::ErrorMap(name) = &option {
+                        self.error_map = Some(name.clone());
+                    }
                     if let Err(why) = o.take(option) {
                         return Err(refused(&format!("the option {}", s.text), why));
                     }
@@ -1397,8 +1403,10 @@ impl Default for OpenEsqlOptions {
 }
 
 /// An option of the SQL directive of Micro Focus which changes what a program gets.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SqlOption {
+    /// ERRORMAP, which `Settings::error_map` has.
+    ErrorMap(String),
     CheckSingleton(Option<bool>),
     Ansi92Entry(bool),
     CloseOnCommit(bool),
@@ -1464,7 +1472,7 @@ impl OpenEsqlOptions {
             SqlOption::AllowNullChar(allows) => self.allow_null_char = allows,
             SqlOption::CursorCase(cased) => self.cursor_case = cased,
             SqlOption::PicxBindingNotDefault(is) => self.picx_binding_not_default = is,
-            SqlOption::None => {}
+            SqlOption::None | SqlOption::ErrorMap(_) => {}
         }
         Ok(())
     }
@@ -1482,14 +1490,16 @@ fn open_esql(s: &Setting) -> Effect {
             Some((name, value)) => (name.trim().to_string(), Some(value.trim().to_string())),
             None => (upper.clone(), None),
         };
-        // One character, which may be a space, in its case as it is written.
-        let mut delimiter = || {
+        // Which `NAME=` of the directive as it is written this is.
+        let mut nth = || {
             let seen = delimiters.entry(name.clone()).or_insert(0usize);
             *seen += 1;
-            match written_delimiter(&s.text, &name, *seen) {
-                Some(c) => Ok(c),
-                None => Err("with a delimiter which is not one character (GUID-E47A78EC, GUID-B051F24F, GUID-297498B4)"),
-            }
+            *seen
+        };
+        // One character, which may be a space, in its case as it is written.
+        let mut delimiter = || match written_delimiter(&s.text, &name, nth()) {
+            Some(c) => Ok(c),
+            None => Err("with a delimiter which is not one character (GUID-E47A78EC, GUID-B051F24F, GUID-297498B4)"),
         };
         let option = match (name.as_str(), value.as_deref()) {
             ("DBMAN", Some("ODBC")) => SqlOption::None,
@@ -1541,6 +1551,13 @@ fn open_esql(s: &Setting) -> Effect {
             ("PF_RO_CURSOR" | "PF_UPD_CURSOR", Some(_)) => SqlOption::Primitive(Primitive::Other),
             ("UPD_CONCURRENCY", Some("LOCK" | "OPTIMISTIC" | "OPTCC" | "OPTCCVAL")) => SqlOption::Primitive(Primitive::Other),
             ("IC_FH_ISOLATION" | "ISOLATION", Some("UR" | "CR" | "RR" | "SZ")) => SqlOption::Primitive(Primitive::Other),
+            // The name of the file of the map, without .emap, as it is written (GUID-E6B632EE).
+            ("ERRORMAP", Some(_)) => {
+                match written_value(&s.text, &name, nth()) {
+                    Some(map) => SqlOption::ErrorMap(map),
+                    None => return Refused("with ERRORMAP without the name of a map (GUID-E6B632EE)"),
+                }
+            }
             ("DATE", Some("ODBC" | "ISO" | "JIS")) => SqlOption::Date(DateFormat::Iso),
             ("DATE", Some("USA")) => SqlOption::Date(DateFormat::Usa),
             ("DATE", Some("EUR")) => SqlOption::Date(DateFormat::Eur),
@@ -1591,6 +1608,20 @@ fn open_esql(s: &Setting) -> Effect {
         options.push(option);
     }
     Effect::OpenEsql(Some(options))
+}
+
+/// What is after the `n`th `NAME=` in a directive as it is written, up to a space, a comma or a parenthesis,
+/// or in quotes.
+fn written_value(text: &str, name: &str, n: usize) -> Option<String> {
+    let upper = text.to_ascii_uppercase();
+    let key = format!("{name}=");
+    let at = upper.match_indices(&key).nth(n - 1)?.0 + key.len();
+    let rest = &text[at..];
+    let value: String = match rest.chars().next()? {
+        q @ ('\'' | '"') => rest[1..].split(q).next()?.to_string(),
+        _ => rest.chars().take_while(|c| !c.is_whitespace() && !matches!(c, ',' | ')' | '\'' | '"')).collect(),
+    };
+    (!value.is_empty()).then_some(value)
 }
 
 /// The character after the `n`th `NAME=` in a directive as it is written, alone or in quotes.
