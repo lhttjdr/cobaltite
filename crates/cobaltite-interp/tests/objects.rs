@@ -584,7 +584,7 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\"\n    Filename IS CLASS \"filename\"\n    Event IS CLASS \"event\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\"\n    Filename IS CLASS \"filename\"\n    Event IS CLASS \"event\"\n    MessageFileHandler IS CLASS \"msgfh\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
          DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
@@ -901,6 +901,18 @@ fn micro_focus_event() {
     assert_eq!(
         mf_characters("INVOKE Event \"withObjectEventId\" USING D K RETURNING S\nINVOKE S \"deepCopy\" RETURNING T"),
         "not supported: the method \"deepCopy\" of an event of the class library"
+    );
+}
+
+#[test]
+fn micro_focus_message_file_handler() {
+    // MessageFileHandler (clmsgf00 of the copy of Server Express 4.0 SP2), whose "getMessage" reads
+    // National Language files (clmsgf04), whose format .lng no page describes (opfwex), and whose
+    // other methods only hold names, given back in objects of a class no page tells (clmsgf03,
+    // clmsgf05).
+    assert_eq!(
+        mf_characters("INVOKE MessageFileHandler \"registerMessageFileZ\" USING Z Z RETURNING S"),
+        "not supported: \"registerMessageFileZ\" of MessageFileHandler, which \"will register National Language files, allowing messages to be retrieved from them\" (clmsgf00): \"getMessage\" reads them in the format .lng, which no page describes (clmsgf04; opfwex tells only that mfmsg makes one of a file .err), and without it a MessageFileHandler only holds names, which \"getLanguageLibrary\" and \"getLanguageFilename\" give back in objects of a class which no page tells (clmsgf03, clmsgf05)"
     );
 }
 

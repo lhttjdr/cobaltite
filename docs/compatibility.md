@@ -1675,7 +1675,11 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   does not have them; `setSystemHandler`, as the system handler also
   gets those exceptions; `getSystemHandler`, as its page tells only that it gives back the system
   handler, not what object that is (clexpt04); and
-  MessageFileHandler (clmsgf00), which reads National Language files.
+  MessageFileHandler (`MessageFileHandler is class "msgfh"`, clmsgf00), all ten methods: `getMessage`
+  reads National Language files (clmsgf04), files .lng which mfmsg makes of a file .err (opfwex),
+  whose format no page describes; without it a MessageFileHandler only holds names, which
+  `getLanguageLibrary` and `getLanguageFilename` give back in objects of a class which no page tells
+  (clmsgf03, clmsgf05). The class library of Personal COBOL for Windows 1.1 does not have it.
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
   case, -G, the defaults which all pages give; A, L and Q change nothing here. +P makes the types of parameters known to the run-time system for COM, which changes nothing here, but "the number of parameters in any method called or declared is limited to 31, plus an optional return value" (optrbl of Server Express 4.0 SP2), so a method declared or invoked with more is refused (test `micro_focus_parameter_types`). W is kept:
   with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for

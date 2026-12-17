@@ -710,6 +710,11 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
         BYTE_ARRAY => to_texts(h, Text::ByteArray, arguments, name)?,
         FILENAME => to_filenames(h, arguments, name)?,
         EVENT => to_events(h, arguments, name)?,
+        MESSAGE_FILE_HANDLER => {
+            return wrong(format!(
+                "not supported: {name:?} of MessageFileHandler, which \"will register National Language files, allowing messages to be retrieved from them\" (clmsgf00): \"getMessage\" reads them in the format .lng, which no page describes (clmsgf04; opfwex tells only that mfmsg makes one of a file .err), and without it a MessageFileHandler only holds names, which \"getLanguageLibrary\" and \"getLanguageFilename\" give back in objects of a class which no page tells (clmsgf03, clmsgf05)"
+            ));
+        }
         DBCS_ARRAY => {
             return wrong(format!(
                 "not supported: {name:?} of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what makes a run a double-byte environment (clbase14, lhdbcs01, lhedbc01)"
@@ -2695,6 +2700,10 @@ pub fn to_undefined<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], nam
     }
     done
 }
+
+/// [MF] The file of MessageFileHandler: "MessageFileHandler is class "msgfh"" (clmsgf00 of the
+/// copy of Server Express 4.0 SP2). It is not in the class library of Personal COBOL for Windows 1.1.
+pub const MESSAGE_FILE_HANDLER: &str = "msgfh";
 
 /// [MF] The file of DBCSCharacterArray: "DBCScharacterarray is class "dbcsarry"" (cldbar00 of
 /// the copy of Server Express 4.0 SP2).
