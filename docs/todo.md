@@ -102,9 +102,7 @@ Open:
    audited 2026-12-17):
    - Strict mode: syntax by the level it came with, from the lists of changes of each version
      (Cumulative Changes 12.0 goes back to Server Express); today only reserved words and some
-     50 level marks of the grammar depend on the level. What 10.0 left out of 9.0 (`PERFORM
-     VARYING AUTO` and the rest) should be reported by 10.0 and 11.0 (`MF:10.0`, `MF:11.0`, levels
-     23 and 24), which no mark of the grammar tells apart from 9.0 yet.
+     50 level marks of the grammar depend on the level.
    - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
      the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 15 (Net Express 6.0
      SP1, 5.1 WrapPack 5, Visual COBOL R1; 13 and 14 take that of REUZE Developer 6.0d), and of

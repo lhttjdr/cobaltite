@@ -3632,8 +3632,9 @@ end
 
 # [MF] A parameterized section, which PERFORM gives arguments and which can give back a value:
 # the procedure division and GUID-5F718DAC of Visual COBOL 9.0, the first which has them. Its
-# examples leave out AS and the type of parameters, and BY before REFERENCE (GUID-B798A606).
-def sectionParameters = %only(MF)
+# examples leave out AS and the type of parameters, and BY before REFERENCE (GUID-B798A606). Only 9.0:
+# 10.0 and 11.0 have no page on parameterized sections (MF<23, levels 23 and 24).
+def sectionParameters = %only(MF<23)
     [ '('
       ( sectionParameter:
         [[BY] (REFERENCE | VALUE)] dataName [AS typeName ['=' (literal | constant)]]
@@ -6031,29 +6032,31 @@ end
 # MF: http://documentation.microfocus.com/help/index.jsp?topic=%2Fcom.microfocus.eclipse.infocenter.enterprisedeveloper.vs%2FHRLHLHPDFB01.html
 
 # [MF] The arguments of a parameterized section (GUID-7241BE36 of Visual COBOL 9.0), and where its
-# value goes. An example leaves out BY (GUID-B798A606).
-def sectionArguments = %only(MF)
+# value goes. An example leaves out BY (GUID-B798A606). Only 9.0, as sectionParameters.
+def sectionArguments = %only(MF<23)
     [ '(' ( sectionArgument: [[BY] (REFERENCE | VALUE | CONTENT)] argument )* ')' ]
     [ RETURNING identifier ]
 end
 
-# [MF managed COBOL] For all elements of a collection.
+# [MF managed COBOL] For all elements of a collection. AUTO and a literal only in 9.0: 10.0 and 11.0
+# do not have the diagram GUID-0A827FF0 (MF<23).
 def varyingThrough = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     VARYING
     ( KEY dataName [AS typeName] [VALUE dataName [AS typeName]]   # GUID-FF194F09: KEY and VALUE in any order
     | VALUE dataName [AS typeName] [KEY dataName [AS typeName]]
+    # AUTO before a name, which it would otherwise be taken for.
+    | %only(MF<23) 'AUTO' dataName                                # Enterprise Developer 9.0 (GUID-0A827FF0)
     | dataName [AS typeName]
-    | %only(MF) 'AUTO' dataName                                  # Enterprise Developer 9.0 (GUID-0A827FF0)
     )
-    (THROUGH | THRU) ( identifier | %only(MF) alphanumericLiteral )   # a literal: the same
+    (THROUGH | THRU) ( identifier | %only(MF<23) alphanumericLiteral )   # a literal: the same
 end
 
 # [MF managed COBOL] Disposes of the resource at the end.
 def usingResource = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
     USING
-    ( %only(MF) 'AUTO' dataName '=' managedValue                  # Enterprise Developer 9.0 (GUID-0A827FF0)
+    ( %only(MF<23) 'AUTO' dataName '=' managedValue                # Enterprise Developer 9.0 (GUID-0A827FF0)
     | dataName [AS typeName] ['=' managedValue]
-      ( %only(MF) dataName AS typeName '=' managedValue )*           # more of them: the same
+      ( %only(MF<23) dataName AS typeName '=' managedValue )*         # more of them: the same
     )
 end
 
@@ -6091,7 +6094,7 @@ def varying =
     (%except(STDNUC2) VARYING) ( identifier : (plainIdentifier (%at AS)) | identifier ) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
         (from:  FROM  value                 )
         (by:    BY    value                 | %except(MF ISO<2023) %at UNTIL)
-        (until: UNTIL (condition | %except(IBM<6.4 ISO<2023) EXIT)   # [MF] in the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0)
+        (until: UNTIL (condition | %except(IBM<6.4 ISO<2023 MF>=23) EXIT)   # [MF] in the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0)
            )
     
     (after: AFTER (identifier)
@@ -7667,12 +7670,13 @@ def functionWithoutKeyword = %except(RM ISO<2002)
     | functionName : ('LENGTH' | 'BYTE-LENGTH')
     )
     # [MF] A section called as a function takes BY REFERENCE, VALUE or CONTENT before its
-    # arguments (GUID-507DB86F and GUID-D8820FEE of Enterprise Developer 9.0).
+    # arguments (GUID-507DB86F and GUID-D8820FEE of Enterprise Developer 9.0); 10.0 and 11.0 have
+    # neither, nor the page GUID-7241BE36 (MF<23).
     '(' [ byArgument ([','] byArgument)* [[','] (LEADING | TRAILING)] ] ')'
     [referenceModifier]
 
   where private def byArgument =
-      [ %only(MF) [BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) ] argument
+      [ %only(MF<23) [BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) ] argument
   end
 end
 
