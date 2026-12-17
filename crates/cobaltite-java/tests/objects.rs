@@ -134,6 +134,24 @@ fn remove_and_finalize() {
     check("oo-finalize", fixture("oo-finalize-mf"));
 }
 
+/// A method of the class library which gives back a number to an item of OBJECT-STORAGE of an
+/// object or of its class object, alone or in a group, or of WORKING-STORAGE or LOCAL-STORAGE of
+/// a method: the object or class object which has the item has the area which the class library
+/// puts it into.
+#[test]
+fn returning_to_data_of_objects() {
+    check("oo-returning-storage", fixture("oo-returning-storage-mf"));
+    // WORKING-STORAGE of a method with OOCTRL(-W), which all its invocations share, is a static
+    // field, which is not one which the class library can put bytes into.
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-returning-storage-mf.cbl", env!("CARGO_MANIFEST_DIR"));
+    let fixed = std::fs::read_to_string(&path).unwrap();
+    let shared = format!("      $SET OOCTRL(-W)\n{fixed}")
+        .replace("       LOCAL-STORAGE SECTION.\n", "       WORKING-STORAGE SECTION.\n       01 Ws PIC S9(9) COMP-5.\n       LOCAL-STORAGE SECTION.\n")
+        .replace("           INVOKE L \"size\" RETURNING Ls\n", "           INVOKE L \"size\" RETURNING Ls\n           INVOKE L \"size\" RETURNING Ws\n");
+    assert!(shared.contains("RETURNING Ws"));
+    assert_eq!(refused(&shared), ["not supported in Java: WS, a group in the WORKING-STORAGE of a method, which all its invocations share"]);
+}
+
 /// Instances of Association and of its clones: "key" and "keyData" (classn0k, classn0l), "getkey"
 /// and "getData" (classn0e, classn0b), "setkey" and "setData" (classn0r, classn0q), and the sizes
 /// and templates of the parts (classn0c, classn0f, classn04, classn0m, classn0d, classn0g,
