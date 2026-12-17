@@ -158,7 +158,7 @@ def programDefinition =
     # Groups]), which means this grammar rule could match empty inputs.
     # Allowing that would just cause trouble, so we add an extra restriction
     # on this match to make sure we at least consumed something.
-    (%not ( [(ID | IDENTIFICATION) DIVISION .] typeStart ))
+    (%not ( [(ID | IDENTIFICATION) DIVISION .] (typeStart | FUNCTION-ID) ))
     %notempty (
         # [MF] Leaving out the header of the identification division or PROGRAM-ID is Micro Focus,
         # and the standard of 2002 for the header; leaving out the environment, data or procedure
@@ -211,7 +211,8 @@ end
 
 # What is left out, for the marks: `%at [eof]` always matches, and takes nothing. The use goes by
 # the word before it, or by the one after it if there is none (DialectUses in cobaltite-core).
-private def omittedIdentificationDivision = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) %at [eof] end
+# Leaving out the whole division leaves out PROGRAM-ID, which only Micro Focus can (HRLHLHPDZ113IMG).
+private def omittedIdentificationDivision = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at [eof] end
 private def omittedIdentificationHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) %at (PROGRAM-ID | metadata) end
 private def omittedProgramId = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at [eof] end
 private def omittedEnvironmentDivision = %except(FLAGOSVS FLAGDOSVS ICONANS85) %at [eof] end

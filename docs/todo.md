@@ -397,6 +397,9 @@ no longer reserved is reported. Left out:
   `crates/cobaltite-parser/tests/diagrams/mf`). Also to check: `>>IF CV1 IS DEFINED DISPLAY "T1" >>END-IF` on one
   line is taken without a report (GUID-0663983E); whether the text may share the line of the directive is to be
   read in the rules of GUID-FA468BC8.
+- An empty compilation group is what ISO2002 and MF have (the box at the outer brackets of GUID-2E962680, page
+  HRLHLHPDF101), but `FLAG` does not report it, as there is no word to put the mark on. A program of nothing but
+  `END PROGRAM name.`, which HRLHLHPDZ113IMG also allows, is refused. Both are pinned by known lines.
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
