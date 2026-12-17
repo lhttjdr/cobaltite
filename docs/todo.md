@@ -501,16 +501,10 @@ The XML syntax of Micro Focus: check the other limits of HRLHLHXMLS16 (no level 
 Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
 manual which tells what its statements do as syntax; see compatibility.md for what was searched.
 
-Syntax diagrams as specifications. Every diagram of 3.0 to 11.0 has been compared with the grammar by hand
-(compatibility.md, 2026-12-17), but that comparison is done once and proves nothing later. Transcribe each diagram
-into a machine-readable specification and generate the tests from it; the format and the test harness are set in
-`crates/cobaltite-parser/tests/diagrams/`, and each item below follows
-them. The ✔ of the columns Syntax and Strict mode of the version table is given by the coverage of these
-specifications in the output of the tests; until then those cells stay ◐. By the chapters of Enterprise Developer
-11.0 (628 diagrams, the same in Visual COBOL 11.0):
-
-1. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
-   so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
+Syntax diagrams as specifications: the diagrams of 3.0 to 11.0 are transcribed into the specifications of
+`crates/cobaltite-parser/tests/diagrams/`, all but those of the kind `no-rule` (compatibility.md). Open: the ✔ of the
+columns Syntax and Strict mode of the version table, which the coverage of these specifications in the output of the
+tests is to give; until then those cells stay ◐.
 
 ## Execute more of COBOL
 
