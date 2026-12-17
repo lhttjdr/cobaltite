@@ -1,0 +1,5 @@
+# The storage of RM/COBOL, with GnuCOBOL's rules for executing programs where RM/COBOL has none:
+# comp-rm.cbl only depends on how data are stored.
+format = 1
+name = 'comp-rm'
+extends = ['GC-run', 'RM']

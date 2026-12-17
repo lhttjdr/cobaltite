@@ -133,7 +133,7 @@ impl Gen<'_> {
         self.start(&yes);
         // A count of the rest can come first, as a binary fullword.
         let (number, rest) = match arguments.split_first() {
-            Some((first, rest)) if matches!(&*first.place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::Packed)) => {
+            Some((first, rest)) if matches!(&*first.place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked | Repr::Decimal)) => {
                 (self.evaluate(&Expression::Item(first.place.clone())), rest)
             }
             _ => (u32::MAX.to_string(), arguments),

@@ -1679,6 +1679,14 @@ impl<'a> Lowerer<'a> {
                 is_little: item.usage == Usage::NativeBinary && self.rules.is_little_endian,
             },
             Usage::NativeBinary => Repr::Native { is_little: self.rules.is_little_endian },
+            // Packed without a sign, as the rules say of COMP-6 of RM/COBOL (p. 144 of its Language
+            // Reference Manual), whose picture has no S.
+            Usage::Other(ref u) if matches!(self.program.settings.rules.storage.usage(u), Some(cobaltite_rules::UsageSize::TwoDigitsPerByte)) => {
+                if picture.signed {
+                    return no(format!("has USAGE {u}, which has no sign, and S in its picture"));
+                }
+                Repr::UnsignedPacked
+            }
             _ => return no(format!("has USAGE {}", usage())),
         };
         // PIC X(2) COMP-X is a number with 2 bytes, which holds all they hold; DISPLAY shows 4 digits (Number::digits_shown).

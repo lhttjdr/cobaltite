@@ -119,6 +119,8 @@ fn integer(p: &Place) -> Option<Number> {
         Repr::Packed => n.digits == 2 * p.size as u32 - 1 && n.digits <= 37,
         // A digit in each byte, which the runtime reads and writes.
         Repr::Decimal => false,
+        // Two digits in each byte, without a sign, which the runtime reads and writes.
+        Repr::UnsignedPacked => false,
         // In UTF-16.
         Repr::National(_) => false,
     };

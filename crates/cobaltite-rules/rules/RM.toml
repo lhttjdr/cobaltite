@@ -1,0 +1,80 @@
+# RM/COBOL 12, with its default configuration. From its Language Reference Manual, second edition
+# ("LRM"), and its User's Guide, second edition ("UG"), whose Appendix C (pp. 451-474) has the
+# formats of the data. What they do not tell is left out, and programs which depend on it are
+# refused. Not compared with the compiler.
+#
+# Not here, so unknown:
+# - storage.sync: SYNCHRONIZED aligns an item to an even byte, and an item of an odd length gets a
+#   FILLER of one byte after it (LEFT) or before it (RIGHT) (LRM pp. 139-140). Records, index
+#   items and items of level 01 and 77 are aligned so as well. The rules here cannot say that an
+#   item is padded to an even length.
+#   Of any usage, so storage.sync.characters is unknown too.
+# - names.length: the LRM gives no length for user-defined words as such (p. 8); program-names
+#   have 1 to 30 characters (p. 54), and EXTERNAL matches the first 30 (pp. 100, 118).
+format = 1
+name = "RM"
+syntax = "RM"
+extends = ["common", "RM-run"]
+
+[storage]
+# The FILLER which SYNCHRONIZED needs is generated before the item (LRM p. 140).
+placing = "slack-in-group"
+# "A pointer is a 24-byte structure that includes address, offset, and length fields" (LRM p. 145;
+# UG p. 474: three quantities of 64 bits, the highest byte first).
+address = 24
+# The size of index data items is four bytes but with the 2 Option (UG p. 168).
+index = 4
+# COMP-1 is as COMP-4 of two bytes (UG p. 168), whose picture does not change its size (UG p. 463).
+comp-1 = "two-byte-binary"
+# COMP is a digit in each byte, with a byte for the sign after them, 0Dh for negative numbers and
+# 0Ch for others (UG pp. 461-462), with the default COMPUTATIONAL-TYPE.
+comp = "decimal"
+# Table 42 (UG p. 458; Table 13, LRM p. 138): { and A to I for positive digits, } and J to R for
+# negative ones, as with EBCDIC.
+embedded-sign = "ebcdic"
+# Without a SIGN clause the sign is with the last digit (UG p. 458).
+default-sign = "trailing"
+# "The ASCII code-set is used to represent all data items whose usage is DISPLAY" (UG p. 452).
+charset = "ascii"
+
+# Tables 43 and 44 (UG pp. 467, 469), BINARY-ALLOCATION=RM, the default: 2 bytes for 1 to 4
+# digits, 4 for 5 to 9, 8 for 10 to 18 and 16 for 19 to 30, also for COMP-5 (UG pp. 470-471;
+# LRM pp. 142-143). BINARY (n), COMP-4 (n) and COMP-5 (n) have n bytes, 1 to 16 (LRM p. 140).
+[storage.binary]
+signed = { 4 = 2, 9 = 4, 18 = 8, 30 = 16 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8, 30 = 16 }
+given-bytes = true
+
+# Only 9, V and P (and S) in the picture (UG pp. 470-471).
+[storage.comp-5]
+signed = { 4 = 2, 9 = 4, 18 = 8, 30 = 16 }
+unsigned = { 4 = 2, 9 = 4, 18 = 8, 30 = 16 }
+characters = "none"
+
+# There is no COMP-X (LRM pp. 140-141).
+[storage.comp-x]
+digits = "none"
+characters = "none"
+
+# COMP-6 is unsigned packed decimal, two digits in each byte and no half byte for a sign; an odd
+# number of digits gets a half byte more at the left, which holds no digit (LRM p. 144; UG p. 472).
+[storage.usage]
+COMP-6 = "two-digits-per-byte"
+
+# SYNCHRONIZED pads items of any usage (LRM pp. 139-140), which the rules cannot say.
+[storage.sync]
+characters = "unknown"
+
+[evidence]
+"storage.placing" = "manual"
+"storage.address" = "manual"
+"storage.index" = "manual"
+"storage.comp-1" = "manual"
+"storage.comp" = "manual"
+"storage.embedded-sign" = "manual"
+"storage.default-sign" = "manual"
+"storage.charset" = "manual"
+"storage.binary" = "manual"
+"storage.comp-5" = "manual"
+"storage.comp-x" = "manual"
+"storage.usage.COMP-6" = "manual"

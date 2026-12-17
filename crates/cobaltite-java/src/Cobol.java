@@ -1500,6 +1500,85 @@ final class Cobol {
         return new BigDecimal(isNegative ? number.negate() : number, decimals(plain));
     }
 
+    /**
+     * Packed without a sign: two digits in each byte, and with an odd number of them a half byte
+     * at the left which holds none (COMP-6, p. 144 of the Language Reference Manual of RM/COBOL).
+     */
+    static String unsignedPacked(long value, String picture) {
+        return unsignedPacked(BigDecimal.valueOf(value), picture);
+    }
+
+    static String unsignedPacked(BigDecimal value, String picture) {
+        String all = digits(unscaled(value, picture), picture);
+        all = all.length() % 2 == 0 ? all : "0" + all;
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < all.length(); i += 2) {
+            out.append((char) Integer.parseInt(all.substring(i, i + 2), 16));
+        }
+        return out.toString();
+    }
+
+    static BigDecimal fromUnsignedPacked(String text, String picture) {
+        int count = expand(picture).replace("V", "").length();
+        StringBuilder all = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            all.append(Character.forDigit(c >> 4 & 15, 16)).append(Character.forDigit(c & 15, 16));
+        }
+        if (!isNumeric(all.toString())) {
+            throw new NumberFormatException("0x" + all + " is not a packed number without a sign");
+        }
+        return new BigDecimal(new BigInteger(all.substring(all.length() - count)), decimals(picture));
+    }
+
+    /** Whether each half byte is a digit, also the one which holds none (p. 219 of that manual). */
+    static boolean isUnsignedPacked(String field, String picture) {
+        return field.chars().allMatch(c -> c >> 4 <= 9 && (c & 15) <= 9);
+    }
+
+    /**
+     * A digit in each byte, and after them a byte for the sign if the picture has S: 0x0D if
+     * negative, 0x0C if not (COMP of RM/COBOL, pp. 461-462 of its User's Guide).
+     */
+    static String unpacked(long value, String picture) {
+        return unpacked(BigDecimal.valueOf(value), picture);
+    }
+
+    static String unpacked(BigDecimal value, String picture) {
+        String plain = picture.replace("S", "");
+        BigInteger number = unscaled(value, plain);
+        StringBuilder out = new StringBuilder();
+        for (char c : digits(number, plain).toCharArray()) {
+            out.append((char) (c - '0'));
+        }
+        if (!plain.equals(picture)) {
+            out.append((char) (number.signum() < 0 ? 0x0D : 0x0C));
+        }
+        return out.toString();
+    }
+
+    static BigDecimal fromUnpacked(String text, String picture) {
+        String plain = picture.replace("S", "");
+        int count = expand(plain).replace("V", "").length();
+        StringBuilder digits = new StringBuilder();
+        for (char c : text.substring(0, count).toCharArray()) {
+            if (c > 9) {
+                throw new NumberFormatException("byte " + (int) c + " is not a digit of a decimal number");
+            }
+            digits.append((char) ('0' + c));
+        }
+        BigInteger number = new BigInteger(digits.toString());
+        boolean isNegative = !plain.equals(picture) && text.charAt(count) == 0x0D;
+        return new BigDecimal(isNegative ? number.negate() : number, decimals(plain));
+    }
+
+    /** Whether each byte is a digit, and the last one a sign if the picture has S. */
+    static boolean isUnpacked(String field, String picture) {
+        boolean signed = picture.contains("S");
+        int count = field.length() - (signed ? 1 : 0);
+        boolean hasSign = !signed || field.charAt(count) == 0x0C || field.charAt(count) == 0x0D;
+        return hasSign && field.substring(0, count).chars().allMatch(c -> c <= 9);
+    }
+
     /** COMP: binary, with the highest byte first. */
     static String binary(long value, String picture) {
         return binary(BigDecimal.valueOf(value), picture);

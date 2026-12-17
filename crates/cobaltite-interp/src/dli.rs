@@ -61,7 +61,7 @@ impl Machine<'_> {
         let mut count = None;
         // A count of the rest can come first, as a binary fullword.
         if let Some(first) = arguments.first() {
-            if matches!(&*first.place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::Packed)) {
+            if matches!(&*first.place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked | Repr::Decimal)) {
                 count = Some(Machine::number(self, &first.place)?.to_integer());
                 arguments = &arguments[1..];
             }

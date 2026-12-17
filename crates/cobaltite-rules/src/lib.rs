@@ -160,6 +160,8 @@ pub struct Storage {
     pub comp_1: Option<Comp1>,
     /// What COMP-2 is. Without the rule a floating-point item of eight bytes.
     pub comp_2: Option<Comp2>,
+    /// What COMP and COMPUTATIONAL are. Without the rule the same as BINARY.
+    pub comp: Option<Comp>,
     /// The bytes of COMP, COMP-4 and BINARY, by their digits.
     pub signed_binary: Option<Sizes>,
     pub unsigned_binary: Option<Sizes>,
@@ -204,6 +206,9 @@ pub struct Sync {
     pub procedure_pointer: Option<Alignment>,
     pub float: Option<Alignment>,
     pub double: Option<Alignment>,
+    /// For DISPLAY, NATIONAL, packed and decimal items. Unknown where the clause pads them in a
+    /// way which this cannot say, as RM/COBOL does.
+    pub characters: Option<Alignment>,
     /// For other usages with a size, unless they are in `usages`.
     pub other: Option<Alignment>,
     pub usages: BTreeMap<String, Option<Alignment>>,
@@ -264,6 +269,19 @@ pub enum Comp1 {
     BinaryShort,
     /// As S9(4) COMP, whatever its picture: Micro Focus with COMP1"BINARY" (GUID-45C29E5B).
     Comp4Digits,
+    /// A binary item of two bytes with a sign, the highest byte first, whose digits are those of
+    /// its picture: as COMP-4 of two bytes, RM/COBOL (User's Guide 12, pp. 168 and 463).
+    TwoByteBinary,
+}
+
+/// What COMP is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Comp {
+    /// The same as BINARY.
+    Binary,
+    /// A digit in each byte, and a byte for the sign after them if it has one: RM/COBOL
+    /// (User's Guide 12, pp. 461-462).
+    Decimal,
 }
 
 /// What COMP-2 is.
@@ -406,6 +424,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("IBM-run", include_str!("../rules/IBM-run.toml")),
     ("GC-run", include_str!("../rules/GC-run.toml")),
     ("MF-run", include_str!("../rules/MF-run.toml")),
+    ("RM-run", include_str!("../rules/RM-run.toml")),
     ("IBM", include_str!("../rules/IBM.toml")),
     ("MF", include_str!("../rules/MF.toml")),
     ("FUJITSU", include_str!("../rules/FUJITSU.toml")),
@@ -414,6 +433,7 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("HITACHI64", include_str!("../rules/HITACHI64.toml")),
     ("GC", include_str!("../rules/GC.toml")),
     ("ISO1985", include_str!("../rules/ISO1985.toml")),
+    ("RM", include_str!("../rules/RM.toml")),
     ("GC+IBM", include_str!("../rules/GC+IBM.toml")),
     ("GC+MF", include_str!("../rules/GC+MF.toml")),
     ("GC+COBOL85", include_str!("../rules/GC+COBOL85.toml")),
@@ -555,11 +575,13 @@ pub enum Dialect {
     GnuCobol,
     /// The COBOL 85 standard. What it leaves open is as with `GnuCobol`.
     Iso1985,
+    /// RM/COBOL 12.
+    Rm,
 }
 
 impl Dialect {
     /// In the order of their declaration.
-    pub const ALL: [Dialect; 8] = [
+    pub const ALL: [Dialect; 9] = [
         Dialect::Ibm,
         Dialect::MicroFocus,
         Dialect::Fujitsu,
@@ -568,6 +590,7 @@ impl Dialect {
         Dialect::Hitachi64,
         Dialect::GnuCobol,
         Dialect::Iso1985,
+        Dialect::Rm,
     ];
 
     /// That of its rule file.
@@ -581,6 +604,7 @@ impl Dialect {
             Dialect::Hitachi64 => "HITACHI64",
             Dialect::GnuCobol => "GC",
             Dialect::Iso1985 => "ISO1985",
+            Dialect::Rm => "RM",
         }
     }
 }

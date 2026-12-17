@@ -47,6 +47,10 @@ pub enum Repr {
     /// USAGE NATIONAL: the same in UTF-16.
     National(SignPlace),
     Packed,
+    /// Packed, without a half byte for a sign: COMP-6 of RM/COBOL (p. 144 of its Language
+    /// Reference Manual), which has no sign. With an odd number of digits the first half byte
+    /// holds none of them, and is 0.
+    UnsignedPacked,
     /// A digit in each byte, 0 to 9, and after them a byte for the sign if it has one: COMP-2
     /// with COMP2"DECIMAL" of Micro Focus, as ACUCOBOL-GT has it.
     Decimal,
@@ -85,7 +89,7 @@ pub fn is_little(n: &Number) -> Option<bool> {
         Repr::Binary | Repr::WholeBinary => Some(false),
         Repr::Native { is_little } | Repr::Integer { is_little } => Some(is_little),
         Repr::Wrapped { is_little } => Some(is_little),
-        Repr::Zoned(_) | Repr::Packed | Repr::Decimal | Repr::National(_) => None,
+        Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked | Repr::Decimal | Repr::National(_) => None,
     }
 }
 
@@ -299,6 +303,15 @@ impl Number {
                     half if self.signed && self.signs.packed_negative(half) => -value,
                     _ => value,
                 }
+            }
+            Repr::UnsignedPacked => {
+                // Each half byte is a digit, also the one at the left which an odd number of digits does not use.
+                let halves: Vec<u8> = bytes.iter().flat_map(|b| [b >> 4, b & 15]).collect();
+                if halves.iter().any(|n| *n > 9) {
+                    return Err(Fault::NotNumeric);
+                }
+                let unused = halves.len().saturating_sub(self.digits as usize);
+                halves[unused..].iter().fold(0i128, |value, n| value * 10 + *n as i128)
             }
             Repr::Decimal => {
                 let (digits, sign) = match bytes.split_last() {
@@ -527,6 +540,8 @@ impl Number {
                 let sign = bytes.last().map_or(0, |b| b & 15);
                 self.get(bytes).is_ok() && self.signs.packed_valid(self.signed, sign)
             }
+            // Each byte has two digits (p. 219 of the Language Reference Manual of RM/COBOL).
+            Repr::UnsignedPacked => self.get(bytes).is_ok(),
             Repr::Decimal => {
                 let sign = bytes.last().copied();
                 let sign_ok = !self.signed || sign.is_some() && (sign == self.signs.decimal(true) || sign == self.signs.decimal(false));
@@ -616,6 +631,15 @@ impl Number {
                     *b = next() << 4 | low;
                 }
             }
+            Repr::UnsignedPacked => {
+                let mut rest = value.unsigned_abs();
+                for b in bytes.iter_mut().rev() {
+                    let low = (rest % 10) as u8;
+                    let high = (rest / 10 % 10) as u8;
+                    rest /= 100;
+                    *b = high << 4 | low;
+                }
+            }
             Repr::Decimal => {
                 let digits = match bytes.split_last_mut() {
                     Some((last, digits)) if self.signed => {
@@ -677,6 +701,30 @@ mod tests {
         Repr::Packed,
         Repr::Binary,
     ];
+
+    /// COMP-6 of RM/COBOL: two digits in each byte, and with an odd number of them a half byte at
+    /// the left which holds none, and does not count for the size error (p. 144 of its Language
+    /// Reference Manual). The item is NUMERIC if each half byte is a digit (p. 219).
+    #[test]
+    fn unsigned_packed() {
+        let n = |digits, scale| Number { repr: Repr::UnsignedPacked, digits, scale, signed: false, signs: Signs::Ebcdic };
+        assert_eq!(stored(n(4, 0), 2, "1234"), [0x12, 0x34]);
+        assert_eq!(stored(n(3, 1), 2, "12.34"), [0x01, 0x23]);
+        // A negative number is stored without its sign.
+        assert_eq!(stored(n(3, 0), 2, "-7"), [0x00, 0x07]);
+        // 1234 does not fit 3 digits: a size error, though the half byte at the left is free.
+        let mut bytes = [0x09, 0x99];
+        assert!(!n(3, 0).put(&mut bytes, Decimal::parse("1234").unwrap(), false, true));
+        assert_eq!(bytes, [0x09, 0x99]);
+        assert_eq!(stored(n(3, 0), 2, "1234"), [0x02, 0x34]);
+        assert_eq!(n(3, 0).get(&[0x01, 0x23]).unwrap().value, 123);
+        // The half byte at the left is no digit of the value, but has to be a digit.
+        assert_eq!(n(3, 0).get(&[0x51, 0x23]).unwrap().value, 123);
+        assert!(n(3, 0).is_valid(&[0x51, 0x23]));
+        assert!(!n(3, 0).is_valid(&[0xF1, 0x23]));
+        assert!(!n(4, 0).is_valid(&[0x12, 0x3C]));
+        assert!(n(4, 0).get(&[0x12, 0x3C]).is_err());
+    }
 
     #[test]
     fn bytes() {
