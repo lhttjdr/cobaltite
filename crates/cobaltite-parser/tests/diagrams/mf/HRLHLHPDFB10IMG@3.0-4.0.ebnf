@@ -1,0 +1,22 @@
+id: HRLHLHPDFB10IMG
+page: HRLHLHPDFB03 READ 文, 書き方 5 (索引ファイル)
+versions: 3.0-4.0
+image: 3.0 | lrpdfb10
+image: 4.0 | lrpdfb10
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM RECORD KEY IS DN1.
+also: file-section | 01 R2. 03 DN1 PIC X.
+note: split-key-name is boxed MF only; NOT INVALID KEY and END-READ share one box of ANS85; INVALID KEY is a bracket of its own.
+known: READ FN1 KEY SPLIT1 | FLAG"ANS74" flagged | the parser cannot tell a split key name from a data name (both are user-defined words, and the split key is declared in the SELECT entry), so FLAG cannot report it; the box is pinned here only
+known: READ FN1 KEY SPLIT1 | FLAG"ANS85" flagged | the same
+known: READ FN1 KEY SPLIT1 | FLAG"COBOL370" flagged | the same
+known: READ FN1 KEY SPLIT1 | FLAG"OS390" flagged | the same
+known: READ FN1 KEY SPLIT1 | FLAG"ENTCOBOL" flagged | the same
+known: READ FN1 KEY SPLIT1 | FLAG"ISO2002" flagged | the same
+---
+READ file-name [ RECORD ] [ INTO identifier ]
+  <MF: [ WITH { [ KEPT | NO | IGNORE ] LOCK | WAIT } ]>
+  [ KEY [ IS ] { data-name | <MF: split-key-name> } ]
+  [ INVALID [ KEY ] imperative-statement-3 ]
+  <ANS85: [ NOT INVALID [ KEY ] imperative-statement-4 ] [ END-READ ]>
