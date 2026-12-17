@@ -1,6 +1,9 @@
 id: GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41
 page: HRLHLHPDF40R VALUE 句, format 3
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf416
+image: 4.0 | lrpdf416
+# lrpdf416 of 3.0 and 4.0 draws the expression out: literal, NEXT, LENGTH OF or START OF an identifier, joined by + - * / AND OR; constant-expression-1 has these
 place: working-storage
 template: 78 X1 {}.
 ---

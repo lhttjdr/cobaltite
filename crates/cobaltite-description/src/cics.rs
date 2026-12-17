@@ -25,6 +25,8 @@ pub struct Cics {
     pub tctua: Option<Vec<u8>>,
     /// What LOAD gives, by the names of the programs, in upper case.
     pub loads: BTreeMap<String, Vec<u8>>,
+    /// The templates of DOCUMENT, by their names.
+    pub templates: BTreeMap<String, Vec<u8>>,
     pub files: Vec<DataSet>,
     /// All queues which there are.
     pub temporary: Option<Vec<Queue>>,
@@ -130,6 +132,15 @@ pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
                         return Err((format!("the name of the program {program} must have 1 to 8 characters"), value.span()));
                     }
                     out.loads.insert(program.to_uppercase(), characters_of(program, value)?);
+                }
+            }
+            "templates" => {
+                for (name, value) in table(key, item)?.iter() {
+                    // "the 48-byte name of a template"
+                    if name.is_empty() || name.len() > 48 || name.contains(' ') {
+                        return Err((format!("the name of the template {name} must have 1 to 48 characters and no spaces"), value.span()));
+                    }
+                    out.templates.insert(name.to_string(), characters_of(name, value)?);
                 }
             }
             "files" => out.files = tables(key, item)?.into_iter().map(data_set).collect::<Read<_>>()?,

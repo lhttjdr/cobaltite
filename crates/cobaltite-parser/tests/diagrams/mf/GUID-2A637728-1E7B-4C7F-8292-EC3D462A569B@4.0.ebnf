@@ -1,0 +1,47 @@
+id: GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B
+page: HRLHLHPDF40Q USAGE 句
+versions: 4.0
+image: 4.0 | GUID-BA7A2ACD-9D9A-41D5-8D26-8BF8A762BF75
+# without POINTER-32 and UTF-8, which 8.0 has
+place: working-storage
+template: 01 X1 {}.
+note: the lines indented under the first of a box are its alternatives.
+known: USAGE COMPUTATIONAL | FLAG"ANS74" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+known: USAGE COMPUTATIONAL | FLAG"ANS85" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+known: USAGE COMPUTATIONAL | FLAG"ISO2002" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+known: USAGE COMP | FLAG"ANS74" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+known: USAGE COMP | FLAG"ANS85" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+known: USAGE COMP | FLAG"ISO2002" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+---
+USAGE [ IS ]
+{ <ANS85: BINARY <MF: [ "(" integer-1 ")" ]>>
+| <ISO2002 MF: BINARY-CHAR { SIGNED | UNSIGNED }>
+| <ISO2002 MF: BINARY-SHORT { SIGNED | UNSIGNED }>
+| <ISO2002 MF: BINARY-LONG { SIGNED | UNSIGNED }>
+| <ISO2002 MF: BINARY-DOUBLE { SIGNED | UNSIGNED }>
+| BIT
+| <NET JVM: { CHARACTER | class-name-1 }>
+| <OSVS VSC2 MF: { COMPUTATIONAL | COMP } <MF: [ "(" integer-1 ")" ]>>
+| <OSVS VSC2 MF: { COMPUTATIONAL-1 | COMP-1 | COMPUTATIONAL-2 | COMP-2 }>
+| <OSVS VSC2 MF XOPEN: { COMPUTATIONAL-3 | COMP-3 }>
+| <OSVS VSC2 MF: { COMPUTATIONAL-4 | COMP-4 } <MF: [ "(" integer-1 ")" ]>>
+| <OSVS VSC2 MF: { COMPUTATIONAL-5 | COMP-5 } <MF: [ "(" integer-1 ")" ]>>
+| <MF: { COMPUTATIONAL-X | COMP-X }>
+| <NET JVM: { CONDITION-VALUE | DECIMAL }>
+| DISPLAY
+| <MF: EVENT-POINTER>
+| <ISO2002: { FLOAT-SHORT | FLOAT-LONG }>
+| INDEX
+| <MF: { MONITOR-POINTER | MUTEX-POINTER }>
+| <ISO2002 MF: NATIONAL>
+| <NET JVM: OBJECT>
+| <ISO2002 MF: { OBJECT REFERENCE [ interface-name-1 | [ FACTORY OF ] ACTIVE-CLASS ]
+               | OBJECT REFERENCE [ FACTORY OF ] class-name-1 [ ONLY | <NET: EVENT> ] }>
+| <ANS85: PACKED-DECIMAL>
+| <VSC2 MF: POINTER>
+| <MF COB370: PROCEDURE-POINTER>
+| <ISO2002 MF: PROGRAM-POINTER [ TO program-proto-type-name-1 ]>
+| <MF: SEMAPHORE-POINTER>
+| <NET JVM: STRING>
+| <MF: { THREAD-POINTER | typedef-name-1 }>
+}

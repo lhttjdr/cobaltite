@@ -50,6 +50,7 @@ aid = "PF3"
 | `assign` | `ASSIGN` 按其选项给出的内容：`APPLID = "PROD"`。`CWALENG` 和 `TWALENG` 也是 `ADDRESS CWA` 和 `TWA` 所给区域的长度 |
 | `tctua` | TCTUA 的字符，供 `ADDRESS TCTUA` 使用；没有 TCTUA 时不写它，而在 `assign` 中写 `TCTUALENG = 0` |
 | `load` | `LOAD` 按程序名给出的内容：`TABLE1 = "..."` |
+| `templates` | `DOCUMENT CREATE` 和 `INSERT` 的 `TEMPLATE` 所用的文档模板，按名称给出：`GREET = "Hello, &WHO;!"` |
 | `conditions` | 以某个条件结束的命令，见下文 |
 
 如果程序改变文件和队列然后使用 `SYNCPOINT ROLLBACK`，它们还需要 `recoverable = true` 或 `false`。
@@ -91,6 +92,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `CANCEL` | ✔ `START` 的 `REQID` |
 | `LOAD`、`RELEASE` | ✔ 描述中 `load` 的内容，不支持 `ENTRY` |
 | `SPOOLOPEN OUTPUT`、`SPOOLWRITE`、`SPOOLCLOSE` | ✔ 不支持 `OUTDESCR`；不支持 `SPOOLOPEN INPUT` 和 `SPOOLREAD`，Enterprise Developer 也不支持它们（HRRHCAPIAS1Y、AS28） |
+| `DOCUMENT CREATE`、`INSERT`、`SET`、`RETRIEVE`、`DELETE` | ✔ 支持模板和符号；不支持 `DOCSIZE`、代码页，以及不带 `DATAONLY` 的 `RETRIEVE`（HRRHCAPIAD1C 至 AD1G） |
 | `SYNCPOINT`、`ENQ`、`DEQ`、`ASSIGN` | ✔ |
 | `GETMAIN`、`FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ 不支持 `ACEE` |
@@ -139,9 +141,10 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
 - 带 `TOKEN` 的 `READ` 是为更新而读，依据“If you specify TOKEN it implies update”（READ，dfhp4_read），任务可以这样持有一个文件的多条记录。带该 `TOKEN` 的 `REWRITE`、`DELETE` 和 `UNLOCK` 针对它的记录；不在使用中的 `TOKEN` 是 `INVREQ` 47，不带 `TOKEN` 时它们针对不带 `TOKEN` 的 `READ UPDATE`（REWRITE dfhp4_rewrite、DELETE dfhp4_delete、UNLOCK dfhp4_unlock）。页面只说这个值是唯一的；这里从 1 开始计数。被拒绝的有：对任务已为更新而读的记录再做 `READ UPDATE`、另一个文件的记录的 `TOKEN`、同时带 `TOKEN` 和 `RIDFLD` 的 `DELETE`，这些页面都没有说明，而 Enterprise Developer 对最后一种只检查语法（HRRHCAPIAD0F）；以及 `READNEXT` 和 `READPREV` 的 `UPDATE` 和 `TOKEN`，API 参考（dfhp4_readnext）只对以 RLS 方式访问的文件给出它们。
 - 按输入顺序的文件的记录按其地址排列，地址由描述给出，因为 CICS 没有任何页面说明它们如何计算：“each record is identified by its relative byte address (RBA)”，“After a record has been stored in an ESDS, its RBA remains constant”（dfhp3mk）。所以对它的 `WRITE` 被拒绝，因为新记录需要一个地址；Enterprise Developer 完全支持它（HRRHCAPIAW0X）。RIDFLD 需要 `RBA`，扩展寻址的文件需要 `XRBA`（dfhp3a8）；对其他文件用 `XRBA` 是 `INVREQ` 59，`DELETE` 是 `INVREQ` 21（READ dfhp4_read、DELETE dfhp4_delete）。没有 `EQUAL` 时，浏览从 RIDFLD 起的第一个地址开始，与相对记录相同。被拒绝的有：按键排序的文件的 `RBA`，其地址“can change during the transaction”（dfhp3a8），且不在描述中；扩展寻址的文件的 `RBA`，“CICS treats ... as being the top half of 8-byte XRBAs”（dfhp3_esds_upgrade）；带 `RBA` 的 `READ` 的 `GTEQ`，API 参考只对按键排序的文件给出它；以及改变长度的 `REWRITE`，因为“You cannot ... alter their lengths”（dfhp3mk）没有说明是哪个条件。
 - `SPOOLCLOSE` 保留的内容在该命令之后写到标准输出：“In all other cases, the default disposition is KEEP”（SPOOLCLOSE，dfhp4_spoolclose）。页面说令牌是“CICS-allocated”且有 8 个字符，没有说它的内容；这里按顺序计数。被拒绝的有：在 `SYNCPOINT`、`RETURN` 或任务结束时仍打开的报告，因为 SPOOLOPEN OUTPUT（dfhp4_spoolopenoutput）说 CICS 这时删除它，而 SPOOLCLOSE 说保留它；第二个打开的报告，因为页面没有说这是否是 `SPOLBUSY`；以及字母或数字以外的 `CLASS`，因为页面没有说哪些有效。EIBFN 的值取自 CICS TS for OS/390 应用编程参考（SC33-1688-02）的附录 A。
+- 文档在任务期间存在。`DOCTOKEN` 按顺序计数，因为页面只说它有 16 个字节。模板接受 `#set`、`#echo`、`#include`（最多 32 层，否则为 `TEMPLATERR`）和 `&NAME;`，但 HTML 注释内不替换；`#set` 只在程序没有设置该符号时给出值，模板中最后一个 `#set` 有效（CICS TS 5.3 应用编程指南 SC34-7403 的“Embedded template commands”“Using symbols in document templates”“Symbols in HTML comments”）。`SET` 给出的值会被反转义：`+` 为空格，`%XX` 为该字节；`DELIMITER` 不能是空字符、shift-out、shift-in、空格、`+`、`:`、`=`、`%` 或 `\`（“Rules for specifying symbols and symbol lists”）。被拒绝的有：`#exec` 等其他模板命令；不带 `DATAONLY` 时 `RETRIEVE` 给出的内容，其格式在 5.3（SC34-7402-00）和 TS for OS/390（SC33-1688-02）的 API 参考、应用编程指南、Enterprise Developer 的页面以及网络搜索（"DOCUMENT RETRIEVE" DATAONLY format bookmarks）中都没有描述；需要转换的 `DOCSIZE`、`HOSTCODEPAGE`、`CLNTCODEPAGE` 和 `CHARACTERSET`；名称无效的符号列表或没有值的符号，因为页面没有说 `SYMBOLERR` 和 `TEMPLATERR` 在 RESP2 中的偏移从哪里算起；书签 `TOP`；`FROMDOC` 会重复的书签；以及覆盖含书签数据的 `INSERT`。EIBFN 取自 CICS TS 5.3 的 API 参考。
 - 文件、队列、`LINK`、`START` 和 `CANCEL` 命令的 `SYSID` 必须指明本地系统，本地系统由 `cics.assign` 中的 `SYSID` 给出，与 `ASSIGN SYSID` 相同。这时命令针对本系统：“in which case the resource to be accessed is assumed to be on the local system”（ASSIGN，dfhp4_assign），“unless the SYSID option names the local system”（function shipping，dfht124），`LINK` 则是“CICS ignores the name”（dfhp4_link）。其他系统被拒绝，因为没有任何内容描述它；`cics.conditions` 可以为这样的命令给出 `SYSIDERR`。
 - 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。Cobaltite 按 CICS 的 API 参考处理它们。
-- Enterprise Developer 支持许多在这里被拒绝的选项，例如其他系统的 `SYSID`、带 `RBA` 和 `XRBA` 的 `WRITE`、`READNEXT` 和 `READPREV` 的 `TOKEN`、`SEND MAP` 的 `ACCUM` 和 `PAGING`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项；还有 `WEB`、`DOCUMENT`、资源的 `INQUIRE` 和 `SET` 等命令。页面说受支持的命令约有 220 个，这里执行其中的 54 种形式。见 [todo.md](../todo.md)。
+- Enterprise Developer 支持许多在这里被拒绝的选项，例如其他系统的 `SYSID`、带 `RBA` 和 `XRBA` 的 `WRITE`、`READNEXT` 和 `READPREV` 的 `TOKEN`、`SEND MAP` 的 `ACCUM` 和 `PAGING`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项；还有 `WEB`、资源的 `INQUIRE` 和 `SET` 等命令。页面说受支持的命令约有 220 个，这里执行其中的 59 种形式。见 [todo.md](../todo.md)。
 - 语法把 `FEPI`、`GDS` 和 `TRACE` 作为命令接受，因为 Enterprise Developer 的页面有它们；运行时它们会被拒绝。
 
 为找到解释这些标签的页面所做的搜索：docs.rocketsoftware.com 和 microfocus.com 上的 Enterprise Developer 帮助（microfocus.com 的英文页面现在跳转到找不到的页面），amc.rocketsoftware.co.jp 上 Enterprise Developer 3.0、5.0、8.0、10.0 和 11.0 的页面（3.0 没有标签；8.0 英文版用 “Full” 和 “Recognized”），以及网络搜索 `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`、`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`、`"The READ function is supported" CICS Micro Focus` 和 `docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`。其中第二个找到了 COBEC 消息。没有与 Enterprise Developer 做任何比较。

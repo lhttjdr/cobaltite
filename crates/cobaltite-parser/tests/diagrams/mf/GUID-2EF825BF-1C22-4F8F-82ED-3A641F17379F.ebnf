@@ -1,0 +1,9 @@
+id: GUID-2EF825BF-1C22-4F8F-82ED-3A641F17379F
+page: GUID-B0078DBA-1185-4A09-8A60-E9C9868569B0 JSON PARSE 文, phrase-1
+versions: 8.0-11.0
+place: procedure
+template: JSON PARSE ID1 INTO ID2 CONVERTING {}
+icons: ENT MF | the line of icons of GUID-B0078DBA-1185-4A09-8A60-E9C9868569B0
+note: the general format of the page (GUID-680B224B-38F3-4997-8585-48B69C76D4C9, the same bytes since 5.0) does not use phrase-1 and has no CONVERTING; the general rules say the CONVERTING phrase names the items parsed as JSON BOOLEAN, more than one with ALSO. The template puts phrase-1 after CONVERTING.
+---
+identifier-5 [ FROM ] [ JSON ] { BOOLEAN | BOOL } using-phrase-1

@@ -317,7 +317,8 @@ writes LLVM IR as text. What the generated code does itself:
   interpreter has too: `cbl_invoke` gives it the arguments with bits of `SHAPE_*`, which tell
   what each item is, and the item after `RETURNING`, so that it checks them as `run` does. Not
   yet compiled: Callback, entryCallback, SortedCollection and the ExceptionManager, which
-  execute methods written in COBOL, and the object-oriented COBOL of IBM. A `CALL` of a program which is not there
+  execute methods written in COBOL, "raiseException" of Base, whose exception handler is such
+  a method, and the object-oriented COBOL of IBM. A `CALL` of a program which is not there
   asks `cbl_extension` first whether it is a class extension, whose methods it registers.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.

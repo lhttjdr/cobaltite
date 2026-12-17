@@ -1,0 +1,16 @@
+id: HRLHLHPDFC46IMG
+page: HRLHLHPDFC0D WAIT 文, format 1 (thread)
+versions: 3.0-11.0
+place: procedure
+template: {}.
+also: working-storage | 01 TP1 USAGE THREAD-POINTER.
+also: working-storage | 01 PTR1 USAGE POINTER.
+icons: MF | the line of icons of HRLHLHPDFC0D
+note: thread-pointer-1 is USAGE THREAD-POINTER and identifier-1 USAGE POINTER or four bytes (HRLHLHPDFC0D); thread-pointer-1 and pointer-1 are written TP1 and PTR1, declared by also.
+---
+<MF: WAIT [ FOR ] thread-pointer-1
+  [ RETURNING [ INTO ] { pointer-1 | identifier-1 } ]
+  [ STATUS [ IS ] identifier-2 ]
+  [ [ ON ] EXCEPTION imperative-statement-1 ]
+  [ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+  [ END-WAIT ]>

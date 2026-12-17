@@ -130,6 +130,56 @@ fn compiled_programs_do_what_run_does() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// [MF] What a compiled program cannot do yet of native OO COBOL, and which is seen only when it
+/// is executed, ends it with a message: "raiseException" of Base (20.2.2 of "OO Programming
+/// with Object COBOL"), whose exception handler is a method written in COBOL.
+#[test]
+fn objects_which_are_not_compiled_yet_end_the_program() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("raising-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("raising.cbl");
+    let lines = [
+        "       IDENTIFICATION DIVISION.",
+        "       PROGRAM-ID. RAISING.",
+        "       ENVIRONMENT DIVISION.",
+        "       OBJECT SECTION.",
+        "       CLASS-CONTROL.",
+        "           Account IS CLASS \"account\".",
+        "       DATA DIVISION.",
+        "       WORKING-STORAGE SECTION.",
+        "       01 A OBJECT REFERENCE.",
+        "       01 N PIC X(4) COMP-5 VALUE 3.",
+        "       PROCEDURE DIVISION.",
+        "           INVOKE Account \"new\" RETURNING A",
+        "           INVOKE A \"raiseException\" USING N",
+        "           STOP RUN.",
+        "       END PROGRAM RAISING.",
+        "       CLASS-ID. Account INHERITS FROM Base.",
+        "       OBJECT SECTION.",
+        "       CLASS-CONTROL.",
+        "           Account IS CLASS \"account\"",
+        "           Base IS CLASS \"base\".",
+        "       END CLASS Account.",
+    ];
+    fs::write(&source, lines.join("\n") + "\n").unwrap();
+    let program = work.join("raising");
+    let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(o.status.success(), "{}", shown(&o));
+    let o = Command::new(&program).current_dir(&work).output().unwrap();
+    let errors = String::from_utf8_lossy(&o.stderr);
+    assert!(
+        errors.contains("not supported in a compiled program yet: \"raiseException\" of Base, which executes the exception handler, a method written in COBOL"),
+        "{}",
+        shown(&o)
+    );
+    assert_ne!(o.status.code(), Some(0), "{}", shown(&o));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The arithmetic which compiled programs do in their code instead of calling the runtime is
 /// the same: each program in `tests/inline` does the same with `run`, compiled, and compiled
 /// with `COBALTITE_NO_INLINE`, with each of the rules in `tests/inline/rules` which
