@@ -194,7 +194,7 @@ example of `QUERY ODBC` has `TABLETYPE` where its syntax has `TYPE`; both are ta
 shares with Pro\*COBOL and Db2 is one grammar; the semantics know which host variables these statements
 set (`GET HDBC`, the result of `CALL`, `RETURNING` of `CONNECT`), and `WHENEVER ... PERFORM` performs the
 paragraph, as `DO PERFORM` does. When a program is executed, what is only of OpenESQL is refused, with the
-reason, as no precompiler option chooses it. Searched on the web (2026-12-17) for what the manual leaves
+reason: no mode chooses OpenESQL yet, which is a gap of this implementation, not of the manual (see todo.md). Searched on the web (2026-12-17) for what the manual leaves
 open, with "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" and "Micro Focus OpenESQL "SET :host_variable"
 "OPTION" DATEDELIM embedded SQL": the results show the same example with `TABLETYPE` in the English pages of
 Visual COBOL 3.0 and 6.0 on microfocus.com; nothing was found on what `SET :H = OPTION` with a value means, nor on the character

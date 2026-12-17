@@ -353,7 +353,7 @@ impl Lowerer<'_> {
             return order("only Pro*COBOL has INTO in OPEN", "10-18");
         }
         if let Some(what) = of_open_esql(&s) {
-            return error(&s, format!("not supported: {}, as {what} is of OpenESQL, the precompiler of Micro Focus, which is not one of those which can be chosen", text_of(&s)));
+            return error(&s, format!("not supported: {}, as {what} is of OpenESQL, the precompiler of Micro Focus, for which there is no mode yet", text_of(&s)));
         }
         // These only tell something to the precompiler.
         let is_declaration = [

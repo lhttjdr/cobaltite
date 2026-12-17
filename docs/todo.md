@@ -435,7 +435,15 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
-2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
+2. OpenESQL, the precompiler of Micro Focus (session koopa-rs-e2, after the CICS item). Now each statement of
+   埋め込み SQL 文 (Visual COBOL 11.0) is parsed, and the semantics know which host variables it sets, but
+   `cobaltite run` refuses what is only of OpenESQL (`of_open_esql` in `crates/cobaltite-ir/src/sql.rs`), because
+   no setting chooses it yet. That refusal is a gap of the implementation, not of the manual. To do: a mode for it,
+   chosen the way `--sql oracle` is (`--sql openesql`, or `SQL(DBMAN=ODBC)` under Micro Focus), which executes the
+   statements and clauses which the pages tell clearly, with answers from the description. Only what the pages
+   leave unclear is refused, saying so. The list of these statements is in footnote ¹⁶ of
+   [compatibility.md](compatibility.md#precompilers).
+3. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
    [compatibility.md](compatibility.md#options-in-the-source)): its dialects (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to
    `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"BS2000"`) set the directives of their pages
    and are refused by the first which is not supported. The directives of theirs which are refused, one by
