@@ -540,11 +540,6 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
 
 - Strict mode (◐ before 3.0 and for 12.0, note ⁴): the diagrams of 3.0 to 11.0 check each level; before 3.0
   Language References are missing, and 12.0 has release notes only. Search the other manuals for them.
-- Reserved words of 10.0 and 11.0: the English tables of docs.rocketsoftware.com (editions of November 2026) have
-  `CONSTANT`, `LOC`, `UTF-8`, `BOOL`, `BYTE-LENGTH`, `CODEPAGE` and `VALIDATING` (11.0 also `CONDITION-VALUE` and
-  `IGNORING`) at levels, and no `FIXED`, as 12.0 has; the Japanese ones of amc, which are taken, do not. Find out
-  which is the table that 10.0 and 11.0 shipped with (an older English edition, the release notes or the help of the
-  product), and take it (compatibility-notes.md#note-5).
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
 
 ## Execute more of COBOL

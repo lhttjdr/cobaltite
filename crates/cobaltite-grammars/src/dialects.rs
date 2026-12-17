@@ -588,15 +588,18 @@ const MF_VERSIONS: &[(&str, &str, &str)] = &[
     ("5.0", "3.0", "Visual COBOL and Enterprise Developer 5.0"),
     ("6.0", "6.0", "Visual COBOL and Enterprise Developer 6.0"),
     ("7.0", "6.0", "Visual COBOL and Enterprise Developer 7.0"),
-    // 8.0 adds POINTER-32; 9.0 has no FIXED, which 8.0, 10.0 and 11.0 reserve from level 3.
+    // 8.0 adds POINTER-32; 9.0 has no FIXED, which 8.0 reserves from level 3.
     ("8.0", "8.0", "Visual COBOL and Enterprise Developer 8.0"),
     ("9.0", "9.0", "Visual COBOL and Enterprise Developer 9.0"),
-    ("10.0", "8.0", "Visual COBOL and Enterprise Developer 10.0"),
-    ("11.0", "8.0", "Visual COBOL and Enterprise Developer 11.0"),
-    // The table of the pages of 12.0 (in English, of 2 December 2026), which has BOOL, BYTE-LENGTH,
-    // CODEPAGE, CONDITION-VALUE, CONSTANT, IGNORING, LOC, UTF-8 and VALIDATING at their levels and
-    // no FIXED; see docs/compatibility-notes.md#note-5.
-    ("12.0", "12.0", "Visual COBOL and Enterprise Developer 12.0"),
+    // The tables of 10.0 to 12.0 are the English ones of docs.rocketsoftware.com, not the Japanese ones of
+    // amc, which for 10.0 and 11.0 are the file of 8.0 (see docs/compatibility-notes.md#note-5). 10.0 adds
+    // VALIDATING at 16, CONSTANT, LOC and UTF-8 at 21, BOOL and BYTE-LENGTH at 22 and CODEPAGE at 23, as its
+    // release notes tell ("a new default level (MF"23") of reserved words", 666134), and has no FIXED;
+    // 11.0 adds CONDITION-VALUE and IGNORING at 24 (its release notes: the IGNORING phrase of JSON PARSE,
+    // CONDITION-VALUE in native code, LANGLEVEL"24"); 12.0 has the table of 11.0.
+    ("10.0", "10.0", "Visual COBOL and Enterprise Developer 10.0"),
+    ("11.0", "11.0", "Visual COBOL and Enterprise Developer 11.0"),
+    ("12.0", "11.0", "Visual COBOL and Enterprise Developer 12.0"),
 ];
 
 /// The levels of `MFLEVEL` (`LANGLEVEL`, HRCDRHCDIR4E of 11.0), which marks of the grammar name.
@@ -637,7 +640,8 @@ fn micro_focus_table(name: &str) -> &'static str {
         "6.0" => include_str!("../words/mf/6.0.txt"),
         "8.0" => include_str!("../words/mf/8.0.txt"),
         "9.0" => include_str!("../words/mf/9.0.txt"),
-        "12.0" => include_str!("../words/mf/12.0.txt"),
+        "10.0" => include_str!("../words/mf/10.0.txt"),
+        "11.0" => include_str!("../words/mf/11.0.txt"),
         _ => unreachable!("no table {name}"),
     }
 }

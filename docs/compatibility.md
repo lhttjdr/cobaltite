@@ -62,8 +62,8 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 6.0 and 7.0 (`MF:6.0`, `MF:7.0`, `MF:21`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 8.0 (`MF:8.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/): see [reference](../reference/README.md) |
 | | 9.0 (`MF:9.0`, `MF:22`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese: see [reference](../reference/README.md) |
-| | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese: see [reference](../reference/README.md) |
+| | 10.0 (`MF:10.0`, `MF:23`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
+| | 11.0 (`MF:11.0`) | manual ⁷, reserved words | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in Japanese, and the reserved words in English: see [reference](../reference/README.md) |
 | | 12.0 (`MF:12.0`, `MF:24`; `MF`) | release notes; as 11.0 | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ the Language Reference, in English: see [reference](../reference/README.md); [Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | manual, in part ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | manual ⁸, its 275 [diagrams](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [reference manual](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf), without its appendices |
@@ -119,8 +119,8 @@ missing and the levels go by the reserved words, the lists of changes and some m
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
 words up to that level (HRCDRHCDIR4E). Levels 1 to 9 take the table of Appendix D
-of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, which gives the level of each word; 12.0 that of its
-Language Reference (2 December 2026). ◐: 13 to 15 take that of Net Express 5.0 with the words which the guides
+of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, which gives the level of each word; 10.0 to 12.0 the English ones
+of their Language References, as those of amc for 10.0 and 11.0 are that of 8.0. ◐: 13 to 15 take that of Net Express 5.0 with the words which the guides
 "Upgrading to Visual COBOL" list as added at 14 and 15, as no table of their own was found in any manual or archive
 checked. Details:
 [compatibility-notes.md](compatibility-notes.md#note-5).

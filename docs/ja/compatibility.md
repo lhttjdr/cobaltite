@@ -54,8 +54,8 @@
 | | 6.0 と 7.0（`MF:6.0`、`MF:7.0`、`MF:21`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
 | | 8.0（`MF:8.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) の言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
 | | 9.0（`MF:9.0`、`MF:22`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
-| | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）：[reference](../../reference/README.md) を参照 |
+| | 10.0（`MF:10.0`、`MF:23`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../reference/README.md) を参照 |
+| | 11.0（`MF:11.0`） | マニュアル ⁷、予約語 | ✔ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（日本語）、予約語（英語）：[reference](../../reference/README.md) を参照 |
 | | 12.0（`MF:12.0`、`MF:24`。`MF`） | リリースノート、11.0 と同じ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ✔ 言語リファレンス（英語）：[reference](../../reference/README.md) を参照。[Cumulative Changes 12.0](https://docs-be.rocketsoftware.com/bundle/visualcobol_rn12_120_pdf/raw/resource/enus/visual_cobol_cumulative_changes_sx_to_vc_eclipse_vvc120.pdf) |
 | ACUCOBOL-GT | 6 | マニュアルの一部 ³ | ◐ | ✘ | ✘ | – | ✘ |
 | `ACU` | 8.1.3 | マニュアル ⁸、その 275 の[構文図](compatibility-notes.md#acucobol-diagrams) | ◐ | ✘ | ✘ | – | ◐ [リファレンスマニュアル](http://web.archive.org/web/2022/https://supportline.microfocus.com/documentation/books/acu/813/acugt_reference_manual_v813.pdf)、付録を除く |
@@ -98,7 +98,7 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 ⁴ 3.0 から 11.0（レベル 19 から 24）は ✔ です。厳格モードはレベルごとに分かれ、構文図のテストがそれを確かめます。各レベルはその版の構文図の構文を受け付け、後から入った構文を、仕様の版と変更一覧に従って報告しなければなりません。3.0 より前は言語リファレンスの一部がなく、レベルは予約語、変更一覧、文法の一部の印に従うので ◐ です。リリースノートしかない 12.0 も ◐ です。詳細：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
-⁵ 各バージョンは自分の製品の予約語の表を使い（`words/mf`）、`MF"n"` はそのレベルまでの語を選びます（HRCDRHCDIR4E）。レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を使います。この表は各語のレベルを示しています。12.0 はその言語リファレンスの表（2026 年 12 月 2 日）を使います。◐：調べたどのマニュアルとアーカイブにも自分の表が見つからないため、レベル 13 から 15 は Net Express 5.0 の表に、ガイド「Upgrading to Visual COBOL」が 14 と 15 で追加されたとする語を加えて使います。詳細：[compatibility-notes.md](compatibility-notes.md#note-5)。
+⁵ 各バージョンは自分の製品の予約語の表を使い（`words/mf`）、`MF"n"` はそのレベルまでの語を選びます（HRCDRHCDIR4E）。レベル 1 から 9 は HP MPE/iX 5.0 版 COBOL for UNIX の言語リファレンスの付録 D の表を使います。この表は各語のレベルを示しています。10.0 から 12.0 はその言語リファレンスの英語の表を使います。amc の 10.0 と 11.0 の表は 8.0 のものだからです。◐：調べたどのマニュアルとアーカイブにも自分の表が見つからないため、レベル 13 から 15 は Net Express 5.0 の表に、ガイド「Upgrading to Visual COBOL」が 14 と 15 で追加されたとする語を加えて使います。詳細：[compatibility-notes.md](compatibility-notes.md#note-5)。
 
 ⁶ `THREAD-POINTER` はアドレスと同じ長さです。`FUNCTION-POINTER`、`EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`SEMAPHORE-POINTER` を持つ項目は、大きさを示すマニュアルがないため拒否します。◐：レベル 1 から 9 と 13 から 15 には自分の言語リファレンスがないため、最も近いバージョンのレイアウトを使います。詳細：[compatibility-notes.md](compatibility-notes.md#note-6)。
 

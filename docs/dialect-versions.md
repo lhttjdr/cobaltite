@@ -253,7 +253,7 @@ level "enables the reserved words" of that level). The tables are `lrares` of Ob
 Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1 (11) and Net Express 4.0 (12); `lhares01` of Net
 Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0 (12); HRLHLHARES01U005 with HRLHLHARES04 of
 Enterprise Developer 2.1 and Visual COBOL and Enterprise Developer 2.2, 2.2 Update 1 and 2 and 2.3, and of
-3.0 to 11.0; and the Reserved Words Table of 12.0 (docs.rocketsoftware.com, 2026-12-18). Each product's level is the highest of its table, and for 2.1 to 2.3 that of the page of
+3.0 to 9.0; and the Reserved Words Tables of 10.0 to 12.0 (docs.rocketsoftware.com, 2026-12-18). Each product's level is the highest of its table, and for 2.1 to 2.3 that of the page of
 `MFLEVEL` of 2.2 Update 2, the first which names levels 13 to 18: 16 is "Visual COBOL R3 or later; Enterprise
 Developer 2.0", 17 2.2 Update 1, 18 2.2 Update 2 (default `MF"18"`), so 2.1 and 2.2 are 16; earlier pages,
 those of 2.1, 2.2 and 2.2 Update 1, name only 1 to 12. Products of one level whose tables differ are versions
@@ -282,7 +282,11 @@ level above that of the version is refused, as no manual says what it does there
 - Levels 19 to 22: 3.0, 4.0 and 5.0 have the same table, but for that of Enterprise Developer 3.0, which has
   no `JSON`, `END-JSON`, `ALLOCATE` and `FREE`, though its pages have the statements (`JSON GENERATE`,
   `ALLOCATE`): it is taken as incomplete. 6.0 and 7.0 have the same table; 8.0 adds `POINTER-32`; 9.0 has
-  `FIXED` only among the context-sensitive words, which 8.0, 10.0 and 11.0 also reserve from level 3.
+  `FIXED` only among the context-sensitive words, which 8.0 reserves from level 3, and so have 10.0 to 12.0.
+- Levels 23 and 24: the English tables of 10.0 and 11.0 (docs.rocketsoftware.com), as the Japanese ones of amc for
+  them are the file of 8.0 (compatibility-notes.md, note 5): 10.0 adds `VALIDATING` (16), `CONSTANT`, `LOC`
+  and `UTF-8` (21), `BOOL` and `BYTE-LENGTH` (22) and `CODEPAGE` (23); 11.0 `CONDITION-VALUE` and
+  `IGNORING` (24); 12.0 has the table of 11.0.
   The tables of 3.0 on date words back to levels whose own products did not reserve them: 3.0 gives
   `JOINING`, `DISJOINING`, `PREFIXING` and `SUFFIXING` the level 13, `BIT`, `BOOLEAN` and `GROUP-USAGE` 14,
   the words of XML 16, `DATE-AND-TIME` and `DAY-AND-TIME` 17 and `ATTRIBUTE` 18; so `MF"13"` reserves
