@@ -1,12 +1,12 @@
 # Part 1. COBOL language structure, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03)
-# id	page	title	kind	versions
-front2a	pdf 2	Note Before using this information and the product it supports, be sur	not-syntax	6.4
-front21a	pdf 21	Format STATEMENT required item	not-syntax	6.4
-front21b	pdf 21	Format STATEMENT optional item	not-syntax	6.4
-front21c	pdf 21	Format STATEMENT required choice 1 required choice 2	not-syntax	6.4
-front22a	pdf 22	Format STATEMENT optional choice 1 optional choice 2	not-syntax	6.4
-front22b	pdf 22	Format STATEMENT repeatable item	not-syntax	6.4
-front22c	pdf 22	Format STATEMENT 1 identifier-1 2 item 1 literal-1 TO 3 4 identifier-3	not-syntax	6.4
+# id	page	title	kind	versions	why
+front2a	pdf 2	Note Before using this information and the product it supports, be sur	not-syntax	6.4	pdf p. 2, the notices page: text in a frame, not a diagram
+front21a	pdf 21	Format STATEMENT required item	not-syntax	6.4	pdf p. 21, an example of the notation in "How to read the syntax diagrams", not syntax of the language
+front21b	pdf 21	Format STATEMENT optional item	not-syntax	6.4	pdf p. 21, an example of the notation in "How to read the syntax diagrams", not syntax of the language
+front21c	pdf 21	Format STATEMENT required choice 1 required choice 2	not-syntax	6.4	pdf p. 21, an example of the notation in "How to read the syntax diagrams", not syntax of the language
+front22a	pdf 22	Format STATEMENT optional choice 1 optional choice 2	not-syntax	6.4	pdf p. 22, an example of the notation in "How to read the syntax diagrams", not syntax of the language
+front22b	pdf 22	Format STATEMENT repeatable item	not-syntax	6.4	pdf p. 22, an example of the notation in "How to read the syntax diagrams", not syntax of the language
+front22c	pdf 22	Format STATEMENT 1 identifier-1 2 item 1 literal-1 TO 3 4 identifier-3	not-syntax	6.4	pdf p. 22, an example of the notation in "How to read the syntax diagrams", not syntax of the language
 lr45a	45	Format mantissa E exponent + + - -	syntax	6.4
 lr68a	68	Format text-name-1 IN OF library-name-1	syntax	6.4
 lr68b	68	Format 1 paragraph-name-1 IN OF section-name-1	syntax	6.4
