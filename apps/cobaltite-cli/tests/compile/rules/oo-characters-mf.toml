@@ -1,0 +1,8 @@
+# A single-byte environment: chararry.cbl of Personal COBOL for Windows 1.1
+# gives "withValue", "withSpaceTerminator" and "withSpaceOrNullTerminator" of
+# CharacterArray to DBCSCharacterArray "if not isSBCSEnv" (lines 130, 157, 185).
+format = 1
+name = 'oo-characters-mf'
+extends = ['MF']
+[run]
+dbcs-environment = false

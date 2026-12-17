@@ -1,6 +1,6 @@
 id: lr206c
 page: 206 5.5.21 UNDERLINE Clause
-versions: 12.2
+versions: 11.0-12.2
 place: screen
 template: 01 S1.
 template: 05 VALUE "A" {}.

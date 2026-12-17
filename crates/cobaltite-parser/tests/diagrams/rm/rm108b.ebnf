@@ -1,0 +1,8 @@
+id: rm108b
+page: 108 Linkage Section
+versions: 12
+place: data-division
+template: DATA DIVISION.
+template: {}
+---
+LINKAGE SECTION "." [ 77-level-description-entry-2 | record-description-entry-4 ] ...

@@ -1,0 +1,11 @@
+id: rm54a
+page: 54 Program Identification, the division header
+versions: 12
+place: source
+template: {}
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+---
+{ IDENTIFICATION | ID } DIVISION "."

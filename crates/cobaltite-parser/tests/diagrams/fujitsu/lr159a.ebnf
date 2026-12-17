@@ -1,6 +1,6 @@
 id: lr159a
 page: 159 5.4.4 ENCODING Clause
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 DN1 PIC X {}.
 also: special-names | ALPHABET ENC1 FOR ALPHANUMERIC IS UTF8 ALPHABET ENC2 FOR NATIONAL IS UTF16.

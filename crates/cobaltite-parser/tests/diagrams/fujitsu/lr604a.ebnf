@@ -1,6 +1,6 @@
 id: lr604a
 page: 604 12.7.5.3 EXTERNAL Clause
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 DN9 PIC X {}.
 # drawn "IS EXTERNAL" with no underline; EXTERNAL is underlined in the data description entry of page 603 and in chapter 5, so it is written as required

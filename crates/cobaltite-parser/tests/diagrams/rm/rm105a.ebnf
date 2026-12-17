@@ -1,0 +1,7 @@
+id: rm105a
+page: 105 RECORD Clause
+versions: 12
+place: file-description
+---
+RECORD { [ CONTAINS ] [ integer-3 TO ] integer-4 [ CHARACTERS ]
+       | [ IS ] VARYING [ IN ] [ SIZE ] [ [ [ FROM ] integer-5 ] [ TO integer-6 ] [ CHARACTERS ] ] [ DEPENDING [ ON ] data-name-1 ] }

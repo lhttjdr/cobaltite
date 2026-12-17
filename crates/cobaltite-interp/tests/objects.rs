@@ -574,7 +574,8 @@ fn micro_focus_methods_of_base_from_its_source() {
     );
 }
 
-/// [MF] The component framework of Base (chapter 21 of "OO Programming with Object COBOL",
+/// [MF] The component framework of Base (chapter 21 of "OO Programming with Object COBOL";
+/// "isInputSignal", clbase17, "isOutputSignal", clbase1d, and "makeComponent", clbase1l;
 /// opfwcm; oo-components-mf, which native code and Java run too), and what of it is refused.
 #[test]
 fn micro_focus_components() {
@@ -604,6 +605,80 @@ fn micro_focus_components() {
         "INVOKE Account \"new\" RETURNING A\nINVOKE A \"getSignalHandlers\" USING X RETURNING B",
         "not supported: the method \"getSignalHandlers\" of Base of the class library, as the page does not tell which objects the handlers are which it gives back (clbase0v)",
     );
+}
+
+/// [MF] The methods of Base and Behavior page by page which no other test names: what each gives,
+/// or why it is not executed (`not_executed` of cobaltite-runtime). "isInputSignal" (clbase17),
+/// "isOutputSignal" (clbase1d) and "makeComponent" (clbase1l) are in `micro_focus_components`.
+#[test]
+fn micro_focus_base_and_behavior_page_by_page() {
+    let data = format!("{MF_DATA}\n01 X PIC X(2) VALUE z\"x\".\n01 K PIC S9(9) COMP-5.\n01 K2 PIC S9(9) COMP-5.");
+    let new = "INVOKE Account \"new\" RETURNING A\nINVOKE Account \"new\" RETURNING B\n";
+    let base = |m: &str, why: &str| format!("not supported: the method {m:?} of Base of the class library, as {why}");
+    let behavior = |m: &str, why: &str| format!("not supported: the method {m:?} of Behavior of the class library, as {why}");
+    let deep = "the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)";
+    let events = "the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase0l, clbase0o, clbase1y, clbase23, clbase24), which are not executed";
+    let trace = "the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)";
+    let files = "the page does not tell what it gives for a file which no class of the run has, nor whether it loads one (clbeha0a, clbeha0h)";
+    // "Return False" of the methods which tell what kind of object of the GUI class library or of
+    // the collections the receiver is (clbase0z to clbase1w).
+    let answers_false = [
+        ("clbase0z", "isBitmap"), ("clbase11", "isColor"), ("clbase13", "isCompX"), ("clbase15", "isDesktop"), ("clbase16", "isIcon"),
+        ("clbase18", "isMenu"), ("clbase19", "isMenubar"), ("clbase1a", "isMenuParent"), ("clbase1e", "isPopUp"), ("clbase1f", "isPrinter"),
+        ("clbase1g", "isProcessItem"), ("clbase1h", "isSequenced"), ("clbase1i", "isSubMenu"), ("clbase1w", "isDBCSCharacterArray"),
+    ];
+    let mut cases: Vec<(&str, String, String)> = vec![
+        ("clbase05", "INVOKE A \"class\" RETURNING C\nINVOKE C \"new\" RETURNING C\nINVOKE Account \"made\" RETURNING M\nDISPLAY M".into(), "0003\n".into()),
+        ("clbase0e", "INVOKE A \"copyContents\" USING B RETURNING Same".into(), base("copyContents", "the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)")),
+        ("clbase0g", "INVOKE A \"deepCopy\" RETURNING C".into(), base("deepCopy", deep)),
+        ("clbase0h", "INVOKE A \"deepfinalize\" RETURNING C".into(), base("deepfinalize", deep)),
+        ("clbase0k", "INVOKE A \"disconnectSignal\" USING X".into(), base("disconnectSignal", "the page does not tell whether it disconnects every socket of the component which recognizes the signal (clbase0k)")),
+        ("clbase0l", "INVOKE A \"dispatchEvent\" USING B".into(), base("dispatchEvent", events)),
+        ("clbase0m", "INVOKE A \"display\"\nDISPLAY \"|\"".into(), "an instance of the class account|\n".into()),
+        ("clbase0o", "INVOKE A \"doEvent\" USING B".into(), base("doEvent", events)),
+        ("clbase0q", "MOVE 2 TO K\nINVOKE A \"deepFinalizeWithDepth\" USING K RETURNING C".into(), base("deepfinalizeWithDepth", deep)),
+        ("clbase0t", "INVOKE A \"equal\" USING B RETURNING Same\nDISPLAY Same\nINVOKE A \"equal\" USING A RETURNING Same\nDISPLAY Same".into(), "000\n001\n".into()),
+        ("clbase0w", "INVOKE A \"getTraceLevel\" RETURNING K".into(), base("getTraceLevel", trace)),
+        ("clbase0x", "INVOKE A \"hash\" RETURNING K\nINVOKE A \"hash\" RETURNING K2\nIF K = K2 DISPLAY \"same\" END-IF".into(), "same\n".into()),
+        // A class method of Base (clbase07), which an instance does not understand.
+        ("clbase0y", "INVOKE Account \"initializeclass\"\nDISPLAY \"class\"\nINVOKE A \"initializeclass\"".into(), "class\nan object of account does not understand \"initializeclass\", so Base stops the run".into()),
+        ("clbase10", "INVOKE A \"isClass\" RETURNING Same\nDISPLAY Same\nINVOKE Account \"isClass\" RETURNING Same\nDISPLAY Same".into(), "000\n001\n".into()),
+        ("clbase1c", "INVOKE A \"isMetaClass\" RETURNING Same\nDISPLAY Same\nINVOKE Account \"isMetaClass\" RETURNING Same\nDISPLAY Same".into(), "000\n001\n".into()),
+        // With no texts, as "raiseException": the system exception handler of the class library.
+        (
+            "clbase1n",
+            "MOVE 10 TO K\nSET C TO NULL\nINVOKE A \"raiseExceptionWithTextCollection\" USING K C RETURNING B".into(),
+            " \nException: 10 not trapped by an instance of the class account.\nDescription: \"Collections are incompatible\" \nHit enter to terminate program.\n\
+             there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"".into(),
+        ),
+        ("clbase1q", "INVOKE A \"reallydeepfinalize\" RETURNING C".into(), base("reallydeepfinalize", deep)),
+        ("clbase1u", "INVOKE A \"registerBaseMessageFile\" USING X".into(), base("registerBaseMessageFile", "the message file handler which it gives back is of a class which is not executed (clbase1u)")),
+        ("clbase1v", "INVOKE A \"removeSignalDependant\" USING X".into(), base("removeSignalDependant", "the page does not tell what the signal dependency list is (clbase1v)")),
+        ("clbase1y", "INVOKE A \"setEvent\" USING B".into(), base("setEvent", events)),
+        ("clbase1z", "MOVE 1 TO K\nINVOKE A \"setTraceLevel\" USING K".into(), base("setTraceLevel", trace)),
+        ("clbase23", "INVOKE A \"translateEvent\" USING B".into(), base("translateEvent", events)),
+        ("clbase24", "INVOKE A \"translateEventToSignal\" USING B".into(), base("translateEventToSignal", events)),
+        ("clbeha07", "INVOKE Account \"description\" RETURNING C\nINVOKE C \"display\"\nDISPLAY \"|\"".into(), "the class account|\n".into()),
+        ("clbeha08", "INVOKE Account \"getFileName\" RETURNING C".into(), behavior("getFileName", "the page does not tell of which class the object is which it gives back (clbeha08)")),
+        ("clbeha09", "INVOKE Account \"GetNumberOfObjects\" RETURNING K".into(), behavior("GetNumberOfObjects", "the page does not tell which objects count, such as those which the class library makes for itself and the class objects (clbeha09)")),
+        ("clbeha0a", "INVOKE Account \"handlefromfilename\" USING X RETURNING C".into(), behavior("handlefromfilename", files)),
+        ("clbeha0c", "INVOKE Account \"initializeclass\"\nDISPLAY \"done\"".into(), "done\n".into()),
+        ("clbeha0d", "INVOKE Account \"isClass\" RETURNING Same\nDISPLAY Same".into(), "001\n".into()),
+        ("clbeha0h", "INVOKE Account \"handlefromfilenameAndClassName\" USING X X RETURNING C".into(), behavior("handlefromfilenameAndClassName", files)),
+        ("clbeha0j", "INVOKE Account \"new\" RETURNING C\nINVOKE Account \"made\" RETURNING M\nDISPLAY M".into(), "0003\n".into()),
+        ("clbeha0k", "MOVE 2 TO K\nINVOKE Account \"newIndexedInstance\" USING K RETURNING C".into(), behavior("newIndexedInstance", "the page does not tell how a class written in COBOL reaches the indexed part of its instances (clbeha0k)")),
+    ];
+    for (page, m) in answers_false {
+        cases.push((page, format!("INVOKE A {m:?} RETURNING Same\nDISPLAY Same"), "000\n".into()));
+    }
+    let wrong: Vec<String> = cases
+        .iter()
+        .filter_map(|(page, statements, expected)| {
+            let got = mf_run(&data, &format!("{new}{statements}"), &mf_account());
+            (&got != expected).then(|| format!("{page}: {got:?}"))
+        })
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]
@@ -719,6 +794,16 @@ fn micro_focus_class_without_base() {
 
 /// [MF] What a program displays which also has CharacterArray of the class library.
 fn mf_characters(statements: &str) -> String {
+    mf_characters_by(statements, None)
+}
+
+/// [MF] As `mf_characters`, with run.dbcs-environment false: the single-byte way of chararry.cbl
+/// where it asks dbcsEnvironmentStatus (see `micro_focus_character_array_by_the_dbcs_environment`).
+fn mf_characters_sbcs(statements: &str) -> String {
+    mf_characters_by(statements, Some("dbcs-environment = false"))
+}
+
+fn mf_characters_by(statements: &str, run: Option<&str>) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
          CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\"\n    Filename IS CLASS \"filename\"\n    Event IS CLASS \"event\"\n    MessageFileHandler IS CLASS \"msgfh\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
@@ -732,7 +817,10 @@ fn mf_characters(statements: &str) -> String {
          01 FE.\n  05 FILLER PIC X(3) VALUE \"bak\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n01 FS.\n  05 FILLER PIC X(3) VALUE \"src\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
          PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
     );
-    outcome_in(&[&client, &mf_account()], Dialect::MicroFocus)
+    match run {
+        Some(run) => outcome_with_run(&[&client, &mf_account()], run),
+        None => outcome_in(&[&client, &mf_account()], Dialect::MicroFocus),
+    }
 }
 
 #[test]
@@ -761,7 +849,7 @@ fn micro_focus_character_array() {
                       INVOKE Account \"respondsTo\" USING T RETURNING R\nDISPLAY R\n\
                       INVOKE T \"finalize\" RETURNING T\nIF T = NULL DISPLAY \"gone\" END-IF";
     assert_eq!(
-        mf_characters(statements),
+        mf_characters_sbcs(statements),
         "banana|\nbanana****\n+0000000006\napple|\n001\n000\naccount|\nan instance of the class account|\nan instance of the class account|\n\
          000\n001\n001\n000\ngone\n"
     );
@@ -805,7 +893,7 @@ fn micro_focus_dictionary_and_class_names() {
                       SET U TO Association\nINVOKE Dictionary \"ofValues\" USING U I RETURNING D\n\
                       INVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE D \"at\" USING T RETURNING U";
     assert_eq!(
-        mf_characters(statements),
+        mf_characters_sbcs(statements),
         "+0000000001\nfound\n001\nnil\n001\n+0000000002\n+0000000001\n000\n000\n000\n001\n\
          the Dictionary has no key T for \"at\", so it raises an exception, which ends the run as no exception handler is registered"
     );
@@ -906,6 +994,103 @@ fn micro_focus_sets_and_identity_dictionary() {
     );
 }
 
+/// [MF] The rule run.dbcs-environment and CharacterArray: chararry.cbl of Personal COBOL for
+/// Windows 1.1 does otherwise "if not isSBCSEnv". It gives the whole work to DBCSCharacterArray in
+/// "withValue", "withSpaceTerminator" and "withSpaceOrNullTerminator" (clchar1g, clchar1j, clchar1i;
+/// lines 130, 157 and 185). It asks DBCSCharacterArray "isDBCSStringByteLengthValue" in
+/// "withByteLengthValue" (clchar1h; line 85), "charLengthInBytes" in "atPut" (clchar0b; line 773),
+/// and "isDBCSStringLengthValue" in "setValue" (clchar19; line 487). "withLengthValue" (clchar1f;
+/// line 64) sends "setValue", and so do "concat" (clchar0f; line 574), "asLowercase" and
+/// "asUppercase" (clchar06, clchar0a; lines 658, 746), "asSeparateLines" (clchar09; lines 694 and
+/// 714), "trimBlanks" (clchar1c; line 849), "description" (clchar0j; line 1077) and
+/// "equalsIgnoreCasebyLengthValue" (clchar17; line 438). "moveValue" (clchar12) asks the argument
+/// "containsDBCSCharacters" (line 1014), which of a CharacterArray is that of Base, false (base.cbl,
+/// line 1049), as in a single-byte environment, so it is executed with each value. With false, the
+/// single-byte way; with true, refused; without the rule, executed where the bytes have none of
+/// x"80" or more and the method does not give the whole work to DBCSCharacterArray.
+#[test]
+fn micro_focus_character_array_by_the_dbcs_environment() {
+    let refused_true = |m: &str, source: &str, asks: &str| {
+        format!(
+            "not supported: \"{m}\" of CharacterArray in a double-byte environment, as run.dbcs-environment is true: there {source} of Personal COBOL for Windows 1.1 asks {asks:?} of DBCSCharacterArray, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale (cyaenv), which no page of the class library names"
+        )
+    };
+    let refused_unset = |m: &str, source: &str, asks: &str| {
+        format!(
+            "not supported: \"{m}\" of CharacterArray with a byte of x\"80\" or more, as in a double-byte environment {source} of Personal COBOL for Windows 1.1 asks {asks:?} of DBCSCharacterArray, by which such a byte may begin a double-byte character, and whether the run is in one is the system's (clbase14): set run.dbcs-environment to true or false in the rules"
+        )
+    };
+    let set = "\"setValue\" of chararry.cbl";
+    let by_set = |m: &str| refused_true(m, set, "isDBCSStringLengthValue");
+    // "fromBuffer", which only the copy of Server Express 4.0 SP2 has (clchar0n), does not branch.
+    let made = "INVOKE CharacterArray \"fromBuffer\" USING I X RETURNING S\n";
+    let high = "MOVE X\"82\" TO X(1:1)\nMOVE X\"82\" TO C\n";
+    let shown = "INVOKE T \"display\"\nDISPLAY \"|\"";
+    // (statements, with false and without the rule, with true)
+    let ascii: Vec<(String, &str, String)> = vec![
+        ("INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n".to_string() + shown, "banana|\n", by_set("withLengthValue")),
+        (
+            "INVOKE CharacterArray \"withByteLengthValue\" USING I X RETURNING T\n".to_string() + shown,
+            "banana|\n",
+            refused_true("withByteLengthValue", "\"withByteLengthValue\" of chararry.cbl", "isDBCSStringByteLengthValue"),
+        ),
+        (format!("{made}MOVE 1 TO L\nMOVE \"N\" TO C\nINVOKE S \"atPut\" USING L C\nINVOKE S \"display\"\nDISPLAY \"|\""), "Nanana|\n", refused_true("atPut", "\"atPut\" of chararry.cbl", "charLengthInBytes")),
+        (format!("{made}MOVE \"cherry\" TO X\nINVOKE S \"setValue\" USING X\nINVOKE S \"display\"\nDISPLAY \"|\""), "cherry|\n", by_set("setValue")),
+        (format!("{made}INVOKE S \"concat\" USING S RETURNING T\n{shown}"), "bananabanana|\n", by_set("concat")),
+        (format!("{made}INVOKE S \"asUppercase\" RETURNING T\n{shown}"), "BANANA|\n", by_set("asUppercase")),
+        (format!("{made}INVOKE S \"asLowercase\" RETURNING T\n{shown}"), "banana|\n", by_set("asLowercase")),
+        (format!("{made}INVOKE S \"trimBlanks\" RETURNING T\n{shown}"), "banana|\n", by_set("trimBlanks")),
+        (format!("{made}INVOKE S \"description\" RETURNING T\n{shown}"), "\"banana\"|\n", by_set("description")),
+        (format!("{made}INVOKE S \"asSeparateLines\" RETURNING D\nINVOKE D \"size\" RETURNING L\nDISPLAY L"), "+0000000001\n", by_set("asSeparateLines")),
+        (format!("{made}INVOKE S \"equalsIgnoreCasebyLengthValue\" USING I X RETURNING R\nDISPLAY R"), "001\n", by_set("equalsIgnoreCasebyLengthValue")),
+    ];
+    for (statements, single, double) in ascii {
+        assert_eq!(mf_characters_by(&statements, Some("dbcs-environment = false")), single, "false: {statements}");
+        assert_eq!(mf_characters(&statements), single, "unset: {statements}");
+        assert_eq!(mf_characters_by(&statements, Some("dbcs-environment = true")), double, "true: {statements}");
+    }
+    // With a byte of x"80" or more.
+    let high_cases: Vec<(String, String)> = vec![
+        (format!("{high}INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\nDISPLAY \"done\""), refused_unset("withLengthValue", set, "isDBCSStringLengthValue")),
+        (
+            format!("{high}INVOKE CharacterArray \"withByteLengthValue\" USING I X RETURNING T\nDISPLAY \"done\""),
+            refused_unset("withByteLengthValue", "\"withByteLengthValue\" of chararry.cbl", "isDBCSStringByteLengthValue"),
+        ),
+        (format!("{made}{high}MOVE 1 TO L\nINVOKE S \"atPut\" USING L C\nDISPLAY \"done\""), refused_unset("atPut", "\"atPut\" of chararry.cbl", "charLengthInBytes")),
+        (format!("{made}{high}INVOKE S \"setValue\" USING X\nDISPLAY \"done\""), refused_unset("setValue", set, "isDBCSStringLengthValue")),
+    ];
+    for (statements, unset) in high_cases {
+        assert_eq!(mf_characters_by(&statements, Some("dbcs-environment = false")), "done\n", "false: {statements}");
+        assert_eq!(mf_characters(&statements), unset, "unset: {statements}");
+    }
+    // The whole work to DBCSCharacterArray: refused without the rule too.
+    for (m, line, single) in [("withValue", 130, "apple|\n"), ("withSpaceTerminator", 157, "pear|\n"), ("withSpaceOrNullTerminator", 185, "apple|\n")] {
+        let statements = format!("INVOKE CharacterArray \"{m}\" USING Z RETURNING T\n{shown}");
+        let asks = format!("chararry.cbl of Personal COBOL for Windows 1.1 gives the whole work to DBCSCharacterArray by \"{m}\" (line {line})");
+        let statements = if m == "withSpaceTerminator" { format!("MOVE \"pear tree\" TO X\n{}", statements.replace("USING Z", "USING X")) } else { statements };
+        assert_eq!(mf_characters_by(&statements, Some("dbcs-environment = false")), single, "false: {m}");
+        assert_eq!(
+            mf_characters(&statements),
+            format!("not supported: \"{m}\" of CharacterArray, as in a double-byte environment {asks}, which no page tells the result of, and whether the run is in one is the system's (clbase14): set run.dbcs-environment to true or false in the rules"),
+            "unset: {m}"
+        );
+        assert_eq!(
+            mf_characters_by(&statements, Some("dbcs-environment = true")),
+            format!("not supported: \"{m}\" of CharacterArray in a double-byte environment, as run.dbcs-environment is true: there {asks}, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale (cyaenv), which no page of the class library names"),
+            "true: {m}"
+        );
+    }
+    // What does not branch: "moveValue", "withAll" (clchar1d), which sends "basicCopy", and "copy"
+    // of Base (clbase0d), which "Copy" of chararry.cbl sends too (line 927).
+    let statements = format!(
+        "{made}INVOKE CharacterArray \"new\" USING I RETURNING T\nINVOKE T \"moveValue\" USING S\n{shown}\n\
+         INVOKE CharacterArray \"withAll\" USING S RETURNING T\n{shown}\nINVOKE S \"copy\" RETURNING T\n{shown}"
+    );
+    for run in [Some("dbcs-environment = false"), None, Some("dbcs-environment = true")] {
+        assert_eq!(mf_characters_by(&statements, run), "banana|\nbanana|\nbanana|\n", "{run:?}");
+    }
+}
+
 #[test]
 fn micro_focus_byte_array_and_strings() {
     // ByteArray (clbyar00) and CharacterArray have the same methods of strings: "trimBlanks"
@@ -944,7 +1129,7 @@ fn micro_focus_byte_array_and_strings() {
                       INVOKE S \"asInternalFilename\" RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"\n\
                       INVOKE ByteArray \"withLengthValue\" USING L X RETURNING U\nINVOKE T \"equal\" USING U RETURNING R";
     assert_eq!(
-        mf_characters(statements),
+        mf_characters_sbcs(statements),
         "+0000000006\napple|\n001\n001\n000\nbanan|\n+0000000006\nban|\na.b|\n\
          not supported: \"equal\" with U, which does not refer to a CharacterArray"
     );
@@ -1015,6 +1200,42 @@ fn micro_focus_filename() {
     );
 }
 
+/// [MF] The last pages of CharacterArray and Filename which no test named (oo-text-pages-mf, which
+/// native code and Java run too): of CharacterArray "asCharacterArray" (clchar01), "getValueZ" and
+/// "asParameter" (clchar0r, clchar07), "getValueWithSize" (clchar0q), "copyFromTo" (clchar0i),
+/// "asCOMP5" (clchar02), "concatZ" (clchar0g), "containsCharacters" (clchar0h),
+/// "indexOfSubCollection" (clchar13), "asArrayOfSubStrings" (clchar1b) and "ofReferences", which
+/// raises an exception (clchar15); of Filename "sizeInBytes" (clflnm0z), "containsCharacters"
+/// (clflnm08), "asParameter" (clflnm04) and "finalize" (clflnm0g). And the methods of Filename which
+/// are refused, each for what its page tells or does not.
+#[test]
+fn micro_focus_text_pages() {
+    assert_eq!(
+        outcome_in(&[&free_fixture("oo-text-pages-mf")], Dialect::MicroFocus),
+        "ab cd 42|\nab cd 42|null\nab cd 42|null\nab|\n42|\n+0000000042\nab cd 42ef|\n001\n+0000000004\n+0000000003\n42|\n0000000012\n001\nc:\\dos\\a.txt|null\nnull\n\
+         \"ofReferences\" is not a valid message for CharacterArray, so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    let made = "MOVE 20 TO L\nINVOKE Filename \"withLengthValue\" USING L FP RETURNING U\n";
+    let hidden = |m: &str| format!("not supported: \"{m}\" of Filename, as the class library reference does not tell which files of the system are hidden, read-only or system files (clflnm0o, clflnm0p, clflnm0q)");
+    let wildcards = |m: &str| format!("not supported: \"{m}\" of Filename, as the class library reference does not tell which wildcards there are, nor in which order it gives the files (clflnm0d, clflnm0h)");
+    let refusals = [
+        (format!("{made}INVOKE U \"AppendDir\" USING FQ"), "not supported: \"AppendDir\" of Filename, whose example puts c:\\windows\\tmp where c:\\dos was (clflnm01)".to_string()),
+        (format!("{made}INVOKE U \"asInternalFilename\" RETURNING T"), "not supported: \"asInternalFilename\" of Filename, whose page tells only \"Return the internal filename\" (clflnm03)".to_string()),
+        (format!("{made}INVOKE U \"containsDBCSCharacters\" RETURNING R"), "not supported: \"containsDBCSCharacters\" of Filename, whose page tells what \"containsCharacters\" does (clflnm07)".to_string()),
+        ("INVOKE Filename \"expandWildcards\" USING FD RETURNING T".to_string(), wildcards("expandWildcards")),
+        ("INVOKE Filename \"findFirst\" USING FD RETURNING T".to_string(), wildcards("findFirst")),
+        (format!("{made}INVOKE U \"findNext\" RETURNING T"), "not supported: \"findNext\" of Filename, as \"findFirst\" is not executed (clflnm0i)".to_string()),
+        (format!("{made}INVOKE U \"fullfilename\" RETURNING T"), "not supported: \"fullfilename\" of Filename, whose page tells what \"basename\" gives back (clflnm0j)".to_string()),
+        (format!("{made}INVOKE U \"getAddress\" RETURNING T"), "not supported: \"getAddress\" of Filename, whose page gives back the address in an OBJECT (clflnm0k)".to_string()),
+        (format!("{made}INVOKE U \"IsHidden\" RETURNING R"), hidden("IsHidden")),
+        (format!("{made}INVOKE U \"IsReadOnly\" RETURNING R"), hidden("IsReadOnly")),
+        (format!("{made}INVOKE U \"IsSystemFile\" RETURNING R"), hidden("IsSystemFile")),
+    ];
+    for (statements, why) in refusals {
+        assert_eq!(mf_characters(&statements), why, "{statements}");
+    }
+}
+
 #[test]
 fn micro_focus_event() {
     // event (clevnt00 of the copy of Server Express 4.0 SP2): "withObjectEventId", which will
@@ -1054,6 +1275,112 @@ fn micro_focus_message_file_handler() {
         "not supported: \"registerMessageFileZ\" of MessageFileHandler, which \"will register National Language files, allowing messages to be retrieved from them\" (clmsgf00): \"getMessage\" reads them in the format .lng, which no page describes (clmsgf04; opfwex tells only that mfmsg makes one of a file .err), and without it a MessageFileHandler only holds names, which \"getLanguageLibrary\" and \"getLanguageFilename\" give back in objects of a class which no page tells (clmsgf03, clmsgf05)"
     );
 }
+
+/// [MF] The method pages of DBCSCharacterArray (cldbar00 of the copy of Server Express 4.0 SP2).
+const DBCS_ARRAY_PAGES: &[(&str, &str)] = &[
+    ("cldbar01", "add"), ("cldbar02", "asArray"), ("cldbar03", "asBag"), ("cldbar04", "asCOMP5"),
+    ("cldbar05", "asCOMP5Object"), ("cldbar06", "asHEX"), ("cldbar07", "asIdentitySet"), ("cldbar08", "asInternalFilename"),
+    ("cldbar09", "asLowercase"), ("cldbar0a", "asParameter"), ("cldbar0b", "asPicX"), ("cldbar0c", "asSeparateLines"),
+    ("cldbar0d", "asSortedCollection"), ("cldbar0e", "asUppercase"), ("cldbar0f", "asValueSet"), ("cldbar0g", "at"),
+    ("cldbar0h", "atAllPut"), ("cldbar0i", "atAndByteLength"), ("cldbar0j", "atPut"), ("cldbar0k", "capacity"),
+    ("cldbar0l", "charLengthInBytes"), ("cldbar0n", "containsDBCSCharacters"), ("cldbar0o", "collect"), ("cldbar0p", "compareTo"),
+    ("cldbar0q", "concat"), ("cldbar0r", "concatZ"), ("cldbar0s", "containsCharacters"), ("cldbar0t", "copy"),
+    ("cldbar0u", "copyEmpty"), ("cldbar0v", "copyEmptyWithSize"), ("cldbar0w", "copyFromTo"), ("cldbar0x", "copyReplace"),
+    ("cldbar0y", "copyReplaceAll"), ("cldbar0z", "copyWith"), ("cldbar10", "copyWithOut"), ("cldbar11", "deepCopy"),
+    ("cldbar12", "deepfinalize"), ("cldbar13", "description"), ("cldbar14", "detect"), ("cldbar15", "display"),
+    ("cldbar16", "do"), ("cldbar17", "doWithOutCopy"), ("cldbar18", "equal"), ("cldbar19", "equalbyLengthValue"),
+    ("cldbar1a", "equalsIgnoreCase"), ("cldbar1b", "findFirst"), ("cldbar1c", "findLast"), ("cldbar1d", "first"),
+    ("cldbar1e", "firstIndexOf"), ("cldbar1f", "fromBuffer"), ("cldbar1g", "firstIndexOfIdentity"), ("cldbar1h", "getAddress"),
+    ("cldbar1i", "getValue"), ("cldbar1j", "getValueWithSize"), ("cldbar1k", "getValueZ"), ("cldbar1l", "greaterThan"),
+    ("cldbar1m", "greaterThanOrEqual"), ("cldbar1n", "grow"), ("cldbar1o", "growTo"), ("cldbar1p", "GreaterThanbyLengthValue"),
+    ("cldbar1q", "getStorageRequirements"), ("cldbar1r", "getValueWithSizeAtPosition"), ("cldbar1s", "hash"), ("cldbar1t", "includes"),
+    ("cldbar1u", "indexOf"), ("cldbar1v", "insertAllAfter"), ("cldbar1w", "isCompatible"), ("cldbar1x", "isEmpty"),
+    ("cldbar1y", "isIndexed"), ("cldbar1z", "keysAndDatado"), ("cldbar20", "last"), ("cldbar21", "lastIndexOf"),
+    ("cldbar22", "lessThan"), ("cldbar23", "lessThanOrEqual"), ("cldbar24", "lessThanbyLengthValue"), ("cldbar25", "isDBCSStringByteLengthValue"),
+    ("cldbar26", "moveValue"), ("cldbar27", "indexOfSubCollection"), ("cldbar28", "new"), ("cldbar29", "occurrencesOf"),
+    ("cldbar2a", "ofReferences"), ("cldbar2b", "ofValues"), ("cldbar2c", "equalsIgnoreCasebyLengthValue"), ("cldbar2d", "quitIteration"),
+    ("cldbar2e", "reject"), ("cldbar2f", "remove"), ("cldbar2g", "replaceAll"), ("cldbar2h", "resetValue"),
+    ("cldbar2i", "reverse"), ("cldbar2j", "reverseDo"), ("cldbar2k", "replaceSubCollection"), ("cldbar2l", "isDBCSCharacterArray"),
+    ("cldbar2m", "isDBCSStringLengthValue"), ("cldbar2n", "asDefaultSortedCollection"), ("cldbar2o", "select"), ("cldbar2p", "setValue"),
+    ("cldbar2q", "size"), ("cldbar2r", "sizeInBytes"), ("cldbar2s", "asOrderedCollection"), ("cldbar2t", "asArrayOfSubStrings"),
+    ("cldbar2u", "asSortedCollectionWithSort"), ("cldbar2v", "stringLengthInBytes"), ("cldbar2w", "stringLengthInChars"), ("cldbar2x", "trimBlanks"),
+    ("cldbar2y", "withAll"), ("cldbar2z", "withDo"), ("cldbar30", "withLength"), ("cldbar31", "withLengthValue"),
+    ("cldbar32", "withValue"), ("cldbar33", "withByteLengthValue"), ("cldbar34", "withSpaceOrNullTerminator"), ("cldbar35", "withSpaceTerminator"),
+    ("cldbar36", "getDBCSClass"), ("cldbar37", "getDBCSClass"), ("cldbar38", "getSBCSClass"), ("cldbar39", "getSBCSClass"),
+    ("cldbar3a", "asDBKatakana"), ("cldbar3b", "asDoubleByte"), ("cldbar3c", "asHiragana"), ("cldbar3d", "asSBKatakana"),
+    ("cldbar3e", "asSingleByte"), ("cldbar3f", "AsUnicode"), ("cldbar3g", "fromResource"), ("cldbar3h", "initializeClassExtension"),
+    ("cldbar3i", "ToOEM"), ("cldbar3j", "ToOEMInLine"),
+];
+
+/// [MF] The method pages of dbcspicx (cldbpi00).
+const DBCS_PICX_PAGES: &[(&str, &str)] = &[
+    ("cldbpi01", "asSeparateLines"), ("cldbpi02", "at"), ("cldbpi03", "atPut"), ("cldbpi04", "baseClass"),
+    ("cldbpi06", "containsDBCSCharacters"), ("cldbpi07", "compareTo"), ("cldbpi08", "concat"), ("cldbpi09", "hash"),
+    ("cldbpi0a", "indexOfString"), ("cldbpi0b", "setValue"), ("cldbpi0c", "size"), ("cldbpi0d", "size"),
+    ("cldbpi0e", "sizeInBytes"), ("cldbpi0f", "trimBlanks"),
+];
+
+/// [MF] The method pages of MessageFileHandler (clmsgf00).
+const MESSAGE_FILE_PAGES: &[(&str, &str)] = &[
+    ("clmsgf02", "finalize"), ("clmsgf03", "getLanguageLibrary"), ("clmsgf04", "getMessage"), ("clmsgf05", "getLanguageFilename"),
+    ("clmsgf06", "registermessagefile"), ("clmsgf07", "registerMessageFileZ"), ("clmsgf08", "setLanguageLibrary"), ("clmsgf09", "setLanguageFilename"),
+    ("clmsgf0a", "setLanguageFilenameZ"), ("clmsgf0b", "setLanguageLibraryZ"),
+];
+
+/// [MF] A program which sends `method` to the class `class` of the class library.
+fn refused_class_client(class: &str, file: &str, method: &str) -> String {
+    format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {class} IS CLASS \"{file}\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 S OBJECT REFERENCE.\nPROCEDURE DIVISION.\nINVOKE {class} \"{method}\" RETURNING S\n    STOP RUN.\n"
+    )
+}
+
+/// [MF] The classes which are refused whole, page by page: DBCSCharacterArray by each value of the
+/// rule run.dbcs-environment, "It is illegal to create instances of DBCSCharacterArray in a
+/// single-byte environment" (cldbar00), and in a double-byte one which bytes make a character
+/// (cldbar0l, cldbar0i) is that of the code set of the locale (cyaenv, cyswit, lhedbc01, gsfeat),
+/// which no page names, nor do the pages of Server Express 2.2, 5.0 and 5.1, and Personal COBOL for
+/// Windows 1.1 has no source of it; dbcspicx, whose "size" is "the length in characters" (cldbpi0c)
+/// for the same reason; MessageFileHandler, whose "getMessage" reads files .lng (clmsgf04), which
+/// no page describes. Each of their method pages is sent to the class, as there is no instance.
+#[test]
+fn micro_focus_classes_refused_page_by_page() {
+    for &(page, method) in DBCS_ARRAY_PAGES {
+        let client = refused_class_client("DBCSCharacterArray", "dbcsarry", method);
+        assert_eq!(
+            outcome_in(&[&client], Dialect::MicroFocus),
+            format!("not supported: {method:?} of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and whether the run is in a double-byte environment is the system's (clbase14): set run.dbcs-environment to true or false in the rules"),
+            "{page}"
+        );
+        assert_eq!(
+            outcome_with_run(&[&client], "dbcs-environment = false"),
+            format!("not supported: {method:?} of DBCSCharacterArray in a single-byte environment, as run.dbcs-environment is false: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what it does then"),
+            "{page}"
+        );
+        assert_eq!(
+            outcome_with_run(&[&client], "dbcs-environment = true"),
+            format!("not supported: {method:?} of DBCSCharacterArray, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale, the codepage of LANG (cyaenv), such as Shift-JIS or EUC in Japanese (cyswit, lhedbc01), which no page of the class library names, and the class library of Personal COBOL for Windows 1.1 has no source of DBCSCharacterArray"),
+            "{page}"
+        );
+    }
+    for &(page, method) in DBCS_PICX_PAGES {
+        let client = refused_class_client("dbcspicx", "dbcspicx", method);
+        assert_eq!(
+            outcome_in(&[&client], Dialect::MicroFocus),
+            "not supported: dbcspicx, whose \"size\" is \"the length in characters\" (cldbpi0c), as which bytes are double-byte characters depends on a double-byte environment, and no page tells what makes a run one (clbase14, lhdbcs01, lhedbc01)",
+            "{page}"
+        );
+    }
+    for &(page, method) in MESSAGE_FILE_PAGES {
+        let client = refused_class_client("MessageFileHandler", "msgfh", method);
+        assert_eq!(
+            outcome_in(&[&client], Dialect::MicroFocus),
+            format!("not supported: {method:?} of MessageFileHandler, which \"will register National Language files, allowing messages to be retrieved from them\" (clmsgf00): \"getMessage\" reads them in the format .lng, which no page describes (clmsgf04; opfwex tells only that mfmsg makes one of a file .err), and without it a MessageFileHandler only holds names, which \"getLanguageLibrary\" and \"getLanguageFilename\" give back in objects of a class which no page tells (clmsgf03, clmsgf05)"),
+            "{page}"
+        );
+    }
+}
+
 
 #[test]
 fn micro_focus_dbcs_character_array() {
@@ -1539,8 +1866,9 @@ fn micro_focus_dependent() {
     let run = |statements: &str| {
         let client = format!(
             "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\"\n    \
-             Plain IS CLASS \"plain\"\n    CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n\
-             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 N PIC S9(9) COMP-5 VALUE 6.\n\
+             Plain IS CLASS \"plain\"\n    CharacterArray IS CLASS \"chararry\"\n    \
+             OrderedCollection IS CLASS \"ordrdcll\"\n    Filename IS CLASS \"filename\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n\
+             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 F OBJECT REFERENCE.\n01 FN PIC X(6) VALUE \"a.txt\".\n01 N PIC S9(9) COMP-5 VALUE 6.\n\
              01 X PIC X(6) VALUE \"banana\".\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Account \"new\" RETURNING B\n\
              INVOKE Clerk \"new\" RETURNING C\n    INVOKE Plain \"new\" RETURNING P\n{statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
         );
@@ -1583,10 +1911,59 @@ fn micro_focus_dependent() {
         "an object of plain does not understand \"addAssociate\", which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run"
     );
     // Of the class library, a CharacterArray, which is an Array, a Collection and so a Dependent
-    // (clchar00, clarry00, clcoll00).
+    // (clchar00, clarry00, clcoll00), and an OrderedCollection: a dependent of them, and one of
+    // an object written in COBOL, which gets "changed" (cldepn02) and sends it on; and
+    // "removeDependent" (cldepn07), "removeDependencies" (cldepn06) and "finalize".
+    let s = "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE OrderedCollection \"ofReferences\" USING N RETURNING O\n";
     assert_eq!(
-        run("INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"addDependent\" USING A"),
-        "not supported: \"addDependent\" of an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent"
+        run(&format!(
+            "{s}INVOKE S \"addDependent\" USING C\nINVOKE S \"changed\" USING A\nINVOKE A \"addDependent\" USING O\nINVOKE O \"addDependent\" USING C\n\
+             INVOKE A \"changed\" USING A\nINVOKE O \"removeDependent\" USING C\nINVOKE A \"changed\" USING A\nINVOKE S \"removeDependencies\"\n\
+             INVOKE S \"changed\" USING A\nINVOKE O \"addDependent\" USING C\nINVOKE O \"finalize\" RETURNING O\nINVOKE A \"changed\" USING A\n\
+             INVOKE C \"finalize\" RETURNING C\nINVOKE S \"addDependent\" USING B\nINVOKE S \"size\" RETURNING N\nDISPLAY N"
+        )),
+        "own\nhello\nown\nhello\n+0000000006\n"
+    );
+    // A Filename, whose superclass is Base (clflnm00), is no Dependent.
+    assert_eq!(
+        run("INVOKE Filename \"withLengthValue\" USING N FN RETURNING F\nINVOKE A \"addDependent\" USING F"),
+        "an object of filename does not understand \"addAssociate\", which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run"
+    );
+    // The methods which copy the object, "copy" of Base (clbase0d), "asArray" (clcoll03), which
+    // sends "withAll" with it, and so "do", which sequence.cbl copies; those which copy an
+    // argument, "addAll" (clcoll02) by "do" (collectn.cbl); and
+    // "deepCopy" (clcoll0g) of a collection with one in it.
+    let copied = |what: &str, how: &str| {
+        format!(
+            "not supported: {what}, which has dependents or is one, as {how}, and a shallow copy (clbase03) has the same lists of dependents and associates, which the \"finalize\" of the copy empties and destroys (dependnt.cbl of Personal COBOL 1.1), which no page tells of"
+        )
+    };
+    let outcomes: Vec<String> = [
+        "INVOKE S \"copy\" RETURNING P",
+        "INVOKE S \"asArray\" RETURNING P",
+        "INVOKE O \"addAll\" USING S",
+        "INVOKE A \"addDependent\" USING S\nINVOKE O \"add\" USING S\nINVOKE O \"deepCopy\" RETURNING P",
+    ]
+    .iter()
+    .map(|statement| run(&format!("{s}INVOKE S \"addDependent\" USING C\n{statement}")))
+    .collect();
+    assert_eq!(
+        outcomes,
+        [
+            copied("\"copy\" of a CharacterArray", "base.cbl of Personal COBOL 1.1 copies it"),
+            copied("\"asArray\" of a CharacterArray", "collectn.cbl of Personal COBOL 1.1 copies it"),
+            copied("\"addAll\" of S, a CharacterArray", "\"addAll\" sends it \"do\", which copies it (collectn.cbl of Personal COBOL 1.1)"),
+            copied(
+                "\"deepCopy\" of an OrderedCollection with a CharacterArray",
+                "\"deepCopy\" sends it \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1)"
+            ),
+        ]
+    );
+    // A Callback, which is an entryCallback and so a Dependent (clentr00), as the fixture which
+    // compiled code and Java run too has it.
+    assert_eq!(
+        outcome_in(&[&free_fixture("oo-dependent-library-mf")], Dialect::MicroFocus),
+        format!("own\nhello\nown\nhello\nnone\n{}", copied("\"copy\" of a CharacterArray", "base.cbl of Personal COBOL 1.1 copies it"))
     );
     // "The notification scheme only works for instances and not classes" (cldepn00).
     assert_eq!(run("INVOKE Account \"changed\" USING A"), "the class object of account does not understand \"changed\", so Base stops the run");
@@ -1724,7 +2101,85 @@ fn micro_focus_intrinsic_methods() {
         run("INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE P AS C \"at\" USING N9 RETURNING E"),
         "N9 is 9, which is outside the bounds of the cobolpicx data, 1 to 6, for \"at\", so it raises an exception, which ends the run as no exception handler is registered"
     );
-    assert_eq!(run("INVOKE cobolpicx \"maximumSize\" RETURNING W"), "not supported: the method \"maximumSize\" of the intrinsic class cobolpicx of the class library");
+    // That of cobolpicx is that of intrinsic, "the maximum possible size of instances", in PIC
+    // S9(9) COMP-5 (clintr0h): maxnumberbytes of intrnsic.cbl, h"0FFFFFFF" in base.cbl (line 34)
+    // of Personal COBOL for Windows 1.1, as picx.cbl does not override it.
+    assert_eq!(run("INVOKE cobolpicx \"maximumSize\" RETURNING L\nDISPLAY L"), "+0268435455\n");
+}
+
+/// [MF] The methods of intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx and cobolpicx page by
+/// page which no other test names. Those of intrinsic for "byLengthValue" "should be implemented
+/// by a subclass" (clintr04, clintr09, clintr0e), as the numbers and cobolpicx do.
+#[test]
+fn micro_focus_intrinsic_classes_page_by_page() {
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    \
+             cobolpicx IS CLASS \"picx\"\n    SignedCobolComp5 IS CLASS \"scomp5\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 C OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 V PIC X(4) COMP-5 VALUE 7.\n01 M PIC X(4) COMP-5 VALUE 9.\n\
+             01 K PIC X(4) COMP-X VALUE 5.\n01 J PIC X(2) COMP-X VALUE 9.\n01 P PIC X(6) VALUE \"banana\".\n01 Q PIC X(6) VALUE \"cherry\".\n01 Y PIC X(6) VALUE \"BANANA\".\n\
+             01 N2 PIC S9(9) COMP-5 VALUE 2.\n01 N4 PIC S9(9) COMP-5 VALUE 4.\n01 N6 PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(9) COMP-5.\n\
+             01 R PIC 99 COMP-5.\n01 B PIC 99 COMP-X.\n01 D PIC 999.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let cases: &[(&str, &str, &str)] = &[
+        ("clintr04", "INVOKE V AS COBOLComp5 \"equalbyLengthValue\" USING N4 M RETURNING R\nDISPLAY R", "000\n"),
+        ("clintr09", "INVOKE M AS COBOLComp5 \"GreaterThanbyLengthValue\" USING N4 V RETURNING R\nDISPLAY R", "001\n"),
+        ("clintr0e", "INVOKE V AS COBOLComp5 \"lessThanbyLengthValue\" USING N4 M RETURNING R\nDISPLAY R", "001\n"),
+        (
+            "clintr07, clintr0d",
+            "INVOKE COBOLComp5 \"withValue\" USING V RETURNING O\nINVOKE COBOLComp5 \"withValue\" USING M RETURNING A\n\
+             INVOKE A \"greaterThan\" USING O RETURNING R\nDISPLAY R\nINVOKE O \"lessThanOrEqual\" USING A RETURNING R\nDISPLAY R\n\
+             INVOKE A \"lessThanOrEqual\" USING O RETURNING R\nDISPLAY R",
+            "001\n001\n000\n",
+        ),
+        (
+            "clintr0m, clintr0o, clintr0p, clcmp50d",
+            "INVOKE COBOLComp5 \"newClass\" USING N2 RETURNING C\nINVOKE C \"size\" RETURNING L\nDISPLAY L\n\
+             INVOKE C \"sizeInBytes\" RETURNING L\nDISPLAY L\nINVOKE C \"storingObjects\" RETURNING R\nDISPLAY R",
+            "+0000000002\n+0000000002\n000\n",
+        ),
+        (
+            "clcmp506, clcmp50c",
+            "INVOKE COBOLComp5 \"newClass\" USING N2 RETURNING C\nINVOKE C \"baseClass\" RETURNING O\nINVOKE O \"size\" RETURNING L\nDISPLAY L\n\
+             INVOKE C \"maximumSize\" RETURNING W\nDISPLAY W",
+            "+0000000004\n0000000008\n",
+        ),
+        ("clscm503", "INVOKE SignedCobolComp5 \"newClass\" USING N2 RETURNING C\nINVOKE C \"baseClass\" RETURNING O\nINVOKE O \"size\" RETURNING L\nDISPLAY L", "+0000000004\n"),
+        (
+            "clcmpx02, clcmpx03, clcmpx04",
+            "INVOKE K AS cobolcompx \"asCOMP5\" RETURNING O\nINVOKE O \"isComp5\" RETURNING R\nDISPLAY R\n\
+             INVOKE K AS cobolcompx \"asCompX\" RETURNING O\nINVOKE O \"isCompX\" RETURNING R\nDISPLAY R\n\
+             INVOKE K AS cobolcompx \"asPicX\" RETURNING O\nINVOKE O \"display\"\nDISPLAY \".\"",
+            "001\n001\n5.\n",
+        ),
+        (
+            "clcmpx05, clcmpx0b, clcmpx0c",
+            "INVOKE cobolcompx \"newClass\" USING N2 RETURNING C\nINVOKE C \"size\" RETURNING L\nDISPLAY L\n\
+             INVOKE C \"baseClass\" RETURNING O\nINVOKE O \"size\" RETURNING L\nDISPLAY L\nINVOKE cobolcompx \"maximumSize\" RETURNING W\nDISPLAY W",
+            "+0000000002\n+0000000004\n0000000008\n",
+        ),
+        (
+            "clcmpx0a",
+            "INVOKE K AS cobolcompx \"lessThanbyLengthValue\" USING N2 J RETURNING B\nMOVE B TO D\nDISPLAY D",
+            "001\n",
+        ),
+        (
+            "clpicx08, clpicx0d, clpicx0m, clpicx0n",
+            "INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE C \"baseClass\" RETURNING O\nINVOKE O \"size\" RETURNING L\nDISPLAY L\n\
+             INVOKE P AS C \"containsCharacters\" RETURNING R\nDISPLAY R\nINVOKE P AS C \"equalsIgnoreCasebyLengthValue\" USING N6 Y RETURNING B\n\
+             MOVE B TO D\nDISPLAY D\nINVOKE P AS C \"setValue\" USING Q\nDISPLAY P",
+            "+0000000001\n001\n001\ncherry\n",
+        ),
+    ];
+    let wrong: Vec<String> = cases
+        .iter()
+        .filter_map(|(pages, statements, expected)| {
+            let got = outcome_in(&[&client(statements)], Dialect::MicroFocus);
+            (got != *expected).then(|| format!("{pages}: {got:?}"))
+        })
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]
@@ -2096,11 +2551,17 @@ fn micro_focus_copies_of_sequenced_collections() {
     // SortedCollections" (clsrtd0d).
     let sorted = format!("{}MOVE 1 TO F\nMOVE 2 TO G\nINVOKE D \"copyFromTo\" USING F G RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}", values_of("D", "SortedCollection", &[9, 5, 7]), shown("S"));
     assert_eq!(mf_sequences(&sorted), displayed(&[5, 7, 1]));
+    // "copyWith" of a SortedCollection, a copy, which is a SortedCollection with the same sort
+    // method, to which the element is added as "add" adds it (dynarray.cbl and srtdclln.cbl of
+    // Personal COBOL 1.1); the collection itself stays as it is.
+    let with = format!(
+        "{}MOVE 6 TO E\nINVOKE D \"copyWith\" USING E RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}{}",
+        values_of("D", "SortedCollection", &[9, 5, 7]),
+        shown("S"),
+        shown("D")
+    );
+    assert_eq!(mf_sequences(&with), displayed(&[1, 5, 6, 7, 9, 5, 7, 9]));
     let refusals = [
-        (
-            format!("{}INVOKE D \"copyWith\" USING E RETURNING S", values_of("D", "SortedCollection", &[5])),
-            "not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it".to_string(),
-        ),
         // "Raise an exception as SortedCollections should not implement this method": "atPut"
         // (clsrtd05), which "replaceSubCollection" sends, and "insertAllAfter" (clsrtd08), which
         // "concat" sends.
@@ -2235,24 +2696,128 @@ fn micro_focus_sorted_and_private_collections() {
         mf_collections(&replaced),
         "not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it"
     );
-    let client = "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    RecursiveSet IS CLASS \"recurset\".\n\
-                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\nPROCEDURE DIVISION.\n\
-                  DISPLAY \"before\"\n    INVOKE RecursiveSet \"includes\" USING O RETURNING R\n    STOP RUN.\n";
-    assert_eq!(
-        outcome_in(&[client], Dialect::MicroFocus),
-        "before\nnot supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00), as here \"display\" of a collection displays only CharacterArrays, ByteArrays and cobolpicx data, which hold no collection, and \"getSet\" gives back a set of a class which no page tells (clrcrs05)"
-    );
-    // Each of its methods, whose pages are there twice, for the class (clrcrs03) and for its
-    // instances (clrcrszz), of which there are none here.
-    for (page, statement) in [
-        ("clrcrs01, clrcrs02", "INVOKE RecursiveSet \"add\" USING O"),
-        ("clrcrs04, clrcrs05", "INVOKE RecursiveSet \"getSet\" RETURNING O"),
-        ("clrcrs06, clrcrs07", "INVOKE RecursiveSet \"includes\" USING O RETURNING R"),
-        ("clrcrs08, clrcrs09", "INVOKE RecursiveSet \"remove\" USING O"),
-    ] {
-        let client = client.replace("INVOKE RecursiveSet \"includes\" USING O RETURNING R", statement);
-        assert!(outcome_in(&[client.as_str()], Dialect::MicroFocus).starts_with("before\nnot supported: RecursiveSet, \"a private class"), "{page}");
+    // Every method page of RecursiveSet, each method on two pages (clrcrs00).
+    let pages = [
+        ("clrcrs01", "add", "USING O"), ("clrcrs02", "add", "USING O"), ("clrcrs04", "getSet", "RETURNING O"), ("clrcrs05", "getSet", "RETURNING O"),
+        ("clrcrs06", "includes", "USING O RETURNING R"), ("clrcrs07", "includes", "USING O RETURNING R"), ("clrcrs08", "remove", "USING O"), ("clrcrs09", "remove", "USING O"),
+    ];
+    for (page, method, rest) in pages {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    RecursiveSet IS CLASS \"recurset\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\nPROCEDURE DIVISION.\n\
+             DISPLAY \"before\"\n    INVOKE RecursiveSet \"{method}\" {rest}\n    STOP RUN.\n"
+        );
+        assert_eq!(
+            outcome_in(&[&client], Dialect::MicroFocus),
+            "before\nnot supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00), as here \"display\" of a collection displays only CharacterArrays, ByteArrays and cobolpicx data, which hold no collection, and \"getSet\" gives back a set of a class which no page tells (clrcrs05)",
+            "{page}"
+        );
     }
+}
+
+/// [MF] The methods of ByteArray page by page which no other test names, by the pages of the copy
+/// of Server Express 4.0 SP2, as for CharacterArray: there is no source of ByteArray.
+#[test]
+fn micro_focus_byte_array_page_by_page() {
+    let b = |to: &str, text: &str| made(to, "ByteArray", text);
+    let zero = |text: &str| format!("MOVE \"{text}\" TO X\nMOVE LOW-VALUE TO X({}:1)\n", text.len() + 1);
+    let cases: Vec<(&str, String, String)> = vec![
+        // "Return a copy of this object" (clbyar01).
+        ("clbyar01", format!("{}INVOKE S \"asByteArray\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\nINVOKE T \"equal\" USING S RETURNING R\nDISPLAY R\nIF T NOT = S DISPLAY \"copy\" END-IF", b("S", "ab")), "ab|\n001\ncopy\n".into()),
+        // "returns the value as a PIC S9(9) COMP-5, in an instance of COBOLComp5" (clbyar03).
+        ("clbyar03", format!("{}INVOKE S \"asCOMP5Object\" RETURNING V\nINVOKE V \"getValue\" RETURNING K\nDISPLAY K", b("S", "42")), "0000000042\n".into()),
+        // "stripping any enclosing quotes from the value" (clbyar05).
+        ("clbyar05", "MOVE '\"a.b\"' TO X\nMOVE 5 TO N\nINVOKE ByteArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"asInternalFilename\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"".into(), "a.b|\n".into()),
+        // "folded to lower-case" (clbyar06).
+        ("clbyar06", format!("{}INVOKE S \"asLowercase\" RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"", b("S", "AbC")), "abc|\n".into()),
+        // "as a null-terminated string" (clbyar07, clbyar0q).
+        ("clbyar07", format!("{}INVOKE S \"asParameter\" RETURNING G\nDISPLAY G(1:2)\nIF G(3:1) = LOW-VALUE DISPLAY \"null\" END-IF", b("S", "ab")), "ab\nnull\n".into()),
+        ("clbyar0q", format!("{}INVOKE S \"getValueZ\" RETURNING G\nDISPLAY G(1:2)\nIF G(3:1) = LOW-VALUE DISPLAY \"null\" END-IF", b("S", "ab")), "ab\nnull\n".into()),
+        // "an instance of COBOLPicx which has the same value" (clbyar08).
+        ("clbyar08", format!("{}INVOKE S \"asPicX\" RETURNING U\nINVOKE U \"size\" RETURNING L\nDISPLAY L\nINVOKE U \"display\"\nDISPLAY \".\"", b("S", "kiwi")), "+0000000004\nkiwi.\n".into()),
+        // "with the null-terminated string in lnkString concatenated" (clbyar0f).
+        ("clbyar0f", format!("{}{}INVOKE S \"concatZ\" USING X RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"", b("S", "ab"), zero("cd")), "abcd|\n".into()),
+        // "true if this type of collection contains characters" (clbyar0g).
+        ("clbyar0g", format!("{}INVOKE S \"containsCharacters\" RETURNING R\nDISPLAY R", b("S", "ab")), "001\n".into()),
+        // "equal" (clbyar0k) and "equalsIgnoreCase" (clbyar0l).
+        ("clbyar0k", format!("{}{}INVOKE S \"equal\" USING T RETURNING R\nDISPLAY R", b("S", "ab"), b("T", "ac")), "000\n".into()),
+        ("clbyar0l", format!("{}{}INVOKE S \"equalsIgnoreCase\" USING T RETURNING R\nDISPLAY R", b("S", "ab"), b("T", "AB")), "001\n".into()),
+        (
+            "clbyar0n",
+            format!("{}INVOKE S \"getAddress\" RETURNING P", b("S", "ab")),
+            "not supported: \"getAddress\" of a ByteArray, which gives \"the address of the value in this instance\" (clbyar0n), as the characters of objects of the class library are not in storage of the run which a pointer addresses".into(),
+        ),
+        // "the first lnksize bytes of this instance" (clbyar0p).
+        ("clbyar0p", format!("{}MOVE 2 TO K\nMOVE \"***\" TO G\nINVOKE S \"getValueWithSize\" USING K RETURNING G\nDISPLAY G", b("S", "abc")), "ab*\n".into()),
+        // The comparisons (clbyar0r, clbyar0s, clbyar0z), and with "the first compareLength bytes
+        // of compareValue" (clbyar0u, clbyar10, clbyar16).
+        (
+            "clbyar0r, clbyar0s, clbyar0z",
+            format!(
+                "{}{}INVOKE T \"greaterThan\" USING S RETURNING R\nDISPLAY R\nINVOKE S \"greaterThanOrEqual\" USING S RETURNING R\nDISPLAY R\n\
+                 INVOKE T \"lessThanOrEqual\" USING S RETURNING R\nDISPLAY R",
+                b("S", "ab"),
+                b("T", "abd")
+            ),
+            "001\n001\n000\n".into(),
+        ),
+        (
+            "clbyar0u, clbyar10, clbyar16",
+            format!(
+                "{}MOVE \"abc\" TO X\nMOVE 2 TO K\nINVOKE S \"GreaterThanbyLengthValue\" USING K X RETURNING R\nDISPLAY R\n\
+                 INVOKE S \"lessThanbyLengthValue\" USING K X RETURNING R\nDISPLAY R\n{}MOVE \"abc\" TO X\n\
+                 INVOKE T \"equalsIgnoreCasebyLengthValue\" USING K X RETURNING R\nDISPLAY R",
+                b("S", "b"),
+                b("T", "AB")
+            ),
+            "001\n000\n001\n".into(),
+        ),
+        // "If it is shorter, then the remaining space in this instance is space filled" (clbyar11);
+        // "This method also resets the size of this instance" (clbyar17).
+        (
+            "clbyar11, clbyar17",
+            format!(
+                "{}{}INVOKE T \"moveValue\" USING S\nINVOKE T \"display\"\nDISPLAY \"|\"\n{}INVOKE U \"moveValue\" USING S\nINVOKE U \"display\"\nDISPLAY \"|\"\n\
+                 INVOKE T \"resetValue\" USING S\nINVOKE T \"sizeInBytes\" RETURNING L\nDISPLAY L",
+                b("S", "banana"),
+                b("T", "APPLE"),
+                b("U", "PEARTREE")
+            ),
+            "banan|\nbanana  |\n+0000000006\n".into(),
+        ),
+        // "reads the same number of bytes from lnkstring as the current size" (clbyar18).
+        ("clbyar18", format!("{}MOVE \"xyzw\" TO X\nINVOKE S \"setValue\" USING X\nINVOKE S \"display\"\nDISPLAY \"|\"", b("S", "abc")), "xyz|\n".into()),
+        // "the number of bytes required for this instance" (clbyar19).
+        ("clbyar19", format!("{}INVOKE S \"sizeInBytes\" RETURNING L\nDISPLAY L", b("S", "abc")), "+0000000003\n".into()),
+        // "larger or smaller according to the requiredSize parameter" (clbyar0t).
+        (
+            "clbyar0t",
+            format!("{}MOVE 4 TO N\nINVOKE S \"growTo\" USING N\nINVOKE S \"sizeInBytes\" RETURNING L\nDISPLAY L\nMOVE 1 TO N\nINVOKE S \"growTo\" USING N\nINVOKE S \"display\"\nDISPLAY \"|\"", b("S", "ab")),
+            "+0000000004\na|\n".into(),
+        ),
+        // "the same size and value as ByteArray instance lnkObject" (clbyar1c).
+        ("clbyar1c", format!("{}INVOKE ByteArray \"withAll\" USING S RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"", b("S", "ab ")), "ab |\n".into()),
+        // "of length lnkSize and value lnkValue" (clbyar1e, clbyar1g); "the value of
+        // null-terminated string lnkString" (clbyar1f).
+        (
+            "clbyar1e, clbyar1g, clbyar1f",
+            format!(
+                "MOVE \"abcdef\" TO X\nMOVE 3 TO N\nINVOKE ByteArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"\n\
+                 INVOKE ByteArray \"withByteLengthValue\" USING N X RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"\n{}\
+                 INVOKE ByteArray \"withValue\" USING X RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"",
+                zero("pear")
+            ),
+            "abc|\nabc|\npear|\n".into(),
+        ),
+    ];
+    let wrong: Vec<String> = cases
+        .iter()
+        .filter_map(|(pages, statements, expected)| {
+            let got = mf_strings(statements);
+            (&got != expected).then(|| format!("{pages}: {got:?}"))
+        })
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 #[test]
@@ -2294,6 +2859,15 @@ fn micro_focus_hexadecimal_contents() {
 /// [MF] A program with CharacterArray, ByteArray, cobolpicx, COBOLComp5 and Filename, and what it
 /// displays.
 fn mf_strings(statements: &str) -> String {
+    mf_strings_by(statements, None)
+}
+
+/// [MF] As `mf_strings`, with run.dbcs-environment false.
+fn mf_strings_sbcs(statements: &str) -> String {
+    mf_strings_by(statements, Some("dbcs-environment = false"))
+}
+
+fn mf_strings_by(statements: &str, run: Option<&str>) -> String {
     let client = format!(
         "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    CharacterArray IS CLASS \"chararry\"\n    ByteArray IS CLASS \"bytearry\"\n    \
          cobolpicx IS CLASS \"picx\"\n    COBOLComp5 IS CLASS \"comp5\"\n    Filename IS CLASS \"filename\".\n\
@@ -2302,7 +2876,10 @@ fn mf_strings(statements: &str) -> String {
          01 R PIC 99 COMP-5.\n01 C PIC X.\n01 P POINTER.\n01 G PIC X(3).\n\
          PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
     );
-    outcome_in(&[&client], Dialect::MicroFocus)
+    match run {
+        Some(run) => outcome_with_run(&[&client], run),
+        None => outcome_in(&[&client], Dialect::MicroFocus),
+    }
 }
 
 /// [MF] INVOKE statements which make `to` an instance of `class` of these characters.
@@ -2349,7 +2926,7 @@ fn micro_focus_character_array_by_its_source() {
         made("S", "CharacterArray", "ab  "),
         made("U", "ByteArray", "x")
     );
-    assert_eq!(mf_strings(&more), "+0000004703\n\"ab  \".\n001\npear.\n+0000000005\nself\nlow\n+0000000006\na.\n");
+    assert_eq!(mf_strings_sbcs(&more), "+0000004703\n\"ab  \".\n001\npear.\n+0000000005\nself\nlow\n+0000000006\na.\n");
     // "asSeparateLines" (clchar09, clbyar09) makes no line of no length, as chararry.cbl and
     // picx.cbl do: none before the first linefeed, between two, or after the last.
     let lines = "MOVE ALL X\"0A\" TO X\nMOVE \"ab\" TO X(2:2)\nMOVE \"c\" TO X(5:1)\nMOVE 6 TO N\n\
@@ -2368,7 +2945,7 @@ fn micro_focus_character_array_by_its_source() {
     );
     assert_eq!(mf_strings(&objects), "+0000000004\nkiwi.\nkiwikiwi.\n+0000000000\n0000000042\n");
     // ByteArray, of which there is no source, where picx.cbl, of cobolpicx, which "provides the
-    // same functionality as ByteArray" (clbyar00), does the same: the comparisons (clbyar0d) and
+    // same functionality as ByteArray" (clbyar00), does the same: the comparisons (clbyar0d, clbyar0y) and
     // "hash" (clbyar0w).
     let bytes = format!(
         "{}{}{}INVOKE S \"compareTo\" USING T RETURNING L\nDISPLAY L\nINVOKE S \"hash\" RETURNING H\nDISPLAY H\n\
@@ -2674,6 +3251,7 @@ fn micro_focus_dictionary_family() {
         ("INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"removeAllAssociations\" USING D", "the collections of \"removeAllAssociations\" are incompatible, so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE Dictionary \"ofValues\" USING C N RETURNING E\nINVOKE E \"removeAllAssociations\" USING D", "not supported: \"removeAllAssociations\" of a dictionary \"ofValues\" with another one \"ofValues\", as whether they are compatible depends on whether they were made with the same class of Association, which is not kept"),
         ("INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nMOVE \"abc\" TO K\nINVOKE C \"key\" USING K RETURNING A\nINVOKE E \"removeAssociation\" USING A", "the Dictionary does not hold an association of the key of A for \"removeAssociation\", so it raises an exception, which ends the run as no exception handler is registered"),
+        // "Should not create instances" (clsyst06).
         ("INVOKE SystemDictionary \"new\" RETURNING E", "the SystemDictionary should not implement \"new\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("MOVE \"MFCLtest\" TO Y\nINVOKE SystemDictionary \"at\" USING Y RETURNING P", "not supported: \"at\" of the SystemDictionary with a key which begins with \"MFCL\", as \"all class library keys are prefixed by the letters \"MFCL\"\" (clsyst00), and the class library keeps none of its own here"),
         ("INVOKE SystemDictionary \"at\" USING K RETURNING P", "the method \"at\" of the SystemDictionary takes a key of 32 characters, but K has 3, so it would read what is after it"),
@@ -2835,7 +3413,24 @@ fn micro_focus_callbacks() {
         "not supported: a name of 31 characters for entryCallback, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one"
     );
     assert_eq!(run("INVOKE entryCallback \"new\" USING \"none\" RETURNING E\nINVOKE E \"invoke\""), "not supported: \"invoke\" of an entryCallback for \"none\", which is not a program of this run");
-    assert_eq!(run("INVOKE entryCallback \"new\" USING \"show\" RETURNING E\nINVOKE E \"description\" RETURNING M"), "not supported: the method \"description\" of entryCallback of the class library");
+    // Page by page: of Callback "equal" (clcalb02), "finalize" (clcalb03) and "getReceiver"
+    // (clcalb04) above; of entryCallback "active", false outside the program (clentr01), "equal"
+    // for the same entry-point (clentr04), "finalize" (clentr05), "getMessage" (clentr06) and
+    // "getParameter" (clentr07).
+    let entry = "INVOKE Greeter \"new\" RETURNING G\nINVOKE entryCallback \"new\" USING \"show\" G RETURNING E\n\
+                 INVOKE E \"active\" RETURNING F\nDISPLAY F\nINVOKE entryCallback \"new\" USING \"show\" RETURNING Q\n\
+                 INVOKE E \"equal\" USING Q RETURNING F\nDISPLAY F\nINVOKE E \"getMessage\" RETURNING M\nDISPLAY \"[\" M(1:6) \"]\"\n\
+                 MOVE 1 TO N\nINVOKE E \"getParameter\" USING N RETURNING R\nIF R = G DISPLAY \"parameter\" END-IF\n\
+                 INVOKE E \"finalize\" RETURNING E\nIF E = NULL DISPLAY \"gone\" END-IF";
+    assert_eq!(run(entry), "000\n001\n[show  ]\nparameter\ngone\n");
+    assert_eq!(
+        run("INVOKE entryCallback \"new\" USING \"show\" RETURNING E\nINVOKE E \"description\" RETURNING M"),
+        "not supported: \"description\" of entryCallback, as its page tells only that it gives back \"a description for this instance\" in PIC X(81) (clentr03), not what the description is, and Personal COBOL for Windows 1.1 has no entryCallback"
+    );
+    assert_eq!(
+        run("INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"pair\" RETURNING C\nINVOKE C \"prepareToBeSaved\""),
+        "not supported: \"prepareToBeSaved\" of Callback, as its page tells only \"Reset the cache. Not valid on a second run\" (clcalb07), not which cache, nor what a second run is, and callback.cbl of Personal COBOL for Windows 1.1 does not have it"
+    );
 }
 
 #[test]
@@ -2881,8 +3476,8 @@ fn micro_focus_exception_manager() {
                       SET R TO G\nINVOKE P \"failText\" USING T RETURNING R\nIF R = NULL DISPLAY \"null\" END-IF\n\
                       INVOKE ExceptionManager \"cancel\" USING G RETURNING F\nDISPLAY F\nINVOKE ExceptionManager \"cancel\" USING G RETURNING F\nDISPLAY F\n\
                       INVOKE ExceptionManager \"cancel\" USING Q RETURNING F\nINVOKE G \"fail\" RETURNING R";
-    // Without a handler, the system exception handler of the class library (see
-    // `micro_focus_system_handler`).
+    // "cancel" gives back whether there was a handler to cancel (clexpt01). Without a handler, the
+    // system exception handler of the class library (see `micro_focus_system_handler`).
     assert_eq!(
         typed(statements, "\n"),
         "error 0000000007\nafter\nreturned\ntext 0000000008\nno text\nnull\n001\n000\n \n\
@@ -2915,6 +3510,10 @@ fn micro_focus_exception_manager() {
     assert_eq!(
         run("INVOKE ExceptionManager \"registerMessageString\" USING T RETURNING L"),
         "not supported: the method \"registerMessageString\" of the ExceptionManager of the class library, as no page tells which exception number it gives back (clexpt08), and the class library of Personal COBOL for Windows 1.1 does not have it"
+    );
+    assert_eq!(
+        run("INVOKE ExceptionManager \"registermessagefile\" USING \"mylibf\" N N RETURNING L"),
+        "not supported: the method \"registermessagefile\" of the ExceptionManager of the class library, as no page tells how a message file is read, nor which offset it gives back (clexpt07), and the class library of Personal COBOL for Windows 1.1 does not have it"
     );
 }
 
@@ -3059,6 +3658,11 @@ fn micro_focus_sorted_collection() {
     let by_down = "INVOKE Sorter \"new\" RETURNING S\nINVOKE D \"setSortMethod\" USING S \"down\"\n";
     assert_eq!(run(&format!("{make}{}{show}", add("add", &[30, 10, 40, 20, 50]))), "0010\n0020\n0030\n0040\n0050\n");
     assert_eq!(run(&format!("{make}{by_down}{}{show}", add("add", &[30, 10, 40, 20]))), "0040\n0030\n0020\n0010\n");
+    // "copyWith" (clseqn08, cldyar0f): "copy" and "add" to the copy (dynarray.cbl), which sorts by
+    // the method of "setSortMethod" of the collection; the collection keeps its 3 elements.
+    let copy_with = "INVOKE Item \"new\" RETURNING A\nMOVE 20 TO K\nINVOKE A \"setKey\" USING K\nINVOKE D \"copyWith\" USING A RETURNING S\n\
+                     INVOKE D \"size\" RETURNING N\nDISPLAY N\nSET D TO S\n";
+    assert_eq!(run(&format!("{make}{by_down}{}{copy_with}{show}", add("add", &[30, 10, 40]))), "+0000000003\n0040\n0030\n0020\n0010\n");
     // "addNoSort", then "reSort" (clsrtd03, clsrtd0a); "remove" and "first" as of an
     // OrderedCollection.
     let statements = format!("{make}{}INVOKE D \"reSort\"\nINVOKE D \"remove\" USING A\nINVOKE D \"first\" RETURNING A\nINVOKE A \"show\"\n{show}", add("addNoSort", &[30, 10, 20]));
@@ -3096,7 +3700,8 @@ fn micro_focus_sorted_collection() {
 #[test]
 fn micro_focus_sorted_collection_by_its_source() {
     let lines = |all: &[&str]| -> String { all.iter().map(|k| format!("{k}\n")).collect() };
-    let expected = lines(&["0010", "0020", "0030", "0040", "0050", "0040", "0030", "0020", "0010", "0010", "0010", "0030", "+0000000003", "+0000000009", "+0000000500"])
+    let expected = lines(&["0010", "0020", "0030", "0040", "0050", "0040", "0030", "0020", "0010", "+0000000004", "0040", "0030", "0025", "0020", "0010"])
+        + &lines(&["0010", "0010", "0030", "+0000000003", "+0000000009", "+0000000500"])
         + &lines(&["0010a", "0010c", "0020b", "-", "0010b", "0010a", "-", "0010b", "0020c", "0020a", "-", "0030d", "0020d", "0010d", "-"])
         + &lines(&["0010z", "0010x", "0020w", "0030y", "-", "0030y", "0020w", "0010z", "-", "0010z", "0020w", "0030y", "-", "0010z", "0020w", "0030y", "-", "0030y", "0010z", "0020w", "-"])
         + &lines(&["+0000000003", "+0000000002", "a", "b", "b", "apple|", "fig  |", "pear |"]);

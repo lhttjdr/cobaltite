@@ -1,0 +1,7 @@
+id: rm14d
+page: 14 COUNT-MIN special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+COUNT-MIN [ IN | OF ] data-name-1

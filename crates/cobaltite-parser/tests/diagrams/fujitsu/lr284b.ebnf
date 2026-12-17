@@ -1,6 +1,6 @@
 id: lr284b
 page: 284 6.4.9 COMPUTE Statement, format 2
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
 ---

@@ -832,6 +832,9 @@ fn functions_of_characters() {
     check(float, "COMPUTE N = FUNCTION NUMVAL-F(' 1.25 E+03') DISPLAY N COMPUTE F = FUNCTION NUMVAL-F('5E40') / 1.0E38 COMPUTE N = F DISPLAY N.", "01250.00\n00500.00\n");
     check(float, "COMPUTE M = FUNCTION TEST-NUMVAL-F('1.5E3') DISPLAY M COMPUTE M = FUNCTION TEST-NUMVAL-F('1.5EX') DISPLAY M.", "000000000\n000000005\n");
     fails(float, "COMPUTE F = FUNCTION NUMVAL-F('1E99').", "NUMVAL-F cannot get a number from \"1E99\"");
+    // The sign of NUMVAL-F only before the number (p. 609 of SC27-8713-03): run.numval-f-sign = "before".
+    check(float, "COMPUTE M = FUNCTION TEST-NUMVAL-F('1.5-') DISPLAY M COMPUTE M = FUNCTION TEST-NUMVAL-F('12CR') DISPLAY M.", "000000004\n000000003\n");
+    fails(float, "COMPUTE N = FUNCTION NUMVAL-F('1.5-').", "NUMVAL-F cannot get a number from \"1.5-\"");
     check_gnucobol(data, "DISPLAY FUNCTION CHAR(I + 64) FUNCTION CONCATENATE(X 'q' X(2:2)) '|'.", "A abC x  qab|\n");
     check_gnucobol(data, "DISPLAY FUNCTION SUBSTITUTE('baab' 'ab' 'x' 'a' 'c') FUNCTION SUBSTITUTE('aaaa' 'aa' 'b' 'a' 'c').", "bcxbb\n");
     check(data, "DISPLAY FUNCTION MAX(X 'b' ' ') FUNCTION MIN('b ' 'a' X) COMPUTE N = FUNCTION ORD-MAX('a' 'b' 'b ') DISPLAY N.", "b abC x  \n0002\n");

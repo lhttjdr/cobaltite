@@ -1,6 +1,6 @@
 id: lr597a
 page: 597 12.6.1.3 REPOSITORY Paragraph
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

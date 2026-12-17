@@ -1,0 +1,7 @@
+id: rm173a
+page: 173 HIGHLIGHT and LOWLIGHT Clauses
+versions: 12
+place: screen
+template: 01 S1 VALUE "A" {}.
+---
+{ [ NO ] HIGHLIGHT | LOWLIGHT }

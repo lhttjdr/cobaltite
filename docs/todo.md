@@ -511,6 +511,20 @@ Syntax diagrams as specifications: the diagrams of 3.0 to 11.0 are transcribed i
 columns Syntax and Strict mode of the version table, which the coverage of these specifications in the output of the
 tests is to give; until then those cells stay ◐.
 
+Recovery which hides syntax errors: the file and sort description entries end with `(--> .)  # TODO Handle skipped.`
+(`fileDescriptionEntry`, `sdFileDescriptionEntry` in Cobol.kg), and the paragraphs of the ENVIRONMENT DIVISION end with
+a `-->` to the next paragraph, section or division (`specialNamesParagraph`, `constraintsParagraph`,
+`classAttributesParagraph`, `assemblyAttributesParagraph`, `ioControlParagraph`, the bodies of the INPUT-OUTPUT SECTION and of the CONFIGURATION SECTION
+after `repositoryParagraph`). The tokens they skip are tagged as water and reported nowhere: any clause the grammar does
+not know in an `FD` or `SD`, any entry of `SPECIAL-NAMES` or `REPOSITORY` it does not know, and a lone period, are taken
+without an error or a warning. This masked `UPSI-0 MN2` without `IS` (IBM, lr125a), `VALUE OF`, `LINAGE` and `CODE-SET`
+in an `SD` (IBM, lr183a), the XML forms of `SELECT` and the empty `CONSTRAINTS`, `REPOSITORY` and `I-O-CONTROL` of
+Micro Focus, and 158 sentences of Fujitsu, until the diagrams test counted the water as a failure. The recovery is
+not marked with dialects, so every dialect is affected: Micro Focus, IBM, Fujitsu, Hitachi, GnuCOBOL and the standards.
+Before turning it into an error (or a warning that strict mode makes an error), run the COBOL 85 test suite and the
+golden programs (`COBALTITE_GOLDEN=full`) with the water reported, and look at each program which has some: a program
+which compiles with its compiler and has water is a gap of the grammar to close first, not a case for the recovery.
+
 ## Execute more of COBOL
 
 **Micro Focus comes first.** What is still not known of how it executes programs, after all the manuals here were
@@ -579,7 +593,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 | Classes | Why they are refused |
 |---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Executed or refused as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1 (srtdclln.cbl for the order of a SortedCollection). Waiting: `deepCopy` of elements written in COBOL, which needs `copy` sent from the library to methods written in COBOL; the dependents of collections and Callbacks, which inherit from Dependent (clcoll00), as only objects written in COBOL keep them so far; `copyWith` of a SortedCollection, which dynarray.cbl adds to the copy by its sort method, now that the order of the sort is settled. |
+| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | Executed or refused as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1 (srtdclln.cbl for the order of a SortedCollection). Waiting: `deepCopy` of elements written in COBOL, which needs `copy` sent from the library to methods written in COBOL. |
 | Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | Executed as compatibility.md tells, by the pages and, where they are silent, the class-library source of Personal COBOL 1.1. Waiting: `display`, and the iterators, `data` and `associations` of more than one entry and `keyAtData` of data held more than once, which need the order of the entries, that of a table of the hashes of the keys (dictinry.cbl); `setkey` and `setValue` of an association which a dictionary holds; keys with an `equal` or `hash` of their own, which need methods written in COBOL to be invoked from the library; `deepCopy` of Association, whose page has the text of another method; the methods of SymbolTable other than `new`, `atPut` and `atOrNil`, whose pages do not tell what they do with its keys. |
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the

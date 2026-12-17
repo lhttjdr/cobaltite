@@ -49,7 +49,7 @@ fn unsorted<E: From<String>>(library: &Library, name: &str) -> Result<(), E> {
 }
 
 /// [MF] An object, for messages.
-fn described<H: Host>(h: &H, object: usize) -> String {
+pub(crate) fn described<H: Host + ?Sized>(h: &H, object: usize) -> String {
     match h.library(object) {
         Some(l) => match (collection(l), l) {
             (Some((_, _, which)), _) => which.to_string(),
@@ -204,6 +204,10 @@ fn deep_copy<H: Host>(h: &mut H, library: &Library, elements: &[Option<usize>], 
 fn copy_of<H: Host>(h: &mut H, which: &str, element: usize) -> Result<usize, H::Error> {
     if h.is_gone(element) {
         return wrong(format!("\"deepCopy\" of {which} sends \"copy\" to an element which \"finalize\" destroyed"));
+    }
+    if h.has_dependents(element) {
+        let how = "\"deepCopy\" sends it \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1)";
+        return wrong(super::copied_with_dependents("deepCopy", &format!("{which} with {}", described(h, element)), how));
     }
     let copy = match h.library(element) {
         Some(Library::Characters(bytes, Text::CharacterArray)) => Library::Characters(bytes.clone(), Text::CharacterArray),

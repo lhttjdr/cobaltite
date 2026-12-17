@@ -1,0 +1,7 @@
+id: rm180d
+page: 180 Qualification, Format 4: Split-Key-Names
+versions: 12
+place: procedure
+template: DISPLAY {}.
+---
+split-key-name-1 { IN | OF } file-name-3

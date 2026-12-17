@@ -1,6 +1,6 @@
 id: lr155a
 page: 155 5.4.2 BLANK WHEN ZERO Clause
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: 01 DN1 PIC 9 {}.
 ---

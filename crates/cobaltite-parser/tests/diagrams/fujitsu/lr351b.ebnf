@@ -1,6 +1,6 @@
 id: lr351b
 page: 351 6.4.39 SEARCH Statement, format 2
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
 ---

@@ -1,8 +1,9 @@
 id: lr363a
 page: 363 6.4.43 START Statement (Indexed File), format 1
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
+note: format 2 of 11.0 has "IS NOT <" among the relations of the descending order, where 11.1 and 12.2 (p. 363) have "IS NOT >", and format 1 has it: read as a misprint.
 ---
 START file-name-1
 [ KEY { [ IS ] EQUAL [ TO ] | [ IS ] "=" | [ IS ] GREATER [ THAN ] | [ IS ] ">" | [ IS ] NOT LESS [ THAN ] | [ IS ] NOT "<" | [ IS ] GREATER [ THAN ] OR EQUAL [ TO ] | [ IS ] ">=" } { data-name-1 } ... ]

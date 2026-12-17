@@ -1,0 +1,7 @@
+id: rm171a
+page: 171 ERASE Clause
+versions: 12
+place: screen
+template: 01 S1 VALUE "A" {}.
+---
+ERASE { EOS | EOL | SCREEN }

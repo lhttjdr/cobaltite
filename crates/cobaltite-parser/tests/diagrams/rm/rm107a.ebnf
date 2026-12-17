@@ -1,0 +1,8 @@
+id: rm107a
+page: 107 VALUE OF Clause
+versions: 12
+place: file-description
+name: label-name-1 | FILE-ID
+note: p. 107: label-name-1 is FILE-ID, LABEL or any user-defined word.
+---
+VALUE OF { { LABEL | label-name-1 } [ IS ] { data-name-2 | literal-1 } } ...

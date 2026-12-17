@@ -1,0 +1,17 @@
+id: rm165a
+page: 165 Screen Description Entry, Format 2: Screen Literal
+versions: 12
+place: screen
+template: 01 S0.
+template: {}
+name: color-name-1 | BLUE
+name: color-name-2 | WHITE
+---
+level-number-1 [ screen-name-1 | FILLER ]
+[ BELL | BEEP ] [ BLANK { SCREEN | LINE | REMAINDER } ] [ BLINK ] [ ERASE { EOS | EOL | SCREEN } ]
+[ [ NO ] HIGHLIGHT | LOWLIGHT ] [ REVERSE | REVERSED | REVERSE-VIDEO ] [ UNDERLINE ]
+[ BACKGROUND [ IS ] color-name-1 | BACKGROUND-COLOR [ IS ] integer-1 ]
+[ FOREGROUND [ IS ] color-name-2 | FOREGROUND-COLOR [ IS ] integer-2 ]
+[ LINE [ [ NUMBER ] [ IS ] { [ PLUS | "+" ] integer-3 | identifier-1 } ] ]
+[ { COLUMN | COL } [ [ NUMBER ] [ IS ] { [ PLUS | "+" ] integer-4 | identifier-2 } ] ]
+[ [ VALUE [ IS ] ] literal-1 ] "."

@@ -1,0 +1,7 @@
+id: rm69a
+page: 69 CONSOLE IS CRT Clause
+versions: 12
+place: special-names
+template: {}.
+---
+CONSOLE [ IS ] CRT

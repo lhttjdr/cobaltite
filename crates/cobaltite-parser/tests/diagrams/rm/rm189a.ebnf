@@ -1,0 +1,6 @@
+id: rm189a
+page: 189 Procedure Division Header
+versions: 12
+place: procedure-division
+---
+PROCEDURE DIVISION [ {| USING { data-name-1 } ... | { GIVING | RETURNING } data-name-2 |} ] "."

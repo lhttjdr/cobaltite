@@ -453,7 +453,7 @@ fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunct
         NumberFunction::NumvalFloat => {
             let text = text();
             let cannot = || Wrong::Text(format!("NUMVAL-F cannot get a number from {:?}", String::from_utf8_lossy(&text)));
-            let number = functions::numval_float(&text, digits_of_numval(rules)).ok_or_else(cannot)?;
+            let number = functions::numval_float(&text, digits_of_numval(rules), rules.numval_f_signs_after).ok_or_else(cannot)?;
             let size = number.value.to_string().trim_start_matches('-').len() as i32 - number.scale;
             // Where floating point on the mainframe ends.
             if rules.is_limited() && !number.is_zero() && !(-77..=75).contains(&size) {
@@ -461,7 +461,7 @@ fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunct
             }
             number.into()
         }
-        NumberFunction::NumvalFloatError => of(functions::numval_float_error(&text(), digits_of_numval(rules), !rules.is_limited()) as i128),
+        NumberFunction::NumvalFloatError => of(functions::numval_float_error(&text(), digits_of_numval(rules), !rules.is_limited(), rules.numval_f_signs_after) as i128),
         NumberFunction::StoredLength => of(text().iter().rposition(|b| *b != b' ').map_or(0, |i| i as i128 + 1)),
         NumberFunction::FormattedError(format) => of(format.read(&text()).err().unwrap_or(0) as i128),
         NumberFunction::IntegerOfFormatted(format) | NumberFunction::SecondsOfFormatted(format) => {

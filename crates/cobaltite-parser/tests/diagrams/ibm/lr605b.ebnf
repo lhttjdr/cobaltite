@@ -1,0 +1,14 @@
+id: lr605b
+page: 605 NUMVAL
+versions: 6.4
+check: numval | format 1 of the argument of NUMVAL, a string at run time: space is zero or more spaces, digit one to 18 digits with ARITH(COMPAT), 31 with ARITH(EXTEND) (p. 605)
+wrong: "+12-" | a sign before and after: neither format has both
+wrong: "12 34" | spaces within the digits
+wrong: "1.2.3" | two points
+wrong: "$12" | a currency sign, which only NUMVAL-C has
+wrong: "1,234" | a comma, which only NUMVAL-C has
+wrong: "." | a point without digits
+wrong: "+" | a sign without digits
+wrong: "A1" | a letter
+---
+[ space ] ~ [ "+" | "-" ] ~ [ space ] ~ { digit ~ [ "." ~ [ digit ] ] | "." ~ digit } ~ [ space ]

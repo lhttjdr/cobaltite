@@ -14,6 +14,9 @@
       * "resetValue" (clchar18), "growTo" (clchar0u) and
       * "asInternalFilename" (clchar05). "ofReferences" of ByteArray
       * raises an exception, which ends the run.
+      * With run.dbcs-environment = false, as rules/oo-characters-mf
+      * .toml has it, as "withValue" and "withSpaceOrNullTerminator"
+      * ask dbcsEnvironmentStatus (chararry.cbl, lines 130 and 185).
        ENVIRONMENT DIVISION.
        OBJECT SECTION.
        CLASS-CONTROL.

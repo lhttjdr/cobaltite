@@ -1,6 +1,6 @@
 id: lr150c
 page: 150 5.3 Sort-Merge File Description Entry
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

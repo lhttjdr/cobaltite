@@ -1,6 +1,6 @@
 id: lr481a
 page: 481 10.1.3 Data Description Entry
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: {}
 name: named-literal-1 | NL1

@@ -1,6 +1,6 @@
 id: lr116b
 page: 116 4.3.1.7 END KEY Clause (Presentation File)
-versions: 12.2
+versions: 11.0-12.2
 place: file-control
 template: SELECT FN1 ASSIGN TO GS-DSP1 {}.
 also: working-storage | 01 DN1 PIC X.

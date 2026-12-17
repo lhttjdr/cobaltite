@@ -1,6 +1,6 @@
 id: lr216a
 page: 216 5.7.3 LINE NUMBER Clause
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

@@ -1,0 +1,7 @@
+id: rm17a
+page: 17 LENGTH special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+LENGTH [ IN | OF ] { identifier-1 | literal-1 }

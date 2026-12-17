@@ -158,6 +158,7 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
     ("PROBE60", "run.byte-order", Shown("RULE run.byte-order little-endian\n"), "assumed: Windows on Intel (HRLHLHCLANU943, HRLHLHCLANU944)"),
     ("PROBE61", "run.files.missing-for-update", Shown("RULE run.files.missing-for-update started\nRULE run.files.missing-for-update created\n"), "OPTIONAL-FILE (HRCDRHCDIR4W, HRLHLHPDFA07)"),
     ("PROBE62", "run.invalid-zoned", Fails("(error 163, COBRT163"), "HRRTRHRTSW0E, COBRT163"),
+    ("PROBE63", "run.numval-f-sign", Shown("RULE run.numval-f-sign before\n"), "the sign only before the number (GUID-5166B535 NUMVAL-F, GUID-65449310 TEST-NUMVAL-F)"),
 ];
 
 /// The rules which no probe is for, with the test in `tests/` which pins each and its page.

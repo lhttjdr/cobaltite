@@ -1,0 +1,13 @@
+id: rm71b
+page: 71 Mnemonic-Name Clause
+versions: 12
+place: special-names
+template: {}.
+name: switch-name-1 | SWITCH-1
+name: feature-name-1 | C01
+name: low-volume-I-O-name-1 | CONSOLE
+---
+switch-name-1 { [ IS ] mnemonic-name-1 [ {| ON [ STATUS ] [ IS ] condition-name-1 | OFF [ STATUS ] [ IS ] condition-name-2 |} ]
+              | {| ON [ STATUS ] [ IS ] condition-name-1 | OFF [ STATUS ] [ IS ] condition-name-2 |} }
+| feature-name-1 [ IS ] mnemonic-name-2
+| low-volume-I-O-name-1 [ IS ] mnemonic-name-3

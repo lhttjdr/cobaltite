@@ -1,0 +1,7 @@
+id: rm21a
+page: 21 PROCEDURE-NAME special register
+versions: 12
+place: procedure
+template: MOVE {} TO ID1.
+---
+PROCEDURE-NAME [ IN | OF ] { PARAGRAPH | PROCEDURE | SECTION }

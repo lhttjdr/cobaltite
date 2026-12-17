@@ -1,6 +1,6 @@
 id: lr217b
 page: 217 5.7.5 SIGN Clause
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

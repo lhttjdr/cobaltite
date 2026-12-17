@@ -1,0 +1,15 @@
+id: lr609b
+page: 609 NUMVAL-F
+versions: 6.4
+check: numval-f | the argument of NUMVAL-F, a string at run time: space and space-string are zero or more spaces, digit one or more digits, n one to 4 digits; the sign is only before the number (p. 609)
+wrong: "12-" | a sign after the number, which the format of NUMVAL-F does not have
+wrong: "12CR" | CR, which only NUMVAL has
+wrong: "12E" | E without the exponent
+wrong: "12E12345" | an exponent of 5 digits, more than the 4 of the page
+wrong: "12E1.2" | a point in the exponent
+wrong: "E12" | an exponent without the number
+wrong: "12E+-1" | two signs of the exponent
+wrong: "1.2.3" | two points
+wrong: "A1" | a letter
+---
+[ space ] ~ [ "+" | "-" ] ~ [ space ] ~ { digit ~ [ "." ~ [ digit ] ] | "." ~ digit } ~ [ space ] ~ [ "E" ~ [ space ] ~ [ "+" | "-" ] ~ [ space-string ] ~ n ~ [ space ] ]

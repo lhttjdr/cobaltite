@@ -1,0 +1,7 @@
+id: rm221a
+page: 221 Negated Conditions
+versions: 12
+place: procedure
+template: IF {} CONTINUE END-IF.
+---
+NOT condition-1

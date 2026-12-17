@@ -1,0 +1,24 @@
+id: rm198a
+page: 198 USE Statement
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1.
+template: 01 R1 PIC X.
+template: PROCEDURE DIVISION.
+template: DECLARATIVES.
+template: S1 SECTION.
+template: {}.
+template: END DECLARATIVES.
+template: S2 SECTION.
+template: PN1.
+template: STOP RUN.
+---
+USE [ GLOBAL ] AFTER [ STANDARD ] { EXCEPTION | ERROR } PROCEDURE [ ON ] {| { file-name-1 } ... | INPUT | OUTPUT | I-O | EXTEND |}

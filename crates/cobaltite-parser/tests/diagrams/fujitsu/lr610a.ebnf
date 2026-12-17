@@ -1,6 +1,6 @@
 id: lr610a
 page: 610 12.7.5.10 VALUE Clause, format 1
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: ENUM-ID. E1.

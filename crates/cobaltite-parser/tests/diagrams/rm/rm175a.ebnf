@@ -1,0 +1,7 @@
+id: rm175a
+page: 175 PICTURE Clause
+versions: 12
+place: screen
+template: 01 S1 {}.
+---
+{ PICTURE | PIC } [ IS ] character-string-1 { {| FROM { identifier-7 | literal-1 } | TO identifier-8 |} | USING identifier-9 }

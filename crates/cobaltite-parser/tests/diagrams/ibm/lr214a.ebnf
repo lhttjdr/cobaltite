@@ -1,0 +1,8 @@
+id: lr214a
+page: 214 External floating-point items
+versions: 4.2-6.4
+place: working-storage
+template: 01 X1 PIC {}.
+note: the parts are glued into one picture string, as HRLHLHPDF401IMG of Micro Focus. The mantissa has 9, the decimal point or V, with one decimal point and 1 to 16 digits; the exponent is 99 (p. 214; the same in 4.2, 5.2 and 6.1 to 6.3). The parser takes any picture string; the form is checked by the analysis, for the rules of IBM and Micro Focus (Picture::parse, floating_form).
+---
+{ "+" | "-" } ~ mantissa ~ E ~ { "+" | "-" } ~ exponent

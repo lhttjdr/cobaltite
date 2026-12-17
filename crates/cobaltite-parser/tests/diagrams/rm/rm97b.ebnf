@@ -1,0 +1,9 @@
+id: rm97b
+page: 97 Sort-Merge File Description Entry
+versions: 12
+place: file-section
+---
+SD file-name-1
+[ RECORD { [ CONTAINS ] [ integer-3 TO ] integer-4 [ CHARACTERS ]
+         | [ IS ] VARYING [ IN ] [ SIZE ] [ [ [ FROM ] integer-5 ] [ TO integer-6 ] [ CHARACTERS ] ] [ DEPENDING [ ON ] data-name-1 ] } ]
+[ DATA { RECORD [ IS ] | RECORDS [ ARE ] } { data-name-3 } ... ] "."

@@ -31,6 +31,15 @@ known: FD FN1 LABEL RECORD DN2 DN2 . 01 RD1 PIC X. | MF:20 flagged | HRLHLHPDF30
 known: FD FN1 LABEL RECORD DN2 DN2 . 01 RD1 PIC X. | MF:21 flagged | the same
 known: FD FN1 LABEL RECORD DN2 DN2 . 01 RD1 PIC X. | MF:22 flagged | the same
 known: FD FN1 LABEL RECORD DN2 DN2 . 01 RD1 PIC X. | MF flagged | the same
+known: FD FN1 VALUE OF IMPL1 DN3 "LIT1" . 01 RD1 PIC X. | refused | the ellipsis of VALUE OF is drawn after the brace of data-name-3 and literal-1 here, which contradicts HRLHLHPDF417IMG (the VALUE OF clause, HRLHLHPDF40S), where it is drawn after the pair of implementor-name and data-name or literal; the grammar follows the latter, so "LIT1" without its implementor-name is refused
+known: FD FN1 TOP DN11 . 01 RD1 PIC X. | refused | LINES AT TOP and LINES AT BOTTOM are drawn here as brackets of their own after LINAGE, which contradicts HRLHLHPDF321IMG (the LINAGE clause, HRLHLHPDF40E), where they are phrases of LINAGE; the grammar follows the latter, so TOP or BOTTOM without LINAGE is refused
+known: FD FN1 TOP 11 . 01 RD1 PIC X. | refused | the same
+known: FD FN1 LINES TOP DN11 . 01 RD1 PIC X. | refused | the same
+known: FD FN1 AT TOP DN11 . 01 RD1 PIC X. | refused | the same
+known: FD FN1 BOTTOM DN12 . 01 RD1 PIC X. | refused | the same
+known: FD FN1 BOTTOM 12 . 01 RD1 PIC X. | refused | the same
+known: FD FN1 LINES BOTTOM DN12 . 01 RD1 PIC X. | refused | the same
+known: FD FN1 AT BOTTOM DN12 . 01 RD1 PIC X. | refused | the same
 ---
 FD file-name-1
   <ANS85: [ [ IS ] EXTERNAL ]>

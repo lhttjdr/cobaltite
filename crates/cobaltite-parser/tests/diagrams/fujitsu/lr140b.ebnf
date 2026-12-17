@@ -1,6 +1,6 @@
 id: lr140b
 page: 140 5.2 File Description Entry, format 4
-versions: 12.2
+versions: 11.0-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

@@ -1,0 +1,51 @@
+id: rm58a
+page: 58 Environment Division Structure
+versions: 12
+image: 12 | rm59a
+image: 12 | rm60a
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: {}
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+name: computer-name-1 | X
+name: computer-name-2 | X
+name: switch-name-1 | SWITCH-1
+name: feature-name-1 | C01
+name: low-volume-I-O-name-1 | CONSOLE
+name: code-name-1 | EBCDIC
+name: symbolic-character-1 | SC1
+name: segment-number-1 | 30
+name: file-control-entry-1 | SELECT FN1 ASSIGN TO "F1".
+name: rerun-name-1 | DISK
+note: continued on pp. 59 and 60.
+---
+[ ENVIRONMENT DIVISION "."
+  [ CONFIGURATION SECTION "."
+    [ SOURCE-COMPUTER "." [ computer-name-1 [ [ WITH ] DEBUGGING MODE ] "." ] ]
+    [ OBJECT-COMPUTER "." [ computer-name-2 [ MEMORY [ SIZE ] integer-1 { WORDS | CHARACTERS | MODULES } ]
+      [ [ PROGRAM ] [ COLLATING ] SEQUENCE [ IS ] alphabet-name-1 ] [ SEGMENT-LIMIT [ IS ] segment-number-1 ] "." ] ]
+    [ SPECIAL-NAMES "." [
+      [ switch-name-1 { [ IS ] mnemonic-name-1 [ {| ON [ STATUS ] [ IS ] condition-name-1 | OFF [ STATUS ] [ IS ] condition-name-2 |} ]
+                      | {| ON [ STATUS ] [ IS ] condition-name-1 | OFF [ STATUS ] [ IS ] condition-name-2 |} }
+      | feature-name-1 [ IS ] mnemonic-name-2
+      | low-volume-I-O-name-1 [ IS ] mnemonic-name-3 ] ...
+      [ [ ALPHABET ] alphabet-name-1 [ IS ] { STANDARD-1 | STANDARD-2 | NATIVE | code-name-1
+        | { literal-1 [ { THROUGH | THRU } literal-2 ] [ ALSO literal-3 [ { THROUGH | THRU } literal-4 ] ] ... } ... } ] ...
+      [ SYMBOLIC [ CHARACTER | CHARACTERS ] { { symbolic-character-1 } ... [ IS | ARE ] { integer-1 } ... } ... [ IN alphabet-name-2 ] ] ...
+      [ CLASS class-name-1 [ IS ] { literal-5 [ { THROUGH | THRU } literal-6 ] } ... ] ...
+      [ CURRENCY [ SIGN ] [ IS ] literal-7 ]
+      [ DECIMAL-POINT [ IS ] COMMA ]
+      [ NUMERIC SIGN [ IS ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ] ]
+      [ CONSOLE [ IS ] CRT ]
+      [ CURSOR [ IS ] data-name-1 ]
+      [ CRT STATUS [ IS ] data-name-2 ] "." ] ] ]
+  [ INPUT-OUTPUT SECTION "."
+    FILE-CONTROL "." { file-control-entry-1 } ...
+    [ I-O-CONTROL "." [
+      [ RERUN [ ON { file-name-1 | rerun-name-1 } ]
+        EVERY { { [ END [ OF ] ] { REEL | UNIT } | integer-1 RECORDS } [ OF ] file-name-2 | integer-2 CLOCK-UNITS | condition-name-1 } ] ...
+      [ SAME [ RECORD | SORT | SORT-MERGE ] [ AREA ] [ FOR ] file-name-3 { file-name-4 } ... ] ...
+      [ MULTIPLE FILE [ TAPE ] [ CONTAINS ] { file-name-5 [ POSITION [ IS ] integer-3 ] } ... ] ... "." ] ] ] ]

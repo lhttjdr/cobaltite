@@ -1,6 +1,6 @@
 id: lr573a
 page: 573 12.3.4.3 Object Modifiers
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

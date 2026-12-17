@@ -1,6 +1,6 @@
 id: lr465a
 page: 465 8.7.3 EXECUTE Statement, format 1
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: EXEC SQL {} END-EXEC.
 also: working-storage | EXEC SQL BEGIN DECLARE SECTION END-EXEC. 01 HV1 PIC X(10). 01 HV2 PIC X(10). 01 HV3 PIC S9(9) BINARY. 01 IND1 PIC S9(4) BINARY. 01 G1. 05 HV4 PIC X(10). EXEC SQL END DECLARE SECTION END-EXEC.

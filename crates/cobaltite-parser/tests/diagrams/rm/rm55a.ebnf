@@ -1,0 +1,17 @@
+id: rm55a
+page: 55 AUTHOR, INSTALLATION, DATE-WRITTEN, SECURITY, and REMARKS Paragraphs
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: {}
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: five paragraphs drawn one under the other, each written alone here.
+---
+{ AUTHOR "." [ comment-entry-1 ] ...
+| INSTALLATION "." [ comment-entry-2 ] ...
+| DATE-WRITTEN "." [ comment-entry-3 ] ...
+| SECURITY "." [ comment-entry-5 ] ...
+| REMARKS "." [ comment-entry-6 ] ... }

@@ -1,6 +1,6 @@
 id: lr478b
 page: 478 9.3.1.2 Host Variable Definitions
-versions: 12.2
+versions: 11.0-12.2
 place: working-storage
 template: {}
 name: level-number | 01

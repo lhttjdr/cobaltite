@@ -1,6 +1,6 @@
 id: lr301b
 page: 301 6.4.22 GO TO Statement, format 2
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: {}.
 ---

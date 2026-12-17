@@ -1,6 +1,6 @@
 id: lr660a
 page: 660 12.9.5 ENUM-NOT Function
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

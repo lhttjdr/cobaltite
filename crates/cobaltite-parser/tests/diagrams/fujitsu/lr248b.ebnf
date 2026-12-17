@@ -1,6 +1,6 @@
 id: lr248b
 page: 248 6.3.3.5 Sign Condition
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: IF {} CONTINUE END-IF.
 name: arithmetic-expression-1 | ID1 + 1

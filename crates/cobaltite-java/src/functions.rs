@@ -276,7 +276,7 @@ impl Translator<'_> {
             }
             NumberFunction::NumvalError => return self.no("FUNCTION TEST-NUMVAL"),
             NumberFunction::NumvalFloat if self.ir.rules.is_exact() => {
-                of_floating(format!("Functions.numvalF({}, {DIGITS_OF_NUMVAL_F})", text.code))
+                of_floating(format!("Functions.numvalF({}, {DIGITS_OF_NUMVAL_F}, {})", text.code, self.ir.rules.numval_f_signs_after))
             }
             NumberFunction::NumvalFloat => return self.no("FUNCTION NUMVAL-F"),
             NumberFunction::NumvalFloatError => return self.no("FUNCTION TEST-NUMVAL-F"),

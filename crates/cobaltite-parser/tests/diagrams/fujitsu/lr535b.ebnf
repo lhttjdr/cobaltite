@@ -1,6 +1,6 @@
 id: lr535b
 page: 535 11.7.4.1 The ANY LENGTH clause
-versions: 12.2
+versions: 11.0-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1.

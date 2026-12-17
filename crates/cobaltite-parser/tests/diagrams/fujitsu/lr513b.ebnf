@@ -1,10 +1,10 @@
 id: lr513b
 page: 513 11.3.3.1 Identifier, format 2
-versions: 12.2
+versions: 11.0-12.2
 place: procedure
 template: MOVE {} TO ID1.
 also: working-storage | 01 DN2. 05 DN1 PIC X OCCURS 3.
-# "(Qualified-data-name-with-subscripts)": the subscripts are drawn "[{subscript-1}...]" without parentheses; subscripts are in parentheses (1.4.3, Subscripting), so they are written with them
+# "(Qualified-data-name-with-subscripts)": the subscripts are drawn "[{subscript-1}...]" without parentheses; subscripts are in parentheses (1.4.2, Subscripting), so they are written with them
 ---
 data-name-1 [ { IN | OF } data-name-2 ] ... [ { IN | OF } file-name-1 ]
 [ "(" { subscript-1 } ... ")" ]
