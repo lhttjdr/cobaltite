@@ -1,0 +1,32 @@
+id: lr93a
+page: 93 method definition
+versions: 4.2-6.4
+note: 4.2 and 5.2 draw it with other line breaks and the same paths (pages checked for each version).
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1 INHERITS B1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS C1 IS "C1"
+template: CLASS B1 IS "java.lang.Object".
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: PROCEDURE DIVISION.
+template: {}
+template: END OBJECT.
+template: END CLASS C1.
+name: method-name-1 | M1
+name: other-identification-division-content | AUTHOR. COMMENT1.\n
+name: method-environment-division-content | INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT FN1 ASSIGN TO D1.
+name: method-data-division-content | LOCAL-STORAGE SECTION. 01 L1 PIC X.
+name: method-procedure-division-header | PROCEDURE DIVISION
+name: method-procedure-division-content | DISPLAY "D1".
+note: the environment division of a method has the input-output section only (p. 93).
+---
+{ IDENTIFICATION | ID } DIVISION "." METHOD-ID [ "." ] method-name-1 [ "." ]
+[ other-identification-division-content ]
+[ ENVIRONMENT DIVISION "." method-environment-division-content ]
+[ DATA DIVISION "." method-data-division-content ]
+[ method-procedure-division-header "." [ method-procedure-division-content ] ]
+END METHOD method-name-1 "."

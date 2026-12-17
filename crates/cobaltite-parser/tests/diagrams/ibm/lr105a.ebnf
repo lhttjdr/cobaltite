@@ -1,0 +1,17 @@
+id: lr105a
+page: 105 CLASS-ID paragraph, class identification division
+versions: 4.2-6.4
+place: source
+template: {}
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS C1 IS "C1"
+template: CLASS B1 IS "java.lang.Object".
+template: END CLASS C1.
+name: class-name-1 | C1
+name: class-name-2 | B1
+---
+{ IDENTIFICATION DIVISION "." | ID DIVISION "." } CLASS-ID "." class-name-1 INHERITS class-name-2 "."
+[ AUTHOR [ "." ] [ comment-entry ] ... ] [ INSTALLATION [ "." ] [ comment-entry ] ... ]
+[ DATE-WRITTEN [ "." ] [ comment-entry ] ... ] [ DATE-COMPILED "." [ comment-entry ] ... ] [ SECURITY [ "." ] [ comment-entry ] ... ]

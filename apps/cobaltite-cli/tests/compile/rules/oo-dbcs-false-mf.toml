@@ -1,0 +1,7 @@
+# The system of the run is a double-byte environment, or not: what
+# isDBCSEnvironment of Base asks CBL_GET_OS_INFO (clbase14).
+format = 1
+name = 'oo-dbcs-false-mf'
+extends = ['MF']
+[run]
+dbcs-environment = false

@@ -1,0 +1,18 @@
+id: lr75a
+page: 75 reference modification
+versions: 4.2-6.4
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 DN2. 05 DN1 PIC X(4) OCCURS 3 INDEXED BY IX1. 88 CN1 VALUE "A".
+name: function-name-1 | RANDOM
+name: leftmost-character-position | 1
+name: length | 2
+known: FUNCTION RANDOM ( ID1 ID1 ) ( 1 : ) | IBM:4.2 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+known: FUNCTION RANDOM ( ID1 ID1 ) ( 1 : ) | IBM:5.2 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+known: FUNCTION RANDOM ( ID1 ID1 ) ( 1 : ) | IBM:6.1 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+known: FUNCTION RANDOM ( ID1 ID1 ) ( 1 : ) | IBM:6.2 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+known: FUNCTION RANDOM ( ID1 ID1 ) ( 1 : ) | IBM:6.3 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+known: FUNCTION RANDOM ( ID1 ID1 ) ( 1 : ) | IBM:6.4 accepted | the drawing takes any number of arguments for any function, but the grammar checks the arguments of each one, and RANDOM, the function of the sentences, takes none or one (Chapter 83, p. 621; lr621a)
+---
+{ data-name-1 | FUNCTION function-name-1 [ "(" argument-1 ... ")" ] }
+"(" leftmost-character-position ":" [ length ] ")"

@@ -1,5 +1,5 @@
 # Appendixes, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03)
-# id	page	title	kind	versions
+# id	page	title	kind	versions	why
 lr760a	760	Format SOURCE-COMPUTER. computer-name . DEBUGGING MODE WITH	syntax	6.4
-lr782a	782	Format: assignment-name for QSAM files name label- S-	syntax	6.4
-lr788a	788	EPT statement four-digit year The capability to access the four-digit 	syntax	6.4
+lr782a	782	Format: assignment-name for QSAM files name label- S-	no-rule	6.4	p. 782, the parts of an assignment-name, which is one word: no rule inside a word
+lr788a	788	EPT statement four-digit year The capability to access the four-digit 	not-syntax	6.4	p. 788, table: Table 85 of Appendix I, 2002/2014 standard features

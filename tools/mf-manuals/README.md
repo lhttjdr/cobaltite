@@ -54,8 +54,12 @@ disk has less than 3G free; it stops only what it started itself:
 sh tools/mf-manuals/guarded.sh /tmp/mf-guides.log
 ```
 
-`class-library-pages.tsv` lists the 210 method pages of the class library of Server Express 4.0
-SP2 which the index pages (`cl*zz.htm`) name, by page and method. `class-library-status.sh
+`class-library-pages.tsv` lists the 777 method pages of the 34 classes of the class library of
+Server Express 4.0 SP2 (`reference/micro-focus/server-express-4.0-sp2`) which have any, by page
+and method: every `cl*.htm` page whose title is "<class> Method <method>", and the pages of Bag,
+whose title is the method alone. The other 120 pages are the 40 pages of the classes (`cl*00`)
+and their indexes of methods; CobolComp5Association, DelegateManager, IdentityDictionary,
+IdentitySet, CobolPicX32 and PicXToObject have no method pages. `class-library-status.sh
 [pattern]`, run from the root of the repository, tells of each whether a test names it
 (`tested`), only the code (`source`), or nothing outside the docs (`open`), with the counts on
 stderr; the pattern picks classes, such as `'cl(coll|seqn|arrd|arry|dyar|ordc|srtd|bagg|valu|iset|rcrs)'`.

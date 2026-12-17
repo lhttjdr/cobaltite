@@ -1,0 +1,22 @@
+id: lr95a
+page: 95 COBOL user-defined function definition
+versions: 6.4
+before: flagged | "User-defined functions support: You can define your own functions by specifying a FUNCTION-ID paragraph", and the function prototype of APAR PH57397 (Summary of changes of the Language Reference of 6.4, SC27-8713-03); those of 4.2 to 6.3 have FUNCTION-ID only in the table of reserved words
+place: source
+template: {}
+name: function-name-1 | F1
+name: literal-1 | "F1"
+name: other-identification-division-content | AUTHOR. COMMENT1.\n
+name: environment-division-content | INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT FN1 ASSIGN TO D1.
+name: data-division-content | LINKAGE SECTION. 01 L1 PIC X.
+name: procedure-division-content | DISPLAY "D1".
+note: AS literal-1 is drawn with quotes around literal-1, which is an alphanumeric literal. Note 1: the RETURNING phrase of the header is required, which the drawn "PROCEDURE DIVISION." does not show.
+---
+{ IDENTIFICATION | ID } DIVISION "." FUNCTION-ID [ "." ] function-name-1
+[ AS literal-1 ] [ ENTRY-NAME [ IS ] { COMPAT | LONGUPPER | LONGMIXED } ]
+[ ENTRY-INTERFACE [ IS ] { STATIC | DYNAMIC | DLL } ] [ "." ]
+[ other-identification-division-content ]
+[ ENVIRONMENT DIVISION "." environment-division-content ]
+[ DATA DIVISION "." data-division-content ]
+[ PROCEDURE DIVISION "." procedure-division-content ]
+END FUNCTION function-name-1 "."

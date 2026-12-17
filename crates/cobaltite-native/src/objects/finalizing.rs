@@ -27,14 +27,16 @@ pub(super) struct Finalizing {
     waiting: VecDeque<usize>,
     /// The INVOKE is to be executed again, after a method "finalize".
     is_waiting: bool,
+    /// Whether the collection removed them, or holds them, of "deepFinalizeWithDepth".
+    pub(super) removed: bool,
 }
 
 impl Ctx {
     /// Sends "finalize" to the elements which "removeFirstandFinalize" or
     /// "removeLastandFinalize" of `collection` removed.
-    pub(super) fn finalize_elements(&mut self, program: usize, collection: usize, elements: Vec<usize>, given: &Given) -> Result<i32, String> {
+    pub(super) fn finalize_elements(&mut self, program: usize, collection: usize, elements: Vec<usize>, removed: bool, given: &Given) -> Result<i32, String> {
         let depth = self.callers.len();
-        self.objects.finalizings.push(Finalizing { depth, collection, waiting: elements.into(), is_waiting: false });
+        self.objects.finalizings.push(Finalizing { depth, collection, waiting: elements.into(), is_waiting: false, removed });
         self.go_on_finalizing(program, given)
     }
 
@@ -56,9 +58,10 @@ impl Ctx {
                 self.objects.finalizings.pop();
                 return Ok(DONE);
             };
+            let removed = f.removed;
             let what = self.object_for_people(e);
             if self.objects.all[e].is_gone {
-                return wrong(format!("a collection sends \"finalize\" to {what}, an element which it removed, which \"finalize\" destroyed (dynarray.cbl of Personal COBOL 1.1)"));
+                return wrong(library::finalize_gone(&what, removed));
             }
             if self.objects.all[e].is_class {
                 return wrong(library::finalize_class_refused(&what));
@@ -82,7 +85,7 @@ impl Ctx {
                 continue;
             };
             if let UnitMeta::Method { has_parameters: true, .. } = self.unit(method) {
-                return wrong(format!("the method \"finalize\" of {what} has parameters, but a collection sends it without arguments to an element which it removed (dynarray.cbl of Personal COBOL 1.1)"));
+                return wrong(library::finalize_parameters(&what, removed));
             }
             self.objects.finalizings.last_mut().expect("elements wait for \"finalize\"").is_waiting = true;
             self.push_method(method, e);

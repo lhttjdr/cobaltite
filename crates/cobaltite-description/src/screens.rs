@@ -5,7 +5,7 @@
 
 use std::io::Write;
 
-use cobaltite_runtime::screen::program::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window};
+use cobaltite_runtime::screen::program::{control_words, Blank, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window};
 use cobaltite_runtime::screen::{shown, Area, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
 use cobaltite_runtime::{Decimal, Kind};
 
@@ -720,76 +720,30 @@ trait Shared: Executes {
         let mut l = Controlled { colours: Tint::of(&p.colours), blank: p.blank, erase: p.erase, has_bell: p.has_bell, field };
         let Some(place) = &p.control else { return Ok(l) };
         let name = self.item(place).name;
-        let text = String::from_utf8_lossy(&self.bytes(place)?).replace('=', " ");
-        let words: Vec<&str> = text.split_whitespace().collect();
-        let wrong = |w: &str| Problem::Text(format!("{name} of CONTROL has {w}, which is none of its words"));
-        let unsupported = |w: &str| Problem::Text(format!("not supported: {w} in {name} of CONTROL"));
-        let mut i = 0;
-        // The next word, if it is one of these.
-        let take = |i: &mut usize, these: &[&str]| -> Option<&str> {
-            let w = words.get(*i).copied().filter(|w| these.contains(w))?;
-            *i += 1;
-            Some(w)
-        };
-        while let Some(&first) = words.get(i) {
-            i += 1;
-            let on = first != "NO";
-            let w = match on {
-                true => first,
-                false => {
-                    i += 1;
-                    *words.get(i - 1).ok_or_else(|| wrong("NO at its end"))?
-                }
-            };
-            match w {
-                "BELL" | "BEEP" => l.has_bell = on,
-                "BLINK" => l.colours.blinks = on,
-                "HIGHLIGHT" | "HIGH" => l.colours.is_bright = on.then_some(true),
-                "LOWLIGHT" | "LOW" => l.colours.is_bright = on.then_some(false),
-                "REVERSE-VIDEO" | "REVERSE" => l.colours.is_reverse = on,
-                "UNDERLINE" => l.colours.is_underlined = on,
-                "FOREGROUND-COLOR" | "FOREGROUND-COLOUR" | "FCOLOR" | "BACKGROUND-COLOR" | "BACKGROUND-COLOUR" | "BCOLOR" => {
-                    if !on {
-                        return Err(unsupported(&format!("NO {w}")));
-                    }
-                    take(&mut i, &["IS"]);
-                    let value = words.get(i).copied().ok_or_else(|| wrong(&format!("{w} without a colour")))?;
-                    i += 1;
-                    const NAMES: [&str; 8] = ["BLACK", "BLUE", "GREEN", "CYAN", "RED", "MAGENTA", "BROWN", "WHITE"];
-                    let n = match NAMES.iter().position(|c| *c == value) {
-                        Some(n) => n,
-                        None => value.parse().ok().filter(|n| *n <= 15).ok_or_else(|| wrong(&format!("{w} {value}")))?,
-                    };
-                    let colour = Some(Colour::Literal(n));
-                    match w.starts_with('F') {
-                        true => l.colours.foreground = colour,
-                        false => l.colours.background = colour,
-                    }
-                }
-                "AUTO" | "AUTO-SKIP" => l.field.skips = on,
-                "SECURE" | "OFF" | "NO-ECHO" => l.field.is_secure = on,
-                "FULL" | "LENGTH-CHECK" => l.field.has_to_be_full = on,
-                "REQUIRED" | "EMPTY-CHECK" => l.field.is_required = on,
-                "ZERO-FILL" => l.field.fills_with_zeros = on,
-                "UPPER" => l.field.is_upper = on.then_some(true),
-                "LOWER" => l.field.is_upper = on.then_some(false),
-                "PROMPT" if !on => l.field.prompt = None,
-                "BLANK" => match take(&mut i, &["LINE", "SCREEN"]) {
-                    Some("LINE") => l.blank = on.then_some(Blank::Line),
-                    Some(_) => l.blank = on.then_some(Blank::Screen),
-                    None => return Err(unsupported("BLANK without LINE or SCREEN")),
-                },
-                "ERASE" => match take(&mut i, &["EOL", "EOS"]) {
-                    Some("EOL") => l.erase = on.then_some(Erase::Line),
-                    Some(_) => l.erase = on.then_some(Erase::Screen),
-                    None => return Err(unsupported("ERASE without EOL or EOS")),
-                },
-                // As the clauses: PROMPT without a character is shown as a space, what is in
-                // the item is always shown first, and the others are only for numbers in the
-                // free format.
-                "PROMPT" | "UPDATE" | "RIGHT-JUSTIFY" | "JUSTIFY" | "JUST" | "TRAILING-SIGN" | "TRAILING" => {}
-                "PROTECT" | "GRID" | "LEFTLINE" | "OVERLINE" | "TAB" | "ECHO" => return Err(unsupported(w)),
-                _ => return Err(wrong(w)),
+        let text = String::from_utf8_lossy(&self.bytes(place)?).to_string();
+        let words = control_words(&text).map_err(|p| match p {
+            ControlProblem::Wrong(w) => Problem::Text(format!("{name} of CONTROL has {w}, which is none of its words")),
+            ControlProblem::Unsupported(w) => Problem::Text(format!("not supported: {w} in {name} of CONTROL")),
+        })?;
+        for (on, control) in words {
+            match control {
+                Control::Bell => l.has_bell = on,
+                Control::Blink => l.colours.blinks = on,
+                Control::Bright(bright) => l.colours.is_bright = on.then_some(bright),
+                Control::Reverse => l.colours.is_reverse = on,
+                Control::Underline => l.colours.is_underlined = on,
+                Control::Colour(true, n) => l.colours.foreground = Some(Colour::Literal(n)),
+                Control::Colour(false, n) => l.colours.background = Some(Colour::Literal(n)),
+                Control::AutoSkip => l.field.skips = on,
+                Control::Secure => l.field.is_secure = on,
+                Control::Full => l.field.has_to_be_full = on,
+                Control::Required => l.field.is_required = on,
+                Control::ZeroFill => l.field.fills_with_zeros = on,
+                Control::Upper(upper) => l.field.is_upper = on.then_some(upper),
+                Control::Prompt => l.field.prompt = None,
+                Control::Blank(b) => l.blank = on.then_some(b),
+                Control::Erase(e) => l.erase = on.then_some(e),
+                Control::Nothing => {}
             }
         }
         Ok(l)

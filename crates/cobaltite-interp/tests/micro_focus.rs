@@ -2687,3 +2687,19 @@ fn qualification_with_colons() {
     let errors: Vec<String> = model.programs[0].issues.iter().map(|i| i.text.clone()).collect();
     assert!(errors.iter().any(|e| e.contains("an in-line method invocation (12.3.4.2, p. 572")), "{errors:?}");
 }
+
+/// A program which runs is native code: of what Micro Focus defines from 9.0 on for conditional
+/// compilation (`__dotnet`, `__jvm` or `__native`; the page of $IF of Visual COBOL and Enterprise
+/// Developer 9.0, HRLHLHCOMP0N), it has `__native`.
+#[test]
+fn compiled_as_native_code() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n\
+                  $IF __native DEFINED\nDISPLAY \"native\"\n$ELSE\nDISPLAY \"other\"\n$END\nSTOP RUN.\n";
+    let at = |syntax: &str| {
+        let dialect = cobaltite_parser::Dialect::from_name(syntax);
+        shown(lowered_with(source, ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() }, None))
+    };
+    assert_eq!(at("MF"), "native\n");
+    assert_eq!(at("MF:9.0"), "native\n");
+    assert_eq!(at("MF:8.0"), "other\n");
+}

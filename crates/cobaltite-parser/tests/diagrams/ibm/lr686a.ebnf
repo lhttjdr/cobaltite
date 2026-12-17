@@ -1,0 +1,13 @@
+id: lr686a
+page: 686 CBL (PROCESS) statement
+versions: 4.2-6.4
+place: source
+template: {}
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: options-list | LIST
+note: the statement comes before the identification division of the program.
+---
+{ PROCESS | CBL } [ options-list ]

@@ -211,7 +211,13 @@ def programDefinition =
         [ procedureDivision (sourceUnit : %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) programDefinition)*
         # [Fujitsu] Nested programs without a procedure division (1.6, format 2, p. 39 of V12.2).
         | omittedProcedureDivision
-          (sourceUnit : %only(FUJITSU) (%at ((ID | IDENTIFICATION) DIVISION .)) programDefinition)*
+          # [IBM, Fujitsu] Nested programs without the procedure division: p. 84 of the Enterprise COBOL 6.4
+          # Language Reference draws all four divisions as optional before them; MF draws them in
+          # the procedure division (HRLHLHPDF101). The whole header of the identification division,
+          # which IBM requires, with its period, is looked for first, so that the nested program takes
+          # it: without the period the header would be left, and a nested program of nothing tried again
+          # at the same place, without end.
+          (sourceUnit : %only(IBM FUJITSU) (%at ((ID | IDENTIFICATION) DIVISION .)) programDefinition)*
         ]
         )
     )
@@ -571,12 +577,17 @@ def methodIdParagraph =
       # [MF] SYNC, EXTENSION, the access modifiers, REDEFINE, ABSTRACT, FOR, the attribute clause
       # and USING are NET and JVM (GUID-AFDE1C5D).
       # [MF] 3.0 and 4.0 have the access modifiers, FINAL and ABSTRACT only after IS, OVERRIDE and
-      # REDEFINE, CUSTOM-ATTRIBUTE IS and FOR; SYNC, STATIC, EXTENSION, the attribute clause and USING
-      # came with 5.0 (lrpdf109, GUID-AFDE1C5D@3.0-4.0). What serves level 19 comes first, as a
-      # mark objects to what took the words.
+      # REDEFINE, CUSTOM-ATTRIBUTE IS and FOR; the attribute clause and USING came with 5.0 (lrpdf109,
+      # GUID-AFDE1C5D@3.0-4.0). What serves level 19 comes first, as a mark objects to what took the
+      # words.
       ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) IS (%at (PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT)) modifier [(%at (PROTECTED | INTERNAL)) modifier]
       # [MF] 3.0 and 4.0 draw REDEFINE without a box, under the icons ISO2002 and MF of the page (lrpdf109).
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM ICONISO2002<20) (%at 'REDEFINE') modifier
+      # [MF] STATIC and EXTENSION came with 2010 R4 (level 16; Cumulative Changes 12.0, p. 104): the
+      # managed extension methods of 3.0 and 4.0 have them (GUID-77E5950C: method-id m [static] [is]
+      # extension), and lrpdf109 is the native method header.
+      | %except(MF<16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at EXTENSION) modifier
+      | %except(MF<16) [IS] (%at STATIC) modifier
       | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at (EXTENSION | PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT)) modifier
       | ( IS (%at FINAL) | (%at OVERRIDE) ) modifier
       | %except(MF<20) [IS] modifier

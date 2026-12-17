@@ -1,0 +1,16 @@
+id: lr115a
+page: 115 FUNCTION-ID paragraph, function prototype identification division
+versions: 6.4
+before: flagged | "User-defined functions support: You can define your own functions by specifying a FUNCTION-ID paragraph", and the function prototype of APAR PH57397 (Summary of changes of the Language Reference of 6.4, SC27-8713-03); those of 4.2 to 6.3 have FUNCTION-ID only in the table of reserved words
+place: source
+template: {}
+template: PROCEDURE DIVISION.
+template: END FUNCTION F1.
+name: function-prototype-name-1 | F1
+name: literal-1 | "F1"
+note: AS literal-1 is drawn with quotes around literal-1, which is an alphanumeric literal
+---
+{ IDENTIFICATION | ID } DIVISION "." FUNCTION-ID [ "." ]
+function-prototype-name-1 [ AS literal-1 ] [ IS ] PROTOTYPE
+[ ENTRY-INTERFACE [ IS ] { STATIC | DYNAMIC | DLL } ]
+[ ENTRY-NAME [ IS ] { COMPAT | LONGUPPER | LONGMIXED } ] [ "." ]

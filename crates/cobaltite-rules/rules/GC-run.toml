@@ -36,6 +36,8 @@ environment = "gnucobol"
 by-value = "integers"
 # cobc 3.2 has no classes and methods.
 objects = "none"
+# For the class library of Micro Focus, whose "isDBCSEnvironment" asks the system.
+dbcs-environment = "system"
 # It has RECURSIVE, but what it does with the storage was not measured.
 recursion = "not-supported"
 pointers = "gnucobol"

@@ -12,7 +12,7 @@ pub fn cmd_java(o: &Options) -> ExitCode {
 }
 
 fn java(o: &Options) -> Result<ExitCode, ExitCode> {
-    let mut reader = Reader::new(o)?;
+    let mut reader = Reader::new(o, cobaltite_parser::CodeTarget::Jvm)?;
     let files = inputs(o, 0)?;
     let told = |e: &cobaltite_java::Error, kind: &str| {
         let first: &Path = files[0].as_ref();

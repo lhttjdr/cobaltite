@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 
 use cobaltite_cli::{files, report, semantic};
 use cobaltite_copybooks::{DialogSystem, Precompiler};
-use cobaltite_parser::{CobolParser, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
+use cobaltite_parser::{CobolParser, CodeTarget, Dialect, ParseResults, ParserConfig, SourceFormat, TabStops, Words};
 use cobaltite_rules::{Known, Rules};
 
 const USAGE: &str = "\
@@ -536,17 +536,19 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
 }
 
 fn make_parser(o: &Options, keep_tokens: bool) -> Result<CobolParser, String> {
-    parser_for(o, keep_tokens, false)
+    parser_for(o, keep_tokens, false, CodeTarget::Native)
 }
 
-/// For programs which are to be executed, see [`ParserConfig::executing`].
-fn executing_parser(o: &Options) -> Result<CobolParser, String> {
-    parser_for(o, false, true)
+/// For programs which are to be executed, or compiled to `target`, see [`ParserConfig::executing`]
+/// and [`ParserConfig::target`].
+fn executing_parser(o: &Options, target: CodeTarget) -> Result<CobolParser, String> {
+    parser_for(o, false, true, target)
 }
 
-fn parser_for(o: &Options, keep_tokens: bool, executing: bool) -> Result<CobolParser, String> {
+fn parser_for(o: &Options, keep_tokens: bool, executing: bool, target: CodeTarget) -> Result<CobolParser, String> {
     let mut config = o.config.clone();
     config.executing = executing;
+    config.target = target;
     config.keep_tokens = keep_tokens;
     config.strict = o.strict.then_some(o.syntax);
     config.dialect = Some(o.syntax);

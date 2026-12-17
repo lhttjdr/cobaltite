@@ -46,6 +46,8 @@ pointers = "ibm"
 # binary data as well (COMPUTATIONAL-5), as are pointers.
 byte-order = "big-endian"
 objects = "java"
+# For the class library of Micro Focus, whose "isDBCSEnvironment" asks the system.
+dbcs-environment = "system"
 recursion = "local-storage"
 external-records = "same-length"
 collating-sequence = "inherited"
