@@ -796,8 +796,6 @@ fn micro_focus_dictionary_and_class_names() {
          "not supported: \"atPut\" of a collection, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then"),
         (format!("{new}INVOKE Dictionary \"ofValues\" USING A I RETURNING D"),
          "not supported: \"ofValues\" of Dictionary with A as the template: only the class Association and its clones are executed"),
-        (format!("{new}INVOKE D \"select\" USING U RETURNING U"),
-         "not supported: \"select\" of a Dictionary, which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells"),
         (format!("{new}INVOKE D \"removeKey\" USING S"),
          "the Dictionary has no key S for \"removeKey\", so it raises an exception, which ends the run as no exception handler is registered"),
         (format!("{new}INVOKE Association \"newClass\" USING A A RETURNING U"),
@@ -2505,7 +2503,6 @@ fn micro_focus_dictionary_family() {
         ("INVOKE IdentityDictionary \"withAll\" USING D RETURNING E", "IdentityDictionary should not implement \"withAll\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE D \"data\" RETURNING E", "not supported: \"data\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
         ("INVOKE D \"associations\" RETURNING E", "not supported: \"associations\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
-        ("INVOKE D \"do\" USING E", "not supported: \"do\" of a Dictionary, which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells"),
         ("MOVE 0 TO W\nINVOKE D \"deepFinalizeWithDepth\" USING W RETURNING P", "not supported: \"deepFinalizeWithDepth\" of a depth of 0, as the page tells what depths 1 and 2 do (clcoll0m)"),
         ("INVOKE D \"removeAllAssociations\" USING D", "not supported: \"removeAllAssociations\" of a dictionary with itself, as dictinry.cbl goes through the dictionary while it removes its associations, by an order of its entries which no page tells"),
         ("INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"removeAllAssociations\" USING D", "the collections of \"removeAllAssociations\" are incompatible, so it raises an exception, which ends the run as no exception handler is registered"),
@@ -3060,5 +3057,71 @@ fn micro_focus_collection_pages() {
     ];
     for (statements, expected) in &refusals {
         assert_eq!(mf_collections(statements), *expected, "{statements}");
+    }
+}
+
+/// [MF] What a program displays with the class Doer, whose methods the Callback M points to: C is
+/// a clone of Association of keys of three characters and data of COBOLComp5, D a Dictionary
+/// "ofValues" of C with the key "abc" of 42, and A an association of C of "abc" and 42.
+fn dictionary_iterating(statements: &str) -> String {
+    let all = [("Doer", "doer"), ("Base", "base")];
+    let object = [
+        mf_method("show", "LINKAGE SECTION.\n01 V PIC S9(9) COMP-5.", " USING V", "DISPLAY V"),
+        mf_method("name", "LINKAGE SECTION.\n01 K PIC X(3).", " USING K", "DISPLAY K"),
+        mf_method("pair", "LINKAGE SECTION.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.", " USING K V", "DISPLAY K \" \" V"),
+        mf_method("big", "LINKAGE SECTION.\n01 V PIC S9(9) COMP-5.\n01 R PIC X COMP-5.", " USING V RETURNING R", "IF V > 5 MOVE 1 TO R ELSE MOVE 0 TO R END-IF"),
+        mf_method("held", "LOCAL-STORAGE SECTION.\n01 K PIC X(3).\nLINKAGE SECTION.\n01 A OBJECT REFERENCE.", " USING A", "INVOKE A \"getkey\" RETURNING K\nDISPLAY K"),
+    ];
+    let doer = mf_class_of("Doer INHERITS FROM Base", "Doer", &all, "", &object.concat());
+    let client = format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Doer IS CLASS \"doer\"\n    Callback IS CLASS \"callback\"\n    \
+         Association IS CLASS \"associtn\"\n    Dictionary IS CLASS \"dictinry\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    \
+         COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n\
+         01 F OBJECT REFERENCE.\n01 M OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+         01 N PIC S9(9) COMP-5 VALUE 3.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.\n01 L PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\n\
+         PROCEDURE DIVISION.\nINVOKE Doer \"new\" RETURNING O\nINVOKE cobolpicx \"newClass\" USING N RETURNING T\nSET S TO COBOLComp5\n\
+         INVOKE Association \"newClass\" USING T S RETURNING C\nINVOKE Dictionary \"ofValues\" USING C N RETURNING D\n\
+         MOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE D \"atPut\" USING K V\nINVOKE C \"keyData\" USING K V RETURNING A\n{statements}\n    STOP RUN.\n"
+    );
+    outcome_in(&[&client, &doer], Dialect::MicroFocus)
+}
+
+#[test]
+fn micro_focus_iterators_of_dictionaries() {
+    let callback = |m: &str| format!("INVOKE Callback \"new\" USING O \"{m}\" RETURNING M\n");
+    let associations = "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"add\" USING A\n";
+    let cases = [
+        // "Sends aMessage for every data item within the dictionary in turn, passing that data
+        // item as a parameter" (cldict0e, cldict0f), of the data which "atPut" stored (cldict07);
+        // "Sends aMessage for every key within the dictionary" (cldict0n); "passing the key and
+        // the data" (cldict0m), the key first (dictinry.cbl of Personal COBOL 1.1).
+        (format!("{}INVOKE D \"do\" USING M\nINVOKE D \"doWithOutCopy\" USING M\n{}INVOKE D \"keysdo\" USING M\n{}INVOKE D \"keysAndDatado\" USING M", callback("show"), callback("name"), callback("pair")), "+0000000042\n+0000000042\nabc\nabc +0000000042\n".to_string()),
+        // "If the Callback returns True (that is 1), then the entry is placed in the new
+        // dictionary" (cldict11); "If the Callback returns false (0)" (cldict0w): a dictionary
+        // of the same kind, made by "copyEmpty" (dictinry.cbl).
+        (format!("{}INVOKE D \"select\" USING M RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L\nINVOKE F \"at\" USING K RETURNING V\nDISPLAY V\n\
+                  INVOKE D \"reject\" USING M RETURNING F\nINVOKE F \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE F \"atPut\" USING K V\nINVOKE F \"size\" RETURNING L\nDISPLAY L", callback("big")), "+0000000001\n+0000000042\n001\n+0000000001\n".to_string()),
+        // Of an empty dictionary the method is not sent.
+        (format!("{}INVOKE D \"removeKey\" USING K\nINVOKE D \"do\" USING M\nINVOKE D \"keysAndDatado\" USING M\nDISPLAY \"none\"", callback("show")), "none\n".to_string()),
+        // "Sends aMessage for each association within the dictionary in turn" (cldict04,
+        // cldict12), of a dictionary "ofAssociations", which holds the associations (opfwcl);
+        // "do" passes the data of them; "select" keeps them in the new dictionary (dictinry.cbl).
+        (format!("{associations}{}INVOKE E \"associationsDo\" USING M\nINVOKE E \"associationsDoWithOutCopy\" USING M\n{}INVOKE E \"do\" USING M\n\
+                  {}INVOKE E \"select\" USING M RETURNING F\nINVOKE F \"includesAssociation\" USING A RETURNING R\nDISPLAY R\nINVOKE F \"associationAt\" USING K RETURNING P\nIF P = A DISPLAY \"same\" END-IF", callback("held"), callback("show"), callback("big")), "abc\nabc\n+0000000042\n001\nsame\n".to_string()),
+    ];
+    for (statements, expected) in &cases {
+        assert_eq!(dictionary_iterating(statements), *expected, "{statements}");
+    }
+    let refusals = [
+        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")), "not supported: \"do\" of a Dictionary of more than one entry, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00), and no page tells in which order it passes them: dictinry.cbl of Personal COBOL 1.1 passes them in the order of a table of the hashes of the keys"),
+        (format!("{}INVOKE D \"associationsDo\" USING M", callback("held")), "not supported: \"associationsDo\" of a Dictionary \"ofValues\", which holds no instances of Association: its page passes \"each association\" (cldict04, cldict12), but dictinry.cbl of Personal COBOL 1.1 passes the key and the data as the dictionary stores them"),
+        (format!("{}INVOKE D \"reverseDo\" USING M", callback("show")), "not supported: the method \"reverseDo\" of a Dictionary, which inherits it from ValueSet (cldict00), as dictinry.cbl of Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of"),
+        (format!("INVOKE IdentityDictionary \"ofValues\" USING C N RETURNING E\n{}INVOKE E \"collect\" USING M RETURNING F", callback("big")), "not supported: the method \"collect\" of an IdentityDictionary, which inherits it from ValueSet (cldict00), as dictinry.cbl of Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of"),
+        // A key of three characters to a method which takes four bytes.
+        (format!("{}INVOKE D \"keysdo\" USING M", callback("show")), "V goes up to byte 4, but the program was called with something of 3 bytes"),
+    ];
+    for (statements, expected) in &refusals {
+        assert_eq!(dictionary_iterating(statements), *expected, "{statements}");
     }
 }

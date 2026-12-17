@@ -4134,12 +4134,6 @@ final class Cobol {
             if (library instanceof Pair p) {
                 return toAssociation(p, name, gives, given, givenArea, arguments);
             }
-            if (library instanceof Dictionary d && d.pairs != null) {
-                return toAssociationDictionary(object, d, name, gives, given, givenArea, arguments);
-            }
-            if (library instanceof Dictionary d) {
-                return toDictionary(object, d, name, gives, given, givenArea, arguments);
-            }
             if (iteratedElements(library) != null) {
                 for (String m : ITERATORS) {
                     if (m.equalsIgnoreCase(name)) {
@@ -4149,6 +4143,12 @@ final class Cobol {
                 if (name.equalsIgnoreCase("quitIteration")) {
                     return quitIteration(library, gives, given, arguments);
                 }
+            }
+            if (library instanceof Dictionary d && d.pairs != null) {
+                return toAssociationDictionary(object, d, name, gives, given, givenArea, arguments);
+            }
+            if (library instanceof Dictionary d) {
+                return toDictionary(object, d, name, gives, given, givenArea, arguments);
             }
             if (library instanceof Names n) {
                 return toNames(object, n, name, gives, given, arguments);
@@ -4178,7 +4178,11 @@ final class Cobol {
 
         /** [MF] The names of the iterator methods, as `ITERATORS` of cobaltite-runtime. */
         private static final List<String> ITERATORS = List.of("do", "doWithOutCopy", "reverseDo", "withDo", "keysAndDatado", "findFirst", "findLast",
-                "select", "reject", "collect", "detect", "removeAllSuchThat");
+                "select", "reject", "collect", "detect", "removeAllSuchThat", "keysdo", "associationsDo", "associationsDoWithOutCopy");
+
+        /** [MF] The iterator methods which dictinry.cbl of Personal COBOL 1.1 has of its own, as `OF_DICTIONARY` of cobaltite-runtime. */
+        private static final List<String> OF_DICTIONARY = List.of("do", "doWithOutCopy", "keysdo", "keysAndDatado", "associationsDo", "associationsDoWithOutCopy",
+                "select", "reject");
 
         /** [MF] An iteration over a collection whose Callback's method runs: "quitIteration" of the collection marks it. */
         private static final class Iterating {
@@ -4207,10 +4211,56 @@ final class Cobol {
             if (library instanceof ValueSet s) {
                 return s.elements;
             }
+            // Of a Dictionary "ofValues" its keys, of one "ofAssociations" the associations.
+            if (library instanceof Dictionary d) {
+                if (d.pairs != null) {
+                    return d.pairs;
+                }
+                List<Long> keys = new ArrayList<>();
+                for (Entry e : d.entries) {
+                    keys.add(e.key);
+                }
+                return keys;
+            }
             return null;
         }
 
+        /** [MF] The key and data of each entry of a Dictionary, as `entries_of` of cobaltite-runtime. */
+        private static List<long[]> dictionaryEntries(Dictionary d) {
+            List<long[]> entries = new ArrayList<>();
+            if (d.pairs != null) {
+                for (long p : d.pairs) {
+                    Pair pair = (Pair) libraryOf(p);
+                    entries.add(new long[] {pair.key, pair.datum});
+                }
+            } else {
+                for (Entry e : d.entries) {
+                    entries.add(new long[] {e.key, e.data});
+                }
+            }
+            return entries;
+        }
+
+        /** [MF] An argument for a part of an entry of a Dictionary: an object reference, or the data of a template. */
+        private static Arg partArg(long part, String which) {
+            if (part != 0 && libraryOf(part) instanceof Value v) {
+                return new Arg(new Area(v.template().size(), textOf(v.bytes())), "an entry of " + which, 0, BY_REFERENCE);
+            }
+            return new Arg(() -> part, x -> { }, "an entry of " + which, BY_REFERENCE);
+        }
+
+        /** [MF] A copy of the data of a template, as "add" of a Dictionary moves them, or the object itself. */
+        private static long copiedPart(long part) {
+            if (part != 0 && libraryOf(part) instanceof Value v) {
+                return madeLibrary(new Value(v.template(), v.bytes().clone()), false);
+            }
+            return part;
+        }
+
         private static Template iteratedValues(Object library) {
+            if (library instanceof Dictionary) {
+                return null;
+            }
             if (library instanceof ArrayOf a) {
                 return a.values;
             }
@@ -4232,6 +4282,9 @@ final class Cobol {
             }
             if (library instanceof Bag) {
                 return "a Bag";
+            }
+            if (library instanceof Dictionary d) {
+                return d.identity ? "an IdentityDictionary" : "a Dictionary";
             }
             return ((ValueSet) library).identity ? "an IdentitySet" : "a ValueSet";
         }
@@ -4273,9 +4326,16 @@ final class Cobol {
                 case "reverseDo" -> isSequenced || library instanceof ValueSet;
                 case "withDo", "keysAndDatado", "findFirst", "findLast" -> isSequenced;
                 case "removeAllSuchThat" -> library instanceof Ordered;
+                case "keysdo", "associationsDo", "associationsDoWithOutCopy" -> false;
                 default -> true;
             };
-            if (!hasIt) {
+            boolean isDictionary = library instanceof Dictionary;
+            if (isDictionary && !OF_DICTIONARY.contains(method)) {
+                // A Dictionary is a ValueSet (cldict00), whose iterators would pass an entry as the dictionary stores it.
+                throw fail("not supported: the method " + q(method) + " of " + which + ", which inherits it from ValueSet (cldict00), as dictinry.cbl of"
+                        + " Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of");
+            }
+            if (!hasIt && !isDictionary) {
                 throw fail("not supported: the method " + q(method) + " of " + which
                         + ", which its class does not have: of the iterator methods it has those of Collection (clcoll00) and of its own class");
             }
@@ -4284,7 +4344,8 @@ final class Cobol {
                 throw fail(isWith ? "the method \"withDo\" has two parameters, the collection and the Callback (clseqn12)" : "the method " + q(method) + " has one parameter, the Callback");
             }
             Arg messageArg = arguments[isWith ? 1 : 0];
-            boolean isDo = method.equals("do") || method.equals("doWithOutCopy") || method.equals("reverseDo");
+            boolean isDo = method.equals("do") || method.equals("doWithOutCopy") || method.equals("reverseDo") || method.equals("keysdo")
+                    || method.equals("associationsDo") || method.equals("associationsDoWithOutCopy");
             boolean givesNone = isDo || isWith || method.equals("keysAndDatado") || method.equals("removeAllSuchThat");
             boolean isNew = method.equals("select") || method.equals("reject") || method.equals("collect");
             boolean isFind = method.equals("findFirst") || method.equals("findLast");
@@ -4332,6 +4393,27 @@ final class Cobol {
                     }
                 }
             }
+            // A Dictionary is a ValueSet, which "stores non-ordered elements" (cldict00, clvalu00): only one entry or none is passed.
+            String part = null;
+            List<long[]> entries = null;
+            if (library instanceof Dictionary d) {
+                if (elements.size() > 1) {
+                    throw fail("not supported: " + q(method) + " of " + which + " of more than one entry, as a Dictionary is a ValueSet, which \"stores non-ordered"
+                            + " elements\" (cldict00, clvalu00), and no page tells in which order it passes them: dictinry.cbl of Personal COBOL 1.1 passes them in the"
+                            + " order of a table of the hashes of the keys");
+                }
+                part = switch (method) {
+                    case "keysdo" -> "key";
+                    case "keysAndDatado" -> "keyAndData";
+                    case "associationsDo", "associationsDoWithOutCopy" -> "association";
+                    default -> "data";
+                };
+                if (part.equals("association") && !elements.isEmpty() && d.pairs == null) {
+                    throw fail("not supported: " + q(method) + " of " + which + " \"ofValues\", which holds no instances of Association: its page passes \"each"
+                            + " association\" (cldict04, cldict12), but dictinry.cbl of Personal COBOL 1.1 passes the key and the data as the dictionary stores them");
+                }
+                entries = dictionaryEntries(d);
+            }
             List<Integer> order = new ArrayList<>();
             for (int i = 0; i < elements.size(); i++) {
                 order.add(i);
@@ -4369,7 +4451,7 @@ final class Cobol {
                 others = new ArrayList<>(their);
             }
             boolean readsItself = method.equals("doWithOutCopy") || isFind || method.equals("removeAllSuchThat")
-                    || ((method.equals("select") || method.equals("reject")) && library instanceof ArrayOf);
+                    || ((method.equals("select") || method.equals("reject")) && library instanceof ArrayOf) || "association".equals(part);
             List<Long> expected = readsItself ? new ArrayList<>(elements) : null;
             List<Long> kept = new ArrayList<>();
             long found = 0;
@@ -4432,15 +4514,27 @@ final class Cobol {
                     throw fail(misfit);
                 }
                 checkAddresses(entered, c.parameters.size() + own, "a Callback");
-                if (method.equals("keysAndDatado")) {
+                if (part != null) {
+                    // dictinry.cbl: the data, the key, the two, or the association.
+                    long[] entry = entries.get(i);
+                    switch (part) {
+                        case "data" -> passed.add(partArg(entry[1], which));
+                        case "key" -> passed.add(partArg(entry[0], which));
+                        case "keyAndData" -> {
+                            passed.add(partArg(entry[0], which));
+                            passed.add(partArg(entry[1], which));
+                        }
+                        default -> passed.add(new Arg(() -> e, v -> { }, "an association of " + which, BY_REFERENCE));
+                    }
+                } else if (method.equals("keysAndDatado")) {
                     int index = i + 1;
                     byte[] b = isLittle ? new byte[] {(byte) index, (byte) (index >> 8), (byte) (index >> 16), (byte) (index >> 24)}
                             : new byte[] {(byte) (index >> 24), (byte) (index >> 16), (byte) (index >> 8), (byte) index};
                     passed.add(new Arg(new Area(4, textOf(b)), "the index of \"keysAndDatado\"", 0, BY_REFERENCE));
                 }
-                if (values != null) {
+                if (part == null && values != null) {
                     passed.add(new Arg(new Area(values.size(), textOf(((Value) libraryOf(e)).bytes())), "an element of " + which, 0, BY_REFERENCE));
-                } else {
+                } else if (part == null) {
                     passed.add(new Arg(() -> e, v -> { }, "an element of " + which, BY_REFERENCE));
                 }
                 if (isWith) {
@@ -4522,6 +4616,19 @@ final class Cobol {
                     if (library instanceof Bag) {
                         Bag made = new Bag(values);
                         made.elements.addAll(kept);
+                        return giveObject(method, gives, given, madeLibrary(made, false));
+                    }
+                    if (library instanceof Dictionary d) {
+                        // "A new dictionary is created and returned in anewdictionary" (cldict11, cldict0w): "copyEmpty" and "add" of each entry (dictinry.cbl).
+                        Dictionary made = new Dictionary(d.identity, d.keys, d.data, d.pairs != null);
+                        for (long k : kept) {
+                            if (made.pairs != null) {
+                                made.pairs.add(k);
+                            } else {
+                                long[] entry = entries.get(elements.indexOf(k));
+                                made.entries.add(new Entry(copiedPart(k), copiedPart(entry[1])));
+                            }
+                        }
                         return giveObject(method, gives, given, madeLibrary(made, false));
                     }
                     ValueSet s = (ValueSet) library;
@@ -5127,12 +5234,6 @@ final class Cobol {
             }
             if (name.equalsIgnoreCase("removeAllAssociations")) {
                 return removeAllAssociations(object, d, arguments, gives, given);
-            }
-            for (String m : List.of("do", "doWithOutCopy", "keysdo", "keysAndDatado", "associationsDo", "associationsDoWithOutCopy", "select", "reject")) {
-                if (m.equalsIgnoreCase(name)) {
-                    throw fail("not supported: " + q(name) + " of " + which
-                            + ", which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells");
-                }
             }
             if (name.equalsIgnoreCase("size") || name.equalsIgnoreCase("isEmpty")) {
                 // (clbagg0d, clcoll0s)

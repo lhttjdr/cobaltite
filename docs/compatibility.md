@@ -1681,6 +1681,20 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `withDo` of collections "ofValues"; an entryCallback; `quitIteration` while the lowest
   iteration is over another collection, as the page tells of "this collection" but collectn.cbl
   quits any; and in Java `collect` of cobolpicx data.
+- The iterator methods of Dictionary and IdentityDictionary, of a dictionary of one entry or none,
+  as dictinry.cbl of Personal COBOL 1.1 has them: `do` and `doWithOutCopy` pass the data (cldict0e,
+  cldict0f), `keysdo` the key (cldict0n) and `keysAndDatado` the key and then the data (cldict0m),
+  each an object reference or the data of its template; `select` and `reject` give back a new
+  dictionary of the same kind with the entries kept (cldict11, cldict0w), the same associations of
+  one "ofAssociations"; `associationsDo` and `associationsDoWithOutCopy` pass the associations of
+  a dictionary "ofAssociations" (cldict04, cldict12). Interpreter, compiled programs and Java
+  alike. Refused: a dictionary of more than one entry, as a Dictionary is a ValueSet, which
+  "stores non-ordered elements" (cldict00, clvalu00), and no page tells in which order the entries
+  are passed (dictinry.cbl passes them in the order of a table of the hashes of the keys);
+  `associationsDo` and `associationsDoWithOutCopy` of a dictionary "ofValues" with an entry, which
+  holds no instances of Association, as dictinry.cbl passes the key and the data as it stores
+  them; and `reverseDo`, `collect`, `detect` and the other iterators which it inherits from
+  ValueSet, which dictinry.cbl does not have and which would pass an entry as it is stored.
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
@@ -2081,9 +2095,8 @@ These are refused:
   keeps no code page of the system; chararry.cbl and picx.cbl read an EXTERNAL item,
   dbcsEnvironmentStatus, which none of the sources of 1996 sets.
 - Of Dictionary: the methods which depend on the order of the entries, that of a table of the
-  hashes of the keys (dictinry.cbl), which the reference does not tell: `do`, `doWithOutCopy`,
-  `keysdo`, `keysAndDatado`, `associationsDo`, `associationsDoWithOutCopy`, `select`, `reject` and
-  `display`, `data` and `associations` of more than one entry, `keyAtData` of data which it holds
+  hashes of the keys (dictinry.cbl), which the reference does not tell: `display`, the iterators
+  (see above) and `data` and `associations` of more than one entry, `keyAtData` of data which it holds
   more than once, and `removeAllAssociations` of a dictionary with itself; `removeAllAssociations`
   of two dictionaries "ofValues" of the same templates, as whether they are compatible depends on
   the class of Association they were made with; `deepFinalizeWithDepth` of a depth of 0, or of 2
