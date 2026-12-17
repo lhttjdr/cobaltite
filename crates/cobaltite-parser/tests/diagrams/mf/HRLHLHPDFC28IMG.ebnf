@@ -1,6 +1,8 @@
 id: HRLHLHPDFC28IMG
 page: HRLHLHPDFC0C USE 文, format 1 (sequential, relative and indexed files)
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdfc28
+image: 4.0 | lrpdfc28
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
