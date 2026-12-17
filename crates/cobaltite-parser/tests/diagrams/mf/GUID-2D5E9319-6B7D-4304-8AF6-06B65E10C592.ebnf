@@ -1,0 +1,16 @@
+id: GUID-2D5E9319-6B7D-4304-8AF6-06B65E10C592
+page: GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B メソッド名 (COBOL 言語リファレンス), method-specification
+versions: 5.0-11.0
+place: source
+icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX06, the METHOD-ID paragraph of the COBOL language reference
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+note: the page (managed COBOL reference) has no line of icons; its context is クラス, ValueType, インターフェイス, 型メンバー, so the method is put in a class. The drawing has END METHOD with a period.
+known: METHOD-ID . M1 . CONSTRAINTS . CONSTRAIN PAR1 . END METHOD . | FLAG"ISO2002" not flagged | the constraints paragraph is NET JVM (the line of icons of HRLHLHPDF210), which FLAG"ISO2002" reports; this page draws no box
+---
+method-header
+  [ constraints-paragraph ]
+  [ local-data-item ... ]
+  [ procedure-division ]
+  END METHOD "."

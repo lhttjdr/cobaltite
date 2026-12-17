@@ -1,0 +1,13 @@
+id: GUID-88A576ED-F9BF-4AA1-8DEB-A197565C68A6
+page: HRLHLHCOMP02 COPY 文, 書き方 4 (富士通の構文)
+versions: 5.0-11.0
+place: working-storage
+template: {}.
+note: the page has no line of icons. text-name needs a copybook, as one of 01 W1 PIC X. The statement ends with a period (syntax rules for all formats). DISJOINING word-6 JOINING word-7 AS PREFIX is REPLACING LEADING word-6 BY word-7, and AS SUFFIX is REPLACING TRAILING (general rules of format 4).
+known: COPY CB1 SUPPRESS | FLAG"ANS74" not flagged | SUPPRESS is OSVS VSC2 MF (the syntax rules of all formats of HRLHLHCOMP02), which FLAG"ANS74", FLAG"ANS85" and FLAG"ISO2002" report; this format draws no box
+known: COPY CB1 SUPPRESS | FLAG"ANS85" not flagged | SUPPRESS is OSVS VSC2 MF (the syntax rules of all formats of HRLHLHCOMP02), which FLAG"ANS74", FLAG"ANS85" and FLAG"ISO2002" report; this format draws no box
+known: COPY CB1 SUPPRESS | FLAG"ISO2002" not flagged | SUPPRESS is OSVS VSC2 MF (the syntax rules of all formats of HRLHLHCOMP02), which FLAG"ANS74", FLAG"ANS85" and FLAG"ISO2002" report; this format draws no box
+---
+COPY text-name [ { OF | IN } { library-name } ]
+  [ SUPPRESS ]
+  [ DISJOINING word-6 JOINING word-7 AS { PREFIX | SUFFIX } ]

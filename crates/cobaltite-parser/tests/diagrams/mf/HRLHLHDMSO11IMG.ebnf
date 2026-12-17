@@ -1,0 +1,52 @@
+id: HRLHLHDMSO11IMG
+page: HRLHLHDMSO01U915 READ 文 (マニュアル モード) (Microsoft COBOL V2.0)
+versions: 3.0-11.0
+place: source
+icons: MF | the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL, with the MS directive, which no dialect of FLAG has
+template: $SET MS"2"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS DYNAMIC.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD.
+template: 01 R1 PIC X.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}.
+template: STOP RUN.
+note: with the MS directive WAIT is taken as a comment (HRLHLHDMSO01U915). RECORD is not underlined. The page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL V1.0 and V2.0, with the MS directive.
+known: READ FN1 | FLAG"ANS74" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 | FLAG"ANS85" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 | FLAG"COBOL370" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 | FLAG"OS390" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 | FLAG"ENTCOBOL" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 | FLAG"ISO2002" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 NEXT | FLAG"ANS74" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 NEXT | FLAG"ANS85" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 NEXT | FLAG"COBOL370" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 NEXT | FLAG"OS390" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 NEXT | FLAG"ENTCOBOL" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 NEXT | FLAG"ISO2002" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 RECORD | FLAG"ANS74" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 RECORD | FLAG"ANS85" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 RECORD | FLAG"COBOL370" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 RECORD | FLAG"OS390" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 RECORD | FLAG"ENTCOBOL" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 RECORD | FLAG"ISO2002" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 INTO ID1 | FLAG"ANS74" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 INTO ID1 | FLAG"ANS85" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 INTO ID1 | FLAG"COBOL370" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 INTO ID1 | FLAG"OS390" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 INTO ID1 | FLAG"ENTCOBOL" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: READ FN1 INTO ID1 | FLAG"ISO2002" flagged | without LOCK or WAIT this is the READ statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+---
+READ file-name [ NEXT ] [ RECORD ] [ LOCK ] [ WAIT ] [ INTO identifier ]

@@ -1,0 +1,66 @@
+id: HRLHLHPDF303IMG
+page: HRLHLHPDF401 ファイル記述項の骨組み, 書き方 3 (相対ファイルおよび索引ファイル)
+versions: 5.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: {}
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC 9.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: 01 DN6 PIC X(8).
+template: 01 DN7 PIC X.
+template: 01 DN8 PIC X.
+template: 01 ID1 PIC X.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE.
+note: format 3 is that of relative and indexed files, so FN1 is a relative file.
+note: the drawing has no period after the clauses; the entry ends with one before the record descriptions (HRLHLHPDF401), so it is written.
+note: the box of ANS85 in RECORD holds two lines, CONTAINS integer-3 CHARACTERS and IS VARYING IN SIZE, two choices (HRLHLHPDF304IMG draws their brace).
+note: the boxes of ANS85 on the brackets of LABEL are those of a part required in 1974.
+note: the ellipsis of VALUE OF is drawn after the brace of data-name-3 and literal-1.
+known: FD FN1 RECORDING F . 01 RD1 PIC X. | FLAG"ANS85" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING F . 01 RD1 PIC X. | FLAG"COBOL370" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING F . 01 RD1 PIC X. | FLAG"OS390" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING F . 01 RD1 PIC X. | FLAG"ENTCOBOL" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING F . 01 RD1 PIC X. | FLAG"ISO2002" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING MODE F . 01 RD1 PIC X. | FLAG"ANS85" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING MODE F . 01 RD1 PIC X. | FLAG"COBOL370" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING MODE F . 01 RD1 PIC X. | FLAG"OS390" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING MODE F . 01 RD1 PIC X. | FLAG"ENTCOBOL" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING MODE F . 01 RD1 PIC X. | FLAG"ISO2002" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING IS F . 01 RD1 PIC X. | FLAG"ANS85" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING IS F . 01 RD1 PIC X. | FLAG"COBOL370" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING IS F . 01 RD1 PIC X. | FLAG"OS390" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING IS F . 01 RD1 PIC X. | FLAG"ENTCOBOL" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING IS F . 01 RD1 PIC X. | FLAG"ISO2002" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING V . 01 RD1 PIC X. | FLAG"ANS85" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING V . 01 RD1 PIC X. | FLAG"COBOL370" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING V . 01 RD1 PIC X. | FLAG"OS390" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING V . 01 RD1 PIC X. | FLAG"ENTCOBOL" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING V . 01 RD1 PIC X. | FLAG"ISO2002" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING U . 01 RD1 PIC X. | FLAG"ANS85" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING U . 01 RD1 PIC X. | FLAG"COBOL370" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING U . 01 RD1 PIC X. | FLAG"OS390" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING U . 01 RD1 PIC X. | FLAG"ENTCOBOL" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING U . 01 RD1 PIC X. | FLAG"ISO2002" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"ANS85" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"COBOL370" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"OS390" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"ENTCOBOL" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+known: FD FN1 RECORDING S . 01 RD1 PIC X. | FLAG"ISO2002" not flagged | RECORDING MODE of a relative or indexed file is MF (HRLHLHPDF406IMG, HRLHLHPDF407IMG), which FLAG reports; this drawing has no box
+---
+FD file-name-1
+  <ANS85: [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]>
+  <MF: [ [ IS ] THREAD-LOCAL ]>
+  [ BLOCK [ CONTAINS ] [ integer-1 TO ] integer-2 { RECORDS | CHARACTERS } ]
+  [ RECORD { <ANS85: { [ CONTAINS ] integer-3 [ CHARACTERS ]
+                     | [ IS ] VARYING [ IN ] [ SIZE ] [ [ [ FROM ] integer-4 ] [ TO integer-5 ] [ CHARACTERS ] ] [ DEPENDING [ ON ] data-name-1 ] }>
+           | [ CONTAINS ] [ integer-6 TO ] integer-7 [ CHARACTERS ] } ]
+  <omit ANS85: [ LABEL { RECORD [ IS ] | RECORDS [ ARE ] } { STANDARD | OMITTED | <OSVS VSC2: { data-name-2 } ...> } ]>
+  [ VALUE OF { implementor-name-1 [ IS ] { data-name-3 | literal-1 } ...
+             | <MF: FILE-ID [ IS ] { data-name-6 | literal-3 }> } ]
+  [ RECORDING [ MODE ] [ IS ] { F | V | U | S | <MF: { FIXED | VARIABLE }> } ]
+  [ DATA { RECORD [ IS ] | RECORDS [ ARE ] } data-name-7 [ data-name-8 ] ... ]
+  "."
+  { record-description-entry } ...
