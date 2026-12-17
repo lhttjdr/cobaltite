@@ -391,6 +391,8 @@ pub struct ArrayLen<P> {
 /// The external datatypes which EXEC SQL VAR assigns (G Table 4-2 on 4-3).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ExternalType {
+    /// Of 23 (Pro*COBOL Programmer's Guide 23, Table 4-2 and 5.4), which gives it no code.
+    Boolean,
     Char,
     CharF,
     CharZ,
@@ -420,8 +422,10 @@ pub enum ExternalType {
 
 impl ExternalType {
     /// The code of Table 4-2 on page 4-3. CHAR is 96 here, as PICX=CHARF is the default (4-23).
-    pub fn code(self) -> i32 {
-        match self {
+    /// BOOLEAN has none in the table (Pro*COBOL Programmer's Guide 23 and 26, Table 4-2).
+    pub fn code(self) -> Option<i32> {
+        Some(match self {
+            ExternalType::Boolean => return None,
             ExternalType::Char | ExternalType::CharF => 96,
             ExternalType::CharZ => 97,
             ExternalType::Date => 12,
@@ -446,12 +450,13 @@ impl ExternalType {
             ExternalType::Varchar2 => 1,
             ExternalType::Varnum => 6,
             ExternalType::Varraw => 15,
-        }
+        })
     }
 
     /// The name of Table 4-2.
     pub fn name(self) -> &'static str {
         match self {
+            ExternalType::Boolean => "BOOLEAN",
             ExternalType::Char => "CHAR",
             ExternalType::CharF => "CHARF",
             ExternalType::CharZ => "CHARZ",
