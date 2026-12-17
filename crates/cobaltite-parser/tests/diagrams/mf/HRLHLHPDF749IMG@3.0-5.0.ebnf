@@ -1,0 +1,12 @@
+id: HRLHLHPDF749IMG
+page: HRLHLHPDF71B SIGN
+versions: 3.0-5.0
+image: 3.0 | lrpdf749
+image: 4.0 | lrpdf749
+place: procedure
+template: DISPLAY {}.
+icons: MF | the line of icons of HRLHLHPDF71B of 3.0 to 5.0; 6.0 to 11.0 have ISO2002 ENT MF
+known: FUNCTION SIGN ( ID1 ) | FLAG"ISO2002" flagged | FLAG follows the icons of 6.0 to 11.0, where the line of icons is ISO2002 ENT MF (HRLHLHPDF749IMG); 3.0 to 5.0 have MF alone
+known: FUNCTION SIGN ( ID1 ) | FLAG"ENTCOBOL" flagged | the same
+---
+FUNCTION SIGN "(" argument-1 ")"

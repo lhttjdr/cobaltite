@@ -1,0 +1,28 @@
+id: HRLHLHPDF330IMG
+page: HRLHLHPDF301 一般記述
+versions: 3.0-4.0
+image: 3.0 | lrcpro03
+image: 4.0 | lrcpro03
+# lrcpro03 has the same bytes in Enterprise Developer and Visual COBOL 3.0 and 4.0. It still draws the communication
+# section, without a box, but the text of the page and of HRLHLHCPRO01 has it in comments (<!--COMMUNICATION,-->),
+# and the images of 5.0 on leave it out
+place: data-division
+also: file-control | SELECT FN2 ASSIGN TO "F2". SELECT SF1 ASSIGN TO "S1".
+note: the brackets of the headers of the division and of the file section are boxed MF: the headers can be left out. The
+note: outer bracket of the header of the division, which is not boxed, is the division left out as a whole.
+known: COMMUNICATION SECTION . | refused | the text of HRLHLHPDF301 and HRLHLHCPRO01 of 3.0 has the section in comments (<!--COMMUNICATION,-->), the images of 5.0 on leave it out, and level 13 removed the module (COBCH1895; the comment of communicationSection in Cobol.kg)
+known: COMMUNICATION SECTION . CD CD1 FOR INPUT. | refused | the same
+known: COMMUNICATION SECTION . CD CD1 FOR INPUT. 01 RD1 PIC X. | refused | the same
+---
+[ <omit MF: [ DATA DIVISION "." ]>
+  [ <omit MF: [ FILE SECTION "." ]>
+    [ { file-description-entry { record-description-entry } ...
+      | sort-merge-file-description-entry { record-description-entry } ...
+      | report-file-description-entry } ... ] ]
+  [ WORKING-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+  <MF: [ OBJECT-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]>
+  <MF: [ LOCAL-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]>
+  [ LINKAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+  [ COMMUNICATION SECTION "." [ communication-description-entry [ record-description-entry ] ... ] ... ]
+  [ REPORT SECTION "." [ report-description-entry { report-group-description-entry } ... ] ... ]
+  <MF XOPEN: [ SCREEN SECTION "." [ screen-description-entry ] ... ]> ]
