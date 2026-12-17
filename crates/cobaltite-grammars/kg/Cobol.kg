@@ -184,7 +184,7 @@ def programDefinition =
         [environmentDivision | omittedEnvironmentDivision]
         [dataDivision | omittedDataDivision]
         # [MF] Nested programs and END PROGRAM are of the standard of 1985 (HRLHLHPDF101).
-        [ procedureDivision (sourceUnit : %except(FLAGOSVS FLAGDOSVS ICONANS85) programDefinition)*
+        [ procedureDivision (sourceUnit : %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) programDefinition)*
         | # [MF] The header of the procedure division can be left out (HRLHLHPDF602IMG of
           # Enterprise Developer 11.0), but only where the division itself is there, after
           # another part of the program: statements alone, as in a copybook, are no program. As
@@ -199,7 +199,7 @@ def programDefinition =
     # The end marker shouldn't count towards the contents of the program
     # definition. If it would then it would get caught up in the recursive call
     # above as an empty program.
-    [ %except(FLAGOSVS FLAGDOSVS ICONANS85) END PROGRAM
+    [ %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2) END PROGRAM
       # Given that the program-id-paragraph may be optional in Micro Focus you
       # don't always have a program name to mention here. I have seen it being
       # omitted in actual code, though I can't find any documentation (not even
@@ -251,7 +251,7 @@ def programIdParagraph =
     PROGRAM-ID [.] ( %except(ICONOSVS ICONVSC2 ICONMF) (%at alphanumericLiteral) programName | programName )
       [commentEntryAfterProgramName]
       [%except(IBM ILE TANDEM ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) AS literal]
-      [[IS] !( %except(FLAGOSVS FLAGDOSVS ICONANS85) COMMON | (%except(FLAGOSVS FLAGDOSVS ICONANS85) INITIAL | %only(ACU) 'RESIDENT' | %except(MF<12 FUJITSU<10.4 TANDEM ACU RM ISO<2002 FLAGVSC2 ICONOSVS ICONISO2002 ICONMF) RECURSIVE) ) [PROGRAM]]
+      [[IS] !( %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) COMMON | (%except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) INITIAL | %only(ACU) 'RESIDENT' | %except(MF<12 FUJITSU<10.4 TANDEM ACU RM ISO<2002 FLAGVSC2 ICONOSVS ICONISO2002 ICONMF) RECURSIVE) ) [PROGRAM]]
       paragraphPeriod
       [commentEntryAfterProgramName]
 end
@@ -897,7 +897,7 @@ def metadata = %except(ISO>=2002 STDOBS)
     ( 'AUTHOR'       paragraphPeriod [commentEntry]
     | 'INSTALLATION' paragraphPeriod [commentEntry]
     | 'DATE-WRITTEN' paragraphPeriod [commentEntry]
-    | 'DATE-COMPILED'paragraphPeriod [commentEntry]
+    | %except(STDNUC2) 'DATE-COMPILED'paragraphPeriod [commentEntry]
     | 'SECURITY'     paragraphPeriod [commentEntry]
     # [MF] Only with OSVS or DOSVS, which reserve REMARKS (HRLHLHPDFX01, HRLHLHARES01U005).
     | %except(MF OSVS DOSVS FLAGVSC2 ICONOSVS) 'REMARKS' paragraphPeriod [commentEntry]
@@ -1268,7 +1268,7 @@ def ebcdicAlphabetType = %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONXOPEN ICONMF)
     EBCDIC
 end
 
-def explicitAlphabetType =
+def explicitAlphabetType = %except(STDNUC2)
     ( (literalRange | literal)
       (ALSO (literalRange | literal))*
     )+
@@ -1282,7 +1282,7 @@ def literalRange =
     literal (THROUGH | THRU) literal
 end
 
-def symbolicChars = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3 ICONANS85)
+def symbolicChars = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3 ICONANS85 STDNUC2)
     SYMBOLIC [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) CHARACTER | CHARACTERS] ( (symbolicCharacter)+ [IS | ARE] (integerLiteral)+ )+ [IN identifier]
 end
 
@@ -1494,7 +1494,7 @@ end
 # [MF] The boxes of HRLHLHPDF209 of Enterprise Developer 11.0, over the formats which have them.
 def selectClause =
     SELECT
-    [OPTIONAL | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NOT OPTIONAL]
+    [%except(STDSEQ2 STDREL2 STDINX2) OPTIONAL | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NOT OPTIONAL]
     fileName
 end
 
@@ -1562,11 +1562,11 @@ def collationClause =
     [IS] alphabetName
 end
 
-def recordDelimiterClause = %except(FLAGOSVS FLAGDOSVS ICONANS85)
+def recordDelimiterClause = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2)
     RECORD DELIMITER [IS] ( STANDARD-1 | literal | name )
 end
 
-def reserveClause =
+def reserveClause = %except(STDSEQ2 STDREL2 STDINX2)
     RESERVE (integer | %except(FLAGVSC2 ICONOSVS) NO) [%except(FLAGVSC2 ICONOSVS) ALTERNATE] [AREA | AREAS]
 end
 
@@ -1617,7 +1617,7 @@ def accessModeClause =
     ACCESS [MODE] [IS]
     ( SEQUENTIAL
     | RANDOM
-    | DYNAMIC
+    | %except(STDREL2 STDINX2) DYNAMIC
     | %except(IBM ILE TANDEM MF ISO<2002)
       ( EXCLUSIVE
       | MANUAL [lockModeWithClause]
@@ -1665,7 +1665,7 @@ def recordKeyClause =
          ]
 end
 
-def alternateRecordKeyClause =
+def alternateRecordKeyClause = %except(STDINX2)
     ALTERNATE [RECORD] [KEY] [IS] recordKeyDefinition
         ![ passwordClause
          | suppressClause
@@ -1705,7 +1705,7 @@ def sharingClause = %except(IBM ILE TANDEM FUJITSU ACU RM ISO<2002 FLAGOSVS FLAG
 end
 
 def paddingClause =
-    %except(ISO>=2014 FLAGOSVS FLAGDOSVS ICONANS85) PADDING [CHARACTER] [IS] (literal | identifier)
+    %except(ISO>=2014 FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2) PADDING [CHARACTER] [IS] (literal | identifier)
 end
 
 ## #############################################################################
@@ -1743,7 +1743,7 @@ def rerunClause =
 end
 
 def sameAreaClause =
-    SAME [RECORD | SORT | SORT-MERGE] [AREA] [FOR] (fileName)+
+    SAME [%except(STDSEQ2 STDREL2 STDINX2 STDSRT1) RECORD | SORT | SORT-MERGE] [AREA] [FOR] (fileName)+
 end
 
 def multipleFileClause =
@@ -2529,7 +2529,7 @@ end
 private def omittedDataName = %except(FLAGOSVS FLAGDOSVS ICONANS85) %at [eof] end
 
 private def dataDescriptionEntry_format2 =
-    ( levelNumber : 66       )
+    %except(STDNUC2) ( levelNumber : 66       )
     
     ( ( entryName   : dataName )
       renamesClause
@@ -2539,7 +2539,7 @@ private def dataDescriptionEntry_format2 =
 end
 
 private def dataDescriptionEntry_format3_and_4 =
-    ( levelNumber : 88 )
+    %except(STDNUC2) ( levelNumber : 88 )
     
     ( [ entryName : (%not (VALUE|VALUES)) conditionName ]
       valueClause
@@ -2772,7 +2772,7 @@ end
 
 def blockContainsClause =
     # [MF] RECORDS or CHARACTERS has to be there (HRLHLHPDF312IMG).
-    BLOCK [CONTAINS] integer [TO integer] (CHARACTERS | RECORDS | %except(MF) %at [eof])
+    BLOCK [CONTAINS] integer [%except(STDSEQ2 STDREL2 STDINX2) TO integer] (CHARACTERS | RECORDS | %except(MF) %at [eof])
 end
 
 def classClause = %except(IBM ILE TANDEM MF ISO<2002)
@@ -2888,7 +2888,7 @@ def identifiedByClause = %only(MF ACU GC)
     [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] ATTRIBUTE]                  # [MF] XML syntax, HRLHLHXMLS04
 end
 
-def externalClause =
+def externalClause = %except(STDIPC2)
     # [MF] AS is Micro Focus and the standard of 2002, BY Micro Focus (HRLHLHPDF316IMG, the one
     # diagram of the clause, for files and data).
     [IS] EXTERNAL
@@ -2913,7 +2913,7 @@ def fullClause =
     FULL
 end
 
-def globalClause =
+def globalClause = %except(STDIPC2)
     [IS] GLOBAL
 end
 
@@ -2938,7 +2938,7 @@ def justifiedClause =
 end
 
 
-def linageClause =
+def linageClause = %except(STDSEQ2)
     LINAGE [IS] (dataName | integer) [LINES]
     [footingClause]
     [linesAtTopClause]
@@ -3011,7 +3011,7 @@ def occursClause =
       | %only(MF) dimensions : integer (integer)+    # [MF managed COBOL] HRLHLHPDF40F
 
       | # fixed-table, occurs-depending-table, report-writer
-        fixed : ( (min: integer) TO (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES]
+        fixed : ( %except(STDNUC2) (min: integer) TO (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES]
                 | (max: (%except(IBM<5.1 ILE TANDEM FUJITSU ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT) 'UNBOUNDED' | integer)) [TIMES] [%except(ISO ICONOSVS ICONVSC2 ICONMF) (%at DEPENDING)]
                 )
 
@@ -3019,7 +3019,7 @@ def occursClause =
       )
     
       # occurs-depending-table, report-writer
-      [ dependingOn : DEPENDING [ON] qualifiedDataName ]
+      [ %except(STDNUC2) dependingOn : DEPENDING [ON] qualifiedDataName ]
         
       # report-writer
       [ %except(MF) step : STEP integer ]
@@ -3037,7 +3037,7 @@ def occursClause =
     )
 
   where private def key =
-      keyIs :
+      %except(STDNUC2) keyIs :
       ( ( ascending  : ASCENDING 
         | descending : DESCENDING
         )
@@ -3097,7 +3097,7 @@ def recordClause =
 end
 
 def recordContainsClause = [CONTAINS] integer [TO integer] [CHARACTERS] end
-def recordIsVaryingClause = %except(FLAGOSVS FLAGDOSVS ICONANS85)
+def recordIsVaryingClause = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2 STDREL2 STDINX2 STDSRT1)
     [IS] VARYING [IN] [SIZE]
     [ [FROM] integer [TO integer] [CHARACTERS]
     | %only(MF) TO integer [CHARACTERS]        # [MF] HRLHLHPDF40I
@@ -4281,7 +4281,7 @@ end
 
 # [MF] Formats 3 to 6 of ACCEPT, ON EXCEPTION, ESCAPE and END-ACCEPT are Micro Focus or X/Open,
 # DAY-OF-WEEK of the standard of 1985 (HRLHLHPDF801 of Enterprise Developer 11.0).
-def acceptFromMnemonic =
+def acceptFromMnemonic = %except(STDNUC2)
     identifier_format2
     FROM mnemonicName
     ![%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) onException | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) notOnException | onEscape | notOnEscape]
@@ -4340,7 +4340,7 @@ def acceptScreenFormat =
     ![%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) onException | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) notOnException | onEscape | notOnEscape]
 end
 
-def acceptFromDate =
+def acceptFromDate = %except(STDNUC2)
     identifier_format2
     FROM
     ( DATE [%except(FUJITSU ISO<2002) YYYYMMDD | %only(ACU GC) CENTURY-DATE]
@@ -4390,7 +4390,7 @@ def addStatement =
 
   where private def format1 =
       ( corresponding :
-        (CORRESPONDING | CORR) (identifier : qualifiedDataName) )
+        %except(STDNUC2) (CORRESPONDING | CORR) (identifier : qualifiedDataName) )
       ( to : TO qualifiedDataName [rounded])
   end
 
@@ -4474,14 +4474,14 @@ def callStatement =
     [ unknown: --> somethingFollowingAStatement ]
 
     ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2 ICONANS85) `end : END-CALL       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | [ onOverflow                                                  # Format 1
-      | %except(FLAGOSVS FLAGDOSVS ICONANS85) !(onException | notOnException) # Format 2, 3
+    | [ %except(STDIPC2) onOverflow                                                  # Format 1
+      | %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) !(onException | notOnException) # Format 2, 3
       ]
       [%except(FLAGOSVS FLAGDOSVS ICONANS85) `end : END-CALL]
     )
 
 
-  where def programName          =  ( alphanumericLiteral (concatenatedLiteral)* | identifier )  end
+  where def programName          =  ( alphanumericLiteral (concatenatedLiteral)* | %except(STDIPC2) identifier )  end
   where def programPrototypeName =  justAName                             end
 
   where def using =
@@ -4490,11 +4490,11 @@ def callStatement =
     # [MF] The boxes of HRLHLHPDF804 of Enterprise Developer 11.0: a literal BY REFERENCE,
     # OMITTED and BY VALUE are Micro Focus, ADDRESS OF and BY CONTENT VS COBOL II.
     where def byReference =
-        [[BY] REFERENCE]
+        [%except(STDIPC2) [BY] REFERENCE]
         (modifier | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ((%at (literal (%not moreArithmeticOp))) arg) | arg)+
     end
     # An identifier is ANS85, a literal, an expression and LENGTH OF VS COBOL II and MF (GUID-53ED6D97).
-    where def byContent   =   %except(FLAGOSVS FLAGDOSVS ICONANS85 ICONVSC2 ICONMF) [BY] CONTENT
+    where def byContent   =   %except(FLAGOSVS FLAGDOSVS ICONANS85 ICONVSC2 ICONMF STDIPC2) [BY] CONTENT
         (modifier | %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) ((%not (identifier (%not (moreArithmeticOp | '&')))) arg) | arg)+
     end
     where def byValue     =   %except(RM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONCOB370 ICONXOPEN ICONMF) [BY] VALUE      (modifier | arg)+  end
@@ -4548,7 +4548,7 @@ end
 ## CANCEL statement.
 ## -----------------------------------------------------------------------------
 
-def cancelStatement =
+def cancelStatement = %except(STDIPC2)
     CANCEL
     ( %only(HITACHI) MESSAGE [(literal | identifier) [WITH identifier]]
     | (identifier | alphanumeric)+
@@ -4582,11 +4582,11 @@ end
 def closeStatement =
     CLOSE (fileName
       [ %only(MF) ((REEL | UNIT) [WITH] LOCK)    # [MF] HRLHLHPDF807
-      | [WITH] (NO REWIND | LOCK)
+      | %except(STDSEQ2 STDREL2 STDINX2) [WITH] (NO REWIND | LOCK)
       # [MF] OS/VS COBOL, with OSVS or VSC2, which reserve DISP.
       | [WITH] (%except(IBM ILE TANDEM RM GC ISO MF OSVS VSC2<3 FLAGVSC2 ICONOSVS) 'DISP')
-      | (REEL | UNIT) [[FOR] REMOVAL | [WITH] NO REWIND]
-      | [FOR] REMOVAL
+      | (REEL | UNIT) [%except(STDSEQ2) [FOR] REMOVAL | %except(STDSEQ2) [WITH] NO REWIND]
+      | %except(STDSEQ2) [FOR] REMOVAL
       ]
     )+
 end
@@ -4606,7 +4606,7 @@ end
 ## COMPUTE statement.
 ## -----------------------------------------------------------------------------
 
-def computeStatement =
+def computeStatement = %except(STDNUC2)
     COMPUTE
     ((qualifiedDataName (%not memberStart) [pointedAt] | managedExpression) [rounded])+
     ('=' | %except(ICONOSVS ICONVSC2 ICONMF) EQUAL | %only(MF ICONOSVS ICONVSC2 ICONMF) EQUALS)
@@ -4755,7 +4755,7 @@ def displayDeviceFormat =
     ![onException | notOnException]
 end
 
-def uponClause =
+def uponClause = %except(STDNUC2)
     UPON
     ( %except(IBM ILE TANDEM ACU RM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
       ( ARGUMENT-NUMBER
@@ -4786,7 +4786,7 @@ def displayObject = %only(ACU GC MF)
 end
 
 # [MF] Of the standard of 1985 (HRLHLHPDF80D of Enterprise Developer 11.0).
-def withNoAdvancing = %except(FLAGOSVS FLAGDOSVS ICONANS85 ICONXOPEN)
+def withNoAdvancing = %except(FLAGOSVS FLAGDOSVS ICONANS85 ICONXOPEN STDNUC2)
     [WITH] NO ADVANCING
 end
 
@@ -5075,7 +5075,7 @@ def divideStatement =
       (identifier | literal)
       ( into      : (INTO | BY) (identifier | literal) )
       ( giving    : GIVING (identifier : qualifiedDataName) [rounded] )
-      ( remainder : REMAINDER qualifiedDataName )
+      ( remainder : %except(STDNUC2) REMAINDER qualifiedDataName )
   end
 
   where private def format2 =
@@ -5151,7 +5151,7 @@ end
 ## EVALUATE statement. Updated Adrian Noguero
 ## -----------------------------------------------------------------------------
 
-def evaluateStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85)
+def evaluateStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
     # VS COBOL II 1.0 has no ALSO (HRCDRHCDIR76).
     EVALUATE subject (%except(FLAGVSC2<2 ICONANS85) ALSO subject)* 
     (when)+ 
@@ -5582,7 +5582,7 @@ end
 ## INITIALIZE statement.
 ## -----------------------------------------------------------------------------
 
-def initializeStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85)
+def initializeStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
     (INITIALIZE | %only(GC) INITIALISE) (identifier)+ [withFiller] [toValue] [replacing] [toDefault]
 
   # [NonStop] Only REPLACING (INITIALIZE in the NonStop COBOL Manual for TNS/E and TNS/X, 2018).
@@ -5644,7 +5644,7 @@ end
 
 # [MF] CONVERTING and more than one of a phrase are of the standard of 1985, OR, TRAILING
 # Micro Focus (HRLHLHPDF90C of Enterprise Developer 11.0).
-def convertingPhrase = %except(FLAGOSVS FLAGDOSVS ICONANS85)
+def convertingPhrase = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
     CONVERTING
     (identifier | literal)
     TO
@@ -5747,7 +5747,7 @@ def moveStatement =
     # [MF] More receivers of MOVE CORRESPONDING are OS/VS COBOL and Micro Focus (HRLHLHPDFA02
     # of Enterprise Developer 11.0).
     # [MF] Reference modification of either is not ANS85 (HRLHLHPDF60U).
-    ( (corresponding : (CORRESPONDING | CORR) [correspondingModified] identifier)
+    ( (corresponding : %except(STDNUC2) (CORRESPONDING | CORR) [correspondingModified] identifier)
       TO [correspondingModified] identifier [%except(FLAGVSC2 ICONOSVS ICONMF) (identifier)+]
     | ( sending       : identifier
       | literal
@@ -5835,7 +5835,7 @@ def openStatement =
     ( ( INPUT  [sharingPhrase] [retryPhrase] (fileName openOptions)+
       | OUTPUT [sharingPhrase] [retryPhrase] (fileName openOptions)+
       | I-O    [sharingPhrase] [retryPhrase] (fileName openOptions)+
-      | EXTEND [sharingPhrase] [retryPhrase] (fileName openOptions)+
+      | %except(STDSEQ2 STDREL2 STDINX2) EXTEND [sharingPhrase] [retryPhrase] (fileName openOptions)+
       )+
     | # [MF] HRLHLHPDFA07 format 3: synchronization items.
       %only(MF) (identifier)+
@@ -5843,7 +5843,7 @@ def openStatement =
 
   where private def openOptions =
       ( %except(ISO>=2002 STDSEQ2 STDOBS) REVERSED [%except(MF) afterwards]
-      | [WITH] NO REWIND [%except(MF) afterwards]
+      | %except(STDSEQ2) [WITH] NO REWIND [%except(MF) afterwards]
       | [WITH | %only(GC ACU) FOR] LOCK
       | %only(GC) ('DISP' | 'REREAD' | 'LEAVE')          # OS/VS COBOL
       | %only(TANDEM ACU GC) [WITH]
@@ -5942,7 +5942,7 @@ def times =
     (identifier | integer) TIMES
 end
 
-def testPosition = %except(FLAGOSVS FLAGDOSVS ICONANS85)
+def testPosition = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
     [WITH] TEST (BEFORE | AFTER)
 end
 
@@ -5968,7 +5968,7 @@ def varying =
     
     # Micro Focus: BY is needed, values are not expressions, and UNTIL EXIT is a
     # format of its own (GUID-FF194F09 of Visual COBOL 8.0).
-    VARYING (identifier) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
+    (%except(STDNUC2) VARYING) (identifier) [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) AS typeName]
         (from:  FROM  value                 )
         (by:    BY    value                 | %except(MF ISO<2023) %at UNTIL)
         (until: UNTIL (condition | %except(IBM<6.4 ISO<2023) EXIT)   # [MF] in the PERFORM of JVM COBOL of Enterprise Developer 9.0 (GUID-0A827FF0)
@@ -6031,7 +6031,7 @@ end
 def readStatement =
     READ [%only(ILE) subfile: SUBFILE (%not (NEXT | INTO))] fileName
 
-    [ NEXT [%only(ILE) MODIFIED]
+    [ %except(STDSEQ2 STDREL2 STDINX2) NEXT [%only(ILE) MODIFIED]
     | %except(IBM ILE TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) PREVIOUS
     | %only(ILE) PRIOR               # [IBM ILE COBOL]
     | %only(TANDEM) REVERSED            # HP NonStop
@@ -6056,7 +6056,7 @@ def readStatement =
     ilePhrases
 
     # [MF JVM COBOL] READ of a dictionary has a literal as the key (GUID-07B98262).
-    [KEY [IS] (qualifiedDataName | %only(MF) (alphanumericLiteral | numericLiteral))]
+    [%except(STDINX2) KEY [IS] (qualifiedDataName | %only(MF) (alphanumericLiteral | numericLiteral))]
 
     [timeLimit]           # HP NonStop
     ilePhrases
@@ -6199,7 +6199,7 @@ end
 ## SEARCH statement.
 ## -----------------------------------------------------------------------------
 
-def searchStatement =
+def searchStatement = %except(STDNUC2)
     SEARCH 
     # Without a statement after WHEN: SEARCH ALL then only sets the index. The brackets which
     # allow it are boxed MF in format 1 and VSC2 MF in SEARCH ALL (HRLHLHPDFC05IMG, C06IMG).
@@ -6397,7 +6397,7 @@ private def setOther =
     # There may be more than one group when setting switches and conditions.
     # [MF] More conditions, FALSE and LENGTH OF are Micro Focus (HRLHLHPDFC03 of Enterprise
     # Developer 11.0).
-    ( (setTarget)+ (to: TO (on: ON | off: OFF | true: %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM) TRUE | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM) FALSE))
+    ( (setTarget)+ (to: TO (on: ON | off: OFF | true: %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM STDNUC2) TRUE | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF ICONNET ICONJVM) FALSE))
       (%at ((setTarget)+ TO))
     )*
 
@@ -6407,7 +6407,7 @@ private def setOther =
           on:  ON                              # STD Format 3 (switch setting)
         | off: OFF                             # STD Format 3 (switch setting)
 
-        | true:  TRUE                          # STD Format 4 (condition setting)
+        | true:  %except(STDNUC2) TRUE                          # STD Format 4 (condition setting)
         | false: %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONISO2002 ICONMF) FALSE                         # STD Format 4 (condition setting)
 
         # Was from "setFormatDataPointerAssignment"
@@ -6470,7 +6470,7 @@ end
 ## START statement.
 ## -----------------------------------------------------------------------------
 
-def startStatement =
+def startStatement = %except(STDREL2 STDINX2)
     START
     ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) startThread
     | fileName
@@ -6586,7 +6586,7 @@ end
 ## STRING statement.
 ## -----------------------------------------------------------------------------
 
-def stringStatement =
+def stringStatement = %except(STDNUC2)
     STRING
     # [MF] What comes last without DELIMITED is of the standard of 1985 (HRLHLHPDFC07 of
     # Enterprise Developer 11.0).
@@ -6611,7 +6611,7 @@ def subtractStatement =
     )
 
   where private def format1 =
-      ( corresponding : (CORRESPONDING | CORR) [correspondingModified] identifier )
+      ( corresponding : %except(STDNUC2) (CORRESPONDING | CORR) [correspondingModified] identifier )
       ( from          : FROM identifier [rounded] )
   end
 
@@ -6674,7 +6674,7 @@ end
 ## UNSTRING statement.
 ## -----------------------------------------------------------------------------
 
-def unstringStatement =
+def unstringStatement = %except(STDNUC2)
     UNSTRING (identifier | %except(IBM ILE TANDEM MF ISO) literal)
     
     [ DELIMITED [BY] [ALL] (identifier | literal)
@@ -6714,7 +6714,7 @@ end
 def errorDeclarative =    
     # [MF] GLOBAL is of the standard of 1985, GIVING OS/VS COBOL (HRLHLHPDFC0C of Enterprise
     # Developer 11.0).
-    [%except(FLAGOSVS FLAGDOSVS ICONANS85) GLOBAL]
+    [%except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) GLOBAL]
     ( AFTER [STANDARD] (ERROR | EXCEPTION) PROCEDURE
     # ISO 2002 and GNU Cobol can do without most of it.
     | %except(IBM ILE TANDEM MF ISO<2002) [AFTER] [STANDARD] (ERROR | EXCEPTION) [PROCEDURE] (%not 'CONDITION')
@@ -6723,8 +6723,8 @@ def errorDeclarative =
     ( INPUT
     | OUTPUT
     | I-O
-    | EXTEND
-    | (fileName)+
+    | %except(STDSEQ2 STDREL2 STDINX2) EXTEND
+    | fileName (%except(STDSEQ2 STDREL2 STDINX2) fileName)*
     )
     [%except(FLAGVSC2 ICONOSVS) GIVING dataName [dataName]]
 end
@@ -6767,7 +6767,7 @@ end
 
 # The report writer module of the standard of 1985 (ANSI X3.23-1985, I-33 to I-35).
 def beforeReportingDeclarative = %except(STDRPW1)
-    [%except(FLAGOSVS FLAGDOSVS ICONANS85) GLOBAL] BEFORE REPORTING identifier
+    [%except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) GLOBAL] BEFORE REPORTING identifier
 end
 
 
@@ -6828,12 +6828,12 @@ def writeStatement =
       # [MF] Not with END-OF-PAGE in ANS85, so OSVS and MF (HRLHLHPDFC0E).
       | PAGE [%except(FLAGVSC2 ICONOSVS ICONMF) %at (atEndOfPage | notAtEndOfPage)]
       | (identifier | integer | zero) [LINE | LINES]
-      | mnemonicName
+      | %except(STDSEQ2) mnemonicName
       )
     ]
 
     ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2<2 ICONANS85 ICONMF) `end : END-WRITE       # [MF] Not alone in VS COBOL II 1.0 (HRCDRHCDIR76).
-    | [%except(FLAGOSVS FLAGDOSVS ICONANS85) atEndOfPage]
+    | [%except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2) atEndOfPage]
       [notAtEndOfPage]
 
       [retryPhrase]
@@ -6852,7 +6852,7 @@ def atEndOfPage =
 end
 
 # [MF] The NOT phrases are of the standard of 1985, and not of VS COBOL II 1.0 and 2.0 (HRCDRHCDIR76).
-def notAtEndOfPage = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3 ICONANS85)
+def notAtEndOfPage = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3 ICONANS85 STDSEQ2)
     NOT [AT] (END-OF-PAGE | EOP) nestedStatements
 end
 
@@ -7576,7 +7576,7 @@ def dataAddressIdentifier =
     ADDRESS [OF] identifier
 end
 
-def qualifiedLinageCounter =
+def qualifiedLinageCounter = %except(STDSEQ2)
     LINAGE-COUNTER 
     [ (IN | OF) (fileName: name) ]
 end
@@ -7606,7 +7606,7 @@ private def signOfNext =
 end
 
 def qualifier =
-    ((IN | OF) (dataName | SELF))+           # SELF: NetCOBOL for .NET
+    (%except(STDNUC2) (IN | OF) (dataName | SELF))+           # SELF: NetCOBOL for .NET
 end
 
 def subscript =
@@ -7637,7 +7637,7 @@ def relativeSubscript =
 end
 
 # [MF] Of the standard of 1985 (HRLHLHCLANU045F006 of Enterprise Developer 11.0).
-def referenceModifier = %except(FLAGOSVS FLAGDOSVS ICONANS85)
+def referenceModifier = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
     '(' arithmeticExpression ':' [arithmeticExpression] ')'
 end
 
@@ -7715,26 +7715,26 @@ end
 hiding def expression = 
     term
     ( (%not signOfNext)
-      ( add:      '+' term
-      | subtract: '-' term
+      ( add:      %except(STDNUC2) '+' term
+      | subtract: %except(STDNUC2) '-' term
       )
     )*
 end
 
 hiding def term =
     factor 
-    ( multiply : '*' factor
-    | divide   : '/' factor
+    ( multiply : %except(STDNUC2) '*' factor
+    | divide   : %except(STDNUC2) '/' factor
     )*
 end
 
 hiding def factor =
-    base (power: ('*' ++ '*' | %except(IBM ILE TANDEM MF ISO) '^') base)* 
+    base (power: %except(STDNUC2) ('*' ++ '*' | %except(IBM ILE TANDEM MF ISO) '^') base)* 
 end
 
 hiding def base =
-    [ pos  : '+'
-    | neg  : '-'
+    [ pos  : %except(STDNUC2) '+'
+    | neg  : %except(STDNUC2) '-'
     | %except(IBM ILE TANDEM ISO<2002) bNOT : B-NOT
     ]
     atom
@@ -7802,9 +7802,9 @@ def condition =
     disjunction
 end
 
-hiding def disjunction = conjunction ((OR | %only(GC) XOR) conjunction)*  end   # XOR: GNU Cobol
-hiding def conjunction = negation (AND negation)*       end
-hiding def negation    = [NOT] simpleCondition          end
+hiding def disjunction = conjunction ((%except(STDNUC2) OR | %only(GC) XOR) conjunction)*  end   # XOR: GNU Cobol
+hiding def conjunction = negation (%except(STDNUC2) AND negation)*       end
+hiding def negation    = [%except(STDNUC2) NOT] simpleCondition          end
 
 # Now for the atoms which can make up a complex condition. These come pretty
 # much straight from the spec ([SPEC-XX] 8.8.4.1 Simple conditions).
@@ -7930,7 +7930,7 @@ end
 #  arithmetic expression is less than, greater than, or equal to zero."
 # - [SPEC-XX] 8.8.4.1.6 Sign condition
 def signCondition =
-    arithmeticExpression test
+    %except(STDNUC2) arithmeticExpression test
 
   where private def test =
       [IS] [not: NOT] signType 
@@ -7981,16 +7981,16 @@ end
 # This matches abbreviated conditions objects in a way similar to normal
 # conditions. It encodes the precedence of the AND, OR and NOT operators.
 hiding def abbreviatedDisjunction =
-    abbreviatedConjunction (OR abbreviatedConjunction)*
+    abbreviatedConjunction (%except(STDNUC2) OR abbreviatedConjunction)*
 end
 
 hiding def abbreviatedConjunction =
-    abbreviatedNegation (AND abbreviatedNegation)*
+    abbreviatedNegation (%except(STDNUC2) AND abbreviatedNegation)*
 end
 
 hiding def abbreviatedNegation =
     # [MF] NOT before >= and <= is Micro Focus (HRLHLHPDF60A).
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NOT (%at (greaterOrEqualOp | lessOrEqualOp)) | NOT ]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NOT (%at (greaterOrEqualOp | lessOrEqualOp)) | NOT (%at relop) | %except(STDNUC2) NOT ]
     relationObject
 end
 
@@ -8218,7 +8218,7 @@ def procedureName =
     | 'ROLLBACK'                       # Issue 51
     | name
     )
-    [ ( IN | OF ) sectionName    ]
+    [ %except(STDNUC2) ( IN | OF ) sectionName    ]
 end
 
 def name =
@@ -8439,8 +8439,8 @@ end
 # we're doing a middle-ground where the ALL is not optional before a symbolic
 # character.
 def figurativeConstant =
-    ( ALL ( literal | symbolicCharacter )
-    | [ALL]
+    ( %except(STDNUC2) ALL ( literal | symbolicCharacter )
+    | [%except(STDNUC2) ALL]
       ( zero 
       | space
       | HIGH-VALUE 

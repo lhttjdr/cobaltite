@@ -501,12 +501,12 @@ impl Settings {
                 let what = format!("the option {} with FLAG\"{flag}\" and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
                 Err(refused(&what, &format!("as what {flag} lacks is not known")))
             }
-            // The grammars mark the optional modules, the obsolete elements and what is no part of
-            // the standard, but not yet the level 2 elements of the required modules, nor the
-            // modules which the minimum subset lacks.
-            None if as_errors && matches!(self.flag_std, Some('M' | 'I')) => {
+            // The grammars mark the levels of the modules, the optional modules, the obsolete
+            // elements and what is no part of the standard, but not yet the modules which the
+            // minimum subset lacks.
+            None if as_errors && self.flag_std == Some('M') => {
                 let what = format!("the option {} with FLAGSTD and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
-                Err(refused(&what, "as the grammars do not mark the elements of the standard of 1985 which the minimum and intermediate subsets lack"))
+                Err(refused(&what, "as the grammars do not mark the modules of the standard of 1985 which the minimum subset lacks"))
             }
             None => Ok(()),
         }
@@ -2027,15 +2027,15 @@ mod tests {
         }
         // FLAGSTD flags what is not of levels and modules of the standard of 1985 (HRCDRHCDIR3E),
         // which the grammars do not mark; as warnings it changes nothing.
-        for line in [r#"FLAGSTD"I C2 D2 S2 R" FLAGAS"S""#, r#"FLAGAS"E" FLAGSTD"M""#] {
+        for line in [r#"FLAGSTD"M C2 D2 S2 R" FLAGAS"S""#, r#"FLAGAS"E" FLAGSTD"M""#] {
             let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
-            assert!(all.len() == 1 && all[0].ends_with("the minimum and intermediate subsets lack"), "{line}: {all:?}");
+            assert!(all.len() == 1 && all[0].ends_with("which the minimum subset lacks"), "{line}: {all:?}");
         }
         for line in [r#"FLAGSTD"H X""#, r#"FLAGSTD"H M""#, r#"FLAGSTD"R""#, r#"FLAGSTD"H D1 D2""#] {
             let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].contains("as its string is not one subset"), "{line}: {all:?}");
         }
-        for line in [r#"FLAGSTD"H""#, r#"FLAGSTD"H C2 D2 S2 R O" FLAGAS"S""#, r#"FLAGSTD"I" FLAGAS"W""#, r#"FLAGSTD"M" NOFLAGSTD FLAGAS"S""#, r#"DIALECT"ANS85""#] {
+        for line in [r#"FLAGSTD"H""#, r#"FLAGSTD"H C2 D2 S2 R O" FLAGAS"S""#, r#"FLAGSTD"I C1 D1 S1" FLAGAS"S""#, r#"FLAGSTD"M" FLAGAS"W""#, r#"FLAGSTD"M" NOFLAGSTD FLAGAS"S""#, r#"DIALECT"ANS85""#] {
             let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
             assert!(!all.iter().any(|r| r.contains("FLAGSTD")), "{line}: {all:?}");
         }

@@ -32,9 +32,9 @@ end
 
 private def copyStatementBody =
     COPY (%except(ICONOSVS ICONVSC2 ICONXOPEN ICONMF) (%at alphanumericLiteral) textName | textName)
-    [ (OF | IN) (%except(ICONOSVS ICONVSC2 ICONXOPEN ICONMF) (%at alphanumericLiteral) libraryName | libraryName) ]
+    [ %except(STDSTM2) (OF | IN) (%except(ICONOSVS ICONVSC2 ICONXOPEN ICONMF) (%at alphanumericLiteral) libraryName | libraryName) ]
     [%except(ICONOSVS ICONVSC2 ICONMF) SUPPRESS [%except(MF) PRINTING]]
-    [ replacing
+    [ %except(STDSTM2) replacing
     | %only(FUJITSU MF) joining                          # * Fujitsu
     | %only(MF) prefixing                             # [MF] HRLHLHCOMP02 format 2
     ]
@@ -95,7 +95,7 @@ end
 ## REPLACE statement.
 ## -----------------------------------------------------------------------------
 
-def replaceStatement =
+def replaceStatement = %except(STDSTM2)
     REPLACE (replacing | off) .
 
   # Micro Focus has only pseudo-text in REPLACE, and neither ALSO nor LAST

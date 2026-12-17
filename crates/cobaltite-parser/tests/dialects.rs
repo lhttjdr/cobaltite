@@ -1300,7 +1300,7 @@ fn flags_of_micro_focus_by_the_standard_of_1985() {
     let with = |levels: &str, computer: &str, procedure: &str| {
         let source = format!(
             "$SET FLAGSTD\"{levels}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
-             SOURCE-COMPUTER. X{computer}.\nOBJECT-COMPUTER. X.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             SOURCE-COMPUTER. X{computer}.\nOBJECT-COMPUTER. X. SPECIAL-NAMES. CONSOLE IS C.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
              01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION.\n{procedure}\nMAIN.\nSTOP RUN.\n"
         );
         objections(&source, "MF")
@@ -1333,6 +1333,69 @@ fn flags_of_micro_focus_by_the_standard_of_1985() {
                IDENTIFICATION DIVISION. PROGRAM-ID. Q.\nPROCEDURE DIVISION.\nMAIN. STOP RUN.\nEND PROGRAM Q.\n";
     assert_eq!(objections(two, "MF"), ["IDENTIFICATION"]);
     assert_eq!(objections(&two.replace("FLAGAS\"S\"", "FLAGAS\"W\""), "MF"), [""; 0]);
+    // The intermediate subset: level 1 of the required modules (1.5.1 of the standard; the tables
+    // of the elements of each module). The high subset has all of these.
+    let level2 = [
+        ("COMPUTE A = B + 1.", vec!["COMPUTE"]),
+        ("IF A + 1 > B CONTINUE.", vec!["+"]),
+        ("IF A > -1 CONTINUE.", vec![]),
+        ("IF A = 1 AND B = 2 CONTINUE.", vec!["AND"]),
+        ("IF A = 1 OR 2 CONTINUE.", vec!["OR"]),
+        ("IF NOT A = 1 CONTINUE.", vec!["NOT"]),
+        ("IF A NOT = 1 CONTINUE.", vec![]),
+        ("IF A POSITIVE CONTINUE.", vec!["A"]),
+        ("MOVE ALL \"*\" TO A.", vec!["ALL"]),
+        ("MOVE A OF B TO B.", vec!["OF"]),
+        ("MOVE A(1:1) TO B.", vec!["("]),
+        ("MOVE CORRESPONDING A TO B.", vec!["CORRESPONDING"]),
+        ("ACCEPT A FROM DATE.", vec!["A"]),
+        ("DISPLAY A UPON C.", vec!["UPON"]),
+        ("DISPLAY A WITH NO ADVANCING.", vec!["WITH"]),
+        ("DIVIDE A INTO B GIVING A REMAINDER B.", vec!["REMAINDER"]),
+        ("EVALUATE A WHEN 1 CONTINUE END-EVALUATE.", vec!["EVALUATE"]),
+        ("INITIALIZE A.", vec!["INITIALIZE"]),
+        ("INSPECT A CONVERTING \"A\" TO \"B\".", vec!["CONVERTING"]),
+        ("PERFORM MAIN VARYING A FROM 1 BY 1 UNTIL A > 5.", vec!["VARYING"]),
+        ("PERFORM MAIN WITH TEST AFTER UNTIL A > 5.", vec!["WITH"]),
+        ("SEARCH A WHEN A = 1 CONTINUE.", vec!["SEARCH"]),
+        ("SET C TO TRUE.", vec!["TRUE"]),
+        ("STRING A DELIMITED SIZE INTO B.", vec!["STRING"]),
+        ("UNSTRING A INTO B.", vec!["UNSTRING"]),
+        ("GO TO MAIN-0 IN M.", vec!["IN"]),
+        ("CALL A.", vec!["A"]),
+        ("CALL \"X\" USING BY CONTENT A.", vec!["BY"]),
+        ("CALL \"X\" ON OVERFLOW CONTINUE.", vec!["ON"]),
+        ("CANCEL \"X\".", vec!["CANCEL"]),
+        ("OPEN EXTEND F.", vec!["EXTEND"]),
+        ("CLOSE F WITH LOCK.", vec!["WITH"]),
+        ("READ F NEXT.", vec!["NEXT"]),
+        ("READ F KEY IS A.", vec!["KEY"]),
+        ("START F.", vec!["START"]),
+        ("WRITE R AT END-OF-PAGE CONTINUE.", vec!["AT"]),
+        ("REPLACE ==A== BY ==B==.", vec!["REPLACE"]),
+    ];
+    for (procedure, objected) in level2 {
+        let procedure = format!("START-0. {procedure}");
+        assert_eq!(with("I", "", &procedure), objected, "{procedure}");
+        assert_eq!(with("H", "", &procedure), [""; 0], "{procedure}");
+    }
+    let data = |levels: &str, entries: &str| {
+        let source = format!(
+            "$SET FLAGSTD\"{levels}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             {entries}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    for (entries, objected) in [
+        ("01 A PIC 9. 88 C VALUE 1.", vec!["88"]),
+        ("01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", vec!["1", "DEPENDING"]),
+        ("01 A. 02 B PIC 9 OCCURS 5 ASCENDING KEY B INDEXED BY I.", vec!["ASCENDING"]),
+        ("01 A PIC 9 EXTERNAL.", vec!["EXTERNAL"]),
+        ("01 A PIC 9. 66 B RENAMES A.", vec!["66"]),
+    ] {
+        assert_eq!(data("I", entries), objected, "{entries}");
+        assert_eq!(data("H", entries), [""; 0], "{entries}");
+    }
 }
 
 /// The dialects of FLAG which do not have what a rule in the text of the Language Reference of
