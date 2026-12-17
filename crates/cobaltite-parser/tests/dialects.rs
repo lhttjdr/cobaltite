@@ -232,8 +232,9 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("AUTO", &[]), format!("{} SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15", span("3", "OC4.1")));
     // RECURSIVE (MF12): Net Express 4.0 to 5.1 and Server Express 4.0 SP1 and SP2, not 2.1 on.
     assert_eq!(which("RECURSIVE", &[]), "NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15");
-    // FIXED (MF3): all tables but that of 9.0, which has it only as context-sensitive (HRLHLHARES04).
-    assert_eq!(which("FIXED", &[]), format!("{} 8.0 10.0 11.0", span("3", "7.0")));
+    // FIXED (MF3): all tables up to 8.0; 9.0 on have it only as context-sensitive (HRLHLHARES04 of 9.0; the
+    // Context-sensitive Words Tables of 10.0 to 12.0).
+    assert_eq!(which("FIXED", &[]), format!("{} 8.0", span("3", "7.0")));
     // POINTER-32 (MF22): 8.0 on.
     assert_eq!(which("POINTER-32", &[]), "8.0 9.0 10.0 11.0 12.0");
     // NAME (MF3): context-sensitive from 2.2 Update 2 on (HRLHLHARES04 of 2.2 Update 2 and 2.3).
@@ -269,12 +270,17 @@ fn micro_focus_versions_of_reserved_words() {
     for word in ["ATTRIBUTES", "ENCODING", "NAMESPACE", "NAMESPACE-PREFIX", "XML-DECLARATION"] {
         assert_eq!(which(word, &[]), span("2.1", "5.0"), "{word}");
     }
-    // The table of 12.0 (Reserved Words Table, jutqn6Ry1JwIvl3NwdEOsg, of 2 December 2026) has VALIDATING at
-    // 16 again, and these at their levels, which the tables of 6.0 to 11.0 here have as context-sensitive
-    // or not at all; it has no FIXED (above).
-    assert_eq!(which("VALIDATING", &[]), format!("{} 12.0", span("2.1", "5.0")));
-    for word in ["CONSTANT", "LOC", "UTF-8", "BOOL", "BYTE-LENGTH", "CODEPAGE", "CONDITION-VALUE", "IGNORING"] {
-        assert_eq!(which(word, &[]), "12.0", "{word}");
+    // The English tables of 10.0 to 12.0 (Reserved Words Table: ts_AAzlpNLhEtIU66aNXAg of 10.0,
+    // FS3BfOSjm3z70o3SWTOicQ of 11.0, jutqn6Ry1JwIvl3NwdEOsg of 12.0) have VALIDATING at 16 again, and these
+    // at their levels, which the tables of 6.0 to 9.0 have as context-sensitive or not at all: 10.0 those
+    // of its new level 23 and before (release notes of 10.0, "a new default level (MF"23") of reserved
+    // words", 666134), 11.0 also CONDITION-VALUE and IGNORING at 24 (release notes of 11.0).
+    assert_eq!(which("VALIDATING", &[]), format!("{} 10.0 11.0 12.0", span("2.1", "5.0")));
+    for word in ["CONSTANT", "LOC", "UTF-8", "BOOL", "BYTE-LENGTH", "CODEPAGE"] {
+        assert_eq!(which(word, &[]), "10.0 11.0 12.0", "{word}");
+    }
+    for word in ["CONDITION-VALUE", "IGNORING"] {
+        assert_eq!(which(word, &[]), "11.0 12.0", "{word}");
     }
     assert_eq!(which("XML-SCHEMA", &[]), span("2.1", "12.0"));
     assert_eq!(which("JSON", &[]), span("3.0", "12.0"));
@@ -1324,10 +1330,14 @@ fn micro_focus_levels_within_a_version() {
     assert_eq!(reserved_at("MF", "01 JOINING PIC X."), from(13, 24));
     assert_eq!(reserved_at("MF", "01 GROUP-USAGE PIC X."), from(14, 24));
     assert_eq!(reserved_at("MF:2.3", "01 JOINING PIC X."), [0u32; 0]);
-    // In the table of 12.0 BOOL is at 22 and IGNORING at 24; the table of 11.0 here has neither.
+    // BOOL is at 22 in the tables of 10.0 on, CODEPAGE at 23, IGNORING at 24 in those of 11.0 on; the
+    // table of 9.0 has neither BOOL nor CODEPAGE.
     assert_eq!(reserved_at("MF:12.0", "01 BOOL PIC X."), from(22, 24));
-    assert_eq!(reserved_at("MF:12.0", "01 IGNORING PIC X."), [24]);
-    assert_eq!(reserved_at("MF:11.0", "01 BOOL PIC X."), [0u32; 0]);
+    assert_eq!(reserved_at("MF:10.0", "01 BOOL PIC X."), from(22, 23));
+    assert_eq!(reserved_at("MF:10.0", "01 CODEPAGE PIC X."), [23]);
+    assert_eq!(reserved_at("MF:11.0", "01 IGNORING PIC X."), [24]);
+    assert_eq!(reserved_at("MF:10.0", "01 IGNORING PIC X."), [0u32; 0]);
+    assert_eq!(reserved_at("MF:9.0", "01 BOOL PIC X."), [0u32; 0]);
     // 2.3 reserves OBJECT-REFERENCE from 15, its last level; NAME is context-sensitive there,
     // not in 2.2 Update 1.
     assert_eq!(reserved_at("MF:2.3", "01 OBJECT-REFERENCE PIC X."), from(15, 18));

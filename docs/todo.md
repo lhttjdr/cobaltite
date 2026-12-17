@@ -545,11 +545,6 @@ The cells of Micro Focus in the version table of compatibility.md which are not 
   now (628 of 628), but strict mode does not go by each level: what a later version added without a new
   word is not reported at an earlier level. Make the tests of the diagrams check strict mode at each level the
   page has (and that the levels before refuse it), from the versions of the specs and the lists of changes.
-- Reserved words of 10.0 and 11.0: the English tables of docs.rocketsoftware.com (editions of November 2026) have
-  `CONSTANT`, `LOC`, `UTF-8`, `BOOL`, `BYTE-LENGTH`, `CODEPAGE` and `VALIDATING` (11.0 also `CONDITION-VALUE` and
-  `IGNORING`) at levels, and no `FIXED`, as 12.0 has; the Japanese ones of amc, which are taken, do not. Find out
-  which is the table that 10.0 and 11.0 shipped with (an older English edition, the release notes or the help of the
-  product), and take it (compatibility-notes.md#note-5).
 - Syntax of Object COBOL 4.1 and before (◐ "in part", note ³): Language References which are missing.
 - Water: the `-->` recovery of the ENVIRONMENT DIVISION and of FD and SD (above) takes any clause it does not know
   without an error; turn it into an error after the COBOL 85 test suite and the golden programs show no water.
