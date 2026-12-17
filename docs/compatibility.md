@@ -1053,7 +1053,9 @@ These are refused, as it is not known what the compiler does:
   guide of the XML syntax extensions with BKDIDIXMLOS002 and BKDIDIXMLES002 to 009, in Visual COBOL and
   Enterprise Developer 3.0 to 11.0) give the syntax, the status codes and examples. It needs the preprocessor:
   `$SET PREPROCESS(PREXML) ENDP` (BKDIDIXMLOS002, BKDIDIXMLEIDBC, HRLHLHXMLS16), and an `XD` has no `TYPEDEF`,
-  `EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004); neither is checked yet. The examples show
+  `EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004). Both are checked: strict mode reports the syntax without `PREPROCESS(PREXML)`,
+  and such a clause in an `XD` is an error. The other limits of HRLHLHXMLS16 (no level 78 in an `XD`, no
+  `AT END` or `INVALID KEY`, names beginning `PREXML--` kept for the preprocessor) are not checked yet. The examples show
   `"Alpha value"` of a PIC X(80) item written without its trailing spaces, 1235 of PIC 9(18) without its leading
   zeros (BKDIDIXMLOS002) and `<my_tag>data<?somepi?>data</my_tag>` (BKDIDIXMLES006). They do not tell signs,
   decimal points, characters such as `<` and `&`, what `READ` leaves in items without an element, what is cut

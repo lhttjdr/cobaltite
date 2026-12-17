@@ -741,13 +741,20 @@ fn refused(what: &str, why: &str) -> String {
 /// directives COLOR adds `WITH COLOR`, and NOERRQ only stops the compiler from asking whether to
 /// go on after an error (BKUIUIWNSYS002, 003F003). AUTOCLOSE makes `EXIT PROGRAM` end the window
 /// syntax, after which the screen is shown again (BKUIUIWNSYS004), which is not done here.
+/// "PREXML" is the XML syntax of Micro Focus (BKDIDIXMLOS002, HRLHLHXMLS16), whose programs are
+/// refused when they run; its examples give it WARN and O(foo.pp) (BKDIDIXMLEIDBC, BKDIDIXMLES007),
+/// which no page explains.
 fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
     let what = format!("the option {}", s.text);
-    if s.argument() != Some("WINDOW1") {
-        return vec![refused(&what, "as only the preprocessor \"window1\" is known")];
+    if !matches!(s.argument(), Some("WINDOW1" | "PREXML")) {
+        return vec![refused(&what, "as only the preprocessors \"window1\" and PREXML are known")];
     }
     if place != Place::BeforeAll {
         return vec![refused(&what, "which is only allowed before the program (HRCDRHCDIR56)")];
+    }
+    if s.argument() == Some("PREXML") {
+        let why = "as its examples have it, but no page tells what it does";
+        return given.iter().map(|p| refused(&format!("the option {} of PREXML", p.text), why)).collect();
     }
     given
         .iter()
@@ -1900,6 +1907,10 @@ mod tests {
         assert_eq!(window1("PREPROCESS\"window1\" FOO", Place::BeforeAll).len(), 1);
         assert_eq!(window1("PREPROCESS\"cobsql\" ENDP", Place::BeforeAll).len(), 1);
         assert_eq!(window1("PREPROCESS\"window1\"", Place::InProgram).len(), 1);
+        // PREPROCESS(PREXML), the XML syntax (BKDIDIXMLOS002); WARN and O of its examples are not told.
+        assert_eq!(window1("PREPROCESS(PREXML) ENDP", Place::BeforeAll), [""; 0]);
+        let prexml = window1("PREPROCESS(PREXML) WARN ENDP", Place::BeforeAll);
+        assert!(prexml.len() == 1 && prexml[0].contains("the option WARN of PREXML"), "{prexml:?}");
         let s = set("NOTRUNC COMP-5\"1\" CASE defaultbyte(0) RECMODE\"OS390\" ODOSLIDE ibmcomp");
         let run = s.rules.run;
         assert_eq!((run.cuts_binaries, run.wraps_binaries, run.program_names), (Some(false), Some(false), Some(ProgramNames::SameCase)));

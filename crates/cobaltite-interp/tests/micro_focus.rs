@@ -1889,3 +1889,25 @@ fn alphanumeric_binaries_hold_their_bytes() {
         "00250\n00255\n65535\n",
     );
 }
+
+/// An XD of the XML syntax has no TYPEDEF, EXTERNAL, THREAD-LOCAL, VALUE or ANY LENGTH
+/// (BKDIDIXMLES004 of Visual COBOL and Enterprise Developer 3.0 to 11.0).
+#[test]
+fn an_xd_has_not_all_clauses() {
+    let program = |record: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let source = "      $SET PREPROCESS(PREXML) ENDP\n".to_string()
+            + &lines(&format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT F ASSIGN \"out.xml\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n{record}\n\
+                 WORKING-STORAGE SECTION.\n01 W PIC X VALUE 'a'.\nPROCEDURE DIVISION.\n    STOP RUN."
+            ));
+        lowered_as(&source, SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err()
+    };
+    for (record, word) in [("01 R PIC X VALUE 'a'.", "VALUE"), ("01 R PIC X IS EXTERNAL.", "EXTERNAL"), ("01 R PIC X IS THREAD-LOCAL.", "THREAD-LOCAL")] {
+        let errors = program(record);
+        assert!(errors.iter().any(|e| e.contains(&format!("{word} is not for an item of an XD"))), "{errors:?}");
+    }
+    // The VALUE of the WORKING-STORAGE is not in the XD.
+    assert!(!program("01 R PIC X.").iter().any(|e| e.contains("of an XD")));
+}

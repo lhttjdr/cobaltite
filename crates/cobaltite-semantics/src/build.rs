@@ -137,16 +137,16 @@ fn program(
     // [MF OO COBOL] The data of a CLASS-OBJECT comes first (HRLHLHOOXT05).
     if let Some(d) = unit.child_named("objectStorageSection").filter(|_| unit.is_node_named("classObjectDefinition")) {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
-        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None }.enter(Section::WorkingStorage, &d);
+        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.enter(Section::WorkingStorage, &d);
     }
     if let Some(d) = part(unit, "dataDivision") {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
-        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None }.walk(&d);
+        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.walk(&d);
     }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
         let (section, file, open, last) = (Section::Block, None, Vec::new(), None);
-        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None }.block_locals(&d, None);
+        DataBuilder { p: &mut p, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.block_locals(&d, None);
     }
     p.names_of_files(before);
     p
@@ -388,6 +388,8 @@ struct DataBuilder<'a> {
     after_gap: bool,
     /// The area of the last CD.
     last_communication: Option<ItemId>,
+    /// After an XD of the XML syntax of Micro Focus, until the next file or section.
+    in_xd: bool,
 }
 
 impl DataBuilder<'_> {
@@ -497,6 +499,7 @@ impl DataBuilder<'_> {
 
     fn enter(&mut self, section: Section, node: &Rc<Tree>) {
         self.section = section;
+        self.in_xd = false;
         self.file = None;
         self.open.clear();
         self.last = None;
@@ -516,6 +519,7 @@ impl DataBuilder<'_> {
                 "reportSection" | "screenSection" | "threadLocalStorageSection"
                 | "basedStorageSection" | "constantSection" | "windowSection" => self.enter(Section::Other, &c),
                 "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => self.file_description(&c),
+                "xdFileDescriptionEntry" => self.in_xd = true,
                 "dataDescriptionEntry" => self.entry(&c),
                 "constantEntry" => self.constant(&c),
                 "communicationDescriptionEntry" => {
@@ -683,6 +687,7 @@ impl DataBuilder<'_> {
     }
 
     fn file_description(&mut self, node: &Rc<Tree>) {
+        self.in_xd = false;
         let Some(name) = first_below(node, "fileName") else { return };
         let f = self.p.file(&name);
         let file = &mut self.p.files[f];
@@ -758,7 +763,21 @@ impl DataBuilder<'_> {
         }
     }
 
+    /// "XD 段落では次のものはサポートされません": TYPEDEF, IS EXTERNAL, IS THREAD-LOCAL, VALUE and
+    /// ANY LENGTH (BKDIDIXMLES004 of Visual COBOL and Enterprise Developer 3.0 to 11.0).
+    fn xd_entry(&mut self, node: &Rc<Tree>) {
+        let clauses = [("typedefClause", "TYPEDEF"), ("externalClause", "EXTERNAL"), ("threadLocalClause", "THREAD-LOCAL"), ("valueClause", "VALUE"), ("anyLengthClause", "ANY LENGTH")];
+        for (clause, word) in clauses {
+            if let Some(c) = node.child_named(clause) {
+                self.p.issue(Certainty::Sure, &c, format!("{word} is not for an item of an XD (BKDIDIXMLES004)"));
+            }
+        }
+    }
+
     fn entry(&mut self, node: &Rc<Tree>) {
+        if self.in_xd {
+            self.xd_entry(node);
+        }
         let Some(level) = node.child_named("levelNumber").and_then(|n| text_of(&n).parse::<u32>().ok()) else {
             self.gap(node);
             return;

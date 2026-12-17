@@ -2631,15 +2631,18 @@ fn micro_focus_by_the_other_diagrams() {
     assert_eq!(flag("OSVS", "DS SECTION"), flag("OSVS", "DS SECTION."));
     // USE needs a file or a mode (HRLHLHPDFC28IMG).
     assert!(!parse(&declaratives("", "DS SECTION.").replace(" ON F.", "."), "MF").to_xml(false).contains("<errorDeclarative>"));
-    // The XML syntax is Micro Focus (HRLHLHXMLS01).
+    // The XML syntax is Micro Focus with PREPROCESS(PREXML) (HRLHLHXMLS01, BKDIDIXMLOS002, HRLHLHXMLS16).
     let xml = |flag: &str| {
         let source = format!(
             "{flag}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
-             SELECT F ASSIGN TO \"F\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\n\
-             PROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+             SELECT F ASSIGN TO \"F\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n01 R PIC X COUNT IN C.\n\
+             WORKING-STORAGE SECTION.\n01 C PIC 9.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
         );
         objections(&source, "MF")
     };
-    assert_eq!(xml(""), [""; 0]);
-    assert!(xml("$SET FLAG\"OSVS\" FLAGAS\"S\"\n").contains(&"ORGANIZATION".to_string()));
+    let prexml = "$SET PREPROCESS(PREXML) ENDP\n";
+    assert_eq!(xml(prexml), [""; 0]);
+    assert_eq!(xml(""), ["ORGANIZATION", "XD", "COUNT"]);
+    assert_eq!(xml(&format!("{prexml}$SET NOPREPROCESS\n")), ["ORGANIZATION", "XD", "COUNT"]);
+    assert!(xml(&format!("{prexml}$SET FLAG\"OSVS\" FLAGAS\"S\"\n")).contains(&"ORGANIZATION".to_string()));
 }
