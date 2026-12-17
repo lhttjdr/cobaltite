@@ -444,12 +444,14 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    of `syntax` in the rules (`syntax = "MF:21"`).
 2. OpenESQL, the precompiler of Micro Focus: `sql = "openesql"` executes it (footnote ¹⁶ of
    [compatibility.md](compatibility.md#precompilers)). What its pages tell and is not done yet
-   (`refused_in_open_esql` in `crates/cobaltite-ir/src/sql.rs`): the directive `SQL(DBMAN=ODBC)` choosing the
-   mode, as `--sql openesql` does (the directive `SQL` with options is refused now); `CALL` with `FOR` and
+   (`refused_in_open_esql` in `crates/cobaltite-ir/src/sql.rs`): `CALL` with `FOR` and
    tables, once for each row (ストアド プロシージャおよび結果セットの操作); `GET NEXT RESULT SET`, which needs
    several result sets in an answer; `MFSQLMESSAGETEXT`, which gets the whole message when the SQLCODE is not 0
-   (SQLCA の使用); and the SQL directive options which change what statements give, such as `CHECKSINGLETON`,
-   `ANSI92ENTRY`, `AUTOCOMMIT` and `CLOSE_ON_COMMIT`.
+   (SQLCA の使用); and the options of the directive `SQL` which are refused as not done yet
+   (`open_esql` in `crates/cobaltite-rules/src/options.rs`), of which those which change what OpenESQL itself does are
+   `ALLOWNULLCHAR`, `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `CHECKDUPCURSOR`, `CURSORCASE`, `DATE`, `TIME`
+   and their delimiters, `DECDEL`, `DETECTDATE`, `ERRORMAP`, `NIST`, `ODBCV3`, `PICXBINDING`, `TARGETDB` and
+   `USER-SQLDA` (HRDBRHSQLO03 and the pages after it).
 3. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): `ALPHA-LIT-CONT`, `BINLIT`, `COMMAND-LINE-LINKAGE`, `DECLARE`, `EOF-1A`, `NULL-ESCAPE`, `RUNTIME-ENCODING`, `SOURCE-ENCODING`, `SOURCETABSTOP` are refused as unknown, unless their default form is accepted without effect. The page of `COMMAND-LINE-LINKAGE` (GUID-5C6BEF2F) shows only by an example what the main program gets, a length `PIC 9(4) COMP` and the text, not whether the name of the program is in it nor how the arguments are separated; the page of the run-time tunable `command_line_linkage` (HRRTRHRTCF05), which it replaces, is not here and could not be fetched (2026-12-17). Those for .NET and JVM code are left out, as Cobaltite does not produce it. Values of directives which are handled, refused as no rule here does them, which a rule could do: `CHECKDIV"ACOS"`, `DEFAULTBYTE` with another value than `32` or `0`, `RECMODE"V"` and `"RMCOBOL"`, `SEQUENTIAL"ADVANCING"` and `"ANSI"` (whose page tells no more than their names), `FOLDCALLNAME"LOWER"`.
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
