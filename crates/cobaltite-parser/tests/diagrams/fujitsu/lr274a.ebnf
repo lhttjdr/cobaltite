@@ -1,0 +1,11 @@
+id: lr274a
+page: 274 6.4.4 ADD Statement (Nucleus), format 3
+versions: 12.2
+place: procedure
+template: {}.
+---
+ADD { CORRESPONDING | CORR } identifier-1 TO identifier-2
+[ ROUNDED ]
+[ [ ON ] SIZE ERROR imperative-statement-1 ]
+[ NOT [ ON ] SIZE ERROR imperative-statement-2 ]
+[ END-ADD ]

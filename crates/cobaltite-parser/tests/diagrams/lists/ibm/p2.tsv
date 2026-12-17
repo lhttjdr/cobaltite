@@ -1,5 +1,5 @@
 # Part 2. COBOL source unit structure, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03)
-# id	page	title	kind	versions
+# id	page	title	kind	versions	why
 lr84a	84	mat: COBOL source program IDENTIFICATION DIVISION. PROGRAM-ID program-	syntax	6.4
 lr85a	85	Format: sequence of COBOL source programs COBOL-source-program	syntax	6.4
 lr91a	91	mat: COBOL class definition IDENTIFICATION DIVISION. CLASS-ID . class-	syntax	6.4

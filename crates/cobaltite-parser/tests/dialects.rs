@@ -97,6 +97,11 @@ fn fujitsu_and_hitachi() {
     assert_eq!(who("01 A PIC N POINT-9.", "CONTINUE."), but("HITACHI"));
     assert_eq!(who("CONSTANT SECTION.\n01 A PIC X VALUE 'A'.", "CONTINUE."), but("FUJITSU"));
     assert_eq!(who("BASED-STORAGE SECTION.\n01 A PIC X.", "CONTINUE."), but("FUJITSU"));
+    // [Fujitsu] A nested program without a procedure division (1.6, format 2, p. 39 of V12.2); a header
+    // without its period, as an edit leaves it, must not recurse without end.
+    let nested = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nIDENTIFICATION DIVISION. PROGRAM-ID. Q.\nIDENTIFICATION DIVISION. PROGRAM-ID. R.\nEND PROGRAM R.\nEND PROGRAM Q.\nEND PROGRAM P.\n";
+    assert!(parse(nested, "FUJITSU").errors.is_empty());
+    parse("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nIDENTIFICATION DIVISION\nPROGRAM-ID. N.\n", "FUJITSU");
 }
 
 /// Words with a number are several tokens.
@@ -3201,7 +3206,7 @@ fn micro_focus_by_the_diagrams_of_3_0() {
 
 /// What 5.0 added, which level 19 (3.0 and 4.0) reports and level 20 takes: `FROM` a literal in
 /// `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03), and in `METHOD-ID` what lrpdf109
-/// does not draw. `THREAD-LOCAL` in a file description is taken at level 19: lrpdf301 to lrpdf303 do not draw
+/// does not draw, but for what the lists of changes date earlier. `THREAD-LOCAL` in a file description is taken at level 19: lrpdf301 to lrpdf303 do not draw
 /// it, but syntax rule 1 of HRLHLHPDF40O of 3.0 and 4.0 allows it there. What it draws is taken
 /// at level 19, and so is all of `CLASS-ID` of 5.0, which the class header of the managed COBOL
 /// reference of 3.0 has (GUID-44DDA603), although lrpdfx03 does not draw it.
@@ -3216,8 +3221,9 @@ fn micro_focus_what_5_0_added() {
     let class = |header: &str| format!("CLASS-ID C1 {header}.\nEND CLASS C1.\n");
     let method = |header: &str| format!("CLASS-ID. C1.\nMETHOD-ID M1 {header}.\nPROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.\n");
     let mut added = vec![file("", "REWRITE R FROM \"X\"."), file("", "RELEASE R FROM \"X\".")];
-    // SYNC goes by the lists of changes, from level 16 (micro_focus_managed_by_the_lists_of_changes).
-    for h in ["STATIC", "IS STATIC", "EXTENSION", "PUBLIC", "INTERNAL PROTECTED", "FINAL", "ABSTRACT", "ATTRIBUTE ATT1", "USING PAR1"] {
+    // SYNC, STATIC and EXTENSION go by the lists of changes, from level 16 (micro_focus_managed_by_the_lists_of_changes,
+    // micro_focus_managed_by_level).
+    for h in ["PUBLIC", "INTERNAL PROTECTED", "FINAL", "ABSTRACT", "ATTRIBUTE ATT1", "USING PAR1"] {
         added.push(method(h));
     }
     for source in &added {
@@ -3931,6 +3937,9 @@ fn micro_focus_managed_by_level() {
         by_level(&source, 16);
     }
     by_level("ATTRIBUTE-ID AT1.\nEND ATTRIBUTE.\n", 18);
+    // STATIC and EXTENSION in the header of a method, as extension methods have them (2010 R4, p. 104;
+    // GUID-77E5950C of 3.0 and 4.0, method-id m [static] [is] extension).
+    by_level("CLASS-ID C1 STATIC.\nMETHOD-ID M1 STATIC EXTENSION.\nPROCEDURE DIVISION USING BY VALUE S AS STRING.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n", 16);
     by_level(&program("01 V PIC X VOLATILE.", "DISPLAY V."), 18);
 }
 
@@ -4011,4 +4020,23 @@ fn micro_focus_managed_by_the_lists_of_changes() {
     taken("CLASS-ID C1.\nMETHOD-ID M1.\nPROCEDURE DIVISION USING BY VALUE P1 AS BINARY-LONG RETURNING R AS BINARY-LONG.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n", "MF:12");
     taken(&method("01 T TYPE System.Type.", "SET T TO TYPE OF List[STRING]"), "MF:17");
     taken(&method("01 T TYPE System.Type.", "SET T TO TYPE OF STRING"), "MF:17");
+}
+
+/// BASIS, DELETE and INSERT with a sequence number, which "can optionally appear in columns 1
+/// through 6, followed by a space" (pp. 685, 697 and 699 of the Enterprise COBOL 6.4 Language
+/// Reference): in fixed format that is the sequence area, and the statements are taken. The
+/// diagrams test writes free format, where 000100 is a paragraph-name (`known` of lr685a, lr697a
+/// and lr699b).
+#[test]
+fn ibm_sequence_numbers() {
+    let strict = Some(Dialect::from_name("IBM").unwrap());
+    let config = || ParserConfig { format: SourceFormat::FIXED, strict, dialect: strict, ..Default::default() };
+    for statement in ["000100 BASIS CB1", "000100 DELETE 000200", "000100 INSERT 000200"] {
+        let source = format!(
+            "{statement}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n       PN1.\n           STOP RUN.\n"
+        );
+        let r = CobolParser::with_grammars(config(), GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {source}", r.errors);
+        assert!(r.warnings.is_empty(), "{:?} in {source}", r.warnings);
+    }
 }

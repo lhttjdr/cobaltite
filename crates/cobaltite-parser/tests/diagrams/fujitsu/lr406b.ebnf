@@ -1,0 +1,7 @@
+id: lr406b
+page: 406 6.6.11 DAY-OF-INTEGER Function
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION DAY-OF-INTEGER "(" argument-1 ")"

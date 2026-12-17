@@ -1,0 +1,11 @@
+id: lr442b
+page: 442 8.2.6 SQLERRD, format 2
+versions: 12.2
+place: working-storage
+template: {}
+# the entries are drawn as text: only COMP, COMP-5 and BINARY are underlined, so the other words are written as required; TIMES is in brackets
+# the picture is drawn "S9 (9)" with a space; it is the picture string S9(9). The level number is 02 through 49 (syntax rules for format 2)
+---
+01 SQLCA "."
+level-number SQLERRD PIC "S9(9)" { COMP | COMP-5 | BINARY }
+OCCURS 6 [ TIMES ] "."

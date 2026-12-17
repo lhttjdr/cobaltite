@@ -31,7 +31,7 @@
 
 use std::ops::Range;
 
-use super::{equality, first_of, give_copy, give_element, raised, wrong, Given, Host, Library, Species, Template, SHAPE_BINARY, SHAPE_OBJECT, SHAPE_SIGNED};
+use super::{equality_in, first_of, give_copy, give_element, raised, wrong, Given, Host, Library, Species, Template, SHAPE_BINARY, SHAPE_OBJECT, SHAPE_SIGNED};
 
 /// [MF] The names of the iterator methods which [`iteration`] executes.
 pub const ITERATORS: &[&str] = &[
@@ -324,7 +324,7 @@ pub fn iteration<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: 
     // not equal, the order in which they are passed could be seen, which no page tells.
     if matches!(kind, Kind::Bag | Kind::Set { .. }) {
         let identity = matches!(kind, Kind::Set { identity: true, .. });
-        let equal = equality(&*h, method, identity);
+        let equal = equality_in(&*h, method, identity, values);
         let present: Vec<usize> = elements.iter().flatten().copied().collect();
         if let Some(&first) = present.first() {
             for &e in &present[1..] {
@@ -647,7 +647,7 @@ impl Iteration {
                         // "add" of an element which is there leaves the set as it is.
                         let mut members: Vec<usize> = Vec::new();
                         {
-                            let equal = equality(&*h, name, identity);
+                            let equal = equality_in(&*h, name, identity, values);
                             for e in kept.into_iter().flatten() {
                                 if first_of(&members, Some(e), &equal)?.is_none() {
                                     members.push(e);

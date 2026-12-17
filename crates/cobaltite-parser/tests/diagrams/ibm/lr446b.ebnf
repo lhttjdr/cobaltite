@@ -1,6 +1,7 @@
 id: lr446b
 page: 446 SET statement, format 8: length of dynamic-length elementary items
 versions: 6.3-6.4
+before: flagged | 6.1 and 6.2 have formats 1 to 7 of SET, the last for object references, and no DYNAMIC LENGTH clause (format 1 of the data description entry, 6.1 pdf p. 191), which format 8 is for
 place: procedure
 template: {}.
 ---

@@ -1,0 +1,13 @@
+id: lr93b
+page: 93 4.2.3.4 ALPHABET Clause, on page 94
+versions: 12.2
+place: special-names
+template: {}.
+name: function-name-1 | CODE-1
+# FOR and ALPHANUMERIC are both drawn without underline, in brackets; FOR is read as in alphabet-name-2 FOR NATIONAL, where FOR is not underlined and NATIONAL is
+---
+ALPHABET
+{ alphabet-name-1 [ [ FOR ] ALPHANUMERIC ] [ IS ]
+  { { STANDARD-1 | ASCII } | STANDARD-2 | NATIVE | EBCDIC | SJIS | UTF8 | function-name-1
+  | { literal-1 [ { THROUGH | THRU } literal-2 | { ALSO literal-3 } ... ] } ... }
+| alphabet-name-2 [ FOR ] NATIONAL [ IS ] { SJIS | UTF16 | UTF16LE | UTF16BE | UTF32 | UTF32LE | UTF32BE } } ...

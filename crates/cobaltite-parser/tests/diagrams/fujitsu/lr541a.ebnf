@@ -1,0 +1,22 @@
+id: lr541a
+page: 541 11.7.4.12.2 The USAGE IS OBJECT REFERENCE clause
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS CLS1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 {}.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+# OF is drawn without underline in both lines; the format is set on page 541 under the heading on page 540
+# SELF, FACTORY OF SELF and CLASS OF SELF belong in a factory or object definition (syntax rules 8 to 10); every sentence is written in a program
+---
+[ USAGE [ IS ] ]
+OBJECT REFERENCE
+[ [ { FACTORY | CLASS } [ OF ] ] SELF
+| [ FACTORY [ OF ] ] class-name-1 [ ONLY ] ]

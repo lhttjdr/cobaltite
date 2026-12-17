@@ -1,6 +1,7 @@
 id: lr355a
 page: 355 INSPECT statement, format 4: CONVERTING
-versions: 6.1-6.4
+versions: 4.2-6.4
+note: 4.2 (pdf p. 396) draws it with the same paths, and 5.2 has the text of 4.2; 6.1 to 6.3 have the box of 6.4.
 place: procedure
 template: {}.
 ---

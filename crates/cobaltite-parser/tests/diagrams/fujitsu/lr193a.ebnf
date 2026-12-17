@@ -1,0 +1,28 @@
+id: lr193a
+page: 193 5.5 Screen Data Description Entry, format 1, on page 194
+versions: 12.2
+place: screen
+template: 01 S1.
+template: {}
+template: 10 VALUE "A" LINE 1.
+name: auto-clause | AUTO
+name: background-color-clause | BACKGROUND-COLOR IS 1
+name: blank-screen-clause | BLANK SCREEN
+name: foreground-color-clause | FOREGROUND-COLOR IS 1
+name: full-clause | FULL
+name: required-clause | REQUIRED
+name: secure-clause | SECURE
+name: sign-clause | SIGN LEADING
+name: usage-clause | USAGE DISPLAY
+note: a group screen item; each clause has a page of its own; here it is one form of it
+---
+level-number [ data-name-1 | FILLER ]
+[ auto-clause ]
+[ background-color-clause ]
+[ blank-screen-clause ]
+[ foreground-color-clause ]
+[ full-clause ]
+[ required-clause ]
+[ secure-clause ]
+[ sign-clause ]
+[ usage-clause ] "."

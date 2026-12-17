@@ -1,0 +1,11 @@
+id: lr273b
+page: 273 6.4.4 ADD Statement (Nucleus), format 2
+versions: 12.2
+place: procedure
+template: {}.
+---
+ADD { identifier-1 | integer-1 } ... [ TO ] { identifier-2 | integer-2 } GIVING
+{ identifier-3 [ ROUNDED ] } ...
+[ [ ON ] SIZE ERROR imperative-statement-1 ]
+[ NOT [ ON ] SIZE ERROR imperative-statement-2 ]
+[ END-ADD ]

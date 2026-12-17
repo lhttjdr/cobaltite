@@ -1,0 +1,8 @@
+id: lr68c
+page: 68 qualification of a procedure-name, format 2
+versions: 4.2-6.4
+place: procedure
+template: PERFORM {}.
+name: section-name-1 | S1
+---
+section-name-1

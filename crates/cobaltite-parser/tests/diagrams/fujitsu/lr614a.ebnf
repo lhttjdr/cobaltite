@@ -1,0 +1,9 @@
+id: lr614a
+page: 614 12.8.2.1.1 Class Condition
+versions: 12.2
+place: procedure
+template: IF {} CONTINUE END-IF.
+also: special-names | CLASS CLS1 IS "A" THRU "Z".
+# class-name is a class of the SPECIAL-NAMES paragraph
+---
+identifier-1 [ IS ] [ NOT ] { NUMERIC | ALPHABETIC | ALPHABETIC-LOWER | ALPHABETIC-UPPER | BOOLEAN | class-name }

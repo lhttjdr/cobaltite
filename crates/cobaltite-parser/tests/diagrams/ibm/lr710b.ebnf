@@ -1,0 +1,20 @@
+id: lr710b
+page: 710 INLINE directive
+versions: 6.1-6.4
+before: flagged | "PI77981: The new INLINE directive allows the compiler to decide whether to inline procedures referenced by PERFORM statements in the source program" (Summary of changes of the Language Reference of 6.1); 5.2 has CALLINTERFACE alone and 4.2 no compiler directives
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+---
+">>INLINE" { ON | OFF }

@@ -1,0 +1,7 @@
+id: lr411a
+page: 411 6.6.20 LOG Function
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION LOG "(" argument-1 ")"

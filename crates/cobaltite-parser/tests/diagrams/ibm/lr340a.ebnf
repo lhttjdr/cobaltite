@@ -1,6 +1,7 @@
 id: lr340a
 page: 340 EVALUATE statement
-versions: 6.1-6.4
+versions: 4.2-6.4
+note: 4.2 (pdf p. 377) draws it with the same paths, and 5.2 has the text of 4.2; 6.1 to 6.3 have the box of 6.4.
 place: procedure
 template: {}.
 note: the fragments phrase 1 and phrase 2 are written in their places

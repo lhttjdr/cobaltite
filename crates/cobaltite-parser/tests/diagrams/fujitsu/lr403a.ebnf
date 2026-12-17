@@ -1,0 +1,7 @@
+id: lr403a
+page: 403 6.6.4 ASIN Function
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION ASIN "(" argument-1 ")"

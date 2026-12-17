@@ -243,7 +243,8 @@ target acceptStatement;
 +[ ACCEPT foo WITH LEFTLINE ]
 +[ ACCEPT foo WITH OVERLINE ]
 +[ ACCEPT foo WITH PROMPT ">" ]
--[ ACCEPT foo WITH PROMPT bar ]
+# Fujitsu NetCOBOL: PROMPT takes an identifier without CHARACTER (ACCEPT, format 2, p. 492 of V12.2).
++[ ACCEPT foo WITH PROMPT bar ]
 +[ ACCEPT foo WITH PROMPT CHARACTER ">" ]
 +[ ACCEPT foo WITH PROMPT CHARACTER IS ">" ]
 +[ ACCEPT foo WITH PROMPT CHARACTER IS bar ]

@@ -1,0 +1,32 @@
+id: lr714a
+page: 714 EVALUATE directive, formats 1 and 2
+versions: 6.2-6.4
+before: flagged | "The following new compiler directives are added to support conditional compilation as defined in the 2002 COBOL Standard": DEFINE, EVALUATE and IF (Summary of changes of the Language Reference of 6.2, New directives); 4.2 has no compiler directives, 5.2 and 6.1 have CALLINTERFACE and INLINE alone
+note: 6.2 (pdf pp. 563-564) draws formats 1 and 2 in frames of their own, without new-line, but "text-1 and text-2 are not part of the EVALUATE compiler directive line" (p. 538 of 6.2), which new-line draws; 6.3 has the frame of 6.4.
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+name: arith-expr-1 | 1 + 1
+name: arith-expr-2 | 2 + 0
+name: arith-expr-3 | 3 + 0
+name: literal-1 | 2
+name: literal-2 | 1
+name: literal-3 | 4
+note: new-line is the rule that each directive is on a line of its own (p. 714); text-1 and text-2 start on a new one.
+---
+">>EVALUATE" { literal-1 | arith-expr-1 } new-line
+  { ">>WHEN" { literal-2 | arith-expr-2 } [ { THROUGH | THRU } { literal-3 | arith-expr-3 } ] new-line [ text-1 new-line ] } ...
+  [ ">>WHEN" OTHER new-line [ text-2 new-line ] ] ">>END-EVALUATE"
+| ">>EVALUATE" TRUE new-line { ">>WHEN" constant-conditional-expression-1 new-line [ text-1 new-line ] } ...
+  [ ">>WHEN" OTHER new-line [ text-2 new-line ] ] ">>END-EVALUATE"

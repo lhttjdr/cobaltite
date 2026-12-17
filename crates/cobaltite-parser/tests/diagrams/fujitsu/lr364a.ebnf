@@ -1,0 +1,13 @@
+id: lr364a
+page: 364 6.4.43 START Statement (Indexed File), format 3
+versions: 12.2
+place: procedure
+template: {}.
+---
+START file-name-1
+FIRST
+[ KEY [ IS ] { data-name-1 } ... ]
+[ [ WITH ] REVERSED [ ORDER ] ]
+[ INVALID [ KEY ] imperative-statement-1 ]
+[ NOT INVALID [ KEY ] imperative-statement-2 ]
+[ END-START ]

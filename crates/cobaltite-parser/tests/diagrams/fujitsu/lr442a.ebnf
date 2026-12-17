@@ -1,0 +1,12 @@
+id: lr442a
+page: 442 8.2.6 SQLERRD, format 1
+versions: 12.2
+place: working-storage
+template: {}
+# the entries are drawn as text: only COMP, COMP-5 and BINARY are underlined, so the other words are written as required; TIMES is in brackets
+# the record is drawn SQLINF0A (a zero); the syntax rules call it SQLINFOA, which is written here
+# the picture is drawn "S9 (9)" with a space; it is the picture string S9(9)
+---
+01 SQLINFOA "."
+02 SQLERRD PIC "S9(9)" { COMP | COMP-5 | BINARY }
+OCCURS 6 [ TIMES ] "."

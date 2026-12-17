@@ -1,0 +1,15 @@
+id: lr156a
+page: 156 5.4.3 CHARACTER TYPE Clause, format 3
+versions: 12.2
+place: working-storage
+template: 01 DN1 PIC 9. 01 DN2 PIC 9. 01 G {}. 05 DN3 PIC N.
+also: special-names | PRINTING MODE PM1 IS FOR MOCS PRINTING MODE PM2 IS FOR MOCS PRINTING MODE PM3 IS FOR SOCS PRINTING MODE PM4 IS FOR SOCS.
+name: printing-mode-name-1 | PM1
+name: printing-mode-name-2 | PM2
+name: printing-mode-name-3 | PM3
+name: printing-mode-name-4 | PM4
+note: the printing mode names are of the PRINTING MODE clause, those after OR with another FOR phrase than those before it (syntax rules 2 and 7c of format 3, on page 157); OR is for a group item (rule 3)
+---
+CHARACTER TYPE [ IS ]
+{ printing-mode-name-1 | [ printing-mode-name-2 ] ... DEPENDING [ ON ] data-name-1 }
+[ OR { printing-mode-name-3 | [ printing-mode-name-4 ] ... DEPENDING [ ON ] data-name-2 } ]

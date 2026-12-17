@@ -1,0 +1,24 @@
+id: lr86a
+page: 86 4.1 Composition of the Environment Division
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: {}
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1. 01 R1 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: file-entry | SELECT FN1 ASSIGN TO "F1".
+name: I-O-CONTROL-entry | MULTIPLE FILE TAPE CONTAINS FN1.
+# the header is drawn "ENVIRONMENT DIVISION" with no period; the period is written, as in the header of the identification division (p. 82)
+---
+ENVIRONMENT DIVISION "."
+[ CONFIGURATION SECTION "."
+  [ SOURCE-COMPUTER "." [ source-computer-entry ] ]
+  [ OBJECT-COMPUTER "." [ object-computer-entry ] ]
+  [ SPECIAL-NAMES "." [ special-names-entry ] ] ]
+[ INPUT-OUTPUT SECTION "."
+  FILE-CONTROL "." { file-entry } ...
+  [ I-O-CONTROL "." [ I-O-CONTROL-entry ] ] ]

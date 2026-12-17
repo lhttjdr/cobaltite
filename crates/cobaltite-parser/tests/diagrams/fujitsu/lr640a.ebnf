@@ -1,0 +1,20 @@
+id: lr640a
+page: 640 12.8.3.6 EXIT, format 1
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS CLS2 AS "System.Exception".
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 USAGE OBJECT REFERENCE CLS2.
+template: PROCEDURE DIVISION RAISING CLS2.
+template: {}.
+template: END PROGRAM P.
+# in a program whose PROCEDURE DIVISION header has RAISING, and identifier-1 an object reference of that class (syntax rule for formats 1 and 2)
+---
+EXIT PROGRAM
+[ RAISING identifier-1 ]

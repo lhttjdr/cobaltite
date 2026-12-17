@@ -1,0 +1,13 @@
+id: lr479a
+page: 479 XML GENERATE statement
+versions: 4.2
+# 4.2 pdf p. 509: no NAME, TYPE or SUPPRESS
+place: procedure
+template: {}.
+name: codepage | 1208
+note: codepage "Must be an unsigned integer data item or unsigned integer literal" (p. 482)
+---
+XML GENERATE identifier-1 FROM identifier-2 [ COUNT [ IN ] identifier-3 ]
+[ [ WITH ] ENCODING codepage ] [ [ WITH ] XML-DECLARATION ] [ [ WITH ] ATTRIBUTES ]
+[ NAMESPACE [ IS ] { identifier-4 | literal-4 } [ NAMESPACE-PREFIX [ IS ] { identifier-5 | literal-5 } ] ]
+[ [ ON ] EXCEPTION imperative-statement-1 ] [ NOT [ ON ] EXCEPTION imperative-statement-2 ] [ END-XML ]

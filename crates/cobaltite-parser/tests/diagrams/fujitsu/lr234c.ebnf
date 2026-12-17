@@ -1,0 +1,24 @@
+id: lr234c
+page: 234 6.1 Composition of the Procedure Division, format 3
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1.
+template: 01 R1 PIC X.
+template: {}
+name: sentence | DISPLAY "S1"
+name: use-statement | USE AFTER ERROR PROCEDURE ON INPUT
+# "USE statement. (*1)": a USE statement, or a USE BEFORE REPORTING statement, with its period
+---
+PROCEDURE DIVISION "."
+DECLARATIVES "."
+{ section-name SECTION "." use-statement "." [ paragraph-name "." [ sentence "." ] ... ] ... } ...
+END DECLARATIVES "."
+{ section-name SECTION "." [ paragraph-name "." [ sentence "." ] ... ] ... } ...

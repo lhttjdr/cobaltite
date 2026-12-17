@@ -1,0 +1,9 @@
+id: lr489a
+page: 489 10.3.2.1.7 OVERLINE Clause
+versions: 12.2
+place: screen
+template: 01 S1.
+template: 05 PIC X TO DN9 {}.
+also: working-storage | 01 DN9 PIC X.
+---
+OVERLINE

@@ -1,0 +1,16 @@
+id: lr605b
+page: 605 12.7.5.7 PROPERTY Clause
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1.
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 FLD1 PIC X(10) {}.
+template: END OBJECT.
+template: END CLASS C1.
+# in the WORKING-STORAGE SECTION of an object definition, on an elementary 01 item (syntax rules 1 and 4)
+---
+PROPERTY [ [ WITH ] NO { GET | SET } ]

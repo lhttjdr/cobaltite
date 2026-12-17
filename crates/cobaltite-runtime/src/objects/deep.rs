@@ -1,0 +1,348 @@
+//! [MF] The methods of Collection which make a SortedCollection of the elements, copy them or
+//! destroy them, and "displayKeysAndData": "asSortedCollection", "asDefaultSortedCollection",
+//! "asSortedCollectionWithSort" (clcoll07, clcoll10, clcoll13), "deepCopy" (clcoll0g, clseqn0a,
+//! cldyar0h), "deepFinalizeWithDepth" (clcoll0m, clbagg0e) and "displayKeysAndData" (clcoll0j),
+//! of an Array, OrderedCollection, SortedCollection, Bag, ValueSet or IdentitySet.
+//!
+//! A new SortedCollection sorts its elements as "addAll" does, as collectn.cbl of Personal COBOL
+//! for Windows 1.1 (1996) sends "withAll" to SortedCollection, which sends "addAll"; the sort
+//! method can be written in COBOL, so that is left to the interpreter and compiled programs
+//! ([`Left::Sort`]). "deepCopy" sends "copy" to each element, as collectn.cbl, sequence.cbl and
+//! dynarray.cbl do, of a collection of objects; of one "ofValues" it gives back a "copy". Here
+//! it copies the elements whose "copy" the class library has: CharacterArrays, Bags, ValueSets,
+//! IdentitySets and Filenames. "deepFinalizeWithDepth" sends "finalize" to the elements, then to
+//! the collection, as "deepfinalize" of collectn.cbl does, which the interpreter and compiled
+//! programs do as for "removeFirstandFinalize" ([`Left::Finalize`]).
+//!
+//! And the class methods "withAll" of those collections and "withAllandSortMethod" of
+//! SortedCollection ([`with_all`]).
+
+use super::{added_to_set, equality, members_for_set, object_of, sequence_in, wrong, Host, Left, Library, Sorted, Template, Text, ARRAY, BAG, IDENTITY_SET, ORDERED, SHAPE_TEXT, SORTED, VALUE_SET};
+
+/// [MF] The names of the methods which [`whole`] executes or refuses.
+pub const WHOLES: &[&str] = &["asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort", "deepCopy", "deepFinalizeWithDepth", "displayKeysAndData"];
+
+/// [MF] The elements of a collection, `None` where "atPut" did not store one of an Array, its
+/// template, and which collection it is, for messages.
+fn collection(library: &Library) -> Option<(Vec<Option<usize>>, Option<Template>, &'static str)> {
+    let all = |elements: &[usize]| elements.iter().map(|&e| Some(e)).collect();
+    match library {
+        Library::Array { elements, values } => Some((elements.clone(), *values, "an Array")),
+        Library::Ordered { elements, values, sorted: None, .. } => Some((all(elements), *values, "an OrderedCollection")),
+        Library::Ordered { elements, values, sorted: Some(_), .. } => Some((all(elements), *values, "a SortedCollection")),
+        Library::Bag { elements, values } => Some((all(elements), *values, "a Bag")),
+        Library::Set { elements, identity: false, values, .. } => Some((all(elements), *values, "a ValueSet")),
+        Library::Set { elements, identity: true, values, .. } => Some((all(elements), *values, "an IdentitySet")),
+        _ => None,
+    }
+}
+
+/// [MF] "Invoking any other methods on the collection without doing the resort has undefined
+/// behavior" (clsrtd03).
+fn unsorted<E: From<String>>(library: &Library, name: &str) -> Result<(), E> {
+    match library {
+        Library::Ordered { sorted: Some(s), .. } if s.is_unsorted => wrong(format!(
+            "{name:?} of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// [MF] An object, for messages.
+fn described<H: Host>(h: &H, object: usize) -> String {
+    match h.library(object) {
+        Some(l) => match (collection(l), l) {
+            (Some((_, _, which)), _) => which.to_string(),
+            (None, Library::Characters(_, t)) => t.a(),
+            (None, Library::Filename(_)) => "a Filename".into(),
+            (None, l) => format!("an object of the class library of the file {:?}", l.class()),
+        },
+        None if h.is_class(object) => "a class object".into(),
+        None => "an object of a class written in COBOL".into(),
+    }
+}
+
+/// [MF] One of the methods of [`WHOLES`] sent to a collection: `None` if it is another method or
+/// another object; else what is left to the interpreter or compiled program, if anything.
+pub fn whole<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<Option<Option<Left>>, H::Error> {
+    let Some(&method) = WHOLES.iter().find(|m| m.eq_ignore_ascii_case(name)) else { return Ok(None) };
+    let Some(library) = h.library(object).cloned() else { return Ok(None) };
+    let Some((elements, values, which)) = collection(&library) else { return Ok(None) };
+    unsorted::<H::Error>(&library, method)?;
+    let no_arguments = || -> Result<(), H::Error> {
+        match arguments.is_empty() {
+            true => Ok(()),
+            false => wrong(format!("the method {method:?} has no parameters, but INVOKE has USING")),
+        }
+    };
+    match method {
+        "displayKeysAndData" => {
+            // "Display the keys and the values of this collection on the screen" (clcoll0j):
+            // collectn.cbl sends "keysAndDatado", whose method displays each index with
+            // "invoke lnkIndex as cobolcomp5 "display"", then "->" and the element.
+            wrong(format!("not supported: \"displayKeysAndData\" of {which}, as Collection displays each index with \"display\" of COBOLComp5 (collectn.cbl of Personal COBOL 1.1), which comp5.cbl does not have, so that of Base would display data, which no page tells"))
+        }
+        "deepCopy" => {
+            no_arguments()?;
+            let made = deep_copy(h, &library, &elements, which)?;
+            let made = h.new_library(made, false);
+            h.give_object(method, Some(made))?;
+            Ok(Some(None))
+        }
+        "deepFinalizeWithDepth" => {
+            // "Destroys this collection, and all the elements in it, going down lnkDepth levels.
+            // For example, with lnkDepth set to 1, the collection is finalized, and all the
+            // elements in it are finalized. With lnkDepth set to 2, any elements in the
+            // collection which were themselves collections, also deepFinalize those elements"
+            // (clcoll0m); "Destroy this object, and all the elements in it up to a depth
+            // lnkDepth" (clbagg0e).
+            let [depth] = arguments else { return wrong("the method \"deepFinalizeWithDepth\" has one parameter".into()) };
+            let Some(depth) = h.word_in(depth)? else {
+                return wrong(format!("the method \"deepFinalizeWithDepth\" takes lnkDepth in PIC 9(9) COMP-5, but {} is not described so", h.name_of(depth)));
+            };
+            if depth < 1 {
+                return wrong(format!("not supported: \"deepFinalizeWithDepth\" with lnkDepth {depth}, as its page tells what 1 and 2 do, going down lnkDepth levels (clcoll0m)"));
+            }
+            let mut all = Vec::new();
+            gathered(h, object, depth, &mut all)?;
+            h.give_object(method, None)?;
+            Ok(Some(Some(Left::Finalize { elements: all, removed: false })))
+        }
+        _ => {
+            // "Return an instance of SortedCollection with the same elements as this collection.
+            // The sort order is determined by the default sort method" (clcoll07, clcoll10); "by
+            // the sort method identified by lnkReceiver and lnkMessage" (clcoll13).
+            let sort = if method == "asSortedCollectionWithSort" {
+                let [receiver, message] = arguments else { return wrong("the method \"asSortedCollectionWithSort\" has two parameters".into()) };
+                if values.is_some() {
+                    return wrong(format!("not supported: \"asSortedCollectionWithSort\" of {which} \"ofValues\", as the sort method gets object references (opfwcl, rhclex05) and no page tells what it gets for intrinsic data"));
+                }
+                Some((sort_receiver(h, method, receiver)?, sort_message(h, method, message)?))
+            } else {
+                no_arguments()?;
+                None
+            };
+            let Some(stored) = elements.iter().copied().collect::<Option<Vec<usize>>>() else {
+                return wrong(format!("not supported: {method:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds"));
+            };
+            // "withAll" makes it with the template and the size of this one (collectn.cbl).
+            let sorted = Sorted { method: sort, is_unsorted: false };
+            let made = h.new_library(Library::Ordered { elements: Vec::new(), capacity: stored.len(), values, sorted: Some(sorted) }, false);
+            h.give_object(method, Some(made))?;
+            Ok(Some(Some(Left::Sort { collection: made, elements: stored })))
+        }
+    }
+}
+
+/// [MF] The receiver of the sort method of "asSortedCollectionWithSort" or
+/// "withAllandSortMethod", `method`, which "setSortMethod" also takes (clsrtd0c): an object
+/// written in COBOL.
+fn sort_receiver<H: Host>(h: &H, method: &str, argument: &H::Arg) -> Result<usize, H::Error> {
+    let of = format!("the method {method:?}");
+    if !h.is_object(argument) {
+        return wrong(format!("{of} takes the receiver in an object reference, but {} is not one", h.name_of(argument)));
+    }
+    match h.object_in(argument)? {
+        Some(o) if h.is_gone(o) => wrong(format!("{} refers to an object which \"finalize\" destroyed", h.name_of(argument))),
+        Some(o) if h.library(o).is_none() => Ok(o),
+        Some(_) => wrong(format!("not supported: a Callback whose receiver {} is an object of the class library, whose methods are not written in COBOL", h.name_of(argument))),
+        None => wrong(format!("not supported: a Callback whose receiver {} is null, the NilObject, whose methods are not written in COBOL", h.name_of(argument))),
+    }
+}
+
+/// [MF] The name of the sort method in the PIC X(80) lnkMessage, which ends at a space, as for
+/// a Callback: "The maximum message length is 30 characters" (clcalb00), and what happens to a
+/// longer one the pages do not tell.
+fn sort_message<H: Host>(h: &H, method: &str, argument: &H::Arg) -> Result<String, H::Error> {
+    let of = format!("the method {method:?}");
+    if h.shape(argument) & SHAPE_TEXT == 0 {
+        return wrong(format!("{of} takes the name in PIC X(80), but {} is not alphanumeric", h.name_of(argument)));
+    }
+    let bytes = h.bytes_of(argument)?;
+    let name = &bytes[..bytes.iter().position(|&b| b == b' ').unwrap_or(bytes.len())];
+    if name.is_empty() {
+        return wrong(format!("{of} takes a name, but {} starts with a space", h.name_of(argument)));
+    }
+    if name.contains(&0) {
+        return wrong("not supported: a name with x\"00\" in it for a SortedCollection, as its pages tell only of a space after it".into());
+    }
+    if name.len() > 30 {
+        return wrong(format!("not supported: a name of {} characters for a SortedCollection, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one", name.len()));
+    }
+    Ok(String::from_utf8_lossy(name).into_owned())
+}
+
+/// [MF] What "deepCopy" makes: "a copy of this collection, with a copy of all the elements in
+/// the collection" (clcoll0g); "a new collection of the same species and size as this
+/// collection, containing fresh copies of its elements" (clseqn0a, cldyar0h). That is, as
+/// collectn.cbl, sequence.cbl and dynarray.cbl have it, "copyEmpty", which makes one of the
+/// species of this one with its size, and the copies in the order of the elements; and for a
+/// collection "ofValues" a "copy" (clcoll0d, clbagg04, clvalu05).
+fn deep_copy<H: Host>(h: &mut H, library: &Library, elements: &[Option<usize>], which: &str) -> Result<Library, H::Error> {
+    let copies = |h: &mut H| -> Result<Vec<Option<usize>>, H::Error> { elements.iter().map(|e| e.map(|e| copy_of(h, which, e)).transpose()).collect() };
+    let stored = |all: Vec<Option<usize>>| all.into_iter().map(|e| e.expect("an element of a collection which is not an Array")).collect();
+    Ok(match library {
+        // "Return OrderedCollection as the species of SortedCollections" (clsrtd0d), but of one
+        // "ofValues" dynarray.cbl gives back a "copy", a SortedCollection.
+        Library::Ordered { values: Some(_), sorted: Some(_), .. } => {
+            return wrong("not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection".into());
+        }
+        Library::Set { elements, identity, values: Some(t), .. } => Library::Set { elements: elements.clone(), capacity: None, identity: *identity, values: Some(*t) },
+        Library::Array { values: Some(_), .. } | Library::Ordered { values: Some(_), .. } | Library::Bag { values: Some(_), .. } => library.clone(),
+        Library::Array { values: None, .. } => Library::Array { elements: copies(h)?, values: None },
+        Library::Ordered { values: None, .. } => Library::Ordered { elements: stored(copies(h)?), capacity: elements.len(), values: None, sorted: None },
+        Library::Bag { values: None, .. } => Library::Bag { elements: stored(copies(h)?), values: None },
+        Library::Set { identity, values: None, .. } => Library::Set { elements: stored(copies(h)?), capacity: Some(elements.len()), identity: *identity, values: None },
+        _ => unreachable!("a collection"),
+    })
+}
+
+/// [MF] A copy of an element of "deepCopy", which sends it "copy": "Return a copy of this bag"
+/// (clbagg04), "a shallow copy of the receiver" (clvalu05), "Returns a copy of this filename"
+/// (clflnm09), and of a CharacterArray "basicCopy" of Base (chararry.cbl of Personal COBOL 1.1),
+/// which makes "a shallow copy of the receiver" (clbase03), with its characters.
+fn copy_of<H: Host>(h: &mut H, which: &str, element: usize) -> Result<usize, H::Error> {
+    if h.is_gone(element) {
+        return wrong(format!("\"deepCopy\" of {which} sends \"copy\" to an element which \"finalize\" destroyed"));
+    }
+    let copy = match h.library(element) {
+        Some(Library::Characters(bytes, Text::CharacterArray)) => Library::Characters(bytes.clone(), Text::CharacterArray),
+        Some(l @ (Library::Bag { .. } | Library::Filename(_))) => l.clone(),
+        Some(Library::Set { elements, identity, values, .. }) => Library::Set { elements: elements.clone(), capacity: None, identity: *identity, values: *values },
+        _ => {
+            let what = described(h, element);
+            return wrong(format!(
+                "not supported: \"deepCopy\" of {which} with {what}, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has"
+            ));
+        }
+    };
+    Ok(h.new_library(copy, false))
+}
+
+/// [MF] The objects which "deepFinalizeWithDepth" of `of` sends "finalize", in order:
+/// the elements of a collection of objects, as "deepfinalize" of collectn.cbl sends "finalize"
+/// to each with "do", then the collection; within `depth` levels, a collection among them gets
+/// "deepFinalizeWithDepth" with one level less, so its elements come before it.
+fn gathered<H: Host>(h: &H, of: usize, depth: i128, all: &mut Vec<usize>) -> Result<(), H::Error> {
+    let library = h.library(of).cloned().expect("a collection");
+    let (elements, values, which) = collection(&library).expect("a collection");
+    unsorted::<H::Error>(&library, "deepFinalizeWithDepth")?;
+    if values.is_none() {
+        for e in elements.into_iter().flatten() {
+            if h.is_gone(e) {
+                return wrong(format!("\"deepFinalizeWithDepth\" of {which} sends \"finalize\" to an element which \"finalize\" destroyed"));
+            }
+            if h.is_class(e) {
+                return wrong(format!("not supported: \"deepFinalizeWithDepth\" of {which} with a class object, as no page tells what \"finalize\" does to a class object"));
+            }
+            match h.library(e) {
+                Some(l) if depth > 1 && collection(l).is_some() => {
+                    gathered(h, e, depth - 1, all)?;
+                    continue;
+                }
+                Some(Library::Dictionary { .. } | Library::Associations { .. }) if depth > 1 => {
+                    return wrong(format!("not supported: \"deepFinalizeWithDepth\" of {which} with a Dictionary or an IdentityDictionary, within lnkDepth levels, as here it goes down only into an Array, OrderedCollection, SortedCollection, Bag, ValueSet or IdentitySet"));
+                }
+                _ => {}
+            }
+            once(h, which, e, all)?;
+        }
+    }
+    once(h, which, of, all)
+}
+
+/// [MF] An object which "deepFinalizeWithDepth" destroys, which it does not destroy twice.
+fn once<H: Host>(h: &H, which: &str, object: usize, all: &mut Vec<usize>) -> Result<(), H::Error> {
+    if all.contains(&object) {
+        let what = described(h, object);
+        return wrong(format!(
+            "not supported: \"deepFinalizeWithDepth\" of {which}, which would send \"finalize\" twice to {what}, which it holds more than once, as its page tells that it destroys the elements and not that it destroys one again (clcoll0m)"
+        ));
+    }
+    all.push(object);
+    Ok(())
+}
+
+/// [MF] "withAll" of Bag, ValueSet, IdentitySet, Array, OrderedCollection and SortedCollection:
+/// "Creates a new instance of a collection with the same members as aCollection" (clcoll14,
+/// clarrd03); and "withAllandSortMethod" of SortedCollection: "Returns an instance of a
+/// SortedCollection containing the elements of aCollection in an order defined by the default
+/// sort method (lnkreceiver / lnkSelector)" (clsrtd0e). Where the pages are silent, the class
+/// library of Personal COBOL for Windows 1.1 settles it: "ofValues" with the template and the
+/// size of aCollection, then "addAll" of it (collectn.cbl); of an Array "atPut" of its elements
+/// one after the other, in the order of "do" (arrayed.cbl); of a SortedCollection
+/// "setSortMethod" with lnkreceiver and lnkselector before "addAll" (srtdclln.cbl). `None` if
+/// it is another method or another class.
+pub fn with_all<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], name: &str) -> Result<Option<Option<Left>>, H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let (which, a) = match class {
+        ARRAY => ("Array", "an Array"),
+        ORDERED => ("OrderedCollection", "an OrderedCollection"),
+        SORTED => ("SortedCollection", "a SortedCollection"),
+        BAG => ("Bag", "a Bag"),
+        VALUE_SET => ("ValueSet", "a ValueSet"),
+        IDENTITY_SET => ("IdentitySet", "an IdentitySet"),
+        _ => return Ok(None),
+    };
+    let sorting = class == SORTED && is("withAllandSortMethod");
+    if !is("withAll") && !sorting {
+        return Ok(None);
+    }
+    let (c, sort) = match arguments {
+        [c] if !sorting => (c, None),
+        [c, receiver, message] if sorting => (c, Some((receiver, message))),
+        _ if sorting => return wrong("the method \"withAllandSortMethod\" has three parameters".into()),
+        _ => return wrong("the method \"withAll\" has one parameter".into()),
+    };
+    let (values, size) = match object_of(h, name, c)?.and_then(|o| h.library(o)) {
+        Some(Library::Bag { elements, values } | Library::Set { elements, values, .. } | Library::Ordered { elements, values, .. }) => (*values, elements.len()),
+        Some(Library::Array { elements, values }) => (*values, elements.len()),
+        _ => {
+            return wrong(format!(
+                "not supported: {name:?} of {which} with {}, which is not a Bag, ValueSet, IdentitySet, Array, OrderedCollection or SortedCollection, as the class library reference does not tell what the template and the size of another object are",
+                h.name_of(c)
+            ))
+        }
+    };
+    let library = match class {
+        ARRAY | ORDERED => {
+            let Some(all) = sequence_in(h, name, a, c, values)? else {
+                return wrong(format!("not supported: {name:?} of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as no page tells in which order it gives its elements", h.name_of(c)));
+            };
+            match class {
+                ARRAY => Library::Array { elements: all.into_iter().map(Some).collect(), values },
+                _ => Library::Ordered { elements: all, capacity: size, values, sorted: None },
+            }
+        }
+        BAG => Library::Bag { elements: members_for_set(h, name, a, c, values)?.0, values },
+        VALUE_SET | IDENTITY_SET => {
+            let identity = class == IDENTITY_SET;
+            if identity && values.is_some() {
+                return wrong("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them".into());
+            }
+            let members = members_for_set(h, name, a, c, values)?.0;
+            let mut elements = Vec::new();
+            let equal = equality(h, name, identity);
+            for m in members {
+                added_to_set(&mut elements, m, &equal)?;
+            }
+            Library::Set { elements, capacity: Some(size), identity, values }
+        }
+        _ => {
+            let method = match sort {
+                Some(_) if values.is_some() => {
+                    return wrong("not supported: \"withAllandSortMethod\" of a collection \"ofValues\", as the sort method gets object references (opfwcl, rhclex05) and no page tells what it gets for intrinsic data".into());
+                }
+                Some((receiver, message)) => Some((sort_receiver(h, name, receiver)?, sort_message(h, name, message)?)),
+                None => None,
+            };
+            let members = members_for_set(h, name, a, c, values)?.0;
+            let made = h.new_library(Library::Ordered { elements: Vec::new(), capacity: size, values, sorted: Some(Sorted { method, is_unsorted: false }) }, false);
+            h.give_object(name, Some(made))?;
+            return Ok(Some(Some(Left::Sort { collection: made, elements: members })));
+        }
+    };
+    let made = h.new_library(library, false);
+    h.give_object(name, Some(made))?;
+    Ok(Some(None))
+}

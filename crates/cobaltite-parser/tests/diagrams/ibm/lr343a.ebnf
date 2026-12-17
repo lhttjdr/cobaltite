@@ -1,6 +1,7 @@
 id: lr343a
 page: 343 EXIT statement, format 1
-versions: 6.1-6.4
+versions: 4.2-6.4
+note: 4.2 (pdf p. 381) draws it as the EXIT statement, with a period after EXIT, and 5.2 (pdf p. 361) as format 1, without it; 6.1 to 6.3 have the box of 6.4.
 place: procedure
 template: {}.
 ---

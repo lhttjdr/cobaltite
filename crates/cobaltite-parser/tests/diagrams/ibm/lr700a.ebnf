@@ -1,0 +1,22 @@
+id: lr700a
+page: 700 REPLACE statement, format 1
+versions: 5.2-6.4
+note: 5.2 (pdf p. 576) brings LEADING and TRAILING, with change bars; 6.1 to 6.3 have the box of 6.4.
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+note: the delimiters are written apart from the text.
+---
+REPLACE { "==" pseudo-text-1 "==" BY "==" pseudo-text-2 "=="
+  | { LEADING | TRAILING } "==" partial-word-1 "==" BY "==" partial-word-2 "==" } ... "."

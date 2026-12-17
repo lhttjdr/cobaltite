@@ -1,0 +1,8 @@
+id: lr202b
+page: 202 5.5.13 JUSTIFIED Clause
+versions: 12.2
+place: screen
+template: 01 S1.
+template: 05 PIC X(2) USING ID1 {}.
+---
+{ JUSTIFIED | JUST } [ RIGHT ]

@@ -1,0 +1,13 @@
+id: lr271a
+page: 271 6.4.2 ACCEPT Statement (Screen Handling)
+versions: 12.2
+place: procedure
+template: {}.
+name: data-name-1 | SN1
+also: screen | 01 SN1 PIC X TO DN9.
+---
+ACCEPT data-name-1
+[ [ AT ] {| LINE [ NUMBER ] { identifier-1 | integer-1 } | COLUMN [ NUMBER ] { identifier-2 | integer-2 } |} ]
+[ [ ON ] EXCEPTION imperative-statement-1 ]
+[ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+[ END-ACCEPT ]

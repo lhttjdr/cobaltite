@@ -1,0 +1,11 @@
+id: lr83a
+page: 83 3.1.2 DATE-COMPILED Paragraph
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+---
+DATE-COMPILED "." [ comment-entry ] ...

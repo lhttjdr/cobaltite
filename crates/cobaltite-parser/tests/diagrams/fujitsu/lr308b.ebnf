@@ -1,0 +1,8 @@
+id: lr308b
+page: 308 6.4.26 INSPECT Statement, format 4, on page 309
+versions: 12.2
+place: procedure
+template: {}.
+---
+INSPECT identifier-1 CONVERTING { identifier-6 | literal-4 } TO { identifier-7 | literal-5 }
+[ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ...

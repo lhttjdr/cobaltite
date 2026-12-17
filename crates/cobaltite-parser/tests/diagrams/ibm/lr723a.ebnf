@@ -1,0 +1,20 @@
+id: lr723a
+page: 723 JAVA-SHAREABLE directive
+versions: 6.4
+before: flagged | "You can use JAVA-CALLABLE and JAVA-SHAREABLE directives to make your COBOL applications read/write accessible for Java applications" (Summary of changes of the Language Reference of 6.4, Improved COBOL/Java interoperability)
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}
+template: STOP RUN.
+---
+">>JAVA-SHAREABLE" { ON | OFF }

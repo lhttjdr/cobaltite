@@ -1,0 +1,7 @@
+id: lr406a
+page: 406 6.6.10 DATE-OF-INTEGER Function
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+---
+FUNCTION DATE-OF-INTEGER "(" argument-1 ")"
