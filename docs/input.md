@@ -239,6 +239,9 @@ structure `"REC.ID"`. It is an error if the statement does not use it.
 In `OPEN ... USING`, the names in `with` are those of the host variables of the query of the cursor. A table
 of `USING` gives a value for each of its elements, `NAME(1)` to `NAME(n)`: `n` is the number of `FOR :n OPEN`,
 and without it all the elements of the smallest table. The answer can be written with or without the `FOR :n`.
+A scalar is a table of one element, and the smallest table counts (G 7-10, 7-7): with a scalar in `USING` as
+well only `NAME(1)` is given, and `FOR :n` can only be 1, as it must not exceed the smallest table (G 7-12).
+The same holds for `FOR :n OPEN` without tables.
 
 ### Several rows, and not the next one
 
@@ -627,10 +630,6 @@ Pro\*COBOL 10.2 Programmer's Guide.
 - Tables of host variables in `RETURNING ... INTO`. The manual does not tell how they are used (G 5-7,
   E-23, E-40, E-64), nor do its versions of 8.1.5 to 26 or the FOR clause (G 7-12). The SQL Language
   Reference of 19, 23 and 26 says only that with several rows the values go "in bind arrays".
-- `FOR :n OPEN` without tables in `USING`, or with both tables and scalars there. The manual tells only
-  that `FOR` sets the number of table elements (G 7-12). That host variables are all scalars or all
-  tables it says for INSERT, UPDATE, DELETE and SELECT INTO (Table 7-1, 7-13); for `OPEN ... USING` it
-  says nothing, in 10.2, in the other versions, nor in the Precompilers 1.8 Programmer's Guide.
 - A subquery as the table of INSERT, UPDATE and DELETE with more than names of columns, one table and a
   WHERE clause. The SQL Language Reference 23 (CREATE VIEW) does not let a view with a set operator,
   DISTINCT, an aggregate or analytic function, a GROUP BY, ORDER BY, MODEL, CONNECT BY or START WITH

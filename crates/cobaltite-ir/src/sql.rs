@@ -1012,16 +1012,25 @@ impl Lowerer<'_> {
                 // With ARRAYLEN ... EXECUTE the tables go whole to a block of PL/SQL, which is
                 // executed once, with scalars as well (Pro*COBOL Programmer's Guide 10.2, 6-13).
                 _ if kind == "executeStatement" && uses.iter().any(|h| h.arraylen.as_ref().is_some_and(|a| a.execute)) => {}
+                // The scalars of OPEN are tables of one element: see below.
+                _ if kind == "openStatement" => {}
                 _ if used != uses.len() && !s.has_child("insertRows") => return no("only some of its host variables are tables"),
                 _ if upper(s).contains("WHERE CURRENT OF") => return no("there is only one current row"),
                 _ => {}
             }
         } else if wanted.is_none() {
             return Ok(None);
-        } else if !s.has_child("insertRows") && kind != "fetchStatement" {
+        } else if !s.has_child("insertRows") && !["fetchStatement", "openStatement"].contains(&kind) {
             return no("it has no tables");
         }
-        Ok(Some(SqlRows { most: uses.iter().chain(into).filter_map(|h| h.occurs).min(), wanted }))
+        // "Simple host variables are treated as host tables of dimension one and Pro*COBOL always
+        // uses the smallest declared dimension" (G 7-10, and 7-7 for INTO): so an OPEN with a scalar
+        // in USING, or with no table there but FOR, is for the first element of its tables only.
+        let most = match kind {
+            "openStatement" => Some(uses.iter().map(|h| h.occurs.unwrap_or(1)).min().unwrap_or(1)),
+            _ => uses.iter().chain(into).filter_map(|h| h.occurs).min(),
+        };
+        Ok(Some(SqlRows { most, wanted }))
     }
 
     /// RETURNING of Pro*COBOL (G 5-7, E-23, E-40, E-64): there are as many expressions as host
