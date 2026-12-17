@@ -667,7 +667,11 @@ impl Translator<'_> {
         out.push(String::new());
         out.push("    public static void main(String[] args) {".into());
         // How the run reads numbers whose characters are not digits.
-        out.push(format!("        Cobol.readsLowBits = {};", self.ir.rules.reads_low_bits));
+        let rule = self.ir.rules.invalid_zoned;
+        out.push(format!("        Cobol.readsLowBits = {};", rule == cobaltite_runtime::InvalidZoned::LowFourBits));
+        if rule == cobaltite_runtime::InvalidZoned::Error163 {
+            out.push("        Cobol.stopsWith163 = true;".into());
+        }
         let class = &self.class;
         let has_files = self.has_files();
         let gives = crate::calls::gives(self.ir);

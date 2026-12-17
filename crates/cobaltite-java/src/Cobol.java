@@ -1399,6 +1399,14 @@ final class Cobol {
      */
     static boolean readsLowBits;
 
+    /** Whether such a number is run-time error 163, as for Micro Focus (run.invalid-zoned). */
+    static boolean stopsWith163;
+
+    /** The error for a field which is not a number. */
+    static NumberFormatException notANumber(String field) {
+        return new NumberFormatException("'" + field + "' is not a number" + (stopsWith163 ? " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" : ""));
+    }
+
     /** As the interpreter reads it, by {@link #readsLowBits}. */
     static BigDecimal fromZoned(String text, String picture) {
         return fromZoned(text, picture, readsLowBits);
@@ -1413,7 +1421,7 @@ final class Cobol {
         if (picture.startsWith("+") || picture.endsWith("+")) {
             char sign = picture.startsWith("+") ? field.charAt(0) : field.charAt(count);
             if (!lowBits && sign != '+' && sign != '-') {
-                throw new NumberFormatException("'" + field + "' is not a number");
+                throw notANumber(field);
             }
             isNegative = sign == '-';
             all = picture.startsWith("+") ? field.substring(1) : field.substring(0, count);
@@ -1433,7 +1441,7 @@ final class Cobol {
                 number = number.multiply(BigInteger.TEN).add(BigInteger.valueOf(c & 15));
             }
         } else {
-            throw new NumberFormatException("'" + field + "' is not a number");
+            throw notANumber(field);
         }
         return new BigDecimal(isNegative ? number.negate() : number, decimals(plain));
     }

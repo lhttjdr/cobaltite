@@ -2298,9 +2298,9 @@ fn numbers_which_are_not_digits() {
     let gnucobol = "+0121\n+0010\n+0252\n+1312\n+0130\n-0133\n+1012\n-0129\n+0202\n+0012\n-0112\nEQUAL\nNOT NUMERIC\n";
     let ended = "N does not have a valid number in it, but X\"414231\"";
     check(data, &procedure, gnucobol, ended);
-    for dialect in [Dialect::MicroFocus, Dialect::Iso1985] {
-        assert_eq!(outcome(&source(data, &procedure), dialect, b""), ended, "{dialect:?}");
-    }
+    assert_eq!(outcome(&source(data, &procedure), Dialect::Iso1985, b""), ended);
+    // As intermediate code of Micro Focus does by default.
+    assert_eq!(outcome(&source(data, &procedure), Dialect::MicroFocus, b""), format!("{ended} (error 163, COBRT163: the characters of a numeric item do not agree with its picture)"));
     // A digit which is one, and a sign which is one of those of the item, are read.
     let valid = "MOVE '12p' TO Y. COMPUTE D = SN. DISPLAY D. MOVE '-012' TO Z. COMPUTE D = LS. DISPLAY D.\nMOVE '12 ' TO Y. COMPUTE D = SN. DISPLAY D.";
     check(data, valid, "-0120\n-0012\n+0120\n", "-0120\n-0012\nSN does not have a valid number in it, but X\"313220\"");

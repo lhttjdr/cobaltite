@@ -280,8 +280,8 @@ interpreter decides what is right, and the tests compare with it.
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
   comparator which takes its part out of the text of the record. A zoned number is read as the interpreter reads it
   (`Cobol.fromZoned`), also where its characters are not digits: by the rule `run.invalid-zoned`, for GnuCOBOL by the
-  last four bits of each character, and for the others the program ends. The main method of the program sets
-  `Cobol.readsLowBits` to the rule. If the records
+  last four bits of each character, and for the others the program ends, for Micro Focus with error 163. The main
+  method of the program sets `Cobol.readsLowBits` and `Cobol.stopsWith163` by the rule. If the records
   have different lengths each keeps the spaces at its end which belong to it, but by the
   rules of GnuCOBOL (`asGnuCobol`) all are as long as the area.
 - **Storage which is looked at in several ways** is a `Cobol.Area`, which has the

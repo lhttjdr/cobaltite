@@ -9,19 +9,25 @@ use crate::charset;
 use crate::decimal::power;
 use crate::national::{narrow, widen};
 use crate::{Arithmetic, Decimal, Fault, Form};
+pub use cobaltite_rules::InvalidZoned;
 
 thread_local! {
-    static READS_LOW_BITS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static INVALID_ZONED: std::cell::Cell<InvalidZoned> = const { std::cell::Cell::new(InvalidZoned::Error) };
 }
 
 /// How the run unit reads DISPLAY numbers whose bytes are not digits, before it starts: by
 /// the last four bits of each, or else as an error (`run.invalid-zoned`).
-pub fn set_reads_low_bits(low_bits: bool) {
-    READS_LOW_BITS.with(|r| r.set(low_bits));
+pub fn set_invalid_zoned(rule: InvalidZoned) {
+    INVALID_ZONED.with(|r| r.set(rule));
 }
 
 fn reads_low_bits() -> bool {
-    READS_LOW_BITS.with(|r| r.get())
+    INVALID_ZONED.with(|r| r.get()) == InvalidZoned::LowFourBits
+}
+
+/// Whether the error for an item without a valid number is run-time error 163 of Micro Focus.
+pub(crate) fn stops_with_163() -> bool {
+    INVALID_ZONED.with(|r| r.get()) == InvalidZoned::Error163
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -689,12 +695,12 @@ mod tests {
         assert_eq!(t.get(b"*12").unwrap_err(), Fault::NotNumeric);
         assert_eq!(Number { repr: Repr::Zoned(SignPlace::Trailing), ..s }.get(b"12 ").unwrap_err(), Fault::NotNumeric);
         // As GnuCOBOL does, measured with cobc 3.2.
-        set_reads_low_bits(true);
+        set_invalid_zoned(InvalidZoned::LowFourBits);
         let read = |n: Number, bytes: &[u8]| n.get(bytes).unwrap().value;
         assert_eq!([b"AB1", b" 1 ", b"1?2", b"1:2", b"12\0", b"-12"].map(|b| read(z, b)), [121, 10, 252, 202, 120, 1312]);
         assert_eq!([b"12 ", b"12:", b"12A", b"12p", b"12}", b":12", b"12y"].map(|b| read(s, b)), [120, 130, 121, -120, -133, 1012, -129]);
         assert_eq!([&b"+1:2"[..], b" 12 ", b"*012", b"-1A2"].map(|b| read(Number { digits: 3, ..t }, b)), [202, 120, 12, -112]);
-        set_reads_low_bits(false);
+        set_invalid_zoned(InvalidZoned::Error);
         let p = Number { repr: Repr::Packed, ..z };
         assert_eq!(p.get(&[0, 0]).unwrap_err(), Fault::NotNumeric);
         assert_eq!(p.get(b"  ").unwrap_err(), Fault::NotNumeric);

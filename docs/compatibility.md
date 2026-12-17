@@ -819,16 +819,22 @@ its own:
   bits of its character, also 10 to 15, and there is no error. `'AB1'` is 121, `' 1 '` is 10, `'1:2'` is 202, and `'-12'`
   in `PIC 999` is 1312. The character with the sign in it is negative if its zone is that of the negative ones, X'7_':
   `'12}'` in `PIC S999` is -133. A sign of its own is negative only if it is `-`, so `'*012'` is 12.
-- IBM, Micro Focus and the COBOL 85 standard, `"error"`, with `open` as evidence: such data gives undefined results. See
-  VI-70 and XVII-96 of the standard; "Checking for incompatible data" in the Programming Guide of Enterprise COBOL 6.4,
-  page 53, where with the default `NOINVDATA` the result even depends on `OPTIMIZE` (page 377); and "Incompatible
-  Data" of Micro Focus (HRLHLHDPF60RU033), which may give run-time error 163. The program ends with an error which
-  names the item and its bytes. A digit has to be `0` to `9`, the character with the sign one of those of the item,
-  and a sign of its own `+` or `-`. Spaces are not zeros either, as `SPZERO` is not a default of Micro Focus.
-  `INVDATA`, `NUMCHECK`, `CHECKNUM` and `SPZERO` are not followed.
+- IBM and the COBOL 85 standard, `"error"`, with `open` as evidence: such data gives undefined results. See
+  VI-70 and XVII-96 of the standard, and "Checking for incompatible data" in the Programming Guide of Enterprise
+  COBOL 6.4, page 53, where with the default `NOINVDATA` the result even depends on `OPTIMIZE` (page 377). The program
+  ends with an error which names the item and its bytes. A digit has to be `0` to `9`, the character with the sign
+  one of those of the item, and a sign of its own `+` or `-`. `INVDATA` and `NUMCHECK` are not followed.
+- Micro Focus, `"error-163"`, from its manuals: intermediate code ends with run-time error 163 by default, as the
+  run-time switch `F`, which is on by default, checks it (HRRTRHRTSW0E of Visual COBOL 8.0 and 11.0; COBRT163, "Illegal
+  character in numeric field"). Native code without `CHECKNUM`, the default, takes the data to be valid, and its
+  results are undefined ("Incompatible Data", HRLHLHDPF60RU033; old knowledge-base articles 3791 and 2343), so
+  `cobaltite run` does what intermediate code does. The same characters are wrong as for IBM, and the error names the
+  item and its bytes, followed by `(error 163, COBRT163: the characters of a numeric item do not agree with its
+  picture)`. Spaces are not zeros either, as `SPZERO` is not a default (HRCDRHCDIR64). `CHECKNUM`, `SPZERO` and the
+  switch `-F` are not followed.
 
-What is online leaves IBM and Micro Focus open too (searched on 2026-12-17; the pages are in `reference/`, see its
-README):
+What is online leaves IBM open too, and for Micro Focus it gave the pages above (searched on 2026-12-17; the pages are
+in `reference/`, see its README):
 
 - IBM: the page of `ZONEDATA` for Enterprise COBOL 6.4 on ibm.com/docs: with the default `PFD` all data is taken to
   be valid, and only `MIG` and `INVDATA(FORCENUMCMP)` leave out the zone, in comparisons. On IBM Support the technote
@@ -844,7 +850,8 @@ README):
   copy of HRRTRHRTSW0E or HHPFCHPERF0E, and HHPFCHPERF0E is not on amc.rocketsoftware.co.jp (404).
 - Search terms: "Enterprise COBOL zoned decimal invalid zone ignored arithmetic PACK S0C7 only digit nibble"; "Micro Focus COBOL NOCHECKNUM invalid numeric data zoned decimal behavior spaces treated as zero"; "Enterprise COBOL ZONEDATA option zone bits ignored PACK instruction invalid zone migration V4 V5"; "z/Architecture Principles of Operation PACK zone fields ignored not checked for valid codes"; "Micro Focus COBOL incompatible data numeric display item non-numeric characters result undefined 163"; "Visual COBOL CHECKNUM directive invalid numeric data default behavior without CHECKNUM spaces in PIC 9 field"; "F run-time switch CHECKNUM intermediate code invalid numeric data 163 rocketsoftware"; "Micro Focus COBOL native code numeric display invalid data zone ignored arithmetic gnt space x"20" treated as zero without SPZERO"; "Enterprise COBOL zoned decimal X'40' space arithmetic S0C7 or not zone ignored ADD MOVE PIC 9 spaces data exception".
 
-The class condition `NUMERIC` does not depend on this rule. Java reads such numbers in the same way (`Cobol.fromZoned`).
+The class condition `NUMERIC` does not depend on this rule. Java reads such numbers in the same way (`Cobol.fromZoned`),
+also with error 163 for Micro Focus, and so do compiled programs, also where the code reads the number itself.
 A `MOVE` from such an item to another one of `USAGE DISPLAY` is not covered: cobc copies the characters as they are
 there, see [todo](todo.md#execute-more-of-cobol).
 
