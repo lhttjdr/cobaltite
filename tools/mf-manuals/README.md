@@ -54,8 +54,11 @@ disk has less than 3G free; it stops only what it started itself:
 sh tools/mf-manuals/guarded.sh /tmp/mf-guides.log
 ```
 
-`class-library-pages.tsv` lists the 210 method pages of the class library of Server Express 4.0
-SP2 which the index pages (`cl*zz.htm`) name, by page and method. `class-library-status.sh
+`class-library-pages.tsv` lists the 240 method pages of the collections, the dictionaries,
+Association and SymbolTable in the class library of Server Express 4.0 SP2
+(`reference/micro-focus/server-express-4.0-sp2`), by page and method: those which the index pages
+of instance methods (`cl*zz.htm`) and of class methods name, and the other pages of those classes
+whose title names a method. `class-library-status.sh
 [pattern]`, run from the root of the repository, tells of each whether a test names it
 (`tested`), only the code (`source`), or nothing outside the docs (`open`), with the counts on
 stderr; the pattern picks classes, such as `'cl(coll|seqn|arrd|arry|dyar|ordc|srtd|bagg|valu|iset|rcrs)'`.
