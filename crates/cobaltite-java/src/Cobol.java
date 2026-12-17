@@ -3010,9 +3010,6 @@ final class Cobol {
                 case "setTraceLevel":
                     why = ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)";
                     break;
-                case "isDBCSEnvironment":
-                    why = ", as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed";
-                    break;
                 case "registerBaseMessageFile":
                     why = ", as the message file handler which it gives back is of a class which is not executed (clbase1u)";
                     break;
@@ -8116,6 +8113,9 @@ final class Cobol {
         /** The byte order of COMP-5 of the program which sends a message to a SortedCollection or with INVOKE ... AS. */
         static boolean isLittle;
 
+        /** [MF] Whether the run is in a double-byte environment, as the rule run.dbcs-environment of the program which sends the message has it, or null. */
+        static Boolean dbcs;
+
         /** [MF] A Callback or an entryCallback (receiver 0), as `Library::Callback` and `Library::EntryCallback` of cobaltite-runtime. */
         private static final class CallbackOf {
             final long receiver;
@@ -10022,6 +10022,17 @@ final class Cobol {
                     if (ANSWERING_FALSE.contains(method)) {
                         noArguments(method, arguments);
                         return giveBoolean(method, gives, given, false, "PIC 99 COMP-5");
+                    }
+                    // "Answer true if we are in a DBCS environment otherwise return false" (clbase14), by the rule run.dbcs-environment, as
+                    // `dbcs_environment` of cobaltite-runtime.
+                    if (method.equals("isDBCSEnvironment")) {
+                        noArguments(method, arguments);
+                        if (dbcs == null) {
+                            throw fail("not supported: the method \"isDBCSEnvironment\" of Base of the class library, as whether the run is in a DBCS environment is the"
+                                    + " system's, which Base asks CBL_GET_OS_INFO (clbase14, base.cbl of Personal COBOL for Windows 1.1): set run.dbcs-environment to true or"
+                                    + " false in the rules");
+                        }
+                        return giveBoolean(method, gives, given, dbcs, "PIC 99 COMP-5");
                     }
                     break;
             }

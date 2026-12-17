@@ -2030,8 +2030,8 @@ These are refused:
   `removeSignalDependant` (clbase1v), `duplicatesNotOK` (clbase0r), `copyContents`
   (clbase0e), `deepCopy`, `deepfinalize`,
   `deepfinalizeWithDepth` and `reallydeepfinalize` (clbase0g, clbase0h, clbase0q, clbase1q),
-  `getTraceLevel` and `setTraceLevel` (clbase0w, clbase1z), `isDBCSEnvironment` (clbase14; the
-  source of Base asks CBL_GET_OS_INFO, which is not executed), `registerBaseMessageFile`
+  `getTraceLevel` and `setTraceLevel` (clbase0w, clbase1z), `isDBCSEnvironment` without the rule
+  `run.dbcs-environment` (clbase14; the source of Base asks CBL_GET_OS_INFO, see below), `registerBaseMessageFile`
   (clbase1u), `allClasses`, `allInstances`,
   `allmethods` and `immediatesubclasses` (clbeha01, clbeha02, clbeha03, clbeha0g), `getFileName`
   (clbeha08), `GetNumberOfObjects` (clbeha09), `handlefromfilename` and
@@ -2081,10 +2081,18 @@ These are refused:
   of more than 999999999 bytes; and a Filename in a collection. Server Express 2.0 has the same
   pages but those of `withLengthValue` and `withName`; the class library is not in the books of
   Visual COBOL and Enterprise Developer here, and no book here uses Filename.
-- DBCSCharacterArray: "It is illegal to create instances of DBCSCharacterArray in a single-byte
-  environment" (cldbar00), and what makes a run a double-byte environment neither the class library
-  reference (`isDBCSEnvironment`, clbase14) nor the chapters of DBCS of the Language Reference tell
-  (lhdbcs01, lhedbc01, of the directives of the compiler).
+- DBCSCharacterArray, by the rule `run.dbcs-environment`, which tells whether the run is in a
+  double-byte environment: that is the system's, as base.cbl of Personal COBOL for Windows 1.1 asks
+  CBL_GET_OS_INFO for `isDBCSEnvironment` (clbase14), and on UNIX the locale is LANG with its
+  codepage (cyaenv). The dialects have `"system"`: then `isDBCSEnvironment` and DBCSCharacterArray
+  are refused, with the name of the rule. With `false`, `isDBCSEnvironment` answers 0, and
+  DBCSCharacterArray is refused: "It is illegal to create instances of DBCSCharacterArray in a
+  single-byte environment" (cldbar00), and no page tells what follows. With `true`, it answers 1,
+  and DBCSCharacterArray is refused as well: a character has one byte or two (cldbar0l, cldbar0i) by
+  the code set of the locale, such as Shift-JIS or EUC in Japanese (cyswit, lhedbc01), which no page
+  of the class library names, and Personal COBOL 1.1 has no source of DBCSCharacterArray; the
+  chapters of DBCS of the Language Reference are of the directives of the compiler (lhdbcs01).
+  Interpreter, compiled programs and Java alike.
 - Of Dictionary: the methods which depend on the order of the entries, that of a table of the
   hashes of the keys (dictinry.cbl), which the reference does not tell: `display`, the iterators
   (see above) and `data` and `associations` of more than one entry, `keyAtData` of data which it holds

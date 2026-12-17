@@ -3755,8 +3755,9 @@ enum CallArguments<'x> {
 }
 
 /// [MF] Whether a compiled program executes the methods of this class of the class library, or
-/// the runtime refuses it as the interpreter does (ThreadedCallback).
+/// the runtime refuses it as the interpreter does (ThreadedCallback, and DBCSCharacterArray by the
+/// rule run.dbcs-environment).
 fn is_compiled_library(class: &str) -> bool {
-    use cobaltite_runtime::objects::{library_class, refused_class};
-    library_class(class).is_some() || refused_class(class).is_some()
+    use cobaltite_runtime::objects::{library_class, refused_class, DBCS_ARRAY};
+    library_class(class).is_some() || refused_class(class).is_some() || class == DBCS_ARRAY
 }
