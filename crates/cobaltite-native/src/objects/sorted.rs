@@ -10,7 +10,7 @@
 //! references which [`cbl_left_arguments`](super::cbl_left_arguments) gives; it gives the answer
 //! to [`cbl_sort_answer`] and executes the INVOKE again, which goes on with the sort.
 
-use cobaltite_runtime::objects::{characters_come_first, element_in, members_for_set, raised, to_ordered, value_comes_first, wrong, Library, SortStep, Sorted, Sorter, ORDER_KEPT};
+use cobaltite_runtime::objects::{characters_come_first, element_in, members_for_set, raised, to_ordered, value_comes_first, wrong, Host, Library, Make, SortStep, Sorted, Sorter, ORDER_KEPT};
 
 use super::{put, Arg, Call, Given, DONE};
 use crate::meta::UnitMeta;
@@ -118,6 +118,15 @@ impl Ctx {
             sorted.method = Some((r, m));
             store(self, elements.clone(), sorted);
             self.sort_into(program, object, size, Sorter::sorting(elements))
+        } else if is("copyWith") {
+            // "Return a new collection which is a copy of this sequenced collection with the
+            // additional element anElement" (clseqn08, cldyar0f): "copy", which keeps the sort
+            // method, and "add" to the copy (dynarray.cbl and srtdclln.cbl of Personal COBOL 1.1).
+            let [e] = arguments else { return wrong("the method \"copyWith\" has one parameter".into()) };
+            let o = element_in(&mut Call { ctx: self, program, given }, "copyWith", which, e, values)?;
+            let made = Make::new_library(self, Library::Ordered { elements: elements.clone(), capacity, values, sorted: Some(sorted) }, false);
+            Host::give_object(&mut Call { ctx: self, program, given }, "copyWith", Some(made))?;
+            self.sort_into(program, made, size, Sorter::inserting(elements, o))
         } else if is("setSortEntry") {
             wrong("not supported: \"setSortEntry\" of a SortedCollection, as its page tells of the parameter lnkReceiver, which it does not have, and not how the entry-point is called (clsrtd0b)".into())
         } else if is("atPut") || is("insertAllAfter") {

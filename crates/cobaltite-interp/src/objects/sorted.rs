@@ -131,6 +131,15 @@ impl<'a> Machine<'a> {
             sorted.method = Some((r, m));
             store(self, elements.clone(), sorted);
             self.sort_into(object, invoke, Sorter::sorting(elements))
+        } else if is("copyWith") {
+            // "Return a new collection which is a copy of this sequenced collection with the
+            // additional element anElement" (clseqn08, cldyar0f): "copy", which keeps the sort
+            // method, and "add" to the copy (dynarray.cbl and srtdclln.cbl of Personal COBOL 1.1).
+            let [e] = arguments else { return wrong("the method \"copyWith\" has one parameter".into()) };
+            let o = element_in(&mut Call { m: self, invoke }, "copyWith", which, e, values)?;
+            let made = super::Make::new_library(self, Library::Ordered { elements: elements.clone(), capacity, values, sorted: Some(sorted) }, false);
+            self.give_object("copyWith", invoke, Some(made))?;
+            self.sort_into(made, invoke, Sorter::inserting(elements, o))
         } else if is("setSortEntry") {
             wrong("not supported: \"setSortEntry\" of a SortedCollection, as its page tells of the parameter lnkReceiver, which it does not have, and not how the entry-point is called (clsrtd0b)".into())
         } else if is("atPut") || is("insertAllAfter") {

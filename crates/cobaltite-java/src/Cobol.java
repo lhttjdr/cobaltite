@@ -6769,11 +6769,6 @@ final class Cobol {
                 return all;
             };
             if (ordered != null && ordered.sorted != null) {
-                if (name.equalsIgnoreCase("copyWith")) {
-                    // (dynarray.cbl of Personal COBOL 1.1)
-                    throw fail("not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal"
-                            + " COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it");
-                }
                 if (name.equalsIgnoreCase("replaceSubCollection")) {
                     // (sequence.cbl of Personal COBOL 1.1, clsrtd05)
                     throw raised("SortedCollections should not implement \"atPut\", which \"replaceSubCollection\" sends");
@@ -9454,6 +9449,19 @@ final class Cobol {
                 sortInto(object, c, new ArrayList<>(c.elements), null);
                 return null;
             }
+            if (name.equalsIgnoreCase("copyWith")) {
+                // (clseqn08, cldyar0f): "copy", which keeps the sort method, and "add" to the copy (dynarray.cbl and srtdclln.cbl).
+                Arg e = one("copyWith", arguments);
+                long o = elementIn("copyWith", which, e, c.values);
+                Sorted kept = new Sorted();
+                kept.receiver = sorted.receiver;
+                kept.method = sorted.method;
+                Ordered copy = new Ordered(new ArrayList<>(c.elements), c.capacity, c.values, kept);
+                long made = madeLibrary(copy, false);
+                Long back = giveObject("copyWith", gives, given, made);
+                sortInto(all.get((int) made - 1), copy, new ArrayList<>(c.elements), o);
+                return back;
+            }
             if (name.equalsIgnoreCase("setSortEntry")) {
                 throw fail("not supported: \"setSortEntry\" of a SortedCollection, as its page tells of the parameter lnkReceiver, which it does not have, and not how the entry-point is called (clsrtd0b)");
             }
@@ -9463,7 +9471,7 @@ final class Cobol {
             }
             for (String m : List.of("after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst",
                     "removeLast", "size", "includes", "occurrencesOf", "isEmpty", "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity",
-                    "isat", "isatIdentity", "indexOfSubCollection", "copyEmpty", "copyEmptyWithSize", "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith",
+                    "isat", "isatIdentity", "indexOfSubCollection", "copyEmpty", "copyEmptyWithSize", "copyFromTo", "copyReplace", "copyReplaceAll",
                     "copyWithOut", "reverse", "concat", "replaceSubCollection", "asArray", "asBag", "asValueSet", "asIdentitySet",
                     "asOrderedCollection", "isCompatible", "removeAll", "indexOf", "containsCharacters", "isIndexed", "display", "AsSeparatedString",
                     "As0ASeparatedString", "atNoGC", "atAllPut", "replaceAll")) {

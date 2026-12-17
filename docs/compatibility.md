@@ -1650,8 +1650,11 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   twice the size of the collection for `copyReplaceAll`; with fewer elements from fromSource
   than between the indices `replaceSubCollection` raises exception 4, "Size of the replacement
   collection does not match size indicated by indices" (sequence.cbl, oocobol.err), and of a
-  SortedCollection the exception of `atPut` (clsrtd05). Refused: `copyWith` of a
-  SortedCollection, which dynarray.cbl adds to a copy by its sort method, overlapping occurrences
+  SortedCollection the exception of `atPut` (clsrtd05); `copyWith` of a SortedCollection sends
+  `copy`, which keeps the sort method, and `add` to the copy (dynarray.cbl), so the copy is a
+  SortedCollection with the element where `add` puts it (srtdclln.cbl), which may ask the sort
+  method written in COBOL (tests `micro_focus_copies_of_sequenced_collections`,
+  `micro_focus_sorted_collection`, and `oo-sorted-mf` compiled and in Java). Refused: overlapping occurrences
   for `copyReplaceAll` of an OrderedCollection, which dynarray.cbl looks for from the position
   after the last one, an empty collection to replace, indices out of the bounds or in the other
   order, and a collection which has no order as the argument.

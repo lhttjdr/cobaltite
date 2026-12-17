@@ -1271,6 +1271,12 @@ fn sorted_collection_as_in_the_interpreter() {
     let runs = [
         format!("{make}{}{show}", add("add", &[30, 10, 40, 20, 50])),
         format!("{make}{by_down}{}{show}", add("add", &[30, 10, 40, 20])),
+        // "copyWith" (clseqn08, cldyar0f): "copy" and "add" to the copy by the sort method (dynarray.cbl).
+        format!(
+            "{make}{by_down}{}INVOKE Item \"new\" RETURNING A\nMOVE 20 TO K\nINVOKE A \"setKey\" USING K\nINVOKE D \"copyWith\" USING A RETURNING S\n\
+             INVOKE D \"size\" RETURNING N\nDISPLAY N\nSET D TO S\n{show}",
+            add("add", &[30, 10, 40])
+        ),
         format!("{make}{}INVOKE D \"reSort\"\nINVOKE D \"remove\" USING A\nINVOKE D \"first\" RETURNING A\nINVOKE A \"show\"\n{show}", add("addNoSort", &[30, 10, 20])),
         format!("{make}{}", add("add", &[10, 20, 10])),
         format!("{make}{by_down}{}", add("add", &[10, 10])),

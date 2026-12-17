@@ -2292,11 +2292,17 @@ fn micro_focus_copies_of_sequenced_collections() {
     // SortedCollections" (clsrtd0d).
     let sorted = format!("{}MOVE 1 TO F\nMOVE 2 TO G\nINVOKE D \"copyFromTo\" USING F G RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}", values_of("D", "SortedCollection", &[9, 5, 7]), shown("S"));
     assert_eq!(mf_sequences(&sorted), displayed(&[5, 7, 1]));
+    // "copyWith" of a SortedCollection, a copy, which is a SortedCollection with the same sort
+    // method, to which the element is added as "add" adds it (dynarray.cbl and srtdclln.cbl of
+    // Personal COBOL 1.1); the collection itself stays as it is.
+    let with = format!(
+        "{}MOVE 6 TO E\nINVOKE D \"copyWith\" USING E RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}{}",
+        values_of("D", "SortedCollection", &[9, 5, 7]),
+        shown("S"),
+        shown("D")
+    );
+    assert_eq!(mf_sequences(&with), displayed(&[1, 5, 6, 7, 9, 5, 7, 9]));
     let refusals = [
-        (
-            format!("{}INVOKE D \"copyWith\" USING E RETURNING S", values_of("D", "SortedCollection", &[5])),
-            "not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it".to_string(),
-        ),
         // "Raise an exception as SortedCollections should not implement this method": "atPut"
         // (clsrtd05), which "replaceSubCollection" sends, and "insertAllAfter" (clsrtd08), which
         // "concat" sends.
@@ -3267,6 +3273,11 @@ fn micro_focus_sorted_collection() {
     let by_down = "INVOKE Sorter \"new\" RETURNING S\nINVOKE D \"setSortMethod\" USING S \"down\"\n";
     assert_eq!(run(&format!("{make}{}{show}", add("add", &[30, 10, 40, 20, 50]))), "0010\n0020\n0030\n0040\n0050\n");
     assert_eq!(run(&format!("{make}{by_down}{}{show}", add("add", &[30, 10, 40, 20]))), "0040\n0030\n0020\n0010\n");
+    // "copyWith" (clseqn08, cldyar0f): "copy" and "add" to the copy (dynarray.cbl), which sorts by
+    // the method of "setSortMethod" of the collection; the collection keeps its 3 elements.
+    let copy_with = "INVOKE Item \"new\" RETURNING A\nMOVE 20 TO K\nINVOKE A \"setKey\" USING K\nINVOKE D \"copyWith\" USING A RETURNING S\n\
+                     INVOKE D \"size\" RETURNING N\nDISPLAY N\nSET D TO S\n";
+    assert_eq!(run(&format!("{make}{by_down}{}{copy_with}{show}", add("add", &[30, 10, 40]))), "+0000000003\n0040\n0030\n0020\n0010\n");
     // "addNoSort", then "reSort" (clsrtd03, clsrtd0a); "remove" and "first" as of an
     // OrderedCollection.
     let statements = format!("{make}{}INVOKE D \"reSort\"\nINVOKE D \"remove\" USING A\nINVOKE D \"first\" RETURNING A\nINVOKE A \"show\"\n{show}", add("addNoSort", &[30, 10, 20]));
@@ -3304,7 +3315,8 @@ fn micro_focus_sorted_collection() {
 #[test]
 fn micro_focus_sorted_collection_by_its_source() {
     let lines = |all: &[&str]| -> String { all.iter().map(|k| format!("{k}\n")).collect() };
-    let expected = lines(&["0010", "0020", "0030", "0040", "0050", "0040", "0030", "0020", "0010", "0010", "0010", "0030", "+0000000003", "+0000000009", "+0000000500"])
+    let expected = lines(&["0010", "0020", "0030", "0040", "0050", "0040", "0030", "0020", "0010", "+0000000004", "0040", "0030", "0025", "0020", "0010"])
+        + &lines(&["0010", "0010", "0030", "+0000000003", "+0000000009", "+0000000500"])
         + &lines(&["0010a", "0010c", "0020b", "-", "0010b", "0010a", "-", "0010b", "0020c", "0020a", "-", "0030d", "0020d", "0010d", "-"])
         + &lines(&["0010z", "0010x", "0020w", "0030y", "-", "0030y", "0020w", "0010z", "-", "0010z", "0020w", "0030y", "-", "0010z", "0020w", "0030y", "-", "0030y", "0010z", "0020w", "-"])
         + &lines(&["+0000000003", "+0000000002", "a", "b", "b", "apple|", "fig  |", "pear |"]);

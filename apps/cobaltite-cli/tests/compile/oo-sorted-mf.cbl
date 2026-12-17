@@ -61,6 +61,15 @@
            MOVE 40 TO K PERFORM ADD-ONE
            MOVE 20 TO K PERFORM ADD-ONE
            PERFORM SHOW-ALL
+      * "copyWith" (clseqn08, cldyar0f): "copy", and "add" to the
+      * copy, by the sort method of the collection (dynarray.cbl),
+      * which keeps its own 4 elements.
+           MOVE 25 TO K PERFORM MAKE-ONE
+           INVOKE D "copyWith" USING A RETURNING E
+           INVOKE D "size" RETURNING N
+           DISPLAY N
+           SET D TO E
+           PERFORM SHOW-ALL
       * "addNoSort", then "reSort".
            INVOKE SortedCollection "ofReferences" USING I RETURNING D
            MOVE 30 TO K PERFORM ADD-NO-SORT
