@@ -82,10 +82,14 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not �
     programs use some of them as host variables. Find out from all versions of the manual which words are
     reserved where (in EXEC SQL, as host variables, as names of the program), record what was checked, and make
     the table follow it.
-37. Running (◐, note ¹⁷): PL/SQL runs by its answer only, and some statements are refused
-    (input.md#statements-of-procobol-which-are-refused). Each refused statement: execute it by the manuals, or
-    record which manuals were checked. Also `REQUEST BEGIN` and `REQUEST END` of 23.6 (5.10 of the guide 26)
-    and `BOOLEAN` of `VAR` (5.4 of the guide 23), which are parsed and refused.
+37. Running (◐, note ¹⁷): PL/SQL runs by its answer only (to be decided). Three statements stay refused,
+    as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
+    CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of
+    12.1 to 23, the Getting Started guides, the Pro*COBOL 1.8 Supplement, the Precompilers 1.8 Programmer's
+    Guide); tables of host variables in `RETURNING ... INTO` (the guides of 8.1.5 to 26, the SQL Language
+    Reference of 19, 23 and 26); a subquery as the table of INSERT, UPDATE and DELETE beyond one table,
+    names of columns and WHERE (the SQL Language Reference 23, CREATE VIEW: it depends on the keys of the
+    database).
 
 ## Versions of dialects
 

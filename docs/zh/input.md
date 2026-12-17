@@ -177,7 +177,7 @@ sqlstate = "40001"
 ```toml
 [[sql]]
 statement = "SELECT NAME INTO ... FROM CUST WHERE ID = :WS-ID"
-with = { WS-ID = 5 }                         # a text, a number or { null = true }
+with = { WS-ID = 5 }                         # a text, a number, true, false or { null = true }
 rows = [["SMITH"]]
 ```
 
@@ -349,10 +349,11 @@ Method 4 在这里的其他做法：
 - `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本和 FOR 子句（G 7-12）也没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
 - 作为 INSERT、UPDATE 和 DELETE 的表的子查询，其中不只有列名、一个表和 WHERE 子句。SQL Language Reference 23（CREATE VIEW）不允许修改带有集合运算符、DISTINCT、聚合或分析函数、GROUP BY、ORDER BY、MODEL、CONNECT BY 或 START WITH 子句、列列表中有表达式或子查询，或者带连接的视图，除非它有 INSTEAD OF 触发器。连接在某个表是 key-preserved 时也可以修改，但这取决于数据库的键，这里不知道。
 
-以下也会被拒绝，虽然手册说明了它们做什么，但尚未执行（见 todo.md）：
+### Pro*COBOL 的 REQUEST BEGIN、REQUEST END 和 BOOLEAN
 
-- 23.6 的 `REQUEST BEGIN` 和 `REQUEST END`，它们可能替换连接，并回滚未提交的内容（26 版指南 5.10）。
-- 23 的 `EXEC SQL VAR` 的 `BOOLEAN`，以及 `PIC X` 和 `PIC 9` 从 BOOLEAN 列得到什么（23 版指南 5.4）。
+23.6 的 `REQUEST BEGIN` 和 `REQUEST END`（带不带 `AT` 都可以）与其他语句一样，由输入描述给出回答（26 版指南 5.10）。`REQUEST END` 回滚未提交的事务；如果收到了计划维护的通知，或者连接没有响应，`REQUEST BEGIN` 会用新连接替换它。这些是否发生只有数据库知道：所以 `REQUEST END` 之后，`ROLLBACK` 可能关闭的游标可能已关闭，`REQUEST BEGIN` 之后所有游标都是如此，对它们的 `FETCH` 需要自己的回答；表的 LOB 的定位符也不再能确定指向它。有 LOB 打开时它们会停止，因为 `ROLLBACK` 会丢弃它（13-9）。ORACA 不保存它们的文本。
+
+23 的 BOOLEAN 列在回答中写作 `true` 或 `false`。`PIC 9` 得到 1 或 0，`PIC X` 得到“a true or false value”（23 版指南 5.4；表 4-3 列出 `PIC 9(1)` 和 `PIC X(5)`），即 `TRUE` 或 `FALSE` 后补空格，与 BOOLEAN 到 CHAR(n) 的 CAST 一样；`PIC X` 太短时会停止，因为此时 CAST 是错误（SQL Language Reference 23，Boolean Data Type）。`VAR` 的其他外部数据类型对它会被拒绝，描述符也是，因为指南只讲了 C 的描述符的 BOOLEAN（9.18）。`EXEC SQL VAR ... IS BOOLEAN` 的宿主变量把 "TRUE"、"true" 和非 0 整数给作 TRUE，把 "FALSE"、"false" 和 0 给作 FALSE；其他值会停止（4.1.2.24）。表 4-2 没有给 BOOLEAN 长度和代码，所以 `BOOLEAN(n)` 和方法 4 中的 BOOLEAN 会被拒绝。回答的 `with` 中，`true` 和 `false` 按数据库的接受方式匹配文本：SQL Language Reference 23 表 2-6 的字面量（`true`、`yes`、`on`、`1`、`t`、`y` 及其对应值），不分大小写，以及数字。
 
 ### 同一源文件的程序
 

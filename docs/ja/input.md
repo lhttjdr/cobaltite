@@ -177,7 +177,7 @@ sqlstate = "40001"
 ```toml
 [[sql]]
 statement = "SELECT NAME INTO ... FROM CUST WHERE ID = :WS-ID"
-with = { WS-ID = 5 }                         # a text, a number or { null = true }
+with = { WS-ID = 5 }                         # a text, a number, true, false or { null = true }
 rows = [["SMITH"]]
 ```
 
@@ -348,10 +348,11 @@ Oracle 動的 SQL Method 4 の SQLDA は、プログラム自身が宣言する�
 - `RETURNING ... INTO` のホスト変数の表。マニュアルはその使い方を述べておらず（G 5-7、E-23、E-40、E-64）、8.1.5 から 26 の版も FOR 句（G 7-12）も同じです。19、23、26 の SQL Language Reference は、複数行では値が「bind arrays」に入るとしか言いません。
 - INSERT、UPDATE、DELETE の表としての副問合せで、列の名前、一つの表、WHERE 句より多くを持つもの。SQL Language Reference 23（CREATE VIEW）は、集合演算子、DISTINCT、集計関数や分析関数、GROUP BY、ORDER BY、MODEL、CONNECT BY、START WITH 句、列の並びの中の式や副問合せ、または結合を持つビューを、INSTEAD OF トリガーがなければ変更させません。結合は表がキー保存であれば変更できることもありますが、それはデータベースのキーによるので、ここでは分かりません。
 
-次のものも、マニュアルが何をするかを述べていますが、まだ実行しないので拒否します（todo.md を参照）：
+### Pro*COBOL の REQUEST BEGIN、REQUEST END と BOOLEAN
 
-- 23.6 の `REQUEST BEGIN` と `REQUEST END`。接続を置き換えたり、コミットされていないものをロールバックしたりします（26 のガイド 5.10）。
-- 23 の `EXEC SQL VAR` の `BOOLEAN` と、`PIC X` と `PIC 9` が BOOLEAN 列から得るもの（23 のガイド 5.4）。
+23.6 の `REQUEST BEGIN` と `REQUEST END` は、`AT` があってもなくても、ほかの文と同じく入力の記述が答えます（26 のガイド 5.10）。`REQUEST END` はコミットされていないトランザクションをロールバックし、`REQUEST BEGIN` は計画メンテナンスの通知を受けたか接続が応答しないとき、接続を新しいものに置き換えます。それが起きたかはデータベースだけが知っています。そのため `REQUEST END` の後は `ROLLBACK` が閉じうるカーソルが、`REQUEST BEGIN` の後はすべてのカーソルが閉じているかもしれず、その `FETCH` には専用の答えが要ります。表の LOB のロケーターも、それを指すとはもう言えません。LOB が開いているときは止まります。`ROLLBACK` はそれを破棄するからです（13-9）。ORACA はそれらのテキストを保存しません。
+
+23 の BOOLEAN 列は、答えでは `true` か `false` と書きます。`PIC 9` は 1 か 0 を、`PIC X` は「a true or false value」を得ます（23 のガイド 5.4。表 4-3 は `PIC 9(1)` と `PIC X(5)` を挙げる）。これは BOOLEAN から CHAR(n) への CAST と同じく、`TRUE` か `FALSE` の後に空白を補ったものです。`PIC X` が短すぎると止まります。そのとき CAST はエラーだからです（SQL Language Reference 23、Boolean Data Type）。`VAR` のほかの外部データ型には拒否します。記述子も同じで、ガイドは C の記述子の BOOLEAN しか述べていません（9.18）。`EXEC SQL VAR ... IS BOOLEAN` のホスト変数は、"TRUE"、"true"、0 以外の整数を TRUE、"FALSE"、"false"、0 を FALSE として渡し、ほかの値では止まります（4.1.2.24）。表 4-2 は BOOLEAN に長さもコードも与えていないので、`BOOLEAN(n)` と方法 4 の BOOLEAN は拒否します。答えの `with` の `true` と `false` は、データベースが受け取るとおりにテキストと照合します。SQL Language Reference 23 の表 2-6 のリテラル（`true`、`yes`、`on`、`1`、`t`、`y` とその反対）を大文字小文字を問わず、そして数値です。
 
 ### 一つのソースのプログラム
 

@@ -755,7 +755,7 @@ fn wrong_answers() {
         assert_eq!(error.to_string(), format!("in.toml, {expected}"));
     };
     wrong("[[sql]]\nrows = []", "line 2: an answer of SQL must have a statement");
-    wrong(&answer("SELECT", "with = { A = { hex = '00' } }\nrows = []"), "line 4: A must be a text, a number, a date, a time, a timestamp or { null = true }");
+    wrong(&answer("SELECT", "with = { A = { hex = '00' } }\nrows = []"), "line 4: A must be a text, a number, true, false, a date, a time, a timestamp or { null = true }");
     wrong(&answer("SELECT", "columns = []\nrows = []"), "line 2: columns are only for DESCRIBE, which does not have rows or sets, nor an error");
     wrong(&answer("SELECT", "columns = [{ name = 'A' }]"), "line 4: a column must have name, type and length, as Db2 has them in SQLNAME, SQLTYPE and SQLLEN");
     wrong(&answer("SELECT", "columns = [{ name = 'A', type = 408, length = 0 }]"), "line 4: not supported: the type of a column is that of a LOB, which needs two variables in an SQLDA");
@@ -766,7 +766,7 @@ fn wrong_answers() {
     wrong(&answer("COMMIT", "sqlcode = 0\nsqlstate = '0'"), "line 5: sqlstate must have 5 characters");
     wrong(&answer("COMMIT", "cols = 0"), "line 4: cols is not something which an answer of SQL has");
     wrong(&answer("SELECT", "rows = ['A']"), "line 4: rows must be a list of rows, which are lists of values: [[\"A\", 1], [\"B\", { null = true }]]");
-    wrong(&answer("SELECT", "rows = [[true]]"), "line 4: a value must be a text, a number, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }");
+    wrong(&answer("SELECT", "rows = [[[1]]]"), "line 4: a value must be a text, a number, true, false, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }");
     wrong("other-sql = { row-count = 1 }", "line 2: other-sql needs sqlcode");
     wrong("not-found = 0", "line 2: not-found must be more than zero");
 }
@@ -2501,12 +2501,6 @@ fn handles_of_pro_cobol() {
     assert!(why(&["THREADS=YES"], default).contains("DELETE FROM T is not after a CONTEXT USE of a runtime context"));
     let twice = "SQL{ENABLE THREADS}. SQL{ENABLE THREADS}.";
     assert!(run(&["THREADS=YES"], "", twice).1.unwrap_err().contains("for the second time"));
-    // REQUEST BEGIN and REQUEST END of 23.6 change the connection and roll back (5.10 of the guide
-    // 26), which is not executed.
-    assert!(why(&[], "SQL{REQUEST BEGIN}.").contains("not supported: REQUEST BEGIN, which marks a boundary of a request of the application (5.10"));
-    assert!(why(&[], "SQL{AT :CTX1 REQUEST END}.").contains("REQUEST END, which marks a boundary"));
-    // BOOLEAN of VAR (23, 5.4 of its guide) is refused as well.
-    assert!(why(&[], "SQL{VAR N IS BOOLEAN}.").contains("not supported: BOOLEAN of VAR (5.4 of the Pro*COBOL Programmer's Guide 23)"));
     let late = "SQL{CONTEXT ALLOCATE :CTX1}. SQL{ENABLE THREADS}.";
     assert!(run(&["THREADS=YES"], "", late).1.unwrap_err().contains("after another executable SQL statement"));
     // Cursor variables and LOBs have tests of their own.
@@ -3471,4 +3465,90 @@ fn allownullchar_of_open_esql() {
     assert_eq!(with_sql_directive("SQL", &toml, procedure), ("+0000000000\n".into(), Ok(0)));
     assert_eq!(with_sql_directive("SQL(NOALLOWNULLCHAR)", &toml, procedure), ("+0000000000\n".into(), Ok(0)));
     assert_eq!(with_sql_directive("SQL(ALLOWNULLCHAR)", &toml, procedure), ("+0000000100\n".into(), Ok(0)));
+}
+
+/// REQUEST BEGIN and REQUEST END of 23.6 (Pro*COBOL Programmer's Guide 26, 5.10): the database
+/// answers them; REQUEST END rolls back a transaction which is not committed and REQUEST BEGIN may
+/// replace the connection, which only the database knows, so the cursors may be closed after them
+/// as after ROLLBACK, and all of them after REQUEST BEGIN.
+#[test]
+fn request_boundaries_of_pro_cobol() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let decl = "01 NAME PIC X(5). 01 A-BLOB SQL-BLOB. 01 N PIC S9(9) COMP VALUE 4.";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = || Some(OracleOptions::of(&[&[]]).unwrap());
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options());
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    // Examples 5-2 and 5-5: the default connection.
+    let both = "SQL{REQUEST BEGIN}. DISPLAY SQLCODE. SQL{REQUEST END}. DISPLAY SQLCODE.";
+    assert_eq!(run("other-sql = { sqlcode = 0 }", both), ok("+0000000000\n+0000000000\n"));
+    // What the database says, as for any statement: here that the connection is lost.
+    let lost = answer("REQUEST BEGIN", "sqlcode = -3113");
+    assert_eq!(run(&lost, "SQL{REQUEST BEGIN}. DISPLAY SQLCODE."), ok("-0000003113\n"));
+    // A cursor FOR UPDATE may be closed by the rollback of REQUEST END (10.2, 3-12), another one not.
+    let rows = |query: &str| "other-sql = { sqlcode = 0 }\n".to_string() + &answer(query, "rows = [['A'], ['B']]");
+    let for_update = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST FOR UPDATE}. SQL{OPEN C1}. SQL{REQUEST END}. SQL{FETCH C1 INTO :NAME}.";
+    let (_, result) = run(&rows("SELECT NAME FROM CUST FOR UPDATE"), for_update);
+    assert!(result.unwrap_err().contains("whether the cursor C1 is still open after REQUEST END depends on the database"));
+    let plain = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{REQUEST END}. SQL{FETCH C1 INTO :NAME}. DISPLAY NAME.";
+    assert_eq!(run(&rows("SELECT NAME FROM CUST"), plain), ok("A    \n"));
+    // A new connection has none of the cursors of the old one.
+    let begun = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{REQUEST BEGIN}. SQL{FETCH C1 INTO :NAME}.";
+    let (_, result) = run(&rows("SELECT NAME FROM CUST"), begun);
+    assert!(result.unwrap_err().contains("whether the cursor C1 is still open after REQUEST BEGIN depends on the database"));
+    // ROLLBACK discards an open LOB (10.2, 13-9), so after REQUEST END it is not known whether it is open.
+    let lob = "SQL{ALLOCATE :A-BLOB}. SQL{LOB CREATE TEMPORARY :A-BLOB}. SQL{LOB OPEN :A-BLOB READ WRITE}. SQL{REQUEST END}.";
+    let (_, result) = run("other-sql = { sqlcode = 0 }", lob);
+    assert!(result.unwrap_err().contains("not supported: REQUEST END while a LOB is open"));
+}
+
+/// BOOLEAN of 23 (Pro*COBOL Programmer's Guide 23): a PIC 9 gets 1 or 0 from a BOOLEAN column, a PIC X
+/// "a true or false value" (5.4, Table 4-3), which is 'TRUE' or 'FALSE' with spaces after it, as a CAST
+/// of BOOLEAN to CHAR(n) gives it (SQL Language Reference 23, Boolean Data Type). A host variable of
+/// VAR ... IS BOOLEAN gives TRUE for "TRUE", "true" and integers other than 0, FALSE for "FALSE", "false"
+/// and 0 (4.1.2.24). An answer writes the values as true and false.
+#[test]
+fn boolean_of_pro_cobol() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let decl = "01 BX PIC X(5). 01 B4 PIC X(4). 01 B9 PIC 9(1). 01 BV PIC X(5) VALUE \"true\".
+            01 BN PIC S9(4) COMP VALUE 7. 01 BW PIC X(5) VALUE \"maybe\". 01 YN PIC X(3) VALUE \"yes\".";
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{decl}\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let options = || Some(OracleOptions::of(&[&[]]).unwrap());
+    let run = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_with(toml, &program(procedure), options());
+        (out, result)
+    };
+    let why = |procedure: &str| lowered_with(&program(procedure), options()).unwrap_err().join("\n");
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let select = |value: &str| answer("SELECT B INTO ... FROM T", &format!("rows = [[{value}]]"));
+    // Into a PIC X: TRUE or FALSE, with spaces after it; into a PIC 9: 1 or 0 (5.4).
+    assert_eq!(run(&select("true"), "SQL{SELECT B INTO :BX FROM T}. DISPLAY BX \"|\"."), ok("TRUE |\n"));
+    assert_eq!(run(&select("false"), "SQL{SELECT B INTO :BX FROM T}. DISPLAY BX \"|\"."), ok("FALSE|\n"));
+    assert_eq!(run(&select("true"), "SQL{SELECT B INTO :B9 FROM T}. DISPLAY B9."), ok("1\n"));
+    assert_eq!(run(&select("false"), "SQL{SELECT B INTO :B9 FROM T}. DISPLAY B9."), ok("0\n"));
+    // FALSE does not fit into 4 bytes: the CAST is an error then.
+    let (_, result) = run(&select("false"), "SQL{SELECT B INTO :B4 FROM T}.");
+    assert!(result.unwrap_err().contains("B4 has 4 bytes, too few for FALSE"));
+    assert_eq!(run(&select("true"), "SQL{SELECT B INTO :B4 FROM T}. DISPLAY B4 \"|\"."), ok("TRUE|\n"));
+    // VAR ... IS BOOLEAN: what the host variable gives (4.1.2.24).
+    let insert = |name: &str, value: &str| answer(&format!("INSERT INTO T VALUES (:{name})"), &format!("with = {{ {name} = {value} }}\nsqlcode = 0"));
+    let var = |name: &str| format!("SQL{{VAR {name} IS BOOLEAN}}. SQL{{INSERT INTO T VALUES (:{name})}}. DISPLAY SQLCODE.");
+    assert_eq!(run(&insert("BV", "true"), &var("BV")), ok("+0000000000\n"));
+    assert_eq!(run(&insert("BN", "true"), &var("BN")), ok("+0000000000\n"));
+    let (_, result) = run(&insert("BV", "false"), &var("BV"));
+    assert!(result.unwrap_err().contains("no answer"));
+    let (_, result) = run(&insert("BW", "true"), &var("BW"));
+    assert!(result.unwrap_err().contains("BW has \"maybe\", which is not TRUE, true, FALSE, false or an integer"));
+    // Without VAR the database takes the text, of Table 2-6 of the SQL Language Reference 23.
+    let yes = "SQL{INSERT INTO T VALUES (:YN)}. DISPLAY SQLCODE.";
+    assert_eq!(run(&insert("YN", "true"), yes), ok("+0000000000\n"));
+    // Table 4-2 gives BOOLEAN no length.
+    assert!(why("SQL{VAR BX IS BOOLEAN(5)}.").contains("gives BOOLEAN of VAR no length"));
 }

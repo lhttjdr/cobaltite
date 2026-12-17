@@ -229,7 +229,7 @@ An entry can be for certain values in the host variables which the statement use
 ```toml
 [[sql]]
 statement = "SELECT NAME INTO ... FROM CUST WHERE ID = :WS-ID"
-with = { WS-ID = 5 }                         # a text, a number or { null = true }
+with = { WS-ID = 5 }                         # a text, a number, true, false or { null = true }
 rows = [["SMITH"]]
 ```
 
@@ -637,12 +637,26 @@ Pro\*COBOL 10.2 Programmer's Guide.
   INSTEAD OF triggers. A join can also be changed where a table is key-preserved, which depends on the
   keys of the database and is not known here.
 
-Refused as well, though the manuals say what they do, as it is not executed yet (see todo.md):
+### REQUEST BEGIN, REQUEST END and BOOLEAN of Pro*COBOL
 
-- `REQUEST BEGIN` and `REQUEST END` of 23.6, which may replace the connection and roll back what
-  is not committed (5.10 of the guide 26).
-- `BOOLEAN` of `EXEC SQL VAR` of 23, with what a `PIC X` and a `PIC 9` get from a BOOLEAN column
-  (5.4 of the guide 23).
+`REQUEST BEGIN` and `REQUEST END` of 23.6, with `AT` or without it, are answered by the description of
+the input as other statements are (5.10 of the guide 26). `REQUEST END` rolls back a transaction which
+is not committed, and `REQUEST BEGIN` replaces the connection by a new one if a planned maintenance was
+notified or the connection does not answer. Whether that happens only the database knows: so after
+`REQUEST END` the cursors which `ROLLBACK` may close may be closed, after `REQUEST BEGIN` all of them, and
+a `FETCH` of them needs its own answer; a locator of a LOB of a table is no more known to be for it.
+With a LOB open they stop, as `ROLLBACK` discards it (13-9). The ORACA does not get their text.
+
+A BOOLEAN column of 23 is `true` or `false` in an answer. A `PIC 9` gets 1 or 0, a `PIC X` "a true or
+false value" (5.4 of the guide 23; Table 4-3 has `PIC 9(1)` and `PIC X(5)`), which is `TRUE` or `FALSE`
+with spaces after it, as a CAST of BOOLEAN to CHAR(n) gives it; a `PIC X` too short for it stops, as the
+CAST is an error then (SQL Language Reference 23, Boolean Data Type). Other external datatypes of `VAR`
+are refused for it, and so are descriptors, for which the guide tells BOOLEAN of C only (9.18). A host
+variable of `EXEC SQL VAR ... IS BOOLEAN` gives TRUE for "TRUE", "true" and an integer other than 0, and
+FALSE for "FALSE", "false" and 0; other values stop (4.1.2.24). Table 4-2 gives BOOLEAN no length and no
+code, so `BOOLEAN(n)` and BOOLEAN in Method 4 are refused. In `with` of an answer `true` and `false` match
+a text as the database takes it: the literals of Table 2-6 of the SQL Language Reference 23 (`true`,
+`yes`, `on`, `1`, `t`, `y` and the others) in any case, and numbers.
 
 ### Programs of one source
 

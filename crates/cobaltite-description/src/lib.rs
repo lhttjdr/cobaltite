@@ -332,6 +332,9 @@ pub enum Cell {
     /// it is put into a PIC X host variable: `{ date = "2026-12-17" }`, `{ time = "13:05:09" }`,
     /// `{ timestamp = "2026-12-17 13:05:09.123456" }` (OpenESQL 日付時刻データ型の処理, GUID-E8BBD698).
     Datetime(Datetime),
+    /// TRUE or FALSE of a BOOLEAN column of Oracle 23, for Pro*COBOL: `true`, `false` (Pro*COBOL
+    /// Programmer's Guide 23, 5.4).
+    Boolean(bool),
 }
 
 /// Year, month and day; hour, minute and second; the digits of the fraction of a second, as they are
@@ -958,7 +961,7 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
 fn with_of(item: &Item) -> Read<Vec<(String, Cell)>> {
     let one = |(name, value): (&str, &Item)| {
         let cell = value.as_value().and_then(cell_of).filter(|c| !matches!(c, Cell::Value(Value::Bytes(_))));
-        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number, a date, a time, a timestamp or {{ null = true }}"), value.span()))?;
+        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number, true, false, a date, a time, a timestamp or {{ null = true }}"), value.span()))?;
         Ok((name.trim_start_matches(':').replace(' ', "").to_uppercase(), cell))
     };
     table("with", item)?.iter().map(one).collect()
@@ -1030,8 +1033,11 @@ pub fn is_string(kind: i32) -> bool {
     matches!(kind & !1, 448 | 452 | 456 | 464 | 468 | 472)
 }
 
-/// `{ null = true }` or a value.
+/// `{ null = true }`, `true`, `false` or a value.
 fn cell_of(v: &Toml) -> Option<Cell> {
+    if let Some(b) = v.as_bool() {
+        return Some(Cell::Boolean(b));
+    }
     match v.as_inline_table().filter(|t| t.len() == 1 && t.contains_key("null")) {
         Some(t) => (t.get("null").and_then(Toml::as_bool) == Some(true)).then_some(Cell::Null),
         None => match datetime_cell(v) {
@@ -1051,7 +1057,10 @@ fn rows_of(item: &Item) -> Read<Rc<[Vec<Cell>]>> {
         if let Some(cell) = datetime_cell(v) {
             return cell.map_err(|why| (why, v.span()));
         }
-        let problem = || ("a value must be a text, a number, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }".to_string(), v.span());
+        if let Some(b) = v.as_bool() {
+            return Ok(Cell::Boolean(b));
+        }
+        let problem = || ("a value must be a text, a number, true, false, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }".to_string(), v.span());
         value_in(v).map(Cell::Value).ok_or_else(problem)
     };
     let row = |v: &Toml| v.as_array().ok_or_else(|| wrong(v.span()))?.iter().map(cell).collect::<Read<Vec<_>>>();
