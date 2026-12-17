@@ -835,9 +835,15 @@ fn switches(dialect: &str) -> &'static str {
 /// for each dialect ([`cobaltite_semantics::water`]): a clause the grammar does not know. The
 /// semantics refuse it in every dialect, and the suite has none. Runs with `COBALTITE_GOLDEN=full` or
 /// `COBALTITE_WATER=report`; it lists the runs and leaves them in `target/tmp/nist-water/water.tsv`.
+/// Not with `COBALTITE_NIST_JAVA` or `COBALTITE_NIST_COMPILE`: it only parses, which the plain run
+/// does, and those runs of the same binary go at the same time in one target directory, where they
+/// would remove each other's `nist-water`.
 #[test]
 fn water_of_the_recovery() {
     if std::env::var("COBALTITE_WATER").is_err() && std::env::var("COBALTITE_GOLDEN").map_or(true, |v| v != "full") {
+        return;
+    }
+    if is_java() || is_compiled() {
         return;
     }
     let base = Path::new(env!("CARGO_TARGET_TMPDIR")).join("nist-water");
