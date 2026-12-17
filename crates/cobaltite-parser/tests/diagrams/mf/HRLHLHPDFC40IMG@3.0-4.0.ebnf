@@ -1,0 +1,12 @@
+id: HRLHLHPDFC40IMG
+page: HRLHLHPDFB07 REWRITE 文, 書き方 1 (行順編成ファイル)
+versions: 3.0-4.0
+image: 3.0 | lrpdfc40
+image: 4.0 | lrpdfc40
+# without FROM literal; the whole format in a box of MF
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS LINE SEQUENTIAL.
+icons: MF | the box of MF around the whole of lrpdfc40
+---
+REWRITE record-name [ FROM identifier-1 ] [ END-REWRITE ]

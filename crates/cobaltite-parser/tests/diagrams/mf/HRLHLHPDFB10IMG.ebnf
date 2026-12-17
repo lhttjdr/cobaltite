@@ -1,0 +1,20 @@
+id: HRLHLHPDFB10IMG
+page: HRLHLHPDFB02 READ 文, 書き方 5 (索引ファイル)
+versions: 3.0-11.0
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM RECORD KEY IS DN1.
+also: file-section | 01 R2. 03 DN1 PIC X.
+also: file-control | SELECT FN2 ASSIGN TO "F2" ORGANIZATION IS INDEXED RECORD KEY IS SPLIT1 = DN2 DN3.
+also: file-section | FD FN2. 01 R3. 03 DN2 PIC X. 03 DN3 PIC X.
+note: FN2 has the split key SPLIT1, which READ FN1 uses: FLAG knows a split key only by its declaration.
+note: 3.0 to 5.0 are the bytes of Visual COBOL; Enterprise Developer 3.0 and 4.0 draw this format in lrpdfb10.
+note: INVALID KEY and NOT INVALID KEY are drawn in a bracket with double bars (HRLHLHNOTN: one or more, each once), written [ {| |} ].
+known: READ FN1 END-READ | FLAG"ANS74" not flagged | END-READ is of the standard of 1985 (3.0 and 4.0 box it ANS85, lrpdfb06 to b10); this drawing has no box on it, and the grammar follows the standard
+---
+READ file-name [ RECORD ] [ INTO identifier ]
+  <MF: [ WITH { [ KEPT | NO | IGNORE ] LOCK | WAIT } ]>
+  [ KEY [ IS ] { data-name | <ISO2002 MF: split-key-name> } ]
+  [ {| INVALID [ KEY ] imperative-statement-3
+     | <ANS85: NOT INVALID [ KEY ] imperative-statement-4> |} ]
+  [ END-READ ]

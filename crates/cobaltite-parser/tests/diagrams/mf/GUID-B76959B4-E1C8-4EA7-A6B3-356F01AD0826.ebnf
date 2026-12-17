@@ -1,0 +1,23 @@
+id: GUID-B76959B4-E1C8-4EA7-A6B3-356F01AD0826
+page: HRLHLHPDF40R VALUE 句, 定数名に関する規則 (書き方 3), constant-expression-1
+versions: 5.0-11.0
+place: working-storage
+template: 01 ID4 PIC 9.
+template: 78 X1 VALUE {}.
+note: the form of constant-expression-1 of format 3 (GUID-A32EF5B3-30F3-49D5-98E1-87FCF2BC0B41), which is for a level-78 entry only; ID4 is declared before it, so that NEXT and START OF have a data item before them.
+note: the parentheses of constant-expression-2 and constant-expression-3 are drawn in italics with the name; they are written as characters. The whole drawing is boxed MF.
+note: the rules say an operator works on integers; a sentence with literal-5 ("LIT5") and an operator is not one a programmer would write.
+---
+<MF: { literal-5
+     | NEXT
+     | { LENGTH | SIZE } [ OF ] { identifier-1 | literal-1 }
+     | START [ OF ] identifier-2
+     | DATE-COMPILED
+     | "(" constant-expression-2 ")" }
+  [ { "+" | "-" | "*" | "/" | AND | OR | EXCLUSIVE [ OR ] } [ NOT ]
+    { integer-1
+    | NEXT
+    | { LENGTH | SIZE } [ OF ] { identifier-3 | literal-2 }
+    | START [ OF ] identifier-4
+    | DATE-COMPILED
+    | "(" constant-expression-3 ")" } ] ...>

@@ -5,6 +5,8 @@ place: file-control
 select:
 template: {}.
 note: 3.0, 4.0 and 5.0 have other bytes, in the files of 3.0 and of 4.0 to 5.0.
+known: SELECT FN1 ASSIGN EXTF1 ORGANIZATION BINARY SEQUENTIAL | MF:19 flagged | 3.0 to 5.0 do not draw BINARY SEQUENTIAL (lrpdf206, HRLHLHPDF206IMG of 4.0 and 5.0), but pages of 3.0 describe it: GUID-C343BC7C ("ORGANIZATION BINARY SEQUENTIAL が指定されている。") and HRLHLHDRMF01U904 (the ORGANIZATION clause of RM/COBOL, "This clause is treated as equivalent to ORGANIZATION IS SEQUENTIAL"); so every level keeps it
+known: SELECT FN1 ASSIGN EXTF1 ORGANIZATION BINARY SEQUENTIAL | MF:20 flagged | the same
 ---
 SELECT [ <MF: [ NOT ]> OPTIONAL ] file-name-1 ASSIGN [ TO ]
   { [ EXTERNAL | DYNAMIC ] [ { LINE ADVANCING | MULTIPLE { REEL | UNIT } } FILE | DISK | KEYBOARD | DISPLAY | PRINTER | PRINTER-1 ]

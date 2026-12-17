@@ -1,0 +1,17 @@
+id: HRLHLHOOXT08IMG
+page: HRLHLHOOXT08 メソッド インターフェイス定義 (オブジェクト指向ネイティブ COBOL)
+versions: 3.0-11.0
+place: source
+template: CLASS-ID. C1 IS EXTERNAL.
+template: OBJECT.
+template: {}
+template: END OBJECT.
+template: END CLASS C1.
+icons: MF | the line of icons of HRLHLHOOXT08
+note: the drawing writes "method-name-1" in quotes, a literal; a method interface definition is in an external class (rule of the page).
+---
+METHOD-ID "." literal-1 "."
+[ linkage-section ]
+PROCEDURE DIVISION
+  [ INVOKED [ AS ] verb-signature [ OR [ AS ] verb-signature ] ... ] "."
+END METHOD literal-1 "."

@@ -1,0 +1,7 @@
+id: HRLHLHCLAN21IMG
+page: HRLHLHCLANU045F001 修飾, format 2
+versions: 3.0-11.0
+place: procedure
+template: PERFORM {}.
+---
+paragraph-name [ { IN | OF } section-name ]

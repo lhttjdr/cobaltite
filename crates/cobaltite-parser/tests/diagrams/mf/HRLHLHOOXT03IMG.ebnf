@@ -1,0 +1,15 @@
+id: HRLHLHOOXT03IMG
+page: HRLHLHOOXT04 クラス本体 (オブジェクト指向ネイティブ COBOL), format 1
+versions: 3.0-11.0
+place: source
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+icons: MF | the line of icons of HRLHLHOOXT04
+note: the drawing writes "external-name-1", a literal.
+---
+OBJECT SECTION "."
+CLASS-CONTROL "."
+  { class-name-3 IS CLASS literal-1 } ... "."
+[ data-division ]
+[ class-object ]

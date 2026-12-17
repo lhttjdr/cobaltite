@@ -1,0 +1,36 @@
+id: HRLHLHPDFA01IMG
+page: HRLHLHPDFA01 MERGE 文
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1". SELECT FN2 ASSIGN TO "F2". SELECT FN3 ASSIGN TO "F3".
+template: SELECT FN4 ASSIGN TO "F4". SELECT FN5 ASSIGN TO "F5".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: SD FN1. 01 DN1 PIC X.
+template: FD FN2 LABEL RECORDS ARE STANDARD. 01 R2 PIC X.
+template: FD FN3 LABEL RECORDS ARE STANDARD. 01 R3 PIC X.
+template: FD FN4 LABEL RECORDS ARE STANDARD. 01 R4 PIC X.
+template: FD FN5 LABEL RECORDS ARE STANDARD. 01 R5 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}.
+template: STOP RUN.
+template: PN3.
+template: STOP RUN.
+template: PN4.
+template: STOP RUN.
+note: file-name-1 is the sort file; ALPHA1 is not defined, as ALPHABET would be reported by FLAG"ANS74" in every sentence. ON, KEY, IS and COLLATING are not underlined; IS after KEY is boxed OSVS. The drawing names the repeated file after GIVING file-name-4 again; it is written file-name-5.
+---
+MERGE file-name-1 { [ ON ] { ASCENDING | DESCENDING } [ KEY ] <OSVS: [ IS ]> { data-name-1 } ... } ...
+[ [ COLLATING ] SEQUENCE [ IS ] alphabet-name ]
+USING file-name-2 { file-name-3 } ...
+{ OUTPUT PROCEDURE [ IS ] procedure-name-3 [ { THROUGH | THRU } procedure-name-4 ]
+| GIVING file-name-4 <ANS85: { file-name-5 } ...> }

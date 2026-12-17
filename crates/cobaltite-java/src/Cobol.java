@@ -2659,16 +2659,16 @@ final class Cobol {
                 this.library = null;
             }
 
-            Instance(Object library) {
+            Instance(Object library, boolean isClass) {
                 this.kind = null;
                 this.parts = new Part[0];
-                this.isClass = false;
+                this.isClass = isClass;
                 this.library = library;
             }
 
             /** The class it is of, as messages tell it: the file of one of the class library. */
             String className() {
-                return library instanceof Characters c ? (c.isBytes ? BYTE_ARRAY : CHARACTER_ARRAY) : kind.name;
+                return library != null ? fileOf(library) : kind.name;
             }
         }
 
@@ -2714,6 +2714,7 @@ final class Cobol {
         static final int SHAPE_SIGNED = 8;
         static final int SHAPE_WHOLE = 16;
         static final int SHAPE_LITTLE = 32;
+        static final int SHAPE_TEXT = 64;
 
         /**
          * An argument of INVOKE, for the methods of the class library: the object which an object reference refers to,
@@ -2792,13 +2793,13 @@ final class Cobol {
         static final String CHARACTER_ARRAY = "chararry";
         static final String BYTE_ARRAY = "bytearry";
 
-        private static long madeLibrary(Object library) {
-            all.add(new Instance(library));
+        private static long madeLibrary(Object library, boolean isClass) {
+            all.add(new Instance(library, isClass));
             return all.size();
         }
 
         private static long newCharacters(byte[] bytes, boolean isBytes) {
-            return madeLibrary(new Characters(bytes, isBytes));
+            return madeLibrary(new Characters(bytes, isBytes), false);
         }
 
         private static RuntimeException raised(String text) {
@@ -2944,18 +2945,1163 @@ final class Cobol {
             return arguments[0];
         }
 
+        /** [MF] The files of the classes of the class library which are executed here besides CharacterArray and ByteArray. */
+        static final String DICTIONARY = "dictinry";
+        static final String ASSOCIATION = "associtn";
+        static final String BAG = "bag";
+        static final String IDENTITY_DICTIONARY = "idictnry";
+        static final String VALUE_SET = "valueset";
+        static final String IDENTITY_SET = "iset";
+        static final String COMP5 = "comp5";
+        static final String COMPX = "compx";
+        static final String PICX = "picx";
+        static final String ARRAY = "array";
+        static final String ORDERED = "ordrdcll";
+
+        /** [MF] An intrinsic class of the library (18.1), as `Intrinsic` of cobaltite-runtime. */
+        private enum Intrinsic {
+            PIC_X("cobolpicx", PICX), COMP_5("COBOLComp5", COMP5), COMP_X("cobolcompx", COMPX);
+
+            final String className;
+            final String file;
+
+            Intrinsic(String className, String file) {
+                this.className = className;
+                this.file = file;
+            }
+        }
+
+        /** [MF] An intrinsic class for data of a length, as `Template` of cobaltite-runtime. */
+        private record Template(Intrinsic intrinsic, int size) {
+        }
+
+        /** [MF] The class object of a class of the library, by its file. */
+        private record LibraryClass(String file) {
+        }
+
+        /** [MF] The class object of an intrinsic class or of a clone of one, a template. */
+        private record IntrinsicClass(Template template) {
+        }
+
+        /** [MF] A clone of Association, with templates for the key and data part, or null for an object (7.3). */
+        private record AssociationClone(Template key, Template data) {
+        }
+
+        /** [MF] The data of an element of a collection "ofValues" (7.2). */
+        private record Value(Template template, byte[] bytes) {
+        }
+
+        /** [MF] A key of a Dictionary, and its data or 0. */
+        private static final class Entry {
+            final long key;
+            long data;
+
+            Entry(long key, long data) {
+                this.key = key;
+                this.data = data;
+            }
+        }
+
+        /** [MF] A Dictionary or IdentityDictionary "ofValues", as `Library::Dictionary` of cobaltite-runtime. */
+        private static final class Dictionary {
+            final List<Entry> entries = new ArrayList<>();
+            final boolean identity;
+            final Template keys;
+            final Template data;
+
+            Dictionary(boolean identity, Template keys, Template data) {
+                this.identity = identity;
+                this.keys = keys;
+                this.data = data;
+            }
+        }
+
+        /** [MF] A Bag, with its elements as often as each was added. */
+        private static final class Bag {
+            final List<Long> elements = new ArrayList<>();
+            final Template values;
+
+            Bag(Template values) {
+                this.values = values;
+            }
+        }
+
+        /** [MF] An Array, with an element at each index, or 0 where "atPut" did not store one. */
+        private static final class ArrayOf {
+            final List<Long> elements;
+            final Template values;
+
+            ArrayOf(List<Long> elements, Template values) {
+                this.elements = elements;
+                this.values = values;
+            }
+        }
+
+        /** [MF] An OrderedCollection, with its elements in order and the capacity it was made with. */
+        private static final class Ordered {
+            final List<Long> elements;
+            final int capacity;
+            final Template values;
+
+            Ordered(List<Long> elements, int capacity, Template values) {
+                this.elements = elements;
+                this.capacity = capacity;
+                this.values = values;
+            }
+        }
+
+        /** [MF] A ValueSet or IdentitySet, with its capacity until it grows (null then). */
+        private static final class ValueSet {
+            final List<Long> elements;
+            Integer capacity;
+            final boolean identity;
+            final Template values;
+
+            ValueSet(List<Long> elements, Integer capacity, boolean identity, Template values) {
+                this.elements = elements;
+                this.capacity = capacity;
+                this.identity = identity;
+                this.values = values;
+            }
+        }
+
+        private static String q(String text) {
+            return "\"" + text + "\"";
+        }
+
+        /** The file of the class of an object of the class library, as `Library::class` of cobaltite-runtime. */
+        private static String fileOf(Object library) {
+            if (library instanceof Characters c) {
+                return c.isBytes ? BYTE_ARRAY : CHARACTER_ARRAY;
+            }
+            if (library instanceof LibraryClass c) {
+                return c.file();
+            }
+            if (library instanceof IntrinsicClass c) {
+                return c.template().intrinsic().file;
+            }
+            if (library instanceof Value v) {
+                return v.template().intrinsic().file;
+            }
+            if (library instanceof AssociationClone) {
+                return ASSOCIATION;
+            }
+            if (library instanceof Dictionary d) {
+                return d.identity ? IDENTITY_DICTIONARY : DICTIONARY;
+            }
+            if (library instanceof ValueSet s) {
+                return s.identity ? IDENTITY_SET : VALUE_SET;
+            }
+            if (library instanceof Bag) {
+                return BAG;
+            }
+            if (library instanceof ArrayOf) {
+                return ARRAY;
+            }
+            return ORDERED;
+        }
+
+        /** What the class object of a class of the class library is, by its file (18.2.1). */
+        private static Object libraryClassOf(String file) {
+            switch (file) {
+                case PICX:
+                    return new IntrinsicClass(new Template(Intrinsic.PIC_X, 1));
+                case COMP5:
+                    return new IntrinsicClass(new Template(Intrinsic.COMP_5, 4));
+                case COMPX:
+                    return new IntrinsicClass(new Template(Intrinsic.COMP_X, 4));
+                default:
+                    return new LibraryClass(file);
+            }
+        }
+
+        /** [MF] The class object of a class of the class library, made when it is first needed, as `class_object` of cobaltite-runtime. */
+        static long libraryClass(String file) {
+            Object library = libraryClassOf(file);
+            for (int o = 0; o < all.size(); o++) {
+                Instance i = all.get(o);
+                boolean isIt = i.library instanceof LibraryClass c && library instanceof LibraryClass d && c.equals(d)
+                        || i.library instanceof IntrinsicClass s && library instanceof IntrinsicClass t && s.equals(t) && i.isClass;
+                if (isIt) {
+                    return o + 1;
+                }
+            }
+            return madeLibrary(library, true);
+        }
+
+        private static Object libraryOf(long object) {
+            return object == 0 ? null : all.get((int) object - 1).library;
+        }
+
+        /** An element which a method made to look for in a collection, and which is the last object made, is no longer needed. */
+        private static void forget(long element) {
+            if (element == all.size() && all.get((int) element - 1).library instanceof Value) {
+                all.remove(all.size() - 1);
+            }
+        }
+
+        /** The class of an object which has a method of this name of its own, written in COBOL, or null. */
+        private static String ownMethod(long object, String name) {
+            Instance i = all.get((int) object - 1);
+            if (i.kind == null) {
+                return null;
+            }
+            return methodOf(object, i, hierarchy(i.kind), name) != null ? i.kind.name : null;
+        }
+
         /** INVOKE of a class of the class library, by its file. */
         static Object sendToLibrary(String file, String method, int gives, String given, Area givenArea, Arg... arguments) {
-            String name = trimmed(method);
+            return toLibraryClass(file, trimmed(method), gives, given, givenArea, arguments);
+        }
+
+        /** [MF] A message to a class of the class library, by its name or its class object. */
+        private static Object toLibraryClass(String file, String name, int gives, String given, Area givenArea, Arg[] arguments) {
             switch (file) {
                 case CHARACTER_ARRAY:
                     return toTexts(false, name, gives, given, arguments);
                 case BYTE_ARRAY:
                     return toTexts(true, name, gives, given, arguments);
+                case DICTIONARY:
+                case IDENTITY_DICTIONARY:
+                    return toDictionaries(file.equals(IDENTITY_DICTIONARY), name, gives, given, arguments);
+                case VALUE_SET:
+                case IDENTITY_SET:
+                    return toSets(file.equals(IDENTITY_SET), name, gives, given, arguments);
+                case BAG:
+                    return toBags(name, gives, given, arguments);
+                case ARRAY:
+                case ORDERED:
+                    return toSequences(file, name, gives, given, arguments);
+                case ASSOCIATION:
+                    return toAssociations(name, gives, given, arguments);
+                case PICX:
+                case COMP5:
+                case COMPX:
+                    return toIntrinsicClass(((IntrinsicClass) libraryClassOf(file)).template(), name, gives, given, arguments);
                 default:
                     throw fail("not supported in Java yet: the class " + file + " of the class library");
             }
         }
+
+        /** [MF] A message to an object of the class library. */
+        private static Object toLibrary(Instance object, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            Object library = object.library;
+            if (library instanceof Characters c) {
+                return toCharacters(object, c, name, gives, given, givenArea, arguments);
+            }
+            if (library instanceof LibraryClass c) {
+                return toLibraryClass(c.file(), name, gives, given, givenArea, arguments);
+            }
+            if (library instanceof IntrinsicClass t) {
+                return toIntrinsicClass(t.template(), name, gives, given, arguments);
+            }
+            if (library instanceof AssociationClone) {
+                throw fail("not supported: the method " + q(name)
+                        + " of a clone of Association: of it only the class object is executed, as the template of a Dictionary");
+            }
+            if (library instanceof Dictionary d) {
+                return toDictionary(object, d, name, gives, given, givenArea, arguments);
+            }
+            if (library instanceof ValueSet s) {
+                return toSet(object, s, name, gives, given, givenArea, arguments);
+            }
+            if (library instanceof Bag b) {
+                return toBag(object, b, name, gives, given, arguments);
+            }
+            if (library instanceof ArrayOf a) {
+                return toArray(object, a, name, gives, given, givenArea, arguments);
+            }
+            if (library instanceof Ordered o) {
+                return toOrdered(object, o, name, gives, given, givenArea, arguments);
+            }
+            throw new AssertionError("the elements of collections of values are given back as data");
+        }
+
+        /** [MF] "ofValues" of Dictionary and IdentityDictionary (cldict0u, 7.3), as `to_dictionaries` of cobaltite-runtime. */
+        private static Object toDictionaries(boolean identity, String name, int gives, String given, Arg[] arguments) {
+            String which = identity ? "IdentityDictionary" : "Dictionary";
+            if (!name.equalsIgnoreCase("ofValues")) {
+                throw fail("not supported: the method " + q(name) + " of the class " + which + " of the class library");
+            }
+            if (arguments.length != 2) {
+                throw fail("the method \"ofValues\" has two parameters");
+            }
+            Arg template = arguments[0];
+            Object association = template.isObject() ? libraryOf(template.object) : null;
+            Template keys;
+            Template data;
+            if (association instanceof LibraryClass c && c.file().equals(ASSOCIATION)) {
+                keys = null;
+                data = null;
+            } else if (association instanceof AssociationClone a) {
+                keys = a.key();
+                data = a.data();
+            } else {
+                throw fail("not supported: \"ofValues\" of " + which + " with " + template.name
+                        + " as the template: only the class Association and its clones are executed");
+            }
+            if (identity && keys != null) {
+                throw fail("not supported: an IdentityDictionary with keys which are intrinsic data, which have no object references to compare,"
+                        + " as the class library reference does not tell how it compares them");
+            }
+            sizeIn("ofValues", arguments[1]);
+            return giveObject("ofValues", gives, given, madeLibrary(new Dictionary(identity, keys, data), false));
+        }
+
+        /** [MF] The object which an argument of a method of a collection refers to, which has to be an object reference. */
+        private static long objectOf(String method, Arg argument) {
+            if (!argument.isObject()) {
+                throw fail("the method " + q(method) + " of a collection of objects takes an object reference, but " + argument.name + " is not one");
+            }
+            return argument.object;
+        }
+
+        private static boolean isCollection(long object) {
+            Object l = libraryOf(object);
+            return l instanceof Dictionary || l instanceof Bag || l instanceof ArrayOf || l instanceof Ordered || l instanceof ValueSet;
+        }
+
+        /** [MF] Whether two objects are equal for a collection (7.1), as `are_equal` of cobaltite-runtime. */
+        private static boolean areEqual(String method, long a, long b) {
+            Value va = libraryOf(a) instanceof Value v ? v : null;
+            Value vb = libraryOf(b) instanceof Value v ? v : null;
+            if (va != null && vb != null && va.template().equals(vb.template())) {
+                return java.util.Arrays.equals(va.bytes(), vb.bytes());
+            }
+            if (va != null || vb != null) {
+                throw fail("not supported: " + q(method) + " of a collection, which compares intrinsic data with an object or with data of another template");
+            }
+            Characters ca = libraryOf(a) instanceof Characters c ? c : null;
+            Characters cb = libraryOf(b) instanceof Characters c ? c : null;
+            if (ca != null && cb != null && ca.isBytes == cb.isBytes) {
+                return sameCharacters(method, ca.bytes, cb.bytes);
+            }
+            if (ca != null || cb != null) {
+                Characters t = ca != null ? ca : cb;
+                throw fail("not supported: " + q(method) + " of a collection, which compares a " + t.name()
+                        + " with an object of another class, as the class library reference does not tell what \"equal\" of " + t.name() + " does then");
+            }
+            if (isCollection(a) || isCollection(b)) {
+                throw fail("not supported: " + q(method)
+                        + " of a collection with an element which is a collection, whose \"equal\" is not executed from another collection");
+            }
+            for (long o : new long[] {a, b}) {
+                if (o == 0) {
+                    continue;
+                }
+                for (String own : new String[] {"equal", "hash"}) {
+                    String c = ownMethod(o, own);
+                    if (c != null) {
+                        throw fail("not supported: " + q(method) + " of a collection with an object of " + c + ", which has a method " + q(own)
+                                + " of its own: methods written in COBOL are not executed from the class library");
+                    }
+                }
+            }
+            return a == b;
+        }
+
+        /** [MF] By "equal", or by object reference. */
+        private static boolean equal(String method, boolean identity, long a, long b) {
+            return identity ? a == b : areEqual(method, a, b);
+        }
+
+        /** [MF] Where the first element equal to this one is, or -1. */
+        private static int firstOf(List<Long> all, long element, String method, boolean identity) {
+            for (int i = 0; i < all.size(); i++) {
+                if (equal(method, identity, all.get(i), element)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /** [MF] "add" of an element to a set, which ignores a duplicate (clvalu01 of Server Express 1.0). */
+        private static void addedToSet(List<Long> elements, long element, String method, boolean identity) {
+            if (firstOf(elements, element, method, identity) < 0) {
+                elements.add(element);
+            }
+        }
+
+        private static int countOf(String method, List<Long> all, long element) {
+            int n = 0;
+            for (long k : all) {
+                if (areEqual(method, k, element)) {
+                    n++;
+                }
+            }
+            return n;
+        }
+
+        /** [MF] A message to a Dictionary (cldict00), as `to_dictionary` of cobaltite-runtime. */
+        private static Object toDictionary(Instance object, Dictionary d, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            String which = d.identity ? "IdentityDictionary" : "Dictionary";
+            List<Long> keys = new ArrayList<>();
+            for (Entry e : d.entries) {
+                keys.add(e.key);
+            }
+            if (name.equalsIgnoreCase("atPut")) {
+                // "Store lnkData at aKey. If this dictionary does not contain aKey then it creates a new entry" (cldict07).
+                if (arguments.length != 2) {
+                    throw fail("the method \"atPut\" has two parameters");
+                }
+                if (gives != GIVES_NOTHING) {
+                    throw fail("the method \"atPut\" gives nothing back, but INVOKE has " + given + " after RETURNING");
+                }
+                long k = partIn("atPut", arguments[0], d.keys);
+                if (k == 0) {
+                    throw fail("not supported: \"atPut\" with " + arguments[0].name + ", which is null, as the key");
+                }
+                int found = firstOf(keys, k, "atPut", d.identity);
+                if (found >= 0) {
+                    forget(k);
+                }
+                long value = partIn("atPut", arguments[1], d.data);
+                if (found >= 0) {
+                    d.entries.get(found).data = value;
+                } else {
+                    d.entries.add(new Entry(k, value));
+                }
+                return null;
+            }
+            if (name.equalsIgnoreCase("at") || name.equalsIgnoreCase("atOrNil") || name.equalsIgnoreCase("includesKey") || name.equalsIgnoreCase("removeKey")) {
+                // "Returns the data at aKey" (cldict05), "If this dictionary does not contain aKey then NULL is returned"
+                // (cldict06), "Return true if this dictionary includes aKey" (cldict0j), "Remove aKey from this dictionary.
+                // Raise an exception if this dictionary does not include aKey" (cldict0z).
+                Arg key = one(name, arguments);
+                long k = partIn(name, key, d.keys);
+                int found = firstOf(keys, k, name, d.identity);
+                if (k != 0) {
+                    forget(k);
+                }
+                boolean isAt = name.equalsIgnoreCase("at");
+                if (found < 0 && (isAt || name.equalsIgnoreCase("removeKey"))) {
+                    throw raised("the " + which + " has no key " + key.name + " for " + q(isAt ? "at" : "removeKey"));
+                }
+                if (name.equalsIgnoreCase("includesKey")) {
+                    return giveBoolean("includesKey", gives, given, found >= 0, "PIC 99 COMP-5");
+                }
+                if (name.equalsIgnoreCase("removeKey")) {
+                    d.entries.remove(found);
+                    return null;
+                }
+                return giveElement(name, gives, given, givenArea, found >= 0 ? d.entries.get(found).data : 0, d.data);
+            }
+            if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
+                // "Returns true (1) if this Dictionary contains anElement" (cldict0i); "Return the number of times lnkData occurs
+                // within this dictionary" (cldict0q): of the data.
+                if (d.identity) {
+                    throw fail("not supported: " + q(name)
+                            + " of an IdentityDictionary, as the class library reference does not tell whether it compares the data by value or by object reference");
+                }
+                long value = partIn(name, one(name, arguments), d.data);
+                int count = 0;
+                for (Entry e : d.entries) {
+                    if (areEqual(name, e.data, value)) {
+                        count++;
+                    }
+                }
+                if (value != 0) {
+                    forget(value);
+                }
+                return name.equalsIgnoreCase("includes")
+                        ? giveBoolean("includes", gives, given, count > 0, "PIC 99 COMP-5")
+                        : giveInteger("occurrencesOf", gives, given, count);
+            }
+            if (name.equalsIgnoreCase("size")) {
+                // "Return the number of elements stored" (clbagg0d).
+                noArguments("size", arguments);
+                return giveInteger("size", gives, given, d.entries.size());
+            }
+            if (name.equalsIgnoreCase("isEmpty")) {
+                // (clcoll0s)
+                noArguments("isEmpty", arguments);
+                return giveBoolean("isEmpty", gives, given, d.entries.isEmpty(), "PIC 99 COMP-5");
+            }
+            if (name.equalsIgnoreCase("finalize")) {
+                // "Destroys the collection but not the objects stored within the collection" (clcoll0n).
+                noArguments("finalize", arguments);
+                object.isGone = true;
+                return giveObject("finalize", gives, given, 0);
+            }
+            throw fail("not supported: the method " + q(name) + " of a" + (d.identity ? "n" : "") + " " + which + " of the class library");
+        }
+
+        /** [MF] What a collection is made for, "ofReferences" or "ofValues" of a template, and its size. */
+        private record Made(Template values, int size) {
+        }
+
+        private static Made madeFor(String which, Arg[] arguments, String name) {
+            if (name.equalsIgnoreCase("ofReferences")) {
+                if (arguments.length != 1) {
+                    throw fail("the method \"ofReferences\" has one parameter");
+                }
+                return new Made(null, sizeIn("ofReferences", arguments[0]));
+            }
+            if (name.equalsIgnoreCase("ofValues")) {
+                if (arguments.length != 2) {
+                    throw fail("the method \"ofValues\" has two parameters");
+                }
+                Template t = templateOf("ofValues", which, arguments[0]);
+                return new Made(t, sizeIn("ofValues", arguments[1]));
+            }
+            throw fail("not supported: the method " + q(name) + " of the class " + which + " of the class library");
+        }
+
+        /** [MF] "ofReferences" (clbagg0a) or "ofValues" (clbagg0b) of Bag. */
+        private static Object toBags(String name, int gives, String given, Arg[] arguments) {
+            Made made = madeFor("Bag", arguments, name);
+            return giveObject(name, gives, given, madeLibrary(new Bag(made.values()), false));
+        }
+
+        /** [MF] A message to a Bag (clbagg00), as `to_bag` of cobaltite-runtime. */
+        private static Object toBag(Instance object, Bag b, String name, int gives, String given, Arg[] arguments) {
+            boolean isAdd = name.equalsIgnoreCase("add");
+            if (isAdd || name.equalsIgnoreCase("addwithOccurrences")) {
+                // "Add anElement to this bag" (clbagg01); "Add anElement lnkOccurs times to this bag" (clbagg02).
+                Arg e;
+                int times;
+                if (isAdd && arguments.length == 1) {
+                    e = arguments[0];
+                    times = 1;
+                } else if (!isAdd && arguments.length == 2) {
+                    e = arguments[0];
+                    times = sizeIn("addwithOccurrences", arguments[1]);
+                } else {
+                    throw fail("the method " + q(name) + " has " + (isAdd ? "one" : "two") + " parameters");
+                }
+                if (gives != GIVES_NOTHING) {
+                    throw fail("the method " + q(name) + " gives nothing back, but INVOKE has " + given + " after RETURNING");
+                }
+                long o = elementIn(name, "a Bag", e, b.values);
+                // Each one is compared with those there, as the bag does to count them.
+                countOf(name, b.elements, o);
+                for (int i = 0; i < times; i++) {
+                    b.elements.add(o);
+                }
+                return null;
+            }
+            if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
+                // "Return true if this bag contains anElement" (clbagg07); "Return the number of occurrences" (clbagg09).
+                long o = elementIn(name, "a Bag", one(name, arguments), b.values);
+                int n = countOf(name, b.elements, o);
+                forget(o);
+                return name.equalsIgnoreCase("includes")
+                        ? giveBoolean("includes", gives, given, n > 0, "PIC 99 COMP-5")
+                        : giveInteger("occurrencesOf", gives, given, n);
+            }
+            if (name.equalsIgnoreCase("remove")) {
+                // "Remove a single occurrence of anElement from this bag" (clbagg0c).
+                Arg e = one("remove", arguments);
+                long o = elementIn(name, "a Bag", e, b.values);
+                int found = -1;
+                for (int i = 0; i < b.elements.size() && found < 0; i++) {
+                    found = areEqual("remove", b.elements.get(i), o) ? i : -1;
+                }
+                forget(o);
+                if (found < 0) {
+                    throw fail("not supported: \"remove\" of a Bag which does not have " + e.name
+                            + ", as the class library reference does not tell what it does then");
+                }
+                b.elements.remove(found);
+                return null;
+            }
+            if (name.equalsIgnoreCase("size")) {
+                // (clbagg0d)
+                noArguments("size", arguments);
+                return giveInteger("size", gives, given, b.elements.size());
+            }
+            if (name.equalsIgnoreCase("isEmpty")) {
+                noArguments("isEmpty", arguments);
+                return giveBoolean("isEmpty", gives, given, b.elements.isEmpty(), "PIC 99 COMP-5");
+            }
+            if (name.equalsIgnoreCase("isIndexed")) {
+                // "Return true is this object is an indexed instance" (clbagg08), in PIC 9 COMP-5.
+                noArguments("isIndexed", arguments);
+                return giveBoolean("isIndexed", gives, given, false, "PIC 9 COMP-5");
+            }
+            if (name.equalsIgnoreCase("finalize")) {
+                // (clbagg06, clcoll0n)
+                noArguments("finalize", arguments);
+                object.isGone = true;
+                return giveObject("finalize", gives, given, 0);
+            }
+            throw fail("not supported: the method " + q(name) + " of a Bag of the class library");
+        }
+
+        /** [MF] "ofReferences" and "ofValues" of Array and OrderedCollection (clseqn0s, clseqn0t). */
+        private static Object toSequences(String file, String name, int gives, String given, Arg[] arguments) {
+            boolean isArray = file.equals(ARRAY);
+            Made made = madeFor(isArray ? "Array" : "OrderedCollection", arguments, name);
+            Object library;
+            if (isArray) {
+                library = new ArrayOf(new ArrayList<>(java.util.Collections.nCopies(made.size(), 0L)), made.values());
+            } else {
+                library = new Ordered(new ArrayList<>(), made.size(), made.values());
+            }
+            return giveObject("ofReferences", gives, given, madeLibrary(library, false));
+        }
+
+        /** [MF] The element which an argument has for a collection of objects: not null. */
+        private static long elementOf(String method, String which, Arg argument) {
+            long o = objectOf(method, argument);
+            if (o == 0) {
+                throw fail("not supported: " + q(method) + " of " + which + " with " + argument.name + ", which is null");
+            }
+            return o;
+        }
+
+        private static int positionOf(String method, List<Long> all, long element) {
+            for (int i = 0; i < all.size(); i++) {
+                if (areEqual(method, all.get(i), element)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /** [MF] A message to an Array (clarry00), as `to_array` of cobaltite-runtime. */
+        private static Object toArray(Instance object, ArrayOf a, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            List<Long> elements = a.elements;
+            boolean isAt = name.equalsIgnoreCase("at");
+            if (name.equalsIgnoreCase("atPut")) {
+                // "Store aValue at position anIndex. Raise an exception if anIndex is outside the bounds of the array" (clarry02).
+                if (arguments.length != 2) {
+                    throw fail("the method \"atPut\" has two parameters");
+                }
+                int i = arrayIndex("atPut", arguments[0], elements.size());
+                elements.set(i, elementIn("atPut", "an Array", arguments[1], a.values));
+                return null;
+            }
+            if (isAt || name.equalsIgnoreCase("first") || name.equalsIgnoreCase("last")) {
+                // (clarry01, clseqn0g, clseqn0o)
+                int i;
+                if (isAt && arguments.length == 1) {
+                    i = arrayIndex("at", arguments[0], elements.size());
+                } else if (!isAt && arguments.length == 0 && !elements.isEmpty()) {
+                    i = name.equalsIgnoreCase("first") ? 0 : elements.size() - 1;
+                } else if (!isAt && arguments.length == 0) {
+                    throw fail("not supported: " + q(name) + " of an Array of size 0, as the class library reference does not tell what it does then");
+                } else {
+                    throw fail("the method " + q(name) + " has " + (isAt ? "one" : "no") + " parameters");
+                }
+                long e = elements.get(i);
+                if (e == 0) {
+                    throw fail("not supported: " + q(name)
+                            + " of an element of an Array which \"atPut\" did not store, as the class library reference does not tell what it holds");
+                }
+                return giveElement(name, gives, given, givenArea, e, a.values);
+            }
+            if (name.equalsIgnoreCase("size")) {
+                // (clseqn11)
+                noArguments("size", arguments);
+                return giveInteger("size", gives, given, stored("size", elements).size());
+            }
+            if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
+                // (clseqn0r, 7.1)
+                Arg e = one(name, arguments);
+                List<Long> all = stored(name, elements);
+                long o = elementIn(name, "an Array", e, a.values);
+                int n = countOf(name, all, o);
+                forget(o);
+                return name.equalsIgnoreCase("includes")
+                        ? giveBoolean("includes", gives, given, n > 0, "PIC 99 COMP-5")
+                        : giveInteger("occurrencesOf", gives, given, n);
+            }
+            if (name.equalsIgnoreCase("growTo")) {
+                // (clseqn0k)
+                Arg size = one("growTo", arguments);
+                if (gives != GIVES_NOTHING) {
+                    throw fail("not supported: \"growTo\" with " + given
+                            + " after RETURNING, as the class library reference does not tell what it gives back");
+                }
+                int n = sizeIn("growTo", size);
+                while (elements.size() > n) {
+                    elements.remove(elements.size() - 1);
+                }
+                while (elements.size() < n) {
+                    elements.add(0L);
+                }
+                return null;
+            }
+            if (name.equalsIgnoreCase("add")) {
+                // "Raise an exception as elements cannot be added to instances of ArrayedCollection" (clarrd01).
+                throw raised("elements cannot be added to an Array with \"add\"");
+            }
+            if (name.equalsIgnoreCase("finalize")) {
+                noArguments("finalize", arguments);
+                object.isGone = true;
+                return giveObject("finalize", gives, given, 0);
+            }
+            throw fail("not supported: the method " + q(name) + " of an Array of the class library");
+        }
+
+        private static int arrayIndex(String method, Arg argument, int size) {
+            long i = indexIn(method, argument);
+            if (i < 1 || i > size) {
+                throw raised(argument.name + " is " + i + ", which is outside the bounds of the Array, 1 to " + size + ", for " + q(method));
+            }
+            return (int) i - 1;
+        }
+
+        private static List<Long> stored(String method, List<Long> elements) {
+            if (elements.contains(0L)) {
+                throw fail("not supported: " + q(method)
+                        + " of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+            }
+            return elements;
+        }
+
+        /** [MF] A message to an OrderedCollection (clordc00), as `to_ordered` of cobaltite-runtime. */
+        private static Object toOrdered(Instance object, Ordered c, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            String which = "an OrderedCollection";
+            String the = "the OrderedCollection";
+            List<Long> elements = c.elements;
+            if (name.equalsIgnoreCase("add") || name.equalsIgnoreCase("addLast") || name.equalsIgnoreCase("addFirst")) {
+                // (cldyar01, clordc08, clordc07)
+                Arg e = one(name, arguments);
+                givesNothing(name, gives, given);
+                long o = elementIn(name, which, e, c.values);
+                elements.add(name.equalsIgnoreCase("addFirst") ? 0 : elements.size(), o);
+                return null;
+            }
+            if (name.equalsIgnoreCase("addAfterIndex") || name.equalsIgnoreCase("addBeforeIndex")) {
+                // (clordc02, clordc06)
+                if (arguments.length != 2) {
+                    throw fail("the method " + q(name) + " has two parameters");
+                }
+                givesNothing(name, gives, given);
+                int i = orderedIndex(name, arguments[1], elements.size(), the);
+                long o = elementIn(name, which, arguments[0], c.values);
+                elements.add(name.equalsIgnoreCase("addAfterIndex") ? i + 1 : i, o);
+                return null;
+            }
+            if (name.equalsIgnoreCase("addAfter") || name.equalsIgnoreCase("addBefore")) {
+                // (clordc01, clordc05)
+                if (arguments.length != 2) {
+                    throw fail("the method " + q(name) + " has two parameters");
+                }
+                givesNothing(name, gives, given);
+                long o = elementIn(name, which, arguments[0], c.values);
+                long o2 = elementIn(name, which, arguments[1], c.values);
+                int i = positionOf(name, elements, o2);
+                if (i < 0) {
+                    throw raised(the + " does not contain " + arguments[1].name + " for " + q(name));
+                }
+                forget(o2);
+                elements.add(name.equalsIgnoreCase("addAfter") ? i + 1 : i, o);
+                return null;
+            }
+            if (name.equalsIgnoreCase("after") || name.equalsIgnoreCase("before")) {
+                // (cldyar03, cldyar07)
+                Arg e = one(name, arguments);
+                long o = elementIn(name, which, e, c.values);
+                int i = positionOf(name, elements, o);
+                if (i < 0) {
+                    throw raised(the + " does not contain " + e.name + " for " + q(name));
+                }
+                forget(o);
+                int k = name.equalsIgnoreCase("after") ? i + 1 : i - 1;
+                if (k < 0 || k >= elements.size()) {
+                    throw raised("no element of " + the + " occurs " + name + " " + e.name);
+                }
+                return giveElement(name, gives, given, givenArea, elements.get(k), c.values);
+            }
+            boolean isAt = name.equalsIgnoreCase("at");
+            if (isAt || name.equalsIgnoreCase("atPut")) {
+                // (cldyar04, cldyar06)
+                if (isAt && arguments.length == 1) {
+                    int i = orderedIndex("at", arguments[0], elements.size(), the);
+                    return giveElement("at", gives, given, givenArea, elements.get(i), c.values);
+                }
+                if (!isAt && arguments.length == 2) {
+                    givesNothing("atPut", gives, given);
+                    int i = orderedIndex("atPut", arguments[0], elements.size(), the);
+                    elements.set(i, elementIn("atPut", which, arguments[1], c.values));
+                    return null;
+                }
+                throw fail("the method " + q(name) + " has " + (isAt ? "one" : "two") + " parameters");
+            }
+            if (name.equalsIgnoreCase("first") || name.equalsIgnoreCase("last")) {
+                // (clseqn0g, clseqn0o)
+                noArguments(name, arguments);
+                if (elements.isEmpty()) {
+                    throw fail("not supported: " + q(name) + " of " + which + " which is empty, as the class library reference does not tell what it does then");
+                }
+                long found = name.equalsIgnoreCase("first") ? elements.get(0) : elements.get(elements.size() - 1);
+                return giveElement(name, gives, given, givenArea, found, c.values);
+            }
+            if (name.equalsIgnoreCase("remove")) {
+                // (cldyar0l)
+                Arg e = one("remove", arguments);
+                givesNothing("remove", gives, given);
+                long o = elementIn("remove", which, e, c.values);
+                int i = positionOf("remove", elements, o);
+                if (i < 0) {
+                    throw raised(the + " does not contain " + e.name + " for \"remove\"");
+                }
+                forget(o);
+                elements.remove(i);
+                return null;
+            }
+            if (name.equalsIgnoreCase("removeAtIndex")) {
+                // (cldyar0n)
+                Arg index = one("removeAtIndex", arguments);
+                long i = indexIn("removeAtIndex", index);
+                if (i < 1 || i > elements.size()) {
+                    throw fail("not supported: \"removeAtIndex\" of " + index.name + ", which is " + i + ", out of the bounds of " + the
+                            + ", as the class library reference does not tell what it does then");
+                }
+                long removed = elements.remove((int) i - 1);
+                return giveElement("removeAtIndex", gives, given, givenArea, removed, c.values);
+            }
+            if (name.equalsIgnoreCase("removeFirst") || name.equalsIgnoreCase("removeLast")) {
+                // (cldyar0o, cldyar0p)
+                Arg count = one(name, arguments);
+                givesNothing(name, gives, given);
+                int n = sizeIn(name, count);
+                if (n > elements.size()) {
+                    throw raised(q(name) + " of " + n + " elements of " + which + " which has " + elements.size());
+                }
+                for (int k = 0; k < n; k++) {
+                    elements.remove(name.equalsIgnoreCase("removeFirst") ? 0 : elements.size() - 1);
+                }
+                return null;
+            }
+            if (name.equalsIgnoreCase("size")) {
+                // (cldyar0u)
+                noArguments("size", arguments);
+                return giveInteger("size", gives, given, elements.size());
+            }
+            if (name.equalsIgnoreCase("capacity") || name.equalsIgnoreCase("clear")) {
+                // (cldyar08, cldyar09)
+                String m = name.equalsIgnoreCase("capacity") ? "capacity" : "clear";
+                noArguments(m, arguments);
+                if (m.equals("clear")) {
+                    givesNothing("clear", gives, given);
+                }
+                if (elements.size() > c.capacity) {
+                    throw fail("not supported: " + q(m) + " of " + which
+                            + " which has grown, as the class library reference does not tell by how much it grows");
+                }
+                if (m.equals("capacity")) {
+                    return giveInteger("capacity", gives, given, c.capacity);
+                }
+                elements.clear();
+                return null;
+            }
+            if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
+                // (clseqn0r)
+                long o = elementIn(name, which, one(name, arguments), c.values);
+                int n = countOf(name, elements, o);
+                forget(o);
+                return name.equalsIgnoreCase("includes")
+                        ? giveBoolean("includes", gives, given, n > 0, "PIC 99 COMP-5")
+                        : giveInteger("occurrencesOf", gives, given, n);
+            }
+            if (name.equalsIgnoreCase("isEmpty")) {
+                noArguments("isEmpty", arguments);
+                return giveBoolean("isEmpty", gives, given, elements.isEmpty(), "PIC 99 COMP-5");
+            }
+            if (name.equalsIgnoreCase("finalize")) {
+                noArguments("finalize", arguments);
+                object.isGone = true;
+                return giveObject("finalize", gives, given, 0);
+            }
+            throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
+        }
+
+        private static int orderedIndex(String method, Arg argument, int size, String the) {
+            long i = indexIn(method, argument);
+            if (i < 1 || i > size) {
+                throw raised(argument.name + " is " + i + ", which is out of the bounds of " + the + ", 1 to " + size + ", for " + q(method));
+            }
+            return (int) i - 1;
+        }
+
+        /** [MF] "ofReferences" and "ofValues" of ValueSet and IdentitySet (clvalu03, clvalu0d). */
+        private static Object toSets(boolean identity, String name, int gives, String given, Arg[] arguments) {
+            Made made = madeFor(identity ? "IdentitySet" : "ValueSet", arguments, name);
+            if (identity && made.values() != null) {
+                throw fail("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare,"
+                        + " as the class library reference does not tell how it compares them");
+            }
+            return giveObject(name, gives, given, madeLibrary(new ValueSet(new ArrayList<>(), made.size(), identity, made.values()), false));
+        }
+
+        /** [MF] The elements of a collection which is an argument of a method of a set, and whether they are compared by object reference. */
+        private record Members(List<Long> members, boolean byReference) {
+        }
+
+        private static Members membersForSet(String method, String which, Arg argument, Template values) {
+            String notOne = "not supported: " + q(method) + " of " + which + " with " + argument.name
+                    + ", which is not a Bag, Array, OrderedCollection, ValueSet or IdentitySet of the same kind of elements";
+            long o = objectOf(method, argument);
+            if (o == 0) {
+                throw fail(notOne);
+            }
+            Object l = libraryOf(o);
+            Members members;
+            Template of;
+            if (l instanceof Bag b) {
+                members = new Members(b.elements, false);
+                of = b.values;
+            } else if (l instanceof Ordered c) {
+                members = new Members(c.elements, false);
+                of = c.values;
+            } else if (l instanceof ValueSet s) {
+                members = new Members(s.elements, s.identity);
+                of = s.values;
+            } else if (l instanceof ArrayOf a) {
+                if (a.elements.contains(0L)) {
+                    throw fail("not supported: " + q(method) + " of " + which
+                            + " with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+                }
+                members = new Members(a.elements, false);
+                of = a.values;
+            } else {
+                throw fail(notOne);
+            }
+            if (!java.util.Objects.equals(of, values)) {
+                throw fail(notOne);
+            }
+            return members;
+        }
+
+        /** [MF] A message to a ValueSet or IdentitySet (clvalu00, cliset00), as `to_set` of cobaltite-runtime. */
+        private static Object toSet(Instance object, ValueSet s, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            String which = s.identity ? "an IdentitySet" : "a ValueSet";
+            List<Long> elements = s.elements;
+            if (name.equalsIgnoreCase("add")) {
+                // "add Using anelement" (clvalu00).
+                Arg e = one("add", arguments);
+                givesNothing("add", gives, given);
+                long o = elementIn("add", which, e, s.values);
+                int before = elements.size();
+                addedToSet(elements, o, "add", s.identity);
+                if (elements.size() == before) {
+                    forget(o);
+                }
+                return null;
+            }
+            if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
+                // (clvalu09 of 1.0, clvalu0b)
+                long o = elementIn(name, which, one(name, arguments), s.values);
+                boolean found = firstOf(elements, o, name, s.identity) >= 0;
+                forget(o);
+                return name.equalsIgnoreCase("includes")
+                        ? giveBoolean("includes", gives, given, found, "PIC 99 COMP-5")
+                        : giveInteger("occurrencesOf", gives, given, found ? 1 : 0);
+            }
+            if (name.equalsIgnoreCase("remove")) {
+                // "If anElement does not exist then raise an exception" (clvalu0f), which lists no returning parameter.
+                Arg e = one("remove", arguments);
+                if (gives != GIVES_NOTHING) {
+                    throw fail("not supported: \"remove\" of " + which + " with " + given
+                            + " after RETURNING, as the class library reference says that it gives back the element but lists no returning parameter");
+                }
+                long o = elementIn("remove", which, e, s.values);
+                int found = firstOf(elements, o, "remove", s.identity);
+                forget(o);
+                if (found < 0) {
+                    throw raised(which + " does not have " + e.name + " for \"remove\"");
+                }
+                elements.remove(found);
+                return null;
+            }
+            if (name.equalsIgnoreCase("size") || name.equalsIgnoreCase("hash")) {
+                // (clvalu0h, clcoll0o)
+                noArguments(name, arguments);
+                return giveInteger(name, gives, given, elements.size());
+            }
+            if (name.equalsIgnoreCase("isEmpty")) {
+                noArguments("isEmpty", arguments);
+                return giveBoolean("isEmpty", gives, given, elements.isEmpty(), "PIC 99 COMP-5");
+            }
+            if (name.equalsIgnoreCase("capacity")) {
+                // (clvalu02)
+                noArguments("capacity", arguments);
+                if (s.capacity == null || elements.size() > s.capacity) {
+                    throw fail("not supported: \"capacity\" of " + which + " which has grown, as the class library reference does not tell by how much");
+                }
+                return giveInteger("capacity", gives, given, s.capacity);
+            }
+            if (name.equalsIgnoreCase("grow")) {
+                // (clvalu08)
+                noArguments("grow", arguments);
+                givesNothing("grow", gives, given);
+                s.capacity = null;
+                return null;
+            }
+            boolean isCopy = name.equalsIgnoreCase("copy");
+            if (isCopy || name.equalsIgnoreCase("concat") || name.equalsIgnoreCase("minus")) {
+                // (clvalu05, clcoll0d, clvalu04, clvalu0a)
+                List<Long> made;
+                if (isCopy && arguments.length == 0) {
+                    made = new ArrayList<>(elements);
+                } else if (!isCopy && arguments.length == 1) {
+                    Members m = membersForSet(name, which, arguments[0], s.values);
+                    if (name.equalsIgnoreCase("concat")) {
+                        made = new ArrayList<>(elements);
+                        for (long k : m.members()) {
+                            addedToSet(made, k, name, s.identity);
+                        }
+                    } else if (m.byReference() == s.identity) {
+                        made = new ArrayList<>();
+                        for (long k : elements) {
+                            if (firstOf(m.members(), k, name, s.identity) < 0) {
+                                made.add(k);
+                            }
+                        }
+                    } else {
+                        throw fail("not supported: \"minus\" of " + which + " with " + arguments[0].name
+                                + ", which compares its elements otherwise, as the class library reference does not tell which comparison is used");
+                    }
+                } else {
+                    throw fail("the method " + q(name) + " has " + (isCopy ? "no" : "one") + " parameters");
+                }
+                return giveObject(name, gives, given, madeLibrary(new ValueSet(made, null, s.identity, s.values), false));
+            }
+            if (name.equalsIgnoreCase("finalize")) {
+                noArguments("finalize", arguments);
+                object.isGone = true;
+                return giveObject("finalize", gives, given, 0);
+            }
+            throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
+        }
+
+        /** [MF] "newClass" of an intrinsic class or a clone of one (18.2.1, clintr0j). */
+        private static Object toIntrinsicClass(Template template, String name, int gives, String given, Arg[] arguments) {
+            String c = template.intrinsic().className;
+            if (!name.equalsIgnoreCase("newClass")) {
+                throw fail("not supported: the method " + q(name) + " of the intrinsic class " + c
+                        + " of the class library: of it only \"newClass\" is executed, for the templates of collections");
+            }
+            if (arguments.length != 1) {
+                throw fail("the method \"newClass\" has one parameter");
+            }
+            int size = sizeIn("newClass", arguments[0]);
+            // "the "maximumSize" method in the COBOLCOMPX class returns eight" (18.3.1).
+            boolean tooLarge = template.intrinsic() != Intrinsic.PIC_X && size > 8;
+            if (size == 0 || tooLarge) {
+                throw fail("not supported: \"newClass\" of " + c + " for data of " + size
+                        + " bytes, as it stores data of 1 to 8 bytes, or of a size which the class library reference does not tell");
+            }
+            return giveObject("newClass", gives, given, madeLibrary(new IntrinsicClass(new Template(template.intrinsic(), size)), true));
+        }
+
+        /** [MF] "newClass" of Association, with templates for the key and data part (7.3). */
+        private static Object toAssociations(String name, int gives, String given, Arg[] arguments) {
+            if (!name.equalsIgnoreCase("newClass")) {
+                throw fail("not supported: the method " + q(name)
+                        + " of the class Association of the class library: of it only the class object, as the template of a Dictionary, and \"newClass\" are executed");
+            }
+            if (arguments.length != 2) {
+                throw fail("the method \"newClass\" of Association has two parameters");
+            }
+            Template key = templateOrNull("newClass", arguments[0]);
+            Template data = templateOrNull("newClass", arguments[1]);
+            return giveObject("newClass", gives, given, madeLibrary(new AssociationClone(key, data), true));
+        }
+
+        /** [MF] The template which an argument refers to, or null for null. */
+        private static Template templateOrNull(String method, Arg argument) {
+            String notOne = "the method " + q(method) + " takes an intrinsic class, a clone of one or null, but " + argument.name + " is not one";
+            if (!argument.isObject()) {
+                throw fail(notOne);
+            }
+            if (argument.object == 0) {
+                return null;
+            }
+            if (libraryOf(argument.object) instanceof IntrinsicClass t) {
+                return t.template();
+            }
+            throw fail(notOne);
+        }
+
+        /** [MF] The template of "ofValues", which has to be an intrinsic class or a clone of one. */
+        private static Template templateOf(String method, String which, Arg argument) {
+            Template t = argument.isObject() && libraryOf(argument.object) instanceof IntrinsicClass c ? c.template() : null;
+            if (t == null) {
+                throw fail("not supported: " + q(method) + " of " + which + " with " + argument.name
+                        + " as the template: only an intrinsic class or a clone of one which \"newClass\" made is executed");
+            }
+            return t;
+        }
+
+        /** [MF] The element which an argument gives to a collection: an object, or for one "ofValues" its data (clintr0j). */
+        private static long elementIn(String method, String which, Arg argument, Template values) {
+            if (values == null) {
+                return elementOf(method, which, argument);
+            }
+            return madeLibrary(new Value(values, valueBytes(method, which, argument, values)), false);
+        }
+
+        private static byte[] valueBytes(String method, String which, Arg argument, Template t) {
+            if (argument.isObject()) {
+                throw fail(q(method) + " of " + which + " of values of " + t.intrinsic().className + " takes data, but " + argument.name
+                        + " is an object reference: \"You can't mix objects and intrinsics inside a single collection\" (7.2)");
+            }
+            byte[] bytes = argument.bytes();
+            if (bytes.length != t.size()) {
+                throw fail(q(method) + " of " + which + " of values of " + t.size() + " bytes with " + argument.name + ", which has " + bytes.length
+                        + ": \"only data of the same length can be stored in collections\" (clintr0j)");
+            }
+            return bytes;
+        }
+
+        /** [MF] What a method of a collection gives back of an element: an object, or of one "ofValues" its data (7.2). */
+        private static Object giveElement(String method, int gives, String given, Area givenArea, long element, Template values) {
+            if (values == null) {
+                return giveObject(method, gives, given, element);
+            }
+            if (element == 0) {
+                throw fail("not supported: " + q(method)
+                        + " of a collection of values which gives back no element, as the class library reference does not tell what it puts into the data then");
+            }
+            Value v = (Value) libraryOf(element);
+            if (gives != GIVES_NOTHING && (gives == GIVES_OBJECT || givenArea == null || givenArea.size != values.size())) {
+                throw fail(q(method) + " gives back data of " + values.size() + " bytes, but " + given + " is not data of that length");
+            }
+            return giveBytes(method, gives, given, givenArea, v.bytes());
+        }
+
+        /** [MF] The key or the data which an argument gives to a Dictionary: an object or null, or data for a template (7.3). */
+        private static long partIn(String method, Arg argument, Template template) {
+            return template == null ? objectOf(method, argument) : elementIn(method, "a Dictionary", argument, template);
+        }
+
+        /** [MF] "this instance divided into substrings by white space", any character with ASCII value <= 32 (clchar1b). */
+        private static List<byte[]> subStrings(byte[] text) {
+            List<byte[]> out = new ArrayList<>();
+            int start = 0;
+            for (int i = 0; i <= text.length; i++) {
+                if (i == text.length || (text[i] & 0xFF) <= ' ') {
+                    if (i > start) {
+                        out.add(java.util.Arrays.copyOfRange(text, start, i));
+                    }
+                    start = i + 1;
+                }
+            }
+            return out;
+        }
+
+        /** [MF] The lines of a string, "delimeted by the linefeed character" (clchar09). */
+        private static List<byte[]> lines(byte[] text, String which) {
+            if (text.length == 0 || text[text.length - 1] == '\n') {
+                throw fail("not supported: \"asSeparateLines\" of " + which
+                        + " which is empty or ends with a linefeed, as the class library reference does not tell whether a line comes after it");
+            }
+            List<byte[]> out = new ArrayList<>();
+            int start = 0;
+            for (int i = 0; i <= text.length; i++) {
+                if (i == text.length || text[i] == '\n') {
+                    out.add(java.util.Arrays.copyOfRange(text, start, i));
+                    start = i + 1;
+                }
+            }
+            return out;
+        }
+
 
         /** [MF] A message to the class CharacterArray or ByteArray, as `to_texts` of cobaltite-runtime. */
         private static Object toTexts(boolean isBytes, String name, int gives, String given, Arg[] arguments) {
@@ -3190,7 +4336,16 @@ final class Cobol {
                 }
                 made = java.util.Arrays.copyOfRange(characters, (int) f - 1, (int) t);
             } else if (name.equalsIgnoreCase("asArrayOfSubStrings") || name.equalsIgnoreCase("asSeparateLines")) {
-                throw fail("not supported in Java yet: \"" + name + "\", which gives a collection of the class library");
+                // "Returns an Array instance of CharacterArray instances" (clchar1b, clbyar1a); "Returns an
+                // OrderedCollection instance of CharacterArray instances" (clchar09, clbyar09).
+                noArguments(name, arguments);
+                boolean isArray = name.equalsIgnoreCase("asArrayOfSubStrings");
+                List<Long> elements = new ArrayList<>();
+                for (byte[] part : isArray ? subStrings(characters) : lines(characters, which)) {
+                    elements.add(newCharacters(part, c.isBytes));
+                }
+                Object collection = isArray ? new ArrayOf(elements, null) : new Ordered(elements, elements.size(), null);
+                return giveObject(name, gives, given, madeLibrary(collection, false));
             } else if (name.equalsIgnoreCase("growTo")) {
                 // (clchar0u, clbyar0t)
                 Arg size = one(name, arguments);
@@ -3309,8 +4464,8 @@ final class Cobol {
             if (object.isGone) {
                 throw fail("a method is invoked on " + targetName + ", which refers to an object which \"finalize\" destroyed");
             }
-            if (object.library instanceof Characters c) {
-                return toCharacters(object, c, name, gives, given, givenArea, arguments);
+            if (object.library != null) {
+                return toLibrary(object, name, gives, given, givenArea, arguments);
             }
             return find(target, object, hierarchy(object.kind), name, gives, given, arguments);
         }

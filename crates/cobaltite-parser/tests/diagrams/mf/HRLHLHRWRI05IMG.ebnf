@@ -1,0 +1,17 @@
+id: HRLHLHRWRI05IMG
+page: HRLHLHRWRI0M CODE 句
+versions: 3.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: REPORT SECTION.
+template: RD RP1 {}.
+template: 01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+also: special-names | C01 IS MN1.
+---
+[ <OSVS: WITH> ] CODE { literal-1 | <OSVS: mnemonic-name> }

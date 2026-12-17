@@ -1,6 +1,8 @@
 id: HRLHLHOOXT10IMG
 page: HRLHLHPDF305 オブジェクト記憶節, 形式
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrooxt10
+image: 4.0 | lrooxt10
 place: data-division
 template: DATA DIVISION.
 template: {}

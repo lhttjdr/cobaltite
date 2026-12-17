@@ -6,14 +6,14 @@ image: 4.0 | GUID-BA7A2ACD-9D9A-41D5-8D26-8BF8A762BF75
 place: working-storage
 template: 01 X1 {}.
 note: the lines indented under the first of a box are its alternatives.
-known: USAGE IS COMPUTATIONAL | FLAG"ANS74" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
-known: USAGE IS COMPUTATIONAL | FLAG"ANS85" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
-known: USAGE IS COMPUTATIONAL | FLAG"ISO2002" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
-known: USAGE IS COMP | FLAG"ANS74" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
-known: USAGE IS COMP | FLAG"ANS85" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
-known: USAGE IS COMP | FLAG"ISO2002" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+known: USAGE COMPUTATIONAL | FLAG"ANS74" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+known: USAGE COMPUTATIONAL | FLAG"ANS85" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+known: USAGE COMPUTATIONAL | FLAG"ISO2002" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+known: USAGE COMP | FLAG"ANS74" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+known: USAGE COMP | FLAG"ANS85" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
+known: USAGE COMP | FLAG"ISO2002" flagged | the text of HRLHLHPDF40Q gives COMPUTATIONAL and COMP no icon, unlike COMP-1 to COMP-X: the box is taken as the one of (integer-1)
 ---
-USAGE IS
+USAGE [ IS ]
 { <ANS85: BINARY <MF: [ "(" integer-1 ")" ]>>
 | <ISO2002 MF: BINARY-CHAR { SIGNED | UNSIGNED }>
 | <ISO2002 MF: BINARY-SHORT { SIGNED | UNSIGNED }>

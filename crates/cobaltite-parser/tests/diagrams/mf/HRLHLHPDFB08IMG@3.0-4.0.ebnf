@@ -1,0 +1,14 @@
+id: HRLHLHPDFB08IMG
+page: HRLHLHPDFB03 READ 文, 書き方 3 (相対ファイルおよび索引ファイル)
+versions: 3.0-4.0
+image: 3.0 | lrpdfb08
+image: 4.0 | lrpdfb08
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS DYNAMIC RELATIVE KEY IS ID1.
+note: NOT AT END and END-READ share one box of ANS85; AT END is a bracket of its own.
+---
+READ file-name [ NEXT | <MF: PREVIOUS> ] [ RECORD ] [ INTO identifier ]
+  <MF: [ WITH { [ KEPT | NO | IGNORE ] LOCK | WAIT } ]>
+  [ [ AT ] END imperative-statement-1 ]
+  <ANS85: [ NOT [ AT ] END imperative-statement-2 ] [ END-READ ]>

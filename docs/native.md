@@ -315,10 +315,20 @@ writes LLVM IR as text. What the generated code does itself:
   tells the runtime the classes and methods. What the other classes of the class library and
   the NilObject do is the class library in `cobaltite-runtime` (`objects.rs`), which the
   interpreter has too: `cbl_invoke` gives it the arguments with bits of `SHAPE_*`, which tell
-  what each item is, and the item after `RETURNING`, so that it checks them as `run` does. Not
-  yet compiled: Callback, entryCallback, SortedCollection and the ExceptionManager, which
-  execute methods written in COBOL, "raiseException" of Base, whose exception handler is such
-  a method, and the object-oriented COBOL of IBM. A `CALL` of a program which is not there
+  what each item is, and the item after `RETURNING`, so that it checks them as `run` does.
+  Callback, entryCallback and the ExceptionManager are in `objects/callbacks.rs`, as the
+  interpreter has them: for `invoke` of a Callback or entryCallback, and for "raiseException"
+  of Base, whose exception handler is a Callback, `cbl_invoke` gives `LEFT_CALL` times the
+  number of programs plus the method or program to call, whose arguments are the addresses
+  which `cbl_left_arguments` gives, the stored ones first, and the code calls it as a program,
+  with the item after `RETURNING` of the `INVOKE`; an `INVOKE` whose method can be one of these
+  has those cases too. Each argument tells the runtime how it is passed, as BY CONTENT and BY
+  VALUE are refused where the interpreter refuses them, and SUPER gives `SELF`, which the
+  exception handler gets. SortedCollection is in `objects/sorted.rs`: to ask its sort method,
+  or "lessThanOrEqual" of an element, `cbl_invoke` gives `SORT_CALL` times the number of
+  programs plus the method, which the code calls with the two object references, gives what
+  it gives back to `cbl_sort_answer` as a number, and executes the `INVOKE` again, which goes
+  on with the sort, as in the interpreter. Not yet compiled: the object-oriented COBOL of IBM. A `CALL` of a program which is not there
   asks `cbl_extension` first whether it is a class extension, whose methods it registers.
 - **The report writer.** It is lowered to ordinary statements and `PRINT`, as for the
   interpreter, and `cbl_print` and `cbl_print_page` print.

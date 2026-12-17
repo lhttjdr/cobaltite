@@ -1,0 +1,45 @@
+id: HRLHLHRWRI23IMG
+page: HRLHLHRWRI15 概要 (報告書作成機能), the procedure division
+versions: 3.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD REPORT IS RP1.
+template: REPORT SECTION.
+template: RD RP1.
+template: 01 ID1 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+template: {}
+note: the boxes of the section headers have their icons at both brackets: leaving the header out is what they have.
+note: the drawing writes USE { after-standard-exception-procedure | before-reporting } statement.
+known: PROCEDURE DIVISION . | FLAG"ANS85" flagged | an empty procedure division has no word to mark
+known: PROCEDURE DIVISION . | FLAG"ISO2002" flagged | HRLHLHPDF601IMG, the page of the procedure division, has ISO2002 in the same box
+known: PROCEDURE DIVISION . DECLARATIVES . PN1 SECTION . USE AFTER STANDARD ERROR PROCEDURE ON FN1 . END DECLARATIVES . | FLAG"ANS85" flagged | nothing follows END DECLARATIVES, so there is no word to mark; HRLHLHPDF601IMG has ISO2002 in the box
+known: PROCEDURE DIVISION . DECLARATIVES . PN1 SECTION . USE AFTER STANDARD ERROR PROCEDURE ON FN1 . END DECLARATIVES . | FLAG"ISO2002" flagged | nothing follows END DECLARATIVES, so there is no word to mark; HRLHLHPDF601IMG has ISO2002 in the box
+known: PROCEDURE DIVISION . DISPLAY "S1" . | FLAG"ISO2002" flagged | HRLHLHPDF601IMG, the page of the procedure division, has ISO2002 in the same box
+known: PROCEDURE DIVISION . PN1 . | FLAG"ANS85" flagged | a procedure division of paragraphs alone is format 2 of HRLHLHPDF601IMG, of the standard
+known: PROCEDURE DIVISION . PN1 . | FLAG"ISO2002" flagged | HRLHLHPDF601IMG, the page of the procedure division, has ISO2002 in the same box
+known: PROCEDURE DIVISION . PN1 . DISPLAY "S1" . | FLAG"ANS85" flagged | a procedure division of paragraphs alone is format 2 of HRLHLHPDF601IMG, of the standard
+known: PROCEDURE DIVISION . PN1 . DISPLAY "S1" . | FLAG"ISO2002" flagged | HRLHLHPDF601IMG, the page of the procedure division, has ISO2002 in the same box
+known: PROCEDURE DIVISION . | FLAG"ANS74" flagged | an empty procedure division has no word to mark
+known: PROCEDURE DIVISION . DECLARATIVES . PN1 SECTION . USE AFTER STANDARD ERROR PROCEDURE ON FN1 . END DECLARATIVES . | FLAG"ANS74" flagged | nothing follows END DECLARATIVES, so there is no word to mark
+known: PROCEDURE DIVISION . PN1 . | FLAG"ANS74" flagged | a procedure division of paragraphs alone is format 2 of HRLHLHPDF601IMG, of the standard of 1974
+known: PROCEDURE DIVISION . PN1 . DISPLAY "S1" . | FLAG"ANS74" flagged | a procedure division of paragraphs alone is format 2 of HRLHLHPDF601IMG, of the standard of 1974
+---
+PROCEDURE DIVISION "."
+  [ DECLARATIVES "."
+    { <omit OSVS VSC2: [ section-name SECTION "." ]>
+      USE { after-standard-exception-procedure | before-reporting } "."
+      [ paragraph-name "." [ sentence ] ... ] ... } ...
+    END DECLARATIVES "." ]
+  { <omit OSVS VSC2 MF: [ section-name SECTION "." ]>
+    <OSVS VSC2 MF: [ sentence ] ...>
+    [ paragraph-name "." [ sentence ] ... ] ... } ...

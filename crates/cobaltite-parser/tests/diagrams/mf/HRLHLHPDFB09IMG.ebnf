@@ -1,0 +1,15 @@
+id: HRLHLHPDFB09IMG
+page: HRLHLHPDFB02 READ 文, 書き方 4 (相対ファイル)
+versions: 3.0-11.0
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM RELATIVE KEY IS ID1.
+note: 3.0 to 5.0 are the bytes of Visual COBOL; Enterprise Developer 3.0 and 4.0 draw this format in lrpdfb09.
+note: INVALID KEY and NOT INVALID KEY are drawn in a bracket with double bars (HRLHLHNOTN: one or more, each once), written [ {| |} ].
+known: READ FN1 END-READ | FLAG"ANS74" not flagged | END-READ is of the standard of 1985 (3.0 and 4.0 box it ANS85, lrpdfb06 to b10); this drawing has no box on it, and the grammar follows the standard
+---
+READ file-name [ RECORD ] [ INTO identifier ]
+  <MF: [ WITH { [ KEPT | NO ] LOCK | WAIT } ]>
+  [ {| INVALID [ KEY ] imperative-statement-3
+     | <ANS85: NOT INVALID [ KEY ] imperative-statement-4> |} ]
+  [ END-READ ]

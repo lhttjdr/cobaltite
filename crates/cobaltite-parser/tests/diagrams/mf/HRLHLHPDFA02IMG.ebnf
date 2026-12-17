@@ -1,0 +1,7 @@
+id: HRLHLHPDFA02IMG
+page: HRLHLHPDFA02 MOVE 文, format 1
+versions: 5.0-11.0
+place: procedure
+template: {}.
+---
+MOVE { identifier-1 | literal } TO { identifier-2 } ...

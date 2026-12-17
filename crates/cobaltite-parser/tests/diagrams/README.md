@@ -66,6 +66,7 @@ After `---`, the diagram, written the way it is drawn (HRLHLHNOTN):
 | `( a b )` | grouping, where the drawing has none but the text needs it |
 | `<ISO2002 MF: a>` | `a` in a box, with those icons at its edge |
 | `x <OSVS MF: ...>` | the ellipsis alone in a box: writing `x` a second time is what the icons have |
+| `a ~ b` | `a` and `b` with no space between them, for the parts of a literal: `N ~ quote ~ { character-1 } ... ~ quote` is `N"C1"`; `quote` and `apostrophe` are the characters |
 | `(* ... *)` | a comment, to the end of the line |
 
 A box drawn around a bracket means that the part was required in the standard of 1974 and
