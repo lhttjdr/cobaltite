@@ -967,6 +967,107 @@ fn micro_focus_array_and_ordered_collection() {
     assert_eq!(mf_characters(&statements), "not supported: \"includes\" of a collection with an element which is a collection, whose \"equal\" is not executed from another collection");
 }
 
+/// [MF] What a program displays which has the sequenced collections of the class library, and
+/// Bag, CharacterArray and COBOLComp5.
+fn mf_sequences(statements: &str) -> String {
+    let client = format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    CharacterArray IS CLASS \"chararry\"\n    Array IS CLASS \"array\"\n    \
+         OrderedCollection IS CLASS \"ordrdcll\"\n    SortedCollection IS CLASS \"srtdclln\"\n    Bag IS CLASS \"bag\"\n    COBOLComp5 IS CLASS \"comp5\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+         01 E PIC S9(9) COMP-5.\n01 F PIC S9(9) COMP-5.\n01 G PIC S9(9) COMP-5.\n01 N PIC S9(9) COMP-5 VALUE 4.\n01 K PIC S9(9) COMP-5.\n\
+         01 R PIC 99 COMP-5.\n01 X PIC X(6) VALUE \"banana\".\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+    );
+    outcome_in(&[&client], Dialect::MicroFocus)
+}
+
+/// [MF] Statements which make `var` a collection of `class` "ofValues" of COBOLComp5 with these
+/// elements, and which display the elements of one.
+fn values_of(var: &str, class: &str, keys: &[i32]) -> String {
+    let adds: String = keys.iter().map(|k| format!("MOVE {k} TO E\nINVOKE {var} \"add\" USING E\n")).collect();
+    format!("INVOKE {class} \"ofValues\" USING COBOLComp5 N RETURNING {var}\n{adds}")
+}
+
+fn shown(var: &str) -> String {
+    format!("INVOKE {var} \"size\" RETURNING G\nPERFORM VARYING K FROM 1 BY 1 UNTIL K > G\n    INVOKE {var} \"at\" USING K RETURNING E\n    DISPLAY E\nEND-PERFORM\n")
+}
+
+#[test]
+fn micro_focus_sequenced_collections() {
+    let index = |method: &str, e: i32, from: i32, to: i32| format!("MOVE {e} TO E\nMOVE {from} TO F\nMOVE {to} TO G\nINVOKE D \"{method}\" USING E F G RETURNING K\nDISPLAY K\n");
+    // "Return the index of the first occurrence of anElement between the index positions fromIndex
+    // and toIndex. If anElement does not occur between these indices, then return zero"
+    // (clseqn0h), of the last (clseqn0p); "Return true if anElement is at index position anIndex.
+    // Test is by value" (cldyar0i); "Replace all the occurrences of anElement between the indices
+    // fromIndex and toIndex with anElement2" (clseqn0w); "the index position of the first
+    // occurrence of aCollection ... starting the search at anIndex" (clseqn0q); "Prefix the
+    // contents of this OrderedCollection with the contents of aCollection" (clordc03); "Append the
+    // contents of the subcollection indicated by the collection aCollection and the indices
+    // fromIndex and toIndex" (clordc0b); "Place anElement at every indexable position" (clseqn01).
+    let statements = format!(
+        "{}{}{}{}MOVE 7 TO E\nMOVE 2 TO F\nINVOKE D \"isat\" USING E F RETURNING R\nDISPLAY R\n\
+         MOVE 5 TO E\nMOVE 6 TO K\nMOVE 2 TO F\nMOVE 5 TO G\nINVOKE D \"replaceAll\" USING E K F G\n\
+         {}MOVE 1 TO F\nINVOKE D \"indexOfSubCollection\" USING B F RETURNING K\nDISPLAY K\n\
+         INVOKE D \"addAllFirst\" USING B\nMOVE 2 TO F\nMOVE 2 TO G\nINVOKE D \"addSubCollectionLast\" USING B F G\n{}\
+         MOVE 1 TO E\nINVOKE B \"atAllPut\" USING E\n{}",
+        values_of("D", "OrderedCollection", &[5, 7, 5, 9, 5]),
+        index("firstIndexOf", 5, 2, 5),
+        index("lastIndexOf", 5, 1, 4),
+        index("firstIndexOf", 8, 1, 5),
+        values_of("B", "OrderedCollection", &[6, 9]),
+        shown("D"),
+        shown("B"),
+    );
+    let all = ["+0000000003", "+0000000003", "+0000000000", "001", "+0000000003", "+0000000006", "+0000000009", "+0000000005", "+0000000007", "+0000000006", "+0000000009", "+0000000006", "+0000000009", "+0000000001", "+0000000001"];
+    assert_eq!(mf_sequences(&statements), all.join("\n") + "\n");
+    // Of an Array of objects, by identity (clseqn0i, clseqn0m) and by "equal" of CharacterArray.
+    let statements = "MOVE 6 TO F\nINVOKE CharacterArray \"withLengthValue\" USING F X RETURNING S\nINVOKE CharacterArray \"withLengthValue\" USING F X RETURNING T\n\
+                      MOVE 3 TO F\nINVOKE Array \"ofReferences\" USING F RETURNING D\n\
+                      MOVE 1 TO F\nINVOKE D \"atPut\" USING F S\nMOVE 2 TO F\nINVOKE D \"atPut\" USING F T\nMOVE 3 TO F\nINVOKE D \"atPut\" USING F S\n\
+                      MOVE 1 TO F\nMOVE 3 TO G\nINVOKE D \"firstIndexOfIdentity\" USING T F G RETURNING K\nDISPLAY K\n\
+                      INVOKE D \"firstIndexOf\" USING T F G RETURNING K\nDISPLAY K\nINVOKE D \"lastIndexOf\" USING T F G RETURNING K\nDISPLAY K\n\
+                      MOVE 3 TO F\nINVOKE D \"isatIdentity\" USING S F RETURNING R\nDISPLAY R\n\
+                      INVOKE D \"atAllPut\" USING T\nINVOKE D \"isatIdentity\" USING S F RETURNING R\nDISPLAY R";
+    assert_eq!(mf_sequences(statements), "+0000000002\n+0000000001\n+0000000003\n001\n000\n");
+    // A SortedCollection, whose order they keep.
+    let statements = format!("{}{}", values_of("D", "SortedCollection", &[3, 1, 2]), index("firstIndexOf", 2, 1, 3));
+    assert_eq!(mf_sequences(&statements), "+0000000002\n");
+    let refusals = [
+        (index("firstIndexOf", 5, 0, 2), "not supported: \"firstIndexOf\" from 0 to 2 of the OrderedCollection, which has 2 elements, as its page does not tell what it does then"),
+        (
+            index("firstIndexOfIdentity", 5, 1, 2),
+            "not supported: \"firstIndexOfIdentity\" of an OrderedCollection \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them",
+        ),
+        (
+            "INVOKE Bag \"ofValues\" USING COBOLComp5 N RETURNING B\nMOVE 1 TO F\nMOVE 1 TO G\nINVOKE D \"addSubCollectionFirst\" USING B F G".to_string(),
+            "B is not a kind of SequencedCollection, for \"addSubCollectionFirst\", so it raises an exception, which ends the run as no exception handler is registered",
+        ),
+        (
+            "INVOKE Bag \"ofValues\" USING COBOLComp5 N RETURNING B\nINVOKE D \"addAllLast\" USING B".to_string(),
+            "not supported: \"addAllLast\" of an OrderedCollection with B, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come",
+        ),
+        (
+            "INVOKE OrderedCollection \"ofReferences\" USING N RETURNING B\nINVOKE D \"addAllLast\" USING B".to_string(),
+            "\"addAllLast\" of an OrderedCollection with B: \"You can't mix objects and intrinsics inside a single collection\" (7.2)",
+        ),
+        ("MOVE 3 TO F\nINVOKE D \"isat\" USING E F RETURNING R".to_string(), "not supported: \"isat\" with F, which is 3, out of the bounds of the OrderedCollection, as its page does not tell what it does then"),
+        (
+            "INVOKE OrderedCollection \"ofValues\" USING COBOLComp5 N RETURNING B\nMOVE 1 TO F\nINVOKE D \"indexOfSubCollection\" USING B F RETURNING K".to_string(),
+            "not supported: \"indexOfSubCollection\" of an OrderedCollection with B, which is empty, as its page does not tell what it gives back then",
+        ),
+        (
+            "MOVE 1 TO F\nINVOKE D \"removeFirstandFinalize\" USING F".to_string(),
+            "not supported: \"removeFirstandFinalize\" of an OrderedCollection, as its page does not tell whether it sends \"finalize\" to the elements, which a class written in COBOL can have a method of, or destroys them as \"finalize\" of Base does",
+        ),
+    ];
+    for (statements, expected) in refusals {
+        assert_eq!(mf_sequences(&format!("{}{statements}", values_of("D", "OrderedCollection", &[5, 7]))), expected, "{statements}");
+    }
+    let sorted = format!("{}INVOKE D \"atAllPut\" USING E", values_of("D", "SortedCollection", &[3]));
+    assert_eq!(mf_sequences(&sorted), "not supported: the method \"atAllPut\" of a SortedCollection of the class library");
+    let array = "MOVE 1 TO F\nINVOKE Array \"ofReferences\" USING F RETURNING D\nINVOKE D \"isat\" USING S F RETURNING R";
+    assert_eq!(mf_sequences(array), "not supported: the method \"isat\" of an Array of the class library");
+}
+
 #[test]
 fn micro_focus_class_initialization() {
     // "Class initialization code is executed when the class is loaded by the RTS; it is only

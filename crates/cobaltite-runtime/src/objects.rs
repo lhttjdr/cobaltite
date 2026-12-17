@@ -1405,6 +1405,154 @@ pub fn count_of<O: Objects + ?Sized>(h: &O, method: &str, all: &[usize], element
     Ok(n)
 }
 
+/// [MF] The elements of a SequencedCollection which is an argument, in their order: an Array, all of
+/// whose elements are stored, an OrderedCollection or a SortedCollection, of the same kind of
+/// elements as `values`; `None` if it is not one.
+pub fn sequence_in<O: Objects + ?Sized>(h: &O, method: &str, which: &str, argument: &O::Arg, values: Option<Template>) -> Result<Option<Vec<usize>>, O::Error> {
+    let Some(o) = object_of(h, method, argument)? else { return Ok(None) };
+    let name = h.name_of(argument);
+    let (all, of) = match h.library(o) {
+        Some(Library::Ordered { sorted: Some(s), .. }) if s.is_unsorted => {
+            return wrong(format!(
+                "{method:?} of {which} with {name}, a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"
+            ))
+        }
+        Some(Library::Ordered { elements, values, .. }) => (elements.clone(), *values),
+        Some(Library::Array { elements, values }) => match elements.iter().copied().collect::<Option<Vec<_>>>() {
+            Some(all) => (all, *values),
+            None => return wrong(format!("not supported: {method:?} of {which} with an Array which has an element which \"atPut\" did not store, as the class library reference does not tell what it holds")),
+        },
+        _ => return Ok(None),
+    };
+    match (of, values) {
+        _ if of == values => Ok(Some(all)),
+        (Some(_), None) | (None, Some(_)) => wrong(format!("{method:?} of {which} with {name}: \"You can't mix objects and intrinsics inside a single collection\" (7.2)")),
+        _ => wrong(format!("not supported: {method:?} of {which} with {name}, whose elements are intrinsic data of another class or size, as the class library reference does not tell what it does then")),
+    }
+}
+
+/// [MF] The positions from `from` to `to` of a SequencedCollection of `len` elements; those
+/// which are not in it, or come in the other order, no page tells of.
+fn range_in<O: Objects + ?Sized>(h: &O, method: &str, the: &str, from: &O::Arg, to: &O::Arg, len: usize) -> Result<Range<usize>, O::Error> {
+    let (f, t) = (h.index_in(method, from)?, h.index_in(method, to)?);
+    match 1 <= f && f <= t && t <= len as i128 {
+        true => Ok(f as usize - 1..t as usize),
+        false => wrong(format!("not supported: {method:?} from {f} to {t} of {the}, which has {len} elements, as its page does not tell what it does then")),
+    }
+}
+
+/// [MF] The methods of SequencedCollection and DynamicArrayedCollection which look for an
+/// element or a subcollection, and the names of SortedCollection which leave the order of its
+/// elements as it is, of those of OrderedCollection.
+pub const ORDER_KEPT: &[&str] = &[
+    "after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst", "removeLast", "size", "includes", "occurrencesOf", "isEmpty",
+    "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isat", "isatIdentity", "indexOfSubCollection",
+];
+
+/// [MF] The methods of a SequencedCollection which look for an element or a subcollection in
+/// `all`; `false` if it is another one. `isat` is of a DynamicArrayedCollection only.
+fn look_up<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the: &str, all: &[usize], values: Option<Template>) -> Result<bool, H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let identity = is("firstIndexOfIdentity") || is("isatIdentity");
+    if identity && values.is_some() {
+        return wrong(format!("not supported: {name:?} of {which} \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them"));
+    }
+    let same = |h: &H, a: usize, b: usize| -> Result<bool, H::Error> { if identity { Ok(a == b) } else { are_equal(h, name, Some(a), Some(b)) } };
+    if is("firstIndexOf") || is("lastIndexOf") || is("firstIndexOfIdentity") {
+        // "Return the index of the first occurrence of anElement between the index positions
+        // fromIndex and toIndex. If anElement does not occur between these indices, then return
+        // zero" (clseqn0h, clseqn0i); "of the last occurrence ... This method works backwards
+        // through the the collection" (clseqn0p).
+        let [e, from, to] = arguments else { return wrong(format!("the method {name:?} has three parameters")) };
+        let range = range_in(h, name, the, from, to, all.len())?;
+        let o = element_in(h, name, which, e, values)?;
+        let mut found = None;
+        for k in range {
+            if same(h, all[k], o)? {
+                found = Some(k);
+                if !is("lastIndexOf") {
+                    break;
+                }
+            }
+        }
+        h.forget(o);
+        h.give_integer(name, found.map_or(0, |k| k as i32 + 1))?;
+    } else if is("isat") || is("isatIdentity") {
+        // "Return true if anElement is at index position anIndex. Test is by value" (cldyar0i),
+        // "by identity" (clseqn0m, cldyar0j). Of an index out of the bounds, the pages do not
+        // tell.
+        let [e, index] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
+        let i = h.index_in(name, index)?;
+        let Some(k) = usize::try_from(i).ok().filter(|k| (1..=all.len()).contains(k)) else {
+            return wrong(format!("not supported: {name:?} with {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index)));
+        };
+        let o = element_in(h, name, which, e, values)?;
+        let is_there = same(h, all[k - 1], o)?;
+        h.forget(o);
+        h.give_boolean(name, is_there, "PIC 99 COMP-5")?;
+    } else if is("indexOfSubCollection") {
+        // "Return the index position of the first occurrence of aCollection within this
+        // SequencedCollection, starting the search at anIndex. If the subcollection is not
+        // contained within this SequencedCollection, then return zero" (clseqn0q).
+        let [c, index] = arguments else { return wrong("the method \"indexOfSubCollection\" has two parameters".into()) };
+        let Some(sub) = sequence_in(h, name, which, c, values)? else {
+            return wrong(format!("not supported: \"indexOfSubCollection\" of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell what it does then", h.name_of(c)));
+        };
+        if sub.is_empty() {
+            return wrong(format!("not supported: \"indexOfSubCollection\" of {which} with {}, which is empty, as its page does not tell what it gives back then", h.name_of(c)));
+        }
+        let i = h.index_in(name, index)?;
+        let Some(start) = usize::try_from(i).ok().filter(|k| (1..=all.len()).contains(k)) else {
+            return wrong(format!("not supported: \"indexOfSubCollection\" from {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index)));
+        };
+        let mut found = 0;
+        'at: for k in start - 1..(all.len() + 1).saturating_sub(sub.len()) {
+            for (n, &s) in sub.iter().enumerate() {
+                if !are_equal(h, name, Some(all[k + n]), Some(s))? {
+                    continue 'at;
+                }
+            }
+            found = k as i32 + 1;
+            break;
+        }
+        h.give_integer(name, found)?;
+    } else {
+        return Ok(false);
+    }
+    Ok(true)
+}
+
+/// [MF] "Replace all the occurrences of anElement between the indices fromIndex and toIndex with
+/// anElement2" (clseqn0w), by "equal".
+fn replace_all<H: Host>(h: &mut H, arguments: &[H::Arg], which: &str, the: &str, all: &mut [usize], values: Option<Template>) -> Result<(), H::Error> {
+    let [e, e2, from, to] = arguments else { return wrong("the method \"replaceAll\" has four parameters".into()) };
+    let range = range_in(h, "replaceAll", the, from, to, all.len())?;
+    // What replaces them is checked first, as the element looked for is made last.
+    let replacing = match values {
+        None => Some(element_of(h, "replaceAll", which, e2)?),
+        Some(t) => {
+            value_bytes(h, "replaceAll", which, e2, t)?;
+            None
+        }
+    };
+    let o = element_in(h, "replaceAll", which, e, values)?;
+    let mut found = Vec::new();
+    for k in range {
+        if are_equal(h, "replaceAll", Some(all[k]), Some(o))? {
+            found.push(k);
+        }
+    }
+    h.forget(o);
+    if !found.is_empty() {
+        let o2 = match replacing {
+            Some(o2) => o2,
+            None => element_in(h, "replaceAll", which, e2, values)?,
+        };
+        found.into_iter().for_each(|k| all[k] = o2);
+    }
+    Ok(())
+}
+
 /// [MF] A message to an Array of objects, "an indexed collection of objects" whose "indices
 /// ... range in value between 1 and the size of the array" (clarry00). An element which
 /// "atPut" did not store holds what the reference does not tell, so it is not used.
@@ -1476,6 +1624,26 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         }
         let size = h.size_in("growTo", size)?;
         elements.resize(size, None);
+    } else if is("atAllPut") || is("replaceAll") {
+        if let Some(Given { name: to, .. }) = &returning {
+            return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
+        }
+        if is("atAllPut") {
+            // "Place anElement at every indexable position of this SequencedCollection" (clseqn01).
+            let [e] = arguments else { return wrong("the method \"atAllPut\" has one parameter".into()) };
+            let o = element_in(h, "atAllPut", "an Array", e, values)?;
+            if elements.is_empty() {
+                h.forget(o);
+            }
+            elements.iter_mut().for_each(|x| *x = Some(o));
+        } else {
+            let mut all = stored("replaceAll", &elements)?;
+            replace_all(h, arguments, "an Array", "the Array", &mut all, values)?;
+            elements = all.into_iter().map(Some).collect();
+        }
+    } else if ["firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isatIdentity", "indexOfSubCollection"].iter().any(|m| is(m)) {
+        let all = stored(name, &elements)?;
+        look_up(h, name, arguments, "an Array", "the Array", &all, values)?;
     } else if is("add") {
         // "Raise an exception as elements cannot be added to instances of
         // ArrayedCollection" (clarrd01).
@@ -1671,6 +1839,56 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         no_arguments("finalize")?;
         h.finalize(object);
         h.give_object("finalize", None)?;
+    } else if is("atAllPut") {
+        // "Place anElement at every indexable position of this SequencedCollection" (clseqn01):
+        // those of its elements, as "at" has no others.
+        let [e] = arguments else { return wrong("the method \"atAllPut\" has one parameter".into()) };
+        nothing_back("atAllPut")?;
+        let o = element_in(h, "atAllPut", which, e, values)?;
+        if elements.is_empty() {
+            h.forget(o);
+        }
+        elements.iter_mut().for_each(|x| *x = o);
+    } else if is("replaceAll") {
+        nothing_back("replaceAll")?;
+        replace_all(h, arguments, which, the, &mut elements, values)?;
+    } else if is("addAllFirst") || is("addAllLast") {
+        // "Prefix the contents of this OrderedCollection with the contents of aCollection"
+        // (clordc03); "Append the contents of aCollection" (clordc04): of a collection which
+        // has no order, in which order, the pages do not tell.
+        let [c] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        nothing_back(name)?;
+        let Some(all) = sequence_in(h, name, which, c, values)? else {
+            return wrong(format!("not supported: {name:?} of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come", h.name_of(c)));
+        };
+        match is("addAllFirst") {
+            true => drop(elements.splice(0..0, all)),
+            false => elements.extend(all),
+        }
+    } else if is("addSubCollectionFirst") || is("addSubCollectionLast") {
+        // "Prefix the contents of this ordered collection with the subcollection indicated by
+        // the collection aCollection and the indices fromIndex and toIndex. ACollection must be
+        // a kind of sequenced collection otherwise an exception will be raised" (clordc0a);
+        // "Append" it (clordc0b).
+        let [c, from, to] = arguments else { return wrong(format!("the method {name:?} has three parameters")) };
+        nothing_back(name)?;
+        let Some(all) = sequence_in(h, name, which, c, values)? else {
+            return raised(format!("{} is not a kind of SequencedCollection, for {name:?}", h.name_of(c)));
+        };
+        let range = range_in(h, name, &h.name_of(c), from, to, all.len())?;
+        let part = all[range].to_vec();
+        match is("addSubCollectionFirst") {
+            true => drop(elements.splice(0..0, part)),
+            false => elements.extend(part),
+        }
+    } else if is("removeFirstandFinalize") || is("removeLastandFinalize") {
+        // "Remove and destroy the first aNumber of elements" (cldyar0r), "the last" (cldyar0s),
+        // the same in Server Express 2.0 and 4.0 SP2.
+        return wrong(format!(
+            "not supported: {name:?} of {which}, as its page does not tell whether it sends \"finalize\" to the elements, which a class written in COBOL can have a method of, or destroys them as \"finalize\" of Base does"
+        ));
+    } else if look_up(h, name, arguments, which, the, &elements, values)? {
+        // Looked for an element or a subcollection.
     } else {
         return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
     }

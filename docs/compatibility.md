@@ -1484,6 +1484,21 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `isEmpty` and `finalize` (cldyar, clseqn). What the pages call an exception ends the run, as no
   handler is registered (20.2.6). A collection as an element of another one is refused, as its
   "equal" compares its elements (clseqn0d).
+- Of an Array and an OrderedCollection, and of a SortedCollection those which keep its order:
+  `firstIndexOf`, `lastIndexOf` and `firstIndexOfIdentity` between two indices, which give back 0
+  if the element is not there (clseqn0h, clseqn0p, clseqn0i), `isatIdentity` (clseqn0m),
+  `indexOfSubCollection` from an index, which gives back 0 if the Array, OrderedCollection or
+  SortedCollection is not there (clseqn0q), and of an OrderedCollection `isat` (cldyar0i); of an
+  Array and an OrderedCollection `atAllPut` (clseqn01) and `replaceAll` between two indices
+  (clseqn0w); of an OrderedCollection `addAllFirst` and `addAllLast` of the elements of an Array,
+  OrderedCollection or SortedCollection (clordc03, clordc04), and `addSubCollectionFirst` and
+  `addSubCollectionLast` of a part of one, which raise an exception with another object
+  (clordc0a, clordc0b). Refused, as the pages do not tell: indices out of the bounds or in the
+  other order, an empty subcollection, the elements of a collection which has no order, the
+  comparison by identity of elements "ofValues", and `removeFirstandFinalize` and
+  `removeLastandFinalize`, whose pages do not tell whether they send "finalize" to the elements,
+  which a class written in COBOL can have a method of, or destroy them as "finalize" of Base does
+  (cldyar0r, cldyar0s; the same in Server Express 2.0 and 4.0 SP2).
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
