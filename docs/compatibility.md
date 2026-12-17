@@ -2282,10 +2282,13 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   it (HRLHLHDRMF01U912); in a program with `EXTERNAL` files it is refused, as the page does not tell whether it
   closes them. Subscripts are not checked (HRLHLHDRMF01U913), which changes nothing, as here subscripts out of range
   end the program in any case, and nonnumeric literals in the data division can have 2047 characters, which are
-  taken without `RM` too. `FILE STATUS` is refused with both: Net Express 5.0 maps the statuses onto those of
-  RM/COBOL, but the table of them (fhscod of Server Express 1.0 and 2.0) is for `CONVERTSTATUS` with `rmstat`,
-  which needs `NOANS85` (fhcnfg), and Visual COBOL and Enterprise Developer give them only with `FILETYPE"21"`
-  (HRLHLHDRMF01U923), which `DIALECT"RM"` sets. `RM"BEEP"` is refused, as its page does not tell whether it sets
+  taken without `RM` too. `FILE STATUS` with both keeps the statuses there are from level 19 (3.0) on, and is refused
+  up to level 18: Net Express 5.0 and Enterprise Developer 2.1 map the statuses onto those of RM/COBOL with `RM`
+  (lhdrmf01, HRLHLHDRMF01U923 of 2.1), but the table of them (fhscod of Server Express 1.0 and 2.0) is for
+  `CONVERTSTATUS` with `rmstat`, which needs `NOANS85` (fhcnfg). From 3.0 to 11.0 the same page gives them with
+  `FILETYPE"21"`, which `DIALECT"RM"` sets, and with another dialect only through `COBFSTATCONV` or `CONVERTSTATUS`
+  (HRLHLHDRMF01U923, BKCGCGRMSCS003), so `RM` alone does not change them; a missing file gives 35. The pages of 2.2
+  and 2.3 (levels 17 and 18) are not here, and the site refused to give them (2026-12-17). `RM"BEEP"` is refused, as its page does not tell whether it sets
   `RM"ANSI"` as well. `DIALECT"RM"` (GUID-FFB75D4D) sets `RM"ANSI"`
   without the directives which `RM"ANSI"` sets by itself, and is refused: besides directives which are not
   supported, such as `FILETYPE"21"`, it sets a subset of the flags of `IBMCOMP` which its page does not name, and a

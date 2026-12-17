@@ -35,6 +35,16 @@ fn lowered_with(source: &str, config: ParserConfig, address: Option<u64>) -> Res
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
+/// In fixed format, with the syntax of a level of Micro Focus, as `--dialect MF:16`.
+fn lowered_at(source: &str, syntax: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules, ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
 /// What the programs show, or how they fail.
 fn shown(programs: Result<Vec<cobaltite_ir::Program>, Vec<String>>) -> String {
     let mut out = Vec::new();
@@ -1953,15 +1963,25 @@ fn rm() {
     assert_eq!(file("SEQUENTIAL\"LINE\"", ""), Organization::Lines);
     assert_eq!(file("RM\"ANSI\"", ""), Organization::Fixed);
     assert_eq!(file("RM SEQUENTIAL\"RECORD\"", ""), Organization::Fixed);
-    // FILE STATUS and characters to a binary item are refused with RM, and tables of more than 65535
-    // with an index with OLDINDEX.
+    // FILE STATUS with RM: up to level 18 the statuses are mapped onto those of RM/COBOL, which no page lists
+    // (lhdrmf01 of Net Express 5.0, HRLHLHDRMF01U923 of Enterprise Developer 2.1), so it is refused there. From
+    // 3.0 (level 19) on, only FILETYPE"21", which DIALECT"RM" sets, gives them, and another dialect only through
+    // COBFSTATCONV or CONVERTSTATUS (HRLHLHDRMF01U923, BKCGCGRMSCS003 of 3.0 to 11.0): with RM alone a missing
+    // file gives 35, as RM"ANSI" sets NOOPTIONAL-FILE (and RM DISPLAY"CRT", which needs a screen).
     let status = lines(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-         \x20   SELECT F ASSIGN TO \"f.dat\" FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(4).\n\
-         WORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n    STOP RUN.",
+         \x20   SELECT F ASSIGN TO \"nf.dat\" FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+         FD F.\n01 R PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n    OPEN INPUT F\n\
+         \x20   DISPLAY S\n    STOP RUN.",
     );
-    let e = lowered_as(&format!("      $SET RM\n{status}"), SourceFormat::FIXED, None).unwrap_err();
-    assert!(e.iter().any(|e| e.contains("not supported: FILE STATUS with RM")), "{e:?}");
+    let with_rm = format!("      $SET RM\"ANSI\"\n{status}");
+    assert_eq!(shown(lowered_as(&with_rm, SourceFormat::FIXED, None)), "35\n");
+    assert_eq!(shown(lowered_at(&with_rm, "MF:19")), "35\n");
+    for level in ["MF:18", "MF:16", "MF:12"] {
+        let e = lowered_at(&with_rm, level).unwrap_err();
+        assert!(e.iter().any(|e| e.contains("not supported: FILE STATUS with RM up to level 18") && e.contains("HRLHLHDRMF01U923")), "{level}: {e:?}");
+    }
+    // Characters to a binary item are refused with RM, and tables of more than 65535 with an index with OLDINDEX.
     let e = lowered_as(&fixed("RM", "01 B PIC 9(4) COMP.", "    MOVE \"AB\" TO B"), SourceFormat::FIXED, None).unwrap_err();
     assert!(e.iter().any(|e| e.contains("not supported: moving characters to B with RM")), "{e:?}");
     let e = lowered_as(&fixed("OLDINDEX", "01 T.\n    03 E PIC X OCCURS 70000 INDEXED BY X.", ""), SourceFormat::FIXED, None).unwrap_err();

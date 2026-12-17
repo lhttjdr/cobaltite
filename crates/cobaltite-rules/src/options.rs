@@ -3342,6 +3342,30 @@ mod tests {
         }
     }
 
+    /// The directives in the source which change what a program does and stay refused, each with why; what was
+    /// searched for each is in compatibility.md ("Options in the source").
+    #[test]
+    fn micro_focus_directives_which_stay_refused() {
+        let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
+        let not = |text: &str, why: &str| vec![format!("not supported: the option {text}, {why}")];
+        // FDCLEAR (HRCDRHCDIR35 of Visual COBOL 11.0; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1
+        // have no numbers).
+        assert_eq!(refused("FDCLEAR\"2\""), not("FDCLEAR\"2\"", "as the manual does not tell whether the first OPEN is that of the file or of the run"));
+        assert_eq!(refused("FDCLEAR\"3\""), not("FDCLEAR\"3\"", "as the manual does not tell which files are print files"));
+        // RM"BEEP" (HRCDRHCDIR5R of Visual COBOL 8.0 and 11.0): it stops the beep of ACCEPT under RM"ANSI".
+        assert_eq!(refused("RM\"BEEP\""), not("RM\"BEEP\"", "as its page does not tell whether it sets RM\"ANSI\" as well"));
+        // NOANS85 and ANS85"SYNTAX" (HRCDRHCDIR18; fhmisc of Server Express 2.0 and Object COBOL 4.1.20).
+        assert_eq!(refused("NOANS85"), not("NOANS85", ANS74));
+        assert_eq!(refused("ANS85\"SYNTAX\""), not("ANS85\"SYNTAX\"", ANS74));
+        // ISO2002 (HRCDRHCDIR3V of Visual COBOL 8.0 and 11.0), with or without a level.
+        assert_eq!(refused("ISO2002"), not("ISO2002", ISO2002));
+        assert_eq!(refused("ISO2002\"1\""), not("ISO2002\"1\"", ISO2002));
+        // ODOOSVS (HRCDRHCDIR8Z; cyadir of Object COBOL 4.1 and Server Express 2.0; lhpdf40f of Server Express 5.1).
+        assert_eq!(refused("ODOOSVS"), not("ODOOSVS", ODOOSVS));
+        // DIALECT"RM" (GUID-FFB75D4D of Visual COBOL 8.0 and 11.0).
+        assert_eq!(refused("DIALECT\"RM\""), not("DIALECT\"RM\"", MF_DIALECTS_REFUSED[0].1));
+    }
+
     /// A dialect is taken only when every directive of its page is (HRCDRHCDIR2P): these are all the
     /// directives which keep each refused, set one after the other as the page has them (HRCDRHCDIRB0 to BC,
     /// GUID-890698BF for DOSVS; cyadir of Server Express 2.0 for SAA1 and SAA2). Why each is refused is in
