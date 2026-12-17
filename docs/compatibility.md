@@ -1509,7 +1509,8 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   is not added" (cldict01); `atPut`, which stores the data in the association of the key or makes
   a new association (cldict07); `associationAt` (cldict02), `includesAssociation` and
   `removeAssociation` of one which it holds (cldict0p, cldict0y); and `at`, `atOrNil`,
-  `includesKey`, `removeKey`, `size`, `isEmpty` and `finalize` as of a Dictionary "ofValues".
+  `includesKey`, `removeKey`, `size` and `isEmpty` as of a Dictionary "ofValues"; and `finalize`,
+  which destroys the associations first (cldict0h), but not their keys and data (clcoll0n).
   dictinry.cbl of Personal COBOL 1.1 looks for an association by "equal", which an association
   has of Intrinsic and which compares the keys (intrnsic.cbl, associtn.cbl): so another
   association with the key of one which it holds is not added, is included, and

@@ -2172,9 +2172,16 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
             false => h.give_boolean("isEmpty", rows.is_empty(), "PIC 99 COMP-5")?,
         }
     } else if is("finalize") {
-        // "Destroys the collection but not the objects stored within the collection"
-        // (clcoll0n), giving back NULL as "finalize" of Base.
+        // "Destroy this dictionary. If this dictionary was created via ofAssocaitions then all the
+        // associations are destroyed first" (cldict0h); "but not the objects stored within the
+        // collection" (clcoll0n): the keys and data of the associations stay. It gives back NULL
+        // as "finalize" of Base.
         no_arguments("finalize")?;
+        for &p in pairs.iter().flatten() {
+            if !h.is_gone(p) {
+                h.finalize(p);
+            }
+        }
         h.finalize(object);
         h.give_object("finalize", None)?;
     } else {
