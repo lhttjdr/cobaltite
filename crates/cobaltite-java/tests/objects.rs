@@ -78,6 +78,38 @@ fn filename() {
     check("oo-filename", fixture("oo-filename-mf"));
 }
 
+/// The last pages of CharacterArray and Filename which no test named, as in the interpreter
+/// (`micro_focus_text_pages`): clchar01, clchar0r, clchar07, clchar0q, clchar0i, clchar02, clchar0g,
+/// clchar0h, clchar13, clchar1b, clchar15; clflnm0z, clflnm08, clflnm04, clflnm0g; and the methods
+/// of Filename which are refused (clflnm01, clflnm03, clflnm07, clflnm0d, clflnm0h, clflnm0i,
+/// clflnm0j, clflnm0k, clflnm0o, clflnm0p, clflnm0q).
+#[test]
+fn text_pages() {
+    check("oo-text-pages", fixture("oo-text-pages-mf"));
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Filename IS CLASS \"filename\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 U OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\n01 L PIC S9(9) COMP-5 VALUE 15.\n01 FP PIC X(15) VALUE \"c:\\dos\\fred.txt\".\n\
+             01 FQ.\n  05 FILLER PIC X(11) VALUE \"c:\\windows\\\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n\
+             PROCEDURE DIVISION.\nINVOKE Filename \"withLengthValue\" USING L FP RETURNING U\n{statements}\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let runs = [
+        "INVOKE U \"AppendDir\" USING FQ",
+        "INVOKE U \"asInternalFilename\" RETURNING T",
+        "INVOKE U \"containsDBCSCharacters\" RETURNING R",
+        "INVOKE Filename \"expandWildcards\" USING FQ RETURNING T",
+        "INVOKE Filename \"findFirst\" USING FQ RETURNING T",
+        "INVOKE U \"findNext\" RETURNING T",
+        "INVOKE U \"fullfilename\" RETURNING T",
+        "INVOKE U \"getAddress\" RETURNING T",
+        "INVOKE U \"IsHidden\" RETURNING R",
+        "INVOKE U \"IsReadOnly\" RETURNING R",
+        "INVOKE U \"IsSystemFile\" RETURNING R",
+    ];
+    check_runs("oo-filename-refused", client, &[], &runs);
+}
+
 /// event of the class library: "withObjectEventId" (clevnt05), "getId", "getObject" and "setId"
 /// (clevnt02, clevnt03, clevnt04), with an object and with null; and "new", which the pages leave
 /// open.
