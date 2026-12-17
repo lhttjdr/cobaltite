@@ -1022,7 +1022,9 @@ fn functions_of_versions_of_ibm() {
 /// YEAR-TO-YYYY, DATE-TO-YYYYMMDD and DAY-TO-YYYYDDD. Microsoft COBOL 4.5 (level 7) and 5.0 (8)
 /// have the 42 of the 1989 Addendum (README.DOC of 4.5, "Intrinsic Functions"; the topic
 /// "Intrinsic Functions" of cobol1.hlp of 5.0), and FUNCTION is new with MF(7) (CBL-CMPT.DOC of
-/// 4.5), so level 6 has none. Those of level 9 are not known. CONCATENATE is in none of them.
+/// 4.5), so level 6 has none. Level 9 (COBOL 3.1) has the 42 too: the Language Reference which HP
+/// reprinted for MPE/iX 5.0, of level 10 (MF(10), p. 81; TYPEDEF, p. 33), has them and no other
+/// (pp. 47 to 49 of BB243390047.15064 on 3kranger.com). CONCATENATE is in none of them.
 #[test]
 fn functions_of_levels_of_micro_focus() {
     let at = |version: &str, procedure: &str| {
@@ -1059,14 +1061,77 @@ fn functions_of_levels_of_micro_focus() {
     runs("MF:2.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
     runs("MF:2.2U1", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:2.3", trim, "FUNCTION TRIM, which Micro Focus level 2.3 does not have");
-    refused("MF:9", trim, "not supported: FUNCTION TRIM, as the functions of Micro Focus level 9 are not known");
-    refused("MF:9", "DISPLAY FUNCTION UPPER-CASE('ab').", "FUNCTION UPPER-CASE, as the functions of Micro Focus level 9 are not known");
+    refused("MF:9", trim, "not supported: FUNCTION TRIM, which Micro Focus level 9 does not have, as a function of the user");
+    runs("MF:9", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
+    runs("MF:9", "COMPUTE N = FUNCTION ORD-MAX(1 5 3) DISPLAY N.", "+00000002\n");
+    refused("MF:9", "COMPUTE N = FUNCTION ABS(-1).", "FUNCTION ABS, which Micro Focus level 9 does not have");
+    refused("MF:9", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which Micro Focus level 9 does not have");
+    refused("MF:9", "DISPLAY FUNCTION NATIONAL-OF('ab').", "FUNCTION NATIONAL-OF, which Micro Focus level 9 does not have");
     runs("MF:8", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
     runs("MF:7", "COMPUTE N = FUNCTION MOD(11 4) DISPLAY N.", "+00000003\n");
     refused("MF:8", "COMPUTE N = FUNCTION FRACTION-PART(2.5).", "FUNCTION FRACTION-PART, which Micro Focus level 8 does not have");
     refused("MF:7", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which Micro Focus level 7 does not have");
     refused("MF:6", "COMPUTE N = FUNCTION MOD(11 4).", "FUNCTION MOD, which Micro Focus level 6 does not have");
     refused("MF", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus does not have");
+}
+
+/// The functions of the other dialects, by their manuals (see `functions_of` of cobaltite-ir):
+/// COBOL 85 with the amendment of 1989 has 42 (OF_1989), COBOL 2002 adds 34 (Annex D, item 77, of
+/// the FCD of 2001) and 2014 eleven, TRIM among them (Annex D.2 of CD 1.2 of 2009); of 2023 only the
+/// contents are here, so a name which 2014 does not have is not known. GnuCOBOL 3.2 has those of
+/// Appendix C of its manual (pp. 66 to 68), CONCATENATE among them. ACUCOBOL-GT has ABS, also as
+/// ABSOLUTE-VALUE, and TRIM since 10.2 (Appendix F of extend 11.0), but not PI. RM/COBOL 12 has none
+/// (Appendix A, p. 445, of its Language Reference). ILE COBOL 7.3 has TRIM (p. 515 of SC09-2539-09)
+/// but not ABS. NonStop COBOL has the 42 and TEST-NUMVAL (p. 738 of 862332-003), but not TRIM.
+/// NetCOBOL V10.2 to V12.2 has the 42 and STORED-CHAR-LENGTH (6.6.44), but not ABS or TRIM. Of
+/// COBOL2002 of Hitachi only the functions which 拡張仕様編 and 使用の手引 name are known, as MOD (21.10.2, p.
+/// 415 of 3021-3-605-60) and UPPER-CASE (21.8.1 of 3021-3-602-40), not ORD-MAX.
+#[test]
+fn functions_of_other_dialects() {
+    let at = |syntax: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC S9(8).\n\
+             PROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let mut rules = (*readable(cobaltite_semantics::Rules::of(cobaltite_semantics::Dialect::MicroFocus))).clone();
+        rules.syntax = Some(syntax.to_string());
+        lowered_with(&source, rules.into())
+    };
+    let runs = |syntax: &str, procedure: &str, expected: &str| {
+        let mut out = Vec::new();
+        run(&at(syntax, procedure).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), expected, "{syntax}: {procedure}");
+    };
+    let refused = |syntax: &str, procedure: &str, expected: &str| {
+        let errors = at(syntax, procedure).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{syntax}: {errors:?}");
+    };
+    let modulo = "COMPUTE N = FUNCTION MOD(11 4) DISPLAY N.";
+    let abs = "COMPUTE N = FUNCTION ABS(-3) DISPLAY N.";
+    let trim = "DISPLAY '[' FUNCTION TRIM(' ab ') ']'.";
+    runs("ISO:1985", modulo, "+00000003\n");
+    refused("ISO:1985", abs, "FUNCTION ABS, which ISO COBOL 1985 does not have");
+    runs("ISO:2002", abs, "+00000003\n");
+    refused("ISO:2002", trim, "not supported: FUNCTION TRIM, which ISO COBOL 2002 does not have, as a function of the user");
+    runs("ISO:2014", trim, "[ab]\n");
+    runs("ISO:2023", trim, "[ab]\n");
+    refused("ISO:2023", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which is not among the functions known of ISO COBOL 2023, as only the contents");
+    runs("GC", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "ab\n");
+    runs("ACU", abs, "+00000003\n");
+    runs("ACU", trim, "[ab]\n");
+    refused("ACU", "COMPUTE N = FUNCTION PI.", "FUNCTION PI, which ACUCOBOL-GT does not have");
+    refused("RM", modulo, "FUNCTION MOD, which RM/COBOL does not have");
+    runs("ILE", trim, "[ab]\n");
+    refused("ILE", abs, "FUNCTION ABS, which ILE COBOL does not have");
+    runs("TANDEM", modulo, "+00000003\n");
+    refused("TANDEM", trim, "FUNCTION TRIM, which NonStop COBOL does not have");
+    runs("FUJITSU:12", modulo, "+00000003\n");
+    refused("FUJITSU:12", trim, "FUNCTION TRIM, which NetCOBOL 12 does not have");
+    refused("FUJITSU", abs, "FUNCTION ABS, which NetCOBOL does not have");
+    runs("HITACHI", modulo, "+00000003\n");
+    runs("HITACHI", "DISPLAY FUNCTION UPPER-CASE('ab').", "AB\n");
+    refused("HITACHI", "COMPUTE N = FUNCTION ORD-MAX(1 5 3).", "FUNCTION ORD-MAX, which is not among the functions known of COBOL2002 of Hitachi");
+    refused("HITACHI", abs, "FUNCTION ABS, which is not among the functions known of COBOL2002 of Hitachi, as its standard functions");
 }
 
 /// COMP-0 with MS by the level of Micro Focus: up to four digits S9(4) COMP and above five DISPLAY at

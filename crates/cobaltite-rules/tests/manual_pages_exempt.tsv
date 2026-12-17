@@ -6,3 +6,5 @@ GUID-4ADDAE29	source: the page of FASTINIT is in the tables of contents but not 
 GUID-FEFEB219	source: gives the options of TRUNC but not the default, which the text says is not told
 GUID-FC9A4AF5	source: cited as a page about the XML Extensions, not about the XML syntax which the text is about
 HRLHLHARES01	source: named only as a page searched for in versions which have no copy of it (the footnote on the reserved words of levels 13 to 15)
+GUID-30E5A736	source: RM/Panels is a program, runpan2.cob, used under DIALECT"RM", with no syntax of its own to mark by level (note 4)
+GUID-3623E30C	source: converting RM/Panels applications takes DIALECT"RM" and an ADISCTRL configuration, no syntax to mark by level (note 4)

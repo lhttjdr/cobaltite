@@ -1,0 +1,49 @@
+format = 1
+
+[cics]
+terminal = 'T001'
+mapsets = { S = "cics-bms-ibm.bms" }
+screen = [12, 40]
+page = [12, 40]
+
+[cics.paging]
+retrieve = "P/"
+purge = "T/"
+chain = "C/"
+ati = true
+
+[cics.transactions]
+TRM = 'CHR'
+PREC = 'CHQ'
+
+[[cics.input]]
+aid = "ENTER"
+text = "P/2"
+
+[[cics.input]]
+aid = "ENTER"
+text = "C/TRM X"
+
+[[cics.input]]
+aid = "ENTER"
+text = "P/2"
+
+[[cics.input]]
+aid = "ENTER"
+text = "C/PREC 1"
+
+[[cics.input]]
+aid = "ENTER"
+text = "P/(1)1"
+
+[[cics.input]]
+aid = "ENTER"
+text = "P/(L)1"
+
+[[cics.input]]
+aid = "ENTER"
+text = "T/C"
+
+[[cics.input]]
+aid = "ENTER"
+text = "T/B"

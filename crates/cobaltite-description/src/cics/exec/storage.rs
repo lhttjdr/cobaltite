@@ -140,7 +140,7 @@ pub trait Storage: Executes {
             if !self.state().starts.has_terminal() {
                 return Ok(Vec::new());
             }
-            return wrong(format!("not supported: {} in a task which START started with TERMID, as the description has only the TCTUA of the first task", c.text));
+            return wrong(format!("not supported: {} in a task which START started with TERMID, or the chain request of CSPG, as the description has only the TCTUA of the first task", c.text));
         }
         let described = self.description().and_then(|d| d.cics.as_ref()).and_then(|x| x.tctua.clone());
         let length = self.description().and_then(|d| d.cics.as_ref()).and_then(|x| x.assigns.get("TCTUALENG")).is_some();

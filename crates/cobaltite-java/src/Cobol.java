@@ -3269,7 +3269,7 @@ final class Cobol {
             throw fail("not supported: \"" + method + "\" with " + argument.name + ", which does not refer to " + a);
         }
 
-        /** [MF] "equal" of CharacterArray, as `same_characters` of cobaltite-runtime. */
+        /** [MF] "equal" of Filename, as `same_characters` of cobaltite-runtime. */
         private static boolean sameCharacters(String method, byte[] x, byte[] y) {
             byte[] shorter = x.length <= y.length ? x : y;
             byte[] longer = x.length <= y.length ? y : x;
@@ -3280,7 +3280,7 @@ final class Cobol {
             if (!spacesAfter) {
                 return java.util.Arrays.equals(x, y);
             }
-            throw fail("not supported: \"" + method + "\" of CharacterArrays of " + x.length + " and " + y.length
+            throw fail("not supported: \"" + method + "\" of Filenames of " + x.length + " and " + y.length
                     + " characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal");
         }
 
@@ -3362,6 +3362,20 @@ final class Cobol {
         static final String PICX_TO_OBJECT = "picxtoob";
         static final String ARRAY = "array";
         static final String ORDERED = "ordrdcll";
+        static final String SYSTEM_DICTIONARY = "systemd";
+        static final String SYMBOL_TABLE = "symbtab";
+        static final String COMP5_ASSOCIATION = "compasoc";
+
+        /** [MF] The SystemDictionary (clsyst00) or a SymbolTable (clsymb00), as `Library::Names` of cobaltite-runtime: each key and its object or 0. */
+        private static final class Names {
+            final List<byte[]> keys = new ArrayList<>();
+            final List<Long> values = new ArrayList<>();
+            final boolean system;
+
+            Names(boolean system) {
+                this.system = system;
+            }
+        }
 
         /** [MF] An intrinsic class of the library (18.1), as `Intrinsic` of cobaltite-runtime. */
         private enum Intrinsic {
@@ -3533,6 +3547,9 @@ final class Cobol {
             if (library instanceof Dictionary d) {
                 return d.identity ? IDENTITY_DICTIONARY : DICTIONARY;
             }
+            if (library instanceof Names n) {
+                return n.system ? SYSTEM_DICTIONARY : SYMBOL_TABLE;
+            }
             if (library instanceof ValueSet s) {
                 return s.identity ? IDENTITY_SET : VALUE_SET;
             }
@@ -3563,6 +3580,11 @@ final class Cobol {
                     return new IntrinsicClass(new Template(Intrinsic.PIC_X, 32));
                 case PICX_TO_OBJECT:
                     return new AssociationClone(new Template(Intrinsic.PIC_X, 32), null);
+                case COMP5_ASSOCIATION:
+                    // (clcmpa00, compasoc.cbl of Personal COBOL 1.1)
+                    return new AssociationClone(new Template(Intrinsic.COMP_5, 4), null);
+                case SYSTEM_DICTIONARY:
+                    return new Names(true);
                 default:
                     return new LibraryClass(file);
             }
@@ -3575,7 +3597,8 @@ final class Cobol {
                 Instance i = all.get(o);
                 boolean isIt = i.library instanceof LibraryClass c && library instanceof LibraryClass d && c.equals(d)
                         || i.library instanceof IntrinsicClass s && library instanceof IntrinsicClass t && s.equals(t) && i.isClass
-                        || i.library instanceof AssociationClone a && library instanceof AssociationClone b && a.equals(b) && i.isClass;
+                        || i.library instanceof AssociationClone a && library instanceof AssociationClone b && a.equals(b) && i.isClass
+                        || i.library instanceof Names n && n.system && library instanceof Names;
                 if (isIt) {
                     return o + 1;
                 }
@@ -3974,7 +3997,9 @@ final class Cobol {
                 return giveObject(name, gives, given, newCharacters(characters, false));
             }
             if (name.equalsIgnoreCase("description")) {
-                throw fail("not supported: \"description\" of " + c + ", which is the \"description\" of a CharacterArray of its characters (clpicx0e, picx.cbl), whose value no page tells");
+                // That of a CharacterArray of its characters (clpicx0e, picx.cbl): between quotation marks (chararry.cbl).
+                noArguments(name, arguments);
+                return giveObject(name, gives, given, newCharacters(quoted(bytes), false));
             }
             if (name.equalsIgnoreCase("getAddress")) {
                 throw fail("not supported: \"getAddress\" of " + c
@@ -4026,6 +4051,12 @@ final class Cobol {
                 case DICTIONARY:
                 case IDENTITY_DICTIONARY:
                     return toDictionaries(file.equals(IDENTITY_DICTIONARY), name, gives, given, arguments);
+                case SYSTEM_DICTIONARY: {
+                    long system = libraryClass(SYSTEM_DICTIONARY);
+                    return toNames(all.get((int) system - 1), (Names) libraryOf(system), name, gives, given, arguments);
+                }
+                case SYMBOL_TABLE:
+                    return toSymbolTables(name, gives, given, arguments);
                 case VALUE_SET:
                 case IDENTITY_SET:
                     return toSets(file.equals(IDENTITY_SET), name, gives, given, arguments);
@@ -4047,6 +4078,7 @@ final class Cobol {
                 case ASSOCIATION:
                     return toAssociations(null, name, gives, given, arguments);
                 case PICX_TO_OBJECT:
+                case COMP5_ASSOCIATION:
                     return toAssociations((AssociationClone) libraryClassOf(file), name, gives, given, arguments);
                 case PICX:
                 case PICX32:
@@ -4064,7 +4096,7 @@ final class Cobol {
             Object library = object.library;
             // [MF] The collections, CharacterArray and ByteArray among them, and the callbacks inherit from Dependent
             // (clcoll00, clentr00), as `is_dependent` of cobaltite-runtime.
-            boolean isDependent = library instanceof Characters || library instanceof Dictionary || library instanceof ValueSet || library instanceof Bag
+            boolean isDependent = library instanceof Characters || library instanceof Dictionary || library instanceof Names n && !n.system || library instanceof ValueSet || library instanceof Bag
                     || library instanceof ArrayOf || library instanceof Ordered || library instanceof CallbackOf;
             String why = isDependent ? ofDependentLibrary(name) : null;
             if (why != null) {
@@ -4108,6 +4140,19 @@ final class Cobol {
             if (library instanceof Dictionary d) {
                 return toDictionary(object, d, name, gives, given, givenArea, arguments);
             }
+            if (iteratedElements(library) != null) {
+                for (String m : ITERATORS) {
+                    if (m.equalsIgnoreCase(name)) {
+                        return iterate(library, name, gives, given, givenArea, arguments);
+                    }
+                }
+                if (name.equalsIgnoreCase("quitIteration")) {
+                    return quitIteration(library, gives, given, arguments);
+                }
+            }
+            if (library instanceof Names n) {
+                return toNames(object, n, name, gives, given, arguments);
+            }
             if (library instanceof ValueSet s) {
                 return toSet(object, s, name, gives, given, givenArea, arguments);
             }
@@ -4129,6 +4174,366 @@ final class Cobol {
             // An instance of an intrinsic class: the elements of collections of values are given back as data.
             Value v = (Value) library;
             return toIntrinsicData(v.template(), v.bytes().clone(), null, object, name, gives, given, givenArea, arguments);
+        }
+
+        /** [MF] The names of the iterator methods, as `ITERATORS` of cobaltite-runtime. */
+        private static final List<String> ITERATORS = List.of("do", "doWithOutCopy", "reverseDo", "withDo", "keysAndDatado", "findFirst", "findLast",
+                "select", "reject", "collect", "detect", "removeAllSuchThat");
+
+        /** [MF] An iteration over a collection whose Callback's method runs: "quitIteration" of the collection marks it. */
+        private static final class Iterating {
+            final Object collection;
+            boolean quit;
+
+            Iterating(Object collection) {
+                this.collection = collection;
+            }
+        }
+
+        /** The iterations whose Callbacks' methods run, the last last. */
+        private static final List<Iterating> iterating = new ArrayList<>();
+
+        /** [MF] The elements of an Array, OrderedCollection, SortedCollection, Bag, ValueSet or IdentitySet, 0 where an Array has none, or null. */
+        private static List<Long> iteratedElements(Object library) {
+            if (library instanceof ArrayOf a) {
+                return a.elements;
+            }
+            if (library instanceof Ordered o) {
+                return o.elements;
+            }
+            if (library instanceof Bag b) {
+                return b.elements;
+            }
+            if (library instanceof ValueSet s) {
+                return s.elements;
+            }
+            return null;
+        }
+
+        private static Template iteratedValues(Object library) {
+            if (library instanceof ArrayOf a) {
+                return a.values;
+            }
+            if (library instanceof Ordered o) {
+                return o.values;
+            }
+            if (library instanceof Bag b) {
+                return b.values;
+            }
+            return ((ValueSet) library).values;
+        }
+
+        private static String iteratedWhich(Object library) {
+            if (library instanceof ArrayOf) {
+                return "an Array";
+            }
+            if (library instanceof Ordered o) {
+                return o.sorted != null ? "a SortedCollection" : "an OrderedCollection";
+            }
+            if (library instanceof Bag) {
+                return "a Bag";
+            }
+            return ((ValueSet) library).identity ? "an IdentitySet" : "a ValueSet";
+        }
+
+        /** [MF] "quitIteration" (clcoll0v), as `quits_iteration` of cobaltite-runtime and the interpreter's `quit_iteration`. */
+        private static Object quitIteration(Object library, int gives, String given, Arg[] arguments) {
+            if (arguments.length != 0) {
+                throw fail("the method \"quitIteration\" has no parameters, but INVOKE has USING");
+            }
+            givesNothing("quitIteration", gives, given);
+            if (!iterating.isEmpty()) {
+                Iterating last = iterating.get(iterating.size() - 1);
+                if (last.collection != library) {
+                    throw fail("not supported: \"quitIteration\" of a collection while the lowest level of iteration is over another one, as its page tells"
+                            + " of \"the lowest level of iteration over this collection\" (clcoll0v), but collectn.cbl of Personal COBOL 1.1 quits the lowest"
+                            + " level of any");
+                }
+                last.quit = true;
+            }
+            return null;
+        }
+
+        /**
+         * [MF] The iterator methods of the collections, as `iteration` and `Iteration` of cobaltite-runtime: each element goes to the method of
+         * a Callback, which the class library calls here as it is.
+         */
+        private static Object iterate(Object library, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            String method = null;
+            for (String m : ITERATORS) {
+                if (m.equalsIgnoreCase(name)) {
+                    method = m;
+                }
+            }
+            List<Long> elements = new ArrayList<>(iteratedElements(library));
+            Template values = iteratedValues(library);
+            String which = iteratedWhich(library);
+            boolean isSequenced = library instanceof ArrayOf || library instanceof Ordered;
+            boolean hasIt = switch (method) {
+                case "reverseDo" -> isSequenced || library instanceof ValueSet;
+                case "withDo", "keysAndDatado", "findFirst", "findLast" -> isSequenced;
+                case "removeAllSuchThat" -> library instanceof Ordered;
+                default -> true;
+            };
+            if (!hasIt) {
+                throw fail("not supported: the method " + q(method) + " of " + which
+                        + ", which its class does not have: of the iterator methods it has those of Collection (clcoll00) and of its own class");
+            }
+            boolean isWith = method.equals("withDo");
+            if (isWith ? arguments.length != 2 : arguments.length != 1) {
+                throw fail(isWith ? "the method \"withDo\" has two parameters, the collection and the Callback (clseqn12)" : "the method " + q(method) + " has one parameter, the Callback");
+            }
+            Arg messageArg = arguments[isWith ? 1 : 0];
+            boolean isDo = method.equals("do") || method.equals("doWithOutCopy") || method.equals("reverseDo");
+            boolean givesNone = isDo || isWith || method.equals("keysAndDatado") || method.equals("removeAllSuchThat");
+            boolean isNew = method.equals("select") || method.equals("reject") || method.equals("collect");
+            boolean isFind = method.equals("findFirst") || method.equals("findLast");
+            if (givesNone && gives != GIVES_NOTHING) {
+                throw fail("the method " + q(method) + " gives nothing back, but INVOKE has " + given + " after RETURNING");
+            }
+            if (!givesNone && gives == GIVES_NOTHING) {
+                String what = isNew ? "the new collection" : isFind ? "the index in PIC S9(9) COMP-5" : "the element";
+                throw fail("the method " + q(method) + " gives back " + what + ", but INVOKE has no RETURNING");
+            }
+            if (isNew && gives != GIVES_OBJECT) {
+                throw fail("the method " + q(method) + " gives back a new collection, but " + given + " is not an object reference");
+            }
+            if (isFind && gives != GIVES_INTEGER) {
+                throw fail("the method " + q(method) + " gives back PIC S9(9) COMP-5 (clseqn0e, clseqn0f), but " + given + " is not described so");
+            }
+            if (!messageArg.isObject()) {
+                throw fail("the method " + q(method) + " takes a Callback, but " + messageArg.name + " is not an object reference");
+            }
+            long callback = messageArg.object;
+            if (callback == 0) {
+                throw fail("the method " + q(method) + " takes a Callback, but " + messageArg.name + " is null");
+            }
+            if (all.get((int) callback - 1).isGone) {
+                throw fail(messageArg.name + " refers to a Callback which \"finalize\" destroyed");
+            }
+            if (!(libraryOf(callback) instanceof CallbackOf c)) {
+                throw fail("not supported: " + q(method) + " with " + messageArg.name
+                        + ", which is not a Callback, as its pages tell only of \"a Callback pointing to a method\" (clcoll0k, opfwcl)");
+            }
+            if (c.receiver == 0) {
+                throw fail("not supported: an entryCallback for " + q(method)
+                        + ", as its pages tell of \"a Callback pointing to a method\" (clcoll0k, opfwcl), which an entryCallback is not");
+            }
+            if (library instanceof Ordered o && o.sorted != null && o.sorted.isUnsorted) {
+                throw fail(q(method) + " of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without"
+                        + " doing the resort has undefined behavior\" (clsrtd03)");
+            }
+            if (library instanceof Bag || library instanceof ValueSet) {
+                boolean identity = library instanceof ValueSet s && s.identity;
+                for (int i = 1; i < elements.size(); i++) {
+                    if (!equal(method, identity, elements.get(0), elements.get(i))) {
+                        throw fail("not supported: " + q(method) + " of " + which
+                                + " with elements which are not equal, as it \"stores non-ordered elements\" (clbagg00, clvalu00) and no page tells in which order it passes them");
+                    }
+                }
+            }
+            List<Integer> order = new ArrayList<>();
+            for (int i = 0; i < elements.size(); i++) {
+                order.add(i);
+            }
+            if ((method.equals("reverseDo") && isSequenced) || method.equals("findLast")) {
+                java.util.Collections.reverse(order);
+            }
+            List<Long> others = null;
+            if (isWith) {
+                Arg other = arguments[0];
+                Object theirs = other.isObject() && other.object != 0 ? libraryOf(other.object) : null;
+                if (theirs == null && !(other.isObject() && other.object != 0)) {
+                    throw fail("the method \"withDo\" takes a collection, but " + other.name + " is not an object reference to one");
+                }
+                List<Long> their = iteratedElements(theirs);
+                if (their == null) {
+                    throw fail("not supported: \"withDo\" with " + other.name + ", which is not an Array, OrderedCollection or SortedCollection");
+                }
+                if (!(theirs instanceof ArrayOf || theirs instanceof Ordered)) {
+                    throw fail("not supported: \"withDo\" with " + other.name
+                            + ", which is not an Array, OrderedCollection or SortedCollection, as sequence.cbl of Personal COBOL 1.1 sends \"at\" to it");
+                }
+                if (their.size() != elements.size()) {
+                    throw raised("Collections are of differing sizes, for \"withDo\" of " + which + " of " + elements.size() + " elements with " + other.name
+                            + ", which has " + their.size());
+                }
+                if (values != null || iteratedValues(theirs) != null) {
+                    throw fail("not supported: \"withDo\" with collections \"ofValues\", as sequence.cbl of Personal COBOL 1.1 passes the data of the other"
+                            + " collection with the length of the elements of this one, which the pages do not tell of");
+                }
+                if (their.contains(0L) && theirs instanceof ArrayOf) {
+                    throw fail("not supported: \"withDo\" with " + other.name
+                            + ", an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+                }
+                others = new ArrayList<>(their);
+            }
+            boolean readsItself = method.equals("doWithOutCopy") || isFind || method.equals("removeAllSuchThat")
+                    || ((method.equals("select") || method.equals("reject")) && library instanceof ArrayOf);
+            List<Long> expected = readsItself ? new ArrayList<>(elements) : null;
+            List<Long> kept = new ArrayList<>();
+            long found = 0;
+            int foundIndex = 0;
+            int removed = 0;
+            Iterating it = new Iterating(library);
+            Instance r = all.get((int) c.receiver - 1);
+            String what = objectForPeople(c.receiver);
+            for (int step = 0; step < order.size(); step++) {
+                if (it.quit && !(isFind || method.equals("removeAllSuchThat"))) {
+                    break;
+                }
+                int i = order.get(step);
+                long e = elements.get(i);
+                if (e == 0) {
+                    throw fail("not supported: " + q(method) + " of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+                }
+                if (r.isGone) {
+                    throw fail("an iterator method sends to the receiver of its Callback, which \"finalize\" destroyed");
+                }
+                List<Kind> classes = hierarchy(r.kind);
+                for (int k = classes.size() - 1; k >= 0; k--) {
+                    if (initialized.add(classes.get(k))) {
+                        classes.get(k).initialize();
+                    }
+                }
+                Object m = methodOf(c.receiver, r, classes, c.message);
+                if (m == null) {
+                    throw fail("not supported: " + q(method) + " with a Callback for " + q(c.message) + ", which " + what
+                            + " has no method of its own for: only methods written in COBOL are executed from a Callback");
+                }
+                Entered entered = (Entered) entered(r, m);
+                List<Arg> passed = new ArrayList<>(c.parameters);
+                int own = method.equals("keysAndDatado") || isWith ? 2 : 1;
+                if (entered.parameters() != c.parameters.size() + own) {
+                    throw fail("the Callback passes " + (c.parameters.size() + own) + " parameters to " + q(c.message) + " for " + q(method) + ", " + c.parameters.size()
+                            + " which \"new\" stored and " + own + " of " + q(method) + ", but the method of " + what + " has " + entered.parameters()
+                            + " (clcalb05, opfwcl)");
+                }
+                boolean isBoolean = !(isDo || isWith || method.equals("keysAndDatado") || method.equals("collect"));
+                String misfit = null;
+                String boolPages = "(clcoll11, clcoll0w, clcoll0h, clseqn0e, cldyar0m)";
+                if (!isBoolean && !method.equals("collect") && entered.given() != null) {
+                    misfit = "not supported: the method " + q(c.message) + " of " + what + " gives back " + entered.given() + ", but the method of " + q(method)
+                            + " gives nothing back in its interface (opfwcl), and no page tells what is done with it";
+                } else if (isBoolean && entered.given() == null) {
+                    misfit = "the method " + q(c.message) + " of " + what + " gives nothing back, but " + q(method) + " takes 1 or 0 in a pic x comp-5 " + boolPages;
+                } else if (isBoolean && !entered.givesByte()) {
+                    misfit = "the method " + q(c.message) + " of " + what + " gives back " + entered.given() + ", but " + q(method) + " takes 1 or 0 in a pic x comp-5 " + boolPages;
+                } else if (method.equals("collect") && entered.given() == null) {
+                    misfit = "the method " + q(c.message) + " of " + what + " gives nothing back, but \"collect\" takes \"an element of the same type as the elements in this collection\" (clseqn03)";
+                } else if (method.equals("collect") && values == null && !entered.givesObject()) {
+                    misfit = "the method " + q(c.message) + " of " + what + " gives back " + entered.given()
+                            + ", but \"collect\" of a collection of objects takes an object reference (opfwcl, clcoll0b)";
+                } else if (method.equals("collect") && values != null && (entered.givesObject() || entered.givenSize() != values.size())) {
+                    misfit = "the method " + q(c.message) + " of " + what + " gives back " + entered.given() + ", but \"collect\" of a collection of values takes data of "
+                            + values.size() + " bytes, \"an element of the same type as the elements in this collection\" (clseqn03)";
+                }
+                if (misfit != null) {
+                    throw fail(misfit);
+                }
+                checkAddresses(entered, c.parameters.size() + own, "a Callback");
+                if (method.equals("keysAndDatado")) {
+                    int index = i + 1;
+                    byte[] b = isLittle ? new byte[] {(byte) index, (byte) (index >> 8), (byte) (index >> 16), (byte) (index >> 24)}
+                            : new byte[] {(byte) (index >> 24), (byte) (index >> 16), (byte) (index >> 8), (byte) index};
+                    passed.add(new Arg(new Area(4, textOf(b)), "the index of \"keysAndDatado\"", 0, BY_REFERENCE));
+                }
+                if (values != null) {
+                    passed.add(new Arg(new Area(values.size(), textOf(((Value) libraryOf(e)).bytes())), "an element of " + which, 0, BY_REFERENCE));
+                } else {
+                    passed.add(new Arg(() -> e, v -> { }, "an element of " + which, BY_REFERENCE));
+                }
+                if (isWith) {
+                    long o = others.get(i);
+                    passed.add(new Arg(() -> o, v -> { }, "an element of the other collection", BY_REFERENCE));
+                }
+                iterating.add(it);
+                Object back;
+                try {
+                    back = entered.enter(passed.toArray(new Arg[0]));
+                } finally {
+                    iterating.remove(iterating.size() - 1);
+                }
+                if (isBoolean) {
+                    long n = ((Number) back).longValue();
+                    if (n != 0 && n != 1) {
+                        throw fail("the method " + q(c.message) + " gave back " + n + " to " + q(method) + ", which takes 1 or 0 in a pic x comp-5 " + boolPages);
+                    }
+                    boolean isTrue = n == 1;
+                    if (method.equals("select") && isTrue || method.equals("reject") && !isTrue) {
+                        kept.add(e);
+                    } else if (isTrue && (method.equals("detect") || isFind)) {
+                        found = e;
+                        foundIndex = i + 1;
+                        step = order.size();
+                    } else if (isTrue && method.equals("removeAllSuchThat")) {
+                        // As "removeAtIndex" (dynarray.cbl), before the next element.
+                        int at = i - removed;
+                        expected.remove(at);
+                        ((Ordered) library).elements.remove(at);
+                        removed++;
+                    }
+                } else if (method.equals("collect")) {
+                    if (values == null) {
+                        long o = ((Number) back).longValue();
+                        if (o == 0) {
+                            throw fail("not supported: \"collect\" whose method " + q(c.message) + " gave back null, as no page tells whether the new collection stores it");
+                        }
+                        kept.add(o);
+                    } else {
+                        if (values.intrinsic() == Intrinsic.PIC_X) {
+                            throw fail("not supported in Java: \"collect\" of a collection of values of cobolpicx, as a method which the class library calls gives back a number or an object reference");
+                        }
+                        long n = ((Number) back).longValue();
+                        byte[] b = new byte[values.size()];
+                        for (int k = 0; k < b.length; k++) {
+                            b[isLittle ? k : b.length - 1 - k] = (byte) (n >> (8 * k));
+                        }
+                        kept.add(madeLibrary(new Value(values, b), false));
+                    }
+                }
+                if (expected != null && !expected.equals(iteratedElements(library))) {
+                    throw fail("not supported: " + q(method) + " of a collection which the method " + q(c.message)
+                            + " changed, as it reads the collection itself at each element (sequence.cbl, dynarray.cbl, valueset.cbl of Personal COBOL 1.1)"
+                            + " and no page tells which elements it passes then");
+                }
+            }
+            switch (method) {
+                case "findFirst", "findLast":
+                    return giveInteger(method, gives, given, foundIndex);
+                case "detect":
+                    if (found == 0) {
+                        throw raised("The element searched for does not exist, for \"detect\" of " + which + ", as " + q(c.message) + " gave back 1 for none of its elements");
+                    }
+                    return giveElement(method, gives, given, givenArea, found, values);
+                case "select", "reject", "collect": {
+                    int len = elements.size();
+                    if (library instanceof ArrayOf) {
+                        if (method.equals("collect")) {
+                            while (kept.size() < len) {
+                                kept.add(0L);
+                            }
+                        }
+                        return giveCopy(method, gives, given, true, kept, kept.size(), values);
+                    }
+                    if (library instanceof Ordered) {
+                        return giveCopy(method, gives, given, false, kept, len, values);
+                    }
+                    if (library instanceof Bag) {
+                        Bag made = new Bag(values);
+                        made.elements.addAll(kept);
+                        return giveObject(method, gives, given, madeLibrary(made, false));
+                    }
+                    ValueSet s = (ValueSet) library;
+                    List<Long> members = new ArrayList<>();
+                    for (long k : kept) {
+                        addedToSet(members, k, method, s.identity);
+                    }
+                    return giveObject(method, gives, given, madeLibrary(new ValueSet(members, s.capacity, s.identity, values), false));
+                }
+                default:
+                    return null;
+            }
         }
 
         /** [MF] The collections which send "finalize" to the elements which "removeFirstandFinalize" or "removeLastandFinalize" removed. */
@@ -4209,33 +4614,41 @@ final class Cobol {
         /** [MF] "ofValues" of Dictionary and IdentityDictionary (cldict0u, 7.3), as `to_dictionaries` of cobaltite-runtime. */
         private static Object toDictionaries(boolean identity, String name, int gives, String given, Arg[] arguments) {
             String which = identity ? "IdentityDictionary" : "Dictionary";
-            boolean ofAssociations = name.equalsIgnoreCase("ofAssociations");
-            if (!ofAssociations && !name.equalsIgnoreCase("ofValues")) {
+            if (name.equalsIgnoreCase("ofReferences") || name.equalsIgnoreCase("withAll")) {
+                // "shouldNotImplement" (cldict0t, cldict13, dictinry.cbl of Personal COBOL 1.1), exception 16.
+                one(name, arguments);
+                throw raised(which + " should not implement " + q(name.equalsIgnoreCase("withAll") ? "withAll" : "ofReferences"));
+            }
+            boolean auto = name.equalsIgnoreCase("ofValuesAuto") || name.equalsIgnoreCase("ofAssociationsAuto");
+            boolean ofAssociations = name.equalsIgnoreCase("ofAssociations") || name.equalsIgnoreCase("ofAssociationsAuto");
+            if (!auto && !ofAssociations && !name.equalsIgnoreCase("ofValues")) {
                 throw fail("not supported: the method " + q(name) + " of the class " + which + " of the class library");
             }
-            String made = ofAssociations ? "ofAssociations" : "ofValues";
-            if (arguments.length != 2) {
-                throw fail("the method " + q(made) + " has two parameters");
+            String made = (ofAssociations ? "ofAssociations" : "ofValues") + (auto ? "Auto" : "");
+            if (arguments.length != (auto ? 3 : 2)) {
+                throw fail("the method " + q(made) + " has " + (auto ? "three" : "two") + " parameters");
             }
-            Arg template = arguments[0];
-            Object association = template.isObject() ? libraryOf(template.object) : null;
             Template keys;
             Template data;
-            if (association instanceof LibraryClass c && c.file().equals(ASSOCIATION)) {
-                keys = null;
-                data = null;
-            } else if (association instanceof AssociationClone a) {
-                keys = a.key();
-                data = a.data();
+            if (auto) {
+                // "it creates the association template for you" of "keyTemplate and collectiontemplate" (cldict0v, cldict0s).
+                keys = templateOrNull(made, arguments[0]);
+                data = templateOrNull(made, arguments[1]);
             } else {
-                throw fail("not supported: " + q(made) + " of " + which + " with " + template.name
-                        + " as the template: only the class Association and its clones are executed");
+                Arg template = arguments[0];
+                Object association = template.isObject() ? libraryOf(template.object) : null;
+                if (association instanceof LibraryClass c && c.file().equals(ASSOCIATION)) {
+                    keys = null;
+                    data = null;
+                } else if (association instanceof AssociationClone a) {
+                    keys = a.key();
+                    data = a.data();
+                } else {
+                    throw fail("not supported: " + q(made) + " of " + which + " with " + template.name
+                            + " as the template: only the class Association and its clones are executed");
+                }
             }
-            if (identity && keys != null) {
-                throw fail("not supported: an IdentityDictionary with keys which are intrinsic data, which have no object references to compare,"
-                        + " as the class library reference does not tell how it compares them");
-            }
-            sizeIn(made, arguments[1]);
+            sizeIn(made, arguments[arguments.length - 1]);
             return giveObject(made, gives, given, madeLibrary(new Dictionary(identity, keys, data, ofAssociations), false));
         }
 
@@ -4249,7 +4662,7 @@ final class Cobol {
 
         private static boolean isCollection(long object) {
             Object l = libraryOf(object);
-            return l instanceof Dictionary || l instanceof Bag || l instanceof ArrayOf || l instanceof Ordered || l instanceof ValueSet;
+            return l instanceof Dictionary || l instanceof Names n && !n.system || l instanceof Bag || l instanceof ArrayOf || l instanceof Ordered || l instanceof ValueSet;
         }
 
         /** [MF] Whether two objects are equal for a collection (7.1), as `are_equal` of cobaltite-runtime. */
@@ -4274,7 +4687,7 @@ final class Cobol {
             Characters ca = libraryOf(a) instanceof Characters c ? c : null;
             Characters cb = libraryOf(b) instanceof Characters c ? c : null;
             if (ca != null && cb != null && ca.isBytes == cb.isBytes) {
-                return sameCharacters(method, ca.bytes, cb.bytes);
+                return compareCharacters(ca.bytes, cb.bytes) == 0; // As "equal" of CharacterArray and ByteArray (chararry.cbl, picx.cbl).
             }
             if (ca != null || cb != null) {
                 Characters t = ca != null ? ca : cb;
@@ -4302,6 +4715,10 @@ final class Cobol {
 
         /** [MF] By "equal", or by object reference. */
         private static boolean equal(String method, boolean identity, long a, long b) {
+            if (identity && libraryOf(a) instanceof Value va && libraryOf(b) instanceof Value vb) {
+                // Intrinsic data, which have no object references, by their bytes: "if key1 = key2" (idictnry.cbl of Personal COBOL 1.1).
+                return va.template().equals(vb.template()) && java.util.Arrays.equals(va.bytes(), vb.bytes());
+            }
             return identity ? a == b : areEqual(method, a, b);
         }
 
@@ -4334,6 +4751,10 @@ final class Cobol {
 
         /** [MF] A message to a Dictionary (cldict00), as `to_dictionary` of cobaltite-runtime. */
         private static Object toDictionary(Instance object, Dictionary d, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            Object any = toAnyDictionary(object, d, name, gives, given, givenArea, arguments);
+            if (any != NOT_HANDLED) {
+                return any;
+            }
             String which = d.identity ? "IdentityDictionary" : "Dictionary";
             List<Long> keys = new ArrayList<>();
             for (Entry e : d.entries) {
@@ -4384,44 +4805,10 @@ final class Cobol {
                     d.entries.remove(found);
                     return null;
                 }
-                return giveElement(name, gives, given, givenArea, found >= 0 ? d.entries.get(found).data : 0, d.data);
-            }
-            if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
-                // "Returns true (1) if this Dictionary contains anElement" (cldict0i); "Return the number of times lnkData occurs
-                // within this dictionary" (cldict0q): of the data.
-                if (d.identity) {
-                    throw fail("not supported: " + q(name)
-                            + " of an IdentityDictionary, as the class library reference does not tell whether it compares the data by value or by object reference");
+                if (found < 0) {
+                    return giveNil(name, gives, given, givenArea, d.data);
                 }
-                long value = partIn(name, one(name, arguments), d.data);
-                int count = 0;
-                for (Entry e : d.entries) {
-                    if (areEqual(name, e.data, value)) {
-                        count++;
-                    }
-                }
-                if (value != 0) {
-                    forget(value);
-                }
-                return name.equalsIgnoreCase("includes")
-                        ? giveBoolean("includes", gives, given, count > 0, "PIC 99 COMP-5")
-                        : giveInteger("occurrencesOf", gives, given, count);
-            }
-            if (name.equalsIgnoreCase("size")) {
-                // "Return the number of elements stored" (clbagg0d).
-                noArguments("size", arguments);
-                return giveInteger("size", gives, given, d.entries.size());
-            }
-            if (name.equalsIgnoreCase("isEmpty")) {
-                // (clcoll0s)
-                noArguments("isEmpty", arguments);
-                return giveBoolean("isEmpty", gives, given, d.entries.isEmpty(), "PIC 99 COMP-5");
-            }
-            if (name.equalsIgnoreCase("finalize")) {
-                // "Destroys the collection but not the objects stored within the collection" (clcoll0n).
-                noArguments("finalize", arguments);
-                object.isGone = true;
-                return giveObject("finalize", gives, given, 0);
+                return giveElement(name, gives, given, givenArea, d.entries.get(found).data, d.data);
             }
             throw fail("not supported: the method " + q(name) + " of a" + (d.identity ? "n" : "") + " " + which + " of the class library");
         }
@@ -4432,11 +4819,17 @@ final class Cobol {
          * associations" (opfwcl), as `to_association_dictionary` of cobaltite-runtime.
          */
         private static Object toAssociationDictionary(Instance object, Dictionary d, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            Object any = toAnyDictionary(object, d, name, gives, given, givenArea, arguments);
+            if (any != NOT_HANDLED) {
+                return any;
+            }
             String which = d.identity ? "an IdentityDictionary \"ofAssociations\"" : "a Dictionary \"ofAssociations\"";
             String the = d.identity ? "IdentityDictionary" : "Dictionary";
             List<Long> pairs = d.pairs;
             if (name.equalsIgnoreCase("add")) {
-                // "Add the association (anElement) to this dictionary. If the dictionary already contains this association then it is not added" (cldict01).
+                // "Add the association (anElement) to this dictionary. If the dictionary already contains this association then it is not added" (cldict01):
+                // dictinry.cbl of Personal COBOL 1.1 looks for it by "equal" of Intrinsic, which compares the keys (intrnsic.cbl, associtn.cbl), so
+                // another association with the key of one which it holds is not added either.
                 Arg e = one("add", arguments);
                 givesNothing("add", gives, given);
                 long p = pairIn("add", which, the, d, e);
@@ -4445,11 +4838,9 @@ final class Cobol {
                     if (key == 0) {
                         throw fail("not supported: \"add\" of " + which + " with " + e.name + ", whose key is null");
                     }
-                    if (pairWith(d, "add", key) >= 0) {
-                        throw fail("not supported: \"add\" of " + which + " with " + e.name
-                                + ", another association with the key of one which it holds, as the pages do not tell whether it replaces that one or is not added");
+                    if (pairWith(d, "add", key) < 0) {
+                        pairs.add(p);
                     }
-                    pairs.add(p);
                 }
                 return null;
             }
@@ -4503,38 +4894,252 @@ final class Cobol {
                 if (name.equalsIgnoreCase("associationAt")) {
                     return giveObject("associationAt", gives, given, pairs.get(found));
                 }
-                return giveElement(name, gives, given, givenArea, found >= 0 ? ((Pair) libraryOf(pairs.get(found))).datum : 0, d.data);
+                if (found < 0) {
+                    return giveNil(name, gives, given, givenArea, d.data);
+                }
+                return giveElement(name, gives, given, givenArea, ((Pair) libraryOf(pairs.get(found))).datum, d.data);
             }
             if (name.equalsIgnoreCase("includesAssociation") || name.equalsIgnoreCase("removeAssociation")) {
-                // "Return true if this dictionary includes the association anElement" (cldict0p); "Removes the association anElement" (cldict0y).
+                // "Return true if this dictionary includes the association anElement" (cldict0p); "Removes the association anElement" (cldict0y):
+                // "includes" and "remove" of ValueSet, by "equal", and so by the key; "remove" of one which is not there raises exception 12.
                 Arg e = one(name, arguments);
                 long p = pairIn(name, which, the, d, e);
-                int at = pairs.indexOf(p);
+                int at = pairWith(d, name, ((Pair) libraryOf(p)).key);
                 if (name.equalsIgnoreCase("removeAssociation")) {
                     givesNothing("removeAssociation", gives, given);
                     if (at < 0) {
-                        throw fail("not supported: \"removeAssociation\" of " + which + " with " + e.name
-                                + ", which it does not hold, as its page does not tell what it does then");
+                        throw raised("the " + the + " does not hold an association of the key of " + e.name + " for \"removeAssociation\"");
                     }
                     pairs.remove(at);
                     return null;
                 }
-                if (at < 0 && pairWith(d, name, ((Pair) libraryOf(p)).key) >= 0) {
-                    throw fail("not supported: \"includesAssociation\" of " + which + " with " + e.name
-                            + ", another association with the key of one which it holds, as its page does not tell whether it compares the associations or their keys");
-                }
                 return giveBoolean("includesAssociation", gives, given, at >= 0, "PIC 99 COMP-5");
             }
+            throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
+        }
+
+        /** What `toAnyDictionary` gives back for a message which it does not handle. */
+        private static final Object NOT_HANDLED = new Object();
+
+        /** [MF] What "atOrNil" gives back for a key which a dictionary does not contain: null, or low-values (cldict06, dictinry.cbl), as `give_nil` of cobaltite-runtime. */
+        private static Object giveNil(String name, int gives, String given, Area givenArea, Template data) {
+            if (data == null) {
+                return giveObject(name, gives, given, 0);
+            }
+            long low = madeLibrary(new Value(data, new byte[data.size()]), false);
+            try {
+                return giveElement(name, gives, given, givenArea, low, data);
+            } finally {
+                forget(low);
+            }
+        }
+
+        /** [MF] Each key of a Dictionary of either kind, and its data. */
+        private static long[][] rowsOf(Dictionary d) {
+            if (d.pairs == null) {
+                long[][] rows = new long[d.entries.size()][];
+                for (int i = 0; i < rows.length; i++) {
+                    rows[i] = new long[] {d.entries.get(i).key, d.entries.get(i).data};
+                }
+                return rows;
+            }
+            long[][] rows = new long[d.pairs.size()][];
+            for (int i = 0; i < rows.length; i++) {
+                Pair p = (Pair) libraryOf(d.pairs.get(i));
+                rows[i] = new long[] {p.key, p.datum};
+            }
+            return rows;
+        }
+
+        /** [MF] A dictionary of the same kind and templates, with these entries or associations, as `like` in `to_any_dictionary` of cobaltite-runtime. */
+        private static Dictionary like(Dictionary d, List<Entry> entries, List<Long> pairs) {
+            Dictionary made = new Dictionary(d.identity, d.keys, d.data, d.pairs != null);
+            if (d.pairs != null) {
+                made.pairs.addAll(pairs);
+            } else {
+                for (Entry e : entries) {
+                    made.entries.add(new Entry(e.key, e.data));
+                }
+            }
+            return made;
+        }
+
+        /**
+         * [MF] The messages to a Dictionary or IdentityDictionary which both kinds understand alike, as `to_any_dictionary` of cobaltite-runtime
+         * and dictinry.cbl of Personal COBOL 1.1 where the pages do not tell; NOT_HANDLED for another.
+         */
+        private static Object toAnyDictionary(Instance object, Dictionary d, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            String the = d.identity ? "IdentityDictionary" : "Dictionary";
+            String which = (d.identity ? "an " : "a ") + the + (d.pairs != null ? " \"ofAssociations\"" : "");
+            long[][] rows = rowsOf(d);
             if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
-                throw fail("not supported: " + q(name) + " of " + which + ", as the pages do not tell whether it looks for an association or for data");
+                // (cldict0i, cldict0q): of the data, by "equal" for either kind; idictnry.cbl does not change them.
+                long value = partIn(name, one(name, arguments), d.data);
+                int count = 0;
+                for (long[] r : rows) {
+                    if (areEqual(name, r[1], value)) {
+                        count++;
+                    }
+                }
+                if (value != 0) {
+                    forget(value);
+                }
+                return name.equalsIgnoreCase("includes")
+                        ? giveBoolean("includes", gives, given, count > 0, "PIC 99 COMP-5")
+                        : giveInteger("occurrencesOf", gives, given, count);
             }
-            if (name.equalsIgnoreCase("size")) {
-                noArguments("size", arguments);
-                return giveInteger("size", gives, given, pairs.size());
+            if (name.equalsIgnoreCase("keyAtData") || name.equalsIgnoreCase("keyAtDataByIdentity")) {
+                // (cldict0k, cldict0o)
+                Arg value = one(name, arguments);
+                boolean byIdentity = name.equalsIgnoreCase("keyAtDataByIdentity");
+                if (byIdentity && d.data != null) {
+                    throw fail("not supported: \"keyAtDataByIdentity\" of " + which
+                            + " whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them");
+                }
+                long v = partIn(name, value, d.data);
+                List<Long> found = new ArrayList<>();
+                for (long[] r : rows) {
+                    if (byIdentity ? r[1] == v : areEqual(name, r[1], v)) {
+                        found.add(r[0]);
+                    }
+                }
+                if (v != 0) {
+                    forget(v);
+                }
+                if (found.isEmpty()) {
+                    throw raised("the " + the + " does not contain " + value.name + " for " + q(name));
+                }
+                if (found.size() > 1) {
+                    throw fail("not supported: " + q(name) + " of " + which + " which holds " + value.name
+                            + " more than once, as which is the first occurrence depends on the order of its entries, which no page tells");
+                }
+                return giveElement(name, gives, given, givenArea, found.get(0), d.keys);
             }
-            if (name.equalsIgnoreCase("isEmpty")) {
-                noArguments("isEmpty", arguments);
-                return giveBoolean("isEmpty", gives, given, pairs.isEmpty(), "PIC 99 COMP-5");
+            if (name.equalsIgnoreCase("remove")) {
+                // (cldict0x): "shouldNotImplement", exception 16.
+                one("remove", arguments);
+                throw raised(the + " should not implement \"remove\"");
+            }
+            if (name.equalsIgnoreCase("grow")) {
+                // (cldict14)
+                noArguments("grow", arguments);
+                givesNothing("grow", gives, given);
+                return null;
+            }
+            if (name.equalsIgnoreCase("copy") || name.equalsIgnoreCase("basicCopy") || name.equalsIgnoreCase("deepCopy")) {
+                // (cldict0a, cldict08, cldict0d): of one "ofAssociations" "deepCopy" holds a "copy" of each association (collectn.cbl).
+                noArguments(name, arguments);
+                List<Long> pairs = d.pairs;
+                if (pairs != null && name.equalsIgnoreCase("deepCopy")) {
+                    pairs = new ArrayList<>();
+                    for (long p : d.pairs) {
+                        Pair o = (Pair) libraryOf(p);
+                        pairs.add(madeLibrary(new Pair(o.keys, o.data, o.key, o.datum), false));
+                    }
+                }
+                return giveObject(name, gives, given, madeLibrary(like(d, d.entries, pairs), false));
+            }
+            if (name.equalsIgnoreCase("copyEmptyWithSize")) {
+                // (cldict0b)
+                sizeIn(name, one(name, arguments));
+                return giveObject(name, gives, given, madeLibrary(like(d, List.of(), List.of()), false));
+            }
+            if (name.equalsIgnoreCase("keys")) {
+                // (cldict0l): a ValueSet of the size of the dictionary, to which dictinry.cbl adds each key.
+                noArguments("keys", arguments);
+                List<Long> elements = new ArrayList<>();
+                for (long[] r : rows) {
+                    addedToSet(elements, r[0], "keys", false);
+                }
+                return giveObject("keys", gives, given, madeLibrary(new ValueSet(elements, rows.length, false, d.keys), false));
+            }
+            if (name.equalsIgnoreCase("data") || name.equalsIgnoreCase("associations")) {
+                // (cldict0c, cldict03): in the order of the entries, and so only of one entry or none.
+                noArguments(name, arguments);
+                if (rows.length > 1) {
+                    throw fail("not supported: " + q(name) + " of " + which
+                            + " of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells");
+                }
+                List<Long> elements = new ArrayList<>();
+                Template values;
+                if (name.equalsIgnoreCase("data")) {
+                    for (long[] r : rows) {
+                        if (r[1] == 0) {
+                            throw fail("not supported: \"data\" of " + which + " whose data is null, as an OrderedCollection holds no null element");
+                        }
+                        elements.add(r[1]);
+                    }
+                    values = d.data;
+                } else {
+                    if (d.pairs == null) {
+                        throw fail("not supported: \"associations\" of " + which + " \"ofValues\", which holds no instances of Association: dictinry.cbl makes an"
+                                + " OrderedCollection of values of the template of the associations, whose elements no page tells how to read");
+                    }
+                    elements.addAll(d.pairs);
+                    values = null;
+                }
+                return giveObject(name, gives, given, madeLibrary(new Ordered(elements, rows.length, values), false));
+            }
+            if (name.equalsIgnoreCase("deepFinalizeWithDepth")) {
+                // (cldict0g, clcoll0m, deepfinalize of dictinry.cbl)
+                Arg depthArg = one(name, arguments);
+                Long depth = wordIn(depthArg);
+                if (depth == null) {
+                    throw fail("the method \"deepFinalizeWithDepth\" takes a depth in PIC 9(9) COMP-5, but " + depthArg.name + " is not described so");
+                }
+                if (depth < 1) {
+                    throw fail("not supported: \"deepFinalizeWithDepth\" of a depth of " + depth + ", as the page tells what depths 1 and 2 do (clcoll0m)");
+                }
+                List<Long> elements = new ArrayList<>();
+                if (d.pairs != null) {
+                    elements.addAll(d.pairs);
+                } else {
+                    for (long[] r : rows) {
+                        if (d.keys == null && r[0] != 0) {
+                            elements.add(r[0]);
+                        }
+                        if (d.data == null && r[1] != 0) {
+                            elements.add(r[1]);
+                        }
+                    }
+                }
+                long self = all.indexOf(object) + 1;
+                for (int i = 0; i < elements.size(); i++) {
+                    long e = elements.get(i);
+                    if (elements.subList(0, i).contains(e) || e == self) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of " + which + " which holds an object more than once, or itself, as it would be finalized twice");
+                    }
+                    if (depth > 1 && isCollection(e)) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of a depth of " + depth + " of " + which
+                                + " which holds a collection, whose elements it would deepFinalize too (clcoll0m)");
+                    }
+                    String c = ownMethod(e, "finalize");
+                    if (c != null) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of " + which + " which holds an object of " + c
+                                + ", which has a method \"finalize\" of its own: methods written in COBOL are not executed from the class library");
+                    }
+                }
+                for (long e : elements) {
+                    all.get((int) e - 1).isGone = true;
+                }
+                object.isGone = true;
+                return giveObject(name, gives, given, 0);
+            }
+            if (name.equalsIgnoreCase("removeAllAssociations")) {
+                return removeAllAssociations(object, d, arguments, gives, given);
+            }
+            for (String m : List.of("do", "doWithOutCopy", "keysdo", "keysAndDatado", "associationsDo", "associationsDoWithOutCopy", "select", "reject")) {
+                if (m.equalsIgnoreCase(name)) {
+                    throw fail("not supported: " + q(name) + " of " + which
+                            + ", which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells");
+                }
+            }
+            if (name.equalsIgnoreCase("size") || name.equalsIgnoreCase("isEmpty")) {
+                // (clbagg0d, clcoll0s)
+                noArguments(name, arguments);
+                return name.equalsIgnoreCase("size")
+                        ? giveInteger("size", gives, given, rows.length)
+                        : giveBoolean("isEmpty", gives, given, rows.length == 0, "PIC 99 COMP-5");
             }
             if (name.equalsIgnoreCase("finalize")) {
                 // (clcoll0n)
@@ -4542,14 +5147,187 @@ final class Cobol {
                 object.isGone = true;
                 return giveObject("finalize", gives, given, 0);
             }
-            throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
+            return NOT_HANDLED;
+        }
+
+        /** [MF] "removeAllAssociations" (cldict10), as `remove_all_associations` of cobaltite-runtime. */
+        private static Object removeAllAssociations(Instance object, Dictionary d, Arg[] arguments, int gives, String given) {
+            String name = "removeAllAssociations";
+            Arg other = one(name, arguments);
+            givesNothing(name, gives, given);
+            long o = objectOf(name, other);
+            if (!(libraryOf(o) instanceof Dictionary theirs)) {
+                throw fail("not supported: " + q(name) + " with " + other.name + ", which is not a Dictionary or IdentityDictionary, which \"must respond to associationsDo\" (cldict10)");
+            }
+            if (theirs == d) {
+                throw fail("not supported: " + q(name)
+                        + " of a dictionary with itself, as dictinry.cbl goes through the dictionary while it removes its associations, by an order of its entries which no page tells");
+            }
+            if (d.pairs == null && theirs.pairs == null && java.util.Objects.equals(d.keys, theirs.keys) && java.util.Objects.equals(d.data, theirs.data)) {
+                throw fail("not supported: " + q(name) + " of a dictionary \"ofValues\" with another one \"ofValues\", as whether they are compatible depends on whether"
+                        + " they were made with the same class of Association, which is not kept");
+            }
+            if (d.pairs == null || theirs.pairs == null) {
+                throw raised("the collections of " + q(name) + " are incompatible");
+            }
+            List<Long> pairs = new ArrayList<>(d.pairs);
+            for (long[] r : rowsOf(theirs)) {
+                int at = -1;
+                for (int i = 0; i < pairs.size(); i++) {
+                    if (equal(name, d.identity, ((Pair) libraryOf(pairs.get(i))).key, r[0])) {
+                        at = i;
+                        break;
+                    }
+                }
+                if (at < 0) {
+                    throw raised("the dictionary does not hold an association of " + other.name + " for " + q(name));
+                }
+                pairs.remove(at);
+            }
+            d.pairs.clear();
+            d.pairs.addAll(pairs);
+            return null;
+        }
+
+        /** [MF] A message to the class SymbolTable (clsymb04), as `to_symbol_tables` of cobaltite-runtime. */
+        private static Object toSymbolTables(String name, int gives, String given, Arg[] arguments) {
+            if (!name.equalsIgnoreCase("new")) {
+                throw fail("not supported: the method " + q(name) + " of the class SymbolTable, as its pages tell only of \"new\" (clsymb04), and not what keys and data a SymbolTable which "
+                        + q(name) + " makes holds");
+            }
+            noArguments("new", arguments);
+            return giveObject("new", gives, given, madeLibrary(new Names(false), false));
+        }
+
+        /** [MF] The key of an argument of a method of the SystemDictionary or a SymbolTable, as `key_of` in `to_names` of cobaltite-runtime. */
+        private static byte[] nameKey(boolean system, String m, Arg argument) {
+            String c = system ? "SystemDictionary" : "SymbolTable";
+            if (argument.isObject()) {
+                throw fail("the method " + q(m) + " of " + c + " takes a key of characters, but " + argument.name + " is an object reference");
+            }
+            byte[] bytes = argument.bytes();
+            boolean ended = !system || m.equalsIgnoreCase("atz") || m.equalsIgnoreCase("atzPut") || m.equalsIgnoreCase("removeKeyz");
+            byte[] key;
+            if (!ended) {
+                if (bytes.length < 32) {
+                    throw fail("the method " + q(m) + " of the SystemDictionary takes a key of 32 characters, but " + argument.name + " has " + bytes.length
+                            + ", so it would read what is after it");
+                }
+                key = java.util.Arrays.copyOf(bytes, 32);
+            } else {
+                int most = system ? 33 : 32;
+                int length = -1;
+                for (int i = 0; i < Math.min(most, bytes.length); i++) {
+                    if (bytes[i] == 0) {
+                        length = i;
+                        break;
+                    }
+                }
+                if (length < 0) {
+                    if (bytes.length < most) {
+                        throw fail("the method " + q(m) + " of " + c + " takes a null-terminated key, but " + argument.name + " has no null in its " + bytes.length
+                                + " characters, so it would read what is after it");
+                    }
+                    if (system) {
+                        throw fail("not supported: " + q(m) + " of the SystemDictionary with " + argument.name
+                                + ", which has no null in its first 33 characters, as a key \"can be a maximum of 32 bytes excluding the null character\" (clsyst03)");
+                    }
+                    length = 32;
+                }
+                if (system && length == 0) {
+                    throw fail("not supported: " + q(m) + " of the SystemDictionary with " + argument.name
+                            + ", whose key is empty, as systemd.cbl of Personal COBOL 1.1 then moves a reference modification of length zero, which is undefined");
+                }
+                if (!system && length > 0 && bytes[length - 1] == ' ') {
+                    throw fail("not supported: " + q(m) + " of a SymbolTable with " + argument.name
+                            + ", whose key ends with a space, as the pages do not tell whether it is the same key as that without the spaces (clsymb01, clsymb02)");
+                }
+                key = java.util.Arrays.copyOf(bytes, system ? 32 : length);
+                for (int i = length; i < key.length; i++) {
+                    key[i] = ' ';
+                }
+            }
+            if (system && key[0] == 'M' && key[1] == 'F' && key[2] == 'C' && key[3] == 'L') {
+                throw fail("not supported: " + q(m) + " of the SystemDictionary with a key which begins with \"MFCL\", as \"all class library keys are prefixed by the letters"
+                        + " \"MFCL\"\" (clsyst00), and the class library keeps none of its own here");
+            }
+            return key;
+        }
+
+        /** [MF] A message to the SystemDictionary or a SymbolTable (clsyst00, clsymb00), as `to_names` of cobaltite-runtime. */
+        private static Object toNames(Instance object, Names n, String name, int gives, String given, Arg[] arguments) {
+            boolean system = n.system;
+            if (system && name.equalsIgnoreCase("new")) {
+                // (clsyst06): "shouldNotImplement", exception 16.
+                throw raised("the SystemDictionary should not implement \"new\"");
+            }
+            boolean gets = system ? name.equalsIgnoreCase("at") || name.equalsIgnoreCase("atz") : name.equalsIgnoreCase("atOrNil");
+            boolean puts = name.equalsIgnoreCase("atPut") || system && name.equalsIgnoreCase("atzPut");
+            boolean removes = system && (name.equalsIgnoreCase("removeKey") || name.equalsIgnoreCase("removeKeyz"));
+            if (gets || removes) {
+                // (clsyst01, clsyst03, clsymb01; clsyst07, clsyst08)
+                Arg key = one(name, arguments);
+                if (removes) {
+                    givesNothing(name, gives, given);
+                }
+                int at = indexOfName(n, nameKey(system, name, key));
+                if (removes) {
+                    if (at >= 0) {
+                        n.keys.remove(at);
+                        n.values.remove(at);
+                    }
+                    return null;
+                }
+                return giveObject(name, gives, given, at >= 0 ? n.values.get(at) : 0);
+            }
+            if (puts) {
+                // (clsyst02, clsyst04, clsymb02)
+                if (arguments.length != 2) {
+                    throw fail("the method " + q(name) + " has two parameters");
+                }
+                givesNothing(name, gives, given);
+                byte[] key = nameKey(system, name, arguments[0]);
+                long value = objectOf(name, arguments[1]);
+                int at = indexOfName(n, key);
+                if (at >= 0) {
+                    n.values.set(at, value);
+                } else {
+                    n.keys.add(key);
+                    n.values.add(value);
+                }
+                return null;
+            }
+            if (!system && (name.equalsIgnoreCase("size") || name.equalsIgnoreCase("isEmpty") || name.equalsIgnoreCase("finalize"))) {
+                noArguments(name, arguments);
+                if (name.equalsIgnoreCase("finalize")) {
+                    object.isGone = true;
+                    return giveObject("finalize", gives, given, 0);
+                }
+                return name.equalsIgnoreCase("size")
+                        ? giveInteger("size", gives, given, n.keys.size())
+                        : giveBoolean("isEmpty", gives, given, n.keys.isEmpty(), "PIC 99 COMP-5");
+            }
+            if (system) {
+                throw fail("not supported: the method " + q(name) + " of the SystemDictionary of the class library");
+            }
+            throw fail("not supported: the method " + q(name) + " of a SymbolTable, as its pages tell only of \"atPut\" and \"atOrNil\" of its keys, null-terminated strings"
+                    + " (clsymb01, clsymb02), and not what its other methods do with them");
+        }
+
+        private static int indexOfName(Names n, byte[] key) {
+            for (int i = 0; i < n.keys.size(); i++) {
+                if (java.util.Arrays.equals(n.keys.get(i), key)) {
+                    return i;
+                }
+            }
+            return -1;
         }
 
         /** [MF] Where the association of a key is among those of a Dictionary "ofAssociations". */
         private static int pairWith(Dictionary d, String method, long key) {
             for (int i = 0; i < d.pairs.size(); i++) {
                 long k = ((Pair) libraryOf(d.pairs.get(i))).key;
-                if (d.identity ? k == key : areEqual(method, k, key)) {
+                if (equal(method, d.identity, k, key)) {
                     return i;
                 }
             }
@@ -4594,7 +5372,261 @@ final class Cobol {
         }
 
         /** [MF] A message to a Bag (clbagg00), as `to_bag` of cobaltite-runtime. */
+        /** [MF] The names of the methods which {@code converts} executes, as `CONVERTING` of cobaltite-runtime. */
+        private static final List<String> CONVERTING = List.of("asArray", "asBag", "asValueSet", "asIdentitySet", "asOrderedCollection", "isCompatible",
+                "addAll", "removeAll", "indexOf", "containsCharacters", "isIndexed", "display", "AsSeparatedString", "As0ASeparatedString");
+
+        /**
+         * [MF] The methods of Collection which Bag, ValueSet, IdentitySet, Array, OrderedCollection and SortedCollection inherit, as
+         * `converts` of cobaltite-runtime; {@code NOT_CONVERTED} if it is another method.
+         */
+        private static Object converts(Object library, String name, int gives, String given, Arg[] arguments) {
+            boolean known = false;
+            for (String m : CONVERTING) {
+                known |= m.equalsIgnoreCase(name);
+            }
+            // A Bag is not indexed (clbagg08).
+            if (!known || (name.equalsIgnoreCase("isIndexed") && library instanceof Bag)) {
+                return NOT_CONVERTED;
+            }
+            List<Long> elements;
+            Template values;
+            String which;
+            String the;
+            boolean isOrdered;
+            if (library instanceof Bag b) {
+                elements = b.elements;
+                values = b.values;
+                which = "a Bag";
+                the = "the Bag";
+                isOrdered = false;
+            } else if (library instanceof ValueSet s) {
+                elements = s.elements;
+                values = s.values;
+                which = s.identity ? "an IdentitySet" : "a ValueSet";
+                the = s.identity ? "the IdentitySet" : "the ValueSet";
+                isOrdered = false;
+            } else if (library instanceof ArrayOf a) {
+                elements = a.elements;
+                values = a.values;
+                which = "an Array";
+                the = "the Array";
+                isOrdered = true;
+            } else {
+                Ordered o = (Ordered) library;
+                elements = o.elements;
+                values = o.values;
+                which = o.sorted != null ? "a SortedCollection" : "an OrderedCollection";
+                the = o.sorted != null ? "the SortedCollection" : "the OrderedCollection";
+                isOrdered = true;
+            }
+            java.util.function.Supplier<List<Long>> stored = () -> {
+                if (elements.contains(0L)) {
+                    throw fail("not supported: " + q(name)
+                            + " of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+                }
+                return new ArrayList<>(elements);
+            };
+            String unordered = "not supported: " + q(name) + " of " + which
+                    + ", which \"stores non-ordered elements\" (clbagg00, clvalu00), as no page tells in which order it gives them";
+            if (name.equalsIgnoreCase("asBag") || name.equalsIgnoreCase("asValueSet") || name.equalsIgnoreCase("asIdentitySet")) {
+                // (clcoll04, clcoll08, clcoll05)
+                noArguments(name, arguments);
+                List<Long> all = stored.get();
+                Object made;
+                if (name.equalsIgnoreCase("asBag")) {
+                    Bag b = new Bag(values);
+                    b.elements.addAll(all);
+                    made = b;
+                } else {
+                    boolean identity = name.equalsIgnoreCase("asIdentitySet");
+                    if (identity && values != null) {
+                        throw fail("not supported: \"asIdentitySet\" of " + which
+                                + " \"ofValues\", as an IdentitySet of intrinsic data has no object references to compare, and the class library reference does not tell how it compares them");
+                    }
+                    List<Long> members = new ArrayList<>();
+                    for (long e : all) {
+                        addedToSet(members, e, name, identity);
+                    }
+                    made = new ValueSet(members, all.size(), identity, values);
+                }
+                return giveObject(name, gives, given, madeLibrary(made, false));
+            }
+            if (name.equalsIgnoreCase("asArray") || name.equalsIgnoreCase("asOrderedCollection")) {
+                // (clcoll03, clcoll12; array.cbl of Personal COBOL 1.1)
+                noArguments(name, arguments);
+                if (!isOrdered) {
+                    throw fail(unordered);
+                }
+                Object made = name.equalsIgnoreCase("asArray") ? new ArrayOf(new ArrayList<>(elements), values)
+                        : new Ordered(stored.get(), elements.size(), values);
+                return giveObject(name, gives, given, madeLibrary(made, false));
+            }
+            if (name.equalsIgnoreCase("isCompatible")) {
+                // (clcoll0r; collectn.cbl of Personal COBOL 1.1)
+                Arg c = one(name, arguments);
+                long o = objectOf(name, c);
+                Object l = o == 0 ? null : libraryOf(o);
+                Template other;
+                if (l instanceof Bag b) {
+                    other = b.values;
+                } else if (l instanceof ValueSet s) {
+                    other = s.values;
+                } else if (l instanceof ArrayOf a) {
+                    other = a.values;
+                } else if (l instanceof Ordered x) {
+                    other = x.values;
+                } else {
+                    throw fail("not supported: \"isCompatible\" of " + which + " with " + c.name
+                            + ", which is not a Bag, ValueSet, IdentitySet, Array, OrderedCollection or SortedCollection, as the class library reference does not tell what the template of another object is");
+                }
+                return giveBoolean(name, gives, given, java.util.Objects.equals(other, values), "PIC 99 COMP-5");
+            }
+            if (name.equalsIgnoreCase("addAll") || name.equalsIgnoreCase("removeAll")) {
+                // (clcoll02, clcoll0y, cldyar02; collectn.cbl of Personal COBOL 1.1, clarrd01, clseqn0v)
+                Arg c = one(name, arguments);
+                givesNothing(name, gives, given);
+                boolean isAdd = name.equalsIgnoreCase("addAll");
+                List<Long> members;
+                if (library instanceof Ordered) {
+                    members = sequenceIn(name, which, c, values);
+                    if (members == null) {
+                        throw fail("not supported: " + q(name) + " of " + which + " with " + c.name
+                                + ", which is not an Array, OrderedCollection or SortedCollection, as no page tells in which order it gives its elements");
+                    }
+                } else {
+                    members = new ArrayList<>(membersForSet(name, which, c, values).members());
+                }
+                if (library instanceof ArrayOf) {
+                    if (!members.isEmpty() && isAdd) {
+                        throw raised("elements cannot be added to an Array with \"add\", which \"addAll\" sends");
+                    }
+                    if (!members.isEmpty()) {
+                        throw raised("elements cannot be removed from Sequenced collections, with \"remove\", which \"removeAll\" sends");
+                    }
+                    return null;
+                }
+                if (isAdd && library instanceof ValueSet s) {
+                    for (long m : members) {
+                        addedToSet(s.elements, m, name, s.identity);
+                    }
+                } else if (isAdd) {
+                    elements.addAll(members);
+                } else {
+                    for (long m : members) {
+                        int i = positionOf(name, elements, m);
+                        if (i >= 0) {
+                            elements.remove(i);
+                        } else if (library instanceof Bag) {
+                            throw fail("not supported: \"removeAll\" of a Bag which does not have an element of " + c.name
+                                    + ", as the class library reference does not tell what \"remove\" does then");
+                        } else {
+                            throw raised(the + " does not have an element of " + c.name + " for \"remove\", which \"removeAll\" sends");
+                        }
+                    }
+                }
+                return null;
+            }
+            if (name.equalsIgnoreCase("indexOf")) {
+                // (clcoll0q; collectn.cbl of Personal COBOL 1.1, clseqn0h)
+                Arg e = one(name, arguments);
+                if (!isOrdered) {
+                    throw fail("not supported: \"indexOf\" of " + which
+                            + ", which has no index positions, and does not understand \"firstIndexOf\", which collectn.cbl of Personal COBOL 1.1 sends");
+                }
+                List<Long> all = stored.get();
+                long o = elementIn(name, which, e, values);
+                int found = positionOf(name, all, o);
+                forget(o);
+                return giveWord(name, gives, given, found + 1);
+            }
+            if (name.equalsIgnoreCase("containsCharacters")) {
+                // (clcoll0c; collectn.cbl of Personal COBOL 1.1)
+                noArguments(name, arguments);
+                if (values != null && values.intrinsic() == Intrinsic.PIC_X) {
+                    return giveBoolean(name, gives, given, true, "PIC 99 COMP-5");
+                }
+                if (values != null) {
+                    String t = values.intrinsic().className;
+                    throw fail("not supported: \"containsCharacters\" of " + which + " \"ofValues\" of " + t
+                            + ", which collectn.cbl of Personal COBOL 1.1 asks the template, and no page tells what " + t + " gives back");
+                }
+                throw fail("not supported: \"containsCharacters\" of " + which + " \"ofReferences\", which has no template, which collectn.cbl of Personal COBOL 1.1 asks");
+            }
+            if (name.equalsIgnoreCase("isIndexed")) {
+                // (clcoll0t; collectn.cbl and bag.cbl of Personal COBOL 1.1, clbagg08)
+                noArguments(name, arguments);
+                return giveBoolean(name, gives, given, true, "PIC 9 COMP-5");
+            }
+            if (name.equalsIgnoreCase("display")) {
+                // (clcoll0i; collectn.cbl of Personal COBOL 1.1)
+                noArguments(name, arguments);
+                givesNothing(name, gives, given);
+                if (!isOrdered) {
+                    throw fail(unordered);
+                }
+                java.io.ByteArrayOutputStream shown = new java.io.ByteArrayOutputStream();
+                shown.write('(');
+                for (long e : stored.get()) {
+                    Object l = libraryOf(e);
+                    if (l instanceof Characters x && !x.undefined) {
+                        shown.writeBytes(x.bytes);
+                    } else if (l instanceof Value v && v.template().intrinsic() == Intrinsic.PIC_X) {
+                        shown.writeBytes(v.bytes());
+                    } else {
+                        throw fail("not supported: \"display\" of " + which
+                                + " with an element which is not a CharacterArray, a ByteArray or cobolpicx data, which display themselves (clchar0k, clbyar0j, clpicx0f)");
+                    }
+                    shown.write(' ');
+                }
+                shown.write(')');
+                System.out.print(textOf(shown.toByteArray()));
+                return null;
+            }
+            // "AsSeparatedString" and "As0ASeparatedString" (clcoll06, clcoll0z; collectn.cbl of Personal COBOL 1.1)
+            byte[] separator;
+            if (name.equalsIgnoreCase("As0ASeparatedString")) {
+                noArguments(name, arguments);
+                separator = new byte[] {0x0A};
+            } else {
+                Arg s = one(name, arguments);
+                long o = objectOf(name, s);
+                if (o != 0 && libraryOf(o) instanceof Characters x && !x.isBytes && !x.undefined) {
+                    separator = x.bytes;
+                } else {
+                    throw fail("not supported: \"AsSeparatedString\" with " + s.name + ", which is not a CharacterArray, as clcoll06 tells of no other");
+                }
+            }
+            if (!isOrdered) {
+                throw fail(unordered);
+            }
+            List<Long> all = stored.get();
+            if (all.isEmpty()) {
+                throw fail("not supported: " + q(name) + " of " + which + " which is empty, as its page does not tell what it gives back then");
+            }
+            java.io.ByteArrayOutputStream made = new java.io.ByteArrayOutputStream();
+            for (int k = 0; k < all.size(); k++) {
+                if (libraryOf(all.get(k)) instanceof Characters x && !x.isBytes && !x.undefined) {
+                    made.writeBytes(x.bytes);
+                } else {
+                    throw fail("not supported: " + q(name) + " of " + which
+                            + " with an element which is not a CharacterArray: \"Each element must be an instance of CharacterArray\" (clcoll0z)");
+                }
+                if (k + 1 < all.size()) {
+                    made.writeBytes(separator);
+                }
+            }
+            return giveObject(name, gives, given, newCharacters(made.toByteArray(), false));
+        }
+
+        /** What {@code converts} gives back for another method. */
+        private static final Object NOT_CONVERTED = new Object();
+
         private static Object toBag(Instance object, Bag b, String name, int gives, String given, Arg[] arguments) {
+            Object converted = converts(b, name, gives, given, arguments);
+            if (converted != NOT_CONVERTED) {
+                return converted;
+            }
             boolean isAdd = name.equalsIgnoreCase("add");
             if (isAdd || name.equalsIgnoreCase("addwithOccurrences")) {
                 // "Add anElement to this bag" (clbagg01); "Add anElement lnkOccurs times to this bag" (clbagg02).
@@ -4654,6 +5686,18 @@ final class Cobol {
                 noArguments("isEmpty", arguments);
                 return giveBoolean("isEmpty", gives, given, b.elements.isEmpty(), "PIC 99 COMP-5");
             }
+            if (name.equalsIgnoreCase("capacity")) {
+                // (clcoll09; collectn.cbl of Personal COBOL 1.1)
+                noArguments("capacity", arguments);
+                return giveInteger("capacity", gives, given, b.elements.size());
+            }
+            if (name.equalsIgnoreCase("copy")) {
+                // "Return a copy of this bag" (clbagg04, clcoll0d).
+                noArguments("copy", arguments);
+                Bag made = new Bag(b.values);
+                made.elements.addAll(b.elements);
+                return giveObject("copy", gives, given, madeLibrary(made, false));
+            }
             if (name.equalsIgnoreCase("isIndexed")) {
                 // "Return true is this object is an indexed instance" (clbagg08), in PIC 9 COMP-5.
                 noArguments("isIndexed", arguments);
@@ -4704,6 +5748,10 @@ final class Cobol {
 
         /** [MF] A message to an Array (clarry00), as `to_array` of cobaltite-runtime. */
         private static Object toArray(Instance object, ArrayOf a, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            Object converted = converts(a, name, gives, given, arguments);
+            if (converted != NOT_CONVERTED) {
+                return converted;
+            }
             List<Long> elements = a.elements;
             boolean isAt = name.equalsIgnoreCase("at");
             if (name.equalsIgnoreCase("atPut")) {
@@ -4791,9 +5839,33 @@ final class Cobol {
                     return lookUp(name, gives, given, arguments, "an Array", "the Array", stored(name, elements), a.values)[0];
                 }
             }
+            for (String m : COPYING) {
+                if (m.equalsIgnoreCase(name)) {
+                    return copies(name, gives, given, arguments, "an Array", "the Array", elements, null, a.values);
+                }
+            }
             if (name.equalsIgnoreCase("add")) {
                 // "Raise an exception as elements cannot be added to instances of ArrayedCollection" (clarrd01).
                 throw raised("elements cannot be added to an Array with \"add\"");
+            }
+            if (name.equalsIgnoreCase("remove")) {
+                // (clseqn0v)
+                throw raised("elements cannot be removed from Sequenced collections, with \"remove\"");
+            }
+            if (name.equalsIgnoreCase("grow")) {
+                // (clseqn0j; sequence.cbl and collectn.cbl of Personal COBOL 1.1)
+                noArguments("grow", arguments);
+                givesNothing("grow", gives, given);
+                int n = 2 * (elements.size() + 10);
+                while (elements.size() < n) {
+                    elements.add(0L);
+                }
+                return null;
+            }
+            if (name.equalsIgnoreCase("capacity")) {
+                // (clcoll09; collectn.cbl of Personal COBOL 1.1)
+                noArguments("capacity", arguments);
+                return giveInteger("capacity", gives, given, elements.size());
             }
             if (name.equalsIgnoreCase("finalize")) {
                 noArguments("finalize", arguments);
@@ -4980,6 +6052,10 @@ final class Cobol {
 
         /** [MF] A message to an OrderedCollection (clordc00), as `to_ordered` of cobaltite-runtime. */
         private static Object toOrdered(Instance object, Ordered c, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            Object converted = converts(c, name, gives, given, arguments);
+            if (converted != NOT_CONVERTED) {
+                return converted;
+            }
             String which = c.sorted != null ? "a SortedCollection" : "an OrderedCollection";
             String the = c.sorted != null ? "the SortedCollection" : "the OrderedCollection";
             List<Long> elements = c.elements;
@@ -5033,12 +6109,12 @@ final class Cobol {
                 }
                 return giveElement(name, gives, given, givenArea, elements.get(k), c.values);
             }
-            boolean isAt = name.equalsIgnoreCase("at");
+            boolean isAt = name.equalsIgnoreCase("at") || name.equalsIgnoreCase("atNoGC");
             if (isAt || name.equalsIgnoreCase("atPut")) {
-                // (cldyar04, cldyar06)
+                // (cldyar04, cldyar06, cldyar05)
                 if (isAt && arguments.length == 1) {
-                    int i = orderedIndex("at", arguments[0], elements.size(), the);
-                    return giveElement("at", gives, given, givenArea, elements.get(i), c.values);
+                    int i = orderedIndex(name, arguments[0], elements.size(), the);
+                    return giveElement(name, gives, given, givenArea, elements.get(i), c.values);
                 }
                 if (!isAt && arguments.length == 2) {
                     givesNothing("atPut", gives, given);
@@ -5145,6 +6221,9 @@ final class Cobol {
                 java.util.Collections.fill(elements, o);
                 return null;
             }
+            if (name.equalsIgnoreCase("replaceAll") && c.sorted != null) {
+                throw fail("not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it");
+            }
             if (name.equalsIgnoreCase("replaceAll")) {
                 givesNothing("replaceAll", gives, given);
                 replaceAll(arguments, which, the, elements, c.values);
@@ -5177,12 +6256,224 @@ final class Cobol {
                 elements.addAll(name.equalsIgnoreCase("addSubCollectionFirst") ? 0 : elements.size(), part);
                 return null;
             }
+            for (String m : COPYING) {
+                if (m.equalsIgnoreCase(name)) {
+                    return copies(name, gives, given, arguments, which, the, elements, c, c.values);
+                }
+            }
             Object[] looked = lookUp(name, gives, given, arguments, which, the, elements, c.values);
             if (looked != null) {
                 return looked[0];
             }
             throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
         }
+
+        /** [MF] The names of the methods which {@code copies} executes, as `COPYING` of cobaltite-runtime. */
+        private static final List<String> COPYING = List.of("copyEmpty", "copyEmptyWithSize", "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith",
+                "copyWithOut", "reverse", "concat", "insertAllAfter", "replaceSubCollection");
+
+        /** [MF] Makes a collection of the species of {@code species} (an ArrayOf or an Ordered) with these elements, and gives it back. */
+        private static Object giveCopy(String name, int gives, String given, boolean isArray, List<Long> elements, int capacity, Template values) {
+            Object library = isArray ? new ArrayOf(elements, values) : new Ordered(elements, capacity, values);
+            return giveObject(name, gives, given, madeLibrary(library, false));
+        }
+
+        /**
+         * [MF] The methods of Array, OrderedCollection and SortedCollection which make a new collection of the species of this one, and
+         * "replaceSubCollection", which changes this one, as `copies` of cobaltite-runtime: {@code elements} are those of this one, 0 where
+         * "atPut" did not store one of an Array; {@code ordered} is null for an Array.
+         */
+        private static Object copies(String name, int gives, String given, Arg[] arguments, String which, String the, List<Long> elements, Ordered ordered,
+                Template values) {
+            int len = elements.size();
+            boolean isArray = ordered == null;
+            java.util.function.Supplier<List<Long>> stored = () -> {
+                if (elements.contains(0L)) {
+                    throw fail("not supported: " + q(name)
+                            + " of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+                }
+                return new ArrayList<>(elements);
+            };
+            java.util.function.Function<Arg, List<Long>> sequence = c -> {
+                List<Long> all = sequenceIn(name, which, c, values);
+                if (all == null) {
+                    throw fail("not supported: " + q(name) + " of " + which + " with " + c.name
+                            + ", which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come");
+                }
+                return all;
+            };
+            if (ordered != null && ordered.sorted != null) {
+                if (name.equalsIgnoreCase("copyWith")) {
+                    // (dynarray.cbl of Personal COBOL 1.1)
+                    throw fail("not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal"
+                            + " COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it");
+                }
+                if (name.equalsIgnoreCase("replaceSubCollection")) {
+                    // (sequence.cbl of Personal COBOL 1.1, clsrtd05)
+                    throw raised("SortedCollections should not implement \"atPut\", which \"replaceSubCollection\" sends");
+                }
+            }
+            if (name.equalsIgnoreCase("copyEmpty") || name.equalsIgnoreCase("copyEmptyWithSize")) {
+                // (clcoll0e, clcoll0f)
+                boolean isEmpty = name.equalsIgnoreCase("copyEmpty");
+                int n;
+                if (isEmpty && arguments.length == 0) {
+                    n = len;
+                } else if (!isEmpty && arguments.length == 1) {
+                    n = sizeIn(name, arguments[0]);
+                } else {
+                    throw fail("the method " + q(name) + " has " + (isEmpty ? "no" : "one") + " parameters");
+                }
+                List<Long> made = isArray ? new ArrayList<>(java.util.Collections.nCopies(n, 0L)) : new ArrayList<>();
+                return giveCopy(name, gives, given, isArray, made, n, values);
+            }
+            if (name.equalsIgnoreCase("copyFromTo")) {
+                // (clseqn05, cldyar0c)
+                if (arguments.length != 2) {
+                    throw fail("the method \"copyFromTo\" has two parameters");
+                }
+                int[] range = rangeIn(name, the, arguments[0], arguments[1], len);
+                List<Long> made = new ArrayList<>(stored.get().subList(range[0], range[1]));
+                return giveCopy(name, gives, given, isArray, made, made.size(), values);
+            }
+            if (name.equalsIgnoreCase("copyReplace")) {
+                // (clseqn06, cldyar0d)
+                if (arguments.length != 3) {
+                    throw fail("the method \"copyReplace\" has three parameters");
+                }
+                int[] range = rangeIn(name, the, arguments[0], arguments[1], len);
+                List<Long> all = stored.get();
+                List<Long> other = sequence.apply(arguments[2]);
+                List<Long> made = new ArrayList<>(all.subList(0, range[0]));
+                made.addAll(other);
+                made.addAll(all.subList(range[1], len));
+                return giveCopy(name, gives, given, isArray, made, made.size(), values);
+            }
+            if (name.equalsIgnoreCase("copyReplaceAll")) {
+                // (clseqn07, cldyar0e; sequence.cbl and dynarray.cbl of Personal COBOL 1.1)
+                if (arguments.length != 2) {
+                    throw fail("the method \"copyReplaceAll\" has two parameters");
+                }
+                List<Long> all = stored.get();
+                List<Long> sub = sequence.apply(arguments[0]);
+                List<Long> by = sequence.apply(arguments[1]);
+                if (sub.isEmpty()) {
+                    throw fail("not supported: \"copyReplaceAll\" of " + which + " with " + arguments[0].name
+                            + ", which is empty, as its page does not tell what it replaces then");
+                }
+                List<Integer> found = new ArrayList<>();
+                int k = 0;
+                at:
+                while (k + sub.size() <= all.size()) {
+                    for (int n = 0; n < sub.size(); n++) {
+                        if (!areEqual(name, all.get(k + n), sub.get(n))) {
+                            k++;
+                            continue at;
+                        }
+                    }
+                    found.add(k);
+                    k += isArray ? sub.size() : 1;
+                }
+                for (int i = 1; i < found.size(); i++) {
+                    if (found.get(i) < found.get(i - 1) + sub.size()) {
+                        throw fail("not supported: \"copyReplaceAll\" of " + which + " in which occurrences of " + arguments[0].name
+                                + " overlap, as its page does not tell which it replaces (cldyar0e)");
+                    }
+                }
+                List<Long> made = new ArrayList<>();
+                int at = 0;
+                for (int f : found) {
+                    made.addAll(all.subList(at, f));
+                    made.addAll(by);
+                    at = f + sub.size();
+                }
+                made.addAll(all.subList(at, all.size()));
+                return giveCopy(name, gives, given, isArray, made, isArray ? made.size() : 2 * len, values);
+            }
+            if (name.equalsIgnoreCase("copyWith")) {
+                // (clseqn08, cldyar0f; dynarray.cbl of Personal COBOL 1.1)
+                Arg e = one(name, arguments);
+                List<Long> made = stored.get();
+                made.add(elementIn(name, which, e, values));
+                return giveCopy(name, gives, given, isArray, made, isArray ? made.size() : ordered.capacity, values);
+            }
+            if (name.equalsIgnoreCase("copyWithOut")) {
+                // (clseqn09, cldyar0g; dynarray.cbl of Personal COBOL 1.1)
+                Arg e = one(name, arguments);
+                List<Long> all = stored.get();
+                long o = elementIn(name, which, e, values);
+                List<Long> made = new ArrayList<>();
+                for (long k : all) {
+                    if (!areEqual(name, k, o)) {
+                        made.add(k);
+                    }
+                }
+                forget(o);
+                return giveCopy(name, gives, given, isArray, made, isArray ? made.size() : len, values);
+            }
+            if (name.equalsIgnoreCase("reverse")) {
+                // (clseqn0x, cldyar0q)
+                noArguments("reverse", arguments);
+                List<Long> made = stored.get();
+                java.util.Collections.reverse(made);
+                return giveCopy(name, gives, given, isArray, made, len, values);
+            }
+            if (name.equalsIgnoreCase("insertAllAfter")) {
+                // (clseqn0l, clordc0c)
+                if (arguments.length != 2) {
+                    throw fail("the method \"insertAllAfter\" has two parameters");
+                }
+                long i = indexIn(name, arguments[0]);
+                if (i < 0 || i > len) {
+                    throw fail("not supported: \"insertAllAfter\" after " + arguments[0].name + ", which is " + i + ", out of the bounds of " + the
+                            + ", as its page does not tell what it does then");
+                }
+                List<Long> all = stored.get();
+                List<Long> other = sequence.apply(arguments[1]);
+                List<Long> made = new ArrayList<>(all.subList(0, (int) i));
+                made.addAll(other);
+                made.addAll(all.subList((int) i, len));
+                return giveCopy(name, gives, given, isArray, made, made.size(), values);
+            }
+            if (name.equalsIgnoreCase("concat")) {
+                // (clseqn04; sequence.cbl of Personal COBOL 1.1, clsrtd08)
+                Arg c = one(name, arguments);
+                List<Long> all = stored.get();
+                long o = objectOf(name, c);
+                Object l = o == 0 ? null : libraryOf(o);
+                if (l instanceof Ordered x && x.sorted != null) {
+                    throw raised("SortedCollections should not implement \"insertAllAfter\", which \"concat\" sends to the collection which it is given");
+                }
+                if (!(l instanceof ArrayOf) && !(l instanceof Ordered)) {
+                    throw fail("not supported: \"concat\" of " + which + " with " + c.name
+                            + ", which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come");
+                }
+                List<Long> made = all;
+                made.addAll(sequence.apply(c));
+                return giveCopy(name, gives, given, l instanceof ArrayOf, made, made.size(), values);
+            }
+            // "replaceSubCollection" (clseqn0z; sequence.cbl of Personal COBOL 1.1, oocobol.err)
+            if (arguments.length != 4) {
+                throw fail("the method \"replaceSubCollection\" has four parameters");
+            }
+            givesNothing(name, gives, given);
+            int[] range = rangeIn(name, the, arguments[0], arguments[1], len);
+            List<Long> other = sequence.apply(arguments[2]);
+            long s = indexIn(name, arguments[3]);
+            if (s < 1) {
+                throw fail("not supported: \"replaceSubCollection\" from " + arguments[3].name + ", which is " + s + ", as its page does not tell what it does then");
+            }
+            int count = range[1] - range[0];
+            if (other.size() + 1 < s + count) {
+                throw raised("Size of the replacement collection does not match size indicated by indices, for \"replaceSubCollection\" of " + count
+                        + " elements from " + s + " of " + arguments[2].name + ", which has " + other.size());
+            }
+            for (int n = 0; n < count; n++) {
+                elements.set(range[0] + n, other.get((int) s - 1 + n));
+            }
+            return null;
+        }
+
 
         private static int orderedIndex(String method, Arg argument, int size, String the) {
             long i = indexIn(method, argument);
@@ -5243,6 +6534,10 @@ final class Cobol {
 
         /** [MF] A message to a ValueSet or IdentitySet (clvalu00, cliset00), as `to_set` of cobaltite-runtime. */
         private static Object toSet(Instance object, ValueSet s, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            Object converted = converts(s, name, gives, given, arguments);
+            if (converted != NOT_CONVERTED) {
+                return converted;
+            }
             String which = s.identity ? "an IdentitySet" : "a ValueSet";
             List<Long> elements = s.elements;
             if (name.equalsIgnoreCase("add")) {
@@ -5539,6 +6834,158 @@ final class Cobol {
                     return associationTypes(p.keys, p.data, name, gives, given);
                 }
             }
+            Value key = p.keys != null ? (Value) libraryOf(p.key) : null;
+            Value datum = p.data != null ? (Value) libraryOf(p.datum) : null;
+            if (name.equalsIgnoreCase("hash")) {
+                // (classn0j): the hash of the key (associtn.cbl of Personal COBOL 1.1).
+                noArguments("hash", arguments);
+                if (key == null) {
+                    throw fail("not supported: \"hash\" of an Association whose key is an object, which is the hash of the key: that of Base is \"based on object handles\""
+                            + " (clvalu00), and that of a CharacterArray no page tells");
+                }
+                Integer hash = hashOf(key.template(), key.bytes());
+                if (hash == null) {
+                    throw fail("not supported: \"hash\" of an Association whose key is " + key.template().intrinsic().className
+                            + " data whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then");
+                }
+                return giveInteger("hash", gives, given, hash);
+            }
+            if (name.equalsIgnoreCase("equalbyLengthValue") || name.equalsIgnoreCase("lessThanbyLengthValue") || name.equalsIgnoreCase("GreaterThanbyLengthValue")) {
+                // (classn0a, classn0o, classn0i): the method of the template of the key with the size of the key, or of a key which is an object
+                // "equal", "lessThan" or "greaterThan" (associtn.cbl).
+                if (arguments.length != 2) {
+                    throw fail("the method " + q(name) + " has two parameters");
+                }
+                if (key != null) {
+                    int n = sizeIn(name, arguments[0]);
+                    if (n != key.template().size()) {
+                        throw fail("not supported: " + q(name) + " of an Association whose key has " + key.template().size() + " bytes with the length " + n
+                                + ", as associtn.cbl compares the size of the key, and the page tells of aLength");
+                    }
+                    return toIntrinsicData(key.template(), key.bytes().clone(), null, all.get((int) p.key - 1), name, gives, given, givenArea, arguments);
+                }
+                long o = objectOf(name, arguments[1]);
+                if (name.equalsIgnoreCase("equalbyLengthValue")) {
+                    return giveBoolean(name, gives, given, areEqual(name, p.key, o), "PIC 99 COMP-5");
+                }
+                throw fail("not supported: " + q(name)
+                        + " of an Association whose key is an object, which compares it by \"lessThan\" or \"greaterThan\" of the key (associtn.cbl), which is not executed from the class library");
+            }
+            if (name.equalsIgnoreCase("getValue") || name.equalsIgnoreCase("setValue")) {
+                // (classn0h, classn0s): the bytes of the key and then those of the data, as Association inherits them from Intrinsic (intrnsic.cbl).
+                if (key == null || datum == null) {
+                    throw fail("not supported: " + q(name) + " of an Association whose key or data is an object, whose bytes are an object handle, which no page tells");
+                }
+                int ks = key.template().size();
+                int ds = datum.template().size();
+                if (name.equalsIgnoreCase("getValue")) {
+                    noArguments("getValue", arguments);
+                    byte[] both = java.util.Arrays.copyOf(key.bytes(), ks + ds);
+                    System.arraycopy(datum.bytes(), 0, both, ks, ds);
+                    return giveBytes("getValue", gives, given, givenArea, both);
+                }
+                Arg value = one("setValue", arguments);
+                givesNothing("setValue", gives, given);
+                for (Instance i : all) {
+                    if (i.library instanceof Dictionary d && d.pairs != null && d.pairs.stream().anyMatch(x -> libraryOf(x) == p)) {
+                        throw fail("not supported: \"setValue\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key");
+                    }
+                }
+                byte[] from = value.bytes();
+                if (from.length < ks + ds) {
+                    throw fail("\"setValue\" reads " + (ks + ds) + " bytes, the size of the Association, but " + value.name + " has " + from.length + ", so it would read past its end");
+                }
+                p.key = madeLibrary(new Value(key.template(), java.util.Arrays.copyOfRange(from, 0, ks)), false);
+                p.datum = madeLibrary(new Value(datum.template(), java.util.Arrays.copyOfRange(from, ks, ks + ds)), false);
+                return null;
+            }
+            if (name.equalsIgnoreCase("displayKey") || name.equalsIgnoreCase("displayData")) {
+                // (classn08, classn07): "display" of the key or the data (associtn.cbl).
+                noArguments(name, arguments);
+                givesNothing(name, gives, given);
+                long part = name.equalsIgnoreCase("displayKey") ? p.key : p.datum;
+                if (part == 0) {
+                    return toNil("display", gives, given, new Arg[0]);
+                }
+                Instance i = all.get((int) part - 1);
+                if (i.library instanceof Value v) {
+                    return toIntrinsicData(v.template(), v.bytes().clone(), null, i, "display", gives, given, givenArea, new Arg[0]);
+                }
+                if (i.library != null) {
+                    return toLibrary(i, "display", gives, given, givenArea, new Arg[0]);
+                }
+                throw fail("not supported: " + q(name) + " of an Association whose part is an object written in COBOL, whose \"display\" is not executed from the class library");
+            }
+            if (name.equalsIgnoreCase("asCharacterArray")) {
+                // (classn01): "(", the "description" of the key, "->", that of the data and ")" (associtn.cbl), only of numbers of one template.
+                noArguments("asCharacterArray", arguments);
+                if (key == null || datum == null) {
+                    throw fail("not supported: \"asCharacterArray\" of an Association whose key or data is an object, as no page tells the \"description\" of every object");
+                }
+                Template s = key.template();
+                if (!s.equals(datum.template()) || s.intrinsic() == Intrinsic.PIC_X) {
+                    throw fail("not supported: \"asCharacterArray\" of an Association of a key of " + s.intrinsic().className + " and data of "
+                            + datum.template().intrinsic().className + ", as associtn.cbl of Personal COBOL 1.1 describes the data as data of the template of the key,"
+                            + " and the \"description\" of cobolpicx no page tells (clpicx0e)");
+                }
+                java.io.ByteArrayOutputStream text = new java.io.ByteArrayOutputStream();
+                text.write('(');
+                byte[][] parts = {key.bytes(), datum.bytes()};
+                for (int i = 0; i < 2; i++) {
+                    if (s.intrinsic() == Intrinsic.S_COMP_5 && signedIn(parts[i]).signum() < 0) {
+                        throw fail("not supported: \"asCharacterArray\" of an Association of negative SignedCobolComp5 data, as the pages tell \"no leading zeroes\""
+                                + " (clscm501, clscm502) but not how the sign shows");
+                    }
+                    text.writeBytes(digitsOf(numberIn(s.intrinsic(), parts[i])));
+                    text.writeBytes(i == 0 ? new byte[] {'-', '>'} : new byte[] {')'});
+                }
+                return giveObject("asCharacterArray", gives, given, newCharacters(text.toByteArray(), false));
+            }
+            if (name.equalsIgnoreCase("deepFinalizeWithDepth")) {
+                // (classn09, clcoll0m, deepFinalize of associtn.cbl)
+                Arg depthArg = one(name, arguments);
+                Long depth = wordIn(depthArg);
+                if (depth == null) {
+                    throw fail("the method \"deepFinalizeWithDepth\" takes a depth in PIC 9(9) COMP-5, but " + depthArg.name + " is not described so");
+                }
+                if (depth < 1) {
+                    throw fail("not supported: \"deepFinalizeWithDepth\" of a depth of " + depth + ", as the pages tell what depths 1 and 2 do (clcoll0m)");
+                }
+                List<Long> parts = new ArrayList<>();
+                if (p.keys == null && p.key != 0) {
+                    parts.add(p.key);
+                }
+                if (p.data == null && p.datum != 0) {
+                    parts.add(p.datum);
+                }
+                if (parts.size() == 2 && parts.get(0).equals(parts.get(1))) {
+                    throw fail("not supported: \"deepFinalizeWithDepth\" of an Association whose key and data are the same object, which it would finalize twice");
+                }
+                for (long o : parts) {
+                    if (depth > 1 && isCollection(o)) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of a depth of " + depth
+                                + " of an Association which holds a collection, as its page tells only that it destroys the key and the value (classn09)");
+                    }
+                    String c = ownMethod(o, "finalize");
+                    if (c != null) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of an Association which holds an object of " + c
+                                + ", which has a method \"finalize\" of its own: methods written in COBOL are not executed from the class library");
+                    }
+                }
+                for (long o : parts) {
+                    all.get((int) o - 1).isGone = true;
+                }
+                for (Instance i : all) {
+                    if (i.library == p) {
+                        i.isGone = true;
+                    }
+                }
+                return giveObject(name, gives, given, 0);
+            }
+            if (name.equalsIgnoreCase("deepCopy")) {
+                throw fail("not supported: \"deepCopy\" of an Association, whose page tells \"Return the type of data being stored in this association\" (classn06), the"
+                        + " text of another method, and associtn.cbl of Personal COBOL 1.1 has no such method");
+            }
             throw fail("not supported: the method " + q(name) + " of an instance of Association of the class library");
         }
 
@@ -5625,16 +7072,15 @@ final class Cobol {
         }
 
         /** [MF] The lines of a string, "delimeted by the linefeed character" (clchar09). */
-        private static List<byte[]> lines(byte[] text, String which) {
-            if (text.length == 0 || text[text.length - 1] == '\n') {
-                throw fail("not supported: \"asSeparateLines\" of " + which
-                        + " which is empty or ends with a linefeed, as the class library reference does not tell whether a line comes after it");
-            }
+        private static List<byte[]> lines(byte[] text) {
+            // None of no length, as chararry.cbl and picx.cbl make them.
             List<byte[]> out = new ArrayList<>();
             int start = 0;
             for (int i = 0; i <= text.length; i++) {
                 if (i == text.length || text[i] == '\n') {
-                    out.add(java.util.Arrays.copyOfRange(text, start, i));
+                    if (i > start) {
+                        out.add(java.util.Arrays.copyOfRange(text, start, i));
+                    }
                     start = i + 1;
                 }
             }
@@ -5715,13 +7161,137 @@ final class Cobol {
                 java.util.Arrays.fill(u.bytes, (byte) ' ');
                 u.undefined = true;
                 return giveObject(name, gives, given, madeLibrary(u, false));
+            } else if (name.equalsIgnoreCase("withSpaceTerminator") && !isBytes) {
+                // To the first space, as chararry.cbl of Personal COBOL for Windows 1.1 has it, whose page tells of a null (clchar1j).
+                Arg value = one("withSpaceTerminator", arguments);
+                byte[] bytes = value.bytes();
+                int end = -1;
+                for (int i = 0; i < bytes.length && end < 0; i++) {
+                    end = bytes[i] == ' ' ? i : -1;
+                }
+                if (end < 0) {
+                    throw fail("the method \"withSpaceTerminator\" takes a string which ends with a space, but " + value.name + " has none");
+                }
+                characters = java.util.Arrays.copyOf(bytes, end);
             } else if (name.equalsIgnoreCase("withSpaceTerminator")) {
-                throw fail("not supported: \"withSpaceTerminator\" of " + className
-                        + ", whose name tells of a space at the end, but whose page tells of a null-terminated string (clchar1j, clbyar1i)");
+                throw fail("not supported: \"withSpaceTerminator\" of ByteArray, whose name tells of a space at the end, but whose page tells of a null-terminated string (clbyar1i), and no source of ByteArray tells which");
+            } else if (name.equalsIgnoreCase("ofValues") && !isBytes) {
+                // The template "is not used" (clchar16): chararry.cbl gives what "new" gives.
+                if (arguments.length != 2) {
+                    throw fail("the method \"ofValues\" has two parameters");
+                }
+                if (!arguments[0].isObject()) {
+                    throw fail("the method \"ofValues\" takes a template, an object reference, first, but " + arguments[0].name + " is not one");
+                }
+                Characters u = new Characters(new byte[sizeIn(name, arguments[1])], false);
+                java.util.Arrays.fill(u.bytes, (byte) ' ');
+                u.undefined = true;
+                return giveObject(name, gives, given, madeLibrary(u, false));
+            } else if (name.equalsIgnoreCase("ofValues")) {
+                throw fail("not supported: \"ofValues\" of ByteArray, as its page tells only that the template is not used (clbyar15), not what it makes, and no source of ByteArray tells it");
+            } else if (refusedTextMethod(isBytes, name) != null) {
+                throw fail(refusedTextMethod(isBytes, name));
             } else {
                 throw fail("not supported: the method \"" + name + "\" of the class " + className + " of the class library");
             }
             return giveObject(name, gives, given, newCharacters(characters, isBytes));
+        }
+
+        /** [MF] Why a method of CharacterArray which only Server Express 4.0 SP2 has is not executed, or null, as `refused_text_method` of cobaltite-runtime. */
+        private static String refusedTextMethod(boolean isBytes, String name) {
+            if (isBytes) {
+                return null;
+            }
+            String[][] dbcs = {{"getDBCSClass", "clchar1k, clchar1l"}, {"getSBCSClass", "clchar1m, clchar1n"}, {"asDBKatakana", "clchar1o"}, {"asDoubleByte", "clchar1p"},
+                    {"asHiragana", "clchar1q"}, {"asSBKatakana", "clchar1r"}, {"asSingleByte", "clchar1s"}};
+            for (String[] d : dbcs) {
+                if (name.equalsIgnoreCase(d[0])) {
+                    return "not supported: \"" + d[0] + "\" of CharacterArray, a method of double-byte environments (" + d[1]
+                            + "), as no page tells what makes a run one (cldbar00, clbase14, lhdbcs01, lhedbc01)";
+                }
+            }
+            if (name.equalsIgnoreCase("charLengthInBytes")) {
+                return "not supported: \"charLengthInBytes\" of CharacterArray, as which characters are double-byte depends on a code page, which no page names (clchar0c)";
+            } else if (name.equalsIgnoreCase("AsUnicode")) {
+                return "not supported: \"AsUnicode\" of CharacterArray, which \"Returns a unicode string\" (clchar1t), as no page tells its encoding nor its class";
+            } else if (name.equalsIgnoreCase("ToOEM") || name.equalsIgnoreCase("ToOEMInLine")) {
+                return "not supported: the methods \"ToOEM\" and \"ToOEMInLine\" of CharacterArray, which translate into \"the OEM-defined character set\" (clchar1w, clchar1x), as no page tells which one that is";
+            } else if (name.equalsIgnoreCase("fromResource")) {
+                return "not supported: \"fromResource\" of CharacterArray, which loads a string \"from a resource\" of a module (clchar1u), as no page tells what a resource is on this system";
+            } else if (name.equalsIgnoreCase("initializeClassExtension")) {
+                return "not supported: \"initializeClassExtension\" of CharacterArray, whose page holds the texts of other methods (clchar1v)";
+            }
+            return null;
+        }
+
+        /** [MF] What a comparison of a CharacterArray or ByteArray compares with, as `compared_with` of cobaltite-runtime. */
+        private static byte[] comparedWith(String method, Arg argument) {
+            if (!argument.isObject()) {
+                throw fail("the method \"" + method + "\" takes a CharacterArray or a ByteArray, but " + argument.name + " is not an object reference");
+            }
+            Instance o = argument.object == 0 ? null : all.get((int) argument.object - 1);
+            Object library = o == null || o.isGone ? null : o.library;
+            if (library instanceof Characters c && c.undefined) {
+                throw fail("not supported: \"" + method + "\" with " + argument.name + ", a " + c.name()
+                        + " whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)");
+            }
+            if (library instanceof Characters c) {
+                return c.bytes.clone();
+            }
+            if (library instanceof Value v && v.template().intrinsic() == Intrinsic.PIC_X) {
+                return v.bytes().clone();
+            }
+            throw fail("not supported: \"" + method + "\" with " + argument.name + ", which does not refer to a CharacterArray, a ByteArray or an instance of cobolpicx");
+        }
+
+        /** [MF] The first compareLength bytes of compareValue, as `by_length_value` of cobaltite-runtime. */
+        private static byte[] byLengthValue(String method, Arg[] arguments) {
+            if (arguments.length != 2) {
+                throw fail("the method \"" + method + "\" has two parameters");
+            }
+            int n = sizeIn(method, arguments[0]);
+            byte[] given = arguments[1].bytes();
+            if (given.length < n) {
+                throw fail("\"" + method + "\" reads " + n + " bytes of " + arguments[1].name + ", which has " + given.length + ", so it would read past its end");
+            }
+            if (n == 0) {
+                throw fail("not supported: \"" + method + "\" with the length 0, as the data it compares with has at least one byte");
+            }
+            return java.util.Arrays.copyOf(given, n);
+        }
+
+        /** [MF] "equalsIgnoreCase" of CharacterArray and ByteArray, as `equal_ignoring_case` of cobaltite-runtime. */
+        private static boolean equalIgnoringCase(boolean isBytes, String method, byte[] x, byte[] y) {
+            String which = isBytes ? "a ByteArray" : "a CharacterArray";
+            byte[] a = folded(x, true, method, which);
+            byte[] b = folded(y, true, method, which);
+            boolean isEqual = compareCharacters(a, b) == 0;
+            if (isEqual && a.length != b.length && isBytes) {
+                throw fail("not supported: \"" + method + "\" of ByteArrays of " + a.length + " and " + b.length
+                        + " bytes which differ only by spaces at the end, as chararry.cbl gives true then and picx.cbl, of cobolpicx, which \"provides the same functionality as ByteArray\" (clbyar00), false");
+            }
+            return isEqual;
+        }
+
+        /** [MF] Characters between quotation marks, as "description" of chararry.cbl gives them. */
+        private static byte[] quoted(byte[] characters) {
+            byte[] made = new byte[characters.length + 2];
+            made[0] = '"';
+            System.arraycopy(characters, 0, made, 1, characters.length);
+            made[made.length - 1] = '"';
+            return made;
+        }
+
+        /** [MF] The orders for which a comparison of a CharacterArray gives true, {} for "compareTo", or null if it is none, as `compared` of cobaltite-runtime. */
+        private static int[] compared(String name) {
+            Object[][] kinds = {{"compareTo", new int[] {}}, {"greaterThan", new int[] {1}}, {"lessThan", new int[] {-1}}, {"greaterThanOrEqual", new int[] {1, 0}},
+                    {"lessThanOrEqual", new int[] {-1, 0}}, {"GreaterThanbyLengthValue", new int[] {1}}, {"lessThanbyLengthValue", new int[] {-1}}};
+            for (Object[] c : kinds) {
+                if (name.equalsIgnoreCase((String) c[0])) {
+                    return (int[]) c[1];
+                }
+            }
+            return null;
         }
 
         /** [MF] A message to a CharacterArray or ByteArray, as `to_character_array` of cobaltite-runtime. */
@@ -5739,9 +7309,65 @@ final class Cobol {
                 // (clchar0l, clbyar0k; clchar0m, clbyar0l)
                 byte[] others = stringOf(name, c.isBytes, one(name, arguments));
                 boolean isEqual = name.equalsIgnoreCase("equal")
-                        ? sameCharacters(name, characters, others)
-                        : sameCharacters(name, folded(characters, false, name, which), folded(others, false, name, which));
+                        ? compareCharacters(characters, others) == 0
+                        : equalIgnoringCase(c.isBytes, name, characters, others);
                 return giveBoolean(name, gives, given, isEqual, "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("equalsIgnoreCasebyLengthValue")) {
+                // (clchar17, clbyar16) by chararry.cbl.
+                boolean isEqual = equalIgnoringCase(c.isBytes, name, characters, byLengthValue(name, arguments));
+                return giveBoolean(name, gives, given, isEqual, "PIC 99 COMP-5");
+            } else if (compared(name) != null) {
+                // (clchar0e, clchar0s, clchar0z, clchar0t, clchar10, clchar0v, clchar11; clbyar0d, clbyar0r, clbyar0y, clbyar0s, clbyar0z, clbyar0u,
+                // clbyar10) as alphanumeric items, by chararry.cbl and picx.cbl.
+                int[] wanted = compared(name);
+                byte[] others = name.toLowerCase().endsWith("bylengthvalue") ? byLengthValue(name, arguments) : comparedWith(name, one(name, arguments));
+                int order = Integer.signum(compareCharacters(characters, others));
+                if (wanted.length == 0) {
+                    return giveInteger(name, gives, given, order);
+                }
+                boolean is = false;
+                for (int w : wanted) {
+                    is |= w == order;
+                }
+                return giveBoolean(name, gives, given, is, "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("hash")) {
+                // (clchar0x, clbyar0w) by chararry.cbl and picx.cbl.
+                noArguments(name, arguments);
+                Integer value = hashOf(new Template(Intrinsic.PIC_X, characters.length), characters);
+                if (value == null) {
+                    throw fail("not supported: \"hash\" of " + which + " whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then");
+                }
+                return giveInteger(name, gives, given, value);
+            } else if (name.equalsIgnoreCase("description") && !c.isBytes) {
+                // (clchar0j) between quotation marks, by chararry.cbl.
+                noArguments(name, arguments);
+                made = quoted(characters);
+            } else if (name.equalsIgnoreCase("description")) {
+                throw fail("not supported: \"description\" of a ByteArray, as its page does not tell it (clbyar0i), and no source of ByteArray does: chararry.cbl gives a string of the class of the receiver, picx.cbl a CharacterArray");
+            } else if (name.equalsIgnoreCase("getAddress")) {
+                throw fail("not supported: \"getAddress\" of " + which + ", which gives \"the address of the value in this instance\" (" + (c.isBytes ? "clbyar0n" : "clchar0o")
+                        + "), as the characters of objects of the class library are not in storage of the run which a pointer addresses");
+            } else if (name.equalsIgnoreCase("getValueWithSizeAtPosition")) {
+                throw fail("not supported: \"getValueWithSizeAtPosition\" of " + which + ", as its page does not tell whether the position lnkOffset counts from 0 or from 1 ("
+                        + (c.isBytes ? "clbyar0v" : "clchar0w") + "), the same in Server Express 2.0, and chararry.cbl of Personal COBOL for Windows 1.1 has no such method");
+            } else if (name.equalsIgnoreCase("asPicX")) {
+                // (clchar08, clbyar08) a clone of cobolpicx for its length, as chararry.cbl makes it.
+                noArguments(name, arguments);
+                if (characters.length == 0) {
+                    throw fail("not supported: \"asPicX\" of " + which + " of no characters, as \"newClass\" of cobolpicx, which it sends, makes a clone for 1 byte or more");
+                }
+                return giveObject(name, gives, given, madeLibrary(new Value(new Template(Intrinsic.PIC_X, characters.length), characters.clone()), false));
+            } else if (name.equalsIgnoreCase("asCOMP5Object")) {
+                // (clchar03, clbyar03) what "asCOMP5" gives, in an instance of COBOLComp5.
+                noArguments(name, arguments);
+                int value;
+                try {
+                    value = digitsValue(characters, which);
+                } catch (RuntimeException e) {
+                    throw fail("not supported: \"asCOMP5Object\" of " + which + " which is not only digits of a number up to 999999999, as the class library reference does not tell what it does then");
+                }
+                byte[] bytes = numberBytes(Intrinsic.COMP_5, java.math.BigInteger.valueOf(value), 4);
+                return giveObject(name, gives, given, madeLibrary(new Value(new Template(Intrinsic.COMP_5, 4), bytes), false));
             } else if (name.equalsIgnoreCase("asHEX")) {
                 // "Assumes contents of this instance are hexadecimal numbers and returns as a PIC 9(9) COMP-5" (clchar04, clbyar04; cldbar06),
                 // the same in Server Express 2.0 and 4.0 SP2: of other contents, and of more digits than PIC 9(9) COMP-5 holds, the pages do not tell.
@@ -5757,16 +7383,14 @@ final class Cobol {
             } else if (name.equalsIgnoreCase("isCompatible")) {
                 // "Returns true (1) if this collection and aCollection are compatible ... An exception will be raised if the collections are
                 // incompatible" (clchar0y, clbyar0x): one of the same class is; which others are, the pages do not tell.
+                // chararry.cbl gives true whatever aCollection is; of ByteArray, which has no source, one of the same class is.
                 Arg other = one("isCompatible", arguments);
                 long o = objectOf("isCompatible", other);
-                if (!(libraryOf(o) instanceof Characters oc && oc.isBytes == c.isBytes && !oc.undefined)) {
+                if (c.isBytes && !(libraryOf(o) instanceof Characters oc && oc.isBytes == c.isBytes && !oc.undefined)) {
                     throw fail("not supported: \"isCompatible\" of " + which + " with " + other.name + ", which is not " + which
                             + ", as the pages do not tell which collections are compatible");
                 }
                 return giveBoolean("isCompatible", gives, given, true, "PIC 99 COMP-5");
-            } else if (name.equalsIgnoreCase("charLengthInBytes") && !c.isBytes) {
-                // "Return 2 if lnkChar is a Double-Byte character, 1 if lnkChar is a Single-Byte character" (clchar0c).
-                throw fail("not supported: \"charLengthInBytes\" of a CharacterArray, as which characters are double-byte depends on a code page, which no page names");
             } else if (name.equalsIgnoreCase("getValue")) {
                 // (clchar0p, clbyar0o)
                 noArguments("getValue", arguments);
@@ -5882,8 +7506,12 @@ final class Cobol {
                     made[i] = characters[characters.length - 1 - i];
                 }
             } else if (name.equalsIgnoreCase("concat")) {
-                // (clchar0f, clbyar0e)
-                byte[] others = stringOf(name, c.isBytes, one(name, arguments));
+                // (clchar0f, clbyar0e): of the same class, or an instance of cobolpicx.
+                Arg other = one(name, arguments);
+                Instance io = other.isObject() && other.object != 0 ? all.get((int) other.object - 1) : null;
+                byte[] others = io != null && !io.isGone && io.library instanceof Value v && v.template().intrinsic() == Intrinsic.PIC_X
+                        ? v.bytes().clone()
+                        : stringOf(name, c.isBytes, other);
                 made = java.util.Arrays.copyOf(characters, characters.length + others.length);
                 System.arraycopy(others, 0, made, characters.length, others.length);
             } else if (name.equalsIgnoreCase("concatZ")) {
@@ -5914,24 +7542,16 @@ final class Cobol {
                 noArguments(name, arguments);
                 boolean isArray = name.equalsIgnoreCase("asArrayOfSubStrings");
                 List<Long> elements = new ArrayList<>();
-                for (byte[] part : isArray ? subStrings(characters) : lines(characters, which)) {
+                for (byte[] part : isArray ? subStrings(characters) : lines(characters)) {
                     elements.add(newCharacters(part, c.isBytes));
                 }
-                Object collection = isArray ? new ArrayOf(elements, null) : new Ordered(elements, elements.size(), null);
+                Object collection = isArray ? new ArrayOf(elements, null) : new Ordered(elements, 5, null);
                 return giveObject(name, gives, given, madeLibrary(collection, false));
             } else if (name.equalsIgnoreCase("growTo")) {
-                // (clchar0u, clbyar0t)
-                Arg size = one(name, arguments);
-                if (gives != GIVES_NOTHING) {
-                    throw fail("not supported: \"growTo\" with " + given + " after RETURNING, as the class library reference does not tell what it gives back");
-                }
-                int n = sizeIn(name, size);
-                if (n > characters.length) {
-                    throw fail("not supported: \"growTo\" of " + which + " of " + characters.length + " characters to " + n
-                            + ", as the class library reference does not tell what it holds after them");
-                }
+                // (clchar0u, clbyar0t) that of SequencedCollection (class "sequence" of Personal COBOL for Windows 1.1): low-values after, the receiver back.
+                int n = sizeIn(name, one(name, arguments));
                 c.bytes = java.util.Arrays.copyOf(characters, n);
-                return null;
+                return gives == GIVES_NOTHING ? null : giveObject(name, gives, given, all.indexOf(object) + 1);
             } else if (name.equalsIgnoreCase("finalize")) {
                 // Of Base (clbase0u).
                 noArguments("finalize", arguments);
@@ -5941,6 +7561,8 @@ final class Cobol {
                 // Of Base (clbase10).
                 noArguments("isClass", arguments);
                 return giveBoolean("isClass", gives, given, false, "PIC 99 COMP-5");
+            } else if (refusedTextMethod(c.isBytes, name) != null) {
+                throw fail(refusedTextMethod(c.isBytes, name));
             } else {
                 throw fail("not supported: the method \"" + name + "\" of " + which + " of the class library");
             }
@@ -6251,12 +7873,13 @@ final class Cobol {
                     size = there.size();
                 }
                 return giveWord(name, gives, given, size);
-            } else if (name.equalsIgnoreCase("setPathZ") || name.equalsIgnoreCase("setBasenameZ") || name.equalsIgnoreCase("setExtensionZ")) {
-                // (clflnm0x, clflnm0t, clflnm0v)
-                byte[] part = upToNull(name, one(name, arguments));
+            } else if (List.of("setPathZ", "setBasenameZ", "setExtensionZ", "setPath", "setBasename", "setExtension").stream().anyMatch(name::equalsIgnoreCase)) {
+                // (clflnm0x, clflnm0t, clflnm0v; clflnm0w, clflnm0s, clflnm0u with a CharacterArray, which "withName" takes, clflnm12)
+                boolean withZ = name.endsWith("Z") || name.endsWith("z");
+                byte[] part = withZ ? upToNull(name, one(name, arguments)) : stringOf(name, false, one(name, arguments));
                 givesNothing(name, gives, given);
                 int file = splitDirectory(filename, name);
-                boolean isPath = name.equalsIgnoreCase("setPathZ");
+                boolean isPath = name.equalsIgnoreCase("setPathZ") || name.equalsIgnoreCase("setPath");
                 newPart(part, name, isPath);
                 byte[] path = java.util.Arrays.copyOf(filename, file);
                 byte[] rest = java.util.Arrays.copyOfRange(filename, file, filename.length);
@@ -6266,7 +7889,7 @@ final class Cobol {
                     int point = splitExtension(rest, name);
                     byte[] base = java.util.Arrays.copyOf(rest, point);
                     byte[] extension = java.util.Arrays.copyOfRange(rest, point + 1, rest.length);
-                    f.name = name.equalsIgnoreCase("setBasenameZ")
+                    f.name = name.equalsIgnoreCase("setBasenameZ") || name.equalsIgnoreCase("setBasename")
                             ? joined(path, part, new byte[] {'.'}, extension)
                             : joined(path, base, new byte[] {'.'}, part);
                 }
@@ -6280,9 +7903,9 @@ final class Cobol {
                 // Of Base (clbase10).
                 noArguments(name, arguments);
                 return giveBoolean(name, gives, given, false, "PIC 99 COMP-5");
-            } else if (List.of("basename", "extension", "path", "filenameWithOutDir", "setBasename", "setExtension", "setPath").stream().anyMatch(name::equalsIgnoreCase)) {
-                throw fail("not supported: \"" + name + "\" of Filename, as the class library reference does not tell the class of the object which it gives back or takes"
-                        + " (clflnm05, clflnm0e, clflnm0r, clflnm0f, clflnm0s, clflnm0u, clflnm0w): \"setPathZ\", \"setBasenameZ\" and \"setExtensionZ\" with \"getValue\" are executed");
+            } else if (List.of("basename", "extension", "path", "filenameWithOutDir").stream().anyMatch(name::equalsIgnoreCase)) {
+                throw fail("not supported: \"" + name + "\" of Filename, as the class library reference does not tell the class of the object which it gives back"
+                        + " (clflnm05, clflnm0e, clflnm0r, clflnm0f), a CharacterArray or a Filename, of which a path is one too, and there is no source of Filename: \"getValue\" is executed");
             } else if (name.equalsIgnoreCase("fullfilename")) {
                 throw fail("not supported: \"fullfilename\" of Filename, whose page tells what \"basename\" gives back (clflnm0j)");
             } else if (name.equalsIgnoreCase("AppendDir")) {
@@ -6345,6 +7968,9 @@ final class Cobol {
 
             /** Whether what it gives back is an object reference. */
             boolean givesObject();
+
+            /** The size of the item after RETURNING, 0 without RETURNING. */
+            int givenSize();
         }
 
         /** Before a method or program which the class library calls gets its arguments: there must be as many as it has parameters. */
@@ -7253,7 +8879,10 @@ final class Cobol {
             }
             for (String m : List.of("after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst",
                     "removeLast", "size", "includes", "occurrencesOf", "isEmpty", "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity",
-                    "isat", "isatIdentity", "indexOfSubCollection")) {
+                    "isat", "isatIdentity", "indexOfSubCollection", "copyEmpty", "copyEmptyWithSize", "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith",
+                    "copyWithOut", "reverse", "concat", "replaceSubCollection", "asArray", "asBag", "asValueSet", "asIdentitySet",
+                    "asOrderedCollection", "isCompatible", "removeAll", "indexOf", "containsCharacters", "isIndexed", "display", "AsSeparatedString",
+                    "As0ASeparatedString", "atNoGC", "atAllPut", "replaceAll")) {
                 if (m.equalsIgnoreCase(name)) {
                     return toOrdered(object, c, name, gives, given, givenArea, arguments);
                 }

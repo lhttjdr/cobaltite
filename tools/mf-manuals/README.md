@@ -32,6 +32,13 @@ which the pages show but `cdx.txt` does not list are not asked for, as the archi
 (none of 352 in Object COBOL 4.1); `MF_EXTRA_IMAGES=1` asks for them all the same. A book of 400 pages
 takes hours.
 
+`amc.js` fetches the Japanese manuals which `www.amc.rocketsoftware.co.jp/manuals/` still serves, one
+request a second (`$MF_PAUSE` in milliseconds): `node tools/mf-manuals/amc.js <folder> <manual>` takes the
+Language Reference of the 2.x layout (`ED21`, `ED22`, `ED22U1`, `ED22U2`, `ED23`: the node "COBOL
+言語リファレンス" of `tocView.html` and the pages and pictures it links to), and with a third argument, the
+prefix of a book, the older layout of Server Express 2.2 (`node tools/mf-manuals/amc.js server-express-2.2-ja
+SE22 lr`). `NE50` and `NE51` answer 403 there; the Wayback Machine has the PDFs of `NE50`.
+
 Not to be had: the CHM files of Visual COBOL 2.0 to 2.3 and Enterprise Developer 2.x to 5.0 are only
 captured cut off at 1 MiB or 5 MiB. Of Visual COBOL 2.x in HTML only `index.html` was captured.
 
@@ -46,3 +53,9 @@ disk has less than 3G free; it stops only what it started itself:
 ```sh
 sh tools/mf-manuals/guarded.sh /tmp/mf-guides.log
 ```
+
+`class-library-pages.tsv` lists the 210 method pages of the class library of Server Express 4.0
+SP2 which the index pages (`cl*zz.htm`) name, by page and method. `class-library-status.sh
+[pattern]`, run from the root of the repository, tells of each whether a test names it
+(`tested`), only the code (`source`), or nothing outside the docs (`open`), with the counts on
+stderr; the pattern picks classes, such as `'cl(coll|seqn|arrd|arry|dyar|ordc|srtd|bagg|valu|iset|rcrs)'`.
