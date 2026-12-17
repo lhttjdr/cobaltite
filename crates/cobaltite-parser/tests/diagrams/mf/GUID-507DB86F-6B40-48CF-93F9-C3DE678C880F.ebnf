@@ -6,11 +6,5 @@ place: procedure
 template: MOVE {} TO ID2.
 also: working-storage | 01 ID1 PIC 9. 01 ID2 PIC 9.
 note: a parameterized section which returns a value used as a function (GUID-7241BE36); argument-list is GUID-D8820FEE of the same page.
-known: PN1 ( BY VALUE ID1 ) | FLAG"ANS74" flagged | with FLAG the grammar reads PN1 ( BY VALUE ID1 ) as a data name with the subscripts BY, VALUE and ID1, reserved words taken for names, and so does not report it; the form with BY is MF alone (byArgument in functionWithoutKeyword)
-known: PN1 ( BY VALUE ID1 ) | FLAG"ANS85" flagged | the same
-known: PN1 ( BY VALUE ID1 ) | FLAG"COBOL370" flagged | the same
-known: PN1 ( BY VALUE ID1 ) | FLAG"ENTCOBOL" flagged | the same
-known: PN1 ( BY VALUE ID1 ) | FLAG"ISO2002" flagged | the same
-known: PN1 ( BY VALUE ID1 ) | FLAG"OS390" flagged | the same
 ---
 parameterized-perform-name "(" argument-list ")"

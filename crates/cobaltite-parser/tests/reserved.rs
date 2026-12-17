@@ -260,3 +260,27 @@ fn pipe_comments() {
     assert!(free(source));
     assert!(!free(&source.replace("$SET ACUCOMMENT\n", "")));
 }
+
+/// BY REFERENCE, VALUE and CONTENT start an argument of a section called as a function (GUID-7241BE36
+/// of Enterprise Developer 9.0, MF, level 22), never a subscript: the words are reserved in every
+/// dialect of Micro Focus (HRLHLHARES01U005), but keywords are only told by where they are. Where the
+/// section call is not there, with FLAG"ANS85" or at level 24, BY, VALUE and ID1 were read as three
+/// subscripts of a data name PN1, and nothing was reported.
+#[test]
+fn by_value_is_no_subscript() {
+    let mf = Dialect::from_name("MF").unwrap();
+    let data = "01 ID1 PIC 9.\n01 ID2 PIC 9.";
+    let statement = "MOVE PN1 ( BY VALUE ID1 ) TO ID2.";
+    let level22 = Dialect::from_name("MF:22").unwrap();
+    let r = parse(&program("", data, statement), level22);
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, warnings(&r));
+    let xml = r.to_xml(false);
+    assert!(!xml.contains("<subscript"), "{xml}");
+    for (before, dialect) in [("$SET FLAG\"ANS85\" FLAGAS\"S\"", level22), ("", mf)] {
+        let r = parse(&program(before, data, statement), dialect);
+        assert!(!r.valid || !r.warnings.is_empty(), "{before}: {:?}", r.tree.map(|t| t.all_text()));
+    }
+    // A subscript which is a name is still one.
+    let r = parse(&program("", "01 G. 05 ID1 PIC 9 OCCURS 3.\n01 ID2 PIC 9.\n01 IX PIC 9.", "MOVE ID1 ( IX ) TO ID2."), mf);
+    assert!(r.valid && r.warnings.is_empty(), "{:?} {:?}", r.errors, warnings(&r));
+}
