@@ -151,6 +151,16 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 - 23.6：`REQUEST BEGIN` と `REQUEST END`（26 のガイド「Changes in Pro\*COBOL」と 5.10）。
 - 26（23.26.1）：`SQL-VECTOR`（26 のガイド 4.1.4 と 4.1.4.11）。
 
+`DECLARE TABLE` の列は Oracle の組込みデータ型をとります（26 のガイド E.17）。これらはデータベースとともに加わったもので、各リリースの SQL Reference によります：
+
+- 1.8：`CHAR`、`DATE`、`LONG`、`LONG RAW`、`MLSLABEL`、`NUMBER`、`RAW`、`ROWID`、`VARCHAR2`（Precompilers 1.8 Programmer's Guide 第 3 章「Internal Datatypes」）。`FLOAT` は Oracle8 SQL Reference 8.0 が ANSI のデータ型と呼ぶもので（2-12）、ほかの ANSI と Db2 の型とともに報告しません。
+- 8.0.5：`NCHAR` と `NVARCHAR2`（Oracle8 SQL Reference 8.0 の 2-8、2-9）、`BLOB`、`CLOB`、`NCLOB`、`BFILE`（2-17、2-18）。`MLSLABEL`（2-20）を持つのはこれが最後で、SQL Reference 8.1.5 では予約語としてだけ載っているため、8.1.5 からは報告します。
+- 8.1.5：`UROWID`（Oracle8i SQL Reference 8.1.5 の 2-23）。
+- 9.0：長さの後の `BYTE` または `CHAR`（Oracle9i SQL Reference 9.0.1 の character_datatypes::=、2-3）、`[LOCAL] TIME ZONE` の有無にかかわらず `TIMESTAMP`（2-20）、`INTERVAL YEAR TO MONTH` と `INTERVAL DAY TO SECOND`（2-22）。
+- 10.1：`BINARY_FLOAT` と `BINARY_DOUBLE`（SQL Reference 10g Release 1 の「Floating-Point Numbers」、2-14）。
+- 20：`JSON`（SQL Language Reference 20c の「JSON Data Type」、2-31）。その修飾子 `OBJECT`、`ARRAY`、`SCALAR` は 23 のとおりに受け付けます（第 2 章 30 ページ）。
+- 23：`BOOLEAN` または `BOOL`（SQL Language Reference 23ai 第 2 章 34 ページ「Boolean Data Type」）と `VECTOR`（39 ページ「Vector Data Type」）。
+
 9.0 から 23 までの文はそれ以前と同じです（各版のガイドの付録 E）。プリコンパイラが Oracle のものでなければ、方言にかかわらずその疑似型を報告します。
 
 <a id="note-19"></a>

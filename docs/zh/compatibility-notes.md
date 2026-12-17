@@ -151,6 +151,16 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 - 23.6：`REQUEST BEGIN` 和 `REQUEST END`（26 版指南「Changes in Pro\*COBOL」和 5.10）。
 - 26（23.26.1）：`SQL-VECTOR`（26 版指南 4.1.4 和 4.1.4.11）。
 
+`DECLARE TABLE` 的列使用 Oracle 的内置数据类型（26 版指南 E.17），这些类型随数据库而来，按各版本的 SQL Reference：
+
+- 1.8：`CHAR`、`DATE`、`LONG`、`LONG RAW`、`MLSLABEL`、`NUMBER`、`RAW`、`ROWID` 和 `VARCHAR2`（Precompilers 1.8 Programmer's Guide 第 3 章「Internal Datatypes」）。`FLOAT` 在 Oracle8 SQL Reference 8.0 中称为 ANSI 数据类型（2-12），它和其他 ANSI 及 Db2 类型都不报告。
+- 8.0.5：`NCHAR` 和 `NVARCHAR2`（Oracle8 SQL Reference 8.0 的 2-8、2-9），`BLOB`、`CLOB`、`NCLOB` 和 `BFILE`（2-17、2-18）。它是最后一个有 `MLSLABEL` 的版本（2-20）；SQL Reference 8.1.5 只把它列为保留字，所以从 8.1.5 起报告。
+- 8.1.5：`UROWID`（Oracle8i SQL Reference 8.1.5 的 2-23）。
+- 9.0：长度后的 `BYTE` 或 `CHAR`（Oracle9i SQL Reference 9.0.1 的 character_datatypes::=，2-3），带或不带 `[LOCAL] TIME ZONE` 的 `TIMESTAMP`（2-20），`INTERVAL YEAR TO MONTH` 和 `INTERVAL DAY TO SECOND`（2-22）。
+- 10.1：`BINARY_FLOAT` 和 `BINARY_DOUBLE`（SQL Reference 10g Release 1 的「Floating-Point Numbers」，2-14）。
+- 20：`JSON`（SQL Language Reference 20c 的「JSON Data Type」，2-31）；其修饰符 `OBJECT`、`ARRAY` 和 `SCALAR` 按 23 版接受（第 2 章第 30 页）。
+- 23：`BOOLEAN` 或 `BOOL`（SQL Language Reference 23ai 第 2 章第 34 页「Boolean Data Type」）和 `VECTOR`（第 39 页「Vector Data Type」）。
+
 9.0 至 23 的语句与之前相同（各版指南的附录 E）。预编译器不是 Oracle 的时，无论哪种方言都报告其伪类型。
 
 <a id="note-19"></a>

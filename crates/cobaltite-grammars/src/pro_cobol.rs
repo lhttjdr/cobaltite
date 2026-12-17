@@ -97,6 +97,18 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
         "externalDataType" if node.program_text().trim().eq_ignore_ascii_case("BOOLEAN") => {
             later("BOOLEAN of VAR", "23", "\"New Features in Pro*COBOL Release 23c\" (1-2) and 5.4 of the Programmer's Guide 23")
         }
+        // The built-in data types of Oracle (oracleType of SQL.kg), by the SQL Reference of the
+        // release which first has each.
+        "nationalType" => later("NCHAR and NVARCHAR2", "8.0.5", "\"NCHAR Datatype\" and \"NVARCHAR2 Datatype\", 2-8 and 2-9 of the Oracle8 SQL Reference 8.0"),
+        "lobType" => later("BLOB, CLOB, NCLOB and BFILE", "8.0.5", "\"BFILE Datatype\" to \"NCLOB Datatype\", 2-17 and 2-18 of the Oracle8 SQL Reference 8.0"),
+        "urowidType" => later("UROWID", "8.1.5", "\"UROWID Datatype\", 2-23 of the Oracle8i SQL Reference 8.1.5"),
+        "lengthSemantics" => later("BYTE and CHAR after the size of a column", "9.0", "character_datatypes::=, 2-3 of the Oracle9i SQL Reference 9.0.1"),
+        "timestampType" => later("TIMESTAMP", "9.0", "datetime_datatypes::= and \"TIMESTAMP Datatype\", 2-3 and 2-20 of the Oracle9i SQL Reference 9.0.1"),
+        "intervalType" => later("INTERVAL YEAR TO MONTH and INTERVAL DAY TO SECOND", "9.0", "\"INTERVAL YEAR TO MONTH Datatype\", 2-22 of the Oracle9i SQL Reference 9.0.1"),
+        "binaryFloatingType" => later("BINARY_FLOAT and BINARY_DOUBLE", "10.1", "\"Floating-Point Numbers\", 2-14 of the SQL Reference 10g Release 1"),
+        "jsonType" => later("the JSON data type", "20", "\"JSON Data Type\", 2-31 of the SQL Language Reference 20c"),
+        "booleanType" => later("the BOOLEAN data type", "23", "\"Boolean Data Type\", page 34 of chapter 2 of the SQL Language Reference 23ai"),
+        "vectorType" => later("the VECTOR data type", "23", "\"Vector Data Type\", page 39 of chapter 2 of the SQL Language Reference 23ai"),
         // The joins of SQL99, the one feature of its syntax which the guide names; not in PL/SQL.
         "tableReferenceList" if has_word(node, &["JOIN"]) && !in_plsql(node) => {
             later("the joins of SQL99", "11.1", "\"SQL99 Syntax Support\", 2-8 of the Programmer's Guide 11.1")
@@ -105,6 +117,21 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
         "scrollability" => later("scrollable cursors", "11.1", OF_11_1),
         "fetchOrientation" => later("FETCH FIRST, PRIOR, NEXT, LAST, CURRENT, RELATIVE and ABSOLUTE", "11.1", "5-14 of the Programmer's Guide 11.2"),
         "rowsetClause" | "fetchFor" | "insertRows" => later("the array syntax of Db2", "11.1", "Table 7-3 on 7-19 of the Programmer's Guide 11.2"),
+        _ => None,
+    }
+}
+
+/// What a node of the SQL of a program is, if a release before the latest was the last to have it:
+/// what it is, that release, and where the manuals say so.
+fn gone_sql(node: &Rc<Tree>) -> Option<Later> {
+    match node.name()? {
+        // Trusted Oracle: 2-20 of the SQL Reference 8.0 has it; from 8.1.5 on MLSLABEL is only a
+        // reserved word (appendix of the reserved words of the SQL Reference 8.1.5).
+        "mlslabelType" => Some(Later {
+            what: "MLSLABEL",
+            since: "8.0.5",
+            page: "\"MLSLABEL Datatype\", 2-20 of the Oracle8 SQL Reference 8.0, and no datatype of the SQL Reference 8.1.5",
+        }),
         _ => None,
     }
 }
@@ -238,6 +265,15 @@ pub fn objections(tree: &Rc<Tree>, version: &str) -> Vec<(TokenRef, String)> {
                 out.push((token, text));
             }
             // What is in it is not reported again.
+            continue;
+        }
+        let gone = if in_sql { gone_sql(&node) } else { None };
+        if let Some(g) = gone.filter(|g| index(g.since) < at) {
+            if let Some(token) = node.start_token() {
+                let text =
+                    format!("Pro*COBOL {version} does not have {}, which {} was the last to have ({}).", g.what, g.since, g.page);
+                out.push((token, text));
+            }
             continue;
         }
         for c in node.children().into_iter().rev().filter(|c| c.is_node()) {

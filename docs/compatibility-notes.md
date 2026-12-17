@@ -262,6 +262,26 @@ appendix of embedded SQL statements, and its "What's New"):
 - 23.6: `REQUEST BEGIN` and `REQUEST END` ("Changes in Pro\*COBOL" and 5.10 of the 26 guide).
 - 26 (23.26.1): `SQL-VECTOR` (4.1.4 and 4.1.4.11 of the 26 guide).
 
+The columns of `DECLARE TABLE` have the built-in data types of Oracle (E.17 of the 26 guide), which
+came with the database, by the SQL Reference of each release:
+
+- 1.8: `CHAR`, `DATE`, `LONG`, `LONG RAW`, `MLSLABEL`, `NUMBER`, `RAW`, `ROWID` and `VARCHAR2` ("Internal
+  Datatypes", chapter 3 of the Precompilers 1.8 Programmer's Guide). `FLOAT`, which the Oracle8 SQL
+  Reference 8.0 calls an ANSI datatype (2-12), and the other ANSI and Db2 types are not reported.
+- 8.0.5: `NCHAR` and `NVARCHAR2` (2-8, 2-9 of the Oracle8 SQL Reference 8.0), `BLOB`, `CLOB`, `NCLOB`
+  and `BFILE` (2-17, 2-18). It is the last with `MLSLABEL` (2-20), which the SQL Reference 8.1.5 has only
+  as a reserved word: from 8.1.5 on it is reported.
+- 8.1.5: `UROWID` (2-23 of the Oracle8i SQL Reference 8.1.5).
+- 9.0: `BYTE` or `CHAR` after the size (character_datatypes::=, 2-3 of the Oracle9i SQL Reference
+  9.0.1), `TIMESTAMP` with or without `[LOCAL] TIME ZONE` (2-20), `INTERVAL YEAR TO MONTH` and `INTERVAL
+  DAY TO SECOND` (2-22).
+- 10.1: `BINARY_FLOAT` and `BINARY_DOUBLE` ("Floating-Point Numbers", 2-14 of the SQL Reference 10g
+  Release 1).
+- 20: `JSON` ("JSON Data Type", 2-31 of the SQL Language Reference 20c); its modifiers `OBJECT`, `ARRAY`
+  and `SCALAR` are taken as in 23 (p. 30 of chapter 2).
+- 23: `BOOLEAN` or `BOOL` ("Boolean Data Type", p. 34 of chapter 2 of the SQL Language Reference 23ai)
+  and `VECTOR` ("Vector Data Type", p. 39).
+
 The statements of 9.0 to 23 are the same as those before (appendix E of each guide). Where the
 precompiler is not that of Oracle, its pseudotypes are reported, whatever the dialect.
 
