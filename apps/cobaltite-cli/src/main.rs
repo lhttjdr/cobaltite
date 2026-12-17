@@ -88,7 +88,10 @@ Commands:
                                    -reportfile:, -outdir:, -junit-packname: and
                                    -ignore-return-code: of mfurun. Without
                                    --project it adds --dialect MF and
-                                   --preprocess. See docs/mfunit.md.
+                                   --preprocess. With --compiled it compiles
+                                   the suite, as compile does, and runs each
+                                   test case as a process of its own.
+                                   See docs/mfunit.md.
   compile <source>... -o <program>
                                    Compile programs to a native program, with
                                    clang of LLVM, which is found as --clang or
@@ -232,7 +235,7 @@ Options for query:
                                    standard XPath 1.0.
   --count                          Only print the number of matches per file.
 
-Options for compile:
+Options for compile and test --compiled:
   --clang <file>                   The clang to use.
   --native-lib <file>              The runtime of compiled programs, which is
                                    by default next to cobaltite.

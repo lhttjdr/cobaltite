@@ -24,6 +24,7 @@ mod markup;
 mod screens;
 mod sql;
 mod undefined;
+mod unit;
 
 /// The functions of the runtime, as `cobaltite-native` has them.
 const DECLARATIONS: &str = "\
@@ -114,6 +115,11 @@ declare void @cbl_restore_frame(ptr, ptr, i32)
 declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1)
 declare i32 @cbl_find_entry(ptr, ptr, i64, i1, ptr)
 declare void @cbl_entered(ptr, i32, i32)
+declare void @cbl_unit_test(ptr, ptr, i32, ptr, i64)
+declare i32 @cbl_unit_is(ptr, i64)
+declare void @cbl_unit_routine(ptr, ptr, i64)
+declare void @cbl_unit_fail(ptr, ptr, i64, ptr, i64, ptr, i64, i32, ptr, i64)
+declare void @cbl_unit_fail_z(ptr, ptr, i64, ptr, i64, ptr, i64)
 declare void @cbl_no_program(ptr, ptr, i64) noreturn
 declare i64 @cbl_parameters(ptr)
 declare ptr @cbl_parameter_addresses(ptr)
@@ -3007,6 +3013,7 @@ impl<'a> Gen<'a> {
     /// `call_described`; else the code after this is for the program which is not there. Before
     /// that, it can be a call of DL/I; `literal` is the name if it is not in an item.
     fn described(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+        self.unit_call(name, length, literal, arguments, then);
         if literal.is_none_or(|n| cobaltite_native::dli::is_dli_call(n).is_some()) {
             self.dli_call(name, length, arguments, then);
         }
@@ -3678,13 +3685,16 @@ impl<'a> Gen<'a> {
         }
         out.push('\n');
         out.push_str(&self.functions);
+        let unit_levels = if self.levels { self.main_levels() } else { String::new() };
+        out.push_str(&self.unit_enter(unit_levels));
         let _ = writeln!(
             out,
-            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {})\n{alters}{}  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n{levels}  %rc = getelementptr i8, ptr {area}, i64 {}\n  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
+            "define i32 @main(i32 %argc, ptr %argv) {{\n  %ctx = call ptr @cbl_start(ptr @meta, i64 {})\n  call void @cbl_memories(ptr %ctx, ptr @memories, ptr {externals}, i64 {})\n{alters}{}  %rc = getelementptr i8, ptr {area}, i64 {}\n  call void @cbl_unit_test(ptr %ctx, ptr @unit_enter, i32 {kind}, ptr %rc, i64 {})\n  %n = call i64 @cbl_parameters(ptr %ctx)\n  %pa = call ptr @cbl_parameter_addresses(ptr %ctx)\n  %pl = call ptr @cbl_parameter_lengths(ptr %ctx)\n  call void @p0(ptr %ctx, ptr %pa, ptr %pl, i64 %n, i1 true, i32 -1)\n{levels}  call void @cbl_stop(ptr %ctx, i32 {kind}, ptr %rc, i64 {})\n  unreachable\n}}",
             meta.len(),
             self.external_count,
             self.initial_cds(0, true, "%cd"),
             rc.address,
+            rc.size,
             rc.size
         );
         out

@@ -1,6 +1,8 @@
 //! `cobaltite test`: the test runner of the Micro Focus Unit Testing Framework (GUID-E3D17BF8 of
 //! Visual COBOL 11.0), with the copybook mfunit.cpy which Cobaltite has.
 
+mod native;
+
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -91,6 +93,7 @@ fn test_cases_which_pass() {
     assert_eq!(p.test(&["missing.cbl"]).0, 34);
     assert_eq!(p.test(&["-report:noprintfile", "-report:junit", "suite.cbl"]).0, 42);
     assert_eq!(p.test(&["-process:single", "suite.cbl"]).0, 42);
+    assert_eq!(p.test(&["-isolate:false", "suite.cbl"]).0, 42);
     assert_eq!(p.test(&["-trait:smoke", "suite.cbl"]).0, 42);
     assert_eq!(p.test(&["-testcase:@list.txt", "suite.cbl"]).0, 42);
 }
@@ -168,4 +171,73 @@ fn test_suites_which_are_refused() {
     assert_eq!(p.test(&["-outdir:.", "sub/one.cbl"]).0, 0);
     assert!(p.has("one-report.txt"));
     assert_eq!(p.test(&["-report:noprintfile", "sub/one.cbl"]).0, 0);
+}
+
+/// `cobaltite test --compiled`: the test suite is compiled, and each test case runs as a process of
+/// its own, as -process:separate, the default of GUID-E3D17BF8, has it ("the parent test runner
+/// process can log errors and continue with the test run in the event of a test case failure").
+/// What comes of it is what comes of the interpreter: the output, the messages, the exit code
+/// (GUID-C5A44CCA) and the text report (GUID-F0EE10E3), but for the line which tells how it ran.
+/// The unit test routines are those of GUID-4F11D926, GUID-7412461D, GUID-E42A30E9 and
+/// GUID-655B7E7E; MFU_GET_FILE (GUID-232346CA) is refused as in the interpreter.
+#[test]
+fn compiled_test_suites_do_what_interpreted_ones_do() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let routines = "entry MFU-TC-PREFIX & \"Routines\".\n\
+                    call \"MFU_ASSERT_FAIL\" using\n    by reference \"Condition 4 has failed.\"\n    by value 23\nend-call\n\
+                    call MFU-ASSERT-FAIL-Z using\n  by reference z\"Condition 6 has failed.\"\n\
+                    move 3 to n\ncall \"MFUFMSG\" using by reference \"Too short.\" by value n\n\
+                    call \"MFUFMSGZ\" using by reference z\"Z\"\ngoback.";
+    let suites: &[(&str, String, &[&str])] = &[
+        ("pass", PASSING.to_string(), &[]),
+        ("fail", format!("entry MFU-TC-PREFIX & \"Code\".\ngoback returning 4.\n{routines}"), &["-report:noprintfile"]),
+        ("fail-report", format!("entry MFU-TC-PREFIX & \"Code\".\ngoback returning 4.\n{routines}"), &[]),
+        ("ignored", "entry MFU-TC-PREFIX & \"Code\".\ngoback returning 4.".to_string(), &["-ignore-return-code"]),
+        ("errored", format!("{PASSING}\nentry MFU-TC-PREFIX & \"Bad\".\ncall \"NoSuchProgram\"\ngoback."), &[]),
+        ("length", "entry MFU-TC-PREFIX & \"One\".\ncall \"MFU_ASSERT_FAIL\" using by reference \"abcd\" by value 5\ngoback.".to_string(), &[]),
+        ("no-null", "entry MFU-TC-PREFIX & \"One\".\ncall \"MFU_ASSERT_FAIL_Z\" using by reference \"abcd\"\ngoback.".to_string(), &[]),
+        ("count", "entry MFU-TC-PREFIX & \"One\".\ncall \"MFU_ASSERT_FAIL\" using by reference \"abcd\"\ngoback.".to_string(), &[]),
+        ("get-file", "entry MFU-TC-PREFIX & \"One\".\ncall \"MFU_GET_FILE\" using by reference \"abcd\"\ngoback.".to_string(), &[]),
+        ("stop", "entry MFU-TC-PREFIX & \"One\".\nstop run.".to_string(), &[]),
+        ("teardown", "entry MFU-TC-PREFIX & \"One\".\nmove 4 to return-code\ngoback.\nentry MFU-TC-TEARDOWN-PREFIX & \"One\".\ngoback.".to_string(), &["-report:noprintfile"]),
+    ];
+    let p = Place::new("compiled");
+    for (name, procedure, arguments) in suites {
+        let file = format!("{name}.cbl");
+        p.write(&file, &suite(procedure));
+        let mut ran = Vec::new();
+        for compiled in [false, true] {
+            let mut all: Vec<&str> = arguments.to_vec();
+            if compiled {
+                all.push("--compiled");
+                all.extend(options.iter().map(String::as_str));
+            }
+            all.push(&file);
+            let (code, out, err) = p.test(&all);
+            let report_file = format!("{name}-report.txt");
+            let report = p.has(&report_file).then(|| timeless(&p.read(&report_file)).replace("Unit Testing Framework, compiled", "Unit Testing Framework, interpreted"));
+            let _ = std::fs::remove_file(p.0.join(&report_file));
+            ran.push((code, out, err, report));
+        }
+        assert_eq!(ran[1], ran[0], "{name}");
+    }
+    // What each came to, which the interpreter's tests tell more of.
+    let code = |name: &str| p.test(&["--compiled", "-report:noprintfile", options[0].as_str(), options[1].as_str(), options[2].as_str(), options[3].as_str(), &format!("{name}.cbl")]);
+    let (status, out, _) = code("fail");
+    assert_eq!(
+        (status, out.as_str()),
+        (1, "MFUT_Code: failed\n  RETURN-CODE 4\nMFUT_Routines: failed\n  Condition 4 has failed.\n  Condition 6 has failed.\n  Too\n  Z\n2 run, 0 passed, 2 failed, 0 errored\n")
+    );
+    let (status, out, _) = code("length");
+    assert_eq!(status, 1);
+    assert!(out.contains(": the length 5 is more than the 4 bytes of "), "{out}");
+    let (status, _, err) = code("get-file");
+    assert_eq!(status, 42);
+    assert!(err.contains("not supported: CALL \"MFU_GET_FILE\", which loads a file for data-driven tests"), "{err}");
+    // Options of compile which test takes only with --compiled.
+    assert_eq!(p.test(&[options[0].as_str(), options[1].as_str(), "pass.cbl"]).0, 32);
+    assert_eq!(p.test(&["--compiled", "-o", "x", "pass.cbl"]).0, 32);
 }
