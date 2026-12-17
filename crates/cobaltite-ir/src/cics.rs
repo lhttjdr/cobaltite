@@ -244,6 +244,63 @@ const COMMANDS: &[Form] = &[
     ], ["FILE", "RIDFLD"]),
     form!(["SYNCPOINT"], SyncPoint, [0x16, 0x02], [("ROLLBACK", Bare)], []),
     form!(["UNLOCK"], Unlock, [0x06, 0x0a], [("SYSID", Named(4)), ("FILE", Named(8)), ("TOKEN", Count)], ["FILE"]),
+    // "Function codes of EXEC CICS commands" of the Application Programming Reference of CICS TS 5.3 (SC34-7402).
+    // Those of CICS as an HTTP server; SESSTOKEN, URIMAP and REALM are of CICS as an HTTP client, and are refused.
+    form!(["WEB", "ENDBROWSE", "FORMFIELD"], WebEndBrowseFormField, [0x38, 0x0c], [("ENDBROWSE", Bare), ("FORMFIELD", Bare)], []),
+    form!(["WEB", "ENDBROWSE", "HTTPHEADER"], WebEndBrowseHttpHeader, [0x38, 0x0c], [("ENDBROWSE", Bare), ("HTTPHEADER", Bare), ("SESSTOKEN", Bytes)], []),
+    form!(["WEB", "ENDBROWSE", "QUERYPARM"], WebEndBrowseQueryParm, [0x38, 0x0c], [("ENDBROWSE", Bare), ("QUERYPARM", Bare)], []),
+    form!(["WEB", "EXTRACT"], WebExtract, [0x38, 0x10], WEB_EXTRACT, []),
+    form!(["EXTRACT", "WEB"], WebExtract, [0x38, 0x10], WEB_EXTRACT, []),
+    form!(["WEB", "PARSE", "URL"], WebParseUrl, [0x38, 0x16], [
+        ("PARSE", Bare), ("URL", Bytes), ("URLLENGTH", Count), ("SCHEMENAME", Bytes), ("HOST", Bytes), ("HOSTLENGTH", Count), ("HOSTTYPE", Out),
+        ("PORTNUMBER", Out), ("PATH", Bytes), ("PATHLENGTH", Count), ("QUERYSTRING", Bytes), ("QUERYSTRLEN", Count),
+    ], ["URL", "URLLENGTH"]),
+    form!(["WEB", "READ", "FORMFIELD"], WebReadFormField, [0x38, 0x06], [
+        ("READ", Bare), ("FORMFIELD", Bytes), ("NAMELENGTH", Count), ("VALUE", Bytes), ("SET", Pointer), ("VALUELENGTH", Count),
+        ("CHARACTERSET", Named(40)), ("CLNTCODEPAGE", Named(40)), ("HOSTCODEPAGE", Named(8)),
+    ], ["VALUELENGTH"]),
+    form!(["WEB", "READ", "HTTPHEADER"], WebReadHttpHeader, [0x38, 0x06], [
+        ("READ", Bare), ("HTTPHEADER", Bytes), ("NAMELENGTH", Count), ("SESSTOKEN", Bytes), ("VALUE", Bytes), ("VALUELENGTH", Count),
+    ], ["NAMELENGTH", "VALUE", "VALUELENGTH"]),
+    form!(["WEB", "READ", "QUERYPARM"], WebReadQueryParm, [0x38, 0x06], [
+        ("READ", Bare), ("QUERYPARM", Bytes), ("NAMELENGTH", Count), ("VALUE", Bytes), ("SET", Pointer), ("VALUELENGTH", Count),
+        ("HOSTCODEPAGE", Named(8)),
+    ], ["VALUELENGTH"]),
+    form!(["WEB", "READNEXT", "FORMFIELD"], WebReadNextFormField, [0x38, 0x0a], [
+        ("READNEXT", Bare), ("FORMFIELD", Bytes), ("NAMELENGTH", Count), ("VALUE", Bytes), ("VALUELENGTH", Count),
+    ], ["NAMELENGTH", "VALUE", "VALUELENGTH"]),
+    form!(["WEB", "READNEXT", "HTTPHEADER"], WebReadNextHttpHeader, [0x38, 0x0a], [
+        ("READNEXT", Bare), ("HTTPHEADER", Bytes), ("NAMELENGTH", Count), ("SESSTOKEN", Bytes), ("VALUE", Bytes), ("VALUELENGTH", Count),
+    ], ["NAMELENGTH", "VALUE", "VALUELENGTH"]),
+    form!(["WEB", "READNEXT", "QUERYPARM"], WebReadNextQueryParm, [0x38, 0x0a], [
+        ("READNEXT", Bare), ("QUERYPARM", Bytes), ("NAMELENGTH", Count), ("VALUE", Bytes), ("VALUELENGTH", Count),
+    ], ["NAMELENGTH", "VALUE", "VALUELENGTH"]),
+    form!(["WEB", "RECEIVE"], WebReceive, [0x38, 0x02], [
+        ("RECEIVE", Bare), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("MAXLENGTH", Count), ("NOTRUNCATE", Bare), ("TYPE", Out),
+        ("SERVERCONV", Count), ("SRVCONVERT", Bare), ("NOSRVCONVERT", Bare), ("CHARACTERSET", Named(40)), ("CLNTCODEPAGE", Named(40)),
+        ("HOSTCODEPAGE", Named(8)), ("BODYCHARSET", Bytes), ("MEDIATYPE", Bytes), ("TOCONTAINER", Named(16)), ("TOCHANNEL", Named(16)),
+        ("SESSTOKEN", Bytes), ("STATUSCODE", Out), ("STATUSTEXT", Bytes), ("STATUSLEN", Count),
+    ], []),
+    form!(["WEB", "RETRIEVE"], WebRetrieve, [0x38, 0x14], [("RETRIEVE", Bare), ("DOCTOKEN", Out)], ["DOCTOKEN"]),
+    form!(["WEB", "SEND"], WebSend, [0x38, 0x04], [
+        ("SEND", Bare), ("DOCTOKEN", Bytes), ("DOCSTATUS", Count), ("DOCDELETE", Bare), ("NODOCDELETE", Bare), ("FROM", Bytes),
+        ("FROMLENGTH", Count), ("CHUNKING", Count), ("CHUNKNO", Bare), ("CHUNKYES", Bare), ("CHUNKEND", Bare), ("CONTAINER", Named(16)),
+        ("CHANNEL", Named(16)), ("MEDIATYPE", Bytes), ("SERVERCONV", Count), ("SRVCONVERT", Bare), ("NOSRVCONVERT", Bare),
+        ("CHARACTERSET", Named(40)), ("CLNTCODEPAGE", Named(40)), ("HOSTCODEPAGE", Named(8)), ("STATUSCODE", Count), ("STATUSTEXT", Bytes),
+        ("STATUSLEN", Count), ("LENGTH", Count), ("ACTION", Count), ("IMMEDIATE", Bare), ("EVENTUAL", Bare), ("CLOSESTATUS", Count),
+        ("CLOSE", Bare), ("NOCLOSE", Bare), ("SESSTOKEN", Bytes),
+    ], []),
+    form!(["WEB", "STARTBROWSE", "FORMFIELD"], WebStartBrowseFormField, [0x38, 0x08], [
+        ("STARTBROWSE", Bare), ("FORMFIELD", OptBytes), ("NAMELENGTH", Count), ("CHARACTERSET", Named(40)), ("CLNTCODEPAGE", Named(40)),
+        ("HOSTCODEPAGE", Named(8)),
+    ], []),
+    form!(["WEB", "STARTBROWSE", "HTTPHEADER"], WebStartBrowseHttpHeader, [0x38, 0x08], [("STARTBROWSE", Bare), ("HTTPHEADER", Bare), ("SESSTOKEN", Bytes)], []),
+    form!(["WEB", "STARTBROWSE", "QUERYPARM"], WebStartBrowseQueryParm, [0x38, 0x08], [
+        ("STARTBROWSE", Bare), ("QUERYPARM", OptBytes), ("NAMELENGTH", Count), ("HOSTCODEPAGE", Named(8)),
+    ], []),
+    form!(["WEB", "WRITE", "HTTPHEADER"], WebWriteHttpHeader, [0x38, 0x0e], [
+        ("WRITE", Bare), ("HTTPHEADER", Bytes), ("NAMELENGTH", Count), ("SESSTOKEN", Bytes), ("VALUE", Bytes), ("VALUELENGTH", Count),
+    ], ["VALUE"]),
     form!(["WRITE"], Write, [0x06, 0x04], [("SYSID", Named(4)),
         ("FILE", Named(8)), ("FROM", Bytes), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("MASSINSERT", Bare),
         ("NOSUSPEND", Bare), ("RRN", Bare), ("RBA", Bare), ("XRBA", Bare),
@@ -258,8 +315,22 @@ const COMMANDS: &[Form] = &[
     form!(["XCTL"], Xctl, [0x0e, 0x04], [("PROGRAM", Named(8)), ("COMMAREA", Bytes), ("LENGTH", Count), ("CHANNEL", Named(16))], ["PROGRAM"]),
 ];
 
+/// The options of WEB EXTRACT and EXTRACT WEB.
+const WEB_EXTRACT: [(&str, Want); 20] = [
+    ("WEB", Bare), ("EXTRACT", Bare), ("SCHEME", Out), ("HOST", Bytes), ("HOSTLENGTH", Count), ("HOSTTYPE", Out), ("HTTPMETHOD", Bytes),
+    ("METHODLENGTH", Count), ("HTTPVERSION", Bytes), ("VERSIONLEN", Count), ("PATH", Bytes), ("PATHLENGTH", Count), ("PORTNUMBER", Out),
+    ("QUERYSTRING", Bytes), ("QUERYSTRLEN", Count), ("REQUESTTYPE", Out), ("SESSTOKEN", Bytes), ("URIMAP", Out), ("REALM", Bytes),
+    ("REALMLEN", Count),
+];
+
 /// Those which exclude each other.
 const EITHER: &[&[&str]] = &[
+    &["IMMEDIATE", "EVENTUAL"],
+    &["CLOSE", "NOCLOSE"],
+    &["SRVCONVERT", "NOSRVCONVERT"],
+    &["CHUNKNO", "CHUNKYES", "CHUNKEND"],
+    &["DOCDELETE", "NODOCDELETE"],
+    &["STATUSLEN", "LENGTH"],
     &["EQUAL", "GTEQ"],
     &["NOCC", "ASA", "MCC"],
     &["PRINT", "PUNCH"],
@@ -555,6 +626,9 @@ impl Lowerer<'_> {
         let Some(form) = COMMANDS.iter().find(fits) else {
             let is_known = COMMANDS.iter().any(|f| f.words[0] == first);
             let second = all.first().filter(|_| is_known).map_or(String::new(), |o| format!(" {}", o.0));
+            if first == "WEB" && matches!(second.trim(), "OPEN" | "CLOSE" | "CONVERSE") {
+                return error(&s, format!("not supported: EXEC CICS WEB{second}, which is of CICS as an HTTP client, as the description has no server"));
+            }
             return error(&s, format!("not supported: EXEC CICS {first}{second}"));
         };
         let name = form.words.join(" ");

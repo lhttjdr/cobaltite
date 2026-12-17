@@ -13,7 +13,7 @@
 use std::collections::BTreeSet;
 use std::io::Write;
 
-use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Exit, Raise, Spools, State, Stop, Store, Stores, Taken, Target, Tasks};
+use cobaltite_description::cics::exec::{eib, has, Commands, Containers, Control, Done, Executes, Exit, Raise, Spools, State, Stop, Store, Stores, Taken, Target, Tasks, Webs};
 use cobaltite_description::executing::Problem;
 use cobaltite_description::given::{self, Item};
 use cobaltite_description::{Description, Does, ItemName, Value as Given};
@@ -987,10 +987,11 @@ unsafe fn next_task(ctx: *mut Ctx) -> Result<Option<i32>, Problem> {
     // What the task does when it ends is not that of a command: no place of one is used.
     let all = &(*ctx).meta;
     let start = all.cics.iter().position(|m| m.command.command == CicsCommand::Start);
-    let open = || all.cics.iter().position(|m| m.command.command == CicsCommand::SpoolOpen);
+    let open = || all.cics.iter().position(|m| matches!(m.command.command, CicsCommand::SpoolOpen | CicsCommand::WebSend));
     let Some(index) = start.or_else(open) else { return Ok(None) };
     let meta = &all.cics[index];
     let mut run = Run { ctx, meta, locate: no_places, env: std::ptr::null(), index: index as u32 };
+    run.ends_web()?;
     run.no_open_report("the end of the task")?;
     if start.is_none() {
         return Ok(None);
