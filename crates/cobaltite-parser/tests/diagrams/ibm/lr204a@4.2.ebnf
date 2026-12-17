@@ -1,0 +1,9 @@
+id: lr204a
+page: 204 OCCURS clause, format 2: variable-length tables
+versions: 4.2
+# 4.2 pdf p. 230: integer-2 only, no UNBOUNDED
+place: working-storage
+template: 01 DN1 PIC 9. 01 T. 05 E {}. 10 DN2 PIC X.
+---
+OCCURS [ integer-1 TO ] integer-2 [ TIMES ] DEPENDING [ ON ] data-name-1
+[ { ASCENDING | DESCENDING } [ KEY ] [ IS ] { data-name-2 } ... ] ... [ INDEXED [ BY ] { index-name-1 } ... ]

@@ -1,6 +1,8 @@
 id: lr709a
 page: 709 CALLINTERFACE directive
-versions: 6.1-6.4
+versions: 5.2-6.4
+before: flagged | 5.2 brings the chapter of compiler directives, "CALLINTERFACE is the only compiler directive supported" (pdf p. 587, with change bars); 4.2 has no compiler directives
+note: 5.2 (pdf p. 587) draws it with the same paths; 6.1 to 6.3 have the box of 6.4.
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

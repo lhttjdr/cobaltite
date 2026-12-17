@@ -212,6 +212,8 @@ external-records = "same-length"
 collating-sequence = "inherited"
 # (HRLHLHPDF712, HRLHLHPDF706)
 ord-and-char = "by-sequence"
+# The argument of NUMVAL-F has its sign only before the number (GUID-5166B535, GUID-65449310).
+numval-f-sign = "before"
 # (HRLHLHDEBU0A)
 debug-item = "cause"
 debug-subjects = "all"
@@ -330,6 +332,7 @@ tables = "by-sequence"
 "run.external-records" = "manual"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
+"run.numval-f-sign" = "manual"
 "run.debug-item" = "manual"
 "run.debug-subjects" = "manual"
 "run.communication" = "manual"

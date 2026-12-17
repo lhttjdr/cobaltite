@@ -1,6 +1,7 @@
 id: lr710b
 page: 710 INLINE directive
 versions: 6.1-6.4
+before: flagged | "PI77981: The new INLINE directive allows the compiler to decide whether to inline procedures referenced by PERFORM statements in the source program" (Summary of changes of the Language Reference of 6.1); 5.2 has CALLINTERFACE alone and 4.2 no compiler directives
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

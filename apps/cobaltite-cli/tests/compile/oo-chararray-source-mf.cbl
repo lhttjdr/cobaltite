@@ -15,6 +15,9 @@
       * clbyar0d); "setPath" of Filename with a CharacterArray
       * (clflnm0w). "getValueWithSizeAtPosition" ends the run, as its
       * page does not tell where it counts from (clchar0w).
+      * With run.dbcs-environment = false, as rules/oo-chararray-source
+      * -mf.toml has it, as "withSpaceTerminator" asks
+      * dbcsEnvironmentStatus (chararry.cbl, line 157).
        ENVIRONMENT DIVISION.
        OBJECT SECTION.
        CLASS-CONTROL.

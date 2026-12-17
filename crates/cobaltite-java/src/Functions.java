@@ -364,11 +364,16 @@ final class Functions {
         return random();
     }
 
-    /** As {@link Cobol#numval}, but an exponent can come after it. */
-    static BigDecimal numvalF(String text, int digits) {
+    /**
+     * As {@link Cobol#numval}, but an exponent can come after it. Without one the sign can come
+     * after the number, also as CR or DB, if {@code signsAfter} (the rule run.numval-f-sign).
+     */
+    static BigDecimal numvalF(String text, int digits, boolean signsAfter) {
         String[] parts = Cobol.upperCase(text).split("E", 2);
-        if (parts.length == 1) {
+        if (parts.length == 1 && (signsAfter || parts[0].matches(".*[0-9.] *"))) {
             return Cobol.numval(text, digits);
+        } else if (parts.length == 1) {
+            throw new NumberFormatException("'" + text + "' is not a number");
         }
         // The sign of the number has to come first.
         if (!parts[0].matches(".*[0-9.] *") || !parts[1].matches(" *[+-]? *[0-9]{1,4} *")) {

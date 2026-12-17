@@ -1,6 +1,7 @@
 id: lr688a
 page: 688 COPY statement
-versions: 6.2-6.4
+versions: 5.2-6.4
+note: 5.2 (pdf p. 563) brings LEADING and TRAILING, with change bars; 6.1 (pdf p. 500) misprints TRAILING as TRAILNG; 6.2 and 6.3 have the box of 6.4.
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

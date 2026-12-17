@@ -1,5 +1,14 @@
 # Chapter 12. Microsoft .NET, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
 # id	page	title	kind	versions
+lr570a	570	12.3.4.1 Identifier, format 1	syntax	12.2
+lr570b	570	12.3.4.1 Identifier, format 2	syntax	12.2
+lr570c	570	12.3.4.1 Identifier, format 3	syntax	12.2
+lr570d	570	12.3.4.1 Identifier, format 4	syntax	12.2
+lr570e	570	12.3.4.1 Identifier, format 5	syntax	12.2
+lr571a	571	12.3.4.1 Identifier, format 6	syntax	12.2
+lr571b	571	12.3.4.1 Identifier, format 7	syntax	12.2
+lr571c	571	12.3.4.1 Identifier, format 8	syntax	12.2
+lr571d	571	12.3.4.1 Identifier, format 9	syntax	12.2
 lr572a	572	12.3.4.2 In-line Method Invocation	syntax	12.2
 lr573a	573	12.3.4.3 Object Modifiers	syntax	12.2
 lr574a	574	12.3.4.4.1 EXCEPTION-OBJECT	syntax	12.2

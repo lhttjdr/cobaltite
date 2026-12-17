@@ -1,6 +1,7 @@
 id: lr343c
 page: 343 EXIT statement, format 3
-versions: 5.2-6.4
+versions: 4.2-6.4
+note: 4.2 (pdf p. 382) draws EXIT METHOD, with a period, as a statement of its own (p. 360); 5.2 (pdf p. 363) makes it format 3 of EXIT; 6.1 to 6.3 have the box of 6.4.
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS B1.

@@ -1,0 +1,14 @@
+id: lr445a
+page: 445 SET statement, format 6: procedure-pointers and function-pointers
+versions: 4.2-6.3
+# 4.2 pdf p. 470, 5.2 (the same words) and 6.3 pdf p. 446 (6.1 and 6.2 the same): ENTRY identifier-8 or literal-1, without identifier-9, the user-defined function of 6.4 (p. 445)
+place: procedure
+template: {}.
+name: procedure-pointer-data-item-1 | PP1
+name: function-pointer-data-item-1 | FP1
+name: procedure-pointer-data-item-2 | PP2
+name: function-pointer-data-item-2 | FP2
+name: pointer-data-item-3 | PTR3
+---
+SET { procedure-pointer-data-item-1 | function-pointer-data-item-1 } ... TO
+{ procedure-pointer-data-item-2 | function-pointer-data-item-2 | ENTRY { identifier-8 | literal-1 } | NULL | NULLS | pointer-data-item-3 }

@@ -1,0 +1,22 @@
+id: lr257a
+page: 257 Chapter 27. Procedure division structure
+versions: 4.2-6.3
+# 4.2 pdf p. 284, 5.2 (the same words) and 6.3 pdf p. 273 (6.1 and 6.2 the same): the three headers of programs, classes and methods
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: DATA DIVISION.
+template: {}
+name: procedure-division-header | PROCEDURE DIVISION .
+name: factory-or-object-procedure-division-header | PROCEDURE DIVISION .
+name: method-procedure-division-header | PROCEDURE DIVISION .
+name: use-statement | USE AFTER ERROR PROCEDURE ON INPUT .
+name: sentence | DISPLAY "S1" .
+name: priority-number | 10
+note: the shortest form of each of the three headers is PROCEDURE DIVISION. (p. 259), so each choice is written so, in a program; the headers are their own diagrams (lr259a to lr259c)
+note: the fragments sect and para are written in their places; note 2 lets section-name be left out, which is the second part of the diagram drawn without sections
+---
+{ procedure-division-header | factory-or-object-procedure-division-header | method-procedure-division-header }
+[ DECLARATIVES "." { section-name SECTION [ priority-number ] "." use-statement
+    [ { paragraph-name "." [ sentence ] ... } ... ] } ... END DECLARATIVES "." ]
+{ section-name SECTION [ priority-number ] "." [ { paragraph-name "." [ sentence ] ... } ... ] } ...

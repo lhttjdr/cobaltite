@@ -3234,7 +3234,7 @@ impl<'a> Gen<'a> {
         let calling: Vec<String> = lefts.iter().map(|_| self.label()).collect();
         // The methods which a SortedCollection asks whether an element comes before another, also
         // one which "asSortedCollection" and the like make.
-        let is_sorting = |k: &str| ["add", "addAll", "reSort", "asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        let is_sorting = |k: &str| ["add", "addAll", "reSort", "setSortMethod", "withAll", "withAllandSortMethod", "asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
         let sorters: Vec<usize> = match known.as_deref().is_none_or(is_sorting) {
             true => (0..programs.len()).filter(|&id| matches!(programs[id].unit, Unit::Method(_)) && programs[id].rules.objects == Objects::MicroFocus).collect(),
             false => Vec::new(),

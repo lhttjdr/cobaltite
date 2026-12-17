@@ -8,22 +8,20 @@
 //! should appear before the other": in "pic x comp-5", 1 if the first, 0 if the second (opfwcl,
 //! rhclex05).
 //!
-//! A method written in COBOL is entered as the INVOKE of the collection would enter its own, and
-//! the INVOKE is executed again when it comes back, as after the initialization of a class
-//! (11.4.2): then the sort goes on with its answer. Which elements are compared, and in which
-//! order, no page tells; Cobaltite looks for the place of each element by halves. Neither do the
-//! pages tell where an element goes beside one which the sort method puts neither before nor
-//! after it, which also "lessThanOrEqual" does with equal objects, so that is refused: each
-//! element is compared with those which come just before and after the place found for it.
+//! Which elements are compared, in which order, and where equal elements go, no page tells:
+//! srtdclln.cbl of Personal COBOL for Windows 1.1 settles it, by [`Sorter`]. A method written in
+//! COBOL is entered as the INVOKE of the collection would enter its own, and the INVOKE is
+//! executed again when it comes back, as after the initialization of a class (11.4.2): then the
+//! sort goes on with its answer. "lessThanOrEqual" of a CharacterArray or ByteArray the class
+//! library answers itself.
 
-use std::collections::VecDeque;
 use std::ops::Range;
 
 use cobaltite_ir::{Area, Argument, BlockId, Invoke, Invoked, Place, Returning};
-use cobaltite_runtime::objects::{element_in, members_for_set, value_order, ORDER_KEPT};
+use cobaltite_runtime::objects::{characters_come_first, element_in, members_for_set, value_comes_first, SortStep, Sorter, ORDER_KEPT};
 use cobaltite_runtime::{Decimal, Kind};
 
-use super::{raised, wrong, Call, Intrinsic, Library, Sorted, Template};
+use super::{raised, wrong, Call, Library, Sorted};
 use crate::{Machine, Result1};
 
 /// [MF] The sorts which wait for methods written in COBOL, and storage to use again.
@@ -45,34 +43,18 @@ struct Storage<'a> {
     answers: Vec<&'a Returning>,
 }
 
-/// What the method which was entered was asked.
-#[derive(Clone, Copy)]
-enum Ask {
-    /// Whether the element comes before the one at this index.
-    Search(usize),
-    /// Whether the one at this index, where the element is to go, comes before it.
-    Next(usize),
-    /// Whether the one at this index, just before where the element is to go, comes before it.
-    Previous(usize),
-}
-
-/// A sort of a SortedCollection: its elements in order, and those which are still to be put
-/// among them.
+/// A sort of a SortedCollection.
 struct Sorting<'a> {
     invoke: &'a Invoke,
     /// How many callers the INVOKE had.
     depth: usize,
     collection: usize,
     method: Option<(usize, String)>,
-    sorted: Vec<usize>,
-    waiting: VecDeque<usize>,
-    /// Where the first of `waiting` goes: from `low` to `high`.
-    low: usize,
-    high: usize,
-    /// Whether the elements next to that place were compared with it.
-    next_checked: bool,
-    previous_checked: bool,
-    asked: Option<(Ask, &'a Returning)>,
+    sorter: Sorter,
+    /// The two elements which the sort method is asked about, till it answers.
+    question: Option<(usize, usize)>,
+    /// What the method which was entered gives its answer back into.
+    asked: Option<&'a Returning>,
     storage: Storage<'a>,
 }
 
@@ -102,18 +84,19 @@ impl<'a> Machine<'a> {
         if is("add") {
             // "Store anElement within this SortedCollection. The position where this is stored
             // depends on anElement's relation to the other elements and the sort method"
-            // (clsrtd01).
+            // (clsrtd01): after those which come before it, or tie with it (srtdclln.cbl).
             let [e] = arguments else { return wrong("the method \"add\" has one parameter".into()) };
             nothing_back("add")?;
             let o = element_in(&mut Call { m: self, invoke }, "add", which, e, values)?;
-            self.sort_into(object, invoke, elements, vec![o])
+            self.sort_into(object, invoke, Sorter::inserting(elements, o))
         } else if is("addAll") {
             // "Add all the elements of aCollection to this collection, and then resort"
-            // (clsrtd02): as the elements are in order, each is put where it goes.
+            // (clsrtd02): at its end, then all are sorted (srtdclln.cbl).
             let [c] = arguments else { return wrong("the method \"addAll\" has one parameter".into()) };
             nothing_back("addAll")?;
             let (members, _) = members_for_set(&*self, "addAll", which, c, values)?;
-            self.sort_into(object, invoke, elements, members)
+            elements.extend(members);
+            self.sort_into(object, invoke, Sorter::sorting(elements))
         } else if is("addNoSort") {
             // "Add an element to a sorted collection without inserting it into the correct sort
             // order" (clsrtd03).
@@ -130,27 +113,24 @@ impl<'a> Machine<'a> {
                 return wrong("the method \"reSort\" has no parameters, but INVOKE has USING".into());
             }
             nothing_back("reSort")?;
-            self.sort_into(object, invoke, Vec::new(), elements)
+            self.sort_into(object, invoke, Sorter::sorting(elements))
         } else if is("setSortMethod") {
             // "Create a CallBack based on the parameters lnkReceiver and lnkSelector to represent
-            // the method used to determine the sort order of the elements" (clsrtd0c). Whether
-            // it sorts the elements which are there, the page does not tell; what the method
-            // gets for intrinsic data, no page tells, as the interface has object references
-            // (opfwcl, rhclex05).
+            // the method used to determine the sort order of the elements" (clsrtd0c), and sort
+            // the elements by it (srtdclln.cbl, where the page is silent). What the method gets
+            // for intrinsic data, no page tells, as the interface has object references (opfwcl,
+            // rhclex05).
             let [receiver, selector] = arguments else { return wrong("the method \"setSortMethod\" has two parameters".into()) };
             nothing_back("setSortMethod")?;
             if values.is_some() {
                 return wrong("not supported: \"setSortMethod\" of a SortedCollection \"ofValues\", as the method gets object references (opfwcl, rhclex05) and no page tells what it gets for intrinsic data".into());
             }
-            if !elements.is_empty() {
-                return wrong("not supported: \"setSortMethod\" of a SortedCollection which has elements, as its page does not tell whether it sorts them again (clsrtd0c)".into());
-            }
             let of = "the method \"setSortMethod\" of a SortedCollection";
             let r = self.receiver_of(of, receiver)?;
             let m = self.message_of(which, of, selector)?;
             sorted.method = Some((r, m));
-            store(self, elements, sorted);
-            Ok(invoke.then)
+            store(self, elements.clone(), sorted);
+            self.sort_into(object, invoke, Sorter::sorting(elements))
         } else if is("setSortEntry") {
             wrong("not supported: \"setSortEntry\" of a SortedCollection, as its page tells of the parameter lnkReceiver, which it does not have, and not how the entry-point is called (clsrtd0b)".into())
         } else if is("atPut") || is("insertAllAfter") {
@@ -165,16 +145,26 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// [MF] Puts elements where they go among those of a SortedCollection, which are in order.
-    pub(super) fn sort_into(&mut self, object: usize, invoke: &'a Invoke, elements: Vec<usize>, new: Vec<usize>) -> Result1<BlockId> {
+    /// [MF] Puts the elements of a SortedCollection in order, as `sorter` does.
+    pub(super) fn sort_into(&mut self, object: usize, invoke: &'a Invoke, sorter: Sorter) -> Result1<BlockId> {
         let Some(Library::Ordered { values, sorted: Some(sorted), .. }) = self.objects[object].library.clone() else { unreachable!("it is a SortedCollection") };
         if let Some(t) = values {
-            let elements = self.sort_values(t, elements, new)?;
+            let (is_little, environment) = (self.rules().is_little_endian, self.rules().dbcs_environment);
+            let data = |o: usize| match &self.objects[o].library {
+                Some(Library::Value(_, bytes)) => bytes,
+                _ => unreachable!("an element of a collection of values is one"),
+            };
+            let elements = sorter.sorted_by(|a, b| value_comes_first(t, data(a), data(b), is_little, environment).or_else(wrong))?;
             self.sorted(object, elements);
             return Ok(invoke.then);
         }
-        let Invoked::Object(reference) = &invoke.target else { unreachable!("a message to an object") };
-        let size = reference.size;
+        // The object references are of the size of the target of the INVOKE, or of the item which
+        // gets the new collection of "withAll" and "withAllandSortMethod".
+        let size = match (&invoke.target, &invoke.returning) {
+            (Invoked::Object(reference), _) => reference.size,
+            (_, Returning::Item(to)) => to.size,
+            _ => unreachable!("a message to an object, or one which gives back a SortedCollection"),
+        };
         let storage = match self.sortings.spare.iter().position(|s| s.size == size) {
             Some(i) => self.sortings.spare.swap_remove(i),
             None => {
@@ -184,21 +174,7 @@ impl<'a> Machine<'a> {
                 Storage { size, parameters: block.start..block.start + 2 * size, answer: address + 2 * size as u64, answers: Vec::new() }
             }
         };
-        let high = elements.len();
-        self.sortings.waiting.push(Sorting {
-            invoke,
-            depth: self.callers.len(),
-            collection: object,
-            method: sorted.method,
-            sorted: elements,
-            waiting: new.into(),
-            low: 0,
-            high,
-            next_checked: false,
-            previous_checked: false,
-            asked: None,
-            storage,
-        });
+        self.sortings.waiting.push(Sorting { invoke, depth: self.callers.len(), collection: object, method: sorted.method, sorter, question: None, asked: None, storage });
         self.go_on_sorting()
     }
 
@@ -222,56 +198,49 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// [MF] Goes on with the last sort: with the answer of the method which was asked, if one
-    /// was, then until a method is to be asked or all elements are where they go.
+    /// [MF] Goes on with the last sort: with the answer of the method which was entered, if one
+    /// was, or with the question again after the initialization of a class, then until a method
+    /// is to be entered or all elements are in order.
     fn go_on_sorting(&mut self) -> Result1<BlockId> {
+        let s = self.sortings.waiting.last_mut().expect("a sort waits");
+        let mut answer = match s.asked.take() {
+            Some(Returning::Item(place)) => match self.integer(place)? {
+                1 => Some(true),
+                0 => Some(false),
+                n => {
+                    let message = self.sort_message();
+                    return wrong(format!("{message:?} gave back {n} to a SortedCollection, which takes 1 or 0 (opfwcl, rhclex05)"));
+                }
+            },
+            Some(Returning::Nothing) => unreachable!("the answer is an item"),
+            None => None,
+        };
         loop {
             let s = self.sortings.waiting.last_mut().expect("a sort waits");
-            if let Some((ask, answer)) = s.asked.take() {
-                let Returning::Item(place) = answer else { unreachable!("the answer is an item") };
-                let first = match self.integer(place)? {
-                    1 => true,
-                    0 => false,
-                    n => {
-                        let message = self.sort_message();
-                        return wrong(format!("{message:?} gave back {n} to a SortedCollection, which takes 1 or 0 (opfwcl, rhclex05)"));
+            let is_default = s.method.is_none();
+            let (first, second) = match (answer.take(), s.question.take()) {
+                (None, Some(question)) => question,
+                (answer, _) => match s.sorter.next(answer) {
+                    SortStep::Ask(first, second) => (first, second),
+                    SortStep::Done(elements) => {
+                        let s = self.sortings.waiting.pop().expect("a sort waits");
+                        self.sorted(s.collection, elements);
+                        self.sortings.spare.push(s.storage);
+                        return Ok(s.invoke.then);
                     }
-                };
-                let s = self.sortings.waiting.last_mut().expect("a sort waits");
-                let e = *s.waiting.front().expect("an element is put");
-                match ask {
-                    Ask::Search(mid) if first => s.high = mid,
-                    Ask::Search(mid) => s.low = mid + 1,
-                    Ask::Next(k) if first => return self.tied(e, k, true),
-                    Ask::Next(_) => s.next_checked = true,
-                    Ask::Previous(k) if !first => return self.tied(e, k, false),
-                    Ask::Previous(_) => s.previous_checked = true,
-                }
-                continue;
-            }
-            let Some(&e) = s.waiting.front() else {
-                let s = self.sortings.waiting.pop().expect("a sort waits");
-                self.sorted(s.collection, s.sorted);
-                self.sortings.spare.push(s.storage);
-                return Ok(s.invoke.then);
+                },
             };
-            if s.low < s.high {
-                let mid = (s.low + s.high) / 2;
-                let other = s.sorted[mid];
-                return self.ask_to_sort(Ask::Search(mid), e, other);
+            if is_default && !self.objects[first].is_gone {
+                if let Some(receiver) = &self.objects[first].library {
+                    let other = self.objects[second].library.as_ref().filter(|_| !self.objects[second].is_gone);
+                    if let Some(r) = characters_come_first(receiver, other, &self.object_for_people(second)) {
+                        answer = Some(r.or_else(wrong)?);
+                        continue;
+                    }
+                }
             }
-            let p = s.low;
-            if !s.next_checked && p < s.sorted.len() && s.sorted[p] != e {
-                let other = s.sorted[p];
-                return self.ask_to_sort(Ask::Next(p), other, e);
-            }
-            if !s.previous_checked && p > 0 && s.sorted[p - 1] != e {
-                let other = s.sorted[p - 1];
-                return self.ask_to_sort(Ask::Previous(p - 1), other, e);
-            }
-            s.sorted.insert(p, e);
-            s.waiting.pop_front();
-            (s.low, s.high, s.next_checked, s.previous_checked) = (0, s.sorted.len(), false, false);
+            self.sortings.waiting.last_mut().expect("a sort waits").question = Some((first, second));
+            return self.ask_to_sort(first, second);
         }
     }
 
@@ -283,23 +252,9 @@ impl<'a> Machine<'a> {
         }
     }
 
-    /// [MF] An element which the sort method puts neither before nor after another one.
-    fn tied(&self, element: usize, k: usize, both: bool) -> Result1<BlockId> {
-        let s = self.sortings.waiting.last().expect("a sort waits");
-        let other = s.sorted[k];
-        let (a, b) = (self.object_for_people(element), self.object_for_people(other));
-        let how = match (&s.method, both) {
-            (None, true) => "\"lessThanOrEqual\" finds each less than or equal to the other".to_string(),
-            (None, false) => "\"lessThanOrEqual\" finds neither less than or equal to the other".to_string(),
-            (Some((_, m)), true) => format!("the sort method {m:?} puts each before the other"),
-            (Some((_, m)), false) => format!("the sort method {m:?} puts neither before the other"),
-        };
-        wrong(format!("not supported: a SortedCollection with {a} and {b}, which {how}, as no page tells which of them comes first"))
-    }
-
     /// [MF] Asks the sort method whether `first` comes before `second`: "lessThanOrEqual" of
     /// `first` with `second`, or the method of "setSortMethod" with both.
-    fn ask_to_sort(&mut self, ask: Ask, first: usize, second: usize) -> Result1<BlockId> {
+    fn ask_to_sort(&mut self, first: usize, second: usize) -> Result1<BlockId> {
         let s = self.sortings.waiting.last().expect("a sort waits");
         let invoke = s.invoke;
         let (receiver, message, passed) = match &s.method {
@@ -307,12 +262,8 @@ impl<'a> Machine<'a> {
             Some((r, m)) => (*r, m.clone(), vec![first, second]),
         };
         let what = self.object_for_people(receiver);
-        match &self.objects[receiver].library {
-            Some(Library::Characters(_, t)) => {
-                return wrong(format!("not supported: a SortedCollection of {}, as no page tells how characters or bytes are ordered", t.name_plural()));
-            }
-            Some(_) => return wrong(format!("not supported: a SortedCollection which sends {message:?} to {what}, whose methods are not written in COBOL")),
-            None => {}
+        if self.objects[receiver].library.is_some() {
+            return wrong(format!("not supported: a SortedCollection which sends {message:?} to {what}, whose methods are not written in COBOL"));
         }
         if self.objects[receiver].is_gone {
             return wrong(format!("a SortedCollection sends {message:?} to {what}, which \"finalize\" destroyed"));
@@ -354,7 +305,7 @@ impl<'a> Machine<'a> {
                 answer
             }
         };
-        s.asked = Some((ask, answer));
+        s.asked = Some(answer);
         let size = s.storage.size;
         let start = s.storage.parameters.start;
         let mut parameters = Vec::new();
@@ -367,38 +318,5 @@ impl<'a> Machine<'a> {
         self.current.returning = Some(answer);
         self.current.again = Some(invoke);
         Ok(entry)
-    }
-
-    /// [MF] Elements "ofValues" put in order: "lessThanOrEqualByLengthValue" of the intrinsic
-    /// classes compares binary numbers, without a sign, but SignedCobolComp5 with one (clscm506);
-    /// how characters are ordered no page tells. Elements of equal data are the same, wherever
-    /// they go.
-    fn sort_values(&self, t: Template, mut elements: Vec<usize>, new: Vec<usize>) -> Result1<Vec<usize>> {
-        let number = |o: usize| -> Result1<i128> {
-            let Some(Library::Value(_, bytes)) = &self.objects[o].library else { unreachable!("an element of a collection of values is one") };
-            if t.intrinsic == Intrinsic::PicX {
-                return wrong("not supported: a SortedCollection of values of cobolpicx, as no page tells how characters are ordered".into());
-            }
-            if bytes.len() > 8 {
-                return wrong(format!("not supported: a SortedCollection of values of {} bytes, more than 8", bytes.len()));
-            }
-            Ok(value_order(t.intrinsic, bytes, self.rules().is_little_endian))
-        };
-        for e in new {
-            let (mut low, mut high) = (0, elements.len());
-            if high > 0 {
-                let value = number(e)?;
-                while low < high {
-                    let mid = (low + high) / 2;
-                    if value < number(elements[mid])? {
-                        high = mid;
-                    } else {
-                        low = mid + 1;
-                    }
-                }
-            }
-            elements.insert(low, e);
-        }
-        Ok(elements)
     }
 }

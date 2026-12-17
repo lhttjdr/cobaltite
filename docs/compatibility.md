@@ -107,7 +107,7 @@ with the grammar and transcribed into specs which the test `diagrams_of_micro_fo
 stays "in part", as books are missing. Which books, and what each diagram changed:
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
-The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 286 of 300 (95.3%, 2026-12-17), all nine parts and the appendixes; the 14 left are `no-rule`. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
+The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 289 of 300 (96.3%, 2026-12-17), all nine parts and the appendixes; the 11 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F` are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
 
 ⁴ Strict mode does not go by each level in full: a level changes the reserved words, and some 50 marks of
 the grammar have a level; all other syntax follows the diagrams of 3.0 to 11.0. ◐ until the diagrams are
@@ -754,6 +754,8 @@ more as there are `P`.
 Letters of it have to be in the same case. cobc 3.2 gets a number from most texts which do not
 have the right form, for which `cobaltite run` ends with an error, and its `TEST-NUMVAL-C` only
 knows the first character of the sign. Neither is followed.
+
+Where the sign of the argument of `NUMVAL-F` and `TEST-NUMVAL-F` can be, the rule `run.numval-f-sign` decides. For IBM and Micro Focus it is `"before"`: their pages draw the sign only before the number (p. 609 of SC27-8713-03; GUID-5166B535 and GUID-65449310), so `1.5-` and `12CR` are not numbers there, and `TEST-NUMVAL-F` gives the position of the sign. For GnuCOBOL it is `"before-or-after"`, measured with cobc 3.2 (`PROBE63`, with `-std=default`, `ibm` and `mf`): without an exponent the sign can come after the number, also as `CR` or `DB`, as for `NUMVAL`. The COBOL 85 standard has no `NUMVAL-F`; `ISO1985` has `"before"`, as IBM.
 
 For GnuCOBOL a power with an integer exponent has all its digits, others have 96, and
 `2 ** 3 ** 2` is 2 ** 9. For IBM it is 8 ** 2, and an exponent with decimals makes the whole
@@ -1460,6 +1462,23 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
   CharacterArray (7.1).
+  By the rule `run.dbcs-environment` (see DBCSCharacterArray below), where chararry.cbl does
+  otherwise "if not isSBCSEnv": `withValue`, `withSpaceTerminator` and
+  `withSpaceOrNullTerminator` give the whole work to DBCSCharacterArray (lines 130, 157, 185);
+  `withByteLengthValue` asks it "isDBCSStringByteLengthValue" (line 85), `atPut`
+  "charLengthInBytes" of the character (line 773), and `setValue` "isDBCSStringLengthValue"
+  (line 487), which `withLengthValue` sends (line 64), and so `concat`, `asLowercase`,
+  `asUppercase`, `asSeparateLines`, `trimBlanks`, `description` and
+  `equalsIgnoreCasebyLengthValue` by it (lines 574, 658, 746, 694 and 714, 849, 1077, 438). With
+  `false`, the single-byte way is executed; with `true`, these are refused, as
+  DBCSCharacterArray is; with `"system"`, those which give the whole work to DBCSCharacterArray
+  are refused, as no page tells what it gives, and the others are executed only where the bytes
+  which that reads have none of x"80" or more, else refused with the name of the rule.
+  `moveValue` and `concat` also ask the argument "containsDBCSCharacters" (lines 1014, 548),
+  which of a CharacterArray or of cobolpicx is that of Base, false (base.cbl), as in a
+  single-byte environment: `moveValue` is executed with each value, as are `fromBuffer`,
+  `withAll` and `copy`, which do not branch. ByteArray, of which there is no source, does not
+  branch. Interpreter, compiled programs and Java alike.
 - Of Filename, `Filename is class "filename"` (clflnm00 of the copy of Server Express 4.0 SP2), "an
   operating system filename": to make one, `withValue`, from a string which ends with a null
   (clflnm13), `withName`, from a CharacterArray (clflnm12), `withLengthValue`, from as many bytes of
@@ -1749,29 +1768,37 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
-  "lessThanOrEqual" to its elements of objects, a method written in COBOL, as "There is no default
-  method for this in Base" (opfwcl); `setSortMethod` names a method of an object written in COBOL
-  which gets two elements and gives back 1 if the first comes first, 0 if not, in PIC X COMP-5
-  (clsrtd0c, opfwcl, rhclex05). Each such method is entered from the INVOKE, which goes on when it
-  comes back, as after the initialization of a class. Elements "ofValues" of COBOLComp5 and
-  cobolcompx are compared as binary numbers without a sign ("lessThanOrEqualByLengthValue",
-  clintr0g). `atPut` and `insertAllAfter` raise an exception (clsrtd05, clsrtd08); the methods of
-  OrderedCollection which keep the order are as above. Refused: an element which the sort method
-  puts neither before nor after another one, as "lessThanOrEqual" does with equal objects, since no
-  page tells where it goes; which elements are compared, and how often, no page tells either, and
-  Cobaltite looks for each place by halves, and compares the element with those next to the place
-  found; elements of cobolpicx, CharacterArrays and ByteArrays, which the collection does not yet
-  compare as their `lessThanOrEqual` does (see CharacterArray above); `setSortMethod` of a collection with elements (whether it sorts them again
-  the page does not tell) or "ofValues" (the method gets object references); `setSortEntry`, whose
-  page tells of a parameter which it does not have; `withAllandSortMethod`, whose page says both
-  "the default sort method" and the method it gets; other methods after `addNoSort` before
-  `reSort`, which "has undefined behavior" (clsrtd03); a message to a collection while it sorts. Where
-  equal elements go was searched for on 2026-12-17 in the local manuals and on the web ("SortedCollection"
-  "lessThanOrEqual" equal elements order; "SortedCollection" "setSortMethod"): opfwcl of Object COBOL 4.1,
-  Server Express 2.0 and REUZE 6.0d says only "duplicates allowed".
+  "lessThanOrEqual" to its elements of objects: a method written in COBOL, as "There is no default
+  method for this in Base" (opfwcl), or that of a CharacterArray or ByteArray (clchar10, clbyar0z);
+  `setSortMethod` names a method of an object written in COBOL which gets two elements and gives
+  back 1 if the first comes first, 0 if not, in PIC X COMP-5 (clsrtd0c, opfwcl, rhclex05). Each
+  such method is entered from the INVOKE, which goes on when it comes back, as after the
+  initialization of a class. Elements "ofValues" are compared by "lessThanOrEqualByLengthValue" of
+  the template: of COBOLComp5 and cobolcompx as binary numbers without a sign (clintr0g), of
+  SignedCobolComp5 with one (clscm506), of cobolpicx as COBOL compares characters (picx.cbl).
+  Which elements are compared, in which order, and where equal elements go, the pages do not
+  tell (searched for on 2026-12-17 in the local manuals and on the web: opfwcl of Object COBOL
+  4.1, Server Express 2.0 and REUZE 6.0d says only "duplicates allowed"); srtdclln.cbl of
+  Personal COBOL for Windows 1.1 (1996) settles it: `add` looks for the place by halves and puts
+  the element after those which the sort method puts before it ("indexForInserting"), so after
+  equal ones by "lessThanOrEqual"; `addAll` adds the elements at the end, and `reSort` and
+  `setSortMethod` leave them as they are, then each sorts them all by its quicksort ("sort"), so
+  `setSortMethod` also sorts the elements which are there; `withAllandSortMethod` (clsrtd0e)
+  makes one with the template and the size of aCollection, then sends `setSortMethod` and
+  `addAll`. `withAll` of SortedCollection, OrderedCollection, Array, Bag, ValueSet and
+  IdentitySet, "Creates a new instance of a collection with the same members as aCollection"
+  (clcoll14, clarrd03), makes one with the template and the size of aCollection and adds its
+  elements as `addAll` does (collectn.cbl), to an Array one after the other (arrayed.cbl) (test
+  `micro_focus_sorted_collection_by_its_source`, and `oo-sorted-mf` compiled and in Java). `atPut`
+  and `insertAllAfter` raise an exception (clsrtd05, clsrtd08); the methods of OrderedCollection
+  which keep the order are as above. Refused: `setSortMethod` and `withAllandSortMethod` of a
+  collection "ofValues" (the method gets object references); `withAll` of an Array or
+  OrderedCollection with a Bag, ValueSet or IdentitySet, whose order no page tells; `setSortEntry`,
+  whose page tells of a parameter which it does not have; other methods after `addNoSort` before
+  `reSort`, which "has undefined behavior" (clsrtd03); a message to a collection while it sorts.
 - Collections "ofValues", which store "intrinsic data instead of object handles" (7.2): a Bag,
   an Array, an OrderedCollection and a ValueSet "ofValues" of a template (clbagg0b, clseqn0t,
-  clvalu0d), and a Dictionary or IdentityDictionary of a clone of Association (7.3). A template
+  clvalu0d), and a Dictionary or IdentityDictionary of a clone of Association (7.3). `privatenew` of ValueSet, "PRIVATE. Method to create a ValueSet of any type" (clvalu0e), makes what `ofValues` and `ofReferences` make, which send it with the length of the data of the template or of an object reference (valueset.cbl); with another length it is refused (test `micro_focus_collection_pages`). A template
   is an intrinsic class of the library, COBOLComp5 (`COBOLComp5 is class "comp5"`, clcmp500),
   cobolcompx (`cobolcompx is class "compx"`, clcmpx00) or cobolpicx (`cobolpicx is class "picx"`,
   clpicx00), which "can store data" four, four and one byte long, or a clone which `newClass`

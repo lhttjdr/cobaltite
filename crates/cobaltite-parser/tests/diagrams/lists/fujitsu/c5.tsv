@@ -32,7 +32,7 @@ lr155a	155	5.4.2 BLANK WHEN ZERO Clause	syntax	12.2
 lr155b	155	5.4.3 CHARACTER TYPE Clause, format 1	syntax	12.2
 lr155c	155	5.4.3 CHARACTER TYPE Clause, format 2	syntax	12.2
 lr156a	156	5.4.3 CHARACTER TYPE Clause, format 3	syntax	12.2
-lr158a	158	5.4.3 CHARACTER TYPE Clause, function-name of format 2	no-rule	12.2
+lr158a	158	5.4.3 CHARACTER TYPE Clause, function-name of format 2	no-rule	12.2	p. 156, the leading characters of a function-name, one word: no rule inside a word
 lr159a	159	5.4.4 ENCODING Clause	syntax	12.2
 lr161a	161	5.4.5 EXTERNAL Clause	syntax	12.2
 lr162a	162	5.4.6 GLOBAL Clause	syntax	12.2

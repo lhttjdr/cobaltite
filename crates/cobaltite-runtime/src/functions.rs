@@ -241,7 +241,7 @@ fn numval_with(text: &[u8], currency: Option<&[u8]>, most: usize) -> Option<Deci
 /// something is missing. `only_capitals`: CR and DB cannot have small letters, which
 /// GnuCOBOL only wants here and not in NUMVAL.
 pub fn numval_error(text: &[u8], currency: Option<&[u8]>, only_capitals: bool) -> usize {
-    numval_error_with(text, currency, 18, if only_capitals { Credit::Capitals } else { Credit::AnyCase })
+    numval_error_with(text, currency, 18, if only_capitals { Credit::Capitals } else { Credit::AnyCase }, true)
 }
 
 /// How CR and DB can be written.
@@ -252,7 +252,8 @@ enum Credit {
     Not,
 }
 
-fn numval_error_with(text: &[u8], currency: Option<&[u8]>, most: usize, credit: Credit) -> usize {
+/// `signs_after`: the sign can come after the number, also as CR or DB.
+fn numval_error_with(text: &[u8], currency: Option<&[u8]>, most: usize, credit: Credit, signs_after: bool) -> usize {
     let at = |i: usize| text.get(i).map(|b| if credit == Credit::AnyCase { b.to_ascii_uppercase() } else { *b });
     let after_spaces = |mut i: usize| {
         while at(i) == Some(b' ') {
@@ -282,7 +283,7 @@ fn numval_error_with(text: &[u8], currency: Option<&[u8]>, most: usize, credit: 
         return i + 1;
     }
     i = after_spaces(i);
-    if !has_sign {
+    if !has_sign && signs_after {
         i = match (at(i), at(i + 1)) {
             (Some(b'+' | b'-'), _) => i + 1,
             _ if credit == Credit::Not => i,
@@ -297,15 +298,16 @@ fn numval_error_with(text: &[u8], currency: Option<&[u8]>, most: usize, credit: 
 }
 
 /// NUMVAL-F: as [`numval`], but an exponent can come after it. `most`: how many digits
-/// there can be.
-pub fn numval_float(text: &[u8], most: usize) -> Option<Decimal> {
+/// there can be. `signs_after`: without an exponent the sign can come after the number, also as
+/// CR or DB (the rule run.numval-f-sign).
+pub fn numval_float(text: &[u8], most: usize, signs_after: bool) -> Option<Decimal> {
     let text = std::str::from_utf8(text).ok()?.to_ascii_uppercase();
     let (mantissa, exponent) = text.split_once('E').map_or((text.as_str(), None), |(m, e)| (m, Some(e)));
     let number = numval_with(mantissa.as_bytes(), None, most)?;
-    let Some(exponent) = exponent else { return Some(number) };
-    if mantissa.trim_end_matches(' ').ends_with(|c: char| !c.is_ascii_digit() && c != '.') {
+    if (exponent.is_some() || !signs_after) && mantissa.trim_end_matches(' ').ends_with(|c: char| !c.is_ascii_digit() && c != '.') {
         return None; // The sign has to come first.
     }
+    let Some(exponent) = exponent else { return Some(number) };
     let exponent = exponent.trim_matches(' ');
     let digits = exponent.strip_prefix(['+', '-']).unwrap_or(exponent).trim_start_matches(' ');
     if !(1..=4).contains(&digits.len()) || !digits.bytes().all(|b| b.is_ascii_digit()) {
@@ -317,8 +319,8 @@ pub fn numval_float(text: &[u8], most: usize) -> Option<Decimal> {
 }
 
 /// TEST-NUMVAL-F, as [`numval_error`]. For GnuCOBOL: it wants a sign in the exponent here,
-/// and no CR or DB, though NUMVAL-F takes both.
-pub fn numval_float_error(text: &[u8], most: usize, for_gnucobol: bool) -> usize {
+/// and no CR or DB, though NUMVAL-F takes both. `signs_after`: as in [`numval_float`].
+pub fn numval_float_error(text: &[u8], most: usize, for_gnucobol: bool, signs_after: bool) -> usize {
     let credit = if for_gnucobol { Credit::Not } else { Credit::AnyCase };
     let at = |i: usize| text.get(i).map(u8::to_ascii_uppercase);
     let after_spaces = |i: usize| i + text[i.min(text.len())..].iter().take_while(|b| **b == b' ').count();
@@ -328,10 +330,10 @@ pub fn numval_float_error(text: &[u8], most: usize, for_gnucobol: bool) -> usize
     let end = first + (first..).take_while(|&i| is_part(at(i))).count();
     let e = after_spaces(end);
     if at(e) != Some(b'E') {
-        return numval_error_with(text, None, most, credit);
+        return numval_error_with(text, None, most, credit, signs_after);
     }
     // All before it has to be right, and have no sign at its end.
-    match numval_error_with(&text[..e], None, most, credit) {
+    match numval_error_with(&text[..e], None, most, credit, signs_after) {
         0 => {}
         wrong => return wrong,
     }
@@ -579,8 +581,13 @@ mod tests {
         }
         assert_eq!(["12cr", "12Db"].map(|text| numval_error(text.as_bytes(), None, false)), [0, 0]);
         for (text, at) in [("12CR", 3), ("12Cr", 3), ("12 db x", 4), ("12-", 0)] {
-            assert_eq!(numval_float_error(text.as_bytes(), 38, true), at, "{text:?}");
+            assert_eq!(numval_float_error(text.as_bytes(), 38, true, true), at, "{text:?}");
         }
+        // IBM and Micro Focus: the sign only before the number (p. 609 of SC27-8713-03, GUID-65449310).
+        for (text, at) in [("12-", 3), ("12CR", 3), (" 1.5 - ", 6), ("-12", 0), ("12-E2", 3)] {
+            assert_eq!(numval_float_error(text.as_bytes(), 18, false, false), at, "{text:?}");
+        }
+        assert_eq!(["12-", "12CR", "-12", "12E-2"].map(|t| numval_float(t.as_bytes(), 18, false).is_some()), [false, false, true, true]);
         assert_eq!((numval_error(&[b'1'; 18], None, true), numval_error(&[b'1'; 20], None, true)), (0, 19));
     }
 

@@ -427,8 +427,8 @@ final class HexFloat implements Comparable<HexFloat> {
     }
 
     /** NUMVAL-F. What COMP-2 has no room for is not a number then. */
-    static HexFloat numvalF(String text) {
-        BigDecimal value = Functions.numvalF(text, 18);
+    static HexFloat numvalF(String text, boolean signsAfter) {
+        BigDecimal value = Functions.numvalF(text, 18, signsAfter);
         int size = value.precision() - value.scale();
         if (value.signum() != 0 && (size < -77 || size > 75)) {
             throw new NumberFormatException("'" + text + "' is too large or too small");

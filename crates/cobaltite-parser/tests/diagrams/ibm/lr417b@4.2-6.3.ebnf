@@ -1,0 +1,9 @@
+id: lr417b
+page: 417 PERFORM statement, format 3: UNTIL
+versions: 4.2-6.3
+# 4.2 pdf p. 437, 5.2 (the same words) and 6.3 pdf p. 418 (6.1 and 6.2 the same): UNTIL condition-1 only, no UNTIL EXIT
+place: procedure
+template: {}.
+note: phrase 1 is written in its places
+---
+PERFORM { procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] [ [ WITH ] TEST { BEFORE | AFTER } ] UNTIL condition-1 | [ [ WITH ] TEST { BEFORE | AFTER } ] UNTIL condition-1 [ imperative-statement-1 ] END-PERFORM }

@@ -316,6 +316,16 @@ impl Resolver<'_> {
         if usages.iter().any(|u| matches!(u, Some(Usage::ObjectReference))) {
             return true;
         }
+        // [Fujitsu] `::` is only the in-line method invocation, of an object, a class or an enum
+        // (12.3.4.2, p. 572 of NetCOBOL V12.2): never a qualification, so it is not read as one.
+        if !pointer && self.rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("FUJITSU")) {
+            let text = format!(
+                "not supported: {}, an in-line method invocation (12.3.4.2, p. 572 of NetCOBOL V12.2), as what is before :: is no object reference",
+                text_of(node)
+            );
+            self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
+            return true;
+        }
         if !pointer && self.rules.level_of_micro_focus().is_some_and(|l| l < 22) {
             let text = format!("{}: qualification with :: came with 9.0, level 22 (Cumulative Changes 10.0, p. 22)", text_of(node));
             self.issues.push(Issue { certainty: Certainty::Sure, text, node: node.clone() });
