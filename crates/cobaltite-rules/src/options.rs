@@ -453,8 +453,8 @@ enum Effect {
     CommandLineLinkage(bool),
     DeclareInLocalStorage(bool),
     DisplayAt(Option<(u8, u8)>),
-    /// DIALECT of Micro Focus: these directives, as after `$SET`.
-    Dialect(&'static str),
+    /// DIALECT of Micro Focus: its name, and the directives which it sets, as after `$SET`.
+    Dialect(&'static str, &'static str),
     /// ACU of Micro Focus, with the directives it sets, or NOACU.
     Acu(bool),
 
@@ -865,12 +865,12 @@ impl Settings {
             // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
             // ACU, RM and NORM set their directives in the same way, and ACU or RM in such a list,
             // as RM"ANSI" in that of DIALECT"RM", only itself.
-            Effect::Dialect(_) | Effect::Acu(true) | Effect::Rm(_) => {
+            Effect::Dialect(..) | Effect::Acu(true) | Effect::Rm(_) => {
                 if matches!(effect, Effect::Acu(_)) {
                     self.acu = true;
                 }
                 let directives = match effect {
-                    Effect::Dialect(directives) => directives,
+                    Effect::Dialect(_, directives) => directives,
                     Effect::Rm(None) => NORM,
                     Effect::Rm(Some(false)) => RM_SETS,
                     Effect::Rm(Some(true)) => RM_ANSI_SETS,
@@ -878,7 +878,7 @@ impl Settings {
                 };
                 for each in settings(directives).expect("the lists of DIALECT, NORM, RM and ACU are directives") {
                     let effect = match by_set(family)(&each, &self.rules) {
-                        Effect::Dialect(_) => Effect::None,
+                        Effect::Dialect(..) => Effect::None,
                         Effect::Acu(on) => {
                             self.acu = on;
                             Effect::None
@@ -892,6 +892,15 @@ impl Settings {
                     if let Err(why) = self.take(&each, effect, family, Place::BeforeAll) {
                         *self = before;
                         return Err(refused(&format!("the option {}", s.text), &format!("as it sets {}: {why}", each.text)));
+                    }
+                }
+                if let Effect::Dialect(dialect, _) = effect {
+                    if eight_byte_procedure_pointers(dialect, self.rules.mf_level()) {
+                        let eight = rules(&[("storage.procedure-pointer", "8"), ("storage.usage.PROGRAM-POINTER", "8")]);
+                        if let Err(why) = self.take(s, eight, family, Place::BeforeAll) {
+                            *self = before;
+                            return Err(refused(&format!("the option {}", s.text), &why));
+                        }
                     }
                 }
                 // The sign which RM takes is its own, and NORM gives back the one before (HRCDRHCDIR5R).
@@ -1705,6 +1714,26 @@ pub fn micro_focus_dialect(dialect: &str) -> Option<&'static str> {
     MF_DIALECTS.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect)).map(|(_, directives)| *directives)
 }
 
+/// The name in [`MF_DIALECTS`] of a dialect which [`micro_focus_dialect`] knows.
+fn micro_focus_dialect_name(dialect: &str) -> &'static str {
+    let dialect = if dialect.eq_ignore_ascii_case("ROCKET") { "MF" } else { dialect };
+    MF_DIALECTS.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect)).map_or("", |(d, _)| *d)
+}
+
+/// Whether a dialect gives PROCEDURE-POINTER and PROGRAM-POINTER 8 bytes besides what its directives set.
+/// "With a mainframe dialect or the P64 directive, 8 bytes" (HRLHLHCLANU945 of Visual COBOL and Enterprise
+/// Developer 8.0 to 11.0), where 3.0 to 7.0 have "with the COBOL370 directive" (so HRLHLHCLANU945 of
+/// Enterprise Developer 2.1 and lhclan of Server Express 4.0 SP2). The page names no dialect; it is taken
+/// to be those of IBM from COBOL/370 on, as "the only distinction between COBOL/370 and IBM VS COBOL II is
+/// that for the procedure-pointer format, the default length is eight bytes rather than four bytes"
+/// (HRLHLHNOTN of 2.1 to 11.0; lrfrnt of Object COBOL 4.1, Net Express 3.0 to 4.0, Server Express 2.0 to
+/// 4.0): OSVS, DOSVS and VSC21 to VSC24 keep 4. COBOL370 to COBOL372 set COBOL370 themselves; ENTCOBOL,
+/// MVS and OS390 set NOCOBOL370, so they have 8 only from 8.0 on (level 22). BS2000, of a mainframe of
+/// Siemens, is not decided, as it is refused for other directives.
+fn eight_byte_procedure_pointers(dialect: &str, level: Option<u8>) -> bool {
+    matches!(dialect, "ENTCOBOL" | "MVS" | "OS390") && level.map_or(true, |l| l >= 22)
+}
+
 const ODOOSVS: &str = "as no manual tells which changes of the object of OCCURS DEPENDING ON count, such as one by a group, by REDEFINES or by another program, nor what the lengths are before the first";
 
 /// What is for the listing, the messages, the object code, finding copybooks, or for errors which
@@ -2244,7 +2273,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // ACCEPT at the end of the file does.
         ("INDD" | "OUTDD", _) => Refused("as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"),
         ("DIALECT", Some(dialect)) => match (micro_focus_dialect(dialect), MF_DIALECTS_REFUSED.iter().find(|(d, _)| d.eq_ignore_ascii_case(dialect))) {
-            (Some(directives), _) => Effect::Dialect(directives),
+            (Some(directives), _) => Effect::Dialect(micro_focus_dialect_name(dialect), directives),
             (None, Some((_, why))) => Refused(why),
             (None, None) => Refused(""),
         },
@@ -2468,9 +2497,21 @@ mod tests {
         assert_eq!(pp("COBOL370\"2\""), Some(8));
         // "With a mainframe dialect", which HRLHLHCLANU945 of 8.0 to 11.0 does not name, it has 8 bytes,
         // and before only with COBOL370 (lhclan of Server Express 4.0 SP2, HRLHLHCLANU945 of Enterprise
-        // Developer 2.1). The dialects of the mainframe compilers are all refused for other directives
-        // which they set; one which is taken needs its size of PROCEDURE-POINTER decided first.
-        for dialect in ["OSVS", "DOSVS", "VSC21", "VSC22", "VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "MVS", "OS390", "ENTCOBOL"] {
+        // Developer 2.1 to 7.0). Taken as the dialects of IBM from COBOL/370 on, as VS COBOL II differs from
+        // COBOL/370 only in the 4 bytes of its PROCEDURE-POINTER (HRLHLHNOTN of 2.1 to 11.0): ENTCOBOL, MVS
+        // and OS390, which set NOCOBOL370, from 8.0 (level 22) on; COBOL370 to COBOL372 by their COBOL370.
+        for dialect in ["ENTCOBOL", "MVS", "OS390"] {
+            assert!(eight_byte_procedure_pointers(dialect, None) && eight_byte_procedure_pointers(dialect, Some(22)), "{dialect}");
+            assert!(!eight_byte_procedure_pointers(dialect, Some(21)), "{dialect}");
+        }
+        for dialect in ["OSVS", "DOSVS", "VSC21", "VSC22", "VSC23", "VSC24", "COBOL370", "MF", "ANS85", "ACU"] {
+            assert!(!eight_byte_procedure_pointers(dialect, None), "{dialect}");
+        }
+        assert_eq!(micro_focus_dialect_name("rocket"), "MF");
+        assert_eq!(micro_focus_dialect_name("entcobol"), "ENTCOBOL");
+        // The dialects of the mainframe compilers are all refused for other directives which they set
+        // (COBFSTATCONV, HOSTFD, INDD and OUTDD; see compatibility.md); BS2000 too, whose size is not decided.
+        for dialect in ["OSVS", "DOSVS", "VSC21", "VSC22", "VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "MVS", "OS390", "ENTCOBOL", "BS2000"] {
             let all = refusals(Dialect::MicroFocus, Line::Set(format!("DIALECT\"{dialect}\"")), Place::BeforeAll);
             assert!(!all.is_empty(), "{dialect}");
         }

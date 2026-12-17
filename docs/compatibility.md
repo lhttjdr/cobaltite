@@ -160,8 +160,8 @@ COBOL 4.1, a product of level 10; 13 to 15 only those of Enterprise Developer 2.
 ¹⁹ From level 11 on, the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
 `SEMAPHORE-POINTER` and `THREAD-POINTER`, which no manual gives (searched on the web too, 2026-12-17); items with
 them are uncertain. `SYNCHRONIZED` and 64 bits are done (see [more on record layouts](#more-on-record-layouts),
-notes ²¹ and ²²); the size of `PROCEDURE-POINTER` "with a mainframe dialect" is not decided, but those values of
-`DIALECT` are refused.
+notes ²¹ and ²²); so is the size of `PROCEDURE-POINTER` "with a mainframe dialect" (see the addresses of Micro
+Focus in [options in the source](#options-in-the-source)), though those values of `DIALECT` are refused.
 
 ²⁰ All diagrams of the Language References of 3.0 to 11.0 are compared with the grammar (2026-12-17, see
 [below](#dialects-and-versions)), but for 10 images which are not to be had (6 of Enterprise Developer 5.0,
@@ -2003,9 +2003,14 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   programs get layouts but are not run. `NOP64`, the default, gives back 4 bytes and `RTNCODE-SIZE"4"`. `COBOL370`
   gives `PROCEDURE-POINTER` and `PROGRAM-POINTER` 8 bytes ("controls whether 4 or 8 bytes are allocated",
   HRLHLHPDF40Q; lhclan of Server Express 4.0 SP2 and Net Express 5.0, HRLHLHCLANU945 of Enterprise Developer 2.1), and
-  `NOCOBOL370` takes them back. HRLHLHCLANU945 of 8.0 to 11.0 does not name its "mainframe dialect"; the values of
-  `DIALECT` for the mainframe compilers are all refused for other directives which they set, and one which is taken
-  will need it decided first. No manual here tells the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`,
+  `NOCOBOL370` takes them back. HRLHLHCLANU945 of 8.0 to 11.0 does not name its "mainframe dialect", where 2.1 to
+  7.0 have "the COBOL370 directive"; it is taken as the dialects of IBM from COBOL/370 on, as "the only distinction
+  Micro Focus COBOL makes between COBOL/370 and IBM VS COBOL II is that for the procedure-pointer format, the default
+  length is eight bytes rather than four bytes" (HRLHLHNOTN of 2.1 to 11.0; lrfrnt of Object COBOL 4.1, Net Express
+  3.0 to 4.0 and Server Express 2.0 to 4.0). So `DIALECT"ENTCOBOL"`, `"MVS"` and `"OS390"`, which set `NOCOBOL370`,
+  give 8 bytes from 8.0 (level 22) on and 4 before; `"COBOL370"` to `"COBOL372"` give 8 by the `COBOL370` which they
+  set; `"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` keep 4. `"BS2000"`, for a mainframe of Siemens, is not
+  decided. All of these are refused for other directives which they set (see `DIALECT` below). No manual here tells the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`,
   `MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER` and `THREAD-POINTER` (searched: the Language Reference of
   Object COBOL 4.1, Server Express 2.0 and 4.0 SP2, Net Express 3.0 and 5.0, Visual COBOL and Enterprise Developer 3.0
   to 11.0; on the web on 2026-12-17 for those names with "Micro Focus" and "bytes", and for "P64" with "pointer"; a

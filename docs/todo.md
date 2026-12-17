@@ -708,9 +708,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   as numbers which are not valid do not stop programs here. Reference modification with
   `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
-  [compatibility.md](compatibility.md#options-in-the-source); before a mainframe dialect is taken, the size of its
-  `PROCEDURE-POINTER` has to be decided: 8 bytes "with a mainframe dialect" (HRLHLHCLANU945 of 8.0 to 11.0, which
-  names none), 4 before unless `COBOL370`; `micro_focus_run_time_directives` in options.rs fails then, as it holds
+  [compatibility.md](compatibility.md#options-in-the-source); the size of `PROCEDURE-POINTER` of the mainframe
+  dialects is decided there; `micro_focus_run_time_directives` in options.rs fails when one is taken, as it holds
   them refused), `FDCLEAR"2"` and `"3"` (see there too),
   `COMS85` from level 13 on, as the compiler does not support the communication module (COBCH1895; up to level 12 see
   [communication.md](communication.md)), `RM"BEEP"` and `FILE STATUS` with `RM` (see
