@@ -7679,6 +7679,7 @@ final class Cobol {
             } else {
                 throw fail("not supported: the method \"" + name + "\" of the class " + className + " of the class library");
             }
+            chararryBranch(isBytes, name, characters);
             return giveObject(name, gives, given, newCharacters(characters, isBytes));
         }
 
@@ -7799,7 +7800,9 @@ final class Cobol {
                 return giveBoolean(name, gives, given, isEqual, "PIC 99 COMP-5");
             } else if (name.equalsIgnoreCase("equalsIgnoreCasebyLengthValue")) {
                 // (clchar17, clbyar16) by chararry.cbl.
-                boolean isEqual = equalIgnoringCase(c.isBytes, name, characters, byLengthValue(name, arguments));
+                byte[] others = byLengthValue(name, arguments);
+                chararryBranch(c.isBytes, name, others);
+                boolean isEqual = equalIgnoringCase(c.isBytes, name, characters, others);
                 return giveBoolean(name, gives, given, isEqual, "PIC 99 COMP-5");
             } else if (compared(name) != null) {
                 // (clchar0e, clchar0s, clchar0z, clchar0t, clchar10, clchar0v, clchar11; clbyar0d, clbyar0r, clbyar0y, clbyar0s, clbyar0z, clbyar0u,
@@ -7901,6 +7904,7 @@ final class Cobol {
                     throw fail("not supported: \"setValue\" reads " + characters.length + " characters from " + value.name + ", which has "
                             + bytes.length + ": what is after it is not read");
                 }
+                chararryBranch(c.isBytes, name, java.util.Arrays.copyOf(bytes, characters.length));
                 c.bytes = java.util.Arrays.copyOf(bytes, characters.length);
                 return null;
             } else if (name.equalsIgnoreCase("moveValue") || name.equalsIgnoreCase("resetValue")) {
@@ -7927,6 +7931,7 @@ final class Cobol {
                 if (bytes.length != 1) {
                     throw fail("the method \"atPut\" takes a character in PIC X, but " + arguments[1].name + " has " + bytes.length + " bytes");
                 }
+                chararryBranch(c.isBytes, name, bytes);
                 byte[] changed = characters.clone();
                 changed[i] = bytes[0];
                 c.bytes = changed;
@@ -8026,6 +8031,7 @@ final class Cobol {
                 // "Returns an Array instance of CharacterArray instances" (clchar1b, clbyar1a); "Returns an
                 // OrderedCollection instance of CharacterArray instances" (clchar09, clbyar09).
                 noArguments(name, arguments);
+                chararryBranch(c.isBytes, name, characters);
                 boolean isArray = name.equalsIgnoreCase("asArrayOfSubStrings");
                 List<Long> elements = new ArrayList<>();
                 for (byte[] part : isArray ? subStrings(characters) : lines(characters)) {
@@ -8056,6 +8062,7 @@ final class Cobol {
             } else {
                 throw fail("not supported: the method \"" + name + "\" of " + which + " of the class library");
             }
+            chararryBranch(c.isBytes, name, made);
             return giveObject(name, gives, given, newCharacters(made, c.isBytes));
         }
 
@@ -8540,6 +8547,34 @@ final class Cobol {
             String why = dbcsBranch(what, source + " of Personal COBOL for Windows 1.1 asks " + q(asks) + " of DBCSCharacterArray", new byte[][] {read}, false);
             if (why != null) {
                 throw fail(why);
+            }
+        }
+
+        /** [MF] As `chararry_branch` of cobaltite-runtime: where chararry.cbl of Personal COBOL for Windows 1.1 does otherwise "if not isSBCSEnv" (lines 85, 130, 157, 185, 487, 773). */
+        private static void chararryBranch(boolean isBytes, String name, byte[] read) {
+            if (isBytes) {
+                return;
+            }
+            String what = q(name) + " of CharacterArray";
+            String[] whole = {"withValue", "130", "withSpaceTerminator", "157", "withSpaceOrNullTerminator", "185"};
+            for (int i = 0; i < whole.length; i += 2) {
+                if (name.equalsIgnoreCase(whole[i])) {
+                    String asks = "chararry.cbl of Personal COBOL for Windows 1.1 gives the whole work to DBCSCharacterArray by " + q(whole[i]) + " (line " + whole[i + 1] + ")";
+                    String why = dbcsBranch(what, asks, new byte[][] {read}, true);
+                    if (why != null) {
+                        throw fail(why);
+                    }
+                    return;
+                }
+            }
+            List<String> bySetValue = List.of("withlengthvalue", "setvalue", "concat", "aslowercase", "asuppercase", "asseparatelines", "trimblanks", "description",
+                    "equalsignorecasebylengthvalue");
+            if (name.equalsIgnoreCase("withByteLengthValue")) {
+                libraryBranch(what, "\"withByteLengthValue\" of chararry.cbl", "isDBCSStringByteLengthValue", read);
+            } else if (name.equalsIgnoreCase("atPut")) {
+                libraryBranch(what, "\"atPut\" of chararry.cbl", "charLengthInBytes", read);
+            } else if (bySetValue.contains(name.toLowerCase())) {
+                libraryBranch(what, "\"setValue\" of chararry.cbl", "isDBCSStringLengthValue", read);
             }
         }
 

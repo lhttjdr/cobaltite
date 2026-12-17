@@ -26,6 +26,19 @@ fn check(what: &str, source: String) {
     check_groups_by(what, &[vec![source]], &[], Dialect::MicroFocus);
 }
 
+/// `check` of a program of the tests of `cobaltite compile`, with its rules, `rules/<name>.toml`, as
+/// those tests give them, if it has some.
+fn check_fixture(what: &str, name: &str) {
+    let rules = format!("{}/../../apps/cobaltite-cli/tests/compile/rules/{name}.toml", env!("CARGO_MANIFEST_DIR"));
+    match std::path::Path::new(&rules).exists() {
+        true => {
+            let rules = cobaltite_semantics::Rules::load(&[rules], std::path::Path::new("")).unwrap();
+            common::with_rules(rules, || check(what, fixture(name)))
+        }
+        false => check(what, fixture(name)),
+    }
+}
+
 /// Methods by name in any case, also in an item; SELF, SUPER and SELFCLASS; the data of the
 /// class object, of each object and of the class; Base and Behavior; and an object which
 /// "finalize" destroyed, which ends the run.
@@ -53,7 +66,7 @@ fn nil() {
 /// Array (clbyar1a), and "ofReferences" of ByteArray, which raises an exception (clbyar14).
 #[test]
 fn characters() {
-    check("oo-characters", fixture("oo-characters-mf"));
+    check_fixture("oo-characters", "oo-characters-mf");
 }
 
 /// Filename of the class library: the methods which make one (clflnm13, clflnm11), ask the system
@@ -507,7 +520,7 @@ fn hexadecimal_contents() {
 /// interpreter.
 #[test]
 fn character_array_by_its_source() {
-    check("oo-chararray-source", fixture("oo-chararray-source-mf"));
+    check_fixture("oo-chararray-source", "oo-chararray-source-mf");
     let groups = [
         hexadecimal("CharacterArray", "abcdefgh", "INVOKE S \"hash\" RETURNING H"),
         hexadecimal("ByteArray", "ab", "INVOKE S \"description\" RETURNING T"),
@@ -1334,4 +1347,55 @@ fn cobolpicx_by_the_dbcs_environment_as_in_the_interpreter() {
     check_runs("oo-picx-dbcs-unset", client, &[], &runs);
     let failures = common::with_rules(mf_with_run("dbcs-environment = true"), || java_failures("oo-picx-dbcs-true-why", &[vec![client("Why", keys)]], Dialect::MicroFocus));
     assert!(failures.contains("compares cobolpicx data by \"equalbyLengthValue\", in a double-byte environment, as run.dbcs-environment is true"), "{failures}");
+}
+
+/// The rule run.dbcs-environment and CharacterArray, as in the interpreter: where chararry.cbl of
+/// Personal COBOL for Windows 1.1 asks DBCSCharacterArray "if not isSBCSEnv", "withByteLengthValue"
+/// (clchar1h; line 85), "atPut" (clchar0b; line 773) and "setValue" (clchar19; line 487), which
+/// "withLengthValue", "concat", "asUppercase", "asLowercase", "asSeparateLines", "trimBlanks",
+/// "description" and "equalsIgnoreCasebyLengthValue" send (clchar1f, clchar0f, clchar0a, clchar06,
+/// clchar09, clchar1c, clchar0j, clchar17); where it gives DBCSCharacterArray the whole work,
+/// "withValue", "withSpaceTerminator" and "withSpaceOrNullTerminator" (clchar1g, clchar1j,
+/// clchar1i; lines 130, 157, 185); and "moveValue" (clchar12), "withAll" (clchar1d) and "copy" of
+/// Base (clbase0d), which do not branch; with false, true and without the rule. Data of x"80" or
+/// more Java does not take.
+#[test]
+fn character_array_by_the_dbcs_environment_as_in_the_interpreter() {
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n01 X PIC X(10) VALUE \"pear tree\".\n01 P PIC X(6) VALUE \"banana\".\n\
+             01 Z.\n  05 FILLER PIC X(5) VALUE \"apple\".\n  05 FILLER PIC X VALUE LOW-VALUE.\n01 C PIC X VALUE \"N\".\n\
+             01 N1 PIC S9(9) COMP-5 VALUE 1.\n01 N6 PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\n\
+             PROCEDURE DIVISION.\nINVOKE CharacterArray \"fromBuffer\" USING N6 P RETURNING S\n{statements}\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let shown = "INVOKE T \"display\"\nDISPLAY \"|\"";
+    let runs: Vec<String> = vec![
+        format!("INVOKE CharacterArray \"withLengthValue\" USING N6 P RETURNING T\n{shown}"),
+        format!("INVOKE CharacterArray \"withByteLengthValue\" USING N6 P RETURNING T\n{shown}"),
+        "INVOKE S \"atPut\" USING N1 C\nINVOKE S \"display\"\nDISPLAY \"|\"".to_string(),
+        "INVOKE S \"setValue\" USING X\nINVOKE S \"display\"\nDISPLAY \"|\"".to_string(),
+        format!("INVOKE S \"concat\" USING S RETURNING T\n{shown}"),
+        format!("INVOKE S \"asUppercase\" RETURNING T\n{shown}"),
+        format!("INVOKE S \"asLowercase\" RETURNING T\n{shown}"),
+        format!("INVOKE S \"trimBlanks\" RETURNING T\n{shown}"),
+        format!("INVOKE S \"description\" RETURNING T\n{shown}"),
+        "INVOKE S \"asSeparateLines\" RETURNING D\nINVOKE D \"size\" RETURNING L\nDISPLAY L".to_string(),
+        "INVOKE S \"equalsIgnoreCasebyLengthValue\" USING N6 P RETURNING R\nDISPLAY R".to_string(),
+        format!("INVOKE CharacterArray \"withValue\" USING Z RETURNING T\n{shown}"),
+        format!("INVOKE CharacterArray \"withSpaceTerminator\" USING X RETURNING T\n{shown}"),
+        format!("INVOKE CharacterArray \"withSpaceOrNullTerminator\" USING Z RETURNING T\n{shown}"),
+        format!(
+            "INVOKE CharacterArray \"new\" USING N6 RETURNING T\nINVOKE T \"moveValue\" USING S\n{shown}\nINVOKE CharacterArray \"withAll\" USING S RETURNING T\n{shown}\n\
+             INVOKE S \"copy\" RETURNING T\n{shown}"
+        ),
+    ];
+    let runs: Vec<&str> = runs.iter().map(String::as_str).collect();
+    for value in ["true", "false"] {
+        common::with_rules(mf_with_run(&format!("dbcs-environment = {value}")), || check_runs(&format!("oo-chararray-dbcs-{value}"), client, &[], &runs));
+    }
+    check_runs("oo-chararray-dbcs-unset", client, &[], &runs);
+    let failures = java_failures("oo-chararray-dbcs-unset-why", &[vec![client("Why", runs[11])]], Dialect::MicroFocus);
+    assert!(failures.contains("gives the whole work to DBCSCharacterArray by \"withValue\" (line 130)"), "{failures}");
 }
