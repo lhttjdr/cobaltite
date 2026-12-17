@@ -1,0 +1,20 @@
+id: lr133a
+page: 133 REPOSITORY paragraph
+versions: 6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: external-class-name-1 | "java.lang.Object"
+name: java-array-class-reference | "jobjectArray:java.lang.String"
+name: intrinsic-function-name-1 | TRIM
+name: user-defined-function-name-1 | F1
+---
+REPOSITORY "."
+[ { CLASS class-name-1 [ [ IS ] { external-class-name-1 | java-array-class-reference } ] } ...
+| FUNCTION { { intrinsic-function-name-1 } ... | ALL } INTRINSIC
+| { FUNCTION user-defined-function-name-1 } ... ]

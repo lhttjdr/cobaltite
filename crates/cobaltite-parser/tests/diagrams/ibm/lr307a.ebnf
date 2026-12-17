@@ -1,0 +1,9 @@
+id: lr307a
+page: 307 ACCEPT statement, format 1: data transfer
+versions: 4.2-6.4
+place: procedure
+template: {}.
+name: environment-name | SYSIN
+also: special-names | SYSIN IS MN1
+---
+ACCEPT identifier-1 [ FROM { mnemonic-name-1 | environment-name } ]

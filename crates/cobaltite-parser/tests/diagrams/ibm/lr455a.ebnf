@@ -1,0 +1,10 @@
+id: lr455a
+page: 455 START statement
+versions: 4.2-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY DN1.
+also: file-section | FD FN1. 01 R1. 05 DN1 PIC X.
+---
+START file-name-1 [ KEY [ IS ] { EQUAL [ TO ] | "=" | GREATER [ THAN ] | ">" | NOT LESS [ THAN ] | NOT "<" | GREATER [ THAN ] OR EQUAL [ TO ] | ">=" } data-name-1 ]
+[ INVALID [ KEY ] imperative-statement-1 ] [ NOT INVALID [ KEY ] imperative-statement-2 ] [ END-START ]

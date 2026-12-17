@@ -1,0 +1,9 @@
+id: lr354a
+page: 354 INSPECT statement, format 2: REPLACING
+versions: 6.1-6.4
+place: procedure
+template: {}.
+note: phrase 1 is written in its places
+---
+INSPECT identifier-1 REPLACING
+{ CHARACTERS BY { identifier-5 | literal-3 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ... | { ALL | LEADING | FIRST } { { identifier-3 | literal-1 } BY { identifier-5 | literal-3 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ... } ... } ...

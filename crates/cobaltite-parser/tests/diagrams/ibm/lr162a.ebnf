@@ -1,0 +1,20 @@
+id: lr162a
+page: 162 Chapter 18. DATA DIVISION overview, program and method data division
+versions: 6.1-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: data-item-description-entry | 77 DI1 PIC X.
+---
+DATA DIVISION "."
+[ FILE SECTION "." [ file-description-entry { record-description-entry } ... ] ... ]
+[ WORKING-STORAGE SECTION "." [ { record-description-entry | data-item-description-entry } ... ] ]
+[ LOCAL-STORAGE SECTION "." [ { record-description-entry | data-item-description-entry } ... ] ]
+[ LINKAGE SECTION "." [ { record-description-entry | data-item-description-entry } ... ] ]

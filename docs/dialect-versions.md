@@ -108,7 +108,7 @@ What we have of these is in the table of [compatibility.md](compatibility.md#dia
 | --- | --- | --- |
 | ISO | draft of the standard of 2014 with its list of changes; GnuCOBOL 3.2 with `-std=cobol85`, `2002`, `2014` | 2023: only published lists of new features, no reserved words |
 | IBM | Enterprise COBOL language references 4.2, 5.2, 6.1 to 6.4, and the migration guide of 6.4 | 5.1 only by lists of changes. What a PTF added counts as there from the start of its version |
-| Micro Focus | tables of reserved and of context-sensitive words, with the level of `MFLEVEL` for each, of Object COBOL 4.1, Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WrapPack 1, Server Express 2.0 and 4.0 SP2, Enterprise Developer 2.1 to 2.3 and Visual COBOL and Enterprise Developer 3.0 to 11.0; release notes | the tables of the products of levels 1 to 9 and 13 to 15 |
+| Micro Focus | tables of reserved and of context-sensitive words, with the level of `MFLEVEL` for each, of Object COBOL 4.1, Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WrapPack 1, Server Express 2.0 and 4.0 SP2, Enterprise Developer 2.1 to 2.3 and Visual COBOL and Enterprise Developer 3.0 to 11.0; release notes | the tables of the products of levels 1 to 9 (but that of COBOL 3.2 for HP MPE/iX 5.0) and 13 to 15 (but the words they added) |
 | ACUCOBOL-GT | Reference Manual 8.1.3 | functions and reserved words, which are in another book; GnuCOBOL 3.2 with `-std=acu` knows some of the words, but that is no evidence |
 | RM/COBOL | Language Reference Manual 12 and its supplement 12.14 | nothing; its words are also reserved if only the option for version 2.0 makes them names |
 | Fujitsu | COBOL文法書 of NetCOBOL V10.2 and V10.5 (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0 to V12.2 (B1WD-3304-01ENZ0 to -05ENZ0, B1WD-3477-01ENZ0 to -04ENZ0), release notes of V12 for Linux and V13 for Windows | reserved words of V10.4 as a list, and those V13 added, if any |
@@ -217,7 +217,8 @@ those of 2.1, 2.2 and 2.2 Update 1, name only 1 to 12. Products of one level who
 apart (`MF:NE3.0`, `MF:NE3.1`), and a level with products is the latest of them: `MF:10` is `MF:OC4.1`, `MF:11`
 `MF:SX2.2`, `MF:12` `MF:NE5.1`, `MF:16` `MF:2.2`, `MF:17` `MF:2.2U1`, `MF:18` `MF:2.3`, `MF:19` `MF:4.0`, `MF:20`
 `MF:5.0`, `MF:21` `MF:7.0`, `MF:22` `MF:9.0`, `MF:23` `MF:10.0` and `MF:24` `MF:11.0`, the default. Levels 1 to
-9 take the table of Object COBOL 4.1, 13 and 14 that of Net Express 5.0 (below), and 15 that of 2.1, as no table of their products was found. A
+9 take the table of Appendix D of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, and 13 to 15 that of
+Net Express 5.0 with the words added at 14 and 15 (below), as no table of their products was found. A
 level above that of the version is refused, as no manual says what it does there. How the tables differ:
 
 - Level 11: Net Express 3.0 reserves `FORMAT` (MF7); 3.1 and Server Express 2.0 and 2.2 SP1, whose tables are
@@ -256,9 +257,19 @@ on `CHAR-VARYING` is a name. The table of 2.1 writes `NCHAR` "N CHAR", where `NC
 Express 4.0 the words of object orientation are only reserved with the directive `MF-OO` (`MFOO`; "MF-OO
 sets MF immediately", default NOMF-OO, cyadir of Object COBOL 4.1), marked `OO` in the files: 16 in the
 table of Object COBOL 4.1, 17 in those of Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1, and 14
-in that of 4.0; from Server Express 4.0 SP1 on they have levels: 11, and from 4.0 SP2 on 10 for `OOSTACKPTR`, `SELF`, `SELFCLASS` and `SUPER`. The table of REUZE Developer 6.0d (`lhares01.htm` on microfocus.com, 2026-12-17), whose levels go up to 14, "Net
-Express 6.0 and Server Express 6.0", is that of Net Express 5.0 but for a second row of `BINARY`, and none of its
-words has 13 or 14: levels 13 and 14 take it. No other table was found of
+in that of 4.0; from Server Express 4.0 SP1 on they have levels: 11, and from 4.0 SP2 on 10 for `OOSTACKPTR`, `SELF`, `SELFCLASS` and `SUPER`. Levels 1 to 9: the table of Appendix D (pp. 81 to 83)
+of the Language Reference of Micro Focus COBOL for UNIX as HP printed it for MPE/iX 5.0 gives the level of MF(1)
+to MF(10) (COBOL 3.2) of each word, `MPE5.0` in the files; it is that of Object COBOL 4.1 on these levels but
+without `MODIFIED`, with `RIGHT-JUSTIFY` marked `MF` without a number (here 3, as `LEFT-JUSTIFY`), and with MFOO
+for `SELFCLASS` only. Levels 13 to 15: the guides "Upgrading to Visual COBOL" of 2.0 and 10.0 (pp. 5 and 6) list
+the words added at 14 (Net Express and Server Express 6.0: `BIT`, `BOOLEAN`, `GROUP-USAGE`), 15 (6.0 WrapPack 2
+and 5.1 WrapPack 5: `DATA-POINTER`, `OBJECT-REFERENCE`) and 16 (Visual COBOL R4: `ATTRIBUTES`, `ENCODING`,
+`NAMESPACE`, `NAMESPACE-PREFIX`, `VALIDATING`, `XML-DECLARATION`, `XML-SCHEMA`); 13 to 15 take the table of Net
+Express 5.0 with the first five (`NX6.0WP2` in the files), and the tables of 2.1 to 2.3, which have no column above
+MF15 and list five of the last seven with no mark, have these seven at 16. The table of REUZE Developer 6.0d
+(`lhares01.htm` on microfocus.com, 2026-12-17), whose levels go up to 14, "Net Express 6.0 and Server Express
+6.0", is that of Net Express 5.0 but for a second row of `BINARY`, and none of its words has 13 or 14; the tables
+of 3.0 on have `BIT`, `BOOLEAN` and `GROUP-USAGE` at 14, as the guides. No other table was found of
 Net Express 5.1 WrapPack 2 to 6.0 SP1, Server Express 5.1 WrapPacks and 6.0, Studio Enterprise Edition 6.0,
 Visual COBOL R1 to R4 or Enterprise Developer 2.0 (Wayback Machine, `supportline.microfocus.com/documentation/books/`
 with `nx51ws02` to `nx51ws06`, `nx60`, `nx60sp1`, `nx60sp2`, `sx51ws02`, `sx51ws05`, `sx60`, `sx60sp1`, `se60`,

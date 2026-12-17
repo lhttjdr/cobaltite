@@ -1,0 +1,14 @@
+id: lr139a
+page: 139 FILE-CONTROL paragraph, format 1: sequential-file-control-entry
+versions: 6.1-6.4
+place: file-control
+name: assignment-name-1 | DD1
+name: assignment-name-2 | DD2
+---
+SELECT [ OPTIONAL ] file-name-1 ASSIGN [ TO ] { assignment-name-1 } ... [ RESERVE integer [ AREA | AREAS ] ]
+[ [ ORGANIZATION [ IS ] ] SEQUENTIAL ]
+[ PADDING [ CHARACTER ] [ IS ] { data-name-5 | literal-2 } ]
+[ RECORD DELIMITER [ IS ] { STANDARD-1 | assignment-name-2 } ]
+[ ACCESS [ MODE ] [ IS ] SEQUENTIAL ]
+[ PASSWORD [ IS ] data-name-6 ]
+[ [ FILE ] STATUS [ IS ] data-name-1 [ data-name-8 ] ] "."

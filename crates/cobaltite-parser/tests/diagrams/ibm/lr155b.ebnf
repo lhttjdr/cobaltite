@@ -1,0 +1,30 @@
+id: lr155b
+page: 155 I-O-CONTROL paragraph, sort/merge-i-o-control-entry
+versions: 6.1-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: SELECT FN2 ASSIGN TO "F2".
+template: SELECT FN3 ASSIGN TO "F3".
+template: SELECT FN4 ASSIGN TO "F4".
+template: SELECT FN5 ASSIGN TO "F5".
+template: I-O-CONTROL.
+template: {}.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1. 01 R1. 05 K1 PIC X.
+template: FD FN2. 01 R2. 05 K2 PIC X.
+template: FD FN3. 01 R3. 05 K3 PIC X.
+template: FD FN4. 01 R4. 05 K4 PIC X.
+template: FD FN5. 01 R5. 05 K5 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: assignment-name-1 | DD1
+note: phrase 1 is written in its place
+---
+[ RERUN [ ON ] assignment-name-1 ]
+{ SAME { RECORD | SORT | SORT-MERGE } [ AREA ] [ FOR ] file-name-3 [ { file-name-4 } ... ] } ...

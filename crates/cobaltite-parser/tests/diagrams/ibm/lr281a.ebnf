@@ -1,0 +1,8 @@
+id: lr281a
+page: 281 Data pointer relation conditions
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+---
+{ ADDRESS OF identifier-1 | identifier-2 | NULL | NULLS } [ IS ] [ NOT ] { EQUAL [ TO ] | "=" }
+{ ADDRESS OF identifier-3 | identifier-4 | NULL | NULLS }

@@ -1384,11 +1384,13 @@ fn send_map_paging_and_cspg() {
         &format!("{PAGED} CICS{{SEND PAGE RETAIN}}. MOVE 4 TO L. CICS{{RECEIVE INTO(A) LENGTH(L)}}. DISPLAY A."),
         &format!("{}EXEC CICS SEND PAGE RETAIN\n    {PAGE_1}\n    ENTER P/2\n    {PAGE_2}\n    ENTER next\nnext\n", paged()),
     );
-    // With OPERPURGE only the request to purge ends it (dfhp4_sendpage).
+    // With OPERPURGE only the request to purge ends it (dfhp4_sendpage): other input gives
+    // DFHTP4115, "Before the operator can continue with the transaction, the message must be
+    // purged" (CICS TS 6.x; SC33-0514-2 (1991) p. 129).
     check_paging(
-        &format!("{CSPG}{}", typed(&["T/C"])),
+        &format!("{CSPG}{}", typed(&["hello", "T/C"])),
         &format!("{PAGED} CICS{{SEND PAGE RETAIN OPERPURGE}}. DISPLAY 'back'."),
-        &format!("{}EXEC CICS SEND PAGE RETAIN OPERPURGE\n    {PAGE_1}\n    ENTER T/C\n    purged\nback\n", paged()),
+        &format!("{}EXEC CICS SEND PAGE RETAIN OPERPURGE\n    {PAGE_1}\n    ENTER hello\n    DFHTP4115\n    ENTER T/C\n    purged\nback\n", paged()),
     );
     // RELEASE: the first page goes to the terminal, the task ends as by RETURN, and CSPG shows
     // the others (dfhp320); AUTOPAGE is not for 3270 displays (dfhp4_sendpage).
@@ -1440,6 +1442,152 @@ fn cspg_messages() {
     );
 }
 
+/// The codes of CSPG with that of the chain request, and the terminal, at which the transaction
+/// is started.
+const CHAINED: &str = "terminal = 'T001'\n[cics.paging]\nretrieve = 'P/'\npurge = 'T/'\nchain = 'C/'\nati = true\n";
+
+/// P, with PROCEDURE, and the programs of the transactions which the chain request starts.
+fn chained_source(procedure: &str, others: &[(&str, &str)]) -> String {
+    let mut all = program("P", &format!("{DATA} {SYMBOLIC}"), "01 DFHCOMMAREA PIC X.", procedure) + "END PROGRAM P.\n";
+    for (name, p) in others {
+        all += &format!("{}END PROGRAM {name}.\n", program(name, DATA, "", p));
+    }
+    all
+}
+
+/// The description: CHAINED, the transactions, and what the operator types.
+fn chained_toml(transactions: &str, inputs: &[&str]) -> String {
+    let (head, tables) = head_and_tables(CHAINED);
+    format!("[cics]\n{head}{PAGE}{MAPSET}{tables}[cics.transactions]\n{transactions}{}", typed(inputs))
+}
+
+#[track_caller]
+fn check_chain(transactions: &str, inputs: &[&str], procedure: &str, others: &[(&str, &str)], expected: &str) {
+    let d = check_all(&chained_toml(transactions, inputs), &chained_source(procedure, others), expected);
+    assert_eq!(d.unused(), Vec::<String>::new());
+}
+
+#[track_caller]
+fn chain_fails(transactions: &str, inputs: &[&str], procedure: &str, others: &[(&str, &str)], expected: &str) {
+    let error = outcome(&chained_toml(transactions, inputs), &chained_source(procedure, others)).1.unwrap_err();
+    assert!(error.contains(expected), "{error}\n{procedure}");
+}
+
+/// A message of PAGING with one page, which RELEASE ends.
+const RELEASED: &str = "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING}. CICS{SEND PAGE RELEASE}.";
+const HEADER: &str = "page 1\n    01| Header\n    cursor 01,01";
+
+fn released() -> String {
+    format!("EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING\nEXEC CICS SEND PAGE RELEASE\n    {HEADER}\n")
+}
+
+#[test]
+fn cspg_chains_transactions() {
+    // "messchnyyyy [parameters]": "If the new transaction uses terminal control, or BMS in
+    // TERMINAL mode, its output will be displayed immediately. When the new transaction
+    // terminates, anything else you enter will be interpreted as a paging command for the first
+    // message", as in the example of P/2, C/CEMT INQ TIM, P/2 (SC33-0511-1 (1991) p. 127).
+    check_chain(
+        "TRM = 'R'\n",
+        &["P/2", "C/TRM INQ TIM", "P/2"],
+        &format!("{PAGED} CICS{{SEND PAGE}}."),
+        &[("R", "CICS{SEND MAP('H') MAPSET('S') MAPONLY ERASE}.")],
+        &format!(
+            "{}EXEC CICS SEND PAGE\n    2 pages for CSPG\nCSPG\n    {PAGE_1}\n    ENTER P/2\n    {PAGE_2}\n    ENTER C/TRM INQ TIM\n\
+            EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ERASE\n    01| Header\n    cursor 01,01\nCSPG\n    ENTER P/2\n    {PAGE_2}\n",
+            paged()
+        ),
+    );
+    // With RELEASE the output "will be chained to existing output, and a new level of chaining
+    // will be created" (p. 127). The level of P/: n, +n, -n, P, C, N, L (p. 124), as P/(2)1 and
+    // P/(L)1 (p. 129); one which is not there, DFHTP4107 ("Chain value chain is less than 1 or
+    // greater than the level of chaining allowed", CICS TS 6.x), and "a decimal value (for a
+    // page or chain number)", DFHTP4127. T/H: "Terminate all logical messages chained to the base
+    // logical message ... The page of the base message that was most recently displayed will be
+    // redisplayed" (p. 130). A chain request at a lower level: "messages at levels higher than
+    // the current level are automatically purged" (p. 127), and "the new transaction will become
+    // level 2" (p. 129). T/C terminates the current level, and "After an erase, the last message
+    // still in the chain is displayed" (p. 129), as T/C goes "back to the list of names"
+    // (p. 128). T/R: no message is routed, as ROUTE is refused, and "The page that was being
+    // displayed at the terminal will be redisplayed" (p. 130).
+    let q = released();
+    check_chain(
+        "PREC = 'Q'\n",
+        &[
+            "P/2", "C/PREC 1043", "C/PREC 7121", "P/(1)C", "P/(5)1", "P/(0)1", "P/(+x)1", "P/(N)1", "P/(L)1", "P/(-2)1", "P/(1)3", "T/H", "T/H",
+            "C/PREC 3642", "P/(1)2", "C/PREC 8143", "T/C", "T/R", "T/C", "P/1",
+        ],
+        &format!("{PAGED} CICS{{SEND PAGE}}."),
+        &[("Q", RELEASED)],
+        &format!(
+            "{}EXEC CICS SEND PAGE\n    2 pages for CSPG\nCSPG\n    {PAGE_1}\n    ENTER P/2\n    {PAGE_2}\n    ENTER C/PREC 1043\n{q}CSPG\n    ENTER C/PREC 7121\n{q}\
+            CSPG\n    ENTER P/(1)C\n    {PAGE_2}\n    ENTER P/(5)1\n    DFHTP4107\n    ENTER P/(0)1\n    DFHTP4107\n    ENTER P/(+x)1\n    DFHTP4127\n\
+            \x20   ENTER P/(N)1\n    {HEADER}\n    ENTER P/(L)1\n    {HEADER}\n    ENTER P/(-2)1\n    {PAGE_1}\n    ENTER P/(1)3\n    DFHTP4108\n\
+            \x20   ENTER T/H\n    purged\n    {PAGE_1}\n    ENTER T/H\n    {PAGE_1}\n    ENTER C/PREC 3642\n{q}CSPG\n    ENTER P/(1)2\n    {PAGE_2}\n\
+            \x20   ENTER C/PREC 8143\n{q}CSPG\n    ENTER T/C\n    purged\n    {PAGE_2}\n    ENTER T/R\n    {PAGE_2}\n    ENTER T/C\n    purged\n\
+            \x20   ENTER P/1\n    DFHTP4104\n",
+            paged()
+        ),
+    );
+}
+
+#[test]
+fn cspg_queues_and_retains() {
+    // OPERPURGE, and input which is no request of CSPG: "at least one of the messages on the
+    // terminal is marked that the operator must specifically purge it", DFHTP4114; P/Q or a
+    // message by its number while a message is displayed, DFHTP4116 (CICS TS 6.x; SC33-0514-2
+    // (1991) pp. 129-130). "If neither RETAIN nor RELEASE is specified, the output from the
+    // second transaction is queued as a new message for the terminal, and is not received until
+    // all earlier messages have been terminated" (SC33-0511-1 (1991) p. 128). RETAIN makes a new
+    // level within the task (p. 127), the levels below can be retrieved, OPERPURGE gives
+    // DFHTP4115, "Before the operator can continue with the transaction, the message must be
+    // purged", and T/C at its level ends it, and the task goes on.
+    let w = "EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING\nEXEC CICS SEND PAGE\n    1 pages for CSPG\n";
+    check_chain(
+        "PLN = 'W'\nRTN = 'V'\n",
+        &["hello", "P/Q", "P/1,0000A1", "C/PLN", "C/RTN", "P/(1)2", "hello", "P/(2)1", "T/C", "T/B", "P/1", "T/A"],
+        &format!("{PAGED} CICS{{SEND PAGE OPERPURGE}}."),
+        &[
+            ("W", "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING}. CICS{SEND PAGE}."),
+            ("V", "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING}. CICS{SEND PAGE RETAIN OPERPURGE}. DISPLAY 'back'."),
+        ],
+        &format!(
+            "{}EXEC CICS SEND PAGE OPERPURGE\n    2 pages for CSPG\nCSPG\n    {PAGE_1}\n    ENTER hello\n    DFHTP4114\n    ENTER P/Q\n    DFHTP4116\n\
+            \x20   ENTER P/1,0000A1\n    DFHTP4116\n    ENTER C/PLN\n{w}CSPG\n    ENTER C/RTN\n\
+            EXEC CICS SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING\nEXEC CICS SEND PAGE RETAIN OPERPURGE\n    {HEADER}\n    ENTER P/(1)2\n    {PAGE_2}\n\
+            \x20   ENTER hello\n    DFHTP4115\n    ENTER P/(2)1\n    {HEADER}\n    ENTER T/C\n    purged\n    {PAGE_2}\nback\n\
+            CSPG\n    ENTER T/B\n    purged\n    {HEADER}\n    ENTER P/1\n    {HEADER}\n    ENTER T/A\n    purged\n    DFHTP4122\n",
+            paged()
+        ),
+    );
+}
+
+#[test]
+fn what_chaining_needs() {
+    let send = format!("{PAGED} CICS{{SEND PAGE}}.");
+    let q = [("Q", RELEASED)];
+    // "Further chaining requests are rejected" after RETAIN (SC33-0511-1 (1991) p. 127), with a
+    // message which no page names.
+    chain_fails("RTN = 'V'\n", &["C/RTN", "C/RTN"], &send,
+        &[("V", "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING}. CICS{SEND PAGE RETAIN}.")], "\"further chaining requests are rejected\"");
+    // Higher levels of OPERPURGE: "you will be asked to purge them" (p. 127), in a way which no
+    // page shows.
+    chain_fails("OPQ = 'Q'\n", &["C/OPQ", "P/(1)1", "C/OPQ"], &send,
+        &[("Q", "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING}. CICS{SEND PAGE RELEASE OPERPURGE}.")], "below a level of OPERPURGE");
+    // Input which is no request of CSPG with levels: "all pages on levels higher than the
+    // current level are deleted" (p. 128), and no page says what becomes of the others.
+    chain_fails("PREC = 'Q'\n", &["C/PREC 1", "hello"], &send, &q, "while the chain has levels");
+    chain_fails("PLN = 'W'\n", &["C/PLN", "hello"], &send,
+        &[("W", "CICS{SEND MAP('H') MAPSET('S') MAPONLY ACCUM ERASE PAGING}. CICS{SEND PAGE}.")], "while a message is queued");
+    // What the transaction gets: only "parameters required by transaction yyyy" (p. 127).
+    for p in ["MOVE 4 TO L. CICS{RECEIVE INTO(A) LENGTH(L)}.", "CICS{RETRIEVE INTO(REC)}.", "CICS{ASSIGN STARTCODE(K)}."] {
+        chain_fails("TRM = 'R'\n", &["C/TRM X"], &send, &[("R", p)], "in a transaction which the chain request of CSPG started");
+    }
+    chain_fails("", &["C/NONE"], &send, &q, "as `transactions` of the description gives no program");
+    chain_fails("PREC = 'Q'\n", &["C/"], &send, &q, "which names no transaction");
+    chain_fails("PREC = 'Q'\n", &["C/PREC 1", "P/(X)1"], &send, &q, "whose level is none of n, +n, -n, P, C, N and L");
+}
+
 #[test]
 fn what_paging_needs() {
     let toml = |cspg: &str, inputs: &[&str]| {
@@ -1451,18 +1599,27 @@ fn what_paging_needs() {
     map_fails(&toml(&CSPG.replace("ati = true\n", ""), &[]), &send, "the description needs `ati` in `cics.paging`");
     map_fails(&toml(CSPG, &[]), "CICS{SEND MAP('H') MAPSET('S') MAPONLY PAGING}.", "not supported: PAGING without ACCUM");
     // No page says what CSPG does with these.
-    map_fails(&toml(&CSPG.replace("ati = true", "ati = false"), &["P/N"]), &send, "before a page is shown");
-    map_fails(&toml(CSPG, &["P/(N)1"]), &send, "with a level, which is for chained messages");
-    map_fails(&toml(CSPG, &["P/1,0000A1"]), &send, "which names a message");
+    let later = CSPG.replace("ati = true", "ati = false");
+    map_fails(&toml(&later, &["P/N"]), &send, "before a page is shown");
     map_fails(&toml(CSPG, &["P/A"]), &send, "which is for printers");
-    map_fails(&toml(CSPG, &["T/H"]), &send, "which is for chained or routed messages");
-    map_fails(&toml(CSPG, &["P/Q"]), &send, "which lists the messages for the terminal, in a form which no page shows (DFHTP4110)");
-    // Chaining and a copy to the terminal itself (dfha72b could not be read).
+    map_fails(&toml(CSPG, &["P/(N"]), &send, "whose level has no `)`");
+    // Before a page is shown: a message by the number which CICS gives it, which only the display
+    // of P/Q tells; that display, whose pages no page shows (SC33-0511-1 (1991) p. 126,
+    // DFHTP4117); T/R, which shows again "the page that was being displayed" (p. 130); and the
+    // chain request, made "while you are viewing" a level (p. 129).
+    map_fails(&toml(&later, &["P/1,0000A1"]), &send, "which names a message by the number which CICS gives it");
+    map_fails(&toml(&later, &["T/A,0000A1"]), &send, "which names a message by the number which CICS gives it");
+    map_fails(&toml(&later, &["P/Q"]), &send, "which lists the messages for the terminal, in pages which no page shows");
+    map_fails(&toml(&later, &["T/R"]), &send, "before a page is shown, when no page is being displayed");
+    map_fails(&toml(&format!("terminal = 'T001'\n{later}chain = 'C/'\n"), &["C/CEMT"]), &send, "before a page is shown, as one chains");
+    // After the message was purged, P/Q finds none, in pages which no page shows.
+    map_fails(&toml(CSPG, &["T/B", "P/Q"]), &send, "which lists the messages for the terminal, in pages which no page shows");
+    // The chain request needs the terminal, at which the transaction is started; a copy to the
+    // terminal itself.
+    map_fails(&toml(&format!("{CSPG}chain = 'C/'\n"), &["C/CEMT"]), &send, "as the description has no `terminal`, at which the transaction is started");
     let codes = format!("terminal = 'T001'\n{CSPG}chain = 'C/'\ncopy = 'K/'\n");
-    map_fails(&toml(&codes, &["C/CEMT"]), &send, "which chains a transaction");
     map_fails(&toml(&codes, &["K/T001"]), &send, "which copies the page to the terminal itself");
     map_fails(&toml(&CSPG.replace("ati = true", "ati = true\ncopy = 'K/'"), &["K/T001"]), &send, "as the description has no `terminal`");
-    map_fails(&toml(CSPG, &["hello"]), &format!("{PAGED} CICS{{SEND PAGE RETAIN OPERPURGE}}."), "with OPERPURGE");
     map_fails(&toml(CSPG, &["P/2"]), &format!("{PAGED} CICS{{SEND PAGE RETAIN}}."), "SEND PAGE RETAIN waits for the operator");
     map_fails(&toml(CSPG, &[]), "CICS{PURGE MESSAGE}.", "not supported: PURGE MESSAGE without a logical message");
     map_fails(&toml(CSPG, &[]), &format!("{PAGED} CICS{{SEND PAGE RETAIN RELEASE}}."), "SEND PAGE has either RETAIN or RELEASE");

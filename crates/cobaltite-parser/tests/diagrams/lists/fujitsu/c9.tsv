@@ -1,0 +1,8 @@
+# Chapter 9. Communication Database, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
+# id	page	title	kind	versions
+lr475a	475	9.1.7.1 Character String Literal	syntax	12.2
+lr476a	476	9.1.7.2 National Character String Literal	syntax	12.2
+lr476b	476	9.1.7.3 Exact Numeric Literal	syntax	12.2
+lr476c	476	9.1.7.4 Approximate Literal	syntax	12.2
+lr478a	478	9.3.1.1 Embedded DCSQL Declare Section	syntax	12.2
+lr478b	478	9.3.1.2 Host Variable Definitions	syntax	12.2

@@ -1,0 +1,8 @@
+id: lr417b
+page: 417 PERFORM statement, format 3: UNTIL
+versions: 6.4
+place: procedure
+template: {}.
+note: phrase 1 is written in its places
+---
+PERFORM { procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] [ [ WITH ] TEST { BEFORE | AFTER } ] UNTIL { condition-1 | EXIT } | [ [ WITH ] TEST { BEFORE | AFTER } ] UNTIL { condition-1 | EXIT } [ imperative-statement-1 ] END-PERFORM }

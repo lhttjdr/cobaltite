@@ -1,0 +1,7 @@
+id: lr326a
+page: 326 CANCEL statement
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+CANCEL { identifier-1 | literal-1 } ...

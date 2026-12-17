@@ -1,0 +1,48 @@
+# Chapter 11. Object-oriented Programming, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
+# id	page	title	kind	versions
+lr513a	513	11.3.3.1 Identifier, format 1	syntax	12.2
+lr513b	513	11.3.3.1 Identifier, format 2	syntax	12.2
+lr513c	513	11.3.3.1 Identifier, format 3	syntax	12.2
+lr513d	513	11.3.3.1 Identifier, format 4	syntax	12.2
+lr513e	513	11.3.3.1 Identifier, format 5	syntax	12.2
+lr513f	513	11.3.3.1 Identifier, format 6	syntax	12.2
+lr513g	513	11.3.3.1 Identifier, format 7	syntax	12.2
+lr513h	513	11.3.3.1 Identifier, format 8	syntax	12.2
+lr514a	514	11.3.3.1 Identifier, format 9	syntax	12.2
+lr515a	515	11.3.3.2 In-line Method Invocation	syntax	12.2
+lr516a	516	11.3.3.3 Object-Modifier	syntax	12.2
+lr517a	517	11.3.3.4.1 EXCEPTION-OBJECT	syntax	12.2
+lr518a	518	11.3.3.4.2 NULL	syntax	12.2
+lr518b	518	11.3.3.4.3 SELF and SUPER	syntax	12.2
+lr518c	518	11.3.3.5 Object Property	syntax	12.2
+lr519a	519	11.3.3.6 Class-Name	syntax	12.2
+lr521a	521	11.4.1.1 COBOL Compilation Group	syntax	12.2
+lr526a	526	11.5.1 Organization of the IDENTIFICATION DIVISION	syntax	12.2
+lr527a	527	11.5.1.1 CLASS-ID Paragraph	syntax	12.2
+lr527b	527	11.5.1.2 FACTORY Paragraph	syntax	12.2
+lr527c	527	11.5.1.3 OBJECT Paragraph	syntax	12.2
+lr528a	528	11.5.1.4 METHOD-ID Paragraph	syntax	12.2
+lr530a	530	11.5.2 END Marker	syntax	12.2
+lr530b	530	11.5.2.1 The END CLASS Header	syntax	12.2
+lr530c	530	11.5.2.2 The END FACTORY Header	syntax	12.2
+lr531a	531	11.5.2.3 The END OBJECT Header	syntax	12.2
+lr531b	531	11.5.2.4 The END METHOD Header	syntax	12.2
+lr531c	531	11.6.1 The CONFIGURATION SECTION	syntax	12.2
+lr532a	532	11.6.1.1 The REPOSITORY Paragraph	syntax	12.2
+lr535a	535	11.7.4 Data Description Entries, format 1	syntax	12.2
+lr535b	535	11.7.4.1 The ANY LENGTH clause	syntax	12.2
+lr537a	537	11.7.4.7 The PROPERTY Clause	syntax	12.2
+lr539a	539	11.7.4.8 The REDEFINES Clause	syntax	12.2
+lr540a	540	11.7.4.12.1 The USAGE IS INDEX clause	syntax	12.2
+lr541a	541	11.7.4.12.2 The USAGE IS OBJECT REFERENCE clause	syntax	12.2
+lr542a	542	11.8.1 Composition of the PROCEDURE DIVISION, format 1	syntax	12.2
+lr542b	542	11.8.1 Composition of the PROCEDURE DIVISION, format 2	syntax	12.2
+lr543a	543	11.8.1 Composition of the PROCEDURE DIVISION, format 3	syntax	12.2
+lr543b	543	11.8.2 PROCEDURE DIVISION Header, format 1	syntax	12.2
+lr543c	543	11.8.2 PROCEDURE DIVISION Header, format 2	syntax	12.2
+lr553a	553	11.8.6.5 The EXIT Statement (Object-oriented Programming), format 1	syntax	12.2
+lr553b	553	11.8.6.5 The EXIT Statement (Object-oriented Programming), format 2	syntax	12.2
+lr555a	555	11.8.6.8 The INVOKE Statement (Object-oriented Programming)	syntax	12.2
+lr557a	557	11.8.6.11 The RAISE Statement (Object-oriented Programming)	syntax	12.2
+lr558a	558	11.8.6.12 The SET Statement (Object-oriented Programming)	syntax	12.2
+lr559a	559	11.8.6.15 The USE Statement (Object-oriented Programming)	syntax	12.2

@@ -1,0 +1,7 @@
+id: lr231a
+page: 231 SYNCHRONIZED clause
+versions: 4.2-6.4
+place: working-storage
+template: 01 G. 05 DN1 PIC S9(4) BINARY {}.
+---
+{ SYNCHRONIZED | SYNC } [ LEFT | RIGHT ]

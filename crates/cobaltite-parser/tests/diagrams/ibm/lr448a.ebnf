@@ -1,0 +1,9 @@
+id: lr448a
+page: 448 SORT statement, format 2: table SORT
+versions: 6.1-6.4
+place: procedure
+template: {}.
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1.
+---
+SORT data-name-2 [ { [ ON ] { ASCENDING | DESCENDING } [ KEY ] { data-name-1 } ... } ... ]
+[ [ WITH ] DUPLICATES [ IN ] [ ORDER ] ] [ [ COLLATING ] SEQUENCE [ IS ] alphabet-name-1 ]

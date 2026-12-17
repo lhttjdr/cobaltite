@@ -1,0 +1,8 @@
+id: lr271a
+page: 271 Condition-name condition
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+also: working-storage | 01 CV1 PIC 9. 88 CN1 VALUE 1.
+---
+condition-name-1

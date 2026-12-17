@@ -1,0 +1,7 @@
+id: lr443b
+page: 443 SET statement, format 5: USAGE IS POINTER or POINTER-32
+versions: 6.3-6.4
+place: procedure
+template: {}.
+---
+SET { identifier-4 | ADDRESS OF identifier-5 } ... TO { identifier-6 | ADDRESS OF identifier-7 | NULL | NULLS }

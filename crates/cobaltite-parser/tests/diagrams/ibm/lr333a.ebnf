@@ -1,0 +1,9 @@
+id: lr333a
+page: 333 DISPLAY statement
+versions: 4.2-6.4
+place: procedure
+template: {}.
+name: environment-name-1 | SYSOUT
+also: special-names | SYSOUT IS MN1
+---
+DISPLAY { identifier-1 | literal-1 } ... [ UPON { mnemonic-name-1 | environment-name-1 } ] [ [ WITH ] NO ADVANCING ]

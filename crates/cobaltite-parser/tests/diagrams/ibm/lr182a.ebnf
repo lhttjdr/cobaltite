@@ -1,0 +1,10 @@
+id: lr182a
+page: 182 File description entry, format 3: line-sequential
+versions: 6.1-6.4
+place: file-section
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION LINE SEQUENTIAL.
+note: clause 1 (and clause 2) are written in their places
+---
+FD file-name-1 [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]
+[ RECORD { [ CONTAINS ] integer-3 [ CHARACTERS ] | [ IS ] VARYING [ IN ] [ SIZE ] [ [ FROM ] integer-6 ] [ TO integer-7 ] [ CHARACTERS ] [ DEPENDING [ ON ] data-name-1 ] } ]
+"."

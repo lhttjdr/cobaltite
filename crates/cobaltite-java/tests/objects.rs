@@ -416,6 +416,42 @@ fn hexadecimal_contents() {
     }
 }
 
+/// What the pages of CharacterArray do not tell, as chararry.cbl of Personal COBOL for Windows 1.1
+/// does it: the comparisons (clchar0e, clchar0z, clchar0t, clchar0l, clchar11, clchar17), "hash"
+/// (clchar0x), "description" (clchar0j), "isCompatible" (clchar0y), "withSpaceTerminator"
+/// (clchar1j), "ofValues" (clchar16), "growTo" (clchar0u), "asPicX", "asCOMP5Object" and "concat"
+/// with cobolpicx (clchar08, clchar03, clchar0f), ByteArray where picx.cbl agrees (clbyar00), and
+/// "setPath" of Filename with a CharacterArray (clflnm0w); and what is refused, as in the
+/// interpreter.
+#[test]
+fn character_array_by_its_source() {
+    check("oo-chararray-source", fixture("oo-chararray-source-mf"));
+    let groups = [
+        hexadecimal("CharacterArray", "abcdefgh", "INVOKE S \"hash\" RETURNING H"),
+        hexadecimal("ByteArray", "ab", "INVOKE S \"description\" RETURNING T"),
+        hexadecimal("ByteArray", "ab", "MOVE 3 TO N\nMOVE \"AB\" TO X\nINVOKE ByteArray \"withLengthValue\" USING N X RETURNING T\nINVOKE S \"equalsIgnoreCase\" USING T RETURNING R"),
+        hexadecimal("ByteArray", "a b", "INVOKE ByteArray \"withSpaceTerminator\" USING X RETURNING T"),
+        hexadecimal("ByteArray", "ab", "INVOKE ByteArray \"ofValues\" USING T N RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE S \"getAddress\" RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE S \"asHiragana\" RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE CharacterArray \"getDBCSClass\" RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE S \"AsUnicode\" RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE S \"ToOEM\" RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE CharacterArray \"fromResource\" USING T H RETURNING T"),
+        hexadecimal("CharacterArray", "ab", "INVOKE CharacterArray \"initializeClassExtension\" RETURNING R"),
+        hexadecimal("CharacterArray", "4x", "INVOKE S \"asCOMP5Object\" RETURNING T"),
+        hexadecimal(
+            "ByteArray",
+            "ab",
+            "MOVE ALL X\"0A\" TO X\nMOVE \"ab\" TO X(2:2)\nMOVE \"c\" TO X(5:1)\nMOVE 6 TO N\nINVOKE ByteArray \"withLengthValue\" USING N X RETURNING S\n\
+             INVOKE S \"asSeparateLines\" RETURNING T\nMOVE 2 TO N\nINVOKE T \"at\" USING N RETURNING S\nINVOKE S \"display\"",
+        ),
+    ];
+    for (n, g) in groups.into_iter().enumerate() {
+        check(&format!("oo-chararray-refused-{n}"), g);
+    }
+}
+
 /// "className" (clbase06) and "description" (clbase0j) of Base, "Name" (clbeha0i), "respondsTo"
 /// (clbeha0m) and "basicnew" (clbeha05) of Behavior, which give and take CharacterArrays.
 #[test]

@@ -22,7 +22,7 @@ mod terminal;
 mod time;
 mod web;
 
-pub use bms::{Maps, Message, Paged};
+pub use bms::{Chain, Maps, Message, Paged};
 pub use channels::{Channels, Container, Containers, Passed};
 pub use commands::{by_default, Commands, IGNORED};
 pub use documents::Docs;
@@ -72,8 +72,9 @@ pub struct State {
     pub screen: Option<crate::cics::bms::Screen>,
     /// The logical message of ACCUM which is being built.
     pub message: Option<Message>,
-    /// The logical message of PAGING which SEND PAGE completed, for CSPG.
-    pub paged: Option<Paged>,
+    /// The logical messages of PAGING which SEND PAGE completed, for CSPG: the levels of the
+    /// chain, and those queued after them.
+    pub paged: Option<Chain>,
 }
 
 impl State {

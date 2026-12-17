@@ -1,0 +1,60 @@
+# Chapter 8. Database (SQL), NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
+# id	page	title	kind	versions
+lr438a	438	8.2.1 Embedded SQL Declare Section	syntax	12.2
+lr438b	438	8.2.2 Host Variable Definitions	syntax	12.2
+lr442a	442	8.2.6 SQLERRD, format 1	syntax	12.2
+lr442b	442	8.2.6 SQLERRD, format 2	syntax	12.2
+lr443a	443	8.3.2.1 Numeric Literal	syntax	12.2
+lr444a	444	8.3.2.2 Character String Literal	syntax	12.2
+lr445a	445	8.3.2.3 National Character String Literal	syntax	12.2
+lr445b	445	8.3.3 Token	syntax	12.2
+lr447a	447	8.3.5 Value Specification and Target Specification	syntax	12.2
+lr449a	449	8.3.7 Set Function Specification, format 1	syntax	12.2
+lr449b	449	8.3.7 Set Function Specification, format 2	syntax	12.2
+lr449c	449	8.3.7 Set Function Specification, format 3	syntax	12.2
+lr449d	449	8.3.8 Value Expression	syntax	12.2
+lr450a	450	8.3.9.1 Comparison Predicate	syntax	12.2
+lr451a	451	8.3.9.2 BETWEEN Predicate	syntax	12.2
+lr451b	451	8.3.9.3 IN Predicate	syntax	12.2
+lr452a	452	8.3.9.4 LIKE Predicate	syntax	12.2
+lr452b	452	8.3.9.5 NULL Predicate	syntax	12.2
+lr453a	453	8.3.9.6 Quantified Predicate	syntax	12.2
+lr453b	453	8.3.9.7 EXISTS Predicate	syntax	12.2
+lr453c	453	8.3.10 Search Condition	syntax	12.2
+lr453d	453	8.3.11 Table Expression	syntax	12.2
+lr454a	454	8.3.11.1 FROM Clause	syntax	12.2
+lr454b	454	8.3.11.2 WHERE Clause	syntax	12.2
+lr454c	454	8.3.11.3 GROUP BY Clause	syntax	12.2
+lr454d	454	8.3.11.4 HAVING Clause	syntax	12.2
+lr455a	455	8.3.12 Query Specification	syntax	12.2
+lr455b	455	8.3.13 Query Expression	syntax	12.2
+lr455c	455	8.3.14 Subquery	syntax	12.2
+lr456a	456	8.3.15 FOR Clause	syntax	12.2
+lr456b	456	8.4 Embedded Exception Declaration	syntax	12.2
+lr457a	457	8.5.1 SELECT Statement	syntax	12.2
+lr458a	458	8.5.2 DELETE Statement (Searched)	syntax	12.2
+lr458b	458	8.5.3 INSERT Statement	syntax	12.2
+lr459a	459	8.5.4 UPDATE Statement (Searched)	syntax	12.2
+lr460a	460	8.6.1 Declare Cursor	syntax	12.2
+lr461a	461	8.6.2 OPEN Statement	syntax	12.2
+lr462a	462	8.6.3 CLOSE Statement	syntax	12.2
+lr462b	462	8.6.4 FETCH Statement	syntax	12.2
+lr463a	463	8.6.5 DELETE Statement (Positioned)	syntax	12.2
+lr463b	463	8.6.6 UPDATE Statement (Positioned)	syntax	12.2
+lr464a	464	8.7.1 INTO Clause / USING Clause	syntax	12.2
+lr464b	464	8.7.2 PREPARE Statement	syntax	12.2
+lr465a	465	8.7.3 EXECUTE Statement, format 1	syntax	12.2
+lr465b	465	8.7.3 EXECUTE Statement, format 2	syntax	12.2
+lr466a	466	8.7.4 EXECUTE IMMEDIATE Statement	syntax	12.2
+lr467a	467	8.7.6 Dynamic Declare Cursor	syntax	12.2
+lr467b	467	8.7.7 Dynamic OPEN Statement	syntax	12.2
+lr468a	468	8.7.8 Dynamic CLOSE Statement	syntax	12.2
+lr468b	468	8.7.9 Dynamic FETCH Statement	syntax	12.2
+lr469a	469	8.7.10 Dynamic DELETE Statement (Positioned)	syntax	12.2
+lr469b	469	8.7.11 Dynamic UPDATE Statement (Positioned)	syntax	12.2
+lr470a	470	8.8.1 COMMIT Statement	syntax	12.2
+lr470b	470	8.8.2 ROLLBACK Statement	syntax	12.2
+lr470c	470	8.9.1 CONNECT Statement	syntax	12.2
+lr471a	471	8.9.2 SET CONNECTION Statement	syntax	12.2
+lr472a	472	8.9.3 DISCONNECT Statement	syntax	12.2
+lr472b	472	8.10.1 The CALL Statement	syntax	12.2

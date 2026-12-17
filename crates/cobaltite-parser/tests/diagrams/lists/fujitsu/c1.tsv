@@ -1,0 +1,25 @@
+# Chapter 1. General Rules, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
+# id	page	title	kind	versions
+lr12a	12	1.2.3.2 Nonnumeric Literal	syntax	12.2
+lr13a	13	1.2.3.3 Hexadecimal Nonnumeric Literal	syntax	12.2
+lr14a	14	1.2.3.4 National Nonnumeric Literal, format 1	syntax	12.2
+lr14b	14	1.2.3.4 National Nonnumeric Literal, format 2	syntax	12.2
+lr14c	14	1.2.3.4 National Nonnumeric Literal	syntax	12.2
+lr15a	15	1.2.3.5 Boolean Literal	syntax	12.2
+lr17a	17	1.2.5 Concatenation Expression	syntax	12.2
+lr25a	25	1.4.1 Qualification, format 1	syntax	12.2
+lr25b	25	1.4.1 Qualification, format 2	syntax	12.2
+lr26a	26	1.4.1 Qualification, format 3	syntax	12.2
+lr26b	26	1.4.1 Qualification, format 4	syntax	12.2
+lr26c	26	1.4.1 Qualification, format 5	syntax	12.2
+lr26d	26	1.4.1 Qualification, format 6	syntax	12.2
+lr26e	26	1.4.1 Qualification, format 7	syntax	12.2
+lr28a	28	1.4.2 Subscripting	syntax	12.2
+lr29a	29	1.4.3 Reference Modification, format 1	syntax	12.2
+lr30a	30	1.4.3 Reference Modification, format 2	syntax	12.2
+lr31a	31	1.4.4 Pointer	syntax	12.2
+lr32a	32	1.4.5 Identifier	syntax	12.2
+lr33a	33	1.4.6 Condition-name Uniqueness of Reference	syntax	12.2
+lr33b	33	1.4.7 Function-identifier	syntax	12.2
+lr39a	39	1.6 Program Configuration, format 1	syntax	12.2
+lr39b	39	1.6 Program Configuration, format 2	syntax	12.2

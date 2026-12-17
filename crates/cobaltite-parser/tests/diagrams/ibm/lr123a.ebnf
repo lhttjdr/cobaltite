@@ -1,0 +1,18 @@
+id: lr123a
+page: 123 OBJECT-COMPUTER paragraph
+versions: 6.1-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: SPECIAL-NAMES. ALPHABET ALPHA1 IS STANDARD-1.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: computer-name | IBM-370
+name: priority-number | 50
+note: entry 1 is written in its place
+---
+OBJECT-COMPUTER "." [ computer-name [ MEMORY [ SIZE ] integer { WORDS | CHARACTERS | MODULES } ]
+[ [ PROGRAM ] [ COLLATING ] SEQUENCE [ IS ] alphabet-name ] [ SEGMENT-LIMIT [ IS ] priority-number ] "." ]
