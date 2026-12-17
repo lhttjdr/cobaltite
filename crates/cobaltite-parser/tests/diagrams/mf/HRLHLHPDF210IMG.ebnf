@@ -1,0 +1,28 @@
+id: HRLHLHPDF210IMG
+page: HRLHLHPDF206 ファイル管理記述項, format 5 (sort and merge files)
+versions: 6.0-11.0
+place: file-control
+select:
+template: {}.
+note: 4.0 and 5.0 have other bytes, not transcribed yet.
+known: SELECT FN1 ASSIGN EXTERNAL EXTF1 | FLAG"ANS74" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN EXTERNAL EXTF1 | FLAG"ANS85" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN EXTERNAL EXTF1 | FLAG"COBOL370" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN EXTERNAL EXTF1 | FLAG"OS390" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN EXTERNAL EXTF1 | FLAG"ENTCOBOL" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN EXTERNAL EXTF1 | FLAG"ISO2002" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN DYNAMIC EXTF1 | FLAG"ANS74" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN DYNAMIC EXTF1 | FLAG"ANS85" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN DYNAMIC EXTF1 | FLAG"COBOL370" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN DYNAMIC EXTF1 | FLAG"OS390" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN DYNAMIC EXTF1 | FLAG"ENTCOBOL" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN DYNAMIC EXTF1 | FLAG"ISO2002" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | FLAG"ANS74" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | FLAG"ANS85" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | FLAG"COBOL370" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | FLAG"OS390" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | FLAG"ENTCOBOL" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | FLAG"ISO2002" flagged | ASSIGN and FILE STATUS are one clause for all files in the grammar, and format 1 (HRLHLHPDF206IMG) has EXTERNAL, DYNAMIC and FILE STATUS without a box; only this drawing boxes them as MF
+---
+SELECT file-name-1 ASSIGN [ TO ] <MF: [ EXTERNAL | DYNAMIC ]> { external-file-reference | data-name-1 | literal-1 } ...
+  [ <MF: { SORT | FILE } STATUS [ IS ] data-name-2> ]

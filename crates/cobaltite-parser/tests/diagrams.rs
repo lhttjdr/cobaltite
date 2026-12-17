@@ -401,6 +401,7 @@ fn name_for(name: &str, spec: &str) -> String {
         "screen-description-entry" => "01 S1 VALUE \"A\".".into(),
         "external-file-reference" => format!("EXTF{n}"),
         "file-control-entry" => "SELECT FN1 ASSIGN TO \"F1\".".into(),
+        "split-key-name" => format!("SPLIT{n}"),
         _ => panic!("{spec}: what to write for {name}? (name_for in tests/diagrams.rs)"),
     }
 }

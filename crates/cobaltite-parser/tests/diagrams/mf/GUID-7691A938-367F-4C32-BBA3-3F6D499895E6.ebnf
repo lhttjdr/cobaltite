@@ -1,0 +1,63 @@
+id: GUID-7691A938-367F-4C32-BBA3-3F6D499895E6
+page: HRLHLHPDF206 ファイル管理記述項, format 4 (indexed)
+versions: 6.0-11.0
+place: file-control
+select:
+template: {}.
+note: the second ORGANIZATION IS is drawn in a box of XOPEN without the brackets which format 3 has around it; taken as the same box around brackets, so that only leaving it out goes through it.
+note: the clause ALTERNATE RECORD KEY is drawn without brackets and ellipsis; it is optional and can be repeated (HRLHLHPDF206), as written here.
+note: ALL LITERAL of SUPPRESS is taken as ALL with a literal, as the grammar has it.
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION INDEXED RECORD DN6 | FLAG"ANS74" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION INDEXED RECORD DN6 | FLAG"ANS85" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION INDEXED RECORD DN6 | FLAG"COBOL370" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION INDEXED RECORD DN6 | FLAG"OS390" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION INDEXED RECORD DN6 | FLAG"ENTCOBOL" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION INDEXED RECORD DN6 | FLAG"ISO2002" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION INDEXED RECORD DN6 | FLAG"ANS74" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION INDEXED RECORD DN6 | FLAG"ANS85" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION INDEXED RECORD DN6 | FLAG"COBOL370" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION INDEXED RECORD DN6 | FLAG"OS390" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION INDEXED RECORD DN6 | FLAG"ENTCOBOL" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION INDEXED RECORD DN6 | FLAG"ISO2002" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD DN4 | MF:21 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD DN4 | MF:22 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD DN4 | MF accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD DN4 | FLAG"COBOL370" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD DN4 | FLAG"OS390" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD DN4 | FLAG"ENTCOBOL" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD IS DN4 | MF:21 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD IS DN4 | MF:22 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD IS DN4 | MF accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD IS DN4 | FLAG"COBOL370" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD IS DN4 | FLAG"OS390" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 PASSWORD IS DN4 | FLAG"ENTCOBOL" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD DN11 | MF:21 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD DN11 | MF:22 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD DN11 | MF accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD DN11 | FLAG"COBOL370" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD DN11 | FLAG"OS390" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD DN11 | FLAG"ENTCOBOL" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD IS DN11 | MF:21 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD IS DN11 | MF:22 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD IS DN11 | MF accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD IS DN11 | FLAG"COBOL370" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD IS DN11 | FLAG"OS390" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN DISK EXTF1 ORGANIZATION INDEXED RECORD DN6 ALTERNATE DN8 PASSWORD IS DN11 | FLAG"ENTCOBOL" not flagged | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+---
+SELECT [ <MF: [ NOT ]> OPTIONAL ] file-name-1 ASSIGN [ TO ]
+  { [ EXTERNAL | DYNAMIC ] { DISK { external-file-reference | <XOPEN: data-name-1> | literal-1 } ... | <XOPEN: DISK> }
+  | DISK FROM data-name-1 }
+  [ RESERVE { integer-1 | <OSVS: NO> } [ <OSVS: ALTERNATE> ] { AREA | AREAS } ]
+  { ORGANIZATION [ IS ] | <omit XOPEN: [ ORGANIZATION [ IS ] ]> } INDEXED
+  [ ACCESS [ MODE ] [ IS ] { SEQUENTIAL | RANDOM | DYNAMIC } ]
+  <ISO2002 MF XOPEN: [ LOCK [ MODE ] [ IS ] { { MANUAL | AUTOMATIC } [ WITH { LOCK ON <ISO2002: [ MULTIPLE ]> { RECORD | RECORDS } | <MF: ROLLBACK> } ] | <MF: EXCLUSIVE> } ]>
+  RECORD [ KEY ] [ IS ] { data-name-6 | <ISO2002 MF: split-key-name-1 { <MF: "="> | <ISO2002: SOURCE [ IS ]> } { data-name-7 } ...> }
+    [ <OSVS VSC2: PASSWORD [ IS ] data-name-4> ]
+    [ <MF: [ WITH ] [ NO ] DUPLICATES> ]
+    [ <MF: SUPPRESS [ WHEN ] { ZEROS | ZEROES | SPACES | ALL literal-1 }> ]
+  [ ALTERNATE [ RECORD ] [ KEY ] [ IS ] { data-name-8 | <ISO2002 MF: split-key-name-2 { <MF: "="> | <ISO2002: SOURCE [ IS ]> } { data-name-10 } ...> }
+    [ <OSVS VSC2: PASSWORD [ IS ] data-name-11> ]
+    [ [ WITH ] <MF: [ NO ]> DUPLICATES ]
+    [ <MF: SUPPRESS [ WHEN ] { ZEROS | ZEROES | SPACES | ALL literal-2 }> ] ] ...
+  [ [ FILE ] STATUS IS data-name-2 <VSC2: [ data-name-3 ]> ]
+  <ISO2002: [ SHARING WITH { ALL [ OTHER ] | NO [ OTHER ] } ]>
