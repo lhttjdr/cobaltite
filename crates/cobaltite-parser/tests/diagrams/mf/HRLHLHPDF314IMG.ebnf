@@ -1,0 +1,6 @@
+id: HRLHLHPDF314IMG
+page: HRLHLHPDF407 DATA RECORDS 句
+versions: 5.0-11.0
+place: file-description
+---
+DATA { RECORD [ IS ] | RECORDS [ ARE ] } data-name-1 [ data-name-2 ] ...

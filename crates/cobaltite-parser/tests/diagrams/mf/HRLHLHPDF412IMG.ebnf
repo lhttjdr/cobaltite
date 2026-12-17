@@ -1,0 +1,9 @@
+id: HRLHLHPDF412IMG
+page: HRLHLHPDF40P TYPEDEF 句
+versions: 5.0-11.0
+place: working-storage
+template: 01 X1 PIC X {}.
+note: the diagram has no box; the line of icons over the page is MF.
+icons: MF | the line of icons of HRLHLHPDF40P; GUID-BAE7479C boxes TYPEDEF and THREAD-LOCAL MF
+---
+[ IS ] TYPEDEF

@@ -1,0 +1,105 @@
+# Syntax diagrams, transcribed
+
+Each file in `mf/` is one syntax diagram of the Language Reference of Micro Focus (Visual COBOL
+and Enterprise Developer, in Japanese, `reference/micro-focus/`), transcribed once.
+`tests/diagrams.rs` makes sentences from it and checks them against the grammar.
+
+## Name
+
+`mf/<id>.ebnf`, where `<id>` is the name of the image in Enterprise Developer 11.0 without
+`-low.gif` or `-low.png`, as `HRLHLHPDF316IMG`. If the diagram is not in 11.0, it is the name of
+the image in the newest version that has it.
+
+When a diagram changed between versions, each version gets its own file: `<id>@<versions>.ebnf`,
+as `HRLHLHPDF316IMG@3.0-4.0.ebnf`. The test takes all files of one `<id>` as one diagram. If
+a sentence of one version cannot be made by another version, the test checks that the levels
+of that other version report it.
+
+Images whose bytes are the same in several versions are one diagram. Their file lists all of
+those versions.
+
+## Head
+
+The lines before `---` give `key: value`, one per line. `#` starts a comment line.
+
+| Key | |
+| --- | --- |
+| `id` | the image, as in the name |
+| `page` | the page in the Language Reference that has it, and its title |
+| `versions` | the versions whose image has these bytes, as `5.0-11.0` or `3.0 4.0` |
+| `place` | where in the program the sentence goes: `special-names`, `file-control`, `file-description` (clauses of `FD FN1`), `file-section`, `working-storage`, `local-storage`, `linkage`, `screen`, `procedure` |
+| `template` | the text around the sentence, with `{}` for it, as `01 X1 PIC X {}.`; the default is `{}` |
+| `also` | `place \| text`: more text in another place, for names which the sentence uses, as `special-names \| ALPHABET ALPHA1 IS STANDARD-1.` |
+| `icons` | the line of icons over the page, if a whole section belongs to other dialects |
+| `known` | `sentence \| check \| why`: a check which fails on purpose, and where that is written (docs/compatibility.md, a page). There can be more than one. |
+| `note` | free text |
+
+The checks are named as the test prints them:
+
+- `MF:20 accepted`: Micro Focus takes it at that level;
+- `MF:19 flagged`: that level reports it, as its version of the diagram does not have it;
+- `FLAG"ANS85" flagged`, `FLAG"ANS85" not flagged`: what `FLAG` with `FLAGAS"S"` does.
+
+The levels are those of `LANGLEVEL` (HRCDRHCDIR4E of 11.0): 3.0 and 4.0 are 19, 5.0 is 20, 6.0
+and 7.0 are 21, 8.0 and 9.0 are 22. 10.0 and 11.0 (23 and 24) are checked as `MF`, as the grammar
+has no later level than 22.
+
+## Diagram
+
+After `---`, the diagram, written the way it is drawn (HRLHLHNOTN):
+
+| Written | Drawn |
+| --- | --- |
+| `EXTERNAL` | a word in capitals; it is required if underlined |
+| `[ IS ]` | a word that is not underlined, which may be left out |
+| `identifier-1` | a name in lower case, which the programmer writes |
+| `"("` | a character, or a word written as it is |
+| `{ a \| b }` | one of them |
+| `[ a \| b ]` | one of them, or none |
+| `{\| a \| b \|}` | one or more of them, each once, in any order |
+| `x ...` | `x` once or more; `x` is the bracket, brace or name before it |
+| `( a b )` | grouping, where the drawing has none but the text needs it |
+| `<ISO2002 MF: a>` | `a` in a box, with those icons at its edge |
+| `x <OSVS MF: ...>` | the ellipsis alone in a box: writing `x` a second time is what the icons have |
+| `(* ... *)` | a comment, to the end of the line |
+
+A box drawn around a bracket means that the part was required in the standard of 1974 and
+can now be left out. It is written `<omit ICONS: [ ... ]>`: only leaving the part out goes
+through the box. A box with brackets inside it, `<ICONS: [ ... ]>`, is an extension
+when it is written.
+
+The names which the test knows are in `name_for` of `tests/diagrams.rs`. Add a kind there when
+a diagram needs a new one.
+
+## Sentences
+
+The test makes one sentence with the shortest choice everywhere, and then one for each
+alternative, each optional part present, each repetition taken twice, and, for `{| |}`, all of
+them in both orders. Everything else in the sentence is the shortest choice. There are no
+random numbers, so the sentences are always the same.
+
+A sentence that goes through a box is expected to be reported by each dialect of `FLAG` that
+has none of the box's icons. `FLAG"ANS74"` reports every box.
+
+A failure names the file, the image, the sentence, the check, and what the parser said.
+
+## Lists
+
+`lists/*.tsv` name every diagram, one per line: the image, its page, the title of the page, the
+kind, and the versions. `#` starts a comment line. The kind is `syntax`; `no-rule` for syntax
+which no rule of the grammar parses (the argument formats of `NUMVAL`, a PICTURE string);
+`not-syntax` for figures, flowcharts and the notation legend; `missing` for an image which is not
+to be had. The lists are by chapter, so that each session transcribes its own:
+
+| List | |
+| --- | --- |
+| `b1` | part 2: the identification and environment divisions, the compilation group, the compiler-directing statements |
+| `b2` | part 2: the data division |
+| `b3a`, `b3b` | part 2: the procedure division |
+| `b4` | part 1, the concepts, and part 3, the additional topics |
+| `b6` | the second count of 11.0: images under other headings than the general format |
+| `jvm` | the JVM COBOL reference (the images of Visual COBOL 8.0, the same bytes as those of 11.0) |
+| `old` | what only 3.0 to 10.0 have; not counted in the 628 |
+
+The test prints, for each list, how many of its diagrams are transcribed, and the total of the
+628 of 11.0 (all kinds but `not-syntax`). A spec whose image is in no list fails.

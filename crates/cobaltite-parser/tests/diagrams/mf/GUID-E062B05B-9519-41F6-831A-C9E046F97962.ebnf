@@ -1,0 +1,8 @@
+id: GUID-E062B05B-9519-41F6-831A-C9E046F97962
+page: GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 CONSTANT 句
+versions: 6.0-11.0
+place: working-storage
+template: 01 X1 {}.
+icons: MF | the line of icons of GUID-7F6B6B3B
+---
+[ IS ] CONSTANT VALUE [ IS ] literal-1

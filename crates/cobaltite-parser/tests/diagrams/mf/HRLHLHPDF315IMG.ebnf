@@ -1,0 +1,8 @@
+id: HRLHLHPDF315IMG
+page: HRLHLHPDF408 data-name および FILLER 句
+versions: 5.0-11.0
+place: working-storage
+template: 01 {} PIC X.
+note: two brackets, each boxed ANS85: the name can be left out (ANS85), FILLER and the name are of 1974.
+---
+<omit ANS85: [ { data-name-1 | FILLER } ]>

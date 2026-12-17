@@ -1,0 +1,8 @@
+id: HRLHLHPDF403IMG
+page: HRLHLHPDF40I RECORD 句, format 2
+versions: 5.0-11.0
+place: file-description
+---
+<ANS85: RECORD [ IS ] VARYING [ IN ] [ SIZE ]
+  [ [ [ FROM ] integer-2 ] [ TO integer-3 ] [ CHARACTERS ] ]
+  [ DEPENDING [ ON ] data-name-1 ] >

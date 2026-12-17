@@ -1,0 +1,7 @@
+id: HRLHLHPDF318IMG
+page: HRLHLHPDF40B JUSTIFIED 句
+versions: 5.0-11.0
+place: working-storage
+template: 01 X1 PIC X(2) {}.
+---
+{ JUSTIFIED | JUST } [ RIGHT ]
