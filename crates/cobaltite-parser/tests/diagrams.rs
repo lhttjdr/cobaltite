@@ -140,6 +140,7 @@ const ACUCOBOL: Book = Book {
     all: 275,
     older: &[],
     label: false,
+    by_level: false,
 };
 
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
