@@ -597,10 +597,11 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    `ALLOWNULLCHAR`, `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `CHECKDUPCURSOR`, `CURSORCASE`, `DATE`, `TIME`
    and their delimiters, `DECDEL`, `DETECTDATE`, `ERRORMAP`, `NIST`, `ODBCV3`, `PICXBINDING`, `TARGETDB` and
    `USER-SQLDA` (HRDBRHSQLO03 and the pages after it).
-3. BMS mapsets (DFHMSD/DFHMDI/DFHMDF) are not read; SEND MAP only echoes the fields. Needed for map placement, ACCUM,
-   PAGING (APG 5.3 ch. 45, pp. 829–833). The source is to be read (not geometry copied into the description); SEND MAP
-   and RECEIVE MAP field layouts need it too. What the pages say, read so far (Application Programming Guide of CICS TS
-   5.3, SC34-7403, chapter 45, "BMS logical messages" to "ASSIGN options for cumulative processing"):
+3. BMS mapsets: `SEND MAP` and `RECEIVE MAP` read the macros of `cics.mapsets` (cics.md, "BMS mapsets"). Open:
+   `ACCUM` with the placement and `OVERFLOW` below, which the translator does not take for `SEND MAP` yet,
+   and `PAGING` (APG 5.3 ch. 45, pp. 829–833). What the pages say, read so far (Application
+   Programming Guide of CICS TS 5.3, SC34-7403, chapter 45, "BMS logical messages" to "ASSIGN options for cumulative
+   processing"):
    - A logical message begins at the first `ACCUM` or `PAGING`; the disposition (`PAGING`, `TERMINAL`, `SET`), `ACCUM`
      and `REQID` must be the same on all its commands, else `INVREQ`, or `IGREQID` for `REQID`. `SEND PAGE` completes
      it, `PURGE MESSAGE` deletes it; `SYNCPOINT` or the end of the task end it "as if you had issued SEND PAGE", but the

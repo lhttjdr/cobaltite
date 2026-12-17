@@ -52,6 +52,8 @@ aid = "PF3"
 | `load` | `LOAD` が返すもの。プログラムの名前ごとに書きます：`TABLE1 = "..."` |
 | `templates` | `DOCUMENT CREATE` と `INSERT` の `TEMPLATE` が使う文書テンプレート。名前ごとに書きます：`GREET = "Hello, &WHO;!"` |
 | `web` | HTTP サーバーとしての CICS が受けたリクエスト。最初のタスクが受け取ります：`method`、`path`、`version`（`"HTTP/1.1"` など）、`scheme`（`"http"` か `"https"`）、`host`、必要なら `port`、`query`（エスケープされた形）、`headers`（`[{ name = "Accept", value = "text/html" }]` など）、`body`。USER プロトコルのメッセージは `user = true` と `body` です |
+| `mapsets` | BMS のマップセット。名前ごとに、マクロのファイルのパス（記述のあるフォルダーから）を `S = "s.bms"` のように、またはマクロそのものを `{ source = "..." }` で与えます。それらの `SEND MAP` は画面を組み立てます。[BMS マップセット](#bms-マップセット) を参照してください |
+| `screen` | 端末の行数と桁数、つまりその `DEFINE TYPETERM` の DEFSCREEN。なければそのページのとおり `[24, 80]` です（HRMTRHCSDS08） |
 | `conditions` | 条件で終わるコマンド。後述を参照してください |
 
 ファイルとキューは、プログラムがそれを変更した後で `SYNCPOINT ROLLBACK` を使う場合、`recoverable = true` か `false` も必要です。
@@ -77,6 +79,15 @@ EXEC CICS SEND MAP('M1') MAPSET('S') CURSOR ERASE
 EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 ```
 
+マップセットのマクロがあれば、`SEND MAP` は代わりに、オペレーターに見えるとおりの画面を示します。何かがある行を 1 からの番号付きで、属性バイト、ヌル、`DRK` のフィールドを空白として示し、最後にカーソルの位置を示します：
+
+```
+EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
+    01| Name: Bob
+    02|       here
+    cursor 01,08
+```
+
 ## コマンド
 
 | | 状態 |
@@ -87,7 +98,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `LINK`、`XCTL`、`RETURN` | ✔ `COMMAREA` または `CHANNEL` 付き（両方は不可）。ほかのシステムへのものは除きます |
 | `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、`RRN` で相対レコードのファイル、`RBA` または `XRBA` で入力順ファイルに対して。ただし入力順ファイルへの `WRITE` は除きます。`TOKEN` は `READ`、`REWRITE`、`DELETE`、`UNLOCK` で使え、`READNEXT` と `READPREV` では使えません。`DATASET` は `FILE` です：「supported by the translator as a synonym for FILE」（システムプログラミングリファレンスの SET FILE） |
 | `TS` と `TD` に対する `READQ`、`WRITEQ`、`DELETEQ` | ✔ `READQ` の `SET` も |
-| `SEND` と `RECEIVE`。`TEXT`、`MAP`、`CONTROL` も | ✔ マップが画面上でどう見えるかは分かりません。マップの `ACCUM` は除きます |
+| `SEND` と `RECEIVE`。`TEXT`、`MAP`、`CONTROL` も | ✔ 記述にマップセットのマクロがあれば、`SEND MAP` はそれから画面を組み立てます（[BMS マップセット](#bms-マップセット)）。なければマップが画面上でどう見えるかは分かりません。マップの `ACCUM` は除きます |
 | `START`、`RETRIEVE` | ✔ `START CHANNEL` も。`RETRIEVE SET` は除きます。`transactions` にそのプログラムがあり、それがソースの中にあれば、タスクはこのタスクの後に実行されます |
 | `ASKTIME`、`FORMATTIME`、`DELAY` | ✔ `DATESTRING` と `DAYCOUNT` は除きます |
 | `CANCEL` | ✔ `START` の `REQID` |
@@ -123,6 +134,19 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - `RESP2` は、その条件について API リファレンスにあるものです。
 - バイトは、プログラムのほかの部分と同じく ASCII または UTF-8 であり、EBCDIC ではありません。そのためファイルはこの順序で、`DFHAID` のキーは 3270 と同じ文字ですが、バイトは異なります。`PF22` と `CLRPARTN` には ASCII のものがありません。
 - 組み込みの登録集は `DFHBMSCA` の値を持ちません。それを使うプログラムには IBM の登録集が必要です。
+
+## BMS マップセット
+
+`mapsets` のマップセットのマクロ DFHMSD、DFHMDI、DFHMDF は、BMS と同じように読まれます。Enterprise Developer 11.0 にはそのオペランドのページがなく、ローダー（CASXB）とコンパイラー（BMSCH、BMSCM）のメッセージしかないので、オペランドの意味は IBM の CICS TS のページによります：DFHMSD（dfhp47j）、DFHMDI（dfhp47g）、DFHMDF（dfhp473）、「Writing BMS macros」（dfhp3cf）、「Building the output screen」（dfhp3c3）。
+
+- ソースはアセンブラーの規則どおりです。ラベルは 1 桁目、その後にマクロとオペランドが 71 桁目まで続き、オペランドは引用符の外の最初の空白で終わります。72 桁目のマークは次の行の 16 桁目に続くことを示し、引用符の中のテキストは常にそこから続きます（dfhp3cf）。二重の引用符と `&` は 1 つを表します。注釈は 1 桁目に `*` があります。Micro Focus と同じく、引用符の外の小文字は大文字とし（CASXB0032）、継続行は 2 桁目から 16 桁目のどこで始まってもよく（CASXB0027）、空行は無視し（CASXB0033）、`TITLE`、`EJECT`、`SPACE`、`PRINT` も無視します（CASXB0003）。1 つのファイルにはマップセットが 1 つだけで、`DFHMSD TYPE=FINAL` で終わり（CASXB0002）、これは DFHMDI に書いてもよく（CASXB0058）、そのラベルは別のものでもかまいません（BMSCH1040W、警告のみ）。`LENGTH` より長い `INITIAL` は切り詰めます（BMSCH1083W）。DFHMSD と DFHMDI の両方に `CTRL` があれば DFHMDI のものは無視します（CASXB0049）。ほかのマクロ（`COPY` など）はエラーで、メッセージにあるエラーもエラーです：DFHMSD や DFHMDI にラベルがない、同じ名前のマップやフィールドが 2 つある、マクロの順序が違う、`POS` がマップの外にある。
+- シンボリックマップは `FROM` のレコードです。12 バイトの TIOA 接頭部（Micro Focus は常に持ちます、CASXB0035）、その後ラベルのある各フィールドとその各 `OCCURS` について、長さ（2 バイト）、属性バイトまたはフラグバイト、`DSATTS` の拡張属性（Micro Focus の順序 C、P、H、V、U、M、T、GUID-F62B3657）、`LENGTH` または `PICIN` と `PICOUT` の長さのデータです。長さの違うレコードはエラーです。
+- マップは `LINE` と `COLUMN` に置かれ、`JUSTIFY=RIGHT` では右端から数え、`JUSTIFY=BOTTOM` では最下部に置かれます（dfhp47g）。それらがなければ 1 行目の 1 桁目です。IBM のページにはそう書かれていませんが、IBM Rational Developer の BMS マップエディターは `COLUMN=1` をデフォルトとして書き、z390 の zCICS も `LINE=1` と `COLUMN=1` とします。`JUSTIFY=LEFT` がデフォルトです（dfhp332）。`POS` はマップ内の属性バイトの位置で、データはその後です。行の終わりを越えるフィールドは次の行に続きます。
+- 画面に書かれるものは dfhp3c3 のとおりです。`ERASE` がなければ画面はそれまでの内容を保ちます。タスクの開始時には消去されています。`ERASEAUP` は保護されていないフィールドをヌルにし、`FRSET`（またはコマンドに書き込み制御文字のオプションがないときの `CTRL=FRSET`）は変更データタグをオフにします。各フィールドの属性バイトは、X'00'、X'80'、X'02'、X'82' でなければプログラムのものです。そうでなければ（`DATAONLY` でないかぎり）`ATTRB` のもので、なければ `ASKIP,NORM` です。データは、最初のバイトがヌルでなければプログラムのものです。そうでなければ（`DATAONLY` でないかぎり）`INITIAL` か `XINIT` を `LENGTH` までヌルで埋めたものです。ラベルのないフィールドは `DATAONLY` がないときだけ送られます。`MAPONLY` はマップだけを送ります。プログラムの属性バイトは、`DFHAID` の文字と同じく、`ASKIP` の `0` のような文字です。3270 の 64 の属性バイトのどれでもないものはエラーです。
+- カーソル：`CURSOR(n)` は 0 から数えます。値のない `CURSOR` は長さが -1 の最初のフィールドです（dfhp326）。そうでなければマップ内で `IC` を持つ最後のフィールド、それもなければ 0 です。
+- フィールドのないマップに `FROM` があり `DATAONLY` がなければ `INVREQ`、画面より幅の広いマップは `INVMPSZ` です（dfhp4_sendmap）。
+- 拒否されるもの：`ACCUM`、`PAGING`、`SET`（ここの `SEND MAP` はそもそも受け付けません。[todo](todo.md) を参照）、`PRINT`、`ALTERNATE`（記述には DEFSCREEN しかありません）。`LINE` と `COLUMN` の `NEXT` や `SAME`（1 ページにマップを次々と置くためのもの）。画面の下にはみ出すマップ（`ACCUM` なしで BMS がどうするかを示すページはありません）。`GRPNAME`（そのシンボリックマップを示すページは見つかりませんでした。dfhp473、dfhp4b00178「Field groups」、dfhp3bn を確認）。`GINIT`。`DATA=BLOCK`、`FIELDS=NO`、`TERM`、`SUFFIX`。プリンター用の `CTRL`。フィールドに `POS` があるのに `SIZE` のないマップ（`POS` には `SIZE` が必要で（dfhp47g）、Micro Focus はその構成のサイズを与えます（CASXB0046））。
+- そのようなマップセットの `RECEIVE MAP` は、入力の `values` をフィールドのデータの名前（`NAMEI` など、`OCCURS` の一つなら `CODEI(2)` など）で受け取ります。保護されたフィールド（`ATTRB` または画面上の属性による）と、`LENGTH` より多い文字は記述のエラーです。入力されたものは変更データタグをオンにして画面に書かれ、タグがオンのフィールドも、3270 が送るのと同じく画面の内容からヌルを除いたもので送られます（dfhp31g）：`FSET` のあるフィールドと、前に入力されたフィールドです。レコードはまずヌルになり、その後送られた各フィールドについて、送られたものの長さ、フラグバイト、データが入ります。データは `JUSTIFY` のとおり左詰めで空白埋め、または右詰めでゼロ埋めで、`JUSTIFY` がなければ `NUM` のフィールドは右詰めでゼロ埋め、それ以外は左詰めで空白埋めです（dfhp473）。空の値は消去されたフィールドで、そのフラグバイトは DFHBMEOF、X'80' です（dfhp31j）。`CURSLOC=YES` では、入力の `cursor` のあるフィールドが、何も入っていなくても DFHBMCUR、X'02' 付きで送られます（dfhp47g）。`CLEAR` と PA キー、および送られたフィールドがないときは `MAPFAIL` で、そのときレコードは変わりません（dfhp31o）。小文字は大文字に変換されません。それを決める端末とトランザクションは記述にないからです。
 
 ## Micro Focus の Enterprise Developer
 

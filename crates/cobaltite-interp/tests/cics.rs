@@ -1091,3 +1091,134 @@ fn with_sql() {
     run_in(&programs, world).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(d.statements()[0].dynamic.as_deref(), Some("DELETE FROM T123"));
 }
+
+/// A mapset, as its macros are written (dfhp3cf), for the tests of SEND MAP.
+const MAPSET: &str = "[cics.mapsets.S]
+source = '''
+* Lower case is upper case outside quotes (CASXB0032)
+S        DFHMSD TYPE=&&SYSPARM,MODE=INOUT,LANG=COBOL,TIOAPFX=YES
+M1       DFHMDI SIZE=(24,80)
+         DFHMDF POS=(1,1),LENGTH=5,INITIAL='Name:'
+NAME     DFHMDF POS=(1,7),LENGTH=5,ATTRB=(UNPROT,IC)
+         DFHMDF POS=(1,13),LENGTH=0
+TOWN     dfhmdf pos=(2,7),length=5,initial='here'
+PW       DFHMDF POS=(3,7),LENGTH=4,ATTRB=(UNPROT,DRK),INITIAL='hide'
+E        DFHMDI SIZE=(1,10),LINE=24,COLUMN=71
+         DFHMDF POS=(1,1),LENGTH=9,INITIAL='the end'
+W        DFHMDI SIZE=(1,81)
+R        DFHMDI SIZE=(2,20),CURSLOC=YES
+QTY      DFHMDF POS=(1,1),LENGTH=4,ATTRB=(UNPROT,NUM)
+KEEP     DFHMDF POS=(1,7),LENGTH=3,ATTRB=(UNPROT,FSET),INITIAL='ab'
+NOTE     DFHMDF POS=(2,1),LENGTH=5,ATTRB=UNPROT,JUSTIFY=(RIGHT,BLANK)
+S        DFHMSD TYPE=FINAL
+         END
+'''
+";
+
+/// The symbolic map of M1, as BMS makes it: the prefix of 12 bytes, then of each field with a
+/// label its length, its flag or attribute byte, and its data (dfhp473, CASXB0035).
+const SYMBOLIC: &str = "01 M1I. 02 FILLER PIC X(12).
+    02 NAMEL PIC S9(4) COMP. 02 NAMEF PIC X. 02 NAMEI PIC X(5). 02 TOWNL PIC S9(4) COMP. 02 TOWNF PIC X. 02 TOWNI PIC X(5).
+    02 PWL PIC S9(4) COMP. 02 PWF PIC X. 02 PWI PIC X(4).
+    01 M1O REDEFINES M1I. 02 FILLER PIC X(12). 02 FILLER PIC X(2). 02 NAMEA PIC X. 02 NAMEO PIC X(5).
+    02 FILLER PIC X(2). 02 TOWNA PIC X. 02 TOWNO PIC X(5). 02 FILLER PIC X(2). 02 PWA PIC X. 02 PWO PIC X(4).
+    01 EO PIC X(12). 01 WO PIC X(12).
+    01 RI. 02 FILLER PIC X(12). 02 QTYL PIC S9(4) COMP. 02 QTYF PIC X. 02 QTYI PIC X(4).
+    02 KEEPL PIC S9(4) COMP. 02 KEEPF PIC X. 02 KEEPI PIC X(3). 02 NOTEL PIC S9(4) COMP. 02 NOTEF PIC X. 02 NOTEI PIC X(5).
+    01 RO REDEFINES RI PIC X(33).";
+
+#[track_caller]
+fn check_map(procedure: &str, expected: &str) {
+    check_input("", procedure, expected);
+}
+
+#[track_caller]
+fn check_input(input: &str, procedure: &str, expected: &str) {
+    let d = check_all(&format!("[cics]\n{MAPSET}{input}"), &program("P", &format!("{DATA} {SYMBOLIC}"), "01 DFHCOMMAREA PIC X.", procedure), expected);
+    assert_eq!(d.unused(), Vec::<String>::new());
+}
+
+#[track_caller]
+fn map_fails(toml: &str, procedure: &str, expected: &str) {
+    let source = program("P", &format!("{DATA} {SYMBOLIC}"), "01 DFHCOMMAREA PIC X.", procedure);
+    let error = outcome(&format!("[cics]\n{toml}"), &source).1.unwrap_err();
+    assert!(error.contains(expected), "{error}\n{procedure}");
+}
+
+#[test]
+fn send_map_with_the_macros_of_the_mapset() {
+    // The data of the program where its first byte is not null, else INITIAL; attribute bytes
+    // as blanks, DRK hidden; the cursor at the field with IC (dfhp3c3, dfhp473).
+    check_map(
+        "MOVE LOW-VALUES TO M1O. MOVE 'Bob' TO NAMEO. MOVE 'secr' TO PWO. CICS{SEND MAP('M1') MAPSET('S') ERASE}.",
+        "EXEC CICS SEND MAP('M1') MAPSET('S') ERASE\n    01| Name: Bob\n    02|       here\n    cursor 01,08\n",
+    );
+    // DATAONLY sends only what the program has; CURSOR with a number from 0 on (dfhp4_sendmap).
+    check_map(
+        "MOVE LOW-VALUES TO M1O. CICS{SEND MAP('M1') MAPSET('S') MAPONLY ERASE}. MOVE 'Ann' TO TOWNO. CICS{SEND MAP('M1') MAPSET('S') DATAONLY CURSOR(85)}.",
+        "EXEC CICS SEND MAP('M1') MAPSET('S') MAPONLY ERASE\n    01| Name:\n    02|       here\n    cursor 01,08\n\
+        EXEC CICS SEND MAP('M1') MAPSET('S') DATAONLY CURSOR(85)\n    01| Name:\n    02|       Ann\n    cursor 02,06\n",
+    );
+    // CURSOR without a number: the first field whose length is -1 (dfhp326). An attribute byte
+    // of the program, here Z (protected, bright, modified), replaces ATTRB.
+    check_map(
+        "MOVE LOW-VALUES TO M1I. MOVE -1 TO TOWNL. MOVE 'Z' TO PWA. CICS{SEND MAP('M1') MAPSET('S') ERASE CURSOR}.",
+        "EXEC CICS SEND MAP('M1') MAPSET('S') ERASE CURSOR\n    01| Name:\n    02|       here\n    03|       hide\n    cursor 02,08\n",
+    );
+    // Without ERASE the screen keeps what was on it; LINE and COLUMN place the map.
+    let end = format!("{}the end", " ".repeat(71));
+    check_map(
+        "MOVE LOW-VALUES TO M1O. CICS{SEND MAP('M1') MAPSET('S') MAPONLY ERASE}. CICS{SEND MAP('E') MAPSET('S') MAPONLY}.",
+        &format!("EXEC CICS SEND MAP('M1') MAPSET('S') MAPONLY ERASE\n    01| Name:\n    02|       here\n    cursor 01,08\n\
+        EXEC CICS SEND MAP('E') MAPSET('S') MAPONLY\n    01| Name:\n    02|       here\n    24|{end}\n    cursor 01,01\n"),
+    );
+    // "INVMPSZ occurs if the specified map is too wide for the terminal" (dfhp4_sendmap).
+    check_map("CICS{SEND MAP('W') MAPSET('S') MAPONLY RESP(R)}. DISPLAY R.", "+00000038\n");
+}
+
+#[test]
+fn what_send_map_needs_of_the_mapset() {
+    map_fails(MAPSET, "CICS{SEND MAP('M9') MAPSET('S') MAPONLY}.", "the mapset S has no map M9");
+    map_fails(MAPSET, "CICS{SEND MAP('M1') MAPSET('T') MAPONLY}.", "the description of the input has no mapset T");
+    map_fails(MAPSET, "CICS{SEND MAP('M1') MAPSET('S') FROM(EO)}.", "the record of FROM has 12 bytes, but the symbolic map of M1 in the mapset S has 35");
+    map_fails(MAPSET, "CICS{SEND MAP('M1') MAPSET('S') MAPONLY PRINT}.", "not supported: PRINT");
+    map_fails(MAPSET, "CICS{SEND MAP('M1') MAPSET('S') MAPONLY ALTERNATE}.", "not supported: ALTERNATE");
+    map_fails(MAPSET, "MOVE LOW-VALUES TO M1O. MOVE X'01' TO NAMEA. CICS{SEND MAP('M1') MAPSET('S')}.", "NAMEA has X'01', which is not an attribute byte");
+    let wrong = "[cics.mapsets.S]\nsource = '''\nS        DFHMSD TYPE=MAP\nM1       DFHMDI SIZE=(24,80)\nA        DFHMDF POS=(1,1)\nS        DFHMSD TYPE=FINAL\n'''";
+    let toml = format!("format = 1\n[cics]\n{wrong}");
+    let e = Description::parse(&toml, "in.toml", Path::new("")).unwrap_err().to_string();
+    assert!(e.contains("the mapset S, its source, line 3: a field with a label needs LENGTH"), "{e}");
+}
+
+#[test]
+fn receive_map_with_the_macros_of_the_mapset() {
+    // What is typed, by JUSTIFY: a field with NUM to the right with zeros, else to the left with
+    // blanks (dfhp473); a field with FSET comes as well, without its nulls (dfhp31g); the length
+    // is that of what came (dfhp31k).
+    let input = "[[cics.input]]\naid = 'ENTER'\nvalues = { QTYI = '12', NOTEI = 'ab' }\n";
+    check_input(
+        input,
+        "CICS{SEND MAP('R') MAPSET('S') MAPONLY ERASE}. CICS{RECEIVE MAP('R') MAPSET('S')}. DISPLAY QTYI '|' QTYL '|' KEEPI '|' KEEPL '|' NOTEI '|' NOTEL.",
+        "EXEC CICS SEND MAP('R') MAPSET('S') MAPONLY ERASE\n    01|       ab\n    cursor 01,01\n0012|+0002|ab |+0002|   ab|+0002\n",
+    );
+    // An empty value is a field which was erased: DFHBMEOF, X'80' (dfhp31j).
+    let input = "[[cics.input]]\naid = 'ENTER'\nvalues = { NAMEI = '' }\n";
+    check_input(input, "CICS{RECEIVE MAP('M1') MAPSET('S')}. IF NAMEF = X'80' DISPLAY NAMEL.", "+0000\n");
+    // CURSLOC=YES: the field with the cursor comes, with DFHBMCUR, X'02', even with nothing in
+    // it (dfhp47g); the cursor is in the data of NOTE, on the second line.
+    let input = "[[cics.input]]\naid = 'ENTER'\ncursor = 82\n";
+    check_input(input, "CICS{RECEIVE MAP('R') MAPSET('S')}. IF NOTEF = X'02' DISPLAY NOTEL.", "+0000\n");
+    // MAPFAIL for CLEAR, and for ENTER without anything modified (dfhp31o); the record stays.
+    let mapfail = "MOVE 'x' TO NAMEI. CICS{RECEIVE MAP('M1') MAPSET('S') RESP(R)}. DISPLAY R NAMEI.";
+    check_input("[[cics.input]]\naid = 'CLEAR'\n", mapfail, "+00000036x    \n");
+    check_input("[[cics.input]]\naid = 'ENTER'\n", mapfail, "+00000036x    \n");
+}
+
+#[test]
+fn what_receive_map_needs_of_the_input() {
+    let input = |values: &str| format!("{MAPSET}[[cics.input]]\naid = 'ENTER'\nvalues = {{ {values} }}\n");
+    let receive = "CICS{RECEIVE MAP('M1') MAPSET('S')}.";
+    map_fails(&input("TOWNI = 'x'"), receive, "TOWNI is protected, so nothing can be typed into it");
+    map_fails(&input("NAMEI = 'abcdefg'"), receive, "NAMEI has 7 characters, but the field has 5");
+    map_fails(&input("NAMEX = 'a'"), receive, "NAMEX is not the data of a field of the map M1");
+}

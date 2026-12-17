@@ -52,6 +52,8 @@ aid = "PF3"
 | `load` | `LOAD` 按程序名给出的内容：`TABLE1 = "..."` |
 | `templates` | `DOCUMENT CREATE` 和 `INSERT` 的 `TEMPLATE` 所用的文档模板，按名称给出：`GREET = "Hello, &WHO;!"` |
 | `web` | 作为 HTTP 服务器的 CICS 收到的请求，由第一个任务得到：`method`、`path`、`version`（如 `"HTTP/1.1"`）、`scheme`（`"http"` 或 `"https"`）、`host`，以及可选的 `port`、`query`（转义形式）、`headers`（如 `[{ name = "Accept", value = "text/html" }]`）和 `body`；USER 协议的消息则写 `user = true` 和 `body` |
+| `mapsets` | BMS 映像集，按名称给出：其宏文件的路径（从描述所在的文件夹算起），如 `S = "s.bms"`，或带有宏本身的 `{ source = "..." }`。对这些映像集的 `SEND MAP` 会生成屏幕，见 [BMS 映像集](#bms-映像集) |
+| `screen` | 终端的行数和列数，即其 `DEFINE TYPETERM` 的 DEFSCREEN；没有时为 `[24, 80]`，与该页面一致（HRMTRHCSDS08） |
 | `conditions` | 以某个条件结束的命令，见下文 |
 
 如果程序改变文件和队列然后使用 `SYNCPOINT ROLLBACK`，它们还需要 `recoverable = true` 或 `false`。
@@ -77,6 +79,15 @@ EXEC CICS SEND MAP('M1') MAPSET('S') CURSOR ERASE
 EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 ```
 
+有映像集的宏时，`SEND MAP` 改为按操作员所见显示屏幕：有内容的行，从 1 开始编号，属性字节、空值和 `DRK` 字段显示为空白，最后是光标的位置：
+
+```
+EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
+    01| Name: Bob
+    02|       here
+    cursor 01,08
+```
+
 ## 命令
 
 | | 状态 |
@@ -87,7 +98,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `LINK`、`XCTL`、`RETURN` | ✔ 支持 `COMMAREA` 或 `CHANNEL`（不能同时使用），不支持到其他系统 |
 | `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ 用于按键排序的文件、使用 `RRN` 的相对记录文件，以及使用 `RBA` 或 `XRBA` 的按输入顺序的文件，但不能对后者 `WRITE`；`TOKEN` 可用于 `READ`、`REWRITE`、`DELETE` 和 `UNLOCK`，不能用于 `READNEXT` 和 `READPREV`。`DATASET` 即 `FILE`：“supported by the translator as a synonym for FILE”（系统编程参考的 SET FILE） |
 | 用于 `TS` 和 `TD` 的 `READQ`、`WRITEQ`、`DELETEQ` | ✔ 也支持 `READQ` 的 `SET` |
-| `SEND` 和 `RECEIVE`，也包括 `TEXT`、`MAP` 和 `CONTROL` | ✔ 映像在屏幕上的样子是未知的；映像不支持 `ACCUM` |
+| `SEND` 和 `RECEIVE`，也包括 `TEXT`、`MAP` 和 `CONTROL` | ✔ 描述中有映像集的宏时，`SEND MAP` 据此生成屏幕（[BMS 映像集](#bms-映像集)），否则映像在屏幕上的样子是未知的；映像不支持 `ACCUM` |
 | `START`、`RETRIEVE` | ✔ 也支持 `START CHANNEL`，不支持 `RETRIEVE SET`；如果 `transactions` 中有其程序且该程序在源程序之中，该任务在当前任务之后执行 |
 | `ASKTIME`、`FORMATTIME`、`DELAY` | ✔ 不支持 `DATESTRING` 和 `DAYCOUNT` |
 | `CANCEL` | ✔ `START` 的 `REQID` |
@@ -123,6 +134,19 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 - `RESP2` 是 API 参考中为该条件给出的值。
 - 字节与程序的其余部分一样是 ASCII 或 UTF-8，不是 EBCDIC。所以文件按这种顺序排列，`DFHAID` 的键与 3270 上是相同的字符，但字节不同。`PF22` 和 `CLRPARTN` 在 ASCII 中没有对应字节。
 - 内置的拷贝簿没有 `DFHBMSCA` 的值。使用其中某个值的程序需要 IBM 的拷贝簿。
+
+## BMS 映像集
+
+`mapsets` 中映像集的宏 DFHMSD、DFHMDI 和 DFHMDF 按 BMS 的方式读取。Enterprise Developer 11.0 没有说明这些宏的操作数的页面，只有其加载器（CASXB）和编译器（BMSCH、BMSCM）的消息，所以操作数的含义取自 IBM 的 CICS TS 页面：DFHMSD（dfhp47j）、DFHMDI（dfhp47g）、DFHMDF（dfhp473）、“Writing BMS macros”（dfhp3cf）和“Building the output screen”（dfhp3c3）。
+
+- 源码按汇编程序的规则：标号在第 1 列，然后是宏及其操作数，直到第 71 列，操作数在引号外的第一个空白处结束；第 72 列的标记表示在下一行的第 16 列继续，引号中的文本总是从那里继续（dfhp3cf）。成对的引号和 `&` 表示一个。注释在第 1 列有 `*`。与 Micro Focus 一样：引号外的小写视为大写（CASXB0032），续行可以从第 2 到 16 列开始（CASXB0027），空行被忽略（CASXB0033），`TITLE`、`EJECT`、`SPACE` 和 `PRINT` 也被忽略（CASXB0003）；一个文件中只有一个映像集，到 `DFHMSD TYPE=FINAL` 结束（CASXB0002），它也可以写在 DFHMDI 上（CASXB0058），其标号可以不同（BMSCH1040W，只是警告）；比 `LENGTH` 长的 `INITIAL` 被截断（BMSCH1083W）；DFHMSD 和 DFHMDI 都有 `CTRL` 时，DFHMDI 的被忽略（CASXB0049）。其他宏（如 `COPY`）是错误，消息中的错误也是：DFHMSD 或 DFHMDI 没有标号、两个同名的映像或字段、宏的顺序不对、`POS` 在映像之外。
+- 符号映像就是 `FROM` 的记录：12 字节的 TIOA 前缀（Micro Focus 总是有，CASXB0035），然后对每个有标号的字段及其每个 `OCCURS`：长度（2 字节）、属性或标志字节、`DSATTS` 的扩展属性（按 Micro Focus 的顺序 C、P、H、V、U、M、T，GUID-F62B3657），以及 `LENGTH` 或 `PICIN` 和 `PICOUT` 长度的数据。长度不同的记录是错误。
+- 映像放在 `LINE` 和 `COLUMN` 处，`JUSTIFY=RIGHT` 时从右边缘算起，`JUSTIFY=BOTTOM` 时在底部（dfhp47g）。没有它们时在第 1 行第 1 列：IBM 的页面没有这样说，但 IBM Rational Developer 的 BMS 映像编辑器把 `COLUMN=1` 写作默认值，z390 的 zCICS 也取 `LINE=1` 和 `COLUMN=1`。`JUSTIFY=LEFT` 是默认值（dfhp332）。`POS` 是属性字节在映像中的位置，数据在其后；超过行尾的字段在下一行继续。
+- 写到屏幕上的内容按 dfhp3c3：没有 `ERASE` 时屏幕保留原有内容；任务开始时屏幕是擦除的。`ERASEAUP` 把未保护的字段置为空值，`FRSET`（或命令没有写控制字符的选项时的 `CTRL=FRSET`）关闭修改数据标记。每个字段的属性字节取程序的，除非它是 X'00'、X'80'、X'02' 或 X'82'；否则（除非 `DATAONLY`）取 `ATTRB` 的，没有时为 `ASKIP,NORM`。数据取程序的，如果其第一个字节不是空值；否则（除非 `DATAONLY`）取 `INITIAL` 或 `XINIT`，用空值补足到 `LENGTH`。没有标号的字段只在没有 `DATAONLY` 时发送。`MAPONLY` 只发送映像。程序的属性字节是一个字符，如 `ASKIP` 的 `0`，与 `DFHAID` 的字符一样；不是 3270 的 64 个属性字节之一的是错误。
+- 光标：`CURSOR(n)`，从 0 算起；不带值的 `CURSOR` 是长度为 -1 的第一个字段（dfhp326）；否则是映像中最后一个有 `IC` 的字段，否则为 0。
+- 映像没有字段而有 `FROM` 且没有 `DATAONLY` 时为 `INVREQ`，映像比屏幕宽时为 `INVMPSZ`（dfhp4_sendmap）。
+- 拒绝的有：`ACCUM`、`PAGING` 和 `SET`（这里的 `SEND MAP` 根本不接受，见 [todo](todo.md)）、`PRINT`、`ALTERNATE`（描述只有 DEFSCREEN）；`LINE` 和 `COLUMN` 的 `NEXT` 或 `SAME`，它们用于一页上一个接一个的映像；超出屏幕底部的映像，没有页面说明没有 `ACCUM` 时 BMS 如何处理；`GRPNAME`，因为找到的页面都没有给出其符号映像（查过 dfhp473、dfhp4b00178 “Field groups”、dfhp3bn）；`GINIT`；`DATA=BLOCK`、`FIELDS=NO`、`TERM` 和 `SUFFIX`；用于打印机的 `CTRL`；字段有 `POS` 而没有 `SIZE` 的映像，`POS` 需要 `SIZE`（dfhp47g），Micro Focus 则给它其配置中的大小（CASXB0046）。
+- 对这样的映像集，`RECEIVE MAP` 按字段数据的名称（如 `NAMEI`，`OCCURS` 的某一个则如 `CODEI(2)`）取输入的 `values`。字段受保护（由 `ATTRB` 或屏幕上的属性）以及字符数超过 `LENGTH` 是描述的错误。输入的内容写到屏幕上并打开修改数据标记；标记打开的字段也会送来，内容是屏幕上的内容去掉空值，与 3270 发送的方式一样（dfhp31g）：有 `FSET` 的字段和之前输入过的字段。记录先置为空值；然后对每个送来的字段：送来内容的长度、标志字节和数据，数据按 `JUSTIFY` 靠左补空白或靠右补零，没有 `JUSTIFY` 时有 `NUM` 的字段靠右补零，否则靠左补空白（dfhp473）。空值表示被擦除的字段，其标志字节为 DFHBMEOF，即 X'80'（dfhp31j）。有 `CURSLOC=YES` 时，输入的 `cursor` 所在的字段会送来，带有 DFHBMCUR，即 X'02'，即使其中没有内容（dfhp47g）。`CLEAR` 和 PA 键以及没有字段送来时为 `MAPFAIL`，这时记录不变（dfhp31o）。小写不会转换为大写，因为决定这一点的终端和事务在描述中没有。
 
 ## Micro Focus 的 Enterprise Developer
 
