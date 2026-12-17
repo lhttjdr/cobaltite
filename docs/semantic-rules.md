@@ -491,6 +491,10 @@ illegal to create instances of DBCSCharacterArray in a single-byte environment" 
 follows. With `true`, it answers true; `DBCSCharacterArray` is refused all the same, as a character has one byte or
 two (cldbar0l, cldbar0i) by the code set of the locale, such as Shift-JIS or EUC in Japanese (cyswit, lhedbc01),
 which no page of the class library names, and Personal COBOL 1.1 has no source of `DBCSCharacterArray`.
+Where the class library of Personal COBOL 1.1 does otherwise in a double-byte environment, as picx.cbl of
+cobolpicx and chararry.cbl of `CharacterArray` do by `dbcsEnvironmentStatus`, `false` executes the single-byte way,
+`true` refuses it, and `"system"` executes it only where the bytes it reads have none of x"80" or more, which are
+single-byte in every code set, see [cobolpicx](compatibility.md#object-oriented-cobol-of-micro-focus).
 
 `screens = "gnucobol"` is in GC-run: the screen as cobc 3.2 shows it, measured in a terminal with
 [tools/screens](../tools/screens/README.md), see [what is known of it](compatibility.md#the-screen-of-gnucobol). `GC+IBM` and

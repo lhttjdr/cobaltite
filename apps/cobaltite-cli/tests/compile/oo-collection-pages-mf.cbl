@@ -9,8 +9,9 @@
       * "occurrencesOf" of Collection (clcoll0p, clcoll0u) and "clear"
       * (cldyar09); "growTo" of an Array (clseqn0k); "addAll" of a
       * SortedCollection, which sorts (clsrtd02); "asIdentitySet"
-      * (clcoll05); "hash" of a ValueSet, its size (clcoll0o); and
-      * "finalize" of a Bag (clbagg06), after which a message to it
+      * (clcoll05); "hash" of a ValueSet, its size (clcoll0o);
+      * "privatenew" (clvalu0e) and "ofReferences" (clvalu0c, clseqn0s);
+      * and "finalize" of a Bag (clbagg06), after which a message to it
       * ends the run.
        ENVIRONMENT DIVISION.
        OBJECT SECTION.
@@ -116,6 +117,23 @@
            INVOKE S "addAll" USING T
            SET D TO S
            PERFORM SHOW-D
+      * "privatenew" of ValueSet (clvalu0e), as "ofValues" sends it
+      * (valueset.cbl), and "ofReferences" of ValueSet (clvalu0c) and
+      * of OrderedCollection (clseqn0s).
+           MOVE 4 TO F
+           INVOKE ValueSet "privatenew" USING N COBOLComp5 F
+               RETURNING U
+           MOVE 7 TO E
+           INVOKE U "add" USING E
+           INVOKE U "add" USING E
+           INVOKE U "size" RETURNING K
+           DISPLAY K
+           INVOKE ValueSet "ofReferences" USING N RETURNING U
+           INVOKE U "size" RETURNING K
+           DISPLAY K
+           INVOKE OrderedCollection "ofReferences" USING N RETURNING T
+           INVOKE T "size" RETURNING K
+           DISPLAY K
            INVOKE Bag "ofValues" USING COBOLComp5 N RETURNING B
            INVOKE B "finalize" RETURNING B
            IF B = NULL DISPLAY "null" END-IF

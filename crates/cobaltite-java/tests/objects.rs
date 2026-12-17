@@ -391,9 +391,18 @@ fn recursive_set_refused() {
            INVOKE RecursiveSet \"includes\" USING O RETURNING R
            STOP RUN.
 ";
-    let errors = refused(source);
     let why = "not supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00)";
-    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    // Each of its methods, whose pages are there twice, for the class (clrcrs03) and for its
+    // instances (clrcrszz).
+    for (page, statement) in [
+        ("clrcrs06, clrcrs07", "INVOKE RecursiveSet \"includes\" USING O RETURNING R"),
+        ("clrcrs01, clrcrs02", "INVOKE RecursiveSet \"add\" USING O"),
+        ("clrcrs04, clrcrs05", "INVOKE RecursiveSet \"getSet\" RETURNING O"),
+        ("clrcrs08, clrcrs09", "INVOKE RecursiveSet \"remove\" USING O"),
+    ] {
+        let errors = refused(&source.replace("INVOKE RecursiveSet \"includes\" USING O RETURNING R", statement));
+        assert!(errors.iter().any(|e| e.contains(why)), "{page}: {errors:?}");
+    }
 }
 
 /// Methods of the intrinsic classes with INVOKE ... AS (clintr00, clcmp500, clcmpx00, clpicx00,
@@ -1284,4 +1293,45 @@ fn dbcs_environment_as_in_the_interpreter() {
         let expected = cobaltite_runtime::objects::dbcs_array_refused("withLengthValue", value);
         assert!(errors.contains(&expected), "{value:?}: {errors:?}");
     }
+}
+
+/// The rule run.dbcs-environment and cobolpicx, as in the interpreter: where picx.cbl of Personal
+/// COBOL for Windows 1.1 asks DBCSCharacterArray "if not isSBCSEnv" (lines 123, 451, 859), and a
+/// Dictionary by "equalbyLengthValue" of the template of its keys (dictinry.cbl, line 954), with
+/// false, true and without the rule; a collection "ofValues" compares other data as they are
+/// (collectn.cbl, line 269). Data of x"80" or more, which without the rule are refused there, Java
+/// does not take ("characters other than ASCII in data").
+#[test]
+fn cobolpicx_by_the_dbcs_environment_as_in_the_interpreter() {
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    cobolpicx IS CLASS \"picx\"\n    COBOLComp5 IS CLASS \"comp5\"\n    \
+             Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    OrderedCollection IS CLASS \"ordrdcll\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 C OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n\
+             01 P PIC X(6) VALUE \"banana\".\n01 Q PIC X(6) VALUE \"cherry\".\n01 H PIC X(3) VALUE \"key\".\n01 V PIC X(4) COMP-5 VALUE 7.\n\
+             01 N3 PIC S9(9) COMP-5 VALUE 3.\n01 N6 PIC S9(9) COMP-5 VALUE 6.\n01 I PIC S9(9) COMP-5 VALUE 8.\n01 R PIC 99 COMP-5.\n01 B PIC 99 COMP-X.\n01 D3 PIC 999.\n\
+             PROCEDURE DIVISION.\nINVOKE cobolpicx \"newClass\" USING N6 RETURNING C\n{statements}\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let keys = "MOVE 3 TO I\nINVOKE cobolpicx \"newClass\" USING I RETURNING T\nSET A TO NULL\nINVOKE Association \"newClass\" USING T A RETURNING U\n\
+                MOVE 8 TO I\nINVOKE Dictionary \"ofValues\" USING U I RETURNING D\nINVOKE C \"new\" RETURNING O\nINVOKE D \"atPut\" USING H O\n\
+                INVOKE D \"includesKey\" USING H RETURNING R\nDISPLAY R";
+    let runs = [
+        "INVOKE P AS C \"equalbyLengthValue\" USING N6 Q RETURNING B\nMOVE B TO D3\nDISPLAY D3",
+        "INVOKE C \"new\" RETURNING O\nINVOKE P AS C \"lessThan\" USING O RETURNING R\nDISPLAY R",
+        "INVOKE C \"withValue\" USING Q RETURNING O\nINVOKE O \"display\"\nDISPLAY \".\"",
+        "INVOKE P AS C \"atPut\" USING N3 \"N\"\nDISPLAY P",
+        "INVOKE P AS C \"setValue\" USING Q\nDISPLAY P",
+        "INVOKE C \"new\" RETURNING O\nINVOKE O \"asUppercase\" RETURNING A\nDISPLAY \"done\"",
+        "INVOKE V AS COBOLComp5 \"asPicX\" RETURNING O\nINVOKE O \"display\"\nINVOKE V AS COBOLComp5 \"asCharacterArray\" RETURNING O\nINVOKE O \"display\"\nDISPLAY \".\"",
+        keys,
+        "MOVE 3 TO I\nINVOKE cobolpicx \"newClass\" USING I RETURNING T\nMOVE 8 TO I\nINVOKE OrderedCollection \"ofValues\" USING T I RETURNING D\n\
+         INVOKE D \"add\" USING H\nINVOKE D \"includes\" USING H RETURNING R\nDISPLAY R",
+    ];
+    for value in ["true", "false"] {
+        common::with_rules(mf_with_run(&format!("dbcs-environment = {value}")), || check_runs(&format!("oo-picx-dbcs-{value}"), client, &[], &runs));
+    }
+    check_runs("oo-picx-dbcs-unset", client, &[], &runs);
+    let failures = common::with_rules(mf_with_run("dbcs-environment = true"), || java_failures("oo-picx-dbcs-true-why", &[vec![client("Why", keys)]], Dialect::MicroFocus));
+    assert!(failures.contains("compares cobolpicx data by \"equalbyLengthValue\", in a double-byte environment, as run.dbcs-environment is true"), "{failures}");
 }

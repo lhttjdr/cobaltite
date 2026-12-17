@@ -1726,29 +1726,37 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
-  "lessThanOrEqual" to its elements of objects, a method written in COBOL, as "There is no default
-  method for this in Base" (opfwcl); `setSortMethod` names a method of an object written in COBOL
-  which gets two elements and gives back 1 if the first comes first, 0 if not, in PIC X COMP-5
-  (clsrtd0c, opfwcl, rhclex05). Each such method is entered from the INVOKE, which goes on when it
-  comes back, as after the initialization of a class. Elements "ofValues" of COBOLComp5 and
-  cobolcompx are compared as binary numbers without a sign ("lessThanOrEqualByLengthValue",
-  clintr0g). `atPut` and `insertAllAfter` raise an exception (clsrtd05, clsrtd08); the methods of
-  OrderedCollection which keep the order are as above. Refused: an element which the sort method
-  puts neither before nor after another one, as "lessThanOrEqual" does with equal objects, since no
-  page tells where it goes; which elements are compared, and how often, no page tells either, and
-  Cobaltite looks for each place by halves, and compares the element with those next to the place
-  found; elements of cobolpicx, CharacterArrays and ByteArrays, which the collection does not yet
-  compare as their `lessThanOrEqual` does (see CharacterArray above); `setSortMethod` of a collection with elements (whether it sorts them again
-  the page does not tell) or "ofValues" (the method gets object references); `setSortEntry`, whose
-  page tells of a parameter which it does not have; `withAllandSortMethod`, whose page says both
-  "the default sort method" and the method it gets; other methods after `addNoSort` before
-  `reSort`, which "has undefined behavior" (clsrtd03); a message to a collection while it sorts. Where
-  equal elements go was searched for on 2026-12-17 in the local manuals and on the web ("SortedCollection"
-  "lessThanOrEqual" equal elements order; "SortedCollection" "setSortMethod"): opfwcl of Object COBOL 4.1,
-  Server Express 2.0 and REUZE 6.0d says only "duplicates allowed".
+  "lessThanOrEqual" to its elements of objects: a method written in COBOL, as "There is no default
+  method for this in Base" (opfwcl), or that of a CharacterArray or ByteArray (clchar10, clbyar0z);
+  `setSortMethod` names a method of an object written in COBOL which gets two elements and gives
+  back 1 if the first comes first, 0 if not, in PIC X COMP-5 (clsrtd0c, opfwcl, rhclex05). Each
+  such method is entered from the INVOKE, which goes on when it comes back, as after the
+  initialization of a class. Elements "ofValues" are compared by "lessThanOrEqualByLengthValue" of
+  the template: of COBOLComp5 and cobolcompx as binary numbers without a sign (clintr0g), of
+  SignedCobolComp5 with one (clscm506), of cobolpicx as COBOL compares characters (picx.cbl).
+  Which elements are compared, in which order, and where equal elements go, the pages do not
+  tell (searched for on 2026-12-17 in the local manuals and on the web: opfwcl of Object COBOL
+  4.1, Server Express 2.0 and REUZE 6.0d says only "duplicates allowed"); srtdclln.cbl of
+  Personal COBOL for Windows 1.1 (1996) settles it: `add` looks for the place by halves and puts
+  the element after those which the sort method puts before it ("indexForInserting"), so after
+  equal ones by "lessThanOrEqual"; `addAll` adds the elements at the end, and `reSort` and
+  `setSortMethod` leave them as they are, then each sorts them all by its quicksort ("sort"), so
+  `setSortMethod` also sorts the elements which are there; `withAllandSortMethod` (clsrtd0e)
+  makes one with the template and the size of aCollection, then sends `setSortMethod` and
+  `addAll`. `withAll` of SortedCollection, OrderedCollection, Array, Bag, ValueSet and
+  IdentitySet, "Creates a new instance of a collection with the same members as aCollection"
+  (clcoll14, clarrd03), makes one with the template and the size of aCollection and adds its
+  elements as `addAll` does (collectn.cbl), to an Array one after the other (arrayed.cbl) (test
+  `micro_focus_sorted_collection_by_its_source`, and `oo-sorted-mf` compiled and in Java). `atPut`
+  and `insertAllAfter` raise an exception (clsrtd05, clsrtd08); the methods of OrderedCollection
+  which keep the order are as above. Refused: `setSortMethod` and `withAllandSortMethod` of a
+  collection "ofValues" (the method gets object references); `withAll` of an Array or
+  OrderedCollection with a Bag, ValueSet or IdentitySet, whose order no page tells; `setSortEntry`,
+  whose page tells of a parameter which it does not have; other methods after `addNoSort` before
+  `reSort`, which "has undefined behavior" (clsrtd03); a message to a collection while it sorts.
 - Collections "ofValues", which store "intrinsic data instead of object handles" (7.2): a Bag,
   an Array, an OrderedCollection and a ValueSet "ofValues" of a template (clbagg0b, clseqn0t,
-  clvalu0d), and a Dictionary or IdentityDictionary of a clone of Association (7.3). A template
+  clvalu0d), and a Dictionary or IdentityDictionary of a clone of Association (7.3). `privatenew` of ValueSet, "PRIVATE. Method to create a ValueSet of any type" (clvalu0e), makes what `ofValues` and `ofReferences` make, which send it with the length of the data of the template or of an object reference (valueset.cbl); with another length it is refused (test `micro_focus_collection_pages`). A template
   is an intrinsic class of the library, COBOLComp5 (`COBOLComp5 is class "comp5"`, clcmp500),
   cobolcompx (`cobolcompx is class "compx"`, clcmpx00) or cobolpicx (`cobolpicx is class "picx"`,
   clpicx00), which "can store data" four, four and one byte long, or a clone which `newClass`
@@ -1842,6 +1850,25 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   of cobolpicx; `getAddress` (clintr05); an argument which is not an instance of an
   intrinsic class where one is taken; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
   of Object COBOL tells nothing.
+  By the rule `run.dbcs-environment` (see DBCSCharacterArray below): picx.cbl does otherwise
+  "if not isSBCSEnv", where it asks DBCSCharacterArray "StringLengthInBytes" of the value of
+  the "...byLengthValue" comparisons (clpicx0h, clpicx0k, clpicx0l; lines 123, 192, 268, 304),
+  which `equal`, `lessThan` and the others of intrnsic.cbl send; "charLengthInBytes" of the
+  character of `atPut` (clpicx07; line 451); and "isDBCSStringLengthValue" of the value of
+  `setValue` (line 859), which `withValue` and `withLengthValue` send (intrnsic.cbl; picx.cbl, line 67),
+  as do the methods which make new cobolpicx data of an instance (`concat`, `asUppercase`,
+  `asLowercase`, `trimBlanks`, `asSeparateLines`, `equalsIgnoreCasebyLengthValue`; lines 165,
+  353, 544, 712, 755, 811, 829), `asPicX` of numbers and of a CharacterArray (comp5.cbl, line
+  326; compx.cbl, line 279; chararry.cbl, line 816); `asCharacterArray` and `description` make
+  a CharacterArray by "withLengthValue", whose "setValue" asks the same (chararry.cbl, lines 64
+  and 487). A Dictionary compares keys and data of a template by "equalbyLengthValue" of the
+  template (dictinry.cbl, line 954), and a collection "ofValues" other data as they are
+  (collectn.cbl, line 269; valueset.cbl, dynarray.cbl). With `false`, the single-byte way is
+  executed; with `true`, these are refused, as DBCSCharacterArray is; with `"system"`, they are
+  executed only where the bytes which that reads have none of x"80" or more, as those are
+  single-byte characters in every code set (cyswit, lhedbc01, gsfeat), else refused with the
+  name of the rule. Interpreter, compiled programs and Java alike; Java takes no data of x"80"
+  or more in any case.
 - SignedCobolComp5 (`SignedCobolComp5 is class "scomp5"`), which "stores a signed COBOL pic x(n)
   comp-5" (clscm500), a subclass of COBOLComp5, of data four bytes long, as a template, with
   `INVOKE ... AS` and in instances: the methods of COBOLComp5 above, but `lessThanbyLengthValue`

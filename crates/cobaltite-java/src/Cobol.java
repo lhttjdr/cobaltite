@@ -3797,6 +3797,7 @@ final class Cobol {
             for (int k = 0; k < compared.length; k++) {
                 if (name.equalsIgnoreCase(compared[k])) {
                     byte[] o = otherData(compared[k], c, isPicX, arguments);
+                    picxBranch(isPicX, compared[k], "StringLengthInBytes", o);
                     boolean value = holds(compared[k], t, bytes, o, k);
                     return giveBoolean(compared[k], gives, given, value, truth);
                 }
@@ -3806,6 +3807,7 @@ final class Cobol {
                 if (name.equalsIgnoreCase(byObject[k])) {
                     byte[] o = instanceIn(byObject[k], one(byObject[k], arguments)).bytes();
                     fits(byObject[k], c, isPicX, o.length);
+                    picxBranch(isPicX, byObject[k], "StringLengthInBytes", o);
                     boolean value = holds(byObject[k], t, bytes, o, k);
                     return giveBoolean(byObject[k], gives, given, value, "PIC 99 COMP-5");
                 }
@@ -3842,10 +3844,14 @@ final class Cobol {
                 byte[] o = instanceIn("concat", one("concat", arguments)).bytes();
                 byte[] made = java.util.Arrays.copyOf(bytes, bytes.length + o.length);
                 System.arraycopy(o, 0, made, bytes.length, o.length);
+                if (self != null) {
+                    picxBranch(true, "concat", "isDBCSStringLengthValue", made);
+                }
                 return giveHeld("concat", gives, given, givenArea, self, made, new Template(Intrinsic.PIC_X, made.length));
             }
             if (name.equalsIgnoreCase("asSeparateLines") && isPicX) {
                 noArguments("asSeparateLines", arguments);
+                picxBranch(true, "asSeparateLines", "isDBCSStringLengthValue", bytes);
                 List<Long> elements = new ArrayList<>();
                 int from = 0;
                 for (int i = 0; i <= bytes.length; i++) {
@@ -3878,10 +3884,12 @@ final class Cobol {
             if (name.equalsIgnoreCase("asPicX") && !isPicX) {
                 noArguments("asPicX", arguments);
                 byte[] digits = digitsIn("asPicX", t, bytes);
+                libraryBranch("\"asPicX\" of " + c, "\"setValue\" of picx.cbl", "isDBCSStringLengthValue", digits);
                 return giveObject("asPicX", gives, given, madeLibrary(new Value(new Template(Intrinsic.PIC_X, digits.length), digits), false));
             }
             if (name.equalsIgnoreCase("equalsIgnoreCasebyLengthValue") && isPicX) {
                 byte[] o = otherData("equalsIgnoreCasebyLengthValue", c, true, arguments);
+                picxBranch(true, "equalsIgnoreCasebyLengthValue", "isDBCSStringLengthValue", o);
                 boolean same = o.length == bytes.length
                         && java.util.Arrays.equals(folded(bytes, true, "equalsIgnoreCasebyLengthValue", c), folded(o, true, "equalsIgnoreCasebyLengthValue", c));
                 return giveBoolean("equalsIgnoreCasebyLengthValue", gives, given, same, truth);
@@ -3916,6 +3924,7 @@ final class Cobol {
                     throw fail("\"setValue\" reads " + t.size() + " bytes, the size of the intrinsic, but " + arguments[0].name + " has " + from.length
                             + ", so it would read past its end");
                 }
+                picxBranch(isPicX, "setValue", "isDBCSStringLengthValue", java.util.Arrays.copyOf(from, t.size()));
                 putHeld(item, self, java.util.Arrays.copyOf(from, t.size()));
                 return null;
             }
@@ -3954,6 +3963,7 @@ final class Cobol {
                 if (character.length != 1) {
                     throw fail("the method \"atPut\" takes a character in PIC X, but " + arguments[1].name + " has " + character.length + " bytes");
                 }
+                picxBranch(isPicX, "atPut", "charLengthInBytes", character);
                 byte[] changed = bytes.clone();
                 changed[(int) i - 1] = character[0];
                 putHeld(item, self, changed);
@@ -3986,16 +3996,21 @@ final class Cobol {
                 } else {
                     made = folded(bytes, isUpper, name, c);
                 }
+                if (self != null && !name.equalsIgnoreCase("asPicX")) {
+                    picxBranch(true, name, "isDBCSStringLengthValue", made);
+                }
                 return giveHeld(name, gives, given, givenArea, self, made, of);
             }
             if (name.equalsIgnoreCase("asCharacterArray") || (name.equalsIgnoreCase("description") && !isPicX)) {
                 noArguments(name, arguments);
                 byte[] characters = isPicX ? bytes.clone() : digitsIn(name, t, bytes);
+                charactersBranch(name, c, characters);
                 return giveObject(name, gives, given, newCharacters(characters, false));
             }
             if (name.equalsIgnoreCase("description")) {
                 // That of a CharacterArray of its characters (clpicx0e, picx.cbl): between quotation marks (chararry.cbl).
                 noArguments(name, arguments);
+                charactersBranch(name, c, bytes);
                 return giveObject(name, gives, given, newCharacters(quoted(bytes), false));
             }
             if (name.equalsIgnoreCase("getAddress")) {
@@ -4038,8 +4053,101 @@ final class Cobol {
             }
         }
 
+        /**
+         * [MF] "withAll" of Bag, ValueSet, IdentitySet, Array, OrderedCollection and SortedCollection (clcoll14, clarrd03), and
+         * "withAllandSortMethod" of SortedCollection (clsrtd0e), as `with_all` of cobaltite-runtime: "ofValues" with the template and the
+         * size of aCollection, then "addAll" (collectn.cbl), "atPut" in the order of "do" (arrayed.cbl), "setSortMethod" first (srtdclln.cbl).
+         */
+        private static Object withAll(String file, String name, int gives, String given, Arg[] arguments) {
+            String which = switch (file) {
+                case ARRAY -> "Array";
+                case ORDERED -> "OrderedCollection";
+                case SORTED -> "SortedCollection";
+                case BAG -> "Bag";
+                case VALUE_SET -> "ValueSet";
+                default -> "IdentitySet";
+            };
+            String a = (which.equals("Array") || which.equals("OrderedCollection") || which.equals("IdentitySet") ? "an " : "a ") + which;
+            boolean sorting = name.equalsIgnoreCase("withAllandSortMethod");
+            if (arguments.length != (sorting ? 3 : 1)) {
+                throw fail(sorting ? "the method \"withAllandSortMethod\" has three parameters" : "the method \"withAll\" has one parameter");
+            }
+            Arg c = arguments[0];
+            long o = objectOf(name, c);
+            Object l = o == 0 ? null : libraryOf(o);
+            Template values;
+            int size;
+            if (l instanceof Bag b) {
+                values = b.values;
+                size = b.elements.size();
+            } else if (l instanceof ValueSet s) {
+                values = s.values;
+                size = s.elements.size();
+            } else if (l instanceof Ordered d) {
+                values = d.values;
+                size = d.elements.size();
+            } else if (l instanceof ArrayOf r) {
+                values = r.values;
+                size = r.elements.size();
+            } else {
+                throw fail("not supported: " + q(name) + " of " + which + " with " + c.name + ", which is not a Bag, ValueSet, IdentitySet, Array, OrderedCollection or"
+                        + " SortedCollection, as the class library reference does not tell what the template and the size of another object are");
+            }
+            Object library;
+            switch (file) {
+                case ARRAY, ORDERED -> {
+                    List<Long> all = sequenceIn(name, a, c, values);
+                    if (all == null) {
+                        throw fail("not supported: " + q(name) + " of " + which + " with " + c.name
+                                + ", which is not an Array, OrderedCollection or SortedCollection, as no page tells in which order it gives its elements");
+                    }
+                    library = file.equals(ARRAY) ? new ArrayOf(all, values) : new Ordered(all, size, values);
+                }
+                case BAG -> {
+                    Bag b = new Bag(values);
+                    b.elements.addAll(membersForSet(name, a, c, values).members());
+                    library = b;
+                }
+                case VALUE_SET, IDENTITY_SET -> {
+                    boolean identity = file.equals(IDENTITY_SET);
+                    if (identity && values != null) {
+                        throw fail("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare,"
+                                + " as the class library reference does not tell how it compares them");
+                    }
+                    List<Long> elements = new ArrayList<>();
+                    for (long m : membersForSet(name, a, c, values).members()) {
+                        addedToSet(elements, m, name, identity, values);
+                    }
+                    library = new ValueSet(elements, size, identity, values);
+                }
+                default -> {
+                    Sorted sorted = new Sorted();
+                    if (sorting) {
+                        if (values != null) {
+                            throw fail("not supported: \"withAllandSortMethod\" of a collection \"ofValues\", as the sort method gets object references (opfwcl, rhclex05)"
+                                    + " and no page tells what it gets for intrinsic data");
+                        }
+                        String of = "the method \"withAllandSortMethod\"";
+                        sorted.receiver = receiverOf(of, arguments[1]);
+                        sorted.method = messageOf("a SortedCollection", of, arguments[2]);
+                    }
+                    List<Long> members = membersForSet(name, a, c, values).members();
+                    Ordered d = new Ordered(new ArrayList<>(), size, values, sorted);
+                    long made = madeLibrary(d, false);
+                    Long back = giveObject(name, gives, given, made);
+                    sortInto(all.get((int) made - 1), d, new ArrayList<>(members), null);
+                    return back;
+                }
+            }
+            return giveObject(name, gives, given, madeLibrary(library, false));
+        }
+
         /** [MF] A message to a class of the class library, by its name or its class object. */
         private static Object toLibraryClass(String file, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            boolean isCollection = List.of(ARRAY, ORDERED, SORTED, BAG, VALUE_SET, IDENTITY_SET).contains(file);
+            if (isCollection && (name.equalsIgnoreCase("withAll") || (file.equals(SORTED) && name.equalsIgnoreCase("withAllandSortMethod")))) {
+                return withAll(file, name, gives, given, arguments);
+            }
             switch (file) {
                 case CHARACTER_ARRAY:
                     return toTexts(false, name, gives, given, arguments);
@@ -4389,7 +4497,7 @@ final class Cobol {
             if (library instanceof Bag || library instanceof ValueSet) {
                 boolean identity = library instanceof ValueSet s && s.identity;
                 for (int i = 1; i < elements.size(); i++) {
-                    if (!equal(method, identity, elements.get(0), elements.get(i))) {
+                    if (!equal(method, identity, elements.get(0), elements.get(i), values)) {
                         throw fail("not supported: " + q(method) + " of " + which
                                 + " with elements which are not equal, as it \"stores non-ordered elements\" (clbagg00, clvalu00) and no page tells in which order it passes them");
                     }
@@ -4636,7 +4744,7 @@ final class Cobol {
                     ValueSet s = (ValueSet) library;
                     List<Long> members = new ArrayList<>();
                     for (long k : kept) {
-                        addedToSet(members, k, method, s.identity);
+                        addedToSet(members, k, method, s.identity, s.values);
                     }
                     return giveObject(method, gives, given, madeLibrary(new ValueSet(members, s.capacity, s.identity, values), false));
                 }
@@ -4844,7 +4952,7 @@ final class Cobol {
                     Ordered c = new Ordered(new ArrayList<>(), elements.size(), values, sorted);
                     long made = madeLibrary(c, false);
                     Long back = giveObject(method, gives, given, made);
-                    sortInto(all.get((int) made - 1), c, new ArrayList<>(), new ArrayList<>(elements));
+                    sortInto(all.get((int) made - 1), c, new ArrayList<>(elements), null);
                     return back;
                 }
             }
@@ -4998,9 +5106,21 @@ final class Cobol {
 
         /** [MF] Whether two objects are equal for a collection (7.1), as `are_equal` of cobaltite-runtime. */
         private static boolean areEqual(String method, long a, long b) {
+            return areEqual(method, a, b, null);
+        }
+
+        /** [MF] As `are_equal_in` of cobaltite-runtime: {@code values}, the template of a collection "ofValues" other than a Dictionary, whose data are compared as they are. */
+        private static boolean areEqual(String method, long a, long b, Template values) {
             Value va = libraryOf(a) instanceof Value v ? v : null;
             Value vb = libraryOf(b) instanceof Value v ? v : null;
             if (va != null && vb != null && va.template().equals(vb.template())) {
+                if (va.template().intrinsic() == Intrinsic.PIC_X && values == null) {
+                    String why = dbcsBranch(q(method) + " of a collection, which compares cobolpicx data by \"equalbyLengthValue\",",
+                            "picx.cbl of Personal COBOL for Windows 1.1 asks \"StringLengthInBytes\" of DBCSCharacterArray", new byte[][] {va.bytes(), vb.bytes()}, false);
+                    if (why != null) {
+                        throw fail(why);
+                    }
+                }
                 return java.util.Arrays.equals(va.bytes(), vb.bytes());
             }
             if (va != null || vb != null) {
@@ -5046,17 +5166,25 @@ final class Cobol {
 
         /** [MF] By "equal", or by object reference. */
         private static boolean equal(String method, boolean identity, long a, long b) {
+            return equal(method, identity, a, b, null);
+        }
+
+        private static boolean equal(String method, boolean identity, long a, long b, Template values) {
             if (identity && libraryOf(a) instanceof Value va && libraryOf(b) instanceof Value vb) {
                 // Intrinsic data, which have no object references, by their bytes: "if key1 = key2" (idictnry.cbl of Personal COBOL 1.1).
                 return va.template().equals(vb.template()) && java.util.Arrays.equals(va.bytes(), vb.bytes());
             }
-            return identity ? a == b : areEqual(method, a, b);
+            return identity ? a == b : areEqual(method, a, b, values);
         }
 
         /** [MF] Where the first element equal to this one is, or -1. */
         private static int firstOf(List<Long> all, long element, String method, boolean identity) {
+            return firstOf(all, element, method, identity, null);
+        }
+
+        private static int firstOf(List<Long> all, long element, String method, boolean identity, Template values) {
             for (int i = 0; i < all.size(); i++) {
-                if (equal(method, identity, all.get(i), element)) {
+                if (equal(method, identity, all.get(i), element, values)) {
                     return i;
                 }
             }
@@ -5065,15 +5193,19 @@ final class Cobol {
 
         /** [MF] "add" of an element to a set, which ignores a duplicate (clvalu01 of Server Express 1.0). */
         private static void addedToSet(List<Long> elements, long element, String method, boolean identity) {
-            if (firstOf(elements, element, method, identity) < 0) {
+            addedToSet(elements, element, method, identity, null);
+        }
+
+        private static void addedToSet(List<Long> elements, long element, String method, boolean identity, Template values) {
+            if (firstOf(elements, element, method, identity, values) < 0) {
                 elements.add(element);
             }
         }
 
-        private static int countOf(String method, List<Long> all, long element) {
+        private static int countOf(String method, List<Long> all, long element, Template values) {
             int n = 0;
             for (long k : all) {
-                if (areEqual(method, k, element)) {
+                if (areEqual(method, k, element, values)) {
                     n++;
                 }
             }
@@ -5776,7 +5908,7 @@ final class Cobol {
                     }
                     List<Long> members = new ArrayList<>();
                     for (long e : all) {
-                        addedToSet(members, e, name, identity);
+                        addedToSet(members, e, name, identity, values);
                     }
                     made = new ValueSet(members, all.size(), identity, values);
                 }
@@ -5838,13 +5970,13 @@ final class Cobol {
                 }
                 if (isAdd && library instanceof ValueSet s) {
                     for (long m : members) {
-                        addedToSet(s.elements, m, name, s.identity);
+                        addedToSet(s.elements, m, name, s.identity, s.values);
                     }
                 } else if (isAdd) {
                     elements.addAll(members);
                 } else {
                     for (long m : members) {
-                        int i = positionOf(name, elements, m);
+                        int i = positionOf(name, elements, m, values);
                         if (i >= 0) {
                             elements.remove(i);
                         } else if (library instanceof Bag) {
@@ -5866,7 +5998,7 @@ final class Cobol {
                 }
                 List<Long> all = stored.get();
                 long o = elementIn(name, which, e, values);
-                int found = positionOf(name, all, o);
+                int found = positionOf(name, all, o, values);
                 forget(o);
                 return giveWord(name, gives, given, found + 1);
             }
@@ -5976,7 +6108,7 @@ final class Cobol {
                 }
                 long o = elementIn(name, "a Bag", e, b.values);
                 // Each one is compared with those there, as the bag does to count them.
-                countOf(name, b.elements, o);
+                countOf(name, b.elements, o, b.values);
                 for (int i = 0; i < times; i++) {
                     b.elements.add(o);
                 }
@@ -5985,7 +6117,7 @@ final class Cobol {
             if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
                 // "Return true if this bag contains anElement" (clbagg07); "Return the number of occurrences" (clbagg09).
                 long o = elementIn(name, "a Bag", one(name, arguments), b.values);
-                int n = countOf(name, b.elements, o);
+                int n = countOf(name, b.elements, o, b.values);
                 forget(o);
                 return name.equalsIgnoreCase("includes")
                         ? giveBoolean("includes", gives, given, n > 0, "PIC 99 COMP-5")
@@ -5997,7 +6129,7 @@ final class Cobol {
                 long o = elementIn(name, "a Bag", e, b.values);
                 int found = -1;
                 for (int i = 0; i < b.elements.size() && found < 0; i++) {
-                    found = areEqual("remove", b.elements.get(i), o) ? i : -1;
+                    found = areEqual("remove", b.elements.get(i), o, b.values) ? i : -1;
                 }
                 forget(o);
                 if (found < 0) {
@@ -6067,9 +6199,9 @@ final class Cobol {
             return o;
         }
 
-        private static int positionOf(String method, List<Long> all, long element) {
+        private static int positionOf(String method, List<Long> all, long element, Template values) {
             for (int i = 0; i < all.size(); i++) {
-                if (areEqual(method, all.get(i), element)) {
+                if (areEqual(method, all.get(i), element, values)) {
                     return i;
                 }
             }
@@ -6122,7 +6254,7 @@ final class Cobol {
                 Arg e = one(name, arguments);
                 List<Long> all = stored(name, elements);
                 long o = elementIn(name, "an Array", e, a.values);
-                int n = countOf(name, all, o);
+                int n = countOf(name, all, o, a.values);
                 forget(o);
                 return name.equalsIgnoreCase("includes")
                         ? giveBoolean("includes", gives, given, n > 0, "PIC 99 COMP-5")
@@ -6293,7 +6425,7 @@ final class Cobol {
                 long o = elementIn(name, which, arguments[0], values);
                 int found = -1;
                 for (int k = range[0]; k < range[1]; k++) {
-                    if (identity ? all.get(k) == o : areEqual(name, all.get(k), o)) {
+                    if (identity ? all.get(k) == o : areEqual(name, all.get(k), o, values)) {
                         found = k;
                         if (!name.equalsIgnoreCase("lastIndexOf")) {
                             break;
@@ -6315,7 +6447,7 @@ final class Cobol {
                 }
                 long o = elementIn(name, which, arguments[0], values);
                 long e = all.get((int) i - 1);
-                boolean isThere = identity ? e == o : areEqual(name, e, o);
+                boolean isThere = identity ? e == o : areEqual(name, e, o, values);
                 forget(o);
                 return new Object[] {giveBoolean(name, gives, given, isThere, "PIC 99 COMP-5")};
             }
@@ -6341,7 +6473,7 @@ final class Cobol {
             at:
             for (int k = (int) i - 1; k < all.size() + 1 - sub.size(); k++) {
                 for (int n = 0; n < sub.size(); n++) {
-                    if (!areEqual(name, all.get(k + n), sub.get(n))) {
+                    if (!areEqual(name, all.get(k + n), sub.get(n), values)) {
                         continue at;
                     }
                 }
@@ -6367,7 +6499,7 @@ final class Cobol {
             long o = elementIn("replaceAll", which, arguments[0], values);
             List<Integer> found = new ArrayList<>();
             for (int k = range[0]; k < range[1]; k++) {
-                if (areEqual("replaceAll", all.get(k), o)) {
+                if (areEqual("replaceAll", all.get(k), o, values)) {
                     found.add(k);
                 }
             }
@@ -6416,7 +6548,7 @@ final class Cobol {
                 givesNothing(name, gives, given);
                 long o = elementIn(name, which, arguments[0], c.values);
                 long o2 = elementIn(name, which, arguments[1], c.values);
-                int i = positionOf(name, elements, o2);
+                int i = positionOf(name, elements, o2, c.values);
                 if (i < 0) {
                     throw raised(the + " does not contain " + arguments[1].name + " for " + q(name));
                 }
@@ -6428,7 +6560,7 @@ final class Cobol {
                 // (cldyar03, cldyar07)
                 Arg e = one(name, arguments);
                 long o = elementIn(name, which, e, c.values);
-                int i = positionOf(name, elements, o);
+                int i = positionOf(name, elements, o, c.values);
                 if (i < 0) {
                     throw raised(the + " does not contain " + e.name + " for " + q(name));
                 }
@@ -6468,7 +6600,7 @@ final class Cobol {
                 Arg e = one("remove", arguments);
                 givesNothing("remove", gives, given);
                 long o = elementIn("remove", which, e, c.values);
-                int i = positionOf("remove", elements, o);
+                int i = positionOf("remove", elements, o, c.values);
                 if (i < 0) {
                     throw raised(the + " does not contain " + e.name + " for \"remove\"");
                 }
@@ -6525,7 +6657,7 @@ final class Cobol {
             if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
                 // (clseqn0r)
                 long o = elementIn(name, which, one(name, arguments), c.values);
-                int n = countOf(name, elements, o);
+                int n = countOf(name, elements, o, c.values);
                 forget(o);
                 return name.equalsIgnoreCase("includes")
                         ? giveBoolean("includes", gives, given, n > 0, "PIC 99 COMP-5")
@@ -6696,7 +6828,7 @@ final class Cobol {
                 at:
                 while (k + sub.size() <= all.size()) {
                     for (int n = 0; n < sub.size(); n++) {
-                        if (!areEqual(name, all.get(k + n), sub.get(n))) {
+                        if (!areEqual(name, all.get(k + n), sub.get(n), values)) {
                             k++;
                             continue at;
                         }
@@ -6734,7 +6866,7 @@ final class Cobol {
                 long o = elementIn(name, which, e, values);
                 List<Long> made = new ArrayList<>();
                 for (long k : all) {
-                    if (!areEqual(name, k, o)) {
+                    if (!areEqual(name, k, o, values)) {
                         made.add(k);
                     }
                 }
@@ -6813,9 +6945,29 @@ final class Cobol {
             return (int) i - 1;
         }
 
+        /**
+         * [MF] "privatenew" of ValueSet and IdentitySet (clvalu0e), as `private_new` of cobaltite-runtime: what "ofValues" or
+         * "ofReferences" makes, which send it with the "sizeInBytes" of the template or {@code objectReferenceSize} (valueset.cbl).
+         */
+        private static Made privateNew(String which, Arg[] arguments) {
+            if (arguments.length != 3) {
+                throw fail("the method \"privatenew\" has three parameters");
+            }
+            int size = sizeIn("privatenew", arguments[0]);
+            Template values = templateOrNull("privatenew", arguments[1]);
+            int stride = sizeIn("privatenew", arguments[2]);
+            long wanted = values != null ? values.size() : OBJECT_HANDLE_SIZE;
+            if (stride != wanted) {
+                throw fail("not supported: \"privatenew\" of " + which + " with lnkstride " + stride + ", not " + wanted + ", the length of "
+                        + (values != null ? "the data of the template" : "an object reference") + ", as no page and no source tells what it holds then (clvalu0e, valueset.cbl)");
+            }
+            return new Made(values, size);
+        }
+
         /** [MF] "ofReferences" and "ofValues" of ValueSet and IdentitySet (clvalu03, clvalu0d). */
         private static Object toSets(boolean identity, String name, int gives, String given, Arg[] arguments) {
-            Made made = madeFor(identity ? "IdentitySet" : "ValueSet", arguments, name);
+            String which = identity ? "IdentitySet" : "ValueSet";
+            Made made = name.equalsIgnoreCase("privatenew") ? privateNew(which, arguments) : madeFor(which, arguments, name);
             if (identity && made.values() != null) {
                 throw fail("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare,"
                         + " as the class library reference does not tell how it compares them");
@@ -6876,7 +7028,7 @@ final class Cobol {
                 givesNothing("add", gives, given);
                 long o = elementIn("add", which, e, s.values);
                 int before = elements.size();
-                addedToSet(elements, o, "add", s.identity);
+                addedToSet(elements, o, "add", s.identity, s.values);
                 if (elements.size() == before) {
                     forget(o);
                 }
@@ -6885,7 +7037,7 @@ final class Cobol {
             if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
                 // (clvalu09 of 1.0, clvalu0b)
                 long o = elementIn(name, which, one(name, arguments), s.values);
-                boolean found = firstOf(elements, o, name, s.identity) >= 0;
+                boolean found = firstOf(elements, o, name, s.identity, s.values) >= 0;
                 forget(o);
                 return name.equalsIgnoreCase("includes")
                         ? giveBoolean("includes", gives, given, found, "PIC 99 COMP-5")
@@ -6899,7 +7051,7 @@ final class Cobol {
                             + " after RETURNING, as the class library reference says that it gives back the element but lists no returning parameter");
                 }
                 long o = elementIn("remove", which, e, s.values);
-                int found = firstOf(elements, o, "remove", s.identity);
+                int found = firstOf(elements, o, "remove", s.identity, s.values);
                 forget(o);
                 if (found < 0) {
                     throw raised(which + " does not have " + e.name + " for \"remove\"");
@@ -6942,12 +7094,12 @@ final class Cobol {
                     if (name.equalsIgnoreCase("concat")) {
                         made = new ArrayList<>(elements);
                         for (long k : m.members()) {
-                            addedToSet(made, k, name, s.identity);
+                            addedToSet(made, k, name, s.identity, s.values);
                         }
                     } else if (m.byReference() == s.identity) {
                         made = new ArrayList<>();
                         for (long k : elements) {
-                            if (firstOf(m.members(), k, name, s.identity) < 0) {
+                            if (firstOf(m.members(), k, name, s.identity, s.values) < 0) {
                                 made.add(k);
                             }
                         }
@@ -7021,6 +7173,9 @@ final class Cobol {
                         throw fail(q(m) + " reads " + size + " bytes, but " + value.name + " has " + from.length + ", so it would read past its end");
                     }
                     bytes = java.util.Arrays.copyOf(from, size);
+                    if (template.intrinsic() == Intrinsic.PIC_X) {
+                        libraryBranch(q(m) + " of cobolpicx", "\"setValue\" of picx.cbl", "isDBCSStringLengthValue", bytes);
+                    }
                 }
                 return giveObject(m, gives, given, madeLibrary(new Value(new Template(template.intrinsic(), size), bytes), false));
             }
@@ -7686,6 +7841,7 @@ final class Cobol {
                 if (characters.length == 0) {
                     throw fail("not supported: \"asPicX\" of " + which + " of no characters, as \"newClass\" of cobolpicx, which it sends, makes a clone for 1 byte or more");
                 }
+                libraryBranch("\"asPicX\" of " + which, "\"setValue\" of picx.cbl", "isDBCSStringLengthValue", characters);
                 return giveObject(name, gives, given, madeLibrary(new Value(new Template(Intrinsic.PIC_X, characters.length), characters.clone()), false));
             } else if (name.equalsIgnoreCase("asCOMP5Object")) {
                 // (clchar03, clbyar03) what "asCOMP5" gives, in an instance of COBOLComp5.
@@ -8346,6 +8502,58 @@ final class Cobol {
 
         /** [MF] Whether the run is in a double-byte environment, as the rule run.dbcs-environment of the program which sends the message has it, or null. */
         static Boolean dbcs;
+
+        /** [MF] As `single_byte_in_any_code_set` of cobaltite-runtime: no byte of x"80" or more. */
+        static boolean singleByteInAnyCodeSet(byte[] bytes) {
+            for (byte b : bytes) {
+                if ((b & 0xFF) >= 0x80) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /** [MF] As `dbcs_branch` of cobaltite-runtime: why a method which does otherwise in a double-byte environment is refused, or null if it is executed. */
+        static String dbcsBranch(String what, String asks, byte[][] read, boolean whole) {
+            if (dbcs == Boolean.FALSE) {
+                return null;
+            }
+            if (dbcs == Boolean.TRUE) {
+                return "not supported: " + what + " in a double-byte environment, as run.dbcs-environment is true: there " + asks
+                        + ", as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale (cyaenv), which no page of the class library names";
+            }
+            if (whole) {
+                return "not supported: " + what + ", as in a double-byte environment " + asks
+                        + ", which no page tells the result of, and whether the run is in one is the system's (clbase14): set run.dbcs-environment to true or false in the rules";
+            }
+            for (byte[] r : read) {
+                if (!singleByteInAnyCodeSet(r)) {
+                    return "not supported: " + what + " with a byte of x\"80\" or more, as in a double-byte environment " + asks
+                            + ", by which such a byte may begin a double-byte character, and whether the run is in one is the system's (clbase14): set run.dbcs-environment to true or false in the rules";
+                }
+            }
+            return null;
+        }
+
+        /** [MF] As `library_branch` of cobaltite-runtime. */
+        static void libraryBranch(String what, String source, String asks, byte[] read) {
+            String why = dbcsBranch(what, source + " of Personal COBOL for Windows 1.1 asks " + q(asks) + " of DBCSCharacterArray", new byte[][] {read}, false);
+            if (why != null) {
+                throw fail(why);
+            }
+        }
+
+        /** [MF] Where picx.cbl of Personal COBOL for Windows 1.1 asks DBCSCharacterArray {@code asks} "if not isSBCSEnv", as `picx_branch` of `to_intrinsic_data` of cobaltite-runtime. */
+        private static void picxBranch(boolean isPicX, String m, String asks, byte[] read) {
+            if (isPicX) {
+                libraryBranch(q(m) + " of cobolpicx", asks.equals("isDBCSStringLengthValue") ? "\"setValue\" of picx.cbl" : "picx.cbl", asks, read);
+            }
+        }
+
+        /** [MF] A CharacterArray made by "withLengthValue" of chararry.cbl, as `characters_branch` of `to_intrinsic_data` of cobaltite-runtime. */
+        private static void charactersBranch(String m, String c, byte[] read) {
+            libraryBranch(q(m) + " of " + c, "\"setValue\" of chararry.cbl", "isDBCSStringLengthValue", read);
+        }
 
         /** [MF] A Callback or an entryCallback (receiver 0), as `Library::Callback` and `Library::EntryCallback` of cobaltite-runtime. */
         private static final class CallbackOf {
@@ -9156,19 +9364,21 @@ final class Cobol {
                 throw fail(q(name) + " of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)");
             }
             if (name.equalsIgnoreCase("add")) {
-                // (clsrtd01)
+                // (clsrtd01): after those which come before it, or tie with it (srtdclln.cbl).
                 Arg e = one("add", arguments);
                 givesNothing("add", gives, given);
                 long o = elementIn("add", which, e, c.values);
-                sortInto(object, c, new ArrayList<>(c.elements), List.of(o));
+                sortInto(object, c, new ArrayList<>(c.elements), o);
                 return null;
             }
             if (name.equalsIgnoreCase("addAll")) {
-                // (clsrtd02)
+                // (clsrtd02): at its end, then all are sorted (srtdclln.cbl).
                 Arg a = one("addAll", arguments);
                 givesNothing("addAll", gives, given);
                 Members m = membersForSet("addAll", which, a, c.values);
-                sortInto(object, c, new ArrayList<>(c.elements), new ArrayList<>(m.members()));
+                List<Long> elements = new ArrayList<>(c.elements);
+                elements.addAll(m.members());
+                sortInto(object, c, elements, null);
                 return null;
             }
             if (name.equalsIgnoreCase("addNoSort")) {
@@ -9185,11 +9395,11 @@ final class Cobol {
                     throw fail("the method \"reSort\" has no parameters, but INVOKE has USING");
                 }
                 givesNothing("reSort", gives, given);
-                sortInto(object, c, new ArrayList<>(), new ArrayList<>(c.elements));
+                sortInto(object, c, new ArrayList<>(c.elements), null);
                 return null;
             }
             if (name.equalsIgnoreCase("setSortMethod")) {
-                // (clsrtd0c, opfwcl, rhclex05)
+                // (clsrtd0c, opfwcl, rhclex05), and the elements sorted by it (srtdclln.cbl).
                 if (arguments.length != 2) {
                     throw fail("the method \"setSortMethod\" has two parameters");
                 }
@@ -9197,14 +9407,12 @@ final class Cobol {
                 if (c.values != null) {
                     throw fail("not supported: \"setSortMethod\" of a SortedCollection \"ofValues\", as the method gets object references (opfwcl, rhclex05) and no page tells what it gets for intrinsic data");
                 }
-                if (!c.elements.isEmpty()) {
-                    throw fail("not supported: \"setSortMethod\" of a SortedCollection which has elements, as its page does not tell whether it sorts them again (clsrtd0c)");
-                }
                 String of = "the method \"setSortMethod\" of a SortedCollection";
                 long r = receiverOf(of, arguments[0]);
                 String m = messageOf(which, of, arguments[1]);
                 sorted.receiver = r;
                 sorted.method = m;
+                sortInto(object, c, new ArrayList<>(c.elements), null);
                 return null;
             }
             if (name.equalsIgnoreCase("setSortEntry")) {
@@ -9227,36 +9435,33 @@ final class Cobol {
             throw fail("not supported: the method " + q(name) + " of a SortedCollection of the class library");
         }
 
-        /** [MF] Puts elements where they go among those of a SortedCollection, which are in order, as the interpreter's `sort_into`. */
-        private static void sortInto(Instance object, Ordered c, List<Long> elements, List<Long> added) {
-            if (c.values != null) {
-                elements = sortValues(c.values, elements, added);
-            } else {
-                sorting.add(c);
-                try {
-                    for (long e : added) {
-                        int low = 0;
-                        int high = elements.size();
-                        while (low < high) {
-                            int mid = (low + high) / 2;
-                            if (asked(c.sorted, e, elements.get(mid))) {
-                                high = mid;
-                            } else {
-                                low = mid + 1;
-                            }
+        /**
+         * [MF] Puts the elements of a SortedCollection in order, as the interpreter's `sort_into`: {@code element} where "add" puts
+         * it among the others, or if it is null all by "sort", as srtdclln.cbl of Personal COBOL 1.1 does and `Sorter` of
+         * cobaltite-runtime, with the same questions to the sort method in the same order.
+         */
+        private static void sortInto(Instance object, Ordered c, List<Long> elements, Long element) {
+            java.util.function.BiPredicate<Long, Long> first = c.values != null ? (a, b) -> valueComesFirst(c.values, a, b) : (a, b) -> asked(c.sorted, a, b);
+            sorting.add(c);
+            try {
+                if (element != null) {
+                    // "indexForInserting": by halves, after those which come before it.
+                    int i = 0;
+                    int j = elements.size() - 1;
+                    while (i <= j) {
+                        int k = Math.floorDiv(i + j, 2);
+                        if (first.test(elements.get(k), element)) {
+                            i = k + 1;
+                        } else {
+                            j = k - 1;
                         }
-                        int p = low;
-                        if (p < elements.size() && elements.get(p) != e && asked(c.sorted, elements.get(p), e)) {
-                            throw tied(c.sorted, e, elements.get(p), true);
-                        }
-                        if (p > 0 && elements.get(p - 1) != e && !asked(c.sorted, elements.get(p - 1), e)) {
-                            throw tied(c.sorted, e, elements.get(p - 1), false);
-                        }
-                        elements.add(p, e);
                     }
-                } finally {
-                    sorting.remove(c);
+                    elements.add(i, element);
+                } else {
+                    quicksort(elements, 0, elements.size() - 1, first);
                 }
+            } finally {
+                sorting.remove(c);
             }
             if (!object.isGone) {
                 c.elements.clear();
@@ -9265,16 +9470,39 @@ final class Cobol {
             }
         }
 
-        /** [MF] An element which the sort method puts neither before nor after another one. */
-        private static RuntimeException tied(Sorted sorted, long element, long other, boolean both) {
-            String how;
-            if (sorted.method == null) {
-                how = both ? "\"lessThanOrEqual\" finds each less than or equal to the other" : "\"lessThanOrEqual\" finds neither less than or equal to the other";
-            } else {
-                how = both ? "the sort method " + q(sorted.method) + " puts each before the other" : "the sort method " + q(sorted.method) + " puts neither before the other";
+        /** [MF] "sort" of srtdclln.cbl, from {@code i} to {@code j}: the one in the middle splits them, then the other part first. */
+        private static void quicksort(List<Long> e, int i, int j, java.util.function.BiPredicate<Long, Long> first) {
+            while (true) {
+                if (j - i <= 1) {
+                    if (j - i == 1 && first.test(e.get(j), e.get(i))) {
+                        java.util.Collections.swap(e, i, j);
+                    }
+                    return;
+                }
+                int mid = Math.floorDiv(i + j, 2);
+                long pivot = e.get(mid);
+                e.set(mid, e.get(i));
+                int n = i;
+                int k = i;
+                do {
+                    n++;
+                    if (first.test(e.get(n), pivot)) {
+                        k++;
+                        if (k != n) {
+                            java.util.Collections.swap(e, n, k);
+                        }
+                    }
+                } while (n < j);
+                e.set(i, e.get(k));
+                e.set(k, pivot);
+                if (mid < k) {
+                    quicksort(e, k + 1, j, first);
+                    j = k - 1;
+                } else {
+                    quicksort(e, i, k - 1, first);
+                    i = k + 1;
+                }
             }
-            return fail("not supported: a SortedCollection with " + objectForPeople(element) + " and " + objectForPeople(other) + ", which " + how
-                    + ", as no page tells which of them comes first");
         }
 
         /**
@@ -9287,8 +9515,21 @@ final class Cobol {
             long[] passed = sorted.method == null ? new long[] {second} : new long[] {first, second};
             String what = objectForPeople(receiver);
             Instance r = all.get((int) receiver - 1);
-            if (r.library instanceof Characters k) {
-                throw fail("not supported: a SortedCollection of " + (k.isBytes ? "ByteArrays" : "CharacterArrays") + ", as no page tells how characters or bytes are ordered");
+            if (sorted.method == null && !r.isGone && r.library instanceof Characters k && !k.undefined) {
+                // "lessThanOrEqual" of a CharacterArray or ByteArray, as `characters_come_first` of cobaltite-runtime (clchar10, clbyar0z, chararry.cbl).
+                Instance o = all.get((int) second - 1);
+                Object l = o.isGone ? null : o.library;
+                if (l instanceof Characters oc && !oc.undefined) {
+                    return compareCharacters(k.bytes, oc.bytes) <= 0;
+                }
+                if (l instanceof Value v && v.template().intrinsic() == Intrinsic.PIC_X) {
+                    return compareCharacters(k.bytes, v.bytes()) <= 0;
+                }
+                if (l instanceof Characters oc) {
+                    throw fail("not supported: \"lessThanOrEqual\" with " + objectForPeople(second) + ", " + (oc.isBytes ? "a ByteArray" : "a CharacterArray")
+                            + " whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)");
+                }
+                throw fail("not supported: \"lessThanOrEqual\" with " + objectForPeople(second) + ", which does not refer to a CharacterArray, a ByteArray or an instance of cobolpicx");
             }
             if (r.library != null) {
                 throw fail("not supported: a SortedCollection which sends " + q(message) + " to " + what + ", whose methods are not written in COBOL");
@@ -9335,32 +9576,27 @@ final class Cobol {
             return n == 1;
         }
 
-        /** [MF] Elements "ofValues" put in order, as the interpreter's `sort_values`: binary numbers, without a sign. */
-        private static List<Long> sortValues(Template t, List<Long> elements, List<Long> added) {
-            for (long e : added) {
-                int low = 0;
-                int high = elements.size();
-                if (high > 0) {
-                    java.math.BigInteger value = valueNumber(t, e);
-                    while (low < high) {
-                        int mid = (low + high) / 2;
-                        if (value.compareTo(valueNumber(t, elements.get(mid))) < 0) {
-                            high = mid;
-                        } else {
-                            low = mid + 1;
-                        }
-                    }
+        /**
+         * [MF] Whether the data {@code a} of a SortedCollection "ofValues" comes before {@code b}, by "lessThanOrEqualbyLengthValue" of the
+         * template (srtdclln.cbl), as `value_comes_first` of cobaltite-runtime: characters of cobolpicx as COBOL compares them, numbers
+         * without a sign but of SignedCobolComp5.
+         */
+        private static boolean valueComesFirst(Template t, long a, long b) {
+            if (t.intrinsic() == Intrinsic.PIC_X) {
+                byte[] y = ((Value) libraryOf(b)).bytes();
+                String why = dbcsBranch("\"lessThanOrEqualByLengthValue\" of cobolpicx, which a SortedCollection sends (srtdclln.cbl)",
+                        "picx.cbl of Personal COBOL for Windows 1.1 asks \"StringLengthInBytes\" of DBCSCharacterArray in \"lessThanByLengthValue\" and \"equalbyLengthValue\"",
+                        new byte[][] {y}, false);
+                if (why != null) {
+                    throw fail(why);
                 }
-                elements.add(low, e);
+                return compareCharacters(((Value) libraryOf(a)).bytes(), y) <= 0;
             }
-            return elements;
+            return valueNumber(t, a).compareTo(valueNumber(t, b)) <= 0;
         }
 
         private static java.math.BigInteger valueNumber(Template t, long element) {
             byte[] bytes = ((Value) libraryOf(element)).bytes();
-            if (t.intrinsic() == Intrinsic.PIC_X) {
-                throw fail("not supported: a SortedCollection of values of cobolpicx, as no page tells how characters are ordered");
-            }
             if (bytes.length > 8) {
                 throw fail("not supported: a SortedCollection of values of " + bytes.length + " bytes, more than 8");
             }

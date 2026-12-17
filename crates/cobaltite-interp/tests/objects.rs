@@ -1107,6 +1107,90 @@ fn micro_focus_dbcs_environment() {
     );
 }
 
+/// [MF] A program of cobolpicx data and collections of them, for the rule run.dbcs-environment.
+fn picx_dbcs_client(statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    cobolpicx IS CLASS \"picx\"\n    COBOLComp5 IS CLASS \"comp5\"\n    \
+         Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    OrderedCollection IS CLASS \"ordrdcll\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+         01 C OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n\
+         01 P PIC X(6) VALUE \"banana\".\n01 Q PIC X(6) VALUE \"cherry\".\n01 J PIC X(6) VALUE X\"82A0616E616E\".\n01 E PIC X VALUE X\"82\".\n\
+         01 H PIC X(3) VALUE \"key\".\n01 H8 PIC X(3) VALUE X\"82A061\".\n01 V PIC X(4) COMP-5 VALUE 7.\n01 N3 PIC S9(9) COMP-5 VALUE 3.\n\
+         01 N6 PIC S9(9) COMP-5 VALUE 6.\n01 I PIC S9(9) COMP-5 VALUE 8.\n01 R PIC 99 COMP-5.\n01 B PIC 99 COMP-X.\n01 D3 PIC 999.\n\
+         PROCEDURE DIVISION.\nINVOKE cobolpicx \"newClass\" USING N6 RETURNING C\n{statements}\n    STOP RUN.\n"
+    )
+}
+
+/// [MF] The rule run.dbcs-environment and cobolpicx: picx.cbl of Personal COBOL for Windows 1.1
+/// does otherwise "if not isSBCSEnv", where it asks DBCSCharacterArray: "StringLengthInBytes" of
+/// the value of "equalbyLengthValue", "lessThanByLengthValue", "greaterThanByLengthValue" and
+/// "greaterThanOrEqualByLengthValue" (clpicx0h, clpicx0l, clpicx0k; picx.cbl, lines 123, 192, 268
+/// and 304), which "lessThan" and the others of intrnsic.cbl send (clintr0c); "charLengthInBytes"
+/// of the character of "atPut" (clpicx07; line 451); and "isDBCSStringLengthValue" of the value of
+/// "setValue" (line 859), which "withValue" sends (clintr0q, intrnsic.cbl), as the methods which make
+/// new data do (clpicx02, clpicx05, clpicx0b; lines 353, 544, 712, 755), and "asPicX" of numbers
+/// (clcmp505; comp5.cbl, line 326). "asCharacterArray" makes a CharacterArray by "withLengthValue"
+/// (clcmp501; comp5.cbl, line 368), whose "setValue" asks the same (chararry.cbl, line 487). A
+/// Dictionary compares keys of a template by its "equalbyLengthValue" (cldict0r; dictinry.cbl,
+/// line 954), and a collection "ofValues" other data as they are (collectn.cbl, line 269). With
+/// false, the single-byte way; with true, refused; without the rule, executed where the bytes read
+/// have none of x"80" or more, as those are single-byte in every code set (cyswit, lhedbc01, gsfeat).
+#[test]
+fn micro_focus_cobolpicx_by_the_dbcs_environment() {
+    let picx = "picx.cbl";
+    let set = "\"setValue\" of picx.cbl";
+    let refused_true = |what: &str, source: &str, asks: &str| {
+        format!(
+            "not supported: {what} in a double-byte environment, as run.dbcs-environment is true: there {source} of Personal COBOL for Windows 1.1 asks {asks:?} of DBCSCharacterArray, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale (cyaenv), which no page of the class library names"
+        )
+    };
+    let refused_unset = |what: &str, source: &str, asks: &str| {
+        format!(
+            "not supported: {what} with a byte of x\"80\" or more, as in a double-byte environment {source} of Personal COBOL for Windows 1.1 asks {asks:?} of DBCSCharacterArray, by which such a byte may begin a double-byte character, and whether the run is in one is the system's (clbase14): set run.dbcs-environment to true or false in the rules"
+        )
+    };
+    let compared = "INVOKE P AS C \"equalbyLengthValue\" USING N6 Q RETURNING B\nMOVE B TO D3\nDISPLAY D3";
+    let compared8 = "INVOKE P AS C \"equalbyLengthValue\" USING N6 J RETURNING B\nMOVE B TO D3\nDISPLAY D3";
+    let by_object = "INVOKE C \"new\" RETURNING O\nINVOKE P AS C \"lessThan\" USING O RETURNING R\nDISPLAY R";
+    let made8 = "INVOKE C \"withValue\" USING J RETURNING O\nDISPLAY \"done\"";
+    let put = "INVOKE P AS C \"atPut\" USING N3 \"N\"\nDISPLAY P";
+    let put8 = "INVOKE P AS C \"atPut\" USING N3 E\nDISPLAY \"done\"";
+    let set8 = "INVOKE P AS C \"setValue\" USING J\nDISPLAY \"done\"";
+    let upper = "INVOKE C \"new\" RETURNING O\nINVOKE O \"asUppercase\" RETURNING A\nDISPLAY \"done\"";
+    let number = "INVOKE V AS COBOLComp5 \"asPicX\" RETURNING O\nINVOKE O \"display\"\nINVOKE V AS COBOLComp5 \"asCharacterArray\" RETURNING O\nINVOKE O \"display\"\nDISPLAY \".\"";
+    let keys = "MOVE 3 TO I\nINVOKE cobolpicx \"newClass\" USING I RETURNING T\nSET A TO NULL\nINVOKE Association \"newClass\" USING T A RETURNING U\n\
+                MOVE 8 TO I\nINVOKE Dictionary \"ofValues\" USING U I RETURNING D\nINVOKE C \"new\" RETURNING O\nINVOKE D \"atPut\" USING H O\n\
+                INVOKE D \"includesKey\" USING H8 RETURNING R\nDISPLAY R";
+    let values = "MOVE 3 TO I\nINVOKE cobolpicx \"newClass\" USING I RETURNING T\nMOVE 8 TO I\nINVOKE OrderedCollection \"ofValues\" USING T I RETURNING D\n\
+                  INVOKE D \"add\" USING H8\nINVOKE D \"includes\" USING H8 RETURNING R\nDISPLAY R";
+    let dictionary = "\"includesKey\" of a collection, which compares cobolpicx data by \"equalbyLengthValue\",";
+    // (statements, with false, without the rule, with true)
+    let cases: Vec<(&str, String, String, String)> = vec![
+        (compared, "000\n".into(), "000\n".into(), refused_true("\"equalbyLengthValue\" of cobolpicx", picx, "StringLengthInBytes")),
+        (compared8, "000\n".into(), refused_unset("\"equalbyLengthValue\" of cobolpicx", picx, "StringLengthInBytes"), refused_true("\"equalbyLengthValue\" of cobolpicx", picx, "StringLengthInBytes")),
+        (by_object, "000\n".into(), "000\n".into(), refused_true("\"lessThan\" of cobolpicx", picx, "StringLengthInBytes")),
+        (made8, "done\n".into(), refused_unset("\"withValue\" of cobolpicx", set, "isDBCSStringLengthValue"), refused_true("\"withValue\" of cobolpicx", set, "isDBCSStringLengthValue")),
+        (put, "baNana\n".into(), "baNana\n".into(), refused_true("\"atPut\" of cobolpicx", picx, "charLengthInBytes")),
+        (put8, "done\n".into(), refused_unset("\"atPut\" of cobolpicx", picx, "charLengthInBytes"), refused_true("\"atPut\" of cobolpicx", picx, "charLengthInBytes")),
+        (set8, "done\n".into(), refused_unset("\"setValue\" of cobolpicx", set, "isDBCSStringLengthValue"), refused_true("\"setValue\" of cobolpicx", set, "isDBCSStringLengthValue")),
+        (upper, "done\n".into(), "done\n".into(), refused_true("\"asUppercase\" of cobolpicx", set, "isDBCSStringLengthValue")),
+        (number, "77.\n".into(), "77.\n".into(), refused_true("\"asPicX\" of COBOLComp5", set, "isDBCSStringLengthValue")),
+        (keys, "000\n".into(), refused_unset(dictionary, picx, "StringLengthInBytes"), refused_true(dictionary, picx, "StringLengthInBytes")),
+        (values, "001\n".into(), "001\n".into(), "001\n".into()),
+    ];
+    for (statements, single, unset, double) in cases {
+        let client = picx_dbcs_client(statements);
+        assert_eq!(outcome_with_run(&[&client], "dbcs-environment = false"), single, "false: {statements}");
+        assert_eq!(outcome_in(&[&client], Dialect::MicroFocus), unset, "unset: {statements}");
+        assert_eq!(outcome_with_run(&[&client], "dbcs-environment = true"), double, "true: {statements}");
+    }
+    // "asCharacterArray" of a number with true, after "asPicX" with false.
+    let client = picx_dbcs_client("INVOKE V AS COBOLComp5 \"asCharacterArray\" RETURNING O\nINVOKE O \"display\"");
+    assert_eq!(
+        outcome_with_run(&[&client], "dbcs-environment = true"),
+        refused_true("\"asCharacterArray\" of COBOLComp5", "\"setValue\" of chararry.cbl", "isDBCSStringLengthValue")
+    );
+}
+
 #[test]
 fn micro_focus_collections_of_values() {
     // A Bag "ofValues" of COBOLComp5, which stores data four bytes long (18.2.1, clbagg0b),
@@ -1129,8 +1213,8 @@ fn micro_focus_collections_of_values() {
                       INVOKE D \"at\" USING H RETURNING A\nINVOKE A \"display\"\nDISPLAY \"|\"\n\
                       MOVE \"nop\" TO H\nINVOKE D \"includesKey\" USING H RETURNING R\nDISPLAY R\nINVOKE D \"size\" RETURNING L\nDISPLAY L";
     assert_eq!(mf_characters(&format!("{picx3}{statements}")), "banana|\n000\n+0000000001\n");
-    // An OrderedCollection and a ValueSet "ofValues", which ignores data equal to one there
-    // (clvalu01 of Server Express 1.0).
+    // An OrderedCollection and a ValueSet "ofValues" (clseqn0t, clvalu0d), which ignores data equal
+    // to one there (clvalu01 of Server Express 1.0).
     let statements = "INVOKE OrderedCollection \"ofValues\" USING COBOLComp5 I RETURNING D\nMOVE 5 TO L\nINVOKE D \"add\" USING L\n\
                       MOVE 3 TO L\nINVOKE D \"addFirst\" USING L\nMOVE 1 TO L\nINVOKE D \"at\" USING L RETURNING L\nDISPLAY L\n\
                       INVOKE ValueSet \"ofValues\" USING COBOLComp5 I RETURNING U\nINVOKE U \"add\" USING L\nINVOKE U \"add\" USING L\n\
@@ -2158,6 +2242,17 @@ fn micro_focus_sorted_and_private_collections() {
         outcome_in(&[client], Dialect::MicroFocus),
         "before\nnot supported: RecursiveSet, \"a private class which is used by the class library to prevent recursive display of collections\" (clrcrs00), as here \"display\" of a collection displays only CharacterArrays, ByteArrays and cobolpicx data, which hold no collection, and \"getSet\" gives back a set of a class which no page tells (clrcrs05)"
     );
+    // Each of its methods, whose pages are there twice, for the class (clrcrs03) and for its
+    // instances (clrcrszz), of which there are none here.
+    for (page, statement) in [
+        ("clrcrs01, clrcrs02", "INVOKE RecursiveSet \"add\" USING O"),
+        ("clrcrs04, clrcrs05", "INVOKE RecursiveSet \"getSet\" RETURNING O"),
+        ("clrcrs06, clrcrs07", "INVOKE RecursiveSet \"includes\" USING O RETURNING R"),
+        ("clrcrs08, clrcrs09", "INVOKE RecursiveSet \"remove\" USING O"),
+    ] {
+        let client = client.replace("INVOKE RecursiveSet \"includes\" USING O RETURNING R", statement);
+        assert!(outcome_in(&[client.as_str()], Dialect::MicroFocus).starts_with("before\nnot supported: RecursiveSet, \"a private class"), "{page}");
+    }
 }
 
 #[test]
@@ -2363,7 +2458,8 @@ fn micro_focus_association_instances() {
         );
         outcome_in(&[&client], Dialect::MicroFocus)
     };
-    // A clone with a key of three characters and data of COBOLComp5 (18.2.1, 7.3): "Return a new
+    // A clone with a key of three characters and data of COBOLComp5 (18.2.1, 7.3), which "newClass"
+    // makes, "a new clone of the class Association" (classn0p): "Return a new
     // instance of Association with the key set to aKey and the data set to aDatum" (classn0l), "the
     // key" and "the data for this association" (classn0e, classn0b, classn0q), "the number of bytes
     // required to store" them (classn0m, classn0c), "the type" (classn0n, classn0d), "Association
@@ -2568,6 +2664,7 @@ fn micro_focus_dictionary_family() {
         ("MOVE 9 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K", "the Dictionary does not contain V for \"keyAtData\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE D \"keyAtDataByIdentity\" USING V RETURNING K", "not supported: \"keyAtDataByIdentity\" of a Dictionary whose data are intrinsic data, which have no object references to compare, as its page does not tell how it compares them"),
         ("INVOKE D \"remove\" USING V", "Dictionary should not implement \"remove\", so it raises an exception, which ends the run as no exception handler is registered"),
+        // "ofReferences" (cldict0t) and "withAll" (cldict13) send "shouldNotImplement" (dictinry.cbl).
         ("INVOKE Dictionary \"ofReferences\" USING N RETURNING E", "Dictionary should not implement \"ofReferences\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE IdentityDictionary \"withAll\" USING D RETURNING E", "IdentityDictionary should not implement \"withAll\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE D \"data\" RETURNING E", "not supported: \"data\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
@@ -2966,22 +3063,11 @@ fn micro_focus_sorted_collection() {
     // OrderedCollection.
     let statements = format!("{make}{}INVOKE D \"reSort\"\nINVOKE D \"remove\" USING A\nINVOKE D \"first\" RETURNING A\nINVOKE A \"show\"\n{show}", add("addNoSort", &[30, 10, 20]));
     assert_eq!(run(&statements), "0010\n0010\n0030\n");
-    // Where an element goes beside an equal one, no page tells.
-    assert_eq!(
-        run(&format!("{make}{}", add("add", &[10, 20, 10]))),
-        "not supported: a SortedCollection with an object of item and an object of item, which \"lessThanOrEqual\" finds each less than or equal to the other, as no page tells which of them comes first"
-    );
-    assert_eq!(
-        run(&format!("{make}{by_down}{}", add("add", &[10, 10]))),
-        "not supported: a SortedCollection with an object of item and an object of item, which the sort method \"down\" puts neither before the other, as no page tells which of them comes first"
-    );
     // Intrinsic data in ascending order.
     let statements = "INVOKE SortedCollection \"ofValues\" USING COBOLComp5 I RETURNING D\n\
                       MOVE 500 TO L\nINVOKE D \"add\" USING L\nMOVE 3 TO L\nINVOKE D \"add\" USING L\nMOVE 9 TO L\nINVOKE D \"add\" USING L\n\
                       PERFORM VARYING N FROM 1 BY 1 UNTIL N > 3\n    INVOKE D \"at\" USING N RETURNING L\n    DISPLAY L\nEND-PERFORM";
     assert_eq!(run(statements), "+0000000003\n+0000000009\n+0000000500\n");
-    let statements = "MOVE 1 TO L\nINVOKE SortedCollection \"ofValues\" USING cobolpicx L RETURNING D\nMOVE \"b\" TO C\nINVOKE D \"add\" USING C\nINVOKE D \"add\" USING C";
-    assert_eq!(run(statements), "not supported: a SortedCollection of values of cobolpicx, as no page tells how characters are ordered");
     // "Raise an exception as SortedCollections should not implement this method" (clsrtd05).
     assert_eq!(
         run(&format!("{make}{}INVOKE D \"atPut\" USING L A", add("add", &[1]))),
@@ -2991,10 +3077,30 @@ fn micro_focus_sorted_collection() {
         run(&format!("{make}{}INVOKE D \"size\" RETURNING N", add("addNoSort", &[1]))),
         "\"size\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"
     );
+    // "withAllandSortMethod" (clsrtd0e) of a collection of values, as for "setSortMethod".
     assert_eq!(
-        run(&format!("{make}{}{by_down}", add("add", &[1]))),
-        "not supported: \"setSortMethod\" of a SortedCollection which has elements, as its page does not tell whether it sorts them again (clsrtd0c)"
+        run("INVOKE SortedCollection \"ofValues\" USING COBOLComp5 I RETURNING D\nINVOKE Sorter \"new\" RETURNING S\nINVOKE SortedCollection \"withAllandSortMethod\" USING D S \"down\" RETURNING A"),
+        "not supported: \"withAllandSortMethod\" of a collection \"ofValues\", as the sort method gets object references (opfwcl, rhclex05) and no page tells what it gets for intrinsic data"
     );
+}
+
+/// [MF] SortedCollection where the pages are silent, by srtdclln.cbl of Personal COBOL for Windows
+/// 1.1 (oo-sorted-mf, which native code and Java run too): "add" (clsrtd01) puts an element after
+/// those which come before it ("indexForInserting"), so after equal ones by "lessThanOrEqual" and
+/// before them by "down"; "reSort" (clsrtd0a), "addAll" (clsrtd02) and "setSortMethod" (clsrtd0c)
+/// sort all by its quicksort ("sort"), which swaps two equal elements at the end; "withAll" of
+/// SortedCollection, OrderedCollection, Array, Bag and ValueSet (clcoll14, clarrd03; collectn.cbl,
+/// arrayed.cbl) and "withAllandSortMethod" (clsrtd0e); data of cobolpicx by
+/// "lessThanOrEqualbyLengthValue" ("defaultSortMethod") and CharacterArrays by "lessThanOrEqual"
+/// (clchar10, chararry.cbl).
+#[test]
+fn micro_focus_sorted_collection_by_its_source() {
+    let lines = |all: &[&str]| -> String { all.iter().map(|k| format!("{k}\n")).collect() };
+    let expected = lines(&["0010", "0020", "0030", "0040", "0050", "0040", "0030", "0020", "0010", "0010", "0010", "0030", "+0000000003", "+0000000009", "+0000000500"])
+        + &lines(&["0010a", "0010c", "0020b", "-", "0010b", "0010a", "-", "0010b", "0020c", "0020a", "-", "0030d", "0020d", "0010d", "-"])
+        + &lines(&["0010z", "0010x", "0020w", "0030y", "-", "0030y", "0020w", "0010z", "-", "0010z", "0020w", "0030y", "-", "0010z", "0020w", "0030y", "-", "0030y", "0010z", "0020w", "-"])
+        + &lines(&["+0000000003", "+0000000002", "a", "b", "b", "apple|", "fig  |", "pear |"]);
+    assert_eq!(outcome_in(&[&free_fixture("oo-sorted-mf")], Dialect::MicroFocus), expected);
 }
 
 /// [MF] What a program displays with the class Doer, whose methods the Callbacks of the iterator
@@ -3111,7 +3217,7 @@ fn micro_focus_iterators_of_collections() {
 /// and Java run too), and what of them is refused.
 #[test]
 fn micro_focus_collection_pages() {
-    let shown = displayed(&[5, 8, 7, 6, 9, 6, 7, 5, 8, 6]) + "001\n" + &displayed(&[1, 0, 4]) + "001\n000\n" + &displayed(&[2, 2, 3, 1, 4, 5, 9]);
+    let shown = displayed(&[5, 8, 7, 6, 9, 6, 7, 5, 8, 6]) + "001\n" + &displayed(&[1, 0, 4]) + "001\n000\n" + &displayed(&[2, 2, 3, 1, 4, 5, 9, 1, 0, 0]);
     let expected = shown + "null\na method is invoked on U, which refers to an object which \"finalize\" destroyed";
     assert_eq!(outcome_in(&[&free_fixture("oo-collection-pages-mf")], Dialect::MicroFocus), expected);
     let ordered = values_of("D", "OrderedCollection", &[5, 7]);
@@ -3123,6 +3229,9 @@ fn micro_focus_collection_pages() {
         // tell what it gives back.
         (format!("{ordered}INVOKE D \"asArray\" RETURNING T\nINVOKE T \"growTo\" USING N RETURNING K"), "not supported: \"growTo\" with K after RETURNING, as the class library reference does not tell what it gives back".to_string()),
         (format!("{}INVOKE D \"setSortEntry\" USING W", values_of("D", "SortedCollection", &[5])), "not supported: \"setSortEntry\" of a SortedCollection, as its page tells of the parameter lnkReceiver, which it does not have, and not how the entry-point is called (clsrtd0b)".to_string()),
+        // "privatenew" (clvalu0e) with a length of an element other than "ofValues" and
+        // "ofReferences" send (valueset.cbl).
+        ("INVOKE ValueSet \"privatenew\" USING N COBOLComp5 L RETURNING D".to_string(), "not supported: \"privatenew\" of ValueSet with lnkstride 5, not 4, the length of the data of the template, as no page and no source tells what it holds then (clvalu0e, valueset.cbl)".to_string()),
     ];
     for (statements, expected) in &refusals {
         assert_eq!(mf_collections(statements), *expected, "{statements}");

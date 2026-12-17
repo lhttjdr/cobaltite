@@ -1,0 +1,54 @@
+id: lr603a
+page: 603 12.7.5 Data Description Entry
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES.
+template: CUSTOM-ATTRIBUTE CA1 CLASS CLS9.
+template: REPOSITORY.
+template: CLASS CLS1 AS "System.Object"
+template: INTERFACE IF1 AS "System.IDisposable"
+template: DELEGATE D1 AS "System.EventHandler"
+template: ENUM E1 AS "System.DayOfWeek"
+template: CLASS CLS9 AS "System.ObsoleteAttribute".
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 TN1 PIC X(10) TYPEDEF.
+template: 01 DN2 PIC X(10).
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: level-number | 01
+name: PICTURE-character-string | X(10)
+name: USAGE-phrase | USAGE DISPLAY
+name: OCCURS-phrase | OCCURS 2
+name: CHARACTER-TYPE-clause | CHARACTER TYPE IS MODE-1
+name: PRINTING-POSITION-clause | PRINTING POSITION IS 1
+name: CUSTOM-ATTRIBUTE-phrase | CUSTOM-ATTRIBUTE IS CA1
+# in the WORKING-STORAGE SECTION of a program definition, where an item can be unnamed (syntax rule 1 forbids it in a static or object definition)
+# drawn "Level number", "DataName-1", "DataName-2"; the phrases and clauses drawn by their names ("[ USAGE phrase ]") are written as names
+# PROTECTED is drawn PROTOTECTED; it is PROTECTED, as in 12.7.5.11
+# REDEFINES DN2 and TYPE TN1 name the items before
+---
+level-number [ data-name-1 | FILLER ]
+[ REDEFINES data-name-2 ]
+[ [ IS ] TYPEDEF ]
+[ [ IS ] EXTERNAL ]
+[ [ IS ] GLOBAL ]
+[ { PICTURE | PIC } [ IS ] PICTURE-character-string ]
+[ USAGE-phrase ]
+[ VALUE [ IS ] { literal-1 | AUTO } ]
+[ [ SIGN [ IS ] ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ] ]
+[ OCCURS-phrase ]
+[ { SYNCHRONIZED | SYNC } [ LEFT | RIGHT ] ]
+[ { JUSTIFIED | JUST } [ RIGHT ] ]
+[ BLANK [ WHEN ] { ZERO | ZEROS | ZEROES } ]
+[ PROPERTY [ [ WITH ] NO { GET | SET } ] ]
+[ TYPE type-name-1 ]
+[ CHARACTER-TYPE-clause ]
+[ PRINTING-POSITION-clause ]
+[ CUSTOM-ATTRIBUTE-phrase ]
+[ [ IS ] { PUBLIC | PROTECTED | PRIVATE } [ AS literal-2 ] ] "."
