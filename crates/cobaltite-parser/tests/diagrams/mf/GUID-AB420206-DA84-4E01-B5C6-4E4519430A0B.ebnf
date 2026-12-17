@@ -1,0 +1,10 @@
+id: GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B
+page: GUID-EA039140-85C3-4F53-83E8-7493B3BF1AFE JSON GENERATE 文
+versions: 3.0-11.0
+place: procedure
+template: {}.
+icons: ENT MF | the line of icons of GUID-EA039140
+---
+JSON GENERATE identifier-1 FROM identifier-2 [ COUNT IN identifier-3 ]
+[ NAME OF { identifier-4 IS literal-1 } ... ] [ SUPPRESS { identifier-5 } ... ]
+[ ON EXCEPTION imperative-statement-1 ] [ NOT ON EXCEPTION imperative-statement-2 ] [ END-JSON ]

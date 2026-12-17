@@ -1,0 +1,8 @@
+id: GUID-089C6A29-68F8-4C5F-9F15-079FEA4F829C
+page: GUID-B1074B5A-DD84-47FE-A4C4-114A9211E77A ULENGTH
+versions: 3.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ENT MF | the line of icons of GUID-B1074B5A
+---
+FUNCTION ULENGTH "(" argument-1 ")"

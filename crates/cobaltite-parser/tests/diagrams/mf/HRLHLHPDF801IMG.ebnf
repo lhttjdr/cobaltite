@@ -1,0 +1,9 @@
+id: HRLHLHPDF801IMG
+page: HRLHLHPDF801 ACCEPT 文, format 1
+versions: 4.0-11.0
+place: procedure
+template: {}.
+also: special-names | CONSOLE IS MN1.
+---
+ACCEPT identifier [ FROM { mnemonic-name | <OSVS VSC2 MF: function-name> } ]
+<MF XOPEN: [ ON EXCEPTION imperative-statement-1 ] [ NOT ON EXCEPTION imperative-statement-2 ] [ END-ACCEPT ]>

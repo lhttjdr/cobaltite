@@ -81,6 +81,9 @@ random numbers, so the sentences are always the same.
 
 A sentence that goes through a box is expected to be reported by each dialect of `FLAG` that
 has none of the box's icons. `FLAG"ANS74"` reports every box.
+Where the diagram makes the same words in more than one way, as `BY CONTENT identifier-6` of
+CALL in a box VSC2 MF and in a box ANS85, `FLAG` is expected to report them only if every way goes
+through a box without its icons.
 
 A failure names the file, the image, the sentence, the check, and what the parser said.
 
