@@ -64,6 +64,12 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 
 已转写的还有：JVM COBOL 参考的 84 个图（2026-12-17）。它的页面不画框和图标，所以这些规格只检查 Micro Focus 接受每个句子（`flag: none`）；`FLAG` 由语言参考的图检查。因此修改的有：`ADD ...TO` 在 `GIVING` 前有多个操作数，`FLAG` 对没有 `JVM` 的方言报告（GUID-44434CA3）；委托的 `RUN` 的参数，包括具名参数（GUID-23BEDA32）；操作数前的 `AWAIT` 和 `RUN` 开始一个表达式，而不是名字；`SIZE OF` 的 `OF` 可省略（`ERROR` 前除外），其后可以是字面量（GUID-59636E7F）；`CLASS-ATTRIBUTES` 和 `ASSEMBLY-ATTRIBUTES` 中任意多个子句及其后的句点，空段落原先被当作 water（GUID-7F66976D、GUID-D063F048）；属性和索引器中没有标题的局部数据项，与方法相同（GUID-CECE5B23、GUID-C995F192）；`INDEXER-ID` 没有名字，类型在前，手册的所有示例都这样写（GUID-DE841EF9）；78 级字段名后的 `ATTRIBUTE` 和访问修饰符，原先被当作它的类型（GUID-DFCD0020）；级别 22 起，操作数前的符号可以重复（如 `- - ID1`），`INSTANCE OF` 前可以是任何表达式（GUID-CF8F85BD）。视为绘图笔误、并由规格的 `known` 行固定的有：`INSPECT ...REPLACING TRAILING` 中 `BY` 没有下划线（GUID-33597538；其他地方都有）；方法签名中 `RETURNING` 的类型后的省略号（GUID-39FA2022；方法只返回一项）；数据名后没有 `OF` 或 `IN` 的名字（GUID-A564417D；限定词需要它们，HRLHLHCLANU045）。本参考从不加下划线的大写词（`NEW`、强制转换的 `AS`、`TYPE OF`、`METHOD`）视为必需；`ATTRIBUTE-ID` 的句点画在名字之后，写在各短语之后，与 GUID-88EDFF44 的示例相同；`CONSTRAINTS` 的句点没有画出，按该页示例和 HRLHLHPDF212IMG 写出。
 
+<a id="ibm-diagrams"></a>
+
+## IBM Enterprise COBOL：语言参考和语法图
+
+IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4，`reference/ibm/`）的语法图以同样的方式转写到 `tests/diagrams/ibm/`，由测试 `diagrams_of_ibm` 检查：书中有某个图的各版本接受它的每个句子；某个语法是新增的，则它之前的版本报告它（`before: flagged`）。这些 PDF 中的语法图是矢量图形，其文本只有单词而没有线条，因此按页面图像转写。列表（`lists/ibm/`，书的每个部分一个）列出 6.4 中带框的语法图，其中 331 个是语法；它们是根据 PDF 中的框找出的，每转写一个部分就对照页面核对一次。已转写：331 个中的 184 个（55.6%，2026-12-17），以测试的输出为准：第 6 部分 PROCEDURE DIVISION（第 303 页上一个看似带框的表格属于 `not-syntax`），以及第 7 部分内部函数，只有 `NUMVAL` 和 `NUMVAL-F` 参数的三种格式除外，它们属于 `no-rule`。随之，`CONTENT-OF` 在 6.4 中被接受（SC27-8713-03 第 41 章，第 537 页），各函数加入之前的版本会报告它。`CALL` 从 6.3 起接受 `AS FIXED LENGTH`（第 318 页）。`JSON GENERATE` 和 `JSON PARSE` 的 `INDICATING`、`ENCODING`（整数或 `FROM CODEPAGE`）、`IGNORING` 和 `JSON NULL` 只在 6.4 中被接受（第 370-371 页和第 383-384 页），`IGNORING` 的形式是 `[JSON] NULL FOR {ALL | identifier}`。`RETURN` 在所有版本中都可以省略 `AT END`（第 431 页，4.2 和 5.2 相同），因此原先拒绝 `RETURN MY-FILE` 的 Koopa stage 测试现在接受它。
+
 <a id="note-4"></a>
 
 ## 注 4：Micro Focus 各级别的严格模式

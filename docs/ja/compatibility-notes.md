@@ -64,6 +64,12 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 
 書き写したものには、JVM COBOL リファレンスの 84 の図もあります（2026-12-17）。そのページには枠もアイコンもないので、仕様は Micro Focus が各文を受け付けることだけを確かめます（`flag: none`）。`FLAG` は言語リファレンスの図で確かめます。これで変えたもの：`GIVING` の前に複数の作用対象を持つ `ADD ...TO`。`JVM` を持たない方言では `FLAG` が報告します（GUID-44434CA3）。デリゲートの `RUN` の引数、名前付きのものも（GUID-23BEDA32）。作用対象の前の `AWAIT` と `RUN` は名前ではなく式を始めます。`SIZE OF` の `OF` は省略可（`ERROR` の前を除く）で、後にリテラルも書けます（GUID-59636E7F）。`CLASS-ATTRIBUTES` と `ASSEMBLY-ATTRIBUTES` には句をいくつでも書けて、その後に終止符が来ます。空の段落は water にされていました（GUID-7F66976D、GUID-D063F048）。プロパティとインデクサーには、メソッドと同じく見出しなしの局所データ項目を書けます（GUID-CECE5B23、GUID-C995F192）。`INDEXER-ID` には名前がなく、型が先に来ます。マニュアルの例はすべてそう書いています（GUID-DE841EF9）。レベル 78 のフィールド名の後の `ATTRIBUTE` とアクセス修飾子は、その型と取られていました（GUID-DFCD0020）。レベル 22 からは、`- - ID1` のように演算対象の前の符号を重ねられ、`INSTANCE OF` の前には任意の式を書けます（GUID-CF8F85BD）。図の誤りと見て、仕様の `known` 行で固定したもの：`INSPECT ...REPLACING TRAILING` で下線のない `BY`（GUID-33597538。他ではどこも下線あり）。メソッドのシグネチャの `RETURNING` の型の後の省略記号（GUID-39FA2022。メソッドが返すのは一項目）。データ名の後に `OF` も `IN` もなく続く名前（GUID-A564417D。修飾語にはどちらかが要る、HRLHLHCLANU045）。このリファレンスが決して下線を引かない大文字の語（`NEW`、キャストの `AS`、`TYPE OF`、`METHOD`）は必須と取ります。名前の後に描かれた `ATTRIBUTE-ID` の終止符は、GUID-88EDFF44 の例どおり句の後に書きます。描かれていない `CONSTRAINTS` の終止符は、そのページの例と HRLHLHPDF212IMG どおりに書きます。
 
+<a id="ibm-diagrams"></a>
+
+## IBM Enterprise COBOL：言語リファレンスと構文図
+
+IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4、`reference/ibm/`）の構文図も同じ方法で `tests/diagrams/ibm/` に書き写し、テスト `diagrams_of_ibm` が照合します。図のある版はその各文を受け付け、構文が新しく加わった場合はそれより前の版が報告します（`before: flagged`）。これらの PDF の構文図はベクター図形で、テキストには語はあっても線がないため、ページの画像から書き写します。一覧（`lists/ibm/`、本の部ごとに一つ）は 6.4 の枠付きの図を挙げ、そのうち構文は 331 です。PDF の枠から見つけたもので、部を書き写すたびにページと照合します。書き写したもの：331 のうち 184（55.6%、2026-12-17）、テストの出力どおり：第 6 部の PROCEDURE DIVISION（303 ページの枠のように見えた表は `not-syntax` です）と、第 7 部の組み込み関数で、`NUMVAL` と `NUMVAL-F` の引数の三つの形式だけは `no-rule` です。これに伴い、`CONTENT-OF` は 6.4 で受け付けられ（SC27-8713-03 の第 41 章、537 ページ）、各関数が加わる前の版はそれを報告します。`CALL` は 6.3 から `AS FIXED LENGTH` を受け付けます（318 ページ）。`JSON GENERATE` と `JSON PARSE` の `INDICATING`、`ENCODING`（整数または `FROM CODEPAGE`）、`IGNORING`、`JSON NULL` は 6.4 だけが受け付け（370-371 ページと 383-384 ページ）、`IGNORING` の形は `[JSON] NULL FOR {ALL | identifier}` です。`RETURN` はどの版でも `AT END` を省けます（431 ページ、4.2 と 5.2 も同じ）。そのため `RETURN MY-FILE` を拒否していた Koopa の stage テストは、今はそれを受け付けます。
+
 <a id="note-4"></a>
 
 ## 注 4：Micro Focus のレベルごとの厳格モード
