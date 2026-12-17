@@ -48,8 +48,8 @@ text which the grammar does not know is skipped and reported. How old each versi
 | Micro Focus COBOL | up to Net Express 3.x, Server Express 2.x (`MF:1` to `MF:11`) ⁶ | manual, in part ¹ | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ◐ the Language References of Object COBOL 4.1, Net Express 3.0 and 3.1, Server Express 2.0 and 2.2 SP1, and other books of Object COBOL 4.1 and 4.1.20 and Server Express 1.0 and 2.0; none before Object COBOL 4.1: see [reference](../reference/README.md) |
 | `MF` | Net Express 4.0 to 5.1, Server Express 4.0 to 5.1 (`MF:12`) | manual, in part ¹ | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ◐ the Language References of Net Express 4.0 and 5.0 and Server Express 4.0 SP2 (in Japanese), pages of those of Net Express 5.0 WrapPack 3 and Server Express 4.0, 5.0 and 5.1, and the reserved words of Net Express 5.1 WrapPack 1: see [reference](../reference/README.md) |
 | | Net Express 5.1 WrapPack 2 to Visual COBOL and Enterprise Developer 2.2 Update 2 (`MF:13` to `MF:18`) | reserved words of later versions, manual, in part ¹ | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ◐ the Language Reference of Enterprise Developer 2.1 (426 pages), the reserved words of Enterprise Developer 2.2 (in Japanese), and pages of Net Express 6.0 and Server Express 6.0: see [reference](../reference/README.md) |
-| | Visual COBOL, Enterprise Developer 3.0 and 4.0 (`MF:19`) | manual ²⁰, reserved words | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
-| | 5.0 (`MF:20`) | manual ²⁰, reserved words | ◐ ¹⁷ | ◐ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | Visual COBOL, Enterprise Developer 3.0 and 4.0 (`MF:19`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
+| | 5.0 (`MF:20`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 6.0 and 7.0 (`MF:21`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language References, in Japanese: see [reference](../reference/README.md) |
 | | 8.0 and 9.0 (`MF:22`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language References, in Japanese, of [8.0](https://www.amc.rocketsoftware.co.jp/manuals/VC80/Eclipse/) and 9.0: see [reference](../reference/README.md) |
 | | 10.0 (`LANGLEVEL` 23, taken as `MF:22`) | manual ²⁰, reserved words | ◐ ¹⁷ | ✔ ¹⁸ | ◐ ¹⁹ | – | ✔ the Language Reference, in Japanese: see [reference](../reference/README.md) |
@@ -121,33 +121,30 @@ of each version (Cumulative Changes 12.0 goes back to Server Express).
 Strict mode gets ✔ when the diagrams are specifications from which the tests are made, and these cover the
 syntax of the level (see the todo list); comparing them once by hand, as was done, is not enough for it.
 
-¹⁸ The words are `MF.txt`, the table of 8.0 (HRLHLHARES01U005) with the level each word came with and, where a
-later table no longer has it, the level it went with. Words of the context-sensitive table (HRLHLHARES04) are
-keywords only where the syntax has them. Checked on 2026-12-17 against the table of each version here:
-6.0 to 11.0 (levels 21 to 24) agree, but for `CHAR-VARYING`, which every table reserves for all dialects, the
-standards of 1974 and 1985 too, which do not, so it is taken as a mistake; the table of 9.0 lacks the rows of
-`FIXED` and `[EVALUATE]`, which those of 8.0 and 10.0 have. 3.0 to 5.0 (levels 19 and 20), Enterprise Developer
-2.2, and Net Express 5.0 and 5.1 WrapPack 1 (level 12), also reserve 23 names of SQL types from level 1
-(`BLOB`, `CLOB`, `DBCLOB` and their `-FILE` and `-LOCATOR`, `CHAR`, `DATE-RECORD`, `LONG-VARBINARY`,
-`LONG-VARCHAR`, `RESULT-SET-LOCATOR`, `ROWID`, `SQL`, `TIME-RECORD`, `TIMESTAMP` and its `-OFFSET`,
-`-OFFSET-RECORD` and `-RECORD`, `VARBINARY`), which 6.0 dropped and `MF.txt` does not have; their main tables
-also list the context-sensitive words, as those of Net Express 4.0 and Server Express 4.0 SP2 do, which their
-context-sensitive tables (and `lrares`) tell are keywords only in their syntax. Of levels 13 to 18 only the
-table of Enterprise Developer 2.2 is here (in Japanese; amc, `ED22`): its levels go up to `MF15` only, 13 and
-14 add no word and 15 adds `OBJECT-REFERENCE` (and `DATA-POINTER`, context-sensitive), while `MF.txt`, from the
-marks of 8.0, has `DISJOINING`, `JOINING`, `PREFIXING` and `SUFFIXING` from 13, `BIT`, `BOOLEAN` and
-`GROUP-USAGE` from 14, and the words of XML (16), of dates (17) and `ATTRIBUTE` (18); the versions of the time
-did not reserve what the later tables date back to these levels. Net Express 4.0 and Server Express 4.0 SP2
-(level 12, `lrares`), and Net Express 3.0 and 3.1 and Server Express 2.0 (level 11), reserve 14 words of object
-orientation only with the directive `MF-OO` (`MFOO`; `NOMF-OO` is the default, cyadir of Object COBOL 4.1), as
-`SELF`, `SUPER`, `CLASS-CONTROL` and `OBJECT-STORAGE`, which `MF.txt` has from level 10 or 11; they do not have
-`EXTERNAL-FORM`, and those of level 12 not `END-XML`, `EXTERNALLY-DESCRIBED-KEY`, `FUNCTION-POINTER`, `GET`
-and `IMPLEMENTS` either, which `MF.txt` has at level 12 or below; and Net Express 3.0 and 4.0 and Server
-Express 4.0 SP2 reserve `FORMAT` (`MF7`), which `MF.txt` does not. The tables of Net Express 5.0 and 5.1
-WrapPack 1, of level 12 too, have the words of object orientation by level, as `MF.txt` does. Of levels 1 to 10
-only the table of Object COBOL 4.1 (level 10) is here: it too reserves `SELF`, `SELFCLASS`, `SUPER` and
-`OOSTACKPTR` only with `MFOO`, does not have `EXTERNALLY-DESCRIBED-KEY`, `TABLE` and `THREAD-LOCAL-STORAGE`,
-which `MF.txt` has at level 10, and reserves `FORMAT`.
+¹⁸ The words of each level (`MF.txt`, `MF-OO.txt`) are those of the table of reserved words of the product
+nearest to it (HRLHLHARES01U005, `lrares`; checked 2026-12-17): Object COBOL 4.1 for levels 1 to 10, Net
+Express 3.0 for 11, Net Express 4.0 for 12, Enterprise Developer 2.2 for 13 to 17 and 2.3 for 18, Visual
+COBOL 3.0 for 19, 5.0 for 20, 6.0 for 21 and 8.0 for 22, which 23 and 24 take (the tables of 10.0 and 11.0
+are the same). How they differ from the levels which the later tables give, and why, is in
+[dialect-versions.md](dialect-versions.md): later tables date `JOINING`, `BIT` and others back to levels 13
+to 18, whose products did not reserve them; the names of SQL types are reserved from 13 to 20 only;
+`CHAR-VARYING`, which the tables of 6.0 to 11.0 still give to every dialect, the standards of 1974 and 1985
+too, is taken as a mistake there, as it is an SQL type as the others are (GUID-4F4D6B22 of 11.0) and the
+only one which their context tables leave out; up to level 12 the words of object orientation need the
+directive `MF-OO` (cyadir of Object COBOL 4.1). ✔ where the tables of all products of the row agree with
+the words of their level: 19 (Visual COBOL 3.0 and 4.0, Enterprise Developer 4.0; the table of Enterprise
+Developer 3.0 lacks `JSON`, `END-JSON`, `ALLOCATE` and `FREE`, though its pages have these statements, so it
+is taken as incomplete), 20 (5.0), 21 (6.0 and 7.0), 22 (8.0; 9.0 lacks the rows of `FIXED` and
+`[EVALUATE]`), 23 and 24 (10.0 and 11.0). Tests: `versions_of_reserved_words`,
+`micro_focus_words_by_the_nearest_table`, `micro_focus_object_orientation_directive` and
+`levels_of_micro_focus` in `crates/cobaltite-parser/tests/dialects.rs`. ◐: levels 1 to 9 have only the
+marks of the table of Object COBOL 4.1, a product of level 10; at 12 the tables of Net Express 5.0 and 5.1
+WrapPack 1 and Server Express 4.0 SP2 differ from that of 4.0, which is followed (they reserve the words of
+object orientation without `MF-OO`, the names of SQL types and six more words, and not `FORMAT` and
+`RECURSIVE`); 13 to 15 and 17 have only the marks of the tables of Enterprise Developer 2.1 to 2.3, products
+of levels 16 to 18, as no table of Net Express 5.1 WrapPack 2 to 6.0 or of Visual COBOL R1 to 2.2 Update 1 is
+here (Wayback Machine, `nx60`, `nx51ws02`, `sx60`, `vc22`, `vc23`, `ed23`: no copy; amc: only `ED21`, `ED22`
+and `ED23`, 2026-12-17); 12.0 has no table.
 
 ¹⁹ As for all versions: addresses of 32 bits only, no offset for `SYNCHRONIZED` items (see [more on record
 layouts](#more-on-record-layouts)), and from level 11 on the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`,

@@ -105,22 +105,12 @@ Open:
      50 level marks of the grammar depend on the level. What 10.0 left out of 9.0 (`PERFORM
      VARYING AUTO` and the rest) should be reported at levels 23 and 24, which dialects.rs now
      takes as 22.
-   - Reserved words of levels 1 to 12: Object COBOL 4.1 (10), Net Express 3.0 and 3.1 and Server
-     Express 2.0 (11), Net Express 4.0 and Server Express 4.0 SP2 (12, `lrares`) reserve the words
-     of object orientation only with `MF-OO` (`MFOO`), have no `EXTERNAL-FORM` (and at 12 no
-     `END-XML`, `EXTERNALLY-DESCRIBED-KEY`, `FUNCTION-POINTER`, `GET`, `IMPLEMENTS`), and some
-     reserve `FORMAT` (`MF7`); `MF.txt` differs in all three. The tables of Net Express 5.0 and 5.1
-     WrapPack 1, of the same level 12, agree with `MF.txt` on the words of object orientation,
-     so the level alone cannot tell; the directive `MF-OO` would be needed.
-   - Reserved words of levels 12 to 20: the 23 names of SQL types (`BLOB` … `VARBINARY`) which
-     Net Express 5.0 and 5.1 WrapPack 1, Enterprise Developer 2.2 and 3.0 to 5.0 reserve and 6.0
-     dropped are not in `MF.txt`.
-   - Reserved words of levels 13 to 18: the table of Enterprise Developer 2.2 (amc `ED22`, its
-     levels up to `MF15`) does not reserve the words which `MF.txt`, from the marks of 8.0, has
-     at 13 (`DISJOINING`, `JOINING`, `PREFIXING`, `SUFFIXING`) and 14 (`BIT`, `BOOLEAN`,
-     `GROUP-USAGE`); decide which to follow, and find tables of levels 16 to 18 (Visual COBOL
-     2.x, Enterprise Developer 2.2 Update 2). The whole Language Reference of `ED22` is on the
-     site and could be downloaded for the syntax of these levels too.
+   - Reserved words (each level by the table of the product nearest to it, see dialect-versions.md),
+     what is still open: tables of the products of levels 1 to 9 (before Object COBOL 4.1), of 13
+     to 15 and 17 (Net Express 5.1 WrapPack 2 to 6.0, Visual COBOL R1 to 2.2 Update 1; not in the
+     Wayback Machine, and amc has only `ED21`, `ED22`, `ED23`); at level 12 the products disagree
+     (Net Express 4.0, which is followed, against 5.0, 5.1 WrapPack 1 and Server Express 4.0 SP2),
+     which only a choice of product, not of level, could settle.
    - Layouts: addresses of 64 bits (`MF.toml` has 4 bytes), the offset of `SYNCHRONIZED` items,
      and the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
      `SEMAPHORE-POINTER` and `THREAD-POINTER` (levels 11 on), which no page we have tells.

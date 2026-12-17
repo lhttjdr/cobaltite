@@ -177,8 +177,10 @@ fn lists_of_reserved_words() {
     assert_eq!(versions("MF", "01 XML PIC X.", "CONTINUE.").first().unwrap(), "12");
 }
 
-/// Micro Focus by the tables in the manuals of Server Express 4.0 and Visual COBOL 2.1 to
-/// 11.0, NetCOBOL by the appendix of the Language References of V10.2 to V12.2.
+/// Micro Focus by the table (HRLHLHARES01U005, `lrares`) of the product nearest to each level:
+/// Object COBOL 4.1 for 1 to 10, Net Express 3.0 for 11, Net Express 4.0 for 12, Enterprise
+/// Developer 2.2 for 13 to 17 and 2.3 for 18 (their levels stop at 15), Visual COBOL 3.0 for 19, 5.0 for 20, 6.0
+/// for 21 and 8.0 for 22. NetCOBOL by the appendix of the Language References of V10.2 to V12.2.
 #[test]
 fn versions_of_reserved_words() {
     // The first version which reserves it, and the first one which no longer does.
@@ -196,22 +198,52 @@ fn versions_of_reserved_words() {
         // MF has it from level 7, but ANS85, which is on by default, reserves it at every level
         // (HRCDRHCDIR18); the level only changes the words of Micro Focus itself (HRCDRHCDIR4E).
         ("BINARY", "1", ""),
-        ("JOINING DISJOINING PREFIXING SUFFIXING", "13", ""),
-        ("BIT BOOLEAN GROUP-USAGE", "14", ""),
+        // Enterprise Developer 2.2 adds no word at 13 and 14, OBJECT-REFERENCE at 15, and none of
+        // these: the tables of 3.0 on date them back to 13 to 18, but 3.0 (level 19) is the
+        // first which has them.
+        ("JOINING DISJOINING PREFIXING SUFFIXING", "19", ""),
+        ("BIT BOOLEAN GROUP-USAGE", "19", ""),
         ("OBJECT-REFERENCE", "15", ""),
-        ("XML-SCHEMA", "16", ""),
-        ("DATE-AND-TIME DAY-AND-TIME", "17", ""),
-        ("ATTRIBUTE", "18", ""),
-        ("ALLOCATE FREE JSON END-JSON JSON-CODE", "19", ""),
-        ("JSON-STATUS", "20", ""),
+        ("XML-SCHEMA", "19", ""),
+        ("DATE-AND-TIME DAY-AND-TIME", "19", ""),
+        ("ATTRIBUTE", "19", ""),
+        ("ALLOCATE FREE JSON END-JSON", "19", ""),
+        // Not in the tables of 3.0 and 5.0, though later ones give them 19 and 20.
+        ("JSON-CODE JSON-STATUS", "21", ""),
         ("DECLARE", "21", ""),
         ("POINTER-32", "22", ""),
         ("PARSE", "12", "21"),
-        ("ENCODING ATTRIBUTES NAMESPACE VALIDATING", "16", "21"),
+        ("ENCODING ATTRIBUTES NAMESPACE VALIDATING", "19", "21"),
+        // 2.2 reserves it; the context table of Enterprise Developer 2.3, whose default is MF"18"
+        // (HRCDRHCDIR4E), lists it (HRLHLHARES04), and so do those of 3.0 and 5.0.
         ("NAME", "3", "18"),
         ("TRANSACTION", "7", "19"),
+        // The names of SQL types: 2.2 to 5.0 reserve them, from 6.0 on they are context-sensitive.
+        // CHAR-VARYING too, which the tables of 6.0 to 11.0 still give to every dialect, the
+        // standards of 1974 and 1985 among them, but which is an SQL type as the others are
+        // (GUID-4F4D6B22 of 11.0, "SQL [TYPE] [IS] CHAR-VARYING(n)", OpenESQL only) and the only
+        // one their context tables leave out.
+        ("BLOB CLOB-LOCATOR CHAR CHAR-VARYING SQL TIMESTAMP VARBINARY ROWID", "13", "21"),
+        ("TIMESTAMP-OFFSET TIMESTAMP-OFFSET-RECORD", "19", "21"),
+        // Object COBOL 4.1 reserves FORMAT (MF7), and so do Net Express 3.0 and 4.0; 2.2 does not.
+        ("FORMAT", "7", "13"),
+        // Net Express 4.0 does not have these, Enterprise Developer 2.2 does.
+        ("END-XML EXTERNAL-FORM FUNCTION-POINTER GET IMPLEMENTS NESTED", "13", ""),
+        // Net Express 3.0 does not have these, 4.0 does; Object COBOL 4.1 not this one.
+        ("INSTANCE WRITING", "12", ""),
+        ("THREAD-LOCAL-STORAGE", "11", ""),
+        // Without MF-OO: the words of object orientation which up to level 12 need it.
+        ("METHOD", "11", ""),
+        ("FACTORY INVOKE OBJECT", "12", ""),
+        ("AS CLASS-CONTROL CLASS-OBJECT END-INVOKE INHERITING INVOKED OBJECT-ID OBJECT-STORAGE OOSTACKPTR PRIVATE PUBLIC SELF SELFCLASS SUPER", "13", ""),
+        // The words of screens, which Object COBOL 4.1 reserves and Net Express 3.0 has only in
+        // their syntax; RECURSIVE, which only the table of Net Express 4.0 reserves.
+        ("AUTO ERASE BELL REQUIRED SECURE", "3", "11"),
+        ("CYCLE EOL EOS PARAGRAPH", "7", "11"),
+        ("MANUAL MULTIPLE", "1", "11"),
+        ("RECURSIVE", "12", "13"),
         // Only reserved in some contexts.
-        ("AUTO ERASE SIGNED RECURSIVE CYCLE ELEMENT INITIALIZED UNBOUNDED", "", ""),
+        ("SIGNED ELEMENT INITIALIZED UNBOUNDED", "", ""),
     ] {
         for word in words.split(' ') {
             assert_eq!(reserved("MF", word), (since, until), "{word}");
@@ -1063,6 +1095,79 @@ fn levels_of_micro_focus() {
     let r = parse(&program("01 B PIC X.", "INITIALIZE B. JSON GENERATE A FROM B.").replace("IDENTIFICATION", "$SET MF\"18\"\nIDENTIFICATION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert_eq!(texts, ["JSON is no reserved word of Micro Focus with MF\"18\", so it cannot be used as one."]);
+}
+
+/// MF-OO: up to level 12 the words of object orientation are reserved only with it. The tables of
+/// Object COBOL 4.1 (level 10), Net Express 3.0 (11) and 4.0 (12) mark them "MFOO Word reserved
+/// as part of OO syntax when MFOO directive used" (`lrares`); the directive is MF-OO, default
+/// NOMF-OO, and "MF-OO sets MF immediately" (cyadir of Object COBOL 4.1). Enterprise Developer
+/// 2.2 (levels 13 to 18) reserves them by level alone (HRLHLHARES01U005).
+#[test]
+fn micro_focus_object_orientation_directive() {
+    let with = |set: &str, data: &str| {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             {data}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    let self_item = "01 SELF PIC X.";
+    assert_eq!(with("$SET MF\"12\"\n", self_item), [""; 0]);
+    assert_eq!(with("$SET MF\"12\" MF-OO\n", self_item), ["SELF"]);
+    assert_eq!(with("$SET MF\"12\" MFOO\n", self_item), ["SELF"]);
+    assert_eq!(with("$SET MF\"12\" MF-OO NOMF-OO\n", self_item), [""; 0]);
+    assert_eq!(with("$SET MF\"13\"\n", self_item), ["SELF"]);
+    assert_eq!(with("", self_item), ["SELF"]);
+    // MF-OO sets MF: after NOMF the words of Micro Focus are back.
+    assert_eq!(with("$SET MF\"12\" NOMF MF-OO\n", self_item), ["SELF"]);
+    // METHOD needs it at level 10 (Object COBOL 4.1) but not at 11 (Net Express 3.0); INVOKE at
+    // 11 but not at 12 (Net Express 4.0).
+    assert_eq!(with("$SET MF\"10\"\n", "01 METHOD PIC X."), [""; 0]);
+    assert_eq!(with("$SET MF\"10\" MF-OO\n", "01 METHOD PIC X."), ["METHOD"]);
+    assert_eq!(with("$SET MF\"11\"\n", "01 METHOD PIC X."), ["METHOD"]);
+    assert_eq!(with("$SET MF\"11\"\n", "01 INVOKE PIC X."), [""; 0]);
+    assert_eq!(with("$SET MF\"11\" MF-OO\n", "01 INVOKE PIC X."), ["INVOKE"]);
+    assert_eq!(with("$SET MF\"12\"\n", "01 INVOKE PIC X."), ["INVOKE"]);
+}
+
+/// The words of each level by the table of the product nearest to it (HRLHLHARES01U005,
+/// `lrares`), where the tables of later versions date words back to levels whose own products
+/// did not reserve them; see `versions_of_reserved_words` for the levels of more words.
+#[test]
+fn micro_focus_words_by_the_nearest_table() {
+    let at = |level: &str, data: &str| {
+        let source = format!(
+            "$SET MF\"{level}\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             {data}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        let r = parse(&source, "MF");
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>()
+    };
+    // The levels at which the name is objected to as a reserved word.
+    let reserved_at = |data: &str| {
+        (1..=22u8).filter(|l| at(&l.to_string(), data).iter().any(|t| t.contains("reserved"))).collect::<Vec<u8>>()
+    };
+    // Enterprise Developer 2.2: its levels stop at MF15, which adds OBJECT-REFERENCE; JOINING
+    // and GROUP-USAGE, which the table of 3.0 gives 13 and 14, are not in it.
+    assert_eq!(reserved_at("01 JOINING PIC X."), (19..=22).collect::<Vec<u8>>());
+    assert_eq!(reserved_at("01 GROUP-USAGE PIC X."), (19..=22).collect::<Vec<u8>>());
+    assert_eq!(reserved_at("01 OBJECT-REFERENCE PIC X."), (15..=22).collect::<Vec<u8>>());
+    // It writes NCHAR "N CHAR", where NCHAR sorts; 3.0 has NCHAR, MF5.
+    assert_eq!(reserved_at("01 NCHAR PIC X."), (5..=22).collect::<Vec<u8>>());
+    // Enterprise Developer 2.3 (level 18) has NAME only in its syntax; 2.2 reserves it.
+    assert_eq!(reserved_at("01 NAME PIC X."), (3..=17).collect::<Vec<u8>>());
+    // The names of SQL types, from 2.2 to 5.0; CHAR-VARYING with them.
+    assert_eq!(reserved_at("01 BLOB PIC X."), (13..=20).collect::<Vec<u8>>());
+    assert_eq!(reserved_at("01 CHAR-VARYING PIC X."), (13..=20).collect::<Vec<u8>>());
+    // FORMAT: MF7 in Object COBOL 4.1, Net Express 3.0 and 4.0, not in 2.2.
+    assert_eq!(reserved_at("01 FORMAT PIC X."), (7..=12).collect::<Vec<u8>>());
+    // The words of screens, reserved in Object COBOL 4.1, only in their syntax from Net Express 3.0.
+    assert_eq!(reserved_at("01 AUTO PIC X."), (3..=10).collect::<Vec<u8>>());
+    // RECURSIVE: only the table of Net Express 4.0 reserves it.
+    assert_eq!(reserved_at("01 RECURSIVE PIC X."), [12]);
+    // EXTERNAL-FORM: not in Net Express 3.0 and 4.0.
+    assert_eq!(reserved_at("01 EXTERNAL-FORM PIC X."), (13..=22).collect::<Vec<u8>>());
 }
 
 /// SAA reserves the words of the column SAA of the table (HRLHLHARES01U005): FORMAT and
