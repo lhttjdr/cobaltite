@@ -525,7 +525,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 
 1. Intrinsic functions are executed by the dialect: only those which its manual has, by the version or
    level for IBM, Micro Focus and ISO (`OF_IBM`, `OF_MF` and `functions_of` in `crates/cobaltite-ir/src/functions.rs`, see
-   [compatibility.md](compatibility.md)). Open: the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM; those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009); the `TRIM` of ACUCOBOL-GT with its second argument, the character to trim (Appendix F of extend 11.0).
+   [compatibility.md](compatibility.md)). Open: the standard functions of Hitachi COBOL2002, in "COBOL2002 言語 標準仕様編", which is only on CD-ROM; those of ISO/IEC 1989:2023, of which only the contents are here; COBOL 2002 and 2014 by the published standards, as only drafts are here (FCD 2001, CD 1.2 of 2009).
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).

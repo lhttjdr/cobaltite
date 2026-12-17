@@ -120,8 +120,8 @@ Dialects without versions, and what `reference/` has for them (2026-12):
 - ACUCOBOL-GT: the Reference Manual of 8.1.3 and the release notes of extend 9.0 to 10.2. Their
   compiler changes: inline `DISPLAY` of .NET components (9.0), `SORT` of a table with a
   collating sequence (10.0), `$` in place of `FUNCTION` and the functions `INTERVAL-TIMER`,
-  `COUNT-LEADING`, `COUNT-TRAILING` and `TRIM` of a character (10.2). Cobaltite has none of
-  these yet, so there is nothing for versions to tell apart.
+  `COUNT-LEADING`, `COUNT-TRAILING` and `TRIM` of a character (10.2). Of these Cobaltite has only
+  `TRIM` of a character, as extend 11.0 has it, so there is nothing for versions to tell apart.
 - RM/COBOL: the Language Reference of 12 and the supplement of 12.14, whose compiler entries
   from 12.01 to 12.14 are fixes and change no syntax: 12 is one version here. Since 2026-12-18
   `reference/` also has the manuals of earlier versions: the Language Reference, Syntax Summary

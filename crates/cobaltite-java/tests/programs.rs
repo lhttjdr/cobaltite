@@ -851,3 +851,15 @@ fn use_for_debugging_without_the_switch() {
                    \x20   DISPLAY N.\n    STOP RUN.\nP1.\n    ADD 2 TO N.\n";
     check_all("debugs", &[program.to_string()]);
 }
+
+/// TRIM of ACUCOBOL-GT with a second argument: only its first character is trimmed, at the start and at the end
+/// (the TRIM Function, Appendix F of extend 11.0).
+#[test]
+fn trim_of_a_character_for_acu() {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.syntax = Some("ACU".to_string());
+    let data = "01 X PIC X(8) VALUE '**a*b**'.\n01 C PIC X(2) VALUE '*-'.\n01 W PIC X(10) VALUE SPACES.\n01 N PIC 99 VALUE 0.";
+    let procedure = "DISPLAY '[' FUNCTION TRIM(X C) ']'. DISPLAY '[' FUNCTION TRIM('xxxx' 'x') ']'. DISPLAY '[' FUNCTION TRIM(X) ']'.
+        MOVE FUNCTION TRIM(X(1:7) '*') TO W DISPLAY W '|'. COMPUTE N = FUNCTION LENGTH(FUNCTION TRIM(X(1:7) C)) DISPLAY N.";
+    common::with_rules(rules, || check_all("acu-trim", &[source("ACUTRIM", data, procedure)]));
+}
