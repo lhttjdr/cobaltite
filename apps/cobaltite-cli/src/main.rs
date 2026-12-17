@@ -548,7 +548,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     }
     // Pro*COBOL: the version of --sql oracle:8.0.5, the latest without one (crate::pro_cobol).
     let pro_cobol = (o.sql == Some(Precompiler::Oracle)).then(|| o.pro_cobol.as_deref().unwrap_or(cobaltite_grammars::pro_cobol::LATEST));
-    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?;
+    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql));
     // The version of --dialect, as MF:12, counts for the options in the source and the functions.
     o.rules = o.rules.with_syntax(&o.syntax.full_name());
     if o.project.is_none() {

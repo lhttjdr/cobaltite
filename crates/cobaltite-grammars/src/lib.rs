@@ -19,6 +19,7 @@
 pub mod base;
 pub mod dialects;
 pub mod notes;
+pub mod open_esql;
 pub mod pro_cobol;
 pub mod reserved;
 pub mod tokens;
