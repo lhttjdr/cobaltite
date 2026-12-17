@@ -2090,3 +2090,50 @@ fn division_by_zero_of_acos() {
     assert!(e.iter().any(|e| e.contains("not supported: a division outside DIVIDE without ON SIZE ERROR with CHECKDIV\"ACOS\"")), "{e:?}");
     assert!(lowered_as(&fixed("CHECKDIV\"ACOS\"", data, "    COMPUTE Q = A / T ON SIZE ERROR CONTINUE END-COMPUTE."), SourceFormat::FIXED, None).is_ok());
 }
+
+/// COMMAND-LINE-LINKAGE (GUID-5C6BEF2F, HRRTRHRTCF05): the first program gets the command line as its parameter,
+/// the length in two bytes and then the text.
+#[test]
+fn command_line_linkage() {
+    let source = |set: &str, linkage: &str, procedure: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION{procedure}\n    STOP RUN.");
+        format!("      $SET {set}\n") + &lines(&text)
+    };
+    let run_with = |source: &str, toml: Option<&str>, arguments: &[&str]| {
+        let programs = lowered_as(source, SourceFormat::FIXED, None).unwrap();
+        let description = toml.map(|t| cobaltite_interp::description::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new("")).unwrap());
+        let mut described = description.map(cobaltite_interp::Described::new);
+        let mut out = Vec::new();
+        let world = cobaltite_interp::World {
+            input: &mut std::io::empty(),
+            out: &mut out,
+            errors: &mut Vec::new(),
+            now: &cobaltite_interp::now,
+            switches: Vec::new(),
+            arguments: arguments.iter().map(|a| a.to_string()).collect(),
+            debugging: false,
+            mcs: None,
+            described: described.as_mut(),
+            terminal: None,
+        };
+        match cobaltite_interp::run_in(&programs, world) {
+            Ok(_) => String::from_utf8(out).unwrap(),
+            Err(Failure::Program { text, .. } | Failure::Input(text)) => text,
+            Err(e) => panic!("{e}"),
+        }
+    };
+    let p = "01 P.\n    03 P-LEN PIC 9(4) COMP.\n    03 P-TEXT PIC X(256).";
+    let show = " USING P.\n    DISPLAY P-LEN \"[\" P-TEXT(1:P-LEN) \"]\"";
+    let linked = source("COMMAND-LINE-LINKAGE", p, show);
+    assert_eq!(run_with(&linked, None, &["one", "two 2"]), "0009[one two 2]\n");
+    assert_eq!(run_with(&linked, Some("arguments = [\"x\"]"), &[]), "0001[x]\n");
+    // The same without a parameter, and as the parameter would be after NOCOMMAND-LINE-LINKAGE.
+    assert_eq!(run_with(&source("COMMAND-LINE-LINKAGE", p, ".\n    DISPLAY \"none\""), None, &["one"]), "none\n");
+    let unlinked = source("COMMAND-LINE-LINKAGE NOCOMMAND-LINE-LINKAGE", p, show);
+    assert_eq!(run_with(&unlinked, Some("parm = \"A\""), &[]), "0001[A]\n");
+    let given = run_with(&linked, Some("parm = \"A\""), &[]);
+    assert_eq!(given, "T gets the command line with COMMAND-LINE-LINKAGE, so the description of the input has no `parm` or `parameters`");
+    let two = source("COMMAND-LINE-LINKAGE", &format!("{p}\n01 Q PIC X."), " USING P Q.\n    DISPLAY Q");
+    assert_eq!(run_with(&two, None, &[]), "T gets the command line with COMMAND-LINE-LINKAGE, so it has one parameter, not 2");
+}

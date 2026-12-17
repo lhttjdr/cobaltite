@@ -102,6 +102,10 @@ pub struct Program {
     /// RM of Micro Focus, but not RM"ANSI": EXIT PROGRAM, when it goes back to the program which called this
     /// one, closes the files which this one has open (HRLHLHDRMF01U912). With EXTERNAL files it is refused.
     pub exit_closes_files: bool,
+    /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F, HRRTRHRTCF05): as the first program of the run it gets
+    /// the command line as its one parameter, the length in two bytes and then the text, as `parm` of a
+    /// description of the input. Called by another program it is as without.
+    pub command_line_linkage: bool,
     /// A program, or what object-oriented COBOL has.
     pub unit: Unit,
     /// The names of what it is called with.

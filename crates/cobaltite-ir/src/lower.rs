@@ -481,6 +481,7 @@ fn program<'a>(
         is_recursive,
         calls_statically: p.settings.calls_statically(),
         exit_closes_files: p.settings.rm == Some(false),
+        command_line_linkage: p.settings.command_line_linkage,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         by_value,

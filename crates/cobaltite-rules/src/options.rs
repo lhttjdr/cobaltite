@@ -212,6 +212,9 @@ pub struct Settings {
     /// SIGNDISCARD of Micro Focus (GUID-FC4EC52A): MOVE of a signed numeric item of USAGE DISPLAY to a group is as
     /// to an alphanumeric item, so the sign is left out.
     pub sign_discard: bool,
+    /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F): the first program of the run gets the command line as
+    /// its parameter, see `Program::command_line_linkage` in cobaltite-ir.
+    pub command_line_linkage: bool,
     /// DISPLAY-AT of Micro Focus (GUID-3EEF8A6D): the foreground and background colours of DISPLAY and ACCEPT with
     /// AT which tell none.
     pub display_at: Option<(u8, u8)>,
@@ -303,6 +306,7 @@ enum Effect {
     Osvs(bool),
     RmFileErrors(u8),
     SignDiscard(bool),
+    CommandLineLinkage(bool),
     DisplayAt(Option<(u8, u8)>),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
@@ -429,6 +433,7 @@ impl Settings {
             osvs: false,
             rm_file_errors: 0,
             sign_discard: false,
+            command_line_linkage: false,
             display_at: None,
         }
     }
@@ -641,6 +646,7 @@ impl Settings {
             Effect::Osvs(osvs) => self.osvs = osvs,
             Effect::RmFileErrors(level) => self.rm_file_errors = level,
             Effect::SignDiscard(discards) => self.sign_discard = discards,
+            Effect::CommandLineLinkage(gets) => self.command_line_linkage = gets,
             Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
@@ -1770,6 +1776,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NODISPLAYAT", _) if is_plain => Effect::DisplayAt(None),
         ("SIGNDISCARD", _) if is_plain => Effect::SignDiscard(true),
         ("NOSIGNDISCARD", _) if is_plain => Effect::SignDiscard(false),
+        ("COMMANDLINELINKAGE", _) if is_plain => Effect::CommandLineLinkage(true),
+        ("NOCOMMANDLINELINKAGE", _) if is_plain => Effect::CommandLineLinkage(false),
         ("INITBYTYPE", _) if is_plain => Effect::InitByType(true),
         ("NOINITBYTYPE", _) if is_plain => Effect::InitByType(false),
         ("RESTRICTGOTO", _) if is_plain => Effect::RestrictGoTo(true),

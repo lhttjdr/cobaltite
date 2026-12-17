@@ -632,3 +632,19 @@ fn division_by_zero_of_acos() {
                    DIVIDE Z INTO A GIVING Q ON SIZE ERROR DISPLAY 'SE' END-DIVIDE DISPLAY Q STOP RUN.\n";
     check_groups_by("mf-acos", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
 }
+
+/// COMMAND-LINE-LINKAGE (GUID-5C6BEF2F): the first program gets the command line as its parameter, but in Java a
+/// program with parameters is not run first. Called by another program it is as without.
+#[test]
+fn command_line_linkage() {
+    let called = "$SET COMMAND-LINE-LINKAGE\nIDENTIFICATION DIVISION.\nPROGRAM-ID. CL2.\nDATA DIVISION.\nLINKAGE SECTION.\n\
+                  01 P.\n    03 P-LEN PIC 9(4) COMP.\n    03 P-TEXT PIC X(8).\nPROCEDURE DIVISION USING P.\n\
+                  DISPLAY P-LEN '[' P-TEXT(1:P-LEN) ']' GOBACK.\n";
+    let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. CL1.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                  01 A.\n    03 A-LEN PIC 9(4) COMP VALUE 3.\n    03 A-TEXT PIC X(8) VALUE 'abc'.\nPROCEDURE DIVISION.\n\
+                  CALL 'CL2' USING A STOP RUN.\n";
+    check_groups_by("mf-command-line-linkage", &[vec![caller.to_string(), called.to_string()]], &[], Dialect::MicroFocus);
+    let errors = translated_together(&[called.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let expected = "not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first";
+    assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+}
