@@ -1117,6 +1117,10 @@ impl library::Make for Call<'_, '_> {
 }
 
 impl library::Host for Call<'_, '_> {
+    fn is_little_endian(&self) -> bool {
+        self.ctx.meta.programs[self.program].rules.is_little_endian
+    }
+
     fn returning(&self) -> Option<library::Given> {
         match self.given.ptr.is_null() {
             true => None,
