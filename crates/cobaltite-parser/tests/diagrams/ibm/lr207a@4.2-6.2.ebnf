@@ -1,0 +1,15 @@
+id: lr207a
+page: 207 PICTURE clause
+versions: 4.2-6.2
+# 4.2 pdf p. 233, 5.2 (the same words), 6.1 pdf p. 202 and 6.2: no BYTE-LENGTH
+place: working-storage
+template: 01 DN1 {}.
+name: character-string | X
+known: PICTURE X | IBM:6.3 flagged | X stands for a picture string of every version; lr207a writes U, the one symbol which BYTE-LENGTH allows (p. 209), so these sentences of this variant are the ones of lr207a with another string, and 6.3 and 6.4 take them
+known: PICTURE X | IBM:6.4 flagged | X stands for a picture string of every version; lr207a writes U, the one symbol which BYTE-LENGTH allows (p. 209), so these sentences of this variant are the ones of lr207a with another string, and 6.3 and 6.4 take them
+known: PIC X | IBM:6.3 flagged | X stands for a picture string of every version; lr207a writes U, the one symbol which BYTE-LENGTH allows (p. 209), so these sentences of this variant are the ones of lr207a with another string, and 6.3 and 6.4 take them
+known: PIC X | IBM:6.4 flagged | X stands for a picture string of every version; lr207a writes U, the one symbol which BYTE-LENGTH allows (p. 209), so these sentences of this variant are the ones of lr207a with another string, and 6.3 and 6.4 take them
+known: PICTURE IS X | IBM:6.3 flagged | X stands for a picture string of every version; lr207a writes U, the one symbol which BYTE-LENGTH allows (p. 209), so these sentences of this variant are the ones of lr207a with another string, and 6.3 and 6.4 take them
+known: PICTURE IS X | IBM:6.4 flagged | X stands for a picture string of every version; lr207a writes U, the one symbol which BYTE-LENGTH allows (p. 209), so these sentences of this variant are the ones of lr207a with another string, and 6.3 and 6.4 take them
+---
+{ PICTURE | PIC } [ IS ] character-string

@@ -1,6 +1,7 @@
 id: lr710a
 page: 710 DATA directive
 versions: 6.3-6.4
+before: flagged | "PH40311: A new DATA directive is added, and is supported when LP(64) is in effect" (Summary of changes of the Language Reference of 6.3)
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

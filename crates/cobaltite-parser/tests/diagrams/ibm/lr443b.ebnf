@@ -1,6 +1,7 @@
 id: lr443b
 page: 443 SET statement, format 5: USAGE IS POINTER or POINTER-32
-versions: 6.3-6.4
+versions: 4.2-6.4
+note: 4.2 (pdf p. 468, "SET statement for data-pointers") draws it with the same paths, and 5.2 has the text of 4.2; 6.1 (pdf p. 400) and 6.2 call it "for USAGE IS POINTER data items", and 6.3 adds POINTER-32 to the title only.
 place: procedure
 template: {}.
 ---

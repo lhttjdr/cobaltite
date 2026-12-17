@@ -8,6 +8,11 @@ name: function-pointer-data-item-1 | FP1
 name: procedure-pointer-data-item-2 | PP2
 name: function-pointer-data-item-2 | FP2
 name: pointer-data-item-3 | PTR3
+known: SET PP1 TO ENTRY ID9 | IBM:4.2 flagged | identifier-9 "Must be defined as a user-defined function with a returning item described as USAGE IS PROCEDURE-POINTER or USAGE IS FUNCTION-POINTER" (p. 445), which came with 6.4; the parser cannot tell such a function from the data item of identifier-8 by its name, so the sentence is not flagged at the levels before 6.4
+known: SET PP1 TO ENTRY ID9 | IBM:5.2 flagged | identifier-9 "Must be defined as a user-defined function with a returning item described as USAGE IS PROCEDURE-POINTER or USAGE IS FUNCTION-POINTER" (p. 445), which came with 6.4; the parser cannot tell such a function from the data item of identifier-8 by its name, so the sentence is not flagged at the levels before 6.4
+known: SET PP1 TO ENTRY ID9 | IBM:6.1 flagged | identifier-9 "Must be defined as a user-defined function with a returning item described as USAGE IS PROCEDURE-POINTER or USAGE IS FUNCTION-POINTER" (p. 445), which came with 6.4; the parser cannot tell such a function from the data item of identifier-8 by its name, so the sentence is not flagged at the levels before 6.4
+known: SET PP1 TO ENTRY ID9 | IBM:6.2 flagged | identifier-9 "Must be defined as a user-defined function with a returning item described as USAGE IS PROCEDURE-POINTER or USAGE IS FUNCTION-POINTER" (p. 445), which came with 6.4; the parser cannot tell such a function from the data item of identifier-8 by its name, so the sentence is not flagged at the levels before 6.4
+known: SET PP1 TO ENTRY ID9 | IBM:6.3 flagged | identifier-9 "Must be defined as a user-defined function with a returning item described as USAGE IS PROCEDURE-POINTER or USAGE IS FUNCTION-POINTER" (p. 445), which came with 6.4; the parser cannot tell such a function from the data item of identifier-8 by its name, so the sentence is not flagged at the levels before 6.4
 ---
 SET { procedure-pointer-data-item-1 | function-pointer-data-item-1 } ... TO
 { procedure-pointer-data-item-2 | function-pointer-data-item-2 | ENTRY { identifier-8 | identifier-9 | literal-1 } | NULL | NULLS | pointer-data-item-3 }

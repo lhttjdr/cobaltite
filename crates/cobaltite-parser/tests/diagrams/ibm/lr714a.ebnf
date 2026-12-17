@@ -1,6 +1,8 @@
 id: lr714a
 page: 714 EVALUATE directive, formats 1 and 2
-versions: 6.3-6.4
+versions: 6.2-6.4
+before: flagged | "The following new compiler directives are added to support conditional compilation as defined in the 2002 COBOL Standard": DEFINE, EVALUATE and IF (Summary of changes of the Language Reference of 6.2, New directives); 4.2 has no compiler directives, 5.2 and 6.1 have CALLINTERFACE and INLINE alone
+note: 6.2 (pdf pp. 563-564) draws formats 1 and 2 in frames of their own, without new-line, but "text-1 and text-2 are not part of the EVALUATE compiler directive line" (p. 538 of 6.2), which new-line draws; 6.3 has the frame of 6.4.
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

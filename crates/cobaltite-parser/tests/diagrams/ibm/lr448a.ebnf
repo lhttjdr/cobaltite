@@ -1,6 +1,7 @@
 id: lr448a
 page: 448 SORT statement, format 2: table SORT
-versions: 6.1-6.4
+versions: 5.2-6.4
+before: flagged | "A new format of the SORT statement, the table SORT statement, arranges table elements in a user-specified sequence" (Summary of changes of the Language Reference of 5.2; format 2, pdf p. 451); 4.2 has format 1 alone (pdf p. 472)
 place: procedure
 template: {}.
 also: special-names | ALPHABET ALPHA1 IS STANDARD-1.

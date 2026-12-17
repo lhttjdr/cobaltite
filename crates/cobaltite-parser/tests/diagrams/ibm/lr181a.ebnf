@@ -1,6 +1,7 @@
 id: lr181a
 page: 181 File description entry, format 2: relative or indexed
-versions: 6.1-6.4
+versions: 4.2-6.4
+note: 4.2 (pdf p. 201) draws it with the same paths, and 5.2 has the text of 4.2; 6.1 to 6.3 have the box of 6.4.
 place: file-section
 select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED RECORD KEY DN1.
 note: clause 1 (and clause 2) are written in their places
