@@ -447,6 +447,8 @@ impl<'a> Lowerer<'a> {
             },
             "foregroundPhrase" | "foregroundColorClause" => o.colours.foreground = Some(self.colour(n)?),
             "backgroundPhrase" | "backgroundColorClause" => o.colours.background = Some(self.colour(n)?),
+            // With OLDBLANKLINE of Micro Focus BLANK LINE is as ERASE EOL (HRCDRHCDIR4O).
+            "blankPhrase" | "blankClause" if text == "BLANK LINE" && self.program.settings.old_blank_line => o.erase = Some(Erase::Line),
             "blankPhrase" | "blankClause" => {
                 o.blank = Some(match text.as_str() {
                     "BLANK SCREEN" => Blank::Screen,

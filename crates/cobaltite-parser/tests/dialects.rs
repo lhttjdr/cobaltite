@@ -3278,6 +3278,40 @@ fn micro_focus_flag_of_set_by_level() {
     assert!(!flagged("MF:21", "ISO2002", "SET C1 TO FALSE."));
 }
 
+/// The headers of classes and methods by level: IS before each of PARTIAL, FINAL and ABSTRACT in
+/// CLASS-ID is of 3.0 and 4.0 (lrpdfx03), one IS before them all of 5.0 to 11.0 (CLASSIDID2010IMG),
+/// and IS FINAL IS ABSTRACT of object COBOL at every level (HRLHLHOOXT02); CUSTOM-ATTRIBUTE IS in
+/// METHOD-ID is of 3.0 and 4.0 (lrpdf109), the attribute clause in its place from 5.0
+/// (GUID-AFDE1C5D). USING of CLASS-ID and REDEFINE of METHOD-ID have no box in 3.0 and 4.0, under
+/// the icons ISO2002 and MF of their pages, and the box NET JVM from 5.0. FLAG does not report
+/// format 21 of SET, a data item of .NET (GUID-CAD90412): only the types of .NET would tell it from
+/// format 6.
+#[test]
+fn micro_focus_class_and_method_headers_by_level() {
+    let class = |header: &str| format!("CLASS-ID C1 {header}.\nEND CLASS C1.\n");
+    let method = |header: &str| format!("CLASS-ID. C1.\nMETHOD-ID M1 {header}.\nPROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.\n");
+    for source in [class("IS PARTIAL IS FINAL"), class("IS ABSTRACT IS PARTIAL"), method("CUSTOM-ATTRIBUTE IS CLS1")] {
+        assert_eq!(objections(&source, "MF:19"), [""; 0], "{source}");
+        assert_ne!(objections(&source, "MF:20"), [""; 0], "{source}");
+        assert_ne!(objections(&source, "MF"), [""; 0], "{source}");
+    }
+    for source in [class("IS FINAL IS ABSTRACT"), class("IS PARTIAL FINAL ABSTRACT"), class("PARTIAL")] {
+        assert_eq!(objections(&source, "MF"), [""; 0], "{source}");
+    }
+    let flagged = |level: &str, source: &str, base: &str| {
+        let with = |s: &str| objections(&format!("$SET FLAG\"ISO2002\" FLAGAS\"S\"\n{s}"), level).len();
+        with(source) > with(base)
+    };
+    for (source, base) in [(class("USING PAR1"), class("")), (method("REDEFINE"), method(""))] {
+        assert!(!flagged("MF:19", &source, &base), "{source}");
+        assert!(flagged("MF:20", &source, &base), "{source}");
+    }
+    let set = |statement: &str| {
+        format!("$SET FLAG\"ANS85\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n")
+    };
+    assert_eq!(objections(&set("SET ID18 TO ID19."), "MF").len(), objections(&set("CONTINUE."), "MF").len());
+}
+
 /// The JVM COBOL reference of Visual COBOL 11.0 (GUID-8C5F2B20), and what of it only Enterprise
 /// Developer 9.0 has.
 #[test]

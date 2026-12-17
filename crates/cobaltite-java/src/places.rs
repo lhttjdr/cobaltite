@@ -39,6 +39,10 @@ impl Translator<'_> {
             if let Some(name) = self.temporaries.get(&p.address).filter(|_| p.area == Area::Own) {
                 return Ok(name.clone());
             }
+            // An index here is a field of the class of its program, which programs do not share.
+            if matches!(p.area, Area::External(_)) {
+                return self.no(format!("the EXTERNAL index {}, with EXTINDEX", p.name));
+            }
             let owner = self.world.owner(self.id, p.area);
             return match self.fields.indexes.get(&(owner, p.name.clone())) {
                 Some(n) => Ok(n.clone()),

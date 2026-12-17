@@ -670,3 +670,15 @@ fn sequential_advancing() {
     let group = vec![format!("$SET SEQUENTIAL\"ADVANCING\"\n{}", with_files("MFADV", select, files, "01 X PIC X.", procedure))];
     check_groups_by("mf-sequential-advancing", &[group], &[], Dialect::MicroFocus);
 }
+
+/// EXTINDEX of the books up to level 12 (cyadir of Object COBOL 4.1, 0107): the index names of the tables of an
+/// EXTERNAL record are EXTERNAL; an index is a field of the class of its program, and so the program is refused.
+#[test]
+fn external_indexes() {
+    let program = "$SET EXTINDEX\nIDENTIFICATION DIVISION.\nPROGRAM-ID. XI.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 R EXTERNAL.\n    05 E PIC X OCCURS 9 INDEXED BY IX.\nPROCEDURE DIVISION.\nSET IX TO 3 STOP RUN.\n";
+    let rules = cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:12");
+    let model = common::model_with(program, cobaltite_semantics::Options { rules, ..cobaltite_semantics::Options::of(Dialect::MicroFocus) });
+    let errors = cobaltite_java::translate(&[&model], common::options()).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.text == "not supported in Java: the EXTERNAL index IX, with EXTINDEX"), "{:?}", errors.iter().map(|e| &e.text).collect::<Vec<_>>());
+}

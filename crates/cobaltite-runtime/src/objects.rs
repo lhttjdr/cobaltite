@@ -119,6 +119,17 @@ pub const PICX: &str = "picx";
 pub const CALLBACK: &str = "callback";
 /// [MF] The file of entryCallback: "entryCallback is class "entrycll"" (clentr00).
 pub const ENTRY_CALLBACK: &str = "entrycll";
+/// [MF] The file of ThreadedCallback: "ThreadedCallback is class "mcallbck"" (clmclb00).
+pub const THREADED_CALLBACK: &str = "mcallbck";
+
+/// [MF] Why a class of the class library is not executed, if a page tells it: "The
+/// ThreadedCallback instance starts a new thread for each "invoke" message you send it"
+/// (clmclb02), and threads are not executed.
+pub fn refused_class(file: &str) -> Option<String> {
+    (file == THREADED_CALLBACK).then(|| {
+        r#"not supported: ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02), as threads are not executed"#.to_string()
+    })
+}
 /// [MF] The file of the ExceptionManager: "Exceptionmanager is class "exptnmgr"" (clexpt00).
 pub const EXCEPTION_MANAGER: &str = "exptnmgr";
 
@@ -211,10 +222,13 @@ pub enum Library {
     /// A Filename, with its name: "A Filename instance represents an operating system
     /// filename" (clflnm00 of the copy of Server Express 4.0 SP2).
     Filename(Vec<u8>),
+    /// An event: "An instance of Event contains information about an event raised by an object"
+    /// (clevnt00): the object, or null, and the id which "withObjectEventId" gave it (clevnt05).
+    Event { object: Option<usize>, id: u32 },
 }
 
 /// [MF] The classes of the class library which are executed, as messages tell them.
-pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback, ExceptionManager and Filename";
+pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback, ExceptionManager, Filename and event";
 
 /// [MF] The class object of a class of the class library, by its file, which is not written in
 /// COBOL: "COBOLPICX can store data one byte in length; COBOLCOMP5 and COBOLCOMPX can store data
@@ -225,7 +239,7 @@ pub fn library_class(file: &str) -> Option<Library> {
         PICX => intrinsic(Intrinsic::PicX, 1),
         COMP5 => intrinsic(Intrinsic::Comp5, 4),
         COMPX => intrinsic(Intrinsic::CompX, 4),
-        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, SORTED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, FILENAME].into_iter().find(|f| *f == file).map(Library::Class),
+        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, SORTED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, FILENAME, EVENT].into_iter().find(|f| *f == file).map(Library::Class),
     }
 }
 
@@ -249,6 +263,7 @@ impl Library {
             Library::EntryCallback { .. } => ENTRY_CALLBACK,
             Library::Undefined(_, t) => t.file(),
             Library::Filename(_) => FILENAME,
+            Library::Event { .. } => EVENT,
         }
     }
 }
@@ -553,6 +568,50 @@ pub const OF_BASE: &[&str] = &[
     "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
     "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
 ];
+/// [MF] Methods of Base which say whether the receiver is an object of a class of the library or of
+/// a COBOL type, which an object of a class written in COBOL, and its class object, are not: "Answer
+/// true if the receiver is a bitmap, else answer false" (clbase0z), and so of colors, the desktop,
+/// icons, menus, menu bars, parents of menus, popups, printers, process items, sequenced collections,
+/// submenus, windows and DBCSCharacterArrays (clbase11, clbase15, clbase16, clbase18, clbase19,
+/// clbase1a, clbase1e, clbase1f, clbase1g, clbase1h, clbase1i, clbase1k, clbase1w), and "Return 0
+/// inidcating this is not a COBOL Comp-5 object", and so of Comp-X (clbase12, clbase13), all in
+/// PIC 99 COMP-5.
+pub const ANSWERING_FALSE: &[&str] = &[
+    "isBitmap", "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDesktop", "isIcon", "isMenu", "isMenubar", "isMenuParent",
+    "isPopUp", "isPrinter", "isProcessItem", "isSequenced", "isSubMenu", "isWindow",
+];
+
+/// [MF] Why a method of Base or Behavior (`of`) is not executed, with the page which falls short.
+pub fn not_executed(method: &str, of: &str) -> String {
+    let why = match method {
+        "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
+        "description" => ", as the class library reference does not tell what it gives for a class object",
+        "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
+        "addSpy" | "addSpyCallback" | "connect" | "connectTo" | "defineInSocket" | "disconnectSignal" | "duplicatesNotOK" | "duplicatesOK"
+        | "getSignalHandlers" | "isInputSignal" | "isOutputSignal" | "makeComponent" | "removeSignalDependant" | "removeSpy"
+        | "removeSpyCallback" | "translateEventToSignal" => ", a method of the component framework (chapter 21 of \"OO Programming with Object COBOL\", opfwcm), which is not executed yet",
+        "dispatchEvent" | "doEvent" | "setEvent" | "translateEvent" => ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed",
+        "becomes" => ", as the page tells only that references to the two objects are exchanged, and warns that \"Care should be taken\", not what becomes of the methods of either which still run (clbase04)",
+        "CompatibilityError" => ", as the page does not tell which error it raises (clbase09)",
+        "copyContents" => ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)",
+        "containsCharacters" | "containsDBCSCharacters" => ", as the page tells what it gives for a type of collection, not for other objects (clbase0c, clbase08)",
+        "deepCopy" | "deepfinalize" | "deepfinalizeWithDepth" | "reallydeepfinalize" => ", as the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)",
+        "malloc" | "dealloc" => ", as the page does not tell what the memory has in it at first (clbase1m, clbase0f)",
+        "displayRecursion" => ", as the page does not tell what \"the recursive message\" is (clbase0n)",
+        "getTraceLevel" | "setTraceLevel" => ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)",
+        "isDBCSEnvironment" => ", as the page does not tell how the run-time system knows a DBCS environment (clbase14)",
+        "registerBaseMessageFile" => ", as the message file handler which it gives back is of a class which is not executed (clbase1u)",
+        "size" | "sizeInBytes" => ", as the page does not tell how long an object handle is (clbase20, clbase21)",
+        "allClasses" | "allInstances" | "allmethods" | "immediatesubclasses" => ", as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)",
+        "getFileName" => ", as the page does not tell of which class the object is which it gives back (clbeha08)",
+        "GetNumberOfObjects" => ", as the page does not tell which objects count, such as those which the class library makes for itself and the class objects (clbeha09)",
+        "handlefromfilename" | "handlefromfilenameAndClassName" => ", as the page does not tell what it gives for a file which no class of the run has, nor whether it loads one (clbeha0a, clbeha0h)",
+        "newIndexedInstance" => ", as the page does not tell how a class written in COBOL reaches the indexed part of its instances (clbeha0k)",
+        _ => "",
+    };
+    format!("not supported: the method {method:?} of {of} of the class library{why}")
+}
+
 /// [MF] "whatdidntIUnderstand" of Base: "Return the message this object did not understand. This
 /// should only be called for a user defined exception handler for the doesnotunderstand message
 /// otherwise, you may get unpredictable results" (clbase25 of Server Express 2.0 and 4.0 SP2), as
@@ -686,6 +745,9 @@ pub enum Left {
 /// others of [`library_class`], made when it is first needed.
 pub fn class_object<H: Make>(h: &mut H, class: &str) -> Result<usize, H::Error> {
     let Some(library) = library_class(class) else {
+        if let Some(why) = refused_class(class) {
+            return wrong(why);
+        }
         return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only {LIBRARY_CLASSES} are"));
     };
     let is_it = |o: usize| match (h.library(o), &library) {
@@ -705,6 +767,7 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
         CHARACTER_ARRAY => to_texts(h, Text::CharacterArray, arguments, name)?,
         BYTE_ARRAY => to_texts(h, Text::ByteArray, arguments, name)?,
         FILENAME => to_filenames(h, arguments, name)?,
+        EVENT => to_events(h, arguments, name)?,
         DBCS_ARRAY => {
             return wrong(format!(
                 "not supported: {name:?} of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what makes a run a double-byte environment (clbase14, lhdbcs01, lhedbc01)"
@@ -721,7 +784,10 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
         EXCEPTION_MANAGER => return Ok(Some(Left::ExceptionManager)),
         _ => match library_class(class) {
             Some(Library::Intrinsic(t)) => to_intrinsic_class(h, t, arguments, name)?,
-            _ => return wrong(format!("there is no class {class:?} in this run: of the class library only Base, Behavior, {LIBRARY_CLASSES} are executed")),
+            _ => {
+                let other = || format!("there is no class {class:?} in this run: of the class library only Base, Behavior, {LIBRARY_CLASSES} are executed");
+                return wrong(refused_class(class).unwrap_or_else(other));
+            }
         },
     }
     Ok(None)
@@ -733,6 +799,7 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         Library::Characters(..) => to_character_array(h, object, arguments, name)?,
         Library::Undefined(..) => to_undefined(h, object, arguments, name)?,
         Library::Filename(_) => to_filename(h, object, arguments, name)?,
+        Library::Event { .. } => to_event(h, object, arguments, name)?,
         Library::Class(c) => {
             let c = *c;
             return to_library_class(h, c, arguments, name);
@@ -2949,6 +3016,79 @@ pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name
         return wrong("not supported: \"asInternalFilename\" of Filename, whose page tells only \"Return the internal filename\" (clflnm03)".into());
     } else {
         return wrong(format!("not supported: the method {name:?} of a Filename of the class library"));
+    }
+    Ok(())
+}
+
+/// [MF] The file of event: "event is class "event"" (clevnt00).
+pub const EVENT: &str = "event";
+
+/// [MF] The id of an event in an argument, PIC 9(9) COMP-5 (clevnt04, clevnt05).
+fn event_id_in<O: Objects + ?Sized>(h: &O, method: &str, argument: &O::Arg) -> Result<u32, O::Error> {
+    match h.word_in(argument)? {
+        Some(id) if h.shape(argument) & SHAPE_SIGNED == 0 => Ok(u32::try_from(id).expect("PIC 9(9) COMP-5 has four bytes")),
+        _ => wrong(format!("the method {method:?} takes the id of an event in PIC 9(9) COMP-5, but {} is not described so", h.name_of(argument))),
+    }
+}
+
+/// [MF] A message to the class event: "withObjectEventId", which will "Create a new event object
+/// for lnkObject and lnkEventId" (clevnt05), the only method of its own (clevnt01). An event made
+/// by "new" of Base is refused, as no page tells which object and id it has.
+pub fn to_events<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    if name.eq_ignore_ascii_case("withObjectEventId") {
+        let [object, id] = arguments else { return wrong("the method \"withObjectEventId\" has two parameters".into()) };
+        if !h.is_object(object) {
+            return wrong(format!("the method \"withObjectEventId\" takes an object reference first, but {} is not one", h.name_of(object)));
+        }
+        let object = h.object_in(object)?;
+        let id = event_id_in(h, name, id)?;
+        let made = h.new_library(Library::Event { object, id }, false);
+        return h.give_object(name, Some(made));
+    }
+    if name.eq_ignore_ascii_case("new") {
+        return wrong("not supported: \"new\" of event, as the class library reference tells which object and id an event has only when \"withObjectEventId\" makes it (clevnt05)".into());
+    }
+    wrong(format!("not supported: the method {name:?} of the class event of the class library"))
+}
+
+/// [MF] A message to an event (clevntzz): "getId", "setId" and "getObject", and "finalize" and
+/// "isClass" of Base.
+pub fn to_event<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let Some(Library::Event { object: of, id }) = h.library(object).cloned() else { unreachable!("it is an event") };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    } };
+    if is("getId") {
+        // "Return the id of the event" (clevnt02), in PIC 9(9) COMP-5.
+        no_arguments(name)?;
+        h.give_word(name, id)?;
+    } else if is("setId") {
+        // "Set the id of this event ti lnkEventId" (clevnt04).
+        let [new] = arguments else { return wrong("the method \"setId\" has one parameter".into()) };
+        let new = event_id_in(h, name, new)?;
+        if let Some(Given { name: to, .. }) = h.returning() {
+            return wrong(format!("the method \"setId\" gives nothing back, but INVOKE has {to} after RETURNING"));
+        }
+        h.set_library(object, Library::Event { object: of, id: new });
+    } else if is("getObject") {
+        // "Returns the object that received the event" (clevnt03): the one "withObjectEventId"
+        // made it for (clevnt05).
+        no_arguments(name)?;
+        h.give_object(name, of)?;
+    } else if is("finalize") {
+        // Of Base: "Destroys the object to which this message is sent. The result is always set
+        // to null" (clbase0u).
+        no_arguments(name)?;
+        h.finalize(object);
+        h.give_object(name, None)?;
+    } else if is("isClass") {
+        // Of Base (clbase10).
+        no_arguments(name)?;
+        h.give_boolean(name, false, "PIC 99 COMP-5")?;
+    } else {
+        return wrong(format!("not supported: the method {name:?} of an event of the class library"));
     }
     Ok(())
 }
