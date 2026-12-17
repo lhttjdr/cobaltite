@@ -2829,6 +2829,48 @@ fn cursors_of_open_esql() {
     check_open_esql(&toml, procedure, "+0000000002A  B  \n+0000000100+0000000001C  \n");
 }
 
+/// A stored procedure which gives several result sets: FETCH gives 100 at the end of each, also again,
+/// until GET NEXT RESULT SET makes the next one available, with 0; after the last it gives 100 and 02000
+/// (GET NEXT RESULT SET, GUID-B5756FC8, and ストアド プロシージャおよび結果セットの操作, BKDBDBESQLS017, of
+/// Visual COBOL 11.0). The answer of OPEN has the result sets after the first in `result-sets`.
+#[test]
+fn result_sets_of_open_esql() {
+    let toml = answer("CALL P(:N)", "rows = [[\"A\"], [\"B\"]]\nresult-sets = [[[\"C\"]], []]");
+    let procedure = "SQL{DECLARE C1 CURSOR FOR CALL P(:N)} MOVE 1 TO N. SQL{OPEN C1}
+        PERFORM 3 TIMES SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE \" \" NAME END-PERFORM.
+        SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE.
+        SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE.
+        PERFORM 2 TIMES SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE \" \" NAME END-PERFORM.
+        SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE. SQL{FETCH C1 INTO :NAME} DISPLAY SQLCODE.
+        SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE SQLSTATE. SQL{CLOSE C1}.";
+    let expected = "+0000000000 A    \n+0000000000 B    \n+0000000100 B    \n+0000000100\n+0000000000\n+0000000000 C    \n\
+        +0000000100 C    \n+0000000000\n+0000000100\n+000000010002000\n";
+    check_open_esql(&toml, procedure, expected);
+    // Without another result set, the first GET NEXT RESULT SET gives 100.
+    let toml = answer("CALL P(:N)", "rows = [[\"A\"]]");
+    let procedure = "SQL{DECLARE C1 CURSOR FOR CALL P(:N)} MOVE 1 TO N. SQL{OPEN C1} SQL{GET NEXT RESULT SET FOR C1} DISPLAY SQLCODE SQLSTATE.";
+    check_open_esql(&toml, procedure, "+000000010002000\n");
+}
+
+/// CALL with tables calls the procedure as if once for each of their rows, all of them, or as many as FOR
+/// says; one argument which is a table makes all others tables (ストアド プロシージャおよび結果セットの操作,
+/// BKDBDBESQLS017 of Visual COBOL 11.0). As for INSERT with tables, it is one answer: `with` gives the
+/// elements, and `sets` the elements of the rows which it is for.
+#[test]
+fn call_with_tables_of_open_esql() {
+    let toml = answer("FOR :I CALL P(:NUMS, :NAMES)", "with = { \"NUMS(1)\" = 4, \"NUMS(2)\" = 5 }\nsqlcode = 0\nsets = { \"NAMES(1)\" = \"D4\", \"NAMES(2)\" = \"D5\" }")
+        + &answer("CALL P(:NUMS, :NAMES)", "sqlcode = 0\nsets = { \"NAMES(3)\" = \"D6\" }");
+    let procedure = "MOVE 4 TO NUMS(1). MOVE 5 TO NUMS(2). MOVE 6 TO NUMS(3). MOVE ALL \"-\" TO NAMES(1) NAMES(2) NAMES(3). MOVE 2 TO I.
+        SQL{FOR :I CALL P(:NUMS, :NAMES)} DISPLAY SQLCODE \" \" NAMES(1) NAMES(2) NAMES(3).
+        SQL{CALL P(:NUMS, :NAMES)} DISPLAY NAMES(3).";
+    check_open_esql(&toml, procedure, "+0000000000 D4 D5 ---\nD6 \n");
+    // Beyond the rows which FOR says is no element which it sets.
+    let toml = answer("FOR :I CALL P(:NUMS, :NAMES)", "sqlcode = 0\nsets = { \"NAMES(3)\" = \"D6\" }");
+    let source = source("MOVE 2 TO I. SQL{FOR :I CALL P(:NUMS, :NAMES)}.").replace(SQLCA, OPEN_ESQL_SQLCA);
+    let failed = open_esql(|| outcome(&toml, &source)).1.unwrap_err();
+    assert!(failed.contains("as the CALL is for the rows 1 to 2"), "{failed}");
+}
+
 /// MFSQLMESSAGETEXT, an item of its own, gets the whole message whenever SQLCODE is not 0, beyond the 70
 /// bytes of SQLERRMC, and stays as it is otherwise; it has to be PIC X(n) (BKDBDBESQLS015 of Visual COBOL
 /// 11.0).
@@ -2854,10 +2896,11 @@ fn what_open_esql_still_refuses() {
         let errors = open_esql(|| lowered(&source(procedure))).map(|p| p[0].to_string()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
     };
-    of("SQL{GET NEXT RESULT SET FOR C1}.", "as an answer of the description has the rows of one result set");
+    of("SQL{DECLARE C1 CURSOR FOR CALL P} SQL{AT DB1 GET NEXT RESULT SET FOR C1}.", "without it the statement is at the database of the DECLARE of the cursor");
     of("SQL{QUERY ODBC TABLES}.", "only for a cursor");
     of("SQL{DELETE FROM T OUTPUT DELETED.A}.", "where the rows of OUTPUT go only for INTO and a cursor");
-    of("SQL{FOR :N CALL P(:NUMS)}.", "calls the procedure once for each of their rows");
+    of("SQL{CALL P(:NUMS, :N)}.", "one argument which is a table makes all others tables of as many elements");
+    of("SQL{:N = CALL P(:NUMS)}.", "it has tables");
     of("SQL{FOR :N EXECUTE IMMEDIATE :Q}.", "the pages do not tell what FOR does there");
     of("SQL{CONNECT WITH PROMPT}.", "WITH PROMPT asks for what the connection needs in a dialog");
     of("SQL{DESCRIBE CURSOR C1 INTO :SQLDA}.", "the SQLDA of OpenESQL is not executed");
@@ -2910,11 +2953,189 @@ fn sql_directive_of_micro_focus() {
     let failed = with("SQL(CLOSE_ON_ROLLBACK=NO ANSI92ENTRY)", &rows, &procedure).1.unwrap_err();
     assert!(failed.contains("is still open after ROLLBACK"), "{failed}");
     // What is refused, with the reason.
-    for (directive, why) in [("SQL(AUTOCOMMIT)", "AUTOCOMMIT"), ("SQL(DBMAN=JDBC)", "JVM COBOL"), ("SQL(BEHAVIOR=ANSI)", "not done yet")] {
+    for (directive, why) in [("SQL(AUTOCOMMIT)", "AUTOCOMMIT"), ("SQL(DBMAN=JDBC)", "JVM COBOL"), ("SQL(DATE=ISO)", "not done yet")] {
         let source = format!("$SET {directive}\n{}", source("SQL{COMMIT} DISPLAY SQLCODE.").replace(SQLCA, OPEN_ESQL_SQLCA));
         MICRO_FOCUS.with(|m| m.set(true));
         let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
         MICRO_FOCUS.with(|m| m.set(false));
         assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
     }
+}
+
+/// `$SET SQL(...)` before the procedure, with the rules of Micro Focus.
+fn with_sql_directive(directive: &str, toml: &str, procedure: &str) -> (String, Result<i32, String>) {
+    let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+    MICRO_FOCUS.with(|m| m.set(true));
+    let out = outcome(toml, &source);
+    MICRO_FOCUS.with(|m| m.set(false));
+    (out.0, out.1)
+}
+
+/// OPEN of a cursor which is open: without ANSI92ENTRY, NOCHECKDUPCURSOR (the default) closes it and opens
+/// it again, and CHECKDUPCURSOR gives -19516 and 24000; with ANSI92ENTRY the page does not tell, so it stays
+/// refused (HRDBRHSQLO0A of Visual COBOL 11.0).
+#[test]
+fn checkdupcursor_of_open_esql() {
+    let rows = answer("SELECT A FROM T", "rows = [[\"A1\"], [\"A2\"]]") + &answer("SELECT A FROM T", "rows = [[\"B1\"]]");
+    let procedure = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH C1 INTO :NAME} DISPLAY NAME.
+        SQL{OPEN C1} DISPLAY SQLCODE SQLSTATE. SQL{FETCH C1 INTO :NAME} DISPLAY NAME.";
+    let again = ("A1   \n+000000000000000\nB1   \n".to_string(), Ok(0));
+    assert_eq!(with_sql_directive("SQL", &rows, procedure), again);
+    assert_eq!(with_sql_directive("SQL(NOCHECKDUPCURSOR)", &rows, procedure), again);
+    let checked = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{OPEN C1} DISPLAY SQLCODE SQLSTATE.";
+    assert_eq!(with_sql_directive("SQL(CHECKDUPCURSOR)", &rows, checked), ("-000001951624000\n".into(), Ok(0)));
+    for directive in ["SQL(ANSI92ENTRY)", "SQL(ANSI92ENTRY CHECKDUPCURSOR)"] {
+        let failed = with_sql_directive(directive, &rows, checked).1.unwrap_err();
+        assert!(failed.contains("is open already, and what happens then is not supported"), "{directive}: {failed}");
+    }
+}
+
+/// BEHAVIOR chooses the database cursor of one which is not declared SCROLL, KEYSET, DYNAMIC, STATIC or
+/// FORWARD: OPTIMIZED and MAINFRAME, the default, make it read only unless it is FOR UPDATE, ANSI updatable
+/// unless it is FOR READ ONLY; a read only one is FORWARD, an updatable one KEYSET or DYNAMIC, which scroll
+/// (HRDBRHSQLO08, GUID-F656FCDD, GUID-0B03FC41). The primitive directives change that after BEHAVIOR and
+/// TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F001, BKDBDBESQL08F004, BKDBDBESQL08F006); those for prefetching,
+/// concurrency and isolation change nothing here (BKDBDBESQL08F002, BKDBDBESQL08F003, BKDBDBESQL08F005,
+/// GUID-C30B590B). UNOPTIMIZED is refused (GUID-643BE97C, GUID-F83D3B45).
+#[test]
+fn behavior_of_open_esql() {
+    let lowered = |directive: &str, procedure: &str| {
+        let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = lowered_with(&source, None).map(|_| ());
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    let scrolling = |query: &str| {
+        let toml = answer(query, "rows = [[\"A1\"], [\"A2\"]]");
+        let procedure = format!("SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}} SQL{{FETCH LAST C1 INTO :NAME}} DISPLAY NAME.
+            SQL{{FETCH PRIOR C1 INTO :NAME}} DISPLAY NAME.");
+        (toml, procedure)
+    };
+    let (update, read_only, neither) = ("SELECT A FROM T FOR UPDATE OF A", "SELECT A FROM T FOR READ ONLY", "SELECT A FROM T");
+    let scrolls = |directive: &str, query: &str| {
+        let (toml, procedure) = scrolling(query);
+        assert_eq!(with_sql_directive(directive, &toml, &procedure), ("A2   \nA1   \n".into(), Ok(0)), "{directive}: {query}");
+    };
+    let forward = |directive: &str, query: &str| {
+        let errors = lowered(directive, &scrolling(query).1).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward")), "{directive}: {query}: {errors:?}");
+    };
+    for directive in ["SQL", "SQL(BEHAVIOR=OPTIMIZED)", "SQL(BEHAVIOR=MAINFRAME)"] {
+        scrolls(directive, update);
+        forward(directive, neither);
+        forward(directive, read_only);
+    }
+    scrolls("SQL(BEHAVIOR=ANSI)", update);
+    scrolls("SQL(BEHAVIOR=ANSI)", neither);
+    forward("SQL(BEHAVIOR=ANSI)", read_only);
+    // READ ONLY of OpenESQL in DECLARE makes it read only.
+    let errors = lowered("SQL(BEHAVIOR=ANSI)", "SQL{DECLARE C1 READ ONLY CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH LAST C1 INTO :NAME}.").unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward")), "{errors:?}");
+    // The primitive directives.
+    forward("SQL(TARGETDB=ORACLE BEHAVIOR=OPTIMIZED UPD_CURSOR=FORWARD)", update);
+    scrolls("SQL(TARGETDB=ORACLE BEHAVIOR=OPTIMIZED DEF_CURSOR=UPD)", neither);
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI RO_CURSOR=STATIC)", read_only);
+    forward("SQL(TARGETDB=DB2 BEHAVIOR=ANSI DEF_CURSOR=RO)", neither);
+    // BEHAVIOR sets them to its own again.
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI DEF_CURSOR=RO)\n$SET SQL(BEHAVIOR=ANSI)", neither);
+    let others = "SQL(TARGETDB=INFORMIX BEHAVIOR=MAINFRAME PF_RO_CURSOR=16 PF_UPD_CURSOR=4K UPD_CONCURRENCY=OPTCC IC_FH_ISOLATION=RR ISOLATION=CR AUTOFETCH NOAUTOFETCH)";
+    scrolls(others, update);
+    forward(others, neither);
+    for (directive, why) in [
+        ("SQL(BEHAVIOR=OPTIMIZED DEF_CURSOR=UPD)", "only works after BEHAVIOR and TARGETDB"),
+        ("SQL(TARGETDB=DB2 DEF_CURSOR=UPD BEHAVIOR=ANSI)", "only works after BEHAVIOR and TARGETDB"),
+        ("SQL(BEHAVIOR=UNOPTIMIZED)", "brings back what earlier products did"),
+    ] {
+        let errors = lowered(directive, "SQL{COMMIT}.").unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
+    }
+}
+
+/// The names of cursors are told apart by case with CURSORCASE, and not with NOCURSORCASE, the default
+/// (HRDBRHSQLO0F of Visual COBOL 11.0).
+#[test]
+fn cursorcase_of_open_esql() {
+    let lowered = |directive: &str, procedure: &str| {
+        let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = lowered_with(&source, None).map(|_| ());
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    let rows = answer("SELECT A FROM T", "rows = [[\"A1\"]]") + &answer("SELECT B FROM T", "rows = [[\"B1\"]]");
+    let two = "SQL{DECLARE c1 CURSOR FOR SELECT A FROM T} SQL{DECLARE C1 CURSOR FOR SELECT B FROM T}
+        SQL{OPEN C1} SQL{OPEN c1} SQL{FETCH c1 INTO :NAME} DISPLAY NAME. SQL{FETCH C1 INTO :NAME} DISPLAY NAME.";
+    assert_eq!(with_sql_directive("SQL(CURSORCASE)", &rows, two), ("A1   \nB1   \n".into(), Ok(0)));
+    for directive in ["SQL", "SQL(NOCURSORCASE)"] {
+        let errors = lowered(directive, two).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("the cursor C1 is declared twice")), "{directive}: {errors:?}");
+    }
+    let one = "SQL{DECLARE c1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH c1 INTO :NAME} DISPLAY NAME.";
+    assert_eq!(with_sql_directive("SQL", &rows, one), ("A1   \n".into(), Ok(0)));
+    let errors = lowered("SQL(CURSORCASE)", one).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("there is no DECLARE for the cursor C1")), "{errors:?}");
+}
+
+/// Options of OpenESQL which change nothing that the answers tell apart, and those refused as their pages
+/// do not tell what they change.
+/// - PICXBINDING (GUID-B62C5427): only the spaces at the end of what a PIC X host variable sends, or an empty
+///   text for one of only spaces with TRIMALL, which Oracle keeps as NULL as a database does; ALLOWNULLCHAR
+///   goes only with DEFAULT.
+/// - TARGETDB (HRDBRHSQLO12): only a FOR READ ONLY which OpenESQL itself adds; MSSQLSERVER is refused, as
+///   AUTOFETCH is then on, whose page (HRDBRHSQLO07) is not clear on what it does to an error of OPEN.
+/// - DECDEL (HRDBRHSQLO0I): the decimal point of the text of a number for ODBC.
+/// - USER-SQLDA (GUID-80529280): only whether the precompiler takes an SQLDA for a host variable.
+/// - ARRAYCHECK (GUID-3970CF2B): only whether the precompiler reports COBES0125 and COBES0112, which it may
+///   give wrongly for an indicator table with a host variable which is not a table (GUID-5C18BD3D,
+///   HRDBRHSQLE0L); a group then gets the indicators in order, as BKDBDBEDB2S011 has it.
+/// - NIST (HRDBRHSQLO0R) and ODBCV3 (HRDBRHSQLO0U, HRDBRHSQLO05) are refused.
+#[test]
+fn options_of_open_esql_which_change_nothing_here() {
+    let toml = answer("SELECT A, B INTO :R:INDS FROM T", "rows = [[12, { null = true }]]");
+    let procedure = "SQL{SELECT A, B INTO :R:INDS FROM T}. DISPLAY R-N INDS(1) INDS(2).";
+    for directive in ["SQL", "SQL(ARRAYCHECK)", "SQL(NOARRAYCHECK)"] {
+        assert_eq!(with_sql_directive(directive, &toml, procedure), ("012+0000-0001\n".into(), Ok(0)), "{directive}");
+    }
+    let toml = answer("INSERT INTO T VALUES (:NAME)", "with = { NAME = \"\" }\nsqlcode = 0");
+    let procedure = "MOVE SPACES TO NAME. SQL{INSERT INTO T VALUES (:NAME)} DISPLAY SQLCODE.";
+    for directive in [
+        "SQL",
+        "SQL(PICXBINDING=TRIMALL TARGETDB=ORACLE)",
+        "SQL(PICXBINDING=PAD)",
+        "SQL(PICXBINDING=FIXED TARGETDB=DB2)",
+        "SQL(PICXBINDING=TRIM PICXBINDING=VARIABLE NOTARGETDB)",
+        "SQL(PICXBINDING=DEFAULT ALLOWNULLCHAR)",
+        "SQL(DECDEL=COMMA)",
+        "SQL(NODECDEL DECDEL=LOCAL DECDEL=PERIOD)",
+        "SQL(USER-SQLDA=MAINFRAME)",
+        "SQL(USER-SQLDA=ANSI USER-SQLDA=NONE NONIST NOODBCV3)",
+    ] {
+        assert_eq!(with_sql_directive(directive, &toml, procedure), ("+0000000000\n".into(), Ok(0)), "{directive}");
+    }
+    for (directive, why) in [
+        ("SQL(NIST)", "NIST interpretation of ANSI 92 entry level"),
+        ("SQL(ODBCV3)", "may then differ, but not which"),
+        ("SQL(TARGETDB=MSSQLSERVER)", "once only on UNIX and once without that"),
+        ("SQL(ALLOWNULLCHAR PICXBINDING=PAD)", "ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT"),
+        ("SQL(PICXBINDING=VARIABLE ALLOWNULLCHAR)", "ALLOWNULLCHAR goes only with PICXBINDING=DEFAULT"),
+    ] {
+        let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
+        MICRO_FOCUS.with(|m| m.set(false));
+        assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
+    }
+}
+
+/// NOALLOWNULLCHAR, the default, sends a PIC X host variable up to its first NUL; ALLOWNULLCHAR sends it
+/// whole (HRDBRHSQLO04 of Visual COBOL 11.0).
+#[test]
+fn allownullchar_of_open_esql() {
+    let toml = answer("INSERT INTO T VALUES (:NAME)", "with = { NAME = \"AB\" }\nsqlcode = 0")
+        + &answer("INSERT INTO T VALUES (:NAME)", "with = { NAME = \"AB\\u0000\" }\nsqlcode = 100");
+    let procedure = "MOVE \"AB\" TO NAME. MOVE X\"00\" TO NAME(3:1). SQL{INSERT INTO T VALUES (:NAME)} DISPLAY SQLCODE.";
+    assert_eq!(with_sql_directive("SQL", &toml, procedure), ("+0000000000\n".into(), Ok(0)));
+    assert_eq!(with_sql_directive("SQL(NOALLOWNULLCHAR)", &toml, procedure), ("+0000000000\n".into(), Ok(0)));
+    assert_eq!(with_sql_directive("SQL(ALLOWNULLCHAR)", &toml, procedure), ("+0000000100\n".into(), Ok(0)));
 }

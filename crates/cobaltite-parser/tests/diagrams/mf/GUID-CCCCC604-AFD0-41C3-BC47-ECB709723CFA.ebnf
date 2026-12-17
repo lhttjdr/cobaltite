@@ -1,0 +1,11 @@
+id: GUID-CCCCC604-AFD0-41C3-BC47-ECB709723CFA
+page: GUID-A1AEE158-6631-4BB8-BDF5-2D4A8F1BEFCD 反復子, iterator-header
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: {}
+template: END ITERATOR.
+template: END CLASS C1.
+---
+ITERATOR-ID member-name [ method-signature ] [ access-modifier ] [ attribute-clause ] "."

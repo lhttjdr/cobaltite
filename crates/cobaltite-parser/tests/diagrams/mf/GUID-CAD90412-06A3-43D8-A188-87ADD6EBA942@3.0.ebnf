@@ -1,0 +1,17 @@
+id: GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942
+page: HRLHLHPDFC03 SET 文, 書き方 21 (データ設定)
+versions: 3.0
+image: 3.0 | lrpdfc53
+# one receiving item, the ellipsis after the brace of the values, without =; numbered identifier-17/18, literal-3, arithmetic-expression-1 there, here as in 11.0; the whole format in a box of NET
+place: procedure
+template: {}.
+icons: NET | the box of NET around the format
+known: SET ID18 TO ID19 2 + 3 | MF:19 accepted | lrpdfc53 alone draws the ellipsis after the values; GUID-CAD90412 of 4.0 to 11.0 repeats the receiving items instead, and the grammar takes one value
+known: SET ID18 TO ID19 | FLAG"ANS74" flagged | format 21, NET JVM, sets a data item of .NET, which no usage tells from an index data item or an integer of format 6 (identifier-5 TO identifier-6, HRLHLHPDFC12IMG); FLAG tells the other formats by the usages of the names (set_format_uses), not this one
+known: SET ID18 TO ID19 | FLAG"ANS85" flagged | the same
+known: SET ID18 TO ID19 | FLAG"COBOL370" flagged | the same
+known: SET ID18 TO ID19 | FLAG"OS390" flagged | the same
+known: SET ID18 TO ID19 | FLAG"ENTCOBOL" flagged | the same
+known: SET ID18 TO ID19 | FLAG"ISO2002" flagged | the same
+---
+SET identifier-18 TO { identifier-19 | literal-3 | arithmetic-expression-3 } ...

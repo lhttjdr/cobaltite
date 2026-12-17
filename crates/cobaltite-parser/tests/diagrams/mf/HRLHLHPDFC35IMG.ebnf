@@ -1,0 +1,9 @@
+id: HRLHLHPDFC35IMG
+page: HRLHLHPDFC03 SET 文, 書き方 9 (オブジェクト参照割り当て)
+versions: 4.0-11.0
+place: procedure
+also: working-storage | 01 ID9 USAGE OBJECT REFERENCE. 01 ID10 USAGE OBJECT REFERENCE.
+template: {}.
+icons: ISO2002 MF | the line of icons before format 9
+---
+SET { identifier-9 } ... TO identifier-10

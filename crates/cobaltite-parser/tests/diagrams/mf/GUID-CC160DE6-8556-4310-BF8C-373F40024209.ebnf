@@ -1,0 +1,10 @@
+id: GUID-CC160DE6-8556-4310-BF8C-373F40024209
+page: GUID-922E9AB7-DD7B-4BF7-A26D-D66F0F86F679 インターフェイス, interface-member
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: INTERFACE-ID. IF1.
+template: {}
+template: END INTERFACE.
+---
+{ method-specification | property-specification | indexer-specification }

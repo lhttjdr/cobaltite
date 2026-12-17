@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
@@ -263,10 +264,6 @@ fn refused_in_open_esql(s: &Rc<Tree>) -> Option<String> {
     let words = |c: Rc<Tree>| upper(&c).split_whitespace().map(str::to_string).collect::<Vec<_>>();
     match () {
         // The pages tell these, but they are not done yet (todo.md).
-        _ if name == "getNextResultSetStatement" => Some("as an answer of the description has the rows of one result set, and several are not done yet".into()),
-        _ if s.has_child("arrayRows") && name == "callStatement" => {
-            Some("as a CALL with tables, which calls the procedure once for each of their rows (Visual COBOL 11.0, ストアド プロシージャおよび結果セットの操作), is not done yet".into())
-        }
         _ if name == "queryOdbcStatement" => page("the pages tell what becomes of its result set only for a cursor", "QUERY ODBC, DECLARE CURSOR"),
         _ if !["intoStatement", "declareCursorStatement"].contains(&name) && below(s, "outputClause").is_some() => {
             page("the pages tell where the rows of OUTPUT go only for INTO and a cursor", "INTO, DECLARE CURSOR")
@@ -610,6 +607,7 @@ impl Lowerer<'_> {
             }
             "closeStatement" if s.has_child("cursorVariable") => SqlAction::CloseVariable { host: self.cursor_variable(&s)? },
             "closeStatement" => SqlAction::Close { cursor: self.cursor(&s)? },
+            "getNextResultSetStatement" => SqlAction::NextResultSet { cursor: self.cursor(&s)? },
             // A cursor variable has only FETCH ... INTO, of the next rows (6-24).
             "fetchStatement" if s.has_child("cursorVariable") => {
                 let host = self.cursor_variable(&s)?;
@@ -948,6 +946,9 @@ impl Lowerer<'_> {
         };
         let no = |why: String| error(s, format!("not supported: {}, as {why}", text_of(s)));
         if !matches!(from, FetchFrom::Next) && !c.scrolls {
+            if self.open_esql.is_some() {
+                return no(format!("the cursor {} only goes forward: it is not declared SCROLL, KEYSET, DYNAMIC or STATIC, and BEHAVIOR does not give it a database cursor which scrolls, or it cannot be told here which one (HRDBRHSQLO08)", c.name));
+            }
             return no(format!("the cursor {} is not declared with SCROLL", c.name));
         }
         let has_row = !matches!(from, FetchFrom::Before | FetchFrom::After);
@@ -989,6 +990,14 @@ impl Lowerer<'_> {
             }
         } else if used > 0 {
             match () {
+                // A CALL of OpenESQL with tables calls the procedure as if once for each of their rows; one
+                // passed as a table makes all others tables of as many elements (ストアド プロシージャおよび
+                // 結果セットの操作, BKDBDBESQLS017 of Visual COBOL 11.0).
+                _ if kind == "callStatement" && self.open_esql.is_some() && into.is_empty() && used != uses.len() => {
+                    let why = "one argument which is a table makes all others tables of as many elements (Visual COBOL 11.0, ストアド プロシージャおよび結果セットの操作)";
+                    return no(&format!("only some of its host variables are tables, but {why}"));
+                }
+                _ if kind == "callStatement" && self.open_esql.is_some() && into.is_empty() => {}
                 // The tables of OPEN are those of USING (G 9-21).
                 _ if !["insertStatement", "updateStatement", "deleteStatement", "executeStatement", "openStatement", "allocateHostStatement", "freeHostStatement"].contains(&kind) => return no("it has tables"),
                 _ if !into.is_empty() => return no("it has tables"),
@@ -1282,8 +1291,13 @@ impl Lowerer<'_> {
 
     fn cursor(&self, s: &Rc<Tree>) -> Result<usize> {
         let name = part(s, "cursorName")?;
-        let found = self.cursors.iter().position(|c| c.name == upper(&name));
-        found.map_or_else(|| error(&name, format!("there is no DECLARE for the cursor {} in this source", upper(&name))), Ok)
+        let found = self.cursors.iter().position(|c| c.name == cursor_name(&name, self.cursor_case()));
+        found.map_or_else(|| error(&name, format!("there is no DECLARE for the cursor {} in this source", cursor_name(&name, self.cursor_case()))), Ok)
+    }
+
+    /// CURSORCASE of OpenESQL: the names of cursors are told apart by case (HRDBRHSQLO0F of Visual COBOL 11.0).
+    fn cursor_case(&self) -> bool {
+        self.open_esql.is_some_and(|o| o.cursor_case)
     }
 
     /// EXEC SQL VAR and ARRAYLEN only tell the precompiler about host variables (Pro*COBOL
@@ -1518,7 +1532,7 @@ impl Lowerer<'_> {
     pub fn foreign_cursors(&mut self, model: &cobaltite_semantics::Model) {
         let mut current_of = Vec::new();
         for p in model.programs.iter().filter(|p| p.parent.is_none()) {
-            names_of_current_of(&p.node, &mut current_of);
+            names_of_current_of(&p.node, &mut current_of, self.cursor_case());
         }
         let own: Vec<String> = self.cursors.iter().map(|c| c.name.clone()).collect();
         let this = self.id;
@@ -1529,7 +1543,7 @@ impl Lowerer<'_> {
                 // What is wrong with it is told for its own program.
                 let Ok(cursor) = self.foreign_cursor(&d) else { continue };
                 if id < this && own.contains(&cursor.name) {
-                    let again = own_declaration(&self.program.node, &cursor.name).unwrap_or(d);
+                    let again = own_declaration(&self.program.node, &cursor.name, self.cursor_case()).unwrap_or(d);
                     let text = format!("the cursor {} is declared twice in this source", cursor.name);
                     self.fail(Error { position: crate::syntax::position(&again), text });
                 }
@@ -1560,7 +1574,7 @@ impl Lowerer<'_> {
             (None, Query::Prepared(name)) => self.prepared_at(name, d).unwrap_or_else(|_| Some(SqlText::Host(one(name.clone())))),
             (None, Query::Text { .. }) => None,
         };
-        Ok(Cursor { is_foreign: true, at, ..cursor_of(d, query)? })
+        Ok(Cursor { is_foreign: true, at, ..cursor_of(d, query, self.cursor_case(), self.open_esql)? })
     }
 
     /// The database of AT, by its name or a host variable which has it.
@@ -1589,6 +1603,12 @@ impl Lowerer<'_> {
     fn statement_at(&self, s: &Rc<Tree>, action: &SqlAction) -> Result<Option<SqlText>> {
         // OpenESQL has AT after FOR as well, in the statement (埋め込み SQL 文 of Visual COBOL 11.0).
         let own = at_of(s).or_else(|| s.child_named("atDatabase").filter(|_| self.open_esql.is_some()));
+        // AT of GET NEXT RESULT SET can be left out, and then it is that of the DECLARE of the cursor (GET NEXT
+        // RESULT SET of Visual COBOL 11.0); what another database there does is not told.
+        if let (Some(at), SqlAction::NextResultSet { .. }) = (&own, action) {
+            let why = "as the page tells only that without it the statement is at the database of the DECLARE of the cursor (Visual COBOL 11.0, GET NEXT RESULT SET)";
+            return error(at, format!("not supported: {}, {why}", text_of(at)));
+        }
         if let (Some(at), SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }) = (&own, action) {
             return error(at, "OPEN, FETCH and CLOSE have no AT: a cursor is at the database of its DECLARE");
         }
@@ -1621,7 +1641,7 @@ impl Lowerer<'_> {
     }
 
     fn declared_cursor(&self, d: &Rc<Tree>) -> Result<Cursor> {
-        let name = upper(&*part(d, "cursorName")?);
+        let name = cursor_name(&*part(d, "cursorName")?, self.cursor_case());
         if self.cursors.iter().any(|c| c.name == name) {
             return error(d, format!("the cursor {name} is declared twice"));
         }
@@ -1645,7 +1665,7 @@ impl Lowerer<'_> {
             (None, Query::Prepared(statement)) => self.prepared_at(statement, d)?,
             (None, Query::Text { .. }) => None,
         };
-        Ok(Cursor { at, ..cursor_of(d, query)? })
+        Ok(Cursor { at, ..cursor_of(d, query, self.cursor_case(), self.open_esql)? })
     }
 
     // -- host variables ------------------------------------------------------
@@ -2370,11 +2390,19 @@ fn is_oracle_sqlda_name(clause: &Rc<Tree>) -> bool {
     })
 }
 
-fn cursor_of(d: &Rc<Tree>, query: Query) -> Result<Cursor> {
+fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsqlOptions>) -> Result<Cursor> {
     let says = |clause: &str, text: &str| d.child_named(clause).is_some_and(|c| upper(&c) == text);
     // KEYSET, DYNAMIC and STATIC of OpenESQL scroll; FORWARD is DYNAMIC which only goes forward
     // (SET SCROLLOPTION of Visual COBOL 11.0).
-    let scrolls = says("scrollability", "SCROLL") || ["KEYSET", "DYNAMIC", "STATIC"].iter().any(|w| says("cursorScrolling", w));
+    let declared = says("scrollability", "SCROLL") || ["KEYSET", "DYNAMIC", "STATIC"].iter().any(|w| says("cursorScrolling", w));
+    let forward = says("scrollability", "NO SCROLL") || says("cursorScrolling", "FORWARD");
+    // Otherwise BEHAVIOR of OpenESQL chooses the database cursor, by whether the cursor is updatable
+    // (HRDBRHSQLO08, BKDBDBESQL08F001).
+    let by_behavior = || match (open_esql, updatability(d)) {
+        (Some(o), Some(updates)) => o.cursor_scrolls(updates),
+        _ => false,
+    };
+    let scrolls = declared || (!forward && by_behavior());
     let sensitivity = d.child_named("sensitivity").map(|c| upper(&c).split_whitespace().collect::<Vec<_>>().join(" "));
     // SENSITIVE alone is SENSITIVE DYNAMIC.
     let counts_rows = match sensitivity.as_deref() {
@@ -2384,7 +2412,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query) -> Result<Cursor> {
         _ => None,
     };
     Ok(Cursor {
-        name: upper(&*part(d, "cursorName")?),
+        name: cursor_name(&*part(d, "cursorName")?, cased),
         query,
         holds: says("holdability", "WITH HOLD"),
         scrolls,
@@ -2394,6 +2422,34 @@ fn cursor_of(d: &Rc<Tree>, query: Query) -> Result<Cursor> {
         at: None,
         current_of: false,
     })
+}
+
+/// Whether the query of a cursor is FOR UPDATE (`Some(Some(true))`), FOR READ ONLY or FOR FETCH ONLY, or neither
+/// (`Some(None)`), for DEF_CURSOR of OpenESQL (BKDBDBESQL08F001); READ ONLY and FAST FORWARD of OpenESQL are
+/// read only. `None` when it cannot be told here: a prepared statement, which has it in its text, a query which
+/// is not a SELECT, or another concurrency, which the pages do not tell of.
+fn updatability(d: &Rc<Tree>) -> Option<Option<bool>> {
+    let concurrency = d.child_named("cursorConcurrency").map(|c| upper(&c).split_whitespace().collect::<String>());
+    let query = d.child_named("queryExpression")?;
+    let select = query.child_named("selectStatement").or_else(|| query.child_named("withSelectStatement"));
+    let clause = match (&select, query.child_named("cursorTail")) {
+        (Some(s), _) => s.child_named("updatability").map(|u| upper(&u)),
+        (None, Some(tail)) => Some(upper(&tail)).filter(|t| t.contains("FOR ")),
+        (None, None) if query.has_child("subquery") => None,
+        (None, None) => return None,
+    };
+    let words = clause.map(|c| c.split_whitespace().collect::<Vec<_>>().join(" "));
+    let by_clause = match words.as_deref() {
+        None => None,
+        Some(w) if w.contains("FOR UPDATE") => Some(true),
+        Some(w) if w.contains("FOR READ ONLY") || w.contains("FOR FETCH ONLY") => Some(false),
+        Some(_) => None,
+    };
+    match concurrency.as_deref() {
+        None => Some(by_clause),
+        Some("READONLY" | "FASTFORWARD") if by_clause != Some(true) => Some(Some(false)),
+        Some(_) => None,
+    }
 }
 
 /// The declarations of cursors in a program, without those of the programs in it.
@@ -2407,10 +2463,15 @@ fn declarations(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
     }
 }
 
-fn own_declaration(program: &Rc<Tree>, cursor: &str) -> Option<Rc<Tree>> {
+/// The name of a cursor: in upper case, or as it is written with CURSORCASE of OpenESQL.
+fn cursor_name(name: &Tree, cased: bool) -> String {
+    if cased { text_of(name) } else { upper(name) }
+}
+
+fn own_declaration(program: &Rc<Tree>, cursor: &str, cased: bool) -> Option<Rc<Tree>> {
     let mut all = Vec::new();
     declarations(program, &mut all);
-    all.into_iter().find(|d| d.child_named("cursorName").is_some_and(|n| upper(&n) == cursor))
+    all.into_iter().find(|d| d.child_named("cursorName").is_some_and(|n| cursor_name(&n, cased) == cursor))
 }
 
 fn host_names(node: &Rc<Tree>, out: &mut Vec<String>) {
@@ -2473,13 +2534,13 @@ pub(crate) fn hirdb_area(external: usize, repr: Repr) -> (usize, Vec<Place>) {
     (address, out)
 }
 
-/// The cursors of `CURRENT OF` in `node`, in upper case.
-fn names_of_current_of(node: &Rc<Tree>, out: &mut Vec<String>) {
+/// The cursors of `CURRENT OF` in `node`, by [`cursor_name`].
+fn names_of_current_of(node: &Rc<Tree>, out: &mut Vec<String>, cased: bool) {
     for c in node.children() {
         if c.is_node_named("cursorName") && node.is_node_named("where") {
-            out.push(upper(&c));
+            out.push(cursor_name(&c, cased));
         } else {
-            names_of_current_of(&c, out);
+            names_of_current_of(&c, out, cased);
         }
     }
 }

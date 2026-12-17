@@ -1,0 +1,10 @@
+id: HRLHLHPDFC38IMG
+page: HRLHLHPDFC03 SET 文, 書き方 12 (モニター ポインターの値)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc38
+place: procedure
+template: {}.
+icons: MF | the line of icons before format 12
+---
+SET { monitor-pointer-1 } ... TO [ NOT ] { BROWSING | READING | WRITING }
+  [ CONVERTING FROM { BROWSING | WRITING } ]

@@ -1,0 +1,17 @@
+id: HRLHLHPDFC48IMG
+page: HRLHLHPDFC0F XML PARSE 文
+versions: 3.0-11.0
+# Visual COBOL 3.0 and 4.0 have these bytes; Enterprise Developer 3.0 and 4.0 draw lrpdfc48 instead (its own spec)
+place: procedure
+template: {}.
+icons: ENT MF NET JVM | the line of icons over the page
+note: THROUGH and THRU are not underlined, a slip: one of them is required, as underlined in lrpdfc48 of 3.0 and 4.0. IS is not underlined.
+---
+XML PARSE identifier-1
+  [ [ WITH ] ENCODING codepage ]
+  [ RETURNING NATIONAL ]
+  [ VALIDATING [ WITH ] { identifier-2 | FILE xml-schema-name-1 } ]
+  [ PROCESSING PROCEDURE [ IS ] procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] ]
+  [ [ ON ] EXCEPTION imperative-statement-1 ]
+  [ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+  [ END-XML ]

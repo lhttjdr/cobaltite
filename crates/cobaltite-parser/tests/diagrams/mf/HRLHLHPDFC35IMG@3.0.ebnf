@@ -1,0 +1,15 @@
+id: HRLHLHPDFC35IMG
+page: HRLHLHPDFC03 SET 文, 書き方 9 (オブジェクト参照割り当て)
+versions: 3.0
+image: 3.0 | lrpdfc35
+# TO not underlined; the whole format in a box of ISO2002 MF
+place: procedure
+also: working-storage | 01 ID9 USAGE OBJECT REFERENCE. 01 ID10 USAGE OBJECT REFERENCE.
+template: {}.
+icons: ISO2002 MF | the box of ISO2002 MF around the format
+known: SET ID9 ID10 | MF:19 accepted | TO is not underlined in lrpdfc35 alone; HRLHLHPDFC35IMG of 4.0 to 11.0 underlines it, and the grammar requires it
+known: SET ID9 ID10 | FLAG"ISO2002" not flagged | the same
+known: SET ID9 ID9 ID10 | MF:19 accepted | the same
+known: SET ID9 ID9 ID10 | FLAG"ISO2002" not flagged | the same
+---
+SET { identifier-9 } ... [ TO ] identifier-10

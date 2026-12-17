@@ -574,6 +574,9 @@ pub trait Store: Executes {
 
     fn sync_point(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         self.no_open_report("SYNCPOINT")?;
+        // It ends a logical message "as if you had issued SEND PAGE", but the last page of ACCUM is
+        // lost (dfhp37j).
+        self.state_mut().message = None;
         // "or a SYNCPOINT in the case of READ UPDATE SET", and of browses.
         self.forgets_sets(|s| s.starts_with("READ UPDATE ") || s.starts_with("BROWSE "));
         let stores = &mut self.state_mut().stores;

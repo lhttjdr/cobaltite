@@ -1,0 +1,19 @@
+id: HRLHLHPDFC15IMG
+page: HRLHLHPDFC04 SORT 文, 形式 1
+versions: 3.0
+image: 3.0 | lrpdfc15
+# ON before the repeated keys, once
+place: procedure
+template: {}.
+note: IS after KEY is in a box of OSVS without brackets, not underlined: written <OSVS: [ IS ]>.
+note: GIVING { file-name-3 } ... has a mark of ANS85 under the brace and under the ellipsis: written { file-name-3 } <ANS85: ...>.
+---
+SORT file-name-1 [ ON ] { { ASCENDING | DESCENDING } [ KEY ] <OSVS: [ IS ]> { data-name-1 } ... } ...
+  <ANS85: [ WITH DUPLICATES [ IN ] [ ORDER ] ]>
+  [ [ COLLATING ] SEQUENCE [ IS ] alphabet-name ]
+  { INPUT PROCEDURE [ IS ] procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ]
+  | USING { file-name-2 } ...
+  }
+  { OUTPUT PROCEDURE [ IS ] procedure-name-3 [ { THROUGH | THRU } procedure-name-4 ]
+  | GIVING { file-name-3 } <ANS85: ...>
+  }

@@ -1,0 +1,15 @@
+* The mapset of cics-bms-ibm.cbl: a map with a constant, an input
+* field with IC, a field with INITIAL, one with OCCURS, and a map
+* for ACCUM.
+S        DFHMSD TYPE=&SYSPARM,MODE=INOUT,LANG=COBOL,TIOAPFX=YES,       X
+               CTRL=FREEKB
+M1       DFHMDI SIZE=(3,40),LINE=2,COLUMN=1
+         DFHMDF POS=(1,1),LENGTH=5,INITIAL='Name:',ATTRB=(ASKIP,BRT)
+NAME     DFHMDF POS=(1,7),LENGTH=5,ATTRB=(UNPROT,IC)
+         DFHMDF POS=(1,13),LENGTH=0
+TOWN     DFHMDF POS=(2,7),LENGTH=5,INITIAL='here'
+CODE     DFHMDF POS=(3,7),LENGTH=3,ATTRB=(UNPROT,NUM),OCCURS=2
+L        DFHMDI SIZE=(1,20),LINE=NEXT
+         DFHMDF POS=(1,1),LENGTH=4,INITIAL='line'
+S        DFHMSD TYPE=FINAL
+         END

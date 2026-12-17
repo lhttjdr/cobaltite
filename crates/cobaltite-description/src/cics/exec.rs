@@ -9,6 +9,7 @@
 //! LINK, XCTL, RETURN, abends and the labels of HANDLE.
 
 mod channels;
+mod bms;
 mod commands;
 mod control;
 mod documents;
@@ -21,6 +22,7 @@ mod terminal;
 mod time;
 mod web;
 
+pub use bms::{Maps, Message};
 pub use channels::{Channels, Container, Containers, Passed};
 pub use commands::{by_default, Commands, IGNORED};
 pub use documents::Docs;
@@ -66,6 +68,10 @@ pub struct State {
     pub spool: spool::Spool,
     pub documents: documents::Documents,
     pub web: web::Web,
+    /// The screen of the terminal, as SEND MAP with the macros of the mapset left it.
+    pub screen: Option<crate::cics::bms::Screen>,
+    /// The logical message of ACCUM which is being built.
+    pub message: Option<Message>,
 }
 
 impl State {

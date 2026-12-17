@@ -30,6 +30,13 @@ fn objections(source: &str, dialect: &str) -> Vec<String> {
     r.warnings.iter().map(|w| w.token.as_ref().unwrap().text().to_string()).collect()
 }
 
+/// Whether a statement was skipped: no rule took it, so it is its verb and what follows, as
+/// `cobaltite` reports skipped text.
+fn skipped_statement(tree: &Rc<Tree>) -> bool {
+    (tree.is_node_named("statement") && tree.children().iter().any(|c| c.is_node_named("verb")))
+        || tree.children().iter().any(skipped_statement)
+}
+
 /// The same, parsed as the command line and the backend do: with the dialect too, whose names are
 /// names and whose NOTE starts a comment (`ParserConfig::dialect`).
 fn objections_as_the_dialect(source: &str, dialect: &str) -> Vec<String> {
@@ -180,7 +187,7 @@ fn lists_of_reserved_words() {
 
 /// Each version of Micro Focus reserves the words of the table of its product (`lrares` of
 /// Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1; `lhares01`
-/// of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1 and SP2; HRLHLHARES01U005 and
+/// of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0; HRLHLHARES01U005 and
 /// HRLHLHARES04 of 2.1 to 11.0) up to its level (HRCDRHCDIR4E). Levels 1 to 9 take the table of
 /// Object COBOL 4.1; 13 and 14 that of Net Express 5.0, which is the same as the table of REUZE Developer
 /// 6.0d (lhares01, with levels up to MF14 and no word of 13 or 14); 15 that of Enterprise Developer 2.1,
@@ -189,7 +196,7 @@ fn lists_of_reserved_words() {
 fn micro_focus_versions_of_reserved_words() {
     let all: Vec<Dialect> = Dialect::from_name("MF").unwrap().all_versions().collect();
     let names: Vec<&str> = all.iter().map(|d| d.version.unwrap()).collect();
-    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0");
+    assert_eq!(names.join(" "), "1 2 3 4 5 6 7 8 9 OC4.1 NE3.0 NE3.1 SX2.0 SX2.2 NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14 15 2.1 2.2 2.2U1 2.2U2 2.3 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0");
     // The versions which reserve the word, with these directives from outside.
     let which = |word: &str, outside: &[&str]| {
         let directives = Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() };
@@ -210,14 +217,14 @@ fn micro_focus_versions_of_reserved_words() {
     // Express 2.0 and 2.2 SP1, whose tables are otherwise those of Net Express 3.0, nor Net Express
     // 5.0, 5.1 and Server Express 4.0 SP2, nor 2.1 on.
     assert_eq!(which("FORMAT", &[]), format!("{} NE3.0 NE4.0 SX4.0SP1", span("7", "OC4.1")));
-    // INTRINSIC (MF12): Net Express 5.0 and 5.1 WrapPack 1; not Server Express 4.0 SP2, whose
+    // INTRINSIC (MF12): Net Express 5.0 and 5.1 WrapPack 1 and Server Express 5.0; not Server Express 4.0 SP2, whose
     // table differs from theirs only in it, nor 2.1 on; 13 and 14 by the table of REUZE Developer 6.0d.
-    assert_eq!(which("INTRINSIC", &[]), "NE5.0 NE5.1 13 14");
+    assert_eq!(which("INTRINSIC", &[]), "NE5.0 SX5.0 NE5.1 13 14");
     // The words of screens: Object COBOL 4.1 (MF3), Server Express 4.0 SP2 and Net Express 5.0;
     // Net Express 3.0 to 4.0 have them only in their syntax, 2.1 to 5.0 as context-sensitive.
-    assert_eq!(which("AUTO", &[]), format!("{} SX4.0SP2 NE5.0 NE5.1 13 14", span("3", "OC4.1")));
+    assert_eq!(which("AUTO", &[]), format!("{} SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14", span("3", "OC4.1")));
     // RECURSIVE (MF12): Net Express 4.0 to 5.1 and Server Express 4.0 SP1 and SP2, not 2.1 on.
-    assert_eq!(which("RECURSIVE", &[]), "NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 NE5.1 13 14");
+    assert_eq!(which("RECURSIVE", &[]), "NE4.0 SX4.0SP1 SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14");
     // FIXED (MF3): all tables but that of 9.0, which has it only as context-sensitive (HRLHLHARES04).
     assert_eq!(which("FIXED", &[]), format!("{} 8.0 10.0 11.0", span("3", "7.0")));
     // POINTER-32 (MF22): 8.0 on.
@@ -259,7 +266,7 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE3.0", "11.0"));
     // SIGNED (MF12) is reserved by Server Express 4.0 SP2 and Net Express 5.0 (`lhares01`) and at 13 and 14
     // (that of REUZE Developer 6.0d), and context-sensitive from 2.1 on (HRLHLHARES04).
-    assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 NE5.1 13 14");
+    assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 SX5.0 NE5.1 13 14");
     // Only reserved in some contexts.
     for word in ["ELEMENT", "INITIALIZED", "UNBOUNDED"] {
         assert_eq!(which(word, &[]), "", "{word}");
@@ -302,8 +309,9 @@ fn unmarked_mode_is_silent() {
     let r = CobolParser::new(config).unwrap().parse_string(&program("01 A COMP-X PIC 9.", "UNLOCK F."));
     assert!(r.valid && r.warnings.is_empty());
     let rules: Vec<&str> = r.dialect_uses.iter().map(|u| &*u.mark.rule).collect();
-    // The program has no environment division, which the standard of 1974 needs.
-    assert_eq!(rules, ["omittedEnvironmentDivision", "usageOperand", "unlockStatement"]);
+    // The program has no environment division, which the standard of 1974 needs; UNLOCK without
+    // RECORD is not before level 20 of Micro Focus (HRLHLHPDFC26IMG, lrpdfc26).
+    assert_eq!(rules, ["omittedEnvironmentDivision", "usageOperand", "unlockStatement", "unlockStatement"]);
 }
 
 /// Whether each place with the word has it as a name.
@@ -584,6 +592,43 @@ fn micro_focus_key_after_invalid() {
     }
     // Only Micro Focus draws it so; the standard of 1985 has KEY optional everywhere.
     assert_eq!(who(d, "WRITE R INVALID CONTINUE."), ["MF"]);
+}
+
+/// STRING: the last group without DELIMITED from 5.0 on, level 20 (HRLHLHPDFC07, GUID-BEC9A678),
+/// as lrpdfc21 of 3.0 and 4.0 draws DELIMITED in every group. SORT of a table: IN and ORDER after
+/// DUPLICATES each optional (HRLHLHPDFC16IMG; HRLHLHDSNI01U962 the same). SET ... UP BY: LENGTH OF
+/// without parentheses (HRLHLHPDFC11IMG, lrpdfc11). UNLOCK: RECORD or RECORDS may be left out from 5.0
+/// on (HRLHLHPDFC26IMG), required in lrpdfc26 of 3.0 and 4.0. UNSTRING: OR between delimiters may
+/// be left out, boxed OSVS MF, from 5.0 on (GUID-A38A015F), required in lrpdfc27 of 3.0 and 4.0.
+#[test]
+fn micro_focus_statements_by_level_and_drawing() {
+    let mf = Dialect::from_name("MF").unwrap();
+    let before_20: Vec<String> =
+        mf.all_versions().filter(|d| d.micro_focus_level().unwrap() < 20).map(|d| d.version.unwrap().to_string()).collect();
+    assert!(!before_20.is_empty());
+    let none: Vec<String> = Vec::new();
+    let d = "01 A PIC X. 01 B PIC X(9).";
+    for (statement, objecting) in [
+        ("STRING A DELIMITED SIZE INTO B.", &none),
+        ("STRING A INTO B.", &before_20),
+        ("STRING A DELIMITED SIZE A INTO B.", &before_20),
+        ("UNLOCK F RECORD.", &none),
+        ("UNLOCK F RECORDS.", &none),
+        ("UNLOCK F.", &before_20),
+        ("UNSTRING A DELIMITED \",\" OR \";\" INTO B.", &none),
+        ("UNSTRING A DELIMITED \",\" \";\" INTO B.", &before_20),
+    ] {
+        assert_eq!(&versions("MF", d, statement), objecting, "{statement}");
+    }
+    let t = "01 T. 05 E OCCURS 3 ASCENDING KEY IS K. 10 K PIC 9.";
+    for statement in ["SORT E DUPLICATES.", "SORT E DUPLICATES IN.", "SORT E DUPLICATES ORDER.", "SORT E WITH DUPLICATES IN ORDER."] {
+        assert_eq!(versions("MF", t, statement), none, "{statement}");
+    }
+    // SET ... UP BY: LENGTH OF without parentheses. HRLHLHPDFC11IMG of 4.0 to 11.0 draws them, but
+    // neither the rule of the same page nor lrpdfc11 of 3.0, Net Express 3.1 and Object COBOL 4.1.
+    // With them it is refused, which the known lines of HRLHLHPDFC11IMG in the diagram specs pin.
+    let p = "01 P POINTER. 01 A PIC X.";
+    assert_eq!(versions("MF", p, "SET P UP BY LENGTH OF A."), none);
 }
 
 /// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0
@@ -2462,6 +2507,9 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
     let each = |flag: &str, but: &[&str], words: &[&'static str]| -> Vec<&'static str> { if but.contains(&flag) { vec![] } else { words.to_vec() } };
     let table = "WORKING-STORAGE SECTION. 01 A PIC X(4). 01 T. 05 E PIC 9 OCCURS 3 INDEXED BY I. 01 J PIC 9.";
     let pointer = "WORKING-STORAGE SECTION. 01 PP USAGE PROCEDURE-POINTER.";
+    let keyed = "WORKING-STORAGE SECTION. 01 A PIC 9. 01 T. 05 E OCCURS 3 ASCENDING KEY IS K INDEXED BY I. 10 K PIC 9.";
+    assert_eq!(program("VSC2", "", keyed, "SEARCH ALL E WHEN 1 = K CONTINUE END-SEARCH."), ["1"]);
+    assert_eq!(program("OSVS", "", keyed, "SEARCH ALL E WHEN 1 = K DISPLAY A."), [""; 0]);
     let files = |select: &str| format!("INPUT-OUTPUT SECTION. FILE-CONTROL. {select}");
     let fd = |clauses: &str| format!("FILE SECTION. FD F LABEL RECORDS ARE STANDARD{clauses}. 01 REC-A PIC X. 01 K PIC X.\nWORKING-STORAGE SECTION. 01 A PIC X.");
     let seq = files("SELECT F ASSIGN TO \"F\" ORGANIZATION IS SEQUENTIAL.");
@@ -2475,6 +2523,39 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
         assert_eq!(program(f, "", table, "MOVE T(I * 2) TO A."), each(f, &["ISO2002", "MF"], &["T"]), "{f}");
         assert_eq!(program(f, "", table, "MOVE T(I + J) TO A."), each(f, &["MF"], &["J"]), "{f}");
         assert_eq!(program(f, "", table, "MOVE T(I + 1) TO A."), [""; 0], "{f}");
+        // A WHEN of SEARCH ALL with the key on the right is OSVS (HRLHLHPDFC06IMG).
+        assert_eq!(program(f, "", keyed, "SEARCH ALL E WHEN K = 1 CONTINUE END-SEARCH."), [""; 0], "{f}");
+        assert_eq!(program(f, "", keyed, "SEARCH ALL E WHEN 1 = K CONTINUE END-SEARCH."), each(f, &["MF"], &["1"]), "{f}");
+        assert_eq!(program(f, "", keyed, "SEARCH ALL E WHEN A = K CONTINUE END-SEARCH."), each(f, &["MF"], &["A"]), "{f}");
+        // SET (HRLHLHPDFC03): the words which one format alone has carry its icons. ADDRESS OF,
+        // format 3, VSC2 (HRLHLHPDFC10IMG); ENTRY, format 8, MF (HRLHLHPDFC14IMG); =, SIZE and literals,
+        // formats 18 and 21, NET JVM (GUID-C49355E8, GUID-CAD90412).
+        let ws = "WORKING-STORAGE SECTION. 01 A PIC X.";
+        assert_eq!(program(f, "", ws, "SET P TO ADDRESS OF A."), each(f, &["COBOL370", "OS390", "ENTCOBOL", "MF"], &["ADDRESS"]), "{f}");
+        assert_eq!(program(f, "", ws, "SET PP TO ENTRY \"X\"."), each(f, &["MF"], &["ENTRY"]), "{f}");
+        assert_eq!(program(f, "", ws, "SET A = B."), each(f, &["MF"], &["="]), "{f}");
+        assert_eq!(program(f, "", ws, "SET SIZE A TO 3."), each(f, &["MF"], &["SIZE"]), "{f}");
+        assert_eq!(program(f, "", ws, "SET A TO \"X\"."), each(f, &["MF"], &["\"X\""]), "{f}");
+        // SET of names which only their usages tell (HRLHLHPDFC03): an event pointer, format 10 and 11,
+        // MF (HRLHLHPDFC37IMG); a pointer UP BY, format 5, ISO2002 MF (HRLHLHPDFC11IMG); an object
+        // reference, format 9, ISO2002 MF (HRLHLHPDFC35IMG); a condition value, format 20, NET JVM
+        // (GUID-7E83ECBD). The usages themselves are reported too, by their own boxes.
+        let events = "WORKING-STORAGE SECTION. 01 EP1 USAGE EVENT-POINTER. 01 EP2 USAGE EVENT-POINTER.";
+        assert_eq!(program(f, "", events, "SET EP1 TO EP2."), each(f, &["MF"], &["EVENT-POINTER", "EVENT-POINTER", "EP1"]), "{f}");
+        let pointers = "WORKING-STORAGE SECTION. 01 PTR USAGE POINTER. 01 N PIC 9.";
+        let up = program(f, "", pointers, "SET PTR UP BY N.");
+        assert_eq!(up.contains(&"PTR".to_string()), !matches!(f, "ISO2002" | "MF"), "{f}: {up:?}");
+        let objects = "WORKING-STORAGE SECTION. 01 O1 USAGE OBJECT REFERENCE. 01 O2 USAGE OBJECT REFERENCE.";
+        let set = program(f, "", objects, "SET O1 TO O2.");
+        assert_eq!(set.contains(&"O1".to_string()), !matches!(f, "ISO2002" | "MF"), "{f}: {set:?}");
+        let values = "WORKING-STORAGE SECTION. 01 V1 CONDITION-VALUE. 01 V2 CONDITION-VALUE.";
+        let set = program(f, "", values, "SET V1 TO V2.");
+        assert_eq!(set.contains(&"V1".to_string()), f != "MF", "{f}: {set:?}");
+        // STOP: GIVING and RETURNING are format 2, MF (HRLHLHPDFC20IMG); ITERATOR format 3, NET JVM
+        // (GUID-BA83AAC3).
+        assert_eq!(program(f, "", ws, "STOP RUN GIVING 1."), each(f, &["MF"], &["GIVING"]), "{f}");
+        assert_eq!(program(f, "", ws, "STOP RUN RETURNING A."), each(f, &["MF"], &["RETURNING"]), "{f}");
+        assert_eq!(program(f, "", ws, "STOP ITERATOR."), each(f, &["MF"], &["ITERATOR"]), "{f}");
         // A procedure pointer: its usage and CALL are MF and COB370.
         let pointers = each(f, &["COBOL370", "OS390", "ENTCOBOL", "MF"], &["PROCEDURE-POINTER", "PP"]);
         assert_eq!(program(f, "", pointer, "CALL PP."), pointers, "{f}");
@@ -2488,6 +2569,10 @@ fn flags_of_micro_focus_by_icons_from_the_rest_of_the_program() {
         let words = if matches!(f, "ANS85" | "ISO2002") { vec!["INVALID", "END-WRITE"] } else { each(f, &["MF"], &["END-WRITE"]) };
         assert_eq!(program(f, &seq, &fd(""), invalid), words, "{f}");
         assert_eq!(program(f, &seq, &fd(""), "WRITE REC-A FROM A END-WRITE."), [""; 0], "{f}");
+        // START with one name: of a file if the program has the file (format 1, HRLHLHPDFC17IMG),
+        // else of a thread, MF (format 3, HRLHLHPDFC45IMG).
+        assert_eq!(program(f, &indexed, &fd(""), "START F."), [""; 0], "{f}");
+        assert_eq!(program(f, &indexed, &fd(""), "START A."), each(f, &["MF"], &["A"]), "{f}");
         // A line sequential file is MF and XOPEN.
         assert_eq!(program(f, &line, &fd(""), ""), each(f, &["MF"], &["LINE", "FD"]), "{f}");
         // In a sort file, EXTERNAL after ASSIGN and FILE STATUS are MF.
@@ -3133,6 +3218,24 @@ fn micro_focus_by_the_jvm_cobol_reference() {
         assert!(r.valid, "{source}\n{:?}", r.errors);
         assert_eq!(objections(source, "MF"), [""; 0], "{source}");
     };
+    // What only Enterprise Developer 9.0 has: taken by 9.0 (level 22), reported by 10.0 and 11.0
+    // (levels 23 and 24), whose books have none of these diagrams nor the pages GUID-5F718DAC,
+    // GUID-7241BE36 and GUID-B798A606 on parameterized sections.
+    let only_9 = |source: &str| {
+        for dialect in ["MF:9.0", "MF:22"] {
+            let r = parse(source, dialect);
+            assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
+            assert_eq!(objections(source, dialect), [""; 0], "{dialect}: {source}");
+            assert!(!r.tree.as_ref().is_some_and(skipped_statement), "{dialect} skips: {source}");
+        }
+        // Reported: objected to, or skipped as a statement which no rule takes.
+        for dialect in ["MF:10.0", "MF:11.0", "MF"] {
+            let r = parse(source, dialect);
+            assert!(r.valid, "{dialect}: {source}\n{:?}", r.errors);
+            let skipped = r.tree.as_ref().is_some_and(skipped_statement);
+            assert!(!r.warnings.is_empty() || skipped, "{dialect}: {source}");
+        }
+    };
     let class = |members: &str| format!("CLASS-ID C1.\n01 F1 STRING.\n{members}\nEND CLASS C1.\n");
     let method = |data: &str, statements: &str| {
         class(&format!("METHOD-ID M1.\nLOCAL-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statements}\nGOBACK.\nEND METHOD."))
@@ -3179,7 +3282,7 @@ fn micro_focus_by_the_jvm_cobol_reference() {
         "PERFORM USING AUTO Z = NEW C1()\nCONTINUE\nEND-PERFORM",
         "SET S TO S & \"a\"",
     ] {
-        ok(&method(locals, statement));
+        if statement.starts_with("SET") { ok(&method(locals, statement)) } else { only_9(&method(locals, statement)) }
     }
     // A section called as a function, with BY phrases (GUID-507DB86F of Enterprise Developer 9.0);
     // COMPUTE of boolean items (format 2 of HRLHLHPDF809).
@@ -3190,8 +3293,13 @@ fn micro_focus_by_the_jvm_cobol_reference() {
              ADD P1 P2 GIVING R.\n"
         )
     };
-    ok(&program("01 N BINARY-LONG.", "COMPUTE N = ADDS(BY VALUE 1 BY VALUE 2)."));
-    ok(&program("01 B1 PIC 1(8). 01 B2 PIC 1(8).", "COMPUTE B1 = B1 B-AND B2."));
+    only_9(&program("01 N BINARY-LONG.", "COMPUTE N = ADDS(BY VALUE 1 BY VALUE 2)."));
+    // A parameterized section which PERFORM gives arguments (format 4 of GUID-FF194F09 of 9.0).
+    only_9(&program("01 N BINARY-LONG.", "PERFORM ADDS(1 2) RETURNING N."));
+    // The header of the section ADDS is of 9.0 alone, so COMPUTE is tried with 9.0 there.
+    let compute = program("01 B1 PIC 1(8). 01 B2 PIC 1(8).", "COMPUTE B1 = B1 B-AND B2.");
+    assert!(parse(&compute, "MF:9.0").valid);
+    assert_eq!(objections(&compute, "MF:9.0"), [""; 0]);
 }
 
 /// The diagrams of Visual COBOL 11.0 which are not under a heading 一般形式 (the sixth batch).

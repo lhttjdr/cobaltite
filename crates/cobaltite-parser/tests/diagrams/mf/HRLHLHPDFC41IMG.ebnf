@@ -1,0 +1,10 @@
+id: HRLHLHPDFC41IMG
+page: HRLHLHPDFC03 SET 文, 書き方 15 (ミューテックス ポインターのアドレス)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc41
+place: procedure
+also: working-storage | 01 MX1 USAGE MUTEX-POINTER. 01 MX2 USAGE MUTEX-POINTER.
+template: {}.
+icons: MF | the line of icons before format 15
+---
+SET { mutex-pointer-1 } ... TO mutex-pointer-2

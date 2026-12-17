@@ -1,0 +1,17 @@
+id: HRLHLHPDFC15IMG
+page: HRLHLHPDFC04 SORT 文, 書き方 1
+versions: 4.0-11.0
+place: procedure
+template: {}.
+note: IS after KEY is in a box of OSVS without brackets, not underlined: written <OSVS: [ IS ]>.
+note: after GIVING file-name-3, a second { file-name-3 } ... is in a box of ANS85: more than one file is of the standard of 1985, written { file-name-3 } <ANS85: ...>.
+---
+SORT file-name-1 { [ ON ] { ASCENDING | DESCENDING } [ KEY ] <OSVS: [ IS ]> { data-name-1 } ... } ...
+  <ANS85: [ WITH DUPLICATES [ IN ] [ ORDER ] ]>
+  [ [ COLLATING ] SEQUENCE [ IS ] alphabet-name ]
+  { INPUT PROCEDURE [ IS ] procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ]
+  | USING { file-name-2 } ...
+  }
+  { OUTPUT PROCEDURE [ IS ] procedure-name-3 [ { THROUGH | THRU } procedure-name-4 ]
+  | GIVING { file-name-3 } <ANS85: ...>
+  }

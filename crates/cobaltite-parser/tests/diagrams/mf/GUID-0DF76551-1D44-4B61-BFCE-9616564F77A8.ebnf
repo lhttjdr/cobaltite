@@ -1,0 +1,10 @@
+id: GUID-0DF76551-1D44-4B61-BFCE-9616564F77A8
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, chained-constructor
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+note: invoke, self and super are drawn in lower case italics, but are the words INVOKE, SELF and SUPER of the text.
+---
+INVOKE { SELF | SUPER } "::" NEW
+  "(" positional-argument ... { { PARAM | PARAMETER } param-name "=" named-argument } ...
+  { { PROP | PROPERTY } property-name "=" property-initializer } ... ")"

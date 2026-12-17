@@ -1,0 +1,24 @@
+id: HRLHLHPDFC06IMG
+page: HRLHLHPDFC01 SEARCH 文, 書き方 2
+versions: 3.0-11.0
+place: procedure
+template: {}.
+also: working-storage | 01 T1. 03 E1 OCCURS 5 ASCENDING KEY IS DN1 DN2 INDEXED BY X1. 05 DN1 PIC 9. 05 DN2 PIC 9.
+note: DN1 and DN2 are the keys of a table in `also`: FLAG knows the key on the right only by the KEY phrase.
+note: the same bytes in Enterprise Developer and Visual COBOL 3.0 to 11.0.
+note: IS and ARE are drawn in one brace, neither underlined, ARE in a box of OSVS; written [ IS | <OSVS: ARE> ].
+---
+SEARCH ALL identifier-1 [ [ AT ] END imperative-statement-1 ]
+  WHEN
+  { data-name-1 [ IS | <OSVS: ARE> ] { EQUAL [ TO ] | "=" } { identifier-3 | literal-1 | arithmetic-expression-1 }
+  | <OSVS: { identifier-3 | literal-1 | arithmetic-expression-1 } [ IS | ARE ] { EQUAL [ TO ] | "=" } data-name-1>
+  | condition-name-1
+  }
+  [ AND
+    { data-name-2 [ IS | <OSVS: ARE> ] { EQUAL [ TO ] | "=" } { identifier-4 | literal-2 | arithmetic-expression-2 }
+    | <OSVS: { identifier-4 | literal-2 | arithmetic-expression-2 } [ IS | ARE ] { EQUAL [ TO ] | "=" } data-name-2>
+    | condition-name-2
+    }
+  ] ...
+  <omit VSC2 MF: [ { imperative-statement-2 | NEXT SENTENCE } ]>
+  <ANS85: [ END-SEARCH ]>

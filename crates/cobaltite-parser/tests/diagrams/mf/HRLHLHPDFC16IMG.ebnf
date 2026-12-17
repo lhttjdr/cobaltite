@@ -1,0 +1,12 @@
+id: HRLHLHPDFC16IMG
+page: HRLHLHPDFC04 SORT 文, 書き方 2
+versions: 3.0-11.0
+image: 3.0 | lrpdfc16
+# lrpdfc16 boxes the whole format MF
+place: procedure
+template: {}.
+icons: MF | the line of icons before format 2
+---
+SORT data-name-2 [ { [ ON ] { ASCENDING | DESCENDING } [ KEY ] { data-name-1 } ... } ... ]
+  [ WITH DUPLICATES [ IN ] [ ORDER ] ]
+  [ [ COLLATING ] SEQUENCE [ IS ] alphabet-name ]

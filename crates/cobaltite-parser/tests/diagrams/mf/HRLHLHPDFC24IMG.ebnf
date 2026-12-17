@@ -1,0 +1,11 @@
+id: HRLHLHPDFC24IMG
+page: HRLHLHPDFC08 SUBTRACT 文, 書き方 3
+versions: 3.0-11.0
+image: 3.0 | lrpdfc24
+image: 4.0 | lrpdfc24
+place: procedure
+template: {}.
+---
+SUBTRACT { CORRESPONDING | CORR } identifier-1 FROM identifier-2 [ ROUNDED ]
+  [ [ ON ] SIZE ERROR imperative-statement-1 ]
+  <ANS85: [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-SUBTRACT ]>

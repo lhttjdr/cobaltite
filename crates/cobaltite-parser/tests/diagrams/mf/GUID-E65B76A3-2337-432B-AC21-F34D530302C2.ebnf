@@ -1,0 +1,8 @@
+id: GUID-E65B76A3-2337-432B-AC21-F34D530302C2
+page: GUID-DA75663F-6357-4064-8112-C87E7457DE51 デリゲートおよびイベント, delegate-specification
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: {}
+---
+delegate-header procedure-division-header END DELEGATE "."

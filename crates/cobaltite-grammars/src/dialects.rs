@@ -514,8 +514,8 @@ pub const DIALECTS: &[Dialect] = &[
     // has products stands for the latest of them (see MF_LEVELS).
     versioned("MF", "Micro Focus", &[
         "1", "2", "3", "4", "5", "6", "7", "8", "9", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP1",
-        "SX4.0SP2", "NE5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0", "6.0",
-        "7.0", "8.0", "9.0", "10.0", "11.0",
+        "SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0",
+        "6.0", "7.0", "8.0", "9.0", "10.0", "11.0",
     ]),
     dialect("GC", "GnuCOBOL"),
     dialect("ACU", "ACUCOBOL-GT"),
@@ -549,6 +549,8 @@ const MF_VERSIONS: &[(&str, &str, &str)] = &[
     // Without INTRINSIC, which Net Express 5.0 and 5.1 WrapPack 1 reserve at level 12.
     ("SX4.0SP2", "SX4.0SP2", "Server Express 4.0 SP2"),
     ("NE5.0", "NE5.0", "Net Express 5.0"),
+    // The same table (lhares01 of Server Express 5.0 on supportline, by the Wayback Machine).
+    ("SX5.0", "NE5.0", "Server Express 5.0"),
     ("NE5.1", "NE5.0", "Net Express 5.1"),
     // 2.1, 2.2 and 2.2 Update 1 have the same tables; so have 2.2 Update 2 and 2.3, whose table
     // of context-sensitive words has ELEMENT, NAME and NONNUMERIC in place of ATTRIBUTE.
@@ -1388,7 +1390,9 @@ impl Dialect {
         // (GUID-53ED6D97). The grammar takes all of them for data names.
         let split_keys = tree.filter(|_| flag.is_some()).map(split_key_uses).unwrap_or_default();
         let pointers = tree.filter(|_| flag.is_some()).map(procedure_pointer_calls).unwrap_or_default();
-        let contextual = split_keys.into_iter().chain(pointers).filter_map(|(token, what)| {
+        // A comparison with the key on the right in SEARCH ALL is OSVS alone (HRLHLHPDFC06IMG).
+        let reversed = tree.filter(|_| flag == Some("VSC2")).map(reversed_search_keys).unwrap_or_default();
+        let contextual = split_keys.into_iter().chain(pointers).chain(reversed).filter_map(|(token, what)| {
             let word = all_words.starting_with(&token);
             let flag = flag.unwrap_or_default();
             let severity = this.word_directives.flag_as.unwrap_or('S');
@@ -2298,6 +2302,12 @@ fn by_box_icons(tree: &Rc<Tree>, dialect: &Dialect) -> Vec<(TokenRef, &'static s
     // HRLHLHPDFC18IMG (START) MF.
     let read: &'static [&'static str] = if level >= 20 { &["ISO2002", "MF"] } else { &["MF"] };
     found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { read } else { &["MF"][..] })));
+    // HRLHLHPDFC06IMG (SEARCH ALL): the key on the right OSVS.
+    found.extend(reversed_search_keys(tree).into_iter().map(|(t, what)| (t, what, &["OSVS"][..])));
+    // HRLHLHPDFC03 (SET): the formats of pointers, object references and condition values.
+    found.extend(set_format_uses(tree));
+    // HRLHLHPDFC45IMG (START format 3, of a thread): MF.
+    found.extend(start_thread_uses(tree).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
     // GUID-53ED6D97 (CALL): procedure-pointer-1 MF COB370.
     found.extend(procedure_pointer_calls(tree).into_iter().map(|(t, what)| (t, what, &["MF", "COB370"][..])));
     // HRLHLHPDFC33IMG (WRITE format 3): NOT INVALID KEY and END-WRITE MF; the format, and so
@@ -2531,6 +2541,57 @@ fn first_data_name(tree: &Rc<Tree>) -> Option<(String, TokenRef)> {
     None
 }
 
+/// A WHEN of SEARCH ALL which compares with the key on the right, `value EQUAL key`: boxed OSVS
+/// (HRLHLHPDFC06IMG of Enterprise Developer 11.0, the same bytes in 3.0 to 10.0). The grammar takes
+/// any condition after WHEN, so the keys are those which the KEY phrases of OCCURS in the program
+/// name; a comparison is the other way round if its object is one of them and its subject is not.
+fn reversed_search_keys(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
+    let mut keys = BTreeSet::new();
+    walk(tree, &mut |n| {
+        if n.is_node_named("keyIs") {
+            for c in n.children().into_iter().filter(|c| c.is_node_named("qualifiedDataName")) {
+                if let Some((name, _)) = first_data_name(&c) {
+                    keys.insert(name);
+                }
+            }
+        }
+    });
+    if keys.is_empty() {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("searchStatement") {
+            return;
+        }
+        let children = n.children();
+        let all = children.iter().find(|c| c.is_token() && !c.text().trim().is_empty() && !c.text().eq_ignore_ascii_case("SEARCH"));
+        if !all.is_some_and(|c| c.text().eq_ignore_ascii_case("ALL")) {
+            return;
+        }
+        for when in children.iter().filter(|c| c.is_node_named("when")) {
+            let condition = when.children().into_iter().find(|c| c.is_node_named("condition"));
+            let Some(condition) = condition else { continue };
+            walk(&condition, &mut |r| {
+                if !r.is_node_named("relationCondition") {
+                    return;
+                }
+                let parts = r.children();
+                let subject = parts.iter().find(|c| c.is_node_named("relationSubject"));
+                let object = parts.iter().find(|c| c.is_node_named("relationObject"));
+                let (Some(subject), Some(object)) = (subject, object) else { return };
+                let is_key = |t: &Rc<Tree>| first_data_name(t).is_some_and(|(name, _)| keys.contains(&name));
+                if is_key(object) && !is_key(subject) {
+                    if let Some(token) = subject.tokens().into_iter().find(|t| !t.text().trim().is_empty()) {
+                        found.push((token, "comparison with the key on the right in SEARCH ALL"));
+                    }
+                }
+            });
+        }
+    });
+    found
+}
+
 /// INVALID and NOT INVALID without KEY in WRITE and REWRITE, which Micro Focus draws with KEY
 /// underlined: WRITE in all versions (lrpdfc33 and lrpdfc34 of Enterprise Developer 3.0 to 5.0,
 /// HRLHLHPDFC33IMG and HRLHLHPDFC34IMG of 6.0 to 11.0), REWRITE from 5.0 on, level 20
@@ -2734,6 +2795,153 @@ fn procedure_pointer_calls(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
         }
     });
     found
+}
+
+/// The formats of SET which only the usage of the names before TO, UP or DOWN tells (HRLHLHPDFC03
+/// of Enterprise Developer 11.0): a pointer, format 3 with TO (VSC2, HRLHLHPDFC10IMG) and format 5
+/// with UP or DOWN (ISO2002 MF, HRLHLHPDFC11IMG); a procedure pointer, format 8 (MF,
+/// HRLHLHPDFC14IMG); an object reference, format 9 (ISO2002 MF, HRLHLHPDFC35IMG); the pointers of
+/// events, monitors, mutexes and semaphores, formats 10 to 17 (MF, HRLHLHPDFC36IMG to C39IMG,
+/// C41IMG to C44IMG); a condition value, format 20 (NET JVM, GUID-7E83ECBD). The grammar takes
+/// them as the formats of indexes and conditions, whose words they share, so the usages of the
+/// program are collected first. The data of .NET of format 21 (GUID-CAD90412) is not told from an
+/// index data item of format 6 by a usage, so it is not here.
+fn set_format_uses(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'static str])> {
+    let find = |t: &Rc<Tree>, name: &str| {
+        let mut todo = vec![t.clone()];
+        while let Some(n) = todo.pop() {
+            for c in n.children().into_iter().rev() {
+                if c.is_node_named(name) {
+                    return Some(c);
+                }
+                if c.has_children() {
+                    todo.push(c);
+                }
+            }
+        }
+        None
+    };
+    let mut usages: BTreeMap<String, &'static str> = BTreeMap::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("dataDescriptionEntry") {
+            return;
+        }
+        let Some(usage) = find(n, "usageClause") else { return };
+        let words: Vec<String> = usage.tokens().iter().map(|t| t.text().trim().to_ascii_uppercase()).filter(|t| !t.is_empty()).collect();
+        let kind = match words.iter().map(String::as_str).filter(|w| *w != "USAGE" && *w != "IS").collect::<Vec<_>>().as_slice() {
+            ["POINTER"] => "pointer",
+            ["PROCEDURE-POINTER"] => "procedure pointer",
+            ["OBJECT", "REFERENCE", ..] => "object reference",
+            ["EVENT-POINTER"] => "event pointer",
+            ["MONITOR-POINTER"] => "monitor pointer",
+            ["MUTEX-POINTER"] => "mutex pointer",
+            ["SEMAPHORE-POINTER"] => "semaphore pointer",
+            ["CONDITION-VALUE"] => "condition value",
+            _ => return,
+        };
+        if let Some(entry) = find(n, "entryName") {
+            let name = entry.program_text().trim().to_ascii_uppercase();
+            usages.insert(name, kind);
+        }
+    });
+    if usages.is_empty() {
+        return Vec::new();
+    }
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        if !n.is_node_named("setStatement") {
+            return;
+        }
+        // The words, each with its first token: a name can be more than one token (`EP` `1`).
+        let mut words: Vec<(String, TokenRef)> = Vec::new();
+        let mut apart = true;
+        for t in n.tokens() {
+            let text = t.text();
+            if text.trim().is_empty() {
+                apart = true;
+                continue;
+            }
+            match words.last_mut() {
+                Some((word, _)) if !apart => word.push_str(&text.to_ascii_uppercase()),
+                _ => words.push((text.to_ascii_uppercase(), t.clone())),
+            }
+            apart = false;
+        }
+        let mut target: Option<(TokenRef, &'static str)> = None;
+        for (i, (text, t)) in words.iter().enumerate().skip(1) {
+            if matches!(text.as_str(), "TO" | "UP" | "DOWN" | "=") {
+                // A condition name set to a condition value is format 20 too (condition-name-3 TO
+                // identifier-17, GUID-7E83ECBD).
+                let value = words.get(i + 1).and_then(|(v, token)| {
+                    let kind = *usages.get(v)?;
+                    (kind == "condition value").then(|| (token.clone(), kind))
+                });
+                let Some((token, kind)) = target.take().or(value) else { break };
+                let by = text == "UP" || text == "DOWN";
+                let (what, icons): (&'static str, &'static [&'static str]) = match (kind, by) {
+                    ("pointer", false) => ("SET of a pointer", &["VSC2"]),
+                    ("pointer", true) => ("SET of a pointer UP or DOWN", &["ISO2002", "MF"]),
+                    ("object reference", _) => ("SET of an object reference", &["ISO2002", "MF"]),
+                    ("condition value", _) => ("SET of a condition value", &["NET", "JVM"]),
+                    ("procedure pointer", _) => ("SET of a procedure pointer", &["MF"]),
+                    ("event pointer", _) => ("SET of an event pointer", &["MF"]),
+                    ("monitor pointer", _) => ("SET of a monitor pointer", &["MF"]),
+                    ("mutex pointer", _) => ("SET of a mutex pointer", &["MF"]),
+                    _ => ("SET of a semaphore pointer", &["MF"]),
+                };
+                found.push((token, what, icons));
+                break;
+            }
+            if target.is_none() {
+                if let Some(kind) = usages.get(text) {
+                    target = Some((t.clone(), *kind));
+                }
+            }
+        }
+    });
+    found
+}
+
+/// START with one name and nothing else: the START of a file (format 1, HRLHLHPDFC17IMG), or, if
+/// the name is a data item of the program and no file, the START of a thread with an identifier or
+/// a procedure pointer (format 3, MF, HRLHLHPDFC45IMG), which the grammar takes as a file name. A
+/// name which the program does not declare is left a file, as a copybook may declare it.
+fn start_thread_uses(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
+    let mut files = BTreeSet::new();
+    let mut data = BTreeSet::new();
+    let mut starts = Vec::new();
+    walk(tree, &mut |n| {
+        if n.is_node_named("dataDescriptionEntry") {
+            if let Some(entry) = n.children().into_iter().find(|c| c.is_node_named("entryName")) {
+                data.insert(entry.program_text().trim().to_ascii_uppercase());
+            }
+        } else if n.is_node_named("selectStatement") || n.is_node_named("fdFileDescriptionEntry") || n.is_node_named("sdFileDescriptionEntry") {
+            let mut todo = vec![n.clone()];
+            while let Some(t) = todo.pop() {
+                for c in t.children() {
+                    if c.is_node_named("fileName") {
+                        files.insert(c.program_text().trim().to_ascii_uppercase());
+                        return;
+                    }
+                    if c.has_children() {
+                        todo.push(c);
+                    }
+                }
+            }
+        } else if n.is_node_named("startStatement") {
+            if let Some(file) = n.children().into_iter().find(|c| c.is_node_named("fileName")) {
+                starts.push(file);
+            }
+        }
+    });
+    starts
+        .into_iter()
+        .filter(|f| {
+            let name = f.program_text().trim().to_ascii_uppercase();
+            data.contains(&name) && !files.contains(&name)
+        })
+        .filter_map(|f| Some((f.start_token()?, "START of a thread")))
+        .collect()
 }
 
 /// NOT INVALID KEY and END-WRITE in format 3 of WRITE, of a record sequential file, which VS
