@@ -1589,8 +1589,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   COBOLComp5 (clcmp507), `containsCharacters` of cobolpicx (clpicx09) and `baseClass`.
   PicXToObject (`PicXToObject is class "picxtoob"`) is the class which "newClass" of
   Association gives "with CobolPicX32 as key and a null object reference as data" (clpixt00).
-  Instances: `new` (clintr0i), whose "undefined value" is low-values, as `withLength` sends
-  `new` and sets it "to low-values" (clpicx0p, picx.cbl); `withValue` (clintr0q); and
+  Instances: `new`, of which the page tells only "an undefined value" (clintr0i): low-values,
+  by picx.cbl of Personal COBOL for Windows 1.1 (1996), where `withLength`, whose page tells
+  "low-values" (clpicx0p), is "newClass" and then `new`; `withValue` (clintr0q); and
   `withLength` and `withLengthValue` of cobolpicx (clpicx0p, clpicx0q). They answer the methods
   above, `setValue` and `atPut` changing the instance, and those which give back characters
   giving back a new instance. Also executed, for an instance and with `INVOKE ... AS`: the
