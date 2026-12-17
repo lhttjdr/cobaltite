@@ -576,10 +576,12 @@ def methodIdParagraph =
       signature
       # [MF] SYNC, EXTENSION, the access modifiers, REDEFINE, ABSTRACT, FOR, the attribute clause
       # and USING are NET and JVM (GUID-AFDE1C5D).
-      # [MF] 3.0 and 4.0 have the access modifiers, FINAL and ABSTRACT only after IS, OVERRIDE and
-      # REDEFINE, CUSTOM-ATTRIBUTE IS and FOR; the attribute clause and USING came with 5.0 (lrpdf109,
-      # GUID-AFDE1C5D@3.0-4.0). What serves level 19 comes first, as a mark objects to what took the
-      # words.
+      # [MF] The native method header of 3.0 and 4.0 has the access modifiers, FINAL and ABSTRACT only
+      # after IS, OVERRIDE and REDEFINE, CUSTOM-ATTRIBUTE IS and FOR (lrpdf109, GUID-AFDE1C5D@3.0-4.0);
+      # the managed one of the same versions has them without IS, the attribute clause and USING
+      # (GUID-E8D2C1D1 of Visual COBOL 3.0 and 4.0, amc VC30 and VC40), and a level does not tell
+      # managed from native code, so all are of level 19. What serves the native header comes first,
+      # as a mark objects to what took the words.
       ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) IS (%at (PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT)) modifier [(%at (PROTECTED | INTERNAL)) modifier]
       # [MF] 3.0 and 4.0 draw REDEFINE without a box, under the icons ISO2002 and MF of the page (lrpdf109).
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM ICONISO2002<20) (%at 'REDEFINE') modifier
@@ -588,19 +590,19 @@ def methodIdParagraph =
       # extension), and lrpdf109 is the native method header.
       | %except(MF<16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at EXTENSION) modifier
       | %except(MF<16) [IS] (%at STATIC) modifier
-      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at (EXTENSION | PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT)) modifier
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at (EXTENSION | PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT)) modifier
       | ( IS (%at FINAL) | (%at OVERRIDE) ) modifier
-      | %except(MF<20) [IS] modifier
+      | [IS] modifier
       # [MF] The SYNC modifier came with 2010 R4 (level 16; Cumulative Changes 12.0, p. 104, and of
       # Visual COBOL for Visual Studio 10.0, p. 95): lrpdf109 of Enterprise Developer 2.1 to 4.0, the
       # same image in all, is the page of the native method header, without the managed syntax of
       # those versions.
       | %only(MF>=16 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) SYNC                       # [MF managed COBOL] HRLHLHPDFX06
-      | %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+     # [MF managed COBOL] a generic method, HRLHLHPDFX06
+      | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+     # [MF managed COBOL] a generic method, HRLHLHPDFX06
       # [MF] CUSTOM-ATTRIBUTE IS of 3.0 and 4.0 (lrpdf109); 5.0 to 11.0 have the attribute clause in its
       # place, which is ATTRIBUTE alone (GUID-AFDE1C5D, GUID-88EDFF44).
       | %except(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at CUSTOM-ATTRIBUTE) attributeClause
-      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) FOR typeSpecifier                    # Explicit implementation of an interface.
       # [MF managed COBOL] The signature is one more item of the list (GUID-E8D2C1D1).
       | %only(MF) (%at ('(' | RETURNING)) signature
