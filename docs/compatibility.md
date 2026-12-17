@@ -173,6 +173,33 @@ taken here unless `--precompiler-option COMMON_PARSER=YES` is given, which refus
 a host table without indicators which gets a text too long is refused, as the guide of 8.0.5 has ORA-01406
 for it (10-6).
 
+OpenESQL, the precompiler of Micro Focus, cannot be chosen: its SQL is parsed, whatever `--sql` says.
+
+| Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
+| --- | --- | --- | --- | --- | --- | --- |
+| OpenESQL (Micro Focus) | Visual COBOL 11.0 | manual ¹⁶ | ✘ | ✘ | ✘ ¹⁶ | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
+
+¹⁶ Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed, with the formats of its syntax and the
+examples of its pages (the test `openesql` of the parser): `EXECSP`, `QUERY ODBC`, `BEGIN TRAN`,
+`SAVE TRANSACTION`, `GET NEXT RESULT SET`, `RESET CONNECTION`, `SYNCPOINT`, `GET HDBC`, `GET HENV`,
+`BIND`, `GET` and `UNBIND CONNECTION`, `INTO` before an `INSERT`, `UPDATE` or `DELETE` with the
+`OUTPUT` of SQL Server, `FOR` before `AT`, the options of `DECLARE CURSOR`, its cursors of stored
+procedures, of `QUERY ODBC` and of `OUTPUT`, `:R = CALL` and named and directed parameters, the six
+formats of `CONNECT` with `WITH PROMPT` and `RETURNING`, `SET AUTOCOMMIT`, `CONCURRENCY`, `OPTION`,
+`SCROLLOPTION`, `TRANSACTION ISOLATION`, `TRACELEVEL` and `ERRORMAP`, `SET :H = CURRENT CONNECTION`,
+`CURRENT DATABASE` and `OPTION`, `GET CURRENT DIAGNOSTICS`, `DESCRIBE CURSOR`, `FETCH PREVIOUS`,
+`WHENEVER ... PERFORM` without `DO`, `ROLLBACK TO` without `SAVEPOINT`, `TRAN` of `COMMIT` and
+`ROLLBACK`, `INSERT` without `INTO`, and `INTO` after `FROM`, as in the example of `SET OPTION`. The
+example of `QUERY ODBC` has `TABLETYPE` where its syntax has `TYPE`; both are taken. What OpenESQL
+shares with Pro\*COBOL and Db2 is one grammar; the semantics know which host variables these statements
+set (`GET HDBC`, the result of `CALL`, `RETURNING` of `CONNECT`), and `WHENEVER ... PERFORM` performs the
+paragraph, as `DO PERFORM` does. When a program is executed, what is only of OpenESQL is refused, with the
+reason, as no precompiler option chooses it. Searched on the web (2026-12-17) for what the manual leaves
+open, with "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" and "Micro Focus OpenESQL "SET :host_variable"
+"OPTION" DATEDELIM embedded SQL": the results show the same example with `TABLETYPE` in the English pages of
+Visual COBOL 3.0 and 6.0 on microfocus.com; nothing was found on what `SET :H = OPTION` with a value means, nor on the character
+of `DATEDELIM` without quotes, which is not taken.
+
 ### Compilers which are not compared
 
 Some vendors do not permit that their compilers are executed to compare the results with those

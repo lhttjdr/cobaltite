@@ -117,6 +117,14 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 ¹⁵ 各バージョンにあるものはマニュアルによって異なります：8.0.5 にはカーソル変数がありますが、LOB、`SQL-CONTEXT`、`SQL-ROWID`、ANSI 動的 SQL はありません。8.1.5 にはそれらと実行時コンテキストがありますが、「Multithreaded applications are not supported in Pro\*COBOL」と述べています。8.1.6 で `ENABLE THREADS` と THREADS=YES が加わりました。11.1 からは `COMMON_PARSER=YES` が `INTO` のコロンのないホスト変数を受け付けません。ここではその既定値 `NO` で扱いますが、`--precompiler-option COMMON_PARSER=YES` を与えると拒否します。DBMS=V7 または V8 では、標識変数のないホスト表に長すぎるテキストが来ると拒否します。8.0.5 のガイドがこれを ORA-01406 としているためです（10-6）。
 
+Micro Focus のプリコンパイラ OpenESQL は選べません：`--sql` が何であっても、その SQL を解析します。
+
+| プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
+| --- | --- | --- | --- | --- | --- | --- |
+| OpenESQL（Micro Focus） | Visual COBOL 11.0 | マニュアル ¹⁶ | ✘ | ✘ | ✘ ¹⁶ | ✔ 埋め込み SQL 文、日本語 HTML（[参考資料](../../reference/README.md)） |
+
+¹⁶ 埋め込み SQL 文（HRDBRHESQLOE01）の各文を、構文の各書き方と各ページの例のとおりに解析します（パーサーのテスト `openesql`）：`EXECSP`、`QUERY ODBC`、`BEGIN TRAN`、`SAVE TRANSACTION`、`GET NEXT RESULT SET`、`RESET CONNECTION`、`SYNCPOINT`、`GET HDBC`、`GET HENV`、`BIND`、`GET` と `UNBIND CONNECTION`、SQL Server の `OUTPUT` を持つ `INSERT`、`UPDATE`、`DELETE` の前の `INTO`、`AT` の前の `FOR`、`DECLARE CURSOR` のオプションと、ストアド プロシージャ、`QUERY ODBC`、`OUTPUT` のカーソル、`:R = CALL` と名前や方向のあるパラメーター、`CONNECT` の 6 つの書き方と `WITH PROMPT`、`RETURNING`、`SET AUTOCOMMIT`、`CONCURRENCY`、`OPTION`、`SCROLLOPTION`、`TRANSACTION ISOLATION`、`TRACELEVEL`、`ERRORMAP`、`SET :H = CURRENT CONNECTION`、`CURRENT DATABASE`、`OPTION`、`GET CURRENT DIAGNOSTICS`、`DESCRIBE CURSOR`、`FETCH PREVIOUS`、`DO` のない `WHENEVER ... PERFORM`、`SAVEPOINT` のない `ROLLBACK TO`、`COMMIT` と `ROLLBACK` の `TRAN`、`INTO` のない `INSERT`、そして `SET OPTION` の例にある `FROM` の後の `INTO`。`QUERY ODBC` の例は、構文で `TYPE` のところを `TABLETYPE` と書いています。両方を受け付けます。OpenESQL が Pro\*COBOL や Db2 と共有するものは 1 つの文法です。意味解析は、これらの文がどのホスト変数に値を設定するかを知っています（`GET HDBC`、`CALL` の結果、`CONNECT` の `RETURNING`）。`WHENEVER ... PERFORM` は `DO PERFORM` と同じくその段落を実行します。プログラムを実行するときは、OpenESQL だけのものを理由とともに拒否します。プリコンパイラ オプションでそれを選べないためです。マニュアルが述べていない点はウェブで検索しました（2026-12-17）。検索語は "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" と "Micro Focus OpenESQL "SET :host_variable" "OPTION" DATEDELIM embedded SQL" です。結果によると、microfocus.com の Visual COBOL 3.0 と 6.0 の英語ページにも `TABLETYPE` を使った同じ例があります。`SET :H = OPTION` の後の値の意味と、引用符のない `DATEDELIM` の文字については何も見つかりませんでした。後者は受け付けません。
+
 ### 比較していないコンパイラ
 
 一部のベンダーは、自社のコンパイラを実行して他の製品の結果と比較することを許可していません。IBM、Micro Focus（ACUCOBOL-GT と RM/COBOL を含む）、Fujitsu、Hitachi のコンパイラについてはそうであるとみなしています。したがって Cobaltite はこれらと比較しておらず、今後も比較しません。これは今後埋めるべき欠落ではありません。これらの方言についてわかっていることは、マニュアルとその他の公開文書によるものです。

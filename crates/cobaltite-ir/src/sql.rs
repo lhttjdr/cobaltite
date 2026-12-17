@@ -201,6 +201,60 @@ fn statement(exec: &Rc<Tree>) -> Result<Rc<Tree>> {
     s.and_then(|s| nodes(&s).into_iter().find(|n| !n.is_node_named("atDatabase"))).map_or_else(|| unsupported(exec), Ok)
 }
 
+/// What in a statement is only of OpenESQL, which the grammar takes (埋め込み SQL 文 of Visual
+/// COBOL 11.0): its own statements, AT after FOR, FOR where neither Pro*COBOL nor Db2 has it,
+/// the result and the named or directed parameters of CALL, the settings of SET, what SET of a
+/// host variable tells, the prompt and the connection string of CONNECT, and DESCRIBE CURSOR.
+fn of_open_esql(s: &Rc<Tree>) -> Option<String> {
+    let name = s.name().unwrap_or_default();
+    let own = match name {
+        "execspStatement" => Some("EXECSP"),
+        "queryOdbcStatement" => Some("QUERY ODBC"),
+        "getNextResultSetStatement" => Some("GET NEXT RESULT SET"),
+        "resetConnectionStatement" => Some("RESET CONNECTION"),
+        "syncpointStatement" => Some("SYNCPOINT"),
+        "getHandleStatement" => Some("GET HDBC, GET HENV and GET CONNECTION"),
+        "bindConnectionStatement" => Some("BIND CONNECTION"),
+        "unbindConnectionStatement" => Some("UNBIND CONNECTION"),
+        "beginTransactionStatement" => Some("BEGIN TRAN"),
+        "intoStatement" => Some("INTO before INSERT, UPDATE or DELETE"),
+        _ => None,
+    };
+    if let Some(own) = own {
+        return Some(own.to_string());
+    }
+    let clause = |what: &str| Some(what.to_string());
+    match () {
+        _ if s.has_child("atDatabase") => clause("AT after FOR"),
+        _ if s.has_child("arrayRows") && ["selectStatement", "callStatement", "executeImmediateStatement"].contains(&name) => clause("FOR before SELECT, CALL or EXECUTE IMMEDIATE"),
+        _ if s.has_child("callResult") => clause("the result of CALL before it"),
+        _ if s.children_named("callArgument").iter().any(|a| a.has_child("argumentKeyword") || a.has_child("argumentMode")) => {
+            clause("a parameter of CALL with a name or a direction")
+        }
+        _ if s.has_child("openEsqlSetting") => clause(&format!("SET {}", s.child_named("openEsqlSetting").map(|c| upper(&c)).unwrap_or_default().split_whitespace().next().unwrap_or_default())),
+        _ if s.children_named("hostAssignment").iter().any(|a| a.has_child("openEsqlInformation")) => clause("SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION"),
+        _ if s.has_child("prompt") || s.has_child("connectReturning") => clause("WITH PROMPT and RETURNING of CONNECT"),
+        _ if name == "describeStatement" && s.has_child("cursorName") => clause("DESCRIBE CURSOR"),
+        _ if s.has_child("cursorScrolling") || s.has_child("cursorConcurrency") => clause("how the cursor scrolls, or its concurrency"),
+        _ if s.child_named("queryExpression").is_some_and(|q| {
+            ["callStatement", "execspStatement", "queryOdbcStatement", "insertStatement", "updateStatement", "deleteStatement"].iter().any(|n| q.has_child(n))
+        }) =>
+        {
+            clause("a cursor of a stored procedure, of QUERY ODBC or of OUTPUT")
+        }
+        _ if below(s, "outputClause").is_some() => clause("OUTPUT of SQL Server"),
+        _ if name == "wheneverStatement" && {
+            let words = upper(s);
+            let words: Vec<&str> = words.split_whitespace().collect();
+            words.contains(&"PERFORM") && !words.contains(&"DO")
+        } =>
+        {
+            clause("PERFORM without DO in WHENEVER")
+        }
+        _ => None,
+    }
+}
+
 /// The AT of Pro*COBOL before a statement, which is the node of the statement.
 fn at_of(statement: &Rc<Tree>) -> Option<Rc<Tree>> {
     statement.parent().and_then(|s| s.child_named("atDatabase"))
@@ -297,6 +351,9 @@ impl Lowerer<'_> {
         }
         if s.is_node_named("openStatement") && self.oracle.is_none() && s.has_child("openInto") {
             return order("only Pro*COBOL has INTO in OPEN", "10-18");
+        }
+        if let Some(what) = of_open_esql(&s) {
+            return error(&s, format!("not supported: {}, as {what} is of OpenESQL, the precompiler of Micro Focus, which is not one of those which can be chosen", text_of(&s)));
         }
         // These only tell something to the precompiler.
         let is_declaration = [

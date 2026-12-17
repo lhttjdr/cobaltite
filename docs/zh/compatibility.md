@@ -117,6 +117,14 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。没有选
 
 ¹⁵ 各版本的手册所述功能不同：8.0.5 有游标变量，但没有 LOB、`SQL-CONTEXT`、`SQL-ROWID` 和 ANSI 动态 SQL；8.1.5 有这些以及运行时上下文，但写明「Multithreaded applications are not supported in Pro\*COBOL」；8.1.6 增加了 `ENABLE THREADS` 和 THREADS=YES。从 11.1 起，`COMMON_PARSER=YES` 不接受 `INTO` 中不带冒号的宿主变量；这里按其默认值 `NO` 处理，除非给出 `--precompiler-option COMMON_PARSER=YES`，此时它会被拒绝。DBMS=V7 或 V8 时，没有指示变量的宿主表收到过长的文本会被拒绝，因为 8.0.5 版指南说这时出现 ORA-01406（10-6）。
 
+Micro Focus 的预编译器 OpenESQL 不能选择：无论 `--sql` 是什么，都解析它的 SQL。
+
+| 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
+| --- | --- | --- | --- | --- | --- | --- |
+| OpenESQL（Micro Focus） | Visual COBOL 11.0 | 手册 ¹⁶ | ✘ | ✘ | ✘ ¹⁶ | ✔ 埋め込み SQL 文，日文 HTML（[参考资料](../../reference/README.md)） |
+
+¹⁶ 埋め込み SQL 文（HRDBRHESQLOE01）的每条语句都能解析，包括其语法的各个格式和各页的示例（解析器的测试 `openesql`）：`EXECSP`、`QUERY ODBC`、`BEGIN TRAN`、`SAVE TRANSACTION`、`GET NEXT RESULT SET`、`RESET CONNECTION`、`SYNCPOINT`、`GET HDBC`、`GET HENV`、`BIND`、`GET` 和 `UNBIND CONNECTION`、`INSERT`、`UPDATE` 或 `DELETE`（带 SQL Server 的 `OUTPUT`）之前的 `INTO`、`AT` 之前的 `FOR`、`DECLARE CURSOR` 的选项及其存储过程、`QUERY ODBC` 和 `OUTPUT` 的游标、`:R = CALL` 以及带名字和方向的参数、`CONNECT` 的六种格式及 `WITH PROMPT` 和 `RETURNING`、`SET AUTOCOMMIT`、`CONCURRENCY`、`OPTION`、`SCROLLOPTION`、`TRANSACTION ISOLATION`、`TRACELEVEL` 和 `ERRORMAP`、`SET :H = CURRENT CONNECTION`、`CURRENT DATABASE` 和 `OPTION`、`GET CURRENT DIAGNOSTICS`、`DESCRIBE CURSOR`、`FETCH PREVIOUS`、不带 `DO` 的 `WHENEVER ... PERFORM`、不带 `SAVEPOINT` 的 `ROLLBACK TO`、`COMMIT` 和 `ROLLBACK` 的 `TRAN`、不带 `INTO` 的 `INSERT`，以及 `SET OPTION` 示例中 `FROM` 之后的 `INTO`。`QUERY ODBC` 的示例写 `TABLETYPE`，其语法写 `TYPE`，两者都接受。OpenESQL 与 Pro\*COBOL 和 Db2 共有的部分是同一个语法；语义分析知道这些语句设置哪些宿主变量（`GET HDBC`、`CALL` 的结果、`CONNECT` 的 `RETURNING`），`WHENEVER ... PERFORM` 与 `DO PERFORM` 一样执行该段落。执行程序时，只属于 OpenESQL 的内容带理由拒绝，因为没有预编译器选项能选择它。对手册未说明之处做了网上搜索（2026-12-17），搜索词为 "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" 和 "Micro Focus OpenESQL "SET :host_variable" "OPTION" DATEDELIM embedded SQL"：结果显示 microfocus.com 上 Visual COBOL 3.0 和 6.0 的英文页面有同样带 `TABLETYPE` 的示例；关于 `SET :H = OPTION` 后的值是什么意思，以及不带引号的 `DATEDELIM` 字符，没有找到说明，后者不接受。
+
 ### 不做比较的编译器
 
 有些厂商不允许为了与其他产品比较结果而执行其编译器。我们认为 IBM、Micro Focus（包括 ACUCOBOL-GT 和 RM/COBOL）、Fujitsu 和 Hitachi 的编译器属于这种情况。因此 Cobaltite 没有与它们做过比较，今后也不会。这并不是尚待填补的空白。我们对这些方言的了解来自手册和其他已公开的文档。
