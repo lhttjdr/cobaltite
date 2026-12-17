@@ -16,7 +16,8 @@ a sentence of one version cannot be made by another version, the test checks tha
 of that other version report it.
 
 Images whose bytes are the same in several versions are one diagram. Their file lists all of
-those versions.
+those versions. An image of an older version which is named otherwise, as the GIFs of 3.0
+(`lrpdf311` for `HRLHLHPDF311IMG`), is named by an `image` line of the file which transcribes it.
 
 ## Head
 
@@ -26,7 +27,8 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 | --- | --- |
 | `id` | the image, as in the name |
 | `page` | the page in the Language Reference that has it, and its title |
-| `versions` | the versions whose image has these bytes, as `5.0-11.0` or `3.0 4.0` |
+| `versions` | the versions whose image has these bytes, as `5.0-11.0` or `3.0 4.0`, or which an `image` line names |
+| `image` | `version \| image`: an image of an older version, named otherwise, which this file transcribes, as `3.0 \| lrpdf311`; in a file without `@` it is the same diagram redrawn, in a file `<id>@<versions>` the diagram of those versions. The row of the image in `lists/old.tsv` counts as done. There can be more than one. |
 | `place` | where in the program the sentence goes: `special-names`, `file-control`, `file-description` (clauses of `FD FN1`), `file-section`, `working-storage`, `local-storage`, `linkage`, `screen`, `procedure`; `data-division` takes the place of the whole data division |
 | `place: source` | the template is the whole source, in free format, with `{}` for the sentence and `{1}` for its first word (as in `END {1}.`); nothing is added but the line of `FLAG`, and `also` is not allowed |
 | `template` | the text around the sentence, with `{}` for it, as `01 X1 PIC X {}.`; the default is `{}` |
