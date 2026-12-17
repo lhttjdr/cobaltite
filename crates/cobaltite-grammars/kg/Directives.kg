@@ -51,10 +51,11 @@ def iso =
   
   where def instruction =
       # [MF] These are boxed ISO2002, ENT and MF (GUID-2C559AC9, GUID-1A4F8633, GUID-6AF0F900 and
-      # GUID-FA468BC8 of Enterprise Developer 11.0): FLAG reports them for the other dialects.
-      ( else:        %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) ELSE
-      | endEvaluate: %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-EVALUATE
-      | endIf:       %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-IF
+      # GUID-FA468BC8 of Enterprise Developer 11.0): FLAG reports them for the other dialects. They
+      # came with 5.0 (Cumulative Changes 12.0, p. 57; GUID-2C559AC9 is not in 3.0 and 4.0).
+      ( else:        %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) ELSE
+      | endEvaluate: %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-EVALUATE
+      | endIf:       %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) END-IF
 
       # Of these Micro Focus has DEFINE, EVALUATE, WHEN, IF, ELSE, END-IF and END-EVALUATE
       # (GUID-2C559AC9 of Visual COBOL 8.0; no other ">>" in any page of 3.0 to 8.0), and
@@ -62,13 +63,13 @@ def iso =
       # It has $DISPLAY and $SET, not >>DISPLAY and >>SET.
       | %except(MF) source
       | %except(MF) callConvention
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) define
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) evaluate
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) when
+      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) define
+      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) evaluate
+      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) when
       | %except(MF) flag02
       | %except(MF) flag85
       | %except(MF) flagNativeArithmetic
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) if
+      | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONENT ICONMF) if
       | elseIf               # GnuCOBOL
       | %except(MF) leapSecond
       | %except(MF) listing

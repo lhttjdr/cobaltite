@@ -19,22 +19,12 @@
        01 A OBJECT REFERENCE.
        01 B OBJECT REFERENCE.
        01 F PIC 99 COMP-5.
-      * The names are null-terminated.
-       01 Flipped.
-         05 PIC X(7) VALUE "flipped".
-         05 PIC X VALUE X"00".
-       01 Data-Sig.
-         05 PIC X(4) VALUE "data".
-         05 PIC X VALUE X"00".
-       01 In-Socket.
-         05 PIC X(2) VALUE "in".
-         05 PIC X VALUE X"00".
-       01 On-Flip.
-         05 PIC X(6) VALUE "onFlip".
-         05 PIC X VALUE X"00".
-       01 On-Data.
-         05 PIC X(6) VALUE "onData".
-         05 PIC X VALUE X"00".
+      * The names are null-terminated: Z literals (lhclan of Server
+      * Express 5.1), as in a constant, an item and an argument in the
+      * examples of the chapter.
+       78 Flipped VALUE z"flipped".
+       01 Data-Sig PIC X(5) VALUE z"data".
+       78 In-Socket VALUE z"in".
        PROCEDURE DIVISION.
            INVOKE Switch "new" RETURNING S
            INVOKE Lamp "new" RETURNING A
@@ -46,11 +36,11 @@
            INVOKE S "defineOutSignal" USING Data-Sig
            INVOKE A "makeComponent"
            INVOKE A "defineInSocket" USING In-Socket
-           INVOKE A "defineInSignal" USING Flipped In-Socket On-Flip
+           INVOKE A "defineInSignal" USING Flipped In-Socket z"onFlip"
            INVOKE B "makeComponent"
            INVOKE B "declareSocket" USING In-Socket
-           INVOKE B "defineInSignal" USING Flipped In-Socket On-Flip
-           INVOKE B "defineInSignal" USING Data-Sig In-Socket On-Data
+           INVOKE B "defineInSignal" USING Flipped In-Socket z"onFlip"
+           INVOKE B "defineInSignal" USING Data-Sig In-Socket z"onData"
            INVOKE S "connect" USING B In-Socket
            INVOKE S "connectTo" USING A In-Socket
            INVOKE S "isOutputSignal" USING Flipped RETURNING F
@@ -71,25 +61,17 @@
            Base IS CLASS "base".
        OBJECT.
        METHOD-ID. "flip".
-       LOCAL-STORAGE SECTION.
-       01 Flipped.
-         05 PIC X(7) VALUE "flipped".
-         05 PIC X VALUE X"00".
        PROCEDURE DIVISION.
            DISPLAY "flipping"
-           INVOKE SELF "signal" USING Flipped
+           INVOKE SELF "signal" USING z"flipped"
            DISPLAY "flipped"
            EXIT METHOD.
        END METHOD "flip".
        METHOD-ID. "send".
-       LOCAL-STORAGE SECTION.
-       01 Data-Sig.
-         05 PIC X(4) VALUE "data".
-         05 PIC X VALUE X"00".
        LINKAGE SECTION.
        01 L OBJECT REFERENCE.
        PROCEDURE DIVISION USING L.
-           INVOKE SELF "signal" USING Data-Sig L
+           INVOKE SELF "signal" USING z"data" L
            EXIT METHOD.
        END METHOD "send".
        END OBJECT.

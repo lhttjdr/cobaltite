@@ -55,12 +55,14 @@ pub struct Cics {
 }
 
 /// What CSPG needs: the codes of PGRET and PGPURGE of the SIT, which have no default
-/// (dfha2_sitparm_descriptions), and ATI of the terminal, by which CSPG starts at the end of
-/// the task (dfhp320).
+/// (dfha2_sitparm_descriptions), those of PGCHAIN and PGCOPY if the region has them, and ATI of
+/// the terminal, by which CSPG starts at the end of the task (dfhp320).
 #[derive(Clone, Debug)]
 pub struct Paging {
     pub retrieve: String,
     pub purge: String,
+    pub chain: Option<String>,
+    pub copy: Option<String>,
     pub ati: Option<bool>,
 }
 
@@ -237,28 +239,39 @@ pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path) -> Read<Cic
     Ok(out)
 }
 
-/// `[cics.paging]`: `retrieve` and `purge`, the codes of PGRET and PGPURGE, and `ati`.
+/// `[cics.paging]`: `retrieve` and `purge`, the codes of PGRET and PGPURGE, `chain` and `copy`,
+/// those of PGCHAIN and PGCOPY, and `ati`.
 fn paging(all: &dyn TableLike, at: &Item) -> Read<Paging> {
-    let (mut retrieve, mut purge, mut ati) = (None, None, None);
+    let (mut retrieve, mut purge, mut chain, mut copy, mut ati) = (None, None, None, None, None);
     for (key, item) in all.iter() {
         match key {
-            "retrieve" | "purge" => {
+            "retrieve" | "purge" | "chain" | "copy" => {
                 let code = text(key, item)?;
-                // 1 to 7 characters, without parentheses, quotes, blanks and "=" (dfha2_pgret).
+                // 1 to 7 characters, without parentheses, quotes, blanks and "=" (dfha2_pgret, and
+                // dfha2_pgchain and dfha2_pgcopy, which refer to it).
                 if code.is_empty() || code.len() > 7 || code.chars().any(|c| "()\x27\" =".contains(c) || !c.is_ascii_graphic()) {
                     return Err((format!("{key} of `cics.paging` has 1 to 7 characters, without parentheses, quotes, blanks and \"=\""), item.span()));
                 }
-                if key == "retrieve" { retrieve = Some(code) } else { purge = Some(code) }
+                match key {
+                    "retrieve" => retrieve = Some(code),
+                    "purge" => purge = Some(code),
+                    "chain" => chain = Some(code),
+                    _ => copy = Some(code),
+                }
             }
             "ati" => ati = Some(yes_or_no(key, item)?),
             _ => return Err(unknown(key, "cics.paging", item)),
         }
     }
-    match (retrieve, purge) {
-        (Some(retrieve), Some(purge)) if !retrieve.starts_with(&purge) && !purge.starts_with(&retrieve) => Ok(Paging { retrieve, purge, ati }),
-        (Some(_), Some(_)) => Err(("`retrieve` and `purge` of `cics.paging` must not begin alike".into(), at.span())),
-        _ => Err(("`cics.paging` has `retrieve` and `purge`, the codes of PGRET and PGPURGE".into(), at.span())),
+    let (Some(retrieve), Some(purge)) = (retrieve, purge) else {
+        return Err(("`cics.paging` has `retrieve` and `purge`, the codes of PGRET and PGPURGE".into(), at.span()));
+    };
+    let codes: Vec<&String> = [Some(&retrieve), Some(&purge), chain.as_ref(), copy.as_ref()].into_iter().flatten().collect();
+    let alike = codes.iter().enumerate().any(|(i, a)| codes.iter().enumerate().any(|(j, b)| i != j && a.starts_with(b.as_str())));
+    if alike {
+        return Err(("the codes of `cics.paging` must not begin alike".into(), at.span()));
     }
+    Ok(Paging { retrieve, purge, chain, copy, ati })
 }
 
 /// A mapset: the path of its file of macros, from the folder of the description, or

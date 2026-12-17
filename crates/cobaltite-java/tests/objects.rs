@@ -291,6 +291,20 @@ fn intrinsic_methods() {
     check("oo-intrinsic", fixture("oo-intrinsic-mf"));
 }
 
+/// Instances of the intrinsic classes, which "new", "withValue", "withLength" and "withLengthValue"
+/// make (clintr0i, clintr0q, clpicx0p, clpicx0q), and the methods which take or give back one.
+#[test]
+fn intrinsic_objects() {
+    check("oo-intrinsic-objects", fixture("oo-intrinsic-objects-mf"));
+}
+
+/// SignedCobolComp5, which "stores a signed COBOL pic x(n) comp-5" (clscm500), with the comparisons
+/// of its own with a sign (clscm506, clscm505), and in a SortedCollection of values.
+#[test]
+fn signed_comp5() {
+    check("oo-signed-comp5", fixture("oo-signed-comp5-mf"));
+}
+
 /// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not
 /// understood" (clbase1x, cldelg00), and "removeDelegate" (clbase1r).
 #[test]
@@ -732,6 +746,15 @@ fn components() {
 #[test]
 fn other_methods_of_base_and_behavior() {
     check("oo-base-methods", fixture("oo-base-methods-mf"));
+}
+
+/// The methods of Base and Behavior which the source of the class library in Personal COBOL for Windows 1.1
+/// settles: "size" (clbase20), "containsCharacters" (clbase0c), "displayRecursion" (clbase0n), "description" of a
+/// class object (clbase0j), "implements" (clbeha0b), "malloc" (clbase1m), "dealloc" (clbase0f) and
+/// "CompatibilityError" (clbase09).
+#[test]
+fn methods_of_base_from_its_source() {
+    check("oo-base-source", fixture("oo-base-source-mf"));
 }
 
 /// "whatdidntIUnderstand" of Base in a "doesNotUnderstand" which Base sent the message (clbase25).

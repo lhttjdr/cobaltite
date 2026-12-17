@@ -20,7 +20,7 @@ use std::collections::VecDeque;
 use std::ops::Range;
 
 use cobaltite_ir::{Area, Argument, BlockId, Invoke, Invoked, Place, Returning};
-use cobaltite_runtime::objects::{element_in, members_for_set, ORDER_KEPT};
+use cobaltite_runtime::objects::{element_in, members_for_set, value_order, ORDER_KEPT};
 use cobaltite_runtime::{Decimal, Kind};
 
 use super::{raised, wrong, Call, Intrinsic, Library, Sorted, Template};
@@ -370,25 +370,19 @@ impl<'a> Machine<'a> {
     }
 
     /// [MF] Elements "ofValues" put in order: "lessThanOrEqualByLengthValue" of the intrinsic
-    /// classes compares binary numbers, without a sign, as SignedCobolComp5 is the class for
-    /// those with one; how characters are ordered no page tells. Elements of equal data are the
-    /// same, wherever they go.
+    /// classes compares binary numbers, without a sign, but SignedCobolComp5 with one (clscm506);
+    /// how characters are ordered no page tells. Elements of equal data are the same, wherever
+    /// they go.
     fn sort_values(&self, t: Template, mut elements: Vec<usize>, new: Vec<usize>) -> Result1<Vec<usize>> {
-        let number = |o: usize| -> Result1<u128> {
+        let number = |o: usize| -> Result1<i128> {
             let Some(Library::Value(_, bytes)) = &self.objects[o].library else { unreachable!("an element of a collection of values is one") };
-            let is_little = match t.intrinsic {
-                Intrinsic::Comp5 => self.rules().is_little_endian,
-                Intrinsic::CompX => false,
-                Intrinsic::PicX => return wrong("not supported: a SortedCollection of values of cobolpicx, as no page tells how characters are ordered".into()),
-            };
-            if bytes.len() > 16 {
-                return wrong(format!("not supported: a SortedCollection of values of {} bytes, more than 16", bytes.len()));
+            if t.intrinsic == Intrinsic::PicX {
+                return wrong("not supported: a SortedCollection of values of cobolpicx, as no page tells how characters are ordered".into());
             }
-            let mut ordered = bytes.clone();
-            if is_little {
-                ordered.reverse();
+            if bytes.len() > 8 {
+                return wrong(format!("not supported: a SortedCollection of values of {} bytes, more than 8", bytes.len()));
             }
-            Ok(ordered.iter().fold(0u128, |n, &b| n << 8 | b as u128))
+            Ok(value_order(t.intrinsic, bytes, self.rules().is_little_endian))
         };
         for e in new {
             let (mut low, mut high) = (0, elements.len());

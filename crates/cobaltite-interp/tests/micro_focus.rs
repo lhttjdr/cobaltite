@@ -392,6 +392,20 @@ fn constant_expressions() {
     refused(data, "DISPLAY L5.", "not supported: L5");
 }
 
+/// "a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the
+/// lietral) by expressing it as: Z"string"" (lhclan of Server Express 5.1, Net Express 5.0 WS3 and
+/// 6.0), so its length counts the null, which `strlen` of C does not (prenvi of Server Express 2.0
+/// and 4.0 SP2), in a VALUE, a MOVE and a constant.
+#[test]
+fn null_terminated_literals() {
+    let data = "01 S PIC X(6) VALUE z\"abc\".\n78 K VALUE LENGTH OF z\"abc\".\n78 Z1 VALUE Z'it''s'.";
+    check(
+        data,
+        "IF S(4:1) = X\"00\" DISPLAY 'null' END-IF. DISPLAY S(1:3) ' ' K. MOVE Z1 TO S. IF S(5:1) = LOW-VALUE DISPLAY S(1:4) END-IF.",
+        "null\nabc 4\nit's\n",
+    );
+}
+
 /// HRLHLHPDF40R and the example HRLHLHEXAM0B: NEXT is the offset of the byte after the entry
 /// before it, after the first element of a table, and where the first item of a group starts;
 /// START OF is the offset of the item. For the LINKAGE SECTION and EXTERNAL records they count
@@ -2623,4 +2637,22 @@ fn directives_up_to_level_12() {
     let mut out = Vec::new();
     let uncut = run(&lowered_at(&fixed_lines("", call), "MF:12").unwrap(), &mut out, &mut Vec::new());
     assert!(uncut.is_err() && out.is_empty(), "{out:?}");
+}
+
+/// `::` qualification (9.0) and `DATA ... AT` pointer dereferencing (10.0), Cumulative Changes 12.0,
+/// pp. 37 and 32: refused, by the parser or the analysis, as the page which gives their syntax,
+/// Pointer Dereferencing (GUID-EFD3A9F2-B798-4B2A-878A-B5D6A5DA8E57 of Visual COBOL 10.0), and its
+/// examples (GUID-306D5973-D080-423C-BF41-DB8904EA732E) are nowhere to be read (compatibility.md).
+#[test]
+fn pointer_dereferencing_is_refused() {
+    for procedure in ["MOVE P1::BUFF1 TO S.", "MOVE DATA BUFF1 AT P1 TO S.", "MOVE DATA BUFF1(1:2) AT P1 TO S."] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P1 POINTER.\n01 S PIC X(8).\n\
+             LINKAGE SECTION.\n01 BUFF1 PIC X(8).\nPROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+        if results.valid {
+            assert!(lowered_source(&source).is_err(), "{procedure}");
+        }
+    }
 }

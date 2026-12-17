@@ -210,7 +210,9 @@ def booleanLiteral =
 end
 
 def nullTerminatedStringLiteral =
-    %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'Z' ++ str      # [MF] HRLHLHCLANU014F001
+    # [MF] HRLHLHCLANU014F001; lhclan of Server Express 5.1 and Net Express 5.0 WS3 and 6.0. Used
+    # from Server Express 2.0, level 11, on (prenvi, opfwcm); not in Object COBOL 4.1, level 10.
+    %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF MF<11) 'Z' ++ str
 end
 
 def nationalStringLiteral =

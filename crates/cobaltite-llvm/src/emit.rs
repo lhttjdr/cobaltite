@@ -3213,8 +3213,9 @@ impl<'a> Gen<'a> {
         // The classes with a PROCEDURE DIVISION of their own.
         let classes: Vec<usize> = (0..programs.len()).filter(|&k| matches!(programs[k].unit, Unit::Class { initializes: true, .. })).collect();
         // The methods and programs which "invoke" of a Callback or entryCallback, or an exception
-        // handler, calls with the addresses which the runtime gives.
-        let is_left = |k: &str| ["invoke", "raiseException", "raiseExceptionWithTextCollection"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        // handler, calls with the addresses which the runtime gives, also for the exceptions which
+        // "CompatibilityError" and "malloc" of Base raise.
+        let is_left = |k: &str| ["invoke", "raiseException", "raiseExceptionWithTextCollection", "CompatibilityError", "malloc"].iter().any(|m| m.eq_ignore_ascii_case(k));
         let lefts: Vec<usize> = match known.as_deref().is_none_or(is_left) {
             true => (0..programs.len())
                 .filter(|&id| match &programs[id].unit {
