@@ -37,6 +37,9 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
   to Visual COBOL and Enterprise Developer 11.0 these words are only in the tables of reserved words (lrares,
   HRLHLHARES01U005), and `ACTUAL` only in `ACTUAL-PARAMS`; prlimi of Object COBOL 4.1 says that `NOMINAL KEY` is
   not supported.
+- `crates/cobaltite-grammars/words/MF-WINDOW1.txt`: the words which `PREPROCESS"window1"` reserves for the
+  window syntax of ACUCOBOL-GT (BKUIUIWNSYS004 of Visual COBOL 11.0); COLOR given to that preprocessor before
+  `ENDP` reserves COLOR too. The syntax is marked `WINDOW1`, and is there for Micro Focus only with the directive.
 - NOTE of OS/VS COBOL (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1), where `OSVS`, `DOSVS` or `VSC2` 1 or 2 reserve
   it, and of Fujitsu: its text up to the period is a comment, and so are the paragraphs it starts in fixed format. A quote in that
   text starts no literal, also for `COPY` and `REPLACE`: `NOTE DON'T. COPY A.` copies `A`. In free format it only
