@@ -1551,7 +1551,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   above, with data of the length of the template where they take or give back an element:
   "Because a data item is returned, we can show it using the display verb" (7.2). Data of one
   template are equal when their bytes are. Refused: other messages to intrinsic classes but those
-  below; `new` of an intrinsic class;
+  below;
   an IdentitySet "ofValues", and an IdentityDictionary with intrinsic keys, which have no object
   references to compare; `atOrNil` of a key which a Dictionary of intrinsic data does not have,
   as no page tells what it puts into the data then; and objects and data in one collection, as
@@ -1589,13 +1589,29 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   COBOLComp5 (clcmp507), `containsCharacters` of cobolpicx (clpicx09) and `baseClass`.
   PicXToObject (`PicXToObject is class "picxtoob"`) is the class which "newClass" of
   Association gives "with CobolPicX32 as key and a null object reference as data" (clpixt00).
+  Instances: `new` (clintr0i), whose "undefined value" is low-values, as `withLength` sends
+  `new` and sets it "to low-values" (clpicx0p, picx.cbl); `withValue` (clintr0q); and
+  `withLength` and `withLengthValue` of cobolpicx (clpicx0p, clpicx0q). They answer the methods
+  above, `setValue` and `atPut` changing the instance, and those which give back characters
+  giving back a new instance. Also executed, for an instance and with `INVOKE ... AS`: the
+  comparisons with another instance `equal`, `lessThan`, `greaterThan`, `lessThanOrEqual` and
+  `greaterThanOrEqual` (clintr03, clintr0c, clintr07, clintr0d, clintr08), by its size and
+  value, in PIC 99 COMP-5; `asCOMP5` and `asCompX`, an instance of its own class itself, else a
+  new instance of the same value and size (clcmp502, clcmp503, clcmpx02, clcmpx03); `asPicX` of
+  numbers, an instance of the digits (clcmp505, clcmpx04); of cobolpicx `compareTo`, -1, 0 or 1
+  (clpicx0a), `equalsIgnoreCase` (clpicx0g), `indexOfString`, an index outside the data raising
+  an exception (clpicx0j), `concat` (clpicx0b) and `asSeparateLines`, an OrderedCollection of an
+  instance for each part between line feeds which is not empty (clpicx04); and `finalize` and
+  `isClass` of Base (clbase0u, clbase10).
   Refused, as no page tells: an item whose length is not that of the class, as the manual does
   not tell which bytes the instance has then; a parameter of `setValue` shorter than that size,
   past whose end it would read; `getValue` of other lengths, as the page gives four bytes and
   the source the bytes of the data; a hash which has more than nine digits on the way, which the
   source does not tell; `trimBlanks` of spaces only, of which the source would take a part of no
   length; `asHEX` (clcmp504), whose form neither the pages nor the source tell; `maximumSize`
-  of cobolpicx; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
+  of cobolpicx; `description` of cobolpicx, the `description` of a CharacterArray, whose value
+  no page tells (clpicx0e); `getAddress` (clintr05); an argument which is not an instance of an
+  intrinsic class where one is taken; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
   of Object COBOL tells nothing.
 - Callback (`Callback is class "callback"`, clcalb00) and entryCallback (`entryCallback is class
   "entrycll"`, clentr00). `new` of Callback takes the receiver, the name of the message and up

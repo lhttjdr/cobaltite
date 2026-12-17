@@ -257,6 +257,13 @@ fn intrinsic_methods() {
     check("oo-intrinsic", fixture("oo-intrinsic-mf"));
 }
 
+/// Instances of the intrinsic classes, which "new", "withValue", "withLength" and "withLengthValue"
+/// make (clintr0i, clintr0q, clpicx0p, clpicx0q), and the methods which take or give back one.
+#[test]
+fn intrinsic_objects() {
+    check("oo-intrinsic-objects", fixture("oo-intrinsic-objects-mf"));
+}
+
 /// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not
 /// understood" (clbase1x, cldelg00), and "removeDelegate" (clbase1r).
 #[test]

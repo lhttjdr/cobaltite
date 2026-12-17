@@ -1193,6 +1193,87 @@ fn micro_focus_invoke_as() {
     );
 }
 
+/// [MF] Instances of the intrinsic classes, which "new" and "withValue" make (clintr0i, clintr0q),
+/// and "withLength" and "withLengthValue" of cobolpicx (clpicx0p, clpicx0q), and the methods which
+/// take or give back one, by the pages of Server Express 4.0 SP2 and, where they are silent, the
+/// source of the class library of Personal COBOL for Windows 1.1 (1996: intrnsic.cbl, comp5.cbl,
+/// compx.cbl, picx.cbl).
+#[test]
+fn micro_focus_intrinsic_instances() {
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    \
+             cobolpicx IS CLASS \"picx\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n\
+             01 B2 OBJECT REFERENCE.\n01 C2 OBJECT REFERENCE.\n01 E2 OBJECT REFERENCE.\n01 S2 OBJECT REFERENCE.\n01 V PIC X(4) COMP-5 VALUE 7.\n\
+             01 M PIC X(4) COMP-5 VALUE 9.\n01 G PIC X(4) COMP-5.\n01 P PIC X(6) VALUE \"banana\".\n01 Q PIC X(6) VALUE \"cherry\".\n01 Y PIC X(6) VALUE \"BANANA\".\n\
+             01 T PIC X(6) VALUE \" ab   \".\n01 NA PIC X(2) VALUE \"na\".\n01 U8 PIC X(8).\n01 E PIC X.\n\
+             01 LN.\n    03 PIC XX VALUE \"ab\".\n    03 PIC X VALUE X\"0A\".\n    03 PIC XXX VALUE \"cde\".\n    03 PIC XX VALUE X\"0A0A\".\n    03 PIC X VALUE \"f\".\n\
+             01 N0 PIC S9(9) COMP-5 VALUE 0.\n01 N2 PIC S9(9) COMP-5 VALUE 2.\n01 N3 PIC S9(9) COMP-5 VALUE 3.\n01 N4 PIC S9(9) COMP-5 VALUE 4.\n\
+             01 N6 PIC S9(9) COMP-5 VALUE 6.\n01 N7 PIC S9(9) COMP-5 VALUE 7.\n01 N9 PIC S9(9) COMP-5 VALUE 9.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(9) COMP-5.\n\
+             01 R PIC 99 COMP-5.\n01 B PIC 99 COMP-X.\n01 D PIC 999.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_in(&[&client], Dialect::MicroFocus)
+    };
+    // Numbers: the comparisons with another instance (clintr0c, clintr03, clintr08), "getValue"
+    // and "setValue" (clintr06, clintr0k), "hash" (clcmp509), "asCompX", a new instance of the same
+    // value (clcmp503), "asCOMP5", the instance itself, or with INVOKE ... AS a new one (clcmp502),
+    // and "asPicX" (clcmp505); "finalize" of Base (clbase0u).
+    let numbers = "INVOKE COBOLComp5 \"withValue\" USING V RETURNING O\nINVOKE COBOLComp5 \"withValue\" USING M RETURNING A\n\
+                   INVOKE O \"lessThan\" USING A RETURNING R\nDISPLAY R\nINVOKE O \"equal\" USING A RETURNING R\nDISPLAY R\n\
+                   INVOKE A \"greaterThanOrEqual\" USING O RETURNING R\nDISPLAY R\nINVOKE O \"getValue\" RETURNING G\nDISPLAY G\n\
+                   INVOKE O \"setValue\" USING M\nINVOKE O \"equal\" USING A RETURNING R\nDISPLAY R\nINVOKE O \"hash\" RETURNING L\nDISPLAY L\n\
+                   INVOKE O \"asCompX\" RETURNING C2\nINVOKE C2 \"isCompX\" RETURNING R\nDISPLAY R\nINVOKE C2 \"asCharacterArray\" RETURNING E2\n\
+                   INVOKE E2 \"display\"\nINVOKE O \"asCOMP5\" RETURNING E2\nIF E2 = O DISPLAY \"self\" END-IF\nINVOKE O \"asPicX\" RETURNING S2\n\
+                   INVOKE S2 \"display\"\nDISPLAY \".\"\nINVOKE V AS COBOLComp5 \"asCOMP5\" RETURNING E2\nIF E2 NOT = O INVOKE E2 \"getValue\" RETURNING G END-IF\n\
+                   DISPLAY G\nINVOKE O \"finalize\" RETURNING O\nIF O = NULL DISPLAY \"gone\" END-IF";
+    assert_eq!(run(numbers), "001\n000\n001\n0000000007\n001\n+0000000009\n001\n9self\n9.\n0000000007\ngone\n");
+    // Characters: "compareTo" (clpicx0a), "equalsIgnoreCase" (clpicx0g), "indexOfString"
+    // (clpicx0j), "concat", which with INVOKE ... AS gives back data (clpicx0b), "asUppercase" and
+    // "trimBlanks" of an instance, which give back instances (clpicx05, clpicx0o), "withLength" of
+    // low-values (clpicx0p), "new" (clintr0i), "atPut" (clpicx07), and "asSeparateLines"
+    // (clpicx04).
+    let characters = "INVOKE cobolpicx \"withLengthValue\" USING N6 P RETURNING O\nINVOKE cobolpicx \"withLengthValue\" USING N6 Q RETURNING A\n\
+                      INVOKE O \"compareTo\" USING A RETURNING L\nDISPLAY L\nINVOKE A \"compareTo\" USING O RETURNING L\nDISPLAY L\n\
+                      INVOKE cobolpicx \"withLengthValue\" USING N6 Y RETURNING B2\nINVOKE O \"equalsIgnoreCase\" USING B2 RETURNING B\nMOVE B TO D\nDISPLAY D\n\
+                      INVOKE cobolpicx \"withLengthValue\" USING N2 NA RETURNING S2\nINVOKE O \"indexOfString\" USING S2 N3 RETURNING W\nDISPLAY W\n\
+                      INVOKE O \"indexOfString\" USING S2 N4 RETURNING W\nDISPLAY W\nINVOKE O \"indexOfString\" USING S2 N6 RETURNING W\nDISPLAY W\n\
+                      INVOKE O \"concat\" USING S2 RETURNING C2\nINVOKE C2 \"size\" RETURNING L\nDISPLAY L\nINVOKE C2 \"display\"\nDISPLAY \".\"\n\
+                      INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE P AS C \"concat\" USING S2 RETURNING U8\nDISPLAY U8\n\
+                      INVOKE O \"asUppercase\" RETURNING C2\nINVOKE C2 \"display\"\nDISPLAY \".\"\nINVOKE cobolpicx \"withLengthValue\" USING N6 T RETURNING C2\n\
+                      INVOKE C2 \"trimBlanks\" RETURNING E2\nINVOKE E2 \"size\" RETURNING L\nDISPLAY L\nINVOKE E2 \"display\"\nDISPLAY \".\"\n\
+                      INVOKE cobolpicx \"withLength\" USING N3 RETURNING C2\nINVOKE C2 \"at\" USING N2 RETURNING E\nIF E = LOW-VALUE DISPLAY \"low\" END-IF\n\
+                      INVOKE cobolpicx \"new\" RETURNING C2\nINVOKE C2 \"size\" RETURNING L\nDISPLAY L\nINVOKE O \"atPut\" USING N3 \"N\"\nINVOKE O \"display\"\n\
+                      DISPLAY \".\"\nINVOKE cobolpicx \"withLengthValue\" USING N9 LN RETURNING C2\nINVOKE C2 \"asSeparateLines\" RETURNING A\n\
+                      INVOKE A \"size\" RETURNING L\nDISPLAY L\nINVOKE A \"at\" USING N2 RETURNING E2\nINVOKE E2 \"display\"\nDISPLAY \".\"";
+    assert_eq!(
+        run(characters),
+        "-0000000001\n+0000000001\n001\n0000000003\n0000000005\n0000000000\n+0000000008\nbananana.\nbananana\nBANANA.\n+0000000002\nab.\nlow\n+0000000001\nbaNana.\n+0000000003\ncde.\n"
+    );
+    // What neither the pages nor the source tell.
+    let picx = "INVOKE cobolpicx \"withLengthValue\" USING N6 P RETURNING O\n";
+    assert_eq!(
+        run(&format!("{picx}INVOKE O \"description\" RETURNING A")),
+        "not supported: \"description\" of cobolpicx, which is the \"description\" of a CharacterArray of its characters (clpicx0e, picx.cbl), whose value no page tells"
+    );
+    assert_eq!(
+        run("INVOKE COBOLComp5 \"new\" RETURNING O\nINVOKE O \"asHEX\" RETURNING A"),
+        "not supported: the method \"asHEX\" of an instance of COBOLComp5 of the class library"
+    );
+    assert_eq!(
+        run(&format!("{picx}INVOKE O \"lessThan\" USING C RETURNING R")),
+        "not supported: \"lessThan\" with C, which does not refer to an instance of an intrinsic class, as only the size and the value of one are known to it"
+    );
+    assert_eq!(
+        run(&format!("{picx}INVOKE O \"indexOfString\" USING O N7 RETURNING W")),
+        "N7 is 7, which is outside the bounds of the cobolpicx data, 1 to 6, for \"indexOfString\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    assert_eq!(
+        run("INVOKE cobolpicx \"withLength\" USING N0 RETURNING O"),
+        "not supported: \"withLength\" of cobolpicx for data of 0 bytes, as \"newClass\", which it sends, makes a clone for 1 byte or more"
+    );
+    assert!(run(&format!("{picx}INVOKE O \"getAddress\" RETURNING A")).starts_with("not supported: \"getAddress\" of cobolpicx (clintr05)"));
+}
+
 /// [MF] ThreadedCallback: "The ThreadedCallback instance starts a new thread for each "invoke"
 /// message you send it" (clmclb02), and threads are not executed.
 #[test]
