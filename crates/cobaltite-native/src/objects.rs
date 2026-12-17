@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 
-use cobaltite_runtime::objects::{self as library, Host as _, Left, Library, OF_BASE, OF_BEHAVIOR, SHAPE_OBJECT};
+use cobaltite_runtime::objects::{self as library, Host as _, Left, Library, Text, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT};
 use cobaltite_runtime::statements;
 
 use crate::meta::UnitMeta;
@@ -345,7 +345,7 @@ impl Ctx {
             self.fail(&format!("not supported: {name:?} to {what} {class_name}, which has no method of this name and does not inherit from Base"));
         }
         let of_library = |all: &[&'static str]| all.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
-        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)) {
+        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)) {
             self.of_library(program, m, object, arguments, given);
             return DONE;
         }
@@ -453,11 +453,37 @@ impl Ctx {
                 no_arguments(self, method);
                 self.give_integer(program, method, given, object as i32 + 1);
             }
-            "respondsTo" if is_class => self.fail(&format!("not supported in a compiled program yet: {method:?}, which takes a CharacterArray")),
+            "respondsTo" if is_class => {
+                let [message] = arguments else { self.fail(&format!("the method {method:?} has one parameter")) };
+                let characters = library::string_of(&*self, method, Text::CharacterArray, message).unwrap_or_else(|text| self.fail(&text));
+                let asked = String::from_utf8_lossy(&characters).trim_end_matches(' ').to_string();
+                let classes = self.hierarchy(class);
+                let is_library = |all: &[&str]| all.iter().any(|m| m.eq_ignore_ascii_case(&asked));
+                let responds = self.method_by_name(&classes, true, &asked).is_some() || is_library(OF_BEHAVIOR) || is_library(OF_BASE);
+                self.give_boolean(program, method, given, responds, "PIC 99 COMP-5");
+            }
+            "basicnew" => {
+                no_arguments(self, method);
+                let made = self.new_object(class);
+                self.give_object(program, method, given, Some(made));
+            }
+            // The name of the class, of Behavior for a class object (clbeha0i) and of Base for an
+            // object (clbase06), and the description of an object (clbase0j), as CharacterArrays.
+            "Name" => {
+                no_arguments(self, method);
+                let name = self.name_for_people(method, class);
+                self.give_characters(program, method, given, name);
+            }
             "className" | "description" if !is_class => {
                 no_arguments(self, method);
-                self.name_for_people(method, class);
-                self.fail(&format!("not supported in a compiled program yet: {method:?}, which gives a CharacterArray"));
+                let name = self.name_for_people(method, class);
+                let text = if method == "description" { format!("an instance of the class {name}") } else { name };
+                self.give_characters(program, method, given, text);
+            }
+            // The exception handlers are methods written in COBOL, which the ExceptionManager
+            // registers, as `raise_exception` of the interpreter.
+            "raiseException" | "raiseExceptionWithTextCollection" => {
+                self.fail(&format!("not supported in a compiled program yet: {method:?} of Base, which executes the exception handler, a method written in COBOL"));
             }
             "display" if !is_class => {
                 no_arguments(self, method);
@@ -471,7 +497,6 @@ impl Ctx {
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
                 let why = match method {
-                    "basicnew" | "Name" => ", whose page is not in the copies of the class library reference which are left",
                     "className" | "display" => ", for a class object, as the class library reference does not tell what it gives",
                     "description" => ", as the class library reference does not tell what it gives for a class object",
                     "implements" => ", as the class library reference does not tell whether the methods which an instance inherits count",
@@ -492,6 +517,12 @@ impl Ctx {
     fn give_object(&mut self, program: usize, method: &str, given: &Given, object: Option<usize>) {
         let done = Call { ctx: self, program, given }.give_object(method, object);
         done.unwrap_or_else(|text| self.fail(&text))
+    }
+
+    /// A new CharacterArray with these characters.
+    fn give_characters(&mut self, program: usize, method: &str, given: &Given, text: String) {
+        let made = library::Make::new_library(self, Library::Characters(text.into_bytes(), Text::CharacterArray), false);
+        self.give_object(program, method, given, Some(made));
     }
 
     /// PIC S9(9) COMP-5, see `give_integer` of the class library in cobaltite-runtime.

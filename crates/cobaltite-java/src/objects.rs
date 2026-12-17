@@ -90,6 +90,8 @@ fn shape(to: &Place) -> &'static str {
         Kind::Object => "Cobol.Objects.GIVES_OBJECT",
         Kind::Number(n) if to.size == 1 && !n.signed && is_binary(n) => "Cobol.Objects.GIVES_BOOLEAN",
         Kind::Number(n) if to.size == 4 && n.signed && is_binary(n) => "Cobol.Objects.GIVES_INTEGER",
+        Kind::Number(n) if to.size == 4 && n.scale == 0 && cobaltite_runtime::is_little(n).is_some() => "Cobol.Objects.GIVES_WHOLE",
+        Kind::Pointer(_) => "Cobol.Objects.GIVES_POINTER",
         _ => "Cobol.Objects.GIVES_OTHER",
     }
 }
@@ -282,10 +284,15 @@ impl<'a> Translator<'a> {
                     let n = Num::new(format!("({given} ? 1 : 0)"), PRIMARY, Type::Int, 2, 0, false);
                     ("Boolean", self.stored_any(n, to, false)?)
                 }
-                "Cobol.Objects.GIVES_INTEGER" => {
+                "Cobol.Objects.GIVES_INTEGER" | "Cobol.Objects.GIVES_WHOLE" => {
                     let n = Num::new(given.clone(), PRIMARY, Type::Int, i32::MAX as u128 + 1, 0, true);
                     ("Integer", self.stored_any(n, to, false)?)
                 }
+                // An address, which a pointer of four bytes has room for only if it is small.
+                "Cobol.Objects.GIVES_POINTER" => match to.size < 8 {
+                    true => ("Long", format!("Cobol.fitted({given}, {}, {})", to.size, quoted(to.name.as_bytes()))),
+                    false => ("Long", given.clone()),
+                },
                 _ => ("", String::new()),
             };
             if !class.is_empty() {
