@@ -72,12 +72,10 @@ pub fn sub_strings(text: &[u8]) -> Vec<Vec<u8>> {
 
 /// [MF] "Each new instance represents a separate line of this instance. Lines are assumed to be
 /// delimeted by the linefeed character" (clchar09, clbyar09). Whether there is a line after a
-/// linefeed at the end, or one in an empty string, the pages do not tell.
-pub fn lines(text: &[u8], which: &str) -> Result<Vec<Vec<u8>>, String> {
-    if text.is_empty() || text.ends_with(b"\n") {
-        return Err(format!("not supported: \"asSeparateLines\" of {which} which is empty or ends with a linefeed, as the class library reference does not tell whether a line comes after it"));
-    }
-    Ok(text.split(|&b| b == b'\n').map(<[u8]>::to_vec).collect())
+/// linefeed at the end, or one in an empty string, the pages do not tell: chararry.cbl of Personal
+/// COBOL for Windows 1.1 (1996) makes none of no length, and picx.cbl does the same.
+pub fn lines(text: &[u8]) -> Vec<Vec<u8>> {
+    text.split(|&b| b == b'\n').filter(|l| !l.is_empty()).map(<[u8]>::to_vec).collect()
 }
 
 /// [MF] "Assumes contents of this instance are numbers and returns as a PIC S9(9) COMP-5"
@@ -1245,16 +1243,94 @@ pub fn to_texts<H: Host>(h: &mut H, text: Text, arguments: &[H::Arg], name: &str
         let size = h.size_in(name, size)?;
         let made = h.new_library(Library::Undefined(size, text), false);
         return h.give_object(name, Some(made));
+    } else if is("withSpaceTerminator") && text == Text::CharacterArray {
+        // Its page tells of a "null-terminated string" (clchar1j), its name of a space:
+        // chararry.cbl of Personal COBOL for Windows 1.1 (1996) takes the characters before the
+        // first space.
+        let [value] = arguments else { return wrong("the method \"withSpaceTerminator\" has one parameter".into()) };
+        let bytes = h.bytes_of(value)?;
+        let Some(end) = bytes.iter().position(|&b| b == b' ') else {
+            return wrong(format!("the method \"withSpaceTerminator\" takes a string which ends with a space, but {} has none", h.name_of(value)));
+        };
+        bytes[..end].to_vec()
     } else if is("withSpaceTerminator") {
-        return wrong(format!(
-            "not supported: \"withSpaceTerminator\" of {}, whose name tells of a space at the end, but whose page tells of a null-terminated string (clchar1j, clbyar1i)",
-            text.name()
-        ));
+        return wrong(
+            "not supported: \"withSpaceTerminator\" of ByteArray, whose name tells of a space at the end, but whose page tells of a null-terminated string (clbyar1i), and no source of ByteArray tells which"
+                .into(),
+        );
+    } else if is("ofValues") && text == Text::CharacterArray {
+        // "Overrides the superclass method ofValues to enforce that the template is CobolPICX. In
+        // fact the parameter lnkTemplate is not used" (clchar16): chararry.cbl gives what "new"
+        // gives for the size.
+        let [template, size] = arguments else { return wrong("the method \"ofValues\" has two parameters".into()) };
+        if !h.is_object(template) {
+            return wrong(format!("the method \"ofValues\" takes a template, an object reference, first, but {} is not one", h.name_of(template)));
+        }
+        let size = h.size_in(name, size)?;
+        let made = h.new_library(Library::Undefined(size, text), false);
+        return h.give_object(name, Some(made));
+    } else if is("ofValues") {
+        return wrong(
+            "not supported: \"ofValues\" of ByteArray, as its page tells only that the template is not used (clbyar15), not what it makes, and no source of ByteArray tells it".into(),
+        );
+    } else if let Some(why) = refused_text_method(text, name) {
+        return wrong(why);
     } else {
         return wrong(format!("not supported: the method {name:?} of the class {} of the class library", text.name()));
     };
     let made = h.new_library(Library::Characters(characters, text), false);
     h.give_object(name, Some(made))
+}
+
+/// [MF] Why a method of CharacterArray which only the copy of Server Express 4.0 SP2 has, of the
+/// class or of an instance (clchar0d, clcharzz), is not executed, if it is one: those of
+/// double-byte environments, as dbcspicx and DBCSCharacterArray are not; Unicode, the OEM
+/// character set and resources, which its pages do not define; and "initializeClassExtension",
+/// whose page holds the texts of other methods (clchar1v). Of ByteArray the pages have none of them.
+pub fn refused_text_method(text: Text, name: &str) -> Option<String> {
+    if text != Text::CharacterArray {
+        return None;
+    }
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let dbcs = [("getDBCSClass", "clchar1k, clchar1l"), ("getSBCSClass", "clchar1m, clchar1n"), ("asDBKatakana", "clchar1o"), ("asDoubleByte", "clchar1p"), ("asHiragana", "clchar1q"), ("asSBKatakana", "clchar1r"), ("asSingleByte", "clchar1s")];
+    if let Some((m, pages)) = dbcs.iter().find(|(m, _)| is(m)) {
+        return Some(format!(
+            "not supported: {m:?} of CharacterArray, a method of double-byte environments ({pages}), as no page tells what makes a run one (cldbar00, clbase14, lhdbcs01, lhedbc01)"
+        ));
+    }
+    if is("charLengthInBytes") {
+        // "Return 2 if lnkChar is a Double-Byte character, 1 if lnkChar is a Single-Byte
+        // character" (clchar0c): which characters are double-byte depends on the code page.
+        return Some("not supported: \"charLengthInBytes\" of CharacterArray, as which characters are double-byte depends on a code page, which no page names (clchar0c)".into());
+    }
+    let why = if is("AsUnicode") {
+        "\"AsUnicode\" of CharacterArray, which \"Returns a unicode string\" (clchar1t), as no page tells its encoding nor its class"
+    } else if is("ToOEM") || is("ToOEMInLine") {
+        "the methods \"ToOEM\" and \"ToOEMInLine\" of CharacterArray, which translate into \"the OEM-defined character set\" (clchar1w, clchar1x), as no page tells which one that is"
+    } else if is("fromResource") {
+        "\"fromResource\" of CharacterArray, which loads a string \"from a resource\" of a module (clchar1u), as no page tells what a resource is on this system"
+    } else if is("initializeClassExtension") {
+        "\"initializeClassExtension\" of CharacterArray, whose page holds the texts of other methods (clchar1v)"
+    } else {
+        return None;
+    };
+    Some(format!("not supported: {why}"))
+}
+
+/// [MF] The characters which a comparison of a CharacterArray or ByteArray compares with: those of
+/// the object an argument refers to, which chararry.cbl of Personal COBOL for Windows 1.1 (1996)
+/// gets by "sizeInBytes" and "getValue", which a CharacterArray, a ByteArray and an instance of
+/// cobolpicx have (picx.cbl, intrnsic.cbl).
+pub fn compared_with<O: Objects + ?Sized>(h: &O, method: &str, argument: &O::Arg) -> Result<Vec<u8>, O::Error> {
+    if !h.is_object(argument) {
+        return wrong(format!("the method {method:?} takes a CharacterArray or a ByteArray, but {} is not an object reference", h.name_of(argument)));
+    }
+    match h.object_in(argument)?.filter(|&o| !h.is_gone(o)).and_then(|o| h.library(o)) {
+        Some(Library::Characters(c, _)) => Ok(c.clone()),
+        Some(Library::Value(t, bytes)) if t.intrinsic == Intrinsic::PicX => Ok(bytes.clone()),
+        Some(Library::Undefined(_, t)) => wrong(format!("not supported: {method:?} with {}, {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", h.name_of(argument), t.a())),
+        _ => wrong(format!("not supported: {method:?} with {}, which does not refer to a CharacterArray, a ByteArray or an instance of cobolpicx", h.name_of(argument))),
+    }
 }
 
 /// [MF] The characters of the CharacterArray or ByteArray which an argument refers to, of the
@@ -1272,10 +1348,62 @@ pub fn string_of<O: Objects + ?Sized>(h: &O, method: &str, text: Text, argument:
     }
 }
 
+/// [MF] A comparison by order of a CharacterArray or ByteArray, if `name` is one: None for
+/// "compareTo", which gives -1, 0 or 1, else the orders for which it gives true.
+fn compared(name: &str) -> Option<Option<&'static [std::cmp::Ordering]>> {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+    let all: [(&str, Option<&'static [std::cmp::Ordering]>); 7] = [
+        ("compareTo", None),
+        ("greaterThan", Some(&[Greater])),
+        ("lessThan", Some(&[Less])),
+        ("greaterThanOrEqual", Some(&[Greater, Equal])),
+        ("lessThanOrEqual", Some(&[Less, Equal])),
+        ("GreaterThanbyLengthValue", Some(&[Greater])),
+        ("lessThanbyLengthValue", Some(&[Less])),
+    ];
+    all.iter().find(|(m, _)| m.eq_ignore_ascii_case(name)).map(|(_, w)| *w)
+}
+
+/// [MF] The data of "compareLength" and "compareValue" of the methods "...byLengthValue" of
+/// CharacterArray and ByteArray: the first compareLength bytes, at least one ("occurs 1 to
+/// maxnumberbytes" in chararry.cbl).
+fn by_length_value<H: Host>(h: &H, method: &str, arguments: &[H::Arg]) -> Result<Vec<u8>, H::Error> {
+    let [length, value] = arguments else { return wrong(format!("the method {method:?} has two parameters")) };
+    let n = h.size_in(method, length)?;
+    let given = h.bytes_of(value)?;
+    if given.len() < n {
+        return wrong(format!("{method:?} reads {n} bytes of {}, which has {}, so it would read past its end", h.name_of(value), given.len()));
+    }
+    if n == 0 {
+        return wrong(format!("not supported: {method:?} with the length 0, as the data it compares with has at least one byte"));
+    }
+    Ok(given[..n].to_vec())
+}
+
+/// [MF] "equalsIgnoreCase" of CharacterArray and ByteArray (clchar0m, clbyar0l): chararry.cbl
+/// compares both in upper case as alphanumeric items, the shorter with spaces after it. Of
+/// ByteArray, of which there is no source, picx.cbl of cobolpicx, which "provides the same
+/// functionality as ByteArray" (clbyar00), gives false for strings of other lengths: where the two
+/// differ, it is not executed.
+fn equal_ignoring_case(text: Text, method: &str, x: &[u8], y: &[u8]) -> Result<bool, String> {
+    let which = text.a();
+    let (x, y) = (folded(x, true, method, &which)?, folded(y, true, method, &which)?);
+    let is_equal = compare_characters(&x, &y) == std::cmp::Ordering::Equal;
+    if is_equal && x.len() != y.len() && text == Text::ByteArray {
+        return wrong(format!(
+            "not supported: {method:?} of ByteArrays of {} and {} bytes which differ only by spaces at the end, as chararry.cbl gives true then and picx.cbl, of cobolpicx, which \"provides the same functionality as ByteArray\" (clbyar00), false",
+            x.len(),
+            y.len()
+        ));
+    }
+    Ok(is_equal)
+}
+
 /// [MF] A message to a CharacterArray or ByteArray. Of its methods and those it inherits
-/// (clchar00, clbyar00), only these are executed. Comparing by order ("compareTo",
-/// "greaterThan", "lessThan" and the others) is not, as no page tells how it orders
-/// characters, nor are "hash" and "description", whose values no page tells.
+/// (clchar00, clbyar00), only these are executed, as their pages tell them and, where they are
+/// silent, chararry.cbl of Personal COBOL for Windows 1.1 (1996), the source of CharacterArray.
+/// Of ByteArray there is no source: what chararry.cbl tells is executed for it too where picx.cbl,
+/// of cobolpicx, which "provides the same functionality as ByteArray" (clbyar00), does the same.
 pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let Some(Library::Characters(characters, text)) = h.library(object).cloned() else { unreachable!("it is a CharacterArray or ByteArray") };
     let which = text.a();
@@ -1311,18 +1439,62 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         h.write_out(&characters)?;
     } else if is("equal") || is("equalsIgnoreCase") {
         // "Returns true (1) if anotherstring is equal to this instance else returns false
-        // (0)" (clchar0l, clbyar0k); "ignoring case of characters" (clchar0m, clbyar0l). For
-        // strings of other lengths see `same_characters`.
+        // (0)" (clchar0l, clbyar0k); "ignoring case of characters" (clchar0m, clbyar0l). Strings
+        // of other lengths chararry.cbl compares as alphanumeric items, the shorter with spaces
+        // after it, as picx.cbl does for "equal"; for "equalsIgnoreCase" see
+        // `equal_ignoring_case`.
         let other = one(name)?;
         let others = string_of(h, name, text, other)?;
-        let is_equal = if is("equal") {
-            same_characters(name, &characters, &others)?
-        } else {
-            let x = folded(&characters, false, name, &which)?;
-            let y = folded(&others, false, name, &which)?;
-            same_characters(name, &x, &y)?
+        let is_equal = match is("equal") {
+            true => compare_characters(&characters, &others) == std::cmp::Ordering::Equal,
+            false => equal_ignoring_case(text, name, &characters, &others)?,
         };
         h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
+    } else if is("equalsIgnoreCasebyLengthValue") {
+        // "Return true (1) if the value indicated by compareValue and compareLength is equal to
+        // the value of this instance, ignoring case" (clchar17, clbyar16): chararry.cbl makes a
+        // CharacterArray of them and sends "equalsIgnoreCase".
+        let others = by_length_value(h, name, arguments)?;
+        let is_equal = equal_ignoring_case(text, name, &characters, &others)?;
+        h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
+    } else if let Some(wanted) = compared(name) {
+        // "Return 1 if this instance is greater than anArray. Return -1 if this instance is less
+        // than anArray. Return 0 if this instance is equal to anArray" (clchar0e, clbyar0d); true
+        // (1) or false (0) of "greaterThan", "lessThan" (clchar0s, clchar0z, clbyar0r, clbyar0y),
+        // "greaterThanOrEqual", "lessThanOrEqual" (clchar0t, clchar10, clbyar0s, clbyar0z) and of
+        // "the first compareLength bytes of compareValue" (clchar0v, clchar11, clbyar0u,
+        // clbyar10). The pages do not tell the order: chararry.cbl compares the characters as
+        // alphanumeric items, the shorter with spaces after it, and picx.cbl, of cobolpicx,
+        // which "provides the same functionality as ByteArray" (clbyar00), does the same.
+        let by_length = name.to_ascii_lowercase().ends_with("bylengthvalue");
+        let others = match by_length {
+            true => by_length_value(h, name, arguments)?,
+            false => compared_with(h, name, one(name)?)?,
+        };
+        let order = compare_characters(&characters, &others);
+        match wanted {
+            None => h.give_integer(name, order as i32)?,
+            Some(wanted) => h.give_boolean(name, wanted.contains(&order), "PIC 99 COMP-5")?,
+        }
+    } else if is("hash") {
+        // "Returns the hash value of this instance, calculated from its contents" (clchar0x,
+        // clbyar0w): by chararry.cbl, and picx.cbl alike, from its last character which is not a
+        // space back to the first, 47 times what it has so far and the character, without its
+        // sign (see `hash_of`).
+        no_arguments(name)?;
+        match hash_of(Template { intrinsic: Intrinsic::PicX, size: characters.len() }, &characters, h.is_little_endian()) {
+            Some(value) => h.give_integer(name, value)?,
+            None => return wrong(format!("not supported: \"hash\" of {which} whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then")),
+        }
+    } else if is("description") && text == Text::CharacterArray {
+        // "Returns a string containing a description of this string" (clchar0j): chararry.cbl
+        // gives a new one of its characters between quotation marks.
+        no_arguments(name)?;
+        made = Some([&b"\""[..], &characters, b"\""].concat());
+    } else if is("description") {
+        return wrong(
+            "not supported: \"description\" of a ByteArray, as its page does not tell it (clbyar0i), and no source of ByteArray does: chararry.cbl gives a string of the class of the receiver, picx.cbl a CharacterArray".into(),
+        );
     } else if is("asHEX") {
         // "Assumes contents of this instance are hexadecimal numbers and returns as a PIC 9(9)
         // COMP-5" (clchar04, clbyar04; cldbar06 of DBCSCharacterArray: "the comp5 equivalent"),
@@ -1339,18 +1511,26 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         h.give_word("asHEX", value)?;
     } else if is("isCompatible") {
         // "Returns true (1) if this collection and aCollection are compatible ... An exception
-        // will be raised if the collections are incompatible" (clchar0y, clbyar0x): one of the
-        // same class is; which others are, the pages do not tell.
+        // will be raised if the collections are incompatible" (clchar0y, clbyar0x): chararry.cbl
+        // gives what "containsCharacters" gives, true, whatever aCollection is. Of ByteArray,
+        // which has no source, one of the same class is; which others are, the pages do not tell.
         let other = one("isCompatible")?;
-        let same = matches!(object_of(h, "isCompatible", other)?.and_then(|o| h.library(o)), Some(Library::Characters(_, t)) if *t == text);
-        if !same {
+        let object = object_of(h, "isCompatible", other)?;
+        let same = matches!(object.and_then(|o| h.library(o)), Some(Library::Characters(_, t)) if *t == text);
+        if text == Text::ByteArray && !same {
             return wrong(format!("not supported: \"isCompatible\" of {which} with {}, which is not {which}, as the pages do not tell which collections are compatible", h.name_of(other)));
         }
         h.give_boolean("isCompatible", true, "PIC 99 COMP-5")?;
-    } else if is("charLengthInBytes") && text == Text::CharacterArray {
-        // "Return 2 if lnkChar is a Double-Byte character, 1 if lnkChar is a Single-Byte
-        // character" (clchar0c): which characters are double-byte depends on the code page.
-        return wrong("not supported: \"charLengthInBytes\" of a CharacterArray, as which characters are double-byte depends on a code page, which no page names".into());
+    } else if is("getAddress") {
+        return wrong(format!(
+            "not supported: \"getAddress\" of {which}, which gives \"the address of the value in this instance\" ({}), as the characters of objects of the class library are not in storage of the run which a pointer addresses",
+            if text == Text::CharacterArray { "clchar0o" } else { "clbyar0n" }
+        ));
+    } else if is("getValueWithSizeAtPosition") {
+        return wrong(format!(
+            "not supported: \"getValueWithSizeAtPosition\" of {which}, as its page does not tell whether the position lnkOffset counts from 0 or from 1 ({}), the same in Server Express 2.0, and chararry.cbl of Personal COBOL for Windows 1.1 has no such method",
+            if text == Text::CharacterArray { "clchar0w" } else { "clbyar0v" }
+        ));
     } else if is("getValue") {
         // "Returns the value of this instance into buffer lnkString", which has to be "long
         // enough to hold the value of this instance" (clchar0p, clbyar0o).
@@ -1473,8 +1653,38 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // COBOLPicX instance lnkString concatenated to the value of this instance"
         // (clchar0f, clbyar0e).
         let other = one(name)?;
-        let others = string_of(h, name, text, other)?;
+        let picx = match h.is_object(other) {
+            true => h.object_in(other)?.filter(|&o| !h.is_gone(o)).and_then(|o| match h.library(o) {
+                Some(Library::Value(t, bytes)) if t.intrinsic == Intrinsic::PicX => Some(bytes.clone()),
+                _ => None,
+            }),
+            false => None,
+        };
+        let others = match picx {
+            Some(bytes) => bytes,
+            None => string_of(h, name, text, other)?,
+        };
         made = Some([&characters[..], &others[..]].concat());
+    } else if is("asPicX") {
+        // "Returns an instance of COBOLPicx which has the same value as this instance" (clchar08,
+        // clbyar08): of a clone for its length, as chararry.cbl makes it by "newClass" and
+        // "withValue".
+        no_arguments(name)?;
+        if characters.is_empty() {
+            return wrong(format!("not supported: \"asPicX\" of {which} of no characters, as \"newClass\" of cobolpicx, which it sends, makes a clone for 1 byte or more"));
+        }
+        let t = Template { intrinsic: Intrinsic::PicX, size: characters.len() };
+        let new = h.new_library(Library::Value(t, characters.clone()), false);
+        h.give_object(name, Some(new))?;
+    } else if is("asCOMP5Object") {
+        // "Assumes contents of this instance are numbers and returns the value as a PIC S9(9)
+        // COMP-5, in an instance of COBOLComp5" (clchar03, clbyar03): what "asCOMP5" gives
+        // (clchar02), in an instance of COBOLComp5, four bytes.
+        no_arguments(name)?;
+        let value = digits_value(&characters, &which).map_err(|e| e.replacen("\"asCOMP5\"", "\"asCOMP5Object\"", 1))?;
+        let bytes = number_bytes(Intrinsic::Comp5, value as u128, 4, h.is_little_endian());
+        let new = h.new_library(Library::Value(Template { intrinsic: Intrinsic::Comp5, size: 4 }, bytes), false);
+        h.give_object(name, Some(new))?;
     } else if is("concatZ") {
         // "with the null-terminated string in lnkString concatenated to the value of this
         // instance" (clchar0g, clbyar0f).
@@ -1497,29 +1707,30 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
     } else if is("asArrayOfSubStrings") || is("asSeparateLines") {
         // "Returns an Array instance of CharacterArray instances" (clchar1b, clbyar1a);
         // "Returns an OrderedCollection instance of CharacterArray instances" (clchar09,
-        // clbyar09).
+        // clbyar09), made by "ofReferences" of 5 in chararry.cbl, as in picx.cbl.
         no_arguments(name)?;
-        let parts = if is("asArrayOfSubStrings") { sub_strings(&characters) } else { lines(&characters, &which)? };
+        let parts = if is("asArrayOfSubStrings") { sub_strings(&characters) } else { lines(&characters) };
         let elements: Vec<usize> = parts.into_iter().map(|p| h.new_library(Library::Characters(p, text), false)).collect();
         let library = match is("asArrayOfSubStrings") {
             true => Library::Array { elements: elements.into_iter().map(Some).collect(), values: None },
-            false => Library::Ordered { capacity: elements.len(), elements, values: None, sorted: None },
+            false => Library::Ordered { capacity: 5, elements, values: None, sorted: None },
         };
         let collection = h.new_library(library, false);
         h.give_object(name, Some(collection))?;
     } else if is("growTo") {
         // "Causes this instance to become larger or smaller according to the requiredSize
-        // parameter" (clchar0u, clbyar0t): what a larger one holds after its characters, the
-        // page does not tell, nor what it gives back.
+        // parameter" (clchar0u, clbyar0t). chararry.cbl has no "growTo" of its own: CharacterArray,
+        // whose superclass is Array (clchar00, as of ByteArray clbyar00), inherits that of
+        // SequencedCollection (class "sequence" of Personal COBOL for Windows 1.1), which fills
+        // what it adds with low-values and gives back the receiver.
         let size = one(name)?;
-        if let Some(Given { name: to, .. }) = &returning {
-            return wrong(format!("not supported: \"growTo\" with {to} after RETURNING, as the class library reference does not tell what it gives back"));
-        }
         let size = h.size_in(name, size)?;
-        if size > characters.len() {
-            return wrong(format!("not supported: \"growTo\" of {which} of {} characters to {size}, as the class library reference does not tell what it holds after them", characters.len()));
+        let mut changed = characters.clone();
+        changed.resize(size, 0);
+        h.set_library(object, Library::Characters(changed, text));
+        if returning.is_some() {
+            h.give_object(name, Some(object))?;
         }
-        h.set_library(object, Library::Characters(characters[..size].to_vec(), text));
     } else if is("finalize") {
         // Of Base: "Destroys the object to which this message is sent. The result is always
         // set to null" (clbase0u).
@@ -1530,6 +1741,8 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // Of Base (clbase10).
         no_arguments("isClass")?;
         h.give_boolean("isClass", false, "PIC 99 COMP-5")?;
+    } else if let Some(why) = refused_text_method(text, name) {
+        return wrong(why);
     } else {
         return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
     }
@@ -1540,15 +1753,16 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
     Ok(())
 }
 
-/// [MF] "equal" of CharacterArray: "Returns true (1) if anotherstring is equal to this
-/// instance" (clchar0l). Strings of other lengths are equal only if the longer one has
-/// spaces after the shorter one; whether they are then, the page does not tell.
+/// [MF] "equal" and "equalsIgnoreCase" of Filename: "Return 1 if this filename is equal"
+/// (clflnm0a, clflnm0b). Names of other lengths are equal only if the longer one has spaces
+/// after the shorter one; whether they are then, the pages do not tell, and of Filename there is
+/// no source.
 pub fn same_characters(method: &str, x: &[u8], y: &[u8]) -> Result<bool, String> {
     let (short, long) = if x.len() <= y.len() { (x, y) } else { (y, x) };
     if short.len() == long.len() || !long.starts_with(short) || long[short.len()..].iter().any(|&b| b != b' ') {
         return Ok(x == y);
     }
-    wrong(format!("not supported: {method:?} of CharacterArrays of {} and {} characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal", x.len(), y.len()))
+    wrong(format!("not supported: {method:?} of Filenames of {} and {} characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal", x.len(), y.len()))
 }
 
 /// [MF] A Dictionary: "Send the message "ofValues" to create a dictionary which stores
@@ -1634,7 +1848,8 @@ pub fn are_equal<O: Objects + ?Sized>(h: &O, method: &str, a: Option<usize>, b: 
         _ => None,
     };
     match (characters(a), characters(b)) {
-        (Some((x, s)), Some((y, t))) if s == t => return Ok(same_characters(method, x, y)?),
+        // As "equal" of CharacterArray and ByteArray compares them (chararry.cbl, picx.cbl).
+        (Some((x, s)), Some((y, t))) if s == t => return Ok(compare_characters(x, y) == std::cmp::Ordering::Equal),
         (Some((_, t)), _) | (_, Some((_, t))) => {
             return wrong(format!(
                 "not supported: {method:?} of a collection, which compares {} with an object of another class, as the class library reference does not tell what \"equal\" of {} does then",
@@ -3999,16 +4214,17 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         // "Return an instance of a character array which has the same value as this cobolpicx"
         // (clpicx01); the digits of a number "with no leading zeroes" (clcmp501, clcmpx01); and of
         // a number "the value as the description", which intrnsic.cbl gives by "asCharacterArray"
-        // (clintr02). That of cobolpicx is the "description" of that CharacterArray (picx.cbl),
-        // which no page tells.
+        // (clintr02).
         no_arguments(name)?;
         let characters = if is_picx { bytes.to_vec() } else { digits(name)? };
         let made = h.new_library(Library::Characters(characters, Text::CharacterArray), false);
         h.give_object(name, Some(made))
     } else if is("description") {
-        wrong(format!(
-            "not supported: \"description\" of {class}, which is the \"description\" of a CharacterArray of its characters (clpicx0e, picx.cbl), whose value no page tells"
-        ))
+        // That of cobolpicx is the "description" of a CharacterArray of its characters (clpicx0e,
+        // picx.cbl): its characters between quotation marks (chararry.cbl).
+        no_arguments(name)?;
+        let made = h.new_library(Library::Characters([&b"\""[..], bytes, b"\""].concat(), Text::CharacterArray), false);
+        h.give_object(name, Some(made))
     } else if is("getAddress") {
         wrong(format!(
             "not supported: \"getAddress\" of {class} (clintr05), as the page does not tell how long the address stays good, nor whether with INVOKE ... AS it is that of the item, and the source of 1996 does not have the method"
@@ -4262,10 +4478,9 @@ fn new_part(part: &[u8], method: &str, is_path: bool) -> Result<(), String> {
 /// [MF] A message to a Filename. Of its methods (clflnmzz), these are executed: those which give
 /// the name, its size, a copy, "equal", "equalsIgnoreCase", "asExternalFilename" and
 /// "containsCharacters"; those which ask the system about the file, "exists", "IsDirectory" and
-/// "sizeOfFile"; and the methods with Z which set the path, basename or extension. The others are
-/// not: "basename", "extension", "path", "filenameWithOutDir" and "fullfilename" give back an
-/// object whose class the pages do not tell, nor that of the parameter of "setBasename",
-/// "setExtension" and "setPath"; and see each in the code.
+/// "sizeOfFile"; and the methods which set the path, basename or extension. The others are not:
+/// "basename", "extension", "path", "filenameWithOutDir" and "fullfilename" give back an object
+/// whose class the pages do not tell; and see each in the code.
 pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let Some(Library::Filename(filename)) = h.library(object).cloned() else { unreachable!("it is a Filename") };
     let is = |m: &str| name.eq_ignore_ascii_case(m);
@@ -4340,23 +4555,30 @@ pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name
             Some(_) => return wrong(format!("not supported: \"sizeOfFile\" of a Filename which names a directory, or a file of more than 999999999 bytes, as the class library reference does not tell what it gives back then (clflnm10)")),
         };
         h.give_word(name, size)?;
-    } else if is("setPathZ") || is("setBasenameZ") || is("setExtensionZ") {
+    } else if is("setPathZ") || is("setBasenameZ") || is("setExtensionZ") || is("setPath") || is("setBasename") || is("setExtension") {
         // "if this filename contained the filename c:\dos\fred.txt and the new path was
-        // c:\windows\ then this filename would contain c:\windows\fred.txt" (clflnm0x); "the new
-        // basename was alfred then this filename would contain c:\windows\alfred.txt"
-        // (clflnm0t); "the new extension was bak then this filename would contain
-        // c:\windows\fred.bak" (clflnm0v).
-        let part = up_to_null(h, name, one(name)?)?;
+        // c:\windows\ then this filename would contain c:\windows\fred.txt" (clflnm0x, clflnm0w);
+        // "the new basename was alfred then this filename would contain c:\windows\alfred.txt"
+        // (clflnm0t, clflnm0s); "the new extension was bak then this filename would contain
+        // c:\windows\fred.bak" (clflnm0v, clflnm0u). Those with Z take a null-terminated PIC X,
+        // the others an OBJECT: a CharacterArray, the only class whose objects the pages of
+        // Filename tell it takes as a name ("withName", clflnm12).
+        let with_z = name.ends_with(['Z', 'z']);
+        let part = match with_z {
+            true => up_to_null(h, name, one(name)?)?,
+            false => string_of(h, name, Text::CharacterArray, one(name)?)?,
+        };
         if let Some(Given { name: to, .. }) = h.returning() {
             return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
         }
+        let is_path = is("setPathZ") || is("setPath");
         let (path, file) = split_directory(&filename, name)?;
-        new_part(&part, name, is("setPathZ"))?;
-        let changed = if is("setPathZ") {
+        new_part(&part, name, is_path)?;
+        let changed = if is_path {
             [&part[..], file].concat()
         } else {
             let (base, extension) = split_extension(file, name)?;
-            match is("setBasenameZ") {
+            match is("setBasenameZ") || is("setBasename") {
                 true => [path, &part, b".", extension].concat(),
                 false => [path, base, b".", &part].concat(),
             }
@@ -4372,9 +4594,9 @@ pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name
         // Of Base (clbase10).
         no_arguments(name)?;
         h.give_boolean(name, false, "PIC 99 COMP-5")?;
-    } else if is("basename") || is("extension") || is("path") || is("filenameWithOutDir") || is("setBasename") || is("setExtension") || is("setPath") {
+    } else if is("basename") || is("extension") || is("path") || is("filenameWithOutDir") {
         return wrong(format!(
-            "not supported: {name:?} of Filename, as the class library reference does not tell the class of the object which it gives back or takes (clflnm05, clflnm0e, clflnm0r, clflnm0f, clflnm0s, clflnm0u, clflnm0w): \"setPathZ\", \"setBasenameZ\" and \"setExtensionZ\" with \"getValue\" are executed"
+            "not supported: {name:?} of Filename, as the class library reference does not tell the class of the object which it gives back (clflnm05, clflnm0e, clflnm0r, clflnm0f), a CharacterArray or a Filename, of which a path is one too, and there is no source of Filename: \"getValue\" is executed"
         ));
     } else if is("fullfilename") {
         return wrong("not supported: \"fullfilename\" of Filename, whose page tells what \"basename\" gives back (clflnm0j)".into());
