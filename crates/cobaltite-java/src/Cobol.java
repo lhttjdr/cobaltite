@@ -2609,6 +2609,11 @@ final class Cobol {
                 return false;
             }
 
+            /** [MF] It inherits from Dependent of the class library, not from Base (cldepn00). */
+            boolean dependent() {
+                return false;
+            }
+
             /** The class which it extends, if it is a class extension. */
             Kind extended() {
                 return null;
@@ -3335,6 +3340,14 @@ final class Cobol {
         /** [MF] A message to an object of the class library. */
         private static Object toLibrary(Instance object, String name, int gives, String given, Area givenArea, Arg[] arguments) {
             Object library = object.library;
+            // [MF] The collections, CharacterArray and ByteArray among them, and the callbacks inherit from Dependent
+            // (clcoll00, clentr00), as `is_dependent` of cobaltite-runtime.
+            boolean isDependent = library instanceof Characters || library instanceof Dictionary || library instanceof ValueSet || library instanceof Bag
+                    || library instanceof ArrayOf || library instanceof Ordered || library instanceof CallbackOf;
+            String why = isDependent ? ofDependent(name) : null;
+            if (why != null) {
+                throw fail(why);
+            }
             if (library instanceof Characters c) {
                 return toCharacters(object, c, name, gives, given, givenArea, arguments);
             }
@@ -5981,6 +5994,28 @@ final class Cobol {
             return method.substring(0, end);
         }
 
+        /** [MF] Why a method of Dependent is not executed, if it is one, as `of_dependent` of cobaltite-runtime. */
+        static String ofDependent(String name) {
+            String quoted = "\"" + name + "\"";
+            if (name.equalsIgnoreCase("changed") || name.equalsIgnoreCase("deleted")) {
+                String page = name.equalsIgnoreCase("changed") ? "cldepn02" : "cldepn04";
+                return "not supported: " + quoted + " of Dependent, which sends the message to all the dependents of the object (" + page
+                        + "), as no page tells which parameters they get with it";
+            }
+            if (name.equalsIgnoreCase("getDependents")) {
+                return "not supported: " + quoted + " of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is";
+            }
+            String[] names = {"addDependent", "removeDependencies", "removeDependent"};
+            String[] pages = {"cldepn01", "cldepn06", "cldepn07"};
+            for (int i = 0; i < names.length; i++) {
+                if (name.equalsIgnoreCase(names[i])) {
+                    return "not supported: " + quoted + " of Dependent (" + pages[i] + "), as the notifications which dependents are for, \"changed\" and"
+                            + " \"deleted\", are not executed: no page tells which parameters the dependents get (cldepn02, cldepn04)";
+                }
+            }
+            return null;
+        }
+
         private static String ofLibrary(List<String> all, String name) {
             for (String m : all) {
                 if (m.equalsIgnoreCase(name)) {
@@ -6100,6 +6135,16 @@ final class Cobol {
             }
             if (m != null) {
                 return library(target, object, m, gives, given, arguments);
+            }
+            String why = isClass ? null : ofDependent(name);
+            if (why != null) {
+                Kind root = object.kind;
+                while (root.parent != null) {
+                    root = root.parent;
+                }
+                if (root.dependent()) {
+                    throw fail(why);
+                }
             }
             Object own = methodOf(target, object, hierarchy(object.kind), "doesNotUnderstand");
             Long delegate = delegates.get(target);

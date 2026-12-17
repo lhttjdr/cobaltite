@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::io::Write;
 
-use cobaltite_runtime::objects::{self as library, delegated, Host as _, Left, Library, Text, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT};
+use cobaltite_runtime::objects::{self as library, delegated, of_dependent, Host as _, Left, Library, Text, DEPENDENT, OF_BASE, OF_BEHAVIOR, RAISING, SHAPE_OBJECT};
 use cobaltite_runtime::statements;
 
 use crate::meta::UnitMeta;
@@ -135,7 +135,7 @@ impl Ctx {
         loop {
             let last = out[out.len() - 1];
             let UnitMeta::Class { name, parent, .. } = self.unit(last) else { unreachable!("it is a class") };
-            if parent == ROOT || parent == BASE || parent.is_empty() {
+            if parent == ROOT || parent == BASE || parent == DEPENDENT || parent.is_empty() {
                 return Ok(out);
             }
             match self.class(parent) {
@@ -245,9 +245,17 @@ impl Ctx {
         object
     }
 
+    /// Whether the hierarchy of a class has Base or Dependent at its root, as `has_base` of the
+    /// interpreter.
     fn has_base(&mut self, class: usize) -> bool {
         let top = *self.hierarchy(class).last().expect("it has the class");
-        matches!(self.unit(top), UnitMeta::Class { parent, .. } if parent == BASE)
+        matches!(self.unit(top), UnitMeta::Class { parent, .. } if parent == BASE || parent == DEPENDENT)
+    }
+
+    /// Whether the hierarchy of a class has Dependent at its root.
+    fn is_dependent(&mut self, class: usize) -> bool {
+        let top = *self.hierarchy(class).last().expect("it has the class");
+        matches!(self.unit(top), UnitMeta::Class { parent, .. } if parent == DEPENDENT)
     }
 
     fn class_of_method(&self, method: usize) -> usize {
@@ -392,6 +400,11 @@ impl Ctx {
         let of_library = |all: &[&'static str]| all.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
         if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)) {
             return self.of_library(program, m, object, target, arguments, given);
+        }
+        if let Some(why) = of_dependent(name).filter(|_| !is_class) {
+            if self.is_dependent(class) {
+                self.fail(&why);
+            }
         }
         let all = self.hierarchy(class);
         let own = self.method_by_name(&all, is_class, "doesNotUnderstand");

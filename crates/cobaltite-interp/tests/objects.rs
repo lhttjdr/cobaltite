@@ -953,6 +953,52 @@ fn micro_focus_threaded_callback() {
     );
 }
 
+/// [MF] Dependent, "an abstract class" whose superclass is Base: "To use the dependency mechanism,
+/// subclass Dependent" (cldepn00). Its methods, which the collections and the callbacks also
+/// inherit (clcoll00, clentr00), are refused: no page tells which parameters the dependents get
+/// with "changed" and "deleted" (cldepn02, cldepn04), nor the class of the list of
+/// "getDependents" (cldepn05); "addDependent", "removeDependent" and "removeDependencies" are for
+/// those (cldepn01, cldepn07, cldepn06).
+#[test]
+fn micro_focus_dependent() {
+    let greet = mf_method("greet", "", "", "DISPLAY \"hello\"");
+    let account = mf_class_of("Account INHERITS FROM Dependent", "Account", &[("Account", "account"), ("Dependent", "dependnt")], "", &greet);
+    let changed = mf_method("changed", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "DISPLAY \"own\"");
+    let clerk = mf_class_of("Clerk INHERITS FROM Dependent", "Clerk", &[("Clerk", "clerk"), ("Dependent", "dependnt")], "", &changed);
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\"\n    \
+             CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n\
+             01 C OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 N PIC S9(9) COMP-5 VALUE 6.\n01 X PIC X(6) VALUE \"banana\".\n\
+             PROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Clerk \"new\" RETURNING C\n{statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
+        );
+        outcome_in(&[&client, &account, &clerk], Dialect::MicroFocus)
+    };
+    // Its own methods, those of Base, and a method of its own of the name of one of Dependent.
+    assert_eq!(run("INVOKE A \"greet\"\nINVOKE A \"display\"\nDISPLAY \".\"\nINVOKE C \"changed\" USING A"), "hello\nan instance of the class account.\nown\n");
+    let changed = "not supported: \"changed\" of Dependent, which sends the message to all the dependents of the object (cldepn02), as no page tells which parameters they get with it";
+    assert_eq!(run("INVOKE A \"changed\" USING A"), changed);
+    assert_eq!(
+        run("INVOKE A \"deleted\" USING A"),
+        "not supported: \"deleted\" of Dependent, which sends the message to all the dependents of the object (cldepn04), as no page tells which parameters they get with it"
+    );
+    assert_eq!(
+        run("INVOKE A \"getDependents\" RETURNING B"),
+        "not supported: \"getDependents\" of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is"
+    );
+    let added = "not supported: \"addDependent\" of Dependent (cldepn01), as the notifications which dependents are for, \"changed\" and \"deleted\", are not executed: no page tells which parameters the dependents get (cldepn02, cldepn04)";
+    assert_eq!(run("INVOKE A \"addDependent\" USING C"), added);
+    assert_eq!(
+        run("INVOKE A \"removeDependencies\""),
+        "not supported: \"removeDependencies\" of Dependent (cldepn06), as the notifications which dependents are for, \"changed\" and \"deleted\", are not executed: no page tells which parameters the dependents get (cldepn02, cldepn04)"
+    );
+    // Of the class library, a CharacterArray, which is an Array, a Collection and so a Dependent
+    // (clchar00, clarry00, clcoll00).
+    assert_eq!(run("INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"addDependent\" USING A"), added);
+    // "The notification scheme only works for instances and not classes" (cldepn00).
+    assert_eq!(run("INVOKE Account \"changed\" USING A"), "the class object of account does not understand \"changed\", so Base stops the run");
+}
+
 #[test]
 fn micro_focus_delegation() {
     let account = mf_class_of("Account INHERITS FROM Base", "Account", &[("Account", "account"), ("Base", "base")], "", "");

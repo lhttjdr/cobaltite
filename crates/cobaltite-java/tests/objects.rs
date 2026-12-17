@@ -181,6 +181,13 @@ fn invoke_as() {
     check("oo-invoke-as", fixture("oo-invoke-as-mf"));
 }
 
+/// Classes which inherit from Dependent, whose superclass is Base (cldepn00), and its methods, which
+/// are refused as no page tells which parameters the dependents get (cldepn02).
+#[test]
+fn dependent() {
+    check("oo-dependent", fixture("oo-dependent-mf"));
+}
+
 /// ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02).
 #[test]
 fn threaded_callback_refused() {

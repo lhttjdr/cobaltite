@@ -1425,6 +1425,19 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   get the message, or of the class library. Refused, as no page tells: `setDelegate` with null, a
   delegate of an object whose class has a "doesNotUnderstand" of its own, a message to `SUPER`,
   delegates which lead back to the object, and `copy` of an object which has a delegate.
+- Classes written in COBOL which inherit from Dependent, `Dependent is class "dependnt"`, "an
+  abstract class" whose superclass is Base: "To use the dependency mechanism, subclass Dependent"
+  (cldepn00). They have the methods of Base, as Dependent adds only its own. Those are refused,
+  for these classes and for the collections, CharacterArray and ByteArray among them, and the
+  callbacks, which also inherit from Dependent (clcoll00, clarry00, clentr00): `changed` and
+  `deleted` "Send the changed message to all the Dependents of this object" (cldepn02, cldepn04)
+  without telling which parameters the dependents get; `getDependents` returns "a list of
+  dependents" (cldepn05) of a class which no page names; and `addDependent`, `removeDependent`
+  and `removeDependencies` (cldepn01, cldepn07, cldepn06) are for those notifications. A method
+  of the class's own with one of these names is executed, and a class object, as "The
+  notification scheme only works for instances and not classes" (cldepn00), does not understand
+  them. The pages are the same in Server Express 2.0 and 4.0 SP2, and no other manual here
+  tells of dependents.
 - Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
   class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
   their pages say the same of these methods. To make one: `withLengthValue` and

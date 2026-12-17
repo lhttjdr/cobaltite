@@ -57,8 +57,8 @@ impl<'a> Machine<'a> {
         loop {
             let last = out[out.len() - 1];
             let Unit::Class { name, parent, .. } = &self.programs[last].unit else { unreachable!("it is a class") };
-            // Micro Focus: Base of the class library, or no class.
-            if parent == ROOT || parent == BASE || parent.is_empty() {
+            // Micro Focus: Base or Dependent of the class library, or no class.
+            if parent == ROOT || parent == BASE || parent == DEPENDENT || parent.is_empty() {
                 return Ok(out);
             }
             match self.class(parent) {
@@ -416,10 +416,18 @@ impl<'a> Machine<'a> {
         Ok(object)
     }
 
-    /// [MF] Whether the hierarchy of a class has Base at its root, and so its methods.
+    /// [MF] Whether the hierarchy of a class has Base at its root, and so its methods, or
+    /// Dependent, whose superclass Base is (cldepn00).
     fn has_base(&self, class: usize) -> Result1<bool> {
+        Ok(matches!(self.root_of(class)?, BASE | DEPENDENT))
+    }
+
+    /// [MF] What the hierarchy of a class inherits from: Base, Dependent, or nothing.
+    fn root_of(&self, class: usize) -> Result1<&'a str> {
         let top = *self.hierarchy(class)?.last().expect("it has the class");
-        Ok(matches!(&self.programs[top].unit, Unit::Class { parent, .. } if parent == BASE))
+        let programs = self.programs;
+        let Unit::Class { parent, .. } = &programs[top].unit else { unreachable!("it is a class") };
+        Ok(parent)
     }
 
     /// [MF] INVOKE: the method of the class of the object, or of one it inherits from, by its
@@ -510,6 +518,11 @@ impl<'a> Machine<'a> {
         let of_library = |all: &[&'static str]| all.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
         if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)) {
             return self.of_library(m, object, invoke, arguments);
+        }
+        if let Some(why) = of_dependent(name).filter(|_| !is_class) {
+            if self.root_of(class)? == DEPENDENT {
+                return wrong(why);
+            }
         }
         // "If you want to create objects which can handle messages they don't understand, you
         // can reimplement the "doesNotUnderstand" message", which Base sends "back to the

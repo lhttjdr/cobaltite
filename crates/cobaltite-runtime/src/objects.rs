@@ -130,6 +130,31 @@ pub fn refused_class(file: &str) -> Option<String> {
         r#"not supported: ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02), as threads are not executed"#.to_string()
     })
 }
+/// [MF] The file of Dependent: "Dependent is class "dependnt"" (cldepn00), "an abstract class",
+/// whose superclass is Base: "To use the dependency mechanism, subclass Dependent". A class
+/// written in COBOL which inherits from it has the methods of Base, as it adds only its own.
+pub const DEPENDENT: &str = "dependnt";
+
+/// [MF] Why a method of Dependent, which the collections, Callback, entryCallback and the
+/// ExceptionManager also inherit (clcoll00, clentr00, clexpt00), is not executed: "Send the
+/// changed message to all the Dependents of this object" (cldepn02) and "Send the deleted
+/// message" (cldepn04) do not tell which parameters the dependents get, `getDependents` returns
+/// "a list" of no class which a page names (cldepn05), and `addDependent`, `removeDependent` and
+/// `removeDependencies` are for those notifications (cldepn01, cldepn07, cldepn06). The pages are
+/// the same in Server Express 2.0 and 4.0 SP2.
+pub fn of_dependent(name: &str) -> Option<String> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    if is("changed") || is("deleted") {
+        let page = if is("changed") { "cldepn02" } else { "cldepn04" };
+        return Some(format!("not supported: {name:?} of Dependent, which sends the message to all the dependents of the object ({page}), as no page tells which parameters they get with it"));
+    }
+    if is("getDependents") {
+        return Some(format!("not supported: {name:?} of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is"));
+    }
+    let page = ["addDependent", "removeDependencies", "removeDependent"].iter().position(|m| is(m)).map(|i| ["cldepn01", "cldepn06", "cldepn07"][i])?;
+    Some(format!("not supported: {name:?} of Dependent ({page}), as the notifications which dependents are for, \"changed\" and \"deleted\", are not executed: no page tells which parameters the dependents get (cldepn02, cldepn04)"))
+}
+
 /// [MF] The file of the ExceptionManager: "Exceptionmanager is class "exptnmgr"" (clexpt00).
 pub const EXCEPTION_MANAGER: &str = "exptnmgr";
 
@@ -234,6 +259,15 @@ pub fn library_class(file: &str) -> Option<Library> {
 }
 
 impl Library {
+    /// [MF] Whether it is an instance of a class which inherits from Dependent: the collections,
+    /// CharacterArray and ByteArray among them, Callback and entryCallback (clcoll00, clarry00,
+    /// clchar00, clbyar00, clentr00, clcalb00); "The notification scheme only works for instances
+    /// and not classes" (cldepn00).
+    pub fn is_dependent(&self) -> bool {
+        use Library::*;
+        matches!(self, Characters(..) | Dictionary { .. } | Associations { .. } | Set { .. } | Bag { .. } | Array { .. } | Ordered { .. } | Callback { .. } | EntryCallback { .. })
+    }
+
     /// The file of its class.
     pub fn class(&self) -> &'static str {
         match self {
@@ -713,6 +747,10 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
 
 /// [MF] A message to an object of the class library.
 pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
+    let library = h.library(object).expect("it is one of the class library");
+    if let Some(why) = of_dependent(name).filter(|_| library.is_dependent()) {
+        return wrong(why);
+    }
     match h.library(object).expect("it is one of the class library") {
         Library::Characters(..) => to_character_array(h, object, arguments, name)?,
         Library::Class(c) => {
