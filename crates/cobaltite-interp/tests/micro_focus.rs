@@ -1877,3 +1877,54 @@ fn rm() {
     let (out, _) = calls("RM\"ANSI\"");
     assert!(!out.is_empty(), "{out}");
 }
+
+/// EXITPROGRAM (GUID-4C982429): with "GOBACK" EXIT PROGRAM is as GOBACK, which ends the run in the
+/// main program; in a called program it goes back with both, as GOBACK does (HRLHLHPDF908).
+#[test]
+fn exit_program() {
+    let main = |set: &str, exit: &str| shown(lowered_as(&fixed(set, "", &format!("    DISPLAY \"a\"\n    {exit}\n    DISPLAY \"b\"")), SourceFormat::FIXED, None));
+    for exit in ["EXIT PROGRAM", "EXIT PROGRAM RETURNING 3"] {
+        assert_eq!(main("", exit), "a\nb\n");
+        assert_eq!(main("EXITPROGRAM\"ANSI\"", exit), "a\nb\n");
+        assert_eq!(main("EXITPROGRAM\"GOBACK\"", exit), "a\n");
+        assert_eq!(main("EXITPROGRAM\"GOBACK\" EXITPROGRAM\"ANSI\"", exit), "a\nb\n");
+    }
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let called = |set: &str| {
+        let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TOP.\nPROCEDURE DIVISION.\n    CALL \"SUB\"\n    DISPLAY \"back\"\n\
+                      \x20   STOP RUN.\nEND PROGRAM TOP.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nPROCEDURE DIVISION.\n\
+                      \x20   DISPLAY \"in\"\n    EXIT PROGRAM\n    DISPLAY \"after\".\nEND PROGRAM SUB.";
+        shown(lowered_as(&format!("      $SET {set}\n{}", lines(source)), SourceFormat::FIXED, None))
+    };
+    assert_eq!(called("EXITPROGRAM\"ANSI\""), "in\nback\n");
+    assert_eq!(called("EXITPROGRAM\"GOBACK\""), "in\nback\n");
+}
+
+/// RESTRICT-GOTO (GUID-52D8FC04): a GO TO out of the section it is in is an error; within it, it goes.
+#[test]
+fn restrict_go_to() {
+    let procedure = |go: &str| format!("A SECTION.\nA1.\n    DISPLAY \"a\"\n    GO TO {go}.\nA2.\n    DISPLAY \"a2\"\n    STOP RUN.\nB SECTION.\nB1.\n    DISPLAY \"b\"\n    STOP RUN.");
+    let lowered = |set: &str, go: &str| lowered_as(&fixed(set, "", &procedure(go)), SourceFormat::FIXED, None);
+    assert_eq!(shown(lowered("RESTRICT-GOTO", "A2")), "a\na2\n");
+    assert_eq!(shown(lowered("", "B1")), "a\nb\n");
+    assert_eq!(shown(lowered("RESTRICT-GOTO NORESTRICT-GOTO", "B")), "a\nb\n");
+    for go in ["B1", "B"] {
+        let e = lowered("RESTRICT-GOTO", go).unwrap_err();
+        assert!(e.iter().any(|e| e.contains(&format!("GO TO {go} goes out of the section it is in, which RESTRICT-GOTO does not allow"))), "{e:?}");
+    }
+}
+
+/// INIT-BY-TYPE (GUID-FC6FFD2F): what the items of the WORKING-STORAGE SECTION without a VALUE have,
+/// by their type; numeric edited items are zero with OSVS. Not those with a VALUE, nor in a REDEFINES.
+#[test]
+fn init_by_type() {
+    let data = "01 R.\n    03 X PIC X(2).\n    03 N PIC 9(3).\n    03 E PIC ZZ9.\n    03 V PIC 9(2) VALUE 7.\n\
+                01 S REDEFINES R PIC X(10).\n01 P POINTER.\n01 T.\n    03 C PIC X OCCURS 3 INDEXED BY K.\n01 I PIC 9.";
+    let procedure = "    SET I TO K\n    DISPLAY \"[\" R \"]\" I\n    IF P = NULL DISPLAY \"null\".";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("INIT-BY-TYPE"), "[  000   07]1\nnull\n");
+    assert_eq!(run("INIT-BY-TYPE OSVS"), "[  000  007]1\nnull\n");
+    let e = lowered_as(&fixed("INIT-BY-TYPE", "01 J USAGE INDEX.", ""), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: J, a USAGE INDEX item without a VALUE with INIT-BY-TYPE")), "{e:?}");
+    assert!(lowered_as(&fixed("INIT-BY-TYPE NOINIT-BY-TYPE", "01 J USAGE INDEX.", ""), SourceFormat::FIXED, None).is_ok());
+}

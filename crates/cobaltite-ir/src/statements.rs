@@ -1398,6 +1398,18 @@ impl Lowerer<'_> {
                 return error(s, "not supported: GO TO into a section of the DECLARATIVES, or out of it");
             }
         }
+        // [MF] RESTRICT-GOTO: "a syntax error for GO TO statements that transfer control outside the current
+        // section" (GUID-52D8FC04).
+        if self.program.settings.restricts_go_to {
+            let procedures = &self.program.procedures;
+            let section = |p: ProcedureId| if procedures[p].is_section { Some(p) } else { procedures[p].section };
+            let here = context.procedure.and_then(section);
+            for n in names.iter() {
+                if section(self.procedure(n)?) != here {
+                    return error(s, format!("GO TO {} goes out of the section it is in, which RESTRICT-GOTO does not allow", text_of(n)));
+                }
+            }
+        }
         let targets = names.iter().map(|n| Ok(self.starts[self.procedure(n)?])).collect::<Result<Vec<_>>>()?;
         let altered = context.procedure.filter(|p| self.altered.contains(p));
         match (s.child_named("dependingOn"), targets.as_slice()) {
@@ -1519,6 +1531,20 @@ impl Lowerer<'_> {
         Ok(area)
     }
 
+    /// EXIT PROGRAM: in a program which was not called it goes on, or, with EXITPROGRAM"GOBACK" of
+    /// Micro Focus, it is GOBACK there, which ends the run (GUID-4C982429, HRLHLHPDF908). In a called
+    /// program it is the same with both, closing the files with RM.
+    fn exit_program(&mut self, given: Option<Place>, s: &Rc<Tree>) {
+        let next = self.block();
+        if !self.program.settings.exit_program_goes_back {
+            self.end(End::Leave { or: Some(next), given }, s, next);
+            return;
+        }
+        let back = self.block();
+        self.end(End::Leave { or: Some(back), given: given.clone() }, s, back);
+        self.end(End::Leave { or: None, given }, s, next);
+    }
+
     fn exit(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         // With RM it closes the files of the program, see `Program::exit_closes_files`.
         let has_externals = (0..self.program.files.len()).any(|f| self.external_name(f).is_some());
@@ -1531,8 +1557,7 @@ impl Lowerer<'_> {
             }
             // A program which was not called goes on.
             let given = self.give_back(&only(&phrase)?, s)?;
-            let next = self.block();
-            self.end(End::Leave { or: Some(next), given: Some(given) }, s, next);
+            self.exit_program(Some(given), s);
             return Ok(());
         }
         let is_section = |p: ProcedureId| self.program.procedures[p].is_section;
@@ -1545,8 +1570,7 @@ impl Lowerer<'_> {
             }
             "EXIT PROGRAM" if self.is_method() => return error(s, "a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM"),
             "EXIT PROGRAM" => {
-                let next = self.block();
-                self.end(End::Leave { or: Some(next), given: None }, s, next);
+                self.exit_program(None, s);
                 return Ok(());
             }
             "EXIT PARAGRAPH" => context.procedure.filter(|&p| !is_section(p)).map(|p| self.ends[p]),
