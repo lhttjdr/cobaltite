@@ -1,4 +1,4 @@
-f7bf19c9e0ef4ca7a6e0a7e74728553d94ed964bc66f511182d948c3188b728e *./README.md
+4ce83b1e374ac84cf9934eb04a134e323e62f4f9cd8b843f774b5fc76ac4a206 *./README.md
 5299c7bb63de54e95d516b0bd16f64d5a4d63a86314817a8798de2d68205b74e *./acucobol/acucobol-gt-8.1.3-reference-manual.pdf
 f4317cfaadd5f10ebde9a4d102ea5a985132a68d99cbeb4c7a4cde6d44a083d3 *./acucobol/acucobol-gt-data-sheet.pdf
 761aff9733656104f24fe1bae4371bae438e79af4472907423e80269d4cc9dea *./acucobol/extend-10.0-release-notes.pdf
@@ -19584,6 +19584,11 @@ f8c593a1effcc1ed1a7e1fa7e790bbf956d6d96278f70d31af01584c1365bbae *./micro-focus/
 e42ea1bcfc88e95d29a44c5a759e0fda72334c2408ff94f65d64501e48245cec *./micro-focus/server-express-5.0/lhpdf80d.htm
 c3959330ae67d7cf307fe0987e1d18f8444eb92c86bd2d8244234d4bcbc2da7c *./micro-focus/server-express-5.0/lhpdfc0e.htm
 9c60961da8f272f03926aa42afb77e951d13e579d98e5bb6c7d69c535b464aaf *./micro-focus/server-express-5.0/sources.tsv
+713f4142b67f2664217f2fc9d2096bf060d532dd5d0430a81cba3e6a88c294f6 *./micro-focus/visual-cobol-10.0-en/Cumulative_changes_NX_to_VC_for_VS.pdf
+8f5d6295d4ba02747176015ad34bf368a7a6ce8339446f855d86ec2dc698237a *./micro-focus/visual-cobol-10.0-en/Upgrading_to_VC_for_VS_100.pdf
+312cbfd3e8032df67874487c854abcd40257fe7e88ff8a4ced2f0aa12b5691a0 *./micro-focus/visual-cobol-10.0-en/mfvisualcobol-eclipse-100-release-notes.pdf
+bee28a4962f8ce74de4bdabd5518a639cb746e6bca59c859228e6d07e50144d8 *./micro-focus/visual-cobol-10.0-en/mfvisualcobol-vs-100-release-notes.pdf
+7309c32bd11588a8cc9161c29c0ab7ecb5c0b8c0b0cf02c56c48324b95241da2 *./micro-focus/visual-cobol-10.0-en/sources.tsv
 79b9a0381d57a8ce3f881de5694556a456bf30365b071074f8ed69de0383a65b *./micro-focus/visual-cobol-10.0-ja/BKCGCGDGSCS005.html
 223e464cc64aedd91ee254f2f5a9cde8dd8c549fc5b784489a8f70724a438aa1 *./micro-focus/visual-cobol-10.0-ja/BKCGCGRMCIS001F003.html
 e6a4ffebac4d00120f6fe91248052f24c8bf7504d77ea084cabe4f82ce6b7997 *./micro-focus/visual-cobol-10.0-ja/BKCGCGRMCIS001F007.html
@@ -22948,6 +22953,8 @@ e54e445e4af254e3a183b881b11293b94f55eafec698f622bf1e8662c6f83c90 *./micro-focus/
 d1cc07f15041a7efb5824d8a7e681f043291d31649470b12dc309a4e7535254f *./micro-focus/visual-cobol-11.0-ja/nested-dialects_GUID-919F0B8D-4EB5-4D0F-AAAC-AF0137E8BE68.png
 0f524adb45350affe8536ce61f07c6848d6679d64a5e18adb0511b5250ecafe1 *./micro-focus/visual-cobol-11.0-ja/toc.tsv
 256f32da68f17463d62c1cbe7fbd85ce108ebbbde9d51a2e4e509a719edb5def *./micro-focus/visual-cobol-11.0-ja/unstring-LR_GUID-A38A015F-2926-4531-A742-65C8AF4850D9.png
+0dee3c1a1a0a16cfa2b1e5727fe9b65ddf6e28b92d6b8e4ca0f21ec2e20ae958 *./micro-focus/visual-cobol-2.0-en/Upgrading_to_VC_for_VS_20.pdf
+e74bc97a9af9dcd55207a88065a8b2f6700e868a93982215c786e1c720c9e404 *./micro-focus/visual-cobol-2.0-en/sources.tsv
 c38f56fb378f5ad0382e59b261cefb9a37e14911b2ca053efd498f85a4135299 *./micro-focus/visual-cobol-3.0-ja/BKCGCGDGSCS005.html
 01417da9330258ef5e90ef002b036887fb27d4247c950a1361e5b77475abbf64 *./micro-focus/visual-cobol-3.0-ja/BKCGCGRMCIS001F007.html
 fa54d660d27df70d449932053ece51efb677b26fd15391ce25a36d17a32c8d71 *./micro-focus/visual-cobol-3.0-ja/BKCGCGRMCIS002F002.html
