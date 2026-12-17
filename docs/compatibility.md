@@ -1664,7 +1664,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   "You can't mix objects and intrinsics inside a single collection" (7.2).
 - `INVOKE item AS class`: "You can send a message to COBOL intrinsic data by using INVOKE...AS",
   which "uses the data item as an instance of the cloned class" (opfwin, 18.2.2). The class is
-  COBOLComp5, cobolcompx, cobolpicx, CobolPicX32 (`CobolPicX32 is class "picx32"`), which is
+  COBOLComp5, SignedCobolComp5 (below), cobolcompx, cobolpicx, CobolPicX32 (`CobolPicX32 is class "picx32"`), which is
   "equivalent to sending the "newClass" message to CobolPicX and specifying a 32 character
   length" (clpi3200), or a clone of one in an object reference. Where the pages of Server
   Express 4.0 SP2 are silent, the class-library source of Personal COBOL for Windows 1.1 (1996:
@@ -1719,6 +1719,19 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   no page tells (clpicx0e); `getAddress` (clintr05); an argument which is not an instance of an
   intrinsic class where one is taken; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
   of Object COBOL tells nothing.
+- SignedCobolComp5 (`SignedCobolComp5 is class "scomp5"`), which "stores a signed COBOL pic x(n)
+  comp-5" (clscm500), a subclass of COBOLComp5, of data four bytes long, as a template, with
+  `INVOKE ... AS` and in instances: the methods of COBOLComp5 above, but `lessThanbyLengthValue`
+  and `GreaterThanbyLengthValue` of its own, with a sign (clscm506, clscm505), and so `lessThan`,
+  `greaterThan`, the "or equal" comparisons and the order of a SortedCollection of values;
+  `asCOMP5` gives an instance of SignedCobolComp5 (comp5.cbl); `maximumSize`, 8, and `isComp5`
+  (clscm504). Refused: an "equal" of data of other lengths where one is negative, as its
+  `equalbyLengthValue` is that of COBOLComp5 (clscm5zz), which compares without a sign
+  (comp5.cbl); `asCharacterArray`, `description` and `asPicX` of a negative number, as the pages
+  tell "no leading zeroes" but not how the sign shows (clscm501, clscm502); and `asCompX` of a
+  negative number (clcmp503). dbcspicx (`dbcspicx is class "dbcspicx"`, cldbpi00) is refused:
+  its `size` is "the length in characters" (cldbpi0c), which depends on a double-byte
+  environment, and no page tells what makes a run one (clbase14, lhdbcs01, lhedbc01).
 - Callback (`Callback is class "callback"`, clcalb00) and entryCallback (`entryCallback is class
   "entrycll"`, clentr00). `new` of Callback takes the receiver, the name of the message and up
   to six object references, whose "addresses ... are stored" (clcalb06); that of entryCallback
@@ -2877,7 +2890,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
@@ -2909,7 +2922,7 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, also when the program which calls only passes on its own parameter, copies `BY CONTENT` and `BY VALUE` for them, which have storage of their own until the call ends, parameters of parameterized sections, `BY REFERENCE` where the argument is and `BY CONTENT` a copy with storage of its own for each argument, `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: a record where a pointer says passed on to a parameter whose address is used, as Java does not know which storage it is in, and the address of a program in another one |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
-| Classes, methods, `INVOKE`, object references | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, the NilObject, CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime has the code call, as `run` has them; a method can invoke itself; the WORKING-STORAGE of a method, which all its invocations share; the `PROCEDURE DIVISION` of a class; `WITH DATA`; class extensions, which a `CALL` registers. Refused: a group or an area in the WORKING-STORAGE of a method, a group, table or redefinition which a class inherits `WITH DATA`, the class WORKING-STORAGE or `PROCEDURE DIVISION` of a class extension, "copy" of an object whose data has groups or tables, and two methods of one paragraph whose names differ only in case. `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it. For IBM ✘: its classes are Java classes on z/OS, and Java code for them would have to fit those, see [Translating to Java](java.md) |
+| Classes, methods, `INVOKE`, object references | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, the NilObject, CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime has the code call, as `run` has them; a method can invoke itself; the WORKING-STORAGE of a method, which all its invocations share; the `PROCEDURE DIVISION` of a class; `WITH DATA`; class extensions, which a `CALL` registers. Refused: a group or an area in the WORKING-STORAGE of a method, a group, table or redefinition which a class inherits `WITH DATA`, the class WORKING-STORAGE or `PROCEDURE DIVISION` of a class extension, "copy" of an object whose data has groups or tables, and two methods of one paragraph whose names differ only in case. `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it. For IBM ✘: its classes are Java classes on z/OS, and Java code for them would have to fit those, see [Translating to Java](java.md) |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | `OPTIONAL` files | ✔ with the statuses of the interpreter, also for missing directories |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |

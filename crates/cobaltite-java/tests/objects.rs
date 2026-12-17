@@ -249,6 +249,13 @@ fn intrinsic_objects() {
     check("oo-intrinsic-objects", fixture("oo-intrinsic-objects-mf"));
 }
 
+/// SignedCobolComp5, which "stores a signed COBOL pic x(n) comp-5" (clscm500), with the comparisons
+/// of its own with a sign (clscm506, clscm505), and in a SortedCollection of values.
+#[test]
+fn signed_comp5() {
+    check("oo-signed-comp5", fixture("oo-signed-comp5-mf"));
+}
+
 /// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not
 /// understood" (clbase1x, cldelg00), and "removeDelegate" (clbase1r).
 #[test]

@@ -3145,6 +3145,7 @@ final class Cobol {
         static final String IDENTITY_SET = "iset";
         static final String COMP5 = "comp5";
         static final String COMPX = "compx";
+        static final String SCOMP5 = "scomp5";
         static final String PICX = "picx";
         static final String PICX32 = "picx32";
         static final String PICX_TO_OBJECT = "picxtoob";
@@ -3153,7 +3154,7 @@ final class Cobol {
 
         /** [MF] An intrinsic class of the library (18.1), as `Intrinsic` of cobaltite-runtime. */
         private enum Intrinsic {
-            PIC_X("cobolpicx", PICX), COMP_5("COBOLComp5", COMP5), COMP_X("cobolcompx", COMPX);
+            PIC_X("cobolpicx", PICX), COMP_5("COBOLComp5", COMP5), COMP_X("cobolcompx", COMPX), S_COMP_5("SignedCobolComp5", SCOMP5);
 
             final String className;
             final String file;
@@ -3161,6 +3162,11 @@ final class Cobol {
             Intrinsic(String className, String file) {
                 this.className = className;
                 this.file = file;
+            }
+
+            /** COBOLComp5 and its subclass SignedCobolComp5, as `is_comp5` of cobaltite-runtime. */
+            boolean isComp5() {
+                return this == COMP_5 || this == S_COMP_5;
             }
         }
 
@@ -3340,6 +3346,8 @@ final class Cobol {
                     return new IntrinsicClass(new Template(Intrinsic.COMP_5, 4));
                 case COMPX:
                     return new IntrinsicClass(new Template(Intrinsic.COMP_X, 4));
+                case SCOMP5:
+                    return new IntrinsicClass(new Template(Intrinsic.S_COMP_5, 4));
                 case PICX32:
                     return new IntrinsicClass(new Template(Intrinsic.PIC_X, 32));
                 case PICX_TO_OBJECT:
@@ -3415,12 +3423,51 @@ final class Cobol {
 
         /** [MF] The number which data of COBOLComp5 or cobolcompx hold, without a sign, as `number_in` of cobaltite-runtime. */
         private static java.math.BigInteger numberIn(Intrinsic intrinsic, byte[] bytes) {
-            boolean little = intrinsic == Intrinsic.COMP_5 && isLittle;
+            boolean little = intrinsic.isComp5() && isLittle;
             byte[] ordered = new byte[bytes.length + 1];
             for (int i = 0; i < bytes.length; i++) {
                 ordered[i + 1] = bytes[little ? bytes.length - 1 - i : i];
             }
             return new java.math.BigInteger(ordered);
+        }
+
+        /** [MF] The number which data of SignedCobolComp5 hold, with a sign, as `signed_in` of cobaltite-runtime. */
+        private static java.math.BigInteger signedIn(byte[] bytes) {
+            byte[] ordered = new byte[bytes.length];
+            for (int i = 0; i < bytes.length; i++) {
+                ordered[i] = bytes[isLittle ? bytes.length - 1 - i : i];
+            }
+            return new java.math.BigInteger(ordered);
+        }
+
+        /**
+         * [MF] Whether intrinsic data compare as the comparison k asks (less, greater, equal, less or equal, greater or equal), as
+         * `holds` in `to_intrinsic_data` of cobaltite-runtime.
+         */
+        private static boolean holds(String m, Template t, byte[] bytes, byte[] o, int k) {
+            boolean isSigned = t.intrinsic() == Intrinsic.S_COMP_5;
+            int r = t.intrinsic() == Intrinsic.PIC_X ? Integer.signum(compareCharacters(bytes, o))
+                    : isSigned ? signedIn(bytes).compareTo(signedIn(o)) : numberIn(t.intrinsic(), bytes).compareTo(numberIn(t.intrinsic(), o));
+            boolean asksEqual = k == 2 || (k == 3 && r >= 0) || (k == 4 && r <= 0);
+            if (isSigned && asksEqual && o.length != bytes.length && (signedIn(bytes).signum() < 0 || signedIn(o).signum() < 0)) {
+                throw fail("not supported: " + q(m) + " of SignedCobolComp5 data of " + bytes.length + " bytes with " + o.length
+                        + " bytes where one is negative, as the class compares for \"less than\" with a sign (clscm506) and for \"equal\" by the method of COBOLComp5, without one (clscm5zz, comp5.cbl)");
+            }
+            return switch (k) {
+                case 0 -> r < 0;
+                case 1 -> r > 0;
+                case 2 -> r == 0;
+                case 3 -> r <= 0;
+                default -> r >= 0;
+            };
+        }
+
+        /** [MF] The digits of a number "with no leading zeroes", as `digits` in `to_intrinsic_data` of cobaltite-runtime. */
+        private static byte[] digitsIn(String m, Template t, byte[] bytes) {
+            if (t.intrinsic() == Intrinsic.S_COMP_5 && signedIn(bytes).signum() < 0) {
+                throw fail("not supported: " + q(m) + " of negative SignedCobolComp5 data, as the pages tell \"no leading zeroes\" (clscm501, clscm502) but not how the sign shows");
+            }
+            return digitsOf(numberIn(t.intrinsic(), bytes));
         }
 
         /** [MF] How cobolpicx compares its data, as COBOL does, with spaces after the shorter, as `compare_characters` of cobaltite-runtime. */
@@ -3478,7 +3525,7 @@ final class Cobol {
 
         /** [MF] The bytes of a number of COBOLComp5 or cobolcompx of a size, as `number_bytes` of cobaltite-runtime. */
         private static byte[] numberBytes(Intrinsic intrinsic, java.math.BigInteger number, int size) {
-            boolean little = intrinsic == Intrinsic.COMP_5 && isLittle;
+            boolean little = intrinsic.isComp5() && isLittle;
             byte[] bytes = new byte[size];
             for (int i = 0; i < size; i++) {
                 byte b = number.shiftRight(8 * i).byteValue();
@@ -3510,7 +3557,7 @@ final class Cobol {
         private static Object toIntrinsicData(Template t, byte[] bytes, Arg item, Instance self, String name, int gives, String given, Area givenArea, Arg[] arguments) {
             String c = t.intrinsic().className;
             boolean isPicX = t.intrinsic() == Intrinsic.PIC_X;
-            String truth = t.intrinsic() == Intrinsic.COMP_5 ? "PIC 99 COMP-5" : "PIC 99 COMP-X";
+            String truth = t.intrinsic().isComp5() ? "PIC 99 COMP-5" : "PIC 99 COMP-X";
             String[] compared = {"lessThanbyLengthValue", "greaterThanbyLengthValue", "equalbyLengthValue", "lessThanOrEqualByLengthValue", "greaterThanOrEqualByLengthValue"};
             if (name.equalsIgnoreCase("size") || name.equalsIgnoreCase("sizeInBytes")) {
                 noArguments(name, arguments);
@@ -3519,14 +3566,7 @@ final class Cobol {
             for (int k = 0; k < compared.length; k++) {
                 if (name.equalsIgnoreCase(compared[k])) {
                     byte[] o = otherData(compared[k], c, isPicX, arguments);
-                    int order = isPicX ? compareCharacters(bytes, o) : numberIn(t.intrinsic(), bytes).compareTo(numberIn(t.intrinsic(), o));
-                    boolean value = switch (k) {
-                        case 0 -> order < 0;
-                        case 1 -> order > 0;
-                        case 2 -> order == 0;
-                        case 3 -> order <= 0;
-                        default -> order >= 0;
-                    };
+                    boolean value = holds(compared[k], t, bytes, o, k);
                     return giveBoolean(compared[k], gives, given, value, truth);
                 }
             }
@@ -3535,14 +3575,7 @@ final class Cobol {
                 if (name.equalsIgnoreCase(byObject[k])) {
                     byte[] o = instanceIn(byObject[k], one(byObject[k], arguments)).bytes();
                     fits(byObject[k], c, isPicX, o.length);
-                    int order = isPicX ? compareCharacters(bytes, o) : numberIn(t.intrinsic(), bytes).compareTo(numberIn(t.intrinsic(), o));
-                    boolean value = switch (k) {
-                        case 0 -> order < 0;
-                        case 1 -> order > 0;
-                        case 2 -> order == 0;
-                        case 3 -> order <= 0;
-                        default -> order >= 0;
-                    };
+                    boolean value = holds(byObject[k], t, bytes, o, k);
                     return giveBoolean(byObject[k], gives, given, value, "PIC 99 COMP-5");
                 }
             }
@@ -3598,7 +3631,10 @@ final class Cobol {
             boolean toComp5 = name.equalsIgnoreCase("asCOMP5");
             if ((toComp5 || name.equalsIgnoreCase("asCompX")) && !isPicX) {
                 noArguments(name, arguments);
-                Intrinsic to = toComp5 ? Intrinsic.COMP_5 : Intrinsic.COMP_X;
+                Intrinsic to = toComp5 ? (t.intrinsic() == Intrinsic.S_COMP_5 ? Intrinsic.S_COMP_5 : Intrinsic.COMP_5) : Intrinsic.COMP_X;
+                if (t.intrinsic() == Intrinsic.S_COMP_5 && to == Intrinsic.COMP_X && signedIn(bytes).signum() < 0) {
+                    throw fail("not supported: \"asCompX\" of negative SignedCobolComp5 data, as cobolcompx holds numbers without a sign, and no page tells what \"the same value\" (clcmp503) is then");
+                }
                 long made;
                 if (self != null && to == t.intrinsic()) {
                     made = all.indexOf(self) + 1;
@@ -3610,7 +3646,7 @@ final class Cobol {
             }
             if (name.equalsIgnoreCase("asPicX") && !isPicX) {
                 noArguments("asPicX", arguments);
-                byte[] digits = digitsOf(numberIn(t.intrinsic(), bytes));
+                byte[] digits = digitsIn("asPicX", t, bytes);
                 return giveObject("asPicX", gives, given, madeLibrary(new Value(new Template(Intrinsic.PIC_X, digits.length), digits), false));
             }
             if (name.equalsIgnoreCase("equalsIgnoreCasebyLengthValue") && isPicX) {
@@ -3619,7 +3655,7 @@ final class Cobol {
                         && java.util.Arrays.equals(folded(bytes, true, "equalsIgnoreCasebyLengthValue", c), folded(o, true, "equalsIgnoreCasebyLengthValue", c));
                 return giveBoolean("equalsIgnoreCasebyLengthValue", gives, given, same, truth);
             }
-            if ((name.equalsIgnoreCase("isComp5") && t.intrinsic() == Intrinsic.COMP_5) || (name.equalsIgnoreCase("isCompX") && t.intrinsic() == Intrinsic.COMP_X)) {
+            if ((name.equalsIgnoreCase("isComp5") && t.intrinsic().isComp5()) || (name.equalsIgnoreCase("isCompX") && t.intrinsic() == Intrinsic.COMP_X)) {
                 noArguments(name, arguments);
                 return giveBoolean(name, gives, given, true, "PIC 99 COMP-5");
             }
@@ -3723,7 +3759,7 @@ final class Cobol {
             }
             if (name.equalsIgnoreCase("asCharacterArray") || (name.equalsIgnoreCase("description") && !isPicX)) {
                 noArguments(name, arguments);
-                byte[] characters = isPicX ? bytes.clone() : digitsOf(numberIn(t.intrinsic(), bytes));
+                byte[] characters = isPicX ? bytes.clone() : digitsIn(name, t, bytes);
                 return giveObject(name, gives, given, newCharacters(characters, false));
             }
             if (name.equalsIgnoreCase("description")) {
@@ -3805,6 +3841,7 @@ final class Cobol {
                 case PICX32:
                 case COMP5:
                 case COMPX:
+                case SCOMP5:
                     return toIntrinsicClass(((IntrinsicClass) libraryClassOf(file)).template(), name, gives, given, arguments);
                 default:
                     throw fail("not supported in Java yet: the class " + file + " of the class library");
@@ -5037,7 +5074,7 @@ final class Cobol {
                 noArguments(name, arguments);
                 return giveBoolean(name, gives, given, false, "PIC 99 COMP-5");
             }
-            if ((name.equalsIgnoreCase("isComp5") && template.intrinsic() == Intrinsic.COMP_5) || (name.equalsIgnoreCase("containsCharacters") && !isNumber)) {
+            if ((name.equalsIgnoreCase("isComp5") && template.intrinsic().isComp5()) || (name.equalsIgnoreCase("containsCharacters") && !isNumber)) {
                 noArguments(name, arguments);
                 return giveBoolean(name, gives, given, true, "PIC 99 COMP-5");
             }
@@ -6761,25 +6798,14 @@ final class Cobol {
 
         private static java.math.BigInteger valueNumber(Template t, long element) {
             byte[] bytes = ((Value) libraryOf(element)).bytes();
-            boolean little;
-            switch (t.intrinsic()) {
-                case COMP_5:
-                    little = isLittle;
-                    break;
-                case COMP_X:
-                    little = false;
-                    break;
-                default:
-                    throw fail("not supported: a SortedCollection of values of cobolpicx, as no page tells how characters are ordered");
+            if (t.intrinsic() == Intrinsic.PIC_X) {
+                throw fail("not supported: a SortedCollection of values of cobolpicx, as no page tells how characters are ordered");
             }
-            if (bytes.length > 16) {
-                throw fail("not supported: a SortedCollection of values of " + bytes.length + " bytes, more than 16");
+            if (bytes.length > 8) {
+                throw fail("not supported: a SortedCollection of values of " + bytes.length + " bytes, more than 8");
             }
-            byte[] ordered = new byte[bytes.length + 1];
-            for (int i = 0; i < bytes.length; i++) {
-                ordered[i + 1] = bytes[little ? bytes.length - 1 - i : i];
-            }
-            return new java.math.BigInteger(ordered);
+            // Without a sign, but SignedCobolComp5 with one (clscm506), as `value_order` of cobaltite-runtime.
+            return t.intrinsic() == Intrinsic.S_COMP_5 ? signedIn(bytes) : numberIn(t.intrinsic(), bytes);
         }
 
         /** The class and those which it inherits from, itself first. */
