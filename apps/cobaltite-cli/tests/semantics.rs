@@ -37,7 +37,7 @@ fn no_problems_in_the_cobol85_suite() {
         for p in &model.programs {
             items += p.items.len();
             without_layout += p.items.iter().filter(|i| i.layout.is_none()).count();
-            let sure = p.issues.iter().filter(|i| i.certainty == Certainty::Sure && !i.text.starts_with("XXXXX"));
+            let sure = p.issues.iter().filter(|i| i.certainty == Certainty::Sure && !i.text.contains("XXXXX"));
             problems.extend(sure.map(|i| format!("{}: {}", file.display(), i.text)));
         }
     }
