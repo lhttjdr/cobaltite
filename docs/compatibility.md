@@ -1652,6 +1652,35 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   back a set of a class which no page tells. The own `add` and `remove` of Collection, which
   "Raise an exception as this should be implemented by a subclass" (clcoll01, clcoll0x), no
   collection gets, as each has its own.
+- The iterator methods of Array, OrderedCollection, SortedCollection, Bag, ValueSet and
+  IdentitySet, which pass each element to the method of a Callback, written in COBOL: "To use
+  any of the iterator methods you need to provide a Callback object. The Callback is passed each
+  element of the collection as a parameter in turn" (opfwcl). The method gets, after the
+  parameters which `new` of the Callback stored (clcalb05), the element, an object reference or
+  for a collection "ofValues" its data: `do`, `doWithOutCopy` and `reverseDo` (clcoll0k,
+  clseqn0b, clseqn0c, clseqn0y, clbagg05, clvalu06, clvalu07, clvalu0g), `keysAndDatado` with the
+  index in PIC S9(9) COMP-5 before it (clseqn0n), `withDo` with the element of the other
+  collection after it (clseqn12), which raises an exception for collections of different sizes,
+  `select` and `reject`, whose method gives back 1 or 0 in PIC X COMP-5 (clcoll11, clcoll0w,
+  clseqn10, clseqn0u, cldyar0t, cldyar0k), `collect`, whose method gives back the new element
+  (clcoll0b, clseqn03, cldyar0b), `detect` (clcoll0h), which raises an exception if no element
+  is found, `findFirst` and `findLast` (clseqn0e, clseqn0f), `removeAllSuchThat` (cldyar0m) and
+  `quitIteration` (clcoll0v). The new collection of `select`, `reject` and `collect` is one of
+  the species of this one, an OrderedCollection of a SortedCollection (clsrtd0d). Where the
+  pages are silent, they do what collectn.cbl, sequence.cbl, dynarray.cbl, bag.cbl and
+  valueset.cbl of Personal COBOL for Windows 1.1 do: `do`, `reverseDo`, `keysAndDatado`,
+  `withDo`, `collect` and `detect` pass the elements of a copy, so the method can change the
+  collection; `removeAllSuchThat` removes each element as soon as the method gives back 1;
+  `quitIteration` without an iteration does nothing, and `findFirst`, `findLast` and
+  `removeAllSuchThat` do not look at it; the exceptions are 6 and 12 of oocobol.err. Interpreter,
+  compiled programs and Java alike. Refused: a change to the collection by the method while
+  `doWithOutCopy`, `findFirst`, `findLast`, `removeAllSuchThat` or `select` and `reject` of an
+  Array read the collection itself, as no page tells which elements they pass then; a Bag or set
+  with two elements which are not equal, as it "stores non-ordered elements" (clbagg00,
+  clvalu00); a method of `do` with RETURNING, which its interface does not have (opfwcl);
+  `withDo` of collections "ofValues"; an entryCallback; `quitIteration` while the lowest
+  iteration is over another collection, as the page tells of "this collection" but collectn.cbl
+  quits any; and in Java `collect` of cobolpicx data.
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
