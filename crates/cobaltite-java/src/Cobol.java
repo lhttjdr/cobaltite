@@ -3269,7 +3269,7 @@ final class Cobol {
             throw fail("not supported: \"" + method + "\" with " + argument.name + ", which does not refer to " + a);
         }
 
-        /** [MF] "equal" of CharacterArray, as `same_characters` of cobaltite-runtime. */
+        /** [MF] "equal" of Filename, as `same_characters` of cobaltite-runtime. */
         private static boolean sameCharacters(String method, byte[] x, byte[] y) {
             byte[] shorter = x.length <= y.length ? x : y;
             byte[] longer = x.length <= y.length ? y : x;
@@ -3280,7 +3280,7 @@ final class Cobol {
             if (!spacesAfter) {
                 return java.util.Arrays.equals(x, y);
             }
-            throw fail("not supported: \"" + method + "\" of CharacterArrays of " + x.length + " and " + y.length
+            throw fail("not supported: \"" + method + "\" of Filenames of " + x.length + " and " + y.length
                     + " characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal");
         }
 
@@ -3997,7 +3997,9 @@ final class Cobol {
                 return giveObject(name, gives, given, newCharacters(characters, false));
             }
             if (name.equalsIgnoreCase("description")) {
-                throw fail("not supported: \"description\" of " + c + ", which is the \"description\" of a CharacterArray of its characters (clpicx0e, picx.cbl), whose value no page tells");
+                // That of a CharacterArray of its characters (clpicx0e, picx.cbl): between quotation marks (chararry.cbl).
+                noArguments(name, arguments);
+                return giveObject(name, gives, given, newCharacters(quoted(bytes), false));
             }
             if (name.equalsIgnoreCase("getAddress")) {
                 throw fail("not supported: \"getAddress\" of " + c
@@ -4315,7 +4317,7 @@ final class Cobol {
             Characters ca = libraryOf(a) instanceof Characters c ? c : null;
             Characters cb = libraryOf(b) instanceof Characters c ? c : null;
             if (ca != null && cb != null && ca.isBytes == cb.isBytes) {
-                return sameCharacters(method, ca.bytes, cb.bytes);
+                return compareCharacters(ca.bytes, cb.bytes) == 0; // As "equal" of CharacterArray and ByteArray (chararry.cbl, picx.cbl).
             }
             if (ca != null || cb != null) {
                 Characters t = ca != null ? ca : cb;
@@ -6700,16 +6702,15 @@ final class Cobol {
         }
 
         /** [MF] The lines of a string, "delimeted by the linefeed character" (clchar09). */
-        private static List<byte[]> lines(byte[] text, String which) {
-            if (text.length == 0 || text[text.length - 1] == '\n') {
-                throw fail("not supported: \"asSeparateLines\" of " + which
-                        + " which is empty or ends with a linefeed, as the class library reference does not tell whether a line comes after it");
-            }
+        private static List<byte[]> lines(byte[] text) {
+            // None of no length, as chararry.cbl and picx.cbl make them.
             List<byte[]> out = new ArrayList<>();
             int start = 0;
             for (int i = 0; i <= text.length; i++) {
                 if (i == text.length || text[i] == '\n') {
-                    out.add(java.util.Arrays.copyOfRange(text, start, i));
+                    if (i > start) {
+                        out.add(java.util.Arrays.copyOfRange(text, start, i));
+                    }
                     start = i + 1;
                 }
             }
@@ -6790,13 +6791,137 @@ final class Cobol {
                 java.util.Arrays.fill(u.bytes, (byte) ' ');
                 u.undefined = true;
                 return giveObject(name, gives, given, madeLibrary(u, false));
+            } else if (name.equalsIgnoreCase("withSpaceTerminator") && !isBytes) {
+                // To the first space, as chararry.cbl of Personal COBOL for Windows 1.1 has it, whose page tells of a null (clchar1j).
+                Arg value = one("withSpaceTerminator", arguments);
+                byte[] bytes = value.bytes();
+                int end = -1;
+                for (int i = 0; i < bytes.length && end < 0; i++) {
+                    end = bytes[i] == ' ' ? i : -1;
+                }
+                if (end < 0) {
+                    throw fail("the method \"withSpaceTerminator\" takes a string which ends with a space, but " + value.name + " has none");
+                }
+                characters = java.util.Arrays.copyOf(bytes, end);
             } else if (name.equalsIgnoreCase("withSpaceTerminator")) {
-                throw fail("not supported: \"withSpaceTerminator\" of " + className
-                        + ", whose name tells of a space at the end, but whose page tells of a null-terminated string (clchar1j, clbyar1i)");
+                throw fail("not supported: \"withSpaceTerminator\" of ByteArray, whose name tells of a space at the end, but whose page tells of a null-terminated string (clbyar1i), and no source of ByteArray tells which");
+            } else if (name.equalsIgnoreCase("ofValues") && !isBytes) {
+                // The template "is not used" (clchar16): chararry.cbl gives what "new" gives.
+                if (arguments.length != 2) {
+                    throw fail("the method \"ofValues\" has two parameters");
+                }
+                if (!arguments[0].isObject()) {
+                    throw fail("the method \"ofValues\" takes a template, an object reference, first, but " + arguments[0].name + " is not one");
+                }
+                Characters u = new Characters(new byte[sizeIn(name, arguments[1])], false);
+                java.util.Arrays.fill(u.bytes, (byte) ' ');
+                u.undefined = true;
+                return giveObject(name, gives, given, madeLibrary(u, false));
+            } else if (name.equalsIgnoreCase("ofValues")) {
+                throw fail("not supported: \"ofValues\" of ByteArray, as its page tells only that the template is not used (clbyar15), not what it makes, and no source of ByteArray tells it");
+            } else if (refusedTextMethod(isBytes, name) != null) {
+                throw fail(refusedTextMethod(isBytes, name));
             } else {
                 throw fail("not supported: the method \"" + name + "\" of the class " + className + " of the class library");
             }
             return giveObject(name, gives, given, newCharacters(characters, isBytes));
+        }
+
+        /** [MF] Why a method of CharacterArray which only Server Express 4.0 SP2 has is not executed, or null, as `refused_text_method` of cobaltite-runtime. */
+        private static String refusedTextMethod(boolean isBytes, String name) {
+            if (isBytes) {
+                return null;
+            }
+            String[][] dbcs = {{"getDBCSClass", "clchar1k, clchar1l"}, {"getSBCSClass", "clchar1m, clchar1n"}, {"asDBKatakana", "clchar1o"}, {"asDoubleByte", "clchar1p"},
+                    {"asHiragana", "clchar1q"}, {"asSBKatakana", "clchar1r"}, {"asSingleByte", "clchar1s"}};
+            for (String[] d : dbcs) {
+                if (name.equalsIgnoreCase(d[0])) {
+                    return "not supported: \"" + d[0] + "\" of CharacterArray, a method of double-byte environments (" + d[1]
+                            + "), as no page tells what makes a run one (cldbar00, clbase14, lhdbcs01, lhedbc01)";
+                }
+            }
+            if (name.equalsIgnoreCase("charLengthInBytes")) {
+                return "not supported: \"charLengthInBytes\" of CharacterArray, as which characters are double-byte depends on a code page, which no page names (clchar0c)";
+            } else if (name.equalsIgnoreCase("AsUnicode")) {
+                return "not supported: \"AsUnicode\" of CharacterArray, which \"Returns a unicode string\" (clchar1t), as no page tells its encoding nor its class";
+            } else if (name.equalsIgnoreCase("ToOEM") || name.equalsIgnoreCase("ToOEMInLine")) {
+                return "not supported: the methods \"ToOEM\" and \"ToOEMInLine\" of CharacterArray, which translate into \"the OEM-defined character set\" (clchar1w, clchar1x), as no page tells which one that is";
+            } else if (name.equalsIgnoreCase("fromResource")) {
+                return "not supported: \"fromResource\" of CharacterArray, which loads a string \"from a resource\" of a module (clchar1u), as no page tells what a resource is on this system";
+            } else if (name.equalsIgnoreCase("initializeClassExtension")) {
+                return "not supported: \"initializeClassExtension\" of CharacterArray, whose page holds the texts of other methods (clchar1v)";
+            }
+            return null;
+        }
+
+        /** [MF] What a comparison of a CharacterArray or ByteArray compares with, as `compared_with` of cobaltite-runtime. */
+        private static byte[] comparedWith(String method, Arg argument) {
+            if (!argument.isObject()) {
+                throw fail("the method \"" + method + "\" takes a CharacterArray or a ByteArray, but " + argument.name + " is not an object reference");
+            }
+            Instance o = argument.object == 0 ? null : all.get((int) argument.object - 1);
+            Object library = o == null || o.isGone ? null : o.library;
+            if (library instanceof Characters c && c.undefined) {
+                throw fail("not supported: \"" + method + "\" with " + argument.name + ", a " + c.name()
+                        + " whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)");
+            }
+            if (library instanceof Characters c) {
+                return c.bytes.clone();
+            }
+            if (library instanceof Value v && v.template().intrinsic() == Intrinsic.PIC_X) {
+                return v.bytes().clone();
+            }
+            throw fail("not supported: \"" + method + "\" with " + argument.name + ", which does not refer to a CharacterArray, a ByteArray or an instance of cobolpicx");
+        }
+
+        /** [MF] The first compareLength bytes of compareValue, as `by_length_value` of cobaltite-runtime. */
+        private static byte[] byLengthValue(String method, Arg[] arguments) {
+            if (arguments.length != 2) {
+                throw fail("the method \"" + method + "\" has two parameters");
+            }
+            int n = sizeIn(method, arguments[0]);
+            byte[] given = arguments[1].bytes();
+            if (given.length < n) {
+                throw fail("\"" + method + "\" reads " + n + " bytes of " + arguments[1].name + ", which has " + given.length + ", so it would read past its end");
+            }
+            if (n == 0) {
+                throw fail("not supported: \"" + method + "\" with the length 0, as the data it compares with has at least one byte");
+            }
+            return java.util.Arrays.copyOf(given, n);
+        }
+
+        /** [MF] "equalsIgnoreCase" of CharacterArray and ByteArray, as `equal_ignoring_case` of cobaltite-runtime. */
+        private static boolean equalIgnoringCase(boolean isBytes, String method, byte[] x, byte[] y) {
+            String which = isBytes ? "a ByteArray" : "a CharacterArray";
+            byte[] a = folded(x, true, method, which);
+            byte[] b = folded(y, true, method, which);
+            boolean isEqual = compareCharacters(a, b) == 0;
+            if (isEqual && a.length != b.length && isBytes) {
+                throw fail("not supported: \"" + method + "\" of ByteArrays of " + a.length + " and " + b.length
+                        + " bytes which differ only by spaces at the end, as chararry.cbl gives true then and picx.cbl, of cobolpicx, which \"provides the same functionality as ByteArray\" (clbyar00), false");
+            }
+            return isEqual;
+        }
+
+        /** [MF] Characters between quotation marks, as "description" of chararry.cbl gives them. */
+        private static byte[] quoted(byte[] characters) {
+            byte[] made = new byte[characters.length + 2];
+            made[0] = '"';
+            System.arraycopy(characters, 0, made, 1, characters.length);
+            made[made.length - 1] = '"';
+            return made;
+        }
+
+        /** [MF] The orders for which a comparison of a CharacterArray gives true, {} for "compareTo", or null if it is none, as `compared` of cobaltite-runtime. */
+        private static int[] compared(String name) {
+            Object[][] kinds = {{"compareTo", new int[] {}}, {"greaterThan", new int[] {1}}, {"lessThan", new int[] {-1}}, {"greaterThanOrEqual", new int[] {1, 0}},
+                    {"lessThanOrEqual", new int[] {-1, 0}}, {"GreaterThanbyLengthValue", new int[] {1}}, {"lessThanbyLengthValue", new int[] {-1}}};
+            for (Object[] c : kinds) {
+                if (name.equalsIgnoreCase((String) c[0])) {
+                    return (int[]) c[1];
+                }
+            }
+            return null;
         }
 
         /** [MF] A message to a CharacterArray or ByteArray, as `to_character_array` of cobaltite-runtime. */
@@ -6814,9 +6939,65 @@ final class Cobol {
                 // (clchar0l, clbyar0k; clchar0m, clbyar0l)
                 byte[] others = stringOf(name, c.isBytes, one(name, arguments));
                 boolean isEqual = name.equalsIgnoreCase("equal")
-                        ? sameCharacters(name, characters, others)
-                        : sameCharacters(name, folded(characters, false, name, which), folded(others, false, name, which));
+                        ? compareCharacters(characters, others) == 0
+                        : equalIgnoringCase(c.isBytes, name, characters, others);
                 return giveBoolean(name, gives, given, isEqual, "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("equalsIgnoreCasebyLengthValue")) {
+                // (clchar17, clbyar16) by chararry.cbl.
+                boolean isEqual = equalIgnoringCase(c.isBytes, name, characters, byLengthValue(name, arguments));
+                return giveBoolean(name, gives, given, isEqual, "PIC 99 COMP-5");
+            } else if (compared(name) != null) {
+                // (clchar0e, clchar0s, clchar0z, clchar0t, clchar10, clchar0v, clchar11; clbyar0d, clbyar0r, clbyar0y, clbyar0s, clbyar0z, clbyar0u,
+                // clbyar10) as alphanumeric items, by chararry.cbl and picx.cbl.
+                int[] wanted = compared(name);
+                byte[] others = name.toLowerCase().endsWith("bylengthvalue") ? byLengthValue(name, arguments) : comparedWith(name, one(name, arguments));
+                int order = Integer.signum(compareCharacters(characters, others));
+                if (wanted.length == 0) {
+                    return giveInteger(name, gives, given, order);
+                }
+                boolean is = false;
+                for (int w : wanted) {
+                    is |= w == order;
+                }
+                return giveBoolean(name, gives, given, is, "PIC 99 COMP-5");
+            } else if (name.equalsIgnoreCase("hash")) {
+                // (clchar0x, clbyar0w) by chararry.cbl and picx.cbl.
+                noArguments(name, arguments);
+                Integer value = hashOf(new Template(Intrinsic.PIC_X, characters.length), characters);
+                if (value == null) {
+                    throw fail("not supported: \"hash\" of " + which + " whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then");
+                }
+                return giveInteger(name, gives, given, value);
+            } else if (name.equalsIgnoreCase("description") && !c.isBytes) {
+                // (clchar0j) between quotation marks, by chararry.cbl.
+                noArguments(name, arguments);
+                made = quoted(characters);
+            } else if (name.equalsIgnoreCase("description")) {
+                throw fail("not supported: \"description\" of a ByteArray, as its page does not tell it (clbyar0i), and no source of ByteArray does: chararry.cbl gives a string of the class of the receiver, picx.cbl a CharacterArray");
+            } else if (name.equalsIgnoreCase("getAddress")) {
+                throw fail("not supported: \"getAddress\" of " + which + ", which gives \"the address of the value in this instance\" (" + (c.isBytes ? "clbyar0n" : "clchar0o")
+                        + "), as the characters of objects of the class library are not in storage of the run which a pointer addresses");
+            } else if (name.equalsIgnoreCase("getValueWithSizeAtPosition")) {
+                throw fail("not supported: \"getValueWithSizeAtPosition\" of " + which + ", as its page does not tell whether the position lnkOffset counts from 0 or from 1 ("
+                        + (c.isBytes ? "clbyar0v" : "clchar0w") + "), the same in Server Express 2.0, and chararry.cbl of Personal COBOL for Windows 1.1 has no such method");
+            } else if (name.equalsIgnoreCase("asPicX")) {
+                // (clchar08, clbyar08) a clone of cobolpicx for its length, as chararry.cbl makes it.
+                noArguments(name, arguments);
+                if (characters.length == 0) {
+                    throw fail("not supported: \"asPicX\" of " + which + " of no characters, as \"newClass\" of cobolpicx, which it sends, makes a clone for 1 byte or more");
+                }
+                return giveObject(name, gives, given, madeLibrary(new Value(new Template(Intrinsic.PIC_X, characters.length), characters.clone()), false));
+            } else if (name.equalsIgnoreCase("asCOMP5Object")) {
+                // (clchar03, clbyar03) what "asCOMP5" gives, in an instance of COBOLComp5.
+                noArguments(name, arguments);
+                int value;
+                try {
+                    value = digitsValue(characters, which);
+                } catch (RuntimeException e) {
+                    throw fail("not supported: \"asCOMP5Object\" of " + which + " which is not only digits of a number up to 999999999, as the class library reference does not tell what it does then");
+                }
+                byte[] bytes = numberBytes(Intrinsic.COMP_5, java.math.BigInteger.valueOf(value), 4);
+                return giveObject(name, gives, given, madeLibrary(new Value(new Template(Intrinsic.COMP_5, 4), bytes), false));
             } else if (name.equalsIgnoreCase("asHEX")) {
                 // "Assumes contents of this instance are hexadecimal numbers and returns as a PIC 9(9) COMP-5" (clchar04, clbyar04; cldbar06),
                 // the same in Server Express 2.0 and 4.0 SP2: of other contents, and of more digits than PIC 9(9) COMP-5 holds, the pages do not tell.
@@ -6832,16 +7013,14 @@ final class Cobol {
             } else if (name.equalsIgnoreCase("isCompatible")) {
                 // "Returns true (1) if this collection and aCollection are compatible ... An exception will be raised if the collections are
                 // incompatible" (clchar0y, clbyar0x): one of the same class is; which others are, the pages do not tell.
+                // chararry.cbl gives true whatever aCollection is; of ByteArray, which has no source, one of the same class is.
                 Arg other = one("isCompatible", arguments);
                 long o = objectOf("isCompatible", other);
-                if (!(libraryOf(o) instanceof Characters oc && oc.isBytes == c.isBytes && !oc.undefined)) {
+                if (c.isBytes && !(libraryOf(o) instanceof Characters oc && oc.isBytes == c.isBytes && !oc.undefined)) {
                     throw fail("not supported: \"isCompatible\" of " + which + " with " + other.name + ", which is not " + which
                             + ", as the pages do not tell which collections are compatible");
                 }
                 return giveBoolean("isCompatible", gives, given, true, "PIC 99 COMP-5");
-            } else if (name.equalsIgnoreCase("charLengthInBytes") && !c.isBytes) {
-                // "Return 2 if lnkChar is a Double-Byte character, 1 if lnkChar is a Single-Byte character" (clchar0c).
-                throw fail("not supported: \"charLengthInBytes\" of a CharacterArray, as which characters are double-byte depends on a code page, which no page names");
             } else if (name.equalsIgnoreCase("getValue")) {
                 // (clchar0p, clbyar0o)
                 noArguments("getValue", arguments);
@@ -6957,8 +7136,12 @@ final class Cobol {
                     made[i] = characters[characters.length - 1 - i];
                 }
             } else if (name.equalsIgnoreCase("concat")) {
-                // (clchar0f, clbyar0e)
-                byte[] others = stringOf(name, c.isBytes, one(name, arguments));
+                // (clchar0f, clbyar0e): of the same class, or an instance of cobolpicx.
+                Arg other = one(name, arguments);
+                Instance io = other.isObject() && other.object != 0 ? all.get((int) other.object - 1) : null;
+                byte[] others = io != null && !io.isGone && io.library instanceof Value v && v.template().intrinsic() == Intrinsic.PIC_X
+                        ? v.bytes().clone()
+                        : stringOf(name, c.isBytes, other);
                 made = java.util.Arrays.copyOf(characters, characters.length + others.length);
                 System.arraycopy(others, 0, made, characters.length, others.length);
             } else if (name.equalsIgnoreCase("concatZ")) {
@@ -6989,24 +7172,16 @@ final class Cobol {
                 noArguments(name, arguments);
                 boolean isArray = name.equalsIgnoreCase("asArrayOfSubStrings");
                 List<Long> elements = new ArrayList<>();
-                for (byte[] part : isArray ? subStrings(characters) : lines(characters, which)) {
+                for (byte[] part : isArray ? subStrings(characters) : lines(characters)) {
                     elements.add(newCharacters(part, c.isBytes));
                 }
-                Object collection = isArray ? new ArrayOf(elements, null) : new Ordered(elements, elements.size(), null);
+                Object collection = isArray ? new ArrayOf(elements, null) : new Ordered(elements, 5, null);
                 return giveObject(name, gives, given, madeLibrary(collection, false));
             } else if (name.equalsIgnoreCase("growTo")) {
-                // (clchar0u, clbyar0t)
-                Arg size = one(name, arguments);
-                if (gives != GIVES_NOTHING) {
-                    throw fail("not supported: \"growTo\" with " + given + " after RETURNING, as the class library reference does not tell what it gives back");
-                }
-                int n = sizeIn(name, size);
-                if (n > characters.length) {
-                    throw fail("not supported: \"growTo\" of " + which + " of " + characters.length + " characters to " + n
-                            + ", as the class library reference does not tell what it holds after them");
-                }
+                // (clchar0u, clbyar0t) that of SequencedCollection (class "sequence" of Personal COBOL for Windows 1.1): low-values after, the receiver back.
+                int n = sizeIn(name, one(name, arguments));
                 c.bytes = java.util.Arrays.copyOf(characters, n);
-                return null;
+                return gives == GIVES_NOTHING ? null : giveObject(name, gives, given, all.indexOf(object) + 1);
             } else if (name.equalsIgnoreCase("finalize")) {
                 // Of Base (clbase0u).
                 noArguments("finalize", arguments);
@@ -7016,6 +7191,8 @@ final class Cobol {
                 // Of Base (clbase10).
                 noArguments("isClass", arguments);
                 return giveBoolean("isClass", gives, given, false, "PIC 99 COMP-5");
+            } else if (refusedTextMethod(c.isBytes, name) != null) {
+                throw fail(refusedTextMethod(c.isBytes, name));
             } else {
                 throw fail("not supported: the method \"" + name + "\" of " + which + " of the class library");
             }
@@ -7326,12 +7503,13 @@ final class Cobol {
                     size = there.size();
                 }
                 return giveWord(name, gives, given, size);
-            } else if (name.equalsIgnoreCase("setPathZ") || name.equalsIgnoreCase("setBasenameZ") || name.equalsIgnoreCase("setExtensionZ")) {
-                // (clflnm0x, clflnm0t, clflnm0v)
-                byte[] part = upToNull(name, one(name, arguments));
+            } else if (List.of("setPathZ", "setBasenameZ", "setExtensionZ", "setPath", "setBasename", "setExtension").stream().anyMatch(name::equalsIgnoreCase)) {
+                // (clflnm0x, clflnm0t, clflnm0v; clflnm0w, clflnm0s, clflnm0u with a CharacterArray, which "withName" takes, clflnm12)
+                boolean withZ = name.endsWith("Z") || name.endsWith("z");
+                byte[] part = withZ ? upToNull(name, one(name, arguments)) : stringOf(name, false, one(name, arguments));
                 givesNothing(name, gives, given);
                 int file = splitDirectory(filename, name);
-                boolean isPath = name.equalsIgnoreCase("setPathZ");
+                boolean isPath = name.equalsIgnoreCase("setPathZ") || name.equalsIgnoreCase("setPath");
                 newPart(part, name, isPath);
                 byte[] path = java.util.Arrays.copyOf(filename, file);
                 byte[] rest = java.util.Arrays.copyOfRange(filename, file, filename.length);
@@ -7341,7 +7519,7 @@ final class Cobol {
                     int point = splitExtension(rest, name);
                     byte[] base = java.util.Arrays.copyOf(rest, point);
                     byte[] extension = java.util.Arrays.copyOfRange(rest, point + 1, rest.length);
-                    f.name = name.equalsIgnoreCase("setBasenameZ")
+                    f.name = name.equalsIgnoreCase("setBasenameZ") || name.equalsIgnoreCase("setBasename")
                             ? joined(path, part, new byte[] {'.'}, extension)
                             : joined(path, base, new byte[] {'.'}, part);
                 }
@@ -7355,9 +7533,9 @@ final class Cobol {
                 // Of Base (clbase10).
                 noArguments(name, arguments);
                 return giveBoolean(name, gives, given, false, "PIC 99 COMP-5");
-            } else if (List.of("basename", "extension", "path", "filenameWithOutDir", "setBasename", "setExtension", "setPath").stream().anyMatch(name::equalsIgnoreCase)) {
-                throw fail("not supported: \"" + name + "\" of Filename, as the class library reference does not tell the class of the object which it gives back or takes"
-                        + " (clflnm05, clflnm0e, clflnm0r, clflnm0f, clflnm0s, clflnm0u, clflnm0w): \"setPathZ\", \"setBasenameZ\" and \"setExtensionZ\" with \"getValue\" are executed");
+            } else if (List.of("basename", "extension", "path", "filenameWithOutDir").stream().anyMatch(name::equalsIgnoreCase)) {
+                throw fail("not supported: \"" + name + "\" of Filename, as the class library reference does not tell the class of the object which it gives back"
+                        + " (clflnm05, clflnm0e, clflnm0r, clflnm0f), a CharacterArray or a Filename, of which a path is one too, and there is no source of Filename: \"getValue\" is executed");
             } else if (name.equalsIgnoreCase("fullfilename")) {
                 throw fail("not supported: \"fullfilename\" of Filename, whose page tells what \"basename\" gives back (clflnm0j)");
             } else if (name.equalsIgnoreCase("AppendDir")) {

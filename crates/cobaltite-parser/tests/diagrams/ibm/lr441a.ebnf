@@ -1,0 +1,7 @@
+id: lr441a
+page: 441 SET statement, format 1: basic table handling
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+SET { index-name-1 | identifier-1 } ... TO { index-name-2 | identifier-2 | integer-1 }

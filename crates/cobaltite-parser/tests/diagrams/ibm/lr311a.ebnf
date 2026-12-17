@@ -1,0 +1,8 @@
+id: lr311a
+page: 311 ADD statement, format 1
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+ADD { identifier-1 | literal-1 } ... TO { identifier-2 [ ROUNDED ] } ...
+[ [ ON ] SIZE ERROR imperative-statement-1 ] [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-ADD ]

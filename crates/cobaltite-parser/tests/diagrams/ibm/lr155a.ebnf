@@ -1,0 +1,21 @@
+id: lr155a
+page: 155 I-O-CONTROL paragraph, line-sequential-i-o-control-entry
+versions: 6.1-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN3 ASSIGN TO "F3" ORGANIZATION LINE SEQUENTIAL.
+template: SELECT FN4 ASSIGN TO "F4" ORGANIZATION LINE SEQUENTIAL.
+template: I-O-CONTROL.
+template: {}.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN3. 01 R3. 05 K3 PIC X.
+template: FD FN4. 01 R4. 05 K4 PIC X.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+---
+SAME [ RECORD ] [ AREA ] [ FOR ] file-name-3 { file-name-4 } ...

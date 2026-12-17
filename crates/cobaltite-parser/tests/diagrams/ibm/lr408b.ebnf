@@ -1,0 +1,11 @@
+id: lr408b
+page: 408 OPEN statement, format 2: indexed and relative files
+versions: 4.2-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED RECORD KEY R1.
+select: SELECT FN2 ASSIGN TO "F2" ORGANIZATION RELATIVE.
+select: SELECT FN3 ASSIGN TO "F3" ORGANIZATION INDEXED RECORD KEY R3.
+select: SELECT FN4 ASSIGN TO "F4" ORGANIZATION RELATIVE.
+---
+OPEN { INPUT { file-name-1 } ... | OUTPUT { file-name-2 } ... | I-O { file-name-3 } ... | EXTEND { file-name-4 } ... } ...

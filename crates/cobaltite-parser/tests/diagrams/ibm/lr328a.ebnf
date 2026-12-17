@@ -1,0 +1,8 @@
+id: lr328a
+page: 328 CLOSE statement, format 2: indexed and relative files
+versions: 6.1-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED RECORD KEY R1.
+---
+CLOSE { file-name-1 [ [ WITH ] LOCK ] } ...

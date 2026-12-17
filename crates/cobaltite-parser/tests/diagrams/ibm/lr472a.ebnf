@@ -1,0 +1,15 @@
+id: lr472a
+page: 472 WRITE statement, format 1: sequential files
+versions: 6.1-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1".
+also: file-section | FD FN1. 01 R1 PIC X.
+also: special-names | C01 IS MN1.
+note: phrase 1, invalid_key and not_invalid_key are written in their places
+---
+WRITE record-name-1 [ FROM identifier-1 ]
+{ [ { BEFORE | AFTER } [ ADVANCING ] { { identifier-2 | integer-1 } [ LINE | LINES ] | mnemonic-name-1 | PAGE } ]
+  [ [ AT ] { END-OF-PAGE | EOP } imperative-statement-3 ] [ NOT [ AT ] { END-OF-PAGE | EOP } imperative-statement-4 ]
+| [ INVALID [ KEY ] imperative-statement-1 ] [ NOT INVALID [ KEY ] imperative-statement-2 ] }
+[ END-WRITE ]

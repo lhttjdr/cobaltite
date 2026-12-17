@@ -1,0 +1,7 @@
+id: lr230a
+page: 230 SIGN clause
+versions: 4.2-6.4
+place: working-storage
+template: 01 DN1 PIC S9 {}.
+---
+[ SIGN [ IS ] ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ]

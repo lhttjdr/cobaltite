@@ -1,0 +1,7 @@
+id: lr196a
+page: 196 DYNAMIC LENGTH clause
+versions: 6.3-6.4
+place: working-storage
+template: 01 DN1 PIC X(10) {}.
+---
+DYNAMIC [ LENGTH ] [ LIMIT [ IS ] integer-1 ]

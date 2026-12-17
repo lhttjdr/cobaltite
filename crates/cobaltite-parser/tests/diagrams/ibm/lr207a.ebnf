@@ -1,0 +1,9 @@
+id: lr207a
+page: 207 PICTURE clause
+versions: 6.3-6.4
+place: working-storage
+template: 01 DN1 {}.
+name: character-string | U
+note: the character-string is U, the one symbol which BYTE-LENGTH allows (p. 209)
+---
+{ PICTURE | PIC } [ IS ] character-string [ BYTE-LENGTH [ IS ] integer-1 ]

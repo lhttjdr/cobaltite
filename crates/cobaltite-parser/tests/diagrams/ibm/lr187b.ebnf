@@ -1,0 +1,6 @@
+id: lr187b
+page: 187 RECORD clause, format 3
+versions: 4.2-6.4
+place: file-description
+---
+RECORD [ IS ] VARYING [ IN ] [ SIZE ] [ [ FROM ] integer-6 ] [ TO integer-7 ] [ CHARACTERS ] [ DEPENDING [ ON ] data-name-1 ]

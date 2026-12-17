@@ -45,7 +45,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | `ILE` | others | nothing | ◐ | ◐ | ✘ | – | ◐ [COBOL/400 of 1994](https://fenix.tecnico.ulisboa.pt/downloadFile/3779575735022/COBOL%20IBM.pdf) |
 | OS/VS COBOL, VS COBOL II | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
 | **Micro Focus** | | | | | | | |
-| Micro Focus COBOL | levels 1 to 9 (`MF:1` to `MF:9`) ² | manual, in part ³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ✘ none before Object COBOL 4.1 |
+| Micro Focus COBOL | levels 1 to 9 (`MF:1` to `MF:9`) ² | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the reserved words of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0 (COBOL 3.2), and pages of it: see [reference](../reference/README.md) |
 | `MF` | Object COBOL 4.1 (`MF:OC4.1`, `MF:10`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference and other books of Object COBOL 4.1 and 4.1.20: see [reference](../reference/README.md) |
 | | Net Express 3.0 (`MF:NE3.0`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference: see [reference](../reference/README.md) |
 | | Net Express 3.1, Server Express 2.0 and 2.2 SP1 (`MF:NE3.1`, `MF:SX2.0`, `MF:SX2.2`, `MF:11`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language References, and other books of Server Express 1.0 and 2.0: see [reference](../reference/README.md) |
@@ -53,7 +53,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | Server Express 4.0 SP1 (`MF:SX4.0SP1`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the table of reserved words: see [reference](../reference/README.md) |
 | | Server Express 4.0 SP2 (`MF:SX4.0SP2`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference (in Japanese), pages of those of Server Express 4.0, 5.0 and 5.1: see [reference](../reference/README.md) |
 | | Net Express 5.0 and 5.1, Server Express 5.0 (`MF:NE5.0`, `MF:SX5.0`, `MF:NE5.1`, `MF:12`) | manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference of 5.0, pages of that of 5.0 WrapPack 3, the reserved words of 5.1 WrapPack 1: see [reference](../reference/README.md) |
-| | Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1 (`MF:13` to `MF:15`) | reserved words of later versions, manual, in part ³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ pages of the Language References of Net Express 6.0, Server Express 6.0 and Studio Enterprise Edition 6.0: see [reference](../reference/README.md) |
+| | Net Express 5.1 WrapPack 2 to 6.0 SP1, Visual COBOL R1 (`MF:13` to `MF:15`) | reserved words added at each level, manual, in part ³ | ◐ ⁴ | ◐ ⁵ | ◐ ⁶ | – | ◐ pages of the Language References of Net Express 6.0, Server Express 6.0 and Studio Enterprise Edition 6.0: see [reference](../reference/README.md) |
 | | Enterprise Developer 2.1, Visual COBOL and Enterprise Developer 2.2 (`MF:2.1`, `MF:2.2`, `MF:16`) | reserved words, manual, in part ³ | ◐ ⁴ | ✔ ⁵ | ✔ ⁶ | – | ◐ the Language Reference of Enterprise Developer 2.1 (426 pages), the reserved words of 2.1 and 2.2 (in Japanese): see [reference](../reference/README.md) |
 | | 2.2 Update 1 (`MF:2.2U1`, `MF:17`) | reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
 | | 2.2 Update 2 and 2.3 (`MF:2.2U2`, `MF:2.3`, `MF:18`) | reserved words | ◐ ⁴ | ✔ ⁵ | ◐ ⁶ | – | ◐ the reserved words and `MFLEVEL` (in Japanese): see [reference](../reference/README.md) |
@@ -107,7 +107,7 @@ with the grammar and transcribed into specs which the test `diagrams_of_micro_fo
 stays "in part", as books are missing. Which books, and what each diagram changed:
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
-The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4, `reference/ibm/`) are transcribed the same way, into `tests/diagrams/ibm/`, and checked by the test `diagrams_of_ibm`: the versions whose book has a diagram take each of its sentences, and where a syntax is new, the versions before it report it (`before: flagged`). In these PDFs the diagrams are vector graphics, whose text has the words but not the lines, so they are transcribed from the pages as images. The lists (`lists/ibm/`, one per part of the book) name the framed diagrams of 6.4, 332 of them syntax; they were found from the frames in the PDF and are checked against the pages as each part is transcribed. Transcribed: 83 of 332 (25.0%, 2026-12-17), as the test prints it: Part 7, the intrinsic functions, all but the three formats of the arguments of `NUMVAL` and `NUMVAL-F`, which are `no-rule`. With them, `CONTENT-OF` is taken at 6.4 (Chapter 41, p. 537 of SC27-8713-03), and the versions before each function was added report it.
+The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 228 of 327 (69.7%, 2026-12-17), Parts 4 to 7. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
 
 ⁴ Strict mode does not go by each level in full: a level changes the reserved words, and some 50 marks of
 the grammar have a level; all other syntax follows the diagrams of 3.0 to 11.0. ◐ until the diagrams are
@@ -115,8 +115,10 @@ specifications whose tests cover the syntax of each level. Details:
 [compatibility-notes.md](compatibility-notes.md#note-4).
 
 ⁵ Each version takes the table of reserved words of its own product (`words/mf`), and `MF"n"` chooses the
-words up to that level (HRCDRHCDIR4E). ◐: levels 1 to 9 take the marks of the table of Object COBOL 4.1, and
-15 those of Enterprise Developer 2.1, as no table of their own was found; 12.0 has none. Details:
+words up to that level (HRCDRHCDIR4E). Levels 1 to 9 take the table of Appendix D
+of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, which gives the level of each word. ◐: 13 to 15 take
+that of Net Express 5.0 with the words which the guides "Upgrading to Visual COBOL" list as added at 14 and 15, as
+no table of their own was found; 12.0 has none. Details:
 [compatibility-notes.md](compatibility-notes.md#note-5).
 
 ⁶ `THREAD-POINTER` is as long as an address; items with `FUNCTION-POINTER`, `EVENT-POINTER`,
@@ -329,6 +331,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | Product | Version | What comes from it |
 | --- | --- | --- |
 | CICS Transaction Server | 5.2; 5.3 for `DOCUMENT` and `WEB` and the values of EIBFN, with pages of 5.4 and 5.5 for media types and CVDAs | the commands |
+| CICS/MVS | 2.1.2 (1991), where the pages of CICS TS are silent: CICS-Supplied Transactions (SC33-0511-1) and Messages and Codes (SC33-0514-2) | the chaining of CSPG and its levels |
 | Language Environment | z/OS 1.13 | the symbolic feedback codes |
 | Hitachi HiRDB | 10 | SQLCA, SQLDA, SQLCSNA |
 | Micro Focus Dialog System | 2; for character mode that of Net Express 3.0 | the control blocks `DS-CNTRL.MF`, and `DS-CNTRL.ANS` for character mode. The two with the same name have other items. Which one is meant is told by the names in the program itself, such as `DS-SYSTEM-ERROR-NO` or `DS-PANEL-NAME` for character mode. Without any it is the one for graphical screens. `--dialog-system graphical` or `character`, and `dialog-system` in a `cobaltite.toml`, say it. |
@@ -712,14 +715,35 @@ of `lrpdf7.htm`). Levels 7 and 8 have the 42 of the 1989 Addendum, the other 11 
 (level 7, "MF(7)") supports them fully (README.DOC of its first disk, "Intrinsic Functions"), and the help of Microsoft
 COBOL 5.0, whose default is `MF "8"` (topic MF of cobol2.hlp), lists these 42 (topic "Intrinsic Functions" of
 cobol1.hlp). Below level 7 there are none: `FUNCTION` is a new reserved word "when using MF(7)" (CBL-CMPT.DOC of 4.5;
-`lrares.htm`). No book or release note of level 9 (COBOL 3.1, COBOL Workbench 3.1) was found, so its functions are not known and
-every one is refused; it has those of level 8 and maybe some of the 11 which level 10 adds. Searched on 2026-12-17: the
-books here (Server Express 4.0 SP2, Object COBOL 4.1, the change notes of COBOL 4.0.5 for DG/UX); the manuals on
-amc.rocketsoftware.co.jp and all of that site in the Wayback Machine (nothing older than Net Express 4.0 and Server
-Express 2.2); archive.org, where "Micro Focus COBOL for DOS, Windows and OS/2" (1993) can only be borrowed and its text
-is not given, and the other Micro Focus items are books of Personal COBOL, Object COBOL and Workbench; the disks of
-Microsoft COBOL 4.5 and 5.0 (archive.org); the help of Microsoft COBOL 5.0 (cobol1.hlp, cobol2.hlp, cobol3.hlp, as HTML on
-dos-help.soulsphere.org), which is level 8; bitsavers, which has no Micro Focus folder. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
+`lrares.htm`). Level 9 (COBOL 3.1, COBOL Workbench 3.1) has the 42 too, as no book of its own was found: the Language Reference of
+Micro Focus COBOL which HP reprinted for MPE/iX 5.0 ("Copyright (c) 1978-1994 Micro Focus", BB243390047.15064 on
+3kranger.com, `reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/language-reference-*.htm`) is a book of level 10: it
+names MF(10), "additional features in Micro Focus COBOL Version 3.2" (page 81), and has `TYPEDEF` (page 33), which came
+with MF(10) at V3.2 (change notes of COBOL 4.0.5), and the DBCS and NCHAR items which came with V3.1. Its intrinsic
+functions are these 42 and no other (pages 47 to 49), and a level has no function which a later product of the same
+line does not have; the other 11 are refused at level 9. Level 10 has the 53 of Object COBOL 4.1, as a level has the
+functions of all its products. Searched before this book was found (2026-12-17): the books here (Server Express 4.0
+SP2, Object COBOL 4.1, the change notes of COBOL 4.0.5 for DG/UX, whose sections of V3.1 and V3.2 name no function and
+send to the Getting Started books of those versions); the manuals on amc.rocketsoftware.co.jp and all of that site in
+the Wayback Machine (nothing older than Net Express 4.0 and Server Express 2.2); archive.org, where "Micro Focus COBOL for
+DOS, Windows and OS/2" (1993) can only be borrowed and its text is not given; the disks of Microsoft COBOL 4.5 and 5.0;
+the help of Microsoft COBOL 5.0 on dos-help.soulsphere.org, which is level 8; bitsavers, which has no Micro Focus folder. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
+
+The other dialects take the functions of their manuals in the same way (`functions_of` in `crates/cobaltite-ir/src/functions.rs`), by the name in `syntax` and, for ISO, its version; another name is refused, as a function of the user where the dialect has those (ISO from 2002, GnuCOBOL), else as a function which the dialect does not have. The 42 functions of the amendment of 1989 to COBOL 85 (ISO 1989:1985/Amd 1) are the 76 of the Final Committee Draft of COBOL 2002 (15.6 to 15.81 of `iso/iso-iec-fcd-1989-2001.pdf`) but the 34 which its Annex D, item 77, names as new; COBOL 85 itself has none (FIPS PUB 21-2). By dialect (searched on 2026-12-17):
+
+| Dialect | Functions | Source |
+| --- | --- | --- |
+| `ISO:1985` | the 42 | the amendment, which the grammar takes as part of COBOL 85 |
+| `ISO:2002` | 76: the 42 and the 34 of Annex D, item 77 | Final Committee Draft of 2001, clause 15 |
+| `ISO:2014` | 87: those and 11 more, `TRIM` among them | Committee Draft 1.2 of 2009, clause 15 and Annex D.2, item 4 (p. 855) |
+| `ISO:2023`, `ISO` | the 87 of 2014; other names are not known | only the contents of ISO/IEC 1989:2023 are here, which end before clause 15 |
+| `GC` | the 115 of GnuCOBOL 3.2, the 12 it does not implement among them | Appendix C of the GnuCOBOL Manual 3.2-dev (pp. 66 to 68), the same as `function_list` of `cobc/reserved.c` of 3.2 but `ABSOLUTE-VALUE`, which only `acu.words` switches on |
+| `ACU` | the 42, `ABS` (also `ABSOLUTE-VALUE`), `COUNT-LEADING`, `COUNT-TRAILING`, `INTERVAL-TIMER`, `TRIM` | Appendix F of extend 11.0 (docs.rocketsoftware.com); the last four came with 10.2 (ECN-4487, ECN-4490, pp. 31 and 32 of its release notes). Its `TRIM` takes a second argument, the character to trim |
+| `RM` | none | the Language Reference of RM/COBOL 12 has no intrinsic function; `FUNCTION` is only a reserved word (Appendix A, p. 445) |
+| `ILE` | 60: the 42 and 18 more, `TRIM`, `TRIML`, `TRIMR` and the date and time functions among them | Table 39 and pp. 483 to 519 of the ILE COBOL Language Reference 7.3 (SC09-2539-09) |
+| `TANDEM` | the 42, `TEST-NUMVAL`, `TEST-NUMVAL-C` | tables 97 to 100 and pp. 699 to 742 of the NonStop COBOL Manual (862332-003) |
+| `FUJITSU` | 56: the 42 and 14 more, as `ADDR`, `STORED-CHAR-LENGTH` and five of .NET | 2.7, 6.6 and 12.9 of the NetCOBOL Language References V10.2 to V12.2, the same in all five |
+| `HITACHI` | those which 拡張仕様編 and 使用の手引 name, 40 of the 42 among them (not `ORD-MAX`, `ORD-MIN`); other names are not known | its standard functions are in "COBOL2002 言語 標準仕様編", chapter 11, which is only on CD-ROM (the list of manuals on itpfdoc.hitachi.co.jp). 拡張仕様編 (3021-3-605-60) names `ADDR` (15.4.3), the functions of OLE2 (18.5) and of Unicode (25.5), those whose digits 21.10.2 extends (`ANNUITY`, `INTEGER`, `MAX`, `MOD` and others), `TRIM`, `LENGTH`, `CURRENT-DATE` and `WHEN-COMPILED`; "COBOL2002 使用の手引 手引編" (3021-3-602-40) the functions which raise exceptions (21.8.1 (1), pp. 426 and 427), the four `EXCEPTION-` functions (21.7.1, p. 420) and `STANDARD-DEVIATION` and `VARIANCE` (-PortabilityCheck, p. 723). The sections which they cite of 標準仕様編 (11.18 `CURRENT-DATE`, 11.22 to 11.25 the `EXCEPTION-` functions, 11.32 `LENGTH`, 11.72 `WHEN-COMPILED`) are not in the order of ISO, so its list cannot be taken from ISO. Searched for 標準仕様編 (2026-12-17): PDFs of 3021-3-604 (editions -00 to -70), 3020-3-D44 (editions A0 to Z0 and 10 to 60) and 4010-1J-804 (-10 to -30) on itpfdoc.hitachi.co.jp, none there; the pages of the ユーザーズガイド (3020-3-D62) and 使用の手引 (3000-3-D08, 3021-3-602-30 and -40) on functions; NDL Search, which has only "COBOL2002解説", and CiNii Books, which has nothing |
 
 An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
 `9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
@@ -1403,19 +1427,35 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   the current size" (clchar19); `moveValue`, cut or filled with spaces to its size (clchar12);
   `resetValue`, which "also resets the size" (clchar18); `atPut` of a character in `PIC X` and `at`
   into one, which raise an exception outside 1 to the size (clchar0b, clarry01); `sizeInBytes` and
-  `size` (clchar1a, clseqn11); `equal`, 1 or 0 (clchar0l), where strings of other lengths are not
-  equal unless the longer one only has spaces after the shorter one, and `equalsIgnoreCase`
+  `size` (clchar1a, clseqn11); `equal`, 1 or 0 (clchar0l), and `equalsIgnoreCase`
   (clchar0m), of ASCII letters; `containsCharacters` (clchar0h); `asCOMP5` of digits only
   (clchar02); `indexOfSubCollection` from a position in it (clchar13); new ones by `concat` with
-  another of the class (clchar0f), `concatZ` (clchar0g), `copyFromTo` within it (clchar0i),
+  another of the class or an instance of cobolpicx (clchar0f), `concatZ` (clchar0g), `copyFromTo` within it (clchar0i),
   `asLowercase` and `asUppercase` of ASCII (clchar06, clchar0a), `asInternalFilename`, without
   quotes or apostrophes at both ends (clchar05), `trimBlanks` (clchar1c), `reverse` (clseqn0x),
   `asCharacterArray` and `asByteArray` (clchar01, clbyar01); an Array by `asArrayOfSubStrings`,
   split at characters up to x"20" (clchar1b), and an OrderedCollection by `asSeparateLines`, split
-  at x"0A" (clchar09); `growTo` to a smaller size without `RETURNING` (clchar0u); `asHEX` of one to eight hexadecimal
-  digits, in PIC 9(9) COMP-5 (clchar04, clbyar04); `isCompatible` with one of the same class
-  (clchar0y, clbyar0x); and `finalize` and
-  `isClass` of Base. "display" of the class library does not end the line: "display" of a
+  at x"0A" (clchar09); `asPicX`, an instance of a clone of cobolpicx for its length (clchar08), and
+  `asCOMP5Object`, what `asCOMP5` gives in an instance of COBOLComp5 (clchar03); `asHEX` of one to eight hexadecimal
+  digits, in PIC 9(9) COMP-5 (clchar04, clbyar04); and `finalize` and
+  `isClass` of Base. Where the pages are silent, chararry.cbl of Personal COBOL for Windows 1.1
+  (1996), the source of CharacterArray, tells it: `compareTo` (-1, 0 or 1), `lessThan`,
+  `greaterThan`, `lessThanOrEqual`, `greaterThanOrEqual`, `GreaterThanbyLengthValue` and
+  `lessThanbyLengthValue` (clchar0e, clchar0z, clchar0s, clchar10, clchar0t, clchar0v, clchar11),
+  whose pages tell no order, compare as alphanumeric items, the shorter one with spaces after it,
+  with a CharacterArray, a ByteArray or an instance of cobolpicx; so does `equal`, and
+  `equalsIgnoreCase` and `equalsIgnoreCasebyLengthValue` (clchar17, whose page breaks off) in upper
+  case; `hash` (clchar0x), from the last character which is not a space back to the first, 47
+  times what it has so far and the character, refused where that has more than nine digits on
+  the way; `description` (clchar0j), its characters between quotation marks; `isCompatible`
+  (clchar0y), 1 whatever the collection; `withSpaceTerminator` (clchar1j), up to the first space,
+  though its page tells of a null; `ofValues` (clchar16), what `new` makes; `growTo` (clchar0u),
+  which chararry.cbl inherits from SequencedCollection (class "sequence"), with low-values after
+  the characters and the receiver given back; and `asSeparateLines` makes no line of no length.
+  ByteArray, whose source Personal COBOL does not have, does what chararry.cbl tells where
+  picx.cbl does the same, as "The CobolPicx class provides the same functionality as ByteArray"
+  (clbyar00): the comparisons, `equal`, `hash`, `asSeparateLines` and `growTo`; `isCompatible`
+  only with a ByteArray. "display" of the class library does not end the line: "display" of a
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
   CharacterArray (7.1).
@@ -1431,7 +1471,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `IsDirectory` and `sizeOfFile`, of the file of that name, which is taken as it is, with 0 for one
   which is not there (clflnm0c, clflnm0n, clflnm10); `setPathZ`, `setBasenameZ` and `setExtensionZ`,
   of names such as those of their examples, c:\dos\fred.txt with a path which ends with "\" and
-  one point after it (clflnm0x, clflnm0t, clflnm0v); and `finalize` (clflnm0g) and `isClass` of
+  one point after it (clflnm0x, clflnm0t, clflnm0v), and `setPath`, `setBasename` and
+  `setExtension` the same with a CharacterArray, the class whose objects `withName` takes as a
+  name (clflnm0w, clflnm0s, clflnm0u, clflnm12); and `finalize` (clflnm0g) and `isClass` of
   Base.
 - Of event, `event is class "event"` (clevnt00 of the copy of Server Express 4.0 SP2), which
   "contains information about an event raised by an object": `withObjectEventId`, which will "Create
@@ -1624,8 +1666,8 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   puts neither before nor after another one, as "lessThanOrEqual" does with equal objects, since no
   page tells where it goes; which elements are compared, and how often, no page tells either, and
   Cobaltite looks for each place by halves, and compares the element with those next to the place
-  found; elements of cobolpicx, CharacterArrays and ByteArrays, as no page tells how characters or
-  bytes are ordered; `setSortMethod` of a collection with elements (whether it sorts them again
+  found; elements of cobolpicx, CharacterArrays and ByteArrays, which the collection does not yet
+  compare as their `lessThanOrEqual` does (see CharacterArray above); `setSortMethod` of a collection with elements (whether it sorts them again
   the page does not tell) or "ofValues" (the method gets object references); `setSortEntry`, whose
   page tells of a parameter which it does not have; `withAllandSortMethod`, whose page says both
   "the default sort method" and the method it gets; other methods after `addNoSort` before
@@ -1692,7 +1734,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   clcmpx08, clpicx0i), for a number the number, for characters 47 times the hash so far plus
   each character, from the last which is not a space back to the first (picx.cbl);
   `asCharacterArray`, and `description` of a number, a CharacterArray of its digits "with no
-  leading zeroes" (clcmp501, clcmpx01, clintr02), or of the characters (clpicx01, clpicx0e). Of cobolpicx
+  leading zeroes" (clcmp501, clcmpx01, clintr02), or of the characters (clpicx01); `description`
+  of cobolpicx, that of a CharacterArray of its characters (clpicx0e, picx.cbl), which are
+  between quotation marks (chararry.cbl). Of cobolpicx
   also: `display` (clpicx0f); `at` and `atPut` (clpicx06, clpicx07), an index outside the data
   raising an exception; `containsCharacters`, true (clpicx0c, clpicx0d); `equalsIgnoreCasebyLengthValue`
   (clpicx0m), false of other lengths, else after upper case (picx.cbl); and `asUppercase`,
@@ -1724,8 +1768,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   the source the bytes of the data; a hash which has more than nine digits on the way, which the
   source does not tell; `trimBlanks` of spaces only, of which the source would take a part of no
   length; `asHEX` (clcmp504), whose form neither the pages nor the source tell; `maximumSize`
-  of cobolpicx; `description` of cobolpicx, the `description` of a CharacterArray, whose value
-  no page tells (clpicx0e); `getAddress` (clintr05); an argument which is not an instance of an
+  of cobolpicx; `getAddress` (clintr05); an argument which is not an instance of an
   intrinsic class where one is taken; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
   of Object COBOL tells nothing.
 - SignedCobolComp5 (`SignedCobolComp5 is class "scomp5"`), which "stores a signed COBOL pic x(n)
@@ -1950,35 +1993,40 @@ These are refused:
   (clbeha08), `GetNumberOfObjects` (clbeha09), `handlefromfilename` and
   `handlefromfilenameAndClassName` (clbeha0a, clbeha0h), and `newIndexedInstance` (clbeha0k).
 - The other methods of CharacterArray and ByteArray: among them those which read the contents of
-  one which `new` or `withLength` made, before `setValue`, `moveValue` or `resetValue` gives it
-  characters, as they are undefined (clchar14, clchar1e, clbyar13, clbyar1d);
-  `withSpaceTerminator`, whose name tells of a space
-  at the end but whose page tells of a null-terminated string (clchar1j, clbyar1i);
-  `compareTo`, `greaterThan`, `lessThan` and the other
-  comparisons by order, as no page tells how characters are ordered; `hash`, "calculated from its
-  contents" in a way the page does not tell (clchar0x); `description`, whose text the page does
-  not tell (clchar0j); `getValueWithSizeAtPosition`, as the page does not tell whether its offset
-  counts from 0 or 1 (clchar0w); `equalsIgnoreCasebyLengthValue`, whose page breaks off (clchar17);
-  `isCompatible` with another class, as no page tells which collections are compatible;
-  `getAddress`; `charLengthInBytes`, as which characters are double-byte depends on a code page
-  (clchar0c); `asHEX` of other contents (the same in Server Express 2.0 and 4.0 SP2, and cldbar06 of
-  DBCSCharacterArray); `asPicX` and `asCOMP5Object`, which give intrinsic objects; growing by `growTo`, as no page tells what is
-  after the characters; `asSeparateLines` of a string which is empty or ends with x"0A"; `equal`
-  of strings which differ only by spaces at their end, as the page does not tell whether they are
-  equal; one of the two classes with the other, as an argument or in a collection; and reading or
-  writing past the end of an item. A class which inherits from CharacterArray. Of the methods
-  which only the copy of Server Express 4.0 SP2 has: `getDBCSClass` and `getSBCSClass`, "the class
-  used for dbcs environments" (clchar1k to clchar1n); `asDBKatakana`, `asDoubleByte`, `asHiragana`,
-  `asSBKatakana` and `asSingleByte`, whose pages tell no purpose (clchar1o to clchar1s); `AsUnicode`,
-  as the page does not tell the encoding (clchar1t); `fromResource`, `ToOEM` and `ToOEMInLine`, of
-  resources and the OEM character set of the system (clchar1u, clchar1w, clchar1x); and `ofValues`,
-  whose page does not tell what it gives back (clchar16). The pages of these methods in Server
-  Express 2.0 and 4.0 SP2 were read again on 2026-12-17 and tell no more; no other book here uses
-  them.
+  one which `new`, `withLength` or `ofValues` made, before `setValue`, `moveValue` or `resetValue`
+  gives it characters, as they are undefined (clchar14, clchar1e, clbyar13, clbyar1d), and
+  chararry.cbl makes it by "oopsnewindexedinstance" and "initialize", which set none;
+  `getValueWithSizeAtPosition`, as the page does not tell whether its offset counts from 0 or 1
+  (clchar0w, clbyar0v, the same in Server Express 2.0), and chararry.cbl has no such method;
+  `getAddress` (clchar0o, clbyar0n), as the characters of objects of the class library are not in
+  storage of the run which a pointer addresses; `charLengthInBytes`, as which characters are
+  double-byte depends on a code page (clchar0c); `asHEX` of other contents (the same in Server
+  Express 2.0 and 4.0 SP2, and cldbar06 of DBCSCharacterArray; chararry.cbl has no `asHEX`); a
+  `hash` which has more than nine digits on the way, which the COMPUTE of chararry.cbl does not
+  hold; one of the two classes with the other where the class of the receiver is taken, as an
+  argument of `equal` or in a collection; and reading or writing past the end of an item. Of
+  ByteArray, where chararry.cbl and picx.cbl differ or picx.cbl has no such method:
+  `description` (clbyar0i), of the class of the receiver by chararry.cbl but a CharacterArray by
+  picx.cbl; `equalsIgnoreCase` and `equalsIgnoreCasebyLengthValue` of strings of other lengths
+  which differ only by spaces at their end, true by chararry.cbl but false by picx.cbl;
+  `withSpaceTerminator`, whose name and page (clbyar1i) disagree; `ofValues` (clbyar15); and
+  `isCompatible` with another class. A class which inherits from CharacterArray. Of the methods
+  which only the copy of Server Express 4.0 SP2 has, which chararry.cbl does not have:
+  `getDBCSClass` and `getSBCSClass`, "the class used for dbcs environments" (clchar1k to clchar1n),
+  and `asDBKatakana`, `asDoubleByte`, `asHiragana`, `asSBKatakana` and `asSingleByte` (clchar1o to
+  clchar1s), as no page tells what makes a run a double-byte environment, as for dbcspicx and
+  DBCSCharacterArray; `AsUnicode`, as the page does not tell the encoding nor the class
+  (clchar1t); `fromResource`, `ToOEM` and `ToOEMInLine`, of resources and the OEM character set of
+  the system (clchar1u, clchar1w, clchar1x); and `initializeClassExtension`, whose page holds the
+  texts of other methods (clchar1v). The pages of these methods in Server Express 2.0 and 4.0 SP2
+  were read again on 2026-12-17 and tell no more; no other book here uses them; Personal COBOL for
+  Windows 1.1 has the source of CharacterArray, but none of ByteArray, Filename or
+  DBCSCharacterArray (of which it has only the compiled DBCSARRY.GNT).
 - Of Filename (clflnmzz): `basename`, `extension`, `path` and `filenameWithOutDir`, as their pages
-  do not tell the class of the object which they give back, nor those of `setBasename`,
-  `setExtension` and `setPath` that of their parameter (clflnm05, clflnm0e, clflnm0r, clflnm0f,
-  clflnm0s, clflnm0u, clflnm0w), and the methods with Z of other names; `fullfilename`, whose page
+  do not tell the class of the object which they give back, a CharacterArray or a Filename, of
+  which a path is one too (clflnm05, clflnm0e, clflnm0r, clflnm0f); `setBasename`, `setExtension`
+  and `setPath` with an object of another class than CharacterArray; the methods which set a part
+  of other names; `fullfilename`, whose page
   tells what `basename` gives back (clflnm0j); `AppendDir`, whose example puts c:\windows\tmp where
   c:\dos was (clflnm01); `expandWildcards`, `findFirst` and `findNext`, as the pages do not tell
   which wildcards there are nor the order of the files (clflnm0d, clflnm0h, clflnm0i);

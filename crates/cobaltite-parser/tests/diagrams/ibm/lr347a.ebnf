@@ -1,0 +1,7 @@
+id: lr347a
+page: 347 GO TO statement, format 2: conditional
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+GO [ TO ] { procedure-name-1 } ... DEPENDING [ ON ] identifier-1

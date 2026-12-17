@@ -1,0 +1,34 @@
+id: lr362a
+page: 362 INVOKE statement
+versions: 4.2-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1 INHERITS B1.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: REPOSITORY.
+template: CLASS C1 IS "C1"
+template: CLASS B1 IS "java.lang.Object"
+template: CLASS CLS1 IS "CLS1".
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: PROCEDURE DIVISION.
+template: IDENTIFICATION DIVISION.
+template: METHOD-ID. M1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 USAGE OBJECT REFERENCE.
+template: 01 ID2 PIC X(10).
+template: 01 ID3 PIC X.
+template: 01 ID4 USAGE OBJECT REFERENCE.
+template: PROCEDURE DIVISION.
+template: {}.
+template: END METHOD M1.
+template: END OBJECT.
+template: END CLASS C1.
+note: in a method, where SELF and SUPER are
+---
+INVOKE { identifier-1 | class-name-1 | SELF | SUPER } { literal-1 | identifier-2 | NEW }
+[ USING { [ BY ] VALUE { [ LENGTH OF ] identifier-3 | literal-2 } ... } ... ]
+[ RETURNING identifier-4 ]
+[ [ ON ] EXCEPTION imperative-statement-1 ] [ NOT [ ON ] EXCEPTION imperative-statement-2 ] [ END-INVOKE ]

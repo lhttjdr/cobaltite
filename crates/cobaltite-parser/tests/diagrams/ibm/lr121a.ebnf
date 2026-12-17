@@ -1,0 +1,18 @@
+id: lr121a
+page: 121 Configuration section
+versions: 4.2-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: source-computer-paragraph | SOURCE-COMPUTER. IBM-370.
+name: object-computer-paragraph | OBJECT-COMPUTER. IBM-370.
+name: special-names-paragraph | SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+name: repository-paragraph | REPOSITORY. CLASS C1 IS "C1".
+---
+CONFIGURATION SECTION "." [ source-computer-paragraph ]
+[ object-computer-paragraph ] [ special-names-paragraph ]
+[ repository-paragraph ]

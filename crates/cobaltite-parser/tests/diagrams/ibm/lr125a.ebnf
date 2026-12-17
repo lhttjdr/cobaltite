@@ -1,0 +1,32 @@
+id: lr125a
+page: 125 SPECIAL-NAMES paragraph
+versions: 6.1-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: environment-name-1 | SYSOUT
+name: environment-name-2 | UPSI-0
+name: mnemonic-name-2 | MN2
+name: condition-1 | CN1
+name: condition-2 | CN2
+name: alphabet-name-2 | ALPHA2
+name: external-fileid-1 | XF1
+name: literal-6 | "#"
+name: literal-7 | "#"
+note: the fragments entry 1, phrase 1 and symbolic are written in their places
+note: footnote 1: the period "is optional when no clauses are selected. If you use any clauses, you must code the period after the last clause"
+---
+SPECIAL-NAMES "."
+[ { environment-name-1 [ IS ] mnemonic-name-1 | environment-name-2 { [ IS ] mnemonic-name-2 [ { ON [ STATUS ] [ IS ] condition-1 [ OFF [ STATUS ] [ IS ] condition-2 ] | OFF [ STATUS ] [ IS ] condition-2 [ ON [ STATUS ] [ IS ] condition-1 ] } ] | { ON [ STATUS ] [ IS ] condition-1 [ OFF [ STATUS ] [ IS ] condition-2 ] | OFF [ STATUS ] [ IS ] condition-2 [ ON [ STATUS ] [ IS ] condition-1 ] } } } ... ]
+[ { ALPHABET alphabet-name-1 [ IS ] { STANDARD-1 | STANDARD-2 | NATIVE | EBCDIC | { literal-1 [ { THROUGH | THRU } literal-2 | { ALSO literal-3 } ... ] } ... } } ... ]
+[ { SYMBOLIC [ CHARACTERS ] { { symbolic-character-1 } ... { ARE | IS } { integer-1 } ... } ... [ IN alphabet-name-2 ] } ... ]
+[ { CLASS class-name-1 [ IS ] { literal-4 [ { THROUGH | THRU } literal-5 ] } ... } ... ]
+[ { CURRENCY [ SIGN ] [ IS ] literal-6 [ [ WITH ] PICTURE SYMBOL literal-7 ] } ... ]
+[ DECIMAL-POINT [ IS ] COMMA ]
+[ { XML-SCHEMA xml-schema-name-1 [ IS ] { external-fileid-1 | literal-8 } } ... ]
+[ "." ]

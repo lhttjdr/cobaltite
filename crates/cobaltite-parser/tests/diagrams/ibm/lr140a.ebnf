@@ -1,0 +1,13 @@
+id: lr140a
+page: 140 FILE-CONTROL paragraph, format 2: indexed-file-control-entry
+versions: 6.2-6.4
+place: file-control
+name: assignment-name-1 | DD1
+note: entry 1 is written in its place
+---
+SELECT [ OPTIONAL ] file-name-1 ASSIGN [ TO ] { assignment-name-1 } ... [ RESERVE integer [ AREA | AREAS ] ]
+[ ORGANIZATION [ IS ] ] INDEXED
+[ ACCESS [ MODE ] [ IS ] { SEQUENTIAL | RANDOM | DYNAMIC } ]
+RECORD [ KEY ] [ IS ] data-name-2
+[ PASSWORD [ IS ] data-name-6 ] [ ALTERNATE [ RECORD ] [ KEY ] [ IS ] data-name-3 [ [ WITH ] DUPLICATES ] [ PASSWORD [ IS ] data-name-7 ] ] ...
+[ [ FILE ] STATUS [ IS ] data-name-1 [ data-name-8 ] ] "."

@@ -1,0 +1,10 @@
+id: lr424b
+page: 424 READ statement, format 2: random retrieval
+versions: 4.2-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED ACCESS RANDOM RECORD KEY DN1.
+also: file-section | FD FN1. 01 R1. 05 DN1 PIC X.
+---
+READ file-name-1 [ RECORD ] [ INTO identifier-1 ] [ KEY [ IS ] data-name-1 ]
+[ INVALID [ KEY ] imperative-statement-3 ] [ NOT INVALID [ KEY ] imperative-statement-4 ] [ END-READ ]

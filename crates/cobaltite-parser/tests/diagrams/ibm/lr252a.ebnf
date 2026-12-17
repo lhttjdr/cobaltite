@@ -1,0 +1,7 @@
+id: lr252a
+page: 252 VOLATILE clause
+versions: 6.1-6.4
+place: working-storage
+template: 01 DN1 PIC X {}.
+---
+VOLATILE

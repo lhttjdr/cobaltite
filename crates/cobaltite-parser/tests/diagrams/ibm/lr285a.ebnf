@@ -1,0 +1,7 @@
+id: lr285a
+page: 285 Combined conditions
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+---
+condition-1 { { AND | OR } condition-2 } ...

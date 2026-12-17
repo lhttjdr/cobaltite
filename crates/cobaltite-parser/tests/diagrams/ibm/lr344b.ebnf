@@ -1,0 +1,7 @@
+id: lr344b
+page: 344 EXIT statement, format 6 (procedure)
+versions: 6.1-6.4
+place: procedure
+template: {}.
+---
+EXIT { PARAGRAPH | SECTION }

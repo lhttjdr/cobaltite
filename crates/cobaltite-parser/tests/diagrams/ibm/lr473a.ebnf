@@ -1,0 +1,10 @@
+id: lr473a
+page: 473 WRITE statement, format 3: line-sequential files
+versions: 4.2-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION LINE SEQUENTIAL.
+also: file-section | FD FN1. 01 R1 PIC X.
+---
+WRITE record-name-1 [ FROM identifier-1 ]
+[ AFTER [ ADVANCING ] { { identifier-2 | integer-1 } [ LINE | LINES ] | PAGE } ] [ END-WRITE ]

@@ -1,0 +1,11 @@
+id: lr282b
+page: 282 Object-reference relation conditions
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+name: object-reference-identifier-1 | OR1
+name: object-reference-identifier-2 | OR2
+also: working-storage | 01 OR1 USAGE OBJECT REFERENCE. 01 OR2 USAGE OBJECT REFERENCE.
+---
+{ object-reference-identifier-1 | SELF | NULL | NULLS } [ IS ] [ NOT ] { EQUAL [ TO ] | "=" }
+{ object-reference-identifier-2 | SELF | NULL | NULLS }

@@ -1,0 +1,14 @@
+id: lr122a
+page: 122 SOURCE-COMPUTER paragraph
+versions: 4.2-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: computer-name | IBM-370
+---
+SOURCE-COMPUTER "." [ computer-name [ [ WITH ] DEBUGGING MODE ] "." ]
