@@ -135,24 +135,119 @@ pub fn refused_class(file: &str) -> Option<String> {
 /// written in COBOL which inherits from it has the methods of Base, as it adds only its own.
 pub const DEPENDENT: &str = "dependnt";
 
-/// [MF] Why a method of Dependent, which the collections, Callback, entryCallback and the
-/// ExceptionManager also inherit (clcoll00, clentr00, clexpt00), is not executed: "Send the
-/// changed message to all the Dependents of this object" (cldepn02) and "Send the deleted
-/// message" (cldepn04) do not tell which parameters the dependents get, `getDependents` returns
-/// "a list" of no class which a page names (cldepn05), and `addDependent`, `removeDependent` and
-/// `removeDependencies` are for those notifications (cldepn01, cldepn07, cldepn06). The pages are
-/// the same in Server Express 2.0 and 4.0 SP2.
-pub fn of_dependent(name: &str) -> Option<String> {
-    let is = |m: &str| name.eq_ignore_ascii_case(m);
-    if is("changed") || is("deleted") {
-        let page = if is("changed") { "cldepn02" } else { "cldepn04" };
-        return Some(format!("not supported: {name:?} of Dependent, which sends the message to all the dependents of the object ({page}), as no page tells which parameters they get with it"));
+/// [MF] The methods of Dependent (cldepn00), by the name which the pages give them, if this is one.
+pub fn dependent_method(name: &str) -> Option<&'static str> {
+    ["addDependent", "changed", "deleted", "getDependents", "removeDependencies", "removeDependent"].into_iter().find(|m| m.eq_ignore_ascii_case(name))
+}
+
+/// [MF] `getDependents` returns "a list of dependents of this object" (cldepn05) of a class which
+/// no page names, and the source of Dependent of Personal COBOL for Windows 1.1 (dependnt.cbl,
+/// 1996), which the pages of the later Server Express 2.0 and 4.0 SP2 otherwise agree with, has
+/// no such method.
+pub fn get_dependents_refused(name: &str) -> String {
+    format!("not supported: {name:?} of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is and dependnt.cbl of Personal COBOL 1.1 has no such method")
+}
+
+/// [MF] Why a method of Dependent is not executed for an object of the class library, if it is
+/// one: the collections, Callback, entryCallback and the ExceptionManager inherit them too
+/// (clcoll00, clentr00, clexpt00), but dependents are kept only for objects written in COBOL.
+pub fn of_dependent_library(name: &str) -> Option<String> {
+    let method = dependent_method(name)?;
+    if method == "getDependents" {
+        return Some(get_dependents_refused(name));
     }
-    if is("getDependents") {
-        return Some(format!("not supported: {name:?} of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is"));
+    Some(format!("not supported: {name:?} of an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent"))
+}
+
+/// [MF] The dependents of objects which inherit from Dependent, and the objects which each is a
+/// dependent of, its "associates", as dependnt.cbl of Personal COBOL for Windows 1.1 (1996)
+/// keeps them in two IdentitySets: "addDependent" adds the dependent to the one of the object
+/// and sends it "addAssociate" with the object; "removeDependent" removes it if it is there;
+/// "removeDependencies" removes all; and "finalize" removes all of both before Base destroys
+/// the object.
+#[derive(Default, Clone)]
+pub struct Dependents {
+    of: std::collections::HashMap<usize, Vec<usize>>,
+    associates: std::collections::HashMap<usize, Vec<usize>>,
+}
+
+impl Dependents {
+    pub fn add(&mut self, object: usize, dependent: usize) {
+        let all = self.of.entry(object).or_default();
+        if !all.contains(&dependent) {
+            all.push(dependent);
+        }
+        let all = self.associates.entry(dependent).or_default();
+        if !all.contains(&object) {
+            all.push(object);
+        }
     }
-    let page = ["addDependent", "removeDependencies", "removeDependent"].iter().position(|m| is(m)).map(|i| ["cldepn01", "cldepn06", "cldepn07"][i])?;
-    Some(format!("not supported: {name:?} of Dependent ({page}), as the notifications which dependents are for, \"changed\" and \"deleted\", are not executed: no page tells which parameters the dependents get (cldepn02, cldepn04)"))
+
+    pub fn remove(&mut self, object: usize, dependent: usize) {
+        let Some(all) = self.of.get_mut(&object) else { return };
+        let Some(at) = all.iter().position(|&d| d == dependent) else { return };
+        all.remove(at);
+        if let Some(back) = self.associates.get_mut(&dependent) {
+            back.retain(|&a| a != object);
+        }
+    }
+
+    pub fn remove_all(&mut self, object: usize) {
+        for d in self.of.remove(&object).unwrap_or_default() {
+            if let Some(back) = self.associates.get_mut(&d) {
+                back.retain(|&a| a != object);
+            }
+        }
+    }
+
+    /// "finalize": "Cleans up the dependency links before finalizing this object".
+    pub fn forget(&mut self, object: usize) {
+        self.remove_all(object);
+        for a in self.associates.remove(&object).unwrap_or_default() {
+            if let Some(all) = self.of.get_mut(&a) {
+                all.retain(|&d| d != object);
+            }
+        }
+    }
+
+    pub fn of(&self, object: usize) -> &[usize] {
+        self.of.get(&object).map_or(&[], Vec::as_slice)
+    }
+
+    /// It has dependents or is one.
+    pub fn has_any(&self, object: usize) -> bool {
+        !self.of(object).is_empty() || self.associates.get(&object).is_some_and(|a| !a.is_empty())
+    }
+
+    /// "changed" and "deleted": "invoke anObject "changed" using aFourByteParameter" for each
+    /// dependent, the object's own parameter, of "asOrderedCollection" of the IdentitySet
+    /// (dependnt.cbl). The dependent to send it to, if there is one; `notifying` are the objects
+    /// which sent it on and wait for it to come back.
+    pub fn notified(&self, object: usize, name: &str, arguments: usize, notifying: &[usize]) -> Result<Option<usize>, String> {
+        if arguments == 0 {
+            return Err(format!("not supported: {name:?} without its parameter, which the dependents then get as a null object reference (dependnt.cbl of Personal COBOL 1.1), as no item here holds it"));
+        }
+        if arguments > 1 {
+            return Err(format!("the method {name:?} has one parameter"));
+        }
+        match self.of(object) {
+            [] => Ok(None),
+            [d] if notifying.contains(d) || *d == object => {
+                Err(format!("not supported: {name:?}, which comes back to an object which sent it on to its dependents and would go round forever"))
+            }
+            [d] => Ok(Some(*d)),
+            all => Err(format!(
+                "not supported: {name:?} of an object with {} dependents, as it goes to them in the order of an IdentitySet (dependnt.cbl of Personal COBOL 1.1), which no page tells",
+                all.len()
+            )),
+        }
+    }
+}
+
+/// [MF] "addDependent" sends "addAssociate" to the dependent (dependnt.cbl of Personal COBOL 1.1),
+/// which only an object which inherits from Dependent understands.
+pub fn not_associate(what: &str, class_name: &str) -> String {
+    format!("{what} {class_name} does not understand \"addAssociate\", which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run")
 }
 
 /// [MF] The file of the ExceptionManager: "Exceptionmanager is class "exptnmgr"" (clexpt00).
@@ -620,6 +715,8 @@ pub struct Becoming {
     pub has_delegate: bool,
     /// The ExceptionManager registered a handler for it.
     pub has_handler: bool,
+    /// It has dependents or is one (cldepn01).
+    pub has_dependents: bool,
     /// A method of it is executing.
     pub is_executing: bool,
 }
@@ -644,6 +741,9 @@ pub fn becomes_refused(receiver: Becoming, other: Option<Becoming>, name: &str) 
     }
     if either(|b| b.has_delegate) {
         return Some("not supported: \"becomes\" of an object which has a delegate or with one, as the page does not tell whether the delegate goes with the object (clbase04)".to_string());
+    }
+    if either(|b| b.has_dependents) {
+        return Some("not supported: \"becomes\" of an object which has dependents or is one, or with one, as the page does not tell whether they go with the object (clbase04)".to_string());
     }
     if either(|b| b.has_handler) {
         return Some("not supported: \"becomes\" of an object for which the ExceptionManager registered a handler or with one, as the page does not tell whether the handler goes with the object (clbase04)".to_string());
@@ -791,7 +891,7 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
 /// [MF] A message to an object of the class library.
 pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
     let library = h.library(object).expect("it is one of the class library");
-    if let Some(why) = of_dependent(name).filter(|_| library.is_dependent()) {
+    if let Some(why) = of_dependent_library(name).filter(|_| library.is_dependent()) {
         return wrong(why);
     }
     match h.library(object).expect("it is one of the class library") {

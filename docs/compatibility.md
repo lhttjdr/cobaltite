@@ -1429,22 +1429,29 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   (clbase04): the two objects swap places, so that each reference to one refers to the other,
   with its data and its class. Refused, as the page tells no more than that and "It is not
   advised to send this message to a class or to send a class as a parameter": a class object, a
-  null parameter, an object which has a delegate or for which the ExceptionManager registered a
-  handler, and `becomes` while a method of one of the objects is executing, whose SELF and data
+  null parameter, an object which has a delegate, dependents or is one, or for which the
+  ExceptionManager registered a handler, and `becomes` while a method of one of the objects is executing, whose SELF and data
   would change under it. The page is the same in Server Express 2.0 and 4.0 SP2.
 - Classes written in COBOL which inherit from Dependent, `Dependent is class "dependnt"`, "an
   abstract class" whose superclass is Base: "To use the dependency mechanism, subclass Dependent"
-  (cldepn00). They have the methods of Base, as Dependent adds only its own. Those are refused,
-  for these classes and for the collections, CharacterArray and ByteArray among them, and the
-  callbacks, which also inherit from Dependent (clcoll00, clarry00, clentr00): `changed` and
-  `deleted` "Send the changed message to all the Dependents of this object" (cldepn02, cldepn04)
-  without telling which parameters the dependents get; `getDependents` returns "a list of
-  dependents" (cldepn05) of a class which no page names; and `addDependent`, `removeDependent`
-  and `removeDependencies` (cldepn01, cldepn07, cldepn06) are for those notifications. A method
-  of the class's own with one of these names is executed, and a class object, as "The
-  notification scheme only works for instances and not classes" (cldepn00), does not understand
-  them. The pages are the same in Server Express 2.0 and 4.0 SP2, and no other manual here
-  tells of dependents.
+  (cldepn00). They have the methods of Base, and those of Dependent, which the pages describe
+  without the parameters the dependents get, as the source of Dependent of Personal COBOL for
+  Windows 1.1 (dependnt.cbl, 1996) has them: `addDependent` adds the dependent once and sends it
+  "addAssociate", a method of Dependent, so that an object which does not inherit from it stops
+  the run (cldepn01); `changed` and `deleted` "Send the changed message to all the Dependents of
+  this object" (cldepn02, cldepn04) with their own parameter, so that a dependent without a
+  method of its own of that name sends it on to its dependents; `removeDependent` removes one if
+  it is there and `removeDependencies` all (cldepn07, cldepn06); and `finalize` "Cleans up the
+  dependency links before finalizing this object". A class object, as "The notification scheme
+  only works for instances and not classes" (cldepn00), does not understand them. Refused:
+  `changed` and `deleted` to more than one dependent, which get it in the order of an
+  IdentitySet, which no page tells; without their parameter, which the dependents then get as
+  null; a message which comes back to an object which sent it on; `getDependents`, "a list of
+  dependents" (cldepn05) of a class which no page names, which dependnt.cbl does not have;
+  `copy` of an object which has dependents or is one; and the dependents of the collections,
+  CharacterArray and ByteArray among them, and the callbacks, which also inherit from Dependent
+  (clcoll00, clarry00, clentr00). The pages are the same in Server Express 2.0 and 4.0 SP2, and
+  no other manual here tells of dependents.
 - Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
   class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
   their pages say the same of these methods. To make one: `withLengthValue` and

@@ -954,47 +954,73 @@ fn micro_focus_threaded_callback() {
 }
 
 /// [MF] Dependent, "an abstract class" whose superclass is Base: "To use the dependency mechanism,
-/// subclass Dependent" (cldepn00). Its methods, which the collections and the callbacks also
-/// inherit (clcoll00, clentr00), are refused: no page tells which parameters the dependents get
-/// with "changed" and "deleted" (cldepn02, cldepn04), nor the class of the list of
-/// "getDependents" (cldepn05); "addDependent", "removeDependent" and "removeDependencies" are for
-/// those (cldepn01, cldepn07, cldepn06).
+/// subclass Dependent" (cldepn00). What the pages do not tell, the source of Dependent of Personal
+/// COBOL for Windows 1.1 (dependnt.cbl, 1996) does: "addDependent" (cldepn01) adds the dependent
+/// and sends it "addAssociate", a method of Dependent; "changed" and "deleted" (cldepn02,
+/// cldepn04) send the message with their parameter to each dependent, whose own "changed" is
+/// Dependent's unless its class has one; "removeDependent" and "removeDependencies" (cldepn07,
+/// cldepn06); and "finalize" removes the links of the object.
 #[test]
 fn micro_focus_dependent() {
+    let all = [("Account", "account"), ("Clerk", "clerk"), ("Plain", "plain"), ("Dependent", "dependnt"), ("Base", "base")];
     let greet = mf_method("greet", "", "", "DISPLAY \"hello\"");
-    let account = mf_class_of("Account INHERITS FROM Dependent", "Account", &[("Account", "account"), ("Dependent", "dependnt")], "", &greet);
-    let changed = mf_method("changed", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "DISPLAY \"own\"");
-    let clerk = mf_class_of("Clerk INHERITS FROM Dependent", "Clerk", &[("Clerk", "clerk"), ("Dependent", "dependnt")], "", &changed);
+    let account = mf_class_of("Account INHERITS FROM Dependent", "Account", &all, "", &greet);
+    let changed = mf_method("changed", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "DISPLAY \"own\"\nINVOKE L \"greet\"");
+    let deleted = mf_method("deleted", "LINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "DISPLAY \"gone\"");
+    let clerk = mf_class_of("Clerk INHERITS FROM Dependent", "Clerk", &all, "", &format!("{changed}{deleted}"));
+    let plain = mf_class_of("Plain INHERITS FROM Base", "Plain", &all, "", "");
     let run = |statements: &str| {
         let client = format!(
             "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\"\n    \
-             CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n\
-             01 C OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 N PIC S9(9) COMP-5 VALUE 6.\n01 X PIC X(6) VALUE \"banana\".\n\
-             PROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Clerk \"new\" RETURNING C\n{statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
+             Plain IS CLASS \"plain\"\n    CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n\
+             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 N PIC S9(9) COMP-5 VALUE 6.\n\
+             01 X PIC X(6) VALUE \"banana\".\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Account \"new\" RETURNING B\n\
+             INVOKE Clerk \"new\" RETURNING C\n    INVOKE Plain \"new\" RETURNING P\n{statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
         );
-        outcome_in(&[&client, &account, &clerk], Dialect::MicroFocus)
+        outcome_in(&[&client, &account, &clerk, &plain], Dialect::MicroFocus)
     };
     // Its own methods, those of Base, and a method of its own of the name of one of Dependent.
-    assert_eq!(run("INVOKE A \"greet\"\nINVOKE A \"display\"\nDISPLAY \".\"\nINVOKE C \"changed\" USING A"), "hello\nan instance of the class account.\nown\n");
-    let changed = "not supported: \"changed\" of Dependent, which sends the message to all the dependents of the object (cldepn02), as no page tells which parameters they get with it";
-    assert_eq!(run("INVOKE A \"changed\" USING A"), changed);
+    assert_eq!(run("INVOKE A \"greet\"\nINVOKE A \"display\"\nDISPLAY \".\"\nINVOKE C \"changed\" USING A"), "hello\nan instance of the class account.\nown\nhello\n");
+    // The dependent gets the message with the parameter; one without a "changed" of its own sends
+    // it on to its dependents; without dependents nothing happens.
     assert_eq!(
-        run("INVOKE A \"deleted\" USING A"),
-        "not supported: \"deleted\" of Dependent, which sends the message to all the dependents of the object (cldepn04), as no page tells which parameters they get with it"
+        run("INVOKE A \"changed\" USING A\nINVOKE A \"addDependent\" USING B\nINVOKE B \"addDependent\" USING C\nINVOKE A \"changed\" USING A\n\
+             INVOKE A \"deleted\" USING P\nINVOKE B \"removeDependent\" USING C\nINVOKE A \"changed\" USING A\nDISPLAY \"none\""),
+        "own\nhello\ngone\nnone\n"
+    );
+    assert_eq!(
+        run("INVOKE A \"addDependent\" USING C\nINVOKE A \"addDependent\" USING C\nINVOKE A \"removeDependencies\"\nINVOKE A \"changed\" USING A\n\
+             INVOKE A \"addDependent\" USING C\nINVOKE C \"finalize\" RETURNING C\nINVOKE A \"changed\" USING A\nDISPLAY \"none\""),
+        "none\n"
+    );
+    // What neither the pages nor the source tell.
+    assert_eq!(
+        run("INVOKE A \"addDependent\" USING B\nINVOKE A \"addDependent\" USING C\nINVOKE A \"changed\" USING A"),
+        "not supported: \"changed\" of an object with 2 dependents, as it goes to them in the order of an IdentitySet (dependnt.cbl of Personal COBOL 1.1), which no page tells"
     );
     assert_eq!(
         run("INVOKE A \"getDependents\" RETURNING B"),
-        "not supported: \"getDependents\" of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is"
+        "not supported: \"getDependents\" of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is and dependnt.cbl of Personal COBOL 1.1 has no such method"
     );
-    let added = "not supported: \"addDependent\" of Dependent (cldepn01), as the notifications which dependents are for, \"changed\" and \"deleted\", are not executed: no page tells which parameters the dependents get (cldepn02, cldepn04)";
-    assert_eq!(run("INVOKE A \"addDependent\" USING C"), added);
     assert_eq!(
-        run("INVOKE A \"removeDependencies\""),
-        "not supported: \"removeDependencies\" of Dependent (cldepn06), as the notifications which dependents are for, \"changed\" and \"deleted\", are not executed: no page tells which parameters the dependents get (cldepn02, cldepn04)"
+        run("INVOKE A \"addDependent\" USING B\nINVOKE B \"addDependent\" USING A\nINVOKE A \"changed\" USING A"),
+        "not supported: \"changed\", which comes back to an object which sent it on to its dependents and would go round forever"
+    );
+    assert_eq!(
+        run("INVOKE A \"addDependent\" USING C\nINVOKE A \"changed\""),
+        "not supported: \"changed\" without its parameter, which the dependents then get as a null object reference (dependnt.cbl of Personal COBOL 1.1), as no item here holds it"
+    );
+    // What the source tells of other objects: "addAssociate" is a method of Dependent.
+    assert_eq!(
+        run("INVOKE A \"addDependent\" USING P"),
+        "an object of plain does not understand \"addAssociate\", which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run"
     );
     // Of the class library, a CharacterArray, which is an Array, a Collection and so a Dependent
     // (clchar00, clarry00, clcoll00).
-    assert_eq!(run("INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"addDependent\" USING A"), added);
+    assert_eq!(
+        run("INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"addDependent\" USING A"),
+        "not supported: \"addDependent\" of an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent"
+    );
     // "The notification scheme only works for instances and not classes" (cldepn00).
     assert_eq!(run("INVOKE Account \"changed\" USING A"), "the class object of account does not understand \"changed\", so Base stops the run");
 }

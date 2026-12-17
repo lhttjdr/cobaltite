@@ -3344,7 +3344,7 @@ final class Cobol {
             // (clcoll00, clentr00), as `is_dependent` of cobaltite-runtime.
             boolean isDependent = library instanceof Characters || library instanceof Dictionary || library instanceof ValueSet || library instanceof Bag
                     || library instanceof ArrayOf || library instanceof Ordered || library instanceof CallbackOf;
-            String why = isDependent ? ofDependent(name) : null;
+            String why = isDependent ? ofDependentLibrary(name) : null;
             if (why != null) {
                 throw fail(why);
             }
@@ -5994,26 +5994,163 @@ final class Cobol {
             return method.substring(0, end);
         }
 
-        /** [MF] Why a method of Dependent is not executed, if it is one, as `of_dependent` of cobaltite-runtime. */
-        static String ofDependent(String name) {
-            String quoted = "\"" + name + "\"";
-            if (name.equalsIgnoreCase("changed") || name.equalsIgnoreCase("deleted")) {
-                String page = name.equalsIgnoreCase("changed") ? "cldepn02" : "cldepn04";
-                return "not supported: " + quoted + " of Dependent, which sends the message to all the dependents of the object (" + page
-                        + "), as no page tells which parameters they get with it";
-            }
-            if (name.equalsIgnoreCase("getDependents")) {
-                return "not supported: " + quoted + " of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list is";
-            }
-            String[] names = {"addDependent", "removeDependencies", "removeDependent"};
-            String[] pages = {"cldepn01", "cldepn06", "cldepn07"};
-            for (int i = 0; i < names.length; i++) {
-                if (name.equalsIgnoreCase(names[i])) {
-                    return "not supported: " + quoted + " of Dependent (" + pages[i] + "), as the notifications which dependents are for, \"changed\" and"
-                            + " \"deleted\", are not executed: no page tells which parameters the dependents get (cldepn02, cldepn04)";
+        /** [MF] The methods of Dependent (cldepn00), by the name which the pages give them, as `dependent_method` of cobaltite-runtime. */
+        static String dependentMethod(String name) {
+            for (String m : new String[] {"addDependent", "changed", "deleted", "getDependents", "removeDependencies", "removeDependent"}) {
+                if (m.equalsIgnoreCase(name)) {
+                    return m;
                 }
             }
             return null;
+        }
+
+        /** [MF] As `get_dependents_refused` of cobaltite-runtime. */
+        private static String getDependentsRefused(String name) {
+            return "not supported: \"" + name + "\" of Dependent, which returns \"a list of dependents\" (cldepn05), as no page tells of which class the list"
+                    + " is and dependnt.cbl of Personal COBOL 1.1 has no such method";
+        }
+
+        /** [MF] Why a method of Dependent is not executed for an object of the class library, as `of_dependent_library` of cobaltite-runtime. */
+        static String ofDependentLibrary(String name) {
+            String method = dependentMethod(name);
+            if (method == null) {
+                return null;
+            }
+            if (method.equals("getDependents")) {
+                return getDependentsRefused(name);
+            }
+            return "not supported: \"" + name + "\" of an object of the class library, as dependents are kept only for objects written in COBOL which inherit"
+                    + " from Dependent";
+        }
+
+        /** [MF] The dependents of objects which inherit from Dependent and the objects which each is one of, as `Dependents` of cobaltite-runtime. */
+        private static final java.util.Map<Long, List<Long>> dependentsOf = new java.util.HashMap<>();
+        private static final java.util.Map<Long, List<Long>> associatesOf = new java.util.HashMap<>();
+        /** The objects which sent "changed" or "deleted" on to their dependents, while it goes on. */
+        private static final List<Long> notifying = new ArrayList<>();
+
+        private static boolean hasDependents(long object) {
+            return !dependentsOf.getOrDefault(object, List.of()).isEmpty() || !associatesOf.getOrDefault(object, List.of()).isEmpty();
+        }
+
+        private static void removeDependent(long object, long dependent) {
+            List<Long> all = dependentsOf.get(object);
+            if (all != null && all.remove(Long.valueOf(dependent))) {
+                associatesOf.getOrDefault(dependent, new ArrayList<>()).remove(Long.valueOf(object));
+            }
+        }
+
+        private static void removeDependencies(long object) {
+            for (long d : dependentsOf.getOrDefault(object, List.of())) {
+                associatesOf.getOrDefault(d, new ArrayList<>()).remove(Long.valueOf(object));
+            }
+            dependentsOf.remove(object);
+        }
+
+        /** dependnt.cbl of Personal COBOL 1.1: "Cleans up the dependency links before finalizing this object". */
+        private static void forgetDependents(long object) {
+            removeDependencies(object);
+            for (long a : associatesOf.getOrDefault(object, List.of())) {
+                dependentsOf.getOrDefault(a, new ArrayList<>()).remove(Long.valueOf(object));
+            }
+            associatesOf.remove(object);
+        }
+
+        /** [MF] A method of Dependent for an object which inherits from it, as `of_dependent` of the interpreter. */
+        private static Object ofDependent(long target, String method, int gives, String given, Area givenArea, Arg[] arguments) {
+            if (method.equals("getDependents")) {
+                throw fail(getDependentsRefused(method));
+            }
+            givesNothing(method, gives, given);
+            for (Arg a : arguments) {
+                if (!a.isObject()) {
+                    throw fail("the method \"" + method + "\" takes an object, but " + a.name + " is not an object reference");
+                }
+            }
+            switch (method) {
+                case "removeDependencies":
+                    if (arguments.length != 0) {
+                        throw fail("the method \"" + method + "\" has no parameters, but INVOKE has USING");
+                    }
+                    removeDependencies(target);
+                    return null;
+                case "addDependent":
+                case "removeDependent": {
+                    if (arguments.length != 1) {
+                        throw fail("the method \"" + method + "\" has one parameter");
+                    }
+                    long d = arguments[0].object;
+                    String name = arguments[0].name;
+                    if (method.equals("removeDependent")) {
+                        if (d != 0) {
+                            removeDependent(target, d);
+                        }
+                        return null;
+                    }
+                    if (d == 0) {
+                        throw fail("not supported: \"addDependent\" with " + name + ", which is null, as the NilObject would then get \"addAssociate\""
+                                + " (dependnt.cbl of Personal COBOL 1.1)");
+                    }
+                    Instance o = all.get((int) d - 1);
+                    if (o.isGone) {
+                        throw fail("\"addDependent\" with " + name + ", which refers to an object which \"finalize\" destroyed");
+                    }
+                    if (o.library != null) {
+                        throw fail("not supported: \"addDependent\" with " + name + ", an object of the class library, as dependents are kept only for"
+                                + " objects written in COBOL which inherit from Dependent");
+                    }
+                    if (o.isClass || !rootOf(o.kind).dependent()) {
+                        throw fail((o.isClass ? "the class object of" : "an object of") + " " + o.kind.name + " does not understand \"addAssociate\","
+                                + " which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run");
+                    }
+                    List<Long> of = dependentsOf.computeIfAbsent(target, k -> new ArrayList<>());
+                    if (!of.contains(d)) {
+                        of.add(d);
+                    }
+                    List<Long> back = associatesOf.computeIfAbsent(d, k -> new ArrayList<>());
+                    if (!back.contains(target)) {
+                        back.add(target);
+                    }
+                    return null;
+                }
+                default: {
+                    if (arguments.length == 0) {
+                        throw fail("not supported: \"" + method + "\" without its parameter, which the dependents then get as a null object reference"
+                                + " (dependnt.cbl of Personal COBOL 1.1), as no item here holds it");
+                    }
+                    if (arguments.length > 1) {
+                        throw fail("the method \"" + method + "\" has one parameter");
+                    }
+                    List<Long> of = dependentsOf.getOrDefault(target, List.of());
+                    if (of.isEmpty()) {
+                        return null;
+                    }
+                    if (of.size() > 1) {
+                        throw fail("not supported: \"" + method + "\" of an object with " + of.size() + " dependents, as it goes to them in the order of an"
+                                + " IdentitySet (dependnt.cbl of Personal COBOL 1.1), which no page tells");
+                    }
+                    long d = of.get(0);
+                    if (d == target || notifying.contains(d)) {
+                        throw fail("not supported: \"" + method + "\", which comes back to an object which sent it on to its dependents and would go round"
+                                + " forever");
+                    }
+                    Instance o = all.get((int) d - 1);
+                    notifying.add(target);
+                    try {
+                        return find(d, null, o, hierarchy(o.kind), method, gives, given, givenArea, arguments, false, List.of());
+                    } finally {
+                        notifying.remove(notifying.size() - 1);
+                    }
+                }
+            }
+        }
+
+        private static Kind rootOf(Kind kind) {
+            Kind root = kind;
+            while (root.parent != null) {
+                root = root.parent;
+            }
+            return root;
         }
 
         private static String ofLibrary(List<String> all, String name) {
@@ -6136,15 +6273,9 @@ final class Cobol {
             if (m != null) {
                 return library(target, object, m, gives, given, arguments);
             }
-            String why = isClass ? null : ofDependent(name);
-            if (why != null) {
-                Kind root = object.kind;
-                while (root.parent != null) {
-                    root = root.parent;
-                }
-                if (root.dependent()) {
-                    throw fail(why);
-                }
+            String dependent = isClass ? null : dependentMethod(name);
+            if (dependent != null && rootOf(object.kind).dependent()) {
+                return ofDependent(target, dependent, gives, given, givenArea, arguments);
             }
             Object own = methodOf(target, object, hierarchy(object.kind), "doesNotUnderstand");
             Long delegate = delegates.get(target);
@@ -6305,6 +6436,10 @@ final class Cobol {
                 return "not supported: \"becomes\" of an object which has a delegate or with one, as the page does not tell whether the delegate goes with the"
                         + " object (clbase04)";
             }
+            if (hasDependents(receiver) || hasDependents(other)) {
+                return "not supported: \"becomes\" of an object which has dependents or is one, or with one, as the page does not tell whether they go with"
+                        + " the object (clbase04)";
+            }
             for (long[] h : handlers) {
                 if (h[0] == receiver || h[0] == other) {
                     return "not supported: \"becomes\" of an object for which the ExceptionManager registered a handler or with one, as the page does not tell"
@@ -6344,6 +6479,7 @@ final class Cobol {
                     }
                     noArguments(method, arguments);
                     object.isGone = true;
+                    forgetDependents(target);
                     return giveObject(method, gives, given, 0);
                 case "class":
                     if (isClass) {
@@ -6359,6 +6495,9 @@ final class Cobol {
                     noArguments(method, arguments);
                     if (delegates.containsKey(target)) {
                         throw fail("not supported: " + q(method) + " of an object which has a delegate, as no page tells whether the copy has it too");
+                    }
+                    if (hasDependents(target)) {
+                        throw fail("not supported: " + q(method) + " of an object which has dependents or is one, as no page tells whether the copy has them too");
                     }
                     Part[] parts = new Part[object.parts.length];
                     for (int i = 0; i < parts.length; i++) {
