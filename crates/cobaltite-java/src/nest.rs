@@ -52,6 +52,8 @@ pub(crate) struct Program {
     pub initializes_pointers: bool,
     /// How many bytes an index has: 2 with OLDINDEX of Micro Focus, see `index` in cobaltite-ir.
     pub index_bytes: Option<u64>,
+    /// How the dialect stores its items, for the usages whose storage it names, such as COMP-6.
+    pub rules: std::sync::Arc<sem::Rules>,
     /// The parameters, RETURNING items and DECLARE items of blocks, with their items as in `items`.
     /// [MF] OOCTRL(+W): the WORKING-STORAGE of a method is its Local-Storage Section (cyadir).
     pub has_local_working_storage: bool,
@@ -193,6 +195,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 wraps_binaries: lowered[m].rules.wraps_binaries,
                 initializes_pointers: p.settings.initializes_pointers,
                 index_bytes: p.settings.rules.storage.index,
+                rules: p.settings.rules.clone(),
                 has_local_working_storage: p.settings.working_storage_of_objects() == Some(true),
                 locals: p.locals.iter().map(|l| sem::BlockLocal { item: l.item + start.items, ..l.clone() }).collect(),
             });

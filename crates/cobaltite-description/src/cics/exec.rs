@@ -332,7 +332,7 @@ pub trait Executes {
     fn puts_number(&mut self, c: &Command<Self::Parts>, name: &str, n: i128, size: usize) -> Result<(), Problem> {
         let Some(Value::Target(p)) = option(c, name) else { return Ok(()) };
         let t = self.target(p);
-        let is_binary = matches!(t.kind, Kind::Number(n) if n.scale == 0 && !matches!(n.repr, Repr::Zoned(_) | Repr::Packed));
+        let is_binary = matches!(t.kind, Kind::Number(n) if n.scale == 0 && !matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked | Repr::Decimal));
         if !is_binary || t.size != size {
             return wrong(format!("{name} needs a binary number of {size} bytes, not {}", t.name));
         }

@@ -1,0 +1,169 @@
+# How RM/COBOL 12 executes programs, with its default configuration: only from its Language
+# Reference Manual, second edition ("LRM"), and its User's Guide, second edition ("UG"). Not
+# compared with the compiler. The rules which are not here are unknown, and programs which
+# depend on one of them are refused with its name.
+#
+# Not here, so unknown, as the manuals do not tell or no value of the rule fits (todo.md has them):
+# - arithmetic: other statements than COMPUTE have at most 30 digits (LRM p. 201), COMPUTE has no
+#   such limit (pp. 205, 292), and 36 digits are guaranteed (UG p. 448); how many an intermediate
+#   result keeps is not told.
+# - division-by-zero: a size error, and without ON SIZE ERROR the results are undefined (LRM p. 202).
+# - invalid-zoned: "results are undefined" (LRM p. 203).
+# - data-without-value: the fill character, a space unless the F Option or FILL-CHARACTER sets
+#   another, is in all the memory of the run unit (UG pp. 205, 367), so also in EXTERNAL records,
+#   which the rule has as LOW-VALUES.
+# - return-code: RETURN-CODE is PIC S9999 COMP-4 (LRM p. 21), but the rule also has indexes as
+#   COMP-5 with the number of the occurrence, and an index-name holds the displacement (UG p. 177).
+# - comp-5: a size error by the picture, and a negative number in an item without a sign is stored
+#   without it (LRM pp. 143-144): neither "wraps" nor "by-bytes".
+# - length-digits: LENGTH is an integer (LRM pp. 17, 149), of no number of digits.
+# - floating-point: RM/COBOL has no floating point: COMP-1 is a binary integer (LRM p. 142).
+# - display-numbers: DISPLAY without CONVERT shows the bytes of any number as they are (LRM pp. 301,
+#   306), also of binary and packed ones.
+# - program-names: no page tells whether the case of the letters of a literal counts in CALL.
+# - accept: a numeric item gets a number (LRM p. 251, UG p. 164), but the end of the input is an
+#   exception which ends the run without ON EXCEPTION (UG p. 44).
+# - integer-dates, ord-and-char, numval-f-sign: there are no intrinsic functions; FUNCTION is only
+#   reserved (LRM p. 445).
+# - debug-item, debug-subjects, reports: the modules Debug and Report Writer "are not implemented"
+#   (LRM p. 443; UG p. 673).
+# - by-value: there is no BY VALUE (LRM pp. 279, 281), and GIVING of the called program need not be
+#   in the CALL (pp. 190-191, 283).
+# - pointers: they are compared with any relational operator (LRM pp. 207, 209).
+# - files.status: a WRITE past the page of LINAGE does not end the run (LRM p. 440), and READ
+#   PREVIOUS is there (LRM p. 379), but status 02 is for duplicate keys (UG p. 419).
+# - files.assigned-name: ASSIGN TO a name which is not described makes an item of 256 characters
+#   (LRM p. 80).
+# - files.length-of-record: a record of variable length has 8 bytes more in the file (UG p. 248).
+# - files.rest-of-area, files.line-sequential: tabs become spaces, SUB ends the file, and lines are
+#   padded with spaces only from some devices (UG p. 248).
+# - files.record-contains: RECORD CONTAINS n makes a file fixed, and n TO m variable, whatever the
+#   records (LRM p. 106, rules 1 and 2).
+# - sort.sort-return and sort.tables: there is no SORT-RETURN, and SORT is only of files (LRM p. 410).
+format = 1
+name = "RM-run"
+
+[run]
+# "Any numeric data item, regardless of usage, must contain at least one digit position and may
+# contain as many as thirty digit positions" (UG p. 455).
+max-digits = 30
+# PIC 9 BINARY (1) gets a size error or is cut for numbers greater than 9: the bytes do not add to
+# the digits of the picture (LRM p. 143).
+binary = "picture"
+# The communication module: the communication description entry (LRM pp. 151-152), and ACCEPT
+# MESSAGE COUNT, DISABLE, ENABLE, PURGE, RECEIVE and SEND in chapter 6.
+communication = "standard"
+# The remainder is the dividend less the product of the quotient in identifier-3 and the divisor
+# (LRM p. 316).
+remainder = "stored-quotient"
+# The fill character is in all items without a VALUE, also those with a sign of their own (UG p. 367).
+separate-signs-without-value = "as-others"
+# MOVE cuts PIC 9 COMP-5 (1) to the digits of its picture (LRM pp. 143-144).
+comp-5-moves = "picture"
+# DISPLAY shows COMP-5 as other numbers (LRM p. 306).
+display-comp-5 = "as-described"
+# On Intel machines the bytes of COMP-5 have the lowest first (LRM p. 144).
+byte-order = "little-endian"
+# A section numbered 50 to 127 is in its initial state when control comes to it from another
+# segment (LRM p. 196).
+independent-segments = "initial"
+# A group which has the item of its OCCURS DEPENDING ON is received with its largest size, by any
+# statement (LRM p. 121, rule 2; INITIALIZE, p. 335).
+whole-groups = "if-changed"
+# QUOTE is the quotation mark (LRM p. 25).
+quote = "quotation-mark"
+# Each operand is tried at a position before the next position (LRM p. 340).
+inspect = "by-position"
+# An identifier after VARYING which is not an index goes up by 1 with the index (LRM p. 398, rule 8b).
+search-varying = "by-one"
+# DISPLAY has no ON EXCEPTION (LRM pp. 301, 303, 312); CALL has (p. 279).
+on-exception-after-display = "of-call"
+# ACCEPT FROM has only CONSOLE, SYSIN and the dates and times (LRM pp. 251-252), DISPLAY UPON only
+# CONSOLE and SYSOUT (p. 301).
+environment = "none"
+# Each program has the same number of characters for an EXTERNAL record (LRM p. 118).
+external-records = "same-length"
+# A contained program has no Configuration Section, and that of the program which contains it
+# counts (LRM pp. 61-62).
+collating-sequence = "inherited"
+# A program must not call one which calls it (LRM p. 280); there is no RECURSIVE (pp. 443-447).
+recursion = "none"
+# No classes, methods or object references (LRM pp. 443-447).
+objects = "none"
+# ACCEPT and DISPLAY on the screen and the SCREEN SECTION are those of RM/COBOL (LRM pp. 111,
+# 255-276, 303-314), not those of Micro Focus or GnuCOBOL.
+screens = "not-supported"
+
+[run.files]
+# A declarative for INPUT, OUTPUT, I-O or EXTEND is for the files which are open in that mode, or
+# are being opened in it (LRM p. 199, rules 2 to 5), so not for one which has been closed.
+declaratives-after-close = "no"
+# Of the declaratives, first that of the program with the statement, then GLOBAL ones outward
+# (LRM p. 200).
+first-declarative = "innermost"
+# WRITE without ADVANCING is as AFTER ADVANCING 1 LINE (LRM p. 439).
+write-without-advancing = "next-line"
+# C01 is a new page; the other channels are not told by name (UG p. 251).
+advancing-names = "by-name"
+# OPEN I-O or EXTEND of a file which is not there is unsuccessful unless it is OPTIONAL (LRM p. 359,
+# Table 33; UG p. 168).
+missing-for-update = "error"
+# Status 44 when the record is longer than the file allows (UG p. 427).
+too-large-length = "error"
+# EXTERNAL files are matched by their file-names (LRM p. 100), in which case does not count (p. 8).
+external-names = "any-case"
+# CANCEL closes only the files which are not EXTERNAL (LRM p. 287).
+external-after-cancel = "open"
+# SAME AREA has the files share all of their storage (LRM p. 90).
+same-area = "storage"
+# With AFTER, the line comes after the page is advanced (LRM p. 439; LINAGE-COUNTER, p. 103).
+lines-of-page = "by-advancing"
+
+[run.sort]
+# The USING files are opened as by OPEN INPUT (LRM p. 413), which fails for a file which is not
+# there (p. 359).
+missing-files = "error"
+# RELEASE writes the record with its length (LRM p. 106).
+records = "as-released"
+# The USING and GIVING files are opened, read, written and closed as by those statements (LRM
+# pp. 413-414), which set the status (p. 199).
+file-status = "set"
+# RETURN after the end is error 309 (UG p. 441; LRM p. 391).
+return-after-end = "error"
+
+[evidence]
+"run.max-digits" = "manual"
+"run.binary" = "manual"
+"run.communication" = "manual"
+"run.remainder" = "manual"
+"run.separate-signs-without-value" = "manual"
+"run.comp-5-moves" = "manual"
+"run.display-comp-5" = "manual"
+# On Intel machines; other machines are not told of.
+"run.byte-order" = "assumed"
+"run.independent-segments" = "manual"
+"run.whole-groups" = "manual"
+"run.quote" = "manual"
+"run.inspect" = "manual"
+"run.search-varying" = "manual"
+"run.on-exception-after-display" = "manual"
+"run.environment" = "manual"
+"run.external-records" = "manual"
+"run.collating-sequence" = "manual"
+"run.recursion" = "manual"
+"run.objects" = "manual"
+"run.screens" = "manual"
+"run.files.declaratives-after-close" = "manual"
+"run.files.first-declarative" = "manual"
+"run.files.write-without-advancing" = "manual"
+"run.files.advancing-names" = "manual"
+"run.files.missing-for-update" = "manual"
+"run.files.too-large-length" = "manual"
+"run.files.external-names" = "manual"
+"run.files.external-after-cancel" = "manual"
+"run.files.same-area" = "manual"
+"run.files.lines-of-page" = "manual"
+"run.sort.missing-files" = "manual"
+"run.sort.records" = "manual"
+"run.sort.file-status" = "manual"
+"run.sort.return-after-end" = "manual"

@@ -262,7 +262,7 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
         Usage::Display1 => 2 * positions,
         Usage::National => 2 * with_sign(),
         Usage::Packed => needs_numeric("COMP-3")? / 2 + 1,
-        Usage::Decimal => needs_numeric("COMP-2")? + p.signed as u64,
+        Usage::Decimal => needs_numeric("with a digit in each byte (COMP-2 of ACUCOBOL-GT, COMP of RM/COBOL)")? + p.signed as u64,
         Usage::NativeBinary if p.category == Category::Alphanumeric && s.native_characters != Some(Sizes::None) => {
             let sizes = s.native_characters.as_ref().ok_or_else(|| unknown("COMP-5 with characters"))?;
             // Those between the sizes of the table take the next one.
@@ -292,9 +292,15 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
 pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
     let s = &rules.storage.sync;
     let alignment: Option<&Alignment> = match usage {
-        // ACUCOBOL-GT: "Only data items whose underlying representation is binary are affected by
-        // the SYNCHRONIZED clause" (5.7.1.11 of its Reference Manual of 8.1.3), so not Decimal.
-        Usage::Display | Usage::Display1 | Usage::National | Usage::Packed | Usage::Decimal | Usage::Bit => return Some(1),
+        // By `storage.sync.characters`: for ACUCOBOL-GT "Only data items whose underlying
+        // representation is binary are affected by the SYNCHRONIZED clause" (5.7.1.11 of its
+        // Reference Manual of 8.1.3), so not Decimal. RM/COBOL pads them (LRM pp. 139-140).
+        Usage::Display | Usage::Display1 | Usage::National | Usage::Packed | Usage::Decimal | Usage::Bit => {
+            return s.characters.as_ref().and_then(|a| match a {
+                Alignment::Bytes(n) => Some(*n),
+                _ => None,
+            });
+        }
         // Where the groups around such an item go is not known, nor so where the item goes.
         _ if s.groups_unchanged.is_none() => return None,
         Usage::Binary | Usage::NativeBinary => s.binary.as_ref(),

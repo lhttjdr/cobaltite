@@ -43,6 +43,8 @@ pub enum Dialect {
     /// The COBOL 85 standard, with the storage of GnuCOBOL.
     #[serde(rename = "iso:1985")]
     Iso1985,
+    /// RM/COBOL 12.
+    Rm,
 }
 
 /// The SQL precompiler the sources are written for, which brings copybooks

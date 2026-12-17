@@ -1224,7 +1224,19 @@ impl DataBuilder<'_> {
                 own_usage = Some(Usage::Binary);
                 picture = Some(made_up("S9(4)"));
             }
+            // RM/COBOL: as COMP-4 of two bytes, signed with or without S (User's Guide 12, pp. 168, 463).
+            Some(cobaltite_rules::Comp1::TwoByteBinary) if is_comp_1 => {
+                own_usage = Some(Usage::Other("COMP-4(2)".into()));
+                if let Some(p) = picture.as_mut() {
+                    p.signed = true;
+                }
+            }
             _ => {}
+        }
+        // RM/COBOL: a digit in each byte, and a byte for the sign (User's Guide 12, pp. 461-462).
+        let is_comp = matches!(operand.as_deref(), Some("COMP" | "COMPUTATIONAL"));
+        if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Decimal) {
+            own_usage = Some(Usage::Decimal);
         }
         // COMP2"DECIMAL" (GUID-01D331BD): a digit in each byte, as ACUCOBOL-GT has it.
         let is_comp_2 = matches!(operand.as_deref(), Some("COMP-2" | "COMPUTATIONAL-2"));

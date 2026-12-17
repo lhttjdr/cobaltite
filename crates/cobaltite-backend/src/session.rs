@@ -129,6 +129,7 @@ fn rules_of(settings: &ParserSettings) -> Result<Arc<Rules>, ApiError> {
             Dialect::Hitachi64 => rules::Dialect::Hitachi64,
             Dialect::Gc => rules::Dialect::GnuCobol,
             Dialect::Iso1985 => rules::Dialect::Iso1985,
+            Dialect::Rm => rules::Dialect::Rm,
         }));
     }
     // The paths are absolute by now.
@@ -351,6 +352,7 @@ fn settings_of(syntax: &str) -> Vec<Dialect> {
         "HITACHI" => vec![Dialect::Hitachi, Dialect::Hitachi64],
         "GC" => vec![Dialect::Gc],
         "ISO" => vec![Dialect::Iso1985],
+        "RM" => vec![Dialect::Rm],
         _ => Vec::new(),
     }
 }

@@ -34,6 +34,8 @@ fn form(n: &Number, size: usize) -> Option<(&'static str, String)> {
         Repr::Zoned(SignPlace::Trailing) => ("Zoned", picture.replace('S', "") + "+"),
         Repr::Zoned(SignPlace::First) => ("Zoned", picture + " LEADING"),
         Repr::Packed => ("Packed", picture),
+        Repr::UnsignedPacked => ("UnsignedPacked", picture),
+        Repr::Decimal => ("Unpacked", picture),
         Repr::Binary => ("Binary", picture),
         // An integer which takes all its bytes, such as an index: they are the same.
         Repr::Native { is_little: true } | Repr::Integer { is_little: true } => ("NativeBinary", picture),
@@ -230,7 +232,7 @@ impl Translator<'_> {
         let Some((text, (kind, picture))) = text_of_number(&path).zip(form(&crate::numbers::storage(*n), p.size)) else {
             return self.no(format!("whether {} is NUMERIC", p.name));
         };
-        Ok(if n.signed || n.repr == Repr::Packed {
+        Ok(if n.signed || !matches!(n.repr, Repr::Zoned(_)) {
             format!("Cobol.is{kind}({text}, {picture})")
         } else {
             format!("Cobol.isNumeric({text})")

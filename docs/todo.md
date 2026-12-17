@@ -532,10 +532,31 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 2. RM/COBOL, after the items of Micro Focus and Pro*COBOL. What the Language Reference of RM/COBOL 12 has but
    lowering refuses, found on 2026-12-18 by lowering the 2633 programs which its syntax diagrams make
    (`crates/cobaltite-parser/tests/diagrams/rm`) as `--dialect RM` does. Clauses which lowering passes over
-   without a word are not in it. 25 items in 7 groups:
+   without a word are not in it. 24 items in 7 groups, after group R:
+   - R. Rules of execution which the manuals leave unknown, each with its pages in
+     `crates/cobaltite-rules/rules/RM-run.toml`; while one which all programs need is unknown, every program of
+     `--dialect RM` is refused. Not told: `run.arithmetic` (30 digits but in `COMPUTE`, LRM pp. 201, 205; 36
+     guaranteed, UG p. 448), `run.division-by-zero` and `run.invalid-zoned` (undefined, LRM pp. 202–203),
+     `run.program-names` (the case of a literal in `CALL`), `run.files.assigned-name` (an item of 256 characters
+     for a name which is not described, LRM p. 80). No value of the rule fits, so the rule needs one more or has
+     to be split: `run.return-code` (RETURN-CODE is `S9999 COMP-4`, LRM p. 21, but an index-name holds the
+     displacement, UG p. 177), `run.data-without-value` (the fill character is in `EXTERNAL` records too, UG
+     p. 367), `run.comp-5` (a size error by the picture, and no wrapping, LRM pp. 143–144), `run.display-numbers`
+     (the bytes as they are without `CONVERT`, LRM pp. 301, 306), `run.accept` (a number, but the end of the
+     input ends the run, UG p. 44), `run.files.status` (READ PREVIOUS and LINAGE as GnuCOBOL, status 02 as IBM:
+     UG p. 419, LRM pp. 379, 440), `run.files.length-of-record`, `rest-of-area`, `line-sequential` (UG p. 248),
+     `run.files.record-contains` (LRM p. 106), `run.by-value`, `run.pointers` (ordered, LRM pp. 207, 209). What RM
+     does not have, for which the rule needs a value `none`: `run.floating-point`, `run.length-digits`,
+     `run.integer-dates`, `run.ord-and-char`, `run.numval-f-sign` (no intrinsic functions, LRM p. 445),
+     `run.debug-item`, `run.debug-subjects`, `run.reports` (not implemented, LRM p. 443, UG p. 673),
+     `run.sort.sort-return` and `run.sort.tables` (LRM p. 410). Storage: `SYNCHRONIZED` pads items of any usage
+     to an even length (LRM pp. 139–140), which `storage.sync` cannot say, so they are refused; `BINARY (n)`
+     with fewer bytes than the picture has its size error by the bytes (LRM p. 143), but what `MOVE` and
+     arithmetic without `ON SIZE ERROR` store is not told, so it is refused. Java has no signs in a digit but
+     those of `SIGN"ASCII"`, so not those of RM (UG p. 458).
    - A. (1) The communication module: CD (pp. 151–152), `DISABLE` and `ENABLE` (pp. 298–299, 318–319), `PURGE`,
-     `RECEIVE` (pp. 386–388), `SEND` (p. 401). `--dialect RM` takes the rules of Micro Focus
-     (`apps/cobaltite-cli/src/main.rs`), whose `run.communication` has no such module. The forms of RM of
+     `RECEIVE` (pp. 386–388), `SEND` (p. 401). `run.communication` of RM is now `standard`
+     (LRM pp. 151–152), which waits only for group R. The forms of RM of
      `DISABLE` and `ENABLE` (`INPUT [TERMINAL]`, `I-O TERMINAL`, `OUTPUT`, `TERMINAL`, `[WITH] KEY`) are not
      supported either.
    - B. Identifiers: (2) `ADDRESS IN` (p. 14; also `SET`, p. 406); (3) `COUNT`, `COUNT-MAX`, `COUNT-MIN` (p. 14);
@@ -544,8 +565,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
      (9) the special register `WHEN-COMPILED` (p. 22); (10) symbolic characters as literals, also after `ALL`
      (p. 26). Lowering has no symbolic characters at all, for any dialect.
    - C. Conditions: (11) `LIKE` (pp. 207, 210), also in `START ... WHILE` (p. 420).
-   - D. The header of the procedure division: (12) `PROCEDURE DIVISION GIVING` (pp. 189, 192); (13) a program
-     with `USE` needs `run.files.declaratives-after-close`, which the rules of Micro Focus do not have.
+   - D. The header of the procedure division: (12) `PROCEDURE DIVISION GIVING` (pp. 189, 192).
    - E. `ACCEPT` and `DISPLAY`: (14) `ACCEPT FROM CENTURY-DATE`, `CENTURY-DAY`, `DATE-AND-TIME`,
      `DATE-COMPILED`, `DAY-AND-TIME`, `ESCAPE [KEY]`, `EXCEPTION [STATUS]` (p. 252); (15) the phrases of the
      terminal formats, which are `UNIT`, `CONTROL`, `CONVERT`, `CURSOR`, `ECHO`, `ERASE`, `NO BEEP`, `OFF`,
@@ -560,8 +580,8 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
      `TO VALUE`, `DEFAULT` and `WITH FILLER` (p. 333); (24) `INSPECT ... TRAILING` (pp. 337–338); (25) `STOP`
      with an identifier, and `STOP RUN` with a value (p. 424).
 
-   In this order: first rules of RM's own run time, or which of those of Micro Focus it keeps (A and D wait
-   for that); then what does not need the terminal (B, C, D, 14, 17, 20, 22 to 25); the terminal, the
+   In this order: first group R, as every program waits for it; then what does not need the terminal (A, B, C,
+   D, 14, 17, 20, 22 to 25); the terminal, the
    screen section and locks (15, 16, 18, 19, 21) last, after the rules of execution are looked for in
    the manual, as for some of them it gives only the syntax.
 

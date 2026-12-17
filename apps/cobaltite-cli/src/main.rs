@@ -459,6 +459,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "HITACHI64" => Some(cobaltite_semantics::Dialect::Hitachi64),
                     "GC" => Some(cobaltite_semantics::Dialect::GnuCobol),
                     "ISO:1985" => Some(cobaltite_semantics::Dialect::Iso1985),
+                    "RM" => Some(cobaltite_semantics::Dialect::Rm),
                     other if other.ends_with("64") => return Err(format!("Unknown dialect: {v}.")),
                     _ => None,
                 };
@@ -500,7 +501,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
         // The nearest: these have COMP-X and the like. A level of Micro Focus, as MF:12, has
         // its storage rules, though which of them that level had is not known.
-        "ACU" | "RM" | "MF" => cobaltite_semantics::Dialect::MicroFocus,
+        "ACU" | "MF" => cobaltite_semantics::Dialect::MicroFocus,
+        "RM" => cobaltite_semantics::Dialect::Rm,
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
     o.extends = vec![o.rules.name.clone()];

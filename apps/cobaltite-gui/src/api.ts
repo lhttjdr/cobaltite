@@ -7,7 +7,7 @@ export type ParseId = number;
 export type SourceFormat = "fixed" | "free" | "variable" | "tandem" | "auto";
 
 /** The compiler whose storage rules apply. */
-export type Dialect = "ibm" | "mf" | "fujitsu" | "fujitsu64" | "hitachi" | "hitachi64" | "gc" | "iso:1985";
+export type Dialect = "ibm" | "mf" | "fujitsu" | "fujitsu64" | "hitachi" | "hitachi64" | "gc" | "iso:1985" | "rm";
 
 /** Their names, which are the same in all languages. */
 export const DIALECTS: [Dialect, string][] = [
@@ -19,6 +19,7 @@ export const DIALECTS: [Dialect, string][] = [
   ["hitachi64", "Hitachi COBOL2002 (64-bit)"],
   ["gc", "GnuCOBOL (64-bit)"],
   ["iso:1985", "ISO COBOL 1985"],
+  ["rm", "RM/COBOL"],
 ];
 /** Whose syntax to check, if not that of the compiler. The names are those in
  * crates/cobaltite-grammars/src/dialects.rs. */

@@ -207,11 +207,11 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 52] = [
-    "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.comp-2", "storage.binary.signed",
+const KEYS: [&str; 54] = [
+    "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.comp-2", "storage.comp", "storage.binary.signed",
     "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.on-group", "storage.sync.groups", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
-    "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other",
+    "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other", "storage.sync.characters",
     "names.length", "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
     "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.reserved-words", "names.warn-after-constant-conditions", "types.add-to-types", "types.micro-focus", "types.compute-addresses",
     "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.string-computational",
@@ -303,8 +303,12 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
             v,
             &[("packed", Bits::Packed), ("packed-except-tables", Bits::PackedExceptTables), ("own-bytes", Bits::OwnBytes)]
         )),
-        "storage.comp-1" => put!(s.comp_1, |v| choice(v, &[("float", Comp1::Float), ("binary-short", Comp1::BinaryShort), ("s9(4)-comp", Comp1::Comp4Digits)])),
+        "storage.comp-1" => put!(s.comp_1, |v| choice(
+            v,
+            &[("float", Comp1::Float), ("binary-short", Comp1::BinaryShort), ("s9(4)-comp", Comp1::Comp4Digits), ("two-byte-binary", Comp1::TwoByteBinary)]
+        )),
         "storage.comp-2" => put!(s.comp_2, |v| choice(v, &[("float", Comp2::Float), ("decimal", Comp2::Decimal)])),
+        "storage.comp" => put!(s.comp, |v| choice(v, &[("binary", Comp::Binary), ("decimal", Comp::Decimal)])),
         "storage.binary.signed" => put!(s.signed_binary, sizes),
         "storage.binary.unsigned" => put!(s.unsigned_binary, sizes),
         "storage.binary.given-bytes" => put!(s.given_binary_bytes, yes_or_no),
@@ -340,6 +344,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "storage.sync.float" => put!(s.sync.float, alignment),
         "storage.sync.double" => put!(s.sync.double, alignment),
         "storage.sync.other" => put!(s.sync.other, alignment),
+        "storage.sync.characters" => put!(s.sync.characters, alignment),
         "names.length" => put!(rules.name_length, characters),
         "names.assign-to-items" => put!(rules.assign_to_items, yes_or_no),
         "names.assign-defines-items" => put!(rules.assign_defines_items, yes_or_no),

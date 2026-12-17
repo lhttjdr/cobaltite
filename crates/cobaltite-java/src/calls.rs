@@ -1323,6 +1323,7 @@ pub(crate) fn area_kind(kind: &Kind, is_little_endian: bool) -> String {
             Repr::Zoned(_) => "display",
             Repr::National(_) => "national",
             Repr::Packed => "packed",
+            Repr::UnsignedPacked => "unsigned-packed",
             Repr::Decimal => "decimal",
             Repr::Binary | Repr::WholeBinary => "binary",
             Repr::Native { .. } | Repr::Integer { .. } => "comp-5",
