@@ -1,6 +1,8 @@
 id: HRLHLHCOMP13IMG
 page: HRLHLHCOMP03 REPLACE 文, format 1
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrcomp13
+image: 4.0 | lrcomp13
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

@@ -1,6 +1,7 @@
 id: HRLHLHPDZ113IMG
 page: HRLHLHPDF101 翻訳群, program-definition
-versions: 5.0-11.0
+versions: 3.0 5.0-11.0
+image: 3.0 | lrpdf113
 place: source
 template: {}
 note: the box of ANS85 around END PROGRAM is taken as an extension: the standard of 1974 has no end markers.
@@ -15,6 +16,7 @@ known: END PROGRAM PROG1 . | FLAG"COBOL370" flagged | a program of nothing but i
 known: END PROGRAM PROG1 . | FLAG"OS390" flagged | a program of nothing but its end marker is refused: the drawing leaves out all else, but program-name-1 of END PROGRAM is to be the name declared in a Program-ID paragraph before it (HRLHLHPDF102; End Markers in lrpdf1 of Net Express 4.0), and there is none
 known: END PROGRAM PROG1 . | FLAG"ENTCOBOL" flagged | a program of nothing but its end marker is refused: the drawing leaves out all else, but program-name-1 of END PROGRAM is to be the name declared in a Program-ID paragraph before it (HRLHLHPDF102; End Markers in lrpdf1 of Net Express 4.0), and there is none
 known: END PROGRAM PROG1 . | FLAG"ISO2002" flagged | a program of nothing but its end marker is refused: the drawing leaves out all else, but program-name-1 of END PROGRAM is to be the name declared in a Program-ID paragraph before it (HRLHLHPDF102; End Markers in lrpdf1 of Net Express 4.0), and there is none
+known: END PROGRAM PROG1 . | MF:19 accepted | a program of nothing but its end marker is refused: the drawing leaves out all else, but program-name-1 of END PROGRAM is to be the name declared in a Program-ID paragraph before it (HRLHLHPDF102; End Markers in lrpdf1 of Net Express 4.0), and there is none
 ---
 <omit ISO2002 MF: [ { <OSVS VSC2 MF: ID> | IDENTIFICATION } DIVISION "." ]>
 <omit MF: [ program-id-paragraph ]>

@@ -1,0 +1,10 @@
+id: HRLHLHPDF316IMG
+page: HRLHLHPDF409 EXTERNAL 句
+versions: 3.0
+image: 3.0 | lrpdf316
+# AS has the icon ISO2002 only; 5.0 to 11.0 add MF
+place: working-storage
+template: 01 X1 PIC X {}.
+icons: ANS85 | the line of icons of HRLHLHPDF409 of 3.0
+---
+[ IS ] EXTERNAL [ { <ISO2002: AS> | <MF: BY> } literal-1 ]

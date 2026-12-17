@@ -1,0 +1,42 @@
+id: GUID-2A637728-1E7B-4C7F-8292-EC3D462A569B
+page: HRLHLHPDF40Q USAGE 句
+versions: 3.0
+image: 3.0 | lrpdf413
+# drawn as [ USAGE IS ]: written USAGE IS as in the other versions, where the skeleton of the entry (GUID-BAE7479C) has the brackets; no BIT, no (integer-1), COMPUTATIONAL-5 boxed MF XOPEN OS390, .NET without JVM
+place: working-storage
+template: 01 X1 {}.
+known: USAGE IS COMPUTATIONAL-5 | FLAG"COBOL370" flagged | FLAG does not go by the level: it has the icons of 5.0 to 11.0, OSVS VSC2 MF (GUID-2A637728), where 3.0 has MF XOPEN OS390
+known: USAGE IS COMP-5 | FLAG"COBOL370" flagged | the same
+note: the lines indented under the first of a box are its alternatives.
+---
+USAGE IS
+{ <ANS85: BINARY>
+| <ISO2002 MF: BINARY-CHAR { SIGNED | UNSIGNED }>
+| <ISO2002 MF: BINARY-SHORT { SIGNED | UNSIGNED }>
+| <ISO2002 MF: BINARY-LONG { SIGNED | UNSIGNED }>
+| <ISO2002 MF: BINARY-DOUBLE { SIGNED | UNSIGNED }>
+| <NET: { CHARACTER | class-name-1 }>
+| { COMPUTATIONAL | COMP }
+| <OSVS VSC2 MF: { COMPUTATIONAL-1 | COMP-1 | COMPUTATIONAL-2 | COMP-2 }>
+| <OSVS VSC2 MF XOPEN: { COMPUTATIONAL-3 | COMP-3 }>
+| <OSVS VSC2 MF: { COMPUTATIONAL-4 | COMP-4 }>
+| <MF XOPEN OS390: { COMPUTATIONAL-5 | COMP-5 }>
+| <MF: { COMPUTATIONAL-X | COMP-X }>
+| <NET: { CONDITION-VALUE | DECIMAL }>
+| DISPLAY
+| <MF: EVENT-POINTER>
+| <ISO2002: { FLOAT-SHORT | FLOAT-LONG }>
+| INDEX
+| <MF: { MONITOR-POINTER | MUTEX-POINTER }>
+| <ISO2002 MF: NATIONAL>
+| <NET: OBJECT>
+| <ISO2002 MF: { OBJECT REFERENCE [ interface-name-1 | [ FACTORY OF ] ACTIVE-CLASS ]
+               | OBJECT REFERENCE [ FACTORY OF ] class-name-1 [ ONLY | <NET: EVENT> ] }>
+| <ANS85: PACKED-DECIMAL>
+| <VSC2 MF: POINTER>
+| <MF COB370: PROCEDURE-POINTER>
+| <ISO2002 MF: PROGRAM-POINTER [ TO program-proto-type-name-1 ]>
+| <MF: SEMAPHORE-POINTER>
+| <NET: STRING>
+| <MF: { THREAD-POINTER | typedef-name-1 }>
+}

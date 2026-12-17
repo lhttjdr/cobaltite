@@ -1,6 +1,8 @@
 id: HRLHLHPDF406IMG
 page: HRLHLHPDF40J RECORDING MODE 句, format 2
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf406
+image: 4.0 | lrpdf406
 place: file-description
 icons: OSVS VSC2 MF | the line of icons of HRLHLHPDF40J
 select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS LINE SEQUENTIAL.

@@ -1,6 +1,7 @@
 id: HRLHLHPDF321IMG
 page: HRLHLHPDF40E LINAGE 句
-versions: 5.0-11.0
+versions: 3.0 5.0-11.0
+image: 3.0 | lrpdf321
 place: file-description
 ---
 LINAGE [ IS ] { data-name-1 | integer-1 } [ LINES ] [ [ WITH ] FOOTING [ AT ] { data-name-2 | integer-2 } ]

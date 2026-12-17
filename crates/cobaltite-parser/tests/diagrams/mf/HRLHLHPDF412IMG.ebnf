@@ -1,6 +1,7 @@
 id: HRLHLHPDF412IMG
 page: HRLHLHPDF40P TYPEDEF 句
-versions: 5.0-11.0
+versions: 3.0 5.0-11.0
+image: 3.0 | lrpdf412
 place: working-storage
 template: 01 X1 PIC X {}.
 note: the diagram has no box; the line of icons over the page is MF.
