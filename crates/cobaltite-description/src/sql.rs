@@ -835,7 +835,8 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
     let With { memory, description, session, given, seen } = w;
     let cuts_at_null = s.open_esql.is_some_and(|o| !o.allow_null_char);
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None, cuts_at_null, detects_dates };
+    let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes };
     let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -862,6 +863,9 @@ struct Executing<'a, 'b, M: Memory> {
     cuts_at_null: bool,
     /// OpenESQL with DETECTDATE, for the dates, times and timestamps in PIC X host variables which are sent.
     detects_dates: Option<OpenEsqlOptions>,
+    /// OpenESQL without PICXBINARY: a PIC X host variable which is not SQL TYPE IS BINARY gets no bytes of a
+    /// binary column, as the page does not tell what it gets then (GUID-4C913416).
+    refuses_bytes: bool,
 }
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
@@ -981,7 +985,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             self.session.unknown = None;
             self.map_errors(s, &mut result.ending)?;
             self.tell(&result, &what, s)?;
-            self.session.outcome = outcome(self.description, s, result.ending.code, false);
+            self.session.outcome = outcome(self.description, s, &result.ending, false)?;
             return Ok(());
         }
         let through;
@@ -1206,7 +1210,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // For Pro*COBOL SQLWARNING is also when SQLWARN0 is set (8-11): a text was cut, or the answer
         // sets a flag.
         let warned = s.oracle.is_some() && (self.truncated || !result.ending.warnings.is_empty());
-        self.session.outcome = outcome(description, s, result.ending.code, warned);
+        self.session.outcome = outcome(description, s, &result.ending, warned)?;
         if let SqlAction::Prepare { name, .. } = &s.action {
             let key = (self.program.source, name.clone());
             match dynamic {
@@ -2211,7 +2215,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 Err(why) => return wrong(why),
                             };
                             let p = self.m.at_number_address(at, len as usize, kind, &what)?;
-                            let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None };
+                            let h = Host { name: name.clone(), value: HostValue::Item(p), indicator: None, occurs: None, external: Some(e), arraylen: None, handle: None, binary: false };
                             self.host_value(&h)?.unwrap_or_default()
                         }
                     })
@@ -2410,7 +2414,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 0 => None,
                 _ => Some(place(&indicator.occurrence(n), 2, binary(4), &format!("the indicator of {name}"))?),
             };
-            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None, handle: None });
+            out.push(Host { name, value, indicator, occurs: elements, external: None, arraylen: None, handle: None, binary: false });
         }
         Ok(out)
     }
@@ -2598,6 +2602,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.set_external_host(&h.name, p, e, value)?;
                     Ok(())
                 } else {
+                    let is_text = matches!(self.m.kind(p), Kind::Text | Kind::RightText);
+                    if matches!(value, Value::Bytes(_)) && self.refuses_bytes && is_text && !h.binary {
+                        let why = "as without PICXBINARY its page (GUID-4C913416) does not tell what a PIC X host variable gets from a binary column";
+                        return wrong(format!("not supported: bytes of the description of the input for {}, which is not SQL TYPE IS BINARY, {why}", h.name));
+                    }
                     self.give(h.name.clone(), p, value)
                 }
             }
@@ -3099,8 +3108,29 @@ fn not_found<P>(description: &Description, s: &Sql<P>) -> i32 {
 /// Which condition of WHENEVER the SQLCODE `code` is. `warned`: SQLWARN0 is set, which is SQLWARNING
 /// only for Pro*COBOL (8-11). For OpenESQL SQLWARNING is +1, and another positive SQLCODE than
 /// that and NOT FOUND is none of them (WHENEVER, HRDBRHESQL12 of Visual COBOL 11.0).
-fn outcome<P>(description: &Description, s: &Sql<P>, code: i32, warned: bool) -> Option<SqlOutcome> {
-    match code {
+///
+/// With TESTSQLSTATE it is the class of SQLSTATE: 00 none, 01 SQLWARNING, 02 NOT FOUND, any other SQLERROR, as its
+/// example has them (GUID-299C4668); NOT FOUND is refused when the program is lowered, as the example has no code
+/// for it.
+fn outcome<P>(description: &Description, s: &Sql<P>, ending: &Ending, warned: bool) -> Done<Option<SqlOutcome>> {
+    let code = ending.code;
+    if s.open_esql.is_some_and(|o| o.test_sqlstate) {
+        let state = match &ending.state {
+            Some(state) => state.clone(),
+            None if code == 0 => "00000".to_string(),
+            None if code == not_found(description, s) => "02000".to_string(),
+            None => {
+                return wrong(format!("with TESTSQLSTATE WHENEVER looks at SQLSTATE, which the answer with SQLCODE {code} does not give: add `sqlstate`"))
+            }
+        };
+        return Ok(match &state[..2.min(state.len())] {
+            "00" => None,
+            "01" => Some(SqlOutcome::Warning),
+            "02" => Some(SqlOutcome::NotFound),
+            _ => Some(SqlOutcome::Error),
+        });
+    }
+    Ok(match code {
         0 if warned => Some(SqlOutcome::Warning),
         0 => None,
         c if c == not_found(description, s) => Some(SqlOutcome::NotFound),
@@ -3108,7 +3138,7 @@ fn outcome<P>(description: &Description, s: &Sql<P>, code: i32, warned: bool) ->
         1 => Some(SqlOutcome::Warning),
         _ if s.open_esql.is_some() => None,
         _ => Some(SqlOutcome::Warning),
-    }
+    })
 }
 
 // -- ANSI dynamic SQL of Pro*COBOL ---------------------------------------------

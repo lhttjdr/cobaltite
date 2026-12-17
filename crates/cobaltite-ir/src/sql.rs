@@ -263,7 +263,7 @@ fn refused_in_open_esql(s: &Rc<Tree>) -> Option<String> {
     let page = |why: &str, pages: &str| Some(format!("as {why} (Visual COBOL 11.0, {pages})"));
     let words = |c: Rc<Tree>| upper(&c).split_whitespace().map(str::to_string).collect::<Vec<_>>();
     match () {
-        // The pages tell these, but they are not done yet (todo.md).
+        // What the pages leave open, or what an answer cannot give.
         _ if name == "queryOdbcStatement" => page("the pages tell what becomes of its result set only for a cursor", "QUERY ODBC, DECLARE CURSOR"),
         _ if !["intoStatement", "declareCursorStatement"].contains(&name) && below(s, "outputClause").is_some() => {
             page("the pages tell where the rows of OUTPUT go only for INTO and a cursor", "INTO, DECLARE CURSOR")
@@ -402,6 +402,12 @@ impl Lowerer<'_> {
         let is_of_oracle = words.get(1) == Some(&"NOTFOUND") || matches!(action, Some(&"STOP" | &"DO"));
         if s.is_node_named("wheneverStatement") && is_of_oracle && self.oracle.is_none() {
             return error(&s, format!("not supported: {}, as NOTFOUND, STOP and DO are of Pro*COBOL", text_of(&s)));
+        }
+        // The example of TESTSQLSTATE has the code for SQLERROR and SQLWARNING, but none for NOT FOUND (GUID-299C4668).
+        let is_not_found = words.get(1) == Some(&"NOT");
+        if s.is_node_named("wheneverStatement") && is_not_found && action != Some(&"CONTINUE") && self.open_esql.is_some_and(|o| o.test_sqlstate) {
+            let why = "as the page of TESTSQLSTATE (GUID-299C4668) shows the code for SQLERROR and SQLWARNING, but not for NOT FOUND";
+            return error(&s, format!("not supported: {} with TESTSQLSTATE, {why}", text_of(&s)));
         }
         let is_of_pro_cobol = ["allocateHostStatement", "freeHostStatement", "contextStatement", "enableThreadsStatement", "lobStatement"]
             .iter()
@@ -1270,7 +1276,7 @@ impl Lowerer<'_> {
                         HostValue::Item(place)
                     }
                 };
-                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None, external: None, arraylen: None, handle: None }))
+                Ok(SqlText::Host(Host { name: host_name(n), value, indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false }))
             }
             // The quotes can be left out (G E-32).
             "unquotedText" => Ok(SqlText::Literal(text_of(n))),
@@ -1563,7 +1569,7 @@ impl Lowerer<'_> {
         let query = part(d, "queryExpression")?;
         let mut names = Vec::new();
         host_names(&query, &mut names);
-        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None, handle: None };
+        let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false };
         let query = match query.child_named("statementName") {
             Some(s) => Query::Prepared(upper(&s)),
             None => Query::Text { text: text_of(&query), uses: names.into_iter().map(one).collect() },
@@ -1931,7 +1937,7 @@ impl Lowerer<'_> {
         let main_is_table = main_l.program.items[main_id].occurs.is_some();
         let out = self.expanded(spec, &node, target, &host_name(spec))?;
         let Some(indicator) = spec.child_named("indicator") else {
-            return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen, handle: e.handle }).collect());
+            return Ok(out.into_iter().map(|e| Host { name: e.name, value: e.value, indicator: None, occurs: e.occurs, external: e.external, arraylen: e.arraylen, handle: e.handle, binary: e.binary }).collect());
         };
         let (node, target) = self.host_item(&part(&indicator, "hostParameterName")?)?;
         let Definition::Item(id) = target.definition else { unreachable!("is an item") };
@@ -1950,6 +1956,7 @@ impl Lowerer<'_> {
             external: e.external,
             arraylen: e.arraylen,
             handle: e.handle,
+            binary: e.binary,
         };
         if main_is_group && ind_is_group {
             // A group of indicators for a group, whose nullable fields are the first ones
@@ -2095,6 +2102,7 @@ impl Lowerer<'_> {
                 external: self.external_for(target.program, id),
                 arraylen: arraylen(id, all, None)?,
                 handle: handle_kind(items[id].usage.sql_pseudo()),
+                binary: is_sql_binary(&items[id].node),
             }]);
         }
         let mut out = Vec::new();
@@ -2102,6 +2110,35 @@ impl Lowerer<'_> {
             let own = occurs(c)?;
             let one = if all.is_some() && own.is_some() { None } else { value(c, all.is_some() || own.is_some())? };
             let Some(v) = one else {
+                // With GEN-HV-FROM-GROUP a group of groups after INTO of FETCH or a singleton SELECT is its
+                // elementary items, in their order (GUID-244188B3); without it the precompiler gives COBES0103.
+                if self.open_esql.is_some_and(|o| o.gen_hv_from_group) && all.is_none() && own.is_none() && is_into_of_fetch_or_select(spec) {
+                    let mut todo = vec![(c, format!("{written}.{}", items[c].name.as_deref().unwrap_or("FILLER")))];
+                    let mut first = true;
+                    while let Some((i, name)) = todo.pop() {
+                        let leaf = if first { None } else { value(i, false)? };
+                        first = false;
+                        if let Some(v) = leaf {
+                            out.push(Expanded {
+                                name,
+                                value: v,
+                                occurs: None,
+                                external: self.external_for(target.program, i),
+                                arraylen: None,
+                                handle: handle_kind(items[i].usage.sql_pseudo()),
+                                binary: is_sql_binary(&items[i].node),
+                            });
+                            continue;
+                        }
+                        for &k in items[i].children.iter().rev().filter(|&&k| items[k].redefines.is_none()) {
+                            if items[k].occurs.is_some() {
+                                return error(spec, format!("not supported: {written}, as it has a table in a group in it, which the page of GEN-HV-FROM-GROUP does not tell"));
+                            }
+                            todo.push((k, format!("{name}.{}", items[k].name.as_deref().unwrap_or("FILLER"))));
+                        }
+                    }
+                    continue;
+                }
                 return error(spec, format!("not supported: {written}, as it has groups in it, or a table in a table"));
             };
             let occ = all.or(own);
@@ -2112,6 +2149,7 @@ impl Lowerer<'_> {
                 external: self.external_for(target.program, c),
                 arraylen: arraylen(c, occ, Some(id))?,
                 handle: handle_kind(items[c].usage.sql_pseudo()),
+                binary: is_sql_binary(&items[c].node),
             });
         }
         Ok(out)
@@ -2374,6 +2412,24 @@ struct Expanded {
     external: Option<VarType>,
     arraylen: Option<ArrayLen<Place>>,
     handle: Option<HandleKind>,
+    binary: bool,
+}
+
+/// Whether an item is declared `SQL TYPE IS BINARY(n)`.
+fn is_sql_binary(node: &Rc<Tree>) -> bool {
+    node.child_named("usageClause").is_some_and(|c| {
+        let words = upper(&c);
+        let words = words.split(|ch: char| ch.is_whitespace() || ch == '(').filter(|w| *w != "IS").collect::<Vec<_>>();
+        words.windows(3).any(|w| w == ["SQL", "TYPE", "BINARY"])
+    })
+}
+
+/// Whether a host variable is after INTO of FETCH or of a singleton SELECT.
+fn is_into_of_fetch_or_select(spec: &Rc<Tree>) -> bool {
+    std::iter::successors(spec.parent(), |n| n.parent()).any(|n| {
+        n.is_node_named("fetchInto")
+            || (n.is_node_named("into") && n.parent().is_some_and(|p| p.is_node_named("selectStatement") || p.is_node_named("withSelectStatement")))
+    })
 }
 
 /// The subscripts of the first one in a table.

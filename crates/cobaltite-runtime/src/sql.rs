@@ -353,6 +353,9 @@ pub struct Host<P> {
     pub arraylen: Option<ArrayLen<P>>,
     /// Pro*COBOL: it is of a pseudotype, SQL-BLOB and the others, so it holds a handle (G Table 4-6).
     pub handle: Option<HandleKind>,
+    /// It is declared SQL TYPE IS BINARY, which gets the bytes of a binary column as they are.
+    #[serde(default)]
+    pub binary: bool,
 }
 
 impl<P: Occurrence> Host<P> {
@@ -366,6 +369,7 @@ impl<P: Occurrence> Host<P> {
             external: self.external.clone(),
             arraylen: None,
             handle: self.handle,
+            binary: self.binary,
         }
     }
 }
@@ -857,6 +861,7 @@ impl<P> Host<P> {
             external: self.external.clone(),
             arraylen: self.arraylen.as_ref().map(|a| ArrayLen { dimension: f(&a.dimension), execute: a.execute }),
             handle: self.handle,
+            binary: self.binary,
         }
     }
 }
