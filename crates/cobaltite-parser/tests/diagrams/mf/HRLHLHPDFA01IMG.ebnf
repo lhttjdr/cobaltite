@@ -1,6 +1,8 @@
 id: HRLHLHPDFA01IMG
 page: HRLHLHPDFA01 MERGE 文
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdfa01
+image: 4.0 | lrpdfa01
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

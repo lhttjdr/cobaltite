@@ -1,6 +1,8 @@
 id: HRLHLHPDF819IMG
 page: HRLHLHPDF80C DELETE FILE 文
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf819
+image: 4.0 | lrpdf819
 place: procedure
 template: {}.
 icons: MF | the line of icons of HRLHLHPDF80C

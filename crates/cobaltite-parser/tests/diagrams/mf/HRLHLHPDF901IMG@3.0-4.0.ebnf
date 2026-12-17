@@ -1,0 +1,14 @@
+id: HRLHLHPDF901IMG
+page: HRLHLHPDF902 ENTRY 文, format 1
+versions: 3.0-4.0
+image: 3.0 | lrpdf901
+image: 4.0 | lrpdf901
+place: procedure
+template: {}
+also: linkage | 01 DN1 PIC X. 01 DN2 PIC X(4).
+icons: OSVS VSC2 MF | the line of icons of HRLHLHPDF902
+note: BY is not underlined before REFERENCE and VALUE. lrpdf901 has no mnemonic-name, and no period, which the page
+note: has after the statement; written with it, as for 5.0 to 11.0.
+---
+ENTRY literal-1
+[ USING { <MF: [ [ BY ] REFERENCE ]> { data-name-1 } ... | <MF: [ BY ] VALUE { data-name-2 } ...> } ... ] "."

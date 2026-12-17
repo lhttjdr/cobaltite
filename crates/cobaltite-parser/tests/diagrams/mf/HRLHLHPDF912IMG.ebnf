@@ -5,5 +5,6 @@ place: procedure
 template: {}.
 icons: OSVS VSC2 MF | the line of icons of HRLHLHPDF908, which the box around the diagram repeats
 note: OF is not underlined.
+known: GOBACK GIVING ADDRESS ID2 | MF:19 flagged | lrpdf912 of 3.0 and 4.0 underlines OF; the grammar takes ADDRESS without OF at each level, as 5.0 to 11.0 draw
 ---
 GOBACK <MF: [ { GIVING | RETURNING } { identifier-1 | ADDRESS [ OF ] identifier-2 | integer-1 } ]>

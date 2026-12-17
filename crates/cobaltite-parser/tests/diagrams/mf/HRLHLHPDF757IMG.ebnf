@@ -1,6 +1,8 @@
 id: HRLHLHPDF757IMG
 page: HRLHLHPDF71J WHEN-COMPILED
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf757
+image: 4.0 | lrpdf757
 place: procedure
 template: DISPLAY {}.
 icons: ANS85 | the line of icons of HRLHLHPDF71J

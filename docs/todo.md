@@ -487,6 +487,10 @@ no longer reserved is reported. Left out:
   - The boxes of `FLAG` in `SET`: format 4, `ADDRESS` with `OF` not underlined, ISO2002 MF, which only 4.0 to 6.0 have beside format 3
     (`HRLHLHPDFC55IMG`), and `FALSE` of format 2 without a box at levels 19 and 20 (lrpdfc09 boxes it MF,
     `HRLHLHPDFC09IMG` of 4.0 and 5.0 has no box; `GUID-5A2A8882`).
+- The picture string of an external floating-point item is taken as any picture string: `PIC 9.99E+99` and
+  `PIC +9.99E99` pass, though HRLHLHPDF401IMG (3.0 to 11.0, lrpdf401 of 3.0) requires a sign before the significand
+  and before the exponent. A rule for it would also let the diagram be transcribed (kind `no-rule` in
+  `lists/b6.tsv` now).
 - `FLAG` does not tell format 21 of `SET` (NET JVM, GUID-CAD90412), which sets a data item of .NET, from
   format 6 (identifier-5 TO identifier-6, no icons, HRLHLHPDFC12IMG): `set_format_uses` in
   `crates/cobaltite-grammars/src/dialects.rs` tells the other formats by the usages of the names, but no
@@ -534,9 +538,7 @@ them. The ✔ of the columns Syntax and Strict mode of the version table is give
 specifications in the output of the tests; until then those cells stay ◐. By the chapters of Enterprise Developer
 11.0 (628 diagrams, the same in Visual COBOL 11.0):
 
-1. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
-   declaratives and the rest).
-2. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+1. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
@@ -558,11 +560,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).
-2. OpenESQL, the precompiler of Micro Focus: `sql = "openesql"` executes it (footnote ¹⁶ of
-   [compatibility.md](compatibility.md#precompilers)). Open: the options of the directive `SQL` which its last arm still
-   refuses as not done yet (`open_esql` in `crates/cobaltite-rules/src/options.rs`); none of them changes what OpenESQL
-   itself does, as far as their pages were read for ERRORMAP and the others, but each is still to be taken or refused with what its page tells.
-3. BMS mapsets: `SEND MAP`, `RECEIVE MAP`, `SEND MAP ACCUM` and `PAGING` read the macros of `cics.mapsets` (cics.md,
+2. BMS mapsets: `SEND MAP`, `RECEIVE MAP`, `SEND MAP ACCUM` and `PAGING` read the macros of `cics.mapsets` (cics.md,
    "BMS mapsets"). Open: `SET` of `SEND MAP` (APG 5.3 ch. 45, pp. 829–833), chained, routed and copied messages of CSPG,
    and
    `ASSIGN MAPLINE`, `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH`, which give the last map placed, as no page found says whether

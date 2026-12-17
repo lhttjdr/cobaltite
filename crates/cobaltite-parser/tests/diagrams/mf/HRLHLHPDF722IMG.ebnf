@@ -1,6 +1,10 @@
 id: HRLHLHPDF722IMG
 page: HRLHLHPDF70O LENGTH
-versions: 6.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf722
+image: 4.0 | lrpdf722
+image: 3.0 | lrpdf722
+image: 4.0 | lrpdf722
 place: procedure
 template: DISPLAY {}.
 icons: ANS85 | the line of icons of HRLHLHPDF70O

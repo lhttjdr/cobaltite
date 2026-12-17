@@ -1,6 +1,8 @@
 id: HRLHLHPDF753IMG
 page: HRLHLHPDF71F SUM
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf753
+image: 4.0 | lrpdf753
 place: procedure
 template: DISPLAY {}.
 icons: ANS85 | the line of icons of HRLHLHPDF71F

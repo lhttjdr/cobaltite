@@ -1,0 +1,12 @@
+id: HRLHLHPDF715IMG
+page: HRLHLHPDF70H EXP10
+versions: 3.0-5.0
+image: 3.0 | lrpdf715
+image: 4.0 | lrpdf715
+place: procedure
+template: DISPLAY {}.
+icons: MF | the line of icons of HRLHLHPDF70H of 3.0 to 5.0; 6.0 to 11.0 have ISO2002 ENT MF
+known: FUNCTION EXP10 ( ID1 ) | FLAG"ISO2002" flagged | FLAG follows the icons of 6.0 to 11.0, where the line of icons is ISO2002 ENT MF (HRLHLHPDF715IMG); 3.0 to 5.0 have MF alone
+known: FUNCTION EXP10 ( ID1 ) | FLAG"ENTCOBOL" flagged | the same
+---
+FUNCTION EXP10 "(" argument-1 ")"

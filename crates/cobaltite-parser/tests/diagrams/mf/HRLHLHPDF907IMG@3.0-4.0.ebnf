@@ -1,0 +1,12 @@
+id: HRLHLHPDF907IMG
+page: HRLHLHPDF907 EXIT 文, format 3
+versions: 3.0-4.0
+image: 3.0 | lrpdf910
+image: 4.0 | lrpdf910
+place: procedure
+template: {}.
+note: lrpdf910 boxes the format MF alone; 5.0 to 11.0 mark it ISO2002 MF.
+known: EXIT PARAGRAPH | FLAG"ISO2002" flagged | FLAG follows HRLHLHPDF907 of 5.0 to 11.0, which marks format 3 ISO2002 MF; lrpdf910 boxes it MF alone
+known: EXIT SECTION | FLAG"ISO2002" flagged | the same
+---
+<MF: EXIT { PARAGRAPH | SECTION }>

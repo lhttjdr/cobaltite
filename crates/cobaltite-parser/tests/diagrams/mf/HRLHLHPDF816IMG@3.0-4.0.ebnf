@@ -1,0 +1,15 @@
+id: HRLHLHPDF816IMG
+page: HRLHLHPDF809 COMPUTE 文, format 1 (arithmetic)
+versions: 3.0-4.0
+image: 3.0 | lrpdf816
+image: 4.0 | lrpdf816
+place: procedure
+template: {}.
+note: lrpdf816 draws ROUNDED without a box, EQUAL alone (no EQUALS) in a box of OSVS, VSC2 and MF, an arithmetic
+note: expression alone, and ON SIZE ERROR before the box of ANS85 which has NOT ON SIZE ERROR and END-COMPUTE. ON is
+note: not underlined.
+---
+COMPUTE { identifier-1 [ ROUNDED ] } ...
+  { <OSVS VSC2 MF: EQUAL> | "=" } arithmetic-expression
+  [ [ ON ] SIZE ERROR imperative-statement-1 ]
+  <ANS85: [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-COMPUTE ]>
