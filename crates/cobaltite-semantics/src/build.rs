@@ -38,7 +38,7 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 }
             };
             let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned);
-            p.refused = options.refused();
+            p.refused.extend(options.refused());
             oracle_options(&c, &mut p.refused);
             model.programs.push(p);
             units(&c, Some(id), directives, model, options);
@@ -1225,14 +1225,29 @@ impl DataBuilder<'_> {
         // MS: COMP is DISPLAY, and COMP-0 of a number with a picture no larger than S9(4) is
         // PIC S9(4) COMP, of a larger one DISPLAY with its picture (HRLHLHDMSO01U906 of Visual
         // COBOL 3.0 to 11.0; lhdmso01 of Net Express 5.0). Decimals are not told, so COMP-0
-        // stays unknown with them.
+        // stays unknown with them. Five digits are refused below level 19: for level 12 the
+        // English pages (lhdmso01 of Net Express 5.0 and Server Express 4.0 SP2) say S9(4), but
+        // the Japanese Additional Topics of Server Express 4.0 SP2 (atamso) S9(5), as does its
+        // message 1213 (emsynt); of levels 13 to 18 and below 12 no page is here.
         if self.p.settings.ms {
             let number = picture.as_ref().filter(|p| p.category == Category::Numeric && p.scale == 0);
+            let level = self.p.settings.rules.level_of_micro_focus();
             match (operand.as_deref(), number.map(|p| p.digits)) {
                 (Some("COMP" | "COMPUTATIONAL"), _) => own_usage = Some(Usage::Display),
                 (Some("COMP-0" | "COMPUTATIONAL-0"), Some(digits)) if digits <= 4 => {
                     own_usage = Some(Usage::Binary);
                     picture = Some(made_up("S9(4)"));
+                }
+                (Some("COMP-0" | "COMPUTATIONAL-0"), Some(5)) if level.is_some_and(|l| l < 19) => {
+                    if let Some(c) = clause("usageClause") {
+                        self.p.refused.push((c, format!(
+                            "not supported: COMP-0 of five digits with MS at level {}, as the books of level 12 do not agree on it: \
+                             the English pages (lhdmso01 of Net Express 5.0 and Server Express 4.0 SP2) make it DISPLAY, the Japanese \
+                             Additional Topics of Server Express 4.0 SP2 (atamso, and its message 1213) PIC S9(4) COMP; of the other \
+                             levels below 19 no such page is here",
+                            level.unwrap_or_default()
+                        )));
+                    }
                 }
                 (Some("COMP-0" | "COMPUTATIONAL-0"), Some(_)) => own_usage = Some(Usage::Display),
                 _ => {}

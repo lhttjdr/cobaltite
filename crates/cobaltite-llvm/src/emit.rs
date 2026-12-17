@@ -81,7 +81,7 @@ declare void @cbl_write(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_rewrite(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_delete(ptr, i32, ptr, i1 zeroext)
 declare void @cbl_start_key(ptr, i32, ptr, i32, i64, i32, i1 zeroext)
-declare void @cbl_unlock(ptr, i32, ptr)
+declare void @cbl_unlock(ptr, i32, ptr, i1)
 declare i32 @cbl_declared(ptr)
 declare void @cbl_perform_declarative(ptr, i32, i32, i32)
 declare zeroext i1 @cbl_performing(ptr, i32, i32)
@@ -1828,9 +1828,9 @@ impl<'a> Gen<'a> {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 self.line(format!("call void @cbl_start_key(ptr %ctx, i32 {index}, ptr {areas}, i32 {key}, i64 {length}, i32 {relation}, i1 {handled})"));
             }
-            Operation::Unlock { file } => {
+            Operation::Unlock { file, open_needed } => {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
-                self.line(format!("call void @cbl_unlock(ptr %ctx, i32 {index}, ptr {areas})"));
+                self.line(format!("call void @cbl_unlock(ptr %ctx, i32 {index}, ptr {areas}, i1 {open_needed})"));
             }
             Operation::String { items, into, pointer } => self.string(items, into, pointer.as_ref()),
             Operation::Unstring { from, delimiters, into, pointer, tally } => self.unstring(from, delimiters, into, pointer.as_ref(), tally.as_ref()),

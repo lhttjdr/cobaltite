@@ -440,6 +440,12 @@ impl Rules {
         file::load(names, folder)
     }
 
+    /// The level of Micro Focus whose syntax these rules have, as `MF:12` (see [`Rules::with_syntax`]);
+    /// `None` without one, which is the last, or for another dialect.
+    pub fn level_of_micro_focus(&self) -> Option<u32> {
+        self.syntax.as_deref()?.strip_prefix("MF:")?.parse().ok()
+    }
+
     /// These rules with the version of `syntax`, as `--dialect MF:12` tells it, if they are for
     /// the syntax of that dialect: the options in the source and the intrinsic functions depend
     /// on it. Otherwise, or without a version, they are left as they are.

@@ -122,6 +122,9 @@ pub fn not_known(status: Status) -> Option<&'static str> {
     }
 }
 
+/// Why UNLOCK of a file which is not open ends the run with Micro Focus.
+pub const UNLOCK_NOT_OPEN: &str = "as it is not open, and the page of UNLOCK of Micro Focus (HRLHLHPDFC0A) only says that it has to be";
+
 /// Why the program ends after such a "status".
 pub fn not_known_text(what: &str, name: &str, why: &str) -> String {
     format!("not supported: {what} {name}, {why}")

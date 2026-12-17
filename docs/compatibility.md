@@ -772,7 +772,8 @@ It is refused for relative files, as cobc 3.2 reads wrong records there.
 What locks do is only seen by another program which has the same file open. `cobaltite run` does not keep others
 out, and does not notice their locks: `LOCK MODE`, `SHARING`, `RETRY`, the phrases for locks and `UNLOCK` are
 accepted for GnuCOBOL, and do nothing. Within one program cobc 3.2 does not show an effect either. `ALLOWING`,
-`MASS-UPDATE` and `FOR LOCK` are refused, as are locks for the other dialects.
+`MASS-UPDATE` and `FOR LOCK` are refused, as are locks for the other dialects. Micro Focus
+has `UNLOCK`, and under `MS` `LOCKING`, which do nothing either (see the directives of Micro Focus).
 
 `EXCEPTION-STATUS` and `EXCEPTION-FILE` tell the last exception as cobc 3.2 does without `-debug`. Where it is not
 known which one that is, such as after a result was cut off without `ON SIZE ERROR`, or after `SORT`, asking for it
@@ -1761,7 +1762,9 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   Object COBOL 4.1). What else they change is in the chapter of Microsoft COBOL of the language reference
   (HRLHLHDMSO01, the same in Visual COBOL and Enterprise Developer 5.0 to 11.0, and lhdmso01 of Net Express 5.0), and
   `run` and `java` do it as follows:
-  - `COMP` is `DISPLAY`. `COMP-0` with at most four digits and no decimals is `PIC S9(4) COMP`, otherwise `DISPLAY`.
+  - `COMP` is `DISPLAY`. $1 Five digits
+    are `DISPLAY` from level 19 on and without a level (`--dialect MF:n`), and refused below it, as the books of
+    level 12 do not agree (below).
   - The registers `LIN` and `COL` are `PIC S9(4) COMP`. A position `(LIN + 2, COL - 1)` takes a register, a name or an
     integer, each with an integer added or taken away.
   - `ACCEPT` and `DISPLAY` with screen phrases take a group as one elementary item, and start at the cursor when they
@@ -1774,7 +1777,11 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
     `FROM` and `TO`, as the page does not tell which wins.
   - The colours 0 to 15 of `MS` (8 to 15 with highlight in the foreground and blink in the background), `PRINTER IS`
     and `SWITCH-n` in `SPECIAL-NAMES` were already supported. `PROMPT` without a character shows a space, as before.
-    `EXHIBIT`, whose default under `MS` is `NAMED`, and `UNLOCK` are still refused for Micro Focus.
+    `EXHIBIT`, whose default under `MS` is `NAMED`, is still refused for Micro Focus.
+  - `UNLOCK` frees the locks of `LOCKING IS MANUAL` (atamso of Server Express 4.0 SP2), all that the run unit holds
+    on the file (HRLHLHPDFC0A of Visual COBOL 11.0); with one run unit it only sets the status `00`. The file has to
+    be open, and otherwise the run ends, as the page tells no more. The page of
+    `UNLOCK` is that of Micro Focus, so this holds without `MS` too.
   - `MS"2"` (Microsoft COBOL V2) adds `LOCKING IS EXCLUSIVE`, `MANUAL` or `AUTOMATIC` to `SELECT` and `OPEN`
     (`NO LOCKING` is `EXCLUSIVE`); a sequential file can only have `EXCLUSIVE`, and other values are reported for it.
     `WAIT` of `READ` and `LOCK` and `WAIT` of `START` change nothing in a run. Only one program runs at a time here, so
@@ -1782,10 +1789,12 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   - `DISPLAY` and `ACCEPT` without a position or screen phrase stay those of the console. On a terminal the output is
     the same.
   - Chapter 11 of the "Language Reference – Additional Topics" of Server Express 4.0 SP2 (`atamso.htm`, in Japanese)
-    has the rules of HRLHLHDMSO01, with two differences. It makes `COMP-0` `PIC S9(4) COMP` up to `S9(5)`, where
-    Visual COBOL 3.0 to 11.0 say `S9(4)`; the newer pages are followed. And with `LOCKING IS MANUAL` it has `UNLOCK`
-    free all locks; that would change nothing in a run either, but `UNLOCK` is only done where the file statuses of
-    GnuCOBOL are, so it stays refused for Micro Focus. It tells nothing of a numeric field without `UPDATE`, of `FROM`
+    has the rules of HRLHLHDMSO01, with two differences. It makes `COMP-0` `PIC S9(4) COMP` up to `S9(5)`, as does
+    its message 1213 (`emsynt.htm`), while the English pages of the same level, lhdmso01 of Net Express 5.0 and Server
+    Express 4.0 SP2, and HRLHLHDMSO01U906 of Visual COBOL 3.0 to 11.0 say `S9(4)`. So five digits are `DISPLAY` from
+    level 19 (Visual COBOL 3.0) on and without a level, and refused below it: level 12 has both, and of levels 13 to
+    18 and below 12 no such page is here. And with `LOCKING IS MANUAL` it has `UNLOCK` free all locks, which is done
+    (above). It tells nothing of a numeric field without `UPDATE`, of `FROM`
     and `TO` together, or of `BACK` and `FORE`. Searched on the web (2026-12-17): `Micro Focus "MS" directive ACCEPT
     numeric field without UPDATE spaces initial display "Microsoft COBOL"` (HRLHLHDMSO01U909 of Visual COBOL 2.3 to 6.0,
     lhdmso01 of Reuze 6.0 and atamso of Mainframe Express 2.5, all with the same words), `Micro Focus ACCEPTREFRESH
@@ -2297,7 +2306,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `CLASS` in `SPECIAL-NAMES` | ✔ characters are those of ASCII, and so are their numbers |
 | `NUMERIC SIGN` in `SPECIAL-NAMES` | ✔ for the items without a `SIGN` clause, of their own or of a group they are in. cobc 3.2 takes only `TRAILING SEPARATE`; the others are not refused for GnuCOBOL |
 | `READ PREVIOUS` | ✔ only for the indexed files of GnuCOBOL, see above |
-| `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ only for GnuCOBOL, and other programs are not kept out, see above |
+| `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ only for GnuCOBOL, and `UNLOCK` (and `LOCKING` with `MS`) for Micro Focus; other programs are not kept out, see above |
 | Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL and the standard also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
 | Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
 | Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |

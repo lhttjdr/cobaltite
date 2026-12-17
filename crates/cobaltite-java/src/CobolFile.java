@@ -1704,8 +1704,14 @@ class CobolFile {
         return text.getBytes(StandardCharsets.ISO_8859_1);
     }
 
-    /** UNLOCK. There is only one run unit, which has no records locked against itself, so it only sets the status. */
-    final void unlock() {
+    /**
+     * UNLOCK. There is only one run unit, which has no records locked against itself, so it only sets the status. With
+     * Micro Focus the file has to be open (HRLHLHPDFC0A).
+     */
+    final void unlock(boolean isOpenNeeded) {
+        if (isOpenNeeded && mode == null) {
+            throw new IllegalStateException("not supported: unlocking " + name + ", as it is not open, and the page of UNLOCK of Micro Focus (HRLHLHPDFC0A) only says that it has to be");
+        }
         done("unlocking", "00");
     }
 
