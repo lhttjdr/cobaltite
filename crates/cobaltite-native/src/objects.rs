@@ -14,11 +14,13 @@ use cobaltite_runtime::statements;
 use crate::meta::UnitMeta;
 use crate::{bytes, Ctx};
 
+mod asking;
 mod callbacks;
 mod finalizing;
 mod iterating;
 mod sorted;
 mod signals;
+pub use asking::{cbl_ask_answer, ASK_CALL};
 pub use callbacks::{cbl_left_arguments, LEFT_ARGUMENTS, LEFT_CALL};
 pub use finalizing::FINALIZE_CALL;
 pub use iterating::{cbl_iterate_answer, ITERATE_CALL};
@@ -85,6 +87,8 @@ pub(crate) struct Objects {
     finalizings: Vec<finalizing::Finalizing>,
     /// The iterations over collections which wait for the methods of their Callbacks, the last last.
     iterations: Vec<iterating::Iterating>,
+    /// The INVOKEs whose methods of the class library wait for methods written in COBOL.
+    askings: asking::Askings,
     /// The components of the component framework of Base, and the signals which are being sent.
     components: cobaltite_runtime::components::Components,
     signalling: Vec<signals::Signalling>,
@@ -353,6 +357,8 @@ impl Ctx {
         if let Some(found) = self.iterate_again(program, given) {
             return found;
         }
+        // That of a method of the class library, after a method which it asked came back.
+        self.ask_again();
         let (object, classes) = match target {
             (TO_DATA, ..) => {
                 let done = library::to_data(&mut Call { ctx: self, program, given }, arguments, name);
@@ -480,7 +486,7 @@ impl Ctx {
     /// message, by an object reference of `size` bytes.
     fn left(&mut self, program: usize, object: Option<usize>, size: u64, left: Result<Option<Left>, String>, name: &str, arguments: &[Arg], given: &Given) -> i32 {
         let done = match left {
-            Ok(None) => return DONE,
+            Ok(None) => Ok(DONE),
             Err(text) => Err(text),
             Ok(Some(Left::Callbacks { is_callback })) => self.to_callbacks(program, is_callback, arguments, name, given),
             Ok(Some(Left::Callback)) => self.to_callback(program, object.expect("a Callback got it"), arguments, name, given),
@@ -491,6 +497,8 @@ impl Ctx {
             Ok(Some(Left::Iterate(iteration))) => self.iterate(program, size, iteration, given),
             Ok(Some(Left::QuitIteration)) => self.quit_iteration(object.expect("a collection got it")),
         };
+        // A method written in COBOL which the class library asked, see `asking`.
+        let done = self.asked(done, size, name);
         done.unwrap_or_else(|text| self.fail(&text))
     }
 
@@ -1119,6 +1127,10 @@ impl library::Objects for Ctx {
         self.objects.all.len()
     }
 
+    fn object_for_people(&self, object: usize) -> String {
+        Ctx::object_for_people(self, object)
+    }
+
     fn own_method(&self, object: usize, name: &str) -> Result<Option<String>, String> {
         let Some(class) = self.objects.all[object].class else { return Ok(None) };
         let classes = self.hierarchy_of(class)?;
@@ -1202,6 +1214,10 @@ impl library::Objects for Call<'_, '_> {
         library::Objects::own_method(&*self.ctx, object, name)
     }
 
+    fn object_for_people(&self, object: usize) -> String {
+        Ctx::object_for_people(&*self.ctx, object)
+    }
+
     fn error_text(error: String) -> String {
         error
     }
@@ -1236,6 +1252,10 @@ impl library::Host for Call<'_, '_> {
 
     fn dbcs_environment(&self) -> Option<bool> {
         self.ctx.meta.programs[self.program].rules.dbcs_environment
+    }
+
+    fn ask(&self, ask: library::Ask) -> Result<library::Answered, String> {
+        self.ctx.answer_to(ask)
     }
 
     fn returning(&self) -> Option<library::Given> {

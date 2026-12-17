@@ -1518,8 +1518,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `removeAssociation` of it removes that one; `removeAssociation` of an association of a key
   which it does not hold raises exception 12, "The element searched for does not exist"
   (oocobol.err); `includes` and `occurrencesOf` look for the data. Refused, as no page tells:
-  `setkey` of an association which it holds, as the dictionary looks for a key from the slot of
-  its hash (findKey of dictinry.cbl), and an instance of another template.
+  an instance of another template.
 - Of both kinds of Dictionary and IdentityDictionary, as the pages and, where they are silent,
   dictinry.cbl tell: `keyAtData` of data which it holds once and `keyAtDataByIdentity` of an
   object (cldict0k, cldict0o), which raise an exception for data which it does not hold;
@@ -1537,6 +1536,31 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   the association template of the key and data templates (cldict0v, cldict0s). `remove`,
   `ofReferences` and `withAll` raise exception 16, "Class should not implement this method"
   (cldict0x, cldict0t, cldict13, base.cbl).
+- The places of the keys of a Dictionary, and keys with an "equal" and a "hash" written in COBOL,
+  as dictinry.cbl and valueset.cbl of Personal COBOL 1.1 have them where the pages are silent. A
+  Dictionary has as many places as the size it was made with (cldict0u, cldict0r). `findKey` sends
+  "hash" to the key (clbase0x), starts at its remainder by the capacity, and sends "equal"
+  (clbase0t) to the key in each place, with the key which it looks for, until one gives back 1 or a
+  place is empty. `atPut` and `add` first grow it when seven tenths of the capacity is not more
+  than its size, to (capacity + 5) × 2 places, and add the entries again in the order of their
+  places, sending "hash" again, and "equal" to the key which they add ("ofValues", by
+  "equalbyLengthValue" of Association) or to the key in the place ("ofAssociations", by "equal" of
+  Intrinsic); `removeKey` and `removeAssociation` put the entries after it into their places again
+  (fixCollisionsFrom), sending "hash" and "equal"; `grow` (cldict14) adds them again too, and
+  `deepCopy` of one "ofAssociations" adds the copies to a dictionary of the capacity of its size.
+  Keys of intrinsic data have the hash of their class. An IdentityDictionary sends neither
+  (idictnry.cbl). The interpreter, compiled programs and Java call the methods, "equal" giving
+  back 1 or 0 in PIC X COMP-5 and "hash" a PIC S9(9) COMP-5. `setkey` and `setValue` of an
+  association which a Dictionary "ofAssociations" holds (classn0r, classn0s) move the new key
+  into it, which stays in its place, where `findKey` finds it by the new key only if it starts
+  there or before it (associtn.cbl). Refused, as no page tells: a key with an "equal" of its own
+  but the "hash" of Base, which is the object handle; a key with a "hash" written in COBOL in a
+  dictionary of keys without one, or the other way round, as their places depend on hashes of
+  the class library which are not kept; a negative hash; "equal" which says that two keys which it
+  holds are equal while it puts them into their places again; `setkey` and `setValue` where the
+  place of the association or the hash of the new key is not known, and of an IdentityDictionary,
+  whose hashes of object handles are not kept; and `select`, `reject` and `collect` of a
+  dictionary whose keys have such methods.
 - The SystemDictionary (`systemDictionary is class "systemd"`, clsyst00), which "Enables you to
   store objects associated with 32 character keys": `at`, `atPut`, `removeKey` of a key of 32
   characters, and `atz`, `atzPut`, `removeKeyz` of a null-terminated one, which systemd.cbl of
@@ -1549,7 +1573,8 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `atOrNil` of a key which is "a null-terminated string which can be up to 32 characters long"
   (clsymb02, clsymb01), `size`, `isEmpty` and `finalize`. Refused: a key which ends with a space,
   as the pages do not tell whether it is the key without the spaces, and the other methods, of
-  which the pages do not tell what they do with such keys.
+  which the pages do not tell what they do with such keys, in Server Express 2.0, 4.0 SP2 and 5.1
+  alike, and of whose file symbtab.cbl Personal COBOL 1.1 has no source.
 - CobolComp5Association (`CobolComp5Association is class "compasoc"`, clcmpa00), which "maps pic
   x(4) comp-5 items to object references": as a clone of Association of COBOLComp5 keys and object
   data, as compasoc.cbl of Personal COBOL 1.1 makes it.
@@ -1772,7 +1797,8 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `deepFinalizeWithDepth` (classn09). Refused: the size and type of a part which is an object,
   which the pages do not tell, `hash` of a key which is an object, `getValue` and `setValue` of
   object parts, whose bytes are object handles, `asCharacterArray` of other parts, and `deepCopy`,
-  whose page has the text of another method and which associtn.cbl does not have. The methods of
+  whose page has the text of another method in Server Express 2.0, 4.0 SP2, 5.0 and 5.1 alike, and
+  which Personal COBOL 1.1 does not have (associtn.cbl, intrnsic.cbl, base.cbl). The methods of
   the collections are those
   above, with data of the length of the template where they take or give back an element:
   "Because a data item is returned, we can show it using the display verb" (7.2). Data of one

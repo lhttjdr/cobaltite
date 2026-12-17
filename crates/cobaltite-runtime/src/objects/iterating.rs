@@ -88,7 +88,7 @@ pub enum Answer {
 }
 
 /// [MF] An argument which the method of the Callback gets after those which "new" stored.
-#[derive(Clone, Debug)]
+#[derive(Clone, PartialEq, Debug)]
 pub enum Passed {
     /// An object reference to this object, or null.
     Object(Option<usize>),
@@ -604,8 +604,29 @@ impl Iteration {
                         // cldict0w): "copyEmpty" and "add" of each entry (dictinry.cbl), the key
                         // and data of one "ofValues", or the association itself of one
                         // "ofAssociations", whose "add" stores its handle.
+                        // "add" sends "hash" and "equal" to keys which have them (see `hashing`),
+                        // which is not executed here.
+                        let held = match h.library(self.collection) {
+                            Some(Library::Associations { identity, keys, .. }) => (!*identity && keys.is_none()).then(|| kept.iter().flatten().map(|&p| match h.library(p) {
+                                Some(Library::Pair { key, .. }) => *key,
+                                _ => None,
+                            }).collect::<Vec<_>>()),
+                            Some(Library::Dictionary { identity, keys, .. }) => (!*identity && keys.is_none()).then(|| kept.clone()),
+                            _ => None,
+                        };
+                        for k in held.into_iter().flatten().flatten() {
+                            if h.library(k).is_some() {
+                                continue;
+                            }
+                            for own in ["hash", "equal"] {
+                                if let Some(class) = h.own_method(k, own)? {
+                                    return wrong(format!("not supported: {name:?} of a Dictionary which holds a key of {class}, which has a method {own:?} of its own, which \"add\" of the new dictionary sends"));
+                                }
+                            }
+                        }
+                        let table = super::hashing::copied(len, kept.iter().flatten().count());
                         let made = match h.library(self.collection).cloned() {
-                            Some(Library::Associations { identity, keys, data, .. }) => Library::Associations { pairs: kept.into_iter().flatten().collect(), identity, keys, data },
+                            Some(Library::Associations { identity, keys, data, .. }) => Library::Associations { pairs: kept.into_iter().flatten().collect(), identity, keys, data, table },
                             Some(Library::Dictionary { identity, keys, data, .. }) => {
                                 let mut entries = Vec::new();
                                 for k in kept.into_iter().flatten() {
@@ -620,7 +641,7 @@ impl Iteration {
                                     let d = copy(h, d);
                                     entries.push((key, d));
                                 }
-                                Library::Dictionary { entries, identity, keys, data }
+                                Library::Dictionary { entries, identity, keys, data, table }
                             }
                             _ => unreachable!("it is a Dictionary"),
                         };
