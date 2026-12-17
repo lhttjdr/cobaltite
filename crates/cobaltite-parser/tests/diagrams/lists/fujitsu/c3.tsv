@@ -1,0 +1,5 @@
+# Chapter 3. Identification Division and End Program Header, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
+# id	page	title	kind	versions
+lr82a	82	3.1 Composition of the Identification Division	syntax	12.2
+lr83a	83	3.1.2 DATE-COMPILED Paragraph	syntax	12.2
+lr84a	84	3.2 End Program Header	syntax	12.2

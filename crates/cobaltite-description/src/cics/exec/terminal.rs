@@ -57,6 +57,7 @@ pub trait Terminal: Executes {
 
     fn receives(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         self.needs_terminal(c)?;
+        self.not_when_chained(c, "what it receives")?;
         let input = self.input(c)?;
         let (key, byte) = input.key;
         self.eib_text("EIBAID", &[byte]);

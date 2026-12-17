@@ -529,12 +529,20 @@ pub const DIALECTS: &[Dialect] = &[
 /// Each version of Micro Focus: the table of reserved words which it takes, in `words/mf`, and
 /// what it is. The levels are in [`cobaltite_rules::MICRO_FOCUS_PRODUCTS`]; the products of
 /// one level whose tables do not agree are versions apart (docs/dialect-versions.md). Levels 1
-/// to 9 have no table of their own here and take that of Object COBOL 4.1 (level 10). Levels 13
-/// and 14 take that of Net Express 5.0: the table of REUZE Developer 6.0d (lhares01 on
-/// microfocus.com/documentation/reuze/60d), whose levels go up to MF14, "Net Express 6.0 and Server
-/// Express 6.0", is the same but for the second row of BINARY, and has no word of 13 or 14. Level
-/// 15 takes that of Enterprise Developer 2.1, as no table of Net Express 6.0 SP1, 5.1 WrapPack 5 or
-/// Visual COBOL R1 was found; tables up to 2.3 have no level above 15. Tables which are the same are one file.
+/// to 9 take the table of Appendix D of the Language Reference of Micro Focus COBOL for UNIX, as HP
+/// printed it for MPE/iX 5.0 (pp. 81 to 83, `MPE5.0`), whose column MF gives the level of MF(1) to
+/// MF(10) at which each word is reserved; it agrees with that of Object COBOL 4.1 on these levels
+/// but for MODIFIED, which it does not reserve, and RIGHT-JUSTIFY, which it marks MF without a
+/// number and is here at 3, as LEFT-JUSTIFY is in it and both are in Object COBOL 4.1. Levels 13
+/// to 15 take `NX6.0WP2`: the table of Net Express 5.0 with the words which the guides "Upgrading
+/// to Visual COBOL" of 2.0 and 10.0 list as added at MFLEVEL"14" (Net Express and Server Express
+/// 6.0: BIT, BOOLEAN, GROUP-USAGE) and "15" (6.0 WrapPack 2 and 5.1 WrapPack 5: DATA-POINTER,
+/// OBJECT-REFERENCE); none at 13. No table of these products was found; that of REUZE Developer
+/// 6.0d (lhares01), whose levels go up to MF14, has none of the three at 14, but the tables of 3.0
+/// on date them there as the guides do. The tables of 2.1 to 2.3 have no column above MF15 and
+/// list ATTRIBUTES, ENCODING, NAMESPACE, NAMESPACE-PREFIX and XML-DECLARATION with no mark; they
+/// are at 16 here, with VALIDATING and XML-SCHEMA, the words which the guides list as added by
+/// Visual COBOL R4 (MFLEVEL"16"). Tables which are the same are one file.
 const MF_VERSIONS: &[(&str, &str, &str)] = &[
     ("OC4.1", "OC4.1", "Object COBOL 4.1"),
     ("NE3.0", "NE3.0", "Net Express 3.0"),
@@ -596,6 +604,7 @@ const MF_LEVELS: &[(&str, &str)] = &[
 /// The words of a table of `words/mf`.
 fn micro_focus_table(name: &str) -> &'static str {
     match name {
+        "MPE5.0" => include_str!("../words/mf/MPE5.0.txt"),
         "OC4.1" => include_str!("../words/mf/OC4.1.txt"),
         "NE3.0" => include_str!("../words/mf/NE3.0.txt"),
         "NE3.1" => include_str!("../words/mf/NE3.1.txt"),
@@ -603,6 +612,7 @@ fn micro_focus_table(name: &str) -> &'static str {
         "SX4.0SP1" => include_str!("../words/mf/SX4.0SP1.txt"),
         "SX4.0SP2" => include_str!("../words/mf/SX4.0SP2.txt"),
         "NE5.0" => include_str!("../words/mf/NE5.0.txt"),
+        "NX6.0WP2" => include_str!("../words/mf/NX6.0WP2.txt"),
         "2.1" => include_str!("../words/mf/2.1.txt"),
         "2.3" => include_str!("../words/mf/2.3.txt"),
         "3.0" => include_str!("../words/mf/3.0.txt"),
@@ -638,8 +648,8 @@ impl Dialect {
         let version = self.version.unwrap_or_default();
         match MF_VERSIONS.iter().find(|(v, ..)| *v == version) {
             Some((_, table, title)) => (table, Some(title)),
-            None if self.micro_focus_level().is_some_and(|l| l == 13 || l == 14) => ("NE5.0", None),
-            None if self.micro_focus_level().is_some_and(|l| l > 12) => ("2.1", None),
+            None if self.micro_focus_level().is_some_and(|l| l > 12) => ("NX6.0WP2", None),
+            None if self.micro_focus_level().is_some_and(|l| l < 10) => ("MPE5.0", None),
             None => ("OC4.1", None),
         }
     }
