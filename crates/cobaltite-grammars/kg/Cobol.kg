@@ -149,7 +149,16 @@ def functionPrototype = %except(ILE TANDEM ACU RM IBM<6.4 MF<12 ISO<2002)
 end
 
 def functionPrototypeIdParagraph =
-    FUNCTION-ID [.] name [AS literal] [IS] PROTOTYPE [.]
+    FUNCTION-ID [.] name [AS literal] [IS] PROTOTYPE functionEntryClauses [.]
+end
+
+# ENTRY-NAME and ENTRY-INTERFACE of IBM Enterprise COBOL 6.4 (pp. 95, 97, 114 and 115 of its
+# Language Reference). [MF] Documentary only, from 10.0 (Cumulative Changes 12.0, p. 32); no page
+# of the Language Reference of 10.0 or 11.0 draws them.
+def functionEntryClauses =
+    ![ %only(IBM>=6.4 MF>=23) 'ENTRY-INTERFACE' [IS] (STATIC | DYNAMIC | 'DLL')
+     | %only(IBM>=6.4 MF>=23) 'ENTRY-NAME' [IS] ('COMPAT' | 'LONGUPPER' | 'LONGMIXED')
+     ]
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -286,7 +295,7 @@ def functionDefinition = %except(ILE TANDEM ACU RM IBM<6.4 MF<12 ISO<2002)
 end
 
 def functionIdParagraph =
-    FUNCTION-ID [.] name [AS literal] [.]
+    FUNCTION-ID [.] name [AS literal] functionEntryClauses [.]
 end
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2013,7 +2022,7 @@ def fdFileDescriptionEntry =
     | dataRecords
     | labelRecords
     | recordingMode
-    | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) threadLocalClause   # [MF] not in 3.0 and 4.0 (lrpdf302)
+    | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) threadLocalClause   # [MF] 3.0 and 4.0 too: lrpdf301 to lrpdf303 do not draw it, but the rule of HRLHLHPDF40O of 3.0 allows it in a file description
     | encodingClause         # * Fujitsu
     | valueOfFileId
     | valueOf
@@ -3707,8 +3716,9 @@ end
 # [MF] A parameterized section, which PERFORM gives arguments and which can give back a value:
 # the procedure division and GUID-5F718DAC of Visual COBOL 9.0, the first which has them. Its
 # examples leave out AS and the type of parameters, and BY before REFERENCE (GUID-B798A606). Only 9.0:
-# 10.0 and 11.0 have no page on parameterized sections (MF<23, levels 23 and 24).
-def sectionParameters = %only(MF<23)
+# 10.0 and 11.0 have no page on parameterized sections (MF<23, levels 23 and 24). Not before
+# level 22 either: 9.0 brought them (Cumulative Changes 12.0, p. 37).
+def sectionParameters = %only(MF<23) %except(MF<22)
     [ '('
       ( sectionParameter:
         [[BY] (REFERENCE | VALUE)] dataName [AS typeName ['=' (literal | constant)]]
@@ -5613,7 +5623,9 @@ end
 # See https://sourceforge.net/p/open-cobol/manual/, page 6-53.
 
 def freeStatement = %except(ILE ACU RM TANDEM IBM<6.1 MF<19 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF)
-    FREE ( [ADDRESS [OF]] qualifiedDataName )+
+    # [MF] ADDRESS OF came with 10.0 (Cumulative Changes 12.0, p. 32), although GUID-AA225442 of
+    # 10.0 and 11.0 still draws only data-name-1.
+    FREE ( [%except(MF<23) ADDRESS [OF]] qualifiedDataName )+
 end
 
 
@@ -6122,7 +6134,7 @@ end
 
 # [MF] The arguments of a parameterized section (GUID-7241BE36 of Visual COBOL 9.0), and where its
 # value goes. An example leaves out BY (GUID-B798A606). Only 9.0, as sectionParameters.
-def sectionArguments = %only(MF<23)
+def sectionArguments = %only(MF<23) %except(MF<22)
     [ '(' ( sectionArgument: [[BY] (REFERENCE | VALUE | CONTENT)] argument )* ')' ]
     [ RETURNING identifier ]
 end
@@ -7093,12 +7105,13 @@ end
 def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF)
     'JSON' 'GENERATE' identifier FROM identifier
     [COUNT [IN] identifier]
-    # Micro Focus has no INDICATING, ENCODING or JSON NULL (GUID-EA039140, GUID-B0078DBA).
+    # Micro Focus has no INDICATING or JSON NULL (GUID-EA039140, GUID-B0078DBA). ENCODING came
+    # with 10.0 (Cumulative Changes 12.0, p. 32), although the pages of 10.0 and 11.0 do not draw it.
     ![ %except(MF) INDICATING indicating (ALSO indicating)*
-     | %except(MF) jsonEncoding
+     | %except(MF<23) jsonEncoding
      | NAME [OF] (naming)+
      | SUPPRESS (suppression)+
-     | CONVERTING converting (ALSO converting)*
+     | %except(MF<22) CONVERTING converting (ALSO converting)*
      ]
     ![onException | notOnException]
     [`end : END-JSON]
@@ -7107,11 +7120,14 @@ def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO 
       identifier [IS] ['JSON'] NULL [USING] ( literal IN identifier | identifier )
   end
 
-  where def naming = identifier [IS] (literal | OMITTED) end
+  # [MF] OMITTED, the WHEN phrases of SUPPRESS and CONVERTING came with 8.0 (Cumulative Changes
+  # 12.0, p. 41), whose page GUID-EA039140 is the first to draw when-phrase, generic-suppression-phrase
+  # and phrase-1.
+  where def naming = identifier [IS] (literal | %except(MF<22) OMITTED) end
 
   where def suppression =
-      ( [ EVERY (NUMERIC | NONNUMERIC) ] whenPhrase
-      | identifier [whenPhrase]
+      ( %except(MF<22) [ EVERY (NUMERIC | NONNUMERIC) ] whenPhrase
+      | identifier [%except(MF<22) whenPhrase]
       )
   end
 
@@ -7133,15 +7149,15 @@ def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<20 ILE FUJITSU ACU ISO FLA
     [[WITH] 'DETAIL']
     ![ %except(MF) IGNORING ignoring (ALSO ignoring)*
      | %except(MF) INDICATING indicating (ALSO indicating)*
-     | %except(MF) jsonEncoding
+     | %except(MF<23) jsonEncoding
      | NAME [OF] (naming)+
      | SUPPRESS (identifier)+
-     | CONVERTING converting (ALSO converting)*
+     | %except(MF<22) CONVERTING converting (ALSO converting)*   # [MF] from 8.0, as OMITTED (Cumulative Changes 12.0, p. 41)
      ]
     ![onException | notOnException]
     [`end : END-JSON]
 
-  where def naming = identifier [IS] (literal | OMITTED) end
+  where def naming = identifier [IS] (literal | %except(MF<22) OMITTED) end
 
   where def ignoring =
       ( [ALL] 'JSON' NULL [FOR (identifier)+]
@@ -7186,10 +7202,11 @@ def xmlGenerateStatement = %except(TANDEM RM MF<12 FUJITSU ISO FLAGOSVS FLAGDOSV
        [NAMESPACE-PREFIX [IS] (identifier | literal)]
     ]
     # Cfr. [IBM Enterprise COBOL for z/OS 6.4], XML GENERATE statement.
-    # GitHub issue 15.
-    [%except(IBM<5.1) NAME [OF] (naming)+]
-    [%except(IBM<5.1) TYPE [OF] (typing)+]
-    [%except(IBM<5.1) SUPPRESS (suppression)+]
+    # GitHub issue 15. [MF] NAME, TYPE and SUPPRESS came with 2.2 Update 2 (level 18;
+    # Cumulative Changes 12.0, p. 84).
+    [%except(IBM<5.1 MF<18) NAME [OF] (naming)+]
+    [%except(IBM<5.1 MF<18) TYPE [OF] (typing)+]
+    [%except(IBM<5.1 MF<18) SUPPRESS (suppression)+]
     ![onException | notOnException]
     [`end : END-XML]
 
@@ -7421,6 +7438,12 @@ end
 
 # [MF] Functions are of the standard of 1985; those whose pages have no icon ANS85 are Micro Focus,
 # the standard of 2002 or Enterprise COBOL (HRLHLHCLANU045F004 and the page of each function, of Enterprise Developer 11.0).
+# [MF] Functions by the release which brought them (Cumulative Changes 12.0): ULENGTH, UPOS, USUBSTR,
+# USUPPLEMENTARY, UVALID and UWIDTH 2.2 Update 2 (level 18, p. 84); BIT-OF, BIT-TO-CHAR, BYTE-LENGTH,
+# HEX-OF, HEX-TO-CHAR, NUMVAL-F, TEST-NUMVAL, TEST-NUMVAL-C, TEST-NUMVAL-F and TRIM 6.0 (level 21,
+# p. 50); TEST-DATE-YYYYMMDD and TEST-DAY-YYYYDDD 7.0 (level 21, p. 45); COMBINED-DATETIME, the
+# FORMATTED ones, INTEGER-OF-FORMATTED-DATE, SECONDS-PAST-MIDNIGHT, SECONDS-FROM-FORMATTED-TIME,
+# TEST-FORMATTED-DATETIME and UUID4 8.0 (level 22, p. 41).
 def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
     FUNCTION
     ( # fn/0, also with empty parentheses for GnuCOBOL, as cobc 3.2 takes them.
@@ -7439,14 +7462,14 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | %only(GC) 'MODULE-SOURCE'
         | %only(GC) 'MODULE-TIME'
         | %except(IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONISO2002 ICONMF) 'PI'                                   # *MF *OC
-        | %except(IBM<6.3 ILE TANDEM FUJITSU ISO<2014) 'SECONDS-PAST-MIDNIGHT'                # *OC
+        | %except(IBM<6.3 MF<22 ILE TANDEM FUJITSU ISO<2014) 'SECONDS-PAST-MIDNIGHT'                # *OC
         )
       ) [ %only(GC) '(' ')' ]
 
     | # fn/0. A part of what they give can follow, as with CURRENT-DATE(1:4).
       ( functionName :
         ( 'CURRENT-DATE'                         # *OC
-        | %except(IBM<6.1 ILE TANDEM FUJITSU ISO) 'UUID4'                              # IBM
+        | %except(IBM<6.1 MF<22 ILE TANDEM FUJITSU ISO) 'UUID4'                              # IBM
         | 'WHEN-COMPILED'                        # *ANS85
         )
       )
@@ -7457,7 +7480,7 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | 'ACOS'                                 # *ANS85
         | 'ASIN'                                 # *ANS85
         | 'ATAN'                                 # *ANS85
-        | %except(IBM<6.2 ILE TANDEM FUJITSU ISO<2002) 'BYTE-LENGTH'                          # *OC
+        | %except(IBM<6.2 MF<21 ILE TANDEM FUJITSU ISO<2002) 'BYTE-LENGTH'                          # *OC
         | 'CHAR'                                 # *ANS85
         | %except(IBM ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'CHAR-NATIONAL'                        # *ISO2002 *MF
         | # [MF] An argument BY CONTENT to a user-defined function: GUID-75E60AA5 of Enterprise
@@ -7488,8 +7511,8 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | 'SQRT'                                 # *ANS85
         | %except(IBM ILE TANDEM MF) 'STORED-CHAR-LENGTH'                   # *OC
         | 'TAN'                                  # *ANS85
-        | %except(IBM<6.3 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'TEST-DATE-YYYYMMDD'                   # *OC
-        | %except(IBM<6.3 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'TEST-DAY-YYYYDDD'                     # *OC
+        | %except(IBM<6.3 MF<21 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'TEST-DATE-YYYYMMDD'                   # *OC
+        | %except(IBM<6.3 MF<21 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'TEST-DAY-YYYYDDD'                     # *OC
         | 'UPPER-CASE'                           # *ANS85
         )
       ) '(' argument ')'
@@ -7498,16 +7521,16 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
       ( functionName : 'RANDOM' ) [ '(' (argument | %only(GC) (%at ')')) ')' ]              # *ANS85
 
     | # fn/1'
-      ( functionName : %except(IBM<6.2 TANDEM FUJITSU ISO<2014 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'TRIM'   ) '(' argument [[','] (LEADING|TRAILING)] ')' # *OC
+      ( functionName : %except(IBM<6.2 MF<21 TANDEM FUJITSU ISO<2014 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'TRIM'   ) '(' argument [[','] (LEADING|TRAILING)] ')' # *OC
 
     | # fn/2
       ( functionName :
         ( 'ANNUITY'                              # *ANS85
         | %except(IBM ILE TANDEM FUJITSU ISO<2002) 'BOOLEAN-OF-INTEGER'
-        | %except(IBM<6.3 ILE TANDEM FUJITSU ISO<2014) 'COMBINED-DATETIME'                    # *OC
+        | %except(IBM<6.3 MF<22 ILE TANDEM FUJITSU ISO<2014) 'COMBINED-DATETIME'                    # *OC
         | 'MOD'                                  # *ANS85
         | 'REM'                                  # *ANS85
-        | %except(IBM<6.3 ILE TANDEM FUJITSU ISO<2014) 'SECONDS-FROM-FORMATTED-TIME'          # *OC
+        | %except(IBM<6.3 MF<22 ILE TANDEM FUJITSU ISO<2014) 'SECONDS-FROM-FORMATTED-TIME'          # *OC
         )
       ) '(' argument [','] argument ')'
 
@@ -7547,15 +7570,15 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
 
     | # Of IBM, but others may have them, too.
       ( functionName :
-        ( %except(IBM<5.1 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) ('ULENGTH' | 'UPOS' | 'USUBSTR' | 'USUPPLEMENTARY' | 'UVALID' | 'UWIDTH')
-        | %except(IBM<6.2 ILE TANDEM FUJITSU ISO<2002)
+        ( %except(IBM<5.1 MF<18 ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) ('ULENGTH' | 'UPOS' | 'USUBSTR' | 'USUPPLEMENTARY' | 'UVALID' | 'UWIDTH')
+        | %except(IBM<6.2 MF<21 ILE TANDEM FUJITSU ISO<2002)
           ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) ('BIT-OF' | 'BIT-TO-CHAR' | 'HEX-OF' | 'HEX-TO-CHAR')
           # The pages of these four have the line of icons ISO2002, ENT and MF at the top, as ABS has
           # (GUID-5166B535, BDDC067E, 3BEA678D, 65449310 of Enterprise Developer 6.0 to 11.0); their
           # diagrams have no box.
           | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONISO2002 ICONMF) ('NUMVAL-F' | 'TEST-NUMVAL-C' | 'TEST-NUMVAL-F' | 'TEST-NUMVAL')
           )
-        | %except(IBM<6.3 ILE TANDEM FUJITSU ISO<2014)
+        | %except(IBM<6.3 MF<22 ILE TANDEM FUJITSU ISO<2014)
           ( 'FORMATTED-CURRENT-DATE' | 'FORMATTED-DATETIME' | 'FORMATTED-DATE' | 'FORMATTED-TIME'
           | 'INTEGER-OF-FORMATTED-DATE' | 'TEST-FORMATTED-DATETIME'
           )
@@ -7591,8 +7614,10 @@ end
 
 # [MF] An object view, format 5 of identifiers (HRLHLHCLANU045F010).
 def objectView = %only(MF)
-    # AS OBJECT is Micro Focus (HRLHLHPDF922IMG); the rest is also of the standard of 2002.
-    AS ( 'UNIVERSAL' | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'OBJECT' (%not ('.' | identifier)) | [FACTORY OF] typeName ['ONLY'] )
+    # AS OBJECT is Micro Focus (HRLHLHPDF922IMG); the rest is also of the standard of 2002. [MF] AS IF,
+    # whose failing cast gives null, came with 3.0 (Cumulative Changes 12.0, p. 68; the text of the
+    # cast-expression of GUID-CF8F85BD, whose drawing does not have it).
+    AS ( 'UNIVERSAL' | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'OBJECT' (%not ('.' | identifier)) | [%only(MF>=19) IF] [FACTORY OF] typeName ['ONLY'] )
 end
 
 # Only there to find out quickly that something is not a managedExpression.
@@ -7789,7 +7814,7 @@ def functionWithoutKeyword = %except(RM ISO<2002)
     [referenceModifier]
 
   where private def byArgument =
-      ( %only(MF<23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) argument)
+      ( %only(MF<23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF<22) ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) argument)
       | # Without them, BY and the rest are not arguments: FLAG reports them, not reads them as names.
         (%not ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')))) argument
       )

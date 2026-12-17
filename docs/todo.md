@@ -101,8 +101,11 @@ Open:
 7. Micro Focus, the gaps behind the ◐ of the version table of compatibility.md (notes ¹⁷ to ¹⁹,
    audited 2026-12-17):
    - Strict mode: syntax by the level it came with, from the lists of changes of each version
-     (Cumulative Changes 12.0 goes back to Server Express); today only reserved words and some
-     50 level marks of the grammar depend on the level.
+     (Cumulative Changes 12.0 goes back to Server Express). Open: the language items of 2010 R4 to
+     2.3 Update 2 (pp. 72 to 104), and of 3.0, 5.0 and 6.0 those which compatibility.md does not
+     list yet; the `NAME OF` expression of 8.0 (p. 41), which the grammar never reaches in
+     `SET S TO NAME OF TYPE STRING`, read as a qualified name at every level. The preprocessor does not define
+     the constants `__unix`, `__windows`, `__dotnet`, `__jvm` and `__native` of 9.0 (p. 37) for `$IF`.
    - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
      the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 15 (Net Express 6.0
      SP1, 5.1 WrapPack 5, Visual COBOL R1; 13 and 14 take that of REUZE Developer 6.0d), and of
