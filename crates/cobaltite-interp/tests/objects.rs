@@ -507,8 +507,8 @@ fn micro_focus_arguments_nil_and_initialize() {
                       SET B TO A\nINVOKE NIL \"shallowCopy\" RETURNING B\nIF B = NULL DISPLAY \"copy\" END-IF\nINVOKE NIL \"display\"";
     assert_eq!(
         mf_run(data, statements, &class),
-        "+0000000010\nok \nbad\n0001\nnot understood\nnot understood\nnil\n0000\ngx\n[  ]\ninitialized\n\
-         0001\n0000\ncopy\nnot supported: \"display\" of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left"
+        "+0000000010\nok \nbad\n001\nnot understood\nnot understood\nnil\n000\ngx\n[  ]\ninitialized\n\
+         001\n000\ncopy\nnot supported: \"display\" of the NilObject, which a null object reference refers to, as its page is not in the copies of the class library reference which are left"
     );
     // What "doesNotUnderstand" gets, the manual does not tell.
     assert_eq!(
@@ -1110,15 +1110,15 @@ fn micro_focus_exception_manager() {
         mf_method("failText", number, " USING T RETURNING R", "MOVE 8 TO Num\nINVOKE SELF \"raiseExceptionWithTextCollection\" USING Num T RETURNING R"),
         mf_method(
             "onError",
-            "LOCAL-STORAGE SECTION.\n01 D PIC 9(4).\nLINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 R OBJECT REFERENCE.",
+            "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 R OBJECT REFERENCE.",
             " USING O N RETURNING R",
-            "MOVE N TO D\nDISPLAY \"error \" D\nSET R TO O",
+            "DISPLAY \"error \" N\nSET R TO O",
         ),
         mf_method(
             "onText",
-            "LOCAL-STORAGE SECTION.\n01 D PIC 9(4).\nLINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 T OBJECT REFERENCE.\n01 R OBJECT REFERENCE.",
+            "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 T OBJECT REFERENCE.\n01 R OBJECT REFERENCE.",
             " USING O N T RETURNING R",
-            "MOVE N TO D\nDISPLAY \"text \" D\nIF T = NULL DISPLAY \"no text\" END-IF\nSET R TO NULL",
+            "DISPLAY \"text \" N\nIF T = NULL DISPLAY \"no text\" END-IF\nSET R TO NULL",
         ),
     ];
     let greeter = mf_class_of("Greeter INHERITS FROM Base", "Greeter", &all, "", &object.concat());
@@ -1142,7 +1142,7 @@ fn micro_focus_exception_manager() {
                       INVOKE ExceptionManager \"cancel\" USING Q RETURNING F\nINVOKE G \"fail\" RETURNING R";
     assert_eq!(
         run(statements),
-        "error 0007\nafter\nreturned\ntext 0008\nno text\nnull\n001\n000\n\
+        "error 0000000007\nafter\nreturned\ntext 0000000008\nno text\nnull\n001\n000\n\
          not supported: the exception 7 of an object of greeter, for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available"
     );
     let twice = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"onError\" RETURNING C\n\

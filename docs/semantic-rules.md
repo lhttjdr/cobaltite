@@ -456,6 +456,9 @@ Twelve rules have values which are only for Micro Focus:
 - `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers. There is no decimal point. Binary numbers have
   a sign in front if they can have one, also a `+`, and those of USAGE `DISPLAY` have it at the end: `12345-`. `COMP` has the digits of its picture, and `COMP-5` one more:
   512 in a `PIC S9(9)` is `+000000512` or `+0000000512`. `COMP-1` and `COMP-2` have an exponent: ` .15000000E 01`.
+  `PIC X(n) COMP-5` has the digits of the integer item which the USAGE clause makes it the same as, "2, 4, 7, 9, 12,
+  14, 16 or 18 decimal digit positions" for 1 to 8 bytes (lrpdf4 of Net Express 3.0 to 4.0, HRLHLHPDF40Q), so
+  `PIC X(4) COMP-5` shows 10 digits, as `PIC 9(9) COMP-5` does.
 
 The manual only tells of the last, and that the sign is a separate one. The rest was seen in the vendor's forum, and [MF-run](../crates/cobaltite-rules/rules/MF-run.toml)
 says where. What is shown of `COMP-3` with a sign, and of `COMP-X`, is still not known. Programs
