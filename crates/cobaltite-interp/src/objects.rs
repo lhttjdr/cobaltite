@@ -170,6 +170,11 @@ impl<'a> Machine<'a> {
                 shared = None;
                 continue;
             };
+            if !self.programs[u].shared.is_empty() && !self.shared.contains_key(&u) {
+                let base = self.memory.len();
+                self.memory.extend(&self.programs[u].memory);
+                self.shared.insert(u, base);
+            }
             let size = self.programs[u].memory.len();
             let base = match shared {
                 Some((base, room)) if size <= room => base,

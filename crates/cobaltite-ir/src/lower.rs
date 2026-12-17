@@ -421,6 +421,7 @@ fn program<'a>(
     if let Err(e) = l.object_working_storage(&unit) {
         l.fail(e);
     }
+    let shared = l.shared_by_objects(&unit);
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());
     values.extend(l.initial_values());
@@ -515,6 +516,7 @@ fn program<'a>(
         comma_is_point: p.pictures.decimal_point_is_comma,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
         local: std::mem::take(&mut l.local),
+        shared,
         frames: l.frame_ranges(),
         blocks: std::mem::take(&mut l.blocks),
         entry: 0,

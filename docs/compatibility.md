@@ -1579,10 +1579,14 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for
   each ("the Working-Storage Section is treated as the Object-Storage Section", lrooxt of Server
   Express 2.0, HRLHLHOOXT01), and with -W that of a method keeps its values between calls
-  (HRLHLHOOXT07). Which one is the default, the manuals do not agree: +W on the page of the directive of Visual COBOL and in the OO book of Server Express 4.0 SP2 ("The default is OOCTRL(+F-G-P+Q+W)", optrbl), -W in the reference of native OO COBOL of Visual COBOL (HRLHLHOOXT01), in lrooxt of
+  (HRLHLHOOXT07). With -W that of an object or class object is read "as a Working-Storage Section",
+  whose "scope ... is restricted to the factory (class object) or instance object in which the
+  section appears", beside its Object-Storage Section (opmfdi of Server Express 4.0 SP2): one
+  copy, which all its objects share (tests `micro_focus_working_storage_of_objects`, and
+  `oo-shared-data-mf` compiled and in Java). Which one is the default, the manuals do not agree: +W on the page of the directive of Visual COBOL and in the OO book of Server Express 4.0 SP2 ("The default is OOCTRL(+F-G-P+Q+W)", optrbl), -W in the reference of native OO COBOL of Visual COBOL (HRLHLHOOXT01), in lrooxt of
   Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0, and in the directives of
   Server Express 1.0, 2.0 and 2.2 (cyadir). So the WORKING-STORAGE of an object or class object
-  needs OOCTRL(+W), and that of a method OOCTRL(-W).
+  needs OOCTRL(+W) or (-W), and that of a method OOCTRL(-W).
 - Messages to a null object reference, and so to `NIL`, go to the NilObject, "the object invoked
   whenever you try to invoke an object with a null object reference" (clnill00, 10.6.1): its
   `equal`, "Return true if anObject is equal to NULL", as 1 or 0 (clnill06); `shallowCopy`,
@@ -1636,8 +1640,8 @@ These are refused:
 
 - `SELFCLASS` in a class method, which is the metaclass Behavior; OOCTRL(-F), which keeps
   the case of the names of methods; OOCTRL(+G), class data global to instances, which every page
-  from Object COBOL 4.1 on calls "not recommended" and tells no more of; the WORKING-STORAGE of an object or class object with -W or
-  without OOCTRL(+W), which no manual tells of with -W; and that of a method with +W, which the
+  from Object COBOL 4.1 on calls "not recommended" and tells no more of; the WORKING-STORAGE of an object or class object without
+  OOCTRL(+W) or (-W); and that of a method with +W, which the
   directives of Server Express 1.0 to 2.2 make LOCAL-STORAGE and those of Visual COBOL do not tell
   of, or without OOCTRL(-W).
 - `ON EXCEPTION` of `INVOKE`: it is in none of the formats of Micro Focus which were checked, the

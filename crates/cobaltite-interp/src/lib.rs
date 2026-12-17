@@ -158,7 +158,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), handlers: Vec::new(), sortings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), shared: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), handlers: Vec::new(), sortings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -311,6 +311,9 @@ struct Machine<'a> {
     objects: Vec<objects::Instance>,
     /// [MF] The class object of each class which got a message, by the program of the class.
     class_objects: HashMap<usize, usize>,
+    /// [MF] Where the one copy is of [`cobaltite_ir::Program::shared`] of an OBJECT or CLASS-OBJECT
+    /// paragraph, by the paragraph, once it has an object.
+    shared: HashMap<usize, usize>,
     /// [MF] The class extensions which a CALL registered, by their programs (17.3).
     extensions: Vec<usize>,
     /// [MF] The classes whose PROCEDURE DIVISION was executed, or is being executed (11.4.2).
@@ -523,6 +526,9 @@ impl<'a> Machine<'a> {
             Area::Outer(up) => self.outer(up),
             _ => return self.area_of(area),
         };
+        if let Some(&base) = self.shared.get(&program).filter(|_| self.programs[program].is_shared(address)) {
+            return Ok((base, None));
+        }
         match self.programs[program].is_local(address) {
             true => Ok((self.local_of(program), None)),
             false => self.area_of(area),
