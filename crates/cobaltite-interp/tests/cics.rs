@@ -1073,6 +1073,12 @@ fn refusals() {
     refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) EQUAL GTEQ}.", "EXEC CICS READ cannot have both EQUAL and GTEQ");
     refused("CICS{SEND MAP('M9')}.", "there is no record M9O for the map");
     refused("CICS{HANDLE CONDITION NOTHING(L1)}. L1.", "not supported: the option NOTHING of EXEC CICS HANDLE CONDITION");
+    // No page found says whether they count from 0 or 1 (dfhp4_assign, dfhp333); SET gives pages
+    // as a 3270 data stream (HCOMCMDEVES023), which no page read describes.
+    for option in ["MAPLINE", "MAPCOLUMN", "MAPHEIGHT", "MAPWIDTH"] {
+        refused(&format!("CICS{{ASSIGN {option}(L)}}."), &format!("not supported: the option {option} of EXEC CICS ASSIGN"));
+    }
+    refused("CICS{SEND MAP('M1') MAPONLY ACCUM SET(R)}.", "not supported: the option SET of EXEC CICS SEND");
     let errors = lowered(&program("P", "01 DFHBMSCA. 02 DFHBMBRY PIC X. 01 A PIC X.", "", "MOVE DFHBMBRY TO A. CICS{RETURN}.")).map(|p| p[0].to_string()).unwrap_err();
     assert_eq!(errors, ["the value of DFHBMBRY is not known: the copybook of IBM is needed for it"]);
 }

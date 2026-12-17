@@ -580,7 +580,8 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    "BMS mapsets"). Open: `SET` of `SEND MAP`, `REQID` (APG 5.3 ch. 45, pp. 829–833), chained, routed and copied messages
    of CSPG, and
    `ASSIGN MAPLINE`, `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH`, which give the last map placed, as no page found says whether
-   they count from 0 or 1 (dfhp333). What the pages say:
+   they count from 0 or 1 (searched dfhp333, dfhp4_assign of 5.3, ASSIGN of CICS TX 11.1, HRRHCAPIAA08); before a map
+   is placed they raise `INVREQ`, RESP2 2 (dfhp4_assign). What the pages say:
    - `NLEOM` and `FORMFEED` of any command count for the logical message (APG 5.3, "BMS logical messages"); `REQID` is
      the same on all its commands, else `IGREQID`.
    - `SET` gives "a list of completed pages" with `RETPAGE`. Micro Focus describes the list (fake TIOA addresses for
