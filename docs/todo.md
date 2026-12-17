@@ -106,8 +106,8 @@ Open:
      VARYING AUTO` and the rest) should be reported by 10.0 and 11.0 (`MF:10.0`, `MF:11.0`, levels
      23 and 24), which no mark of the grammar tells apart from 9.0 yet.
    - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
-     the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 13 to 15 (Net
-     Express 5.1 WrapPack 2 to 6.0 SP1, Studio Enterprise Edition 6.0, Visual COBOL R1), and of
+     the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 15 (Net Express 6.0
+     SP1, 5.1 WrapPack 5, Visual COBOL R1; 13 and 14 take that of REUZE Developer 6.0d), and of
      Server Express 4.0 without SP2, 5.0 and 5.1 (level 12), which have no version of their own; the sites searched are in note ¹⁸ of
      compatibility.md.
 8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of

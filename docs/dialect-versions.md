@@ -163,10 +163,15 @@ Known of NetCOBOL:
   and the option `RSV` names no set for V12 or V13, which proves nothing: it has none for
   the words of V11.1 either.
 
-Levels of `MFLEVEL`, by the page about that directive (called `LANGLEVEL` since 11.0, HRCDRHCDIR4E of Visual COBOL 11.0), and for 11 and 12 by the tables of reserved words of Net Express 5.0 and 5.1 and Server Express 4.0 SP2 (`lhares01.htm`):
+Levels of `MFLEVEL`, by the page about that directive (called `LANGLEVEL` since 11.0, HRCDRHCDIR4E of Visual COBOL 11.0), for 1 to 9 by the legend of the tables of reserved words (`lhares01.htm` of Server Express 4.0 SP2, Net Express 5.0 and REUZE Developer 6.0d), and for 11 and 12 by the tables of reserved words of Net Express 5.0 and 5.1 and Server Express 4.0 SP2 (`lhares01.htm`):
 
 | Level | Product | Level | Product |
 | --- | --- | --- | --- |
+| 1 | LEVEL II COBOL, LEVEL II COBOL/ET, Professional COBOL | 6 | COBOL/2 V2.4, COBOL/2 Workbench V2.4 |
+| 2 | VS COBOL Workbench V1.2 | 7 | COBOL/2 V2.5, COBOL/2 Workbench V2.5 |
+| 3 | VS COBOL Workbench V1.3 and V2.0, Professional COBOL V2.0, Micro Focus V1.5 | 8 | COBOL V3.0, COBOL Workbench V3.0 |
+| 4 | COBOL/2 V1.1, Microsoft COBOL V3.0, IBM COBOL V2 | 9 | COBOL V3.1, COBOL Workbench V3.1 |
+| 5 | COBOL/2 V1.2, COBOL/2 Workbench V2.3 | | |
 | 10 | COBOL 3.2 | 18 | Visual COBOL and Enterprise Developer 2.2 Update 2 |
 | 11 | Net Express 3.0, Visual Object COBOL 1.0 | 19 | 3.0, 4.0 |
 | 12 | Net Express 4.0 to 5.1, Server Express 4.0 to 5.1, Mainframe Express 3.0 and 3.1 | 20 | 5.0 |
@@ -247,7 +252,9 @@ on `CHAR-VARYING` is a name. The table of 2.1 writes `NCHAR` "N CHAR", where `NC
 Express 4.0 the words of object orientation are only reserved with the directive `MF-OO` (`MFOO`; "MF-OO
 sets MF immediately", default NOMF-OO, cyadir of Object COBOL 4.1), marked `OO` in the files: 16 in the
 table of Object COBOL 4.1, 17 in those of Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1, and 14
-in that of 4.0; from Server Express 4.0 SP2 and Net Express 5.0 on they have levels. No table was found of
+in that of 4.0; from Server Express 4.0 SP2 and Net Express 5.0 on they have levels. The table of REUZE Developer 6.0d (`lhares01.htm` on microfocus.com, 2026-12-17), whose levels go up to 14, "Net
+Express 6.0 and Server Express 6.0", is that of Net Express 5.0 but for a second row of `BINARY`, and none of its
+words has 13 or 14: levels 13 and 14 take it. No other table was found of
 Net Express 5.1 WrapPack 2 to 6.0 SP1, Server Express 5.1 WrapPacks and 6.0, Studio Enterprise Edition 6.0,
 Visual COBOL R1 to R4 or Enterprise Developer 2.0 (Wayback Machine, `supportline.microfocus.com/documentation/books/`
 with `nx51ws02` to `nx51ws06`, `nx60`, `nx60sp1`, `nx60sp2`, `sx51ws02`, `sx51ws05`, `sx60`, `sx60sp1`, `se60`,

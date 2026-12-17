@@ -182,7 +182,9 @@ fn lists_of_reserved_words() {
 /// Object COBOL 4.1, Net Express 3.0, 3.1 and 4.0 and Server Express 2.0 and 2.2 SP1; `lhares01`
 /// of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP2; HRLHLHARES01U005 and
 /// HRLHLHARES04 of 2.1 to 11.0) up to its level (HRCDRHCDIR4E). Levels 1 to 9 take the table of
-/// Object COBOL 4.1, 13 to 15 that of Enterprise Developer 2.1, as none of their own is here.
+/// Object COBOL 4.1; 13 and 14 that of Net Express 5.0, which is the same as the table of REUZE Developer
+/// 6.0d (lhares01, with levels up to MF14 and no word of 13 or 14); 15 that of Enterprise Developer 2.1,
+/// as none of its own is here.
 #[test]
 fn micro_focus_versions_of_reserved_words() {
     let all: Vec<Dialect> = Dialect::from_name("MF").unwrap().all_versions().collect();
@@ -209,13 +211,13 @@ fn micro_focus_versions_of_reserved_words() {
     // 5.0, 5.1 and Server Express 4.0 SP2, nor 2.1 on.
     assert_eq!(which("FORMAT", &[]), format!("{} NE3.0 NE4.0", span("7", "OC4.1")));
     // INTRINSIC (MF12): Net Express 5.0 and 5.1 WrapPack 1; not Server Express 4.0 SP2, whose
-    // table differs from theirs only in it, nor 2.1 on.
-    assert_eq!(which("INTRINSIC", &[]), "NE5.0 NE5.1");
+    // table differs from theirs only in it, nor 2.1 on; 13 and 14 by the table of REUZE Developer 6.0d.
+    assert_eq!(which("INTRINSIC", &[]), "NE5.0 NE5.1 13 14");
     // The words of screens: Object COBOL 4.1 (MF3), Server Express 4.0 SP2 and Net Express 5.0;
     // Net Express 3.0 to 4.0 have them only in their syntax, 2.1 to 5.0 as context-sensitive.
-    assert_eq!(which("AUTO", &[]), format!("{} SX4.0SP2 NE5.0 NE5.1", span("3", "OC4.1")));
+    assert_eq!(which("AUTO", &[]), format!("{} SX4.0SP2 NE5.0 NE5.1 13 14", span("3", "OC4.1")));
     // RECURSIVE (MF12): Net Express 4.0 to 5.1 and Server Express 4.0 SP2, not 2.1 on.
-    assert_eq!(which("RECURSIVE", &[]), "NE4.0 SX4.0SP2 NE5.0 NE5.1");
+    assert_eq!(which("RECURSIVE", &[]), "NE4.0 SX4.0SP2 NE5.0 NE5.1 13 14");
     // FIXED (MF3): all tables but that of 9.0, which has it only as context-sensitive (HRLHLHARES04).
     assert_eq!(which("FIXED", &[]), format!("{} 8.0 10.0 11.0", span("3", "7.0")));
     // POINTER-32 (MF22): 8.0 on.
@@ -253,9 +255,9 @@ fn micro_focus_versions_of_reserved_words() {
     assert_eq!(which("METHOD", &["MFOO"]), all_but(&[]));
     assert_eq!(which("INVOKE", &[]), span("NE4.0", "11.0"));
     assert_eq!(which("CLASS-CONTROL", &["MF-OO"]), span("NE3.0", "11.0"));
-    // SIGNED (MF12) is reserved by Server Express 4.0 SP2 and Net Express 5.0 (`lhares01`), and
-    // context-sensitive from 2.1 on (HRLHLHARES04).
-    assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 NE5.1");
+    // SIGNED (MF12) is reserved by Server Express 4.0 SP2 and Net Express 5.0 (`lhares01`) and at 13 and 14
+    // (that of REUZE Developer 6.0d), and context-sensitive from 2.1 on (HRLHLHARES04).
+    assert_eq!(which("SIGNED", &[]), "SX4.0SP2 NE5.0 NE5.1 13 14");
     // Only reserved in some contexts.
     for word in ["ELEMENT", "INITIALIZED", "UNBOUNDED"] {
         assert_eq!(which(word, &[]), "", "{word}");

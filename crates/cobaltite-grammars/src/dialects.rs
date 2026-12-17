@@ -527,10 +527,12 @@ pub const DIALECTS: &[Dialect] = &[
 /// Each version of Micro Focus: the table of reserved words which it takes, in `words/mf`, and
 /// what it is. The levels are in [`cobaltite_rules::MICRO_FOCUS_PRODUCTS`]; the products of
 /// one level whose tables do not agree are versions apart (docs/dialect-versions.md). Levels 1
-/// to 9 have no table of their own here and take that of Object COBOL 4.1 (level 10), and
-/// levels 13 to 15 that of Enterprise Developer 2.1, as no table of Net Express 5.1 WrapPack 2
-/// to 6.0 SP1, Studio Enterprise Edition 6.0 or Visual COBOL R1 was found; tables up to 2.3 have
-/// no level above 15. Tables which are the same are one file.
+/// to 9 have no table of their own here and take that of Object COBOL 4.1 (level 10). Levels 13
+/// and 14 take that of Net Express 5.0: the table of REUZE Developer 6.0d (lhares01 on
+/// microfocus.com/documentation/reuze/60d), whose levels go up to MF14, "Net Express 6.0 and Server
+/// Express 6.0", is the same but for the second row of BINARY, and has no word of 13 or 14. Level
+/// 15 takes that of Enterprise Developer 2.1, as no table of Net Express 6.0 SP1, 5.1 WrapPack 5 or
+/// Visual COBOL R1 was found; tables up to 2.3 have no level above 15. Tables which are the same are one file.
 const MF_VERSIONS: &[(&str, &str, &str)] = &[
     ("OC4.1", "OC4.1", "Object COBOL 4.1"),
     ("NE3.0", "NE3.0", "Net Express 3.0"),
@@ -628,6 +630,7 @@ impl Dialect {
         let version = self.version.unwrap_or_default();
         match MF_VERSIONS.iter().find(|(v, ..)| *v == version) {
             Some((_, table, title)) => (table, Some(title)),
+            None if self.micro_focus_level().is_some_and(|l| l == 13 || l == 14) => ("NE5.0", None),
             None if self.micro_focus_level().is_some_and(|l| l > 12) => ("2.1", None),
             None => ("OC4.1", None),
         }

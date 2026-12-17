@@ -148,9 +148,14 @@ and 7.0; 8.0, 10.0 and 11.0. Left out: what the tables of 2.1 to 5.0 call contex
 too, but which is an SQL type as the others are (GUID-4F4D6B22 of 11.0) and the only one their context
 tables leave out. Tests: `micro_focus_versions_of_reserved_words`, `micro_focus_levels_within_a_version`,
 `micro_focus_object_orientation_directive` and `levels_of_micro_focus` in
-`crates/cobaltite-parser/tests/dialects.rs`. ◐: levels 1 to 9 have only the marks of the table of Object
-COBOL 4.1, a product of level 10; 13 to 15 only those of Enterprise Developer 2.1, as no table of Net Express
-5.1 WrapPack 2 to 6.0 SP1, Studio Enterprise Edition 6.0 or Visual COBOL R1 was found (Wayback Machine:
+`crates/cobaltite-parser/tests/dialects.rs`. Levels 13 and 14 take the table of Net Express 5.0, which is that of REUZE Developer 6.0d but for a second row of
+`BINARY` (`lhares01` on microfocus.com, 2026-12-17): its levels go up to MF14, "Net Express 6.0 and Server Express
+6.0", and none of its words has 13 or 14. ◐: levels 1 to 9 have only the marks of the table of Object COBOL 4.1, a
+product of level 10; 15 only those of Enterprise Developer 2.1, as no table of Net Express 6.0 SP1, 5.1 WrapPack 5,
+Studio Enterprise Edition 6.0 or Visual COBOL R1 was found (microfocus.com: `documentation/` with
+`net-express/nx60`, `nx60sp1`, `nx60sp2`, `nx51ws02` to `nx51ws06`, `server-express/sx51`, `sx51ws05`, `sx60`,
+`sx60sp1`, `studio-enterprise-edition/see60`, `visual-cobol/vcr1`, `vcr2`, `reuze/51`, `60`, `60sv` and
+`lhares01.htm` answer 404; Wayback Machine:
 `supportline.microfocus.com/documentation/books/` `nx51ws02` to `nx51ws06`, `nx60`, `nx60sp1`, `nx60sp2`,
 `sx51ws02`, `sx51ws05`, `sx60`, `sx60sp1`, `se60`, `see60`, `studio60`, `vcr1` to `vcr3`, `vc20` to `vc22`,
 `ed20`, `ed21`, `mx31` to `mx40`, `lhares01.htm` and `HRLHLHARES01.html`, and the infocenter
