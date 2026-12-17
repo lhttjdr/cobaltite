@@ -491,7 +491,7 @@ impl Description {
                 self.tick = n.ok_or_else(|| ("tick must be a number of seconds from 1 to 86400".to_string(), item.span()))?;
             }
             "communication" => self.communication = Some(messages(table(key, item)?, item.span(), folder)?),
-            "cics" => self.cics = Some(cics::cics(table(key, item)?, source)?),
+            "cics" => self.cics = Some(cics::cics(table(key, item)?, source, folder)?),
             "ims" => self.ims = Some(Rc::new(dli::ims(table(key, item)?, item, source)?)),
             "switches" => {
                 let switches = switches(&text(key, item)?).map_err(|e| (format!("switches: {e}"), item.span()))?;

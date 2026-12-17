@@ -1,7 +1,9 @@
 //! What CICS gives a program: the table `cics` of a description.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
+pub mod bms;
 pub mod exec;
 
 use cobaltite_runtime::cics::{CONDITIONS, KEYS};
@@ -42,6 +44,12 @@ pub struct Cics {
     pub transactions: BTreeMap<String, String>,
     /// The request which CICS as an HTTP server got, for the first task.
     pub web: Option<Request>,
+    /// The mapsets of BMS, by their names, read from their macros.
+    pub mapsets: BTreeMap<String, bms::Mapset>,
+    /// DEFSCREEN of the terminal: lines and columns.
+    pub screen: Option<(usize, usize)>,
+    /// PAGESIZE of the terminal: lines and columns.
+    pub page: Option<(usize, usize)>,
 }
 
 /// A request to CICS web support: one of HTTP, or a message of the USER protocol.
@@ -138,7 +146,7 @@ pub struct Forced {
     pub repeats: bool,
 }
 
-pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
+pub(super) fn cics(all: &dyn TableLike, source: &str, folder: &Path) -> Read<Cics> {
     let mut out = Cics::default();
     let line = |entry: &Entry| entry.1.as_ref().map_or(0, |s| line_at(source, s));
     for (key, item) in all.iter() {
@@ -192,10 +200,53 @@ pub(super) fn cics(all: &dyn TableLike, source: &str) -> Read<Cics> {
                 out.date_format = Some(choice(key, item, &all, "")?);
             }
             "web" => out.web = Some(request(table(key, item)?, item)?),
+            "mapsets" => {
+                for (name, value) in table(key, item)?.iter() {
+                    // A mapset has the name of its file, of 7 characters at most (CASXB0029, CASMS0008).
+                    if name.is_empty() || name.len() > 7 {
+                        return Err((format!("the name of the mapset {name} must have 1 to 7 characters"), value.span()));
+                    }
+                    out.mapsets.insert(name.to_uppercase(), mapset(name, value, folder)?);
+                }
+            }
+            "screen" | "page" => {
+                let size = item.as_array().and_then(|a| match (a.get(0).and_then(Toml::as_integer), a.get(1).and_then(Toml::as_integer), a.len()) {
+                    (Some(l @ 1..=999), Some(c @ 1..=999), 2) => Some((l as usize, c as usize)),
+                    _ => None,
+                });
+                // DEFSCREEN and PAGESIZE of DEFINE TYPETERM, from 0 to 999 each (HRMTRHCSDS08).
+                let size = Some(size.ok_or_else(|| (format!("{key} has the lines and the columns, as [24, 80]"), item.span()))?);
+                if key == "screen" { out.screen = size } else { out.page = size }
+            }
             _ => return Err(unknown(key, "cics", item)),
         }
     }
     Ok(out)
+}
+
+/// A mapset: the path of its file of macros, from the folder of the description, or
+/// `{ source = "..." }` with the macros themselves.
+fn mapset(name: &str, item: &Item, folder: &Path) -> Read<bms::Mapset> {
+    let (source, file) = match item.as_str() {
+        Some(path) => {
+            let path = folder.join(path);
+            let source = std::fs::read_to_string(&path).map_err(|e| (format!("the mapset {name}, {}: {e}", path.display()), item.span()))?;
+            (source, path.display().to_string())
+        }
+        None => {
+            let wrong = || (format!("the mapset {name} is the path of a file, or {{ source = \"...\" }}"), item.span());
+            let t = item.as_table_like().ok_or_else(wrong)?;
+            let mut source = None;
+            for (key, value) in t.iter() {
+                match key {
+                    "source" => source = Some(text(key, value)?),
+                    _ => return Err(unknown(key, "a mapset", value)),
+                }
+            }
+            (source.ok_or_else(wrong)?, "its source".to_string())
+        }
+    };
+    bms::mapset(&source).map_err(|(message, line)| (format!("the mapset {name}, {file}, line {line}: {message}"), item.span()))
 }
 
 /// A name in upper case, as CICS has them.

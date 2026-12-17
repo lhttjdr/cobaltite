@@ -55,6 +55,9 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `load` | what `LOAD` gives, by the names of the programs: `TABLE1 = "..."` |
 | `templates` | the document templates of `TEMPLATE` of `DOCUMENT CREATE` and `INSERT`, by their names: `GREET = "Hello, &WHO;!"` |
 | `web` | the request to CICS as an HTTP server, which the first task gets: `method`, `path`, `version` such as `"HTTP/1.1"`, `scheme` (`"http"` or `"https"`), `host`, and maybe `port`, `query` (escaped), `headers` as `[{ name = "Accept", value = "text/html" }]` and `body`; or `user = true` and `body` for a message of the USER protocol |
+| `mapsets` | the BMS mapsets, by their names: the path of the file of their macros, from the folder of the description, such as `S = "s.bms"`, or `{ source = "..." }` with the macros. `SEND MAP` of one of them builds the screen, see [BMS mapsets](#bms-mapsets) |
+| `screen` | the lines and columns of the terminal, DEFSCREEN of its `DEFINE TYPETERM`, `[24, 80]` if it is not there, as that page has it (HRMTRHCSDS08) |
+| `page` | the page size of `ACCUM`, PAGESIZE of the same definition, also `[24, 80]` if it is not there |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -83,6 +86,16 @@ EXEC CICS SEND MAP('M1') MAPSET('S') CURSOR ERASE
 EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 ```
 
+With the macros of its mapset, `SEND MAP` shows the screen instead, as the operator sees it: the lines which have
+something on them, numbered from 1, with attribute bytes, nulls and fields with `DRK` as blanks, then where the cursor is:
+
+```
+EXEC CICS SEND MAP('M1') MAPSET('S') ERASE
+    01| Name: Bob
+    02|       here
+    cursor 01,08
+```
+
 ## Commands
 
 | | State |
@@ -93,7 +106,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `LINK`, `XCTL`, `RETURN` | ✔ with `COMMAREA` or `CHANNEL`, not both, and not to other systems |
 | `READ`, `WRITE`, `REWRITE`, `DELETE`, `UNLOCK`, `STARTBR`, `READNEXT`, `READPREV`, `RESETBR`, `ENDBR` | ✔ for key-sequenced files, with `RRN` for relative records, and with `RBA` or `XRBA` for entry-sequenced files, but not `WRITE` to them; `TOKEN` with `READ`, `REWRITE`, `DELETE` and `UNLOCK`, not with `READNEXT` and `READPREV`. `DATASET` is `FILE`, "supported by the translator as a synonym for FILE" (SET FILE of the system programming reference) |
 | `READQ`, `WRITEQ`, `DELETEQ` for `TS` and `TD` | ✔ also `SET` of `READQ` |
-| `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ what a map looks like on the screen is not known; not `ACCUM` for maps |
+| `SEND` and `RECEIVE`, also `TEXT`, `MAP` and `CONTROL` | ✔ `SEND MAP` builds the screen from the macros of the mapset if the description has them ([BMS mapsets](#bms-mapsets)), else what a map looks like on the screen is not known; `ACCUM` for maps only with them, not `PAGING` |
 | `START`, `RETRIEVE` | ✔ also `START CHANNEL`, not `RETRIEVE SET`; the task is executed after this one if `transactions` has its program and it is among the sources |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
 | `CANCEL` | ✔ `REQID` of `START` |
@@ -190,6 +203,80 @@ refuses `EXEC CICS`.
   `DFHAID` are the same characters as on a 3270, but other bytes. `PF22` and `CLRPARTN` have none in ASCII.
 - The built-in copybooks do not have the values of `DFHBMSCA`. A program which uses one needs the copybook of IBM.
 
+## BMS mapsets
+
+The macros DFHMSD, DFHMDI and DFHMDF of a mapset in `mapsets` are read as BMS reads them. Enterprise Developer 11.0 has
+no page with their operands, only the messages of its loader (CASXB) and of its compiler (BMSCH, BMSCM), so what the
+operands mean is from the CICS TS pages of IBM: DFHMSD (dfhp47j), DFHMDI (dfhp47g), DFHMDF (dfhp473), "Writing BMS
+macros" (dfhp3cf) and "Building the output screen" (dfhp3c3).
+
+- The source is as for the assembler: the label in column 1, then the macro and its operands up to column 71, which end at
+  a blank outside quotes; a mark in column 72 continues them in the next line, in column 16, and a text in quotes always
+  there (dfhp3cf). Doubled quotes and ampersands are one. Comments have `*` in column 1. As Micro Focus does: lower case
+  outside quotes is upper case (CASXB0032), a continuation may begin in columns 2 to 16 (CASXB0027), blank lines are
+  ignored (CASXB0033), so are `TITLE`, `EJECT`, `SPACE` and `PRINT` (CASXB0003); there is one mapset in a file, ending at
+  `DFHMSD TYPE=FINAL` (CASXB0002), which may also be on a DFHMDI (CASXB0058), and whose label may be another one (BMSCH1040W, a warning); `INITIAL` longer than `LENGTH` is cut
+  (BMSCH1083W); if DFHMSD and DFHMDI both have `CTRL`, that of DFHMDI is ignored (CASXB0049). Other macros, such as
+  `COPY`, are errors, as are the errors of the messages: no label on DFHMSD or DFHMDI, two maps or fields with one name,
+  macros in the wrong order, `POS` outside the map.
+- The symbolic map is the record of `FROM`: 12 bytes of TIOA prefix, which Micro Focus always has (CASXB0035), then for each
+  field with a label, and each of its `OCCURS`, the length (2 bytes), the attribute or flag byte, the extended attributes
+  of `DSATTS` (in the order C, P, H, V, U, M, T of Micro Focus, GUID-F62B3657), and the data of `LENGTH`, or of `PICIN`
+  and `PICOUT`. A record of another length is an error.
+- The map is placed at `LINE` and `COLUMN`, from the right edge with `JUSTIFY=RIGHT`, at the bottom with `JUSTIFY=BOTTOM`
+  (dfhp47g). Without them it is at line 1, column 1: the pages of IBM do not say so, but the BMS map editor of IBM's
+  Rational Developer writes `COLUMN=1` as the default, and z390's zCICS takes `LINE=1` and `COLUMN=1`. `JUSTIFY=LEFT` is the
+  default (dfhp332). `POS` is the place of the attribute byte in the map, the data after it; a field which goes past the
+  end of a line goes on in the next one.
+- What goes onto the screen is as dfhp3c3 has it. Without `ERASE` the screen keeps what was there; at the start of the task it
+  is erased. `ERASEAUP` makes the unprotected fields null, `FRSET` (or `CTRL=FRSET` if the command has no option of the
+  write control character) turns off the modified data tags. For each field the attribute byte of the program, unless it
+  is X'00', X'80', X'02' or X'82'; else, unless `DATAONLY`, that of `ATTRB`, or `ASKIP,NORM` without one. The data of the
+  program if its first byte is not null; else, unless `DATAONLY`, `INITIAL` or `XINIT`, with nulls up to `LENGTH`. Fields
+  without a label are only sent without `DATAONLY`. `MAPONLY` sends only the map. An attribute byte of the program is a
+  character, such as `0` for `ASKIP`, as the characters of `DFHAID`; one which is none of the 64 of a 3270 is an error.
+- The cursor: `CURSOR(n)`, from 0; `CURSOR` without a value is the first field whose length is -1 (dfhp326); else the last
+  field with `IC` in the map, else 0.
+- `INVREQ` for `FROM` with a map without fields and without `DATAONLY`, `INVMPSZ` for a map wider than the screen
+  (dfhp4_sendmap).
+- `SEND MAP ACCUM` builds a logical message, whose pages go to the terminal (the disposition `TERMINAL`). The first
+  command begins it, and all its commands have `ACCUM`, else `INVREQ` (APG 5.3, "BMS logical messages"). The page size is
+  `page` of the description, PAGESIZE, 24 by 80 without it (HRMTRHCSDS08); the map needs `SIZE` (dfhp47g). Maps are placed
+  as dfhp332 has it: `JUSTIFY=FIRST` goes to a new page unless the page has only headers of overflow processing;
+  `JUSTIFY=LAST` and `BOTTOM` as low as the map fits; else `LINE`, a number at or below the start of the last map (or a
+  new page), `NEXT` the first line below all maps, `SAME` the start of the last map; then `COLUMN` from the left, or with
+  `JUSTIFY=RIGHT` from the right: a number, `NEXT` the first free column on the line, `SAME` that of the last map with the
+  same `JUSTIFY` which is no header or trailer; a map which does not fit there goes down one line at a time. A map placed
+  takes the lines above it, and the columns from the edge it is justified to through its far edge, down to the last line
+  used. A map which does not fit raises `OVERFLOW` if `HANDLE CONDITION OVERFLOW` has a label, or with `NOFLUSH` and
+  `RESP` or `NOHANDLE`, and is not sent; then room is kept for the largest trailer of the mapset (`TRAILER=YES`) unless
+  the map is a trailer, and overflow processing lasts until a map which is neither header nor trailer (dfhp331). Otherwise
+  the page goes to the terminal and the map onto a new one. A page goes onto the screen where its maps wrote, erased first
+  if a command of the message had `ERASE`; the cursor is that of `CURSOR` of the last command, else the last field with
+  `IC`, as are `FRSET` and `CTRL` (APG 5.3, "BMS logical messages"). It is shown as `page` and its number, below the
+  command which sent it. `SEND PAGE` sends the last page and ends the message (dfhp37j); `SYNCPOINT` ends it, and its last
+  page is lost (dfhp37j). `INVMPSZ` for a map wider than the page, or longer than the page while overflow is intercepted
+  (dfhp4_sendmap).
+- Refused: `PAGING` and `SET` (not taken by `SEND MAP` here at all, see [todo](todo.md)), `ACCUM` without the macros
+  of the mapset, `SEND TEXT ACCUM` in a message of maps, `RETAIN` of `SEND PAGE`, `PRINT`, `ALTERNATE` (the
+  description has only DEFSCREEN); `SAME` without `ACCUM`, as no map is before it on its page (dfhp330); a map which
+  goes below the screen, which no page says what BMS does with without `ACCUM`, or which is longer than the page without
+  overflow intercepted;
+  `GRPNAME`, as no page found shows its symbolic map (searched dfhp473, dfhp4b00178 "Field groups", dfhp3bn); `GINIT`;
+  `DATA=BLOCK`, `FIELDS=NO`, `TERM` and `SUFFIX`; `CTRL` for printers; a map without `SIZE` whose fields have `POS`, which
+  needs it (dfhp47g) and which Micro Focus gives a size of its configuration (CASXB0046).
+- `RECEIVE MAP` of such a mapset takes the `values` of the input by the names of the data of the fields, such as `NAMEI`,
+  or `CODEI(2)` for one of `OCCURS`. A field which is protected, by `ATTRB` or on the screen, and more characters than
+  `LENGTH` are errors of the description. What came goes onto the screen, with the modified data tag on, and the fields
+  whose tag is on come as well, with what the screen has without its nulls, as a 3270 sends them (dfhp31g): those with
+  `FSET` and those typed into before. The record is null first; then of each field which came, the length of what came,
+  the flag byte, and the data, to the left with blanks or to the right with zeros as `JUSTIFY` has it, or without it
+  with zeros to the right for a field with `NUM`, else with blanks to the left (dfhp473). An empty value is a field
+  which was erased, whose flag byte is DFHBMEOF, X'80' (dfhp31j). With `CURSLOC=YES` the field with the `cursor` of the
+  input comes, with DFHBMCUR, X'02', even if nothing is in it (dfhp47g). `MAPFAIL` for `CLEAR` and the PA keys, and if no
+  field came; the record is not changed then (dfhp31o). Lower case is not changed into upper case, as the description
+  has nothing of the terminal and transaction which decide it.
+
 ## Enterprise Developer of Micro Focus
 
 The pages "CICS Support" of Enterprise Developer 11.0 (Japanese, `COBEC*.html` in [reference](../reference/README.md))
@@ -284,7 +371,7 @@ What this means for the commands of Cobaltite:
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
-  `TOKEN` of `READNEXT` and `READPREV`, `ACCUM` and `PAGING` of `SEND MAP`, the
+  `TOKEN` of `READNEXT` and `READPREV`, `PAGING` of `SEND MAP`, the
   conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
   commands such as `INQUIRE` and `SET` of resources. Of about 220 commands
   which the pages say are supported, 78 forms are executed here. [todo.md](todo.md) has this.
