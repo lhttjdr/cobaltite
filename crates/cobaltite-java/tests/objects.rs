@@ -181,6 +181,28 @@ fn invoke_as() {
     check("oo-invoke-as", fixture("oo-invoke-as-mf"));
 }
 
+/// ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02).
+#[test]
+fn threaded_callback_refused() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOP.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           ThreadedCallback IS CLASS \"mcallbck\".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 C OBJECT REFERENCE.
+       01 M PIC X(5) VALUE \"greet\".
+       PROCEDURE DIVISION.
+           INVOKE ThreadedCallback \"new\" USING C M RETURNING C
+           STOP RUN.
+";
+    let errors = refused(source);
+    let why = "not supported: ThreadedCallback, which \"starts a new thread for each \"invoke\" message\" (clmclb02), as threads are not executed";
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+}
+
 /// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not
 /// understood" (clbase1x, cldelg00), and "removeDelegate" (clbase1r).
 #[test]

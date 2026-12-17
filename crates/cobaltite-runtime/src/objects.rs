@@ -119,6 +119,17 @@ pub const PICX: &str = "picx";
 pub const CALLBACK: &str = "callback";
 /// [MF] The file of entryCallback: "entryCallback is class "entrycll"" (clentr00).
 pub const ENTRY_CALLBACK: &str = "entrycll";
+/// [MF] The file of ThreadedCallback: "ThreadedCallback is class "mcallbck"" (clmclb00).
+pub const THREADED_CALLBACK: &str = "mcallbck";
+
+/// [MF] Why a class of the class library is not executed, if a page tells it: "The
+/// ThreadedCallback instance starts a new thread for each "invoke" message you send it"
+/// (clmclb02), and threads are not executed.
+pub fn refused_class(file: &str) -> Option<String> {
+    (file == THREADED_CALLBACK).then(|| {
+        r#"not supported: ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02), as threads are not executed"#.to_string()
+    })
+}
 /// [MF] The file of the ExceptionManager: "Exceptionmanager is class "exptnmgr"" (clexpt00).
 pub const EXCEPTION_MANAGER: &str = "exptnmgr";
 
@@ -659,6 +670,9 @@ pub enum Left {
 /// others of [`library_class`], made when it is first needed.
 pub fn class_object<H: Make>(h: &mut H, class: &str) -> Result<usize, H::Error> {
     let Some(library) = library_class(class) else {
+        if let Some(why) = refused_class(class) {
+            return wrong(why);
+        }
         return wrong(format!("not supported: the class object of {class:?}, which is not a class of this run: of the class library only {LIBRARY_CLASSES} are"));
     };
     let is_it = |o: usize| match (h.library(o), &library) {
@@ -688,7 +702,10 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
         EXCEPTION_MANAGER => return Ok(Some(Left::ExceptionManager)),
         _ => match library_class(class) {
             Some(Library::Intrinsic(t)) => to_intrinsic_class(h, t, arguments, name)?,
-            _ => return wrong(format!("there is no class {class:?} in this run: of the class library only Base, Behavior, {LIBRARY_CLASSES} are executed")),
+            _ => {
+                let other = || format!("there is no class {class:?} in this run: of the class library only Base, Behavior, {LIBRARY_CLASSES} are executed");
+                return wrong(refused_class(class).unwrap_or_else(other));
+            }
         },
     }
     Ok(None)
