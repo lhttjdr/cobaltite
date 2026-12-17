@@ -127,6 +127,32 @@ pub fn given(d: &Description, program: &str, names: &[String], by_value: &dyn Fn
     Ok(None)
 }
 
+/// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F, HRRTRHRTCF05): the first program, `program` with the
+/// parameters `names`, gets the command line as with `parm`, see [`command_line_parameter`]. Tells whether it has a
+/// parameter for it: without, it gets nothing. `elsewhere` tells that it is run by CICS or IMS, which give their own.
+pub fn gets_command_line(d: Option<&Description>, elsewhere: bool, program: &str, names: &[String], by_value: &dyn Fn(usize) -> bool) -> Result<bool, String> {
+    if elsewhere {
+        return Err(format!("{program} gets the command line with COMMAND-LINE-LINKAGE, so it cannot be run by CICS or IMS"));
+    }
+    if d.is_some_and(|d| d.parm.is_some() || !d.parameters.is_empty()) {
+        return Err(format!("{program} gets the command line with COMMAND-LINE-LINKAGE, so the description of the input has no `parm` or `parameters`"));
+    }
+    match names.len() {
+        0 => Ok(false),
+        1 if by_value(0) => Err(format!("{program} gets the command line with COMMAND-LINE-LINKAGE, so its parameter {} is not BY VALUE", names[0])),
+        1 => Ok(true),
+        n => Err(format!("{program} gets the command line with COMMAND-LINE-LINKAGE, so it has one parameter, not {n}")),
+    }
+}
+
+/// The parameter with the command line `line` for `program`: the length in two bytes, and then the text.
+pub fn command_line_parameter(program: &str, line: &[u8]) -> Result<Vec<u8>, String> {
+    let length = u16::try_from(line.len()).map_err(|_| format!("the command line has more than 65535 bytes, so COMMAND-LINE-LINKAGE cannot give it to {program} with its length in two bytes"))?;
+    let mut bytes = length.to_be_bytes().to_vec();
+    bytes.extend(line);
+    Ok(bytes)
+}
+
 /// Which of the items is the record of parameter `number`, which the description gives.
 pub fn parameter_record(items: &[Item], number: usize, p: &Parameter) -> Result<usize, String> {
     let is_it = |d: &Item| d.parameter == Some(number) && d.groups.is_empty() && !d.redefines;

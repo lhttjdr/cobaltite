@@ -65,7 +65,7 @@ pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml
 pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
-pub use rules::{file_rules, shape, style, FirstValue, MissingForUpdate, Precision, RestOfArea, Rules};
+pub use rules::{file_rules, shape, style, DivisionByZero, FirstValue, MissingForUpdate, Precision, RestOfArea, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{declared_uses, occurrence, AreasUse, ArrayLen, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};
@@ -112,6 +112,10 @@ pub struct Program {
     /// RM of Micro Focus, but not RM"ANSI": EXIT PROGRAM, when it goes back to the program which called this
     /// one, closes the files which this one has open (HRLHLHDRMF01U912). With EXTERNAL files it is refused.
     pub exit_closes_files: bool,
+    /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F, HRRTRHRTCF05): as the first program of the run it gets
+    /// the command line as its one parameter, the length in two bytes and then the text, as `parm` of a
+    /// description of the input. Called by another program it is as without.
+    pub command_line_linkage: bool,
     /// A program, or what object-oriented COBOL has.
     pub unit: Unit,
     /// The names of what it is called with.

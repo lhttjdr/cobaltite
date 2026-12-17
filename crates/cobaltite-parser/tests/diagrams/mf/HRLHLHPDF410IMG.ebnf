@@ -1,0 +1,7 @@
+id: HRLHLHPDF410IMG
+page: HRLHLHPDF40M SIGN 句
+versions: 5.0-11.0
+place: working-storage
+template: 01 X1 PIC S9 {}.
+---
+[ SIGN [ IS ] ] { LEADING | TRAILING } [ SEPARATE [ CHARACTER ] ]

@@ -94,6 +94,8 @@ pub struct ProgramMeta {
     /// The names of its parameters, and whether each is BY VALUE.
     pub parameters: Vec<String>,
     pub by_value: Vec<bool>,
+    /// See `Program::command_line_linkage` in cobaltite-ir.
+    pub command_line_linkage: bool,
     /// Its items, for a description of the input which names them: only for a program which
     /// can get them so, else none.
     pub data: Vec<crate::DataMeta>,

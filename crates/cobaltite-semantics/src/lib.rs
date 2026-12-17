@@ -79,6 +79,9 @@ pub struct Options {
     /// The directives of Micro Focus from outside the source, which come before its `$SET`, and
     /// where the files which `DIRECTIVES` and `USE` name are found.
     pub directives: Arc<Directives>,
+    /// Whether the file of the source began with a byte order mark, which the reader takes away:
+    /// see [`Settings::with_byte_order_mark`]. `None` if that is not known.
+    pub byte_order_mark: Option<bool>,
 }
 
 impl Default for Options {
@@ -89,7 +92,7 @@ impl Default for Options {
 
 impl Options {
     pub fn of(dialect: Dialect) -> Options {
-        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default() }
+        Options { rules: Rules::of(dialect), hirdb: false, pro_cobol: false, open_esql: false, oracle: Default::default(), initialized: false, transactions: Arc::default(), directives: Arc::default(), byte_order_mark: None }
     }
 }
 
@@ -656,7 +659,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.pro_cobol = options.pro_cobol;
     model.open_esql = options.open_esql;
     model.oracle = options.oracle;
-    build::programs(tree, &mut model, &options.rules, &options.directives);
+    build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark);
     if options.pro_cobol {
         pro_cobol::included_areas(&mut model, &options.oracle);
     }

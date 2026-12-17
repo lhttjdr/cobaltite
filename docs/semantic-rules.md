@@ -396,9 +396,13 @@ has only three of the rules in `run` otherwise than cobc by default: `independen
 the standard, `data-without-value` and `files.assigned-name`. Four tests of the COBOL 85 test suite
 [still fail with it](todo.md#the-cobol-85-test-suite).
 
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 54 of them, most from the manuals of Visual
-COBOL 8.0 and with its default directives. Each tells the page where it is. The other 4 are not known, and the file
-says why. Few programs depend on these. They are refused, with the
+[MF-run](../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 57 of the 60, most from the manuals of Visual
+COBOL 8.0 and with its default directives. Each tells the page where it is. The other 3 are not known, and the file
+says why, as for `display-numbers`, which is known only in part. Each rule, known or not, is pinned by a test:
+the programs of `crates/cobaltite-rules/probe` are executed with these rules and have to give their values, or be
+refused where they are not known, and `every_rule_of_micro_focus_is_tested` in
+`crates/cobaltite-interp/tests/micro_focus_probes.rs` fails for a rule without a probe or a test, with its page or
+what was checked. Few programs depend on these. They are refused, with the
 name of the rule, and all others are executed. There are no such rules for Fujitsu and Hitachi.
 
 What is still not known for Micro Focus, after all the manuals here were searched (the Japanese Language References of

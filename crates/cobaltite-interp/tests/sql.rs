@@ -2829,6 +2829,23 @@ fn cursors_of_open_esql() {
     check_open_esql(&toml, procedure, "+0000000002A  B  \n+0000000100+0000000001C  \n");
 }
 
+/// MFSQLMESSAGETEXT, an item of its own, gets the whole message whenever SQLCODE is not 0, beyond the 70
+/// bytes of SQLERRMC, and stays as it is otherwise; it has to be PIC X(n) (BKDBDBESQLS015 of Visual COBOL
+/// 11.0).
+#[test]
+fn message_text_of_open_esql() {
+    let long = "E".repeat(90);
+    let toml = answer("DELETE FROM T", &format!("sqlcode = -1\nsqlstate = \"42000\"\nmessage = \"{long}\""))
+        + &answer("UPDATE T SET A = 1", "sqlcode = 0");
+    let procedure = "MOVE ALL 'X' TO MFSQLMESSAGETEXT. SQL{UPDATE T SET A = 1} DISPLAY MFSQLMESSAGETEXT(1:3).
+        SQL{DELETE FROM T} DISPLAY MFSQLMESSAGETEXT(81:12) '|' SQLERRML.";
+    let with = |declared: &str| source(procedure).replace(SQLCA, &format!("{OPEN_ESQL_SQLCA}\n{declared}"));
+    let (out, result, _) = open_esql(|| outcome(&toml, &with("01 MFSQLMESSAGETEXT PIC X(100).")));
+    assert_eq!((out.as_str(), result), ("XXX\nEEEEEEEEEE  |+00070\n", Ok(0)));
+    let errors = open_esql(|| lowered_for(&with("01 MFSQLMESSAGETEXT PIC 9(4)."), false)).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("MFSQLMESSAGETEXT which is not PIC X(n)")), "{errors:?}");
+}
+
 /// What `sql = "openesql"` still refuses: what the pages leave open, and what an answer cannot
 /// give.
 #[test]

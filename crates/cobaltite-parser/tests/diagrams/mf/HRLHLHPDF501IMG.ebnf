@@ -1,0 +1,36 @@
+id: HRLHLHPDF501IMG
+page: HRLHLHPDF501 画面節の概要
+versions: 5.0-11.0
+place: screen
+template: 01 S1.
+template: {}
+icons: MF XOPEN | the line of icons of HRLHLHPDF501
+---
+level-number [ screen-name | FILLER ]
+[ BLANK { SCREEN | LINE } ]
+[ BELL | <MF: BEEP> ]
+[ BLINK ]
+[ ERASE { EOL | EOS } ]
+[ HIGHLIGHT | LOWLIGHT ]
+<MF: [ GRID ] [ LEFTLINE ] [ OVERLINE ]>
+[ REVERSE-VIDEO ]
+[ UNDERLINE ]
+<MF: [ SIZE IS { identifier-1 | integer-1 } ]>
+[ LINE [ NUMBER IS [ PLUS | <MF: "+" | "-"> ] { identifier-2 | integer-2 } ] ]
+[ { COLUMN | <MF: COL> } [ NUMBER IS [ PLUS | <MF: "+" | "-"> ] { identifier-3 | integer-3 } ] ]
+[ { FOREGROUND-COLOR | <MF: FOREGROUND-COLOUR> } IS { integer-4 | identifier-4 } ]
+[ { BACKGROUND-COLOR | <MF: BACKGROUND-COLOUR> } IS { integer-5 | identifier-5 } ]
+<MF: [ CONTROL IS identifier-6 ]>
+[ [ VALUE IS ] literal-1 ]
+[ { PICTURE | PIC } IS character-string ]
+[ { [ FROM { identifier-6 | literal-2 } ] [ TO identifier-7 ] | USING identifier-8 } ]
+[ [ USAGE IS ] { DISPLAY | <MF: DISPLAY-1> } ]
+[ BLANK WHEN ZERO ]
+[ { JUSTIFIED | JUST } RIGHT ]
+[ [ SIGN IS ] { LEADING | TRAILING } [ SEPARATE CHARACTER ] ]
+[ AUTO | <MF: AUTO-SKIP> ]
+[ SECURE | <MF: NO-ECHO> ]
+[ REQUIRED | <MF: EMPTY-CHECK> ]
+<MF: [ PROMPT [ CHARACTER IS { identifier-9 | literal-3 } ] ] [ OCCURS integer-6 TIMES ]>
+[ FULL | <MF: LENGTH-CHECK> ]
+<MF: [ ZERO-FILL ]> "."

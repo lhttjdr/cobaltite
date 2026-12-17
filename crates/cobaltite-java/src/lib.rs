@@ -234,6 +234,12 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     if !errors.is_empty() {
         return Err(errors);
     }
+    // A program with parameters has no `main`, so none which it gets the command line in.
+    let started = translators.iter().filter(|t| t.ir.command_line_linkage && !t.ir.parameters.is_empty() && !world.is_called(t.id));
+    let errors: Vec<Error> = started.flat_map(|t| syntax::error::<()>(&t.program.node, "not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first").err()).collect();
+    if !errors.is_empty() {
+        return Err(errors);
+    }
     let errors_of = |all: &mut [Translator]| -> Vec<Error> { all.iter_mut().flat_map(|t| std::mem::take(&mut t.errors)).collect() };
     // Programs in others come after these, and use their names.
     for i in 0..translators.len() {

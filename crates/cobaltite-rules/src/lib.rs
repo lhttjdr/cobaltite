@@ -20,7 +20,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
-pub use run::{AdvancingNames, ByValue, FirstValue, InvalidZoned, MissingForUpdate, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, Surroundings};
+pub use run::{AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, MissingForUpdate, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, Surroundings};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -193,6 +193,10 @@ pub struct Storage {
 pub struct Sync {
     /// Whether the clause of a group holds for the items in it.
     pub inherited: Option<bool>,
+    /// That groups get no boundary and no padding of their own from the items with the clause in
+    /// them. Unknown where a directive such as ACUSYNC of Micro Focus pads them in a way which its
+    /// page does not tell in full; then every item with the clause which it can align is uncertain.
+    pub groups_unchanged: Option<bool>,
     pub binary: Option<Alignment>,
     pub comp_x: Option<Alignment>,
     pub address: Option<Alignment>,

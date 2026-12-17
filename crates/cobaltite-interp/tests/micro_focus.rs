@@ -105,8 +105,14 @@ fn size_errors() {
 /// The content of a file which is written with records of 3 and 6 bytes, and
 /// what is read from it again.
 fn written(name: &str, description: &str) -> (Vec<u8>, String) {
+    written_with("", name, description)
+}
+
+/// The same after a line with `$SET` if there are `options`.
+fn written_with(options: &str, name: &str, description: &str) -> (Vec<u8>, String) {
     let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-{name}", std::process::id()));
-    let source = format!(
+    let set = if options.is_empty() { String::new() } else { format!("$SET {options}\n") };
+    let source = set + &format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO '{}' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F {description}.\n\
          01 A PIC X(3).\n01 B PIC X(6).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
@@ -131,13 +137,33 @@ fn lengths_of_records() {
         assert_eq!((content.len(), &content[..9]), (12, &b"UVWXYZABC"[..]), "{clause}");
         assert!(read.starts_with("00UVWXYZ\n00ABC"), "{clause}: {read}");
     }
-    for (i, clause) in ["RECORD VARYING FROM 3 TO 6", "RECORD VARYING", "RECORDING MODE V"].iter().enumerate() {
-        let (content, read) = written(&format!("varying-{i}"), clause);
+    // RECMODE"V" (HRCDRHCDIR5H): all are variable, unless RECORDING MODE F says otherwise.
+    let (content, _) = written_with("RECMODE\"V\"", "fixed-v", "RECORDING MODE F");
+    assert_eq!(content.len(), 12);
+    let all = [("", "RECORD VARYING FROM 3 TO 6"), ("", "RECORD VARYING"), ("", "RECORDING MODE V"), ("RECMODE\"V\"", ""), ("RECMODE\"RMCOBOL\"", "")];
+    for (i, (set, clause)) in all.iter().enumerate() {
+        let (content, read) = written_with(set, &format!("varying-{i}"), clause);
         assert_eq!(content[..4], [0x30, 0x7E, 0, 0], "{clause}");
         assert_eq!(content[54..62], [0, 0, 0, 6, 0, 0, 0, 3], "{clause}");
         assert_eq!(&content[128..], b"\x40\x06UVWXYZ\x40\x03ABC   ", "{clause}");
         assert_eq!(read, "00UVWXYZ\n00ABC   \n10\n", "{clause}");
     }
+    // RECMODE"RMCOBOL": a range in RECORD CONTAINS makes records of the same length variable, not with "OSVS".
+    let one = |set: &str| {
+        let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-range", std::process::id()));
+        let source = format!(
+            "$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}'.\nDATA DIVISION.\nFILE SECTION.\nFD F RECORD CONTAINS 2 TO 4 CHARACTERS.\n01 R PIC X(4).\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 'ABCD' TO R WRITE R CLOSE F STOP RUN.\n",
+            path.display()
+        );
+        run(&lowered_source(&source).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap();
+        let content = std::fs::read(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        content
+    };
+    assert_eq!(one("RECMODE\"OSVS\""), b"ABCD");
+    assert_eq!(&one("RECMODE\"RMCOBOL\"")[128..], b"\x40\x04ABCD  ");
 }
 
 /// As seen in the vendor's forum, and the positive COMP-5 as in an example of the manual: see
@@ -752,6 +778,9 @@ fn call_names_cut() {
     // without CASE.
     assert_eq!(run("FOLDCALLNAME\"UPPER\"", short, "    CALL \"abcdefgh\"").unwrap(), "CALLED\n");
     assert_eq!(run("FOLDCALLNAME\"UPPER\"", short, "    MOVE \"abcdefgh\" TO N\n    CALL N(1:8)").unwrap(), "CALLED\n");
+    // FOLD-CALL-NAME"LOWER": all of them in lower case, PROGRAM-ID as well.
+    assert_eq!(run("FOLDCALLNAME\"LOWER\"", short, "    CALL \"AbcdefGH\"").unwrap(), "CALLED\n");
+    assert_eq!(run("FOLD-CALL-NAME\"LOWER\"", short, "    MOVE \"ABCDEFGH\" TO N\n    CALL N(1:8)").unwrap(), "CALLED\n");
 }
 
 /// ZEROLENGTHFALSE (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between
@@ -775,6 +804,28 @@ fn zero_length_false() {
     // Not for items which cannot have the length 0.
     let source = fixed("ZEROLENGTHFALSE", "01 A PIC XX VALUE \"  \".\n01 B PIC XX VALUE \"  \".", "    IF A = B DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF");
     assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "Y\n");
+}
+
+/// SYNCHRONIZED is documentary only with NOIBMCOMP, the default (HRLHLHPDF40N), and with IBMCOMP puts
+/// COMP items on the boundary of their size of 2, 4 or 8 bytes (lhclan of Server Express 4.0 SP2,
+/// HRLHLHCLANU936). Pointers with SYNC under IBMCOMP are refused: "padding bytes can be generated"
+/// (HRLHLHCLANU944), and no page tells how many.
+#[test]
+fn synchronized_items() {
+    let data = "01 G.\n   05 A PIC X.\n   05 B PIC S9(5) COMP SYNC.\n   05 C PIC X.\n   05 P POINTER SYNC.";
+    let length = |options: &str| {
+        let source = fixed(options, data, "    MOVE -12345 TO B\n    DISPLAY LENGTH OF G \" \" B");
+        shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap()))
+    };
+    assert_eq!(length(""), "000000009 -12345\n");
+    let source = fixed("IBMCOMP", data, "    DISPLAY LENGTH OF G");
+    let errors = lowered_as(&source, SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the length of G is not known")), "{errors:?}");
+    let data = "01 G.\n   05 A PIC X.\n   05 B PIC S9(5) COMP SYNC.\n   05 C PIC X.";
+    let source = fixed("", data, "    MOVE -12345 TO B\n    DISPLAY LENGTH OF G \" \" B");
+    assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "000000005 -12345\n");
+    let source = fixed("IBMCOMP", data, "    MOVE -12345 TO B\n    DISPLAY LENGTH OF G \" \" B");
+    assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "000000009 -12345\n");
 }
 
 /// NOMF (HRCDRHCDIR4E): with LANGLEVEL"10" and below data names are cut to 30 characters, and
@@ -1309,7 +1360,8 @@ fn json_of_micro_focus() {
         at_run(table, &format!("MOVE '{json}' TO D\nJSON PARSE D INTO T"), expected);
     }
     at_run(table, "MOVE '{\"T\":{}}' TO D\nJSON PARSE D INTO T SUPPRESS A", "no name for A, which SUPPRESS has");
-    // National items: see "National and DBCS items of Micro Focus" in docs/compatibility.md.
+    // National items: see "National and DBCS items of Micro Focus" in docs/compatibility.md;
+    // their byte order, UNICODE (HRCDRHCDIR8B), so changes nothing.
     refused("01 N PIC N(2) USAGE NATIONAL.", "DISPLAY N", "the manuals of Micro Focus do not tell how they are displayed");
 }
 
@@ -1628,6 +1680,9 @@ fn size_of_return_code() {
     assert_eq!(execute("RTNCODESIZE\"2\""), "CUT\n");
     assert_eq!(execute("RTNCODESIZE\"2\" RTNCODESIZE\"4\""), "ALL\n");
     assert_eq!(execute("RTNCODESIZE\"2\" NOTRUNC"), "ALL\n");
+    // XOPEN sets RTNCODE-SIZE"4" at once (HRCDRHCDIR7E).
+    assert_eq!(execute("RTNCODESIZE\"2\" XOPEN"), "ALL\n");
+    assert_eq!(execute("XOPEN RTNCODESIZE\"2\""), "CUT\n");
     // RTNCODE-TYPE"COMP5" (GUID-A34A0AD2): COMP-5 holds what its 2 bytes do, before or after the size.
     assert_eq!(execute("RTNCODESIZE\"2\" RTNCODETYPE\"COMP5\""), "ALL\n");
     assert_eq!(execute("RTNCODE-TYPE\"COMP5\" RTNCODESIZE\"2\""), "ALL\n");
@@ -2077,6 +2132,164 @@ fn display_at() {
     assert!(e.iter().any(|e| e.contains("as its value has to be two colours from 0 to 15")), "{e:?}");
 }
 
+/// ALPHA-LIT-CONT (GUID-134D0D5E): with "margin", the default, a literal which goes on on the next
+/// line has the spaces through column 72; with "CR" it ends at the end of the line. `$SET` with it
+/// can be anywhere; with "CR" text after the right margin is refused, as the page does not tell
+/// what it does.
+#[test]
+fn literals_continued_to_the_end_of_the_line() {
+    let source = |set: &str, after: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        format!(
+            "{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n\
+             \x20          DISPLAY \"[AB{after}\n      -    \"CD]\"\n           STOP RUN.\n"
+        )
+    };
+    let config = || ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let run = |set: &str, after: &str| shown(lowered_with(&source(set, after), config(), None));
+    let padded = format!("[AB{}CD]\n", " ".repeat(49));
+    assert_eq!(run("", ""), padded);
+    assert_eq!(run("ALPHA-LIT-CONT\"margin\"", ""), padded);
+    assert_eq!(run("ALPHA-LIT-CONT\"CR\"", ""), "[ABCD]\n");
+    // The spaces which are on the line stay.
+    assert_eq!(run("ALPHA-LIT-CONT\"CR\"", "  "), "[AB  CD]\n");
+    assert_eq!(run("ALPHA-LIT-CONT\"CR\" ALPHA-LIT-CONT\"margin\"", ""), padded);
+    let long = format!("{}X", " ".repeat(52));
+    assert_eq!(run("", &long), padded);
+    let errors = lowered_with(&source("ALPHA-LIT-CONT\"CR\"", &long), config(), None).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("with ALPHA-LIT-CONT\"CR\" and text after the right margin")), "{errors:?}");
+}
+
+/// BINLIT (GUID-9B910ADC) tells whether b"" literals are numbers or booleans; they are refused
+/// here with either, so the directive has no effect.
+#[test]
+fn binary_literals_with_binlit() {
+    for set in ["", "BINLIT\"NUMERIC\"", "BINLIT\"BOOLEAN\""] {
+        let errors = lowered_as(&fixed(set, "01 N PIC 9(3).", "    MOVE B\"101\" TO N."), SourceFormat::FIXED, None).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported: B\"101\"")), "{set}: {errors:?}");
+    }
+}
+
+/// SOURCE-ENCODING (GUID-8D8BB85B) and RUNTIME-ENCODING (GUID-12D27CD2): alphanumeric data is
+/// encoded as the source, ANSI by default or UTF with a byte order mark, unless RUNTIME-ENCODING
+/// tells another encoding. Then characters other than ASCII would be converted between code pages
+/// of the system, which are not known here, so that they are refused; ASCII is the same in all.
+/// SOURCE-ENCODING cannot be in `$SET`.
+#[test]
+fn source_and_runtime_encodings() {
+    let run_with = |mark: Option<bool>, outside: &[&str], source: &str| {
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}", results.errors);
+        let lines: Vec<String> = outside.iter().map(|l| l.to_string()).collect();
+        let directives = std::sync::Arc::new(cobaltite_semantics::Directives::gather(&std::env::temp_dir(), None, &lines).unwrap());
+        let options = Options { directives, byte_order_mark: mark, ..Options::of(Dialect::MicroFocus) };
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
+        let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
+        match programs {
+            Ok(_) => shown(programs),
+            Err(e) => e.join("\n"),
+        }
+    };
+    let run = |outside: &[&str], source: &str| run_with(Some(false), outside, source);
+    let program = |set: &str, text: &str| {
+        format!("{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY \"{text}\"\nSTOP RUN.\n")
+    };
+    let refused = "characters other than ASCII in alphanumeric literals when RUNTIME-ENCODING is not the encoding of the source";
+    // As the source, ANSI without a byte order mark: the bytes as they are.
+    assert_eq!(run(&[], &program("", "é")), "é\n");
+    assert_eq!(run(&[], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")), "é\n");
+    assert!(run(&[], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")).contains(refused));
+    assert!(run(&[], &program("$SET RUNTIME-ENCODING\"OEM\"\n", "é")).contains(refused));
+    assert_eq!(run(&[], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "e")), "e\n");
+    // A byte order mark makes the source UTF; the reader takes it away, so the options tell it.
+    assert_eq!(run_with(Some(true), &[], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")), "é\n");
+    assert!(run_with(Some(true), &[], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")).contains(refused));
+    // Where it is not known, the encoding of the source is not, unless it is UTF anyway.
+    assert!(run_with(None, &[], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")).contains(refused));
+    assert_eq!(run_with(None, &[], &program("", "é")), "é\n");
+    assert_eq!(run_with(None, &["SOURCE-ENCODING\"UTF8\""], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")), "é\n");
+    // SOURCE-ENCODING from outside the source.
+    assert_eq!(run(&["SOURCE-ENCODING\"UTF8\""], &program("$SET RUNTIME-ENCODING\"UTF8\"\n", "é")), "é\n");
+    assert_eq!(run(&["SOURCE-ENCODING\"OEM\" RUNTIME-ENCODING\"OEM\""], &program("", "é")), "é\n");
+    assert!(run(&["SOURCE-ENCODING\"UTF16\""], &program("$SET RUNTIME-ENCODING\"ANSI\"\n", "é")).contains(refused));
+    assert!(run(&[], &program("$SET SOURCE-ENCODING\"UTF8\"\n", "e")).contains("as it can only be given outside it"));
+}
+
+/// DEFAULTBYTE (HRCDRHCDIR2L): each byte of the WORKING-STORAGE SECTION without a VALUE has this byte, as it is.
+#[test]
+fn default_byte() {
+    let data = "01 R.\n    03 X PIC X(2).\n    03 N PIC 9(2) COMP.\n    03 V PIC X VALUE 'v'.\n01 I PIC X(2) VALUE 'ii'.\n\
+                01 T.\n    03 C PIC X OCCURS 2 INDEXED BY K.\n01 S REDEFINES T PIC X(2).";
+    let procedure = "    DISPLAY \"[\" R \"]\" I \"[\" S \"]\"\n    SET K UP BY 0.";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("DEFAULTBYTE\"65\""), "[AAAv]ii[AA]\n");
+    assert_eq!(run("DEFAULTBYTE\"0\""), "[\0\0\0v]ii[\0\0]\n");
+    assert_eq!(run("DEFAULTBYTE\"32\""), "[   v]ii[  ]\n");
+}
+
+/// CHECKDIV"ACOS" (HRCDRHCDIR1U): by zero the quotient and the remainder of DIVIDE get the dividend. ON SIZE ERROR
+/// still comes first, and other divisions are refused, as the page does not tell what they give.
+#[test]
+fn division_by_zero_of_acos() {
+    let data = "01 A PIC 9(3) VALUE 125.\n01 Z PIC 9 VALUE 0.\n01 T PIC 9 VALUE 2.\n01 Q PIC 9(3).\n01 R PIC 9(3).\n01 B PIC 9(3) VALUE 7.";
+    let procedure = "    DIVIDE A BY Z GIVING Q REMAINDER R\n    DISPLAY Q \" \" R\n    DIVIDE Z INTO A GIVING Q ROUNDED\n    DISPLAY Q\n\
+                     \x20   DIVIDE Z INTO B\n    DISPLAY B\n    DIVIDE T INTO B\n    DISPLAY B\n\
+                     \x20   DIVIDE Z INTO A GIVING Q\n      ON SIZE ERROR DISPLAY \"SE\" END-DIVIDE\n    DISPLAY Q\n    COMPUTE Q = A / 5\n    DISPLAY Q.";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("CHECKDIV\"ACOS\""), "125 125\n125\n007\n003\nSE\n125\n025\n");
+    let e = lowered_as(&fixed("CHECKDIV\"ACOS\"", data, "    COMPUTE Q = A / T."), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: a division outside DIVIDE without ON SIZE ERROR with CHECKDIV\"ACOS\"")), "{e:?}");
+    assert!(lowered_as(&fixed("CHECKDIV\"ACOS\"", data, "    COMPUTE Q = A / T ON SIZE ERROR CONTINUE END-COMPUTE."), SourceFormat::FIXED, None).is_ok());
+}
+
+/// COMMAND-LINE-LINKAGE (GUID-5C6BEF2F, HRRTRHRTCF05): the first program gets the command line as its parameter,
+/// the length in two bytes and then the text.
+#[test]
+fn command_line_linkage() {
+    let source = |set: &str, linkage: &str, procedure: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nLINKAGE SECTION.\n{linkage}\nPROCEDURE DIVISION{procedure}\n    STOP RUN.");
+        format!("      $SET {set}\n") + &lines(&text)
+    };
+    let run_with = |source: &str, toml: Option<&str>, arguments: &[&str]| {
+        let programs = lowered_as(source, SourceFormat::FIXED, None).unwrap();
+        let description = toml.map(|t| cobaltite_interp::description::Description::parse(&format!("format = 1\n{t}"), "in.toml", std::path::Path::new("")).unwrap());
+        let mut described = description.map(cobaltite_interp::Described::new);
+        let mut out = Vec::new();
+        let world = cobaltite_interp::World {
+            input: &mut std::io::empty(),
+            out: &mut out,
+            errors: &mut Vec::new(),
+            now: &cobaltite_interp::now,
+            switches: Vec::new(),
+            arguments: arguments.iter().map(|a| a.to_string()).collect(),
+            debugging: false,
+            mcs: None,
+            described: described.as_mut(),
+            terminal: None,
+        };
+        match cobaltite_interp::run_in(&programs, world) {
+            Ok(_) => String::from_utf8(out).unwrap(),
+            Err(Failure::Program { text, .. } | Failure::Input(text)) => text,
+            Err(e) => panic!("{e}"),
+        }
+    };
+    let p = "01 P.\n    03 P-LEN PIC 9(4) COMP.\n    03 P-TEXT PIC X(256).";
+    let show = " USING P.\n    DISPLAY P-LEN \"[\" P-TEXT(1:P-LEN) \"]\"";
+    let linked = source("COMMAND-LINE-LINKAGE", p, show);
+    assert_eq!(run_with(&linked, None, &["one", "two 2"]), "0009[one two 2]\n");
+    assert_eq!(run_with(&linked, Some("arguments = [\"x\"]"), &[]), "0001[x]\n");
+    // The same without a parameter, and as the parameter would be after NOCOMMAND-LINE-LINKAGE.
+    assert_eq!(run_with(&source("COMMAND-LINE-LINKAGE", p, ".\n    DISPLAY \"none\""), None, &["one"]), "none\n");
+    let unlinked = source("COMMAND-LINE-LINKAGE NOCOMMAND-LINE-LINKAGE", p, show);
+    assert_eq!(run_with(&unlinked, Some("parm = \"A\""), &[]), "0001[A]\n");
+    let given = run_with(&linked, Some("parm = \"A\""), &[]);
+    assert_eq!(given, "T gets the command line with COMMAND-LINE-LINKAGE, so the description of the input has no `parm` or `parameters`");
+    let two = source("COMMAND-LINE-LINKAGE", &format!("{p}\n01 Q PIC X."), " USING P Q.\n    DISPLAY Q");
+    assert_eq!(run_with(&two, None, &[]), "T gets the command line with COMMAND-LINE-LINKAGE, so it has one parameter, not 2");
+}
+
 /// An XD of the XML syntax has no TYPEDEF, EXTERNAL, THREAD-LOCAL, VALUE or ANY LENGTH
 /// (BKDIDIXMLES004 of Visual COBOL and Enterprise Developer 3.0 to 11.0).
 #[test]
@@ -2118,4 +2331,197 @@ fn xml_of_micro_focus_is_refused() {
                  PROCEDURE DIVISION.\n    XML INITIALIZE.\n    STOP RUN.");
     let errors = lowered_as(&extensions, SourceFormat::FIXED, None).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("COPY \"lixmlall.cpy\"")), "{errors:?}");
+}
+
+/// DECLARE"1" (GUID-7A717371, GUID-E7356F19): an item of DECLARE is in the LOCAL-STORAGE SECTION and keeps what it has
+/// from one PERFORM of its section to the next. With DECLARE"2", the default, it is allocated anew, so what it has
+/// then is undefined.
+#[test]
+fn declare_directive() {
+    let procedure = "M SECTION.\n    PERFORM S\n    PERFORM S\n    STOP RUN.\nS SECTION.\n    DECLARE X AS BINARY-LONG\n    \
+                     ADD 1 TO N\n    IF N = 2\n        DISPLAY X\n    END-IF\n    MOVE 7 TO X.";
+    let source = |set: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        set + &lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\n{procedure}"))
+    };
+    let run = |set: &str| shown(lowered_as(&source(set), SourceFormat::FIXED, None));
+    assert_eq!(run("DECLARE\"1\""), "+0000000007\n");
+    assert_ne!(run(""), "+0000000007\n");
+    assert_eq!(run("DECLARE\"1\" DECLARE\"2\""), run(""));
+    let parameterized = "M SECTION.\n    PERFORM P(1)\n    STOP RUN.\nP SECTION (A AS BINARY-LONG).\n    DECLARE X AS BINARY-LONG = A\n    DISPLAY X.";
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let with = |set: &str| format!("      $SET {set}\n") + &lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n{parameterized}"));
+    let errors = lowered_as(&with("DECLARE\"1\""), SourceFormat::FIXED, None).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: DECLARE\"1\" in a program with parameterized sections")), "{errors:?}");
+    assert_eq!(shown(lowered_as(&with("DECLARE\"2\""), SourceFormat::FIXED, None)), "+0000000001\n");
+}
+
+/// SOURCETABSTOP (HRCDRHCDIRCE): a tab goes to the next stop, every 8 columns by default (that of
+/// the command line), which decides the areas in fixed format, and it is padded with spaces, also
+/// in a literal. NO-SOURCETABSTOP keeps it, x"09", which the page has it for.
+#[test]
+fn tab_stops() {
+    let config = || ParserConfig { format: SourceFormat::FIXED, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let source = |set: &str, line: &str| {
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       PROCEDURE DIVISION.\n{line}\n           STOP RUN.\n")
+    };
+    // Five spaces and a tab: with stops every 2 columns the star is in column 7, a comment line.
+    let star = "     \t* NOT A STATEMENT\n           DISPLAY \"A\"";
+    assert_eq!(shown(lowered_with(&source("SOURCETABSTOP\"2\"", star), config(), None)), "A\n");
+    let parser = CobolParser::new(config()).unwrap();
+    assert!(!parser.parse_string(&source("", star)).valid);
+    assert!(!parser.parse_string(&source("SOURCETABSTOP\"8\"", star)).valid);
+    // In a literal: the tab is in column 22, the next stop of 8 is 24, of 2 it is 22.
+    let literal = "           DISPLAY \"A\tB\"";
+    assert_eq!(shown(lowered_with(&source("", literal), config(), None)), "A   B\n");
+    assert_eq!(shown(lowered_with(&source("SOURCETABSTOP\"2\"", literal), config(), None)), "A B\n");
+    assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", literal), config(), None)), "A\tB\n");
+    // With NO-SOURCETABSTOP a tab is one column: the star after five spaces and a tab is in column 7.
+    assert_eq!(shown(lowered_with(&source("NO-SOURCETABSTOP", star), config(), None)), "A\n");
+}
+
+/// SEQUENTIAL"ADVANCING" (HRCDRHCDIR5X): a sequential file is a line advancing file (LINE ADVANCING FILE in
+/// HRLHLHPDF209), as fhorgs of Net Express 3.1 has it: a carriage return when it is opened, each record without its
+/// spaces at the end and with a carriage return after it, line feeds or a form feed before or after, by default AFTER
+/// ADVANCING 1 LINE. It cannot be read. SEQUENTIAL"ANSI" is refused, as no page tells more than its name.
+#[test]
+fn sequential_advancing() {
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-advancing", std::process::id()));
+    let source = |set: &str, procedure: &str| {
+        format!(
+            "$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' ORGANIZATION SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(4).\n\
+             PROCEDURE DIVISION.\n{procedure}\n",
+            path.display()
+        )
+    };
+    let write = "OPEN OUTPUT F MOVE 'AB' TO R WRITE R MOVE 'C' TO R WRITE R AFTER 2 MOVE ' D' TO R WRITE R BEFORE 1\n\
+                 MOVE 'E' TO R WRITE R AFTER PAGE WRITE R BEFORE PAGE WRITE R AFTER 0 CLOSE F\n\
+                 OPEN EXTEND F MOVE 'F' TO R WRITE R CLOSE F.";
+    run(&lowered_source(&source("SEQUENTIAL\"ADVANCING\"", write)).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap();
+    let content = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(content, b"\r\nAB\r\n\nC\r D\r\n\x0CE\rE\r\x0CE\r\r\nF\r");
+    // SEQUENTIAL"LINE" and SEQUENTIAL"RECORD" after it count.
+    run(&lowered_source(&source("SEQUENTIAL\"ADVANCING\" SEQUENTIAL\"RECORD\"", "OPEN OUTPUT F MOVE 'AB' TO R WRITE R CLOSE F.")).unwrap(), &mut Vec::new(), &mut Vec::new())
+        .map(|_| ())
+        .unwrap();
+    let content = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(content, b"AB  ");
+    for (procedure, why) in [
+        ("OPEN INPUT F CLOSE F.", "not supported: reading a line advancing file, which is for a printer"),
+        ("OPEN I-O F CLOSE F.", "not supported: reading a line advancing file, which is for a printer"),
+    ] {
+        let errors = lowered_source(&source("SEQUENTIAL\"ADVANCING\"", procedure)).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+    }
+    let linage = source("SEQUENTIAL\"ADVANCING\"", "OPEN OUTPUT F CLOSE F.").replace("FD F.", "FD F LINAGE 10.");
+    let errors = lowered_source(&linage).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: LINAGE for F, which SEQUENTIAL\"ADVANCING\" makes a line advancing file")), "{errors:?}");
+    // Not for a file which is told to be another.
+    let lines = source("SEQUENTIAL\"ADVANCING\"", "OPEN OUTPUT F MOVE 'AB' TO R WRITE R CLOSE F.").replace("ORGANIZATION SEQUENTIAL", "ORGANIZATION LINE SEQUENTIAL");
+    run(&lowered_source(&lines).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap();
+    let content = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    assert_eq!(content, b"AB\n");
+}
+
+/// Directive pages which compatibility.md cites. SPZERO is no default (HRCDRHCDIR64): spaces in a
+/// numeric item end the program as other wrong characters do, and SPZERO itself is refused.
+/// PROGID-COMMENT (HRCDRHCDIR94): a comment entry after the program name is taken with it (the
+/// parser reports it without, see `flags_of_micro_focus_on_comment_after_program_name`). XOPEN (HRCDRHCDIR7E) and UNICODE"PORTABLE" (HRCDRHCDIR8B) are executed; DG
+/// (HRCDRHCDIR2O) is refused, as what it changes (HRLHLHDDGI01) is not done here.
+#[test]
+fn directive_pages() {
+    let data = "01 X PIC X(3) VALUE \"1 2\".\n01 N REDEFINES X PIC 9(3).\n01 M PIC 9(3).";
+    let numbers = |set: &str| lowered_as(&fixed(set, data, "    MOVE N TO M\n    DISPLAY M"), SourceFormat::FIXED, None);
+    let ended = "N does not have a valid number in it, but X\"312032\" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)";
+    assert_eq!(shown(numbers("")), ended);
+    assert_eq!(shown(numbers("NOSPZERO")), ended);
+    assert!(numbers("SPZERO").unwrap_err()[0].ends_with("as spaces in numeric items of USAGE DISPLAY are not taken as zeros here (HRCDRHCDIR64)"));
+    let commented = |set: &str| {
+        let source = fixed(set, "01 A PIC X VALUE \"A\".", "    DISPLAY A").replace("PROGRAM-ID. T.", "PROGRAM-ID. T. THIS IS A COMMENT.");
+        lowered_as(&source, SourceFormat::FIXED, None)
+    };
+    for set in ["", " XOPEN", " XOPEN\"3\"", " UNICODE\"PORTABLE\""] {
+        assert_eq!(shown(commented(&format!("PROGID-COMMENT{set}"))), "A\n", "{set}");
+    }
+    assert!(commented("PROGID-COMMENT DG").unwrap_err()[0].contains("(HRLHLHDDGI01), is not done here"));
+}
+
+/// COMP-5 (HRLHLHCLANU943; HRCDRHCDIR20 with COMP-5"2", the default) holds what its bytes hold:
+/// a negative number in an unsigned one is kept as the complement of two, and the size error is
+/// by the digits of the picture (the rule run.comp-5 = "wraps" of MF-run.toml).
+#[test]
+fn comp_5_wraps() {
+    let data = "01 C PIC 9(2) COMP-5 VALUE 99.\n01 X REDEFINES C PIC X.";
+    check(data, "ADD 1 TO C ON SIZE ERROR DISPLAY 'SE' END-ADD DISPLAY C.", "SE\n099\n");
+    check(data, "COMPUTE C = 0 - 1 IF X = X'FF' DISPLAY 'FF' END-IF.", "FF\n");
+}
+
+/// A MOVE to COMP-5 stores the number as other statements do (the rule run.comp-5-moves =
+/// "as-others" of MF-run.toml): TRUNC"ANSI", the default (HRCDRHCDIR73), is not for COMP-5
+/// (HRLHLHCLANU943); only TRUNC"ACU" cuts it to its picture, see `truncation_of_acu`.
+#[test]
+fn comp_5_moves() {
+    let data = "01 C PIC 9(2) COMP-5 VALUE 0.";
+    check(data, "MOVE 123 TO C DISPLAY C.", "123\n");
+    check(data, "COMPUTE C = 123 DISPLAY C.", "123\n");
+}
+
+/// The figurative constant QUOTE is a quotation mark (the rule run.quote = "quotation-mark" of
+/// MF-run.toml): DIALECT"MF" has QUOTE (HRCDRHCDIRB7, HRCDRHCDIR5E; cyadir of Server Express 4.0
+/// SP2: NOAPOST and QUOTE); APOST makes it an apostrophe (HRCDRHCDIR19).
+#[test]
+fn quote_of_micro_focus() {
+    check("", "DISPLAY QUOTE.", "\"\n");
+    let apost = shown(lowered_as(&fixed("APOST", "", "DISPLAY QUOTE"), SourceFormat::FIXED, None));
+    assert_eq!(apost, "'\n");
+}
+
+/// INTDATE"ANSI", the default (HRCDRHCDIR3S): day 1 of INTEGER-OF-DATE is 1 January 1601 (the rule
+/// run.integer-dates = "ansi" of MF-run.toml); INTDATE"LILIAN" makes it 15 October 1582, so 1 January 1601
+/// is day 6654 then. 未定: whether the argument can then be before 1601, which INTEGER-OF-DATE does not
+/// allow (HRLHLHPDF70L: "YYYY ... 1601 以上"), while HRCDRHCDIR3S gives day 1 in 1582; such an argument
+/// ends the program, as it does without INTDATE"LILIAN".
+#[test]
+fn integer_dates() {
+    let data = "01 N PIC 9(7).";
+    check(data, "COMPUTE N = FUNCTION INTEGER-OF-DATE(16010101) DISPLAY N.", "0000001\n");
+    let lilian = |date: &str| {
+        let procedure = format!("COMPUTE N = FUNCTION INTEGER-OF-DATE({date}) DISPLAY N");
+        shown(lowered_as(&fixed("INTDATE\"LILIAN\"", data, &procedure), SourceFormat::FIXED, None))
+    };
+    assert_eq!(lilian("16010101"), "0006654\n");
+    assert_eq!(lilian("15821015"), "15821015 is not a valid argument of the function");
+}
+
+/// NOCOMS85, the default (HRCDRHCDIRB7): there is no communication module, which Visual COBOL 8.0
+/// does not support any more (COBCH1895), so a program with a CD is not executed (the rule
+/// run.communication = "none" of MF-run.toml).
+#[test]
+fn no_communication() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nCOMMUNICATION SECTION.\nCD CI FOR INPUT.\n\
+                  01 CI-REC PIC X(87).\nPROCEDURE DIVISION.\n    STOP RUN.\n";
+    let errors = lowered_source(source).unwrap_err();
+    assert!(!errors.is_empty());
+}
+
+/// ALIGN"n" only puts items of levels 01 and 77 on boundaries in memory (HRCDRHCDIR14), so it
+/// changes no offset in a record, with SYNC and IBMCOMP or without.
+#[test]
+fn align_changes_no_offset() {
+    let data = "01 R.\n    03 A PIC X.\n    03 B PIC S9(4) COMP SYNC.\n    03 C PIC X.\n    03 D PIC S9(9) COMP SYNC.\n01 L PIC 9(3).";
+    let procedure = "    MOVE LENGTH OF R TO L\n    DISPLAY L\n    MOVE ALL \"x\" TO R\n    MOVE 1 TO B D\n    DISPLAY C";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    for base in ["", "IBMCOMP"] {
+        let without = run(base);
+        assert!(without.ends_with("x\n"), "{base}: {without}");
+        for align in ["ALIGN\"2\"", "ALIGN\"4\"", "ALIGN\"16\""] {
+            assert_eq!(run(&format!("{base} {align}").trim().to_string()), without, "{base} {align}");
+        }
+    }
 }

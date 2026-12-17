@@ -1,0 +1,6 @@
+id: HRLHLHPDF404IMG
+page: HRLHLHPDF40I RECORD 句, format 3
+versions: 5.0-11.0
+place: file-description
+---
+RECORD [ CONTAINS ] integer-4 TO integer-5 [ CHARACTERS ]

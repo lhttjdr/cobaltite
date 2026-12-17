@@ -119,6 +119,15 @@ impl ProgramArea {
         &self.problems
     }
 
+    /// Tabs in one column, whatever the project tells: those of Micro Focus, which are padded with
+    /// spaces before, as SOURCETABSTOP tells, or else are one column (NO-SOURCETABSTOP, HRCDRHCDIRCE).
+    pub fn with_tabs_in_one_column(self, yes: bool) -> ProgramArea {
+        if !yes {
+            return self;
+        }
+        ProgramArea { tab_length: 1, tab_stops: TabStops::new(), cheap_tabs: true, ..self }
+    }
+
     /// Whether a line with `*` in its first column is a comment line after each directive, when
     /// it was or was not before: MFCOMMENT and NOMFCOMMENT in `$SET` of Micro Focus.
     pub fn with_comment_directives(self, after: impl Fn(&Rc<Tree>, bool) -> bool + 'static) -> ProgramArea {
@@ -194,6 +203,9 @@ impl ProgramArea {
     /// The token need not start the line: it may also be what follows a
     /// directive. Areas are set by the position on the line.
     fn tokenize_line(&mut self, line: &TokenRef) {
+        // A tab in the first column which SOURCETABSTOP padded with spaces, see [`ProgramArea::problems`].
+        let padded_tab_first = line.has_tag(Tag::TAB_IN_FIRST_COLUMN);
+        let line = &if padded_tab_first { line.without_tags(&[Tag::TAB_IN_FIRST_COLUMN]) } else { line.clone() };
         let text = line.text();
         if text.is_empty() {
             // No text. Shouldn't really happen; but better safe than sorry.
@@ -249,7 +261,7 @@ impl ProgramArea {
                 let indicator = self.extract(line, indicator_from, text_from, Tag::INDICATOR_AREA, format);
                 let first = text.chars().next().filter(|_| self.star_in_sequence && offset == 0 && format != SourceFormat::TANDEM);
                 let is_starred = matches!(first, Some(c) if c == '*' || (c < ' ' && c != '\t'));
-                if first == Some('\t') {
+                if first == Some('\t') || (first.is_some() && padded_tab_first) {
                     let file = line.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
                     self.problems.push(format!(
                         "{file}line {}: not supported: a tab in the first column, as it is not known whether Micro Focus takes the line for a comment",

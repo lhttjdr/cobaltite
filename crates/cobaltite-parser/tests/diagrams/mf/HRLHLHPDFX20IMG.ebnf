@@ -1,0 +1,15 @@
+id: HRLHLHPDFX20IMG
+page: HRLHLHPDFX02 プログラム名段落, format 4 (program prototype)
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: {}
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: PROCEDURE DIVISION.
+template: END PROGRAM PROG1.
+note: a prototype has no statements and ends with END PROGRAM (HRLHLHPDFX02, format 4). The whole format is in a box of ISO2002 and MF; the box is put on IS PROTOTYPE and AS, which tell it from format 2.
+---
+PROGRAM-ID "." program-prototype-name-1 <ISO2002 MF: [ AS literal-1 ]> <ISO2002 MF: [ IS ] PROTOTYPE> "."

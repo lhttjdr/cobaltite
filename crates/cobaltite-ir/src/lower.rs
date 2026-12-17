@@ -94,6 +94,8 @@ pub(crate) struct Lowerer<'a> {
     /// The arithmetic statement being lowered rounds all its receivers, see
     /// `rounds_after_floating` of the settings.
     pub rounds_all: Cell<bool>,
+    /// In DIVIDE with CHECKDIV"ACOS", where the divisor is known not to be zero, see `Lowerer::divide`.
+    pub divides_by_not_zero: Cell<bool>,
     /// An item whose value is undefined in the statements being lowered, and the first of them
     /// which reads it: see `accept_from_outside`.
     pub undefined: Option<(Place, Option<String>)>,
@@ -323,6 +325,7 @@ fn program<'a>(
         registers: Vec::new(),
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
+        divides_by_not_zero: Cell::new(false),
         undefined: None,
         undefined_on_failure: None,
         undefined_read: None,
@@ -493,6 +496,7 @@ fn program<'a>(
         is_recursive,
         calls_statically: p.settings.calls_statically(),
         exit_closes_files: p.settings.rm == Some(false),
+        command_line_linkage: p.settings.command_line_linkage,
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         by_value,
@@ -1005,12 +1009,13 @@ impl<'a> Lowerer<'a> {
         match self.rules.first_value {
             FirstValue::LowValues if !self.rules.separate_signs_are_zero => return out,
             FirstValue::LowValues | FirstValue::Initialized => {}
-            FirstValue::Spaces => {
+            FirstValue::Spaces | FirstValue::Byte(_) => {
+                let byte = self.rules.first_value.byte(charset::local).unwrap_or_default();
                 let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
                 for (&i, r) in records {
-                    out.push((r.1, vec![charset::local(b' '); p.items[i].layout.map_or(0, |l| l.total() as usize)]));
+                    out.push((r.1, vec![byte; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
                 }
-                out.extend(self.indexes.iter().map(|&address| (address, vec![charset::local(b' '); self.index_size()])));
+                out.extend(self.indexes.iter().map(|&address| (address, vec![byte; self.index_size()])));
                 // "A data item of class object is initialized to null" (lrpdf4 of Server Express
                 // 2.0, HRLHLHPDF40R), which ISO2002"2" does not change, as it does for pointers
                 // (HRCDRHCDIR3V).
@@ -1867,6 +1872,15 @@ impl<'a> Lowerer<'a> {
         let owner = self.owner(place);
         let record = place.item.map(|i| owner.records[&owner.program.record_of(i)].1);
         Some(record.map_or(place.address + place.size, |r| owner.extents[&r]))
+    }
+
+    /// Those of alphanumeric text, which SOURCE-ENCODING and RUNTIME-ENCODING of Micro Focus
+    /// can convert, see [`cobaltite_rules::options::Settings::converts_text`].
+    pub fn alphanumeric_bytes_of(&self, text: &str, node: &Tree) -> Result<Vec<u8>> {
+        if self.program.settings.converts_text() && !text.is_ascii() {
+            return error(node, "not supported: characters other than ASCII in alphanumeric literals when RUNTIME-ENCODING is not the encoding of the source, as the code pages of the system to convert them are not known here (GUID-12D27CD2)");
+        }
+        self.bytes_of(text, node)
     }
 
     pub fn bytes_of(&self, text: &str, node: &Tree) -> Result<Vec<u8>> {

@@ -180,7 +180,16 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
         Usage::Float => return Ok(4),
         Usage::Double => return Ok(8),
         Usage::Index => return s.index.ok_or_else(|| unknown("USAGE INDEX")),
-        Usage::Pointer | Usage::ObjectReference => return s.address.ok_or_else(|| unknown("addresses")),
+        // An object reference is as long as an address, unless the rules give it a size of its own
+        // (Micro Focus: 4 bytes, also with 8 for addresses, HRLHLHPDF40Q).
+        Usage::ObjectReference => {
+            return match s.usages.get("OBJECT-REFERENCE") {
+                Some(Some(UsageSize::Bytes(n))) => Ok(*n),
+                Some(_) => Err(unknown("USAGE OBJECT REFERENCE")),
+                None => s.address.ok_or_else(|| unknown("addresses")),
+            }
+        }
+        Usage::Pointer => return s.address.ok_or_else(|| unknown("addresses")),
         Usage::ProcedurePointer => return s.procedure_pointer.ok_or_else(|| unknown("USAGE PROCEDURE-POINTER")),
         Usage::Bit if s.bit.is_none() => return Err(unknown("USAGE BIT")),
         // Pro*COBOL's pseudotypes (Table 4-6 on 4-12): a handle to memory of its runtime.
@@ -286,12 +295,18 @@ pub fn sync_alignment(usage: &Usage, size: u64, rules: &Rules) -> Option<u64> {
         // ACUCOBOL-GT: "Only data items whose underlying representation is binary are affected by
         // the SYNCHRONIZED clause" (5.7.1.11 of its Reference Manual of 8.1.3), so not Decimal.
         Usage::Display | Usage::Display1 | Usage::National | Usage::Packed | Usage::Decimal | Usage::Bit => return Some(1),
+        // Where the groups around such an item go is not known, nor so where the item goes.
+        _ if s.groups_unchanged.is_none() => return None,
         Usage::Binary | Usage::NativeBinary => s.binary.as_ref(),
         Usage::CompX => s.comp_x.as_ref(),
         Usage::Float => s.float.as_ref(),
         Usage::Double => s.double.as_ref(),
         Usage::Index => s.index.as_ref(),
-        Usage::Pointer | Usage::ObjectReference => s.address.as_ref(),
+        Usage::ObjectReference => match s.usages.get("OBJECT-REFERENCE") {
+            Some(a) => a.as_ref(),
+            None => s.address.as_ref(),
+        },
+        Usage::Pointer => s.address.as_ref(),
         Usage::ProcedurePointer => s.procedure_pointer.as_ref(),
         Usage::Other(u) if usage.sql_pseudo() == Some(SqlPseudo::Context) => s.binary.as_ref(),
         Usage::Other(_) if usage.sql_pseudo().is_some() => s.address.as_ref(),

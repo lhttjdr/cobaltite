@@ -1,0 +1,30 @@
+id: HRLHLHPDF208IMG
+page: HRLHLHPDF209 ファイル管理記述項, format 3 (relative)
+versions: 6.0-11.0
+place: file-control
+select:
+template: {}.
+note: 4.0 and 5.0 have other bytes, not transcribed yet.
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION RELATIVE | FLAG"ANS74" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION RELATIVE | FLAG"ANS85" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION RELATIVE | FLAG"COBOL370" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION RELATIVE | FLAG"OS390" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION RELATIVE | FLAG"ENTCOBOL" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK DN1 ORGANIZATION RELATIVE | FLAG"ISO2002" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION RELATIVE | FLAG"ANS74" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION RELATIVE | FLAG"ANS85" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION RELATIVE | FLAG"COBOL370" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION RELATIVE | FLAG"OS390" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION RELATIVE | FLAG"ENTCOBOL" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+known: SELECT FN1 ASSIGN DISK ORGANIZATION RELATIVE | FLAG"ISO2002" flagged | ASSIGN is one clause for all organizations in the grammar, and format 1 (HRLHLHPDF206IMG) has DISK and data-name-1 without a box; only this drawing boxes them as XOPEN
+---
+SELECT [ <MF: [ NOT ]> OPTIONAL ] file-name-1 ASSIGN [ TO ]
+  { [ EXTERNAL | DYNAMIC ] { DISK { external-file-reference | <XOPEN: data-name-1> | literal-1 } ... | <XOPEN: DISK> }
+  | DISK FROM data-name-1 }
+  [ RESERVE { integer-1 | <OSVS: NO> } [ <OSVS: ALTERNATE> ] { AREA | AREAS } ]
+  { ORGANIZATION [ IS ] | <omit ANS85: [ ORGANIZATION [ IS ] ]> } RELATIVE
+  [ ACCESS [ MODE ] [ IS ] { SEQUENTIAL | RANDOM | DYNAMIC } ]
+  [ RELATIVE [ KEY ] [ IS ] data-name-5 ]
+  <ISO2002 MF XOPEN: [ LOCK [ MODE ] [ IS ] { { MANUAL | AUTOMATIC } [ [ WITH ] { LOCK ON <ISO2002: [ MULTIPLE ]> { RECORD | RECORDS } | <MF: ROLLBACK> } ] | <MF: EXCLUSIVE> } ]>
+  [ [ FILE ] STATUS IS data-name-2 <VSC2: [ data-name-3 ]> ]
+  <ISO2002: [ SHARING WITH { ALL [ OTHER ] | NO [ OTHER ] } ]>

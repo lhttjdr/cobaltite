@@ -722,10 +722,12 @@ impl<'a> Translator<'a> {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
                     // With spaces, the four bytes, or two with OLDINDEX of Micro Focus, are 0x20 in any order.
                     let first = match self.ir.rules.first_value {
-                        FirstValue::Initialized => " = 1",
-                        FirstValue::Spaces if self.program.index_bytes == Some(2) => " = 0x2020",
-                        FirstValue::Spaces => " = 0x20202020",
-                        FirstValue::LowValues => "",
+                        FirstValue::Initialized => " = 1".to_string(),
+                        FirstValue::Spaces if self.program.index_bytes == Some(2) => " = 0x2020".to_string(),
+                        FirstValue::Spaces => " = 0x20202020".to_string(),
+                        FirstValue::Byte(b) if self.program.index_bytes == Some(2) => format!(" = 0x{b:02x}{b:02x}"),
+                        FirstValue::Byte(b) => format!(" = 0x{b:02x}{b:02x}{b:02x}{b:02x}"),
+                        FirstValue::LowValues => String::new(),
                     };
                     fields.push(format!("    private int {name}{first};"));
                 }

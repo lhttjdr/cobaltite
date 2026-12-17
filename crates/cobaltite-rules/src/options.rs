@@ -23,9 +23,21 @@ pub enum Line {
     Other(String),
 }
 
+/// An encoding of SOURCE-ENCODING and RUNTIME-ENCODING of Micro Focus, by what it does to
+/// characters other than ASCII: the code pages ANSI and OEM of the system, and UTF.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Encoding {
+    Ansi,
+    Oem,
+    Utf,
+}
+
 /// Where a directive is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Place {
+    /// From outside the source: the command line, the files of directives. As before all, but
+    /// for those which cannot be in `$SET`.
+    Outside,
     BeforeAll,
     BetweenPrograms,
     InProgram,
@@ -136,6 +148,9 @@ pub struct Settings {
     /// case (HRCDRHCDIR3F). They are with NOCASE anyway, see [`ProgramNames::AnyCase`](crate::ProgramNames); with
     /// CASE it is refused.
     pub folds_call_names: bool,
+    /// FOLD-CALL-NAME"LOWER": the same in lower case, which makes [`ProgramNames::LowerCase`](crate::ProgramNames)
+    /// of `AnyCase`.
+    pub folds_to_lower: bool,
     /// FDCLEAR of Micro Focus, or FDCLEAR"1", before the first SELECT: after each WRITE the
     /// record area of its file has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA
     /// (HRCDRHCDIR35). Where it is set between SELECT clauses it is refused.
@@ -194,6 +209,21 @@ pub struct Settings {
     /// (GUID-BD48A3B0). The parser takes them out, see `Dialect::drop_ignored_exec` in
     /// cobaltite-grammars; here it only counts as a change.
     pub ignores_exec: bool,
+    /// SOURCE-ENCODING of Micro Focus: the encoding of the source, ANSI by default, which a byte
+    /// order mark makes UTF (GUID-8D8BB85B). The source is read as the project tells here.
+    pub source_encoding: Encoding,
+    /// RUNTIME-ENCODING of Micro Focus: how alphanumeric data is encoded (GUID-12D27CD2). Without
+    /// it as the source, but UTF-8 for any UTF.
+    pub runtime_encoding: Option<Encoding>,
+    /// Whether the encoding of the source is not known, as it is not known whether the file began
+    /// with a byte order mark.
+    pub source_unknown: bool,
+    /// SOURCETABSTOP of Micro Focus: `Some(Some(n))` with stops every n columns, `Some(None)`
+    /// with NO-SOURCETABSTOP, `None` without either, which is "8". A tab is padded with spaces to
+    /// its stop, also in a literal, but with NO-SOURCETABSTOP, where it stays x"09" (HRCDRHCDIRCE).
+    /// The parser does that, see `Dialect::characters` in cobaltite-grammars; this only tells
+    /// whether `$SET` with it changes something.
+    pub tab_stop: Option<Option<u32>>,
     /// REPORT-LINE of Micro Focus: how long a line of a report can be, 256 by default (HRCDRHCDIR5M).
     pub report_line: usize,
     /// RM of Micro Focus: `Some(false)` with RM, `Some(true)` with RM"ANSI", `None` with NORM, its default
@@ -204,6 +234,9 @@ pub struct Settings {
     /// SEQUENTIAL"LINE" of Micro Focus, which RM sets: files whose organization is sequential,
     /// told or not, are line sequential (HRCDRHCDIR5X). SEQUENTIAL"RECORD" is its default.
     pub sequential_lines: bool,
+    /// SEQUENTIAL"ADVANCING" of Micro Focus (HRCDRHCDIR5X): a sequential file, told so or not, is a line advancing
+    /// file, as with LINE ADVANCING FILE.
+    pub sequential_advancing: bool,
     /// EXITPROGRAM"GOBACK" of Micro Focus: EXIT PROGRAM is as GOBACK, so that in the main program it
     /// ends the run (GUID-4C982429). EXITPROGRAM"ANSI", its default, goes on there.
     pub exit_program_goes_back: bool,
@@ -220,6 +253,13 @@ pub struct Settings {
     /// SIGNDISCARD of Micro Focus (GUID-FC4EC52A): MOVE of a signed numeric item of USAGE DISPLAY to a group is as
     /// to an alphanumeric item, so the sign is left out.
     pub sign_discard: bool,
+    /// COMMAND-LINE-LINKAGE of Micro Focus (GUID-5C6BEF2F): the first program of the run gets the command line as
+    /// its parameter, see `Program::command_line_linkage` in cobaltite-ir.
+    pub command_line_linkage: bool,
+    /// DECLARE"1" of Micro Focus (GUID-7A717371): the items of DECLARE are in the LOCAL-STORAGE SECTION, and keep what
+    /// they have from one entry into their section or paragraph to the next. DECLARE"2", the default, allocates them
+    /// anew at each.
+    pub declare_in_local_storage: bool,
     /// DISPLAY-AT of Micro Focus (GUID-3EEF8A6D): the foreground and background colours of DISPLAY and ACCEPT with
     /// AT which tell none.
     pub display_at: Option<(u8, u8)>,
@@ -382,6 +422,7 @@ enum Effect {
     ReturnCodeComp5(bool),
     NoMf(bool),
     FoldCallNames(bool),
+    FoldCallNamesToLower,
     HostNumMove(bool),
     HostNumCompare(bool),
     PerformDepth(Option<usize>),
@@ -395,16 +436,22 @@ enum Effect {
     RecordWords(bool),
     Trace(bool),
     IgnoreExec(bool),
+    SourceEncoding(Encoding),
+    RuntimeEncoding(Encoding),
+    TabStop(Option<u32>),
     ReportLine(usize),
     /// RM of Micro Focus, with RM"ANSI" `Some(true)`, or NORM, `None`, with the directives they set.
     Rm(Option<bool>),
     SequentialLines(bool),
+    SequentialAdvancing,
     ExitProgramGoesBack(bool),
     RestrictGoTo(bool),
     InitByType(bool),
     Osvs(bool),
     RmFileErrors(u8),
     SignDiscard(bool),
+    CommandLineLinkage(bool),
+    DeclareInLocalStorage(bool),
     DisplayAt(Option<(u8, u8)>),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
@@ -418,6 +465,14 @@ enum Effect {
 
 use Effect::Refused;
 
+/// Whether the rule was set last by the directive, with or without a value.
+fn set_by(given: &Rules, key: &str, directive: &str) -> bool {
+    given.known.get(key).is_some_and(|k| {
+        let name = k.file.split(['"', '\'', '(']).next().unwrap_or_default();
+        name.trim().eq_ignore_ascii_case(directive)
+    })
+}
+
 /// What is in the manual.
 fn rules(all: &[(&'static str, &'static str)]) -> Effect {
     Effect::Rules(all.to_vec(), Evidence::Manual)
@@ -425,6 +480,12 @@ fn rules(all: &[(&'static str, &'static str)]) -> Effect {
 
 fn rule(key: &'static str, value: &'static str) -> Effect {
     rules(&[(key, value)])
+}
+
+/// A byte as a value of a rule, such as `run.data-without-value`.
+fn byte_text(byte: u8) -> &'static str {
+    static ALL: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| (0..=255).map(|b: u16| b.to_string()).collect());
+    &ALL[usize::from(byte)]
 }
 
 /// `TRUNC(BIN)`, `TRUNC"ANSI"`
@@ -499,6 +560,7 @@ impl Settings {
             return_code_comp5: false,
             no_mf: false,
             folds_call_names: false,
+            folds_to_lower: false,
             clears_after_write: false,
             acu: false,
             displays_on_crt: false,
@@ -516,10 +578,15 @@ impl Settings {
             record_words: false,
             traces: false,
             ignores_exec: false,
+            source_encoding: Encoding::Ansi,
+            runtime_encoding: None,
+            source_unknown: false,
+            tab_stop: None,
             report_line: 256,
             rm: None,
             sign_before_rm: None,
             sequential_lines: false,
+            sequential_advancing: false,
             native_ebcdic: false,
             exit_program_goes_back: false,
             restricts_go_to: false,
@@ -527,6 +594,8 @@ impl Settings {
             osvs: false,
             rm_file_errors: 0,
             sign_discard: false,
+            command_line_linkage: false,
+            declare_in_local_storage: false,
             display_at: None,
         }
     }
@@ -563,6 +632,25 @@ impl Settings {
 
     /// Whether options are for the program which follows them, and in place of those
     /// for the one before: so it is with IBM. Elsewhere they add to what was there.
+    /// Whether alphanumeric data is encoded otherwise than the source, by SOURCE-ENCODING and
+    /// RUNTIME-ENCODING of Micro Focus, so that characters other than ASCII are converted from
+    /// one code page to another, which is not known here; ASCII is the same in all of them.
+    /// Without RUNTIME-ENCODING the data is encoded as the source (GUID-12D27CD2).
+    pub fn converts_text(&self) -> bool {
+        Family::of(&self.rules) == Some(Family::MicroFocus) && self.runtime_encoding.is_some_and(|r| self.source_unknown || r != self.source_encoding)
+    }
+
+    /// Whether the file of the source began with a byte order mark, which makes it UTF whatever
+    /// SOURCE-ENCODING says (GUID-8D8BB85B); `None` if that is not known, and so the encoding,
+    /// unless it is UTF anyway.
+    pub fn with_byte_order_mark(&mut self, mark: Option<bool>) {
+        match mark {
+            Some(true) => self.source_encoding = Encoding::Utf,
+            None => self.source_unknown = self.source_encoding != Encoding::Utf,
+            Some(false) => {}
+        }
+    }
+
     pub fn start_anew(&self) -> bool {
         Family::of(&self.rules) == Some(Family::Ibm)
     }
@@ -739,7 +827,8 @@ impl Settings {
             Effect::CommaInData(xml, json) => (self.comma_in_xml, self.comma_in_json) = (xml, json),
             Effect::ReturnCodeComp5(is_comp5) => self.return_code_comp5 = is_comp5,
             Effect::NoMf(no) => self.no_mf = no,
-            Effect::FoldCallNames(folds) => self.folds_call_names = folds,
+            Effect::FoldCallNames(folds) => (self.folds_call_names, self.folds_to_lower) = (folds, false),
+            Effect::FoldCallNamesToLower => (self.folds_call_names, self.folds_to_lower) = (true, true),
             Effect::HostNumMove(checks) => self.host_num_move = checks,
             Effect::HostNumCompare(checks) => self.host_num_compare = checks,
             Effect::PerformDepth(depth) => self.perform_depth = depth,
@@ -755,13 +844,22 @@ impl Settings {
             Effect::Osvs(osvs) => self.osvs = osvs,
             Effect::RmFileErrors(level) => self.rm_file_errors = level,
             Effect::SignDiscard(discards) => self.sign_discard = discards,
+            Effect::CommandLineLinkage(gets) => self.command_line_linkage = gets,
+            Effect::DeclareInLocalStorage(keeps) => self.declare_in_local_storage = keeps,
             Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
             Effect::IgnoreExec(ignores) => self.ignores_exec = ignores,
+            Effect::SourceEncoding(_) if place != Place::Outside => {
+                return Err(refused(&format!("the option {}", s.text), "in the source, as it can only be given outside it (GUID-8D8BB85B)"));
+            }
+            Effect::SourceEncoding(encoding) => self.source_encoding = encoding,
+            Effect::RuntimeEncoding(encoding) => self.runtime_encoding = Some(encoding),
+            Effect::TabStop(stop) => self.tab_stop = Some(stop),
             Effect::ReportLine(length) => self.report_line = length,
-            Effect::SequentialLines(are_lines) => self.sequential_lines = are_lines,
+            Effect::SequentialLines(are_lines) => (self.sequential_lines, self.sequential_advancing) = (are_lines, false),
+            Effect::SequentialAdvancing => (self.sequential_lines, self.sequential_advancing) = (false, true),
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
             // in the page of a dialect sets in turn does not count, as the page gives what is set in
             // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
@@ -821,6 +919,12 @@ impl Settings {
             Refused(why) => return Err(refused(&format!("the option {}", s.text), why)),
             Effect::Unknown => return Err(format!("there is no option {}", s.text)),
         }
+        // NOCASE and FOLD-CALL-NAME"LOWER" together, in any order.
+        match (self.folds_to_lower, self.rules.run.program_names) {
+            (true, Some(ProgramNames::AnyCase)) => self.change(&[("run.program-names", "\"lower-case\"")], Evidence::Manual, &s.text),
+            (false, Some(ProgramNames::LowerCase)) => self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text),
+            _ => {}
+        }
         if self.folds_call_names && self.rules.run.program_names == Some(ProgramNames::SameCase) {
             *self = before;
             return Err(refused(&format!("the option {}", s.text), "as FOLD-CALL-NAME is not known with CASE"));
@@ -830,7 +934,7 @@ impl Settings {
             Family::MicroFocus => !ANYWHERE.contains(&s.name.replace('-', "").as_str()),
             _ => false,
         };
-        let is_late = place == Place::InProgram || is_for_all && place != Place::BeforeAll;
+        let is_late = place == Place::InProgram || is_for_all && !matches!(place, Place::Outside | Place::BeforeAll);
         if is_late && !is_for_clauses_after(family, s) && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };
@@ -916,7 +1020,7 @@ fn preprocessor(s: &Setting, given: &[&Setting], place: Place) -> Vec<String> {
     if !matches!(s.argument(), Some("WINDOW1" | "PREXML")) {
         return vec![refused(&what, "as only the preprocessors \"window1\" and PREXML are known")];
     }
-    if place != Place::BeforeAll {
+    if !matches!(place, Place::Outside | Place::BeforeAll) {
         return vec![refused(&what, "which is only allowed before the program (HRCDRHCDIR56)")];
     }
     if s.argument() == Some("PREXML") {
@@ -1311,7 +1415,7 @@ const GNUCOBOL_ASSIGN_EXTERNAL: [(&str, &str); 3] = [ASSIGN_EXTERNAL[0], ASSIGN_
 
 /// Those of Micro Focus which can be anywhere in a source. The others only count before the first
 /// program: "$SET" in the description of each.
-const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT"];
+const ANYWHERE: &[&str] = &["APOST", "QUOTE", "CASE", "NOCASE", "ASSIGN", "INTDATE", "REMAINDER", "FLAG", "NOFLAG", "FLAGAS", "NOFLAGAS", "ZEROLENGTHFALSE", "NOZEROLENGTHFALSE", "FPROUNDING", "NOFPROUNDING", "MFCOMMENT", "NOMFCOMMENT", "ACUCOMMENT", "NOACUCOMMENT", "SAA", "NOSAA", "LOCALSOURCEFORMAT", "NOLOCALSOURCEFORMAT", "EOF1A", "NOEOF1A", "NULLESCAPE", "NONULLESCAPE", "ALPHALITCONT", "BINLIT"];
 
 /// What DIALECT sets, as after `$SET`, from the page of each dialect, in its order (HRCDRHCDIR2P).
 /// The page of MF has APOST and QUOTE, and each is told to be the default (HRCDRHCDIR19, 5E);
@@ -1664,14 +1768,6 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     let is_default = |(n, value): &(&str, &str)| {
         *n == name && if value.is_empty() { s.arguments.is_empty() } else { s.argument() == Some(value) }
     };
-    let binaries = |signed: &'static str, unsigned: &'static str| {
-        rules(&[
-            ("storage.binary.signed", signed),
-            ("storage.binary.unsigned", unsigned),
-            ("storage.comp-5.signed", signed),
-            ("storage.comp-5.unsigned", unsigned),
-        ])
-    };
     let is_plain = s.arguments.is_empty();
     match (name.as_str(), s.argument()) {
         ("QUOTE", _) if is_plain => rule("run.quote", "\"quotation-mark\""),
@@ -1698,6 +1794,17 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("TRACE", _) if is_plain => Effect::Trace(true),
         ("NOTRACE", _) if is_plain => Effect::Trace(false),
         ("IGNOREEXEC", _) if is_plain => Effect::IgnoreExec(true),
+        // GUID-8D8BB85B: UTF16 stands for UTF-16, native and portable, and makes the data UTF-8.
+        ("SOURCEENCODING", Some("ANSI")) => Effect::SourceEncoding(Encoding::Ansi),
+        ("SOURCEENCODING", Some("OEM")) => Effect::SourceEncoding(Encoding::Oem),
+        ("SOURCEENCODING", Some("UTF8" | "UTF16")) => Effect::SourceEncoding(Encoding::Utf),
+        // GUID-12D27CD2: no UTF-16, as it is for alphanumeric data.
+        ("RUNTIMEENCODING", Some("ANSI")) => Effect::RuntimeEncoding(Encoding::Ansi),
+        ("RUNTIMEENCODING", Some("OEM")) => Effect::RuntimeEncoding(Encoding::Oem),
+        ("RUNTIMEENCODING", Some("UTF8")) => Effect::RuntimeEncoding(Encoding::Utf),
+        // A number from 1 to 255 (HRCDRHCDIRCE).
+        ("SOURCETABSTOP", Some(n)) if n.parse::<u32>().is_ok_and(|n| (1..=255).contains(&n)) => Effect::TabStop(n.parse().ok()),
+        ("NOSOURCETABSTOP", _) if is_plain => Effect::TabStop(None),
         ("NOIGNOREEXEC", _) if is_plain => Effect::IgnoreExec(false),
         ("REPORTLINE", Some(length)) if length.parse::<usize>().is_ok_and(|n| n > 0) => Effect::ReportLine(length.parse().unwrap_or(256)),
         // The reserved words of these compilers, which the grammar has (WordDirectives in cobaltite-grammars);
@@ -1707,7 +1814,18 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("OSVS", _) if is_plain => Effect::Osvs(true),
         ("NOOSVS", _) if is_plain => Effect::Osvs(false),
         ("OSVS" | "DOSVS" | "MVS" | "OS390" | "ENTCOBOL", _) if is_plain => Effect::None,
-        ("COBOL370", None | Some("1" | "2")) => Effect::None,
+        // Besides the words, COBOL370 "controls whether 4 or 8 bytes are allocated for USAGE PROCEDURE-POINTER"
+        // (HRLHLHPDF40Q of Visual COBOL and Enterprise Developer 3.0 to 11.0): "If the COBOL370 directive is
+        // specified, then eight bytes of storage are allocated" (lhclan of Server Express 4.0 SP2 and Net Express
+        // 5.0, HRLHLHCLANU945 of Enterprise Developer 2.1), and so for PROGRAM-POINTER, which is one.
+        ("COBOL370", None | Some("1" | "2")) => {
+            rules(&[("storage.procedure-pointer", "8"), ("storage.usage.PROGRAM-POINTER", "8")])
+        }
+        // NOCOBOL370 gives back 4 bytes, or the 8 of P64.
+        ("NOCOBOL370", _) if is_plain && set_by(given, "storage.procedure-pointer", "COBOL370") => {
+            let bytes = if given.storage.address == Some(8) { "8" } else { "4" };
+            rules(&[("storage.procedure-pointer", bytes), ("storage.usage.PROGRAM-POINTER", bytes)])
+        }
         // The reserved words of VS COBOL II and, with "1" and "2", the syntax which its releases 1.0 and 2.0
         // lack (HRCDRHCDIR76), all in the grammar. "3" sets ANS85 at the end, which is on, as NOANS85 is refused.
         ("VSC2", None | Some("1" | "2" | "3" | "4")) => Effect::None,
@@ -1753,13 +1871,16 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("CHECKDIV", _) if is_plain => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
         // "Both the quotient and the remainder get the value of the dividend" (HRCDRHCDIR1U).
-        ("CHECKDIV", Some("ACOS")) => Refused("as the quotient and the remainder of a division by zero are not given the dividend here"),
-        ("DEFAULTBYTE", Some("32")) => rule("run.data-without-value", "\"spaces\""),
+        ("CHECKDIV", Some("ACOS")) => rule("run.division-by-zero", "\"dividend\""),
         ("DEFAULTBYTE", Some("0" | "00")) => rule("run.data-without-value", "\"low-values\""),
-        ("DEFAULTBYTE", Some(_)) => Refused("as items without VALUE are filled with spaces or low-values only here"),
+        // HRCDRHCDIR2L: a byte from 0 to 254, as it is ("DEFAULTBYTE"64"" for a space of EBCDIC).
+        ("DEFAULTBYTE", Some(byte)) => match byte.parse::<u8>() {
+            Ok(byte @ 0..=254) => rule("run.data-without-value", byte_text(byte)),
+            _ => Refused("as its value has to be a number from 0 to 254"),
+        },
         // CHARSET"ASCII" sets DEFAULTBYTE"32" and SIGN"ASCII" (HRCDRHCDIR1T), and NATIVE"ASCII".
         // CHARSET"EBCDIC" makes literals and data EBCDIC (prnals 8.11 of Server Express 2.0).
-        ("CHARSET", Some("ASCII")) => rules(&[("storage.charset", "\"ascii\""), ("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "\"spaces\"")]),
+        ("CHARSET", Some("ASCII")) => rules(&[("storage.charset", "\"ascii\""), ("storage.embedded-sign", "\"ascii\""), ("run.data-without-value", "32")]),
         // It sets SIGN"EBCDIC" and NATIVE"EBCDIC" at the end, so that nothing after it changes them
         // (HRCDRHCDIR1T, and "Dependencies" in cyadir of Server Express 2.0): with EBCDIC data the
         // signs are those of EBCDIC and the order that of the bytes in any case, see cobaltite-ir.
@@ -1785,9 +1906,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // Fixed only if all records are described with the same length; RECORD CONTAINS does not make it so (HRCDRHCDIR5H).
         ("RECMODE", Some("OSVS" | "VSC21" | "VSC22")) => rule("run.files.record-contains", "\"by-records\""),
         ("RECMODE", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "VSC23" | "VSC24")) => rule("run.files.record-contains", "\"all-records\""),
-        ("RECMODE", Some("V")) => Refused("as no rule here makes the records of all files variable"),
+        ("RECMODE", Some("V")) => rule("run.files.record-contains", "\"variable\""),
         // RECORD CONTAINS with a range makes a file variable, even if all its records have the same length.
-        ("RECMODE", Some("RMCOBOL")) => Refused("as no rule here makes a file variable by RECORD CONTAINS with a range alone"),
+        ("RECMODE", Some("RMCOBOL")) => rule("run.files.record-contains", "\"by-records-or-range\""),
         // GUID-45C29E5B: BINARY is "as s9(4) COMP", the behaviour of ACUCOBOL-GT and RM/COBOL.
         ("COMP1", Some("FLOAT")) => rule("storage.comp-1", "\"float\""),
         ("COMP1", Some("BINARY")) => rule("storage.comp-1", "\"s9(4)-comp\""),
@@ -1798,14 +1919,19 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("COMP6", Some("1" | "2" | "3")) => Effect::None,
         // HRCDRHCDIR83: MFSYNC, SYNC since 11.0, aligns COMP, COMP-X and COMP-5 items with SYNC
         // of 2, 4 and 8 bytes by their size, up to the boundary it has, 4 without one; the page
-        // does not tell the others. SYNC of binary items is not supported for Micro Focus anyway,
-        // as it depends on more directives (rules/MF.toml), and so it is not for COMP-X then.
-        ("MFSYNC" | "SYNC", None | Some("2" | "4" | "8")) => rule("storage.sync.comp-x", "\"unknown\""),
+        // does not tell the other sizes, nor how it goes with NOIBMCOMP, under which the clause is
+        // documentary only (HRLHLHPDF40N). So these items are uncertain with it. NOMFSYNC gives
+        // COMP-X back its boundary of 1; COMP and COMP-5 get theirs back with IBMCOMP or NOIBMCOMP.
+        ("MFSYNC" | "SYNC", None | Some("2" | "4" | "8")) => {
+            rules(&[("storage.sync.comp-x", "\"unknown\""), ("storage.sync.binary", "\"unknown\"")])
+        }
         ("NOMFSYNC" | "NOSYNC", _) if is_plain => rule("storage.sync.comp-x", "1"),
-        // A group is aligned on the most restrictive item with SYNC in it, and padded to a multiple
-        // of it (GUID-363C40C7). With Micro Focus such items are refused unless they are aligned on
-        // single bytes, where it changes nothing.
-        ("ACUSYNC", _) if is_plain => Effect::None,
+        // "changes SYNC to match ACU programs": a group is aligned on the most restrictive item with
+        // SYNC in it, and padded to a multiple of it; a group with a DOUBLE SYNC item is always on 8
+        // bytes (GUID-363C40C7 of Visual COBOL 11.0, the only page of it). So the items themselves go
+        // on their own boundaries as in ACUCOBOL-GT, which it does not tell for each usage, nor how
+        // that meets IBMCOMP, MFSYNC or REDEFINES: items with SYNC which it can align are uncertain.
+        ("ACUSYNC", _) if is_plain => rule("storage.sync.groups", "\"unknown\""),
         ("INTDATE", Some("ANSI")) => rule("run.integer-dates", "\"ansi\""),
         ("INTDATE", Some("LILIAN")) => rule("run.integer-dates", "\"lilian\""),
         ("ASSIGN", Some("DYNAMIC")) => rules(&ASSIGN_DYNAMIC),
@@ -1819,11 +1945,43 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // these, nor lrpdf4 of Net Express 3.0 to 4.0, nor the Migration Guide of Enterprise COBOL 6.4
         // on OS/VS COBOL (page 76), tells which changes count, or what they are before the first.
         ("ODOOSVS", _) if is_plain => Refused(ODOOSVS),
-        ("IBMCOMP", _) if is_plain => binaries("{ 4 = 2, 9 = 4, 18 = 8 }", "{ 4 = 2, 9 = 4, 18 = 8 }"),
-        ("NOIBMCOMP", _) if is_plain => binaries(
-            "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }",
-            "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }",
-        ),
+        // Word-storage mode (HRCDRHCDIR3M; table 5 of lhclan of Server Express 4.0 SP2, HRLHLHCLANU935): COMP and
+        // COMP-5 take 2, 4 or 8 bytes, and SYNCHRONIZED puts such an item on the boundary of its size, from the
+        // start of the record: "S9(5) ... would be aligned to the next nearest 4-byte boundary" (lhclan,
+        // HRLHLHCLANU936, and the example of HRLHLHCLANU938). COMP-X is not changed by it (HRLHLHCLANU943). Before
+        // a POINTER, PROCEDURE-POINTER or POINTER-32 with SYNC "padding bytes can be generated" (HRLHLHCLANU944,
+        // 945, GUID-1DBCBAE5), and no page tells how many, nor for INDEX, COMP-1 and COMP-2.
+        ("IBMCOMP", _) if is_plain => rules(&[
+            ("storage.binary.signed", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+            ("storage.binary.unsigned", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+            ("storage.comp-5.signed", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+            ("storage.comp-5.unsigned", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+            ("storage.sync.binary", "\"size\""),
+            ("storage.sync.address", "\"unknown\""),
+            ("storage.sync.index", "\"unknown\""),
+            ("storage.sync.procedure-pointer", "\"unknown\""),
+            ("storage.sync.float", "\"unknown\""),
+            ("storage.sync.double", "\"unknown\""),
+            ("storage.sync.usage.PROGRAM-POINTER", "\"unknown\""),
+            ("storage.sync.usage.POINTER-32", "\"unknown\""),
+            ("storage.sync.usage.OBJECT-REFERENCE", "\"unknown\""),
+        ]),
+        // Byte-storage mode, where SYNCHRONIZED is documentary only (rules/MF.toml).
+        ("NOIBMCOMP", _) if is_plain => rules(&[
+            ("storage.binary.signed", "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
+            ("storage.binary.unsigned", "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
+            ("storage.comp-5.signed", "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
+            ("storage.comp-5.unsigned", "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
+            ("storage.sync.binary", "1"),
+            ("storage.sync.address", "1"),
+            ("storage.sync.index", "1"),
+            ("storage.sync.procedure-pointer", "1"),
+            ("storage.sync.float", "1"),
+            ("storage.sync.double", "1"),
+            ("storage.sync.usage.PROGRAM-POINTER", "1"),
+            ("storage.sync.usage.POINTER-32", "1"),
+            ("storage.sync.usage.OBJECT-REFERENCE", "1"),
+        ]),
         ("NSYMBOL", Some("DBCS")) => Effect::DbcsForN(true),
         ("NSYMBOL", Some("NATIONAL")) => Effect::DbcsForN(false),
         ("CURRENCYSIGN", Some(code)) => match code.parse::<u8>().ok().filter(|c| (33..127).contains(c)) {
@@ -1874,7 +2032,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NOAUTOLOCK" | "NOWRITELOCK" | "NOFILESHARE" | "NOWRITETHROUGH" | "NOWRITETHRU", _) if is_plain => Effect::None,
         ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
         ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
-        ("SEQUENTIAL", Some("ADVANCING" | "ANSI")) => Refused("as its page (HRCDRHCDIR5X) tells no more of such files than their names"),
+        ("SEQUENTIAL", Some("ADVANCING")) => Effect::SequentialAdvancing,
+        // The books of the directives of Object COBOL 4.1, Server Express 1.0 to 4.0 SP2 and Visual COBOL 11.0 have
+        // only "ANSI-conforming RECORD SEQUENTIAL", and no book of file handling here tells more.
+        ("SEQUENTIAL", Some("ANSI")) => Refused("as its page (HRCDRHCDIR5X) tells no more of such files than their name"),
         ("NOANS85", _) if is_plain => Refused(ANS74),
         ("ANS85", Some("SYNTAX")) => Refused(ANS74),
         ("ISO2002", _) => Refused(ISO2002),
@@ -1942,7 +2103,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("MF" | "MFLEVEL" | "LANGLEVEL", _) if is_plain => Effect::NoMf(false),
         ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) if is_plain => Effect::NoMf(true),
         ("FOLDCALLNAME", Some("UPPER")) => Effect::FoldCallNames(true),
-        ("FOLDCALLNAME", Some("LOWER")) => Refused("as the names of programs are in upper case here, as with NOCASE"),
+        ("FOLDCALLNAME", Some("LOWER")) => Effect::FoldCallNamesToLower,
         ("NOFOLDCALLNAME", _) if is_plain => Effect::FoldCallNames(false),
         ("HOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(true),
         ("NOHOSTNUMMOVE", _) if is_plain => Effect::HostNumMove(false),
@@ -1988,6 +2149,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("NODISPLAYAT", _) if is_plain => Effect::DisplayAt(None),
         ("SIGNDISCARD", _) if is_plain => Effect::SignDiscard(true),
         ("NOSIGNDISCARD", _) if is_plain => Effect::SignDiscard(false),
+        ("COMMANDLINELINKAGE", _) if is_plain => Effect::CommandLineLinkage(true),
+        ("NOCOMMANDLINELINKAGE", _) if is_plain => Effect::CommandLineLinkage(false),
+        ("DECLARE", Some("1")) => Effect::DeclareInLocalStorage(true),
+        ("DECLARE", Some("2")) => Effect::DeclareInLocalStorage(false),
+        ("DECLARE", _) => Refused("as its value has to be 1 or 2"),
         ("INITBYTYPE", _) if is_plain => Effect::InitByType(true),
         ("NOINITBYTYPE", _) if is_plain => Effect::InitByType(false),
         ("RESTRICTGOTO", _) if is_plain => Effect::RestrictGoTo(true),
@@ -2011,9 +2177,30 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // GUID-9803B53C: with FCDCAT a file is accessed with what the catalog of Enterprise Server has on it.
         ("NOFCDCAT", _) if is_plain => Effect::None,
         ("FCDCAT", _) if is_plain => Refused("as it uses the catalog of Enterprise Server, which is not here"),
-        // HRCDRHCDIR92: reserved for the COBOL system; NOP64 sets RTNCODE-SIZE"4", P64 RTNCODE-SIZE"8" and FCD3.
-        ("NOP64", _) if is_plain => rule("run.return-code", "\"s9(9)-comp-5\""),
-        ("P64", _) if is_plain => Refused("as it is reserved for the COBOL system and sets RTNCODE-SIZE\"8\""),
+        // HRCDRHCDIR92: reserved for the COBOL system, set for the 64-bit environment; NOP64 sets RTNCODE-SIZE"4",
+        // P64 RTNCODE-SIZE"8" and FCD3. With P64 programs "manipulate 64-bit pointers" (the same page), so POINTER
+        // has 8 bytes, and PROCEDURE-POINTER as well ("with a mainframe dialect or the P64 directive, 8 bytes",
+        // HRLHLHCLANU945 of Visual COBOL and Enterprise Developer 8.0 to 11.0), and PROGRAM-POINTER, which is one
+        // (HRLHLHPDF40Q). An object reference keeps 4 (rules/MF.toml), INDEX too, as only AMODE"64" gives it 8
+        // (HRLHLHPDF40Q). RETURN-CODE of 8 bytes is not executed, so programs are refused by run.return-code.
+        // NOP64 gives addresses 4 bytes back, and a PROCEDURE-POINTER which P64 made 8 bytes long too; one which
+        // COBOL370 made so keeps them, as P64 then leaves it alone.
+        ("NOP64", _) if is_plain && set_by(given, "storage.procedure-pointer", "P64") => rules(&[
+            ("run.return-code", "\"s9(9)-comp-5\""),
+            ("storage.address", "4"),
+            ("storage.procedure-pointer", "4"),
+            ("storage.usage.PROGRAM-POINTER", "4"),
+        ]),
+        ("NOP64", _) if is_plain => rules(&[("run.return-code", "\"s9(9)-comp-5\""), ("storage.address", "4")]),
+        ("P64", _) if is_plain && given.storage.procedure_pointer == Some(8) => {
+            rules(&[("run.return-code", "\"unknown\""), ("storage.address", "8")])
+        }
+        ("P64", _) if is_plain => rules(&[
+            ("run.return-code", "\"unknown\""),
+            ("storage.address", "8"),
+            ("storage.procedure-pointer", "8"),
+            ("storage.usage.PROGRAM-POINTER", "8"),
+        ]),
         // HRCDRHCDIR7K: how calls are checked against call prototypes; RELAXED and OPTIONAL, the defaults, check
         // nothing that the compiler here would refuse, whatever the severity of what they find.
         ("PROTOTYPE", Some(value)) => {
@@ -2071,6 +2258,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("ACUCOMMENT" | "NOACUCOMMENT", _) if is_plain => Effect::None,
         // The source is read so, see `Dialect::local_formats_after` in cobaltite-grammars (GUID-7E443122).
         ("LOCALSOURCEFORMAT" | "NOLOCALSOURCEFORMAT", _) if is_plain => Effect::None,
+        // The source is read so, see `Dialect::characters_after` in cobaltite-grammars (GUID-F58A04C3, GUID-4B78F3D5).
+        ("EOF1A" | "NOEOF1A" | "NULLESCAPE" | "NONULLESCAPE", _) if is_plain => Effect::None,
         // The grammars change the words, see `Dialect::set_words` in cobaltite-grammars.
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
         // As DBCS items and literals are refused for Micro Focus in any case, see
@@ -2091,6 +2280,29 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("PANVALETINCLUDESINCOMMENTS" | "NOPANVALETINCLUDESINCOMMENTS", _) if is_plain => Effect::None,
         // Only warnings, COBCH1663 and COBCH1664 (GUID-09B6A8E7).
         ("SHOWPERFORMOVERLAP" | "NOSHOWPERFORMOVERLAP", _) if is_plain => Effect::None,
+        // The source is read so, see `Dialect::line_end_literals_after` in cobaltite-grammars
+        // (GUID-134D0D5E); the semantics refuse what its page does not tell.
+        ("ALPHALITCONT", Some("MARGIN" | "CR")) => Effect::None,
+        // How b"" literals are taken, as numbers or as booleans (GUID-9B910ADC), matters
+        // not, as they are refused for Micro Focus in any case.
+        ("BINLIT", Some("NUMERIC" | "BOOLEAN")) => Effect::None,
+        // XOPEN reserves the words of X/Open, which the grammars do (`WordDirectives` in cobaltite-grammars),
+        // sets RTNCODE-SIZE"4" at once, and at level 4 DBCS"3", which counts only for DBCS items, refused for
+        // Micro Focus in any case; without a level it is XOPEN"4" (HRCDRHCDIR7E).
+        ("XOPEN", None | Some("3" | "4")) => rule("run.return-code", "\"s9(9)-comp-5\""),
+        ("XOPEN", _) => Refused("as its level is 3 or 4 (HRCDRHCDIR7E)"),
+        // The grammars take its words, see `WordDirectives` in cobaltite-grammars.
+        ("DG", _) if is_plain => Refused("as what it changes for Data General Interactive COBOL 1.3, such as the switches A to Z and the locks of files (HRLHLHDDGI01), is not done here"),
+        ("DG", _) => Refused("as it has no parameter (HRCDRHCDIR2O)"),
+        // National items are refused for Micro Focus in any case, see `needs_national` in cobaltite-ir, so
+        // their byte order changes nothing (HRCDRHCDIR8B).
+        ("UNICODE", Some("PORTABLE")) => Effect::None,
+        ("SPZERO", _) if is_plain => Refused("as spaces in numeric items of USAGE DISPLAY are not taken as zeros here (HRCDRHCDIR64)"),
+        // The grammar takes a comment entry after the program name with it, and AS and the attributes without
+        // it (HRCDRHCDIR94, HRLHLHPDFX02), see `WordDirectives` in cobaltite-grammars.
+        ("PROGIDCOMMENT", _) if is_plain => Effect::None,
+        ("ASSIGNPRINTER", _) => Refused("as where ASSIGN TO PRINTER without a file name writes is not done here (HRCDRHCDIR1E)"),
+        ("FILETYPE", Some(t)) if t != "0" => Refused("as files are not written in other formats than the default here (HRCDRHCDIR37)"),
         ("DB2", _) => Refused("as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)"),
         ("PCOMP", _) => Refused("as no program of the user is called to precompile the source here (HRCDRHCDIRC1)"),
         ("XMLGEN", _) => Refused("as no XML model file is written for the XML Extensions here (GUID-50F7918A)"),
@@ -2240,7 +2452,30 @@ mod tests {
                     AUTOLOCK WRITE-LOCK FILESHARE WRITETHRU NOWRITETHROUGH NOFILESHARE NOWRITELOCK";
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set(none.into()), Place::InProgram), [""; 0]);
         assert_eq!(set("NOP64").rules.run, set("RTNCODE-SIZE\"4\"").rules.run);
-        for wrong in ["EBC-COL-SEQ\"2\"", "SORTTYPE\"SYNCSORT\"", "METHODDEFAULT\"value\"", "CHECKREFMOD", "MAINFRAME-FLOATING-POINT", "FCDCAT", "P64", "PROTOTYPE\"STRICT\""] {
+        // P64 (HRCDRHCDIR92): addresses of 8 bytes, and RTNCODE-SIZE"8", which is not executed.
+        let p64 = set("P64");
+        assert_eq!((p64.rules.storage.address, p64.rules.storage.procedure_pointer, p64.rules.run.return_code), (Some(8), Some(8), None));
+        assert_eq!(set("P64 NOP64").rules.storage.address, Some(4));
+        // PROCEDURE-POINTER: 8 bytes with COBOL370 (HRLHLHPDF40Q; lhclan of Server Express 4.0 SP2) or P64
+        // (HRLHLHCLANU945 of 8.0 to 11.0), and "with a mainframe dialect" (the same), which it does not name.
+        let pp = |text: &str| set(text).rules.storage.procedure_pointer;
+        assert_eq!(pp(""), Some(4));
+        assert_eq!(pp("COBOL370"), Some(8));
+        assert_eq!(pp("COBOL370 NOCOBOL370"), Some(4));
+        assert_eq!(pp("P64 NOP64"), Some(4));
+        assert_eq!(pp("COBOL370 P64 NOP64"), Some(8));
+        assert_eq!(pp("P64 COBOL370 NOCOBOL370"), Some(8));
+        assert_eq!(pp("COBOL370\"2\""), Some(8));
+        // "With a mainframe dialect", which HRLHLHCLANU945 of 8.0 to 11.0 does not name, it has 8 bytes,
+        // and before only with COBOL370 (lhclan of Server Express 4.0 SP2, HRLHLHCLANU945 of Enterprise
+        // Developer 2.1). The dialects of the mainframe compilers are all refused for other directives
+        // which they set; one which is taken needs its size of PROCEDURE-POINTER decided first.
+        for dialect in ["OSVS", "DOSVS", "VSC21", "VSC22", "VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "MVS", "OS390", "ENTCOBOL"] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(format!("DIALECT\"{dialect}\"")), Place::BeforeAll);
+            assert!(!all.is_empty(), "{dialect}");
+        }
+        assert_eq!(pp("DIALECT\"MF\""), Some(4));
+        for wrong in ["EBC-COL-SEQ\"2\"", "SORTTYPE\"SYNCSORT\"", "METHODDEFAULT\"value\"", "CHECKREFMOD", "MAINFRAME-FLOATING-POINT", "FCDCAT", "PROTOTYPE\"STRICT\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
@@ -2257,7 +2492,12 @@ mod tests {
             assert!(s.rules.storage.sync.comp_x.is_none() && !s.rules.known.contains_key("storage.sync.comp-x"), "{text}");
         }
         assert_eq!(set("MFSYNC\"4\" NOMFSYNC").rules.storage.sync.comp_x, plain);
-        assert_eq!(set("ACUSYNC").rules, Rules::of(Dialect::MicroFocus));
+        // So are COMP and COMP-5 (HRCDRHCDIR83), which NOIBMCOMP gives back.
+        assert!(set("MFSYNC").rules.storage.sync.binary.is_none());
+        assert_eq!(set("MFSYNC NOIBMCOMP").rules.storage.sync.binary, Rules::of(Dialect::MicroFocus).storage.sync.binary);
+        // ACUSYNC pads groups as ACUCOBOL-GT does, which GUID-363C40C7 does not tell in full.
+        assert!(set("ACUSYNC").rules.storage.sync.groups_unchanged.is_none());
+        assert_eq!(Rules::of(Dialect::MicroFocus).storage.sync.groups_unchanged, Some(true));
         // ACU sets others (GUID-338E190E), and so does DIALECT"ACU". What NOACU sets
         // back after it is not told.
         for text in ["ACU", "DIALECT\"ACU\""] {
@@ -2422,9 +2662,19 @@ mod tests {
             let all = refused(wrong);
             assert!(all.len() == 1 && all[0].contains(why), "{wrong}: {all:?}");
         }
+        assert_eq!(set("DEFAULTBYTE\"64\"").rules.run.first_value, Some(crate::FirstValue::Byte(64)));
+        // FOLD-CALL-NAME"LOWER" with NOCASE, in any order; not with CASE.
+        for text in ["FOLDCALLNAME\"LOWER\"", "CASE NOCASE FOLDCALLNAME\"LOWER\"", "NOCASE FOLD-CALL-NAME\"LOWER\""] {
+            assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::LowerCase), "{text}");
+        }
+        for text in ["FOLDCALLNAME\"LOWER\" NOFOLDCALLNAME", "FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\""] {
+            assert_eq!(set(text).rules.run.program_names, Some(ProgramNames::AnyCase), "{text}");
+        }
+        assert!(refused("FOLDCALLNAME\"LOWER\" CASE")[0].contains("FOLD-CALL-NAME is not known with CASE"));
+        assert_eq!(set("DEFAULTBYTE\"32\"").rules.run.first_value, Some(crate::FirstValue::Byte(32)));
         // What follows still counts.
         assert!(refused("CONSTANT A 5 NOTRUNC").len() == 1 && set("CONSTANT A (5) NOTRUNC").rules.run.cuts_binaries == Some(false));
-        for (wrong, why) in [("CHECKDIV\"ACOS\"", "dividend"), ("FOLD-CALL-NAME\"LOWER\"", "upper case"), ("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("RECMODE\"V\"", "variable"), ("DEFAULTBYTE\"64\"", "spaces or low-values")] {
+        for (wrong, why) in [("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("DEFAULTBYTE\"255\"", "from 0 to 254"), ("DECLARE\"3\"", "1 or 2")] {
             assert!(refused(wrong)[0].contains(why), "{wrong}: {:?}", refused(wrong));
         }
     }
@@ -2523,6 +2773,24 @@ mod tests {
         assert!(with(Dialect::MicroFocus, Line::Set("IGNOREEXEC".into())).ignores_exec);
         assert!(refusals(Dialect::MicroFocus, Line::Set("IGNOREEXEC".into()), Place::InProgram)[0].contains("which is not before the first program"));
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("NOIGNOREEXEC".into()), Place::InProgram), [""; 0]);
+        // ALPHA-LIT-CONT, which the parser and the semantics do, and BINLIT, anywhere.
+        for line in ["ALPHA-LIT-CONT\"CR\"", "ALPHA-LIT-CONT\"margin\"", "BINLIT\"BOOLEAN\"", "BINLIT(NUMERIC)"] {
+            assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::InProgram), [""; 0], "{line}");
+        }
+        assert!(!refusals(Dialect::MicroFocus, Line::Set("ALPHA-LIT-CONT\"LF\"".into()), Place::BeforeAll).is_empty());
+        // RUNTIME-ENCODING has no UTF16 (GUID-12D27CD2), and is before the program; SOURCE-ENCODING is
+        // only from outside the source (GUID-8D8BB85B).
+        assert!(!refusals(Dialect::MicroFocus, Line::Set("RUNTIME-ENCODING\"UTF16\"".into()), Place::BeforeAll).is_empty());
+        assert!(refusals(Dialect::MicroFocus, Line::Set("RUNTIME-ENCODING\"UTF8\"".into()), Place::InProgram)[0].contains("which is not before the first program"));
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set("SOURCE-ENCODING\"UTF16\"".into()), Place::Outside), [""; 0]);
+        assert!(refusals(Dialect::MicroFocus, Line::Set("SOURCE-ENCODING\"UTF8\"".into()), Place::BeforeAll)[0].contains("can only be given outside it"));
+        // SOURCETABSTOP from 1 to 255, on the first line (HRCDRHCDIRCE).
+        assert_eq!(with(Dialect::MicroFocus, Line::Set("NO-SOURCETABSTOP".into())).tab_stop, Some(None));
+        assert_eq!(with(Dialect::MicroFocus, Line::Set("SOURCETABSTOP\"255\"".into())).tab_stop, Some(Some(255)));
+        for line in ["SOURCETABSTOP\"0\"", "SOURCETABSTOP\"256\""] {
+            assert!(!refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll).is_empty(), "{line}");
+        }
+        assert!(refusals(Dialect::MicroFocus, Line::Set("SOURCETABSTOP\"4\"".into()), Place::InProgram)[0].contains("which is not before the first program"));
     }
 
     /// FLAGCD up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2): with FLAG,
@@ -2628,7 +2896,7 @@ mod tests {
         assert!(set("DPC-IN-SUBSCRIPT").comma_in_subscripts && !set("DPCINSUBSCRIPT NODPCINSUBSCRIPT").comma_in_subscripts);
         assert!(set("NOMF").no_mf && !set("NOMF MF").no_mf);
         assert!(set("FOLD-CALL-NAME\"UPPER\"").folds_call_names);
-        assert_eq!(refused("FOLDCALLNAME\"LOWER\""), ["not supported: the option FOLDCALLNAME\"LOWER\", as the names of programs are in upper case here, as with NOCASE"]);
+        assert!(set("FOLDCALLNAME\"LOWER\"").folds_to_lower && !set("FOLDCALLNAME\"LOWER\" FOLDCALLNAME\"UPPER\"").folds_to_lower);
         // With CASE the names keep their case, and how FOLD-CALL-NAME changes that is not known.
         let both = "not supported: the option CASE, as FOLD-CALL-NAME is not known with CASE";
         assert_eq!(refused("FOLDCALLNAME\"UPPER\" CASE"), [both]);
@@ -2689,5 +2957,59 @@ mod tests {
         let all = refusals(Dialect::MicroFocus, Line::Set("ODOOSVS NOODOOSVS".into()), Place::BeforeAll);
         assert_eq!(all.len(), 1, "{all:?}");
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("NOODOOSVS".into()), Place::BeforeAll), [""; 0]);
+    }
+
+    /// The directives whose pages compatibility.md cites: what each does here, or why it is refused.
+    #[test]
+    fn micro_focus_directive_pages() {
+        let mf = |line: &str| refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
+        let set = |line: &str| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            s
+        };
+        let refused = |line: &str, why: &str| {
+            let all = mf(line);
+            assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {line}")) && all[0].contains(why), "{line}: {all:?}");
+        };
+        // HRCDRHCDIR1E: ASSIGN-PRINTER; its default changes nothing.
+        refused("ASSIGN-PRINTER", "ASSIGN TO PRINTER without a file name");
+        refused("ASSIGN-PRINTER\"LPT1\"", "(HRCDRHCDIR1E)");
+        assert_eq!(mf("NOASSIGN-PRINTER"), [""; 0]);
+        // HRCDRHCDIR37: FILETYPE, of which only the default is taken; neither its "11", the mainframe
+        // print files, nor ASSIGN-PRINTER (HRCDRHCDIR1E) tell which files FDCLEAR"3" clears.
+        for other in ["FILETYPE\"11\"", "FILETYPE\"3\"", "FILETYPE\"21\""] {
+            refused(other, "(HRCDRHCDIR37)");
+        }
+        assert_eq!(mf("FILETYPE\"0\""), [""; 0]);
+        refused("FDCLEAR\"3\"", "which files are print files");
+        // HRCDRHCDIR2O: DG has no parameter; what it changes (HRLHLHDDGI01) is not done here.
+        refused("DG", "Data General Interactive COBOL 1.3");
+        refused("DG\"1\"", "as it has no parameter (HRCDRHCDIR2O)");
+        assert_eq!(mf("NODG"), [""; 0]);
+        // HRCDRHCDIR64: SPZERO is no default; spaces in a numeric item stay wrong data.
+        refused("SPZERO", "(HRCDRHCDIR64)");
+        assert_eq!(mf("NOSPZERO"), [""; 0]);
+        // HRCDRHCDIR73: the page of TRUNC has neither ACU nor CHECKDIV"ILZERO", which only the notes of
+        // 12.0 tell; TRUNC"ACU" is what DIALECT"ACU" sets (GUID-04C1CFF2).
+        let acu = set("TRUNC\"ACU\"");
+        assert_eq!(acu.rules.run.cuts_comp_5_moves, Some(true));
+        refused("CHECKDIV\"ILZERO\"", "release notes of 12.0");
+        refused("TRUNC\"XYZ\"", "");
+        // HRCDRHCDIR7E: XOPEN, at its levels 3 and 4 and without one, sets RTNCODE-SIZE"4" at once.
+        for line in ["XOPEN", "XOPEN\"3\"", "XOPEN\"4\"", "RTNCODE-SIZE\"2\" XOPEN"] {
+            assert_eq!(set(line).rules.run.return_code, Some(crate::ReturnCode::Integer9), "{line}");
+        }
+        assert_eq!(set("XOPEN RTNCODE-SIZE\"2\"").rules.run.return_code, Some(crate::ReturnCode::Binary4));
+        assert_eq!(set("NOXOPEN").rules.run.return_code, Settings::new(Rules::of(Dialect::MicroFocus)).rules.run.return_code);
+        refused("XOPEN\"5\"", "as its level is 3 or 4 (HRCDRHCDIR7E)");
+        // HRCDRHCDIR8B: the byte order of national items, which are refused for Micro Focus.
+        assert_eq!(mf("UNICODE\"PORTABLE\" UNICODE\"NATIVE\""), [""; 0]);
+        refused("UNICODE\"UTF8\"", "");
+        // HRCDRHCDIR8Q: FLAGMIG gives warnings only.
+        assert_eq!(mf("FLAGMIG NOFLAGMIG"), [""; 0]);
+        // HRCDRHCDIR94: PROGID-COMMENT, a comment entry after the program name, which the grammar does.
+        assert_eq!(mf("PROGID-COMMENT NOPROGID-COMMENT"), [""; 0]);
+        refused("PROGID-COMMENT\"1\"", "");
     }
 }

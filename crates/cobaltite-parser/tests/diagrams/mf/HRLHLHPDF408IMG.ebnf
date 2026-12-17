@@ -1,0 +1,10 @@
+id: HRLHLHPDF408IMG
+page: HRLHLHPDF40K REDEFINES 句
+versions: 5.0-11.0
+place: working-storage
+template: 01 G1.
+template: 05 DN2 PIC X.
+template: {} PIC X.
+known: 05 REDEFINES DN2 | FLAG"ANS74" not flagged | GUID-BAE7479C, the skeleton of the entry, boxes leaving out the name ANS85
+---
+level-number [ data-name-1 | <ANS85: FILLER> ] REDEFINES data-name-2

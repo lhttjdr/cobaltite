@@ -492,6 +492,7 @@ impl<'a> Gen<'a> {
                 cds,
                 parameters: p.parameters.clone(),
                 by_value: p.by_value.iter().map(Option::is_some).collect(),
+                command_line_linkage: p.command_line_linkage,
                 data,
                 externals,
                 external_files,

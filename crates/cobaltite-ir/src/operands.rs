@@ -436,7 +436,7 @@ impl Lowerer<'_> {
         }
         if let Some(quoted) = unquoted(text) {
             return match quoted {
-                Some(t) if !t.is_empty() => Ok(Operand::Text(self.bytes_of(&t, node)?)),
+                Some(t) if !t.is_empty() => Ok(Operand::Text(self.alphanumeric_bytes_of(&t, node)?)),
                 // Such as one which is continued on the next line.
                 _ => error(node, format!("not supported: the literal {text}")),
             };
@@ -613,6 +613,19 @@ impl Lowerer<'_> {
     /// in floating point "all truncation of intermediate results stops" (HRLHLPDF603S005). It is not told
     /// what is done then, so such expressions are refused. To be asked after [`shape`].
     pub(crate) fn host_arithmetic(&self, e: &Expression, node: &Tree) -> Result<()> {
+        // [MF] CHECKDIV"ACOS" (HRCDRHCDIR1U) tells only what the quotient and the remainder of DIVIDE get.
+        fn divides_by_any(e: &Expression) -> bool {
+            match e {
+                Expression::Binary { operator: Operator::Divide, right, .. } if !matches!(&**right, Expression::Number(n) if !n.is_zero()) => true,
+                Expression::Binary { left, right, .. } => divides_by_any(left) || divides_by_any(right),
+                Expression::Negate(e) => divides_by_any(e),
+                _ => false,
+            }
+        }
+        let is_acos = self.rules.division_by_zero == cobaltite_rules::DivisionByZero::Dividend;
+        if is_acos && !self.divides_by_not_zero.get() && !crate::statements::has_size_error(node) && divides_by_any(e) {
+            return error(node, "not supported: a division outside DIVIDE without ON SIZE ERROR with CHECKDIV\"ACOS\", as its page tells only what the quotient and the remainder of DIVIDE get");
+        }
         if !self.program.settings.has_host_arithmetic() {
             return Ok(());
         }

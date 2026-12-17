@@ -365,3 +365,54 @@ fn default_in_initialize() {
     assert_eq!(complaints(&parse(phrase, config("MF:12", SourceFormat::FREE))), Vec::<String>::new());
     assert!(complaints(&parse(phrase, config("MF:11", SourceFormat::FREE)))[0].contains("which came with 12"));
 }
+
+/// EOF-1A (GUID-F58A04C3): a character x"1A" ends the source file. Without it, as by default on UNIX, it is a
+/// character as others.
+#[test]
+fn eof_1a() {
+    let source = |set: &str| {
+        format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           STOP RUN.\x1A NOT COBOL\n           NOT COBOL.\n")
+    };
+    let r = parse(&source("      $SET EOF-1A\n"), config("MF", SourceFormat::FIXED));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(count(r.tree.as_ref().unwrap(), "stopStatement"), 1);
+    for set in ["", "      $SET EOF-1A\n      $SET NOEOF-1A\n"] {
+        assert!(!parse(&source(set), config("MF", SourceFormat::FIXED)).valid, "{set:?}");
+    }
+    // The end of the line comes before the next file: here the end of the copybook.
+    let (entries, problems) = copied("eof-1a", "$SET EOF-1A\n01 A PIC X.\x1A 01 B PIC X.\n01 C PIC X.\n", "COPY BOOK.\n01 D PIC X.", "MF");
+    assert_eq!((entries, problems), (vec!["01 A PIC X.".to_string(), "01 D PIC X.".to_string()], vec![]));
+}
+
+/// NULL-ESCAPE (GUID-4B78F3D5), the default: a character x"00" stands for the control character after it, which
+/// is taken as it is, also x"1A" with EOF-1A. With NONULL-ESCAPE it is a character as others.
+#[test]
+fn null_escape() {
+    let literal = |set: &str, text: &str| {
+        let source = format!(
+            "{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           DISPLAY \"{text}\"\n           STOP RUN.\n"
+        );
+        let r = parse(&source, config("MF", SourceFormat::FIXED));
+        let program = r.tree.as_ref().map(|t| t.program_text()).unwrap_or_default();
+        let shown = program.split('"').nth(1).unwrap_or_default().to_string();
+        (shown, r.warnings.iter().map(|w| w.text.clone()).collect::<Vec<_>>())
+    };
+    assert_eq!(literal("", "A\0\x01B"), ("A\x01B".to_string(), vec![]));
+    assert_eq!(literal("", "A\0\0B"), ("A\0B".to_string(), vec![]));
+    assert_eq!(literal("      $SET EOF-1A\n", "A\0\x1AB"), ("A\x1AB".to_string(), vec![]));
+    assert_eq!(literal("      $SET NONULL-ESCAPE\n", "A\0\x01B"), ("A\0\x01B".to_string(), vec![]));
+    assert_eq!(literal("      $SET NONULL-ESCAPE NULL-ESCAPE\n", "A\0\x01B"), ("A\x01B".to_string(), vec![]));
+    // What is not known.
+    let why = |what: &str| {
+        format!("line 4: not supported: a NUL character before {what} with NULL-ESCAPE, as GUID-4B78F3D5 only tells that it escapes other characters which cannot be printed")
+    };
+    assert_eq!(literal("", "A\0B").1, [why("a character which can be printed")]);
+    assert_eq!(literal("", "A\0\tB").1, [why("a tab")]);
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           STOP RUN.\0\n";
+    let r = parse(source, ParserConfig { executing: true, ..config("MF", SourceFormat::FIXED) });
+    assert!(!r.valid);
+    assert_eq!(r.errors.iter().map(|e| e.text.clone()).collect::<Vec<_>>(), [why("the end of a line")]);
+    // Others have the characters as they are.
+    let r = parse(&source.replace("STOP RUN.\0", "DISPLAY \"A\0\x01B\""), config("GC", SourceFormat::FIXED));
+    assert!(r.tree.unwrap().program_text().contains("A\0\x01B"));
+}

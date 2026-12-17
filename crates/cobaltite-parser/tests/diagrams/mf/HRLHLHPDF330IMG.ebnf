@@ -1,0 +1,20 @@
+id: HRLHLHPDF330IMG
+page: HRLHLHPDF301 概要 (データ部)
+versions: 8.0-11.0
+place: data-division
+also: file-control | SELECT FN2 ASSIGN TO "F2". SELECT SF1 ASSIGN TO "S1".
+note: the brackets of the headers of the division and of the file section are boxed MF: the headers can be left out. The
+note: outer bracket of the header of the division, which is not boxed, is the division left out as a whole.
+---
+[ <omit MF: [ DATA DIVISION "." ]>
+  [ <omit MF: [ FILE SECTION "." ]>
+    [ { file-description-entry { record-description-entry } ...
+      | sort-merge-file-description-entry { record-description-entry } ...
+      | report-file-description-entry } ... ] ]
+  [ WORKING-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+  <MF: [ THREAD-LOCAL-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]>
+  <MF: [ OBJECT-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]>
+  <OS390 ISO2002 MF: [ LOCAL-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]>
+  [ LINKAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+  [ REPORT SECTION "." [ report-description-entry { report-group-description-entry } ... ] ... ]
+  <MF XOPEN: [ SCREEN SECTION "." [ screen-description-entry ] ... ]> ]
