@@ -3082,11 +3082,14 @@ final class Cobol {
             final boolean identity;
             final Template keys;
             final Template data;
+            /** [MF] Of a Dictionary "ofAssociations" the instances of Association which it holds, else null (cldict0r). */
+            final List<Long> pairs;
 
-            Dictionary(boolean identity, Template keys, Template data) {
+            Dictionary(boolean identity, Template keys, Template data, boolean ofAssociations) {
                 this.identity = identity;
                 this.keys = keys;
                 this.data = data;
+                this.pairs = ofAssociations ? new ArrayList<>() : null;
             }
         }
 
@@ -3291,6 +3294,9 @@ final class Cobol {
             if (library instanceof Pair p) {
                 return toAssociation(p, name, gives, given, givenArea, arguments);
             }
+            if (library instanceof Dictionary d && d.pairs != null) {
+                return toAssociationDictionary(object, d, name, gives, given, givenArea, arguments);
+            }
             if (library instanceof Dictionary d) {
                 return toDictionary(object, d, name, gives, given, givenArea, arguments);
             }
@@ -3318,11 +3324,13 @@ final class Cobol {
         /** [MF] "ofValues" of Dictionary and IdentityDictionary (cldict0u, 7.3), as `to_dictionaries` of cobaltite-runtime. */
         private static Object toDictionaries(boolean identity, String name, int gives, String given, Arg[] arguments) {
             String which = identity ? "IdentityDictionary" : "Dictionary";
-            if (!name.equalsIgnoreCase("ofValues")) {
+            boolean ofAssociations = name.equalsIgnoreCase("ofAssociations");
+            if (!ofAssociations && !name.equalsIgnoreCase("ofValues")) {
                 throw fail("not supported: the method " + q(name) + " of the class " + which + " of the class library");
             }
+            String made = ofAssociations ? "ofAssociations" : "ofValues";
             if (arguments.length != 2) {
-                throw fail("the method \"ofValues\" has two parameters");
+                throw fail("the method " + q(made) + " has two parameters");
             }
             Arg template = arguments[0];
             Object association = template.isObject() ? libraryOf(template.object) : null;
@@ -3335,15 +3343,15 @@ final class Cobol {
                 keys = a.key();
                 data = a.data();
             } else {
-                throw fail("not supported: \"ofValues\" of " + which + " with " + template.name
+                throw fail("not supported: " + q(made) + " of " + which + " with " + template.name
                         + " as the template: only the class Association and its clones are executed");
             }
             if (identity && keys != null) {
                 throw fail("not supported: an IdentityDictionary with keys which are intrinsic data, which have no object references to compare,"
                         + " as the class library reference does not tell how it compares them");
             }
-            sizeIn("ofValues", arguments[1]);
-            return giveObject("ofValues", gives, given, madeLibrary(new Dictionary(identity, keys, data), false));
+            sizeIn(made, arguments[1]);
+            return giveObject(made, gives, given, madeLibrary(new Dictionary(identity, keys, data, ofAssociations), false));
         }
 
         /** [MF] The object which an argument of a method of a collection refers to, which has to be an object reference. */
@@ -3522,6 +3530,146 @@ final class Cobol {
                 return giveObject("finalize", gives, given, 0);
             }
             throw fail("not supported: the method " + q(name) + " of a" + (d.identity ? "n" : "") + " " + which + " of the class library");
+        }
+
+
+        /**
+         * [MF] A message to a Dictionary or IdentityDictionary "ofAssociations" (cldict0r), which "only stores the object handles to the
+         * associations" (opfwcl), as `to_association_dictionary` of cobaltite-runtime.
+         */
+        private static Object toAssociationDictionary(Instance object, Dictionary d, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            String which = d.identity ? "an IdentityDictionary \"ofAssociations\"" : "a Dictionary \"ofAssociations\"";
+            String the = d.identity ? "IdentityDictionary" : "Dictionary";
+            List<Long> pairs = d.pairs;
+            if (name.equalsIgnoreCase("add")) {
+                // "Add the association (anElement) to this dictionary. If the dictionary already contains this association then it is not added" (cldict01).
+                Arg e = one("add", arguments);
+                givesNothing("add", gives, given);
+                long p = pairIn("add", which, the, d, e);
+                if (!pairs.contains(p)) {
+                    long key = ((Pair) libraryOf(p)).key;
+                    if (key == 0) {
+                        throw fail("not supported: \"add\" of " + which + " with " + e.name + ", whose key is null");
+                    }
+                    if (pairWith(d, "add", key) >= 0) {
+                        throw fail("not supported: \"add\" of " + which + " with " + e.name
+                                + ", another association with the key of one which it holds, as the pages do not tell whether it replaces that one or is not added");
+                    }
+                    pairs.add(p);
+                }
+                return null;
+            }
+            if (name.equalsIgnoreCase("atPut")) {
+                // "Store lnkData at aKey. If this dictionary does not contain aKey then it creates a new entry" (cldict07): an instance of its template.
+                if (arguments.length != 2) {
+                    throw fail("the method \"atPut\" has two parameters");
+                }
+                givesNothing("atPut", gives, given);
+                long k = partIn("atPut", arguments[0], d.keys);
+                if (k == 0) {
+                    throw fail("not supported: \"atPut\" with " + arguments[0].name + ", which is null, as the key");
+                }
+                int found = pairWith(d, "atPut", k);
+                if (found >= 0) {
+                    forget(k);
+                }
+                long value = partIn("atPut", arguments[1], d.data);
+                if (found >= 0) {
+                    ((Pair) libraryOf(pairs.get(found))).datum = value;
+                } else {
+                    pairs.add(madeLibrary(new Pair(d.keys, d.data, k, value), false));
+                }
+                return null;
+            }
+            boolean isAt = name.equalsIgnoreCase("at");
+            if (isAt || name.equalsIgnoreCase("atOrNil") || name.equalsIgnoreCase("associationAt") || name.equalsIgnoreCase("includesKey")
+                    || name.equalsIgnoreCase("removeKey")) {
+                // (cldict05, cldict06, cldict02, cldict0j, cldict0z)
+                Arg key = one(name, arguments);
+                long k = partIn(name, key, d.keys);
+                int found = pairWith(d, name, k);
+                if (k != 0) {
+                    forget(k);
+                }
+                if (name.equalsIgnoreCase("includesKey")) {
+                    return giveBoolean("includesKey", gives, given, found >= 0, "PIC 99 COMP-5");
+                }
+                String m = isAt ? "at" : name.equalsIgnoreCase("removeKey") ? "removeKey" : name.equalsIgnoreCase("associationAt") ? "associationAt" : null;
+                if (found < 0 && m != null) {
+                    if (m.equals("removeKey")) {
+                        givesNothing("removeKey", gives, given);
+                    }
+                    throw raised("the " + the + " has no key " + key.name + " for " + q(m));
+                }
+                if (name.equalsIgnoreCase("removeKey")) {
+                    givesNothing("removeKey", gives, given);
+                    pairs.remove(found);
+                    return null;
+                }
+                if (name.equalsIgnoreCase("associationAt")) {
+                    return giveObject("associationAt", gives, given, pairs.get(found));
+                }
+                return giveElement(name, gives, given, givenArea, found >= 0 ? ((Pair) libraryOf(pairs.get(found))).datum : 0, d.data);
+            }
+            if (name.equalsIgnoreCase("includesAssociation") || name.equalsIgnoreCase("removeAssociation")) {
+                // "Return true if this dictionary includes the association anElement" (cldict0p); "Removes the association anElement" (cldict0y).
+                Arg e = one(name, arguments);
+                long p = pairIn(name, which, the, d, e);
+                int at = pairs.indexOf(p);
+                if (name.equalsIgnoreCase("removeAssociation")) {
+                    givesNothing("removeAssociation", gives, given);
+                    if (at < 0) {
+                        throw fail("not supported: \"removeAssociation\" of " + which + " with " + e.name
+                                + ", which it does not hold, as its page does not tell what it does then");
+                    }
+                    pairs.remove(at);
+                    return null;
+                }
+                if (at < 0 && pairWith(d, name, ((Pair) libraryOf(p)).key) >= 0) {
+                    throw fail("not supported: \"includesAssociation\" of " + which + " with " + e.name
+                            + ", another association with the key of one which it holds, as its page does not tell whether it compares the associations or their keys");
+                }
+                return giveBoolean("includesAssociation", gives, given, at >= 0, "PIC 99 COMP-5");
+            }
+            if (name.equalsIgnoreCase("includes") || name.equalsIgnoreCase("occurrencesOf")) {
+                throw fail("not supported: " + q(name) + " of " + which + ", as the pages do not tell whether it looks for an association or for data");
+            }
+            if (name.equalsIgnoreCase("size")) {
+                noArguments("size", arguments);
+                return giveInteger("size", gives, given, pairs.size());
+            }
+            if (name.equalsIgnoreCase("isEmpty")) {
+                noArguments("isEmpty", arguments);
+                return giveBoolean("isEmpty", gives, given, pairs.isEmpty(), "PIC 99 COMP-5");
+            }
+            if (name.equalsIgnoreCase("finalize")) {
+                // (clcoll0n)
+                noArguments("finalize", arguments);
+                object.isGone = true;
+                return giveObject("finalize", gives, given, 0);
+            }
+            throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
+        }
+
+        /** [MF] Where the association of a key is among those of a Dictionary "ofAssociations". */
+        private static int pairWith(Dictionary d, String method, long key) {
+            for (int i = 0; i < d.pairs.size(); i++) {
+                long k = ((Pair) libraryOf(d.pairs.get(i))).key;
+                if (d.identity ? k == key : areEqual(method, k, key)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /** [MF] "This new dictionary will actually store instances of assocTemplate" (cldict0r). */
+        private static long pairIn(String method, String which, String the, Dictionary d, Arg argument) {
+            long p = objectOf(method, argument);
+            if (libraryOf(p) instanceof Pair pair && java.util.Objects.equals(pair.keys, d.keys) && java.util.Objects.equals(pair.data, d.data)) {
+                return p;
+            }
+            throw fail("not supported: " + q(method) + " of " + which + " with " + argument.name + ", which is not an instance of the Association template of the "
+                    + the + ", as the pages do not tell what it does then");
         }
 
         /** [MF] What a collection is made for, "ofReferences" or "ofValues" of a template, and its size. */
@@ -4433,6 +4581,12 @@ final class Cobol {
                 Arg a = one(name, arguments);
                 givesNothing(name, gives, given);
                 if (setsKey) {
+                    // A Dictionary "ofAssociations" finds the associations by their keys (cldict0r).
+                    for (Instance i : all) {
+                        if (i.library instanceof Dictionary d && d.pairs != null && d.pairs.stream().anyMatch(x -> libraryOf(x) == p)) {
+                            throw fail("not supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key");
+                        }
+                    }
                     p.key = pairPart(name, a, p.keys);
                 } else {
                     p.datum = pairPart(name, a, p.data);

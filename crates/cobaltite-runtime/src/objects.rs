@@ -182,6 +182,10 @@ pub enum Library {
     /// and data which are objects, or a clone of it: each key, and its data or null; an
     /// IdentityDictionary compares keys by object reference.
     Dictionary { entries: Vec<(usize, Option<usize>)>, identity: bool, keys: Option<Template>, data: Option<Template> },
+    /// [MF] A Dictionary or IdentityDictionary "ofAssociations", which "only stores the object
+    /// handles to the associations" (opfwcl): instances of Association (`Library::Pair`) of the
+    /// templates of the parts, whose keys it finds them by.
+    Associations { pairs: Vec<usize>, identity: bool, keys: Option<Template>, data: Option<Template> },
     /// A Bag, with its elements, as often as each was added, "ofValues" of a template or
     /// "ofReferences".
     Bag { elements: Vec<usize>, values: Option<Template> },
@@ -226,8 +230,8 @@ impl Library {
             Library::Class(c) => c,
             Library::Intrinsic(t) | Library::Value(t, _) => t.intrinsic.file(),
             Library::Association { .. } | Library::Pair { .. } => ASSOCIATION,
-            Library::Dictionary { identity: false, .. } => DICTIONARY,
-            Library::Dictionary { identity: true, .. } => IDENTITY_DICTIONARY,
+            Library::Dictionary { identity: false, .. } | Library::Associations { identity: false, .. } => DICTIONARY,
+            Library::Dictionary { identity: true, .. } | Library::Associations { identity: true, .. } => IDENTITY_DICTIONARY,
             Library::Set { identity: false, .. } => VALUE_SET,
             Library::Set { identity: true, .. } => IDENTITY_SET,
             Library::Bag { .. } => BAG,
@@ -685,6 +689,7 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         Library::Pair { .. } => to_association(h, object, arguments, name)?,
         Library::Value(..) => unreachable!("the elements of collections of values are given back as data"),
         Library::Dictionary { .. } => to_dictionary(h, object, arguments, name)?,
+        Library::Associations { .. } => to_association_dictionary(h, object, arguments, name)?,
         Library::Set { .. } => to_set(h, object, arguments, name)?,
         Library::Bag { .. } => to_bag(h, object, arguments, name)?,
         Library::Array { .. } => to_array(h, object, arguments, name)?,
@@ -1061,18 +1066,22 @@ pub fn same_characters(method: &str, x: &[u8], y: &[u8]) -> Result<bool, String>
 /// key/data pairs" (cldict00), with a template which "is either the Association class, or a
 /// clone of the Association class"; "If both the key and data entries in the dictionary are
 /// to be objects you can use the Association class itself as a template" (7.3), and a clone
-/// tells the templates of the parts which are intrinsic data. "ofAssociations", which
-/// stores instances of Association, is not executed. An IdentityDictionary "compares object
-/// references instead of values" (clidic00).
+/// tells the templates of the parts which are intrinsic data. "ofAssociations" makes one which
+/// "will actually store instances of assocTemplate" (cldict0r): "A dictionary "ofAssociations"
+/// stores each element as an instance of the Association template you used to create the
+/// dictionary" (opfwcl). An IdentityDictionary "compares object references instead of values"
+/// (clidic00).
 pub fn to_dictionaries<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let which = if identity { "IdentityDictionary" } else { "Dictionary" };
-    if !name.eq_ignore_ascii_case("ofValues") {
+    let of_associations = name.eq_ignore_ascii_case("ofAssociations");
+    if !of_associations && !name.eq_ignore_ascii_case("ofValues") {
         return wrong(format!("not supported: the method {name:?} of the class {which} of the class library"));
     }
+    let name = if of_associations { "ofAssociations" } else { "ofValues" };
     // "Returns a new instance of Dictionary capable of holding a number of associations
     // indicated by lnkSize", which "grows automatically if more elements than this are
-    // added" (cldict0u, 7.3).
-    let [template, size] = arguments else { return wrong("the method \"ofValues\" has two parameters".into()) };
+    // added" (cldict0u, cldict0r, 7.3).
+    let [template, size] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
     let association = match h.is_object(template) {
         true => h.object_in(template)?.and_then(|o| h.library(o).cloned()),
         false => None,
@@ -1080,14 +1089,18 @@ pub fn to_dictionaries<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg],
     let (keys, data) = match association {
         Some(Library::Class(ASSOCIATION)) => (None, None),
         Some(Library::Association { key, data }) => (key, data),
-        _ => return wrong(format!("not supported: \"ofValues\" of {which} with {} as the template: only the class Association and its clones are executed", h.name_of(template))),
+        _ => return wrong(format!("not supported: {name:?} of {which} with {} as the template: only the class Association and its clones are executed", h.name_of(template))),
     };
     if identity && keys.is_some() {
         return wrong(format!("not supported: an IdentityDictionary with keys which are intrinsic data, which have no object references to compare, as the class library reference does not tell how it compares them"));
     }
-    h.size_in("ofValues", size)?;
-    let made = h.new_library(Library::Dictionary { entries: Vec::new(), identity, keys, data }, false);
-    h.give_object("ofValues", Some(made))?;
+    h.size_in(name, size)?;
+    let library = match of_associations {
+        true => Library::Associations { pairs: Vec::new(), identity, keys, data },
+        false => Library::Dictionary { entries: Vec::new(), identity, keys, data },
+    };
+    let made = h.new_library(library, false);
+    h.give_object(name, Some(made))?;
     Ok(())
 }
 /// [MF] The object which an argument of a method of a Dictionary refers to, which has to be
@@ -1133,7 +1146,7 @@ pub fn are_equal<O: Objects + ?Sized>(h: &O, method: &str, a: Option<usize>, b: 
     }
     // "equal" of a collection compares its elements (clseqn0d), and is not executed from
     // another collection.
-    let is_collection = |o: Option<usize>| matches!(o.map(|o| h.library(o)), Some(Some(Library::Dictionary { .. } | Library::Bag { .. } | Library::Array { .. } | Library::Ordered { .. } | Library::Set { .. })));
+    let is_collection = |o: Option<usize>| matches!(o.map(|o| h.library(o)), Some(Some(Library::Dictionary { .. } | Library::Associations { .. } | Library::Bag { .. } | Library::Array { .. } | Library::Ordered { .. } | Library::Set { .. })));
     if is_collection(a) || is_collection(b) {
         return wrong(format!("not supported: {method:?} of a collection with an element which is a collection, whose \"equal\" is not executed from another collection"));
     }
@@ -1269,6 +1282,169 @@ pub fn to_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
     }
     if !h.is_gone(object) {
         h.set_library(object, Library::Dictionary { entries, identity, keys, data });
+    }
+    Ok(())
+}
+
+/// [MF] A message to a Dictionary or IdentityDictionary "ofAssociations" (cldict0r), which "only
+/// stores the object handles to the associations, and you don't have to extract the key and value
+/// from the association before putting it in the dictionary" (opfwcl): it finds them by their
+/// keys, as `to_dictionary` finds its entries. What the pages do not tell is refused: another
+/// association with the key of one which it holds, and which association "includes" looks for.
+pub fn to_association_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let returning = h.returning();
+    let Some(Library::Associations { mut pairs, identity, keys, data }) = h.library(object).cloned() else { unreachable!("it is a Dictionary \"ofAssociations\"") };
+    let which = if identity { "an IdentityDictionary \"ofAssociations\"" } else { "a Dictionary \"ofAssociations\"" };
+    let the = if identity { "IdentityDictionary" } else { "Dictionary" };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let one = |m: &str| -> Result<&H::Arg, H::Error> { match arguments {
+        [a] => Ok(a),
+        _ => wrong(format!("the method {m:?} has one parameter")),
+    } };
+    let nothing_back = |m: &str| -> Result<(), H::Error> { match &returning {
+        Some(Given { name: to, .. }) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    } };
+    // The key and the data of an association which it holds.
+    let parts = |this: &H, p: usize| match this.library(p) {
+        Some(Library::Pair { key, data, .. }) => (*key, *data),
+        _ => unreachable!("a Dictionary \"ofAssociations\" holds instances of Association"),
+    };
+    // Where the association of a key is.
+    let find = |this: &H, m: &str, all: &[usize], key: Option<usize>| -> Result<Option<usize>, H::Error> {
+        let equal = equality(this, m, identity);
+        for (i, &p) in all.iter().enumerate() {
+            if equal(parts(this, p).0, key)? {
+                return Ok(Some(i));
+            }
+        }
+        Ok(None)
+    };
+    // "This new dictionary will actually store instances of assocTemplate" (cldict0r).
+    let pair_in = |this: &H, m: &str, a: &H::Arg| -> Result<usize, H::Error> {
+        match object_of(this, m, a)? {
+            Some(p) if matches!(this.library(p), Some(Library::Pair { templates, .. }) if *templates == (keys, data)) => Ok(p),
+            _ => wrong(format!(
+                "not supported: {m:?} of {which} with {}, which is not an instance of the Association template of the {the}, as the pages do not tell what it does then",
+                this.name_of(a)
+            )),
+        }
+    };
+    // "Raise an exception if the dictionary does not contain aKey" (cldict02, cldict05, cldict0z).
+    let missing = |this: &H, m: &str, key: &H::Arg| raised(format!("the {the} has no key {} for {m:?}", this.name_of(key)));
+    if is("add") {
+        // "Add the association (anElement) to this dictionary. If the dictionary already
+        // contains this association then it is not added" (cldict01).
+        let e = one("add")?;
+        nothing_back("add")?;
+        let p = pair_in(h, "add", e)?;
+        if !pairs.contains(&p) {
+            let key = parts(h, p).0;
+            if key.is_none() {
+                return wrong(format!("not supported: \"add\" of {which} with {}, whose key is null", h.name_of(e)));
+            }
+            if find(h, "add", &pairs, key)?.is_some() {
+                return wrong(format!(
+                    "not supported: \"add\" of {which} with {}, another association with the key of one which it holds, as the pages do not tell whether it replaces that one or is not added",
+                    h.name_of(e)
+                ));
+            }
+            pairs.push(p);
+        }
+    } else if is("atPut") {
+        // "Store lnkData at aKey. If this dictionary does not contain aKey then it creates a new
+        // entry" (cldict07): an instance of its Association template.
+        let [key, value] = arguments else { return wrong("the method \"atPut\" has two parameters".into()) };
+        nothing_back("atPut")?;
+        let Some(k) = part_in(h, "atPut", key, keys)? else { return wrong(format!("not supported: \"atPut\" with {}, which is null, as the key", h.name_of(key))) };
+        let found = find(h, "atPut", &pairs, Some(k))?;
+        if found.is_some() {
+            h.forget(k);
+        }
+        let d = part_in(h, "atPut", value, data)?;
+        match found {
+            Some(i) => {
+                let key = parts(h, pairs[i]).0;
+                h.set_library(pairs[i], Library::Pair { templates: (keys, data), key, data: d });
+            }
+            None => pairs.push(h.new_library(Library::Pair { templates: (keys, data), key: Some(k), data: d }, false)),
+        }
+    } else if is("at") || is("atOrNil") || is("associationAt") || is("includesKey") || is("removeKey") {
+        // "Returns the data at aKey" (cldict05); "If this dictionary does not contain aKey then
+        // NULL is returned" (cldict06); "Returns the association at aKey" (cldict02); "Return true
+        // if this dictionary includes aKey" (cldict0j); "Remove aKey from this dictionary"
+        // (cldict0z).
+        let key = one(name)?;
+        let k = part_in(h, name, key, keys)?;
+        let found = find(h, name, &pairs, k)?;
+        k.map(|k| h.forget(k));
+        if is("includesKey") {
+            h.give_boolean("includesKey", found.is_some(), "PIC 99 COMP-5")?;
+        } else if is("removeKey") {
+            nothing_back("removeKey")?;
+            let Some(i) = found else { return missing(h, "removeKey", key) };
+            pairs.remove(i);
+        } else if is("associationAt") {
+            let Some(i) = found else { return missing(h, "associationAt", key) };
+            h.give_object("associationAt", Some(pairs[i]))?;
+        } else {
+            let value = match found {
+                Some(i) => parts(h, pairs[i]).1,
+                None if is("at") => return missing(h, "at", key),
+                None => None,
+            };
+            give_element(h, name, value, data)?;
+        }
+    } else if is("includesAssociation") || is("removeAssociation") {
+        // "Return true if this dictionary includes the association anElement" (cldict0p);
+        // "Removes the association anElement from this dictionary" (cldict0y). Whether another
+        // association with the same key is included, and what removing one which it does not hold
+        // does, the pages do not tell.
+        let e = one(name)?;
+        let p = pair_in(h, name, e)?;
+        let at = pairs.iter().position(|&q| q == p);
+        if is("removeAssociation") {
+            nothing_back("removeAssociation")?;
+            let Some(i) = at else {
+                return wrong(format!("not supported: \"removeAssociation\" of {which} with {}, which it does not hold, as its page does not tell what it does then", h.name_of(e)));
+            };
+            pairs.remove(i);
+        } else {
+            let is_there = match at {
+                Some(_) => true,
+                None if find(h, name, &pairs, parts(h, p).0)?.is_none() => false,
+                None => {
+                    return wrong(format!(
+                        "not supported: \"includesAssociation\" of {which} with {}, another association with the key of one which it holds, as its page does not tell whether it compares the associations or their keys",
+                        h.name_of(e)
+                    ))
+                }
+            };
+            h.give_boolean("includesAssociation", is_there, "PIC 99 COMP-5")?;
+        }
+    } else if is("includes") || is("occurrencesOf") {
+        return wrong(format!("not supported: {name:?} of {which}, as the pages do not tell whether it looks for an association or for data"));
+    } else if is("size") || is("isEmpty") {
+        // (clbagg0d, clcoll0s)
+        if !arguments.is_empty() {
+            return wrong(format!("the method {name:?} has no parameters, but INVOKE has USING"));
+        }
+        match is("size") {
+            true => h.give_integer("size", i32::try_from(pairs.len()).map_err(|_| format!("the {the} is too large for \"size\""))?)?,
+            false => h.give_boolean("isEmpty", pairs.is_empty(), "PIC 99 COMP-5")?,
+        }
+    } else if is("finalize") {
+        // "Destroys the collection but not the objects stored within the collection" (clcoll0n).
+        if !arguments.is_empty() {
+            return wrong("the method \"finalize\" has no parameters, but INVOKE has USING".into());
+        }
+        h.finalize(object);
+        h.give_object("finalize", None)?;
+    } else {
+        return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
+    }
+    if !h.is_gone(object) {
+        h.set_library(object, Library::Associations { pairs, identity, keys, data });
     }
     Ok(())
 }
@@ -2258,6 +2434,11 @@ pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], n
             return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
         }
         if is("setkey") {
+            // A Dictionary "ofAssociations" finds the associations by their keys (cldict0r).
+            let held = (0..h.count()).any(|o| matches!(h.library(o), Some(Library::Associations { pairs, .. }) if pairs.contains(&object)));
+            if held {
+                return wrong("not supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key".into());
+            }
             key = pair_part(h, name, a, templates.0)?;
         } else {
             data = pair_part(h, name, a, templates.1)?;

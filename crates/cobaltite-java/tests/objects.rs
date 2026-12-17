@@ -119,6 +119,60 @@ fn association_instances() {
     check("oo-associations", fixture("oo-associations-mf"));
 }
 
+/// A Dictionary "ofAssociations", which stores instances of Association (cldict0r, opfwcl):
+/// "add" (cldict01), "at" (cldict05), "atPut" (cldict07), "associationAt" (cldict02),
+/// "includesAssociation" (cldict0p), "removeAssociation" (cldict0y), "includesKey" (cldict0j),
+/// "removeKey" (cldict0z), "size", "isEmpty", and "at" of a key which it does not have, which
+/// raises an exception (cldict05).
+#[test]
+fn dictionary_of_associations() {
+    check("oo-dictassoc", fixture("oo-dictassoc-mf"));
+}
+
+/// A program with a clone of Association of a key of three characters and data of COBOLComp5,
+/// a Dictionary "ofAssociations" of it, D, and an association in it, A, then `statements`.
+fn associations(statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Association IS CLASS \"associtn\"\n    Dictionary IS CLASS \"dictinry\"\n    \
+         IdentityDictionary IS CLASS \"idictnry\"\n    CharacterArray IS CLASS \"chararry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n\
+         01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+         01 N PIC S9(9) COMP-5 VALUE 3.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\n01 X PIC X(6) VALUE \"banana\".\n\
+         PROCEDURE DIVISION.\n    INVOKE cobolpicx \"newClass\" USING N RETURNING T\n    SET S TO COBOLComp5\n    INVOKE Association \"newClass\" USING T S RETURNING C\n    \
+         INVOKE Dictionary \"ofAssociations\" USING C N RETURNING D\n    MOVE \"abc\" TO K\n    MOVE 42 TO V\n    INVOKE C \"keyData\" USING K V RETURNING A\n    \
+         INVOKE D \"add\" USING A\n{statements}\n    STOP RUN.\n"
+    )
+}
+
+/// An IdentityDictionary "ofAssociations", which finds "the same object reference as myKey"
+/// (clidic00), and what the pages of a Dictionary "ofAssociations" do not tell, refused as in the
+/// interpreter: another association with the key of one which it holds (cldict01, cldict0p),
+/// "removeAssociation" of one which it does not hold (cldict0y), "setkey" of one which it holds,
+/// an instance of another template (cldict0r) and "includes".
+#[test]
+fn dictionary_of_associations_as_in_the_interpreter() {
+    let other = "MOVE 1 TO V\nINVOKE C \"keyData\" USING K V RETURNING B\n";
+    let groups = [
+        associations(
+            "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE CharacterArray \"withLengthValue\" USING N X RETURNING T\n\
+             INVOKE IdentityDictionary \"ofAssociations\" USING Association N RETURNING D\nINVOKE Association \"key\" USING S RETURNING A\n\
+             INVOKE D \"add\" USING A\nINVOKE D \"includesKey\" USING T RETURNING R\nDISPLAY R\nINVOKE D \"includesKey\" USING S RETURNING R\nDISPLAY R\n\
+             INVOKE D \"at\" USING S RETURNING P\nIF P = NULL DISPLAY \"null\" END-IF\nINVOKE D \"atPut\" USING S T\nINVOKE A \"getData\" RETURNING P\n\
+             IF P = T DISPLAY \"data\" END-IF",
+        ),
+        associations(&format!("{other}INVOKE D \"add\" USING B")),
+        associations(&format!("{other}INVOKE D \"includesAssociation\" USING B RETURNING R")),
+        associations(&format!("{other}INVOKE D \"removeAssociation\" USING B")),
+        associations("MOVE \"xyz\" TO K\nINVOKE A \"setkey\" USING K"),
+        associations("INVOKE Association \"key\" USING D RETURNING B\nINVOKE D \"add\" USING B"),
+        associations("INVOKE D \"includes\" USING V RETURNING R"),
+        associations("MOVE \"xyz\" TO K\nINVOKE D \"associationAt\" USING K RETURNING B"),
+    ];
+    for (n, g) in groups.into_iter().enumerate() {
+        check(&format!("oo-dictassoc-{n}"), g);
+    }
+}
+
 /// A CharacterArray or ByteArray of `text`, and `statements`.
 fn hexadecimal(class: &str, text: &str, statements: &str) -> String {
     format!(

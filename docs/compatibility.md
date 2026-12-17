@@ -1460,6 +1460,19 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   Association as its template, as a Dictionary above, but which finds a key "only if the
   dictionary contained the same object reference". Its `includes` and `occurrencesOf` are refused,
   as no page tells whether it compares the data by value too.
+- A Dictionary or IdentityDictionary "ofAssociations", which "will actually store instances of
+  assocTemplate" (cldict0r): "the actual dictionary only stores the object handles to the
+  associations" (opfwcl), so what `setData` of one stores is what `at` gives back. `add` of an
+  instance of its template, which "If the dictionary already contains this association then it
+  is not added" (cldict01); `atPut`, which stores the data in the association of the key or makes
+  a new association (cldict07); `associationAt` (cldict02), `includesAssociation` and
+  `removeAssociation` of one which it holds (cldict0p, cldict0y); and `at`, `atOrNil`,
+  `includesKey`, `removeKey`, `size`, `isEmpty` and `finalize` as of a Dictionary "ofValues".
+  Refused, as no page tells: `add` and `includesAssociation` of another association with the key
+  of one which it holds (whether it replaces it, and whether associations or keys are compared),
+  `removeAssociation` of one which it does not hold, `setkey` of an association which it holds,
+  an instance of another template, and `includes` and `occurrencesOf`, of which no page tells
+  whether they look for an association or for data.
 - A ValueSet (`ValueSet is class "valueset"`, clvalu00) "ofReferences", in which "Duplicates are
   not allowed", compared by "equal" as above, and an IdentitySet (`IdentitySet is class "iset"`,
   cliset00), which "compares object references instead of values": `add`, `includes`,
@@ -1703,8 +1716,7 @@ These are refused:
   of strings which differ only by spaces at their end, as the page does not tell whether they are
   equal; one of the two classes with the other, as an argument or in a collection; and reading or
   writing past the end of an item. A class which inherits from CharacterArray.
-- Of Dictionary: "ofAssociations", which stores instances of Association; the methods which
-  depend on the order of the entries, which the reference does not tell, as `keys`, `do` and
+- Of Dictionary: the methods which depend on the order of the entries, which the reference does not tell, as `keys`, `do` and
   `display`; keys or data of a class which has an "equal" or "hash" of its own, as methods
   written in COBOL are not executed from the class library; and a CharacterArray compared with
   an object of another class.

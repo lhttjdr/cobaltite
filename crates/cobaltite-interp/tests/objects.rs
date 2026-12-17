@@ -1150,6 +1150,84 @@ fn micro_focus_association_instances() {
 }
 
 #[test]
+fn micro_focus_dictionary_of_associations() {
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Association IS CLASS \"associtn\"\n    Dictionary IS CLASS \"dictinry\"\n    \
+             IdentityDictionary IS CLASS \"idictnry\"\n    CharacterArray IS CLASS \"chararry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n\
+             01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+             01 N PIC S9(9) COMP-5 VALUE 3.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.\n01 L PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\n01 X PIC X(6) VALUE \"banana\".\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_in(&[&client], Dialect::MicroFocus)
+    };
+    // "Return a new instance of Dictionary capable of holding a number of associations indicated
+    // by lnkSize. The class of Associations to be stored is indicated by assocTemplate. This new
+    // dictionary will actually store instances of assocTemplate" (cldict0r), "only the object
+    // handles to the associations" (opfwcl): a key of three characters and data of COBOLComp5.
+    let make = "INVOKE cobolpicx \"newClass\" USING N RETURNING T\nSET S TO COBOLComp5\nINVOKE Association \"newClass\" USING T S RETURNING C\n\
+                INVOKE Dictionary \"ofAssociations\" USING C N RETURNING D\nMOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE C \"keyData\" USING K V RETURNING A\n\
+                INVOKE D \"add\" USING A\n";
+    // "If the dictionary already contains this association then it is not added" (cldict01); the
+    // data which "setData" of the association stores (classn0q) is what "at" gives back
+    // (cldict05); "Store lnkData at aKey" in it, or "If this dictionary does not contain aKey
+    // then it creates a new entry" (cldict07); "Returns the association at aKey" (cldict02);
+    // "includesAssociation" (cldict0p), "removeAssociation" (cldict0y), "includesKey"
+    // (cldict0j), "removeKey" (cldict0z), "size" and "isEmpty" (clbagg0d, clcoll0s).
+    let used = format!(
+        "{make}INVOKE D \"add\" USING A\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+         MOVE 7 TO V\nINVOKE A \"setData\" USING V\nMOVE 0 TO V\nINVOKE D \"at\" USING K RETURNING V\nDISPLAY V\n\
+         MOVE 9 TO V\nINVOKE D \"atPut\" USING K V\nMOVE 0 TO V\nINVOKE A \"getData\" RETURNING V\nDISPLAY V\n\
+         MOVE \"xyz\" TO K\nMOVE 5 TO V\nINVOKE D \"atPut\" USING K V\nINVOKE D \"associationAt\" USING K RETURNING B\n\
+         MOVE SPACES TO K\nINVOKE B \"getkey\" RETURNING K\nDISPLAY K\n\
+         INVOKE D \"includesAssociation\" USING A RETURNING R\nDISPLAY R\nINVOKE D \"removeAssociation\" USING A\n\
+         INVOKE D \"includesAssociation\" USING A RETURNING R\nDISPLAY R\nINVOKE D \"size\" RETURNING L\nDISPLAY L\n\
+         MOVE \"abc\" TO K\nINVOKE D \"includesKey\" USING K RETURNING R\nDISPLAY R\n\
+         MOVE \"xyz\" TO K\nINVOKE D \"removeKey\" USING K\nINVOKE D \"isEmpty\" RETURNING R\nDISPLAY R"
+    );
+    assert_eq!(run(&used), "+0000000001\n+0000000007\n+0000000009\nxyz\n001\n000\n+0000000001\n000\n001\n");
+    // An IdentityDictionary "ofAssociations" of Association, whose keys and data are objects,
+    // finds "the same object reference as myKey" (clidic00).
+    let identity = "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE CharacterArray \"withLengthValue\" USING N X RETURNING T\n\
+                    INVOKE IdentityDictionary \"ofAssociations\" USING Association N RETURNING D\nINVOKE Association \"key\" USING S RETURNING A\n\
+                    INVOKE D \"add\" USING A\nINVOKE D \"includesKey\" USING T RETURNING R\nDISPLAY R\nINVOKE D \"includesKey\" USING S RETURNING R\nDISPLAY R\n\
+                    INVOKE D \"at\" USING S RETURNING P\nIF P = NULL DISPLAY \"null\" END-IF\nINVOKE D \"atPut\" USING S T\nINVOKE A \"getData\" RETURNING P\n\
+                    IF P = T DISPLAY \"data\" END-IF";
+    assert_eq!(run(identity), "000\n001\nnull\ndata\n");
+    // What the pages do not tell.
+    let other = format!("{make}MOVE 1 TO V\nINVOKE C \"keyData\" USING K V RETURNING B\n");
+    assert_eq!(
+        run(&format!("{other}INVOKE D \"add\" USING B")),
+        "not supported: \"add\" of a Dictionary \"ofAssociations\" with B, another association with the key of one which it holds, as the pages do not tell whether it replaces that one or is not added"
+    );
+    assert_eq!(
+        run(&format!("{other}INVOKE D \"includesAssociation\" USING B RETURNING R")),
+        "not supported: \"includesAssociation\" of a Dictionary \"ofAssociations\" with B, another association with the key of one which it holds, as its page does not tell whether it compares the associations or their keys"
+    );
+    assert_eq!(
+        run(&format!("{other}INVOKE D \"removeAssociation\" USING B")),
+        "not supported: \"removeAssociation\" of a Dictionary \"ofAssociations\" with B, which it does not hold, as its page does not tell what it does then"
+    );
+    assert_eq!(
+        run(&format!("{make}MOVE \"xyz\" TO K\nINVOKE A \"setkey\" USING K")),
+        "not supported: \"setkey\" of an Association which a Dictionary \"ofAssociations\" holds, as no page tells whether the dictionary finds it by its new key"
+    );
+    assert_eq!(
+        run(&format!("{make}INVOKE Association \"key\" USING D RETURNING B\nINVOKE D \"add\" USING B")),
+        "not supported: \"add\" of a Dictionary \"ofAssociations\" with B, which is not an instance of the Association template of the Dictionary, as the pages do not tell what it does then"
+    );
+    assert_eq!(
+        run(&format!("{make}INVOKE D \"includes\" USING V RETURNING R")),
+        "not supported: \"includes\" of a Dictionary \"ofAssociations\", as the pages do not tell whether it looks for an association or for data"
+    );
+    assert_eq!(
+        run(&format!("{make}MOVE \"xyz\" TO K\nINVOKE D \"associationAt\" USING K RETURNING B")),
+        "the Dictionary has no key K for \"associationAt\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+}
+
+#[test]
 fn micro_focus_class_initialization() {
     // "Class initialization code is executed when the class is loaded by the RTS; it is only
     // ever executed once", by the time "it receives its first message" (11.4.2): that of the
