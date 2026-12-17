@@ -1421,6 +1421,15 @@ impl Dialect {
             );
             Some((word, say))
         });
+        // KEY after INVALID, which Micro Focus draws as required in WRITE and, from level 20 on,
+        // REWRITE; the grammar takes it as optional, as for the other statements.
+        let micro_focus = self.name == "MF";
+        let mf_level = this.micro_focus_level();
+        let bare = tree.filter(|_| micro_focus).map(|t| bare_invalid_keys(t, mf_level)).unwrap_or_default().into_iter().map(|(token, what)| {
+            let word = all_words.starting_with(&token);
+            let say = format!("{}: {} has no {what}.", word.text(), self.full_title());
+            (word, say)
+        });
         // OCCURS is not for level 01, 66, 77 or 88 in the standard (5.8.3 of ANSI X3.23-1985,
         // 13.16.36.2 of the FCD of 2001, 13.18.37.2 of the CD 1.2 of 2009); the grammar takes it
         // at any level. Levels 66 and 88 have no OCCURS there anyway.
@@ -1463,7 +1472,7 @@ impl Dialect {
             let say = format!("{}: {} with FLAGSTD\"{std}\" and FLAGAS\"{severity}\" does not take this {what}, as it is no part of the standard of 1985.", word.text(), self.title);
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(occurs).chain(iconed).chain(std_iconed).collect()
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).collect()
     }
 
     /// What this dialect does not have of the syntax without text in a source without any token
@@ -2489,6 +2498,36 @@ fn first_data_name(tree: &Rc<Tree>) -> Option<(String, TokenRef)> {
         }
     }
     None
+}
+
+/// INVALID and NOT INVALID without KEY in WRITE and REWRITE, which Micro Focus draws with KEY
+/// underlined: WRITE in all versions (lrpdfc33 and lrpdfc34 of Enterprise Developer 3.0 to 5.0,
+/// HRLHLHPDFC33IMG and HRLHLHPDFC34IMG of 6.0 to 11.0), REWRITE from 5.0 on, level 20
+/// (HRLHLHPDFC03IMG; lrpdfc03 of 3.0 and 4.0 has KEY not underlined). DELETE, READ and START draw
+/// KEY not underlined in all versions (HRLHLHPDF818IMG, HRLHLHPDFB09IMG, HRLHLHPDFC17IMG), as the
+/// standard of 1985 has it everywhere; the grammar takes it so for all statements.
+fn bare_invalid_keys(tree: &Rc<Tree>, level: Option<u32>) -> Vec<(TokenRef, &'static str)> {
+    let rewrite = level.map_or(true, |l| l >= 20);
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        let what = match n.name() {
+            Some("writeStatement") => "INVALID without KEY in WRITE",
+            Some("rewriteStatement") if rewrite => "INVALID without KEY in REWRITE",
+            _ => return,
+        };
+        for c in n.children() {
+            if !(c.is_node_named("invalidKey") || c.is_node_named("notInvalidKey")) {
+                continue;
+            }
+            let tokens: Vec<_> = c.tokens().into_iter().filter(|t| !t.text().trim().is_empty()).collect();
+            let at = tokens.iter().position(|t| t.text().eq_ignore_ascii_case("INVALID"));
+            let Some(at) = at else { continue };
+            if !tokens.get(at + 1).is_some_and(|t| t.text().eq_ignore_ascii_case("KEY")) {
+                found.push((tokens[at].clone(), what));
+            }
+        }
+    });
+    found
 }
 
 /// A split key in READ and START (HRLHLHPDFB10IMG and HRLHLHPDFC18IMG of Enterprise Developer

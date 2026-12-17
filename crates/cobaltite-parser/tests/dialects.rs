@@ -548,6 +548,40 @@ fn micro_focus(environment: &str, data: &str, statements: &str) -> Vec<String> {
     objections(&source, "MF")
 }
 
+/// KEY after INVALID and NOT INVALID: underlined in WRITE in all versions (lrpdfc34 of Net Express
+/// 3.1, lrpdfc33 and lrpdfc34 of Server Express 4.0 SP2 and Enterprise Developer 3.0 to 5.0,
+/// HRLHLHPDFC33IMG and HRLHLHPDFC34IMG of 6.0 to 11.0), in REWRITE from 5.0 on, level 20
+/// (HRLHLHPDFC03IMG; not in lrpdfc03 of Object COBOL 4.1, Server Express 4.0 SP2 and Enterprise
+/// Developer 3.0 and 4.0), and never in DELETE, READ and START (HRLHLHPDF818IMG, HRLHLHPDFB09IMG,
+/// HRLHLHPDFC17IMG, and lrpdf818 and lrpdfc17 of 3.0).
+#[test]
+fn micro_focus_key_after_invalid() {
+    let mf = Dialect::from_name("MF").unwrap();
+    let all: Vec<String> = mf.all_versions().map(|d| d.version.unwrap().to_string()).collect();
+    let from_20: Vec<String> =
+        mf.all_versions().filter(|d| d.micro_focus_level().unwrap() >= 20).map(|d| d.version.unwrap().to_string()).collect();
+    assert!(!from_20.is_empty() && from_20.len() < all.len());
+    let d = "01 R PIC X.";
+    let none: Vec<String> = Vec::new();
+    for (statement, objecting) in [
+        ("WRITE R INVALID KEY CONTINUE NOT INVALID KEY CONTINUE END-WRITE.", &none),
+        ("WRITE R INVALID CONTINUE.", &all),
+        ("WRITE R NOT INVALID CONTINUE.", &all),
+        ("REWRITE R INVALID KEY CONTINUE NOT INVALID KEY CONTINUE END-REWRITE.", &none),
+        ("REWRITE R INVALID CONTINUE.", &from_20),
+        ("REWRITE R NOT INVALID CONTINUE.", &from_20),
+        ("DELETE F INVALID CONTINUE NOT INVALID CONTINUE END-DELETE.", &none),
+        ("READ F INVALID CONTINUE NOT INVALID CONTINUE END-READ.", &none),
+        ("START F INVALID CONTINUE NOT INVALID CONTINUE END-START.", &none),
+    ] {
+        assert_eq!(&versions("MF", d, statement), objecting, "{statement}");
+        let latest = if objecting.is_empty() { [""; 0].to_vec() } else { vec!["INVALID"] };
+        assert_eq!(objections(&program(d, statement), "MF"), latest, "{statement}");
+    }
+    // Only Micro Focus draws it so; the standard of 1985 has KEY optional everywhere.
+    assert_eq!(who(d, "WRITE R INVALID CONTINUE."), ["MF"]);
+}
+
 /// Syntax which Micro Focus has by the Language Reference of Visual COBOL 8.0
 /// (`reference/micro-focus/visual-cobol-8.0-ja`), and which was taken for that of others.
 #[test]
