@@ -752,7 +752,15 @@ change what statements give: `CHECKSINGLETON`, `NOCHECKSINGLETON` and `ANSI92ENT
 `24000` without asking the description, but with `ANSI92ENTRY` it is refused, as the page does not tell what
 happens then (HRDBRHSQLO0A); a `PIC X` host variable is sent up to its first NUL, and with `ALLOWNULLCHAR`
 whole (HRDBRHSQLO04); with `CURSORCASE` the names of cursors are told apart by case, as they are
-written, and without it they are not (HRDBRHSQLO0F). These
+written, and without it they are not (HRDBRHSQLO0F); `BEHAVIOR` chooses whether a cursor which is not declared
+`SCROLL`, `KEYSET`, `DYNAMIC`, `STATIC` or `FORWARD` scrolls: with `OPTIMIZED` and `MAINFRAME`, the default, it is read
+only unless it is `FOR UPDATE`, with `ANSI` updatable unless it is `FOR READ ONLY` (or `READ ONLY` in `DECLARE`), and a
+read only one only goes forward, while an updatable one is `KEYSET` or `DYNAMIC` and scrolls (HRDBRHSQLO08,
+GUID-F656FCDD, GUID-0B03FC41). After `BEHAVIOR` and `TARGETDB` its primitive directives `DEF_CURSOR`, `RO_CURSOR` and
+`UPD_CURSOR` change that, and those for prefetching, concurrency and isolation change nothing here; one before them is
+refused, as it only works after them (RHDBRHSQLO09F008). `BEHAVIOR=UNOPTIMIZED` is refused, as its pages tell that it
+brings back what earlier products did, `FETCH` after `COMMIT` among it, but not which cursors `COMMIT` then closes,
+nor whether one `FOR READ ONLY` scrolls (GUID-643BE97C, GUID-F83D3B45). These
 change nothing here: `DBMAN=ODBC`, `NOAUTOCOMMIT`, `STMTCACHE`, `PREFETCH`, `CONNECTIONPOOL`, `THREAD` (there is one
 thread), the traces (`CTRACE`, `HSFTRACE`, `ODBCTRACE`, `TRACELEVEL`), and what is only for compiling (`CHECK`,
 `FIPSFLAG`, `DB`, `PASS`, and `USER-SQLDA`, which only keeps the precompiler from taking an SQLDA for a host

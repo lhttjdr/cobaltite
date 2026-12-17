@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, External as VarType, ExternalType, HandleKind, LobAttribute, LobPiece, LobRole, LobStatement, LobVerb, OracaArea, OracleSqlda};
 use cobaltite_runtime::{Decimal, Kind, Number, Signs, Repr};
@@ -945,6 +946,9 @@ impl Lowerer<'_> {
         };
         let no = |why: String| error(s, format!("not supported: {}, as {why}", text_of(s)));
         if !matches!(from, FetchFrom::Next) && !c.scrolls {
+            if self.open_esql.is_some() {
+                return no(format!("the cursor {} only goes forward: it is not declared SCROLL, KEYSET, DYNAMIC or STATIC, and BEHAVIOR does not give it a database cursor which scrolls, or it cannot be told here which one (HRDBRHSQLO08)", c.name));
+            }
             return no(format!("the cursor {} is not declared with SCROLL", c.name));
         }
         let has_row = !matches!(from, FetchFrom::Before | FetchFrom::After);
@@ -1570,7 +1574,7 @@ impl Lowerer<'_> {
             (None, Query::Prepared(name)) => self.prepared_at(name, d).unwrap_or_else(|_| Some(SqlText::Host(one(name.clone())))),
             (None, Query::Text { .. }) => None,
         };
-        Ok(Cursor { is_foreign: true, at, ..cursor_of(d, query, self.cursor_case())? })
+        Ok(Cursor { is_foreign: true, at, ..cursor_of(d, query, self.cursor_case(), self.open_esql)? })
     }
 
     /// The database of AT, by its name or a host variable which has it.
@@ -1661,7 +1665,7 @@ impl Lowerer<'_> {
             (None, Query::Prepared(statement)) => self.prepared_at(statement, d)?,
             (None, Query::Text { .. }) => None,
         };
-        Ok(Cursor { at, ..cursor_of(d, query, self.cursor_case())? })
+        Ok(Cursor { at, ..cursor_of(d, query, self.cursor_case(), self.open_esql)? })
     }
 
     // -- host variables ------------------------------------------------------
@@ -2386,11 +2390,19 @@ fn is_oracle_sqlda_name(clause: &Rc<Tree>) -> bool {
     })
 }
 
-fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool) -> Result<Cursor> {
+fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool, open_esql: Option<OpenEsqlOptions>) -> Result<Cursor> {
     let says = |clause: &str, text: &str| d.child_named(clause).is_some_and(|c| upper(&c) == text);
     // KEYSET, DYNAMIC and STATIC of OpenESQL scroll; FORWARD is DYNAMIC which only goes forward
     // (SET SCROLLOPTION of Visual COBOL 11.0).
-    let scrolls = says("scrollability", "SCROLL") || ["KEYSET", "DYNAMIC", "STATIC"].iter().any(|w| says("cursorScrolling", w));
+    let declared = says("scrollability", "SCROLL") || ["KEYSET", "DYNAMIC", "STATIC"].iter().any(|w| says("cursorScrolling", w));
+    let forward = says("scrollability", "NO SCROLL") || says("cursorScrolling", "FORWARD");
+    // Otherwise BEHAVIOR of OpenESQL chooses the database cursor, by whether the cursor is updatable
+    // (HRDBRHSQLO08, BKDBDBESQL08F001).
+    let by_behavior = || match (open_esql, updatability(d)) {
+        (Some(o), Some(updates)) => o.cursor_scrolls(updates),
+        _ => false,
+    };
+    let scrolls = declared || (!forward && by_behavior());
     let sensitivity = d.child_named("sensitivity").map(|c| upper(&c).split_whitespace().collect::<Vec<_>>().join(" "));
     // SENSITIVE alone is SENSITIVE DYNAMIC.
     let counts_rows = match sensitivity.as_deref() {
@@ -2410,6 +2422,34 @@ fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool) -> Result<Cursor> {
         at: None,
         current_of: false,
     })
+}
+
+/// Whether the query of a cursor is FOR UPDATE (`Some(Some(true))`), FOR READ ONLY or FOR FETCH ONLY, or neither
+/// (`Some(None)`), for DEF_CURSOR of OpenESQL (BKDBDBESQL08F001); READ ONLY and FAST FORWARD of OpenESQL are
+/// read only. `None` when it cannot be told here: a prepared statement, which has it in its text, a query which
+/// is not a SELECT, or another concurrency, which the pages do not tell of.
+fn updatability(d: &Rc<Tree>) -> Option<Option<bool>> {
+    let concurrency = d.child_named("cursorConcurrency").map(|c| upper(&c).split_whitespace().collect::<String>());
+    let query = d.child_named("queryExpression")?;
+    let select = query.child_named("selectStatement").or_else(|| query.child_named("withSelectStatement"));
+    let clause = match (&select, query.child_named("cursorTail")) {
+        (Some(s), _) => s.child_named("updatability").map(|u| upper(&u)),
+        (None, Some(tail)) => Some(upper(&tail)).filter(|t| t.contains("FOR ")),
+        (None, None) if query.has_child("subquery") => None,
+        (None, None) => return None,
+    };
+    let words = clause.map(|c| c.split_whitespace().collect::<Vec<_>>().join(" "));
+    let by_clause = match words.as_deref() {
+        None => None,
+        Some(w) if w.contains("FOR UPDATE") => Some(true),
+        Some(w) if w.contains("FOR READ ONLY") || w.contains("FOR FETCH ONLY") => Some(false),
+        Some(_) => None,
+    };
+    match concurrency.as_deref() {
+        None => Some(by_clause),
+        Some("READONLY" | "FASTFORWARD") if by_clause != Some(true) => Some(Some(false)),
+        Some(_) => None,
+    }
 }
 
 /// The declarations of cursors in a program, without those of the programs in it.

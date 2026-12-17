@@ -2953,7 +2953,7 @@ fn sql_directive_of_micro_focus() {
     let failed = with("SQL(CLOSE_ON_ROLLBACK=NO ANSI92ENTRY)", &rows, &procedure).1.unwrap_err();
     assert!(failed.contains("is still open after ROLLBACK"), "{failed}");
     // What is refused, with the reason.
-    for (directive, why) in [("SQL(AUTOCOMMIT)", "AUTOCOMMIT"), ("SQL(DBMAN=JDBC)", "JVM COBOL"), ("SQL(BEHAVIOR=ANSI)", "not done yet")] {
+    for (directive, why) in [("SQL(AUTOCOMMIT)", "AUTOCOMMIT"), ("SQL(DBMAN=JDBC)", "JVM COBOL"), ("SQL(DATE=ISO)", "not done yet")] {
         let source = format!("$SET {directive}\n{}", source("SQL{COMMIT} DISPLAY SQLCODE.").replace(SQLCA, OPEN_ESQL_SQLCA));
         MICRO_FOCUS.with(|m| m.set(true));
         let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
@@ -2987,6 +2987,68 @@ fn checkdupcursor_of_open_esql() {
     for directive in ["SQL(ANSI92ENTRY)", "SQL(ANSI92ENTRY CHECKDUPCURSOR)"] {
         let failed = with_sql_directive(directive, &rows, checked).1.unwrap_err();
         assert!(failed.contains("is open already, and what happens then is not supported"), "{directive}: {failed}");
+    }
+}
+
+/// BEHAVIOR chooses the database cursor of one which is not declared SCROLL, KEYSET, DYNAMIC, STATIC or
+/// FORWARD: OPTIMIZED and MAINFRAME, the default, make it read only unless it is FOR UPDATE, ANSI updatable
+/// unless it is FOR READ ONLY; a read only one is FORWARD, an updatable one KEYSET or DYNAMIC, which scroll
+/// (HRDBRHSQLO08, GUID-F656FCDD, GUID-0B03FC41). The primitive directives change that after BEHAVIOR and
+/// TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F001, BKDBDBESQL08F004, BKDBDBESQL08F006); those for prefetching,
+/// concurrency and isolation change nothing here (BKDBDBESQL08F002, BKDBDBESQL08F003, BKDBDBESQL08F005,
+/// GUID-C30B590B). UNOPTIMIZED is refused (GUID-643BE97C, GUID-F83D3B45).
+#[test]
+fn behavior_of_open_esql() {
+    let lowered = |directive: &str, procedure: &str| {
+        let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = lowered_with(&source, None).map(|_| ());
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    let scrolling = |query: &str| {
+        let toml = answer(query, "rows = [[\"A1\"], [\"A2\"]]");
+        let procedure = format!("SQL{{DECLARE C1 CURSOR FOR {query}}} SQL{{OPEN C1}} SQL{{FETCH LAST C1 INTO :NAME}} DISPLAY NAME.
+            SQL{{FETCH PRIOR C1 INTO :NAME}} DISPLAY NAME.");
+        (toml, procedure)
+    };
+    let (update, read_only, neither) = ("SELECT A FROM T FOR UPDATE OF A", "SELECT A FROM T FOR READ ONLY", "SELECT A FROM T");
+    let scrolls = |directive: &str, query: &str| {
+        let (toml, procedure) = scrolling(query);
+        assert_eq!(with_sql_directive(directive, &toml, &procedure), ("A2   \nA1   \n".into(), Ok(0)), "{directive}: {query}");
+    };
+    let forward = |directive: &str, query: &str| {
+        let errors = lowered(directive, &scrolling(query).1).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward")), "{directive}: {query}: {errors:?}");
+    };
+    for directive in ["SQL", "SQL(BEHAVIOR=OPTIMIZED)", "SQL(BEHAVIOR=MAINFRAME)"] {
+        scrolls(directive, update);
+        forward(directive, neither);
+        forward(directive, read_only);
+    }
+    scrolls("SQL(BEHAVIOR=ANSI)", update);
+    scrolls("SQL(BEHAVIOR=ANSI)", neither);
+    forward("SQL(BEHAVIOR=ANSI)", read_only);
+    // READ ONLY of OpenESQL in DECLARE makes it read only.
+    let errors = lowered("SQL(BEHAVIOR=ANSI)", "SQL{DECLARE C1 READ ONLY CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH LAST C1 INTO :NAME}.").unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the cursor C1 only goes forward")), "{errors:?}");
+    // The primitive directives.
+    forward("SQL(TARGETDB=ORACLE BEHAVIOR=OPTIMIZED UPD_CURSOR=FORWARD)", update);
+    scrolls("SQL(TARGETDB=ORACLE BEHAVIOR=OPTIMIZED DEF_CURSOR=UPD)", neither);
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI RO_CURSOR=STATIC)", read_only);
+    forward("SQL(TARGETDB=DB2 BEHAVIOR=ANSI DEF_CURSOR=RO)", neither);
+    // BEHAVIOR sets them to its own again.
+    scrolls("SQL(TARGETDB=DB2 BEHAVIOR=ANSI DEF_CURSOR=RO)\n$SET SQL(BEHAVIOR=ANSI)", neither);
+    let others = "SQL(TARGETDB=INFORMIX BEHAVIOR=MAINFRAME PF_RO_CURSOR=16 PF_UPD_CURSOR=4K UPD_CONCURRENCY=OPTCC IC_FH_ISOLATION=RR ISOLATION=CR AUTOFETCH NOAUTOFETCH)";
+    scrolls(others, update);
+    forward(others, neither);
+    for (directive, why) in [
+        ("SQL(BEHAVIOR=OPTIMIZED DEF_CURSOR=UPD)", "only works after BEHAVIOR and TARGETDB"),
+        ("SQL(TARGETDB=DB2 DEF_CURSOR=UPD BEHAVIOR=ANSI)", "only works after BEHAVIOR and TARGETDB"),
+        ("SQL(BEHAVIOR=UNOPTIMIZED)", "brings back what earlier products did"),
+    ] {
+        let errors = lowered(directive, "SQL{COMMIT}.").unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
     }
 }
 
