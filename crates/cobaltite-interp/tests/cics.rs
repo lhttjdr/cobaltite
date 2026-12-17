@@ -1073,12 +1073,19 @@ fn refusals() {
     refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) EQUAL GTEQ}.", "EXEC CICS READ cannot have both EQUAL and GTEQ");
     refused("CICS{SEND MAP('M9')}.", "there is no record M9O for the map");
     refused("CICS{HANDLE CONDITION NOTHING(L1)}. L1.", "not supported: the option NOTHING of EXEC CICS HANDLE CONDITION");
-    // No page found says whether they count from 0 or 1 (dfhp4_assign, dfhp333); SET gives pages
-    // as a 3270 data stream (HCOMCMDEVES023), which no page read describes.
+    // No page says whether they count from 0 or 1: "the origin of the map (the position of the
+    // upper left corner)" (dfhp333 of 5.3 and 6.x; ASSIGN of 6.x, of 3.2 (SC34-6819-03) and of
+    // CICS TX 11.1; dfhp4_assign; dfhp332 of 5.4; HRRHCAPIAA08). SET gives the pages as a 3270 data
+    // stream (dfhp32q, HCOMCMDEVES023), whose orders are described (dfhp3az to dfhp3b4,
+    // GA23-0059-07), but not which of them BMS writes for a page of maps.
     for option in ["MAPLINE", "MAPCOLUMN", "MAPHEIGHT", "MAPWIDTH"] {
         refused(&format!("CICS{{ASSIGN {option}(L)}}."), &format!("not supported: the option {option} of EXEC CICS ASSIGN"));
     }
     refused("CICS{SEND MAP('M1') MAPONLY ACCUM SET(R)}.", "not supported: the option SET of EXEC CICS SEND");
+    // ROUTE: "ROUTE コマンドはサポートされていません" (HRRHCAPIAR0Q of Enterprise Developer 11.0);
+    // CICS TS delivers its messages to other terminals, and one for the terminal alone raises
+    // RTEFAIL (dfhp4_route), after which no page says what becomes of the message.
+    refused("CICS{ROUTE}.", "not supported: EXEC CICS ROUTE");
     let errors = lowered(&program("P", "01 DFHBMSCA. 02 DFHBMBRY PIC X. 01 A PIC X.", "", "MOVE DFHBMBRY TO A. CICS{RETURN}.")).map(|p| p[0].to_string()).unwrap_err();
     assert_eq!(errors, ["the value of DFHBMBRY is not known: the copybook of IBM is needed for it"]);
 }
@@ -1326,9 +1333,16 @@ fn paged() -> String {
 const PAGE_1: &str = "page 1\n    01| Header\n    02| item 1\n    03| item 2\n    04| item 3\n    05| item 4\n    06| item 5\n    cursor 01,01";
 const PAGE_2: &str = "page 2\n    01| item 6\n    02| item 7\n    cursor 01,01";
 
+/// The keys of `[cics]` at the start of a description, and the tables after them.
+fn head_and_tables(toml: &str) -> (&str, &str) {
+    let at = toml.match_indices('[').find(|&(i, _)| i == 0 || toml.as_bytes()[i - 1] == b'\n').map_or(toml.len(), |(i, _)| i);
+    toml.split_at(at)
+}
+
 #[track_caller]
 fn check_paging(toml: &str, procedure: &str, expected: &str) {
-    let d = check_all(&format!("[cics]\n{PAGE}{MAPSET}{toml}"), &program("P", &format!("{DATA} {SYMBOLIC}"), "01 DFHCOMMAREA PIC X.", procedure), expected);
+    let (head, tables) = head_and_tables(toml);
+    let d = check_all(&format!("[cics]\n{head}{PAGE}{MAPSET}{tables}"), &program("P", &format!("{DATA} {SYMBOLIC}"), "01 DFHCOMMAREA PIC X.", procedure), expected);
     assert_eq!(d.unused(), Vec::<String>::new());
 }
 
@@ -1404,21 +1418,50 @@ fn send_map_paging_and_cspg() {
 }
 
 #[test]
+fn cspg_messages() {
+    // The messages of CSPG, of the pages of CICS TS 6.x: a page which is not there, DFHTP4108,
+    // "The last valid page displayed is still the current page"; a retrieve function which is
+    // none of "A, C, L, N, P, Q, or a number", DFHTP4110; "nnnn must be a number", DFHTP4127; a
+    // purge function which is none of "A, B, C, H, or R", DFHTP4111; a copy to a terminal which
+    // "does not exist", DFHTP4112, as the description has one; and after the message was purged,
+    // "Attempting to PURGE, COPY or CHAIN, but no pages are currently connected to this terminal",
+    // DFHTP4103, and for a request to retrieve DFHTP4104.
+    let cspg = format!("terminal = 'T001'\n{}chain = 'C/'\ncopy = 'K/'\n", CSPG);
+    let inputs = typed(&["P/3", "P/N", "P/N", "P/C", "P/Z", "P/+x", "P/0", "T/Z", "K/T999", "T/B", "T/B", "K/T999", "P/1"]);
+    check_paging(
+        &format!("{cspg}{inputs}"),
+        &format!("{PAGED} CICS{{SEND PAGE}}."),
+        &format!(
+            "{}EXEC CICS SEND PAGE\n    2 pages for CSPG\nCSPG\n    {PAGE_1}\n    ENTER P/3\n    DFHTP4108\n    ENTER P/N\n    {PAGE_2}\n    ENTER P/N\n    DFHTP4108\n\
+            \x20   ENTER P/C\n    {PAGE_2}\n    ENTER P/Z\n    DFHTP4110\n    ENTER P/+x\n    DFHTP4127\n    ENTER P/0\n    DFHTP4108\n    ENTER T/Z\n    DFHTP4111\n\
+            \x20   ENTER K/T999\n    DFHTP4112\n    ENTER T/B\n    purged\n    ENTER T/B\n    DFHTP4103\n    ENTER K/T999\n    DFHTP4103\n    ENTER P/1\n    DFHTP4104\n",
+            paged()
+        ),
+    );
+}
+
+#[test]
 fn what_paging_needs() {
-    let toml = |cspg: &str, inputs: &[&str]| format!("{PAGE}{MAPSET}{cspg}{}", typed(inputs));
+    let toml = |cspg: &str, inputs: &[&str]| {
+        let (head, tables) = head_and_tables(cspg);
+        format!("{head}{PAGE}{MAPSET}{tables}{}", typed(inputs))
+    };
     let send = format!("{PAGED} CICS{{SEND PAGE}}.");
     map_fails(&format!("{PAGE}{MAPSET}"), &send, "PAGING needs `cics.paging` in the description");
     map_fails(&toml(&CSPG.replace("ati = true\n", ""), &[]), &send, "the description needs `ati` in `cics.paging`");
     map_fails(&toml(CSPG, &[]), "CICS{SEND MAP('H') MAPSET('S') MAPONLY PAGING}.", "not supported: PAGING without ACCUM");
     // No page says what CSPG does with these.
-    map_fails(&toml(CSPG, &["P/3"]), &send, "as the message has 2 pages");
-    map_fails(&toml(CSPG, &["P/P"]), &send, "as the message has 2 pages");
     map_fails(&toml(&CSPG.replace("ati = true", "ati = false"), &["P/N"]), &send, "before a page is shown");
     map_fails(&toml(CSPG, &["P/(N)1"]), &send, "with a level, which is for chained messages");
     map_fails(&toml(CSPG, &["P/1,0000A1"]), &send, "which names a message");
     map_fails(&toml(CSPG, &["P/A"]), &send, "which is for printers");
     map_fails(&toml(CSPG, &["T/H"]), &send, "which is for chained or routed messages");
-    map_fails(&toml(CSPG, &["P/Q"]), &send, "which is none of n, +n, -n, N, P, C and L");
+    map_fails(&toml(CSPG, &["P/Q"]), &send, "which lists the messages for the terminal, in a form which no page shows (DFHTP4110)");
+    // Chaining and a copy to the terminal itself (dfha72b could not be read).
+    let codes = format!("terminal = 'T001'\n{CSPG}chain = 'C/'\ncopy = 'K/'\n");
+    map_fails(&toml(&codes, &["C/CEMT"]), &send, "which chains a transaction");
+    map_fails(&toml(&codes, &["K/T001"]), &send, "which copies the page to the terminal itself");
+    map_fails(&toml(&CSPG.replace("ati = true", "ati = true\ncopy = 'K/'"), &["K/T001"]), &send, "as the description has no `terminal`");
     map_fails(&toml(CSPG, &["hello"]), &format!("{PAGED} CICS{{SEND PAGE RETAIN OPERPURGE}}."), "with OPERPURGE");
     map_fails(&toml(CSPG, &["P/2"]), &format!("{PAGED} CICS{{SEND PAGE RETAIN}}."), "SEND PAGE RETAIN waits for the operator");
     map_fails(&toml(CSPG, &[]), "CICS{PURGE MESSAGE}.", "not supported: PURGE MESSAGE without a logical message");
@@ -1429,6 +1472,7 @@ fn what_paging_needs() {
     for (cspg, e) in [
         ("[cics.paging]\nretrieve = 'P /'\npurge = 'T/'\n", "retrieve of `cics.paging` has 1 to 7 characters"),
         ("[cics.paging]\nretrieve = 'P/'\npurge = 'P/X'\n", "must not begin alike"),
+        ("[cics.paging]\nretrieve = 'P/'\npurge = 'T/'\nchain = 'P/C'\n", "must not begin alike"),
         ("[cics.paging]\nretrieve = 'P/'\n", "`cics.paging` has `retrieve` and `purge`"),
     ] {
         let toml = format!("format = 1\n[cics]\n{cspg}");
