@@ -1749,14 +1749,21 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   and the size of this one, an OrderedCollection of a SortedCollection (clsrtd0d), and sends
   `copy` to each element, as collectn.cbl, sequence.cbl and dynarray.cbl do: a CharacterArray is
   copied with its characters (`basicCopy` of Base in chararry.cbl, clbase03), a Bag, ValueSet,
-  IdentitySet or Filename as by its `copy` (clbagg04, clvalu05, clflnm09); of a collection
-  "ofValues" it gives back a `copy`. `deepFinalizeWithDepth` (clcoll0m, clbagg0e) sends
+  IdentitySet or Filename as by its `copy` (clbagg04, clvalu05, clflnm09), an object written in
+  COBOL by its own `copy` method, which is asked before the copy is made, and one without such a
+  method by `copy` of Base (clbase0d), a new instance with the same data; a ValueSet adds the
+  copies by its equality. Of a collection "ofValues" it gives back a `copy`. The test
+  `micro_focus_deep_copy_of_objects_written_in_cobol`, the Java test
+  `deep_copy_of_objects_written_in_cobol` and the compiled `oo-deep-copy-mf` pin this.
+  `deepFinalizeWithDepth` (clcoll0m, clbagg0e) sends
   `finalize` to each element, a method written in COBOL or that of Base, then to the collection,
   as `deepfinalize` of collectn.cbl does; with lnkDepth 2 or more an element which is a
   collection gets `deepFinalizeWithDepth` with one level less. Interpreter, compiled programs and
-  Java alike. Refused: `deepCopy` of an element written in COBOL or of another class of the class
-  library, as here the class library sends no message to an element but those of the iterators,
-  the sort method and `finalize`; `deepCopy` of a SortedCollection "ofValues", whose page tells
+  Java alike. Refused: `deepCopy` of an element of another class of the class library, whose `copy`
+  the class library here does not have; of an element whose own `copy` gives back null, as a
+  collection holds no null element; of a class object, as no page tells what `copy` of a class
+  object makes; of an object without its own `copy` which has a delegate, as no page tells
+  whether the copy has it too; `deepCopy` of a SortedCollection "ofValues", whose page tells
   of a new OrderedCollection while dynarray.cbl gives back a SortedCollection;
   `asSortedCollectionWithSort` of a collection "ofValues", as for `setSortMethod`;
   `deepFinalizeWithDepth` with lnkDepth 0, which its page does not tell, of a collection which

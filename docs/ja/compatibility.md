@@ -730,11 +730,14 @@ Micro Focus については、ネイティブの OO COBOL を Server Express 2.0
     - 最も内側の反復が別のコレクションのものであるときの `quitIteration`。ページは "this collection" と書いていますが、collectn.cbl はどの反復でも終了させます。
     - Java での cobolpicx データの `collect`。
 - 同じコレクションの `asSortedCollection` と `asDefaultSortedCollection`（clcoll07、clcoll10）。要素を持つ SortedCollection を作り、既定のソートメソッドで並べます。`asSortedCollectionWithSort`（clcoll13）は、`setSortMethod` と同じく lnkReceiver と lnkMessage が示すメソッドで並べます。新しいコレクションはこのコレクションのテンプレートと大きさを持ちます。Personal COBOL for Windows 1.1 の collectn.cbl が SortedCollection に `withAll` を送るからです。
-  - `deepCopy`（clcoll0g、clseqn0a、cldyar0h）は、このコレクションと同じ species、同じ大きさのコレクション（SortedCollection では OrderedCollection、clsrtd0d）を作り、collectn.cbl、sequence.cbl、dynarray.cbl のとおり各要素に `copy` を送ります。CharacterArray は文字ごと複製し（chararry.cbl での Base の `basicCopy`、clbase03）、Bag、ValueSet、IdentitySet、Filename はそれぞれの `copy` のとおりに複製します（clbagg04、clvalu05、clflnm09）。"ofValues" のコレクションでは `copy` を返します。
+  - `deepCopy`（clcoll0g、clseqn0a、cldyar0h）は、このコレクションと同じ species、同じ大きさのコレクション（SortedCollection では OrderedCollection、clsrtd0d）を作り、collectn.cbl、sequence.cbl、dynarray.cbl のとおり各要素に `copy` を送ります。CharacterArray は文字ごと複製し（chararry.cbl での Base の `basicCopy`、clbase03）、Bag、ValueSet、IdentitySet、Filename はそれぞれの `copy` のとおりに複製します（clbagg04、clvalu05、clflnm09）。COBOL で書かれたオブジェクトは自身の `copy` メソッドで複製し（複製を作る前に問い合わせます）、そのメソッドがないものは Base の `copy`（clbase0d）、つまり同じデータを持つ新しいインスタンスで複製します。ValueSet は自身の等価性で複製を加えます。"ofValues" のコレクションでは `copy` を返します。テスト `micro_focus_deep_copy_of_objects_written_in_cobol`、Java のテスト `deep_copy_of_objects_written_in_cobol`、コンパイルする `oo-deep-copy-mf` がこれを固定します。
   - `deepFinalizeWithDepth`（clcoll0m、clbagg0e）は、collectn.cbl の `deepfinalize` のとおり、各要素に `finalize`（COBOL で書かれたメソッドか Base のもの）を送り、次にコレクションに送ります。lnkDepth が 2 以上なら、コレクションである要素は一段浅い `deepFinalizeWithDepth` を受けます。
   - インタプリタ、コンパイルしたプログラム、Java で同じ動作です。
   - 拒否するもの：
-    - COBOL で書かれたオブジェクトや、クラスライブラリのほかのクラスのオブジェクトを要素とする `deepCopy`。ここでのクラスライブラリは、イテレータ、ソートメソッド、`finalize` のほかには要素にメッセージを送らないからです。
+    - クラスライブラリのほかのクラスのオブジェクトを要素とする `deepCopy`。ここでのクラスライブラリにはその `copy` がありません。
+    - 要素自身の `copy` が null を返すときの `deepCopy`。コレクションは null の要素を持たないからです。
+    - クラスオブジェクトを要素とする `deepCopy`。クラスオブジェクトの `copy` が何を作るかをどのページも述べていません。
+    - 自身の `copy` がなく delegate を持つオブジェクトを要素とする `deepCopy`。複製もそれを持つかをどのページも述べていません。
     - "ofValues" の SortedCollection の `deepCopy`。ページは新しいコレクションを OrderedCollection としていますが、dynarray.cbl は SortedCollection を返します。
     - "ofValues" のコレクションの `asSortedCollectionWithSort`。`setSortMethod` と同じです。
     - lnkDepth が 0 の `deepFinalizeWithDepth`、ページが述べていません。同じオブジェクトを二度以上持つコレクションの `deepFinalizeWithDepth`、もう一度破棄するかをページが述べていません。lnkDepth の段の中の Dictionary。

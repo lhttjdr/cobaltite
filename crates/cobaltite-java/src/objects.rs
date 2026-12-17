@@ -15,7 +15,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_ir::{End, Invoked, Operand, Passing, Place, Returning};
-use cobaltite_runtime::objects::{library_class, CALLBACK, DEPENDENT, DICTIONARY, ENTRY_CALLBACK, EXCEPTION_MANAGER, ORDERED, SORTED};
+use cobaltite_runtime::objects::{library_class, ARRAY, BAG, CALLBACK, DEPENDENT, DICTIONARY, ENTRY_CALLBACK, EXCEPTION_MANAGER, IDENTITY_SET, ORDERED, SORTED, VALUE_SET};
 use cobaltite_runtime::{move_to, Kind, Repr, Source};
 use cobaltite_semantics::Section;
 
@@ -93,8 +93,9 @@ fn is_java_library(class: &str) -> bool {
 /// those implement `Cobol.Objects.Entered` then. An OrderedCollection or a SortedCollection
 /// sends "finalize" to the elements which "removeFirstandFinalize" or "removeLastandFinalize"
 /// removed; a Dictionary sends "hash" and "equal" to keys which have them (see `hashing` of
+/// cobaltite-runtime); a collection sends "copy" to elements in "deepCopy" (see `deep` of
 /// cobaltite-runtime).
-pub(crate) const CALLING_BACK: [&str; 6] = [CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, ORDERED, SORTED, DICTIONARY];
+pub(crate) const CALLING_BACK: [&str; 10] = [CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, ORDERED, SORTED, DICTIONARY, ARRAY, BAG, VALUE_SET, IDENTITY_SET];
 
 /// What is after RETURNING of INVOKE, as `Cobol.Objects` takes it for the class library.
 fn shape(to: &Place) -> &'static str {

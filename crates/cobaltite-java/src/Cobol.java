@@ -4983,34 +4983,65 @@ final class Cobol {
             }
         }
 
-        /** [MF] What "deepCopy" makes, as `deep_copy` of cobaltite-runtime. */
+        /** [MF] What "deepCopy" makes, as `deep_copy` of cobaltite-runtime: the "copy" of each element written in COBOL with one of its own is asked first. */
         private static Object deepCopy(Object library, List<Long> elements, String which) {
             if (library instanceof Ordered o && o.values != null && o.sorted != null) {
                 throw fail("not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an"
                         + " OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection");
             }
             Template values = iteratedValues(library);
+            if (values != null) {
+                if (library instanceof ArrayOf) {
+                    return new ArrayOf(new ArrayList<>(elements), values);
+                }
+                if (library instanceof Ordered o) {
+                    return new Ordered(new ArrayList<>(elements), o.capacity, values, null);
+                }
+                if (library instanceof Bag) {
+                    Bag b = new Bag(values);
+                    b.elements.addAll(elements);
+                    return b;
+                }
+                return new ValueSet(new ArrayList<>(elements), null, ((ValueSet) library).identity, values);
+            }
+            String by = "\"deepCopy\" of " + which;
+            List<Long> asked = new ArrayList<>();
+            for (long e : elements) {
+                if (e != 0 && copied(which, e)) {
+                    long made = (Long) ask(e, "copy", new long[0], TAKES_OBJECT, by);
+                    if (made == 0) {
+                        throw fail("not supported: " + by + ", to which \"copy\" of " + objectForPeople(e) + " gives back null, which it adds to the copy (collectn.cbl,"
+                                + " sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as a collection holds no null element");
+                    }
+                    asked.add(made);
+                }
+            }
+            java.util.Iterator<Long> answers = asked.iterator();
             List<Long> made = new ArrayList<>();
             for (long e : elements) {
-                made.add(values != null || e == 0 ? e : copyOf(which, e));
+                made.add(e == 0 ? 0L : copyOf(e, answers));
             }
             if (library instanceof ArrayOf) {
-                return new ArrayOf(made, values);
+                return new ArrayOf(made, null);
             }
-            if (library instanceof Ordered o) {
-                return values != null ? new Ordered(made, o.capacity, values, null) : new Ordered(made, elements.size(), null);
+            if (library instanceof Ordered) {
+                return new Ordered(made, elements.size(), null);
             }
             if (library instanceof Bag) {
-                Bag b = new Bag(values);
+                Bag b = new Bag(null);
                 b.elements.addAll(made);
                 return b;
             }
             ValueSet s = (ValueSet) library;
-            return new ValueSet(made, values != null ? null : Integer.valueOf(elements.size()), s.identity, values);
+            List<Long> kept = new ArrayList<>();
+            for (long c : made) {
+                addedToSet(kept, c, "deepCopy", s.identity);
+            }
+            return new ValueSet(kept, Integer.valueOf(elements.size()), s.identity, null);
         }
 
-        /** [MF] A copy of an element of "deepCopy", as `copy_of` of cobaltite-runtime. */
-        private static long copyOf(String which, long element) {
+        /** [MF] Whether "deepCopy" asks the "copy" of an element, as `copied` of cobaltite-runtime, which refuses what it cannot copy first. */
+        private static boolean copied(String which, long element) {
             Instance o = all.get((int) element - 1);
             if (o.isGone) {
                 throw fail("\"deepCopy\" of " + which + " sends \"copy\" to an element which \"finalize\" destroyed");
@@ -5019,9 +5050,37 @@ final class Cobol {
                 throw fail(copiedWithDependents("deepCopy", which + " with " + described(element),
                         "\"deepCopy\" sends it \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1)"));
             }
+            if (o.isClass) {
+                throw fail("not supported: \"deepCopy\" of " + which + " with a class object, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of"
+                        + " Personal COBOL 1.1), as no page tells what \"copy\" of a class object makes");
+            }
+            Object l = o.library;
+            if (l == null) {
+                if (ownMethod(element, "copy") != null) {
+                    return true;
+                }
+                if (delegates.containsKey(element)) {
+                    throw fail("not supported: \"deepCopy\" of " + which + " with an object which has a delegate, which it sends \"copy\" (collectn.cbl, sequence.cbl and"
+                            + " dynarray.cbl of Personal COBOL 1.1), as no page tells whether the copy has it too");
+                }
+                return false;
+            }
+            if (l instanceof Characters c && !c.isBytes && !c.undefined || l instanceof Bag || l instanceof ValueSet || l instanceof FilenameOf) {
+                return false;
+            }
+            throw fail("not supported: \"deepCopy\" of " + which + " with " + described(element) + ", which it sends \"copy\" (collectn.cbl, sequence.cbl and"
+                    + " dynarray.cbl of Personal COBOL 1.1), as of the class library it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames,"
+                    + " whose \"copy\" the class library has");
+        }
+
+        /** [MF] A copy of an element of "deepCopy", as `copy_of` of cobaltite-runtime. */
+        private static long copyOf(long element, java.util.Iterator<Long> asked) {
+            Instance o = all.get((int) element - 1);
             Object l = o.library;
             Object copy;
-            if (l instanceof Characters c && !c.isBytes && !c.undefined) {
+            if (l == null) {
+                return ownMethod(element, "copy") != null ? asked.next() : shallowCopy(o);
+            } else if (l instanceof Characters c) {
                 copy = new Characters(c.bytes.clone(), false);
             } else if (l instanceof Bag b) {
                 Bag made = new Bag(b.values);
@@ -5029,12 +5088,8 @@ final class Cobol {
                 copy = made;
             } else if (l instanceof ValueSet s) {
                 copy = new ValueSet(new ArrayList<>(s.elements), null, s.identity, s.values);
-            } else if (l instanceof FilenameOf f) {
-                copy = new FilenameOf(f.name.clone());
             } else {
-                throw fail("not supported: \"deepCopy\" of " + which + " with " + described(element) + ", which it sends \"copy\" (collectn.cbl, sequence.cbl and"
-                        + " dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose"
-                        + " \"copy\" the class library has");
+                copy = new FilenameOf(((FilenameOf) l).name.clone());
             }
             return madeLibrary(copy, false);
         }
@@ -10119,6 +10174,17 @@ final class Cobol {
             return out;
         }
 
+        /** [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in COBOL, as the interpreter's `shallow_copy`. */
+        private static long shallowCopy(Instance object) {
+            Part[] parts = new Part[object.parts.length];
+            for (int i = 0; i < parts.length; i++) {
+                // A Part which several classes share, WITH DATA, is copied once.
+                boolean isShared = i > 0 && object.parts[i] == object.parts[i - 1];
+                parts[i] = isShared ? parts[i - 1] : object.parts[i] == null ? null : object.parts[i].copy();
+            }
+            return made(object.kind, parts, false);
+        }
+
         private static long made(Kind kind, Part[] parts, boolean isClass) {
             long handle = all.size() + 1;
             for (Part p : parts) {
@@ -10801,13 +10867,7 @@ final class Cobol {
                     if (hasDependents(target)) {
                         throw fail("not supported: " + q(method) + " of an object which has dependents or is one, as no page tells whether the copy has them too");
                     }
-                    Part[] parts = new Part[object.parts.length];
-                    for (int i = 0; i < parts.length; i++) {
-                        // A Part which several classes share, WITH DATA, is copied once.
-                        boolean isShared = i > 0 && object.parts[i] == object.parts[i - 1];
-                        parts[i] = isShared ? parts[i - 1] : object.parts[i] == null ? null : object.parts[i].copy();
-                    }
-                    return giveObject(method, gives, given, made(kind, parts, false));
+                    return giveObject(method, gives, given, shallowCopy(object));
                 case "equal":
                     if (arguments.length != 1) {
                         throw fail("the method \"" + method + "\" has one parameter");

@@ -159,6 +159,14 @@ impl Ctx {
         self.hierarchy_of(class).unwrap_or_else(|text| self.fail(&text))
     }
 
+    /// [MF] "Return a shallow copy of the receiver" (clbase03, clbase0d), of an object written in
+    /// COBOL: object references in it refer to the same objects.
+    fn shallow_copy(&mut self, object: usize) -> usize {
+        let (class, areas, data) = (self.objects.all[object].class, self.objects.all[object].areas.clone(), self.objects.all[object].data.clone());
+        self.objects.all.push(Instance { class, areas, data, is_class: false, is_gone: false, library: None });
+        self.objects.all.len() - 1
+    }
+
     fn hierarchy_of(&self, class: usize) -> Result<Vec<usize>, String> {
         let mut out = vec![class];
         loop {
@@ -641,9 +649,7 @@ impl Ctx {
                 if self.objects.dependents.has_any(object) {
                     self.fail(&format!("not supported: {method:?} of an object which has dependents or is one, as no page tells whether the copy has them too"));
                 }
-                let (areas, data) = (self.objects.all[object].areas.clone(), self.objects.all[object].data.clone());
-                self.objects.all.push(Instance { class: Some(class), areas, data, is_class: false, is_gone: false, library: None });
-                let made = self.objects.all.len() - 1;
+                let made = self.shallow_copy(object);
                 self.give_object(program, method, given, Some(made));
             }
             "equal" => {
@@ -1278,6 +1284,14 @@ impl library::Host for Call<'_, '_> {
 
     fn has_dependents(&self, object: usize) -> bool {
         self.ctx.objects.dependents.has_any(object)
+    }
+
+    fn has_delegate(&self, object: usize) -> bool {
+        self.ctx.objects.delegates.contains_key(&object)
+    }
+
+    fn shallow_copy(&mut self, object: usize) -> Result<usize, String> {
+        Ok(self.ctx.shallow_copy(object))
     }
 
     fn ask(&self, ask: library::Ask) -> Result<library::Answered, String> {
