@@ -1,0 +1,12 @@
+id: GUID-CC7AE3C9-9CBB-40FB-A43E-F68A84CAC505
+page: HRLHLHCLANU045F001 修飾, format 5
+versions: 9.0
+icons: MF | the line of icons before the heading of format 5 of HRLHLHCLANU045F001 (as MF XOPEN before format 4, whose drawing has that box)
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 DN2. 05 DN1 PIC X.
+note: format 5 of 9.0, which 10.0 and 11.0 do not have; the page has no rule for it. The examples of parameterized sections qualify an item of a group of a typedef so (GUID-B798A606: g1::n1).
+known: DN2 :: DN1 :: DN1 | FLAG"ISO2002" flagged | the grammar reads DN2 :: DN1 as the access of a member (primary-expression :: member-name), which ISO2002 has; the format 5 of qualification is MF alone
+known: DN2 :: DN1 | FLAG"ISO2002" flagged | the same
+---
+data-name-2 { "::" data-name-1 } ...

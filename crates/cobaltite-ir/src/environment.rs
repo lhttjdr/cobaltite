@@ -158,7 +158,8 @@ impl Lowerer<'_> {
         match self.literal(literal)? {
             Operand::Text(t) => Ok(t),
             Operand::Figurative(f) if !matches!(f, Figurative::All(_)) => Ok(figurative_bytes(&f, 1)),
-            Operand::Number(n, _) => match n.to_integer().and_then(|n| u8::try_from(n - 1).ok()).filter(|_| n.scale <= 0) {
+            // The first character is number 1, or 0 with ALPHASTART"0" of Micro Focus (HRCDRHCDIR15).
+            Operand::Number(n, _) => match n.to_integer().and_then(|n| u8::try_from(n - i128::from(self.program.settings.alphabet_start)).ok()).filter(|_| n.scale <= 0) {
                 Some(c) => Ok(vec![c]),
                 None => error(literal, format!("there is no character with the number {text}")),
             },

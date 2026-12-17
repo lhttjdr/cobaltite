@@ -495,7 +495,7 @@ impl<'a> Translator<'a> {
             self.fields.top = top;
         }
         self.fields.collation = self.ir.collation.as_ref().map(|_| self.fields.top.add("collation"));
-        for place in places.iter().filter(|p| p.item.is_none() && p.name != "RETURN-CODE") {
+        for place in places.iter().filter(|p| p.item.is_none() && p.name != "RETURN-CODE" && !matches!(p.area, Area::External(_))) {
             let key = (self.id, place.name.clone());
             let is_index = p.own_indexes.clone().any(|i| p.indexes[i].name == place.name);
             if is_index && !self.fields.indexes.contains_key(&key) {

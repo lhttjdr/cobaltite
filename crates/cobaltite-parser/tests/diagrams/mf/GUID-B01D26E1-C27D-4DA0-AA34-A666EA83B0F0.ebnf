@@ -1,0 +1,29 @@
+id: GUID-B01D26E1-C27D-4DA0-AA34-A666EA83B0F0
+page: HRLHLHPDF601 手続き部の概要, 書き方 1 (節を含む)
+versions: 9.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: {}
+note: format 1 of 9.0: HRLHLHPDF601IMG of 5.0 to 8.0, 10.0 and 11.0 and, as a second choice in the last brace, the header of a parameterized section, boxed MF; parameter-list is GUID-C79668E3 of the same page.
+note: the header of a parameterized section is drawn without its period and without the sentences of the section; the period is written, as a section header has one (format 1, the first choice; the examples of GUID-B798A606), and the sentences are left out, which a section may be without.
+note: the boxes on the brackets and periods are as in HRLHLHPDF601IMG (its notes).
+note: procedure-division-header, sentence and declarative-sentence are names that name_for does not have yet. The names have no number, so the sections and paragraphs of a sentence have the same names.
+known: PROCEDURE DIVISION . DECLARATIVES . PN1 SECTION PN1 END DECLARATIVES . PN1 SECTION | refused | here a paragraph name without its period comes before something other than a statement, and the grammar leaves that period out only before a statement; the dashed box OSVS around these periods is explained nowhere (compatibility.md, the procedure division), so they are taken no further
+known: PROCEDURE DIVISION . PN1 PN1 SECTION | refused | the same
+known: PROCEDURE DIVISION . PN1 SECTION PN1 | refused | the same
+---
+procedure-division-header
+[ DECLARATIVES "."
+  { section-name SECTION [ segment-number ] <omit OSVS: [ "." ]> <omit MF: [ declarative-sentence ]>
+    [ sentence ] ... [ paragraph-name <omit OSVS: [ "." ]> [ sentence ] ... ] ... } ...
+  END DECLARATIVES "." ]
+<ISO2002 OSVS VSC2 MF: [ [ sentence ] ... [ paragraph-name <omit OSVS: [ "." ]> [ sentence ] ... ] ... ]>
+{ section-name SECTION [ segment-number ] <omit OSVS: [ "." ]>
+  <ISO2002 OSVS VSC2 MF: [ sentence ] ...> [ paragraph-name <omit OSVS: [ "." ]> [ sentence ] ... ] ...
+| <MF: section-name SECTION [ "(" parameter-list ")" ] [ RETURNING returning-item AS type ] "."> } ...

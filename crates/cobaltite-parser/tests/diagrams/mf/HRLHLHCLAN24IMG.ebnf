@@ -1,0 +1,12 @@
+id: HRLHLHCLAN24IMG
+page: HRLHLHCLANU045F002 添え字付け
+versions: 3.0-6.0
+place: procedure
+template: MOVE {} TO ID1.
+also: working-storage | 01 G1. 05 DN1 PIC 9 OCCURS 3 INDEXED BY IX1. 88 CN1 VALUE 1.
+also: working-storage | 01 DN2 PIC 9. 01 DN3 PIC 9.
+note: 3.0 to 6.0 draw the index name with [ { + | - } integer-3 ] alone; 7.0 to 11.0 (GUID-651DDF89) add data-name-3 boxed MF.
+---
+{ condition-name-1 | data-name-1 } "("
+  { <ANS85: ALL> | <ISO2002 MF: arithmetic-expression-1> | integer-1 | data-name-2 <ANS85: [ { "+" | "-" } integer-2 ]>
+  | index-name-1 [ { "+" | "-" } integer-3 ] } ... ")"

@@ -366,12 +366,20 @@ def classIdParagraph =
       # and IS before each of PARTIAL, FINAL and ABSTRACT, but the class header of the managed COBOL
       # reference of 3.0 has them all (GUID-44DDA603, HRLHLHOOXT02), so level 19 keeps them.
       | IMPLEMENTS (baseType)+
-      # [MF] STATIC, the attribute clause and USING are NET and JVM (CLASSIDID2010IMG).
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+
+      # [MF] STATIC, the attribute clause and USING are NET and JVM (CLASSIDID2010IMG); 3.0 and 4.0 draw
+      # USING without a box, under the icons ISO2002 and MF of the page (lrpdfx03).
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM ICONISO2002<20) USING (parameterName)+
       | %except(ICONMF) (DATA [IS] (PROTECTED | %only(MF) PRIVATE | %only(MF) 'RESTRICTED'))   # [MF OO COBOL] HRLHLHOOXT02
       | %only(MF ICONMF) [IS] EXTERNAL               # [MF OO COBOL] HRLHLHOOXT02
       | %only(MF ICONMF) 'EXTEND' className [WITH DATA]   # [MF OO COBOL] a class extension, HRLHLHOOXT03
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at STATIC) modifier
+      # [MF] 3.0 and 4.0 write IS before each of PARTIAL, FINAL and ABSTRACT (lrpdfx03); 5.0 to 11.0
+      # one IS before them all (CLASSIDID2010IMG), and object COBOL IS FINAL IS ABSTRACT (HRLHLHOOXT02).
+      | [IS] (%at FINAL) modifier IS (%at ABSTRACT) modifier
+      | [IS] (%at (PARTIAL | FINAL | ABSTRACT)) modifier
+        ( (%at (PARTIAL | FINAL | ABSTRACT)) modifier
+        | %except(MF>=20) IS (%at (PARTIAL | FINAL | ABSTRACT)) modifier
+        )*
       | [IS] modifier
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
       | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'SERIALIZABLE'   # [MF managed COBOL] GUID-FCE41781
@@ -382,7 +390,7 @@ end
 # The name of a type in the namespace it goes into, possibly a generic one.
 private def typeParameterizedName =
     ( name : qualifiedWord )
-    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'USING' (parameterName)+ ]
+    [ %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM ICONISO2002<20) 'USING' (parameterName)+ ]   # [MF] lrpdfx03 of 3.0 and 4.0: no box
 end
 
 private def baseType =
@@ -548,16 +556,17 @@ def methodIdParagraph =
       # REDEFINE, CUSTOM-ATTRIBUTE IS and FOR; SYNC, STATIC, EXTENSION, the attribute clause and USING
       # came with 5.0 (lrpdf109, GUID-AFDE1C5D@3.0-4.0). What serves level 19 comes first, as a
       # mark objects to what took the words.
-      ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM)
-        ( IS (%at (PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT)) modifier [(%at (PROTECTED | INTERNAL)) modifier]
-        | (%at 'REDEFINE') modifier
-        )
+      ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) IS (%at (PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT)) modifier [(%at (PROTECTED | INTERNAL)) modifier]
+      # [MF] 3.0 and 4.0 draw REDEFINE without a box, under the icons ISO2002 and MF of the page (lrpdf109).
+      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM ICONISO2002<20) (%at 'REDEFINE') modifier
       | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) [IS] (%at (EXTENSION | PUBLIC | PRIVATE | PROTECTED | INTERNAL | ABSTRACT)) modifier
       | ( IS (%at FINAL) | (%at OVERRIDE) ) modifier
       | %except(MF<20) [IS] modifier
       | %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) SYNC                       # [MF managed COBOL] HRLHLHPDFX06
       | %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) USING (parameterName)+     # [MF managed COBOL] a generic method, HRLHLHPDFX06
-      | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at CUSTOM-ATTRIBUTE) attributeClause
+      # [MF] CUSTOM-ATTRIBUTE IS of 3.0 and 4.0 (lrpdf109); 5.0 to 11.0 have the attribute clause in its
+      # place, which is ATTRIBUTE alone (GUID-AFDE1C5D, GUID-88EDFF44).
+      | %except(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) (%at CUSTOM-ATTRIBUTE) attributeClause
       | %except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause
       | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) FOR typeSpecifier                    # Explicit implementation of an interface.
       # [MF managed COBOL] The signature is one more item of the list (GUID-E8D2C1D1).
@@ -4902,8 +4911,9 @@ end
 # [MF] The window syntax of ACUCOBOL-GT, with PREPROCESS"window1" (BKUIUIWNSY01IMG, 02IMG and 03IMG
 # and BKUIUIWNSYS003F003 of Visual COBOL 11.0): DISPLAY WINDOW, DISPLAY LINE and DISPLAY BOX, each
 # with its phrases in any order. TOP or BOTTOM and CENTERED, LEFT or RIGHT can be left out, as the
-# general rules tell what is then used. WITH COLOR needs COLOR given to the preprocessor.
-def displayWindow = %only(WINDOW1)
+# general rules tell what is then used. WITH COLOR needs COLOR given to the preprocessor. Only
+# Micro Focus has it, with its preprocessor, so FLAG of the other dialects reports it.
+def displayWindow = %only(WINDOW1 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     ( kind: 'WINDOW'
       ( windowPlace
       | windowSize
@@ -6095,8 +6105,8 @@ def performStatement =
         )
       )
         
-    | # [MF] A parameterized section: format 4 in GUID-FF194F09 of Visual COBOL 9.0.
-      %only(MF) (procedureName (%at ('(' | RETURNING)) sectionArguments)
+    | # [MF] A parameterized section: format 4 in GUID-FF194F09 of Visual COBOL 9.0, boxed MF.
+      %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (procedureName (%at ('(' | RETURNING)) sectionArguments)
 
     | # Perform procedureName
         procedureName [(THROUGH | THRU) procedureName]
@@ -7450,6 +7460,9 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | %except(IBM<6.2 ILE TANDEM FUJITSU ISO<2002) 'BYTE-LENGTH'                          # *OC
         | 'CHAR'                                 # *ANS85
         | %except(IBM ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'CHAR-NATIONAL'                        # *ISO2002 *MF
+        | # [MF] An argument BY CONTENT to a user-defined function: GUID-75E60AA5 of Enterprise
+          # Developer 9.0, icons ENT MF; 10.0 and 11.0 have no such page (MF<23).
+          %only(MF<23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'CONTENT-OF'
         | 'COS'                                  # *ANS85
         | 'DATE-OF-INTEGER'                      # *ANS85
         | 'DAY-OF-INTEGER'                       # *ANS85
@@ -7771,12 +7784,15 @@ def functionWithoutKeyword = %except(RM ISO<2002)
     )
     # [MF] A section called as a function takes BY REFERENCE, VALUE or CONTENT before its
     # arguments (GUID-507DB86F and GUID-D8820FEE of Enterprise Developer 9.0); 10.0 and 11.0 have
-    # neither, nor the page GUID-7241BE36 (MF<23).
+    # neither, nor the page GUID-7241BE36 (MF<23). The page is marked MF, which FLAG reports.
     '(' [ byArgument ([','] byArgument)* [[','] (LEADING | TRAILING)] ] ')'
     [referenceModifier]
 
   where private def byArgument =
-      [ %only(MF<23) [BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) ] argument
+      ( %only(MF<23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')) argument)
+      | # Without them, BY and the rest are not arguments: FLAG reports them, not reads them as names.
+        (%not ([BY] (REFERENCE | VALUE | CONTENT) (%not ([','] ')')))) argument
+      )
   end
 end
 

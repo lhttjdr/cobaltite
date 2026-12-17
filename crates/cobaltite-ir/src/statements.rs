@@ -269,6 +269,8 @@ impl Lowerer<'_> {
             // See `describe_declaratives`.
             "useStatement" => Ok(()),
             "continueStatement" if upper(&s) == "CONTINUE" => Ok(()),
+            // With OLDNEXTSENTENCE of Micro Focus it does what CONTINUE does (HRCDRHCDIR4Q).
+            "nextSentenceStatement" if self.program.settings.next_sentence_continues => Ok(()),
             "nextSentenceStatement" => {
                 self.leave(End::Jump(context.next_sentence), &s);
                 Ok(())

@@ -65,6 +65,14 @@ fn filename() {
     check("oo-filename", fixture("oo-filename-mf"));
 }
 
+/// event of the class library: "withObjectEventId" (clevnt05), "getId", "getObject" and "setId"
+/// (clevnt02, clevnt03, clevnt04), with an object and with null; and "new", which the pages leave
+/// open.
+#[test]
+fn event() {
+    check("oo-event", fixture("oo-event-mf"));
+}
+
 /// The collections of the class library: Dictionary and IdentityDictionary (cldict0u, clidic00),
 /// Association and a clone of it (7.3), Bag (clbagg0a, clbagg0b), ValueSet and IdentitySet
 /// (clvalu00, cliset00, clvalu05, clvalu0a), Array (clseqn0t) and OrderedCollection "ofValues" of
@@ -188,6 +196,28 @@ fn dictionary_of_associations_as_in_the_interpreter() {
 #[test]
 fn invoke_as() {
     check("oo-invoke-as", fixture("oo-invoke-as-mf"));
+}
+
+/// ThreadedCallback, which "starts a new thread for each "invoke" message" (clmclb02).
+#[test]
+fn threaded_callback_refused() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SHOP.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           ThreadedCallback IS CLASS \"mcallbck\".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 C OBJECT REFERENCE.
+       01 M PIC X(5) VALUE \"greet\".
+       PROCEDURE DIVISION.
+           INVOKE ThreadedCallback \"new\" USING C M RETURNING C
+           STOP RUN.
+";
+    let errors = refused(source);
+    let why = "not supported: ThreadedCallback, which \"starts a new thread for each \"invoke\" message\" (clmclb02), as threads are not executed";
+    assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
 }
 
 /// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not

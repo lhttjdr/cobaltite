@@ -1,10 +1,13 @@
 id: HRLHLHPDF602IMG
 page: HRLHLHPDF601 手続き部の概要, 書き方 2 (節を含まない)
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf602
+image: 4.0 | lrpdf602
 place: source
 template: {pre}
 template: {}
 when: PROCEDURE | pre | IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nDATA DIVISION.
+note: lrpdf602 of 3.0 and 4.0 is the same drawing with the names in Japanese.
 note: the header can be left out only if no division comes before it and the procedure division begins with a sentence (HRLHLHPDF601, MF); so the divisions before it are there only with the header, by `when`. The shortest sentence is empty: no header and nothing else.
 note: the boxes on the brackets of the header (MF) and around the periods (OSVS, dashed) are parts required in 1974 that can be left out; [ sentence ] ... before the paragraphs is boxed ISO2002 OSVS VSC2 MF, an extension.
 note: procedure-division-header and sentence are names that name_for does not have yet.

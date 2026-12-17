@@ -1,9 +1,11 @@
 id: HRLHLHPDF401IMG
 page: HRLHLHPDF40G PICTURE 句, rule 12 外部浮動小数点データの規則
-versions: 4.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf401
 place: working-storage
 template: 01 X1 PIC {}.
 icons: OSVS VSC2 MF | the icons of rule 12 of HRLHLHPDF40G
+note: lrpdf401 of 3.0 is the same drawing with the names in Japanese and other bytes.
 note: the parts are glued into one picture string. The significand has 9, the decimal point or V, with one decimal point and 1 to 16 digits; the exponent is 99. The parser takes any picture string; the form is checked by the analysis, for the rules of Micro Focus and IBM (Picture::parse).
 known: +9.99E+99 | FLAG"ANS74" flagged | FLAG does not look inside a picture string, so it does not report the external floating-point form of rule 12 of HRLHLHPDF40G (icons OSVS VSC2 MF); docs/compatibility.md
 known: +9.99E+99 | FLAG"ANS85" flagged | the same
