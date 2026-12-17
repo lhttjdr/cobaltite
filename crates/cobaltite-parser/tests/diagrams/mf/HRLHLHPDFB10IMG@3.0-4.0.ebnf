@@ -7,13 +7,11 @@ place: procedure
 template: {}.
 select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM RECORD KEY IS DN1.
 also: file-section | 01 R2. 03 DN1 PIC X.
+also: file-control | SELECT FN2 ASSIGN TO "F2" ORGANIZATION IS INDEXED RECORD KEY IS SPLIT1 = DN2 DN3.
+also: file-section | FD FN2. 01 R3. 03 DN2 PIC X. 03 DN3 PIC X.
+note: FN2 has the split key SPLIT1, which READ FN1 uses: FLAG knows a split key only by its declaration.
 note: split-key-name is boxed MF only; NOT INVALID KEY and END-READ share one box of ANS85; INVALID KEY is a bracket of its own.
-known: READ FN1 KEY SPLIT1 | FLAG"ANS74" flagged | the parser cannot tell a split key name from a data name (both are user-defined words, and the split key is declared in the SELECT entry), so FLAG cannot report it; the box is pinned here only
-known: READ FN1 KEY SPLIT1 | FLAG"ANS85" flagged | the same
-known: READ FN1 KEY SPLIT1 | FLAG"COBOL370" flagged | the same
-known: READ FN1 KEY SPLIT1 | FLAG"OS390" flagged | the same
-known: READ FN1 KEY SPLIT1 | FLAG"ENTCOBOL" flagged | the same
-known: READ FN1 KEY SPLIT1 | FLAG"ISO2002" flagged | the same
+known: READ FN1 KEY SPLIT1 | FLAG"ISO2002" flagged | the grammar does not tell the levels apart here: 3.0 and 4.0 box the split key MF alone, 5.0 to 11.0 ISO2002 MF (HRLHLHPDFB10IMG); FLAG follows the latter
 ---
 READ file-name [ RECORD ] [ INTO identifier ]
   <MF: [ WITH { [ KEPT | NO | IGNORE ] LOCK | WAIT } ]>

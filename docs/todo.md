@@ -496,6 +496,8 @@ no longer reserved is reported. Left out:
     - `GROUP-USAGE UTF-8`, which 3.0 to 5.0 do not draw, is not refused at levels 19 and 20 (`GUID-B59C563A`).
     - `FROM literal` in `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03; `HRLHLHPDFB11IMG`,
       `HRLHLHPDFC40IMG`, `HRLHLHPDFC02IMG`, `HRLHLHPDFC03IMG`).
+    - `FLAG"ISO2002"` does not report a split key in `READ` at level 19, where 3.0 and 4.0 box it MF alone
+      (lrpdfb10; `HRLHLHPDFB10IMG`).
     - The .NET end markers (`END DELEGATE`, `END ENUM`, `END OPERATOR`, `END STATIC`, `END VALUETYPE`) are not
       refused at level 19. `END METHOD` without the name of the method, which only 3.0 draws, is not refused at
       level 20 and later (`ENDMARKERID2010IMG`).

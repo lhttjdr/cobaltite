@@ -7,14 +7,17 @@ image: 4.0 | lrpdfc03
 place: procedure
 template: {}.
 select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM RELATIVE KEY IS ID1.
-known: REWRITE R1 INVALID DISPLAY "S1" | MF:20 flagged | the grammar takes KEY after INVALID as optional in every statement, as READ (HRLHLHPDFB09IMG) and 3.0 and 4.0 draw it; only HRLHLHPDFC03IMG of 5.0 to 11.0 underlines it
-known: REWRITE R1 INVALID DISPLAY "S1" | MF:21 flagged | the same
-known: REWRITE R1 INVALID DISPLAY "S1" | MF:22 flagged | the same
-known: REWRITE R1 INVALID DISPLAY "S1" | MF flagged | the same
-known: REWRITE R1 NOT INVALID DISPLAY "S2" | MF:20 flagged | the same
-known: REWRITE R1 NOT INVALID DISPLAY "S2" | MF:21 flagged | the same
-known: REWRITE R1 NOT INVALID DISPLAY "S2" | MF:22 flagged | the same
-known: REWRITE R1 NOT INVALID DISPLAY "S2" | MF flagged | the same
+known: REWRITE R1 INVALID DISPLAY "S1" | FLAG"ANS74" not flagged | FLAG is checked at the last level, where REWRITE has KEY after INVALID underlined (HRLHLHPDFC03IMG of 5.0 to 11.0) and so reports its absence; level 19 accepts it, as lrpdfc03 draws it
+known: REWRITE R1 INVALID DISPLAY "S1" | FLAG"ANS85" not flagged | the same
+known: REWRITE R1 INVALID DISPLAY "S1" | FLAG"COBOL370" not flagged | the same
+known: REWRITE R1 INVALID DISPLAY "S1" | FLAG"OS390" not flagged | the same
+known: REWRITE R1 INVALID DISPLAY "S1" | FLAG"ENTCOBOL" not flagged | the same
+known: REWRITE R1 INVALID DISPLAY "S1" | FLAG"ISO2002" not flagged | the same
+known: REWRITE R1 NOT INVALID DISPLAY "S2" | FLAG"ANS85" not flagged | the same
+known: REWRITE R1 NOT INVALID DISPLAY "S2" | FLAG"COBOL370" not flagged | the same
+known: REWRITE R1 NOT INVALID DISPLAY "S2" | FLAG"OS390" not flagged | the same
+known: REWRITE R1 NOT INVALID DISPLAY "S2" | FLAG"ENTCOBOL" not flagged | the same
+known: REWRITE R1 NOT INVALID DISPLAY "S2" | FLAG"ISO2002" not flagged | the same
 ---
 REWRITE record-name [ FROM identifier-1 ]
   [ INVALID [ KEY ] imperative-statement-1 ]
