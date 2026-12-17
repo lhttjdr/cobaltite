@@ -4791,6 +4791,11 @@ final class Cobol {
                     return lookUp(name, gives, given, arguments, "an Array", "the Array", stored(name, elements), a.values)[0];
                 }
             }
+            for (String m : COPYING) {
+                if (m.equalsIgnoreCase(name)) {
+                    return copies(name, gives, given, arguments, "an Array", "the Array", elements, null, a.values);
+                }
+            }
             if (name.equalsIgnoreCase("add")) {
                 // "Raise an exception as elements cannot be added to instances of ArrayedCollection" (clarrd01).
                 throw raised("elements cannot be added to an Array with \"add\"");
@@ -5177,12 +5182,224 @@ final class Cobol {
                 elements.addAll(name.equalsIgnoreCase("addSubCollectionFirst") ? 0 : elements.size(), part);
                 return null;
             }
+            for (String m : COPYING) {
+                if (m.equalsIgnoreCase(name)) {
+                    return copies(name, gives, given, arguments, which, the, elements, c, c.values);
+                }
+            }
             Object[] looked = lookUp(name, gives, given, arguments, which, the, elements, c.values);
             if (looked != null) {
                 return looked[0];
             }
             throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
         }
+
+        /** [MF] The names of the methods which {@code copies} executes, as `COPYING` of cobaltite-runtime. */
+        private static final List<String> COPYING = List.of("copyEmpty", "copyEmptyWithSize", "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith",
+                "copyWithOut", "reverse", "concat", "insertAllAfter", "replaceSubCollection");
+
+        /** [MF] Makes a collection of the species of {@code species} (an ArrayOf or an Ordered) with these elements, and gives it back. */
+        private static Object giveCopy(String name, int gives, String given, boolean isArray, List<Long> elements, int capacity, Template values) {
+            Object library = isArray ? new ArrayOf(elements, values) : new Ordered(elements, capacity, values);
+            return giveObject(name, gives, given, madeLibrary(library, false));
+        }
+
+        /**
+         * [MF] The methods of Array, OrderedCollection and SortedCollection which make a new collection of the species of this one, and
+         * "replaceSubCollection", which changes this one, as `copies` of cobaltite-runtime: {@code elements} are those of this one, 0 where
+         * "atPut" did not store one of an Array; {@code ordered} is null for an Array.
+         */
+        private static Object copies(String name, int gives, String given, Arg[] arguments, String which, String the, List<Long> elements, Ordered ordered,
+                Template values) {
+            int len = elements.size();
+            boolean isArray = ordered == null;
+            java.util.function.Supplier<List<Long>> stored = () -> {
+                if (elements.contains(0L)) {
+                    throw fail("not supported: " + q(name)
+                            + " of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds");
+                }
+                return new ArrayList<>(elements);
+            };
+            java.util.function.Function<Arg, List<Long>> sequence = c -> {
+                List<Long> all = sequenceIn(name, which, c, values);
+                if (all == null) {
+                    throw fail("not supported: " + q(name) + " of " + which + " with " + c.name
+                            + ", which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come");
+                }
+                return all;
+            };
+            if (ordered != null && ordered.sorted != null) {
+                if (name.equalsIgnoreCase("copyWith")) {
+                    // (dynarray.cbl of Personal COBOL 1.1)
+                    throw fail("not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal"
+                            + " COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it");
+                }
+                if (name.equalsIgnoreCase("replaceSubCollection")) {
+                    // (sequence.cbl of Personal COBOL 1.1, clsrtd05)
+                    throw raised("SortedCollections should not implement \"atPut\", which \"replaceSubCollection\" sends");
+                }
+            }
+            if (name.equalsIgnoreCase("copyEmpty") || name.equalsIgnoreCase("copyEmptyWithSize")) {
+                // (clcoll0e, clcoll0f)
+                boolean isEmpty = name.equalsIgnoreCase("copyEmpty");
+                int n;
+                if (isEmpty && arguments.length == 0) {
+                    n = len;
+                } else if (!isEmpty && arguments.length == 1) {
+                    n = sizeIn(name, arguments[0]);
+                } else {
+                    throw fail("the method " + q(name) + " has " + (isEmpty ? "no" : "one") + " parameters");
+                }
+                List<Long> made = isArray ? new ArrayList<>(java.util.Collections.nCopies(n, 0L)) : new ArrayList<>();
+                return giveCopy(name, gives, given, isArray, made, n, values);
+            }
+            if (name.equalsIgnoreCase("copyFromTo")) {
+                // (clseqn05, cldyar0c)
+                if (arguments.length != 2) {
+                    throw fail("the method \"copyFromTo\" has two parameters");
+                }
+                int[] range = rangeIn(name, the, arguments[0], arguments[1], len);
+                List<Long> made = new ArrayList<>(stored.get().subList(range[0], range[1]));
+                return giveCopy(name, gives, given, isArray, made, made.size(), values);
+            }
+            if (name.equalsIgnoreCase("copyReplace")) {
+                // (clseqn06, cldyar0d)
+                if (arguments.length != 3) {
+                    throw fail("the method \"copyReplace\" has three parameters");
+                }
+                int[] range = rangeIn(name, the, arguments[0], arguments[1], len);
+                List<Long> all = stored.get();
+                List<Long> other = sequence.apply(arguments[2]);
+                List<Long> made = new ArrayList<>(all.subList(0, range[0]));
+                made.addAll(other);
+                made.addAll(all.subList(range[1], len));
+                return giveCopy(name, gives, given, isArray, made, made.size(), values);
+            }
+            if (name.equalsIgnoreCase("copyReplaceAll")) {
+                // (clseqn07, cldyar0e; sequence.cbl and dynarray.cbl of Personal COBOL 1.1)
+                if (arguments.length != 2) {
+                    throw fail("the method \"copyReplaceAll\" has two parameters");
+                }
+                List<Long> all = stored.get();
+                List<Long> sub = sequence.apply(arguments[0]);
+                List<Long> by = sequence.apply(arguments[1]);
+                if (sub.isEmpty()) {
+                    throw fail("not supported: \"copyReplaceAll\" of " + which + " with " + arguments[0].name
+                            + ", which is empty, as its page does not tell what it replaces then");
+                }
+                List<Integer> found = new ArrayList<>();
+                int k = 0;
+                at:
+                while (k + sub.size() <= all.size()) {
+                    for (int n = 0; n < sub.size(); n++) {
+                        if (!areEqual(name, all.get(k + n), sub.get(n))) {
+                            k++;
+                            continue at;
+                        }
+                    }
+                    found.add(k);
+                    k += isArray ? sub.size() : 1;
+                }
+                for (int i = 1; i < found.size(); i++) {
+                    if (found.get(i) < found.get(i - 1) + sub.size()) {
+                        throw fail("not supported: \"copyReplaceAll\" of " + which + " in which occurrences of " + arguments[0].name
+                                + " overlap, as its page does not tell which it replaces (cldyar0e)");
+                    }
+                }
+                List<Long> made = new ArrayList<>();
+                int at = 0;
+                for (int f : found) {
+                    made.addAll(all.subList(at, f));
+                    made.addAll(by);
+                    at = f + sub.size();
+                }
+                made.addAll(all.subList(at, all.size()));
+                return giveCopy(name, gives, given, isArray, made, isArray ? made.size() : 2 * len, values);
+            }
+            if (name.equalsIgnoreCase("copyWith")) {
+                // (clseqn08, cldyar0f; dynarray.cbl of Personal COBOL 1.1)
+                Arg e = one(name, arguments);
+                List<Long> made = stored.get();
+                made.add(elementIn(name, which, e, values));
+                return giveCopy(name, gives, given, isArray, made, isArray ? made.size() : ordered.capacity, values);
+            }
+            if (name.equalsIgnoreCase("copyWithOut")) {
+                // (clseqn09, cldyar0g; dynarray.cbl of Personal COBOL 1.1)
+                Arg e = one(name, arguments);
+                List<Long> all = stored.get();
+                long o = elementIn(name, which, e, values);
+                List<Long> made = new ArrayList<>();
+                for (long k : all) {
+                    if (!areEqual(name, k, o)) {
+                        made.add(k);
+                    }
+                }
+                forget(o);
+                return giveCopy(name, gives, given, isArray, made, isArray ? made.size() : len, values);
+            }
+            if (name.equalsIgnoreCase("reverse")) {
+                // (clseqn0x, cldyar0q)
+                noArguments("reverse", arguments);
+                List<Long> made = stored.get();
+                java.util.Collections.reverse(made);
+                return giveCopy(name, gives, given, isArray, made, len, values);
+            }
+            if (name.equalsIgnoreCase("insertAllAfter")) {
+                // (clseqn0l, clordc0c)
+                if (arguments.length != 2) {
+                    throw fail("the method \"insertAllAfter\" has two parameters");
+                }
+                long i = indexIn(name, arguments[0]);
+                if (i < 0 || i > len) {
+                    throw fail("not supported: \"insertAllAfter\" after " + arguments[0].name + ", which is " + i + ", out of the bounds of " + the
+                            + ", as its page does not tell what it does then");
+                }
+                List<Long> all = stored.get();
+                List<Long> other = sequence.apply(arguments[1]);
+                List<Long> made = new ArrayList<>(all.subList(0, (int) i));
+                made.addAll(other);
+                made.addAll(all.subList((int) i, len));
+                return giveCopy(name, gives, given, isArray, made, made.size(), values);
+            }
+            if (name.equalsIgnoreCase("concat")) {
+                // (clseqn04; sequence.cbl of Personal COBOL 1.1, clsrtd08)
+                Arg c = one(name, arguments);
+                List<Long> all = stored.get();
+                long o = objectOf(name, c);
+                Object l = o == 0 ? null : libraryOf(o);
+                if (l instanceof Ordered x && x.sorted != null) {
+                    throw raised("SortedCollections should not implement \"insertAllAfter\", which \"concat\" sends to the collection which it is given");
+                }
+                if (!(l instanceof ArrayOf) && !(l instanceof Ordered)) {
+                    throw fail("not supported: \"concat\" of " + which + " with " + c.name
+                            + ", which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come");
+                }
+                List<Long> made = all;
+                made.addAll(sequence.apply(c));
+                return giveCopy(name, gives, given, l instanceof ArrayOf, made, made.size(), values);
+            }
+            // "replaceSubCollection" (clseqn0z; sequence.cbl of Personal COBOL 1.1, oocobol.err)
+            if (arguments.length != 4) {
+                throw fail("the method \"replaceSubCollection\" has four parameters");
+            }
+            givesNothing(name, gives, given);
+            int[] range = rangeIn(name, the, arguments[0], arguments[1], len);
+            List<Long> other = sequence.apply(arguments[2]);
+            long s = indexIn(name, arguments[3]);
+            if (s < 1) {
+                throw fail("not supported: \"replaceSubCollection\" from " + arguments[3].name + ", which is " + s + ", as its page does not tell what it does then");
+            }
+            int count = range[1] - range[0];
+            if (other.size() + 1 < s + count) {
+                throw raised("Size of the replacement collection does not match size indicated by indices, for \"replaceSubCollection\" of " + count
+                        + " elements from " + s + " of " + arguments[2].name + ", which has " + other.size());
+            }
+            for (int n = 0; n < count; n++) {
+                elements.set(range[0] + n, other.get((int) s - 1 + n));
+            }
+            return null;
+        }
+
 
         private static int orderedIndex(String method, Arg argument, int size, String the) {
             long i = indexIn(method, argument);
@@ -7253,7 +7470,8 @@ final class Cobol {
             }
             for (String m : List.of("after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst",
                     "removeLast", "size", "includes", "occurrencesOf", "isEmpty", "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity",
-                    "isat", "isatIdentity", "indexOfSubCollection")) {
+                    "isat", "isatIdentity", "indexOfSubCollection", "copyEmpty", "copyEmptyWithSize", "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith",
+                    "copyWithOut", "reverse", "concat", "replaceSubCollection")) {
                 if (m.equalsIgnoreCase(name)) {
                     return toOrdered(object, c, name, gives, given, givenArea, arguments);
                 }

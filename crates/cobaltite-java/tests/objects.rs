@@ -149,6 +149,14 @@ fn remove_and_finalize() {
     check("oo-finalize", fixture("oo-finalize-mf"));
 }
 
+/// The methods of Array, OrderedCollection and SortedCollection which make a new collection of their
+/// species (clseqn04 to clseqn09, clseqn0l, clseqn0x, cldyar0c to cldyar0g, cldyar0q, clordc0c,
+/// clcoll0e, clcoll0f), and "replaceSubCollection" (clseqn0z).
+#[test]
+fn copies_of_sequenced_collections() {
+    check("oo-copies", fixture("oo-copies-mf"));
+}
+
 /// A method of the class library which gives back a number to an item of OBJECT-STORAGE of an
 /// object or of its class object, alone or in a group, or of WORKING-STORAGE or LOCAL-STORAGE of
 /// a method: the object or class object which has the item has the area which the class library
