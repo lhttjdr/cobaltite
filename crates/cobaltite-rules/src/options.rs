@@ -315,7 +315,7 @@ fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
 /// The level of Micro Focus whose syntax the rules have, as `MF:12` (see [`Rules::with_syntax`]);
 /// `None` without one, which is the last.
 fn level_of_micro_focus(rules: &Rules) -> Option<u32> {
-    rules.syntax.as_deref()?.strip_prefix("MF:")?.parse().ok()
+    rules.level_of_micro_focus()
 }
 
 impl Family {

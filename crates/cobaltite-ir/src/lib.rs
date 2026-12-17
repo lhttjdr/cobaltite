@@ -325,8 +325,9 @@ pub enum Operation {
     Display { items: Vec<Operand>, newline: bool, to_errors: bool },
     /// STOP with a literal: displays it, and waits for the operator.
     Pause { text: Operand },
-    /// Only sets the FILE STATUS, as there is one run unit.
-    Unlock { file: FileId },
+    /// Only sets the FILE STATUS, as there is one run unit. With `open_needed` (Micro Focus) a file which is not
+    /// open ends the run, as the page of UNLOCK (HRLHLHPDFC0A) only says that it has to be open.
+    Unlock { file: FileId, open_needed: bool },
     /// SET LAST EXCEPTION TO OFF.
     ForgetException,
     /// Sets one of the switches, which all programs share.

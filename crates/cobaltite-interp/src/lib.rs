@@ -1150,7 +1150,7 @@ impl<'a> Machine<'a> {
             Operation::PointBy { pointer, by } => self.point_by(pointer, by)?,
             Operation::Allocate { size, first, pieces, to } => self.allocate(size, first.as_ref(), pieces, to)?,
             Operation::Free { pointer } => self.free(pointer)?,
-            Operation::Unlock { file } => self.done("unlocking", *file, *b"00", false)?,
+            Operation::Unlock { file, open_needed } => self.unlock(*file, *open_needed)?,
             Operation::ForgetException => self.forget_exception(),
             Operation::Switch { number, on } => self.switches[*number as usize] = Some(*on),
             Operation::Pause { text } => self.pause(text)?,

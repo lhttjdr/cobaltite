@@ -345,8 +345,8 @@ impl Translator<'_> {
     /// UNLOCK, which only sets the status, as the interpreter does.
     pub fn unlock(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
-            let Operation::Unlock { file } = *o else { return unsupported(s) };
-            self.method.line(format!("{}.unlock();", self.fields.files[file]));
+            let Operation::Unlock { file, open_needed } = *o else { return unsupported(s) };
+            self.method.line(format!("{}.unlock({open_needed});", self.fields.files[file]));
             self.set_status(file)?;
         }
         Ok(())

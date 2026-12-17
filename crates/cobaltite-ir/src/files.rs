@@ -710,14 +710,18 @@ impl Lowerer<'_> {
         }
     }
 
-    /// As nobody else has locks, this only tells that it went well, also for a closed file.
+    /// As nobody else has locks, this only tells that it went well, for GnuCOBOL also for a closed file.
     pub fn unlock(&mut self, s: &Rc<Tree>) -> Result<()> {
-        if !self.rules.has_gnucobol_statuses {
+        // MS: UNLOCK frees the locks of a file with LOCKING IS MANUAL (atamso of Server Express 4.0 SP2), all
+        // that the run unit holds on it (HRLHLHPDFC0A of Visual COBOL 11.0); here there is one run unit,
+        // which locks nothing against itself. The file has to be open.
+        let open_needed = !self.rules.has_gnucobol_statuses;
+        if open_needed && !self.program.settings.ms {
             return unsupported(s);
         }
         let name = part(s, "fileName")?;
         let file = self.file(&name)?;
-        self.add(Operation::Unlock { file }, s);
+        self.add(Operation::Unlock { file, open_needed }, s);
         Ok(())
     }
 
