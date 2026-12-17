@@ -472,53 +472,38 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- The grammar does not tell the levels 19 and 20 apart from later ones where the drawings of 3.0 to 5.0 differ.
-  Pinned by known lines in `crates/cobaltite-parser/tests/diagrams/mf` (the files named here, with `@3.0`,
-  `@4.0-5.0` and the like for the older drawings):
-  - File control (page HRLHLHPDF209; `HRLHLHPDF206IMG`, `HRLHLHPDF208IMG`, `GUID-7691A938`, `GUID-C7FFE7AA`).
-    3.0 to 5.0 have `RELATIVE KEY` only inside `ACCESS MODE` and required with `RANDOM` and `DYNAMIC`, `WITH`
-    required before `LOCK ON` and `ROLLBACK`, a device name without a file name, `FILE STATUS` without `IS`,
-    `SUPPRESS` without `ALL`, and (3.0 only) `SHARING WITH READ ONLY`. All of these are still accepted at
-    level 21 and later. 6.0 adds `BINARY SEQUENTIAL`, a `RELATIVE KEY` clause of its own, `DUPLICATES` and
-    `SUPPRESS` on the prime key, and `NO DUPLICATES`. None of these is refused at level 19 or 20.
-  - The boxes of `FLAG`, which the grammar takes from 6.0 to 11.0 for all levels (same files):
-    - In 3.0 to 5.0, `LOCK MODE` is boxed MF and XOPEN, without ISO2002.
-    - `OPTIONAL` of relative and indexed files is boxed ANS85.
-    - Leaving `RECORD` out of `ALTERNATE RECORD KEY` is boxed OSVS, VSC2 and MF.
-    - The omitted `ORGANIZATION` of indexed files is boxed ANS85.
-    - 3.0 boxes the whole line sequential format MF, XOPEN and ISO2002.
-    - 3.0 and 4.0 draw `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID` without a box, under the icons ISO2002
-      and MF of their pages. Both are flagged under ISO2002 (`CLASSIDID2010IMG@3.0-4.0`,
-      `GUID-AFDE1C5D@3.0-4.0`).
-    - Likewise elsewhere: `FLAG` is not by level, as with COMP-5 under COBOL370 and
-      `WHEN SET TO FALSE` under ISO2002 (`HRLHLHPDF415IMG@3.0-4.0`, `GUID-2A637728@3.0`).
-  - What 3.0 does not have and level 19 does not refuse:
-    - `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES` (lrpdf201; `GUID-D063F048`).
-    - `SYMBOLIC CHARACTER`, `PICTURE SYMBOL`, `NUMERIC SIGN` other than `TRAILING SEPARATE`, and `XML-SCHEMA`
-      (lrpdf204; `GUID-E680C92B`).
-    - `GROUP-USAGE UTF-8`, which 3.0 to 5.0 do not draw, is not refused at levels 19 and 20 (`GUID-B59C563A`).
-    - `FROM literal` in `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03; `HRLHLHPDFB11IMG`,
-      `HRLHLHPDFC40IMG`, `HRLHLHPDFC02IMG`, `HRLHLHPDFC03IMG`).
-    - `FLAG"ISO2002"` does not report a split key in `READ` at level 19, where 3.0 and 4.0 box it MF alone
-      (lrpdfb10; `HRLHLHPDFB10IMG`).
-    - `SET`: format 4, `ADDRESS` with `OF` not underlined, ISO2002 MF, which only 4.0 to 6.0 have beside format 3
-      (`HRLHLHPDFC55IMG`), and `FALSE` of format 2 without a box at levels 19 and 20 (lrpdfc09 boxes it MF,
-      `HRLHLHPDFC09IMG` of 4.0 and 5.0 has no box; `GUID-5A2A8882`).
-    - The .NET end markers (`END DELEGATE`, `END ENUM`, `END OPERATOR`, `END STATIC`, `END VALUETYPE`) are not
-      refused at level 19. `END METHOD` without the name of the method, which only 3.0 draws, is not refused at
-      level 20 and later (`ENDMARKERID2010IMG`).
-    - What 5.0 adds to `CLASS-ID`: `STATIC`, `PUBLIC`, `INTERNAL`, `IMPLEMENTS`, the attribute clause, and the
-      modifiers without `IS` (`CLASSIDID2010IMG`). What it adds to `METHOD-ID`: `SYNC`, `STATIC`, `EXTENSION`,
-      the attribute clause, `USING`, and the access modifiers, `FINAL` and `ABSTRACT` without `IS`
-      (`GUID-AFDE1C5D`). None of these is refused at level 19.
-    - `THREAD-LOCAL` in the file description, which 3.0 and 4.0 do not draw (lrpdf302; `HRLHLHPDF302IMG`).
+- The levels 19 and 20, where the drawings of 3.0 to 5.0 differ from later ones, and the grammar does not tell
+  them apart yet (the rest is done, compatibility.md). Pinned by known lines in
+  `crates/cobaltite-parser/tests/diagrams/mf`:
+  - What 3.0 and 4.0 do not have and level 19 does not refuse: `FROM literal` in `RELEASE` and `REWRITE`
+    (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03; `HRLHLHPDFB11IMG`, `HRLHLHPDFC40IMG`, `HRLHLHPDFC02IMG`,
+    `HRLHLHPDFC03IMG`); what 5.0 adds to `CLASS-ID`: `STATIC`, `PUBLIC`, `INTERNAL`, `IMPLEMENTS`, the attribute
+    clause, and the modifiers without `IS` (`CLASSIDID2010IMG`); what it adds to `METHOD-ID`: `SYNC`, `STATIC`,
+    `EXTENSION`, the attribute clause, `USING`, and the access modifiers, `FINAL` and `ABSTRACT` without `IS`
+    (`GUID-AFDE1C5D`); `THREAD-LOCAL` in the file description (lrpdf302; `HRLHLHPDF302IMG`).
   - What 3.0 and 4.0 draw and later levels still accept: `IS` before each of `PARTIAL`, `FINAL` and `ABSTRACT`
     in `CLASS-ID` (`CLASSIDID2010IMG@3.0-4.0`), and `CUSTOM-ATTRIBUTE IS` in `METHOD-ID`
     (`GUID-AFDE1C5D@3.0-4.0`).
-  - The other way round, what level 19 refuses although 3.0 draws it: `STATIC`, and a program without its
-    header and divisions, both accepted only from level 20 (`HRLHLHPDZ113IMG`, `HRLHLHPDZ114IMG`). Entries
-    without the header of their section, which 5.0 to 7.0 box MF, are not parsed at any level
-    (`HRLHLHPDF330IMG@5.0-7.0`).
+  - What level 19 refuses although 3.0 draws it: a program without its header and divisions, accepted only from
+    level 20 (`HRLHLHPDZ113IMG`).
+  - The boxes of `FLAG`, which the grammar takes from 6.0 to 11.0 for all levels, and the diagram test checks at level
+    24, not at the levels of the versions of a spec:
+    - `SHARING WITH READ ONLY` of 3.0 is reported under `FLAG"ISO2002"` as a clause which level 20 removed.
+    - In 3.0 to 5.0, `LOCK MODE` is boxed MF and XOPEN, without ISO2002 (`HRLHLHPDF206IMG`, `HRLHLHPDF208IMG`,
+      `GUID-7691A938`, `GUID-C7FFE7AA`).
+    - `OPTIONAL` of relative and indexed files is boxed ANS85; leaving `RECORD` out of `ALTERNATE RECORD KEY`
+      OSVS, VSC2 and MF; the omitted `ORGANIZATION` of indexed files ANS85 (same files).
+    - 3.0 boxes the whole line sequential format MF, XOPEN and ISO2002 (`GUID-C7FFE7AA@3.0`).
+    - 3.0 and 4.0 draw `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID` without a box, under the icons ISO2002
+      and MF of their pages. Both are flagged under ISO2002 (`CLASSIDID2010IMG@3.0-4.0`,
+      `GUID-AFDE1C5D@3.0-4.0`).
+    - `FLAG"ISO2002"` does not report a split key in `READ` at level 19, where 3.0 and 4.0 box it MF alone
+      (lrpdfb10; `HRLHLHPDFB10IMG`).
+    - Likewise elsewhere, as with COMP-5 under COBOL370 and `WHEN SET TO FALSE` under ISO2002
+      (`HRLHLHPDF415IMG@3.0-4.0`, `GUID-2A637728@3.0`).
+    - `SET`: format 4, `ADDRESS` with `OF` not underlined, ISO2002 MF, which only 4.0 to 6.0 have beside format 3
+      (`HRLHLHPDFC55IMG`), and `FALSE` of format 2 without a box at levels 19 and 20 (lrpdfc09 boxes it MF,
+      `HRLHLHPDFC09IMG` of 4.0 and 5.0 has no box; `GUID-5A2A8882`).
 - `FLAG` does not tell format 21 of `SET` (NET JVM, GUID-CAD90412), which sets a data item of .NET, from
   format 6 (identifier-5 TO identifier-6, no icons, HRLHLHPDFC12IMG): `set_format_uses` in
   `crates/cobaltite-grammars/src/dialects.rs` tells the other formats by the usages of the names, but no

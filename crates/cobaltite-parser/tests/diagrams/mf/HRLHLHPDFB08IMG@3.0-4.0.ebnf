@@ -5,7 +5,7 @@ image: 3.0 | lrpdfb08
 image: 4.0 | lrpdfb08
 place: procedure
 template: {}.
-select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS DYNAMIC.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS DYNAMIC RELATIVE KEY IS ID1.
 note: NOT AT END and END-READ share one box of ANS85; AT END is a bracket of its own.
 ---
 READ file-name [ NEXT | <MF: PREVIOUS> ] [ RECORD ] [ INTO identifier ]
