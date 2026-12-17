@@ -503,6 +503,38 @@ fn changing_several_rows() {
     refused("SQL{FOR :N DELETE FROM T1 WHERE A = :NAME}.", "as it has no tables");
 }
 
+/// Pro*COBOL: "Mixing simple host variables with host tables in the VALUES clause of an INSERT
+/// ... causes only the first element of any host table to be processed because simple host
+/// variables are treated as host tables of dimension one ... You receive a warning when this
+/// occurs" (G 7-10).
+#[test]
+fn tables_and_scalars_in_values_of_pro_cobol() {
+    let fill = "MOVE 'AA' TO NAMES(1). MOVE 'BB' TO NAMES(2). MOVE 7 TO N.";
+    let insert = "INSERT INTO T1 (A, B) VALUES (:NAMES, :N)";
+    let (out, result, d) = outcome_for("other-sql = { sqlcode = 0 }", &source(&format!("{fill} SQL{{{insert}}}. DISPLAY SQLCODE.")), true);
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let pair = |a: &str, b: &str| (a.to_string(), Some(b.to_string()));
+    assert_eq!(d.statements()[0].values, [pair(":NAMES(1)", "AA"), pair(":N", "7")]);
+    // FOR cannot go beyond the one element.
+    let more = format!("{fill} MOVE 2 TO I. SQL{{FOR :I {insert}}}.");
+    assert_eq!(outcome_for("other-sql = { sqlcode = 0 }", &source(&more), true).1.unwrap_err(), format!("there are 2 rows, but a table only has 1: FOR :I {insert}"));
+
+    // The warning, which is not given where all are tables or all are scalars.
+    let remarks = |statement: &str| {
+        let text = source(&format!("SQL{{{statement}}}."));
+        let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&text);
+        let options = cobaltite_semantics::Options { pro_cobol: true, ..Default::default() };
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
+        let found: Vec<_> = model.programs[0].issues.iter().filter(|i| i.text.contains("7-10")).map(|i| (i.certainty, i.text.clone())).collect();
+        found
+    };
+    let warning = "only the first element of the host tables in VALUES is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)";
+    assert_eq!(remarks(insert), [(cobaltite_semantics::Certainty::Remark, warning.to_string())]);
+    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAMES, :NUMS:NUM-INDS)"), []);
+    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:NAME, :N)"), []);
+    assert_eq!(remarks("INSERT INTO T1 (A, B) VALUES (:G, :N)"), [(cobaltite_semantics::Certainty::Remark, warning.to_string())]);
+}
+
 #[test]
 fn answers_by_values() {
     let one = |with: &str, name: &str| answer("SELECT NAME INTO ... WHERE N = :N", &format!("with = {{ {with} }}\nrepeat = true\nrows = [['{name}']]"));

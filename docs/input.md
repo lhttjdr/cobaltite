@@ -241,7 +241,8 @@ of `USING` gives a value for each of its elements, `NAME(1)` to `NAME(n)`: `n` i
 and without it all the elements of the smallest table. The answer can be written with or without the `FOR :n`.
 A scalar is a table of one element, and the smallest table counts (G 7-10, 7-7): with a scalar in `USING` as
 well only `NAME(1)` is given, and `FOR :n` can only be 1, as it must not exceed the smallest table (G 7-12).
-The same holds for `FOR :n OPEN` without tables.
+The same holds for `FOR :n OPEN` without tables, and for INSERT with tables and scalars in `VALUES`, which
+Pro*COBOL executes for the first element of the tables with a warning (G 7-10); so does Cobaltite.
 
 ### Several rows, and not the next one
 

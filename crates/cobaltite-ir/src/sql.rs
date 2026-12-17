@@ -1065,6 +1065,7 @@ impl Lowerer<'_> {
         let kind = s.name().unwrap_or_default();
         let tables = |all: &[Host]| all.iter().filter(|h| h.occurs.is_some()).count();
         let (used, set) = (tables(uses), tables(into));
+        let is_values = kind == "insertStatement" && self.oracle.is_some() && has_below(s, "insertValues") && !s.has_child("insertRows");
         if set > 0 {
             match () {
                 // The manual of Pro*COBOL does not tell how tables of host variables are used in
@@ -1093,6 +1094,8 @@ impl Lowerer<'_> {
                 _ if kind == "executeStatement" && uses.iter().any(|h| h.arraylen.as_ref().is_some_and(|a| a.execute)) => {}
                 // The scalars of OPEN are tables of one element: see below.
                 _ if kind == "openStatement" => {}
+                // And so are those in VALUES of INSERT, of which the precompiler warns.
+                _ if is_values => {}
                 _ if used != uses.len() && !s.has_child("insertRows") => return no("only some of its host variables are tables"),
                 _ if upper(s).contains("WHERE CURRENT OF") => return no("there is only one current row"),
                 _ => {}
@@ -1104,11 +1107,9 @@ impl Lowerer<'_> {
         }
         // "Simple host variables are treated as host tables of dimension one and Pro*COBOL always
         // uses the smallest declared dimension" (G 7-10, and 7-7 for INTO): so an OPEN with a scalar
-        // in USING, or with no table there but FOR, is for the first element of its tables only.
-        let most = match kind {
-            "openStatement" => Some(uses.iter().map(|h| h.occurs.unwrap_or(1)).min().unwrap_or(1)),
-            _ => uses.iter().chain(into).filter_map(|h| h.occurs).min(),
-        };
+        // in USING, or with no table there but FOR, is for the first element of its tables only, and so
+        // is an INSERT with one in VALUES.
+        let most = if kind == "openStatement" || is_values { Some(uses.iter().map(|h| h.occurs.unwrap_or(1)).min().unwrap_or(1)) } else { uses.iter().chain(into).filter_map(|h| h.occurs).min() };
         Ok(Some(SqlRows { most, wanted }))
     }
 

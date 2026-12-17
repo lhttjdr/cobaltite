@@ -149,3 +149,53 @@ pub(crate) fn included_areas(model: &mut Model, options: &OracleOptions) {
         }
     }
 }
+
+/// "Mixing simple host variables with host tables in the VALUES clause of an INSERT, UPDATE, or
+/// DELETE statement causes only the first element of any host table to be processed because
+/// simple host variables are treated as host tables of dimension one and Pro*COBOL always uses the
+/// smallest declared dimension. You receive a warning when this occurs" (Pro*COBOL Programmer's
+/// Guide 10.2, 7-10). Only INSERT has a VALUES clause.
+pub(crate) fn warn_of_mixed_values(model: &mut Model) {
+    // Whether an item gives tables, and whether it gives scalars: an element of a table is one of
+    // a table, and a structure gives what its items give.
+    fn kinds(model: &Model, program: usize, item: ItemId) -> (bool, bool) {
+        let items = &model.programs[program].items;
+        let mut up = Some(item);
+        while let Some(i) = up {
+            if items[i].occurs.is_some() {
+                return (true, false);
+            }
+            up = items[i].parent;
+        }
+        fn down(items: &[crate::DataItem], i: ItemId) -> (bool, bool) {
+            if items[i].occurs.is_some() {
+                return (true, false);
+            }
+            if items[i].children.is_empty() {
+                return (false, true);
+            }
+            items[i].children.iter().map(|&c| down(items, c)).fold((false, false), |a, b| (a.0 || b.0, a.1 || b.1))
+        }
+        down(items, item)
+    }
+    for id in 0..model.programs.len() {
+        let mut found: Vec<(Rc<Tree>, bool, bool)> = Vec::new();
+        for r in &model.programs[id].references {
+            let Outcome::Resolved(t) = &r.outcome else { continue };
+            let Definition::Item(item) = t.definition else { continue };
+            let Some(values) = r.node.ancestor("insertValues") else { continue };
+            if values.ancestor("execSQLStatement").is_none() {
+                continue;
+            }
+            let (table, scalar) = kinds(model, t.program, item);
+            match found.iter_mut().find(|(v, ..)| Rc::ptr_eq(v, &values)) {
+                Some(f) => (f.1, f.2) = (f.1 || table, f.2 || scalar),
+                None => found.push((values, table, scalar)),
+            }
+        }
+        for (values, _, _) in found.into_iter().filter(|(_, table, scalar)| *table && *scalar) {
+            let text = "only the first element of the host tables in VALUES is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)";
+            model.programs[id].issue(crate::Certainty::Remark, &values, text.into());
+        }
+    }
+}
