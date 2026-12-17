@@ -218,13 +218,13 @@ level "enables the reserved words" of that level). The tables are `lrares` of Ob
 Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1 (11) and Net Express 4.0 (12); `lhares01` of Net
 Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0 (12); HRLHLHARES01U005 with HRLHLHARES04 of
 Enterprise Developer 2.1 and Visual COBOL and Enterprise Developer 2.2, 2.2 Update 1 and 2 and 2.3, and of
-3.0 to 11.0. Each product's level is the highest of its table, and for 2.1 to 2.3 that of the page of
+3.0 to 11.0; and the Reserved Words Table of 12.0 (docs.rocketsoftware.com, 2026-12-18). Each product's level is the highest of its table, and for 2.1 to 2.3 that of the page of
 `MFLEVEL` of 2.2 Update 2, the first which names levels 13 to 18: 16 is "Visual COBOL R3 or later; Enterprise
 Developer 2.0", 17 2.2 Update 1, 18 2.2 Update 2 (default `MF"18"`), so 2.1 and 2.2 are 16; earlier pages,
 those of 2.1, 2.2 and 2.2 Update 1, name only 1 to 12. Products of one level whose tables differ are versions
 apart (`MF:NE3.0`, `MF:NE3.1`), and a level with products is the latest of them: `MF:10` is `MF:OC4.1`, `MF:11`
 `MF:SX2.2`, `MF:12` `MF:NE5.1`, `MF:16` `MF:2.2`, `MF:17` `MF:2.2U1`, `MF:18` `MF:2.3`, `MF:19` `MF:4.0`, `MF:20`
-`MF:5.0`, `MF:21` `MF:7.0`, `MF:22` `MF:9.0`, `MF:23` `MF:10.0` and `MF:24` `MF:11.0`, the default. Levels 1 to
+`MF:5.0`, `MF:21` `MF:7.0`, `MF:22` `MF:9.0`, `MF:23` `MF:10.0` and `MF:24` `MF:12.0`, the default (12.0 adds no level; 11.0 is `MF:11.0`). Levels 1 to
 9 take the table of Appendix D of the Language Reference of COBOL for UNIX for HP MPE/iX 5.0, and 13 to 15 that of
 Net Express 5.0 with the words added at 14 and 15 (below), as no table of their products was found. A
 level above that of the version is refused, as no manual says what it does there. How the tables differ:

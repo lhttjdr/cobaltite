@@ -460,6 +460,7 @@ pub const MICRO_FOCUS_PRODUCTS: &[(&str, u32)] = &[
     ("9.0", 22),
     ("10.0", 23),
     ("11.0", 24),
+    ("12.0", 24),
 ];
 
 /// The level of a version of Micro Focus: `12`, or that of a product, as `NE4.0`.

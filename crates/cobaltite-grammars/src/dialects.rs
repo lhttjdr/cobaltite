@@ -525,7 +525,7 @@ pub const DIALECTS: &[Dialect] = &[
     versioned("MF", "Micro Focus", &[
         "1", "2", "3", "4", "5", "6", "7", "8", "9", "OC4.1", "NE3.0", "NE3.1", "SX2.0", "SX2.2", "NE4.0", "SX4.0SP1",
         "SX4.0SP2", "NE5.0", "SX5.0", "NE5.1", "13", "14", "15", "2.1", "2.2", "2.2U1", "2.2U2", "2.3", "3.0", "4.0", "5.0",
-        "6.0", "7.0", "8.0", "9.0", "10.0", "11.0",
+        "6.0", "7.0", "8.0", "9.0", "10.0", "11.0", "12.0",
     ]),
     dialect("GC", "GnuCOBOL"),
     dialect("ACU", "ACUCOBOL-GT"),
@@ -589,6 +589,10 @@ const MF_VERSIONS: &[(&str, &str, &str)] = &[
     ("9.0", "9.0", "Visual COBOL and Enterprise Developer 9.0"),
     ("10.0", "8.0", "Visual COBOL and Enterprise Developer 10.0"),
     ("11.0", "8.0", "Visual COBOL and Enterprise Developer 11.0"),
+    // The table of the pages of 12.0 (in English, of 2 December 2026), which has BOOL, BYTE-LENGTH,
+    // CODEPAGE, CONDITION-VALUE, CONSTANT, IGNORING, LOC, UTF-8 and VALIDATING at their levels and
+    // no FIXED; see docs/compatibility-notes.md#note-5.
+    ("12.0", "12.0", "Visual COBOL and Enterprise Developer 12.0"),
 ];
 
 /// The levels of `MFLEVEL` (`LANGLEVEL`, HRCDRHCDIR4E of 11.0), which marks of the grammar name.
@@ -608,7 +612,7 @@ const MF_LEVELS: &[(&str, &str)] = &[
     ("21", "7.0"),
     ("22", "9.0"),
     ("23", "10.0"),
-    ("24", "11.0"),
+    ("24", "12.0"),
 ];
 
 /// The words of a table of `words/mf`.
@@ -629,6 +633,7 @@ fn micro_focus_table(name: &str) -> &'static str {
         "6.0" => include_str!("../words/mf/6.0.txt"),
         "8.0" => include_str!("../words/mf/8.0.txt"),
         "9.0" => include_str!("../words/mf/9.0.txt"),
+        "12.0" => include_str!("../words/mf/12.0.txt"),
         _ => unreachable!("no table {name}"),
     }
 }
