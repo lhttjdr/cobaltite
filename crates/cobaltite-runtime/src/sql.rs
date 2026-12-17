@@ -38,9 +38,9 @@ pub struct Sql<P> {
     /// something else (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
     /// For OpenESQL of Micro Focus, which has its own outcomes of WHENEVER (HRDBRHESQL12 of
-    /// Visual COBOL 11.0).
+    /// Visual COBOL 11.0), with what the options of its SQL directive change.
     #[serde(default)]
-    pub open_esql: bool,
+    pub open_esql: Option<cobaltite_rules::options::OpenEsqlOptions>,
     /// For Pro*COBOL with DYNAMIC=ANSI: DESCRIBE INPUT | OUTPUT ... USING DESCRIPTOR, and
     /// whether it is INPUT.
     pub describes_ansi: Option<(AnsiDescriptor<P>, bool)>,
@@ -569,6 +569,9 @@ pub struct SqlArea<P> {
     pub message: Option<(P, P)>,
     /// SQLWARN
     pub warnings: Option<P>,
+    /// MFSQLMESSAGETEXT of OpenESQL, an item of its own which gets the message whenever SQLCODE is
+    /// not 0 (BKDBDBESQLS015 of Visual COBOL 11.0).
+    pub long_message: Option<P>,
     /// The program has these names in it, so they have to be right. It can be
     /// for the area of another one.
     pub uses_state: bool,
@@ -611,6 +614,7 @@ impl<P> Default for SqlArea<P> {
             total: None,
             message: None,
             warnings: None,
+            long_message: None,
             uses_state: false,
             uses_count: false,
             uses_message: false,
@@ -878,6 +882,7 @@ impl<P> SqlArea<P> {
             total: self.total.as_ref().map(&mut *f),
             message: self.message.as_ref().map(|(l, t)| (f(l), f(t))),
             warnings: self.warnings.as_ref().map(&mut *f),
+            long_message: self.long_message.as_ref().map(&mut *f),
             uses_state: self.uses_state,
             uses_count: self.uses_count,
             uses_message: self.uses_message,

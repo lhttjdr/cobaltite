@@ -25,6 +25,12 @@ pub(crate) struct Fields {
     pub classes: HashMap<ItemId, String>,
     /// By the program which has it, and the COBOL name.
     pub indexes: HashMap<(usize, String), String>,
+    /// The fields and methods for the places of reports, see `reports.rs`.
+    pub report_places: HashMap<(usize, String), String>,
+    pub report_lines: Vec<(String, usize)>,
+    pub report_items: Vec<crate::reports::ReportItem>,
+    /// The methods for the routines of reports, by their procedures in the IR, with their first blocks.
+    pub report_routines: std::collections::BTreeMap<usize, (usize, String)>,
     /// The objects of the programs in it.
     pub programs: HashMap<usize, String>,
     /// The methods for level 88.
@@ -497,6 +503,8 @@ impl<'a> Translator<'a> {
                 self.fields.indexes.insert(key, name);
             }
         }
+        self.name_report_storage();
+        self.name_report_routines();
         let mut scopes: HashMap<ItemId, Scope> = HashMap::new();
         for i in p.own_conditions.clone() {
             let c = &p.conditions[i];
@@ -714,14 +722,19 @@ impl<'a> Translator<'a> {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
                     // With spaces, the four bytes, or two with OLDINDEX of Micro Focus, are 0x20 in any order.
                     let first = match self.ir.rules.first_value {
-                        FirstValue::Initialized => " = 1",
-                        FirstValue::Spaces if self.program.index_bytes == Some(2) => " = 0x2020",
-                        FirstValue::Spaces => " = 0x20202020",
-                        FirstValue::LowValues => "",
+                        FirstValue::Initialized => " = 1".to_string(),
+                        FirstValue::Spaces if self.program.index_bytes == Some(2) => " = 0x2020".to_string(),
+                        FirstValue::Spaces => " = 0x20202020".to_string(),
+                        FirstValue::Byte(b) if self.program.index_bytes == Some(2) => format!(" = 0x{b:02x}{b:02x}"),
+                        FirstValue::Byte(b) => format!(" = 0x{b:02x}{b:02x}{b:02x}{b:02x}"),
+                        FirstValue::LowValues => String::new(),
                     };
                     fields.push(format!("    private int {name}{first};"));
                 }
             }
+        }
+        if let Err(e) = self.report_declarations(&mut fields) {
+            self.fail(e);
         }
         for (kind, name) in &self.counters {
             fields.push(format!("    /** Counts for a loop which can come to itself again. */\n    private {kind} {name};"));

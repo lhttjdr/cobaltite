@@ -15,6 +15,7 @@ pub mod loc_count;
 pub mod program_area;
 pub mod replacement_data;
 pub mod replacing;
+pub mod source_characters;
 pub mod sql_comments;
 mod source_format;
 
@@ -28,6 +29,7 @@ pub use loc_count::LOCCount;
 pub use program_area::ProgramArea;
 pub use replacement_data::{ReplacementData, ReplacingPhrase, ReplacingPhrases};
 pub use replacing::{splits_word, Replacing};
+pub use source_characters::{Characters, SourceCharacters};
 pub use sql_comments::SqlComments;
 pub use source_format::SourceFormat;
 

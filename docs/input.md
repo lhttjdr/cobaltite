@@ -743,7 +743,16 @@ description.
 ### OpenESQL
 
 With `sql = "openesql"` (`--sql openesql`) the statements of OpenESQL, the precompiler of Micro Focus,
-are executed as well. Their answers are those of the table above:
+are executed as well. So they are with the directive `SQL` in the source, as `DBMAN=ODBC` is its default
+(HRDBRHSQLO0H of Visual COBOL 11.0); the built-in `SQLCA` still needs `sql = "openesql"`. Of its options these
+change what statements give: `CHECKSINGLETON`, `NOCHECKSINGLETON` and `ANSI92ENTRY` (below);
+`CLOSE_ON_COMMIT=NO` and `CLOSE_ON_ROLLBACK=NO` keep the cursors open after `COMMIT` and `ROLLBACK`
+(GUID-A6D23CA1, GUID-773F494B), but `ANSI92ENTRY` closes those which are not `WITH HOLD` (HRDBRHSQLO05). These
+change nothing here: `DBMAN=ODBC`, `NOAUTOCOMMIT`, `STMTCACHE`, `PREFETCH`, `CONNECTIONPOOL`, `THREAD` (there is one
+thread), the traces (`CTRACE`, `HSFTRACE`, `ODBCTRACE`, `TRACELEVEL`), and what is only for compiling (`CHECK`,
+`FIPSFLAG`, `DB`, `PASS`). `DBMAN=JDBC` is refused, as it is for JVM COBOL, `AUTOCOMMIT`, as its page does not tell
+whether the commit after each statement closes the cursors, and the other options, as they are not done yet.
+Their answers are those of the table above: Their answers are those of the table above:
 
 | Statement | What it needs |
 | --- | --- |
@@ -765,8 +774,12 @@ which shows what is changed in the rows while it is open. Where OpenESQL differs
 
 - `WHENEVER SQLWARNING` is for the SQLCODE +1; another positive one than 100 is for none of the conditions.
 - A `SELECT ... INTO` whose answer has more rows keeps the first, with SQLCODE +1, `SQLSTATE` `21000` and
-  `SQLWARN4`, unless the answer has `sqlcode`.
+  `SQLWARN4`, unless the answer has `sqlcode`; with `NOCHECKSINGLETON` with 0 and `00000` (HRDBRHSQLO0B). With
+  `CHECKSINGLETON` (-811) or `ANSI92ENTRY` (-1) it is refused without `sqlcode`, as the pages do not tell what
+  the host variables get then.
 - `FETCH` puts the rows which it got into `SQLERRD(3)`, also with `FOR :N` and tables.
+- An item `MFSQLMESSAGETEXT` of its own, `PIC X(n)`, gets the whole `message` of the answer whenever SQLCODE is
+  not 0, also beyond the 70 bytes of `SQLERRMC`, and stays as it is otherwise (BKDBDBESQLS015).
 - `SQLERRD(1)` and `SQLERRD(2)` are the number and the severity of an error of the server. A program which
   looks at them is refused, as the description does not give them.
 - `sqlwarn` can set `SQLWARN2` to `SQLWARN4`, as for Pro*COBOL.

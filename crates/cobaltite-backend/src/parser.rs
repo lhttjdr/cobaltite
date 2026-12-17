@@ -10,7 +10,7 @@
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DebuggingMode, InlineComments, LOCCount, ProgramArea, SqlComments};
+use cobaltite_cobol::sources::{CompilerDirectives, ContinuationOfLines, DebuggingMode, InlineComments, LOCCount, ProgramArea, SourceCharacters, SqlComments};
 use cobaltite_cobol::files::CobolFiles;
 use cobaltite_cobol::{column_rule, SourceFormat, TabStops};
 use cobaltite_core::data::{Data, Position, TokenRef};
@@ -98,13 +98,16 @@ impl GrammarParser {
         let lines =
             LineSplitter::with_options(Some(path.into()), text, opts.line_endings.clone(), opts.sticky_line_endings)
                 .with_column_rule(column_rule(opts.tab_length, opts.tab_stops.clone()));
+        // What some characters are, as the directives say: see `cobol_tokens` in cobaltite-parser.
+        let characters = std::rc::Rc::new(std::cell::Cell::new(opts.dialect.map(|d| d.characters()).unwrap_or_default()));
+        let lines = SourceCharacters::new(Box::new(lines), characters.clone());
         let directives = CompilerDirectives::new(
             Box::new(lines),
             opts.format,
             cobaltite_grammars::tokens::directive_parser(self.grammars.clone()),
         );
         let directives = match opts.dialect {
-            Some(d) => d.with_formats(directives),
+            Some(d) => d.with_formats(directives).with_character_directives(characters, move |directive, before| d.characters_after(directive, before)),
             None => directives,
         };
         let area = ProgramArea::new(Box::new(directives), opts.tab_length, opts.tab_stops.clone());
@@ -207,8 +210,9 @@ impl Parser for GrammarParser {
             })
             .unwrap_or_default();
         // Lines of which it is not known what they are: a program with them is not executed.
-        let unclear: Vec<String> =
+        let mut unclear: Vec<String> =
             parse.source_mut().find_source::<ProgramArea>().map(|a| a.problems().to_vec()).unwrap_or_default();
+        unclear.extend(parse.source_mut().find_source::<SourceCharacters>().map(|a| a.problems().to_vec()).unwrap_or_default());
         for problem in unclear {
             if opts.executing {
                 accepted = false;

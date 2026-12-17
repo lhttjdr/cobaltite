@@ -147,6 +147,9 @@ fn conditions_from_the_description() {
     assert_eq!(d.unused(), ["the condition in line 8"]);
 }
 
+/// DATASET is FILE: "The DATASET keyword is supported by the translator as a synonym for FILE" (SET FILE,
+/// dfha8_setfile, of the system programming reference), and Enterprise Developer 11.0 fully supports
+/// it (HRRHCAPIAR01 and the other pages of the commands for files).
 #[test]
 fn files() {
     let read = |how: &str| format!("CICS{{READ FILE('CUST') INTO(REC) RIDFLD(K) {how} RESP(R)}}. DISPLAY R REC.");
@@ -249,6 +252,41 @@ fn other_programs() {
     assert!(result.unwrap_err().contains("it has to be called with DFHEIBLK and DFHCOMMAREA first"));
 }
 
+/// The program which HANDLE ABEND PROGRAM names runs at the level of the program which issued it,
+/// with its COMMAREA, and its RETURN goes to the level above, after the LINK; at the top level
+/// the task ends normally. The exit is deactivated before it runs, so an abend in it goes to the
+/// next exit above. IBM CICS TS 6.x "How it works: Abend exit code" (dfht2c00140), "Creating a
+/// program-level abend program or routine" (dfhp3mh); ED HRRHCAPIAH01.
+#[test]
+fn abend_exit_programs() {
+    let three = |main: &str, sub: &str, exit: &str| {
+        format!(
+            "{}END PROGRAM P.\n{}END PROGRAM Q.\n{}END PROGRAM X.\n",
+            source(main),
+            program("Q", "01 A PIC X(4).", "01 DFHCOMMAREA. 05 CB PIC X(4).", sub),
+            program("X", "01 A PIC X(4). 01 B PIC X(8).", "01 DFHCOMMAREA. 05 CX PIC X(4).", exit)
+        )
+    };
+    let fails_all = |source: &str, expected: &str| {
+        let error = outcome("[cics]", source).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    let main = "MOVE 'in' TO A. CICS{LINK PROGRAM('Q') COMMAREA(A)}. DISPLAY 'back ' A. CICS{RETURN}.";
+    let sub = "CICS{HANDLE ABEND PROGRAM('X')}. MOVE 'sub' TO CB. CICS{ABEND ABCODE('OOPS')}. DISPLAY 'no'.";
+    let exit = "CICS{ASSIGN ABCODE(A) PROGRAM(B)}. DISPLAY A B EIBCALEN CX. MOVE 'exit' TO CX.";
+    check_all("[cics]", &three(main, sub, &format!("{exit} CICS{{RETURN}}.")), "OOPSX       +0004sub \nback exit\n");
+    // At the top level, its RETURN ends the task normally.
+    let top = "CICS{HANDLE ABEND PROGRAM('X')}. MOVE 'top' TO A. CICS{ABEND ABCODE('OOPS')}. DISPLAY 'no'.";
+    check_all("[cics]", &three(top, "GOBACK.", "CICS{ASSIGN ABCODE(A)}. DISPLAY A. CICS{RETURN}."), "OOPS\n");
+    // It is deactivated: another abend does not come back to it.
+    fails_all(&three(main, sub, &format!("{exit} CICS{{ABEND ABCODE('MORE')}}.")), "the task ends with the abend MORE");
+    // An abend in it goes to the exit of the level above.
+    let above = "CICS{HANDLE ABEND LABEL(L1)}. MOVE 'in' TO A. CICS{LINK PROGRAM('Q') COMMAREA(A)}. DISPLAY 'no'. L1. CICS{ASSIGN ABCODE(A)}. DISPLAY 'L1 ' A. CICS{RETURN}.";
+    check_all("[cics]", &three(above, sub, &format!("{exit} CICS{{ABEND ABCODE('MORE')}}.")), "OOPSX       +0004sub \nL1 MORE\n");
+    // A program which is not among the sources is not run.
+    fails_all(&three(main, &sub.replace("'X'", "'Y'"), "GOBACK."), "HANDLE ABEND PROGRAM('Y'), which is not among the sources");
+}
+
 /// The address of DFHCOMMAREA can be set, and that of the storage of a program which LINK
 /// started is gone after it.
 #[test]
@@ -287,6 +325,133 @@ fn storage_of_the_task() {
     // Without a COMMAREA its address is the null value of CICS.
     let none = program("P", "01 PTR POINTER. 01 N REDEFINES PTR PIC X(4).", "", "CICS{ADDRESS COMMAREA(PTR)}. DISPLAY FUNCTION HEX-OF(N).");
     check_all("[cics]", &none, "FF000000\n");
+}
+
+/// ADDRESS CWA, TCTUA and TWA ("ADDRESS" of the API reference), which Enterprise Developer
+/// 11.0 fully supports (HRRHCAPIAA04). The CWA has CWALENG bytes, "initially set to binary zeros"
+/// (WRKAREA of the system initialization parameters), and is there as long as CICS is; the TWA
+/// has TWALENG bytes, "initialized to binary zeroes" for each task ("Transaction work area
+/// (TWA)", dfhp3_concepts_twa); what the TCTUA has comes from `tctua`, as no page says it.
+/// What does not exist is "the null value, X'FF000000'".
+#[test]
+fn cwa_tctua_and_twa() {
+    let data = "01 P1 POINTER. 01 P2 POINTER. 01 N2 REDEFINES P2 PIC X(4). 01 P3 POINTER. 01 P4 POINTER.";
+    let linkage = "01 CW PIC X(4).\n01 TU PIC X(3).\n01 TW PIC X(2).";
+    let main = program("P", data, linkage,
+        "CICS{ADDRESS CWA(P1) TCTUA(P2) TWA(P3)}. SET ADDRESS OF CW TO P1. SET ADDRESS OF TU TO P2. SET ADDRESS OF TW TO P3.
+         DISPLAY FUNCTION HEX-OF(CW) TU FUNCTION HEX-OF(TW). MOVE 'cwa1' TO CW. MOVE 'tw' TO TW.
+         CICS{ADDRESS CWA(P4)}. IF P4 = P1 DISPLAY 'same'. CICS{START TRANSID('CU12')}. CICS{RETURN}.");
+    let started = program("T", data, linkage,
+        "CICS{ADDRESS CWA(P1) TCTUA(P2) TWA(P3)}. SET ADDRESS OF CW TO P1. SET ADDRESS OF TW TO P3.
+         DISPLAY CW FUNCTION HEX-OF(TW) FUNCTION HEX-OF(N2). CICS{RETURN}.");
+    let toml = "[cics]\ntctua = 'abc'\n[cics.assign]\nCWALENG = 4\nTWALENG = 2\n[cics.transactions]\nCU12 = 'T'";
+    check_all(toml, &format!("{main}END PROGRAM P.\n{started}END PROGRAM T.\n"),
+        "00000000abc0000\nsame\nEXEC CICS START TRANSID('CU12')\ncwa10000FF000000\n");
+    let none = program("P", data, "", "CICS{ADDRESS CWA(P2)}. DISPLAY FUNCTION HEX-OF(N2). CICS{ADDRESS TCTUA(P2)}. DISPLAY FUNCTION HEX-OF(N2).");
+    check_all("[cics.assign]\nCWALENG = 0\nTCTUALENG = 0", &none, "FF000000\nFF000000\n");
+    let fails = |toml: &str, procedure: &str, expected: &str| {
+        let error = outcome(toml, &program("P", data, "", procedure)).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    fails("[cics]", "CICS{ADDRESS TWA(P1)}.", "needs TWALENG in `cics.assign`");
+    fails("[cics]", "CICS{ADDRESS TCTUA(P1)}.", "needs `cics.tctua`, as the pages of CICS do not say what the TCTUA has at first");
+    fails("[cics]\ntctua = 'abc'\n[cics.assign]\nTCTUALENG = 2", "CICS{ADDRESS TCTUA(P1)}.", "TCTUALENG in `cics.assign` is not the length of `cics.tctua`");
+    let with_terminal = program("P", data, "", "CICS{START TRANSID('CU12') TERMID('T1')}. CICS{RETURN}.");
+    let t = program("T", data, "", "CICS{ADDRESS TCTUA(P1)}. CICS{RETURN}.");
+    let error = outcome("[cics]\ntctua = 'abc'\n[cics.transactions]\nCU12 = 'T'", &format!("{with_terminal}END PROGRAM P.\n{t}END PROGRAM T.\n")).1.unwrap_err();
+    assert!(error.contains("in a task which START started with TERMID"), "{error}");
+}
+
+/// LOAD and RELEASE of what `load` of the description has ("LOAD" and "RELEASE" of the API
+/// reference): the task uses its copy again, and one with HOLD "is not released at task end".
+/// INVREQ with RESP2 5 when "the program tries to release itself", 6 when "the program is not
+/// loaded", and LENGERR with 19 when "LENGTH was used and the loaded program is larger than
+/// 32 KB". Enterprise Developer 11.0 fully supports LOAD and RELEASE (HRRHCAPIAL05, HRRHCAPIAR0C).
+#[test]
+fn load_and_release() {
+    let data = format!("{DATA} 01 P1 POINTER. 01 P2 POINTER. 01 F PIC S9(8) COMP.");
+    let main = program("P", &data, "01 TB PIC X(6).",
+        "CICS{LOAD PROGRAM('TABLE1') SET(P1) LENGTH(L)}. SET ADDRESS OF TB TO P1. DISPLAY TB L. MOVE 'x' TO TB(1:1).
+         CICS{LOAD PROGRAM('table1') SET(P2) FLENGTH(F)}. IF P2 = P1 DISPLAY 'same ' TB. DISPLAY F.
+         CICS{RELEASE PROGRAM('TABLE1')}. CICS{RELEASE PROGRAM('TABLE1') RESP(R) RESP2(R2)}. DISPLAY R R2.
+         CICS{LOAD PROGRAM('TABLE1') SET(P1) HOLD}. SET ADDRESS OF TB TO P1. MOVE 'held' TO TB(1:4).
+         CICS{RELEASE PROGRAM('P') RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{START TRANSID('CU12')}. CICS{RETURN}.");
+    let started = program("T", &data, "01 TB PIC X(6).",
+        "CICS{LOAD PROGRAM('TABLE1') SET(P1)}. SET ADDRESS OF TB TO P1. DISPLAY TB.
+         CICS{RELEASE PROGRAM('TABLE1')}. CICS{RELEASE PROGRAM('TABLE1') RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{RETURN}.");
+    let toml = "[cics]\n[cics.load]\nTABLE1 = 'abcdef'\n[cics.transactions]\nCU12 = 'T'";
+    check_all(toml, &format!("{main}END PROGRAM P.\n{started}END PROGRAM T.\n"),
+        "abcdef+0006\nsame xbcdef\n+00000006\n+00000016+00000006\n+00000016+00000005\nEXEC CICS START TRANSID('CU12')\nheldef\n+00000016+00000006\n");
+    let big = format!("[cics]\n[cics.load]\nBIG = '{}'", "x".repeat(32768));
+    check(&big, "CICS{LOAD PROGRAM('BIG') LENGTH(L) RESP(R) RESP2(R2)}. DISPLAY R R2.", "+00000022+00000019\n");
+    fails("[cics]", "CICS{LOAD PROGRAM('P')}.", "not supported: LOAD PROGRAM('P'), as what the load module of a program has is not known");
+    fails("[cics]", "CICS{LOAD PROGRAM('NONE')}.", "the description of the input needs NONE in `cics.load`");
+    refused("CICS{LOAD PROGRAM('TABLE1') ENTRY(R)}.", "not supported: the option ENTRY of EXEC CICS LOAD");
+}
+
+/// SET of READQ TS and READQ TD: the data in storage of CICS, which for READQ TS "is
+/// valid until the next READQ TS command" and for READQ TD "is retained until another transient
+/// data command is executed"; LENGTH "must be specified" with SET of READQ TS ("READQ TS" and
+/// "READQ TD" of the API reference). Enterprise Developer 11.0 fully supports SET of both, and of
+/// RETRIEVE (HRRHCAPIAR06, HRRHCAPIAR05, HRRHCAPIAR0J), which is refused: no RETRIEVE page of CICS TS
+/// 3.1 to 6.x and no programming guide of 3.2 to 5.2 says until when what SET addresses stays valid.
+#[test]
+fn set_of_queues() {
+    let data = format!("{DATA} 01 P1 POINTER. 01 P2 POINTER.");
+    let linkage = "01 Q PIC X(5).\n01 Q2 PIC X(5).";
+    let toml = "[cics]\nts = [{ name = 'TSQ', items = ['first', 'secnd'] }]\ntd = [{ name = 'TDQ', records = ['tdrec', 'tdtwo'] }]\n\
+        retrieve = []";
+    let text = "CICS{READQ TS QUEUE('TSQ') SET(P1) LENGTH(L)}. SET ADDRESS OF Q TO P1. DISPLAY Q L.
+        CICS{READQ TD QUEUE('TDQ') SET(P2)}. SET ADDRESS OF Q2 TO P2. DISPLAY Q2.
+        CICS{READQ TS QUEUE('TSQ') SET(P2) LENGTH(L)}. SET ADDRESS OF Q2 TO P2. DISPLAY Q2. DISPLAY Q.";
+    let (out, result, _) = outcome(toml, &program("P", &data, linkage, text));
+    assert_eq!(out, "first+0005\ntdrec\nsecnd\n");
+    let error = result.unwrap_err();
+    assert!(error.contains("Q is used, but its address is not that of any storage, or of storage which is gone"), "{error}");
+    let td = "CICS{READQ TD QUEUE('TDQ') SET(P2)}. SET ADDRESS OF Q2 TO P2. CICS{DELETEQ TD QUEUE('TDQ')}. DISPLAY Q2.";
+    let error = outcome(toml, &program("P", &data, linkage, td)).1.unwrap_err();
+    assert!(error.contains("Q2 is used, but its address is not that of any storage, or of storage which is gone"), "{error}");
+    let refused = |text: &str, expected: &str| {
+        let errors = lowered(&program("P", &data, "", text)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("CICS{READQ TS QUEUE('TSQ') SET(P1)}.", "EXEC CICS READQ TS needs LENGTH with SET");
+    refused("CICS{RETRIEVE SET(P1) LENGTH(L)}.", "not supported: EXEC CICS RETRIEVE with SET, as no version of the API reference");
+    refused("CICS{READQ TS QUEUE('TSQ') SET(P1) LENGTH(5)}.", "LENGTH of EXEC CICS READQ TS with SET needs an item");
+    refused("CICS{READQ TD QUEUE('TDQ') SET(P1) LENGTH(L)}.", "not supported: EXEC CICS READQ TD with SET and LENGTH");
+    refused("CICS{READQ TD QUEUE('TDQ')}.", "EXEC CICS READQ TD needs INTO or SET");
+}
+
+/// SET of READ, READNEXT and READPREV: of READ "valid until the next READ command for the same
+/// file or until completion of a corresponding REWRITE, DELETE, or UNLOCK command or a SYNCPOINT in
+/// the case of READ UPDATE SET", of a browse "until the next READNEXT or READPREV command that
+/// specifies SET for the same browse", and "no longer valid after an ENDBR or SYNCPOINT command"
+/// ("READ", dfhp4_read, and "READPREV", dfhp4_readprev, of the API reference). Enterprise
+/// Developer 11.0 fully supports SET of the three (HRRHCAPIAR01, HRRHCAPIAR02, HRRHCAPIAR03).
+#[test]
+fn set_of_files() {
+    let data = format!("{DATA} 01 P1 POINTER. 01 P2 POINTER.");
+    let linkage = "01 Q PIC X(5).\n01 Q2 PIC X(5).";
+    let text = "MOVE '01' TO K. CICS{READ FILE('CUST') SET(P1) RIDFLD(K) LENGTH(L)}. SET ADDRESS OF Q TO P1. DISPLAY Q L.
+        CICS{STARTBR FILE('CUST') RIDFLD(K)}. CICS{READNEXT FILE('CUST') SET(P2) RIDFLD(K)}. SET ADDRESS OF Q2 TO P2. DISPLAY Q2.
+        CICS{READNEXT FILE('CUST') INTO(REC) RIDFLD(K)}. DISPLAY Q2 REC.
+        CICS{READPREV FILE('CUST') SET(P2) RIDFLD(K)}. DISPLAY Q. SET ADDRESS OF Q2 TO P2. DISPLAY Q2. CICS{ENDBR FILE('CUST')}.
+        MOVE '11' TO K. CICS{READ FILE('CUST') INTO(REC) RIDFLD(K)}. DISPLAY Q.";
+    let (out, result, _) = outcome(FILE, &program("P", &data, linkage, text));
+    assert_eq!(out, "01aaa+0005\n01aaa\n01aaa02bbb\n01aaa\n02bbb\n");
+    let error = result.unwrap_err();
+    assert!(error.contains("Q is used, but its address is not that of any storage, or of storage which is gone"), "{error}");
+    let gone = |text: &str, item: &str| {
+        let error = outcome(FILE, &program("P", &data, linkage, text)).1.unwrap_err();
+        assert!(error.contains(&format!("{item} is used, but its address is not that of any storage, or of storage which is gone")), "{error}");
+    };
+    gone("MOVE '01' TO K. CICS{STARTBR FILE('CUST') RIDFLD(K)}. CICS{READNEXT FILE('CUST') SET(P2) RIDFLD(K)}. SET ADDRESS OF Q2 TO P2.
+        CICS{ENDBR FILE('CUST')}. DISPLAY Q2.", "Q2");
+    gone("MOVE '01' TO K. CICS{READ FILE('CUST') SET(P1) RIDFLD(K)}. SET ADDRESS OF Q TO P1. CICS{SYNCPOINT}. DISPLAY Q.
+        CICS{READ FILE('CUST') SET(P2) RIDFLD(K) UPDATE}. SET ADDRESS OF Q2 TO P2. CICS{SYNCPOINT}. DISPLAY Q2.", "Q2");
+    gone("MOVE '01' TO K. CICS{READ FILE('CUST') SET(P2) RIDFLD(K) UPDATE}. SET ADDRESS OF Q2 TO P2.
+        CICS{REWRITE FILE('CUST') FROM(Q2)}. DISPLAY Q2.", "Q2");
+    refused("CICS{READ FILE('CUST') RIDFLD(K)}.", "EXEC CICS READ needs INTO or SET");
 }
 
 /// LINK passes the channel itself, and those which a link level made are gone after it.
@@ -410,9 +575,56 @@ fn started_tasks() {
     let late = program("P", DATA, "", "CICS{START TRANSID('CU09') TIME(090000)}.");
     let error = outcome("[cics]\n[cics.transactions]\nCU09 = 'Q'", &format!("{late}END PROGRAM P.\n{q}END PROGRAM Q.\n")).1.unwrap_err();
     assert!(error.contains("needs `now` for the time of"), "{error}");
-    let early = program("P", DATA, "", "CICS{START TRANSID('CU09') AT HOURS(8)}.");
-    let error = outcome(toml, &format!("{early}END PROGRAM P.\n{q}END PROGRAM Q.\n")).1.unwrap_err();
-    assert!(error.contains("as the time is before now"), "{error}");
+}
+
+/// CANCEL of a START by its REQID, "as if the START was never issued", and NOTFND when "the
+/// REQID does not match an unexpired interval control command" ("CANCEL" of the API reference).
+/// Enterprise Developer 11.0 fully supports REQID, SYSID and TRANSID of CANCEL (HRRHCAPIAC01).
+#[test]
+fn cancel() {
+    let main = program("P", DATA, "",
+        "CICS{START TRANSID('CU12') REQID('R1')}. CICS{START TRANSID('CU12') REQID('R2') INTERVAL(10)}.
+         CICS{START TRANSID('NONE') REQID('R3')}. CICS{CANCEL REQID('R1')}. CICS{CANCEL REQID('R3') TRANSID('NONE')}.
+         CICS{CANCEL REQID('R1') RESP(R)}. DISPLAY R. CICS{RETURN}.");
+    let t = program("T", DATA, "", "DISPLAY 'started ' EIBTIME. CICS{RETURN}.");
+    let toml = "now = 2024-12-31T08:30:05+01:00\n[cics]\n[cics.transactions]\nCU12 = 'T'";
+    check_all(toml, &format!("{main}END PROGRAM P.\n{t}END PROGRAM T.\n"),
+        "EXEC CICS START TRANSID('CU12') REQID('R1')\nEXEC CICS START TRANSID('CU12') REQID('R2') INTERVAL(10)\nEXEC CICS START TRANSID('NONE') REQID('R3')\n\
+         EXEC CICS CANCEL REQID('R3') TRANSID('NONE')\n+00000013\nstarted +0083015\n");
+    let fails = |procedure: &str, expected: &str| {
+        let error = outcome(toml, &format!("{}END PROGRAM P.\n{t}END PROGRAM T.\n", program("P", DATA, "", procedure))).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    fails("CICS{START TRANSID('CU12') REQID('R1') PROTECT}. CICS{CANCEL REQID('R1')}.", "as its START has PROTECT and is not committed yet");
+    fails("CICS{START TRANSID('CU12') REQID('R1')}. CICS{START TRANSID('NONE') REQID('R1')}. CICS{CANCEL REQID('R1')}.", "as more than one START has this REQID");
+    refused("CICS{CANCEL}.", "not supported: EXEC CICS CANCEL without REQID");
+    refused("CICS{CANCEL REQID('R1') SYSID('B')}.", "not supported: the option SYSID of EXEC CICS CANCEL");
+}
+
+/// TIME and UNTIL of DELAY, and TIME and AT of START, as "Expiration times" of the
+/// programming guide of CICS (dfhp3mq) has them: a time within the six hours before now,
+/// even before midnight, is due at once, and one before that is the next day. DELAY then
+/// raises EXPIRED, which is ignored without RESP ("DELAY" of the API reference). Enterprise
+/// Developer 11.0 fully supports TIME and UNTIL of DELAY (HRRHCAPIAD08).
+#[test]
+fn delay_and_start_by_the_time_of_day() {
+    let now = "now = 2024-12-31T08:30:05+01:00\n[cics]\n";
+    let delay = "CICS{DELAY UNTIL HOURS(8) RESP(R)}. CICS{ASKTIME}. DISPLAY R EIBTIME.
+        CICS{DELAY TIME(090000)}. CICS{ASKTIME}. DISPLAY EIBTIME.
+        CICS{DELAY UNTIL MINUTES(120) RESP(R)}. CICS{ASKTIME}. DISPLAY R EIBTIME EIBDATE.
+        CICS{DELAY TIME(230000) RESP(R)}. DISPLAY R. CICS{DELAY TIME(010000)}. CICS{ASKTIME}. DISPLAY EIBTIME.";
+    check(now, delay, "+00000031+0083005\n+0090000\n+00000000+0020000+0125001\n+00000031\n+0020000\n");
+    // Not said: just six hours before now.
+    let error = outcome(now, &program("P", DATA, "", "CICS{DELAY TIME(023005)}.")).1.unwrap_err();
+    assert!(error.contains("as the time is just six hours before now"), "{error}");
+    let start = program("P", DATA, "", "CICS{START TRANSID('CU12') TIME(020000)}. CICS{START TRANSID('CU12') AT HOURS(8)}. DISPLAY 'first'. CICS{RETURN}.");
+    let t = program("T", DATA, "", "DISPLAY EIBTIME EIBDATE. CICS{RETURN}.");
+    let toml = format!("{now}[cics.transactions]\nCU12 = 'T'");
+    check_all(&toml, &format!("{start}END PROGRAM P.\n{t}END PROGRAM T.\n"),
+        "EXEC CICS START TRANSID('CU12') TIME(20000)\nEXEC CICS START TRANSID('CU12') AT HOURS(8)\nfirst\n+0083005+0124366\n+0020000+0125001\n");
+    let late = program("P", DATA, "", "CICS{START TRANSID('CU12') AT HOURS(2) MINUTES(30) SECONDS(5)}.");
+    let error = outcome(&toml, &format!("{late}END PROGRAM P.\n{t}END PROGRAM T.\n")).1.unwrap_err();
+    assert!(error.contains("as the time is just six hours before now"), "{error}");
 }
 
 #[test]
@@ -438,9 +650,9 @@ fn refusals() {
     refused("CICS{GETMAIN SET(R) LENGTH(5)}.", "R has to be a pointer to data, or ADDRESS OF a record");
     refused("CICS{GETMAIN SET(ADDRESS OF A) FLENGTH(5)}.", "the address of A cannot be set");
     refused("CICS{FREEMAIN}.", "EXEC CICS FREEMAIN needs DATA or DATAPOINTER");
-    refused("CICS{ADDRESS CWA(R)}.", "not supported: the option CWA of EXEC CICS ADDRESS");
+    refused("CICS{ADDRESS ACEE(R)}.", "not supported: the option ACEE of EXEC CICS ADDRESS");
     refused("CICS{INQUIRE FILE('CUST')}.", "not supported: EXEC CICS INQUIRE");
-    refused("CICS{READ FILE('CUST') SET(R) RIDFLD(K)}.", "not supported: the option SET of EXEC CICS READ");
+    refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) TOKEN(R)}.", "not supported: the option TOKEN of EXEC CICS READ");
     refused("CICS{READ FILE('CUST') INTO(REC) RIDFLD(K) RBA}.", "not supported: the option RBA of EXEC CICS READ");
     refused("CICS{LINK PROGRAM('Q') COMMAREA(A) CHANNEL('C')}.", "not supported: EXEC CICS LINK with both COMMAREA and CHANNEL");
     refused("CICS{START TRANSID('T1') CHANNEL('C') INTERVAL(10)}.", "EXEC CICS START with CHANNEL cannot have INTERVAL");

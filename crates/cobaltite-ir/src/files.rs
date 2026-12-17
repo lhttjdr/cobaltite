@@ -39,6 +39,9 @@ pub(crate) fn wrong_files<'a>(blocks: &[Block], files: impl Fn(FileId) -> Option
             (Organization::Print, OpenMode::Input | OpenMode::Both) if f.has_reports => "reading a file with reports",
             (Organization::Print, OpenMode::Input | OpenMode::Both) => "reading a file which is written with ADVANCING",
             (Organization::Lines, OpenMode::Both) if !rewrites_lines => "I-O for a file which is LINE SEQUENTIAL",
+            // "Printer sequential files should not be opened for INPUT or I/O" (fhorgs of Net Express 3.1).
+            (Organization::LineAdvancing, OpenMode::Input | OpenMode::Both) => "reading a line advancing file, which is for a printer",
+            (Organization::LineAdvancing, _) if matches!(operation, Operation::SortGiving { .. }) => "GIVING for a line advancing file",
             _ if *mode == OpenMode::Extend && f.keyed.as_ref().is_some_and(|k| k.access != Access::Sequential) => {
                 "EXTEND if the ACCESS MODE is not SEQUENTIAL"
             }
@@ -99,7 +102,7 @@ impl Lowerer<'_> {
             let has_rest = |f: &File| match self.rules.rest_of_area {
                 RestOfArea::Spaces => false,
                 RestOfArea::Kept => f.smallest != f.record.size,
-                RestOfArea::Undefined => !matches!(f.organization, Organization::Lines | Organization::Print),
+                RestOfArea::Undefined => !matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing),
             };
             if let Some(f) = file.as_mut().filter(|f| !f.is_for_sort && has_rest(f)) {
                 f.length_read = Some(self.counter("(length of the record)", 9));
@@ -242,6 +245,11 @@ impl Lowerer<'_> {
             self.needs("run.files.line-sequential", select)?;
             organization = Organization::Lines;
         }
+        // SEQUENTIAL"ADVANCING" of Micro Focus: a sequential file, told so or not, is a line advancing file
+        // (HRCDRHCDIR5X), as LINE ADVANCING FILE makes it (HRLHLHPDF209).
+        if settings.sequential_advancing && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
+            organization = Organization::LineAdvancing;
+        }
         // With RM the statuses are "mapped onto their RM equivalents" (lhdrmf01 of Net Express 5.0). The table
         // of those (fhscod of Server Express 1.0 and 2.0) is for CONVERTSTATUS"rmstat", which needs NOANS85
         // (fhcnfg), and Visual COBOL and Enterprise Developer give them only with FILETYPE"21"
@@ -309,12 +317,13 @@ impl Lowerer<'_> {
                     match numbers[..] {
                         [n] if !says_varying => {
                             record.size = largest.max(n);
-                            fixed_by_clause = n > 0 && !adapts && (self.rules.record_lengths != RecordLengths::ByRecords || smallest == largest);
+                            let by_records = matches!(self.rules.record_lengths, RecordLengths::ByRecords | RecordLengths::ByRecordsOrRange);
+                            fixed_by_clause = n > 0 && !adapts && (!by_records || smallest == largest);
                         }
                         [_, b] => {
                             record.size = largest.max(b);
-                            // For IBM TO only tells what is known anyway.
-                            varies |= says_varying;
+                            // For IBM TO only tells what is known anyway; not for RECMODE"RMCOBOL".
+                            varies |= says_varying || self.rules.record_lengths == RecordLengths::ByRecordsOrRange;
                             is_varying |= says_varying;
                         }
                         _ => (varies, is_varying) = (true, true),
@@ -340,6 +349,10 @@ impl Lowerer<'_> {
         // All have the length of the clause, also if the program describes less.
         if fixed_by_clause && !says_varying && organization == Organization::Fixed {
             (varies, smallest) = (false, record.size);
+        }
+        // RECMODE"V": only RECORDING MODE F makes a sequential file fixed then, as with RECMODE"F".
+        if self.rules.record_lengths == RecordLengths::Variable && organization == Organization::Fixed {
+            (varies, smallest) = if says_fixed { (false, record.size) } else { (true, smallest) };
         }
         if (varies || says_varying) && organization == Organization::Fixed {
             if says_fixed {
@@ -381,6 +394,17 @@ impl Lowerer<'_> {
             return unsupported(select);
         }
         let external = self.external_name(id);
+        if organization == Organization::LineAdvancing {
+            let what = match () {
+                _ if linage.is_some() => Some("LINAGE"),
+                _ if description.has_child("reportClause") => Some("REPORT"),
+                _ if self.program.settings.has_control_byte => Some("NOADV"),
+                _ => None,
+            };
+            if let Some(what) = what {
+                return error(description, format!("not supported: {what} for {name}, which SEQUENTIAL\"ADVANCING\" makes a line advancing file, as no page tells what they do together"));
+            }
+        }
         if linage.is_some() {
             let is_lines = organization == Organization::Lines && !self.rules.pages_have_whole_lines;
             if keyed.is_some() || is_lines {
@@ -710,14 +734,18 @@ impl Lowerer<'_> {
         }
     }
 
-    /// As nobody else has locks, this only tells that it went well, also for a closed file.
+    /// As nobody else has locks, this only tells that it went well, for GnuCOBOL also for a closed file.
     pub fn unlock(&mut self, s: &Rc<Tree>) -> Result<()> {
-        if !self.rules.has_gnucobol_statuses {
+        // Micro Focus: UNLOCK frees all record locks which the run unit holds on the file (HRLHLHPDFC0A of
+        // Visual COBOL 11.0), with MS those of LOCKING IS MANUAL (atamso of Server Express 4.0 SP2); here there
+        // is one run unit, which locks nothing against itself. The file has to be open.
+        let open_needed = !self.rules.has_gnucobol_statuses;
+        if open_needed && !(self.is_micro_focus() || self.program.settings.ms) {
             return unsupported(s);
         }
         let name = part(s, "fileName")?;
         let file = self.file(&name)?;
-        self.add(Operation::Unlock { file }, s);
+        self.add(Operation::Unlock { file, open_needed }, s);
         Ok(())
     }
 
@@ -950,7 +978,9 @@ impl Lowerer<'_> {
             if f.keyed.is_some() {
                 return error(s, format!("ADVANCING is not possible for {}", f.name));
             }
-            f.organization = Organization::Print;
+            if f.organization != Organization::LineAdvancing {
+                f.organization = Organization::Print;
+            }
         }
         self.debug_record(s)?;
         self.add(Operation::Write { file, record, advance, before: before == Some(true), handled }, s);
@@ -979,6 +1009,7 @@ impl Lowerer<'_> {
         let byte = match self.rules.first_value {
             FirstValue::Spaces => b' ',
             FirstValue::LowValues => 0,
+            FirstValue::Byte(byte) => byte,
             FirstValue::Initialized => return error(s, "not supported: FDCLEAR without DEFAULTBYTE\"32\" or \"0\""),
         };
         let to = f.record.clone();

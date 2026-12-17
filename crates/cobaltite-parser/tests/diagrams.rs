@@ -412,7 +412,7 @@ fn name_for(name: &str, spec: &str) -> String {
         "typedef-name" => format!("T{n}"),
         // The procedure division.
         "argument" | "numeric-identifier" => format!("ID{n}"),
-        "arithmetic-expression" => format!("ID{n} + 1"),
+        "arithmetic-expression" => "2 + 3".into(),
         "object-identifier" => format!("OB{n}"),
         "condition" | "simple-condition" => "ID1 = 1".into(),
         "imperative-statement" | "statement" => format!("DISPLAY \"S{n}\""),
@@ -432,6 +432,13 @@ fn name_for(name: &str, spec: &str) -> String {
         "report-description-entry" => "RD RP1.".into(),
         "report-group-description-entry" => "01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE \"A\".".into(),
         "screen-description-entry" => "01 S1 VALUE \"A\".".into(),
+        "external-file-reference" => format!("EXTF{n}"),
+        "file-control-entry" => "SELECT FN1 ASSIGN TO \"F1\".".into(),
+        "split-key-name" => format!("SPLIT{n}"),
+        "source-computer-name" | "object-computer-name" => format!("COMPUTER{n}"),
+        "segment-number" => "10".into(),
+        "program-name" | "program-prototype-name" => format!("PROG{n}"),
+        "comment-entry" => format!("COMMENT{n}"),
         _ => panic!("{spec}: what to write for {name}? (name_for in tests/diagrams.rs)"),
     }
 }
@@ -592,6 +599,12 @@ fn makes(e: &Element, s: &Sentence, spec: &str) -> bool {
 /// A program with the sentence in its place, and what `also` adds. Only what each place needs is
 /// there, so that `FLAG` finds nothing else.
 fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
+    let flag_line = flag.map_or(String::new(), |f| format!("$SET FLAG\"{f}\" FLAGAS\"S\"\n"));
+    // The template is the whole source.
+    if spec.place == "source" {
+        assert!(spec.also.is_empty(), "{}: place source takes no also", spec.file);
+        return flag_line + &spec.template.replace("{}", sentence) + "\n";
+    }
     let mut parts: Vec<(&str, String)> = vec![(spec.place.as_str(), spec.template.replace("{}", sentence))];
     parts.extend(spec.also.iter().map(|(p, t)| (p.as_str(), t.clone())));
     for (place, _) in &parts {
@@ -635,7 +648,7 @@ fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
 
 /// Where a sentence can go (`place` and `also` of the head).
 const PLACES: &[&str] =
-    &["special-names", "file-control", "data-division", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure-division", "procedure"];
+    &["source", "special-names", "file-control", "data-division", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure-division", "procedure"];
 
 fn parse(source: &str, dialect: &str) -> ParseResults {
     let d = Some(Dialect::from_name(dialect).unwrap());

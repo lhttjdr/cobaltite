@@ -239,9 +239,10 @@ private def typeStart =
     )
 end
 
-# [MF] A comment entry after the program name (HRLHLHPDFX02 of Enterprise Developer 11.0).
+# [MF] A comment entry after the program name, with PROGID-COMMENT, which makes PROGRAM-ID of its format 1 and
+# so takes away AS and the attributes of format 2 (HRCDRHCDIR94; HRLHLHPDFX02 of Enterprise Developer 11.0).
 def commentEntryAfterProgramName =
-    %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) programIdComment
+    %only(PROGIDCOMMENT FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) programIdComment
 end
 
 def programIdParagraph =
@@ -250,8 +251,8 @@ def programIdParagraph =
     # [MF] A literal for the name: OSVS, VSC2 and MF (HRLHLHPDFX02).
     PROGRAM-ID [.] ( %except(ICONOSVS ICONVSC2 ICONMF) (%at alphanumericLiteral) programName | programName )
       [commentEntryAfterProgramName]
-      [%except(IBM ILE TANDEM ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) AS literal]
-      [[IS] !( %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) COMMON | (%except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) INITIAL | %only(ACU) 'RESIDENT' | %except(MF<12 FUJITSU<10.4 TANDEM ACU RM ISO<2002 FLAGVSC2 ICONOSVS ICONISO2002 ICONMF) RECURSIVE) ) [PROGRAM]]
+      [%except(IBM ILE TANDEM ACU RM ISO<2002 MF NOPROGIDCOMMENT FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) AS literal]
+      [%except(MF NOPROGIDCOMMENT) [IS] !( %except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) COMMON | (%except(FLAGOSVS FLAGDOSVS ICONANS85 STDIPC2) INITIAL | %only(ACU) 'RESIDENT' | %except(MF<12 FUJITSU<10.4 TANDEM ACU RM ISO<2002 FLAGVSC2 ICONOSVS ICONISO2002 ICONMF) RECURSIVE) ) [PROGRAM]]
       paragraphPeriod
       [commentEntryAfterProgramName]
 end
@@ -982,7 +983,7 @@ end
 
 # GNU Cobol accepts several words as the name of a computer.
 private def furtherWord =
-    (%not (WITH | DEBUGGING | MEMORY | PROGRAM | COLLATING | SEGMENT-LIMIT | CHARACTER | CLASSIFICATION)) anyWord
+    (%not (WITH | DEBUGGING | MEMORY | PROGRAM | COLLATING | SEQUENCE | SEGMENT-LIMIT | CHARACTER | CLASSIFICATION)) anyWord
 end
 
 def withDebuggingMode =
@@ -1512,7 +1513,7 @@ end
 
 def assignToClause =
     [TO] [%except(IBM ILE TANDEM ISO) (EXTERNAL | DYNAMIC)]
-    ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) xmlStream     # [MF] XML syntax, an MF page (HRLHLHXMLS01 to 13)
+    ( %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) xmlStream     # [MF] XML syntax, an MF page (HRLHLHXMLS01 to 13)
     | diskClause
     | ( literal
       | nonstopFileName
@@ -1538,12 +1539,12 @@ def assignToClause =
 end
 
 # [MF] XML syntax, HRLHLHXMLS01.
-def documentTypeClause = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+def documentTypeClause = %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'DOCUMENT-TYPE' [IS] ([EXTERNAL] (literal | dataName) | OMITTED)
 end
 
 # [MF] XML syntax, HRLHLHXMLS01.
-def checkValidityClause = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+def checkValidityClause = %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'CHECK' 'VALIDITY' [ON] (INPUT | OUTPUT)
 end
 
@@ -1580,7 +1581,7 @@ def organizationClause =
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) ((%not INDEXED) organization)
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN) organization
     | %only(HITACHI) ORGANIZATION [IS] ('CSV' | 'RDB')
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ORGANIZATION [IS] 'XML'          # [MF] XML syntax, HRLHLHXMLS01
+    | %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ORGANIZATION [IS] 'XML'          # [MF] XML syntax, HRLHLHXMLS01
     )
 
   where private def organization =
@@ -1759,8 +1760,8 @@ def applyClause =
     APPLY
     # [MF] HRLHLHPDF20A. The words are only reserved with OSVS, DOSVS or VSC2, some not with all.
     ( %except(MF OSVS DOSVS VSC2 ICONOSVS ICONVSC2) WRITE-ONLY [ON] (fileName)+
-    # Before the form of GnuCOBOL, which would take it.
-    | %except(MF OSVS VSC2<3 FLAGVSC2 ICONOSVS) REORG-CRITERIA TO dataName ON fileName (%not fileName)
+    # Before the form of GnuCOBOL, which would take it. TO and ON are not underlined (HRLHLHPDF211IMG).
+    | %except(MF OSVS VSC2<3 FLAGVSC2 ICONOSVS) REORG-CRITERIA [TO] dataName [ON] fileName (%not fileName)
     # OS/VS COBOL.
     | %only(GC) CORE-INDEX [TO] dataName ON (fileName)+
     | %only(GC) ('CYL-INDEX' | 'MASTER-INDEX') [TO] integer [ON] (fileName)+
@@ -1905,7 +1906,7 @@ def fileDescriptionEntry =
 end
 
 # [MF] XML syntax, HRLHLHXMLS02.
-def xdFileDescriptionEntry = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+def xdFileDescriptionEntry = %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     'XD' fileName .
 end
 
@@ -2054,8 +2055,10 @@ end
 # COMMUNICATION SECTION
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # * MF: http://supportline.microfocus.com/documentation/books/mx20books/atcomm.htm
+# [MF] Up to level 12; COMS85 adds what the standard of 1985 added, which the chapter marks ANS85
+# (atcomm of Server Express 4.0 SP2). Later levels do not support the module (COBCH1895).
 
-def communicationSection = %except(IBM ILE MF ACU ISO>=2014)
+def communicationSection = %except(IBM ILE MF>=13 ACU ISO>=2014 STDCOM1)
     ( header: COMMUNICATION SECTION . )
     ( communicationDescriptionEntry
     | recordDescriptionEntry
@@ -2100,12 +2103,12 @@ def communicationDescriptionEntry_hitachi = %only(HITACHI)
 end
 
 def communicationDescriptionEntry_format1 =
-    CD cdName [FOR] [INITIAL] INPUT
+    CD cdName [FOR] [%except(STDCOM2) INITIAL] INPUT
     
     [ !( [SYMBOLIC] QUEUE       [IS] dataName
-       | [SYMBOLIC] SUB-QUEUE-1 [IS] dataName
-       | [SYMBOLIC] SUB-QUEUE-2 [IS] dataName
-       | [SYMBOLIC] SUB-QUEUE-3 [IS] dataName
+       | %except(STDCOM2) [SYMBOLIC] SUB-QUEUE-1 [IS] dataName
+       | %except(STDCOM2) [SYMBOLIC] SUB-QUEUE-2 [IS] dataName
+       | %except(STDCOM2) [SYMBOLIC] SUB-QUEUE-3 [IS] dataName
        | MESSAGE DATE           [IS] dataName
        | MESSAGE TIME           [IS] dataName
        | [SYMBOLIC] SOURCE      [IS] dataName
@@ -2117,7 +2120,7 @@ def communicationDescriptionEntry_format1 =
       
     | # TODO We really want to exclude all of the possible starter tokens for
       # the other clauses.  Can we automate that somehow ?
-      ( FILLER | dataName )+
+      %except(STDCOM2) ( FILLER | dataName )+
     ]
     .
 end
@@ -2127,15 +2130,16 @@ def communicationDescriptionEntry_format2 =
     [ DESTINATION COUNT         [IS] dataName ]
     [ TEXT LENGTH               [IS] dataName ]
     [ STATUS KEY                [IS] dataName ]
-    [ DESTINATION TABLE OCCURS integer [TIMES] [INDEXED [BY] (indexName)+] ]
+    [ %except(STDCOM2) DESTINATION TABLE OCCURS integer [TIMES] [INDEXED [BY] (indexName)+] ]
     [ ERROR KEY                 [IS] dataName ]
     [ [SYMBOLIC] DESTINATION    [IS] dataName ]
     .
 end
 
-def communicationDescriptionEntry_format3 =
-    CD cdName [FOR] [INITIAL] I-O
-    ( (FILLER | dataName)+
+# [MF] ANS85: only with COMS85.
+def communicationDescriptionEntry_format3 = %except(MF COMS85)
+    CD cdName [FOR] [%except(STDCOM2) INITIAL] I-O
+    ( %except(STDCOM2) (FILLER | dataName)+
     | ![ MESSAGE DATE           [IS] dataName
        | MESSAGE TIME           [IS] dataName
        | [SYMBOLIC] TERMINAL    [IS] dataName
@@ -2501,9 +2505,9 @@ private def dataDescriptionEntry_format1 =
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) 'EVENT'                          # [MF managed COBOL] a field of a delegate type which is an event
     | %only(ACU GC MF) [IS] 'SPECIAL-NAMES' (CRT STATUS | 'CURSOR' | 'EVENT' STATUS | 'SCREEN' 'CONTROL')   # [ACUCOBOL-GT], GNU Cobol
     | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2) 'INITIALIZE' ['ONLY']            # [MF managed COBOL]
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NAMESPACE [IS] (dataName | literal)   # [MF] XML syntax, HRLHLHXMLS05
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] 'PROCESSING-INSTRUCTION'    # [MF] XML syntax, HRLHLHXMLS06
+    | %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) COUNT [IN] dataName              # [MF] XML syntax, HRLHLHXMLS03
+    | %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NAMESPACE [IS] (dataName | literal)   # [MF] XML syntax, HRLHLHXMLS05
+    | %only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] 'PROCESSING-INSTRUCTION'    # [MF] XML syntax, HRLHLHXMLS06
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) attributeClause    # [MF] boxed NET and JVM (GUID-BAE7479C)
     
     | usageClause      # STD.BK -- Note: This has some catch-alls in it.
@@ -2899,7 +2903,7 @@ end
 
 def identifiedByClause = %only(MF ACU GC)
     [IS] 'IDENTIFIED' [BY] (literal | dataName)
-    [%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] ATTRIBUTE]                  # [MF] XML syntax, HRLHLHXMLS04
+    [%only(PREXML FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [IS] ATTRIBUTE]                  # [MF] XML syntax, HRLHLHXMLS04
 end
 
 def externalClause = %except(STDIPC2)
@@ -4374,7 +4378,7 @@ def acceptFromDate = %except(STDNUC2)
     )
 end
 
-def acceptMessageCount = %except(MF)   # Micro Focus has no communication (HRLHLHOBSL01)
+def acceptMessageCount = %except(MF>=13 STDCOM1)   # [MF] Up to level 12 (atcomm of Server Express 4.0 SP2)
     identifier [MESSAGE] COUNT
 end
 
@@ -4709,10 +4713,10 @@ end
 ## DISABLE statement.
 ## -----------------------------------------------------------------------------
 
-def disableStatement = %except(IBM ILE ISO>=2014)
+def disableStatement = %except(IBM ILE MF>=13 ISO>=2014 STDCOM2)
     DISABLE
-    ( (INPUT [TERMINAL] | I-O TERMINAL | OUTPUT)
-            cdName [WITH] KEY (literal | identifier)
+    ( (INPUT [TERMINAL] | %except(MF COMS85) I-O TERMINAL | OUTPUT)
+            cdName (%except(STDOBS) [WITH] KEY (literal | identifier))
     | %only(HITACHI) cdName [WITH identifier]
     )
 end
@@ -5170,10 +5174,10 @@ end
 ## ENABLE statement.
 ## -----------------------------------------------------------------------------
 
-def enableStatement = %except(IBM ILE ACU ISO>=2014)
+def enableStatement = %except(IBM ILE ACU MF>=13 ISO>=2014 STDCOM2)
     ENABLE
-    ( (INPUT [TERMINAL] | I-O TERMINAL | OUTPUT)
-            cdName [WITH] KEY (literal | identifier)
+    ( (INPUT [TERMINAL] | %except(MF COMS85) I-O TERMINAL | OUTPUT)
+            cdName (%except(STDOBS) [WITH] KEY (literal | identifier))
     | %only(HITACHI) cdName [WITH identifier]
     )
 end
@@ -6065,7 +6069,7 @@ end
 ## PURGE statement.
 ## -----------------------------------------------------------------------------
 
-def purgeStatement = %except(IBM ILE MF ACU ISO>=2014)
+def purgeStatement = %except(IBM ILE MF ACU ISO>=2014 COMS85 STDCOM2)   # [MF] ANS85: only with COMS85
     PURGE cdName
 end
 
@@ -6168,7 +6172,7 @@ end
 ## RECEIVE statement.
 ## -----------------------------------------------------------------------------
 
-def receiveStatement = %except(IBM ILE MF ISO>=2014)
+def receiveStatement = %except(IBM ILE MF>=13 ISO>=2014 STDCOM1)
     RECEIVE 
     ( dataName FROM ( THREAD dataName | LAST THREAD | ANY THREAD )
       ![ BEFORE [TIME] (numeric | identifier)
@@ -6179,12 +6183,12 @@ def receiveStatement = %except(IBM ILE MF ISO>=2014)
        | onException
        | notOnException
        ]                                                                # *ACU
-    | cdName (MESSAGE | SEGMENT) [INTO] identifier (%not hitachiPhrase)
+    | cdName (MESSAGE | %except(STDCOM2) SEGMENT) [INTO] identifier (%not hitachiPhrase)
        [noData]
-       [withData]
+       [%except(MF COMS85) withData]
     | %only(HITACHI) cdName ([FIRST] SEGMENT | MESSAGE) [INTO identifier] (hitachiPhrase)*
     )
-    [`end : END-RECEIVE]
+    [%except(MF COMS85) `end : END-RECEIVE]
 
   where private def hitachiPhrase =  (BEFORE 'ERASING' | 'WAITING')  end
 end
@@ -6310,20 +6314,20 @@ end
 ## SEND statement.
 ## -----------------------------------------------------------------------------
 
-def sendStatement = %except(IBM ILE MF ISO>=2014)
+def sendStatement = %except(IBM ILE MF>=13 ISO>=2014 STDCOM1)
     SEND
     ( dataName TO ( LAST THREAD
                   | ALL THREADS
                   | ([THREAD] dataName)+
                   )                                                     # *ACU
     | cdName [FROM identifier]
-           [ [WITH] (ESI | EMI | EGI | identifier)
+           [ [WITH] (%except(STDCOM2) ESI | EMI | EGI | %except(STDCOM2) identifier)
              [(BEFORE | AFTER) [ADVANCING] (%not 'RECEIVING') ( PAGE
                                            | (zero | integer | identifier) [LINE | LINES]
-                                           | mnemonicName
+                                           | %except(STDCOM2) mnemonicName
                                            )
              ]
-             [REPLACING [LINE]]
+             [%except(MF COMS85 STDCOM2) REPLACING [LINE]]
            ]
            [ %only(HITACHI)
              ( BEFORE 'RECEIVING' [MESSAGE] [INTO] identifier

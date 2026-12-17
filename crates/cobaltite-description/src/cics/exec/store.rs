@@ -6,7 +6,7 @@ use std::ops::Bound;
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, quoted, raised, wrong, Done, Executes, LONGEST};
+use super::{has, option, quoted, raised, wrong, Done, Executes, Storage, LONGEST};
 use crate::executing::Problem;
 use crate::{DataSet, Queue};
 
@@ -225,6 +225,9 @@ pub trait Store: Executes {
         let held = self.state().stores.held.iter().position(|h| h.0.eq_ignore_ascii_case(&name));
         match c.command {
             CicsCommand::Read => {
+                // "valid until the next READ command for the same file"
+                let upper = name.to_uppercase();
+                self.forgets_sets(|s| s == &format!("READ {upper}") || s == &format!("READ UPDATE {upper}"));
                 let wanted = self.wanted_key(c, file)?;
                 if has(c, "UPDATE") && held.is_some() {
                     return raised("INVREQ", 28);
@@ -233,6 +236,11 @@ pub trait Store: Executes {
                 let Some(key) = found else { return raised("NOTFND", 80) };
                 if has(c, "UPDATE") {
                     self.state_mut().stores.held.push((name, key.clone()));
+                }
+                if has(c, "SET") {
+                    let slot = if has(c, "UPDATE") { format!("READ UPDATE {upper}") } else { format!("READ {upper}") };
+                    let record = self.state().stores.now.files[file].records[&key].clone();
+                    return self.gives_set(c, &record, Some(slot));
                 }
                 self.gives_record(c, file, &key)
             }
@@ -263,6 +271,7 @@ pub trait Store: Executes {
                 }
                 f.records.insert(key, record);
                 self.state_mut().stores.held.remove(i);
+                self.forgets_read_sets(&name);
                 self.tells(c, &[])?;
                 wrong_length.map_or(Ok(()), |resp2| raised("LENGERR", resp2))
             }
@@ -285,6 +294,7 @@ pub trait Store: Executes {
                     self.state_mut().stores.now.files[file].records.remove(k);
                 }
                 self.puts_number(c, "NUMREC", keys.len() as i128, 2)?;
+                self.forgets_read_sets(&name);
                 // Without RIDFLD the command does not tell which record it was.
                 let lines = match <[u8; 4]>::try_from(&keys[0][..]) {
                     _ if has(c, "RIDFLD") => Vec::new(),
@@ -295,10 +305,17 @@ pub trait Store: Executes {
             }
             CicsCommand::Unlock => {
                 self.state_mut().stores.held.retain(|h| !h.0.eq_ignore_ascii_case(&name));
+                self.forgets_read_sets(&name);
                 Ok(())
             }
             _ => self.browse(c, file, name),
         }
+    }
+
+    /// "or until completion of a corresponding REWRITE, DELETE, or UNLOCK command"
+    fn forgets_read_sets(&mut self, name: &str) {
+        let upper = name.to_uppercase();
+        self.forgets_sets(|s| s == &format!("READ {upper}") || s == &format!("READ UPDATE {upper}"));
     }
 
     fn browse(&mut self, c: &Command<Self::Parts>, file: usize, name: String) -> Done<()> {
@@ -321,6 +338,9 @@ pub trait Store: Executes {
             (CicsCommand::EndBrowse, None) => return raised("INVREQ", 35),
             (CicsCommand::EndBrowse, Some(i)) => {
                 self.state_mut().stores.browses.remove(i);
+                // "The pointer is no longer valid after an ENDBR"
+                let slot = format!("BROWSE {} {number}", name.to_uppercase());
+                self.forgets_sets(|s| *s == slot);
             }
             (_, None) => return raised("INVREQ", 34),
             (_, Some(i)) => return self.read_on(c, file, i),
@@ -382,6 +402,13 @@ pub trait Store: Executes {
         let b = &mut self.state_mut().stores.browses[browse];
         b.key = key[..counts].to_vec();
         b.at = if is_next { At::Next } else { At::Previous };
+        if has(c, "SET") {
+            // "valid until the next READNEXT or READPREV command that specifies SET for the same browse"
+            let b = &self.state().stores.browses[browse];
+            let slot = format!("BROWSE {} {}", b.file.to_uppercase(), b.number);
+            let record = self.state().stores.now.files[file].records[&key].clone();
+            return self.gives_set(c, &record, Some(slot));
+        }
         self.gives_record(c, file, &key)
     }
 
@@ -398,6 +425,7 @@ pub trait Store: Executes {
         }
         match c.command {
             CicsCommand::ReadTs => {
+                self.forgets_sets(|s| s == "TS");
                 let Some(i) = found else { return raised("QIDERR", 0) };
                 let t = &self.state().stores.now.temporary[i];
                 let item = self.count(c, "ITEM")?.unwrap_or(t.read as i128 + 1);
@@ -406,6 +434,9 @@ pub trait Store: Executes {
                 let data = t.queue.records[n - 1].clone();
                 self.state_mut().stores.now.temporary[i].read = n;
                 self.puts_number(c, "NUMITEMS", count as i128, 2)?;
+                if has(c, "SET") {
+                    return self.gives_set(c, &data, Some("TS".into()));
+                }
                 if self.puts(c, &data, &["LENGTH"])? { raised("LENGERR", 0) } else { Ok(()) }
             }
             CicsCommand::WriteTs => self.write_item(c, name, found),
@@ -459,6 +490,7 @@ pub trait Store: Executes {
         let Some(i) = self.state().stores.now.transient.iter().position(|q| q.name == name) else {
             return wrong(format!("there is no queue {name} in `cics.td` of the description of the input: {}", c.text));
         };
+        self.forgets_sets(|s| s == "TD");
         match c.command {
             CicsCommand::ReadTd => {
                 // Then the record stays there.
@@ -470,6 +502,9 @@ pub trait Store: Executes {
                     return raised("QZERO", 0);
                 }
                 let data = records.remove(0);
+                if has(c, "SET") {
+                    return self.gives_set(c, &data, Some("TD".into()));
+                }
                 return if self.puts(c, &data, &["LENGTH"])? { raised("LENGERR", 0) } else { Ok(()) };
             }
             CicsCommand::WriteTd => {
@@ -484,6 +519,8 @@ pub trait Store: Executes {
     // -- units of work -------------------------------------------------------
 
     fn sync_point(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        // "or a SYNCPOINT in the case of READ UPDATE SET", and of browses.
+        self.forgets_sets(|s| s.starts_with("READ UPDATE ") || s.starts_with("BROWSE "));
         let stores = &mut self.state_mut().stores;
         stores.browses.clear();
         stores.held.clear();

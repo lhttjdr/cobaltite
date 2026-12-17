@@ -98,6 +98,26 @@ Open:
    for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.
 6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
+7. Micro Focus, the gaps behind the ◐ of the version table of compatibility.md (notes ¹⁷ to ¹⁹,
+   audited 2026-12-17):
+   - Strict mode: syntax by the level it came with, from the lists of changes of each version
+     (Cumulative Changes 12.0 goes back to Server Express); today only reserved words and some
+     50 level marks of the grammar depend on the level. What 10.0 left out of 9.0 (`PERFORM
+     VARYING AUTO` and the rest) should be reported at levels 23 and 24, which dialects.rs now
+     takes as 22.
+   - Reserved words (each level by the table of the product nearest to it, see dialect-versions.md),
+     what is still open: tables of the products of levels 1 to 9 (before Object COBOL 4.1), of 13
+     to 15 and 17 (Net Express 5.1 WrapPack 2 to 6.0, Visual COBOL R1 to 2.2 Update 1; not in the
+     Wayback Machine, and amc has only `ED21`, `ED22`, `ED23`); at level 12 the products disagree
+     (Net Express 4.0, which is followed, against 5.0, 5.1 WrapPack 1 and Server Express 4.0 SP2),
+     which only a choice of product, not of level, could settle.
+   - Layouts: addresses of 64 bits (`MF.toml` has 4 bytes), the offset of `SYNCHRONIZED` items,
+     and the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
+     `SEMAPHORE-POINTER` and `THREAD-POINTER` (levels 11 on), which no page we have tells.
+8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
+   Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (the text
+   syntax diagrams of the Language References), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
+   coverage of their specifications gives the ✔ of their Syntax and Strict mode cells.
 
 ## Record layouts of GnuCOBOL
 
@@ -187,6 +207,73 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   once, and those with text from both the file and a copybook after the change. How much
   memory is needed for what is kept of an open file was not measured.
 
+## Coverage and debugging
+
+Asked for on 2026-12-17. Neither exists yet. Both start from `cobaltite run` (the interpreter), as it executes
+what the other back ends execute and the same tests already compare them; native code and Java come later.
+First find out whether the IR keeps the place in the source (file, line, column, copybook) of every
+statement and paragraph. Both need it; where it is lost, it has to be kept from the tree.
+
+- Coverage, after the manner of JaCoCo: `cobaltite run --coverage` counts what was executed: statements,
+  paragraphs and sections, and branches (each side of `IF`, each `WHEN` of `EVALUATE` with `WHEN OTHER`,
+  `AT END`, `INVALID KEY`, `ON SIZE ERROR`, `ON EXCEPTION`, the conditions of `PERFORM UNTIL` and `VARYING`,
+  `GO TO DEPENDING ON`): C0 (statements) and C1 (branches), and C2 (conditions): each simple condition of a
+  combined one, `AND`, `OR`, `NOT`, abbreviated combined relations such as `A = 1 OR 2`, condition-names (one
+  condition, and with several values or `THRU` each value too), and each subject and object of `EVALUATE` with
+  `ALSO`, counted as true, false and not evaluated, as the order in which a dialect evaluates them decides which
+  are evaluated at all; MC/DC (whether each simple condition was shown to change the outcome alone) on top of C2.
+  JaCoCo itself counts only instructions and branches of the bytecode, so C2 and MC/DC go further. Lines from copybooks count for the copybook, and for the program which copied
+  them. The counts of several runs and of several programs which call each other are added up. Reports: HTML
+  with the source marked line by line, as JaCoCo has, an XML file which CI tools read (the format of
+  JaCoCo, and Cobertura), and LCOV, which the VS Code extension shows in the editor. Not executed code
+  which no path can reach (after `STOP RUN`, paragraphs no one performs) is shown as such. Tests: a
+  program for each kind of branch with the counts it must give, so that the counting does not change
+  unnoticed. Then the same for compiled programs (counters put into the code) and for Java (where JaCoCo
+  itself counts the Java lines, which have to be mapped back to COBOL lines).
+- How coverage is switched on, after the manner of the JaCoCo agent: COBOL has no JVM, but programs which
+  `cobaltite run` executes run in our own runtime, so that is where the agent goes. An environment
+  variable, `COBALTITE_COVERAGE=destfile=…,append=true` (as `-javaagent:jacocoagent.jar=destfile=…`), turns
+  counting on for every program the runtime executes, without changing how tests are started or what they
+  call, and children inherit it, so that a test script sets it once for all the processes it starts; `cobaltite run --coverage[=destfile]`
+  is the same for one run. At the end of the run unit the counts go to that file, and `cobaltite coverage report` merges such
+  files and writes the reports. Compiled programs carry the counters (a flag of `cobaltite compile`, as
+  `--coverage` of gcc), and the same variable makes the runtime library write them. Translated Java is
+  counted by JaCoCo itself; the Java has to carry the COBOL lines (an SMAP of JSR-45, or a table of our own)
+  for the report to show COBOL.
+- Coverage of integration tests, where many programs run in many processes, some for a long time:
+  - Every process writes its own file (the destination may hold the process id and a time), and
+    `cobaltite coverage merge` adds them up, as JaCoCo merges its exec files.
+  - The counts of a program carry who it is: its name and a hash of its source after `COPY` and
+    `REPLACE`, as JaCoCo keeps the id of a class. Counts of another version of the source are not added
+    to it, but reported as stale.
+  - Programs which run long, as a CICS region of `cobaltite` or the MCS service, give their counts while
+    they run: `cobaltite coverage dump --reset` asks them over a local socket (JaCoCo: `output=tcpserver` and
+    `jacococli dump`), so that each step of a test can be measured alone.
+  - Sessions: a name given with the variable or with `dump` (as `sessionid` of JaCoCo) tells which test
+    counted what, so the report can show which tests reach a line.
+  - One format for `run`, compiled programs and Java, so that a test where an interpreted program calls a
+    compiled one, or Java calls COBOL, comes out as one report.
+  - Programs which are reached but whose source is not given (only a load module or a stub) are listed as
+    such, not left out.
+  Tests: a job of several programs over two processes and one long-running service, with the counts
+  which merging must give, stale counts, and a dump with reset in the middle.
+- Unit tests: `cobaltite test`, a runner for the Micro Focus Unit Testing Framework (MFUnit), so that tests
+  written for Visual COBOL and Enterprise Developer run here as they are: test cases as entry points
+  (`MFU-TC-…`), set-up and tear-down, the assertions and messages, and the results as JUnit XML, which CI
+  tools read. Its pages are in the books of Visual COBOL and Enterprise Developer 5.0 to 11.0 (Micro Focus 単体テスト
+  フレームワーク, GUID-10D3F8CE of 11.0, and the books CBVCEL00_1100_NAUT and _01_JVUT); they are on amc but
+  not fetched yet. Coverage is counted while the tests run. Later the frameworks of other dialects, as zUnit
+  of IBM, as far as their manuals tell.
+- A debugger for IDEs: a Debug Adapter Protocol server, `cobaltite debug`, which VS Code (the extension in
+  `apps/cobaltite-vscode`) and other editors which speak DAP start. Breakpoints on lines, also in
+  copybooks, and on paragraphs; conditional breakpoints (a COBOL condition) and breakpoints on data which
+  changes; step over, into (`PERFORM`, `CALL` of a program which is here) and out; the call stack of
+  `PERFORM` and `CALL`; the data of the program as it is described: groups, `OCCURS` with their
+  subscripts, `REDEFINES`, the value as `DISPLAY` would show it and the bytes in hexadecimal, files with
+  their status and record; changing a value while stopped. Screens and `ACCEPT` go to the terminal of
+  the debugged program. Tests: scripted DAP sessions (requests and the answers which must come back), so
+  that each feature is pinned. The desktop application can use the same server later.
+
 ## Speed of parsing
 
 - Embedded SQL with nested subqueries still takes longer for each line the deeper they are
@@ -242,8 +329,8 @@ refused with an error. Still missing, with what is probably needed most first:
 - It was tried on none from practice. With `COBALTITE_NIST_JAVA=1`, `tests/nist.rs`
   translates the COBOL 85 test suite and compares the reports with those of `cobaltite run`
   (`java.tsv` and `messages.tsv` in `target/tmp/nist-java/<dialect>`). Of 403, 392 and 403
-  programs for `GC`, `IBM` and `ISO:1985`, 379, 376 and 378 are translated, and all of them
-  have the same report (before `USE FOR DEBUGGING`: 378, 375 and 377; before `SAME RECORD AREA` of `SORT` files: 376, 373 and 375; before `ALTER`: 370, 367 and 369; before single statements such as `PERFORM ... WITH TEST AFTER VARYING`, `INSPECT` of a signed number, `INITIALIZE ... REPLACING` and `MOVE` of an edited item to a number: 359, 358 and 358; before arithmetic with `ON SIZE ERROR` into several items, into edited items and with `REMAINDER`: 348, 348 and 347; before `USE GLOBAL` and `EXTERNAL`: 344, 344 and 343; before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
+  programs for `GC`, `IBM` and `ISO:1985`, 383, 380 and 382 are translated, and all of them
+  have the same report (before reports: 379, 376 and 378; before `USE FOR DEBUGGING`: 378, 375 and 377; before `SAME RECORD AREA` of `SORT` files: 376, 373 and 375; before `ALTER`: 370, 367 and 369; before single statements such as `PERFORM ... WITH TEST AFTER VARYING`, `INSPECT` of a signed number, `INITIALIZE ... REPLACING` and `MOVE` of an edited item to a number: 359, 358 and 358; before arithmetic with `ON SIZE ERROR` into several items, into edited items and with `REMAINDER`: 348, 348 and 347; before `USE GLOBAL` and `EXTERNAL`: 344, 344 and 343; before `LINAGE`: 340, 340 and 339; before switches: 337, 337 and 336; before `SEARCH` and `PROGRAM COLLATING SEQUENCE`: 323, 322 and 322; before pictures with `P`,
   `CLOSE` with more than the name of the file and `SAME RECORD AREA`: 294, 292 and 293; before the rules for files
   were followed each alone: 294, 292 and 210; before `DECLARATIVES` were translated: 230, 228 and 180). What is still
   missing, most first, with the programs of `GC`:
@@ -252,8 +339,7 @@ refused with an error. Still missing, with what is probably needed most first:
     `CONVERTING` in a signed number, and `INITIALIZE ... REPLACING` of a group with `OCCURS` or `REDEFINES`.
     `Cobol.edit` could use the codes of `Editing::symbol_codes` too, as `Cobol.deEdit` does, instead of
     reading the picture once more.
-  - Reports (4),
-    `RECORD CONTAINS` with more characters than the records, the same copybook several times in the
+  - `RECORD CONTAINS` with more characters than the records, the same copybook several times in the
     `PROCEDURE DIVISION`, a `CALL` of a program which is not given.
   - Programs which need `--input`, `--debugging` or an operator are not tried.
   - NC214M shows the time of day; `tests/nist.rs` compares its line with `HHMMSSFF FORMAT` without the digits.
@@ -408,10 +494,10 @@ Enterprise Developer 2.1 (`list-ed21.tsv`) and Studio Enterprise Edition 6.0 for
 `reference/README.md` has a line for each new folder; `reference/SHA256SUMS` was made on 2026-12-16 and is made
 again when the download has ended.
 
-Next, decided on 2026-12-16: fetch these, and then search them for the rules of Micro Focus for executing
-programs which are not known yet (see [Execute more of COBOL](#execute-more-of-cobol)), the way `DISPLAY` shows
-`COMP-3` with a sign and `COMP-X` first. Each rule which is found goes into
-[MF-run](../crates/cobaltite-rules/rules/MF-run.toml) with the manual and the page it is from.
+The rules of Micro Focus for executing programs which are not known yet (see [Execute more of COBOL](#execute-more-of-cobol),
+and the header of [MF-run](../crates/cobaltite-rules/rules/MF-run.toml)) were searched again on 2026-12-17 in all the books
+which were fetched, with Server Express 4.0 SP2 complete; what was found is in MF-run.toml with the page. Mainframe
+Express is not here yet: when it is, search it for these rules as well.
 
 The window syntax of ACUCOBOL-GT (`PREPROCESS"window1"`, BKUIUIWNSY of Visual COBOL 11.0) is executed on the screen of
 Micro Focus, but for what the pages leave open (compatibility.md). Still to do: check when the source is read that the
@@ -419,10 +505,32 @@ statements and `EXIT PROGRAM` are each alone on a line, the fixed format, no `CO
 (BKUIUIWNSYS004); search other manuals of ACUCOBOL-GT for the characters of `BOXED`, `SHADOW`, `DISPLAY LINE` and
 `DISPLAY BOX`, and for the colours of a window.
 
-The XML syntax of Micro Focus needs `PREPROCESS(PREXML)` (BKDIDIXMLOS002, HRLHLHXMLS16), and an `XD` has no `TYPEDEF`,
-`EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004): to check, with a mark as `WINDOW1` has. XML
+The XML syntax of Micro Focus: check the other limits of HRLHLHXMLS16 (no level 78 in an `XD`, no `AT END` or
+`INVALID KEY`, names beginning `PREXML--`). XML
 Extensions (GUID-94C902E2) wait for the text of `lixmlall.cpy`, `lixmlrpl.cpy` and `lixmldef.cpy` or for another
 manual which tells what its statements do as syntax; see compatibility.md for what was searched.
+
+Syntax diagrams as specifications. Every diagram of 3.0 to 11.0 has been compared with the grammar by hand
+(compatibility.md, 2026-12-17), but that comparison is done once and proves nothing later. Transcribe each diagram
+into a machine-readable specification and generate the tests from it; the format and the test harness are set in
+`crates/cobaltite-parser/tests/diagrams/` (branch `mf-diagrams`, not yet on main), and each item below follows
+them. The ✔ of the columns Syntax and Strict mode of the version table is given by the coverage of these
+specifications in the output of the tests; until then those cells stay ◐. By the chapters of Enterprise Developer
+11.0 (628 diagrams, the same in Visual COBOL 11.0):
+
+1. The identification and environment divisions, the compilation group and the compiler-directing statements
+   (72 diagrams).
+2. The data division, the screen section included (77).
+3. The procedure division, first part: its header, conditions, functions, `ACCEPT`, `ADD` and the managed
+   statements (108).
+4. The procedure division, the statements from `ALTER` to `XML` (108).
+5. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
+   segmentation, double-byte characters, the extensions of object orientation and of XML, other dialects (77).
+6. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
+   declaratives and the rest).
+7. The 84 diagrams of the JVM COBOL reference.
+8. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+   so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
 
@@ -445,38 +553,14 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    of `syntax` in the rules (`syntax = "MF:21"`).
 2. OpenESQL, the precompiler of Micro Focus: `sql = "openesql"` executes it (footnote ¹⁶ of
    [compatibility.md](compatibility.md#precompilers)). What its pages tell and is not done yet
-   (`refused_in_open_esql` in `crates/cobaltite-ir/src/sql.rs`): the directive `SQL(DBMAN=ODBC)` choosing the
-   mode, as `--sql openesql` does (the directive `SQL` with options is refused now); `CALL` with `FOR` and
+   (`refused_in_open_esql` in `crates/cobaltite-ir/src/sql.rs`): `CALL` with `FOR` and
    tables, once for each row (ストアド プロシージャおよび結果セットの操作); `GET NEXT RESULT SET`, which needs
-   several result sets in an answer; `MFSQLMESSAGETEXT`, which gets the whole message when the SQLCODE is not 0
-   (SQLCA の使用); and the SQL directive options which change what statements give, such as `CHECKSINGLETON`,
-   `ANSI92ENTRY`, `AUTOCOMMIT` and `CLOSE_ON_COMMIT`.
-3. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
-   [compatibility.md](compatibility.md#options-in-the-source)): its dialects (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to
-   `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"BS2000"`) set the directives of their pages
-   and are refused by the first which is not supported. The directives of theirs which are refused, one by
-   one; "the 12 of IBM" are all but BS2000. A session takes a row by writing its name there; the conclusion of each goes
-   to compatibility.md (en/zh/ja), and a row which is done leaves the table. `NOANS85` and `ISO2002` are refused on
-   purpose (see compatibility.md), so the dialects which set them stay refused unless that changes. So are
-   `INDD` and `OUTDD`, which all of the 12 of IBM set, and `COBFSTATCONV` and `HOSTFD`.
-
-   | Directive | Set by | State | Session |
-   |---|---|---|---|
-   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
-   | `BS2000` | BS2000 | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
-   | `COBFSTATCONV` | the 12 of IBM | refused, searched on the web (compatibility.md) | mf-rules |
-   | `HOSTFD` | the 12 of IBM | refused, searched on the web (compatibility.md) | mf-rules |
-   | `INDD"SYSIN 80 R"` | the 12 of IBM | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
-   | `ISO2002` | BS2000 | refused |  |
-   | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
-   | `PERFORMTYPE"MVS"` | MVS | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
-   | `SWITCHTYPE"3"` | BS2000 | refused, searched on the web (compatibility.md) | mf-rules |
-
-4. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): `ACUOPT`, `ALPHA-LIT-CONT`, `BINLIT`, `COMMAND-LINE-LINKAGE`, `COPYSEARCH`, `DB2`, `DECLARE`, `EOF-1A`, `EXECSQL-FLAG`, `HOSTRW`, `IGNOREEXEC`, `INC-FORMAT`, `NULL-ESCAPE`, `OSEXT`, `PANVALET-INCLUDES-IN-COMMENTS`, `PCOMP`, `RUNTIME-ENCODING`, `SHOWPERFORMOVERLAP`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `XMLGEN` are refused as unknown, unless their default form is accepted without effect. The page of `COMMAND-LINE-LINKAGE` (GUID-5C6BEF2F) shows only by an example what the main program gets, a length `PIC 9(4) COMP` and the text, not whether the name of the program is in it nor how the arguments are separated; the page of the run-time tunable `command_line_linkage` (HRRTRHRTCF05), which it replaces, is not here and could not be fetched (2026-12-17). Those for .NET and JVM code are left out, as Cobaltite does not produce it. Values of directives which are handled, refused as no rule here does them, which a rule could do: `CHECKDIV"ACOS"`, `DEFAULTBYTE` with another value than `32` or `0`, `RECMODE"V"` and `"RMCOBOL"`, `SEQUENTIAL"ADVANCING"` and `"ANSI"` (whose page tells no more than their names), `FOLDCALLNAME"LOWER"`.
-
-5. `COMS85` of Micro Focus at levels up to 12 (`--dialect MF:12` and below): it is refused with the reason of the compiler of Visual COBOL and Enterprise Developer (COBCH1895), but up to level 12 it is a directive (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2) which allows the syntax of the communication module. The Language Reference - Additional Topics of Server Express 4.0 SP2 is here now (`micro-focus/server-express-4.0-sp2/classic/atcomm.htm`, its chapter 2, in Japanese): the communication module could be done by these pages for these levels, or the refusal decided again. Session: open.
-
+   several result sets in an answer; and the options of the directive `SQL` which are refused as not done yet
+   (`open_esql` in `crates/cobaltite-rules/src/options.rs`), of which those which change what OpenESQL itself does are
+   `ALLOWNULLCHAR`, `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `CHECKDUPCURSOR`, `CURSORCASE`, `DATE`, `TIME`
+   and their delimiters, `DECDEL`, `DETECTDATE`, `ERRORMAP`, `NIST`, `ODBCV3`, `PICXBINDING`, `TARGETDB` and
+   `USER-SQLDA` (HRDBRHSQLO03 and the pages after it).
+3. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): `ALPHA-LIT-CONT`, `BINLIT`, `RUNTIME-ENCODING`, `SOURCE-ENCODING`, `SOURCETABSTOP` are refused as unknown, unless their default form is accepted without effect. The page of `COMMAND-LINE-LINKAGE` (GUID-5C6BEF2F) shows only by an example what the main program gets, a length `PIC 9(4) COMP` and the text, not whether the name of the program is in it nor how the arguments are separated; the page of the run-time tunable `command_line_linkage` (HRRTRHRTCF05), which it replaces, is not here and could not be fetched (2026-12-17). Those for .NET and JVM code are left out, as Cobaltite does not produce it.
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
 `PIC U` which code page to take, see [compatibility.md](compatibility.md#executing-programs).
@@ -500,15 +584,15 @@ API reference only says that CICS works out the RBA of a new record, which depen
 not whether `REWRITE` can change the length of a record. With `RRN`, `WRITE` to a number which has a record is refused,
 as the API reference only has `DUPREC` for a key which is there, and so are `GENERIC` and `KEYLENGTH`, for which it has
 no condition.
-The first program of the task cannot be given a channel. Of a task which `START` starts, `TIME` and `AT` before now are
-refused, as the API reference does not say clearly when it starts then, and so are `RETRIEVE` and `ASSIGN STARTCODE` after
+The first program of the task cannot be given a channel. Of a task which `START` starts, a time just six hours before now is
+refused, as "Expiration times" only says "within the previous six hours", and so are `RETRIEVE` and `ASSIGN STARTCODE` after
 `START CHANNEL`, for which it does not say what they give. Such a task cannot use `SEND` and `RECEIVE` without `TERMID`, nor
 `EIBTASKN`, `EIBAID` and `EIBCPOSN`, which only CICS knows. `COMMAREA` with `CHANNEL` is refused, as the API reference does not say what the program gets then, and so is `GET CONTAINER` with
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
-refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
-`TOKEN`, `SET`, `DELAY TIME` and `UNTIL`, `HANDLE ABEND PROGRAM`, `SEND MAP ACCUM` and `PAGING`, the conversion of
-containers, `ADDRESS CWA`, `TCTUA` and `TWA`, `CANCEL`, `LOAD`, `SPOOLOPEN`, `WEB` and `DOCUMENT`. Each needs what CICS
+refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID`, `RBA`, `XRBA`,
+`TOKEN`, `SEND MAP ACCUM` and `PAGING`, the conversion of
+containers, `SPOOLOPEN`, `WEB` and `DOCUMENT`. Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
 
@@ -529,12 +613,12 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 
 | Classes | Why they are refused |
 |---|---|
-| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag, an Array, an OrderedCollection, a ValueSet and an IdentitySet "ofReferences", and all of them but IdentitySet "ofValues" of COBOLComp5, cobolcompx and cobolpicx and their clones, are executed (see compatibility.md); SortedCollection is to be done next, after the three books of Micro Focus: by default it sends "lessThanOrEqual" (ofReferences) or "lessThanOrEqualByLengthValue" (ofValues) to the elements, and the method of `setSortMethod` is called with two elements and gives back 1 if the first comes first, 0 if not, PIC X COMP-5 (opfwcl, rhclex05 of Server Express 4.0 SP2); only a SortedCollection of CharacterArrays or ByteArrays stays refused, as no page tells how characters or bytes are ordered; and of Array and OrderedCollection the methods which make new collections, the iterators, and those whose pages leave cases open. Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
+| Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag, an Array, an OrderedCollection, a ValueSet and an IdentitySet "ofReferences", and all of them but IdentitySet "ofValues" of COBOLComp5, cobolcompx and cobolpicx and their clones, are executed (see compatibility.md), and a SortedCollection with "lessThanOrEqual" or `setSortMethod` (see compatibility.md); of it wait: elements of CharacterArrays, ByteArrays and cobolpicx, as no page tells how characters or bytes are ordered, elements which the sort method puts neither before nor after each other, `setSortEntry` and `withAllandSortMethod`, whose pages contradict themselves, and `asSortedCollection` of the other collections; and of Array and OrderedCollection the methods which make new collections, the iterators, and those whose pages leave cases open. Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. |
 | Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | A Dictionary and an IdentityDictionary "ofValues" with Association or a clone of it as the template are executed (see compatibility.md); `includes` and `occurrencesOf` of an IdentityDictionary wait for a page which tells how it compares the data. "ofAssociations" needs instances of Association; iterators and `keys`/`display` need the order of the entries; keys with an `equal` or `hash` of their own need methods written in COBOL to be invoked from the library. |
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | COBOLComp5, cobolcompx and cobolpicx and their clones by `newClass` are executed as the templates of collections "ofValues" (see compatibility.md). Waiting: `INVOKE ... AS`, which sends messages to intrinsic data (18.2.2), and with it the methods of the intrinsic classes; `new` of an intrinsic class; SignedCobolComp5, CobolPicX32, dbcspicx and PicXToObject, which are not read. |
 | CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray and ByteArray, the methods whose pages tell what they do are executed (see compatibility.md); the others wait: `new` and `withLength`, whose "contents are undefined", `withSpaceTerminator`, whose name and page disagree, the comparisons by order, as no page tells how characters or bytes are ordered (the pages of `compareTo`, `greaterThan` and `lessThan` of ByteArray in Server Express 4.0 SP2 do not either) (SortedCollection waits for them too), `hash` and `description`, whose values no page tells, `getValueWithSizeAtPosition` (offset from 0 or 1), `equalsIgnoreCasebyLengthValue` (broken page), growing by `growTo`, the intrinsic objects of `asPicX` and `asCOMP5Object`, and the comparisons with code pages and DBCS. DBCSCharacterArray: not read. |
 | ThreadedCallback | Callback and entryCallback are executed (see compatibility.md); ThreadedCallback needs threads. Waiting: `invoke` of an entryCallback with four to nine parameters, which its page both forbids and lists (clentr08), and `description`, whose value no page tells. |
-| Exceptionmanager, MessageFileHandler, event | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait (`errorMessage` looks in OOCOBOL.LNG below 10,000, USERDF.LBR\USER.LNG below 65536, else in registered files, clexpt03 of Server Express 4.0 SP2); `getSystemHandler`, as its page tells only that it returns the system handler (clexpt04). The message texts were looked for in sotocc, optocc and emtocc of Server Express 4.0 SP2, by web search ("OOCOBOL.LNG", "class library" "exception" "Micro Focus") and in reference/, and not found; the Wayback Machine was offline on 2026-12-17; MessageFileHandler needs National Language files. |
+| Exceptionmanager, MessageFileHandler, event | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait (`errorMessage` looks in OOCOBOL.LNG below 10,000, USERDF.LBR\USER.LNG below 65536, else in registered files, clexpt03 of Server Express 4.0 SP2); `getSystemHandler`, as its page tells only that it returns the system handler (clexpt04). The message texts were looked for in sotocc, optocc and emtocc of Server Express 4.0 SP2, by web search ("OOCOBOL.LNG", "class library" "exception" "Micro Focus") and in reference/, and not found; the Wayback Machine was offline on 2026-12-17, and again when it was tried later that day (its CDX search for `*oocobol.lng*` and for the pages of exceptions of the class library, clexpt and opexcu, of each version under microfocus.com/documentation answered "Temporarily Offline"): to try again, for OOCOBOL.LNG and the tables of exceptions of each version of the cl* pages; MessageFileHandler needs National Language files. |
 | DelegateManager, Dependent | Delegation and dependants, which "becomes", "setDelegate" and the signals of Base use; not read. |
 | Filename | Names of files of the system, which the file handling of Cobaltite would have to give. |
 | nilobject | The class which gets the messages to a null object reference and to `NIL` (clnill00, 10.6.1). `equal` (clnill06) and `shallowCopy` (clnill0a) are executed; `asParameter`, `copy`, `deepCopy`, `display`, `finalize`, `getAddress` and `new` (clnill02) have no page in the SX 2.0 copies, nor in archived NX 3.0/3.1/4.0, SX 4.0/5.1 or OC 4.1 references; `storingObjects` (clnill0b) does not tell what it gives back. |
@@ -554,19 +638,20 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   as numbers which are not valid do not stop programs here. Reference modification with
   `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
-  [compatibility.md](compatibility.md#options-in-the-source)), `FDCLEAR"2"` and `"3"` (see there too),
-  `COMS85`, as the compiler does not support the communication module (COBCH1895, whose title is in the
-  messages of Visual COBOL and Enterprise Developer 5.0 to 11.0, though no copy here has the page; Object COBOL 4.1 and
-  Server Express 1.0 to 2.2 SP1, cyadir, only tell that it allows the syntax of the module, and Net Express 3.0, lrpdf1,
-  that Communication is supported and told in the Language Reference - Additional Topics, which is not here), `RM"BEEP"` and `FILE STATUS` with `RM` (see
+  [compatibility.md](compatibility.md#options-in-the-source); before a mainframe dialect is taken, the size of its
+  `PROCEDURE-POINTER` has to be decided: 8 bytes "with a mainframe dialect" (HRLHLHCLANU945 of 8.0 to 11.0, which
+  names none), 4 before unless `COBOL370`; `micro_focus_run_time_directives` in options.rs fails then, as it holds
+  them refused), `FDCLEAR"2"` and `"3"` (see there too),
+  `COMS85` from level 13 on, as the compiler does not support the communication module (COBCH1895; up to level 12 see
+  [communication.md](communication.md)), `RM"BEEP"` and `FILE STATUS` with `RM` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `NOANS85` and `ANS85"SYNTAX"` (see
   [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
   page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`, and so the dialects which set
-  `CHARSET"EBCDIC"`, see the item of it above. `DIALECT"RM"` is refused, as its page
+  `CHARSET"EBCDIC"`, which stay refused (see [compatibility.md](compatibility.md#options-in-the-source)). `DIALECT"RM"` is refused, as its page
   (GUID-FFB75D4D) sets a subset of the flags of `IBMCOMP` which it does not name, and a flag for `CALL`. `SAA1` and `SAA2`, from the lists of Server Express, set
-  `COMS85` and `ODOOSVS`.
+  `ODOOSVS`.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 
 For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,

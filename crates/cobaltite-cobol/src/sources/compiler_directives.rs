@@ -7,6 +7,7 @@
 //! provides.
 
 use std::any::Any;
+use std::cell::Cell;
 use std::collections::VecDeque;
 use std::rc::Rc;
 
@@ -16,6 +17,7 @@ use cobaltite_core::data::{tokens, DialectUse};
 use cobaltite_core::{Data, Replaced, Tag};
 
 use super::conditional_compilation::ConditionalCompilation;
+use super::source_characters::Characters;
 use super::{get_line, SourceFormat};
 
 /// Tries to parse a compiler directive from a single source line.
@@ -61,7 +63,12 @@ pub struct CompilerDirectives {
     local_formats: bool,
     /// See [`CompilerDirectives::with_local_format_directives`].
     local_format_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
+    /// See [`CompilerDirectives::with_character_directives`].
+    character_directives: Option<(Rc<Cell<Characters>>, CharacterDirectives)>,
 }
+
+/// What the characters of a source are after a directive, when they were so before.
+type CharacterDirectives = Box<dyn Fn(&Rc<Tree>, Characters) -> Characters>;
 
 impl CompilerDirectives {
     pub fn new(source: Box<dyn Source>, initial_format: SourceFormat, parser: DirectiveParser) -> CompilerDirectives {
@@ -77,6 +84,7 @@ impl CompilerDirectives {
             copybooks: Vec::new(),
             local_formats: true,
             local_format_directives: None,
+            character_directives: None,
         }
     }
 
@@ -91,6 +99,12 @@ impl CompilerDirectives {
     /// did not before: LOCALSOURCEFORMAT and NOLOCALSOURCEFORMAT in `$SET` of Micro Focus.
     pub fn with_local_format_directives(self, after: impl Fn(&Rc<Tree>, bool) -> bool + 'static) -> CompilerDirectives {
         CompilerDirectives { local_format_directives: Some(Box::new(after)), ..self }
+    }
+
+    /// What the characters of the source are after each directive, for [`SourceCharacters`](super::SourceCharacters),
+    /// which reads the lines with `characters`: EOF-1A and NULL-ESCAPE in `$SET` of Micro Focus.
+    pub fn with_character_directives(self, characters: Rc<Cell<Characters>>, after: impl Fn(&Rc<Tree>, Characters) -> Characters + 'static) -> CompilerDirectives {
+        CompilerDirectives { character_directives: Some((characters, Box::new(after))), ..self }
     }
 
     /// "If a SOURCE FORMAT directive is specified in library text, the
@@ -249,6 +263,9 @@ impl CompilerDirectives {
         self.handled.push(directive.clone());
         if let Some(after) = &self.local_format_directives {
             self.local_formats = after(&directive, self.local_formats);
+        }
+        if let Some((characters, after)) = &self.character_directives {
+            characters.set(after(&directive, characters.get()));
         }
 
         let by_set = || directive.descendant(&["iso", "instruction", "set", "source", "format"]);

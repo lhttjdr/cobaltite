@@ -25,7 +25,8 @@ fn lowered_with(source: &str, oracle: Option<OracleOptions>) -> Result<Vec<cobal
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
     // DISPLAY shows numbers so that they can be read.
-    let mut rules = (*cobaltite_semantics::Rules::of(Default::default())).clone();
+    let dialect = if MICRO_FOCUS.with(|m| m.get()) { cobaltite_semantics::Dialect::MicroFocus } else { Default::default() };
+    let mut rules = (*cobaltite_semantics::Rules::of(dialect)).clone();
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), pro_cobol: oracle.is_some(), open_esql: OPEN_ESQL.with(|o| o.get()), oracle: oracle.unwrap_or_default(), ..Default::default() });
@@ -36,6 +37,8 @@ fn lowered_with(source: &str, oracle: Option<OracleOptions>) -> Result<Vec<cobal
 thread_local! {
     /// The SQL is for OpenESQL, see [`open_esql`].
     static OPEN_ESQL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The rules are those of Micro Focus, so that its directives are read.
+    static MICRO_FOCUS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// `f` with the SQL for OpenESQL of Micro Focus.
@@ -2826,6 +2829,23 @@ fn cursors_of_open_esql() {
     check_open_esql(&toml, procedure, "+0000000002A  B  \n+0000000100+0000000001C  \n");
 }
 
+/// MFSQLMESSAGETEXT, an item of its own, gets the whole message whenever SQLCODE is not 0, beyond the 70
+/// bytes of SQLERRMC, and stays as it is otherwise; it has to be PIC X(n) (BKDBDBESQLS015 of Visual COBOL
+/// 11.0).
+#[test]
+fn message_text_of_open_esql() {
+    let long = "E".repeat(90);
+    let toml = answer("DELETE FROM T", &format!("sqlcode = -1\nsqlstate = \"42000\"\nmessage = \"{long}\""))
+        + &answer("UPDATE T SET A = 1", "sqlcode = 0");
+    let procedure = "MOVE ALL 'X' TO MFSQLMESSAGETEXT. SQL{UPDATE T SET A = 1} DISPLAY MFSQLMESSAGETEXT(1:3).
+        SQL{DELETE FROM T} DISPLAY MFSQLMESSAGETEXT(81:12) '|' SQLERRML.";
+    let with = |declared: &str| source(procedure).replace(SQLCA, &format!("{OPEN_ESQL_SQLCA}\n{declared}"));
+    let (out, result, _) = open_esql(|| outcome(&toml, &with("01 MFSQLMESSAGETEXT PIC X(100).")));
+    assert_eq!((out.as_str(), result), ("XXX\nEEEEEEEEEE  |+00070\n", Ok(0)));
+    let errors = open_esql(|| lowered_for(&with("01 MFSQLMESSAGETEXT PIC 9(4)."), false)).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("MFSQLMESSAGETEXT which is not PIC X(n)")), "{errors:?}");
+}
+
 /// What `sql = "openesql"` still refuses: what the pages leave open, and what an answer cannot
 /// give.
 #[test]
@@ -2845,4 +2865,56 @@ fn what_open_esql_still_refuses() {
     of("SQL{SET AUTOCOMMIT ON}.", "what that does to the cursors which are open");
     of("SQL{DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH PREVIOUS C1 INTO :NAME}.", "does not tell whether they are the same");
     of("SQL{DELETE FROM T} DISPLAY SQLERRD(1).", "SQLERRD(1) or SQLERRD(2)");
+}
+
+/// The SQL directive of Micro Focus in the source chooses OpenESQL, as DBMAN=ODBC is its default
+/// (HRDBRHSQLO0H of Visual COBOL 11.0), and its options change what SELECT INTO and COMMIT give
+/// (HRDBRHSQLO0B, HRDBRHSQLO05, GUID-A6D23CA1, GUID-773F494B).
+#[test]
+fn sql_directive_of_micro_focus() {
+    let with = |directive: &str, toml: &str, procedure: &str| {
+        let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = outcome(toml, &source);
+        MICRO_FOCUS.with(|m| m.set(false));
+        (out.0, out.1)
+    };
+    let two = answer("SELECT A INTO :NAME FROM T", "rows = [[\"A1\"], [\"A2\"]]");
+    let shown = "SQL{SELECT A INTO :NAME FROM T} DISPLAY NAME SQLCODE SQLSTATE SQLWARN0 SQLWARN4.";
+    assert_eq!(with("SQL", &two, shown), ("A1   +000000000121000WW\n".into(), Ok(0)));
+    assert_eq!(with("SQL(DBMAN=ODBC NOCHECKSINGLETON)", &two, shown), ("A1   +000000000000000  \n".into(), Ok(0)));
+    // These change nothing here: tuning, traces, one thread, and what is only for compiling (HRDBRHSQLO11,
+    // HRDBRHSQLO0Y, HRDBRHSQLO0D, HRDBRHSQLO13, HRDBRHSQLO0E, GUID-BF902075, HRDBRHSQLO0T, HRDBRHSQLO14,
+    // HRDBRHSQLO09, HRDBRHSQLO0L, HRDBRHSQLO0G, HRDBRHSQLO0W, HRDBRHSQLO06).
+    let nothing = "SQL(STMTCACHE=5 PREFETCH=4 CONNECTIONPOOL=DRIVER THREAD=ISOLATE CTRACE HSFTRACE SMFTRACE ODBCTRACE=NEVER \
+                   TRACELEVEL=2 CHECK FIPSFLAG DB=DSN1 PASS=U.P NOAUTOCOMMIT)";
+    assert_eq!(with(nothing, &two, shown), ("A1   +000000000121000WW\n".into(), Ok(0)));
+    for (directive, code) in [("SQL(CHECKSINGLETON)", "-811"), ("SQL(ANSI92ENTRY)", "-1")] {
+        let failed = with(directive, &two, shown).1.unwrap_err();
+        assert!(failed.contains(&format!("gives {code}, 21000 and SQLWARN4")), "{directive}: {failed}");
+    }
+    // A statement of OpenESQL needs no `sql = "openesql"` then.
+    let others = "other-sql = { sqlcode = 0 }\n";
+    assert_eq!(with("SQL", others, "SQL{SET AUTOCOMMIT OFF} DISPLAY SQLCODE."), ("+0000000000\n".into(), Ok(0)));
+    // CLOSE_ON_COMMIT=NO keeps the cursor open after COMMIT; by default it is closed then, and a FETCH
+    // needs an answer.
+    let rows = format!("{others}{}", answer("SELECT A FROM T", "rows = [[\"A1\"], [\"A2\"]]"));
+    let procedure = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH C1 INTO :NAME} DISPLAY NAME.
+        SQL{COMMIT} SQL{FETCH C1 INTO :NAME} DISPLAY NAME.";
+    assert_eq!(with("SQL(CLOSE_ON_COMMIT=NO)", &rows, procedure), ("A1   \nA2   \n".into(), Ok(0)));
+    let failed = with("SQL", &rows, procedure).1.unwrap_err();
+    assert!(failed.contains("is still open after COMMIT"), "{failed}");
+    let procedure = procedure.replace("SQL{COMMIT}", "SQL{ROLLBACK}");
+    assert_eq!(with("SQL(CLOSE_ON_ROLLBACK=NO)", &rows, &procedure), ("A1   \nA2   \n".into(), Ok(0)));
+    // ANSI92ENTRY closes the cursors without WITH HOLD when a transaction ends, whatever CLOSE_ON_ROLLBACK says.
+    let failed = with("SQL(CLOSE_ON_ROLLBACK=NO ANSI92ENTRY)", &rows, &procedure).1.unwrap_err();
+    assert!(failed.contains("is still open after ROLLBACK"), "{failed}");
+    // What is refused, with the reason.
+    for (directive, why) in [("SQL(AUTOCOMMIT)", "AUTOCOMMIT"), ("SQL(DBMAN=JDBC)", "JVM COBOL"), ("SQL(BEHAVIOR=ANSI)", "not done yet")] {
+        let source = format!("$SET {directive}\n{}", source("SQL{COMMIT} DISPLAY SQLCODE.").replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
+        MICRO_FOCUS.with(|m| m.set(false));
+        assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
+    }
 }

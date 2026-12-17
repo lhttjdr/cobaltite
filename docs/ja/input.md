@@ -402,7 +402,7 @@ SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5
 
 ### OpenESQL
 
-`sql = "openesql"`（`--sql openesql`）とすると、Micro Focus のプリコンパイラ OpenESQL の文も実行されます。その答えは上の表のとおりです。
+`sql = "openesql"`（`--sql openesql`）とすると、Micro Focus のプリコンパイラ OpenESQL の文も実行されます。ソースに指令 `SQL` があるときも同じです。その既定が `DBMAN=ODBC` だからです（Visual COBOL 11.0 の HRDBRHSQLO0H）。組み込みの `SQLCA` にはやはり `sql = "openesql"` が要ります。そのオプションのうち文の結果を変えるのは、`CHECKSINGLETON`、`NOCHECKSINGLETON`、`ANSI92ENTRY`（下記）と、`COMMIT` と `ROLLBACK` の後もカーソルを開いたままにする `CLOSE_ON_COMMIT=NO` と `CLOSE_ON_ROLLBACK=NO` です（GUID-A6D23CA1、GUID-773F494B）。ただし `ANSI92ENTRY` は `WITH HOLD` でないカーソルを閉じます（HRDBRHSQLO05）。次のものはここでは何も変えません：`DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（スレッドは 1 つ）、トレース（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）、コンパイルのためだけのもの（`CHECK`、`FIPSFLAG`、`DB`、`PASS`）。`DBMAN=JDBC` は JVM COBOL 用なので、`AUTOCOMMIT` は各文の後のコミットでカーソルが閉じるかをページが述べていないので、ほかのオプションはまだ実装していないので、拒否します。その答えは上の表のとおりです。
 
 | 文 | 必要なもの |
 | --- | --- |
@@ -422,8 +422,9 @@ sets = { DEPT = "SALES" }
 `OPEN` の行は各 `FETCH` 文が得る行です。開いている間の行の変更を見せる `KEYSET` や `DYNAMIC` のカーソルでも同じです。OpenESQL が Db2 と異なる点：
 
 - `WHENEVER SQLWARNING` は SQLCODE +1 のときです。100 以外のほかの正の値はどの条件にも当たりません。
-- 答えに複数の行がある `SELECT ... INTO` は最初の行を残し、答えに `sqlcode` がなければ SQLCODE +1、`SQLSTATE` `21000`、`SQLWARN4` を返します。
+- 答えに複数の行がある `SELECT ... INTO` は最初の行を残し、答えに `sqlcode` がなければ SQLCODE +1、`SQLSTATE` `21000`、`SQLWARN4` を返します。`NOCHECKSINGLETON` では 0 と `00000` です（HRDBRHSQLO0B）。`CHECKSINGLETON`（-811）か `ANSI92ENTRY`（-1）で答えに `sqlcode` がなければ拒否します。そのときホスト変数が何を受け取るかをページが述べていないからです。
 - `FETCH` は取得した行の数を `SQLERRD(3)` に入れます。`FOR :N` と表でも同じです。
+- 単独で宣言した `MFSQLMESSAGETEXT`（`PIC X(n)`）は、SQLCODE が 0 でないとき答えの `message` 全体を受け取ります。`SQLERRMC` の 70 バイトを超える部分もです。SQLCODE が 0 ならそのままです（BKDBDBESQLS015）。
 - `SQLERRD(1)` と `SQLERRD(2)` はサーバーのエラーの番号と重大度です。記述はそれを与えないため、それを見るプログラムは拒否されます。
 - `sqlwarn` は Pro*COBOL と同じく `SQLWARN2` から `SQLWARN4` を設定できます。
 

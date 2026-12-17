@@ -19,7 +19,7 @@ use cobaltite_runtime::functions::Now;
 use cobaltite_runtime::{Decimal, Kind};
 
 use crate::description::cics::exec::{
-    eib, has, option, quoted, raised, wrong, Commands, Containers, Control, Done, Executes, Raise, State, Stop, Stores, Taken, Target, Tasks,
+    eib, has, option, quoted, raised, wrong, Commands, Containers, Control, Done, Executes, Exit, Raise, State, Stop, Stores, Taken, Target, Tasks,
 };
 use crate::description::{Description, ItemName, Value};
 use crate::{External, Frame, Loaded, Machine, Problem, Result1};
@@ -328,6 +328,12 @@ impl<'a> Machine<'a> {
             return Ok(Next::To(self.comes_back()?));
         };
         let Some(level) = self.cics.levels.len().checked_sub(1) else { return wrong("XCTL in a program which CICS did not start") };
+        Ok(Next::To(Some(self.restarts_level(level, id, channel, commarea)?)))
+    }
+
+    /// The programs of the link level leave, and it starts again with another one, which gets
+    /// the channel and the COMMAREA: as XCTL, or HANDLE ABEND PROGRAM.
+    fn restarts_level(&mut self, level: usize, id: usize, channel: Option<u64>, commarea: Option<Range<usize>>) -> Result1<BlockId> {
         let invoked_by = self.program_of(level);
         let (depth, start) = (self.cics.levels[level].depth, self.cics.levels[level].start);
         self.unwind(depth);
@@ -357,7 +363,7 @@ impl<'a> Machine<'a> {
         let l = &mut self.cics.levels[level];
         (l.commarea, l.invoked_by) = (commarea, invoked_by);
         self.tell_addresses()?;
-        Ok(Next::To(Some(self.programs[id].entry)))
+        Ok(self.programs[id].entry)
     }
 
     fn returns(&mut self, c: &Cics) -> Done<Next> {
@@ -415,9 +421,24 @@ impl<'a> Machine<'a> {
     /// Goes to the label of HANDLE ABEND: that of the current program, or of those
     /// which started it by LINK. Without one the task ends.
     fn abends(&mut self, code: &str, cancels: bool, why: &str) -> Result1<BlockId> {
-        let (depth, to) = self.exit_for(code, cancels, why)?;
-        self.unwind(depth);
-        Ok(to)
+        match self.exit_for(code, cancels, why)? {
+            (depth, Exit::Label(to)) => {
+                self.unwind(depth);
+                Ok(to)
+            }
+            // "The exit code then executes as an extension of the abending task, and runs at the same
+            // level as the program that issued the HANDLE ABEND command that activated the exit"
+            // ("How it works: Abend exit code"), with "the COMMAREA of the program that issued the
+            // HANDLE ABEND command" ("HANDLE ABEND").
+            (depth, Exit::Program(name)) => {
+                let Some((id, _)) = self.program_named(&name) else {
+                    return wrong(format!("not supported: HANDLE ABEND PROGRAM('{name}'), which is not among the sources, after the abend {code}: {why}"));
+                };
+                let level = self.cics.levels.iter().rposition(|l| l.depth <= depth).expect("the program is in a level");
+                let (channel, commarea) = (self.cics.levels[level].channel, self.cics.levels[level].commarea.clone());
+                self.restarts_level(level, id, channel, commarea)
+            }
+        }
     }
 }
 

@@ -1,0 +1,22 @@
+id: HRLHLHPDF205IMG
+page: HRLHLHPDF208 ファイル管理段落
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: {}
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD.
+template: 01 R1 PIC X.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: the boxes around the two brackets are MF: FILE-CONTROL can be left out.
+---
+<omit MF: [ FILE-CONTROL "." ]> { file-control-entry } ...

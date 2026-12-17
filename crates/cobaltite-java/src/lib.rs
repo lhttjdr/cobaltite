@@ -32,6 +32,7 @@ mod places;
 mod pointers;
 mod procedures;
 mod recursion;
+mod reports;
 mod rules;
 mod sharing;
 mod sections;
@@ -187,7 +188,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
                 Some(c) if c.is_node_named("errorDeclarative") => continue,
                 // They are only performed with the switch for debugging, which Java does not have.
                 Some(c) if c.is_node_named("debugDeclarative") => continue,
-                Some(c) if c.is_node_named("beforeReportingDeclarative") => "USE BEFORE REPORTING",
+                Some(c) if c.is_node_named("beforeReportingDeclarative") => continue,
                 Some(_) => "this USE",
             };
             errors.extend(syntax::error::<()>(&d, format!("not supported in Java: {what}")).err());
@@ -206,7 +207,8 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             let lengths = described.records.iter().filter_map(|&r| program.items[r].layout).map(|l| l.total() as usize);
             let is_whole = |n: usize| n == f.record.size || f.smallest < f.record.size;
             let what = match () {
-                _ if f.has_reports => "REPORT for",
+                // Only reports are printed to it, which has no records.
+                _ if f.has_reports => continue,
                 _ if lengths.clone().max() != Some(f.record.size) => "RECORD CONTAINS with more characters than in the records of",
                 _ if !lengths.clone().all(is_whole) => "records with fewer characters than RECORD CONTAINS has in",
                 _ => continue,
@@ -229,6 +231,12 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     // A Java class keeps what its fields point to from one call to the next.
     let unlinked = translators.iter().filter(|t| t.is_called() && t.ir.based.iter().any(|b| b.unlinked));
     let errors: Vec<Error> = unlinked.flat_map(|t| syntax::error::<()>(&t.program.node, "not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address, which each call of Micro Focus unlinks without STICKY-LINKAGE").err()).collect();
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+    // A program with parameters has no `main`, so none which it gets the command line in.
+    let started = translators.iter().filter(|t| t.ir.command_line_linkage && !t.ir.parameters.is_empty() && !world.is_called(t.id));
+    let errors: Vec<Error> = started.flat_map(|t| syntax::error::<()>(&t.program.node, "not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first").err()).collect();
     if !errors.is_empty() {
         return Err(errors);
     }

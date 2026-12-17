@@ -72,7 +72,13 @@ impl Lowerer<'_> {
     /// Whether a PERFORM from `first` to `last` runs something which has locals.
     pub fn has_locals(&self, first: ProcedureId, last: ProcedureId) -> bool {
         let all = self.performed(first, last);
-        self.program.locals.iter().any(|l| l.block.is_some_and(|b| all.contains(&b)))
+        self.program.locals.iter().any(|l| l.block.is_some_and(|b| all.contains(&b)) && !self.is_kept(l))
+    }
+
+    /// Whether a local keeps what it has from one PERFORM to the next, so that no frame keeps it: an item of
+    /// DECLARE with DECLARE"1" (GUID-7A717371), which is in the LOCAL-STORAGE SECTION.
+    fn is_kept(&self, l: &sem::BlockLocal) -> bool {
+        self.program.settings.declare_in_local_storage && matches!(l.role, LocalRole::Declared { .. })
     }
 
     /// The one of [`Program::frames`] for these procedures.
@@ -93,7 +99,7 @@ impl Lowerer<'_> {
             .map(|(first, last)| {
                 let all = self.performed(first, last);
                 let mut ranges: Vec<Range<usize>> = Vec::new();
-                for local in program.locals.iter().filter(|l| l.block.is_some_and(|b| all.contains(&b))) {
+                for local in program.locals.iter().filter(|l| l.block.is_some_and(|b| all.contains(&b)) && !self.is_kept(l)) {
                     match self.records.get(&local.item) {
                         Some(&(Area::Own, start)) => {
                             let size = program.items[local.item].layout.map_or(0, |l| l.total() as usize);
@@ -431,6 +437,9 @@ impl Lowerer<'_> {
         let declared: Vec<&sem::BlockLocal> =
             program.locals.iter().filter(|l| matches!(&l.role, LocalRole::Declared { statement, .. } if Rc::ptr_eq(statement, s))).collect();
         let names = s.children_named("dataName");
+        if program.settings.declare_in_local_storage && (0..program.procedures.len()).any(|i| program.is_parameterized(i)) {
+            return error(s, "not supported: DECLARE\"1\" in a program with parameterized sections, as GUID-7A717371 says");
+        }
         if declared.len() != names.len() {
             let text = "not supported: DECLARE without AS, or of a table: GUID-E7356F19 of Visual COBOL 9.0 only tells of these in managed COBOL";
             return error(s, text);
