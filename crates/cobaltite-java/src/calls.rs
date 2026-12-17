@@ -389,6 +389,9 @@ impl<'a> Translator<'a> {
         self.method.line(format!("givenKind = \"{}\";", area_kind(&given.kind, self.ir.rules.is_little_endian)));
         self.method.line("isGiven = true;");
         if self.is_called() {
+            if !is_goback {
+                self.close_on_exit();
+            }
             return Ok(self.go_back());
         }
         Ok(self.end_run())

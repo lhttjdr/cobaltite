@@ -99,6 +99,9 @@ pub struct Program {
     /// CALL with a literal makes the program which it calls a part of this one: see
     /// [`Settings::calls_statically`](cobaltite_rules::options::Settings::calls_statically).
     pub calls_statically: bool,
+    /// RM of Micro Focus, but not RM"ANSI": EXIT PROGRAM, when it goes back to the program which called this
+    /// one, closes the files which this one has open (HRLHLHDRMF01U912). With EXTERNAL files it is refused.
+    pub exit_closes_files: bool,
     /// A program, or what object-oriented COBOL has.
     pub unit: Unit,
     /// The names of what it is called with.

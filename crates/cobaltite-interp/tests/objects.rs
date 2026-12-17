@@ -536,7 +536,7 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\".\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\".\n\
          DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
@@ -626,12 +626,12 @@ fn micro_focus_dictionary_and_class_names() {
         (format!("{new}INVOKE D \"atPut\" USING S A\nINVOKE D \"atPut\" USING A S"),
          "not supported: \"atPut\" of a collection, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then"),
         (format!("{new}INVOKE Dictionary \"ofValues\" USING A I RETURNING D"),
-         "not supported: \"ofValues\" of Dictionary with A as the template: only the class Association is executed, for keys and data which are objects"),
+         "not supported: \"ofValues\" of Dictionary with A as the template: only the class Association and its clones are executed"),
         (format!("{new}INVOKE D \"keys\" RETURNING U"), "not supported: the method \"keys\" of a Dictionary of the class library"),
         (format!("{new}INVOKE D \"removeKey\" USING S"),
          "the Dictionary has no key S for \"removeKey\", so it raises an exception, which ends the run as no exception handler is registered"),
-        ("INVOKE Association \"newClass\" USING A A RETURNING U".to_string(),
-         "not supported: the method \"newClass\" of the class Association of the class library: of it only the class object is executed, as the template of a Dictionary"),
+        (format!("{new}INVOKE Association \"newClass\" USING A A RETURNING U"),
+         "the method \"newClass\" takes an intrinsic class, a clone of one or null, but A is not one"),
     ];
     for (statements, expected) in refused {
         assert_eq!(mf_characters(&statements), expected, "{statements}");
@@ -661,7 +661,7 @@ fn micro_focus_bag() {
     );
     assert_eq!(
         mf_characters("INVOKE Bag \"ofValues\" USING A I RETURNING D"),
-        "not supported: the method \"ofValues\" of the class Bag of the class library"
+        "not supported: \"ofValues\" of Bag with A as the template: only an intrinsic class or a clone of one which \"newClass\" made is executed"
     );
 }
 
@@ -761,6 +761,49 @@ fn micro_focus_byte_array_and_strings() {
     assert_eq!(
         mf_characters("INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE S \"lessThan\" USING S RETURNING R"),
         "not supported: the method \"lessThan\" of a CharacterArray of the class library"
+    );
+}
+
+#[test]
+fn micro_focus_collections_of_values() {
+    // A Bag "ofValues" of COBOLComp5, which stores data four bytes long (18.2.1, clbagg0b),
+    // counted by value.
+    let statements = "INVOKE Bag \"ofValues\" USING COBOLComp5 I RETURNING D\nMOVE 7 TO L\nINVOKE D \"add\" USING L\nINVOKE D \"add\" USING L\n\
+                      MOVE 8 TO L\nINVOKE D \"add\" USING L\nMOVE 7 TO L\nINVOKE D \"occurrencesOf\" USING L RETURNING L\nDISPLAY L\n\
+                      INVOKE D \"size\" RETURNING L\nDISPLAY L";
+    assert_eq!(mf_characters(statements), "+0000000002\n+0000000003\n");
+    // An Array "ofValues" of a clone of cobolpicx for three bytes (clintr0j, clseqn0t): "Because
+    // a data item is returned, we can show it using the display verb" (7.2).
+    let picx3 = "MOVE 3 TO L\nINVOKE cobolpicx \"newClass\" USING L RETURNING T\n";
+    let statements = "MOVE 2 TO L\nINVOKE Array \"ofValues\" USING T L RETURNING D\n\
+                      MOVE \"abc\" TO H\nMOVE 1 TO L\nINVOKE D \"atPut\" USING L H\nMOVE \"xyz\" TO H\nMOVE 2 TO L\nINVOKE D \"atPut\" USING L H\n\
+                      MOVE 1 TO L\nINVOKE D \"at\" USING L RETURNING H\nDISPLAY H\nMOVE \"xyz\" TO H\nINVOKE D \"includes\" USING H RETURNING R\nDISPLAY R";
+    assert_eq!(mf_characters(&format!("{picx3}{statements}")), "abc\n001\n");
+    // A Dictionary of a clone of Association, with keys of the clone of cobolpicx and data which
+    // are objects, as null tells (7.3).
+    let statements = "SET A TO NULL\nINVOKE Association \"newClass\" USING T A RETURNING U\nINVOKE Dictionary \"ofValues\" USING U I RETURNING D\n\
+                      INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nMOVE \"key\" TO H\nINVOKE D \"atPut\" USING H S\n\
+                      INVOKE D \"at\" USING H RETURNING A\nINVOKE A \"display\"\nDISPLAY \"|\"\n\
+                      MOVE \"nop\" TO H\nINVOKE D \"includesKey\" USING H RETURNING R\nDISPLAY R\nINVOKE D \"size\" RETURNING L\nDISPLAY L";
+    assert_eq!(mf_characters(&format!("{picx3}{statements}")), "banana|\n000\n+0000000001\n");
+    // An OrderedCollection and a ValueSet "ofValues", which ignores data equal to one there
+    // (clvalu01 of Server Express 1.0).
+    let statements = "INVOKE OrderedCollection \"ofValues\" USING COBOLComp5 I RETURNING D\nMOVE 5 TO L\nINVOKE D \"add\" USING L\n\
+                      MOVE 3 TO L\nINVOKE D \"addFirst\" USING L\nMOVE 1 TO L\nINVOKE D \"at\" USING L RETURNING L\nDISPLAY L\n\
+                      INVOKE ValueSet \"ofValues\" USING COBOLComp5 I RETURNING U\nINVOKE U \"add\" USING L\nINVOKE U \"add\" USING L\n\
+                      INVOKE U \"size\" RETURNING L\nDISPLAY L";
+    assert_eq!(mf_characters(statements), "+0000000003\n+0000000001\n");
+    assert_eq!(
+        mf_characters("INVOKE Bag \"ofValues\" USING COBOLComp5 I RETURNING D\nINVOKE D \"add\" USING H"),
+        "\"add\" of a Bag of values of 4 bytes with H, which has 3: \"only data of the same length can be stored in collections\" (clintr0j)"
+    );
+    assert_eq!(
+        mf_characters("INVOKE IdentitySet \"ofValues\" USING COBOLComp5 I RETURNING D"),
+        "not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them"
+    );
+    assert_eq!(
+        mf_characters("MOVE 9 TO L\nINVOKE cobolcompx \"newClass\" USING L RETURNING T"),
+        "not supported: \"newClass\" of cobolcompx for data of 9 bytes, as it stores data of 1 to 8 bytes, or of a size which the class library reference does not tell"
     );
 }
 
@@ -989,4 +1032,69 @@ fn micro_focus_with_data() {
     refused(&[&client(""), &savings, &account], mf, "not supported: WITH DATA of SAVINGS with ACCOUNT, whose source does not come before it");
     let crowded = mf_class_of("Extra EXTEND Account WITH DATA", "Extra", &all, "", "OBJECT-STORAGE SECTION.\n01 Mine PIC 9.\n");
     refused(&[&client(""), &account, &crowded], mf, "the class extension EXTRA has data in the Object-Storage Section of its OBJECT paragraph");
+}
+
+#[test]
+fn micro_focus_callbacks() {
+    // A Callback stores the receiver, the message and the addresses of the parameters of "new",
+    // which come before those of "invoke" (clcalb05, clcalb06); an entryCallback calls an
+    // entry-point (clentr08, clentr09).
+    let all = [("Greeter", "greeter"), ("Base", "base")];
+    let object = [
+        mf_method(
+            "pair",
+            "LINKAGE SECTION.\n01 P OBJECT REFERENCE.\n01 Q OBJECT REFERENCE.\n01 R OBJECT REFERENCE.",
+            " USING P Q RETURNING R",
+            "IF P = Q DISPLAY \"same\" ELSE DISPLAY \"other\" END-IF\nSET R TO Q",
+        ),
+        mf_method("check", "LOCAL-STORAGE SECTION.\n01 F PIC 99 COMP-5.\nLINKAGE SECTION.\n01 L OBJECT REFERENCE.", " USING L", "INVOKE L \"active\" RETURNING F\nDISPLAY F"),
+    ];
+    let greeter = mf_class_of("Greeter INHERITS FROM Base", "Greeter", &all, "", &object.concat());
+    let show = "PROGRAM-ID. show.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L1 OBJECT REFERENCE.\n01 L2 OBJECT REFERENCE.\n\
+                PROCEDURE DIVISION USING L1 L2.\n    IF L1 = L2 DISPLAY \"show same\" ELSE DISPLAY \"show other\" END-IF\n    GOBACK.\n";
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\"\n    \
+             Callback IS CLASS \"callback\"\n    entryCallback IS CLASS \"entrycll\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 Q OBJECT REFERENCE.\n\
+             01 C OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n01 F PIC 99 COMP-5.\n01 M PIC X(81).\n\
+             01 N PIC 9(9) COMP-5.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_in(&[&client, &greeter, show], Dialect::MicroFocus)
+    };
+    let statements = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"pair\" P RETURNING C\nSET P TO G\n\
+                      INVOKE C \"invoke\" USING G RETURNING R\nIF R = G DISPLAY \"back\" END-IF\n\
+                      INVOKE C \"invoke\" USING Q RETURNING R\nIF R = NULL DISPLAY \"null\" END-IF\n\
+                      INVOKE C \"getMessage\" RETURNING M\nDISPLAY \"[\" M(1:6) \"]\"\n\
+                      INVOKE C \"getReceiver\" RETURNING R\nIF R = G DISPLAY \"receiver\" END-IF\n\
+                      MOVE 1 TO N\nINVOKE C \"getParameter\" USING N RETURNING R\nIF R = G DISPLAY \"parameter\" END-IF\n\
+                      INVOKE Callback \"new\" USING G \"PAIR\" RETURNING Q\nINVOKE C \"equal\" USING Q RETURNING F\nDISPLAY F\n\
+                      INVOKE C \"active\" RETURNING F\nDISPLAY F\n\
+                      INVOKE Callback \"new\" USING G \"check\" RETURNING Q\nINVOKE Q \"invoke\" USING Q\n\
+                      INVOKE entryCallback \"new\" USING \"show\" P RETURNING E\nINVOKE E \"invoke\" USING G\nINVOKE E \"invoke\" USING E\n\
+                      INVOKE C \"finalize\" RETURNING C\nIF C = NULL DISPLAY \"gone\" END-IF\n\
+                      INVOKE E \"invoke\" USING G G G G";
+    assert_eq!(
+        run(statements),
+        "same\nback\nother\nnull\n[pair  ]\nreceiver\nparameter\n001\n000\n001\nshow same\nshow other\ngone\n\
+         not supported: \"invoke\" of an entryCallback with 4 parameters, as its page says that more than three raise an exception, but lists nine (clentr08)"
+    );
+    let ten = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"pair\" RETURNING C\nINVOKE C \"invoke\" USING G G G G G G G G G G RETURNING R";
+    assert_eq!(run(ten), "\"invoke\" of Callback gets 10 parameters, more than nine, so it raises an exception, which ends the run as no exception handler is registered");
+    let seven = "INVOKE entryCallback \"new\" USING \"show\" P P P P P P P RETURNING E";
+    assert_eq!(run(seven), "\"new\" of entryCallback gets 7 parameters after the name, more than six, so it raises an exception, which ends the run as no exception handler is registered");
+    assert_eq!(
+        run("INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"hello\" RETURNING C\nINVOKE C \"invoke\""),
+        "not supported: \"invoke\" of a Callback with \"hello\", which an object of greeter has no method of its own for: only methods written in COBOL are executed from a Callback"
+    );
+    assert_eq!(
+        run("INVOKE Callback \"new\" USING P \"pair\" RETURNING C"),
+        "not supported: a Callback whose receiver P is null, the NilObject, whose methods are not written in COBOL"
+    );
+    assert_eq!(
+        run("INVOKE entryCallback \"new\" USING \"abcdefghijklmnopqrstuvwxyz12345\" RETURNING E"),
+        "not supported: a name of 31 characters for entryCallback, as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one"
+    );
+    assert_eq!(run("INVOKE entryCallback \"new\" USING \"none\" RETURNING E\nINVOKE E \"invoke\""), "not supported: \"invoke\" of an entryCallback for \"none\", which is not a program of this run");
+    assert_eq!(run("INVOKE entryCallback \"new\" USING \"show\" RETURNING E\nINVOKE E \"description\" RETURNING M"), "not supported: the method \"description\" of entryCallback of the class library");
 }
