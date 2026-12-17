@@ -82,7 +82,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `RESP`、`RESP2`、`NOHANDLE`、`HANDLE CONDITION`、`IGNORE CONDITION`、`HANDLE AID`、`PUSH HANDLE`、`POP HANDLE` | ✔ |
 | `ABEND`、`HANDLE ABEND` | ✔ `PROGRAM` 付きは除きます |
 | `LINK`、`XCTL`、`RETURN` | ✔ `COMMAREA` または `CHANNEL` 付き（両方は不可）。ほかのシステムへのものは除きます |
-| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、および `RRN` で相対レコードのファイルに対して。入力順ファイル、`RBA`、`XRBA`、`TOKEN` は除きます |
+| `READ`、`WRITE`、`REWRITE`、`DELETE`、`UNLOCK`、`STARTBR`、`READNEXT`、`READPREV`、`RESETBR`、`ENDBR` | ✔ キー順ファイル、および `RRN` で相対レコードのファイルに対して。入力順ファイル、`RBA`、`XRBA`、`TOKEN` は除きます。`DATASET` は `FILE` です：「supported by the translator as a synonym for FILE」（システムプログラミングリファレンスの SET FILE） |
 | `TS` と `TD` に対する `READQ`、`WRITEQ`、`DELETEQ` | ✔ `READQ` の `SET` も |
 | `SEND` と `RECEIVE`。`TEXT`、`MAP`、`CONTROL` も | ✔ マップが画面上でどう見えるかは分かりません。マップの `ACCUM` は除きます |
 | `START`、`RETRIEVE` | ✔ `START CHANNEL` も。`RETRIEVE SET` は除きます。`transactions` にそのプログラムがあり、それがソースの中にあれば、タスクはこのタスクの後に実行されます |
@@ -134,7 +134,7 @@ Cobaltite のコマンドにとっての意味：
 - Enterprise Developer が検査するだけのオプション、つまり `GETMAIN` の `BELOW`、`USERDATAKEY`、`CICSDATAKEY`、`READ`、`READNEXT`、`READPREV` の `UNCOMMITTED`、`CONSISTENT`、`REPEATABLE`、`WRITE` と `WRITEQ TS` の `NOSUSPEND` は、ここでも何もしません。タスクは一度に一つで、記憶域はキーや 16 MB 境界で分けられていないためです。
 - Enterprise Developer では `ASSIGN ABDUMP` と `ABPROGRAM` は `x"00"` を、`USERNAME` は空白を返します。ここでは `ASSIGN` のほかのオプションと同じく記述の `assign` から取られます。そのようなプログラムの記述にはこれらの値を書いてください。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。Cobaltite はこれらを CICS の API リファレンスのとおりに扱います。
-- Enterprise Developer は、ここで拒否される多くのオプションをサポートしています。たとえば `SYSID`、`DATASET`、`RBA`、`XRBA`、`TOKEN`、`HANDLE ABEND` の `PROGRAM`、`SEND MAP` の `ACCUM` と `PAGING`、コンテナの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。また `SPOOLOPEN`、`WEB`、`DOCUMENT`、リソースの `INQUIRE` と `SET` などのコマンドもです。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 51 の形です。[todo.md](../todo.md) にあります。
+- Enterprise Developer は、ここで拒否される多くのオプションをサポートしています。たとえば `SYSID`、`RBA`、`XRBA`、`TOKEN`、`HANDLE ABEND` の `PROGRAM`、`SEND MAP` の `ACCUM` と `PAGING`、コンテナの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。また `SPOOLOPEN`、`WEB`、`DOCUMENT`、リソースの `INQUIRE` と `SET` などのコマンドもです。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 51 の形です。[todo.md](../todo.md) にあります。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。
 
 ラベルを説明するページを探した先：docs.rocketsoftware.com と microfocus.com の Enterprise Developer のヘルプ（microfocus.com の英語のページは今では見つからないページに行き着きます）、amc.rocketsoftware.co.jp の Enterprise Developer 3.0、5.0、8.0、10.0、11.0 のページ（3.0 にはラベルがなく、8.0 の英語版は “Full” と “Recognized” を使っています）、そして Web 検索 `Enterprise Developer "CICS Support" operand "Syntax checked" "Syntax accepted"`、`Micro Focus Enterprise Server CICS commands "syntax checked" meaning ignored`、`"The READ function is supported" CICS Micro Focus`、`docs.rocketsoftware.com enterprise developer HRRHCAPIAR01 READ CICS`。このうち二つ目で COBEC のメッセージが見つかりました。Enterprise Developer との比較は一切していません。

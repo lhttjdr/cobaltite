@@ -147,6 +147,9 @@ fn conditions_from_the_description() {
     assert_eq!(d.unused(), ["the condition in line 8"]);
 }
 
+/// DATASET is FILE: "The DATASET keyword is supported by the translator as a synonym for FILE" (SET FILE,
+/// dfha8_setfile, of the system programming reference), and Enterprise Developer 11.0 fully supports
+/// it (HRRHCAPIAR01 and the other pages of the commands for files).
 #[test]
 fn files() {
     let read = |how: &str| format!("CICS{{READ FILE('CUST') INTO(REC) RIDFLD(K) {how} RESP(R)}}. DISPLAY R REC.");
