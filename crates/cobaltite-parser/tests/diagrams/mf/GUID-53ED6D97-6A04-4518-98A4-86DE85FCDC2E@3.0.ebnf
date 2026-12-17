@@ -1,0 +1,66 @@
+id: GUID-53ED6D97-6A04-4518-98A4-86DE85FCDC2E
+page: HRLHLHPDF804 CALL 文
+versions: 3.0
+image: 3.0 | lrpdf810
+place: procedure
+template: {}.
+also: special-names | CALL-CONVENTION 0 IS MN1.
+also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER.
+note: lrpdf810 boxes [ BY REFERENCE ] ANS85, and draws BY CONTENT and BY VALUE as CHAIN does (GUID-0A73140E): the
+note: phrase in a box of VSC2 MF, and of MF, with the words BY CONTENT boxed ANS85 and BY VALUE boxed XOPEN. The
+note: names are numbered as in the spec of 4.0 to 11.0.
+known: CALL ID1 USING ID4 | MF:20 flagged | BY REFERENCE left out, which lrpdf810 allows (in a bracket boxed ANS85); the grammar takes it at each level, though GUID-53ED6D97 of 4.0 to 11.0 draws BY REFERENCE without a way round it
+known: CALL ID1 USING ID4 | MF:21 flagged | the same
+known: CALL ID1 USING ID4 | MF:22 flagged | the same
+known: CALL ID1 USING ID4 | MF flagged | the same
+known: CALL ID1 USING "LIT3" | MF:20 flagged | the same
+known: CALL ID1 USING "LIT3" | MF:21 flagged | the same
+known: CALL ID1 USING "LIT3" | MF:22 flagged | the same
+known: CALL ID1 USING "LIT3" | MF flagged | the same
+known: CALL ID1 USING ADDRESS OF ID5 | MF:20 flagged | the same
+known: CALL ID1 USING ADDRESS OF ID5 | MF:21 flagged | the same
+known: CALL ID1 USING ADDRESS OF ID5 | MF:22 flagged | the same
+known: CALL ID1 USING ADDRESS OF ID5 | MF flagged | the same
+known: CALL ID1 USING OMITTED | MF:20 flagged | the same
+known: CALL ID1 USING OMITTED | MF:21 flagged | the same
+known: CALL ID1 USING OMITTED | MF:22 flagged | the same
+known: CALL ID1 USING OMITTED | MF flagged | the same
+known: CALL ID1 USING ID4 OMITTED | MF:20 flagged | the same
+known: CALL ID1 USING ID4 OMITTED | MF:21 flagged | the same
+known: CALL ID1 USING ID4 OMITTED | MF:22 flagged | the same
+known: CALL ID1 USING ID4 OMITTED | MF flagged | the same
+known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF:20 flagged | the same
+known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF:21 flagged | the same
+known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF:22 flagged | the same
+known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | MF flagged | the same
+known: CALL ID1 USING BY REFERENCE ID4 | FLAG"ANS74" flagged | FLAG follows the boxes of GUID-53ED6D97 of 4.0 to 11.0: BY REFERENCE without a box, BY CONTENT identifier boxed ANS85, BY VALUE boxed MF COB370
+known: CALL ID1 USING BY CONTENT ID6 | FLAG"ANS85" flagged | the same
+known: CALL ID1 USING BY CONTENT ID6 | FLAG"ISO2002" flagged | the same
+known: CALL ID1 USING BY VALUE ID8 | FLAG"COBOL370" flagged | the same
+known: CALL ID1 USING BY VALUE ID8 | FLAG"OS390" flagged | the same
+known: CALL ID1 USING BY VALUE ID8 | FLAG"ENTCOBOL" flagged | the same
+known: CALL ID1 USING BY VALUE "LIT5" | FLAG"COBOL370" flagged | the same
+known: CALL ID1 USING BY VALUE "LIT5" | FLAG"OS390" flagged | the same
+known: CALL ID1 USING BY VALUE "LIT5" | FLAG"ENTCOBOL" flagged | the same
+known: CALL ID1 USING BY VALUE "LIT5" SIZE IS 2 | FLAG"COBOL370" flagged | the same
+known: CALL ID1 USING BY VALUE "LIT5" SIZE IS 2 | FLAG"OS390" flagged | the same
+known: CALL ID1 USING BY VALUE "LIT5" SIZE IS 2 | FLAG"ENTCOBOL" flagged | the same
+known: CALL ID1 USING BY VALUE LENGTH OF ID9 | FLAG"COBOL370" flagged | the same
+known: CALL ID1 USING BY VALUE LENGTH OF ID9 | FLAG"OS390" flagged | the same
+known: CALL ID1 USING BY VALUE LENGTH OF ID9 | FLAG"ENTCOBOL" flagged | the same
+known: CALL ID1 USING BY VALUE ID8 LENGTH OF ID9 | FLAG"COBOL370" flagged | the same
+known: CALL ID1 USING BY VALUE ID8 LENGTH OF ID9 | FLAG"OS390" flagged | the same
+known: CALL ID1 USING BY VALUE ID8 LENGTH OF ID9 | FLAG"ENTCOBOL" flagged | the same
+known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | FLAG"COBOL370" flagged | the same
+known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | FLAG"OS390" flagged | the same
+known: CALL ID1 USING ID4 BY VALUE ID8 LENGTH OF ID9 | FLAG"ENTCOBOL" flagged | the same
+---
+CALL <MF: [ mnemonic-name ]> { identifier-1 | literal-1 | <MF COB370: procedure-pointer-1> }
+[ USING { <ANS85: [ BY REFERENCE ]> { identifier-4 | <MF: literal-3> | <VSC2 MF: ADDRESS OF identifier-5> | <MF: OMITTED> } ...
+        | <VSC2 MF: <ANS85: BY CONTENT> { <ANS85: identifier-6> | literal-4 | LENGTH OF identifier-7 } ...>
+        | <MF: <XOPEN: BY VALUE> { identifier-8 | literal-5 [ SIZE IS integer-1 ] | LENGTH OF identifier-9 } ...>
+        } ... ]
+<MF: [ { GIVING | RETURNING } { INTO identifier-10 | ADDRESS OF identifier-11 } ]>
+[ <ANS85: [ ON EXCEPTION imperative-statement-1 ]> <ANS85: [ NOT ON EXCEPTION imperative-statement-2 ]>
+| ON OVERFLOW imperative-statement-3 ]
+<ANS85: [ END-CALL ]>

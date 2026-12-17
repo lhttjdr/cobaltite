@@ -1,0 +1,15 @@
+id: GUID-542ED781-3322-476D-9921-D077A49F87E9
+page: HRLHLHPDF90C INSPECT 文, format 4
+versions: 3.0-6.0
+image: 3.0 | HRLHLHPDF920IMG
+image: 4.0 | HRLHLHPDF920IMG
+image: 5.0 | HRLHLHPDF920IMG
+image: 6.0 | HRLHLHPDF920IMG
+place: procedure
+template: {}.
+icons: ANS85 | the box around the diagram of format 4
+note: INITIAL is not underlined.
+note: HRLHLHPDF920IMG of 3.0 to 6.0 has no OR after the operands of BEFORE and AFTER, which 7.0 to 11.0 box MF.
+---
+INSPECT identifier-1 CONVERTING { identifier-2 | literal-1 } TO { identifier-3 | literal-2 }
+[ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-3 } ]

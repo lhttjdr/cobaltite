@@ -1,6 +1,9 @@
 id: HRLHLHPDFC31IMG
 page: HRLHLHPDFC0E WRITE 文, format 1 (record sequential and line sequential files)
-versions: 6.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdfc31
+image: 4.0 | lrpdfc31
+image: 5.0 | lrpdfc31
 place: procedure
 template: {}.
 also: special-names | C01 IS MN1.
