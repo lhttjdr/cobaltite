@@ -388,6 +388,54 @@ fn dependent() {
     check("oo-dependent", fixture("oo-dependent-mf"));
 }
 
+/// Dependents of objects of the class library which inherit from Dependent: a CharacterArray and
+/// an OrderedCollection, which are Collections (clcoll00), and a Callback, an entryCallback
+/// (clentr00); "addDependent" (cldepn01), "changed" (cldepn02), "removeDependent" (cldepn07); and
+/// "copy" (clbase0d) of one with dependents, which is refused.
+#[test]
+fn dependent_library() {
+    check("oo-dependent-library", fixture("oo-dependent-library-mf"));
+    // As `micro_focus_dependent` of the interpreter: "removeDependencies" (cldepn06), "finalize",
+    // a Filename, whose superclass is Base (clflnm00), and "asArray" (clcoll03), "addAll"
+    // (clcoll02) and "deepCopy" (clcoll0g), which copy one with dependents.
+    let class = |name: &str, file: &str, method: &str| {
+        format!(
+            "CLASS-ID. {name} INHERITS FROM Dependent.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {name} IS CLASS \"{file}\"\n    Dependent IS CLASS \"dependnt\".\n\
+             OBJECT.\n{method}END OBJECT.\nEND CLASS {name}.\n"
+        )
+    };
+    let others = [
+        class("Account", "account", "METHOD-ID. \"greet\".\nPROCEDURE DIVISION.\n    DISPLAY \"hello\"\n    EXIT METHOD.\nEND METHOD \"greet\".\n"),
+        class(
+            "Clerk",
+            "clerk",
+            "METHOD-ID. \"changed\".\nLINKAGE SECTION.\n01 L OBJECT REFERENCE.\nPROCEDURE DIVISION USING L.\n    DISPLAY \"own\"\n    INVOKE L \"greet\"\n    \
+             EXIT METHOD.\nEND METHOD \"changed\".\n",
+        ),
+    ];
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\"\n    \
+             CharacterArray IS CLASS \"chararry\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    Filename IS CLASS \"filename\".\nDATA DIVISION.\n\
+             WORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 F OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n\
+             01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 FN PIC X(6) VALUE \"a.txt\".\n01 N PIC S9(9) COMP-5 VALUE 6.\n01 X PIC X(6) VALUE \"banana\".\n\
+             PROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Account \"new\" RETURNING B\n    INVOKE Clerk \"new\" RETURNING C\n\
+             INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\n    INVOKE OrderedCollection \"ofReferences\" USING N RETURNING O\n\
+             {statements}\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let runs = [
+        "INVOKE S \"addDependent\" USING C\nINVOKE S \"removeDependencies\"\nINVOKE S \"changed\" USING A\nINVOKE A \"addDependent\" USING O\n\
+         INVOKE O \"addDependent\" USING C\nINVOKE O \"finalize\" RETURNING O\nINVOKE A \"changed\" USING A\nINVOKE C \"finalize\" RETURNING C\n\
+         INVOKE S \"addDependent\" USING B\nINVOKE S \"size\" RETURNING N\nDISPLAY N",
+        "INVOKE Filename \"withLengthValue\" USING N FN RETURNING F\nINVOKE A \"addDependent\" USING F",
+        "INVOKE S \"addDependent\" USING C\nINVOKE S \"asArray\" RETURNING P",
+        "INVOKE S \"addDependent\" USING C\nINVOKE O \"addAll\" USING S",
+        "INVOKE S \"addDependent\" USING C\nINVOKE A \"addDependent\" USING S\nINVOKE O \"add\" USING S\nINVOKE O \"deepCopy\" RETURNING P",
+    ];
+    check_runs("oo-dependent-library-runs", client, &others, &runs);
+}
+
 /// "becomes" of Base, "Change references to this object to point to lnkObject and vice versa"
 /// (clbase04).
 #[test]
@@ -1230,6 +1278,12 @@ fn sorted_collection_as_in_the_interpreter() {
     let runs = [
         format!("{make}{}{show}", add("add", &[30, 10, 40, 20, 50])),
         format!("{make}{by_down}{}{show}", add("add", &[30, 10, 40, 20])),
+        // "copyWith" (clseqn08, cldyar0f): "copy" and "add" to the copy by the sort method (dynarray.cbl).
+        format!(
+            "{make}{by_down}{}INVOKE Item \"new\" RETURNING A\nMOVE 20 TO K\nINVOKE A \"setKey\" USING K\nINVOKE D \"copyWith\" USING A RETURNING S\n\
+             INVOKE D \"size\" RETURNING N\nDISPLAY N\nSET D TO S\n{show}",
+            add("add", &[30, 10, 40])
+        ),
         format!("{make}{}INVOKE D \"reSort\"\nINVOKE D \"remove\" USING A\nINVOKE D \"first\" RETURNING A\nINVOKE A \"show\"\n{show}", add("addNoSort", &[30, 10, 20])),
         format!("{make}{}", add("add", &[10, 20, 10])),
         format!("{make}{by_down}{}", add("add", &[10, 10])),

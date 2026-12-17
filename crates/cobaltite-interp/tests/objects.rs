@@ -1866,8 +1866,9 @@ fn micro_focus_dependent() {
     let run = |statements: &str| {
         let client = format!(
             "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\"\n    \
-             Plain IS CLASS \"plain\"\n    CharacterArray IS CLASS \"chararry\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n\
-             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 N PIC S9(9) COMP-5 VALUE 6.\n\
+             Plain IS CLASS \"plain\"\n    CharacterArray IS CLASS \"chararry\"\n    \
+             OrderedCollection IS CLASS \"ordrdcll\"\n    Filename IS CLASS \"filename\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n\
+             01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 F OBJECT REFERENCE.\n01 FN PIC X(6) VALUE \"a.txt\".\n01 N PIC S9(9) COMP-5 VALUE 6.\n\
              01 X PIC X(6) VALUE \"banana\".\nPROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Account \"new\" RETURNING B\n\
              INVOKE Clerk \"new\" RETURNING C\n    INVOKE Plain \"new\" RETURNING P\n{statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
         );
@@ -1910,10 +1911,59 @@ fn micro_focus_dependent() {
         "an object of plain does not understand \"addAssociate\", which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run"
     );
     // Of the class library, a CharacterArray, which is an Array, a Collection and so a Dependent
-    // (clchar00, clarry00, clcoll00).
+    // (clchar00, clarry00, clcoll00), and an OrderedCollection: a dependent of them, and one of
+    // an object written in COBOL, which gets "changed" (cldepn02) and sends it on; and
+    // "removeDependent" (cldepn07), "removeDependencies" (cldepn06) and "finalize".
+    let s = "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE OrderedCollection \"ofReferences\" USING N RETURNING O\n";
     assert_eq!(
-        run("INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE S \"addDependent\" USING A"),
-        "not supported: \"addDependent\" of an object of the class library, as dependents are kept only for objects written in COBOL which inherit from Dependent"
+        run(&format!(
+            "{s}INVOKE S \"addDependent\" USING C\nINVOKE S \"changed\" USING A\nINVOKE A \"addDependent\" USING O\nINVOKE O \"addDependent\" USING C\n\
+             INVOKE A \"changed\" USING A\nINVOKE O \"removeDependent\" USING C\nINVOKE A \"changed\" USING A\nINVOKE S \"removeDependencies\"\n\
+             INVOKE S \"changed\" USING A\nINVOKE O \"addDependent\" USING C\nINVOKE O \"finalize\" RETURNING O\nINVOKE A \"changed\" USING A\n\
+             INVOKE C \"finalize\" RETURNING C\nINVOKE S \"addDependent\" USING B\nINVOKE S \"size\" RETURNING N\nDISPLAY N"
+        )),
+        "own\nhello\nown\nhello\n+0000000006\n"
+    );
+    // A Filename, whose superclass is Base (clflnm00), is no Dependent.
+    assert_eq!(
+        run("INVOKE Filename \"withLengthValue\" USING N FN RETURNING F\nINVOKE A \"addDependent\" USING F"),
+        "an object of filename does not understand \"addAssociate\", which \"addDependent\" sends to the dependent (dependnt.cbl of Personal COBOL 1.1), so Base stops the run"
+    );
+    // The methods which copy the object, "copy" of Base (clbase0d), "asArray" (clcoll03), which
+    // sends "withAll" with it, and so "do", which sequence.cbl copies; those which copy an
+    // argument, "addAll" (clcoll02) by "do" (collectn.cbl); and
+    // "deepCopy" (clcoll0g) of a collection with one in it.
+    let copied = |what: &str, how: &str| {
+        format!(
+            "not supported: {what}, which has dependents or is one, as {how}, and a shallow copy (clbase03) has the same lists of dependents and associates, which the \"finalize\" of the copy empties and destroys (dependnt.cbl of Personal COBOL 1.1), which no page tells of"
+        )
+    };
+    let outcomes: Vec<String> = [
+        "INVOKE S \"copy\" RETURNING P",
+        "INVOKE S \"asArray\" RETURNING P",
+        "INVOKE O \"addAll\" USING S",
+        "INVOKE A \"addDependent\" USING S\nINVOKE O \"add\" USING S\nINVOKE O \"deepCopy\" RETURNING P",
+    ]
+    .iter()
+    .map(|statement| run(&format!("{s}INVOKE S \"addDependent\" USING C\n{statement}")))
+    .collect();
+    assert_eq!(
+        outcomes,
+        [
+            copied("\"copy\" of a CharacterArray", "base.cbl of Personal COBOL 1.1 copies it"),
+            copied("\"asArray\" of a CharacterArray", "collectn.cbl of Personal COBOL 1.1 copies it"),
+            copied("\"addAll\" of S, a CharacterArray", "\"addAll\" sends it \"do\", which copies it (collectn.cbl of Personal COBOL 1.1)"),
+            copied(
+                "\"deepCopy\" of an OrderedCollection with a CharacterArray",
+                "\"deepCopy\" sends it \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1)"
+            ),
+        ]
+    );
+    // A Callback, which is an entryCallback and so a Dependent (clentr00), as the fixture which
+    // compiled code and Java run too has it.
+    assert_eq!(
+        outcome_in(&[&free_fixture("oo-dependent-library-mf")], Dialect::MicroFocus),
+        format!("own\nhello\nown\nhello\nnone\n{}", copied("\"copy\" of a CharacterArray", "base.cbl of Personal COBOL 1.1 copies it"))
     );
     // "The notification scheme only works for instances and not classes" (cldepn00).
     assert_eq!(run("INVOKE Account \"changed\" USING A"), "the class object of account does not understand \"changed\", so Base stops the run");
@@ -2501,11 +2551,17 @@ fn micro_focus_copies_of_sequenced_collections() {
     // SortedCollections" (clsrtd0d).
     let sorted = format!("{}MOVE 1 TO F\nMOVE 2 TO G\nINVOKE D \"copyFromTo\" USING F G RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}", values_of("D", "SortedCollection", &[9, 5, 7]), shown("S"));
     assert_eq!(mf_sequences(&sorted), displayed(&[5, 7, 1]));
+    // "copyWith" of a SortedCollection, a copy, which is a SortedCollection with the same sort
+    // method, to which the element is added as "add" adds it (dynarray.cbl and srtdclln.cbl of
+    // Personal COBOL 1.1); the collection itself stays as it is.
+    let with = format!(
+        "{}MOVE 6 TO E\nINVOKE D \"copyWith\" USING E RETURNING S\nMOVE 1 TO E\nINVOKE S \"add\" USING E\n{}{}",
+        values_of("D", "SortedCollection", &[9, 5, 7]),
+        shown("S"),
+        shown("D")
+    );
+    assert_eq!(mf_sequences(&with), displayed(&[1, 5, 6, 7, 9, 5, 7, 9]));
     let refusals = [
-        (
-            format!("{}INVOKE D \"copyWith\" USING E RETURNING S", values_of("D", "SortedCollection", &[5])),
-            "not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it".to_string(),
-        ),
         // "Raise an exception as SortedCollections should not implement this method": "atPut"
         // (clsrtd05), which "replaceSubCollection" sends, and "insertAllAfter" (clsrtd08), which
         // "concat" sends.
@@ -3602,6 +3658,11 @@ fn micro_focus_sorted_collection() {
     let by_down = "INVOKE Sorter \"new\" RETURNING S\nINVOKE D \"setSortMethod\" USING S \"down\"\n";
     assert_eq!(run(&format!("{make}{}{show}", add("add", &[30, 10, 40, 20, 50]))), "0010\n0020\n0030\n0040\n0050\n");
     assert_eq!(run(&format!("{make}{by_down}{}{show}", add("add", &[30, 10, 40, 20]))), "0040\n0030\n0020\n0010\n");
+    // "copyWith" (clseqn08, cldyar0f): "copy" and "add" to the copy (dynarray.cbl), which sorts by
+    // the method of "setSortMethod" of the collection; the collection keeps its 3 elements.
+    let copy_with = "INVOKE Item \"new\" RETURNING A\nMOVE 20 TO K\nINVOKE A \"setKey\" USING K\nINVOKE D \"copyWith\" USING A RETURNING S\n\
+                     INVOKE D \"size\" RETURNING N\nDISPLAY N\nSET D TO S\n";
+    assert_eq!(run(&format!("{make}{by_down}{}{copy_with}{show}", add("add", &[30, 10, 40]))), "+0000000003\n0040\n0030\n0020\n0010\n");
     // "addNoSort", then "reSort" (clsrtd03, clsrtd0a); "remove" and "first" as of an
     // OrderedCollection.
     let statements = format!("{make}{}INVOKE D \"reSort\"\nINVOKE D \"remove\" USING A\nINVOKE D \"first\" RETURNING A\nINVOKE A \"show\"\n{show}", add("addNoSort", &[30, 10, 20]));
@@ -3639,7 +3700,8 @@ fn micro_focus_sorted_collection() {
 #[test]
 fn micro_focus_sorted_collection_by_its_source() {
     let lines = |all: &[&str]| -> String { all.iter().map(|k| format!("{k}\n")).collect() };
-    let expected = lines(&["0010", "0020", "0030", "0040", "0050", "0040", "0030", "0020", "0010", "0010", "0010", "0030", "+0000000003", "+0000000009", "+0000000500"])
+    let expected = lines(&["0010", "0020", "0030", "0040", "0050", "0040", "0030", "0020", "0010", "+0000000004", "0040", "0030", "0025", "0020", "0010"])
+        + &lines(&["0010", "0010", "0030", "+0000000003", "+0000000009", "+0000000500"])
         + &lines(&["0010a", "0010c", "0020b", "-", "0010b", "0010a", "-", "0010b", "0020c", "0020a", "-", "0030d", "0020d", "0010d", "-"])
         + &lines(&["0010z", "0010x", "0020w", "0030y", "-", "0030y", "0020w", "0010z", "-", "0010z", "0020w", "0030y", "-", "0010z", "0020w", "0030y", "-", "0030y", "0010z", "0020w", "-"])
         + &lines(&["+0000000003", "+0000000002", "a", "b", "b", "apple|", "fig  |", "pear |"]);

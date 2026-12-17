@@ -1408,9 +1408,21 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   IdentitySet, which no page tells; without their parameter, which the dependents then get as
   null; a message which comes back to an object which sent it on; `getDependents`, "a list of
   dependents" (cldepn05) of a class which no page names, which dependnt.cbl does not have;
-  `copy` of an object which has dependents or is one; and the dependents of the collections,
-  CharacterArray and ByteArray among them, and the callbacks, which also inherit from Dependent
-  (clcoll00, clarry00, clentr00). The pages are the same in Server Express 2.0 and 4.0 SP2, and
+  `copy` of an object which has dependents or is one. Objects of the class library which inherit
+  from Dependent have the same methods: the collections, CharacterArray and ByteArray among them
+  (clcoll00, clarry00), and Callback and entryCallback (clentr00); a Filename, whose superclass is
+  Base (clflnm00), is no dependent. Refused for them: a message whose method in the class-library
+  source of Personal COBOL 1.1 copies the object while it has dependents or is one (`copy` and
+  `basicCopy`, base.cbl; `do`, `select`, `collect`, `detect`, `reject` and the other methods
+  which iterate over a copy, sequence.cbl, bag.cbl, valueset.cbl and dictinry.cbl; the
+  conversions such as `asArray` (clcoll03), which send `withAll`, collectn.cbl; `copyWith` and
+  `display` of an OrderedCollection or SortedCollection, dynarray.cbl), and one which copies an
+  argument which has them (`addAll` (clcoll02), `removeAll`, `withAll`, `addAllFirst` and
+  `removeAllAssociations`, which send it `do` or the like, and `resetValue`, which sends it
+  `copy`); and `deepCopy` (clcoll0g) of a collection with such an element. A shallow copy
+  (clbase03) has the same lists of dependents and associates as the object, which the
+  `finalize` of the copy empties and destroys (dependnt.cbl), which no page tells of (tests
+  `micro_focus_dependent`, and `oo-dependent-library-mf` compiled and in Java). The pages are the same in Server Express 2.0 and 4.0 SP2, and
   no other manual here tells of dependents.
 - Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
   class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
@@ -1640,8 +1652,11 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   twice the size of the collection for `copyReplaceAll`; with fewer elements from fromSource
   than between the indices `replaceSubCollection` raises exception 4, "Size of the replacement
   collection does not match size indicated by indices" (sequence.cbl, oocobol.err), and of a
-  SortedCollection the exception of `atPut` (clsrtd05). Refused: `copyWith` of a
-  SortedCollection, which dynarray.cbl adds to a copy by its sort method, overlapping occurrences
+  SortedCollection the exception of `atPut` (clsrtd05); `copyWith` of a SortedCollection sends
+  `copy`, which keeps the sort method, and `add` to the copy (dynarray.cbl), so the copy is a
+  SortedCollection with the element where `add` puts it (srtdclln.cbl), which may ask the sort
+  method written in COBOL (tests `micro_focus_copies_of_sequenced_collections`,
+  `micro_focus_sorted_collection`, and `oo-sorted-mf` compiled and in Java). Refused: overlapping occurrences
   for `copyReplaceAll` of an OrderedCollection, which dynarray.cbl looks for from the position
   after the last one, an empty collection to replace, indices out of the bounds or in the other
   order, and a collection which has no order as the argument.
@@ -1922,9 +1937,10 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   with a name which differs only by case; `finalize` of an entryCallback whose program is
   executing, as the page tells only that it destroys one "if it is not on the stack";
   `description` of entryCallback, which gives back "a description for this instance" in PIC
-  X(81) (clentr03) and no page tells what it is; the methods for dependents; and
+  X(81) (clentr03) and no page tells what it is; and
   `prepareToBeSaved` of Callback, "Reset the cache. Not valid on a second run" (clcalb07), as no
-  page tells which cache, nor what a second run is. Personal COBOL for Windows 1.1 has no
+  page tells which cache, nor what a second run is. The methods for dependents are those of Dependent, as for the
+  collections. Personal COBOL for Windows 1.1 has no
   entryCallback, and its callback.cbl no `prepareToBeSaved`. These pages are the same in Server
   Express 2.0 and 4.0 SP2 (clentr03 and clcalb07 also in 5.0 and 5.1), and no other manual here
   has the class library reference. ThreadedCallback (`ThreadedCallback is class
