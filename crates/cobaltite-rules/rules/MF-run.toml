@@ -10,21 +10,27 @@
 # COBOL 4.1 (with its Programmer's Guide, File Handling, Error Messages and the Character User
 # Interface) and 4.1.20 for UNIX, Server Express 1.0, 2.0 and 5.0, and COBOL for UNIX on HP MPE/iX
 # 5.0 (the books of Net Express, Server Express and Object COBOL again on 2026-12-16); on 2026-12-17
-# also Net Express 5.0 up to the intrinsic functions (its statements were not downloaded yet), Server
-# Express 2.2 SP1, the pages of 4.0 here, and the Programmer's Guide, File Handling and Error Messages
-# of Server Express 2.0. Net Express 6.0, Server Express 6.0, Mainframe Express and Enterprise
-# Developer 2.1 are still being downloaded:
+# also Net Express 5.0 with its statements, Server Express 2.2 SP1, the Programmer's Guide, File
+# Handling and Error Messages of Server Express 2.0, and all of Server Express 4.0 SP2: its Language
+# Reference, Programmer's Guide, File Handling, Error Messages and Animator in Japanese (classic/lr*,
+# pr*, fh*, em*, at*, in Shift_JIS), the directives and run-time switches (cyadir, cyswit) and the
+# pages in English. The pages here of Net Express 5.1 and 6.0, Server Express 5.1 and 6.0, Enterprise
+# Developer 2.1 (its Language Reference up to HRLHLHPDF401), REUZE Developer 6.0 and Studio Enterprise
+# Edition 6.0 for UNIX were searched too. Mainframe Express is not here:
 # - sort.sort-return: SORT-RETURN is S9(4) COMP, and 16 in it ends SORT or MERGE (HRLHLHCLANU020;
 #   lrclan and lrpdfa 14.1.1 of Server Express 2.0), but nothing tells whether a program in
 #   another one has its own. For JSON-CODE and JSON-STATUS the page tells that they are GLOBAL in
 #   the outermost program; for SORT-RETURN and RETURN-CODE it does not. cyadir of Object COBOL 4.1
-#   tells RETURN-CODE of a called program, not SORT-RETURN.
+#   tells RETURN-CODE of a called program, not SORT-RETURN. The data map of Server Express 4.0 SP2
+#   (udpmda) has SORT-RETURN in WORKING-STORAGE, as RETURN-CODE, which does not tell it either.
 # - files.declaratives-after-close: the USE statement (HRLHLHPDFC0C, 16.1.12 of Net Express 3.0,
-#   lrpdfc of Server Express 2.0) does not tell for which files one for INPUT, OUTPUT, I-O or
-#   EXTEND is.
+#   lrpdfc of Server Express 2.0 and 4.0 SP2, lhpdfc0c of Net Express 5.0 and Server Express 5.1)
+#   does not tell for which files one for INPUT, OUTPUT, I-O or EXTEND is.
 # - files.first-declarative: the order in which declaratives of programs in others are looked
 #   for is only told for USE BEFORE REPORTING (HRLHLHRWRI1C, and the report writer of Object
-#   COBOL 4.1): first the program with the statement, then the GLOBAL ones further out. That is
+#   COBOL 4.1): first the program with the statement, then the GLOBAL ones further out. For GLOBAL
+#   declaratives of files Server Express 4.0 SP2 only tells that they must not execute EXIT
+#   PROGRAM or GOBACK (lrpdf9). That is
 #   "innermost", but not told for files. Nor would it matter yet: every program with a
 #   declarative for a mode is refused by files.declaratives-after-close.
 # - display-numbers: not for all items, see below.
@@ -39,10 +45,19 @@ name = "MF-run"
 # of the Programmer's Guide of Server Express 2.0), and the result of an operation in
 # floating point is always rounded (lrpdf6 of Net Express 4.0), but no page tells how they take part
 # in arithmetic of 40 digits, nor the precision of exponents which are not integers or of SQRT
-# (HRLHLHPDF71D): such programs are refused.
+# (HRLHLHPDF71D): such programs are refused. Only for OSVS and VSC2 is it told that an expression
+# with a floating-point operand is then evaluated in floating point (10.3.4 of lrpdf6 of Server
+# Express 4.0 SP2); with NOFP-ROUNDING, the default, a fixed-point target of a calculation in
+# floating point is truncated without ROUNDED (cyadir of Server Express 4.0 SP2), and a function
+# with a COMP-2 argument returns COMP-2, others PIC SV9(39)ES9(4) (lrclan, HRLHLHCLANU038). SQRT
+# and EXP give "an approximation" (lrpdf7), and an exponent outside the rules gives the size
+# error condition, which are not told (lrpdf6, 10.5.2).
 arithmetic = "40-digits"
 # The program goes on, with a result which cannot be foretold: the directive CHECKDIV"ANSI"
-# (HRCDRHCDIR1U).
+# (HRCDRHCDIR1U, and cyadir of Server Express 4.0 SP2). Error 048 is only for CHECKDIV"OSVS",
+# "VSC2" and "COBOL370", and the run-time switch O does nothing otherwise (cyswit); intermediate
+# code and generated code give different values (7.4.8 of pracmp). Error 162 is told for a
+# division by zero in floating point (emrunt), but not with which directives.
 division-by-zero = "ignored"
 # REMAINDER"1" (HRCDRHCDIR96), the algorithm of ANSI 85: the quotient is that of identifier-3
 # (HRLHLHPDF80E).
@@ -77,7 +92,8 @@ floating-point = "binary"
 # (HRLHLHPDF40F)
 whole-groups = "if-changed"
 # NOCASE, the default for Windows. For UNIX it is CASE (HRCDRHCDIR1R), and the names of contained
-# programs have a case everywhere (HRLHLHPDFX02).
+# programs have a case everywhere (HRLHLHPDFX02). Server Express 4.0 SP2, which is for UNIX, has
+# NOCASE in all environments (cyadir).
 program-names = "any-case"
 # (HRLHLHPDF90C)
 inspect = "by-position"
@@ -116,7 +132,9 @@ environment = "micro-focus"
 #   (HRLHLHPDF40Q), is shown as +0000000004, +0000000103 and so on in the examples of
 #   parametrized sections of Visual COBOL and Enterprise Developer 9.0 (GUID-B798A606, "パラメーター化
 #   セクション (例)"), which tell that this is the output. Once it has +000000002, with a digit
-#   less, which looks like a mistake. Comments in the examples of methods (GUID-09EFFEEC, of
+#   less, which looks like a mistake. A negative one is there too: S9(9) COMP-5 is shown as
+#   +0000000000 and -0000000001 in the example of call prototypes (lhexam02 and atexam of Server
+#   Express 4.0 SP2, HRLHLHEXAM02 of Enterprise Developer 2.1). Comments in the examples of methods (GUID-09EFFEEC, of
 #   managed code) say "displays 6" and "displays 93" of BINARY-LONG, but tell the value, not
 #   what is printed.
 # - USAGE DISPLAY has the sign at the end: -123.45 in a PIC S9(3)V99 is 12345- (the first link).
@@ -136,7 +154,9 @@ environment = "micro-focus"
 # 3.1, Server Express 1.0, 2.0, Object COBOL 4.1 and 4.1.20 for UNIX) found nothing more on COMP-3
 # with a sign, SIGN LEADING which is not separate, or COMP-X: the COMP-1 and COMP-2 formats
 # (-.9(8)E-99 and -.9(18)E-99, same rule) are the only other thing there. DISPSIGN is only for the dialects of the
-# mainframe (the directive in Enterprise Developer 11.0).
+# mainframe (the directive in Enterprise Developer 11.0). Server Express 4.0 SP2 and the newer books
+# here tell nothing more: what DISPLAY format 3 does on the screen (a - in front, a space for +,
+# lrpdf8) is not for format 1, and the directive SIGN is for the bytes of the sign.
 display-numbers = "micro-focus"
 # So there is no other value for these.
 display-comp-5 = "as-described"
@@ -170,11 +190,13 @@ recursion = "micro-focus"
 # tell them; the help of Visual COBOL on the class library, nxrclr.chm, is not here.
 objects = "micro-focus"
 # COMP-5 has the bytes in the order of the operating system (HRLHLHCLANU943), and pointers as
-# well, as they are those of other languages (HRLHLHCLANU944); POINTER redefined as COMP is treated
+# well, as they are those of other languages (HRLHLHCLANU944), which is the order of the machine
+# (pracmp and prwrit of Server Express 4.0 SP2); POINTER redefined as COMP is treated
 # as COMP-5 (the directive RDEFPTR of Object COBOL 4.1). Windows on Intel is assumed.
 byte-order = "little-endian"
-# DIALECT"MF" has both APOST and QUOTE in its list, and each is told to be the default
-# (HRCDRHCDIRB7, HRCDRHCDIR19, HRCDRHCDIR5E). QUOTE is the later one.
+# DIALECT"MF" has both APOST and QUOTE in its list in Visual COBOL, and each is told to be the
+# default (HRCDRHCDIRB7, HRCDRHCDIR19, HRCDRHCDIR5E). In Server Express 4.0 SP2 its list has NOAPOST
+# and QUOTE, and QUOTE is the default of APOST (cyadir).
 quote = "quotation-mark"
 # INTDATE"ANSI" (HRCDRHCDIR3S)
 integer-dates = "ansi"
@@ -197,12 +219,14 @@ reports = "micro-focus"
 
 [run.files]
 # ASSIGN"DYNAMIC" (HRCDRHCDIR1D). But a name which is not described becomes an item of PIC X(255),
-# in which the program has to put the name of the file (BKFHFHNAMES005).
+# in which the program has to put the name of the file (BKFHFHNAMES005; cyadir, fhmisc and fhname
+# of Server Express 4.0 SP2 the same).
 assigned-name = "item-or-name"
 # Such files have a header of 128 bytes, and records one of 2 or 4 (HRFLRHFILE05 to
 # HRFLRHFILE07). This is for sequential files. Relative and indexed ones are our own.
 length-of-record = "micro-focus"
-# What is there after READ cannot be foretold (HRLHLHPDFB02).
+# What is there after READ cannot be foretold (HRLHLHPDFB02, lrpdfb of Server Express 4.0 SP2). Lines
+# are followed by spaces, with SPACEFILL=ON, the default (fhorgs and fhcnfg of Server Express 4.0 SP2).
 rest-of-area = "spaces"
 # (HRLHLHPDFC0E)
 write-without-advancing = "next-line"
@@ -222,7 +246,8 @@ advancing-names = "as-after-1"
 # the program as not known. Nor is it told with which status a line which is longer than the
 # record is read, of which the rest comes with the next READ (BKFHFHORGSS005), nor what
 # becomes of a control character without a NUL before it which is read: these end the program
-# too.
+# too. Server Express 4.0 SP2 tells no more (lrpdfb, lrpdf6, fhorgs, fhcnfg, fhfile, fhexfh, emrunt;
+# REWRITE-LS in cyadir only asks for lines of the same length).
 line-sequential = "micro-focus"
 # OPTIONAL-FILE, the default (HRCDRHCDIR4W): a file which is opened I-O or EXTEND is OPTIONAL,
 # but with NOT OPTIONAL (OPEN in HRLHLHPDFA07). One which is not there is made then, with 05
@@ -231,7 +256,9 @@ missing-for-update = "created"
 # (HRLHLHPDF40I)
 too-large-length = "error"
 # The codes of COBOL 85, with 02 for duplicates as IBM has it (HRLHLHASTA02, HRLHLHASTA03). But
-# 9 and a number in binary is given where this tells more (BKFHFHFSTAS008).
+# 9 and a number in binary is given where this tells more (BKFHFHFSTAS008). Server Express 4.0 SP2
+# gives 02 to READ when the next record has the same key, and to WRITE and REWRITE of a duplicate
+# alternate key, for ANS85, the default (fhscod, fhfsta, cyadir).
 status = "ibm"
 # Without a literal, the name of an EXTERNAL file is made upper case for the operating
 # environment; with one, its case matters (HRLHLHCLANU005, the same in 3.0 to 11.0).
@@ -254,7 +281,8 @@ missing-files = "error"
 records = "as-released"
 # Statements which use a file implicitly set it too (HRLHLHPDF209).
 file-status = "set"
-# Programs must not do this (HRLHLHPDFB04).
+# Programs must not do this (HRLHLHPDFB04, lrpdfb of Server Express 4.0 SP2). Error 099 is only for
+# RETURN outside the output procedure (emrunt).
 return-after-end = "error"
 # (HRLHLHPDFC04)
 tables = "by-sequence"
@@ -290,7 +318,7 @@ tables = "by-sequence"
 "run.recursion" = "manual"
 "run.objects" = "manual"
 "run.byte-order" = "assumed"
-"run.quote" = "assumed"
+"run.quote" = "manual"
 "run.integer-dates" = "manual"
 "run.external-records" = "manual"
 "run.collating-sequence" = "manual"
