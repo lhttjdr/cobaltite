@@ -217,11 +217,24 @@ fn program_structure() {
 
 /// A USE which no rule takes, in DECLARATIVES: the parse ends, with the error. The section without
 /// its header (`%at USE`) took nothing then, and `(declarativeSection)*` repeated it without end,
-/// in every dialect; USE ... OBJECT of ACUCOBOL-GT (format 2, p. 6-374) showed it.
+/// in every dialect: USE ... OBJECT of ACUCOBOL-GT (format 2, p. 6-374), and USE with INPUT and
+/// OUTPUT both. Each parse has a time limit, so that a parse without end fails the test.
 #[test]
 fn declaratives_with_a_use_which_does_not_parse() {
-    let r = free("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDECLARATIVES.\nD SECTION.\n  USE EXCEPTION OBJECT.\nEND DECLARATIVES.\nM SECTION.\nP.\n    STOP RUN.\n");
-    assert!(!r.valid, "{:?}", complaints(&r));
+    for using in ["USE EXCEPTION OBJECT.", "USE AFTER EXCEPTION PROCEDURE INPUT OUTPUT."] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\nDECLARATIVES.\nS1 SECTION.\n{using}\nEND DECLARATIVES.\n");
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let r = free(&source);
+            let _ = tx.send((r.valid, complaints(&r)));
+        });
+        let (valid, said) = match rx.recv_timeout(std::time::Duration::from_secs(60)) {
+            Ok(r) => r,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => panic!("`{using}`: no end of the parse in 60 s"),
+            Err(e) => panic!("`{using}`: the parse panicked ({e})"),
+        };
+        assert!(!valid, "`{using}`: {said:?}");
+    }
 }
 
 /// The period at the end of the last sentence of a paragraph is required by
