@@ -2365,6 +2365,8 @@ mod tests {
         let back = set("NODYNAM MAPNAME BYTE-MODE-MOVE HOSTCONTZERO RDW DYNAM NOMAPNAME NOBYTEMODEMOVE NOHOSTCONTZERO NORDW NOZWB");
         assert!(!back.ignores_cancel && !back.maps_names && !back.byte_mode_move && !back.length_from_catalog && !back.record_words);
         assert_eq!((back.moves_overlapping(), Settings::new(Rules::of(Dialect::Ibm)).moves_overlapping()), (Some(false), None));
+        // HOSTFD stays refused: COBRT114 and COBRT203 (HRERRHRERR2B, 4D) name a record area which is not
+        // there only as one of their causes.
         for wrong in ["COBFSTATCONV", "HOSTFD", "INDD\"SYSIN 80 R\"", "INDD", "OUTDD\"SYSOUT 121 R\"", "SYSPUNCH\"0\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");

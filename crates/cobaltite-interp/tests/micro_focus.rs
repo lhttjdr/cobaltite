@@ -399,8 +399,10 @@ fn nchar_items() {
     check(data, "DISPLAY LENGTH OF G. MOVE H TO G. DISPLAY G.", "000000014\nxyz           \n");
     refused(data, "MOVE N TO H.", "not supported: N has USAGE NCHAR: its characters of two bytes are in the code page of the locale");
     refused(data, "MOVE 'A' TO J.", "not supported: J has USAGE JAPANESE");
-    // No manual tells the size of EVENT-POINTER.
+    // No manual tells the size of EVENT-POINTER, nor of FUNCTION-POINTER, which is only in an example
+    // of JSON GENERATE which redefines a PIC S9(9) COMP-5 with one (GUID-7D25F3CC).
     refused("01 E USAGE EVENT-POINTER.", "DISPLAY 'A'.", "the length of E is not known");
+    refused("01 F USAGE FUNCTION-POINTER.", "DISPLAY 'A'.", "the length of F is not known");
 }
 
 /// HRLHLHPDF40Q: BINARY (n) takes n bytes, and those of a group are for its
@@ -1850,7 +1852,8 @@ fn record_mode_osvs() {
 /// RM (HRCDRHCDIR5R) sets SEQUENTIAL"LINE", OLDINDEX, DISPLAY"CRT" and the sign trailing separate,
 /// RM"ANSI" the same without DISPLAY"CRT" and with the sign trailing included; with both characters go to
 /// a numeric item as to one justified right (HRLHLHDRMF01U917), and with RM EXIT PROGRAM closes the
-/// files of the program (HRLHLHDRMF01U912).
+/// files of the program (HRLHLHDRMF01U912); subscripts are not checked (HRLHLHDRMF01U913), which
+/// changes nothing. The chapter on the dialect RM is HRLHLHDRMF01 of Visual COBOL 11.0.
 #[test]
 fn rm() {
     let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
@@ -1865,6 +1868,10 @@ fn rm() {
     assert_eq!(run("RM"), "42   AB|\nfound\n");
     assert_eq!(run("RM\"ANSI\""), "32   AB|\nfound\n");
     assert_eq!(run("RM NORM"), "this is not a valid number");
+    // A subscript out of range ends the program in any case.
+    let out_of_range = |set: &str| shown(lowered_as(&fixed(set, "01 T.\n    03 E PIC X OCCURS 3.\n01 J PIC 9 VALUE 4.", "    DISPLAY E(J) UPON CONSOLE"), SourceFormat::FIXED, None));
+    assert_eq!(out_of_range("RM"), out_of_range(""));
+    assert!(!out_of_range("").is_empty());
     // Line sequential with RM, told so or not, but not with RM"ANSI".
     let file = |set: &str, organization: &str| {
         let source = lines(&format!(
@@ -2090,4 +2097,25 @@ fn an_xd_has_not_all_clauses() {
     }
     // The VALUE of the WORKING-STORAGE is not in the XD.
     assert!(!program("01 R PIC X.").iter().any(|e| e.contains("of an XD")));
+}
+
+/// The XML syntax of Micro Focus (HRLHLHXMLS01 to HRLHLHXMLS17, and the guide, BKDIDIXMLES002 to
+/// 009) is parsed, but its programs are refused: the examples (BKDIDIXMLES006) do not tell signs,
+/// decimal points, escaped characters, declarations or the encoding, which the status of a WRITE
+/// would need exact. The XML Extensions (GUID-94C902E2) are no syntax of the compiler but a
+/// copybook which turns them into calls of the library xmlif by REPLACE (GUID-A1EA9089,
+/// GUID-5C5BE432); neither the copybooks nor the model files of XMLGEN are told (GUID-8813ACAB,
+/// GUID-F39B1215), so a program with them stops at the copybook, which is not found.
+#[test]
+fn xml_of_micro_focus_is_refused() {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let xml = "      $SET PREPROCESS(PREXML) ENDP\n".to_string()
+        + &lines("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT F ASSIGN \"out.xml\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n01 R PIC X(5).\n\
+                 PROCEDURE DIVISION.\n    OPEN OUTPUT F WRITE R CLOSE F STOP RUN.");
+    assert!(!lowered_as(&xml, SourceFormat::FIXED, None).unwrap_err().is_empty());
+    let extensions = lines("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY \"lixmlall.cpy\".\n\
+                 PROCEDURE DIVISION.\n    XML INITIALIZE.\n    STOP RUN.");
+    let errors = lowered_as(&extensions, SourceFormat::FIXED, None).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("COPY \"lixmlall.cpy\"")), "{errors:?}");
 }

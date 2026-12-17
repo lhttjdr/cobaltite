@@ -828,7 +828,8 @@ fn micro_focus_has_these_with_the_words_of_ibm() {
 }
 
 /// The window syntax of ACUCOBOL-GT, which Micro Focus has with PREPROCESS"window1"
-/// (BKUIUIWNSYS002, BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003 of Visual COBOL 11.0).
+/// (the book BKUIUIWNSY: BKUIUIWNSYS002, BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003 of
+/// Visual COBOL 11.0).
 #[test]
 fn micro_focus_has_the_window_syntax_with_window1() {
     let with = |set: &str, statements: &str| {
