@@ -1,0 +1,8 @@
+id: lr535a
+page: 535 COMBINED-DATETIME
+versions: 6.3-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 6.3 have no function COMBINED-DATETIME
+---
+FUNCTION COMBINED-DATETIME "(" argument-1 argument-2 ")"

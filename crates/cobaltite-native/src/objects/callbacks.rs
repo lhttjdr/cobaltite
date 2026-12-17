@@ -100,7 +100,7 @@ impl Ctx {
 
     /// Where an object reference is which a Callback or entryCallback passes on: BY
     /// REFERENCE, as the pages tell of addresses, or BY CONTENT for "invoke".
-    fn address_of(&self, which: &str, method: &str, argument: &Arg) -> Result<Range<usize>, String> {
+    pub(super) fn address_of(&self, which: &str, method: &str, argument: &Arg) -> Result<Range<usize>, String> {
         let name = self.text(argument.name);
         if argument.shape & SHAPE_OBJECT == 0 {
             return wrong(format!("the method {method:?} of {which} takes object references, but {name} is not one"));

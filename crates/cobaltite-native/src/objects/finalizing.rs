@@ -17,7 +17,7 @@ use crate::Ctx;
 
 /// The program calls method `id - FINALIZE_CALL * N`, of N programs, without arguments, and
 /// executes the INVOKE again.
-pub const FINALIZE_CALL: usize = 5;
+pub const FINALIZE_CALL: usize = 6;
 
 /// A collection which sends "finalize" to the elements which it removed.
 pub(super) struct Finalizing {

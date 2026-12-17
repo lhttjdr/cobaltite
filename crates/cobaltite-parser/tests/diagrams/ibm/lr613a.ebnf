@@ -1,0 +1,7 @@
+id: lr613a
+page: 613 ORD-MAX
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION ORD-MAX "(" { argument-1 } ... ")"

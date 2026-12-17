@@ -1,0 +1,7 @@
+id: lr559a
+page: 559 FACTORIAL
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION FACTORIAL "(" argument-1 ")"

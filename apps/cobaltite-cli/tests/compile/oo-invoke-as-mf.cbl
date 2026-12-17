@@ -6,8 +6,8 @@
       * clintr0n), "isComp5" and "isCompX" (clcmp50a, clcmpx09),
       * "display" of cobolpicx (clpicx0f) and "setValue" (clintr0k),
       * of an intrinsic class and of a clone of one (clintr0j).
-      * "hash", whose value no page tells, is not executed, which
-      * ends the run.
+      * "asHEX", whose form no page tells (clcmp504), is not executed,
+      * which ends the run.
        ENVIRONMENT DIVISION.
        OBJECT SECTION.
        CLASS-CONTROL.
@@ -38,6 +38,6 @@
            DISPLAY P
            INVOKE P AS C "sizeInBytes" RETURNING L
            DISPLAY L
-           INVOKE V AS COBOLComp5 "hash" RETURNING L
+           INVOKE V AS COBOLComp5 "asHEX" RETURNING L
            DISPLAY "not reached"
            STOP RUN.

@@ -382,13 +382,13 @@ impl<'a> Translator<'a> {
             });
         }
         // [MF] The programs which an entryCallback can call, and the byte order of COMP-5 for a
-        // SortedCollection.
+        // SortedCollection and for the data INVOKE ... AS sends a message to.
         let is_left = |k: &str| ["invoke", "add", "addAll", "reSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
         if calls_back && known.as_deref().is_none_or(is_left) {
             let entries = self.entries();
             self.method.line(format!("Cobol.Objects.entries = {entries};"));
         }
-        if self.world.sorts && known.as_deref().is_none_or(is_left) {
+        if (self.world.sorts && known.as_deref().is_none_or(is_left)) || matches!(invoke.target, Invoked::Data) {
             self.method.line(format!("Cobol.Objects.isLittle = {};", self.ir.rules.is_little_endian));
         }
         let sent = sent.join(", ");

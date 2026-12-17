@@ -1,0 +1,8 @@
+id: lr567a
+page: 567 FORMATTED-TIME
+versions: 6.3-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 6.3 have no function FORMATTED-TIME
+---
+FUNCTION FORMATTED-TIME "(" argument-1 argument-2 [ argument-3 ] ")"

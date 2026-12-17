@@ -1,0 +1,7 @@
+id: lr621a
+page: 621 RANDOM
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION RANDOM [ "(" argument-1 ")" ]

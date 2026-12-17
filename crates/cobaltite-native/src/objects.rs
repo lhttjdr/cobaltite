@@ -17,9 +17,11 @@ use crate::{bytes, Ctx};
 mod callbacks;
 mod finalizing;
 mod sorted;
+mod signals;
 pub use callbacks::{cbl_left_arguments, LEFT_ARGUMENTS, LEFT_CALL};
 pub use finalizing::FINALIZE_CALL;
 pub use sorted::{cbl_sort_answer, SORT_CALL};
+pub use signals::SIGNAL_CALL;
 
 /// The root of the hierarchies of IBM, and the file of Base, as `cobaltite_ir::ROOT` and
 /// `cobaltite_ir::BASE`.
@@ -76,6 +78,9 @@ pub(crate) struct Objects {
     /// The collections which send "finalize" to the elements which "removeFirstandFinalize" or
     /// "removeLastandFinalize" removed, the last last.
     finalizings: Vec<finalizing::Finalizing>,
+    /// The components of the component framework of Base, and the signals which are being sent.
+    components: cobaltite_runtime::components::Components,
+    signalling: Vec<signals::Signalling>,
 }
 
 /// An argument of INVOKE, as the program gives it: where the item is, its name, what it is, in
@@ -416,7 +421,7 @@ impl Ctx {
             self.fail(&format!("not supported: {name:?} to {what} {class_name}, which has no method of this name and does not inherit from Base"));
         }
         let of_library = |all: &[&'static str]| all.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
-        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)) {
+        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)).or_else(|| of_library(cobaltite_runtime::components::NOT_ON_THE_PAGE)) {
             return self.of_library(program, m, object, target, arguments, given);
         }
         if let Some(method) = dependent_method(name).filter(|_| !is_class) {
@@ -712,6 +717,9 @@ impl Ctx {
                     Ok(message) => self.give_characters(program, method, given, message),
                     Err(text) => self.fail(&text),
                 }
+            }
+            m if cobaltite_runtime::components::SIGNALLING.contains(&m) => {
+                return self.to_component(program, m, object, arguments, given).unwrap_or_else(|text| self.fail(&text));
             }
             // The methods which answer false, "isMetaClass", "doIdleProcessing", those which do
             // nothing, "species", "baseClass", "superclass" and "isTypeOf", "isSubclass" and
@@ -1128,6 +1136,10 @@ impl library::Make for Call<'_, '_> {
 }
 
 impl library::Host for Call<'_, '_> {
+    fn is_little_endian(&self) -> bool {
+        self.ctx.meta.programs[self.program].rules.is_little_endian
+    }
+
     fn returning(&self) -> Option<library::Given> {
         match self.given.ptr.is_null() {
             true => None,

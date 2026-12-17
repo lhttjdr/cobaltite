@@ -1,0 +1,8 @@
+id: lr675a
+page: 675 UWIDTH
+versions: 5.2-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 5.2 have no function UWIDTH
+---
+FUNCTION UWIDTH "(" argument-1 argument-2 ")"

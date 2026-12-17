@@ -1,0 +1,8 @@
+id: lr667a
+page: 667 USUPPLEMENTARY
+versions: 5.2-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 5.2 have no function USUPPLEMENTARY
+---
+FUNCTION USUPPLEMENTARY "(" argument-1 ")"
