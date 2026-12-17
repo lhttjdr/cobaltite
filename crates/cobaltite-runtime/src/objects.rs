@@ -3877,7 +3877,10 @@ pub fn equality<'s, O: Objects + ?Sized>(h: &'s O, method: &'s str, identity: bo
 /// to compare, is not executed, as no page tells how it compares them.
 pub fn to_sets<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let which = if identity { "IdentitySet" } else { "ValueSet" };
-    let (values, capacity) = made_for(h, which, arguments, name)?;
+    let (values, capacity) = match name.eq_ignore_ascii_case("privatenew") {
+        true => private_new(h, which, arguments)?,
+        false => made_for(h, which, arguments, name)?,
+    };
     if identity && values.is_some() {
         return wrong("not supported: an IdentitySet \"ofValues\", whose elements have no object references to compare, as the class library reference does not tell how it compares them".into());
     }
@@ -3885,6 +3888,27 @@ pub fn to_sets<H: Host>(h: &mut H, identity: bool, arguments: &[H::Arg], name: &
     let made = h.new_library(library, false);
     h.give_object(name, Some(made))?;
     Ok(())
+}
+
+/// [MF] "privatenew" of ValueSet and IdentitySet, "PRIVATE. Method to create a ValueSet of any
+/// type" (clvalu0e, whose page has the texts of two other methods before that), which "ofValues"
+/// and "ofReferences" send with lnksize, the template or null, and lnkstride, the "sizeInBytes"
+/// of the template or `objectReferenceSize` (valueset.cbl of Personal COBOL for Windows 1.1): it
+/// makes what they make. With another lnkstride, the length of an element in its storage,
+/// neither the page nor the source tells what it holds.
+fn private_new<O: Objects + ?Sized>(h: &O, which: &str, arguments: &[O::Arg]) -> Result<(Option<Template>, usize), O::Error> {
+    let [size, template, stride] = arguments else { return wrong("the method \"privatenew\" has three parameters".into()) };
+    let size = h.size_in("privatenew", size)?;
+    let values = template_or_null(h, "privatenew", template)?;
+    let stride = h.size_in("privatenew", stride)?;
+    let (wanted, what) = match values {
+        Some(t) => (t.size, "the data of the template"),
+        None => (OBJECT_HANDLE_SIZE as usize, "an object reference"),
+    };
+    if stride != wanted {
+        return wrong(format!("not supported: \"privatenew\" of {which} with lnkstride {stride}, not {wanted}, the length of {what}, as no page and no source tells what it holds then (clvalu0e, valueset.cbl)"));
+    }
+    Ok((values, size))
 }
 
 /// [MF] The elements of a collection which is an argument of a method of a set, of objects
