@@ -1318,6 +1318,8 @@ private def deviceWord =
     | FORMFEED
     | COMMAND-LINE
     | ARGUMENT-NUMBER
+    # [HITACHI] ARGUMENT-VALUE is drawn with the other three (10.1.1, p. 190 of 3021-3-605-60).
+    | ARGUMENT-VALUE
     | ENVIRONMENT-NAME
     | ENVIRONMENT-VALUE
     | SYSERR
@@ -1915,7 +1917,12 @@ end
 def alternateRecordKeyClause = %except(STDINX2)
     # [MF] 3.0 to 5.0 box the brackets around RECORD OSVS, VSC2 and MF (lrpdf209, HRLHLHPDF209IMG of 4.0
     # and 5.0); 6.0 to 11.0 draw plain brackets.
-    ALTERNATE (RECORD | %except(ICONOSVS<21 ICONVSC2<21 ICONMF<21) (%at (KEY | IS | recordKeyDefinition))) [KEY] [IS] recordKeyDefinition (%only(FUJITSU) moreKeyNames)*
+    ALTERNATE (RECORD | %except(ICONOSVS<21 ICONVSC2<21 ICONMF<21) (%at (KEY | IS | recordKeyDefinition))) [KEY] [IS]
+    # [HITACHI] FOR is a third way to name the items of a composite key, in ALTERNATE RECORD KEY only
+    # (4.2.1 (1), p. 71 of 3021-3-605-60; RECORD KEY on p. 73 has SOURCE IS and = alone).
+    ( %only(HITACHI) dataName FOR (dataName [qualifier])+
+    | recordKeyDefinition (%only(FUJITSU) moreKeyNames)*
+    )
         ![ passwordClause
          | suppressClause
          | [WITH] [%only(GC ACU MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NO] DUPLICATES   # NO: MF 6.0 (GUID-7691A938)
