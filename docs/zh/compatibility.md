@@ -117,6 +117,14 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。没有选
 
 ¹⁵ 各版本的手册所述功能不同：8.0.5 有游标变量，但没有 LOB、`SQL-CONTEXT`、`SQL-ROWID` 和 ANSI 动态 SQL；8.1.5 有这些以及运行时上下文，但写明「Multithreaded applications are not supported in Pro\*COBOL」；8.1.6 增加了 `ENABLE THREADS` 和 THREADS=YES。从 11.1 起，`COMMON_PARSER=YES` 不接受 `INTO` 中不带冒号的宿主变量；这里按其默认值 `NO` 处理，除非给出 `--precompiler-option COMMON_PARSER=YES`，此时它会被拒绝。DBMS=V7 或 V8 时，没有指示变量的宿主表收到过长的文本会被拒绝，因为 8.0.5 版指南说这时出现 ORA-01406（10-6）。
 
+Micro Focus 的预编译器 OpenESQL 不能选择：无论 `--sql` 是什么，都解析它的 SQL。
+
+| 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
+| --- | --- | --- | --- | --- | --- | --- |
+| OpenESQL（Micro Focus） | Visual COBOL 11.0 | 手册 ¹⁶ | ✘ | ✘ | ✘ ¹⁶ | ✔ 埋め込み SQL 文，日文 HTML（[参考资料](../../reference/README.md)） |
+
+¹⁶ 埋め込み SQL 文（HRDBRHESQLOE01）的每条语句都能解析，包括其语法的各个格式和各页的示例（解析器的测试 `openesql`）：`EXECSP`、`QUERY ODBC`、`BEGIN TRAN`、`SAVE TRANSACTION`、`GET NEXT RESULT SET`、`RESET CONNECTION`、`SYNCPOINT`、`GET HDBC`、`GET HENV`、`BIND`、`GET` 和 `UNBIND CONNECTION`、`INSERT`、`UPDATE` 或 `DELETE`（带 SQL Server 的 `OUTPUT`）之前的 `INTO`、`AT` 之前的 `FOR`、`DECLARE CURSOR` 的选项及其存储过程、`QUERY ODBC` 和 `OUTPUT` 的游标、`:R = CALL` 以及带名字和方向的参数、`CONNECT` 的六种格式及 `WITH PROMPT` 和 `RETURNING`、`SET AUTOCOMMIT`、`CONCURRENCY`、`OPTION`、`SCROLLOPTION`、`TRANSACTION ISOLATION`、`TRACELEVEL` 和 `ERRORMAP`、`SET :H = CURRENT CONNECTION`、`CURRENT DATABASE` 和 `OPTION`、`GET CURRENT DIAGNOSTICS`、`DESCRIBE CURSOR`、`FETCH PREVIOUS`、不带 `DO` 的 `WHENEVER ... PERFORM`、不带 `SAVEPOINT` 的 `ROLLBACK TO`、`COMMIT` 和 `ROLLBACK` 的 `TRAN`、不带 `INTO` 的 `INSERT`，以及 `SET OPTION` 示例中 `FROM` 之后的 `INTO`。`QUERY ODBC` 的示例写 `TABLETYPE`，其语法写 `TYPE`，两者都接受。OpenESQL 与 Pro\*COBOL 和 Db2 共有的部分是同一个语法；语义分析知道这些语句设置哪些宿主变量（`GET HDBC`、`CALL` 的结果、`CONNECT` 的 `RETURNING`），`WHENEVER ... PERFORM` 与 `DO PERFORM` 一样执行该段落。执行程序时，只属于 OpenESQL 的内容带理由拒绝：还没有选择 OpenESQL 的模式，这是本实现的缺口，不是手册的（见 todo.md）。对手册未说明之处做了网上搜索（2026-12-17），搜索词为 "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" 和 "Micro Focus OpenESQL "SET :host_variable" "OPTION" DATEDELIM embedded SQL"：结果显示 microfocus.com 上 Visual COBOL 3.0 和 6.0 的英文页面有同样带 `TABLETYPE` 的示例；关于 `SET :H = OPTION` 后的值是什么意思，以及不带引号的 `DATEDELIM` 字符，没有找到说明，后者不接受。
+
 ### 不做比较的编译器
 
 有些厂商不允许为了与其他产品比较结果而执行其编译器。我们认为 IBM、Micro Focus（包括 ACUCOBOL-GT 和 RM/COBOL）、Fujitsu 和 Hitachi 的编译器属于这种情况。因此 Cobaltite 没有与它们做过比较，今后也不会。这并不是尚待填补的空白。我们对这些方言的了解来自手册和其他已公开的文档。
@@ -538,7 +546,7 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
 - `ENCODING` 只是说明性的，文本为 UTF-8。国家字符数据项、`RETURNING NATIONAL` 以及 `XML-NTEXT`、`XML-NNAMESPACE` 和 `XML-NNAMESPACE-PREFIX` 被[拒绝](#micro-focus-的国家字符和-dbcs-数据项)。
 - 因页面没有讲而被拒绝的有：`WITH XML-DECLARATION`，页面只讲了国家字符接收项的编码；没有内容的元素（`XML GENERATE` 在程序运行时拒绝它）；以 `xml` 开头的名字，因为页面只说以数字开头的名字加 `_`；ASCII 以外的字符；`COMP-1`、`COMP-2` 和没有出现次数的表，与 JSON 相同。
 
-阅读了 Enterprise Developer 和 Visual COBOL 3.0 到 11.0 的页面（`XML GENERATE`，HRLHLHPDFC0G；`XML PARSE`，HRLHLHPDFC0F；`XMLPARSE`，GUID-958A71F1；特殊寄存器，HRLHLHCLANU020），它们在这些方面一致：四个未决点（原生代码中 `XMLSS` 的引用；`hex.` 元素中字母的大小写；空元素；接收项不是 national 时的声明，以及以 `xml` 开头的名字）都没有写，Enterprise Developer 3.0 和 4.0 甚至没有关于引用的那句话。Net Express 4.0（`lrpdfc`）和 5.0（`lhclan`）以及 Server Express 4.0（`lrclan`）的 `XML PARSE` 给出 IBM Enterprise COBOL 3 的事件，即 `COMPAT`；Net Express 3.0 和 3.1、Server Express 1.0 到 5.0 以及 Object COBOL 4.1 没有 XML 语句。Net Express 5.0 的目录列出了 `XML GENERATE` 的页面（`lhpdfc0g.htm`），这里的副本没有它（2026-12-17）。Net Express 的默认值 `COMPAT`（GUID-DC36414C）不是 Visual COBOL 的。
+阅读了 Enterprise Developer 和 Visual COBOL 3.0 到 11.0 的页面（`XML GENERATE`，HRLHLHPDFC0G；`XML PARSE`，HRLHLHPDFC0F；`XMLPARSE`，GUID-958A71F1；特殊寄存器，HRLHLHCLANU020），它们在这些方面一致：四个未决点（原生代码中 `XMLSS` 的引用；`hex.` 元素中字母的大小写；空元素；接收项不是 national 时的声明，以及以 `xml` 开头的名字）都没有写，Enterprise Developer 3.0 和 4.0 甚至没有关于引用的那句话。Net Express 4.0（`lrpdfc`）和 5.0（`lhclan`）以及 Server Express 4.0（`lrclan`）的 `XML PARSE` 给出 IBM Enterprise COBOL 3 的事件，即 `COMPAT`；Net Express 3.0 和 3.1、Server Express 1.0 到 5.0 以及 Object COBOL 4.1 没有 XML 语句。Net Express 5.0 的 `XML GENERATE`（`lhpdfc0g.htm`，后来取得）是 IBM Enterprise COBOL 3 的文字，没有 `WITH XML-DECLARATION`，4 个点一个都没有说明。`hex.` 的例子只是由 0 组成的数字对，看不出字母的大小写。浮点数的转换与 Visual COBOL 的页面相同。Net Express 的默认值 `COMPAT`（GUID-DC36414C）不是 Visual COBOL 的。
 
 ### IBM 的面向对象 COBOL
 

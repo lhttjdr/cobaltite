@@ -2723,3 +2723,30 @@ fn oraca_of_pro_cobol() {
     let errors = lowered_with(&source, Some(default)).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("ORACA=YES needs the ORACA in the scope of the SQL statements")), "{errors:?}");
 }
+
+/// OpenESQL, the precompiler of Micro Focus, is not one which can be chosen: what the grammar
+/// takes only of it (埋め込み SQL 文 of Visual COBOL 11.0) is refused, with the reason.
+#[test]
+fn what_is_only_of_open_esql_is_refused() {
+    let of = |statement: &str, what: &str| {
+        refused(&format!("SQL{{{statement}}}."), &format!("not supported: {statement}, as {what} is of OpenESQL"));
+    };
+    of("EXECSP P :N", "EXECSP");
+    of("QUERY ODBC TABLES", "QUERY ODBC");
+    of("BEGIN TRAN", "BEGIN TRAN");
+    of("SYNCPOINT", "SYNCPOINT");
+    of("SET AUTOCOMMIT ON", "SET AUTOCOMMIT");
+    of("SET :NAME = CURRENT CONNECTION", "SET of a host variable to CURRENT CONNECTION, CURRENT DATABASE or OPTION");
+    of(":N = CALL P(X = :C)", "the result of CALL before it");
+    of("CALL P(:N OUT)", "a parameter of CALL with a name or a direction");
+    of("FOR :N AT DB1 INSERT INTO T VALUES (:NUMS)", "AT after FOR");
+    of("FOR :N SELECT A INTO :NUMS FROM T", "FOR before SELECT, CALL or EXECUTE IMMEDIATE");
+    of("INTO :N DELETE FROM T OUTPUT DELETED.A", "INTO before INSERT, UPDATE or DELETE");
+    of("DELETE FROM T OUTPUT DELETED.A", "OUTPUT of SQL Server");
+    of("GET HDBC INTO :N", "GET HDBC, GET HENV and GET CONNECTION");
+    of("CONNECT WITH PROMPT", "WITH PROMPT and RETURNING of CONNECT");
+    of("DESCRIBE CURSOR C1 INTO :SQLDA", "DESCRIBE CURSOR");
+    of("DECLARE C1 KEYSET CURSOR FOR SELECT A FROM T", "how the cursor scrolls, or its concurrency");
+    of("DECLARE C1 CURSOR FOR CALL P", "a cursor of a stored procedure, of QUERY ODBC or of OUTPUT");
+    of("WHENEVER SQLERROR PERFORM P", "PERFORM without DO in WHENEVER");
+}
