@@ -107,7 +107,7 @@ with the grammar and transcribed into specs which the test `diagrams_of_micro_fo
 stays "in part", as books are missing. Which books, and what each diagram changed:
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
-The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 286 of 300 (95.3%, 2026-12-17), all nine parts and the appendixes; the 14 left are `no-rule`. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
+The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 289 of 300 (96.3%, 2026-12-17), all nine parts and the appendixes; the 11 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F` are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
 
 ⁴ Strict mode does not go by each level in full: a level changes the reserved words, and some 50 marks of
 the grammar have a level; all other syntax follows the diagrams of 3.0 to 11.0. ◐ until the diagrams are
@@ -754,6 +754,8 @@ more as there are `P`.
 Letters of it have to be in the same case. cobc 3.2 gets a number from most texts which do not
 have the right form, for which `cobaltite run` ends with an error, and its `TEST-NUMVAL-C` only
 knows the first character of the sign. Neither is followed.
+
+Where the sign of the argument of `NUMVAL-F` and `TEST-NUMVAL-F` can be, the rule `run.numval-f-sign` decides. For IBM and Micro Focus it is `"before"`: their pages draw the sign only before the number (p. 609 of SC27-8713-03; GUID-5166B535 and GUID-65449310), so `1.5-` and `12CR` are not numbers there, and `TEST-NUMVAL-F` gives the position of the sign. For GnuCOBOL it is `"before-or-after"`, measured with cobc 3.2 (`PROBE63`, with `-std=default`, `ibm` and `mf`): without an exponent the sign can come after the number, also as `CR` or `DB`, as for `NUMVAL`. The COBOL 85 standard has no `NUMVAL-F`; `ISO1985` has `"before"`, as IBM.
 
 For GnuCOBOL a power with an integer exponent has all its digits, others have 96, and
 `2 ** 3 ** 2` is 2 ** 9. For IBM it is 8 ** 2, and an exponent with decimals makes the whole

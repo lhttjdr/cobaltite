@@ -45,6 +45,8 @@ byte-order = "little-endian"
 external-records = "can-be-shorter"
 collating-sequence = "own"
 ord-and-char = "native"
+# Measured with cobc 3.2 (PROBE63), also with -std=ibm and mf (cobol85 has no TEST-NUMVAL-F): 1.5- is taken.
+numval-f-sign = "before-or-after"
 # cobc 3.2 accepts it, but what it makes of it does nothing. So this is not what it
 # does, but what the COBOL 85 standard says.
 communication = "standard"

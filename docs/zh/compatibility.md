@@ -92,7 +92,7 @@
 
 对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前因为缺书仍是“部分”。缺哪些书、各语法图改变了什么：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
-IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 286 个（95.3%，2026-12-17），全部九个部分及附录；剩下的 14 个属于 `no-rule`。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#ibm-diagrams)。
+IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 289 个（96.3%，2026-12-17），全部九个部分及附录；剩下的 11 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#ibm-diagrams)。
 
 ⁴ 严格模式并不完全按各级别区分：级别改变保留字，语法中约 50 处标有级别；其余语法依照 3.0 至 11.0 的语法图。在语法图写成规格、其测试覆盖各级别的语法之前为 ◐。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
@@ -429,6 +429,8 @@ IBM 的这类数据项按其手册所述处理，未与大型机做过比较。`
 编辑型 PICTURE 可以在其所有数字之后有 `P`，例如 `ZZZPP`；如果数字都是 `9`，也可以在其前面。其他形式会被拒绝，例如 `VPPZZ`，cobc 3.2 对它会得出奇怪的结果。对于这类数据项放不下的过大的数，会产生长度溢出错误（size error），而 cobc 只有在多出的位数与 `P` 的个数一样多时才能发现。
 
 `NUMVAL-C` 采用其第二个实参中的货币符号，否则采用程序的货币符号。其中的字母必须大小写一致。对大多数格式不正确的文本，cobc 3.2 都能得出一个数，而 `cobaltite run` 会出错终止；cobc 3.2 的 `TEST-NUMVAL-C` 只认识符号的第一个字符。这两点都不予遵循。
+
+`NUMVAL-F` 和 `TEST-NUMVAL-F` 实参的符号可以放在哪里，由规则 `run.numval-f-sign` 决定。IBM 和 Micro Focus 为 `"before"`：它们的页面只把符号画在数之前（SC27-8713-03 第 609 页；GUID-5166B535 和 GUID-65449310），因此 `1.5-` 和 `12CR` 在那里不是数，`TEST-NUMVAL-F` 给出符号的位置。GnuCOBOL 为 `"before-or-after"`，用 cobc 3.2 实测（`PROBE63`，`-std=default`、`ibm` 和 `mf`）：没有指数时，符号可以在数之后，也可以是 `CR` 或 `DB`，与 `NUMVAL` 相同。COBOL 85 标准没有 `NUMVAL-F`；`ISO1985` 与 IBM 一样为 `"before"`。
 
 对 GnuCOBOL，整数指数的乘方保留全部数字，其他的有 96 位，`2 ** 3 ** 2` 为 2 ** 9。对 IBM 则为 8 ** 2，带小数的指数使整个表达式以浮点计算，结果为最接近精确值的数。否则，按 Programming Guide 所述，结果在截去某些位之前保留全部数字。指数中含有除法或 `**` 时，在 IBM 下会被拒绝。如果没有结果，例如 `0 ** 0` 或 `(-3) ** 0.5`，会产生长度溢出错误；没有 `ON SIZE ERROR` 时，按 IBM 的手册所述继续执行，但不输出其消息，与 cobc 3.2 相同。条件中出现这种情况时，对 GnuCOBOL 会使程序终止。如果两者都是字面量，cobc 3.2 将 `3 ** -1` 计算为 9，这一点不予遵循。
 

@@ -667,6 +667,9 @@ run_rules! {
     /// FUNCTION ORD and CHAR go by PROGRAM COLLATING SEQUENCE. Otherwise by
     /// the bytes of the characters.
     numbers_by_collation: bool = "ord-and-char", |v| choice(v, &[("native", false), ("by-sequence", true)]);
+    /// The argument of FUNCTION NUMVAL-F and TEST-NUMVAL-F can have its sign after the number, also as CR
+    /// or DB, as that of NUMVAL, if it has no exponent. Otherwise the sign is only before it.
+    numval_f_signs_after: bool = "numval-f-sign", |v| choice(v, &[("before", false), ("before-or-after", true)]);
     /// DEBUG-ITEM tells what made control go to a procedure, and which statement
     /// did. Otherwise the statement is the last one executed, and a loop of
     /// PERFORM only counts the first time.

@@ -308,7 +308,8 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
 
 /// The checks of `check:`: the argument of NUMVAL (HRLHLHPDF710) and of NUMVAL-C with the
 /// currency sign `$` (HRLHLHPDF711), and the item of a CONTROL clause (HRLHLHPDF509, GUID-728852C4).
-const CHECKS: &[&str] = &["numval", "numval-c", "control"];
+/// [IBM] Also the argument of NUMVAL-F, with an exponent (p. 609 of SC27-8713-03).
+const CHECKS: &[&str] = &["numval", "numval-c", "numval-f", "control"];
 
 /// The string of a sentence: for NUMVAL the words with nothing between them, `space` being a
 /// space; for CONTROL the words with a space between them.
@@ -317,6 +318,16 @@ fn string_of(check: &str, s: &Sentence) -> String {
         "control" => s.text(),
         _ => s.words.iter().filter(|w| *w != "~").map(|w| w.trim_matches('"')).collect(),
     }
+}
+
+/// What NUMVAL-F has to give: that of NUMVAL for the part before `E`, the exponent taken from
+/// the scale.
+fn numval_float_of(text: &str) -> (i128, i32) {
+    let Some((mantissa, exponent)) = text.split_once('E') else { return numval_of(text) };
+    let (value, scale) = numval_of(mantissa);
+    let digits: String = exponent.chars().filter(char::is_ascii_digit).collect();
+    let n: i32 = digits.parse().unwrap();
+    (value, scale - if exponent.contains('-') { -n } else { n })
 }
 
 /// What NUMVAL has to give for a string which the diagram makes: its digits, with the scale of
@@ -333,6 +344,14 @@ fn numval_of(text: &str) -> (i128, i32) {
 fn run_time(check: &str, text: &str) -> Result<(), String> {
     use cobaltite_runtime::functions::{numval, numval_error};
     match check {
+        "numval-f" => {
+            use cobaltite_runtime::functions::{numval_float, numval_float_error};
+            let position = numval_float_error(text.as_bytes(), 18, false, false);
+            match numval_float(text.as_bytes(), 18, false) {
+                Some(n) if position == 0 && (n.value, n.scale) == numval_float_of(text) => Ok(()),
+                n => Err(format!("NUMVAL-F gives {n:?}, TEST-NUMVAL-F {position}")),
+            }
+        }
         "numval" | "numval-c" => {
             let currency: Option<&[u8]> = (check == "numval-c").then_some(b"$");
             let position = numval_error(text.as_bytes(), currency, false);
@@ -970,11 +989,21 @@ fn name_for(name: &str, spec: &str) -> String {
         "valuetype-id-paragraph" => "VALUETYPE-ID . V1 .".into(),
         // The parts of the argument of NUMVAL and NUMVAL-C (HRLHLHPDF710, HRLHLHPDF711): spaces,
         // digits, and the currency sign, which `check: numval-c` gives as `$`.
-        "space" if spec.starts_with("HRLHLHPDF73") => " ".into(),
-        "digit" if spec.starts_with("HRLHLHPDF73") => "12".into(),
-        "cs" if spec.starts_with("HRLHLHPDF73") => "$".into(),
+        "space" if of_numval(spec) => " ".into(),
+        "digit" if of_numval(spec) => "12".into(),
+        "cs" if of_numval(spec) => "$".into(),
+        // [IBM] NUMVAL-F (p. 609 of SC27-8713-03): n, "A string of one to four digits representing
+        // the exponent value", and space-string, which the page does not define: spaces, as space.
+        "n" if of_numval(spec) => "12".into(),
+        "space-string" if of_numval(spec) => " ".into(),
         _ => panic!("{spec}: what to write for {name}? (name_for in tests/diagrams.rs)"),
     }
+}
+
+/// Whether the spec is of the argument of NUMVAL, NUMVAL-C or NUMVAL-F: Micro Focus
+/// (HRLHLHPDF710, HRLHLHPDF711) or IBM (pp. 605 and 609 of SC27-8713-03).
+fn of_numval(spec: &str) -> bool {
+    spec.starts_with("HRLHLHPDF73") || ["lr605b", "lr605c", "lr609b"].iter().any(|s| spec.starts_with(s))
 }
 
 /// The shortest sentence: no optional part, the first alternative, one repetition.
