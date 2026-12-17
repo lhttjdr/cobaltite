@@ -214,7 +214,8 @@ statement and paragraph. Both need it; where it is lost, it has to be kept from 
   `cobaltite run` executes run in our own runtime, so that is where the agent goes. An environment
   variable, `COBALTITE_COVERAGE=destfile=…,append=true` (as `-javaagent:jacocoagent.jar=destfile=…`), turns
   counting on for every program the runtime executes, without changing how tests are started or what they
-  call; at the end of the run unit the counts go to that file, and `cobaltite coverage report` merges such
+  call, and children inherit it, so that a test script sets it once for all the processes it starts; `cobaltite run --coverage[=destfile]`
+  is the same for one run. At the end of the run unit the counts go to that file, and `cobaltite coverage report` merges such
   files and writes the reports. Compiled programs carry the counters (a flag of `cobaltite compile`, as
   `--coverage` of gcc), and the same variable makes the runtime library write them. Translated Java is
   counted by JaCoCo itself; the Java has to carry the COBOL lines (an SMAP of JSR-45, or a table of our own)
