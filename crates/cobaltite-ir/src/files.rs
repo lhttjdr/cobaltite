@@ -176,6 +176,7 @@ impl Lowerer<'_> {
         let (mut assigned, mut organization, mut status) = (None, Organization::Fixed, None);
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
         let (mut number, mut keys, mut is_optional, mut is_not_optional, mut delimiter) = (None, Vec::new(), false, false, None);
+        let mut locking = None;
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" => {
@@ -206,6 +207,8 @@ impl Lowerer<'_> {
                 // No other program uses the files at the same time, see docs/compatibility.md.
                 "lockModeClause" if self.rules.has_gnucobol_statuses && !upper(&c).ends_with("MASS-UPDATE") => {}
                 "sharingClause" if self.rules.has_gnucobol_statuses => {}
+                // MS: there is only one run unit, so the locks do nothing (HRLHLHDMSO01U913).
+                "lockingClause" if self.program.settings.ms => locking = Some(c),
                 "relativeKeyClause" => number = Some(self.number_of_bytes(&self.key_name(&c)?)?),
                 "recordKeyClause" => keys.insert(0, (self.key_name(&c)?, has_duplicates(&c), c)),
                 "alternateRecordKeyClause" => keys.push((self.key_name(&c)?, has_duplicates(&c), c)),
@@ -219,6 +222,9 @@ impl Lowerer<'_> {
                 _ => return unsupported(&c),
             }
         }
+        if let Some(clause) = locking.filter(|c| !is_indexed && !is_relative && !upper(c).ends_with("EXCLUSIVE")) {
+            return error(&clause, "a sequential file can only have LOCKING IS EXCLUSIVE");
+        }
         if let Some(clause) = delimiter {
             // GnuCOBOL has one name there which does something.
             let is_sequential = !is_indexed && !is_relative;
@@ -228,6 +234,20 @@ impl Lowerer<'_> {
                 _ if is_sequential => {}
                 _ => return unsupported(&clause),
             }
+        }
+        // SEQUENTIAL"LINE" of Micro Focus, which RM sets: a sequential file, told so or not, is line
+        // sequential (HRCDRHCDIR5X).
+        let settings = &self.program.settings;
+        if settings.sequential_lines && !file.is_sort_file && !is_indexed && !is_relative && organization == Organization::Fixed {
+            self.needs("run.files.line-sequential", select)?;
+            organization = Organization::Lines;
+        }
+        // With RM the statuses are "mapped onto their RM equivalents" (lhdrmf01 of Net Express 5.0). The table
+        // of those (fhscod of Server Express 1.0 and 2.0) is for CONVERTSTATUS"rmstat", which needs NOANS85
+        // (fhcnfg), and Visual COBOL and Enterprise Developer give them only with FILETYPE"21"
+        // (HRLHLHDRMF01U923, BKCGCGRMSCS003); neither is supported, and with RM alone it is not told.
+        if let (Some(_), Some(clause)) = (settings.rm, select.child_named("fileStatusClause")) {
+            return error(&clause, "not supported: FILE STATUS with RM, as no manual tells which statuses of RM/COBOL it gives");
         }
         let Some(assigned) = assigned else { return error(select, format!("{name} is not assigned to anything")) };
         let mut records = file.records.iter().map(|&r| self.record(r, &file.name_node)).collect::<Result<Vec<_>>>()?;
@@ -507,6 +527,7 @@ impl Lowerer<'_> {
 
     pub fn open(&mut self, s: &Rc<Tree>) -> Result<()> {
         let mut mode = None;
+        let mut locking = None;
         // Each with the words after it.
         let mut files: Vec<(OpenMode, Rc<Tree>, Vec<String>)> = Vec::new();
         for p in parts(s) {
@@ -516,6 +537,8 @@ impl Lowerer<'_> {
                     match (mode, n.name().unwrap_or_default()) {
                         (Some(mode), "fileName") => files.push((mode, n, Vec::new())),
                         (_, "sharingPhrase" | "retryPhrase" | "exclusive") if self.rules.has_gnucobol_statuses => {}
+                        // MS: NO LOCKING is EXCLUSIVE, and the locks do nothing (HRLHLHDMSO01U914).
+                        (None, "openLocking") if self.program.settings.ms => locking = Some(n),
                         _ => return unsupported(s),
                     }
                     continue;
@@ -533,6 +556,10 @@ impl Lowerer<'_> {
         }
         for (mode, name, words) in files {
             let file = self.file(&name)?;
+            let is_sequential = self.files[file].as_ref().is_some_and(|f| f.keyed.is_none());
+            if let Some(n) = locking.as_ref().filter(|n| is_sequential && ["MANUAL", "AUTOMATIC"].iter().any(|w| upper(n).ends_with(w))) {
+                return error(n, format!("{} is sequential, so it can only have LOCKING IS EXCLUSIVE", upper(&name)));
+            }
             let words: Vec<&str> = words.iter().map(String::as_str).filter(|w| *w != "WITH").collect();
             // GnuCOBOL does not look at it.
             let no_rewind = match words.as_slice() {
@@ -609,6 +636,8 @@ impl Lowerer<'_> {
         let mut lock = false;
         for p in parts(s) {
             match p {
+                // MS: WAIT is documentary (HRLHLHDMSO01U915).
+                Part::Word(w) if w == "WAIT" && self.program.settings.ms => {}
                 Part::Word(w) if self.is_for_locks(&w) => lock |= matches!(w.as_str(), "LOCK" | "WAIT"),
                 Part::Word(w) if w == "NEXT" => on = Some(Reading::Next),
                 // Only known for GnuCOBOL. For IBM the parser does not accept it.
@@ -797,6 +826,8 @@ impl Lowerer<'_> {
         for p in parts(s) {
             match p {
                 Part::Word(w) if matches!(w.as_str(), "START" | "KEY") => {}
+                // MS: LOCK and WAIT are documentary (HRLHLHDMSO01U916).
+                Part::Word(w) if matches!(w.as_str(), "LOCK" | "WAIT") && self.program.settings.ms => {}
                 Part::Node(n) => match n.name().unwrap_or_default() {
                     "fileName" | "invalidKey" | "notInvalidKey" | "end" => {}
                     "relop" => by = relation(&n)?,

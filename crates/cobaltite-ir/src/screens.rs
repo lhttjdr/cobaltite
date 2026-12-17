@@ -198,7 +198,10 @@ impl<'a> Lowerer<'a> {
                     _ => return unsupported(s),
                 }
             }
-            let at = at.unwrap_or(if out.is_empty() { Corner::First } else { Corner::Behind });
+            // Items of the SCREEN SECTION have their own places, also with MS.
+            let is_screen = matches!(&shown, Some(Some(n)) if self.screen_item(n)?.is_some());
+            let first = if is_screen { Corner::First } else { self.first_corner() };
+            let at = at.unwrap_or(if out.is_empty() { first } else { Corner::Behind });
             let pieces = match shown {
                 None => return unsupported(s),
                 Some(None) => vec![piece(Spot::Offset(0), What::ClearToEnd, &options)],
@@ -208,7 +211,8 @@ impl<'a> Lowerer<'a> {
                     }
                     self.shown_screen(&n, s)?
                 }
-                Some(Some(n)) => self.shown_pieces(&n, is_block, options)?,
+                // MS: a group is shown as one item (HRLHLHDMSO01U910).
+                Some(Some(n)) => self.shown_pieces(&n, is_block || self.program.settings.ms, options)?,
             };
             out.push(Showing { at, pieces });
         }
@@ -368,6 +372,11 @@ impl<'a> Lowerer<'a> {
         let (mut out, mut sign): (Option<Expression>, _) = (None, None);
         for p in parts(n) {
             match p {
+                // MS: the special registers in a position specification (HRLHLHDMSO01U908).
+                Part::Word(w) if matches!(w.as_str(), "LIN" | "COL") && out.is_none() && n.is_node_named(&w.to_lowercase()) && self.lin_col.is_some() => {
+                    let (lin, col) = self.lin_col.clone().expect("it is there");
+                    out = Some(Expression::Item(if w == "LIN" { lin } else { col }));
+                }
                 Part::Word(w) if matches!(w.as_str(), "AT" | "LINE" | "COL" | "COLUMN" | "POSITION" | "POS" | "NUMBER" | "IS") && out.is_none() => {}
                 Part::Word(w) if matches!(w.as_str(), "+" | "-") && out.is_some() && sign.is_none() => {
                     sign = Some(if w == "+" { Operator::Add } else { Operator::Subtract });
@@ -407,13 +416,17 @@ impl<'a> Lowerer<'a> {
             "highlightClause" => o.colours.is_bright = Some(text == "HIGHLIGHT"),
             "securePhrase" | "secureClause" => o.field.is_secure = true,
             "requiredPhrase" | "requiredClause" => o.field.is_required = true,
-            "fullPhrase" | "fullClause" => o.field.has_to_be_full = true,
+            "fullPhrase" | "fullClause" => {
+                o.field.has_to_be_full = true;
+                // MS: LENGTH-CHECK is EMPTY-CHECK as well (HRLHLHDMSO01U909).
+                o.field.is_required |= text == "LENGTH-CHECK" && self.program.settings.ms;
+            }
             "capitalizationPhrase" => o.field.is_upper = Some(text == "UPPER"),
             "fillPhrase" if text == "ZERO-FILL" => o.field.fills_with_zeros = true,
             // Those are only for numbers in the free format.
             "fillPhrase" | "trailingSignPhrase" | "justificationPhrase" => {}
-            // What is in the item is always shown first.
-            "updatePhrase" if text == "UPDATE" => {}
+            // What is in the item is always shown first, but with MS, see `accept_on_screen`.
+            "updatePhrase" if text == "UPDATE" => o.field.updates = true,
             "promptPhrase" => match &nodes(n)[..] {
                 // The character is not known, so it is shown as a space.
                 [] => {}
@@ -496,12 +509,18 @@ impl<'a> Lowerer<'a> {
         }
         // It does nothing for ACCEPT.
         options.blank = None;
-        let pieces = match self.screen_item(&target)?.is_some() {
+        let is_screen = self.screen_item(&target)?.is_some();
+        let first = if is_screen { Corner::First } else { self.first_corner() };
+        let pieces = match is_screen {
             true if has_options(phrase) => return error(s, "not supported: options for an item of the SCREEN SECTION in ACCEPT"),
-            true => self.typed_screen(&target)?,
+            true => {
+                self.refresh(&target, s)?;
+                self.typed_screen(&target)?
+            }
             false => {
                 let place = self.changed(&target)?;
-                let is_block = is_block || !place.has_fixed_length();
+                // MS: a group is typed as one item (HRLHLHDMSO01U909).
+                let is_block = is_block || !place.has_fixed_length() || self.program.settings.ms;
                 let fields = self.fields_of(&place, &target, is_block)?;
                 // The next one follows by itself, but only AUTO ends the statement.
                 let (last, mut out) = (fields.len() - 1, Vec::new());
@@ -509,6 +528,14 @@ impl<'a> Lowerer<'a> {
                     let mut own = options.clone();
                     own.field.skips |= i < last;
                     own.has_bell &= i == 0;
+                    // MS: without UPDATE the field is shown as spaces first (HRLHLHDMSO01U909). What
+                    // a number then gets is not told.
+                    if self.program.settings.ms && !own.field.updates {
+                        if !matches!(&*place.kind, Kind::Text | Kind::RightText) {
+                            return error(&target, format!("not supported: ACCEPT of {} without UPDATE with MS, as it is not told what a field which is not one of characters gets then", place.name));
+                        }
+                        own.field.starts_empty = true;
+                    }
                     self.can_type(&place, &target)?;
                     let field = Input { place, to: Vec::new(), options: own.field };
                     out.push(piece(Spot::Offset(offset), What::Field(Box::new(field)), &own));
@@ -517,7 +544,7 @@ impl<'a> Lowerer<'a> {
             }
         };
         let form = Form {
-            fields: Showing { at: at.unwrap_or(Corner::First), pieces },
+            fields: Showing { at: at.unwrap_or(first), pieces },
             status: self.special_item("crtStatusIs", &[3])?,
             cursor: self.special_item("cursorIs", &[4, 6])?,
             comma_is_point: self.program.pictures.decimal_point_is_comma,
@@ -528,6 +555,38 @@ impl<'a> Lowerer<'a> {
         let succeeded = if phrase.has_child("notOnEscape") { "notOnEscape" } else { "notOnException" };
         self.exceptions(phrase, failed, succeeded, s, context);
         Ok(true)
+    }
+
+    /// Where the first operand is without a place: the upper left corner, and with MS where the
+    /// cursor is (HRLHLHDMSO01U909, U910).
+    fn first_corner(&self) -> Corner {
+        if self.program.settings.ms { Corner::Cursor } else { Corner::First }
+    }
+
+    /// ACCEPTREFRESH: before ACCEPT of an item of the SCREEN SECTION, the items in it with USING
+    /// get the value of their item, and those with TO alone are emptied (HRCDRHCDIR10). Those
+    /// with FROM and TO, which the page does not name, are refused.
+    fn refresh(&mut self, node: &Rc<Tree>, s: &Rc<Tree>) -> Result<()> {
+        if !self.program.settings.accept_refresh {
+            return Ok(());
+        }
+        let (_, typed) = self.record_of_screen(node)?;
+        let mut moves = Vec::new();
+        for e in &self.screens[typed] {
+            let Content::Work { place, from, to } = &e.content else { continue };
+            let from = match (from, to) {
+                (Some(f), Some(t)) if Rc::ptr_eq(f, t) => self.operand(f)?,
+                (None, Some(_)) => Operand::Figurative(zero_or_space(&place.kind).clone()),
+                (Some(_), Some(_)) => {
+                    return error(&e.node, "not supported: ACCEPTREFRESH for an item of the screen with FROM and TO, which its page does not name");
+                }
+                _ => continue,
+            };
+            check_move(&from, &place.name, &place.kind, &e.node)?;
+            moves.push(Operation::Move { from, to: vec![place.clone()] });
+        }
+        moves.into_iter().for_each(|m| self.add(m, s));
+        Ok(())
     }
 
     fn can_type(&self, place: &Place, node: &Rc<Tree>) -> Result<()> {

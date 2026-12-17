@@ -29,7 +29,7 @@
 - 类型本身不是数据项：它没有存储，语句也不能指名它。类型中的内容只在类型被使用的地方才有名字，并且在那里被限定。
 - 该类型的数据项具有类型所具有的内容：“完全相同的结构”，就好象从属于类型的一切都写在了该数据项之下（HRLHLHEXAM0G）。
 - 带类型名的 `TYPE` 会被拒绝：Micro Focus 在托管 COBOL 中用 `TYPE` 表示 .NET 或 JVM 的类型，用 `USAGE` 表示 `TYPEDEF` 的类型。`USAGE` 这个词可以省略：`05 B STRUCT-1.`
-- 拒绝：类型中的 `OCCURS DEPENDING ON` 指名该类型中的某个数据项，因为 Micro Focus 的手册都没有说明这种情况。
+- 类型中的 `OCCURS DEPENDING ON` 指名该类型中的某个数据项时：类型中的内容如同写在该类型的每个数据项之下，而类型本身不是数据项，所以只有一个数据项属于该类型时，该名字代表副本中的数据项；有多个时该名字有歧义，是错误（HRLHLHPDF40Q 中的 USAGE typedef-name-1；Net Express 5.0、Server Express 2.2 和 4.0 中 `TYPEDEF` 和 `USAGE` 的页面没有更多说明）。cobc 也是这样做的。
 
 ## 在模型中
 

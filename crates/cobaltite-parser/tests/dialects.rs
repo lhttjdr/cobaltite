@@ -630,14 +630,13 @@ fn micro_focus_does_not_have_these() {
     let ws = "WORKING-STORAGE SECTION. 01 A PIC X(8). 01 N PIC 9(4). 01 B PIC 9(4).";
     let names = "CONFIGURATION SECTION. SPECIAL-NAMES.";
     let json = "WORKING-STORAGE SECTION. 01 A PIC X(80). 01 G. 05 F1 PIC X.";
-    let cases: [(String, String, &str); 40] = [
+    let cases: [(String, String, &str); 38] = [
         (format!("{names} DECIMAL-POINT IS PERIOD."), ws.into(), "CONTINUE."),
         (format!("{names} LOCALE L IS 'ja_JP'."), ws.into(), "CONTINUE."),
         (format!("{names} ALPHABET AL FOR ALPHANUMERIC IS NATIVE."), ws.into(), "CONTINUE."),
         (format!("{names} CLASS CL IS 'A' THRU 'Z' IN AL."), ws.into(), "CONTINUE."),
         ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' PROCESSING MODE IS SEQUENTIAL.".into(), fd.into(), "CONTINUE."),
         ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' ACCESS MODE IS MANUAL.".into(), fd.into(), "CONTINUE."),
-        ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' SHARING WITH READ ONLY.".into(), fd.into(), "CONTINUE."),
         (file.into(), "FILE SECTION. FD F RECORD IS R. 01 R. 05 K PIC X(5).".into(), "CONTINUE."),
         ("".into(), "WORKING-STORAGE SECTION. 01 A PIC X(5) ALIGNED.".into(), "CONTINUE."),
         ("".into(), "WORKING-STORAGE SECTION. 01 T TYPEDEF STRONG. 05 F PIC X.".into(), "CONTINUE."),
@@ -652,7 +651,6 @@ fn micro_focus_does_not_have_these() {
         ("".into(), ws.into(), "MOVE FUNCTION CONCATENATE(A A) TO A."),
         ("".into(), ws.into(), "ACCEPT A FROM YYYYMMDD."),
         ("".into(), ws.into(), "DISPLAY A LINE PLUS 1."),
-        ("".into(), ws.into(), "ADD N B GIVING N."),
         ("".into(), ws.into(), "CALL 'X' RETURNING OMITTED."),
         ("".into(), ws.into(), "CONTINUE AFTER 1 SECONDS."),
         (file.into(), fd.into(), "DELETE F FILE."),
@@ -1244,6 +1242,141 @@ fn flags_of_micro_focus_by_icons() {
     let r = parse(&program("01 A PIC 9. 01 B PIC 9.", "IF A UNEQUAL B STOP RUN.").replace("IDENTIFICATION", "$SET FLAG\"ISO2002\" FLAGAS\"E\"\nIDENTIFICATION"), "MF");
     let texts: Vec<_> = r.warnings.iter().map(|w| w.text.clone()).collect();
     assert!(texts.iter().any(|t| t.starts_with("UNEQUAL: Micro Focus with FLAG\"ISO2002\" and FLAGAS\"E\" does not take this ") && t.ends_with(", as ISO2002 does not have it.")), "{texts:?}");
+}
+
+/// FLAG"ANS74" flags all that is boxed, as what has no box is of the standard of 1974
+/// (HRLHLHNOTN); BS2000 and MVS are dialects of FLAG too, but have no icons, so nothing is
+/// flagged for them (HRCDRHCDIR39 of Visual COBOL 11.0).
+#[test]
+fn flags_of_micro_focus_for_the_standard_of_1974() {
+    let with = |flag: &str, statements: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with("ANS74", "IF A EQUAL TO B MOVE A TO B."), [""; 0]);
+    assert_eq!(with("ANS74", "EVALUATE A WHEN 1 CONTINUE END-EVALUATE."), ["EVALUATE"]);
+    assert_eq!(with("ANS74", "IF A UNEQUAL B STOP RUN."), ["UNEQUAL"]);
+    for flag in ["BS2000", "MVS", "bs2000"] {
+        assert_eq!(with(flag, "IF A UNEQUAL B STOP RUN."), [""; 0], "{flag}");
+    }
+}
+
+/// The dialects of FLAG which do not have what a rule in the text of the Language Reference of
+/// Enterprise Developer 11.0 with these icons allows: OSVS stands for DOS/VS COBOL too, and ANS85
+/// for VS COBOL II (HRLHLHNOTN); the others have the icons of `ICON_DIALECTS`.
+fn lacking(icons: &[&str]) -> Vec<&'static str> {
+    let has = |any: &[&str]| icons.iter().any(|i| any.contains(i));
+    let all: [(&'static str, &[&str]); 8] = [
+        ("OSVS", &["OSVS"]),
+        ("DOSVS", &["OSVS"]),
+        ("VSC2", &["VSC2", "ANS85"]),
+        ("ANS85", &["ANS85"]),
+        ("COBOL370", &["ANS85", "VSC2", "COB370"]),
+        ("OS390", &["ANS85", "VSC2", "COB370", "OS390"]),
+        ("ENTCOBOL", &["ANS85", "VSC2", "COB370", "OS390", "ENT"]),
+        ("ISO2002", &["ANS85", "ISO2002"]),
+    ];
+    all.into_iter().filter(|(_, with)| !has(with)).map(|(flag, _)| flag).collect()
+}
+
+/// The dialects of FLAG with FLAGAS"S" which object to the program.
+fn flagging(source: &str) -> Vec<&'static str> {
+    let all = ["OSVS", "DOSVS", "VSC2", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"];
+    all.into_iter().filter(|f| !objections(&format!("$SET FLAG\"{f}\" FLAGAS\"S\"\n{source}"), "MF").is_empty()).collect()
+}
+
+/// FLAG of the rules in the text of the Language Reference of Enterprise Developer 11.0 which
+/// have icons (`tools/mf-manuals/texticon-review.tsv`).
+#[test]
+fn flags_of_micro_focus_by_the_icons_of_rules() {
+    let source = |data: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9. 01 C PIC X(4). 01 G. 05 H PIC X. 05 K PIC X. 01 G2. 05 H PIC X.\n\
+             01 T. 05 E PIC 9 OCCURS 3 INDEXED BY I.\n{data}\nPROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        )
+    };
+    let none = source("", "MOVE A TO B.");
+    assert_eq!(flagging(&none), [""; 0]);
+    let cases: &[(&[&str], String)] = &[
+        // HRLHLHPDF60A: THEN for THAN; = TO, > THAN and < THAN.
+        (&["OSVS", "MF"], source("", "IF A GREATER THEN B STOP RUN.")),
+        (&["OSVS"], source("", "IF A > THAN B STOP RUN.")),
+        (&["OSVS"], source("", "IF A = TO B STOP RUN.")),
+        // HRLHLHPDF90A and HRLHLHPDFC01: NEXT SENTENCE with END-IF and END-SEARCH.
+        (&["VSC2", "MF"], source("", "IF A = B NEXT SENTENCE END-IF.")),
+        (&["VSC2", "MF"], source("", "SEARCH E WHEN E(I) = 1 NEXT SENTENCE END-SEARCH.")),
+        // HRLHLHPDFC07: the receiving item of STRING reference-modified.
+        (&["MF", "OS390"], source("", "STRING K DELIMITED SIZE INTO C(1:2).")),
+        // HRLHLHPDF60U: CORRESPONDING with reference modification, which ANS85 forbids.
+        (&["MF"], source("", "MOVE CORRESPONDING G(1:2) TO G2.")),
+        // HRLHLHPDF804: GIVING, in either order, and OMITTED.
+        (&["MF"], source("", "CALL \"Q\" GIVING A.")),
+        (&["MF"], source("", "CALL \"Q\" GIVING A USING B.")),
+        (&["MF"], source("", "CALL \"Q\" USING OMITTED.")),
+        // HRLHLHCPRO01U: THEN or AND between imperative statements.
+        (&["OSVS"], source("", "MOVE A TO B THEN MOVE B TO A.")),
+        (&["OSVS"], source("", "MOVE A TO B AND MOVE B TO A.")),
+        // HRLHLHPDFC06: statements after STOP RUN.
+        (&["OSVS", "VSC2", "MF"], source("", "STOP RUN MOVE A TO B.")),
+        // HRLHLHPDF40R: VALUES ARE in format 1.
+        (&["OSVS"], source("01 V PIC 9 VALUES ARE 1.", "MOVE A TO B.")),
+        // HRLHLHPDF40K: REDEFINES after PICTURE, and a qualified data-name-2.
+        (&["MF"], source("01 D PIC 9. 01 D2 PIC 9 REDEFINES D.", "MOVE A TO B.")),
+        (&["OSVS"], source("01 Q. 05 Q1 PIC 9. 05 Q2 REDEFINES Q1 OF Q PIC 9.", "MOVE A TO B.")),
+        // HRLHLHCLANU01: X, Z and H literals, concatenation.
+        (&["VSC2", "MF"], source("", "MOVE X\"41\" TO C.")),
+        (&["MF"], source("", "MOVE Z\"AB\" TO C.")),
+        (&["MF"], source("", "MOVE H\"41\" TO A.")),
+        (&["ISO2002", "MF", "XOPEN"], source("", "MOVE \"A\" & \"B\" TO C.")),
+        // HRLHLHPDFX01 and HRLHLHPDFX02: no period after AUTHOR, a literal for the program name.
+        (&["OSVS", "VSC2"], source("", "MOVE A TO B.").replace("PROGRAM-ID. P.", "PROGRAM-ID. P.\nAUTHOR ME.")),
+        (&["OSVS", "VSC2", "MF"], source("", "MOVE A TO B.").replace("PROGRAM-ID. P.", "PROGRAM-ID. \"P\".")),
+    ];
+    let with_files = |io: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO \"F\" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY R.\nSELECT L ASSIGN TO \"L\".\n{io}\
+             DATA DIVISION. FILE SECTION.\nFD F.\n01 R PIC X.\nFD L.\n01 LR PIC X.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n\
+             PROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        )
+    };
+    // Each with the program without the rule, whose flags it has as well.
+    let io = "I-O-CONTROL. SAME AREA FOR F L SAME RECORD AREA FOR F L.\n";
+    let more: &[(&[&str], String, String)] = &[
+        // HRLHLHPDFC05: THEN for THAN in START.
+        (&["MF"], with_files("", "START F KEY GREATER THAN R.").replace("THAN", "THEN"), with_files("", "START F KEY GREATER THAN R.")),
+        // HRLHLHPDFC0E: ADVANCING PAGE with END-OF-PAGE, not ANS85; END-OF-PAGE itself is ANS85.
+        (&["MF"], with_files("", "WRITE LR AFTER ADVANCING PAGE AT END-OF-PAGE MOVE 1 TO A."), with_files("", "WRITE LR AFTER ADVANCING PAGE.")),
+        // HRLHLHPDF20A: a period after each clause of I-O-CONTROL.
+        (&["OSVS", "VSC2"], with_files(&io.replacen(" SAME RECORD", ". SAME RECORD", 1), "MOVE 1 TO A."), with_files(io, "MOVE 1 TO A.")),
+        // HRLHLHPDF201: the header of the environment division left out, which is then the first.
+        (&["MF"], "CONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 A PIC 9.\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n".to_string(), String::new()),
+    ];
+    let wrong: Vec<String> = cases
+        .iter()
+        .filter_map(|(icons, source)| {
+            let (got, wanted) = (flagging(source), lacking(icons));
+            (got != wanted).then(|| format!("{icons:?}: {got:?}, not {wanted:?}, in {}", source.lines().skip(5).collect::<Vec<_>>().join(" ")))
+        })
+        .collect();
+    let wrong: Vec<String> = wrong
+        .into_iter()
+        .chain(more.iter().filter_map(|(icons, source, plain)| {
+            let base = if plain.is_empty() { Vec::new() } else { flagging(plain) };
+            let got = flagging(source);
+            let lacks = lacking(icons);
+            let wanted: Vec<&str> = ["OSVS", "DOSVS", "VSC2", "ANS85", "COBOL370", "OS390", "ENTCOBOL", "ISO2002"]
+                .into_iter()
+                .filter(|f| lacks.contains(f) || base.contains(f))
+                .collect();
+            (got != wanted).then(|| format!("{icons:?}: {got:?}, not {wanted:?}, in {}", source.lines().skip(5).collect::<Vec<_>>().join(" ")))
+        }))
+        .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// FLAG in the environment division and the file section (HRLHLHPDF205, HRLHLHPDF209 and
@@ -2243,6 +2376,108 @@ fn micro_focus_by_the_diagrams_of_the_statements() {
     // More groups of SET TO TRUE or FALSE, MF JVM NET (GUID-5A2A8882).
     assert_eq!(flagged(conditions, "SET F1 TO FALSE F2 TO TRUE."), icons);
     assert_eq!(flagged(conditions, "SET F1 TO FALSE."), ["ANS85", "COBOL370", "OS390"]);
+}
+
+/// What only the diagrams of Enterprise Developer and Visual COBOL 3.0 to 10.0 have (the fifth
+/// batch): ADD without TO before GIVING (lrpdf807), CALL of a nested program or a prototype
+/// (lrpdf829, ISO2002 MF) and SHARING WITH READ ONLY (lrpdf206 to 209).
+#[test]
+fn micro_focus_by_the_diagrams_of_3_0() {
+    let file = "INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' SHARING WITH READ ONLY.";
+    let fd = "FILE SECTION. FD F. 01 R PIC X.";
+    let ws = "WORKING-STORAGE SECTION. 01 N PIC 9(4). 01 B PIC 9(4).";
+    assert_eq!(micro_focus(file, fd, "CONTINUE."), [""; 0]);
+    assert_eq!(micro_focus("", ws, "ADD N B GIVING N."), [""; 0]);
+    assert!(parse(&program("01 N PIC 9(4). 01 B PIC 9(4).", "ADD N B GIVING N."), "MF").to_xml(false).contains("<giving>"));
+    for call in ["CALL NESTED.", "CALL 'X' AS NESTED.", "CALL 'X' AS PROTO1."] {
+        assert_eq!(micro_focus("", ws, call), [""; 0], "{call}");
+    }
+    let with = |flag: &str, statements: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\nDATA DIVISION. {ws}\n\
+             PROCEDURE DIVISION.\nMAIN.\n{statements}\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with("ANS85", "CALL NESTED."), ["NESTED"]);
+    assert_eq!(with("ISO2002", "CALL NESTED."), [""; 0]);
+    assert_eq!(with("ANS85", "ADD N B GIVING N."), [""; 0]);
+    // The header of the working-storage section left out where it comes first (GUID-CDE1F36E of
+    // 5.0 to 7.0); elsewhere it would hide a wrong entry of the section before.
+    assert_eq!(micro_focus("", "01 A PIC X. 01 B PIC 9.\nLINKAGE SECTION. 01 L PIC X.", "DISPLAY A B."), [""; 0]);
+    let headerless = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n01 A PIC X.\nPROCEDURE DIVISION.\nDISPLAY A.\n";
+    assert!(parse(headerless, "MF").to_xml(false).contains("<workingStorageSection>"));
+    assert_ne!(objections(headerless, "GC"), [""; 0]);
+}
+
+/// The JVM COBOL reference of Visual COBOL 11.0 (GUID-8C5F2B20), and what of it only Enterprise
+/// Developer 9.0 has.
+#[test]
+fn micro_focus_by_the_jvm_cobol_reference() {
+    let ok = |source: &str| {
+        let r = parse(source, "MF");
+        assert!(r.valid, "{source}\n{:?}", r.errors);
+        assert_eq!(objections(source, "MF"), [""; 0], "{source}");
+    };
+    let class = |members: &str| format!("CLASS-ID C1.\n01 F1 STRING.\n{members}\nEND CLASS C1.\n");
+    let method = |data: &str, statements: &str| {
+        class(&format!("METHOD-ID M1.\nLOCAL-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{statements}\nGOBACK.\nEND METHOD."))
+    };
+    // An indexer (GUID-3148BD21), and the words PROCEDURE DIVISION in a property (GUID-DC9A6B61).
+    ok(&class(
+        "01 ARR STRING OCCURS 100.\nINDEXER-ID STRING.\nPROCEDURE DIVISION USING BY VALUE I AS BINARY-LONG.\n\
+         GETTER.\nSET PROPERTY-VALUE TO ARR[I]\nSETTER.\nSET ARR[I] TO PROPERTY-VALUE\nEND INDEXER.",
+    ));
+    ok(&class("PROPERTY-ID P1 BINARY-LONG.\nPROCEDURE DIVISION\nGETTER.\nSET PROPERTY-VALUE TO 1\nEND PROPERTY."));
+    // YIELDING in a signature (GUID-6B8BB4BF); PARAMS in the header (GUID-ED0FD1A6).
+    ok(&class("ITERATOR-ID EVENS YIELDING RES AS BINARY-LONG STATIC.\nPROCEDURE DIVISION.\nGOBACK.\nEND ITERATOR."));
+    ok(&class("METHOD-ID M2.\nPROCEDURE DIVISION USING PARAMS ARGS AS STRING OCCURS ANY.\nGOBACK.\nEND METHOD."));
+    // CONSTRAINTS without IS, with a type specifier (GUID-C9A2889E).
+    ok("CLASS-ID C2 USING T.\nCONSTRAINTS.\nCONSTRAIN T IMPLEMENTS TYPE IComparable REFERENCE TYPE.\nEND CLASS C2.\n");
+    // A type of attributes (GUID-61E69698), and NAME before a property in an attribute (GUID-88EDFF44).
+    ok("ATTRIBUTE-ID AUTHORATTRIBUTE PUBLIC USAGE IS CLASS METHOD MULTIPLE.\n01 AUTHORNAME STRING PROPERTY.\n\
+        METHOD-ID NEW (AUTH AS STRING).\nSET AUTHORNAME TO AUTH\nEND METHOD.\nEND ATTRIBUTE.\n");
+    ok(&class("01 BOOK STRING ATTRIBUTE AUTHOR(NAME AUTHORNAME = \"B. F.\")."));
+    // Constants with a type (GUID-AD6B1202, GUID-F371F594).
+    ok(&class("78 K1 BINARY-LONG VALUE 3 STATIC PUBLIC."));
+    ok("ENUM-ID E1.\n78 RED BINARY-LONG VALUE 1.\n78 BLUE BINARY-LONG VALUE 2.\nEND ENUM.\n");
+    // Expressions (GUID-CF8F85BD).
+    let locals = "01 A STRING OCCURS ANY. 01 N BINARY-LONG OCCURS ANY. 01 S STRING. 01 O TYPE C1. 01 D TYPE D1.";
+    for statement in [
+        "SET A TO TABLE OF (\"a\" \"b\")",
+        "SET N TO TABLE OF BINARY-LONG SIZE (3)",
+        "SET O TO NEW C1(PROPERTY F1 = \"a\")",
+        "INVOKE SELF::M2(PARAMETER X = 1)",
+        "SET S TO NAME OF TYPE C1",
+        "SET S TO NAME OF TYPE C1::M1",
+        "IF S CONTAINS \"a\" CONTINUE END-IF",
+        "INVOKE RUN D(1)",
+        "INVOKE AWAIT O::M3()",
+    ] {
+        ok(&method(locals, statement));
+    }
+    // PERFORM of Enterprise Developer 9.0 (GUID-0A827FF0).
+    for statement in [
+        "PERFORM VARYING AUTO C THROUGH A\nCONTINUE\nEND-PERFORM",
+        "PERFORM VARYING S THROUGH \"abc\"\nCONTINUE\nEND-PERFORM",
+        "PERFORM VARYING I AS BINARY-LONG FROM 1 BY 1 UNTIL EXIT\nEXIT PERFORM\nEND-PERFORM",
+        "PERFORM USING X AS STRING = \"a\" Y AS STRING = \"b\"\nCONTINUE\nEND-PERFORM",
+        "PERFORM USING AUTO Z = NEW C1()\nCONTINUE\nEND-PERFORM",
+        "SET S TO S & \"a\"",
+    ] {
+        ok(&method(locals, statement));
+    }
+    // A section called as a function, with BY phrases (GUID-507DB86F of Enterprise Developer 9.0);
+    // COMPUTE of boolean items (format 2 of HRLHLHPDF809).
+    let program = |data: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n\
+             MAIN SECTION.\n{statements}\nSTOP RUN.\nADDS SECTION (P1 AS BINARY-LONG, P2 AS BINARY-LONG) RETURNING R AS BINARY-LONG.\n\
+             ADD P1 P2 GIVING R.\n"
+        )
+    };
+    ok(&program("01 N BINARY-LONG.", "COMPUTE N = ADDS(BY VALUE 1 BY VALUE 2)."));
+    ok(&program("01 B1 PIC 1(8). 01 B2 PIC 1(8).", "COMPUTE B1 = B1 B-AND B2."));
 }
 
 /// The diagrams of Visual COBOL 11.0 which are not under a heading 一般形式 (the sixth batch).

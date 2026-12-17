@@ -333,6 +333,14 @@ impl Translator<'_> {
             };
             return self.moved_text(text, to);
         }
+        // Characters to a number with RM of Micro Focus, as to an item justified right, see `move_to`
+        // in cobaltite-ir.
+        let is_right = matches!(&*to.kind, Kind::RightText) && to.part.is_none() && to.cut.is_none() && !self.is_group(to);
+        if let Some(n) = to.item.filter(|_| is_right).and_then(|i| self.format(i)) {
+            let text = self.text(from, to.size)?;
+            let number = Place { kind: std::rc::Rc::new(n.kind()), ..to.clone() };
+            return self.put_bytes(&number, &format!("Cobol.right({}, {})", text.full, to.size));
+        }
         if let Some(n) = self.number_as_bytes(to) {
             let text = self.text(from, to.size)?;
             let is_digits = matches!(n, Format::Fixed(n) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)));

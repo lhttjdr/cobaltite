@@ -219,3 +219,34 @@ fn control() {
 fn typed_out(data: &str, procedure: &str) -> String {
     typed(&source("", data, procedure), "[]")
 }
+
+/// MS (HRLHLHDMSO01 of Visual COBOL 3.0 to 11.0): LIN and COL in a position specification,
+/// the cursor where no place is given, a group as one item, UPDATE, LENGTH-CHECK, and the
+/// ACCEPTREFRESH which it sets (HRCDRHCDIR10).
+#[test]
+fn microsoft() {
+    let data = "01 H.\n 05 HA PIC X(2) VALUE 'AA'.\n 05 FILLER PIC X VALUE '-'.\n 05 HB PIC X(2) VALUE 'BB'.\n\
+                01 X PIC X(4) VALUE 'ABCD'.\n01 Y PIC X(4) VALUE 'QQQQ'.\n01 N PIC 99 VALUE 5.\n\
+                SCREEN SECTION.\n01 S.\n 05 LINE 1 COLUMN 1 PIC X(4) USING X.\n 05 LINE 2 COLUMN 1 PIC X(4) TO Y.";
+    let screen = |set: &str, procedure: &str, keys: &str| {
+        let out = typed(&format!("$SET {set}\n{}", source("", data, procedure)), keys);
+        out.rsplit("--- screen ").next().unwrap().to_string()
+    };
+    let ms = |procedure: &str, keys: &str| screen("MS", procedure, keys);
+    assert_eq!(ms("MOVE 2 TO LIN MOVE 3 TO COL DISPLAY (LIN, COL) 'AB' DISPLAY (LIN + 1, COL - 1) 'C'.", "[]"), end("3,3", "\n  AB\n C\n"));
+    // ERASE without a place clears from the cursor on, and not the whole screen.
+    let erase = "DISPLAY (1, 1) 'ABCDEF' (2, 1) 'GHIJ' DISPLAY (1, 3) 'x' DISPLAY ERASE.";
+    assert_eq!(ms(erase, "[]"), end("1,4", "ABx\n"));
+    assert_eq!(screen("NOMS", erase, "[]"), end("1,1", ""));
+    // A group is one item.
+    assert_eq!(ms("DISPLAY (1, 1) H.", "[]"), end("1,6", "AA-BB\n"));
+    // Without UPDATE the field starts with spaces; ACCEPT at the cursor.
+    assert_eq!(ms("ACCEPT (1, 1) X DISPLAY (2, 1) X.", "['z{Enter}']"), end("2,5", "z\nz\n"));
+    assert_eq!(ms("ACCEPT (1, 1) X WITH UPDATE DISPLAY (2, 1) X.", "['z{Enter}']"), end("2,5", "zBCD\nzBCD\n"));
+    assert_eq!(ms("DISPLAY (2, 3) 'AB' ACCEPT X WITH UPDATE DISPLAY (5, 1) X.", "['z{Enter}']"), end("5,5", "\n  ABzBCD\n\n\nzBCD\n"));
+    assert_eq!(ms("MOVE SPACE TO X ACCEPT (1, 1) X WITH LENGTH-CHECK UPDATE DISPLAY (2, 1) X.", "['{Enter}abcd{Enter}']"), end("2,5", "abcd\nabcd\n"));
+    // ACCEPTREFRESH: X is moved to its item before ACCEPT.
+    assert_eq!(ms("DISPLAY S MOVE 'WXYZ' TO X ACCEPT S DISPLAY (3, 1) X Y.", "['{Enter}']"), end("3,9", "WXYZ\n\nWXYZQQQQ\n"));
+    let errors = lowered(&format!("$SET MS\n{}", source("", data, "ACCEPT (1, 1) N."))).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("ACCEPT of N without UPDATE with MS")), "{errors:?}");
+}

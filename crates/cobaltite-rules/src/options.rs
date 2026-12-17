@@ -84,9 +84,14 @@ pub struct Settings {
     /// CHARSET"EBCDIC" sets it at the end (HRCDRHCDIR1T), and then the data is EBCDIC and the
     /// order that of its bytes; otherwise it is not supported.
     pub native_ebcdic: bool,
-    /// MS of Micro Focus: the special registers LIN and COL are declared, each `PIC S9(4) COMP`
-    /// (HRLHLHDMSO01U902 in Visual COBOL 8.0). Programs with it are not executed.
+    /// MS of Micro Focus, also IBM-MS and PC1: the syntax and behaviour of Microsoft COBOL V1.0 and
+    /// V2.0 (HRLHLHDMSO01 of Visual COBOL 3.0 to 11.0; lhdmso01 of Net Express 5.0). The special
+    /// registers LIN and COL are declared, each `PIC S9(4) COMP` (HRLHLHDMSO01U902).
     pub ms: bool,
+    /// ACCEPTREFRESH of Micro Focus (HRCDRHCDIR10): before ACCEPT of an item of the SCREEN
+    /// SECTION, the items in it with USING get the value of their item, and those with TO are
+    /// emptied. MS, IBM-MS and PC1 set it.
+    pub accept_refresh: bool,
     /// FLAG and FLAGAS of Micro Focus: the dialect of which it flags what it lacks, and how.
     /// The grammars know what OSVS, DOSVS and VSC2 lack; with the others such flags as errors
     /// are refused, as what fails to compile is not known.
@@ -167,6 +172,14 @@ pub struct Settings {
     pub traces: bool,
     /// REPORT-LINE of Micro Focus: how long a line of a report can be, 256 by default (HRCDRHCDIR5M).
     pub report_line: usize,
+    /// RM of Micro Focus: `Some(false)` with RM, `Some(true)` with RM"ANSI", `None` with NORM, its default
+    /// (HRCDRHCDIR5R). What it changes besides the directives it sets is in cobaltite-ir.
+    pub rm: Option<bool>,
+    /// The sign which a numeric item had without SIGN before RM set it, which NORM sets back.
+    pub sign_before_rm: Option<Option<crate::DefaultSign>>,
+    /// SEQUENTIAL"LINE" of Micro Focus, which RM sets: files whose organization is sequential,
+    /// told or not, are line sequential (HRCDRHCDIR5X). SEQUENTIAL"RECORD" is its default.
+    pub sequential_lines: bool,
 }
 
 /// The compilers whose options are known here.
@@ -211,8 +224,10 @@ enum Effect {
     NativeEbcdic(bool),
     /// FDCLEAR or NOFDCLEAR.
     ClearAfterWrite(bool),
-    /// MS or NOMS: what is declared. Refused when it is on.
+    /// MS or NOMS.
     Ms(bool),
+    /// ACCEPTREFRESH or NOACCEPTREFRESH.
+    AcceptRefresh(bool),
     /// FLAG with its dialect, or NOFLAG.
     Flag(Option<String>),
     /// FLAGAS with its severity, or NOFLAGAS.
@@ -238,6 +253,9 @@ enum Effect {
     RecordWords(bool),
     Trace(bool),
     ReportLine(usize),
+    /// RM of Micro Focus, with RM"ANSI" `Some(true)`, or NORM, `None`, with the directives they set.
+    Rm(Option<bool>),
+    SequentialLines(bool),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
     /// ACU of Micro Focus, with the directives it sets, or NOACU.
@@ -309,6 +327,7 @@ impl Settings {
             fast_init,
             object_working_storage: None,
             ms: false,
+            accept_refresh: false,
             flag: None,
             flag_as: None,
             zero_length_false: false,
@@ -334,6 +353,9 @@ impl Settings {
             record_words: false,
             traces: false,
             report_line: 256,
+            rm: None,
+            sign_before_rm: None,
+            sequential_lines: false,
             native_ebcdic: false,
         }
     }
@@ -461,12 +483,17 @@ impl Settings {
             Effect::IdentifierLength(n) => self.identifier_length = Some(n),
             Effect::NativeEbcdic(is_ebcdic) => self.native_ebcdic = is_ebcdic,
             Effect::ClearAfterWrite(clears) => self.clears_after_write = clears,
-            // Its registers are known, though such programs are not executed.
+            // It sets DEFAULTBYTE"0" and ACCEPTREFRESH "immediately" (cyadir of Object COBOL 4.1,
+            // HRCDRHCDIR4H of Visual COBOL 8.0).
             Effect::Ms(true) => {
                 self.ms = true;
-                return Err(refused(&format!("the option {}", s.text), MS));
+                for each in settings(MS_SETS).expect("these are directives") {
+                    let effect = by_set(family)(&each, &self.rules);
+                    self.take(&each, effect, family, Place::BeforeAll)?;
+                }
             }
             Effect::Ms(false) => self.ms = false,
+            Effect::AcceptRefresh(refreshes) => self.accept_refresh = refreshes,
             Effect::Flag(flag) => {
                 self.flag = flag;
                 self.flags_known(s)?;
@@ -496,23 +523,32 @@ impl Settings {
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
             Effect::ReportLine(length) => self.report_line = length,
+            Effect::SequentialLines(are_lines) => self.sequential_lines = are_lines,
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
             // in the page of a dialect sets in turn does not count, as the page gives what is set in
             // the end: that of ANS85 has NOOPTIONAL-FILE before NORM, which sets OPTIONAL-FILE.
-            // ACU sets its directives in the same way, and ACU in such a list only itself.
-            Effect::Dialect(_) | Effect::Acu(true) => {
+            // ACU, RM and NORM set their directives in the same way, and ACU or RM in such a list,
+            // as RM"ANSI" in that of DIALECT"RM", only itself.
+            Effect::Dialect(_) | Effect::Acu(true) | Effect::Rm(_) => {
                 if matches!(effect, Effect::Acu(_)) {
                     self.acu = true;
                 }
                 let directives = match effect {
                     Effect::Dialect(directives) => directives,
+                    Effect::Rm(None) => NORM,
+                    Effect::Rm(Some(false)) => RM_SETS,
+                    Effect::Rm(Some(true)) => RM_ANSI_SETS,
                     _ => ACU_SETS,
                 };
-                for each in settings(directives).expect("the lists of DIALECT, NORM and ACU are directives") {
+                for each in settings(directives).expect("the lists of DIALECT, NORM, RM and ACU are directives") {
                     let effect = match by_set(family)(&each, &self.rules) {
                         Effect::Dialect(_) => Effect::None,
                         Effect::Acu(on) => {
                             self.acu = on;
+                            Effect::None
+                        }
+                        Effect::Rm(rm) => {
+                            self.rm = rm;
                             Effect::None
                         }
                         effect => effect,
@@ -520,6 +556,21 @@ impl Settings {
                     if let Err(why) = self.take(&each, effect, family, Place::BeforeAll) {
                         *self = before;
                         return Err(refused(&format!("the option {}", s.text), &format!("as it sets {}: {why}", each.text)));
+                    }
+                }
+                // The sign which RM takes is its own, and NORM gives back the one before (HRCDRHCDIR5R).
+                if let Effect::Rm(rm) = effect {
+                    self.rm = rm;
+                    match rm {
+                        Some(_) if before.rm.is_none() => self.sign_before_rm = Some(before.rules.storage.default_sign),
+                        Some(_) => {}
+                        None => {
+                            if let Some(sign) = self.sign_before_rm.take() {
+                                let mut rules = Rules::clone(&self.rules);
+                                rules.storage.default_sign = sign;
+                                self.rules = Arc::new(rules);
+                            }
+                        }
                     }
                 }
             }
@@ -1094,20 +1145,33 @@ const MF_DIALECTS: &[(&str, &str)] = &[
         NOPROGIDCOMMENT NOPROTECTLINKAGE QUAL QUALPROC QUOTE NORDW RECMODE"F" REMAINDER"1" NORESEQ NORM
         RTNCODETYPE"COMP5" RTNCODESIZE"4" NOSEQCHK SOURCEFORMAT"FIXED" NOSPZERO NOSTICKYLINKAGE NOSTICKYPERFORM
         SWITCHTYPE"3" SYMBSTART"1" TRUNC NOTRUNCCOPY WARNING"3" NOXOPEN ZEROLENGTHFALSE NOZEROSEQ NOZWB"#),
+    // Visual COBOL and Enterprise Developer have no page of them; DIALECT"SAA1" and "SAA2" set these in cyadir of
+    // Server Express 1.0, 2.0 and 2.2 SP1, the same in all three.
+    ("SAA1", r#"NOANS85 AREACHECK NOCOBOLDIR COMS85 COPYLBR NODATE DBCS"2" DEFAULTBYTE"0" FLAG"SAA" FLAGCD"W"
+        FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" IBMCOMP NOMF NOMFCOMMENT NESTCALL ODOOSVS ODOSLIDE NOOPTIONALFILE
+        RTNCODESIZE"2" SAA"1" NOSEG WARNING"3" ZEROLENGTHFALSE"#),
+    ("SAA2", r#"AREACHECK NOCOBOLDIR COMS85 COPYLBR NODATE DBCS"2" DEFAULTBYTE"0" FLAG"SAA" FLAGCD"W"
+        FOLDCALLNAME"UPPER" FOLDCOPYNAME"UPPER" IBMCOMP NOMF NOMFCOMMENT NESTCALL ODOOSVS ODOSLIDE NOOPTIONALFILE
+        RTNCODESIZE"2" SAA"2" NOSEG WARNING"3" ZEROLENGTHFALSE"#),
 ];
 
-/// Why the other dialects of DIALECT are refused (HRCDRHCDIR2P). SAA1 and SAA2 have no page.
+/// Why the other dialects of DIALECT are refused (HRCDRHCDIR2P).
 const MF_DIALECTS_REFUSED: &[(&str, &str)] = &[
-    // GUID-FFB75D4D-7D3D-4AC7-98F0-D47BA5A0F71E
-    ("RM", "as it does more than its directives, such as LOCK MODE IS AUTOMATIC for all files"),
+    // GUID-FFB75D4D-7D3D-4AC7-98F0-D47BA5A0F71E of Visual COBOL 8.0 and 11.0 and Enterprise Developer 11.0. LOCK MODE IS
+    // AUTOMATIC for all files would change nothing here, as for RM; the subset of IBMCOMP and the flag are not told.
+    ("RM", "as it sets only a subset of the flags of IBMCOMP, which its page does not name, and a flag for GIVING and RETURNING of CALL, besides directives which are not supported, such as FILETYPE\"21\""),
 ];
 
-/// What NORM sets (HRCDRHCDIR5R).
 /// What ACU sets (GUID-338E190E, Visual COBOL 8.0): its other effects are those of `Settings::acu`.
 const ACU_SETS: &str = r#"ACUSYNC ACUCOMMENT ACUUNDERSCORE LOCALSOURCEFORMAT MFSYNC"8" ALIGN"8 OPT" COMP5"1" COMP6"3" DISPLAY"CRT"
     IDENTIFIERLEN"62" NOMFCOMMENT NORESEQ SIGN"ACU" TRUNC"ACU""#;
 
+/// What NORM sets (HRCDRHCDIR5R).
 const NORM: &str = r#"COMP-6"2" SEQUENTIAL"RECORD" TRUNC"ANSI" NOOLDINDEX OPTIONAL-FILE NORETRYLOCK ALIGN"8 OPT""#;
+
+/// What RM and RM"ANSI" set, with the sign which they take for signed numeric items (HRCDRHCDIR5R).
+const RM_SETS: &str = r#"COMP-6"1" DISPLAY"CRT" SEQUENTIAL"LINE" NOTRUNC OLDINDEX NOOPTIONAL-FILE RETRYLOCK ALIGN"2 FIXED" SIGN"TRAILING-SEPARATE""#;
+const RM_ANSI_SETS: &str = r#"COMP-6"1" SEQUENTIAL"RECORD" NOTRUNC OLDINDEX NOOPTIONAL-FILE RETRYLOCK ALIGN"2 FIXED" SIGN"TRAILING""#;
 
 /// NOANS85 and ANS85"SYNTAX" give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express
 /// 2.0), but for the conditions which have others in ANSI'85 the manuals give these only for a missing
@@ -1119,9 +1183,9 @@ const ANS74: &str = "as the manuals give the file statuses of ANSI'74 for few of
 const ISO2002: &str = "as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, \
     and the values which it adds to the file statuses";
 
-/// MS, MS"1", MS"2", IBM-MS and PC1 (HRCDRHCDIR4H of Visual COBOL 8.0, 3L, 52): strict mode takes their words, see
+/// What MS, MS"1", MS"2", IBM-MS and PC1 set (HRCDRHCDIR4H of Visual COBOL 8.0, 3L, 52). Strict mode takes their words, see
 /// `WordDirectives` of cobaltite-grammars.
-const MS: &str = "as the manual tells which words it reserves, but not what else it changes for Microsoft COBOL V1 and V2 or IBM COBOL 1.00";
+const MS_SETS: &str = r#"DEFAULTBYTE"0" ACCEPTREFRESH"#;
 
 /// The name which MAPNAME makes of a program name (HRCDRHCDIR8X; cyadir of Server Express 2.0): its
 /// first 8 characters, a digit at the start made a letter, 0 J and 1 to 9 A to I, and each hyphen 0.
@@ -1170,10 +1234,10 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
     ("DBCHECK", ""), ("DBCS", "3"), ("NODBCSSOSI", ""), ("DBSPACE", ""), ("DEEDIT", "2"), ("NODG", ""), ("NODOSVS", ""),
     ("DYNAM", ""), ("NOENTCOBOL", ""),
     ("NOHOSTNUMCOMPARE", ""), ("NOHOSTNUMMOVE", ""), ("NOIBMMS", ""), ("NOINDD", ""), ("NOLIBRARIAN", ""), ("NOMAPNAME", ""),
-    ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDINDEX", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
+    ("NOMS", ""), ("NOODOOSVS", ""), ("NOOLDCOPY", ""), ("NOOLDNEXTSENTENCE", ""), ("NOOLDREADINTO", ""),
     ("NOOS390", ""), ("NOOSVS", ""), ("NOOUTDD", ""), ("NOPANVALET", ""), ("NOPC1", ""), ("PERFORMTYPE", "MF"), ("PERFORMTYPE", "ROCKET"),
     ("NOPROGIDCOMMENT", ""), ("NOPROTECTLINKAGE", ""), ("QUAL", ""), ("QUALPROC", ""), ("NORDW", ""), ("REPORTLINE", "256"),
-    ("SEQUENTIAL", "RECORD"), ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
+    ("NOSPZERO", ""), ("NOSTICKYLINKAGE", ""),
     ("NOSTICKYPERFORM", ""), ("SYMBSTART", "1"), ("NOTRACE", ""), ("NOTRUNCCOPY", ""), ("NOVSC2", ""), ("NOXOPEN", ""),
     ("NOZWB", ""),
 ];
@@ -1191,7 +1255,7 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
     ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
     ("LANGLEVEL", "24"), ("LINKALIAS", "ALL"), ("LITVALSIZE", "4"), ("NOLNKALIGN", ""), ("LOCALCOUNT", "0"), ("LOCKTYPE", "0"), ("NOMFSYNC", ""), ("NOSYNC", ""),
     ("NOMVS", ""), ("NONATIVEFLOATINGPOINT", ""), ("NONCHAR", ""), ("NONLS", ""), ("NOOLDBLANKLINE", ""), ("NOOLDSTRMIX", ""),
-    ("PARAMCOUNTCHECK", ""), ("PERFORMOPT", ""), ("NOPRINTEXT", ""), ("NOPROGIDINTNAME", ""), ("NORETRYLOCK", ""),
+    ("PARAMCOUNTCHECK", ""), ("PERFORMOPT", ""), ("NOPRINTEXT", ""), ("NOPROGIDINTNAME", ""),
     ("REWRITELS", ""), ("NORWHARDPAGE", ""), ("SEG", ""), ("NOSHAREOUTDD", ""), ("NOSIGNFIXUP", ""), ("SWITCHTYPE", "1"), ("SYSPUNCH", "132"),
     ("TERMPAGE", ""), ("TRUNCINC", "10"), ("UNICODE", "NATIVE"), ("NOWB", ""), ("NOWB2", ""), ("NOWB3", ""),
 ];
@@ -1370,10 +1434,21 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("NOCOMS85", _) if is_plain => Effect::None,
         ("MS" | "IBMMS" | "PC1", _) => Effect::Ms(true),
         // NORM sets what RM changes back (HRCDRHCDIR5R).
-        ("NORM", _) if is_plain => Effect::Dialect(NORM),
+        ("NORM", _) if is_plain => Effect::Rm(None),
         ("ACU", _) if is_plain => Effect::Acu(true),
         ("NOACU", _) if is_plain => Effect::Acu(false),
-        ("RM", _) => Refused("as it sets OLDINDEX and RETRYLOCK, which are not supported (HRCDRHCDIR5R)"),
+        // What RM does besides the directives it sets is in cobaltite-ir, see `Settings::rm`.
+        ("RM", _) if is_plain => Effect::Rm(Some(false)),
+        ("RM", Some("ANSI")) => Effect::Rm(Some(true)),
+        ("RM", Some("BEEP")) => Refused("as its page does not tell whether it sets RM\"ANSI\" as well"),
+        // HRCDRHCDIR4P: an index is a binary subscript of 16 bits, up to 65535, see `index` in cobaltite-ir.
+        ("OLDINDEX", _) if is_plain => rule("storage.index", "2"),
+        ("NOOLDINDEX", _) if is_plain => rule("storage.index", "4"),
+        // HRCDRHCDIR5P: READ waits until another program has given up the lock, which `cobaltite run`
+        // does not see, see docs/compatibility.md.
+        ("RETRYLOCK" | "NORETRYLOCK", _) if is_plain => Effect::None,
+        ("SEQUENTIAL", Some("LINE")) => Effect::SequentialLines(true),
+        ("SEQUENTIAL", Some("RECORD")) => Effect::SequentialLines(false),
         ("NOANS85", _) if is_plain => Refused(ANS74),
         ("ANS85", Some("SYNTAX")) => Refused(ANS74),
         ("ISO2002", _) => Refused(ISO2002),
@@ -1383,6 +1458,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("SAA", None | Some("1" | "2")) => Effect::None,
         ("NOSAA", _) if is_plain => Effect::None,
         ("NOMS", _) if is_plain => Effect::Ms(false),
+        ("ACCEPTREFRESH", _) if is_plain => Effect::AcceptRefresh(true),
+        ("NOACCEPTREFRESH", _) if is_plain => Effect::AcceptRefresh(false),
         ("FLAG", Some(dialect)) if dialect.eq_ignore_ascii_case("ROCKET") => Effect::Flag(Some("MF".into())),
         ("FLAG", Some(dialect)) => Effect::Flag(Some(dialect.to_ascii_uppercase())),
         ("NOFLAG", _) if is_plain => Effect::Flag(None),
@@ -1685,10 +1762,18 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert_eq!(all, [format!("not supported: the option {wrong}, {why}")]);
         }
-        for wrong in ["DIALECT\"RM\"", "MS", "MS\"2\"", "PC1", "IBM-MS", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
+        for wrong in ["DIALECT\"RM\"", "COMS85", "FDCLEAR\"2\"", "COMP\"1\"", "FOO", "SSRANGE\"3\"", "TRUNC\"X\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
+        // MS, IBM-MS and PC1 set DEFAULTBYTE"0" and ACCEPTREFRESH, which NOMS leaves.
+        for text in ["MS", "MS\"2\"", "MS\"1\"", "PC1", "IBM-MS"] {
+            let s = set(text);
+            assert!(s.ms && s.accept_refresh, "{text}");
+            assert_eq!(s.rules.run.first_value, set("DEFAULTBYTE\"0\"").rules.run.first_value, "{text}");
+        }
+        assert!(!set("MS NOMS").ms && set("MS NOMS").accept_refresh);
+        assert!(!set("ACCEPTREFRESH NOACCEPTREFRESH").accept_refresh);
         let storage = |text: &str| set(text).rules.storage.clone();
         let plain = storage("SIGN\"ASCII\"");
         assert_eq!((plain.embedded_sign, plain.default_sign), (Some(crate::EmbeddedSign::Ascii), Some(DefaultSign { leading: false, separate: false })));
@@ -1789,7 +1874,18 @@ mod tests {
         let iso = refused("DIALECT\"ISO2002\"");
         assert_eq!(iso, [format!("not supported: the option DIALECT\"ISO2002\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
         assert_eq!(refused("ANS85\"SYNTAX\""), [format!("not supported: the option ANS85\"SYNTAX\", {ANS74}")]);
-        assert_eq!(refused("RM\"ANSI\"").len(), 1);
+        // RM and RM"ANSI" set their directives and take a sign of their own (HRCDRHCDIR5R), which NORM
+        // gives back; DISPLAY"CRT" stays, as NORM does not set it.
+        let rm = set("RM");
+        assert_eq!((rm.rm, rm.sequential_lines, rm.displays_on_crt, rm.rules.storage.index), (Some(false), true, true, Some(2)));
+        assert_eq!(rm.rules.storage.default_sign, Some(DefaultSign { leading: false, separate: true }));
+        let ansi = set("RM\"ANSI\"");
+        assert_eq!((ansi.rm, ansi.sequential_lines, ansi.displays_on_crt, ansi.rules.storage.index), (Some(true), false, false, Some(2)));
+        assert_eq!(ansi.rules.storage.default_sign, Some(DefaultSign { leading: false, separate: false }));
+        assert_eq!(set("SIGN\"LEADING\" RM NORM").rules.storage.default_sign, Some(DefaultSign { leading: true, separate: false }));
+        assert!(Settings { displays_on_crt: false, ..set("RM NORM") }.does_same(&plain));
+        assert!(set("RM\"ANSI\" NORM").does_same(&plain));
+        assert_eq!(refused("RM\"BEEP\"").len(), 1);
         assert_eq!(refused("ISO2002\"1\"").len(), 1);
         // NORM sets TRUNC"ANSI" and OPTIONAL-FILE again (HRCDRHCDIR5R), but not in the list of
         // DIALECT"ANS85", which has NOOPTIONAL-FILE before it.
@@ -1802,7 +1898,10 @@ mod tests {
         // The dialects which set CHARSET"EBCDIC" are refused by the first directive of theirs which is.
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
         assert_eq!(refused("DIALECT\"MVS\""), ["not supported: the option DIALECT\"MVS\", as it sets COBFSTATCONV: not supported: the option COBFSTATCONV, as the module which the environment variable COBFSTATCONV names is not called"]);
-        assert_eq!(refused("DIALECT\"SAA1\""), ["not supported: the option DIALECT\"SAA1\""]);
+        // From the lists of Server Express 2.0: both set COMS85 and ODOOSVS, which are refused.
+        assert_eq!(refused("DIALECT\"SAA1\""), [format!("not supported: the option DIALECT\"SAA1\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);
+        let saa2 = refused("DIALECT\"SAA2\"");
+        assert!(saa2.len() == 1 && saa2[0].starts_with("not supported: the option DIALECT\"SAA2\", as it sets "), "{saa2:?}");
         // A dialect which is refused changes nothing.
         let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
         s.apply(&Line::Set("DIALECT\"BS2000-OFFLOAD\"".into()), Place::BeforeAll);

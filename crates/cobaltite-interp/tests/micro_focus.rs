@@ -1189,6 +1189,41 @@ fn acu_extensions() {
     refused("MFSYNC", "    MOVE H\"4142\" TO HX", "not supported");
 }
 
+/// MS (HRLHLHDMSO01 of Visual COBOL 3.0 to 11.0): COMP is DISPLAY, COMP-0 is S9(4) COMP up to
+/// 4 digits and DISPLAY above, and with MS"2" LOCKING, OPEN LOCKING and the WAIT and LOCK of
+/// READ and START are taken, and do nothing. See tests/screens.rs for the screen.
+#[test]
+fn microsoft() {
+    let lower = |set: &str, data: &str, procedure: &str| lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None);
+    let data = "01 A PIC 9(3) COMP VALUE 12.\n01 AR REDEFINES A PIC X(3).\n01 B PIC 99 COMP-0 VALUE -5.\n\
+                01 C PIC 9(6) COMP-0 VALUE 7.\n01 G COMP.\n   05 G1 PIC 99 VALUE 34.";
+    let procedure = "    DISPLAY LENGTH OF A ' ' LENGTH OF B\n    DISPLAY LENGTH OF C ' ' LENGTH OF G\n    \
+                     DISPLAY AR ' ' C ' ' G1\n    ADD 1 TO A SUBTRACT 9 FROM B\n    DISPLAY A ' ' B";
+    assert_eq!(shown(lower("MS", data, procedure)), "000000003 000000002\n000000006 000000002\n012 000007 34\n013 -0014\n");
+    // Without MS COMP is binary, and COMP-0 not known.
+    assert!(lower("", "01 A PIC 9(3) COMP VALUE 12.", "    DISPLAY LENGTH OF A").is_ok_and(|p| shown(Ok(p)) == "000000002\n"));
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-ms-locks", std::process::id()));
+    let source = |locking: &str| {
+        format!(
+            "$SET MS\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}' {locking}.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n 05 K PIC X(4).\n\
+             PROCEDURE DIVISION.\nOPEN LOCKING IS EXCLUSIVE OUTPUT F MOVE 'AAAA' TO K WRITE R CLOSE F\n\
+             OPEN NO LOCKING I-O F MOVE 'AAAA' TO K READ F WAIT DISPLAY R CLOSE F.\n",
+            path.display()
+        )
+    };
+    let indexed = source("ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K LOCKING IS MANUAL");
+    let indexed = indexed.replace("READ F WAIT", "START F LOCK WAIT KEY = K READ F NEXT RECORD WAIT");
+    for source in [source("LOCKING IS EXCLUSIVE"), indexed] {
+        let mut out = Vec::new();
+        run(&lowered_source(&source).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), "AAAA\n", "{source}");
+        let _ = std::fs::remove_file(&path);
+    }
+    let errors = lowered_source(&source("LOCKING IS MANUAL")).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("a sequential file can only have LOCKING IS EXCLUSIVE")), "{errors:?}");
+}
+
 /// JSON GENERATE and JSON PARSE as IBM has them, with the codes of Micro Focus: 105 for true
 /// and false without CONVERTING, and JSON-STATUS 2 for what SUPPRESS leaves out (GUID-199F7690,
 /// GUID-77942915 and Appendix E of JSON PARSE, Visual COBOL 11.0). What the manuals do not
@@ -1721,4 +1756,72 @@ fn record_mode_osvs() {
     assert!(!fixed("RECMODE\"OSVS\"", different));
     assert!(!fixed("RECMODE\"VSC21\"", different));
     assert!(fixed("RECMODE\"OSVS\"", "01 R1 PIC X(10).\n01 R2 PIC X(10)."));
+}
+
+/// RM (HRCDRHCDIR5R) sets SEQUENTIAL"LINE", OLDINDEX, DISPLAY"CRT" and the sign trailing separate,
+/// RM"ANSI" the same without DISPLAY"CRT" and with the sign trailing included; with both characters go to
+/// a numeric item as to one justified right (HRLHLHDRMF01U917), and with RM EXIT PROGRAM closes the
+/// files of the program (HRLHLHDRMF01U912).
+#[test]
+fn rm() {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let data = "01 N PIC S9(3) VALUE -12.\n01 I USAGE INDEX.\n01 M PIC 9(5).\n01 L1 PIC 9.\n01 L2 PIC 9.\n\
+                01 T.\n    03 E PIC X OCCURS 3 INDEXED BY X.";
+    let procedure = "    MOVE \"AB\" TO M\n    MOVE LENGTH OF N TO L1\n    MOVE LENGTH OF I TO L2\n\
+                         \x20   DISPLAY L1 L2 M \"|\" UPON CONSOLE\n    MOVE \"Q\" TO E(3)\n    SET X TO 3\n    SET I TO X\n\
+                         \x20   SET X TO 1\n    SET X TO I\n    IF E(X) = \"Q\" DISPLAY \"found\" UPON CONSOLE.";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run(""), "3400012|\nfound\n");
+    assert_eq!(run("RM"), "42   AB|\nfound\n");
+    assert_eq!(run("RM\"ANSI\""), "32   AB|\nfound\n");
+    assert_eq!(run("RM NORM"), "3400012|\nfound\n");
+    // Line sequential with RM, told so or not, but not with RM"ANSI".
+    let file = |set: &str, organization: &str| {
+        let source = lines(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             \x20   SELECT F ASSIGN TO \"f.dat\"{organization}.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(4).\n\
+             PROCEDURE DIVISION.\n    STOP RUN."
+        ));
+        let programs = lowered_as(&format!("      $SET {set}\n{source}"), SourceFormat::FIXED, None).unwrap();
+        programs[0].files[0].organization
+    };
+    use cobaltite_runtime::files::Organization;
+    assert_eq!(file("RM", ""), Organization::Lines);
+    assert_eq!(file("RM", " ORGANIZATION SEQUENTIAL"), Organization::Lines);
+    assert_eq!(file("SEQUENTIAL\"LINE\"", ""), Organization::Lines);
+    assert_eq!(file("RM\"ANSI\"", ""), Organization::Fixed);
+    assert_eq!(file("RM SEQUENTIAL\"RECORD\"", ""), Organization::Fixed);
+    // FILE STATUS and characters to a binary item are refused with RM, and tables of more than 65535
+    // with an index with OLDINDEX.
+    let status = lines(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         \x20   SELECT F ASSIGN TO \"f.dat\" FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(4).\n\
+         WORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n    STOP RUN.",
+    );
+    let e = lowered_as(&format!("      $SET RM\n{status}"), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: FILE STATUS with RM")), "{e:?}");
+    let e = lowered_as(&fixed("RM", "01 B PIC 9(4) COMP.", "    MOVE \"AB\" TO B"), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: moving characters to B with RM")), "{e:?}");
+    let e = lowered_as(&fixed("OLDINDEX", "01 T.\n    03 E PIC X OCCURS 70000 INDEXED BY X.", ""), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: the index X of a table of more than 65535")), "{e:?}");
+    // The second call opens the file again, which EXIT PROGRAM closed with RM, and writes it anew.
+    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-rm", std::process::id()));
+    let calls = |set: &str| {
+        let top = "IDENTIFICATION DIVISION.\nPROGRAM-ID. TOP.\nPROCEDURE DIVISION.\n    CALL \"SUB\" USING \"A\"\n\
+                   \x20   CALL \"SUB\" USING \"B\"\n    STOP RUN.\nEND PROGRAM TOP.\n";
+        let sub = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             \x20   SELECT F ASSIGN TO \"{}\".\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\nLINKAGE SECTION.\n\
+             01 L PIC X.\nPROCEDURE DIVISION USING L.\n    OPEN OUTPUT F\n    WRITE R FROM L\n    EXIT PROGRAM.\nEND PROGRAM SUB.",
+            path.display()
+        );
+        let out = shown(lowered_as(&format!("      $SET {set}\n{}", lines(&format!("{top}{sub}"))), SourceFormat::FIXED, None));
+        let content = std::fs::read(&path).unwrap_or_default();
+        let _ = std::fs::remove_file(&path);
+        (out, content)
+    };
+    let end = if cfg!(windows) { "\r\n" } else { "\n" };
+    assert_eq!(calls("RM"), (String::new(), format!("B{end}").into_bytes()));
+    let (out, _) = calls("RM\"ANSI\"");
+    assert!(!out.is_empty(), "{out}");
 }

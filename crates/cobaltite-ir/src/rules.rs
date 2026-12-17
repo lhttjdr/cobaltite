@@ -24,13 +24,17 @@ pub(crate) fn most_digits(rules: &Rules) -> u32 {
     rules.most_digits().unwrap_or(cobaltite_runtime::MAX_DIGITS)
 }
 
-/// How an index is kept.
-pub(crate) fn index(rules: &Rules) -> Number {
+/// How an index is kept. In 2 bytes, as with OLDINDEX of Micro Focus, it is a binary subscript of 16
+/// bits, up to 65535 (HRCDRHCDIR4P).
+pub(crate) fn index(rules: &Rules, bytes: Option<u64>) -> Number {
     let repr = match rules.return_code {
         ReturnCode::Binary4 => Repr::Native { is_little: rules.is_little_endian },
         ReturnCode::Integer9 => Repr::Integer { is_little: rules.is_little_endian },
     };
-    Number { repr, ..Number::counter(9) }
+    match bytes {
+        Some(2) => Number { repr: Repr::Native { is_little: rules.is_little_endian }, signed: false, ..Number::counter(4) },
+        _ => Number { repr, ..Number::counter(9) },
+    }
 }
 
 /// What a file is, for opening it.

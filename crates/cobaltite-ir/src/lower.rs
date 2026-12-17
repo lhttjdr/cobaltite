@@ -83,6 +83,8 @@ pub(crate) struct Lowerer<'a> {
     size: usize,
     pub return_code: Place,
     pub sort_return: Option<Place>,
+    /// MS: the special registers LIN and COL.
+    pub lin_col: Option<(Place, Place)>,
     /// Those of XML and JSON, in the outermost program.
     pub registers: crate::markup::Registers,
     pub asks_exceptions: std::cell::Cell<bool>,
@@ -303,6 +305,7 @@ fn program<'a>(
         size: 0,
         return_code: hidden("RETURN-CODE", 0, crate::rules::return_code(&rules).digits),
         sort_return: None,
+        lin_col: None,
         registers: Vec::new(),
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
@@ -474,6 +477,7 @@ fn program<'a>(
         is_initial: p.is_initial,
         is_recursive,
         calls_statically: p.settings.calls_statically(),
+        exit_closes_files: p.settings.rm == Some(false),
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         by_value,
@@ -741,6 +745,12 @@ impl<'a> Lowerer<'a> {
         Place { kind: Rc::new(Kind::Number(number)), ..self.counter(name, number.digits) }
     }
 
+    /// MS: LIN and COL, each PIC S9(4) COMP, which the system declares (HRLHLHDMSO01U902).
+    fn screen_register(&mut self, name: &str) -> Place {
+        let repr = if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary };
+        Place { kind: Rc::new(Kind::Number(Number { repr, ..Number::counter(4) })), ..self.counter(name, 4) }
+    }
+
     /// How much of its own memory the program has so far.
     pub fn size(&self) -> usize {
         self.size
@@ -786,6 +796,9 @@ impl<'a> Lowerer<'a> {
             Some(place) => place,
             None => self.register("RETURN-CODE"),
         };
+        if p.settings.ms {
+            self.lin_col = Some((self.screen_register("LIN"), self.screen_register("COL")));
+        }
         let uses = |p: &sem::Program| p.references.iter().any(|r| r.name == "SORT-RETURN" && r.outcome == Outcome::BuiltIn);
         let id = self.id;
         let is_in = |i: usize| std::iter::successors(Some(i), |&i| model.programs[i].parent).any(|i| i == id);
@@ -901,7 +914,14 @@ impl<'a> Lowerer<'a> {
             }
         }
         for i in 0..p.indexes.len() {
-            let address = self.counter(&p.indexes[i].name, 9).address;
+            // With OLDINDEX of Micro Focus an index reaches 65535, and longer tables are not to have
+            // one (HRCDRHCDIR4P).
+            let most = p.items[p.indexes[i].item].occurs.as_ref().and_then(|o| o.max);
+            if self.index_size() == 2 && most.is_some_and(|n| n > 65535) {
+                let text = format!("not supported: the index {} of a table of more than 65535, with OLDINDEX", p.indexes[i].name.to_uppercase());
+                self.fail(Error { position: position(&p.indexes[i].name_node), text });
+            }
+            let address = self.counter(&p.indexes[i].name, self.index().digits).address;
             self.indexes.push(address);
         }
         self.transfers();
@@ -948,7 +968,12 @@ impl<'a> Lowerer<'a> {
     }
 
     fn index(&self) -> Number {
-        crate::rules::index(&self.rules)
+        crate::rules::index(&self.rules, self.program.settings.rules.storage.index)
+    }
+
+    /// How many bytes an index name has.
+    fn index_size(&self) -> usize {
+        hidden("", 0, self.index().digits).size
     }
 
     /// COMP-5 with a sign and so many digits, in the order of the bytes of the machine.
@@ -969,7 +994,7 @@ impl<'a> Lowerer<'a> {
                 for (&i, r) in records {
                     out.push((r.1, vec![charset::local(b' '); p.items[i].layout.map_or(0, |l| l.total() as usize)]));
                 }
-                out.extend(self.indexes.iter().map(|&address| (address, vec![charset::local(b' '); 4])));
+                out.extend(self.indexes.iter().map(|&address| (address, vec![charset::local(b' '); self.index_size()])));
                 // "A data item of class object is initialized to null" (lrpdf4 of Server Express
                 // 2.0, HRLHLHPDF40R), which ISO2002"2" does not change, as it does for pointers
                 // (HRCDRHCDIR3V).
@@ -1082,7 +1107,7 @@ impl<'a> Lowerer<'a> {
         let p = self.program;
         let mut out = Vec::new();
         if self.rules.first_value == FirstValue::Initialized {
-            let mut first = [0; 4];
+            let mut first = vec![0; self.index_size()];
             self.index().put(&mut first, cobaltite_runtime::Decimal::new(1, 0), false, false);
             out.extend(self.indexes.iter().map(|&address| (address, first.to_vec())));
         }
@@ -1400,14 +1425,17 @@ impl<'a> Lowerer<'a> {
         if !name.subscripts.is_empty() || name.modifier.is_some() {
             return unsupported(on);
         }
-        if program != self.id {
-            let is_clear = !owner.program.is_in_type(id) && owner.copies(owner.origin(id)).count() == 1;
+        if program != self.id && !owner.program.is_in_type(id) {
+            let is_clear = owner.copies(owner.origin(id)).count() == 1;
             return if is_clear { self.place_in(target, &name.node, Vec::new()).map(Some) } else { Ok(None) };
         }
-        let mut all = self.copies(self.origin(id));
+        // What is in a type is as if written in each item of it (HRLHLHPDF40Q), and the type
+        // itself is not a data item: the name stands for the one copy here, or is ambiguous.
+        let mut all = self.copies(owner.origin(id));
         match (all.next(), all.next()) {
             (Some(one), None) => self.place_of(Some(Definition::Item(one)), &name.node, Vec::new()).map(Some),
-            _ => Ok(None),
+            (Some(_), Some(_)) => error(on, format!("{} is ambiguous: it is in a TYPEDEF which is used more than once", upper(on))),
+            (None, _) => Ok(None),
         }
     }
 
@@ -1666,9 +1694,13 @@ impl<'a> Lowerer<'a> {
             Some(Definition::Item(i)) => i,
             Some(Definition::Index(i)) => {
                 let kind = Rc::new(Kind::Number(self.index()));
-                return alone(Place { kind, ..hidden(&text, self.indexes[i], 9) });
+                return alone(Place { kind, ..hidden(&text, self.indexes[i], self.index().digits) });
             }
             None if text == "RETURN-CODE" => return alone(self.return_code.clone()),
+            None if matches!(text.as_str(), "LIN" | "COL") && self.lin_col.is_some() => {
+                let (lin, col) = self.lin_col.clone().expect("it is there");
+                return alone(if text == "LIN" { lin } else { col });
+            }
             None if text == "SORT-RETURN" && self.sort_return.is_some() => {
                 return alone(self.sort_return.clone().expect("it is used"));
             }
