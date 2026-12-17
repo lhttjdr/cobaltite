@@ -1,0 +1,9 @@
+id: GUID-A0E3FF58-F372-4588-8B12-A3A8E8FE303E
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, method-group-expression
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: SET ID9 TO {}
+note: METHOD is not underlined; nothing can stand for it, so it is taken as required (the example of the page: set del to method o::Meth1).
+---
+METHOD non-parameterized-member-access

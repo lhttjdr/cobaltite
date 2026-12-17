@@ -19,7 +19,7 @@ when: OBJECT | post | END CLASS C1.
 when: METHOD | post | END CLASS C1.
 note: the source around the end marker depends on its word, by `when`. Format 1 and the prototype of a program give the same words, and so do the prototype and the definition of a function.
 known: END PROGRAM PROG1 . | FLAG"ANS74" not flagged | the grammar has no END PROGRAM under FLAG"ANS74" (the standard of 1974 has no nested programs nor end markers), though the drawing does not box it
-known: END METHOD . | MF flagged | 5.0 to 11.0 draw the name after END METHOD as required (ENDMARKERID2010IMG); the grammar takes END METHOD without it at every level
+known: END METHOD . | MF flagged | 5.0 to 11.0 draw the name after END METHOD as required (ENDMARKERID2010IMG), but the constructor of the JVM reference of 8.0 ends with END METHOD without a name (GUID-123C80FB), as 3.0 and 4.0 do (lrpdf110); so the name stays optional at every level
 known: END METHOD . | MF:20 flagged | the same
 known: END METHOD . | MF:21 flagged | the same
 known: END METHOD . | MF:22 flagged | the same

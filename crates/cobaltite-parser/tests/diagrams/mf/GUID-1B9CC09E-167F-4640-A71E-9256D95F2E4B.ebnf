@@ -1,0 +1,10 @@
+id: GUID-1B9CC09E-167F-4640-A71E-9256D95F2E4B
+page: GUID-323EADF9-1D67-4125-8849-233B2DFC2367 INSPECT 文 (JVM COBOL), TALLYING
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+---
+INSPECT identifier-1 TALLYING
+  { identifier-2 FOR { CHARACTERS [ { BEFORE | AFTER } [ INITIAL ] { identifier-3 | literal-1 } ] ...
+      | { ALL | LEADING } { { identifier-4 | literal-2 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-5 | literal-3 } ] ... } ...
+      } ... } ...

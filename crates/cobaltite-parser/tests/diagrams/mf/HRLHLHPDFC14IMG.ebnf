@@ -1,0 +1,10 @@
+id: HRLHLHPDFC14IMG
+page: HRLHLHPDFC03 SET 文, 書き方 8 (手続きポインター割り当て)
+versions: 4.0-11.0
+place: procedure
+also: working-storage | 01 PP1 USAGE PROCEDURE-POINTER. 01 PP2 USAGE PROCEDURE-POINTER.
+template: {}.
+icons: MF | the line of icons before format 8
+---
+SET { procedure-pointer-name-1 } ... TO
+  { procedure-pointer-name-2 | ENTRY { identifier-8 | literal-1 } | NULL | NULLS }

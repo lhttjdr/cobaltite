@@ -1,0 +1,11 @@
+id: GUID-D98D505C-991D-45B9-B6A9-A76EB1928223
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, object-creation-expression
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: SET ID9 TO {}
+note: prop/property is drawn a second time in italics before property-name, taken as a slip of the drawing. NEW is not underlined, as no word of this reference is unless it is drawn so; nothing can stand for it, so it is taken as required.
+---
+NEW simple-type-specifier
+  "(" positional-argument ... { { PARAM | PARAMETER } param-name "=" named-argument } ...
+  { { PROP | PROPERTY } property-name "=" property-initializer } ")"

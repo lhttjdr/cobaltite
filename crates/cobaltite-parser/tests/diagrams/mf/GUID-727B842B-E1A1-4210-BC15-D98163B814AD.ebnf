@@ -1,0 +1,10 @@
+id: GUID-727B842B-E1A1-4210-BC15-D98163B814AD
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, method-invocation-expression
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: SET ID9 TO {}
+note: the slashes are drawn for one of the two; PARAM/PARAMETER is underlined as one.
+---
+{ primary-expression | type-specifier } "::" method-name
+  "(" positional-argument ... { { PARAM | PARAMETER } param-name "=" named-argument } ... ")"

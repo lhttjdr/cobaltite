@@ -1,0 +1,10 @@
+id: GUID-DFCD0020-35BF-4FAF-83E7-507150680859
+page: GUID-AD6B1202-D992-430A-A712-9E1C53796710 フィールド, constant-field
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+---
+78 data-name [ type-specifier ] [ VALUE value-expression ] [ STATIC ] [ access-modifier ] [ attribute-clause ] "."

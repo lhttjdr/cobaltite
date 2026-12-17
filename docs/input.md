@@ -747,12 +747,40 @@ are executed as well. So they are with the directive `SQL` in the source, as `DB
 (HRDBRHSQLO0H of Visual COBOL 11.0); the built-in `SQLCA` still needs `sql = "openesql"`. Of its options these
 change what statements give: `CHECKSINGLETON`, `NOCHECKSINGLETON` and `ANSI92ENTRY` (below);
 `CLOSE_ON_COMMIT=NO` and `CLOSE_ON_ROLLBACK=NO` keep the cursors open after `COMMIT` and `ROLLBACK`
-(GUID-A6D23CA1, GUID-773F494B), but `ANSI92ENTRY` closes those which are not `WITH HOLD` (HRDBRHSQLO05). These
+(GUID-A6D23CA1, GUID-773F494B), but `ANSI92ENTRY` closes those which are not `WITH HOLD` (HRDBRHSQLO05);
+`OPEN` of a cursor which is open closes it and opens it again, and with `CHECKDUPCURSOR` gives -19516 and
+`24000` without asking the description, but with `ANSI92ENTRY` it is refused, as the page does not tell what
+happens then (HRDBRHSQLO0A); a `PIC X` host variable is sent up to its first NUL, and with `ALLOWNULLCHAR`
+whole (HRDBRHSQLO04); with `CURSORCASE` the names of cursors are told apart by case, as they are
+written, and without it they are not (HRDBRHSQLO0F); `BEHAVIOR` chooses whether a cursor which is not declared
+`SCROLL`, `KEYSET`, `DYNAMIC`, `STATIC` or `FORWARD` scrolls: with `OPTIMIZED` and `MAINFRAME`, the default, it is read
+only unless it is `FOR UPDATE`, with `ANSI` updatable unless it is `FOR READ ONLY` (or `READ ONLY` in `DECLARE`), and a
+read only one only goes forward, while an updatable one is `KEYSET` or `DYNAMIC` and scrolls (HRDBRHSQLO08,
+GUID-F656FCDD, GUID-0B03FC41). After `BEHAVIOR` and `TARGETDB` its primitive directives `DEF_CURSOR`, `RO_CURSOR` and
+`UPD_CURSOR` change that, and those for prefetching, concurrency and isolation change nothing here; one before them is
+refused, as it only works after them (RHDBRHSQLO09F008). `BEHAVIOR=UNOPTIMIZED` is refused, as its pages tell that it
+brings back what earlier products did, `FETCH` after `COMMIT` among it, but not which cursors `COMMIT` then closes,
+nor whether one `FOR READ ONLY` scrolls (GUID-643BE97C, GUID-F83D3B45). These
 change nothing here: `DBMAN=ODBC`, `NOAUTOCOMMIT`, `STMTCACHE`, `PREFETCH`, `CONNECTIONPOOL`, `THREAD` (there is one
 thread), the traces (`CTRACE`, `HSFTRACE`, `ODBCTRACE`, `TRACELEVEL`), and what is only for compiling (`CHECK`,
-`FIPSFLAG`, `DB`, `PASS`). `DBMAN=JDBC` is refused, as it is for JVM COBOL, `AUTOCOMMIT`, as its page does not tell
-whether the commit after each statement closes the cursors, and the other options, as they are not done yet.
-Their answers are those of the table above: Their answers are those of the table above:
+`FIPSFLAG`, `DB`, `PASS`, and `USER-SQLDA`, which only keeps the precompiler from taking an SQLDA for a host
+variable, GUID-80529280); `PICXBINDING`, as it only changes the spaces at the end of what a `PIC X` host variable
+sends, or sends an empty text for one of only spaces, which the answers do not tell apart (that Oracle keeps that as
+NULL is what the database does), but with `ALLOWNULLCHAR` only `PICXBINDING=DEFAULT` is taken (GUID-B62C5427);
+`TARGETDB`, which only keeps or removes a `FOR READ ONLY` which OpenESQL adds itself (HRDBRHSQLO12); and `DECDEL`,
+the decimal point of the text of a number for ODBC, as the answers compare numbers by value (HRDBRHSQLO0I); and
+`ARRAYCHECK` and `NOARRAYCHECK`, which only decide whether the precompiler reports COBES0125 and COBES0112, which
+it may give wrongly for an indicator table with a host variable which is not a table (GUID-3970CF2B, GUID-5C18BD3D,
+HRDBRHSQLE0L); a group then gets the indicators in order, as BKDBDBEDB2S011 has it.
+`DBMAN=JDBC` is refused, as it is for JVM COBOL; `AUTOCOMMIT`, as its page does not tell whether the commit after
+each statement closes the cursors; `NIST`, as its page tells only that it keeps to the NIST interpretation of ANSI 92
+entry level (HRDBRHSQLO0R; so does Server Express 4.0 SP2, and a search on 2026-12-17 found no more in the pages of
+Visual COBOL 2.3 to 5.0); `TARGETDB=MSSQLSERVER`, as `AUTOFETCH` is on then
+with `BEHAVIOR=OPTIMIZED`, the default, and its page tells that an error of `OPEN` is put off to the next `FETCH`,
+once only on UNIX and once without that (HRDBRHSQLO07); `ODBCV3`, as its page tells that SQLCODE and SQLSTATE may differ but not which, while
+OpenESQL itself gives `02000`, `21000` and `24000`, and the page of `ANSI92ENTRY` has `ODBCV3` change one `24000`
+to `07005` (HRDBRHSQLO0U, HRDBRHSQLO05); and the other options, as they are not done yet.
+Their answers are those of the table above:
 
 | Statement | What it needs |
 | --- | --- |
@@ -761,6 +789,8 @@ Their answers are those of the table above: Their answers are those of the table
 | `:R = CALL P(...)` | as `CALL ... INTO`: `rows` with one row, and `sets` for its parameters |
 | `EXECSP P :A OUTPUT` | as `CALL`: `sqlcode`, and `sets` |
 | `OPEN` of a cursor of `CALL`, `EXECSP`, `QUERY ODBC` or `INSERT ... OUTPUT` | `rows`, with that statement as `statement` |
+| `GET NEXT RESULT SET FOR C` | nothing: the result sets after the first one are in `result-sets` of the answer of `OPEN` |
+| `FOR :N CALL P(:A, :B)` with tables | one answer, as `INSERT` with tables: `with` gives the elements (`"A(1)"`), and `sets` elements of the rows which it is for |
 
 ```toml
 [[sql]]
@@ -768,6 +798,11 @@ statement = ":RC = CALL GETDEPT(:EMP IN, :DEPT OUT)"
 rows = [[0]]
 sets = { DEPT = "SALES" }
 ```
+
+A stored procedure can give several result sets (GUID-B5756FC8, BKDBDBESQLS017): `rows` has the first, and
+`result-sets = [[["C"]], []]` those after it, each a list of rows. After the last row of one, `FETCH` gives 100
+until `GET NEXT RESULT SET` makes the next one available, with 0; when there is none it gives 100 and `02000`.
+`AT` before it is refused, as the page tells only that without it the statement is at the database of the cursor.
 
 The rows of `OPEN` are those which the `FETCH` statements get, also for a `KEYSET` or `DYNAMIC` cursor,
 which shows what is changed in the rows while it is open. Where OpenESQL differs from Db2:

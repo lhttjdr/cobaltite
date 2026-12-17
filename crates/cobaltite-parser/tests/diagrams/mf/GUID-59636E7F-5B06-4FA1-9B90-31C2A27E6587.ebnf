@@ -1,0 +1,9 @@
+id: GUID-59636E7F-5B06-4FA1-9B90-31C2A27E6587
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, size-of-expression
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: SET ID9 TO {}
+note: OF is not underlined: the text says it may be left out, except in DISPLAY after the first operand.
+---
+SIZE [ OF ] expression

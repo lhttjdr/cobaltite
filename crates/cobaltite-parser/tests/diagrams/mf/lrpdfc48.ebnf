@@ -1,0 +1,13 @@
+id: lrpdfc48
+page: HRLHLHPDFC0F XML PARSE 文, as Enterprise Developer 3.0 and 4.0 draw it
+versions: 3.0-4.0
+place: procedure
+template: {}.
+icons: ENT MF | the line of icons over the page of 3.0 and 4.0
+note: only Enterprise Developer 3.0 and 4.0 (and Server Express 4.0 SP2) draw this; Visual COBOL 3.0 and 4.0 have HRLHLHPDFC48IMG of 5.0 to 11.0. PROCESSING PROCEDURE is required here.
+---
+XML PARSE identifier-1
+  PROCESSING PROCEDURE [ IS ] procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ]
+  [ [ ON ] EXCEPTION imperative-statement-1 ]
+  [ NOT [ ON ] EXCEPTION imperative-statement-2 ]
+  [ END-XML ]

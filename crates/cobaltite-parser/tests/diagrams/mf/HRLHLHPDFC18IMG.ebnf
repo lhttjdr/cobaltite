@@ -1,0 +1,35 @@
+id: HRLHLHPDFC18IMG
+page: HRLHLHPDFC05 START 文, 書き方 2 (索引ファイル)
+versions: 3.0-11.0
+image: 3.0 | lrpdfc18
+image: 4.0 | lrpdfc18
+# lrpdfc18 draws IS before each relation, not underlined; NOT before its last <= is not underlined, a slip
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS INDEXED ACCESS MODE IS DYNAMIC RECORD KEY IS DN1.
+also: file-section | 01 R2. 03 DN1 PIC X.
+also: file-control | SELECT FN2 ASSIGN TO "F2" ORGANIZATION IS INDEXED RECORD KEY IS SPLIT1 = DN2 DN3.
+also: file-section | FD FN2. 01 R3. 03 DN2 PIC X. 03 DN3 PIC X.
+note: FN2 has the split key SPLIT1, which START FN1 uses: FLAG knows a split key only by its declaration.
+note: > =, < = and the like are drawn with a space, written ">=" and "<=".
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:19 accepted | the grammar takes an integer after SIZE, as literal-1 is a number of characters (HRLHLHPDFC05); a nonnumeric literal is refused
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:20 accepted | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:21 accepted | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF:22 accepted | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | MF accepted | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"ANS74" flagged | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"ANS85" flagged | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"COBOL370" flagged | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"OS390" flagged | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"ENTCOBOL" flagged | the same
+known: START FN1 KEY EQUAL DN1 WITH SIZE "LIT1" | FLAG"ISO2002" flagged | the same
+---
+START file-name-1 [ KEY [ IS ]
+  { EQUAL [ TO ] | "=" | GREATER [ THAN ] | ">" | NOT LESS [ THAN ] | NOT "<"
+    | <ANS85: { GREATER [ THAN ] OR EQUAL [ TO ] | ">=" }>
+    | <MF: { LESS [ THAN ] | "<" | NOT GREATER [ THAN ] | NOT ">" | LESS [ THAN ] OR EQUAL [ TO ] | "<="
+           | NOT GREATER [ THAN ] OR EQUAL [ TO ] | NOT ">=" | NOT LESS [ THAN ] OR EQUAL [ TO ] | NOT "<=" }>
+    }
+  { data-name-1 | <MF: split-key-name-1> } <MF: [ WITH SIZE { identifier-1 | literal-1 } ]> ]
+  [ INVALID [ KEY ] imperative-statement-1 ]
+  <ANS85: [ NOT INVALID [ KEY ] imperative-statement-2 ] [ END-START ]>

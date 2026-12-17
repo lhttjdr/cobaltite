@@ -1,0 +1,11 @@
+id: HRLHLHPDFC05IMG
+page: HRLHLHPDFC01 SEARCH 文, 書き方 1
+versions: 3.0-11.0
+place: procedure
+template: {}.
+note: the same bytes in Enterprise Developer and Visual COBOL 3.0 to 11.0.
+---
+SEARCH identifier-1 [ VARYING { identifier-2 | index-name-1 } ]
+  [ [ AT ] END imperative-statement-1 ]
+  { WHEN condition-1 <omit MF: [ { imperative-statement-2 | NEXT SENTENCE } ]> } ...
+  <ANS85: [ END-SEARCH ]>

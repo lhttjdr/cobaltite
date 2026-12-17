@@ -208,7 +208,7 @@ Each version of Micro Focus takes the table of reserved words of its own product
 2026-12-17), and `MF"n"` in the source chooses the words of that table up to that level (HRCDRHCDIR4E: the
 level "enables the reserved words" of that level). The tables are `lrares` of Object COBOL 4.1 (level 10),
 Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1 (11) and Net Express 4.0 (12); `lhares01` of Net
-Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1 and SP2 (12); HRLHLHARES01U005 with HRLHLHARES04 of
+Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0 (12); HRLHLHARES01U005 with HRLHLHARES04 of
 Enterprise Developer 2.1 and Visual COBOL and Enterprise Developer 2.2, 2.2 Update 1 and 2 and 2.3, and of
 3.0 to 11.0. Each product's level is the highest of its table, and for 2.1 to 2.3 that of the page of
 `MFLEVEL` of 2.2 Update 2, the first which names levels 13 to 18: 16 is "Visual COBOL R3 or later; Enterprise
@@ -226,10 +226,11 @@ level above that of the version is refused, as no manual says what it does there
   of SQL types, `END-XML`, `EXTERNAL-FORM`, `FUNCTION-POINTER`, `GET`, `IMPLEMENTS`, `NESTED`, `SIGNED` and
   the words of screens (`AUTO`, `BELL` and the others), and reserves `FORMAT`; Server Express 4.0 SP1 is Net Express 4.0 with `NESTED`, and has the words of object
   orientation at level 11; Server Express 4.0 SP2 and Net Express 5.0 reserve all those but `FORMAT`, and differ
-  in `INTRINSIC`, which only Net Express 5.0 and 5.1 WrapPack 1 reserve. Server Express 4.0 without a service
-  pack, 5.0 and 5.1 have no table here: the `lhares01.htm` of `SE50` and `SE51` on the amc mirror (in Japanese,
-  "V1.3.12 060827") are both the table of Net Express 4.0, without the `NESTED` of 4.0 SP1, so they are taken as
-  not brought up to date (2026-12-17).
+  in `INTRINSIC`, which only Net Express 5.0 and 5.1 WrapPack 1 reserve. Server Express 5.0 has the table of Net
+  Express 5.0 (`lhares01.htm` of `sx50` on supportline, by the Wayback Machine); the Japanese `lhares01.htm`
+  of `SE50` and `SE51` on the amc mirror ("V1.3.12 060827") are the table of Net Express 4.0, without the
+  `NESTED` of 4.0 SP1, so not brought up to date. Server Express 4.0 without a service pack and 5.1 have no table
+  here: the Wayback Machine has none of `sx40`, `sx40sp1`, `sx51` and `sx51ws02` (2026-12-17).
 - Levels 16 to 18: 2.1, 2.2 and 2.2 Update 1 have the same tables; 2.2 Update 2 and 2.3 have the same main
   table, and their table of context-sensitive words has `ELEMENT`, `NAME` and `NONNUMERIC` in place of
   `ATTRIBUTE`, so that `NAME` is no longer reserved. Their levels stop at `MF15`, which adds

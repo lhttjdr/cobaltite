@@ -1,0 +1,11 @@
+id: GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC
+page: GUID-9F37A708-BB26-43A8-9255-1DD7966D1519 WRITE コレクション文 (JVM COBOL)
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+---
+WRITE { list-identifier-3 FROM { source-literal | source-identifier }
+      | dictionary-identifier-3 FROM { source-literal | source-identifier } KEY { key-literal | key-identifier } }
+  [ INVALID KEY imperative-statement-1 ]
+  [ NOT INVALID KEY imperative-statement-2 ]
+  [ END-WRITE ]

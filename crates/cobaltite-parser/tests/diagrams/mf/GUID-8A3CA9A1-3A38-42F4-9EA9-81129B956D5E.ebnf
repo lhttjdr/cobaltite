@@ -1,0 +1,9 @@
+id: GUID-8A3CA9A1-3A38-42F4-9EA9-81129B956D5E
+page: GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16 式, contains-expression
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: IF {} CONTINUE END-IF
+note: a primary conditional expression (the text); expression-1 is a dictionary or a list.
+---
+expression-1 CONTAINS expression-2

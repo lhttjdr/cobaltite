@@ -102,17 +102,12 @@ Open:
    audited 2026-12-17):
    - Strict mode: syntax by the level it came with, from the lists of changes of each version
      (Cumulative Changes 12.0 goes back to Server Express); today only reserved words and some
-     50 level marks of the grammar depend on the level. What 10.0 left out of 9.0 (`PERFORM
-     VARYING AUTO` and the rest) should be reported by 10.0 and 11.0 (`MF:10.0`, `MF:11.0`, levels
-     23 and 24), which no mark of the grammar tells apart from 9.0 yet.
+     50 level marks of the grammar depend on the level.
    - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
      the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 15 (Net Express 6.0
      SP1, 5.1 WrapPack 5, Visual COBOL R1; 13 and 14 take that of REUZE Developer 6.0d), and of
-     Server Express 4.0 without a service pack, 5.0 and 5.1 (level 12; 4.0 SP1 and SP2 have theirs), whose
-     copies on amc (`SE50`, `SE51`) are the table of Net Express 4.0, not brought up to date; the copies of
-     `supportline.microfocus.com/documentation/books/` `sx40/lrares.htm`, `sx50/lhares01.htm` and
-     `sx51/lhares01.htm` in the Wayback Machine are still to be fetched (not by this session). The sites
-     searched are in note ¹⁸ of compatibility.md.
+     Server Express 4.0 without a service pack and 5.1 (level 12; 4.0 SP1, SP2 and 5.0 have theirs), of which
+     neither amc nor the Wayback Machine has a table. The sites searched are in note ¹⁸ of compatibility.md.
 8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
    Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (the text
    syntax diagrams of the Language References), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
@@ -472,50 +467,42 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- The grammar does not tell the levels 19 and 20 apart from later ones where the drawings of 3.0 to 5.0 differ.
-  Pinned by known lines in `crates/cobaltite-parser/tests/diagrams/mf` (the files named here, with `@3.0`,
-  `@4.0-5.0` and the like for the older drawings):
-  - File control (page HRLHLHPDF209; `HRLHLHPDF206IMG`, `HRLHLHPDF208IMG`, `GUID-7691A938`, `GUID-C7FFE7AA`).
-    3.0 to 5.0 have `RELATIVE KEY` only inside `ACCESS MODE` and required with `RANDOM` and `DYNAMIC`, `WITH`
-    required before `LOCK ON` and `ROLLBACK`, a device name without a file name, `FILE STATUS` without `IS`,
-    `SUPPRESS` without `ALL`, and (3.0 only) `SHARING WITH READ ONLY`. All of these are still accepted at
-    level 21 and later. 6.0 adds `BINARY SEQUENTIAL`, a `RELATIVE KEY` clause of its own, `DUPLICATES` and
-    `SUPPRESS` on the prime key, and `NO DUPLICATES`. None of these is refused at level 19 or 20.
-  - The boxes of `FLAG`, which the grammar takes from 6.0 to 11.0 for all levels (same files):
-    - In 3.0 to 5.0, `LOCK MODE` is boxed MF and XOPEN, without ISO2002.
-    - `OPTIONAL` of relative and indexed files is boxed ANS85.
-    - Leaving `RECORD` out of `ALTERNATE RECORD KEY` is boxed OSVS, VSC2 and MF.
-    - The omitted `ORGANIZATION` of indexed files is boxed ANS85.
-    - 3.0 boxes the whole line sequential format MF, XOPEN and ISO2002.
-    - 3.0 and 4.0 draw `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID` without a box, under the icons ISO2002
-      and MF of their pages. Both are flagged under ISO2002 (`CLASSIDID2010IMG@3.0-4.0`,
-      `GUID-AFDE1C5D@3.0-4.0`).
-    - Likewise elsewhere: `FLAG` is not by level, as with COMP-5 under COBOL370 and
-      `WHEN SET TO FALSE` under ISO2002 (`HRLHLHPDF415IMG@3.0-4.0`, `GUID-2A637728@3.0`).
-  - What 3.0 does not have and level 19 does not refuse:
-    - `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES` (lrpdf201; `GUID-D063F048`).
-    - `SYMBOLIC CHARACTER`, `PICTURE SYMBOL`, `NUMERIC SIGN` other than `TRAILING SEPARATE`, and `XML-SCHEMA`
-      (lrpdf204; `GUID-E680C92B`).
-    - `GROUP-USAGE UTF-8`, which 3.0 to 5.0 do not draw, is not refused at levels 19 and 20 (`GUID-B59C563A`).
-    - `FROM literal` in `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03; `HRLHLHPDFB11IMG`,
-      `HRLHLHPDFC40IMG`, `HRLHLHPDFC02IMG`, `HRLHLHPDFC03IMG`).
-    - `FLAG"ISO2002"` does not report a split key in `READ` at level 19, where 3.0 and 4.0 box it MF alone
-      (lrpdfb10; `HRLHLHPDFB10IMG`).
-    - The .NET end markers (`END DELEGATE`, `END ENUM`, `END OPERATOR`, `END STATIC`, `END VALUETYPE`) are not
-      refused at level 19. `END METHOD` without the name of the method, which only 3.0 draws, is not refused at
-      level 20 and later (`ENDMARKERID2010IMG`).
-    - What 5.0 adds to `CLASS-ID`: `STATIC`, `PUBLIC`, `INTERNAL`, `IMPLEMENTS`, the attribute clause, and the
-      modifiers without `IS` (`CLASSIDID2010IMG`). What it adds to `METHOD-ID`: `SYNC`, `STATIC`, `EXTENSION`,
-      the attribute clause, `USING`, and the access modifiers, `FINAL` and `ABSTRACT` without `IS`
-      (`GUID-AFDE1C5D`). None of these is refused at level 19.
-    - `THREAD-LOCAL` in the file description, which 3.0 and 4.0 do not draw (lrpdf302; `HRLHLHPDF302IMG`).
+- The levels 19 and 20, where the drawings of 3.0 to 5.0 differ from later ones, and the grammar does not tell
+  them apart yet (the rest is done, compatibility.md). Pinned by known lines in
+  `crates/cobaltite-parser/tests/diagrams/mf`:
+  - What 3.0 and 4.0 do not have and level 19 does not refuse: `FROM literal` in `RELEASE` and `REWRITE`
+    (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03; `HRLHLHPDFB11IMG`, `HRLHLHPDFC40IMG`, `HRLHLHPDFC02IMG`,
+    `HRLHLHPDFC03IMG`); what 5.0 adds to `CLASS-ID`: `STATIC`, `PUBLIC`, `INTERNAL`, `IMPLEMENTS`, the attribute
+    clause, and the modifiers without `IS` (`CLASSIDID2010IMG`); what it adds to `METHOD-ID`: `SYNC`, `STATIC`,
+    `EXTENSION`, the attribute clause, `USING`, and the access modifiers, `FINAL` and `ABSTRACT` without `IS`
+    (`GUID-AFDE1C5D`); `THREAD-LOCAL` in the file description (lrpdf302; `HRLHLHPDF302IMG`).
   - What 3.0 and 4.0 draw and later levels still accept: `IS` before each of `PARTIAL`, `FINAL` and `ABSTRACT`
     in `CLASS-ID` (`CLASSIDID2010IMG@3.0-4.0`), and `CUSTOM-ATTRIBUTE IS` in `METHOD-ID`
     (`GUID-AFDE1C5D@3.0-4.0`).
-  - The other way round, what level 19 refuses although 3.0 draws it: `STATIC`, and a program without its
-    header and divisions, both accepted only from level 20 (`HRLHLHPDZ113IMG`, `HRLHLHPDZ114IMG`). Entries
-    without the header of their section, which 5.0 to 7.0 box MF, are not parsed at any level
-    (`HRLHLHPDF330IMG@5.0-7.0`).
+  - What level 19 refuses although 3.0 draws it: a program without its header and divisions, accepted only from
+    level 20 (`HRLHLHPDZ113IMG`).
+  - The boxes of `FLAG`, which the grammar takes from 6.0 to 11.0 for all levels, and the diagram test checks at level
+    24, not at the levels of the versions of a spec:
+    - `SHARING WITH READ ONLY` of 3.0 is reported under `FLAG"ISO2002"` as a clause which level 20 removed.
+    - In 3.0 to 5.0, `LOCK MODE` is boxed MF and XOPEN, without ISO2002 (`HRLHLHPDF206IMG`, `HRLHLHPDF208IMG`,
+      `GUID-7691A938`, `GUID-C7FFE7AA`).
+    - `OPTIONAL` of relative and indexed files is boxed ANS85; leaving `RECORD` out of `ALTERNATE RECORD KEY`
+      OSVS, VSC2 and MF; the omitted `ORGANIZATION` of indexed files ANS85 (same files).
+    - 3.0 boxes the whole line sequential format MF, XOPEN and ISO2002 (`GUID-C7FFE7AA@3.0`).
+    - 3.0 and 4.0 draw `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID` without a box, under the icons ISO2002
+      and MF of their pages. Both are flagged under ISO2002 (`CLASSIDID2010IMG@3.0-4.0`,
+      `GUID-AFDE1C5D@3.0-4.0`).
+    - `FLAG"ISO2002"` does not report a split key in `READ` at level 19, where 3.0 and 4.0 box it MF alone
+      (lrpdfb10; `HRLHLHPDFB10IMG`).
+    - Likewise elsewhere, as with COMP-5 under COBOL370 and `WHEN SET TO FALSE` under ISO2002
+      (`HRLHLHPDF415IMG@3.0-4.0`, `GUID-2A637728@3.0`).
+    - `SET`: format 4, `ADDRESS` with `OF` not underlined, ISO2002 MF, which only 4.0 to 6.0 have beside format 3
+      (`HRLHLHPDFC55IMG`), and `FALSE` of format 2 without a box at levels 19 and 20 (lrpdfc09 boxes it MF,
+      `HRLHLHPDFC09IMG` of 4.0 and 5.0 has no box; `GUID-5A2A8882`).
+- `FLAG` does not tell format 21 of `SET` (NET JVM, GUID-CAD90412), which sets a data item of .NET, from
+  format 6 (identifier-5 TO identifier-6, no icons, HRLHLHPDFC12IMG): `set_format_uses` in
+  `crates/cobaltite-grammars/src/dialects.rs` tells the other formats by the usages of the names, but no
+  usage marks a data item of .NET. Pinned by known lines in `GUID-CAD90412` and its `@3.0` file.
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
@@ -559,11 +546,9 @@ them. The ✔ of the columns Syntax and Strict mode of the version table is give
 specifications in the output of the tests; until then those cells stay ◐. By the chapters of Enterprise Developer
 11.0 (628 diagrams, the same in Visual COBOL 11.0):
 
-1. The procedure division, the statements from `ALTER` to `XML` (108).
-2. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
+1. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
    declaratives and the rest).
-3. The 84 diagrams of the JVM COBOL reference.
-4. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+2. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
@@ -587,34 +572,16 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    of `syntax` in the rules (`syntax = "MF:21"`).
 2. OpenESQL, the precompiler of Micro Focus: `sql = "openesql"` executes it (footnote ¹⁶ of
    [compatibility.md](compatibility.md#precompilers)). What its pages tell and is not done yet
-   (`refused_in_open_esql` in `crates/cobaltite-ir/src/sql.rs`): `CALL` with `FOR` and
-   tables, once for each row (ストアド プロシージャおよび結果セットの操作); `GET NEXT RESULT SET`, which needs
-   several result sets in an answer; and the options of the directive `SQL` which are refused as not done yet
+   (`refused_in_open_esql` in `crates/cobaltite-ir/src/sql.rs`): the options of the directive `SQL` which are refused as not done yet
    (`open_esql` in `crates/cobaltite-rules/src/options.rs`), of which those which change what OpenESQL itself does are
-   `ALLOWNULLCHAR`, `ARRAYCHECK`, `BEHAVIOR` and its primitive directives, `CHECKDUPCURSOR`, `CURSORCASE`, `DATE`, `TIME`
-   and their delimiters, `DECDEL`, `DETECTDATE`, `ERRORMAP`, `NIST`, `ODBCV3`, `PICXBINDING`, `TARGETDB` and
-   `USER-SQLDA` (HRDBRHSQLO03 and the pages after it).
-3. BMS mapsets (DFHMSD/DFHMDI/DFHMDF) are not read; SEND MAP only echoes the fields. Needed for map placement, ACCUM,
-   PAGING (APG 5.3 ch. 45, pp. 829–833). The source is to be read (not geometry copied into the description); SEND MAP
-   and RECEIVE MAP field layouts need it too. What the pages say, read so far (Application Programming Guide of CICS TS
-   5.3, SC34-7403, chapter 45, "BMS logical messages" to "ASSIGN options for cumulative processing"):
-   - A logical message begins at the first `ACCUM` or `PAGING`; the disposition (`PAGING`, `TERMINAL`, `SET`), `ACCUM`
-     and `REQID` must be the same on all its commands, else `INVREQ`, or `IGREQID` for `REQID`. `SEND PAGE` completes
-     it, `PURGE MESSAGE` deletes it; `SYNCPOINT` or the end of the task end it "as if you had issued SEND PAGE", but the
-     last page of `ACCUM` is lost. `CURSOR` and the WCC come from the last command; `ERASE`, `NLEOM`, `FORMFEED` from any.
-   - The page size is `PAGESIZE`, or `ALTPAGE` for the alternate screen size, of the terminal definition.
-   - Placement: by `JUSTIFY` (`FIRST` goes to a new page unless only overflow headers are on it; `LAST` and `BOTTOM`
-     put the map as low as it fits), `LINE` (a number at or below the start of the last map, else a new page; `NEXT`
-     the first unused line; `SAME` the start line of the last map), then the horizontal check with `LEFT`/`RIGHT` and
-     `COLUMN` (a number, `NEXT`, or `SAME`: that of the last map with the same `JUSTIFY` which was not a header or
-     trailer), moving the start line down one line at a time until it fits; a map placed makes the lines above it,
-     and the columns from its edge to the page edge down to the last used line, unavailable.
-   - Overflow: intercepted with `HANDLE CONDITION OVERFLOW`, or `NOFLUSH` with `RESP` or `NOHANDLE`. Then, unless the
-     map is a trailer, room is kept for the largest `TRAILER` map of the mapset (the one with most lines), and a map
-     which does not fit raises `OVERFLOW` without being sent; overflow processing lasts until the first `SEND MAP` of
-     a map which is neither header nor trailer. Without interception the page is disposed of and a new one begun.
-     `INVMPSZ` if the map is too wide, or too long while `HANDLE CONDITION OVERFLOW` is active. `ASSIGN MAPLINE`,
-     `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH` give the last map placed.
+   `DATE`, `TIME`
+   and their delimiters, `DETECTDATE` and `ERRORMAP` (HRDBRHSQLO03 and the pages after it).
+3. BMS mapsets: `SEND MAP`, `RECEIVE MAP` and `SEND MAP ACCUM` read the macros of `cics.mapsets` (cics.md, "BMS
+   mapsets"). Open: `PAGING` and `SET` of `SEND MAP`, `PURGE MESSAGE` and `REQID` (APG 5.3 ch. 45, pp. 829–833), and
+   `ASSIGN MAPLINE`, `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH`, which give the last map placed, as no page found says whether
+   they count from 0 or 1 (dfhp333). What the pages say:
+   - `NLEOM` and `FORMFEED` of any command count for the logical message (APG 5.3, "BMS logical messages"); `REQID` is
+     the same on all its commands, else `IGREQID`.
    - `PAGING` puts the pages in temporary storage (queue REQID, `**` by default, and six digits) for CSPG, which shows
      them as the operator asks (next, previous, a page, copy, query, purge, chaining), or `AUTOPAGE` for printers;
      `RETAIN` shows them within the task, which becomes conversational, and `RELEASE` ends the task. The description
@@ -651,8 +618,7 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 `BYTEOFFSET` which leaves more than there is room for, as it does not say whether that is `LENGERR`.
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
 refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
-`TOKEN` of `READNEXT` and `READPREV` (RLS only), `SEND MAP ACCUM` and `PAGING` (item 3 above: they need the BMS
-mapsets), and the conversion of
+`TOKEN` of `READNEXT` and `READPREV` (RLS only), `PAGING` of `SEND MAP` (item 3 above), and the conversion of
 the data of containers (which needs the conversions of z/OS in the description). Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).

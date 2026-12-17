@@ -1,0 +1,15 @@
+id: GUID-D3C3B626-228F-4129-87AA-EA68E59552E9
+page: GUID-0738D665-D65A-4F23-B59D-6CD5A7EAFAF9 DIVIDE 文 (JVM COBOL)
+versions: 8.0-11.0
+place: procedure
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+---
+DIVIDE { identifier-1 | literal-1 }
+  { INTO { identifier-2 [ ROUNDED ] } ...
+  | INTO { identifier-2 | literal-2 } GIVING { identifier-3 [ ROUNDED ] } ...
+  | BY { identifier-2 | literal-2 } GIVING { identifier-3 [ ROUNDED ] } ...
+  | INTO { identifier-2 | literal-2 } GIVING identifier-3 [ ROUNDED ] REMAINDER identifier-4
+  | BY { identifier-2 | literal-2 } GIVING identifier-3 [ ROUNDED ] REMAINDER identifier-4
+  }
+  [ [ NOT ] SIZE ERROR statement-block ]
+[ END-DIVIDE ]

@@ -30,6 +30,61 @@ known: SET ID1 TO FALSE | FLAG"ANS74" not flagged | the page has no line of icon
 known: SET ID1 TO FALSE | FLAG"ANS85" not flagged | the page has no line of icons, but FALSE is in a box of MF ENT ISO2002 in the same format of the COBOL language reference (format 2, GUID-5A2A8882 of HRLHLHPDFC03), whose icons FLAG uses
 known: SET ID1 TO FALSE | FLAG"COBOL370" not flagged | the page has no line of icons, but FALSE is in a box of MF ENT ISO2002 in the same format of the COBOL language reference (format 2, GUID-5A2A8882 of HRLHLHPDFC03), whose icons FLAG uses
 known: SET ID1 TO FALSE | FLAG"OS390" not flagged | the page has no line of icons, but FALSE is in a box of MF ENT ISO2002 in the same format of the COBOL language reference (format 2, GUID-5A2A8882 of HRLHLHPDFC03), whose icons FLAG uses
+known: SET ID1 TO TRUE | FLAG"ANS74" not flagged | FLAG follows the box of the same format in the COBOL language reference, ANS85 around TO TRUE (format 2, HRLHLHPDFC03); this page of the JVM COBOL reference has no icons
+known: SET SIZE OF ID1 TO ID1 | FLAG"ANS74" not flagged | FLAG follows the boxes of the same formats in the COBOL language reference, NET JVM around formats 18 to 21 (HRLHLHPDFC03); this page of the JVM COBOL reference has no icons
+known: SET SIZE OF ID1 TO ID1 | FLAG"ANS85" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 | FLAG"COBOL370" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 | FLAG"OS390" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 | FLAG"ENTCOBOL" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 | FLAG"ISO2002" not flagged | the same
+known: SET SIZE OF ID1 = ID1 | FLAG"ANS74" not flagged | the same
+known: SET SIZE OF ID1 = ID1 | FLAG"ANS85" not flagged | the same
+known: SET SIZE OF ID1 = ID1 | FLAG"COBOL370" not flagged | the same
+known: SET SIZE OF ID1 = ID1 | FLAG"OS390" not flagged | the same
+known: SET SIZE OF ID1 = ID1 | FLAG"ENTCOBOL" not flagged | the same
+known: SET SIZE OF ID1 = ID1 | FLAG"ISO2002" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"ANS74" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"ANS85" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"COBOL370" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"OS390" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"ENTCOBOL" not flagged | the same
+known: SET SIZE OF ID1 TO 2 | FLAG"ISO2002" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"ANS74" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"ANS85" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"COBOL370" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"OS390" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"ENTCOBOL" not flagged | the same
+known: SET SIZE OF ID1 TO ID1 2 | FLAG"ISO2002" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"ANS74" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"ANS85" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"COBOL370" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"OS390" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"ENTCOBOL" not flagged | the same
+known: SET CONTENT OF ID1 TO "LIT1" | FLAG"ISO2002" not flagged | the same
+known: SET CONTENT OF ID1 = "LIT1" | FLAG"ANS74" not flagged | the same
+known: SET CONTENT OF ID1 = "LIT1" | FLAG"ANS85" not flagged | the same
+known: SET CONTENT OF ID1 = "LIT1" | FLAG"COBOL370" not flagged | the same
+known: SET CONTENT OF ID1 = "LIT1" | FLAG"OS390" not flagged | the same
+known: SET CONTENT OF ID1 = "LIT1" | FLAG"ENTCOBOL" not flagged | the same
+known: SET CONTENT OF ID1 = "LIT1" | FLAG"ISO2002" not flagged | the same
+known: SET ID1 = ID1 | FLAG"ANS74" not flagged | the same
+known: SET ID1 = ID1 | FLAG"ANS85" not flagged | the same
+known: SET ID1 = ID1 | FLAG"COBOL370" not flagged | the same
+known: SET ID1 = ID1 | FLAG"OS390" not flagged | the same
+known: SET ID1 = ID1 | FLAG"ENTCOBOL" not flagged | the same
+known: SET ID1 = ID1 | FLAG"ISO2002" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"ANS74" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"ANS85" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"COBOL370" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"OS390" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"ENTCOBOL" not flagged | the same
+known: SET ID1 TO "LIT1" | FLAG"ISO2002" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"ANS74" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"ANS85" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"COBOL370" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"OS390" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"ENTCOBOL" not flagged | the same
+known: SET ID1 TO 2 + 3 | FLAG"ISO2002" not flagged | the same
 ---
 SET { SIZE OF identifier { TO | "=" } { identifier | integer } ...
     | CONTENT OF identifier { TO | "=" } { literal } ...
