@@ -56,6 +56,15 @@ fn characters() {
     check("oo-characters", fixture("oo-characters-mf"));
 }
 
+/// Filename of the class library: the methods which make one (clflnm13, clflnm11), ask the system
+/// about its file (clflnm0c, clflnm0n, clflnm10), set its path, basename and extension (clflnm0x,
+/// clflnm0t, clflnm0v) and give its name (clflnm0m, clflnm0y, clflnm02); and a CharacterArray
+/// which "new" made (clchar14).
+#[test]
+fn filename() {
+    check("oo-filename", fixture("oo-filename-mf"));
+}
+
 /// The collections of the class library: Dictionary and IdentityDictionary (cldict0u, clidic00),
 /// Association and a clone of it (7.3), Bag (clbagg0a, clbagg0b), ValueSet and IdentitySet
 /// (clvalu00, cliset00, clvalu05, clvalu0a), Array (clseqn0t) and OrderedCollection "ofValues" of

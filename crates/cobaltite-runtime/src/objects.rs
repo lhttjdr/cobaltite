@@ -204,10 +204,17 @@ pub enum Library {
     /// An entryCallback: the name of the entry-point, and where the parameters which "new" got
     /// are (clentr09).
     EntryCallback { entry: String, parameters: Vec<Range<usize>> },
+    /// A CharacterArray or ByteArray of a size which "new" or "withLength" made, whose
+    /// "contents are undefined" (clchar14, clchar1e, clbyar13, clbyar1d) until "setValue",
+    /// "moveValue" or "resetValue" gives it characters.
+    Undefined(usize, Text),
+    /// A Filename, with its name: "A Filename instance represents an operating system
+    /// filename" (clflnm00 of the copy of Server Express 4.0 SP2).
+    Filename(Vec<u8>),
 }
 
 /// [MF] The classes of the class library which are executed, as messages tell them.
-pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback and ExceptionManager";
+pub const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback, ExceptionManager and Filename";
 
 /// [MF] The class object of a class of the class library, by its file, which is not written in
 /// COBOL: "COBOLPICX can store data one byte in length; COBOLCOMP5 and COBOLCOMPX can store data
@@ -218,7 +225,7 @@ pub fn library_class(file: &str) -> Option<Library> {
         PICX => intrinsic(Intrinsic::PicX, 1),
         COMP5 => intrinsic(Intrinsic::Comp5, 4),
         COMPX => intrinsic(Intrinsic::CompX, 4),
-        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, SORTED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER].into_iter().find(|f| *f == file).map(Library::Class),
+        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, SORTED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, FILENAME].into_iter().find(|f| *f == file).map(Library::Class),
     }
 }
 
@@ -240,6 +247,8 @@ impl Library {
             Library::Ordered { sorted: Some(_), .. } => SORTED,
             Library::Callback { .. } => CALLBACK,
             Library::EntryCallback { .. } => ENTRY_CALLBACK,
+            Library::Undefined(_, t) => t.file(),
+            Library::Filename(_) => FILENAME,
         }
     }
 }
@@ -675,6 +684,12 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
     match class {
         CHARACTER_ARRAY => to_texts(h, Text::CharacterArray, arguments, name)?,
         BYTE_ARRAY => to_texts(h, Text::ByteArray, arguments, name)?,
+        FILENAME => to_filenames(h, arguments, name)?,
+        DBCS_ARRAY => {
+            return wrong(format!(
+                "not supported: {name:?} of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what makes a run a double-byte environment (clbase14, lhdbcs01, lhedbc01)"
+            ));
+        }
         DICTIONARY | IDENTITY_DICTIONARY => to_dictionaries(h, class == IDENTITY_DICTIONARY, arguments, name)?,
         VALUE_SET | IDENTITY_SET => to_sets(h, class == IDENTITY_SET, arguments, name)?,
         BAG => to_bags(h, arguments, name)?,
@@ -696,6 +711,8 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
 pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
     match h.library(object).expect("it is one of the class library") {
         Library::Characters(..) => to_character_array(h, object, arguments, name)?,
+        Library::Undefined(..) => to_undefined(h, object, arguments, name)?,
+        Library::Filename(_) => to_filename(h, object, arguments, name)?,
         Library::Class(c) => {
             let c = *c;
             return to_library_class(h, c, arguments, name);
@@ -722,8 +739,8 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
     Ok(None)
 }
 
-/// [MF] A message to the class CharacterArray or ByteArray: only those which make one with
-/// characters which the program gives are executed; "new" and "withLength" make one whose
+/// [MF] A message to the class CharacterArray or ByteArray: those which make one with
+/// characters which the program gives, and "new" and "withLength", which make one whose
 /// "contents are undefined" (clchar14, clchar1e, clbyar1d, and clbyar13 of the copy of
 /// Server Express 4.0 SP2, which has the pages of ByteArray which those of 2.0 and 1.0 lack).
 pub fn to_texts<H: Host>(h: &mut H, text: Text, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
@@ -779,6 +796,14 @@ pub fn to_texts<H: Host>(h: &mut H, text: Text, arguments: &[H::Arg], name: &str
         // "Raises an exception as "ofReferences" is not a valid message for CharacterArray"
         // (clchar15, clbyar14).
         return raised(format!("\"ofReferences\" is not a valid message for {}", text.name()));
+    } else if is("new") || is("withLength") {
+        // "Returns a new CharacterArray instance of length lnkSize. The contents are
+        // undefined. Specify lnkSize in bytes" (clchar14, clchar1e; clbyar13, clbyar1d of
+        // Server Express 4.0 SP2 say the same of ByteArray).
+        let [size] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        let size = h.size_in(name, size)?;
+        let made = h.new_library(Library::Undefined(size, text), false);
+        return h.give_object(name, Some(made));
     } else if is("withSpaceTerminator") {
         return wrong(format!(
             "not supported: \"withSpaceTerminator\" of {}, whose name tells of a space at the end, but whose page tells of a null-terminated string (clchar1j, clbyar1i)",
@@ -801,6 +826,7 @@ pub fn string_of<O: Objects + ?Sized>(h: &O, method: &str, text: Text, argument:
     }
     match h.object_in(argument)?.filter(|&o| !h.is_gone(o)).and_then(|o| h.library(o)) {
         Some(Library::Characters(c, t)) if *t == text => Ok(c.clone()),
+        Some(Library::Undefined(_, t)) if *t == text => wrong(format!("not supported: {method:?} with {}, {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", h.name_of(argument), text.a())),
         _ => wrong(format!("not supported: {method:?} with {}, which does not refer to {}", h.name_of(argument), text.a())),
     }
 }
@@ -1150,6 +1176,17 @@ pub fn are_equal<O: Objects + ?Sized>(h: &O, method: &str, a: Option<usize>, b: 
         (Some((s, x)), Some((t, y))) if s == t => return Ok(x == y),
         (None, None) => {}
         _ => return wrong(format!("not supported: {method:?} of a collection, which compares intrinsic data with an object or with data of another template")),
+    }
+    for o in [a, b] {
+        match o.and_then(|o| h.library(o)) {
+            Some(Library::Undefined(_, t)) => {
+                return wrong(format!("not supported: {method:?} of a collection with {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", t.a()));
+            }
+            Some(Library::Filename(_)) => {
+                return wrong(format!("not supported: {method:?} of a collection with a Filename, whose \"equal\" is not executed from a collection"));
+            }
+            _ => {}
+        }
     }
     let characters = |o: Option<usize>| match o.map(|o| h.library(o)) {
         Some(Some(Library::Characters(c, t))) => Some((c, *t)),
@@ -2549,4 +2586,290 @@ pub fn part_in<H: Host>(h: &mut H, method: &str, argument: &H::Arg, template: Op
         None => object_of(h, method, argument),
         Some(_) => Ok(Some(element_in(h, method, "a Dictionary", argument, template)?)),
     }
+}
+
+/// [MF] A message to a CharacterArray or ByteArray which "new" or "withLength" made, whose
+/// "contents are undefined" (clchar14, clchar1e, clbyar13, clbyar1d): what does not read them is
+/// executed, its size, and "setValue", "moveValue" and "resetValue", which give it characters;
+/// the others are not, as no page tells what the contents are.
+pub fn to_undefined<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let Some(Library::Undefined(size, text)) = h.library(object).cloned() else { unreachable!("it is a CharacterArray or ByteArray of undefined contents") };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let writes = is("setValue") || is("moveValue") || is("resetValue");
+    if !(writes || is("size") || is("sizeInBytes") || is("finalize") || is("isClass") || is("containsCharacters")) {
+        return wrong(format!(
+            "not supported: the method {name:?} of {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e): \"setValue\", \"moveValue\" or \"resetValue\" gives it characters",
+            text.a()
+        ));
+    }
+    // These do not read the characters, and those which write give all of them.
+    h.set_library(object, Library::Characters(vec![b' '; size], text));
+    let done = to_character_array(h, object, arguments, name);
+    if !writes && !is("finalize") {
+        h.set_library(object, Library::Undefined(size, text));
+    }
+    done
+}
+
+/// [MF] The file of DBCSCharacterArray: "DBCScharacterarray is class "dbcsarry"" (cldbar00 of
+/// the copy of Server Express 4.0 SP2).
+pub const DBCS_ARRAY: &str = "dbcsarry";
+
+/// [MF] The file of Filename: "Filename is class "filename"" (clflnm00 of the copy of Server
+/// Express 4.0 SP2).
+pub const FILENAME: &str = "filename";
+
+/// [MF] The name of the Filename which an argument refers to.
+fn filename_of<O: Objects + ?Sized>(h: &O, method: &str, argument: &O::Arg) -> Result<Vec<u8>, O::Error> {
+    if !h.is_object(argument) {
+        return wrong(format!("the method {method:?} takes a Filename, but {} is not an object reference", h.name_of(argument)));
+    }
+    match h.object_in(argument)?.filter(|&o| !h.is_gone(o)).and_then(|o| h.library(o)) {
+        Some(Library::Filename(n)) => Ok(n.clone()),
+        _ => wrong(format!("not supported: {method:?} with {}, which does not refer to a Filename", h.name_of(argument))),
+    }
+}
+
+/// [MF] The characters of a parameter in PIC X up to a null, as the methods with Z take them.
+fn up_to_null<H: Host>(h: &H, method: &str, argument: &H::Arg) -> Result<Vec<u8>, H::Error> {
+    let bytes = h.bytes_of(argument)?;
+    match bytes.iter().position(|&b| b == 0) {
+        Some(end) => Ok(bytes[..end].to_vec()),
+        None => wrong(format!("the method {method:?} takes a string which ends with a null, but {} has none", h.name_of(argument))),
+    }
+}
+
+/// [MF] A message to the class Filename (clflnm06): the four methods which make one from a name.
+/// "expandWildcards" and "findFirst" are not executed, as the pages do not tell which wildcards
+/// there are nor in which order they give the files (clflnm0d, clflnm0h).
+pub fn to_filenames<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let made = if is("withValue") {
+        // "Takes a null terminated pic x as the parameter to create a filename" (clflnm13).
+        let [value] = arguments else { return wrong("the method \"withValue\" has one parameter".into()) };
+        up_to_null(h, name, value)?
+    } else if is("withName") {
+        // "Takes a characterarray as the parameter to create a filename" (clflnm12).
+        let [value] = arguments else { return wrong("the method \"withName\" has one parameter".into()) };
+        string_of(h, name, Text::CharacterArray, value)?
+    } else if is("withLengthValue") || is("withBufferLengthValue") {
+        // "Takes a length and a pic x as the parameters to create a filename" (clflnm11); "Here
+        // the filename is calculated by searching the the buffer backwards trimming extra
+        // spaces" (clflnm14).
+        let [size, value] = arguments else { return wrong(format!("the method {name:?} has two parameters")) };
+        let size = h.size_in(name, size)?;
+        let bytes = h.bytes_of(value)?;
+        if size > bytes.len() {
+            return wrong(format!("not supported: {name:?} with {size} bytes of {}, which has {}: what is after it is not read", h.name_of(value), bytes.len()));
+        }
+        let mut made = bytes[..size].to_vec();
+        if is("withBufferLengthValue") {
+            made.truncate(made.iter().rposition(|&b| b != b' ').map_or(0, |i| i + 1));
+        }
+        made
+    } else if is("expandWildcards") || is("findFirst") {
+        return wrong(format!("not supported: {name:?} of Filename, as the class library reference does not tell which wildcards there are, nor in which order it gives the files (clflnm0d, clflnm0h)"));
+    } else {
+        return wrong(format!("not supported: the method {name:?} of the class Filename of the class library"));
+    };
+    let made = h.new_library(Library::Filename(made), false);
+    h.give_object(name, Some(made))
+}
+
+/// [MF] The name of a Filename as a path of the system, which the methods which look at the file
+/// take as it is: "A Filename instance represents an operating system filename" (clflnm00).
+fn system_path(name: &[u8], method: &str) -> Result<std::path::PathBuf, String> {
+    match std::str::from_utf8(name) {
+        Ok(n) => Ok(std::path::PathBuf::from(n)),
+        Err(_) => Err(format!("not supported: {method:?} of a Filename whose name is not of UTF-8, which the system does not take here")),
+    }
+}
+
+/// [MF] What the system tells of the file which a Filename names, or None if there is none, as
+/// for an empty name.
+fn file_there(name: &[u8], method: &str) -> Result<Option<std::fs::Metadata>, String> {
+    if name.is_empty() {
+        return Ok(None);
+    }
+    match std::fs::metadata(system_path(name, method)?) {
+        Ok(m) => Ok(Some(m)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(_) => Err(format!("not supported: {method:?} of a Filename whose file the system does not tell of, as the class library reference does not tell what it gives back then")),
+    }
+}
+
+/// [MF] A name of Filename divided as its pages show it, with "c:\dos\fred.txt" (clflnm0r,
+/// clflnm0f): its path up to the last "\", with it, and the rest. The pages show only names with
+/// a directory and "\"; how they take a name without one, or with "/", they do not tell.
+fn split_directory<'n>(name: &'n [u8], method: &str) -> Result<(&'n [u8], &'n [u8]), String> {
+    match name.iter().rposition(|&b| b == b'\\') {
+        Some(i) if !name.contains(&b'/') => Ok((&name[..=i], &name[i + 1..])),
+        _ => Err(format!(
+            "not supported: {method:?} of a Filename without \"\\\" or with \"/\", as the class library reference shows only names such as c:\\dos\\fred.txt"
+        )),
+    }
+}
+
+/// [MF] The name without its path divided as the pages show it, "fred.txt" into the basename
+/// "fred" and the extension "txt" (clflnm05, clflnm0e): of a name with no point, or more than
+/// one, or one at an end, they do not tell the parts.
+fn split_extension<'n>(file: &'n [u8], method: &str) -> Result<(&'n [u8], &'n [u8]), String> {
+    match file.iter().position(|&b| b == b'.') {
+        Some(i) if i > 0 && i + 1 < file.len() && !file[i + 1..].contains(&b'.') => Ok((&file[..i], &file[i + 1..])),
+        _ => Err(format!(
+            "not supported: {method:?} of a Filename whose name after its path has no point, more than one, or one at an end, as the class library reference shows only names such as fred.txt"
+        )),
+    }
+}
+
+/// [MF] A part which "setPathZ", "setBasenameZ" or "setExtensionZ" puts into a name, as their
+/// examples have it: a path which ends with "\", and a basename or an extension without "\", "/"
+/// or a point, which is not empty.
+fn new_part(part: &[u8], method: &str, is_path: bool) -> Result<(), String> {
+    let fits = match is_path {
+        true => part.ends_with(b"\\") && !part.contains(&b'/'),
+        false => !part.is_empty() && !part.iter().any(|b| matches!(b, b'\\' | b'/' | b'.')),
+    };
+    match fits {
+        true => Ok(()),
+        false if is_path => Err(format!("not supported: {method:?} with a path which does not end with \"\\\", or has \"/\", as the class library reference shows only paths such as c:\\windows\\")),
+        false => Err(format!("not supported: {method:?} with a part which is empty or has \"\\\", \"/\" or a point, as the class library reference does not tell what the name becomes then")),
+    }
+}
+
+/// [MF] A message to a Filename. Of its methods (clflnmzz), these are executed: those which give
+/// the name, its size, a copy, "equal", "equalsIgnoreCase", "asExternalFilename" and
+/// "containsCharacters"; those which ask the system about the file, "exists", "IsDirectory" and
+/// "sizeOfFile"; and the methods with Z which set the path, basename or extension. The others are
+/// not: "basename", "extension", "path", "filenameWithOutDir" and "fullfilename" give back an
+/// object whose class the pages do not tell, nor that of the parameter of "setBasename",
+/// "setExtension" and "setPath"; and see each in the code.
+pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let Some(Library::Filename(filename)) = h.library(object).cloned() else { unreachable!("it is a Filename") };
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    } };
+    let one = |m: &str| -> Result<&H::Arg, H::Error> { match arguments {
+        [a] => Ok(a),
+        _ => wrong(format!("the method {m:?} has one parameter")),
+    } };
+    if is("getValue") {
+        // "Returns the full filename into a buffer" (clflnm0l).
+        no_arguments(name)?;
+        h.give_bytes(name, &filename)?;
+    } else if is("getValueZ") || is("asParameter") {
+        // "Returns the full filename into a buffer and null terminates the buffer" (clflnm0m,
+        // clflnm04).
+        no_arguments(name)?;
+        h.give_bytes(name, &[&filename[..], &[0]].concat())?;
+    } else if is("size") || is("sizeInBytes") {
+        // "Return size of filename" (clflnm0y, clflnm0z), in PIC 9(9) COMP-5: of the name, as
+        // "sizeOfFile" gives that of the file.
+        no_arguments(name)?;
+        let size = u32::try_from(filename.len()).map_err(|_| format!("the name of the Filename is too long for {name:?}"))?;
+        h.give_word(name, size)?;
+    } else if is("copy") {
+        // "Returns a copy of this filename" (clflnm09).
+        no_arguments(name)?;
+        let made = h.new_library(Library::Filename(filename), false);
+        h.give_object(name, Some(made))?;
+    } else if is("equal") || is("equalsIgnoreCase") {
+        // "Return 1 if this filename is equal" (clflnm0a), "regardless of case" (clflnm0b): to
+        // another Filename, as "equal" of CharacterArray compares (see `same_characters`).
+        let other = filename_of(h, name, one(name)?)?;
+        let is_equal = match is("equal") {
+            true => same_characters(name, &filename, &other)?,
+            false => same_characters(name, &folded(&filename, false, name, "a Filename")?, &folded(&other, false, name, "a Filename")?)?,
+        };
+        h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
+    } else if is("asExternalFilename") {
+        // "This will return a characterArray with the filename wrapped in quotes" (clflnm02):
+        // quotation marks, which the reference tells from apostrophes (the directives QUOTE and
+        // APOST).
+        no_arguments(name)?;
+        let made = h.new_library(Library::Characters([&b"\""[..], &filename, b"\""].concat(), Text::CharacterArray), false);
+        h.give_object(name, Some(made))?;
+    } else if is("containsCharacters") {
+        // "Return true if this type of collection contains characters" (clflnm08), as of
+        // CharacterArray (clchar0h).
+        no_arguments(name)?;
+        h.give_boolean(name, true, "PIC 99 COMP-5")?;
+    } else if is("exists") {
+        // "Returns 1 if this file exists otherwise returns zero" (clflnm0c).
+        no_arguments(name)?;
+        let there = file_there(&filename, name)?.is_some();
+        h.give_boolean(name, there, "PIC 99 COMP-5")?;
+    } else if is("IsDirectory") {
+        // "returns 1 is this file is a directory otherwise returns zero. If this file does not
+        // exist then zero is returned" (clflnm0n).
+        no_arguments(name)?;
+        let is_directory = file_there(&filename, name)?.is_some_and(|m| m.is_dir());
+        h.give_boolean(name, is_directory, "PIC 99 COMP-5")?;
+    } else if is("sizeOfFile") {
+        // "Returns this size of this file in bytes if it exists. If it does not exist then zero
+        // is returned" (clflnm10), in PIC 9(9) COMP-5: of a directory, or of more bytes than
+        // nine digits hold, the page does not tell.
+        no_arguments(name)?;
+        let size = match file_there(&filename, name)? {
+            None => 0,
+            Some(m) if m.is_file() && m.len() <= 999_999_999 => m.len() as u32,
+            Some(_) => return wrong(format!("not supported: \"sizeOfFile\" of a Filename which names a directory, or a file of more than 999999999 bytes, as the class library reference does not tell what it gives back then (clflnm10)")),
+        };
+        h.give_word(name, size)?;
+    } else if is("setPathZ") || is("setBasenameZ") || is("setExtensionZ") {
+        // "if this filename contained the filename c:\dos\fred.txt and the new path was
+        // c:\windows\ then this filename would contain c:\windows\fred.txt" (clflnm0x); "the new
+        // basename was alfred then this filename would contain c:\windows\alfred.txt"
+        // (clflnm0t); "the new extension was bak then this filename would contain
+        // c:\windows\fred.bak" (clflnm0v).
+        let part = up_to_null(h, name, one(name)?)?;
+        if let Some(Given { name: to, .. }) = h.returning() {
+            return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
+        }
+        let (path, file) = split_directory(&filename, name)?;
+        new_part(&part, name, is("setPathZ"))?;
+        let changed = if is("setPathZ") {
+            [&part[..], file].concat()
+        } else {
+            let (base, extension) = split_extension(file, name)?;
+            match is("setBasenameZ") {
+                true => [path, &part, b".", extension].concat(),
+                false => [path, base, b".", &part].concat(),
+            }
+        };
+        h.set_library(object, Library::Filename(changed));
+    } else if is("finalize") {
+        // "finalize" (clflnm0g), as of Base: "Destroys the object to which this message is
+        // sent. The result is always set to null" (clbase0u).
+        no_arguments(name)?;
+        h.finalize(object);
+        h.give_object(name, None)?;
+    } else if is("isClass") {
+        // Of Base (clbase10).
+        no_arguments(name)?;
+        h.give_boolean(name, false, "PIC 99 COMP-5")?;
+    } else if is("basename") || is("extension") || is("path") || is("filenameWithOutDir") || is("setBasename") || is("setExtension") || is("setPath") {
+        return wrong(format!(
+            "not supported: {name:?} of Filename, as the class library reference does not tell the class of the object which it gives back or takes (clflnm05, clflnm0e, clflnm0r, clflnm0f, clflnm0s, clflnm0u, clflnm0w): \"setPathZ\", \"setBasenameZ\" and \"setExtensionZ\" with \"getValue\" are executed"
+        ));
+    } else if is("fullfilename") {
+        return wrong("not supported: \"fullfilename\" of Filename, whose page tells what \"basename\" gives back (clflnm0j)".into());
+    } else if is("AppendDir") {
+        return wrong("not supported: \"AppendDir\" of Filename, whose example puts c:\\windows\\tmp where c:\\dos was (clflnm01)".into());
+    } else if is("findNext") {
+        return wrong("not supported: \"findNext\" of Filename, as \"findFirst\" is not executed (clflnm0i)".into());
+    } else if is("containsDBCSCharacters") {
+        return wrong("not supported: \"containsDBCSCharacters\" of Filename, whose page tells what \"containsCharacters\" does (clflnm07)".into());
+    } else if is("IsHidden") || is("IsReadOnly") || is("IsSystemFile") {
+        return wrong(format!("not supported: {name:?} of Filename, as the class library reference does not tell which files of the system are hidden, read-only or system files (clflnm0o, clflnm0p, clflnm0q)"));
+    } else if is("getAddress") {
+        return wrong("not supported: \"getAddress\" of Filename, whose page gives back the address in an OBJECT (clflnm0k)".into());
+    } else if is("asInternalFilename") {
+        return wrong("not supported: \"asInternalFilename\" of Filename, whose page tells only \"Return the internal filename\" (clflnm03)".into());
+    } else {
+        return wrong(format!("not supported: the method {name:?} of a Filename of the class library"));
+    }
+    Ok(())
 }

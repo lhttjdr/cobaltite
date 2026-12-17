@@ -1432,7 +1432,10 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `withAll`, a copy of another of the class (clchar1d; clbyar1c of Server Express 1.0); and
   `withValue`, from a string which ends with a null (clchar1g, clbyar1f),
   `withSpaceOrNullTerminator` (clchar1i, clbyar1h) and `fromBuffer`, to the last character which is not a
-  space or a null (clchar0n, clbyar0m), whose pages of ByteArray are in the copy of Server Express 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2), not in those of 2.0 and 1.0. `ofReferences` raises an exception (clchar15, clbyar14). Of an
+  space or a null (clchar0n, clbyar0m), whose pages of ByteArray are in the copy of Server Express 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2), not in those of 2.0 and 1.0. `ofReferences` raises an exception (clchar15, clbyar14). `new` and `withLength` make one of a
+  size whose "contents are undefined" (clchar14, clchar1e, clbyar13, clbyar1d): of it, until
+  `setValue`, `moveValue` or `resetValue` gives it characters, only these and its size,
+  `containsCharacters`, `finalize` and `isClass` are executed. Of an
   instance: `display`, its characters (clchar0k); `getValue`, into an item at least as long
   (clchar0p); `getValueZ` and `asParameter`, with a null after them (clchar0r, clchar07);
   `getValueWithSize`, of at most its size (clchar0q); `setValue`, "the same number of bytes ... as
@@ -1455,6 +1458,20 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   collection displays all its elements "between parentheses" by sending each one "display"
   (17.4.1), and the tutorial of collections has `display " "` after "display" of a
   CharacterArray (7.1).
+- Of Filename, `Filename is class "filename"` (clflnm00 of the copy of Server Express 4.0 SP2), "an
+  operating system filename": to make one, `withValue`, from a string which ends with a null
+  (clflnm13), `withName`, from a CharacterArray (clflnm12), `withLengthValue`, from as many bytes of
+  an item (clflnm11), and `withBufferLengthValue`, without the spaces at their end (clflnm14). Of an
+  instance: `getValue`, the name into an item at least as long (clflnm0l); `getValueZ` and
+  `asParameter`, with a null after it (clflnm0m, clflnm04); `size` and `sizeInBytes`, of the name, in
+  PIC 9(9) COMP-5 (clflnm0y, clflnm0z); `copy` (clflnm09); `equal` and `equalsIgnoreCase` with
+  another Filename, as of CharacterArray (clflnm0a, clflnm0b); `asExternalFilename`, a CharacterArray
+  of the name in quotation marks (clflnm02); `containsCharacters`, 1 (clflnm08); `exists`,
+  `IsDirectory` and `sizeOfFile`, of the file of that name, which is taken as it is, with 0 for one
+  which is not there (clflnm0c, clflnm0n, clflnm10); `setPathZ`, `setBasenameZ` and `setExtensionZ`,
+  of names such as those of their examples, c:\dos\fred.txt with a path which ends with "\" and
+  one point after it (clflnm0x, clflnm0t, clflnm0v); and `finalize` (clflnm0g) and `isClass` of
+  Base.
 - The names of the classes of `CLASS-CONTROL` as values, after `USING` of `INVOKE` and in `SET`: "It
   creates a data item for each class named. At run-time, these data items hold an object handle to
   the class object" (5.1.2); not into an object reference of a class.
@@ -1713,8 +1730,9 @@ These are refused:
   gives it, as the manual does not tell which of the two names the class at run time (11.2);
   `implements`, as the reference does not tell whether the methods which an instance inherits
   count; and all others.
-- The other methods of CharacterArray and ByteArray: among them `new` and `withLength`, whose
-  "contents are undefined" (clchar14, clchar1e, and clbyar13 of the copy of Server Express 4.0 SP2);
+- The other methods of CharacterArray and ByteArray: among them those which read the contents of
+  one which `new` or `withLength` made, before `setValue`, `moveValue` or `resetValue` gives it
+  characters, as they are undefined (clchar14, clchar1e, clbyar13, clbyar1d);
   `withSpaceTerminator`, whose name tells of a space
   at the end but whose page tells of a null-terminated string (clchar1j, clbyar1i);
   `compareTo`, `greaterThan`, `lessThan` and the other
@@ -1729,7 +1747,33 @@ These are refused:
   after the characters; `asSeparateLines` of a string which is empty or ends with x"0A"; `equal`
   of strings which differ only by spaces at their end, as the page does not tell whether they are
   equal; one of the two classes with the other, as an argument or in a collection; and reading or
-  writing past the end of an item. A class which inherits from CharacterArray.
+  writing past the end of an item. A class which inherits from CharacterArray. Of the methods
+  which only the copy of Server Express 4.0 SP2 has: `getDBCSClass` and `getSBCSClass`, "the class
+  used for dbcs environments" (clchar1k to clchar1n); `asDBKatakana`, `asDoubleByte`, `asHiragana`,
+  `asSBKatakana` and `asSingleByte`, whose pages tell no purpose (clchar1o to clchar1s); `AsUnicode`,
+  as the page does not tell the encoding (clchar1t); `fromResource`, `ToOEM` and `ToOEMInLine`, of
+  resources and the OEM character set of the system (clchar1u, clchar1w, clchar1x); and `ofValues`,
+  whose page does not tell what it gives back (clchar16). The pages of these methods in Server
+  Express 2.0 and 4.0 SP2 were read again on 2026-12-17 and tell no more; no other book here uses
+  them.
+- Of Filename (clflnmzz): `basename`, `extension`, `path` and `filenameWithOutDir`, as their pages
+  do not tell the class of the object which they give back, nor those of `setBasename`,
+  `setExtension` and `setPath` that of their parameter (clflnm05, clflnm0e, clflnm0r, clflnm0f,
+  clflnm0s, clflnm0u, clflnm0w), and the methods with Z of other names; `fullfilename`, whose page
+  tells what `basename` gives back (clflnm0j); `AppendDir`, whose example puts c:\windows\tmp where
+  c:\dos was (clflnm01); `expandWildcards`, `findFirst` and `findNext`, as the pages do not tell
+  which wildcards there are nor the order of the files (clflnm0d, clflnm0h, clflnm0i);
+  `containsDBCSCharacters`, whose page tells what `containsCharacters` does (clflnm07); `IsHidden`,
+  `IsReadOnly` and `IsSystemFile`, as the pages do not tell which files of the system these are
+  (clflnm0o, clflnm0p, clflnm0q); `asInternalFilename`, "Return the internal filename" (clflnm03);
+  `getAddress`, which gives back an address in an OBJECT (clflnm0k); `sizeOfFile` of a directory or
+  of more than 999999999 bytes; and a Filename in a collection. Server Express 2.0 has the same
+  pages but those of `withLengthValue` and `withName`; the class library is not in the books of
+  Visual COBOL and Enterprise Developer here, and no book here uses Filename.
+- DBCSCharacterArray: "It is illegal to create instances of DBCSCharacterArray in a single-byte
+  environment" (cldbar00), and what makes a run a double-byte environment neither the class library
+  reference (`isDBCSEnvironment`, clbase14) nor the chapters of DBCS of the Language Reference tell
+  (lhdbcs01, lhedbc01, of the directives of the compiler).
 - Of Dictionary: the methods which depend on the order of the entries, which the reference does not tell, as `keys`, `do` and
   `display`; keys or data of a class which has an "equal" or "hash" of its own, as methods
   written in COBOL are not executed from the class library; and a CharacterArray compared with
@@ -2615,7 +2659,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback and ExceptionManager of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback, ExceptionManager and Filename of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
@@ -2647,7 +2691,7 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, also when the program which calls only passes on its own parameter, copies `BY CONTENT` and `BY VALUE` for them, which have storage of their own until the call ends, parameters of parameterized sections, `BY REFERENCE` where the argument is and `BY CONTENT` a copy with storage of its own for each argument, `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: a record where a pointer says passed on to a parameter whose address is used, as Java does not know which storage it is in, and the address of a program in another one |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
-| Classes, methods, `INVOKE`, object references | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, the NilObject, CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx and cobolpicx, Callback, entryCallback and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime has the code call, as `run` has them; a method can invoke itself; the WORKING-STORAGE of a method, which all its invocations share; the `PROCEDURE DIVISION` of a class; `WITH DATA`; class extensions, which a `CALL` registers. Refused: a group or an area in the WORKING-STORAGE of a method, a group, table or redefinition which a class inherits `WITH DATA`, the class WORKING-STORAGE or `PROCEDURE DIVISION` of a class extension, "copy" of an object whose data has groups or tables, and two methods of one paragraph whose names differ only in case. `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it. For IBM ✘: its classes are Java classes on z/OS, and Java code for them would have to fit those, see [Translating to Java](java.md) |
+| Classes, methods, `INVOKE`, object references | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, the NilObject, CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx and cobolpicx, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime has the code call, as `run` has them; a method can invoke itself; the WORKING-STORAGE of a method, which all its invocations share; the `PROCEDURE DIVISION` of a class; `WITH DATA`; class extensions, which a `CALL` registers. Refused: a group or an area in the WORKING-STORAGE of a method, a group, table or redefinition which a class inherits `WITH DATA`, the class WORKING-STORAGE or `PROCEDURE DIVISION` of a class extension, "copy" of an object whose data has groups or tables, and two methods of one paragraph whose names differ only in case. `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it. For IBM ✘: its classes are Java classes on z/OS, and Java code for them would have to fit those, see [Translating to Java](java.md) |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | `OPTIONAL` files | ✔ with the statuses of the interpreter, also for missing directories |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |
@@ -2708,7 +2752,7 @@ position.
 | `EXEC CICS` | ◐ with a description of the input, as `run --input`; `LINK` ends the run as not supported where a program at the new link level has storage which still has a `COMMAREA` or whose address was given (see [native.md](native.md)); the tasks which `START` starts come after the first one, as with `run` |
 | DL/I | ◐ `EXEC DLI` with a description of the input, as `run --input`, and the PCBs as the parameters of the first program, and `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'` |
 | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE`, `XML PARSE` | ✔ as `run` has them |
-| Object-oriented COBOL | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library and the NilObject, which `NIL` and a null object reference refer to, CharacterArray, ByteArray, the collections and the classes of intrinsic data, class extensions, the `PROCEDURE DIVISION` of a class and `WITH DATA`, and SortedCollection, Callback, entryCallback and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime calls, as `run` has them; refused when it is executed: an item which is not an object reference after `RETURNING` of "invoke" of a Callback or an entryCallback. For IBM ✘ |
+| Object-oriented COBOL | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library and the NilObject, which `NIL` and a null object reference refer to, CharacterArray, ByteArray, the collections and the classes of intrinsic data, class extensions, the `PROCEDURE DIVISION` of a class and `WITH DATA`, and SortedCollection, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime calls, as `run` has them; refused when it is executed: an item which is not an object reference after `RETURNING` of "invoke" of a Callback or an entryCallback. For IBM ✘ |
 
 It is tested on Linux and on Windows, see [native.md](native.md#windows). On Linux, of the
 COBOL 85 test suite, all 392 programs are compiled by the rules of `IBM`, and 395 of 403 by
