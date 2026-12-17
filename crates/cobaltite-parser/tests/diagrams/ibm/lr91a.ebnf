@@ -1,6 +1,7 @@
 id: lr91a
 page: 91 COBOL class definition, Factory-definition and Object-definition
-versions: 6.1-6.4
+versions: 4.2-6.4
+note: 4.2 and 5.2 draw it with other line breaks and the same paths (pages checked for each version).
 place: source
 template: {}
 name: class-name-1 | C1
