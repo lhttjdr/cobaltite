@@ -1812,7 +1812,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `asLowercase`, `asPicX` and `trimBlanks` (clpicx05, clpicx02, clpicx03, clpicx0o), of which
   "a static will be returned" with `INVOKE ... AS`, data of the length of the item, the trimmed
   characters followed by spaces. To the classes: `size` and `sizeInBytes`, `maximumSize` of the
-  numbers, 8 (clintr01, clcmp50c, clcmpx0b, comp5.cbl, compx.cbl), `storingObjects`, false, `isComp5` of
+  numbers, 8 (clintr01, clcmp50c, clcmpx0b, comp5.cbl, compx.cbl), and of cobolpicx that of
+  intrinsic, h"0FFFFFFF" (clintr0h; maxnumberbytes of intrnsic.cbl, "Limit is 256Meg" in
+  base.cbl), `storingObjects`, false, `isComp5` of
   COBOLComp5 (clcmp507), `containsCharacters` of cobolpicx (clpicx09) and `baseClass`.
   PicXToObject (`PicXToObject is class "picxtoob"`) is the class which "newClass" of
   Association gives "with CobolPicX32 as key and a null object reference as data" (clpixt00).
@@ -1836,8 +1838,8 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   past whose end it would read; `getValue` of other lengths, as the page gives four bytes and
   the source the bytes of the data; a hash which has more than nine digits on the way, which the
   source does not tell; `trimBlanks` of spaces only, of which the source would take a part of no
-  length; `asHEX` (clcmp504), whose form neither the pages nor the source tell; `maximumSize`
-  of cobolpicx; `getAddress` (clintr05); an argument which is not an instance of an
+  length; `asHEX` (clcmp504), whose form neither the pages nor the source tell;
+  `getAddress` (clintr05); an argument which is not an instance of an
   intrinsic class where one is taken; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
   of Object COBOL tells nothing.
   By the rule `run.dbcs-environment` (see DBCSCharacterArray below): picx.cbl does otherwise
@@ -1892,9 +1894,13 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `getParameter` outside the stored parameters; `equal` of an entryCallback with a Callback or
   with a name which differs only by case; `finalize` of an entryCallback whose program is
   executing, as the page tells only that it destroys one "if it is not on the stack";
-  `description`, whose value the pages do not tell, the methods for dependents and
-  `prepareToBeSaved`. These pages are the same in Server Express 2.0 and 4.0 SP2, and no other
-  manual here has the class library reference. ThreadedCallback (`ThreadedCallback is class
+  `description` of entryCallback, which gives back "a description for this instance" in PIC
+  X(81) (clentr03) and no page tells what it is; the methods for dependents; and
+  `prepareToBeSaved` of Callback, "Reset the cache. Not valid on a second run" (clcalb07), as no
+  page tells which cache, nor what a second run is. Personal COBOL for Windows 1.1 has no
+  entryCallback, and its callback.cbl no `prepareToBeSaved`. These pages are the same in Server
+  Express 2.0 and 4.0 SP2 (clentr03 and clcalb07 also in 5.0 and 5.1), and no other manual here
+  has the class library reference. ThreadedCallback (`ThreadedCallback is class
   "mcallbck"`, clmclb00) is refused when a message is sent to it, as "The ThreadedCallback
   instance starts a new thread for each "invoke" message you send it" (clmclb02) and threads are
   not executed.

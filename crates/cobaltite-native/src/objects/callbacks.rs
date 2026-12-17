@@ -6,7 +6,7 @@
 
 use std::ops::Range;
 
-use cobaltite_runtime::objects::{default_handler, default_handler_text, is_default_handler, raised, set_own_system_handler, wrong, Host as _, Library, Text, SHAPE_LITTLE, SHAPE_OBJECT, SHAPE_SIGNED, SHAPE_TEXT, SHAPE_WHOLE};
+use cobaltite_runtime::objects::{callback_refused, default_handler, default_handler_text, is_default_handler, raised, set_own_system_handler, wrong, Host as _, Library, Text, SHAPE_LITTLE, SHAPE_OBJECT, SHAPE_SIGNED, SHAPE_TEXT, SHAPE_WHOLE};
 
 use super::{Arg, Call, Given, BY_CONTENT, BY_VALUE, TO_CLASS};
 use crate::meta::UnitMeta;
@@ -203,7 +203,7 @@ impl Ctx {
             self.objects.all[object].is_gone = true;
             Call { ctx: self, program, given }.give_object("finalize", None)?;
         } else {
-            return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
+            return wrong(callback_refused(which, name));
         }
         Ok(super::DONE)
     }

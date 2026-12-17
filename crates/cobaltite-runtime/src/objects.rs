@@ -142,6 +142,23 @@ pub const PICX_TO_OBJECT: &str = "picxtoob";
 pub const CALLBACK: &str = "callback";
 /// [MF] The file of entryCallback: "entryCallback is class "entrycll"" (clentr00).
 pub const ENTRY_CALLBACK: &str = "entrycll";
+
+/// [MF] Why a method of a Callback or entryCallback (`which`) is not executed. "description" of
+/// entryCallback: "Return a description for this instance", in PIC X(81) (clentr03), and the
+/// pages of Server Express 5.0 and 5.1 say no more; Personal COBOL for Windows 1.1 (1996) has no
+/// entryCallback. "prepareToBeSaved" of Callback: "Reset the cache. Not valid on a second run"
+/// (clcalb07, the same in Server Express 5.0 and 5.1), and no page tells which cache, nor what a
+/// second run is; callback.cbl of Personal COBOL for Windows 1.1 has no such method.
+pub fn callback_refused(which: &str, name: &str) -> String {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    if which == "entryCallback" && is("description") {
+        "not supported: \"description\" of entryCallback, as its page tells only that it gives back \"a description for this instance\" in PIC X(81) (clentr03), not what the description is, and Personal COBOL for Windows 1.1 has no entryCallback".into()
+    } else if which == "Callback" && is("prepareToBeSaved") {
+        "not supported: \"prepareToBeSaved\" of Callback, as its page tells only \"Reset the cache. Not valid on a second run\" (clcalb07), not which cache, nor what a second run is, and callback.cbl of Personal COBOL for Windows 1.1 does not have it".into()
+    } else {
+        format!("not supported: the method {name:?} of {which} of the class library")
+    }
+}
 /// [MF] The file of ThreadedCallback: "ThreadedCallback is class "mcallbck"" (clmclb00).
 pub const THREADED_CALLBACK: &str = "mcallbck";
 /// [MF] The file of RecursiveSet: "RecursiveSet is class "recurset"" (clrcrs00).
@@ -934,7 +951,7 @@ pub fn not_executed(method: &str, of: &str) -> String {
         "disconnectSignal" => ", as the page does not tell whether it disconnects every socket of the component which recognizes the signal (clbase0k)",
         "removeSignalDependant" => ", as the page does not tell what the signal dependency list is (clbase1v)",
         "duplicatesNotOK" => ", as the page does not tell which exception it raises (clbase0r)",
-        "dispatchEvent" | "doEvent" | "setEvent" | "translateEvent" | "translateEventToSignal" => ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed",
+        "dispatchEvent" | "doEvent" | "setEvent" | "translateEvent" | "translateEventToSignal" => ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase0l, clbase0o, clbase1y, clbase23, clbase24), which are not executed",
         "copyContents" => ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)",
         "deepCopy" | "deepfinalize" | "deepfinalizeWithDepth" | "reallydeepfinalize" => ", as the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)",
         "getTraceLevel" | "setTraceLevel" => ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)",
@@ -4142,7 +4159,7 @@ pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
 /// Those of the lists of class methods (clintr01, clcmp507, clcmpx06, clpicx09) which tell what
 /// they give back, there or in intrnsic.cbl, comp5.cbl, compx.cbl and picx.cbl of Personal COBOL
 /// for Windows 1.1 (1996): "size" and "sizeInBytes", the length of the template; "maximumSize"
-/// of COBOLComp5 and cobolcompx, 8; "storingObjects", false, as a template "stores intrinsic data
+/// of COBOLComp5 and cobolcompx, 8, and of cobolpicx, h"0FFFFFFF" (base.cbl); "storingObjects", false, as a template "stores intrinsic data
 /// instead of object handles" (7.2); "isComp5" of COBOLComp5 and "containsCharacters" of
 /// cobolpicx, true; and "baseClass", the class which the clone comes from.
 pub fn to_intrinsic_class<H: Host>(h: &mut H, template: Template, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
@@ -4163,6 +4180,13 @@ pub fn to_intrinsic_class<H: Host>(h: &mut H, template: Template, arguments: &[H
         // class returns eight" (18.3.1), and maxsize is 8 in comp5.cbl too. PIC 9(9) COMP-5.
         no_arguments(name)?;
         return h.give_word(name, 8);
+    } else if is("maximumSize") {
+        // That of cobolpicx is that of intrinsic, "the maximum possible size of instances", in
+        // PIC S9(9) COMP-5 (clintr0h): maxnumberbytes (intrnsic.cbl), h"0FFFFFFF", "The maximum
+        // size in bytes of an OBJECT. Limit is 256Meg" (base.cbl of Personal COBOL for Windows 1.1,
+        // line 34), as picx.cbl does not override it.
+        no_arguments(name)?;
+        return h.give_integer(name, 0x0FFF_FFFF);
     } else if is("storingObjects") {
         // "Return a boolean indicating whether this static structure contains objects or not" (clintr0p).
         no_arguments(name)?;

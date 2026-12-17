@@ -2995,7 +2995,7 @@ final class Cobol {
                 case "doEvent":
                 case "setEvent":
                 case "translateEvent":
-                    why = ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed";
+                    why = ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase0l, clbase0o, clbase1y, clbase23, clbase24), which are not executed";
                     break;
                 case "copyContents":
                     why = ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)";
@@ -7009,7 +7009,7 @@ final class Cobol {
 
         /**
          * [MF] A message to an intrinsic class or a clone of one, as `to_intrinsic_class` of cobaltite-runtime: "newClass" (18.2.1, clintr0j),
-         * "size", "sizeInBytes", "maximumSize" of the numbers, "storingObjects", "isComp5" of COBOLComp5, "containsCharacters" of cobolpicx and
+         * "size", "sizeInBytes", "maximumSize", "storingObjects", "isComp5" of COBOLComp5, "containsCharacters" of cobolpicx and
          * "baseClass" (clintr01, clcmp507, clcmpx06, clpicx09, and the source of Personal COBOL for Windows 1.1).
          */
         private static Object toIntrinsicClass(Template template, String name, int gives, String given, Arg[] arguments) {
@@ -7022,6 +7022,11 @@ final class Cobol {
             if (name.equalsIgnoreCase("maximumSize") && isNumber) {
                 noArguments(name, arguments);
                 return giveWord(name, gives, given, 8);
+            }
+            if (name.equalsIgnoreCase("maximumSize")) {
+                // That of intrinsic, maxnumberbytes, h"0FFFFFFF" (clintr0h, intrnsic.cbl and base.cbl of Personal COBOL for Windows 1.1).
+                noArguments(name, arguments);
+                return giveInteger(name, gives, given, 0x0FFFFFFF);
             }
             if (name.equalsIgnoreCase("storingObjects")) {
                 noArguments(name, arguments);
@@ -8400,6 +8405,17 @@ final class Cobol {
             return true;
         }
 
+        /** [MF] As `callback_refused` of cobaltite-runtime: why a method of a Callback or entryCallback is not executed. */
+        static String callbackRefused(String which, String name) {
+            if (which.equals("entryCallback") && name.equalsIgnoreCase("description")) {
+                return "not supported: \"description\" of entryCallback, as its page tells only that it gives back \"a description for this instance\" in PIC X(81) (clentr03), not what the description is, and Personal COBOL for Windows 1.1 has no entryCallback";
+            }
+            if (which.equals("Callback") && name.equalsIgnoreCase("prepareToBeSaved")) {
+                return "not supported: \"prepareToBeSaved\" of Callback, as its page tells only \"Reset the cache. Not valid on a second run\" (clcalb07), not which cache, nor what a second run is, and callback.cbl of Personal COBOL for Windows 1.1 does not have it";
+            }
+            return "not supported: the method " + q(name) + " of " + which + " of the class library";
+        }
+
         /** [MF] As `dbcs_branch` of cobaltite-runtime: why a method which does otherwise in a double-byte environment is refused, or null if it is executed. */
         static String dbcsBranch(String what, String asks, byte[][] read, boolean whole) {
             if (dbcs == Boolean.FALSE) {
@@ -8651,7 +8667,7 @@ final class Cobol {
                 object.isGone = true;
                 return giveObject("finalize", gives, given, 0);
             }
-            throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
+            throw fail(callbackRefused(which, name));
         }
 
         /** [MF] Whether the method of a Callback for its receiver, or the program of an entryCallback, is executing. */
