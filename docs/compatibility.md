@@ -1155,7 +1155,7 @@ These are refused, as it is not known what the compiler does:
 
 - For IBM: every `ENCODING` but 1208, and 1200 for national text; items with DBCS characters; `NAMESPACE` with
   attributes of the first element; characters other than ASCII which `JSON PARSE` has for items which are
-  not national; `WITH DETAIL`; `VALIDATING`; `XML PARSE` as with the compiler option
+  not national; `WITH DETAIL`; `VALIDATING`, whose schema is an Optimized Schema Representation (OSR) of z/OS XML System Services (pp. 634-636 of SC27-8714-03), a format which is not published: SA38-0681-40 maps only the control area which holds its address (p. 210); `XML PARSE` as with the compiler option
   `XMLPARSE(COMPAT)`.
 - A document for `XML PARSE` which is not well formed ends the program with an error, as the manual has the
   codes of only a few exceptions: of an end tag which does not match, and of prefixes which are
