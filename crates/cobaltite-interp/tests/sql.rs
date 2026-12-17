@@ -2990,6 +2990,31 @@ fn checkdupcursor_of_open_esql() {
     }
 }
 
+/// The names of cursors are told apart by case with CURSORCASE, and not with NOCURSORCASE, the default
+/// (HRDBRHSQLO0F of Visual COBOL 11.0).
+#[test]
+fn cursorcase_of_open_esql() {
+    let lowered = |directive: &str, procedure: &str| {
+        let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = lowered_with(&source, None).map(|_| ());
+        MICRO_FOCUS.with(|m| m.set(false));
+        out
+    };
+    let rows = answer("SELECT A FROM T", "rows = [[\"A1\"]]") + &answer("SELECT B FROM T", "rows = [[\"B1\"]]");
+    let two = "SQL{DECLARE c1 CURSOR FOR SELECT A FROM T} SQL{DECLARE C1 CURSOR FOR SELECT B FROM T}
+        SQL{OPEN C1} SQL{OPEN c1} SQL{FETCH c1 INTO :NAME} DISPLAY NAME. SQL{FETCH C1 INTO :NAME} DISPLAY NAME.";
+    assert_eq!(with_sql_directive("SQL(CURSORCASE)", &rows, two), ("A1   \nB1   \n".into(), Ok(0)));
+    for directive in ["SQL", "SQL(NOCURSORCASE)"] {
+        let errors = lowered(directive, two).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("the cursor C1 is declared twice")), "{directive}: {errors:?}");
+    }
+    let one = "SQL{DECLARE c1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH c1 INTO :NAME} DISPLAY NAME.";
+    assert_eq!(with_sql_directive("SQL", &rows, one), ("A1   \n".into(), Ok(0)));
+    let errors = lowered("SQL(CURSORCASE)", one).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("there is no DECLARE for the cursor C1")), "{errors:?}");
+}
+
 /// NOALLOWNULLCHAR, the default, sends a PIC X host variable up to its first NUL; ALLOWNULLCHAR sends it
 /// whole (HRDBRHSQLO04 of Visual COBOL 11.0).
 #[test]

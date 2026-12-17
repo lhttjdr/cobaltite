@@ -751,7 +751,8 @@ change what statements give: `CHECKSINGLETON`, `NOCHECKSINGLETON` and `ANSI92ENT
 `OPEN` of a cursor which is open closes it and opens it again, and with `CHECKDUPCURSOR` gives -19516 and
 `24000` without asking the description, but with `ANSI92ENTRY` it is refused, as the page does not tell what
 happens then (HRDBRHSQLO0A); a `PIC X` host variable is sent up to its first NUL, and with `ALLOWNULLCHAR`
-whole (HRDBRHSQLO04). These
+whole (HRDBRHSQLO04); with `CURSORCASE` the names of cursors are told apart by case, as they are
+written, and without it they are not (HRDBRHSQLO0F). These
 change nothing here: `DBMAN=ODBC`, `NOAUTOCOMMIT`, `STMTCACHE`, `PREFETCH`, `CONNECTIONPOOL`, `THREAD` (there is one
 thread), the traces (`CTRACE`, `HSFTRACE`, `ODBCTRACE`, `TRACELEVEL`), and what is only for compiling (`CHECK`,
 `FIPSFLAG`, `DB`, `PASS`). `DBMAN=JDBC` is refused, as it is for JVM COBOL, `AUTOCOMMIT`, as its page does not tell

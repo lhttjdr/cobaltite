@@ -1312,11 +1312,14 @@ pub struct OpenEsqlOptions {
     /// ALLOWNULLCHAR: a PIC X host variable is sent whole; NOALLOWNULLCHAR, the default, cuts it at
     /// its first NUL (HRDBRHSQLO04).
     pub allow_null_char: bool,
+    /// CURSORCASE: the names of cursors are told apart by case; NOCURSORCASE, the default, does not
+    /// (HRDBRHSQLO0F).
+    pub cursor_case: bool,
 }
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false }
     }
 }
 
@@ -1329,6 +1332,7 @@ pub enum SqlOption {
     CloseOnRollback(bool),
     CheckDupCursor(bool),
     AllowNullChar(bool),
+    CursorCase(bool),
     /// One which changes nothing here.
     None,
 }
@@ -1342,6 +1346,7 @@ impl OpenEsqlOptions {
             SqlOption::CloseOnRollback(closes) => self.close_on_rollback = closes,
             SqlOption::CheckDupCursor(checks) => self.check_dup_cursor = checks,
             SqlOption::AllowNullChar(allows) => self.allow_null_char = allows,
+            SqlOption::CursorCase(cased) => self.cursor_case = cased,
             SqlOption::None => {}
         }
     }
@@ -1373,6 +1378,8 @@ fn open_esql(s: &Setting) -> Effect {
             ("NOCHECKDUPCURSOR", None) => SqlOption::CheckDupCursor(false),
             ("ALLOWNULLCHAR", None) => SqlOption::AllowNullChar(true),
             ("NOALLOWNULLCHAR", None) => SqlOption::AllowNullChar(false),
+            ("CURSORCASE", None) => SqlOption::CursorCase(true),
+            ("NOCURSORCASE", None) => SqlOption::CursorCase(false),
             // NOAUTOCOMMIT is the default (HRDBRHSQLO06).
             ("NOAUTOCOMMIT", None) => SqlOption::None,
             ("STMTCACHE" | "PREFETCH" | "CONNECTIONPOOL" | "ODBCTRACE" | "TRACELEVEL" | "DB" | "PASS", Some(_)) => SqlOption::None,

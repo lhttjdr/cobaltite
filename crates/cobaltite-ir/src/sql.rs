@@ -1287,8 +1287,13 @@ impl Lowerer<'_> {
 
     fn cursor(&self, s: &Rc<Tree>) -> Result<usize> {
         let name = part(s, "cursorName")?;
-        let found = self.cursors.iter().position(|c| c.name == upper(&name));
-        found.map_or_else(|| error(&name, format!("there is no DECLARE for the cursor {} in this source", upper(&name))), Ok)
+        let found = self.cursors.iter().position(|c| c.name == cursor_name(&name, self.cursor_case()));
+        found.map_or_else(|| error(&name, format!("there is no DECLARE for the cursor {} in this source", cursor_name(&name, self.cursor_case()))), Ok)
+    }
+
+    /// CURSORCASE of OpenESQL: the names of cursors are told apart by case (HRDBRHSQLO0F of Visual COBOL 11.0).
+    fn cursor_case(&self) -> bool {
+        self.open_esql.is_some_and(|o| o.cursor_case)
     }
 
     /// EXEC SQL VAR and ARRAYLEN only tell the precompiler about host variables (Pro*COBOL
@@ -1523,7 +1528,7 @@ impl Lowerer<'_> {
     pub fn foreign_cursors(&mut self, model: &cobaltite_semantics::Model) {
         let mut current_of = Vec::new();
         for p in model.programs.iter().filter(|p| p.parent.is_none()) {
-            names_of_current_of(&p.node, &mut current_of);
+            names_of_current_of(&p.node, &mut current_of, self.cursor_case());
         }
         let own: Vec<String> = self.cursors.iter().map(|c| c.name.clone()).collect();
         let this = self.id;
@@ -1534,7 +1539,7 @@ impl Lowerer<'_> {
                 // What is wrong with it is told for its own program.
                 let Ok(cursor) = self.foreign_cursor(&d) else { continue };
                 if id < this && own.contains(&cursor.name) {
-                    let again = own_declaration(&self.program.node, &cursor.name).unwrap_or(d);
+                    let again = own_declaration(&self.program.node, &cursor.name, self.cursor_case()).unwrap_or(d);
                     let text = format!("the cursor {} is declared twice in this source", cursor.name);
                     self.fail(Error { position: crate::syntax::position(&again), text });
                 }
@@ -1565,7 +1570,7 @@ impl Lowerer<'_> {
             (None, Query::Prepared(name)) => self.prepared_at(name, d).unwrap_or_else(|_| Some(SqlText::Host(one(name.clone())))),
             (None, Query::Text { .. }) => None,
         };
-        Ok(Cursor { is_foreign: true, at, ..cursor_of(d, query)? })
+        Ok(Cursor { is_foreign: true, at, ..cursor_of(d, query, self.cursor_case())? })
     }
 
     /// The database of AT, by its name or a host variable which has it.
@@ -1632,7 +1637,7 @@ impl Lowerer<'_> {
     }
 
     fn declared_cursor(&self, d: &Rc<Tree>) -> Result<Cursor> {
-        let name = upper(&*part(d, "cursorName")?);
+        let name = cursor_name(&*part(d, "cursorName")?, self.cursor_case());
         if self.cursors.iter().any(|c| c.name == name) {
             return error(d, format!("the cursor {name} is declared twice"));
         }
@@ -1656,7 +1661,7 @@ impl Lowerer<'_> {
             (None, Query::Prepared(statement)) => self.prepared_at(statement, d)?,
             (None, Query::Text { .. }) => None,
         };
-        Ok(Cursor { at, ..cursor_of(d, query)? })
+        Ok(Cursor { at, ..cursor_of(d, query, self.cursor_case())? })
     }
 
     // -- host variables ------------------------------------------------------
@@ -2381,7 +2386,7 @@ fn is_oracle_sqlda_name(clause: &Rc<Tree>) -> bool {
     })
 }
 
-fn cursor_of(d: &Rc<Tree>, query: Query) -> Result<Cursor> {
+fn cursor_of(d: &Rc<Tree>, query: Query, cased: bool) -> Result<Cursor> {
     let says = |clause: &str, text: &str| d.child_named(clause).is_some_and(|c| upper(&c) == text);
     // KEYSET, DYNAMIC and STATIC of OpenESQL scroll; FORWARD is DYNAMIC which only goes forward
     // (SET SCROLLOPTION of Visual COBOL 11.0).
@@ -2395,7 +2400,7 @@ fn cursor_of(d: &Rc<Tree>, query: Query) -> Result<Cursor> {
         _ => None,
     };
     Ok(Cursor {
-        name: upper(&*part(d, "cursorName")?),
+        name: cursor_name(&*part(d, "cursorName")?, cased),
         query,
         holds: says("holdability", "WITH HOLD"),
         scrolls,
@@ -2418,10 +2423,15 @@ fn declarations(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
     }
 }
 
-fn own_declaration(program: &Rc<Tree>, cursor: &str) -> Option<Rc<Tree>> {
+/// The name of a cursor: in upper case, or as it is written with CURSORCASE of OpenESQL.
+fn cursor_name(name: &Tree, cased: bool) -> String {
+    if cased { text_of(name) } else { upper(name) }
+}
+
+fn own_declaration(program: &Rc<Tree>, cursor: &str, cased: bool) -> Option<Rc<Tree>> {
     let mut all = Vec::new();
     declarations(program, &mut all);
-    all.into_iter().find(|d| d.child_named("cursorName").is_some_and(|n| upper(&n) == cursor))
+    all.into_iter().find(|d| d.child_named("cursorName").is_some_and(|n| cursor_name(&n, cased) == cursor))
 }
 
 fn host_names(node: &Rc<Tree>, out: &mut Vec<String>) {
@@ -2484,13 +2494,13 @@ pub(crate) fn hirdb_area(external: usize, repr: Repr) -> (usize, Vec<Place>) {
     (address, out)
 }
 
-/// The cursors of `CURRENT OF` in `node`, in upper case.
-fn names_of_current_of(node: &Rc<Tree>, out: &mut Vec<String>) {
+/// The cursors of `CURRENT OF` in `node`, by [`cursor_name`].
+fn names_of_current_of(node: &Rc<Tree>, out: &mut Vec<String>, cased: bool) {
     for c in node.children() {
         if c.is_node_named("cursorName") && node.is_node_named("where") {
-            out.push(upper(&c));
+            out.push(cursor_name(&c, cased));
         } else {
-            names_of_current_of(&c, out);
+            names_of_current_of(&c, out, cased);
         }
     }
 }
