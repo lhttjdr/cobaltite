@@ -991,12 +991,12 @@ fn blocks_of_pl_sql() {
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
     assert_eq!(nodes(&r, "plsqlBlock").len(), 2);
     assert_eq!(nodes(&r, "plsqlIf"), ["IF :EMP-NAME:IND-NAME IS NULL THEN RAISE NAME_MISSING; END IF;"]);
-    assert_eq!(nodes(&r, "plsqlLoop"), ["FOR R IN (SELECT A FROM T2) LOOP N := N + 1; END LOOP;"]);
+    assert_eq!(nodes(&r, "plsqlForLoop"), ["FOR R IN (SELECT A FROM T2) LOOP N := N + 1; END LOOP;"]);
     assert_eq!(nodes(&r, "plsqlAssignment"), ["N := N + 1;"]);
 }
 
-/// The structure of a block of PL/SQL (PL/SQL Language Reference 23, ch. 13), and a block whose
-/// structure is not understood, of which only the SQL and the host variables are known.
+/// The structure of a block of PL/SQL (PL/SQL Language Reference 26, ch. 14, "Block", p. 15), and
+/// a CASE expression in a condition; tests/plsql.rs has each element of chapter 14.
 #[test]
 fn structure_of_pl_sql() {
     let r = free(&code("EXEC SQL EXECUTE
@@ -1033,26 +1033,39 @@ fn structure_of_pl_sql() {
         EXEC SQL EXECUTE BEGIN IF CASE WHEN :A = 1 THEN 1 END = 1 THEN DELETE FROM T4; END IF; END; END-EXEC."));
     assert_eq!(complaints(&r), Vec::<String>::new());
     assert_eq!(nodes(&r, "plsqlBlockStatement").len(), 2);
-    // The outer block and the one in it; the second statement is not understood.
-    assert_eq!(nodes(&r, "plsqlBlock").len(), 2, "{}", r.to_xml(false));
-    assert_eq!(nodes(&r, "plsqlVariable").len(), 4);
+    // The outer block, the one in it, and the second statement.
+    assert_eq!(nodes(&r, "plsqlBlock").len(), 3, "{}", r.to_xml(false));
+    assert_eq!(nodes(&r, "plsqlVariableDeclaration").len(), 2);
+    assert_eq!(nodes(&r, "plsqlConstantDeclaration").len(), 1);
+    assert_eq!(nodes(&r, "plsqlExceptionDeclaration").len(), 1);
     assert_eq!(nodes(&r, "plsqlValue"), ["0", "'DELETE FROM T1'", "1"]);
-    assert_eq!(nodes(&r, "plsqlOtherDeclaration").len(), 1);
-    assert_eq!(nodes(&r, "plsqlCursor").len(), 1);
-    assert_eq!(nodes(&r, "plsqlSubprogram").len(), 1);
+    assert_eq!(nodes(&r, "plsqlTypeDefinition").len(), 1);
+    assert_eq!(nodes(&r, "plsqlCursorDefinition").len(), 1);
+    assert_eq!(nodes(&r, "plsqlProcedureDefinition").len(), 1);
     assert_eq!(nodes(&r, "plsqlLabel"), ["<<OUTER>>"]);
     assert_eq!(nodes(&r, "plsqlLoop").len(), 4);
-    assert_eq!(nodes(&r, "plsqlIf").len(), 1);
+    assert_eq!(nodes(&r, "plsqlForLoop").len(), 2);
+    assert_eq!(nodes(&r, "plsqlWhileLoop").len(), 1);
+    assert_eq!(nodes(&r, "plsqlIf").len(), 2);
     assert_eq!(nodes(&r, "plsqlCase").len(), 1);
+    assert_eq!(nodes(&r, "plsqlCaseExpression"), ["CASE WHEN :A = 1 THEN 1 END"]);
     assert_eq!(nodes(&r, "plsqlDynamicText"), ["S", "'SELECT A FROM T3 WHERE B = :1'"]);
     assert_eq!(nodes(&r, "plsqlInto"), ["INTO :NAME", "INTO :A"]);
     assert_eq!(nodes(&r, "plsqlBind"), ["IN :B", "OUT :C"]);
-    assert_eq!(nodes(&r, "plsqlCall"), ["LOG('done');", "DBMS_OUTPUT.PUT_LINE(N);", "COMMIT;", "ROLLBACK;"]);
+    assert_eq!(nodes(&r, "plsqlCall"), ["LOG('done');", "DBMS_OUTPUT.PUT_LINE(N);"]);
     assert_eq!(nodes(&r, "plsqlAssignment"), ["N := N + I;", "N := N - 1;", ":X := 'A';", ":ERR := SQLCODE;"]);
     assert_eq!(nodes(&r, "plsqlHandler").len(), 3);
     assert_eq!(
         nodes(&r, "plsqlSql"),
-        ["SELECT ENAME FROM EMP WHERE DEPTNO = D", "INSERT INTO LOG VALUES (M)", "SELECT * FROM DEPT", "UPDATE EMP SET SAL = SAL * 2", "DELETE FROM T4"]
+        [
+            "SELECT ENAME FROM EMP WHERE DEPTNO = D",
+            "INSERT INTO LOG VALUES (M)",
+            "SELECT * FROM DEPT",
+            "UPDATE EMP SET SAL = SAL * 2",
+            "COMMIT",
+            "ROLLBACK",
+            "DELETE FROM T4"
+        ]
     );
     assert!(nodes(&r, "unknown").iter().all(String::is_empty), "{:?}", nodes(&r, "unknown"));
 }

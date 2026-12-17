@@ -406,7 +406,10 @@ fn execute_immediate_in_blocks_of_pl_sql() {
     // One which only reads it leaves it as it was; one whose structure is not known may not.
     let reads = block("BEGIN IF :Q IS NULL THEN RETURN; END IF; END;");
     check(format!("A. MOVE 'DELETE FROM T2' TO Q. {reads} EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC."), "A>T2");
-    let unknown = block("BEGIN IF CASE WHEN :Q IS NULL THEN 1 END = 1 THEN RETURN; END IF; END;");
+    let reads = block("BEGIN IF CASE WHEN :Q IS NULL THEN 1 END = 1 THEN RETURN; END IF; END;");
+    check(format!("A. MOVE 'DELETE FROM T2' TO Q. {reads} EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC."), "A>T2");
+    // Text which is no PL/SQL.
+    let unknown = block("BEGIN :Q FROB; END;");
     check(format!("A. MOVE 'DELETE FROM T2' TO Q. {unknown} EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC."), "A-sql");
     check(format!("A. MOVE 'DELETE FROM T2' TO Q. {after} MOVE 'DELETE FROM T6' TO Q. {}", block("BEGIN EXECUTE IMMEDIATE :Q; END;")), "A>T6");
     check(format!("A. {}", block("DECLARE S VARCHAR2(100) := 'DELETE FROM T3'; BEGIN EXECUTE IMMEDIATE S; END;")), "A>T3");

@@ -1,0 +1,572 @@
+//! Pro*COBOL: the blocks of PL/SQL of EXEC SQL EXECUTE ... END-EXEC (Pro*COBOL Programmer's
+//! Guide, E-28, ch. 6), by the syntax diagrams of the PL/SQL Language Reference 26 ("LR 26"),
+//! chapter 14, "PL/SQL Language Elements", whose sections and pages (in the chapter) each test
+//! names.
+
+use std::rc::Rc;
+
+use cobaltite_core::grammar::Grammars;
+use cobaltite_core::trees::Tree;
+use cobaltite_parser::{CobolParser, ParseResults, ParserConfig, SourceFormat};
+
+thread_local! {
+    static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
+}
+
+fn free(source: &str) -> ParseResults {
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source))
+}
+
+fn words(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The text of all nodes with this name.
+fn nodes(r: &ParseResults, name: &str) -> Vec<String> {
+    fn walk(t: &Rc<Tree>, name: &str, out: &mut Vec<String>) {
+        if t.is_node_named(name) {
+            out.push(words(&t.all_text()));
+        }
+        t.children().iter().for_each(|c| walk(c, name, out));
+    }
+    let mut out = Vec::new();
+    walk(r.tree.as_ref().unwrap_or_else(|| panic!("no tree: {:?}", r.errors)), name, &mut out);
+    out
+}
+
+/// Text which did not fit the grammar, anywhere, the statements of SQL included.
+fn skipped(t: &Rc<Tree>, out: &mut Vec<String>) {
+    if (t.is_water() || t.is_node_named("unknown") || t.is_node_named("water")) && !t.program_text().trim().is_empty() {
+        out.push(words(&t.program_text()));
+        return;
+    }
+    t.children().iter().for_each(|c| skipped(c, out));
+}
+
+/// Parses one block of PL/SQL in a program, and checks that the block is all of it, understood.
+fn block(plsql: &str) -> ParseResults {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL EXECUTE\n{plsql}\n    END-EXEC.\n    STOP RUN.\n"
+    );
+    let r = free(&source);
+    let mut problems: Vec<String> = r.errors.iter().chain(&r.warnings).map(|m| m.to_string()).collect();
+    if !r.valid {
+        problems.push("not valid".into());
+    }
+    if let Some(t) = &r.tree {
+        let mut s = Vec::new();
+        skipped(t, &mut s);
+        problems.extend(s.iter().map(|s| format!("skipped: {s}")));
+    }
+    assert_eq!(problems, Vec::<String>::new(), "{plsql}");
+    let statements = nodes(&r, "plsqlBlockStatement");
+    // The semicolon after the last END ends the statement of Pro*COBOL.
+    let text = words(plsql);
+    assert_eq!(statements, [format!("EXECUTE {}", text.strip_suffix(';').unwrap_or(&text))], "{}", r.to_xml(false));
+    r
+}
+
+/// The number of nodes with this name.
+fn count(r: &ParseResults, name: &str) -> usize {
+    nodes(r, name).len()
+}
+
+/// Block (LR 26, ch. 14, "Block", p. 15): labels, the declare section, the body, its handlers of
+/// exceptions and the name after END; a block is a statement, so blocks nest.
+#[test]
+fn block_structure() {
+    let r = block("<<OUTER>> <<MAIN>> DECLARE N NUMBER; BEGIN NULL; <<INNER>> BEGIN N := 1; EXCEPTION WHEN OTHERS THEN NULL; END INNER; END MAIN;");
+    assert_eq!(count(&r, "plsqlBlock"), 2);
+    assert_eq!(nodes(&r, "plsqlLabel"), ["<<OUTER>>", "<<MAIN>>", "<<INNER>>"]);
+    assert_eq!(count(&r, "plsqlDeclareSection"), 1);
+    assert_eq!(count(&r, "plsqlHandler"), 1);
+    block("BEGIN NULL; END;");
+    block("DECLARE BEGIN NULL; END;");
+}
+
+/// The text which is no block of PL/SQL stays the EXECUTE of a prepared statement (Pro*COBOL
+/// E-28, ch. 6, and the EXECUTE of dynamic SQL method 4).
+#[test]
+fn execute_of_a_statement_is_no_block() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL EXECUTE S1 USING :X END-EXEC.\n    STOP RUN.\n";
+    let r = free(source);
+    assert!(r.errors.is_empty(), "{:?}", r.errors);
+    assert_eq!(nodes(&r, "plsqlBlockStatement"), Vec::<String>::new());
+    assert_eq!(nodes(&r, "executeStatement"), ["EXECUTE S1 USING :X"]);
+}
+
+/// Scalar Variable Declaration (p. 160), Constant Declaration (p. 42), Exception Declaration
+/// (p. 74), with NOT NULL and := or DEFAULT; %TYPE Attribute (p. 185) and %ROWTYPE Attribute
+/// (p. 158) as the data types; the types of appendix E of more than one word or with a size.
+#[test]
+fn declarations_of_items() {
+    let r = block(
+        "DECLARE
+           N NUMBER(5) := 0;
+           M NUMBER(9, -2) NOT NULL DEFAULT 1;
+           S VARCHAR2(200 CHAR) DEFAULT 'DELETE FROM T1';
+           C CONSTANT NUMBER NOT NULL := 1;
+           D CONSTANT DATE := DATE '2026-12-18';
+           E EXCEPTION;
+           NAME EMP.ENAME%TYPE;
+           ROW_OF_EMP EMP%ROWTYPE;
+           R SCOTT.EMP@REMOTE%ROWTYPE;
+           P DOUBLE PRECISION;
+           T TIMESTAMP(6) WITH LOCAL TIME ZONE;
+           I INTERVAL DAY(2) TO SECOND(3);
+           Y INTERVAL YEAR TO MONTH;
+           L LONG RAW;
+           V CHARACTER VARYING(10);
+           NV NATIONAL CHAR VARYING(10);
+         BEGIN NULL; END;",
+    );
+    assert_eq!(count(&r, "plsqlVariableDeclaration"), 13);
+    assert_eq!(count(&r, "plsqlConstantDeclaration"), 2);
+    assert_eq!(count(&r, "plsqlExceptionDeclaration"), 1);
+    assert_eq!(nodes(&r, "plsqlValue"), ["0", "1", "'DELETE FROM T1'", "1", "DATE '2026-12-18'"]);
+    assert_eq!(nodes(&r, "typeAttribute"), ["%TYPE"]);
+    assert_eq!(nodes(&r, "rowtypeAttribute"), ["%ROWTYPE", "%ROWTYPE"]);
+}
+
+/// Collection Variable Declaration (p. 34): associative arrays, nested tables and varrays; Record
+/// Variable Declaration (p. 147); Cursor Variable Declaration (p. 51), REF CURSOR; and the
+/// subtype_definition of "Block" (p. 15), with a constraint of RANGE.
+#[test]
+fn declarations_of_types() {
+    let r = block(
+        "DECLARE
+           TYPE NAMES IS TABLE OF EMP.ENAME%TYPE INDEX BY BINARY_INTEGER;
+           TYPE BY_NAME IS TABLE OF NUMBER INDEX BY VARCHAR2(64);
+           TYPE LIST IS TABLE OF VARCHAR2(10) NOT NULL;
+           TYPE SMALL IS VARRAY(10) OF NUMBER;
+           TYPE OTHER IS VARYING ARRAY(3) OF DATE NOT NULL;
+           TYPE PAIR IS RECORD (A NUMBER := 0, B VARCHAR2(10) NOT NULL DEFAULT 'X', C EMP.SAL%TYPE);
+           TYPE WEAK IS REF CURSOR;
+           TYPE STRONG IS REF CURSOR RETURN EMP%ROWTYPE;
+           SUBTYPE DIGIT IS PLS_INTEGER RANGE 0 .. 9 NOT NULL;
+           SUBTYPE NAME IS VARCHAR2(30);
+           X NAMES;
+           CV WEAK;
+         BEGIN NULL; END;",
+    );
+    assert_eq!(count(&r, "plsqlTypeDefinition"), 8);
+    assert_eq!(count(&r, "plsqlAssocArrayType"), 2);
+    assert_eq!(count(&r, "plsqlNestedTableType"), 1);
+    assert_eq!(count(&r, "plsqlVarrayType"), 2);
+    assert_eq!(count(&r, "plsqlRecordType"), 1);
+    assert_eq!(count(&r, "plsqlField"), 3);
+    assert_eq!(count(&r, "plsqlRefCursorType"), 2);
+    assert_eq!(count(&r, "plsqlSubtypeDefinition"), 2);
+    assert_eq!(count(&r, "plsqlVariableDeclaration"), 2);
+}
+
+/// Explicit Cursor Declaration and Definition (p. 82): the declaration with RETURN, the definition
+/// with its query, and the parameters with IN and their defaults.
+#[test]
+fn explicit_cursors() {
+    let r = block(
+        "DECLARE
+           CURSOR C1 RETURN EMP%ROWTYPE;
+           CURSOR C2 (D NUMBER, J IN VARCHAR2 := 'CLERK') IS SELECT ENAME FROM EMP WHERE DEPTNO = D AND JOB = J;
+           CURSOR C1 RETURN EMP%ROWTYPE IS SELECT * FROM EMP;
+         BEGIN NULL; END;",
+    );
+    assert_eq!(count(&r, "plsqlCursorDeclaration"), 1);
+    assert_eq!(count(&r, "plsqlCursorDefinition"), 2);
+    assert_eq!(count(&r, "plsqlCursorParameter"), 2);
+    assert_eq!(nodes(&r, "plsqlSql"), ["SELECT ENAME FROM EMP WHERE DEPTNO = D AND JOB = J", "SELECT * FROM EMP"]);
+}
+
+/// Function Declaration and Definition (p. 106), Procedure Declaration and Definition (p. 139),
+/// Formal Parameter Declaration (p. 103), and the clauses DETERMINISTIC (p. 65), PIPELINED
+/// (p. 136), PARALLEL_ENABLE (p. 132), RESULT_CACHE (p. 152), SQL_MACRO (p. 168), ACCESSIBLE BY
+/// (p. 3), DEFAULT COLLATION (p. 55) and Invoker's Rights (AUTHID, p. 116).
+#[test]
+fn subprograms() {
+    let r = block(
+        "DECLARE
+           N NUMBER;
+           FUNCTION F (A NUMBER) RETURN NUMBER;
+           PROCEDURE P (A IN NUMBER := 1, B OUT NOCOPY VARCHAR2, C IN OUT DATE);
+           FUNCTION F (A NUMBER) RETURN NUMBER DETERMINISTIC RESULT_CACHE RELIES_ON (EMP, DEPT) IS
+             M NUMBER := A;
+           BEGIN RETURN M * 2; END F;
+           FUNCTION G RETURN NUMBER PARALLEL_ENABLE (PARTITION C BY HASH (A, B)) PIPELINED IS BEGIN RETURN NULL; END;
+           FUNCTION H RETURN VARCHAR2 SQL_MACRO (TYPE => TABLE) IS BEGIN RETURN 'SELECT 1 FROM DUAL'; END;
+           FUNCTION K RETURN VARCHAR2 SQL_MACRO(SCALAR) AS BEGIN RETURN 'A'; END;
+           PROCEDURE P (A IN NUMBER := 1, B OUT NOCOPY VARCHAR2, C IN OUT DATE) ACCESSIBLE BY (PROCEDURE Q, PACKAGE SCOTT.PK) AUTHID DEFINER IS
+           BEGIN B := TO_CHAR(A); END P;
+           PROCEDURE Q DEFAULT COLLATION USING_NLS_COMP AS BEGIN NULL; END;
+         BEGIN P(1, :B, :C); END;",
+    );
+    assert_eq!(count(&r, "plsqlFunctionDeclaration"), 1);
+    assert_eq!(count(&r, "plsqlProcedureDeclaration"), 1);
+    assert_eq!(count(&r, "plsqlFunctionDefinition"), 4);
+    assert_eq!(count(&r, "plsqlProcedureDefinition"), 2);
+    assert_eq!(count(&r, "plsqlParameter"), 8);
+    assert_eq!(nodes(&r, "deterministic"), ["DETERMINISTIC"]);
+    assert_eq!(nodes(&r, "resultCache"), ["RESULT_CACHE RELIES_ON (EMP, DEPT)"]);
+    assert_eq!(nodes(&r, "parallelEnable"), ["PARALLEL_ENABLE (PARTITION C BY HASH (A, B))"]);
+    assert_eq!(nodes(&r, "pipelined"), ["PIPELINED"]);
+    assert_eq!(nodes(&r, "sqlMacro"), ["SQL_MACRO (TYPE => TABLE)", "SQL_MACRO(SCALAR)"]);
+    assert_eq!(nodes(&r, "accessibleBy"), ["ACCESSIBLE BY (PROCEDURE Q, PACKAGE SCOTT.PK)"]);
+    assert_eq!(nodes(&r, "invokerRights"), ["AUTHID DEFINER"]);
+    assert_eq!(nodes(&r, "defaultCollation"), ["DEFAULT COLLATION USING_NLS_COMP"]);
+}
+
+/// Call Specification (p. 24): Java, C (LANGUAGE C and EXTERNAL, with its parameters) and MLE.
+#[test]
+fn call_specifications() {
+    let r = block(
+        "DECLARE
+           FUNCTION J (S VARCHAR2) RETURN NUMBER AS LANGUAGE JAVA NAME 'Util.length(java.lang.String) return int';
+           PROCEDURE C1 (X BINARY_INTEGER) AS LANGUAGE C NAME C1X LIBRARY LIB1 WITH CONTEXT PARAMETERS (CONTEXT, X INDICATOR SHORT, X, RETURN INDICATOR);
+           PROCEDURE C2 IS EXTERNAL LIBRARY SCOTT.LIB2 NAME C2 AGENT IN (X);
+           FUNCTION M (A NUMBER) RETURN NUMBER AS MLE MODULE JSMOD SIGNATURE 'm(number)';
+           FUNCTION L RETURN NUMBER AS MLE LANGUAGE JAVASCRIPT PURE 'return 1;';
+         BEGIN NULL; END;",
+    );
+    assert_eq!(count(&r, "plsqlCallSpecification"), 5);
+    assert_eq!(count(&r, "plsqlExternalParameter"), 4);
+}
+
+/// The pragmas of chapter 14: AUTONOMOUS_TRANSACTION (p. 11), COVERAGE (p. 46), DEPRECATE (p. 57),
+/// EXCEPTION_INIT (p. 72), INLINE (p. 115), RESTRICT_REFERENCES (p. 150), SERIALLY_REUSABLE
+/// (p. 164), SUPPRESS_WARNING_6009 (p. 180) and UDF (p. 187).
+#[test]
+fn pragmas() {
+    let r = block(
+        "DECLARE
+           PRAGMA AUTONOMOUS_TRANSACTION;
+           E EXCEPTION;
+           PRAGMA EXCEPTION_INIT(E, -60);
+           PRAGMA SERIALLY_REUSABLE;
+           PRAGMA DEPRECATE;
+           PRAGMA DEPRECATE (F, 'Use G');
+           FUNCTION F RETURN NUMBER;
+           PRAGMA RESTRICT_REFERENCES (F, WNDS, RNPS);
+           PRAGMA RESTRICT_REFERENCES (DEFAULT, TRUST);
+           PRAGMA INLINE (F, 'YES');
+           PRAGMA UDF;
+           PRAGMA SUPPRESS_WARNING_6009 (F);
+         BEGIN
+           PRAGMA COVERAGE ('NOT_FEASIBLE_START');
+           NULL;
+         END;",
+    );
+    assert_eq!(nodes(&r, "autonomousTransaction"), ["AUTONOMOUS_TRANSACTION"]);
+    assert_eq!(nodes(&r, "exceptionInit"), ["EXCEPTION_INIT(E, -60)"]);
+    assert_eq!(nodes(&r, "seriallyReusable"), ["SERIALLY_REUSABLE"]);
+    assert_eq!(count(&r, "deprecate"), 2);
+    assert_eq!(count(&r, "restrictReferences"), 2);
+    assert_eq!(nodes(&r, "inline"), ["INLINE (F, 'YES')"]);
+    assert_eq!(nodes(&r, "udf"), ["UDF"]);
+    assert_eq!(nodes(&r, "suppressWarning6009"), ["SUPPRESS_WARNING_6009 (F)"]);
+    assert_eq!(nodes(&r, "coverage"), ["COVERAGE ('NOT_FEASIBLE_START')"]);
+}
+
+/// Assignment Statement (p. 8) to variables, fields, elements of collections and host variables
+/// with indicators; procedure calls and Collection Method Invocation (p. 31); NULL Statement
+/// (p. 128).
+#[test]
+fn assignments_and_calls() {
+    let r = block(
+        "BEGIN
+           N := 1;
+           R.A.B := 2;
+           LIST(3) := 'X';
+           M(I).F := N;
+           :X:IX := 'A';
+           LOG('done');
+           DBMS_OUTPUT.PUT_LINE(N);
+           P;
+           LIST.DELETE;
+           LIST.DELETE(1, 3);
+           LIST.EXTEND(2);
+           LIST.TRIM;
+           NULL;
+         END;",
+    );
+    assert_eq!(nodes(&r, "plsqlAssignment"), ["N := 1;", "R.A.B := 2;", "LIST(3) := 'X';", "M(I).F := N;", ":X:IX := 'A';"]);
+    assert_eq!(
+        nodes(&r, "plsqlCall"),
+        ["LOG('done');", "DBMS_OUTPUT.PUT_LINE(N);", "P;", "LIST.DELETE;", "LIST.DELETE(1, 3);", "LIST.EXTEND(2);", "LIST.TRIM;"]
+    );
+    assert_eq!(nodes(&r, "plsqlNull"), ["NULL;"]);
+}
+
+/// IF Statement (p. 112) and CASE Statement (p. 27), simple and searched, with a label after
+/// END CASE, and dangling predicates after WHEN (CASE Statement, p. 27).
+#[test]
+fn conditions() {
+    let r = block(
+        "BEGIN
+           IF I > 10 THEN NULL; ELSIF MOD(I, 2) = 0 THEN N := 0; ELSIF B THEN NULL; ELSE N := N + I; END IF;
+           CASE :KIND WHEN 1 THEN :X := 'A'; WHEN 2, 3 THEN NULL; ELSE RAISE E; END CASE;
+           CASE WHEN N > 1 THEN NULL; WHEN N IS NULL THEN N := 0; END CASE;
+           CASE N WHEN < 0 THEN NULL; WHEN IS NULL THEN NULL; WHEN BETWEEN 1 AND 9, IN (10, 20) THEN NULL; END CASE C;
+         END;",
+    );
+    assert_eq!(count(&r, "plsqlIf"), 1);
+    assert_eq!(count(&r, "plsqlCase"), 3);
+    assert_eq!(nodes(&r, "plsqlSelector"), [":KIND", "N"]);
+    assert_eq!(nodes(&r, "danglingPredicate"), ["< 0", "IS NULL", "BETWEEN 1 AND 9", "IN (10, 20)"]);
+}
+
+/// Basic LOOP Statement (p. 12), WHILE LOOP Statement (p. 189), FOR LOOP Statement (p. 98) with
+/// REVERSE, Cursor FOR LOOP Statement (p. 49), and EXIT (p. 80) and CONTINUE (p. 44) with labels
+/// and WHEN.
+#[test]
+fn loops() {
+    let r = block(
+        "BEGIN
+           <<OUTER>>
+           FOR I IN 1 .. :COUNT LOOP
+             IF I > 10 THEN EXIT OUTER; END IF;
+             CONTINUE WHEN I = 2;
+             CONTINUE OUTER WHEN I = 3;
+           END LOOP OUTER;
+           FOR J IN 1..10 LOOP NULL; END LOOP;
+           FOR J IN REVERSE 1 .. N LOOP NULL; END LOOP;
+           WHILE N > 0 LOOP N := N - 1; EXIT WHEN N = 5; END LOOP;
+           LOOP NULL; EXIT; END LOOP;
+           FOR R IN (SELECT A FROM T2) LOOP N := N + 1; END LOOP;
+           FOR R IN CE(10) LOOP NULL; END LOOP;
+         END;",
+    );
+    assert_eq!(count(&r, "plsqlForLoop"), 5);
+    assert_eq!(count(&r, "plsqlWhileLoop"), 1);
+    assert_eq!(count(&r, "plsqlLoop"), 7);
+    assert_eq!(count(&r, "stepped"), 3);
+    assert_eq!(nodes(&r, "reverse"), ["REVERSE"]);
+    assert_eq!(nodes(&r, "cursorIteration"), ["(SELECT A FROM T2)"]);
+    assert_eq!(nodes(&r, "plsqlExit"), ["EXIT OUTER;", "EXIT WHEN N = 5;", "EXIT;"]);
+    assert_eq!(nodes(&r, "plsqlContinue"), ["CONTINUE WHEN I = 2;", "CONTINUE OUTER WHEN I = 3;"]);
+}
+
+/// Iterator (p. 119) of 21c: more than one control, BY, WHILE and WHEN, REPEAT, VALUES OF,
+/// INDICES OF and PAIRS OF, MUTABLE, a type of the iterand, two iterands, and a query run by
+/// EXECUTE IMMEDIATE.
+#[test]
+fn iterators() {
+    let r = block(
+        "BEGIN
+           FOR I IN 1 .. 3, 10 .. 30 BY 10 LOOP NULL; END LOOP;
+           FOR I MUTABLE PLS_INTEGER IN 1, REPEAT I * 2 WHILE I < 100 LOOP NULL; END LOOP;
+           FOR I IN 1 .. 10 WHEN MOD(I, 2) = 0 LOOP NULL; END LOOP;
+           FOR V IN VALUES OF LIST LOOP NULL; END LOOP;
+           FOR I IN INDICES OF LIST LOOP NULL; END LOOP;
+           FOR K, V IN PAIRS OF LIST LOOP NULL; END LOOP;
+           FOR V IN VALUES OF (EXECUTE IMMEDIATE 'SELECT A FROM T' USING N) LOOP NULL; END LOOP;
+           FOR V IN VALUES OF (SELECT A FROM T) LOOP NULL; END LOOP;
+         END;",
+    );
+    assert_eq!(count(&r, "plsqlForLoop"), 8);
+    assert_eq!(count(&r, "plsqlIterationControl"), 10);
+    assert_eq!(nodes(&r, "by"), ["BY 10"]);
+    assert_eq!(nodes(&r, "repeat"), ["REPEAT I * 2"]);
+    assert_eq!(nodes(&r, "whileClause"), ["WHILE I < 100"]);
+    assert_eq!(nodes(&r, "whenClause"), ["WHEN MOD(I, 2) = 0"]);
+    assert_eq!(nodes(&r, "mutable"), ["MUTABLE"]);
+    assert_eq!(count(&r, "valuesOf"), 3);
+    assert_eq!(count(&r, "indicesOf"), 1);
+    assert_eq!(count(&r, "pairsOf"), 1);
+    assert_eq!(count(&r, "plsqlDynamicSql"), 1);
+}
+
+/// GOTO Statement (p. 108), RAISE Statement (p. 146), RETURN Statement (p. 154), PIPE ROW
+/// Statement (p. 135), and Exception Handler (p. 75) with OR and OTHERS.
+#[test]
+fn transfers_of_control() {
+    let r = block(
+        "DECLARE
+           FUNCTION F RETURN NUMBER IS BEGIN RETURN 1; END;
+           PROCEDURE P IS BEGIN RETURN; END;
+         BEGIN
+           GOTO L;
+           <<L>> NULL;
+           PIPE ROW (R);
+           RAISE E;
+           RAISE SCOTT.PK.E;
+         EXCEPTION
+           WHEN E OR TOO_MANY_ROWS THEN ROLLBACK; RAISE;
+           WHEN OTHERS THEN :ERR := SQLCODE;
+         END;",
+    );
+    assert_eq!(nodes(&r, "plsqlGoto"), ["GOTO L;"]);
+    assert_eq!(nodes(&r, "plsqlReturn"), ["RETURN 1;", "RETURN;"]);
+    assert_eq!(nodes(&r, "plsqlPipeRow"), ["PIPE ROW (R);"]);
+    assert_eq!(nodes(&r, "plsqlRaise"), ["RAISE E;", "RAISE SCOTT.PK.E;", "RAISE;"]);
+    assert_eq!(count(&r, "plsqlHandler"), 2);
+}
+
+/// EXECUTE IMMEDIATE Statement (p. 77) with INTO, BULK COLLECT INTO, USING with IN, OUT and IN OUT,
+/// and RETURNING INTO (RETURNING INTO Clause, p. 155).
+#[test]
+fn execute_immediate() {
+    let r = block(
+        "BEGIN
+           EXECUTE IMMEDIATE S;
+           EXECUTE IMMEDIATE 'SELECT A FROM T3 WHERE B = :1' INTO :A USING IN :B, OUT :C;
+           EXECUTE IMMEDIATE 'SELECT A FROM T3' BULK COLLECT INTO LIST;
+           EXECUTE IMMEDIATE 'DELETE FROM T WHERE A = :1 RETURNING B INTO :2' USING N, IN OUT M RETURNING INTO X;
+           EXECUTE IMMEDIATE 'BEGIN P; END;' || :X;
+         END;",
+    );
+    assert_eq!(count(&r, "plsqlExecuteImmediate"), 5);
+    assert_eq!(
+        nodes(&r, "plsqlDynamicText"),
+        ["S", "'SELECT A FROM T3 WHERE B = :1'", "'SELECT A FROM T3'", "'DELETE FROM T WHERE A = :1 RETURNING B INTO :2'", "'BEGIN P; END;' || :X"]
+    );
+    assert_eq!(nodes(&r, "plsqlInto"), ["INTO :A", "BULK COLLECT INTO LIST", "INTO X"]);
+    assert_eq!(nodes(&r, "bulkCollect"), ["BULK COLLECT"]);
+    assert_eq!(nodes(&r, "plsqlBind"), ["IN :B", "OUT :C", "N", "IN OUT M"]);
+}
+
+/// OPEN Statement (p. 128), OPEN FOR Statement (p. 130) with a query or its text and USING, FETCH
+/// Statement (p. 96) with BULK COLLECT and LIMIT, and CLOSE Statement (p. 30), of cursors, cursor
+/// variables and host cursor variables.
+#[test]
+fn cursors() {
+    let r = block(
+        "BEGIN
+           OPEN CE(10);
+           OPEN C1;
+           FETCH CE INTO :NAME;
+           FETCH C1 INTO R.A, R.B;
+           FETCH C1 BULK COLLECT INTO LIST LIMIT 100;
+           CLOSE CE;
+           OPEN :CV FOR SELECT * FROM DEPT;
+           OPEN CV FOR 'SELECT * FROM EMP WHERE DEPTNO = :D' USING 10;
+           FETCH :CV INTO :D;
+           CLOSE :CV;
+         END;",
+    );
+    assert_eq!(nodes(&r, "plsqlOpen"), ["OPEN CE(10);", "OPEN C1;"]);
+    assert_eq!(count(&r, "plsqlOpenFor"), 2);
+    assert_eq!(count(&r, "plsqlFetch"), 4);
+    assert_eq!(nodes(&r, "plsqlClose"), ["CLOSE CE;", "CLOSE :CV;"]);
+    assert_eq!(nodes(&r, "plsqlCursorName"), ["CE", "C1", "CE", "C1", "C1", "CE", ":CV", "CV", ":CV", ":CV"]);
+    assert_eq!(nodes(&r, "plsqlSql"), ["SELECT * FROM DEPT"]);
+}
+
+/// The statements of SQL in PL/SQL (sql_statement of "Block", p. 15, and SELECT INTO Statement,
+/// p. 161): queries with INTO, INSERT, UPDATE, DELETE, MERGE, LOCK TABLE, COMMIT, ROLLBACK,
+/// SAVEPOINT and SET TRANSACTION; and FORALL Statement (p. 101) with SAVE EXCEPTIONS.
+#[test]
+fn statements_of_sql() {
+    let r = block(
+        "BEGIN
+           SELECT ENAME, JOB INTO :EMP-NAME:IND-NAME, :JOB FROM EMP WHERE EMPNO = :EMPNO;
+           INSERT INTO LOG VALUES (M);
+           UPDATE EMP SET SAL = SAL * 2 WHERE CURRENT OF CE;
+           DELETE FROM T4;
+           LOCK TABLE EMP IN EXCLUSIVE MODE;
+           SAVEPOINT S1;
+           ROLLBACK TO S1;
+           COMMIT;
+           SET TRANSACTION READ ONLY;
+           SET TRANSACTION ISOLATION LEVEL SERIALIZABLE NAME 'T';
+           FORALL I IN 1 .. LIST.COUNT SAVE EXCEPTIONS DELETE FROM T WHERE A = LIST(I);
+           FORALL I IN INDICES OF LIST BETWEEN 1 AND 10 INSERT INTO T VALUES (LIST(I));
+           FORALL I IN VALUES OF IDX EXECUTE IMMEDIATE 'DELETE FROM T WHERE A = :1' USING LIST(I);
+         END;",
+    );
+    assert_eq!(
+        nodes(&r, "plsqlSql"),
+        [
+            "SELECT ENAME, JOB INTO :EMP-NAME:IND-NAME, :JOB FROM EMP WHERE EMPNO = :EMPNO",
+            "INSERT INTO LOG VALUES (M)",
+            "UPDATE EMP SET SAL = SAL * 2 WHERE CURRENT OF CE",
+            "DELETE FROM T4",
+            "LOCK TABLE EMP IN EXCLUSIVE MODE",
+            "SAVEPOINT S1",
+            "ROLLBACK TO S1",
+            "COMMIT",
+            "DELETE FROM T WHERE A = LIST(I)",
+            "INSERT INTO T VALUES (LIST(I))",
+        ]
+    );
+    assert_eq!(count(&r, "plsqlSetTransaction"), 2);
+    assert_eq!(count(&r, "plsqlForall"), 3);
+}
+
+/// Expression (p. 86) by Operator Precedence (ch. 3, Table 3-3, p. 28): ** binds tighter than the
+/// signs, which bind tighter than * and /, then +, - and ||, then the comparisons, NOT, AND, OR.
+#[test]
+fn precedence_of_operators() {
+    let r = block("BEGIN B := NOT A = 1 AND C OR D; X := - 2 ** 2 * 3 + 4 || 'A'; END;");
+    // OR of (AND of (NOT (A = 1)) and C) and D.
+    let or = nodes(&r, "plsqlExpression");
+    assert!(or.contains(&"NOT A = 1 AND C OR D".to_string()), "{or:?}");
+    assert_eq!(nodes(&r, "plsqlAnd")[0], "NOT A = 1 AND C");
+    assert_eq!(nodes(&r, "plsqlNot")[0], "NOT A = 1");
+    assert_eq!(nodes(&r, "plsqlComparison")[0..2], ["A = 1", "C"]);
+    // + of (* of (- (2 ** 2)) and 3) and 4, then || 'A'.
+    let terms = nodes(&r, "plsqlTerm");
+    assert!(terms.contains(&"- 2 ** 2 * 3".to_string()), "{terms:?}");
+    let powers = nodes(&r, "plsqlPower");
+    assert!(powers.contains(&"2 ** 2".to_string()), "{powers:?}");
+}
+
+/// Expression (p. 86): the forms of boolean_expression (IS [NOT] NULL, [NOT] BETWEEN, [NOT] IN,
+/// [NOT] LIKE with ESCAPE, the relational operators), the comparisons of collections (ch. 6,
+/// "Collection Comparisons", p. 27), Implicit Cursor Attribute (p. 113), Named Cursor Attribute
+/// (p. 125), CASE expressions, literals (ch. 3, "Literals", p. 10), the functions of SQL whose
+/// arguments are no list (ch. 3, "SQL Functions in PL/SQL Expressions", p. 47), and Qualified
+/// Expression (p. 141).
+#[test]
+fn expressions() {
+    let r = block(
+        "BEGIN
+           B := A IS NOT NULL AND A NOT BETWEEN 1 AND 2 AND A IN (1, 2) AND S NOT LIKE 'A\\_%' ESCAPE '\\';
+           B := A <> 1 OR A != 1 OR A ~= 1 OR A ^= 1 OR A <= 1 OR A >= 1 OR A < 1 OR A > 1;
+           B := L IS EMPTY OR L IS NOT A SET OR 1 MEMBER OF L OR L NOT SUBMULTISET OF M;
+           B := SQL%FOUND OR SQL%NOTFOUND OR C%ISOPEN OR C%ROWCOUNT > 0 OR SQL%BULK_ROWCOUNT(1) > 0;
+           N := SQL%BULK_EXCEPTIONS.COUNT + SQL%BULK_EXCEPTIONS(1).ERROR_INDEX;
+           N := CASE WHEN A = 1 THEN 1 WHEN A = 2 THEN 2 ELSE 3 END;
+           N := CASE A WHEN 1 THEN 10 ELSE 20 END;
+           N := 1.5 + .5 + 1E10 + 1.5E-3 + 2.0F + 3D + 1. ;
+           S := N'abc' || 'it''s';
+           B := TRUE AND NOT FALSE;
+           D := DATE '2026-12-18' + INTERVAL '3' DAY + INTERVAL '1-2' YEAR TO MONTH;
+           T := TIMESTAMP '2026-12-18 10:00:00';
+           N := CAST(S AS NUMBER) + EXTRACT(YEAR FROM D);
+           S := TRIM(BOTH ' ' FROM S) || TRIM(S) || TRIM(LEADING FROM S);
+           R := PAIR(A => 1, B => 'X');
+           L := LIST(1, 2, 3);
+           L := LIST(1 => 'A', 2 | 3 => 'B', OTHERS => 'C');
+           L := LIST(FOR I IN 1 .. 3 => I * I);
+           N := (SELECT COUNT(*) FROM T);
+           N := (A + 1) * F(A, B => 2);
+           N := X.Y@REMOTE;
+         END;",
+    );
+    assert_eq!(count(&r, "plsqlAssignment"), 21);
+    assert_eq!(count(&r, "plsqlCaseExpression"), 2);
+    assert_eq!(nodes(&r, "cursorAttribute"), ["%ISOPEN", "%ROWCOUNT"]);
+    assert_eq!(nodes(&r, "bulkRowcount"), ["BULK_ROWCOUNT(1)"]);
+    assert_eq!(count(&r, "bulkExceptions"), 2);
+    assert_eq!(count(&r, "plsqlSpecialFunction"), 5);
+    assert_eq!(nodes(&r, "others"), ["OTHERS => 'C'"]);
+    assert_eq!(nodes(&r, "iteratorChoice"), ["FOR I IN 1 .. 3 => I * I"]);
+    assert_eq!(count(&r, "named"), 5);
+}
+
+/// Text after EXECUTE BEGIN which is no block by the diagrams of "Block" (p. 15) is still a block
+/// of Pro*COBOL (E-28, ch. 6), and not the EXECUTE of a statement named BEGIN: its statements of
+/// SQL and its host variables are known, and the rest is unknown, which is reported.
+#[test]
+fn text_which_is_no_block() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP.\n    EXEC SQL EXECUTE BEGIN :Q FROB; DELETE FROM T1; END; END-EXEC.\n    STOP RUN.\n";
+    let r = free(source);
+    assert_eq!(nodes(&r, "plsqlBlockStatement"), ["EXECUTE BEGIN :Q FROB; DELETE FROM T1; END"]);
+    assert_eq!(nodes(&r, "plsqlBlock"), Vec::<String>::new());
+    assert_eq!(nodes(&r, "executeStatement"), Vec::<String>::new());
+    assert_eq!(nodes(&r, "hostParameterSpecification"), [":Q"]);
+    assert_eq!(nodes(&r, "plsqlSql"), ["DELETE FROM T1"]);
+    let mut s = Vec::new();
+    skipped(r.tree.as_ref().unwrap(), &mut s);
+    assert_eq!(s, ["BEGIN", "FROB", ";", ";", "END"]);
+}

@@ -96,6 +96,13 @@ The cells of Pro*COBOL in the version table of compatibility.md which are not âœ
     difference is its defect, settled by the manual page). IvorySQL PL/iSQL and orafce only for its structure, not as
     evidence of what PL/SQL does.
 
+38. PL/SQL blocks by version: the grammar follows the diagrams of chapter 14 of the PL/SQL Language
+    Reference 26 (tests/plsql.rs), but strict mode does not yet report, with `--sql oracle:V`, what each
+    release added (iterators of 21, SQL_MACRO, ACCESSIBLE BY, ...). Left: compare the diagram texts of
+    9.2, 10.1, 11.1, 11.2, 12.1, 12.2, 18, 19, 21 and 26 (img_text on docs.oracle.com; 10.2 not found yet)
+    and the User's Guides of 8.0.5 to 9.0 (PDFs in reference/oracle), then add `later_plsql` next to
+    `later_sql` in crates/cobaltite-grammars/src/pro_cobol.rs, each with a test naming its page.
+
 ## Versions of dialects
 
 How it works and the sources are in [dialect-versions.md](dialect-versions.md).

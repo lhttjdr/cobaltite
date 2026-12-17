@@ -216,14 +216,16 @@ Refused, with the reason: what the manual calls an error of LOBs and cursor vari
 cursor variables in dynamic SQL, which the manual does not support, and those in
 [Statements of Pro\*COBOL which are refused](input.md#statements-of-procobol-which-are-refused). A block of
 PL/SQL is executed as a `CALL`
-is, by its answer; the PL/SQL in it is not, though its structure is parsed to find its tables and what it
+is, by its answer; the PL/SQL in it is not, though its structure is parsed, by the syntax diagrams of chapter 14
+of the PL/SQL Language Reference 26 (text which does not fit them is reported as unknown), to find its tables and what it
 does with its host variables (see [Finding dynamic SQL](input.md#finding-dynamic-sql)).
 Not even its assignments and control flow are executed here, as the guides put the block in the database:
 the program sends "an entire block" to the server (Programmer's Guide 10.2, 6-2, C-2), Oracle checks the
 length fields of VARCHAR host variables "when entering a PL/SQL block" (6-1), and precompiling it needs
 SQLCHECK=SEMANTICS with USERID, so that Pro\*COBOL checks it against a database (6-2). What PL/SQL does
-is left to the PL/SQL User's Guide and Reference, which the guides refer to and which is not among the
-manuals here. So the answer, which stands for the database, tells what a block does.
+is left to the PL/SQL User's Guide and Reference, which the guides refer to; reference/oracle has its
+releases and those of the PL/SQL Language Reference after it, but running PL/SQL by them is still open.
+So the answer, which stands for the database, tells what a block does.
 With `[database]` an Oracle Database executes the statements instead, and the block with them, in the interpreter
 and compiled programs; what is executed there, and what is still refused, is in
 [A database for Pro\*COBOL](input.md#a-database-for-procobol). Tests: `apps/cobaltite-cli/tests/oracle`, with
