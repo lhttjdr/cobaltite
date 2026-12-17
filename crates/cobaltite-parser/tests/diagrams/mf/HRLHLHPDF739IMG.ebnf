@@ -1,0 +1,9 @@
+id: HRLHLHPDF739IMG
+page: HRLHLHPDF711 NUMVAL-C
+versions: 3.0-11.0
+image: 3.0 | lrpdf739
+image: 4.0 | lrpdf739
+check: numval-c | the argument of NUMVAL-C with the sign after the number (HRLHLHPDF711)
+wrong: "$12 DB-" | two signs after it
+---
+[ space ] ~ [ cs ] ~ [ space ] ~ { digit ~ [ "," ~ digit ] ... ~ [ "." ~ [ digit ] ] | "." ~ digit } ~ [ space ] ~ [ "+" | "-" | CR | DB ] ~ [ space ]

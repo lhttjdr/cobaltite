@@ -1100,7 +1100,7 @@ final class Cobol {
             throw new IllegalArgumentException("'" + sign + "' cannot be a currency sign");
         }
         String currency = "(" + java.util.regex.Pattern.quote(sign) + ")?";
-        if (!text.matches(" *[+-]? *" + currency + " *([0-9]+(,+[0-9]+)*(\\.[0-9]*)?|\\.[0-9]+) *([+-]|[cC][rR]|[dD][bB])? *")) {
+        if (!text.matches(" *[+-]? *" + currency + " *([0-9]+(,[0-9]+)*(\\.[0-9]*)?|\\.[0-9]+) *([+-]|[cC][rR]|[dD][bB])? *")) {
             throw new NumberFormatException("'" + text + "' is not an amount");
         }
         return numval(text.replaceFirst(currency + " *([0-9.])", "$2").replace(",", ""));
@@ -3010,9 +3010,6 @@ final class Cobol {
                 case "setTraceLevel":
                     why = ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)";
                     break;
-                case "isDBCSEnvironment":
-                    why = ", as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed";
-                    break;
                 case "registerBaseMessageFile":
                     why = ", as the message file handler which it gives back is of a class which is not executed (clbase1u)";
                     break;
@@ -4134,12 +4131,6 @@ final class Cobol {
             if (library instanceof Pair p) {
                 return toAssociation(p, name, gives, given, givenArea, arguments);
             }
-            if (library instanceof Dictionary d && d.pairs != null) {
-                return toAssociationDictionary(object, d, name, gives, given, givenArea, arguments);
-            }
-            if (library instanceof Dictionary d) {
-                return toDictionary(object, d, name, gives, given, givenArea, arguments);
-            }
             if (iteratedElements(library) != null) {
                 for (String m : ITERATORS) {
                     if (m.equalsIgnoreCase(name)) {
@@ -4149,6 +4140,17 @@ final class Cobol {
                 if (name.equalsIgnoreCase("quitIteration")) {
                     return quitIteration(library, gives, given, arguments);
                 }
+                for (String m : isWholeCollection(library) ? WHOLES : List.<String>of()) {
+                    if (m.equalsIgnoreCase(name)) {
+                        return whole(object, library, m, gives, given, arguments);
+                    }
+                }
+            }
+            if (library instanceof Dictionary d && d.pairs != null) {
+                return toAssociationDictionary(object, d, name, gives, given, givenArea, arguments);
+            }
+            if (library instanceof Dictionary d) {
+                return toDictionary(object, d, name, gives, given, givenArea, arguments);
             }
             if (library instanceof Names n) {
                 return toNames(object, n, name, gives, given, arguments);
@@ -4178,7 +4180,11 @@ final class Cobol {
 
         /** [MF] The names of the iterator methods, as `ITERATORS` of cobaltite-runtime. */
         private static final List<String> ITERATORS = List.of("do", "doWithOutCopy", "reverseDo", "withDo", "keysAndDatado", "findFirst", "findLast",
-                "select", "reject", "collect", "detect", "removeAllSuchThat");
+                "select", "reject", "collect", "detect", "removeAllSuchThat", "keysdo", "associationsDo", "associationsDoWithOutCopy");
+
+        /** [MF] The iterator methods which dictinry.cbl of Personal COBOL 1.1 has of its own, as `OF_DICTIONARY` of cobaltite-runtime. */
+        private static final List<String> OF_DICTIONARY = List.of("do", "doWithOutCopy", "keysdo", "keysAndDatado", "associationsDo", "associationsDoWithOutCopy",
+                "select", "reject");
 
         /** [MF] An iteration over a collection whose Callback's method runs: "quitIteration" of the collection marks it. */
         private static final class Iterating {
@@ -4207,10 +4213,56 @@ final class Cobol {
             if (library instanceof ValueSet s) {
                 return s.elements;
             }
+            // Of a Dictionary "ofValues" its keys, of one "ofAssociations" the associations.
+            if (library instanceof Dictionary d) {
+                if (d.pairs != null) {
+                    return d.pairs;
+                }
+                List<Long> keys = new ArrayList<>();
+                for (Entry e : d.entries) {
+                    keys.add(e.key);
+                }
+                return keys;
+            }
             return null;
         }
 
+        /** [MF] The key and data of each entry of a Dictionary, as `entries_of` of cobaltite-runtime. */
+        private static List<long[]> dictionaryEntries(Dictionary d) {
+            List<long[]> entries = new ArrayList<>();
+            if (d.pairs != null) {
+                for (long p : d.pairs) {
+                    Pair pair = (Pair) libraryOf(p);
+                    entries.add(new long[] {pair.key, pair.datum});
+                }
+            } else {
+                for (Entry e : d.entries) {
+                    entries.add(new long[] {e.key, e.data});
+                }
+            }
+            return entries;
+        }
+
+        /** [MF] An argument for a part of an entry of a Dictionary: an object reference, or the data of a template. */
+        private static Arg partArg(long part, String which) {
+            if (part != 0 && libraryOf(part) instanceof Value v) {
+                return new Arg(new Area(v.template().size(), textOf(v.bytes())), "an entry of " + which, 0, BY_REFERENCE);
+            }
+            return new Arg(() -> part, x -> { }, "an entry of " + which, BY_REFERENCE);
+        }
+
+        /** [MF] A copy of the data of a template, as "add" of a Dictionary moves them, or the object itself. */
+        private static long copiedPart(long part) {
+            if (part != 0 && libraryOf(part) instanceof Value v) {
+                return madeLibrary(new Value(v.template(), v.bytes().clone()), false);
+            }
+            return part;
+        }
+
         private static Template iteratedValues(Object library) {
+            if (library instanceof Dictionary) {
+                return null;
+            }
             if (library instanceof ArrayOf a) {
                 return a.values;
             }
@@ -4232,6 +4284,9 @@ final class Cobol {
             }
             if (library instanceof Bag) {
                 return "a Bag";
+            }
+            if (library instanceof Dictionary d) {
+                return d.identity ? "an IdentityDictionary" : "a Dictionary";
             }
             return ((ValueSet) library).identity ? "an IdentitySet" : "a ValueSet";
         }
@@ -4273,9 +4328,16 @@ final class Cobol {
                 case "reverseDo" -> isSequenced || library instanceof ValueSet;
                 case "withDo", "keysAndDatado", "findFirst", "findLast" -> isSequenced;
                 case "removeAllSuchThat" -> library instanceof Ordered;
+                case "keysdo", "associationsDo", "associationsDoWithOutCopy" -> false;
                 default -> true;
             };
-            if (!hasIt) {
+            boolean isDictionary = library instanceof Dictionary;
+            if (isDictionary && !OF_DICTIONARY.contains(method)) {
+                // A Dictionary is a ValueSet (cldict00), whose iterators would pass an entry as the dictionary stores it.
+                throw fail("not supported: the method " + q(method) + " of " + which + ", which inherits it from ValueSet (cldict00), as dictinry.cbl of"
+                        + " Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of");
+            }
+            if (!hasIt && !isDictionary) {
                 throw fail("not supported: the method " + q(method) + " of " + which
                         + ", which its class does not have: of the iterator methods it has those of Collection (clcoll00) and of its own class");
             }
@@ -4284,7 +4346,8 @@ final class Cobol {
                 throw fail(isWith ? "the method \"withDo\" has two parameters, the collection and the Callback (clseqn12)" : "the method " + q(method) + " has one parameter, the Callback");
             }
             Arg messageArg = arguments[isWith ? 1 : 0];
-            boolean isDo = method.equals("do") || method.equals("doWithOutCopy") || method.equals("reverseDo");
+            boolean isDo = method.equals("do") || method.equals("doWithOutCopy") || method.equals("reverseDo") || method.equals("keysdo")
+                    || method.equals("associationsDo") || method.equals("associationsDoWithOutCopy");
             boolean givesNone = isDo || isWith || method.equals("keysAndDatado") || method.equals("removeAllSuchThat");
             boolean isNew = method.equals("select") || method.equals("reject") || method.equals("collect");
             boolean isFind = method.equals("findFirst") || method.equals("findLast");
@@ -4332,6 +4395,27 @@ final class Cobol {
                     }
                 }
             }
+            // A Dictionary is a ValueSet, which "stores non-ordered elements" (cldict00, clvalu00): only one entry or none is passed.
+            String part = null;
+            List<long[]> entries = null;
+            if (library instanceof Dictionary d) {
+                if (elements.size() > 1) {
+                    throw fail("not supported: " + q(method) + " of " + which + " of more than one entry, as a Dictionary is a ValueSet, which \"stores non-ordered"
+                            + " elements\" (cldict00, clvalu00), and no page tells in which order it passes them: dictinry.cbl of Personal COBOL 1.1 passes them in the"
+                            + " order of a table of the hashes of the keys");
+                }
+                part = switch (method) {
+                    case "keysdo" -> "key";
+                    case "keysAndDatado" -> "keyAndData";
+                    case "associationsDo", "associationsDoWithOutCopy" -> "association";
+                    default -> "data";
+                };
+                if (part.equals("association") && !elements.isEmpty() && d.pairs == null) {
+                    throw fail("not supported: " + q(method) + " of " + which + " \"ofValues\", which holds no instances of Association: its page passes \"each"
+                            + " association\" (cldict04, cldict12), but dictinry.cbl of Personal COBOL 1.1 passes the key and the data as the dictionary stores them");
+                }
+                entries = dictionaryEntries(d);
+            }
             List<Integer> order = new ArrayList<>();
             for (int i = 0; i < elements.size(); i++) {
                 order.add(i);
@@ -4369,7 +4453,7 @@ final class Cobol {
                 others = new ArrayList<>(their);
             }
             boolean readsItself = method.equals("doWithOutCopy") || isFind || method.equals("removeAllSuchThat")
-                    || ((method.equals("select") || method.equals("reject")) && library instanceof ArrayOf);
+                    || ((method.equals("select") || method.equals("reject")) && library instanceof ArrayOf) || "association".equals(part);
             List<Long> expected = readsItself ? new ArrayList<>(elements) : null;
             List<Long> kept = new ArrayList<>();
             long found = 0;
@@ -4432,15 +4516,27 @@ final class Cobol {
                     throw fail(misfit);
                 }
                 checkAddresses(entered, c.parameters.size() + own, "a Callback");
-                if (method.equals("keysAndDatado")) {
+                if (part != null) {
+                    // dictinry.cbl: the data, the key, the two, or the association.
+                    long[] entry = entries.get(i);
+                    switch (part) {
+                        case "data" -> passed.add(partArg(entry[1], which));
+                        case "key" -> passed.add(partArg(entry[0], which));
+                        case "keyAndData" -> {
+                            passed.add(partArg(entry[0], which));
+                            passed.add(partArg(entry[1], which));
+                        }
+                        default -> passed.add(new Arg(() -> e, v -> { }, "an association of " + which, BY_REFERENCE));
+                    }
+                } else if (method.equals("keysAndDatado")) {
                     int index = i + 1;
                     byte[] b = isLittle ? new byte[] {(byte) index, (byte) (index >> 8), (byte) (index >> 16), (byte) (index >> 24)}
                             : new byte[] {(byte) (index >> 24), (byte) (index >> 16), (byte) (index >> 8), (byte) index};
                     passed.add(new Arg(new Area(4, textOf(b)), "the index of \"keysAndDatado\"", 0, BY_REFERENCE));
                 }
-                if (values != null) {
+                if (part == null && values != null) {
                     passed.add(new Arg(new Area(values.size(), textOf(((Value) libraryOf(e)).bytes())), "an element of " + which, 0, BY_REFERENCE));
-                } else {
+                } else if (part == null) {
                     passed.add(new Arg(() -> e, v -> { }, "an element of " + which, BY_REFERENCE));
                 }
                 if (isWith) {
@@ -4524,6 +4620,19 @@ final class Cobol {
                         made.elements.addAll(kept);
                         return giveObject(method, gives, given, madeLibrary(made, false));
                     }
+                    if (library instanceof Dictionary d) {
+                        // "A new dictionary is created and returned in anewdictionary" (cldict11, cldict0w): "copyEmpty" and "add" of each entry (dictinry.cbl).
+                        Dictionary made = new Dictionary(d.identity, d.keys, d.data, d.pairs != null);
+                        for (long k : kept) {
+                            if (made.pairs != null) {
+                                made.pairs.add(k);
+                            } else {
+                                long[] entry = entries.get(elements.indexOf(k));
+                                made.entries.add(new Entry(copiedPart(k), copiedPart(entry[1])));
+                            }
+                        }
+                        return giveObject(method, gives, given, madeLibrary(made, false));
+                    }
                     ValueSet s = (ValueSet) library;
                     List<Long> members = new ArrayList<>();
                     for (long k : kept) {
@@ -4568,14 +4677,36 @@ final class Cobol {
             if (c.values != null) {
                 return null;
             }
-            finalizing.add(c);
+            finalizeEach(c, removed);
+            return null;
+        }
+
+        /** [MF] The texts of `finalize_gone` and `finalize_parameters` of cobaltite-runtime. */
+        private static String finalizeGone(String what, boolean removed) {
+            return removed ? "a collection sends \"finalize\" to " + what + ", an element which it removed, which \"finalize\" destroyed (dynarray.cbl of Personal COBOL 1.1)"
+                    : "\"deepFinalizeWithDepth\" sends \"finalize\" to " + what + ", which \"finalize\" destroyed before (collectn.cbl of Personal COBOL 1.1)";
+        }
+
+        private static String finalizeParameters(String what, boolean removed) {
+            return removed ? "the method \"finalize\" of " + what + " has parameters, but a collection sends it without arguments to an element which it removed (dynarray.cbl of Personal COBOL 1.1)"
+                    : "the method \"finalize\" of " + what + " has parameters, but \"deepFinalizeWithDepth\" sends it without arguments (collectn.cbl of Personal COBOL 1.1)";
+        }
+
+        /**
+         * [MF] "finalize" to these objects in order, as the interpreter's `go_on_finalizing`: those which `removing` removed, or, if it is null, the
+         * elements and the collection of "deepFinalizeWithDepth".
+         */
+        private static void finalizeEach(Ordered removing, List<Long> objects) {
+            boolean removed = removing != null;
+            if (removed) {
+                finalizing.add(removing);
+            }
             try {
-                for (long e : removed) {
+                for (long e : objects) {
                     Instance o = all.get((int) e - 1);
                     String what = objectForPeople(e);
                     if (o.isGone) {
-                        throw fail("a collection sends \"finalize\" to " + what + ", an element which it removed, which \"finalize\" destroyed (dynarray.cbl of"
-                                + " Personal COBOL 1.1)");
+                        throw fail(finalizeGone(what, removed));
                     }
                     if (o.isClass) {
                         throw fail("not supported: a collection which sends \"finalize\" to " + what + ", a class object which it removed (dynarray.cbl of Personal"
@@ -4595,8 +4726,7 @@ final class Cobol {
                     }
                     Entered entered = (Entered) entered(e, o, m);
                     if (entered.parameters() != 0) {
-                        throw fail("the method \"finalize\" of " + what + " has parameters, but a collection sends it without arguments to an element which it"
-                                + " removed (dynarray.cbl of Personal COBOL 1.1)");
+                        throw fail(finalizeParameters(what, removed));
                     }
                     executing();
                     try {
@@ -4606,9 +4736,210 @@ final class Cobol {
                     }
                 }
             } finally {
-                finalizing.remove(c);
+                if (removed) {
+                    finalizing.remove(removing);
+                }
             }
-            return null;
+        }
+
+        /** [MF] An Array, OrderedCollection, SortedCollection, Bag, ValueSet or IdentitySet, as `collection` of `deep` of cobaltite-runtime. */
+        private static boolean isWholeCollection(Object library) {
+            return library instanceof ArrayOf || library instanceof Ordered || library instanceof Bag || library instanceof ValueSet;
+        }
+
+        /** [MF] The methods of `whole` of cobaltite-runtime. */
+        private static final List<String> WHOLES = List.of("asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort", "deepCopy",
+                "deepFinalizeWithDepth", "displayKeysAndData");
+
+        /** [MF] (clsrtd03) */
+        private static void notUnsorted(Object library, String name) {
+            if (library instanceof Ordered o && o.sorted != null && o.sorted.isUnsorted) {
+                throw fail(q(name) + " of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without"
+                        + " doing the resort has undefined behavior\" (clsrtd03)");
+            }
+        }
+
+        /** [MF] An object, for messages, as `described` of cobaltite-runtime. */
+        private static String described(long object) {
+            Instance o = all.get((int) object - 1);
+            Object l = o.library;
+            if (isWholeCollection(l)) {
+                return iteratedWhich(l);
+            }
+            if (l instanceof Characters c && !c.undefined) {
+                return "a " + c.name();
+            }
+            if (l instanceof FilenameOf) {
+                return "a Filename";
+            }
+            if (l != null) {
+                return "an object of the class library of the file " + q(fileOf(l));
+            }
+            return o.isClass ? "a class object" : "an object of a class written in COBOL";
+        }
+
+        /**
+         * [MF] "asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort" (clcoll07, clcoll10, clcoll13), "deepCopy" (clcoll0g,
+         * clseqn0a, cldyar0h), "deepFinalizeWithDepth" (clcoll0m, clbagg0e) and "displayKeysAndData" (clcoll0j) of a collection, as `whole` of
+         * cobaltite-runtime and the interpreter.
+         */
+        private static Object whole(Instance object, Object library, String method, int gives, String given, Arg[] arguments) {
+            List<Long> elements = iteratedElements(library);
+            Template values = iteratedValues(library);
+            String which = iteratedWhich(library);
+            notUnsorted(library, method);
+            switch (method) {
+                case "displayKeysAndData":
+                    throw fail("not supported: \"displayKeysAndData\" of " + which + ", as Collection displays each index with \"display\" of COBOLComp5 (collectn.cbl"
+                            + " of Personal COBOL 1.1), which comp5.cbl does not have, so that of Base would display data, which no page tells");
+                case "deepCopy": {
+                    noArguments(method, arguments);
+                    Object made = deepCopy(library, elements, which);
+                    return giveObject(method, gives, given, madeLibrary(made, false));
+                }
+                case "deepFinalizeWithDepth": {
+                    if (arguments.length != 1) {
+                        throw fail("the method \"deepFinalizeWithDepth\" has one parameter");
+                    }
+                    Long depth = wordIn(arguments[0]);
+                    if (depth == null) {
+                        throw fail("the method \"deepFinalizeWithDepth\" takes lnkDepth in PIC 9(9) COMP-5, but " + arguments[0].name + " is not described so");
+                    }
+                    if (depth < 1) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" with lnkDepth " + depth + ", as its page tells what 1 and 2 do, going down lnkDepth levels (clcoll0m)");
+                    }
+                    List<Long> objects = new ArrayList<>();
+                    gathered(all.indexOf(object) + 1, depth, objects);
+                    Long back = giveObject(method, gives, given, 0);
+                    finalizeEach(null, objects);
+                    return back;
+                }
+                default: {
+                    Long receiver = null;
+                    String sortMethod = null;
+                    if (method.equals("asSortedCollectionWithSort")) {
+                        if (arguments.length != 2) {
+                            throw fail("the method \"asSortedCollectionWithSort\" has two parameters");
+                        }
+                        if (values != null) {
+                            throw fail("not supported: \"asSortedCollectionWithSort\" of " + which + " \"ofValues\", as the sort method gets object references (opfwcl,"
+                                    + " rhclex05) and no page tells what it gets for intrinsic data");
+                        }
+                        String of = "the method \"asSortedCollectionWithSort\"";
+                        receiver = receiverOf(of, arguments[0]);
+                        sortMethod = messageOf("a SortedCollection", of, arguments[1]);
+                    } else {
+                        noArguments(method, arguments);
+                    }
+                    if (elements.contains(0L)) {
+                        throw fail("not supported: " + q(method) + " of an Array with an element which \"atPut\" did not store, as the class library reference does not"
+                                + " tell what it holds");
+                    }
+                    // "withAll" makes it with the template and the size of this one (collectn.cbl).
+                    Sorted sorted = new Sorted();
+                    if (receiver != null) {
+                        sorted.receiver = receiver;
+                        sorted.method = sortMethod;
+                    }
+                    Ordered c = new Ordered(new ArrayList<>(), elements.size(), values, sorted);
+                    long made = madeLibrary(c, false);
+                    Long back = giveObject(method, gives, given, made);
+                    sortInto(all.get((int) made - 1), c, new ArrayList<>(), new ArrayList<>(elements));
+                    return back;
+                }
+            }
+        }
+
+        /** [MF] What "deepCopy" makes, as `deep_copy` of cobaltite-runtime. */
+        private static Object deepCopy(Object library, List<Long> elements, String which) {
+            if (library instanceof Ordered o && o.values != null && o.sorted != null) {
+                throw fail("not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an"
+                        + " OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection");
+            }
+            Template values = iteratedValues(library);
+            List<Long> made = new ArrayList<>();
+            for (long e : elements) {
+                made.add(values != null || e == 0 ? e : copyOf(which, e));
+            }
+            if (library instanceof ArrayOf) {
+                return new ArrayOf(made, values);
+            }
+            if (library instanceof Ordered o) {
+                return values != null ? new Ordered(made, o.capacity, values, null) : new Ordered(made, elements.size(), null);
+            }
+            if (library instanceof Bag) {
+                Bag b = new Bag(values);
+                b.elements.addAll(made);
+                return b;
+            }
+            ValueSet s = (ValueSet) library;
+            return new ValueSet(made, values != null ? null : Integer.valueOf(elements.size()), s.identity, values);
+        }
+
+        /** [MF] A copy of an element of "deepCopy", as `copy_of` of cobaltite-runtime. */
+        private static long copyOf(String which, long element) {
+            Instance o = all.get((int) element - 1);
+            if (o.isGone) {
+                throw fail("\"deepCopy\" of " + which + " sends \"copy\" to an element which \"finalize\" destroyed");
+            }
+            Object l = o.library;
+            Object copy;
+            if (l instanceof Characters c && !c.isBytes && !c.undefined) {
+                copy = new Characters(c.bytes.clone(), false);
+            } else if (l instanceof Bag b) {
+                Bag made = new Bag(b.values);
+                made.elements.addAll(b.elements);
+                copy = made;
+            } else if (l instanceof ValueSet s) {
+                copy = new ValueSet(new ArrayList<>(s.elements), null, s.identity, s.values);
+            } else if (l instanceof FilenameOf f) {
+                copy = new FilenameOf(f.name.clone());
+            } else {
+                throw fail("not supported: \"deepCopy\" of " + which + " with " + described(element) + ", which it sends \"copy\" (collectn.cbl, sequence.cbl and"
+                        + " dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose"
+                        + " \"copy\" the class library has");
+            }
+            return madeLibrary(copy, false);
+        }
+
+        /** [MF] The objects which "deepFinalizeWithDepth" sends "finalize", as `gathered` of cobaltite-runtime. */
+        private static void gathered(long collection, long depth, List<Long> objects) {
+            Object library = all.get((int) collection - 1).library;
+            String which = iteratedWhich(library);
+            notUnsorted(library, "deepFinalizeWithDepth");
+            if (iteratedValues(library) == null) {
+                for (long e : iteratedElements(library)) {
+                    if (e == 0) {
+                        continue;
+                    }
+                    Instance o = all.get((int) e - 1);
+                    if (o.isGone) {
+                        throw fail("\"deepFinalizeWithDepth\" of " + which + " sends \"finalize\" to an element which \"finalize\" destroyed");
+                    }
+                    if (o.isClass) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of " + which + " with a class object, as no page tells what \"finalize\" does to a class object");
+                    }
+                    if (depth > 1 && isWholeCollection(o.library)) {
+                        gathered(e, depth - 1, objects);
+                        continue;
+                    }
+                    if (depth > 1 && o.library instanceof Dictionary) {
+                        throw fail("not supported: \"deepFinalizeWithDepth\" of " + which + " with a Dictionary or an IdentityDictionary, within lnkDepth levels, as here"
+                                + " it goes down only into an Array, OrderedCollection, SortedCollection, Bag, ValueSet or IdentitySet");
+                    }
+                    once(which, e, objects);
+                }
+            }
+            once(which, collection, objects);
+        }
+
+        /** [MF] An object which "deepFinalizeWithDepth" destroys, which it does not destroy twice. */
+        private static void once(String which, long object, List<Long> objects) {
+            if (objects.contains(object)) {
+                throw fail("not supported: \"deepFinalizeWithDepth\" of " + which + ", which would send \"finalize\" twice to " + described(object)
+                        + ", which it holds more than once, as its page tells that it destroys the elements and not that it destroys one again (clcoll0m)");
+            }
+            objects.add(object);
         }
 
         /** [MF] "ofValues" of Dictionary and IdentityDictionary (cldict0u, 7.3), as `to_dictionaries` of cobaltite-runtime. */
@@ -5128,12 +5459,6 @@ final class Cobol {
             if (name.equalsIgnoreCase("removeAllAssociations")) {
                 return removeAllAssociations(object, d, arguments, gives, given);
             }
-            for (String m : List.of("do", "doWithOutCopy", "keysdo", "keysAndDatado", "associationsDo", "associationsDoWithOutCopy", "select", "reject")) {
-                if (m.equalsIgnoreCase(name)) {
-                    throw fail("not supported: " + q(name) + " of " + which
-                            + ", which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells");
-                }
-            }
             if (name.equalsIgnoreCase("size") || name.equalsIgnoreCase("isEmpty")) {
                 // (clbagg0d, clcoll0s)
                 noArguments(name, arguments);
@@ -5142,8 +5467,13 @@ final class Cobol {
                         : giveBoolean("isEmpty", gives, given, rows.length == 0, "PIC 99 COMP-5");
             }
             if (name.equalsIgnoreCase("finalize")) {
-                // (clcoll0n)
+                // "If this dictionary was created via ofAssocaitions then all the associations are destroyed first" (cldict0h, clcoll0n).
                 noArguments("finalize", arguments);
+                if (d.pairs != null) {
+                    for (long p : d.pairs) {
+                        all.get((int) p - 1).isGone = true;
+                    }
+                }
                 object.isGone = true;
                 return giveObject("finalize", gives, given, 0);
             }
@@ -7552,6 +7882,10 @@ final class Cobol {
                 int n = sizeIn(name, one(name, arguments));
                 c.bytes = java.util.Arrays.copyOf(characters, n);
                 return gives == GIVES_NOTHING ? null : giveObject(name, gives, given, all.indexOf(object) + 1);
+            } else if ((name.equalsIgnoreCase("copy") || name.equalsIgnoreCase("basicCopy")) && !c.isBytes) {
+                // "Copy" of chararry.cbl of Personal COBOL for Windows 1.1 invokes "basicCopy" of Base (clbase0d, clbase03), as `to_character_array` of cobaltite-runtime.
+                noArguments(name, arguments);
+                made = characters.clone();
             } else if (name.equalsIgnoreCase("finalize")) {
                 // Of Base (clbase0u).
                 noArguments("finalize", arguments);
@@ -8009,6 +8343,9 @@ final class Cobol {
 
         /** The byte order of COMP-5 of the program which sends a message to a SortedCollection or with INVOKE ... AS. */
         static boolean isLittle;
+
+        /** [MF] Whether the run is in a double-byte environment, as the rule run.dbcs-environment of the program which sends the message has it, or null. */
+        static Boolean dbcs;
 
         /** [MF] A Callback or an entryCallback (receiver 0), as `Library::Callback` and `Library::EntryCallback` of cobaltite-runtime. */
         private static final class CallbackOf {
@@ -9916,6 +10253,17 @@ final class Cobol {
                     if (ANSWERING_FALSE.contains(method)) {
                         noArguments(method, arguments);
                         return giveBoolean(method, gives, given, false, "PIC 99 COMP-5");
+                    }
+                    // "Answer true if we are in a DBCS environment otherwise return false" (clbase14), by the rule run.dbcs-environment, as
+                    // `dbcs_environment` of cobaltite-runtime.
+                    if (method.equals("isDBCSEnvironment")) {
+                        noArguments(method, arguments);
+                        if (dbcs == null) {
+                            throw fail("not supported: the method \"isDBCSEnvironment\" of Base of the class library, as whether the run is in a DBCS environment is the"
+                                    + " system's, which Base asks CBL_GET_OS_INFO (clbase14, base.cbl of Personal COBOL for Windows 1.1): set run.dbcs-environment to true or"
+                                    + " false in the rules");
+                        }
+                        return giveBoolean(method, gives, given, dbcs, "PIC 99 COMP-5");
                     }
                     break;
             }

@@ -1,0 +1,7 @@
+id: lr96a
+page: 96 4.2.3.5 CLASS Clause
+versions: 12.2
+place: special-names
+template: {}.
+---
+CLASS class-name-1 [ IS ] { literal-1 [ { THROUGH | THRU } literal-2 ] } ...

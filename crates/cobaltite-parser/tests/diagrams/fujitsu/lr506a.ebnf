@@ -1,0 +1,7 @@
+id: lr506a
+page: 506 10.7.1.1 USAGE clause
+versions: 12.2
+place: working-storage
+template: 01 DN1 PIC 9 {}.
+---
+[ USAGE [ IS ] ] { COMPUTATIONAL-6 | COMP-6 }

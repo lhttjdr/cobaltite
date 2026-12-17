@@ -486,7 +486,8 @@ impl Ctx {
             Ok(Some(Left::Callback)) => self.to_callback(program, object.expect("a Callback got it"), arguments, name, given),
             Ok(Some(Left::ExceptionManager)) => self.to_exception_manager(program, arguments, name, given),
             Ok(Some(Left::Sorted)) => self.to_sorted(program, object.expect("a SortedCollection got it"), size, arguments, name, given),
-            Ok(Some(Left::Finalize(elements))) => self.finalize_elements(program, object.expect("a collection got it"), elements, given),
+            Ok(Some(Left::Finalize { elements, removed })) => self.finalize_elements(program, object.expect("a collection got it"), elements, removed, given),
+            Ok(Some(Left::Sort { collection, elements })) => self.sort_into(program, collection, size, Vec::new(), elements),
             Ok(Some(Left::Iterate(iteration))) => self.iterate(program, size, iteration, given),
             Ok(Some(Left::QuitIteration)) => self.quit_iteration(object.expect("a collection got it")),
         };
@@ -880,6 +881,14 @@ impl Ctx {
                 let done = self.raise_exception(program, method, object, target, arguments, given);
                 return done.unwrap_or_else(|text| self.fail(&text));
             }
+            // "isDBCSEnvironment" by the rule run.dbcs-environment, as in the interpreter.
+            "isDBCSEnvironment" => {
+                no_arguments(self, method);
+                match library::dbcs_environment(self.meta.programs[program].rules.dbcs_environment, "Base") {
+                    Ok(is) => self.give_boolean(program, method, given, is, "PIC 99 COMP-5"),
+                    Err(text) => self.fail(&text),
+                }
+            }
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
                 self.fail(&library::not_executed(method, of));
@@ -1121,7 +1130,7 @@ impl library::Objects for Ctx {
     }
 
     fn is_finalizing(&self, object: usize) -> bool {
-        self.objects.finalizings.iter().any(|f| f.collection == object)
+        self.objects.finalizings.iter().any(|f| f.removed && f.collection == object)
     }
 }
 
@@ -1223,6 +1232,10 @@ impl library::Make for Call<'_, '_> {
 impl library::Host for Call<'_, '_> {
     fn is_little_endian(&self) -> bool {
         self.ctx.meta.programs[self.program].rules.is_little_endian
+    }
+
+    fn dbcs_environment(&self) -> Option<bool> {
+        self.ctx.meta.programs[self.program].rules.dbcs_environment
     }
 
     fn returning(&self) -> Option<library::Given> {

@@ -1,0 +1,10 @@
+id: HRLHLHPDF736IMG
+page: HRLHLHPDF710 NUMVAL
+versions: 3.0-11.0
+image: 3.0 | lrpdf736
+image: 4.0 | lrpdf736
+check: numval | the argument of NUMVAL with the sign after the number (HRLHLHPDF710)
+wrong: "12 - CR" | two signs after it
+wrong: "12C" | CR cut short
+---
+[ space ] ~ { digit ~ [ "." ~ [ digit ] ] | "." ~ digit } ~ [ space ] ~ [ "+" | "-" | CR | DB ] ~ [ space ]

@@ -24,13 +24,38 @@
 //! iteration over this collection" (clcoll0v): the iteration passes no more elements, and gives
 //! back what it has, as the loops of those sources end with "ooquit"; "findFirst", "findLast" and
 //! "removeAllSuchThat" do not look at it there, so neither do they here.
+//!
+//! A Dictionary or IdentityDictionary has iterators of its own (dictinry.cbl), which pass the data,
+//! the key, the two, or the association of each entry; as it is a ValueSet, which "stores
+//! non-ordered elements" (cldict00, clvalu00), only one of a single entry or none is executed.
 
 use std::ops::Range;
 
 use super::{equality, first_of, give_copy, give_element, raised, wrong, Given, Host, Library, Species, Template, SHAPE_BINARY, SHAPE_OBJECT, SHAPE_SIGNED};
 
 /// [MF] The names of the iterator methods which [`iteration`] executes.
-pub const ITERATORS: &[&str] = &["do", "doWithOutCopy", "reverseDo", "withDo", "keysAndDatado", "findFirst", "findLast", "select", "reject", "collect", "detect", "removeAllSuchThat"];
+pub const ITERATORS: &[&str] = &[
+    "do", "doWithOutCopy", "reverseDo", "withDo", "keysAndDatado", "findFirst", "findLast", "select", "reject", "collect", "detect", "removeAllSuchThat", "keysdo",
+    "associationsDo", "associationsDoWithOutCopy",
+];
+
+/// [MF] The iterator methods of Dictionary and IdentityDictionary, which dictinry.cbl of Personal
+/// COBOL 1.1 has of its own (cldict04, cldict0e, cldict0f, cldict0m, cldict0n, cldict0w, cldict11,
+/// cldict12).
+const OF_DICTIONARY: &[&str] = &["do", "doWithOutCopy", "keysdo", "keysAndDatado", "associationsDo", "associationsDoWithOutCopy", "select", "reject"];
+
+/// [MF] What an iterator of a Dictionary passes of an entry (dictinry.cbl).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Part {
+    /// "each data item associated with the association" (cldict0e, cldict0f, cldict11, cldict0w).
+    Data,
+    /// "each key item" (cldict0n).
+    Key,
+    /// "the key and the data" (cldict0m).
+    KeyAndData,
+    /// "each association" (cldict04, cldict12).
+    Association,
+}
 
 /// [MF] Which iterator method it is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -125,6 +150,10 @@ pub struct Iteration {
     removed: usize,
     /// "quitIteration" was sent to the collection while this was its lowest level of iteration.
     pub quit: bool,
+    /// Of a Dictionary: what is passed of each entry, and the key and data of each, as they were
+    /// before the first call, by index of `order`.
+    part: Option<Part>,
+    entries: Vec<(Option<usize>, Option<usize>)>,
 }
 
 /// [MF] An element of the new collection of "select", "reject" or "collect": one of this one,
@@ -142,6 +171,9 @@ enum Kind {
     Ordered { is_sorted: bool },
     Bag,
     Set { identity: bool, capacity: Option<usize> },
+    /// A Dictionary or IdentityDictionary, "ofValues", whose elements here are the keys, or
+    /// "ofAssociations", whose elements are the associations.
+    Dictionary { associations: bool, identity: bool },
 }
 
 /// [MF] The elements of a collection, which is not a SortedCollection after "addNoSort" (which
@@ -152,7 +184,34 @@ fn elements_of(library: &Library) -> Option<(Vec<Option<usize>>, Kind, Option<Te
         Library::Ordered { elements, values, sorted, .. } => Some((elements.iter().map(|&e| Some(e)).collect(), Kind::Ordered { is_sorted: sorted.is_some() }, *values)),
         Library::Bag { elements, values } => Some((elements.iter().map(|&e| Some(e)).collect(), Kind::Bag, *values)),
         Library::Set { elements, capacity, identity, values } => Some((elements.iter().map(|&e| Some(e)).collect(), Kind::Set { identity: *identity, capacity: *capacity }, *values)),
+        Library::Dictionary { entries, identity, .. } => Some((entries.iter().map(|&(k, _)| Some(k)).collect(), Kind::Dictionary { associations: false, identity: *identity }, None)),
+        Library::Associations { pairs, identity, .. } => Some((pairs.iter().map(|&p| Some(p)).collect(), Kind::Dictionary { associations: true, identity: *identity }, None)),
         _ => None,
+    }
+}
+
+/// [MF] The key and data of each entry of a Dictionary: each an object, null, or an instance of
+/// `Library::Value` of the template of the part.
+fn entries_of<H: Host + ?Sized>(h: &H, object: usize) -> Vec<(Option<usize>, Option<usize>)> {
+    match h.library(object) {
+        Some(Library::Dictionary { entries, .. }) => entries.iter().map(|&(k, d)| (Some(k), d)).collect(),
+        Some(Library::Associations { pairs, .. }) => pairs
+            .iter()
+            .map(|&p| match h.library(p) {
+                Some(Library::Pair { key, data, .. }) => (*key, *data),
+                _ => (None, None),
+            })
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// [MF] An argument for a part of an entry of a Dictionary: an object reference, or the data of
+/// a template.
+fn part_passed<H: Host + ?Sized>(h: &H, part: Option<usize>) -> Passed {
+    match part.and_then(|p| h.library(p)) {
+        Some(Library::Value(_, bytes)) => Passed::Bytes(bytes.clone()),
+        _ => Passed::Object(part),
     }
 }
 
@@ -165,6 +224,8 @@ fn which_of(kind: &Kind) -> &'static str {
         Kind::Bag => "a Bag",
         Kind::Set { identity: false, .. } => "a ValueSet",
         Kind::Set { identity: true, .. } => "an IdentitySet",
+        Kind::Dictionary { identity: false, .. } => "a Dictionary",
+        Kind::Dictionary { identity: true, .. } => "an IdentityDictionary",
     }
 }
 
@@ -175,8 +236,9 @@ pub fn iteration<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: 
     let Some((elements, kind, values)) = h.library(object).and_then(elements_of) else { return Ok(None) };
     let which = which_of(&kind);
     let is_sequenced = matches!(kind, Kind::Array | Kind::Ordered { .. });
+    let is_dictionary = matches!(kind, Kind::Dictionary { .. });
     let how = match method {
-        "do" | "doWithOutCopy" | "reverseDo" => How::Do,
+        "do" | "doWithOutCopy" | "reverseDo" | "keysdo" | "associationsDo" | "associationsDoWithOutCopy" => How::Do,
         "keysAndDatado" => How::KeysAndData,
         "withDo" => How::WithDo,
         "findFirst" => How::FindFirst,
@@ -195,9 +257,18 @@ pub fn iteration<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: 
         "reverseDo" => is_sequenced || matches!(kind, Kind::Set { .. }),
         "withDo" | "keysAndDatado" | "findFirst" | "findLast" => is_sequenced,
         "removeAllSuchThat" => matches!(kind, Kind::Ordered { .. }),
+        "keysdo" | "associationsDo" | "associationsDoWithOutCopy" => false,
         _ => true,
     };
-    if !has_it {
+    if is_dictionary && !OF_DICTIONARY.contains(&method) {
+        // A Dictionary is a ValueSet (cldict00): dictinry.cbl does not have "reverseDo",
+        // "collect" and "detect" of its own, and those of valueset.cbl and collectn.cbl would pass
+        // an entry as the dictionary stores it, the key and the data together.
+        return wrong(format!(
+            "not supported: the method {method:?} of {which}, which inherits it from ValueSet (cldict00), as dictinry.cbl of Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of"
+        ));
+    }
+    if !has_it && !is_dictionary {
         return wrong(format!("not supported: the method {method:?} of {which}, which its class does not have: of the iterator methods it has those of Collection (clcoll00) and of its own class"));
     }
     let (message_arg, other) = match (how, arguments) {
@@ -263,6 +334,33 @@ pub fn iteration<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: 
             }
         }
     }
+    // A Dictionary is a ValueSet, which "stores non-ordered elements" (cldict00, clvalu00):
+    // dictinry.cbl passes the entries in the order of a table of the hashes of the keys, which no
+    // page tells, so only one entry or none is passed here.
+    let (part, entries) = if is_dictionary {
+        if elements.len() > 1 {
+            return wrong(format!(
+                "not supported: {method:?} of {which} of more than one entry, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00), and no page tells in which order it passes them: dictinry.cbl of Personal COBOL 1.1 passes them in the order of a table of the hashes of the keys"
+            ));
+        }
+        let part = match method {
+            "keysdo" => Part::Key,
+            "keysAndDatado" => Part::KeyAndData,
+            "associationsDo" | "associationsDoWithOutCopy" => Part::Association,
+            _ => Part::Data,
+        };
+        if part == Part::Association && !elements.is_empty() && matches!(kind, Kind::Dictionary { associations: false, .. }) {
+            // "passing each association as a parameter" (cldict04, cldict12): associationsDo of
+            // dictinry.cbl sends "doWithOutCopy" of ValueSet, which passes the key and the data of
+            // a dictionary "ofValues" as it stores them, not an instance of Association.
+            return wrong(format!(
+                "not supported: {method:?} of {which} \"ofValues\", which holds no instances of Association: its page passes \"each association\" (cldict04, cldict12), but dictinry.cbl of Personal COBOL 1.1 passes the key and the data as the dictionary stores them"
+            ));
+        }
+        (Some(part), entries_of(&*h, object))
+    } else {
+        (None, Vec::new())
+    };
     let mut order: Vec<(usize, Option<usize>)> = elements.iter().enumerate().map(|(i, &e)| (i + 1, e)).collect();
     if method == "reverseDo" && is_sequenced || how == How::FindLast {
         order.reverse();
@@ -298,7 +396,12 @@ pub fn iteration<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: 
     // Those which sequence.cbl and valueset.cbl have read the collection itself; "select" and
     // "reject" of an OrderedCollection or SortedCollection are those of dynarray.cbl, which
     // reads the copy; those of a Bag and ValueSet are those of collectn.cbl, which sends "do".
-    let reads_itself = method == "doWithOutCopy" || matches!(how, How::FindFirst | How::FindLast | How::RemoveAllSuchThat) || (matches!(how, How::Select | How::Reject) && matches!(kind, Kind::Array));
+    // Of a Dictionary, "associationsDo" makes a copy but sends "associationsDoWithOutCopy" to
+    // the dictionary itself (dictinry.cbl).
+    let reads_itself = method == "doWithOutCopy"
+        || matches!(how, How::FindFirst | How::FindLast | How::RemoveAllSuchThat)
+        || (matches!(how, How::Select | How::Reject) && matches!(kind, Kind::Array))
+        || part == Some(Part::Association);
     Ok(Some(Iteration {
         collection: object,
         name: method.to_string(),
@@ -317,6 +420,8 @@ pub fn iteration<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: 
         asked: None,
         removed: 0,
         quit: false,
+        part,
+        entries,
     }))
 }
 
@@ -395,20 +500,19 @@ impl Iteration {
         let Some(e) = element else {
             return wrong(format!("not supported: {:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds", self.name));
         };
-        let passed_element = match self.values {
-            None => Passed::Object(Some(e)),
-            Some(_) => {
-                let Some(Library::Value(_, bytes)) = h.library(e) else { unreachable!("an element of a collection of values is one") };
-                Passed::Bytes(bytes.clone())
+        let passed = match self.part {
+            // dictinry.cbl: the data, the key, the two, or the association, of the copy which
+            // "do" and the others made, or of the dictionary itself.
+            Some(part) => {
+                let (key, data) = self.entries[index - 1];
+                match part {
+                    Part::Data => vec![part_passed(&*h, data)],
+                    Part::Key => vec![part_passed(&*h, key)],
+                    Part::KeyAndData => vec![part_passed(&*h, key), part_passed(&*h, data)],
+                    Part::Association => vec![Passed::Object(Some(e))],
+                }
             }
-        };
-        let passed = match self.how {
-            How::KeysAndData => {
-                let i = index as i32;
-                vec![Passed::Bytes(if h.is_little_endian() { i.to_le_bytes() } else { i.to_be_bytes() }.to_vec()), passed_element]
-            }
-            How::WithDo => vec![passed_element, Passed::Object(Some(self.others[index - 1]))],
-            _ => vec![passed_element],
+            None => self.passed_of_collection(h, index, e),
         };
         let answer = match self.how {
             How::Do | How::KeysAndData | How::WithDo => Answer::Nothing,
@@ -417,6 +521,25 @@ impl Iteration {
         };
         self.asked = Some((index, element));
         Ok(Some(Call { receiver: self.receiver, message: self.message.clone(), stored: self.stored.clone(), passed, answer }))
+    }
+
+    /// [MF] What an iterator of a collection which is not a Dictionary passes of an element.
+    fn passed_of_collection<H: Host + ?Sized>(&self, h: &H, index: usize, e: usize) -> Vec<Passed> {
+        let passed_element = match self.values {
+            None => Passed::Object(Some(e)),
+            Some(_) => {
+                let Some(Library::Value(_, bytes)) = h.library(e) else { unreachable!("an element of a collection of values is one") };
+                Passed::Bytes(bytes.clone())
+            }
+        };
+        match self.how {
+            How::KeysAndData => {
+                let i = index as i32;
+                vec![Passed::Bytes(if h.is_little_endian() { i.to_le_bytes() } else { i.to_be_bytes() }.to_vec()), passed_element]
+            }
+            How::WithDo => vec![passed_element, Passed::Object(Some(self.others[index - 1]))],
+            _ => vec![passed_element],
+        }
     }
 
     /// [MF] Why the method of the Callback does not fit what the iterator passes and takes:
@@ -476,6 +599,34 @@ impl Iteration {
                     });
                 }
                 match kind {
+                    Kind::Dictionary { .. } => {
+                        // "A new dictionary is created and returned in anewdictionary" (cldict11,
+                        // cldict0w): "copyEmpty" and "add" of each entry (dictinry.cbl), the key
+                        // and data of one "ofValues", or the association itself of one
+                        // "ofAssociations", whose "add" stores its handle.
+                        let made = match h.library(self.collection).cloned() {
+                            Some(Library::Associations { identity, keys, data, .. }) => Library::Associations { pairs: kept.into_iter().flatten().collect(), identity, keys, data },
+                            Some(Library::Dictionary { identity, keys, data, .. }) => {
+                                let mut entries = Vec::new();
+                                for k in kept.into_iter().flatten() {
+                                    let at = self.order.iter().position(|&(_, e)| e == Some(k)).expect("a kept entry was passed");
+                                    let (_, d) = self.entries[at];
+                                    // The data of a template are copied, as "add" moves them.
+                                    let copy = |h: &mut H, p: Option<usize>| match p.and_then(|p| h.library(p)).cloned() {
+                                        Some(Library::Value(t, bytes)) => Some(h.new_library(Library::Value(t, bytes), false)),
+                                        _ => p,
+                                    };
+                                    let key = copy(h, Some(k)).expect("a key");
+                                    let d = copy(h, d);
+                                    entries.push((key, d));
+                                }
+                                Library::Dictionary { entries, identity, keys, data }
+                            }
+                            _ => unreachable!("it is a Dictionary"),
+                        };
+                        let made = h.new_library(made, false);
+                        h.give_object(name, Some(made))
+                    }
                     Kind::Array => {
                         if self.how == How::Collect {
                             kept.resize(len, None);

@@ -1,0 +1,7 @@
+id: lr128a
+page: 128 4.3.1.29 SELECT Clause (Sort-merge and Presentation File (*))
+versions: 12.2
+place: file-control
+template: {} ASSIGN TO "F1".
+---
+SELECT file-name-1

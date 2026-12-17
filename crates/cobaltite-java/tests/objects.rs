@@ -173,6 +173,21 @@ fn iterators_of_collections() {
     check("oo-iterators", fixture("oo-iterators-mf"));
 }
 
+/// Methods of the collections, each with its page (clordc01, clordc02, clordc05, cldyar07, cldyar09,
+/// cldyar0j, cldyar0n, cldyar0p, clcoll0p, clcoll0u, clseqn0k, clsrtd02, clcoll05, clcoll0o,
+/// clbagg06).
+#[test]
+fn collection_pages() {
+    check("oo-collection-pages", fixture("oo-collection-pages-mf"));
+}
+
+/// "asSortedCollection", "asDefaultSortedCollection" and "asSortedCollectionWithSort" (clcoll07, clcoll10, clcoll13),
+/// "deepCopy" (clcoll0g, cldyar0h, clsrtd0d) and "deepFinalizeWithDepth" (clcoll0m).
+#[test]
+fn whole_collections() {
+    check("oo-collection-deep", fixture("oo-collection-deep-mf"));
+}
+
 /// A method of the class library which gives back a number to an item of OBJECT-STORAGE of an
 /// object or of its class object, alone or in a group, or of WORKING-STORAGE or LOCAL-STORAGE of
 /// a method: the object or class object which has the item has the area which the class library
@@ -258,6 +273,11 @@ fn dictionary_family_as_in_the_interpreter() {
         "INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"asCharacterArray\" RETURNING P",
         "INVOKE Association \"key\" USING D RETURNING A\nINVOKE A \"hash\" RETURNING L",
         "INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"deepCopy\" RETURNING P",
+        // "finalize" of a dictionary "ofAssociations" destroys the associations first (cldict0h).
+        "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nMOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE C \"keyData\" USING K V RETURNING A\n\
+         INVOKE E \"add\" USING A\nINVOKE Dictionary \"ofValues\" USING Association N RETURNING O\nINVOKE O \"atPut\" USING D D\n\
+         INVOKE O \"finalize\" RETURNING O\nINVOKE D \"size\" RETURNING L\nDISPLAY L\nINVOKE E \"finalize\" RETURNING E\nIF E = NULL DISPLAY \"null\" END-IF\n\
+         INVOKE A \"getData\" RETURNING V",
     ];
     for (n, g) in groups.into_iter().enumerate() {
         check(&format!("oo-dictionaries-{n}"), dictionaries(g));
@@ -1176,4 +1196,92 @@ fn callbacks_give_back_objects_in_java() {
                   INVOKE C \"invoke\" RETURNING N\n    DISPLAY N\n    STOP RUN.\nEND PROGRAM Tally.\n";
     let failures = java_failures("oo-callback-number", &[vec![client.to_string(), counter]], Dialect::MicroFocus);
     assert!(failures.contains("not supported in Java: N after RETURNING of \"invoke\" of Callback, which is not an object reference"), "{failures}");
+}
+
+/// The iterators of a Dictionary of one entry or none, which pass its data, key, both, or
+/// association (cldict04, cldict0e, cldict0f, cldict0m, cldict0n, cldict0w, cldict11, cldict12;
+/// dictinry.cbl of Personal COBOL 1.1), and those which are refused, as in the interpreter.
+#[test]
+fn iterators_of_dictionaries_as_in_the_interpreter() {
+    let doer = mf_class(
+        "Doer",
+        "doer",
+        "",
+        &[
+            mf_method("show", "LINKAGE SECTION.\n01 V PIC S9(9) COMP-5.", " USING V", "DISPLAY V"),
+            mf_method("name", "LINKAGE SECTION.\n01 K PIC X(3).", " USING K", "DISPLAY K"),
+            mf_method("pair", "LINKAGE SECTION.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.", " USING K V", "DISPLAY K \" \" V"),
+            mf_method("big", "LINKAGE SECTION.\n01 V PIC S9(9) COMP-5.\n01 R PIC X COMP-5.", " USING V RETURNING R", "IF V > 5 MOVE 1 TO R ELSE MOVE 0 TO R END-IF"),
+            mf_method("held", "LOCAL-STORAGE SECTION.\n01 K PIC X(3).\nLINKAGE SECTION.\n01 A OBJECT REFERENCE.", " USING A", "INVOKE A \"getkey\" RETURNING K\nDISPLAY K"),
+        ],
+    );
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Doer IS CLASS \"doer\"\n    Callback IS CLASS \"callback\"\n    \
+             Association IS CLASS \"associtn\"\n    Dictionary IS CLASS \"dictinry\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    \
+             COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n\
+             01 F OBJECT REFERENCE.\n01 M OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+             01 N PIC S9(9) COMP-5 VALUE 3.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.\n01 L PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\n\
+             PROCEDURE DIVISION.\nINVOKE Doer \"new\" RETURNING O\nINVOKE cobolpicx \"newClass\" USING N RETURNING T\nSET S TO COBOLComp5\n\
+             INVOKE Association \"newClass\" USING T S RETURNING C\nINVOKE Dictionary \"ofValues\" USING C N RETURNING D\n\
+             MOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE D \"atPut\" USING K V\nINVOKE C \"keyData\" USING K V RETURNING A\n{statements}\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let callback = |m: &str| format!("INVOKE Callback \"new\" USING O \"{m}\" RETURNING M\n");
+    let associations = "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"add\" USING A\n";
+    let runs = [
+        format!("{}INVOKE D \"do\" USING M\nINVOKE D \"doWithOutCopy\" USING M\n{}INVOKE D \"keysdo\" USING M\n{}INVOKE D \"keysAndDatado\" USING M", callback("show"), callback("name"), callback("pair")),
+        format!("{}INVOKE D \"select\" USING M RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L\nINVOKE F \"at\" USING K RETURNING V\nDISPLAY V\n\
+                 INVOKE D \"reject\" USING M RETURNING F\nINVOKE F \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE F \"atPut\" USING K V\nINVOKE F \"size\" RETURNING L\nDISPLAY L", callback("big")),
+        format!("{}INVOKE D \"removeKey\" USING K\nINVOKE D \"do\" USING M\nINVOKE D \"keysAndDatado\" USING M\nDISPLAY \"none\"", callback("show")),
+        format!("{associations}{}INVOKE E \"associationsDo\" USING M\nINVOKE E \"associationsDoWithOutCopy\" USING M\n{}INVOKE E \"do\" USING M\n\
+                 {}INVOKE E \"select\" USING M RETURNING F\nINVOKE F \"includesAssociation\" USING A RETURNING R\nDISPLAY R\nINVOKE F \"associationAt\" USING K RETURNING P\nIF P = A DISPLAY \"same\" END-IF", callback("held"), callback("show"), callback("big")),
+        format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")),
+        format!("{}INVOKE D \"associationsDo\" USING M", callback("held")),
+        format!("{}INVOKE D \"reverseDo\" USING M", callback("show")),
+        format!("INVOKE IdentityDictionary \"ofValues\" USING C N RETURNING E\n{}INVOKE E \"collect\" USING M RETURNING F", callback("big")),
+        format!("{}INVOKE D \"keysdo\" USING M", callback("show")),
+    ];
+    let runs: Vec<&str> = runs.iter().map(String::as_str).collect();
+    check_runs("oo-dictionary-iterators", client, &[doer], &runs);
+}
+
+/// Rules of Micro Focus with those of the TOML `run`.
+fn mf_with_run(run: &str) -> cobaltite_semantics::Rules {
+    let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("run-{}-{:?}.toml", std::process::id(), std::thread::current().id()));
+    std::fs::write(&file, format!("format = 1\nname = 'with-run'\nextends = ['MF']\n[run]\n{run}\n")).unwrap();
+    cobaltite_semantics::Rules::load(&[file.display().to_string()], std::path::Path::new("")).unwrap()
+}
+
+/// The rule run.dbcs-environment: "isDBCSEnvironment" of Base (clbase14) answers it, as base.cbl
+/// of Personal COBOL 1.1 asks CBL_GET_OS_INFO, and without it fails, as in the interpreter;
+/// DBCSCharacterArray is refused by each value (cldbar00, cldbar0l, cyaenv).
+#[test]
+fn dbcs_environment_as_in_the_interpreter() {
+    let doer = mf_class("Doer", "doer", "", &[]);
+    let client = |name: &str, statements: &str| {
+        format!(
+            "PROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Doer IS CLASS \"doer\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\n01 I PIC S9(9) COMP-5 VALUE 6.\n01 X PIC X(6) VALUE \"banana\".\n\
+             PROCEDURE DIVISION.\nINVOKE Doer \"new\" RETURNING O\n{statements}\n    STOP RUN.\nEND PROGRAM {name}.\n"
+        )
+    };
+    let asked = ["INVOKE O \"isDBCSEnvironment\" RETURNING R\nDISPLAY R\nINVOKE Doer \"isDBCSEnvironment\" RETURNING R\nDISPLAY R"];
+    for value in ["true", "false"] {
+        common::with_rules(mf_with_run(&format!("dbcs-environment = {value}")), || check_runs(&format!("oo-dbcs-{value}"), client, std::slice::from_ref(&doer), &asked));
+    }
+    check_runs("oo-dbcs-unset", client, std::slice::from_ref(&doer), &asked);
+    let failures = java_failures("oo-dbcs-unset-why", &[vec![client("Why", asked[0]), doer.clone()]], Dialect::MicroFocus);
+    assert!(failures.contains("set run.dbcs-environment to true or false in the rules"), "{failures}");
+    let made = client("Made", "INVOKE DBCSCharacterArray \"withLengthValue\" USING I X RETURNING S");
+    for value in [None, Some(false), Some(true)] {
+        let refused = || translated_together(&[made.clone(), doer.clone()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        let errors = match value {
+            Some(v) => common::with_rules(mf_with_run(&format!("dbcs-environment = {v}")), refused),
+            None => refused(),
+        };
+        let expected = cobaltite_runtime::objects::dbcs_array_refused("withLengthValue", value);
+        assert!(errors.contains(&expected), "{value:?}: {errors:?}");
+    }
 }

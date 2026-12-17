@@ -21,6 +21,12 @@ lr100a	100	4.2.3.11 PRINTING MODE Clause	syntax	12.2
 lr101a	101	4.2.3.12 SYMBOLIC CHARACTERS Clause	syntax	12.2
 lr102a	102	4.2.3.13 SYMBOLIC CONSTANT Clause	syntax	12.2
 lr103a	103	4.3.1 File-Control Paragraph	syntax	12.2
+lr103b	103	4.3.1 File-Control Paragraph, format 1	syntax	12.2
+lr103c	103	4.3.1 File-Control Paragraph, format 2	syntax	12.2
+lr103d	103	4.3.1 File-Control Paragraph, format 3	syntax	12.2
+lr105a	105	4.3.1 File-Control Paragraph, sort-merge file	syntax	12.2
+lr105b	105	4.3.1 File-Control Paragraph, presentation file	syntax	12.2
+lr110a	110	4.3.1 File-Control Paragraph, report writer file	syntax	12.2
 lr111a	111	4.3.1.1 ACCESS MODE Clause (Sequential, Relative, Indexed, Presentation, format 1	syntax	12.2
 lr111b	111	4.3.1.1 ACCESS MODE Clause (Sequential, Relative, Indexed, Presentation, format 2	syntax	12.2
 lr111c	111	4.3.1.1 ACCESS MODE Clause (Sequential, Relative, Indexed, Presentation, format 3	syntax	12.2

@@ -1,0 +1,8 @@
+id: lr161a
+page: 161 5.4.5 EXTERNAL Clause
+versions: 12.2
+place: working-storage
+template: 01 DN1 PIC X {}.
+# REFERENCE, REF, DEFINITION and DEF are drawn without an underline; as the only words of their alternatives, inside a bracket, they are written as words of the choice.
+---
+[ IS ] EXTERNAL [ { { REFERENCE | REF } | { DEFINITION | DEF } } ]

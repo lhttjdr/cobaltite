@@ -748,7 +748,8 @@ fn copy_joining() {
         assert_eq!(complaints(&r), Vec::<String>::new(), "{copy}");
         entries(&r).iter().map(|e| e.split([' ', '.']).nth(1).unwrap().to_string()).collect::<Vec<_>>()
     };
-    let prefix = names("COPY CPS DISJOINING XXX DISJOINING OLD JOINING NEW AS PREFIX.");
+    // The whole group repeats, and AS may be left out (COPY, format 2, p. 430 of NetCOBOL V12.2).
+    let prefix = names("COPY CPS DISJOINING XXX JOINING NEW AS PREFIX DISJOINING OLD JOINING NEW PREFIX.");
     assert_eq!(prefix, ["NEW-REC", "NEW-YY", "XXXA", "YY-XXX", "NEW-Z"]);
     let suffix = names("COPY CPS DISJOINING XXX JOINING NEW AS SUFFIX.");
     assert_eq!(suffix, ["XXX-REC", "XXX-YY", "XXXA", "YY-NEW", "OLD-Z"]);

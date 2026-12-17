@@ -1,0 +1,8 @@
+id: lr116a
+page: 116 4.3.1.6 DESTINATION Clause (Presentation File)
+versions: 12.2
+place: file-control
+template: SELECT FN1 ASSIGN TO GS-DSP1 {}.
+also: working-storage | 01 DN1 PIC X(8). 01 DN2 PIC X(8). 01 DN3 PIC X(8).
+---
+[ DESTINATION-1 [ IS ] data-name-1 ] [ DESTINATION-2 [ IS ] data-name-2 ] [ DESTINATION-3 [ IS ] data-name-3 ]

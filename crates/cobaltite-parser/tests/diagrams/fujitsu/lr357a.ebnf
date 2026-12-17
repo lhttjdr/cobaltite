@@ -1,0 +1,13 @@
+id: lr357a
+page: 357 6.4.41 SORT Statement, on pages 357-358
+versions: 12.2
+place: procedure
+template: {}.
+also: special-names | ALPHABET ALPHA1 IS STANDARD-1
+---
+SORT file-name-1
+{ [ ON ] { ASCENDING | DESCENDING } [ KEY ] { data-name-1 } ... } ...
+[ [ WITH ] DUPLICATES [ IN ] [ ORDER ] ]
+[ [ COLLATING ] SEQUENCE [ IS ] alphabet-name-1 ]
+{ INPUT PROCEDURE [ IS ] procedure-name-1 [ { THRU | THROUGH } procedure-name-2 ] | USING { file-name-2 } ... }
+{ OUTPUT PROCEDURE [ IS ] procedure-name-3 [ { THRU | THROUGH } procedure-name-4 ] | GIVING { file-name-3 } }

@@ -1,0 +1,7 @@
+id: lr281a
+page: 285 6.4.8 CLOSE Statement, format 1, of V11.0 (V10.2 and V10.5 p. 266)
+versions: 10.2-11.0
+place: procedure
+template: {}.
+---
+CLOSE { file-name-1 [ { REEL | UNIT } [ FOR REMOVAL ] | [ WITH ] { NO REWIND | LOCK } ] } ...

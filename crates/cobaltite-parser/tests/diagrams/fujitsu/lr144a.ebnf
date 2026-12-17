@@ -1,0 +1,6 @@
+id: lr144a
+page: 144 5.2.8 LABEL RECORDS Clause (Sequential File, Relative File, Indexed File, and Report Writer File)
+versions: 12.2
+place: file-description
+---
+LABEL { RECORD [ IS ] | RECORDS [ ARE ] } { STANDARD | OMITTED }

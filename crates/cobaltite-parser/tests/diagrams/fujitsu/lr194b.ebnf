@@ -1,0 +1,51 @@
+id: lr194b
+page: 194 5.5 Screen Data Description Entry, format 3, on page 195
+versions: 12.2
+place: screen
+template: 01 S1.
+template: {}
+name: auto-clause | AUTO
+name: background-color-clause | BACKGROUND-COLOR IS 1
+name: bell-clause | BELL
+name: blank-line-clause | BLANK LINE
+name: blank-screen-clause | BLANK SCREEN
+name: blank-when-zero-clause | BLANK WHEN ZERO
+name: blink-clause | BLINK
+name: column-number-clause | COLUMN 1
+name: erase-clause | ERASE EOL
+name: foreground-color-clause | FOREGROUND-COLOR IS 1
+name: full-clause | FULL
+name: highlight-clause | HIGHLIGHT
+name: lowlight-clause | LOWLIGHT
+name: justified-clause | JUSTIFIED
+name: line-number-clause | LINE 1
+name: picture-clause | PIC X USING ID1
+name: required-clause | REQUIRED
+name: reverse-video-clause | REVERSE-VIDEO
+name: secure-clause | SECURE
+name: sign-clause | SIGN LEADING
+name: underline-clause | UNDERLINE
+name: usage-clause | USAGE DISPLAY
+note: an input, output or update item; each clause has a page of its own; here it is one form of it
+---
+level-number [ data-name-1 | FILLER ]
+[ auto-clause ]
+[ background-color-clause ]
+[ bell-clause ]
+[ blank-line-clause | blank-screen-clause ]
+[ blank-when-zero-clause ]
+[ blink-clause ]
+[ column-number-clause ]
+[ erase-clause ]
+[ foreground-color-clause ]
+[ full-clause ]
+[ highlight-clause | lowlight-clause ]
+[ justified-clause ]
+[ line-number-clause ]
+[ picture-clause ]
+[ required-clause ]
+[ reverse-video-clause ]
+[ secure-clause ]
+[ sign-clause ]
+[ underline-clause ]
+[ usage-clause ] "."

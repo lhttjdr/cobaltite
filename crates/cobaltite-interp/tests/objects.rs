@@ -12,6 +12,12 @@ fn lowered(sources: &[&str], dialect: Dialect) -> Result<Vec<cobaltite_ir::Progr
 
 /// The same at a version of the dialect, as `MF:11`.
 fn lowered_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> Result<Vec<cobaltite_ir::Program>, String> {
+    let rules = syntax.map_or_else(|| Rules::of(dialect), |s| Rules::of(dialect).with_syntax(s));
+    lowered_by(sources, dialect, rules)
+}
+
+/// The same with these rules.
+fn lowered_by(sources: &[&str], dialect: Dialect, rules: std::sync::Arc<Rules>) -> Result<Vec<cobaltite_ir::Program>, String> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
@@ -20,7 +26,6 @@ fn lowered_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> Resul
     for source in sources {
         let results = PARSER.with(|p| p.parse_string(source));
         assert!(results.valid, "{:?}\n{source}", results.errors);
-        let rules = syntax.map_or_else(|| Rules::of(dialect), |s| Rules::of(dialect).with_syntax(s));
         let options = cobaltite_semantics::Options { rules: rules.clone(), ..cobaltite_semantics::Options::of(dialect) };
         let tree = results.tree.unwrap();
         cobaltite_semantics::inherited::inherit_data(&trees, &tree)?;
@@ -51,10 +56,25 @@ fn outcome_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> Strin
 /// As `outcome_at`, with what is typed.
 #[track_caller]
 fn outcome_typed(sources: &[&str], dialect: Dialect, syntax: Option<&str>, input: &str) -> String {
-    let mut out = Vec::new();
     let programs = lowered_at(sources, dialect, syntax).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
+    outcome_of(&programs, input)
+}
+
+/// What these display of Micro Focus with the rules of MF and those of the TOML `run`.
+#[track_caller]
+fn outcome_with_run(sources: &[&str], run: &str) -> String {
+    let file = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("run-{}-{:?}.toml", std::process::id(), std::thread::current().id()));
+    std::fs::write(&file, format!("format = 1\nname = 'with-run'\nextends = ['MF']\n[run]\n{run}\n")).unwrap();
+    let rules = Rules::load(&[file.display().to_string()], std::path::Path::new("")).unwrap();
+    let programs = lowered_by(sources, Dialect::MicroFocus, rules.into()).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
+    outcome_of(&programs, "")
+}
+
+#[track_caller]
+fn outcome_of(programs: &[cobaltite_ir::Program], input: &str) -> String {
+    let mut out = Vec::new();
     let world = World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
-    let result = run_in(&programs, world);
+    let result = run_in(programs, world);
     let mut text = String::from_utf8(out).unwrap();
     match result {
         Err(Failure::Program { text: wrong, .. }) => text += &wrong,
@@ -550,7 +570,7 @@ fn micro_focus_methods_of_base_from_its_source() {
     );
     mf_check(
         "INVOKE Account \"new\" RETURNING A\nINVOKE A \"isDBCSEnvironment\" RETURNING Same",
-        "not supported: the method \"isDBCSEnvironment\" of Base of the class library, as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed",
+        "not supported: the method \"isDBCSEnvironment\" of Base of the class library, as whether the run is in a DBCS environment is the system's, which Base asks CBL_GET_OS_INFO (clbase14, base.cbl of Personal COBOL for Windows 1.1): set run.dbcs-environment to true or false in the rules",
     );
 }
 
@@ -796,8 +816,6 @@ fn micro_focus_dictionary_and_class_names() {
          "not supported: \"atPut\" of a collection, which compares a CharacterArray with an object of another class, as the class library reference does not tell what \"equal\" of CharacterArray does then"),
         (format!("{new}INVOKE Dictionary \"ofValues\" USING A I RETURNING D"),
          "not supported: \"ofValues\" of Dictionary with A as the template: only the class Association and its clones are executed"),
-        (format!("{new}INVOKE D \"select\" USING U RETURNING U"),
-         "not supported: \"select\" of a Dictionary, which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells"),
         (format!("{new}INVOKE D \"removeKey\" USING S"),
          "the Dictionary has no key S for \"removeKey\", so it raises an exception, which ends the run as no exception handler is registered"),
         (format!("{new}INVOKE Association \"newClass\" USING A A RETURNING U"),
@@ -1040,12 +1058,52 @@ fn micro_focus_message_file_handler() {
 #[test]
 fn micro_focus_dbcs_character_array() {
     // "It is illegal to create instances of DBCSCharacterArray in a single-byte environment"
-    // (cldbar00 of the copy of Server Express 4.0 SP2); "isDBCSEnvironment": "Answer true if we
-    // are in a DBCS environment" (clbase14). What makes a run one, neither the class library
-    // reference nor the chapters of DBCS of the Language Reference tell (lhdbcs01, lhedbc01).
+    // (cldbar00 of the copy of Server Express 4.0 SP2). Whether the run is in a double-byte
+    // environment is the system's: "isDBCSEnvironment" of base.cbl of Personal COBOL 1.1 asks
+    // CBL_GET_OS_INFO; MF-run sets no run.dbcs-environment.
     assert_eq!(
         mf_characters("INVOKE DBCSCharacterArray \"withLengthValue\" USING I X RETURNING S"),
-        "not supported: \"withLengthValue\" of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what makes a run a double-byte environment (clbase14, lhdbcs01, lhedbc01)"
+        "not supported: \"withLengthValue\" of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and whether the run is in a double-byte environment is the system's (clbase14): set run.dbcs-environment to true or false in the rules"
+    );
+}
+
+/// [MF] A program with an object O of a class written in COBOL, and DBCSCharacterArray.
+fn dbcs_environment(statements: &str) -> [String; 2] {
+    let all = [("Doer", "doer"), ("Base", "base")];
+    let doer = mf_class_of("Doer INHERITS FROM Base", "Doer", &all, "", "");
+    let client = format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Doer IS CLASS \"doer\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 O OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 R PIC 99 COMP-5.\n01 I PIC S9(9) COMP-5 VALUE 6.\n01 X PIC X(6) VALUE \"banana\".\n\
+         PROCEDURE DIVISION.\nINVOKE Doer \"new\" RETURNING O\n{statements}\n    STOP RUN.\n"
+    );
+    [client, doer]
+}
+
+/// [MF] The rule run.dbcs-environment: "isDBCSEnvironment" of Base "Answer true if we are in a DBCS
+/// environment otherwise return false" (clbase14), which base.cbl of Personal COBOL 1.1 asks
+/// CBL_GET_OS_INFO; "It is illegal to create instances of DBCSCharacterArray in a single-byte
+/// environment" (cldbar00), and in a double-byte one a character has one byte or two (cldbar0l,
+/// cldbar0i) by the code set of the locale, the codepage of LANG (cyaenv): Shift-JIS or EUC in
+/// Japanese (cyswit, lhedbc01), which no page of the class library names.
+#[test]
+fn micro_focus_dbcs_environment() {
+    let asked = "INVOKE O \"isDBCSEnvironment\" RETURNING R\nDISPLAY R\nINVOKE Doer \"isDBCSEnvironment\" RETURNING R\nDISPLAY R";
+    let made = "INVOKE DBCSCharacterArray \"withLengthValue\" USING I X RETURNING S";
+    let [client, doer] = dbcs_environment(asked);
+    assert_eq!(outcome_with_run(&[&client, &doer], "dbcs-environment = true"), "001\n001\n");
+    assert_eq!(outcome_with_run(&[&client, &doer], "dbcs-environment = false"), "000\n000\n");
+    assert_eq!(
+        outcome_in(&[&client, &doer], Dialect::MicroFocus),
+        "not supported: the method \"isDBCSEnvironment\" of Base of the class library, as whether the run is in a DBCS environment is the system's, which Base asks CBL_GET_OS_INFO (clbase14, base.cbl of Personal COBOL for Windows 1.1): set run.dbcs-environment to true or false in the rules"
+    );
+    let [client, doer] = dbcs_environment(made);
+    assert_eq!(
+        outcome_with_run(&[&client, &doer], "dbcs-environment = false"),
+        "not supported: \"withLengthValue\" of DBCSCharacterArray in a single-byte environment, as run.dbcs-environment is false: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what it does then"
+    );
+    assert_eq!(
+        outcome_with_run(&[&client, &doer], "dbcs-environment = true"),
+        "not supported: \"withLengthValue\" of DBCSCharacterArray, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale, the codepage of LANG (cyaenv), such as Shift-JIS or EUC in Japanese (cyswit, lhedbc01), which no page of the class library names, and the class library of Personal COBOL for Windows 1.1 has no source of DBCSCharacterArray"
     );
 }
 
@@ -2079,9 +2137,10 @@ fn micro_focus_conversions_of_collections() {
 /// [MF] "atAllPut", "replaceAll" and "finalize" of a SortedCollection (clsrtd04, clsrtd09,
 /// clsrtd07), which "Destroys the collection" (clcoll0n), and RecursiveSet, "a private class"
 /// (clrcrs00), to which collectn.cbl sends "includes", "add" and "remove" in "display" (clrcrs02,
-/// clrcrs07, clrcrs09), refused as a class, here with "includes". The own "add" and "remove" of
-/// Collection, which "Raise an exception as this should be implemented by a subclass" (clcoll01,
-/// clcoll0x), no collection here gets: each has its own.
+/// clrcrs07, clrcrs09), refused as a class, here with "includes". The own "add", "remove" and
+/// "doWithOutCopy" of Collection, which "Raise an exception as this should be implemented by a
+/// subclass" (clcoll01, clcoll0x) or "in a subclass of Collection" (clcoll0l), no collection here
+/// gets: each has its own.
 #[test]
 fn micro_focus_sorted_and_private_collections() {
     let sorted = values_of("D", "SortedCollection", &[9, 5, 7]);
@@ -2437,7 +2496,8 @@ fn micro_focus_dictionary_family() {
     assert_eq!(run(values), "+0000000001\n+0000000002\n001\npqr\n+0000000000\n+0000000003\n001\n+0000000002\n+0000000003\n+0000000003\n+0000000042\n001\n+0000000001\n+0000000003\n");
     // "ofValuesAuto" "creates the association template for you" (cldict0v); an IdentityDictionary
     // compares keys which are intrinsic data by their bytes (idictnry.cbl), and its data by
-    // "equal" (dictinry.cbl), as idictnry.cbl does not change "includes".
+    // "equal" (dictinry.cbl), as idictnry.cbl does not change "includes"; "keyAtDataByIdentity" of
+    // an object finds the key of the same object reference (cldict0o).
     let auto = "INVOKE IdentityDictionary \"ofValuesAuto\" USING T S N RETURNING E\nMOVE \"abc\" TO K\nMOVE 1 TO V\nINVOKE E \"atPut\" USING K V\nMOVE 2 TO V\n\
                 INVOKE E \"atPut\" USING K V\nINVOKE E \"size\" RETURNING L\nDISPLAY L\nINVOKE E \"at\" USING K RETURNING V\nDISPLAY V\n\
                 INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING A\nINVOKE CharacterArray \"withLengthValue\" USING N X RETURNING B\n\
@@ -2461,6 +2521,14 @@ fn micro_focus_dictionary_family() {
                         INVOKE D \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE E \"add\" USING A\nINVOKE E \"removeAssociation\" USING B\nINVOKE E \"size\" RETURNING L\nDISPLAY L\n\
                         INVOKE E \"add\" USING A\nINVOKE E \"deepFinalizeWithDepth\" USING W RETURNING P\nIF P = NULL DISPLAY \"gone\" END-IF";
     assert_eq!(run(associations), "+0000000001\n+0000000042\n001\n001\nheld\n+0000000042\ncopied\nshared\n001\n+0000000000\ngone\n");
+    // "finalize": "Destroy this dictionary. If this dictionary was created via ofAssocaitions then
+    // all the associations are destroyed first" (cldict0h); of one "ofValues" the data stay, "but
+    // not the objects stored within the collection" (clcoll0n).
+    let finalized = "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nMOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE C \"keyData\" USING K V RETURNING A\n\
+                     INVOKE E \"add\" USING A\nINVOKE Dictionary \"ofValues\" USING Association N RETURNING O\nINVOKE O \"atPut\" USING D D\n\
+                     INVOKE O \"finalize\" RETURNING O\nINVOKE D \"size\" RETURNING L\nDISPLAY L\nINVOKE E \"finalize\" RETURNING E\nIF E = NULL DISPLAY \"null\" END-IF\n\
+                     INVOKE A \"getData\" RETURNING V";
+    assert_eq!(run(finalized), "+0000000003\nnull\na method is invoked on A, which refers to an object which \"finalize\" destroyed");
     // The SystemDictionary "Enables you to store objects associated with 32 character keys"
     // (clsyst00): "at", "atPut", "atz", "atzPut", "removeKey" and "removeKeyz" (clsyst01, clsyst02,
     // clsyst03, clsyst04, clsyst07, clsyst08), of which systemd.cbl fills a null-terminated key
@@ -2504,7 +2572,6 @@ fn micro_focus_dictionary_family() {
         ("INVOKE IdentityDictionary \"withAll\" USING D RETURNING E", "IdentityDictionary should not implement \"withAll\", so it raises an exception, which ends the run as no exception handler is registered"),
         ("INVOKE D \"data\" RETURNING E", "not supported: \"data\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
         ("INVOKE D \"associations\" RETURNING E", "not supported: \"associations\" of a Dictionary of more than one entry, as the order of the entries, which is that of the OrderedCollection, depends on a table of their hashes which no page tells"),
-        ("INVOKE D \"do\" USING E", "not supported: \"do\" of a Dictionary, which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells"),
         ("MOVE 0 TO W\nINVOKE D \"deepFinalizeWithDepth\" USING W RETURNING P", "not supported: \"deepFinalizeWithDepth\" of a depth of 0, as the page tells what depths 1 and 2 do (clcoll0m)"),
         ("INVOKE D \"removeAllAssociations\" USING D", "not supported: \"removeAllAssociations\" of a dictionary with itself, as dictinry.cbl goes through the dictionary while it removes its associations, by an order of its entries which no page tells"),
         ("INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"removeAllAssociations\" USING D", "the collections of \"removeAllAssociations\" are incompatible, so it raises an exception, which ends the run as no exception handler is registered"),
@@ -3038,4 +3105,138 @@ fn micro_focus_iterators_of_collections() {
     for (statements, expected) in &refusals {
         assert_eq!(mf_iterating(&format!("{ordered}{statements}")), *expected, "{statements}");
     }
+}
+
+/// [MF] Methods of the collections, each with its page (oo-collection-pages-mf, which native code
+/// and Java run too), and what of them is refused.
+#[test]
+fn micro_focus_collection_pages() {
+    let shown = displayed(&[5, 8, 7, 6, 9, 6, 7, 5, 8, 6]) + "001\n" + &displayed(&[1, 0, 4]) + "001\n000\n" + &displayed(&[2, 2, 3, 1, 4, 5, 9]);
+    let expected = shown + "null\na method is invoked on U, which refers to an object which \"finalize\" destroyed";
+    assert_eq!(outcome_in(&[&free_fixture("oo-collection-pages-mf")], Dialect::MicroFocus), expected);
+    let ordered = values_of("D", "OrderedCollection", &[5, 7]);
+    let refusals = [
+        // "Remove the element at index position anIndex" (cldyar0n), which does not tell what it
+        // does with an index out of bounds.
+        (format!("{ordered}MOVE 3 TO F\nINVOKE D \"removeAtIndex\" USING F RETURNING E"), "not supported: \"removeAtIndex\" of F, which is 3, out of the bounds of the OrderedCollection, as the class library reference does not tell what it does then".to_string()),
+        // "Cause this Sequenced collection to become larger or smaller" (clseqn0k), which does not
+        // tell what it gives back.
+        (format!("{ordered}INVOKE D \"asArray\" RETURNING T\nINVOKE T \"growTo\" USING N RETURNING K"), "not supported: \"growTo\" with K after RETURNING, as the class library reference does not tell what it gives back".to_string()),
+        (format!("{}INVOKE D \"setSortEntry\" USING W", values_of("D", "SortedCollection", &[5])), "not supported: \"setSortEntry\" of a SortedCollection, as its page tells of the parameter lnkReceiver, which it does not have, and not how the entry-point is called (clsrtd0b)".to_string()),
+    ];
+    for (statements, expected) in &refusals {
+        assert_eq!(mf_collections(statements), *expected, "{statements}");
+    }
+}
+
+/// [MF] What a program displays with the class Doer, whose methods the Callback M points to: C is
+/// a clone of Association of keys of three characters and data of COBOLComp5, D a Dictionary
+/// "ofValues" of C with the key "abc" of 42, and A an association of C of "abc" and 42.
+fn dictionary_iterating(statements: &str) -> String {
+    let all = [("Doer", "doer"), ("Base", "base")];
+    let object = [
+        mf_method("show", "LINKAGE SECTION.\n01 V PIC S9(9) COMP-5.", " USING V", "DISPLAY V"),
+        mf_method("name", "LINKAGE SECTION.\n01 K PIC X(3).", " USING K", "DISPLAY K"),
+        mf_method("pair", "LINKAGE SECTION.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.", " USING K V", "DISPLAY K \" \" V"),
+        mf_method("big", "LINKAGE SECTION.\n01 V PIC S9(9) COMP-5.\n01 R PIC X COMP-5.", " USING V RETURNING R", "IF V > 5 MOVE 1 TO R ELSE MOVE 0 TO R END-IF"),
+        mf_method("held", "LOCAL-STORAGE SECTION.\n01 K PIC X(3).\nLINKAGE SECTION.\n01 A OBJECT REFERENCE.", " USING A", "INVOKE A \"getkey\" RETURNING K\nDISPLAY K"),
+    ];
+    let doer = mf_class_of("Doer INHERITS FROM Base", "Doer", &all, "", &object.concat());
+    let client = format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Doer IS CLASS \"doer\"\n    Callback IS CLASS \"callback\"\n    \
+         Association IS CLASS \"associtn\"\n    Dictionary IS CLASS \"dictinry\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    \
+         COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n\
+         01 F OBJECT REFERENCE.\n01 M OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+         01 N PIC S9(9) COMP-5 VALUE 3.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.\n01 L PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\n\
+         PROCEDURE DIVISION.\nINVOKE Doer \"new\" RETURNING O\nINVOKE cobolpicx \"newClass\" USING N RETURNING T\nSET S TO COBOLComp5\n\
+         INVOKE Association \"newClass\" USING T S RETURNING C\nINVOKE Dictionary \"ofValues\" USING C N RETURNING D\n\
+         MOVE \"abc\" TO K\nMOVE 42 TO V\nINVOKE D \"atPut\" USING K V\nINVOKE C \"keyData\" USING K V RETURNING A\n{statements}\n    STOP RUN.\n"
+    );
+    outcome_in(&[&client, &doer], Dialect::MicroFocus)
+}
+
+#[test]
+fn micro_focus_iterators_of_dictionaries() {
+    let callback = |m: &str| format!("INVOKE Callback \"new\" USING O \"{m}\" RETURNING M\n");
+    let associations = "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"add\" USING A\n";
+    let cases = [
+        // "Sends aMessage for every data item within the dictionary in turn, passing that data
+        // item as a parameter" (cldict0e, cldict0f), of the data which "atPut" stored (cldict07);
+        // "Sends aMessage for every key within the dictionary" (cldict0n); "passing the key and
+        // the data" (cldict0m), the key first (dictinry.cbl of Personal COBOL 1.1).
+        (format!("{}INVOKE D \"do\" USING M\nINVOKE D \"doWithOutCopy\" USING M\n{}INVOKE D \"keysdo\" USING M\n{}INVOKE D \"keysAndDatado\" USING M", callback("show"), callback("name"), callback("pair")), "+0000000042\n+0000000042\nabc\nabc +0000000042\n".to_string()),
+        // "If the Callback returns True (that is 1), then the entry is placed in the new
+        // dictionary" (cldict11); "If the Callback returns false (0)" (cldict0w): a dictionary
+        // of the same kind, made by "copyEmpty" (dictinry.cbl).
+        (format!("{}INVOKE D \"select\" USING M RETURNING F\nINVOKE F \"size\" RETURNING L\nDISPLAY L\nINVOKE F \"at\" USING K RETURNING V\nDISPLAY V\n\
+                  INVOKE D \"reject\" USING M RETURNING F\nINVOKE F \"isEmpty\" RETURNING R\nDISPLAY R\nINVOKE F \"atPut\" USING K V\nINVOKE F \"size\" RETURNING L\nDISPLAY L", callback("big")), "+0000000001\n+0000000042\n001\n+0000000001\n".to_string()),
+        // Of an empty dictionary the method is not sent.
+        (format!("{}INVOKE D \"removeKey\" USING K\nINVOKE D \"do\" USING M\nINVOKE D \"keysAndDatado\" USING M\nDISPLAY \"none\"", callback("show")), "none\n".to_string()),
+        // "Sends aMessage for each association within the dictionary in turn" (cldict04,
+        // cldict12), of a dictionary "ofAssociations", which holds the associations (opfwcl);
+        // "do" passes the data of them; "select" keeps them in the new dictionary (dictinry.cbl).
+        (format!("{associations}{}INVOKE E \"associationsDo\" USING M\nINVOKE E \"associationsDoWithOutCopy\" USING M\n{}INVOKE E \"do\" USING M\n\
+                  {}INVOKE E \"select\" USING M RETURNING F\nINVOKE F \"includesAssociation\" USING A RETURNING R\nDISPLAY R\nINVOKE F \"associationAt\" USING K RETURNING P\nIF P = A DISPLAY \"same\" END-IF", callback("held"), callback("show"), callback("big")), "abc\nabc\n+0000000042\n001\nsame\n".to_string()),
+    ];
+    for (statements, expected) in &cases {
+        assert_eq!(dictionary_iterating(statements), *expected, "{statements}");
+    }
+    let refusals = [
+        (format!("MOVE \"xyz\" TO K\nINVOKE D \"atPut\" USING K V\n{}INVOKE D \"do\" USING M", callback("show")), "not supported: \"do\" of a Dictionary of more than one entry, as a Dictionary is a ValueSet, which \"stores non-ordered elements\" (cldict00, clvalu00), and no page tells in which order it passes them: dictinry.cbl of Personal COBOL 1.1 passes them in the order of a table of the hashes of the keys"),
+        (format!("{}INVOKE D \"associationsDo\" USING M", callback("held")), "not supported: \"associationsDo\" of a Dictionary \"ofValues\", which holds no instances of Association: its page passes \"each association\" (cldict04, cldict12), but dictinry.cbl of Personal COBOL 1.1 passes the key and the data as the dictionary stores them"),
+        (format!("{}INVOKE D \"reverseDo\" USING M", callback("show")), "not supported: the method \"reverseDo\" of a Dictionary, which inherits it from ValueSet (cldict00), as dictinry.cbl of Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of"),
+        (format!("INVOKE IdentityDictionary \"ofValues\" USING C N RETURNING E\n{}INVOKE E \"collect\" USING M RETURNING F", callback("big")), "not supported: the method \"collect\" of an IdentityDictionary, which inherits it from ValueSet (cldict00), as dictinry.cbl of Personal COBOL 1.1 does not have it and that of ValueSet would pass an entry as the dictionary stores it, which no page tells of"),
+        // A key of three characters to a method which takes four bytes.
+        (format!("{}INVOKE D \"keysdo\" USING M", callback("show")), "V goes up to byte 4, but the program was called with something of 3 bytes"),
+    ];
+    for (statements, expected) in &refusals {
+        assert_eq!(dictionary_iterating(statements), *expected, "{statements}");
+    }
+}
+
+/// [MF] "asSortedCollection" (clcoll07), "asDefaultSortedCollection" (clcoll10) and
+/// "asSortedCollectionWithSort" (clcoll13), by the sort methods of a SortedCollection; "deepCopy"
+/// (clcoll0g, clseqn0a, cldyar0h), which copies CharacterArrays, Bags, ValueSets, IdentitySets
+/// and Filenames, and of a SortedCollection makes an OrderedCollection (clsrtd0d);
+/// "deepFinalizeWithDepth" (clcoll0m, clbagg0e), which sends "finalize" to the elements and then
+/// to the collection, within lnkDepth levels (oo-collection-deep-mf, which native code and Java
+/// run too), with "copy" and "basicCopy" of a CharacterArray, "Copy" of chararry.cbl of Personal
+/// COBOL 1.1, which invokes "basicCopy" of Base (clbase0d, clbase03); and what of them is
+/// refused, with "displayKeysAndData" (clcoll0j) and "copy" of a ByteArray, of which there is no
+/// source.
+#[test]
+fn micro_focus_whole_collections() {
+    let keys = |all: &[&str]| -> String { all.iter().map(|k| format!("{k}\n")).collect() };
+    let expected = keys(&["0010", "0020", "0030", "0010", "0015", "0020", "0030", "0040", "0030", "0010"])
+        + &displayed(&[2, 6, 8])
+        + "(apple mango ).\nfresh\n001\nfresh\nmango.\n(apple pear fig ).\n(kiwi apple pear fig ).\n"
+        + "finalize 0001\nnull\n0002\nfinalize 0003\nfinalize 0004\nfinalize 0005\nnull\n"
+        + "a method is invoked on C, which refers to an object which \"finalize\" destroyed";
+    assert_eq!(outcome_in(&[&free_fixture("oo-collection-deep-mf")], Dialect::MicroFocus), expected);
+    let ordered = values_of("D", "OrderedCollection", &[5, 7]);
+    let sorted = values_of("D", "SortedCollection", &[5]);
+    let apple = "MOVE \"apple\" TO W\nINVOKE CharacterArray \"withLengthValue\" USING L W RETURNING T\n";
+    let refusals = [
+        // "Display the keys and the values of this collection on the screen" (clcoll0j), each
+        // index by "display" of COBOLComp5, which no page tells.
+        (format!("{ordered}INVOKE D \"displayKeysAndData\""), "not supported: \"displayKeysAndData\" of an OrderedCollection, as Collection displays each index with \"display\" of COBOLComp5 (collectn.cbl of Personal COBOL 1.1), which comp5.cbl does not have, so that of Base would display data, which no page tells".to_string()),
+        // "deepCopy" sends "copy" to an Array (clcoll0g).
+        ("INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nINVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE D \"add\" USING T\nINVOKE D \"deepCopy\" RETURNING S".to_string(), "not supported: \"deepCopy\" of an OrderedCollection with an Array, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has".to_string()),
+        // "of the same species" (cldyar0h, clsrtd0d), or a "copy" (dynarray.cbl).
+        (format!("{sorted}INVOKE D \"deepCopy\" RETURNING S"), "not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection".to_string()),
+        (format!("{sorted}MOVE 3 TO E\nINVOKE D \"addNoSort\" USING E\nINVOKE D \"deepCopy\" RETURNING S"), "\"deepCopy\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)".to_string()),
+        // "going down lnkDepth levels" (clcoll0m), of a Bag "up to a depth lnkDepth" (clbagg0e).
+        (format!("{ordered}MOVE 0 TO U\nINVOKE D \"deepFinalizeWithDepth\" USING U RETURNING S"), "not supported: \"deepFinalizeWithDepth\" with lnkDepth 0, as its page tells what 1 and 2 do, going down lnkDepth levels (clcoll0m)".to_string()),
+        (format!("INVOKE Bag \"ofReferences\" USING N RETURNING B\n{apple}INVOKE B \"add\" USING T\nINVOKE B \"add\" USING T\nMOVE 1 TO U\nINVOKE B \"deepFinalizeWithDepth\" USING U RETURNING S"), "not supported: \"deepFinalizeWithDepth\" of a Bag, which would send \"finalize\" twice to a CharacterArray, which it holds more than once, as its page tells that it destroys the elements and not that it destroys one again (clcoll0m)".to_string()),
+        // The sort method gets object references (opfwcl, rhclex05).
+        (format!("{ordered}INVOKE D \"asSortedCollectionWithSort\" USING D W RETURNING S"), "not supported: \"asSortedCollectionWithSort\" of an OrderedCollection \"ofValues\", as the sort method gets object references (opfwcl, rhclex05) and no page tells what it gets for intrinsic data".to_string()),
+        ("INVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE T \"asSortedCollection\" RETURNING S".to_string(), "not supported: \"asSortedCollection\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds".to_string()),
+    ];
+    for (statements, expected) in &refusals {
+        assert_eq!(mf_collections(statements), *expected, "{statements}");
+    }
+    // ByteArray, of which Personal COBOL 1.1 has no source, may have a "copy" of its own.
+    let bytes = "MOVE \"ab\" TO X\nMOVE 2 TO L\nINVOKE ByteArray \"withLengthValue\" USING L X RETURNING S\nINVOKE S \"copy\" RETURNING T";
+    assert_eq!(mf_strings(bytes), "not supported: the method \"copy\" of a ByteArray of the class library");
 }

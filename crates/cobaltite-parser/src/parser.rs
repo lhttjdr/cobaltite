@@ -13,7 +13,7 @@ use cobaltite_core::targets::{Target, TokenTracker};
 use cobaltite_core::data::DialectUse;
 use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_core::{Data, Position, Tag, TokenRef};
-use cobaltite_grammars::dialects::Dialect;
+use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
 use crate::preprocessing::{CopyInclude, Replace, SqlInclude};
 use crate::tokens::cobol_tokens;
@@ -49,6 +49,9 @@ pub struct ParserConfig {
     /// The program is to be executed: WITH DEBUGGING MODE its debugging lines are
     /// program text. Otherwise they are always comments, as they were in Java.
     pub executing: bool,
+    /// What the programs are compiled to, for the constants which the compiler of the dialect
+    /// defines itself (see [`Dialect::predefined`]). Native code unless set otherwise.
+    pub target: CodeTarget,
 }
 
 impl Default for ParserConfig {
@@ -65,6 +68,7 @@ impl Default for ParserConfig {
             strict: None,
             dialect: None,
             executing: false,
+            target: CodeTarget::Native,
         }
     }
 }
@@ -285,7 +289,9 @@ impl CobolParser {
         project.set_default_preprocessing(config.preprocessing);
         project.set_default_tab_length(config.tab_length).map_err(ConfigError)?;
         project.set_default_tab_stops(config.tab_stops);
-        project.set_defines(config.defines);
+        // Those which were given come after, so that they win.
+        let predefined = config.dialect.map(|d| d.predefined(config.target)).unwrap_or_default();
+        project.set_defines(predefined.into_iter().chain(config.defines).collect());
         for path in config.copybook_paths {
             project.add_copybook_path(path).map_err(ConfigError)?;
         }

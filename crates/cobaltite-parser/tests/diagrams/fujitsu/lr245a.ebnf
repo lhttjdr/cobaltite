@@ -1,0 +1,8 @@
+id: lr245a
+page: 245 6.3.3.2 Class Condition
+versions: 12.2
+place: procedure
+template: IF {} CONTINUE END-IF.
+also: special-names | CLASS CLS1 IS "A"
+---
+identifier-1 [ IS ] [ NOT ] { NUMERIC | ALPHABETIC | ALPHABETIC-LOWER | ALPHABETIC-UPPER | UNICODE1 | BMP | BOOLEAN | class-name }

@@ -1,0 +1,41 @@
+id: lr213b
+page: 213 5.7 Report Group Description Entry, format 3
+versions: 12.2
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: REPORT SECTION.
+template: RD RP1 CONTROLS ARE FINAL DN2 DN3 PAGE 60.
+template: 01 TYPE DETAIL LINE 1.
+template: 05 COLUMN 1 PIC X VALUE "A".
+template: 01 TYPE CF FINAL LINE PLUS 1.
+template: {}
+name: blank-when-zero-clause | BLANK WHEN ZERO
+name: column-number-clause | COLUMN 1
+name: group-indicate-clause | GROUP INDICATE
+name: justified-clause | JUSTIFIED
+name: line-number-clause | LINE PLUS 1
+name: picture-clause | PIC 9
+name: sign-clause | SIGN LEADING SEPARATE
+name: usage-clause | USAGE DISPLAY
+name: source-clause | SOURCE ID1
+name: sum-clause | SUM ID1
+name: value-clause | VALUE 1
+note: the third layer; each clause has a page of its own; here it is one form of it
+---
+level-number [ data-name-1 ]
+[ blank-when-zero-clause ]
+[ column-number-clause ]
+[ group-indicate-clause ]
+[ justified-clause ]
+[ line-number-clause ]
+picture-clause
+[ sign-clause ]
+[ usage-clause ]
+{ source-clause | sum-clause | value-clause } "."

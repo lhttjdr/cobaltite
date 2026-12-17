@@ -3,7 +3,9 @@
 
 use std::ops::Range;
 
+mod deep;
 mod iterating;
+pub use deep::{whole, WHOLES};
 pub use iterating::{iteration, quit_elsewhere_refused, quits_iteration, Answer, Answered, Call as IteratorCall, How, Iteration, Passed, ITERATORS};
 
 use crate::{is_little, Kind, Repr};
@@ -682,6 +684,9 @@ pub trait Host: Make {
     /// [MF] Whether COMP-5 has the bytes of a number in little-endian order, as the rules of the
     /// program have it.
     fn is_little_endian(&self) -> bool;
+    /// [MF] Whether the run is in a double-byte environment, as the rule run.dbcs-environment
+    /// has it, or `None` if it is not set.
+    fn dbcs_environment(&self) -> Option<bool>;
 
     /// [MF] What a method of the class library gives back for true or false: 1 or 0 in PIC X
     /// COMP-5 (17.2.1, 17.6 of "OO Programming with Object COBOL"), in an unsigned binary item of
@@ -850,6 +855,34 @@ pub fn recursion_of(description: &str) -> String {
     format!("...recursive reference to {description}...")
 }
 
+/// [MF] What "isDBCSEnvironment" of Base answers, by the rule run.dbcs-environment: "Answer true if
+/// we are in a DBCS environment otherwise return false" (clbase14), which base.cbl of Personal
+/// COBOL for Windows 1.1 asks CBL_GET_OS_INFO, as the system knows it. Without the rule, why it is
+/// refused; `of` is "Base" or "Behavior".
+pub fn dbcs_environment(environment: Option<bool>, of: &str) -> Result<bool, String> {
+    environment.ok_or_else(|| {
+        format!(
+            "not supported: the method \"isDBCSEnvironment\" of {of} of the class library, as whether the run is in a DBCS environment is the system's, which Base asks CBL_GET_OS_INFO (clbase14, base.cbl of Personal COBOL for Windows 1.1): set run.dbcs-environment to true or false in the rules"
+        )
+    })
+}
+
+/// [MF] Why a message to DBCSCharacterArray is refused, by the rule run.dbcs-environment.
+pub fn dbcs_array_refused(name: &str, environment: Option<bool>) -> String {
+    const ILLEGAL: &str = "\"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00)";
+    match environment {
+        None => format!(
+            "not supported: {name:?} of DBCSCharacterArray: {ILLEGAL}, and whether the run is in a double-byte environment is the system's (clbase14): set run.dbcs-environment to true or false in the rules"
+        ),
+        Some(false) => format!("not supported: {name:?} of DBCSCharacterArray in a single-byte environment, as run.dbcs-environment is false: {ILLEGAL}, and no page tells what it does then"),
+        // A character has one byte or two (cldbar0l, cldbar0i), and which first bytes begin one
+        // of two is that of the code set of the locale.
+        Some(true) => format!(
+            "not supported: {name:?} of DBCSCharacterArray, as which bytes make a double-byte character (cldbar0l, cldbar0i) depends on the code set of the locale, the codepage of LANG (cyaenv), such as Shift-JIS or EUC in Japanese (cyswit, lhedbc01), which no page of the class library names, and the class library of Personal COBOL for Windows 1.1 has no source of DBCSCharacterArray"
+        ),
+    }
+}
+
 /// [MF] Why a method of Base or Behavior (`of`) is not executed, with the page which falls short.
 pub fn not_executed(method: &str, of: &str) -> String {
     let why = match method {
@@ -863,7 +896,6 @@ pub fn not_executed(method: &str, of: &str) -> String {
         "copyContents" => ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)",
         "deepCopy" | "deepfinalize" | "deepfinalizeWithDepth" | "reallydeepfinalize" => ", as the page tells of \"the elements in it\" and not what it does with an object of a class written in COBOL and the objects which it refers to (clbase0g, clbase0h, clbase0q, clbase1q)",
         "getTraceLevel" | "setTraceLevel" => ", as the page does not tell what the trace of the run-time system writes, nor where (clbase0w, clbase1z)",
-        "isDBCSEnvironment" => ", as Base asks CBL_GET_OS_INFO whether the system supports DBCS (the source of Base in Personal COBOL for Windows 1.1, clbase14), which is not executed",
         "registerBaseMessageFile" => ", as the message file handler which it gives back is of a class which is not executed (clbase1u)",
         "allClasses" | "allInstances" | "allmethods" | "immediatesubclasses" => ", as the page does not tell in which order the collection has them (clbeha01, clbeha02, clbeha03, clbeha0g)",
         "getFileName" => ", as the page does not tell of which class the object is which it gives back (clbeha08)",
@@ -1049,13 +1081,37 @@ pub enum Left {
     Sorted,
     /// A message to a Callback or entryCallback.
     Callback,
-    /// "removeFirstandFinalize" or "removeLastandFinalize" removed these objects, which get
-    /// "finalize" in this order, as a class written in COBOL can have a method of it.
-    Finalize(Vec<usize>),
+    /// These objects get "finalize" in this order, as a class written in COBOL can have a method
+    /// of it: those which "removeFirstandFinalize" or "removeLastandFinalize" removed, or
+    /// (`removed` false) the elements and the collection of "deepFinalizeWithDepth", which still
+    /// holds them while they get it, as collectn.cbl of Personal COBOL 1.1 has it.
+    Finalize { elements: Vec<usize>, removed: bool },
+    /// "asSortedCollection" and the like made this SortedCollection, which gets these elements
+    /// by its sort method, as "addAll" would add them.
+    Sort { collection: usize, elements: Vec<usize> },
     /// An iterator method, which passes the elements to the method of a Callback.
     Iterate(Iteration),
     /// "quitIteration" of this collection (clcoll0v).
     QuitIteration,
+}
+
+/// [MF] What fails when [`Left::Finalize`] sends "finalize" to an object which "finalize"
+/// destroyed (`what` names it): of "removeFirstandFinalize" and the like if `removed`, else of
+/// "deepFinalizeWithDepth".
+pub fn finalize_gone(what: &str, removed: bool) -> String {
+    match removed {
+        true => format!("a collection sends \"finalize\" to {what}, an element which it removed, which \"finalize\" destroyed (dynarray.cbl of Personal COBOL 1.1)"),
+        false => format!("\"deepFinalizeWithDepth\" sends \"finalize\" to {what}, which \"finalize\" destroyed before (collectn.cbl of Personal COBOL 1.1)"),
+    }
+}
+
+/// [MF] What fails when [`Left::Finalize`] sends "finalize" to an object whose method of it has
+/// parameters, see [`finalize_gone`].
+pub fn finalize_parameters(what: &str, removed: bool) -> String {
+    match removed {
+        true => format!("the method \"finalize\" of {what} has parameters, but a collection sends it without arguments to an element which it removed (dynarray.cbl of Personal COBOL 1.1)"),
+        false => format!("the method \"finalize\" of {what} has parameters, but \"deepFinalizeWithDepth\" sends it without arguments (collectn.cbl of Personal COBOL 1.1)"),
+    }
 }
 
 /// [MF] Why "finalize" is not sent to a class object which "removeFirstandFinalize" or
@@ -1095,7 +1151,7 @@ fn remove_and_finalize<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], 
     h.set_library(object, Library::Ordered { elements, capacity, values, sorted });
     Ok(match values {
         Some(_) => None,
-        None => Some(Left::Finalize(removed)),
+        None => Some(Left::Finalize { elements: removed, removed: true }),
     })
 }
 
@@ -1133,11 +1189,7 @@ pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], n
                 "not supported: {name:?} of MessageFileHandler, which \"will register National Language files, allowing messages to be retrieved from them\" (clmsgf00): \"getMessage\" reads them in the format .lng, which no page describes (clmsgf04; opfwex tells only that mfmsg makes one of a file .err), and without it a MessageFileHandler only holds names, which \"getLanguageLibrary\" and \"getLanguageFilename\" give back in objects of a class which no page tells (clmsgf03, clmsgf05)"
             ));
         }
-        DBCS_ARRAY => {
-            return wrong(format!(
-                "not supported: {name:?} of DBCSCharacterArray: \"It is illegal to create instances of DBCSCharacterArray in a single-byte environment\" (cldbar00), and no page tells what makes a run a double-byte environment (clbase14, lhdbcs01, lhedbc01)"
-            ));
-        }
+        DBCS_ARRAY => return wrong(dbcs_array_refused(name, h.dbcs_environment())),
         DICTIONARY | IDENTITY_DICTIONARY => to_dictionaries(h, class == IDENTITY_DICTIONARY, arguments, name)?,
         SYSTEM_DICTIONARY => {
             let system = class_object(h, SYSTEM_DICTIONARY)?;
@@ -1178,6 +1230,9 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
     }
     if quits_iteration(h, object, arguments, name)? {
         return Ok(Some(Left::QuitIteration));
+    }
+    if let Some(left) = whole(h, object, arguments, name)? {
+        return Ok(left);
     }
     let is_finalize = ["removeFirstandFinalize", "removeLastandFinalize"].iter().any(|m| m.eq_ignore_ascii_case(name));
     match h.library(object).expect("it is one of the class library") {
@@ -1771,6 +1826,13 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         if returning.is_some() {
             h.give_object(name, Some(object))?;
         }
+    } else if (is("copy") || is("basicCopy")) && text == Text::CharacterArray {
+        // "Return a copy of this character array": "Copy" of chararry.cbl of Personal COBOL for
+        // Windows 1.1 invokes "basicCopy" of Base, as "copy" of Base would (clbase0d), "a shallow
+        // copy of the receiver" (clbase03), which has its characters. ByteArray, of which there
+        // is no source, may have a "copy" of its own.
+        no_arguments(name)?;
+        made = Some(characters.clone());
     } else if is("finalize") {
         // Of Base: "Destroys the object to which this message is sent. The result is always
         // set to null" (clbase0u).
@@ -2162,11 +2224,6 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
         h.give_object(name, None)?;
     } else if is("removeAllAssociations") {
         return remove_all_associations(h, object, arguments).map(|()| true);
-    } else if ["do", "doWithOutCopy", "keysdo", "keysAndDatado", "associationsDo", "associationsDoWithOutCopy", "select", "reject"].iter().any(|m| is(m)) {
-        // (cldict0e, cldict0f, cldict0n, cldict0m, cldict04, cldict12, cldict11, cldict0w)
-        return wrong(format!(
-            "not supported: {name:?} of {which}, which sends a message to each entry in the order of a table of the hashes of the keys (dictinry.cbl of Personal COBOL 1.1), which no page tells"
-        ));
     } else if is("size") || is("isEmpty") {
         // "Return the number of elements stored" (clbagg0d of Bag, which Dictionary inherits
         // through ValueSet); "Return true (1) if this collection has nothing stored in it"
@@ -2177,9 +2234,16 @@ fn to_any_dictionary<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], na
             false => h.give_boolean("isEmpty", rows.is_empty(), "PIC 99 COMP-5")?,
         }
     } else if is("finalize") {
-        // "Destroys the collection but not the objects stored within the collection"
-        // (clcoll0n), giving back NULL as "finalize" of Base.
+        // "Destroy this dictionary. If this dictionary was created via ofAssocaitions then all the
+        // associations are destroyed first" (cldict0h); "but not the objects stored within the
+        // collection" (clcoll0n): the keys and data of the associations stay. It gives back NULL
+        // as "finalize" of Base.
         no_arguments("finalize")?;
+        for &p in pairs.iter().flatten() {
+            if !h.is_gone(p) {
+                h.finalize(p);
+            }
+        }
         h.finalize(object);
         h.give_object("finalize", None)?;
     } else {
@@ -3182,8 +3246,8 @@ pub const CONVERTING: &[&str] = &[
 ];
 
 /// [MF] The methods of Collection which Bag, ValueSet, IdentitySet, Array, OrderedCollection and
-/// SortedCollection inherit (clcoll03 to clcoll06, clcoll08, clcoll0c, clcoll0i, clcoll0p to
-/// clcoll0u, clcoll0y, clcoll0z, clcoll12, cldyar02), as collectn.cbl of Personal COBOL for
+/// SortedCollection inherit (clcoll03 to clcoll06, clcoll08, clcoll0c, clcoll0i, clcoll0q, clcoll0r,
+/// clcoll0t, clcoll0y, clcoll0z, clcoll12, cldyar02), as collectn.cbl of Personal COBOL for
 /// Windows 1.1 has them where the pages are silent: "asArray" and the others make a new
 /// collection with "withAll", that is "ofValues" with the template and the size of this one, and
 /// "addAll" (clcoll14), which sends "add" with each element; "removeAll" sends "remove". What
@@ -3484,7 +3548,9 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         h.give_integer("size", size)?;
     } else if is("includes") || is("occurrencesOf") {
         // "Return the number of elements anElement is equal to" (clseqn0r); "You can use
-        // "occurrencesOf" and "includes" on indexed collections as well" (7.1).
+        // "occurrencesOf" and "includes" on indexed collections as well" (7.1). Those of
+        // Collection: "Returns true (1) if this collection includes anElement", "the number of
+        // times anElement occurs within this collection" (clcoll0p, clcoll0u).
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let all = stored(name, &elements)?;
         let o = element_in(h, name, "an Array", e, values)?;
@@ -3727,7 +3793,8 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         }
         elements.clear();
     } else if is("includes") || is("occurrencesOf") {
-        // "Return the number of elements anElement is equal to" (clseqn0r).
+        // "Return the number of elements anElement is equal to" (clseqn0r); "Returns true (1) if
+        // this collection includes anElement" (clcoll0p, clcoll0u).
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let o = element_in(h, name, which, e, values)?;
         let n = count_of(h, name, &elements, o)?;

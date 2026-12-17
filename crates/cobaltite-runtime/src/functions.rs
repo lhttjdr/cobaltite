@@ -221,7 +221,8 @@ fn numval_with(text: &[u8], currency: Option<&[u8]>, most: usize) -> Option<Deci
     if let Some(currency) = currency {
         digits = rest.strip_prefix(std::str::from_utf8(currency).ok()?).unwrap_or(rest).trim_start_matches(' ').to_string();
         let (whole, decimals) = digits.split_once('.').unwrap_or((&digits, ""));
-        if whole.starts_with(',') || whole.ends_with(',') || decimals.contains(',') {
+        // Each comma between digits (HRLHLHPDF738IMG, HRLHLHPDF739IMG), none after the point.
+        if (!whole.is_empty() && whole.split(',').any(str::is_empty)) || decimals.contains(',') {
             return None;
         }
         digits = digits.replace(',', "");
@@ -272,7 +273,7 @@ fn numval_error_with(text: &[u8], currency: Option<&[u8]>, most: usize, credit: 
         match at(i) {
             Some(b'0'..=b'9') if digits < most => digits += 1,
             Some(b'.') if !has_point && (i == 0 || at(i - 1) != Some(b',')) => has_point = true,
-            Some(b',') if currency.is_some() && digits > 0 && !has_point => {}
+            Some(b',') if currency.is_some() && digits > 0 && !has_point && at(i - 1).is_some_and(|b| b.is_ascii_digit()) => {}
             _ => break,
         }
         i += 1;

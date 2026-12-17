@@ -1,0 +1,7 @@
+id: lr376b
+page: 376 6.4.48 TERMINATE Statement
+versions: 12.2
+place: procedure
+template: {}.
+---
+TERMINATE { report-name-1 } ...

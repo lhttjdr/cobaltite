@@ -1,0 +1,19 @@
+id: lr530a
+page: 530 11.5.2 END Marker
+versions: 12.2
+place: source
+template: {pre}
+template: {}
+template: {post}
+when: PROGRAM | pre | IDENTIFICATION DIVISION.\nPROGRAM-ID. PROG1.\nPROCEDURE DIVISION.\nSTOP RUN.
+when: CLASS | pre | IDENTIFICATION DIVISION.\nCLASS-ID. CLS1.
+when: FACTORY | pre | IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nIDENTIFICATION DIVISION.\nFACTORY.\nPROCEDURE DIVISION.
+when: OBJECT | pre | IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.
+when: METHOD | pre | IDENTIFICATION DIVISION.\nCLASS-ID. C1.\nIDENTIFICATION DIVISION.\nOBJECT.\nPROCEDURE DIVISION.\nIDENTIFICATION DIVISION.\nMETHOD-ID. M1.\nPROCEDURE DIVISION.
+when: FACTORY | post | END CLASS C1.
+when: OBJECT | post | END CLASS C1.
+when: METHOD | post | END OBJECT.\nEND CLASS C1.
+name: program-name-literal-1 | "PROG1"
+note: the source around the end marker depends on its word, by `when`
+---
+END { PROGRAM { program-name-1 | program-name-literal-1 } | CLASS class-name-1 | FACTORY | OBJECT | METHOD [ method-name-1 ] } "."

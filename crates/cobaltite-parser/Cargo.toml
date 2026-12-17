@@ -10,3 +10,7 @@ cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-cobol = { path = "../cobaltite-cobol" }
 cobaltite-grammars = { path = "../cobaltite-grammars" }
 
+
+[dev-dependencies]
+# The strings of the run time which some syntax diagrams draw (tests/diagrams.rs).
+cobaltite-runtime = { path = "../cobaltite-runtime" }

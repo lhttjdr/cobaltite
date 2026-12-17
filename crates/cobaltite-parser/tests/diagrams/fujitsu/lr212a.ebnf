@@ -1,0 +1,27 @@
+id: lr212a
+page: 212 5.7 Report Group Description Entry, format 1, on page 213
+versions: 12.2
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 ID1 PIC 9.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: REPORT SECTION.
+template: RD RP1 CONTROLS ARE FINAL DN2 DN3 PAGE 60.
+template: {}
+template: 05 COLUMN 1 PIC X VALUE "A".
+name: line-number-clause | LINE 1
+name: next-group-clause | NEXT GROUP PLUS 1
+name: type-clause | TYPE DETAIL
+name: usage-clause | USAGE DISPLAY
+note: the first layer; each clause has a page of its own; here it is one form of it
+---
+01 [ data-name-1 ]
+[ line-number-clause ]
+[ next-group-clause ]
+type-clause
+[ usage-clause ] "."

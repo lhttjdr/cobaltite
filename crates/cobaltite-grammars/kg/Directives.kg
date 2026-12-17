@@ -622,7 +622,13 @@ end
 
 ###############################################################################
 
-private def cdfName = (@WORD _) [++ ((@WORD _ | @NUMBER _ | '-' | '_')+)]  end
+# [MF] A name may start with underscores: those of the constants which the compiler defines
+# itself, as `__native` (the page of $IF of Visual COBOL and Enterprise Developer 9.0, HRLHLHCOMP0N).
+private def cdfName =
+    ( (@WORD _) [++ ((@WORD _ | @NUMBER _ | '-' | '_')+)]
+    | %only(MF) '_' ++ ((@WORD _ | @NUMBER _ | '-' | '_')+)
+    )
+end
 
 private def inlineCommentIndicator =  '*' ++ '>'                 end
 

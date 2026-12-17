@@ -1,0 +1,11 @@
+id: lr144b
+page: 144 5.2.9 LINAGE Clause (Sequential File)
+versions: 12.2
+place: file-description
+also: working-storage | 01 DN1 PIC 99. 01 DN2 PIC 99. 01 DN3 PIC 99. 01 DN4 PIC 99.
+note: the data names are unsigned integer items (syntax rule 1)
+---
+LINAGE [ IS ] { data-name-1 | integer-1 } [ LINES ]
+[ [ WITH ] FOOTING [ AT ] { data-name-2 | integer-2 } ]
+[ [ LINES ] [ AT ] TOP { data-name-3 | integer-3 } ]
+[ [ LINES ] [ AT ] BOTTOM { data-name-4 | integer-4 } ]

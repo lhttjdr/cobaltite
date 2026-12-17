@@ -396,10 +396,24 @@ impl<'a> Translator<'a> {
         if (self.world.sorts && known.as_deref().is_none_or(is_left)) || known.as_deref().is_none_or(is_base) || matches!(invoke.target, Invoked::Data) || to_instance {
             self.method.line(format!("Cobol.Objects.isLittle = {};", self.ir.rules.is_little_endian));
         }
+        // [MF] Whether the run is in a double-byte environment, for "isDBCSEnvironment" of Base
+        // (clbase14), by the rule run.dbcs-environment.
+        if known.as_deref().is_none_or(|k| k.eq_ignore_ascii_case("isDBCSEnvironment")) {
+            let dbcs = match self.ir.rules.dbcs_environment {
+                None => "null",
+                Some(true) => "Boolean.TRUE",
+                Some(false) => "Boolean.FALSE",
+            };
+            self.method.line(format!("Cobol.Objects.dbcs = {dbcs};"));
+        }
         let sent = sent.join(", ");
         let send = match &invoke.target {
             Invoked::Class(c) if self.world.class_named(c).is_none() => match is_java_library(c) {
                 true => format!("Cobol.Objects.sendToLibrary({}, {sent})", quoted(c.as_bytes())),
+                false if c == cobaltite_runtime::objects::DBCS_ARRAY => match known.as_deref() {
+                    Some(k) => return Err(crate::Error { position: self.position.clone(), text: cobaltite_runtime::objects::dbcs_array_refused(k, self.ir.rules.dbcs_environment) }),
+                    None => return self.no("INVOKE of DBCSCharacterArray with a message which is not a literal"),
+                },
                 false => match cobaltite_runtime::objects::refused_class(c) {
                     Some(why) => return Err(crate::Error { position: self.position.clone(), text: why }),
                     None => return self.no(format!("INVOKE of {c}, which is not a class of the class library")),
