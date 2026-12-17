@@ -219,6 +219,23 @@ statement and paragraph. Both need it; where it is lost, it has to be kept from 
   `--coverage` of gcc), and the same variable makes the runtime library write them. Translated Java is
   counted by JaCoCo itself; the Java has to carry the COBOL lines (an SMAP of JSR-45, or a table of our own)
   for the report to show COBOL.
+- Coverage of integration tests, where many programs run in many processes, some for a long time:
+  - Every process writes its own file (the destination may hold the process id and a time), and
+    `cobaltite coverage merge` adds them up, as JaCoCo merges its exec files.
+  - The counts of a program carry who it is: its name and a hash of its source after `COPY` and
+    `REPLACE`, as JaCoCo keeps the id of a class. Counts of another version of the source are not added
+    to it, but reported as stale.
+  - Programs which run long, as a CICS region of `cobaltite` or the MCS service, give their counts while
+    they run: `cobaltite coverage dump --reset` asks them over a local socket (JaCoCo: `output=tcpserver` and
+    `jacococli dump`), so that each step of a test can be measured alone.
+  - Sessions: a name given with the variable or with `dump` (as `sessionid` of JaCoCo) tells which test
+    counted what, so the report can show which tests reach a line.
+  - One format for `run`, compiled programs and Java, so that a test where an interpreted program calls a
+    compiled one, or Java calls COBOL, comes out as one report.
+  - Programs which are reached but whose source is not given (only a load module or a stub) are listed as
+    such, not left out.
+  Tests: a job of several programs over two processes and one long-running service, with the counts
+  which merging must give, stale counts, and a dump with reset in the middle.
 - Unit tests: `cobaltite test`, a runner for the Micro Focus Unit Testing Framework (MFUnit), so that tests
   written for Visual COBOL and Enterprise Developer run here as they are: test cases as entry points
   (`MFU-TC-…`), set-up and tear-down, the assertions and messages, and the results as JUnit XML, which CI
