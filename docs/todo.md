@@ -106,13 +106,13 @@ Open:
      VARYING AUTO` and the rest) should be reported by 10.0 and 11.0 (`MF:10.0`, `MF:11.0`, levels
      23 and 24), which no mark of the grammar tells apart from 9.0 yet.
    - Reserved words (each product by its own table, see dialect-versions.md), what is still open:
-     the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 13 to 15 (Net
-     Express 5.1 WrapPack 2 to 6.0 SP1, Studio Enterprise Edition 6.0, Visual COBOL R1), and of
-     Server Express 4.0 without SP2, 5.0 and 5.1 (level 12), which have no version of their own; the sites searched are in note ¹⁸ of
-     compatibility.md.
-   - Layouts: addresses of 64 bits (`MF.toml` has 4 bytes), the offset of `SYNCHRONIZED` items,
-     and the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`,
-     `SEMAPHORE-POINTER` and `THREAD-POINTER` (levels 11 on), which no page we have tells.
+     the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 15 (Net Express 6.0
+     SP1, 5.1 WrapPack 5, Visual COBOL R1; 13 and 14 take that of REUZE Developer 6.0d), and of
+     Server Express 4.0 without a service pack, 5.0 and 5.1 (level 12; 4.0 SP1 and SP2 have theirs), whose
+     copies on amc (`SE50`, `SE51`) are the table of Net Express 4.0, not brought up to date; the copies of
+     `supportline.microfocus.com/documentation/books/` `sx40/lrares.htm`, `sx50/lhares01.htm` and
+     `sx51/lhares01.htm` in the Wayback Machine are still to be fetched (not by this session). The sites
+     searched are in note ¹⁸ of compatibility.md.
 8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
    Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (the text
    syntax diagrams of the Language References), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
@@ -472,9 +472,6 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- `FLAG` does not report `READY TRACE` and `RESET TRACE`, which the directives grammar reads before the parser
-  (Directives.kg). Their pages have the icons of OSVS and VSC2 (HRLHLHDEBU08, HRLHLHDEBU09); known lines in
-  `HRLHLHDEBU02IMG` and `HRLHLHDEBU03IMG` of `crates/cobaltite-parser/tests/diagrams/mf` pin this.
 - The levels 19 and 20, where the drawings of 3.0 to 5.0 differ from later ones, and the grammar does not tell
   them apart yet (the rest is done, compatibility.md). Pinned by known lines in
   `crates/cobaltite-parser/tests/diagrams/mf`:
@@ -536,17 +533,10 @@ specifications in the output of the tests; until then those cells stay ◐. By t
 11.0 (628 diagrams, the same in Visual COBOL 11.0):
 
 1. The procedure division, the statements from `ALTER` to `XML` (108).
-2. The concepts of the language (part 1) and the additional topics of part 3: report writer, debugging,
-   segmentation, double-byte characters, the extensions of object orientation and of XML, other dialects (77).
-3. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
+2. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
    declaratives and the rest).
-   Open of them (2026-12-17): HRLHLHPDF601IMG and HRLHLHPDF602IMG. Format 2 boxes the header of the
-   procedure division `MF` as a part that can be left out, and the grammar takes that only after another part of the
-   program, so that statements alone, as in a copybook, are no program; the page says nothing either way. Both
-   formats box the periods after a paragraph name and a section header `OSVS`, drawn dashed, which the notation
-   (HRLHLHNOTN) does not explain; the grammar leaves them out only before something else.
-4. The 84 diagrams of the JVM COBOL reference.
-5. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+3. The 84 diagrams of the JVM COBOL reference.
+4. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
@@ -603,12 +593,6 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
      `RETAIN` shows them within the task, which becomes conversational, and `RELEASE` ends the task. The description
      would have to give the operator's page requests. `SET` gives "a list of completed pages" with `RETPAGE`, whose
      format is that of the internals of BMS ("the page buffer"), which no page found so far describes.
-4. SortedCollection, Callback, entryCallback and the ExceptionManager of Micro Focus in Java: `run` and compiled
-   programs execute them (see compatibility.md, native.md), but their methods execute methods written in COBOL, so
-   the runtime has to call back into the program: the sort method of "setSortMethod" of a SortedCollection, or
-   "lessThanOrEqual" of its elements (opfwcl, rhclex05), "invoke" of a Callback (clcalb05) and of an entryCallback
-   (clentr08), and the exception handler which "register" of the ExceptionManager registers (clexpt06, 20.2). Java
-   refuses them (`is_java_library` in `crates/cobaltite-java/src/objects.rs`). Session: koopa-rs-82.
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
@@ -687,9 +671,8 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   as numbers which are not valid do not stop programs here. Reference modification with
   `SSRANGE(ZLEN)` in Java.
 - Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
-  [compatibility.md](compatibility.md#options-in-the-source); before a mainframe dialect is taken, the size of its
-  `PROCEDURE-POINTER` has to be decided: 8 bytes "with a mainframe dialect" (HRLHLHCLANU945 of 8.0 to 11.0, which
-  names none), 4 before unless `COBOL370`; `micro_focus_run_time_directives` in options.rs fails then, as it holds
+  [compatibility.md](compatibility.md#options-in-the-source); the size of `PROCEDURE-POINTER` of the mainframe
+  dialects is decided there; `micro_focus_run_time_directives` in options.rs fails when one is taken, as it holds
   them refused), `FDCLEAR"2"` and `"3"` (see there too),
   `COMS85` from level 13 on, as the compiler does not support the communication module (COBCH1895; up to level 12 see
   [communication.md](communication.md)), `RM"BEEP"` and `FILE STATUS` with `RM` (see
