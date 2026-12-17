@@ -556,6 +556,70 @@ fn entry_sequenced_files() {
     wrong("[cics]\n[[cics.files]]\nname = 'LOG'\nrelative = true\nrecord-length = 5\nrecords = [{ rba = 0, record = 'one  ' }]", "only an entry-sequenced file has rba");
 }
 
+/// SPOOLOPEN OUTPUT, SPOOLWRITE and SPOOLCLOSE (dfhp4_spoolopenoutput, dfhp4_spoolwrite,
+/// dfhp4_spoolclose of the API reference): what SPOOLCLOSE keeps goes to the standard output, and
+/// "In all other cases, the default disposition is KEEP"; LENGERR has "the difference between
+/// FLENGTH and RECORDLENGTH", NOTOPEN 8 is a report which is not open, INVREQ 16 is no USERID.
+/// An open report at SYNCPOINT, RETURN or the end of the task is refused, as SPOOLOPEN OUTPUT
+/// says CICS deletes it and SPOOLCLOSE that it keeps it. Enterprise Developer 11.0 supports
+/// SPOOLOPEN OUTPUT, SPOOLWRITE and SPOOLCLOSE (HRRHCAPIAS20, AS29, AS1V), and not SPOOLOPEN
+/// INPUT or SPOOLREAD (HRRHCAPIAS1Y, AS28).
+#[test]
+fn spool_reports() {
+    let data = format!("{DATA} 01 TK PIC X(8). 01 PTR POINTER.");
+    let run = |text: &str| outcome("[cics]", &program("P", &data, "", text));
+    let (out, result, _) = run("MOVE 'abcde' TO REC. CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*')}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('first line')}. CICS{SPOOLWRITE TOKEN(TK) FROM(REC) FLENGTH(3)}. CICS{SPOOLCLOSE TOKEN(TK)}.
+        CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') CLASS('B') RECORDLENGTH(4)}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('12345') RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{SPOOLCLOSE TOKEN(TK) DELETE}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('x') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{SPOOLOPEN OUTPUT TOKEN(TK) NODE('*') RESP(R) RESP2(R2)}. DISPLAY R R2.");
+    // What TOKEN holds is not said; here it counts.
+    let expected = "EXEC CICS SPOOLCLOSE TOKEN('SPOOL001')\n    to NODE('*') USERID('PRT1') CLASS('A')\n    'first line'\n    'abc'\n+00000022+00000001\n\
+        EXEC CICS SPOOLCLOSE TOKEN('SPOOL002') DELETE\n+00000019+00000008\n+00000016+00000016\n";
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    let fails = |text: &str, expected: &str| {
+        let error = run(text).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    let open = "CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*')}.";
+    fails(&format!("{open} CICS{{SYNCPOINT}}."), "not supported: SYNCPOINT while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} CICS{{RETURN}}."), "not supported: RETURN while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} GOBACK."), "not supported: the end of the task while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} {open}"), "not supported: a second report while 'SPOOL001' is open");
+    fails("CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') CLASS('+')}.", "not supported: CLASS('+')");
+    fails("CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') OUTDESCR(PTR)}.", "not supported: OUTDESCR");
+    refused("CICS{SPOOLOPEN INPUT TOKEN(TK) USERID('PRT1')}.", "not supported: EXEC CICS SPOOLOPEN");
+    refused("CICS{SPOOLREAD TOKEN(TK) INTO(REC)}.", "not supported: EXEC CICS SPOOLREAD");
+}
+
+/// A container of characters has the CCSID of its first PUT, FROMCCSID or "the CCSID of the
+/// region", and GET gives it in INTOCCSID or that of the region (PUT CONTAINER
+/// dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel). Which CCSIDs CICS converts
+/// between are those of "the z/OS conversion services" (dfhp3_dcprep), which the description does
+/// not have, so a conversion is refused. FROMCCSID implies CHAR, and with BIT is INVREQ 34;
+/// INTOCCSID of a BIT container is CCSIDERR 3, and CCSID of one is 0. Enterprise Developer 11.0
+/// fully supports FROMCCSID, INTOCCSID, CCSID and CONVERTST (HRRHCAPIAP0H, HRRHCAPIAG0F).
+#[test]
+fn ccsids_of_containers() {
+    let toml = "[cics]\nccsid = 37";
+    check(toml, "MOVE SPACES TO REC. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CCSID(R) INTOCCSID(37)}.
+        DISPLAY REC R. CICS{PUT CONTAINER('D') CHANNEL('X') FROM('xy') DATATYPE(DFHVALUE(CHAR))}. MOVE SPACES TO REC. CICS{GET CONTAINER('D') CHANNEL('X') INTO(REC) CCSID(R)}.
+        DISPLAY REC R. CICS{PUT CONTAINER('B') CHANNEL('X') FROM('z')}. CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) CCSID(R)}. DISPLAY R.
+        CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) INTOCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('E') CHANNEL('X') FROM('z') DATATYPE(DFHVALUE(BIT)) FROMCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "abc  +00000037\nxy   +00000037\n+00000000\n+00000123+00000003\n+00000016+00000034\n");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(1208)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC)}.",
+        "not supported: GET CONTAINER which converts from CCSID 1208 to 37");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('d') FROMCCSID(1208) APPEND}.",
+        "not supported: PUT CONTAINER which converts from CCSID 1208 to 37");
+    fails("[cics]", "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC)}.",
+        "the description of the input needs `ccsid` in `cics`, the CCSID of the region");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCODEPAGE('utf-8')}.", "not supported: FROMCODEPAGE");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('utf-8')}.", "not supported: INTOCODEPAGE");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CONVERTST(R)}.", "not supported: CONVERTST");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {

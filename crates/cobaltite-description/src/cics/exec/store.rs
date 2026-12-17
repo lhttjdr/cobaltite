@@ -6,7 +6,7 @@ use std::ops::Bound;
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, quoted, raised, wrong, Done, Executes, Storage, LONGEST};
+use super::{has, option, quoted, raised, wrong, Done, Executes, Spools, Storage, LONGEST};
 use crate::executing::Problem;
 use crate::{DataSet, Queue};
 
@@ -573,6 +573,7 @@ pub trait Store: Executes {
     // -- units of work -------------------------------------------------------
 
     fn sync_point(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        self.no_open_report("SYNCPOINT")?;
         // "or a SYNCPOINT in the case of READ UPDATE SET", and of browses.
         self.forgets_sets(|s| s.starts_with("READ UPDATE ") || s.starts_with("BROWSE "));
         let stores = &mut self.state_mut().stores;
