@@ -1,0 +1,24 @@
+id: HRLHLHRWRI04IMG
+page: HRLHLHRWRI0J 報告書記述項
+versions: 3.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: REPORT SECTION.
+template: {}.
+template: 01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+also: special-names | C01 IS MN1.
+note: WITH is boxed with the icon OSVS under it; mnemonic-name is boxed, with OSVS at the box.
+---
+RD report-name-1
+  [ <ANS85: [ [ IS ] GLOBAL ]> ]
+  [ [ <OSVS: WITH> ] CODE { literal-1 | <OSVS: mnemonic-name> } ]
+  [ { CONTROL [ IS ] | CONTROLS [ ARE ] } { { data-name-1 } ... | FINAL [ data-name-1 ] ... } ]
+  [ PAGE [ LIMIT [ IS ] | LIMITS [ ARE ] ] integer-1 [ LINE | LINES ] [ HEADING integer-2 ]
+    [ FIRST DETAIL integer-3 ] [ LAST DETAIL integer-4 ]
+    [ FOOTING integer-5 ] ]

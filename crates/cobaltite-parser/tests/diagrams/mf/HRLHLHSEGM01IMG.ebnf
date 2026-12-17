@@ -1,0 +1,25 @@
+id: HRLHLHSEGM01IMG
+page: HRLHLHSEGM01S008F001 区分番号
+versions: 3.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: {}
+template: PN1.
+template: STOP RUN.
+template: S9 SECTION.
+template: P9.
+template: EXIT.
+note: the box has the icons OSVS and MF at both brackets: leaving the header out is what they have, with paragraphs before the first section.
+known:  | FLAG"COBOL370" flagged | paragraphs before the first section are boxed ISO2002 OSVS VSC2 MF in HRLHLHPDF601IMG, the page of the procedure division
+known:  | FLAG"OS390" flagged | paragraphs before the first section are boxed ISO2002 OSVS VSC2 MF in HRLHLHPDF601IMG, the page of the procedure division
+known:  | FLAG"ENTCOBOL" flagged | paragraphs before the first section are boxed ISO2002 OSVS VSC2 MF in HRLHLHPDF601IMG, the page of the procedure division
+known:  | FLAG"ISO2002" flagged | paragraphs before the first section are boxed ISO2002 OSVS VSC2 MF in HRLHLHPDF601IMG, the page of the procedure division
+---
+<omit OSVS MF: [ section-name SECTION [ segment-number ] "." ]>

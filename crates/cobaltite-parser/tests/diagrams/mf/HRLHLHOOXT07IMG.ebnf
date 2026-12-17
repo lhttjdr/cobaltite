@@ -1,0 +1,16 @@
+id: HRLHLHOOXT07IMG
+page: HRLHLHOOXT07 メソッド (オブジェクト指向ネイティブ COBOL)
+versions: 3.0-11.0
+place: source
+template: CLASS-ID. C1.
+template: OBJECT.
+template: {}
+template: END OBJECT.
+template: END CLASS C1.
+icons: MF | the line of icons of HRLHLHOOXT07
+note: the drawing writes "method-name-1" in quotes, a literal; a rule of the page lets the quotes be left out.
+---
+METHOD-ID "." literal-1 "."
+[ data-division ]
+[ procedure-division ]
+END METHOD literal-1 "."

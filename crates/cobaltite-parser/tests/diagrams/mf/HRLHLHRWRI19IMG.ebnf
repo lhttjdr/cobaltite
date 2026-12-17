@@ -1,0 +1,21 @@
+id: HRLHLHRWRI19IMG
+page: HRLHLHRWRI10 SUM 句 (報告書作成機能)
+versions: 3.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: REPORT SECTION.
+template: RD RP1 CONTROLS ARE FINAL DN2 DN3 PAGE 60.
+template: 01 TYPE DETAIL LINE 1.
+template: 05 COLUMN 1 PIC 9 SOURCE ID1.
+template: 01 TYPE CF FINAL LINE PLUS 1.
+template: 05 COLUMN 1 PIC 99 {}.
+note: data-name-1 of UPON names a detail group and data-name-2 of RESET a control; the names are those of working storage, as the parser does not resolve them.
+---
+{ SUM { identifier-1 } ... [ UPON { data-name-1 } ... ] } ...
+  [ RESET [ ON ] { data-name-2 | FINAL } ]

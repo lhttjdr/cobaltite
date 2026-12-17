@@ -1,0 +1,14 @@
+id: HRLHLHRWRI02IMG
+page: HRLHLHRWRI0H REPORT 句 (報告書作成機能)
+versions: 3.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD {}.
+template: REPORT SECTION.
+template: RD RP1.
+template: 01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+template: RD RP2.
+template: 01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+---
+{ REPORT [ IS ] | REPORTS [ ARE ] } { report-name-1 } ...
