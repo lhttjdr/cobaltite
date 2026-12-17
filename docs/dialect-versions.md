@@ -117,11 +117,32 @@ Dialects without versions, and what `reference/` has for them (2026-12):
 
 - ILE COBOL: only the Language Reference of IBM i 7.3; COBOL/400 V3R0M5 is the compiler before
   ILE. Versions need a second release of ILE COBOL.
-- ACUCOBOL-GT: the Reference Manual of 8.1.3 and the release notes of extend 9.0 to 10.2. Their
-  compiler changes: inline `DISPLAY` of .NET components (9.0), `SORT` of a table with a
-  collating sequence (10.0), `$` in place of `FUNCTION` and the functions `INTERVAL-TIMER`,
-  `COUNT-LEADING`, `COUNT-TRAILING` and `TRIM` of a character (10.2). Of these Cobaltite has only
-  `TRIM` of a character, as extend 11.0 has it, so there is nothing for versions to tell apart.
+- ACUCOBOL-GT: the Reference Manual of 8.1.3 and the release notes of extend 9.0, 9.1, 9.2 with 9.2.1 to
+  9.2.5, 10.0 with 10.0.1, 10.1 and 10.2 (`reference/acucobol/`). What each version added to the language,
+  by its notes (with their ECN numbers):
+  - 9.0: `DISPLAY ... UPON ENVIRONMENT-VALUE` (ECN-3984; 8.1.3 has only `UPON ENVIRONMENT-NAME`, format 17
+    of `DISPLAY`); `>>IMP MARGIN-R IS AFTER END OF RECORD` and the option `-Sl` (ECN-3892); continuation
+    lines and complex conditions of `WHEN` in `$XFD` (ECN-3953, ECN-3973); inline `DISPLAY` of .NET
+    components (ECN-3983) and .NET objects (ECN-4031).
+  - 9.1: `EXIT PROGRAM` is implied at the end of a program (ECN-4042); `INQUIRE` of the properties of a grid
+    (ECN-4059).
+  - 9.2: the properties `FOREGROUND-RGB`, `BACKGROUND-RGB`, `ITEM-COLOR`, `SELECTION-COLOR`,
+    `TRANSPARENT-COLOR` and `SORT-TYPES` (ECN-4218); `LOCK MODE AUTOMATIC WITH LOCK ON RECORD WITH ROLLBACK`
+    is parsed, a fix (ECN-4181); `CALL ... RETURNING` of a non-numeric item, which only RM/COBOL had, is no
+    longer taken (ECN-4204). 9.2.1 to 9.2.5: fixes only.
+  - 10.0: `SORT` of a table with a collating sequence (ECN-4279); the properties `AUTOFILL-*` (ECN-4341);
+    the option `-Wu` (ECN-4348). 10.0.1: fixes only.
+  - 10.1: the Unicode run time (ECN-4363); nothing in the syntax.
+  - 10.2: `$` in place of `FUNCTION` (ECN-4489); the functions `INTERVAL-TIMER`, `COUNT-LEADING`,
+    `COUNT-TRAILING` and `TRIM` of a character (ECN-4487, ECN-4490); the properties `ATW-CSS-CLASS` and
+    `ATW-CSS-ID` (ECN-4484).
+
+  None of these changes a format of the manual of 8.1.3, so each syntax diagram of it
+  (`crates/cobaltite-parser/tests/diagrams/acucobol/`) is of all versions, `versions: 8.1.3-10.2`. Not found:
+  the release notes of 10.1.1 and 10.2.1 (www.microfocus.com, dl.microfocus.com and bugzilla.microfocus.com
+  send to a page of HTML, and the Wayback Machine has no copy; 2026-12-17). ACUCOBOL-GT is one version
+  here: of what 9.0 to 10.2 added Cobaltite has only `TRIM` of a character, as extend 11.0 has it, so there
+  is nothing for versions to tell apart.
 - RM/COBOL: the Language Reference of 12 and the supplement of 12.14, whose compiler entries
   from 12.01 to 12.14 are fixes and change no syntax: 12 is one version here. Since 2026-12-18
   `reference/` also has the manuals of earlier versions: the Language Reference, Syntax Summary
