@@ -1,0 +1,7 @@
+# Chapter 7. Source Text Manipulation, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
+# id	page	title	kind	versions
+lr429a	429	7.1 COPY Statement, format 1	syntax	12.2
+lr430a	430	7.1 COPY Statement, format 2	syntax	12.2
+lr430b	430	7.1 COPY Statement, format 3	syntax	12.2
+lr434a	434	7.2 REPLACE Statement, format 1	syntax	12.2
+lr434b	434	7.2 REPLACE Statement, format 2	syntax	12.2

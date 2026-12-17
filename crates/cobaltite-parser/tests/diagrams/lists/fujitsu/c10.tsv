@@ -1,0 +1,34 @@
+# Chapter 10. Micro Focus Native Functions, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
+# id	page	title	kind	versions
+lr481a	481	10.1.3 Data Description Entry	syntax	12.2
+lr482a	482	10.2 Hexadecimal Numeric Literal	syntax	12.2
+lr483a	483	10.3.1.1 Special-names Paragraph	syntax	12.2
+lr483b	483	10.3.1.1.1 CONSOLE IS CRT Clause	syntax	12.2
+lr483c	483	10.3.2.1 Screen Data Description Entries, format 1	syntax	12.2
+lr484a	484	10.3.2.1 Screen Data Description Entries, format 2	syntax	12.2
+lr485a	485	10.3.2.1 Screen Data Description Entries, format 3	syntax	12.2
+lr486a	486	10.3.2.1.1 COLUMN NUMBER Clause	syntax	12.2
+lr486b	486	10.3.2.1.2 CONTROL Clause	syntax	12.2
+lr487a	487	10.3.2.1.3 GRID Clause	syntax	12.2
+lr488a	488	10.3.2.1.4 LEFTLINE Clause	syntax	12.2
+lr488b	488	10.3.2.1.5 LINE NUMBER Clause	syntax	12.2
+lr488c	488	10.3.2.1.6 OCCURS Clause	syntax	12.2
+lr489a	489	10.3.2.1.7 OVERLINE Clause	syntax	12.2
+lr489b	489	10.3.2.1.8 PROMPT Clause	syntax	12.2
+lr490a	490	10.3.2.1.9 SIZE Clause	syntax	12.2
+lr490b	490	10.3.2.1.10 ZERO-FILL Clause	syntax	12.2
+lr490c	490	10.3.3.1 ACCEPT Statement (Screen Operation), format 1	syntax	12.2
+lr491a	491	10.3.3.1 ACCEPT Statement (Screen Operation), format 2	syntax	12.2
+lr494a	494	10.3.3.2 DISPLAY Statement (Screen Operation), format 1	syntax	12.2
+lr494b	494	10.3.3.2 DISPLAY Statement (Screen Operation), format 2	syntax	12.2
+lr497a	497	10.4.1.1 Class Condition	syntax	12.2
+lr498a	498	10.5.1.1 READ Statement (Relative File and Indexed File), format 1	syntax	12.2
+lr498b	498	10.5.1.1 READ Statement (Relative File and Indexed File), format 2	syntax	12.2
+lr498c	498	10.5.1.1 READ Statement (Relative File and Indexed File), format 3	syntax	12.2
+lr502a	502	10.5.1.2 START Statement (Relative File)	syntax	12.2
+lr502b	502	10.5.1.3 START Statement (Indexed File), format 1	syntax	12.2
+lr503a	503	10.5.1.3 START Statement (Indexed File), format 2	syntax	12.2
+lr503b	503	10.5.1.3 START Statement (Indexed File), format 3	syntax	12.2
+lr505a	505	10.6.1.1 CALL Statement (Inter-program Communication), format 1	syntax	12.2
+lr505b	505	10.6.1.1 CALL Statement (Inter-program Communication), format 2	syntax	12.2
+lr506a	506	10.7.1.1 USAGE clause	syntax	12.2

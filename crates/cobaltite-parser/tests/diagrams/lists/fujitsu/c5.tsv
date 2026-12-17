@@ -1,0 +1,94 @@
+# Chapter 5. Data Division, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
+# id	page	title	kind	versions
+lr135a	135	5.1 Composition of the Data Division	syntax	12.2
+lr139a	139	5.2 File Description Entry, format 1	syntax	12.2
+lr139b	139	5.2 File Description Entry, format 2	syntax	12.2
+lr140a	140	5.2 File Description Entry, format 3	syntax	12.2
+lr140b	140	5.2 File Description Entry, format 4	syntax	12.2
+lr140c	140	5.2.1 BLOCK CONTAINS Clause (Sequential File, Relative File,	syntax	12.2
+lr141a	141	5.2.2 CODE-SET Clause (Sequential File and Report Writer Module)	syntax	12.2
+lr141b	141	5.2.3 CONTROL RECORDS Clause (Sequential File)	syntax	12.2
+lr142a	142	5.2.4 DATA RECORDS Clause (Sequential File, Relative File, and	syntax	12.2
+lr142b	142	5.2.5 ENCODING Clause (Sequential File, Relative File, Indexed File,	syntax	12.2
+lr143a	143	5.2.6 EXTERNAL Clause (Sequential File, Relative File, Indexed File,	syntax	12.2
+lr143b	143	5.2.7 GLOBAL Clause (Sequential File, Relative File, Indexed File,	syntax	12.2
+lr144a	144	5.2.8 LABEL RECORDS Clause (Sequential File, Relative File,	syntax	12.2
+lr144b	144	5.2.9 LINAGE Clause (Sequential File)	syntax	12.2
+lr146a	146	5.2.10 RECORD Clause (Sequential File, Relative File, and Indexed, format 1	syntax	12.2
+lr146b	146	5.2.10 RECORD Clause (Sequential File, Relative File, and Indexed, format 2	syntax	12.2
+lr147a	147	5.2.10 RECORD Clause (Sequential File, Relative File, and Indexed, format 3	syntax	12.2
+lr149a	149	5.2.11 RECORD Clause (Presentation File), format 1	syntax	12.2
+lr149b	149	5.2.11 RECORD Clause (Presentation File), format 2	syntax	12.2
+lr149c	149	5.2.12 RECORD Clause (Report Writer Module), format 1	syntax	12.2
+lr149d	149	5.2.12 RECORD Clause (Report Writer Module), format 2	syntax	12.2
+lr150a	150	5.2.13 REPORT Clause (Report Writer Module)	syntax	12.2
+lr150b	150	5.2.14 VALUE OF Clause (Sequential File, Relative File, Indexed File,	syntax	12.2
+lr150c	150	5.3 Sort-Merge File Description Entry	syntax	12.2
+lr151a	151	5.4 Data Description Entry, format 1	syntax	12.2
+lr152a	152	5.4 Data Description Entry, format 2	syntax	12.2
+lr152b	152	5.4 Data Description Entry, format 3	syntax	12.2
+lr154a	154	5.4.1 BASED ON Clause	syntax	12.2
+lr155a	155	5.4.2 BLANK WHEN ZERO Clause	syntax	12.2
+lr155b	155	5.4.3 CHARACTER TYPE Clause, format 1	syntax	12.2
+lr155c	155	5.4.3 CHARACTER TYPE Clause, format 2	syntax	12.2
+lr156a	156	5.4.3 CHARACTER TYPE Clause, format 3	syntax	12.2
+lr159a	159	5.4.4 ENCODING Clause	syntax	12.2
+lr161a	161	5.4.5 EXTERNAL Clause	syntax	12.2
+lr162a	162	5.4.6 GLOBAL Clause	syntax	12.2
+lr162b	162	5.4.7 JUSTIFIED Clause	syntax	12.2
+lr163a	163	5.4.8 OCCURS Clause, format 1	syntax	12.2
+lr163b	163	5.4.8 OCCURS Clause, format 2	syntax	12.2
+lr165a	165	5.4.9 PICTURE Clause	syntax	12.2
+lr176a	176	5.4.10 PRINTING POSITION Clause	syntax	12.2
+lr177a	177	5.4.11 REDEFINES Clause	syntax	12.2
+lr178a	178	5.4.12 RENAMES Clause	syntax	12.2
+lr179a	179	5.4.13 SIGN Clause	syntax	12.2
+lr180a	180	5.4.14 SYNCHRONIZED Clause	syntax	12.2
+lr182a	182	5.4.15 TYPE Clause	syntax	12.2
+lr183a	183	5.4.16 TYPEDEF Clause	syntax	12.2
+lr184a	184	5.4.17 USAGE Clause	syntax	12.2
+lr191a	191	5.4.18 VALUE Clause, format 1	syntax	12.2
+lr191b	191	5.4.18 VALUE Clause, format 2	syntax	12.2
+lr193a	193	5.5 Screen Data Description Entry, format 1	syntax	12.2
+lr194a	194	5.5 Screen Data Description Entry, format 2	syntax	12.2
+lr194b	194	5.5 Screen Data Description Entry, format 3	syntax	12.2
+lr196a	196	5.5.1 AUTO Clause	syntax	12.2
+lr196b	196	5.5.2 BACKGROUND-COLOR Clause	syntax	12.2
+lr197a	197	5.5.3 BELL Clause	syntax	12.2
+lr197b	197	5.5.4 BLANK LINE Clause	syntax	12.2
+lr197c	197	5.5.5 BLANK SCREEN Clause	syntax	12.2
+lr198a	198	5.5.6 BLANK WHEN ZERO Clause	syntax	12.2
+lr198b	198	5.5.7 BLINK Clause	syntax	12.2
+lr199a	199	5.5.8 COLUMN NUMBER Clause	syntax	12.2
+lr200a	200	5.5.9 ERASE Clause	syntax	12.2
+lr200b	200	5.5.10 FOREGROUND-COLOR Clause	syntax	12.2
+lr201a	201	5.5.11 FULL Clause	syntax	12.2
+lr202a	202	5.5.12 HIGHLIGHT Clause	syntax	12.2
+lr202b	202	5.5.13 JUSTIFIED Clause	syntax	12.2
+lr202c	202	5.5.14 LINE NUMBER Clause	syntax	12.2
+lr203a	203	5.5.15 LOWLIGHT Clause	syntax	12.2
+lr203b	203	5.5.16 PICTURE Clause	syntax	12.2
+lr205a	205	5.5.17 REQUIRED Clause	syntax	12.2
+lr205b	205	5.5.18 REVERSE-VIDEO Clause	syntax	12.2
+lr206a	206	5.5.19 SECURE Clause	syntax	12.2
+lr206b	206	5.5.20 SIGN Clause	syntax	12.2
+lr206c	206	5.5.21 UNDERLINE Clause	syntax	12.2
+lr206d	206	5.5.22 USAGE Clause	syntax	12.2
+lr207a	207	5.5.23 VALUE Clause	syntax	12.2
+lr207b	207	5.6 Report Description Entry	syntax	12.2
+lr209a	209	5.6.1 CODE Clause	syntax	12.2
+lr209b	209	5.6.2 CONTROL Clause	syntax	12.2
+lr210a	210	5.6.3 PAGE Clause	syntax	12.2
+lr212a	212	5.7 Report Group Description Entry, format 1	syntax	12.2
+lr213a	213	5.7 Report Group Description Entry, format 2	syntax	12.2
+lr213b	213	5.7 Report Group Description Entry, format 3	syntax	12.2
+lr215a	215	5.7.1 COLUMN NUMBER Clause	syntax	12.2
+lr215b	215	5.7.2 GROUP INDICATE Clause	syntax	12.2
+lr216a	216	5.7.3 LINE NUMBER Clause	syntax	12.2
+lr217a	217	5.7.4 NEXT GROUP Clause	syntax	12.2
+lr217b	217	5.7.5 SIGN Clause	syntax	12.2
+lr218a	218	5.7.6 SOURCE Clause	syntax	12.2
+lr218b	218	5.7.7 SUM Clause	syntax	12.2
+lr220a	220	5.7.8 TYPE Clause	syntax	12.2
+lr224a	224	5.7.9 USAGE Clause	syntax	12.2
+lr224b	224	5.7.10 VALUE Clause	syntax	12.2
