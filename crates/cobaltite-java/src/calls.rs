@@ -73,6 +73,9 @@ pub(crate) struct World<'a> {
     pub calls_back: bool,
     /// [MF] Some program uses SortedCollection.
     pub sorts: bool,
+    /// [MF] Some program uses COBOLComp5 or cobolcompx, whose instances hold numbers in the order
+    /// of COMP-5 or COMP-X.
+    pub numbers: bool,
 }
 
 /// A parameter of a program.
@@ -139,6 +142,7 @@ impl<'a> World<'a> {
                 for class in set.chain(sent) {
                     out.calls_back |= crate::objects::CALLING_BACK.contains(&class);
                     out.sorts |= class == cobaltite_runtime::objects::SORTED;
+                    out.numbers |= [cobaltite_runtime::objects::COMP5, cobaltite_runtime::objects::COMPX].contains(&class);
                 }
             }
         }

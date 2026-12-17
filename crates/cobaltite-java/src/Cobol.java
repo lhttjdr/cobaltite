@@ -3408,7 +3408,7 @@ final class Cobol {
                 throw fail("not supported: INVOKE " + item.name + " AS a class of data of " + t.size() + " bytes, as " + item.name + " has " + bytes.length
                         + " and the manual does not tell which bytes the instance has then");
             }
-            return toIntrinsicData(t, bytes, item, name, gives, given, givenArea, arguments);
+            return toIntrinsicData(t, bytes, item, null, name, gives, given, givenArea, arguments);
         }
 
         /** [MF] The number which data of COBOLComp5 or cobolcompx hold, without a sign, as `number_in` of cobaltite-runtime. */
@@ -3464,8 +3464,48 @@ final class Cobol {
             return (int) value;
         }
 
+        /** [MF] Sets the data of an instance of an intrinsic class, in an item or in an object, as `put_held` of cobaltite-runtime. */
+        private static void putHeld(Arg item, Instance self, byte[] bytes) {
+            if (self != null) {
+                byte[] held = ((Value) self.library).bytes();
+                System.arraycopy(bytes, 0, held, 0, held.length);
+            } else {
+                item.area.put(1, bytes.length, textOf(bytes));
+            }
+        }
+
+        /** [MF] The bytes of a number of COBOLComp5 or cobolcompx of a size, as `number_bytes` of cobaltite-runtime. */
+        private static byte[] numberBytes(Intrinsic intrinsic, java.math.BigInteger number, int size) {
+            boolean little = intrinsic == Intrinsic.COMP_5 && isLittle;
+            byte[] bytes = new byte[size];
+            for (int i = 0; i < size; i++) {
+                byte b = number.shiftRight(8 * i).byteValue();
+                bytes[little ? i : size - 1 - i] = b;
+            }
+            return bytes;
+        }
+
+        /** [MF] The instance of an intrinsic class which an argument refers to, as `instance_in` of cobaltite-runtime. */
+        private static Value instanceIn(String m, Arg argument) {
+            if (argument.area == null && argument.object != 0) {
+                Instance i = all.get((int) argument.object - 1);
+                if (!i.isGone && i.library instanceof Value v) {
+                    return v;
+                }
+            }
+            throw fail("not supported: " + q(m) + " with " + argument.name + ", which does not refer to an instance of an intrinsic class, as only the size and the value of one are known to it");
+        }
+
+        /** [MF] Characters which a method gives back: with INVOKE ... AS as data, else as a new instance of the template (clpicx0b). */
+        private static Object giveHeld(String m, int gives, String given, Area givenArea, Instance self, byte[] bytes, Template t) {
+            if (self == null) {
+                return giveBytes(m, gives, given, givenArea, bytes);
+            }
+            return giveObject(m, gives, given, madeLibrary(new Value(t, bytes), false));
+        }
+
         /** [MF] A message to intrinsic data as an instance of an intrinsic class, as `to_intrinsic_data` of cobaltite-runtime. */
-        private static Object toIntrinsicData(Template t, byte[] bytes, Arg item, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+        private static Object toIntrinsicData(Template t, byte[] bytes, Arg item, Instance self, String name, int gives, String given, Area givenArea, Arg[] arguments) {
             String c = t.intrinsic().className;
             boolean isPicX = t.intrinsic() == Intrinsic.PIC_X;
             String truth = t.intrinsic() == Intrinsic.COMP_5 ? "PIC 99 COMP-5" : "PIC 99 COMP-X";
@@ -3487,6 +3527,89 @@ final class Cobol {
                     };
                     return giveBoolean(compared[k], gives, given, value, truth);
                 }
+            }
+            String[] byObject = {"lessThan", "greaterThan", "equal", "lessThanOrEqual", "greaterThanOrEqual"};
+            for (int k = 0; k < byObject.length; k++) {
+                if (name.equalsIgnoreCase(byObject[k])) {
+                    byte[] o = instanceIn(byObject[k], one(byObject[k], arguments)).bytes();
+                    fits(byObject[k], c, isPicX, o.length);
+                    int order = isPicX ? compareCharacters(bytes, o) : numberIn(t.intrinsic(), bytes).compareTo(numberIn(t.intrinsic(), o));
+                    boolean value = switch (k) {
+                        case 0 -> order < 0;
+                        case 1 -> order > 0;
+                        case 2 -> order == 0;
+                        case 3 -> order <= 0;
+                        default -> order >= 0;
+                    };
+                    return giveBoolean(byObject[k], gives, given, value, "PIC 99 COMP-5");
+                }
+            }
+            if (name.equalsIgnoreCase("equalsIgnoreCase") && isPicX) {
+                byte[] o = instanceIn("equalsIgnoreCase", one("equalsIgnoreCase", arguments)).bytes();
+                boolean same = o.length == bytes.length
+                        && java.util.Arrays.equals(folded(bytes, true, "equalsIgnoreCase", c), folded(o, true, "equalsIgnoreCase", c));
+                return giveBoolean("equalsIgnoreCase", gives, given, same, "PIC 99 COMP-X");
+            }
+            if (name.equalsIgnoreCase("compareTo") && isPicX) {
+                byte[] o = instanceIn("compareTo", one("compareTo", arguments)).bytes();
+                return giveInteger("compareTo", gives, given, Integer.signum(compareCharacters(bytes, o)));
+            }
+            if (name.equalsIgnoreCase("indexOfString") && isPicX) {
+                if (arguments.length != 2) {
+                    throw fail("the method \"indexOfString\" has two parameters");
+                }
+                long start = indexIn("indexOfString", arguments[1]);
+                if (start < 1 || start > bytes.length) {
+                    throw raised(arguments[1].name + " is " + start + ", which is outside the bounds of the " + c + " data, 1 to " + bytes.length + ", for \"indexOfString\"");
+                }
+                byte[] o = instanceIn("indexOfString", arguments[0]).bytes();
+                long found = 0;
+                for (int i = (int) start; bytes.length + 1 >= i + o.length; i++) {
+                    if (java.util.Arrays.equals(bytes, i - 1, i - 1 + o.length, o, 0, o.length)) {
+                        found = i;
+                        break;
+                    }
+                }
+                return giveWord("indexOfString", gives, given, found);
+            }
+            if (name.equalsIgnoreCase("concat") && isPicX) {
+                byte[] o = instanceIn("concat", one("concat", arguments)).bytes();
+                byte[] made = java.util.Arrays.copyOf(bytes, bytes.length + o.length);
+                System.arraycopy(o, 0, made, bytes.length, o.length);
+                return giveHeld("concat", gives, given, givenArea, self, made, new Template(Intrinsic.PIC_X, made.length));
+            }
+            if (name.equalsIgnoreCase("asSeparateLines") && isPicX) {
+                noArguments("asSeparateLines", arguments);
+                List<Long> elements = new ArrayList<>();
+                int from = 0;
+                for (int i = 0; i <= bytes.length; i++) {
+                    if (i == bytes.length || bytes[i] == '\n') {
+                        if (i > from) {
+                            byte[] line = java.util.Arrays.copyOfRange(bytes, from, i);
+                            elements.add(madeLibrary(new Value(new Template(Intrinsic.PIC_X, line.length), line), false));
+                        }
+                        from = i + 1;
+                    }
+                }
+                return giveObject("asSeparateLines", gives, given, madeLibrary(new Ordered(elements, 5, null), false));
+            }
+            boolean toComp5 = name.equalsIgnoreCase("asCOMP5");
+            if ((toComp5 || name.equalsIgnoreCase("asCompX")) && !isPicX) {
+                noArguments(name, arguments);
+                Intrinsic to = toComp5 ? Intrinsic.COMP_5 : Intrinsic.COMP_X;
+                long made;
+                if (self != null && to == t.intrinsic()) {
+                    made = all.indexOf(self) + 1;
+                } else {
+                    byte[] value = numberBytes(to, numberIn(t.intrinsic(), bytes), t.size());
+                    made = madeLibrary(new Value(new Template(to, t.size()), value), false);
+                }
+                return giveObject(name, gives, given, made);
+            }
+            if (name.equalsIgnoreCase("asPicX") && !isPicX) {
+                noArguments("asPicX", arguments);
+                byte[] digits = digitsOf(numberIn(t.intrinsic(), bytes));
+                return giveObject("asPicX", gives, given, madeLibrary(new Value(new Template(Intrinsic.PIC_X, digits.length), digits), false));
             }
             if (name.equalsIgnoreCase("equalsIgnoreCasebyLengthValue") && isPicX) {
                 byte[] o = otherData("equalsIgnoreCasebyLengthValue", c, true, arguments);
@@ -3524,7 +3647,7 @@ final class Cobol {
                     throw fail("\"setValue\" reads " + t.size() + " bytes, the size of the intrinsic, but " + arguments[0].name + " has " + from.length
                             + ", so it would read past its end");
                 }
-                item.area.put(1, t.size(), textOf(java.util.Arrays.copyOf(from, t.size())));
+                putHeld(item, self, java.util.Arrays.copyOf(from, t.size()));
                 return null;
             }
             if (name.equalsIgnoreCase("hash")) {
@@ -3564,13 +3687,14 @@ final class Cobol {
                 }
                 byte[] changed = bytes.clone();
                 changed[(int) i - 1] = character[0];
-                item.area.put(1, changed.length, textOf(changed));
+                putHeld(item, self, changed);
                 return null;
             }
             boolean isUpper = name.equalsIgnoreCase("asUppercase");
             if ((isUpper || name.equalsIgnoreCase("asLowercase") || name.equalsIgnoreCase("asPicX") || name.equalsIgnoreCase("trimBlanks")) && isPicX) {
                 noArguments(name, arguments);
                 byte[] made;
+                Template of = t;
                 if (name.equalsIgnoreCase("asPicX")) {
                     made = bytes.clone();
                 } else if (name.equalsIgnoreCase("trimBlanks")) {
@@ -3585,18 +3709,39 @@ final class Cobol {
                     while (bytes[last] == ' ') {
                         last--;
                     }
-                    made = new byte[bytes.length];
+                    int size = last - first + 1;
+                    made = new byte[self == null ? bytes.length : size];
                     java.util.Arrays.fill(made, (byte) ' ');
-                    System.arraycopy(bytes, first, made, 0, last - first + 1);
+                    System.arraycopy(bytes, first, made, 0, size);
+                    of = new Template(Intrinsic.PIC_X, size);
                 } else {
                     made = folded(bytes, isUpper, name, c);
                 }
-                return giveBytes(name, gives, given, givenArea, made);
+                return giveHeld(name, gives, given, givenArea, self, made, of);
             }
             if (name.equalsIgnoreCase("asCharacterArray") || (name.equalsIgnoreCase("description") && !isPicX)) {
                 noArguments(name, arguments);
                 byte[] characters = isPicX ? bytes.clone() : digitsOf(numberIn(t.intrinsic(), bytes));
                 return giveObject(name, gives, given, newCharacters(characters, false));
+            }
+            if (name.equalsIgnoreCase("description")) {
+                throw fail("not supported: \"description\" of " + c + ", which is the \"description\" of a CharacterArray of its characters (clpicx0e, picx.cbl), whose value no page tells");
+            }
+            if (name.equalsIgnoreCase("getAddress")) {
+                throw fail("not supported: \"getAddress\" of " + c
+                        + " (clintr05), as the page does not tell how long the address stays good, nor whether with INVOKE ... AS it is that of the item, and the source of 1996 does not have the method");
+            }
+            if (self != null) {
+                if (name.equalsIgnoreCase("finalize")) {
+                    noArguments(name, arguments);
+                    self.isGone = true;
+                    return giveObject(name, gives, given, 0);
+                }
+                if (name.equalsIgnoreCase("isClass")) {
+                    noArguments(name, arguments);
+                    return giveBoolean(name, gives, given, false, "PIC 99 COMP-5");
+                }
+                throw fail("not supported: the method " + q(name) + " of an instance of " + c + " of the class library");
             }
             throw fail("not supported: the method " + q(name) + " of intrinsic data, which INVOKE ... AS sends a message to, of " + c);
         }
@@ -3611,10 +3756,15 @@ final class Cobol {
             if (given.length < n) {
                 throw fail(q(m) + " reads " + n + " bytes of " + arguments[1].name + ", which has " + given.length + ", so it would read past its end");
             }
+            fits(m, c, isPicX, n);
+            return java.util.Arrays.copyOf(given, n);
+        }
+
+        /** [MF] The length of the data which a comparison of intrinsic data compares with, as in `to_intrinsic_data` of cobaltite-runtime. */
+        private static void fits(String m, String c, boolean isPicX, int n) {
             if (n == 0 || (!isPicX && n > 8)) {
                 throw fail("not supported: " + q(m) + " of " + c + " with the length " + n + ", as the data it compares with has 1 to " + (isPicX ? "any number of" : "8") + " bytes");
             }
-            return java.util.Arrays.copyOf(given, n);
         }
 
         /** [MF] A message to a class of the class library, by its name or its class object. */
@@ -3710,7 +3860,9 @@ final class Cobol {
             if (library instanceof CallbackOf c) {
                 return toCallback(object, c, name, gives, given, givenArea, arguments);
             }
-            throw new AssertionError("the elements of collections of values are given back as data");
+            // An instance of an intrinsic class: the elements of collections of values are given back as data.
+            Value v = (Value) library;
+            return toIntrinsicData(v.template(), v.bytes().clone(), null, object, name, gives, given, givenArea, arguments);
         }
 
         /** [MF] "ofValues" of Dictionary and IdentityDictionary (cldict0u, 7.3), as `to_dictionaries` of cobaltite-runtime. */
@@ -4882,6 +5034,34 @@ final class Cobol {
             if (name.equalsIgnoreCase("baseClass")) {
                 noArguments(name, arguments);
                 return giveObject(name, gives, given, libraryClass(template.intrinsic().file));
+            }
+            if (name.equalsIgnoreCase("new")) {
+                // Of low-values, as "withLength" by "new" (clintr0i, clpicx0p, picx.cbl).
+                noArguments("new", arguments);
+                return giveObject("new", gives, given, madeLibrary(new Value(template, new byte[template.size()]), false));
+            }
+            boolean withLength = !isNumber && (name.equalsIgnoreCase("withLength") || name.equalsIgnoreCase("withLengthValue"));
+            if (name.equalsIgnoreCase("withValue") || withLength) {
+                // clintr0q, clpicx0p, clpicx0q.
+                String m = name.equalsIgnoreCase("withValue") ? "withValue" : name.equalsIgnoreCase("withLength") ? "withLength" : "withLengthValue";
+                int expected = m.equals("withLengthValue") ? 2 : 1;
+                if (arguments.length != expected) {
+                    throw fail("the method " + q(m) + " has " + (expected == 2 ? "two parameters" : "one parameter"));
+                }
+                int size = m.equals("withValue") ? template.size() : sizeIn(m, arguments[0]);
+                Arg value = m.equals("withValue") ? arguments[0] : m.equals("withLengthValue") ? arguments[1] : null;
+                if (size == 0) {
+                    throw fail("not supported: " + q(m) + " of " + c + " for data of 0 bytes, as \"newClass\", which it sends, makes a clone for 1 byte or more");
+                }
+                byte[] bytes = new byte[size];
+                if (value != null) {
+                    byte[] from = value.bytes();
+                    if (from.length < size) {
+                        throw fail(q(m) + " reads " + size + " bytes, but " + value.name + " has " + from.length + ", so it would read past its end");
+                    }
+                    bytes = java.util.Arrays.copyOf(from, size);
+                }
+                return giveObject(m, gives, given, madeLibrary(new Value(new Template(template.intrinsic(), size), bytes), false));
             }
             if (!name.equalsIgnoreCase("newClass")) {
                 throw fail("not supported: the method " + q(name) + " of the intrinsic class " + c + " of the class library");
