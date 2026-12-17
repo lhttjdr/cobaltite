@@ -2693,6 +2693,7 @@ final class Cobol {
                 "registerBaseMessageFile", "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback",
                 "setDelegate", "setEvent", "setTraceLevel", "size", "sizeInBytes", "species", "translateEvent",
                 "translateEventToSignal", "whatdidntIUnderstand");
+        private static final List<String> RAISING = List.of("raiseException");
         /** The methods of the NilObject. */
         private static final List<String> OF_NIL = List.of(
                 "asParameter", "copy", "deepCopy", "display", "equal", "finalize", "getAddress", "new", "shallowCopy",
@@ -2725,19 +2726,74 @@ final class Cobol {
             final Area area;
             final String name;
             final int shape;
+            /** Where an object reference is, which a Callback stores, or null: reads and changes it. */
+            final java.util.function.LongSupplier getter;
+            final java.util.function.LongConsumer setter;
+            /** {@link #BY_REFERENCE}, {@link #BY_CONTENT} or {@link #BY_VALUE}. */
+            final int passing;
 
             Arg(long object, String name) {
+                this(object, null, null, name, BY_REFERENCE);
+            }
+
+            Arg(Area area, String name, int shape) {
+                this(area, name, shape, BY_REFERENCE);
+            }
+
+            /** An object reference, with where it is. */
+            Arg(long object, java.util.function.LongSupplier getter, java.util.function.LongConsumer setter, String name, int passing) {
                 this.object = object;
                 this.area = null;
                 this.name = name;
                 this.shape = SHAPE_OBJECT;
+                this.getter = getter;
+                this.setter = setter;
+                this.passing = passing;
             }
 
-            Arg(Area area, String name, int shape) {
+            /** Storage of the class library for an object reference. */
+            Arg(java.util.function.LongSupplier getter, java.util.function.LongConsumer setter, String name, int passing) {
+                this(getter.getAsLong(), getter, setter, name, passing);
+            }
+
+            Arg(Area area, String name, int shape, int passing) {
                 this.object = 0;
                 this.area = area;
                 this.name = name;
                 this.shape = shape;
+                this.getter = null;
+                this.setter = null;
+                this.passing = passing;
+            }
+
+            /** The object which the object reference refers to now. */
+            long current() {
+                return getter != null ? getter.getAsLong() : object;
+            }
+
+            /** A method which the class library called changed the object reference. */
+            void setObject(long o) {
+                if (setter != null) {
+                    setter.accept(o);
+                } else if (o != object) {
+                    throw fail("not supported in Java: a method which the class library calls changes " + name + ", which is not an item");
+                }
+            }
+
+            /** The characters of the item, for a parameter of a method which the class library calls, which has {@code size}. */
+            String textFor(int size, String parameter) {
+                if (area == null) {
+                    throw fail("not supported in Java: " + name + ", which is not an item, for " + parameter + " of a method which the class library calls");
+                }
+                if (area.size < size) {
+                    throw fail(name + " is shorter than " + parameter + ", which a method which the class library calls gets");
+                }
+                return area.text().substring(0, size);
+            }
+
+            /** What the method left in the parameter. */
+            void setText(String text) {
+                area.put(1, text.length(), text);
             }
 
             boolean isObject() {
@@ -3042,11 +3098,18 @@ final class Cobol {
             final List<Long> elements;
             final int capacity;
             final Template values;
+            /** For a SortedCollection how it sorts, else null. */
+            final Sorted sorted;
 
             Ordered(List<Long> elements, int capacity, Template values) {
+                this(elements, capacity, values, null);
+            }
+
+            Ordered(List<Long> elements, int capacity, Template values, Sorted sorted) {
                 this.elements = elements;
                 this.capacity = capacity;
                 this.values = values;
+                this.sorted = sorted;
             }
         }
 
@@ -3098,7 +3161,10 @@ final class Cobol {
             if (library instanceof ArrayOf) {
                 return ARRAY;
             }
-            return ORDERED;
+            if (library instanceof CallbackOf c) {
+                return c.receiver != 0 ? CALLBACK : ENTRY_CALLBACK;
+            }
+            return ((Ordered) library).sorted != null ? SORTED : ORDERED;
         }
 
         /** What the class object of a class of the class library is, by its file (18.2.1). */
@@ -3171,7 +3237,13 @@ final class Cobol {
                     return toBags(name, gives, given, arguments);
                 case ARRAY:
                 case ORDERED:
+                case SORTED:
                     return toSequences(file, name, gives, given, arguments);
+                case CALLBACK:
+                case ENTRY_CALLBACK:
+                    return toCallbacks(file.equals(CALLBACK), name, gives, given, arguments);
+                case EXCEPTION_MANAGER:
+                    return toExceptionManager(name, gives, given, arguments);
                 case ASSOCIATION:
                     return toAssociations(name, gives, given, arguments);
                 case PICX:
@@ -3211,8 +3283,14 @@ final class Cobol {
             if (library instanceof ArrayOf a) {
                 return toArray(object, a, name, gives, given, givenArea, arguments);
             }
+            if (library instanceof Ordered o && o.sorted != null) {
+                return toSorted(object, o, name, gives, given, givenArea, arguments);
+            }
             if (library instanceof Ordered o) {
                 return toOrdered(object, o, name, gives, given, givenArea, arguments);
+            }
+            if (library instanceof CallbackOf c) {
+                return toCallback(object, c, name, gives, given, givenArea, arguments);
             }
             throw new AssertionError("the elements of collections of values are given back as data");
         }
@@ -3531,12 +3609,15 @@ final class Cobol {
         /** [MF] "ofReferences" and "ofValues" of Array and OrderedCollection (clseqn0s, clseqn0t). */
         private static Object toSequences(String file, String name, int gives, String given, Arg[] arguments) {
             boolean isArray = file.equals(ARRAY);
-            Made made = madeFor(isArray ? "Array" : "OrderedCollection", arguments, name);
+            Made made = madeFor(isArray ? "Array" : file.equals(ORDERED) ? "OrderedCollection" : "SortedCollection", arguments, name);
             Object library;
             if (isArray) {
                 library = new ArrayOf(new ArrayList<>(java.util.Collections.nCopies(made.size(), 0L)), made.values());
-            } else {
+            } else if (file.equals(ORDERED)) {
                 library = new Ordered(new ArrayList<>(), made.size(), made.values());
+            } else {
+                // "A SortedCollection expands to accommodate new elements if you add more than the initially specified size" (clsrtd00).
+                library = new Ordered(new ArrayList<>(), made.size(), made.values(), new Sorted());
             }
             return giveObject("ofReferences", gives, given, madeLibrary(library, false));
         }
@@ -3653,8 +3734,8 @@ final class Cobol {
 
         /** [MF] A message to an OrderedCollection (clordc00), as `to_ordered` of cobaltite-runtime. */
         private static Object toOrdered(Instance object, Ordered c, String name, int gives, String given, Area givenArea, Arg[] arguments) {
-            String which = "an OrderedCollection";
-            String the = "the OrderedCollection";
+            String which = c.sorted != null ? "a SortedCollection" : "an OrderedCollection";
+            String the = c.sorted != null ? "the SortedCollection" : "the OrderedCollection";
             List<Long> elements = c.elements;
             if (name.equalsIgnoreCase("add") || name.equalsIgnoreCase("addLast") || name.equalsIgnoreCase("addFirst")) {
                 // (cldyar01, clordc08, clordc07)
@@ -4385,6 +4466,811 @@ final class Cobol {
         }
 
 
+        /** The files of Callback, entryCallback, the ExceptionManager and SortedCollection (clcalb00, clentr00, clexpt00, clsrtd00). */
+        static final String CALLBACK = "callback";
+        static final String ENTRY_CALLBACK = "entrycll";
+        static final String EXCEPTION_MANAGER = "exptnmgr";
+        static final String SORTED = "srtdclln";
+
+        /** How an argument of INVOKE is passed: BY CONTENT passes a copy, which the program made. */
+        static final int BY_REFERENCE = 0;
+        static final int BY_CONTENT = 1;
+        static final int BY_VALUE = 2;
+
+        /**
+         * [MF] A method written in COBOL, or a program, which the class library calls with the addresses of its
+         * parameters, which are arguments of INVOKE: a Callback, an entryCallback, an exception handler or the sort method
+         * of a SortedCollection.
+         */
+        interface Entered {
+            /**
+             * Calls it with these: gives back what it gives back, a Long for an object reference, a Number for a number,
+             * or null for nothing.
+             */
+            Object enter(Arg[] arguments);
+
+            /** Its name, for messages. */
+            String name();
+
+            /** The object of a method, 0 for a program. */
+            long receiver();
+
+            /** How many parameters it has. */
+            int parameters();
+
+            /** The first of the first {@code count} parameters which is BY VALUE, or null. */
+            String byValue(int count);
+
+            /** The name of the item after RETURNING, or null without RETURNING. */
+            String given();
+
+            /** It gives back a number of one byte, as PIC X COMP-5 is. */
+            boolean givesByte();
+
+            /** Whether what it gives back is an object reference. */
+            boolean givesObject();
+        }
+
+        /** Before a method or program which the class library calls gets its arguments: there must be as many as it has parameters. */
+        static void count(Arg[] arguments, int parameters, String name) {
+            if (arguments.length != parameters) {
+                throw fail("not supported in Java: " + name + " with " + arguments.length + " parameters from the class library, which has "
+                        + parameters);
+            }
+        }
+
+        /** The first of the first {@code count} of these names of parameters BY VALUE, null for the others, which is not null. */
+        static String byValue(int count, String... names) {
+            for (int i = 0; i < count && i < names.length; i++) {
+                if (names[i] != null) {
+                    return names[i];
+                }
+            }
+            return null;
+        }
+
+        /** The methods and programs which are executing, with the object of each method, the last last, for "active". */
+        private static final List<Object[]> running = new ArrayList<>();
+
+        /** A method or a program starts. */
+        static void running(Object method, long object) {
+            running.add(new Object[] {method.getClass(), object});
+        }
+
+        /** It came back. */
+        static void ranOut() {
+            running.remove(running.size() - 1);
+        }
+
+        /** The programs which an entryCallback can call by its name, as the INVOKE which sends "invoke" finds them. */
+        static java.util.function.Function<String, Entered> entries = name -> null;
+
+        /** The byte order of COMP-5 of the program which sends a message to a SortedCollection. */
+        static boolean isLittle;
+
+        /** [MF] A Callback or an entryCallback (receiver 0), as `Library::Callback` and `Library::EntryCallback` of cobaltite-runtime. */
+        private static final class CallbackOf {
+            final long receiver;
+            final String message;
+            final List<Arg> parameters;
+
+            CallbackOf(long receiver, String message, List<Arg> parameters) {
+                this.receiver = receiver;
+                this.message = message;
+                this.parameters = parameters;
+            }
+        }
+
+        /** [MF] How a SortedCollection sorts: the receiver and the name of the method of "setSortMethod", and whether "addNoSort" left it unsorted. */
+        private static final class Sorted {
+            long receiver;
+            String method;
+            boolean isUnsorted;
+        }
+
+        /** The exception handlers which "register" of the ExceptionManager stored: the object and its Callback. */
+        private static final List<long[]> handlers = new ArrayList<>();
+
+        /** The SortedCollections which sort their elements now. */
+        private static final List<Ordered> sorting = new ArrayList<>();
+
+        /**
+         * [MF] "new" of Callback, which stores "the receiver aReceiver, the message selector aMessageName and up to six
+         * parameters" (clcalb06), and of entryCallback (clentr09), as the interpreter's `to_callbacks`.
+         */
+        private static Object toCallbacks(boolean isCallback, String name, int gives, String given, Arg[] arguments) {
+            String which = isCallback ? "Callback" : "entryCallback";
+            if (!name.equalsIgnoreCase("new")) {
+                throw fail("not supported: the method " + q(name) + " of the class " + which + " of the class library");
+            }
+            if (isCallback && arguments.length == 0) {
+                throw fail("the method \"new\" of Callback takes the receiver and the name of the message");
+            }
+            int first = isCallback ? 1 : 0;
+            if (arguments.length == first) {
+                throw fail("the method \"new\" of " + which + " takes the name of the " + (isCallback ? "message" : "entry-point"));
+            }
+            int count = arguments.length - first - 1;
+            if (count > 6) {
+                throw raised(q("new") + " of " + which + " gets " + count + " parameters after the name, more than six");
+            }
+            long receiver = isCallback ? receiverOf("the method \"new\" of Callback", arguments[0]) : 0;
+            String message = messageOf(which, "the method \"new\" of " + which, arguments[first]);
+            List<Arg> parameters = new ArrayList<>();
+            for (int i = first + 1; i < arguments.length; i++) {
+                parameters.add(addressOf(which, "new", arguments[i]));
+            }
+            long made = madeLibrary(new CallbackOf(receiver, message, parameters), false);
+            return giveObject("new", gives, given, made);
+        }
+
+        /** [MF] The receiver of a Callback: an object or class object of a class written in COBOL. */
+        private static long receiverOf(String of, Arg argument) {
+            if (!argument.isObject()) {
+                throw fail(of + " takes the receiver in an object reference, but " + argument.name + " is not one");
+            }
+            long o = argument.object;
+            if (o != 0 && o > all.size()) {
+                throw fail(argument.name + " does not refer to an object");
+            }
+            if (o == 0) {
+                throw fail("not supported: a Callback whose receiver " + argument.name + " is null, the NilObject, whose methods are not written in COBOL");
+            }
+            Instance i = all.get((int) o - 1);
+            if (i.isGone) {
+                throw fail(argument.name + " refers to an object which \"finalize\" destroyed");
+            }
+            if (i.library != null) {
+                throw fail("not supported: a Callback whose receiver " + argument.name
+                        + " is an object of the class library, whose methods are not written in COBOL");
+            }
+            return o;
+        }
+
+        /**
+         * [MF] The name in the PIC X(80) "amessagename", which ends at a space (clentr06); "The maximum message length is
+         * 30 characters" (clcalb00, clentr00).
+         */
+        private static String messageOf(String which, String of, Arg argument) {
+            if ((argument.shape & SHAPE_TEXT) == 0) {
+                throw fail(of + " takes the name in PIC X(80), but " + argument.name + " is not alphanumeric");
+            }
+            byte[] all = argument.bytes();
+            int end = 0;
+            while (end < all.length && all[end] != ' ') {
+                end++;
+            }
+            if (end == 0) {
+                throw fail(of + " takes a name, but " + argument.name + " starts with a space");
+            }
+            for (int i = 0; i < end; i++) {
+                if (all[i] == 0) {
+                    throw fail("not supported: a name with x\"00\" in it for " + which + ", as its pages tell only of a space after it");
+                }
+            }
+            if (end > 30) {
+                throw fail("not supported: a name of " + end + " characters for " + which
+                        + ", as \"the maximum message length is 30 characters\" and the pages do not tell what happens to a longer one");
+            }
+            return textOf(java.util.Arrays.copyOf(all, end));
+        }
+
+        /** [MF] An object reference which a Callback or entryCallback passes on: BY REFERENCE, or BY CONTENT for "invoke". */
+        private static Arg addressOf(String which, String method, Arg argument) {
+            if (!argument.isObject()) {
+                throw fail("the method " + q(method) + " of " + which + " takes object references, but " + argument.name + " is not one");
+            }
+            boolean isStored = method.equals("new");
+            if (argument.passing == BY_REFERENCE || argument.passing == BY_CONTENT && !isStored) {
+                return argument;
+            }
+            if (isStored) {
+                throw fail("not supported: " + argument.name + " BY CONTENT or BY VALUE for \"new\" of " + which
+                        + ", which stores the addresses of the parameters");
+            }
+            throw fail("not supported: " + argument.name + " BY VALUE for \"invoke\" of " + which + ", which passes addresses");
+        }
+
+        /** [MF] A message to a Callback or entryCallback (clcalb00, clentr00), as the interpreter's `to_callback`. */
+        private static Object toCallback(Instance object, CallbackOf c, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            boolean isCallback = c.receiver != 0;
+            String which = isCallback ? "Callback" : "entryCallback";
+            if (name.equalsIgnoreCase("invoke")) {
+                return invokeCallback(c, gives, given, arguments);
+            }
+            if (name.equalsIgnoreCase("getMessage")) {
+                // "Returns 81 characters as it includes the space terminator" (clentr06).
+                noArguments("getMessage", arguments);
+                byte[] bytes = java.util.Arrays.copyOf(bytesOf(c.message), 81);
+                java.util.Arrays.fill(bytes, c.message.length(), 81, (byte) ' ');
+                return giveBytes("getMessage", gives, given, givenArea, bytes);
+            }
+            if (name.equalsIgnoreCase("getReceiver") && isCallback) {
+                // "Return the receiver" (clcalb04).
+                noArguments("getReceiver", arguments);
+                return giveObject("getReceiver", gives, given, c.receiver);
+            }
+            if (name.equalsIgnoreCase("getParameter")) {
+                // "Return the value of the nth parameter" (clentr07).
+                if (arguments.length != 1) {
+                    throw fail("the method \"getParameter\" has one parameter");
+                }
+                Arg n = arguments[0];
+                Long i = (n.shape & SHAPE_LITTLE) != 0 ? wordIn(n) : null;
+                if (i == null) {
+                    throw fail("the method \"getParameter\" takes PIC 9(9) COMP-5, but " + n.name + " is not described so");
+                }
+                if (i < 1 || i > c.parameters.size()) {
+                    throw fail("not supported: \"getParameter\" " + i + " of " + which + " with " + c.parameters.size()
+                            + " parameters, as the page does not tell what it gives back then (clentr07)");
+                }
+                long o = c.parameters.get((int) (long) i - 1).current();
+                if (o < 0 || o > all.size()) {
+                    throw fail("the parameter " + i + " of " + which + " does not refer to an object");
+                }
+                return giveObject("getParameter", gives, given, o);
+            }
+            if (name.equalsIgnoreCase("equal")) {
+                // (clcalb02, clentr04)
+                if (arguments.length != 1) {
+                    throw fail("the method \"equal\" has one parameter");
+                }
+                Arg other = arguments[0];
+                if (!other.isObject()) {
+                    throw fail("the method \"equal\" takes an object reference, but " + other.name + " is not one");
+                }
+                if (other.object > all.size()) {
+                    throw fail(other.name + " does not refer to an object");
+                }
+                boolean isSame = false;
+                if (libraryOf(other.object) instanceof CallbackOf d) {
+                    if (isCallback && d.receiver != 0) {
+                        isSame = c.receiver == d.receiver && c.message.equalsIgnoreCase(d.message);
+                    } else if (!isCallback && d.receiver == 0) {
+                        if (!d.message.equals(c.message) && d.message.equalsIgnoreCase(c.message)) {
+                            throw fail("not supported: \"equal\" of entryCallbacks for " + q(c.message) + " and " + q(d.message)
+                                    + ", as the page does not tell whether names of entry-points have case");
+                        }
+                        isSame = d.message.equals(c.message);
+                    } else if (!isCallback) {
+                        throw fail("not supported: \"equal\" of an entryCallback with a Callback, as the page does not tell whether a Callback is \"an instance of EntryCallback\" for it");
+                    }
+                }
+                return giveBoolean("equal", gives, given, isSame, "PIC 99 COMP-5");
+            }
+            if (name.equalsIgnoreCase("active")) {
+                // "Return true if this bound method is executing in the current call chain" (clentr01).
+                noArguments("active", arguments);
+                return giveBoolean("active", gives, given, isCallbackActive(c), "PIC 99 COMP-5");
+            }
+            if (name.equalsIgnoreCase("finalize")) {
+                // (clcalb03, clentr05)
+                noArguments("finalize", arguments);
+                if (!isCallback && isCallbackActive(c)) {
+                    throw fail("not supported: \"finalize\" of an entryCallback for " + q(c.message)
+                            + ", which is executing, as the page tells only that it destroys one \"if it is not on the stack\" (clentr05)");
+                }
+                object.isGone = true;
+                return giveObject("finalize", gives, given, 0);
+            }
+            throw fail("not supported: the method " + q(name) + " of " + which + " of the class library");
+        }
+
+        /** [MF] Whether the method of a Callback for its receiver, or the program of an entryCallback, is executing. */
+        private static boolean isCallbackActive(CallbackOf c) {
+            Object m;
+            long object = c.receiver;
+            if (object != 0) {
+                Instance r = all.get((int) object - 1);
+                m = methodOf(object, r, hierarchy(r.kind), c.message);
+            } else {
+                m = entries.apply(c.message);
+            }
+            if (m == null) {
+                return false;
+            }
+            for (Object[] f : running) {
+                if (f[0] == m.getClass() && (long) f[1] == object) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** [MF] "invoke" of a Callback or entryCallback (clcalb05, clentr08), as the interpreter's `invoke_callback`. */
+        private static Object invokeCallback(CallbackOf c, int gives, String given, Arg[] arguments) {
+            boolean isCallback = c.receiver != 0;
+            String which = isCallback ? "Callback" : "entryCallback";
+            if (arguments.length > 9) {
+                throw raised("\"invoke\" of " + which + " gets " + arguments.length + " parameters, more than nine");
+            }
+            if (!isCallback && arguments.length > 3) {
+                throw fail("not supported: \"invoke\" of an entryCallback with " + arguments.length
+                        + " parameters, as its page says that more than three raise an exception, but lists nine (clentr08)");
+            }
+            List<Arg> parameters = new ArrayList<>(c.parameters);
+            for (Arg a : arguments) {
+                parameters.add(addressOf(which, "invoke", a));
+            }
+            return enterCallback(c.receiver, c.message, parameters, gives, given);
+        }
+
+        /** [MF] Calls the method of a Callback, or the program of an entryCallback, with these parameters, for an INVOKE. */
+        private static Object enterCallback(long receiver, String message, List<Arg> parameters, int gives, String given) {
+            String which = receiver != 0 ? "Callback" : "entryCallback";
+            Entered entered;
+            if (receiver == 0) {
+                entered = entries.apply(message);
+                if (entered == null) {
+                    throw fail("not supported: \"invoke\" of an entryCallback for " + q(message) + ", which is not a program of this run");
+                }
+                checkAddresses(entered, parameters.size(), which);
+            } else {
+                Instance r = all.get((int) receiver - 1);
+                if (r.isGone) {
+                    throw fail("\"invoke\" of a Callback whose receiver \"finalize\" destroyed");
+                }
+                List<Kind> classes = hierarchy(r.kind);
+                for (int i = classes.size() - 1; i >= 0; i--) {
+                    if (initialized.add(classes.get(i))) {
+                        classes.get(i).initialize();
+                    }
+                }
+                Object m = methodOf(receiver, r, classes, message);
+                if (m == null) {
+                    String what = r.isClass ? "the class object of" : "an object of";
+                    throw fail("not supported: \"invoke\" of a Callback with " + q(message) + ", which " + what + " " + r.kind.name
+                            + " has no method of its own for: only methods written in COBOL are executed from a Callback");
+                }
+                entered = (Entered) entered(r, m);
+                checkAddresses(entered, parameters.size(), which);
+                if (entered.given() == null && gives != GIVES_NOTHING) {
+                    throw fail("the method " + q(entered.name()) + " gives nothing back, but INVOKE has " + given + " after RETURNING");
+                }
+                if (entered.given() != null && gives == GIVES_NOTHING) {
+                    throw fail("the method " + q(entered.name()) + " gives something back, but INVOKE has no RETURNING");
+                }
+            }
+            if (gives != GIVES_NOTHING && gives != GIVES_OBJECT) {
+                throw fail("not supported in Java: " + given + " after RETURNING of \"invoke\" of " + which + ", which is not an object reference");
+            }
+            if (gives == GIVES_OBJECT && !entered.givesObject()) {
+                throw fail(entered.name() + " gives back " + entered.given() + ", which is not described as " + given);
+            }
+            Object back = entered.enter(parameters.toArray(new Arg[0]));
+            return gives == GIVES_OBJECT ? back : null;
+        }
+
+        /** [MF] A Callback or entryCallback passes addresses, which a parameter BY VALUE does not get. */
+        private static void checkAddresses(Entered entered, int count, String which) {
+            String byValue = entered.byValue(count);
+            if (byValue != null) {
+                throw fail(which + " passes the addresses of its parameters, but " + entered.name() + " has the parameter " + byValue + " BY VALUE");
+            }
+        }
+
+        /** [MF] A message to the ExceptionManager (clexpt00), as the interpreter's `to_exception_manager`. */
+        private static Object toExceptionManager(String name, int gives, String given, Arg[] arguments) {
+            if (name.equalsIgnoreCase("register")) {
+                // (clexpt06)
+                if (arguments.length != 2) {
+                    throw fail("the method \"register\" has two parameters");
+                }
+                if (gives != GIVES_NOTHING) {
+                    throw fail("the method \"register\" gives nothing back, but INVOKE has " + given + " after RETURNING");
+                }
+                long object = registeredObject(arguments[0]);
+                Arg handler = arguments[1];
+                if (!handler.isObject()) {
+                    throw fail("the method \"register\" takes a Callback, but " + handler.name + " is not an object reference");
+                }
+                long c = handler.object;
+                if (c > all.size()) {
+                    throw fail(handler.name + " does not refer to an object");
+                }
+                Object library = libraryOf(c);
+                if (c != 0 && all.get((int) c - 1).isGone) {
+                    throw fail(handler.name + " refers to a Callback which \"finalize\" destroyed");
+                }
+                if (library instanceof CallbackOf k && k.receiver == 0) {
+                    throw fail("not supported: an entryCallback as an exception handler, as \"aHandler should be a CallBack pointing to a method\" (clexpt06)");
+                }
+                if (!(library instanceof CallbackOf)) {
+                    throw fail("the method \"register\" takes a Callback as the handler, but " + handler.name + " does not refer to one");
+                }
+                for (long[] h : handlers) {
+                    if (h[0] == object) {
+                        throw fail("not supported: \"register\" of " + objectForPeople(object)
+                                + " again, which has an exception handler, as the pages do not tell whether the new one replaces it");
+                    }
+                }
+                handlers.add(new long[] {object, c});
+                return null;
+            }
+            if (name.equalsIgnoreCase("cancel")) {
+                // (clexpt01 of Server Express 4.0 SP2, 20.2.4)
+                if (arguments.length != 1) {
+                    throw fail("the method \"cancel\" has one parameter");
+                }
+                long object = registeredObject(arguments[0]);
+                boolean found = handlers.removeIf(h -> h[0] == object);
+                return giveBoolean("cancel", gives, given, found, "PIC 99 COMP-5");
+            }
+            String why = switch (name.toLowerCase(java.util.Locale.ROOT)) {
+                case "registermessagefile", "querymessagefile", "registermessagestring" ->
+                    ", as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells";
+                case "errormessage" -> ", which looks in the file OOCOBOL.LNG, or in other message files, which are not available (clexpt03)";
+                case "setsystemhandler" -> ", as the system exception handler also gets the exceptions of the class library, whose numbers no page gives";
+                case "getsystemhandler" -> ", as its page tells only that it gives back the system handler, not what object that is (clexpt04)";
+                default -> "";
+            };
+            throw fail("not supported: the method " + q(name) + " of the ExceptionManager of the class library" + why);
+        }
+
+        /** [MF] An object which an exception handler is registered for: one of a class written in COBOL, or its class object (20.2.3). */
+        private static long registeredObject(Arg argument) {
+            if (!argument.isObject()) {
+                throw fail("the ExceptionManager takes the object in an object reference, but " + argument.name + " is not one");
+            }
+            long o = argument.object;
+            if (o > all.size()) {
+                throw fail(argument.name + " does not refer to an object");
+            }
+            if (o == 0) {
+                throw fail("not supported: an exception handler for " + argument.name + ", which is null, the NilObject of the class library");
+            }
+            Instance i = all.get((int) o - 1);
+            if (i.isGone) {
+                throw fail(argument.name + " refers to an object which \"finalize\" destroyed");
+            }
+            if (i.library != null) {
+                throw fail("not supported: an exception handler for " + argument.name
+                        + ", an object of the class library, whose exceptions have numbers in its message file, which no page gives");
+            }
+            return o;
+        }
+
+        /** [MF] "an object of" or "the class object of" its class, for messages. */
+        private static String objectForPeople(long object) {
+            Instance i = all.get((int) object - 1);
+            return (i.isClass ? "the class object of " : "an object of ") + i.className();
+        }
+
+        /** [MF] The exception handler for an object (20.2.2), as the interpreter's `handler_for`: its Callback, or 0. */
+        private static long handlerFor(long object) {
+            for (long[] h : handlers) {
+                if (h[0] == object) {
+                    return h[1];
+                }
+            }
+            Instance i = all.get((int) object - 1);
+            Long own = i.isClass ? null : classObjects.get(i.kind);
+            if (own != null) {
+                for (long[] h : handlers) {
+                    if (h[0] == own) {
+                        return h[1];
+                    }
+                }
+            }
+            List<Kind> classes = hierarchy(i.kind);
+            for (int k = 1; k < classes.size(); k++) {
+                Long o = classObjects.get(classes.get(k));
+                if (o == null) {
+                    continue;
+                }
+                for (long[] h : handlers) {
+                    if (h[0] == o) {
+                        throw fail("not supported: an exception of " + objectForPeople(object) + " with an exception handler registered for the class object of "
+                                + classes.get(k).name + ", which it inherits from, as the manual tells only of the class of the object");
+                    }
+                }
+            }
+            return 0;
+        }
+
+        /**
+         * [MF] "raiseException" and "raiseExceptionWithTextCollection" of Base (clexpt06, 20.2.2, 8.3), as the
+         * interpreter's `raise_exception`. {@code byName} is the class of an INVOKE of the class by its name, or null.
+         */
+        private static Object raiseException(long target, String byName, String method, int gives, String given, Arg[] arguments) {
+            boolean withText = method.equals("raiseExceptionWithTextCollection");
+            if (!withText && arguments.length != 1) {
+                throw fail("the method \"raiseException\" takes the exception number");
+            }
+            if (withText && arguments.length != 2) {
+                throw fail("the method \"raiseExceptionWithTextCollection\" takes the exception number and a collection");
+            }
+            Arg number = arguments[0];
+            if ((number.shape & SHAPE_WHOLE) == 0 || number.bytes().length != 4) {
+                throw fail("the method " + q(method) + " takes the exception number in PIC X(4) COMP-5, but " + number.name + " is not described so");
+            }
+            List<Arg> addresses = new ArrayList<>();
+            addresses.add(passedAddress(method, number));
+            if (withText) {
+                Arg t = arguments[1];
+                if (!t.isObject()) {
+                    throw fail("the method " + q(method) + " takes a collection in an object reference, but " + t.name + " is not one");
+                }
+                if (t.object > all.size()) {
+                    throw fail(t.name + " does not refer to an object");
+                }
+                if (t.object != 0) {
+                    boolean isTexts = libraryOf(t.object) instanceof Ordered o && o.values == null
+                            && o.elements.stream().allMatch(e -> libraryOf(e) instanceof Characters k && !k.isBytes);
+                    if (!isTexts) {
+                        throw fail("not supported: " + q(method) + " with " + t.name
+                                + ", which refers neither to null nor to an OrderedCollection of CharacterArrays (clexpt06)");
+                    }
+                }
+                addresses.add(passedAddress(method, t));
+            }
+            byte[] b = number.bytes();
+            boolean little = (number.shape & SHAPE_LITTLE) != 0;
+            long id = 0;
+            for (int i = 0; i < 4; i++) {
+                id = id << 8 | b[little ? 3 - i : i] & 0xFF;
+            }
+            if ((number.shape & SHAPE_SIGNED) != 0) {
+                id = (int) id;
+            }
+            long handler = handlerFor(target);
+            if (handler == 0) {
+                throw fail("not supported: the exception " + id + " of " + objectForPeople(target)
+                        + ", for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available");
+            }
+            if (all.get((int) handler - 1).isGone) {
+                throw fail("the exception handler of " + objectForPeople(target) + " is a Callback which \"finalize\" destroyed");
+            }
+            CallbackOf c = (CallbackOf) libraryOf(handler);
+            if (byName != null) {
+                throw fail("not supported: " + q(method) + " to the class " + byName
+                        + " by its name, as its exception handler gets the object in an object reference, which there is none of");
+            }
+            List<Arg> all = new ArrayList<>(c.parameters);
+            all.add(new Arg(target, "the object of " + q(method)));
+            all.addAll(addresses);
+            return enterCallback(c.receiver, c.message, all, gives, given);
+        }
+
+        /** [MF] An argument which the exception handler gets: BY REFERENCE or BY CONTENT. */
+        private static Arg passedAddress(String method, Arg argument) {
+            if (argument.passing == BY_VALUE) {
+                throw fail("not supported: " + argument.name + " BY VALUE for " + q(method) + ", whose exception handler gets the addresses of its parameters");
+            }
+            return argument;
+        }
+
+        /** [MF] A message to a SortedCollection (clsrtd00), as the interpreter's `to_sorted`. */
+        private static Object toSorted(Instance object, Ordered c, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+            String which = "a SortedCollection";
+            Sorted sorted = c.sorted;
+            if (sorting.contains(c)) {
+                throw fail("not supported: " + q(name) + " of a SortedCollection while it sorts its elements, as no page tells which elements it has then");
+            }
+            // (clsrtd03)
+            if (sorted.isUnsorted && !(name.equalsIgnoreCase("addNoSort") || name.equalsIgnoreCase("reSort") || name.equalsIgnoreCase("finalize"))) {
+                throw fail(q(name) + " of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)");
+            }
+            if (name.equalsIgnoreCase("add")) {
+                // (clsrtd01)
+                Arg e = one("add", arguments);
+                givesNothing("add", gives, given);
+                long o = elementIn("add", which, e, c.values);
+                sortInto(object, c, new ArrayList<>(c.elements), List.of(o));
+                return null;
+            }
+            if (name.equalsIgnoreCase("addAll")) {
+                // (clsrtd02)
+                Arg a = one("addAll", arguments);
+                givesNothing("addAll", gives, given);
+                Members m = membersForSet("addAll", which, a, c.values);
+                sortInto(object, c, new ArrayList<>(c.elements), new ArrayList<>(m.members()));
+                return null;
+            }
+            if (name.equalsIgnoreCase("addNoSort")) {
+                // (clsrtd03)
+                Arg e = one("addNoSort", arguments);
+                givesNothing("addNoSort", gives, given);
+                c.elements.add(elementIn("addNoSort", which, e, c.values));
+                sorted.isUnsorted = true;
+                return null;
+            }
+            if (name.equalsIgnoreCase("reSort")) {
+                // (clsrtd0a)
+                if (arguments.length != 0) {
+                    throw fail("the method \"reSort\" has no parameters, but INVOKE has USING");
+                }
+                givesNothing("reSort", gives, given);
+                sortInto(object, c, new ArrayList<>(), new ArrayList<>(c.elements));
+                return null;
+            }
+            if (name.equalsIgnoreCase("setSortMethod")) {
+                // (clsrtd0c, opfwcl, rhclex05)
+                if (arguments.length != 2) {
+                    throw fail("the method \"setSortMethod\" has two parameters");
+                }
+                givesNothing("setSortMethod", gives, given);
+                if (c.values != null) {
+                    throw fail("not supported: \"setSortMethod\" of a SortedCollection \"ofValues\", as the method gets object references (opfwcl, rhclex05) and no page tells what it gets for intrinsic data");
+                }
+                if (!c.elements.isEmpty()) {
+                    throw fail("not supported: \"setSortMethod\" of a SortedCollection which has elements, as its page does not tell whether it sorts them again (clsrtd0c)");
+                }
+                String of = "the method \"setSortMethod\" of a SortedCollection";
+                long r = receiverOf(of, arguments[0]);
+                String m = messageOf(which, of, arguments[1]);
+                sorted.receiver = r;
+                sorted.method = m;
+                return null;
+            }
+            if (name.equalsIgnoreCase("setSortEntry")) {
+                throw fail("not supported: \"setSortEntry\" of a SortedCollection, as its page tells of the parameter lnkReceiver, which it does not have, and not how the entry-point is called (clsrtd0b)");
+            }
+            if (name.equalsIgnoreCase("atPut") || name.equalsIgnoreCase("insertAllAfter")) {
+                // (clsrtd05, clsrtd08)
+                throw raised("SortedCollections should not implement " + q(name));
+            }
+            for (String m : List.of("after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst",
+                    "removeLast", "size", "includes", "occurrencesOf", "isEmpty", "finalize")) {
+                if (m.equalsIgnoreCase(name)) {
+                    return toOrdered(object, c, name, gives, given, givenArea, arguments);
+                }
+            }
+            throw fail("not supported: the method " + q(name) + " of a SortedCollection of the class library");
+        }
+
+        /** [MF] Puts elements where they go among those of a SortedCollection, which are in order, as the interpreter's `sort_into`. */
+        private static void sortInto(Instance object, Ordered c, List<Long> elements, List<Long> added) {
+            if (c.values != null) {
+                elements = sortValues(c.values, elements, added);
+            } else {
+                sorting.add(c);
+                try {
+                    for (long e : added) {
+                        int low = 0;
+                        int high = elements.size();
+                        while (low < high) {
+                            int mid = (low + high) / 2;
+                            if (asked(c.sorted, e, elements.get(mid))) {
+                                high = mid;
+                            } else {
+                                low = mid + 1;
+                            }
+                        }
+                        int p = low;
+                        if (p < elements.size() && elements.get(p) != e && asked(c.sorted, elements.get(p), e)) {
+                            throw tied(c.sorted, e, elements.get(p), true);
+                        }
+                        if (p > 0 && elements.get(p - 1) != e && !asked(c.sorted, elements.get(p - 1), e)) {
+                            throw tied(c.sorted, e, elements.get(p - 1), false);
+                        }
+                        elements.add(p, e);
+                    }
+                } finally {
+                    sorting.remove(c);
+                }
+            }
+            if (!object.isGone) {
+                c.elements.clear();
+                c.elements.addAll(elements);
+                c.sorted.isUnsorted = false;
+            }
+        }
+
+        /** [MF] An element which the sort method puts neither before nor after another one. */
+        private static RuntimeException tied(Sorted sorted, long element, long other, boolean both) {
+            String how;
+            if (sorted.method == null) {
+                how = both ? "\"lessThanOrEqual\" finds each less than or equal to the other" : "\"lessThanOrEqual\" finds neither less than or equal to the other";
+            } else {
+                how = both ? "the sort method " + q(sorted.method) + " puts each before the other" : "the sort method " + q(sorted.method) + " puts neither before the other";
+            }
+            return fail("not supported: a SortedCollection with " + objectForPeople(element) + " and " + objectForPeople(other) + ", which " + how
+                    + ", as no page tells which of them comes first");
+        }
+
+        /**
+         * [MF] Asks the sort method whether {@code first} comes before {@code second}: "lessThanOrEqual" of {@code first}
+         * with {@code second}, or the method of "setSortMethod" with both, as the interpreter's `ask_to_sort`.
+         */
+        private static boolean asked(Sorted sorted, long first, long second) {
+            long receiver = sorted.method == null ? first : sorted.receiver;
+            String message = sorted.method == null ? "lessThanOrEqual" : sorted.method;
+            long[] passed = sorted.method == null ? new long[] {second} : new long[] {first, second};
+            String what = objectForPeople(receiver);
+            Instance r = all.get((int) receiver - 1);
+            if (r.library instanceof Characters k) {
+                throw fail("not supported: a SortedCollection of " + (k.isBytes ? "ByteArrays" : "CharacterArrays") + ", as no page tells how characters or bytes are ordered");
+            }
+            if (r.library != null) {
+                throw fail("not supported: a SortedCollection which sends " + q(message) + " to " + what + ", whose methods are not written in COBOL");
+            }
+            if (r.isGone) {
+                throw fail("a SortedCollection sends " + q(message) + " to " + what + ", which \"finalize\" destroyed");
+            }
+            List<Kind> classes = hierarchy(r.kind);
+            for (int i = classes.size() - 1; i >= 0; i--) {
+                if (initialized.add(classes.get(i))) {
+                    classes.get(i).initialize();
+                }
+            }
+            Object m = methodOf(receiver, r, classes, message);
+            if (m == null) {
+                if (sorted.method == null) {
+                    throw fail(what + " does not understand \"lessThanOrEqual\", which a SortedCollection sends to its elements and Base does not have (opfwcl), so Base stops the run");
+                }
+                throw fail("not supported: the sort method " + q(message) + ", which " + what
+                        + " has no method of its own for: only methods written in COBOL are executed from a SortedCollection");
+            }
+            Entered entered = (Entered) entered(r, m);
+            if (entered.parameters() != passed.length) {
+                throw fail("a SortedCollection passes " + passed.length + " object references to " + q(message) + ", but the method of " + what + " has "
+                        + entered.parameters() + " parameters (opfwcl, rhclex05)");
+            }
+            checkAddresses(entered, passed.length, "a SortedCollection");
+            if (entered.given() == null) {
+                throw fail(q(message) + " of " + what + " gives nothing back, but a SortedCollection takes 1 or 0 in PIC X COMP-5 (opfwcl, rhclex05)");
+            }
+            if (!entered.givesByte()) {
+                throw fail(q(message) + " of " + what + " gives back " + entered.given() + ", but a SortedCollection takes 1 or 0 in PIC X COMP-5 (opfwcl, rhclex05)");
+            }
+            Arg[] arguments = new Arg[passed.length];
+            for (int i = 0; i < passed.length; i++) {
+                long o = passed[i];
+                // Storage of the SortedCollection, which the method can change.
+                arguments[i] = new Arg(() -> o, v -> { }, "an element of a SortedCollection", BY_REFERENCE);
+            }
+            long n = ((Number) entered.enter(arguments)).longValue();
+            if (n != 0 && n != 1) {
+                throw fail(q(message) + " gave back " + n + " to a SortedCollection, which takes 1 or 0 (opfwcl, rhclex05)");
+            }
+            return n == 1;
+        }
+
+        /** [MF] Elements "ofValues" put in order, as the interpreter's `sort_values`: binary numbers, without a sign. */
+        private static List<Long> sortValues(Template t, List<Long> elements, List<Long> added) {
+            for (long e : added) {
+                int low = 0;
+                int high = elements.size();
+                if (high > 0) {
+                    java.math.BigInteger value = valueNumber(t, e);
+                    while (low < high) {
+                        int mid = (low + high) / 2;
+                        if (value.compareTo(valueNumber(t, elements.get(mid))) < 0) {
+                            high = mid;
+                        } else {
+                            low = mid + 1;
+                        }
+                    }
+                }
+                elements.add(low, e);
+            }
+            return elements;
+        }
+
+        private static java.math.BigInteger valueNumber(Template t, long element) {
+            byte[] bytes = ((Value) libraryOf(element)).bytes();
+            boolean little;
+            switch (t.intrinsic()) {
+                case COMP_5:
+                    little = isLittle;
+                    break;
+                case COMP_X:
+                    little = false;
+                    break;
+                default:
+                    throw fail("not supported: a SortedCollection of values of cobolpicx, as no page tells how characters are ordered");
+            }
+            if (bytes.length > 16) {
+                throw fail("not supported: a SortedCollection of values of " + bytes.length + " bytes, more than 16");
+            }
+            byte[] ordered = new byte[bytes.length + 1];
+            for (int i = 0; i < bytes.length; i++) {
+                ordered[i + 1] = bytes[little ? bytes.length - 1 - i : i];
+            }
+            return new java.math.BigInteger(ordered);
+        }
+
         /** The class and those which it inherits from, itself first. */
         private static List<Kind> hierarchy(Kind kind) {
             List<Kind> out = new ArrayList<>();
@@ -4467,7 +5353,7 @@ final class Cobol {
             if (object.library != null) {
                 return toLibrary(object, name, gives, given, givenArea, arguments);
             }
-            return find(target, object, hierarchy(object.kind), name, gives, given, arguments);
+            return find(target, null, object, hierarchy(object.kind), name, gives, given, arguments);
         }
 
         /** INVOKE of a factory method of a class. */
@@ -4477,14 +5363,14 @@ final class Cobol {
                         + ", which gets no messages: its methods are those of " + kind.extended().name + " (17.3)");
             }
             long target = classObject(kind);
-            return find(target, all.get((int) target - 1), hierarchy(kind), trimmed(method), gives, given, arguments);
+            return find(target, kind.name, all.get((int) target - 1), hierarchy(kind), trimmed(method), gives, given, arguments);
         }
 
         /** INVOKE SUPER in a method of a class. */
         static Object sendToSuper(long self, Kind of, String method, int gives, String given, Area givenArea, Arg... arguments) {
             List<Kind> classes = hierarchy(of);
             classes.remove(0);
-            return find(self, all.get((int) self - 1), classes, trimmed(method), gives, given, arguments);
+            return find(self, null, all.get((int) self - 1), classes, trimmed(method), gives, given, arguments);
         }
 
         private static String trimmed(String method) {
@@ -4571,7 +5457,8 @@ final class Cobol {
             return extension.method(part, lower);
         }
 
-        private static Object find(long target, Instance object, List<Kind> classes, String name, int gives, String given, Arg[] arguments) {
+        /** {@code byName}: the class of an INVOKE of a class by its name, else null. */
+        private static Object find(long target, String byName, Instance object, List<Kind> classes, String name, int gives, String given, Arg[] arguments) {
             // "A class is guaranteed to be loaded and initialized by the time it receives its first message" (11.4.2),
             // the classes it inherits from first.
             for (int i = classes.size() - 1; i >= 0; i--) {
@@ -4599,6 +5486,13 @@ final class Cobol {
             String m = isClass ? ofLibrary(OF_BEHAVIOR, name) : null;
             if (m == null) {
                 m = ofLibrary(OF_BASE, name);
+            }
+            if (m == null) {
+                m = ofLibrary(RAISING, name);
+            }
+            if (m != null && (m.equals("raiseException") || m.equals("raiseExceptionWithTextCollection"))) {
+                // The exception handlers are methods written in COBOL, which the ExceptionManager registers.
+                return raiseException(target, byName, m, gives, given, arguments);
             }
             if (m != null) {
                 return library(target, object, m, gives, given, arguments);
