@@ -1,0 +1,10 @@
+id: lr435a
+page: 435 SEARCH statement, format 2: binary search
+versions: 6.1-6.4
+place: procedure
+template: {}.
+---
+SEARCH ALL identifier-1 [ [ AT ] END imperative-statement-1 ] WHEN
+{ data-name-1 [ IS ] { EQUAL [ TO ] | "=" } { identifier-3 | literal-1 | arithmetic-expression-1 } | condition-name-1 }
+[ AND { data-name-2 [ IS ] { EQUAL [ TO ] | "=" } { identifier-4 | literal-2 | arithmetic-expression-2 } | condition-name-2 } ] ...
+{ imperative-statement-2 | NEXT SENTENCE } [ END-SEARCH ]

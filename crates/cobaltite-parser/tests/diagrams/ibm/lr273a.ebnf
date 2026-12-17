@@ -1,0 +1,12 @@
+id: lr273a
+page: 273 Relation conditions, general relation condition
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+name: operand-1 | ID1
+name: operand-2 | ID2
+---
+operand-1 [ IS ]
+{ [ NOT ] { GREATER [ THAN ] | ">" | LESS [ THAN ] | "<" | EQUAL [ TO ] | "=" }
+| GREATER [ THAN ] OR EQUAL [ TO ] | ">=" | LESS [ THAN ] OR EQUAL [ TO ] | "<=" }
+operand-2

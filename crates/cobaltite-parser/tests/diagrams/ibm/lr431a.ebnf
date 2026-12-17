@@ -1,0 +1,10 @@
+id: lr431a
+page: 431 RETURN statement
+versions: 4.2-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "S1".
+also: file-section | SD FN1. 01 R1 PIC X.
+---
+RETURN file-name-1 [ RECORD ] [ INTO identifier-1 ]
+[ [ AT ] END imperative-statement-1 ] [ NOT [ AT ] END imperative-statement-2 ] [ END-RETURN ]

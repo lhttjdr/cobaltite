@@ -1,0 +1,7 @@
+id: lr343a
+page: 343 EXIT statement, format 1
+versions: 6.1-6.4
+place: procedure
+template: {}.
+---
+paragraph-name "." EXIT

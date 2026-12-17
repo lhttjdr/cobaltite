@@ -1,0 +1,7 @@
+id: lr225a
+page: 225 REDEFINES clause
+versions: 4.2-6.4
+place: working-storage
+template: 01 G. 05 DN2 PIC X. {} PIC X.
+---
+level-number [ data-name-1 | FILLER ] REDEFINES data-name-2

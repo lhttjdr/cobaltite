@@ -3055,7 +3055,7 @@ def groupIndicateClause =
 end
 
 def groupUsageClause =
-    %except(ILE TANDEM FUJITSU ACU RM ISO<2002) GROUP-USAGE [IS] (BIT | NATIONAL | %only(MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'UTF-8')   # [MF] HRLHLHPDF40V; 6.0 (HRLHLHPDF422IMG)
+    %except(ILE TANDEM FUJITSU ACU RM ISO<2002) GROUP-USAGE [IS] (BIT | NATIONAL | %only(IBM>=6.3 MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'UTF-8')   # [MF] HRLHLHPDF40V; 6.0 (HRLHLHPDF422IMG); [IBM] p. 198 of SC27-8713-03, also 6.3
 end
 
 def highlightClause =
@@ -3233,7 +3233,8 @@ def recordContainsClause = [CONTAINS] integer [TO integer] [CHARACTERS] end
 def recordIsVaryingClause = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2 STDREL2 STDINX2 STDSRT1)
     [IS] VARYING [IN] [SIZE]
     [ [FROM] integer [TO integer] [CHARACTERS]
-    | %only(MF) TO integer [CHARACTERS]        # [MF] HRLHLHPDF40I
+    | %only(MF IBM) TO integer [CHARACTERS]    # [MF] HRLHLHPDF40I; [IBM] RECORD clause, format 3 (p. 187 of SC27-8713-03; 4.2 to 6.3 too)
+    | CHARACTERS                               # [IBM] the same page: FROM, TO and CHARACTERS are each optional; [MF] HRLHLHPDF301IMG draws it too
     ]
     [DEPENDING [ON] fileName]
 end
@@ -3363,7 +3364,18 @@ def underlineClause =
 end
 
 def usageClause =
-    [USAGE [IS]] usageOperand
+    [USAGE [IS]]
+    # [IBM] NATIVE after these usages (USAGE clause, format 1, p. 237 of SC27-8713-03; the same in 6.3).
+    ( (%at (nativeUsage NATIVE)) usageOperand (%only(IBM>=6.3) NATIVE)
+    | usageOperand
+    )
+
+  where def nativeUsage =
+      ( BINARY | COMP | COMP-1 | COMP-2 | COMP-3 | COMP-4 | COMP-5
+      | COMPUTATIONAL | COMPUTATIONAL-1 | COMPUTATIONAL-2 | COMPUTATIONAL-3 | COMPUTATIONAL-4 | COMPUTATIONAL-5
+      | DISPLAY | DISPLAY-1 | NATIONAL | 'UTF-8' | PACKED-DECIMAL
+      )
+  end
 end
 
 # Those which are not followed by anything.
@@ -4634,13 +4646,17 @@ def callStatement =
     # OMITTED and BY VALUE are Micro Focus, ADDRESS OF and BY CONTENT VS COBOL II.
     where def byReference =
         [%except(STDIPC2) [BY] REFERENCE]
-        (modifier | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ((%at (literal (%not moreArithmeticOp))) arg) | arg)+
+        (modifier | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ((%at (literal (%not moreArithmeticOp))) arg) | arg [fixedLength])+
     end
     # An identifier is ANS85, a literal, an expression and LENGTH OF VS COBOL II and MF (GUID-53ED6D97).
     where def byContent   =   %except(FLAGOSVS FLAGDOSVS ICONANS85 ICONVSC2 ICONMF STDIPC2) [BY] CONTENT
-        (modifier | %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) ((%not (identifier (%not (moreArithmeticOp | '&')))) arg) | arg)+
+        (modifier | %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) ((%not (identifier (%not (moreArithmeticOp | '&')))) arg) | arg [fixedLength])+
     end
     where def byValue     =   %except(RM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONCOB370 ICONXOPEN ICONMF) [BY] VALUE      (modifier | arg)+  end
+
+    # [IBM] The fixed-phrase of an argument BY REFERENCE or BY CONTENT (CALL statement, p. 318 of
+    # SC27-8713-03; also in the Language Reference of 6.3).
+    where def fixedLength = %only(IBM>=6.3) 'AS' 'FIXED' LENGTH integer  end
 
     where def modifier =
         (
@@ -6371,9 +6387,12 @@ end
 
 def returnStatement = %except(STDSRT1)
     RETURN fileName [RECORD]
-    [into: INTO identifier] 
-    atEnd 
-    [notAtEnd]
+    [into: INTO identifier]
+    # [IBM] The AT END phrase can be left out (RETURN statement, p. 431 of SC27-8713-03; the same
+    # in the Language References of 4.2 and 5.2).
+    ( atEnd [notAtEnd]
+    | %only(IBM) [notAtEnd]
+    )
     [%except(FLAGOSVS FLAGDOSVS ICONANS85) `end : END-RETURN]
 end
 
@@ -7107,8 +7126,10 @@ def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO 
     [COUNT [IN] identifier]
     # Micro Focus has no INDICATING or JSON NULL (GUID-EA039140, GUID-B0078DBA). ENCODING came
     # with 10.0 (Cumulative Changes 12.0, p. 32), although the pages of 10.0 and 11.0 do not draw it.
-    ![ %except(MF) INDICATING indicating (ALSO indicating)*
-     | %except(MF<23) jsonEncoding
+    # [IBM] The Language References of 6.1 to 6.3 have none of them; 6.4 has them (p. 370-371 of
+    # SC27-8713-03).
+    ![ %except(MF IBM<6.4) INDICATING indicating (ALSO indicating)*
+     | %except(MF<23 IBM<6.4) jsonEncoding
      | NAME [OF] (naming)+
      | SUPPRESS (suppression)+
      | %except(MF<22) CONVERTING converting (ALSO converting)*
@@ -7135,21 +7156,28 @@ def jsonGenerateStatement = %except(TANDEM RM IBM<6.1 MF<19 ILE FUJITSU ACU ISO 
 
   where def converting =
       ( identifier [TO] ['JSON'] ('BOOLEAN' | 'BOOL') [USING] (identifier | literal)
-      | %except(MF) identifier [TO] ['JSON'] NULL [USING] (figurativeConstant | identifier | literal)
+      | %except(MF IBM<6.4) identifier [TO] ['JSON'] NULL [USING] (figurativeConstant | identifier | literal)
       )
   end
 end
 
 def jsonEncoding =
-    [WITH] ENCODING (integerLiteral | identifier) [[FROM] CODEPAGE]
+    [WITH] ENCODING
+    ( (integerLiteral | identifier) [[FROM] CODEPAGE]
+    # [IBM] "If FROM CODEPAGE was specified, the CCSID of the CODEPAGE compiler option is assumed"
+    # (JSON GENERATE, p. 373, and JSON PARSE, p. 383, of SC27-8713-03).
+    | %only(IBM) FROM CODEPAGE
+    )
 end
 
 def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<20 ILE FUJITSU ACU ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF)
     'JSON' 'PARSE' identifier INTO identifier
     [[WITH] 'DETAIL']
-    ![ %except(MF) IGNORING ignoring (ALSO ignoring)*
-     | %except(MF) INDICATING indicating (ALSO indicating)*
-     | %except(MF<23) jsonEncoding
+    # [IBM] IGNORING, INDICATING, ENCODING and JSON NULL are not in the Language References of 6.2
+    # and 6.3; 6.4 has them (p. 383-384 of SC27-8713-03).
+    ![ %except(MF IBM<6.4) IGNORING ignoring (ALSO ignoring)*
+     | %except(MF IBM<6.4) INDICATING indicating (ALSO indicating)*
+     | %except(MF<23 IBM<6.4) jsonEncoding
      | NAME [OF] (naming)+
      | SUPPRESS (identifier)+
      | %except(MF<22) CONVERTING converting (ALSO converting)*   # [MF] from 8.0, as OMITTED (Cumulative Changes 12.0, p. 41)
@@ -7159,17 +7187,15 @@ def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<20 ILE FUJITSU ACU ISO FLA
 
   where def naming = identifier [IS] (literal | %except(MF<22) OMITTED) end
 
-  where def ignoring =
-      ( [ALL] 'JSON' NULL [FOR (identifier)+]
-      | ALL
-      | identifier
-      )
-  end
+  # [IBM] ignoring-phrase-1 (p. 383 of SC27-8713-03).
+  where def ignoring = ['JSON'] NULL FOR (ALL | identifier) end
 
+  # [IBM] indicating-phrase-1 with using-phrase-2 (p. 383-384 of SC27-8713-03): "identifier-10
+  # must, and can only be specified when literal-2 and literal-3 are specified" (p. 386).
   where def indicating =
       identifier [IS] ['JSON'] NULL [USING]
-      ( literal [AND] literal IN identifier
-      | identifier [AND] identifier
+      ( literal AND literal IN identifier
+      | identifier [AND identifier]
       )
   end
 
@@ -7181,7 +7207,7 @@ def jsonParseStatement = %except(TANDEM RM IBM<6.2 MF<20 ILE FUJITSU ACU ISO FLA
         | identifier
         | literal
         )
-      | %except(MF) NULL [USING] (figurativeConstant | identifier | literal)
+      | %except(MF IBM<6.4) NULL [USING] (figurativeConstant | identifier | literal)
       )
   end
 end
@@ -7621,7 +7647,7 @@ def objectView = %only(MF)
     # AS OBJECT is Micro Focus (HRLHLHPDF922IMG); the rest is also of the standard of 2002. [MF] AS IF,
     # whose failing cast gives null, came with 3.0 (Cumulative Changes 12.0, p. 68; the text of the
     # cast-expression of GUID-CF8F85BD, whose drawing does not have it).
-    AS ( 'UNIVERSAL' | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'OBJECT' (%not ('.' | identifier)) | [%only(MF>=19) IF] [FACTORY OF] typeName ['ONLY'] )
+    AS (%not ('FIXED' LENGTH)) ( 'UNIVERSAL' | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'OBJECT' (%not ('.' | identifier)) | [%only(MF>=19) IF] [FACTORY OF] typeName ['ONLY'] )
 end
 
 # Only there to find out quickly that something is not a managedExpression.

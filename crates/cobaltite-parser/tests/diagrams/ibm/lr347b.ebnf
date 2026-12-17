@@ -1,0 +1,6 @@
+id: lr347b
+page: 347 GO TO statement, format 3: altered
+versions: 4.2-6.4
+place: procedure
+---
+paragraph-name "." GO [ TO ] "."

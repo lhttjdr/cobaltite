@@ -1,0 +1,7 @@
+id: lr443a
+page: 443 SET statement, format 4: condition-names
+versions: 6.2-6.4
+place: procedure
+template: {}.
+---
+SET { condition-name-1 } ... TO { TRUE | FALSE }

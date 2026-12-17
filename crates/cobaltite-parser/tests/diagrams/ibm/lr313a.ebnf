@@ -1,0 +1,9 @@
+id: lr313a
+page: 313 ALLOCATE statement
+versions: 6.1-6.4
+before: flagged | "The new ALLOCATE statement obtains dynamic storage" (Summary of changes of the Language Reference of 6.1, SC27-8713-00); those of 4.2 and 5.2 have no such statement
+place: procedure
+template: {}.
+also: linkage | 01 DN1 PIC X. 01 DN2 USAGE POINTER.
+---
+ALLOCATE { arithmetic-expression-1 CHARACTERS | data-name-1 } [ INITIALIZED ] [ LOC integer-1 ] [ RETURNING data-name-2 ]

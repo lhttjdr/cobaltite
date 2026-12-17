@@ -1,0 +1,8 @@
+id: lr193b
+page: 193 Data description entry, format 2: renames
+versions: 4.2-6.4
+place: working-storage
+template: 01 G. 05 DN2 PIC X. 05 DN3 PIC X. {}
+name: renames-clause | RENAMES DN2
+---
+66 data-name-1 renames-clause "."

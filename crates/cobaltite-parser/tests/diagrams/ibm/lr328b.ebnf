@@ -1,0 +1,8 @@
+id: lr328b
+page: 328 CLOSE statement, format 3: line-sequential files
+versions: 4.2-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION LINE SEQUENTIAL.
+---
+CLOSE { file-name-1 [ { REEL | UNIT } [ [ FOR ] REMOVAL | WITH NO REWIND ] | [ WITH ] { NO REWIND | LOCK } ] } ...

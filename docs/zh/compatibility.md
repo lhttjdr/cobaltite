@@ -92,7 +92,7 @@
 
 对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前因为缺书仍是“部分”。缺哪些书、各语法图改变了什么：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
-IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4，`reference/ibm/`）的语法图以同样的方式转写到 `tests/diagrams/ibm/`，由测试 `diagrams_of_ibm` 检查：书中有某个图的各版本接受它的每个句子；某个语法是新增的，则它之前的版本报告它（`before: flagged`）。这些 PDF 中的语法图是矢量图形，其文本只有单词而没有线条，因此按页面图像转写。列表（`lists/ibm/`，书的每个部分一个）列出 6.4 中带框的语法图，其中 332 个是语法；它们是根据 PDF 中的框找出的，每转写一个部分就对照页面核对一次。已转写：332 个中的 83 个（25.0%，2026-12-17），以测试的输出为准：第 7 部分内部函数，只有 `NUMVAL` 和 `NUMVAL-F` 参数的三种格式除外，它们属于 `no-rule`。随之，`CONTENT-OF` 在 6.4 中被接受（SC27-8713-03 第 41 章，第 537 页），各函数加入之前的版本会报告它。
+IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：327 个中的 214 个（65.4%，2026-12-17），第 5 至第 7 部分。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#ibm-diagrams)。
 
 ⁴ 严格模式并不完全按各级别区分：级别改变保留字，语法中约 50 处标有级别；其余语法依照 3.0 至 11.0 的语法图。在语法图写成规格、其测试覆盖各级别的语法之前为 ◐。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
 

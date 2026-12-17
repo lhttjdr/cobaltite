@@ -1,0 +1,14 @@
+id: lr163a
+page: 163 Chapter 18. DATA DIVISION overview, function prototype data division
+versions: 6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: FUNCTION-ID. F1 AS "F1" IS PROTOTYPE.
+template: {}
+template: PROCEDURE DIVISION RETURNING RD1.
+template: END FUNCTION F1.
+name: data-item-description-entry | 77 DI1 PIC X.
+note: the template returns RD1, the first record-description-entry
+---
+DATA DIVISION "."
+[ LINKAGE SECTION "." [ { record-description-entry | data-item-description-entry } ... ] ]

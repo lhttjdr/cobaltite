@@ -1,0 +1,8 @@
+id: lr463a
+page: 463 SUBTRACT statement, format 2: GIVING
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+SUBTRACT { identifier-1 | literal-1 } ... FROM { identifier-2 | literal-2 } GIVING { identifier-3 [ ROUNDED ] } ...
+[ [ ON ] SIZE ERROR imperative-statement-1 ] [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-SUBTRACT ]

@@ -1,0 +1,7 @@
+id: lr413a
+page: 413 PERFORM statement, format 1: basic
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+PERFORM { procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] | [ imperative-statement-1 ] END-PERFORM }

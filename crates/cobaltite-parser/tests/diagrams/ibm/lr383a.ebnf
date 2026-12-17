@@ -1,0 +1,24 @@
+id: lr383a
+page: 383 JSON PARSE statement
+versions: 6.4
+image: 6.4 | lr384a
+place: procedure
+template: {}.
+name: fig-con-1 | ZERO
+name: literal-4 | 1208
+note: literal-4 of the ENCODING phrase is an unsigned integer, as literal-3 of JSON GENERATE (p. 373)
+note: CN1 IN ID10 and CN2 AND CN3 IN ID10 are accepted, as IN ID10 reads as a qualifier of the condition-name; the rule of p. 386 is not checked there
+known: JSON PARSE ID1 INTO ID2 INDICATING ID9 NULL "LIT2" AND "LIT3" | refused | "identifier-10 must, and can only be specified when literal-2 and literal-3 are specified" (p. 386)
+known: JSON PARSE ID1 INTO ID2 INDICATING ID9 NULL CN1 ALSO ID9 NULL "LIT2" AND "LIT3" | refused | "identifier-10 must, and can only be specified when literal-2 and literal-3 are specified" (p. 386)
+also: working-storage | 01 CV1 PIC X. 88 CN1 VALUE "Y". 88 CN2 VALUE "N". 88 CN3 VALUE "M".
+note: the fragments ignoring-phrase-1, indicating-phrase-1, converting-phrase-1 (formats 1 and 2), using-phrase-1 and using-phrase-2, which go on in a frame of their own on p. 384 (lr384a), are written in their places
+note: indicating-phrase-1 and using-phrase-2 are each drawn twice, the same; they are written once
+---
+JSON PARSE identifier-1 INTO identifier-2 [ [ WITH ] DETAIL ]
+[ IGNORING ( [ JSON ] NULL FOR { ALL | identifier-5 } ) [ ALSO ( [ JSON ] NULL FOR { ALL | identifier-5 } ) ] ... ]
+[ INDICATING ( identifier-9 [ IS ] [ JSON ] NULL [ USING ] { condition-name-1 | condition-name-2 AND condition-name-3 | literal-2 AND literal-3 } [ IN identifier-10 ] ) [ ALSO ( identifier-9 [ IS ] [ JSON ] NULL [ USING ] { condition-name-1 | condition-name-2 AND condition-name-3 | literal-2 AND literal-3 } [ IN identifier-10 ] ) ] ... ]
+[ ENCODING { identifier-6 | literal-4 | FROM CODEPAGE } ]
+[ NAME [ OF ] { identifier-3 [ IS ] { literal-1 | OMITTED } } ... ]
+[ SUPPRESS { identifier-4 } ... ]
+[ CONVERTING ( identifier-7 [ FROM ] [ JSON ] { BOOLEAN | BOOL } [ USING ] { condition-name-1 | condition-name-2 [ AND ] condition-name-3 | literal-2 [ AND ] literal-3 } | identifier-8 [ FROM ] [ JSON ] NULL [ USING ] fig-con-1 ) [ ALSO ( identifier-7 [ FROM ] [ JSON ] { BOOLEAN | BOOL } [ USING ] { condition-name-1 | condition-name-2 [ AND ] condition-name-3 | literal-2 [ AND ] literal-3 } | identifier-8 [ FROM ] [ JSON ] NULL [ USING ] fig-con-1 ) ] ... ]
+[ [ ON ] EXCEPTION imperative-statement-1 ] [ NOT [ ON ] EXCEPTION imperative-statement-2 ] [ END-JSON ]

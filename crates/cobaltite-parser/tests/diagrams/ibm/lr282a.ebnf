@@ -1,0 +1,7 @@
+id: lr282a
+page: 282 Procedure-pointer and function-pointer relation conditions
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+---
+{ identifier-1 | NULL | NULLS } [ IS ] [ NOT ] { EQUAL [ TO ] | "=" } { identifier-2 | NULL | NULLS }

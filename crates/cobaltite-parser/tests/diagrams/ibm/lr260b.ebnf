@@ -1,0 +1,16 @@
+id: lr260b
+page: 260 Procedure division header, function prototype procedure division header
+versions: 6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: FUNCTION-ID. F1 AS "F1" IS PROTOTYPE.
+template: DATA DIVISION.
+template: LINKAGE SECTION.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: {}
+template: END FUNCTION F1.
+---
+PROCEDURE DIVISION
+[ USING { [ [ BY ] REFERENCE | [ BY ] VALUE ] { data-name-1 } ... } ... ]
+RETURNING data-name-2 "."

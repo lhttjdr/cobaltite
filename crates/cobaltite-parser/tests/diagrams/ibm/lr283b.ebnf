@@ -1,0 +1,9 @@
+id: lr283b
+page: 283 Switch-status condition
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+name: condition-name | CN1
+also: special-names | UPSI-0 ON STATUS IS CN1.
+---
+condition-name
