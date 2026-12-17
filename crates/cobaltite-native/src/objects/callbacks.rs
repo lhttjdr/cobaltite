@@ -288,8 +288,8 @@ impl Ctx {
     }
 
     /// A message to the ExceptionManager, which "stores and manages exception handlers"
-    /// (clexpt00), as the interpreter's `to_exception_manager`: "register" and "cancel" are
-    /// executed.
+    /// (clexpt00), as the interpreter's `to_exception_manager`: "register", "cancel",
+    /// "errorMessage" and "querymessagefile" are executed.
     pub(super) fn to_exception_manager(&mut self, program: usize, arguments: &[Arg], name: &str, given: &Given) -> Done {
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         if is("register") {
@@ -329,17 +329,12 @@ impl Ctx {
                 self.objects.handlers.remove(i);
             }
             Call { ctx: self, program, given }.give_boolean("cancel", found.is_some(), "PIC 99 COMP-5")?;
+        } else if is("errorMessage") {
+            cobaltite_runtime::objects::error_message(&mut Call { ctx: self, program, given }, arguments)?;
+        } else if is("querymessagefile") {
+            cobaltite_runtime::objects::query_message_file(&mut Call { ctx: self, program, given }, arguments)?;
         } else {
-            let why = match name.to_ascii_lowercase().as_str() {
-                "registermessagefile" | "querymessagefile" | "registermessagestring" => {
-                    ", as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells"
-                }
-                "errormessage" => ", which looks in the file OOCOBOL.LNG, or in other message files, which are not available (clexpt03)",
-                "setsystemhandler" => ", as the system exception handler also gets the exceptions of the class library, whose numbers no page gives",
-                "getsystemhandler" => ", as its page tells only that it gives back the system handler, not what object that is (clexpt04)",
-                _ => "",
-            };
-            return wrong(format!("not supported: the method {name:?} of the ExceptionManager of the class library{why}"));
+            return wrong(cobaltite_runtime::objects::exception_manager_refusal(name));
         }
         Ok(super::DONE)
     }

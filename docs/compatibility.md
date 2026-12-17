@@ -1660,11 +1660,19 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   exception handler "displays the error number and message", and the message is in a message
   file; a handler registered only for a class which the class of the object inherits from; a
   second `register` for one object; an entryCallback as the handler; handlers for objects of the
-  class library, whose exceptions are still not handled. Texts which are missing, so these are
-  refused too: the message files, that of the class library with its "approximately ninety
-  exception conditions" (8.1) and their numbers among them, which `errorMessage` (it looks in
-  OOCOBOL.LNG, clexpt03), `registermessagefile`, `querymessagefile` and `registermessagestring` depend on, as their
-  offsets depend on the files registered before; `setSystemHandler`, as the system handler also
+  class library, whose exceptions are still not handled. `errorMessage` gives back the message of
+  an exception of the class library in a CharacterArray, as for a number below 10,000 "it looks in
+  the file OOCOBOL.LNG" (clexpt03): the messages are word for word those of set 1 of oocobol.err
+  of Personal COBOL for Windows 1.1 (1996), whose class library is older than that of Server
+  Express 4.0 SP2, numbers 1 to 92, the "approximately ninety exception conditions" (8.1), such as
+  18, "Cannot create instances of NIL"; for another number below 10,000 no characters, as
+  exptnmgr.cbl of that version gives back. `querymessagefile` gives back 0, as "If the file has not
+  been registered, zero is returned" (clexpt05), and none is. Refused: `errorMessage` of numbers
+  from 10,000 on, which are in USERDF.LBR\USER.LNG or in files which were registered, and of
+  numbers below zero, which the pages do not tell of; `registermessagefile` and
+  `registermessagestring`, as no page tells how a message file is read, nor which offset or number
+  they give back (clexpt07, clexpt08), and the class library of Personal COBOL for Windows 1.1
+  does not have them; `setSystemHandler`, as the system handler also
   gets those exceptions; `getSystemHandler`, as its page tells only that it gives back the system
   handler, not what object that is (clexpt04); and
   MessageFileHandler (clmsgf00), which reads National Language files.

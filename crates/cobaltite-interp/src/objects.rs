@@ -1292,14 +1292,9 @@ impl<'a> Machine<'a> {
 
 impl<'a> Machine<'a> {
     /// [MF] A message to the ExceptionManager, which "stores and manages exception handlers"
-    /// (clexpt00). "register" and "cancel" are executed. The offsets of message files and the
-    /// numbers of messages depend on the message files registered before, that of the class
-    /// library among them, which no page tells, so "registermessagefile", "querymessagefile"
-    /// and "registermessagestring" are not executed, nor "errorMessage", which "looks in the file
-    /// OOCOBOL.LNG" for the exceptions of Micro Focus and in other files for the others (clexpt03
-    /// of the copy of Server Express 4.0 SP2), nor "setSystemHandler", whose handler gets the
-    /// exceptions of the class library too, whose numbers no page gives, nor "getSystemHandler",
-    /// which "Return[s] the system handler" (clexpt04), whose object no page tells.
+    /// (clexpt00). "register" and "cancel" are executed, and "errorMessage" and
+    /// "querymessagefile" (see `error_message` and `query_message_file` of cobaltite-runtime); the
+    /// others are not (`exception_manager_refusal`).
     fn to_exception_manager(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         if is("register") {
@@ -1340,17 +1335,12 @@ impl<'a> Machine<'a> {
                 self.handlers.remove(i);
             }
             self.give_boolean("cancel", invoke, found.is_some(), "PIC 99 COMP-5")?;
+        } else if is("errorMessage") {
+            error_message(&mut Call { m: self, invoke }, arguments)?;
+        } else if is("querymessagefile") {
+            query_message_file(&mut Call { m: self, invoke }, arguments)?;
         } else {
-            let why = match name.to_ascii_lowercase().as_str() {
-                "registermessagefile" | "querymessagefile" | "registermessagestring" => {
-                    ", as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells"
-                }
-                "errormessage" => ", which looks in the file OOCOBOL.LNG, or in other message files, which are not available (clexpt03)",
-                "setsystemhandler" => ", as the system exception handler also gets the exceptions of the class library, whose numbers no page gives",
-                "getsystemhandler" => ", as its page tells only that it gives back the system handler, not what object that is (clexpt04)",
-                _ => "",
-            };
-            return wrong(format!("not supported: the method {name:?} of the ExceptionManager of the class library{why}"));
+            return wrong(exception_manager_refusal(name));
         }
         Ok(invoke.then)
     }

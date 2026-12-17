@@ -73,6 +73,13 @@ fn event() {
     check("oo-event", fixture("oo-event-mf"));
 }
 
+/// "errorMessage" of the ExceptionManager, with the messages of oocobol.err of Personal COBOL for
+/// Windows 1.1 (clexpt03), and "querymessagefile" of a file which was not registered (clexpt05).
+#[test]
+fn exception_messages() {
+    check("oo-messages", fixture("oo-messages-mf"));
+}
+
 /// The collections of the class library: Dictionary and IdentityDictionary (cldict0u, clidic00),
 /// Association and a clone of it (7.3), Bag (clbagg0a, clbagg0b), ValueSet and IdentitySet
 /// (clvalu00, cliset00, clvalu05, clvalu0a), Array (clseqn0t) and OrderedCollection "ofValues" of

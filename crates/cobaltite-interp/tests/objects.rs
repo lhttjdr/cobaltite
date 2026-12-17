@@ -1664,6 +1664,7 @@ fn micro_focus_exception_manager() {
              ExceptionManager IS CLASS \"exptnmgr\".\n\
              DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 Q OBJECT REFERENCE.\n\
              01 C OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 F PIC 99 COMP-5.\n\
+             01 L PIC S9(9) COMP-5.\n01 N PIC S9(9) COMP-5.\n\
              PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
         );
         outcome_in(&[&client, &greeter], Dialect::MicroFocus)
@@ -1685,9 +1686,27 @@ fn micro_focus_exception_manager() {
     assert_eq!(run(twice), "not supported: \"register\" of an object of greeter again, which has an exception handler, as the pages do not tell whether the new one replaces it");
     let library = "SET G TO CharacterArray\nINVOKE ExceptionManager \"register\" USING G C";
     assert_eq!(run(library), "not supported: an exception handler for G, an object of the class library, whose exceptions have numbers in its message file, which no page gives");
+    // "errorMessage": the messages of the class library, word for word those of oocobol.err of
+    // Personal COBOL for Windows 1.1, as "If the number is less than 10,000 then this is a Micro
+    // Focus predefined exception, so it looks in the file OOCOBOL.LNG" (clexpt03); one which the
+    // file does not have gives no characters, as its exptnmgr.cbl does. "queryMessageFile": "If the
+    // file has not been registered, zero is returned" (clexpt05), and "registermessagefile" is not
+    // executed.
+    let messages = "MOVE 18 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                    MOVE 8 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                    MOVE 93 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T\nINVOKE T \"size\" RETURNING L\nDISPLAY L\n\
+                    INVOKE ExceptionManager \"queryMessageFile\" USING \"mylibf\" \"err-file\" RETURNING L\nDISPLAY L";
     assert_eq!(
-        run("INVOKE ExceptionManager \"queryMessageFile\" USING \"mylibf\" \"err-file\" RETURNING F"),
-        "not supported: the method \"queryMessageFile\" of the ExceptionManager of the class library, as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells"
+        run(messages),
+        "Cannot create instances of NIL|\nExpecting a Callback as parameter to \"register\" in ExceptionHandler|\n+0000000000\n+0000000000\n"
+    );
+    assert_eq!(
+        run("MOVE 10000 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T"),
+        "not supported: \"errorMessage\" of the exception 10000, whose message is not one of the class library: those from 10,000 on are in USERDF.LBR\\USER.LNG or in files which \"registermessagefile\" registers, or come from \"registermessagestring\", which are not executed, and the pages do not tell of numbers below zero (clexpt03)"
+    );
+    assert_eq!(
+        run("INVOKE ExceptionManager \"registerMessageString\" USING T RETURNING L"),
+        "not supported: the method \"registerMessageString\" of the ExceptionManager of the class library, as no page tells which exception number it gives back (clexpt08), and the class library of Personal COBOL for Windows 1.1 does not have it"
     );
 }
 
