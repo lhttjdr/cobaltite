@@ -127,7 +127,7 @@ fn sequenced_collections() {
 
 /// What the pages of the sequenced collections do not tell, refused as in the interpreter:
 /// indices in the other order (clseqn0h), identity of elements "ofValues" (clseqn0i), an empty
-/// subcollection (clseqn0q), and "removeFirstandFinalize" (cldyar0r).
+/// subcollection (clseqn0q).
 #[test]
 fn sequenced_collections_refused() {
     let make = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nMOVE 2 TO L\n";
@@ -138,8 +138,34 @@ fn sequenced_collections_refused() {
     check_library("oo-sequences-empty", &format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
         INVOKE OrderedCollection \"ofReferences\" USING I RETURNING T\nINVOKE D \"add\" USING S\nMOVE 1 TO L\n\
         INVOKE D \"indexOfSubCollection\" USING T L RETURNING L"));
-    check_library("oo-sequences-finalize", &format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
-        INVOKE D \"add\" USING S\nMOVE 1 TO L\nINVOKE D \"removeFirstandFinalize\" USING L"));
+}
+
+/// "removeFirstandFinalize" and "removeLastandFinalize" (cldyar0r, cldyar0s), which send
+/// "finalize" to the elements of a collection of objects, as dynarray.cbl of Personal COBOL 1.1
+/// does: a method written in COBOL, or that of Base, and refuse a message to the collection from
+/// such a method.
+#[test]
+fn remove_and_finalize() {
+    check("oo-finalize", fixture("oo-finalize-mf"));
+}
+
+/// A method of the class library which gives back a number to an item of OBJECT-STORAGE of an
+/// object or of its class object, alone or in a group, or of WORKING-STORAGE or LOCAL-STORAGE of
+/// a method: the object or class object which has the item has the area which the class library
+/// puts it into.
+#[test]
+fn returning_to_data_of_objects() {
+    check("oo-returning-storage", fixture("oo-returning-storage-mf"));
+    // WORKING-STORAGE of a method with OOCTRL(-W), which all its invocations share (cyadir): a
+    // static Cobol.Area, which the class library puts bytes into.
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-returning-storage-mf.cbl", env!("CARGO_MANIFEST_DIR"));
+    let fixed = std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n");
+    let shared = format!("      $SET OOCTRL(-W)\n{fixed}")
+        .replace("       LOCAL-STORAGE SECTION.\n", "       WORKING-STORAGE SECTION.\n       01 Ws PIC S9(9) COMP-5.\n       LOCAL-STORAGE SECTION.\n")
+        .replace("           INVOKE L \"size\" RETURNING Ls\n", "           INVOKE L \"size\" RETURNING Ls\n           INVOKE L \"size\" RETURNING Ws\n")
+        .replace("           DISPLAY Gn \" \" Gt\n", "           DISPLAY Gn \" \" Gt \" \" Ws\n");
+    assert!(shared.contains("RETURNING Ws") && shared.contains("Gt \" \" Ws"));
+    check("oo-returning-shared", free(&shared));
 }
 
 /// Instances of Association and of its clones: "key" and "keyData" (classn0k, classn0l), "getkey"
@@ -262,6 +288,13 @@ fn intrinsic_methods() {
 #[test]
 fn intrinsic_objects() {
     check("oo-intrinsic-objects", fixture("oo-intrinsic-objects-mf"));
+}
+
+/// SignedCobolComp5, which "stores a signed COBOL pic x(n) comp-5" (clscm500), with the comparisons
+/// of its own with a sign (clscm506, clscm505), and in a SortedCollection of values.
+#[test]
+fn signed_comp5() {
+    check("oo-signed-comp5", fixture("oo-signed-comp5-mf"));
 }
 
 /// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not
@@ -608,18 +641,16 @@ fn refused(source: &str) -> Vec<String> {
     }
 }
 
-/// What is not translated yet, or cannot be.
+/// A group in the WORKING-STORAGE of a method, which all its invocations share, or of an object
+/// or class object with OOCTRL(-W), which all its objects share: a static field of its class.
 #[test]
-fn refusals() {
-    let group = shared_data("       01 W.\n         05 W1 PIC 9.", "ADD 1 TO W1");
-    let errors = refused(&group);
-    assert!(errors.iter().any(|e| e.contains("W, a group in the WORKING-STORAGE of a method, which all its invocations share")), "{errors:?}");
+fn shared_groups() {
+    check("oo-method-group", free(&shared_data("       01 W.\n         05 W1 PIC 9 VALUE 5.", "ADD 1 TO W1")));
     let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-shared-data-mf.cbl", env!("CARGO_MANIFEST_DIR"));
     let shared = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
     let group = shared.replace("       01 Hits PIC 9 VALUE 0.\n", "       01 Hits.\n         05 H1 PIC 9 VALUE 0.\n").replace("ADD 1 TO Hits", "ADD 1 TO H1");
     assert_ne!(group, shared);
-    let errors = refused(&group);
-    assert!(errors.iter().any(|e| e.to_uppercase().contains("HITS, A GROUP IN THE WORKING-STORAGE OF AN OBJECT OR CLASS OBJECT, WHICH ALL ITS OBJECTS SHARE")), "{errors:?}");
+    check("oo-object-group", free(&group));
 }
 
 const FACTORIAL: &str = "       IDENTIFICATION DIVISION.
@@ -707,6 +738,15 @@ fn components() {
 #[test]
 fn other_methods_of_base_and_behavior() {
     check("oo-base-methods", fixture("oo-base-methods-mf"));
+}
+
+/// The methods of Base and Behavior which the source of the class library in Personal COBOL for Windows 1.1
+/// settles: "size" (clbase20), "containsCharacters" (clbase0c), "displayRecursion" (clbase0n), "description" of a
+/// class object (clbase0j), "implements" (clbeha0b), "malloc" (clbase1m), "dealloc" (clbase0f) and
+/// "CompatibilityError" (clbase09).
+#[test]
+fn methods_of_base_from_its_source() {
+    check("oo-base-source", fixture("oo-base-source-mf"));
 }
 
 /// "whatdidntIUnderstand" of Base in a "doesNotUnderstand" which Base sent the message (clbase25).
