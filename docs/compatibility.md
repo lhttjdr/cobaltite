@@ -75,7 +75,7 @@ text which the grammar does not know is skipped and reported. How old each versi
 | | 13 (`FUJITSU:13`) | user's guide ⁹ | ◐ | ◐ | ◐ | – | ◐ [user's guide](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
 | NetCOBOL for .NET | | single clauses | ✘ | ✘ | ✘ | – | ✘ |
 | **Hitachi** | | | | | | | |
-| COBOL2002, `HITACHI`, `HITACHI64` | not noted ⁹ | manual | ✔ | ✘ | ✔ | – | ◐ extensions only: [04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF), [01-02 to 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
+| COBOL2002, `HITACHI`, `HITACHI64` | not noted ⁹ | manual, syntax diagrams of 拡張仕様編 04-70 | ✔ | ✘ | ✔ | – | ◐ extensions only: [04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF), [01-02 to 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
 | **HP** | | | | | | | |
 | NonStop COBOL | TNS/E | manual | ✔ | ✔ | ✘ | ✘ | ✔ [manual](https://support.hpe.com/hpesc/public/api/document/a00022741en_us) |
 | `TANDEM` | TNS, TNS/X | nothing | ◐ | ◐ | ✘ | ✘ | ✔ TNS/X: the same; ✘ TNS |
@@ -108,6 +108,8 @@ stays "in part", as books are missing. Which books, and what each diagram change
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
 The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 298 of 300 (99.3%, 2026-12-18), all nine parts and the appendixes; the 2 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F`, the assignment-names and the contents of the environment variables of files are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
+
+The formats of "COBOL2002 言語 拡張仕様編" 04-70 (3021-3-605-60) are transcribed the same way and checked by the test `diagrams_of_hitachi`. Transcribed: 348 of 348 (100%, 2026-12-18), chapters 1 to 25. The book has the extensions only; the standard part, "COBOL2002 言語 標準仕様編", is issued on CD-ROM alone and is not to be had, so its formats are not counted. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams).
 
 ⁴ Strict mode does not go by each level in full: a level changes the reserved words, and some 50 marks of
 the grammar have a level; all other syntax follows the diagrams of 3.0 to 11.0. ◐ until the diagrams are

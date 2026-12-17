@@ -1,0 +1,21 @@
+id: lr382a
+page: 382 20.3.1 ファイル記述項（FD）（HiRDB による索引ファイル入出力機能）
+versions: 04-70
+place: data-division
+template: DATA DIVISION. FILE SECTION. {} 01 R1. 02 R1K PIC X(8). WORKING-STORAGE SECTION. 01 DN1 PIC 9(4). 01 DN2 PIC X(8).
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RDB RECORD KEY IS R1K.
+name: literal-1 | "A"
+name: data-name-3 | R1
+note: ファイル名 is file-name, 整数 integer, データ名 data-name, 処理系作成者語 implementor-name, 定数 literal; IS, CONTAINS, CHARACTERS, IN, SIZE, FROM, ON, OF and ARE are drawn without an underline, CHARACTERS of BLOCK is the other choice to RECORDS and so taken as required there
+---
+FD file-name-1
+[ [ IS ] EXTERNAL ]
+[ [ IS ] GLOBAL ]
+[ BLOCK [ CONTAINS ] [ integer-1 TO ] integer-2 { RECORDS | CHARACTERS } ]
+[ RECORD { [ CONTAINS ] integer-3 [ CHARACTERS ]
+         | [ IS ] VARYING [ IN ] [ SIZE ] [ [ [ FROM ] integer-4 ] [ TO integer-5 ] [ CHARACTERS ] ] [ DEPENDING [ ON ] data-name-1 ]
+         | [ CONTAINS ] integer-6 TO integer-7 [ CHARACTERS ] } ]
+[ LABEL { RECORD [ IS ] | RECORDS [ ARE ] } { STANDARD | OMITTED } ]
+[ VALUE [ OF ] { implementor-name-1 [ IS ] { data-name-2 | literal-1 } } ... ]
+[ DATA { RECORD [ IS ] | RECORDS [ ARE ] } { data-name-3 } ... ]
+[ DATA FORMAT IS { STANDARD | REVERSE | NATIVE } ] "."

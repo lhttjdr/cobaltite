@@ -1,0 +1,20 @@
+id: lr362b
+page: 362 19.1.1 データ部（構造型データベース（XDM/SD）操作シミュレーション機能）, (1) サブスキーマ記述項（SUBSCHEMA SECTION）
+versions: 04-70
+place: data-division
+template: DATA DIVISION. {} WORKING-STORAGE SECTION. 01 DN1 PIC X(8).
+name: subschema-name | SS1
+name: schema-name | SCH1
+name: index-name-1 | IX1
+name: index-name-2 | IX2
+note: サブスキーマ名 is subschema-name, スキーマ名 schema-name, インデクス名 index-name, データ名 data-name; IS, NAME, NUMBER and KEY are drawn without an underline
+---
+SUBSCHEMA SECTION "."
+DB subschema-name WITHIN schema-name [ SUPPRESS ]
+[ INDEX index-name-1 [ index-name-2 ] ... ]
+STATUS [ IS ] data-name-1
+[ DETAIL CODE [ IS ] data-name-2 ]
+[ RECORD [ NAME ] [ IS ] data-name-3 ]
+[ RECORD LENGTH [ IS ] data-name-4 ]
+[ CURSOR [ NUMBER ] [ IS ] data-name-5 ]
+[ DYNAMIC [ KEY ] [ IS ] data-name-6 ] "."

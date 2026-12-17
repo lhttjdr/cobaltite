@@ -1,0 +1,17 @@
+id: lr502a
+page: 502 25.4.5 CALL 文の引数指定の拡張, the part common to 書き方 1 and 2
+versions: 04-70
+place: procedure
+template: {}.
+also: working-storage | 01 P1 USAGE POINTER. 01 P2 USAGE POINTER. 01 X1 PIC X(8). 01 X2 PIC X(8).
+name: literal-1 | "SUB"
+name: identifier-5 | X1
+name: identifier-6 | X2
+name: literal-3 | "A"
+name: literal-4 | 1
+note: 一意名 is identifier, 定数 literal, データ名 data-name, 整数 integer, 呼び名 mnemonic-name, ファイル名 file-name, レコード名 record-name, 無条件文 imperative-statement; BY is drawn without an underline
+---
+CALL { identifier-1 | literal-1 }
+[ USING { [ [ BY ] REFERENCE ] { identifier-2 | ADDRESS OF identifier-5 } ...
+        | [ BY ] CONTENT { literal-3 | identifier-2 | LENGTH OF identifier-6 } ...
+        | [ BY ] VALUE { literal-4 | identifier-7 | LENGTH OF identifier-6 } ... } ... ]

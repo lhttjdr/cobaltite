@@ -1,0 +1,12 @@
+id: lr489b
+page: 489 25.2.2 ファイル管理記述項, (2) ASSIGN 句の MULTIPLE REEL／UNIT 指定
+versions: 04-70
+place: file-control
+template: SELECT FN2 {}.
+also: working-storage | 01 DN1 PIC X(8). 01 DN2 PIC X(8). 01 DN3 PIC 9(4).
+name: implementor-name-1 | SYS010
+name: literal-1 | "F2"
+note: 作成者語 is implementor-name, データ名 data-name, 定数 literal; TO and FOR are drawn without an underline
+---
+ASSIGN [ TO ] { implementor-name-1 | data-name-1 | literal-1 } ...
+[ [ FOR ] MULTIPLE { REEL | UNIT } ]

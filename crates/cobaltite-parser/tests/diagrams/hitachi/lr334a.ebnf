@@ -1,0 +1,9 @@
+id: lr334a
+page: 334 17.3.1 環境部（SPECIAL-NAMES）（CSV ファイル入出力機能）
+versions: 04-70
+place: special-names
+template: {}.
+name: mnemonic-name-2 | MN2
+note: 呼び名 is mnemonic-name; SPECIAL-NAMES is the header of the place; SYSCSV and IS are drawn without an underline, SYSCSV is the function name and so is taken as required
+---
+SYSCSV [ IS ] mnemonic-name-2

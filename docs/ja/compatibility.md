@@ -67,7 +67,7 @@
 | | 13（`FUJITSU:13`） | ユーザーズガイド ⁹ | ◐ | ◐ | ◐ | – | ◐ [ユーザーズガイド](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
 | NetCOBOL for .NET | | 個々の句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Hitachi** | | | | | | | |
-| COBOL2002、`HITACHI`、`HITACHI64` | 記録なし ⁹ | マニュアル | ✔ | ✘ | ✔ | – | ◐ 拡張仕様のみ：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 から 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
+| COBOL2002、`HITACHI`、`HITACHI64` | 記録なし ⁹ | マニュアル、拡張仕様編 04-70 の構文図 | ✔ | ✘ | ✔ | – | ◐ 拡張仕様のみ：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 から 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
 | **HP** | | | | | | | |
 | NonStop COBOL | TNS/E | マニュアル | ✔ | ✔ | ✘ | ✘ | ✔ [マニュアル](https://support.hpe.com/hpesc/public/api/document/a00022741en_us) |
 | `TANDEM` | TNS、TNS/X | なし | ◐ | ◐ | ✘ | ✘ | ✔ TNS/X：同じもの；✘ TNS |
@@ -93,6 +93,8 @@
 Micro Focus では、文法はここにある言語リファレンスに従います。3.0 から 11.0 はすべての構文図を文法と突き合わせ、テスト `diagrams_of_micro_focus` が確かめる仕様に書き写しました。3.0 より前は、足りない本があるため「一部」のままです。どの本が足りないか、各構文図が何を変えたか：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 298（99.3%、2026-12-18）、九つの部すべてと付録。残る 2 は `no-rule` です。`NUMVAL` と `NUMVAL-F` の引数、assignment-name、ファイルの環境変数の内容は実行時ライブラリーと照合します。方法と、文法がそこから取り入れたものは [compatibility-notes.md](compatibility-notes.md#ibm-diagrams) を参照してください。
+
+「COBOL2002 言語 拡張仕様編」04-70（3021-3-605-60）の形式も同じ方法で書き写し、テスト `diagrams_of_hitachi` が照合します。書き写したもの：348 のうち 348（100%、2026-12-18）、1 章から 25 章。この本は拡張仕様だけを載せています。標準の部分「COBOL2002 言語 標準仕様編」は CD-ROM でしか発行されず手に入らないので、その形式は数えません。方法と、文法がそこから取り入れたものは [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams) を参照してください。
 
 ⁴ 厳格モードはレベルごとに完全には分かれていません。レベルは予約語を変え、文法の約 50 か所にレベルの印があります。それ以外の構文は 3.0 から 11.0 の構文図に従います。構文図が仕様になり、そのテストが各レベルの構文を覆うまでは ◐ です。詳細：[compatibility-notes.md](compatibility-notes.md#note-4)。
 

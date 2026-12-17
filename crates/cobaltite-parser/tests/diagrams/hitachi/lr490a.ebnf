@@ -1,0 +1,9 @@
+id: lr490a
+page: 490 25.2.2 ファイル管理記述項, (4) PASSWORD 句
+versions: 04-70
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {}.
+also: working-storage | 01 DN1 PIC X(8). 01 DN2 PIC X(8). 01 DN3 PIC 9(4).
+note: データ名 is data-name; IS is drawn without an underline
+---
+PASSWORD [ IS ] data-name

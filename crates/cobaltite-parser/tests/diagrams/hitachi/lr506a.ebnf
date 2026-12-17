@@ -1,0 +1,14 @@
+id: lr506a
+page: 506 25.4.9 EXAMINE 文と TALLY 特殊レジスタ
+versions: 04-70
+place: procedure
+template: {}.
+name: literal-1 | "A"
+name: literal-2 | "B"
+name: literal-3 | "C"
+name: literal-4 | "D"
+note: 一意名 is identifier, 定数 literal, データ名 data-name, 整数 integer, 呼び名 mnemonic-name, ファイル名 file-name, レコード名 record-name, 無条件文 imperative-statement
+---
+EXAMINE identifier-1
+{ TALLYING { ALL | LEADING | UNTIL FIRST } literal-1 [ REPLACING BY literal-2 ]
+| REPLACING { ALL | LEADING | UNTIL FIRST | FIRST } literal-3 BY literal-4 }

@@ -113,7 +113,7 @@ const HITACHI: Book = Book {
     versions: &[("04-70", "HITACHI")],
     flags: &[],
     // The pictures of formats in 拡張仕様編 04-70 (lists/hitachi).
-    all: 387,
+    all: 348,
     older: &[],
     label: false,
 };

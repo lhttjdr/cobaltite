@@ -1,0 +1,7 @@
+id: lr384a
+page: 384 20.4.3 COMMIT 文（HiRDB による索引ファイル入出力機能）
+versions: 04-70
+place: procedure
+template: {}.
+---
+COMMIT

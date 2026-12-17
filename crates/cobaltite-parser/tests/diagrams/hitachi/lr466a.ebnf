@@ -1,0 +1,9 @@
+id: lr466a
+page: 466 24.3.2 分離符の選択（-DoubleQuote）, heading on p. 463
+versions: 04-70
+place: working-storage
+template: 01 X1 PIC N(4) VALUE {}.
+name: character-1 | 日本
+note: 文字 is character; the national literals with the apostrophe as the separator
+---
+{ N | NC | ND } ~ "'" ~ { character-1 } ... ~ "'"

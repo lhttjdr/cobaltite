@@ -1,0 +1,9 @@
+id: lr483a
+page: 483 25.1.2 16 進英数字定数
+versions: 04-70
+place: working-storage
+template: 01 W1 PIC X(2) VALUE {}.
+name: character | 4
+note: 文字 is character, a hexadecimal digit
+---
+X ~ "'" ~ { character } ... ~ "'"

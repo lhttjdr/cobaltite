@@ -1,0 +1,10 @@
+id: lr309a
+page: 309 15.3.1 アドレス名によって参照されるデータ項目の定義
+versions: 04-70
+place: working-storage
+template: {} PIC X(8).
+name: data-name-1 | DN1
+name: address-name-1 | AD1
+note: アドレス名 is address-name, データ名 data-name; the level number and データ名 1 are not part of the ADDRESSED clause but drawn with it (p. 309); BY is drawn without an underline
+---
+{ 01 | 77 } [ data-name-1 | FILLER ] ADDRESSED [ BY ] address-name-1

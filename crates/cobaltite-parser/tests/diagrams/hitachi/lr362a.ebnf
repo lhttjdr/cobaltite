@@ -1,0 +1,22 @@
+id: lr362a
+page: 362 19.1.1 データ部（構造型データベース（XDM/SD）操作シミュレーション機能）
+versions: 04-70
+place: data-division
+template: {}
+name: subschema-description-entry | DB SS1 WITHIN SCH1 STATUS IS DN1.
+name: file-description-entry | FD FN1. 01 R1 PIC X.
+name: data-description-entry | 01 DN1 PIC X(8).
+name: communication-description-entry | CD CD1 FOR INPUT.
+name: report-description-entry | RD RP1. 01 TYPE DETAIL. 02 COLUMN 1 PIC X VALUE "A".
+name: screen-description-entry | 01 SC1.
+note: サブスキーマ記述項 is subschema-description-entry, ファイル記述項 file-description-entry, データ記述項 data-description-entry, 通信記述項 communication-description-entry, 報告書記述項 report-description-entry, 画面記述項 screen-description-entry; each entry is written with its own period
+---
+DATA DIVISION "."
+[ SUBSCHEMA SECTION "." subschema-description-entry ]
+[ FILE SECTION "." [ file-description-entry ] ... ]
+[ WORKING-STORAGE SECTION "." [ data-description-entry ] ... ]
+[ LOCAL-STORAGE SECTION "." [ data-description-entry ] ... ]
+[ LINKAGE SECTION "." [ data-description-entry ] ... ]
+[ COMMUNICATION SECTION "." [ communication-description-entry ] ... ]
+[ REPORT SECTION "." [ report-description-entry ] ... ]
+[ SCREEN SECTION "." [ screen-description-entry ] ... ]

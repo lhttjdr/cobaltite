@@ -1,0 +1,15 @@
+id: lr330a
+page: 330 17.2.3 手続き部（CSV ファイル入出力機能）, READ 文, heading on p. 329
+versions: 04-70
+place: procedure
+template: {}
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS CSV.
+name: imperative-statement-1 | CONTINUE
+name: imperative-statement-2 | CONTINUE
+note: ファイル名 is file-name, 一意名 identifier, 無条件文 imperative-statement; NEXT, RECORD and AT are drawn without an underline
+---
+READ file-name-1 [ NEXT ] [ RECORD ]
+[ INTO identifier-1 ]
+[ [ AT ] END imperative-statement-1 ]
+[ NOT [ AT ] END imperative-statement-2 ]
+[ END-READ ] "."

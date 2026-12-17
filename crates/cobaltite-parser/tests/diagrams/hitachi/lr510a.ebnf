@@ -1,0 +1,8 @@
+id: lr510a
+page: 510 25.4.12 CORRESPONDING 指定のある MOVE 文（受け取り側作用対象を複数指定）
+versions: 04-70
+place: procedure
+template: {}.
+note: 一意名 is identifier, 定数 literal, データ名 data-name, 整数 integer, 呼び名 mnemonic-name, ファイル名 file-name, レコード名 record-name, 無条件文 imperative-statement
+---
+MOVE { CORRESPONDING | CORR } identifier-1 TO { identifier-2 } ...

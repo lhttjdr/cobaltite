@@ -1,0 +1,8 @@
+id: lr484a
+page: 484 25.1.4 表意定数（POINTER 項目）
+versions: 04-70
+place: working-storage
+template: 01 W1 USAGE POINTER VALUE {}.
+note: drawn as two lines, [ALL] NULL and [ALL] NULLS
+---
+[ ALL ] { NULL | NULLS }

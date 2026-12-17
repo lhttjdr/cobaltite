@@ -84,6 +84,16 @@ RM/COBOL Language Reference Manual バージョン 12 第 2 版（`reference/rm-
 
 第 6 章による文法の修正：無条件文の間の `THEN`（251 ページ）、`STATUS` のない `ACCEPT ... FROM EXCEPTION`（252 ページ）、端末入出力の ACCEPT と DISPLAY で、位置の指定と `MODE IS BLOCK` の前の `WITH`、任意の順序の指定、ACCEPT ではそれぞれの指定を伴う複数の項目（255、264、265、303、308、309 ページ）、`USING` の前の `GIVING` または `RETURNING` を伴う CALL（279 ページ）、KEY 指定と方式を省略でき、`TERMINAL` だけも書ける DISABLE と ENABLE（298、318 ページ）、任意の言語名を伴う `ENTER`（321 ページ）、`TO VALUE` の前に複数の種類を書ける INITIALIZE（333 ページ）、INSPECT TALLYING の `FIRST`（337 ページ）、`OPEN EXCLUSIVE`（358 ページ）、LOCK 指定の後の `INTO` を伴う READ（379 ページ）、`WITH` のない `DATA` を伴う RECEIVE（387 ページ）、`AT END` のない RETURN（391 ページ）、`FROM` の後にリテラルを書ける SEND（401 ページ）、複数の組を書ける指標名とポインタの SET（405、406 ページ）、`START ... KEY IS FIRST` または `LAST`（416 ページ）、一意名を伴う `STOP`（424 ページ）、`ON NEXT PAGE` を伴える WRITE の `BEFORE` または `AFTER` `TO LINE`（436、439 ページ）。手続き名も無条件文もない PERFORM は、365 ページがどちらかを求めるので拒否される。spec は `known:` でそう書く。
 
+<a id="hitachi-diagrams"></a>
+
+## Hitachi COBOL2002：拡張仕様編と構文図
+
+「COBOL2002 言語 拡張仕様編」04-70（`reference/hitachi/3021-3-605-60.pdf`）の形式は `tests/diagrams/hitachi/` に書き写し、テスト `diagrams_of_hitachi` が方言 `HITACHI` で確かめる。ページに疑問があるときは前の版（3021-3-605-50、605-40、3020-3-D45-Q0）も読んだ。この本は拡張仕様だけを載せる。標準の形式は「COBOL2002 言語 標準仕様編」にあるが、これは CD-ROM でしか発行されず、手元にない。一覧ではそれらを missing とし、数えない。番号は `pdfimages` が出す各ページの画像の順による。画像でなく枠付きの文字で組まれた形式（9 章と 22 章）は、形式と一般形式の見出しを画像とページごとに突き合わせて見つけた。下線のない語は本の記法どおり省略できるとするが、そう読めないところは除く：SET の `TO`、ACCEPT の `FROM`、`SELECT`、`SYSCSV`、関係演算子の `OR`。書き写したもの：1 章から 25 章、348 のうち 348（100%、2026-12-18、テストの出力による）。99 行は例、図、表（not-syntax）、5 行は標準仕様編の形式（missing）で、21 章と 23 章には独自の形式がない。
+
+これらのページによる文法の修正（どれも `HITACHI` だけ）：`IS` のない機能名（`ARGUMENT-NUMBER`、`ARGUMENT-VALUE`、`ENVIRONMENT-NAME`、`ENVIRONMENT-VALUE`、190 ページ。`COMMAND-LINE`、193 ページ。`SYSCSV`、334 ページ。`CDECL`、`STDCALL`、`PASCAL`、487 ページ）、報告書の CODE 句の文字 `literal [IS] mnemonic-name`（122 ページ）、`DYNAMIC LENGTH STRUCTURE`（433 ページ）、ファイル管理記述項の ALTERNATE RECORD KEY の `FOR`（71 ページ）と `PASSWORD`（490 ページ）、`FIRST` か `LAST` の START（80 ページ）、`TO` があり `FROM` のない `RECORD VARYING`（56 ページ）、ファイル記述項の `OF` のない `VALUE`（382 ページ）、通信記述項の句としての `NATIVE AREA`（141 ページ）、画面の `COLUMN` と `LINE` の単独指定と `PROMPT`（215、219、222 ページ）、INITIALIZE の一つの指定に複数の項類（48 ページ）、編集文字列を取る `USING` と CANCEL MESSAGE の省略できる `WITH`（282、286 ページ）、句の名前を省いた CHARACTER TYPE 句の語と、注釈とみなす `FREE`、`SHORT`、`SHORT-1`（301-302 ページ）、`ADDRESSED [BY]` の前のデータ名の省略（309 ページ）、`OF` を省略できる `NULLIFY CURRENT OWNER` または `MEMBER`（369 ページ）、データベース条件 `CURRENT ... [IS] [NOT] ALSO CURRENT ...`、`CURRENT ... [IS] [NOT] NULL`、`set-view CONTAINS CURRENT ...`（372-373 ページ）。
+
+文法が意図してそのままにしているもの（仕様では `known:`）：START の関係演算子の `OR` は必須のまま。80 ページでは下線がないが、関係演算子は標準仕様編のもので、ISO は `OR` に下線を引いている。SQL の `IN` 述語の並びは括弧に入れる（165 ページ）。手続き名も無条件文もない PERFORM は拒否する（460 ページ、備考 (a)）。
+
 <a id="note-4"></a>
 
 ## 注 4：Micro Focus のレベルごとの厳格モード

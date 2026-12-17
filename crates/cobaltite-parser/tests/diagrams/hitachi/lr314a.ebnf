@@ -1,0 +1,13 @@
+id: lr314a
+page: 314 15.4.2 COMPUTE 文（アドレス操作機能）, 書き方 1
+versions: 04-70
+place: procedure
+template: {}.
+also: working-storage | 01 AD1 USAGE ADDRESS. 01 ID4 PIC X(8).
+name: address-name-1 | AD1
+name: identifier-1 | AD1
+name: identifier-2 | ID4
+name: literal-1 | "ABC"
+note: アドレス名 is address-name, 一意名 identifier, 定数 literal
+---
+COMPUTE { address-name-1 | identifier-1 } "=" FUNCTION ADDR "(" { identifier-2 | literal-1 } ")" [ END-COMPUTE ]

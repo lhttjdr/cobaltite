@@ -1,0 +1,11 @@
+id: lr435t1
+page: 435 22.5.1 DYNAMIC LENGTH 句, set as text
+versions: 04-70
+place: working-storage
+template: 01 DD1 PIC X {}.
+also: special-names | DYNAMIC LENGTH STRUCTURE DS1 IS C-STATIC-STRUCTURE.
+name: dynamic-length-structure-name-1 | DS1
+name: integer-1 | 5
+note: 動的長構造名 is dynamic-length-structure-name, 整数 integer; LENGTH and IS are drawn without an underline
+---
+DYNAMIC [ LENGTH ] dynamic-length-structure-name-1 [ LIMIT [ IS ] integer-1 ]

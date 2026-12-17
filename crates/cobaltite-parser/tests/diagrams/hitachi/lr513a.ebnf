@@ -1,0 +1,29 @@
+id: lr513a
+page: 513 25.4.17 USE 文（GIVING 指定）
+versions: 04-70
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1. 01 R1 PIC X(80).
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X(8). 01 DN2 PIC X(8).
+template: PROCEDURE DIVISION.
+template: DECLARATIVES.
+template: S1 SECTION.
+template: {} .
+template: P1.
+template: END DECLARATIVES.
+template: S2 SECTION.
+template: P2.
+template: STOP RUN.
+note: 一意名 is identifier, 定数 literal, データ名 data-name, 整数 integer, 呼び名 mnemonic-name, ファイル名 file-name, レコード名 record-name, 無条件文 imperative-statement; STANDARD and ON are drawn without an underline
+---
+USE [ GLOBAL ] AFTER [ STANDARD ] { EXCEPTION | ERROR }
+PROCEDURE [ ON ] { { file-name-1 } ... | INPUT | OUTPUT | I-O | EXTEND }
+[ GIVING data-name-1 [ data-name-2 ] ]

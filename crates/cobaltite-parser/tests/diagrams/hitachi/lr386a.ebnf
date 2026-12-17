@@ -1,0 +1,7 @@
+id: lr386a
+page: 386 20.4.9 ROLLBACK 文（HiRDB による索引ファイル入出力機能）
+versions: 04-70
+place: procedure
+template: {}.
+---
+ROLLBACK
