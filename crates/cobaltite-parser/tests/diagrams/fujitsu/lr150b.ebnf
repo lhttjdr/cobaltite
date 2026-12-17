@@ -1,6 +1,6 @@
 id: lr150b
 page: 150 5.2.14 VALUE OF Clause (Sequential File, Relative File, Indexed File, and Report Writer Module)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-description
 also: working-storage | 01 DN1 PIC X. 01 DN2 PIC X.
 ---

@@ -1,6 +1,6 @@
 id: lr39a
 page: 39 1.6 Program Configuration, format 1
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: {}
 name: identification-division | IDENTIFICATION DIVISION. PROGRAM-ID. P1.

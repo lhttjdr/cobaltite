@@ -1,6 +1,6 @@
 id: lr513h
 page: 513 11.3.3.1 Identifier, format 8, on page 514
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS CLS1.

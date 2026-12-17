@@ -1,0 +1,20 @@
+id: lr430b
+page: 408 7.1 COPY, format 3, of V10.2 (V10.5 p. 410)
+versions: 10.2-10.5
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES. ALPHABET ALPHA1 IS STANDARD-1.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: {}.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+note: the copy of a screen form descriptor (XMDLIB) or a file descriptor (XFDLIB), in the working-storage section; the statement ends with a period (syntax rule 4). The pseudo-text delimiters are written apart from the text.
+# no ENCODING: it came with V11.0
+---
+COPY text-name-1 { OF | IN } { XMDLIB | XFDLIB }
+[ JOINING word-4 [ AS ] { PREFIX | SUFFIX } ]
+[ REPLACING { { "==" pseudo-text-1 "==" | literal-1 | word-1 } BY { "==" pseudo-text-2 "==" | literal-2 | word-2 } } ... ]

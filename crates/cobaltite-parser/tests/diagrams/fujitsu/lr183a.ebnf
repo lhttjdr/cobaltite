@@ -1,6 +1,6 @@
 id: lr183a
 page: 183 5.4.16 TYPEDEF Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: working-storage
 template: 01 TN1 {}. 05 DN2 PIC X.
 note: STRONG is not for an elementary item (syntax rule 2)

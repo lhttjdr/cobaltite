@@ -1,6 +1,6 @@
 id: lr355a
 page: 355 6.4.40 SET Statement, format 1
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 ---

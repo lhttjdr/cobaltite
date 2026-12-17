@@ -1,6 +1,6 @@
 id: lr540a
 page: 540 11.7.4.12.1 The USAGE IS INDEX clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: working-storage
 template: 01 DN1 {}.
 ---

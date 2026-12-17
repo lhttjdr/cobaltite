@@ -1,6 +1,6 @@
 id: lr39b
 page: 39 1.6 Program Configuration, format 2
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

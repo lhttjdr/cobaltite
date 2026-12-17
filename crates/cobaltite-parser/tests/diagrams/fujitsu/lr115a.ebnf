@@ -1,6 +1,6 @@
 id: lr115a
 page: 115 4.3.1.4 ASSIGN Clause (Sort-merge and Report Writer)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-control
 template: SELECT SF1 {}.
 name: file-identifier-1 | F1

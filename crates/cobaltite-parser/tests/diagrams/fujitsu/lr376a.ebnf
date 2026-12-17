@@ -1,6 +1,6 @@
 id: lr376a
 page: 376 6.4.47 SUPPRESS Statement
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 ---

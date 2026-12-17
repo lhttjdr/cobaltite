@@ -1,6 +1,6 @@
 id: lr390a
 page: 390 6.4.54 WRITE Statement (Sequential File)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 also: special-names | C01 IS MN1

@@ -1,6 +1,6 @@
 id: lr101a
 page: 101 4.2.3.12 SYMBOLIC CHARACTERS Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: special-names
 template: {}.
 ---

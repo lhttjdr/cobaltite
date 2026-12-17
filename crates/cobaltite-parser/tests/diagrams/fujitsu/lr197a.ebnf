@@ -1,6 +1,6 @@
 id: lr197a
 page: 197 5.5.3 BELL Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: screen
 template: 01 S1.
 template: 05 VALUE "A" {}.

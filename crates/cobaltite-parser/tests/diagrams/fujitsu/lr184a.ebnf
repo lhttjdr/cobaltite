@@ -1,6 +1,6 @@
 id: lr184a
 page: 184 5.4.17 USAGE Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: working-storage
 template: 01 DN1 {}.
 # BINARY and POINTER are drawn level with the ends of the brace, as alternatives of it. COMPUTATIONAL-1 is drawn with the underline under COMPUTATIONAL only.

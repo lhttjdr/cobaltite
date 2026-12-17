@@ -1,6 +1,6 @@
 id: lr478a
 page: 478 9.3.1.1 Embedded DCSQL Declare Section
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: working-storage
 template: {}
 name: host-variable-definition | 01 HV1 PIC X.

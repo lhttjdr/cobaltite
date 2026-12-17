@@ -1,6 +1,6 @@
 id: lr111b
 page: 111 4.3.1.1 ACCESS MODE Clause (Sequential, Relative, Indexed, Presentation, format 2
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-control
 template: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE {}.
 also: working-storage | 01 DN1 PIC 9(4).

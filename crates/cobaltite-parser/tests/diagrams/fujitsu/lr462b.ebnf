@@ -10,6 +10,8 @@ name: cursor-name | CUR1
 name: target-specification | :HV1
 # chapter 8.3 on is written in BNF (p. 442): every word is required, <x> is a name, written x; a production that the format defines is written in its place, a production of another section by its name
 # the fetch target list is written in place; the cursor is declared before (general rule 1 of 8.6.1)
+known: FETCH FIRST CUR1 INTO :HV1 | FUJITSU:10.2 flagged | V10.2 has no FIRST (8.6.4, p. 440) and V10.5 has it for .NET only (p. 442), but the grammar of embedded SQL has no marks of versions
+known: FETCH LAST CUR1 INTO :HV1 | FUJITSU:10.2 flagged | V10.2 has no LAST (8.6.4, p. 440) and V10.5 has it for .NET only (p. 442), but the grammar of embedded SQL has no marks of versions
 ---
 [ FOR-clause ]
 FETCH [ NEXT | PRIOR | FIRST | LAST ] cursor-name INTO target-specification [ { "," target-specification } ... ]

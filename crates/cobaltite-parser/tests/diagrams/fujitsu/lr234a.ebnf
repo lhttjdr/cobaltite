@@ -1,6 +1,6 @@
 id: lr234a
 page: 234 6.1 Composition of the Procedure Division, format 1
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

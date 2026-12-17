@@ -1,6 +1,6 @@
 id: lr302a
 page: 302 6.4.23 IF Statement
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 # the second brace is drawn required; syntax rule 1 lets ELSE NEXT SENTENCE be left out before a period

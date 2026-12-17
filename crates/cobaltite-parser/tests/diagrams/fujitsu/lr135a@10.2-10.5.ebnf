@@ -1,0 +1,21 @@
+id: lr135a
+page: 132 5.1 DATA DIVISION, of V10.2 (V10.5 p. 133)
+versions: 10.2-10.5
+place: data-division
+also: file-control | SELECT FN2 ASSIGN TO "F2". SELECT SF1 ASSIGN TO "S1".
+name: screen-data-description-entry | 01 S1 VALUE "A"
+# The screen data description entry is drawn "[screen data description entry] ..." (p. 132 of V10.2), each entry with its period, as the other entries
+known: DATA DIVISION . SCREEN SECTION . | FUJITSU:12 flagged | V11.0 to V12.2 draw a period after the bracket of the entries (p. 136 of V12.2), which leaves out a screen section without entries; the grammar takes it in all versions, as V10.2 and V10.5 draw it
+known: DATA DIVISION . SCREEN SECTION . | FUJITSU:11 flagged | V11.0 to V12.2 draw a period after the bracket of the entries (p. 136 of V12.2), which leaves out a screen section without entries; the grammar takes it in all versions, as V10.2 and V10.5 draw it
+known: DATA DIVISION . SCREEN SECTION . | FUJITSU:11.1 flagged | V11.0 to V12.2 draw a period after the bracket of the entries (p. 136 of V12.2), which leaves out a screen section without entries; the grammar takes it in all versions, as V10.2 and V10.5 draw it
+# The sort-merge file description entry is drawn with an ellipsis of its own, inside the bracket of the file section; written as drawn.
+# no LOCAL-STORAGE SECTION: it came with V10.4, by the release notes (dialect-versions.md)
+---
+DATA DIVISION "."
+[ BASED-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+[ FILE SECTION "." [ file-description-entry [ record-description-entry ] | sort-merge-file-description-entry ... ] ... ]
+[ WORKING-STORAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+[ CONSTANT SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+[ LINKAGE SECTION "." [ 77-level-description-entry | record-description-entry ] ... ]
+[ REPORT SECTION "." [ report-description-entry { report-group-description-entry } ... ] ... ]
+[ SCREEN SECTION "." [ screen-data-description-entry "." ] ... ]

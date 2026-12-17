@@ -1,6 +1,6 @@
 id: lr33a
 page: 33 1.4.6 Condition-name Uniqueness of Reference
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: IF {} CONTINUE END-IF.
 name: pointer-qualifier | DN9 ->

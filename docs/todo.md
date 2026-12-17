@@ -148,9 +148,6 @@ is refused, as cobc does, but not where it is in a branch of `>>IF` which is not
   of `COBOL2002 言語 拡張仕様編`, in the four editions which are here and in the page of the 2017 edition in
   HTML, and 17.1.3 of `COBOL2002 ユーザーズガイド` in HTML: a constant is only in the `BY VALUE` phrase; a
   numeric one has 9 digits at most and no decimal point, and is passed as 4 bytes in binary.
-- Fujitsu: the Japanese `COBOL文法書` of NetCOBOL V10.2 and V10.5 could not be read, as no text can be
-  taken from those PDF files. The Language Reference of V11.0, V11.1 and V12.2, 6.4.6, syntax rule 8: a
-  literal there must be nonnumeric.
 - A container is also compared with the programs to which it is passed on, but only if
   these commands name the channel with a literal or an item with a known value, not if
   its name is from `ASSIGN CHANNEL`.

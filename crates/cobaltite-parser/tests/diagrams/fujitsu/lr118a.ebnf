@@ -1,6 +1,6 @@
 id: lr118a
 page: 118 4.3.1.9 FORMAT Clause (Sequential File, Presentation File)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-control
 template: SELECT FN1 ASSIGN TO "F1" {}.
 also: working-storage | 01 DN1 PIC X(8).

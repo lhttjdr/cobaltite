@@ -1,6 +1,6 @@
 id: lr97a
 page: 97 4.2.3.6 CRT STATUS Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: special-names
 template: {}.
 also: working-storage | 01 DN1 PIC X(3).

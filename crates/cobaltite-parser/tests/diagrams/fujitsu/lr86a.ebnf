@@ -1,6 +1,6 @@
 id: lr86a
 page: 86 4.1 Composition of the Environment Division
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

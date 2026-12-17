@@ -1,6 +1,6 @@
 id: lr467b
 page: 467 8.7.7 Dynamic OPEN Statement
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: EXEC SQL DECLARE CUR1 CURSOR FOR STM1 END-EXEC.
 template: EXEC SQL {} END-EXEC.

@@ -1,6 +1,6 @@
 id: lr271a
 page: 271 6.4.2 ACCEPT Statement (Screen Handling)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 name: data-name-1 | SN1

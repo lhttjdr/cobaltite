@@ -1,6 +1,6 @@
 id: lr218b
 page: 218 5.7.7 SUM Clause, on page 219
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

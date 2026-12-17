@@ -1,6 +1,6 @@
 id: lr539a
 page: 539 11.7.4.8 The REDEFINES Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: working-storage
 template: 01 DN2 PIC X. {} PIC X.
 name: level-number | 01

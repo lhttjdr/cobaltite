@@ -1,6 +1,6 @@
 id: lr199a
-page: 201 5.5.8 COLUMN NUMBER Clause, of V11.0
-versions: 11.0
+page: 201 5.5.8 COLUMN NUMBER Clause, of V11.0 (V10.2 p. 188, V10.5 p. 189)
+versions: 10.2-11.0
 place: screen
 template: 01 S1.
 template: 05 VALUE "A" LINE 1 {}.

@@ -1,0 +1,13 @@
+id: lr82b
+page: 78 3.1.1 PROGRAM-ID Paragraph, of V10.2 and V10.5
+versions: 10.2-10.5
+place: source
+template: IDENTIFICATION DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: program-name-literal | "PROG1"
+# no RECURSIVE: it came with V10.4, by the release notes (dialect-versions.md)
+---
+PROGRAM-ID "." { program-name [ AS literal-1 ] | program-name-literal }
+[ [ IS ] {| COMMON | INITIAL |} PROGRAM ] "."

@@ -1,6 +1,6 @@
 id: lr210a
 page: 210 5.6.3 PAGE Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: data-division
 template: DATA DIVISION.
 template: FILE SECTION.

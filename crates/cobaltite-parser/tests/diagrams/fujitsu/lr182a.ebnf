@@ -1,6 +1,6 @@
 id: lr182a
 page: 182 5.4.15 TYPE Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: working-storage
 template: 01 TN1 TYPEDEF PIC X. 01 DN1 {}.
 ---

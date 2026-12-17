@@ -1,6 +1,6 @@
 id: lr198b
 page: 198 5.5.7 BLINK Clause
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: screen
 template: 01 S1.
 template: 05 VALUE "A" {}.

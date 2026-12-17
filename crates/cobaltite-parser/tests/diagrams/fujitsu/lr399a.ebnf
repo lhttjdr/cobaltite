@@ -1,6 +1,6 @@
 id: lr399a
 page: 399 6.5.1 Function Call Format
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: MOVE {} TO ID1.
 name: function-name-1 | CURRENT-DATE

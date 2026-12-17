@@ -1,6 +1,6 @@
 id: lr378a
 page: 378 6.4.50 UNSTRING Statement, format 2
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 # BY is not underlined here, though it is in format 2 of STRING (p. 369)

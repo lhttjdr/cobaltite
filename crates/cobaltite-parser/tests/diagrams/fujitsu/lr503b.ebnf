@@ -1,6 +1,6 @@
 id: lr503b
 page: 503 10.5.1.3 START Statement (Indexed File), format 3, on pages 503-504
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: procedure
 template: {}.
 ---

@@ -1,6 +1,6 @@
 id: lr146a
 page: 146 5.2.10 RECORD Clause (Sequential File, Relative File, and Indexed File), format 1
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-description
 ---
 RECORD [ CONTAINS ] integer-1 [ CHARACTERS ]

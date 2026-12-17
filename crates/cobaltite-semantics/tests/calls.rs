@@ -429,7 +429,8 @@ fn what_is_done_with_commareas() {
 }
 
 /// What the manuals of Micro Focus, Hitachi and Fujitsu say of a numeric literal among the
-/// arguments of CALL.
+/// arguments of CALL. NetCOBOL: rule 8 of 6.4.6, the same in V10.2 (p. 262), V10.5 (p. 264) and
+/// V11.0 to V12.2.
 #[test]
 fn numeric_literals_of_other_compilers() {
     let issues = |dialect, procedure: &str| {

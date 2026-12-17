@@ -1,6 +1,6 @@
 id: lr142a
 page: 142 5.2.4 DATA RECORDS Clause (Sequential File, Relative File, and Indexed File)
-versions: 11.0-12.2
+versions: 10.2-12.2
 place: file-description
 name: data-name-1 | R1
 note: data-name-1 is a record of the file (syntax rule)
