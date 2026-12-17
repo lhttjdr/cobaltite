@@ -66,6 +66,9 @@ pub(crate) struct Objects {
     /// The exception handlers which "register" of the ExceptionManager stored: the object and
     /// its Callback.
     handlers: Vec<(usize, usize)>,
+    /// The system exception handler which "setSystemHandler" set, as `system_handler` of the
+    /// interpreter.
+    system_handler: Option<Option<usize>>,
     /// The dependents of objects which inherit from Dependent (cldepn01), and the objects which
     /// sent "changed" or "deleted" on to them, while it goes on.
     dependents: library::Dependents,

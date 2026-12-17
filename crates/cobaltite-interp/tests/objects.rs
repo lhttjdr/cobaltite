@@ -40,14 +40,20 @@ fn outcome(sources: &[&str]) -> String {
 
 #[track_caller]
 fn outcome_in(sources: &[&str], dialect: Dialect) -> String {
-    outcome_at(sources, dialect, None)
+    outcome_typed(sources, dialect, None, "")
 }
 
 #[track_caller]
 fn outcome_at(sources: &[&str], dialect: Dialect, syntax: Option<&str>) -> String {
+    outcome_typed(sources, dialect, syntax, "")
+}
+
+/// As `outcome_at`, with what is typed.
+#[track_caller]
+fn outcome_typed(sources: &[&str], dialect: Dialect, syntax: Option<&str>, input: &str) -> String {
     let mut out = Vec::new();
     let programs = lowered_at(sources, dialect, syntax).unwrap_or_else(|e| panic!("{e}\n{}", sources.join("\n")));
-    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+    let world = World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let result = run_in(&programs, world);
     let mut text = String::from_utf8(out).unwrap();
     match result {
@@ -659,7 +665,7 @@ fn micro_focus_class_without_base() {
 fn mf_characters(statements: &str) -> String {
     let client = format!(
         "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    \
-         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\"\n    Filename IS CLASS \"filename\"\n    Event IS CLASS \"event\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
+         CharacterArray IS CLASS \"chararry\"\n    Dictionary IS CLASS \"dictinry\"\n    Association IS CLASS \"associtn\"\n    Bag IS CLASS \"bag\"\n    Array IS CLASS \"array\"\n    OrderedCollection IS CLASS \"ordrdcll\"\n    ValueSet IS CLASS \"valueset\"\n    IdentitySet IS CLASS \"iset\"\n    IdentityDictionary IS CLASS \"idictnry\"\n    ByteArray IS CLASS \"bytearry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    cobolpicx IS CLASS \"picx\"\n    Filename IS CLASS \"filename\"\n    Event IS CLASS \"event\"\n    MessageFileHandler IS CLASS \"msgfh\"\n    DBCSCharacterArray IS CLASS \"dbcsarry\".\n\
          DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n\
          01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 U OBJECT REFERENCE.\n\
          01 I PIC S9(9) COMP-5 VALUE 6.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(4) VALUE 6.\n01 X PIC X(10) VALUE \"banana\".\n\
@@ -976,6 +982,18 @@ fn micro_focus_event() {
     assert_eq!(
         mf_characters("INVOKE Event \"withObjectEventId\" USING D K RETURNING S\nINVOKE S \"deepCopy\" RETURNING T"),
         "not supported: the method \"deepCopy\" of an event of the class library"
+    );
+}
+
+#[test]
+fn micro_focus_message_file_handler() {
+    // MessageFileHandler (clmsgf00 of the copy of Server Express 4.0 SP2), whose "getMessage" reads
+    // National Language files (clmsgf04), whose format .lng no page describes (opfwex), and whose
+    // other methods only hold names, given back in objects of a class no page tells (clmsgf03,
+    // clmsgf05).
+    assert_eq!(
+        mf_characters("INVOKE MessageFileHandler \"registerMessageFileZ\" USING Z Z RETURNING S"),
+        "not supported: \"registerMessageFileZ\" of MessageFileHandler, which \"will register National Language files, allowing messages to be retrieved from them\" (clmsgf00): \"getMessage\" reads them in the format .lng, which no page describes (clmsgf04; opfwex tells only that mfmsg makes one of a file .err), and without it a MessageFileHandler only holds names, which \"getLanguageLibrary\" and \"getLanguageFilename\" give back in objects of a class which no page tells (clmsgf03, clmsgf05)"
     );
 }
 
@@ -2023,17 +2041,19 @@ fn micro_focus_exception_manager() {
         ),
     ];
     let greeter = mf_class_of("Greeter INHERITS FROM Base", "Greeter", &all, "", &object.concat());
-    let run = |statements: &str| {
+    let typed = |statements: &str, input: &str| {
         let client = format!(
             "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\"\n    \
              Callback IS CLASS \"callback\"\n    entryCallback IS CLASS \"entrycll\"\n    CharacterArray IS CLASS \"chararry\"\n    \
              ExceptionManager IS CLASS \"exptnmgr\".\n\
              DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 Q OBJECT REFERENCE.\n\
              01 C OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 F PIC 99 COMP-5.\n\
+             01 L PIC S9(9) COMP-5.\n01 N PIC S9(9) COMP-5.\n\
              PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
         );
-        outcome_in(&[&client, &greeter], Dialect::MicroFocus)
+        outcome_typed(&[&client, &greeter], Dialect::MicroFocus, None, input)
     };
+    let run = |statements: &str| typed(statements, "");
     let statements = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Greeter \"new\" RETURNING P\n\
                       INVOKE Callback \"new\" USING G \"onError\" RETURNING C\nINVOKE ExceptionManager \"register\" USING G C\n\
                       INVOKE G \"fail\" RETURNING R\nIF R = G DISPLAY \"returned\" END-IF\n\
@@ -2041,19 +2061,137 @@ fn micro_focus_exception_manager() {
                       SET R TO G\nINVOKE P \"failText\" USING T RETURNING R\nIF R = NULL DISPLAY \"null\" END-IF\n\
                       INVOKE ExceptionManager \"cancel\" USING G RETURNING F\nDISPLAY F\nINVOKE ExceptionManager \"cancel\" USING G RETURNING F\nDISPLAY F\n\
                       INVOKE ExceptionManager \"cancel\" USING Q RETURNING F\nINVOKE G \"fail\" RETURNING R";
+    // Without a handler, the system exception handler of the class library (see
+    // `micro_focus_system_handler`).
     assert_eq!(
-        run(statements),
-        "error 0000000007\nafter\nreturned\ntext 0000000008\nno text\nnull\n001\n000\n\
-         not supported: the exception 7 of an object of greeter, for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available"
+        typed(statements, "\n"),
+        "error 0000000007\nafter\nreturned\ntext 0000000008\nno text\nnull\n001\n000\n \n\
+         Exception: 7 not trapped by an instance of the class greeter.\nDescription: \"This message should be implemented by my subclass\" \n\
+         Hit enter to terminate program.\n"
     );
     let twice = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"onError\" RETURNING C\n\
                  INVOKE ExceptionManager \"register\" USING G C\nINVOKE ExceptionManager \"register\" USING G C";
     assert_eq!(run(twice), "not supported: \"register\" of an object of greeter again, which has an exception handler, as the pages do not tell whether the new one replaces it");
     let library = "SET G TO CharacterArray\nINVOKE ExceptionManager \"register\" USING G C";
     assert_eq!(run(library), "not supported: an exception handler for G, an object of the class library, whose exceptions have numbers in its message file, which no page gives");
+    // "errorMessage": the messages of the class library, word for word those of oocobol.err of
+    // Personal COBOL for Windows 1.1, as "If the number is less than 10,000 then this is a Micro
+    // Focus predefined exception, so it looks in the file OOCOBOL.LNG" (clexpt03); one which the
+    // file does not have gives no characters, as its exptnmgr.cbl does. "queryMessageFile": "If the
+    // file has not been registered, zero is returned" (clexpt05), and "registermessagefile" is not
+    // executed.
+    let messages = "MOVE 18 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                    MOVE 8 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\
+                    MOVE 93 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T\nINVOKE T \"size\" RETURNING L\nDISPLAY L\n\
+                    INVOKE ExceptionManager \"queryMessageFile\" USING \"mylibf\" \"err-file\" RETURNING L\nDISPLAY L";
     assert_eq!(
-        run("INVOKE ExceptionManager \"queryMessageFile\" USING \"mylibf\" \"err-file\" RETURNING F"),
-        "not supported: the method \"queryMessageFile\" of the ExceptionManager of the class library, as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells"
+        run(messages),
+        "Cannot create instances of NIL|\nExpecting a Callback as parameter to \"register\" in ExceptionHandler|\n+0000000000\n+0000000000\n"
+    );
+    assert_eq!(
+        run("MOVE 10000 TO N\nINVOKE ExceptionManager \"errorMessage\" USING N RETURNING T"),
+        "not supported: \"errorMessage\" of the exception 10000, whose message is not one of the class library: those from 10,000 on are in USERDF.LBR\\USER.LNG or in files which \"registermessagefile\" registers, or come from \"registermessagestring\", which are not executed, and the pages do not tell of numbers below zero (clexpt03)"
+    );
+    assert_eq!(
+        run("INVOKE ExceptionManager \"registerMessageString\" USING T RETURNING L"),
+        "not supported: the method \"registerMessageString\" of the ExceptionManager of the class library, as no page tells which exception number it gives back (clexpt08), and the class library of Personal COBOL for Windows 1.1 does not have it"
+    );
+}
+
+#[test]
+fn micro_focus_system_handler() {
+    // "getSystemHandler": "Return the system handler" (clexpt04); "setSystemHandler": "Overrides
+    // the system handler and returns the previous system handler" (clexpt09). Until a program
+    // sets another, it is a Callback of "DefaultHandler" of the ExceptionManager, which the
+    // ExceptionManager also calls when the system handler is null or "active" (exptnmgr.cbl of
+    // the class library of Personal COBOL for Windows 1.1, older than Server Express 4.0 SP2).
+    // That "displays the error number and message, then terminates the application" (20.2.2):
+    // what it displays, that it waits for a line, and that it ends with STOP RUN, are as
+    // "defaultHandler" of base.cbl of Personal COBOL for Windows 1.1 has them.
+    let all = [("Greeter", "greeter"), ("Base", "base")];
+    let number = "LOCAL-STORAGE SECTION.\n01 Num PIC X(4) COMP-5.\nLINKAGE SECTION.\n01 R OBJECT REFERENCE.";
+    let handler = "LINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 R OBJECT REFERENCE.";
+    let object = [
+        mf_method("fail", number, " RETURNING R", "MOVE 7 TO Num\nINVOKE SELF \"raiseException\" USING Num RETURNING R"),
+        mf_method("failWith", "LINKAGE SECTION.\n01 Num PIC X(4) COMP-5.\n01 R OBJECT REFERENCE.", " USING Num RETURNING R", "INVOKE SELF \"raiseException\" USING Num RETURNING R"),
+        mf_method("onError", handler, " USING O N RETURNING R", "DISPLAY \"error \" N\nSET R TO O"),
+        mf_method("onAgain", handler, " USING O N RETURNING R", "DISPLAY \"again \" N\nINVOKE O \"fail\" RETURNING R"),
+    ];
+    let greeter = mf_class_of("Greeter INHERITS FROM Base", "Greeter", &all, "", &object.concat());
+    let tellers = [("Teller", "teller"), ("Base", "base")];
+    let own = [
+        mf_method("fail", number, " RETURNING R", "MOVE 7 TO Num\nINVOKE SELF \"raiseException\" USING Num RETURNING R"),
+        mf_method("description", "LINKAGE SECTION.\n01 R OBJECT REFERENCE.", " RETURNING R", "SET R TO NULL"),
+    ];
+    let teller = mf_class_of("Teller INHERITS FROM Base", "Teller", &tellers, "", &own.concat());
+    let run = |statements: &str, input: &str| {
+        let client = format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\"\n    Teller IS CLASS \"teller\"\n    \
+             Callback IS CLASS \"callback\"\n    ExceptionManager IS CLASS \"exptnmgr\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n\
+             01 O OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n01 F PIC 99 COMP-5.\n01 M PIC X(81).\n01 N PIC X(4) COMP-5.\n\
+             PROCEDURE DIVISION.\nINVOKE Greeter \"new\" RETURNING G\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_typed(&[&client, &greeter, &teller], Dialect::MicroFocus, None, input)
+    };
+    let shown = |number: u32, message: &str| {
+        let description = if message.is_empty() { String::new() } else { format!("Description: \"{message}\"") };
+        format!(" \nException: {number} not trapped by an instance of the class greeter.\n{description} \nHit enter to terminate program.\n")
+    };
+    let statements = "INVOKE ExceptionManager \"getSystemHandler\" RETURNING D\nINVOKE D \"getMessage\" RETURNING M\nDISPLAY \"[\" M(1:15) \"]\"\n\
+                      INVOKE D \"active\" RETURNING F\nDISPLAY F\n\
+                      INVOKE ExceptionManager \"getSystemHandler\" RETURNING O\nIF O = D DISPLAY \"same\" END-IF\n\
+                      INVOKE Callback \"new\" USING G \"onError\" RETURNING C\n\
+                      INVOKE ExceptionManager \"setSystemHandler\" USING C RETURNING O\nIF O = D DISPLAY \"old\" END-IF\n\
+                      INVOKE G \"fail\" RETURNING R\nIF R = G DISPLAY \"returned\" END-IF\n\
+                      INVOKE ExceptionManager \"setSystemHandler\" USING D RETURNING O\nIF O = C DISPLAY \"mine\" END-IF\n\
+                      MOVE 23 TO N\nINVOKE G \"failWith\" USING N RETURNING R\nDISPLAY \"not here\"";
+    assert_eq!(
+        run(statements, "\n"),
+        "[DefaultHandler ]\n000\nsame\nold\nerror 0000000007\nreturned\nmine\n \nException: 23 not trapped instance not created \nHit enter to terminate program.\n"
+    );
+    // Null: the backup system handler, of the class library.
+    let null = "SET O TO NULL\nINVOKE ExceptionManager \"setSystemHandler\" USING O RETURNING R\nINVOKE G \"fail\" RETURNING R";
+    assert_eq!(run(null, "y\n"), shown(7, "This message should be implemented by my subclass"));
+    // "active": the handler raises an exception again.
+    let again = "INVOKE Callback \"new\" USING G \"onAgain\" RETURNING C\nINVOKE ExceptionManager \"setSystemHandler\" USING C RETURNING R\nINVOKE G \"fail\" RETURNING R";
+    assert_eq!(run(again, "\n"), format!("again 0000000007\n{}", shown(7, "This message should be implemented by my subclass")));
+    // "invoke" of its Callback, and a number whose message is empty.
+    let invoked = "INVOKE ExceptionManager \"getSystemHandler\" RETURNING D\nMOVE 3 TO N\nINVOKE D \"invoke\" USING G N";
+    assert_eq!(run(invoked, "\n"), shown(3, "Subscript out of range"));
+    let empty = "MOVE 93 TO N\nINVOKE G \"failWith\" USING N RETURNING R";
+    assert_eq!(run(empty, "\n"), shown(93, ""));
+    assert_eq!(
+        run("INVOKE G \"fail\" RETURNING R", ""),
+        format!("{}there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"", shown(7, "This message should be implemented by my subclass"))
+    );
+    // What is not executed.
+    assert_eq!(
+        run("MOVE 24 TO N\nINVOKE G \"failWith\" USING N RETURNING R", "\n"),
+        "not supported: the exception 24 for the system exception handler of the class library, which displays then the items \"adisplaymessage\" and \"anerrormessage\", which base.cbl of Personal COBOL for Windows 1.1 does not describe"
+    );
+    assert_eq!(
+        run("MOVE 10000 TO N\nINVOKE G \"failWith\" USING N RETURNING R", "\n"),
+        "not supported: the exception 10000 for the system exception handler of the class library, which displays the message which \"errorMessage\" gives for it, which is not executed for it (clexpt03)"
+    );
+    assert_eq!(
+        run("INVOKE Teller \"new\" RETURNING O\nINVOKE O \"fail\" RETURNING R", "\n"),
+        "not supported: the exception 7 of an object of teller for the system exception handler of the class library, which displays the \"description\" of it (base.cbl of Personal COBOL for Windows 1.1), which has a method of its own for it, which is not executed from there"
+    );
+    assert_eq!(
+        run("INVOKE ExceptionManager \"getSystemHandler\" RETURNING D\nSET O TO Greeter\nMOVE 3 TO N\nINVOKE D \"invoke\" USING O N", "\n"),
+        "not supported: the exception 3 of the class object of greeter for the system exception handler of the class library, which displays the \"description\" of it (base.cbl of Personal COBOL for Windows 1.1), whose \"description\" no page tells"
+    );
+    assert_eq!(
+        run("SET O TO Greeter\nINVOKE ExceptionManager \"setSystemHandler\" USING O RETURNING R\nINVOKE G \"fail\" RETURNING R", "\n"),
+        "not supported: the exception 7 of an object of greeter, whose system exception handler is no Callback, to which the ExceptionManager sends \"invoke\""
+    );
+    // An exception of the class library goes to the system handler which the program set.
+    let library = "INVOKE Callback \"new\" USING G \"onError\" RETURNING C\nINVOKE ExceptionManager \"setSystemHandler\" USING C RETURNING R\n\
+                   INVOKE C \"invoke\" USING G G G G G G G G G G";
+    assert_eq!(
+        run(library, "\n"),
+        "not supported: \"invoke\" of Callback gets 10 parameters, more than nine, so it raises an exception, which goes to the system exception handler which the program set, with a number of the class library which no page gives"
     );
 }
 

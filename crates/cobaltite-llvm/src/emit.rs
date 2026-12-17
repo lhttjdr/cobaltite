@@ -490,6 +490,11 @@ impl<'a> Gen<'a> {
             let cds = p.communications.iter().map(|c| CdMeta { name: c.name.clone(), direction: c.direction, position: self.t.position(&c.position, &self.sources[i]) }).collect();
             let data = if described[i] { self.data(i) } else { Vec::new() };
             let cics = self.program_cics(i);
+            // [MF] For the system exception handler of the class library, which ends the run.
+            let return_code = match p.rules.objects == Objects::MicroFocus {
+                true => self.fixed(i, &p.return_code).map(|(of, at)| (of as u32, at as u64, p.return_code.size as u64, self.t.kind(&p.return_code.kind))),
+                false => None,
+            };
             self.t.meta.programs.push(ProgramMeta {
                 cds,
                 parameters: p.parameters.clone(),
@@ -514,6 +519,7 @@ impl<'a> Gen<'a> {
                 size: p.memory.len() as u64,
                 records: p.records.iter().map(|r| (r.start as u64, r.end as u64)).collect(),
                 cics,
+                return_code,
                 alters: self.alters[i].len() as u32,
                 unit: unit_meta(p),
             });
