@@ -465,24 +465,7 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 `crates/cobaltite-grammars/src/dialects.rs`, tests `micro_focus_has_these_with_the_words_of_ibm`,
 `micro_focus_without_its_own_words` and `notes_of_os_vs_cobol` in `crates/cobaltite-parser/tests/dialects.rs`).
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
-no longer reserved is reported. Left out:
-
-- The levels 19 and 20, where the drawings of 3.0 to 5.0 differ from later ones (the rest is done,
-  compatibility.md). Pinned by known lines in `crates/cobaltite-parser/tests/diagrams/mf`:
-  - What 3.0 and 4.0 draw and later levels still accept: `IS` before each of `PARTIAL`, `FINAL` and `ABSTRACT`
-    in `CLASS-ID` (`CLASSIDID2010IMG@3.0-4.0`), and `CUSTOM-ATTRIBUTE IS` in `METHOD-ID`
-    (`GUID-AFDE1C5D@3.0-4.0`).
-  - `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID`, which 3.0 and 4.0 draw without a box under the icons
-    ISO2002 and MF of their pages, are flagged under `FLAG"ISO2002"` at level 19 (`CLASSIDID2010IMG@3.0-4.0`,
-    `GUID-AFDE1C5D@3.0-4.0`).
-- The picture string of an external floating-point item is taken as any picture string: `PIC 9.99E+99` and
-  `PIC +9.99E99` pass, though HRLHLHPDF401IMG (3.0 to 11.0, lrpdf401 of 3.0) requires a sign before the significand
-  and before the exponent. A rule for it would also let the diagram be transcribed (kind `no-rule` in
-  `lists/b6.tsv` now).
-- `FLAG` does not tell format 21 of `SET` (NET JVM, GUID-CAD90412), which sets a data item of .NET, from
-  format 6 (identifier-5 TO identifier-6, no icons, HRLHLHPDFC12IMG): `set_format_uses` in
-  `crates/cobaltite-grammars/src/dialects.rs` tells the other formats by the usages of the names, but no
-  usage marks a data item of .NET. Pinned by known lines in `GUID-CAD90412` and its `@3.0` file.
+no longer reserved is reported.
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
