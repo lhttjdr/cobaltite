@@ -79,6 +79,16 @@ pub struct Number {
     pub signs: Signs,
 }
 
+/// Whether the first byte of a binary number is the last one, or `None` for others.
+pub fn is_little(n: &Number) -> Option<bool> {
+    match n.repr {
+        Repr::Binary | Repr::WholeBinary => Some(false),
+        Repr::Native { is_little } | Repr::Integer { is_little } => Some(is_little),
+        Repr::Wrapped { is_little } => Some(is_little),
+        Repr::Zoned(_) | Repr::Packed | Repr::Decimal | Repr::National(_) => None,
+    }
+}
+
 /// The conventions of signs of `SIGN` of Micro Focus (HRCDRHCDIR61). The page gives the
 /// characters of ASCII and EBCDIC (HRLHLHCLANU933); for the others, whose page has the same words
 /// as the options `-Dca` to `-Dcv` of ACUCOBOL-GT, they are those of the Reference Manual of

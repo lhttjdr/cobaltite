@@ -1,0 +1,29 @@
+id: HRLHLHCOMP11IMG
+page: HRLHLHCOMP0I ++INCLUDE 文
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template:        {}
+template: STOP RUN.
+icons: OSVS VSC2 | the line of icons of HRLHLHCOMP0I
+note: ++ is in column 8.
+known: ++INCLUDE CB1 | MF:20 accepted | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
+known: ++INCLUDE CB1 | MF:21 accepted | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
+known: ++INCLUDE CB1 | MF:22 accepted | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
+known: ++INCLUDE CB1 | MF accepted | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
+known: ++INCLUDE CB1 | FLAG"ANS74" flagged | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
+known: ++INCLUDE CB1 | FLAG"ANS85" flagged | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
+known: ++INCLUDE CB1 | FLAG"COBOL370" not flagged | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
+known: ++INCLUDE CB1 | FLAG"OS390" not flagged | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
+known: ++INCLUDE CB1 | FLAG"ENTCOBOL" not flagged | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
+known: ++INCLUDE CB1 | FLAG"ISO2002" flagged | Micro Focus has ++INCLUDE only with the directive PANVALET, which DIALECT"MF" turns off (HRCDRHCDIRB7), and only in column 8 of the fixed format, while the test writes free format; dialects.rs micro_focus_has_these_directives_only_by_a_directive pins the refusal in fixed format
+---
+"++INCLUDE" text-name

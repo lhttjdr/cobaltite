@@ -1,0 +1,23 @@
+id: GUID-D063F048-2CC6-4F06-BEFE-25492E76F30E
+page: HRLHLHPDF202 構成節
+versions: 5.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: {}
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+icons: ANS85 OSVS | the line of icons of HRLHLHPDF202
+note: the box of ANS85 and OSVS at the outer brackets, and those at the brackets of the computer entries, are taken as in HRLHLHPDF202IMG and 203IMG: leaving the part out is what they have. The drawing writes contraint-entry.
+---
+<omit ANS85 OSVS: [ <omit MF: [ CONFIGURATION SECTION "." ]>
+  [ SOURCE-COMPUTER "." <omit ANS85 OSVS: [ source-computer-entry ]> ]
+  [ OBJECT-COMPUTER "." <omit ANS85 OSVS: [ object-computer-entry ]> ]
+  [ SPECIAL-NAMES "." [ special-names-entry ] ]
+  [ <ISO2002: REPOSITORY "." [ repository-entry ] ... "."> ]
+  [ <NET JVM: [ CONSTRAINTS "." [ constraint-entry ] ... "." ]
+      [ CLASS-ATTRIBUTES "." [ class-attribute-entry ] ... "." ]
+      [ ASSEMBLY-ATTRIBUTES "." [ assembly-attribute-entry ] ... "." ]> ] ]>
