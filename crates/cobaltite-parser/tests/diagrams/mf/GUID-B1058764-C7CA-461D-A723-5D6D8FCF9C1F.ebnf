@@ -1,0 +1,10 @@
+id: GUID-B1058764-C7CA-461D-A723-5D6D8FCF9C1F
+page: GUID-A1AEE158-6631-4BB8-BDF5-2D4A8F1BEFCD 反復子, iterator-specification
+versions: 8.0-11.0
+place: source
+flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+template: CLASS-ID. C1.
+template: {}
+template: END CLASS C1.
+---
+iterator-header [ local-data-item ... ] [ procedure-division ] END ITERATOR "."

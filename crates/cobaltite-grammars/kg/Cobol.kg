@@ -510,8 +510,8 @@ end
 private def methodBody =
     [environmentDivision]
     [ dataDivision
-    # [MF managed COBOL] Programs written for it leave out the header of the section,
-    # which the manual does not tell.
+    # [MF managed COBOL] The data items come right after the header, without the header of
+    # the section: local-data-item of the JVM COBOL reference (GUID-123C80FB, GUID-B1058764).
     | %only(MF) dataDivision : ( (localStorageSection : (recordDescriptionEntry)+) [linkageSection] )
     ]
     [ procedureDivision
@@ -585,7 +585,11 @@ def propertyDefinition = %only(MF FUJITSU)
         [header: (%except(ICONOSVS ICONVSC2 ICONMF) ID | IDENTIFICATION) DIVISION .]
         propertyIdParagraph
     )
-    [dataDivision]
+    [ dataDivision
+    # [MF managed COBOL] Local data items without a header, as in a method (GUID-CECE5B23,
+    # GUID-C995F192).
+    | %only(MF) dataDivision : (localStorageSection : (recordDescriptionEntry)+)
+    ]
     # [MF] An indexer has the header of a procedure division, with the parameters of its accessors
     # (GUID-3148BD21); a property can have the words PROCEDURE DIVISION, not underlined, before
     # them (GUID-DC9A6B61).
@@ -603,8 +607,11 @@ def propertyDefinition = %only(MF FUJITSU)
 end
 
 def propertyIdParagraph =
-    ( 'PROPERTY-ID' | 'INDEXER-ID' ) [.]
-      [ (name | name : anyWord) (%not ('.' | '[')) ] [AS] typeName
+    ( 'PROPERTY-ID' [.] [ (name | name : anyWord) (%not ('.' | '[')) ]
+    # An indexer has no name: its type comes first (GUID-DE841EF9).
+    | 'INDEXER-ID' [.]
+    )
+      [AS] typeName
       signature
       ( [IS] modifier
       | attributeClause
@@ -2399,7 +2406,8 @@ private def constantEntry_level78 =
     ( ( entryName   : justAName ) 
       # [MF managed COBOL] A constant field: a type, the value left out, STATIC, an access modifier
       # and attributes (GUID-AD6B1202).
-      [ %only(MF) (%not (VALUE | GLOBAL | 'STATIC' | '.')) managedTypeName ]
+      [ %only(MF) (%not (VALUE | GLOBAL | 'STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL
+                         | 'ATTRIBUTE')) managedTypeName ]
       [%except(MF) globalClause]   # Micro Focus: HRLHLHPDF310IMG of Visual COBOL 8.0
       ( constantValueClause | %only(MF) %at ('STATIC' | '.' | PUBLIC | PRIVATE | PROTECTED | INTERNAL | 'ATTRIBUTE') )
       [ %only(MF) 'STATIC' ]
