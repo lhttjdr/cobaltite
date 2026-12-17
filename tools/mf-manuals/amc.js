@@ -6,8 +6,10 @@
 // so it can be stopped and run again; sources.tsv gives the address of each file.
 //
 // Without a prefix, the 2.x layout (<manual>/html/<page>.html, the contents in <manual>/tocView.html):
-// every page under the node "COBOL 言語リファレンス" of the contents, then the pages and pictures
-// which those pages link to in the same folder (one step, not further); toc.tsv gives the title
+// every page under the node "COBOL 言語リファレンス" of the contents (or the node named by $MF_NODE,
+// such as データベースアクセス), then the pages and pictures
+// which those pages link to in the same folder (one step, not further); toc.tsv (toc-<node>.tsv for
+// $MF_NODE) gives the title
 // of each page of the contents.
 //
 // With a prefix, the older layout (Server Express 2.2: <manual>/books/<page>.htm): every page of
@@ -57,14 +59,15 @@ async function newLayout() {
   if ((await curl(BASE + 'tocView.html', tocTmp)) !== 200) { console.log(`${folder}: no tocView.html`); process.exit(1); }
   const toc = fs.readFileSync(tocTmp, 'utf8');
   // The node of the Language Reference: the first container named so, and its <DIV> with the subtree.
-  const at = toc.search(/container_obj\.gif[^>]*>(&nbsp;|\s)*COBOL 言語リファレンス/);
-  if (at < 0) { console.log(`${folder}: no node "COBOL 言語リファレンス" in the contents`); process.exit(1); }
+  const node = process.env.MF_NODE || 'COBOL 言語リファレンス';
+  const at = toc.search(new RegExp('container_obj\\.gif[^>]*>(&nbsp;|\\s)*' + node + '\\s*<'));
+  if (at < 0) { console.log(`${folder}: no node "${node}" in the contents`); process.exit(1); }
   const i = toc.indexOf('<DIV', at); let depth = 0, end = i;
   const re = /<\/?DIV\b/gi; re.lastIndex = i;
   for (let m; (m = re.exec(toc));) { depth += m[0][1] === '/' ? -1 : 1; if (depth === 0) { end = m.index; break; } }
   const pages = new Map();
   for (const m of toc.slice(i, end).matchAll(/href="\.\/html\/([^"#?]+)"[^>]*>([^<]*)/g)) if (!pages.has(m[1])) pages.set(m[1], ent(m[2]));
-  fs.writeFileSync(out + 'toc.tsv', [...pages].map(([p, t]) => `${p}\t${t}`).join('\n') + '\n');
+  fs.writeFileSync(out + (process.env.MF_NODE ? `toc-${node}.tsv` : 'toc.tsv'), [...pages].map(([p, t]) => `${p}\t${t}`).join('\n') + '\n');
   for (const p of pages.keys()) await get('html/', p);
   // One step further: pages and pictures which the pages of the Language Reference link to.
   const more = new Set();
