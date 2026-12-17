@@ -556,6 +556,43 @@ fn entry_sequenced_files() {
     wrong("[cics]\n[[cics.files]]\nname = 'LOG'\nrelative = true\nrecord-length = 5\nrecords = [{ rba = 0, record = 'one  ' }]", "only an entry-sequenced file has rba");
 }
 
+/// SPOOLOPEN OUTPUT, SPOOLWRITE and SPOOLCLOSE (dfhp4_spoolopenoutput, dfhp4_spoolwrite,
+/// dfhp4_spoolclose of the API reference): what SPOOLCLOSE keeps goes to the standard output, and
+/// "In all other cases, the default disposition is KEEP"; LENGERR has "the difference between
+/// FLENGTH and RECORDLENGTH", NOTOPEN 8 is a report which is not open, INVREQ 16 is no USERID.
+/// An open report at SYNCPOINT, RETURN or the end of the task is refused, as SPOOLOPEN OUTPUT
+/// says CICS deletes it and SPOOLCLOSE that it keeps it. Enterprise Developer 11.0 supports
+/// SPOOLOPEN OUTPUT, SPOOLWRITE and SPOOLCLOSE (HRRHCAPIAS20, AS29, AS1V), and not SPOOLOPEN
+/// INPUT or SPOOLREAD (HRRHCAPIAS1Y, AS28).
+#[test]
+fn spool_reports() {
+    let data = format!("{DATA} 01 TK PIC X(8). 01 PTR POINTER.");
+    let run = |text: &str| outcome("[cics]", &program("P", &data, "", text));
+    let (out, result, _) = run("MOVE 'abcde' TO REC. CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*')}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('first line')}. CICS{SPOOLWRITE TOKEN(TK) FROM(REC) FLENGTH(3)}. CICS{SPOOLCLOSE TOKEN(TK)}.
+        CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') CLASS('B') RECORDLENGTH(4)}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('12345') RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{SPOOLCLOSE TOKEN(TK) DELETE}.
+        CICS{SPOOLWRITE TOKEN(TK) FROM('x') RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{SPOOLOPEN OUTPUT TOKEN(TK) NODE('*') RESP(R) RESP2(R2)}. DISPLAY R R2.");
+    // What TOKEN holds is not said; here it counts.
+    let expected = "EXEC CICS SPOOLCLOSE TOKEN('SPOOL001')\n    to NODE('*') USERID('PRT1') CLASS('A')\n    'first line'\n    'abc'\n+00000022+00000001\n\
+        EXEC CICS SPOOLCLOSE TOKEN('SPOOL002') DELETE\n+00000019+00000008\n+00000016+00000016\n";
+    assert_eq!((out.as_str(), result), (expected, Ok(0)));
+    let fails = |text: &str, expected: &str| {
+        let error = run(text).1.unwrap_err();
+        assert!(error.contains(expected), "{error}");
+    };
+    let open = "CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*')}.";
+    fails(&format!("{open} CICS{{SYNCPOINT}}."), "not supported: SYNCPOINT while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} CICS{{RETURN}}."), "not supported: RETURN while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} GOBACK."), "not supported: the end of the task while the spool report 'SPOOL001' is open");
+    fails(&format!("{open} {open}"), "not supported: a second report while 'SPOOL001' is open");
+    fails("CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') CLASS('+')}.", "not supported: CLASS('+')");
+    fails("CICS{SPOOLOPEN OUTPUT TOKEN(TK) USERID('PRT1') NODE('*') OUTDESCR(PTR)}.", "not supported: OUTDESCR");
+    refused("CICS{SPOOLOPEN INPUT TOKEN(TK) USERID('PRT1')}.", "not supported: EXEC CICS SPOOLOPEN");
+    refused("CICS{SPOOLREAD TOKEN(TK) INTO(REC)}.", "not supported: EXEC CICS SPOOLREAD");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {

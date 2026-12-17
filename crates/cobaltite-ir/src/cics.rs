@@ -212,6 +212,13 @@ const COMMANDS: &[Form] = &[
         ("SECONDS", Count), ("REQID", Named(8)), ("FROM", Bytes), ("LENGTH", Count), ("TERMID", Named(4)), ("USERID", Named(8)),
         ("RTRANSID", Named(4)), ("RTERMID", Named(4)), ("QUEUE", Named(8)), ("NOCHECK", Bare), ("PROTECT", Bare), ("CHANNEL", Named(16)),
     ], ["TRANSID"]),
+    // "EIBFN" in Appendix A of the Application Programming Reference (SC33-1688-02): 5602, 5606, 5610.
+    form!(["SPOOLOPEN", "OUTPUT"], SpoolOpen, [0x56, 0x02], [
+        ("OUTPUT", Bare), ("TOKEN", Out), ("USERID", Named(8)), ("NODE", Named(8)), ("CLASS", Named(1)), ("OUTDESCR", Pointer),
+        ("NOCC", Bare), ("ASA", Bare), ("MCC", Bare), ("PRINT", Bare), ("PUNCH", Bare), ("RECORDLENGTH", Count),
+    ], ["TOKEN"]),
+    form!(["SPOOLWRITE"], SpoolWrite, [0x56, 0x06], [("TOKEN", Named(8)), ("FROM", Bytes), ("FLENGTH", Count), ("LINE", Bare), ("PAGE", Bare)], ["TOKEN"]),
+    form!(["SPOOLCLOSE"], SpoolClose, [0x56, 0x10], [("TOKEN", Named(8)), ("KEEP", Bare), ("DELETE", Bare)], ["TOKEN"]),
     form!(["STARTBR"], StartBrowse, [0x06, 0x0c], [("SYSID", Named(4)),
         ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("REQID", Count), ("GTEQ", Bare), ("EQUAL", Bare), ("RRN", Bare), ("RBA", Bare), ("XRBA", Bare),
     ], ["FILE", "RIDFLD"]),
@@ -234,6 +241,10 @@ const COMMANDS: &[Form] = &[
 /// Those which exclude each other.
 const EITHER: &[&[&str]] = &[
     &["EQUAL", "GTEQ"],
+    &["NOCC", "ASA", "MCC"],
+    &["PRINT", "PUNCH"],
+    &["LINE", "PAGE"],
+    &["KEEP", "DELETE"],
     &["RRN", "RBA", "XRBA"],
     &["DATAONLY", "MAPONLY"],
     &["MAPONLY", "FROM"],

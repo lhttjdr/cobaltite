@@ -95,6 +95,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
 | `CANCEL` | ✔ `REQID` of `START` |
 | `LOAD`, `RELEASE` | ✔ of `load` of the description, not `ENTRY` |
+| `SPOOLOPEN OUTPUT`, `SPOOLWRITE`, `SPOOLCLOSE` | ✔ not `OUTDESCR`; not `SPOOLOPEN INPUT` and `SPOOLREAD`, which Enterprise Developer does not support either (HRRHCAPIAS1Y, AS28) |
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ not `ACEE` |
@@ -219,6 +220,12 @@ What this means for the commands of Cobaltite:
   transaction" (dfhp3a8) and are not in the description; `RBA` of an extended file, which "CICS treats ... as being the top half
   of 8-byte XRBAs" (dfhp3_esds_upgrade); `GTEQ` of `READ` with `RBA`, which the API reference has for key-sequenced files; and
   `REWRITE` with another length, as "You cannot ... alter their lengths" (dfhp3mk) does not tell the condition.
+- What `SPOOLCLOSE` keeps goes to the standard output, after the command: "In all other cases, the default disposition is
+  KEEP" (SPOOLCLOSE, dfhp4_spoolclose). The pages say that the token is "CICS-allocated" and has 8 characters, not what it holds;
+  here it counts. Refused: a report which is open at `SYNCPOINT`, `RETURN` or the end of the task, as SPOOLOPEN OUTPUT
+  (dfhp4_spoolopenoutput) says CICS deletes it then and SPOOLCLOSE that it keeps it; a second open report, as the pages do not
+  say whether that is `SPOLBUSY`; and a `CLASS` other than a letter or a digit, as they do not say which are valid. The
+  values of EIBFN are those of Appendix A of the Application Programming Reference of CICS TS for OS/390 (SC33-1688-02).
 - `SYSID` of the commands for files, queues, `LINK`, `START` and `CANCEL` has to name the local system, which `SYSID` in
   `cics.assign` gives, as `ASSIGN SYSID` does. Then the command is for this system: "in which case the resource to be accessed
   is assumed to be on the local system" (ASSIGN, dfhp4_assign), "unless the SYSID option names the local system" (function
@@ -229,8 +236,8 @@ What this means for the commands of Cobaltite:
 - Enterprise Developer supports many options which are refused here, such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
   `TOKEN` of `READNEXT` and `READPREV`, `ACCUM` and `PAGING` of `SEND MAP`, the
   conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
-  commands such as `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
-  which the pages say are supported, 51 forms are executed here. [todo.md](todo.md) has this.
+  commands such as `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
+  which the pages say are supported, 54 forms are executed here. [todo.md](todo.md) has this.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
 
