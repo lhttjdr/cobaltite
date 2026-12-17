@@ -713,7 +713,10 @@ fn micro_focus_character_array() {
     // "withLengthValue" (clchar1f), "withValue" of a string which ends with a null (clchar1g),
     // "display" without ending the line (clchar0k, 17.4.1), "getValue", "sizeInBytes", "equal",
     // "setValue"; "className", "description" and "display" of Base (17.4.1); "respondsTo" of
-    // Behavior (clbeha0m).
+    // Behavior (clbeha0m): "deposit", a method only of the instances, gives 0, as the page has
+    // "this class responds", though the source of Behavior in Personal COBOL for Windows 1.1 sends
+    // "implements", which asks about the instances; "new" of the class object and "isClass" of Base
+    // give 1.
     let statements = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE S \"display\"\nDISPLAY \"|\"\n\
                       INVOKE S \"getValue\" RETURNING G\nDISPLAY G\nINVOKE S \"sizeInBytes\" RETURNING L\nDISPLAY L\n\
                       INVOKE CharacterArray \"withValue\" USING Z RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"\n\

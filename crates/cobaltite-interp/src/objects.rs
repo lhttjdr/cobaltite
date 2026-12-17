@@ -921,7 +921,9 @@ impl<'a> Machine<'a> {
             // "Return true if this class responds to the message lnkMessage" (clbeha0m), whose
             // name a CharacterArray has: a method of the class object, of its class or one it
             // inherits from, or of Behavior, which "is a subclass of Base" (11.3.1). The name
-            // has no case and no spaces at its end, as that of INVOKE.
+            // has no case and no spaces at its end, as that of INVOKE. The source of Behavior in
+            // Personal COBOL for Windows 1.1 sends "implements" to the class and the classes it
+            // inherits from, which asks about their instances instead; the page is followed.
             "respondsTo" if is_class => {
                 let [message] = arguments else { return wrong(format!("the method {method:?} has one parameter")) };
                 let characters = self.characters_of(method, message)?;
