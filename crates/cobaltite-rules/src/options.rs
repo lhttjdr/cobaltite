@@ -1374,6 +1374,13 @@ pub struct OpenEsqlOptions {
     /// DETECTDATE, CLIENT or PICX: a date, a time or a timestamp in a PIC X host variable which is sent is
     /// sent as ISO 8601 has it (HRDBRHSQLO0J).
     pub detect_date: bool,
+    /// TESTSQLSTATE: WHENEVER goes by the class of SQLSTATE, not by SQLCODE (GUID-299C4668).
+    pub test_sqlstate: bool,
+    /// PICXBINARY: a PIC X host variable gets the bytes of a binary column as they are (GUID-4C913416).
+    pub picx_binary: bool,
+    /// GEN-HV-FROM-GROUP: a group of groups after INTO of FETCH or a singleton SELECT is its elementary items
+    /// (GUID-244188B3).
+    pub gen_hv_from_group: bool,
 }
 
 /// DATE of OpenESQL: ODBC, ISO and JIS are yyyy-mm-dd, USA mm/dd/yyyy, EUR dd.mm.yyyy (GUID-33CA5D04).
@@ -1408,7 +1415,7 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, behavior_given: false, target_given: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, behavior_given: false, target_given: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false, test_sqlstate: false, picx_binary: false, gen_hv_from_group: false }
     }
 }
 
@@ -1436,6 +1443,9 @@ pub enum SqlOption {
     TimeDelimiter(char),
     TimestampSeparator(char),
     DetectDate(bool),
+    TestSqlstate(bool),
+    PicxBinary(bool),
+    GenHvFromGroup(bool),
     /// One which changes nothing here.
     None,
 }
@@ -1465,6 +1475,9 @@ impl OpenEsqlOptions {
             SqlOption::TimeDelimiter(c) => self.time_delimiter = Some(c),
             SqlOption::TimestampSeparator(c) => self.timestamp_separator = c,
             SqlOption::DetectDate(detects) => self.detect_date = detects,
+            SqlOption::TestSqlstate(tests) => self.test_sqlstate = tests,
+            SqlOption::PicxBinary(is) => self.picx_binary = is,
+            SqlOption::GenHvFromGroup(is) => self.gen_hv_from_group = is,
             SqlOption::Primitive(_) if !(self.behavior_given && self.target_given) => {
                 return Err("as a primitive directive of BEHAVIOR only works after BEHAVIOR and TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F002)");
             }
@@ -1499,6 +1512,20 @@ fn open_esql(s: &Setting) -> Effect {
         let (name, value) = match upper.split_once('=') {
             Some((name, value)) => (name.trim().to_string(), Some(value.trim().to_string())),
             None => (upper.clone(), None),
+        };
+        // OPTION=X is X, which it is only kept for (GUID-B3314EA8).
+        let (name, value) = match value {
+            Some(v) if name == "OPTION" && v == "OPTIMIZESPCURSORS" => {
+                return Refused("with OPTION=OPTIMIZESPCURSORS, as its page (GUID-B3314EA8) only names it, and no other page has it")
+            }
+            Some(v)
+                if name == "OPTION"
+                    && ["IGNORESCHEMAERRORS", "NOIGNORESCHEMAERRORS", "SPDISPLAY", "NOSPDISPLAY", "DESCRIBEVARCHARPICX", "DESCRIBEVARCHAR49", "DESCRIBEDTREC", "DESCRIBEDTCHAR"]
+                    .contains(&v.as_str()) =>
+            {
+                (v, None)
+            }
+            value => (name, value),
         };
         // Which `NAME=` of the directive as it is written this is.
         let mut nth = || {
@@ -1613,7 +1640,90 @@ fn open_esql(s: &Setting) -> Effect {
             ("AUTOCOMMIT", None) => {
                 return Refused("with AUTOCOMMIT, as its page (HRDBRHSQLO06) does not tell whether the commit after each statement closes the cursors")
             }
-            _ => return Refused("with an option which is not done yet (see docs/todo.md)"),
+            // SQL Server only: the statements become stored procedures at compile time, which do the same
+            // (GUID-1C2B755B, GUID-ABD2838D).
+            ("ACCESS" | "BIND", Some(_)) => SqlOption::None,
+            // Which SELECT statements the precompiler takes, or passes on to the server as they are; the answers
+            // are for the text as it is written (GUID-800C6712).
+            ("ALLOWSERVERSELECT" | "NOALLOWSERVERSELECT", None) => SqlOption::None,
+            ("CONCAT", Some("33")) | ("NOT", Some("172")) => SqlOption::None,
+            ("CONCAT" | "NOT", Some(_)) => {
+                return Refused("with CONCAT or NOT other than the default, as their pages (HRDBRHSQLO0C, HRDBRHSQLO0S) do not tell what the character then becomes in the statement, and that of CONCAT gives 33, which is !, for |")
+            }
+            // What DESCRIBE puts as SQLTYPE for columns of dates, times and VARCHAR: `type` of `columns` in an
+            // answer is the SQLTYPE itself (GUID-158F8CE2, GUID-D9FDAD96, GUID-AE7E4012, GUID-56744C9F).
+            ("DESCRIBEDTCHAR" | "DESCRIBEDTREC" | "DESCRIBEVARCHAR49" | "DESCRIBEVARCHARPICX", None) => SqlOption::None,
+            // 1.0 and 3.0, the default, have the same defaults of SET CONCURRENCY and SET SCROLLOPTION, which only
+            // 2.0 changes (HRDBRHESQL0V, HRDBRHESQL0Y); 3.1 only gives longer messages, which the answers have.
+            ("ESQLVERSION", Some("1.0" | "3.0" | "3.1")) => SqlOption::None,
+            ("ESQLVERSION", Some("2.0")) => return Refused("with ESQLVERSION=2.0, as it sets AUTOCOMMIT (HRDBRHSQLO0K), which is refused"),
+            // How the code which the precompiler makes calls, where it puts its items, and whether it makes them
+            // (GUID-0891C8D3, GUID-8D21CEC7, HRDBRHSQLO0O, HRDBRHSQLO16, HRDBRHSQLO0X, GUID-5F42D98C).
+            ("GEN-CC2" | "NOGEN-CC2" | "GEN-CLASS-VAR" | "NOGEN-CLASS-VAR" | "JIT" | "NOJIT" | "PRE" | "NOPRE" | "OPTPER" | "NOOPTPER", None) => SqlOption::None,
+            ("IGNORE-NESTED", _) | ("NOIGNORE-NESTED" | "NOIGNORENESTED", None) => SqlOption::None,
+            // A group of groups after INTO of FETCH or a singleton SELECT is its elementary items, and else the
+            // error COBES0103 (GUID-244188B3).
+            ("GEN-HV-FROM-GROUP", None) => SqlOption::GenHvFromGroup(true),
+            ("NOGEN-HV-FROM-GROUP", None) => SqlOption::GenHvFromGroup(false),
+            ("NOGEN-INIT-FLAG" | "NOGEN-SQLCA", None) => SqlOption::None,
+            ("GEN-INIT-FLAG", None) => {
+                return Refused("with GEN-INIT-FLAG, as its page (HRDBRHSQLO0N) tells neither the picture nor the values of SQL-INIT-FLAG, and no other page has it")
+            }
+            ("GEN-SQLCA", None) => {
+                return Refused("with GEN-SQLCA, as its page (GUID-F3AFCCF2) has the SQLCA which it makes define SQLCODE and SQLSTATE also when the program does, while more than one of them is the error COBES0003 (HRDBRHSQLE01)")
+            }
+            // With CHECK, at compile time (GUID-5F8603A6).
+            ("IGNORESCHEMAERRORS" | "NOIGNORESCHEMAERRORS", None) => SqlOption::None,
+            // PROT only makes the code which protects the database when the program ends abnormally; the database
+            // is the description here (HRDBRHSQLO0P).
+            ("NOINIT", None) | ("INIT", Some("PROT" | "P")) => SqlOption::None,
+            ("INIT", _) => {
+                return Refused("with INIT, which connects at the start with what DB and PASS tell, as its page (HRDBRHSQLO0P) does not tell what the program gets when that fails")
+            }
+            ("JNDI" | "JNDIENC", Some(_)) => return Refused("with JNDI or JNDIENC, which are only for DBMAN=JDBC (GUID-32A34C25), which is refused"),
+            // How SQL Server sends result sets, and ODBC array binding (HRDBRHSQLO17, HRDBRHSQLO0V, HRDBRHSQLO10).
+            ("MARS" | "NOMARS" | "PARAMARRAY" | "NOPARAMARRAY" | "RESULTARRAY" | "NORESULTARRAY", None) => SqlOption::None,
+            ("ODBCVER", Some("20")) => SqlOption::None,
+            ("ODBCVER", Some("30" | "38")) => {
+                return Refused("with ODBCVER=30 or 38, as its page (GUID-0D50DB78) tells that SQLCODE and SQLSTATE may then differ, but not which, as for ODBCV3, which is ODBCVER=38")
+            }
+            // Memory and locks (GUID-9800783A).
+            ("OPTIMIZECURSORS", Some("YES")) => SqlOption::None,
+            ("OPTIMIZECURSORS", Some("NO")) => {
+                return Refused("with OPTIMIZECURSORS=NO, as its page (GUID-9800783A) tells only that it does what Visual COBOL did before 3.0")
+            }
+            ("PICXBINARY", None) => SqlOption::PicxBinary(true),
+            ("NOPICXBINARY", None) => SqlOption::PicxBinary(false),
+            // The names of host variables in the messages of the database, which the answers have (GUID-A06C691A).
+            ("QUALFIX" | "NOQUALFIX", None) => SqlOption::None,
+            // The SQL statements do not change RETURN-CODE (GUID-9EF40673).
+            ("SAVE-RETURN-CODE", None) => SqlOption::None,
+            ("NOSAVE-RETURN-CODE", None) => {
+                return Refused("with NOSAVE-RETURN-CODE, as its page (GUID-9EF40673) does not tell what RETURN-CODE then gets")
+            }
+            ("NOSPDISPLAY", None) => SqlOption::None,
+            ("SPDISPLAY", None) => {
+                return Refused("with SPDISPLAY, as it writes the information messages of SQL Server to the console (GUID-542FD1FD), which the answers do not have")
+            }
+            ("TESTSQLSTATE", None) => SqlOption::TestSqlstate(true),
+            ("NOTESTSQLSTATE", None) => SqlOption::TestSqlstate(false),
+            ("TRANSACTION", Some("LOCAL")) => SqlOption::None,
+            ("TRANSACTION", Some("GLOBAL" | "MIXED")) => {
+                return Refused("with TRANSACTION=GLOBAL or MIXED, as a distributed transaction manager, such as a Java application server, then manages the transactions (GUID-89019343)")
+            }
+            ("TRANSACTION", Some("AUTO")) => {
+                return Refused("with TRANSACTION=AUTO, as it commits after each statement as AUTOCOMMIT does (GUID-89019343), which is refused")
+            }
+            // The cursor library of ODBC does what the driver cannot; the answers have the rows and what UPDATE
+            // and DELETE do (HRDBRHSQLO15).
+            ("USECURLIB", Some("YES" | "NO" | "IFNEEDED")) | ("NOUSECURLIB", None) => SqlOption::None,
+            // Whether PostgreSQL and MySQL take an updatable SELECT without the column which positioned UPDATE
+            // and DELETE need: what the database does (GUID-DC52546D).
+            ("WHERECURRENT" | "NOWHERECURRENT", None) => SqlOption::None,
+            ("XAID", Some(_)) => {
+                return Refused("with XAID, which uses the connection of an XAR of an Enterprise Server region for each statement (GUID-61CB4D2C), which there is not here")
+            }
+            _ => return Refused("with an option which OpenESQL does not have (HRDBRHSQLO03)"),
         };
         options.push(option);
     }
