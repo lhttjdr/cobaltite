@@ -1,0 +1,22 @@
+id: HRLHLHDMSO02IMG
+page: HRLHLHDMSO01U904 特殊名段落 (Microsoft COBOL)
+versions: 3.0-11.0
+place: source
+icons: MF | the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL, with the MS directive, which no dialect of FLAG has
+template: $SET MS"2"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: SPECIAL-NAMES.
+template: {}.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: a clause of the SPECIAL-NAMES paragraph; the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL V1.0 and V2.0, with the MS directive. SWITCH-n is drawn with n in italics, an integer from 0 to 8 (HRLHLHDMSO01U904), written here as the nine words.
+---
+{ SWITCH-0 | SWITCH-1 | SWITCH-2 | SWITCH-3 | SWITCH-4 | SWITCH-5 | SWITCH-6 | SWITCH-7 | SWITCH-8 }
+  comment-ID { ON | OFF } IS condition-name

@@ -1,0 +1,38 @@
+id: GUID-E8D2C1D1-CB9A-4CE7-9EEC-0B5566B55588
+page: GUID-09EFFEEC-D648-491E-A3A8-B657319CD49B メソッド名 (COBOL 言語リファレンス), method-header
+versions: 5.0-11.0
+place: source
+icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX06, the METHOD-ID paragraph of the COBOL language reference
+template: CLASS-ID. C1.
+template: {}
+template: PROCEDURE DIVISION.
+template: END METHOD.
+template: END CLASS C1.
+note: the page (managed COBOL reference) has no line of icons. The big bracket after AS string-literal is drawn with a double line on both sides, [| |], which the notation does not list: it is taken as [ {| |} ], none or one or more of its lines, each once, in any order. Inside it, the bars are drawn only around STATIC, FINAL and EXTENSION, not around ABSTRACT. FOR type-phrase is in a dashed box with the icon NET. The drawing ends with a period.
+known: METHOD-ID M1 SYNC . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 ABSTRACT . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 EXTENSION . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 STATIC FINAL EXTENSION . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 EXTENSION FINAL STATIC . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 REDEFINE . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 PUBLIC . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 PRIVATE . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 PROTECTED . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 PROTECTED INTERNAL . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 INTERNAL . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 INTERNAL PROTECTED . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 USING PAR1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 USING PAR1 PAR1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 ATTRIBUTE ATT1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 SYNC ABSTRACT OVERRIDE PUBLIC USING PAR1 ATTRIBUTE ATT1 . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+known: METHOD-ID M1 ATTRIBUTE ATT1 USING PAR1 PUBLIC OVERRIDE ABSTRACT SYNC . | FLAG"ISO2002" not flagged | boxed NET JVM in the METHOD-ID paragraph of the COBOL language reference (GUID-AFDE1C5D of HRLHLHPDFX06), which FLAG"ISO2002" reports; this page draws no box
+---
+METHOD-ID method-name [ AS string-literal ]
+  [ {| SYNC
+     | { ABSTRACT | {| STATIC | FINAL | EXTENSION |} }
+     | { OVERRIDE | REDEFINE }
+     | { { PUBLIC | PRIVATE | PROTECTED [ INTERNAL ] | INTERNAL [ PROTECTED ] } | <NET: FOR type-phrase> }
+     | [ method-signature ] [ RETURNING parameter-specifier-inline ]
+     | USING { parameter-name-1 } ...
+     | attribute-phrase |} ]
+  "."

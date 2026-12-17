@@ -1,0 +1,13 @@
+id: GUID-CC1F738A-466B-403C-9588-0B55F98EE16C
+page: GUID-40C97453-A118-4A9E-B2F3-F177EC8C2764 型指定子, simple-type-specifier
+versions: 6.0-8.0 10.0-11.0
+place: working-storage
+icons: ISO2002 MF | the page has no line of icons; BINARY-CHAR to BINARY-DOUBLE are ISO2002 MF in HRLHLHPDF40Q (USAGE) and HRLHLHPDF402
+template: 01 X1 {}.
+note: the page (managed COBOL reference) has no line of icons. 9.0 is not in the downloaded manuals. The drawing has three lines, each in brackets, with no brace: [ predefined-type-specifier ], [ TYPE type-name ], [ type-specifier ... ] with "note: square brackets [ ] are requried for a generic type". Taken as one of the first two, the brackets of the third being written, after TYPE type-name, as the text of the page shows (type System.Collections.Generic.Dictionary[string, string]); read as drawn, every line could be left out, or all written.
+known: TYPE TN1 | FLAG"ISO2002" not flagged | TYPE type-name is only in the managed reference (this page); the COBOL language reference has no TYPE clause, so the grammar marks it NET JVM, which FLAG"ISO2002" reports
+known: TYPE TN1 [ TS1 ] | FLAG"ISO2002" not flagged | TYPE type-name is only in the managed reference (this page); the COBOL language reference has no TYPE clause, so the grammar marks it NET JVM, which FLAG"ISO2002" reports
+known: TYPE TN1 [ TS1 TS1 ] | FLAG"ISO2002" not flagged | TYPE type-name is only in the managed reference (this page); the COBOL language reference has no TYPE clause, so the grammar marks it NET JVM, which FLAG"ISO2002" reports
+---
+{ predefined-type-specifier
+| TYPE type-name [ "[" type-specifier ... "]" ] }

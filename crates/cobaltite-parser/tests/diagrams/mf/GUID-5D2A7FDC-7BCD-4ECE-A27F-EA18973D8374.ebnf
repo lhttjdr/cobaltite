@@ -1,0 +1,17 @@
+id: GUID-5D2A7FDC-7BCD-4ECE-A27F-EA18973D8374
+page: GUID-44DDA603-8D32-4332-8327-A612403219CC クラス, class-specification
+versions: 3.0-11.0
+place: source
+icons: ISO2002 MF | the page has no line of icons; those of HRLHLHPDFX03, the CLASS-ID paragraph of the COBOL language reference
+template: {}
+note: the page (managed COBOL reference) has no line of icons; the class is the whole source unit (コンテキスト: プログラム構造, 型). The drawing has END CLASS with a period.
+known: CLASS-ID . C1 . CONSTRAINTS . CONSTRAIN PAR1 . END CLASS . | FLAG"ISO2002" not flagged | the constraints paragraph is NET JVM (the line of icons of HRLHLHPDF210), which FLAG"ISO2002" reports; this page draws no box
+known: CLASS-ID . C1 . ASSEMBLY-ATTRIBUTES . END CLASS . | FLAG"ISO2002" not flagged | the assembly attributes paragraph is NET JVM (the line of icons of HRLHLHPDF212), which FLAG"ISO2002" reports; this page draws no box
+---
+class-header
+  [ constraints-paragraph ]
+  [ assembly-attributes-paragraph ]
+  [ static-or-instance-field ... ]
+  [ static-or-instance-member ... ]
+  [ type-specification ... ]
+  END CLASS "."

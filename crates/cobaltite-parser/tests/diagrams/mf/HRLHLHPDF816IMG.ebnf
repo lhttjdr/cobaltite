@@ -1,0 +1,20 @@
+id: HRLHLHPDF816IMG
+page: HRLHLHPDF809 COMPUTE 文, format 1 (arithmetic)
+versions: 5.0-11.0
+place: procedure
+template: {}.
+note: [ ROUNDED ] is drawn in a box of MF, though ROUNDED is in the standard of 1974; written as drawn.
+note: ON SIZE ERROR and NOT ON SIZE ERROR are drawn in a bracket with double bars (HRLHLHNOTN: one or more, each once), written [ {| |} ]; the standard has ON SIZE ERROR first.
+known: COMPUTE ID1 ROUNDED EQUAL 2 + 3 | FLAG"COBOL370" flagged | ROUNDED is in the standard of 1974, and so in every dialect of FLAG; the box of MF around it is not followed (see the note)
+known: COMPUTE ID1 ROUNDED EQUAL 2 + 3 | FLAG"OS390" flagged | ROUNDED is in the standard of 1974, and so in every dialect of FLAG; the box of MF around it is not followed (see the note)
+known: COMPUTE ID1 ROUNDED EQUAL 2 + 3 | FLAG"ENTCOBOL" flagged | ROUNDED is in the standard of 1974, and so in every dialect of FLAG; the box of MF around it is not followed (see the note)
+known: COMPUTE ID1 ID1 ROUNDED EQUAL 2 + 3 | FLAG"COBOL370" flagged | ROUNDED is in the standard of 1974, and so in every dialect of FLAG; the box of MF around it is not followed (see the note)
+known: COMPUTE ID1 ID1 ROUNDED EQUAL 2 + 3 | FLAG"OS390" flagged | ROUNDED is in the standard of 1974, and so in every dialect of FLAG; the box of MF around it is not followed (see the note)
+known: COMPUTE ID1 ID1 ROUNDED EQUAL 2 + 3 | FLAG"ENTCOBOL" flagged | ROUNDED is in the standard of 1974, and so in every dialect of FLAG; the box of MF around it is not followed (see the note)
+---
+COMPUTE { identifier-1 <MF: [ ROUNDED ]> } ...
+  { <OSVS VSC2 MF: { EQUAL | EQUALS }> | "=" }
+  { arithmetic-expression | numeric-function | integer-function }
+  [ {| [ ON ] SIZE ERROR imperative-statement-1
+     | <ANS85: NOT [ ON ] SIZE ERROR imperative-statement-2> |} ]
+  <ANS85: [ END-COMPUTE ]>

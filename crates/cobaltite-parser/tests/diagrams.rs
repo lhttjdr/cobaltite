@@ -829,6 +829,11 @@ fn skipped(tree: &Rc<Tree>, out: &mut Vec<String>) {
         out.push(tree.program_text().trim().to_string());
         return;
     }
+    // A statement which no rule took: its verb, and what follows skipped to the next statement.
+    if tree.is_node_named("statement") && tree.children().iter().any(|c| c.is_node_named("verb")) {
+        out.push(tree.program_text().trim().to_string());
+        return;
+    }
     for c in tree.children() {
         skipped(&c, out);
     }

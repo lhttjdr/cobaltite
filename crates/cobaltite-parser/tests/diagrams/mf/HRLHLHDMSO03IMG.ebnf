@@ -1,0 +1,33 @@
+id: HRLHLHDMSO03IMG
+page: HRLHLHDMSO01U906 USAGE 句 (Microsoft COBOL)
+versions: 3.0-11.0
+place: source
+icons: MF | the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL, with the MS directive, which no dialect of FLAG has
+template: $SET MS"2"
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 X1 PIC S9(4) {}.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: COMP-0 is only for numeric items (general rules); the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL V1.0 and V2.0, with the MS directive.
+known: COMPUTATIONAL | FLAG"ANS74" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+known: COMPUTATIONAL | FLAG"ANS85" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+known: COMPUTATIONAL | FLAG"COBOL370" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+known: COMPUTATIONAL | FLAG"OS390" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+known: COMPUTATIONAL | FLAG"ENTCOBOL" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+known: COMPUTATIONAL | FLAG"ISO2002" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+known: COMP | FLAG"ANS74" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+known: COMP | FLAG"ANS85" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+known: COMP | FLAG"COBOL370" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+known: COMP | FLAG"OS390" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+known: COMP | FLAG"ENTCOBOL" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+known: COMP | FLAG"ISO2002" flagged | COMPUTATIONAL is of the standard (GUID-2A637728 of HRLHLHPDF40Q, with no box), which no dialect of FLAG reports; only COMPUTATIONAL-0 is of the chapter
+---
+[ USAGE [ IS ] ] { COMPUTATIONAL-0 | COMP-0 | COMPUTATIONAL | COMP }

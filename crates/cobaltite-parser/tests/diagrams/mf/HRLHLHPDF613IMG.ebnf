@@ -1,0 +1,8 @@
+id: HRLHLHPDF613IMG
+page: HRLHLHPDF60Q 略記組み合わせ比較条件
+versions: 3.0-11.0
+place: procedure
+template: IF {} DISPLAY "A".
+note: relation-condition, relational-operator and object are names that name_for does not have yet; as in the examples of HRLHLHPDF60Q (a > b AND NOT < c OR d), they stand for a relation condition, an operator and the operand that follows it.
+---
+relation-condition { { AND | OR } [ NOT ] [ relational-operator ] object } ...

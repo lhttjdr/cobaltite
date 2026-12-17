@@ -2,6 +2,7 @@ id: HRLHLHDMSO12IMG
 page: HRLHLHDMSO01U916 START 文 (Microsoft COBOL V2.0)
 versions: 3.0-11.0
 place: source
+icons: MF | the page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL, with the MS directive, which no dialect of FLAG has
 template: $SET MS"2"
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
@@ -23,5 +24,11 @@ template: PN1.
 template: {}.
 template: STOP RUN.
 note: with the MS directive LOCK and WAIT are taken as comments (HRLHLHDMSO01U916). The page has no line of icons; the chapter (HRLHLHDMSO01) is the syntax of Microsoft COBOL V1.0 and V2.0, with the MS directive.
+known: START FN1 | FLAG"ANS74" flagged | without LOCK or WAIT this is the START statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: START FN1 | FLAG"ANS85" flagged | without LOCK or WAIT this is the START statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: START FN1 | FLAG"COBOL370" flagged | without LOCK or WAIT this is the START statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: START FN1 | FLAG"OS390" flagged | without LOCK or WAIT this is the START statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: START FN1 | FLAG"ENTCOBOL" flagged | without LOCK or WAIT this is the START statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
+known: START FN1 | FLAG"ISO2002" flagged | without LOCK or WAIT this is the START statement of the COBOL language reference, which no dialect of FLAG reports; only LOCK and WAIT are of the chapter (HRLHLHDMSO01U916)
 ---
 START file-name [ LOCK ] [ WAIT ]
