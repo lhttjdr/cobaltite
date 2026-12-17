@@ -2555,3 +2555,40 @@ fn align_changes_no_offset() {
         }
     }
 }
+
+/// OLDNEXTSENTENCE: NEXT SENTENCE does what CONTINUE does (HRCDRHCDIR4Q). ALPHASTART"0": the numbers in an ALPHABET
+/// clause count the characters from 0, so 66 is B, not A (HRCDRHCDIR15). CURRENT-DATE"DDMMYY" is refused, as the
+/// special register which it changes, of OS/VS COBOL, is not supported (HRCDRHCDIR2C).
+#[test]
+fn directives_of_older_compilers() {
+    let next = |set: &str| shown(lowered_as(&fixed(set, "01 X PIC X VALUE 'A'.", "    IF X = 'A' NEXT SENTENCE END-IF\n    DISPLAY 'AFTER'.\n    DISPLAY 'NEXT'"), SourceFormat::FIXED, None));
+    assert_eq!(next(""), "NEXT\n");
+    assert_eq!(next("OLDNEXTSENTENCE"), "AFTER\nNEXT\n");
+    assert_eq!(next("OLDNEXTSENTENCE NOOLDNEXTSENTENCE"), "NEXT\n");
+    let order = |set: &str| {
+        let program: String = String::from(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nOBJECT-COMPUTER. X\n\
+             \x20   PROGRAM COLLATING SEQUENCE IS A1.\nSPECIAL-NAMES.\n    ALPHABET A1 IS 66, 67.\nDATA DIVISION.\n\
+             WORKING-STORAGE SECTION.\n01 X PIC X VALUE 'A'.\n01 Y PIC X VALUE 'B'.\nPROCEDURE DIVISION.\n\
+             \x20   IF Y < X DISPLAY 'B FIRST' ELSE DISPLAY 'A FIRST' END-IF\n    STOP RUN.",
+        ).lines().map(|l| format!("       {l}\n")).collect();
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        shown(lowered_as(&format!("{set}{program}"), SourceFormat::FIXED, None))
+    };
+    // 66 and 67 are A and B, or B and C with ALPHASTART"0", before the others.
+    assert_eq!(order(""), "A FIRST\n");
+    assert_eq!(order("ALPHASTART\"0\""), "B FIRST\n");
+    assert_eq!(order("ALPHASTART\"1\""), "A FIRST\n");
+    let e = lowered_as(&fixed("", "01 D PIC X(8).", "    MOVE CURRENT-DATE TO D"), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("CURRENT-DATE")), "{e:?}");
+    // SYMBSTART"0" is refused, as SYMBOLIC CHARACTERS, whose numbers it changes, are not supported (HRCDRHCDIR6W).
+    let symbolic: String = String::from(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n\
+         \x20   SYMBOLIC CHARACTERS SB IS 67.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION.\n\
+         \x20   MOVE SB TO X\n    STOP RUN.",
+    )
+    .lines()
+    .map(|l| format!("       {l}\n"))
+    .collect();
+    assert!(lowered_as(&symbolic, SourceFormat::FIXED, None).is_err());
+}

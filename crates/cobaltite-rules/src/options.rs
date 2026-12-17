@@ -249,6 +249,14 @@ pub struct Settings {
     pub exit_program_goes_back: bool,
     /// RESTRICT-GOTO of Micro Focus: a GO TO out of the section it is in is an error (GUID-52D8FC04).
     pub restricts_go_to: bool,
+    /// OLDNEXTSENTENCE of Micro Focus: NEXT SENTENCE does what CONTINUE does (HRCDRHCDIR4Q).
+    pub next_sentence_continues: bool,
+    /// ALPHASTART of Micro Focus: the number of the first character in the order of the computer, which the
+    /// numbers in an ALPHABET clause count from, 1 (the default, as the standard has it) or 0 (HRCDRHCDIR15).
+    pub alphabet_start: u8,
+    /// OLDBLANKLINE of Micro Focus: BLANK LINE in the screen section clears what is right of the item, as ERASE EOL
+    /// does, not the whole line (HRCDRHCDIR4O).
+    pub old_blank_line: bool,
     /// INIT-BY-TYPE of Micro Focus: the items of the WORKING-STORAGE SECTION without a VALUE have
     /// one by their type (GUID-FC6FFD2F), see cobaltite-ir.
     pub init_by_type: bool,
@@ -454,6 +462,9 @@ enum Effect {
     SequentialAdvancing,
     ExitProgramGoesBack(bool),
     RestrictGoTo(bool),
+    NextSentenceContinues(bool),
+    AlphabetStart(u8),
+    OldBlankLine(bool),
     InitByType(bool),
     Osvs(bool),
     RmFileErrors(u8),
@@ -600,6 +611,9 @@ impl Settings {
             native_ebcdic: false,
             exit_program_goes_back: false,
             restricts_go_to: false,
+            next_sentence_continues: false,
+            alphabet_start: 1,
+            old_blank_line: false,
             init_by_type: false,
             osvs: false,
             rm_file_errors: 0,
@@ -862,6 +876,9 @@ impl Settings {
             Effect::ByteModeMove(by_bytes) => self.byte_mode_move = by_bytes,
             Effect::ExitProgramGoesBack(goes_back) => self.exit_program_goes_back = goes_back,
             Effect::RestrictGoTo(restricts) => self.restricts_go_to = restricts,
+            Effect::NextSentenceContinues(continues) => self.next_sentence_continues = continues,
+            Effect::AlphabetStart(start) => self.alphabet_start = start,
+            Effect::OldBlankLine(old) => self.old_blank_line = old,
             Effect::InitByType(by_type) => self.init_by_type = by_type,
             Effect::Osvs(osvs) => self.osvs = osvs,
             Effect::RmFileErrors(level) => self.rm_file_errors = level,
@@ -2125,6 +2142,21 @@ const MF_WITHOUT_EFFECT: &[&str] = &[
     "WARNINGS", "XREF", "ZEROSEQ",
 ];
 
+/// The directives which their pages give for .NET COBOL or JVM COBOL only, from the alphabetical list of Visual COBOL
+/// 11.0 (HRCDRHCDIR0W): for the IL directives HRCDRHCDIRBE to BZ, C3, C6 to C8 and CJ to CP, and GUID-220FB407,
+/// 26225580, 29164C36, 31B345A6, 4BB17DE3, 4DE5A52E, 56D85C2E, 65BB2624, 696B8068, 6D647352, 6ED993DD, 757D6158, 802F47CE,
+/// 9EC23537, C3288F92, D6F1AAF8, E7281B1E, EB14ED6E and F244F86F; for the JVM ones GUID-1DEEB8CC, 49876D96, A042F670 and
+/// 8161C854; GUID-3D585817 for MANAGED-FNC-PARAM-BY.
+const MF_MANAGED: &[&str] = &[
+    "ILARRAYPROPERTY", "ILASSEMBLY", "ILCLR", "ILCOMPANY", "ILCONDITIONPARAM", "ILCOPYRIGHT", "ILCULTURE", "ILCUTPREFIX",
+    "ILDELAYSIGN", "ILDESCRIPTION", "ILDOC", "ILDYNCALL", "ILEXPONENTIATION", "ILEXPOSEALPHA", "ILEXPOSEGROUP", "ILFILEVERSION",
+    "ILGEN", "ILICON", "ILINCREMENTALBUILD", "ILKEYFILE", "ILKEYNAME", "ILMAIN", "ILMANIFEST", "ILNAMESPACE", "ILNATIVE",
+    "ILNATIVERESOURCE", "ILNORMALIZENAMES", "ILOPTIMIZEDATA", "ILOUTPUT", "ILPARAMS", "ILPINVOKE", "ILPRODUCT",
+    "ILPRODUCTVERSION", "ILREF", "ILRESOURCE", "ILSHOWPERFORMOVERLAP", "ILSMARTLINKAGE", "ILSMARTNEST", "ILSMARTRESTRICT",
+    "ILSMARTSERIAL", "ILSMARTTRIM", "ILSOURCE", "ILSTACKSIZE", "ILSTRINGLOAD", "ILTARGET", "ILTITLE", "ILTRADEMARK", "ILUSING",
+    "ILVERIFY", "ILVERSION", "JVMCLASSPATH", "JVMDECIMAL", "JVMGEN", "JVMTARGET", "MANAGEDFNCPARAMBY",
+];
+
 /// What DIALECT"MF" sets (HRCDRHCDIRB7) and is in no other list here. To set it again changes
 /// nothing.
 const MF_DEFAULTS: &[(&str, &str)] = &[
@@ -2719,6 +2751,70 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("HOSTRW", _) if is_plain => Refused("as files of the report writer are not written with ASA characters here, nor is FILETYPE\"11\" (GUID-AD0BD38F)"),
         ("EXECSQLFLAG", _) => Refused("as EXEC statements are not checked as the DB2 preprocessor or coprocessor has them here (GUID-48D65E8D)"),
         ("ACUOPT", _) => Refused("as the options of the compiler of ACUCOBOL-GT are not read here (GUID-3597A3CB)"),
+        // OLDNEXTSENTENCE (HRCDRHCDIR4Q), ALPHASTART (HRCDRHCDIR15) and OLDBLANKLINE (HRCDRHCDIR4O), see cobaltite-ir.
+        ("OLDNEXTSENTENCE", _) if is_plain => Effect::NextSentenceContinues(true),
+        ("NOOLDNEXTSENTENCE", _) if is_plain => Effect::NextSentenceContinues(false),
+        ("ALPHASTART", Some("0")) => Effect::AlphabetStart(0),
+        ("ALPHASTART", Some("1")) => Effect::AlphabetStart(1),
+        ("ALPHASTART", _) => Refused("as its value is 0 or 1 (HRCDRHCDIR15)"),
+        ("OLDBLANKLINE", _) if is_plain => Effect::OldBlankLine(true),
+        ("NOOLDBLANKLINE", _) if is_plain => Effect::OldBlankLine(false),
+        // The rest of the alphabetical list of Visual COBOL 11.0 (HRCDRHCDIR0W); their defaults are taken.
+        _ if MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) => Effect::None,
+        // For .NET or JVM COBOL only; native programs are as without them.
+        (managed, _) if MF_MANAGED.contains(&managed) => Refused("as it is for programs compiled to .NET or JVM code, which this is not"),
+        (no, _) if is_plain && no.strip_prefix("NO").is_some_and(|m| MF_MANAGED.contains(&m)) => Effect::None,
+        // The object code, the intermediate code and the compiler itself (HRCDRHCDIR31, 38, 3T, 49, 9H; GUID-33E808B1,
+        // which writes a class for Java to call the program).
+        ("FASTLINK" | "NOFASTLINK" | "FIXOPT" | "NOFIXOPT" | "PROGIDINTNAME" | "NOPROGIDINTNAME" | "JAVACALLABLE" | "NOJAVACALLABLE", _) if is_plain => Effect::None,
+        ("INTLEVEL" | "LOCALCOUNT", _) | ("NOINTLEVEL", None) => Effect::None,
+        // They only count for what is refused in any case: ++INCLUDE (PANVALET; HRCDRHCDIRCC), ASSIGN TO PRINTER
+        // without a file name (HRCDRHCDIR58, 1E), several threads on SYSOUT or OUTDD (HRCDRHCDIR82), the dialects of
+        // the mainframe (GUID-D16C5A95), NLS (GUID-6508FD4C), PIC N with PIC X (HRCDRHCDIR4S; national items are
+        // refused for Micro Focus, see `needs_national` in cobaltite-ir), and AMODE (HRCDRHCDIR9F).
+        ("TRUNCINC" | "PRINTEXT" | "DISPSIGN" | "NLSCURRENCYLENGTH" | "DATA", Some(_)) | ("NOTRUNCINC" | "NOPRINTEXT", None) => Effect::None,
+        ("SHAREOUTDD" | "NOSHAREOUTDD" | "OLDSTRMIX" | "NOOLDSTRMIX", None) => Effect::None,
+        // The internal ones which cannot be in the source (HRCDRHCDIR78 to 7A, 48), and directives in a file
+        // (HRCDRHCDIR74).
+        ("WB" | "WB2" | "WB3" | "LNKALIGN", _) => Refused("as its page does not let it be set in the source"),
+        ("USE", _) => Refused("as directives are not read from a file here (HRCDRHCDIR74)"),
+        // Files.
+        ("CALLSORT", _) => Refused("as SORT and MERGE are done here, not by a program of the user (HRCDRHCDIR1P)"),
+        ("DATACOMPRESS" | "KEYCOMPRESS", Some(_)) => Refused("as files are not compressed here (HRCDRHCDIR2E, 40)"),
+        ("NODATACOMPRESS" | "NOKEYCOMPRESS", None) => Effect::None,
+        ("IDXFORMAT", _) => Refused("as indexed files are not written in other formats than the default here (HRCDRHCDIR3N)"),
+        ("IXNLSKEY" | "IXNUMKEY", _) => Refused("as the keys of indexed files are in the order of their characters here (HRCDRHCDIR3W, 3X)"),
+        ("LOCKTYPE", _) => Refused("as locks are only those of the run here, not of other programs or in a file (HRCDRHCDIR4A)"),
+        ("FCDREG", _) if is_plain => Refused("as the FCD and the key definition block of a file are not kept here (HRCDRHCDIR34)"),
+        // The source.
+        ("ACTUALPARAMS", _) => Refused("as parameterized classes are not supported here (HRCDRHCDIR11)"),
+        ("DIRECTIVESINCOMMENTS", _) if is_plain => Refused("as $SET in a comment line is not read here (HRCDRHCDIR2S)"),
+        ("JAPANESE" | "NCHAR", _) => Refused("as PIC N of double-byte characters and Japanese names are not supported here (HRCDRHCDIR8V, 4J)"),
+        ("LIBRARIAN", _) => Refused("as -INC is not read here (HRCDRHCDIR8W)"),
+        ("PANVALET", _) => Refused("as ++INCLUDE is not read here (HRCDRHCDIR93)"),
+        ("OLDCOPY", _) if is_plain => Refused("as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
+        // What a program does, which the pages do not tell enough of.
+        ("SYMBSTART", _) => Refused("as SYMBOLIC CHARACTERS are not supported here (HRCDRHCDIR6W)"),
+        ("CALLRECOVERY", _) => Refused("as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),
+        ("DATACONTEXT", _) if is_plain => Refused("as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"),
+        ("CMPR2", _) if is_plain => Refused("as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
+        ("CURRENTDATE", _) => Refused("as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"),
+        ("DEEDIT", _) => Refused("as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
+        ("DEFAULTCALLS", _) => Refused("as calling conventions other than the default are not supported here (HRCDRHCDIR2M)"),
+        ("FASTCALL", _) if is_plain => Refused("as its page does not tell what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
+        ("HOSTARITHMETIC", _) if is_plain => Refused("as results which do not fit are not cut as decimals here (HRCDRHCDIR8C)"),
+        ("INITCALL", _) => Refused("as its page does not tell whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
+        ("INITIAL", _) => Refused("as with INITIAL\"2\" the items without VALUE are undefined (GUID-757FB533)"),
+        ("LINKALIAS", _) => Refused("as its page does not tell what happens when what it lets the compiler assume is wrong (HRCDRHCDIR0Z)"),
+        ("LITVALSIZE", _) => Refused("as numeric literals BY VALUE without SIZE are passed in 4 bytes here (HRCDRHCDIR47)"),
+        ("NATIVEFLOATINGPOINT", _) if is_plain => Refused("as floating-point items are not told apart by format here (HRCDRHCDIRBD)"),
+        ("NLS", _) if is_plain => Refused("as programs do not take the locale here (HRCDRHCDIR4L)"),
+        ("NUMPROC", _) => Refused("as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
+        ("NONUMPROC", None) => Effect::None,
+        ("OLDREADINTO", _) if is_plain => Refused("as the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
+        ("PROTECTLINKAGE", _) if is_plain => Refused("as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
+        ("RWHARDPAGE", _) if is_plain => Refused("as the report writer writes the lines to the end of the page here (HRCDRHCDIR5T)"),
+        ("SIGNFIXUP", _) if is_plain => Refused("as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
@@ -2979,7 +3075,7 @@ mod tests {
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
         let defaults = Line::Set("TERMPAGE LITVAL-SIZE\"4\" COMP\"BINARY\" NOCOMP NATIVE\"ASCII\" NOOLDBLANKLINE".into());
         assert_eq!(refusals(Dialect::MicroFocus, defaults, Place::InProgram), [""; 0]);
-        for wrong in ["NOTERMPAGE", "LITVAL-SIZE\"2\"", "COMP\"UNPACKED\"", "OLDBLANKLINE"] {
+        for wrong in ["NOTERMPAGE", "LITVAL-SIZE\"2\"", "COMP\"UNPACKED\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
@@ -3364,6 +3460,80 @@ mod tests {
         assert_eq!(refused("ODOOSVS"), not("ODOOSVS", ODOOSVS));
         // DIALECT"RM" (GUID-FFB75D4D of Visual COBOL 8.0 and 11.0).
         assert_eq!(refused("DIALECT\"RM\""), not("DIALECT\"RM\"", MF_DIALECTS_REFUSED[0].1));
+    }
+
+    /// The directives of the alphabetical list of Visual COBOL 11.0 (HRCDRHCDIR0W) which no other test here has: each
+    /// is taken, as it changes nothing here or is done, or refused with why, by its page.
+    #[test]
+    fn micro_focus_rest_of_the_list() {
+        let set = |text: &str| set(Dialect::MicroFocus, text);
+        let plain = set("");
+        let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
+        // Done here: OLDNEXTSENTENCE (HRCDRHCDIR4Q), ALPHASTART (HRCDRHCDIR15), OLDBLANKLINE (HRCDRHCDIR4O); what they
+        // do is in the tests of cobaltite-interp.
+        assert!(set("OLDNEXTSENTENCE").next_sentence_continues && !set("OLDNEXTSENTENCE NOOLDNEXTSENTENCE").next_sentence_continues);
+        assert_eq!((set("ALPHASTART\"0\"").alphabet_start, set("ALPHASTART\"0\" ALPHASTART\"1\"").alphabet_start), (0, 1));
+        assert!(set("OLDBLANKLINE").old_blank_line && !set("OLDBLANKLINE NOOLDBLANKLINE").old_blank_line);
+        assert_eq!(refused("ALPHASTART\"2\""), ["not supported: the option ALPHASTART\"2\", as its value is 0 or 1 (HRCDRHCDIR15)"]);
+        // Taken without effect: the defaults, what is for the object code or the compiler, and what only counts for
+        // what is refused in any case, or for .NET and JVM code, as the NO forms.
+        for none in [
+            "CALLSORT\"EXTSM\"", "CURRENT-DATE\"MMDDYY\"", "DE-EDIT\"2\"", "SYMBSTART\"1\"", "DATACOMPRESS\"0\"", "NODATACOMPRESS",
+            "IDXFORMAT\"0\"", "KEYCOMPRESS\"0\"", "NOKEYCOMPRESS", "LINKALIAS\"ALL\"", "LITVAL-SIZE\"4\"", "LOCKTYPE\"0\"",
+            "NONUMPROC", "FASTLINK", "FIXOPT", "PROGID-INT-NAME", "JAVA-CALLABLE", "INTLEVEL\"2\"", "NOINTLEVEL",
+            "LOCALCOUNT\"5\"", "TRUNCINC\"12\"", "NOTRUNCINC", "PRINT-EXT\"PRN\"", "DISPSIGN\"SEP\"", "NLS-CURRENCY-LENGTH\"3\"",
+            "DATA\"24\"", "SHARE-OUTDD", "OLDSTRMIX", "NOILGEN", "NOILVERIFY", "NOJVMGEN", "NOMANAGED-FNC-PARAM-BY",
+        ] {
+            assert!(refused(none).is_empty() && set(none).does_same(&plain), "{none}: {:?}", refused(none));
+        }
+        let managed = "as it is for programs compiled to .NET or JVM code, which this is not";
+        for (wrong, why) in [
+            ("ILGEN", managed),
+            ("ILEXPONENTIATION\"FLOAT\"", managed),
+            ("ILUSING\"java.util\"", managed),
+            ("JVMGEN\"SUB\"", managed),
+            ("MANAGED-FNC-PARAM-BY\"REFERENCE\"", managed),
+            ("WB", "as its page does not let it be set in the source"),
+            ("LNKALIGN", "as its page does not let it be set in the source"),
+            ("USE\"my.dir\"", "as directives are not read from a file here (HRCDRHCDIR74)"),
+            ("CALLSORT\"MYSORT\"", "as SORT and MERGE are done here, not by a program of the user (HRCDRHCDIR1P)"),
+            ("DATACOMPRESS\"1\"", "as files are not compressed here (HRCDRHCDIR2E, 40)"),
+            ("KEYCOMPRESS\"7\"", "as files are not compressed here (HRCDRHCDIR2E, 40)"),
+            ("IDXFORMAT\"8\"", "as indexed files are not written in other formats than the default here (HRCDRHCDIR3N)"),
+            ("IXNUMKEY", "as the keys of indexed files are in the order of their characters here (HRCDRHCDIR3W, 3X)"),
+            ("IXNLSKEY", "as the keys of indexed files are in the order of their characters here (HRCDRHCDIR3W, 3X)"),
+            ("LOCKTYPE\"2\"", "as locks are only those of the run here, not of other programs or in a file (HRCDRHCDIR4A)"),
+            ("FCDREG", "as the FCD and the key definition block of a file are not kept here (HRCDRHCDIR34)"),
+            ("ACTUAL-PARAMS\"P1\"", "as parameterized classes are not supported here (HRCDRHCDIR11)"),
+            ("DIRECTIVES-IN-COMMENTS", "as $SET in a comment line is not read here (HRCDRHCDIR2S)"),
+            ("NCHAR\"2\"", "as PIC N of double-byte characters and Japanese names are not supported here (HRCDRHCDIR8V, 4J)"),
+            ("JAPANESE", "as PIC N of double-byte characters and Japanese names are not supported here (HRCDRHCDIR8V, 4J)"),
+            ("LIBRARIAN\"1\"", "as -INC is not read here (HRCDRHCDIR8W)"),
+            ("PANVALET", "as ++INCLUDE is not read here (HRCDRHCDIR93)"),
+            ("OLDCOPY", "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
+            ("SYMBSTART\"0\"", "as SYMBOLIC CHARACTERS are not supported here (HRCDRHCDIR6W)"),
+            ("CALL-RECOVERY\"2\"", "as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"),
+            ("DATA-CONTEXT", "as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"),
+            ("CMPR2", "as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
+            ("CURRENT-DATE\"DDMMYY\"", "as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"),
+            ("DE-EDIT\"1\"", "as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"),
+            ("DEFAULTCALLS\"1024\"", "as calling conventions other than the default are not supported here (HRCDRHCDIR2M)"),
+            ("FASTCALL", "as its page does not tell what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"),
+            ("HOSTARITHMETIC", "as results which do not fit are not cut as decimals here (HRCDRHCDIR8C)"),
+            ("INITCALL\"MOD1\"", "as its page does not tell whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"),
+            ("INITIAL\"2\"", "as with INITIAL\"2\" the items without VALUE are undefined (GUID-757FB533)"),
+            ("LINKALIAS\"NONE\"", "as its page does not tell what happens when what it lets the compiler assume is wrong (HRCDRHCDIR0Z)"),
+            ("LITVAL-SIZE\"2\"", "as numeric literals BY VALUE without SIZE are passed in 4 bytes here (HRCDRHCDIR47)"),
+            ("NATIVE-FLOATING-POINT", "as floating-point items are not told apart by format here (HRCDRHCDIRBD)"),
+            ("NLS", "as programs do not take the locale here (HRCDRHCDIR4L)"),
+            ("NUMPROC\"ACOS\"", "as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"),
+            ("OLDREADINTO", "as the record area after a READ which fails is not told (HRCDRHCDIR4R)"),
+            ("PROTECT-LINKAGE", "as the positions of a parameter which the caller does not pass are undefined (HRCDRHCDIR5A)"),
+            ("RWHARDPAGE", "as the report writer writes the lines to the end of the page here (HRCDRHCDIR5T)"),
+            ("SIGN-FIXUP", "as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"),
+        ] {
+            assert_eq!(refused(wrong), [format!("not supported: the option {wrong}, {why}")], "{wrong}");
+        }
     }
 
     /// A dialect is taken only when every directive of its page is (HRCDRHCDIR2P): these are all the
