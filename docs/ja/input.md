@@ -402,7 +402,7 @@ SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5
 
 ### OpenESQL
 
-`sql = "openesql"`（`--sql openesql`）とすると、Micro Focus のプリコンパイラ OpenESQL の文も実行されます。ソースに指令 `SQL` があるときも同じです。その既定が `DBMAN=ODBC` だからです（Visual COBOL 11.0 の HRDBRHSQLO0H）。組み込みの `SQLCA` にはやはり `sql = "openesql"` が要ります。そのオプションのうち文の結果を変えるのは、`CHECKSINGLETON`、`NOCHECKSINGLETON`、`ANSI92ENTRY`（下記）と、`COMMIT` と `ROLLBACK` の後もカーソルを開いたままにする `CLOSE_ON_COMMIT=NO` と `CLOSE_ON_ROLLBACK=NO` です（GUID-A6D23CA1、GUID-773F494B）。ただし `ANSI92ENTRY` は `WITH HOLD` でないカーソルを閉じます（HRDBRHSQLO05）。次のものはここでは何も変えません：`DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（スレッドは 1 つ）、トレース（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）、コンパイルのためだけのもの（`CHECK`、`FIPSFLAG`、`DB`、`PASS`）。`DBMAN=JDBC` は JVM COBOL 用なので、`AUTOCOMMIT` は各文の後のコミットでカーソルが閉じるかをページが述べていないので、ほかのオプションはまだ実装していないので、拒否します。その答えは上の表のとおりです。
+`sql = "openesql"`（`--sql openesql`）とすると、Micro Focus のプリコンパイラ OpenESQL の文も実行されます。ソースに指令 `SQL` があるときも同じです。その既定が `DBMAN=ODBC` だからです（Visual COBOL 11.0 の HRDBRHSQLO0H）。組み込みの `SQLCA` にはやはり `sql = "openesql"` が要ります。そのオプションのうち文の結果を変えるのは、`CHECKSINGLETON`、`NOCHECKSINGLETON`、`ANSI92ENTRY`（下記）と、`COMMIT` と `ROLLBACK` の後もカーソルを開いたままにする `CLOSE_ON_COMMIT=NO` と `CLOSE_ON_ROLLBACK=NO` です（GUID-A6D23CA1、GUID-773F494B）。ただし `ANSI92ENTRY` は `WITH HOLD` でないカーソルを閉じます（HRDBRHSQLO05）。開いているカーソルの `OPEN` は、それを閉じてからもう一度開き、`CHECKDUPCURSOR` があれば記述を見ずに -19516 と `24000` を返します。ただし `ANSI92ENTRY` があるときは、そのとき何が起こるかをページが述べていないため拒否します（HRDBRHSQLO0A）。`PIC X` のホスト変数は最初の NUL までが送られ、`ALLOWNULLCHAR` があれば全体が送られます（HRDBRHSQLO04）。次のものはここでは何も変えません：`DBMAN=ODBC`、`NOAUTOCOMMIT`、`STMTCACHE`、`PREFETCH`、`CONNECTIONPOOL`、`THREAD`（スレッドは 1 つ）、トレース（`CTRACE`、`HSFTRACE`、`ODBCTRACE`、`TRACELEVEL`）、コンパイルのためだけのもの（`CHECK`、`FIPSFLAG`、`DB`、`PASS`）。`DBMAN=JDBC` は JVM COBOL 用なので、`AUTOCOMMIT` は各文の後のコミットでカーソルが閉じるかをページが述べていないので、ほかのオプションはまだ実装していないので、拒否します。その答えは上の表のとおりです。
 
 | 文 | 必要なもの |
 | --- | --- |
@@ -411,6 +411,7 @@ SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5
 | `:R = CALL P(...)` | `CALL ... INTO` と同じ：1 行の `rows` と、パラメーターの `sets` |
 | `EXECSP P :A OUTPUT` | `CALL` と同じ：`sqlcode` と `sets` |
 | `CALL`、`EXECSP`、`QUERY ODBC`、`INSERT ... OUTPUT` のカーソルの `OPEN` | `rows`。`statement` にはその文を書きます |
+| 表のある `FOR :N CALL P(:A, :B)` | 表のある `INSERT` と同じく答えは 1 つ。`with` が要素（`"A(1)"`）を、`sets` が対象の行の要素を与えます |
 | `GET NEXT RESULT SET FOR C` | 要りません。最初より後の結果セットは `OPEN` の答えの `result-sets` に書きます |
 
 ```toml

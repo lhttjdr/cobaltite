@@ -263,9 +263,6 @@ fn refused_in_open_esql(s: &Rc<Tree>) -> Option<String> {
     let words = |c: Rc<Tree>| upper(&c).split_whitespace().map(str::to_string).collect::<Vec<_>>();
     match () {
         // The pages tell these, but they are not done yet (todo.md).
-        _ if s.has_child("arrayRows") && name == "callStatement" => {
-            Some("as a CALL with tables, which calls the procedure once for each of their rows (Visual COBOL 11.0, ストアド プロシージャおよび結果セットの操作), is not done yet".into())
-        }
         _ if name == "queryOdbcStatement" => page("the pages tell what becomes of its result set only for a cursor", "QUERY ODBC, DECLARE CURSOR"),
         _ if !["intoStatement", "declareCursorStatement"].contains(&name) && below(s, "outputClause").is_some() => {
             page("the pages tell where the rows of OUTPUT go only for INTO and a cursor", "INTO, DECLARE CURSOR")
@@ -989,6 +986,14 @@ impl Lowerer<'_> {
             }
         } else if used > 0 {
             match () {
+                // A CALL of OpenESQL with tables calls the procedure as if once for each of their rows; one
+                // passed as a table makes all others tables of as many elements (ストアド プロシージャおよび
+                // 結果セットの操作, BKDBDBESQLS017 of Visual COBOL 11.0).
+                _ if kind == "callStatement" && self.open_esql.is_some() && into.is_empty() && used != uses.len() => {
+                    let why = "one argument which is a table makes all others tables of as many elements (Visual COBOL 11.0, ストアド プロシージャおよび結果セットの操作)";
+                    return no(&format!("only some of its host variables are tables, but {why}"));
+                }
+                _ if kind == "callStatement" && self.open_esql.is_some() && into.is_empty() => {}
                 // The tables of OPEN are those of USING (G 9-21).
                 _ if !["insertStatement", "updateStatement", "deleteStatement", "executeStatement", "openStatement", "allocateHostStatement", "freeHostStatement"].contains(&kind) => return no("it has tables"),
                 _ if !into.is_empty() => return no("it has tables"),

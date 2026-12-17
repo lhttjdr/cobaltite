@@ -1306,11 +1306,17 @@ pub struct OpenEsqlOptions {
     pub close_on_commit: bool,
     /// CLOSE_ON_ROLLBACK=YES, the default: ROLLBACK closes all cursors (GUID-773F494B).
     pub close_on_rollback: bool,
+    /// CHECKDUPCURSOR: OPEN of an open cursor gives -19516 and 24000; NOCHECKDUPCURSOR, the default,
+    /// closes it and opens it again (HRDBRHSQLO0A).
+    pub check_dup_cursor: bool,
+    /// ALLOWNULLCHAR: a PIC X host variable is sent whole; NOALLOWNULLCHAR, the default, cuts it at
+    /// its first NUL (HRDBRHSQLO04).
+    pub allow_null_char: bool,
 }
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false }
     }
 }
 
@@ -1321,6 +1327,8 @@ pub enum SqlOption {
     Ansi92Entry(bool),
     CloseOnCommit(bool),
     CloseOnRollback(bool),
+    CheckDupCursor(bool),
+    AllowNullChar(bool),
     /// One which changes nothing here.
     None,
 }
@@ -1332,6 +1340,8 @@ impl OpenEsqlOptions {
             SqlOption::Ansi92Entry(is) => self.ansi92_entry = is,
             SqlOption::CloseOnCommit(closes) => self.close_on_commit = closes,
             SqlOption::CloseOnRollback(closes) => self.close_on_rollback = closes,
+            SqlOption::CheckDupCursor(checks) => self.check_dup_cursor = checks,
+            SqlOption::AllowNullChar(allows) => self.allow_null_char = allows,
             SqlOption::None => {}
         }
     }
@@ -1359,6 +1369,10 @@ fn open_esql(s: &Setting) -> Effect {
             ("CLOSE_ON_COMMIT", Some("NO")) => SqlOption::CloseOnCommit(false),
             ("CLOSE_ON_ROLLBACK", Some("YES")) => SqlOption::CloseOnRollback(true),
             ("CLOSE_ON_ROLLBACK", Some("NO")) => SqlOption::CloseOnRollback(false),
+            ("CHECKDUPCURSOR", None) => SqlOption::CheckDupCursor(true),
+            ("NOCHECKDUPCURSOR", None) => SqlOption::CheckDupCursor(false),
+            ("ALLOWNULLCHAR", None) => SqlOption::AllowNullChar(true),
+            ("NOALLOWNULLCHAR", None) => SqlOption::AllowNullChar(false),
             // NOAUTOCOMMIT is the default (HRDBRHSQLO06).
             ("NOAUTOCOMMIT", None) => SqlOption::None,
             ("STMTCACHE" | "PREFETCH" | "CONNECTIONPOOL" | "ODBCTRACE" | "TRACELEVEL" | "DB" | "PASS", Some(_)) => SqlOption::None,

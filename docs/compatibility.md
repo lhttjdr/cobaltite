@@ -285,8 +285,9 @@ With it, these statements are executed with the answers of the description, as t
   `COMMIT` closes those without `WITH HOLD`); and `FETCH PREVIOUS`, which the page of FETCH has beside `PRIOR`
   as 一つ前の行 and 前の行. Refused as they cannot be done here: `WITH PROMPT`, which asks in a dialog;
   `DATASET`, only for the OpenESQL Managed Runtime; `DESCRIBE CURSOR`, as the SQLDA of OpenESQL is not
-  executed. Not done yet, though the pages tell it (todo.md): `CALL` with `FOR` and tables, which calls the
-  procedure once for each row (ストアド プロシージャおよび結果セットの操作). `GET NEXT RESULT SET` gives 0 while
+  executed. `CALL` with tables calls the procedure as if once for each row, of all of them or as many as `FOR`
+  says, and one argument which is a table makes all others tables (ストアド プロシージャおよび結果セットの操作);
+  `CALL` with only some arguments tables, or with tables and a return value, is refused. `GET NEXT RESULT SET` gives 0 while
   there is another result set and 100 and `02000` after the last (GUID-B5756FC8; the answer of `OPEN` has them
   in `result-sets`, [input.md](input.md#openesql)); `AT` before it is refused.
 

@@ -747,12 +747,16 @@ are executed as well. So they are with the directive `SQL` in the source, as `DB
 (HRDBRHSQLO0H of Visual COBOL 11.0); the built-in `SQLCA` still needs `sql = "openesql"`. Of its options these
 change what statements give: `CHECKSINGLETON`, `NOCHECKSINGLETON` and `ANSI92ENTRY` (below);
 `CLOSE_ON_COMMIT=NO` and `CLOSE_ON_ROLLBACK=NO` keep the cursors open after `COMMIT` and `ROLLBACK`
-(GUID-A6D23CA1, GUID-773F494B), but `ANSI92ENTRY` closes those which are not `WITH HOLD` (HRDBRHSQLO05). These
+(GUID-A6D23CA1, GUID-773F494B), but `ANSI92ENTRY` closes those which are not `WITH HOLD` (HRDBRHSQLO05);
+`OPEN` of a cursor which is open closes it and opens it again, and with `CHECKDUPCURSOR` gives -19516 and
+`24000` without asking the description, but with `ANSI92ENTRY` it is refused, as the page does not tell what
+happens then (HRDBRHSQLO0A); a `PIC X` host variable is sent up to its first NUL, and with `ALLOWNULLCHAR`
+whole (HRDBRHSQLO04). These
 change nothing here: `DBMAN=ODBC`, `NOAUTOCOMMIT`, `STMTCACHE`, `PREFETCH`, `CONNECTIONPOOL`, `THREAD` (there is one
 thread), the traces (`CTRACE`, `HSFTRACE`, `ODBCTRACE`, `TRACELEVEL`), and what is only for compiling (`CHECK`,
 `FIPSFLAG`, `DB`, `PASS`). `DBMAN=JDBC` is refused, as it is for JVM COBOL, `AUTOCOMMIT`, as its page does not tell
 whether the commit after each statement closes the cursors, and the other options, as they are not done yet.
-Their answers are those of the table above: Their answers are those of the table above:
+Their answers are those of the table above:
 
 | Statement | What it needs |
 | --- | --- |
@@ -762,6 +766,7 @@ Their answers are those of the table above: Their answers are those of the table
 | `EXECSP P :A OUTPUT` | as `CALL`: `sqlcode`, and `sets` |
 | `OPEN` of a cursor of `CALL`, `EXECSP`, `QUERY ODBC` or `INSERT ... OUTPUT` | `rows`, with that statement as `statement` |
 | `GET NEXT RESULT SET FOR C` | nothing: the result sets after the first one are in `result-sets` of the answer of `OPEN` |
+| `FOR :N CALL P(:A, :B)` with tables | one answer, as `INSERT` with tables: `with` gives the elements (`"A(1)"`), and `sets` elements of the rows which it is for |
 
 ```toml
 [[sql]]
