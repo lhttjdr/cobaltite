@@ -388,10 +388,10 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
 no longer reserved is reported. Left out:
 
-- `FLAGSTD` with `FLAGAS"S"` or `"E"` is refused, as the grammars do not mark what the standard of 1985 puts in
-  each level of its modules, its optional modules and its obsolete elements. With marks taken from the standard
-  itself (the levels 1 and 2 of each module, the optional modules, the list of obsolete elements) it could flag
-  as the levels and modules of its string ask (HRCDRHCDIR3E). To be given out later.
+- `FLAGSTD"M"` and `"I"` with `FLAGAS"S"` or `"E"` are refused, as the grammars do not mark the level 2 elements
+  of the required modules nor the modules which the minimum subset lacks (Relative and Indexed I-O, Sort-Merge,
+  Source Text Manipulation), which the tables of elements of ANSI X3.23-1985 give (HRCDRHCDIR3E). `FLAGSTD"H"`
+  works already. Being done (mf-syntax2).
 - (mf-rules) `FLAGCD` is a directive of Object COBOL 4.1 and Server Express 1.0 to 2.2 (cyadir), that is of `MF:1` to
   `MF:12`, but it is refused as an unknown option in every version: the options of Micro Focus
   (`crates/cobaltite-rules/src/options.rs`) do not know the level given by `--dialect MF:n`. There it would have no
