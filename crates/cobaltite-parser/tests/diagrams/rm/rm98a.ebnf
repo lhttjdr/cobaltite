@@ -1,0 +1,6 @@
+id: rm98a
+page: 98 BLOCK CONTAINS Clause
+versions: 12
+place: file-description
+---
+BLOCK [ CONTAINS ] [ integer-1 TO ] integer-2 { RECORDS | CHARACTERS }

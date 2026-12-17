@@ -1,0 +1,6 @@
+id: rm99b
+page: 99 DATA RECORDS Clause
+versions: 12
+place: file-description
+---
+DATA { RECORD [ IS ] | RECORDS [ ARE ] } { data-name-3 } ...

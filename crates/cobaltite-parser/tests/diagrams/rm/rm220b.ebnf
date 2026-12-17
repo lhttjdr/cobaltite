@@ -1,0 +1,8 @@
+id: rm220b
+page: 220 Condition-Name Condition (Conditional Variable)
+versions: 12
+place: procedure
+template: IF {} CONTINUE END-IF.
+also: working-storage | 01 DN0 PIC X. 88 CN1 VALUE "A".
+---
+condition-name-1

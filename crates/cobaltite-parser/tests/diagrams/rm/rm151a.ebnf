@@ -1,0 +1,15 @@
+id: rm151a
+page: 151 Communication Description Entry, Format 1: Input CD
+versions: 12
+place: data-division
+template: DATA DIVISION.
+template: COMMUNICATION SECTION.
+template: {}
+name: cd-name-1 | CD1
+---
+CD cd-name-1 [ FOR ] [ INITIAL ] INPUT
+[ {| [ SYMBOLIC ] QUEUE [ IS ] data-name-1 | [ SYMBOLIC ] SUB-QUEUE-1 [ IS ] data-name-2 | [ SYMBOLIC ] SUB-QUEUE-2 [ IS ] data-name-3
+     | [ SYMBOLIC ] SUB-QUEUE-3 [ IS ] data-name-4 | MESSAGE DATE [ IS ] data-name-5 | MESSAGE TIME [ IS ] data-name-6
+     | [ SYMBOLIC ] SOURCE [ IS ] data-name-7 | TEXT LENGTH [ IS ] data-name-8 | END KEY [ IS ] data-name-9
+     | STATUS KEY [ IS ] data-name-10 | [ MESSAGE ] COUNT [ IS ] data-name-11 |}
+| data-name-1 data-name-2 data-name-3 data-name-4 data-name-5 data-name-6 data-name-7 data-name-8 data-name-9 data-name-10 data-name-11 ] "."

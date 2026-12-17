@@ -1161,7 +1161,9 @@ def specialNamesParagraph =
     # where it is not underlined, as in the standard of 1974). Only here, not in a copybook, where
     # MOVE SPACES or VALUE 97523 would be one. Its one code-name is EBCDIC (Table 2, p. 11; Code Name
     # Alphabets, p. 66), so that a switch-name and a mnemonic-name without IS (p. 71) are not one.
-    | %only(RM) alphabetIs : ((%not verb) identifier [IS]
+    # [ACU] The same: ALPHABET and IS are not underlined, and the types are these (Special-Names
+    # Paragraph, format 1, p. 4-6 of the ACUCOBOL-GT Reference Manual, the spec acu4-6a and acu4-6b).
+    | %only(ACU RM) alphabetIs : ((%not verb) identifier [IS]
         (alphabetType : (standard1AlphabetType | standard2AlphabetType | nativeAlphabetType | ebcdicAlphabetType | explicitAlphabetType)))
     # GNU Cobol accepts a period after any of them. Micro Focus does so in I-O-CONTROL
     # (HRLHLHPDF20A of Visual COBOL 8.0), not here (HRLHLHPDF205).
@@ -1563,6 +1565,12 @@ def selectStatement =
     ![ assignClause
      | organizationClause
      | %except(MF) (collationClause)+
+     # [RM] COLLATING may be left out (COLLATING SEQUENCE Clause, p. 81 of the RM/COBOL Language
+     # Reference Manual).
+     | %only(RM) collationClause : (SEQUENCE [IS] alphabetName)
+     # [RM] CODE-SET Clause in the file control entry, p. 80 of the RM/COBOL Language Reference Manual.
+     # [MF] With DIALECT"RM", a page without icons (GUID-B364669E).
+     | %only(MF RM) codeSetClause
      | recordDelimiterClause
      | reserveClause
      # [MF] Before level 21 the RELATIVE KEY phrase is a part of ACCESS MODE (lrpdf208 of 3.0,
@@ -1647,6 +1655,9 @@ def diskClause =
     | %only(GC) (DISK | KEYBOARD | DISPLAY | PRINTER-1 | PRINTER) (USING | VARYING) dataName
     | # Devices of RM/COBOL, for which Micro Focus has its clause, too.
       %only(GC ACU RM) ('INPUT' | 'OUTPUT' | 'INPUT-OUTPUT' | 'MAGNETIC-TAPE') [dataName | literal]
+    | # [RM] The devices of a sort or merge file (Sort-Merge File Control Entry, p. 87 of the RM/COBOL
+      # Language Reference Manual).
+      %only(RM) (SORT | 'SORT-MERGE' | MERGE) [dataName | literal]
     | %except(IBM ILE TANDEM ISO) LINE ADVANCING [FILE] (dataName [qualifier] | literal)+
     | [MULTIPLE] (REEL | UNIT) [FILE] (dataName [qualifier] | literal)+
     | [DISK] FILE (dataName [qualifier] | literal)+
@@ -2427,7 +2438,10 @@ def subschemaDescriptionEntry =
 end
 
 def screenDescriptionEntry =
-    levelNumber [FILLER | screenName]
+    # [RM] BACKGROUND and FOREGROUND are keywords where the clause can be (Table 37: Context-Sensitive
+    # Words, p. 450 of the RM/COBOL Language Reference Manual), so with a color name after them they
+    # are no screen name.
+    levelNumber [FILLER | (%not (('BACKGROUND' | 'FOREGROUND') [IS] justAName)) screenName]
     # [MF] HRLHLHPDF501 of Visual COBOL 8.0 gives all the clauses of an entry.
     ![ screenEntryPhrase : (beepPhrase : BEEP)
      | screenEntryPhrase : (requiredPhrase : EMPTY-CHECK)
@@ -2588,6 +2602,7 @@ private def dataDescriptionEntry_format1 =
     | pictureClause                    # STD.BK
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002) propertyClause                   # STD.BK
     | sameAsClause                     # STD.BK
+    | %only(RM) sameAsClause : (SAME (%not AS) dataName [qualifier])   # [RM] p. 136: AS left out
     | selectWhenClause                 # STD.BK
     | signClause                       # STD.BK
     | synchronizedClause               # STD.BK
@@ -2744,7 +2759,8 @@ end
 
 def valueOf = %except(ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDRPW1 STDOBS)
     VALUE OF (
-      (IDENTIFICATION | ID | justAName) [IS] (dataName | literal)
+      # [RM] LABEL (VALUE OF Clause, p. 107 of the RM/COBOL Language Reference Manual).
+      (IDENTIFICATION | ID | %only(RM) LABEL | justAName) [IS] (dataName | literal)
     )+
 end
 
@@ -2827,6 +2843,10 @@ def valueClause =
     
         | # data-item, condition-name, report-section, content-validation-entry
           (%not FALSE) literal
+
+        | # [RM] condition-name: a relational operator and a literal (VALUE Clause, Format 2, p. 146
+          # of the RM/COBOL Language Reference Manual; Format 3 of the data description entry, p. 115).
+          %only(RM) relationalValue : (relop literal)
         )
         
         # condition-name, content-validation-entry
@@ -2873,7 +2893,11 @@ end
 
 def backgroundColorClause =
     # A qualified or subscripted name is an identifier (HRLHLHPDF503IMG).
-    (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] (integer (%not (OF | IN | '(')) | identifier)
+    ( (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] (integer (%not (OF | IN | '(')) | identifier)
+    # [RM] A color name, which is no data name (BACKGROUND Clause, p. 168 of the RM/COBOL Language
+    # Reference Manual).
+    | %only(RM) 'BACKGROUND' [IS] (colorName : justAName)
+    )
 end
 
 def basedClause = %except(IBM ILE TANDEM MF ACU RM ISO<2002)
@@ -2937,7 +2961,8 @@ def bellClause =
 end
 
 def blankClause =
-    BLANK (SCREEN | LINE)
+    # [RM] BLANK REMAINDER (BLANK Clause, p. 169 of the RM/COBOL Language Reference Manual).
+    BLANK (SCREEN | LINE | %only(RM) REMAINDER)
 end
 
 def blankWhenZeroClause =
@@ -2987,7 +3012,8 @@ def columnClause =
     
     ( %except(MF) integerLiteral (integerLiteral)+     # report-writer: one for each
     | [PLUS | '+' | %except(MF) MINUS | '-'] (integer (%not (OF | IN | '(')) | identifier | %except(MF) literal)
-    | %only(ACU MF) %at (%not integer)               # screen: the next column
+    # screen: the next column. [RM] COLUMN Clause, p. 170 of the RM/COBOL Language Reference Manual.
+    | %only(ACU MF RM) %at (%not integer)
     )
 end
 
@@ -3002,30 +3028,33 @@ def constantValueClause =
     | %except(MF) value
     )
 
+  # [RM] The constant-expression of RM/COBOL is that of Micro Focus, with NOT also before the first
+  # operand and ** (Format 3 VALUE Clause, p. 149 of the RM/COBOL Language Reference Manual).
   where private def value =
+    [%only(RM) NOT]
     ( NEXT                       # MF
     | START  [OF] dataName       # MF
     | LENGTH [OF] dataName       # MF
     | %except(IBM ILE TANDEM ISO) LENGTH [OF] alphanumericLiteral    # GNU COBOL
     # [MF] HRLHLHPDF40R: SIZE OF, LENGTH OF a number (its digits), parentheses.
-    | %only(MF) ((LENGTH | SIZE) [OF] literal)
-    | %only(MF) (SIZE [OF] dataName)
-    | %only(MF) ('(' arithmeticExpression ')')
-    | %only(MF) 'DATE-COMPILED'  # [MF] the compilation date, YYYYMMDD (HRLHLHPDF40R)
+    | %only(MF RM) ((LENGTH | SIZE) [OF] literal)
+    | %only(MF RM) (SIZE [OF] dataName)
+    | %only(MF RM) ('(' arithmeticExpression ')')
+    | %only(MF RM) 'DATE-COMPILED'  # [MF] the compilation date, YYYYMMDD (HRLHLHPDF40R)
     | literal                    # MF and GNU COBOL
     | constant                   # MF
     )
     
     [ # MF
       # [MF] OR after EXCLUSIVE is not underlined, so it can be left out (GUID-B76959B4).
-      ( (AND | OR | %only(MF) (EXCLUSIVE [OR]) | %except(MF) '&' | '+' | '-' | '*' | '/')
-        [%only(MF) NOT]
+      ( (AND | OR | %only(MF RM) (EXCLUSIVE [OR]) | %except(MF) '&' | '+' | '-' | %only(RM) ('*' ++ '*') | '*' | '/')
+        [%only(MF RM) NOT]
         ( NEXT
         | START  [OF] dataName
-        | %only(MF) ((LENGTH | SIZE) [OF] literal)
+        | %only(MF RM) ((LENGTH | SIZE) [OF] literal)
         | LENGTH [OF] dataName
-        | %only(MF) (SIZE [OF] dataName)
-        | %only(MF) 'DATE-COMPILED'
+        | %only(MF RM) (SIZE [OF] dataName)
+        | %only(MF RM) 'DATE-COMPILED'
         | numericLiteral
         | integer
         | alphanumericLiteral
@@ -3082,7 +3111,10 @@ end
 
 def foregroundColorClause =
     # A qualified or subscripted name is an identifier (HRLHLHPDF512IMG).
-    (FOREGROUND-COLOR | FOREGROUND-COLOUR) [IS] (integer (%not (OF | IN | '(')) | identifier)
+    ( (FOREGROUND-COLOR | FOREGROUND-COLOUR) [IS] (integer (%not (OF | IN | '(')) | identifier)
+    # [RM] A color name, as for BACKGROUND (FOREGROUND Clause, p. 172).
+    | %only(RM) 'FOREGROUND' [IS] (colorName : justAName)
+    )
 end
 
 def formatClause = %except(IBM ILE TANDEM MF ACU RM ISO<2002)
@@ -3106,7 +3138,8 @@ def groupUsageClause =
 end
 
 def highlightClause =
-    (HIGHLIGHT | LOWLIGHT)
+    # [RM] NO HIGHLIGHT (HIGHLIGHT Clause, p. 173 of the RM/COBOL Language Reference Manual).
+    ([%only(RM) NO] HIGHLIGHT | LOWLIGHT)
 end
 
 def invalidClause = %except(IBM ILE TANDEM MF ISO<2002)
@@ -3148,8 +3181,8 @@ def lineClause =
       # name alone is taken as an integer, the name of a constant, by the alternatives before.
       %only(MF) identifier
 
-    | # screen: the next line
-      %only(ACU MF) %at (%not integer)
+    | # screen: the next line. [RM] LINE Clause, p. 173 of the RM/COBOL Language Reference Manual.
+      %only(ACU MF RM) %at (%not integer)
     )      
 
   where private def value =
@@ -3280,7 +3313,9 @@ def recordContainsClause = [CONTAINS] integer [TO integer] [CHARACTERS] end
 def recordIsVaryingClause = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2 STDREL2 STDINX2 STDSRT1)
     [IS] VARYING [IN] [SIZE]
     [ [FROM] integer [TO integer] [CHARACTERS]
-    | %only(MF IBM) TO integer [CHARACTERS]    # [MF] HRLHLHPDF40I; [IBM] RECORD clause, format 3 (p. 187 of SC27-8713-03; 4.2 to 6.3 too)
+    # [MF] HRLHLHPDF40I; [IBM] RECORD clause, format 3 (p. 187 of SC27-8713-03; 4.2 to 6.3 too);
+    # [RM] RECORD Clause, p. 105 of the RM/COBOL Language Reference Manual.
+    | %only(MF IBM RM) TO integer [CHARACTERS]
     | CHARACTERS                               # [IBM] the same page: FROM, TO and CHARACTERS are each optional; [MF] HRLHLHPDF301IMG draws it too
     ]
     [DEPENDING [ON] fileName]
@@ -3333,7 +3368,10 @@ def requiredClause =
     REQUIRED
 end
 
-def sameAsClause = %except(IBM ILE TANDEM MF FUJITSU ACU RM ISO<2002)
+# [RM] SAME AS Clause, p. 136 of the RM/COBOL Language Reference Manual. Without AS, which is
+# optional there, it is taken in the data description entry, not by this rule, which the stage tests
+# of Koopa have reject SAME and a name.
+def sameAsClause = %except(IBM ILE TANDEM MF FUJITSU ACU ISO<2002)
     SAME AS dataName [qualifier]
 end
 
@@ -3446,9 +3484,11 @@ end
 def usageOperand =
     ( %only(HITACHI) 'ADDRESS'                             # * Hitachi
     | %only(HITACHI) 'VARIANT'                             # * Hitachi: for OLE.
-    # [MF] HRLHLHPDF40Q: with the number of bytes, 1 to 16.
-    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ( (BINARY | COMPUTATIONAL | COMP | COMPUTATIONAL-4 | COMP-4 | COMPUTATIONAL-5 | COMP-5)
+    # [MF] HRLHLHPDF40Q: with the number of bytes, 1 to 16. [RM] So BINARY, COMPUTATIONAL-4 and
+    # COMPUTATIONAL-5, not COMPUTATIONAL (USAGE Clause, p. 140 of the RM/COBOL Language Reference Manual).
+    | %only(MF RM FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ( (BINARY | COMPUTATIONAL-4 | COMP-4 | COMPUTATIONAL-5 | COMP-5)
                   '(' integer ')' )
+    | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ( (COMPUTATIONAL | COMP) '(' integer ')' )
     | %except(FLAGOSVS FLAGDOSVS ICONANS85) BINARY                                # *ANSI85
     | %only(GC) BINARY-C-LONG [SIGNED | UNSIGNED]
     | %except(IBM ILE TANDEM MF<12 ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) BINARY-CHAR   [SIGNED | UNSIGNED]     # *ISO2002 *MF
@@ -3597,7 +3637,12 @@ def procedureDivision =
     PROCEDURE DIVISION
     [%only(MF GC ACU FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) ((%not invokedAs) mnemonicName)]       # [MF - Procedure Division Header]
     [linkagePhrase]
-    [using]
+    # [RM] USING and GIVING or RETURNING in either order (Procedure Division Header, p. 189 of the
+    # RM/COBOL Language Reference Manual).
+    [%only(RM) returning (%at USING)]
+    ( %only(RM) ((%at GIVING) using (%at USING) using)
+    | [using]
+    )
     ( # The copybook may also hold the final period. GitHub issue 8.
       copyStatement [.]
     | [%except(ISO<2002) returning] [raising] [invokedAs] .
@@ -7039,6 +7084,9 @@ def errorDeclarative =
     | %except(STDSEQ2 STDREL2 STDINX2) EXTEND
     | fileName (%except(STDSEQ2 STDREL2 STDINX2) fileName)*
     )
+    # [RM] One or more of them, each once, in any order: file names with the open modes (USE
+    # Statement, p. 198 of the RM/COBOL Language Reference Manual).
+    (%only(RM) (INPUT | OUTPUT | I-O | EXTEND | fileName))*
     [%except(FLAGVSC2 ICONOSVS) GIVING dataName [dataName]]
 end
 
@@ -8027,7 +8075,10 @@ end
 
 # [MF] Of the standard of 1985 (HRLHLHCLANU045F006 of Enterprise Developer 11.0).
 def referenceModifier = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
-    '(' arithmeticExpression ':' [arithmeticExpression] ')'
+    '(' arithmeticExpression ':' [arithmeticExpression]
+    # [RM] Justified to the right (Reference Modification, p. 182 of the RM/COBOL Language Reference Manual).
+    [%only(RM) (JUSTIFIED | JUST) [RIGHT]]
+    ')'
 end
 
 

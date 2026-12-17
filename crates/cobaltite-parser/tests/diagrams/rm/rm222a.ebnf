@@ -1,0 +1,7 @@
+id: rm222a
+page: 222 Combined Conditions
+versions: 12
+place: procedure
+template: IF {} CONTINUE END-IF.
+---
+condition-2 { { AND | OR } condition-3 } ...

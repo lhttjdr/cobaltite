@@ -1,0 +1,8 @@
+id: rm184b
+page: 184 Condition-Name
+versions: 12
+place: procedure
+template: IF {} CONTINUE END-IF.
+name: cd-name-1 | CD1
+---
+condition-name-1 [ { IN | OF } data-name-1 ] ... [ { IN | OF } { file-name-1 | cd-name-1 } ] [ "(" { subscript-1 } ... ")" ]

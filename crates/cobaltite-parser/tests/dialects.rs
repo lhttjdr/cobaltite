@@ -4035,3 +4035,13 @@ fn ibm_sequence_numbers() {
         assert!(r.warnings.is_empty(), "{:?} in {source}", r.warnings);
     }
 }
+
+/// RM/COBOL takes USING and GIVING or RETURNING in either order (`{| |}` of the Procedure Division
+/// Header, p. 189 of the RM/COBOL Language Reference Manual). The sentences of the diagram (rm189a)
+/// put GIVING, the first of GIVING and RETURNING, before USING; this is RETURNING.
+#[test]
+fn rm_returning_before_using() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. LINKAGE SECTION.\n01 A PIC X.\n01 B PIC 9.\n\
+                  PROCEDURE DIVISION RETURNING B USING A.\nMAIN.\nEXIT PROGRAM.\n";
+    assert_eq!(objections_as_the_dialect(source, "RM"), Vec::<String>::new());
+}

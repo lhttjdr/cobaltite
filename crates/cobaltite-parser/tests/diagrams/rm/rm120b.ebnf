@@ -1,0 +1,9 @@
+id: rm120b
+page: 120 OCCURS Clause, Format 2: Variable Occurrences
+versions: 12
+place: working-storage
+template: 01 DN3 PIC 99.
+template: 01 G0. 05 T0 {}. 10 DN4 PIC X.
+---
+OCCURS [ integer-1 TO ] integer-2 [ TIMES ] DEPENDING [ ON ] data-name-3
+[ { ASCENDING | DESCENDING } [ KEY ] [ IS ] { data-name-4 } ... ] ... [ INDEXED [ BY ] { index-name-1 } ... ]

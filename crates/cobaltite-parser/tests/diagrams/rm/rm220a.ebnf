@@ -1,0 +1,7 @@
+id: rm220a
+page: 220 Sign Condition
+versions: 12
+place: procedure
+template: IF {} CONTINUE END-IF.
+---
+arithmetic-expression-1 [ IS ] [ NOT ] { POSITIVE | NEGATIVE | ZERO }

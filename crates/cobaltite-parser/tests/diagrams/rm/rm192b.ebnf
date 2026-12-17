@@ -1,0 +1,15 @@
+id: rm192b
+page: 192 Procedure Division Structure, Format 2: Paragraphs
+versions: 12
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: DATA DIVISION.
+template: LINKAGE SECTION.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: {}
+name: paragraph-name-3 | PN3
+---
+[ PROCEDURE DIVISION [ {| USING { data-name-1 } ... | { GIVING | RETURNING } data-name-2 |} ] "."
+  { paragraph-name-3 "." [ sentence-3 ] ... } ... ]

@@ -1,0 +1,11 @@
+id: rm95a
+page: 95 Data Division Structure
+versions: 12
+place: data-division
+---
+[ DATA DIVISION "."
+  [ FILE SECTION "." [ file-description-entry-1 { record-description-entry-1 } ... | sort-merge-file-description-entry-1 { record-description-entry-2 } ... ] ... ]
+  [ WORKING-STORAGE SECTION "." [ 77-level-description-entry-1 | record-description-entry-3 ] ... ]
+  [ LINKAGE SECTION "." [ 77-level-description-entry-2 | record-description-entry-4 ] ... ]
+  [ COMMUNICATION SECTION "." [ communication-description-entry-1 { record-description-entry-5 } ... ] ... ]
+  [ SCREEN SECTION "." [ screen-description-entry-1 ] ... ] ]

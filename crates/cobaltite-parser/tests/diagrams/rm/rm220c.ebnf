@@ -1,0 +1,8 @@
+id: rm220c
+page: 220 Switch-Status Condition
+versions: 12
+place: procedure
+template: IF {} CONTINUE END-IF.
+also: special-names | SWITCH-1 ON STATUS IS CN2.
+---
+condition-name-2
