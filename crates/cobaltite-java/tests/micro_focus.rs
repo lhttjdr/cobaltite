@@ -589,3 +589,19 @@ fn rm_file_errors() {
     ];
     check_groups_by("mf-rm-file-errors", &groups, &[], Dialect::MicroFocus);
 }
+
+/// SIGNDISCARD (GUID-FC4EC52A): MOVE of a signed numeric item of USAGE DISPLAY to a group is as to an alphanumeric
+/// item.
+#[test]
+fn sign_discard() {
+    let program = |id: &str, set: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 G.\n    03 G1 PIC X(3).\n    03 G2 PIC X(3).\n01 N PIC S9(3) VALUE -12.\n\
+             01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -12.\nPROCEDURE DIVISION.\n\
+             MOVE N TO G DISPLAY '[' G ']' MOVE L TO G DISPLAY '[' G ']' STOP RUN.\n"
+        )
+    };
+    let groups = [vec![program("SD1", "$SET SIGNDISCARD\n")], vec![program("SD2", "")]];
+    check_groups_by("mf-sign-discard", &groups, &[], Dialect::MicroFocus);
+}

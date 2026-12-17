@@ -206,6 +206,9 @@ pub struct Settings {
     /// RM-FILE-ERRORS of Micro Focus: 1 or 2, or 0 with NORM-FILE-ERRORS, its default (GUID-E8684D0C).
     /// See `stops_despite_status` in cobaltite-runtime.
     pub rm_file_errors: u8,
+    /// SIGNDISCARD of Micro Focus (GUID-FC4EC52A): MOVE of a signed numeric item of USAGE DISPLAY to a group is as
+    /// to an alphanumeric item, so the sign is left out.
+    pub sign_discard: bool,
 }
 
 /// The compilers whose options are known here.
@@ -292,6 +295,7 @@ enum Effect {
     InitByType(bool),
     Osvs(bool),
     RmFileErrors(u8),
+    SignDiscard(bool),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
     /// ACU of Micro Focus, with the directives it sets, or NOACU.
@@ -409,6 +413,7 @@ impl Settings {
             init_by_type: false,
             osvs: false,
             rm_file_errors: 0,
+            sign_discard: false,
         }
     }
 
@@ -618,6 +623,7 @@ impl Settings {
             Effect::InitByType(by_type) => self.init_by_type = by_type,
             Effect::Osvs(osvs) => self.osvs = osvs,
             Effect::RmFileErrors(level) => self.rm_file_errors = level,
+            Effect::SignDiscard(discards) => self.sign_discard = discards,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
@@ -1730,6 +1736,8 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("RMFILEERRORS", Some("2")) => Effect::RmFileErrors(2),
         ("RMFILEERRORS", None) if is_plain => Refused("as its page does not tell what it does without a number"),
         ("NORMFILEERRORS", _) if is_plain => Effect::RmFileErrors(0),
+        ("SIGNDISCARD", _) if is_plain => Effect::SignDiscard(true),
+        ("NOSIGNDISCARD", _) if is_plain => Effect::SignDiscard(false),
         ("INITBYTYPE", _) if is_plain => Effect::InitByType(true),
         ("NOINITBYTYPE", _) if is_plain => Effect::InitByType(false),
         ("RESTRICTGOTO", _) if is_plain => Effect::RestrictGoTo(true),

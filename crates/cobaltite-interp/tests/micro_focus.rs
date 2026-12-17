@@ -1998,3 +1998,18 @@ fn alphanumeric_binaries_hold_their_bytes() {
         "00250\n00255\n65535\n",
     );
 }
+
+/// SIGNDISCARD (GUID-FC4EC52A): MOVE of a signed numeric item of USAGE DISPLAY to a group is as to an alphanumeric
+/// item, so the sign is left out; without it the bytes are moved as they are.
+#[test]
+fn sign_discard() {
+    let data = "01 G.\n    03 G1 PIC X(3).\n    03 G2 PIC X(3).\n01 N PIC S9(3) VALUE -12.\n\
+                01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -12.\n01 U PIC 9(3) VALUE 12.";
+    let procedure = "    MOVE N TO G DISPLAY \"[\" G \"]\"\n    MOVE L TO G DISPLAY \"[\" G \"]\"\n    MOVE U TO G DISPLAY \"[\" G \"]\".";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run(""), "[01r   ]\n[-012  ]\n[012   ]\n");
+    assert_eq!(run("SIGNDISCARD"), "[012   ]\n[012   ]\n[012   ]\n");
+    assert_eq!(run("SIGNDISCARD NOSIGNDISCARD"), "[01r   ]\n[-012  ]\n[012   ]\n");
+    let d = lowered_as(&fixed("SIGNDISCARD", "01 G.\n    03 G1 PIC X(3).\n01 D PIC S9V9 VALUE -1.5.", "    MOVE D TO G DISPLAY \"[\" G \"]\"."), SourceFormat::FIXED, None);
+    assert!(d.unwrap_err().iter().any(|e| e.contains("G cannot receive a number with decimals")));
+}

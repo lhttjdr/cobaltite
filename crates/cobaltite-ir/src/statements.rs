@@ -496,12 +496,15 @@ impl Lowerer<'_> {
             _ => Place { kind: Rc::new(Kind::Text), ..p.clone() },
         };
         let is_wide = |k: &Kind| k.is_national() || *k == Kind::Dbcs;
+        let is_signed_zoned = |p: &Place| crate::conditions::is_zoned(p) && matches!(&*p.kind, Kind::Number(n) if n.signed);
         let from_group = matches!(&from, Operand::Item(p) if is_group(self, p));
         let mut moves: Vec<(Operand, Vec<Place>)> = Vec::new();
         for (place, node) in to {
             let (from, place) = match &from {
                 Operand::Item(_) if from_group => (from.clone(), raw(&place)),
                 Operand::Item(p) if is_wide(&place.kind) && self.is_plain_group(p) => (from.clone(), raw(&place)),
+                // SIGNDISCARD of Micro Focus (GUID-FC4EC52A): the group is taken as an alphanumeric item.
+                Operand::Item(p) if is_group(self, &place) && self.program.settings.sign_discard && is_signed_zoned(p) => (from.clone(), place),
                 Operand::Item(p) if is_group(self, &place) || is_wide(&p.kind) && self.is_plain_group(&place) => {
                     (Operand::Item(raw(p)), place)
                 }
