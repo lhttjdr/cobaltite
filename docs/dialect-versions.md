@@ -171,7 +171,7 @@ Levels of `MFLEVEL`, by the page about that directive (called `LANGLEVEL` since 
 
 There is no version for 23 and 24: the Japanese manuals of 10.0 and 11.0 name these levels, but no
 word in their tables has them. These tables (HRLHLHARES01U005, HRLHLHARES04) are the same as
-those of 8.0, but for the byte order mark at the start of the files of 8.0. So these levels reserve the words of 22: no word is added, and the release notes of 9.0 to 11.0 name no new reserved words. The older manuals (Object COBOL 4.1, Net Express 3.0 to 4.0, Server Express 1.0, 2.0 and 5.0) come before these levels.
+those of 8.0, but for the byte order mark at the start of the files of 8.0. So these levels reserve the words of 22: no word is added, and the release notes of 9.0 to 11.0 name no new reserved words. The older manuals (Object COBOL 4.1, Net Express 3.0 to 4.0, Server Express 1.0, 2.0 and 5.0) come before these levels. So `$SET LANGLEVEL"23"` and `"24"` (and `MF`, `MFLEVEL`) take the words of 22.
 
 Visual COBOL 12.0 (October 2026) has no level of its own. Its "Cumulative Changes from Server Express to
 Visual COBOL for Eclipse (UNIX) 12.0" (docs-be.rocketsoftware.com, `visualcobol_rn12_120_pdf`) puts

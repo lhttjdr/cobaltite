@@ -436,7 +436,7 @@ impl Lowerer<'_> {
         }
         if let Some(quoted) = unquoted(text) {
             return match quoted {
-                Some(t) if !t.is_empty() => Ok(Operand::Text(self.bytes_of(&t, node)?)),
+                Some(t) if !t.is_empty() => Ok(Operand::Text(self.alphanumeric_bytes_of(&t, node)?)),
                 // Such as one which is continued on the next line.
                 _ => error(node, format!("not supported: the literal {text}")),
             };

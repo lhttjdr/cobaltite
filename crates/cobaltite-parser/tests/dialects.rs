@@ -1056,8 +1056,11 @@ fn levels_of_micro_focus() {
     assert_eq!(with("$SET MFLEVEL(18)\n", json, ""), [""; 0]);
     assert_eq!(with("$SET LANGLEVEL\"18\"\n", json, ""), [""; 0]);
     assert_eq!(with("$SET MF\"18\" MF\"22\"\n", json, ""), ["JSON"]);
-    // Of levels after 22 the words are not known.
-    assert_eq!(with("$SET MF\"18\" MF\"23\"\n", json, ""), [""; 0]);
+    // 23 and 24 have the words of 22: their tables (HRLHLHARES01U005 of Visual COBOL 10.0 and 11.0) are
+    // those of 8.0. Another level changes nothing.
+    assert_eq!(with("$SET MF\"18\" MF\"23\"\n", json, ""), ["JSON"]);
+    assert_eq!(with("$SET MF\"18\" LANGLEVEL\"24\"\n", json, ""), ["JSON"]);
+    assert_eq!(with("$SET MF\"18\" MF\"25\"\n", json, ""), [""; 0]);
     assert_eq!(with("$SET MF\"20\"\n", "01 DECLARE PIC X.", ""), [""; 0]);
     assert_eq!(with("$SET MF\"1\"\n", "01 EVALUATE PIC X.", ""), ["EVALUATE"]);
     let r = parse(&program("01 B PIC X.", "INITIALIZE B. JSON GENERATE A FROM B.").replace("IDENTIFICATION", "$SET MF\"18\"\nIDENTIFICATION"), "MF");

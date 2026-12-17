@@ -61,6 +61,9 @@ pub struct CompilerDirectives {
     local_formats: bool,
     /// See [`CompilerDirectives::with_local_format_directives`].
     local_format_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
+    /// Whether the lines now get [`Tag::LINE_END_LITERALS`], see [`CompilerDirectives::with_line_end_literals`].
+    line_end_literals: bool,
+    line_end_directives: Option<Box<dyn Fn(&Rc<Tree>, bool) -> bool>>,
 }
 
 impl CompilerDirectives {
@@ -77,7 +80,16 @@ impl CompilerDirectives {
             copybooks: Vec::new(),
             local_formats: true,
             local_format_directives: None,
+            line_end_literals: false,
+            line_end_directives: None,
         }
+    }
+
+    /// Whether a continued literal ends at the end of its line at first, and after each
+    /// directive, when it did or did not before: ALPHA-LIT-CONT of Micro Focus. The lines get
+    /// [`Tag::LINE_END_LITERALS`] while it holds.
+    pub fn with_line_end_literals(self, at_first: bool, after: impl Fn(&Rc<Tree>, bool) -> bool + 'static) -> CompilerDirectives {
+        CompilerDirectives { line_end_literals: at_first, line_end_directives: Some(Box::new(after)), ..self }
     }
 
     /// Whether the format which a copybook sets ends with it, as the standard has it, which is
@@ -250,6 +262,9 @@ impl CompilerDirectives {
         if let Some(after) = &self.local_format_directives {
             self.local_formats = after(&directive, self.local_formats);
         }
+        if let Some(after) = &self.line_end_directives {
+            self.line_end_literals = after(&directive, self.line_end_literals);
+        }
 
         let by_set = || directive.descendant(&["iso", "instruction", "set", "source", "format"]);
         if let Some(iso_source_format) = directive.descendant(&["iso", "instruction", "source", "format"]).or_else(by_set) {
@@ -307,6 +322,7 @@ impl CompilerDirectives {
     /// to the new format.
     fn tagged(&mut self, data: Vec<Data>, new_format: SourceFormat, tags: &[Tag]) -> Vec<Data> {
         let current = self.format.tag();
+        let line_end: &[Tag] = if self.line_end_literals { &[Tag::LINE_END_LITERALS] } else { &[] };
         let tagged = data
             .into_iter()
             .map(|d| match d {
@@ -314,7 +330,7 @@ impl CompilerDirectives {
                     if t.has_tag(Tag::END_OF_LINE) {
                         Data::Token(t.tagged(&[new_format.tag()]))
                     } else {
-                        Data::Token(t.tagged(&[current]).tagged(tags))
+                        Data::Token(t.tagged(&[current]).tagged(tags).tagged(line_end))
                     }
                 }
                 other => other,

@@ -157,10 +157,13 @@ pub enum Tag {
     FREE,
     VARIABLE,
     TANDEM,
+    // A continued alphanumeric literal ends at the end of the line, not at the right margin:
+    // ALPHA-LIT-CONT"CR" of Micro Focus (GUID-134D0D5E of Visual COBOL 11.0).
+    LINE_END_LITERALS,
 }
 
 impl Tag {
-    pub const ALL: [Tag; 22] = [
+    pub const ALL: [Tag; 23] = [
         Tag::PROGRAM_TEXT_AREA,
         Tag::COMMENT,
         Tag::SKIPPED,
@@ -183,6 +186,7 @@ impl Tag {
         Tag::FREE,
         Tag::VARIABLE,
         Tag::TANDEM,
+        Tag::LINE_END_LITERALS,
     ];
 
     pub fn name(self) -> &'static str {
@@ -209,6 +213,7 @@ impl Tag {
             Tag::FREE => "FREE",
             Tag::VARIABLE => "VARIABLE",
             Tag::TANDEM => "TANDEM",
+            Tag::LINE_END_LITERALS => "LINE_END_LITERALS",
         }
     }
 

@@ -92,6 +92,8 @@ pub struct Source {
     pub oracle: cobaltite_rules::oracle::OracleOptions,
     /// The directives of Micro Focus from outside the source.
     pub directives: Arc<cobaltite_semantics::Directives>,
+    /// Whether the file began with a byte order mark, see `cobaltite_semantics::Options::byte_order_mark`.
+    pub byte_order_mark: Option<bool>,
 }
 
 impl Reader<'_> {
@@ -131,7 +133,7 @@ impl Reader<'_> {
                     return Ok(None);
                 }
                 let encoding = cobaltite_core::util::source_encoding().unwrap_or_default();
-                Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, directives: o.directives.clone() }))
+                Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
             }
             Reader::Project(project, session, options) => {
                 let full = full_name(file);
@@ -161,7 +163,7 @@ impl Reader<'_> {
                     complain(&format!("Could not parse {}", file.display()));
                     return Ok(None);
                 };
-                Ok(Some(Source { tree, rules, utf8: is_utf8(&settings.encoding), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives }))
+                Ok(Some(Source { tree, rules, utf8: is_utf8(&settings.encoding), hirdb: settings.sql == SqlPrecompiler::HiRdb, pro_cobol: settings.sql == SqlPrecompiler::Oracle, open_esql: settings.sql == SqlPrecompiler::OpenEsql, oracle, directives, byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
             }
         }
     }
@@ -195,7 +197,7 @@ pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
     let (mut lowered, mut sources, mut models, mut trees) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
     for file in &files {
-        let Some(Source { tree, rules, utf8, hirdb, pro_cobol, open_esql, oracle, directives }) = reader.read(file)? else {
+        let Some(Source { tree, rules, utf8, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark }) = reader.read(file)? else {
             code = 1;
             continue;
         };
@@ -206,7 +208,7 @@ pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
             continue;
         }
         trees.push(tree.clone());
-        let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, ..Default::default() });
+        let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, ..Default::default() });
         match cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8 }) {
             Ok(programs) => {
                 sources.extend(programs.iter().map(|_| file.clone()));

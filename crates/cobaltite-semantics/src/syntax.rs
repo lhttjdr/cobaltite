@@ -66,13 +66,34 @@ fn is_open(literal: &str) -> bool {
 /// A literal which goes on on the next line has "all spaces at the end of the
 /// continued line (through column 72)", also if the file has the line without
 /// these. In the format VARIABLE cobc 3.2 goes up to column 250.
+/// With ALPHA-LIT-CONT"CR" of Micro Focus it ends at the end of the line instead, with
+/// nothing put after it (GUID-134D0D5E of Visual COBOL 11.0).
 fn spaces_after(part: &TokenRef) -> usize {
     let last = match () {
+        _ if part.has_tag(Tag::LINE_END_LITERALS) => return 0,
         _ if part.has_tag(Tag::FIXED) => 72,
         _ if part.has_tag(Tag::VARIABLE) => 250,
         _ => return 0,
     };
     usize::try_from(last + 1 - part.end().offset_by(1).column()).unwrap_or(0)
+}
+
+/// The literals which go on on the next line in fixed format with ALPHA-LIT-CONT"CR", where
+/// that line has text after the right margin: the page (GUID-134D0D5E) does not tell whether
+/// the end of the line then takes it into the literal, as the margin no longer ends it.
+pub(crate) fn line_end_literals_past_margin(tokens: &[TokenRef]) -> Vec<TokenRef> {
+    let mut out = Vec::new();
+    for (i, t) in tokens.iter().enumerate() {
+        let is_part = t.has_tag(Tag::STRING) && t.has_tag(Tag::LINE_END_LITERALS) && t.has_tag(Tag::FIXED) && counts(t) && is_open(t.text());
+        if !is_part {
+            continue;
+        }
+        let rest = tokens[i + 1..].iter().take_while(|n| !n.has_tag(Tag::END_OF_LINE) && !counts(n));
+        if rest.into_iter().any(|n| n.has_tag(Tag::IDENTIFICATION_AREA) && !n.text().trim().is_empty()) {
+            out.push(t.clone());
+        }
+    }
+    out
 }
 
 /// Whether a node has its own data and procedures, such as a program.

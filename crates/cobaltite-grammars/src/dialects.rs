@@ -328,8 +328,11 @@ impl WordDirectives {
                 // (HRCDRHCDIR4E).
                 ("MF" | "MFLEVEL" | "LANGLEVEL", Some(level)) => {
                     self.no_mf = false;
-                    // Levels of which the words are known; another changes nothing.
-                    self.mf_level = level.parse().ok().filter(|l| (1..=22).contains(l)).or(self.mf_level);
+                    // Levels of which the words are known; another changes nothing. 23 and 24 have
+                    // the words of 22: their tables (HRLHLHARES01U005 of Visual COBOL 10.0 and 11.0)
+                    // are those of 8.0.
+                    let level = level.parse().ok().map(|l: u8| if matches!(l, 23 | 24) { 22 } else { l });
+                    self.mf_level = level.filter(|l| (1..=22).contains(l)).or(self.mf_level);
                 }
                 ("MF" | "MFLEVEL" | "LANGLEVEL", None) => self.no_mf = false,
                 ("NOMF" | "NOMFLEVEL" | "NOLANGLEVEL", _) => self.no_mf = true,
@@ -477,7 +480,8 @@ pub const DIALECTS: &[Dialect] = &[
     // R1, 16 Visual COBOL R3 and Enterprise Developer 2.0, 17 and 18 Visual COBOL and
     // Enterprise Developer 2.2 Update 1 and 2, 19 is 3.0 and 4.0, 20 is 5.0, 21 is 6.0 and
     // 7.0, 22 is 8.0 and 9.0. There are also 23 (10.0) and 24 (11.0), but we have no list of
-    // their words, so that they are taken as 22.
+    // their words of their own: their tables (HRLHLHARES01U005) are those of 8.0, so that
+    // they are taken as 22.
     versioned(
         "MF",
         "Micro Focus",
@@ -623,6 +627,25 @@ impl Dialect {
             .with_parameters(self.name == "MF", &outside)
             .with_local_formats(self.has_local_formats())
             .with_local_format_directives(move |directive, before| self.local_formats_after(directive, before))
+            .with_line_end_literals(self.has_line_end_literals(), move |directive, before| self.line_end_literals_after(directive, before))
+    }
+
+    /// Whether ALPHA-LIT-CONT"CR" of Micro Focus holds before the source, by the directives from
+    /// outside it: a continued alphanumeric literal ends at the end of its line, not at the right
+    /// margin (GUID-134D0D5E of Visual COBOL 11.0); ALPHA-LIT-CONT"margin" is the default.
+    fn has_line_end_literals(&self) -> bool {
+        self.name == "MF" && self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| alpha_lit_cont(t, is)))
+    }
+
+    /// The same after this directive, when it held or did not before: `$SET` with ALPHA-LIT-CONT,
+    /// which can be anywhere.
+    pub fn line_end_literals_after(&self, directive: &Rc<Tree>, before: bool) -> bool {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        alpha_lit_cont(&text, before)
     }
 
     /// The program areas of a source, with MFCOMMENT and ACUCOMMENT as this dialect has them, and as `$SET`
@@ -1438,6 +1461,29 @@ fn by_acu(directive: &str, text: &str, before: bool) -> bool {
                     is = by_acu(directive, directives, is);
                 }
             }
+            _ => {}
+        }
+    }
+    is
+}
+
+/// Whether ALPHA-LIT-CONT"CR" holds after directives with this text after `SET`, when it did or
+/// did not before. Other values than "margin" and "CR" change nothing here; the options refuse them.
+fn alpha_lit_cont(text: &str, before: bool) -> bool {
+    let parts = set_parts(text);
+    let mut is = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        if name.replace('-', "") != "ALPHALITCONT" {
+            continue;
+        }
+        match parts.get(i + 1) {
+            Some(SetPart::Text(v) | SetPart::Parenthesized(v)) if v == "CR" => is = true,
+            Some(SetPart::Text(v) | SetPart::Parenthesized(v)) if v == "MARGIN" => is = false,
             _ => {}
         }
     }

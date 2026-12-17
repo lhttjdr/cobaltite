@@ -26,12 +26,13 @@ impl OptionsSoFar {
     /// For this source file, with those options which count for all of it, wherever they are,
     /// and those from outside it, which come before all others. Those of these which are
     /// refused are told at the start of the source.
-    pub fn new(rules: &Arc<Rules>, outside: &Arc<Directives>, source: &Rc<Tree>) -> OptionsSoFar {
+    pub fn new(rules: &Arc<Rules>, outside: &Arc<Directives>, byte_order_mark: Option<bool>, source: &Rc<Tree>) -> OptionsSoFar {
         let mut base = Settings::new(rules.clone());
         let mut refused = Vec::new();
         for text in &outside.outside {
-            refused.extend(base.apply(&Line::Set(text.clone()), Place::BeforeAll).into_iter().map(|why| (source.clone(), why)));
+            refused.extend(base.apply(&Line::Set(text.clone()), Place::Outside).into_iter().map(|why| (source.clone(), why)));
         }
+        base.with_byte_order_mark(byte_order_mark);
         let mut directives = Vec::new();
         in_order(source, &mut false, &mut directives, &mut Vec::new());
         directives.iter().filter_map(|(d, _)| line(d)).for_each(|l| base.apply_to_file(&l));
