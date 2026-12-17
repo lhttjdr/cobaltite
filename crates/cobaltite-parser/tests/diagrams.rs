@@ -484,6 +484,9 @@ fn name_for(name: &str, spec: &str) -> String {
         "comment-entry" => format!("COMMENT{n}"),
         "communication-description-entry" => "CD CD1 FOR INPUT.".into(),
         // Commands of the processors which format 1 of EXEC hands its text to (HRLHLHPDF905).
+        // A category of INITIALIZE (HRLHLHPDF90B), and a class of INVOKE (HRLHLHPDF90D).
+        "category-list" => "ALPHANUMERIC".into(),
+        "template" => format!("TPL{n}"),
         "cics-command" => "RETURN".into(),
         "dli-command" => "TERM".into(),
         "sql-statement" => "COMMIT WORK".into(),

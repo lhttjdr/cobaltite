@@ -5609,20 +5609,26 @@ def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGD
     
     [ USING
       ( [[BY] REFERENCE] ( addressOf | OMITTED | literal | identifier )
+      # [MF] OF after LENGTH is not underlined, and the operands after CONTENT or VALUE are
+      # all passed so (HRLHLHPDF922IMG).
       | [BY] CONTENT
-        ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH OF identifier
-        | literal    (%not moreArithmeticOp)
-        | identifier (%not moreArithmeticOp)
-        | arithmeticExpression
-        )
+        ( (%not (BY | REFERENCE | CONTENT | VALUE | RETURNING | GIVING | 'NAMED'))
+          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH [OF] identifier
+          | literal    (%not moreArithmeticOp)
+          | identifier (%not moreArithmeticOp)
+          | arithmeticExpression
+          )
+        )+
       | [BY] VALUE
-        ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH OF identifier
-        | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) integer SIZE [IS] integer
-        | literal    (%not moreArithmeticOp)     # Before integer, which would take the 1 of 1.5E0.
-        | integer    (%not moreArithmeticOp)
-        | identifier (%not moreArithmeticOp)
-        | arithmeticExpression
-        )
+        ( (%not (BY | REFERENCE | CONTENT | VALUE | RETURNING | GIVING | 'NAMED'))
+          ( %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) LENGTH [OF] identifier
+          | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) integer SIZE [IS] integer
+          | literal    (%not moreArithmeticOp)     # Before integer, which would take the 1 of 1.5E0.
+          | integer    (%not moreArithmeticOp)
+          | identifier (%not moreArithmeticOp)
+          | arithmeticExpression
+          )
+        )+
       | %only(HITACHI) 'NAMED' (literal | identifier)  # * Hitachi: the name of the preceding argument.
       )+
     ]
@@ -7450,7 +7456,8 @@ end
 
 # [MF] An object view, format 5 of identifiers (HRLHLHCLANU045F010).
 def objectView = %only(MF)
-    AS ( 'UNIVERSAL' | [FACTORY OF] typeName ['ONLY'] )
+    # AS OBJECT is Micro Focus (HRLHLHPDF922IMG); the rest is also of the standard of 2002.
+    AS ( 'UNIVERSAL' | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'OBJECT' (%not ('.' | identifier)) | [FACTORY OF] typeName ['ONLY'] )
 end
 
 # Only there to find out quickly that something is not a managedExpression.

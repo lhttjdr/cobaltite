@@ -1,0 +1,7 @@
+id: HRLHLHPDFA03IMG
+page: HRLHLHPDFA02 MOVE 文, format 2
+versions: 5.0-11.0
+place: procedure
+template: {}.
+---
+MOVE { CORR | CORRESPONDING } identifier-1 TO identifier-2 <OSVS MF: [ { identifier-3 } ... ]>
