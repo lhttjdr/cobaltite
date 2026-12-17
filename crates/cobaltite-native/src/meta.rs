@@ -119,8 +119,16 @@ pub enum UnitMeta {
     Class { name: String, parent: String, word: String, extends: Option<String>, initializes: bool, with_data: bool },
     Factory,
     Object,
-    /// A method, by the name of METHOD-ID, with whether it has RETURNING, and parameters.
-    Method { name: String, is_factory: bool, returns: bool, has_parameters: bool },
+    /// A method, by the name of METHOD-ID, with whether it has RETURNING, and parameters, and
+    /// the name and size of the item after RETURNING, and whether it is a number.
+    Method {
+        name: String,
+        is_factory: bool,
+        returns: bool,
+        has_parameters: bool,
+        #[serde(default)]
+        given: Option<(String, u64, bool)>,
+    },
 }
 
 /// A literal or figurative constant.

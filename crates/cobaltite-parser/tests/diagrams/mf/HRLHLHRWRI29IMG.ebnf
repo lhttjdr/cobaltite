@@ -1,0 +1,29 @@
+id: HRLHLHRWRI29IMG
+page: HRLHLHRWRI1C USE BEFORE REPORTING 文 (報告書作成機能)
+versions: 3.0-11.0
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO "F1".
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD REPORT IS RP1.
+template: REPORT SECTION.
+template: RD RP1.
+template: 01 ID1 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+template: PROCEDURE DIVISION.
+template: DECLARATIVES.
+template: D1 SECTION.
+template: {}.
+template: END DECLARATIVES.
+template: M1 SECTION.
+template: PN1.
+template: STOP RUN.
+---
+USE <ANS85: [ GLOBAL ]> BEFORE REPORTING identifier-1

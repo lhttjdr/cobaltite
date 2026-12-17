@@ -16,7 +16,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_ir::{End, Invoked, Operand, Passing, Place, Returning};
 use cobaltite_runtime::objects::{library_class, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED};
-use cobaltite_runtime::{Kind, Repr};
+use cobaltite_runtime::{move_to, Kind, Repr, Source};
 use cobaltite_semantics::Section;
 
 use crate::areas::assigned;
@@ -84,12 +84,14 @@ pub(crate) fn unsupported_in(world: &World) -> Vec<Error> {
     errors
 }
 
-/// [MF] Whether `Cobol.Objects` executes a class of the class library, by its file: not those whose
-/// methods execute methods written in COBOL, Callback, entryCallback, the ExceptionManager and
-/// SortedCollection, which the runtime would have to call.
+/// [MF] Whether `Cobol.Objects` executes a class of the class library, by its file.
 fn is_java_library(class: &str) -> bool {
-    library_class(class).is_some() && !matches!(class, CALLBACK | ENTRY_CALLBACK | EXCEPTION_MANAGER | SORTED)
+    library_class(class).is_some()
 }
+
+/// [MF] The classes of the class library whose methods call methods and programs written in COBOL:
+/// those implement `Cobol.Objects.Entered` then.
+pub(crate) const CALLING_BACK: [&str; 4] = [CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER, SORTED];
 
 /// What is after RETURNING of INVOKE, as `Cobol.Objects` takes it for the class library.
 fn shape(to: &Place) -> &'static str {
@@ -147,6 +149,124 @@ impl<'a> Translator<'a> {
         let ir::Unit::Class { name, .. } = world.unit(class) else { return false };
         let _ = id;
         (0..world.all.len()).any(|k| matches!(world.unit(k), ir::Unit::Class { parent, extends, with_data: true, .. } if parent == name || extends.as_ref() == Some(name)))
+    }
+
+    /// [MF] What the class of a method or program implements, for the class library to call it.
+    pub(crate) fn entered(&self) -> &'static str {
+        match (&self.ir.unit, self.world.calls_back) {
+            (ir::Unit::Method(_) | ir::Unit::Program, true) => " implements Cobol.Objects.Entered",
+            _ => "",
+        }
+    }
+
+    /// [MF] The methods of `Cobol.Objects.Entered`, with which the class library calls this method
+    /// or program with the addresses of its parameters: each gets the object reference, or the
+    /// characters, and what the program changes goes back there.
+    pub(crate) fn entered_methods(&mut self) -> Vec<String> {
+        if self.entered().is_empty() {
+            return Vec::new();
+        }
+        let interface = self.interface();
+        let name = quoted(self.ir.name.as_bytes());
+        let mut lines = vec![String::new(), "    @Override".to_string(), "    public Object enter(Cobol.Objects.Arg[] arguments) {".to_string()];
+        lines.push(format!("        Cobol.Objects.count(arguments, {}, {name});", interface.parameters.len()));
+        let mut backs = Vec::new();
+        let mut refused = None;
+        for (i, p) in interface.parameters.iter().enumerate() {
+            let Some(field) = &p.name else { continue };
+            let item = &self.program.items[p.item];
+            let cobol = item.name.clone().unwrap_or_default();
+            if item.usage == cobaltite_semantics::Usage::ObjectReference {
+                lines.push(format!("        this.{field} = arguments[{i}].current();"));
+                if p.changes {
+                    backs.push(format!("        arguments[{i}].setObject(this.{field});"));
+                }
+                continue;
+            }
+            let text = crate::texts::Text::known(format!("arguments[{i}].textFor({}, {})", p.size, quoted(cobol.as_bytes())), p.size);
+            match self.give(self.id, p, &cobol, text, "this") {
+                Ok(code) => lines.push(format!("        {code};")),
+                Err(_) => refused = Some(cobol.clone()),
+            }
+            if p.changes {
+                let source = format!("this.{field}");
+                let code = if p.is_area || item.is_group() {
+                    if !p.is_area {
+                        self.demands.push((self.id, p.item, false));
+                    }
+                    Some(format!("{source}.text()"))
+                } else {
+                    match crate::stored::Format::of_item(&self.ir.rules, self.program, p.item) {
+                        None => Some(source),
+                        Some(n) => n.encoded(p.size, &source),
+                    }
+                };
+                match code {
+                    Some(code) => backs.push(format!("        arguments[{i}].setText({code});")),
+                    None => refused = Some(cobol.clone()),
+                }
+            }
+        }
+        // What it gives back: an object reference or a number.
+        let back = match &interface.returning {
+            None => Ok("null".to_string()),
+            Some(r) => {
+                let item = &self.program.items[r.item];
+                let is_number = crate::stored::Format::of_item(&self.ir.rules, self.program, r.item).is_some() && !r.is_area;
+                match item.usage == cobaltite_semantics::Usage::ObjectReference || is_number {
+                    true => Ok(format!("this.{}", r.name.clone().unwrap_or_default())),
+                    false => Err(format!(
+                        "not supported in Java: what {} gives back to the class library, {}, which is neither an object reference nor a number",
+                        self.ir.name,
+                        item.name.clone().unwrap_or_default()
+                    )),
+                }
+            }
+        };
+        let back = match (refused, back) {
+            (Some(cobol), _) => Err(format!("not supported in Java: {cobol} of {}, as a parameter which the class library passes", self.ir.name)),
+            (None, back) => back,
+        };
+        if let Err(text) = &back {
+            lines.truncate(3);
+            lines.push(format!("        throw new IllegalStateException({});", quoted(text.as_bytes())));
+            lines.push("    }".into());
+        } else {
+            lines.push("        Cobol.Objects.running(this, receiver());".into());
+            lines.push("        run();".into());
+            lines.push("        Cobol.Objects.ranOut();".into());
+            if self.world.forgets(self.id).0 {
+                lines.push("        forgetLocalStorage();".into());
+            }
+            lines.extend(backs);
+            lines.push(format!("        return {};", back.as_ref().expect("it is not refused")));
+            lines.push("    }".into());
+        }
+        let receiver = match (&self.ir.unit, self.program.parent) {
+            (ir::Unit::Method(_), Some(unit)) => format!("{}.this.handle", self.world.classes[unit]),
+            _ => "0L".into(),
+        };
+        let by_value: Vec<String> = (0..interface.parameters.len())
+            .map(|i| match self.ir.by_value.get(i) {
+                Some(Some(_)) => quoted(self.ir.parameters[i].as_bytes()),
+                _ => "null".into(),
+            })
+            .collect();
+        let given = self.ir.returning.as_ref().map_or("null".to_string(), |r| quoted(r.name.as_bytes()));
+        let gives_object = self.ir.returning.as_ref().is_some_and(|r| matches!(&*r.kind, Kind::Object));
+        let gives_byte = self.ir.returning.as_ref().is_some_and(|r| r.size == 1 && matches!(&*r.kind, Kind::Number(_)));
+        for (signature, body) in [
+            ("public long receiver()", receiver),
+            ("public String name()", name),
+            ("public int parameters()", interface.parameters.len().to_string()),
+            ("public String byValue(int count)", format!("Cobol.Objects.byValue(count, new String[] {{ {} }})", by_value.join(", "))),
+            ("public String given()", given),
+            ("public boolean givesByte()", gives_byte.to_string()),
+            ("public boolean givesObject()", gives_object.to_string()),
+        ] {
+            lines.extend([String::new(), "    @Override".into(), format!("    {signature} {{"), format!("        return {body};"), "    }".into()]);
+        }
+        lines
     }
 
     pub(crate) fn invokes(&self) -> bool {
@@ -220,18 +340,53 @@ impl<'a> Translator<'a> {
             _ => ("Cobol.Objects.GIVES_NOTHING", "null".to_string(), "null".to_string()),
         };
         let mut sent = vec![name, gives.to_string(), given, given_area];
+        let calls_back = self.world.calls_back;
+        // What BY CONTENT copies, as a literal, into a place which is not an item.
+        let literals: Vec<(Place, Operand)> = self
+            .operations(s)
+            .into_iter()
+            .filter_map(|o| match o {
+                ir::Operation::Move { from, to } if to.len() == 1 && to[0].item.is_none() => Some((to[0].clone(), from.clone())),
+                _ => None,
+            })
+            .collect();
         for a in arguments {
             let name = quoted(a.place.name.as_bytes());
+            // [MF] How it is passed, and where an object reference is, for a Callback, which
+            // stores its address.
+            let passing = match a.passing {
+                Passing::Value(_) => "Cobol.Objects.BY_VALUE",
+                Passing::Reference if a.is_copy => "Cobol.Objects.BY_CONTENT",
+                _ => "Cobol.Objects.BY_REFERENCE",
+            };
+            let is_plain = a.place.item.is_some() && a.place.subscripts.is_empty() && a.place.part.is_none();
             sent.push(match &*a.place.kind {
+                Kind::Object if calls_back && is_plain => {
+                    let path = self.path(&a.place)?;
+                    let set = assigned(&path, "v");
+                    format!("new Cobol.Objects.Arg({path}, () -> {path}, v -> {{ {set}; }}, {name}, {passing})")
+                }
+                Kind::Object if calls_back => format!("new Cobol.Objects.Arg({}, null, null, {name}, {passing})", self.path(&a.place)?),
                 Kind::Object => format!("new Cobol.Objects.Arg({}, {name})", self.path(&a.place)?),
-                kind => format!("new Cobol.Objects.Arg({}, {name}, {})", self.library_area(&a.place)?, cobaltite_runtime::objects::shape_of(kind)),
+                kind if calls_back => format!("new Cobol.Objects.Arg({}, {name}, {}, {passing})", self.argument_area(&a.place, &literals)?, cobaltite_runtime::objects::shape_of(kind)),
+                kind => format!("new Cobol.Objects.Arg({}, {name}, {})", self.argument_area(&a.place, &literals)?, cobaltite_runtime::objects::shape_of(kind)),
             });
+        }
+        // [MF] The programs which an entryCallback can call, and the byte order of COMP-5 for a
+        // SortedCollection.
+        let is_left = |k: &str| ["invoke", "add", "addAll", "reSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        if calls_back && known.as_deref().is_none_or(is_left) {
+            let entries = self.entries();
+            self.method.line(format!("Cobol.Objects.entries = {entries};"));
+        }
+        if self.world.sorts && known.as_deref().is_none_or(is_left) {
+            self.method.line(format!("Cobol.Objects.isLittle = {};", self.ir.rules.is_little_endian));
         }
         let sent = sent.join(", ");
         let send = match &invoke.target {
             Invoked::Class(c) if self.world.class_named(c).is_none() => match is_java_library(c) {
                 true => format!("Cobol.Objects.sendToLibrary({}, {sent})", quoted(c.as_bytes())),
-                false => return self.no(format!("INVOKE of {c}, a class of the class library, yet")),
+                false => return self.no(format!("INVOKE of {c}, which is not a class of the class library")),
             },
             Invoked::Class(c) => format!("Cobol.Objects.sendToClass({}, {sent})", self.kind_of(c)?),
             Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted(p.name.as_bytes())),
@@ -340,6 +495,29 @@ impl<'a> Translator<'a> {
 
     /// The `Cobol.Area` of an item of INVOKE, which a method of the class library reads or puts
     /// characters into (`find_areas` makes it one), or `null` for one which is not an item.
+    /// The area of an argument for the class library: [MF] that of a copy holds its bytes, as
+    /// BY CONTENT copies it.
+    fn argument_area(&mut self, p: &Place, literals: &[(Place, Operand)]) -> Result<String> {
+        let Some((_, from)) = literals.iter().find(|(to, _)| p.item.is_none() && to.address == p.address) else { return self.library_area(p) };
+        let size = p.size;
+        let bytes = match from {
+            Operand::Number(n, digits) => {
+                let mut bytes = vec![0; size];
+                if move_to(&p.kind, &mut bytes, Source::Literal(*n, *digits)).is_err() {
+                    return self.no(format!("INVOKE with {} for a method of the class library", p.name));
+                }
+                quoted(&bytes)
+            }
+            Operand::Text(_) | Operand::Figurative(_) if matches!(&*p.kind, Kind::Text) => self.text(from, size)?.code,
+            // The bytes as they are, as CALL copies them.
+            Operand::Item(from) if from.size == size && (from.kind == p.kind || matches!(&*from.kind, Kind::Text)) => self.bytes_of(from)?.full,
+            // A method written in COBOL gets the copy as it is; one of the class library would
+            // find no item.
+            _ => return self.library_area(p),
+        };
+        Ok(format!("new Cobol.Area({size}, {bytes})"))
+    }
+
     fn library_area(&mut self, p: &Place) -> Result<String> {
         let Some(item) = p.item else { return Ok("null".into()) };
         let i = &self.program.items[item];

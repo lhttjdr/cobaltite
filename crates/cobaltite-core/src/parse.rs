@@ -396,6 +396,8 @@ pub struct Parse<'g> {
     downstream: WaterTagger<CompositeTarget>,
     dialects: DialectUses,
     pending: VecDeque<Data>,
+    /// The last words of program text committed, newest last, at most [`COMMITTED_WORDS`].
+    committed_words: VecDeque<Rc<str>>,
     delayed: Delayed,
     bookmarks: Vec<(usize, Delayed)>,
     active_bookmarks: usize,
@@ -531,6 +533,7 @@ impl<'g> Parse<'g> {
             downstream: WaterTagger::new(CompositeTarget::default()),
             dialects: DialectUses::default(),
             pending: VecDeque::new(),
+            committed_words: VecDeque::new(),
             delayed: Delayed::default(),
             bookmarks: Vec::new(),
             active_bookmarks: 0,
@@ -1080,7 +1083,15 @@ impl<'g> Parse<'g> {
                             continue;
                         }
                     }
-                    Data::Token(t) => self.dialects.token(t),
+                    Data::Token(t) => {
+                        self.dialects.token(t);
+                        if is_program_word(t) {
+                            if self.committed_words.len() == COMMITTED_WORDS {
+                                self.committed_words.pop_front();
+                            }
+                            self.committed_words.push_back(t.text().trim().into());
+                        }
+                    }
                     _ => {}
                 }
                 self.downstream.push(d)
@@ -1131,9 +1142,18 @@ impl<'g> Parse<'g> {
     /// top: in the unit which is being parsed.
     pub fn accepted_program_text(&self) -> bool {
         self.asked_stack.set(true);
-        self.pending.iter().filter_map(|d| d.as_token()).any(|t| {
-            !t.is_skipped() && t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !t.text().trim().is_empty()
-        })
+        self.pending.iter().filter_map(|d| d.as_token()).any(is_program_word)
+    }
+
+    /// The last words of program text accepted before here, committed or not, oldest first: at
+    /// most [`COMMITTED_WORDS`]. None at the start of the source.
+    pub fn last_program_words(&self) -> Vec<Rc<str>> {
+        self.asked_stack.set(true);
+        let pending: Vec<Rc<str>> = self.pending.iter().filter_map(|d| d.as_token()).filter(|t| is_program_word(t)).map(|t| t.text().trim().into()).collect();
+        let mut words: Vec<Rc<str>> = self.committed_words.iter().cloned().chain(pending).collect();
+        let from = words.len().saturating_sub(COMMITTED_WORDS);
+        words.drain(..from);
+        words
     }
 
     fn last_pushed_token(&self) -> Option<&TokenRef> {
@@ -2562,4 +2582,12 @@ fn alloc<T>(v: &mut Vec<Option<T>>, value: T) -> usize {
         v.push(Some(value));
         v.len() - 1
     }
+}
+
+/// How many words [`Parse::last_program_words`] keeps.
+const COMMITTED_WORDS: usize = 4;
+
+/// Whether the token is a word of program text: not skipped, not a comment, not blank.
+fn is_program_word(t: &TokenRef) -> bool {
+    !t.is_skipped() && t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !t.text().trim().is_empty()
 }

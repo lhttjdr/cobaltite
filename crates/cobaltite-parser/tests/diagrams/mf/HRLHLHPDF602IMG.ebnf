@@ -1,0 +1,18 @@
+id: HRLHLHPDF602IMG
+page: HRLHLHPDF601 手続き部の概要, 書き方 2 (節を含まない)
+versions: 5.0-11.0
+place: source
+template: {pre}
+template: {}
+when: PROCEDURE | pre | IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nDATA DIVISION.
+note: the header can be left out only if no division comes before it and the procedure division begins with a sentence (HRLHLHPDF601, MF); so the divisions before it are there only with the header, by `when`. The shortest sentence is empty: no header and nothing else.
+note: the boxes on the brackets of the header (MF) and around the periods (OSVS, dashed) are parts required in 1974 that can be left out; [ sentence ] ... before the paragraphs is boxed ISO2002 OSVS VSC2 MF, an extension.
+note: procedure-division-header and sentence are names that name_for does not have yet.
+known: PN1 | refused | the header can be left out only if the procedure division begins with a sentence, not a paragraph header (HRLHLHPDF601; lrpdf6 of Net Express 4.0)
+known: PN1 . | refused | the header can be left out only if the procedure division begins with a sentence, not a paragraph header (HRLHLHPDF601; lrpdf6 of Net Express 4.0)
+known: PN1 DISPLAY "S1" . | refused | the header can be left out only if the procedure division begins with a sentence, not a paragraph header (HRLHLHPDF601; lrpdf6 of Net Express 4.0)
+known:  | FLAG"ISO2002" flagged | the empty sentence is an empty compilation group, which ISO2002 and MF have (GUID-2E962680), and so FLAG"ISO2002" does not report it
+---
+<omit MF: [ procedure-division-header ]>
+<ISO2002 OSVS VSC2 MF: [ sentence ] ...>
+[ paragraph-name <omit OSVS: [ "." ]> [ sentence ] ... ] ...

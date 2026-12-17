@@ -1,0 +1,11 @@
+id: GUID-6503CD8F-C9CD-4F5F-9E7B-BB126E480431
+page: HRLHLHPDFB02 RAISE 文
+versions: 3.0-5.0
+image: 3.0 | lrpdfb17
+image: 4.0 | lrpdfb17
+image: 5.0 | lrpdfb17
+# the statement in a box of NET, without JVM
+place: procedure
+template: {}.
+---
+<NET: RAISE [ identifier-1 ]>

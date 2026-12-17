@@ -1,0 +1,15 @@
+id: HRLHLHPDFB08IMG
+page: HRLHLHPDFB02 READ 文, 書き方 3 (相対ファイルおよび索引ファイル)
+versions: 3.0-11.0
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE ACCESS MODE IS DYNAMIC.
+note: 3.0 to 5.0 are the bytes of Visual COBOL; Enterprise Developer 3.0 and 4.0 draw this format in lrpdfb08.
+note: format 3 reads the next or previous record of a relative or indexed file; FN1 is a relative file with dynamic access.
+known: READ FN1 END-READ | FLAG"ANS74" not flagged | END-READ is of the standard of 1985 (3.0 and 4.0 box it ANS85, lrpdfb06 to b10); this drawing has no box on it, and the grammar follows the standard
+---
+READ file-name [ NEXT | <MF: PREVIOUS> ] [ RECORD ] [ INTO identifier ]
+  <MF: [ WITH { [ KEPT | NO | IGNORE ] LOCK | WAIT } ]>
+  [ [ AT ] END imperative-statement-1 ]
+  <ANS85: [ NOT [ AT ] END imperative-statement-2 ]>
+  [ END-READ ]

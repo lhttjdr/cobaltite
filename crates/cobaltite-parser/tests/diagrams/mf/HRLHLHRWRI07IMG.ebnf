@@ -1,0 +1,19 @@
+id: HRLHLHRWRI07IMG
+page: HRLHLHRWRI0O PAGE 句
+versions: 3.0-11.0
+place: data-division
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1 LABEL RECORDS ARE STANDARD REPORT IS RP1.
+template: WORKING-STORAGE SECTION.
+template: 01 DN1 PIC X.
+template: 01 DN2 PIC X.
+template: 01 DN3 PIC X.
+template: REPORT SECTION.
+template: RD RP1 {}.
+template: 01 TYPE DETAIL LINE 1. 05 COLUMN 1 PIC X VALUE "A".
+note: the drawing writes integer 4 for integer-4.
+---
+PAGE [ LIMIT [ IS ] | LIMITS [ ARE ] ] integer-1 [ LINE | LINES ] [ HEADING integer-2 ]
+  [ FIRST DETAIL integer-3 ] [ LAST DETAIL integer-4 ]
+  [ FOOTING integer-5 ]

@@ -1372,7 +1372,7 @@ impl Dialect {
         // subscript, and an arithmetic expression in it is the subscript of Micro Focus and the
         // standard of 2002 (HRLHLHCLANU045F002), which these do not have.
         let flag = this.word_directives.flags_errors().filter(|f| self.name == "MF" && matches!(*f, "OSVS" | "DOSVS" | "VSC2"));
-        let subscripts = tree.filter(|_| flag.is_some()).map(arithmetic_subscripts).unwrap_or_default().into_iter().filter_map(|token| {
+        let subscripts = tree.filter(|_| flag.is_some()).map(arithmetic_subscripts).unwrap_or_default().into_iter().filter_map(|(token, _)| {
             let word = all_words.starting_with(&token);
             let flag = flag.unwrap_or_default();
             let severity = this.word_directives.flag_as.unwrap_or('S');
@@ -1430,6 +1430,15 @@ impl Dialect {
             );
             Some((word, say))
         });
+        // KEY after INVALID, which Micro Focus draws as required in WRITE and, from level 20 on,
+        // REWRITE; the grammar takes it as optional, as for the other statements.
+        let micro_focus = self.name == "MF";
+        let mf_level = this.micro_focus_level();
+        let bare = tree.filter(|_| micro_focus).map(|t| bare_invalid_keys(t, mf_level)).unwrap_or_default().into_iter().map(|(token, what)| {
+            let word = all_words.starting_with(&token);
+            let say = format!("{}: {} has no {what}.", word.text(), self.full_title());
+            (word, say)
+        });
         // OCCURS is not for level 01, 66, 77 or 88 in the standard (5.8.3 of ANSI X3.23-1985,
         // 13.16.36.2 of the FCD of 2001, 13.18.37.2 of the CD 1.2 of 2009); the grammar takes it
         // at any level. Levels 66 and 88 have no OCCURS there anyway.
@@ -1472,7 +1481,7 @@ impl Dialect {
             let say = format!("{}: {} with FLAGSTD\"{std}\" and FLAGAS\"{severity}\" does not take this {what}, as it is no part of the standard of 1985.", word.text(), self.title);
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(occurs).chain(iconed).chain(std_iconed).collect()
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(bare).chain(occurs).chain(iconed).chain(std_iconed).collect()
     }
 
     /// What this dialect does not have of the syntax without text in a source without any token
@@ -2248,16 +2257,23 @@ fn pieces(source: &[Data]) -> Vec<String> {
 }
 
 /// What the rest of the program tells, with the icons of its box in the Language Reference of
-/// Enterprise Developer 11.0, for FLAG of the dialects with icons. A relative subscript of a data
-/// name is not here: its box has ANS85 (GUID-651DDF89), which all of them have; neither is a
+/// Enterprise Developer 11.0, for FLAG of the dialects with icons. A relative subscript of a data name is
+/// here, as the grammar does not know an index name from a data name (its box has ANS85,
+/// GUID-651DDF89). Not here is a
 /// recording mode of a line sequential file, which no format has, while the file description
 /// itself is here.
 fn by_box_icons(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'static str])> {
-    // GUID-651DDF89: an arithmetic expression ISO2002 MF, a data name after an index name MF.
-    // Without the REPOSITORY paragraph, of ISO2002, a name with parentheses is a table.
-    let mut found: Vec<(TokenRef, &'static str, &'static [&'static str])> =
-        arithmetic_subscripts(tree).into_iter().map(|t| (t, "arithmetic expression as a subscript", &["ISO2002", "MF"][..])).collect();
+    // GUID-651DDF89: an arithmetic expression ISO2002 MF, a relative subscript ANS85, a data name
+    // after an index name MF. Without the REPOSITORY paragraph, of ISO2002, a name with parentheses
+    // is a table.
+    let mut found: Vec<(TokenRef, &'static str, &'static [&'static str])> = arithmetic_subscripts(tree)
+        .into_iter()
+        .map(|(t, relative)| if relative { (t, "relative subscript", &["ANS85"][..]) } else { (t, "arithmetic expression as a subscript", &["ISO2002", "MF"][..]) })
+        .collect();
     found.extend(relative_subscript_data_names(tree).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
+    // GUID-651DDF89: a relative subscript of a data name ANS85; that of an index name is in the
+    // standard of 1974.
+    found.extend(relative_by_data_names(tree).into_iter().filter_map(|s| Some((s.start_token()?, "relative subscript", &["ANS85"][..]))));
     // HRLHLHPDFB10IMG (READ) ISO2002 MF, HRLHLHPDFC18IMG (START) MF.
     found.extend(split_key_uses(tree).into_iter().map(|(t, what)| (t, what, if what.ends_with("READ") { &["ISO2002", "MF"][..] } else { &["MF"][..] })));
     // GUID-53ED6D97 (CALL): procedure-pointer-1 MF COB370.
@@ -2410,20 +2426,31 @@ fn top_level_occurs(tree: &Rc<Tree>) -> Vec<(TokenRef, String)> {
 /// subscript can be: a relative subscript is a name and an integer with one `+` or `-`
 /// (HRLHLHCLANU045F002 of Enterprise Developer 11.0). And the first words of the arithmetic
 /// subscripts of qualified names.
-fn arithmetic_subscripts(tree: &Rc<Tree>) -> Vec<TokenRef> {
+/// The subscripts which are arithmetic expressions, and, with `true`, the relative subscripts which
+/// the parser took for the argument of a function without its keyword.
+fn arithmetic_subscripts(tree: &Rc<Tree>) -> Vec<(TokenRef, bool)> {
     const SIGNS: &[&str] = &["add", "subtract"];
     const OTHERS: &[&str] = &["B-OR", "B-XOR", "B-EXOR", "B-AND", "B-SHIFT-L", "B-SHIFT-R", "B-SHIFT-LC", "B-SHIFT-RC"];
     let word = |t: &Rc<Tree>| t.tokens().into_iter().find(|k| !k.text().trim().is_empty());
+    // An index name and an integer is the relative indexing of the standard of 1974, which is no
+    // relative subscript (GUID-651DDF89).
+    let mut indexes = BTreeSet::new();
+    walk(tree, &mut |n| {
+        if n.is_node_named("indexName") {
+            indexes.insert(n.program_text().trim().to_ascii_uppercase());
+        }
+    });
     let mut found = Vec::new();
     let mut todo = vec![tree.clone()];
     while let Some(t) = todo.pop() {
         for c in t.children() {
             if c.is_node_named("functionWithoutKeyword") {
                 let name = c.children().into_iter().find(|n| n.is_node_named("functionName")).and_then(|n| word(&n));
+                let mut relatives = false;
                 let impossible = c.children().into_iter().filter(|n| n.is_node_named("argument")).any(|a| {
                     let mut signs = 0;
                     let mut other = false;
-                    let mut nodes = vec![a];
+                    let mut nodes = vec![a.clone()];
                     while let Some(n) = nodes.pop() {
                         for k in n.children() {
                             match k.name() {
@@ -2436,13 +2463,21 @@ fn arithmetic_subscripts(tree: &Rc<Tree>) -> Vec<TokenRef> {
                             }
                         }
                     }
-                    other || signs > 1
+                    // One sign is a relative subscript only between a name and an unsigned integer, as
+                    // in (DN2 + 3); (2 + 3) or (DN2 + DN3) is an arithmetic expression (GUID-651DDF89).
+                    let words: Vec<String> = a.tokens().into_iter().map(|k| k.text().trim().to_string()).filter(|k| !k.is_empty()).collect();
+                    let relative = words.len() == 3
+                        && words[0].starts_with(|c: char| c.is_ascii_alphabetic())
+                        && words[2].chars().all(|c| c.is_ascii_digit());
+                    relatives |= !other && signs == 1 && relative && !indexes.contains(&words[0].to_ascii_uppercase());
+                    other || signs > 1 || (signs == 1 && !relative)
                 });
-                found.extend(name.filter(|_| impossible));
+                found.extend(name.clone().filter(|_| impossible).map(|t| (t, false)));
+                found.extend(name.filter(|_| !impossible && relatives).map(|t| (t, true)));
             }
             // After a qualifier it can only be a subscript (see qualifiedDataName).
             if c.is_node_named("arithmeticSubscript") {
-                found.extend(word(&c));
+                found.extend(word(&c).map(|t| (t, false)));
             }
             if c.has_children() {
                 todo.push(c);
@@ -2472,6 +2507,36 @@ fn first_data_name(tree: &Rc<Tree>) -> Option<(String, TokenRef)> {
         }
     }
     None
+}
+
+/// INVALID and NOT INVALID without KEY in WRITE and REWRITE, which Micro Focus draws with KEY
+/// underlined: WRITE in all versions (lrpdfc33 and lrpdfc34 of Enterprise Developer 3.0 to 5.0,
+/// HRLHLHPDFC33IMG and HRLHLHPDFC34IMG of 6.0 to 11.0), REWRITE from 5.0 on, level 20
+/// (HRLHLHPDFC03IMG; lrpdfc03 of 3.0 and 4.0 has KEY not underlined). DELETE, READ and START draw
+/// KEY not underlined in all versions (HRLHLHPDF818IMG, HRLHLHPDFB09IMG, HRLHLHPDFC17IMG), as the
+/// standard of 1985 has it everywhere; the grammar takes it so for all statements.
+fn bare_invalid_keys(tree: &Rc<Tree>, level: Option<u32>) -> Vec<(TokenRef, &'static str)> {
+    let rewrite = level.map_or(true, |l| l >= 20);
+    let mut found = Vec::new();
+    walk(tree, &mut |n| {
+        let what = match n.name() {
+            Some("writeStatement") => "INVALID without KEY in WRITE",
+            Some("rewriteStatement") if rewrite => "INVALID without KEY in REWRITE",
+            _ => return,
+        };
+        for c in n.children() {
+            if !(c.is_node_named("invalidKey") || c.is_node_named("notInvalidKey")) {
+                continue;
+            }
+            let tokens: Vec<_> = c.tokens().into_iter().filter(|t| !t.text().trim().is_empty()).collect();
+            let at = tokens.iter().position(|t| t.text().eq_ignore_ascii_case("INVALID"));
+            let Some(at) = at else { continue };
+            if !tokens.get(at + 1).is_some_and(|t| t.text().eq_ignore_ascii_case("KEY")) {
+                found.push((tokens[at].clone(), what));
+            }
+        }
+    });
+    found
 }
 
 /// A split key in READ and START (HRLHLHPDFB10IMG and HRLHLHPDFC18IMG of Enterprise Developer

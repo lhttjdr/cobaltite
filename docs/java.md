@@ -130,8 +130,15 @@ interpreter decides what is right, and the tests compare with it.
   extends. `SUPER` in it is of that class. Refused: a group or an area in the WORKING-STORAGE of a method; a group,
   table or redefinition which a class inherits `WITH DATA`; the class WORKING-STORAGE or `PROCEDURE DIVISION` of a
   class extension; "copy" of an object whose data has groups or tables (when it is executed); two methods of one
-  paragraph whose names differ only in case; and, not yet, SortedCollection, Callback, entryCallback and the
-  ExceptionManager, whose methods execute methods written in COBOL, which the runtime would have to call. `ON EXCEPTION` of
+  paragraph whose names differ only in case. SortedCollection, Callback, entryCallback and the ExceptionManager
+  execute methods written in COBOL: the sort method and "lessThanOrEqual" (opfwcl, rhclex05), the method of a Callback
+  (clcalb05), the program of an entryCallback (clentr08) and the exception handler (clexpt06, 20.2). A method or a
+  program then implements `Cobol.Objects.Entered`, by which the runtime gives it the arguments and calls it; an
+  argument which is an object reference carries how to read and set it, as a Callback keeps its address, and
+  `Cobol.Objects.entries`, which `INVOKE` sets, gives the programs which an entryCallback can call, as the program
+  finds them. A literal argument of a method of the class library is in a `Cobol.Area` of its own, as BY CONTENT copies
+  it. Refused when it is executed: an item which is not an object reference after `RETURNING` of "invoke" of a
+  Callback or an entryCallback, whose `RETURNING` the method would share. `ON EXCEPTION` of
   `INVOKE` is not in the general format of Micro Focus (HRLHLHPDF90D), and the IR refuses it; no other manual was
   found which has it: searched were the Server Express 4.0 SP2 manuals on amc.rocketsoftware.co.jp (`lrpdf9` and
   `lrooxt` are not there, `opclap` tells only that `doesNotUnderstand` of Base raises an exception), with "Micro

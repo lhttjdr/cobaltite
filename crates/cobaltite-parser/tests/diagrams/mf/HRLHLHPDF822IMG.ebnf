@@ -1,0 +1,39 @@
+id: HRLHLHPDF822IMG
+page: HRLHLHPDF80D DISPLAY 文, format 3
+versions: 4.0-11.0
+place: procedure
+template: {}.
+icons: MF | the mark of HRLHLHPDF80D before format 3
+note: LINE and COLUMN after AT in either order; AT needs one of them (the bars of the drawing).
+known: DISPLAY ID1 | FLAG"ANS74" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY ID1 | FLAG"ANS85" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY ID1 | FLAG"COBOL370" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY ID1 | FLAG"OS390" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY ID1 | FLAG"ENTCOBOL" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY ID1 | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY "LIT1" | FLAG"ANS74" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY "LIT1" | FLAG"ANS85" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY "LIT1" | FLAG"COBOL370" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY "LIT1" | FLAG"OS390" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY "LIT1" | FLAG"ENTCOBOL" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY "LIT1" | FLAG"ISO2002" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there
+known: DISPLAY ID1 UPON CRT | FLAG"COBOL370" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there: these dialects do not reserve the word, which is then the mnemonic-name of format 1
+known: DISPLAY ID1 UPON CRT | FLAG"OS390" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there: these dialects do not reserve the word, which is then the mnemonic-name of format 1
+known: DISPLAY ID1 UPON CRT | FLAG"ENTCOBOL" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there: these dialects do not reserve the word, which is then the mnemonic-name of format 1
+known: DISPLAY ID1 UPON CRT-UNDER | FLAG"COBOL370" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there: these dialects do not reserve the word, which is then the mnemonic-name of format 1
+known: DISPLAY ID1 UPON CRT-UNDER | FLAG"OS390" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there: these dialects do not reserve the word, which is then the mnemonic-name of format 1
+known: DISPLAY ID1 UPON CRT-UNDER | FLAG"ENTCOBOL" flagged | the same words as format 1 on HRLHLHPDF80D, which has no box there: these dialects do not reserve the word, which is then the mnemonic-name of format 1
+---
+DISPLAY
+{ { identifier-1 | literal-1 }
+  [ AT {| LINE NUMBER { identifier-2 | integer-1 } | { COLUMN | COL | POSITION } NUMBER { identifier-3 | integer-2 } |}
+  | AT { identifier-4 | integer-3 } ]
+  [ UPON { CRT | CRT-UNDER } ] [ MODE IS BLOCK ]
+  [ WITH { { BELL | BEEP } | BLINK | GRID | ERASE { EOL | EOS } | HIGHLIGHT | LOWLIGHT | LEFTLINE | OVERLINE
+         | REVERSE-VIDEO | SIZE IS { identifier-5 | integer-4 } | UNDERLINE
+         | { FOREGROUND-COLOR | FOREGROUND-COLOUR } IS integer-5
+         | { BACKGROUND-COLOR | BACKGROUND-COLOUR } IS integer-6
+         | CONTROL IS { identifier-6 | literal-2 }
+         | BLANK { LINE | SCREEN } } ... ]
+} ...
+[ END-DISPLAY ]

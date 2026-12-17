@@ -1,0 +1,7 @@
+id: HRLHLHCLAN36IMG
+page: HRLHLHCLANU045F012 プログラム アドレス一意名
+versions: 3.0-11.0
+place: procedure
+template: SET ID1 TO {}.
+---
+ADDRESS [ OF ] PROGRAM { identifier-1 | literal-1 | program-prototype-name-1 }
