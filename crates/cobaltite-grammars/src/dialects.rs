@@ -49,6 +49,16 @@ use cobaltite_core::trees::Tree;
 pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::{Rules, Word};
 
+/// What programs are compiled to, as far as the sources can ask for it: see
+/// [`Dialect::predefined`]. Running them, as the interpreter does, counts as native code.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CodeTarget {
+    #[default]
+    Native,
+    /// Java, for the JVM.
+    Jvm,
+}
+
 /// A dialect, or a version of one: the name it has in grammar files, and what
 /// it stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -640,6 +650,30 @@ impl Dialect {
     /// The level of Micro Focus which this version is (HRCDRHCDIR4E); none for other dialects.
     pub fn micro_focus_level(&self) -> Option<u32> {
         self.version.filter(|_| self.name == "MF").and_then(cobaltite_rules::micro_focus_level)
+    }
+
+    /// The constants which the compiler defines itself for conditional compilation, as
+    /// [`CompilerDirectives::with_defines`] takes them. Micro Focus defines, from Visual COBOL and
+    /// Enterprise Developer 9.0 on, one for the platform which compiles, `__unix` or `__windows`,
+    /// and one for the code it compiles to, `__dotnet`, `__jvm` or `__native`, for `$IF ... DEFINED`
+    /// (the pages of $IF and $DISPLAY of 9.0, HRLHLHCOMP0N and HRLHLHCOMP0K; Cumulative Changes from
+    /// Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 37, among what 9.0 added). They get
+    /// no value. The pages of 8.0 do not have them; those of 10.0 and 11.0 no longer tell of them,
+    /// but no list of changes takes them away (the list of what 10.0 does not support or
+    /// deprecates in that of Visual COBOL for Visual Studio 10.0 does not have them), so they stay.
+    /// The platform is the one this runs on; there is no .NET code here, so never `__dotnet`.
+    pub fn predefined(&self, target: CodeTarget) -> Vec<String> {
+        let since = self.versions.iter().position(|v| *v == "9.0");
+        let at = self.version.and_then(|v| self.versions.iter().position(|each| *each == v));
+        if self.name != "MF" || at.zip(since).is_some_and(|(at, since)| at < since) {
+            return Vec::new();
+        }
+        let platform = if cfg!(windows) { "__windows" } else { "__unix" };
+        let code = match target {
+            CodeTarget::Native => "__native",
+            CodeTarget::Jvm => "__jvm",
+        };
+        vec![platform.into(), code.into()]
     }
 
     /// The table of reserved words of this version of Micro Focus, and its title, if it is a

@@ -3662,6 +3662,46 @@ fn text_after_the_condition_of_if_directive() {
     assert_ne!(flagged_in_procedure(None, ">>IF CV1 IS DEFINED >>END-IF"), [""; 0]);
 }
 
+/// From 9.0 on the compiler of Micro Focus defines `__unix` or `__windows` for the platform, and
+/// `__dotnet`, `__jvm` or `__native` for the code, for conditional compilation (the pages of $IF
+/// and $DISPLAY of Visual COBOL and Enterprise Developer 9.0, HRLHLHCOMP0N and HRLHLHCOMP0K;
+/// Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 37). Those of
+/// 8.0, also of level 22, do not have them. The platform is this one; there is no .NET code.
+#[test]
+fn constants_which_micro_focus_defines() {
+    use cobaltite_parser::CodeTarget;
+    let source = program(
+        "",
+        "$IF __native DEFINED\nDISPLAY \"N1\"\n$END\n$IF __jvm DEFINED\nDISPLAY \"J1\"\n$END\n\
+         $IF __dotnet DEFINED\nDISPLAY \"D1\"\n$END\n$IF __windows DEFINED\nDISPLAY \"W1\"\n$END\n\
+         $IF __unix DEFINED\nDISPLAY \"U1\"\n$END\n$IF __native NOT DEFINED\nDISPLAY \"X1\"\n$END",
+    );
+    let shown = |dialect: &str, target: CodeTarget| {
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: Dialect::from_name(dialect), target, ..Default::default() };
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} with {dialect}", r.errors);
+        let text = r.tree.unwrap().program_text();
+        ["N1", "J1", "D1", "W1", "U1", "X1"].into_iter().filter(|w| text.contains(&format!("\"{w}\""))).collect::<Vec<_>>()
+    };
+    let platform = if cfg!(windows) { "W1" } else { "U1" };
+    for dialect in ["MF", "MF:9.0", "MF:22", "MF:10.0", "MF:11.0"] {
+        assert_eq!(shown(dialect, CodeTarget::Native), ["N1", platform], "{dialect}");
+        assert_eq!(shown(dialect, CodeTarget::Jvm), ["J1", platform, "X1"], "{dialect}");
+    }
+    for dialect in ["MF:8.0", "MF:21", "MF:12", "IBM", "GC"] {
+        assert_eq!(shown(dialect, CodeTarget::Native), ["X1"], "{dialect}");
+    }
+    // Names given from outside are defined with them.
+    let config = ParserConfig {
+        format: SourceFormat::FREE,
+        dialect: Dialect::from_name("MF"),
+        defines: vec!["__jvm".into()],
+        ..Default::default()
+    };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    assert!(r.tree.unwrap().program_text().contains("\"J1\""));
+}
+
 /// A compilation group may have no source unit in ISO2002 and MF: their box is around the outer
 /// brackets (GUID-2E962680, page HRLHLHPDF101 of Enterprise Developer 11.0). FLAG of the others
 /// reports it, without a word to put it on, also when there are directives alone; so does
