@@ -23,8 +23,14 @@ sh tools/mf-manuals/jobs.sh
   (`http://web.archive.org/cdx/search/cdx?url=<host and prefix>&matchType=prefix&filter=statuscode:200`).
 
 Neither overwrites a file, so a run that was stopped can be started again. The Wayback Machine refuses
-many requests (status 429 or no answer): each file is tried up to 20 times, 90 seconds apart, one at a
-time. A book of 400 pages takes hours.
+many requests (status 429 or no answer): in `book.js` and `dl.js` each file is tried up to 4 times (`$MF_TRIES`),
+90 seconds apart, and then left for the next run, so that one file does not hold up the book. A file
+which the archive does not have (404, 403, or a page in place of it, under every capture and every prefix
+of the book) is written to `gone/<folder>.txt` in the work folder (`$MF_WORK`, by default `mf-manuals` in
+the temporary folder) and not asked for in later runs; `MF_RETRY_GONE=1` asks for them again. Pictures
+which the pages show but `cdx.txt` does not list are not asked for, as the archive does not have them
+(none of 352 in Object COBOL 4.1); `MF_EXTRA_IMAGES=1` asks for them all the same. A book of 400 pages
+takes hours.
 
 Not to be had: the CHM files of Visual COBOL 2.0 to 2.3 and Enterprise Developer 2.x to 5.0 are only
 captured cut off at 1 MiB or 5 MiB. Of Visual COBOL 2.x in HTML only `index.html` was captured.
