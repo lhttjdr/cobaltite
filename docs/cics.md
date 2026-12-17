@@ -51,6 +51,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | `transactions` | the program of each transaction which `START` starts, such as `CU09 = "INQ2"`. Those of `[cics.transactions]` in `cobaltite.toml` and of `--transaction` are added, unless the description has the transaction |
 | `assign` | what `ASSIGN` gives, by its options: `APPLID = "PROD"`. `CWALENG` and `TWALENG` are also the lengths of what `ADDRESS CWA` and `TWA` give |
 | `tctua` | the characters of the TCTUA, for `ADDRESS TCTUA`; without it `TCTUALENG = 0` of `assign` if there is none |
+| `load` | what `LOAD` gives, by the names of the programs: `TABLE1 = "..."` |
 | `conditions` | commands which end with a condition, see below |
 
 Files and queues also need `recoverable = true` or `false` if the program changes them and then uses
@@ -93,6 +94,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `START`, `RETRIEVE` | ✔ also `START CHANNEL`; the task is executed after this one if `transactions` has its program and it is among the sources |
 | `ASKTIME`, `FORMATTIME`, `DELAY` | ✔ not `DATESTRING` and `DAYCOUNT` |
 | `CANCEL` | ✔ `REQID` of `START`, not `SYSID` |
+| `LOAD`, `RELEASE` | ✔ of `load` of the description, not `ENTRY` |
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ not `ACEE` |
@@ -133,6 +135,11 @@ refuses `EXEC CICS`.
   by writing `CANCEL` too. `NOTFND` if no `START` has the `REQID` any more. It is refused without `REQID`, which is for
   `POST`; for a `START PROTECT` which is not committed yet, as the API reference only says that `CANCEL` cancels it once
   it is; and if more than one `START` has the `REQID`, which the API reference says should be unique.
+- `LOAD` gives a copy of what `load` of the description has for the program, and the next `LOAD` of it in the task
+  the same copy. Without `HOLD` it is released when the task ends, and with `HOLD` the next task gets it as it was
+  then. `RELEASE` of what is not loaded is `INVREQ` with `RESP2` 6, and of the program itself 5. `LOAD` of a program
+  among the sources is refused, as what its load module has is not known, and so is `ENTRY`, whose first bit depends
+  on the `AMODE` of what is loaded.
 - A program can use its current channel, which it was started with, the channels which its link level made, and
   `DFHTRANSACTION`. Those of a link level are gone after it. `LINK` passes the channel itself, so that the program
   which called it sees what was changed in it; `RETURN TRANSID` and `START` write its containers below the command.
@@ -180,8 +187,8 @@ What this means for the commands of Cobaltite:
 - Enterprise Developer supports many options which are refused here, such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
   `TOKEN`, `SET`, `PROGRAM` of `HANDLE ABEND`, `ACCUM` and `PAGING` of `SEND MAP`, the
   conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
-  commands such as `LOAD`, `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
-  which the pages say are supported, 49 forms are executed here. [todo.md](todo.md) has this.
+  commands such as `SPOOLOPEN`, `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
+  which the pages say are supported, 51 forms are executed here. [todo.md](todo.md) has this.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
   refused when running.
 

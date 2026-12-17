@@ -181,6 +181,7 @@ pub trait Commands: Executes {
             AskTime | FormatTime | Delay => self.time_command(c),
             Cancel => self.cancels(c),
             GetMain | FreeMain | Address => self.storage_command(c),
+            Load | Release => self.loads(c),
             PutContainer => self.put_container(c),
             GetContainer => self.get_container(c),
             DeleteContainer => self.delete_container(c),

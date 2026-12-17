@@ -324,6 +324,33 @@ fn cwa_tctua_and_twa() {
     assert!(error.contains("in a task which START started with TERMID"), "{error}");
 }
 
+/// LOAD and RELEASE of what `load` of the description has ("LOAD" and "RELEASE" of the API
+/// reference): the task uses its copy again, and one with HOLD "is not released at task end".
+/// INVREQ with RESP2 5 when "the program tries to release itself", 6 when "the program is not
+/// loaded", and LENGERR with 19 when "LENGTH was used and the loaded program is larger than
+/// 32 KB". Enterprise Developer 11.0 fully supports LOAD and RELEASE (HRRHCAPIAL05, HRRHCAPIAR0C).
+#[test]
+fn load_and_release() {
+    let data = format!("{DATA} 01 P1 POINTER. 01 P2 POINTER. 01 F PIC S9(8) COMP.");
+    let main = program("P", &data, "01 TB PIC X(6).",
+        "CICS{LOAD PROGRAM('TABLE1') SET(P1) LENGTH(L)}. SET ADDRESS OF TB TO P1. DISPLAY TB L. MOVE 'x' TO TB(1:1).
+         CICS{LOAD PROGRAM('table1') SET(P2) FLENGTH(F)}. IF P2 = P1 DISPLAY 'same ' TB. DISPLAY F.
+         CICS{RELEASE PROGRAM('TABLE1')}. CICS{RELEASE PROGRAM('TABLE1') RESP(R) RESP2(R2)}. DISPLAY R R2.
+         CICS{LOAD PROGRAM('TABLE1') SET(P1) HOLD}. SET ADDRESS OF TB TO P1. MOVE 'held' TO TB(1:4).
+         CICS{RELEASE PROGRAM('P') RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{START TRANSID('CU12')}. CICS{RETURN}.");
+    let started = program("T", &data, "01 TB PIC X(6).",
+        "CICS{LOAD PROGRAM('TABLE1') SET(P1)}. SET ADDRESS OF TB TO P1. DISPLAY TB.
+         CICS{RELEASE PROGRAM('TABLE1')}. CICS{RELEASE PROGRAM('TABLE1') RESP(R) RESP2(R2)}. DISPLAY R R2. CICS{RETURN}.");
+    let toml = "[cics]\n[cics.load]\nTABLE1 = 'abcdef'\n[cics.transactions]\nCU12 = 'T'";
+    check_all(toml, &format!("{main}END PROGRAM P.\n{started}END PROGRAM T.\n"),
+        "abcdef+0006\nsame xbcdef\n+00000006\n+00000016+00000006\n+00000016+00000005\nEXEC CICS START TRANSID('CU12')\nheldef\n+00000016+00000006\n");
+    let big = format!("[cics]\n[cics.load]\nBIG = '{}'", "x".repeat(32768));
+    check(&big, "CICS{LOAD PROGRAM('BIG') LENGTH(L) RESP(R) RESP2(R2)}. DISPLAY R R2.", "+00000022+00000019\n");
+    fails("[cics]", "CICS{LOAD PROGRAM('P')}.", "not supported: LOAD PROGRAM('P'), as what the load module of a program has is not known");
+    fails("[cics]", "CICS{LOAD PROGRAM('NONE')}.", "the description of the input needs NONE in `cics.load`");
+    refused("CICS{LOAD PROGRAM('TABLE1') ENTRY(R)}.", "not supported: the option ENTRY of EXEC CICS LOAD");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {

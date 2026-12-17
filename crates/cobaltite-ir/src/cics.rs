@@ -133,6 +133,10 @@ const COMMANDS: &[Form] = &[
         ("CONTAINER", Named(16)), ("CHANNEL", Named(16)), ("INTO", Bytes), ("SET", Pointer), ("NODATA", Bare), ("FLENGTH", Count),
         ("BYTEOFFSET", Count),
     ], []),
+    // Not ENTRY, which depends on the AMODE of what is loaded.
+    form!(["LOAD"], Load, [0x0e, 0x06], [
+        ("PROGRAM", Named(8)), ("SET", Pointer), ("LENGTH", Out), ("FLENGTH", Out), ("HOLD", Bare),
+    ], ["PROGRAM"]),
     form!(["LINK"], Link, [0x0e, 0x02], [
         ("PROGRAM", Named(8)), ("COMMAREA", Bytes), ("LENGTH", Count), ("DATALENGTH", Count), ("SYNCONRETURN", Bare), ("CHANNEL", Named(16)),
     ], ["PROGRAM"]),
@@ -179,6 +183,7 @@ const COMMANDS: &[Form] = &[
     form!(["RETURN"], Return, [0x0e, 0x08], [
         ("TRANSID", Named(4)), ("COMMAREA", Bytes), ("LENGTH", Count), ("IMMEDIATE", Bare), ("CHANNEL", Named(16)),
     ], []),
+    form!(["RELEASE"], Release, [0x0e, 0x0a], [("PROGRAM", Named(8))], ["PROGRAM"]),
     form!(["REWRITE"], Rewrite, [0x06, 0x06], [
         ("FILE", Named(8)), ("FROM", Bytes), ("LENGTH", Count), ("NOSUSPEND", Bare),
     ], ["FILE", "FROM"]),

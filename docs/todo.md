@@ -509,7 +509,7 @@ refused, as "Expiration times" only says "within the previous six hours", and so
 Micro Focus comes first here too: Enterprise Developer 11.0 supports about 220 commands and many options which are
 refused here ([cics.md](cics.md#enterprise-developer-of-micro-focus)), such as `SYSID`, `DATASET`, `RBA`, `XRBA`,
 `TOKEN`, `SET`, `HANDLE ABEND PROGRAM`, `SEND MAP ACCUM` and `PAGING`, the conversion of
-containers, `LOAD`, `SPOOLOPEN`, `WEB` and `DOCUMENT`. Each needs what CICS
+containers, `SPOOLOPEN`, `WEB` and `DOCUMENT`. Each needs what CICS
 does with it from the API reference, and what it needs from the description. The labels of its pages are in
 `reference/micro-focus/other-books/cics-support.tsv` (git-ignored, made from the `COBEC*.html` pages).
 

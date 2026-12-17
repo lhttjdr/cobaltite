@@ -1,8 +1,10 @@
-//! GETMAIN, FREEMAIN and ADDRESS: storage of the task, and where what CICS
+//! GETMAIN, FREEMAIN, ADDRESS, LOAD and RELEASE: storage of the task, and where what CICS
 //! has is.
 //!
 //! What GETMAIN gives stays until FREEMAIN or the end of the task, also
 //! after the program which got it is gone.
+
+use std::collections::BTreeMap;
 
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 
@@ -173,9 +175,76 @@ pub trait Storage: Executes {
             let kept = self.bytes(Self::At::from(at), length).to_vec();
             self.state_mut().areas.kept_cwa = Some(kept);
         }
+        // What was loaded with HOLD stays, "released only by a RELEASE".
+        let held: Vec<(String, usize, usize)> =
+            self.state().areas.loaded.iter().filter(|(_, l)| l.hold).map(|(n, l)| (n.clone(), l.at, l.length)).collect();
+        for (name, at, length) in held {
+            let bytes = self.bytes(Self::At::from(at), length).to_vec();
+            self.state_mut().areas.held.insert(name, bytes);
+        }
         let areas = &mut self.state_mut().areas;
         (areas.cwa, areas.tctua, areas.twa) = (None, None, None);
+        areas.loaded.clear();
     }
+
+    /// LOAD and RELEASE of what `load` of the description has ("LOAD" and "RELEASE" of the API
+    /// reference). A copy which the task loaded is used again by the next LOAD of it.
+    fn loads(&mut self, c: &Command<Self::Parts>) -> Done<()> {
+        let Some(name) = self.name_in(c, "PROGRAM")? else { unreachable!("it needs PROGRAM") };
+        let name = name.to_uppercase();
+        let described = self.description().and_then(|d| d.cics.as_ref()).and_then(|x| x.loads.get(&name)).cloned();
+        if described.is_none() {
+            let current = self.link_level().map(|l| self.program_of(l).to_uppercase());
+            return match self.program_named(&name) {
+                // "The program tries to release itself."
+                Some(_) if c.command == CicsCommand::Release && current.as_deref() == Some(name.as_str()) => raised("INVREQ", 5),
+                // "The program is not loaded."
+                Some(_) if c.command == CicsCommand::Release => raised("INVREQ", 6),
+                Some(_) => wrong(format!("not supported: {}, as what the load module of a program has is not known", c.text)),
+                None => wrong(format!("the description of the input needs {name} in `cics.load`: {}", c.text)),
+            };
+        }
+        if c.command == CicsCommand::Release {
+            let areas = &mut self.state_mut().areas;
+            let was_loaded = areas.loaded.remove(&name).is_some();
+            let was_held = areas.held.remove(&name).is_some();
+            return if was_loaded || was_held { Ok(()) } else { raised("INVREQ", 6) };
+        }
+        let bytes = self.state().areas.held.get(&name).cloned().or(described).expect("it is described");
+        if has(c, "LENGTH") && bytes.len() > i16::MAX as usize {
+            // "LENGTH was used and the loaded program is larger than 32 KB."
+            return raised("LENGERR", 19);
+        }
+        let loaded = match self.state().areas.loaded.get(&name) {
+            Some(l) => (l.address, l.length),
+            None => {
+                let Some((at, address)) = self.get_storage(bytes.len() as u128) else {
+                    return wrong(format!("not supported: {}, as it is not known whether there is room for {} bytes", c.text, bytes.len()));
+                };
+                self.bytes_mut(at, bytes.len()).copy_from_slice(&bytes);
+                let l = Loaded { at: at.into(), address, length: bytes.len(), hold: false };
+                self.state_mut().areas.loaded.insert(name.clone(), l);
+                (address, bytes.len())
+            }
+        };
+        if has(c, "HOLD") {
+            self.state_mut().areas.loaded.get_mut(&name).expect("it is loaded").hold = true;
+        }
+        if let Some(Value::Target(p)) = option(c, "SET") {
+            self.put_pointer(p, loaded.0)?;
+        }
+        self.puts_number(c, "LENGTH", loaded.1 as i128, 2)?;
+        self.puts_number(c, "FLENGTH", loaded.1 as i128, 4)?;
+        Ok(())
+    }
+}
+
+/// A copy of what LOAD loaded in the current task.
+struct Loaded {
+    at: usize,
+    address: u64,
+    length: usize,
+    hold: bool,
 }
 
 /// Where the CWA, the TCTUA and the TWA are in the current task, with their lengths.
@@ -186,6 +255,10 @@ pub struct Areas {
     twa: Option<(usize, u64, usize)>,
     /// What the CWA had when the task before ended.
     kept_cwa: Option<Vec<u8>>,
+    /// What this task loaded, by the names of the programs.
+    loaded: BTreeMap<String, Loaded>,
+    /// What tasks before loaded with HOLD, as it was when they ended.
+    held: BTreeMap<String, Vec<u8>>,
 }
 
 impl Areas {
