@@ -61,9 +61,9 @@ pub(crate) fn unsupported_in(world: &World) -> Vec<Error> {
             ir::Unit::Class { word, extends: Some(e), .. } if world.class_named(e).is_none() => {
                 refuse(&p.node, format!("the class extension {word} of {e}, which is not one of the given classes"));
             }
-            // Its methods are those of the class it extends, which have no place for other data.
-            ir::Unit::Class { word, extends: Some(_), initializes, .. } if *initializes || p.own_items.clone().next().is_some() => {
-                refuse(&p.node, format!("the class WORKING-STORAGE or PROCEDURE DIVISION of the class extension {word}"));
+            // Which the IR refuses too.
+            ir::Unit::Class { word, extends: Some(_), initializes: true, .. } => {
+                refuse(&p.node, format!("the PROCEDURE DIVISION of the class extension {word}"));
             }
             ir::Unit::Class { word, parent, extends: None, .. } if parent != ir::BASE && world.class_named(parent).is_none() => {
                 refuse(&p.node, format!("{word}, which inherits from {parent}, which is neither Base nor one of the given classes"));

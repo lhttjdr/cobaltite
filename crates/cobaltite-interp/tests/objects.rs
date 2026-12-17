@@ -1143,7 +1143,17 @@ fn micro_focus_class_extensions() {
     let with_data = mf_class_of("Extra EXTEND Savings WITH DATA", "Extra", &all, "", "");
     refused(&[&program, &with_data], mf, "not supported: WITH DATA of EXTRA with SAVINGS, whose source does not come before it");
     let storing = mf_class_of("Extra EXTEND Savings", "Extra", &all, "", "WORKING-STORAGE SECTION.\n01 Kept PIC 9.\n");
-    refused(&[&program, &format!("$SET OOCTRL(+W)\n{storing}")], mf, "not supported: the WORKING-STORAGE of an object or class object of a class extension");
+    // "The only other sections that may be specified in the Data Division of a Class Extension are
+    // the Working-Storage Section and the Linkage Section" (17.3), and "the extension class cannot
+    // declare new class or instance data of its own, although it can declare its own working
+    // storage" (opmfdi of Server Express 4.0 SP2): with +W that of an object would be object storage.
+    refused(&[&program, &format!("$SET OOCTRL(+W)\n{storing}")], mf, "is its Object-Storage Section, which that of a class extension has empty (17.3)");
+    // Its own, and with -W those of its paragraphs, one copy of each.
+    let factory = format!("WORKING-STORAGE SECTION.\n01 Asked PIC 9 VALUE 0.\n{}", mf_method("count", "", "", "ADD 1 TO Calls\nADD 1 TO Asked\nDISPLAY Calls \" \" Asked"));
+    let object = format!("WORKING-STORAGE SECTION.\n01 Seen PIC 9 VALUE 0.\n{}", mf_method("touch", "", "", "ADD 1 TO Calls\nADD 1 TO Seen\nDISPLAY Calls \" \" Seen"));
+    let keeping = mf_class_of("Extra EXTEND Savings", "Extra", &all, &factory, &object).replacen("CLASS-OBJECT.\n", "WORKING-STORAGE SECTION.\n01 Calls PIC 9 VALUE 0.\nCLASS-OBJECT.\n", 1);
+    let statements = "CALL \"extra\"\nINVOKE Gold \"new\" RETURNING A\nINVOKE Gold \"new\" RETURNING B\nINVOKE A \"touch\"\nINVOKE B \"touch\"\nINVOKE Gold \"count\"";
+    assert_eq!(run(statements, &[&format!("$SET OOCTRL(-W)\n{keeping}")]), "1 1\n2 2\n3 1\n");
 }
 
 #[test]
@@ -1492,7 +1502,7 @@ fn micro_focus_class_initialization() {
         "CLASS-ID. Extra EXTEND Account.\nOBJECT SECTION.\nCLASS-CONTROL.{controls}\n    Extra IS CLASS \"extra\".\n\
          PROCEDURE DIVISION.\n    EXIT PROGRAM.\nCLASS-OBJECT.\nEND CLASS-OBJECT.\nOBJECT.\nEND OBJECT.\nEND CLASS Extra.\n"
     );
-    refused(&[&client(""), &extension], mf, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed");
+    refused(&[&client(""), &extension], mf, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed: a class \"is guaranteed to be loaded and initialized by the time it receives its first message\" (opclap), and an extension gets none");
 }
 
 #[test]

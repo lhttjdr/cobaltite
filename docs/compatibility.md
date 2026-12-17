@@ -1692,9 +1692,14 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   by the name of its file in `CLASS-CONTROL`, registers its methods, which then belong to
   class-name-1 and so to all classes which inherit from it, "existing and new"; `SUPER` in them is
   that of class-name-1. A method of an extension which no `CALL` registered ends the run when it is
-  invoked, as the manual says the `CALL` "must be executed before". Refused:
-  the WORKING-STORAGE of its objects and class object, as it "adds methods" and its
-  Object-Storage Section is empty; `CALL` of it with `USING` or `RETURNING`; messages to the
+  invoked, as the manual says the `CALL` "must be executed before". Its own WORKING-STORAGE, as "the
+  only other sections that may be specified in the Data Division of a Class Extension are the
+  Working-Storage Section and the Linkage Section" beside an empty Object-Storage Section (17.3),
+  and with OOCTRL(-W) that of its CLASS-OBJECT and OBJECT paragraphs, as it "cannot declare new
+  class or instance data of its own, although it can declare its own working storage" (opmfdi of
+  Server Express 4.0 SP2): one copy of each, which its methods reach (test
+  `micro_focus_class_extensions`, and `oo-extension-data-mf` compiled and in Java). With +W that of
+  a paragraph would be its Object-Storage Section, which is empty, so it is an error. Refused: `CALL` of it with `USING` or `RETURNING`; messages to the
   extension itself; and a method which a class has more than once with its extensions, as the
   manual does not tell which one is executed (checked: 17.3 of lrooxt of Object COBOL 4.1, opmfdi
   of Server Express 4.0 SP2, HRLHLHOOXT03 of Visual COBOL 11.0, and the web: an extension "adds
@@ -1707,7 +1712,9 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   class which inherits from it; those of the classes it inherits from first, as each has a copy of
   their data. When exactly a class is loaded the manual says "you can't predict", so a program
   whose output depends on it is not one which the manual tells the outcome of. Refused for a class
-  extension, as the manual does not tell when it is executed.
+  extension, as the manual does not tell when it is executed: a class "is guaranteed to be loaded
+  and initialized by the time it receives its first message" (opclap of Server Express 4.0 SP2),
+  and an extension gets none.
 - `WITH DATA` after `INHERITS` and after `EXTEND`, by which a class uses the data of the class it
   inherits from or extends by name: "the WITH DATA clause causes the Checker to look for two files:
   a.cls and a.ins", copyfiles of the definitions of the class object data and the instance data,

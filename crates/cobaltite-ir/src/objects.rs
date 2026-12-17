@@ -345,7 +345,7 @@ impl<'a> Lowerer<'a> {
         let class = self.program.node.child_named("classDefinition");
         let initializes = divisions.iter().any(|d| d.parent().is_some_and(|p| class.as_ref().is_some_and(|c| Rc::ptr_eq(&p, c))));
         if initializes && extended.is_some() {
-            return error(heading, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed");
+            return error(heading, "not supported: the PROCEDURE DIVISION of a class extension, as the manual does not tell when it is executed: a class \"is guaranteed to be loaded and initialized by the time it receives its first message\" (opclap), and an extension gets none");
         }
         let parent = match parents.first() {
             Some(p) => self.file_of_class(&upper(p), p)?,
@@ -680,11 +680,15 @@ impl<'a> Lowerer<'a> {
         let node = &self.program.node;
         let in_data = node.child_named("dataDivision").and_then(|d| d.child_named("workingStorageSection"));
         let Some(section) = in_data.or_else(|| node.child_named("workingStorageSection")) else { return Ok(()) };
-        // "A class extension adds methods to an object class" (17.3), whose objects get no data
-        // from it.
+        // "A class extension adds methods to an object class", whose Object-Storage Section is empty,
+        // besides which it has "the Working-Storage Section and the Linkage Section" (17.3): "the
+        // extension class cannot declare new class or instance data of its own, although it can
+        // declare its own working storage" (opmfdi of Server Express 4.0 SP2). With +W that of an
+        // object or class object would be its object storage; with -W it is one copy.
         let is_extended = self.outer.as_deref().and_then(|o| crate::syntax::below(&o.program.node, "classIdParagraph"));
-        if !is_method && is_extended.is_some_and(|h| parts(&h).iter().any(|p| matches!(p, Part::Word(w) if w == "EXTEND"))) {
-            return error(&section, "not supported: the WORKING-STORAGE of an object or class object of a class extension, which adds methods and, as its Object-Storage Section is empty, no data (17.3)");
+        let is_extension = is_extended.is_some_and(|h| parts(&h).iter().any(|p| matches!(p, Part::Word(w) if w == "EXTEND")));
+        if !is_method && is_extension && self.program.settings.object_working_storage == Some(true) {
+            return error(&section, "with OOCTRL(+W) the WORKING-STORAGE of an object or class object is its Object-Storage Section, which that of a class extension has empty (17.3)");
         }
         let default = "which the page of the directive of Visual COBOL gives as the default, but its reference of native OO COBOL and those before give -W";
         // "When Working-Storage is used to mean Local-Storage or Object-Storage, a Local-Storage
