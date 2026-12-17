@@ -1,0 +1,33 @@
+id: GUID-E680C92B-2CBF-4411-9F72-FC9D4307D7F8
+page: HRLHLHPDF205 特殊名段落
+versions: 3.0
+image: 3.0 | lrpdf204
+# no PICTURE SYMBOL after CURRENCY and no XML-SCHEMA; NUMERIC SIGN is TRAILING SEPARATE only; SYMBOLIC without CHARACTER of MF (the drawing writes CHATACTERS); CURSOR and CRT STATUS are boxed XOPEN inside the box of MF of CONSOLE IS CRT
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: {} .
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: STOP RUN.
+note: as in the file of 6.0 to 11.0: The icons ANS85 and MF over the page are not taken for the whole paragraph: SPECIAL-NAMES, CURRENCY and DECIMAL-POINT are of the standard of 1974 too, and the boxes in the drawing mark what is not. The drawing has no periods; the paragraph ends with one. The switches are drawn in brackets, one of them taken; function-name is written system-name, as it names a device or switch, not a function (name_for). ALPHABET is boxed without brackets: writing it is ANS85; the form of 1974 without it is not transcribed.
+---
+SPECIAL-NAMES "."
+  [ { <MF XOPEN: { SWITCH-0 | SWITCH-1 | SWITCH-2 | SWITCH-3 | SWITCH-4 | SWITCH-5 | SWITCH-6 | SWITCH-7 | SWITCH-8 }> | system-name }
+    { <omit ANS85: [ IS ]> mnemonic-name [ ON [ STATUS ] <omit ANS85: [ IS ]> condition-name-1 [ OFF [ STATUS ] <omit ANS85: [ IS ]> condition-name-2 ] ]
+    | <omit ANS85: [ IS ]> mnemonic-name [ OFF [ STATUS ] <omit ANS85: [ IS ]> condition-name-2 [ ON [ STATUS ] <omit ANS85: [ IS ]> condition-name-1 ] ] } ]
+  [ <ANS85: ALPHABET> alphabet-name-1 [ IS ]
+    { STANDARD-1 | <ANS85: STANDARD-2> | NATIVE | <MF: ASCII> | <VSC2 MF XOPEN: EBCDIC>
+    | { literal-1 [ { THROUGH | THRU } literal-2 | { ALSO literal-3 } ... ] } ... } ] ...
+  [ <ANS85: SYMBOLIC [ CHARACTERS ] { { symbolic-character-1 } ... [ IS | ARE ] { integer-1 } ... } ... [ IN alphabet-name-2 ]> ] ...
+  [ <ANS85: CLASS class-name-1 [ IS ] { literal-4 [ { THROUGH | THRU } literal-5 ] } ...> ] ...
+  [ CURRENCY [ SIGN ] [ IS ] literal-6 ]
+  [ DECIMAL-POINT [ IS ] COMMA ]
+  [ <MF: NUMERIC SIGN [ IS ] TRAILING SEPARATE> ]
+  [ <MF: CALL-CONVENTION integer-2 [ IS ] mnemonic-name> ]
+  <MF: [ CONSOLE [ IS ] CRT ] <XOPEN: [ CURSOR [ IS ] data-name-1 ] [ CRT STATUS [ IS ] data-name-2 ]>>

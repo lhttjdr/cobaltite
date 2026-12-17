@@ -4,7 +4,17 @@ versions: 6.0-11.0
 place: file-control
 select:
 template: {}.
-note: 4.0 and 5.0 have other bytes, not transcribed yet.
+note: 3.0, 4.0 and 5.0 have other bytes, in the files of 3.0 and of 4.0 to 5.0.
+known: SELECT FN1 ASSIGN EXTF1 ORGANIZATION BINARY SEQUENTIAL | MF:19 flagged | the grammar does not tell the levels apart here: 3.0 to 5.0 have no BINARY SEQUENTIAL and require WITH before LOCK ON and ROLLBACK (lrpdf206, HRLHLHPDF206IMG of 4.0)
+known: SELECT FN1 ASSIGN EXTF1 ORGANIZATION BINARY SEQUENTIAL | MF:20 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORD | MF:19 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORD | MF:20 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON MULTIPLE RECORD | MF:19 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON MULTIPLE RECORD | MF:20 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORDS | MF:19 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL LOCK ON RECORDS | MF:20 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL ROLLBACK | MF:19 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL ROLLBACK | MF:20 flagged | the same
 ---
 SELECT [ <MF: [ NOT ]> OPTIONAL ] file-name-1 ASSIGN [ TO ]
   { [ EXTERNAL | DYNAMIC ] [ { LINE ADVANCING | MULTIPLE { REEL | UNIT } } FILE | DISK | KEYBOARD | DISPLAY | PRINTER | PRINTER-1 ]

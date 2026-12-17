@@ -470,7 +470,37 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 `crates/cobaltite-grammars/src/dialects.rs`, tests `micro_focus_has_these_with_the_words_of_ibm`,
 `micro_focus_without_its_own_words` and `notes_of_os_vs_cobol` in `crates/cobaltite-parser/tests/dialects.rs`).
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
-no longer reserved is reported.
+no longer reserved is reported. Left out:
+
+- The grammar does not tell the levels 19 and 20 apart from later ones where the drawings of 3.0 to 5.0 differ.
+  Pinned by known lines in `crates/cobaltite-parser/tests/diagrams/mf` (the files named here, with `@3.0`,
+  `@4.0-5.0` and the like for the older drawings):
+  - File control (page HRLHLHPDF209; `HRLHLHPDF206IMG`, `HRLHLHPDF208IMG`, `GUID-7691A938`, `GUID-C7FFE7AA`).
+    3.0 to 5.0 have `RELATIVE KEY` only inside `ACCESS MODE` and required with `RANDOM` and `DYNAMIC`, `WITH`
+    required before `LOCK ON` and `ROLLBACK`, a device name without a file name, `FILE STATUS` without `IS`,
+    `SUPPRESS` without `ALL`, and (3.0 only) `SHARING WITH READ ONLY`. All of these are still accepted at
+    level 21 and later. 6.0 adds `BINARY SEQUENTIAL`, a `RELATIVE KEY` clause of its own, `DUPLICATES` and
+    `SUPPRESS` on the prime key, and `NO DUPLICATES`. None of these is refused at level 19 or 20.
+  - The boxes of `FLAG`, which the grammar takes from 6.0 to 11.0 for all levels (same files):
+    - In 3.0 to 5.0, `LOCK MODE` is boxed MF and XOPEN, without ISO2002.
+    - `OPTIONAL` of relative and indexed files is boxed ANS85.
+    - Leaving `RECORD` out of `ALTERNATE RECORD KEY` is boxed OSVS, VSC2 and MF.
+    - The omitted `ORGANIZATION` of indexed files is boxed ANS85.
+    - 3.0 boxes the whole line sequential format MF, XOPEN and ISO2002.
+    - Likewise elsewhere: `FLAG` is not by level, as with COMP-5 under COBOL370 and
+      `WHEN SET TO FALSE` under ISO2002 (`HRLHLHPDF415IMG@3.0-4.0`, `GUID-2A637728@3.0`).
+  - What 3.0 does not have and level 19 does not refuse:
+    - `CONSTRAINTS`, `CLASS-ATTRIBUTES` and `ASSEMBLY-ATTRIBUTES` (lrpdf201; `GUID-D063F048`).
+    - `SYMBOLIC CHARACTER`, `PICTURE SYMBOL`, `NUMERIC SIGN` other than `TRAILING SEPARATE`, and `XML-SCHEMA`
+      (lrpdf204; `GUID-E680C92B`).
+    - `GROUP-USAGE UTF-8`, which 3.0 to 5.0 do not draw, is not refused at levels 19 and 20 (`GUID-B59C563A`).
+    - The .NET end markers (`END DELEGATE`, `END ENUM`, `END OPERATOR`, `END STATIC`, `END VALUETYPE`) are not
+      refused at level 19. `END METHOD` without the name of the method, which only 3.0 draws, is not refused at
+      level 20 and later (`ENDMARKERID2010IMG`).
+  - The other way round, what level 19 refuses although 3.0 draws it: `STATIC`, and a program without its
+    header and divisions, both accepted only from level 20 (`HRLHLHPDZ113IMG`, `HRLHLHPDZ114IMG`). Entries
+    without the header of their section, which 5.0 to 7.0 box MF, are not parsed at any level
+    (`HRLHLHPDF330IMG@5.0-7.0`).
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
