@@ -87,17 +87,12 @@
            EXIT METHOD.
        END METHOD "show".
        METHOD-ID. "copy".
-       LOCAL-STORAGE SECTION.
-       01 K2 PIC 9(4).
        LINKAGE SECTION.
        01 R OBJECT REFERENCE.
        PROCEDURE DIVISION RETURNING R.
-      * The key goes through K2: compiled code passes Key of SELF to
-      * another Item as the Key of that Item (todo.md).
            DISPLAY "copy " Key
-           MOVE Key TO K2
            INVOKE Item "new" RETURNING R
-           INVOKE R "setKey" USING K2
+           INVOKE R "setKey" USING Key
            EXIT METHOD.
        END METHOD "copy".
        END OBJECT.
