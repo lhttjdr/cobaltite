@@ -1548,7 +1548,7 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("CHECKDIV", _) if is_plain => rule("run.division-by-zero", "\"ignored\""),
         ("CHECKDIV", Some("COBOL370" | "ENTCOBOL" | "MVS" | "OS390" | "OSVS" | "VSC2")) => rule("run.division-by-zero", "\"error\""),
         // "Both the quotient and the remainder get the value of the dividend" (HRCDRHCDIR1U).
-        ("CHECKDIV", Some("ACOS")) => Refused("as the quotient and the remainder of a division by zero are not given the dividend here"),
+        ("CHECKDIV", Some("ACOS")) => rule("run.division-by-zero", "\"dividend\""),
         ("DEFAULTBYTE", Some("0" | "00")) => rule("run.data-without-value", "\"low-values\""),
         // HRCDRHCDIR2L: a byte from 0 to 254, as it is ("DEFAULTBYTE"64"" for a space of EBCDIC).
         ("DEFAULTBYTE", Some(byte)) => match byte.parse::<u8>() {
@@ -2182,7 +2182,7 @@ mod tests {
         assert_eq!(set("DEFAULTBYTE\"32\"").rules.run.first_value, Some(crate::FirstValue::Byte(32)));
         // What follows still counts.
         assert!(refused("CONSTANT A 5 NOTRUNC").len() == 1 && set("CONSTANT A (5) NOTRUNC").rules.run.cuts_binaries == Some(false));
-        for (wrong, why) in [("CHECKDIV\"ACOS\"", "dividend"), ("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("RECMODE\"V\"", "variable"), ("DEFAULTBYTE\"255\"", "from 0 to 254")] {
+        for (wrong, why) in [("SEQUENTIAL\"ANSI\"", "HRCDRHCDIR5X"), ("RECMODE\"V\"", "variable"), ("DEFAULTBYTE\"255\"", "from 0 to 254")] {
             assert!(refused(wrong)[0].contains(why), "{wrong}: {:?}", refused(wrong));
         }
     }

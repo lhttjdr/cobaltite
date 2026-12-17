@@ -68,6 +68,12 @@ pub enum RecordLengths {
 }
 
 impl RunRules {
+    /// Without ON SIZE ERROR, division by zero leaves the targets as they are. Otherwise it ends the program;
+    /// with [`DivisionByZero::Dividend`] only where cobaltite-ir lets it come to that.
+    pub fn ignores_division_by_zero(&self) -> bool {
+        self.division_by_zero == DivisionByZero::Ignored
+    }
+
     /// See [`Pointers::GnuCobol`].
     pub fn has_gnucobol_pointers(&self) -> bool {
         self.pointers == Pointers::GnuCobol
@@ -159,6 +165,18 @@ impl FirstValue {
             FirstValue::Initialized => None,
         }
     }
+}
+
+/// What a division by zero does in a statement without ON SIZE ERROR.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum DivisionByZero {
+    /// It ends the program.
+    Error,
+    /// The targets are left as they are.
+    Ignored,
+    /// CHECKDIV"ACOS" of Micro Focus (HRCDRHCDIR1U): the quotient and the remainder of DIVIDE get the dividend.
+    /// What another division by zero gives is not told, see cobaltite-ir.
+    Dividend,
 }
 
 /// How DISPLAY shows numbers.
@@ -485,9 +503,10 @@ run_rules! {
             ("40-digits", Precision::Forty),
         ])
     };
-    /// Without ON SIZE ERROR, division by zero leaves the targets as they
-    /// are. Otherwise it ends the program.
-    ignores_division_by_zero: bool = "division-by-zero", |v| choice(v, &[("error", false), ("ignored", true)]);
+    /// What a division by zero does without ON SIZE ERROR.
+    division_by_zero: DivisionByZero = "division-by-zero", |v| {
+        choice(v, &[("error", DivisionByZero::Error), ("ignored", DivisionByZero::Ignored), ("dividend", DivisionByZero::Dividend)])
+    };
     /// DIVIDE with REMAINDER computes the remainder with the quotient as its item has it: its
     /// digits, its decimals, and its sign or none, also where it is edited or ROUNDED. Otherwise
     /// with all digits of the quotient before the point, and its sign.

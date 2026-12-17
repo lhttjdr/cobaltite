@@ -2049,3 +2049,18 @@ fn default_byte() {
     assert_eq!(run("DEFAULTBYTE\"0\""), "[\0\0\0v]ii[\0\0]\n");
     assert_eq!(run("DEFAULTBYTE\"32\""), "[   v]ii[  ]\n");
 }
+
+/// CHECKDIV"ACOS" (HRCDRHCDIR1U): by zero the quotient and the remainder of DIVIDE get the dividend. ON SIZE ERROR
+/// still comes first, and other divisions are refused, as the page does not tell what they give.
+#[test]
+fn division_by_zero_of_acos() {
+    let data = "01 A PIC 9(3) VALUE 125.\n01 Z PIC 9 VALUE 0.\n01 T PIC 9 VALUE 2.\n01 Q PIC 9(3).\n01 R PIC 9(3).\n01 B PIC 9(3) VALUE 7.";
+    let procedure = "    DIVIDE A BY Z GIVING Q REMAINDER R\n    DISPLAY Q \" \" R\n    DIVIDE Z INTO A GIVING Q ROUNDED\n    DISPLAY Q\n\
+                     \x20   DIVIDE Z INTO B\n    DISPLAY B\n    DIVIDE T INTO B\n    DISPLAY B\n\
+                     \x20   DIVIDE Z INTO A GIVING Q\n      ON SIZE ERROR DISPLAY \"SE\" END-DIVIDE\n    DISPLAY Q\n    COMPUTE Q = A / 5\n    DISPLAY Q.";
+    let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
+    assert_eq!(run("CHECKDIV\"ACOS\""), "125 125\n125\n007\n003\nSE\n125\n025\n");
+    let e = lowered_as(&fixed("CHECKDIV\"ACOS\"", data, "    COMPUTE Q = A / T."), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("not supported: a division outside DIVIDE without ON SIZE ERROR with CHECKDIV\"ACOS\"")), "{e:?}");
+    assert!(lowered_as(&fixed("CHECKDIV\"ACOS\"", data, "    COMPUTE Q = A / T ON SIZE ERROR CONTINUE END-COMPUTE."), SourceFormat::FIXED, None).is_ok());
+}

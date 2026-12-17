@@ -956,7 +956,43 @@ impl Lowerer<'_> {
         }
     }
 
+    /// [MF] With CHECKDIV"ACOS" and without ON SIZE ERROR the quotient and the remainder get the dividend if the
+    /// divisor is zero (HRCDRHCDIR1U); for DIVIDE ... INTO without GIVING the dividends are the targets themselves.
     fn divide(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        if self.rules.division_by_zero != cobaltite_rules::DivisionByZero::Dividend || has_size_error(s) {
+            return self.divided(s, context);
+        }
+        let first = sum(self.addends(s)?, s)?;
+        let into = part(s, "into")?;
+        let (divisor, on_zero) = match s.child_named("giving") {
+            None => (first, None),
+            Some(giving) => {
+                let second = sum(self.addends(&into)?, s)?;
+                let is_by = matches!(parts(&into).first(), Some(Part::Word(w)) if w == "BY");
+                let (dividend, divisor) = if is_by { (first, second) } else { (second, first) };
+                let mut targets = self.targets(&giving)?;
+                if let Some(remainder) = s.child_named("remainder") {
+                    targets.extend(self.targets(&remainder)?);
+                }
+                (divisor, Some((dividend, targets)))
+            }
+        };
+        let (zero, other, after) = (self.block(), self.block(), self.block());
+        let condition = Condition::Numbers(divisor, Relation::Equal, Expression::Number(Decimal::ZERO));
+        self.end(End::Branch { condition, yes: zero, no: other }, s, zero);
+        if let Some((dividend, targets)) = on_zero {
+            self.compute_for(s, dividend, targets, Update::Replace, false)?;
+        }
+        self.end(End::Jump(after), s, other);
+        self.divides_by_not_zero.set(true);
+        let divided = self.divided(s, context);
+        self.divides_by_not_zero.set(false);
+        divided?;
+        self.end(End::Jump(after), s, after);
+        Ok(())
+    }
+
+    fn divided(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let first = sum(self.addends(s)?, s)?;
         let into = part(s, "into")?;
         let Some(giving) = s.child_named("giving") else {
@@ -1594,7 +1630,7 @@ pub(crate) fn part(node: &Rc<Tree>, name: &str) -> Result<Rc<Tree>> {
     node.child_named(name).map_or_else(|| unsupported(node), Ok)
 }
 
-fn has_size_error(s: &Tree) -> bool {
+pub(crate) fn has_size_error(s: &Tree) -> bool {
     s.has_child("onSizeError") || s.has_child("notOnSizeError")
 }
 

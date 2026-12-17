@@ -621,3 +621,14 @@ fn default_byte() {
     let groups = [vec![program("DB1", "DEFAULTBYTE\"65\"")], vec![program("DB2", "DEFAULTBYTE\"0\"")]];
     check_groups_by("mf-default-byte", &groups, &[], Dialect::MicroFocus);
 }
+
+/// CHECKDIV"ACOS" (HRCDRHCDIR1U): by zero the quotient and the remainder of DIVIDE get the dividend.
+#[test]
+fn division_by_zero_of_acos() {
+    let program = "$SET CHECKDIV\"ACOS\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. ACOS.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 A PIC 9(3) VALUE 125.\n01 Z PIC 9 VALUE 0.\n01 T PIC 9 VALUE 2.\n01 Q PIC 9(3).\n01 R PIC 9(3).\n01 B PIC 9(3) VALUE 7.\n\
+                   PROCEDURE DIVISION.\nDIVIDE A BY Z GIVING Q REMAINDER R DISPLAY Q ' ' R DIVIDE Z INTO A GIVING Q ROUNDED DISPLAY Q \
+                   DIVIDE Z INTO B DISPLAY B DIVIDE T INTO B DISPLAY B DIVIDE A BY T GIVING Q REMAINDER R DISPLAY Q ' ' R \
+                   DIVIDE Z INTO A GIVING Q ON SIZE ERROR DISPLAY 'SE' END-DIVIDE DISPLAY Q STOP RUN.\n";
+    check_groups_by("mf-acos", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
+}

@@ -476,6 +476,10 @@ impl<'a> Translator<'a> {
 
     fn arithmetic(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let (failed, succeeded) = (body(s, "onSizeError"), body(s, "notOnSizeError"));
+        let is_acos = self.ir.rules.division_by_zero == cobaltite_ir::DivisionByZero::Dividend;
+        if s.is_node_named("divideStatement") && is_acos && failed.is_none() && succeeded.is_none() {
+            return self.divide_of_acos(s);
+        }
         let mut reach = Reach::Yes;
         let operations = self.operations(s);
         // ADD and SUBTRACT CORRESPONDING: each is computed, and a size error of any of them counts.
@@ -504,6 +508,38 @@ impl<'a> Translator<'a> {
             reach = self.branch(&flag, &format!("!{flag}"), failed.as_ref(), succeeded.as_ref())?;
         }
         Ok(reach)
+    }
+
+    /// [MF] DIVIDE with CHECKDIV"ACOS", without ON SIZE ERROR: by zero the quotient and the remainder get the
+    /// dividend, see `Lowerer::divide` in cobaltite-ir. With GIVING the first operation is for that.
+    fn divide_of_acos(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        let condition = self.condition(s)?;
+        let mut operations = self.operations(s);
+        if s.child_named("giving").is_some() {
+            let Operation::Compute { value, stores, checked: false, .. } = operations.remove(0) else { return unsupported(s) };
+            let test = self.test(condition, false)?.code;
+            self.method.open(&format!("if ({test})"));
+            self.compute(value, stores)?;
+            self.method.close(" else {");
+            self.method.indent += 1;
+        } else {
+            let test = self.test(condition, true)?.code;
+            self.method.open(&format!("if ({test})"));
+        }
+        for o in operations {
+            match o {
+                Operation::Compute { value, stores, checked: false, .. } => self.compute(value, stores)?,
+                Operation::Divide { dividend, divisor, quotient, remainder, checked: false } if !quotient.rounded => {
+                    self.divide(dividend, divisor, &quotient.to, remainder)?;
+                }
+                Operation::Divide { dividend, divisor, quotient, remainder, checked: false } => {
+                    self.divide_by_store((dividend, divisor), quotient, remainder, false, s, None, None)?;
+                }
+                _ => return unsupported(s),
+            }
+        }
+        self.method.close("");
+        Ok(Reach::Yes)
     }
 
     /// The value which several targets need, if it is not a literal, as a
@@ -581,7 +617,7 @@ impl<'a> Translator<'a> {
     ) -> Result<()> {
         // A negative number to a power with decimals is the same as division by zero.
         let has_powers = self.keeps_digits() && values.iter().any(|e| has_power(e));
-        if !self.ir.rules.ignores_division_by_zero || (divisors.is_empty() && !has_powers) {
+        if !self.ir.rules.ignores_division_by_zero() || (divisors.is_empty() && !has_powers) {
             return write(self);
         }
         if has_powers || values.iter().any(|e| has_function_to_call_once(e)) {
@@ -876,7 +912,7 @@ impl<'a> Translator<'a> {
         }
         let (x, y) = (self.held(a, "dividend")?, self.held(b, "divisor")?);
         let flag = checked.then(|| self.method.names.add("sizeError"));
-        let skips_zero = flag.is_none() && self.ir.rules.ignores_division_by_zero && !is_not_zero(b);
+        let skips_zero = flag.is_none() && self.ir.rules.ignores_division_by_zero() && !is_not_zero(b);
         match &flag {
             Some(f) => {
                 self.method.line(format!("boolean {f} = {};", compared_to_zero(&y, "==")));
@@ -984,7 +1020,7 @@ impl<'a> Translator<'a> {
         let (dividend, divisor) = (self.held(a, "dividend")?, self.held(b, "divisor")?);
         let from = self.method.lines.len();
         self.divide_numbers((a, b), (dividend, divisor.clone()), quotient, rest)?;
-        if self.ir.rules.ignores_division_by_zero && !is_not_zero(b) {
+        if self.ir.rules.ignores_division_by_zero() && !is_not_zero(b) {
             self.method.wrap(from, &format!("if ({})", compared_to_zero(&divisor, "!=")));
         }
         Ok(())

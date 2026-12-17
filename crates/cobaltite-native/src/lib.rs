@@ -668,7 +668,7 @@ pub unsafe extern "C" fn cbl_computed(ctx: *mut Ctx, program: u32, checked: bool
     }
     match ctx.fault.take() {
         None => 1,
-        Some(fault) if statements::is_size_error(fault, checked, ctx.rules(program).ignores_division_by_zero) => {
+        Some(fault) if statements::is_size_error(fault, checked, ctx.rules(program).ignores_division_by_zero()) => {
             ctx.outcome = Outcome::Failed;
             0
         }

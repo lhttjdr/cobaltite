@@ -91,6 +91,8 @@ pub(crate) struct Lowerer<'a> {
     /// The arithmetic statement being lowered rounds all its receivers, see
     /// `rounds_after_floating` of the settings.
     pub rounds_all: Cell<bool>,
+    /// In DIVIDE with CHECKDIV"ACOS", where the divisor is known not to be zero, see `Lowerer::divide`.
+    pub divides_by_not_zero: Cell<bool>,
     /// An item whose value is undefined in the statements being lowered, and the first of them
     /// which reads it: see `accept_from_outside`.
     pub undefined: Option<(Place, Option<String>)>,
@@ -309,6 +311,7 @@ fn program<'a>(
         registers: Vec::new(),
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
+        divides_by_not_zero: Cell::new(false),
         undefined: None,
         undefined_on_failure: None,
         undefined_read: None,
