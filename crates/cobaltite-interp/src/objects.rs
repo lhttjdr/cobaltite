@@ -392,6 +392,10 @@ const OF_BASE: &[&str] = &[
     "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback", "setDelegate", "setEvent", "setTraceLevel", "size",
     "sizeInBytes", "species", "translateEvent", "translateEventToSignal", "whatdidntIUnderstand",
 ];
+/// [MF] "raiseException", which "is implemented in the Base class and is inherited by all
+/// subclasses" (20.2.2 of "OO Programming with Object COBOL"), though the page of Base in the
+/// class library reference does not list it (clbase00).
+const RAISING: &[&str] = &["raiseException"];
 const OF_BEHAVIOR: &[&str] = &[
     "allClasses", "allInstances", "allmethods", "baseClass", "basicnew", "description", "getFileName", "GetNumberOfObjects",
     "handlefromfilename", "handlefromfilenameAndClassName", "immediatesubclasses", "implements", "initializeClass",
@@ -505,7 +509,7 @@ impl<'a> Machine<'a> {
             ));
         }
         let of_library = |all: &[&'static str]| all.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
-        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)) {
+        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)) {
             return self.of_library(m, object, invoke, arguments);
         }
         // "If you want to create objects which can handle messages they don't understand, you
@@ -797,6 +801,10 @@ impl<'a> Machine<'a> {
                 let name = self.name_for_people(method, class)?;
                 self.write_out(format!("an instance of the class {name}").as_bytes())?;
             }
+            // "Report an error for this instance using ErrNumber, and a collection of text
+            // strings" (clbase1n), and "raiseException", which "is implemented in the Base
+            // class" (20.2.2 of "OO Programming with Object COBOL").
+            "raiseException" | "raiseExceptionWithTextCollection" => return self.raise_exception(method, object, invoke, arguments),
             _ => {
                 let of = if OF_BEHAVIOR.contains(&method) && is_class { "Behavior" } else { "Base" };
                 let why = match method {
@@ -1414,6 +1422,8 @@ const PICX: &str = "picx";
 const CALLBACK: &str = "callback";
 /// [MF] The file of entryCallback: "entryCallback is class "entrycll"" (clentr00).
 const ENTRY_CALLBACK: &str = "entrycll";
+/// [MF] The file of the ExceptionManager: "Exceptionmanager is class "exptnmgr"" (clexpt00).
+const EXCEPTION_MANAGER: &str = "exptnmgr";
 
 /// [MF] An intrinsic class of the library: "The three COBOL data types supported by the Class
 /// Library are: PIC X(n), PIC X(n) COMP-X, PIC X(n) COMP-5" (18.1).
@@ -1491,7 +1501,7 @@ pub(crate) enum Library {
 }
 
 /// [MF] The classes of the class library which are executed, as messages tell them.
-const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback and entryCallback";
+const LIBRARY_CLASSES: &str = "CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback and ExceptionManager";
 
 /// [MF] The class object of a class of the class library, by its file, which is not written in
 /// COBOL: "COBOLPICX can store data one byte in length; COBOLCOMP5 and COBOLCOMPX can store data
@@ -1502,7 +1512,7 @@ fn library_class(file: &str) -> Option<Library> {
         PICX => intrinsic(Intrinsic::PicX, 1),
         COMP5 => intrinsic(Intrinsic::Comp5, 4),
         COMPX => intrinsic(Intrinsic::CompX, 4),
-        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK].into_iter().find(|f| *f == file).map(Library::Class),
+        _ => [CHARACTER_ARRAY, BYTE_ARRAY, DICTIONARY, IDENTITY_DICTIONARY, ASSOCIATION, BAG, ARRAY, ORDERED, VALUE_SET, IDENTITY_SET, CALLBACK, ENTRY_CALLBACK, EXCEPTION_MANAGER].into_iter().find(|f| *f == file).map(Library::Class),
     }
 }
 
@@ -1564,6 +1574,7 @@ impl<'a> Machine<'a> {
             ARRAY | ORDERED => self.to_sequences(if class == ARRAY { ARRAY } else { ORDERED }, invoke, arguments, name),
             ASSOCIATION => self.to_associations(invoke, arguments, name),
             CALLBACK | ENTRY_CALLBACK => self.to_callbacks(class == CALLBACK, invoke, arguments, name),
+            EXCEPTION_MANAGER => self.to_exception_manager(invoke, arguments, name),
             _ => match library_class(class) {
                 Some(Library::Intrinsic(t)) => self.to_intrinsic_class(t, invoke, arguments, name),
                 _ => wrong(format!("there is no class {class:?} in this run: of the class library only Base, Behavior, {LIBRARY_CLASSES} are executed")),
@@ -2856,6 +2867,13 @@ impl<'a> Machine<'a> {
             parameters.push(Some(self.address_of(which, "invoke", a)?));
         }
         let copies = self.copies_of(arguments)?;
+        self.enter_callback(receiver, message, parameters, copies, invoke)
+    }
+
+    /// [MF] Calls the method of a Callback, or the program of an entryCallback, with these
+    /// parameters, for this INVOKE.
+    fn enter_callback(&mut self, receiver: Option<usize>, message: &str, parameters: Vec<Option<Range<usize>>>, copies: Vec<Range<usize>>, invoke: &'a Invoke) -> Result1<BlockId> {
+        let which = if receiver.is_some() { "Callback" } else { "entryCallback" };
         let Some(r) = receiver else {
             let Some(id) = self.find(message, true)? else {
                 return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
@@ -2893,6 +2911,194 @@ impl<'a> Machine<'a> {
         match (0..count).find(|&i| matches!(program.by_value.get(i), Some(Some(_)))) {
             Some(i) => wrong(format!("{which} passes the addresses of its parameters, but {} has the parameter {} BY VALUE", program.name, program.parameters[i])),
             None => Ok(()),
+        }
+    }
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] A message to the ExceptionManager, which "stores and manages exception handlers"
+    /// (clexpt00). "register" and "cancel" are executed. The offsets of message files and the
+    /// numbers of messages depend on the message files registered before, that of the class
+    /// library among them, which no page tells, so "registermessagefile", "querymessagefile"
+    /// and "registermessagestring" are not executed, nor "errorMessage", which gives a message of
+    /// a message file, nor "setSystemHandler", whose handler gets the exceptions of the class
+    /// library too, whose numbers no page gives; the pages of "cancel", "errorMessage" and
+    /// "getSystemHandler" are not in the copies left.
+    fn to_exception_manager(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
+        let is = |m: &str| name.eq_ignore_ascii_case(m);
+        if is("register") {
+            // "Register aHandler with anObject so that when an exception is raised aHandler is
+            // invoked. aHandler should be a CallBack pointing to a method which expects three
+            // parameters and returns an object reference" (clexpt06).
+            let [anobject, handler] = arguments else { return wrong("the method \"register\" has two parameters".into()) };
+            if let Returning::Item(to) = &invoke.returning {
+                return wrong(format!("the method \"register\" gives nothing back, but INVOKE has {} after RETURNING", to.name));
+            }
+            let object = self.registered_object(anobject)?;
+            if !matches!(&*handler.place.kind, Kind::Object) {
+                return wrong(format!("the method \"register\" takes a Callback, but {} is not an object reference", handler.place.name));
+            }
+            let callback = match self.object_in(&handler.place)? {
+                Some(c) if self.objects[c].is_gone => return wrong(format!("{} refers to a Callback which \"finalize\" destroyed", handler.place.name)),
+                Some(c) if matches!(self.objects[c].library, Some(Library::Callback { .. })) => c,
+                Some(c) if matches!(self.objects[c].library, Some(Library::EntryCallback { .. })) => {
+                    return wrong("not supported: an entryCallback as an exception handler, as \"aHandler should be a CallBack pointing to a method\" (clexpt06)".into());
+                }
+                _ => return wrong(format!("the method \"register\" takes a Callback as the handler, but {} does not refer to one", handler.place.name)),
+            };
+            if self.handlers.iter().any(|&(o, _)| o == object) {
+                return wrong(format!("not supported: \"register\" of {} again, which has an exception handler, as the pages do not tell whether the new one replaces it", self.object_for_people(object)));
+            }
+            self.handlers.push((object, callback));
+        } else if is("cancel") {
+            // "To cancel the registration of an object with the ExceptionHandler, send it the
+            // "cancel" message ... aBool is a PIC X COMP-5. It contains the value 1 if the
+            // deregistration is successful" (20.2.4 of "OO Programming with Object COBOL").
+            let [anobject] = arguments else { return wrong("the method \"cancel\" has one parameter".into()) };
+            let object = self.registered_object(anobject)?;
+            let found = self.handlers.iter().position(|&(o, _)| o == object);
+            if let Some(i) = found {
+                self.handlers.remove(i);
+            }
+            self.give_boolean("cancel", invoke, found.is_some(), "PIC X COMP-5")?;
+        } else {
+            let why = match name.to_ascii_lowercase().as_str() {
+                "registermessagefile" | "querymessagefile" | "registermessagestring" => {
+                    ", as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells"
+                }
+                "errormessage" => ", whose page is not in the copies of the class library reference which are left, and whose messages are in message files which are not available",
+                "setsystemhandler" => ", as the system exception handler also gets the exceptions of the class library, whose numbers no page gives",
+                "getsystemhandler" => ", whose page is not in the copies of the class library reference which are left",
+                _ => "",
+            };
+            return wrong(format!("not supported: the method {name:?} of the ExceptionManager of the class library{why}"));
+        }
+        Ok(invoke.then)
+    }
+
+    /// [MF] An object which an exception handler is registered for: one of a class written in
+    /// COBOL, or its class object, as "If you register an exception handler against a class
+    /// object, then all instances of the class are also automatically registered" (20.2.3).
+    /// The exceptions of the class library have numbers in its message file, which no page gives.
+    fn registered_object(&self, argument: &Argument) -> Result1<usize> {
+        if !matches!(&*argument.place.kind, Kind::Object) {
+            return wrong(format!("the ExceptionManager takes the object in an object reference, but {} is not one", argument.place.name));
+        }
+        match self.object_in(&argument.place)? {
+            Some(o) if self.objects[o].is_gone => wrong(format!("{} refers to an object which \"finalize\" destroyed", argument.place.name)),
+            Some(o) if self.objects[o].library.is_none() => Ok(o),
+            Some(_) => wrong(format!("not supported: an exception handler for {}, an object of the class library, whose exceptions have numbers in its message file, which no page gives", argument.place.name)),
+            None => wrong(format!("not supported: an exception handler for {}, which is null, the NilObject of the class library", argument.place.name)),
+        }
+    }
+
+    /// [MF] "an object of" or "the class object of" its class, for messages.
+    fn object_for_people(&self, object: usize) -> String {
+        let what = if self.objects[object].is_class { "the class object of" } else { "an object of" };
+        format!("{what} {}", self.name_of_object(object))
+    }
+
+    /// [MF] The exception handler for an object: "In order of descending priority, the
+    /// ExceptionHandler will try to call exception handlers registered with: The object
+    /// instance. The class of the object. The system exception handler" (20.2.2). Whether one
+    /// registered with a class which the class of the object inherits from is called, the
+    /// manual does not tell.
+    fn handler_for(&self, object: usize) -> Result1<Option<usize>> {
+        let of = |o: usize| self.handlers.iter().find(|&&(r, _)| r == o).map(|&(_, c)| c);
+        if let Some(c) = of(object) {
+            return Ok(Some(c));
+        }
+        let class = self.objects[object].class.expect("objects of Micro Focus have a class");
+        let own = self.class_objects.get(&class).copied().filter(|_| !self.objects[object].is_class);
+        if let Some(c) = own.and_then(of) {
+            return Ok(Some(c));
+        }
+        for &k in &self.hierarchy(class)?[1..] {
+            if self.class_objects.get(&k).is_some_and(|&o| of(o).is_some()) {
+                return wrong(format!(
+                    "not supported: an exception of {} with an exception handler registered for the class object of {}, which it inherits from, as the manual tells only of the class of the object",
+                    self.object_for_people(object),
+                    self.class_name(k)
+                ));
+            }
+        }
+        Ok(None)
+    }
+
+    /// [MF] "raiseException" and "raiseExceptionWithTextCollection" of Base: the exception
+    /// handler of the object gets "an object reference containing the object upon which the
+    /// exception was raised", "a pic x(4) comp-5 item containing the exception number", and
+    /// for the second "an object reference containing either null or an ordered collection of
+    /// characterarray objects", which "is optional" (clexpt06), so "raiseException" passes two;
+    /// "execution returns to the statement following the "raiseException" after your exception
+    /// handler has been invoked", which gets back what the handler gives back (20.2.2, 8.3).
+    /// Without a handler, "the system exception handler displays the error number and
+    /// message, then terminates the application" (20.2.2), whose message is in a message file
+    /// which is not available.
+    fn raise_exception(&mut self, method: &str, object: usize, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
+        let with_text = method == "raiseExceptionWithTextCollection";
+        let (number, text) = match (with_text, arguments) {
+            (false, [n]) => (n, None),
+            (true, [n, t]) => (n, Some(t)),
+            (false, _) => return wrong("the method \"raiseException\" takes the exception number".into()),
+            (true, _) => return wrong("the method \"raiseExceptionWithTextCollection\" takes the exception number and a collection".into()),
+        };
+        let is_number = number.place.size == 4 && matches!(&*number.place.kind, Kind::Number(n) if n.scale == 0 && is_little(n).is_some());
+        if !is_number {
+            return wrong(format!("the method {method:?} takes the exception number in PIC X(4) COMP-5, but {} is not described so", number.place.name));
+        }
+        let mut addresses = vec![self.passed_address(method, number)?];
+        if let Some(t) = text {
+            if !matches!(&*t.place.kind, Kind::Object) {
+                return wrong(format!("the method {method:?} takes a collection in an object reference, but {} is not one", t.place.name));
+            }
+            if let Some(o) = self.object_in(&t.place)? {
+                let is_texts = match &self.objects[o].library {
+                    Some(Library::Ordered { elements, values: None, .. }) => elements.iter().all(|&e| matches!(self.objects[e].library, Some(Library::Characters(_, Text::CharacterArray)))),
+                    _ => false,
+                };
+                if !is_texts {
+                    return wrong(format!("not supported: {method:?} with {}, which refers neither to null nor to an OrderedCollection of CharacterArrays (clexpt06)", t.place.name));
+                }
+            }
+            addresses.push(self.passed_address(method, t)?);
+        }
+        let id = self.integer(&number.place)?;
+        let Some(handler) = self.handler_for(object)? else {
+            return wrong(format!(
+                "not supported: the exception {id} of {}, for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available",
+                self.object_for_people(object)
+            ));
+        };
+        if self.objects[handler].is_gone {
+            return wrong(format!("the exception handler of {} is a Callback which \"finalize\" destroyed", self.object_for_people(object)));
+        }
+        let Some(Library::Callback { receiver, message, parameters }) = self.objects[handler].library.clone() else { unreachable!("\"register\" takes only a Callback") };
+        let raising = match &invoke.target {
+            Invoked::Object(p) => self.range(p)?,
+            Invoked::Super => {
+                let program = &self.programs[self.current.program];
+                let Unit::Method(m) = &program.unit else { unreachable!("SUPER is in a method") };
+                let myself = m.myself.as_ref().expect("a method of Micro Focus has SELF");
+                let at = if program.is_local(myself.address) { self.current.local } else { self.current.base };
+                at + myself.address..at + myself.address + myself.size
+            }
+            Invoked::Class(c) => {
+                return wrong(format!("not supported: {method:?} to the class {c} by its name, as its exception handler gets the object in an object reference, which there is none of"));
+            }
+        };
+        let mut all: Vec<Option<Range<usize>>> = parameters.into_iter().map(Some).collect();
+        all.push(Some(raising));
+        all.extend(addresses.into_iter().map(Some));
+        let copies = self.copies_of(arguments)?;
+        self.enter_callback(Some(receiver), &message, all, copies, invoke)
+    }
+
+    /// [MF] Where an argument is which the exception handler gets: BY REFERENCE or BY CONTENT.
+    fn passed_address(&self, method: &str, argument: &Argument) -> Result1<Range<usize>> {
+        match argument.passing {
+            Passing::Reference => self.range(&argument.place),
+            _ => wrong(format!("not supported: {} BY VALUE for {method:?}, whose exception handler gets the addresses of its parameters", argument.place.name)),
         }
     }
 }

@@ -27,6 +27,7 @@ mod keyed;
 mod names;
 mod nest;
 mod numbers;
+mod objects;
 mod places;
 mod pointers;
 mod procedures;
@@ -127,7 +128,9 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
             Ok(programs) => {
                 for (program, l) in m.programs.iter().zip(&programs) {
                     let is_object = |i: &cobaltite_semantics::DataItem| i.usage == cobaltite_semantics::Usage::ObjectReference;
+                    let is_micro_focus = l.rules.objects == ir::Objects::MicroFocus;
                     let what = match () {
+                        _ if is_micro_focus => continue,
                         _ if !matches!(l.unit, ir::Unit::Program) => "classes and methods",
                         _ if l.blocks.iter().any(|b| matches!(b.end, ir::End::Invoke(_))) || program.items.iter().any(is_object) => "INVOKE and object references",
                         _ => continue,
@@ -147,6 +150,10 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         for p in m.programs.iter().filter(|p| !matches!(p.settings.rules.storage.embedded_sign, None | Some(cobaltite_semantics::EmbeddedSign::Ascii))) {
             let text = "not supported in Java: signs in digits other than those of SIGN\"ASCII\", such as those of IBM (SIGN\"EBCDIC\")";
             errors.extend(syntax::error::<()>(&p.node, text).err());
+        }
+        // "This directive is supported for native COBOL only" (GUID-A34A0AD2 of Visual COBOL 11.0).
+        for p in m.programs.iter().filter(|p| p.settings.return_code_comp5) {
+            errors.extend(syntax::error::<()>(&p.node, "not supported in Java: RTNCODE-TYPE\"COMP5\", which Micro Focus has for native COBOL only").err());
         }
         for p in m.programs.iter().filter(|p| p.settings.rules.storage.ebcdic == Some(true)) {
             errors.extend(syntax::error::<()>(&p.node, "not supported in Java: EBCDIC data (CHARSET\"EBCDIC\")").err());
@@ -215,6 +222,10 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
     }
 
     let world = calls::World::of(programs.iter().zip(&lowered).collect())?;
+    let errors = objects::unsupported_in(&world);
+    if !errors.is_empty() {
+        return Err(errors);
+    }
     let mut translators: Vec<Translator> = (0..programs.len()).map(|i| Translator::new(i, &world)).collect();
     // A Java class keeps what its fields point to from one call to the next.
     let unlinked = translators.iter().filter(|t| t.is_called() && t.ir.based.iter().any(|b| b.unlinked));
@@ -235,6 +246,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         }
         t.find_units();
         t.find_fields();
+        objects::inherit_fields(before, t);
     }
     let errors = errors_of(&mut translators);
     if !errors.is_empty() {
@@ -260,7 +272,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         if is_set { fields.set_as_text.insert(item) } else { fields.read_as_text.insert(item) };
     }
     // A recursive program keeps the text of its groups which are parameters in its frame.
-    for t in translators.iter_mut().filter(|t| t.ir.is_recursive) {
+    for t in translators.iter_mut().filter(|t| t.ir.is_recursive && matches!(t.ir.unit, ir::Unit::Program)) {
         let interface = t.interface();
         let groups: Vec<sem::ItemId> =
             interface.parameters.iter().chain(&interface.returning).filter(|p| !p.is_area && t.program.items[p.item].is_group()).map(|p| p.item).collect();
@@ -415,6 +427,10 @@ struct Translator<'a> {
     notes: Vec<Error>,
     errors: Vec<Error>,
     method: statements::Method,
+    /// [MF] The invocation of a method which INVOKE calls, in place of the object of a program.
+    invoked: Option<String>,
+    /// [MF] Items of WITH DATA, which are fields of the class whose data they copy.
+    inherited: HashSet<sem::ItemId>,
 }
 
 /// The note for a PERFORM which can be executed within itself, also after a
@@ -488,6 +504,8 @@ impl<'a> Translator<'a> {
             notes: Vec::new(),
             errors: Vec::new(),
             method: Default::default(),
+            invoked: None,
+            inherited: HashSet::new(),
         }
     }
 
@@ -509,14 +527,20 @@ impl<'a> Translator<'a> {
     fn inner_class(&self, about: &[String], body: Vec<String>) -> Vec<String> {
         let mut lines = vec![String::new()];
         comments::javadoc(about, "", &mut lines);
-        lines.push(format!("private class {} {{", self.class));
+        let header = match &self.ir.unit {
+            // [MF] What other classes use.
+            ir::Unit::Factory | ir::Unit::Object => self.part_header(),
+            ir::Unit::Method(_) => vec![format!("final class {} {{", self.class)],
+            _ => vec![format!("private class {} {{", self.class)],
+        };
+        lines.extend(header);
         lines.extend(without_gaps(body));
         lines.push("}".into());
         lines.into_iter().map(|l| if l.is_empty() { l } else { format!("    {l}") }).collect()
     }
 
     fn class(self, about: &[String], body: Vec<String>, mut notes: Vec<Error>) -> Class {
-        let is_part = |c: char| c.is_alphanumeric() || c == '"';
+        let is_part = |c: char| c.is_alphanumeric() || c == '"' || c == '.';
         let uses = |word: &str| {
             body.iter().any(|l| l.match_indices(word).any(|(i, _)| !l[..i].ends_with(is_part)))
         };
@@ -563,7 +587,14 @@ impl<'a> Translator<'a> {
         if !out.is_empty() {
             out.push(String::new());
         }
-        out.push(format!("Made from the COBOL program {}.", self.ir.name));
+        let class = |t: &Self| t.program.parent.map(|p| t.world.all[p].1.name.clone()).unwrap_or_default();
+        out.push(match &self.ir.unit {
+            ir::Unit::Program => format!("Made from the COBOL program {}.", self.ir.name),
+            ir::Unit::Class { word, .. } => format!("Made from the COBOL class {word}."),
+            ir::Unit::Factory => format!("Made from the CLASS-OBJECT paragraph of {}: the data of a class object.", class(self)),
+            ir::Unit::Object => format!("Made from the OBJECT paragraph of {}: the data of an object.", class(self)),
+            ir::Unit::Method(m) => format!("Made from the method {:?}: each invocation is an object.", m.name),
+        });
         out
     }
 

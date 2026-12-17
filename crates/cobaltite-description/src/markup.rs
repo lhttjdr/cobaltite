@@ -121,6 +121,8 @@ enum Found<'e, P: Parts> {
 struct Maker<'m, 'x, E: Executes + ?Sized> {
     machine: &'m mut E,
     xml: Option<&'x XmlForm<E::Parts>>,
+    /// The decimal point.
+    point: char,
     dialect: Dialect,
     /// As the manuals of Micro Focus have it.
     micro_focus: bool,
@@ -257,7 +259,7 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
         let bytes = self.bytes(e, numbers)?;
         let bytes = &bytes[..];
         let is_gnucobol = self.dialect == Dialect::GnuCobol;
-        let point = self.xml.map_or('.', |x| x.point);
+        let point = self.point;
         let kind = self.machine.kind(&e.place);
         Ok(match kind {
             Kind::Number(n) => {
@@ -497,7 +499,7 @@ trait Shared: Executes {
         let encoded = |text: Vec<u8>| if is_national { national(&text) } else { Ok(text) };
         let e = &g.from.element;
         let mut numbers = self.numbers(&g.from.place)?;
-        let mut maker = Maker { machine: self, xml: g.xml.as_ref(), dialect, has_all, micro_focus: g.micro_focus };
+        let mut maker = Maker { machine: self, xml: g.xml.as_ref(), point: g.point, dialect, has_all, micro_focus: g.micro_focus };
         let found = maker.found(e, &mut numbers)?;
         if g.micro_focus && g.xml.is_none() && !matches!(found, Found::Node(_)) {
             // {"identifier-2":{}} from 5.0 on, null in 3.0 and 4.0.

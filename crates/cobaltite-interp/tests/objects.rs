@@ -1098,3 +1098,60 @@ fn micro_focus_callbacks() {
     assert_eq!(run("INVOKE entryCallback \"new\" USING \"none\" RETURNING E\nINVOKE E \"invoke\""), "not supported: \"invoke\" of an entryCallback for \"none\", which is not a program of this run");
     assert_eq!(run("INVOKE entryCallback \"new\" USING \"show\" RETURNING E\nINVOKE E \"description\" RETURNING M"), "not supported: the method \"description\" of entryCallback of the class library");
 }
+
+#[test]
+fn micro_focus_exception_manager() {
+    // "register" of the ExceptionManager stores a Callback for an object or a class object,
+    // which the exception handler of "raiseException" is then (clexpt06, 20.2.2, 20.2.3).
+    let all = [("Greeter", "greeter"), ("Base", "base")];
+    let number = "LOCAL-STORAGE SECTION.\n01 Num PIC X(4) COMP-5.\nLINKAGE SECTION.\n01 R OBJECT REFERENCE.\n01 T OBJECT REFERENCE.";
+    let object = [
+        mf_method("fail", number, " RETURNING R", "MOVE 7 TO Num\nINVOKE SELF \"raiseException\" USING Num RETURNING R\nDISPLAY \"after\""),
+        mf_method("failText", number, " USING T RETURNING R", "MOVE 8 TO Num\nINVOKE SELF \"raiseExceptionWithTextCollection\" USING Num T RETURNING R"),
+        mf_method(
+            "onError",
+            "LOCAL-STORAGE SECTION.\n01 D PIC 9(4).\nLINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 R OBJECT REFERENCE.",
+            " USING O N RETURNING R",
+            "MOVE N TO D\nDISPLAY \"error \" D\nSET R TO O",
+        ),
+        mf_method(
+            "onText",
+            "LOCAL-STORAGE SECTION.\n01 D PIC 9(4).\nLINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 N PIC X(4) COMP-5.\n01 T OBJECT REFERENCE.\n01 R OBJECT REFERENCE.",
+            " USING O N T RETURNING R",
+            "MOVE N TO D\nDISPLAY \"text \" D\nIF T = NULL DISPLAY \"no text\" END-IF\nSET R TO NULL",
+        ),
+    ];
+    let greeter = mf_class_of("Greeter INHERITS FROM Base", "Greeter", &all, "", &object.concat());
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Greeter IS CLASS \"greeter\"\n    \
+             Callback IS CLASS \"callback\"\n    entryCallback IS CLASS \"entrycll\"\n    CharacterArray IS CLASS \"chararry\"\n    \
+             ExceptionManager IS CLASS \"exptnmgr\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G OBJECT REFERENCE.\n01 P OBJECT REFERENCE.\n01 Q OBJECT REFERENCE.\n\
+             01 C OBJECT REFERENCE.\n01 E OBJECT REFERENCE.\n01 R OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n01 F PIC 99 COMP-5.\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_in(&[&client, &greeter], Dialect::MicroFocus)
+    };
+    let statements = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Greeter \"new\" RETURNING P\n\
+                      INVOKE Callback \"new\" USING G \"onError\" RETURNING C\nINVOKE ExceptionManager \"register\" USING G C\n\
+                      INVOKE G \"fail\" RETURNING R\nIF R = G DISPLAY \"returned\" END-IF\n\
+                      INVOKE Callback \"new\" USING G \"onText\" RETURNING E\nSET Q TO Greeter\nINVOKE ExceptionManager \"register\" USING Q E\n\
+                      SET R TO G\nINVOKE P \"failText\" USING T RETURNING R\nIF R = NULL DISPLAY \"null\" END-IF\n\
+                      INVOKE ExceptionManager \"cancel\" USING G RETURNING F\nDISPLAY F\nINVOKE ExceptionManager \"cancel\" USING G RETURNING F\nDISPLAY F\n\
+                      INVOKE ExceptionManager \"cancel\" USING Q RETURNING F\nINVOKE G \"fail\" RETURNING R";
+    assert_eq!(
+        run(statements),
+        "error 0007\nafter\nreturned\ntext 0008\nno text\nnull\n001\n000\n\
+         not supported: the exception 7 of an object of greeter, for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available"
+    );
+    let twice = "INVOKE Greeter \"new\" RETURNING G\nINVOKE Callback \"new\" USING G \"onError\" RETURNING C\n\
+                 INVOKE ExceptionManager \"register\" USING G C\nINVOKE ExceptionManager \"register\" USING G C";
+    assert_eq!(run(twice), "not supported: \"register\" of an object of greeter again, which has an exception handler, as the pages do not tell whether the new one replaces it");
+    let library = "SET G TO CharacterArray\nINVOKE ExceptionManager \"register\" USING G C";
+    assert_eq!(run(library), "not supported: an exception handler for G, an object of the class library, whose exceptions have numbers in its message file, which no page gives");
+    assert_eq!(
+        run("INVOKE ExceptionManager \"queryMessageFile\" USING \"mylibf\" \"err-file\" RETURNING F"),
+        "not supported: the method \"queryMessageFile\" of the ExceptionManager of the class library, as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells"
+    );
+}
