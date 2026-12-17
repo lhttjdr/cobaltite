@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{check_groups_by, java_failures, translated_together};
+use common::{check_groups_by, check_groups_with, java_failures, translated_together};
 use cobaltite_semantics::Dialect;
 
 /// A program of the tests of `cobaltite compile`, in free format, as the tests parse it.
@@ -73,6 +73,21 @@ fn event() {
     check("oo-event", fixture("oo-event-mf"));
 }
 
+/// "errorMessage" of the ExceptionManager, with the messages of oocobol.err of Personal COBOL for
+/// Windows 1.1 (clexpt03), and "querymessagefile" of a file which was not registered (clexpt05).
+#[test]
+fn exception_messages() {
+    check("oo-messages", fixture("oo-messages-mf"));
+}
+
+/// "getSystemHandler" and "setSystemHandler" of the ExceptionManager (clexpt04, clexpt09), and
+/// the system exception handler of the class library, as exptnmgr.cbl and base.cbl of Personal
+/// COBOL for Windows 1.1 have it: it displays the exception, waits for a line and ends the run.
+#[test]
+fn system_handler() {
+    check_groups_with("oo-system-handler", &[vec![fixture("oo-system-handler-mf")]], &[], Dialect::MicroFocus, "\n");
+}
+
 /// The collections of the class library: Dictionary and IdentityDictionary (cldict0u, clidic00),
 /// Association and a clone of it (7.3), Bag (clbagg0a, clbagg0b), ValueSet and IdentitySet
 /// (clvalu00, cliset00, clvalu05, clvalu0a), Array (clseqn0t) and OrderedCollection "ofValues" of
@@ -89,7 +104,7 @@ fn collections() {
 /// Callback for an object or a class object handles "raiseException" (clexpt06, 20.2.2, 20.2.3).
 #[test]
 fn callbacks() {
-    check("oo-callbacks", fixture("oo-callbacks-mf"));
+    check_groups_with("oo-callbacks", &[vec![fixture("oo-callbacks-mf")]], &[], Dialect::MicroFocus, "\n");
 }
 
 /// SortedCollection of the class library, by "lessThanOrEqual" of its elements and by a method of
@@ -240,6 +255,13 @@ fn threaded_callback_refused() {
 #[test]
 fn intrinsic_methods() {
     check("oo-intrinsic", fixture("oo-intrinsic-mf"));
+}
+
+/// Instances of the intrinsic classes, which "new", "withValue", "withLength" and "withLengthValue"
+/// make (clintr0i, clintr0q, clpicx0p, clpicx0q), and the methods which take or give back one.
+#[test]
+fn intrinsic_objects() {
+    check("oo-intrinsic-objects", fixture("oo-intrinsic-objects-mf"));
 }
 
 /// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not

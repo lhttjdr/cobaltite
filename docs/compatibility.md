@@ -1551,7 +1551,7 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   above, with data of the length of the template where they take or give back an element:
   "Because a data item is returned, we can show it using the display verb" (7.2). Data of one
   template are equal when their bytes are. Refused: other messages to intrinsic classes but those
-  below; `new` of an intrinsic class;
+  below;
   an IdentitySet "ofValues", and an IdentityDictionary with intrinsic keys, which have no object
   references to compare; `atOrNil` of a key which a Dictionary of intrinsic data does not have,
   as no page tells what it puts into the data then; and objects and data in one collection, as
@@ -1589,13 +1589,29 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   COBOLComp5 (clcmp507), `containsCharacters` of cobolpicx (clpicx09) and `baseClass`.
   PicXToObject (`PicXToObject is class "picxtoob"`) is the class which "newClass" of
   Association gives "with CobolPicX32 as key and a null object reference as data" (clpixt00).
+  Instances: `new` (clintr0i), whose "undefined value" is low-values, as `withLength` sends
+  `new` and sets it "to low-values" (clpicx0p, picx.cbl); `withValue` (clintr0q); and
+  `withLength` and `withLengthValue` of cobolpicx (clpicx0p, clpicx0q). They answer the methods
+  above, `setValue` and `atPut` changing the instance, and those which give back characters
+  giving back a new instance. Also executed, for an instance and with `INVOKE ... AS`: the
+  comparisons with another instance `equal`, `lessThan`, `greaterThan`, `lessThanOrEqual` and
+  `greaterThanOrEqual` (clintr03, clintr0c, clintr07, clintr0d, clintr08), by its size and
+  value, in PIC 99 COMP-5; `asCOMP5` and `asCompX`, an instance of its own class itself, else a
+  new instance of the same value and size (clcmp502, clcmp503, clcmpx02, clcmpx03); `asPicX` of
+  numbers, an instance of the digits (clcmp505, clcmpx04); of cobolpicx `compareTo`, -1, 0 or 1
+  (clpicx0a), `equalsIgnoreCase` (clpicx0g), `indexOfString`, an index outside the data raising
+  an exception (clpicx0j), `concat` (clpicx0b) and `asSeparateLines`, an OrderedCollection of an
+  instance for each part between line feeds which is not empty (clpicx04); and `finalize` and
+  `isClass` of Base (clbase0u, clbase10).
   Refused, as no page tells: an item whose length is not that of the class, as the manual does
   not tell which bytes the instance has then; a parameter of `setValue` shorter than that size,
   past whose end it would read; `getValue` of other lengths, as the page gives four bytes and
   the source the bytes of the data; a hash which has more than nine digits on the way, which the
   source does not tell; `trimBlanks` of spaces only, of which the source would take a part of no
   length; `asHEX` (clcmp504), whose form neither the pages nor the source tell; `maximumSize`
-  of cobolpicx; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
+  of cobolpicx; `description` of cobolpicx, the `description` of a CharacterArray, whose value
+  no page tells (clpicx0e); `getAddress` (clintr05); an argument which is not an instance of an
+  intrinsic class where one is taken; the other methods of the intrinsic classes; and `AS OBJECT`, of which the manual
   of Object COBOL tells nothing.
 - Callback (`Callback is class "callback"`, clcalb00) and entryCallback (`entryCallback is class
   "entrycll"`, clentr00). `new` of Callback takes the receiver, the name of the message and up
@@ -1634,18 +1650,41 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   optional" (clexpt06); the INVOKE then gets what the handler gives back and the program goes
   on after it (20.2.2, 8.3). The handler gets these parameters in the order of the class page.
   The tutorial gives the number first (8.3), and the framework chapter and the class page give
-  the object first (20.2.5, clexpt06). Refused: an exception with no handler, as the system
-  exception handler "displays the error number and message", and the message is in a message
-  file; a handler registered only for a class which the class of the object inherits from; a
+  the object first (20.2.5, clexpt06). Without a registered handler the system handler gets the
+  exception. `getSystemHandler` gives it back (clexpt04), and `setSystemHandler` sets another and
+  gives back the one before (clexpt09); until then it is a Callback for "DefaultHandler" of the
+  ExceptionManager, which is also called when the system handler is null, or when the handler
+  which would be called is "active", as exptnmgr.cbl of Personal COBOL for Windows 1.1 has it. That handler "displays the error number
+  and message, then terminates the application" (20.2.2), as "defaultHandler" of base.cbl of that
+  version does: a line with a space, "Exception: 18 not trapped by an instance of the class
+  guard." with the "description" of the object, `Description: "Cannot create instances of NIL" `
+  with the message of `errorMessage` if there is one, and "Hit enter to terminate program."; it
+  then reads a line and ends the run as STOP RUN does. For exception 23 it displays "23 not
+  trapped instance not created". Refused: from it, exception 24, for which it displays items
+  which base.cbl does not describe, numbers which `errorMessage` refuses, and exceptions of class
+  objects and of objects whose class has a "description" of its own; a system handler which is no
+  Callback, or is an entryCallback; once a program set a system handler of its own, an exception
+  of the class library, whose number no page gives; a handler registered only for a class which
+  the class of the object inherits from; a
   second `register` for one object; an entryCallback as the handler; handlers for objects of the
-  class library, whose exceptions are still not handled. Texts which are missing, so these are
-  refused too: the message files, that of the class library with its "approximately ninety
-  exception conditions" (8.1) and their numbers among them, which `errorMessage` (it looks in
-  OOCOBOL.LNG, clexpt03), `registermessagefile`, `querymessagefile` and `registermessagestring` depend on, as their
-  offsets depend on the files registered before; `setSystemHandler`, as the system handler also
-  gets those exceptions; `getSystemHandler`, as its page tells only that it gives back the system
-  handler, not what object that is (clexpt04); and
-  MessageFileHandler (clmsgf00), which reads National Language files.
+  class library, whose exceptions are still not handled. `errorMessage` gives back the message of
+  an exception of the class library in a CharacterArray, as for a number below 10,000 "it looks in
+  the file OOCOBOL.LNG" (clexpt03): the messages are word for word those of set 1 of oocobol.err
+  of Personal COBOL for Windows 1.1 (1996), whose class library is older than that of Server
+  Express 4.0 SP2, numbers 1 to 92, the "approximately ninety exception conditions" (8.1), such as
+  18, "Cannot create instances of NIL"; for another number below 10,000 no characters, as
+  exptnmgr.cbl of that version gives back. `querymessagefile` gives back 0, as "If the file has not
+  been registered, zero is returned" (clexpt05), and none is. Refused: `errorMessage` of numbers
+  from 10,000 on, which are in USERDF.LBR\USER.LNG or in files which were registered, and of
+  numbers below zero, which the pages do not tell of; `registermessagefile` and
+  `registermessagestring`, as no page tells how a message file is read, nor which offset or number
+  they give back (clexpt07, clexpt08), and the class library of Personal COBOL for Windows 1.1
+  does not have them; and
+  MessageFileHandler (`MessageFileHandler is class "msgfh"`, clmsgf00), all ten methods: `getMessage`
+  reads National Language files (clmsgf04), files .lng which mfmsg makes of a file .err (opfwex),
+  whose format no page describes; without it a MessageFileHandler only holds names, which
+  `getLanguageLibrary` and `getLanguageFilename` give back in objects of a class which no page tells
+  (clmsgf03, clmsgf05). The class library of Personal COBOL for Windows 1.1 does not have it.
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
   case, -G, the defaults which all pages give; A, L and Q change nothing here. +P makes the types of parameters known to the run-time system for COM, which changes nothing here, but "the number of parameters in any method called or declared is limited to 31, plus an optional return value" (optrbl of Server Express 4.0 SP2), so a method declared or invoked with more is refused (test `micro_focus_parameter_types`). W is kept:
   with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for

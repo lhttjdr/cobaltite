@@ -3222,6 +3222,9 @@ final class Cobol {
         }
 
         private static RuntimeException raised(String text) {
+            if (ownSystemHandler) {
+                return fail("not supported: " + text + ", so it raises an exception, which goes to the system exception handler which the program set, with a number of the class library which no page gives");
+            }
             return fail(text + ", so it raises an exception, which ends the run as no exception handler is registered");
         }
 
@@ -3642,7 +3645,7 @@ final class Cobol {
                 throw fail("not supported: INVOKE " + item.name + " AS a class of data of " + t.size() + " bytes, as " + item.name + " has " + bytes.length
                         + " and the manual does not tell which bytes the instance has then");
             }
-            return toIntrinsicData(t, bytes, item, name, gives, given, givenArea, arguments);
+            return toIntrinsicData(t, bytes, item, null, name, gives, given, givenArea, arguments);
         }
 
         /** [MF] The number which data of COBOLComp5 or cobolcompx hold, without a sign, as `number_in` of cobaltite-runtime. */
@@ -3698,8 +3701,48 @@ final class Cobol {
             return (int) value;
         }
 
+        /** [MF] Sets the data of an instance of an intrinsic class, in an item or in an object, as `put_held` of cobaltite-runtime. */
+        private static void putHeld(Arg item, Instance self, byte[] bytes) {
+            if (self != null) {
+                byte[] held = ((Value) self.library).bytes();
+                System.arraycopy(bytes, 0, held, 0, held.length);
+            } else {
+                item.area.put(1, bytes.length, textOf(bytes));
+            }
+        }
+
+        /** [MF] The bytes of a number of COBOLComp5 or cobolcompx of a size, as `number_bytes` of cobaltite-runtime. */
+        private static byte[] numberBytes(Intrinsic intrinsic, java.math.BigInteger number, int size) {
+            boolean little = intrinsic == Intrinsic.COMP_5 && isLittle;
+            byte[] bytes = new byte[size];
+            for (int i = 0; i < size; i++) {
+                byte b = number.shiftRight(8 * i).byteValue();
+                bytes[little ? i : size - 1 - i] = b;
+            }
+            return bytes;
+        }
+
+        /** [MF] The instance of an intrinsic class which an argument refers to, as `instance_in` of cobaltite-runtime. */
+        private static Value instanceIn(String m, Arg argument) {
+            if (argument.area == null && argument.object != 0) {
+                Instance i = all.get((int) argument.object - 1);
+                if (!i.isGone && i.library instanceof Value v) {
+                    return v;
+                }
+            }
+            throw fail("not supported: " + q(m) + " with " + argument.name + ", which does not refer to an instance of an intrinsic class, as only the size and the value of one are known to it");
+        }
+
+        /** [MF] Characters which a method gives back: with INVOKE ... AS as data, else as a new instance of the template (clpicx0b). */
+        private static Object giveHeld(String m, int gives, String given, Area givenArea, Instance self, byte[] bytes, Template t) {
+            if (self == null) {
+                return giveBytes(m, gives, given, givenArea, bytes);
+            }
+            return giveObject(m, gives, given, madeLibrary(new Value(t, bytes), false));
+        }
+
         /** [MF] A message to intrinsic data as an instance of an intrinsic class, as `to_intrinsic_data` of cobaltite-runtime. */
-        private static Object toIntrinsicData(Template t, byte[] bytes, Arg item, String name, int gives, String given, Area givenArea, Arg[] arguments) {
+        private static Object toIntrinsicData(Template t, byte[] bytes, Arg item, Instance self, String name, int gives, String given, Area givenArea, Arg[] arguments) {
             String c = t.intrinsic().className;
             boolean isPicX = t.intrinsic() == Intrinsic.PIC_X;
             String truth = t.intrinsic() == Intrinsic.COMP_5 ? "PIC 99 COMP-5" : "PIC 99 COMP-X";
@@ -3721,6 +3764,89 @@ final class Cobol {
                     };
                     return giveBoolean(compared[k], gives, given, value, truth);
                 }
+            }
+            String[] byObject = {"lessThan", "greaterThan", "equal", "lessThanOrEqual", "greaterThanOrEqual"};
+            for (int k = 0; k < byObject.length; k++) {
+                if (name.equalsIgnoreCase(byObject[k])) {
+                    byte[] o = instanceIn(byObject[k], one(byObject[k], arguments)).bytes();
+                    fits(byObject[k], c, isPicX, o.length);
+                    int order = isPicX ? compareCharacters(bytes, o) : numberIn(t.intrinsic(), bytes).compareTo(numberIn(t.intrinsic(), o));
+                    boolean value = switch (k) {
+                        case 0 -> order < 0;
+                        case 1 -> order > 0;
+                        case 2 -> order == 0;
+                        case 3 -> order <= 0;
+                        default -> order >= 0;
+                    };
+                    return giveBoolean(byObject[k], gives, given, value, "PIC 99 COMP-5");
+                }
+            }
+            if (name.equalsIgnoreCase("equalsIgnoreCase") && isPicX) {
+                byte[] o = instanceIn("equalsIgnoreCase", one("equalsIgnoreCase", arguments)).bytes();
+                boolean same = o.length == bytes.length
+                        && java.util.Arrays.equals(folded(bytes, true, "equalsIgnoreCase", c), folded(o, true, "equalsIgnoreCase", c));
+                return giveBoolean("equalsIgnoreCase", gives, given, same, "PIC 99 COMP-X");
+            }
+            if (name.equalsIgnoreCase("compareTo") && isPicX) {
+                byte[] o = instanceIn("compareTo", one("compareTo", arguments)).bytes();
+                return giveInteger("compareTo", gives, given, Integer.signum(compareCharacters(bytes, o)));
+            }
+            if (name.equalsIgnoreCase("indexOfString") && isPicX) {
+                if (arguments.length != 2) {
+                    throw fail("the method \"indexOfString\" has two parameters");
+                }
+                long start = indexIn("indexOfString", arguments[1]);
+                if (start < 1 || start > bytes.length) {
+                    throw raised(arguments[1].name + " is " + start + ", which is outside the bounds of the " + c + " data, 1 to " + bytes.length + ", for \"indexOfString\"");
+                }
+                byte[] o = instanceIn("indexOfString", arguments[0]).bytes();
+                long found = 0;
+                for (int i = (int) start; bytes.length + 1 >= i + o.length; i++) {
+                    if (java.util.Arrays.equals(bytes, i - 1, i - 1 + o.length, o, 0, o.length)) {
+                        found = i;
+                        break;
+                    }
+                }
+                return giveWord("indexOfString", gives, given, found);
+            }
+            if (name.equalsIgnoreCase("concat") && isPicX) {
+                byte[] o = instanceIn("concat", one("concat", arguments)).bytes();
+                byte[] made = java.util.Arrays.copyOf(bytes, bytes.length + o.length);
+                System.arraycopy(o, 0, made, bytes.length, o.length);
+                return giveHeld("concat", gives, given, givenArea, self, made, new Template(Intrinsic.PIC_X, made.length));
+            }
+            if (name.equalsIgnoreCase("asSeparateLines") && isPicX) {
+                noArguments("asSeparateLines", arguments);
+                List<Long> elements = new ArrayList<>();
+                int from = 0;
+                for (int i = 0; i <= bytes.length; i++) {
+                    if (i == bytes.length || bytes[i] == '\n') {
+                        if (i > from) {
+                            byte[] line = java.util.Arrays.copyOfRange(bytes, from, i);
+                            elements.add(madeLibrary(new Value(new Template(Intrinsic.PIC_X, line.length), line), false));
+                        }
+                        from = i + 1;
+                    }
+                }
+                return giveObject("asSeparateLines", gives, given, madeLibrary(new Ordered(elements, 5, null), false));
+            }
+            boolean toComp5 = name.equalsIgnoreCase("asCOMP5");
+            if ((toComp5 || name.equalsIgnoreCase("asCompX")) && !isPicX) {
+                noArguments(name, arguments);
+                Intrinsic to = toComp5 ? Intrinsic.COMP_5 : Intrinsic.COMP_X;
+                long made;
+                if (self != null && to == t.intrinsic()) {
+                    made = all.indexOf(self) + 1;
+                } else {
+                    byte[] value = numberBytes(to, numberIn(t.intrinsic(), bytes), t.size());
+                    made = madeLibrary(new Value(new Template(to, t.size()), value), false);
+                }
+                return giveObject(name, gives, given, made);
+            }
+            if (name.equalsIgnoreCase("asPicX") && !isPicX) {
+                noArguments("asPicX", arguments);
+                byte[] digits = digitsOf(numberIn(t.intrinsic(), bytes));
+                return giveObject("asPicX", gives, given, madeLibrary(new Value(new Template(Intrinsic.PIC_X, digits.length), digits), false));
             }
             if (name.equalsIgnoreCase("equalsIgnoreCasebyLengthValue") && isPicX) {
                 byte[] o = otherData("equalsIgnoreCasebyLengthValue", c, true, arguments);
@@ -3758,7 +3884,7 @@ final class Cobol {
                     throw fail("\"setValue\" reads " + t.size() + " bytes, the size of the intrinsic, but " + arguments[0].name + " has " + from.length
                             + ", so it would read past its end");
                 }
-                item.area.put(1, t.size(), textOf(java.util.Arrays.copyOf(from, t.size())));
+                putHeld(item, self, java.util.Arrays.copyOf(from, t.size()));
                 return null;
             }
             if (name.equalsIgnoreCase("hash")) {
@@ -3798,13 +3924,14 @@ final class Cobol {
                 }
                 byte[] changed = bytes.clone();
                 changed[(int) i - 1] = character[0];
-                item.area.put(1, changed.length, textOf(changed));
+                putHeld(item, self, changed);
                 return null;
             }
             boolean isUpper = name.equalsIgnoreCase("asUppercase");
             if ((isUpper || name.equalsIgnoreCase("asLowercase") || name.equalsIgnoreCase("asPicX") || name.equalsIgnoreCase("trimBlanks")) && isPicX) {
                 noArguments(name, arguments);
                 byte[] made;
+                Template of = t;
                 if (name.equalsIgnoreCase("asPicX")) {
                     made = bytes.clone();
                 } else if (name.equalsIgnoreCase("trimBlanks")) {
@@ -3819,18 +3946,39 @@ final class Cobol {
                     while (bytes[last] == ' ') {
                         last--;
                     }
-                    made = new byte[bytes.length];
+                    int size = last - first + 1;
+                    made = new byte[self == null ? bytes.length : size];
                     java.util.Arrays.fill(made, (byte) ' ');
-                    System.arraycopy(bytes, first, made, 0, last - first + 1);
+                    System.arraycopy(bytes, first, made, 0, size);
+                    of = new Template(Intrinsic.PIC_X, size);
                 } else {
                     made = folded(bytes, isUpper, name, c);
                 }
-                return giveBytes(name, gives, given, givenArea, made);
+                return giveHeld(name, gives, given, givenArea, self, made, of);
             }
             if (name.equalsIgnoreCase("asCharacterArray") || (name.equalsIgnoreCase("description") && !isPicX)) {
                 noArguments(name, arguments);
                 byte[] characters = isPicX ? bytes.clone() : digitsOf(numberIn(t.intrinsic(), bytes));
                 return giveObject(name, gives, given, newCharacters(characters, false));
+            }
+            if (name.equalsIgnoreCase("description")) {
+                throw fail("not supported: \"description\" of " + c + ", which is the \"description\" of a CharacterArray of its characters (clpicx0e, picx.cbl), whose value no page tells");
+            }
+            if (name.equalsIgnoreCase("getAddress")) {
+                throw fail("not supported: \"getAddress\" of " + c
+                        + " (clintr05), as the page does not tell how long the address stays good, nor whether with INVOKE ... AS it is that of the item, and the source of 1996 does not have the method");
+            }
+            if (self != null) {
+                if (name.equalsIgnoreCase("finalize")) {
+                    noArguments(name, arguments);
+                    self.isGone = true;
+                    return giveObject(name, gives, given, 0);
+                }
+                if (name.equalsIgnoreCase("isClass")) {
+                    noArguments(name, arguments);
+                    return giveBoolean(name, gives, given, false, "PIC 99 COMP-5");
+                }
+                throw fail("not supported: the method " + q(name) + " of an instance of " + c + " of the class library");
             }
             throw fail("not supported: the method " + q(name) + " of intrinsic data, which INVOKE ... AS sends a message to, of " + c);
         }
@@ -3845,10 +3993,15 @@ final class Cobol {
             if (given.length < n) {
                 throw fail(q(m) + " reads " + n + " bytes of " + arguments[1].name + ", which has " + given.length + ", so it would read past its end");
             }
+            fits(m, c, isPicX, n);
+            return java.util.Arrays.copyOf(given, n);
+        }
+
+        /** [MF] The length of the data which a comparison of intrinsic data compares with, as in `to_intrinsic_data` of cobaltite-runtime. */
+        private static void fits(String m, String c, boolean isPicX, int n) {
             if (n == 0 || (!isPicX && n > 8)) {
                 throw fail("not supported: " + q(m) + " of " + c + " with the length " + n + ", as the data it compares with has 1 to " + (isPicX ? "any number of" : "8") + " bytes");
             }
-            return java.util.Arrays.copyOf(given, n);
         }
 
         /** [MF] A message to a class of the class library, by its name or its class object. */
@@ -3952,7 +4105,9 @@ final class Cobol {
             if (library instanceof CallbackOf c) {
                 return toCallback(object, c, name, gives, given, givenArea, arguments);
             }
-            throw new AssertionError("the elements of collections of values are given back as data");
+            // An instance of an intrinsic class: the elements of collections of values are given back as data.
+            Value v = (Value) library;
+            return toIntrinsicData(v.template(), v.bytes().clone(), null, object, name, gives, given, givenArea, arguments);
         }
 
         /** [MF] "ofValues" of Dictionary and IdentityDictionary (cldict0u, 7.3), as `to_dictionaries` of cobaltite-runtime. */
@@ -5125,6 +5280,34 @@ final class Cobol {
                 noArguments(name, arguments);
                 return giveObject(name, gives, given, libraryClass(template.intrinsic().file));
             }
+            if (name.equalsIgnoreCase("new")) {
+                // Of low-values, as "withLength" by "new" (clintr0i, clpicx0p, picx.cbl).
+                noArguments("new", arguments);
+                return giveObject("new", gives, given, madeLibrary(new Value(template, new byte[template.size()]), false));
+            }
+            boolean withLength = !isNumber && (name.equalsIgnoreCase("withLength") || name.equalsIgnoreCase("withLengthValue"));
+            if (name.equalsIgnoreCase("withValue") || withLength) {
+                // clintr0q, clpicx0p, clpicx0q.
+                String m = name.equalsIgnoreCase("withValue") ? "withValue" : name.equalsIgnoreCase("withLength") ? "withLength" : "withLengthValue";
+                int expected = m.equals("withLengthValue") ? 2 : 1;
+                if (arguments.length != expected) {
+                    throw fail("the method " + q(m) + " has " + (expected == 2 ? "two parameters" : "one parameter"));
+                }
+                int size = m.equals("withValue") ? template.size() : sizeIn(m, arguments[0]);
+                Arg value = m.equals("withValue") ? arguments[0] : m.equals("withLengthValue") ? arguments[1] : null;
+                if (size == 0) {
+                    throw fail("not supported: " + q(m) + " of " + c + " for data of 0 bytes, as \"newClass\", which it sends, makes a clone for 1 byte or more");
+                }
+                byte[] bytes = new byte[size];
+                if (value != null) {
+                    byte[] from = value.bytes();
+                    if (from.length < size) {
+                        throw fail(q(m) + " reads " + size + " bytes, but " + value.name + " has " + from.length + ", so it would read past its end");
+                    }
+                    bytes = java.util.Arrays.copyOf(from, size);
+                }
+                return giveObject(m, gives, given, madeLibrary(new Value(new Template(template.intrinsic(), size), bytes), false));
+            }
             if (!name.equalsIgnoreCase("newClass")) {
                 throw fail("not supported: the method " + q(name) + " of the intrinsic class " + c + " of the class library");
             }
@@ -6132,6 +6315,10 @@ final class Cobol {
 
         /** The exception handlers which "register" of the ExceptionManager stored: the object and its Callback. */
         private static final List<long[]> handlers = new ArrayList<>();
+        /** [MF] The system exception handler which "setSystemHandler" set, as `system_handler` of the interpreter: -1 until it is asked for or set, 0 for null. */
+        private static long systemHandler = -1;
+        /** [MF] Whether it is one of the program's own, see `raised`. */
+        private static boolean ownSystemHandler;
 
         /** The SortedCollections which sort their elements now. */
         private static final List<Ordered> sorting = new ArrayList<>();
@@ -6322,7 +6509,10 @@ final class Cobol {
         private static boolean isCallbackActive(CallbackOf c) {
             Object m;
             long object = c.receiver;
-            if (object != 0) {
+            if (object != 0 && all.get((int) object - 1).library != null) {
+                // The system exception handler of the class library ends the run.
+                return false;
+            } else if (object != 0) {
                 Instance r = all.get((int) object - 1);
                 m = methodOf(object, r, hierarchy(r.kind), c.message);
             } else {
@@ -6349,6 +6539,23 @@ final class Cobol {
             if (!isCallback && arguments.length > 3) {
                 throw fail("not supported: \"invoke\" of an entryCallback with " + arguments.length
                         + " parameters, as its page says that more than three raise an exception, but lists nine (clentr08)");
+            }
+            if (isCallback && all.get((int) c.receiver - 1).library != null) {
+                // The Callback of the system exception handler of the class library, as the interpreter's `invoke_callback`.
+                if (arguments.length != 2) {
+                    throw fail("\"invoke\" of the Callback of the system exception handler of the class library takes the object and the exception number");
+                }
+                if (!arguments[0].isObject()) {
+                    throw fail("the system exception handler of the class library takes the object in an object reference, but " + arguments[0].name + " is not one");
+                }
+                Arg number = arguments[1];
+                if ((number.shape & SHAPE_WHOLE) == 0 || number.bytes().length != 4) {
+                    throw fail("the system exception handler of the class library takes the exception number in PIC X(4) COMP-5, but " + number.name + " is not described so");
+                }
+                if (arguments[0].object > all.size()) {
+                    throw fail(arguments[0].name + " does not refer to an object");
+                }
+                return defaultHandler(arguments[0].object, integerOf(number));
             }
             List<Arg> parameters = new ArrayList<>(c.parameters);
             for (Arg a : arguments) {
@@ -6458,15 +6665,232 @@ final class Cobol {
                 boolean found = handlers.removeIf(h -> h[0] == object);
                 return giveBoolean("cancel", gives, given, found, "PIC 99 COMP-5");
             }
+            if (name.equalsIgnoreCase("errorMessage")) {
+                return errorMessage(gives, given, arguments);
+            }
+            if (name.equalsIgnoreCase("querymessagefile")) {
+                // (clexpt05): "registermessagefile" is not executed, so no file has been registered.
+                if (arguments.length != 2) {
+                    throw fail("the method \"querymessagefile\" has two parameters");
+                }
+                int[] sizes = {6, 8};
+                for (int i = 0; i < 2; i++) {
+                    if (arguments[i].isObject() || arguments[i].bytes().length != sizes[i]) {
+                        throw fail("the method \"querymessagefile\" takes a library name in PIC X(6) and a file name in PIC X(8), but " + arguments[i].name + " is not described so");
+                    }
+                }
+                return giveInteger("querymessagefile", gives, given, 0);
+            }
+            if (name.equalsIgnoreCase("getSystemHandler")) {
+                // "Return the system handler" (clexpt04).
+                noArguments("getSystemHandler", arguments);
+                return giveObject("getSystemHandler", gives, given, systemHandlerNow());
+            }
+            if (name.equalsIgnoreCase("setSystemHandler")) {
+                // "Overrides the system handler and returns the previous system handler" (clexpt09), as the interpreter's `to_exception_manager`.
+                if (arguments.length != 1) {
+                    throw fail("the method \"setSystemHandler\" has one parameter");
+                }
+                Arg handler = arguments[0];
+                if (!handler.isObject()) {
+                    throw fail("the method \"setSystemHandler\" takes an object reference, but " + handler.name + " is not one");
+                }
+                long h = handler.object;
+                if (h > all.size()) {
+                    throw fail(handler.name + " does not refer to an object");
+                }
+                if (h != 0 && all.get((int) h - 1).isGone) {
+                    throw fail(handler.name + " refers to an object which \"finalize\" destroyed");
+                }
+                long old = systemHandlerNow();
+                systemHandler = h;
+                ownSystemHandler = h != 0 && !isDefaultHandler(h);
+                return giveObject("setSystemHandler", gives, given, old);
+            }
             String why = switch (name.toLowerCase(java.util.Locale.ROOT)) {
-                case "registermessagefile", "querymessagefile", "registermessagestring" ->
-                    ", as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells";
-                case "errormessage" -> ", which looks in the file OOCOBOL.LNG, or in other message files, which are not available (clexpt03)";
-                case "setsystemhandler" -> ", as the system exception handler also gets the exceptions of the class library, whose numbers no page gives";
-                case "getsystemhandler" -> ", as its page tells only that it gives back the system handler, not what object that is (clexpt04)";
+                case "registermessagefile" -> ", as no page tells how a message file is read, nor which offset it gives back (clexpt07), and the class library of Personal COBOL for Windows 1.1 does not have it";
+                case "registermessagestring" -> ", as no page tells which exception number it gives back (clexpt08), and the class library of Personal COBOL for Windows 1.1 does not have it";
                 default -> "";
             };
             throw fail("not supported: the method " + q(name) + " of the ExceptionManager of the class library" + why);
+        }
+
+        /** [MF] The messages of the exceptions of the class library, as `OOCOBOL_MESSAGES` of cobaltite-runtime: set 1 of oocobol.err of Personal COBOL for Windows 1.1. */
+        private static final String[] OOCOBOL_MESSAGES = {
+            "Elements cannot be added to an ArrayedCollection",
+            "Size requested for Collection is too large",
+            "Subscript out of range",
+            "Size of the replacement collection does not match size indicated by indices",
+            "Cannot remove elements from a SequenceableCollection",
+            "Collections are of differing sizes",
+            "This message should be implemented by my subclass",
+            "Expecting a Callback as parameter to \"register\" in ExceptionHandler",
+            "Received the message \"new\" with an unexpected parameter",
+            "Collections are incompatible",
+            "Cannot search for an empty collection",
+            "The element searched for does not exist",
+            "There is no element after the element searched for",
+            "There is no element before the element searched for",
+            "Required an instance of the class SequencedCollection as a parameter",
+            "Class should not implement this method",
+            "Parameters index out of range",
+            "Cannot create instances of NIL",
+            "Too many externals  Current limit is 100",
+            "Too many additional parameters specified for a Callback (max = 6)",
+            "Too many actual parameters specified for a Callback Invocation (max = 3)",
+            "Receiver is not indexed",
+            "Did not create instance",
+            "Object does not understand message",
+            "Instances should not be created for this class",
+            "Method not yet implemented",
+            "Cannot invoke this method using the CALL-STATIC syntax",
+            "No description for this exception (Incorrect exception number)",
+            "No description for this exception (Message at exception number blank)",
+            "Size specified for new class is too large",
+            "Persistence store error (filename, file status code) :",
+            "Collection cannot grow any larger, already at maximum size",
+            "Invalid parameter",
+            "Error occurred while trying to load PANELS2",
+            "PANELS2 ERROR: WINDOW DOES NOT EXIST",
+            "PANELS2 ERROR: BAD HANDLE",
+            "PANELS2 ERROR: BAD PARAMETER",
+            "PANELS2 ERROR: BAD FUNCTION",
+            "PANELS2 ERROR: CANNOT INITIALIZE",
+            "PANELS2 ERROR: NO MORE MEMORY",
+            "PANELS2 ERROR: BAD ANCESTOR",
+            "PANELS2 ERROR: BAD DESCENDANT",
+            "PANELS2 ERROR: CANNOT START MANAGER",
+            "PANELS2 ERROR: BROKEN PIPE TO MANAGER",
+            "PANELS2 ERROR: NOT YET INITIALIZED",
+            "PANELS2 ERROR: PROCESS LIMIT REACHED",
+            "PANELS2 ERROR: DUPLICATE INITIALIZATION",
+            "PANELS2 ERROR: SESSION LOCKED",
+            "PANELS2 ERROR: INVALID OP ON OBJECT",
+            "PANELS2 ERROR: RESOURCE LOAD FAILURE",
+            "PANELS2 ERROR: NO MORE WINDOWS",
+            "PANELS2 ERROR: PANEL TOO LARGE",
+            "PANELS2 ERROR: ILLEGAL OPERATION",
+            "PANELS2 ERROR: BAD SCROLL DIRECTION",
+            "PANELS2 ERROR: BAD SCROLL COUNT",
+            "PANELS2 ERROR: WINDOW UNAVAILABLE",
+            "PANELS2 ERROR: NO MENU EXISTS",
+            "PANELS2 ERROR: BAD MENU ITEM ID",
+            "PANELS2 ERROR: BAD TYPE",
+            "PANELS2 ERROR: BAD STATE",
+            "PANELS2 ERROR: BAD RANGE",
+            "PANELS2 ERROR: BAD SLIDER POSITION",
+            "PANELS2 ERROR: NO VALPROC NAME",
+            "PANELS2 ERROR: INVALID LIST INDEX",
+            "PANELS2 ERROR: CB LOCKED",
+            "PANELS2 ERROR: CB REQUESTED FMT UNAVAIL",
+            "PANELS2 ERROR: CB BAD FORMAT",
+            "PANELS2 ERROR: CB EMPTY",
+            "PANELS2 ERROR: NO CURSOR DEFINED",
+            "PANELS2 ERROR: NO TABLE DEFINED",
+            "PANELS2 ERROR: HOTKEY NOT DEFINED",
+            "PANELS2 ERROR: INVALID HOTKEY",
+            "PANELS2 ERROR: BAD FONT",
+            "PANELS2 ERROR: INVALID BAND FLAGS",
+            "PANELS2 ERROR: NAMED COLOR NOT FOUND",
+            "PANELS2 ERROR: NO EXACT MATCH",
+            "PANELS2 ERROR: NO VIRTUAL COLORMAPS",
+            "PANELS2 ERROR: VIRTUAL COLORMAP FAILED",
+            "PANELS2 ERROR: COLORMAP INDEX RANGE",
+            "PANELS2 ERROR: TUTORIAL UNAVAILABLE",
+            "Error can not complete this operation as the Event Manager is not initialized",
+            "This message should have been sent before initializing the Event Manager",
+            "Cannot process request after object has been created",
+            "Cannot finalize Nil",
+            "Cannot change the size of a virtual window after it is created",
+            "Method did not compile and class was not extended",
+            "Cannot call extension file",
+            "Cannot use becomes on classes",
+            "There are no fonts matching search criteria",
+            "Could not backup the persistence file",
+            "Invalid double byte character string",
+            "PANELS2 ERROR: INVALID ATTRIBUTE INDEX",
+        };
+
+        /** [MF] "errorMessage" of the ExceptionManager, as `error_message` of cobaltite-runtime (clexpt03). */
+        private static Object errorMessage(int gives, String given, Arg[] arguments) {
+            if (arguments.length != 1) {
+                throw fail("the method \"errorMessage\" has one parameter");
+            }
+            Long n = wordIn(arguments[0]);
+            if (n == null) {
+                throw fail("the method \"errorMessage\" takes the exception number in PIC S9(9) COMP-5, but " + arguments[0].name + " is not described so");
+            }
+            if (n < 0 || n > 9999) {
+                throw fail("not supported: \"errorMessage\" of the exception " + n + ", whose message is not one of the class library: those from 10,000 on are in USERDF.LBR\\USER.LNG or in files which \"registermessagefile\" registers, or come from \"registermessagestring\", which are not executed, and the pages do not tell of numbers below zero (clexpt03)");
+            }
+            String text = n >= 1 && n <= OOCOBOL_MESSAGES.length ? OOCOBOL_MESSAGES[(int) (n - 1)] : "";
+            return giveObject("errorMessage", gives, given, newCharacters(text.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1), false));
+        }
+
+        /** [MF] The message of the Callback of the system exception handler of the class library, as `DEFAULT_HANDLER` of cobaltite-runtime. */
+        private static final String DEFAULT_HANDLER = "DefaultHandler";
+
+        /** [MF] The system exception handler, as the interpreter's `system_handler_now`. */
+        private static long systemHandlerNow() {
+            if (systemHandler < 0) {
+                systemHandler = madeLibrary(new CallbackOf(libraryClass(EXCEPTION_MANAGER), DEFAULT_HANDLER, List.of()), false);
+            }
+            return systemHandler;
+        }
+
+        /** [MF] Whether an object is a Callback of the system exception handler of the class library, as `is_default_handler` of cobaltite-runtime. */
+        private static boolean isDefaultHandler(long object) {
+            return libraryOf(object) instanceof CallbackOf c && c.message.equalsIgnoreCase(DEFAULT_HANDLER) && c.receiver != 0
+                    && libraryOf(c.receiver) instanceof LibraryClass k && k.file().equals(EXCEPTION_MANAGER);
+        }
+
+        /**
+         * [MF] The system exception handler of the class library, as the interpreter's `default_handler`: it displays what
+         * `default_handler_text` of cobaltite-runtime tells, reads a line, and ends the run as STOP RUN does.
+         */
+        private static Object defaultHandler(long object, long id) {
+            String description = null;
+            String refused = null;
+            String why = "base.cbl of Personal COBOL for Windows 1.1";
+            String prefix = "not supported: the exception " + id + " of ";
+            String suffix = " for the system exception handler of the class library, which displays the \"description\" of it (" + why + "), ";
+            if (object == 0) {
+                refused = prefix + "null" + suffix + "which is the NilObject";
+            } else {
+                Instance i = all.get((int) object - 1);
+                if (i.library != null) {
+                    refused = prefix + "an object of the class library" + suffix + "whose \"description\" no page tells";
+                } else if (i.isClass) {
+                    refused = prefix + objectForPeople(object) + suffix + "whose \"description\" no page tells";
+                } else if (methodOf(object, i, hierarchy(i.kind), "description") != null) {
+                    refused = prefix + objectForPeople(object) + suffix + "which has a method of its own for it, which is not executed from there";
+                } else {
+                    description = "an instance of the class " + nameForPeople("description", i.kind);
+                }
+            }
+            StringBuilder text = new StringBuilder(" \nException: ");
+            if (id == 23) {
+                text.append("23 not trapped instance not created");
+            } else if (id == 24) {
+                throw fail("not supported: the exception 24 for the system exception handler of the class library, which displays then the items \"adisplaymessage\" and \"anerrormessage\", which base.cbl of Personal COBOL for Windows 1.1 does not describe");
+            } else if (id >= 0 && id <= 9999) {
+                if (description == null) {
+                    throw fail(refused);
+                }
+                text.append(id).append(" not trapped by ").append(description).append(".\n");
+                String message = id >= 1 && id <= OOCOBOL_MESSAGES.length ? OOCOBOL_MESSAGES[(int) (id - 1)].replaceAll("^ +| +$", "") : "";
+                if (!message.isEmpty()) {
+                    text.append("Description: \"").append(message).append('"');
+                }
+            } else {
+                throw fail("not supported: the exception " + id + " for the system exception handler of the class library, which displays the message which \"errorMessage\" gives for it, which is not executed for it (clexpt03)");
+            }
+            text.append(" \nHit enter to terminate program.\n");
+            System.out.print(text);
+            if (typedLine() == null) {
+                throw fail("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"");
+            }
+            throw new StopRun();
         }
 
         /** [MF] An object which an exception handler is registered for: one of a class written in COBOL, or its class object (20.2.3). */
@@ -6566,22 +6990,26 @@ final class Cobol {
                 }
                 addresses.add(passedAddress(method, t));
             }
-            byte[] b = number.bytes();
-            boolean little = (number.shape & SHAPE_LITTLE) != 0;
-            long id = 0;
-            for (int i = 0; i < 4; i++) {
-                id = id << 8 | b[little ? 3 - i : i] & 0xFF;
-            }
-            if ((number.shape & SHAPE_SIGNED) != 0) {
-                id = (int) id;
-            }
+            long id = integerOf(number);
+            // As the interpreter's `raise_exception`.
             long handler = handlerFor(target);
-            if (handler == 0) {
-                throw fail("not supported: the exception " + id + " of " + objectForPeople(target)
-                        + ", for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available");
+            if (handler == 0 && systemHandler > 0) {
+                handler = systemHandler;
             }
-            if (all.get((int) handler - 1).isGone) {
+            if (handler != 0 && all.get((int) handler - 1).isGone) {
                 throw fail("the exception handler of " + objectForPeople(target) + " is a Callback which \"finalize\" destroyed");
+            }
+            if (handler != 0 && !isDefaultHandler(handler)) {
+                Object h = libraryOf(handler);
+                if (h instanceof CallbackOf k && k.receiver == 0) {
+                    throw fail("not supported: an entryCallback as the system exception handler, as an exception handler is \"a CallBack pointing to a method\" (clexpt06)");
+                }
+                if (!(h instanceof CallbackOf)) {
+                    throw fail("not supported: the exception " + id + " of " + objectForPeople(target) + ", whose system exception handler is no Callback, to which the ExceptionManager sends \"invoke\"");
+                }
+            }
+            if (handler == 0 || isDefaultHandler(handler) || isCallbackActive((CallbackOf) libraryOf(handler))) {
+                return defaultHandler(target, id);
             }
             CallbackOf c = (CallbackOf) libraryOf(handler);
             if (byName != null) {
@@ -6592,6 +7020,20 @@ final class Cobol {
             all.add(new Arg(target, "the object of " + q(method)));
             all.addAll(addresses);
             return enterCallback(c.receiver, c.message, all, gives, given);
+        }
+
+        /** [MF] The integer in an argument of four bytes of binary without decimals, in its byte order. */
+        private static long integerOf(Arg number) {
+            byte[] b = number.bytes();
+            boolean little = (number.shape & SHAPE_LITTLE) != 0;
+            long id = 0;
+            for (int i = 0; i < 4; i++) {
+                id = id << 8 | b[little ? 3 - i : i] & 0xFF;
+            }
+            if ((number.shape & SHAPE_SIGNED) != 0) {
+                id = (int) id;
+            }
+            return id;
         }
 
         /** [MF] An argument which the exception handler gets: BY REFERENCE or BY CONTENT. */
@@ -7349,8 +7791,7 @@ final class Cobol {
             }
             // "Raise an exception as there can be no instances of NULL" (clnill09).
             if ("new".equals(method)) {
-                throw fail("\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09), so it raises an exception,"
-                        + " which ends the run as no exception handler is registered");
+                throw raised("\"new\" of the NilObject, as \"there can be no instances of NULL\" (clnill09)");
             }
             if ("storingObjects".equals(method)) {
                 throw fail("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");

@@ -780,7 +780,7 @@ fn micro_focus_does_not_have_these() {
     let ws = "WORKING-STORAGE SECTION. 01 A PIC X(8). 01 N PIC 9(4). 01 B PIC 9(4).";
     let names = "CONFIGURATION SECTION. SPECIAL-NAMES.";
     let json = "WORKING-STORAGE SECTION. 01 A PIC X(80). 01 G. 05 F1 PIC X.";
-    let cases: [(String, String, &str); 38] = [
+    let cases: [(String, String, &str); 37] = [
         (format!("{names} DECIMAL-POINT IS PERIOD."), ws.into(), "CONTINUE."),
         (format!("{names} LOCALE L IS 'ja_JP'."), ws.into(), "CONTINUE."),
         (format!("{names} ALPHABET AL FOR ALPHANUMERIC IS NATIVE."), ws.into(), "CONTINUE."),
@@ -816,7 +816,6 @@ fn micro_focus_does_not_have_these() {
         ("INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' FOR MULTIPLE REEL.".into(), fd.into(), "CONTINUE."),
         ("".into(), "WORKING-STORAGE SECTION. 01 C1 USAGE CURSOR.".into(), "CONTINUE."),
         ("".into(), ws.into(), "ACCEPT A WITH FORE 2."),
-        ("".into(), json.into(), "JSON GENERATE A FROM G ENCODING 1208."),
         ("".into(), json.into(), "JSON GENERATE A FROM G INDICATING F1 IS JSON NULL USING 'Y' IN F1."),
         ("".into(), json.into(), "JSON PARSE A INTO G IGNORING JSON NULL FOR ALL."),
     ];
@@ -3163,8 +3162,9 @@ fn micro_focus_by_the_diagrams_of_3_0() {
 }
 
 /// What 5.0 added, which level 19 (3.0 and 4.0) reports and level 20 takes: `FROM` a literal in
-/// `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03), `THREAD-LOCAL` in a file
-/// description (lrpdf302), and in `METHOD-ID` what lrpdf109 does not draw. What it draws is taken
+/// `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03), and in `METHOD-ID` what lrpdf109
+/// does not draw. `THREAD-LOCAL` in a file description is taken at level 19: lrpdf301 to lrpdf303 do not draw
+/// it, but syntax rule 1 of HRLHLHPDF40O of 3.0 and 4.0 allows it there. What it draws is taken
 /// at level 19, and so is all of `CLASS-ID` of 5.0, which the class header of the managed COBOL
 /// reference of 3.0 has (GUID-44DDA603), although lrpdfx03 does not draw it.
 #[test]
@@ -3177,7 +3177,7 @@ fn micro_focus_what_5_0_added() {
     };
     let class = |header: &str| format!("CLASS-ID C1 {header}.\nEND CLASS C1.\n");
     let method = |header: &str| format!("CLASS-ID. C1.\nMETHOD-ID M1 {header}.\nPROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.\n");
-    let mut added = vec![file("", "REWRITE R FROM \"X\"."), file("", "RELEASE R FROM \"X\"."), file(" IS THREAD-LOCAL", "CONTINUE.")];
+    let mut added = vec![file("", "REWRITE R FROM \"X\"."), file("", "RELEASE R FROM \"X\".")];
     for h in ["SYNC", "STATIC", "IS STATIC", "EXTENSION", "PUBLIC", "INTERNAL PROTECTED", "FINAL", "ABSTRACT", "ATTRIBUTE ATT1", "USING PAR1"] {
         added.push(method(h));
     }
@@ -3185,7 +3185,7 @@ fn micro_focus_what_5_0_added() {
         assert_ne!(objections(source, "MF:19"), [""; 0], "{source}");
         assert_eq!(objections(source, "MF:20"), [""; 0], "{source}");
     }
-    let mut drawn = vec![file("", "REWRITE R FROM R."), file("", "RELEASE R FROM R.")];
+    let mut drawn = vec![file("", "REWRITE R FROM R."), file("", "RELEASE R FROM R."), file(" IS THREAD-LOCAL", "CONTINUE.")];
     for h in ["IS PARTIAL", "IS FINAL IS ABSTRACT", "INHERITS FROM TS1", "USING PAR1", "STATIC", "PUBLIC", "INTERNAL", "PARTIAL", "FINAL", "ATTRIBUTE ATT1", "IMPLEMENTS TS2"] {
         drawn.push(class(h));
     }
@@ -3668,4 +3668,116 @@ fn an_empty_compilation_group() {
 fn a_program_of_its_end_marker_alone() {
     assert!(!parse("END PROGRAM PROG1.\n", "MF").valid);
     assert!(parse("PROGRAM-ID. PROG1. END PROGRAM PROG1.\n", "MF").valid);
+}
+
+/// Syntax by the release which brought it, from the lists of changes of each version (Cumulative
+/// Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0): reported at the level
+/// before it, taken from its own. 9.0 (level 22, p. 37): parameterized sections, PERFORM of them
+/// and a section called as a function. 10.0 (level 23, p. 32): FREE ADDRESS OF, which GUID-AA225442
+/// of 10.0 and 11.0 still does not draw; ENCODING in JSON GENERATE and JSON PARSE, which
+/// GUID-EA039140 and GUID-B0078DBA of 10.0 and 11.0 do not draw; ENTRY-NAME and ENTRY-INTERFACE of
+/// FUNCTION-ID, documentary (the syntax is that of pp. 95, 97 and 114 of the Language Reference of
+/// IBM Enterprise COBOL 6.4, which no page of Micro Focus draws).
+#[test]
+fn micro_focus_by_the_list_of_changes() {
+    let by_level = |source: &str, level: u32| {
+        let before = format!("MF:{}", level - 1);
+        let from = format!("MF:{level}");
+        assert!(parse(source, &from).valid, "{from}: {source}");
+        assert_eq!(objections(source, &from), [""; 0], "{from}: {source}");
+        assert_eq!(objections(source, "MF"), [""; 0], "MF: {source}");
+        assert_ne!(objections(source, &before), [""; 0], "{before}: {source}");
+    };
+    let program = |data: &str, statements: &str, sections: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n\
+             MAIN SECTION.\n{statements}\nSTOP RUN.\n{sections}"
+        )
+    };
+    // Cumulative Changes 12.0, p. 37: parameterized sections came with 9.0 (level 22); 10.0 and
+    // 11.0 no longer have them (micro_focus_jvm_cobol_of_9_0).
+    let adds = "ADDS SECTION (P1 AS BINARY-LONG, P2 AS BINARY-LONG) RETURNING R AS BINARY-LONG.\nADD P1 P2 GIVING R.\n";
+    for statement in ["PERFORM ADDS(1 2) RETURNING N.", "COMPUTE N = ADDS(BY VALUE 1 BY VALUE 2)."] {
+        let source = program("01 N BINARY-LONG.", statement, adds);
+        assert_eq!(objections(&source, "MF:22"), [""; 0], "{source}");
+        assert_ne!(objections(&source, "MF:21"), [""; 0], "{source}");
+    }
+    // Cumulative Changes 12.0, p. 32: what 10.0 (level 23) brought.
+    let based = "01 P POINTER.\nLINKAGE SECTION. 01 X PIC X(8).";
+    by_level(&program(based, "FREE ADDRESS OF X.", ""), 23);
+    by_level(&program(based, "FREE ADDRESS X.", ""), 23);
+    assert_eq!(objections(&program(based, "FREE P.", ""), "MF:19"), [""; 0]);
+    let json = "01 A PIC X(80). 01 G. 05 F1 PIC X.";
+    by_level(&program(json, "JSON GENERATE A FROM G ENCODING 1208.", ""), 23);
+    by_level(&program(json, "JSON PARSE A INTO G WITH ENCODING 1208.", ""), 23);
+    // Cumulative Changes 12.0, p. 41: what 8.0 (level 22) brought to JSON GENERATE and JSON PARSE,
+    // OMITTED, the WHEN phrases of SUPPRESS and CONVERTING, which GUID-EA039140 and GUID-B0078DBA
+    // of 8.0 are the first to draw.
+    for statement in [
+        "JSON GENERATE A FROM G NAME OF F1 IS OMITTED.",
+        "JSON GENERATE A FROM G SUPPRESS EVERY NUMERIC WHEN ZERO.",
+        "JSON GENERATE A FROM G SUPPRESS F1 WHEN SPACE OR LOW-VALUE.",
+        "JSON GENERATE A FROM G CONVERTING F1 TO JSON BOOLEAN USING 'Y'.",
+        "JSON PARSE A INTO G NAME OF F1 IS OMITTED.",
+        "JSON PARSE A INTO G CONVERTING F1 FROM JSON BOOLEAN USING 'Y' AND 'N'.",
+    ] {
+        by_level(&program(json, statement, ""), 22);
+    }
+    assert_eq!(objections(&program(json, "JSON GENERATE A FROM G NAME OF F1 IS 'f' SUPPRESS F1.", ""), "MF:19"), [""; 0]);
+    assert_eq!(objections(&program(json, "JSON PARSE A INTO G NAME OF F1 IS 'f' SUPPRESS F1.", ""), "MF:20"), [""; 0]);
+    let function = |clauses: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. FUNCTION-ID. F1 {clauses}.\nDATA DIVISION. LINKAGE SECTION. 01 R PIC X.\n\
+             PROCEDURE DIVISION RETURNING R.\nGOBACK.\nEND FUNCTION F1.\n"
+        )
+    };
+    for clauses in ["ENTRY-NAME IS LONGMIXED", "ENTRY-INTERFACE DLL", "ENTRY-INTERFACE IS STATIC ENTRY-NAME COMPAT", "ENTRY-NAME LONGUPPER ENTRY-INTERFACE DYNAMIC"] {
+        by_level(&function(clauses), 23);
+        assert_eq!(objections(&function(clauses), "IBM:6.4"), [""; 0], "{clauses}");
+        assert_ne!(objections(&function(clauses), "IBM:6.3"), [""; 0], "{clauses}");
+    }
+    assert_eq!(objections(&function(""), "MF:19"), [""; 0]);
+    // Cumulative Changes 12.0, p. 84: NAME, TYPE and SUPPRESS of XML GENERATE came with 2.2 Update 2
+    // (level 18).
+    for statement in ["XML GENERATE A FROM G NAME OF F1 IS 'f'.", "XML GENERATE A FROM G TYPE OF F1 IS ATTRIBUTE.", "XML GENERATE A FROM G SUPPRESS EVERY NONNUMERIC WHEN SPACE."] {
+        by_level(&program(json, statement, ""), 18);
+    }
+    assert_eq!(objections(&program(&format!("{json} 01 N PIC 9(4)."), "XML GENERATE A FROM G COUNT IN N.", ""), "MF:12"), [""; 0]);
+    // Intrinsic functions by the release which brought them: 2.2 Update 2 (level 18, p. 84), 6.0
+    // (level 21, p. 50), 7.0 (level 21, p. 45) and 8.0 (level 22, p. 41).
+    let functions = "01 S PIC X(30). 01 N PIC S9(9) COMP. 01 U PIC N(4).";
+    for (statement, level) in [
+        ("MOVE FUNCTION ULENGTH(U) TO N.", 18),
+        ("MOVE FUNCTION UWIDTH(U 1) TO N.", 18),
+        ("MOVE FUNCTION HEX-OF(S) TO S.", 21),
+        ("MOVE FUNCTION BIT-OF(S) TO S.", 21),
+        ("MOVE FUNCTION NUMVAL-F(S) TO N.", 21),
+        ("MOVE FUNCTION TEST-NUMVAL(S) TO N.", 21),
+        ("MOVE FUNCTION TRIM(S) TO S.", 21),
+        ("MOVE FUNCTION BYTE-LENGTH(S) TO N.", 21),
+        ("MOVE FUNCTION TEST-DATE-YYYYMMDD(N) TO N.", 21),
+        ("MOVE FUNCTION TEST-DAY-YYYYDDD(N) TO N.", 21),
+        ("MOVE FUNCTION FORMATTED-CURRENT-DATE('YYYYMMDD') TO S.", 22),
+        ("MOVE FUNCTION SECONDS-PAST-MIDNIGHT TO N.", 22),
+        ("MOVE FUNCTION COMBINED-DATETIME(N N) TO S.", 22),
+        ("MOVE FUNCTION UUID4 TO S.", 22),
+    ] {
+        by_level(&program(functions, statement, ""), level);
+    }
+    // Cumulative Changes 12.0, p. 68: AS IF, a cast which gives null when it fails, came with 3.0
+    // (level 19); the text of the cast-expression of GUID-CF8F85BD tells of it, its drawing does not.
+    let objects = "01 O1 OBJECT REFERENCE. 01 O2 OBJECT REFERENCE.";
+    by_level(&program(objects, "SET O1 TO O2 AS IF C1.", ""), 19);
+    assert_eq!(objections(&program(objects, "SET O1 TO O2 AS C1.", ""), "MF:18"), [""; 0]);
+    // Cumulative Changes 12.0, p. 57: the conditional compilation of ISO 2002 came with 5.0 (level
+    // 20); GUID-2C559AC9 is not in 3.0 and 4.0.
+    for line in ["       >>DEFINE X AS 1", "       >>DEFINE X AS 1\n       >>IF X = 1\n       >>ELSE\n       >>END-IF", "       >>DEFINE X AS 1\n       >>EVALUATE X\n       >>WHEN 1\n       >>END-EVALUATE"] {
+        assert_eq!(directive_warnings(line, "MF:20"), 0, "{line}");
+        assert_ne!(directive_warnings(line, "MF:19"), 0, "{line}");
+    }
+    // Cumulative Changes 12.0, p. 37: JAVA-CALLABLE and JAVA-SHAREABLE came with 9.0 (level 22).
+    for line in ["       >>JAVA-CALLABLE", "       >>JAVA-SHAREABLE ON"] {
+        assert_eq!(directive_warnings(line, "MF:22"), 0, "{line}");
+        assert_ne!(directive_warnings(line, "MF:21"), 0, "{line}");
+    }
 }

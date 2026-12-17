@@ -1390,6 +1390,8 @@ impl<'a> Machine<'a> {
     /// is executing.
     fn is_callback_active(&self, receiver: Option<usize>, message: &str) -> Result1<bool> {
         match receiver {
+            // The system exception handler of the class library ends the run.
+            Some(r) if self.objects[r].library.is_some() => Ok(false),
             Some(r) => {
                 let class = self.objects[r].class.expect("objects of Micro Focus have a class");
                 let Some(method) = self.method_by_name(&self.hierarchy(class)?, self.objects[r].is_class, message)? else { return Ok(false) };
@@ -1415,6 +1417,24 @@ impl<'a> Machine<'a> {
         }
         if receiver.is_none() && arguments.len() > 3 {
             return wrong(format!("not supported: \"invoke\" of an entryCallback with {} parameters, as its page says that more than three raise an exception, but lists nine (clentr08)", arguments.len()));
+        }
+        if receiver.is_some_and(|r| self.objects[r].library.is_some()) {
+            // The Callback of the system exception handler of the class library, whose method has
+            // "procedure division using anobject errnumber", with "01 errnumber pic x(4) comp-5"
+            // (base.cbl of Personal COBOL for Windows 1.1).
+            let [anobject, number] = arguments else {
+                return wrong("\"invoke\" of the Callback of the system exception handler of the class library takes the object and the exception number".into());
+            };
+            if !matches!(&*anobject.place.kind, Kind::Object) {
+                return wrong(format!("the system exception handler of the class library takes the object in an object reference, but {} is not one", anobject.place.name));
+            }
+            let is_number = number.place.size == 4 && matches!(&*number.place.kind, Kind::Number(n) if n.scale == 0 && is_little(n).is_some());
+            if !is_number {
+                return wrong(format!("the system exception handler of the class library takes the exception number in PIC X(4) COMP-5, but {} is not described so", number.place.name));
+            }
+            let object = self.object_in(&anobject.place)?;
+            let id = self.integer(&number.place)?;
+            return self.default_handler(object, id, invoke);
         }
         let mut parameters: Vec<Option<Range<usize>>> = stored.into_iter().map(Some).collect();
         for a in arguments {
@@ -1471,14 +1491,9 @@ impl<'a> Machine<'a> {
 
 impl<'a> Machine<'a> {
     /// [MF] A message to the ExceptionManager, which "stores and manages exception handlers"
-    /// (clexpt00). "register" and "cancel" are executed. The offsets of message files and the
-    /// numbers of messages depend on the message files registered before, that of the class
-    /// library among them, which no page tells, so "registermessagefile", "querymessagefile"
-    /// and "registermessagestring" are not executed, nor "errorMessage", which "looks in the file
-    /// OOCOBOL.LNG" for the exceptions of Micro Focus and in other files for the others (clexpt03
-    /// of the copy of Server Express 4.0 SP2), nor "setSystemHandler", whose handler gets the
-    /// exceptions of the class library too, whose numbers no page gives, nor "getSystemHandler",
-    /// which "Return[s] the system handler" (clexpt04), whose object no page tells.
+    /// (clexpt00). "register", "cancel", "getSystemHandler" and "setSystemHandler" are executed,
+    /// and "errorMessage" and "querymessagefile" (see `error_message` and `query_message_file` of
+    /// cobaltite-runtime); the others are not (`exception_manager_refusal`).
     fn to_exception_manager(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         let is = |m: &str| name.eq_ignore_ascii_case(m);
         if is("register") {
@@ -1519,19 +1534,84 @@ impl<'a> Machine<'a> {
                 self.handlers.remove(i);
             }
             self.give_boolean("cancel", invoke, found.is_some(), "PIC 99 COMP-5")?;
-        } else {
-            let why = match name.to_ascii_lowercase().as_str() {
-                "registermessagefile" | "querymessagefile" | "registermessagestring" => {
-                    ", as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells"
-                }
-                "errormessage" => ", which looks in the file OOCOBOL.LNG, or in other message files, which are not available (clexpt03)",
-                "setsystemhandler" => ", as the system exception handler also gets the exceptions of the class library, whose numbers no page gives",
-                "getsystemhandler" => ", as its page tells only that it gives back the system handler, not what object that is (clexpt04)",
-                _ => "",
+        } else if is("errorMessage") {
+            error_message(&mut Call { m: self, invoke }, arguments)?;
+        } else if is("querymessagefile") {
+            query_message_file(&mut Call { m: self, invoke }, arguments)?;
+        } else if is("getSystemHandler") {
+            // "Return the system handler" (clexpt04).
+            if !arguments.is_empty() {
+                return wrong("the method \"getSystemHandler\" has no parameters, but INVOKE has USING".into());
+            }
+            let handler = self.system_handler_now()?;
+            self.give_object("getSystemHandler", invoke, handler)?;
+        } else if is("setSystemHandler") {
+            // "Overrides the system handler and returns the previous system handler" (clexpt09):
+            // any object or null, which the ExceptionManager keeps as it is (exptnmgr.cbl of
+            // Personal COBOL for Windows 1.1), and which `raise_exception` checks.
+            let [new] = arguments else { return wrong("the method \"setSystemHandler\" has one parameter".into()) };
+            if !matches!(&*new.place.kind, Kind::Object) {
+                return wrong(format!("the method \"setSystemHandler\" takes an object reference, but {} is not one", new.place.name));
+            }
+            let handler = match self.object_in(&new.place)? {
+                Some(o) if self.objects[o].is_gone => return wrong(format!("{} refers to an object which \"finalize\" destroyed", new.place.name)),
+                o => o,
             };
-            return wrong(format!("not supported: the method {name:?} of the ExceptionManager of the class library{why}"));
+            let old = self.system_handler_now()?;
+            self.system_handler = Some(handler);
+            set_own_system_handler(handler.is_some_and(|h| !is_default_handler(self, h)));
+            self.give_object("setSystemHandler", invoke, old)?;
+        } else {
+            return wrong(exception_manager_refusal(name));
         }
         Ok(invoke.then)
+    }
+
+    /// [MF] The system exception handler: the Callback of the class library until
+    /// "setSystemHandler" sets another (`default_handler` of cobaltite-runtime).
+    fn system_handler_now(&mut self) -> Result1<Option<usize>> {
+        if let Some(handler) = self.system_handler {
+            return Ok(handler);
+        }
+        let handler = default_handler(self)?;
+        self.system_handler = Some(Some(handler));
+        Ok(Some(handler))
+    }
+
+    /// [MF] The system exception handler of the class library: it displays what
+    /// `default_handler_text` of cobaltite-runtime tells for an exception of an object, reads a
+    /// line as `accept achar` does, and ends the run as `stop run` does ("defaultHandler" of
+    /// base.cbl of Personal COBOL for Windows 1.1).
+    fn default_handler(&mut self, object: Option<usize>, id: i128, invoke: &'a Invoke) -> Result1<BlockId> {
+        let description = self.handler_description(object, id)?;
+        let text = default_handler_text(id, description).map_err(Problem::Text)?;
+        self.write_out(text.as_bytes())?;
+        self.out.flush()?;
+        if self.input.read_until(b'\n', &mut Vec::new())? == 0 {
+            return wrong("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"".into());
+        }
+        self.is_stopping = true;
+        Ok(invoke.then)
+    }
+
+    /// [MF] The "description" of the object which the system exception handler of the class
+    /// library displays, or why it is not known: Base gives "an instance of the class" and the
+    /// name for an object of a class written in COBOL (17.4.1), and a method of its own for it is
+    /// not executed from there.
+    fn handler_description(&self, object: Option<usize>, id: i128) -> Result1<Result<String, String>> {
+        let refused = |what: String, why: &str| Ok(Err(format!("not supported: the exception {id} of {what} for the system exception handler of the class library, which displays the \"description\" of it (base.cbl of Personal COBOL for Windows 1.1), {why}")));
+        let Some(o) = object else { return refused("null".into(), "which is the NilObject") };
+        if self.objects[o].library.is_some() {
+            return refused("an object of the class library".into(), "whose \"description\" no page tells");
+        }
+        let class = self.objects[o].class.expect("objects of Micro Focus have a class");
+        if self.objects[o].is_class {
+            return refused(self.object_for_people(o), "whose \"description\" no page tells");
+        }
+        if self.method_by_name(&self.hierarchy(class)?, false, "description")?.is_some() {
+            return refused(self.object_for_people(o), "which has a method of its own for it, which is not executed from there");
+        }
+        Ok(Ok(format!("an instance of the class {}", self.name_for_people("description", class)?)))
     }
 
     /// [MF] An object which an exception handler is registered for: one of a class written in
@@ -1591,8 +1671,7 @@ impl<'a> Machine<'a> {
     /// "execution returns to the statement following the "raiseException" after your exception
     /// handler has been invoked", which gets back what the handler gives back (20.2.2, 8.3).
     /// Without a handler, "the system exception handler displays the error number and
-    /// message, then terminates the application" (20.2.2), whose message is in a message file
-    /// which is not available.
+    /// message, then terminates the application" (20.2.2), see `default_handler`.
     fn raise_exception(&mut self, method: &str, object: usize, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
         let with_text = method == "raiseExceptionWithTextCollection";
         let (number, text) = match (with_text, arguments) {
@@ -1622,16 +1701,28 @@ impl<'a> Machine<'a> {
             addresses.push(self.passed_address(method, t)?);
         }
         let id = self.integer(&number.place)?;
-        let Some(handler) = self.handler_for(object)? else {
-            return wrong(format!(
-                "not supported: the exception {id} of {}, for which no exception handler is registered: the system exception handler \"displays the error number and message, then terminates the application\" (20.2.2), and the message is in a message file which is not available",
-                self.object_for_people(object)
-            ));
+        // The handler registered for the object or its class, else the system handler, and if
+        // that is null or "active", the system handler of the class library (exptnmgr.cbl of
+        // Personal COBOL for Windows 1.1).
+        let handler = match self.handler_for(object)? {
+            Some(c) => Some(c),
+            None => self.system_handler.flatten(),
         };
-        if self.objects[handler].is_gone {
+        if handler.is_some_and(|h| self.objects[h].is_gone) {
             return wrong(format!("the exception handler of {} is a Callback which \"finalize\" destroyed", self.object_for_people(object)));
         }
-        let Some(Library::Callback { receiver, message, parameters }) = self.objects[handler].library.clone() else { unreachable!("\"register\" takes only a Callback") };
+        let handler = match handler.map(|h| (h, self.objects[h].library.clone())) {
+            Some((h, _)) if is_default_handler(self, h) => None,
+            Some((_, Some(Library::Callback { receiver, message, .. }))) if self.is_callback_active(Some(receiver), &message)? => None,
+            Some((h, Some(Library::Callback { .. }))) => Some(h),
+            Some((_, Some(Library::EntryCallback { .. }))) => {
+                return wrong("not supported: an entryCallback as the system exception handler, as an exception handler is \"a CallBack pointing to a method\" (clexpt06)".into());
+            }
+            Some(_) => return wrong(format!("not supported: the exception {id} of {}, whose system exception handler is no Callback, to which the ExceptionManager sends \"invoke\"", self.object_for_people(object))),
+            None => None,
+        };
+        let Some(handler) = handler else { return self.default_handler(Some(object), id, invoke) };
+        let Some(Library::Callback { receiver, message, parameters }) = self.objects[handler].library.clone() else { unreachable!("it is a Callback") };
         let raising = match &invoke.target {
             Invoked::Object(p) => self.range(p)?,
             Invoked::Super => {

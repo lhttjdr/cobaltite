@@ -105,6 +105,11 @@ pub struct ProgramMeta {
     pub alters: u32,
     /// What it is of object-oriented COBOL, as `cobaltite_ir::Unit`.
     pub unit: UnitMeta,
+    /// [MF] Where its RETURN-CODE is, for the system exception handler of the class library,
+    /// which ends the run as STOP RUN does: which memory, where in it, its size and its kind.
+    /// Only for a program of native OO COBOL of Micro Focus whose RETURN-CODE is at a fixed place.
+    #[serde(default)]
+    pub return_code: Option<(u32, u64, u64, u32)>,
 }
 
 /// A program, or what it is of native OO COBOL of Micro Focus, as `cobaltite_ir::Unit` has it.
