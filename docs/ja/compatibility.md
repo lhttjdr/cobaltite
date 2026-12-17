@@ -63,7 +63,7 @@
 | RM/COBOL、`RM` | 12 ⁹ | マニュアル ⁸ | ✔ | ✔ | ✘ | – | ✔ [12](http://web.archive.org/web/20260927113603/https://supportline.microfocus.com/documentation/books/Relativity/v12/rmlangref_e02_v12.pdf) |
 | **Fujitsu** | | | | | | | |
 | NetCOBOL | 10.2（`FUJITSU:10.2`） | マニュアル ⁹ | ✔ | ✔ | ✔ | – | ✔ [言語解説書](https://resources.global.fujitsu/software/manual/b1wd-1361/03z001/b1wd-1361-03z0.pdf) |
-| `FUJITSU`、`FUJITSU64` | 10.4、11.0、11.1、12（`FUJITSU:10.4` ...） | 予約語、リリースノート | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf)、[11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf)、[12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf)；✘ 10.4 |
+| `FUJITSU`、`FUJITSU64` | 10.4、11.0、11.1、12（`FUJITSU:10.4` ...） | 予約語、リリースノート、11.0、11.1、12.2 の構文図 | ✔ | ◐ | ◐ | – | ✔ [11.0](https://resources.global.fujitsu/software/manual/b1wd-3304/01enz000/b1wd-3304-01enz0.pdf)、[11.1](https://resources.global.fujitsu/software/manual/b1wd-3304/05enz000/b1wd-3304-05enz0.pdf)、[12.2](https://resources.global.fujitsu/software/manual/b1wd-3477/04enz000/b1wd-3477-04enz0.pdf)；✘ 10.4 |
 | | 13（`FUJITSU:13`） | ユーザーズガイド ⁹ | ◐ | ◐ | ◐ | – | ◐ [ユーザーズガイド](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
 | NetCOBOL for .NET | | 個々の句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Hitachi** | | | | | | | |

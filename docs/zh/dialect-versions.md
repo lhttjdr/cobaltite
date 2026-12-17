@@ -79,6 +79,7 @@
 
 - 按发行说明，`LOCAL-STORAGE` 和 `RECURSIVE` 随 V10.4 出现（用于其他系统的 V10.5 两者都没有：它的词与 V10.2 的相同）。V11.0 多了五个词，我们认为它们属于该版本，因为它们与 UTF-32 和字符转换相关。V10.4 本身的列表没有找到。
 - `COMP-6` 在 V11.1 中只用于 .NET，到 V12.0 才用于其他平台。自 V11.1 起，它的词表中有 `COMP-6` 和 `COL`。V12.0 和 V12.2 的列表相同。
+- 逐节比较 V11.0、V11.1 和 V12.2 语言参考的语法图：V11.1 带来了 `ALPHABET` 中的 `ASCII`、代替 `COLUMN` 的 `COL`、`ON ESCAPE` 和 `NOT ON ESCAPE`，以及第 10 章 `ACCEPT` 和 `DISPLAY` 中的 `AUTO-SKIP`、`BEEP`、`LENGTH-CHECK`、`EMPTY-CHECK`、`NO-ECHO`、`FOREGROUND-COLOUR` 和 `BACKGROUND-COLOUR`，此外还有 `COMPUTE` 的 `EQUAL` 和 `EQUALS`，以及 `CLOSE` 中 `REEL` 和 `UNIT` 之后的 `LOCK`；V12 带来了 `IS <>`，以及 `->` 之前带下标的指针外的括号，V11.0 和 V11.1 画的是没有括号的形式（1.4.4）。测试是 `crates/cobaltite-parser/tests/diagrams/fujitsu` 中富士通语法图的变体 `@11.0` 和 `@11.0-11.1`。
 - V13.0 增加了：`COPY` 和 `REPLACE` 中词的一部分，`ADD` 和 `SUBTRACT CORRESPONDING` 中含有非数字数据项的组项，`INSPECT` 的 `TRAILING` 短语，作为 `MOVE` 源的整数函数和数值函数，可以出现整数的任何地方的 `LENGTH`，`ACCEPT` 和 `DISPLAY` 的 `COMMAND-LINE`，以及与其他编译器相同的用户定义字和区位十进制数。发行说明没有提到保留字，选项 `RSV` 也没有为 V12 或 V13 指定词集，但这证明不了什么：它对 V11.1 的词也没有指定词集。
 
 `MFLEVEL` 的级别，按关于该指令的页面（自 11.0 起称为 `LANGLEVEL`，Visual COBOL 11.0 的 HRCDRHCDIR4E），1 至 9 按保留字表的图例（Server Express 4.0 SP2、Net Express 5.0 和 REUZE Developer 6.0d 的 `lhares01.htm`），11 和 12 还按 Net Express 5.0、5.1 和 Server Express 4.0 SP2 的保留字表（`lhares01.htm`）：

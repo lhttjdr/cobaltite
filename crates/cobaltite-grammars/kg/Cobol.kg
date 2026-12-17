@@ -1376,7 +1376,8 @@ def nativeAlphabetType =
     NATIVE
 end
 
-def asciiAlphabetType = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+# [Fujitsu] ASCII came with V11.1: V11.0 (p. 95) lists STANDARD-1, STANDARD-2, NATIVE, EBCDIC and literals.
+def asciiAlphabetType = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF FUJITSU<11.1)
     ASCII
 end
 
@@ -3076,7 +3077,7 @@ def columnClause =
     # report-writer, screen-item
     # [MF] HRLHLHPDF508IMG (screen) and HRLHLHRWRI11IMG (report).
     ( COLUMN [NUMBER | %except(IBM ILE TANDEM FUJITSU ACU RM MF ISO<2002) NUMBERS]
-    | %except(ISO<2002) (COL [NUMBER | %except(MF) NUMBERS] | %except(MF) (COLUMNS | COLS))
+    | %except(ISO<2002) (%except(FUJITSU<11.1) COL [NUMBER | %except(MF) NUMBERS] | %except(MF) (COLUMNS | COLS))
     )
     
     # report-writer
@@ -4943,7 +4944,7 @@ end
 
 def computeStatement = %except(STDNUC2)
     COMPUTE
-    ((qualifiedDataName (%not memberStart) [pointedAt] | managedExpression) [rounded])+
+    (((%not (qualifiedDataName memberStart)) pointableName | managedExpression) [rounded])+
     ('=' | %except(ICONOSVS ICONVSC2 ICONMF FUJITSU<11.1) EQUAL | %only(MF FUJITSU>=11.1 ICONOSVS ICONVSC2 ICONMF) EQUALS)
     # Fujitsu: "=" alone up to V11.0 (V10.2 p. 269, V11.0); EQUAL and EQUALS from V11.1 (V12.2 p. 284)
     ( arithmeticExpression (%not booleanOperator)
@@ -5206,7 +5207,7 @@ def dtLinePos =
 end
 
 def dtColPos =
-    [AT | %except(MF) FROM] (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) COL | COLUMN | POSITION | %except(MF) POS) [NUMBER] [IS]
+    [AT | %except(MF) FROM] (%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF FUJITSU<11.1) COL | COLUMN | POSITION | %except(MF) POS) [NUMBER] [IS]
     ( [%except(MF) (PLUS | '+' | '-')] (identifier | literal)
     | %except(MF) (%at '(') arithmeticExpression
     | %only(MF) identifier: (qualifiedDataName: (dataName: (cobolWord: 'COL')))   # The special register of the directive MS.
@@ -5279,11 +5280,11 @@ private def displayedPhrase = %except(IBM TANDEM ISO)
 end
 
 def autoPhrase =
-    (AUTO | AUTO-SKIP | %only(GC ACU) 'AUTOTERMINATE')
+    (AUTO | %except(FUJITSU<11.1) AUTO-SKIP | %only(GC ACU) 'AUTOTERMINATE')
 end
 
 def backgroundPhrase =
-    ( (BACKGROUND-COLOR | BACKGROUND-COLOUR) [IS] (integer | identifier)
+    ( (BACKGROUND-COLOR | %except(FUJITSU<11.1) BACKGROUND-COLOUR) [IS] (integer | identifier)
     # No manual of Micro Focus has it (Visual COBOL and Enterprise Developer 3.0 to 11.0,
     # Net Express 3.0, Object COBOL 4.1), nor of any other dialect: kept to parse such programs.
     | %only(MF) %except(MF) 'BACK' integer
@@ -5291,7 +5292,7 @@ def backgroundPhrase =
 end
 
 def beepPhrase =
-    [NO] (BEEP | BELL)
+    [NO] (%except(FUJITSU<11.1) BEEP | BELL)
 end
 
 # Based on https://supportline.microfocus.com/documentation/acucorpproducts/docs/v6_online_doc/gtman3/gt3692.htm
@@ -5345,7 +5346,7 @@ def erasePhrase =
 end
 
 def foregroundPhrase =
-    ( (FOREGROUND-COLOR | FOREGROUND-COLOUR) [IS] (integer | identifier)
+    ( (FOREGROUND-COLOR | %except(FUJITSU<11.1) FOREGROUND-COLOUR) [IS] (integer | identifier)
     # No manual of Micro Focus has it (Visual COBOL and Enterprise Developer 3.0 to 11.0,
     # Net Express 3.0, Object COBOL 4.1), nor of any other dialect: kept to parse such programs.
     | %only(MF) %except(MF) 'FORE' integer
@@ -5353,7 +5354,7 @@ def foregroundPhrase =
 end
 
 def fullPhrase =
-    (FULL | LENGTH-CHECK)
+    (FULL | %except(FUJITSU<11.1) LENGTH-CHECK)
 end
 
 def gridPhrase =
@@ -5391,7 +5392,7 @@ def promptPhrase =
 end
 
 def requiredPhrase =
-    (REQUIRED | EMPTY-CHECK)
+    (REQUIRED | %except(FUJITSU<11.1) EMPTY-CHECK)
 end
 
 def reversePhrase =
@@ -5404,7 +5405,7 @@ def scrollPhrase =
 end
 
 def securePhrase =
-    (SECURE | NO-ECHO | NO ECHO)
+    (SECURE | %except(FUJITSU<11.1) NO-ECHO | NO ECHO)
 end
 
 def protectedPhrase =
@@ -7570,11 +7571,11 @@ def notOnSizeError = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3 ICONANS85)
     NOT [ON] SIZE ERROR nestedStatements
 end
 
-def onEscape = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+def onEscape = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF FUJITSU<11.1)
     [ON] ESCAPE nestedStatements
 end
 
-def notOnEscape = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
+def notOnEscape = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF FUJITSU<11.1)
     NOT [ON] ESCAPE nestedStatements
 end
 
@@ -7895,15 +7896,21 @@ end
 
 # * Fujitsu: (P1->P2)->X, ((P1->P2)->P3)->X, (P(1))->X, FUNCTION ADDR(Y)->X: the pointer
 # qualifier of 1.4.4 and its syntax rule 3 (p. 31 of V12.2), each pointer before the second
-# and later "->" in parentheses; a subscripted one in parentheses too.
+# and later "->" in parentheses; a subscripted one in parentheses too. V11.0 and V11.1 (p. 31)
+# draw the subscripted one without them, P(1)->X and (P1->P(1))->X, and V12.2 no longer.
 private def pointerExpression = %only(FUJITSU)
     pointerQualifier pointedAt [referenceModifier]
 
   where private def pointerQualifier =
-      ( '(' qualifiedDataName ')'
-      | '(' pointerQualifier '-' ++ '>' (qualifiedDataName | '(' qualifiedDataName ')') ')'
+      ( '(' pointerQualifier '-' ++ '>' pointerName ')'
       | (%at (FUNCTION 'ADDR')) function
-      | qualifiedDataName
+      | pointerName
+      )
+  end
+  where private def pointerName =
+      ( %except(FUJITSU<12) '(' qualifiedDataName ')'
+      | (%at (dataName [qualifier] ('-' ++ '>' | ')'))) qualifiedDataName
+      | %except(FUJITSU>=12) qualifiedDataName
       )
   end
 end
@@ -7911,6 +7918,14 @@ end
 # * Fujitsu: P1->X, i.e. the X at the address in P1.
 def pointedAt = %only(FUJITSU)
     '-' ++ '>' qualifiedDataName
+end
+
+# A name, or a pointer and what it points to (1.4.4, p. 31 of V12.2). A subscripted pointer
+# goes in parentheses from V12 (pointerExpression); V11.0 and V11.1 (p. 31) draw it without.
+private def pointableName =
+    ( (%at (dataName [qualifier] '-' ++ '>')) qualifiedDataName pointedAt
+    | qualifiedDataName [%except(FUJITSU>=12) pointedAt]
+    )
 end
 
 # [MF managed COBOL] What objects have: members, elements, and a type.
@@ -8104,7 +8119,7 @@ def identifier_format1 =
 end
 
 def identifier_format2 =
-    qualifiedDataName [pointedAt] [referenceModifier]
+    pointableName [referenceModifier]
 end
 
 # Cfr. ISO/IEC 1989:20xx FCD 1.0 (E), 8.4.2.1.1
@@ -8630,7 +8645,9 @@ def lessOrEqualOp    = %except(FLAGOSVS FLAGDOSVS ICONANS85) (LESS    [THAN] OR 
 
 # "UNEQUAL" is found in MicroFocus. 
 # - [MF - Relation Conditions]
-def unequalToOp      = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%only(MF ILE ACU FUJITSU HITACHI) UNEQUAL [TO]                 | %except(ISO<2014) '<' ++ '>')  end
+# [Fujitsu] "IS <>" came with V12: V12.2 draws it in the relation condition (6.3.3.1, p. 244), V11.1
+# (p. 244) and V11.0 do not.
+def unequalToOp      = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%only(MF ILE ACU FUJITSU HITACHI) UNEQUAL [TO]                 | %except(ISO<2014 FUJITSU<12) '<' ++ '>')  end
 
 # "EXCEEDS" and "EQUALS" are found in MicroFocus. 
 # - [MF - Relation Conditions]
@@ -9178,7 +9195,7 @@ end
 #   "Micro Focus RM/COBOL Syntax Summary"
 
 # An identifier with reference modification, for marks which only these have.
-private def referenceModified = qualifiedDataName [pointedAt] referenceModifier end
+private def referenceModified = pointableName referenceModifier end
 
 # [MF] Reference modification in CORRESPONDING is not ANS85 (HRLHLHPDF60U), which all dialects
 # of FLAG but MF have.

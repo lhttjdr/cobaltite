@@ -155,6 +155,14 @@ Known of NetCOBOL:
   list of V10.4 itself was not found.
 - `COMP-6` was only for .NET in V11.1 and came to the others with V12.0. Its list of
   words has it, and `COL`, since V11.1. The lists of V12.0 and V12.2 are the same.
+- The syntax diagrams of the Language References V11.0, V11.1 and V12.2, compared section by
+  section: V11.1 brought `ASCII` in `ALPHABET`, `COL` for `COLUMN`, `ON ESCAPE` and `NOT ON
+  ESCAPE`, and `AUTO-SKIP`, `BEEP`, `LENGTH-CHECK`, `EMPTY-CHECK`, `NO-ECHO`,
+  `FOREGROUND-COLOUR` and `BACKGROUND-COLOUR` in `ACCEPT` and `DISPLAY` of chapter 10, besides
+  `EQUAL` and `EQUALS` of `COMPUTE` and `LOCK` after `REEL` and `UNIT` of `CLOSE`; V12 brought
+  `IS <>`, and the parentheses around a subscripted pointer before `->`, which V11.0 and V11.1
+  draw without (1.4.4). The tests are the variants `@11.0` and `@11.0-11.1` of the Fujitsu
+  diagrams in `crates/cobaltite-parser/tests/diagrams/fujitsu`.
 - V13.0 added parts of words in `COPY` and `REPLACE`, groups with items which are not
   numeric in `ADD` and `SUBTRACT CORRESPONDING`, a `TRAILING` phrase of `INSPECT`,
   integer and numeric functions as the source of `MOVE`, `LENGTH` wherever there can be an

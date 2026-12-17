@@ -79,6 +79,7 @@ NetCOBOL について分かっていること：
 
 - `LOCAL-STORAGE` と `RECURSIVE` は、リリースノートによれば V10.4 で入りました（ほかのシステム向けの V10.5 はどちらも持っていません：その語は V10.2 のものです）。V11.0 はさらに 5 つの語を持ち、UTF-32 と文字の変換に関わるものなので、そのバージョンのものとみなしています。V10.4 自体の一覧は見つかりませんでした。
 - `COMP-6` は V11.1 では .NET 用だけで、V12.0 でほかのものにも入りました。語の一覧は V11.1 からそれと `COL` を持っています。V12.0 と V12.2 の一覧は同じです。
+- V11.0、V11.1、V12.2 の言語解説書の構文図を節ごとに比べると、V11.1 で入ったのは `ALPHABET` の `ASCII`、`COLUMN` の代わりの `COL`、`ON ESCAPE` と `NOT ON ESCAPE`、第 10 章の `ACCEPT` と `DISPLAY` の `AUTO-SKIP`、`BEEP`、`LENGTH-CHECK`、`EMPTY-CHECK`、`NO-ECHO`、`FOREGROUND-COLOUR`、`BACKGROUND-COLOUR`、ほかに `COMPUTE` の `EQUAL` と `EQUALS`、`CLOSE` の `REEL` と `UNIT` の後の `LOCK` です。V12 で入ったのは `IS <>` と、`->` の前の添字付きポインタを囲む括弧で、V11.0 と V11.1 は括弧なしで描いています（1.4.4）。テストは `crates/cobaltite-parser/tests/diagrams/fujitsu` の富士通の構文図の変種 `@11.0` と `@11.0-11.1` です。
 - V13.0 は次のものを追加しました：`COPY` と `REPLACE` での語の一部、`ADD` と `SUBTRACT CORRESPONDING` での数字でないデータ項目を持つ集団項目、`INSPECT` の `TRAILING` 指定、`MOVE` の送り出し側としての整数関数と数値関数、整数が書けるところならどこでも `LENGTH`、`ACCEPT` と `DISPLAY` の `COMMAND-LINE`、そしてほかのコンパイラと同じような利用者語とゾーン 10 進数です。リリースノートは予約語について何も述べておらず、オプション `RSV` は V12 にも V13 にもセットを挙げていませんが、それは何の証明にもなりません：V11.1 の語についてもセットを持っていないからです。
 
 `MFLEVEL` のレベル。その指令についてのページ（11.0 からは `LANGLEVEL` と呼ばれます。Visual COBOL 11.0 の HRCDRHCDIR4E）により、1 から 9 は予約語の表の凡例（Server Express 4.0 SP2、Net Express 5.0、REUZE Developer 6.0d の `lhares01.htm`）、11 と 12 は Net Express 5.0、5.1 と Server Express 4.0 SP2 の予約語の表（`lhares01.htm`）にもよります：
