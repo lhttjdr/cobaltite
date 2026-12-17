@@ -473,7 +473,27 @@ Micro Focus では、`INITIALIZE` は既定で有効な指令 `INITPTR` によ�
 
 次のものはまだ実装していません：`ACCEPT` の中の `SIZE`；`TIME-OUT`；`CONTROL` の項目の中の `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB`、`ECHO`；`SCREEN SECTION` の中の `OCCURS` と `GLOBAL`；`USING` または `FROM` を伴う `SECURE`；`SEPARATE` でない符号付きの数値；文の中で画面項目の後に置かれたオプション；入れ子プログラムを囲むプログラムの画面。
 
-ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"window1"` があるときに使えます。Visual COBOL 11.0 の書籍 "ACUCOBOL-GT window syntax"、BKUIUIWNSY）は解析されます：`DISPLAY WINDOW`、`DISPLAY LINE`、`DISPLAY BOX` とその任意の順の指定、`CLOSE WINDOW`、`ACCEPT` の `BEFORE TIME`（BKUIUIWNSY01IMG から 03IMG、BKUIUIWNSYS003F001 から F003）。この指令は BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW、WRAP を予約し、`ENDP` の前に COLOR をプリプロセッサに渡すと COLOR も予約します（BKUIUIWNSYS002、004）。プリプロセッサへの指令のうち COLOR と NOERRQ は受け付け、AUTOCLOSE は拒否します。プログラムを実行するときには、これらの文は拒否されます。ページが述べているのは、ウィンドウの位置、その後の位置付きの `ACCEPT` と `DISPLAY` がウィンドウの隅から数えられること、`ERASE`、`REVERSED`、`POP-UP` と `CLOSE WINDOW` の働き、`BEFORE TIME` が入力が始まるまで 100 分の 1 秒単位で数えることです。線、ボックス、影をどの文字で描くか（"the line-drawing set of the terminal"、または "equivalent ASCII characters"）、ウィンドウの端を越えるテキストがどうなるか、ウィンドウ構文の開始時と終了時に何が再表示されるかは述べていません。まだ検査していないもの：これらの文と `EXIT PROGRAM` がそれぞれ単独の行にあること、固定形式であること、`COPY REPLACING` や `REPLACE` がないこと（BKUIUIWNSYS004）。
+ACUCOBOL-GT のウィンドウ構文（Micro Focus では指令 `PREPROCESS"window1"` があるときに使えます。Visual COBOL 11.0 の書籍 "ACUCOBOL-GT window syntax"、BKUIUIWNSY、および Server Express 4.0 SP2 の uiwnsy）は解析されます：`DISPLAY WINDOW`、`DISPLAY LINE`、`DISPLAY BOX` とその任意の順の指定、`CLOSE WINDOW`、`ACCEPT` の `BEFORE TIME`（BKUIUIWNSY01IMG から 03IMG、BKUIUIWNSYS003F001 から F003）。この指令は BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW、WRAP を予約し、`ENDP` の前に COLOR をプリプロセッサに渡すと COLOR も予約します（BKUIUIWNSYS002、004）。プリプロセッサへの指令のうち COLOR と NOERRQ は受け付け、AUTOCLOSE は拒否します。
+
+次のものを実行します（BKUIUIWNSYS003F001 から F003、uiwnsy）：
+
+- `LINE`、`COLUMN`、`SIZE`、`LINES`、`ERASE`、`REVERSED`、`POP-UP AREA` のある `DISPLAY WINDOW`。指定がない、ゼロ、または画面の外にある位置は、一番上の行または最初の桁になります。指定がないかゼロの大きさは画面の端までです。`REVERSED` はウィンドウの前景色と背景色を入れ替え、`ERASE` を含みます。`POP-UP AREA` の項目には "system information" が入ります。ここではウィンドウの番号を 10 桁で入れます。`TITLE` は `BOXED` がなければ何もせず、`NO SCROLL` と `NO WRAP` は注記にすぎません。
+- `CLOSE WINDOW`：ウィンドウの下にあったものをもう一度表示し、そのウィンドウを作ったときに現行だったウィンドウが再び現行になります。開いているどのウィンドウも入れていない内容の項目はエラーです。ページはそのとき "undefined results" としているためです。
+- 現行のウィンドウの中の位置付きの `ACCEPT` と `DISPLAY` は、ウィンドウの隅から数え、ウィンドウの中に収まります。ウィンドウは "a virtual terminal screen" だからです：テキストはウィンドウの次の行に続き、ウィンドウに入らない部分は捨てられます。`DISPLAY SPACES UPON CRT` はウィンドウを空白にし、見た目は変えません。コンソールに対する位置なしの `ACCEPT` と `DISPLAY` はウィンドウの中には入りません。
+- 100 分の 1 秒単位の `BEFORE TIME`：時間内に何も打たれなければ `ACCEPT` は終わり、最初の文字で時間の計測は止まります。端末があるときだけです。
+
+次のものは拒否します。ページが何が起こるかを述べていないためです：
+
+- `DISPLAY LINE`、`DISPLAY BOX`、`BOXED`、`SHADOW`：どの文字で描くか（"the line-drawing set of the terminal"、または "equivalent ASCII characters"）。
+- `DISPLAY WINDOW` の `HIGHLIGHT`、`LOWLIGHT`、色、`WITH COLOR`：ウィンドウの中の文に効くかどうか。`REVERSED` のあるウィンドウの中の色と `REVERSE-VIDEO`：それらも入れ替わるかどうか。
+- 画面の端を越えるウィンドウ：ページは "extends off the screen" としか述べていません。
+- ウィンドウの中で：位置なしの `ACCEPT` または `DISPLAY`（その項目は "do not appear in the windows"）、`CURSOR`（ウィンドウの隅から数えるかどうか）、ウィンドウの最後の行より下の位置（ウィンドウが上がるのか画面が上がるのか）。
+- ウィンドウを作った後の、`DISPLAY SPACES UPON CRT` 以外の消去：`BLANK`、`ERASE`、`ALL X"01"`、`ALL X"02"`、位置を指定した `SPACE`。
+- 最後に開いたものではないウィンドウの `CLOSE WINDOW`：ページはその後どのウィンドウが現行になるかは述べていますが、その後に作られたウィンドウの何が表示されるかは述べていません。
+- `ON EXCEPTION` または `CRT STATUS` のある `BEFORE TIME`（時間切れでの終了が例外かどうか、どの状態になるか）、入力の記述にキーがあるときの `BEFORE TIME`、時間内に打たれた文字でないキー。
+- ウィンドウ構文の開始時と終了時に何が再表示されるか。これは `AUTOCLOSE` のためのものです。
+
+まだ検査していないもの：これらの文と `EXIT PROGRAM` がそれぞれ単独の行にあること、固定形式であること、`COPY REPLACING` や `REPLACE` がないこと（BKUIUIWNSYS004）。
 
 ### GnuCOBOL の画面
 
@@ -821,7 +841,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 | 報告書：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 のもの。`CODE`、`GLOBAL`、および後の規格にあるもの、たとえば `PRESENT WHEN`、`OCCURS`、複数の列、`SOURCE` の式は不可。プログラムは `LINE-COUNTER` を変えられない。GnuCOBOL ではそれより少ない。上述を参照 |
 | その他の宣言部分、宣言部分から外への `GO TO` | ✘ |
 | 標準入力、日付、時刻からの `ACCEPT` | ✔ `--input` の記述どおりにも。IBM と規格では、80 文字を超える項目は 80 文字のレコードとして複数行を受け取る。ただし `FROM CONSOLE` は除く |
-| 画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION` | ◐ Micro Focus と GnuCOBOL について。[Micro Focus](#micro-focus-の画面) と [GnuCOBOL](#gnucobol-の画面) を参照 |
+| 画面に対する `ACCEPT` と `DISPLAY`、`SCREEN SECTION` | ◐ Micro Focus（ACUCOBOL-GT のウィンドウ構文を含む）と GnuCOBOL について。[Micro Focus](#micro-focus-の画面) と [GnuCOBOL](#gnucobol-の画面) を参照 |
 | コマンドラインと環境に対する `ACCEPT` と `DISPLAY` | ✔ GnuCOBOL と Micro Focus について。[上述](#コマンドラインと環境)を参照 |
 | 通信モジュール：`CD`、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE`、`ACCEPT MESSAGE COUNT` | ✔ COBOL 85 規格について。GnuCOBOL でも同じように（cobc 3.2 はそれらに何もしない）；✘ IBM（持っていない）。[communication.md](communication.md) を参照 |
 | COBOL 85 のすべての組込み関数 | ✔ |

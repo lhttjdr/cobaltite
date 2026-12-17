@@ -473,7 +473,27 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER`、`S
 
 以下内容尚未实现：`ACCEPT` 中的 `SIZE`；`TIME-OUT`；`CONTROL` 的数据项中的 `PROTECT`、`GRID`、`LEFTLINE`、`OVERLINE`、`TAB` 和 `ECHO`；`SCREEN SECTION` 中的 `OCCURS` 和 `GLOBAL`；带 `USING` 或 `FROM` 的 `SECURE`；带符号的数字，除非是 `SEPARATE`；语句中屏幕项之后的选项；嵌套程序外层程序的屏幕。
 
-ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 时具有它；Visual COBOL 11.0 的书 "ACUCOBOL-GT window syntax"，BKUIUIWNSY）会被解析：`DISPLAY WINDOW`、`DISPLAY LINE` 和 `DISPLAY BOX`，其短语顺序任意，`CLOSE WINDOW` 以及 `ACCEPT` 中的 `BEFORE TIME`（BKUIUIWNSY01IMG 到 03IMG，BKUIUIWNSYS003F001 到 F003）。该指令保留 BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW 和 WRAP，在 `ENDP` 之前把 COLOR 交给预处理器时还保留 COLOR（BKUIUIWNSYS002、004）；给预处理器的指令中接受 COLOR 和 NOERRQ，拒绝 AUTOCLOSE。程序运行时这些语句被拒绝。页面说明了窗口的位置、之后带位置的 `ACCEPT` 和 `DISPLAY` 从窗口的角开始计算、`ERASE`、`REVERSED` 以及 `POP-UP` 与 `CLOSE WINDOW` 的作用，以及 `BEFORE TIME` 以百分之一秒计时直到开始输入。页面没有说明用哪些字符画线、框和阴影（"the line-drawing set of the terminal"，或 "equivalent ASCII characters"），超出窗口边缘的文本如何处理，以及窗口语法开始和结束时重新显示什么。尚未检查：这些语句和 `EXIT PROGRAM` 各自单独占一行、固定格式、没有 `COPY REPLACING` 或 `REPLACE`（BKUIUIWNSYS004）。
+ACUCOBOL-GT 的窗口语法（Micro Focus 在设置指令 `PREPROCESS"window1"` 时具有它；Visual COBOL 11.0 的书 "ACUCOBOL-GT window syntax"，BKUIUIWNSY，以及 Server Express 4.0 SP2 的 uiwnsy）会被解析：`DISPLAY WINDOW`、`DISPLAY LINE` 和 `DISPLAY BOX`，其短语顺序任意，`CLOSE WINDOW` 以及 `ACCEPT` 中的 `BEFORE TIME`（BKUIUIWNSY01IMG 到 03IMG，BKUIUIWNSYS003F001 到 F003）。该指令保留 BOX、BOXED、CENTERED、POP-UP、SCROLL、SHADOW、WINDOW 和 WRAP，在 `ENDP` 之前把 COLOR 交给预处理器时还保留 COLOR（BKUIUIWNSYS002、004）；给预处理器的指令中接受 COLOR 和 NOERRQ，拒绝 AUTOCLOSE。
+
+以下内容会执行（BKUIUIWNSYS003F001 到 F003，uiwnsy）：
+
+- 带 `LINE`、`COLUMN`、`SIZE`、`LINES`、`ERASE`、`REVERSED` 和 `POP-UP AREA` 的 `DISPLAY WINDOW`。未给出、为零或在屏幕之外的位置取最上面一行或第一列；未给出或为零的大小一直到屏幕边缘。`REVERSED` 交换窗口的前景色和背景色，并隐含 `ERASE`。`POP-UP AREA` 的数据项得到 "system information"：这里是 10 位数字的窗口编号。没有 `BOXED` 时 `TITLE` 不起作用，`NO SCROLL` 和 `NO WRAP` 只是说明性的。
+- `CLOSE WINDOW`：重新显示窗口下面原有的内容，创建该窗口时的当前窗口再次成为当前窗口。数据项中不是某个打开的窗口放入的内容时报错，因为页面说这时 "undefined results"。
+- 当前窗口中带位置的 `ACCEPT` 和 `DISPLAY` 从窗口的角开始计算，并限于窗口之内，因为窗口是 "a virtual terminal screen"：文本在窗口的下一行继续，窗口中放不下的部分被舍去。`DISPLAY SPACES UPON CRT` 把窗口设为空格，外观不变。针对控制台的不带位置的 `ACCEPT` 和 `DISPLAY` 不在窗口中。
+- 以百分之一秒为单位的 `BEFORE TIME`：如果在时限内没有输入，`ACCEPT` 结束；输入第一个字符时停止计时。仅在有终端时。
+
+以下内容会被拒绝，因为页面没有说明其结果：
+
+- `DISPLAY LINE`、`DISPLAY BOX`、`BOXED` 和 `SHADOW`：用哪些字符画（"the line-drawing set of the terminal"，或 "equivalent ASCII characters"）。
+- `DISPLAY WINDOW` 中的 `HIGHLIGHT`、`LOWLIGHT`、颜色和 `WITH COLOR`：它们是否适用于窗口中的语句。带 `REVERSED` 的窗口中的颜色和 `REVERSE-VIDEO`：它们是否也被交换。
+- 超出屏幕边缘的窗口：页面只说它 "extends off the screen"。
+- 在窗口中：不带位置的 `ACCEPT` 或 `DISPLAY`（其数据项 "do not appear in the windows"）、`CURSOR`（是否从窗口的角开始计算），以及窗口最后一行以下的位置（是窗口上移还是屏幕上移）。
+- 创建窗口之后，`DISPLAY SPACES UPON CRT` 以外的清除：`BLANK`、`ERASE`、`ALL X"01"`、`ALL X"02"` 以及在某个位置的 `SPACE`。
+- 关闭不是最后一个打开的窗口的 `CLOSE WINDOW`：页面说明了之后哪个窗口是当前窗口，但没有说明之后创建的窗口还显示什么。
+- 带 `ON EXCEPTION` 或 `CRT STATUS` 的 `BEFORE TIME`（超时结束是否算异常，给出什么状态）、输入描述中有按键时的 `BEFORE TIME`，以及时限内输入的不是字符的键。
+- 窗口语法开始和结束时重新显示什么，这是 `AUTOCLOSE` 的用途。
+
+尚未检查：这些语句和 `EXIT PROGRAM` 各自单独占一行、固定格式、没有 `COPY REPLACING` 或 `REPLACE`（BKUIUIWNSYS004）。
 
 ### GnuCOBOL 的屏幕
 
@@ -821,7 +841,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 | 报表：`REPORT SECTION`、`INITIATE`、`GENERATE`、`TERMINATE`、`SUPPRESS`、`USE BEFORE REPORTING` | ✔ COBOL 85 的报表，不包括 `CODE`、`GLOBAL` 以及后来的标准才有的内容，例如 `PRESENT WHEN`、`OCCURS`、多栏以及 `SOURCE` 的表达式。程序不能修改 `LINE-COUNTER`。对 GnuCOBOL 支持更少，参见上文 |
 | 其他说明性过程，从说明性过程中 `GO TO` 出去 | ✘ |
 | 从标准输入、日期和时间 `ACCEPT` | ✔ 也可以按 `--input` 的描述。对 IBM 和标准，超过 80 个字符的数据项获得多行，作为 80 个字符的记录，`FROM CONSOLE` 除外 |
-| 用于屏幕的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION` | ◐ 对 Micro Focus 和 GnuCOBOL，参见 [Micro Focus](#micro-focus-的屏幕) 和 [GnuCOBOL](#gnucobol-的屏幕) |
+| 用于屏幕的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION` | ◐ 对 Micro Focus（包括 ACUCOBOL-GT 的窗口语法）和 GnuCOBOL，参见 [Micro Focus](#micro-focus-的屏幕) 和 [GnuCOBOL](#gnucobol-的屏幕) |
 | 用于命令行和环境的 `ACCEPT` 和 `DISPLAY` | ✔ 对 GnuCOBOL 和 Micro Focus，参见[上文](#命令行和环境) |
 | 通信模块：`CD`、`RECEIVE`、`SEND`、`ENABLE`、`DISABLE`、`PURGE`、`ACCEPT MESSAGE COUNT` | ✔ 对 COBOL 85 标准，对 GnuCOBOL 也同样处理，因为 cobc 3.2 对它们什么都不做；✘ 对 IBM，IBM 没有它。参见 [communication.md](communication.md) |
 | COBOL 85 的所有内部函数 | ✔ |

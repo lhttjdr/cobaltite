@@ -918,17 +918,48 @@ And these are not done yet: `SIZE` in `ACCEPT`; `TIME-OUT`; `PROTECT`, `GRID`, `
 statement; screens of the program around a nested one.
 
 The window syntax of ACUCOBOL-GT, which Micro Focus has with the directive `PREPROCESS"window1"` (the book
-"ACUCOBOL-GT window syntax" of Visual COBOL 11.0, BKUIUIWNSY), is parsed: `DISPLAY WINDOW`, `DISPLAY LINE` and
-`DISPLAY BOX` with their phrases in any order, `CLOSE WINDOW` and `BEFORE TIME` in `ACCEPT` (BKUIUIWNSY01IMG to 03IMG,
-BKUIUIWNSYS003F001 to F003). The directive reserves BOX, BOXED, CENTERED, POP-UP, SCROLL, SHADOW, WINDOW and WRAP, and
-COLOR with COLOR given to the preprocessor before `ENDP` (BKUIUIWNSYS002, 004); of the directives for the
-preprocessor COLOR and NOERRQ are taken, and AUTOCLOSE is refused. The statements are refused when the program runs.
-The pages tell where a window is, that the later `ACCEPT` and `DISPLAY` with a position count from its corner, what
-`ERASE`, `REVERSED` and `POP-UP` with `CLOSE WINDOW` do, and that `BEFORE TIME` counts hundredths of a second until
-typing starts. They do not tell which characters draw lines, boxes and shadows ("the line-drawing set of the
-terminal", or "equivalent ASCII characters"), what becomes of text which goes past the edge of a window, or what is
-shown again when the window syntax starts and ends. Not checked yet: that the statements and `EXIT PROGRAM` are each
-alone on a line, the fixed format, and that there is no `COPY REPLACING` or `REPLACE` (BKUIUIWNSYS004).
+"ACUCOBOL-GT window syntax" of Visual COBOL 11.0, BKUIUIWNSY, and uiwnsy of Server Express 4.0 SP2), is parsed:
+`DISPLAY WINDOW`, `DISPLAY LINE` and `DISPLAY BOX` with their phrases in any order, `CLOSE WINDOW` and `BEFORE TIME`
+in `ACCEPT` (BKUIUIWNSY01IMG to 03IMG, BKUIUIWNSYS003F001 to F003). The directive reserves BOX, BOXED, CENTERED,
+POP-UP, SCROLL, SHADOW, WINDOW and WRAP, and COLOR with COLOR given to the preprocessor before `ENDP`
+(BKUIUIWNSYS002, 004); of the directives for the preprocessor COLOR and NOERRQ are taken, and AUTOCLOSE is refused.
+
+These are executed (BKUIUIWNSYS003F001 to F003, uiwnsy):
+
+- `DISPLAY WINDOW` with `LINE`, `COLUMN`, `SIZE`, `LINES`, `ERASE`, `REVERSED` and `POP-UP AREA`. A place which is
+  not given, zero or off the screen is the top line or the first column; a size which is not given or zero goes to the
+  edge of the screen. `REVERSED` exchanges the colours of the window and implies `ERASE`. The item of `POP-UP AREA`
+  gets "system information": here the number of the window in 10 digits. `TITLE` does nothing without `BOXED`, and
+  `NO SCROLL` and `NO WRAP` are documentary.
+- `CLOSE WINDOW`: what was under the window is shown again, and the window which was current when it was made is
+  current again. An item which no open window put there is an error, as the page gives "undefined results" then.
+- `ACCEPT` and `DISPLAY` with a position in the current window count from its corner and keep to it, as it is "a
+  virtual terminal screen": text goes on at the next line of the window, and what has no room in it is left out.
+  `DISPLAY SPACES UPON CRT` sets the window to spaces and leaves how it looks. `ACCEPT` and `DISPLAY` without a
+  position for the console are not in the window.
+- `BEFORE TIME`, in hundredths of a second: the `ACCEPT` ends if nothing is typed in time, and the first character
+  stops the time. Only with a terminal.
+
+These are refused, as the pages do not tell what happens:
+
+- `DISPLAY LINE`, `DISPLAY BOX`, `BOXED` and `SHADOW`: which characters draw them ("the line-drawing set of the
+  terminal", or "equivalent ASCII characters").
+- `HIGHLIGHT`, `LOWLIGHT`, colours and `WITH COLOR` in `DISPLAY WINDOW`: whether they count for the statements in the
+  window. Colours and `REVERSE-VIDEO` in a window with `REVERSED`: whether they are exchanged too.
+- A window which goes past the edge of the screen: the page tells only that it "extends off the screen".
+- In a window: `ACCEPT` or `DISPLAY` without a position (its items "do not appear in the windows"), `CURSOR` (whether
+  it counts from the corner of the window), and a place below its last line (whether the window goes up, or the
+  screen).
+- After a window was made, clearing other than `DISPLAY SPACES UPON CRT`: `BLANK`, `ERASE`, `ALL X"01"`, `ALL X"02"`
+  and `SPACE` at a place.
+- `CLOSE WINDOW` of a window which is not the last open one: the page tells which window is then current, but not what
+  is then shown of the windows made after it.
+- `BEFORE TIME` with `ON EXCEPTION` or `CRT STATUS` (whether the end by the time is an exception, and which status it
+  gives), with keys in a description of the input, and a key which is no character before the time is over.
+- What is shown again when the window syntax starts and ends, which `AUTOCLOSE` is for.
+
+Not checked yet: that the statements and `EXIT PROGRAM` are each alone on a line, the fixed format, and that there is
+no `COPY REPLACING` or `REPLACE` (BKUIUIWNSYS004).
 
 ### The screen of GnuCOBOL
 
@@ -2084,7 +2115,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |
 | Other declaratives, `GO TO` out of one | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input`. For IBM and the standard an item with more than 80 characters gets several lines, as records of 80 characters, except `FROM CONSOLE` |
-| `ACCEPT` and `DISPLAY` for the screen, `SCREEN SECTION` | ◐ for Micro Focus and GnuCOBOL, see [Micro Focus](#the-screen-of-micro-focus) and [GnuCOBOL](#the-screen-of-gnucobol) |
+| `ACCEPT` and `DISPLAY` for the screen, `SCREEN SECTION` | ◐ for Micro Focus, with the window syntax of ACUCOBOL-GT, and for GnuCOBOL, see [Micro Focus](#the-screen-of-micro-focus) and [GnuCOBOL](#the-screen-of-gnucobol) |
 | `ACCEPT` and `DISPLAY` for the command line and the environment | ✔ for GnuCOBOL and Micro Focus, see [above](#the-command-line-and-the-environment) |
 | The communication module: `CD`, `RECEIVE`, `SEND`, `ENABLE`, `DISABLE`, `PURGE`, `ACCEPT MESSAGE COUNT` | ✔ for the COBOL 85 standard, and in the same way for GnuCOBOL, as cobc 3.2 does nothing for them; ✘ for IBM, which does not have it. See [communication.md](communication.md) |
 | All intrinsic functions of COBOL 85 | ✔ |

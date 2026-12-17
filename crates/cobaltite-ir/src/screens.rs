@@ -58,6 +58,8 @@ struct Options {
     field: FieldOptions,
     size: Option<Expression>,
     control: Option<Place>,
+    /// BEFORE TIME of the window syntax, in hundredths of a second (BKUIUIWNSYS003F001).
+    time: Option<Expression>,
 }
 
 /// An entry of the SCREEN SECTION.
@@ -197,6 +199,9 @@ impl<'a> Lowerer<'a> {
                     Part::Node(n) if at.is_none() => at = Some(self.corner(n)?),
                     _ => return unsupported(s),
                 }
+            }
+            if options.time.is_some() {
+                return error(s, "not supported: BEFORE TIME in DISPLAY, as the page has it only for ACCEPT");
             }
             // Items of the SCREEN SECTION have their own places, also with MS.
             let is_screen = matches!(&shown, Some(Some(n)) if self.screen_item(n)?.is_some());
@@ -457,6 +462,7 @@ impl<'a> Lowerer<'a> {
                 Operand::Item(p) if matches!(&*p.kind, Kind::Text | Kind::RightText) => o.control = Some(p),
                 _ => return error(n, "the item of CONTROL has to be one of characters"),
             },
+            "timePhrase" => o.time = Some(self.raw(&only(n)?)?),
             "sizePhrase" => {
                 o.size = match self.raw(&only(n)?)? {
                     Expression::Number(n) if n.is_zero() => None,
@@ -507,6 +513,15 @@ impl<'a> Lowerer<'a> {
         if options.size.is_some() {
             return error(s, "not supported: ACCEPT with SIZE");
         }
+        if options.time.is_some() {
+            let ends = ["onException", "notOnException", "onEscape", "notOnEscape"];
+            if ends.iter().any(|e| phrase.has_child(e)) {
+                return error(s, "not supported: BEFORE TIME with ON EXCEPTION, as the page does not tell whether the end by the time is an exception");
+            }
+            if self.special_item("crtStatusIs", &[3])?.is_some() {
+                return error(s, "not supported: BEFORE TIME with CRT STATUS, as the page does not tell what the status is when the time is over");
+            }
+        }
         // It does nothing for ACCEPT.
         options.blank = None;
         let is_screen = self.screen_item(&target)?.is_some();
@@ -548,7 +563,7 @@ impl<'a> Lowerer<'a> {
             status: self.special_item("crtStatusIs", &[3])?,
             cursor: self.special_item("cursorIs", &[4, 6])?,
             comma_is_point: self.program.pictures.decimal_point_is_comma,
-            timeout: None,
+            timeout: options.time.clone(),
         };
         self.add(Operation::AcceptOnScreen(Box::new(form)), s);
         let failed = if phrase.has_child("onEscape") { "onEscape" } else { "onException" };
@@ -626,6 +641,79 @@ impl<'a> Lowerer<'a> {
             }
             _ => Ok(false),
         }
+    }
+
+    // -- the window syntax of ACUCOBOL-GT --------------------------------------
+
+    /// DISPLAY WINDOW of the window syntax of ACUCOBOL-GT, with PREPROCESS"window1"
+    /// (BKUIUIWNSYS003F003 of Visual COBOL 11.0, uiwnsy of Server Express 4.0 SP2). If the
+    /// statement is one, it is done.
+    pub fn display_window(&mut self, s: &Rc<Tree>) -> Result<bool> {
+        let Some(n) = s.child_named("displayWindow") else { return Ok(false) };
+        if self.rules.screens != Screens::MicroFocus {
+            return unsupported(s);
+        }
+        // The label `kind` has all of the statement after DISPLAY.
+        let n = n.child_named("kind").unwrap_or(n);
+        let kind = parts(&n).into_iter().find_map(|p| if let Part::Word(w) = p { Some(w) } else { None }).unwrap_or_default();
+        if kind != "WINDOW" {
+            return error(s, format!("not supported: DISPLAY {kind}, as the pages do not tell which characters draw its lines, but \"the best mode available\""));
+        }
+        let mut window = generic::Window { line: None, column: None, columns: None, lines: None, erases: false, is_reversed: false, area: None };
+        let mut seen: Vec<String> = Vec::new();
+        let mut phrases = nodes(&n);
+        while let Some(p) = phrases.pop() {
+            let name = p.name().unwrap_or_default();
+            if matches!(name, "windowPlace" | "windowSize" | "windowColour") {
+                phrases.extend(nodes(&p));
+                continue;
+            }
+            // "This keyword has already been used" is one of the errors of the preprocessor (uiwnsy).
+            let what = if name == "windowReverse" { "REVERSED" } else { name };
+            if seen.iter().any(|s| s == what) {
+                return error(&p, format!("{} is there twice", upper(&p)));
+            }
+            seen.push(what.to_string());
+            let value = || self.raw(&only(&p)?);
+            match name {
+                "windowLine" => window.line = Some(value()?),
+                "windowColumn" => window.column = Some(value()?),
+                "windowWidth" => window.columns = Some(value()?),
+                "windowHeight" => window.lines = Some(value()?),
+                "windowErase" => window.erases = true,
+                "windowReverse" => window.is_reversed = true,
+                // It only shows the title in the box of BOXED; NO SCROLL and NO WRAP are documentary.
+                "windowTitle" | "windowScroll" | "windowWrap" => {}
+                "windowPopUp" => {
+                    let place = self.changed(&only(&p)?)?;
+                    // "an elementary data item described by a PIC X(10) clause"
+                    if place.size != 10 || !matches!(&*place.kind, Kind::Text) || place.varies() {
+                        return error(&p, format!("{} of POP-UP AREA has to be an item of PIC X(10)", place.name));
+                    }
+                    window.area = Some(place);
+                }
+                "windowBoxed" | "windowShadow" => {
+                    return error(&p, format!("not supported: {} in DISPLAY WINDOW, as the pages do not tell which characters draw it", upper(&p)));
+                }
+                _ => return error(&p, format!("not supported: {} in DISPLAY WINDOW, as the pages do not tell what it does to a window", upper(&p))),
+            }
+        }
+        self.add(Operation::CallForScreen(ScreenCall::Window(Box::new(window))), s);
+        Ok(true)
+    }
+
+    /// CLOSE WINDOW of the window syntax (BKUIUIWNSYS003F002). If the statement is one, it is done.
+    pub fn close_window(&mut self, s: &Rc<Tree>) -> Result<bool> {
+        let Some(n) = s.child_named("closeWindow") else { return Ok(false) };
+        if self.rules.screens != Screens::MicroFocus {
+            return unsupported(s);
+        }
+        let area = self.place(&only(&n)?)?;
+        if area.size != 10 || !matches!(&*area.kind, Kind::Text) || area.varies() {
+            return error(&n, format!("{} of CLOSE WINDOW has to be an item of PIC X(10)", area.name));
+        }
+        self.add(Operation::CallForScreen(ScreenCall::CloseWindow { area }), s);
+        Ok(true)
     }
 
     // -- SCREEN SECTION ------------------------------------------------------

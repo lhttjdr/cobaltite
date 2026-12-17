@@ -438,14 +438,11 @@ programs which are not known yet (see [Execute more of COBOL](#execute-more-of-c
 `COMP-3` with a sign and `COMP-X` first. Each rule which is found goes into
 [MF-run](../crates/cobaltite-rules/rules/MF-run.toml) with the manual and the page it is from.
 
-The window syntax of ACUCOBOL-GT (`PREPROCESS"window1"`, BKUIUIWNSY of Visual COBOL 11.0) is parsed, and its
-statements are refused when run. Next: execute `DISPLAY WINDOW` with its place, `SIZE`, `LINES`, `ERASE`, `REVERSED`
-and `POP-UP`, `CLOSE WINDOW`, the positions of `ACCEPT` and `DISPLAY` from the corner of the current window, and
-`BEFORE TIME` (hundredths of a second, until typing starts), on the screen of Micro Focus. What the pages leave open
-stays refused: `BOXED`, `SHADOW`, titles, `DISPLAY LINE` and `DISPLAY BOX` (which characters draw them), text past
-the edge of a window, `HIGHLIGHT`, `LOWLIGHT` and the colours of a window (whether they count for the statements in
-it), `WITH COLOR`, and AUTOCLOSE. Also to check when the source is read: the statements and `EXIT PROGRAM` each alone
-on a line, the fixed format, no `COPY REPLACING` or `REPLACE`, and ANS85 (BKUIUIWNSYS004).
+The window syntax of ACUCOBOL-GT (`PREPROCESS"window1"`, BKUIUIWNSY of Visual COBOL 11.0) is executed on the screen of
+Micro Focus, but for what the pages leave open (compatibility.md). Still to do: check when the source is read that the
+statements and `EXIT PROGRAM` are each alone on a line, the fixed format, no `COPY REPLACING` or `REPLACE`, and ANS85
+(BKUIUIWNSYS004); search other manuals of ACUCOBOL-GT for the characters of `BOXED`, `SHADOW`, `DISPLAY LINE` and
+`DISPLAY BOX`, and for the colours of a window.
 
 The XML syntax of Micro Focus needs `PREPROCESS(PREXML)` (BKDIDIXMLOS002, HRLHLHXMLS16), and an `XD` has no `TYPEDEF`,
 `EXTERNAL`, `THREAD-LOCAL`, `VALUE` or `ANY LENGTH` (BKDIDIXMLES004): to check, with a mark as `WINDOW1` has. XML

@@ -103,6 +103,27 @@ pub struct Screen {
     after_accept: usize,
     after_display: usize,
     pub cursor: usize,
+    /// How often it went up by a line.
+    scrolls: usize,
+}
+
+/// Where the statements with each verb ended on a screen, and its colours of what is cleared,
+/// which a window of the window syntax keeps while another one is used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Marks {
+    pub after_accept: usize,
+    pub after_display: usize,
+    pub cursor: usize,
+    pub colours: (u8, u8),
+}
+
+/// A rectangle on the screen, from 0 on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Area {
+    pub top: usize,
+    pub left: usize,
+    pub lines: usize,
+    pub columns: usize,
 }
 
 impl Screen {
@@ -110,7 +131,43 @@ impl Screen {
         let (lines, columns) = (lines.max(1), columns.max(1));
         let look = Look { foreground: 7, background: 0, blinks: false, is_reverse: false, is_underlined: false, is_bold: false, is_dim: false };
         let cells = vec![Cell { byte: b' ', look }; lines * columns];
-        Screen { lines, columns, cells, colours: (7, 0), after_accept: 0, after_display: 0, cursor: 0 }
+        Screen { lines, columns, cells, colours: (7, 0), after_accept: 0, after_display: 0, cursor: 0, scrolls: 0 }
+    }
+
+    /// How often it went up by a line.
+    pub fn scrolls(&self) -> usize {
+        self.scrolls
+    }
+
+    pub fn marks(&self) -> Marks {
+        Marks { after_accept: self.after_accept, after_display: self.after_display, cursor: self.cursor, colours: self.colours }
+    }
+
+    /// What is in an area, as a screen of its own with these marks.
+    pub fn part(&self, a: Area, marks: Marks) -> Screen {
+        let mut part = Screen::new(a.lines, a.columns);
+        for (line, row) in part.cells.chunks_mut(a.columns).enumerate() {
+            let start = (a.top + line) * self.columns + a.left;
+            row.copy_from_slice(&self.cells[start..start + a.columns]);
+        }
+        let last = part.cells.len();
+        (part.after_accept, part.after_display, part.cursor, part.colours) = (marks.after_accept.min(last), marks.after_display.min(last), marks.cursor.min(last - 1), marks.colours);
+        part
+    }
+
+    /// Puts what a part has back into its area, with the cursor where it is in the part.
+    pub fn put_part(&mut self, a: Area, part: &Screen) {
+        for (line, row) in part.cells.chunks(a.columns).enumerate() {
+            let start = (a.top + line) * self.columns + a.left;
+            self.cells[start..start + a.columns].copy_from_slice(row);
+        }
+        self.cursor = (a.top + part.cursor / a.columns) * self.columns + a.left + part.cursor % a.columns;
+    }
+
+    /// Sets the characters from a place on to spaces, and leaves how they look.
+    pub fn spaces(&mut self, from: usize) {
+        let from = from.min(self.cells.len());
+        self.cells[from..].iter_mut().for_each(|c| c.byte = b' ');
     }
 
     pub fn columns(&self) -> usize {
@@ -169,6 +226,7 @@ impl Screen {
     }
 
     fn scroll(&mut self) {
+        self.scrolls += 1;
         self.cells.drain(..self.columns);
         self.cells.resize(self.lines * self.columns, self.empty());
     }
