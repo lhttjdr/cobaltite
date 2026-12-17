@@ -110,11 +110,24 @@ and 7.0; 8.0, 10.0 and 11.0. Left out: what the tables of 2.1 to 5.0 call contex
 too, but which is an SQL type as the others are (GUID-4F4D6B22 of 11.0) and the only one their context
 tables leave out. Tests: `micro_focus_versions_of_reserved_words`, `micro_focus_levels_within_a_version`,
 `micro_focus_object_orientation_directive` and `levels_of_micro_focus` in
-`crates/cobaltite-parser/tests/dialects.rs`. Levels 13 and 14 take the table of Net Express 5.0, which is that of REUZE Developer 6.0d but for a second row of
-`BINARY` (`lhares01` on microfocus.com, 2026-12-17): its levels go up to MF14, "Net Express 6.0 and Server Express
-6.0", and none of its words has 13 or 14. ◐: levels 1 to 9 have only the marks of the table of Object COBOL 4.1, a
-product of level 10; 15 only those of Enterprise Developer 2.1, as no table of Net Express 6.0 SP1, 5.1 WrapPack 5,
-Studio Enterprise Edition 6.0 or Visual COBOL R1 was found (microfocus.com: `documentation/` with
+`crates/cobaltite-parser/tests/dialects.rs`. Levels 1 to 9 take the table of Appendix D (pp. 81 to 83) of the Language Reference of Micro Focus COBOL for UNIX,
+as HP printed it for MPE/iX 5.0 (`reference/micro-focus/cobol-for-unix-hp-mpeix-5.0/`), whose column MF gives for
+each word the level of the directive, MF(1) to MF(10) (COBOL 3.2), which reserves it. On these levels it agrees with
+the table of Object COBOL 4.1 but for three things: it has no `MODIFIED` (Object COBOL 4.1: level 7); it marks
+`RIGHT-JUSTIFY` `MF` with no number, taken here as 3, the level of `LEFT-JUSTIFY` in it and of both in Object COBOL
+4.1; and with MFOO it reserves only `SELFCLASS` (p. 83), not `SELF`, `METHOD`, `INVOKE` and the other words of
+object orientation. Levels 13 to 15 take the table of Net Express 5.0 with the words which the guides "Upgrading to
+Visual COBOL" of 2.0 and 10.0 (pp. 5 and 6, "MFLEVEL of some Micro Focus product releases and reserved words added
+for them") list as added at 14 (Net Express and Server Express 6.0: `BIT`, `BOOLEAN`, `GROUP-USAGE`) and at 15 (6.0
+WrapPack 2 and 5.1 WrapPack 5: `DATA-POINTER`, `OBJECT-REFERENCE`); none at 13. The table of REUZE Developer 6.0d
+(`lhares01` on microfocus.com, 2026-12-17), whose levels go up to MF14, "Net Express 6.0 and Server Express 6.0",
+is that of Net Express 5.0 but for a second row of `BINARY`, and has none of the three at 14; the tables of 3.0 on
+date them at 14 as the guides do. The words which the guides list as added at 16 (Visual COBOL R4: `ATTRIBUTES`,
+`ENCODING`, `NAMESPACE`, `NAMESPACE-PREFIX`, `VALIDATING`, `XML-DECLARATION`, `XML-SCHEMA`; the guides print
+`NAMESPACE-` and `XML-`, cut short, and the tables of 3.0 have the two at 16) are reserved at 16 by the tables of
+2.1 to 2.3 too, which have no column above MF15 and list five of them with no mark. ◐: 13 to 15 rest on these
+lists, as no table of Net Express 6.0 SP1, 5.1 WrapPack 5, Studio Enterprise Edition 6.0 or Visual COBOL R1 was
+found (microfocus.com: `documentation/` with
 `net-express/nx60`, `nx60sp1`, `nx60sp2`, `nx51ws02` to `nx51ws06`, `server-express/sx51`, `sx51ws05`, `sx60`,
 `sx60sp1`, `studio-enterprise-edition/see60`, `visual-cobol/vcr1`, `vcr2`, `reuze/51`, `60`, `60sv` and
 `lhares01.htm` answer 404; Wayback Machine:
