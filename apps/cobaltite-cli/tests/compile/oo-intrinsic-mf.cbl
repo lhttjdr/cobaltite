@@ -12,7 +12,9 @@
       * and "description" (clcmp501, clcmpx01, clpicx01), "getValue"
       * (clintr06), the class methods "maximumSize", "size",
       * "storingObjects", "isComp5", "containsCharacters" and
-      * "baseClass" (clintr01, clcmp507, clpicx09), CobolPicX32
+      * "baseClass" (clintr01, clcmp507, clpicx09; "maximumSize" of
+      * cobolpicx is that of intrinsic, clintr0h, maxnumberbytes of
+      * base.cbl), CobolPicX32
       * (clpi3200) and PicXToObject (clpixt00). "at" outside the data
       * raises an exception, which ends the run.
        ENVIRONMENT DIVISION.
@@ -100,6 +102,8 @@
            DISPLAY R
            INVOKE COBOLComp5 "maximumSize" RETURNING W
            DISPLAY W
+           INVOKE cobolpicx "maximumSize" RETURNING L
+           DISPLAY L
            INVOKE C "size" RETURNING L
            DISPLAY L
            INVOKE C "storingObjects" RETURNING R

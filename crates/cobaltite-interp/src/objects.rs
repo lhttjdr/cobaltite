@@ -1536,7 +1536,7 @@ impl<'a> Machine<'a> {
             self.objects[object].is_gone = true;
             self.give_object("finalize", invoke, None)?;
         } else {
-            return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
+            return wrong(callback_refused(which, name));
         }
         Ok(invoke.then)
     }
