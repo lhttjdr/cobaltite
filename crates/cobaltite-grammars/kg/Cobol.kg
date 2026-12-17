@@ -5932,7 +5932,7 @@ def openStatement =
       | %except(STDSEQ2 STDREL2 STDINX2) EXTEND [sharingPhrase] [retryPhrase] (fileName openOptions)+
       )+
     | # [MF] HRLHLHPDFA07 format 3: synchronization items.
-      %only(MF) (identifier)+
+      %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (identifier)+
     )
 
   where private def openOptions =
