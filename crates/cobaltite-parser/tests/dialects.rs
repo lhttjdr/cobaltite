@@ -3216,7 +3216,8 @@ fn micro_focus_what_5_0_added() {
     let class = |header: &str| format!("CLASS-ID C1 {header}.\nEND CLASS C1.\n");
     let method = |header: &str| format!("CLASS-ID. C1.\nMETHOD-ID M1 {header}.\nPROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.\n");
     let mut added = vec![file("", "REWRITE R FROM \"X\"."), file("", "RELEASE R FROM \"X\".")];
-    for h in ["SYNC", "STATIC", "IS STATIC", "EXTENSION", "PUBLIC", "INTERNAL PROTECTED", "FINAL", "ABSTRACT", "ATTRIBUTE ATT1", "USING PAR1"] {
+    // SYNC goes by the lists of changes, from level 16 (micro_focus_managed_by_the_lists_of_changes).
+    for h in ["STATIC", "IS STATIC", "EXTENSION", "PUBLIC", "INTERNAL PROTECTED", "FINAL", "ABSTRACT", "ATTRIBUTE ATT1", "USING PAR1"] {
         added.push(method(h));
     }
     for source in &added {
@@ -3780,6 +3781,18 @@ fn micro_focus_by_the_list_of_changes() {
         }
         assert_ne!(objections(&source, "MF:21"), [""; 0], "{value}");
     }
+    // Format 5 of qualification, G1::N1 (HRLHLHCLANU045F001 of 9.0; Cumulative Changes 10.0, p. 22): a
+    // qualified data name at every level, as only the analysis tells it from the access of a member
+    // of an object; it reports it before level 22 (qualification_with_colons in cobaltite-interp).
+    fn has(tree: &Rc<Tree>, name: &str) -> bool {
+        tree.is_node_named(name) || tree.children().iter().any(|c| has(c, name))
+    }
+    let qualified = program("01 G1. 05 N1 PIC X.\n01 S PIC X.", "MOVE G1::N1 TO S.", "");
+    for level in ["MF:21", "MF:22", "MF"] {
+        assert_eq!(objections(&qualified, level), [""; 0], "{level}");
+        let tree = parse(&qualified, level).tree.unwrap();
+        assert!(has(&tree, "qualifiedDataName") && !has(&tree, "memberAccess"), "{level}");
+    }
     let function = |clauses: &str| {
         format!(
             "IDENTIFICATION DIVISION. FUNCTION-ID. F1 {clauses}.\nDATA DIVISION. LINKAGE SECTION. 01 R PIC X.\n\
@@ -3879,4 +3892,83 @@ fn micro_focus_managed_by_level() {
     }
     by_level("ATTRIBUTE-ID AT1.\nEND ATTRIBUTE.\n", 18);
     by_level(&program("01 V PIC X VOLATILE.", "DISPLAY V."), 18);
+}
+
+/// More of managed and native COBOL by level, from the lists of changes (Cumulative Changes from
+/// Server Express to Visual COBOL for Eclipse (UNIX) 12.0, CC; the same of Visual COBOL for Visual
+/// Studio 10.0, VS): reported at the level before it, taken from its own. From level 16: the SYNC
+/// modifier of a method (2010 R4, CC p. 104, VS p. 95), LIST and DICTIONARY with CREATE, RESET and
+/// the KEY and VALUE phrases of READ, WRITE, REWRITE, DELETE and PERFORM VARYING (2.0, CC p. 101),
+/// subscripts in square brackets (2.0, CC p. 102), METHOD of a method group (2.1, VS p. 88; on JVM
+/// 2.1 Update 1, CC p. 95), PARAM before a named argument and optional parameters (2.2, CC p. 92).
+/// From level 17: parameters and RETURNING in the header of a method or a delegate, and CONSTANT
+/// on a field (2.2 Update 1, CC pp. 87 and 88). From level 18: TYPE OF type-name[ANY] (2.3, CC p.
+/// 81), generic iterators and the class conditions DBCS, KANJI and JAPANESE (2.3 Update 1, CC pp.
+/// 75 and 76), which HRLHLHDBCS0ZU903 of Enterprise Developer 2.1 and lhdbcs0z of Net Express 5.0
+/// call "not supported".
+#[test]
+fn micro_focus_managed_by_the_lists_of_changes() {
+    // Reported: an objection of strict mode, or text which no rule took, which is reported as skipped
+    // (an empty unknown node, which a data entry has before its period, is none).
+    fn skipped(tree: &Rc<Tree>) -> bool {
+        (tree.is_node_named("unknown") && !tree.children().is_empty()) || tree.children().iter().any(skipped)
+    }
+    let by_level = |source: &str, level: u32| {
+        let from = format!("MF:{level}");
+        let before = format!("MF:{}", level - 1);
+        for dialect in [from.as_str(), "MF"] {
+            let r = parse(source, dialect);
+            assert!(r.valid && !r.tree.as_ref().is_some_and(skipped), "{dialect}: {source}");
+            assert_eq!(objections(source, dialect), [""; 0], "{dialect}: {source}");
+        }
+        let r = parse(source, &before);
+        assert!(!r.valid || !r.warnings.is_empty() || r.tree.as_ref().is_some_and(skipped), "{before}: {source}");
+    };
+    let method = |locals: &str, statements: &str| {
+        format!(
+            "CLASS-ID C1.\nMETHOD-ID M1.\nLOCAL-STORAGE SECTION.\n{locals}\nPROCEDURE DIVISION.\n{statements}\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n"
+        )
+    };
+    let list = "01 L LIST[STRING].\n01 D DICTIONARY[STRING STRING].\n01 S STRING.";
+    for source in [
+        "CLASS-ID C1.\nMETHOD-ID M1 SYNC.\nPROCEDURE DIVISION.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n".to_string(),
+        method(list, "CREATE L"),
+        method(list, "RESET L"),
+        method(list, "READ D INTO S KEY 'K'"),
+        method(list, "WRITE D FROM S KEY 'K'"),
+        method(list, "REWRITE D FROM S KEY 'K'"),
+        method(list, "DELETE D VALUE 'V'"),
+        method(list, "PERFORM VARYING KEY K1 AS STRING VALUE V1 AS STRING THROUGH D\nCONTINUE\nEND-PERFORM"),
+        method("01 A BINARY-LONG OCCURS 3.\n01 N BINARY-LONG.", "SET N TO A[0]"),
+        method("01 D1 TYPE System.Action.", "SET D1 TO METHOD SELF::M2"),
+        method("01 O1 OBJECT REFERENCE.\n01 N BINARY-LONG.", "SET N TO O1::M2(1 PARAM P1 = 2)"),
+        "CLASS-ID C1.\nMETHOD-ID M1.\nPROCEDURE DIVISION USING BY VALUE P1 AS BINARY-LONG = 5.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n".to_string(),
+    ] {
+        by_level(&source, 16);
+    }
+    for source in [
+        "CLASS-ID C1.\nMETHOD-ID M1 (P1 AS BINARY-LONG) RETURNING R AS BINARY-LONG.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n",
+        "DELEGATE-ID D1 (P1 AS STRING).\nEND DELEGATE.\n",
+        "CLASS-ID C1.\n01 K BINARY-LONG CONSTANT VALUE 1.\nEND CLASS C1.\n",
+    ] {
+        by_level(source, 17);
+    }
+    // TYPE OF, a primary-expression, alone and as the base of a member (GUID-CF8F85BD).
+    by_level(&method("01 T TYPE System.Type.", "SET T TO TYPE OF List[ANY]"), 18);
+    by_level(&method("01 S STRING.", "DISPLAY TYPE OF Dictionary[ANY ANY]::FullName"), 18);
+    by_level("CLASS-ID C1.\nITERATOR-ID I1 YIELDING R AS T USING T.\nGOBACK.\nEND ITERATOR.\nEND CLASS C1.\n", 18);
+    for class in ["DBCS", "KANJI", "JAPANESE"] {
+        by_level(&program("01 A PIC X(4).", &format!("IF A IS {class} DISPLAY A END-IF.")), 18);
+    }
+    // What had these words before is taken at the levels before: a named argument without PARAM, as
+    // custom attributes have it, subscripts in parentheses and the header of a procedure division.
+    let taken = |source: &str, dialect: &str| {
+        let r = parse(source, dialect);
+        assert!(r.valid && r.warnings.is_empty() && !r.tree.as_ref().is_some_and(skipped), "{dialect}: {source}");
+    };
+    taken(&method("01 O1 OBJECT REFERENCE.\n01 N BINARY-LONG.", "SET N TO O1::M2(1)"), "MF:15");
+    taken(&method("01 A BINARY-LONG OCCURS 3.\n01 N BINARY-LONG.", "SET N TO A(1)"), "MF:12");
+    taken("CLASS-ID C1.\nMETHOD-ID M1.\nPROCEDURE DIVISION USING BY VALUE P1 AS BINARY-LONG RETURNING R AS BINARY-LONG.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n", "MF:12");
+    taken(&method("01 T TYPE System.Type.", "SET T TO TYPE OF List[STRING]"), "MF:17");
+    taken(&method("01 T TYPE System.Type.", "SET T TO TYPE OF STRING"), "MF:17");
 }

@@ -1498,8 +1498,10 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `occurrencesOf`, `remove` of one there, `size`, `isEmpty`, `isIndexed` (0) and `finalize`.
 - An IdentityDictionary (`identitydictionary is class "idictnry"`, clidic00) "ofValues" with
   Association as its template, as a Dictionary above, but which finds a key "only if the
-  dictionary contained the same object reference". Its `includes` and `occurrencesOf` are refused,
-  as no page tells whether it compares the data by value too.
+  dictionary contained the same object reference". Keys which are intrinsic data it compares by
+  their bytes, and its data by "equal" for `includes` and `occurrencesOf`, as the class-library
+  source of Personal COBOL for Windows 1.1 (idictnry.cbl, dictinry.cbl, 1996) has them where the
+  pages are silent.
 - A Dictionary or IdentityDictionary "ofAssociations", which "will actually store instances of
   assocTemplate" (cldict0r): "the actual dictionary only stores the object handles to the
   associations" (opfwcl), so what `setData` of one stores is what `at` gives back. `add` of an
@@ -1508,11 +1510,47 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   a new association (cldict07); `associationAt` (cldict02), `includesAssociation` and
   `removeAssociation` of one which it holds (cldict0p, cldict0y); and `at`, `atOrNil`,
   `includesKey`, `removeKey`, `size`, `isEmpty` and `finalize` as of a Dictionary "ofValues".
-  Refused, as no page tells: `add` and `includesAssociation` of another association with the key
-  of one which it holds (whether it replaces it, and whether associations or keys are compared),
-  `removeAssociation` of one which it does not hold, `setkey` of an association which it holds,
-  an instance of another template, and `includes` and `occurrencesOf`, of which no page tells
-  whether they look for an association or for data.
+  dictinry.cbl of Personal COBOL 1.1 looks for an association by "equal", which an association
+  has of Intrinsic and which compares the keys (intrnsic.cbl, associtn.cbl): so another
+  association with the key of one which it holds is not added, is included, and
+  `removeAssociation` of it removes that one; `removeAssociation` of an association of a key
+  which it does not hold raises exception 12, "The element searched for does not exist"
+  (oocobol.err); `includes` and `occurrencesOf` look for the data. Refused, as no page tells:
+  `setkey` of an association which it holds, as the dictionary looks for a key from the slot of
+  its hash (findKey of dictinry.cbl), and an instance of another template.
+- Of both kinds of Dictionary and IdentityDictionary, as the pages and, where they are silent,
+  dictinry.cbl tell: `keyAtData` of data which it holds once and `keyAtDataByIdentity` of an
+  object (cldict0k, cldict0o), which raise an exception for data which it does not hold;
+  `atOrNil` of a key which it does not hold gives low-values for intrinsic data (cldict06);
+  `keys`, a ValueSet of the keys of the size of the dictionary (cldict0l); `data` and
+  `associations` of a dictionary of one entry or none, an OrderedCollection (cldict0c, cldict03;
+  of one "ofValues" `associations` is refused, as dictinry.cbl makes values of the template of the
+  associations); `copy` and `basicCopy`, a shallow copy (cldict0a, cldict08); `deepCopy`, a shallow
+  copy of key, data pairs and of one "ofAssociations" a copy of each association (cldict0d,
+  collectn.cbl); `copyEmptyWithSize` (cldict0b); `grow` (cldict14); `deepFinalizeWithDepth` of a
+  depth of 1 or more, which finalizes the associations, or the keys and data which are objects,
+  and then the dictionary (cldict0g, clcoll0m); `removeAllAssociations` of the associations of
+  another Dictionary "ofAssociations" (cldict10), which raises exception 10, "Collections are
+  incompatible", for one of the other kind; `ofValuesAuto` and `ofAssociationsAuto`, which make
+  the association template of the key and data templates (cldict0v, cldict0s). `remove`,
+  `ofReferences` and `withAll` raise exception 16, "Class should not implement this method"
+  (cldict0x, cldict0t, cldict13, base.cbl).
+- The SystemDictionary (`systemDictionary is class "systemd"`, clsyst00), which "Enables you to
+  store objects associated with 32 character keys": `at`, `atPut`, `removeKey` of a key of 32
+  characters, and `atz`, `atzPut`, `removeKeyz` of a null-terminated one, which systemd.cbl of
+  Personal COBOL 1.1 fills with spaces (clsyst01 to clsyst08); `new` raises exception 16 (clsyst06).
+  Refused: keys which begin with "MFCL", which "all class library keys" begin with, as the class
+  library keeps none of its own here; a key without a null in 33 characters, longer than "a
+  maximum of 32 bytes"; an empty null-terminated key, of which systemd.cbl moves a reference
+  modification of length zero.
+- A SymbolTable (`SymbolTable is class "symbtab"`, clsymb00): `new` (clsymb04), `atPut` and
+  `atOrNil` of a key which is "a null-terminated string which can be up to 32 characters long"
+  (clsymb02, clsymb01), `size`, `isEmpty` and `finalize`. Refused: a key which ends with a space,
+  as the pages do not tell whether it is the key without the spaces, and the other methods, of
+  which the pages do not tell what they do with such keys.
+- CobolComp5Association (`CobolComp5Association is class "compasoc"`, clcmpa00), which "maps pic
+  x(4) comp-5 items to object references": as a clone of Association of COBOLComp5 keys and object
+  data, as compasoc.cbl of Personal COBOL 1.1 makes it.
 - A ValueSet (`ValueSet is class "valueset"`, clvalu00) "ofReferences", in which "Duplicates are
   not allowed", compared by "equal" as above, and an IdentitySet (`IdentitySet is class "iset"`,
   cliset00), which "compares object references instead of values": `add`, `includes`,
@@ -1614,6 +1652,35 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   back a set of a class which no page tells. The own `add` and `remove` of Collection, which
   "Raise an exception as this should be implemented by a subclass" (clcoll01, clcoll0x), no
   collection gets, as each has its own.
+- The iterator methods of Array, OrderedCollection, SortedCollection, Bag, ValueSet and
+  IdentitySet, which pass each element to the method of a Callback, written in COBOL: "To use
+  any of the iterator methods you need to provide a Callback object. The Callback is passed each
+  element of the collection as a parameter in turn" (opfwcl). The method gets, after the
+  parameters which `new` of the Callback stored (clcalb05), the element, an object reference or
+  for a collection "ofValues" its data: `do`, `doWithOutCopy` and `reverseDo` (clcoll0k,
+  clseqn0b, clseqn0c, clseqn0y, clbagg05, clvalu06, clvalu07, clvalu0g), `keysAndDatado` with the
+  index in PIC S9(9) COMP-5 before it (clseqn0n), `withDo` with the element of the other
+  collection after it (clseqn12), which raises an exception for collections of different sizes,
+  `select` and `reject`, whose method gives back 1 or 0 in PIC X COMP-5 (clcoll11, clcoll0w,
+  clseqn10, clseqn0u, cldyar0t, cldyar0k), `collect`, whose method gives back the new element
+  (clcoll0b, clseqn03, cldyar0b), `detect` (clcoll0h), which raises an exception if no element
+  is found, `findFirst` and `findLast` (clseqn0e, clseqn0f), `removeAllSuchThat` (cldyar0m) and
+  `quitIteration` (clcoll0v). The new collection of `select`, `reject` and `collect` is one of
+  the species of this one, an OrderedCollection of a SortedCollection (clsrtd0d). Where the
+  pages are silent, they do what collectn.cbl, sequence.cbl, dynarray.cbl, bag.cbl and
+  valueset.cbl of Personal COBOL for Windows 1.1 do: `do`, `reverseDo`, `keysAndDatado`,
+  `withDo`, `collect` and `detect` pass the elements of a copy, so the method can change the
+  collection; `removeAllSuchThat` removes each element as soon as the method gives back 1;
+  `quitIteration` without an iteration does nothing, and `findFirst`, `findLast` and
+  `removeAllSuchThat` do not look at it; the exceptions are 6 and 12 of oocobol.err. Interpreter,
+  compiled programs and Java alike. Refused: a change to the collection by the method while
+  `doWithOutCopy`, `findFirst`, `findLast`, `removeAllSuchThat` or `select` and `reject` of an
+  Array read the collection itself, as no page tells which elements they pass then; a Bag or set
+  with two elements which are not equal, as it "stores non-ordered elements" (clbagg00,
+  clvalu00); a method of `do` with RETURNING, which its interface does not have (opfwcl);
+  `withDo` of collections "ofValues"; an entryCallback; `quitIteration` while the lowest
+  iteration is over another collection, as the page tells of "this collection" but collectn.cbl
+  quits any; and in Java `collect` of cobolpicx data.
 - A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server Express 4.0 SP2)
   "ofReferences" and "ofValues": `add`, `addAll`, `addNoSort` and `reSort` put the elements in the
   order of the sort method (clsrtd01 to clsrtd03, clsrtd0a). By default it sends
@@ -1654,16 +1721,25 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   `getkeySize` and `getDataSize`, its length in PIC 9(9) COMP-5, and `keyType`, `dataType`,
   `getkeyTemplate` and `getDataTemplate`, the intrinsic class or clone (classn0m, classn04,
   classn0f, classn0c, classn0n, classn05, classn0g, classn0d); `baseClass` (classn02); and
-  `storingObjects`, which tells whether a part is an object (classn0t). Refused: the size and type
-  of a part which is an object, which the pages do not tell, `displayKey`, `displayData` and the
-  other methods of instances. The methods of the collections are those
+  `storingObjects`, which tells whether a part is an object (classn0t); `hash`, that of an intrinsic
+  key (classn0j, associtn.cbl); `equalbyLengthValue`, `lessThanbyLengthValue` and
+  `GreaterThanbyLengthValue` of the key, of the length of the key (classn0a, classn0o, classn0i),
+  and of a key which is an object `equalbyLengthValue` by "equal"; `getValue` and `setValue`, the
+  bytes of the key and then of the data, of intrinsic parts (classn0h, classn0s, intrnsic.cbl);
+  `displayKey` and `displayData`, "display" of the part (classn08, classn07); `asCharacterArray`,
+  "(", the digits of the key, "->", those of the data and ")", of numbers of one template
+  (classn01, associtn.cbl, which describes the data by the template of the key); and
+  `deepFinalizeWithDepth` (classn09). Refused: the size and type of a part which is an object,
+  which the pages do not tell, `hash` of a key which is an object, `getValue` and `setValue` of
+  object parts, whose bytes are object handles, `asCharacterArray` of other parts, and `deepCopy`,
+  whose page has the text of another method and which associtn.cbl does not have. The methods of
+  the collections are those
   above, with data of the length of the template where they take or give back an element:
   "Because a data item is returned, we can show it using the display verb" (7.2). Data of one
   template are equal when their bytes are. Refused: other messages to intrinsic classes but those
   below;
-  an IdentitySet "ofValues", and an IdentityDictionary with intrinsic keys, which have no object
-  references to compare; `atOrNil` of a key which a Dictionary of intrinsic data does not have,
-  as no page tells what it puts into the data then; and objects and data in one collection, as
+  an IdentitySet "ofValues", which has no object references to compare; and objects and data in
+  one collection, as
   "You can't mix objects and intrinsics inside a single collection" (7.2).
 - `INVOKE item AS class`: "You can send a message to COBOL intrinsic data by using INVOKE...AS",
   which "uses the data item as an instance of the cloned class" (opfwin, 18.2.2). The class is
@@ -1994,8 +2070,15 @@ These are refused:
   environment" (cldbar00), and what makes a run a double-byte environment neither the class library
   reference (`isDBCSEnvironment`, clbase14) nor the chapters of DBCS of the Language Reference tell
   (lhdbcs01, lhedbc01, of the directives of the compiler).
-- Of Dictionary: the methods which depend on the order of the entries, which the reference does not tell, as `keys`, `do` and
-  `display`; keys or data of a class which has an "equal" or "hash" of its own, as methods
+- Of Dictionary: the methods which depend on the order of the entries, that of a table of the
+  hashes of the keys (dictinry.cbl), which the reference does not tell: `do`, `doWithOutCopy`,
+  `keysdo`, `keysAndDatado`, `associationsDo`, `associationsDoWithOutCopy`, `select`, `reject` and
+  `display`, `data` and `associations` of more than one entry, `keyAtData` of data which it holds
+  more than once, and `removeAllAssociations` of a dictionary with itself; `removeAllAssociations`
+  of two dictionaries "ofValues" of the same templates, as whether they are compatible depends on
+  the class of Association they were made with; `deepFinalizeWithDepth` of a depth of 0, or of 2
+  or more with an element which is a collection; keys or data of a class which has an "equal" or
+  "hash" of its own, as methods
   written in COBOL are not executed from the class library; and a CharacterArray compared with
   an object of another class.
 - Of Bag: `remove` of an element which it does not have, which the page does not tell; null
@@ -2931,7 +3014,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, SystemDictionary, SymbolTable, CobolComp5Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, ExceptionManager, Filename and event of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
@@ -2963,7 +3046,7 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, also when the program which calls only passes on its own parameter, copies `BY CONTENT` and `BY VALUE` for them, which have storage of their own until the call ends, parameters of parameterized sections, `BY REFERENCE` where the argument is and `BY CONTENT` a copy with storage of its own for each argument, `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: a record where a pointer says passed on to a parameter whose address is used, as Java does not know which storage it is in, and the address of a program in another one |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
-| Classes, methods, `INVOKE`, object references | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, the NilObject, CharacterArray, ByteArray, Dictionary, IdentityDictionary, Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime has the code call, as `run` has them; a method can invoke itself; the WORKING-STORAGE of a method, which all its invocations share; the `PROCEDURE DIVISION` of a class; `WITH DATA`; class extensions, which a `CALL` registers. Refused: a group or an area in the WORKING-STORAGE of a method, a group, table or redefinition which a class inherits `WITH DATA`, the class WORKING-STORAGE or `PROCEDURE DIVISION` of a class extension, "copy" of an object whose data has groups or tables, and two methods of one paragraph whose names differ only in case. `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it. For IBM ✘: its classes are Java classes on z/OS, and Java code for them would have to fit those, see [Translating to Java](java.md) |
+| Classes, methods, `INVOKE`, object references | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library, the NilObject, CharacterArray, ByteArray, Dictionary, IdentityDictionary, SystemDictionary, SymbolTable, Association, CobolComp5Association, Bag, Array, OrderedCollection, SortedCollection, ValueSet, IdentitySet, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, PicXToObject, Callback, entryCallback, Filename and the ExceptionManager with "raiseException" of Base, whose sort method, method, program and exception handler the runtime has the code call, as `run` has them; a method can invoke itself; the WORKING-STORAGE of a method, which all its invocations share; the `PROCEDURE DIVISION` of a class; `WITH DATA`; class extensions, which a `CALL` registers. Refused: a group or an area in the WORKING-STORAGE of a method, a group, table or redefinition which a class inherits `WITH DATA`, the class WORKING-STORAGE or `PROCEDURE DIVISION` of a class extension, "copy" of an object whose data has groups or tables, and two methods of one paragraph whose names differ only in case. `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it. For IBM ✘: its classes are Java classes on z/OS, and Java code for them would have to fit those, see [Translating to Java](java.md) |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | `OPTIONAL` files | ✔ with the statuses of the interpreter, also for missing directories |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |

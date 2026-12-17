@@ -164,6 +164,15 @@ fn conversions_of_collections() {
     check("oo-conversions", fixture("oo-conversions-mf"));
 }
 
+/// The iterator methods of the collections, which pass each element to the method of a Callback
+/// (opfwcl; clcoll0k, clcoll0b, clcoll0h, clcoll0v, clcoll0w, clcoll11, clseqn03, clseqn0b,
+/// clseqn0c, clseqn0e, clseqn0f, clseqn0n, clseqn0u, clseqn0y, clseqn10, clseqn12, cldyar0b,
+/// cldyar0k, cldyar0m, cldyar0t, clbagg05, clvalu06, clvalu07, clvalu0g).
+#[test]
+fn iterators_of_collections() {
+    check("oo-iterators", fixture("oo-iterators-mf"));
+}
+
 /// A method of the class library which gives back a number to an item of OBJECT-STORAGE of an
 /// object or of its class object, alone or in a group, or of WORKING-STORAGE or LOCAL-STORAGE of
 /// a method: the object or class object which has the item has the area which the class library
@@ -202,6 +211,59 @@ fn dictionary_of_associations() {
     check("oo-dictassoc", fixture("oo-dictassoc-mf"));
 }
 
+/// The Dictionary family of the class library: a Dictionary "ofValues" ("occurrencesOf",
+/// "includes", "keyAtData", "atOrNil", "keys", "copy", "basicCopy", "deepCopy",
+/// "copyEmptyWithSize", "grow": cldict0q, cldict0i, cldict0k, cldict06, cldict0l, cldict0a,
+/// cldict08, cldict0d, cldict0b, cldict14), an IdentityDictionary of "ofValuesAuto" (cldict0v), a
+/// Dictionary "ofAssociations" (cldict01, cldict0p, cldict0y, cldict03, cldict0c, cldict10,
+/// cldict0s, cldict0g), the SystemDictionary (clsyst01 to clsyst08), a SymbolTable (clsymb01,
+/// clsymb02, clsymb04), CobolComp5Association (clcmpa00), the methods of an Association (classn0j,
+/// classn0a, classn0o, classn0i, classn0h, classn0s, classn08, classn07, classn01), and "remove",
+/// which raises an exception (cldict0x).
+#[test]
+fn dictionary_family() {
+    check("oo-dictionaries", fixture("oo-dictionaries-mf"));
+}
+
+/// The program of `dictionary_family` up to its Dictionary "ofValues" D, of a clone C of
+/// Association of keys of three characters and data of COBOLComp5, then `statements`.
+fn dictionaries(statements: &str) -> String {
+    let all = fixture("oo-dictionaries-mf");
+    let start = all.find("    MOVE 42 TO V\n    INVOKE D \"occurrencesOf\"").expect("the start of the statements");
+    format!("{}{statements}\n    STOP RUN.\n", &all[..start])
+}
+
+/// What the pages of the Dictionary family and the source of Personal COBOL 1.1 leave open, refused
+/// as in the interpreter, and what raises an exception.
+#[test]
+fn dictionary_family_as_in_the_interpreter() {
+    let groups = [
+        "MOVE 42 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K",
+        "MOVE 9 TO V\nINVOKE D \"keyAtData\" USING V RETURNING K",
+        "INVOKE D \"keyAtDataByIdentity\" USING V RETURNING K",
+        "INVOKE Dictionary \"ofReferences\" USING N RETURNING E",
+        "INVOKE D \"data\" RETURNING E",
+        "INVOKE D \"do\" USING E",
+        "MOVE 0 TO W\nINVOKE D \"deepFinalizeWithDepth\" USING W RETURNING P",
+        "INVOKE D \"removeAllAssociations\" USING D",
+        "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nINVOKE E \"removeAllAssociations\" USING D",
+        "INVOKE Dictionary \"ofAssociations\" USING C N RETURNING E\nMOVE \"abc\" TO K\nINVOKE C \"key\" USING K RETURNING A\nINVOKE E \"removeAssociation\" USING A",
+        "INVOKE SystemDictionary \"new\" RETURNING E",
+        "MOVE \"MFCLtest\" TO Y\nINVOKE SystemDictionary \"at\" USING Y RETURNING P",
+        "INVOKE SystemDictionary \"at\" USING K RETURNING P",
+        "MOVE ALL \"a\" TO Z\nINVOKE SystemDictionary \"atz\" USING Z RETURNING P",
+        "INVOKE SymbolTable \"new\" RETURNING E\nMOVE \"abc\" TO Y\nINVOKE E \"atPut\" USING Y D",
+        "INVOKE SymbolTable \"new\" RETURNING E\nINVOKE E \"at\" USING Y RETURNING P",
+        "MOVE \"abc\" TO K\nINVOKE C \"key\" USING K RETURNING A\nMOVE 2 TO W\nINVOKE A \"equalbyLengthValue\" USING W K RETURNING R",
+        "INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"asCharacterArray\" RETURNING P",
+        "INVOKE Association \"key\" USING D RETURNING A\nINVOKE A \"hash\" RETURNING L",
+        "INVOKE C \"key\" USING K RETURNING A\nINVOKE A \"deepCopy\" RETURNING P",
+    ];
+    for (n, g) in groups.into_iter().enumerate() {
+        check(&format!("oo-dictionaries-{n}"), dictionaries(g));
+    }
+}
+
 /// A program with a clone of Association of a key of three characters and data of COBOLComp5,
 /// a Dictionary "ofAssociations" of it, D, and an association in it, A, then `statements`.
 fn associations(statements: &str) -> String {
@@ -218,10 +280,10 @@ fn associations(statements: &str) -> String {
 }
 
 /// An IdentityDictionary "ofAssociations", which finds "the same object reference as myKey"
-/// (clidic00), and what the pages of a Dictionary "ofAssociations" do not tell, refused as in the
-/// interpreter: another association with the key of one which it holds (cldict01, cldict0p),
-/// "removeAssociation" of one which it does not hold (cldict0y), "setkey" of one which it holds,
-/// an instance of another template (cldict0r) and "includes".
+/// (clidic00), and as in the interpreter: another association with the key of one which it holds,
+/// which is not added and is included (cldict01, cldict0p, dictinry.cbl of Personal COBOL 1.1),
+/// "removeAssociation" of it (cldict0y), "includes" of the data (cldict0i), and refused "setkey" of
+/// one which it holds and an instance of another template (cldict0r).
 #[test]
 fn dictionary_of_associations_as_in_the_interpreter() {
     let other = "MOVE 1 TO V\nINVOKE C \"keyData\" USING K V RETURNING B\n";
@@ -291,7 +353,8 @@ fn threaded_callback_refused() {
 }
 
 /// RecursiveSet, "a private class which is used by the class library to prevent recursive display
-/// of collections" (clrcrs00).
+/// of collections" (clrcrs00), to which collectn.cbl sends "includes", "add" and "remove" in
+/// "display" (clrcrs02, clrcrs07, clrcrs09): refused as a class, here with "includes".
 #[test]
 fn recursive_set_refused() {
     let source = "       IDENTIFICATION DIVISION.
@@ -471,8 +534,8 @@ fn check_library(what: &str, statements: &str) {
 }
 
 /// A Dictionary of objects (cldict07, cldict05, cldict06, cldict0j, cldict0i, cldict0q, cldict0z),
-/// a class of CLASS-CONTROL as a value (5.1.2), and "at" of a key which it does not have
-/// (cldict05).
+/// a class of CLASS-CONTROL as a value (5.1.2), "finalize", which "Destroys the collection"
+/// (clcoll0n), and "at" of a key which it does not have (cldict05).
 #[test]
 fn dictionary() {
     check_library("oo-dictionary", "INVOKE Dictionary \"ofValues\" USING Association I RETURNING D\n\
@@ -508,7 +571,8 @@ fn bag() {
 }
 
 /// A ValueSet and an IdentitySet (clvalu00, cliset00, clvalu0b, clvalu02, clvalu05, clvalu0a,
-/// clvalu0f, clvalu04, clvalu08), and an IdentityDictionary (clidic00).
+/// clvalu0f, clvalu04, clvalu08, clvalu09 of 1.0, clvalu0h), whose "copy" does not copy the
+/// elements (clcoll0d), and an IdentityDictionary (clidic00).
 #[test]
 fn sets() {
     let two = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE CharacterArray \"withLengthValue\" USING I X RETURNING T\n";
@@ -560,7 +624,8 @@ fn collections_of_values() {
 
 /// An Array (clarry00, clarry01, clarry02, clseqn0r, clseqn11, clseqn0g, clarrd01) and an
 /// OrderedCollection (clordc00, cldyar00, clordc07, clordc08, cldyar03, cldyar0o, clordc06,
-/// cldyar0l, cldyar08), "asSeparateLines" of a CharacterArray (clchar09), and an index out of
+/// cldyar0l, cldyar08, cldyar01, cldyar04, cldyar0u), "asSeparateLines" of a CharacterArray
+/// (clchar09), which gives an OrderedCollection, and its "last" (clseqn0o), and an index out of
 /// the bounds of an Array, which raises an exception (clarry01).
 #[test]
 fn array_and_ordered_collection() {
@@ -1034,9 +1099,10 @@ fn exception_manager_as_in_the_interpreter() {
 /// SortedCollection: "The default sort method of a SortedCollection instance sends the
 /// "lessThanOrEqual" message" to its elements of objects, and the method of "setSortMethod" gets
 /// two elements and gives back 1 if the first comes first, 0 if not, in PIC X COMP-5 (opfwcl,
-/// rhclex05); "addNoSort", then "reSort" (clsrtd03, clsrtd0a); intrinsic data in ascending order.
-/// Equal elements, of which no page tells which comes first, characters, "atPut", which
-/// SortedCollections should not implement, any method between "addNoSort" and "reSort" (clsrtd03),
+/// rhclex05), by which "add" stores each element (clsrtd01); "addNoSort", then "reSort" (clsrtd03,
+/// clsrtd0a); intrinsic data in ascending order. Equal elements, of which no page tells which comes
+/// first, characters, "atPut", which SortedCollections should not implement (clsrtd05), any method
+/// between "addNoSort" and "reSort" (clsrtd03),
 /// and "setSortMethod" of one with elements (clsrtd0c) fail.
 #[test]
 fn sorted_collection_as_in_the_interpreter() {

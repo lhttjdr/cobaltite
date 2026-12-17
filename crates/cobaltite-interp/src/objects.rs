@@ -17,6 +17,7 @@ use cobaltite_runtime::{statements, Kind};
 
 use crate::{Frame, Machine, Problem, Result1};
 
+pub(crate) mod iterating;
 pub(crate) mod sorted;
 use cobaltite_runtime::objects::*;
 
@@ -240,6 +241,10 @@ impl<'a> Machine<'a> {
         }
         // [MF] A method "finalize" of an element which a collection removed came back.
         if let Some(then) = self.finalize_again(invoke)? {
+            return Ok(then);
+        }
+        // [MF] The method of the Callback of an iterator method came back.
+        if let Some(then) = self.iterate_again(invoke)? {
             return Ok(then);
         }
         let name = match &invoke.method {
@@ -1258,6 +1263,11 @@ impl<'a> Machine<'a> {
             (Some(Left::Sorted), Some(o)) => self.to_sorted(o, invoke, arguments, name),
             (Some(Left::Callback), Some(o)) => self.to_callback(o, invoke, arguments, name),
             (Some(Left::Finalize(elements)), Some(o)) => self.finalize_elements(o, invoke, elements),
+            (Some(Left::Iterate(iteration)), Some(_)) => self.iterate(invoke, iteration),
+            (Some(Left::QuitIteration), Some(o)) => {
+                self.quit_iteration(o)?;
+                Ok(invoke.then)
+            }
             (Some(_), None) => unreachable!("a class of the class library leaves only \"new\" of Callback and the ExceptionManager"),
         }
     }
