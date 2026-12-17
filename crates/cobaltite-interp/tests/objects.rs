@@ -1124,9 +1124,11 @@ fn micro_focus_invoke_as() {
         run("INVOKE W AS COBOLComp5 \"size\" RETURNING L"),
         "not supported: INVOKE W AS a class of data of 4 bytes, as W has 2 and the manual does not tell which bytes the instance has then"
     );
+    // "Convert this comp-5 to a characterArray representation in HEX" (clcmp504) does not tell
+    // the case, the width or the order of the digits, and the source of 1996 has no such method.
     assert_eq!(
-        run("INVOKE V AS COBOLComp5 \"hash\" RETURNING L"),
-        "not supported: the method \"hash\" of intrinsic data, which INVOKE ... AS sends a message to, of COBOLComp5"
+        run("INVOKE V AS COBOLComp5 \"asHEX\" RETURNING C"),
+        "not supported: the method \"asHEX\" of intrinsic data, which INVOKE ... AS sends a message to, of COBOLComp5"
     );
     assert_eq!(run("INVOKE V AS C \"size\" RETURNING L"), "INVOKE ... AS takes an intrinsic class or a clone of one, but C is not one");
     // AS OBJECT, which the general format has (HRLHLHPDF922IMG), no page of Object COBOL tells.
@@ -1148,6 +1150,95 @@ fn micro_focus_threaded_callback() {
         outcome_in(&[client], Dialect::MicroFocus),
         "before\nnot supported: ThreadedCallback, which \"starts a new thread for each \"invoke\" message\" (clmclb02), as threads are not executed"
     );
+}
+
+/// The methods of the intrinsic classes for intrinsic data (INVOKE ... AS) and for the classes,
+/// by the pages of Server Express 4.0 SP2 and, where they are silent, the source of the class
+/// library of Personal COBOL for Windows 1.1 (1996: intrnsic.cbl, comp5.cbl, compx.cbl, picx.cbl);
+/// CobolPicX32 and PicXToObject (clpi3200, clpixt00).
+#[test]
+fn micro_focus_intrinsic_methods() {
+    let client = |statements: &str| {
+        format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolcompx IS CLASS \"compx\"\n    \
+             cobolpicx IS CLASS \"picx\"\n    CobolPicX32 IS CLASS \"picx32\"\n    PicXToObject IS CLASS \"picxtoob\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 C OBJECT REFERENCE.\n01 O OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 V PIC X(4) COMP-5 VALUE 7.\n01 M PIC X(4) COMP-5 VALUE 9.\n\
+             01 K PIC X(4) COMP-X VALUE 5.\n01 J PIC X(2) COMP-X VALUE 5.\n01 G PIC X(4) COMP-5.\n01 P PIC X(6) VALUE \"banana\".\n01 Q PIC X(6) VALUE \"cherry\".\n\
+             01 T PIC X(6) VALUE \" ab   \".\n01 S PIC X(6) VALUE SPACES.\n01 H PIC X(2) VALUE \"ab\".\n01 U PIC X(6).\n01 E PIC X.\n01 Y PIC X(6) VALUE \"BANANA\".\n\
+             01 Z PIC X(32) VALUE \"thirty-two\".\n01 Z2 PIC X(32).\n01 N2 PIC S9(9) COMP-5 VALUE 2.\n01 N3 PIC S9(9) COMP-5 VALUE 3.\n01 N4 PIC S9(9) COMP-5 VALUE 4.\n\
+             01 N6 PIC S9(9) COMP-5 VALUE 6.\n01 N9 PIC S9(9) COMP-5 VALUE 9.\n01 L PIC S9(9) COMP-5.\n01 W PIC 9(9) COMP-5.\n01 R PIC 99 COMP-5.\n\
+             01 B PIC 99 COMP-X.\n01 D PIC 999.\nPROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        )
+    };
+    let run = |statements: &str| outcome_in(&[&client(statements)], Dialect::MicroFocus);
+    // "...byLengthValue": numbers without a sign, as comp5.cbl and compx.cbl compare them, of
+    // either length (clcmp50b, clcmp508, clcmpx07); characters as COBOL compares them, with spaces
+    // after the shorter (clpicx0k, clpicx0h, picx.cbl); "or equal" by "less than" and then "equal"
+    // (clintr0f, clintr0g, intrnsic.cbl).
+    let compared = "INVOKE V AS COBOLComp5 \"lessThanbyLengthValue\" USING N4 M RETURNING R\nDISPLAY R\n\
+                    INVOKE V AS COBOLComp5 \"GreaterThanbyLengthValue\" USING N4 M RETURNING R\nDISPLAY R\n\
+                    INVOKE K AS cobolcompx \"equalbyLengthValue\" USING N2 J RETURNING B\nMOVE B TO D\nDISPLAY D\n\
+                    INVOKE K AS cobolcompx \"lessThanOrEqualByLengthValue\" USING N2 J RETURNING B\nMOVE B TO D\nDISPLAY D\n\
+                    INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\n\
+                    INVOKE P AS C \"lessThanbyLengthValue\" USING N6 Q RETURNING B\nMOVE B TO D\nDISPLAY D\n\
+                    INVOKE P AS C \"GreaterThanbyLengthValue\" USING N3 Q RETURNING B\nMOVE B TO D\nDISPLAY D\n\
+                    INVOKE P AS C \"greaterThanOrEqualByLengthValue\" USING N3 P RETURNING B\nMOVE B TO D\nDISPLAY D\n\
+                    INVOKE P AS C \"equalsIgnoreCasebyLengthValue\" USING N6 Y RETURNING B\nMOVE B TO D\nDISPLAY D\n\
+                    INVOKE P AS C \"equalsIgnoreCasebyLengthValue\" USING N3 Y RETURNING B\nMOVE B TO D\nDISPLAY D";
+    assert_eq!(run(compared), "001\n000\n001\n001\n001\n000\n001\n001\n000\n");
+    // "hash" (clcmp509, clcmpx08, clpicx0i) by the sources: the number, and for characters 47
+    // times what it has so far and each one, from the last which is not a space back to the first.
+    let hashes = "INVOKE V AS COBOLComp5 \"hash\" RETURNING L\nDISPLAY L\nINVOKE K AS cobolcompx \"hash\" RETURNING L\nDISPLAY L\n\
+                  INVOKE cobolpicx \"newClass\" USING N2 RETURNING C\nINVOKE H AS C \"hash\" RETURNING L\nDISPLAY L";
+    assert_eq!(run(hashes), "+0000000007\n+0000000005\n+0000004703\n");
+    // "at" and "atPut" (clpicx06, clpicx07); with INVOKE ... AS "a static will be returned"
+    // (clpicx02, clpicx05, clpicx0o, clpicx03), as long as the data.
+    let characters = "INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE P AS C \"at\" USING N2 RETURNING E\nDISPLAY E\n\
+                      INVOKE P AS C \"atPut\" USING N3 \"N\"\nDISPLAY P\nINVOKE P AS C \"asUppercase\" RETURNING U\nDISPLAY U\n\
+                      INVOKE Y AS C \"asLowercase\" RETURNING U\nDISPLAY U\nINVOKE T AS C \"trimBlanks\" RETURNING U\nDISPLAY \"[\" U \"]\"\n\
+                      INVOKE Q AS C \"asPicX\" RETURNING U\nDISPLAY U";
+    assert_eq!(run(characters), "a\nbaNana\nBANANA\nbanana\n[ab    ]\ncherry\n");
+    // "asCharacterArray" and "description" of numbers, "with no leading zeroes" (clcmp501,
+    // clcmpx01, clintr02), and of characters (clpicx01); "getValue" (clintr06); truth values of
+    // the instance (clintr0b, clintr0a, clpicx0c, clbase12).
+    let more = "INVOKE V AS COBOLComp5 \"asCharacterArray\" RETURNING O\nINVOKE O \"display\"\nINVOKE K AS cobolcompx \"description\" RETURNING O\n\
+                INVOKE O \"display\"\nINVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE P AS C \"asCharacterArray\" RETURNING O\nINVOKE O \"display\"\n\
+                DISPLAY \".\"\nINVOKE M AS COBOLComp5 \"getValue\" RETURNING G\nDISPLAY G\nINVOKE V AS COBOLComp5 \"isIndexed\" RETURNING R\nDISPLAY R\n\
+                INVOKE V AS COBOLComp5 \"isComponent\" RETURNING R\nDISPLAY R\nINVOKE P AS C \"containsCharacters\" RETURNING R\nDISPLAY R\n\
+                INVOKE P AS C \"isComp5\" RETURNING R\nDISPLAY R";
+    assert_eq!(run(more), "75banana.\n0000000009\n001\n000\n001\n000\n");
+    // Messages to the classes (clintr01, clcmp507, clpicx09): "maximumSize" of the numbers, 8
+    // (18.3.1, comp5.cbl); "size", "storingObjects", "isComp5", "containsCharacters" and
+    // "baseClass". CobolPicX32 is cobolpicx for 32 characters, and PicXToObject an Association of
+    // a key of CobolPicX32 and an object.
+    let classes = "INVOKE COBOLComp5 \"maximumSize\" RETURNING W\nDISPLAY W\nINVOKE cobolpicx \"newClass\" USING N6 RETURNING C\n\
+                   INVOKE C \"size\" RETURNING L\nDISPLAY L\nINVOKE C \"storingObjects\" RETURNING R\nDISPLAY R\nINVOKE COBOLComp5 \"isComp5\" RETURNING R\n\
+                   DISPLAY R\nINVOKE cobolpicx \"containsCharacters\" RETURNING R\nDISPLAY R\nINVOKE C \"baseClass\" RETURNING O\nINVOKE O \"size\" RETURNING L\n\
+                   DISPLAY L\nINVOKE CobolPicX32 \"sizeInBytes\" RETURNING L\nDISPLAY L\nINVOKE Z AS CobolPicX32 \"display\"\nDISPLAY \".\"\n\
+                   INVOKE PicXToObject \"keyData\" USING Z C RETURNING A\nINVOKE A \"getkey\" RETURNING Z2\nDISPLAY Z2";
+    assert_eq!(run(classes), "0000000008\n+0000000006\n000\n001\n001\n+0000000001\n+0000000032\nthirty-two                      .\nthirty-two                      \n");
+    // What neither the pages nor the source tell.
+    assert_eq!(
+        run("INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE Q AS C \"hash\" RETURNING L"),
+        "not supported: \"hash\" of cobolpicx data whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then"
+    );
+    assert_eq!(
+        run("INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE S AS C \"trimBlanks\" RETURNING U"),
+        "not supported: \"trimBlanks\" of cobolpicx data of spaces only, of which the source of the class library would take a part of no length"
+    );
+    assert_eq!(
+        run("INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE P AS C \"getValue\" RETURNING U"),
+        "not supported: \"getValue\" of data of 6 bytes, as its page gives back PIC 9(9) COMP-5, four bytes, and the source of 1996 the bytes of the data"
+    );
+    assert_eq!(
+        run("INVOKE V AS COBOLComp5 \"lessThanbyLengthValue\" USING N9 Z RETURNING R"),
+        "not supported: \"lessThanbyLengthValue\" of COBOLComp5 with the length 9, as the data it compares with has 1 to 8 bytes"
+    );
+    assert_eq!(
+        run("INVOKE cobolpicx \"newClass\" USING N6 RETURNING C\nINVOKE P AS C \"at\" USING N9 RETURNING E"),
+        "N9 is 9, which is outside the bounds of the cobolpicx data, 1 to 6, for \"at\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    assert_eq!(run("INVOKE cobolpicx \"maximumSize\" RETURNING W"), "not supported: the method \"maximumSize\" of the intrinsic class cobolpicx of the class library");
 }
 
 #[test]
