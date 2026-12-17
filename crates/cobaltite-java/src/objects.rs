@@ -382,13 +382,17 @@ impl<'a> Translator<'a> {
             });
         }
         // [MF] The programs which an entryCallback can call, and the byte order of COMP-5 for a
-        // SortedCollection and for the data INVOKE ... AS sends a message to.
+        // SortedCollection, for the data INVOKE ... AS sends a message to, for instances of COBOLComp5
+        // and cobolcompx, and of the exception number and the POINTER of "CompatibilityError",
+        // "malloc" and "dealloc" of Base.
         let is_left = |k: &str| ["invoke", "add", "addAll", "reSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
         if calls_back && known.as_deref().is_none_or(is_left) {
             let entries = self.entries();
             self.method.line(format!("Cobol.Objects.entries = {entries};"));
         }
-        if (self.world.sorts && known.as_deref().is_none_or(is_left)) || matches!(invoke.target, Invoked::Data) {
+        let to_instance = self.world.numbers && matches!(invoke.target, Invoked::Object(_));
+        let is_base = |k: &str| ["CompatibilityError", "malloc", "dealloc"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        if (self.world.sorts && known.as_deref().is_none_or(is_left)) || known.as_deref().is_none_or(is_base) || matches!(invoke.target, Invoked::Data) || to_instance {
             self.method.line(format!("Cobol.Objects.isLittle = {};", self.ir.rules.is_little_endian));
         }
         let sent = sent.join(", ");

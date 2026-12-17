@@ -361,6 +361,8 @@ pub trait Maps: Executes {
         };
         let line = input.line;
         let refused = |what: &str| wrong(format!("not supported: the request {typed} of CSPG in line {line}, {what}: {text}"));
+        // A message of CSPG on the screen; the paging goes on ("Other processing continues").
+        let tells = |message: &str| Ok(Request::Done(vec![message.to_string()]));
         if let Some(rest) = typed.strip_prefix(&codes.purge) {
             if rest.contains(',') {
                 return refused("which names a message, as there is only one");
@@ -370,7 +372,21 @@ pub trait Maps: Executes {
                 "A" => Ok(Request::Purged(vec!["purged".into(), "DFHTP4122".into()])),
                 "B" | "C" => Ok(Request::Purged(vec!["purged".into()])),
                 "H" | "R" => refused("which is for chained or routed messages"),
-                _ => refused("which is none of A, B, C, H and R (dfha72c)"),
+                // "Page PURGE function must be A, B, C, H, or R" (DFHTP4111).
+                _ => tells("DFHTP4111"),
+            };
+        }
+        if codes.chain.as_deref().is_some_and(|c| typed.starts_with(c)) {
+            return refused("which chains a transaction, whose pages make a new level, as no page read of CICS TS says what CSPG shows then (dfha72b could not be read)");
+        }
+        if let Some(to) = codes.copy.as_deref().and_then(|c| typed.strip_prefix(c)) {
+            // "The terminal identifier termid is unknown or is not supported" (DFHTP4112): the
+            // description has one terminal.
+            let own = self.description().and_then(|d| d.cics.as_ref()).and_then(|c| c.terminal.clone());
+            return match own {
+                Some(own) if own.trim_end() != to.trim_end() => tells("DFHTP4112"),
+                Some(_) => refused("which copies the page to the terminal itself, as no page says what CSPG does then"),
+                None => refused("as the description has no `terminal`, which it copies to if it is that one"),
             };
         }
         let Some(rest) = typed.strip_prefix(&codes.retrieve) else { return Ok(Request::Other) };
@@ -382,12 +398,19 @@ pub trait Maps: Executes {
         }
         let last = paged.pages.len();
         let shown = paged.shown;
+        let is_number = |r: &str| !r.is_empty() && r.bytes().all(|b| b.is_ascii_digit());
+        let signed = rest.strip_prefix(['+', '-']).unwrap_or(rest);
         let wanted = match (rest, shown) {
             ("", _) => return refused("which has no operation (dfha72e)"),
             ("X", _) => return Ok(Request::Other),
             ("A", _) => return refused("which is for printers"),
+            ("Q", _) => return refused("which lists the messages for the terminal, in a form which no page shows (DFHTP4110)"),
+            // "The system expected a decimal value for a page or chain number" (DFHTP4127).
+            (_, _) if rest.starts_with(|c: char| c.is_ascii_digit() || c == '+' || c == '-') && !is_number(signed) => return tells("DFHTP4127"),
+            // "Page RETRIEVE function must be A, C, L, N, P, Q, or a number" (DFHTP4110).
+            (_, _) if !matches!(rest, "C" | "L" | "N" | "P") && !is_number(signed) => return tells("DFHTP4110"),
             ("L", _) => Some(last),
-            (_, _) if !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit()) => rest.parse::<usize>().ok(),
+            (_, _) if is_number(rest) => rest.parse::<usize>().ok(),
             (_, None) => return refused("before a page is shown, which no page says what it shows"),
             ("N", Some(n)) => Some(n + 2),
             ("P", Some(n)) => Some(n),
@@ -404,7 +427,10 @@ pub trait Maps: Executes {
         };
         match wanted {
             Some(p) if (1..=last).contains(&p) => Ok(Request::Done(self.shows(paged, p - 1))),
-            _ => refused(&format!("as the message has {last} pages, and no page says what CSPG does then")),
+            // "Requested page pageno does not exist (it is less than 1 or more than the number
+            // of pages in the message)": "The last valid page displayed is still the current
+            // page" (DFHTP4108).
+            _ => tells("DFHTP4108"),
         }
     }
 
@@ -426,8 +452,19 @@ pub trait Maps: Executes {
         while let Some(input) = self.next_input() {
             out.push(typed(&input));
             if !is_on {
+                // "Attempting to PURGE, COPY or CHAIN, but no pages are currently connected to this
+                // terminal" (DFHTP4103).
+                let typed = match &input.what {
+                    Entered::Text(t) if input.key.0 == "ENTER" => String::from_utf8_lossy(t).to_string(),
+                    _ => String::new(),
+                };
+                let others = [Some(&codes.purge), codes.chain.as_ref(), codes.copy.as_ref()];
+                if others.into_iter().flatten().any(|c| typed.starts_with(c.as_str())) {
+                    out.push("DFHTP4103".into());
+                    continue;
+                }
                 match self.cspg(&mut paged, &input, &codes, "after the task").map_err(problem)? {
-                    // No pages are waiting (dfha7p5).
+                    // No pages are waiting (dfha7p5, DFHTP4104).
                     Request::Done(_) | Request::Purged(_) => out.push("DFHTP4104".into()),
                     Request::Other => break,
                 }

@@ -402,6 +402,22 @@ fn default_in_initialize() {
     assert!(complaints(&parse(phrase, config("MF:11", SourceFormat::FREE)))[0].contains("which came with 12"));
 }
 
+/// Null-terminated literals, `Z"string"` (lhclan of Server Express 5.1, Net Express 5.0 WS3 and
+/// 6.0; HRLHLHCLANU014F001), are used from Server Express 2.0, level 11, on (prenvi, opfwcm), and
+/// not in the books of Object COBOL 4.1, level 10.
+#[test]
+fn null_terminated_literals() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 S PIC X(80) VALUE z\"Hello world\".\n\
+                  PROCEDURE DIVISION.\nDISPLAY Z'abc'.\nSTOP RUN.\n";
+    for level in ["MF:11", "MF:12", "MF"] {
+        let r = parse(source, config(level, SourceFormat::FREE));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{level}");
+        assert_eq!(count(r.tree.as_ref().unwrap(), "nullTerminatedStringLiteral"), 2, "{level}");
+    }
+    let complained = complaints(&parse(source, config("MF:10", SourceFormat::FREE)));
+    assert!(complained.iter().any(|c| c.contains("which came with 11")), "{complained:?}");
+}
+
 /// EOF-1A (GUID-F58A04C3): a character x"1A" ends the source file. Without it, as by default on UNIX, it is a
 /// character as others.
 #[test]

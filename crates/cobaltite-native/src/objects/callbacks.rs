@@ -510,6 +510,25 @@ impl Ctx {
             addresses.push(self.passed_address(method, t)?);
         }
         let id = integer_of(number);
+        self.to_handler(program, method, object, target, id, addresses, given)
+    }
+
+    /// An exception which a method of Base raises itself, as the interpreter's `raise_number`:
+    /// the number is in storage of its own, which stays.
+    pub(super) fn raise_number(&mut self, program: usize, method: &str, object: usize, target: (u32, *const u8, u64, u32), id: u32, given: &Given) -> Done {
+        let Some((ptr, len, _)) = self.allocate(cobaltite_runtime::Decimal::new(4, 0)) else {
+            return wrong(format!("there is no room for the exception number of {method:?}"));
+        };
+        let is_little = self.meta.programs[program].rules.is_little_endian;
+        let four = if is_little { id.to_le_bytes() } else { id.to_be_bytes() };
+        // SAFETY: the new storage has four bytes.
+        unsafe { std::ptr::copy_nonoverlapping(four.as_ptr(), ptr, 4) };
+        self.to_handler(program, method, object, target, id as i64, vec![ptr as usize..ptr as usize + len], given)
+    }
+
+    /// The exception handler of the object gets the exception `id`, whose number and collection
+    /// are at `addresses`, see `raise_exception`.
+    fn to_handler(&mut self, program: usize, method: &str, object: usize, target: (u32, *const u8, u64, u32), id: i64, addresses: Vec<Range<usize>>, given: &Given) -> Done {
         // As the interpreter's `raise_exception`.
         let handler = match self.handler_for(object)? {
             Some(c) => Some(c),
@@ -557,7 +576,7 @@ fn range_of(argument: &Arg) -> Range<usize> {
 }
 
 /// The integer in an argument of four bytes of binary without decimals, in its byte order.
-fn integer_of(argument: &Arg) -> i64 {
+pub(super) fn integer_of(argument: &Arg) -> i64 {
     // SAFETY: the program gives where the item is, of four bytes, which was checked.
     let four: [u8; 4] = unsafe { bytes(argument.ptr, 4) }.try_into().expect("four bytes");
     match (argument.shape & SHAPE_LITTLE != 0, argument.shape & SHAPE_SIGNED != 0) {
