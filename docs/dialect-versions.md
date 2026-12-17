@@ -40,6 +40,11 @@ what is supported in [compatibility.md](compatibility.md). When each version cam
 - `crates/cobaltite-grammars/words/MF-WINDOW1.txt`: the words which `PREPROCESS"window1"` reserves for the
   window syntax of ACUCOBOL-GT (BKUIUIWNSYS004 of Visual COBOL 11.0); COLOR given to that preprocessor before
   `ENDP` reserves COLOR too. The syntax is marked `WINDOW1`, and is there for Micro Focus only with the directive.
+- `PREXML`: the mark of the XML syntax of Micro Focus (`ORGANIZATION IS XML`, `XD`, `COUNT IN`, `NAMESPACE`,
+  `PROCESSING-INSTRUCTION`, `IS ATTRIBUTE`, `DOCUMENT-TYPE`, `CHECK VALIDITY` and the streams of `ASSIGN`), which
+  Micro Focus has only with `PREPROCESS(PREXML)` (BKDIDIXMLOS002, HRLHLHXMLS16); without it strict mode reports
+  the syntax. The phrases `KEY` of `DELETE`, `REWRITE`, `START` and `WRITE` are not marked, as JVM COBOL has
+  `KEY` for its dictionaries too. No page lists words which the preprocessor reserves.
 - NOTE of OS/VS COBOL (HRLHLHPDFA05, lrpdfa of Object COBOL 4.1), where `OSVS`, `DOSVS` or `VSC2` 1 or 2 reserve
   it, and of Fujitsu: its text up to the period is a comment, and so are the paragraphs it starts in fixed format. A quote in that
   text starts no literal, also for `COPY` and `REPLACE`: `NOTE DON'T. COPY A.` copies `A`. In free format it only

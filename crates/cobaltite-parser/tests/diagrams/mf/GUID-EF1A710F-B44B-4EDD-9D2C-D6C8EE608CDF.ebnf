@@ -1,0 +1,9 @@
+id: GUID-EF1A710F-B44B-4EDD-9D2C-D6C8EE608CDF
+page: HRLHLHPDF402 データ記述項の骨組み, format 2 (condition-name)
+versions: 6.0-11.0
+place: working-storage
+template: 01 X1 PIC X(4).
+template: {}.
+---
+88 condition-name { VALUE [ IS ] | VALUES [ ARE ] } { literal-2 [ { THROUGH | THRU } literal-3 ] } ...
+  <MF ENT ISO2002: [ WHEN SET TO FALSE [ IS ] literal-4 ]>

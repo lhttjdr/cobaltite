@@ -1,0 +1,8 @@
+id: GUID-B59C563A-10BC-42B3-B3F4-8D770C5C3617
+page: HRLHLHPDF40V GROUP-USAGE 句
+versions: 6.0-11.0
+place: working-storage
+template: 01 G1 {}.
+template: 05 X1 PIC N.
+---
+GROUP-USAGE [ IS ] { BIT | NATIONAL | <MF ENT: UTF-8> }

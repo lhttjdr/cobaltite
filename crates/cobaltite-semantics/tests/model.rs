@@ -343,6 +343,157 @@ fn gnucobol() {
     assert_eq!(gnu("01 R. 02 A PIC X. 02 B SIGNED-LONG."), ["R ?", "A 0+1", "B ?"]);
 }
 
+/// Layouts of Micro Focus with `$SET` directives before the program.
+fn mf_layouts(directives: &str, data: &str) -> Vec<String> {
+    let source = format!("{directives}\n{}", program(data, ""));
+    let m = model_for(&source, Dialect::MicroFocus);
+    m.programs[0]
+        .items
+        .iter()
+        .map(|i| {
+            let name = i.name.as_deref().unwrap_or("FILLER");
+            match i.layout {
+                None => format!("{name} ?"),
+                Some(l) => {
+                    let times = if l.occurrences == 1 { String::new() } else { format!(" x{}", l.occurrences) };
+                    format!("{name} {}+{}{times}", l.offset, l.size)
+                }
+            }
+        })
+        .collect()
+}
+
+/// Each usage after one byte, with SYNC: its offset and size, or `?`.
+fn mf_after_one_byte(directives: &str, usage: &str) -> String {
+    let all = mf_layouts(directives, &format!("01 R. 05 A PIC X. 05 B {usage} SYNC."));
+    all[2].clone()
+}
+
+/// "When NOIBMCOMP is specified, the SYNCHRONIZED clause is treated as documentary only"
+/// (HRLHLHPDF40N; lhpdf40n of Server Express 4.0 SP2; lrpdf4 of Object COBOL 4.1), and NOMFSYNC is the
+/// default (HRCDRHCDIR83): no usage gets slack bytes.
+#[test]
+fn micro_focus_sync_is_documentary_by_default() {
+    for (usage, size) in [
+        ("PIC S9(4) COMP", 2),
+        ("PIC S9(5) COMP", 3),
+        ("PIC S9(9) BINARY", 4),
+        ("PIC S9(18) COMP-4", 8),
+        ("PIC S9(4) COMP-5", 2),
+        ("PIC 9(9) COMP-5", 4),
+        ("PIC X(4) COMP-X", 4),
+        ("PIC 9(5) COMP-X", 3),
+        ("BINARY-LONG", 4),
+        ("POINTER", 4),
+        ("PROCEDURE-POINTER", 4),
+        ("PROGRAM-POINTER", 4),
+        ("INDEX", 4),
+        ("COMP-1", 4),
+        ("COMP-2", 8),
+        ("OBJECT REFERENCE", 4),
+        ("PIC S9(5) COMP-3", 3),
+        ("PIC X(3)", 3),
+    ] {
+        assert_eq!(mf_after_one_byte("", usage), format!("B 1+{size}"), "{usage}");
+        assert_eq!(mf_after_one_byte("$SET NOIBMCOMP NOMFSYNC", usage), format!("B 1+{size}"), "{usage}");
+    }
+    // On a group it holds for the items in it, which changes nothing either (HRLHLHPDF40N).
+    assert_eq!(mf_layouts("", "01 R SYNC. 05 A PIC X. 05 B PIC S9(9) COMP."), ["R 0+5", "A 0+1", "B 1+4"]);
+}
+
+/// IBMCOMP: word-storage mode (HRCDRHCDIR3M; table 5 and "Synchronization" of lhclan of Server
+/// Express 4.0 SP2, HRLHLHCLANU935 and 936).
+#[test]
+fn micro_focus_sync_with_ibmcomp() {
+    let ibm = |usage| mf_after_one_byte("$SET IBMCOMP", usage);
+    // COMP and COMP-5 take 2, 4 or 8 bytes, and are put on a boundary of their size.
+    assert_eq!(ibm("PIC S9(4) COMP"), "B 2+2");
+    assert_eq!(ibm("PIC S9(5) COMP"), "B 4+4");
+    assert_eq!(ibm("PIC 9(2) BINARY"), "B 2+2");
+    assert_eq!(ibm("PIC S9(18) COMP-4"), "B 8+8");
+    assert_eq!(ibm("PIC S9(9) COMP-5"), "B 4+4");
+    assert_eq!(ibm("PIC 9(12) COMP-5"), "B 8+8");
+    // COMP-X is not affected by IBMCOMP and SYNCHRONIZED (HRLHLHCLANU943).
+    assert_eq!(ibm("PIC X(4) COMP-X"), "B 1+4");
+    // Nor are DISPLAY and COMP-3 (HRLHLHCLANU933, 942).
+    assert_eq!(ibm("PIC 9(3)"), "B 1+3");
+    assert_eq!(ibm("PIC S9(5) COMP-3"), "B 1+3");
+    // "Padding bytes can be generated" before pointers, and no page tells how many (HRLHLHCLANU944,
+    // 945, GUID-1DBCBAE5); nor for INDEX, COMP-1 and COMP-2.
+    for usage in ["POINTER", "PROCEDURE-POINTER", "PROGRAM-POINTER", "INDEX", "COMP-1", "COMP-2", "OBJECT REFERENCE"] {
+        assert_eq!(ibm(usage), "B ?", "{usage}");
+    }
+    // Without SYNC they are where they are.
+    assert_eq!(mf_layouts("$SET IBMCOMP", "01 R. 05 A PIC X. 05 B POINTER."), ["R 0+5", "A 0+1", "B 1+4"]);
+    // The example of implicit FILLER bytes (HRLHLHCLANU938, its figure HRLHLHCLAN02IMG): the second
+    // occurrence of GROUP-ITEM begins at 18, after a byte which makes the first 16 long.
+    let data = "01 COMPOUND-REPEATED-RECORD. 02 ELEMENTARY-ITEM-1 PIC X(2). 02 GROUP-ITEM OCCURS 3 TIMES.
+        03 ELEMENTARY-ITEM-2 PIC X. 03 ELEMENTARY-ITEM-3 PIC S9(2) COMP SYNC.
+        03 ELEMENTARY-ITEM-4 PIC S9(4)V9(2) COMP SYNC. 03 ELEMENTARY-ITEM-5 PIC X(5).";
+    assert_eq!(mf_layouts("$SET IBMCOMP", data), [
+        "COMPOUND-REPEATED-RECORD 0+50", "ELEMENTARY-ITEM-1 0+2", "GROUP-ITEM 2+16 x3", "ELEMENTARY-ITEM-2 2+1",
+        "ELEMENTARY-ITEM-3 4+2", "ELEMENTARY-ITEM-4 8+4", "ELEMENTARY-ITEM-5 12+5",
+    ]);
+    // NOIBMCOMP afterwards gives back byte storage.
+    assert_eq!(mf_after_one_byte("$SET IBMCOMP NOIBMCOMP", "PIC S9(5) COMP"), "B 1+3");
+}
+
+/// MFSYNC aligns COMP, COMP-X and COMP-5 of 2, 4 and 8 bytes by their size (HRCDRHCDIR83); the page
+/// does not tell the other sizes, nor how it goes with NOIBMCOMP (HRLHLHPDF40N).
+#[test]
+fn micro_focus_mfsync_is_uncertain() {
+    for usage in ["PIC S9(4) COMP", "PIC X(4) COMP-X", "PIC S9(9) COMP-5"] {
+        assert_eq!(mf_after_one_byte("$SET MFSYNC", usage), "B ?", "{usage}");
+        assert_eq!(mf_after_one_byte("$SET MFSYNC\"8\"", usage), "B ?", "{usage}");
+    }
+    assert_eq!(mf_after_one_byte("$SET MFSYNC NOMFSYNC", "PIC X(4) COMP-X"), "B 1+4");
+    assert_eq!(mf_after_one_byte("$SET MFSYNC NOMFSYNC NOIBMCOMP", "PIC S9(4) COMP"), "B 1+2");
+    // Other usages are not named on the page.
+    assert_eq!(mf_after_one_byte("$SET MFSYNC", "POINTER"), "B 1+4");
+}
+
+/// ACUSYNC "changes SYNC to match ACU programs": a group with an item with SYNC is aligned on the
+/// most restrictive one and padded to a multiple of it, a DOUBLE SYNC item on 8 (GUID-363C40C7 of
+/// Visual COBOL 11.0). It tells neither the boundary of each usage nor how that meets IBMCOMP, so
+/// items with SYNC which can be aligned are uncertain; DISPLAY and packed ones are not aligned.
+#[test]
+fn micro_focus_acusync_is_uncertain() {
+    for usage in ["PIC S9(4) COMP", "PIC X(4) COMP-X", "PIC S9(9) COMP-5", "POINTER", "COMP-2", "INDEX"] {
+        assert_eq!(mf_after_one_byte("$SET ACUSYNC", usage), "B ?", "{usage}");
+        assert_eq!(mf_after_one_byte("$SET ACUSYNC IBMCOMP", usage), "B ?", "{usage}");
+    }
+    assert_eq!(mf_after_one_byte("$SET ACUSYNC", "PIC X(3)"), "B 1+3");
+    assert_eq!(mf_after_one_byte("$SET ACUSYNC", "PIC S9(5) COMP-3"), "B 1+3");
+    assert_eq!(mf_after_one_byte("$SET DIALECT\"ACU\"", "PIC S9(4) COMP"), "B ?");
+}
+
+/// P64, for the 64-bit environment (HRCDRHCDIR92): 64-bit pointers; PROCEDURE-POINTER of 8 bytes
+/// (HRLHLHCLANU945 of 8.0 to 11.0), and PROGRAM-POINTER, which is one (HRLHLHPDF40Q). An object
+/// reference has 4 bytes, and INDEX has 8 only with AMODE"64" (HRLHLHPDF40Q).
+#[test]
+fn micro_focus_64_bits() {
+    let data = "01 R. 05 A POINTER. 05 B PROCEDURE-POINTER. 05 C PROGRAM-POINTER. 05 D OBJECT REFERENCE. 05 E INDEX.
+        05 F PIC S9(9) COMP-5. 05 G PIC X(8) COMP-X. 05 H BINARY-DOUBLE.";
+    assert_eq!(mf_layouts("$SET P64", data), [
+        "R 0+52", "A 0+8", "B 8+8", "C 16+8", "D 24+4", "E 28+4", "F 32+4", "G 36+8", "H 44+8",
+    ]);
+    assert_eq!(mf_layouts("", data), [
+        "R 0+40", "A 0+4", "B 4+4", "C 8+4", "D 12+4", "E 16+4", "F 20+4", "G 24+8", "H 32+8",
+    ]);
+    assert_eq!(mf_layouts("$SET P64 NOP64", "01 A POINTER."), ["A 0+4"]);
+    // SYNC is still documentary.
+    assert_eq!(mf_after_one_byte("$SET P64", "POINTER"), "B 1+8");
+}
+
+/// COBOL370 gives PROCEDURE-POINTER 8 bytes (HRLHLHPDF40Q; lhclan of Server Express 4.0 SP2,
+/// HRLHLHCLANU945 of Enterprise Developer 2.1).
+#[test]
+fn micro_focus_cobol370_procedure_pointers() {
+    let data = "01 R. 05 A PROCEDURE-POINTER. 05 B PROGRAM-POINTER. 05 C POINTER.";
+    assert_eq!(mf_layouts("$SET COBOL370", data), ["R 0+20", "A 0+8", "B 8+8", "C 16+4"]);
+    assert_eq!(mf_layouts("$SET COBOL370\"1\"", data), ["R 0+20", "A 0+8", "B 8+8", "C 16+4"]);
+}
+
 #[test]
 fn fujitsu_and_hitachi_boundaries() {
     assert_eq!(layouts_for("01 R. 05 A PIC X. 05 B BINARY-LONG SYNC.", Dialect::Fujitsu), ["R 0+8", "A 0+1", "B 4+4"]);

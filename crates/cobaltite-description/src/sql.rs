@@ -11,6 +11,7 @@ use cobaltite_runtime::sql::{AnsiDescriptor, AnsiGet, AnsiItem, AnsiSet, AreasUs
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::unknown::PART;
 use cobaltite_rules::oracle::{Dbms, Mode, OracleOptions, Picx};
+use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Signs, Repr, SignPlace, Style};
 
 use crate::given::give;
@@ -191,9 +192,16 @@ impl<P> Session<P> {
     /// MODE=ANSI14 here (see `OracleOptions::close_on_commit`): what is marked is what may be
     /// closed, so a FETCH of it needs an answer either way. `database`: that of the unit, which
     /// ends the transaction there only, as in `Open::database`; `None` for all databases.
-    fn closes_cursors(&mut self, by: &'static str, all: bool, oracle: Option<OracleOptions>, database: Option<&Option<String>>) {
+    fn closes_cursors(&mut self, by: &'static str, all: bool, oracle: Option<OracleOptions>, open_esql: Option<OpenEsqlOptions>, database: Option<&Option<String>>) {
         for open in self.open.values_mut() {
             let closes = match oracle {
+                // OpenESQL: CLOSE_ON_COMMIT=NO and CLOSE_ON_ROLLBACK=NO keep them open (GUID-A6D23CA1, GUID-773F494B),
+                // but ANSI92ENTRY closes those which are not WITH HOLD when a transaction ends (HRDBRHSQLO05).
+                None if open_esql.is_some() => {
+                    let o = open_esql.unwrap_or_default();
+                    let by_option = if all { o.close_on_rollback } else { o.close_on_commit && !open.holds };
+                    by_option || (o.ansi92_entry && !open.holds)
+                }
                 None => all || !open.holds,
                 Some(o) => open.for_update || (o.close_on_commit && (all || !open.holds)),
             };
@@ -212,7 +220,7 @@ impl<P> Session<P> {
 
     /// EXEC CICS SYNCPOINT is for the database as well.
     pub fn ends_unit(&mut self, rolls_back: bool) {
-        self.closes_cursors(if rolls_back { "SYNCPOINT ROLLBACK" } else { "SYNCPOINT" }, rolls_back, None, None);
+        self.closes_cursors(if rolls_back { "SYNCPOINT ROLLBACK" } else { "SYNCPOINT" }, rolls_back, None, None, None);
     }
 
     /// Whether the last statement ended so, for WHENEVER.
@@ -1208,7 +1216,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         };
         if let Some(by) = ended_by {
             let database = self.at.as_ref().map(|(_, name)| name.clone());
-            self.session.closes_cursors(by, by == "ROLLBACK", s.oracle, Some(&database));
+            self.session.closes_cursors(by, by == "ROLLBACK", s.oracle, s.open_esql, Some(&database));
             self.transaction_ended(database, by == "ROLLBACK");
         }
         if let Some(seen) = &mut self.seen {
@@ -1525,7 +1533,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         };
                         let count = match n {
                             // OpenESQL: the rows which it got (FETCH of Visual COBOL 11.0).
-                            _ if s.open_esql => Some(rows.len()),
+                            _ if s.open_esql.is_some() => Some(rows.len()),
                             Some(_) if is_rowset => Some(rows.len()),
                             _ if n.is_some() || s.oracle.is_some() => Some(open.fetched),
                             _ => None,
@@ -2751,9 +2759,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             self.set_place(text, &Value::Text(stored.to_string()))?;
             self.set_place(length, &Value::Number(Decimal::new(stored.len() as i128, 0)))?;
         }
+        // MFSQLMESSAGETEXT of OpenESQL gets the whole message whenever SQLCODE is not 0, and is left as it is
+        // otherwise (BKDBDBESQLS015 of Visual COBOL 11.0).
+        if let Some(p) = area.long_message.as_ref().filter(|_| ending.code != 0) {
+            self.set_place(p, &Value::Text(ending.message.clone().unwrap_or_default()))?;
+        }
         // SQLWARN0 and SQLWARN1 are 'W' when a text was cut, SQLWARN2 to SQLWARN4 as the answer says,
         // and SQLWARN0 with any of them (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9).
-        if !ending.warnings.is_empty() && s.oracle.is_none() && !s.open_esql {
+        if !ending.warnings.is_empty() && s.oracle.is_none() && s.open_esql.is_none() {
             return wrong(format!("`sqlwarn` in the description of the input is for Pro*COBOL and OpenESQL, whose flags it sets: {}", short(&s.text)));
         }
         if let Some(p) = &area.warnings {
@@ -2816,10 +2829,27 @@ fn single_row<P>(s: &Sql<P>, a: &Answer, description: &Description) -> Done<Resu
         None => lacks(a, "rows", "this statement gets a row"),
         Some([one]) => Ok(Result2 { rows: vec![one.clone()], ending, ..Result2::default() }),
         // SELECT INTO of OpenESQL keeps the first row, and without CHECKSINGLETON, NOCHECKSINGLETON
-        // and ANSI92ENTRY, which are not taken here, gives +1, 21000 and SQLWARN4 (SELECT INTO and
-        // CHECKSINGLETON of Visual COBOL 11.0).
-        Some([first, ..]) if s.open_esql && !a.tells_code && words(&s.text).first().is_some_and(|w| w == "SELECT") => {
-            let ending = Ending { code: 1, state: Some("21000".into()), warnings: vec![4], ..ending };
+        // and ANSI92ENTRY gives +1, 21000 and SQLWARN4; with NOCHECKSINGLETON 0 and 00000 (SELECT INTO
+        // and HRDBRHSQLO0B of Visual COBOL 11.0). CHECKSINGLETON gives -811, ANSI92ENTRY without
+        // either -1, each with 21000 and SQLWARN4 (HRDBRHSQLO0B, HRDBRHSQLO05), but the pages do not
+        // tell what the host variables get then.
+        Some([first, ..]) if !a.tells_code && words(&s.text).first().is_some_and(|w| w == "SELECT") && s.open_esql.is_some() => {
+            let o = s.open_esql.unwrap_or_default();
+            let ending = match o.check_singleton {
+                None if !o.ansi92_entry => Ending { code: 1, state: Some("21000".into()), warnings: vec![4], ..ending },
+                Some(false) => Ending { code: 0, state: Some("00000".into()), warnings: Vec::new(), ..ending },
+                checks => {
+                    let (code, by) = if checks == Some(true) { (-811, "CHECKSINGLETON") } else { (-1, "ANSI92ENTRY") };
+                    return wrong(format!(
+                        "not supported: the answer in line {} of the description of the input has {} rows for a SELECT INTO, which \
+                         with {by} gives {code}, 21000 and SQLWARN4, but the pages of OpenESQL do not tell what the host variables get \
+                         then; give the answer with its sqlcode: {}",
+                        a.line,
+                        a.rows.as_ref().map_or(0, |r| r.len()),
+                        short(&s.text)
+                    ));
+                }
+            };
             Ok(Result2 { rows: vec![first.clone()], ending, ..Result2::default() })
         }
         Some(all) => match selected_anyway(s, a, 1)? {
@@ -2952,7 +2982,7 @@ fn outcome<P>(description: &Description, s: &Sql<P>, code: i32, warned: bool) ->
         c if c == not_found(description, s) => Some(SqlOutcome::NotFound),
         c if c < 0 => Some(SqlOutcome::Error),
         1 => Some(SqlOutcome::Warning),
-        _ if s.open_esql => None,
+        _ if s.open_esql.is_some() => None,
         _ => Some(SqlOutcome::Warning),
     }
 }

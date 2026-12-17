@@ -16,6 +16,30 @@ fn start() -> NaiveDate {
     NaiveDate::from_ymd_opt(1900, 1, 1).expect("is a date")
 }
 
+
+const SIX_HOURS: u64 = 6 * 3600;
+
+/// How long it is from `now` to a time of day, the seconds since midnight of
+/// both, as "Expiration times" of the programming guide of CICS
+/// (dfhp3mq) has it: the time is after the midnight before now, but if it was
+/// within the six hours before now, even before that midnight, it is due at
+/// once (`None`), and if it was earlier than that, it is the next day.
+pub fn until(now: u64, time: u64, text: &str) -> Done<Option<u64>> {
+    let ago = match time {
+        _ if time < now => now - time,
+        _ if time < 86_400 => now + 86_400 - time,
+        _ => SIX_HOURS + 1,
+    };
+    match ago {
+        _ if ago < SIX_HOURS => Ok(None),
+        SIX_HOURS => wrong(format!(
+            "not supported: {text}, as the time is just six hours before now, and the page \"Expiration times\" of CICS only says \"within the previous six hours\""
+        )),
+        _ if time < now => Ok(Some(time + 86_400 - now)),
+        _ => Ok(Some(time - now)),
+    }
+}
+
 /// The seconds of a time, unless it is out of range. If there is only one of
 /// the three it can be larger.
 pub fn checked(h: i128, m: i128, s: i128, is_alone: bool) -> Done<u64> {
@@ -60,6 +84,16 @@ pub trait Times: Executes {
                 let seconds = now.hour as i128 * 3600 + now.minute as i128 * 60 + now.second as i128;
                 let n = days * DAY + seconds * 1000 + now.hundredths as i128 * 10;
                 self.set_number(p, Decimal::new(n, 0))?;
+                Ok(())
+            }
+            CicsCommand::Delay if has(c, "TIME") || has(c, "UNTIL") => {
+                let time = self.seconds(c, "TIME")?;
+                let now = self.time_now()?;
+                match until((now.hour * 3600 + now.minute * 60 + now.second) as u64, time, &c.text)? {
+                    Some(seconds) => self.delay(seconds),
+                    // "Occurs if the time specified has already expired when the command is issued."
+                    None => return raised("EXPIRED", 0),
+                }
                 Ok(())
             }
             CicsCommand::Delay => {

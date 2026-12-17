@@ -1,5 +1,6 @@
 # Micro Focus with its defaults, so binary items are of any number of bytes
-# (NOIBMCOMP). How SYNCHRONIZED aligns depends on directives.
+# (NOIBMCOMP), and SYNCHRONIZED changes nothing (see [storage.sync]). Addresses have 32 bits: P64
+# makes them 64 (options.rs).
 format = 1
 name = "MF"
 syntax = "MF"
@@ -26,6 +27,10 @@ charset = "ascii"
 # of EVENT-POINTER, MONITOR-POINTER, MUTEX-POINTER, SEMAPHORE-POINTER or THREAD-POINTER.
 [storage.usage]
 PROGRAM-POINTER = 4
+# "The amount of storage allocated for an object reference data item is four bytes" (HRLHLHPDF40Q of
+# Visual COBOL and Enterprise Developer 4.0 to 11.0, lhpdf40q of Server Express 4.0 SP2 and Net Express
+# 5.0), with no exception for 64 bits, where addresses have 8.
+OBJECT-REFERENCE = 4
 NCHAR = "two-bytes-each"
 JAPANESE = "two-bytes-each"
 
@@ -45,10 +50,29 @@ characters = "one-byte-each"
 digits = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
 characters = "one-byte-each"
 
+# "When NOIBMCOMP is specified, the SYNCHRONIZED clause is treated as documentary only"
+# (HRLHLHPDF40N of Visual COBOL and Enterprise Developer 5.0 to 11.0; lrpdf4 of Object COBOL 4.1, Net
+# Express 3.0 and Server Express 2.0; lhpdf40n of Server Express 4.0 SP2 and Net Express 5.0; 3.0 and
+# 4.0 have the sentence the wrong way round in Japanese). The same in the concepts: "In byte-storage
+# mode ... the SYNCHRONIZED clause has no meaning ... and hence has no effect", and it aligns "if ...
+# word-storage mode is enabled" (lhclan of Server Express 4.0 SP2, HRLHLHCLANU935 and 936, whose
+# Japanese turns this into "enables"). NOMFSYNC, the default (HRCDRHCDIR83), does not align either.
+# IBMCOMP and MFSYNC change this, see options.rs.
 [storage.sync]
 on-group = "inherited"
+binary = 1
 comp-x = 1
+address = 1
+index = 1
+procedure-pointer = 1
+float = 1
+double = 1
 other = 1
+
+[storage.sync.usage]
+PROGRAM-POINTER = 1
+POINTER-32 = 1
+OBJECT-REFERENCE = 1
 
 [names]
 assign-to-items = true
@@ -81,3 +105,5 @@ numeric-literals = "micro-focus"
 "storage.usage.PROGRAM-POINTER" = "manual"
 "storage.usage.NCHAR" = "manual"
 "storage.usage.JAPANESE" = "manual"
+"storage.usage.OBJECT-REFERENCE" = "manual"
+"storage.sync" = "manual"

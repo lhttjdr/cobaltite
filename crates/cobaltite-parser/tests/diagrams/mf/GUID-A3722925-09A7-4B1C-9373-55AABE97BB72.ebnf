@@ -1,0 +1,8 @@
+id: GUID-A3722925-09A7-4B1C-9373-55AABE97BB72
+page: GUID-281996F7-C260-462F-A03A-7864CE24FDA9 DYNAMIC LENGTH 句
+versions: 7.0-11.0
+place: working-storage
+template: 01 X1 PIC X {}.
+icons: ENT MF | the line of icons of GUID-281996F7
+---
+<MF ENT: DYNAMIC [ LENGTH ] [ LIMIT [ IS ] integer-1 ]>

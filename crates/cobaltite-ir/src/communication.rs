@@ -61,7 +61,7 @@ impl Lowerer<'_> {
     }
 
     fn communication_description(&self, entry: &Rc<Tree>) -> Result<Communication> {
-        if !self.rules.has_communication {
+        if !self.has_communication() {
             return error(entry, NONE);
         }
         let other = |o: &sem::OtherName| below(entry, "cdName").is_some_and(|n| Rc::ptr_eq(&n, &o.name_node));
@@ -122,8 +122,13 @@ impl Lowerer<'_> {
     }
 
     /// The CD which a statement names, if it is for what the statement does.
+    /// By the rule, or as Micro Focus up to level 12 has the module.
+    fn has_communication(&self) -> bool {
+        self.rules.has_communication || self.program.settings.rules.mf_has_communication()
+    }
+
     fn communication(&self, name: &Rc<Tree>, fits: impl Fn(Direction) -> bool, needed: &str) -> Result<usize> {
-        if !self.rules.has_communication {
+        if !self.has_communication() {
             return error(name, NONE);
         }
         let Some(Target { program, definition: Definition::Other(i) }) = self.resolved(name)? else {

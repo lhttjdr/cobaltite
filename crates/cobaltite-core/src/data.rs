@@ -603,6 +603,22 @@ pub mod tokens {
         Token::from_parts(text, Rc::from(ranges), token.tags(), token.replaced().cloned())
     }
 
+    /// The token without the characters at `left_out`, in their order: the ranges of the rest tell where they
+    /// were. Some character has to be left.
+    pub fn without(token: &TokenRef, left_out: &[usize]) -> TokenRef {
+        let mut parts = Vec::new();
+        let mut from = 0;
+        for &i in left_out.iter().chain([&token.len()]) {
+            if i > from {
+                parts.push(subtoken(token, from, i.min(token.len())));
+            }
+            from = i + 1;
+        }
+        let text: String = parts.iter().map(|p| p.text()).collect();
+        let ranges: Vec<Range> = parts.iter().flat_map(|p| p.ranges().iter().cloned()).collect();
+        Token::from_parts(text, Rc::from(ranges), token.tags(), token.replaced().cloned())
+    }
+
     pub fn split(token: &TokenRef, cut: usize) -> (Option<TokenRef>, Option<TokenRef>) {
         if cut == 0 {
             return (None, Some(token.clone()));

@@ -1,0 +1,8 @@
+id: HRLHLHPDF411IMG
+page: HRLHLHPDF40N SYNCHRONIZED 句
+versions: 5.0-11.0
+place: working-storage
+template: 01 G1.
+template: 05 X1 PIC 9 {}.
+---
+{ SYNCHRONIZED | SYNC } [ LEFT | RIGHT ]

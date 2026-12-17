@@ -1,0 +1,12 @@
+id: HRLHLHPDF322IMG
+page: HRLHLHPDF40F OCCURS 句, format 1
+versions: 3.0-11.0
+place: working-storage
+template: 01 G1.
+template: 05 X1 {}.
+template: 10 DN2 PIC X. 10 DN3 PIC X.
+note: the ellipsis after the INDEXED phrase is boxed OSVS VSC2 MF.
+---
+OCCURS integer-2 [ TIMES ]
+  [ { ASCENDING | DESCENDING } [ KEY ] [ IS ] data-name-2 [ data-name-3 ] ... ] ...
+  [ INDEXED [ BY ] index-name-1 [ index-name-2 ] ... ] <OSVS VSC2 MF: ...>

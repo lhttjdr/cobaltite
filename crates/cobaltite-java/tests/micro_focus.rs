@@ -605,3 +605,55 @@ fn sign_discard() {
     let groups = [vec![program("SD1", "$SET SIGNDISCARD\n")], vec![program("SD2", "")]];
     check_groups_by("mf-sign-discard", &groups, &[], Dialect::MicroFocus);
 }
+
+/// DEFAULTBYTE (HRCDRHCDIR2L): each byte of the WORKING-STORAGE SECTION without a VALUE has this byte, also in the
+/// index of a table.
+#[test]
+fn default_byte() {
+    let program = |id: &str, set: &str| {
+        format!(
+            "$SET {set}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 R.\n    03 X PIC X(2).\n    03 N PIC 9(2) COMP.\n    03 V PIC X VALUE 'v'.\n\
+             01 T.\n    03 C PIC X OCCURS 2 INDEXED BY K.\n01 J USAGE INDEX.\n01 W PIC X(4) REDEFINES J.\nPROCEDURE DIVISION.\n\
+             DISPLAY '[' R ']' SET J TO K DISPLAY '[' W ']' STOP RUN.\n"
+        )
+    };
+    let groups = [vec![program("DB1", "DEFAULTBYTE\"65\"")], vec![program("DB2", "DEFAULTBYTE\"0\"")]];
+    check_groups_by("mf-default-byte", &groups, &[], Dialect::MicroFocus);
+}
+
+/// CHECKDIV"ACOS" (HRCDRHCDIR1U): by zero the quotient and the remainder of DIVIDE get the dividend.
+#[test]
+fn division_by_zero_of_acos() {
+    let program = "$SET CHECKDIV\"ACOS\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. ACOS.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 A PIC 9(3) VALUE 125.\n01 Z PIC 9 VALUE 0.\n01 T PIC 9 VALUE 2.\n01 Q PIC 9(3).\n01 R PIC 9(3).\n01 B PIC 9(3) VALUE 7.\n\
+                   PROCEDURE DIVISION.\nDIVIDE A BY Z GIVING Q REMAINDER R DISPLAY Q ' ' R DIVIDE Z INTO A GIVING Q ROUNDED DISPLAY Q \
+                   DIVIDE Z INTO B DISPLAY B DIVIDE T INTO B DISPLAY B DIVIDE A BY T GIVING Q REMAINDER R DISPLAY Q ' ' R \
+                   DIVIDE Z INTO A GIVING Q ON SIZE ERROR DISPLAY 'SE' END-DIVIDE DISPLAY Q STOP RUN.\n";
+    check_groups_by("mf-acos", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
+}
+
+/// COMMAND-LINE-LINKAGE (GUID-5C6BEF2F): the first program gets the command line as its parameter, but in Java a
+/// program with parameters is not run first. Called by another program it is as without.
+#[test]
+fn command_line_linkage() {
+    let called = "$SET COMMAND-LINE-LINKAGE\nIDENTIFICATION DIVISION.\nPROGRAM-ID. CL2.\nDATA DIVISION.\nLINKAGE SECTION.\n\
+                  01 P.\n    03 P-LEN PIC 9(4) COMP.\n    03 P-TEXT PIC X(8).\nPROCEDURE DIVISION USING P.\n\
+                  DISPLAY P-LEN '[' P-TEXT(1:P-LEN) ']' GOBACK.\n";
+    let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. CL1.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                  01 A.\n    03 A-LEN PIC 9(4) COMP VALUE 3.\n    03 A-TEXT PIC X(8) VALUE 'abc'.\nPROCEDURE DIVISION.\n\
+                  CALL 'CL2' USING A STOP RUN.\n";
+    check_groups_by("mf-command-line-linkage", &[vec![caller.to_string(), called.to_string()]], &[], Dialect::MicroFocus);
+    let errors = translated_together(&[called.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let expected = "not supported in Java: COMMAND-LINE-LINKAGE, as a program with parameters cannot be run first";
+    assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+}
+
+/// DECLARE"1" (GUID-7A717371): an item of DECLARE keeps what it has from one PERFORM of its section to the next.
+#[test]
+fn declare_directive() {
+    let program = "$SET DECLARE\"1\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. DD.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                   01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\nM SECTION.\n    PERFORM S\n    PERFORM S\n    STOP RUN.\n\
+                   S SECTION.\n    DECLARE X AS BINARY-LONG\n    ADD 1 TO N\n    IF N = 2\n        DISPLAY X\n    END-IF\n    MOVE 7 TO X.\n";
+    check_groups_by("mf-declare-directive", &[vec![program.to_string()]], &[], Dialect::MicroFocus);
+}

@@ -961,7 +961,7 @@ fn micro_focus_array_and_ordered_collection() {
         "L is 1, which is out of the bounds of the OrderedCollection, 1 to 0, for \"atPut\", so it raises an exception, which ends the run as no exception handler is registered"
     );
     let statements = format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\nINVOKE D \"first\" RETURNING A");
-    assert_eq!(mf_characters(&statements), "not supported: \"first\" of an empty OrderedCollection, as the class library reference does not tell what it does then");
+    assert_eq!(mf_characters(&statements), "not supported: \"first\" of an OrderedCollection which is empty, as the class library reference does not tell what it does then");
     // A collection in a collection would be compared by its own "equal" (clseqn0d).
     let statements = format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\nINVOKE Bag \"ofReferences\" USING I RETURNING A\nINVOKE D \"add\" USING A\nINVOKE D \"includes\" USING A RETURNING R");
     assert_eq!(mf_characters(&statements), "not supported: \"includes\" of a collection with an element which is a collection, whose \"equal\" is not executed from another collection");
@@ -1166,5 +1166,81 @@ fn micro_focus_exception_manager() {
     assert_eq!(
         run("INVOKE ExceptionManager \"queryMessageFile\" USING \"mylibf\" \"err-file\" RETURNING F"),
         "not supported: the method \"queryMessageFile\" of the ExceptionManager of the class library, as the offsets and numbers it gives depend on the message files registered before, that of the class library among them, which no page tells"
+    );
+}
+
+#[test]
+fn micro_focus_sorted_collection() {
+    // "The default sort method of a SortedCollection instance sends the "lessThanOrEqual"
+    // message" to its elements of objects, and the method of "setSortMethod" gets two elements
+    // and gives back 1 if the first comes first, 0 if not, in PIC X COMP-5 (opfwcl, rhclex05).
+    let all = [("Item", "item"), ("Sorter", "sorter"), ("Base", "base")];
+    let item = [
+        "OBJECT-STORAGE SECTION.\n01 Key PIC 9(4) VALUE 0.\n".to_string(),
+        mf_method("setKey", "LINKAGE SECTION.\n01 L PIC 9(4).", " USING L", "MOVE L TO Key"),
+        mf_method("key", "LINKAGE SECTION.\n01 L PIC 9(4).", " RETURNING L", "MOVE Key TO L"),
+        mf_method("show", "", "", "DISPLAY Key"),
+        mf_method(
+            "lessThanOrEqual",
+            "LOCAL-STORAGE SECTION.\n01 K PIC 9(4).\nLINKAGE SECTION.\n01 O OBJECT REFERENCE.\n01 R PIC X COMP-5.",
+            " USING O RETURNING R",
+            "INVOKE O \"key\" RETURNING K\nIF Key <= K MOVE 1 TO R ELSE MOVE 0 TO R END-IF",
+        ),
+    ];
+    let item = mf_class_of("Item INHERITS FROM Base", "Item", &all, "", &item.concat());
+    let down = mf_method(
+        "down",
+        "LOCAL-STORAGE SECTION.\n01 K1 PIC 9(4).\n01 K2 PIC 9(4).\nLINKAGE SECTION.\n01 E1 OBJECT REFERENCE.\n01 E2 OBJECT REFERENCE.\n01 R PIC X COMP-5.",
+        " USING E1 E2 RETURNING R",
+        "INVOKE E1 \"key\" RETURNING K1\nINVOKE E2 \"key\" RETURNING K2\nIF K1 > K2 MOVE 1 TO R ELSE MOVE 0 TO R END-IF",
+    );
+    let sorter = mf_class_of("Sorter INHERITS FROM Base", "Sorter", &all, "", &down);
+    let run = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Item IS CLASS \"item\"\n    Sorter IS CLASS \"sorter\"\n    \
+             SortedCollection IS CLASS \"srtdclln\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 D OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n\
+             01 I PIC S9(9) COMP-5 VALUE 4.\n01 L PIC S9(9) COMP-5.\n01 N PIC S9(9) COMP-5.\n01 K PIC 9(4).\n01 C PIC X.\n\
+             PROCEDURE DIVISION.\n{statements}\n    STOP RUN.\n"
+        );
+        outcome_in(&[&client, &item, &sorter], Dialect::MicroFocus)
+    };
+    let add = |how: &str, keys: &[u32]| -> String { keys.iter().map(|k| format!("INVOKE Item \"new\" RETURNING A\nMOVE {k} TO K\nINVOKE A \"setKey\" USING K\nINVOKE D \"{how}\" USING A\n")).collect() };
+    let show = "INVOKE D \"size\" RETURNING N\nPERFORM VARYING L FROM 1 BY 1 UNTIL L > N\n    INVOKE D \"at\" USING L RETURNING A\n    INVOKE A \"show\"\nEND-PERFORM";
+    let make = "INVOKE SortedCollection \"ofReferences\" USING I RETURNING D\n";
+    let by_down = "INVOKE Sorter \"new\" RETURNING S\nINVOKE D \"setSortMethod\" USING S \"down\"\n";
+    assert_eq!(run(&format!("{make}{}{show}", add("add", &[30, 10, 40, 20, 50]))), "0010\n0020\n0030\n0040\n0050\n");
+    assert_eq!(run(&format!("{make}{by_down}{}{show}", add("add", &[30, 10, 40, 20]))), "0040\n0030\n0020\n0010\n");
+    // "addNoSort", then "reSort" (clsrtd03, clsrtd0a); "remove" and "first" as of an
+    // OrderedCollection.
+    let statements = format!("{make}{}INVOKE D \"reSort\"\nINVOKE D \"remove\" USING A\nINVOKE D \"first\" RETURNING A\nINVOKE A \"show\"\n{show}", add("addNoSort", &[30, 10, 20]));
+    assert_eq!(run(&statements), "0010\n0010\n0030\n");
+    // Where an element goes beside an equal one, no page tells.
+    assert_eq!(
+        run(&format!("{make}{}", add("add", &[10, 20, 10]))),
+        "not supported: a SortedCollection with an object of item and an object of item, which \"lessThanOrEqual\" finds each less than or equal to the other, as no page tells which of them comes first"
+    );
+    assert_eq!(
+        run(&format!("{make}{by_down}{}", add("add", &[10, 10]))),
+        "not supported: a SortedCollection with an object of item and an object of item, which the sort method \"down\" puts neither before the other, as no page tells which of them comes first"
+    );
+    // Intrinsic data in ascending order.
+    let statements = "INVOKE SortedCollection \"ofValues\" USING COBOLComp5 I RETURNING D\n\
+                      MOVE 500 TO L\nINVOKE D \"add\" USING L\nMOVE 3 TO L\nINVOKE D \"add\" USING L\nMOVE 9 TO L\nINVOKE D \"add\" USING L\n\
+                      PERFORM VARYING N FROM 1 BY 1 UNTIL N > 3\n    INVOKE D \"at\" USING N RETURNING L\n    DISPLAY L\nEND-PERFORM";
+    assert_eq!(run(statements), "+0000000003\n+0000000009\n+0000000500\n");
+    let statements = "MOVE 1 TO L\nINVOKE SortedCollection \"ofValues\" USING cobolpicx L RETURNING D\nMOVE \"b\" TO C\nINVOKE D \"add\" USING C\nINVOKE D \"add\" USING C";
+    assert_eq!(run(statements), "not supported: a SortedCollection of values of cobolpicx, as no page tells how characters are ordered");
+    assert_eq!(
+        run(&format!("{make}{}INVOKE D \"atPut\" USING L A", add("add", &[1]))),
+        "SortedCollections should not implement \"atPut\", so it raises an exception, which ends the run as no exception handler is registered"
+    );
+    assert_eq!(
+        run(&format!("{make}{}INVOKE D \"size\" RETURNING N", add("addNoSort", &[1]))),
+        "\"size\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)"
+    );
+    assert_eq!(
+        run(&format!("{make}{}{by_down}", add("add", &[1]))),
+        "not supported: \"setSortMethod\" of a SortedCollection which has elements, as its page does not tell whether it sorts them again (clsrtd0c)"
     );
 }

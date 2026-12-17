@@ -485,6 +485,9 @@ impl Translator<'_> {
     }
 
     pub fn set_text(&mut self, to: &Place, target: &str, code: &str) -> String {
+        if self.is_report_line(to) {
+            return format!("{target}.set({code})");
+        }
         if self.is_group(to) {
             self.fields.set_as_text.insert(to.item.expect("a group"));
             format!("{target}.set({code})")
@@ -495,15 +498,26 @@ impl Translator<'_> {
 
     /// The picture of an edited item, as it is written.
     fn picture(&self, p: &Place) -> String {
-        let picture = p.item.and_then(|i| self.program.items[description_of(self.program, i)].picture.as_ref());
-        picture.map(|p| p.text.replace('\\', "\\\\")).unwrap_or_default()
+        let picture = match p.item {
+            Some(i) => self.program.items[description_of(self.program, i)].picture.as_ref().map(|p| p.text.clone()),
+            // Such as an item of a report.
+            None => match &*p.kind {
+                Kind::Edited(e) | Kind::NationalEdited(e) => Some(e.picture().to_string()),
+                _ => None,
+            },
+        };
+        picture.map(|p| p.replace('\\', "\\\\")).unwrap_or_default()
     }
 
     /// A number in a numeric-edited item.
     pub fn edited(&mut self, n: Num, p: &Place) -> String {
-        let item = &self.program.items[description_of(self.program, p.item.expect("an edited item"))];
+        let blank_when_zero = match (p.item, &*p.kind) {
+            (Some(i), _) => self.program.items[description_of(self.program, i)].blank_when_zero,
+            (None, Kind::Edited(e)) => e.blank_when_zero(),
+            (None, _) => false,
+        };
         let comma = self.program.pictures.decimal_point_is_comma;
-        let more = if comma || item.blank_when_zero { format!(", {comma}, {}", item.blank_when_zero) } else { String::new() };
+        let more = if comma || blank_when_zero { format!(", {comma}, {blank_when_zero}") } else { String::new() };
         let value = if n.kind == Type::Big || n.literal.is_some() { n.big() } else { n.code };
         format!("Cobol.edit({value}, \"{}\"{more})", self.picture(p))
     }

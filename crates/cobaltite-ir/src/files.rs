@@ -309,12 +309,13 @@ impl Lowerer<'_> {
                     match numbers[..] {
                         [n] if !says_varying => {
                             record.size = largest.max(n);
-                            fixed_by_clause = n > 0 && !adapts && (self.rules.record_lengths != RecordLengths::ByRecords || smallest == largest);
+                            let by_records = matches!(self.rules.record_lengths, RecordLengths::ByRecords | RecordLengths::ByRecordsOrRange);
+                            fixed_by_clause = n > 0 && !adapts && (!by_records || smallest == largest);
                         }
                         [_, b] => {
                             record.size = largest.max(b);
-                            // For IBM TO only tells what is known anyway.
-                            varies |= says_varying;
+                            // For IBM TO only tells what is known anyway; not for RECMODE"RMCOBOL".
+                            varies |= says_varying || self.rules.record_lengths == RecordLengths::ByRecordsOrRange;
                             is_varying |= says_varying;
                         }
                         _ => (varies, is_varying) = (true, true),
@@ -340,6 +341,10 @@ impl Lowerer<'_> {
         // All have the length of the clause, also if the program describes less.
         if fixed_by_clause && !says_varying && organization == Organization::Fixed {
             (varies, smallest) = (false, record.size);
+        }
+        // RECMODE"V": only RECORDING MODE F makes a sequential file fixed then, as with RECMODE"F".
+        if self.rules.record_lengths == RecordLengths::Variable && organization == Organization::Fixed {
+            (varies, smallest) = if says_fixed { (false, record.size) } else { (true, smallest) };
         }
         if (varies || says_varying) && organization == Organization::Fixed {
             if says_fixed {
@@ -710,14 +715,18 @@ impl Lowerer<'_> {
         }
     }
 
-    /// As nobody else has locks, this only tells that it went well, also for a closed file.
+    /// As nobody else has locks, this only tells that it went well, for GnuCOBOL also for a closed file.
     pub fn unlock(&mut self, s: &Rc<Tree>) -> Result<()> {
-        if !self.rules.has_gnucobol_statuses {
+        // Micro Focus: UNLOCK frees all record locks which the run unit holds on the file (HRLHLHPDFC0A of
+        // Visual COBOL 11.0), with MS those of LOCKING IS MANUAL (atamso of Server Express 4.0 SP2); here there
+        // is one run unit, which locks nothing against itself. The file has to be open.
+        let open_needed = !self.rules.has_gnucobol_statuses;
+        if open_needed && !(self.is_micro_focus() || self.program.settings.ms) {
             return unsupported(s);
         }
         let name = part(s, "fileName")?;
         let file = self.file(&name)?;
-        self.add(Operation::Unlock { file }, s);
+        self.add(Operation::Unlock { file, open_needed }, s);
         Ok(())
     }
 
@@ -979,6 +988,7 @@ impl Lowerer<'_> {
         let byte = match self.rules.first_value {
             FirstValue::Spaces => b' ',
             FirstValue::LowValues => 0,
+            FirstValue::Byte(byte) => byte,
             FirstValue::Initialized => return error(s, "not supported: FDCLEAR without DEFAULTBYTE\"32\" or \"0\""),
         };
         let to = f.record.clone();

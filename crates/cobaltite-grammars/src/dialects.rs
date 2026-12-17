@@ -35,7 +35,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
-use cobaltite_cobol::sources::{CompilerDirectives, ProgramArea};
+use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
@@ -107,6 +107,9 @@ pub struct WordDirectives {
     /// COLOR given to that preprocessor, before ENDP, which adds `WITH COLOR` and reserves COLOR
     /// (BKUIUIWNSYS003F003, BKUIUIWNSYS004).
     pub window1_color: bool,
+    /// PREPROCESS(PREXML), the XML syntax of Micro Focus (BKDIDIXMLOS002, HRLHLHXMLS16 of Visual
+    /// COBOL 11.0).
+    pub prexml: bool,
     /// The level of MF or MFLEVEL, whose words are reserved in place of those of the version
     /// of the dialect. The table tells for each word of Micro Focus the level which reserves it,
     /// and the levels add up (HRLHLHARES01U005).
@@ -122,6 +125,10 @@ pub struct WordDirectives {
     /// TRUNCCOPY: the names of copybooks are cut to so many characters, from 8 to 255
     /// (HRCDRHCDIR9A). It changes no words, but is set as these are, also by DIALECT.
     pub copy_names: Option<u8>,
+    /// COMS85: the syntax which the standard of 1985 added to the communication module, which
+    /// the chapter of it in the Language Reference - Additional Topics marks ANS85 (atcomm of
+    /// Server Express 4.0 SP2; cyadir).
+    pub coms85: bool,
 }
 
 /// The dialects which FLAG takes (cyadir of Object COBOL 4.1; HRCDRHCDIRB3, B5, B6 and B9 of
@@ -273,11 +280,13 @@ impl WordDirectives {
         dg: false,
         window1: false,
         window1_color: false,
+        prexml: false,
         mf_level: None,
         flag: None,
         flag_as: None,
         flag_std: None,
         copy_names: None,
+        coms85: false,
     };
 
     /// The dialect of FLAG, if its flags are errors: then the compiler does not take what that
@@ -322,8 +331,11 @@ impl WordDirectives {
                     if preprocessor.eq_ignore_ascii_case("window1") {
                         self.window1 = true;
                     }
+                    if preprocessor.eq_ignore_ascii_case("prexml") {
+                        self.prexml = true;
+                    }
                 }
-                ("NOPREPROCESS" | "NOP", _) => (self.window1, self.window1_color) = (false, false),
+                ("NOPREPROCESS" | "NOP", _) => (self.window1, self.window1_color, self.prexml) = (false, false, false),
                 // LANGLEVEL is the name since Visual COBOL 11.0; MF and MFLEVEL still work
                 // (HRCDRHCDIR4E).
                 ("MF" | "MFLEVEL" | "LANGLEVEL", Some(level)) => {
@@ -340,6 +352,8 @@ impl WordDirectives {
                 ("NOANS85", _) => self.no_ans85 = true,
                 ("OSVS", _) => (self.osvs, self.dosvs) = (true, false),
                 ("NOOSVS", _) => self.osvs = false,
+                ("COMS85", _) => self.coms85 = true,
+                ("NOCOMS85", _) => self.coms85 = false,
                 ("DOSVS", _) => (self.osvs, self.dosvs) = (false, true),
                 ("NODOSVS", _) => self.dosvs = false,
                 ("VSC2", None) => self.vsc2 = Some(4),
@@ -617,6 +631,28 @@ impl Dialect {
         let Some(text) = set_text(directive) else { return before };
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
         by_acu("LOCALSOURCEFORMAT", &text, before)
+    }
+
+    /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
+    /// (GUID-4B78F3D5), and NOEOF-1A, the default on UNIX (GUID-F58A04C3), as the directives from outside
+    /// the source change them. Other dialects read the characters as they are.
+    pub fn characters(&self) -> Characters {
+        if self.name != "MF" {
+            return Characters::default();
+        }
+        let first = Characters { ends_at_1a: false, null_escapes: true };
+        self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
+    }
+
+    /// The same after this directive, when they were so before: `$SET` with EOF-1A or NULL-ESCAPE,
+    /// which can be anywhere, or with NO before them.
+    pub fn characters_after(&self, directive: &Rc<Tree>, before: Characters) -> Characters {
+        if self.name != "MF" {
+            return before;
+        }
+        let Some(text) = set_text(directive) else { return before };
+        let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+        characters_by(&text, before)
     }
 
     /// The directives of a source, with LOCALSOURCEFORMAT as this dialect has it.
@@ -1444,6 +1480,31 @@ fn mf_comment_within(text: &str, is: &mut bool, is_free: &mut bool) {
 
 /// Whether a directive which ACU sets, ACU-UNDERSCORE or ACUCOMMENT, by its name without hyphens,
 /// holds after directives with this text after `SET`, when it did or did not before.
+fn characters_by(text: &str, before: Characters) -> Characters {
+    let parts = set_parts(text);
+    let mut c = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        match (name.replace('-', "").as_str(), parts.get(i + 1)) {
+            ("EOF1A", _) => c.ends_at_1a = true,
+            ("NOEOF1A", _) => c.ends_at_1a = false,
+            ("NULLESCAPE", _) => c.null_escapes = true,
+            ("NONULLESCAPE", _) => c.null_escapes = false,
+            ("DIALECT", Some(SetPart::Text(d) | SetPart::Parenthesized(d))) => {
+                if let Some(directives) = cobaltite_rules::options::micro_focus_dialect(d) {
+                    c = characters_by(directives, c);
+                }
+            }
+            _ => {}
+        }
+    }
+    c
+}
+
 fn by_acu(directive: &str, text: &str, before: bool) -> bool {
     let parts = set_parts(text);
     let mut is = before;
@@ -1697,7 +1758,7 @@ struct Term {
 }
 
 /// The directives of Micro Focus in marks, with their levels.
-const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[])];
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -1753,6 +1814,8 @@ impl Term {
                 "OSVS" => d.word_directives.osvs.then_some(0),
                 "DOSVS" => d.word_directives.dosvs.then_some(0),
                 "WINDOW1" => d.word_directives.window1.then_some(0),
+                "PREXML" => d.word_directives.prexml.then_some(0),
+                "COMS85" => d.word_directives.coms85.then_some(0),
                 _ => d.word_directives.vsc2,
             };
             let number = |v: &str| v.parse::<u8>().unwrap_or(0);
@@ -1791,6 +1854,9 @@ impl Term {
         if *name == "WINDOW1" {
             return "PREPROCESS\"window1\"".to_string();
         }
+        if *name == "PREXML" {
+            return "PREPROCESS(PREXML)".to_string();
+        }
         if levels.is_empty() {
             return name.to_string();
         }
@@ -1819,6 +1885,9 @@ impl std::fmt::Display for WordDirectives {
         if self.dosvs {
             set.push("DOSVS".to_string());
         }
+        if self.coms85 {
+            set.push("COMS85".to_string());
+        }
         if let Some(l) = self.vsc2 {
             set.push(format!("VSC2\"{l}\""));
         }
@@ -1846,6 +1915,9 @@ impl std::fmt::Display for WordDirectives {
         }
         if self.window1 {
             set.push(format!("PREPROCESS\"window1\"{} ENDP", if self.window1_color { " COLOR" } else { "" }));
+        }
+        if self.prexml {
+            set.push("PREPROCESS(PREXML) ENDP".to_string());
         }
         if let Some(l) = self.mf_level {
             set.push(format!("MF\"{l}\""));
