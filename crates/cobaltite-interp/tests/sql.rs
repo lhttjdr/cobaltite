@@ -2866,6 +2866,12 @@ fn sql_directive_of_micro_focus() {
     let shown = "SQL{SELECT A INTO :NAME FROM T} DISPLAY NAME SQLCODE SQLSTATE SQLWARN0 SQLWARN4.";
     assert_eq!(with("SQL", &two, shown), ("A1   +000000000121000WW\n".into(), Ok(0)));
     assert_eq!(with("SQL(DBMAN=ODBC NOCHECKSINGLETON)", &two, shown), ("A1   +000000000000000  \n".into(), Ok(0)));
+    // These change nothing here: tuning, traces, one thread, and what is only for compiling (HRDBRHSQLO11,
+    // HRDBRHSQLO0Y, HRDBRHSQLO0D, HRDBRHSQLO13, HRDBRHSQLO0E, GUID-BF902075, HRDBRHSQLO0T, HRDBRHSQLO14,
+    // HRDBRHSQLO09, HRDBRHSQLO0L, HRDBRHSQLO0G, HRDBRHSQLO0W, HRDBRHSQLO06).
+    let nothing = "SQL(STMTCACHE=5 PREFETCH=4 CONNECTIONPOOL=DRIVER THREAD=ISOLATE CTRACE HSFTRACE SMFTRACE ODBCTRACE=NEVER \
+                   TRACELEVEL=2 CHECK FIPSFLAG DB=DSN1 PASS=U.P NOAUTOCOMMIT)";
+    assert_eq!(with(nothing, &two, shown), ("A1   +000000000121000WW\n".into(), Ok(0)));
     for (directive, code) in [("SQL(CHECKSINGLETON)", "-811"), ("SQL(ANSI92ENTRY)", "-1")] {
         let failed = with(directive, &two, shown).1.unwrap_err();
         assert!(failed.contains(&format!("gives {code}, 21000 and SQLWARN4")), "{directive}: {failed}");
