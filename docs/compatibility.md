@@ -337,7 +337,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 
 | Product | Version | What comes from it |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2 | the commands |
+| CICS Transaction Server | 5.2; 5.3 for `DOCUMENT` and `WEB` and the values of EIBFN, with pages of 5.4 and 5.5 for media types and CVDAs | the commands |
 | Language Environment | z/OS 1.13 | the symbolic feedback codes |
 | Hitachi HiRDB | 10 | SQLCA, SQLDA, SQLCSNA |
 | Micro Focus Dialog System | 2; for character mode that of Net Express 3.0 | the control blocks `DS-CNTRL.MF`, and `DS-CNTRL.ANS` for character mode. The two with the same name have other items. Which one is meant is told by the names in the program itself, such as `DS-SYSTEM-ERROR-NO` or `DS-PANEL-NAME` for character mode. Without any it is the one for graphical screens. `--dialog-system graphical` or `character`, and `dialog-system` in a `cobaltite.toml`, say it. |

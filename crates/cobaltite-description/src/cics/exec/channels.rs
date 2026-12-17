@@ -58,6 +58,11 @@ fn is_name(name: &str, for_put: bool) -> bool {
     !name.is_empty() && name.len() <= 16 && name.bytes().all(is_allowed)
 }
 
+/// The same, for those which other commands make.
+pub(super) fn is_container_name(name: &str, for_put: bool) -> bool {
+    is_name(name, for_put)
+}
+
 /// The commands of channels and containers.
 pub trait Containers: Executes {
     fn channel_name(&self, id: u64) -> &str {
@@ -106,6 +111,20 @@ pub trait Containers: Executes {
     fn container(&mut self, id: u64, name: &str) -> Done<&mut Container> {
         let containers = &mut self.state_mut().channels.all.get_mut(&id).expect("it is there").containers;
         containers.get_mut(name).map_or_else(|| raised("CONTAINERERR", 10), Ok)
+    }
+
+    /// Makes a container anew, as WEB RECEIVE TOCONTAINER does: "If the named container was created
+    /// by the user application before the WEB RECEIVE command was issued, the container is deleted
+    /// and re-created."
+    fn makes_container(&mut self, id: u64, name: String, data: Vec<u8>, is_char: bool, ccsid: Option<i128>) {
+        let containers = &mut self.state_mut().channels.all.get_mut(&id).expect("it is there").containers;
+        let old = containers.insert(name, Container { data, is_char, ccsid, copy: None });
+        self.forget_copy(old.and_then(|c| c.copy));
+    }
+
+    /// What a container of a channel holds, if it is there.
+    fn container_data(&self, id: u64, name: &str) -> Option<Vec<u8>> {
+        self.state().channels.all[&id].containers.get(name).map(|c| c.data.clone())
     }
 
     /// Gives back the copy of GET CONTAINER SET.

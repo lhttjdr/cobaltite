@@ -27,8 +27,8 @@ pub struct Documents {
     created: u32,
 }
 
-#[derive(Default)]
-struct Document {
+#[derive(Default, Clone)]
+pub struct Document {
     pieces: Vec<Piece>,
     symbols: BTreeMap<Vec<u8>, Symbol>,
 }
@@ -39,6 +39,7 @@ pub enum Piece {
     Bookmark(String),
 }
 
+#[derive(Clone)]
 struct Symbol {
     value: Vec<u8>,
     /// "A #set command in the template is ignored if the symbol to which it applies has already
@@ -359,6 +360,25 @@ pub trait Docs: Executes {
         Ok(())
     }
 
+    /// What a document holds without its bookmarks, as DOCUMENT RETRIEVE DATAONLY gives it.
+    fn document_data(&self, token: &[u8; 16]) -> Option<Vec<u8>> {
+        let document = self.state().documents.all.get(token)?;
+        Some(document.pieces.iter().flat_map(|p| if let Piece::Data(d) = p { d.clone() } else { Vec::new() }).collect())
+    }
+
+    fn copy_of_document(&self, token: &[u8; 16]) -> Option<Document> {
+        self.state().documents.all.get(token).cloned()
+    }
+
+    fn deletes_document(&mut self, token: &[u8; 16]) {
+        self.state_mut().documents.all.remove(token);
+    }
+
+    /// The document is again as it was, as WEB RETRIEVE gives it.
+    fn restores_document(&mut self, token: [u8; 16], document: Document) {
+        self.state_mut().documents.all.insert(token, document);
+    }
+
     fn retrieves_document(&mut self, c: &Command<Self::Parts>) -> Done<()> {
         if !has(c, "DATAONLY") {
             return wrong(format!(
@@ -373,7 +393,7 @@ pub trait Docs: Executes {
             Some(n) => n as usize,
             None => self.area_in(c, "INTO")?.unwrap_or(0),
         };
-        let data: Vec<u8> = self.state().documents.all[&token].pieces.iter().flat_map(|p| if let Piece::Data(d) = p { d.clone() } else { Vec::new() }).collect();
+        let data = self.document_data(&token).expect("it is there");
         let n = data.len().min(most);
         let at = self.part_of(c, "INTO", n)?;
         self.bytes_mut(at, n).copy_from_slice(&data[..n]);

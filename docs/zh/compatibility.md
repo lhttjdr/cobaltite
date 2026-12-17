@@ -195,7 +195,7 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 
 | 产品 | 版本 | 从中获得的内容 |
 | --- | --- | --- |
-| CICS Transaction Server | 5.2 | 命令 |
+| CICS Transaction Server | 5.2；`DOCUMENT`、`WEB` 和 EIBFN 的值取自 5.3，媒体类型和 CVDA 取自 5.4 和 5.5 的页面 | 命令 |
 | Language Environment | z/OS 1.13 | 符号反馈码 |
 | Hitachi HiRDB | 10 | SQLCA、SQLDA、SQLCSNA |
 | Micro Focus Dialog System | 2；字符模式为 Net Express 3.0 所带的版本 | 控制块 `DS-CNTRL.MF`，以及用于字符模式的 `DS-CNTRL.ANS`。两个同名控制块包含不同的数据项。具体指哪一个，由程序本身使用的名称决定，例如字符模式的 `DS-SYSTEM-ERROR-NO` 或 `DS-PANEL-NAME`。没有任何这类名称时，为用于图形屏幕的那个。`--dialog-system graphical` 或 `character`，以及 `cobaltite.toml` 中的 `dialog-system`，可以指定它。 |
