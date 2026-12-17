@@ -15,6 +15,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir as ir;
 use cobaltite_ir::{End, Invoked, Operand, Passing, Place, Returning};
+use cobaltite_runtime::objects::{BYTE_ARRAY, CHARACTER_ARRAY};
 use cobaltite_runtime::{Kind, Repr};
 use cobaltite_semantics::Section;
 
@@ -189,20 +190,25 @@ impl<'a> Translator<'a> {
             Operand::Item(p) if !p.kind.is_national() => (self.text(method, p.size)?.code, None),
             _ => return self.no("the name of a method which is neither a literal nor an item of characters"),
         };
-        let (gives, given) = match &invoke.returning {
-            Returning::Item(to) => (shape(to), quoted(to.name.as_bytes())),
-            _ => ("Cobol.Objects.GIVES_NOTHING", "null".to_string()),
+        let (gives, given, given_area) = match &invoke.returning {
+            Returning::Item(to) if matches!(&*to.kind, Kind::Object) => (shape(to), quoted(to.name.as_bytes()), "null".to_string()),
+            Returning::Item(to) => (shape(to), quoted(to.name.as_bytes()), self.library_area(to)?),
+            _ => ("Cobol.Objects.GIVES_NOTHING", "null".to_string(), "null".to_string()),
         };
-        let mut sent = vec![name, gives.to_string(), given];
+        let mut sent = vec![name, gives.to_string(), given, given_area];
         for a in arguments {
+            let name = quoted(a.place.name.as_bytes());
             sent.push(match &*a.place.kind {
-                Kind::Object => self.path(&a.place)?,
-                _ => quoted(a.place.name.as_bytes()),
+                Kind::Object => format!("new Cobol.Objects.Arg({}, {name})", self.path(&a.place)?),
+                kind => format!("new Cobol.Objects.Arg({}, {name}, {})", self.library_area(&a.place)?, cobaltite_runtime::objects::shape_of(kind)),
             });
         }
         let sent = sent.join(", ");
         let send = match &invoke.target {
-            Invoked::Class(c) if self.world.class_named(c).is_none() => return self.no(format!("INVOKE of {c}, a class of the class library, yet")),
+            Invoked::Class(c) if self.world.class_named(c).is_none() => match c.as_str() {
+                CHARACTER_ARRAY | BYTE_ARRAY => format!("Cobol.Objects.sendToLibrary({}, {sent})", quoted(c.as_bytes())),
+                _ => return self.no(format!("INVOKE of {c}, a class of the class library, yet")),
+            },
             Invoked::Class(c) => format!("Cobol.Objects.sendToClass({}, {sent})", self.kind_of(c)?),
             Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted(p.name.as_bytes())),
             Invoked::Super => {
@@ -306,6 +312,17 @@ impl<'a> Translator<'a> {
             self.method.line("}");
         }
         Ok(Reach::Yes)
+    }
+
+    /// The `Cobol.Area` of an item of INVOKE, which a method of the class library reads or puts
+    /// characters into (`find_areas` makes it one), or `null` for one which is not an item.
+    fn library_area(&mut self, p: &Place) -> Result<String> {
+        let Some(item) = p.item else { return Ok("null".into()) };
+        let i = &self.program.items[item];
+        if i.layout.is_none() || i.renames.is_some() || !self.is_viewed(item) {
+            return Ok("null".into());
+        }
+        self.area_of(item, p)
     }
 
     /// Why a method cannot be called with what INVOKE has, as the interpreter tells it.

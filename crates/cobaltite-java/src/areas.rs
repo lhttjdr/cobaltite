@@ -242,6 +242,24 @@ impl Translator<'_> {
         for r in fast {
             self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
+        // [MF] What INVOKE passes, and the item after its RETURNING, which a method of the class
+        // library reads, or puts characters into (`objects.rs`).
+        let mut invoked: Vec<ItemId> = Vec::new();
+        for b in &self.ir.blocks {
+            let End::Invoke(i) = &b.end else { continue };
+            let returning = match &i.returning {
+                cobaltite_ir::Returning::Item(to) => Some(to),
+                _ => None,
+            };
+            let places = i.cobol.iter().flatten().map(|a| &a.place).chain(returning);
+            invoked.extend(places.filter(|p| !matches!(&*p.kind, cobaltite_runtime::Kind::Object)).filter_map(|p| p.item));
+        }
+        invoked.sort_unstable();
+        invoked.dedup();
+        for item in invoked {
+            let first = first_of(p, item);
+            self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
+        }
         // All which is in a view is one as well.
         let chain = |i: ItemId| self.fields.chain(p, i);
         let has_outer = |i: ItemId| chain(i).iter().any(|&o| o != i && self.fields.areas.is_member(o));
