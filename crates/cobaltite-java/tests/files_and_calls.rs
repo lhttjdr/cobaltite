@@ -600,3 +600,13 @@ fn variables_which_allocate_files_of_ibm() {
     check_groups_by("allocation-ibm", &[vec![program]], &[], Dialect::Ibm);
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// [MF] A unit test routine (GUID-D6AC86CD) outside a test suite which `cobaltite test --java` runs:
+/// the pages tell only what it does in a test case which the runner calls, as in the interpreter.
+#[test]
+fn unit_test_routines_outside_a_test_suite() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    CALL \"MFU_ASSERT_FAIL_Z\" USING BY REFERENCE z\"X\"\n    STOP RUN.\n".to_string();
+    let errors = translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    let expected = "not supported in Java: CALL \"MFU_ASSERT_FAIL_Z\" outside `cobaltite test`, as the pages tell only what it does in a test case which the Micro Focus Unit Testing Framework runs (GUID-D6AC86CD)";
+    assert!(errors.iter().any(|e| e == expected), "{errors:?}");
+}

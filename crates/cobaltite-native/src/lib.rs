@@ -27,7 +27,7 @@ pub mod screens;
 pub mod sql;
 mod strings;
 mod undefined;
-pub mod unit;
+mod unit;
 
 use std::io::{self, BufRead, BufWriter, IsTerminal, Write};
 use std::path::PathBuf;

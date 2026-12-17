@@ -66,8 +66,14 @@ with the test run in the event of a test case failure" (GUID-E3D17BF8, in Englis
 9.0). In that process the runtime calls the program and then the set-up, test case and teardown
 entry points, has the unit test routines, and tells the runner what came of each call; the rules
 and the messages are those of the interpreter, and the text report says `compiled` where it says
-`interpreted` (test `compiled_test_suites_do_what_interpreted_ones_do` in
-`apps/cobaltite-cli/tests/unit_test.rs`). Running a suite in Java is in [todo.md](todo.md).
+`interpreted` (test `test_suites_do_the_same_compiled_and_in_java` in
+`apps/cobaltite-cli/tests/unit_test.rs`). With `--java` it translates the suite as `cobaltite java`
+does, with a class `CobaltiteUnitTest` which runs a test case in the same way, compiles them with
+`javac`, and runs each test case in a JVM of its own with `java`; both have to be on the `PATH`.
+The text report says `in Java`. A run-time error in Java does not tell where it happened, so the
+message of a test case which errored is that of the interpreter without `<file>:<line>:<column>:`
+(see [todo.md](todo.md)); what Java does not translate, as a `CALL` of a program which is not
+given, is refused before the run, with 42.
 
 ## The unit test routines
 
@@ -129,7 +135,7 @@ All the other options are refused, with code 42: `-report:markdown`, `-report:ti
 - The items `MFU-MD-…` and `MFU-DD-…`, whose descriptions no page gives in full, and
   `MFU-FAIL-RETURN-CODE`, whose value no page gives: `mfunit.cpy` does not have them, so a program
   which uses them does not compile.
-- Running tests in Java, and counting coverage.
+- Counting coverage.
 - The restrictions of GUID-EA6054B9 (no native object-oriented COBOL nor syntax of the user interface
   in test cases) are not checked.
 

@@ -1,0 +1,103 @@
+//! [MF] CALL of the unit test routines of the Micro Focus Unit Testing Framework (GUID-D6AC86CD of
+//! Visual COBOL 11.0) in a test suite which `cobaltite test --java` runs, with the checks of the
+//! interpreter, in their order, and with what it says (`cobaltite_runtime::unit_test`). The
+//! messages are kept by `CobolUnit`, whose `run` runs the test case for the driver, [`driver`].
+
+use cobaltite_ir::{Expression, Operand, Passing};
+use cobaltite_runtime::unit_test::Routine;
+
+use crate::calls::Call;
+use crate::numbers::Type;
+use crate::statements::Reach;
+use crate::syntax::Result;
+use crate::texts::quoted;
+use crate::Translator;
+
+impl Translator<'_> {
+    pub(crate) fn call_unit_routine(&mut self, routine: &Routine, call: &Call) -> Result<Reach> {
+        if !self.world.unit_test {
+            // Only the runner calls a test case, in which the routines are (GUID-D6AC86CD).
+            return self.no(routine.outside().trim_start_matches("not supported: "));
+        }
+        // What the interpreter finds wrong when it executes the CALL.
+        let fails = |t: &mut Self, text: String| -> Result<Reach> {
+            t.method.line(format!("throw new IllegalStateException({});", quoted(text.as_bytes())));
+            Ok(Reach::No)
+        };
+        let Some(with_length) = routine.with_length else { return fails(self, routine.not_run()) };
+        let arguments = call.arguments;
+        let args: Vec<&cobaltite_ir::Argument> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).collect();
+        if args.len() != routine.count() || arguments.len() != routine.count() {
+            return fails(self, routine.wrong_count(arguments.len()));
+        }
+        if !matches!(args[0].passing, Passing::Reference) {
+            return fails(self, routine.not_by_reference());
+        }
+        let place = &args[0].place;
+        let text = match call.copy_of(place) {
+            Some(literal) => self.text(literal, place.size)?,
+            None => self.bytes_of(place)?,
+        };
+        let message = if text.varies { format!("Cobol.pad({}, {})", text.full, place.size) } else { text.full };
+        let (name, what) = (quoted(routine.name.as_bytes()), quoted(place.name.as_bytes()));
+        if !with_length {
+            self.method.line(format!("CobolUnit.sayZ({name}, {message}, {what});"));
+            return Ok(Reach::Yes);
+        }
+        let Passing::Value(length) = &args[1].passing else { return fails(self, routine.not_by_value()) };
+        let length = match length {
+            Operand::Number(n, _) => match n.to_integer().filter(|n| *n >= 0) {
+                Some(n) => format!("{n}L"),
+                None => return fails(self, routine.not_a_length()),
+            },
+            Operand::Item(p) => {
+                let n = self.number(&Expression::Item(p.clone()))?;
+                if n.scale != 0 || n.kind == Type::Big {
+                    return self.no(format!("CALL \"{}\" with the length of the message in {}, which is not an integer of 18 digits or fewer", routine.name, p.name));
+                }
+                format!("(long) {}", n.code)
+            }
+            _ => return self.no(format!("CALL \"{}\" with the length of the message which is not a number", routine.name)),
+        };
+        self.method.line(format!("CobolUnit.say({name}, {message}, {}, {length}, {what});", place.size));
+        Ok(Reach::Yes)
+    }
+}
+
+/// The name of the class which runs a test case of the suite.
+pub const DRIVER: &str = "CobaltiteUnitTest";
+
+/// The class which runs a test case of the suite in `class`, whose program is `program`: with
+/// the numbers of the entry points to call after the program, as `cobaltite test --java` gives
+/// them, as `CobolUnit.run` tells.
+pub(crate) fn driver(class: &str, program: &cobaltite_ir::Program, uses_files: bool) -> crate::Class {
+    let rule = program.rules.invalid_zoned;
+    let mut lines = vec![
+        "/** [MF] Runs a test case of the test suite, as the test runner of the Micro Focus Unit Testing Framework calls it (GUID-E3D17BF8, GUID-E6B7EBE0). */".to_string(),
+        format!("public final class {DRIVER} {{"),
+        "    public static void main(String[] args) {".into(),
+        format!("        Cobol.readsLowBits = {};", rule == cobaltite_runtime::InvalidZoned::LowFourBits),
+    ];
+    if rule == cobaltite_runtime::InvalidZoned::Error163 {
+        lines.push("        Cobol.stopsWith163 = true;".into());
+    }
+    lines.push(format!("        {class} program = {class}.program;"));
+    let enter = if program.entries.is_empty() { "entry -> { throw new IllegalArgumentException(\"no entry point \" + entry); }" } else { "program::enterAt" };
+    // What the call gives back: the system area, else RETURN-CODE (HRLHLHPDF907).
+    let code = if crate::calls::gives(program) { "(int) program.systemArea()" } else { "program.returnCode" };
+    let end = if uses_files { "CobolFile::closeAll" } else { "() -> { }" };
+    lines.push(format!("        CobolUnit.run(args, program::run, {enter}, () -> {code}, {end});"));
+    lines.push("    }".into());
+    lines.push("}\n".into());
+    crate::Class {
+        name: DRIVER.into(),
+        source: lines.join("\n"),
+        notes: Vec::new(),
+        uses_files: false,
+        uses_keys: false,
+        uses_sort: false,
+        uses_floats: false,
+        uses_functions: false,
+        uses_unit_test: true,
+    }
+}

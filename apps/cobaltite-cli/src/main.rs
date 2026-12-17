@@ -90,7 +90,9 @@ Commands:
                                    --project it adds --dialect MF and
                                    --preprocess. With --compiled it compiles
                                    the suite, as compile does, and runs each
-                                   test case as a process of its own.
+                                   test case as a process of its own; with
+                                   --java it translates the suite to Java and
+                                   runs each test case in a JVM of its own.
                                    See docs/mfunit.md.
   compile <source>... -o <program>
                                    Compile programs to a native program, with

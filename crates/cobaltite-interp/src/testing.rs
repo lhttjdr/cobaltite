@@ -81,44 +81,35 @@ impl Machine<'_> {
 
     /// CALL of a unit test routine (GUID-D6AC86CD of Visual COBOL 11.0). Gives whether it was one.
     pub(crate) fn call_unit_test(&mut self, name: &str, arguments: &[Argument]) -> Result1<bool> {
-        let routine = name.to_uppercase();
-        let with_length = match routine.as_str() {
-            // MFU_ASSERT_FAIL (GUID-4F11D926), and MFUFMSG for names of eight characters (GUID-7412461D).
-            "MFU_ASSERT_FAIL" | "MFUFMSG" => true,
-            // With a message which ends with a null: MFU_ASSERT_FAIL_Z (GUID-E42A30E9), MFUFMSGZ
-            // (GUID-655B7E7E).
-            "MFU_ASSERT_FAIL_Z" | "MFUFMSGZ" => false,
-            // For data-driven tests, which are not run (GUID-232346CA, GUID-80E9EDC2).
-            "MFU_GET_FILE" | "MFUGETF" => return Err(Problem::Text(format!("not supported: CALL \"{routine}\", which loads a file for data-driven tests, which `cobaltite test` does not run"))),
-            _ => return Ok(false),
-        };
+        let Some(routine) = cobaltite_runtime::unit_test::routine(name) else { return Ok(false) };
+        let fail = |text: String| Err(Problem::Text(text));
+        let Some(with_length) = routine.with_length else { return fail(routine.not_run()) };
         if !self.unit_test {
-            return Err(Problem::Text(format!("not supported: CALL \"{routine}\" outside `cobaltite test`, as the pages tell only what it does in a test case which the Micro Focus Unit Testing Framework runs (GUID-D6AC86CD)")));
+            return fail(routine.outside());
         }
         let args: Vec<&Argument> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).collect();
-        let count = if with_length { 2 } else { 1 };
-        if args.len() != count || arguments.len() != count {
-            return Err(Problem::Text(format!("CALL \"{routine}\" needs {count} argument{}, not {}", if count == 1 { "" } else { "s" }, arguments.len())));
+        if args.len() != routine.count() || arguments.len() != routine.count() {
+            return fail(routine.wrong_count(arguments.len()));
         }
         if !matches!(args[0].passing, Passing::Reference) {
-            return Err(Problem::Text(format!("CALL \"{routine}\" takes the message by reference")));
+            return fail(routine.not_by_reference());
         }
         let range = self.range(&args[0].place)?;
         let message = if with_length {
             // msg-len, binary-long, by value.
             if !matches!(args[1].passing, Passing::Value(_)) {
-                return Err(Problem::Text(format!("CALL \"{routine}\" takes the length of the message by value")));
+                return fail(routine.not_by_value());
             }
             let length = self.evaluate(&Expression::Item(args[1].place.clone()))?.to_integer();
-            let length = length.and_then(|n| usize::try_from(n).ok()).ok_or_else(|| Problem::Text(format!("CALL \"{routine}\": the length of the message is not a number of 0 or more")))?;
+            let Some(length) = length.and_then(|n| usize::try_from(n).ok()) else { return fail(routine.not_a_length()) };
             if length > range.len() {
-                return Err(Problem::Text(format!("CALL \"{routine}\": the length {length} is more than the {} bytes of {}", range.len(), args[0].place.name)));
+                return fail(routine.too_long(length, range.len(), &args[0].place.name));
             }
             self.memory[range.start..range.start + length].to_vec()
         } else {
             let bytes = &self.memory[range.clone()];
             let Some(end) = bytes.iter().position(|&b| b == 0) else {
-                return Err(Problem::Text(format!("CALL \"{routine}\": {} has no null, which ends the message", args[0].place.name)));
+                return fail(routine.no_null(&args[0].place.name));
             };
             bytes[..end].to_vec()
         };

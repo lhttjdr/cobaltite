@@ -48,8 +48,11 @@ Micro Focus 的 `ENTRY` 语句（格式 1，HRLHLHPDF902）由 `cobaltite run` �
 each test case within the run"，因此 "the parent test runner process can log errors and continue with the test run in the event
 of a test case failure"（GUID-E3D17BF8，Visual COBOL 9.0 英文版）。在该进程中，运行时先调用程序，再调用设置、测试用例和清理入口点，
 提供单元测试例程，并把每次调用的结果告诉运行器；规则和消息与解释器相同，文本报告中 `interpreted` 的位置写作 `compiled`
-（`apps/cobaltite-cli/tests/unit_test.rs` 中的测试 `compiled_test_suites_do_what_interpreted_ones_do`）。在 Java 中运行套件在
-[todo.md](../todo.md) 中。
+（`apps/cobaltite-cli/tests/unit_test.rs` 中的测试 `test_suites_do_the_same_compiled_and_in_java`）。加上 `--java` 时，它像
+`cobaltite java` 那样翻译套件，并生成以同样方式运行一个测试用例的类 `CobaltiteUnitTest`，用 `javac` 编译，再用 `java`
+让每个测试用例在自己的 JVM 中运行；两者都必须在 `PATH` 上。文本报告写作 `in Java`。Java 的运行时错误不说明出错的位置，
+因此出错的测试用例的消息是解释器的消息去掉 `<文件>:<行>:<列>:`（见 [todo.md](../todo.md)）；Java 不翻译的内容，例如调用
+未给出的程序的 `CALL`，在运行之前就被拒绝，代码为 42。
 
 ## 单元测试例程
 
@@ -100,7 +103,7 @@ of a test case failure"（GUID-E3D17BF8，Visual COBOL 9.0 英文版）。在该
   有这样的入口点的套件会被拒绝。超时和测试夹具文件也还没有做。
 - 项 `MFU-MD-…` 和 `MFU-DD-…`（没有页面给出它们的完整描述）以及 `MFU-FAIL-RETURN-CODE`（没有页面给出它的值）：
   `mfunit.cpy` 中没有它们，所以使用它们的程序无法编译。
-- 在 Java 中运行测试，以及统计覆盖率。
+- 统计覆盖率。
 - 不检查 GUID-EA6054B9 的限制（测试用例中不能有本机面向对象 COBOL 和用户界面的语法）。
 
 ## 查找过的资料
