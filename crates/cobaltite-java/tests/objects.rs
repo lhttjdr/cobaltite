@@ -520,15 +520,6 @@ fn refused(source: &str) -> Vec<String> {
 /// What is not translated yet, or cannot be.
 #[test]
 fn refusals() {
-    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-extensions-mf.cbl", env!("CARGO_MANIFEST_DIR"));
-    let extensions = std::fs::read_to_string(path).unwrap();
-    let own_data = extensions.replace(
-        "           Extra IS CLASS \"extra\".\n       CLASS-OBJECT.",
-        "           Extra IS CLASS \"extra\".\n       WORKING-STORAGE SECTION.\n       01 Mine PIC 9.\n       CLASS-OBJECT.",
-    );
-    assert_ne!(own_data, extensions);
-    let errors = refused(&own_data);
-    assert!(errors.iter().any(|e| e.contains("the class WORKING-STORAGE or PROCEDURE DIVISION of the class extension EXTRA")), "{errors:?}");
     let group = shared_data("       01 W.\n         05 W1 PIC 9.", "ADD 1 TO W1");
     let errors = refused(&group);
     assert!(errors.iter().any(|e| e.contains("W, a group in the WORKING-STORAGE of a method, which all its invocations share")), "{errors:?}");
@@ -606,6 +597,13 @@ fn shared_data(data: &str, statement: &str) -> String {
 #[test]
 fn working_storage_of_methods() {
     check("oo-method-data", free(&shared_data("       01 W PIC 9(3) VALUE 5.", "ADD 1 TO W")));
+}
+
+/// The WORKING-STORAGE of a class extension, and with OOCTRL(-W) that of its CLASS-OBJECT and OBJECT
+/// paragraphs (17.3, opmfdi of Server Express 4.0 SP2).
+#[test]
+fn working_storage_of_extensions() {
+    check("oo-extension-data", fixture("oo-extension-data-mf"));
 }
 
 /// "whatdidntIUnderstand" of Base in a "doesNotUnderstand" which Base sent the message (clbase25).

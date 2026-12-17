@@ -627,6 +627,16 @@ impl<'a> Machine<'a> {
         if self.class(e).is_none() {
             return wrong(format!("the class extension {name} extends {e}, which is not a class of this run"));
         }
+        // Its own WORKING-STORAGE, and with OOCTRL(-W) that of its CLASS-OBJECT and OBJECT
+        // paragraphs, one copy of each, which its methods reach (17.3, opmfdi).
+        self.load_once(id)?;
+        for u in (0..self.programs.len()).filter(|&u| self.programs[u].parent == Some(id) && !self.programs[u].shared.is_empty()) {
+            if !self.shared.contains_key(&u) {
+                let base = self.memory.len();
+                self.memory.extend(&self.programs[u].memory);
+                self.shared.insert(u, base);
+            }
+        }
         if !self.extensions.contains(&id) {
             self.extensions.push(id);
         }
