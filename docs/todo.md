@@ -70,13 +70,22 @@ Names of tables:
 
 The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
 
+35. Strict mode by version (◐, note ¹⁵), what is left: the syntax of SQL99 other than joins, which the
+    11.1 guide leaves to "all SQL99 features that are supported by Oracle database" (2-8), and
+    COMMON_PARSER=YES, which it needs from 11.1 on (14-13), as strict mode does not see the options of
+    Pro\*COBOL; a BOOLEAN column of `DECLARE TABLE` (23), whose columns of the types of Oracle (NUMBER,
+    VARCHAR2) the grammar does not take; and the SQL of the database itself, as the datetime types of 9.0
+    (A-2 of its guide: OCIInterval and OCIDateTime, no syntax of Pro\*COBOL) and JSON of 26 (4.1.3: it
+    "cannot" be used "directly", only as text or a CLOB). The length of names is not checked for a name in
+    double quotes in the list of a SELECT, which the grammar does not take as a name.
 36. Reserved words (✘, note ¹⁶): the keywords of appendix B are not refused as names, as the manual's own
     programs use some of them as host variables. Find out from all versions of the manual which words are
     reserved where (in EXEC SQL, as host variables, as names of the program), record what was checked, and make
     the table follow it.
 37. Running (◐, note ¹⁷): PL/SQL runs by its answer only, and some statements are refused
     (input.md#statements-of-procobol-which-are-refused). Each refused statement: execute it by the manuals, or
-    record which manuals were checked.
+    record which manuals were checked. Also `REQUEST BEGIN` and `REQUEST END` of 23.6 (5.10 of the guide 26)
+    and `BOOLEAN` of `VAR` (5.4 of the guide 23), which are parsed and refused.
 
 ## Versions of dialects
 

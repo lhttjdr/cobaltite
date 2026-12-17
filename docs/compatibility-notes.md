@@ -242,10 +242,19 @@ appendix of embedded SQL statements, and its "What's New"):
   descriptor, a COBOL item as in `USING DESCRIPTOR BIND-DSC`, is in 8.0.5 too (11-29 of its guide).
 - 8.1.6: `ENABLE THREADS` (9.2 guide, p. xxxviii).
 - 11.1: scrollable cursors, `SCROLL` and the orientations of `FETCH` (5-14 of the 11.2 guide), and the
-  array syntax of Db2, `FOR :n ROWS` of `INSERT` and `ROWSET` of `FETCH` (Table 7-3, 7-19).
+  array syntax of Db2, `FOR :n ROWS` of `INSERT` and `ROWSET` of `FETCH` (Table 7-3, 7-19); the syntax of
+  SQL99 in `SELECT`, `INSERT`, `DELETE`, `UPDATE` and `DECLARE CURSOR` with COMMON_PARSER=YES (2-8 and
+  14-13 of the 11.1 guide), of which the guide names only the joins: a `JOIN` outside PL/SQL.
+- 12.2: names of database objects of up to 128 bytes, before it 30 ("Changes in This Release" of the
+  12.2 guide, p. xxviii; Release Notes 12.2, p. 1). Host variables and the names of cursors and
+  statements "can be any length", of which the first 30 (31 for cursors) count (2-5, 6-22 of 10.2).
+- 23: `BOOLEAN` of `EXEC SQL VAR` ("New Features in Pro\*COBOL Release 23c", 1-2, and 5.4 of the 23
+  guide).
+- 23.6: `REQUEST BEGIN` and `REQUEST END` ("Changes in Pro\*COBOL" and 5.10 of the 26 guide).
 - 26 (23.26.1): `SQL-VECTOR` (4.1.4 and 4.1.4.11 of the 26 guide).
 
-The statements of 9.0 to 23 are the same as those before (appendix E of each guide).
+The statements of 9.0 to 23 are the same as those before (appendix E of each guide). Where the
+precompiler is not that of Oracle, its pseudotypes are reported, whatever the dialect.
 
 <a id="note-19"></a>
 

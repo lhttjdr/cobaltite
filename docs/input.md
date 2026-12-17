@@ -657,6 +657,13 @@ Pro\*COBOL 10.2 Programmer's Guide.
   Language Reference 23 (SELECT) says only that it is "in general not supported on views", and that it
   can succeed where the optimizer merges the view; the others would have to be told apart first.
 
+Refused as well, though the manuals say what they do, as it is not executed yet (see todo.md):
+
+- `REQUEST BEGIN` and `REQUEST END` of 23.6, which may replace the connection and roll back what
+  is not committed (5.10 of the guide 26).
+- `BOOLEAN` of `EXEC SQL VAR` of 23, with what a `PIC X` and a `PIC 9` get from a BOOLEAN column
+  (5.4 of the guide 23).
+
 ### Programs of one source
 
 Cursors and prepared statements can be used by all programs in the same source file, and a
@@ -728,7 +735,9 @@ Table 8-4 on 8-24), which the guide does not tell apart: the answer has to give 
 
 The options of Pro*COBOL which change what a program does are given as on its command line:
 `--precompiler-option MODE=ANSI`, which can be repeated, or `precompiler-options = ["MODE=ANSI"]` in
-`[source]` or in an `[[override]]` of a `cobaltite.toml`. They are only for `sql = "oracle"`. Those
+`[source]` or in an `[[override]]` of a `cobaltite.toml`. They are only for `sql = "oracle"`, as is
+`pro-cobol = "8.0.5"` there, the version whose SQL `--strict` checks (`--sql oracle:8.0.5`, see
+[compatibility.md](compatibility.md#precompilers)). Those
 of the command line come after those of the project. MODE sets the options of its Table 14-1, unless
 they are given at the same level or a later one (Pro\*COBOL Programmer's Guide 10.2, 14-3). Without
 any, they are those of MODE=ORACLE.

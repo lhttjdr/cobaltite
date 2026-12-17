@@ -353,6 +353,11 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 - `RETURNING ... INTO` 中的宿主变量表。手册没有说明如何使用它们（G 5-7、E-23、E-40、E-64），8.1.5 到 26 的各版本（8.0.5 没有 RETURNING）、FOR 子句和宿主表一章（G 7-12，26 的日文版也是），以及 EXECUTE 的 `INTO DESCRIPTOR` 用来实现 RETURNING 的 ANSI 动态 SQL 的表（26 的“Using Tables for Bulk Operations”）也都没有。19、23 和 26 的 SQL Language Reference 只说多行时值放入“bind arrays”。
 - 作为 INSERT、UPDATE 和 DELETE 的表的子查询，带有 `FOR UPDATE` 或 `FOR READ ONLY` 子句，或者其中有未被解析的内容，例如 MODEL 子句或 `WITH READ ONLY`。关于 `FOR UPDATE`，SQL Language Reference 23（SELECT）只说它“in general not supported on views”，在优化器合并视图时可能成功；其他的要先能区分出来。
 
+以下也会被拒绝，虽然手册说明了它们做什么，但尚未执行（见 todo.md）：
+
+- 23.6 的 `REQUEST BEGIN` 和 `REQUEST END`，它们可能替换连接，并回滚未提交的内容（26 版指南 5.10）。
+- 23 的 `EXEC SQL VAR` 的 `BOOLEAN`，以及 `PIC X` 和 `PIC 9` 从 BOOLEAN 列得到什么（23 版指南 5.4）。
+
 ### 同一源文件的程序
 
 游标和已准备的语句可以由同一源文件中的所有程序使用，并且一个游标在其中只能声明一次。三种预编译器的文档都这样说明。如果查询带有宿主变量，在 `DECLARE` 所在程序以外的程序中执行 `OPEN` 会被拒绝（报错），因为没有说明此时指的是哪些宿主变量，除非 `OPEN` 带有 `USING`。`USING` 的宿主变量按一一对应给出查询中宿主变量的值，与 Db2 SQL Reference 中的 `DECLARE CURSOR` 相同；在条目中它们仍使用查询中的名字。
@@ -382,7 +387,7 @@ sqlwarn = [2]          # 组函数忽略了 NULL
 
 ### Pro*COBOL 的选项
 
-改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出：`--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`。命令行上的排在项目的之后。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
+改变程序行为的 Pro*COBOL 选项，按其命令行的写法给出：`--precompiler-option MODE=ANSI`（可重复），或在 `cobaltite.toml` 的 `[source]` 或 `[[override]]` 中写 `precompiler-options = ["MODE=ANSI"]`。它们只用于 `sql = "oracle"`；那里的 `pro-cobol = "8.0.5"` 也是，它选择 `--strict` 检查其 SQL 的版本（`--sql oracle:8.0.5`，见 [compatibility.md](compatibility.md#预编译器)）。命令行上的排在项目的之后。MODE 设定其 Table 14-1 中的选项，除非这些选项在同一层或更后一层给出（Pro\*COBOL Programmer's Guide 10.2，14-3）。一个都没有时，按 MODE=ORACLE。
 
 | 选项 | 改变什么 |
 |---|---|

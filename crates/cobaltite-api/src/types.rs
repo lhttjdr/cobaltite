@@ -147,6 +147,9 @@ pub struct ParserSettings {
     /// level first (a configuration file, then the command line), in their order within it.
     /// Only with `sql` Oracle.
     pub precompiler_options: Vec<Vec<String>>,
+    /// The version of Pro*COBOL whose SQL strict mode checks, as `8.0.5`; the latest if empty.
+    /// Only with `sql` Oracle.
+    pub pro_cobol: String,
     pub dialog_system: DialogSystem,
     /// Encoding of the sources, e.g. `GBK` or `Shift_JIS`; empty for UTF-8.
     pub encoding: String,
@@ -183,6 +186,7 @@ impl Default for ParserSettings {
             directives_folder: String::new(),
             sql: SqlPrecompiler::None,
             precompiler_options: Vec::new(),
+            pro_cobol: String::new(),
             dialog_system: DialogSystem::ByNames,
             transactions: BTreeMap::new(),
             encoding: String::new(),

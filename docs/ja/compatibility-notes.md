@@ -143,10 +143,13 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 - 1.8（Precompilers 1.8、付録 F）と 8.0.5（表 F-1、F-2 と F-3）の 23 の文は同じです。カーソル変数の `ALLOCATE` は 1.7 からです（Pro\*COBOL 1.8 Supplement）。
 - 8.1.5：`CALL`、`CONTEXT ALLOCATE`・`FREE`・`USE`、ANSI 動的 SQL の記述子（`ALLOCATE`、`DEALLOCATE`、`GET` と `SET DESCRIPTOR`、およびリテラル、ホスト変数、`SQL` の後で名前を付けた記述子）、`FREE` と LOB の文（8.1.5 のガイドの付録 F、F-1 から F-4）。独自のガイドがない 8.1.3 で加わった LOB の疑似型、`SQL-ROWID`、`RETURNING`、`IN SYSDBA MODE`（9.2 のガイド、xl、xli ページ）。`WHENEVER ... DO CALL`（xxxix ページ）。`SQL-CONTEXT`（8.1.5 のガイド 4-35）。Oracle の記述子、つまり `USING DESCRIPTOR BIND-DSC` のような COBOL のデータ項目は 8.0.5 にもあります（そのガイド 11-29）。
 - 8.1.6：`ENABLE THREADS`（9.2 のガイド、xxxviii ページ）。
-- 11.1：スクロール可能カーソル、つまり `SCROLL` と `FETCH` の方向（11.2 のガイド 5-14）、および Db2 の配列構文、つまり `INSERT` の `FOR :n ROWS` と `FETCH` の `ROWSET`（表 7-3、7-19）。
+- 11.1：スクロール可能カーソル、つまり `SCROLL` と `FETCH` の方向（11.2 のガイド 5-14）、および Db2 の配列構文、つまり `INSERT` の `FOR :n ROWS` と `FETCH` の `ROWSET`（表 7-3、7-19）。COMMON_PARSER=YES のときの `SELECT`、`INSERT`、`DELETE`、`UPDATE`、`DECLARE CURSOR` の SQL99 の構文（11.1 のガイド 2-8 と 14-13）で、ガイドが名前を挙げるのは結合だけです：PL/SQL の外の `JOIN`。
+- 12.2：データベース・オブジェクトの名前は 128 バイトまで、それより前は 30 バイト（12.2 のガイド「Changes in This Release」xxviii ページ、Release Notes 12.2 の 1 ページ）。ホスト変数、カーソルと文の名前は「can be any length」で、最初の 30 文字（カーソルは 31 文字）が有効です（10.2 の 2-5、6-22）。
+- 23：`EXEC SQL VAR` の `BOOLEAN`（23 のガイド「New Features in Pro\*COBOL Release 23c」1-2 と 5.4）。
+- 23.6：`REQUEST BEGIN` と `REQUEST END`（26 のガイド「Changes in Pro\*COBOL」と 5.10）。
 - 26（23.26.1）：`SQL-VECTOR`（26 のガイド 4.1.4 と 4.1.4.11）。
 
-9.0 から 23 までの文はそれ以前と同じです（各版のガイドの付録 E）。
+9.0 から 23 までの文はそれ以前と同じです（各版のガイドの付録 E）。プリコンパイラが Oracle のものでなければ、方言にかかわらずその疑似型を報告します。
 
 <a id="note-19"></a>
 

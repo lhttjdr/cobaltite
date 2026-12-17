@@ -486,12 +486,19 @@ impl Lowerer<'_> {
             let why = "as the page of TESTSQLSTATE (GUID-299C4668) shows the code for SQLERROR and SQLWARNING, but not for NOT FOUND";
             return error(&s, format!("not supported: {} with TESTSQLSTATE, {why}", text_of(&s)));
         }
-        let is_of_pro_cobol = ["allocateHostStatement", "freeHostStatement", "contextStatement", "enableThreadsStatement", "lobStatement"]
+        let is_of_pro_cobol = ["allocateHostStatement", "freeHostStatement", "contextStatement", "enableThreadsStatement", "requestStatement", "lobStatement"]
             .iter()
             .any(|n| s.is_node_named(n))
             || s.has_child("cursorVariable");
         if is_of_pro_cobol && self.oracle.is_none() {
             return error(&s, format!("not supported: {}, as it is of Pro*COBOL", text_of(&s)));
+        }
+        if s.is_node_named("requestStatement") {
+            // REQUEST BEGIN may replace the connection, REQUEST END rolls back what is not
+            // committed (5.10 of the Pro*COBOL Programmer's Guide 26): not a statement for the
+            // database to answer, and not executed here.
+            let why = "which marks a boundary of a request of the application (5.10 of the Pro*COBOL Programmer's Guide 26), whose rollback and change of connection are not executed";
+            return error(&s, format!("not supported: {}, {why}", text_of(&s)));
         }
         if let Some(u) = s.child_named("contextUse") {
             // It is a directive, which only names the runtime context (12-6, E-15).
@@ -1468,6 +1475,9 @@ impl Lowerer<'_> {
             "VARCHAR2" => ExternalType::Varchar2,
             "VARNUM" => ExternalType::Varnum,
             "VARRAW" => ExternalType::Varraw,
+            // What a BOOLEAN column gives a PIC X and a PIC 9, and takes from them (5.4 of the
+            // Programmer's Guide 23), is not executed.
+            "BOOLEAN" => return error(&datatype, "not supported: BOOLEAN of VAR (5.4 of the Pro*COBOL Programmer's Guide 23), whose conversions are not executed".to_string()),
             _ => return unsupported(&datatype),
         };
         let (mut length, mut precision, mut scale) = (None, None, None);

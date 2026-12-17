@@ -165,7 +165,8 @@ Options for all commands:
                                    and the like choose a version of Pro*COBOL,
                                    whose later SQL --strict reports: 1.8, 8.0.5,
                                    8.1.5 to 8.1.7, 9.0, 9.2, 10.1 to 12.2, 18 to
-                                   21, 23 and 26 (the default).
+                                   21, 23 and 26 (the default); `pro-cobol` in a
+                                   cobaltite.toml.
   --precompiler-option <option>    An option of Pro*COBOL, as on its command line:
                                    MODE=ANSI, END_OF_FETCH=100. Only with --sql
                                    oracle. Repeatable; with --project these come
@@ -540,7 +541,9 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.extends = rules;
         o.storage_known = true;
     }
-    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(o.pro_cobol.as_deref())?;
+    // Pro*COBOL: the version of --sql oracle:8.0.5, the latest without one (crate::pro_cobol).
+    let pro_cobol = (o.sql == Some(Precompiler::Oracle)).then(|| o.pro_cobol.as_deref().unwrap_or(cobaltite_grammars::pro_cobol::LATEST));
+    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?;
     // The version of --dialect, as MF:12, counts for the options in the source and the functions.
     o.rules = o.rules.with_syntax(&o.syntax.full_name());
     if o.project.is_none() {

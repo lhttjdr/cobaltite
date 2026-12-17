@@ -731,3 +731,24 @@ fn constants_which_micro_focus_defines() {
         assert_eq!(names(&old), ["01 OTHER-1"], "preprocessing {preprocessing}");
     }
 }
+
+/// The version of Pro*COBOL of the settings (`pro-cobol` of a cobaltite.toml) is what strict mode
+/// checks the SQL for: the LOB statements came with 8.1.5 (appendix F of its Programmer's Guide,
+/// F-1 to F-4). Without a version it is the latest, and without Oracle the pseudotypes are reported
+/// (Table 4-6 on 4-12 of the Programmer's Guide 10.2).
+#[test]
+fn versions_of_pro_cobol() {
+    let text = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+                01 L SQL-BLOB.\n01 X PIC X(10).\nPROCEDURE DIVISION.\n    EXEC SQL LOB READ :X FROM :L INTO :X END-EXEC.\n    STOP RUN.\n";
+    let warnings = |sql: SqlPrecompiler, pro_cobol: &str| {
+        let settings = ParserSettings { format: SourceFormat::Free, strict: true, sql, pro_cobol: pro_cobol.into(), ..Default::default() };
+        let r = CobaltiteBackend::new().parse_text("p.cbl", text.to_string(), &settings).unwrap();
+        r.messages.into_iter().map(|m| m.text).collect::<Vec<_>>()
+    };
+    let old = warnings(SqlPrecompiler::Oracle, "8.0.5");
+    assert_eq!(old.len(), 2, "{old:?}");
+    assert!(old.iter().any(|w| w.starts_with("Pro*COBOL 8.0.5 does not have the LOB pseudotypes, which came with 8.1.5")), "{old:?}");
+    assert!(old.iter().any(|w| w.starts_with("Pro*COBOL 8.0.5 does not have the LOB statements, which came with 8.1.5")), "{old:?}");
+    assert_eq!(warnings(SqlPrecompiler::Oracle, ""), Vec::<String>::new());
+    assert_eq!(warnings(SqlPrecompiler::None, ""), ["SQL-BLOB: a pseudotype of Pro*COBOL, only with its precompiler (--sql oracle)."]);
+}
