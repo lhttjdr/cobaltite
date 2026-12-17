@@ -10,6 +10,20 @@ use crate::decimal::power;
 use crate::national::{narrow, widen};
 use crate::{Arithmetic, Decimal, Fault, Form};
 
+thread_local! {
+    static READS_LOW_BITS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// How the run unit reads DISPLAY numbers whose bytes are not digits, before it starts: by
+/// the last four bits of each, or else as an error (`run.invalid-zoned`).
+pub fn set_reads_low_bits(low_bits: bool) {
+    READS_LOW_BITS.with(|r| r.set(low_bits));
+}
+
+fn reads_low_bits() -> bool {
+    READS_LOW_BITS.with(|r| r.get())
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum SignPlace {
     /// Part of the first or the last digit.
@@ -212,15 +226,23 @@ impl Number {
             return charset::as_ascii(|| self.get(&ascii));
         }
         let value = match self.repr {
-            Repr::Zoned(_) => {
+            Repr::Zoned(_) if reads_low_bits() => self.by_low_bits(bytes),
+            Repr::Zoned(place) => {
+                let separate = match place {
+                    SignPlace::Leading => bytes.first(),
+                    SignPlace::Trailing => bytes.last(),
+                    SignPlace::First | SignPlace::Last => None,
+                };
+                if self.signed && separate.is_some_and(|s| !matches!(s, b'+' | b'-')) {
+                    return Err(Fault::NotNumeric);
+                }
                 let (digits, negative) = self.zoned(bytes);
                 let mut value = 0i128;
-                for d in digits.iter() {
-                    let d = d & 0x0F;
-                    if d > 9 {
+                for &d in digits.iter() {
+                    if !d.is_ascii_digit() {
                         return Err(Fault::NotNumeric);
                     }
-                    value = value * 10 + d as i128;
+                    value = value * 10 + (d - b'0') as i128;
                 }
                 if negative { -value } else { value }
             }
@@ -288,6 +310,30 @@ impl Number {
             digits.insert(digits.len() - decimals, point);
         }
         Ok(if value < 0 { format!("-{digits}") } else { digits })
+    }
+
+    /// A zoned number as GnuCOBOL reads it, also where its bytes are not digits: each digit is
+    /// the last four bits of its byte, also 10 to 15. With ASCII signs the byte with the sign
+    /// is negative with the zone of the negative ones (`p` to `y` and others, as `}`); a sign
+    /// of its own is negative if it is `-`.
+    fn by_low_bits(&self, bytes: &[u8]) -> i128 {
+        let Repr::Zoned(place) = self.repr else { unreachable!("only for zoned numbers") };
+        let n = bytes.len();
+        let (digits, negative): (Cow<[u8]>, bool) = match place {
+            _ if !self.signed || n == 0 => (bytes.into(), false),
+            SignPlace::Leading => (bytes[1..].into(), bytes[0] == b'-'),
+            SignPlace::Trailing => (bytes[..n - 1].into(), bytes[n - 1] == b'-'),
+            SignPlace::First | SignPlace::Last => {
+                let at = if place == SignPlace::First { 0 } else { n - 1 };
+                let b = bytes[at];
+                let (digit, negative) = if self.signs == Signs::Ascii { (b, b & 0xF0 == 0x70) } else { self.without_sign(b) };
+                let mut digits = Cow::from(bytes);
+                digits.to_mut()[at] = digit;
+                (digits, negative)
+            }
+        };
+        let value = digits.iter().fold(0i128, |value, d| value * 10 + (d & 0x0F) as i128);
+        if negative { -value } else { value }
     }
 
     /// The digits of a zoned number, the one with the sign in it without the sign, and whether
@@ -631,10 +677,24 @@ mod tests {
     #[test]
     fn not_numeric() {
         let z = Number { repr: Repr::Zoned(SignPlace::Last), digits: 3, scale: 0, signed: false, signs: Signs::Ascii };
-        // The zones do not matter, as on the mainframe.
-        assert_eq!(z.get(b"  5").unwrap().value, 5);
-        assert!(!z.is_valid(b"  5"));
-        assert_eq!(z.get(b"1:5").unwrap_err(), Fault::NotNumeric);
+        // Only digits are read.
+        for bytes in [b"  5", b"1:5", b"1A5", b"\0\x005"] {
+            assert_eq!(z.get(bytes).unwrap_err(), Fault::NotNumeric);
+            assert!(!z.is_valid(bytes));
+        }
+        let s = Number { signed: true, ..z };
+        assert_eq!(s.get(b"12:").unwrap_err(), Fault::NotNumeric);
+        assert_eq!(s.get(b"12p").unwrap().value, -120);
+        let t = Number { repr: Repr::Zoned(SignPlace::Leading), ..s };
+        assert_eq!(t.get(b"*12").unwrap_err(), Fault::NotNumeric);
+        assert_eq!(Number { repr: Repr::Zoned(SignPlace::Trailing), ..s }.get(b"12 ").unwrap_err(), Fault::NotNumeric);
+        // As GnuCOBOL does, measured with cobc 3.2.
+        set_reads_low_bits(true);
+        let read = |n: Number, bytes: &[u8]| n.get(bytes).unwrap().value;
+        assert_eq!([b"AB1", b" 1 ", b"1?2", b"1:2", b"12\0", b"-12"].map(|b| read(z, b)), [121, 10, 252, 202, 120, 1312]);
+        assert_eq!([b"12 ", b"12:", b"12A", b"12p", b"12}", b":12", b"12y"].map(|b| read(s, b)), [120, 130, 121, -120, -133, 1012, -129]);
+        assert_eq!([&b"+1:2"[..], b" 12 ", b"*012", b"-1A2"].map(|b| read(Number { digits: 3, ..t }, b)), [202, 120, 12, -112]);
+        set_reads_low_bits(false);
         let p = Number { repr: Repr::Packed, ..z };
         assert_eq!(p.get(&[0, 0]).unwrap_err(), Fault::NotNumeric);
         assert_eq!(p.get(b"  ").unwrap_err(), Fault::NotNumeric);
@@ -690,10 +750,10 @@ mod tests {
         assert_eq!(stored(zoned(Signs::Realia), 3, "-120"), b"12 ");
         assert_eq!(stored(zoned(Signs::Mbp), 3, "-120"), b"12@");
         assert_eq!(stored(zoned(Signs::Acu), 3, "-120"), b"12}");
-        // Those of Micro Focus are read as well, but for MBP.
+        // Those of Micro Focus are read as well, but not with MBP.
         assert_eq!(zoned(Signs::Acu).get(b"12u").unwrap().value, -125);
         assert_eq!(zoned(Signs::Realia).get(b"12u").unwrap().value, -125);
-        assert_eq!(zoned(Signs::Mbp).get(b"12u").unwrap().value, 125);
+        assert_eq!(zoned(Signs::Mbp).get(b"12u").unwrap_err(), Fault::NotNumeric);
         // With MBP, `E` is negative; with EBCDIC it is positive.
         assert_eq!(zoned(Signs::Ebcdic).get(b"12E").unwrap().value, 125);
         for (signs, plus, minus, none) in

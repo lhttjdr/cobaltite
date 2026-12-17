@@ -15,6 +15,9 @@ binary = "picture"
 comp-5 = "by-bytes"
 comp-5-moves = "as-others"
 independent-segments = "as-left"
+# Measured with cobc 3.2 (PROBE62), the same with all values of -std: '1:2' is 202, and the
+# negative zone with 13 in the last byte, '12}' in S9(3), is -133.
+invalid-zoned = "low-four-bits"
 length-digits = "as-needed"
 floating-point = "binary"
 display-numbers = "readable"

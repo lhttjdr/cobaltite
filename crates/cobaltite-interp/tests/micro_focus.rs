@@ -963,9 +963,11 @@ fn signs_of_ibm() {
                      \x20   IF N NUMERIC DISPLAY 'NUMERIC' END-IF\n    MOVE '123' TO X IF N NOT NUMERIC DISPLAY 'NOT NUMERIC' END-IF";
     let execute = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
     assert_eq!(execute("SIGN\"EBCDIC\""), "12N A25\n-125\n 123\nNUMERIC\nNOT NUMERIC\n");
-    assert_eq!(execute(""), "12u 125\n-125\n 123\n");
+    // Without it, C is no sign, and the program ends (run.invalid-zoned).
+    let ended = "12u 125\n-125\nN does not have a valid number in it, but X\"313243\"";
+    assert_eq!(execute(""), ended);
     // CHARSET"ASCII" sets SIGN"ASCII" again.
-    assert_eq!(execute("SIGN\"EBCDIC\" CHARSET\"ASCII\""), "12u 125\n-125\n 123\n");
+    assert_eq!(execute("SIGN\"EBCDIC\" CHARSET\"ASCII\""), ended);
 }
 
 /// The other values of SIGN (HRCDRHCDIR61): the characters of acu, mbp and realia are those of
@@ -1288,10 +1290,12 @@ fn host_numbers() {
     let run = |set: &str, x: &str, procedure: &str| shown(Ok(lowered_as(&fixed(set, &data.replace("{x}", x), procedure), SourceFormat::FIXED, None).unwrap()));
     let moves = "    MOVE N TO T\n    MOVE N TO M\n    DISPLAY T \" \" M";
     let moved = "not supported: moving N with HOST-NUMMOVE, as its characters are not a valid number";
-    assert_eq!(run("", "A1B", moves), "A1B 112\n");
+    // Without them nothing is known of such characters, and the program ends (run.invalid-zoned).
+    let ended = "N does not have a valid number in it, but X\"413142\"";
+    assert_eq!(run("", "A1B", moves), ended);
     assert_eq!(run("HOSTNUMMOVE", "123", moves), "123 123\n");
     assert_eq!(run("HOST-NUMMOVE", "A1B", moves), moved);
-    assert_eq!(run("HOSTNUMMOVE NOHOSTNUMMOVE", "A1B", moves), "A1B 112\n");
+    assert_eq!(run("HOSTNUMMOVE NOHOSTNUMMOVE", "A1B", moves), ended);
     assert_eq!(run("HOSTNUMMOVE", "A1B", "    MOVE X TO T\n    DISPLAY T"), "A1B\n");
     let compares = "    IF N = \"A1B\" DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF\n    IF N > 5 DISPLAY \"Y\" ELSE DISPLAY \"N\" END-IF";
     let compared = "not supported: comparing N with HOST-NUMCOMPARE, as its characters are not a valid number";

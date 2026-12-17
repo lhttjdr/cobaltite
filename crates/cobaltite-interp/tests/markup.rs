@@ -106,7 +106,8 @@ fn json_generate() {
         &format!("{STUFF} JSON GENERATE d FROM GRP COUNT i NAME OF Stuff IS 'Value' SUPPRESS SSN {show}."),
         r#"{"GRP":{"Ac-No":"SX1234","MORE":{"Value":[7.8,-9.0]}}}"#,
     );
-    ibm(GRP, &format!("JSON GENERATE d FROM GRP COUNT i SUPPRESS Ac-No MORE SSN {show}."), r#"{"GRP":{}}"#);
+    // The numbers are read also where they are suppressed, as d has to be large enough without SUPPRESS.
+    ibm(GRP, &format!("{STUFF} JSON GENERATE d FROM GRP COUNT i SUPPRESS Ac-No MORE SSN {show}."), r#"{"GRP":{}}"#);
     // Too small: 1, and as much as there is room for.
     let small = "01 s PIC X(9).\n01 i PIC 9(5).\n01 A.\n 02 B PIC X(9) VALUE 'x'.";
     ibm(

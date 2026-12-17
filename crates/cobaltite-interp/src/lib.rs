@@ -145,6 +145,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
         return Err(Failure::Program { program, position: Position::default(), text });
     }
     cobaltite_runtime::charset::set(if programs.first().is_some_and(|p| p.ebcdic) { cobaltite_runtime::charset::Charset::Ebcdic } else { cobaltite_runtime::charset::Charset::Ascii });
+    cobaltite_runtime::set_reads_low_bits(programs.first().is_some_and(|p| p.rules.reads_low_bits));
     let loaded = programs.iter().map(|_| None).collect();
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);

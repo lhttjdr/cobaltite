@@ -406,6 +406,15 @@ GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書�
 
 浮動挿入記号を持つ PICTURE には長すぎる数値についても同じことが言えます。cobc 3.2 は -10156.00 を `PIC +(4)9.99` に `-0156.00` として転記します：失われた桁が、それでもゼロ抑制を終わらせるためです。`cobaltite run` はそれを ` -156.00` にします。
 
+### 文字が数字でない数
+
+`USAGE DISPLAY` の数字項目が数字でない文字を持ち、文がそれを数として読むとき（算術、比較、他の用途の数への `MOVE`、添字、`SORT` のキー）、何が起きるかは規則 `run.invalid-zoned` が決めます。対象は各桁、符号を含む文字、および独立した符号です：
+
+- GnuCOBOL は `"low-four-bits"` で、cobc 3.2 により `-std` のすべての値で実測しました（`PROBE62`）。各桁はその文字の最後の 4 ビットで、10 から 15 も含み、エラーにはなりません。`'AB1'` は 121、`' 1 '` は 10、`'1:2'` は 202、`PIC 999` の `'-12'` は 1312 です。符号を含む文字は、ゾーンが負のもののゾーン X'7_' なら負です：`PIC S999` の `'12}'` は -133 です。独立した符号は `-` のときだけ負なので、`'*012'` は 12 です。
+- IBM、Micro Focus、COBOL 85 標準は `"error"` で、根拠は `open` です：このようなデータの結果は未定義です。標準の VI-70 と XVII-96、Enterprise COBOL 6.4 の Programming Guide の 53 ページの "Checking for incompatible data"（デフォルトの `NOINVDATA` では結果が `OPTIMIZE` にさえ依存します、377 ページ）、および Micro Focus の "Incompatible Data"（HRLHLHDPF60RU033、実行時エラー 163 になることがあります）を参照してください。プログラムはエラーで終わり、エラーは項目とそのバイトを示します。桁は `0` から `9`、符号を含む文字はその項目の符号のいずれか、独立した符号は `+` か `-` でなければなりません。`SPZERO` は Micro Focus のデフォルトではないので、空白もゼロではありません。`INVDATA`、`NUMCHECK`、`CHECKNUM`、`SPZERO` には従いません。
+
+字類条件 `NUMERIC` はこの規則に依存しません。Java はこのような数を同じように読みます（`Cobol.fromZoned`）。このような項目から別の `USAGE DISPLAY` の項目への `MOVE` は対象外です：cobc は文字をそのままコピーします。[todo](../todo.md#execute-more-of-cobol) を参照してください。
+
 ### ポインタ
 
 規則 `run.pointers` は、プログラムがどのポインタを持つかを示します：`ibm` は Enterprise COBOL 6.4 の Language Reference によるもの、`gnucobol` は cobc 3.2 の動作、`micro-focus` は Visual COBOL 8.0 の Language Reference によるものです。そのバイトの順序は `COMP-5` のものです（上記を参照）。

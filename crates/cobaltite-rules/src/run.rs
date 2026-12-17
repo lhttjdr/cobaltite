@@ -494,6 +494,12 @@ run_rules! {
     /// Whether what ALTER changed in a section with a number from 50 is as at
     /// first again when control gets there from one with another number.
     renews_segments: bool = "independent-segments", |v| choice(v, &[("initial", true), ("as-left", false)]);
+    /// A DISPLAY number whose bytes are not digits, where it is read as a number: each digit
+    /// is the last four bits of its byte, also 10 to 15. The byte with a sign in it is negative
+    /// with the zone of the negative ones, and a sign of its own with `-`; there is no error.
+    /// Otherwise each digit has to be one, and the sign one of those of the item, and the
+    /// program ends with an error if not. The class condition does not depend on it.
+    reads_low_bits: bool = "invalid-zoned", |v| choice(v, &[("error", false), ("low-four-bits", true)]);
     /// LENGTH OF is like a literal with this many digits, or else with those
     /// it needs. So is FUNCTION LENGTH in the latter case.
     length_digits: Option<u32> = "length-digits", |v| match v.as_str() {

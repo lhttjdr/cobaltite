@@ -58,6 +58,10 @@ comp-5 = "wraps"
 comp-5-moves = "as-others"
 # (HRLHLHSEGM01U006)
 independent-segments = "initial"
+# Incompatible data is undefined and may be found at run time, as error 163 (HRLHLHDPF60RU033);
+# CHECKNUM, which does that for all, is not the default, and with NOSPZERO, the default, spaces
+# are not zeros either (HRCDRHCDIR64). So no value is known, and the program ends.
+invalid-zoned = "error"
 # (HRLHLHCLANU020)
 length-digits = 9
 # Unless the environment variable MAINFRAME_FLOATING_POINT is set (HRCDRHCDIRBD).
@@ -255,6 +259,7 @@ tables = "by-sequence"
 "run.comp-5" = "manual"
 "run.comp-5-moves" = "manual"
 "run.independent-segments" = "manual"
+"run.invalid-zoned" = "open"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
 "run.whole-groups" = "manual"

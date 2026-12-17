@@ -406,6 +406,15 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 
 对于浮动符号的 PICTURE 放不下的过长数字，情况也一样。cobc 3.2 将 -10156.00 移动到 `PIC +(4)9.99` 时得到 `-0156.00`：丢掉的那一位数字仍然终止了零的消除。`cobaltite run` 则得到 ` -156.00`。
 
+### 字符不是数字的数
+
+`USAGE DISPLAY` 的数值数据项含有不是数字的字符、而语句把它当作数来读时（算术、比较、`MOVE` 到其他用法的数、下标、`SORT` 的键），由规则 `run.invalid-zoned` 决定结果。它涵盖各位数字、含有符号的那个字符，以及单独的符号：
+
+- GnuCOBOL 为 `"low-four-bits"`，用 cobc 3.2 对 `-std` 的所有值实测（`PROBE62`）：每位数字是其字符的最后四位，10 到 15 也算，不会出错。`'AB1'` 是 121，`' 1 '` 是 10，`'1:2'` 是 202，`PIC 999` 中的 `'-12'` 是 1312。含有符号的字符，其区位是负数的区位 X'7_' 时为负：`PIC S999` 中的 `'12}'` 是 -133。单独的符号只有是 `-` 时才为负，所以 `'*012'` 是 12。
+- IBM、Micro Focus 和 COBOL 85 标准为 `"error"`，依据为 `open`：这样的数据结果未定义。参见标准的 VI-70 和 XVII-96；Enterprise COBOL 6.4 Programming Guide 第 53 页的 "Checking for incompatible data"，在默认的 `NOINVDATA` 下结果甚至取决于 `OPTIMIZE`（第 377 页）；以及 Micro Focus 的 "Incompatible Data"（HRLHLHDPF60RU033），可能给出运行时错误 163。程序出错终止，错误中给出数据项及其字节。数字必须是 `0` 到 `9`，含有符号的字符必须是该数据项的符号之一，单独的符号必须是 `+` 或 `-`。空格也不算零，因为 `SPZERO` 不是 Micro Focus 的默认值。`INVDATA`、`NUMCHECK`、`CHECKNUM` 和 `SPZERO` 不予遵循。
+
+类条件 `NUMERIC` 不受此规则影响。Java 以同样的方式读这样的数（`Cobol.fromZoned`）。从这样的数据项 `MOVE` 到另一个 `USAGE DISPLAY` 的数据项不在此列：cobc 原样复制字符，见 [todo](../todo.md#execute-more-of-cobol)。
+
 ### 指针
 
 规则 `run.pointers` 指定程序使用谁的指针：`ibm`，依据 Enterprise COBOL 6.4 的 Language Reference；`gnucobol`，按 cobc 3.2 的做法；或 `micro-focus`，依据 Visual COBOL 8.0 的 Language Reference。其字节顺序与 `COMP-5` 相同（见上文）。

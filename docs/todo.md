@@ -564,6 +564,14 @@ such as `ACCEPT`, `STRING` or `CALL`, not through items which point into the are
 all have the length of the area by their descriptions, though one which is read can be shorter. After a `READ` which fails
 the whole record area is undefined as well ("READ statement notes" in the Language Reference of 6.4); that is not told.
 
+A `MOVE` from a numeric item of `USAGE DISPLAY` whose characters are not digits to another one of `USAGE DISPLAY`
+(also an edited one) moves the number which `run.invalid-zoned` reads. For GnuCOBOL that is not what cobc 3.2 does: it
+copies the characters by the point, as they are, but makes a space a zero. `'12A'` in `PIC 999` gives `012A` in
+`PIC 9999` and `2A` in `PIC 99`; `' 1 '` gives `0010`. Into an item with a sign in its last digit the character
+there is kept if it is a digit or one with the negative zone, and else becomes `0`: `'12:'` gives `+0120`, `'12y'` gives
+`-0129`. A sign of its own is `-` only for `-`. This was measured with all values of `-std`, and needs a rule of its own
+for the interpreter and Java.
+
 Rules which differ between compilers go into `crates/cobaltite-rules/src/run.rs`. What
 GnuCOBOL does is found out by running cobc, never by reading the source of
 libcob, which is under the LGPL. `crates/cobaltite-interp/examples/fuzz_cobc.rs`

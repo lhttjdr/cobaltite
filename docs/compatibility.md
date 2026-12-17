@@ -781,6 +781,29 @@ The same goes for a number which is too long for a picture with floating signs. 
 moves -10156.00 to `PIC +(4)9.99` as `-0156.00`: the digit which is lost still ends the
 suppression of zeros. `cobaltite run` makes ` -156.00` of it.
 
+### Numbers whose characters are not digits
+
+Where a numeric item of `USAGE DISPLAY` has characters which are not digits and a statement reads it as a number
+(arithmetic, comparisons, a `MOVE` to a number of another usage, subscripts, keys of `SORT`), the rule
+`run.invalid-zoned` decides what happens. It covers the digits, the character which has the sign in it, and a sign of
+its own:
+
+- GnuCOBOL, `"low-four-bits"`, measured with cobc 3.2 for all values of `-std` (`PROBE62`): each digit is the last four
+  bits of its character, also 10 to 15, and there is no error. `'AB1'` is 121, `' 1 '` is 10, `'1:2'` is 202, and `'-12'`
+  in `PIC 999` is 1312. The character with the sign in it is negative if its zone is that of the negative ones, X'7_':
+  `'12}'` in `PIC S999` is -133. A sign of its own is negative only if it is `-`, so `'*012'` is 12.
+- IBM, Micro Focus and the COBOL 85 standard, `"error"`, with `open` as evidence: such data gives undefined results. See
+  VI-70 and XVII-96 of the standard; "Checking for incompatible data" in the Programming Guide of Enterprise COBOL 6.4,
+  page 53, where with the default `NOINVDATA` the result even depends on `OPTIMIZE` (page 377); and "Incompatible
+  Data" of Micro Focus (HRLHLHDPF60RU033), which may give run-time error 163. The program ends with an error which
+  names the item and its bytes. A digit has to be `0` to `9`, the character with the sign one of those of the item,
+  and a sign of its own `+` or `-`. Spaces are not zeros either, as `SPZERO` is not a default of Micro Focus.
+  `INVDATA`, `NUMCHECK`, `CHECKNUM` and `SPZERO` are not followed.
+
+The class condition `NUMERIC` does not depend on this rule. Java reads such numbers in the same way (`Cobol.fromZoned`).
+A `MOVE` from such an item to another one of `USAGE DISPLAY` is not covered: cobc copies the characters as they are
+there, see [todo](todo.md#execute-more-of-cobol).
+
 ### Pointers
 
 The rule `run.pointers` says whose pointers a program has: `ibm`, from the Language Reference of Enterprise COBOL 6.4,

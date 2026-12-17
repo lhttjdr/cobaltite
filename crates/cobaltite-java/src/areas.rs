@@ -112,6 +112,8 @@ impl Translator<'_> {
     /// descriptions which are used, by the first one.
     pub fn find_areas(&mut self, used: &HashSet<ItemId>, in_use: &HashMap<ItemId, Vec<ItemId>>, bases: &HashMap<ItemId, Option<usize>>) {
         let p = self.program;
+        // Whether bytes are a number, which decides some of the areas, is as the run reads them.
+        cobaltite_runtime::set_reads_low_bits(self.ir.rules.reads_low_bits);
         let shared = &self.world.sharing.areas[self.id];
         let read: HashSet<usize> = (self.ir.blocks.iter().flat_map(|b| &b.operations))
             .filter_map(|(o, _)| match o {
@@ -184,6 +186,24 @@ impl Translator<'_> {
                 self.fields.areas.tested.insert(item);
             }
             self.fields.areas.unset.insert(item, why);
+        }
+        // A parameter which is or has zoned numbers has the bytes of the argument, which need
+        // not be numbers when it is called (run.invalid-zoned), and of which a BY CONTENT copy
+        // may only have a part. They are read only where the program reads them, as in the
+        // interpreter, so it is an area.
+        for n in 0..self.ir.parameters.len() {
+            let Some(item) = crate::sharing::parameter_of(p, self.ir, n) else { continue };
+            let is_value = self.ir.by_value.get(n).is_some_and(Option::is_some);
+            let mut zoned = HashSet::new();
+            match number_of_item(p, item) {
+                Some(n) if matches!(n.repr, Repr::Zoned(_)) => _ = zoned.insert(item),
+                Some(_) => {}
+                None => self.zoned_below(item, &mut zoned),
+            }
+            if used.contains(&item) && !is_value && !zoned.is_empty() {
+                self.add_views(item, in_use.get(&item).cloned().unwrap_or(vec![item]));
+                self.fields.areas.tested.extend(zoned);
+            }
         }
         // INITIALIZE of a group is for the first description of a storage.
         for b in self.lowered_below().flat_map(|l| &l.blocks) {
