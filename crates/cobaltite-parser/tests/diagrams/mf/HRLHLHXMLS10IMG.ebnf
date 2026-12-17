@@ -1,6 +1,8 @@
 id: HRLHLHXMLS10IMG
 page: HRLHLHXMLS10 XML 構文 - READ 文
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lhxmls10
+image: 4.0 | lhxmls10
 place: source
 template: $SET PREPROCESS(PREXML) ENDP
 template: IDENTIFICATION DIVISION.
