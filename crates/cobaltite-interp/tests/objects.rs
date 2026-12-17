@@ -2137,9 +2137,10 @@ fn micro_focus_conversions_of_collections() {
 /// [MF] "atAllPut", "replaceAll" and "finalize" of a SortedCollection (clsrtd04, clsrtd09,
 /// clsrtd07), which "Destroys the collection" (clcoll0n), and RecursiveSet, "a private class"
 /// (clrcrs00), to which collectn.cbl sends "includes", "add" and "remove" in "display" (clrcrs02,
-/// clrcrs07, clrcrs09), refused as a class, here with "includes". The own "add" and "remove" of
-/// Collection, which "Raise an exception as this should be implemented by a subclass" (clcoll01,
-/// clcoll0x), no collection here gets: each has its own.
+/// clrcrs07, clrcrs09), refused as a class, here with "includes". The own "add", "remove" and
+/// "doWithOutCopy" of Collection, which "Raise an exception as this should be implemented by a
+/// subclass" (clcoll01, clcoll0x) or "in a subclass of Collection" (clcoll0l), no collection here
+/// gets: each has its own.
 #[test]
 fn micro_focus_sorted_and_private_collections() {
     let sorted = values_of("D", "SortedCollection", &[9, 5, 7]);
@@ -3106,6 +3107,28 @@ fn micro_focus_iterators_of_collections() {
     }
 }
 
+/// [MF] Methods of the collections, each with its page (oo-collection-pages-mf, which native code
+/// and Java run too), and what of them is refused.
+#[test]
+fn micro_focus_collection_pages() {
+    let shown = displayed(&[5, 8, 7, 6, 9, 6, 7, 5, 8, 6]) + "001\n" + &displayed(&[1, 0, 4]) + "001\n000\n" + &displayed(&[2, 2, 3, 1, 4, 5, 9]);
+    let expected = shown + "null\na method is invoked on U, which refers to an object which \"finalize\" destroyed";
+    assert_eq!(outcome_in(&[&free_fixture("oo-collection-pages-mf")], Dialect::MicroFocus), expected);
+    let ordered = values_of("D", "OrderedCollection", &[5, 7]);
+    let refusals = [
+        // "Remove the element at index position anIndex" (cldyar0n), which does not tell what it
+        // does with an index out of bounds.
+        (format!("{ordered}MOVE 3 TO F\nINVOKE D \"removeAtIndex\" USING F RETURNING E"), "not supported: \"removeAtIndex\" of F, which is 3, out of the bounds of the OrderedCollection, as the class library reference does not tell what it does then".to_string()),
+        // "Cause this Sequenced collection to become larger or smaller" (clseqn0k), which does not
+        // tell what it gives back.
+        (format!("{ordered}INVOKE D \"asArray\" RETURNING T\nINVOKE T \"growTo\" USING N RETURNING K"), "not supported: \"growTo\" with K after RETURNING, as the class library reference does not tell what it gives back".to_string()),
+        (format!("{}INVOKE D \"setSortEntry\" USING W", values_of("D", "SortedCollection", &[5])), "not supported: \"setSortEntry\" of a SortedCollection, as its page tells of the parameter lnkReceiver, which it does not have, and not how the entry-point is called (clsrtd0b)".to_string()),
+    ];
+    for (statements, expected) in &refusals {
+        assert_eq!(mf_collections(statements), *expected, "{statements}");
+    }
+}
+
 /// [MF] What a program displays with the class Doer, whose methods the Callback M points to: C is
 /// a clone of Association of keys of three characters and data of COBOLComp5, D a Dictionary
 /// "ofValues" of C with the key "abc" of 42, and A an association of C of "abc" and 42.
@@ -3170,4 +3193,50 @@ fn micro_focus_iterators_of_dictionaries() {
     for (statements, expected) in &refusals {
         assert_eq!(dictionary_iterating(statements), *expected, "{statements}");
     }
+}
+
+/// [MF] "asSortedCollection" (clcoll07), "asDefaultSortedCollection" (clcoll10) and
+/// "asSortedCollectionWithSort" (clcoll13), by the sort methods of a SortedCollection; "deepCopy"
+/// (clcoll0g, clseqn0a, cldyar0h), which copies CharacterArrays, Bags, ValueSets, IdentitySets
+/// and Filenames, and of a SortedCollection makes an OrderedCollection (clsrtd0d);
+/// "deepFinalizeWithDepth" (clcoll0m, clbagg0e), which sends "finalize" to the elements and then
+/// to the collection, within lnkDepth levels (oo-collection-deep-mf, which native code and Java
+/// run too), with "copy" and "basicCopy" of a CharacterArray, "Copy" of chararry.cbl of Personal
+/// COBOL 1.1, which invokes "basicCopy" of Base (clbase0d, clbase03); and what of them is
+/// refused, with "displayKeysAndData" (clcoll0j) and "copy" of a ByteArray, of which there is no
+/// source.
+#[test]
+fn micro_focus_whole_collections() {
+    let keys = |all: &[&str]| -> String { all.iter().map(|k| format!("{k}\n")).collect() };
+    let expected = keys(&["0010", "0020", "0030", "0010", "0015", "0020", "0030", "0040", "0030", "0010"])
+        + &displayed(&[2, 6, 8])
+        + "(apple mango ).\nfresh\n001\nfresh\nmango.\n(apple pear fig ).\n(kiwi apple pear fig ).\n"
+        + "finalize 0001\nnull\n0002\nfinalize 0003\nfinalize 0004\nfinalize 0005\nnull\n"
+        + "a method is invoked on C, which refers to an object which \"finalize\" destroyed";
+    assert_eq!(outcome_in(&[&free_fixture("oo-collection-deep-mf")], Dialect::MicroFocus), expected);
+    let ordered = values_of("D", "OrderedCollection", &[5, 7]);
+    let sorted = values_of("D", "SortedCollection", &[5]);
+    let apple = "MOVE \"apple\" TO W\nINVOKE CharacterArray \"withLengthValue\" USING L W RETURNING T\n";
+    let refusals = [
+        // "Display the keys and the values of this collection on the screen" (clcoll0j), each
+        // index by "display" of COBOLComp5, which no page tells.
+        (format!("{ordered}INVOKE D \"displayKeysAndData\""), "not supported: \"displayKeysAndData\" of an OrderedCollection, as Collection displays each index with \"display\" of COBOLComp5 (collectn.cbl of Personal COBOL 1.1), which comp5.cbl does not have, so that of Base would display data, which no page tells".to_string()),
+        // "deepCopy" sends "copy" to an Array (clcoll0g).
+        ("INVOKE OrderedCollection \"ofReferences\" USING N RETURNING D\nINVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE D \"add\" USING T\nINVOKE D \"deepCopy\" RETURNING S".to_string(), "not supported: \"deepCopy\" of an OrderedCollection with an Array, which it sends \"copy\" (collectn.cbl, sequence.cbl and dynarray.cbl of Personal COBOL 1.1), as here it copies only CharacterArrays, Bags, ValueSets, IdentitySets and Filenames, whose \"copy\" the class library has".to_string()),
+        // "of the same species" (cldyar0h, clsrtd0d), or a "copy" (dynarray.cbl).
+        (format!("{sorted}INVOKE D \"deepCopy\" RETURNING S"), "not supported: \"deepCopy\" of a SortedCollection \"ofValues\", as its page tells of a new collection of the same species, an OrderedCollection (cldyar0h, clsrtd0d), but dynarray.cbl of Personal COBOL 1.1 gives back a \"copy\" of it, a SortedCollection".to_string()),
+        (format!("{sorted}MOVE 3 TO E\nINVOKE D \"addNoSort\" USING E\nINVOKE D \"deepCopy\" RETURNING S"), "\"deepCopy\" of a SortedCollection after \"addNoSort\" and before \"reSort\": \"Invoking any other methods on the collection without doing the resort has undefined behavior\" (clsrtd03)".to_string()),
+        // "going down lnkDepth levels" (clcoll0m), of a Bag "up to a depth lnkDepth" (clbagg0e).
+        (format!("{ordered}MOVE 0 TO U\nINVOKE D \"deepFinalizeWithDepth\" USING U RETURNING S"), "not supported: \"deepFinalizeWithDepth\" with lnkDepth 0, as its page tells what 1 and 2 do, going down lnkDepth levels (clcoll0m)".to_string()),
+        (format!("INVOKE Bag \"ofReferences\" USING N RETURNING B\n{apple}INVOKE B \"add\" USING T\nINVOKE B \"add\" USING T\nMOVE 1 TO U\nINVOKE B \"deepFinalizeWithDepth\" USING U RETURNING S"), "not supported: \"deepFinalizeWithDepth\" of a Bag, which would send \"finalize\" twice to a CharacterArray, which it holds more than once, as its page tells that it destroys the elements and not that it destroys one again (clcoll0m)".to_string()),
+        // The sort method gets object references (opfwcl, rhclex05).
+        (format!("{ordered}INVOKE D \"asSortedCollectionWithSort\" USING D W RETURNING S"), "not supported: \"asSortedCollectionWithSort\" of an OrderedCollection \"ofValues\", as the sort method gets object references (opfwcl, rhclex05) and no page tells what it gets for intrinsic data".to_string()),
+        ("INVOKE Array \"ofValues\" USING COBOLComp5 N RETURNING T\nINVOKE T \"asSortedCollection\" RETURNING S".to_string(), "not supported: \"asSortedCollection\" of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds".to_string()),
+    ];
+    for (statements, expected) in &refusals {
+        assert_eq!(mf_collections(statements), *expected, "{statements}");
+    }
+    // ByteArray, of which Personal COBOL 1.1 has no source, may have a "copy" of its own.
+    let bytes = "MOVE \"ab\" TO X\nMOVE 2 TO L\nINVOKE ByteArray \"withLengthValue\" USING L X RETURNING S\nINVOKE S \"copy\" RETURNING T";
+    assert_eq!(mf_strings(bytes), "not supported: the method \"copy\" of a ByteArray of the class library");
 }

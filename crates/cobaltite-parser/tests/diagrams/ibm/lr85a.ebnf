@@ -1,0 +1,8 @@
+id: lr85a
+page: 85 sequence of COBOL source programs
+versions: 4.2-6.4
+place: source
+template: {}
+name: COBOL-source-program | IDENTIFICATION DIVISION. PROGRAM-ID. Q1. END PROGRAM Q1.
+---
+COBOL-source-program ...

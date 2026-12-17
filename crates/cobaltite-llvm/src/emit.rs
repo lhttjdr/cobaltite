@@ -3231,16 +3231,18 @@ impl<'a> Gen<'a> {
         let labels: Vec<String> = cases.iter().map(|_| self.label()).collect();
         let initializing: Vec<String> = classes.iter().map(|_| self.label()).collect();
         let calling: Vec<String> = lefts.iter().map(|_| self.label()).collect();
-        // The methods which a SortedCollection asks whether an element comes before another.
-        let is_sorting = |k: &str| ["add", "addAll", "reSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        // The methods which a SortedCollection asks whether an element comes before another, also
+        // one which "asSortedCollection" and the like make.
+        let is_sorting = |k: &str| ["add", "addAll", "reSort", "asSortedCollection", "asDefaultSortedCollection", "asSortedCollectionWithSort"].iter().any(|m| m.eq_ignore_ascii_case(k));
         let sorters: Vec<usize> = match known.as_deref().is_none_or(is_sorting) {
             true => (0..programs.len()).filter(|&id| matches!(programs[id].unit, Unit::Method(_)) && programs[id].rules.objects == Objects::MicroFocus).collect(),
             false => Vec::new(),
         };
         let sorting: Vec<String> = sorters.iter().map(|_| self.label()).collect();
         // The methods "finalize" which a collection sends to the elements which
-        // "removeFirstandFinalize" or "removeLastandFinalize" removed.
-        let is_finalizing = |k: &str| ["removeFirstandFinalize", "removeLastandFinalize"].iter().any(|m| m.eq_ignore_ascii_case(k));
+        // "removeFirstandFinalize" or "removeLastandFinalize" removed, or which
+        // "deepFinalizeWithDepth" destroys.
+        let is_finalizing = |k: &str| ["removeFirstandFinalize", "removeLastandFinalize", "deepFinalizeWithDepth"].iter().any(|m| m.eq_ignore_ascii_case(k));
         let finalizers: Vec<usize> = match known.as_deref().is_none_or(is_finalizing) {
             true => (0..programs.len()).filter(|&id| is_method(&programs[id], "finalize")).collect(),
             false => Vec::new(),

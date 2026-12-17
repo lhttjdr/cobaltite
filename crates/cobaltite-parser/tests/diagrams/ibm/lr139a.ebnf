@@ -1,6 +1,7 @@
 id: lr139a
 page: 139 FILE-CONTROL paragraph, format 1: sequential-file-control-entry
-versions: 6.1-6.4
+versions: 4.2-6.4
+note: 4.2 (pdf p. 155) draws it with other line breaks and fragments and the same paths, and 5.2 has the text of 4.2; 6.1 to 6.3 have the box of 6.4.
 place: file-control
 name: assignment-name-1 | DD1
 name: assignment-name-2 | DD2

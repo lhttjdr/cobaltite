@@ -1,0 +1,8 @@
+id: lr202a
+page: 202 5.5.12 HIGHLIGHT Clause
+versions: 12.2
+place: screen
+template: 01 S1.
+template: 05 VALUE "A" {}.
+---
+HIGHLIGHT

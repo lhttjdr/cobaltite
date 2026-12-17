@@ -1,0 +1,18 @@
+id: lr434b
+page: 434 7.2 REPLACE Statement, format 2, on page 435
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SOURCE-COMPUTER. X.
+template: OBJECT-COMPUTER. X.
+template: DATA DIVISION.
+template: PROCEDURE DIVISION.
+template: PN1.
+template: {}.
+template: STOP RUN.
+note: the statement ends with a period (syntax rule 2)
+---
+REPLACE OFF

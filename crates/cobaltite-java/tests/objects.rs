@@ -173,6 +173,21 @@ fn iterators_of_collections() {
     check("oo-iterators", fixture("oo-iterators-mf"));
 }
 
+/// Methods of the collections, each with its page (clordc01, clordc02, clordc05, cldyar07, cldyar09,
+/// cldyar0j, cldyar0n, cldyar0p, clcoll0p, clcoll0u, clseqn0k, clsrtd02, clcoll05, clcoll0o,
+/// clbagg06).
+#[test]
+fn collection_pages() {
+    check("oo-collection-pages", fixture("oo-collection-pages-mf"));
+}
+
+/// "asSortedCollection", "asDefaultSortedCollection" and "asSortedCollectionWithSort" (clcoll07, clcoll10, clcoll13),
+/// "deepCopy" (clcoll0g, cldyar0h, clsrtd0d) and "deepFinalizeWithDepth" (clcoll0m).
+#[test]
+fn whole_collections() {
+    check("oo-collection-deep", fixture("oo-collection-deep-mf"));
+}
+
 /// A method of the class library which gives back a number to an item of OBJECT-STORAGE of an
 /// object or of its class object, alone or in a group, or of WORKING-STORAGE or LOCAL-STORAGE of
 /// a method: the object or class object which has the item has the area which the class library

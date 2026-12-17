@@ -486,7 +486,8 @@ impl Ctx {
             Ok(Some(Left::Callback)) => self.to_callback(program, object.expect("a Callback got it"), arguments, name, given),
             Ok(Some(Left::ExceptionManager)) => self.to_exception_manager(program, arguments, name, given),
             Ok(Some(Left::Sorted)) => self.to_sorted(program, object.expect("a SortedCollection got it"), size, arguments, name, given),
-            Ok(Some(Left::Finalize(elements))) => self.finalize_elements(program, object.expect("a collection got it"), elements, given),
+            Ok(Some(Left::Finalize { elements, removed })) => self.finalize_elements(program, object.expect("a collection got it"), elements, removed, given),
+            Ok(Some(Left::Sort { collection, elements })) => self.sort_into(program, collection, size, Vec::new(), elements),
             Ok(Some(Left::Iterate(iteration))) => self.iterate(program, size, iteration, given),
             Ok(Some(Left::QuitIteration)) => self.quit_iteration(object.expect("a collection got it")),
         };
@@ -1129,7 +1130,7 @@ impl library::Objects for Ctx {
     }
 
     fn is_finalizing(&self, object: usize) -> bool {
-        self.objects.finalizings.iter().any(|f| f.collection == object)
+        self.objects.finalizings.iter().any(|f| f.removed && f.collection == object)
     }
 }
 

@@ -1,0 +1,16 @@
+id: lr490c
+page: 490 10.3.3.1 ACCEPT Statement (Screen Operation), format 1, on page 491
+versions: 12.2
+place: procedure
+template: {}.
+name: data-name-1 | SN1
+also: screen | 01 SN1 PIC X TO DN9.
+also: working-storage | 01 DN9 PIC X.
+# the second AT is drawn with identifier-3 and integer-3 between vertical bars, but it takes one of them: the syntax rules give one item or integer of four or six digits (rules 1-2 of format 1 and 6-7 of format 2 of ACCEPT, p. 492), so it is written as a choice
+---
+ACCEPT data-name-1
+[ [ AT ] {| LINE [ NUMBER ] { identifier-1 | integer-1 } | { COLUMN | COL } [ NUMBER ] { identifier-2 | integer-2 } |}
+| AT { identifier-3 | integer-3 } ]
+[ [ ON ] { EXCEPTION | ESCAPE } imperative-statement-1 ]
+[ NOT [ ON ] { EXCEPTION | ESCAPE } imperative-statement-2 ]
+[ END-ACCEPT ]

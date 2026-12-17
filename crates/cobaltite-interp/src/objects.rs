@@ -1269,7 +1269,8 @@ impl<'a> Machine<'a> {
             (Some(Left::ExceptionManager), _) => self.to_exception_manager(invoke, arguments, name),
             (Some(Left::Sorted), Some(o)) => self.to_sorted(o, invoke, arguments, name),
             (Some(Left::Callback), Some(o)) => self.to_callback(o, invoke, arguments, name),
-            (Some(Left::Finalize(elements)), Some(o)) => self.finalize_elements(o, invoke, elements),
+            (Some(Left::Finalize { elements, removed }), Some(o)) => self.finalize_elements(o, invoke, elements, removed),
+            (Some(Left::Sort { collection, elements }), Some(_)) => self.sort_into(collection, invoke, Vec::new(), elements),
             (Some(Left::Iterate(iteration)), Some(_)) => self.iterate(invoke, iteration),
             (Some(Left::QuitIteration), Some(o)) => {
                 self.quit_iteration(o)?;
@@ -1292,8 +1293,8 @@ impl<'a> Machine<'a> {
     /// written in COBOL is entered as the INVOKE of the collection would enter its own, and the
     /// INVOKE is executed again when it comes back, as after the initialization of a class
     /// (11.4.2); then the next element gets it.
-    fn finalize_elements(&mut self, collection: usize, invoke: &'a Invoke, elements: Vec<usize>) -> Result1<BlockId> {
-        self.finalizings.push(Finalizing { invoke, depth: self.callers.len(), collection, waiting: elements.into() });
+    fn finalize_elements(&mut self, collection: usize, invoke: &'a Invoke, elements: Vec<usize>, removed: bool) -> Result1<BlockId> {
+        self.finalizings.push(Finalizing { invoke, depth: self.callers.len(), collection, waiting: elements.into(), removed });
         self.go_on_finalizing()
     }
 
@@ -1316,9 +1317,10 @@ impl<'a> Machine<'a> {
                 self.finalizings.pop();
                 return Ok(invoke.then);
             };
+            let removed = f.removed;
             let what = self.object_for_people(e);
             if self.objects[e].is_gone {
-                return wrong(format!("a collection sends \"finalize\" to {what}, an element which it removed, which \"finalize\" destroyed (dynarray.cbl of Personal COBOL 1.1)"));
+                return wrong(finalize_gone(&what, removed));
             }
             if self.objects[e].is_class {
                 return wrong(finalize_class_refused(&what));
@@ -1343,7 +1345,7 @@ impl<'a> Machine<'a> {
                 continue;
             };
             if !self.programs[method].parameters.is_empty() {
-                return wrong(format!("the method \"finalize\" of {what} has parameters, but a collection sends it without arguments to an element which it removed (dynarray.cbl of Personal COBOL 1.1)"));
+                return wrong(finalize_parameters(&what, removed));
             }
             let entry = self.enter_method(method, e, invoke, Vec::new(), Vec::new())?;
             self.current.again = Some(invoke);
@@ -1975,7 +1977,7 @@ impl<'a> Objects for Machine<'a> {
     }
 
     fn is_finalizing(&self, object: usize) -> bool {
-        self.finalizings.iter().any(|f| f.collection == object)
+        self.finalizings.iter().any(|f| f.removed && f.collection == object)
     }
 }
 
@@ -1988,6 +1990,8 @@ pub(crate) struct Finalizing<'a> {
     depth: usize,
     collection: usize,
     waiting: VecDeque<usize>,
+    /// Whether the collection removed them, or holds them, of "deepFinalizeWithDepth".
+    removed: bool,
 }
 
 /// [MF] An INVOKE of a method of the class library in cobaltite-runtime.

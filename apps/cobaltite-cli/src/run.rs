@@ -15,7 +15,7 @@ use cobaltite_interp::description::Description;
 use cobaltite_interp::{moment, Described, Failure, Terminal, World};
 use cobaltite_ir::{Position, Program};
 use cobaltite_mcs::{Configuration, Control, Local, Names, Remote};
-use cobaltite_parser::CobolParser;
+use cobaltite_parser::{CobolParser, CodeTarget};
 use cobaltite_project::Project;
 use cobaltite_rules::Rules;
 use cobaltite_semantics::Model;
@@ -72,8 +72,8 @@ pub fn from_here(file: &str) -> String {
 /// The sources are read as the options say, or as a project does.
 pub enum Reader<'a> {
     Options(&'a Options, CobolParser),
-    /// With the options of Pro*COBOL from the command line.
-    Project(Project, Session, &'a [String]),
+    /// With the options of Pro*COBOL from the command line, and what the programs are compiled to.
+    Project(Project, Session, &'a [String], CodeTarget),
 }
 
 /// A source without mistakes.
@@ -97,7 +97,8 @@ pub struct Source {
 }
 
 impl Reader<'_> {
-    pub fn new(o: &Options) -> Result<Reader<'_>, ExitCode> {
+    /// For programs which are compiled to `target`, see [`ParserConfig::target`](cobaltite_parser::ParserConfig::target).
+    pub fn new(o: &Options, target: CodeTarget) -> Result<Reader<'_>, ExitCode> {
         let wrong = |e: String| {
             complain(&e);
             ExitCode::from(2)
@@ -106,14 +107,14 @@ impl Reader<'_> {
             if !o.storage_known {
                 return Err(wrong(format!("The storage rules of {} are not known.", o.syntax.title)));
             }
-            return Ok(Reader::Options(o, executing_parser(o).map_err(wrong)?));
+            return Ok(Reader::Options(o, executing_parser(o, target).map_err(wrong)?));
         };
         if !folder.is_dir() {
             return Err(wrong(format!("{}: not a folder", folder.display())));
         }
         let project = Project::open(folder);
         let project = project.map_err(|e| wrong(format!("{}: {e}", folder.join(cobaltite_project::FILE_NAME).display())))?;
-        Ok(Reader::Project(project, Session::default(), &o.precompiler_options))
+        Ok(Reader::Project(project, Session::default(), &o.precompiler_options, target))
     }
 
     /// Reports the mistakes.
@@ -135,7 +136,7 @@ impl Reader<'_> {
                 let encoding = cobaltite_core::util::source_encoding().unwrap_or_default();
                 Ok(Some(Source { tree: tree.clone(), rules: o.rules.clone(), utf8: is_utf8(&encoding), hirdb: o.sql == Some(Precompiler::HiRdb), pro_cobol: o.sql == Some(Precompiler::Oracle), open_esql: o.sql == Some(Precompiler::OpenEsql), oracle: o.oracle, directives: o.directives.clone(), byte_order_mark: cobaltite_core::util::has_byte_order_mark(file) }))
             }
-            Reader::Project(project, session, options) => {
+            Reader::Project(project, session, options, target) => {
                 let full = full_name(file);
                 let mut settings = project.settings_for(Path::new(&*full));
                 // Those of the command line come after those of the project.
@@ -149,7 +150,7 @@ impl Reader<'_> {
                 let rules = session::rules(&settings).map_err(failed)?;
                 let directives = session::directives(&settings).map_err(failed)?;
                 let oracle = session::oracle(&settings).map_err(failed)?;
-                let outcome = session.outcome(&full, &settings).map_err(failed)?;
+                let outcome = session.outcome(&full, &settings, *target).map_err(failed)?;
                 let told = |(token, text): &(Option<TokenRef>, String)| match token.as_ref().map(|t| t.start()) {
                     Some(p) => {
                         let name = p.resource().map_or_else(|| file.display().to_string(), |r| from_here(r));
@@ -192,7 +193,7 @@ pub fn report_assumed(all: &Lowered) {
 
 /// Reports whatever is not supported.
 pub fn lowered(o: &Options) -> Result<Lowered, ExitCode> {
-    let mut reader = Reader::new(o)?;
+    let mut reader = Reader::new(o, CodeTarget::Native)?;
     let files = inputs(o, 0)?;
     let (mut lowered, mut sources, mut models, mut trees) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;

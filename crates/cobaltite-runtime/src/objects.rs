@@ -3,7 +3,9 @@
 
 use std::ops::Range;
 
+mod deep;
 mod iterating;
+pub use deep::{whole, WHOLES};
 pub use iterating::{iteration, quit_elsewhere_refused, quits_iteration, Answer, Answered, Call as IteratorCall, How, Iteration, Passed, ITERATORS};
 
 use crate::{is_little, Kind, Repr};
@@ -1079,13 +1081,37 @@ pub enum Left {
     Sorted,
     /// A message to a Callback or entryCallback.
     Callback,
-    /// "removeFirstandFinalize" or "removeLastandFinalize" removed these objects, which get
-    /// "finalize" in this order, as a class written in COBOL can have a method of it.
-    Finalize(Vec<usize>),
+    /// These objects get "finalize" in this order, as a class written in COBOL can have a method
+    /// of it: those which "removeFirstandFinalize" or "removeLastandFinalize" removed, or
+    /// (`removed` false) the elements and the collection of "deepFinalizeWithDepth", which still
+    /// holds them while they get it, as collectn.cbl of Personal COBOL 1.1 has it.
+    Finalize { elements: Vec<usize>, removed: bool },
+    /// "asSortedCollection" and the like made this SortedCollection, which gets these elements
+    /// by its sort method, as "addAll" would add them.
+    Sort { collection: usize, elements: Vec<usize> },
     /// An iterator method, which passes the elements to the method of a Callback.
     Iterate(Iteration),
     /// "quitIteration" of this collection (clcoll0v).
     QuitIteration,
+}
+
+/// [MF] What fails when [`Left::Finalize`] sends "finalize" to an object which "finalize"
+/// destroyed (`what` names it): of "removeFirstandFinalize" and the like if `removed`, else of
+/// "deepFinalizeWithDepth".
+pub fn finalize_gone(what: &str, removed: bool) -> String {
+    match removed {
+        true => format!("a collection sends \"finalize\" to {what}, an element which it removed, which \"finalize\" destroyed (dynarray.cbl of Personal COBOL 1.1)"),
+        false => format!("\"deepFinalizeWithDepth\" sends \"finalize\" to {what}, which \"finalize\" destroyed before (collectn.cbl of Personal COBOL 1.1)"),
+    }
+}
+
+/// [MF] What fails when [`Left::Finalize`] sends "finalize" to an object whose method of it has
+/// parameters, see [`finalize_gone`].
+pub fn finalize_parameters(what: &str, removed: bool) -> String {
+    match removed {
+        true => format!("the method \"finalize\" of {what} has parameters, but a collection sends it without arguments to an element which it removed (dynarray.cbl of Personal COBOL 1.1)"),
+        false => format!("the method \"finalize\" of {what} has parameters, but \"deepFinalizeWithDepth\" sends it without arguments (collectn.cbl of Personal COBOL 1.1)"),
+    }
 }
 
 /// [MF] Why "finalize" is not sent to a class object which "removeFirstandFinalize" or
@@ -1125,7 +1151,7 @@ fn remove_and_finalize<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], 
     h.set_library(object, Library::Ordered { elements, capacity, values, sorted });
     Ok(match values {
         Some(_) => None,
-        None => Some(Left::Finalize(removed)),
+        None => Some(Left::Finalize { elements: removed, removed: true }),
     })
 }
 
@@ -1204,6 +1230,9 @@ pub fn to_library<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
     }
     if quits_iteration(h, object, arguments, name)? {
         return Ok(Some(Left::QuitIteration));
+    }
+    if let Some(left) = whole(h, object, arguments, name)? {
+        return Ok(left);
     }
     let is_finalize = ["removeFirstandFinalize", "removeLastandFinalize"].iter().any(|m| m.eq_ignore_ascii_case(name));
     match h.library(object).expect("it is one of the class library") {
@@ -1797,6 +1826,13 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         if returning.is_some() {
             h.give_object(name, Some(object))?;
         }
+    } else if (is("copy") || is("basicCopy")) && text == Text::CharacterArray {
+        // "Return a copy of this character array": "Copy" of chararry.cbl of Personal COBOL for
+        // Windows 1.1 invokes "basicCopy" of Base, as "copy" of Base would (clbase0d), "a shallow
+        // copy of the receiver" (clbase03), which has its characters. ByteArray, of which there
+        // is no source, may have a "copy" of its own.
+        no_arguments(name)?;
+        made = Some(characters.clone());
     } else if is("finalize") {
         // Of Base: "Destroys the object to which this message is sent. The result is always
         // set to null" (clbase0u).
@@ -3210,8 +3246,8 @@ pub const CONVERTING: &[&str] = &[
 ];
 
 /// [MF] The methods of Collection which Bag, ValueSet, IdentitySet, Array, OrderedCollection and
-/// SortedCollection inherit (clcoll03 to clcoll06, clcoll08, clcoll0c, clcoll0i, clcoll0p to
-/// clcoll0u, clcoll0y, clcoll0z, clcoll12, cldyar02), as collectn.cbl of Personal COBOL for
+/// SortedCollection inherit (clcoll03 to clcoll06, clcoll08, clcoll0c, clcoll0i, clcoll0q, clcoll0r,
+/// clcoll0t, clcoll0y, clcoll0z, clcoll12, cldyar02), as collectn.cbl of Personal COBOL for
 /// Windows 1.1 has them where the pages are silent: "asArray" and the others make a new
 /// collection with "withAll", that is "ofValues" with the template and the size of this one, and
 /// "addAll" (clcoll14), which sends "add" with each element; "removeAll" sends "remove". What
@@ -3512,7 +3548,9 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
         h.give_integer("size", size)?;
     } else if is("includes") || is("occurrencesOf") {
         // "Return the number of elements anElement is equal to" (clseqn0r); "You can use
-        // "occurrencesOf" and "includes" on indexed collections as well" (7.1).
+        // "occurrencesOf" and "includes" on indexed collections as well" (7.1). Those of
+        // Collection: "Returns true (1) if this collection includes anElement", "the number of
+        // times anElement occurs within this collection" (clcoll0p, clcoll0u).
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let all = stored(name, &elements)?;
         let o = element_in(h, name, "an Array", e, values)?;
@@ -3755,7 +3793,8 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         }
         elements.clear();
     } else if is("includes") || is("occurrencesOf") {
-        // "Return the number of elements anElement is equal to" (clseqn0r).
+        // "Return the number of elements anElement is equal to" (clseqn0r); "Returns true (1) if
+        // this collection includes anElement" (clcoll0p, clcoll0u).
         let [e] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
         let o = element_in(h, name, which, e, values)?;
         let n = count_of(h, name, &elements, o)?;

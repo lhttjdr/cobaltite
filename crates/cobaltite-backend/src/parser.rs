@@ -19,7 +19,7 @@ use cobaltite_core::parse::Parse;
 use cobaltite_core::sources::{LineEnding, LineSplitter, Source, TokenSeparator};
 use cobaltite_core::targets::{Target, TokenTracker};
 use cobaltite_core::trees::{Tree, TreeBuilder};
-use cobaltite_grammars::dialects::Dialect;
+use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 use cobaltite_parser::KeptParse;
 
 /// How to parse one file.
@@ -47,6 +47,8 @@ pub struct ParseOptions {
     /// The symbols of conditional compilation which are defined from outside the source: those of
     /// DEFINE= of Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, 14-14).
     pub defines: Vec<String>,
+    /// See [`cobaltite_parser::ParserConfig::target`].
+    pub target: CodeTarget,
 }
 
 /// Lines of code, as counted by `LOCCount`.
@@ -105,7 +107,10 @@ impl GrammarParser {
             Box::new(lines),
             opts.format,
             cobaltite_grammars::tokens::directive_parser(self.grammars.clone()),
-        );
+        )
+        // As `CobolParser::with_grammars` has them.
+        .with_defines(&opts.dialect.map(|d| d.predefined(opts.target)).unwrap_or_default())
+        .with_defines(&opts.defines);
         let directives = match opts.dialect {
             Some(d) => d.with_formats(directives).with_character_directives(characters, move |directive, before| d.characters_after(directive, before)),
             None => directives,
@@ -290,6 +295,7 @@ impl Parser for PreprocessingParser {
             dialect: opts.dialect,
             executing: opts.executing,
             defines: opts.defines.clone(),
+            target: opts.target,
             ..Default::default()
         };
         let parser = match cobaltite_parser::CobolParser::with_grammars(config, self.grammars.clone()) {

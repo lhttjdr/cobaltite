@@ -67,7 +67,7 @@ const IBM: Book = Book {
     versions: &[("4.2", "IBM:4.2"), ("5.2", "IBM:5.2"), ("6.1", "IBM:6.1"), ("6.2", "IBM:6.2"), ("6.3", "IBM:6.3"), ("6.4", "IBM:6.4")],
     flags: &[],
     // The framed diagrams of the Language Reference of 6.4 (lists/ibm).
-    all: 327,
+    all: 300,
     older: &[],
     label: false,
 };
@@ -82,7 +82,7 @@ const FUJITSU: Book = Book {
     versions: &[("10.2", "FUJITSU:10.2"), ("10.5", "FUJITSU:10.2"), ("11.0", "FUJITSU:11"), ("11.1", "FUJITSU:11.1"), ("12.2", "FUJITSU:12")],
     flags: &[],
     // The formats of the Language Reference of V12.2 (lists/fujitsu).
-    all: 560,
+    all: 566,
     older: &[],
     label: false,
 };
@@ -163,6 +163,11 @@ struct Spec {
     /// `when: WORD | name | text`: in a template of place source, `{name}` is the text of the
     /// first line whose word is in the sentence, else nothing.
     when: Vec<(String, String, String)>,
+    /// `check: numval | why`: the diagram is of a string which the program gives at run time, not
+    /// of the source, and the sentences go to this check of the run time instead of the parser.
+    check: Option<String>,
+    /// `wrong: text | why`: strings which the diagram does not make, which the check refuses.
+    wrong: Vec<String>,
     diagram: Element,
 }
 
@@ -212,10 +217,11 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
     let mut at = 0;
     let mut diagram = alternatives(&tokens, &mut at, &name);
     assert_eq!(at, tokens.len(), "{name}: left over: {:?}", &tokens[at..]);
-    // `name: function-name-1 | RANDOM`: what the sentences write for a name of this diagram.
+    // `name: function-name-1 | RANDOM`: what the sentences write for a name of this diagram; `\n` is a
+    // line break, as in `when`, for a comment-entry, which goes to the end of its line.
     for n in fields.get("name").into_iter().flatten() {
         let (key, text) = n.split_once('|').unwrap_or_else(|| panic!("{name}: name needs `name | text`"));
-        assert!(rename(&mut diagram, key.trim(), text.trim()), "{name}: no name {} in the diagram", key.trim());
+        assert!(rename(&mut diagram, key.trim(), &text.trim().replace("\\n", "\n")), "{name}: no name {} in the diagram", key.trim());
     }
     let images: Vec<(String, String)> = fields
         .get("image")
@@ -238,7 +244,10 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
         id,
         versions,
         images,
-        place: one("place"),
+        place: fields.get("place").and_then(|p| p.first()).cloned().unwrap_or_else(|| {
+            assert!(fields.contains_key("check"), "{name}: no place");
+            String::new()
+        }),
         template: fields.get("template").map_or("{}".to_string(), |t| t.join("\n")),
         also: fields
             .get("also")
@@ -273,8 +282,97 @@ fn parse_spec(file: &Path, book: &'static Book) -> Spec {
                 (parts[0].to_string(), parts[1].to_string(), parts[2].replace("\\n", "\n"))
             })
             .collect(),
+        check: fields.get("check").map(|v| {
+            let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{name}: check needs `kind | why`"));
+            assert!(CHECKS.contains(&what.trim()) && !why.trim().is_empty(), "{name}: check needs one of {CHECKS:?} and why");
+            assert!(!fields.contains_key("place") && !fields.contains_key("icons"), "{name}: a check has no place and no icons");
+            what.trim().to_string()
+        }),
+        wrong: fields
+            .get("wrong")
+            .into_iter()
+            .flatten()
+            .map(|w| {
+                let (text, why) = w.rsplit_once('|').unwrap_or_else(|| panic!("{name}: wrong needs `text | why`"));
+                assert!(!why.trim().is_empty(), "{name}: wrong needs a reason: {w}");
+                let text = text.trim();
+                text.strip_prefix('"').and_then(|t| t.strip_suffix('"')).unwrap_or(text).to_string()
+            })
+            .collect(),
         diagram,
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Strings of the run time
+
+/// The checks of `check:`: the argument of NUMVAL (HRLHLHPDF710) and of NUMVAL-C with the
+/// currency sign `$` (HRLHLHPDF711), and the item of a CONTROL clause (HRLHLHPDF509, GUID-728852C4).
+const CHECKS: &[&str] = &["numval", "numval-c", "control"];
+
+/// The string of a sentence: for NUMVAL the words with nothing between them, `space` being a
+/// space; for CONTROL the words with a space between them.
+fn string_of(check: &str, s: &Sentence) -> String {
+    match check {
+        "control" => s.text(),
+        _ => s.words.iter().filter(|w| *w != "~").map(|w| w.trim_matches('"')).collect(),
+    }
+}
+
+/// What NUMVAL has to give for a string which the diagram makes: its digits, with the scale of
+/// those after the point, negative with `-`, `CR` or `DB`.
+fn numval_of(text: &str) -> (i128, i32) {
+    let negative = text.contains('-') || text.contains("CR") || text.contains("DB");
+    let number: String = text.chars().filter(|c| c.is_ascii_digit() || *c == '.').collect();
+    let (whole, decimals) = number.split_once('.').unwrap_or((&number, ""));
+    let value: i128 = format!("{whole}{decimals}").parse().unwrap();
+    (if negative { -value } else { value }, decimals.len() as i32)
+}
+
+/// Whether the run time takes the string as the check has it: Ok, or what it says.
+fn run_time(check: &str, text: &str) -> Result<(), String> {
+    use cobaltite_runtime::functions::{numval, numval_error};
+    match check {
+        "numval" | "numval-c" => {
+            let currency: Option<&[u8]> = (check == "numval-c").then_some(b"$");
+            let position = numval_error(text.as_bytes(), currency, false);
+            match numval(text.as_bytes(), currency) {
+                Some(n) if position == 0 && (n.value, n.scale) == numval_of(text) => Ok(()),
+                n => Err(format!("NUMVAL gives {n:?}, TEST-NUMVAL {position}")),
+            }
+        }
+        _ => cobaltite_runtime::screen::program::control_words(text).map(|_| ()).map_err(|p| format!("{p:?}")),
+    }
+}
+
+/// The failures of a spec of `check:`: each sentence is taken, but those which `known: sentence |
+/// refused | why` names, and each `wrong` string is refused.
+fn check_strings(spec: &Spec, check: &str, failures: &mut Vec<String>) -> usize {
+    let mut known_used = vec![false; spec.known.len()];
+    let all = sentences(&spec.diagram, &spec.file);
+    for s in &all {
+        let text = string_of(check, s);
+        let refused = spec.known.iter().position(|k| k.sentence == text && k.what == "refused");
+        match (run_time(check, &text), refused) {
+            (Ok(()), None) => {}
+            (Err(_), Some(k)) => known_used[k] = true,
+            (Err(said), None) => failures.push(format!("{} ({}): `{text}`: not taken: {said}", spec.file, spec.id)),
+            (Ok(()), Some(_)) => failures.push(format!("{} ({}): `{text}`: taken now, which `known:` says is refused", spec.file, spec.id)),
+        }
+    }
+    for w in &spec.wrong {
+        if all.iter().any(|s| string_of(check, s) == *w) {
+            failures.push(format!("{}: `wrong: {w}` is a sentence of the diagram", spec.file));
+        } else if run_time(check, w).is_ok() {
+            failures.push(format!("{} ({}): `{w}`: taken, which the diagram does not make", spec.file, spec.id));
+        }
+    }
+    for (k, used) in spec.known.iter().zip(known_used) {
+        if !used && !failures.iter().any(|f| f.contains(&format!("`{}`", k.sentence))) {
+            failures.push(format!("{}: `known: {} | {}` is made by no sentence", spec.file, k.sentence, k.what));
+        }
+    }
+    all.len()
 }
 
 /// Writes the text for each name `key` of the diagram; whether there was one.
@@ -870,6 +968,11 @@ fn name_for(name: &str, spec: &str) -> String {
         "enum-id-paragraph" => "ENUM-ID . E1 .".into(),
         "operator-id-paragraph" => "OPERATOR-ID + .".into(),
         "valuetype-id-paragraph" => "VALUETYPE-ID . V1 .".into(),
+        // The parts of the argument of NUMVAL and NUMVAL-C (HRLHLHPDF710, HRLHLHPDF711): spaces,
+        // digits, and the currency sign, which `check: numval-c` gives as `$`.
+        "space" if spec.starts_with("HRLHLHPDF73") => " ".into(),
+        "digit" if spec.starts_with("HRLHLHPDF73") => "12".into(),
+        "cs" if spec.starts_with("HRLHLHPDF73") => "$".into(),
         _ => panic!("{spec}: what to write for {name}? (name_for in tests/diagrams.rs)"),
     }
 }
@@ -1268,6 +1371,10 @@ fn check(book: &'static Book) {
     let mut failures = Vec::new();
     let mut count = 0;
     for spec in &specs {
+        if let Some(check) = &spec.check {
+            count += check_strings(spec, check, &mut failures);
+            continue;
+        }
         let family = &families[spec.family.as_str()];
         let mut known_used = vec![false; spec.known.len()];
         for s in sentences(&spec.diagram, &spec.file) {
@@ -1325,12 +1432,17 @@ fn check(book: &'static Book) {
             }
         }
     }
-    let transcribed = families.keys().filter(|f| newest.contains(*f)).count();
+    // A frame of the newest version is done by its spec, or by the spec whose `image:` names it, as a
+    // diagram continued on the next page, the same as in the counts by chapter above.
+    let transcribed = newest
+        .iter()
+        .filter(|id| families.contains_key(*id) || specs.iter().any(|s| s.images.iter().any(|i| i.1 == **id)))
+        .count();
     println!(
         "diagrams of {} transcribed: {transcribed}/{all} ({:.1}%), {} of the older versions only; {} specs, {count} sentences",
         book.title,
         transcribed as f64 * 100.0 / all.max(1) as f64,
-        families.len() - transcribed,
+        families.keys().filter(|f| !newest.contains(*f)).count(),
         specs.len()
     );
     assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));

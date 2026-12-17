@@ -1,0 +1,28 @@
+id: lr706a
+page: 706 USE statement, format 1, EXCEPTION/ERROR declarative
+versions: 4.2-6.4
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: INPUT-OUTPUT SECTION.
+template: FILE-CONTROL.
+template: SELECT FN1 ASSIGN TO D1.
+template: SELECT FN2 ASSIGN TO D2.
+template: DATA DIVISION.
+template: FILE SECTION.
+template: FD FN1.
+template: 01 R1 PIC X.
+template: FD FN2.
+template: 01 R2 PIC X.
+template: PROCEDURE DIVISION.
+template: DECLARATIVES.
+template: D1 SECTION.
+template: {} .
+template: END DECLARATIVES.
+template: M1 SECTION.
+template: PN1.
+template: STOP RUN.
+note: the drawing has no period; a USE statement ends with one (p. 706), which the template writes.
+---
+USE [ GLOBAL ] AFTER [ STANDARD ] { EXCEPTION | ERROR } PROCEDURE [ ON ] { file-name-1 ... | INPUT | OUTPUT | I-O | EXTEND }

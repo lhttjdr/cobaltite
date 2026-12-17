@@ -1,0 +1,17 @@
+id: lr457a
+page: 457 8.5.1 SELECT Statement
+versions: 12.2
+place: procedure
+template: EXEC SQL {} END-EXEC.
+also: working-storage | EXEC SQL BEGIN DECLARE SECTION END-EXEC. 01 HV1 PIC X(10). 01 HV2 PIC X(10). 01 HV3 PIC S9(9) BINARY. 01 IND1 PIC S9(4) BINARY. 01 G1. 05 HV4 PIC X(10). EXEC SQL END DECLARE SECTION END-EXEC.
+name: FOR-clause | FOR :HV3
+name: select-list | C1
+name: target-specification | :HV1
+name: table-expression | FROM T1
+# chapter 8.3 on is written in BNF (p. 442): every word is required, <x> is a name, written x; a production that the format defines is written in its place, a production of another section by its name
+# the select target list is written in place
+---
+[ FOR-clause ]
+SELECT [ ALL | DISTINCT ] select-list
+INTO target-specification [ { "," target-specification } ... ]
+table-expression

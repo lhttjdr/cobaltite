@@ -1,0 +1,7 @@
+id: lr356a
+page: 356 6.4.40 SET Statement, format 4
+versions: 12.2
+place: procedure
+template: {}.
+---
+SET { condition-name-1 } ... TO TRUE

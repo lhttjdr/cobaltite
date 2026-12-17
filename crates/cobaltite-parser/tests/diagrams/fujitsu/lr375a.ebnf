@@ -1,0 +1,11 @@
+id: lr375a
+page: 375 6.4.46 SUBTRACT Statement, format 3
+versions: 12.2
+place: procedure
+template: {}.
+---
+SUBTRACT { CORRESPONDING | CORR }
+identifier-1 FROM identifier-2 [ ROUNDED ]
+[ [ ON ] SIZE ERROR imperative-statement-1 ]
+[ NOT [ ON ] SIZE ERROR imperative-statement-2 ]
+[ END-SUBTRACT ]

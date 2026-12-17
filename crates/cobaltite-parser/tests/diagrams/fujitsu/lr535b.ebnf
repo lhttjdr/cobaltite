@@ -1,0 +1,21 @@
+id: lr535b
+page: 535 11.7.4.1 The ANY LENGTH clause
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: CLASS-ID. C1.
+template: IDENTIFICATION DIVISION.
+template: OBJECT.
+template: PROCEDURE DIVISION.
+template: IDENTIFICATION DIVISION.
+template: METHOD-ID. M1.
+template: DATA DIVISION.
+template: LINKAGE SECTION.
+template: 01 L1 PIC X {}.
+template: PROCEDURE DIVISION USING L1.
+template: END METHOD M1.
+template: END OBJECT.
+template: END CLASS C1.
+note: in the linkage section of a method, on a 01 item with only a PICTURE clause of X (syntax rules 1 and 2)
+---
+ANY LENGTH

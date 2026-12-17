@@ -777,6 +777,7 @@ dependencies = [
  "cobaltite-cobol",
  "cobaltite-core",
  "cobaltite-grammars",
+ "cobaltite-runtime",
 ]
 
 [[package]]

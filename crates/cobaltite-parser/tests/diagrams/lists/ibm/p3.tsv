@@ -1,5 +1,5 @@
 # Part 3. IDENTIFICATION DIVISION, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03)
-# id	page	title	kind	versions
+# id	page	title	kind	versions	why
 lr101a	101	Format: program identification division IDENTIFICATION DIVISION. PROGR	syntax	6.4
 lr105a	105	Format: class identification division IDENTIFICATION DIVISION. CLASS-I	syntax	6.4
 lr107a	107	Format: factory identification division IDENTIFICATION ID DIVISION. FA	syntax	6.4

@@ -1,0 +1,18 @@
+id: lr31a
+page: 31 1.4.4 Pointer
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+name: ADDR-function | FUNCTION ADDR(ID1)
+also: working-storage | 01 DN1 POINTER. 01 G2. 05 DN2 POINTER OCCURS 2.
+also: working-storage | 01 DN3 PIC X. 88 CN1 VALUE "A".
+# The drawing has "[ ( ]..." before the first pointer and ")" before each later "->"; syntax rule 3 (p. 31) tells how they pair:
+# PTR1->X, (PTR1->PTR2)->X, ((PTR1->PTR2)->PTR3)->X. So the forms are written out to two pointers, and one with three.
+# Data-name-2 with its subscripts is drawn in parentheses. Data-name-3 and condition-name-1 belong in the BASED-STORAGE
+# SECTION (rule 5), which no place of the test has.
+---
+{ { data-name-1 | "(" data-name-2 "(" { subscript } ... ")" ")" | ADDR-function } "->"
+| "(" { data-name-1 | "(" data-name-2 "(" subscript ")" ")" | ADDR-function } "->" { data-name-1 | "(" data-name-2 "(" subscript ")" ")" } ")" "->"
+| "(" "(" data-name-1 "->" data-name-1 ")" "->" data-name-1 ")" "->"
+}
+{ data-name-3 | condition-name-1 }

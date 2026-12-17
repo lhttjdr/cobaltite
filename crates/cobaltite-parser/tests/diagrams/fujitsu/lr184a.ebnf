@@ -1,0 +1,28 @@
+id: lr184a
+page: 184 5.4.17 USAGE Clause
+versions: 12.2
+place: working-storage
+template: 01 DN1 {}.
+# BINARY and POINTER are drawn level with the ends of the brace, as alternatives of it. COMPUTATIONAL-1 is drawn with the underline under COMPUTATIONAL only.
+---
+[ USAGE [ IS ] ]
+{ BINARY
+| BINARY-CHAR UNSIGNED
+| BINARY-SHORT [ SIGNED ]
+| BINARY-LONG [ SIGNED ]
+| BINARY-DOUBLE [ SIGNED ]
+| BIT
+| COMPUTATIONAL
+| COMP
+| COMPUTATIONAL-1
+| COMP-1
+| COMPUTATIONAL-2
+| COMP-2
+| COMPUTATIONAL-3
+| COMP-3
+| COMPUTATIONAL-5
+| COMP-5
+| DISPLAY
+| INDEX
+| PACKED-DECIMAL
+| POINTER }

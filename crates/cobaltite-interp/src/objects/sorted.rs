@@ -166,7 +166,7 @@ impl<'a> Machine<'a> {
     }
 
     /// [MF] Puts elements where they go among those of a SortedCollection, which are in order.
-    fn sort_into(&mut self, object: usize, invoke: &'a Invoke, elements: Vec<usize>, new: Vec<usize>) -> Result1<BlockId> {
+    pub(super) fn sort_into(&mut self, object: usize, invoke: &'a Invoke, elements: Vec<usize>, new: Vec<usize>) -> Result1<BlockId> {
         let Some(Library::Ordered { values, sorted: Some(sorted), .. }) = self.objects[object].library.clone() else { unreachable!("it is a SortedCollection") };
         if let Some(t) = values {
             let elements = self.sort_values(t, elements, new)?;

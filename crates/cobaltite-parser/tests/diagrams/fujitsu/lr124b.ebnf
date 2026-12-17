@@ -1,0 +1,9 @@
+id: lr124b
+page: 124 4.3.1.21 PADDING CHARACTER Clause (Sequential File)
+versions: 12.2
+place: file-control
+template: SELECT FN1 ASSIGN TO "F1" {}.
+name: literal-1 | "*"
+also: working-storage | 01 DN1 PIC X.
+---
+PADDING [ CHARACTER ] [ IS ] { data-name-1 | literal-1 }

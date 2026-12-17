@@ -1,0 +1,8 @@
+id: lr70b
+page: 70 identifier, format 3, LINAGE-COUNTER
+versions: 4.2-6.4
+place: procedure
+template: MOVE {} TO ID1.
+name: file-name-2 | FN1
+---
+LINAGE-COUNTER [ { IN | OF } file-name-2 ]

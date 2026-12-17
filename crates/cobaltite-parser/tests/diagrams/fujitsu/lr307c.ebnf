@@ -1,0 +1,8 @@
+id: lr307c
+page: 307 6.4.26 INSPECT Statement, format 2, on pages 307-308
+versions: 12.2
+place: procedure
+template: {}.
+---
+INSPECT identifier-1 REPLACING { CHARACTERS BY { identifier-5 | literal-3 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ...
+| { ALL | LEADING | FIRST } { { identifier-3 | literal-1 } BY { identifier-5 | literal-3 } [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] ... } ... } ...

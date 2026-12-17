@@ -1,0 +1,10 @@
+id: lr293a
+page: 293 6.4.16 ENTRY Statement
+versions: 12.2
+place: procedure
+template: {}.
+# WITH and LINKAGE are not underlined here, as they are in CALL (page 275)
+---
+ENTRY literal-1
+[ [ WITH ] { C | PASCAL | STDCALL } [ LINKAGE ] ]
+[ USING { data-name-1 } ... ]

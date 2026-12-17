@@ -1,0 +1,9 @@
+id: lr13a
+page: 13 1.2.3.3 Hexadecimal Nonnumeric Literal
+versions: 12.2
+place: procedure
+template: MOVE {} TO ID1.
+name: hexadecimal-character-1 | 41
+# the repetition is written with a space between its parts, as for every literal; rule 2 reads two characters as one code
+---
+X ~ quote ~ { hexadecimal-character-1 } ... ~ quote

@@ -1,5 +1,5 @@
 # Part 8. Compiler-directing statements and compiler directives, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03)
-# id	page	title	kind	versions
+# id	page	title	kind	versions	why
 lr685a	685	Format BASIS sequence-number basis-name literal-1	syntax	6.4
 lr686a	686	Format PROCESS CBL options-list	syntax	6.4
 lr686b	686	Format *CONTROL SOURCE *CBL NOSOURCE LIST NOLIST MAP NOMAP .	syntax	6.4
@@ -25,31 +25,31 @@ lr714a	714	Format 1 >>EVALUATE literal-1 arith-expr-1 >>WHEN literal-2 arith-exp
 lr716a	716	Format >>IF constant-conditional-expression-1 text-1 >>ELSE text-2 >>E	syntax	6.4
 lr719a	719	Format compilation-variable-name-1 DEFINED IS NOT	syntax	6.4
 lr719b	719	Format boolean-literal-1 NOT	syntax	6.4
-lr720a	720	Predefined compilation variable name1 Description Value IGY-ARCH Indic	syntax	6.4
-lr721a	721	Predefined compilation variable name1 Description Value IGY-SQL Indica	syntax	6.4
+lr720a	720	Predefined compilation variable name1 Description Value IGY-ARCH Indic	not-syntax	6.4	p. 720, table: Table 75, predefined compilation variables
+lr721a	721	Predefined compilation variable name1 Description Value IGY-SQL Indica	not-syntax	6.4	p. 721, table: Table 75, predefined compilation variables
 lr721b	721	Format >>JAVA-CALLABLE	syntax	6.4
 lr723a	723	Format >>JAVA-SHAREABLE ON OFF	syntax	6.4
-lr729a	729	OL words onal character support (Unicode ort) User-defined words writt	syntax	6.4
-lr730a	730	icit items rative constants Special object references: • SELF • SUPER 	syntax	6.4
-lr731a	731	als ments markers xing and subscripting Use of apostrophe (') as an al	syntax	6.4
-lr732a	732	NTIFICATION DIVISION for rams Abbreviation ID for IDENTIFICATION RECUR	syntax	6.4
-lr733a	733	CIAL-NAMES paragraph The optional order of clauses. [The 85 COBOL Stan	syntax	6.4
-lr734a	734	UT-OUTPUT SECTION, FILETROL paragraph UT-OUTPUT SECTION, I-OTROL parag	syntax	6.4
-lr735a	735	A DIVISION LOCAL-STORAGE SECTION The GLOBAL clause in the LINKAGE SECT	syntax	6.4
-lr736a	736	URS clause URE clause EFINES clause Omission of "integer-1 TO" for var	syntax	6.4
-lr737a	737	GE clause UE clause for condition-name es The following phrases: • NAT	syntax	6.4
-lr737b	737	CEDURE DIVISION Omission of a section-name Omission of a paragraph-nam	syntax	6.4
-lr738a	738	CEDURE DIVISION header arative Procedures edures ditional expressions 	syntax	6.4
-lr739a	739	tion condition Enclosing an alphanumeric, DBCS, or national literal in	syntax	6.4
-lr739b	739	ALID KEY phrase Omission of both the INVALID KEY phrase and an applica	syntax	6.4
-lr739c	739	L statement The procedure-pointer and function-pointer operands for id	syntax	6.4
-lr740a	740	CEL statement SE statement Specifying the name of the program to be ca	syntax	6.4
-lr740b	740	PLAY statement The environment-name operand of the UPON phrase Display	syntax	6.4
-lr740c	740	statement Specifying the EXIT statement in a sentence that has stateme	syntax	6.4
-lr740d	740	N statement FORM statement The line-sequential format Specifying the E	syntax	6.4
-lr741a	741	D statement Omission of both the AT END phrase and an applicable decla	syntax	6.4
-lr741b	741	RT statement P statement Omission of both the INVALID KEY phrase and a	syntax	6.4
-lr741c	741	TE statement INVALID KEY and NOT ON INVALID KEY phrases The line-seque	syntax	6.4
-lr742a	742	nsic functions The effect of the INTDATE compiler options on the INTEG	syntax	6.4
-lr743a	743	piler-directing statements The following statements: • BASIS • CBL(PRO	syntax	6.4
-lr743b	743	Y statement The optionality of the syntax "OF library-name" for specif	syntax	6.4
+lr729a	729	OL words onal character support (Unicode ort) User-defined words writt	not-syntax	6.4	p. 729, table: Table 79 of Appendix A, IBM extension language elements
+lr730a	730	icit items rative constants Special object references: • SELF • SUPER 	not-syntax	6.4	p. 730, table: Table 79 of Appendix A, IBM extension language elements
+lr731a	731	als ments markers xing and subscripting Use of apostrophe (') as an al	not-syntax	6.4	p. 731, table: Table 79 of Appendix A, IBM extension language elements
+lr732a	732	NTIFICATION DIVISION for rams Abbreviation ID for IDENTIFICATION RECUR	not-syntax	6.4	p. 732, table: Table 79 of Appendix A, IBM extension language elements
+lr733a	733	CIAL-NAMES paragraph The optional order of clauses. [The 85 COBOL Stan	not-syntax	6.4	p. 733, table: Table 79 of Appendix A, IBM extension language elements
+lr734a	734	UT-OUTPUT SECTION, FILETROL paragraph UT-OUTPUT SECTION, I-OTROL parag	not-syntax	6.4	p. 734, table: Table 79 of Appendix A, IBM extension language elements
+lr735a	735	A DIVISION LOCAL-STORAGE SECTION The GLOBAL clause in the LINKAGE SECT	not-syntax	6.4	p. 735, table: Table 79 of Appendix A, IBM extension language elements
+lr736a	736	URS clause URE clause EFINES clause Omission of "integer-1 TO" for var	not-syntax	6.4	p. 736, table: Table 79 of Appendix A, IBM extension language elements
+lr737a	737	GE clause UE clause for condition-name es The following phrases: • NAT	not-syntax	6.4	p. 737, table: Table 79 of Appendix A, IBM extension language elements
+lr737b	737	CEDURE DIVISION Omission of a section-name Omission of a paragraph-nam	not-syntax	6.4	p. 737, table: Table 79 of Appendix A, IBM extension language elements
+lr738a	738	CEDURE DIVISION header arative Procedures edures ditional expressions 	not-syntax	6.4	p. 738, table: Table 79 of Appendix A, IBM extension language elements
+lr739a	739	tion condition Enclosing an alphanumeric, DBCS, or national literal in	not-syntax	6.4	p. 739, table: Table 79 of Appendix A, IBM extension language elements
+lr739b	739	ALID KEY phrase Omission of both the INVALID KEY phrase and an applica	not-syntax	6.4	p. 739, table: Table 79 of Appendix A, IBM extension language elements
+lr739c	739	L statement The procedure-pointer and function-pointer operands for id	not-syntax	6.4	p. 739, table: Table 79 of Appendix A, IBM extension language elements
+lr740a	740	CEL statement SE statement Specifying the name of the program to be ca	not-syntax	6.4	p. 740, table: Table 79 of Appendix A, IBM extension language elements
+lr740b	740	PLAY statement The environment-name operand of the UPON phrase Display	not-syntax	6.4	p. 740, table: Table 79 of Appendix A, IBM extension language elements
+lr740c	740	statement Specifying the EXIT statement in a sentence that has stateme	not-syntax	6.4	p. 740, table: Table 79 of Appendix A, IBM extension language elements
+lr740d	740	N statement FORM statement The line-sequential format Specifying the E	not-syntax	6.4	p. 740, table: Table 79 of Appendix A, IBM extension language elements
+lr741a	741	D statement Omission of both the AT END phrase and an applicable decla	not-syntax	6.4	p. 741, table: Table 79 of Appendix A, IBM extension language elements
+lr741b	741	RT statement P statement Omission of both the INVALID KEY phrase and a	not-syntax	6.4	p. 741, table: Table 79 of Appendix A, IBM extension language elements
+lr741c	741	TE statement INVALID KEY and NOT ON INVALID KEY phrases The line-seque	not-syntax	6.4	p. 741, table: Table 79 of Appendix A, IBM extension language elements
+lr742a	742	nsic functions The effect of the INTDATE compiler options on the INTEG	not-syntax	6.4	p. 742, table: Table 79 of Appendix A, IBM extension language elements
+lr743a	743	piler-directing statements The following statements: • BASIS • CBL(PRO	not-syntax	6.4	p. 743, table: Table 79 of Appendix A, IBM extension language elements
+lr743b	743	Y statement The optionality of the syntax "OF library-name" for specif	not-syntax	6.4	p. 743, table: Table 79 of Appendix A, IBM extension language elements

@@ -1,0 +1,21 @@
+id: lr595a
+page: 595 12.6.1 CONFIGURATION SECTION
+versions: 12.2
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: {}
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: Source-computer-paragraph | SOURCE-COMPUTER . X .
+name: Object-computer-paragraph | OBJECT-COMPUTER . X .
+name: Special-names-paragraph | SPECIAL-NAMES . DECIMAL-POINT IS COMMA .
+name: Repository-paragraph | REPOSITORY . CLASS CLS1 AS "System.Object" .
+# the paragraphs are drawn by their names, as "[Source-computer paragraph ]"; here in a program definition, where all four can be written (syntax rules 1 and 2)
+---
+CONFIGURATION SECTION "."
+[ Source-computer-paragraph ]
+[ Object-computer-paragraph ]
+[ Special-names-paragraph ]
+[ Repository-paragraph ]
