@@ -434,6 +434,11 @@ fn name_for(name: &str, spec: &str) -> String {
         "text-data" => "HELLO".into(),
         "version-number" => "1".into(),
         "directive-setting" => "OSVS".into(),
+        "compilation-variable-name" => format!("CV{n}"),
+        "boolean-literal" => "B\"1\"".into(),
+        "arithmetic-expression" => "2 + 3".into(),
+        "constant-conditional-expression" => format!("CV{n} IS DEFINED"),
+        "text" => format!("DISPLAY \"T{n}\""),
         // The ID paragraphs, with spaces, so that `when` sees their words.
         "program-id-paragraph" => "PROGRAM-ID . PROG1 .".into(),
         "class-id-paragraph" => "CLASS-ID . C1 .".into(),
