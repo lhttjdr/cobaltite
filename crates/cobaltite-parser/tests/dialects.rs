@@ -1291,6 +1291,50 @@ fn flags_of_micro_focus_for_the_standard_of_1974() {
     }
 }
 
+/// FLAGSTD of Micro Focus with FLAGAS"S" (HRCDRHCDIR3E): the optional modules of the standard of
+/// 1985 which the string does not name, their level 2 elements under level 1, its obsolete
+/// elements with O, and what is no part of it (Appendix C of ANSI X3.23-1985, and the element
+/// tables of its modules).
+#[test]
+fn flags_of_micro_focus_by_the_standard_of_1985() {
+    let with = |levels: &str, computer: &str, procedure: &str| {
+        let source = format!(
+            "$SET FLAGSTD\"{levels}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\n\
+             SOURCE-COMPUTER. X{computer}.\nOBJECT-COMPUTER. X.\nDATA DIVISION. WORKING-STORAGE SECTION.\n\
+             01 A PIC 9. 01 B PIC 9.\nPROCEDURE DIVISION.\n{procedure}\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    assert_eq!(with("H", "", "START-0. IF A EQUAL TO B THEN MOVE A TO B ELSE GO TO MAIN."), [""; 0]);
+    // Statements before the first paragraph are Micro Focus.
+    assert_eq!(with("H", "", "MOVE A TO B."), ["MOVE"]);
+    // Obsolete elements only with O.
+    let alter = "START-1. GO TO MAIN. START-2. ALTER START-1 TO PROCEED TO MAIN.";
+    assert_eq!(with("H", "", alter), [""; 0]);
+    assert_eq!(with("H O", "", alter), ["ALTER"]);
+    assert_eq!(with("H O", "", "START-1. GO TO."), ["TO"]);
+    // Debug: WITH DEBUGGING MODE and USE FOR DEBUGGING on procedures are level 1, on identifiers 2.
+    let debugging = |on: &str| format!("DECLARATIVES. D SECTION. USE FOR DEBUGGING ON {on}. D-1. EXIT. END DECLARATIVES. M SECTION.");
+    assert_eq!(with("H", " WITH DEBUGGING MODE", ""), ["WITH"]);
+    assert_eq!(with("H D1", " WITH DEBUGGING MODE", &debugging("ALL PROCEDURES")), [""; 0]);
+    assert_eq!(with("H", "", &debugging("ALL PROCEDURES")), ["FOR"]);
+    assert_eq!(with("H D1", "", &debugging("ALL REFERENCES OF A")), ["ALL"]);
+    assert_eq!(with("H D2", "", &debugging("ALL REFERENCES OF A")), [""; 0]);
+    assert_eq!(with("H D2 O", "", &debugging("ALL PROCEDURES")), ["FOR"]);
+    // Segmentation: segment numbers are level 1, SEGMENT-LIMIT level 2.
+    let segment = "M SECTION 60.";
+    assert_eq!(with("H", "", segment), ["60"]);
+    assert_eq!(with("H S1", "", segment), [""; 0]);
+    // Report Writer.
+    assert_eq!(with("H", "", "START-0. INITIATE R."), ["INITIATE"]);
+    assert_eq!(with("H R", "", "START-0. INITIATE R."), [""; 0]);
+    // Not of the standard: a second program in the source (HRLHLHPDF101).
+    let two = "$SET FLAGSTD\"H\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nMAIN. STOP RUN.\nEND PROGRAM P.\n\
+               IDENTIFICATION DIVISION. PROGRAM-ID. Q.\nPROCEDURE DIVISION.\nMAIN. STOP RUN.\nEND PROGRAM Q.\n";
+    assert_eq!(objections(two, "MF"), ["IDENTIFICATION"]);
+    assert_eq!(objections(&two.replace("FLAGAS\"S\"", "FLAGAS\"W\""), "MF"), [""; 0]);
+}
+
 /// The dialects of FLAG which do not have what a rule in the text of the Language Reference of
 /// Enterprise Developer 11.0 with these icons allows: OSVS stands for DOS/VS COBOL too, and ANS85
 /// for VS COBOL II (HRLHLHNOTN); the others have the icons of `ICON_DIALECTS`.

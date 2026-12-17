@@ -111,6 +111,9 @@ pub struct WordDirectives {
     pub flag: Option<&'static str>,
     /// The severity of FLAGAS: `S` and `E` make the flags errors.
     pub flag_as: Option<char>,
+    /// FLAGSTD: the levels and optional modules of the standard of 1985 which are not flagged,
+    /// and whether its obsolete elements are (HRCDRHCDIR3E). FLAGAS makes these flags errors too.
+    pub flag_std: Option<Standard85>,
     /// TRUNCCOPY: the names of copybooks are cut to so many characters, from 8 to 255
     /// (HRCDRHCDIR9A). It changes no words, but is set as these are, also by DIALECT.
     pub copy_names: Option<u8>,
@@ -138,6 +141,86 @@ const ICON_DIALECTS: &[(&str, &[&str])] = &[
     ("ISO2002", &["ANS85", "ISO2002"]),
     ("MF", ICONS),
 ];
+
+/// The levels of the modules of the standard of 1985 (ANSI X3.23-1985, 1.4 and 2): Nucleus,
+/// Sequential, Relative and Indexed I-O, Inter-Program Communication, Sort-Merge, Source Text
+/// Manipulation, and the optional modules Report Writer, Communication, Debug and Segmentation.
+/// Sort-Merge and Report Writer have level 1 alone. Level 2 of a module has all of level 1.
+pub const STD_UNITS: &[&str] = &[
+    "NUC1", "NUC2", "SEQ1", "SEQ2", "REL1", "REL2", "INX1", "INX2", "IPC1", "IPC2", "SRT1", "STM1", "STM2", "RPW1", "COM1", "COM2", "DEB1", "DEB2",
+    "SEG1", "SEG2",
+];
+
+/// What FLAGSTD does not flag (HRCDRHCDIR3E): one subset of the standard of 1985, the levels of
+/// optional modules, and `O`, by which it flags the obsolete elements too. The subsets are those
+/// of 1.5.1 of ANSI X3.23-1985: the minimum subset is level 1 of the Nucleus, Sequential I-O and
+/// Inter-Program Communication; the intermediate one level 1 of all required modules; the high
+/// one level 2 of them, and level 1 of Sort-Merge.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Standard85 {
+    /// `M`, `I` or `H`.
+    pub subset: char,
+    /// The levels of the optional modules: `C1`, `C2`, `D1`, `D2`, `S1`, `S2` and `R`.
+    pub optional: [Option<u8>; 4],
+    pub obsolete: bool,
+}
+
+impl Standard85 {
+    /// From the string of FLAGSTD: one of `M`, `I` and `H`, at most one level of each optional
+    /// module, and `O`, in any order. `None` if it is not such a string.
+    pub fn new(text: &str) -> Option<Standard85> {
+        let (mut subset, mut optional, mut obsolete) = (None, [None; 4], false);
+        for part in text.split_whitespace().map(str::to_ascii_uppercase) {
+            match part.as_str() {
+                "M" | "I" | "H" if subset.is_none() => subset = part.chars().next(),
+                "R" if optional[0].is_none() => optional[0] = Some(1),
+                "O" if !obsolete => obsolete = true,
+                _ => {
+                    let mut chars = part.chars();
+                    let first = chars.next()?;
+                    let module = ['R', 'C', 'D', 'S'].iter().position(|m| *m == first)?;
+                    let level = chars.as_str().parse::<u8>().ok().filter(|l| module > 0 && (1..=2).contains(l))?;
+                    optional[module].is_none().then_some(())?;
+                    optional[module] = Some(level);
+                }
+            }
+        }
+        Some(Standard85 { subset: subset?, optional, obsolete })
+    }
+
+    /// Whether the level of a module, one of [`STD_UNITS`], is not flagged.
+    pub fn has(&self, unit: &str) -> bool {
+        let (module, level) = unit.split_at(3);
+        let level: u8 = level.parse().unwrap_or(9);
+        let top = match (module, self.subset) {
+            ("NUC" | "SEQ" | "IPC", 'M' | 'I') | ("REL" | "INX" | "SRT" | "STM", 'I') | ("SRT", 'H') => Some(1),
+            ("NUC" | "SEQ" | "REL" | "INX" | "IPC" | "STM", 'H') => Some(2),
+            ("RPW", _) => self.optional[0],
+            ("COM", _) => self.optional[1],
+            ("DEB", _) => self.optional[2],
+            ("SEG", _) => self.optional[3],
+            _ => None,
+        };
+        top.is_some_and(|t| level <= t)
+    }
+}
+
+impl std::fmt::Display for Standard85 {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut parts = vec![self.subset.to_string()];
+        for (module, level) in ["R", "C", "D", "S"].iter().zip(self.optional) {
+            match (*module, level) {
+                ("R", Some(_)) => parts.push("R".into()),
+                (m, Some(l)) => parts.push(format!("{m}{l}")),
+                _ => {}
+            }
+        }
+        if self.obsolete {
+            parts.push("O".into());
+        }
+        write!(f, "{}", parts.join(" "))
+    }
+}
 
 /// The icons of HRLHLHNOTN; ROCKET is written MF.
 const ICONS: &[&str] = &["ANS85", "OSVS", "VSC2", "COB370", "OS390", "ENT", "XOPEN", "ISO2002", "MF", "NET", "JVM"];
@@ -186,6 +269,7 @@ impl WordDirectives {
         mf_level: None,
         flag: None,
         flag_as: None,
+        flag_std: None,
         copy_names: None,
     };
 
@@ -276,6 +360,8 @@ impl WordDirectives {
                 ("NOFLAG", _) => self.flag = None,
                 ("FLAGAS", Some(severity)) => self.flag_as = severity.chars().next().map(|c| c.to_ascii_uppercase()),
                 ("NOFLAGAS", _) => self.flag_as = None,
+                ("FLAGSTD", Some(levels)) => self.flag_std = Standard85::new(levels).or(self.flag_std),
+                ("NOFLAGSTD", _) => self.flag_std = None,
                 ("TRUNCCOPY", Some(length)) => self.copy_names = length.parse().ok().filter(|l| *l >= 8).or(self.copy_names),
                 ("NOTRUNCCOPY", _) => self.copy_names = None,
                 ("DIALECT", Some(dialect)) => {
@@ -285,6 +371,7 @@ impl WordDirectives {
                         "MF" | "ROCKET" => WordDirectives {
                             flag: self.flag,
                             flag_as: self.flag_as,
+                            flag_std: self.flag_std,
                             mvs: self.mvs,
                             iso2002: self.iso2002,
                             bs2000: self.bs2000,
@@ -536,7 +623,7 @@ impl Dialect {
         let named = terms.iter().any(|t| t.directive.is_none() && t.covers(self));
         let by_directive = terms.iter().any(|t| t.directive.is_some() && !t.flag && t.covers(self));
         let flagged = terms.iter().any(|t| t.flag && t.covers(self));
-        ((named != mark.except) || by_directive) && !flagged && self.flagged_by_icons(&terms).is_none()
+        ((named != mark.except) || by_directive) && !flagged && self.flagged_by_icons(&terms).is_none() && self.flagged_by_standard(&terms).is_none()
     }
 
     /// The dialect of FLAG which flags as an error what has these terms: one of
@@ -549,6 +636,24 @@ impl Dialect {
         icons.peek()?;
         let has_none = icons.all(|i| !has.contains(&i));
         has_none.then_some(flag)
+    }
+
+    /// Why FLAGSTD with FLAGAS"S" or "E" flags what has these terms (HRCDRHCDIR3E): it is of no
+    /// level or optional module of the standard of 1985 which FLAGSTD names, it is obsolete and
+    /// FLAGSTD has `O`, or its box has no icon `ANS85`, so it is an extension. A mark with none of
+    /// these terms is not known for it.
+    fn flagged_by_standard(&self, terms: &[Term]) -> Option<&'static str> {
+        let std = self.word_directives.flag_std.filter(|_| self.name == "MF" && matches!(self.word_directives.flag_as, Some('S' | 'E')))?;
+        let units: Vec<&str> = terms.iter().filter_map(|t| t.std).filter(|u| *u != "OBS").collect();
+        if !units.is_empty() && !units.iter().any(|u| std.has(u)) {
+            return Some("of no level or optional module of the standard of 1985 which it names");
+        }
+        if std.obsolete && terms.iter().any(|t| t.std == Some("OBS")) {
+            return Some("an obsolete element of the standard of 1985");
+        }
+        let mut icons = terms.iter().filter_map(|t| t.icon).peekable();
+        icons.peek()?;
+        (!icons.any(|i| i == "ANS85")).then_some("no part of the standard of 1985")
     }
 
     /// Whether the dialect has the syntax, or would have it with some directive which
@@ -1052,7 +1157,9 @@ impl Dialect {
         // The same for FLAG of the dialects with icons, by the icons of the box of each; what is
         // within syntax objected to already is left to that.
         let by_icons = this.word_directives.flags_errors().filter(|_| self.name == "MF").and_then(|f| ICON_DIALECTS.iter().find(|(d, _)| *d == f));
-        let objected = if by_icons.is_some() { this.objections(uses) } else { Vec::new() };
+        // FLAGSTD flags what is not of the standard of 1985, what has no icon ANS85.
+        let by_std = this.word_directives.flag_std.filter(|_| self.name == "MF" && matches!(this.word_directives.flag_as, Some('S' | 'E')));
+        let objected = if by_icons.is_some() || by_std.is_some() { this.objections(uses) } else { Vec::new() };
         let inside = |t: &TokenRef| {
             let at = t.start();
             objected.iter().any(|u| {
@@ -1070,7 +1177,17 @@ impl Dialect {
             let say = format!("{}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {what}, as {flag} does not have it.", word.text(), self.title);
             Some((word, say))
         });
-        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(occurs).chain(iconed).collect()
+        let std_iconed = tree.filter(|_| by_std.is_some()).map(by_box_icons).unwrap_or_default().into_iter().filter_map(|(token, what, icons)| {
+            let std = by_std?;
+            if icons.contains(&"ANS85") || inside(&token) {
+                return None;
+            }
+            let word = all_words.starting_with(&token);
+            let severity = this.word_directives.flag_as.unwrap_or('S');
+            let say = format!("{}: {} with FLAGSTD\"{std}\" and FLAGAS\"{severity}\" does not take this {what}, as it is no part of the standard of 1985.", word.text(), self.title);
+            Some((word, say))
+        });
+        syntax.chain(names).chain(freed).chain(dropped).chain(relative).chain(formats).chain(subscripts).chain(contextual).chain(right_names).chain(writes).chain(occurs).chain(iconed).chain(std_iconed).collect()
     }
 
     /// Whether the word is reserved by GnuCOBOL, but not with the list or the words of
@@ -1092,6 +1209,10 @@ impl Dialect {
             let severity = self.word_directives.flag_as.unwrap_or('S');
             return format!("{word}: {} with FLAG\"{flag}\" and FLAGAS\"{severity}\" does not take this {rule}, as {flag} does not have it.", self.title);
         }
+        if let (Some(why), Some(std)) = (self.flagged_by_standard(&terms), self.word_directives.flag_std) {
+            let severity = self.word_directives.flag_as.unwrap_or('S');
+            return format!("{word}: {} with FLAGSTD\"{std}\" and FLAGAS\"{severity}\" does not take this {rule}, as it is {why}.", self.title);
+        }
         // Would a directive give it?
         if self.name == "MF" && terms.iter().any(|t| t.directive.is_some() && !t.flag) {
             let with: Vec<String> = terms.iter().filter(|t| t.directive.is_some() && !t.flag).map(Term::directive_title).collect();
@@ -1109,7 +1230,7 @@ impl Dialect {
             );
         }
         // Do some other versions have it?
-        let term = terms.iter().find(|t| t.directive.is_none() && t.icon.is_none() && t.dialect.name == self.name);
+        let term = terms.iter().find(|t| t.directive.is_none() && t.icon.is_none() && t.std.is_none() && t.dialect.name == self.name);
         let when = match (mark.except, term.map(|t| t.range)) {
             (true, Some(Range::Before(v))) | (false, Some(Range::Since(v))) => format!("which came with {v}"),
             (true, Some(Range::Since(v))) | (false, Some(Range::Before(v))) => format!("which {v} removed"),
@@ -1120,7 +1241,7 @@ impl Dialect {
                     .dialects
                     .iter()
                     .filter_map(|d| match Term::new(d) {
-                        Some(t) if t.flag || t.icon.is_some() => None,
+                        Some(t) if t.flag || t.icon.is_some() || t.std.is_some() => None,
                         Some(t) => Some(t.title()),
                         None => Some(d.to_string()),
                     })
@@ -1441,6 +1562,9 @@ struct Term {
     /// `ICON` before one of [`ICONS`]: an icon on the box of the syntax in the Language
     /// Reference. It names no dialect; with [`ICON_DIALECTS`] it tells what FLAG flags.
     icon: Option<&'static str>,
+    /// `STD` before one of [`STD_UNITS`], or `STDOBS`: a level of a module of the standard of 1985
+    /// which has the syntax, or an obsolete element of it. It names no dialect; FLAGSTD flags by it.
+    std: Option<&'static str>,
 }
 
 /// The directives of Micro Focus in marks, with their levels.
@@ -1462,9 +1586,13 @@ impl Term {
             Some(n) => (n, true),
             None => (name, false),
         };
+        if let Some(unit) = name.strip_prefix("STD").filter(|_| !flag && range.is_empty()) {
+            let unit = STD_UNITS.iter().chain(&["OBS"]).find(|u| **u == unit).copied()?;
+            return Some(Term { dialect: Dialect::from_name("MF")?, range: Range::All, directive: None, flag: false, icon: None, std: Some(unit) });
+        }
         if let Some(icon) = name.strip_prefix("ICON") {
             let icon = ICONS.iter().find(|i| **i == icon).copied().filter(|_| range.is_empty())?;
-            return Some(Term { dialect: Dialect::from_name("MF")?, range: Range::All, directive: None, flag: false, icon: Some(icon) });
+            return Some(Term { dialect: Dialect::from_name("MF")?, range: Range::All, directive: None, flag: false, icon: Some(icon), std: None });
         }
         let (dialect, versions, directive) = match DIRECTIVES.iter().find(|(n, _)| *n == name) {
             Some((n, levels)) => (Dialect::from_name("MF")?, *levels, Some(*n)),
@@ -1480,11 +1608,11 @@ impl Term {
             None if range.is_empty() => Range::All,
             None => Range::Since(version(range.strip_prefix(">=")?)?),
         };
-        Some(Term { dialect, range, directive, flag, icon: None })
+        Some(Term { dialect, range, directive, flag, icon: None, std: None })
     }
 
     fn covers(&self, d: &Dialect) -> bool {
-        if self.icon.is_some() {
+        if self.icon.is_some() || self.std.is_some() {
             return false;
         }
         if let Some(directive) = self.directive {

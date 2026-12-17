@@ -892,7 +892,8 @@ end
 
 # This stuff is present in the testsuite. The best description I found for it
 # is here: http://supportline.microfocus.com/documentation/books/sx20books/lrpdfx.htm
-def metadata = %except(ISO>=2002)
+# Obsolete in the standard of 1985 (ANSI X3.23-1985, XVII-82): the paragraphs AUTHOR to SECURITY.
+def metadata = %except(ISO>=2002 STDOBS)
     ( 'AUTHOR'       paragraphPeriod [commentEntry]
     | 'INSTALLATION' paragraphPeriod [commentEntry]
     | 'DATE-WRITTEN' paragraphPeriod [commentEntry]
@@ -984,7 +985,7 @@ private def furtherWord =
 end
 
 def withDebuggingMode =
-    %except(ISO>=2014) [WITH] DEBUGGING MODE
+    %except(ISO>=2014 STDDEB1 STDOBS) [WITH] DEBUGGING MODE
 end
 
 def objectComputerParagraph =
@@ -1003,7 +1004,7 @@ def objectComputerParagraph =
 end
 
 def memorySizeClause =
-    %except(ISO>=2002) MEMORY [SIZE] integer [WORDS | CHARACTERS | MODULES]
+    %except(ISO>=2002 STDOBS) MEMORY [SIZE] integer [WORDS | CHARACTERS | MODULES]
 end
 
 def programCollatingSequenceClause =
@@ -1016,7 +1017,7 @@ def programCollatingSequenceClause =
 end
 
 def segmentLimitClause =
-    %except(ISO>=2002) SEGMENT-LIMIT [IS] integer
+    %except(ISO>=2002 STDSEG2 STDOBS) SEGMENT-LIMIT [IS] integer
 end
 
 # STD.BK
@@ -1731,7 +1732,7 @@ def ioControlClause =
 end
 
 def rerunClause =
-    %except(ACU ISO>=2002) RERUN [ON (literal | fileName)]
+    %except(ACU ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDOBS) RERUN [ON (literal | fileName)]
     [ [EVERY]
       ( [END] [OF] (REEL | UNIT) [OF] fileName
       | integer RECORDS [OF] fileName
@@ -1746,7 +1747,7 @@ def sameAreaClause =
 end
 
 def multipleFileClause =
-    %except(ISO>=2002) MULTIPLE FILE [TAPE] [CONTAINS]
+    %except(ISO>=2002 STDSEQ2 STDRPW1 STDOBS) MULTIPLE FILE [TAPE] [CONTAINS]
     (fileName [POSITION [IS] integer])+
 end
 
@@ -2146,7 +2147,7 @@ end
 # REPORT SECTION
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-def reportSection =
+def reportSection = %except(STDRPW1)
     ( header: REPORT SECTION . )
     ( reportDescriptionEntry (reportGroupDescriptionEntry)+ )*
 end
@@ -2557,7 +2558,7 @@ end
 
 def dataRecords =
     # Micro Focus needs DATA (HRLHLHPDF407 of Visual COBOL 8.0).
-    %except(ISO>=2002)
+    %except(ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDOBS)
     ( DATA ( RECORD [IS] | RECORDS [ARE] )
     | %except(MF) ( RECORD [IS] | RECORDS [ARE] )
     )
@@ -2565,7 +2566,7 @@ def dataRecords =
 end
 
 def labelRecords =
-    %except(ISO>=2002) LABEL ( RECORD [IS] | RECORDS [ARE] )
+    %except(ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDRPW1 STDOBS) LABEL ( RECORD [IS] | RECORDS [ARE] )
     ( OMITTED
     | STANDARD
     | %except(ICONOSVS ICONVSC2) ((%not 'TOTALING') dataName)+
@@ -2581,7 +2582,7 @@ def valueOfFileId = %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     VALUE OF FILE-ID [IS] (dataName | literal)
 end
 
-def valueOf = %except(ISO>=2002)
+def valueOf = %except(ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDRPW1 STDOBS)
     VALUE OF (
       (IDENTIFICATION | ID | justAName) [IS] (dataName | literal)
     )+
@@ -3116,7 +3117,7 @@ def renamesClause =
     [(THROUGH | THRU) qualifiedDataName]
 end
 
-def reportClause =
+def reportClause = %except(STDRPW1)
     ( REPORT [IS] | REPORTS [ARE] ) (reportName)+
 end
 
@@ -3546,8 +3547,8 @@ end
 
 def declarativeSection =
     # The segment number as in a section (HRLHLHPDF601, HRLHLHDEBU04).
-    ( sectionName SECTION [%except(ISO>=2002) segmentNumber] .
-    | %only(MF FLAGVSC2 ICONOSVS) (sectionName SECTION [%except(ISO>=2002) (%at integerLiteral) segmentNumber])
+    ( sectionName SECTION [%except(ISO>=2002 STDSEG1 STDOBS) segmentNumber] .
+    | %only(MF FLAGVSC2 ICONOSVS) (sectionName SECTION [%except(ISO>=2002 STDSEG1 STDOBS) (%at integerLiteral) segmentNumber])
     # [MF] The header of a declarative section can be left out in OS/VS COBOL and VS COBOL II
     # (HRLHLHRWRI23); Micro Focus takes all that its manual boxes (HRLHLHNOTN). The USE sentence
     # has to be there then.
@@ -3572,8 +3573,8 @@ private def omittedUseSentence = %except(FLAGOSVS FLAGDOSVS ICONVSC2 ICONMF) %at
 def section =
     # [MF] OS/VS COBOL can do without the period (HRLHLHPDF601 of Enterprise Developer 11.0).
     ( %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (sectionName SECTION (%at ('(' | RETURNING)) sectionParameters .)
-    | sectionName SECTION [%except(ISO>=2002) segmentNumber] .
-    | %only(MF FLAGVSC2 ICONOSVS) (sectionName SECTION [%except(ISO>=2002) (%at integerLiteral) segmentNumber])
+    | sectionName SECTION [%except(ISO>=2002 STDSEG1 STDOBS) segmentNumber] .
+    | %only(MF FLAGVSC2 ICONOSVS) (sectionName SECTION [%except(ISO>=2002 STDSEG1 STDOBS) (%at integerLiteral) segmentNumber])
     )
     [ %except(ICONISO2002 ICONOSVS ICONVSC2 ICONMF) (sentence)+ ]
     (paragraph)*
@@ -4163,8 +4164,8 @@ end
 # Calls a routine in another language.
 def enterStatement =
     # [MF] HRLHLHPDF901: any word or literal names the language and the routine,
-    # and the statement is a comment.
-    'ENTER'
+    # and the statement is a comment. Obsolete in the standard of 1985 (XVII-84).
+    %except(STDOBS) 'ENTER'
     ( %only(MF) ( (%not ('C' | 'TAL'))
         (language : (alphanumericLiteral | justAName))
         (routineName : (alphanumericLiteral | justAName)) (%at .) )
@@ -4432,7 +4433,7 @@ end
 ## -----------------------------------------------------------------------------
 
 def alterStatement =
-    %except(ISO>=2002) ALTER (alterationClause)+
+    %except(ISO>=2002 STDOBS) ALTER (alterationClause)+
 end
 
 def alterationClause =
@@ -5414,7 +5415,7 @@ end
 ## GENERATE statement.
 ## -----------------------------------------------------------------------------
 
-def generateStatement =
+def generateStatement = %except(STDRPW1)
     GENERATE (dataName | reportName)
 end
 
@@ -5452,7 +5453,7 @@ def goToStatement =
     ( %only(GC) goToEntry : (ENTRY (alphanumericLiteral)+) [dependingOn]
     | (procedureName)+ dependingOn
     | procedureName                    # One without DEPENDING (HRLHLHPDF913IMG).
-    | %except(ISO>=2002 ICONANS85 ICONOSVS ICONVSC2 ICONCOB370 ICONENT) %at somethingFollowingAStatement      # Waits for an ALTER; boxed so in HRLHLHPDF913IMG.
+    | %except(ISO>=2002 ICONANS85 ICONOSVS ICONVSC2 ICONCOB370 ICONENT STDNUC2 STDOBS) %at somethingFollowingAStatement      # Waits for an ALTER; boxed so in HRLHLHPDF913IMG.
     | (procedureName)* [dependingOn]
     )
 end
@@ -5501,7 +5502,7 @@ end
 ## INITIATE statement.
 ## -----------------------------------------------------------------------------
 
-def initiateStatement =
+def initiateStatement = %except(STDRPW1)
     INITIATE (reportName)+
 end
 
@@ -5841,7 +5842,7 @@ def openStatement =
     )
 
   where private def openOptions =
-      ( %except(ISO>=2002) REVERSED [%except(MF) afterwards]
+      ( %except(ISO>=2002 STDSEQ2 STDOBS) REVERSED [%except(MF) afterwards]
       | [WITH] NO REWIND [%except(MF) afterwards]
       | [WITH | %only(GC ACU) FOR] LOCK
       | %only(GC) ('DISP' | 'REREAD' | 'LEAVE')          # OS/VS COBOL
@@ -6569,8 +6570,8 @@ def stopStatement =
     | # GNU Cobol
       %only(GC) ERROR
 
-    | # ANSI 85
-      %except(ISO>=2002) literal
+    | # ANSI 85, obsolete there (XVII-85)
+      %except(ISO>=2002 STDOBS) literal
 
     | # GNU Cobol
       %only(GC) identifier
@@ -6632,7 +6633,7 @@ end
 ## SUPPRESS statement.
 ## -----------------------------------------------------------------------------
 
-def suppressStatement =
+def suppressStatement = %except(STDRPW1)
     SUPPRESS [PRINTING]
 end
 
@@ -6640,7 +6641,7 @@ end
 ## TERMINATE statement.
 ## -----------------------------------------------------------------------------
 
-def terminateStatement =
+def terminateStatement = %except(STDRPW1)
     TERMINATE (reportName)+
 end
 
@@ -6735,10 +6736,13 @@ def conditionDeclarative = %except(IBM ILE TANDEM MF ACU RM ISO<2002)
   where def exceptionName =  justAName  end
 end
 
-def debugDeclarative = %except(ISO>=2002)
+# The debug module of the standard of 1985, obsolete there (XVII-85): ALL REFERENCES OF is of its level 2,
+# as data and file names are, but a name alone could be a procedure name, of level 1.
+def debugDeclarative = %except(ISO>=2002 STDDEB1 STDOBS)
     [FOR] DEBUGGING [ON]
     ( ALL PROCEDURES
-    | [ALL [REFERENCES] [OF]] identifier
+    | %except(STDDEB2) ALL [REFERENCES] [OF] identifier
+    | identifier
     | procedureName
     | fileName
     )+
@@ -6761,7 +6765,8 @@ def labelDeclarative = %except(IBM>=5.1 ISO)
     )
 end
 
-def beforeReportingDeclarative =
+# The report writer module of the standard of 1985 (ANSI X3.23-1985, I-33 to I-35).
+def beforeReportingDeclarative = %except(STDRPW1)
     [%except(FLAGOSVS FLAGDOSVS ICONANS85) GLOBAL] BEFORE REPORTING identifier
 end
 
@@ -7576,7 +7581,7 @@ def qualifiedLinageCounter =
     [ (IN | OF) (fileName: name) ]
 end
 
-def qualifiedReportCounter =
+def qualifiedReportCounter = %except(STDRPW1)
     ( pageCounter: PAGE-COUNTER
     | lineCounter: LINE-COUNTER
     )
