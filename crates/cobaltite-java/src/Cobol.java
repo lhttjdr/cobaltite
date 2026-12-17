@@ -2728,6 +2728,237 @@ final class Cobol {
                 "implements", "initializeClass", "initializeClassExtension", "isClass", "isimmediatesubclass",
                 "isMetaClass", "isSubclass", "Name", "new", "newIndexedInstance", "respondsTo", "superclass");
 
+        /** [MF] The methods of the component framework which are executed, as `SIGNALLING` of `components` in cobaltite-runtime. */
+        private static final List<String> SIGNALLING = List.of(
+                "makeComponent", "defineOutSignal", "defineInSocket", "declareSocket", "defineInSignal", "connect", "connectTo", "signal",
+                "isOutputSignal", "isInputSignal", "duplicatesOK");
+        /** Of those, the ones which are not on the page of Base. */
+        private static final List<String> NOT_ON_THE_PAGE = List.of("defineOutSignal", "defineInSignal", "declareSocket", "signal");
+
+        /** [MF] A component, as `Component` of `components` in cobaltite-runtime. */
+        private static final class Component {
+            final List<String> signals = new ArrayList<>();
+            /** The sockets, in order, with the signals they recognize and their methods. */
+            final java.util.LinkedHashMap<String, java.util.LinkedHashMap<String, String>> sockets = new java.util.LinkedHashMap<>();
+            /** The components and sockets which its outputs are connected to, in the order of "connect". */
+            final List<Object[]> connected = new ArrayList<>();
+            boolean duplicatesOk;
+        }
+
+        private static final java.util.Map<Long, Component> components = new java.util.HashMap<>();
+
+        /** A null-terminated name "up to 32 characters long" (21.2), as `name_in` of `components` in cobaltite-runtime. */
+        private static String signalName(String method, String what, Arg argument) {
+            if ((argument.shape & SHAPE_OBJECT) != 0) {
+                throw fail("the method " + q(method) + " takes the name of " + what + ", but " + argument.name + " is an object reference");
+            }
+            byte[] all = argument.bytes();
+            int end = 0;
+            while (end < all.length && all[end] != 0) {
+                end++;
+            }
+            if (end == all.length) {
+                throw fail("the method " + q(method) + " takes the name of " + what + " \"null-terminated (ends in x\"00\")\" (21.2), but " + argument.name + " has no x\"00\"");
+            }
+            if (end > 32) {
+                throw fail("the name of " + what + " for " + q(method) + " in " + argument.name + " has " + end + " characters, but it is \"up to 32 characters long\" (21.2)");
+            }
+            if (end == 0) {
+                throw fail("the name of " + what + " for " + q(method) + " in " + argument.name + " is empty");
+            }
+            return textOf(java.util.Arrays.copyOf(all, end));
+        }
+
+        private static Component component(long object, String before) {
+            Component c = components.get(object);
+            if (c == null) {
+                throw fail(before + ", but it is not a component: \"makeComponent\" makes an object into one first (21.2.1, clbase0i, clbase0a)");
+            }
+            return c;
+        }
+
+        private static long componentIn(String method, Arg argument) {
+            Instance x = argument.object == 0 ? null : all.get((int) argument.object - 1);
+            if (x != null && !x.isGone && x.library == null) {
+                return argument.object;
+            }
+            if (x != null && !x.isGone) {
+                throw fail("not supported: " + q(method) + " with " + argument.name + ", an object of the class library, which is not made a component here");
+            }
+            throw fail("the method " + q(method) + " takes a component, but " + argument.name + " refers to none");
+        }
+
+        private static void count(String method, Arg[] arguments, int n) {
+            if (arguments.length != n) {
+                throw fail("the method " + q(method) + " has " + n + " parameters, but INVOKE has " + arguments.length);
+            }
+        }
+
+        /** [MF] A message of the component framework, as `to_component` of `components` in cobaltite-runtime. */
+        private static Object toComponent(long object, String method, int gives, String given, Arg[] arguments) {
+            boolean answers = method.equals("isOutputSignal") || method.equals("isInputSignal");
+            if (gives != GIVES_NOTHING && !answers) {
+                throw fail("the method " + q(method) + " gives nothing back, but INVOKE has RETURNING");
+            }
+            switch (method) {
+                case "makeComponent":
+                    count(method, arguments, 0);
+                    components.computeIfAbsent(object, k -> new Component());
+                    return null;
+                case "duplicatesOK":
+                    count(method, arguments, 0);
+                    component(object, "\"duplicatesOK\" is sent to an object").duplicatesOk = true;
+                    return null;
+                case "defineOutSignal": {
+                    count(method, arguments, 1);
+                    String signal = signalName(method, "a signal", arguments[0]);
+                    Component me = component(object, "\"defineOutSignal\" defines the signal " + signal + " of an object");
+                    if (me.signals.contains(signal)) {
+                        if (me.duplicatesOk) {
+                            return null;
+                        }
+                        throw fail("not supported: the signal " + signal
+                                + " defined again without \"duplicatesOK\", as no page tells whether that is ignored or raises an exception, nor which (clbase0r, clbase0s)");
+                    }
+                    me.signals.add(signal);
+                    return null;
+                }
+                case "defineInSocket":
+                case "declareSocket": {
+                    count(method, arguments, 1);
+                    String socket = signalName(method, "a socket", arguments[0]);
+                    Component me = component(object, q(method) + " defines the socket " + socket + " of an object");
+                    if (me.sockets.containsKey(socket)) {
+                        throw fail("not supported: the socket " + socket + " defined again, as each one has \"a different name\" (21.2.2) and no page tells what happens otherwise");
+                    }
+                    me.sockets.put(socket, new java.util.LinkedHashMap<>());
+                    return null;
+                }
+                case "defineInSignal": {
+                    count(method, arguments, 3);
+                    String signal = signalName(method, "a signal", arguments[0]);
+                    String socket = signalName(method, "a socket", arguments[1]);
+                    String called = signalName(method, "a method", arguments[2]);
+                    Component me = component(object, "\"defineInSignal\" maps the signal " + signal + " of an object");
+                    java.util.LinkedHashMap<String, String> mapped = me.sockets.get(socket);
+                    if (mapped == null) {
+                        throw fail("\"defineInSignal\" maps the signal " + signal + " on the socket " + socket
+                                + ", which the component has not defined: \"Having defined an input socket, you need to map all the signals\" (21.2.2)");
+                    }
+                    if (mapped.containsKey(signal)) {
+                        throw fail("not supported: the signal " + signal + " mapped again on the socket " + socket + ", as no page tells which method it invokes then");
+                    }
+                    mapped.put(signal, called);
+                    return null;
+                }
+                case "connect":
+                case "connectTo": {
+                    long output;
+                    long input;
+                    String socket;
+                    if (method.equals("connect") && arguments.length == 3) {
+                        output = componentIn(method, arguments[0]);
+                        input = componentIn(method, arguments[1]);
+                        socket = signalName(method, "a socket", arguments[2]);
+                    } else if (arguments.length == 2) {
+                        output = object;
+                        input = componentIn(method, arguments[0]);
+                        socket = signalName(method, "a socket", arguments[1]);
+                    } else if (method.equals("connect")) {
+                        throw fail("the method \"connect\" takes the input component and the socket (21.2.3), or the output component too (clbase0a), but INVOKE has "
+                                + arguments.length + " parameters");
+                    } else {
+                        throw fail("the method \"connectTo\" has 2 parameters, but INVOKE has " + arguments.length);
+                    }
+                    Component out = component(output, q(method) + " connects the outputs of an object");
+                    Component in = component(input, q(method) + " connects to the socket " + socket + " of an object");
+                    if (!in.sockets.containsKey(socket)) {
+                        throw fail(q(method) + " connects to the socket " + socket + ", which the input component has not defined (clbase0a, clbase0b)");
+                    }
+                    for (Object[] c : out.connected) {
+                        if ((Long) c[0] == input && c[1].equals(socket)) {
+                            throw fail("not supported: a component connected again to the socket " + socket
+                                    + " of the same component, as no page tells whether its methods are then invoked twice");
+                        }
+                    }
+                    out.connected.add(new Object[] {input, socket});
+                    return null;
+                }
+                case "signal": {
+                    if (arguments.length < 1 || arguments.length > 2) {
+                        throw fail("the method \"signal\" takes the name of the signal and, if it has one, an object (21.2.4), but INVOKE has " + arguments.length + " parameters");
+                    }
+                    String signal = signalName(method, "a signal", arguments[0]);
+                    boolean withData = arguments.length == 2;
+                    if (withData && (arguments[1].shape & SHAPE_OBJECT) == 0) {
+                        throw fail("the method \"signal\" sends \"one object handle as a parameter\" (21.2.4), but " + arguments[1].name + " is not an object reference");
+                    }
+                    Component me = component(object, "\"signal\" sends the signal " + signal + " from an object");
+                    if (!me.signals.contains(signal)) {
+                        throw fail("not supported: the signal " + signal
+                                + ", which the component did not define with \"defineOutSignal\", as \"A component must define a name for all the signals it will generate\" (21.2.1) and no page tells what happens otherwise");
+                    }
+                    List<Object[]> deliveries = new ArrayList<>();
+                    for (Object[] c : me.connected) {
+                        long input = (Long) c[0];
+                        if (all.get((int) input - 1).isGone) {
+                            throw fail("not supported: the signal " + signal + " to a component which \"finalize\" destroyed, as no page tells whether it is still connected");
+                        }
+                        String called = components.get(input).sockets.get((String) c[1]).get(signal);
+                        if (called != null) {
+                            deliveries.add(new Object[] {input, called});
+                        }
+                    }
+                    for (Object[] d : deliveries) {
+                        long receiver = (Long) d[0];
+                        String called = (String) d[1];
+                        Instance r = all.get((int) receiver - 1);
+                        List<Kind> classes = hierarchy(r.kind);
+                        for (int i = classes.size() - 1; i >= 0; i--) {
+                            if (initialized.add(classes.get(i))) {
+                                classes.get(i).initialize();
+                            }
+                        }
+                        Object m = methodOf(receiver, r, classes, called);
+                        if (m == null) {
+                            String what = r.isClass ? "the class object of" : "an object of";
+                            throw fail("not supported: the signal to " + q(called) + ", which " + what + " " + r.kind.name
+                                    + " has no method of its own for, as no page tells whether it is then sent \"doesNotUnderstand\"");
+                        }
+                        Entered entered = (Entered) entered(r, m);
+                        int wanted = withData ? 1 : 0;
+                        if (entered.parameters() != wanted) {
+                            throw fail("not supported: the signal " + (withData ? "with an object" : "without an object") + " to the method " + q(called) + ", which has "
+                                    + entered.parameters() + " parameters, as no page tells what it gets then (21.2.4)");
+                        }
+                        if (entered.given() != null) {
+                            throw fail("not supported: the signal to the method " + q(called) + ", which has RETURNING, as no page tells what becomes of what it gives back");
+                        }
+                        Arg[] passed = withData ? new Arg[] {addressOf("a signal", "signal", arguments[1])} : new Arg[0];
+                        checkAddresses(entered, passed.length, "a signal");
+                        entered.enter(passed);
+                    }
+                    return null;
+                }
+                case "isOutputSignal": {
+                    count(method, arguments, 1);
+                    String signal = signalName(method, "a signal", arguments[0]);
+                    Component me = components.get(object);
+                    return giveBoolean(method, gives, given, me != null && me.signals.contains(signal), "PIC 99 COMP-5");
+                }
+                case "isInputSignal": {
+                    count(method, arguments, 2);
+                    String socket = signalName(method, "a socket", arguments[0]);
+                    String signal = signalName(method, "a signal", arguments[1]);
+                    Component me = components.get(object);
+                    boolean is = me != null && me.sockets.containsKey(socket) && me.sockets.get(socket).containsKey(signal);
+                    return giveBoolean(method, gives, given, is, "PIC 99 COMP-5");
+                }
+                default:
+                    throw new IllegalStateException(method + " is not one of SIGNALLING");
+            }
+        }
+
         /** As `ANSWERING_FALSE` of the class library in cobaltite-runtime. */
         private static final List<String> ANSWERING_FALSE = List.of(
                 "isBitmap", "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDesktop", "isIcon", "isMenu",
@@ -2749,22 +2980,23 @@ final class Cobol {
                     break;
                 case "addSpy":
                 case "addSpyCallback":
-                case "connect":
-                case "connectTo":
-                case "defineInSocket":
-                case "disconnectSignal":
-                case "duplicatesNotOK":
-                case "duplicatesOK":
-                case "getSignalHandlers":
-                case "isInputSignal":
-                case "isOutputSignal":
-                case "makeComponent":
-                case "removeSignalDependant":
                 case "removeSpy":
                 case "removeSpyCallback":
-                case "translateEventToSignal":
-                    why = ", a method of the component framework (chapter 21 of \"OO Programming with Object COBOL\", opfwcm), which is not executed yet";
+                    why = ", as the page does not tell what a spy gets when the component sends a signal (clbase01, clbase02, clbase1s, clbase1t)";
                     break;
+                case "getSignalHandlers":
+                    why = ", as the page does not tell which objects the handlers are which it gives back (clbase0v)";
+                    break;
+                case "disconnectSignal":
+                    why = ", as the page does not tell whether it disconnects every socket of the component which recognizes the signal (clbase0k)";
+                    break;
+                case "removeSignalDependant":
+                    why = ", as the page does not tell what the signal dependency list is (clbase1v)";
+                    break;
+                case "duplicatesNotOK":
+                    why = ", as the page does not tell which exception it raises (clbase0r)";
+                    break;
+                case "translateEventToSignal":
                 case "dispatchEvent":
                 case "doEvent":
                 case "setEvent":
@@ -7037,6 +7269,9 @@ final class Cobol {
             if (m == null) {
                 m = ofLibrary(RAISING, name);
             }
+            if (m == null) {
+                m = ofLibrary(NOT_ON_THE_PAGE, name);
+            }
             if (m != null && (m.equals("raiseException") || m.equals("raiseExceptionWithTextCollection"))) {
                 // The exception handlers are methods written in COBOL, which the ExceptionManager registers.
                 return raiseException(target, byName, m, gives, given, arguments);
@@ -7482,6 +7717,9 @@ final class Cobol {
                     return giveBoolean(method, gives, given, is, "PIC 99 COMP-5");
                 }
                 default:
+                    if (SIGNALLING.contains(method)) {
+                        return toComponent(target, method, gives, given, arguments);
+                    }
                     if (ANSWERING_FALSE.contains(method)) {
                         noArguments(method, arguments);
                         return giveBoolean(method, gives, given, false, "PIC 99 COMP-5");

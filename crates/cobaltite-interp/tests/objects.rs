@@ -505,8 +505,48 @@ fn micro_focus_other_methods_of_base_and_behavior() {
     mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"isTypeOf\" USING A RETURNING Same", "not supported: \"isTypeOf\" with A, which is not the class object of a class written in COBOL");
     mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"superclass\" RETURNING B", "an object of account does not understand \"superclass\", so Base stops the run");
     mf_check(
-        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"makeComponent\"",
-        "not supported: the method \"makeComponent\" of Base of the class library, a method of the component framework (chapter 21 of \"OO Programming with Object COBOL\", opfwcm), which is not executed yet",
+        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"addSpy\" USING A B",
+        "not supported: the method \"addSpy\" of Base of the class library, as the page does not tell what a spy gets when the component sends a signal (clbase01, clbase02, clbase1s, clbase1t)",
+    );
+}
+
+/// [MF] A program of `apps/cobaltite-cli/tests/compile` in fixed format, in free format: without the
+/// sequence area and the comments.
+fn free_fixture(name: &str) -> String {
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/{name}.cbl", env!("CARGO_MANIFEST_DIR"));
+    let fixed = std::fs::read_to_string(path).unwrap();
+    fixed.lines().map(|l| l.get(6..).unwrap_or("")).filter(|l| !l.starts_with('*')).map(|l| format!("{l}\n")).collect()
+}
+
+/// [MF] The component framework of Base (chapter 21 of "OO Programming with Object COBOL",
+/// opfwcm; oo-components-mf, which native code and Java run too), and what of it is refused.
+#[test]
+fn micro_focus_components() {
+    let expected = "flipped is an output signal 001\nA recognizes data 000\nB recognizes data 001\n\
+                    flipping\nlamp B is on\nlamp A is on\nflipped\nlamp B got lamp A\ndone\n";
+    assert_eq!(outcome_in(&[&free_fixture("oo-components-mf")], Dialect::MicroFocus), expected);
+    // Null-terminated names in the items X and Y.
+    let data = format!("{MF_DATA}\n01 X.\n05 PIC X VALUE \"x\".\n05 PIC X VALUE X\"00\".\n01 Y.\n05 PIC X VALUE \"y\".\n05 PIC X VALUE X\"00\".");
+    let check = |statements: &str, expected: &str| assert_eq!(mf_run(&data, statements, &mf_account()), expected, "{statements}");
+    // "Before you can define output signals for an object, you must make it into a component"
+    // (21.2.1).
+    check(
+        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"defineOutSignal\" USING X",
+        "\"defineOutSignal\" defines the signal x of an object, but it is not a component: \"makeComponent\" makes an object into one first (21.2.1, clbase0i, clbase0a)",
+    );
+    // "Duplicate signal definition is ignored" after "duplicatesOK" (clbase0s); otherwise no page
+    // tells what happens (clbase0r).
+    let twice = "INVOKE Account \"new\" RETURNING A\nINVOKE A \"makeComponent\"\nINVOKE A \"defineOutSignal\" USING X\nINVOKE A \"defineOutSignal\" USING X";
+    check(twice, "not supported: the signal x defined again without \"duplicatesOK\", as no page tells whether that is ignored or raises an exception, nor which (clbase0r, clbase0s)");
+    let twice = twice.replace("\"makeComponent\"", "\"makeComponent\"\nINVOKE A \"duplicatesOK\"");
+    check(&format!("{twice}\nINVOKE A \"isOutputSignal\" USING X RETURNING Same\nDISPLAY Same"), "001\n");
+    check(
+        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"makeComponent\"\nINVOKE A \"signal\" USING Y",
+        "not supported: the signal y, which the component did not define with \"defineOutSignal\", as \"A component must define a name for all the signals it will generate\" (21.2.1) and no page tells what happens otherwise",
+    );
+    check(
+        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"getSignalHandlers\" USING X RETURNING B",
+        "not supported: the method \"getSignalHandlers\" of Base of the class library, as the page does not tell which objects the handlers are which it gives back (clbase0v)",
     );
 }
 

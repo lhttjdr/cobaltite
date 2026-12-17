@@ -13,6 +13,7 @@
 
 pub mod calls;
 pub mod charset;
+pub mod components;
 pub mod cics;
 pub mod dli;
 pub mod connection;

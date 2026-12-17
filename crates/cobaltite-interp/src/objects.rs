@@ -516,7 +516,7 @@ impl<'a> Machine<'a> {
             ));
         }
         let of_library = |all: &[&'static str]| all.iter().find(|m| m.eq_ignore_ascii_case(name)).copied();
-        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)) {
+        if let Some(m) = of_library(OF_BEHAVIOR).filter(|_| is_class).or_else(|| of_library(OF_BASE)).or_else(|| of_library(RAISING)).or_else(|| of_library(cobaltite_runtime::components::NOT_ON_THE_PAGE)) {
             return self.of_library(m, object, invoke, arguments);
         }
         if let Some(method) = dependent_method(name).filter(|_| !is_class) {
@@ -982,6 +982,7 @@ impl<'a> Machine<'a> {
                 let made = self.new_characters(message.into_bytes());
                 self.give_object(method, invoke, Some(made))?;
             }
+            m if cobaltite_runtime::components::SIGNALLING.contains(&m) => return self.to_component(m, object, invoke, arguments),
             // See `ANSWERING_FALSE` of the class library in cobaltite-runtime.
             m if cobaltite_runtime::objects::ANSWERING_FALSE.contains(&m) => {
                 no_arguments(method)?;
@@ -1921,5 +1922,72 @@ impl Host for Call<'_, '_, '_> {
 
     fn write_out(&mut self, characters: &[u8]) -> Result1<()> {
         self.m.write_out(characters)
+    }
+}
+
+/// [MF] A signal which is being sent: the INVOKE of "signal", at this number of callers, is
+/// executed again after each method which it invokes, until none is left.
+pub(crate) struct Signalling {
+    depth: usize,
+    waiting: std::collections::VecDeque<cobaltite_runtime::components::Delivery>,
+    is_waiting: bool,
+}
+
+impl<'a> Machine<'a> {
+    /// [MF] A message of the component framework of Base, see `components` of cobaltite-runtime:
+    /// "signal" invokes the methods of the input components one after the other, each with the
+    /// INVOKE to execute again when it comes back.
+    fn to_component(&mut self, method: &str, object: usize, invoke: &'a Invoke, arguments: &'a [Argument]) -> Result1<BlockId> {
+        use cobaltite_runtime::components::{check_delivery, to_component, Done};
+        let depth = self.callers.len();
+        let is_going_on = method == "signal" && self.signalling.last().is_some_and(|s| s.depth == depth && s.is_waiting);
+        if !is_going_on {
+            let mut components = std::mem::take(&mut self.components);
+            let has_returning = matches!(invoke.returning, Returning::Item(_));
+            let done = to_component(&mut components, &*self, object, method, arguments, has_returning);
+            self.components = components;
+            match done? {
+                Done::Nothing => return Ok(invoke.then),
+                Done::Boolean(b) => {
+                    self.give_boolean(method, invoke, b, "PIC 99 COMP-5")?;
+                    return Ok(invoke.then);
+                }
+                Done::Deliver(d) => self.signalling.push(Signalling { depth, waiting: d.into(), is_waiting: false }),
+            }
+        }
+        let s = self.signalling.last_mut().expect("a signal is being sent");
+        s.is_waiting = false;
+        let Some(d) = s.waiting.pop_front() else {
+            self.signalling.pop();
+            return Ok(invoke.then);
+        };
+        let class = self.objects[d.receiver].class.expect("components are objects of classes written in COBOL");
+        let classes = self.hierarchy(class)?;
+        // As INVOKE does, the class is initialized first, and then the INVOKE executed again.
+        let uninitialized = classes.iter().rev().find(|&&k| !self.initialized.contains(&k) && matches!(self.programs[k].unit, Unit::Class { initializes: true, .. }));
+        if let Some(&k) = uninitialized {
+            let s = self.signalling.last_mut().expect("a signal is being sent");
+            s.waiting.push_front(d);
+            s.is_waiting = true;
+            return self.initialize(k, invoke);
+        }
+        let is_class = self.objects[d.receiver].is_class;
+        let Some(m) = self.method_by_name(&classes, is_class, &d.method)? else {
+            let what = if is_class { "the class object of" } else { "an object of" };
+            return wrong(format!("not supported: the signal to {:?}, which {what} {} has no method of its own for, as no page tells whether it is then sent \"doesNotUnderstand\"", d.method, self.class_name(class)));
+        };
+        check_delivery(&d, self.programs[m].parameters.len(), &d.method).map_err(Problem::Text)?;
+        if self.programs[m].returning.is_some() {
+            return wrong(format!("not supported: the signal to the method {:?}, which has RETURNING, as no page tells what becomes of what it gives back", d.method));
+        }
+        let (parameters, copies) = match d.with_data {
+            true => (vec![Some(self.passed_address("signal", &arguments[1])?)], self.copies_of(&arguments[1..])?),
+            false => (Vec::new(), Vec::new()),
+        };
+        self.check_addresses(m, parameters.len(), "a signal")?;
+        self.signalling.last_mut().expect("a signal is being sent").is_waiting = true;
+        let entered = self.enter_method(m, d.receiver, invoke, parameters, copies)?;
+        self.current.again = Some(invoke);
+        Ok(entered)
     }
 }
