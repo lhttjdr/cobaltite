@@ -1647,7 +1647,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`, `COMMAND-LINE-LINKAGE`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DECLARE`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EXITPROGRAM`, `FASTINIT`, `FCDCAT`, `FDCLEAR`, `FCDALIGN`, `FILESHARE`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `GNTLITLINKSTD`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `INIT-BY-TYPE`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `ODOSLIDE`, `OLDINDEX`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`, `PERFORM-TYPE`, `PROTOTYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RESTRICT-GOTO`, `RETRYLOCK`, `RM`, `RM-FILE-ERRORS`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `WRITELOCK`, `WRITETHROUGH`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
+| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`, `COMMAND-LINE-LINKAGE`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DECLARE`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EOF-1A`, `EXITPROGRAM`, `FASTINIT`, `FCDCAT`, `FDCLEAR`, `FCDALIGN`, `FILESHARE`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `GNTLITLINKSTD`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `INIT-BY-TYPE`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `NULL-ESCAPE`, `ODOSLIDE`, `OLDINDEX`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`, `PERFORM-TYPE`, `PROTOTYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RESTRICT-GOTO`, `RETRYLOCK`, `RM`, `RM-FILE-ERRORS`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `WRITELOCK`, `WRITETHROUGH`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -2038,6 +2038,16 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   allocated anew at each entry, and an item without a value is undefined then. The page says `DECLARE"1"` is not
   supported in a program with parameterized sections, so it is refused there; another value than 1 or 2 is
   refused too.
+- `EOF-1A` of Micro Focus (GUID-F58A04C3): a character x"1A" ends the source file, and the rest of it, but for the
+  end of that line, is left out; in a copybook the source goes on after the `COPY`. `NOEOF-1A`, which is the
+  default here as it is on UNIX (on Windows `EOF-1A` is), takes it as a character as others. Either way a file
+  which ends in x"1A", perhaps on lines of their own, is read without them.
+- `NULL-ESCAPE` of Micro Focus (GUID-4B78F3D5), the default: a character x"00" stands for the control character
+  after it, which is taken as it is, so x"00" x"1A" is a character x"1A" also with `EOF-1A`. The page only tells
+  that it escapes characters which cannot be printed, so x"00" before a character which can be printed, before a
+  tab or at the end of a line is not supported: a program with it is not executed.
+  With `NONULL-ESCAPE` x"00" is a character as others, as for the other dialects. Both directives, and `EOF-1A`,
+  can be anywhere, also from outside the source.
 - `DEFAULTBYTE"n"` of Micro Focus (HRCDRHCDIR2L): each byte of the working-storage section without a `VALUE`, also
   in numbers of any `USAGE` and in indexes, and with `FDCLEAR` each byte of the record area after a `WRITE`, is the
   byte `n`, 0 to 254, as it is, whatever the character set of the data: the page names `DEFAULTBYTE"64"` for a space
