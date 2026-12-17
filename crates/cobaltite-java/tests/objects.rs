@@ -173,6 +173,14 @@ fn dictionary_of_associations_as_in_the_interpreter() {
     }
 }
 
+/// INVOKE ... AS, which "uses the data item as an instance of the cloned class" (opfwin): "size",
+/// "sizeInBytes", "isComp5", "isCompX", "display" and "setValue" (clintr0l, clintr0n, clcmp50a,
+/// clcmpx09, clpicx0f, clintr0k), and "hash", which is not executed.
+#[test]
+fn invoke_as() {
+    check("oo-invoke-as", fixture("oo-invoke-as-mf"));
+}
+
 /// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not
 /// understood" (clbase1x, cldelg00), and "removeDelegate" (clbase1r).
 #[test]

@@ -722,6 +722,8 @@ fn access(node: &Rc<Tree>) -> Access {
         },
         ("jsonParseStatement", "identifier") if keywords_before(s, &path[1]).contains(" INTO") => Write,
         ("xmlParseStatement" | "jsonParseStatement", "identifier") => Read,
+        // [MF] The item of INVOKE ... AS, which "setValue" sets (clintr0k).
+        ("invokeStatement", _) if keyword_after(s, &path[1]).as_deref() == Some("AS") => Any,
         ("invokeStatement", _) => {
             let words = keywords_before(s, &path[1]);
             match words.split(' ').rev().find(|w| ["GIVING", "RETURNING", "VALUE", "CONTENT", "REFERENCE", "USING"].contains(w)) {
@@ -778,6 +780,14 @@ pub(crate) fn keywords_before(statement: &Rc<Tree>, node: &Rc<Tree>) -> String {
         }
     }
     out
+}
+
+/// The keyword right after a node of a statement, if one is.
+fn keyword_after(statement: &Rc<Tree>, node: &Rc<Tree>) -> Option<String> {
+    let children = statement.children();
+    let at = children.iter().position(|c| Rc::ptr_eq(c, node))?;
+    let next = children.get(at + 1)?;
+    next.token().filter(|t| counts(t)).map(|t| t.text().to_uppercase())
 }
 
 // -- what is wrong with them -------------------------------------------------

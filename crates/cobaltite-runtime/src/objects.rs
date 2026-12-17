@@ -450,6 +450,8 @@ pub trait Host: Make {
     fn put_returning(&mut self, bytes: &[u8]) -> Result<(), Self::Error>;
     /// Puts the null address into the POINTER after RETURNING.
     fn put_null_address(&mut self) -> Result<(), Self::Error>;
+    /// [MF] Puts bytes at the start of an argument passed by reference, as long as it is.
+    fn put_argument(&mut self, argument: &Self::Arg, bytes: &[u8]) -> Result<(), Self::Error>;
     /// What "display" writes: on the console, where DISPLAY writes, without ending the line.
     fn write_out(&mut self, characters: &[u8]) -> Result<(), Self::Error>;
 
@@ -2475,6 +2477,65 @@ pub fn to_association<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], n
         return association_types(h, templates, name);
     }
     wrong(format!("not supported: the method {name:?} of an instance of Association of the class library"))
+}
+
+/// [MF] `INVOKE item AS class`: "You can send a message to COBOL intrinsic data by using
+/// INVOKE...AS"; it "uses the data item as an instance of the cloned class" (opfwin, Chapter 16 of
+/// "OO Programming with Object COBOL" of Server Express 4.0 SP2). `arguments` are the item, the
+/// class and those of the message. The item has the size of the template: of another size, the
+/// manual does not tell which bytes the instance has. Executed: "size" and "sizeInBytes", "Return
+/// the length of this intrinsic" (clintr0l, clintr0n); "setValue", of which "the number of bytes
+/// read from avalue is equal to the current size of the Intrinsic" (clintr0k); "isComp5" and
+/// "isCompX", "Return 1 indicating this is a COBOLComp-5 object" (clcmp50a, clcmpx09); "display",
+/// "Display the value of this CobolPICX" (clpicx0f), without ending the line as "display" of the
+/// class library.
+pub fn to_data<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
+    let [item, class, arguments @ ..] = arguments else { unreachable!("INVOKE ... AS has the item and the class") };
+    let not_class = || wrong(format!("INVOKE ... AS takes an intrinsic class or a clone of one, but {} is not one", h.name_of(class)));
+    let t = match h.object_in(class)?.map(|o| h.library(o)) {
+        Some(Some(Library::Intrinsic(t))) => *t,
+        _ => return not_class(),
+    };
+    let bytes = h.bytes_of(item)?;
+    if bytes.len() != t.size {
+        return wrong(format!(
+            "not supported: INVOKE {} AS a class of data of {} bytes, as {} has {} and the manual does not tell which bytes the instance has then",
+            h.name_of(item),
+            t.size,
+            h.name_of(item),
+            bytes.len()
+        ));
+    }
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let no_arguments = |m: &str| match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {m:?} has no parameters, but INVOKE has USING")),
+    };
+    let nothing_back = |h: &H, m: &str| match h.returning() {
+        Some(Given { name: to, .. }) => wrong(format!("the method {m:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    };
+    if is("size") || is("sizeInBytes") {
+        no_arguments(name)?;
+        h.give_integer(name, t.size as i32)
+    } else if (is("isComp5") && t.intrinsic == Intrinsic::Comp5) || (is("isCompX") && t.intrinsic == Intrinsic::CompX) {
+        no_arguments(name)?;
+        h.give_boolean(name, true, "PIC 99 COMP-5")
+    } else if is("display") && t.intrinsic == Intrinsic::PicX {
+        no_arguments("display")?;
+        nothing_back(h, "display")?;
+        h.write_out(&bytes)
+    } else if is("setValue") {
+        let [value] = arguments else { return wrong("the method \"setValue\" has one parameter".into()) };
+        nothing_back(h, "setValue")?;
+        let from = h.bytes_of(value)?;
+        if from.len() < t.size {
+            return wrong(format!("\"setValue\" reads {} bytes, the size of the intrinsic, but {} has {}, so it would read past its end", t.size, h.name_of(value), from.len()));
+        }
+        h.put_argument(item, &from[..t.size])
+    } else {
+        wrong(format!("not supported: the method {name:?} of intrinsic data, which INVOKE ... AS sends a message to, of {}", t.intrinsic.name()))
+    }
 }
 
 /// [MF] The template which an argument refers to, an intrinsic class or a clone of one, or

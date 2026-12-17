@@ -3121,6 +3121,8 @@ impl<'a> Gen<'a> {
                 (cobaltite_native::objects::TO_OBJECT, a.ptr, a.len, self.text(&p.name))
             }
             Invoked::Class(c) => (cobaltite_native::objects::TO_CLASS, "null".to_string(), "0".to_string(), self.text(c)),
+            // [MF] The item is the first argument (opfwin).
+            Invoked::Data => (cobaltite_native::objects::TO_DATA, "null".to_string(), "0".to_string(), self.text(&arguments[0].place.name)),
             // With SELF, which "raiseException" passes to the exception handler.
             Invoked::Super => {
                 let Unit::Method(cobaltite_ir::Method { myself: Some(myself), .. }) = &programs[self.program].unit else { unreachable!("SUPER is in a method, which has SELF") };
