@@ -114,8 +114,10 @@ interpreter decides what is right, and the tests compare with it.
   method is an inner class of these, and each invocation is a new object of it, so a method can invoke itself. An
   object reference is a `long`, the number of its object from 1, 0 for none, so "hash" gives what it gives in the
   interpreter. `INVOKE` asks `Cobol.Objects` for the method, which also does what Base, Behavior, the NilObject,
-  CharacterArray and ByteArray do, but not yet "asArrayOfSubStrings" and "asSeparateLines", which give collections;
-  a method of the class library reads an argument, and puts characters into the item after `RETURNING`, in its
+  CharacterArray, ByteArray, the collections Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet
+  and IdentitySet, Association and the intrinsic classes do, as the class library of cobaltite-runtime does them, with
+  the same messages; a class of CLASS-CONTROL as an argument is a local variable which `Cobol.Objects.libraryClass`
+  gives; a method of the class library reads an argument, and puts characters into the item after `RETURNING`, in its
   `Cobol.Area`, so that each data item of `INVOKE` has one. The methods which can have the name are then called as programs are, `doesNotUnderstand` without the arguments.
   The WORKING-STORAGE of a method, which all its invocations share (OOCTRL(-W)), is static fields of its class. The
   `PROCEDURE DIVISION` of a class is `initialize` of its `KIND`, executed before the first message, those of the
@@ -128,7 +130,8 @@ interpreter decides what is right, and the tests compare with it.
   extends. `SUPER` in it is of that class. Refused: a group or an area in the WORKING-STORAGE of a method; a group,
   table or redefinition which a class inherits `WITH DATA`; the class WORKING-STORAGE or `PROCEDURE DIVISION` of a
   class extension; "copy" of an object whose data has groups or tables (when it is executed); two methods of one
-  paragraph whose names differ only in case; and, not yet, the other classes of the class library. `ON EXCEPTION` of
+  paragraph whose names differ only in case; and, not yet, SortedCollection, Callback, entryCallback and the
+  ExceptionManager, whose methods execute methods written in COBOL, which the runtime would have to call. `ON EXCEPTION` of
   `INVOKE` is not in the general format of Micro Focus (HRLHLHPDF90D), and the IR refuses it; no other manual was
   found which has it: searched were the Server Express 4.0 SP2 manuals on amc.rocketsoftware.co.jp (`lrpdf9` and
   `lrooxt` are not there, `opclap` tells only that `doesNotUnderstand` of Base raises an exception), with "Micro
