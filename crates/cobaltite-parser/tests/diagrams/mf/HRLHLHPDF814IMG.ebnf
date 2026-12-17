@@ -1,6 +1,8 @@
 id: HRLHLHPDF814IMG
 page: HRLHLHPDF807 CLOSE 文, 書き方 2 (行順編成ファイル、相対ファイルおよび索引ファイル)
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf814
+image: 4.0 | lrpdf814
 place: procedure
 select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION IS RELATIVE.
 note: format 2 is for line sequential (MF), relative and indexed files; FN1 is a relative file.
