@@ -5,7 +5,9 @@ use std::ops::Range;
 
 mod deep;
 mod iterating;
-pub use deep::{whole, WHOLES};
+mod sorter;
+pub use deep::{whole, with_all, WHOLES};
+pub use sorter::{characters_come_first, value_comes_first, Sorter, Step as SortStep};
 pub use iterating::{iteration, quit_elsewhere_refused, quits_iteration, Answer, Answered, Call as IteratorCall, How, Iteration, Passed, ITERATORS};
 
 use crate::{is_little, Kind, Repr};
@@ -1179,6 +1181,9 @@ pub fn class_object<H: Make>(h: &mut H, class: &str) -> Result<usize, H::Error> 
 
 /// [MF] A message to a class of the class library, by its name or its class object.
 pub fn to_library_class<H: Host>(h: &mut H, class: &str, arguments: &[H::Arg], name: &str) -> Result<Option<Left>, H::Error> {
+    if let Some(left) = with_all(h, class, arguments, name)? {
+        return Ok(left);
+    }
     match class {
         CHARACTER_ARRAY => to_texts(h, Text::CharacterArray, arguments, name)?,
         BYTE_ARRAY => to_texts(h, Text::ByteArray, arguments, name)?,
