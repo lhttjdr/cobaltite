@@ -1,0 +1,23 @@
+id: HRLHLHPDF924IMG
+page: HRLHLHPDF905 EXEC(UTE) 文, format 1
+versions: 3.0-4.0
+image: 3.0 | lrpdf924
+image: 4.0 | lrpdf924
+place: procedure
+template: {}.
+note: lrpdf924 boxes the format OSVS, VSC2 and MF, and lists CICS, SQL and DLI before one text-data; by the rules of
+note: HRLHLHPDF905 it goes to the processor of each, so it is written as a command of each, as for 5.0 to 11.0.
+known: EXEC CICS RETURN END-EXEC | FLAG"ANS74" flagged | FLAG follows HRLHLHPDF924IMG of 5.0 to 11.0, which has no box: the text goes to the preprocessor of CICS, DL/I or SQL; lrpdf924 boxes the format OSVS VSC2 MF
+known: EXEC CICS RETURN END-EXEC | FLAG"ANS85" flagged | the same
+known: EXEC CICS RETURN END-EXEC | FLAG"ISO2002" flagged | the same
+known: EXECUTE CICS RETURN END-EXEC | FLAG"ANS74" flagged | the same
+known: EXECUTE CICS RETURN END-EXEC | FLAG"ANS85" flagged | the same
+known: EXECUTE CICS RETURN END-EXEC | FLAG"ISO2002" flagged | the same
+known: EXEC SQL COMMIT WORK END-EXEC | FLAG"ANS74" flagged | the same
+known: EXEC SQL COMMIT WORK END-EXEC | FLAG"ANS85" flagged | the same
+known: EXEC SQL COMMIT WORK END-EXEC | FLAG"ISO2002" flagged | the same
+known: EXEC DLI TERM END-EXEC | FLAG"ANS74" flagged | the same
+known: EXEC DLI TERM END-EXEC | FLAG"ANS85" flagged | the same
+known: EXEC DLI TERM END-EXEC | FLAG"ISO2002" flagged | the same
+---
+<OSVS VSC2 MF: { EXEC | EXECUTE } { CICS cics-command | SQL sql-statement | DLI dli-command } END-EXEC>

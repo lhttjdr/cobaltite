@@ -5,6 +5,9 @@ place: procedure
 template: {}.
 icons: ANS85 | the line of icons of HRLHLHPDF903
 note: the drawing writes "imperative statement-1" without the hyphen.
+known: EVALUATE B"1" WHEN ANY DISPLAY "S1" | MF:19 flagged | lrpdf903 of 3.0 and 4.0 has no boolean expression; the grammar takes it at each level, as 5.0 to 11.0 draw
+known: EVALUATE ID1 WHEN B"1" DISPLAY "S1" | MF:19 flagged | the same
+known: EVALUATE ID1 WHEN ANY ALSO B"1" DISPLAY "S1" | MF:19 flagged | the same
 ---
 EVALUATE { identifier-1 | literal-1 | expression-1 | boolean-expression-1 | TRUE | FALSE }
   [ ALSO { identifier-2 | literal-2 | expression-2 | TRUE | FALSE } ] ...

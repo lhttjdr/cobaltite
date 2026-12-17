@@ -1,6 +1,8 @@
 id: HRLHLHPDF723IMG
 page: HRLHLHPDF70P LENGTH-AN
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf723
+image: 4.0 | lrpdf723
 place: procedure
 template: DISPLAY {}.
 icons: MF | the line of icons of HRLHLHPDF70P

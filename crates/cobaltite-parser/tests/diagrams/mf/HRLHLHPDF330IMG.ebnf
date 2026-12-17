@@ -5,6 +5,9 @@ place: data-division
 also: file-control | SELECT FN2 ASSIGN TO "F2". SELECT SF1 ASSIGN TO "S1".
 note: the brackets of the headers of the division and of the file section are boxed MF: the headers can be left out. The
 note: outer bracket of the header of the division, which is not boxed, is the division left out as a whole.
+known: THREAD-LOCAL-STORAGE SECTION . | MF:19 flagged | lrcpro03 of 3.0 and 4.0 leaves the section out, but 3.0 and 4.0 have its page (HRLHLHPDF304, スレッド局所記憶節)
+known: THREAD-LOCAL-STORAGE SECTION . 77 L1 PIC X. | MF:19 flagged | the same
+known: THREAD-LOCAL-STORAGE SECTION . 01 RD1 PIC X. | MF:19 flagged | the same
 ---
 [ <omit MF: [ DATA DIVISION "." ]>
   [ <omit MF: [ FILE SECTION "." ]>
