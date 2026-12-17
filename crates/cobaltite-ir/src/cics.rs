@@ -162,11 +162,12 @@ const COMMANDS: &[Form] = &[
         ("UNCOMMITTED", Bare), ("CONSISTENT", Bare), ("REPEATABLE", Bare), ("NOSUSPEND", Bare), ("RRN", Bare),
     ], ["FILE", "INTO", "RIDFLD"]),
     form!(["READQ", "TD"], ReadTd, [0x08, 0x04], [
-        ("TD", Bare), ("QUEUE", Named(4)), ("INTO", Bytes), ("LENGTH", Count), ("NOSUSPEND", Bare),
-    ], ["QUEUE", "INTO"]),
+        ("TD", Bare), ("QUEUE", Named(4)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("NOSUSPEND", Bare),
+    ], ["QUEUE"]),
     form!(["READQ"], ReadTs, [0x0a, 0x04], [
-        ("TS", Bare), ("QUEUE", Named(16)), ("INTO", Bytes), ("LENGTH", Count), ("NUMITEMS", Out), ("ITEM", Count), ("NEXT", Bare),
-    ], ["QUEUE", "INTO"]),
+        ("TS", Bare), ("QUEUE", Named(16)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("NUMITEMS", Out), ("ITEM", Count),
+        ("NEXT", Bare),
+    ], ["QUEUE"]),
     form!(["RECEIVE", "MAP"], ReceiveMap, [0x18, 0x02], [
         ("MAP", Named(7)), ("MAPSET", Named(7)), ("INTO", Bytes), ("ASIS", Bare), ("TERMINAL", Bare),
     ], ["MAP"]),
@@ -178,7 +179,7 @@ const COMMANDS: &[Form] = &[
         ("FILE", Named(8)), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare), ("REQID", Count), ("GTEQ", Bare), ("EQUAL", Bare), ("RRN", Bare),
     ], ["FILE", "RIDFLD"]),
     form!(["RETRIEVE"], Retrieve, [0x10, 0x0a], [
-        ("INTO", Bytes), ("LENGTH", Count), ("RTRANSID", Out), ("RTERMID", Out), ("QUEUE", Out),
+        ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RTRANSID", Out), ("RTERMID", Out), ("QUEUE", Out),
     ], []),
     form!(["RETURN"], Return, [0x0e, 0x08], [
         ("TRANSID", Named(4)), ("COMMAREA", Bytes), ("LENGTH", Count), ("IMMEDIATE", Bare), ("CHANNEL", Named(16)),
@@ -587,6 +588,24 @@ impl Lowerer<'_> {
         }
         if given("COMMAREA") && given("CHANNEL") {
             return error(&s, format!("not supported: EXEC CICS {name} with both COMMAREA and CHANNEL, as the API reference does not say what the program gets then"));
+        }
+        if matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd) && !given("INTO") && !given("SET") {
+            return error(&s, format!("EXEC CICS {} needs INTO or SET", form.command.name()));
+        }
+        if given("SET") && matches!(form.command, CicsCommand::ReadTs | CicsCommand::ReadTd | CicsCommand::Retrieve) {
+            let length = out.iter().find(|(o, _)| *o == "LENGTH").map(|(_, v)| v);
+            match length {
+                // "If you specify the SET option, the LENGTH must be specified", and of RETRIEVE
+                // "If you use SET you must also include LENGTH."
+                None if form.command != CicsCommand::ReadTd => return error(&s, format!("EXEC CICS {} needs LENGTH with SET", form.command.name())),
+                Some(_) if form.command == CicsCommand::ReadTd => {
+                    return error(&s, "not supported: EXEC CICS READQ TD with SET and LENGTH, as the API reference only tells what LENGTH is with INTO");
+                }
+                Some(CicsValue::Number(e)) if !matches!(e, Expression::Item(_)) => {
+                    return error(&s, format!("LENGTH of EXEC CICS {} with SET needs an item, which it sets", form.command.name()));
+                }
+                _ => {}
+            }
         }
         if form.command == CicsCommand::Cancel && !given("REQID") {
             return error(&s, "not supported: EXEC CICS CANCEL without REQID, which cancels a POST, and POST is not done here");

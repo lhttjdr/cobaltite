@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
+use cobaltite_runtime::Decimal;
 
 use super::{has, option, raised, wrong, Done, Executes};
 
@@ -185,6 +186,34 @@ pub trait Storage: Executes {
         let areas = &mut self.state_mut().areas;
         (areas.cwa, areas.tctua, areas.twa) = (None, None, None);
         areas.loaded.clear();
+        (areas.ts_copy, areas.td_copy) = (None, None);
+    }
+
+    /// SET: the data in storage of CICS, and its length in LENGTH. The storage stays until
+    /// `slot` gets the next, if there is a slot, else until the task ends.
+    fn gives_set(&mut self, c: &Command<Self::Parts>, data: &[u8], slot: Option<&str>) -> Done<()> {
+        let Some((at, address)) = self.copy_storage(data.len().max(1) as u128) else {
+            return wrong(format!("not supported: {}, as it is not known whether there is room for it", c.text));
+        };
+        self.bytes_mut(at, data.len()).copy_from_slice(data);
+        if let Some(Value::Target(p)) = option(c, "SET") {
+            self.put_pointer(p, address)?;
+        }
+        if let Some(Value::Number(n)) = option(c, "LENGTH") {
+            self.set_count(n, Decimal::new(data.len() as i128, 0))?;
+        }
+        if let Some(slot) = slot {
+            self.forgets_set(slot);
+            *self.state_mut().areas.copy_of(slot) = Some(address);
+        }
+        Ok(())
+    }
+
+    /// What SET gave for `slot` is gone.
+    fn forgets_set(&mut self, slot: &str) {
+        if let Some(address) = self.state_mut().areas.copy_of(slot).take() {
+            self.give_back_copy(address);
+        }
     }
 
     /// LOAD and RELEASE of what `load` of the description has ("LOAD" and "RELEASE" of the API
@@ -259,9 +288,17 @@ pub struct Areas {
     loaded: BTreeMap<String, Loaded>,
     /// What tasks before loaded with HOLD, as it was when they ended.
     held: BTreeMap<String, Vec<u8>>,
+    /// What READQ TS SET gave, "valid until the next READQ TS command".
+    ts_copy: Option<u64>,
+    /// What READQ TD SET gave, "retained until another transient data command is executed".
+    td_copy: Option<u64>,
 }
 
 impl Areas {
+    fn copy_of(&mut self, slot: &str) -> &mut Option<u64> {
+        if slot == "TS" { &mut self.ts_copy } else { &mut self.td_copy }
+    }
+
     fn of(&mut self, name: &str) -> &mut Option<(usize, u64, usize)> {
         match name {
             "CWA" => &mut self.cwa,

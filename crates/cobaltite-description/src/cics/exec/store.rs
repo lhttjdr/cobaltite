@@ -6,7 +6,7 @@ use std::ops::Bound;
 use cobaltite_runtime::cics::{CicsCommand, Command, Value};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, quoted, raised, wrong, Done, Executes, LONGEST};
+use super::{has, option, quoted, raised, wrong, Done, Executes, Storage, LONGEST};
 use crate::executing::Problem;
 use crate::{DataSet, Queue};
 
@@ -398,6 +398,7 @@ pub trait Store: Executes {
         }
         match c.command {
             CicsCommand::ReadTs => {
+                self.forgets_set("TS");
                 let Some(i) = found else { return raised("QIDERR", 0) };
                 let t = &self.state().stores.now.temporary[i];
                 let item = self.count(c, "ITEM")?.unwrap_or(t.read as i128 + 1);
@@ -406,6 +407,9 @@ pub trait Store: Executes {
                 let data = t.queue.records[n - 1].clone();
                 self.state_mut().stores.now.temporary[i].read = n;
                 self.puts_number(c, "NUMITEMS", count as i128, 2)?;
+                if has(c, "SET") {
+                    return self.gives_set(c, &data, Some("TS"));
+                }
                 if self.puts(c, &data, &["LENGTH"])? { raised("LENGERR", 0) } else { Ok(()) }
             }
             CicsCommand::WriteTs => self.write_item(c, name, found),
@@ -459,6 +463,7 @@ pub trait Store: Executes {
         let Some(i) = self.state().stores.now.transient.iter().position(|q| q.name == name) else {
             return wrong(format!("there is no queue {name} in `cics.td` of the description of the input: {}", c.text));
         };
+        self.forgets_set("TD");
         match c.command {
             CicsCommand::ReadTd => {
                 // Then the record stays there.
@@ -470,6 +475,9 @@ pub trait Store: Executes {
                     return raised("QZERO", 0);
                 }
                 let data = records.remove(0);
+                if has(c, "SET") {
+                    return self.gives_set(c, &data, Some("TD"));
+                }
                 return if self.puts(c, &data, &["LENGTH"])? { raised("LENGERR", 0) } else { Ok(()) };
             }
             CicsCommand::WriteTd => {

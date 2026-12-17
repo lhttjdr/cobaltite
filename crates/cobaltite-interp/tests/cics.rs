@@ -351,6 +351,39 @@ fn load_and_release() {
     refused("CICS{LOAD PROGRAM('TABLE1') ENTRY(R)}.", "not supported: the option ENTRY of EXEC CICS LOAD");
 }
 
+/// SET of READQ TS, READQ TD and RETRIEVE: the data in storage of CICS, which for READQ TS "is
+/// valid until the next READQ TS command" and for READQ TD "is retained until another transient
+/// data command is executed"; LENGTH "must be specified" with SET of READQ TS and RETRIEVE ("READQ
+/// TS", "READQ TD" and "RETRIEVE" of the API reference). Enterprise Developer 11.0 fully supports
+/// SET of the three (HRRHCAPIAR06, HRRHCAPIAR05, HRRHCAPIAR0J).
+#[test]
+fn set_of_queues_and_retrieve() {
+    let data = format!("{DATA} 01 P1 POINTER. 01 P2 POINTER.");
+    let linkage = "01 Q PIC X(5).\n01 Q2 PIC X(5).";
+    let toml = "[cics]\nts = [{ name = 'TSQ', items = ['first', 'secnd'] }]\ntd = [{ name = 'TDQ', records = ['tdrec', 'tdtwo'] }]\n\
+        retrieve = [{ data = 'given' }]";
+    let text = "CICS{READQ TS QUEUE('TSQ') SET(P1) LENGTH(L)}. SET ADDRESS OF Q TO P1. DISPLAY Q L.
+        CICS{READQ TD QUEUE('TDQ') SET(P2)}. SET ADDRESS OF Q2 TO P2. DISPLAY Q2.
+        CICS{RETRIEVE SET(P2) LENGTH(L)}. SET ADDRESS OF Q2 TO P2. DISPLAY Q2 L.
+        CICS{READQ TS QUEUE('TSQ') SET(P2) LENGTH(L)}. SET ADDRESS OF Q2 TO P2. DISPLAY Q2. DISPLAY Q.";
+    let (out, result, _) = outcome(toml, &program("P", &data, linkage, text));
+    assert_eq!(out, "first+0005\ntdrec\ngiven+0005\nsecnd\n");
+    let error = result.unwrap_err();
+    assert!(error.contains("Q is used, but its address is not that of any storage, or of storage which is gone"), "{error}");
+    let td = "CICS{READQ TD QUEUE('TDQ') SET(P2)}. SET ADDRESS OF Q2 TO P2. CICS{DELETEQ TD QUEUE('TDQ')}. DISPLAY Q2.";
+    let error = outcome(toml, &program("P", &data, linkage, td)).1.unwrap_err();
+    assert!(error.contains("Q2 is used, but its address is not that of any storage, or of storage which is gone"), "{error}");
+    let refused = |text: &str, expected: &str| {
+        let errors = lowered(&program("P", &data, "", text)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}");
+    };
+    refused("CICS{READQ TS QUEUE('TSQ') SET(P1)}.", "EXEC CICS READQ TS needs LENGTH with SET");
+    refused("CICS{RETRIEVE SET(P1)}.", "EXEC CICS RETRIEVE needs LENGTH with SET");
+    refused("CICS{READQ TS QUEUE('TSQ') SET(P1) LENGTH(5)}.", "LENGTH of EXEC CICS READQ TS with SET needs an item");
+    refused("CICS{READQ TD QUEUE('TDQ') SET(P1) LENGTH(L)}.", "not supported: EXEC CICS READQ TD with SET and LENGTH");
+    refused("CICS{READQ TD QUEUE('TDQ')}.", "EXEC CICS READQ TD needs INTO or SET");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {
