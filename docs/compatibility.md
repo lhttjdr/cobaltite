@@ -798,12 +798,23 @@ have the same 56 functions (`lrpdf7.htm`, `HRLHLHPDF795`). 5.0 (level 20) adds `
 and `TEST-DAY-YYYYDDD`; 8.0 (22) `COMBINED-DATETIME`, the five `FORMATTED-` functions,
 `INTEGER-OF-FORMATTED-DATE`, `SECONDS-FROM-FORMATTED-TIME`, `SECONDS-PAST-MIDNIGHT`, `TEST-FORMATTED-DATETIME`
 and `UUID4`; 9.0 `CONTENT-OF`, which only its books have, not those of 10.0 and 11.0. A level has the
-functions of all its products. Levels 13 to 18 (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1 to 2.2 Update 2, HRCDRHCDIR4E), whose
-books are not here, are taken to have the 56 of the levels before and after them. Object COBOL 4.1 (level
+functions of all its products. Visual COBOL and Enterprise Developer 2.1 to 2.3 (levels 16 to 18) have the 56 too
+(HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and ED23 on amc.rocketsoftware.co.jp). Levels 13 to 15 (Net Express 5.1 WS2
+to 6.0 SP1, Visual COBOL R1, HRCDRHCDIR4E), whose books are not here, are taken to have the 56 of the levels before and
+after them. Object COBOL 4.1 (level
 10, its default) has 53 of the 56, all but `YEAR-TO-YYYY`, `DATE-TO-YYYYMMDD` and `DAY-TO-YYYYDDD` (section 11.9
-of `lrpdf7.htm`). Below level 10 the functions are not known, and every one is refused: `FUNCTION` is reserved from
-level 7 on (`lrares.htm`), but the books of levels 7 to 9 (COBOL/2 2.5, Microsoft COBOL 4.5 and 5.0, COBOL 3.0 and
-3.1) are not here. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
+of `lrpdf7.htm`). Levels 7 and 8 have the 42 of the 1989 Addendum, the other 11 are refused: Microsoft COBOL 4.5
+(level 7, "MF(7)") supports them fully (README.DOC of its first disk, "Intrinsic Functions"), and the help of Microsoft
+COBOL 5.0, whose default is `MF "8"` (topic MF of cobol2.hlp), lists these 42 (topic "Intrinsic Functions" of
+cobol1.hlp). Below level 7 there are none: `FUNCTION` is a new reserved word "when using MF(7)" (CBL-CMPT.DOC of 4.5;
+`lrares.htm`). No book or release note of level 9 (COBOL 3.1, COBOL Workbench 3.1) was found, so its functions are not known and
+every one is refused; it has those of level 8 and maybe some of the 11 which level 10 adds. Searched on 2026-12-17: the
+books here (Server Express 4.0 SP2, Object COBOL 4.1, the change notes of COBOL 4.0.5 for DG/UX); the manuals on
+amc.rocketsoftware.co.jp and all of that site in the Wayback Machine (nothing older than Net Express 4.0 and Server
+Express 2.2); archive.org, where "Micro Focus COBOL for DOS, Windows and OS/2" (1993) can only be borrowed and its text
+is not given, and the other Micro Focus items are books of Personal COBOL, Object COBOL and Workbench; the disks of
+Microsoft COBOL 4.5 and 5.0 (archive.org); the help of Microsoft COBOL 5.0 (cobol1.hlp, cobol2.hlp, cobol3.hlp, as HTML on
+dos-help.soulsphere.org), which is level 8; bitsavers, which has no Micro Focus folder. Names which no level has, such as `CONCATENATE`, are refused as for IBM.
 
 An edited picture can have `P` after all of its digits, as in `ZZZPP`, or before them if they are only
 `9`. Others are refused, such as `VPPZZ`, of which cobc 3.2 makes something odd. For a number which is too
@@ -1327,6 +1338,16 @@ which gives an element with one space, not on an element with nothing in it, and
 COBOL 4.0 (GUID-FC9A4AF5), which is about the XML Extensions and not this syntax. `Rocket Software Visual COBOL XML
 GENERATE element name beginning "xml" underscore prefix community knowledge base` and `Micro Focus "XML GENERATE" "WITH
 ATTRIBUTES" all subordinate items attributes element self-closing "/>" Visual COBOL` found nothing of Micro Focus.
+
+Searched again on 2026-12-17, also without an answer: the same pages of Enterprise Developer and Visual COBOL 2.1, 2.2, 2.2
+Update 1, 2.2 Update 2 and 2.3 (ED21 to ED23 on amc.rocketsoftware.co.jp, also under `reference/micro-focus`), which
+have the words of 3.0 to 11.0, with no page `GUID-958A71F1`; Net Express 5.1 WS1 and 6.0 and Server Express 5.1 and
+6.0, of which only a few pages are in the Wayback Machine and none of `XML GENERATE` or `XML PARSE`; and on the web
+`"XML GENERATE" Micro Focus "hex." element output example community` and `Micro Focus COBOL "XML PARSE" XMLSS "&amp;"
+entity reference CONTENT-CHARACTERS native knowledge base`, which found the pages above, IBM (APAR PM71757 on `hex.` in
+end tags, of IBM only) and guides which are not of Micro Focus. The page of Enterprise Developer 7.0 at microfocus.com
+refuses clients like this one (444); its Japanese copy here was read. So the refusals stay, each pinned by the test
+`xml_of_micro_focus`.
 
 ### Object-oriented COBOL of IBM
 
