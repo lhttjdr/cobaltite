@@ -3189,7 +3189,7 @@ fn micro_focus_by_the_diagrams_of_3_0() {
 
 /// What 5.0 added, which level 19 (3.0 and 4.0) reports and level 20 takes: `FROM` a literal in
 /// `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03), and in `METHOD-ID` what lrpdf109
-/// does not draw. `THREAD-LOCAL` in a file description is taken at level 19: lrpdf301 to lrpdf303 do not draw
+/// does not draw, but for what the lists of changes date earlier. `THREAD-LOCAL` in a file description is taken at level 19: lrpdf301 to lrpdf303 do not draw
 /// it, but syntax rule 1 of HRLHLHPDF40O of 3.0 and 4.0 allows it there. What it draws is taken
 /// at level 19, and so is all of `CLASS-ID` of 5.0, which the class header of the managed COBOL
 /// reference of 3.0 has (GUID-44DDA603), although lrpdfx03 does not draw it.
@@ -3204,8 +3204,9 @@ fn micro_focus_what_5_0_added() {
     let class = |header: &str| format!("CLASS-ID C1 {header}.\nEND CLASS C1.\n");
     let method = |header: &str| format!("CLASS-ID. C1.\nMETHOD-ID M1 {header}.\nPROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.\n");
     let mut added = vec![file("", "REWRITE R FROM \"X\"."), file("", "RELEASE R FROM \"X\".")];
-    // SYNC goes by the lists of changes, from level 16 (micro_focus_managed_by_the_lists_of_changes).
-    for h in ["STATIC", "IS STATIC", "EXTENSION", "PUBLIC", "INTERNAL PROTECTED", "FINAL", "ABSTRACT", "ATTRIBUTE ATT1", "USING PAR1"] {
+    // SYNC, STATIC and EXTENSION go by the lists of changes, from level 16 (micro_focus_managed_by_the_lists_of_changes,
+    // micro_focus_managed_by_level).
+    for h in ["PUBLIC", "INTERNAL PROTECTED", "FINAL", "ABSTRACT", "ATTRIBUTE ATT1", "USING PAR1"] {
         added.push(method(h));
     }
     for source in &added {
@@ -3879,6 +3880,9 @@ fn micro_focus_managed_by_level() {
         by_level(&source, 16);
     }
     by_level("ATTRIBUTE-ID AT1.\nEND ATTRIBUTE.\n", 18);
+    // STATIC and EXTENSION in the header of a method, as extension methods have them (2010 R4, p. 104;
+    // GUID-77E5950C of 3.0 and 4.0, method-id m [static] [is] extension).
+    by_level("CLASS-ID C1 STATIC.\nMETHOD-ID M1 STATIC EXTENSION.\nPROCEDURE DIVISION USING BY VALUE S AS STRING.\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n", 16);
     by_level(&program("01 V PIC X VOLATILE.", "DISPLAY V."), 18);
 }
 
