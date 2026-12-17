@@ -48,6 +48,10 @@ pub(crate) struct Objects {
     /// The object of each method which has not come back, the last last, and the method.
     current: Vec<usize>,
     methods: Vec<usize>,
+    /// For "whatdidntIUnderstand": each "doesNotUnderstand" which Base sent and which still runs,
+    /// as the number of methods which had not come back with it, its object and the message, as
+    /// in the interpreter.
+    not_understood: Vec<(usize, usize, String)>,
     /// The class extensions which a CALL registered.
     extensions: Vec<usize>,
     /// The classes whose PROCEDURE DIVISION was executed, or is.
@@ -95,6 +99,9 @@ struct Given {
 pub const TO_OBJECT: u32 = 0;
 pub const TO_CLASS: u32 = 1;
 pub const TO_SUPER: u32 = 2;
+/// [MF] Intrinsic data, which INVOKE ... AS passes as the first argument, and the class as the
+/// second (opfwin).
+pub const TO_DATA: u32 = 3;
 
 /// [`cbl_invoke`] did it all.
 const DONE: i32 = -1;
@@ -309,6 +316,10 @@ impl Ctx {
             return found;
         }
         let (object, classes) = match target {
+            (TO_DATA, ..) => {
+                let done = library::to_data(&mut Call { ctx: self, program, given }, arguments, name);
+                return self.left(program, None, 0, done.map(|_| None), name, arguments, given);
+            }
             (TO_CLASS, _, _, c) => {
                 let c = self.text(c).to_string();
                 let Some(class) = self.class(&c) else {
@@ -415,7 +426,8 @@ impl Ctx {
             );
             self.fail(&text);
         }
-        // Without the arguments.
+        // Without the arguments. It can ask for the message with "whatdidntIUnderstand" (clbase25).
+        self.objects.not_understood.push((self.objects.current.len() + 1, object, name.to_string()));
         (self.enter_method(own, object, given) + self.meta.programs.len()) as i32
     }
 
@@ -568,6 +580,16 @@ impl Ctx {
                 let name = self.name_for_people(method, class);
                 let text = if method == "description" { format!("an instance of the class {name}") } else { name };
                 self.give_characters(program, method, given, text);
+            }
+            // The message for which Base sent "doesNotUnderstand" to a method which still runs, as in
+            // the interpreter.
+            "whatdidntIUnderstand" => {
+                no_arguments(self, method);
+                let running = self.objects.not_understood.last().filter(|n| n.1 == object).map(|n| n.2.clone());
+                match cobaltite_runtime::objects::not_understood(running.as_deref()) {
+                    Ok(message) => self.give_characters(program, method, given, message),
+                    Err(text) => self.fail(&text),
+                }
             }
             // The exception handlers are methods written in COBOL, which the ExceptionManager
             // registers, as `raise_exception` of the interpreter.
@@ -751,6 +773,8 @@ pub unsafe extern "C" fn cbl_self(ctx: &mut Ctx, myself: *mut u8, len: u64, self
 pub extern "C" fn cbl_method_back(ctx: &mut Ctx) {
     ctx.objects.current.pop();
     ctx.objects.methods.pop();
+    let depth = ctx.objects.current.len();
+    ctx.objects.not_understood.retain(|n| n.0 <= depth);
 }
 
 /// CALL of a program whose name is not that of one: of a class extension, by the file which
@@ -926,6 +950,13 @@ impl library::Host for Call<'_, '_> {
             true => None,
             false => Some(library::Given { name: self.ctx.text(self.given.name).to_string(), size: self.given.len as usize, shape: self.given.shape }),
         }
+    }
+
+    fn put_argument(&mut self, argument: &Arg, bytes: &[u8]) -> Result<(), String> {
+        // SAFETY: the argument is passed by reference and is as long as the bytes, which the
+        // class library checked.
+        unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), argument.ptr, bytes.len()) };
+        Ok(())
     }
 
     fn put_returning(&mut self, bytes: &[u8]) -> Result<(), String> {

@@ -162,7 +162,10 @@ fn program(
 fn pictures(settings: &Settings) -> PictureSettings {
     let default = PictureSettings::default();
     let numeric_sign = settings.rules.storage.default_sign.map(|s| Sign { leading: s.leading, separate: s.separate });
-    PictureSettings { currency: settings.currency.map_or(default.currency, |c| vec![c]), numeric_sign, ..default }
+    // HRLHLHPDF401IMG of Micro Focus, and p. 214 of the Language Reference of Enterprise COBOL 6.4.
+    let family = settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default();
+    let floating_form = matches!(family, "MF" | "IBM");
+    PictureSettings { currency: settings.currency.map_or(default.currency, |c| vec![c]), numeric_sign, floating_form, ..default }
 }
 
 impl Program {

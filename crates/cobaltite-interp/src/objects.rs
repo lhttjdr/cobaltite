@@ -275,6 +275,7 @@ impl<'a> Machine<'a> {
                 classes.remove(0);
                 (self.current.object, classes, false)
             }
+            Invoked::Data => unreachable!("INVOKE ... AS is of Micro Focus, which has the arguments of COBOL"),
         };
         let name = name.expect("NEW was before");
         match classes.iter().find_map(|&k| self.method_of(k, &name, is_factory, &types)) {
@@ -428,6 +429,11 @@ impl<'a> Machine<'a> {
     /// run (11.3.1).
     fn invoke_by_name(&mut self, invoke: &'a Invoke, arguments: &'a [Argument], name: &str) -> Result1<BlockId> {
         let (object, classes) = match &invoke.target {
+            // [MF] INVOKE ... AS (opfwin).
+            Invoked::Data => {
+                to_data(&mut Call { m: self, invoke }, arguments, name)?;
+                return Ok(invoke.then);
+            }
             Invoked::Class(c) => {
                 let Some(class) = self.class(c) else {
                     return self.to_library_class(c, invoke, arguments, name);
@@ -535,7 +541,13 @@ impl<'a> Machine<'a> {
         if let Returning::Item(to) = &invoke.returning {
             return wrong(format!("not supported: {name:?}, which {what} {class_name} does not understand, with {} after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"", to.name));
         }
-        self.enter_by_name(own, object, invoke, &[])
+        // It can ask for the message with "whatdidntIUnderstand" (clbase25).
+        self.not_understood.push((self.callers.len() + 1, object, name.to_string()));
+        let entered = self.enter_by_name(own, object, invoke, &[]);
+        if entered.is_err() {
+            self.not_understood.pop();
+        }
+        entered
     }
 
     /// [MF] Executes the PROCEDURE DIVISION of a class, after which the INVOKE is executed again.
@@ -846,6 +858,15 @@ impl<'a> Machine<'a> {
                 }
                 let name = self.name_for_people(method, class)?;
                 self.write_out(format!("an instance of the class {name}").as_bytes())?;
+            }
+            // The message for which Base sent "doesNotUnderstand" to a method which still runs, see
+            // `not_understood` of the class library in cobaltite-runtime.
+            "whatdidntIUnderstand" => {
+                no_arguments(method)?;
+                let running = self.not_understood.last().filter(|n| n.1 == object).map(|n| n.2.as_str());
+                let message = cobaltite_runtime::objects::not_understood(running).map_err(Problem::Text)?;
+                let made = self.new_characters(message.into_bytes());
+                self.give_object(method, invoke, Some(made))?;
             }
             // "Report an error for this instance using ErrNumber, and a collection of text
             // strings" (clbase1n), and "raiseException", which "is implemented in the Base
@@ -1444,6 +1465,7 @@ impl<'a> Machine<'a> {
             Invoked::Class(c) => {
                 return wrong(format!("not supported: {method:?} to the class {c} by its name, as its exception handler gets the object in an object reference, which there is none of"));
             }
+            Invoked::Data => unreachable!("INVOKE ... AS sends messages to intrinsic data, which raise no exceptions"),
         };
         let mut all: Vec<Option<Range<usize>>> = parameters.into_iter().map(Some).collect();
         all.push(Some(raising));
@@ -1613,6 +1635,12 @@ impl Host for Call<'_, '_, '_> {
     fn put_returning(&mut self, bytes: &[u8]) -> Result1<()> {
         let Returning::Item(to) = &self.invoke.returning else { unreachable!("the method checked that INVOKE has RETURNING") };
         let range = self.m.range(to)?;
+        self.m.memory[range.start..range.start + bytes.len()].copy_from_slice(bytes);
+        Ok(())
+    }
+
+    fn put_argument(&mut self, argument: &Argument, bytes: &[u8]) -> Result1<()> {
+        let range = self.m.range(&argument.place)?;
         self.m.memory[range.start..range.start + bytes.len()].copy_from_slice(bytes);
         Ok(())
     }

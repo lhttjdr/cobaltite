@@ -5,38 +5,6 @@ place: procedure
 template: {}.
 icons: ISO2002 MF | the line of icons before format 4
 note: format 4 is only in 4.0 to 6.0; it is format 3 with OF not underlined.
-known: SET ADDRESS ID1 TO ADDRESS ID2 | FLAG"COBOL370" flagged | format 4 is only in 4.0 to 6.0, beside format 3 (HRLHLHPDFC10IMG, VSC2), which has the same words with OF; the grammar gives ADDRESS, NULL and NULLS the icons of format 3, and FLAG is checked at the last level, which has no format 4 (todo.md, levels)
-known: SET ADDRESS ID1 TO ADDRESS ID2 | FLAG"OS390" flagged | the same
-known: SET ADDRESS ID1 TO ADDRESS ID2 | FLAG"ENTCOBOL" flagged | the same
-known: SET ADDRESS ID1 TO ADDRESS ID2 | FLAG"ISO2002" not flagged | the same
-known: SET ADDRESS OF ID1 TO ADDRESS ID2 | FLAG"COBOL370" flagged | the same
-known: SET ADDRESS OF ID1 TO ADDRESS ID2 | FLAG"OS390" flagged | the same
-known: SET ADDRESS OF ID1 TO ADDRESS ID2 | FLAG"ENTCOBOL" flagged | the same
-known: SET ADDRESS OF ID1 TO ADDRESS ID2 | FLAG"ISO2002" not flagged | the same
-known: SET PTR1 TO ADDRESS ID2 | FLAG"COBOL370" flagged | the same
-known: SET PTR1 TO ADDRESS ID2 | FLAG"OS390" flagged | the same
-known: SET PTR1 TO ADDRESS ID2 | FLAG"ENTCOBOL" flagged | the same
-known: SET PTR1 TO ADDRESS ID2 | FLAG"ISO2002" not flagged | the same
-known: SET ADDRESS ID1 PTR1 TO ADDRESS ID2 | FLAG"COBOL370" flagged | the same
-known: SET ADDRESS ID1 PTR1 TO ADDRESS ID2 | FLAG"OS390" flagged | the same
-known: SET ADDRESS ID1 PTR1 TO ADDRESS ID2 | FLAG"ENTCOBOL" flagged | the same
-known: SET ADDRESS ID1 PTR1 TO ADDRESS ID2 | FLAG"ISO2002" not flagged | the same
-known: SET ADDRESS ID1 TO ADDRESS OF ID2 | FLAG"COBOL370" flagged | the same
-known: SET ADDRESS ID1 TO ADDRESS OF ID2 | FLAG"OS390" flagged | the same
-known: SET ADDRESS ID1 TO ADDRESS OF ID2 | FLAG"ENTCOBOL" flagged | the same
-known: SET ADDRESS ID1 TO ADDRESS OF ID2 | FLAG"ISO2002" not flagged | the same
-known: SET ADDRESS ID1 TO PTR2 | FLAG"COBOL370" flagged | the same
-known: SET ADDRESS ID1 TO PTR2 | FLAG"OS390" flagged | the same
-known: SET ADDRESS ID1 TO PTR2 | FLAG"ENTCOBOL" flagged | the same
-known: SET ADDRESS ID1 TO PTR2 | FLAG"ISO2002" not flagged | the same
-known: SET ADDRESS ID1 TO NULL | FLAG"COBOL370" flagged | the same
-known: SET ADDRESS ID1 TO NULL | FLAG"OS390" flagged | the same
-known: SET ADDRESS ID1 TO NULL | FLAG"ENTCOBOL" flagged | the same
-known: SET ADDRESS ID1 TO NULL | FLAG"ISO2002" not flagged | the same
-known: SET ADDRESS ID1 TO NULLS | FLAG"COBOL370" flagged | the same
-known: SET ADDRESS ID1 TO NULLS | FLAG"OS390" flagged | the same
-known: SET ADDRESS ID1 TO NULLS | FLAG"ENTCOBOL" flagged | the same
-known: SET ADDRESS ID1 TO NULLS | FLAG"ISO2002" not flagged | the same
 ---
 SET { ADDRESS [ OF ] identifier-1 | pointer-name-1 } ...
   TO { ADDRESS [ OF ] identifier-2 | pointer-name-2 | NULL | NULLS }
