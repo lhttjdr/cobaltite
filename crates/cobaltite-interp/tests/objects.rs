@@ -499,10 +499,6 @@ fn micro_focus_other_methods_of_base_and_behavior() {
     mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"isTypeOf\" USING A RETURNING Same", "not supported: \"isTypeOf\" with A, which is not the class object of a class written in COBOL");
     mf_check("INVOKE Account \"new\" RETURNING A\nINVOKE A \"superclass\" RETURNING B", "an object of account does not understand \"superclass\", so Base stops the run");
     mf_check(
-        "INVOKE Account \"new\" RETURNING A\nINVOKE A \"becomes\" USING B",
-        "not supported: the method \"becomes\" of Base of the class library, as the page tells only that references to the two objects are exchanged, and warns that \"Care should be taken\", not what becomes of the methods of either which still run (clbase04)",
-    );
-    mf_check(
         "INVOKE Account \"new\" RETURNING A\nINVOKE A \"makeComponent\"",
         "not supported: the method \"makeComponent\" of Base of the class library, a method of the component framework (chapter 21 of \"OO Programming with Object COBOL\", opfwcm), which is not executed yet",
     );

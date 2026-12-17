@@ -2771,9 +2771,6 @@ final class Cobol {
                 case "translateEvent":
                     why = ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed";
                     break;
-                case "becomes":
-                    why = ", as the page tells only that references to the two objects are exchanged, and warns that \"Care should be taken\", not what becomes of the methods of either which still run (clbase04)";
-                    break;
                 case "CompatibilityError":
                     why = ", as the page does not tell which error it raises (clbase09)";
                     break;

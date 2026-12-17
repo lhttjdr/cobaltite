@@ -720,7 +720,6 @@ pub fn not_executed(method: &str, of: &str) -> String {
         | "getSignalHandlers" | "isInputSignal" | "isOutputSignal" | "makeComponent" | "removeSignalDependant" | "removeSpy"
         | "removeSpyCallback" | "translateEventToSignal" => ", a method of the component framework (chapter 21 of \"OO Programming with Object COBOL\", opfwcm), which is not executed yet",
         "dispatchEvent" | "doEvent" | "setEvent" | "translateEvent" => ", as the events are those of the classes of the GUI class library (P2CEVENT.CPY, clbase1y), which are not executed",
-        "becomes" => ", as the page tells only that references to the two objects are exchanged, and warns that \"Care should be taken\", not what becomes of the methods of either which still run (clbase04)",
         "CompatibilityError" => ", as the page does not tell which error it raises (clbase09)",
         "copyContents" => ", as the page does not tell when it fails, only that it \"May return false if the objects are of different sizes\" (clbase0e)",
         "containsCharacters" | "containsDBCSCharacters" => ", as the page tells what it gives for a type of collection, not for other objects (clbase0c, clbase08)",
