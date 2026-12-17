@@ -130,7 +130,7 @@ const COMMANDS: &[Form] = &[
     form!(["IGNORE", "CONDITION"], IgnoreCondition, [0x02, 0x0a], [("CONDITION", Bare)], []),
     form!(["GET", "CONTAINER"], GetContainer, [0x34, 0x14], [
         ("CONTAINER", Named(16)), ("CHANNEL", Named(16)), ("INTO", Bytes), ("SET", Pointer), ("NODATA", Bare), ("FLENGTH", Count),
-        ("BYTEOFFSET", Count),
+        ("BYTEOFFSET", Count), ("INTOCCSID", Count), ("INTOCODEPAGE", Named(40)), ("CONVERTST", Count), ("CCSID", Out),
     ], []),
     // Not ENTRY, which depends on the AMODE of what is loaded.
     form!(["LOAD"], Load, [0x0e, 0x06], [
@@ -146,6 +146,7 @@ const COMMANDS: &[Form] = &[
     form!(["PUSH", "HANDLE"], Push, [0x02, 0x0c], [("HANDLE", Bare)], []),
     form!(["PUT", "CONTAINER"], PutContainer, [0x34, 0x16], [
         ("CONTAINER", Named(16)), ("CHANNEL", Named(16)), ("FROM", Bytes), ("FLENGTH", Count), ("DATATYPE", Count), ("APPEND", Bare),
+        ("FROMCCSID", Count), ("FROMCODEPAGE", Named(40)),
     ], ["FROM"]),
     form!(["READ"], Read, [0x06, 0x02], [("SYSID", Named(4)),
         ("FILE", Named(8)), ("INTO", Bytes), ("SET", Pointer), ("LENGTH", Count), ("RIDFLD", Bytes), ("KEYLENGTH", Count), ("GENERIC", Bare),
@@ -245,6 +246,8 @@ const EITHER: &[&[&str]] = &[
     &["PRINT", "PUNCH"],
     &["LINE", "PAGE"],
     &["KEEP", "DELETE"],
+    &["FROMCCSID", "FROMCODEPAGE"],
+    &["INTOCCSID", "INTOCODEPAGE"],
     &["RRN", "RBA", "XRBA"],
     &["DATAONLY", "MAPONLY"],
     &["MAPONLY", "FROM"],

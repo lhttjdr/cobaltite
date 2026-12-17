@@ -593,6 +593,33 @@ fn spool_reports() {
     refused("CICS{SPOOLREAD TOKEN(TK) INTO(REC)}.", "not supported: EXEC CICS SPOOLREAD");
 }
 
+/// A container of characters has the CCSID of its first PUT, FROMCCSID or "the CCSID of the
+/// region", and GET gives it in INTOCCSID or that of the region (PUT CONTAINER
+/// dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel). Which CCSIDs CICS converts
+/// between are those of "the z/OS conversion services" (dfhp3_dcprep), which the description does
+/// not have, so a conversion is refused. FROMCCSID implies CHAR, and with BIT is INVREQ 34;
+/// INTOCCSID of a BIT container is CCSIDERR 3, and CCSID of one is 0. Enterprise Developer 11.0
+/// fully supports FROMCCSID, INTOCCSID, CCSID and CONVERTST (HRRHCAPIAP0H, HRRHCAPIAG0F).
+#[test]
+fn ccsids_of_containers() {
+    let toml = "[cics]\nccsid = 37";
+    check(toml, "MOVE SPACES TO REC. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CCSID(R) INTOCCSID(37)}.
+        DISPLAY REC R. CICS{PUT CONTAINER('D') CHANNEL('X') FROM('xy') DATATYPE(DFHVALUE(CHAR))}. MOVE SPACES TO REC. CICS{GET CONTAINER('D') CHANNEL('X') INTO(REC) CCSID(R)}.
+        DISPLAY REC R. CICS{PUT CONTAINER('B') CHANNEL('X') FROM('z')}. CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) CCSID(R)}. DISPLAY R.
+        CICS{GET CONTAINER('B') CHANNEL('X') INTO(REC) INTOCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.
+        CICS{PUT CONTAINER('E') CHANNEL('X') FROM('z') DATATYPE(DFHVALUE(BIT)) FROMCCSID(37) RESP(R) RESP2(R2)}. DISPLAY R R2.",
+        "abc  +00000037\nxy   +00000037\n+00000000\n+00000123+00000003\n+00000016+00000034\n");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(1208)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC)}.",
+        "not supported: GET CONTAINER which converts from CCSID 1208 to 37");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{PUT CONTAINER('C') CHANNEL('X') FROM('d') FROMCCSID(1208) APPEND}.",
+        "not supported: PUT CONTAINER which converts from CCSID 1208 to 37");
+    fails("[cics]", "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCCSID(37)}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC)}.",
+        "the description of the input needs `ccsid` in `cics`, the CCSID of the region");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc') FROMCODEPAGE('utf-8')}.", "not supported: FROMCODEPAGE");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) INTOCODEPAGE('utf-8')}.", "not supported: INTOCODEPAGE");
+    fails(toml, "CICS{PUT CONTAINER('C') CHANNEL('X') FROM('abc')}. CICS{GET CONTAINER('C') CHANNEL('X') INTO(REC) CONVERTST(R)}.", "not supported: CONVERTST");
+}
+
 /// LINK passes the channel itself, and those which a link level made are gone after it.
 #[test]
 fn channels_and_containers() {

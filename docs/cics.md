@@ -40,6 +40,7 @@ Characters are a text, `{ hex = "00FF" }`, or a list of these, one after the oth
 | In `cics` | |
 | --- | --- |
 | `transaction`, `terminal`, `task` | for the EIB |
+| `ccsid` | the CCSID of the region, LOCALCCSID, for `FROMCCSID`, `INTOCCSID` and `CCSID` of containers |
 | `aid`, `cursor` | the key which started the task, such as `"ENTER"`, `"CLEAR"`, `"PA1"` or `"PF3"`, and the place of the cursor. Without them those of the first `input` |
 | `commarea` | `value` with its characters; or `values`, `rest` as for a [parameter](input.md#parameters), and `length` if it is shorter than `DFHCOMMAREA` |
 | `date-format` | `YYMMDD`, `DDMMYY` or `MMDDYY`: what `FORMATTIME DATE` gives |
@@ -99,7 +100,7 @@ EXEC CICS RETURN TRANSID('CU01') COMMAREA('0042')
 | `SYNCPOINT`, `ENQ`, `DEQ`, `ASSIGN` | ✔ |
 | `GETMAIN`, `FREEMAIN` | ✔ |
 | `ADDRESS` | ✔ not `ACEE` |
-| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: not `FROMCCSID`, `FROMCODEPAGE`, `INTOCCSID`, `INTOCODEPAGE`, `CONVERTST`, `CCSID` and `PREPEND` |
+| `PUT`, `GET`, `MOVE` and `DELETE CONTAINER` of channels | ✔ without conversion: `FROMCCSID`, `INTOCCSID` and `CCSID`, but not `FROMCODEPAGE`, `INTOCODEPAGE`, `CONVERTST` and `PREPEND` |
 | `DELETE CHANNEL`, browsing containers, containers of BTS, and all others | ✘ |
 
 Commands and options which are not supported are refused by name before anything is executed. Translating to Java
@@ -165,7 +166,10 @@ refuses `EXEC CICS`.
 - A program can use its current channel, which it was started with, the channels which its link level made, and
   `DFHTRANSACTION`. Those of a link level are gone after it. `LINK` passes the channel itself, so that the program
   which called it sees what was changed in it; `RETURN TRANSID` and `START` write its containers below the command.
-  Data is never converted, as there is one code page. `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is
+  A container of characters has the CCSID of its first `PUT`, `FROMCCSID` or "the CCSID of the region", and `GET` gives it in
+  `INTOCCSID` or that of the region (PUT CONTAINER dfhp4_putcontainerchannel, GET CONTAINER dfhp4_getcontainerchannel). Which
+  CCSIDs CICS converts between are those of "the z/OS conversion services" (dfhp3_dcprep), which the description does not
+  have, so data which would be converted is refused, and so are code pages, whose CCSIDs it does not have either. `GET CONTAINER` with `BYTEOFFSET` which leaves more than there is
   room for is refused, as the API reference does not say whether that is `LENGERR`.
 - What `GETMAIN` gives stays until `FREEMAIN` or the end of the task, also after the program which got it. Its length is
   rounded up to a multiple of 16, as by CICS. Without `INITIMG` it has zeros; CICS does not say what it has. `GETMAIN`
@@ -235,7 +239,7 @@ What this means for the commands of Cobaltite:
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. Cobaltite takes them as the API reference of CICS has them.
 - Enterprise Developer supports many options which are refused here, such as `SYSID` of another system, `WRITE` with `RBA` and `XRBA`,
   `TOKEN` of `READNEXT` and `READPREV`, `ACCUM` and `PAGING` of `SEND MAP`, the
-  conversion of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
+  conversion of the data of containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen; and
   commands such as `WEB`, `DOCUMENT`, `INQUIRE` and `SET` of resources. Of about 220 commands
   which the pages say are supported, 54 forms are executed here. [todo.md](todo.md) has this.
 - The grammar takes `FEPI`, `GDS` and `TRACE` as commands, as the pages of Enterprise Developer have them; they are
