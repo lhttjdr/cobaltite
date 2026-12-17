@@ -21,7 +21,7 @@ end
 ## COPY statement.
 ## -----------------------------------------------------------------------------
 
-def copyStatement =
+def copyStatement = %except(STDSTM1)
     copyStatementBody
     ( .
     | # Some compilers accept a missing period when a data description, or another

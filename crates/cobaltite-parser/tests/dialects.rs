@@ -1424,6 +1424,38 @@ fn flags_of_micro_focus_by_the_standard_of_1985() {
         assert_eq!(data("I", entries), objected, "{entries}");
         assert_eq!(data("H", entries), [""; 0], "{entries}");
     }
+    // The minimum subset: level 1 of Nucleus, Sequential I-O and Inter-Program Communication,
+    // without Relative and Indexed I-O, Sort-Merge and Source Text Manipulation.
+    assert_eq!(with("M", "", "START-0. IF A EQUAL TO B MOVE A TO B ELSE GO TO MAIN."), [""; 0]);
+    for (procedure, objected) in [
+        ("READ F INVALID KEY CONTINUE.", vec!["INVALID"]),
+        ("DELETE F.", vec!["DELETE"]),
+        ("SORT S ON ASCENDING KEY A USING F GIVING G.", vec!["SORT"]),
+        ("MERGE S ON ASCENDING KEY A USING F G GIVING H.", vec!["MERGE"]),
+        ("RELEASE R.", vec!["RELEASE"]),
+        ("RETURN S AT END CONTINUE.", vec!["RETURN"]),
+        ("COPY X.", vec!["COPY"]),
+    ] {
+        let procedure = format!("START-0. {procedure}");
+        assert_eq!(with("M", "", &procedure), objected, "{procedure}");
+        assert_eq!(with("I", "", &procedure), [""; 0], "{procedure}");
+    }
+    let files = |levels: &str, control: &str| {
+        let source = format!(
+            "$SET FLAGSTD\"{levels}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n\
+             CONFIGURATION SECTION. SOURCE-COMPUTER. X. OBJECT-COMPUTER. X.\nINPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             {control}\nPROCEDURE DIVISION.\nMAIN.\nSTOP RUN.\n"
+        );
+        objections(&source, "MF")
+    };
+    for (control, objected) in [
+        ("SELECT F ASSIGN TO \"F\".", vec![]),
+        ("SELECT F ASSIGN TO \"F\" ORGANIZATION IS RELATIVE ACCESS MODE IS RANDOM RELATIVE KEY IS K.", vec!["RELATIVE", "RANDOM", "RELATIVE"]),
+        ("SELECT F ASSIGN TO \"F\" ORGANIZATION IS INDEXED RECORD KEY IS K.", vec!["INDEXED", "RECORD"]),
+    ] {
+        assert_eq!(files("M", control), objected, "{control}");
+        assert_eq!(files("I", control), [""; 0], "{control}");
+    }
 }
 
 /// The dialects of FLAG which do not have what a rule in the text of the Language Reference of

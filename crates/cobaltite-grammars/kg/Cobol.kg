@@ -1584,7 +1584,7 @@ def organizationClause =
       | %except(IBM ILE TANDEM MF ISO) RECORD BINARY
       | %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (RECORD | BINARY)
       ]
-      ( SEQUENTIAL | RELATIVE (%not KEY) | INDEXED )
+      ( SEQUENTIAL | %except(STDREL1) RELATIVE (%not KEY) | %except(STDINX1) INDEXED )
   end
 end
 
@@ -1616,7 +1616,7 @@ end
 def accessModeClause =
     ACCESS [MODE] [IS]
     ( SEQUENTIAL
-    | RANDOM
+    | %except(STDREL1 STDINX1) RANDOM
     | %except(STDREL2 STDINX2) DYNAMIC
     | %except(IBM ILE TANDEM MF ISO<2002)
       ( EXCLUSIVE
@@ -1647,7 +1647,7 @@ def lockModeWithClause =
     )
 end
 
-def relativeKeyClause =
+def relativeKeyClause = %except(STDREL1)
     RELATIVE [KEY] [IS]
     # Micro Focus has no split key here (HRLHLHPDF209 of Visual COBOL 8.0, format 3).
     ( recordKeyDefinition : ( dataName (%not (IN | OF | '=' | SOURCE))
@@ -1657,7 +1657,7 @@ def relativeKeyClause =
     )
 end
 
-def recordKeyClause =
+def recordKeyClause = %except(STDINX1)
     RECORD [KEY] [IS] recordKeyDefinition
         ![ passwordClause
          | %except(IBM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] [%only(GC ACU MF) NO] DUPLICATES           # [IBM ILE COBOL]
@@ -1743,7 +1743,7 @@ def rerunClause =
 end
 
 def sameAreaClause =
-    SAME [%except(STDSEQ2 STDREL2 STDINX2 STDSRT1) RECORD | SORT | SORT-MERGE] [AREA] [FOR] (fileName)+
+    SAME [%except(STDSEQ2 STDREL2 STDINX2 STDSRT1) RECORD | %except(STDSRT1) SORT | %except(STDSRT1) SORT-MERGE] [AREA] [FOR] (fileName)+
 end
 
 def multipleFileClause =
@@ -1941,7 +1941,7 @@ end
 # Developer 11.0): no LABEL before the period.
 private def omittedLabelRecords = %except(FLAGOSVS FLAGDOSVS ICONANS85) %at ((--> (LABEL | .)) .) end
 
-def sdFileDescriptionEntry =
+def sdFileDescriptionEntry = %except(STDSRT1)
     SD fileName
    ![ recordClause           # STD.BK
     | %except(ICONOSVS ICONVSC2) blockContainsClause    # Supported by IBM Enterprise Cobol for z/OS.
@@ -4649,7 +4649,7 @@ end
 ## DELETE statement.
 ## -----------------------------------------------------------------------------
 
-def deleteStatement =
+def deleteStatement = %except(STDREL1 STDINX1)
     DELETE fileName [RECORD]
     # [MF] XML syntax, HRLHLHXMLS08; of a dictionary or a list (JVM COBOL, GUID-D45B9275)
     [ %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) KEY [IS] (qualifiedDataName | literal)
@@ -4666,12 +4666,12 @@ def deleteStatement =
     )
 end
 
-def invalidKey =
+def invalidKey = %except(STDREL1 STDINX1)
     INVALID [KEY] nestedStatements
 end
 
 # [MF] The NOT phrases are of the standard of 1985, and not of VS COBOL II 1.0 and 2.0 (HRCDRHCDIR76).
-def notInvalidKey = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3 ICONANS85 ICONMF)
+def notInvalidKey = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3 ICONANS85 ICONMF STDREL1 STDINX1)
     NOT INVALID [KEY] nestedStatements
 end
 
@@ -5766,7 +5766,7 @@ end
 ## MERGE statement.
 ## -----------------------------------------------------------------------------
 
-def mergeStatement =
+def mergeStatement = %except(STDSRT1)
     MERGE fileName
         ( key : 
           [ON] (asc: ASCENDING | desc: DESCENDING) [KEY]
@@ -6182,7 +6182,7 @@ end
 ## RELEASE statement.
 ## -----------------------------------------------------------------------------
 
-def releaseStatement =
+def releaseStatement = %except(STDSRT1)
     RELEASE recordName [FROM (identifier | %except(IBM ILE TANDEM ISO<2002) literal)]
 end
 
@@ -6198,7 +6198,7 @@ end
 ## RETURN statement.
 ## -----------------------------------------------------------------------------
 
-def returnStatement =
+def returnStatement = %except(STDSRT1)
     RETURN fileName [RECORD]
     [into: INTO identifier] 
     atEnd 
@@ -6330,7 +6330,7 @@ end
 ## SORT statement.
 ## -----------------------------------------------------------------------------
 
-def sortStatement =
+def sortStatement = %except(STDSRT1)
     ( # File format
         SORT fileName
 
