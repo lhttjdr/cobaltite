@@ -1,0 +1,71 @@
+id: HRLHLHPDF206IMG
+page: HRLHLHPDF209 ファイル管理記述項, format 1 (sequential)
+versions: 3.0
+image: 3.0 | lrpdf206
+# as the bytes of 4.0 and 5.0, with READ ONLY in SHARING
+place: file-control
+select:
+template: {}.
+note: as in the file of 6.0 to 11.0, the omitted ORGANIZATION is the box of ANS85 around its brackets; PADDING and RECORD DELIMITER share one box of ANS85 and come before ACCESS MODE; LOCK MODE is in a box of MF and XOPEN with WITH required inside its brackets; PASSWORD is drawn here, boxed OSVS and VSC2.
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | MF:19 accepted | PASSWORD is a reserved word only with OSVS, DOSVS and VSC2 (HRLHLHPDF209), and the grammar follows that page; with MF the clause is only documentary there (HRLHLHPDF209, "PASSWORD 句は注記になる")
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | FLAG"COBOL370" not flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | FLAG"OS390" not flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD DN4 | FLAG"ENTCOBOL" not flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:19 accepted | the same
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"COBOL370" not flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"OS390" not flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"ENTCOBOL" not flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL | FLAG"ISO2002" flagged | LOCK MODE is boxed MF and XOPEN in 3.0 to 5.0 (lrpdf206 to 209, HRLHLHPDF206 to 209IMG of 4.0); 6.0 to 11.0 box it ISO2002, MF and XOPEN, and the grammar follows them, as FLAG is not by level
+known: SELECT FN1 ASSIGN EXTF1 LOCK MODE MANUAL | FLAG"ISO2002" flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK IS MANUAL | FLAG"ISO2002" flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK AUTOMATIC | FLAG"ISO2002" flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON RECORD | FLAG"ISO2002" flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON MULTIPLE RECORD | FLAG"ISO2002" flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON RECORDS | FLAG"ISO2002" flagged | the same
+known: SELECT FN1 ASSIGN DISK | MF:21 flagged | the grammar does not tell the levels apart here: 3.0 to 5.0 let a device name stand without a file name, and IS of FILE STATUS be left out; 3.0 has READ ONLY in SHARING (lrpdf206, HRLHLHPDF206IMG of 4.0); 6.0 to 11.0 do not
+known: SELECT FN1 ASSIGN DISK | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN DISK | MF flagged | the same
+known: SELECT FN1 ASSIGN EXTERNAL DISK | MF:21 flagged | the same
+known: SELECT FN1 ASSIGN EXTERNAL DISK | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN EXTERNAL DISK | MF flagged | the same
+known: SELECT FN1 ASSIGN DYNAMIC DISK | MF:21 flagged | the same
+known: SELECT FN1 ASSIGN DYNAMIC DISK | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN DYNAMIC DISK | MF flagged | the same
+known: SELECT FN1 ASSIGN KEYBOARD | MF:21 flagged | the same
+known: SELECT FN1 ASSIGN KEYBOARD | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN KEYBOARD | MF flagged | the same
+known: SELECT FN1 ASSIGN DISPLAY | MF:21 flagged | the same
+known: SELECT FN1 ASSIGN DISPLAY | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN DISPLAY | MF flagged | the same
+known: SELECT FN1 ASSIGN PRINTER | MF:21 flagged | the same
+known: SELECT FN1 ASSIGN PRINTER | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN PRINTER | MF flagged | the same
+known: SELECT FN1 ASSIGN PRINTER-1 | MF:21 flagged | the same
+known: SELECT FN1 ASSIGN PRINTER-1 | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN PRINTER-1 | MF flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF:21 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 | MF flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | MF:21 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 FILE STATUS DN2 | MF flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF:21 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 STATUS DN2 DN3 | MF flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF:21 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF:22 flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF flagged | the same
+known: SELECT FN1 ASSIGN EXTF1 SHARING WITH READ ONLY | MF:20 flagged | the same
+---
+SELECT [ OPTIONAL | <MF: NOT OPTIONAL> ] file-name-1 ASSIGN [ TO ]
+  { [ EXTERNAL | DYNAMIC ] [ { LINE ADVANCING | MULTIPLE { REEL | UNIT } } FILE | DISK ] { external-file-reference | data-name-1 | literal-1 } ...
+  | [ EXTERNAL | DYNAMIC ] { DISK | KEYBOARD | DISPLAY | PRINTER | PRINTER-1 } [ { external-file-reference | data-name-1 | literal-1 } ... ]
+  | DISK FROM data-name-1 }
+  [ RESERVE { integer-1 | <OSVS: NO> } [ <OSVS: ALTERNATE> ] { AREA | AREAS } ]
+  [ { ORGANIZATION [ IS ] | <omit ANS85: [ ORGANIZATION [ IS ] ]> } <MF: [ RECORD ]> SEQUENTIAL ]
+  <ANS85: [ PADDING [ CHARACTER ] [ IS ] { data-name-5 | literal-2 } ] [ RECORD DELIMITER [ IS ] { STANDARD-1 | character-string } ]>
+  [ ACCESS [ MODE ] [ IS ] SEQUENTIAL ]
+  <MF XOPEN: [ LOCK [ MODE ] [ IS ] { { <MF: MANUAL> | AUTOMATIC } [ WITH { LOCK ON <MF: [ MULTIPLE ]> { RECORD | <MF: RECORDS> } | <MF: ROLLBACK> } ] | EXCLUSIVE } ]>
+  [ [ FILE ] STATUS [ IS ] data-name-2 <VSC2: [ data-name-3 ]> ]
+  [ <OSVS VSC2: PASSWORD [ IS ] data-name-4> ]
+  <ISO2002: [ SHARING WITH { ALL [ OTHER ] | NO [ OTHER ] | READ ONLY } ]>

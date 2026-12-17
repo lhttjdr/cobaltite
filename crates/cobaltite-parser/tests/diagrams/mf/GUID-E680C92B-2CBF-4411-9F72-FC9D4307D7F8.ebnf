@@ -14,6 +14,18 @@ template: PROCEDURE DIVISION.
 template: PN1.
 template: STOP RUN.
 note: 5.0 has other bytes, not transcribed yet. The icons ANS85 and MF over the page are not taken for the whole paragraph: SPECIAL-NAMES, CURRENCY and DECIMAL-POINT are of the standard of 1974 too, and the boxes in the drawing mark what is not. The drawing has no periods; the paragraph ends with one. The switches are drawn in brackets, one of them taken; SWITCH-6 is drawn as a second SWITCH-7. function-name is written system-name, as it names a device or switch, not a function (name_for). ALPHABET is boxed without brackets: writing it is ANS85; the form of 1974 without it is not transcribed.
+known: SPECIAL-NAMES . SYMBOLIC CHARACTER SC1 2 | MF:19 flagged | the grammar does not tell the levels apart here: 3.0 has no SYMBOLIC CHARACTER of MF, no PICTURE SYMBOL, no NUMERIC SIGN but TRAILING SEPARATE and no XML-SCHEMA (lrpdf204)
+known: SPECIAL-NAMES . CURRENCY "LIT6" PICTURE SYMBOL "LIT7" | MF:19 flagged | the same
+known: SPECIAL-NAMES . CURRENCY "LIT6" WITH PICTURE SYMBOL "LIT7" | MF:19 flagged | the same
+known: SPECIAL-NAMES . NUMERIC SIGN LEADING | MF:19 flagged | the same
+known: SPECIAL-NAMES . NUMERIC SIGN IS LEADING | MF:19 flagged | the same
+known: SPECIAL-NAMES . NUMERIC SIGN TRAILING | MF:19 flagged | the same
+known: SPECIAL-NAMES . NUMERIC SIGN LEADING SEPARATE | MF:19 flagged | the same
+known: SPECIAL-NAMES . NUMERIC SIGN LEADING SEPARATE CHARACTER | MF:19 flagged | the same
+known: SPECIAL-NAMES . XML-SCHEMA XS1 EXTF1 | MF:19 flagged | the same
+known: SPECIAL-NAMES . XML-SCHEMA XS1 IS EXTF1 | MF:19 flagged | the same
+known: SPECIAL-NAMES . XML-SCHEMA XS1 DN3 | MF:19 flagged | the same
+known: SPECIAL-NAMES . XML-SCHEMA XS1 "LIT8" | MF:19 flagged | the same
 ---
 SPECIAL-NAMES "."
   [ { <MF XOPEN: { SWITCH-0 | SWITCH-1 | SWITCH-2 | SWITCH-3 | SWITCH-4 | SWITCH-5 | SWITCH-6 | SWITCH-7 | SWITCH-8 }> | system-name }
