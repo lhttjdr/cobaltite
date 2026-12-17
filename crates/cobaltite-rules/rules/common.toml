@@ -27,6 +27,11 @@ FLOAT-DECIMAL-16 = 8
 FLOAT-BINARY-128 = 16
 FLOAT-DECIMAL-34 = 16
 
+# SYNCHRONIZED gives groups no boundary and no padding of their own, beyond what their items get:
+# the model of each dialect here. ACUSYNC of Micro Focus makes it unknown.
+[storage.sync]
+groups = "unchanged"
+
 [names]
 # Names of intrinsic functions need the word FUNCTION, unless the REPOSITORY says otherwise.
 # The option -fintrinsics of cobc gives some or ALL here.

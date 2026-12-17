@@ -774,6 +774,28 @@ fn zero_length_false() {
     assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "Y\n");
 }
 
+/// SYNCHRONIZED is documentary only with NOIBMCOMP, the default (HRLHLHPDF40N), and with IBMCOMP puts
+/// COMP items on the boundary of their size of 2, 4 or 8 bytes (lhclan of Server Express 4.0 SP2,
+/// HRLHLHCLANU936). Pointers with SYNC under IBMCOMP are refused: "padding bytes can be generated"
+/// (HRLHLHCLANU944), and no page tells how many.
+#[test]
+fn synchronized_items() {
+    let data = "01 G.\n   05 A PIC X.\n   05 B PIC S9(5) COMP SYNC.\n   05 C PIC X.\n   05 P POINTER SYNC.";
+    let length = |options: &str| {
+        let source = fixed(options, data, "    MOVE -12345 TO B\n    DISPLAY LENGTH OF G \" \" B");
+        shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap()))
+    };
+    assert_eq!(length(""), "000000009 -12345\n");
+    let source = fixed("IBMCOMP", data, "    DISPLAY LENGTH OF G");
+    let errors = lowered_as(&source, SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the length of G is not known")), "{errors:?}");
+    let data = "01 G.\n   05 A PIC X.\n   05 B PIC S9(5) COMP SYNC.\n   05 C PIC X.";
+    let source = fixed("", data, "    MOVE -12345 TO B\n    DISPLAY LENGTH OF G \" \" B");
+    assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "000000005 -12345\n");
+    let source = fixed("IBMCOMP", data, "    MOVE -12345 TO B\n    DISPLAY LENGTH OF G \" \" B");
+    assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "000000009 -12345\n");
+}
+
 /// NOMF (HRCDRHCDIR4E): with LANGLEVEL"10" and below data names are cut to 30 characters, and
 /// the page does not tell which level NOLANGLEVEL is.
 #[test]

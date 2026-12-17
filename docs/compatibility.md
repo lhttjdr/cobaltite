@@ -1916,12 +1916,53 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   quotient with `-std=default`, `ibm`, `mf` and `cobol85` (-7 / 2 into `PIC 9` gives `R` -1), as before; for IBM
   its manual says "the quotient" (DIVIDE, page 338 of the Language Reference of Enterprise COBOL 6.4), so the whole
   one is open there.
-- `MFSYNC` of Micro Focus, `SYNC` since Visual COBOL 11.0, puts `COMP`, `COMP-X` and `COMP-5` items with `SYNC` of 2, 4
-  and 8 bytes on a boundary of their size, up to its value: 2, 4 (also without one) or 8 (HRCDRHCDIR83). Binary items
-  with `SYNC` are refused for Micro Focus anyway, as where they go depends on more directives; with `MFSYNC` the
-  `COMP-X` items are refused too (the rule `storage.sync.comp-x` is unknown), up to `NOMFSYNC`. `ACUSYNC`, which
-  `DIALECT"ACU"` sets, aligns a group on its most restrictive item with `SYNC` and pads it to a multiple of that
-  (GUID-363C40C7); as the only items with `SYNC` taken for Micro Focus are aligned on single bytes, it changes nothing.
+- `SYNCHRONIZED` of Micro Focus is documentary only with `NOIBMCOMP`, the default: "When NOIBMCOMP is specified,
+  the SYNCHRONIZED clause is treated as documentary only" (HRLHLHPDF40N; lrpdf4 of Object COBOL 4.1, Net Express 3.0
+  and Server Express 2.0, and lhpdf40n of Server Express 4.0 SP2 and Net Express 5.0 say the same), and in byte-storage
+  mode it has no effect (lhclan of Server Express 4.0 SP2). The Japanese HRLHLHPDF40N of Visual COBOL and Enterprise
+  Developer 3.0 and 4.0 says the reverse, and the Japanese HRLHLHCLANU936 that the clause "enables" word-storage mode
+  where the English one aligns "if word-storage mode is enabled": both are mistranslations. So no item gets slack
+  bytes. `IBMCOMP` turns word-storage mode on: `COMP` and `COMP-5` items take 2, 4 or 8 bytes by their digits (table 5
+  of lhclan, HRLHLHCLANU935), `COMP-X` ones are not changed (HRLHLHCLANU943), and those with `SYNC` go on a boundary
+  of their size, counted from the start of the record ("S9(5) ... would be aligned to the next nearest 4-byte
+  boundary", HRLHLHCLANU936); a table with such items has its occurrences padded, as in the figure of HRLHLHCLANU938,
+  where occurrences of 16 bytes begin at 2 and 18 and the record has 50. `POINTER`, `PROCEDURE-POINTER`,
+  `PROGRAM-POINTER`, `INDEX`, `COMP-1`, `COMP-2` and `OBJECT REFERENCE` items with `SYNC` are uncertain under
+  `IBMCOMP` and have no offset: "padding bytes can be generated" before pointers (HRLHLHCLANU944, 945, GUID-1DBCBAE5),
+  and no page tells how many, nor anything for the others. `ALIGN"n"` only puts level-01 and level-77 items on
+  boundaries in memory (HRCDRHCDIR14), and so changes no offset in a record. `MFSYNC`, `SYNC` since Visual COBOL 11.0,
+  puts `COMP`, `COMP-X` and `COMP-5` items with `SYNC` of 2, 4 and 8 bytes on a boundary of their size, up to its
+  value: 2, 4 (also without one) or 8 (HRCDRHCDIR83, which only Visual COBOL 11.0 has; `NOMFSYNC` is the default). It
+  does not tell the other sizes, nor how it goes with `NOIBMCOMP`, under which the clause is documentary only, so with
+  it such items are uncertain (the rules `storage.sync.binary` and `storage.sync.comp-x` are unknown), up to
+  `NOMFSYNC` for `COMP-X` and `IBMCOMP` or `NOIBMCOMP` for the others. `ACUSYNC`, which `DIALECT"ACU"` sets, "changes
+  SYNC to match ACU programs": a group is aligned on its most restrictive item with `SYNC` and padded to a multiple of
+  it, so that one with a `DOUBLE SYNC` item is always on 8 bytes (GUID-363C40C7 of Visual COBOL 11.0, its only page).
+  It tells neither the boundary of each usage nor how it goes with `IBMCOMP` or `REDEFINES`, so with it all items with
+  `SYNC` but `DISPLAY`, national and packed ones are uncertain (the rule `storage.sync.groups` is unknown). The tests
+  `micro_focus_sync_is_documentary_by_default`, `micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_is_uncertain`
+  and `micro_focus_acusync_is_uncertain` in `crates/cobaltite-semantics/tests/model.rs` give the offset and length of
+  each usage with `SYNC`, and `synchronized_items` in `crates/cobaltite-interp/tests/micro_focus.rs` runs them.
+- Addresses of Micro Focus have 4 bytes, as in its 32-bit environment: `POINTER`, `PROCEDURE-POINTER` ("at least 4
+  bytes", HRLHLHCLANU945) and `PROGRAM-POINTER`, which is a procedure-pointer (HRLHLHPDF40Q). `OBJECT REFERENCE` has 4
+  in any case (HRLHLHPDF40Q of Visual COBOL and Enterprise Developer 4.0 to 11.0, lhpdf40q of Server Express 4.0 SP2
+  and Net Express 5.0), and `INDEX` 4, 8 only with `AMODE"64"` (HRLHLHPDF40Q), which is refused. `P64`, reserved for
+  the COBOL system and set for the 64-bit environment (HRCDRHCDIR92), gives `POINTER` 8 bytes, and `PROCEDURE-POINTER`
+  and `PROGRAM-POINTER` too ("with a mainframe dialect or the P64 directive, 8 bytes", HRLHLHCLANU945 of Visual COBOL
+  and Enterprise Developer 8.0 to 11.0); it also sets `RTNCODE-SIZE"8"`, which `cobaltite run` does not have, so such
+  programs get layouts but are not run. `NOP64`, the default, gives back 4 bytes and `RTNCODE-SIZE"4"`. `COBOL370`
+  gives `PROCEDURE-POINTER` and `PROGRAM-POINTER` 8 bytes ("controls whether 4 or 8 bytes are allocated",
+  HRLHLHPDF40Q; lhclan of Server Express 4.0 SP2 and Net Express 5.0, HRLHLHCLANU945 of Enterprise Developer 2.1), and
+  `NOCOBOL370` takes them back. HRLHLHCLANU945 of 8.0 to 11.0 does not name its "mainframe dialect"; the values of
+  `DIALECT` for the mainframe compilers are all refused for other directives which they set, and one which is taken
+  will need it decided first. No manual here tells the sizes of `FUNCTION-POINTER`, `EVENT-POINTER`,
+  `MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER` and `THREAD-POINTER` (searched: the Language Reference of
+  Object COBOL 4.1, Server Express 2.0 and 4.0 SP2, Net Express 3.0 and 5.0, Visual COBOL and Enterprise Developer 3.0
+  to 11.0; on the web on 2026-12-17 for those names with "Micro Focus" and "bytes", and for "P64" with "pointer"; a
+  newer HRLHLHCLANU945 there gives 4 bytes in 32-bit and 8 in 64-bit for pointers and procedure-pointers, and nothing
+  on those), so items with them are uncertain. The tests `micro_focus_64_bits` and
+  `micro_focus_cobol370_procedure_pointers` in `crates/cobaltite-semantics/tests/model.rs` and
+  `micro_focus_run_time_directives` in `crates/cobaltite-rules/src/options.rs` pin these.
 - With `COMP2"DECIMAL"` of Micro Focus, which `DIALECT"ACU"` and `DIALECT"RM"` set, a `COMP-2` item has a digit in each
   byte, the behaviour of ACUCOBOL-GT, and signed ones a byte for the sign after them (GUID-01D331BD, Visual COBOL 8.0;
   the rule `storage.comp-2 = "decimal"`); with `COMP2"FLOAT"`, the default, it is a floating-point item of eight bytes.
@@ -2104,10 +2145,10 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   items are not supported, and the defaults `METHODDEFAULT"reference"`, `NOCHECKREFMOD`, `NOMAINFRAME-FLOATING-POINT`
   and `NOFCDCAT`. `AUTOLOCK`, `WRITELOCK` and `FILESHARE`, which is the two together (HRCDRHCDIR1F, HRCDRHCDIR7C,
   HRCDRHCDIR36), change the locks which other programs see, which `cobaltite run` does not (see the locks above);
-  `WRITETHROUGH` (HRCDRHCDIR7D) writes past the buffers of the system, which only a crash shows. `NOP64` sets `RTNCODE-SIZE"4"` (HRCDRHCDIR92). Refused: `EBC-COL-SEQ"2"`, the order of the code set
+  `WRITETHROUGH` (HRCDRHCDIR7D) writes past the buffers of the system, which only a crash shows. `P64` and `NOP64` are taken (see the addresses of Micro Focus above). Refused: `EBC-COL-SEQ"2"`, the order of the code set
   table which `MFCODESET` sets; `SORTTYPE"SYNCSORT"`, as the page tells no more than its name; `METHODDEFAULT"value"`,
   `CHECKREFMOD` and `MAINFRAME-FLOATING-POINT`, which their pages tell are for JVM COBOL only; `FCDCAT` (GUID-9803B53C),
-  which uses the catalog of Enterprise Server; `P64`, reserved for the COBOL system, which sets `RTNCODE-SIZE"8"`; the
+  which uses the catalog of Enterprise Server; the
   other values of `PROTOTYPE`, as calls are not checked against call prototypes here.
 - `ZWB` of Micro Focus only narrows the comparisons which `HOST-NUMCOMPARE` applies to, to those of unsigned items
   (cyadir of Server Express 2.0; Visual COBOL 11.0 tells only that it is not for users, HRCDRHCDIR9B), and
@@ -2138,7 +2179,8 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   `RECMODE"COBOL370"` and the like (`run.files.record-contains = "by-records"`).
 - Taken without effect, as the grammar has what they change: `OSVS`, `DOSVS`, `MVS`, `OS390`, `ENTCOBOL` and
   `COBOL370"n"` reserve the words of those compilers, and their pages name nothing else but `DBSPACE` and `DBCS"3"`,
-  the defaults (HRCDRHCDIR4Y, 8N, 8Y, 91, 9D, 8L); `VSC2"n"` reserves the words of VS COBOL II and, with `"1"` and
+  the defaults (HRCDRHCDIR4Y, 8N, 8Y, 91, 9D, 8L), but `COBOL370` also gives `PROCEDURE-POINTER` items 8 bytes
+  (see the addresses of Micro Focus above); `VSC2"n"` reserves the words of VS COBOL II and, with `"1"` and
   `"2"`, takes away the syntax which its releases 1.0 and 2.0 lack (HRCDRHCDIR76). `DBCS"n"` and `DBCSSOSI`
   (HRCDRHCDIR2I, 8M) only tell how DBCS literals and items are written, which are refused for Micro Focus.
 - Refused for Micro Focus: `BS2000` (HRCDRHCDIR1K; cyadir of Server Express 2.0 and 2.2 SP1 the same), whose page tells only that it changes certain features of the

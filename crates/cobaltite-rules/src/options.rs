@@ -418,6 +418,14 @@ enum Effect {
 
 use Effect::Refused;
 
+/// Whether the rule was set last by the directive, with or without a value.
+fn set_by(given: &Rules, key: &str, directive: &str) -> bool {
+    given.known.get(key).is_some_and(|k| {
+        let name = k.file.split(['"', '\'', '(']).next().unwrap_or_default();
+        name.trim().eq_ignore_ascii_case(directive)
+    })
+}
+
 /// What is in the manual.
 fn rules(all: &[(&'static str, &'static str)]) -> Effect {
     Effect::Rules(all.to_vec(), Evidence::Manual)
@@ -1664,14 +1672,6 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     let is_default = |(n, value): &(&str, &str)| {
         *n == name && if value.is_empty() { s.arguments.is_empty() } else { s.argument() == Some(value) }
     };
-    let binaries = |signed: &'static str, unsigned: &'static str| {
-        rules(&[
-            ("storage.binary.signed", signed),
-            ("storage.binary.unsigned", unsigned),
-            ("storage.comp-5.signed", signed),
-            ("storage.comp-5.unsigned", unsigned),
-        ])
-    };
     let is_plain = s.arguments.is_empty();
     match (name.as_str(), s.argument()) {
         ("QUOTE", _) if is_plain => rule("run.quote", "\"quotation-mark\""),
@@ -1707,7 +1707,18 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("OSVS", _) if is_plain => Effect::Osvs(true),
         ("NOOSVS", _) if is_plain => Effect::Osvs(false),
         ("OSVS" | "DOSVS" | "MVS" | "OS390" | "ENTCOBOL", _) if is_plain => Effect::None,
-        ("COBOL370", None | Some("1" | "2")) => Effect::None,
+        // Besides the words, COBOL370 "controls whether 4 or 8 bytes are allocated for USAGE PROCEDURE-POINTER"
+        // (HRLHLHPDF40Q of Visual COBOL and Enterprise Developer 3.0 to 11.0): "If the COBOL370 directive is
+        // specified, then eight bytes of storage are allocated" (lhclan of Server Express 4.0 SP2 and Net Express
+        // 5.0, HRLHLHCLANU945 of Enterprise Developer 2.1), and so for PROGRAM-POINTER, which is one.
+        ("COBOL370", None | Some("1" | "2")) => {
+            rules(&[("storage.procedure-pointer", "8"), ("storage.usage.PROGRAM-POINTER", "8")])
+        }
+        // NOCOBOL370 gives back 4 bytes, or the 8 of P64.
+        ("NOCOBOL370", _) if is_plain && set_by(given, "storage.procedure-pointer", "COBOL370") => {
+            let bytes = if given.storage.address == Some(8) { "8" } else { "4" };
+            rules(&[("storage.procedure-pointer", bytes), ("storage.usage.PROGRAM-POINTER", bytes)])
+        }
         // The reserved words of VS COBOL II and, with "1" and "2", the syntax which its releases 1.0 and 2.0
         // lack (HRCDRHCDIR76), all in the grammar. "3" sets ANS85 at the end, which is on, as NOANS85 is refused.
         ("VSC2", None | Some("1" | "2" | "3" | "4")) => Effect::None,
@@ -1798,14 +1809,19 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("COMP6", Some("1" | "2" | "3")) => Effect::None,
         // HRCDRHCDIR83: MFSYNC, SYNC since 11.0, aligns COMP, COMP-X and COMP-5 items with SYNC
         // of 2, 4 and 8 bytes by their size, up to the boundary it has, 4 without one; the page
-        // does not tell the others. SYNC of binary items is not supported for Micro Focus anyway,
-        // as it depends on more directives (rules/MF.toml), and so it is not for COMP-X then.
-        ("MFSYNC" | "SYNC", None | Some("2" | "4" | "8")) => rule("storage.sync.comp-x", "\"unknown\""),
+        // does not tell the other sizes, nor how it goes with NOIBMCOMP, under which the clause is
+        // documentary only (HRLHLHPDF40N). So these items are uncertain with it. NOMFSYNC gives
+        // COMP-X back its boundary of 1; COMP and COMP-5 get theirs back with IBMCOMP or NOIBMCOMP.
+        ("MFSYNC" | "SYNC", None | Some("2" | "4" | "8")) => {
+            rules(&[("storage.sync.comp-x", "\"unknown\""), ("storage.sync.binary", "\"unknown\"")])
+        }
         ("NOMFSYNC" | "NOSYNC", _) if is_plain => rule("storage.sync.comp-x", "1"),
-        // A group is aligned on the most restrictive item with SYNC in it, and padded to a multiple
-        // of it (GUID-363C40C7). With Micro Focus such items are refused unless they are aligned on
-        // single bytes, where it changes nothing.
-        ("ACUSYNC", _) if is_plain => Effect::None,
+        // "changes SYNC to match ACU programs": a group is aligned on the most restrictive item with
+        // SYNC in it, and padded to a multiple of it; a group with a DOUBLE SYNC item is always on 8
+        // bytes (GUID-363C40C7 of Visual COBOL 11.0, the only page of it). So the items themselves go
+        // on their own boundaries as in ACUCOBOL-GT, which it does not tell for each usage, nor how
+        // that meets IBMCOMP, MFSYNC or REDEFINES: items with SYNC which it can align are uncertain.
+        ("ACUSYNC", _) if is_plain => rule("storage.sync.groups", "\"unknown\""),
         ("INTDATE", Some("ANSI")) => rule("run.integer-dates", "\"ansi\""),
         ("INTDATE", Some("LILIAN")) => rule("run.integer-dates", "\"lilian\""),
         ("ASSIGN", Some("DYNAMIC")) => rules(&ASSIGN_DYNAMIC),
@@ -1819,11 +1835,43 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // these, nor lrpdf4 of Net Express 3.0 to 4.0, nor the Migration Guide of Enterprise COBOL 6.4
         // on OS/VS COBOL (page 76), tells which changes count, or what they are before the first.
         ("ODOOSVS", _) if is_plain => Refused(ODOOSVS),
-        ("IBMCOMP", _) if is_plain => binaries("{ 4 = 2, 9 = 4, 18 = 8 }", "{ 4 = 2, 9 = 4, 18 = 8 }"),
-        ("NOIBMCOMP", _) if is_plain => binaries(
-            "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }",
-            "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }",
-        ),
+        // Word-storage mode (HRCDRHCDIR3M; table 5 of lhclan of Server Express 4.0 SP2, HRLHLHCLANU935): COMP and
+        // COMP-5 take 2, 4 or 8 bytes, and SYNCHRONIZED puts such an item on the boundary of its size, from the
+        // start of the record: "S9(5) ... would be aligned to the next nearest 4-byte boundary" (lhclan,
+        // HRLHLHCLANU936, and the example of HRLHLHCLANU938). COMP-X is not changed by it (HRLHLHCLANU943). Before
+        // a POINTER, PROCEDURE-POINTER or POINTER-32 with SYNC "padding bytes can be generated" (HRLHLHCLANU944,
+        // 945, GUID-1DBCBAE5), and no page tells how many, nor for INDEX, COMP-1 and COMP-2.
+        ("IBMCOMP", _) if is_plain => rules(&[
+            ("storage.binary.signed", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+            ("storage.binary.unsigned", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+            ("storage.comp-5.signed", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+            ("storage.comp-5.unsigned", "{ 4 = 2, 9 = 4, 18 = 8 }"),
+            ("storage.sync.binary", "\"size\""),
+            ("storage.sync.address", "\"unknown\""),
+            ("storage.sync.index", "\"unknown\""),
+            ("storage.sync.procedure-pointer", "\"unknown\""),
+            ("storage.sync.float", "\"unknown\""),
+            ("storage.sync.double", "\"unknown\""),
+            ("storage.sync.usage.PROGRAM-POINTER", "\"unknown\""),
+            ("storage.sync.usage.POINTER-32", "\"unknown\""),
+            ("storage.sync.usage.OBJECT-REFERENCE", "\"unknown\""),
+        ]),
+        // Byte-storage mode, where SYNCHRONIZED is documentary only (rules/MF.toml).
+        ("NOIBMCOMP", _) if is_plain => rules(&[
+            ("storage.binary.signed", "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
+            ("storage.binary.unsigned", "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
+            ("storage.comp-5.signed", "{ 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
+            ("storage.comp-5.unsigned", "{ 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }"),
+            ("storage.sync.binary", "1"),
+            ("storage.sync.address", "1"),
+            ("storage.sync.index", "1"),
+            ("storage.sync.procedure-pointer", "1"),
+            ("storage.sync.float", "1"),
+            ("storage.sync.double", "1"),
+            ("storage.sync.usage.PROGRAM-POINTER", "1"),
+            ("storage.sync.usage.POINTER-32", "1"),
+            ("storage.sync.usage.OBJECT-REFERENCE", "1"),
+        ]),
         ("NSYMBOL", Some("DBCS")) => Effect::DbcsForN(true),
         ("NSYMBOL", Some("NATIONAL")) => Effect::DbcsForN(false),
         ("CURRENCYSIGN", Some(code)) => match code.parse::<u8>().ok().filter(|c| (33..127).contains(c)) {
@@ -2011,9 +2059,30 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // GUID-9803B53C: with FCDCAT a file is accessed with what the catalog of Enterprise Server has on it.
         ("NOFCDCAT", _) if is_plain => Effect::None,
         ("FCDCAT", _) if is_plain => Refused("as it uses the catalog of Enterprise Server, which is not here"),
-        // HRCDRHCDIR92: reserved for the COBOL system; NOP64 sets RTNCODE-SIZE"4", P64 RTNCODE-SIZE"8" and FCD3.
-        ("NOP64", _) if is_plain => rule("run.return-code", "\"s9(9)-comp-5\""),
-        ("P64", _) if is_plain => Refused("as it is reserved for the COBOL system and sets RTNCODE-SIZE\"8\""),
+        // HRCDRHCDIR92: reserved for the COBOL system, set for the 64-bit environment; NOP64 sets RTNCODE-SIZE"4",
+        // P64 RTNCODE-SIZE"8" and FCD3. With P64 programs "manipulate 64-bit pointers" (the same page), so POINTER
+        // has 8 bytes, and PROCEDURE-POINTER as well ("with a mainframe dialect or the P64 directive, 8 bytes",
+        // HRLHLHCLANU945 of Visual COBOL and Enterprise Developer 8.0 to 11.0), and PROGRAM-POINTER, which is one
+        // (HRLHLHPDF40Q). An object reference keeps 4 (rules/MF.toml), INDEX too, as only AMODE"64" gives it 8
+        // (HRLHLHPDF40Q). RETURN-CODE of 8 bytes is not executed, so programs are refused by run.return-code.
+        // NOP64 gives addresses 4 bytes back, and a PROCEDURE-POINTER which P64 made 8 bytes long too; one which
+        // COBOL370 made so keeps them, as P64 then leaves it alone.
+        ("NOP64", _) if is_plain && set_by(given, "storage.procedure-pointer", "P64") => rules(&[
+            ("run.return-code", "\"s9(9)-comp-5\""),
+            ("storage.address", "4"),
+            ("storage.procedure-pointer", "4"),
+            ("storage.usage.PROGRAM-POINTER", "4"),
+        ]),
+        ("NOP64", _) if is_plain => rules(&[("run.return-code", "\"s9(9)-comp-5\""), ("storage.address", "4")]),
+        ("P64", _) if is_plain && given.storage.procedure_pointer == Some(8) => {
+            rules(&[("run.return-code", "\"unknown\""), ("storage.address", "8")])
+        }
+        ("P64", _) if is_plain => rules(&[
+            ("run.return-code", "\"unknown\""),
+            ("storage.address", "8"),
+            ("storage.procedure-pointer", "8"),
+            ("storage.usage.PROGRAM-POINTER", "8"),
+        ]),
         // HRCDRHCDIR7K: how calls are checked against call prototypes; RELAXED and OPTIONAL, the defaults, check
         // nothing that the compiler here would refuse, whatever the severity of what they find.
         ("PROTOTYPE", Some(value)) => {
@@ -2240,7 +2309,30 @@ mod tests {
                     AUTOLOCK WRITE-LOCK FILESHARE WRITETHRU NOWRITETHROUGH NOFILESHARE NOWRITELOCK";
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set(none.into()), Place::InProgram), [""; 0]);
         assert_eq!(set("NOP64").rules.run, set("RTNCODE-SIZE\"4\"").rules.run);
-        for wrong in ["EBC-COL-SEQ\"2\"", "SORTTYPE\"SYNCSORT\"", "METHODDEFAULT\"value\"", "CHECKREFMOD", "MAINFRAME-FLOATING-POINT", "FCDCAT", "P64", "PROTOTYPE\"STRICT\""] {
+        // P64 (HRCDRHCDIR92): addresses of 8 bytes, and RTNCODE-SIZE"8", which is not executed.
+        let p64 = set("P64");
+        assert_eq!((p64.rules.storage.address, p64.rules.storage.procedure_pointer, p64.rules.run.return_code), (Some(8), Some(8), None));
+        assert_eq!(set("P64 NOP64").rules.storage.address, Some(4));
+        // PROCEDURE-POINTER: 8 bytes with COBOL370 (HRLHLHPDF40Q; lhclan of Server Express 4.0 SP2) or P64
+        // (HRLHLHCLANU945 of 8.0 to 11.0), and "with a mainframe dialect" (the same), which it does not name.
+        let pp = |text: &str| set(text).rules.storage.procedure_pointer;
+        assert_eq!(pp(""), Some(4));
+        assert_eq!(pp("COBOL370"), Some(8));
+        assert_eq!(pp("COBOL370 NOCOBOL370"), Some(4));
+        assert_eq!(pp("P64 NOP64"), Some(4));
+        assert_eq!(pp("COBOL370 P64 NOP64"), Some(8));
+        assert_eq!(pp("P64 COBOL370 NOCOBOL370"), Some(8));
+        assert_eq!(pp("COBOL370\"2\""), Some(8));
+        // "With a mainframe dialect", which HRLHLHCLANU945 of 8.0 to 11.0 does not name, it has 8 bytes,
+        // and before only with COBOL370 (lhclan of Server Express 4.0 SP2, HRLHLHCLANU945 of Enterprise
+        // Developer 2.1). The dialects of the mainframe compilers are all refused for other directives
+        // which they set; one which is taken needs its size of PROCEDURE-POINTER decided first.
+        for dialect in ["OSVS", "DOSVS", "VSC21", "VSC22", "VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "MVS", "OS390", "ENTCOBOL"] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(format!("DIALECT\"{dialect}\"")), Place::BeforeAll);
+            assert!(!all.is_empty(), "{dialect}");
+        }
+        assert_eq!(pp("DIALECT\"MF\""), Some(4));
+        for wrong in ["EBC-COL-SEQ\"2\"", "SORTTYPE\"SYNCSORT\"", "METHODDEFAULT\"value\"", "CHECKREFMOD", "MAINFRAME-FLOATING-POINT", "FCDCAT", "PROTOTYPE\"STRICT\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
@@ -2257,7 +2349,12 @@ mod tests {
             assert!(s.rules.storage.sync.comp_x.is_none() && !s.rules.known.contains_key("storage.sync.comp-x"), "{text}");
         }
         assert_eq!(set("MFSYNC\"4\" NOMFSYNC").rules.storage.sync.comp_x, plain);
-        assert_eq!(set("ACUSYNC").rules, Rules::of(Dialect::MicroFocus));
+        // So are COMP and COMP-5 (HRCDRHCDIR83), which NOIBMCOMP gives back.
+        assert!(set("MFSYNC").rules.storage.sync.binary.is_none());
+        assert_eq!(set("MFSYNC NOIBMCOMP").rules.storage.sync.binary, Rules::of(Dialect::MicroFocus).storage.sync.binary);
+        // ACUSYNC pads groups as ACUCOBOL-GT does, which GUID-363C40C7 does not tell in full.
+        assert!(set("ACUSYNC").rules.storage.sync.groups_unchanged.is_none());
+        assert_eq!(Rules::of(Dialect::MicroFocus).storage.sync.groups_unchanged, Some(true));
         // ACU sets others (GUID-338E190E), and so does DIALECT"ACU". What NOACU sets
         // back after it is not told.
         for text in ["ACU", "DIALECT\"ACU\""] {
