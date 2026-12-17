@@ -1,0 +1,25 @@
+id: GUID-47BAA2A3-BD5A-4D13-BE12-1263327FE10F
+page: HRLHLHPDF90C INSPECT 文, format 3
+versions: 3.0-6.0
+image: 3.0 | HRLHLHPDF919IMG
+image: 4.0 | HRLHLHPDF919IMG
+image: 5.0 | HRLHLHPDF919IMG
+image: 6.0 | HRLHLHPDF919IMG
+place: procedure
+template: {}.
+note: INITIAL is not underlined.
+note: HRLHLHPDF919IMG of 3.0 to 6.0 has no OR after the operands of BEFORE and AFTER, which 7.0 to 11.0 box MF.
+---
+INSPECT identifier-1 TALLYING
+{ identifier-2 FOR
+  { CHARACTERS [ { BEFORE | AFTER } [ INITIAL ] { identifier-3 | literal-2 } ] <ANS85: ...>
+  | { ALL | LEADING } { { identifier-4 | literal-2 }
+      [ { BEFORE | AFTER } [ INITIAL ] { identifier-5 | literal-3 } ] <ANS85: ...> } <ANS85: ...>
+  } <ANS85: ...>
+} <ANS85: ...>
+REPLACING
+{ CHARACTERS BY { identifier-6 | literal-4 }
+    [ { BEFORE | AFTER } [ INITIAL ] { identifier-4 | literal-2 } ] <ANS85: ...>
+| { ALL | LEADING | FIRST } { { identifier-8 | literal-6 } BY { identifier-9 | literal-7 }
+    [ { BEFORE | AFTER } [ INITIAL ] { identifier-10 | literal-8 } ] <ANS85: ...> } <ANS85: ...>
+} <ANS85: ...>

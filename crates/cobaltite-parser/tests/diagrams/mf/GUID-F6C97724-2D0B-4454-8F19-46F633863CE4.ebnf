@@ -1,0 +1,67 @@
+id: GUID-F6C97724-2D0B-4454-8F19-46F633863CE4
+page: GUID-A20DC585-B6AE-47FF-9F36-E6864B6F19D2 PERFORM 文 (JVM COBOL), perform-statement
+versions: 4.0
+place: procedure
+icons: NET JVM | the page has no line of icons; the mark of GUID-FF194F09 (PERFORM of the COBOL language reference) before format 3, VARYING through a collection
+note: the page has no line of icons; its context is 手続き部, 文. The image of 4.0: TIMES, TEST ... UNTIL and VARYING ... FROM ... BY ... UNTIL, which 5.0 to 11.0 (GUID-79A3B97F) do not draw, and no USING; THROUGH is drawn alone. statement-block is written imperative-statement, as in GUID-79A3B97F. TEST has no WITH in the drawing.
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
+known: PERFORM DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the inline PERFORM is ANS85 (GUID-FF194F09: the PERFORM statement controls the imperative statements in its scope, marked ANS85), which only FLAG"ANS74" reports
+known: PERFORM VARYING KEY ID1 KEY L1 AS BINARY-LONG THROUGH ID1 DISPLAY "S1" END-PERFORM | refused | the ellipsis repeats { KEY | VALUE } with its name, but format 3 of GUID-FF194F09, the same PERFORM in the COBOL language reference, draws KEY and VALUE in a bracket with double bars, each once (HRLHLHNOTN), so KEY twice is no rule's
+known: PERFORM ID1 TIMES DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | TIMES, UNTIL and VARYING ... FROM ... BY ... UNTIL of the inline PERFORM are ANS85 (GUID-FF194F09, formats 2 to 4, marked ANS85), which only FLAG"ANS74" reports; the image of 4.0 draws them on a page without icons
+known: PERFORM ID1 TIMES DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM ID1 TIMES DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM ID1 TIMES DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM ID1 TIMES DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM TEST AFTER UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same
+known: PERFORM TEST AFTER UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM TEST AFTER UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM TEST AFTER UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM TEST AFTER UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM TEST AFTER VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same
+known: PERFORM TEST AFTER VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM TEST AFTER VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM TEST AFTER VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM TEST AFTER VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM TEST BEFORE UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same
+known: PERFORM TEST BEFORE UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM TEST BEFORE UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM TEST BEFORE UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM TEST BEFORE UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM TEST BEFORE VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same
+known: PERFORM TEST BEFORE VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM TEST BEFORE VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM TEST BEFORE VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM TEST BEFORE VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same
+known: PERFORM UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM VARYING ID1 FROM "LIT1" BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same
+known: PERFORM VARYING ID1 FROM "LIT1" BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM VARYING ID1 FROM "LIT1" BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM VARYING ID1 FROM "LIT1" BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM VARYING ID1 FROM "LIT1" BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM VARYING ID1 FROM ID1 BY "LIT1" UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same
+known: PERFORM VARYING ID1 FROM ID1 BY "LIT1" UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM VARYING ID1 FROM ID1 BY "LIT1" UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM VARYING ID1 FROM ID1 BY "LIT1" UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM VARYING ID1 FROM ID1 BY "LIT1" UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+known: PERFORM VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ANS85" flagged | the same
+known: PERFORM VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"COBOL370" flagged | the same
+known: PERFORM VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ENTCOBOL" flagged | the same
+known: PERFORM VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"ISO2002" flagged | the same
+known: PERFORM VARYING ID1 FROM ID1 BY ID1 UNTIL ID1 = 1 DISPLAY "S1" END-PERFORM | FLAG"OS390" flagged | the same
+---
+PERFORM
+  [ { identifier TIMES
+    | [ TEST { BEFORE | AFTER } ] UNTIL condition
+    | [ TEST { BEFORE | AFTER } ] VARYING { identifier | local-declaration }
+        FROM { identifier | literal } BY { identifier | literal } UNTIL condition
+    | VARYING { identifier | local-declaration } THROUGH identifier
+    | VARYING { { KEY | VALUE } { identifier | local-declaration } } ... THROUGH identifier } ]
+  imperative-statement
+  END-PERFORM

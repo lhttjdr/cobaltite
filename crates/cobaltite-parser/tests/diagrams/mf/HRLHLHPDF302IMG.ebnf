@@ -21,8 +21,6 @@ note: the drawing has no period after the clauses; the entry ends with one befor
 note: the box of ANS85 in RECORD holds two lines, CONTAINS integer-3 CHARACTERS and IS VARYING IN SIZE, two choices (HRLHLHPDF304IMG draws their brace).
 note: the boxes of ANS85 on the brackets of LABEL are those of a part required in 1974.
 note: the ellipsis of VALUE OF is drawn after the brace of data-name-3 and literal-1.
-known: FD FN1 THREAD-LOCAL . 01 RD1 PIC X. | MF:19 flagged | the grammar does not tell the levels apart here: 3.0 and 4.0 have no THREAD-LOCAL in the file description (lrpdf302)
-known: FD FN1 IS THREAD-LOCAL . 01 RD1 PIC X. | MF:19 flagged | the same
 ---
 <MF XOPEN: FD file-name-1
   <ANS85: [ [ IS ] EXTERNAL ] [ [ IS ] GLOBAL ]>

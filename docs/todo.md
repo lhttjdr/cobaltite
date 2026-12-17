@@ -465,36 +465,7 @@ and `DIALECT` set, and so does the syntax which needs them (`WordDirectives` in
 `crates/cobaltite-grammars/src/dialects.rs`, tests `micro_focus_has_these_with_the_words_of_ibm`,
 `micro_focus_without_its_own_words` and `notes_of_os_vs_cobol` in `crates/cobaltite-parser/tests/dialects.rs`).
 With `NOMF` or `NOANS85`, as `DIALECT"OSVS"`, `"DOSVS"` and `"VSC21"` to `"VSC24"` set them, a keyword which is
-no longer reserved is reported. Left out:
-
-- The levels 19 and 20, where the drawings of 3.0 to 5.0 differ from later ones, and the grammar does not tell
-  them apart yet (the rest is done, compatibility.md). Pinned by known lines in
-  `crates/cobaltite-parser/tests/diagrams/mf`:
-  - What 3.0 and 4.0 do not have and level 19 does not refuse: `FROM literal` in `RELEASE` and `REWRITE`
-    (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03; `HRLHLHPDFB11IMG`, `HRLHLHPDFC40IMG`, `HRLHLHPDFC02IMG`,
-    `HRLHLHPDFC03IMG`); what 5.0 adds to `CLASS-ID`: `STATIC`, `PUBLIC`, `INTERNAL`, `IMPLEMENTS`, the attribute
-    clause, and the modifiers without `IS` (`CLASSIDID2010IMG`); what it adds to `METHOD-ID`: `SYNC`, `STATIC`,
-    `EXTENSION`, the attribute clause, `USING`, and the access modifiers, `FINAL` and `ABSTRACT` without `IS`
-    (`GUID-AFDE1C5D`); `THREAD-LOCAL` in the file description (lrpdf302; `HRLHLHPDF302IMG`).
-  - What 3.0 and 4.0 draw and later levels still accept: `IS` before each of `PARTIAL`, `FINAL` and `ABSTRACT`
-    in `CLASS-ID` (`CLASSIDID2010IMG@3.0-4.0`), and `CUSTOM-ATTRIBUTE IS` in `METHOD-ID`
-    (`GUID-AFDE1C5D@3.0-4.0`).
-  - What level 19 refuses although 3.0 draws it: a program without its header and divisions, accepted only from
-    level 20 (`HRLHLHPDZ113IMG`).
-  - `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID`, which 3.0 and 4.0 draw without a box under the icons
-    ISO2002 and MF of their pages, are flagged under `FLAG"ISO2002"` at level 19 (`CLASSIDID2010IMG@3.0-4.0`,
-    `GUID-AFDE1C5D@3.0-4.0`).
-  - The boxes of `FLAG` in `SET`: format 4, `ADDRESS` with `OF` not underlined, ISO2002 MF, which only 4.0 to 6.0 have beside format 3
-    (`HRLHLHPDFC55IMG`), and `FALSE` of format 2 without a box at levels 19 and 20 (lrpdfc09 boxes it MF,
-    `HRLHLHPDFC09IMG` of 4.0 and 5.0 has no box; `GUID-5A2A8882`).
-- The picture string of an external floating-point item is taken as any picture string: `PIC 9.99E+99` and
-  `PIC +9.99E99` pass, though HRLHLHPDF401IMG (3.0 to 11.0, lrpdf401 of 3.0) requires a sign before the significand
-  and before the exponent. A rule for it would also let the diagram be transcribed (kind `no-rule` in
-  `lists/b6.tsv` now).
-- `FLAG` does not tell format 21 of `SET` (NET JVM, GUID-CAD90412), which sets a data item of .NET, from
-  format 6 (identifier-5 TO identifier-6, no icons, HRLHLHPDFC12IMG): `set_format_uses` in
-  `crates/cobaltite-grammars/src/dialects.rs` tells the other formats by the usages of the names, but no
-  usage marks a data item of .NET. Pinned by known lines in `GUID-CAD90412` and its `@3.0` file.
+no longer reserved is reported.
 
 The book "Adis" (GUID-D9C822FD of Visual COBOL 11.0) is compared (compatibility.md, the screen of Micro Focus).
 Still to check against it on the screen of Micro Focus: that a second `ACCEPT` of a screen item without a
@@ -556,7 +527,8 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
 1. Intrinsic functions are executed in every dialect, also in those which do not have them, except for
    IBM and Micro Focus: there only those which the Language Reference of the version or level has
    (`OF_IBM` and `OF_MF` in `crates/cobaltite-ir/src/functions.rs`, see
-   [compatibility.md](compatibility.md)). Open: the other dialects; for Micro Focus, levels 7 to 9, whose books are not here.
+   [compatibility.md](compatibility.md)). Open: the other dialects; for Micro Focus, level 9 (COBOL 3.1), of which no book
+   or release note was found (the sources searched are in compatibility.md).
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).
@@ -615,11 +587,13 @@ JNI would need a JVM. Translating classes to Java, where they would become Java 
 programs which use pointers.
 
 Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol-of-micro-focus), classes written in COBOL
-are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet and IdentitySet, by "OO Programming with Object COBOL" and the class library reference of Server
+are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet and Filename, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
-- The `PROCEDURE DIVISION` of a class extension, in a class extension the WORKING-STORAGE of its objects and two methods of one name, the WORKING-STORAGE of an object without OOCTRL(+W) or (-W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
-  parameters or for an `INVOKE` with `RETURNING`, and the methods of Base and Behavior listed in compatibility.md.
+- The component framework of Base (chapter 21 of "OO Programming with Object COBOL", opfwcm, and its
+  example opfwex): `makeComponent`, `defineOutSignal`, `defineInSocket`, `defineInSignal`, `connect`,
+  `connectTo`, the signals and the spies. The other methods of Base and Behavior are executed or
+  refused with their pages (see compatibility.md).
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
   `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its
   methods from its pages, which are being fetched into `reference/micro-focus/server-express-2.0`:
@@ -629,17 +603,13 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 | Collection, SequencedCollection, ArrayedCollection, Array, DynamicArrayedCollection, OrderedCollection, SortedCollection, Bag, ValueSet, IdentitySet, RecursiveSet | A Bag, an Array, an OrderedCollection, a ValueSet and an IdentitySet "ofReferences", and all of them but IdentitySet "ofValues" of COBOLComp5, cobolcompx and cobolpicx and their clones, are executed (see compatibility.md), and a SortedCollection with "lessThanOrEqual" or `setSortMethod` (see compatibility.md); of it wait: elements of CharacterArrays, ByteArrays and cobolpicx, as no page tells how characters or bytes are ordered, elements which the sort method puts neither before nor after each other, `setSortEntry` and `withAllandSortMethod`, whose pages contradict themselves, and `asSortedCollection` of the other collections; and of Array and OrderedCollection the methods which make new collections, the iterators, and `removeFirstandFinalize` and `removeLastandFinalize`, whose pages do not tell whether they send "finalize" (the methods which look for elements, `atAllPut`, `replaceAll`, `addAllFirst`, `addAllLast` and `addSubCollectionFirst` and `addSubCollectionLast` are executed, see compatibility.md). Collections hold objects or, as templates "ofValues", intrinsic data of a size (opcolu, chapter 17 of "OO Programming with Object COBOL"); they need the intrinsic classes, iterators with Callback ("do", "select", "reject", 17.6), and `equal`/`hash` of the elements. Also waiting: the dependents of collections, which inherit from Dependent (clcoll00), as only objects written in COBOL keep them so far (see compatibility.md). |
 | Dictionary, IdentityDictionary, Association, CobolComp5Association, SymbolTable, SystemDictionary | A Dictionary and an IdentityDictionary "ofValues" or "ofAssociations" with Association or a clone of it as the template are executed (see compatibility.md); of "ofAssociations", another association with the key of one there, `setkey` of one there and `includes` wait for a page; `includes` and `occurrencesOf` of an IdentityDictionary wait for a page which tells how it compares the data. Instances of Association and its clones are executed but for `displayKey`, `displayData`, `deepCopy`, `hash`, the comparisons by length and the size and type of a part which is an object (see compatibility.md); iterators and `keys`/`display` need the order of the entries; keys with an `equal` or `hash` of their own need methods written in COBOL to be invoked from the library. |
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | COBOLComp5, cobolcompx and cobolpicx and their clones by `newClass` are executed as the templates of collections "ofValues" (see compatibility.md). `INVOKE ... AS` is executed for `size`, `sizeInBytes`, `isComp5`, `isCompX`, `display` and `setValue` (see compatibility.md). Waiting: the other methods of the intrinsic classes, among them `hash`, `getValue` and the comparisons, which need pages that tell their values; an item whose length is not that of the class; `new` of an intrinsic class; SignedCobolComp5, CobolPicX32, dbcspicx and PicXToObject, which are not read. |
-| CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray and ByteArray, the methods whose pages tell what they do are executed (see compatibility.md); the others wait: `new` and `withLength`, whose "contents are undefined", `withSpaceTerminator`, whose name and page disagree, the comparisons by order, as no page tells how characters or bytes are ordered (the pages of `compareTo`, `greaterThan` and `lessThan` of ByteArray in Server Express 4.0 SP2 do not either) (SortedCollection waits for them too), `hash` and `description`, whose values no page tells, `isCompatible` with another class, `charLengthInBytes` (code pages), `asHEX` of contents other than one to eight hexadecimal digits, `getValueWithSizeAtPosition` (offset from 0 or 1), `equalsIgnoreCasebyLengthValue` (broken page), growing by `growTo`, the intrinsic objects of `asPicX` and `asCOMP5Object`, and the comparisons with code pages and DBCS. DBCSCharacterArray: not read. |
-| Exceptionmanager, MessageFileHandler, event | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait (`errorMessage` looks in OOCOBOL.LNG below 10,000, USERDF.LBR\USER.LNG below 65536, else in registered files, clexpt03 of Server Express 4.0 SP2); `getSystemHandler`, as its page tells only that it returns the system handler (clexpt04). The message texts were looked for in sotocc, optocc and emtocc of Server Express 4.0 SP2, by web search ("OOCOBOL.LNG", "class library" "exception" "Micro Focus") and in reference/, and not found; the Wayback Machine, tried again on 2026-12-17 when it was back, has no capture of `*oocobol.lng*` nor of a page of the supportline books named with oocobol, clerr or ooerr; its captures of opexcu and clexpt (oc41books, ocds4140, ocds42, sx2011sp1, sx20books, sx22sp1) have the same tutorial and method pages as the local ones of Server Express 2.0 and 4.0 SP2, without a table of numbers; its search of all of microfocus.com for files ending in .lng or .err answered "Temporarily Offline": to try again for that search, for OOCOBOL.LNG and the tables of exceptions of each version of the cl* pages; MessageFileHandler needs National Language files. |
+| CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray and ByteArray, the methods whose pages tell what they do are executed (see compatibility.md); the others wait (`new` and `withLength`, whose "contents are undefined", are executed until something reads them): `withSpaceTerminator`, whose name and page disagree, the comparisons by order, as no page tells how characters or bytes are ordered (the pages of `compareTo`, `greaterThan` and `lessThan` of ByteArray in Server Express 4.0 SP2 do not either) (SortedCollection waits for them too), `hash` and `description`, whose values no page tells, `isCompatible` with another class, `charLengthInBytes` (code pages), `asHEX` of contents other than one to eight hexadecimal digits, `getValueWithSizeAtPosition` (offset from 0 or 1), `equalsIgnoreCasebyLengthValue` (broken page), growing by `growTo`, the intrinsic objects of `asPicX` and `asCOMP5Object`, the comparisons with code pages and DBCS, and the methods which only the copy of Server Express 4.0 SP2 has (DBCS classes, katakana and hiragana, Unicode, OEM, resources, `ofValues`), see compatibility.md. DBCSCharacterArray: refused, as no page tells what makes a run the double-byte environment it needs (cldbar00, clbase14). |
+| Exceptionmanager, MessageFileHandler | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait (`errorMessage` looks in OOCOBOL.LNG below 10,000, USERDF.LBR\USER.LNG below 65536, else in registered files, clexpt03 of Server Express 4.0 SP2); `getSystemHandler`, as its page tells only that it returns the system handler (clexpt04). The message texts were looked for in sotocc, optocc and emtocc of Server Express 4.0 SP2, by web search ("OOCOBOL.LNG", "class library" "exception" "Micro Focus") and in reference/, and not found; the Wayback Machine, tried again on 2026-12-17 when it was back, has no capture of `*oocobol.lng*` nor of a page of the supportline books named with oocobol, clerr or ooerr; its captures of opexcu and clexpt (oc41books, ocds4140, ocds42, sx2011sp1, sx20books, sx22sp1) have the same tutorial and method pages as the local ones of Server Express 2.0 and 4.0 SP2, without a table of numbers; its search of all of microfocus.com for files ending in .lng or .err answered "Temporarily Offline": to try again for that search, for OOCOBOL.LNG and the tables of exceptions of each version of the cl* pages; MessageFileHandler needs National Language files. |
 | Base: signals | DelegateManager, `setDelegate`, `removeDelegate` and `becomes` of Base, and Dependent are done (see compatibility.md). Waiting: the component framework of Base (`makeComponent`, `connect`, `defineInSocket`, the spies, clbase01 to clbase24), which chapter 19 of "OO Programming with Object COBOL" (opfwcm) describes with `defineOutSignal`, `defineInSignal` and `signal`, of which the class library reference has no pages. |
-| Filename | Names of files of the system, which the file handling of Cobaltite would have to give. |
-| nilobject | Its methods are executed (see compatibility.md) but `storingObjects`, whose page (clnill0b) does not tell what it gives back. |
+| Filename | The methods whose pages tell what they do are executed (see compatibility.md). Waiting: `basename`, `extension`, `path`, `filenameWithOutDir`, `setBasename`, `setExtension` and `setPath`, for a page which tells the class of the object they give back or take; the parts of names other than those of the examples (c:\dos\fred.txt), as on UNIX with "/"; the wildcards and the order of `expandWildcards`, `findFirst` and `findNext`; `IsHidden`, `IsReadOnly` and `IsSystemFile` on each system; `fullfilename`, `AppendDir` and `containsDBCSCharacters`, whose pages are broken. |
 
 Of the [XML and JSON statements](compatibility.md#xml-and-json), DBCS characters are missing for IBM. For documents which are not well formed, the
 codes of IBM are missing, which are in the manual of z/OS XML System Services.
-For [Micro Focus](compatibility.md#xml-of-micro-focus) no page tells what references in a document give with `XMLSS`
-in native code, nor how `XML GENERATE` writes the letters of hexadecimal bytes, an empty element, the declaration for a
-receiver which is not national, and names which start with `xml` (ED and VC 3.0 to 11.0, NX and SE read, 2026-12-17).
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 
@@ -649,20 +619,6 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   enough, see [compatibility.md](compatibility.md#options-in-the-source); `NUMCHECK` with `ABD` for zoned or packed items,
   as numbers which are not valid do not stop programs here. Reference modification with
   `SSRANGE(ZLEN)` in Java.
-- Micro Focus: `DIALECT` with another value than `MF` and `ANS85` (see
-  [compatibility.md](compatibility.md#options-in-the-source); the size of `PROCEDURE-POINTER` of the mainframe
-  dialects is decided there; `micro_focus_run_time_directives` in options.rs fails when one is taken, as it holds
-  them refused), `FDCLEAR"2"` and `"3"` (see there too),
-  `COMS85` from level 13 on, as the compiler does not support the communication module (COBCH1895; up to level 12 see
-  [communication.md](communication.md)), `RM"BEEP"` and `FILE STATUS` with `RM` (see
-  [compatibility.md](compatibility.md#options-in-the-source)), `NOANS85` and `ANS85"SYNTAX"` (see
-  [compatibility.md](compatibility.md#options-in-the-source)), `ISO2002`, as its page (HRCDRHCDIR3V) names behaviours it
-  does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
-  statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
-  page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`, and so the dialects which set
-  `CHARSET"EBCDIC"`, which stay refused (see [compatibility.md](compatibility.md#options-in-the-source)). `DIALECT"RM"` is refused, as its page
-  (GUID-FFB75D4D) sets a subset of the flags of `IBMCOMP` which it does not name, and a flag for `CALL`. `SAA1` and `SAA2`, from the lists of Server Express, set
-  `ODOOSVS`.
 - GnuCOBOL: `CALLFH`, `REMOVE`.
 
 For IBM, using the rest of the record area after a shorter record is told only up to a statement which is not followed,

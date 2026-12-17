@@ -111,24 +111,37 @@ fn ibm_has(version: Option<&str>, name: &str) -> Option<bool> {
 /// in the older books, the table "関数の定義" (`HRLHLHPDF795`) with the pages under it in the newer.
 /// Where products of one level differ, the level has the functions of all of them.
 const OF_MF: &[(u8, &[&str])] = &[
-    // Object COBOL 4.1, whose default is MF"10" (cyadir; section 11.9 of lrpdf7.htm), has 53. FUNCTION
-    // is reserved from MF"7" on (lrares.htm), but the books of levels 7 to 9 (COBOL/2 2.5, Microsoft
-    // COBOL 4.5 and 5.0, COBOL 3.0 and 3.1) are not here, so their functions are not known.
+    // Below level 7 there are none: FUNCTION is a new reserved word "when using MF(7)" (CBL-CMPT.DOC of
+    // Microsoft COBOL 4.5; lrares.htm).
+    (1, &[]),
+    // Level 7, Microsoft COBOL 4.5 ("MF(7)", README.DOC of its first disk), has the functions of the
+    // 1989 Addendum, "fully supported in Microsoft COBOL 4.5" (ibid., "Intrinsic Functions"). Level 8,
+    // the default of the help of Microsoft COBOL 5.0 ("MF "8"", topic MF of cobol2.hlp), has the same
+    // 42: the table of the topic "Intrinsic Functions" (functions) of cobol1.hlp.
+    (
+        7,
+        &[
+            "ACOS", "ANNUITY", "ASIN", "ATAN", "CHAR", "COS", "CURRENT-DATE", "DATE-OF-INTEGER", "DAY-OF-INTEGER",
+            "FACTORIAL", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-PART", "LENGTH", "LOG", "LOG10",
+            "LOWER-CASE", "MAX", "MEAN", "MEDIAN", "MIDRANGE", "MIN", "MOD", "NUMVAL", "NUMVAL-C", "ORD", "ORD-MAX",
+            "ORD-MIN", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "REVERSE", "SIN", "SQRT", "STANDARD-DEVIATION", "SUM",
+            "TAN", "UPPER-CASE", "VARIANCE", "WHEN-COMPILED",
+        ],
+    ),
+    // Object COBOL 4.1, whose default is MF"10" (cyadir; section 11.9 of lrpdf7.htm), has 53. Which
+    // of these 11 came with level 9 (COBOL 3.1) is not known; see [`MF_NOT_KNOWN`].
     (
         10,
         &[
-            "ABS", "ACOS", "ANNUITY", "ASIN", "ATAN", "CHAR", "CHAR-NATIONAL", "COS", "CURRENT-DATE", "DATE-OF-INTEGER",
-            "DAY-OF-INTEGER", "DISPLAY-OF", "E", "EXP", "EXP10", "FACTORIAL",
-            "FRACTION-PART", "INTEGER", "INTEGER-OF-DATE", "INTEGER-OF-DAY", "INTEGER-PART", "LENGTH", "LENGTH-AN", "LOG",
-            "LOG10", "LOWER-CASE", "MAX", "MEAN", "MEDIAN", "MIDRANGE", "MIN", "MOD", "NATIONAL-OF", "NUMVAL", "NUMVAL-C",
-            "ORD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "REVERSE", "SIGN", "SIN", "SQRT",
-            "STANDARD-DEVIATION", "SUM", "TAN", "UPPER-CASE", "VARIANCE", "WHEN-COMPILED",
+            "ABS", "CHAR-NATIONAL", "DISPLAY-OF", "E", "EXP", "EXP10", "FRACTION-PART", "LENGTH-AN", "NATIONAL-OF", "PI",
+            "SIGN",
         ],
     ),
     // Net Express 3.0 and 3.1 (level 11), 4.0 (12) and Server Express 2.0 have these too, 56 in all, and
-    // so have Visual COBOL and Enterprise Developer 3.0 and 4.0 (19). The books of levels 13 to 18 (Net
-    // Express 5.0 to 6.0, Visual COBOL R1 to 2.2) are not here; with the same functions before and
-    // after them, they are taken to have these too.
+    // so have Visual COBOL and Enterprise Developer 2.1 and 2.2 (16), 2.2 Update 1 (17), 2.2 Update 2
+    // and 2.3 (18) (HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and ED23 on amc.rocketsoftware.co.jp),
+    // 3.0 and 4.0 (19). The books of levels 13 to 15 (Net Express 5.1 WS2 to 6.0, Visual COBOL R1) are
+    // not here; with the same functions before and after them, they are taken to have these too.
     (11, &["DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "YEAR-TO-YYYY"]),
     // Visual COBOL and Enterprise Developer 5.0.
     (20, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
@@ -152,12 +165,17 @@ const OF_MF: &[(u8, &[&str])] = &[
     ),
 ];
 
-/// Whether a level of Micro Focus has a function, the latest without one; `None` below the
-/// first level of [`OF_MF`], whose functions are then not known.
+/// The levels of Micro Focus whose functions are not known: level 9 (COBOL 3.1, COBOL Workbench
+/// 3.1) has those of level 8 and maybe some of the 11 which level 10 adds, but no book or release
+/// note of it was found (the sources searched are in compatibility.md).
+const MF_NOT_KNOWN: &[u8] = &[9];
+
+/// Whether a level of Micro Focus has a function, the latest without one; `None` for the levels
+/// of [`MF_NOT_KNOWN`].
 fn mf_has(level: Option<&str>, name: &str) -> Option<bool> {
     let level = match level {
         None => u8::MAX,
-        Some(l) => cobaltite_rules::micro_focus_level(l).and_then(|l| u8::try_from(l).ok()).filter(|l| *l >= OF_MF[0].0)?,
+        Some(l) => cobaltite_rules::micro_focus_level(l).and_then(|l| u8::try_from(l).ok()).filter(|l| !MF_NOT_KNOWN.contains(l))?,
     };
     Some(OF_MF.iter().filter(|(l, _)| *l <= level).any(|(_, added)| added.contains(&name)))
 }

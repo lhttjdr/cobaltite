@@ -276,3 +276,19 @@ fn values_of_conditions() {
     check_item("01 A PIC 9.\n 88 C VALUE 1,2,3.", &[]);
     check_item("01 A PIC 9.\n 88 C VALUE 1,12.", &["~A cannot have the value 12 of C"]);
 }
+
+/// The picture of an external floating-point item has the form of HRLHLHPDF401IMG (rule 12 of HRLHLHPDF40G of
+/// Micro Focus; the same on p. 214 of the Language Reference of Enterprise COBOL 6.4): a sign before the
+/// significand and before the exponent. GnuCOBOL takes other forms too.
+#[test]
+fn external_floating_point_pictures() {
+    let data = "01 F1 PIC +9.99E+99.\n01 F2 PIC 9.99E+99.\n01 F3 PIC +9.99E99.";
+    let wrong = [
+        "~picture 9.99E+99 is not one of an external floating-point item: a sign must be right before the significand (HRLHLHPDF401IMG, rule 12 of HRLHLHPDF40G)",
+        "~picture +9.99E99 is not one of an external floating-point item: a sign must be right before the exponent (HRLHLHPDF401IMG, rule 12 of HRLHLHPDF40G)",
+    ];
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm] {
+        assert_eq!(found_with(data, "DISPLAY F1.", Options::of(dialect)), wrong, "{dialect:?}");
+    }
+    assert_eq!(found_with(data, "DISPLAY F1.", Options::of(Dialect::GnuCobol)), Vec::<String>::new());
+}

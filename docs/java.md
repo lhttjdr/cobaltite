@@ -118,7 +118,7 @@ interpreter decides what is right, and the tests compare with it.
   and IdentitySet, Association and the intrinsic classes do, as the class library of cobaltite-runtime does them, with
   the same messages; a class of CLASS-CONTROL as an argument is a local variable which `Cobol.Objects.libraryClass`
   gives; a method of the class library reads an argument, and puts characters into the item after `RETURNING`, in its
-  `Cobol.Area`, so that each data item of `INVOKE` has one. The methods which can have the name are then called as programs are, `doesNotUnderstand` without the arguments.
+  `Cobol.Area`, so that each data item of `INVOKE` has one. The methods which can have the name are then called as programs are, `doesNotUnderstand` without the arguments, between `Cobol.Objects.understanding` and `understood`, which keep the message for "whatdidntIUnderstand".
   The WORKING-STORAGE of a method, which all its invocations share (OOCTRL(-W)), is static fields of its class, and so is that of an object or class object with -W, which all its objects share. The
   `PROCEDURE DIVISION` of a class is `initialize` of its `KIND`, executed before the first message, those of the
   classes it inherits from first. A paragraph of a class which inherits `WITH DATA` extends that of the other class,
@@ -128,8 +128,8 @@ interpreter decides what is right, and the tests compare with it.
   that, or a class has a method twice with its extensions. An invocation of one is in a new `Factory` or `Instance`
   of the extension for the object, which has no data of its own; `WITH DATA` it points to that of the class it
   extends. `SUPER` in it is of that class. Refused: a group or an area in the WORKING-STORAGE of a method or, with -W, of an object or class object; a group,
-  table or redefinition which a class inherits `WITH DATA`; the class WORKING-STORAGE or `PROCEDURE DIVISION` of a
-  class extension; "copy" of an object whose data has groups or tables (when it is executed); two methods of one
+  table or redefinition which a class inherits `WITH DATA`; the `PROCEDURE DIVISION` of a
+  class extension, which the IR refuses too; "copy" of an object whose data has groups or tables (when it is executed); two methods of one
   paragraph whose names differ only in case. SortedCollection, Callback, entryCallback and the ExceptionManager
   execute methods written in COBOL: the sort method and "lessThanOrEqual" (opfwcl, rhclex05), the method of a Callback
   (clcalb05), the program of an entryCallback (clentr08) and the exception handler (clexpt06, 20.2). A method or a

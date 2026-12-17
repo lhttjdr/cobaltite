@@ -110,6 +110,9 @@ fn what_is_shown() {
     display(&format!("{full} 'X' AT 0202 WITH BLANK LINE"), "2,3", "ABCDE\n X\nKLMNO\n");
     display(&format!("{full} 'X' AT 0202 WITH BLANK SCREEN"), "2,3", "\n X\n");
     display(&format!("{full} 'X' AT 0202 WITH ERASE EOL"), "2,3", "ABCDE\nFX\nKLMNO\n");
+    // With OLDBLANKLINE BLANK LINE is as ERASE EOL (HRCDRHCDIR4O).
+    let old = typed(&format!("$SET OLDBLANKLINE\n{}", source("", data, &format!("{full} 'X' AT 0202 WITH BLANK LINE."))), "[]");
+    assert_eq!(old.rsplit("--- screen ").next().unwrap(), end("2,3", "ABCDE\nFX\nKLMNO\n"), "{old}");
     display("DISPLAY '*' AT 0101 WITH SIZE 5", "1,6", "*\n");
     display("DISPLAY ALL 'ab' AT 0178 WITH SIZE 7", "2,5", &format!("{}aba\nabab\n", " ".repeat(77)));
     display("DISPLAY 'ABCDE' AT 0101 WITH SIZE 3 'X'", "1,5", "ABCX\n");

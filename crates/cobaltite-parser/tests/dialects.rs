@@ -3162,6 +3162,41 @@ fn micro_focus_by_the_diagrams_of_3_0() {
     assert_ne!(objections(headerless, "GC"), [""; 0]);
 }
 
+/// What 5.0 added, which level 19 (3.0 and 4.0) reports and level 20 takes: `FROM` a literal in
+/// `RELEASE` and `REWRITE` (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03), `THREAD-LOCAL` in a file
+/// description (lrpdf302), and in `METHOD-ID` what lrpdf109 does not draw. What it draws is taken
+/// at level 19, and so is all of `CLASS-ID` of 5.0, which the class header of the managed COBOL
+/// reference of 3.0 has (GUID-44DDA603), although lrpdfx03 does not draw it.
+#[test]
+fn micro_focus_what_5_0_added() {
+    let file = |fd: &str, statement: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL.\n\
+             SELECT F ASSIGN TO 'X'.\nDATA DIVISION. FILE SECTION. FD F{fd}. 01 R PIC X.\nPROCEDURE DIVISION.\nMAIN.\n{statement}\n"
+        )
+    };
+    let class = |header: &str| format!("CLASS-ID C1 {header}.\nEND CLASS C1.\n");
+    let method = |header: &str| format!("CLASS-ID. C1.\nMETHOD-ID M1 {header}.\nPROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.\n");
+    let mut added = vec![file("", "REWRITE R FROM \"X\"."), file("", "RELEASE R FROM \"X\"."), file(" IS THREAD-LOCAL", "CONTINUE.")];
+    for h in ["SYNC", "STATIC", "IS STATIC", "EXTENSION", "PUBLIC", "INTERNAL PROTECTED", "FINAL", "ABSTRACT", "ATTRIBUTE ATT1", "USING PAR1"] {
+        added.push(method(h));
+    }
+    for source in &added {
+        assert_ne!(objections(source, "MF:19"), [""; 0], "{source}");
+        assert_eq!(objections(source, "MF:20"), [""; 0], "{source}");
+    }
+    let mut drawn = vec![file("", "REWRITE R FROM R."), file("", "RELEASE R FROM R.")];
+    for h in ["IS PARTIAL", "IS FINAL IS ABSTRACT", "INHERITS FROM TS1", "USING PAR1", "STATIC", "PUBLIC", "INTERNAL", "PARTIAL", "FINAL", "ATTRIBUTE ATT1", "IMPLEMENTS TS2"] {
+        drawn.push(class(h));
+    }
+    for h in ["IS PUBLIC", "IS INTERNAL PROTECTED", "OVERRIDE", "REDEFINE", "IS FINAL", "IS ABSTRACT", "CUSTOM-ATTRIBUTE IS CLS1", "FOR IF1"] {
+        drawn.push(method(h));
+    }
+    for source in &drawn {
+        assert_eq!(objections(source, "MF:19"), [""; 0], "{source}");
+    }
+}
+
 /// The boxes of FLAG by level, where those of 3.0 to 5.0 differ from those of 6.0 to 11.0: an
 /// icon of a mark may name levels (`ICONISO2002>=21`).
 #[test]
@@ -3207,6 +3242,74 @@ fn micro_focus_flag_by_the_boxes_of_its_level() {
     assert!(!flagged("MF:20", "ISO2002", (&plain, falsity), (&plain, truth)));
     assert!(flagged("MF:20", "ENTCOBOL", (&plain, falsity), (&plain, truth)));
     assert!(!flagged("MF:21", "ENTCOBOL", (&plain, falsity), (&plain, truth)));
+}
+
+/// The boxes of SET by level: format 4 of 4.0 to 6.0, ISO2002 MF, beside format 3, VSC2, with OF
+/// not underlined (HRLHLHPDFC55IMG, HRLHLHPDFC10IMG), and FALSE of format 2, without a box in 4.0
+/// and 5.0 (HRLHLHPDFC09IMG) and boxed MF ENT ISO2002 from 6.0 (GUID-5A2A8882).
+#[test]
+fn micro_focus_flag_of_set_by_level() {
+    let words = |level: &str, flag: &str, statement: &str| {
+        let source = format!(
+            "$SET FLAG\"{flag}\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n\
+             WORKING-STORAGE SECTION. 01 P1 USAGE POINTER. 01 P2 USAGE POINTER. 01 C PIC X. 88 C1 VALUE 'A'.\n\
+             LINKAGE SECTION. 01 L1 PIC X. 01 L2 PIC X.\nPROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n"
+        );
+        objections(&source, level).len()
+    };
+    let flagged = |level: &str, flag: &str, statement: &str| words(level, flag, statement) > words(level, flag, "CONTINUE.");
+    // ADDRESS without OF is of format 4 alone, below level 22.
+    for set in ["SET ADDRESS L1 TO ADDRESS L2.", "SET P1 TO ADDRESS L2.", "SET ADDRESS L1 TO NULL.", "SET ADDRESS L1 TO P2."] {
+        for level in ["MF:19", "MF:20", "MF:21"] {
+            assert!(!flagged(level, "ISO2002", set), "{level} {set}");
+            assert!(flagged(level, "COBOL370", set), "{level} {set}");
+        }
+    }
+    // With OF, either format: neither ISO2002 nor VSC2 reports it below level 22; ISO2002 from 22.
+    for set in ["SET ADDRESS OF L1 TO ADDRESS OF L2.", "SET P1 TO P2.", "SET ADDRESS OF L1 TO NULL."] {
+        assert!(!flagged("MF:21", "ISO2002", set), "{set}");
+        assert!(!flagged("MF:21", "COBOL370", set), "{set}");
+        assert!(flagged("MF:22", "ISO2002", set), "{set}");
+        assert!(!flagged("MF:22", "COBOL370", set), "{set}");
+    }
+    // FALSE: under the icon ANS85 of the format at levels 19 and 20; MF ENT ISO2002 from 21.
+    assert!(!flagged("MF:20", "ANS85", "SET C1 TO FALSE."));
+    assert!(flagged("MF:21", "ANS85", "SET C1 TO FALSE."));
+    assert!(!flagged("MF:21", "ISO2002", "SET C1 TO FALSE."));
+}
+
+/// The headers of classes and methods by level: IS before each of PARTIAL, FINAL and ABSTRACT in
+/// CLASS-ID is of 3.0 and 4.0 (lrpdfx03), one IS before them all of 5.0 to 11.0 (CLASSIDID2010IMG),
+/// and IS FINAL IS ABSTRACT of object COBOL at every level (HRLHLHOOXT02); CUSTOM-ATTRIBUTE IS in
+/// METHOD-ID is of 3.0 and 4.0 (lrpdf109), the attribute clause in its place from 5.0
+/// (GUID-AFDE1C5D). USING of CLASS-ID and REDEFINE of METHOD-ID have no box in 3.0 and 4.0, under
+/// the icons ISO2002 and MF of their pages, and the box NET JVM from 5.0. FLAG does not report
+/// format 21 of SET, a data item of .NET (GUID-CAD90412): only the types of .NET would tell it from
+/// format 6.
+#[test]
+fn micro_focus_class_and_method_headers_by_level() {
+    let class = |header: &str| format!("CLASS-ID C1 {header}.\nEND CLASS C1.\n");
+    let method = |header: &str| format!("CLASS-ID. C1.\nMETHOD-ID M1 {header}.\nPROCEDURE DIVISION.\nEND METHOD.\nEND CLASS C1.\n");
+    for source in [class("IS PARTIAL IS FINAL"), class("IS ABSTRACT IS PARTIAL"), method("CUSTOM-ATTRIBUTE IS CLS1")] {
+        assert_eq!(objections(&source, "MF:19"), [""; 0], "{source}");
+        assert_ne!(objections(&source, "MF:20"), [""; 0], "{source}");
+        assert_ne!(objections(&source, "MF"), [""; 0], "{source}");
+    }
+    for source in [class("IS FINAL IS ABSTRACT"), class("IS PARTIAL FINAL ABSTRACT"), class("PARTIAL")] {
+        assert_eq!(objections(&source, "MF"), [""; 0], "{source}");
+    }
+    let flagged = |level: &str, source: &str, base: &str| {
+        let with = |s: &str| objections(&format!("$SET FLAG\"ISO2002\" FLAGAS\"S\"\n{s}"), level).len();
+        with(source) > with(base)
+    };
+    for (source, base) in [(class("USING PAR1"), class("")), (method("REDEFINE"), method(""))] {
+        assert!(!flagged("MF:19", &source, &base), "{source}");
+        assert!(flagged("MF:20", &source, &base), "{source}");
+    }
+    let set = |statement: &str| {
+        format!("$SET FLAG\"ANS85\" FLAGAS\"S\"\nIDENTIFICATION DIVISION. PROGRAM-ID. P.\nPROCEDURE DIVISION.\nMAIN.\n{statement}\nSTOP RUN.\n")
+    };
+    assert_eq!(objections(&set("SET ID18 TO ID19."), "MF").len(), objections(&set("CONTINUE."), "MF").len());
 }
 
 /// The JVM COBOL reference of Visual COBOL 11.0 (GUID-8C5F2B20), and what of it only Enterprise

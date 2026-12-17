@@ -2305,7 +2305,7 @@ fn by_box_icons(tree: &Rc<Tree>, dialect: &Dialect) -> Vec<(TokenRef, &'static s
     // HRLHLHPDFC06IMG (SEARCH ALL): the key on the right OSVS.
     found.extend(reversed_search_keys(tree).into_iter().map(|(t, what)| (t, what, &["OSVS"][..])));
     // HRLHLHPDFC03 (SET): the formats of pointers, object references and condition values.
-    found.extend(set_format_uses(tree));
+    found.extend(set_format_uses(tree, level));
     // HRLHLHPDFC45IMG (START format 3, of a thread): MF.
     found.extend(start_thread_uses(tree).into_iter().map(|(t, what)| (t, what, &["MF"][..])));
     // GUID-53ED6D97 (CALL): procedure-pointer-1 MF COB370.
@@ -2805,8 +2805,10 @@ fn procedure_pointer_calls(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str)> {
 /// C41IMG to C44IMG); a condition value, format 20 (NET JVM, GUID-7E83ECBD). The grammar takes
 /// them as the formats of indexes and conditions, whose words they share, so the usages of the
 /// program are collected first. The data of .NET of format 21 (GUID-CAD90412) is not told from an
-/// index data item of format 6 by a usage, so it is not here.
-fn set_format_uses(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'static str])> {
+/// index data item of format 6 by a usage, so it is not here. Below level 22 (4.0 to 6.0), a pointer
+/// with TO is of format 4 too, ISO2002 MF (HRLHLHPDFC55IMG), which the grammar tells where it is
+/// ADDRESS without OF.
+fn set_format_uses(tree: &Rc<Tree>, level: u32) -> Vec<(TokenRef, &'static str, &'static [&'static str])> {
     let find = |t: &Rc<Tree>, name: &str| {
         let mut todo = vec![t.clone()];
         while let Some(n) = todo.pop() {
@@ -2879,6 +2881,7 @@ fn set_format_uses(tree: &Rc<Tree>) -> Vec<(TokenRef, &'static str, &'static [&'
                 let Some((token, kind)) = target.take().or(value) else { break };
                 let by = text == "UP" || text == "DOWN";
                 let (what, icons): (&'static str, &'static [&'static str]) = match (kind, by) {
+                    ("pointer", false) if level < 22 => ("SET of a pointer", &["VSC2", "ISO2002", "MF"]),
                     ("pointer", false) => ("SET of a pointer", &["VSC2"]),
                     ("pointer", true) => ("SET of a pointer UP or DOWN", &["ISO2002", "MF"]),
                     ("object reference", _) => ("SET of an object reference", &["ISO2002", "MF"]),
