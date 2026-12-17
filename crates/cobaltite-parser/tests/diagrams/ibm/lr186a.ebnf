@@ -1,0 +1,6 @@
+id: lr186a
+page: 186 RECORD clause, format 1
+versions: 4.2-6.4
+place: file-description
+---
+RECORD [ CONTAINS ] integer-3 [ CHARACTERS ]

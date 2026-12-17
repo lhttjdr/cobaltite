@@ -1,0 +1,7 @@
+id: lr346a
+page: 346 GOBACK statement
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+GOBACK

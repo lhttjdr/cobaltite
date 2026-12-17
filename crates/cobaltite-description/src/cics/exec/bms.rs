@@ -2,7 +2,7 @@
 
 use cobaltite_runtime::cics::{Command, Value};
 
-use super::{has, option, raised, wrong, Control, Done, Executes, Handle, Store, Stop};
+use super::{has, option, raised, wrong, Control, Done, Executes, Handle, Store, Stop, Tasks};
 use crate::executing::Problem;
 use crate::cics::bms::{attribute_bits, bits, Fit, Map, Mapset, Page, Place, Placed, Screen, Symbolic};
 use crate::cics::{Entered, Input, Paging};
@@ -273,52 +273,78 @@ pub trait Maps: Executes {
         if !is_paging {
             return Ok(self.tells(c, &out)?);
         }
-        if self.state().paged.is_some() {
+        let chain = self.state_mut().paged.take();
+        // In a transaction which the chain request started, the message makes a new level, or
+        // is queued (SC33-0511-1 (1991) pp. 127-128).
+        let is_chaining = chain.as_ref().is_some_and(|c| c.is_chaining);
+        if chain.is_some() && !is_chaining {
+            self.state_mut().paged = chain;
             return wrong(format!("not supported: a second logical message of PAGING, while CSPG has not shown the first: {}", c.text));
         }
+        let mut chain = chain.unwrap_or_default();
         let Some(codes) = self.description().and_then(|d| d.cics.as_ref()).and_then(|c| c.paging.clone()) else {
             return wrong(format!("PAGING needs `cics.paging` in the description, with the codes of CSPG: {}", c.text));
         };
         // AUTOPAGE and NOAUTOPAGE are not for 3270 displays (dfhp4_sendpage).
-        let mut paged = Paged { pages: message.stored, erases: message.erases, frsets: message.frsets, shown: None, operpurge: has(c, "OPERPURGE") };
+        let paged = Paged { pages: message.stored, erases: message.erases, frsets: message.frsets, shown: None, operpurge: has(c, "OPERPURGE") };
         if has(c, "RETAIN") || has(c, "RELEASE") {
+            // "If the new transaction uses BMS in PAGING mode, and RETAIN or RELEASE is specified
+            // in the SEND PAGE command in the application program, the output will be chained to
+            // existing output, and a new level of chaining will be created" (SC33-0511-1 (1991)
+            // p. 127).
+            let top = chain.levels.len();
+            chain.levels.push(paged);
+            chain.current = top;
             // The first page goes to the terminal at once (dfhp320).
-            let mut out = self.shows(&mut paged, 0);
+            let mut out = self.shows(&mut chain.levels[top], 0);
             if has(c, "RELEASE") {
                 // The task ends, and CSPG shows the others (dfhp320).
                 self.tells(c, &out)?;
-                self.state_mut().paged = Some(paged);
+                self.state_mut().paged = Some(chain);
                 return Ok(());
             }
             // RETAIN: what CSPG does, within the task, until the message is purged (dfhp320,
             // dfhp322).
-            loop {
+            chain.retained = Some(top);
+            while chain.levels.len() > top {
                 let Some(input) = self.next_input() else {
                     self.tells(c, &out)?;
                     return wrong(format!("SEND PAGE RETAIN waits for the operator, but the description has no more inputs: {}", c.text));
                 };
                 out.push(typed(&input));
-                match self.cspg(&mut paged, &input, &codes, &c.text)? {
+                match self.cspg(&mut chain, &input, &codes, &c.text)? {
                     Request::Done(shown) => out.extend(shown),
-                    Request::Purged(shown) => {
-                        out.extend(shown);
-                        break;
-                    }
-                    Request::Other if paged.operpurge => {
+                    Request::Chained => unreachable!("CSPG refuses the chain request while RETAIN waits"),
+                    // "A transaction is displaying pages at the terminal. Before the operator can
+                    // continue with the transaction, the message must be purged" (DFHTP4115).
+                    Request::Other if chain.levels[top].operpurge => out.push("DFHTP4115".into()),
+                    Request::Other if top > 0 => {
                         self.tells(c, &out)?;
-                        return wrong(format!("not supported: the input in line {}, which is no request of CSPG, with OPERPURGE, as no page says what CSPG does with it: {}", input.line, c.text));
+                        return wrong(format!("not supported: the input in line {}, which is no request of CSPG, while there are levels of the chain below that of RETAIN: SC33-0511-1 (1991) p. 128 says only that the levels above the current one are deleted, and no page says what becomes of the others: {}", input.line, c.text));
                     }
                     // It deletes the message, and the program receives it (dfhp322).
                     Request::Other => {
+                        chain.levels.pop();
                         self.gives_back_input();
-                        break;
                     }
                 }
+            }
+            chain.retained = None;
+            if !chain.levels.is_empty() || !chain.queued.is_empty() || chain.is_chaining {
+                self.state_mut().paged = Some(chain);
             }
             return Ok(self.tells(c, &out)?);
         }
         let pages = paged.pages.len();
-        self.state_mut().paged = Some(paged);
+        if is_chaining {
+            // "If neither RETAIN nor RELEASE is specified, the output from the second transaction
+            // is queued as a new message for the terminal, and is not received until all earlier
+            // messages have been terminated" (SC33-0511-1 (1991) p. 128).
+            chain.queued.push(paged);
+        } else {
+            chain.levels.push(paged);
+        }
+        self.state_mut().paged = Some(chain);
         Ok(self.tells(c, &[format!("{pages} pages for CSPG")])?)
     }
 
@@ -352,9 +378,11 @@ pub trait Maps: Executes {
         }
     }
 
-    /// What CSPG does with an input: a request to retrieve a page, or to purge the message
-    /// (dfha72e, dfha72c), which begins with the code of PGRET or PGPURGE, after ENTER.
-    fn cspg(&mut self, paged: &mut Paged, input: &Input, codes: &Paging, text: &str) -> Done<Request> {
+    /// What CSPG does with an input: a request to retrieve a page, to purge a message, to chain
+    /// a transaction or to copy the page (dfha72e, dfha72c; SC33-0511-1 (1991) pp. 123-131),
+    /// which begins with the code of PGRET, PGPURGE, PGCHAIN or PGCOPY, after ENTER. The chain
+    /// has a level.
+    fn cspg(&mut self, chain: &mut Chain, input: &Input, codes: &Paging, text: &str) -> Done<Request> {
         let typed = match &input.what {
             Entered::Text(t) if input.key.0 == "ENTER" => String::from_utf8_lossy(t).trim_end().to_string(),
             _ => return Ok(Request::Other),
@@ -363,21 +391,89 @@ pub trait Maps: Executes {
         let refused = |what: &str| wrong(format!("not supported: the request {typed} of CSPG in line {line}, {what}: {text}"));
         // A message of CSPG on the screen; the paging goes on ("Other processing continues").
         let tells = |message: &str| Ok(Request::Done(vec![message.to_string()]));
+        let is_shown = chain.levels[chain.current].shown.is_some();
+        // The number of a message is made up by CICS, and only the display of P/Q, which no page
+        // shows, tells it (SC33-0511-1 (1991) p. 126).
+        let names_message = "which names a message by the number which CICS gives it";
         if let Some(rest) = typed.strip_prefix(&codes.purge) {
             if rest.contains(',') {
-                return refused("which names a message, as there is only one");
+                return refused(names_message);
             }
-            return match rest {
-                // The message, and those chained to it (dfha72c); DFHTP4122 for A.
-                "A" => Ok(Request::Purged(vec!["purged".into(), "DFHTP4122".into()])),
-                "B" | "C" => Ok(Request::Purged(vec!["purged".into()])),
-                "H" | "R" => refused("which is for chained or routed messages"),
+            let mut out = vec!["purged".to_string()];
+            match rest {
+                // "Terminate all logical messages destined for and being displayed on that
+                // terminal" (SC33-0511-1 (1991) p. 130); DFHTP4122.
+                "A" => {
+                    chain.levels.clear();
+                    chain.queued.clear();
+                    out.push("DFHTP4122".into());
+                }
+                // "The logical message being displayed on that terminal and all logical messages
+                // chained to it" (p. 130).
+                "B" => chain.levels.clear(),
+                // "Terminate the current (level) logical message and any messages chained below
+                // it" (p. 130).
+                "C" => chain.levels.truncate(chain.current),
+                // "Terminate all logical messages chained to the base logical message" (p. 130).
+                "H" if chain.levels.len() == 1 => out.clear(),
+                "H" => chain.levels.truncate(1),
+                // "Terminate all logical messages queued for immediate delivery (routed) to the
+                // terminal" (p. 130): none are, as ROUTE is refused and CMSG is not there.
+                "R" if !is_shown => return refused("before a page is shown, when no page is being displayed which it shows again"),
+                "R" => out.clear(),
                 // "Page PURGE function must be A, B, C, H, or R" (DFHTP4111).
-                _ => tells("DFHTP4111"),
-            };
+                _ => return tells("DFHTP4111"),
+            }
+            // "After an erase, the last message still in the chain is displayed" (p. 129); with
+            // H "the page of the base message that was most recently displayed", with R "the page
+            // that was being displayed" (p. 130).
+            if !chain.levels.is_empty() {
+                if rest != "R" {
+                    chain.current = chain.levels.len() - 1;
+                }
+                let level = &mut chain.levels[chain.current];
+                if let Some(n) = level.shown {
+                    out.extend(self.shows(level, n));
+                }
+            }
+            return Ok(Request::Done(out));
         }
-        if codes.chain.as_deref().is_some_and(|c| typed.starts_with(c)) {
-            return refused("which chains a transaction, whose pages make a new level, as no page read of CICS TS says what CSPG shows then (dfha72b could not be read)");
+        if let Some(rest) = codes.chain.as_deref().and_then(|c| typed.strip_prefix(c)) {
+            // "If RETAIN is specified, no further chaining ... can be performed until the second
+            // logical message has been terminated. Further chaining requests are rejected"
+            // (p. 127).
+            if chain.retained.is_some() {
+                return refused("while SEND PAGE RETAIN waits, when \"further chaining requests are rejected\" (SC33-0511-1 (1991) p. 127) with a message which no page names");
+            }
+            // "You can chain a new transaction only while you are viewing the last logical level"
+            // (p. 129).
+            if !is_shown {
+                return refused("before a page is shown, as one chains \"while you are viewing\" a level (SC33-0511-1 (1991) p. 129)");
+            }
+            let transaction = rest.split(' ').next().unwrap_or_default().to_uppercase();
+            if transaction.is_empty() || transaction.len() > 4 {
+                return refused("which names no transaction, as no page says what CSPG does then");
+            }
+            // "Messages at levels higher than the current level are automatically purged (if
+            // OPERPURGE has not been specified ...), or you will be asked to purge them" (p. 127).
+            if chain.levels[chain.current + 1..].iter().any(|p| p.operpurge) {
+                return refused("below a level of OPERPURGE, when \"you will be asked to purge them\" (SC33-0511-1 (1991) p. 127) in a way which no page shows");
+            }
+            let cics = self.description().and_then(|d| d.cics.as_ref());
+            let Some(terminal) = cics.and_then(|c| c.terminal.clone()) else {
+                return refused("as the description has no `terminal`, at which the transaction is started");
+            };
+            let name = cics.and_then(|c| c.transactions.get(&transaction)).cloned();
+            let Some((program, has_cics)) = name.and_then(|n| self.program_named(&n)) else {
+                return refused("as `transactions` of the description gives no program of the sources for the transaction");
+            };
+            if !has_cics {
+                return refused("whose program has nothing of CICS");
+            }
+            chain.levels.truncate(chain.current + 1);
+            chain.is_chaining = true;
+            self.chains(transaction, program, terminal);
+            return Ok(Request::Chained);
         }
         if let Some(to) = codes.copy.as_deref().and_then(|c| typed.strip_prefix(c)) {
             // "The terminal identifier termid is unknown or is not supported" (DFHTP4112): the
@@ -389,24 +485,54 @@ pub trait Maps: Executes {
                 None => refused("as the description has no `terminal`, which it copies to if it is that one"),
             };
         }
-        let Some(rest) = typed.strip_prefix(&codes.retrieve) else { return Ok(Request::Other) };
-        if rest.starts_with('(') {
-            return refused("with a level, which is for chained messages");
-        }
-        if rest.contains(',') {
-            return refused("which names a message, as there is only one");
-        }
-        let last = paged.pages.len();
-        let shown = paged.shown;
+        let Some(mut rest) = typed.strip_prefix(&codes.retrieve) else { return Ok(Request::Other) };
         let is_number = |r: &str| !r.is_empty() && r.bytes().all(|b| b.is_ascii_digit());
+        let starts_number = |r: &str| r.starts_with(|c: char| c.is_ascii_digit() || c == '+' || c == '-');
+        // The level of the chain, in parentheses: n, +n, -n, P, C (the default), N or L
+        // (SC33-0511-1 (1991) p. 124).
+        let mut level = chain.current;
+        if let Some(after) = rest.strip_prefix('(') {
+            let Some((a, b)) = after.split_once(')') else { return refused("whose level has no `)`") };
+            let current = chain.current + 1;
+            let signed = a.strip_prefix(['+', '-']).unwrap_or(a);
+            let wanted = match a {
+                "C" => Some(current),
+                "P" => current.checked_sub(1),
+                "N" => Some(current + 1),
+                "L" => Some(chain.levels.len()),
+                // "The system expected a decimal value (for a page or chain number)" (DFHTP4127).
+                _ if starts_number(a) && !is_number(signed) => return tells("DFHTP4127"),
+                _ if is_number(a) => a.parse().ok(),
+                _ if a.starts_with('+') => signed.parse().ok().map(|n: usize| current + n),
+                _ if a.starts_with('-') => signed.parse().ok().and_then(|n| current.checked_sub(n)),
+                _ => return refused("whose level is none of n, +n, -n, P, C, N and L (SC33-0511-1 (1991) p. 124), as no page says what CSPG tells then"),
+            };
+            // "Chain value chain is less than 1 or greater than the level of chaining allowed"
+            // (DFHTP4107).
+            match wanted {
+                Some(n) if (1..=chain.levels.len()).contains(&n) => level = n - 1,
+                _ => return tells("DFHTP4107"),
+            }
+            rest = b;
+        }
+        // "Your message request cannot be done while another message is being displayed"
+        // (DFHTP4116): a message by its number, or the display of P/Q.
+        if rest.contains(',') || rest == "Q" {
+            return match (is_shown, rest) {
+                (true, _) => tells("DFHTP4116"),
+                (false, "Q") => refused("which lists the messages for the terminal, in pages which no page shows (SC33-0511-1 (1991) p. 126, DFHTP4117)"),
+                (false, _) => refused(names_message),
+            };
+        }
+        let last = chain.levels[level].pages.len();
+        let shown = chain.levels[level].shown;
         let signed = rest.strip_prefix(['+', '-']).unwrap_or(rest);
         let wanted = match (rest, shown) {
             ("", _) => return refused("which has no operation (dfha72e)"),
             ("X", _) => return Ok(Request::Other),
             ("A", _) => return refused("which is for printers"),
-            ("Q", _) => return refused("which lists the messages for the terminal, in a form which no page shows (DFHTP4110)"),
             // "The system expected a decimal value for a page or chain number" (DFHTP4127).
-            (_, _) if rest.starts_with(|c: char| c.is_ascii_digit() || c == '+' || c == '-') && !is_number(signed) => return tells("DFHTP4127"),
+            (_, _) if starts_number(rest) && !is_number(signed) => return tells("DFHTP4127"),
             // "Page RETRIEVE function must be A, C, L, N, P, Q, or a number" (DFHTP4110).
             (_, _) if !matches!(rest, "C" | "L" | "N" | "P") && !is_number(signed) => return tells("DFHTP4110"),
             ("L", _) => Some(last),
@@ -426,7 +552,10 @@ pub trait Maps: Executes {
             },
         };
         match wanted {
-            Some(p) if (1..=last).contains(&p) => Ok(Request::Done(self.shows(paged, p - 1))),
+            Some(p) if (1..=last).contains(&p) => {
+                chain.current = level;
+                Ok(Request::Done(self.shows(&mut chain.levels[level], p - 1)))
+            }
             // "Requested page pageno does not exist (it is less than 1 or more than the number
             // of pages in the message)": "The last valid page displayed is still the current
             // page" (DFHTP4108).
@@ -434,50 +563,77 @@ pub trait Maps: Executes {
         }
     }
 
-    /// The task ended: CSPG shows the pages of a message of PAGING which SEND PAGE left, as
-    /// the inputs after the task ask (dfhp320, dfha724).
-    fn cspg_after_task(&mut self) -> Result<(), Problem> {
-        let Some(mut paged) = self.state_mut().paged.take() else { return Ok(()) };
-        let codes = self.description().and_then(|d| d.cics.as_ref()).and_then(|c| c.paging.clone()).expect("SEND PAGE looked for it");
-        let mut out = Vec::new();
-        if paged.shown.is_none() {
-            // CSPG starts by itself with ATI, else by a request of the operator (dfhp320).
+    /// The message which comes next: when all levels of the chain are terminated, the first one
+    /// queued ("not received until all earlier messages have been terminated", SC33-0511-1
+    /// (1991) p. 128). CSPG shows its first page by itself with ATI, else at a request of the
+    /// operator (dfhp320).
+    fn comes_next(&mut self, chain: &mut Chain, codes: &Paging, out: &mut Vec<String>) -> Result<(), Problem> {
+        if chain.levels.is_empty() && !chain.queued.is_empty() {
+            chain.levels.push(chain.queued.remove(0));
+            chain.current = 0;
+        }
+        let Some(level) = chain.levels.get_mut(chain.current) else { return Ok(()) };
+        if level.shown.is_none() {
             match codes.ati {
-                Some(true) => out.extend(self.shows(&mut paged, 0)),
+                Some(true) => out.extend(self.shows(level, 0)),
                 Some(false) => {}
                 None => return Err(Problem::Text("the description needs `ati` in `cics.paging`, as CSPG starts by itself at the end of the task only with ATI (dfhp320)".into())),
             }
         }
-        let mut is_on = true;
+        Ok(())
+    }
+
+    /// The task ended: CSPG shows the pages of the messages of PAGING which SEND PAGE left, as
+    /// the inputs after the task ask (dfhp320, dfha724). After a chain request it waits for the
+    /// transaction, and goes on when that has ended: "When the new transaction terminates,
+    /// anything else you enter will be interpreted as a paging command" (SC33-0511-1 (1991)
+    /// p. 127).
+    fn cspg_after_task(&mut self) -> Result<(), Problem> {
+        let Some(mut chain) = self.state_mut().paged.take() else { return Ok(()) };
+        chain.is_chaining = false;
+        let codes = self.description().and_then(|d| d.cics.as_ref()).and_then(|c| c.paging.clone()).expect("SEND PAGE looked for it");
+        let mut out = Vec::new();
+        self.comes_next(&mut chain, &codes, &mut out)?;
         while let Some(input) = self.next_input() {
             out.push(typed(&input));
-            if !is_on {
-                // "Attempting to PURGE, COPY or CHAIN, but no pages are currently connected to this
-                // terminal" (DFHTP4103).
+            if chain.levels.is_empty() {
                 let typed = match &input.what {
-                    Entered::Text(t) if input.key.0 == "ENTER" => String::from_utf8_lossy(t).to_string(),
+                    Entered::Text(t) if input.key.0 == "ENTER" => String::from_utf8_lossy(t).trim_end().to_string(),
                     _ => String::new(),
                 };
+                // "Attempting to PURGE, COPY or CHAIN, but no pages are currently connected to this
+                // terminal" (DFHTP4103).
                 let others = [Some(&codes.purge), codes.chain.as_ref(), codes.copy.as_ref()];
                 if others.into_iter().flatten().any(|c| typed.starts_with(c.as_str())) {
                     out.push("DFHTP4103".into());
                     continue;
                 }
-                match self.cspg(&mut paged, &input, &codes, "after the task").map_err(problem)? {
+                match typed.strip_prefix(&codes.retrieve) {
+                    Some("Q") => {
+                        return Err(Problem::Text(format!("not supported: the request {typed} of CSPG in line {}, which lists the messages for the terminal, in pages which no page shows (SC33-0511-1 (1991) p. 126, DFHTP4117)", input.line)));
+                    }
                     // No pages are waiting (dfha7p5, DFHTP4104).
-                    Request::Done(_) | Request::Purged(_) => out.push("DFHTP4104".into()),
-                    Request::Other => break,
+                    Some(_) => out.push("DFHTP4104".into()),
+                    None => break,
                 }
                 continue;
             }
-            match self.cspg(&mut paged, &input, &codes, "after the task").map_err(problem)? {
-                Request::Done(shown) => out.extend(shown),
-                Request::Purged(shown) => {
+            match self.cspg(&mut chain, &input, &codes, "after the task").map_err(problem)? {
+                Request::Done(shown) => {
                     out.extend(shown);
-                    is_on = false;
+                    self.comes_next(&mut chain, &codes, &mut out)?;
                 }
-                Request::Other if paged.operpurge => {
-                    return Err(Problem::Text(format!("not supported: the input in line {}, which is no request of CSPG, with OPERPURGE, as no page says what CSPG does with it", input.line)));
+                // The transaction is started, and CSPG goes on after it.
+                Request::Chained => break,
+                // "While messages were being displayed at the terminal, the operator entered data
+                // that was not a paging command ... at least one of the messages on the terminal is
+                // marked that the operator must specifically purge it" (DFHTP4114).
+                Request::Other if chain.levels.iter().any(|p| p.operpurge) => out.push("DFHTP4114".into()),
+                Request::Other if chain.levels.len() > 1 => {
+                    return Err(Problem::Text(format!("not supported: the input in line {}, which is no request of CSPG, while the chain has levels: SC33-0511-1 (1991) p. 128 says only that the levels above the current one are deleted, and no page says what becomes of the others", input.line)));
+                }
+                Request::Other if !chain.queued.is_empty() => {
+                    return Err(Problem::Text(format!("not supported: the input in line {}, which is no request of CSPG, while a message is queued, as no page says when that comes then", input.line)));
                 }
                 // It deletes the message (dfhp322); what comes after is for another task.
                 Request::Other => {
@@ -489,6 +645,9 @@ pub trait Maps: Executes {
         writeln!(self.out(), "CSPG")?;
         for l in out {
             writeln!(self.out(), "    {l}")?;
+        }
+        if chain.is_chaining {
+            self.state_mut().paged = Some(chain);
         }
         Ok(())
     }
@@ -782,11 +941,27 @@ pub struct Paged {
     pub operpurge: bool,
 }
 
+/// What CSPG keeps for the terminal: the logical messages of the chain, from the base, and those
+/// queued after them (SC33-0511-1 (1991) pp. 127-129).
+#[derive(Clone, Debug, Default)]
+pub struct Chain {
+    pub levels: Vec<Paged>,
+    /// The level which is viewed, from 0.
+    pub current: usize,
+    /// Messages of PAGING without RETAIN or RELEASE which a chained transaction left.
+    pub queued: Vec<Paged>,
+    /// The level of SEND PAGE RETAIN, while its task waits.
+    pub retained: Option<usize>,
+    /// The transaction which the chain request named is running.
+    pub is_chaining: bool,
+}
+
 /// What CSPG did with an input.
 pub enum Request {
-    /// It showed a page, or purged the message: what is shown.
+    /// It showed a page, purged messages or told a message: what is shown.
     Done(Vec<String>),
-    Purged(Vec<String>),
+    /// It started the transaction of a chain request.
+    Chained,
     /// It is no request of CSPG.
     Other,
 }

@@ -1,0 +1,7 @@
+id: lr284a
+page: 284 Complex conditions, negated simple conditions
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+---
+NOT condition-1

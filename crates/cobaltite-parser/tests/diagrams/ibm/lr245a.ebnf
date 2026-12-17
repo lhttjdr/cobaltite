@@ -1,0 +1,7 @@
+id: lr245a
+page: 245 VALUE clause, format 1: literal value
+versions: 4.2-6.4
+place: working-storage
+template: 01 DN1 PIC X {}.
+---
+VALUE [ IS ] literal

@@ -1,0 +1,7 @@
+id: lr417a
+page: 417 PERFORM statement, format 2: TIMES
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+PERFORM { procedure-name-1 [ { THROUGH | THRU } procedure-name-2 ] { identifier-1 | integer-1 } TIMES | { identifier-1 | integer-1 } TIMES [ imperative-statement-1 ] END-PERFORM }

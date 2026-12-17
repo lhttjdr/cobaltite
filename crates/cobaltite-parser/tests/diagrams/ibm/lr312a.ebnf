@@ -1,0 +1,8 @@
+id: lr312a
+page: 312 ADD statement, format 2: with GIVING phrase
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+ADD { identifier-1 | literal-1 } ... [ TO ] { identifier-2 | literal-2 } GIVING { identifier-3 [ ROUNDED ] } ...
+[ [ ON ] SIZE ERROR imperative-statement-1 ] [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-ADD ]

@@ -1,0 +1,10 @@
+id: lr472b
+page: 472 WRITE statement, format 2: indexed and relative files
+versions: 4.2-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1" ORGANIZATION INDEXED RECORD KEY DN1.
+also: file-section | FD FN1. 01 R1. 05 DN1 PIC X.
+---
+WRITE record-name-1 [ FROM identifier-1 ]
+[ INVALID [ KEY ] imperative-statement-1 ] [ NOT INVALID [ KEY ] imperative-statement-2 ] [ END-WRITE ]

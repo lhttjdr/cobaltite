@@ -1,0 +1,9 @@
+id: lr259a
+page: 259 Procedure division header, program procedure division header
+versions: 6.1-6.4
+place: procedure-division
+also: linkage | 01 DN1 PIC X. 01 DN2 PIC X.
+---
+PROCEDURE DIVISION
+[ USING { [ [ BY ] REFERENCE | [ BY ] VALUE ] { data-name-1 } ... } ... ]
+[ RETURNING data-name-2 ] "."

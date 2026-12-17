@@ -1,0 +1,7 @@
+id: lr400a
+page: 400 MOVE statement, format 1
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+MOVE { identifier-1 | literal-1 } TO { identifier-2 } ...

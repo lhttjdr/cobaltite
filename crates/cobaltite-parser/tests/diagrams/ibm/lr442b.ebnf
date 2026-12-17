@@ -1,0 +1,8 @@
+id: lr442b
+page: 442 SET statement, format 3: external switches
+versions: 4.2-6.4
+place: procedure
+template: {}.
+also: special-names | UPSI-0 IS MN1.
+---
+SET { { mnemonic-name-1 } ... TO { ON | OFF } } ...

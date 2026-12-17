@@ -1,0 +1,7 @@
+id: lr251a
+page: 251 VALUE clause, format 3: NULL value
+versions: 4.2-6.4
+place: working-storage
+template: 01 DN1 USAGE POINTER {}.
+---
+VALUE [ IS ] { NULL | NULLS }

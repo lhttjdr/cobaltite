@@ -1,0 +1,7 @@
+id: lr194b
+page: 194 Level-numbers
+versions: 4.2-6.4
+place: working-storage
+template: 01 G. {} PIC X.
+---
+level-number [ data-name-1 | FILLER ]

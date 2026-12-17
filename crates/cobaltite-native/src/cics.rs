@@ -301,7 +301,8 @@ impl Ctx {
     /// The task ends. If START started one which comes after it, the programs leave, and `main`
     /// starts that: this gives [`LEAVES`] then. Otherwise the run ends, as [`Ctx::stops`] ends it.
     fn ends_task(&mut self) -> i32 {
-        if !self.cics.state.starts.is_pending() {
+        // CSPG, at the end of the task, can start the transaction of a chain request.
+        if !self.cics.state.starts.is_pending() && self.cics.state.paged.is_none() {
             self.stops();
         }
         self.cics.unwinding = Some(Unwinding { level: 0, then: Then::Back });
@@ -1000,7 +1001,8 @@ unsafe fn next_task(ctx: *mut Ctx) -> Result<Option<i32>, Problem> {
     run.ends_web()?;
     run.no_open_report("the end of the task")?;
     run.cspg_after_task()?;
-    if start.is_none() {
+    // A transaction which the chain request of CSPG named comes next, as those of START do.
+    if start.is_none() && !run.state().starts.is_pending() {
         return Ok(None);
     }
     let Some(s) = run.next_started() else { return Ok(None) };
@@ -1044,15 +1046,16 @@ unsafe extern "C" fn no_places(_: *mut Ctx, _: *const u8, _: u32, _: u32, _: *mu
     unreachable!("no place of a command is used")
 }
 
-/// STOP RUN, in a run which has START: as [`crate::cbl_stop`], or if a task comes after this one,
-/// the programs leave, as for RETURN at link level 0, and this comes back.
+/// STOP RUN, in a run which has START or SEND PAGE: as [`crate::cbl_stop`], or if a task comes
+/// after this one, or CSPG has messages, whose chain request can start one, the programs leave, as
+/// for RETURN at link level 0, and this comes back.
 ///
 /// # Safety
 ///
 /// As for [`crate::cbl_stop`].
 #[no_mangle]
 pub unsafe extern "C" fn cbl_stop_task(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64) {
-    if !(*ctx).cics.state.starts.is_pending() {
+    if !(*ctx).cics.state.starts.is_pending() && (*ctx).cics.state.paged.is_none() {
         crate::cbl_stop(ctx, kind, ptr, len);
     }
     (*ctx).cics.unwinding = Some(Unwinding { level: 0, then: Then::Back });

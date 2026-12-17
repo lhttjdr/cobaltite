@@ -1,0 +1,8 @@
+id: lr269a
+page: 269 Class condition
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+also: special-names | CLASS CLS1 IS "A" THRU "Z".
+---
+identifier-1 [ IS ] [ NOT ] { NUMERIC | ALPHABETIC | ALPHABETIC-LOWER | ALPHABETIC-UPPER | class-name | DBCS | KANJI }

@@ -1,0 +1,8 @@
+id: lr283a
+page: 283 Sign condition
+versions: 4.2-6.4
+place: procedure
+template: IF {} CONTINUE END-IF.
+name: operand-1 | ID1
+---
+operand-1 [ IS ] [ NOT ] { POSITIVE | NEGATIVE | ZERO }

@@ -1,0 +1,8 @@
+id: lr406b
+page: 406 MULTIPLY statement, format 2: GIVING
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+MULTIPLY { identifier-1 | literal-1 } BY { identifier-2 | literal-2 } GIVING { identifier-3 [ ROUNDED ] } ...
+[ [ ON ] SIZE ERROR imperative-statement-1 ] [ NOT [ ON ] SIZE ERROR imperative-statement-2 ] [ END-MULTIPLY ]

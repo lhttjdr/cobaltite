@@ -67,7 +67,22 @@ const IBM: Book = Book {
     versions: &[("4.2", "IBM:4.2"), ("5.2", "IBM:5.2"), ("6.1", "IBM:6.1"), ("6.2", "IBM:6.2"), ("6.3", "IBM:6.3"), ("6.4", "IBM:6.4")],
     flags: &[],
     // The framed diagrams of the Language Reference of 6.4 (lists/ibm).
-    all: 332,
+    all: 327,
+    older: &[],
+    label: false,
+};
+
+/// The Language References of NetCOBOL in `reference/fujitsu`: COBOL文法書 of V10.2 and V10.5
+/// (B1WD-1361-03Z0, -06Z0), Language Reference of V11.0, V11.1 (B1WD-3304-01ENZ0, -05ENZ0) and
+/// V12.2 (B1WD-3477-04ENZ0). V10.5 has the reserved words of V10.2 (docs/dialect-versions.md).
+const FUJITSU: Book = Book {
+    title: "Fujitsu NetCOBOL",
+    dir: "fujitsu",
+    lists: "lists/fujitsu",
+    versions: &[("10.2", "FUJITSU:10.2"), ("10.5", "FUJITSU:10.2"), ("11.0", "FUJITSU:11"), ("11.1", "FUJITSU:11.1"), ("12.2", "FUJITSU:12")],
+    flags: &[],
+    // The formats of the Language Reference of V12.2 (lists/fujitsu).
+    all: 560,
     older: &[],
     label: false,
 };
@@ -1236,6 +1251,11 @@ fn diagrams_of_micro_focus() {
 #[test]
 fn diagrams_of_ibm() {
     check(&IBM);
+}
+
+#[test]
+fn diagrams_of_fujitsu() {
+    check(&FUJITSU);
 }
 
 /// Checks the specs of the book, and prints how many of its diagrams are transcribed.

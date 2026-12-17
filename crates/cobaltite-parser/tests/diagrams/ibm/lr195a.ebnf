@@ -1,0 +1,7 @@
+id: lr195a
+page: 195 BLANK WHEN ZERO clause
+versions: 4.2-6.4
+place: working-storage
+template: 01 DN1 PIC 9 {}.
+---
+BLANK [ WHEN ] { ZERO | ZEROS | ZEROES }

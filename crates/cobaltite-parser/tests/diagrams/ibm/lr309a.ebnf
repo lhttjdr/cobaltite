@@ -1,0 +1,7 @@
+id: lr309a
+page: 309 ACCEPT statement, format 2: system information transfer
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+ACCEPT identifier-2 FROM { DATE [ YYYYMMDD ] | DAY [ YYYYDDD ] | DAY-OF-WEEK | TIME }

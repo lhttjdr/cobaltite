@@ -1,0 +1,162 @@
+# Chapter 6. Procedure Division, NetCOBOL V12.2 Language Reference (B1WD-3477-04ENZ0)
+# id	page	title	kind	versions
+lr234a	234	6.1 Composition of the Procedure Division, format 1	syntax	12.2
+lr234b	234	6.1 Composition of the Procedure Division, format 2	syntax	12.2
+lr234c	234	6.1 Composition of the Procedure Division, format 3	syntax	12.2
+lr238a	238	6.2 Procedure Division Header	syntax	12.2
+lr244a	244	6.3.3.1 Relation Condition	syntax	12.2
+lr245a	245	6.3.3.2 Class Condition	syntax	12.2
+lr247a	247	6.3.3.3 Condition-name	syntax	12.2
+lr248a	248	6.3.3.4 Switch-status Condition	syntax	12.2
+lr248b	248	6.3.3.5 Sign Condition	syntax	12.2
+lr249a	249	6.3.3.6 Complex Condition	syntax	12.2
+lr249b	249	6.3.3.6 Complex Condition	syntax	12.2
+lr255a	255	6.3.3.7 Abbreviating a Combined Relation Condition	syntax	12.2
+lr269a	269	6.4.1 ACCEPT Statement (Nucleus), format 1	syntax	12.2
+lr269b	269	6.4.1 ACCEPT Statement (Nucleus), format 2	syntax	12.2
+lr271a	271	6.4.2 ACCEPT Statement (Screen Handling)	syntax	12.2
+lr272a	272	6.4.3 ACCEPT Statement (Command Line Arguments and	syntax	12.2
+lr273a	273	6.4.4 ADD Statement (Nucleus), format 1	syntax	12.2
+lr273b	273	6.4.4 ADD Statement (Nucleus), format 2	syntax	12.2
+lr274a	274	6.4.4 ADD Statement (Nucleus), format 3	syntax	12.2
+lr274b	274	6.4.5 ALTER Statement (Nucleus)	syntax	12.2
+lr275a	275	6.4.6 CALL Statement (Inter-program Communication), format 1	syntax	12.2
+lr275b	275	6.4.6 CALL Statement (Inter-program Communication), format 2	syntax	12.2
+lr280a	280	6.4.7 CANCEL Statement (Inter-program Communication)	syntax	12.2
+lr281a	281	6.4.8 CLOSE Statement (Sequential, Relative, Indexed, Presentation, format 1	syntax	12.2
+lr281b	281	6.4.8 CLOSE Statement (Sequential, Relative, Indexed, Presentation, format 2	syntax	12.2
+lr284a	284	6.4.9 COMPUTE Statement (Nucleus), format 1	syntax	12.2
+lr284b	284	6.4.9 COMPUTE Statement (Nucleus), format 2	syntax	12.2
+lr285a	285	6.4.10 CONTINUE Statement (Nucleus)	syntax	12.2
+lr285b	285	6.4.11 DELETE Statement (Relative and Indexed Files)	syntax	12.2
+lr287a	287	6.4.12 DISPLAY Statement (Nucleus)	syntax	12.2
+lr288a	288	6.4.13 DISPLAY Statement (Screen Handling)	syntax	12.2
+lr289a	289	6.4.14 DISPLAY Statement (Command Line Arguments and	syntax	12.2
+lr290a	290	6.4.15 DIVIDE Statement (Nucleus), format 1	syntax	12.2
+lr291a	291	6.4.15 DIVIDE Statement (Nucleus), format 2	syntax	12.2
+lr291b	291	6.4.15 DIVIDE Statement (Nucleus), format 3	syntax	12.2
+lr291c	291	6.4.15 DIVIDE Statement (Nucleus), format 4	syntax	12.2
+lr291d	291	6.4.15 DIVIDE Statement (Nucleus), format 5	syntax	12.2
+lr293a	293	6.4.16 ENTRY Statement (Inter-program Communication)	syntax	12.2
+lr294a	294	6.4.17 EVALUATE Statement (Nucleus)	syntax	12.2
+lr298a	298	6.4.18 EXIT Statement (Nucleus), format 1	syntax	12.2
+lr298b	298	6.4.18 EXIT Statement (Nucleus), format 2	syntax	12.2
+lr299a	299	6.4.19 EXIT PERFORM Statement (Nucleus)	syntax	12.2
+lr299b	299	6.4.20 EXIT PROGRAM Statement (Inter-program Communication)	syntax	12.2
+lr300a	300	6.4.21 GENERATE Statement (Report writer)	syntax	12.2
+lr301a	301	6.4.22 GO TO Statement (Nucleus), format 1	syntax	12.2
+lr301b	301	6.4.22 GO TO Statement (Nucleus), format 2	syntax	12.2
+lr302a	302	6.4.23 IF Statement (Nucleus)	syntax	12.2
+lr304a	304	6.4.24 INITIALIZE Statement (Nucleus)	syntax	12.2
+lr307a	307	6.4.25 INITIATE Statement (Report writer)	syntax	12.2
+lr307b	307	6.4.26 INSPECT Statement, format 1	syntax	12.2
+lr307c	307	6.4.26 INSPECT Statement, format 2	syntax	12.2
+lr308a	308	6.4.26 INSPECT Statement, format 3	syntax	12.2
+lr308b	308	6.4.26 INSPECT Statement, format 4	syntax	12.2
+lr315a	315	6.4.27 MERGE Statement (Sort-merge)	syntax	12.2
+lr320a	320	6.4.28 MOVE Statement (Nucleus), format 1	syntax	12.2
+lr320b	320	6.4.28 MOVE Statement (Nucleus), format 2	syntax	12.2
+lr320c	320	6.4.28 MOVE Statement (Nucleus), format 3	syntax	12.2
+lr320d	320	6.4.28 MOVE Statement (Nucleus)	syntax	12.2
+lr322a	322	6.4.29 MULTIPLY Statement (Nucleus), format 1	syntax	12.2
+lr322b	322	6.4.29 MULTIPLY Statement (Nucleus), format 2	syntax	12.2
+lr323a	323	6.4.30 OPEN Statement (Sequential File, Relative File, Indexed File), format 1	syntax	12.2
+lr323b	323	6.4.30 OPEN Statement (Sequential File, Relative File, Indexed File), format 2	syntax	12.2
+lr327a	327	6.4.31 OPEN Statement (Presentation File)	syntax	12.2
+lr328a	328	6.4.32 OPEN Statement (Report Writer)	syntax	12.2
+lr329a	329	6.4.33 PERFORM Statement (Nucleus), format 1	syntax	12.2
+lr329b	329	6.4.33 PERFORM Statement (Nucleus), format 2	syntax	12.2
+lr329c	329	6.4.33 PERFORM Statement (Nucleus), format 3	syntax	12.2
+lr329d	329	6.4.33 PERFORM Statement (Nucleus), format 4	syntax	12.2
+lr330a	330	6.4.33 PERFORM Statement (Nucleus), format 5	syntax	12.2
+lr338a	338	6.4.34 READ Statement (Sequential File, Relative File, Indexed File), format 1	syntax	12.2
+lr338b	338	6.4.34 READ Statement (Sequential File, Relative File, Indexed File), format 2	syntax	12.2
+lr338c	338	6.4.34 READ Statement (Sequential File, Relative File, Indexed File), format 3	syntax	12.2
+lr338d	338	6.4.34 READ Statement (Sequential File, Relative File, Indexed File), format 4	syntax	12.2
+lr344a	344	6.4.35 READ Statement (Presentation File)	syntax	12.2
+lr346a	346	6.4.36 RELEASE Statement (Sort-merge)	syntax	12.2
+lr346b	346	6.4.37 RETURN Statement (Sort-merge)	syntax	12.2
+lr347a	347	6.4.38 REWRITE Statement (Sequential File, Relative File, Indexed, format 1	syntax	12.2
+lr347b	347	6.4.38 REWRITE Statement (Sequential File, Relative File, Indexed, format 2	syntax	12.2
+lr351a	351	6.4.39 SEARCH Statement (Nucleus), format 1	syntax	12.2
+lr351b	351	6.4.39 SEARCH Statement (Nucleus), format 2	syntax	12.2
+lr355a	355	6.4.40 SET Statement (Nucleus), format 1	syntax	12.2
+lr355b	355	6.4.40 SET Statement (Nucleus), format 2	syntax	12.2
+lr355c	355	6.4.40 SET Statement (Nucleus), format 3	syntax	12.2
+lr356a	356	6.4.40 SET Statement (Nucleus), format 4	syntax	12.2
+lr357a	357	6.4.41 SORT Statement (Sort-merge)	syntax	12.2
+lr362a	362	6.4.42 START Statement (Relative File)	syntax	12.2
+lr363a	363	6.4.43 START Statement (Indexed File), format 1	syntax	12.2
+lr363b	363	6.4.43 START Statement (Indexed File), format 2	syntax	12.2
+lr364a	364	6.4.43 START Statement (Indexed File), format 3	syntax	12.2
+lr368a	368	6.4.44 STOP Statement (Nucleus)	syntax	12.2
+lr368b	368	6.4.45 STRING Statement (Nucleus), format 1	syntax	12.2
+lr369a	369	6.4.45 STRING Statement (Nucleus), format 2	syntax	12.2
+lr374a	374	6.4.46 SUBTRACT Statement (Nucleus), format 1	syntax	12.2
+lr374b	374	6.4.46 SUBTRACT Statement (Nucleus), format 2	syntax	12.2
+lr375a	375	6.4.46 SUBTRACT Statement (Nucleus), format 3	syntax	12.2
+lr376a	376	6.4.47 SUPPRESS Statement (Report Writer)	syntax	12.2
+lr376b	376	6.4.48 TERMINATE Statement (Report Writer)	syntax	12.2
+lr377a	377	6.4.49 UNLOCK Statement (Sequential File, Relative File, Indexed	syntax	12.2
+lr377b	377	6.4.50 UNSTRING Statement (Nucleus), format 1	syntax	12.2
+lr378a	378	6.4.50 UNSTRING Statement (Nucleus), format 2	syntax	12.2
+lr386a	386	6.4.51 USE Statement (Sequential, Relative, Indexed, Presentation, format 1	syntax	12.2
+lr387a	387	6.4.51 USE Statement (Sequential, Relative, Indexed, Presentation, format 2	syntax	12.2
+lr387b	387	6.4.51 USE Statement (Sequential, Relative, Indexed, Presentation, format 3	syntax	12.2
+lr388a	388	6.4.52 USE BEFORE REPORTING Statement (Report Writer)	syntax	12.2
+lr389a	389	6.4.53 USE FOR DEAD-LOCK Statement	syntax	12.2
+lr390a	390	6.4.54 WRITE Statement (Sequential File)	syntax	12.2
+lr395a	395	6.4.55 WRITE Statement (Relative and Indexed Files)	syntax	12.2
+lr398a	398	6.4.56 WRITE Statement (Presentation File)	syntax	12.2
+lr399a	399	6.5.1 Function Call Format	syntax	12.2
+lr401a	401	6.6.1 ACOS Function	syntax	12.2
+lr401b	401	6.6.2 ADDR Function	syntax	12.2
+lr402a	402	6.6.3 ANNUITY Function	syntax	12.2
+lr403a	403	6.6.4 ASIN Function	syntax	12.2
+lr403b	403	6.6.5 ATAN Function	syntax	12.2
+lr403c	403	6.6.6 CAST-ALPHANUMERIC Function	syntax	12.2
+lr404a	404	6.6.7 CHAR Function	syntax	12.2
+lr404b	404	6.6.8 COS Function	syntax	12.2
+lr405a	405	6.6.9 CURRENT-DATE Function	syntax	12.2
+lr406a	406	6.6.10 DATE-OF-INTEGER Function	syntax	12.2
+lr406b	406	6.6.11 DAY-OF-INTEGER Function	syntax	12.2
+lr406c	406	6.6.12 DISPLAY-OF Function	syntax	12.2
+lr407a	407	6.6.13 FACTORIAL Function	syntax	12.2
+lr408a	408	6.6.14 INTEGER Function	syntax	12.2
+lr408b	408	6.6.15 INTEGER-OF-DATE Function	syntax	12.2
+lr409a	409	6.6.16 INTEGER-OF-DAY Function	syntax	12.2
+lr409b	409	6.6.17 INTEGER-PART Function	syntax	12.2
+lr410a	410	6.6.18 LENG Function	syntax	12.2
+lr410b	410	6.6.19 LENGTH Function	syntax	12.2
+lr411a	411	6.6.20 LOG Function	syntax	12.2
+lr412a	412	6.6.21 LOG10 Function	syntax	12.2
+lr412b	412	6.6.22 LOWER-CASE Function	syntax	12.2
+lr413a	413	6.6.23 MAX Function	syntax	12.2
+lr413b	413	6.6.24 MEAN Function	syntax	12.2
+lr413c	413	6.6.25 MEDIAN Function	syntax	12.2
+lr414a	414	6.6.26 MIDRANGE Function	syntax	12.2
+lr414b	414	6.6.27 MIN Function	syntax	12.2
+lr415a	415	6.6.28 MOD Function	syntax	12.2
+lr415b	415	6.6.29 NATIONAL Function	syntax	12.2
+lr416a	416	6.6.30 NATIONAL-OF Function	syntax	12.2
+lr417a	417	6.6.31 NUMVAL Function	syntax	12.2
+lr417b	417	6.6.32 NUMVAL-C Function	syntax	12.2
+lr418a	418	6.6.33 ORD Function	syntax	12.2
+lr419a	419	6.6.34 ORD-MAX Function	syntax	12.2
+lr419b	419	6.6.35 ORD-MIN Function	syntax	12.2
+lr420a	420	6.6.36 PRESENT-VALUE Function	syntax	12.2
+lr420b	420	6.6.37 RANDOM Function	syntax	12.2
+lr421a	421	6.6.38 RANGE Function	syntax	12.2
+lr421b	421	6.6.39 REM Function	syntax	12.2
+lr422a	422	6.6.40 REVERSE Function	syntax	12.2
+lr422b	422	6.6.41 SIN Function	syntax	12.2
+lr423a	423	6.6.42 SQRT Function	syntax	12.2
+lr423b	423	6.6.43 STANDARD-DEVIATION Function	syntax	12.2
+lr425a	425	6.6.44 STORED-CHAR-LENGTH Function	syntax	12.2
+lr425b	425	6.6.45 SUM Function	syntax	12.2
+lr425c	425	6.6.46 TAN Function	syntax	12.2
+lr425d	425	6.6.47 UCS2-OF Function	syntax	12.2
+lr426a	426	6.6.48 UPPER-CASE Function	syntax	12.2
+lr426b	426	6.6.49 UTF8-OF Function	syntax	12.2
+lr427a	427	6.6.50 VARIANCE Function	syntax	12.2
+lr427b	427	6.6.51 WHEN-COMPLIED Function	syntax	12.2

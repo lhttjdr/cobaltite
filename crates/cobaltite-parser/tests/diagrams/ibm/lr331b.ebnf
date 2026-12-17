@@ -1,0 +1,7 @@
+id: lr331b
+page: 331 CONTINUE statement
+versions: 4.2-6.4
+place: procedure
+template: {}.
+---
+CONTINUE

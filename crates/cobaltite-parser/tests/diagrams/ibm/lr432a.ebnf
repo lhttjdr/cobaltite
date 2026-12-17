@@ -1,0 +1,10 @@
+id: lr432a
+page: 432 REWRITE statement
+versions: 4.2-6.4
+place: procedure
+template: {}.
+select: SELECT FN1 ASSIGN TO "F1".
+also: file-section | FD FN1. 01 R1 PIC X.
+---
+REWRITE record-name-1 [ FROM identifier-1 ]
+[ INVALID [ KEY ] imperative-statement-1 ] [ NOT INVALID [ KEY ] imperative-statement-2 ] [ END-REWRITE ]

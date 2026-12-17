@@ -1,0 +1,7 @@
+id: lr343b
+page: 343 EXIT statement, format 2
+versions: 5.2-6.4
+place: procedure
+template: {}.
+---
+EXIT PROGRAM

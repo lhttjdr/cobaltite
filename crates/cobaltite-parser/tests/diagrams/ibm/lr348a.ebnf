@@ -1,0 +1,8 @@
+id: lr348a
+page: 348 IF statement
+versions: 6.1-6.4
+place: procedure
+template: {}.
+---
+IF condition-1 [ THEN ] { { statement-1 } ... | NEXT SENTENCE }
+[ ELSE { { statement-2 } ... | NEXT SENTENCE } ] [ END-IF ]

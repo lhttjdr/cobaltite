@@ -72,12 +72,10 @@ pub fn sub_strings(text: &[u8]) -> Vec<Vec<u8>> {
 
 /// [MF] "Each new instance represents a separate line of this instance. Lines are assumed to be
 /// delimeted by the linefeed character" (clchar09, clbyar09). Whether there is a line after a
-/// linefeed at the end, or one in an empty string, the pages do not tell.
-pub fn lines(text: &[u8], which: &str) -> Result<Vec<Vec<u8>>, String> {
-    if text.is_empty() || text.ends_with(b"\n") {
-        return Err(format!("not supported: \"asSeparateLines\" of {which} which is empty or ends with a linefeed, as the class library reference does not tell whether a line comes after it"));
-    }
-    Ok(text.split(|&b| b == b'\n').map(<[u8]>::to_vec).collect())
+/// linefeed at the end, or one in an empty string, the pages do not tell: chararry.cbl of Personal
+/// COBOL for Windows 1.1 (1996) makes none of no length, and picx.cbl does the same.
+pub fn lines(text: &[u8]) -> Vec<Vec<u8>> {
+    text.split(|&b| b == b'\n').filter(|l| !l.is_empty()).map(<[u8]>::to_vec).collect()
 }
 
 /// [MF] "Assumes contents of this instance are numbers and returns as a PIC S9(9) COMP-5"
@@ -133,6 +131,8 @@ pub const CALLBACK: &str = "callback";
 pub const ENTRY_CALLBACK: &str = "entrycll";
 /// [MF] The file of ThreadedCallback: "ThreadedCallback is class "mcallbck"" (clmclb00).
 pub const THREADED_CALLBACK: &str = "mcallbck";
+/// [MF] The file of RecursiveSet: "RecursiveSet is class "recurset"" (clrcrs00).
+pub const RECURSIVE_SET: &str = "recurset";
 
 /// [MF] Why a class of the class library is not executed, if a page tells it: "The
 /// ThreadedCallback instance starts a new thread for each "invoke" message you send it"
@@ -143,6 +143,10 @@ pub fn refused_class(file: &str) -> Option<String> {
         // dbcspicx counts "the length in characters" (cldbpi0c) and indexes characters
         // (cldbpi02), which depend on which bytes are double-byte characters: picx.cbl of Personal
         // COBOL for Windows 1.1 turns data with them into dbcspicx only in a DBCS environment.
+        // "RecursiveSet is a private class which is used by the class library to prevent
+        // recursive display of collections" (clrcrs00); collectn.cbl of Personal COBOL 1.1 sends
+        // it "includes", "add" and "remove" in "display" (clrcrs02, clrcrs07, clrcrs09).
+        RECURSIVE_SET => r#"not supported: RecursiveSet, "a private class which is used by the class library to prevent recursive display of collections" (clrcrs00), as here "display" of a collection displays only CharacterArrays, ByteArrays and cobolpicx data, which hold no collection, and "getSet" gives back a set of a class which no page tells (clrcrs05)"#,
         DBCS_PICX => r#"not supported: dbcspicx, whose "size" is "the length in characters" (cldbpi0c), as which bytes are double-byte characters depends on a double-byte environment, and no page tells what makes a run one (clbase14, lhdbcs01, lhedbc01)"#,
         _ => return None,
     };
@@ -1239,16 +1243,94 @@ pub fn to_texts<H: Host>(h: &mut H, text: Text, arguments: &[H::Arg], name: &str
         let size = h.size_in(name, size)?;
         let made = h.new_library(Library::Undefined(size, text), false);
         return h.give_object(name, Some(made));
+    } else if is("withSpaceTerminator") && text == Text::CharacterArray {
+        // Its page tells of a "null-terminated string" (clchar1j), its name of a space:
+        // chararry.cbl of Personal COBOL for Windows 1.1 (1996) takes the characters before the
+        // first space.
+        let [value] = arguments else { return wrong("the method \"withSpaceTerminator\" has one parameter".into()) };
+        let bytes = h.bytes_of(value)?;
+        let Some(end) = bytes.iter().position(|&b| b == b' ') else {
+            return wrong(format!("the method \"withSpaceTerminator\" takes a string which ends with a space, but {} has none", h.name_of(value)));
+        };
+        bytes[..end].to_vec()
     } else if is("withSpaceTerminator") {
-        return wrong(format!(
-            "not supported: \"withSpaceTerminator\" of {}, whose name tells of a space at the end, but whose page tells of a null-terminated string (clchar1j, clbyar1i)",
-            text.name()
-        ));
+        return wrong(
+            "not supported: \"withSpaceTerminator\" of ByteArray, whose name tells of a space at the end, but whose page tells of a null-terminated string (clbyar1i), and no source of ByteArray tells which"
+                .into(),
+        );
+    } else if is("ofValues") && text == Text::CharacterArray {
+        // "Overrides the superclass method ofValues to enforce that the template is CobolPICX. In
+        // fact the parameter lnkTemplate is not used" (clchar16): chararry.cbl gives what "new"
+        // gives for the size.
+        let [template, size] = arguments else { return wrong("the method \"ofValues\" has two parameters".into()) };
+        if !h.is_object(template) {
+            return wrong(format!("the method \"ofValues\" takes a template, an object reference, first, but {} is not one", h.name_of(template)));
+        }
+        let size = h.size_in(name, size)?;
+        let made = h.new_library(Library::Undefined(size, text), false);
+        return h.give_object(name, Some(made));
+    } else if is("ofValues") {
+        return wrong(
+            "not supported: \"ofValues\" of ByteArray, as its page tells only that the template is not used (clbyar15), not what it makes, and no source of ByteArray tells it".into(),
+        );
+    } else if let Some(why) = refused_text_method(text, name) {
+        return wrong(why);
     } else {
         return wrong(format!("not supported: the method {name:?} of the class {} of the class library", text.name()));
     };
     let made = h.new_library(Library::Characters(characters, text), false);
     h.give_object(name, Some(made))
+}
+
+/// [MF] Why a method of CharacterArray which only the copy of Server Express 4.0 SP2 has, of the
+/// class or of an instance (clchar0d, clcharzz), is not executed, if it is one: those of
+/// double-byte environments, as dbcspicx and DBCSCharacterArray are not; Unicode, the OEM
+/// character set and resources, which its pages do not define; and "initializeClassExtension",
+/// whose page holds the texts of other methods (clchar1v). Of ByteArray the pages have none of them.
+pub fn refused_text_method(text: Text, name: &str) -> Option<String> {
+    if text != Text::CharacterArray {
+        return None;
+    }
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let dbcs = [("getDBCSClass", "clchar1k, clchar1l"), ("getSBCSClass", "clchar1m, clchar1n"), ("asDBKatakana", "clchar1o"), ("asDoubleByte", "clchar1p"), ("asHiragana", "clchar1q"), ("asSBKatakana", "clchar1r"), ("asSingleByte", "clchar1s")];
+    if let Some((m, pages)) = dbcs.iter().find(|(m, _)| is(m)) {
+        return Some(format!(
+            "not supported: {m:?} of CharacterArray, a method of double-byte environments ({pages}), as no page tells what makes a run one (cldbar00, clbase14, lhdbcs01, lhedbc01)"
+        ));
+    }
+    if is("charLengthInBytes") {
+        // "Return 2 if lnkChar is a Double-Byte character, 1 if lnkChar is a Single-Byte
+        // character" (clchar0c): which characters are double-byte depends on the code page.
+        return Some("not supported: \"charLengthInBytes\" of CharacterArray, as which characters are double-byte depends on a code page, which no page names (clchar0c)".into());
+    }
+    let why = if is("AsUnicode") {
+        "\"AsUnicode\" of CharacterArray, which \"Returns a unicode string\" (clchar1t), as no page tells its encoding nor its class"
+    } else if is("ToOEM") || is("ToOEMInLine") {
+        "the methods \"ToOEM\" and \"ToOEMInLine\" of CharacterArray, which translate into \"the OEM-defined character set\" (clchar1w, clchar1x), as no page tells which one that is"
+    } else if is("fromResource") {
+        "\"fromResource\" of CharacterArray, which loads a string \"from a resource\" of a module (clchar1u), as no page tells what a resource is on this system"
+    } else if is("initializeClassExtension") {
+        "\"initializeClassExtension\" of CharacterArray, whose page holds the texts of other methods (clchar1v)"
+    } else {
+        return None;
+    };
+    Some(format!("not supported: {why}"))
+}
+
+/// [MF] The characters which a comparison of a CharacterArray or ByteArray compares with: those of
+/// the object an argument refers to, which chararry.cbl of Personal COBOL for Windows 1.1 (1996)
+/// gets by "sizeInBytes" and "getValue", which a CharacterArray, a ByteArray and an instance of
+/// cobolpicx have (picx.cbl, intrnsic.cbl).
+pub fn compared_with<O: Objects + ?Sized>(h: &O, method: &str, argument: &O::Arg) -> Result<Vec<u8>, O::Error> {
+    if !h.is_object(argument) {
+        return wrong(format!("the method {method:?} takes a CharacterArray or a ByteArray, but {} is not an object reference", h.name_of(argument)));
+    }
+    match h.object_in(argument)?.filter(|&o| !h.is_gone(o)).and_then(|o| h.library(o)) {
+        Some(Library::Characters(c, _)) => Ok(c.clone()),
+        Some(Library::Value(t, bytes)) if t.intrinsic == Intrinsic::PicX => Ok(bytes.clone()),
+        Some(Library::Undefined(_, t)) => wrong(format!("not supported: {method:?} with {}, {} whose contents are undefined, as \"new\" or \"withLength\" made it (clchar14, clchar1e)", h.name_of(argument), t.a())),
+        _ => wrong(format!("not supported: {method:?} with {}, which does not refer to a CharacterArray, a ByteArray or an instance of cobolpicx", h.name_of(argument))),
+    }
 }
 
 /// [MF] The characters of the CharacterArray or ByteArray which an argument refers to, of the
@@ -1266,10 +1348,62 @@ pub fn string_of<O: Objects + ?Sized>(h: &O, method: &str, text: Text, argument:
     }
 }
 
+/// [MF] A comparison by order of a CharacterArray or ByteArray, if `name` is one: None for
+/// "compareTo", which gives -1, 0 or 1, else the orders for which it gives true.
+fn compared(name: &str) -> Option<Option<&'static [std::cmp::Ordering]>> {
+    use std::cmp::Ordering::{Equal, Greater, Less};
+    let all: [(&str, Option<&'static [std::cmp::Ordering]>); 7] = [
+        ("compareTo", None),
+        ("greaterThan", Some(&[Greater])),
+        ("lessThan", Some(&[Less])),
+        ("greaterThanOrEqual", Some(&[Greater, Equal])),
+        ("lessThanOrEqual", Some(&[Less, Equal])),
+        ("GreaterThanbyLengthValue", Some(&[Greater])),
+        ("lessThanbyLengthValue", Some(&[Less])),
+    ];
+    all.iter().find(|(m, _)| m.eq_ignore_ascii_case(name)).map(|(_, w)| *w)
+}
+
+/// [MF] The data of "compareLength" and "compareValue" of the methods "...byLengthValue" of
+/// CharacterArray and ByteArray: the first compareLength bytes, at least one ("occurs 1 to
+/// maxnumberbytes" in chararry.cbl).
+fn by_length_value<H: Host>(h: &H, method: &str, arguments: &[H::Arg]) -> Result<Vec<u8>, H::Error> {
+    let [length, value] = arguments else { return wrong(format!("the method {method:?} has two parameters")) };
+    let n = h.size_in(method, length)?;
+    let given = h.bytes_of(value)?;
+    if given.len() < n {
+        return wrong(format!("{method:?} reads {n} bytes of {}, which has {}, so it would read past its end", h.name_of(value), given.len()));
+    }
+    if n == 0 {
+        return wrong(format!("not supported: {method:?} with the length 0, as the data it compares with has at least one byte"));
+    }
+    Ok(given[..n].to_vec())
+}
+
+/// [MF] "equalsIgnoreCase" of CharacterArray and ByteArray (clchar0m, clbyar0l): chararry.cbl
+/// compares both in upper case as alphanumeric items, the shorter with spaces after it. Of
+/// ByteArray, of which there is no source, picx.cbl of cobolpicx, which "provides the same
+/// functionality as ByteArray" (clbyar00), gives false for strings of other lengths: where the two
+/// differ, it is not executed.
+fn equal_ignoring_case(text: Text, method: &str, x: &[u8], y: &[u8]) -> Result<bool, String> {
+    let which = text.a();
+    let (x, y) = (folded(x, true, method, &which)?, folded(y, true, method, &which)?);
+    let is_equal = compare_characters(&x, &y) == std::cmp::Ordering::Equal;
+    if is_equal && x.len() != y.len() && text == Text::ByteArray {
+        return wrong(format!(
+            "not supported: {method:?} of ByteArrays of {} and {} bytes which differ only by spaces at the end, as chararry.cbl gives true then and picx.cbl, of cobolpicx, which \"provides the same functionality as ByteArray\" (clbyar00), false",
+            x.len(),
+            y.len()
+        ));
+    }
+    Ok(is_equal)
+}
+
 /// [MF] A message to a CharacterArray or ByteArray. Of its methods and those it inherits
-/// (clchar00, clbyar00), only these are executed. Comparing by order ("compareTo",
-/// "greaterThan", "lessThan" and the others) is not, as no page tells how it orders
-/// characters, nor are "hash" and "description", whose values no page tells.
+/// (clchar00, clbyar00), only these are executed, as their pages tell them and, where they are
+/// silent, chararry.cbl of Personal COBOL for Windows 1.1 (1996), the source of CharacterArray.
+/// Of ByteArray there is no source: what chararry.cbl tells is executed for it too where picx.cbl,
+/// of cobolpicx, which "provides the same functionality as ByteArray" (clbyar00), does the same.
 pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let Some(Library::Characters(characters, text)) = h.library(object).cloned() else { unreachable!("it is a CharacterArray or ByteArray") };
     let which = text.a();
@@ -1305,18 +1439,62 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         h.write_out(&characters)?;
     } else if is("equal") || is("equalsIgnoreCase") {
         // "Returns true (1) if anotherstring is equal to this instance else returns false
-        // (0)" (clchar0l, clbyar0k); "ignoring case of characters" (clchar0m, clbyar0l). For
-        // strings of other lengths see `same_characters`.
+        // (0)" (clchar0l, clbyar0k); "ignoring case of characters" (clchar0m, clbyar0l). Strings
+        // of other lengths chararry.cbl compares as alphanumeric items, the shorter with spaces
+        // after it, as picx.cbl does for "equal"; for "equalsIgnoreCase" see
+        // `equal_ignoring_case`.
         let other = one(name)?;
         let others = string_of(h, name, text, other)?;
-        let is_equal = if is("equal") {
-            same_characters(name, &characters, &others)?
-        } else {
-            let x = folded(&characters, false, name, &which)?;
-            let y = folded(&others, false, name, &which)?;
-            same_characters(name, &x, &y)?
+        let is_equal = match is("equal") {
+            true => compare_characters(&characters, &others) == std::cmp::Ordering::Equal,
+            false => equal_ignoring_case(text, name, &characters, &others)?,
         };
         h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
+    } else if is("equalsIgnoreCasebyLengthValue") {
+        // "Return true (1) if the value indicated by compareValue and compareLength is equal to
+        // the value of this instance, ignoring case" (clchar17, clbyar16): chararry.cbl makes a
+        // CharacterArray of them and sends "equalsIgnoreCase".
+        let others = by_length_value(h, name, arguments)?;
+        let is_equal = equal_ignoring_case(text, name, &characters, &others)?;
+        h.give_boolean(name, is_equal, "PIC 99 COMP-5")?;
+    } else if let Some(wanted) = compared(name) {
+        // "Return 1 if this instance is greater than anArray. Return -1 if this instance is less
+        // than anArray. Return 0 if this instance is equal to anArray" (clchar0e, clbyar0d); true
+        // (1) or false (0) of "greaterThan", "lessThan" (clchar0s, clchar0z, clbyar0r, clbyar0y),
+        // "greaterThanOrEqual", "lessThanOrEqual" (clchar0t, clchar10, clbyar0s, clbyar0z) and of
+        // "the first compareLength bytes of compareValue" (clchar0v, clchar11, clbyar0u,
+        // clbyar10). The pages do not tell the order: chararry.cbl compares the characters as
+        // alphanumeric items, the shorter with spaces after it, and picx.cbl, of cobolpicx,
+        // which "provides the same functionality as ByteArray" (clbyar00), does the same.
+        let by_length = name.to_ascii_lowercase().ends_with("bylengthvalue");
+        let others = match by_length {
+            true => by_length_value(h, name, arguments)?,
+            false => compared_with(h, name, one(name)?)?,
+        };
+        let order = compare_characters(&characters, &others);
+        match wanted {
+            None => h.give_integer(name, order as i32)?,
+            Some(wanted) => h.give_boolean(name, wanted.contains(&order), "PIC 99 COMP-5")?,
+        }
+    } else if is("hash") {
+        // "Returns the hash value of this instance, calculated from its contents" (clchar0x,
+        // clbyar0w): by chararry.cbl, and picx.cbl alike, from its last character which is not a
+        // space back to the first, 47 times what it has so far and the character, without its
+        // sign (see `hash_of`).
+        no_arguments(name)?;
+        match hash_of(Template { intrinsic: Intrinsic::PicX, size: characters.len() }, &characters, h.is_little_endian()) {
+            Some(value) => h.give_integer(name, value)?,
+            None => return wrong(format!("not supported: \"hash\" of {which} whose hash has more than nine digits on the way, as the source of the class library does not tell what it is then")),
+        }
+    } else if is("description") && text == Text::CharacterArray {
+        // "Returns a string containing a description of this string" (clchar0j): chararry.cbl
+        // gives a new one of its characters between quotation marks.
+        no_arguments(name)?;
+        made = Some([&b"\""[..], &characters, b"\""].concat());
+    } else if is("description") {
+        return wrong(
+            "not supported: \"description\" of a ByteArray, as its page does not tell it (clbyar0i), and no source of ByteArray does: chararry.cbl gives a string of the class of the receiver, picx.cbl a CharacterArray".into(),
+        );
     } else if is("asHEX") {
         // "Assumes contents of this instance are hexadecimal numbers and returns as a PIC 9(9)
         // COMP-5" (clchar04, clbyar04; cldbar06 of DBCSCharacterArray: "the comp5 equivalent"),
@@ -1333,18 +1511,26 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         h.give_word("asHEX", value)?;
     } else if is("isCompatible") {
         // "Returns true (1) if this collection and aCollection are compatible ... An exception
-        // will be raised if the collections are incompatible" (clchar0y, clbyar0x): one of the
-        // same class is; which others are, the pages do not tell.
+        // will be raised if the collections are incompatible" (clchar0y, clbyar0x): chararry.cbl
+        // gives what "containsCharacters" gives, true, whatever aCollection is. Of ByteArray,
+        // which has no source, one of the same class is; which others are, the pages do not tell.
         let other = one("isCompatible")?;
-        let same = matches!(object_of(h, "isCompatible", other)?.and_then(|o| h.library(o)), Some(Library::Characters(_, t)) if *t == text);
-        if !same {
+        let object = object_of(h, "isCompatible", other)?;
+        let same = matches!(object.and_then(|o| h.library(o)), Some(Library::Characters(_, t)) if *t == text);
+        if text == Text::ByteArray && !same {
             return wrong(format!("not supported: \"isCompatible\" of {which} with {}, which is not {which}, as the pages do not tell which collections are compatible", h.name_of(other)));
         }
         h.give_boolean("isCompatible", true, "PIC 99 COMP-5")?;
-    } else if is("charLengthInBytes") && text == Text::CharacterArray {
-        // "Return 2 if lnkChar is a Double-Byte character, 1 if lnkChar is a Single-Byte
-        // character" (clchar0c): which characters are double-byte depends on the code page.
-        return wrong("not supported: \"charLengthInBytes\" of a CharacterArray, as which characters are double-byte depends on a code page, which no page names".into());
+    } else if is("getAddress") {
+        return wrong(format!(
+            "not supported: \"getAddress\" of {which}, which gives \"the address of the value in this instance\" ({}), as the characters of objects of the class library are not in storage of the run which a pointer addresses",
+            if text == Text::CharacterArray { "clchar0o" } else { "clbyar0n" }
+        ));
+    } else if is("getValueWithSizeAtPosition") {
+        return wrong(format!(
+            "not supported: \"getValueWithSizeAtPosition\" of {which}, as its page does not tell whether the position lnkOffset counts from 0 or from 1 ({}), the same in Server Express 2.0, and chararry.cbl of Personal COBOL for Windows 1.1 has no such method",
+            if text == Text::CharacterArray { "clchar0w" } else { "clbyar0v" }
+        ));
     } else if is("getValue") {
         // "Returns the value of this instance into buffer lnkString", which has to be "long
         // enough to hold the value of this instance" (clchar0p, clbyar0o).
@@ -1467,8 +1653,38 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // COBOLPicX instance lnkString concatenated to the value of this instance"
         // (clchar0f, clbyar0e).
         let other = one(name)?;
-        let others = string_of(h, name, text, other)?;
+        let picx = match h.is_object(other) {
+            true => h.object_in(other)?.filter(|&o| !h.is_gone(o)).and_then(|o| match h.library(o) {
+                Some(Library::Value(t, bytes)) if t.intrinsic == Intrinsic::PicX => Some(bytes.clone()),
+                _ => None,
+            }),
+            false => None,
+        };
+        let others = match picx {
+            Some(bytes) => bytes,
+            None => string_of(h, name, text, other)?,
+        };
         made = Some([&characters[..], &others[..]].concat());
+    } else if is("asPicX") {
+        // "Returns an instance of COBOLPicx which has the same value as this instance" (clchar08,
+        // clbyar08): of a clone for its length, as chararry.cbl makes it by "newClass" and
+        // "withValue".
+        no_arguments(name)?;
+        if characters.is_empty() {
+            return wrong(format!("not supported: \"asPicX\" of {which} of no characters, as \"newClass\" of cobolpicx, which it sends, makes a clone for 1 byte or more"));
+        }
+        let t = Template { intrinsic: Intrinsic::PicX, size: characters.len() };
+        let new = h.new_library(Library::Value(t, characters.clone()), false);
+        h.give_object(name, Some(new))?;
+    } else if is("asCOMP5Object") {
+        // "Assumes contents of this instance are numbers and returns the value as a PIC S9(9)
+        // COMP-5, in an instance of COBOLComp5" (clchar03, clbyar03): what "asCOMP5" gives
+        // (clchar02), in an instance of COBOLComp5, four bytes.
+        no_arguments(name)?;
+        let value = digits_value(&characters, &which).map_err(|e| e.replacen("\"asCOMP5\"", "\"asCOMP5Object\"", 1))?;
+        let bytes = number_bytes(Intrinsic::Comp5, value as u128, 4, h.is_little_endian());
+        let new = h.new_library(Library::Value(Template { intrinsic: Intrinsic::Comp5, size: 4 }, bytes), false);
+        h.give_object(name, Some(new))?;
     } else if is("concatZ") {
         // "with the null-terminated string in lnkString concatenated to the value of this
         // instance" (clchar0g, clbyar0f).
@@ -1491,29 +1707,30 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
     } else if is("asArrayOfSubStrings") || is("asSeparateLines") {
         // "Returns an Array instance of CharacterArray instances" (clchar1b, clbyar1a);
         // "Returns an OrderedCollection instance of CharacterArray instances" (clchar09,
-        // clbyar09).
+        // clbyar09), made by "ofReferences" of 5 in chararry.cbl, as in picx.cbl.
         no_arguments(name)?;
-        let parts = if is("asArrayOfSubStrings") { sub_strings(&characters) } else { lines(&characters, &which)? };
+        let parts = if is("asArrayOfSubStrings") { sub_strings(&characters) } else { lines(&characters) };
         let elements: Vec<usize> = parts.into_iter().map(|p| h.new_library(Library::Characters(p, text), false)).collect();
         let library = match is("asArrayOfSubStrings") {
             true => Library::Array { elements: elements.into_iter().map(Some).collect(), values: None },
-            false => Library::Ordered { capacity: elements.len(), elements, values: None, sorted: None },
+            false => Library::Ordered { capacity: 5, elements, values: None, sorted: None },
         };
         let collection = h.new_library(library, false);
         h.give_object(name, Some(collection))?;
     } else if is("growTo") {
         // "Causes this instance to become larger or smaller according to the requiredSize
-        // parameter" (clchar0u, clbyar0t): what a larger one holds after its characters, the
-        // page does not tell, nor what it gives back.
+        // parameter" (clchar0u, clbyar0t). chararry.cbl has no "growTo" of its own: CharacterArray,
+        // whose superclass is Array (clchar00, as of ByteArray clbyar00), inherits that of
+        // SequencedCollection (class "sequence" of Personal COBOL for Windows 1.1), which fills
+        // what it adds with low-values and gives back the receiver.
         let size = one(name)?;
-        if let Some(Given { name: to, .. }) = &returning {
-            return wrong(format!("not supported: \"growTo\" with {to} after RETURNING, as the class library reference does not tell what it gives back"));
-        }
         let size = h.size_in(name, size)?;
-        if size > characters.len() {
-            return wrong(format!("not supported: \"growTo\" of {which} of {} characters to {size}, as the class library reference does not tell what it holds after them", characters.len()));
+        let mut changed = characters.clone();
+        changed.resize(size, 0);
+        h.set_library(object, Library::Characters(changed, text));
+        if returning.is_some() {
+            h.give_object(name, Some(object))?;
         }
-        h.set_library(object, Library::Characters(characters[..size].to_vec(), text));
     } else if is("finalize") {
         // Of Base: "Destroys the object to which this message is sent. The result is always
         // set to null" (clbase0u).
@@ -1524,6 +1741,8 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
         // Of Base (clbase10).
         no_arguments("isClass")?;
         h.give_boolean("isClass", false, "PIC 99 COMP-5")?;
+    } else if let Some(why) = refused_text_method(text, name) {
+        return wrong(why);
     } else {
         return wrong(format!("not supported: the method {name:?} of {which} of the class library"));
     }
@@ -1534,15 +1753,16 @@ pub fn to_character_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg
     Ok(())
 }
 
-/// [MF] "equal" of CharacterArray: "Returns true (1) if anotherstring is equal to this
-/// instance" (clchar0l). Strings of other lengths are equal only if the longer one has
-/// spaces after the shorter one; whether they are then, the page does not tell.
+/// [MF] "equal" and "equalsIgnoreCase" of Filename: "Return 1 if this filename is equal"
+/// (clflnm0a, clflnm0b). Names of other lengths are equal only if the longer one has spaces
+/// after the shorter one; whether they are then, the pages do not tell, and of Filename there is
+/// no source.
 pub fn same_characters(method: &str, x: &[u8], y: &[u8]) -> Result<bool, String> {
     let (short, long) = if x.len() <= y.len() { (x, y) } else { (y, x) };
     if short.len() == long.len() || !long.starts_with(short) || long[short.len()..].iter().any(|&b| b != b' ') {
         return Ok(x == y);
     }
-    wrong(format!("not supported: {method:?} of CharacterArrays of {} and {} characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal", x.len(), y.len()))
+    wrong(format!("not supported: {method:?} of Filenames of {} and {} characters which differ only by spaces at the end, as the class library reference does not tell whether they are equal", x.len(), y.len()))
 }
 
 /// [MF] A Dictionary: "Send the message "ofValues" to create a dictionary which stores
@@ -1628,7 +1848,8 @@ pub fn are_equal<O: Objects + ?Sized>(h: &O, method: &str, a: Option<usize>, b: 
         _ => None,
     };
     match (characters(a), characters(b)) {
-        (Some((x, s)), Some((y, t))) if s == t => return Ok(same_characters(method, x, y)?),
+        // As "equal" of CharacterArray and ByteArray compares them (chararry.cbl, picx.cbl).
+        (Some((x, s)), Some((y, t))) if s == t => return Ok(compare_characters(x, y) == std::cmp::Ordering::Equal),
         (Some((_, t)), _) | (_, Some((_, t))) => {
             return wrong(format!(
                 "not supported: {method:?} of a collection, which compares {} with an object of another class, as the class library reference does not tell what \"equal\" of {} does then",
@@ -1973,6 +2194,9 @@ pub fn to_bags<H: Host>(h: &mut H, arguments: &[H::Arg], name: &str) -> Result<(
 /// the order of its elements is not executed.
 pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let returning = h.returning();
+    if converts(h, object, arguments, name)? {
+        return Ok(());
+    }
     let Some(Library::Bag { mut elements, values }) = h.library(object).cloned() else { unreachable!("it is a Bag") };
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
@@ -2043,6 +2267,17 @@ pub fn to_bag<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &st
         // "Return true (1) if this collection has nothing stored in it" (clcoll0s).
         no_arguments("isEmpty")?;
         h.give_boolean("isEmpty", elements.is_empty(), "PIC 99 COMP-5")?;
+    } else if is("capacity") {
+        // "Return the total number of elements capable of being stored within this
+        // collection" (clcoll09): its size (collectn.cbl of Personal COBOL 1.1).
+        no_arguments("capacity")?;
+        let size = i32::try_from(elements.len()).map_err(|_| String::from("the Bag is too large for \"capacity\""))?;
+        h.give_integer("capacity", size)?;
+    } else if is("copy") {
+        // "Return a copy of this bag" (clbagg04), whose elements "are not copied" (clcoll0d).
+        no_arguments("copy")?;
+        let made = h.new_library(Library::Bag { elements: elements.clone(), values }, false);
+        h.give_object("copy", Some(made))?;
     } else if is("isIndexed") {
         // "Return true is this object is an indexed instance" (clbagg08), in PIC 9 COMP-5:
         // "non-ordered elements" (clbagg00).
@@ -2161,7 +2396,10 @@ fn range_in<O: Objects + ?Sized>(h: &O, method: &str, the: &str, from: &O::Arg, 
 /// elements as it is, of those of OrderedCollection.
 pub const ORDER_KEPT: &[&str] = &[
     "after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst", "removeLast", "size", "includes", "occurrencesOf", "isEmpty",
-    "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isat", "isatIdentity", "indexOfSubCollection",
+    "finalize", "firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isat", "isatIdentity", "indexOfSubCollection", "copyEmpty", "copyEmptyWithSize",
+    "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith", "copyWithOut", "reverse", "concat", "replaceSubCollection", "asArray", "asBag",
+    "asValueSet", "asIdentitySet", "asOrderedCollection", "isCompatible", "removeAll", "indexOf", "containsCharacters", "isIndexed", "display",
+    "AsSeparatedString", "As0ASeparatedString", "atNoGC", "atAllPut", "replaceAll",
 ];
 
 /// [MF] The methods of a SequencedCollection which look for an element or a subcollection in
@@ -2237,6 +2475,474 @@ fn look_up<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, th
     Ok(true)
 }
 
+/// [MF] What a SequencedCollection is, for the methods which make a new one of its species: an
+/// Array, or an OrderedCollection of that capacity, which is also the species of a
+/// SortedCollection: "Return OrderedCollection as the species of SortedCollections" (clsrtd0d).
+#[derive(Clone, Copy)]
+enum Species {
+    Array,
+    Ordered { capacity: usize, is_sorted: bool },
+}
+
+/// [MF] The names of the methods of a SequencedCollection which make a new collection of its
+/// species, and "replaceSubCollection", which `copies` executes.
+pub const COPYING: &[&str] = &[
+    "copyEmpty", "copyEmptyWithSize", "copyFromTo", "copyReplace", "copyReplaceAll", "copyWith", "copyWithOut", "reverse", "concat", "insertAllAfter",
+    "replaceSubCollection",
+];
+
+/// [MF] Makes a collection of this species with these elements, and gives it back.
+fn give_copy<H: Host>(h: &mut H, name: &str, species: Species, elements: Vec<Option<usize>>, capacity: usize, values: Option<Template>) -> Result<(), H::Error> {
+    let library = match species {
+        Species::Array => Library::Array { elements, values },
+        Species::Ordered { .. } => Library::Ordered { elements: elements.into_iter().map(|e| e.expect("an element of an OrderedCollection")).collect(), capacity, values, sorted: None },
+    };
+    let made = h.new_library(library, false);
+    h.give_object(name, Some(made))
+}
+
+/// [MF] The methods of Array, OrderedCollection and SortedCollection which make a new collection
+/// of the species of this one (clcoll0e, clcoll0f, clseqn04 to clseqn09, clseqn0l, clseqn0x,
+/// cldyar0c to cldyar0g, cldyar0q, clordc0c), and "replaceSubCollection" (clseqn0z), which
+/// changes this one: `elements` are those of this one, `None` where "atPut" did not store one
+/// of an Array. Where the pages are silent, they do what the class library of Personal COBOL
+/// for Windows 1.1 does: sequence.cbl for an Array, dynarray.cbl and ordrdcll.cbl for the
+/// others, and collectn.cbl. Gives back the new elements of this one, of "replaceSubCollection".
+fn copies<H: Host>(h: &mut H, name: &str, arguments: &[H::Arg], which: &str, the: &str, elements: &[Option<usize>], species: Species, values: Option<Template>) -> Result<Option<Vec<Option<usize>>>, H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let len = elements.len();
+    let stored = || -> Result<Vec<usize>, H::Error> {
+        Ok(elements.iter().copied().collect::<Option<Vec<_>>>().ok_or_else(|| {
+            format!("not supported: {name:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds")
+        })?)
+    };
+    let sequence = |h: &H, c: &H::Arg| -> Result<Vec<usize>, H::Error> {
+        match sequence_in(h, name, which, c, values)? {
+            Some(all) => Ok(all),
+            None => wrong(format!(
+                "not supported: {name:?} of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come",
+                h.name_of(c)
+            )),
+        }
+    };
+    let is_ordered = matches!(species, Species::Ordered { .. });
+    if let Species::Ordered { is_sorted: true, .. } = species {
+        if is("copyWith") {
+            // "copyWith" of DynamicArrayedCollection makes a copy, which is a SortedCollection,
+            // and adds the element to it (dynarray.cbl of Personal COBOL 1.1).
+            return wrong(format!("not supported: \"copyWith\" of a SortedCollection, which adds the element to a copy by its sort method (dynarray.cbl of Personal COBOL 1.1), as here a SortedCollection sorts only in \"add\", \"addAll\" and \"reSort\" sent to it"));
+        }
+        if is("replaceSubCollection") {
+            // That of SequencedCollection stores the elements with "atPut" (sequence.cbl of
+            // Personal COBOL 1.1): "Raise an exception as SortedCollections should not implement
+            // this method" (clsrtd05).
+            return raised("SortedCollections should not implement \"atPut\", which \"replaceSubCollection\" sends".into());
+        }
+    }
+    // What "copyEmptyWithSize" makes: an Array of that size, or an OrderedCollection of that
+    // capacity (collectn.cbl of Personal COBOL 1.1 sends "ofValues" to the species).
+    let empty = |n: usize| if is_ordered { Vec::new() } else { vec![None; n] };
+    if is("copyEmpty") || is("copyEmptyWithSize") {
+        // "Returns a new collection of the same species and size, and ready to store the same
+        // kind of elements as this collection" (clcoll0e); "However create it with a
+        // different size" (clcoll0f).
+        let n = match arguments {
+            [] if is("copyEmpty") => len,
+            [n] if is("copyEmptyWithSize") => h.size_in(name, n)?,
+            _ => return wrong(format!("the method {name:?} has {} parameters", if is("copyEmpty") { "no" } else { "one" })),
+        };
+        give_copy(h, name, species, empty(n), n, values)?;
+    } else if is("copyFromTo") {
+        // "Returns a new Sequenced collection which is a subset of this SequencedCollection
+        // determined by the indices fromIndex and toIndex" (clseqn05); "of the same species"
+        // (cldyar0c).
+        let [from, to] = arguments else { return wrong("the method \"copyFromTo\" has two parameters".into()) };
+        let range = range_in(h, name, the, from, to, len)?;
+        let all = stored()?;
+        let n = range.len();
+        give_copy(h, name, species, all[range].iter().map(|&e| Some(e)).collect(), n, values)?;
+    } else if is("copyReplace") {
+        // "Return a copy of the receiver with the elements between fromIndex and toIndex
+        // replaced by the contents of a collection" (clseqn06, cldyar0d).
+        let [from, to, c] = arguments else { return wrong("the method \"copyReplace\" has three parameters".into()) };
+        let range = range_in(h, name, the, from, to, len)?;
+        let all = stored()?;
+        let other = sequence(h, c)?;
+        let mut made: Vec<usize> = all[..range.start].to_vec();
+        made.extend(other);
+        made.extend(&all[range.end..]);
+        let n = made.len();
+        give_copy(h, name, species, made.into_iter().map(Some).collect(), n, values)?;
+    } else if is("copyReplaceAll") {
+        // "Replaces all the occurrences of aCollection within this SequencedCollection with
+        // aCollection2 returning aNewCollection" (clseqn07, cldyar0e). That of
+        // SequencedCollection looks for the next occurrence after the last one; that of
+        // DynamicArrayedCollection from the position after where the last one begins, and
+        // then adds what is between them (sequence.cbl and dynarray.cbl of Personal COBOL 1.1).
+        let [c, c2] = arguments else { return wrong("the method \"copyReplaceAll\" has two parameters".into()) };
+        let all = stored()?;
+        let sub = sequence(h, c)?;
+        let by = sequence(h, c2)?;
+        if sub.is_empty() {
+            return wrong(format!("not supported: \"copyReplaceAll\" of {which} with {}, which is empty, as its page does not tell what it replaces then", h.name_of(c)));
+        }
+        let mut found = Vec::new();
+        let mut k = 0;
+        'at: while k + sub.len() <= all.len() {
+            for (n, &s) in sub.iter().enumerate() {
+                if !are_equal(h, name, Some(all[k + n]), Some(s))? {
+                    k += 1;
+                    continue 'at;
+                }
+            }
+            found.push(k);
+            k += if is_ordered { 1 } else { sub.len() };
+        }
+        if found.windows(2).any(|w| w[1] < w[0] + sub.len()) {
+            return wrong(format!(
+                "not supported: \"copyReplaceAll\" of {which} in which occurrences of {} overlap, as its page does not tell which it replaces (cldyar0e)",
+                h.name_of(c)
+            ));
+        }
+        let mut made = Vec::new();
+        let mut at = 0;
+        for &f in &found {
+            made.extend(&all[at..f]);
+            made.extend(&by);
+            at = f + sub.len();
+        }
+        made.extend(&all[at..]);
+        // dynarray.cbl makes it with twice the size of this one.
+        let n = if is_ordered { 2 * len } else { made.len() };
+        give_copy(h, name, species, made.into_iter().map(Some).collect(), n, values)?;
+    } else if is("copyWith") {
+        // "Return a new collection which is a copy of this sequenced collection with the
+        // additional element anElement" (clseqn08, cldyar0f): of an OrderedCollection, a copy,
+        // of its capacity, to which it is added (dynarray.cbl of Personal COBOL 1.1).
+        let [e] = arguments else { return wrong("the method \"copyWith\" has one parameter".into()) };
+        let mut made = stored()?;
+        made.push(element_in(h, name, which, e, values)?);
+        let n = match species {
+            Species::Ordered { capacity, .. } => capacity,
+            Species::Array => made.len(),
+        };
+        give_copy(h, name, species, made.into_iter().map(Some).collect(), n, values)?;
+    } else if is("copyWithOut") {
+        // "Return a new collection which is a copy of this sequenced collection without the
+        // elements that are equal to anElement" (clseqn09, cldyar0g); an OrderedCollection of
+        // the size of this one, by "copyEmpty" (dynarray.cbl of Personal COBOL 1.1).
+        let [e] = arguments else { return wrong("the method \"copyWithOut\" has one parameter".into()) };
+        let all = stored()?;
+        let o = element_in(h, name, which, e, values)?;
+        let mut made = Vec::new();
+        for &k in &all {
+            if !are_equal(h, name, Some(k), Some(o))? {
+                made.push(Some(k));
+            }
+        }
+        h.forget(o);
+        let n = if is_ordered { len } else { made.len() };
+        give_copy(h, name, species, made, n, values)?;
+    } else if is("reverse") {
+        // "Return a new collection which is of the same species as this sequenced collection,
+        // and with the same contents, but in reverse order" (clseqn0x, cldyar0q).
+        if !arguments.is_empty() {
+            return wrong("the method \"reverse\" has no parameters, but INVOKE has USING".into());
+        }
+        let mut made = stored()?;
+        made.reverse();
+        give_copy(h, name, species, made.into_iter().map(Some).collect(), len, values)?;
+    } else if is("insertAllAfter") {
+        // "Return a new collection with the elements of aCollection inserted after the index
+        // position anIndex. If anIndex = zero then the elements are inserted at the beginning
+        // of the collection" (clseqn0l, clordc0c).
+        let [index, c] = arguments else { return wrong("the method \"insertAllAfter\" has two parameters".into()) };
+        let i = h.index_in(name, index)?;
+        let Some(at) = usize::try_from(i).ok().filter(|&k| k <= len) else {
+            return wrong(format!("not supported: \"insertAllAfter\" after {}, which is {i}, out of the bounds of {the}, as its page does not tell what it does then", h.name_of(index)));
+        };
+        let all = stored()?;
+        let other = sequence(h, c)?;
+        let mut made: Vec<usize> = all[..at].to_vec();
+        made.extend(other);
+        made.extend(&all[at..]);
+        let n = made.len();
+        give_copy(h, name, species, made.into_iter().map(Some).collect(), n, values)?;
+    } else if is("concat") {
+        // "Return a new collection containing the elements of this collection concatenated
+        // with the elements of aCollection" (clseqn04): of the species of aCollection, to
+        // which it sends "insertAllAfter" with zero and this one (sequence.cbl of Personal
+        // COBOL 1.1), which a SortedCollection "should not implement" (clsrtd08).
+        let [c] = arguments else { return wrong("the method \"concat\" has one parameter".into()) };
+        let all = stored()?;
+        let kind = match object_of(h, name, c)?.and_then(|o| h.library(o)) {
+            Some(Library::Array { .. }) => Some(Species::Array),
+            Some(Library::Ordered { sorted: None, capacity, .. }) => Some(Species::Ordered { capacity: *capacity, is_sorted: false }),
+            Some(Library::Ordered { sorted: Some(_), .. }) => None,
+            _ => return wrong(format!("not supported: \"concat\" of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as its page does not tell in which order the elements of another collection come", h.name_of(c))),
+        };
+        let Some(kind) = kind else {
+            return raised("SortedCollections should not implement \"insertAllAfter\", which \"concat\" sends to the collection which it is given".into());
+        };
+        let mut made = all;
+        made.extend(sequence(h, c)?);
+        let n = made.len();
+        give_copy(h, name, kind, made.into_iter().map(Some).collect(), n, values)?;
+    } else if is("replaceSubCollection") {
+        // "Replace the contents of this collection between the indices toIndex and fromIndex
+        // with the contents of aCollection starting at fromSource" (clseqn0z). With fewer
+        // elements from fromSource than between the indices, sequence.cbl of Personal COBOL
+        // 1.1 raises exception 4, "Size of the replacement collection does not match size
+        // indicated by indices" (oocobol.err).
+        let [from, to, c, source] = arguments else { return wrong("the method \"replaceSubCollection\" has four parameters".into()) };
+        if let Some(Given { name: to, .. }) = &h.returning() {
+            return wrong(format!("the method \"replaceSubCollection\" gives nothing back, but INVOKE has {to} after RETURNING"));
+        }
+        let range = range_in(h, name, the, from, to, len)?;
+        let other = sequence(h, c)?;
+        let s = h.index_in(name, source)?;
+        let Some(start) = usize::try_from(s).ok().filter(|&k| k >= 1) else {
+            return wrong(format!("not supported: \"replaceSubCollection\" from {}, which is {s}, as its page does not tell what it does then", h.name_of(source)));
+        };
+        if other.len() + 1 < start + range.len() {
+            return raised(format!("Size of the replacement collection does not match size indicated by indices, for \"replaceSubCollection\" of {} elements from {} of {}, which has {}", range.len(), start, h.name_of(c), other.len()));
+        }
+        let mut made = elements.to_vec();
+        for (n, k) in range.enumerate() {
+            made[k] = Some(other[start - 1 + n]);
+        }
+        return Ok(Some(made));
+    } else {
+        unreachable!("one of COPYING")
+    }
+    Ok(None)
+}
+
+/// [MF] The methods of Collection which Bag, ValueSet, IdentitySet, Array, OrderedCollection and
+/// SortedCollection inherit, as `converts` executes them.
+pub const CONVERTING: &[&str] = &[
+    "asArray", "asBag", "asValueSet", "asIdentitySet", "asOrderedCollection", "isCompatible", "addAll", "removeAll", "indexOf", "containsCharacters", "isIndexed",
+    "display", "AsSeparatedString", "As0ASeparatedString",
+];
+
+/// [MF] The methods of Collection which Bag, ValueSet, IdentitySet, Array, OrderedCollection and
+/// SortedCollection inherit (clcoll03 to clcoll06, clcoll08, clcoll0c, clcoll0i, clcoll0p to
+/// clcoll0u, clcoll0y, clcoll0z, clcoll12, cldyar02), as collectn.cbl of Personal COBOL for
+/// Windows 1.1 has them where the pages are silent: "asArray" and the others make a new
+/// collection with "withAll", that is "ofValues" with the template and the size of this one, and
+/// "addAll" (clcoll14), which sends "add" with each element; "removeAll" sends "remove". What
+/// depends on the order of the elements of a Bag, a ValueSet or an IdentitySet is not executed,
+/// as no page tells it. `false` if it is another method. A SortedCollection gets "addAll" of its
+/// own, which sorts.
+pub fn converts<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<bool, H::Error> {
+    let is = |m: &str| name.eq_ignore_ascii_case(m);
+    let library = h.library(object).cloned().expect("it is one of the class library");
+    // A Bag is not indexed (clbagg08).
+    if !CONVERTING.iter().any(|m| is(m)) || (is("isIndexed") && matches!(library, Library::Bag { .. })) {
+        return Ok(false);
+    }
+    let (elements, values, which, the, is_ordered): (Vec<Option<usize>>, Option<Template>, &str, &str, bool) = match &library {
+        Library::Bag { elements, values } => (elements.iter().map(|&e| Some(e)).collect(), *values, "a Bag", "the Bag", false),
+        Library::Set { elements, identity, values, .. } => {
+            let (which, the) = if *identity { ("an IdentitySet", "the IdentitySet") } else { ("a ValueSet", "the ValueSet") };
+            (elements.iter().map(|&e| Some(e)).collect(), *values, which, the, false)
+        }
+        Library::Array { elements, values } => (elements.clone(), *values, "an Array", "the Array", true),
+        Library::Ordered { elements, values, sorted, .. } => {
+            let (which, the) = if sorted.is_some() { ("a SortedCollection", "the SortedCollection") } else { ("an OrderedCollection", "the OrderedCollection") };
+            (elements.iter().map(|&e| Some(e)).collect(), *values, which, the, true)
+        }
+        _ => unreachable!("a collection"),
+    };
+    let returning = h.returning();
+    let no_arguments = || -> Result<(), H::Error> { match arguments.is_empty() {
+        true => Ok(()),
+        false => wrong(format!("the method {name:?} has no parameters, but INVOKE has USING")),
+    } };
+    let nothing_back = || -> Result<(), H::Error> { match &returning {
+        Some(Given { name: to, .. }) => wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING")),
+        None => Ok(()),
+    } };
+    let stored = || -> Result<Vec<usize>, H::Error> {
+        Ok(elements.iter().copied().collect::<Option<Vec<_>>>().ok_or_else(|| {
+            format!("not supported: {name:?} of an Array with an element which \"atPut\" did not store, as the class library reference does not tell what it holds")
+        })?)
+    };
+    let unordered = || wrong::<bool, H::Error>(format!("not supported: {name:?} of {which}, which \"stores non-ordered elements\" (clbagg00, clvalu00), as no page tells in which order it gives them"));
+    if is("asBag") || is("asValueSet") || is("asIdentitySet") {
+        // "Returns an instance of Bag", "of ValueSet", "of IdentitySet with the same elements as
+        // this collection" (clcoll04, clcoll08, clcoll05).
+        no_arguments()?;
+        let all = stored()?;
+        let made = if is("asBag") {
+            Library::Bag { elements: all.clone(), values }
+        } else {
+            let identity = is("asIdentitySet");
+            if identity && values.is_some() {
+                return wrong(format!("not supported: \"asIdentitySet\" of {which} \"ofValues\", as an IdentitySet of intrinsic data has no object references to compare, and the class library reference does not tell how it compares them"));
+            }
+            let mut members = Vec::new();
+            {
+                let equal = equality(h, name, identity);
+                for &e in &all {
+                    added_to_set(&mut members, e, &equal)?;
+                }
+            }
+            Library::Set { elements: members, capacity: Some(all.len()), identity, values }
+        };
+        let made = h.new_library(made, false);
+        h.give_object(name, Some(made))?;
+    } else if is("asArray") || is("asOrderedCollection") {
+        // "Returns a copy of this collection stored as anArray" (clcoll03); "Returns an instance
+        // of OrderedCollection with the same elements as this collection" (clcoll12). Of an
+        // Array, "asArray" is "basicCopy" (array.cbl of Personal COBOL 1.1).
+        no_arguments()?;
+        if !is_ordered {
+            return unordered();
+        }
+        let made = match is("asArray") {
+            true => Library::Array { elements: elements.clone(), values },
+            false => Library::Ordered { elements: stored()?, capacity: elements.len(), values, sorted: None },
+        };
+        let made = h.new_library(made, false);
+        h.give_object(name, Some(made))?;
+    } else if is("isCompatible") {
+        // "Return true if this collection and aCollection are compatible" (clcoll0r): of the
+        // same template (collectn.cbl of Personal COBOL 1.1).
+        let [c] = arguments else { return wrong("the method \"isCompatible\" has one parameter".into()) };
+        let other = match object_of(h, name, c)?.and_then(|o| h.library(o)) {
+            Some(Library::Bag { values, .. } | Library::Set { values, .. } | Library::Array { values, .. } | Library::Ordered { values, .. }) => *values,
+            _ => return wrong(format!("not supported: \"isCompatible\" of {which} with {}, which is not a Bag, ValueSet, IdentitySet, Array, OrderedCollection or SortedCollection, as the class library reference does not tell what the template of another object is", h.name_of(c))),
+        };
+        h.give_boolean(name, other == values, "PIC 99 COMP-5")?;
+    } else if is("addAll") || is("removeAll") {
+        // "If aCollection is compatible with this collection then add all the elements in
+        // aCollection to this collection" (clcoll02), "remove all the elements" (clcoll0y);
+        // "Append the contents of aCollection to this Collection" (cldyar02). They send "add"
+        // or "remove" with each element (collectn.cbl of Personal COBOL 1.1), which an Array
+        // does not take (clarrd01, clseqn0v).
+        let [c] = arguments else { return wrong(format!("the method {name:?} has one parameter")) };
+        nothing_back()?;
+        let members = if is_ordered && !matches!(library, Library::Array { .. }) {
+            match sequence_in(h, name, which, c, values)? {
+                Some(all) => all,
+                None => return wrong(format!("not supported: {name:?} of {which} with {}, which is not an Array, OrderedCollection or SortedCollection, as no page tells in which order it gives its elements", h.name_of(c))),
+            }
+        } else {
+            members_for_set(h, name, which, c, values)?.0
+        };
+        let is_bag = matches!(library, Library::Bag { .. });
+        let mut library = library;
+        match &mut library {
+            Library::Array { .. } if !members.is_empty() && is("addAll") => return raised("elements cannot be added to an Array with \"add\", which \"addAll\" sends".into()),
+            Library::Array { .. } if !members.is_empty() => return raised("elements cannot be removed from Sequenced collections, with \"remove\", which \"removeAll\" sends".into()),
+            Library::Array { .. } => {}
+            Library::Bag { elements, .. } | Library::Ordered { elements, .. } if is("addAll") => elements.extend(members),
+            Library::Set { elements, identity, .. } if is("addAll") => {
+                let equal = equality(h, name, *identity);
+                for m in members {
+                    added_to_set(elements, m, &equal)?;
+                }
+            }
+            Library::Bag { elements, .. } | Library::Ordered { elements, .. } | Library::Set { elements, .. } => {
+                for m in members {
+                    let found = position_of(h, name, elements, m)?;
+                    match (found, is_bag) {
+                        (Some(i), _) => drop(elements.remove(i)),
+                        (None, true) => return wrong(format!("not supported: \"removeAll\" of a Bag which does not have an element of {}, as the class library reference does not tell what \"remove\" does then", h.name_of(c))),
+                        (None, false) => return raised(format!("{the} does not have an element of {} for \"remove\", which \"removeAll\" sends", h.name_of(c))),
+                    }
+                }
+            }
+            _ => unreachable!("a collection"),
+        }
+        h.set_library(object, library);
+    } else if is("indexOf") {
+        // "Returns the first Index of lnkElement within this collection" (clcoll0q), in PIC
+        // 9(9) COMP-5: "firstIndexOf" from 1 to the size, which gives back zero if it is not
+        // there (collectn.cbl of Personal COBOL 1.1, clseqn0h).
+        let [e] = arguments else { return wrong("the method \"indexOf\" has one parameter".into()) };
+        if !is_ordered {
+            return wrong(format!("not supported: \"indexOf\" of {which}, which has no index positions, and does not understand \"firstIndexOf\", which collectn.cbl of Personal COBOL 1.1 sends"));
+        }
+        let all = stored()?;
+        let o = element_in(h, name, which, e, values)?;
+        let found = position_of(h, name, &all, o)?;
+        h.forget(o);
+        h.give_word(name, found.map_or(0, |k| k as u32 + 1))?;
+    } else if is("containsCharacters") {
+        // "Returns true (1) if this type of collection contains characters" (clcoll0c), which
+        // collectn.cbl of Personal COBOL 1.1 asks the template.
+        no_arguments()?;
+        match values {
+            Some(t) if t.intrinsic == Intrinsic::PicX => h.give_boolean(name, true, "PIC 99 COMP-5")?,
+            Some(t) => return wrong(format!("not supported: \"containsCharacters\" of {which} \"ofValues\" of {}, which collectn.cbl of Personal COBOL 1.1 asks the template, and no page tells what {} gives back", t.intrinsic.name(), t.intrinsic.name())),
+            None => return wrong(format!("not supported: \"containsCharacters\" of {which} \"ofReferences\", which has no template, which collectn.cbl of Personal COBOL 1.1 asks")),
+        }
+    } else if is("isIndexed") {
+        // "Return true (1) if this object is an indexed instance" (clcoll0t), in PIC 9 COMP-5:
+        // true for all but a Bag (collectn.cbl and bag.cbl of Personal COBOL 1.1, clbagg08).
+        no_arguments()?;
+        h.give_boolean(name, true, "PIC 9 COMP-5")?;
+    } else if is("display") {
+        // "Display the contents of this collection on the screen" (clcoll0i): "(", then each
+        // element, which displays itself, and a space, then ")", without ending the line
+        // (collectn.cbl of Personal COBOL 1.1).
+        no_arguments()?;
+        nothing_back()?;
+        if !is_ordered {
+            return unordered();
+        }
+        let all = stored()?;
+        let mut shown = b"(".to_vec();
+        for &e in &all {
+            match h.library(e) {
+                Some(Library::Characters(bytes, _)) => shown.extend(bytes),
+                Some(Library::Value(t, bytes)) if t.intrinsic == Intrinsic::PicX => shown.extend(bytes),
+                _ => return wrong(format!("not supported: \"display\" of {which} with an element which is not a CharacterArray, a ByteArray or cobolpicx data, which display themselves (clchar0k, clbyar0j, clpicx0f)")),
+            }
+            shown.push(b' ');
+        }
+        shown.push(b')');
+        h.write_out(&shown)?;
+    } else {
+        // "Convert this collection of CharacterArrays to a single CharacterArray separated by
+        // lnkString" (clcoll06); "separated by the linefeed character. Each element must be an
+        // instance of CharacterArray" (clcoll0z): each followed by it but the last
+        // (collectn.cbl of Personal COBOL 1.1).
+        let separator = if is("As0ASeparatedString") {
+            no_arguments()?;
+            vec![0x0A]
+        } else {
+            let [s] = arguments else { return wrong("the method \"AsSeparatedString\" has one parameter".into()) };
+            match object_of(h, name, s)?.and_then(|o| h.library(o)) {
+                Some(Library::Characters(bytes, Text::CharacterArray)) => bytes.clone(),
+                _ => return wrong(format!("not supported: \"AsSeparatedString\" with {}, which is not a CharacterArray, as clcoll06 tells of no other", h.name_of(s))),
+            }
+        };
+        if !is_ordered {
+            return unordered();
+        }
+        let all = stored()?;
+        if all.is_empty() {
+            return wrong(format!("not supported: {name:?} of {which} which is empty, as its page does not tell what it gives back then"));
+        }
+        let mut made = Vec::new();
+        for (k, &e) in all.iter().enumerate() {
+            match h.library(e) {
+                Some(Library::Characters(bytes, Text::CharacterArray)) => made.extend(bytes),
+                _ => return wrong(format!("not supported: {name:?} of {which} with an element which is not a CharacterArray: \"Each element must be an instance of CharacterArray\" (clcoll0z)")),
+            }
+            if k + 1 < all.len() {
+                made.extend(&separator);
+            }
+        }
+        let made = h.new_library(Library::Characters(made, Text::CharacterArray), false);
+        h.give_object(name, Some(made))?;
+    }
+    Ok(true)
+}
+
 /// [MF] "Replace all the occurrences of anElement between the indices fromIndex and toIndex with
 /// anElement2" (clseqn0w), by "equal".
 fn replace_all<H: Host>(h: &mut H, arguments: &[H::Arg], which: &str, the: &str, all: &mut [usize], values: Option<Template>) -> Result<(), H::Error> {
@@ -2273,6 +2979,9 @@ fn replace_all<H: Host>(h: &mut H, arguments: &[H::Arg], which: &str, the: &str,
 /// "atPut" did not store holds what the reference does not tell, so it is not used.
 pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let returning = h.returning();
+    if converts(h, object, arguments, name)? {
+        return Ok(());
+    }
     let Some(Library::Array { mut elements, values }) = h.library(object).cloned() else { unreachable!("it is an Array") };
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let no_arguments = |m: &str| -> Result<(), H::Error> { match arguments.is_empty() {
@@ -2359,10 +3068,33 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
     } else if ["firstIndexOf", "lastIndexOf", "firstIndexOfIdentity", "isatIdentity", "indexOfSubCollection"].iter().any(|m| is(m)) {
         let all = stored(name, &elements)?;
         look_up(h, name, arguments, "an Array", "the Array", &all, values)?;
+    } else if COPYING.iter().any(|m| is(m)) {
+        if let Some(made) = copies(h, name, arguments, "an Array", "the Array", &elements, Species::Array, values)? {
+            elements = made;
+        }
     } else if is("add") {
         // "Raise an exception as elements cannot be added to instances of
         // ArrayedCollection" (clarrd01).
         return raised("elements cannot be added to an Array with \"add\"".into());
+    } else if is("remove") {
+        // "Raise an exception as elements cannot be removed from Sequenced collections"
+        // (clseqn0v).
+        return raised("elements cannot be removed from Sequenced collections, with \"remove\"".into());
+    } else if is("grow") {
+        // "Cause this Sequenced collection to become larger" (clseqn0j): to twice ten more
+        // than its capacity, which is its size, with low-values in the new positions
+        // (sequence.cbl and collectn.cbl of Personal COBOL 1.1), which "atPut" did not store.
+        no_arguments("grow")?;
+        if let Some(Given { name: to, .. }) = &returning {
+            return wrong(format!("the method \"grow\" gives nothing back, but INVOKE has {to} after RETURNING"));
+        }
+        elements.resize(2 * (elements.len() + 10), None);
+    } else if is("capacity") {
+        // "Return the total number of elements capable of being stored within this
+        // collection" (clcoll09): its size (collectn.cbl of Personal COBOL 1.1).
+        no_arguments("capacity")?;
+        let size = i32::try_from(elements.len()).map_err(|_| String::from("the Array is too large for \"capacity\""))?;
+        h.give_integer("capacity", size)?;
     } else if is("finalize") {
         // "but not the objects stored within the collection" (clcoll0n).
         no_arguments("finalize")?;
@@ -2382,6 +3114,9 @@ pub fn to_array<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &
 /// "you can't use "atPut" until you have added elements" (7.1).
 pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let returning = h.returning();
+    if converts(h, object, arguments, name)? {
+        return Ok(());
+    }
     let Some(Library::Ordered { mut elements, capacity, values, sorted }) = h.library(object).cloned() else { unreachable!("it is an OrderedCollection") };
     let is = |m: &str| name.eq_ignore_ascii_case(m);
     let (which, the) = if sorted.is_some() { ("a SortedCollection", "the SortedCollection") } else { ("an OrderedCollection", "the OrderedCollection") };
@@ -2455,20 +3190,21 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
             return raised(format!("no element of {the} occurs {name} {}", h.name_of(e)));
         };
         give_element(h, name, Some(found), values)?;
-    } else if is("at") || is("atPut") {
+    } else if is("at") || is("atPut") || is("atNoGC") {
         // "Return the element at the index position anIndex"; "Store anElement at position
-        // anIndex. Raise an an exception if anIndex is out of bounds" (cldyar04, cldyar06).
+        // anIndex. Raise an an exception if anIndex is out of bounds" (cldyar04, cldyar06);
+        // "atNoGC" says what "at" does (cldyar05).
         match arguments {
-            [index] if is("at") => {
-                let i = at(h, "at", index, elements.len())?;
-                give_element(h, "at", Some(elements[i]), values)?;
+            [index] if !is("atPut") => {
+                let i = at(h, name, index, elements.len())?;
+                give_element(h, name, Some(elements[i]), values)?;
             }
             [index, e] if is("atPut") => {
                 nothing_back("atPut")?;
                 let i = at(h, "atPut", index, elements.len())?;
                 elements[i] = element_in(h, "atPut", which, e, values)?;
             }
-            _ => return wrong(format!("the method {name:?} has {} parameters", if is("at") { "one" } else { "two" })),
+            _ => return wrong(format!("the method {name:?} has {} parameters", if is("atPut") { "two" } else { "one" })),
         }
     } else if is("first") || is("last") {
         // "Return the first element" (clseqn0g), "the last element" (clseqn0o).
@@ -2555,7 +3291,8 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         h.finalize(object);
         h.give_object("finalize", None)?;
     } else if is("atAllPut") {
-        // "Place anElement at every indexable position of this SequencedCollection" (clseqn01):
+        // "Place anElement at every indexable position of this SequencedCollection" (clseqn01,
+        // and clsrtd04 of a SortedCollection, whose elements are then all equal, so in order):
         // those of its elements, as "at" has no others.
         let [e] = arguments else { return wrong("the method \"atAllPut\" has one parameter".into()) };
         nothing_back("atAllPut")?;
@@ -2564,6 +3301,8 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
             h.forget(o);
         }
         elements.iter_mut().for_each(|x| *x = o);
+    } else if is("replaceAll") && sorted.is_some() {
+        return wrong("not supported: \"replaceAll\" of a SortedCollection, \"Replace all the occurrences of anElement between the indices fromIndex and toIndex with anElement2\" (clsrtd09), as the page does not tell whether it puts anElement2 where the sort method puts it".into());
     } else if is("replaceAll") {
         nothing_back("replaceAll")?;
         replace_all(h, arguments, which, the, &mut elements, values)?;
@@ -2595,6 +3334,12 @@ pub fn to_ordered<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name:
         match is("addSubCollectionFirst") {
             true => drop(elements.splice(0..0, part)),
             false => elements.extend(part),
+        }
+    } else if COPYING.iter().any(|m| is(m)) {
+        let all: Vec<Option<usize>> = elements.iter().map(|&e| Some(e)).collect();
+        let species = Species::Ordered { capacity, is_sorted: sorted.is_some() };
+        if let Some(made) = copies(h, name, arguments, which, the, &all, species, values)? {
+            elements = made.into_iter().map(|e| e.expect("an element of an OrderedCollection")).collect();
         }
     } else if look_up(h, name, arguments, which, the, &elements, values)? {
         // Looked for an element or a subcollection.
@@ -2665,6 +3410,9 @@ pub fn members_for_set<O: Objects + ?Sized>(h: &O, method: &str, which: &str, ar
 /// elements is not executed.
 pub fn to_set<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let returning = h.returning();
+    if converts(h, object, arguments, name)? {
+        return Ok(());
+    }
     let Some(Library::Set { mut elements, mut capacity, identity, values }) = h.library(object).cloned() else { unreachable!("it is a set") };
     let which = if identity { "an IdentitySet" } else { "a ValueSet" };
     let is = |m: &str| name.eq_ignore_ascii_case(m);
@@ -3466,16 +4214,17 @@ pub fn to_intrinsic_data<H: Host>(h: &mut H, t: Template, bytes: &[u8], holder: 
         // "Return an instance of a character array which has the same value as this cobolpicx"
         // (clpicx01); the digits of a number "with no leading zeroes" (clcmp501, clcmpx01); and of
         // a number "the value as the description", which intrnsic.cbl gives by "asCharacterArray"
-        // (clintr02). That of cobolpicx is the "description" of that CharacterArray (picx.cbl),
-        // which no page tells.
+        // (clintr02).
         no_arguments(name)?;
         let characters = if is_picx { bytes.to_vec() } else { digits(name)? };
         let made = h.new_library(Library::Characters(characters, Text::CharacterArray), false);
         h.give_object(name, Some(made))
     } else if is("description") {
-        wrong(format!(
-            "not supported: \"description\" of {class}, which is the \"description\" of a CharacterArray of its characters (clpicx0e, picx.cbl), whose value no page tells"
-        ))
+        // That of cobolpicx is the "description" of a CharacterArray of its characters (clpicx0e,
+        // picx.cbl): its characters between quotation marks (chararry.cbl).
+        no_arguments(name)?;
+        let made = h.new_library(Library::Characters([&b"\""[..], bytes, b"\""].concat(), Text::CharacterArray), false);
+        h.give_object(name, Some(made))
     } else if is("getAddress") {
         wrong(format!(
             "not supported: \"getAddress\" of {class} (clintr05), as the page does not tell how long the address stays good, nor whether with INVOKE ... AS it is that of the item, and the source of 1996 does not have the method"
@@ -3729,10 +4478,9 @@ fn new_part(part: &[u8], method: &str, is_path: bool) -> Result<(), String> {
 /// [MF] A message to a Filename. Of its methods (clflnmzz), these are executed: those which give
 /// the name, its size, a copy, "equal", "equalsIgnoreCase", "asExternalFilename" and
 /// "containsCharacters"; those which ask the system about the file, "exists", "IsDirectory" and
-/// "sizeOfFile"; and the methods with Z which set the path, basename or extension. The others are
-/// not: "basename", "extension", "path", "filenameWithOutDir" and "fullfilename" give back an
-/// object whose class the pages do not tell, nor that of the parameter of "setBasename",
-/// "setExtension" and "setPath"; and see each in the code.
+/// "sizeOfFile"; and the methods which set the path, basename or extension. The others are not:
+/// "basename", "extension", "path", "filenameWithOutDir" and "fullfilename" give back an object
+/// whose class the pages do not tell; and see each in the code.
 pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name: &str) -> Result<(), H::Error> {
     let Some(Library::Filename(filename)) = h.library(object).cloned() else { unreachable!("it is a Filename") };
     let is = |m: &str| name.eq_ignore_ascii_case(m);
@@ -3807,23 +4555,30 @@ pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name
             Some(_) => return wrong(format!("not supported: \"sizeOfFile\" of a Filename which names a directory, or a file of more than 999999999 bytes, as the class library reference does not tell what it gives back then (clflnm10)")),
         };
         h.give_word(name, size)?;
-    } else if is("setPathZ") || is("setBasenameZ") || is("setExtensionZ") {
+    } else if is("setPathZ") || is("setBasenameZ") || is("setExtensionZ") || is("setPath") || is("setBasename") || is("setExtension") {
         // "if this filename contained the filename c:\dos\fred.txt and the new path was
-        // c:\windows\ then this filename would contain c:\windows\fred.txt" (clflnm0x); "the new
-        // basename was alfred then this filename would contain c:\windows\alfred.txt"
-        // (clflnm0t); "the new extension was bak then this filename would contain
-        // c:\windows\fred.bak" (clflnm0v).
-        let part = up_to_null(h, name, one(name)?)?;
+        // c:\windows\ then this filename would contain c:\windows\fred.txt" (clflnm0x, clflnm0w);
+        // "the new basename was alfred then this filename would contain c:\windows\alfred.txt"
+        // (clflnm0t, clflnm0s); "the new extension was bak then this filename would contain
+        // c:\windows\fred.bak" (clflnm0v, clflnm0u). Those with Z take a null-terminated PIC X,
+        // the others an OBJECT: a CharacterArray, the only class whose objects the pages of
+        // Filename tell it takes as a name ("withName", clflnm12).
+        let with_z = name.ends_with(['Z', 'z']);
+        let part = match with_z {
+            true => up_to_null(h, name, one(name)?)?,
+            false => string_of(h, name, Text::CharacterArray, one(name)?)?,
+        };
         if let Some(Given { name: to, .. }) = h.returning() {
             return wrong(format!("the method {name:?} gives nothing back, but INVOKE has {to} after RETURNING"));
         }
+        let is_path = is("setPathZ") || is("setPath");
         let (path, file) = split_directory(&filename, name)?;
-        new_part(&part, name, is("setPathZ"))?;
-        let changed = if is("setPathZ") {
+        new_part(&part, name, is_path)?;
+        let changed = if is_path {
             [&part[..], file].concat()
         } else {
             let (base, extension) = split_extension(file, name)?;
-            match is("setBasenameZ") {
+            match is("setBasenameZ") || is("setBasename") {
                 true => [path, &part, b".", extension].concat(),
                 false => [path, base, b".", &part].concat(),
             }
@@ -3839,9 +4594,9 @@ pub fn to_filename<H: Host>(h: &mut H, object: usize, arguments: &[H::Arg], name
         // Of Base (clbase10).
         no_arguments(name)?;
         h.give_boolean(name, false, "PIC 99 COMP-5")?;
-    } else if is("basename") || is("extension") || is("path") || is("filenameWithOutDir") || is("setBasename") || is("setExtension") || is("setPath") {
+    } else if is("basename") || is("extension") || is("path") || is("filenameWithOutDir") {
         return wrong(format!(
-            "not supported: {name:?} of Filename, as the class library reference does not tell the class of the object which it gives back or takes (clflnm05, clflnm0e, clflnm0r, clflnm0f, clflnm0s, clflnm0u, clflnm0w): \"setPathZ\", \"setBasenameZ\" and \"setExtensionZ\" with \"getValue\" are executed"
+            "not supported: {name:?} of Filename, as the class library reference does not tell the class of the object which it gives back (clflnm05, clflnm0e, clflnm0r, clflnm0f), a CharacterArray or a Filename, of which a path is one too, and there is no source of Filename: \"getValue\" is executed"
         ));
     } else if is("fullfilename") {
         return wrong("not supported: \"fullfilename\" of Filename, whose page tells what \"basename\" gives back (clflnm0j)".into());

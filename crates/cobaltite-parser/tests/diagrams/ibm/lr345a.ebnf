@@ -1,0 +1,9 @@
+id: lr345a
+page: 345 FREE statement
+versions: 6.1-6.4
+before: flagged | "the new FREE statement releases" storage (Summary of changes of the Language Reference of 6.1, SC27-8713-00); those of 4.2 and 5.2 have no such statement
+place: procedure
+template: {}.
+also: linkage | 01 DN1 USAGE POINTER.
+---
+FREE { data-name-1 } ...

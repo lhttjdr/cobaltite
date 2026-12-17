@@ -1,0 +1,7 @@
+id: lr198b
+page: 198 GROUP-USAGE clause
+versions: 6.3-6.4
+place: working-storage
+template: 01 G {}. 05 DN1 PIC N.
+---
+GROUP-USAGE [ IS ] { NATIONAL | UTF-8 }

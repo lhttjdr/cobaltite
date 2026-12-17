@@ -1,0 +1,6 @@
+id: lr187a
+page: 187 RECORD clause, format 2
+versions: 4.2-6.4
+place: file-description
+---
+RECORD [ CONTAINS ] integer-4 TO integer-5 [ CHARACTERS ]

@@ -843,7 +843,7 @@ fn micro_focus_does_not_have_these() {
         ("".into(), "WORKING-STORAGE SECTION. 01 C1 USAGE CURSOR.".into(), "CONTINUE."),
         ("".into(), ws.into(), "ACCEPT A WITH FORE 2."),
         ("".into(), json.into(), "JSON GENERATE A FROM G INDICATING F1 IS JSON NULL USING 'Y' IN F1."),
-        ("".into(), json.into(), "JSON PARSE A INTO G IGNORING ALL JSON NULL."),
+        ("".into(), json.into(), "JSON PARSE A INTO G IGNORING JSON NULL FOR ALL."),
     ];
     for (environment, data, statements) in &cases {
         assert_ne!(micro_focus(environment, data, statements), [""; 0], "{statements} in {environment} {data}");
@@ -3737,6 +3737,10 @@ fn micro_focus_by_the_list_of_changes() {
     let json = "01 A PIC X(80). 01 G. 05 F1 PIC X.";
     by_level(&program(json, "JSON GENERATE A FROM G ENCODING 1208.", ""), 23);
     by_level(&program(json, "JSON PARSE A INTO G WITH ENCODING 1208.", ""), 23);
+    // The ENCODING phrase as IBM Enterprise COBOL 6.4 has it, FROM CODEPAGE too (pp. 373 and 383 of
+    // SC27-8713-03), as p. 32 names it among what 10.0 took for compatibility with IBM 6.4.
+    by_level(&program(json, "JSON GENERATE A FROM G ENCODING FROM CODEPAGE.", ""), 23);
+    by_level(&program(json, "JSON PARSE A INTO G ENCODING FROM CODEPAGE.", ""), 23);
     // Cumulative Changes 12.0, p. 41: what 8.0 (level 22) brought to JSON GENERATE and JSON PARSE,
     // OMITTED, the WHEN phrases of SUPPRESS and CONVERTING, which GUID-EA039140 and GUID-B0078DBA
     // of 8.0 are the first to draw.

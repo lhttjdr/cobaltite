@@ -2,7 +2,9 @@ target returnStatement;
 
 -[ RETURN ]
 
--[ RETURN MY-FILE ]
+# Cobaltite: IBM Enterprise COBOL lets the AT END phrase be left out (RETURN statement,
+# p. 431 of SC27-8713-03; also the Language References of 4.2 and 5.2).
++[ RETURN MY-FILE ]
 
 +[ RETURN MY-FILE
      AT END DISPLAY "At end." ]
