@@ -4116,7 +4116,7 @@ final class Cobol {
                     }
                     List<Long> elements = new ArrayList<>();
                     for (long m : membersForSet(name, a, c, values).members()) {
-                        addedToSet(elements, m, name, identity);
+                        addedToSet(elements, m, name, identity, values);
                     }
                     library = new ValueSet(elements, size, identity, values);
                 }
@@ -9583,7 +9583,14 @@ final class Cobol {
          */
         private static boolean valueComesFirst(Template t, long a, long b) {
             if (t.intrinsic() == Intrinsic.PIC_X) {
-                return compareCharacters(((Value) libraryOf(a)).bytes(), ((Value) libraryOf(b)).bytes()) <= 0;
+                byte[] y = ((Value) libraryOf(b)).bytes();
+                String why = dbcsBranch("\"lessThanOrEqualByLengthValue\" of cobolpicx, which a SortedCollection sends (srtdclln.cbl)",
+                        "picx.cbl of Personal COBOL for Windows 1.1 asks \"StringLengthInBytes\" of DBCSCharacterArray in \"lessThanByLengthValue\" and \"equalbyLengthValue\"",
+                        new byte[][] {y}, false);
+                if (why != null) {
+                    throw fail(why);
+                }
+                return compareCharacters(((Value) libraryOf(a)).bytes(), y) <= 0;
             }
             return valueNumber(t, a).compareTo(valueNumber(t, b)) <= 0;
         }
