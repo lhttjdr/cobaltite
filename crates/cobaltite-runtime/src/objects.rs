@@ -239,7 +239,6 @@ pub const ARRAY: &str = "array";
 /// [MF] The file of OrderedCollection of the class library (clordc00).
 pub const ORDERED: &str = "ordrdcll";
 
-
 /// [MF] How a collection compares two elements: by "equal" (7.1), or by object reference, as an
 /// IdentitySet and the keys of an IdentityDictionary do (cliset00, clidic00).
 pub type Equality<'e> = dyn Fn(Option<usize>, Option<usize>) -> Result<bool, String> + 'e;

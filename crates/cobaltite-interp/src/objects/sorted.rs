@@ -407,4 +407,3 @@ impl<'a> Machine<'a> {
         Ok(elements)
     }
 }
-

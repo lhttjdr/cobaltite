@@ -1475,6 +1475,7 @@ impl<'a> Machine<'a> {
     }
 }
 
+/// [MF] What a collection raises, which ends the run, as no exception handler is registered
 /// (20.2.6).
 fn raised<T>(text: String) -> Result1<T> {
     cobaltite_runtime::objects::raised(text)
