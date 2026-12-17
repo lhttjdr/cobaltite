@@ -1,0 +1,9 @@
+id: lr487a
+page: 487 25.2.1 プログラム間連絡機能の環境部, (1) 特殊名段落（SPECIAL-NAMES）
+versions: 04-70
+place: special-names
+template: {}.
+name: function-name-1 | STDCALL
+note: 機能名 is function-name, CDECL, STDCALL or PASCAL (general rule 1); 呼び名 mnemonic-name; IS is drawn without an underline; SPECIAL-NAMES is the header of the place
+---
+function-name-1 [ IS ] mnemonic-name-1

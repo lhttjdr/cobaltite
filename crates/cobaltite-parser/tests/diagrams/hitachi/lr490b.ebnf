@@ -1,0 +1,12 @@
+id: lr490b
+page: 490 25.2.2 ファイル管理記述項, (4) PASSWORD 句, its place after RECORD KEY and ALTERNATE RECORD KEY
+versions: 04-70
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" ORGANIZATION IS INDEXED {}.
+also: file-section | FD FN2. 01 R2. 02 K1 PIC X(8). 02 K2 PIC X(8).
+also: working-storage | 01 DN2 PIC X(8).
+name: data-name-1 | K1
+note: データ名 is data-name; KEY, IS and WITH are drawn without an underline; the two lines are two clauses of one entry
+---
+RECORD [ KEY ] [ IS ] data-name-1 [ PASSWORD [ IS ] data-name-2 ]
+ALTERNATE RECORD [ KEY ] [ IS ] data-name-1 [ PASSWORD [ IS ] data-name-2 ] [ [ WITH ] DUPLICATES ]

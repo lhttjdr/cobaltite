@@ -1,0 +1,14 @@
+id: lr516a
+page: 516 25.4.20 WRITE 文（定数 1 指定）
+versions: 04-70
+place: procedure
+template: {}.
+name: literal-1 | "A"
+name: imperative-statement-1 | CONTINUE
+name: imperative-statement-2 | CONTINUE
+note: 一意名 is identifier, 定数 literal, データ名 data-name, 整数 integer, 呼び名 mnemonic-name, ファイル名 file-name, レコード名 record-name, 無条件文 imperative-statement; KEY is drawn without an underline
+---
+WRITE record-name-1 [ FROM { identifier-1 | literal-1 } ]
+[ INVALID [ KEY ] imperative-statement-1 ]
+[ NOT INVALID [ KEY ] imperative-statement-2 ]
+[ END-WRITE ]

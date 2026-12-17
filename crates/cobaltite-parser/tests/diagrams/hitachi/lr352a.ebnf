@@ -1,0 +1,11 @@
+id: lr352a
+page: 352 18.3.3 OLE オブジェクト参照データ比較の条件式（OLE2 オートメーションインタフェース機能）
+versions: 04-70
+place: procedure
+template: IF {} CONTINUE END-IF.
+also: working-storage | 01 OB1 USAGE OBJECT REFERENCE OLE. 01 OB2 USAGE OBJECT REFERENCE OLE. 01 VA1 USAGE VARIANT. 01 VA2 USAGE VARIANT. 01 ID4 PIC X(20). 01 ID5 PIC S9(9) BINARY.
+name: identifier-1 | OB1
+name: identifier-2 | OB2
+note: 一意名 is identifier, 定数 literal; IS, NOT and TO are drawn without an underline
+---
+{ identifier-1 | NULL | ZERO } [ IS ] [ NOT ] { EQUAL [ TO ] | "=" } { identifier-2 | NULL | ZERO }

@@ -1,0 +1,10 @@
+id: lr490d
+page: 490 25.2.2 ファイル管理記述項, (6) TRACK-AREA 句
+versions: 04-70
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {}.
+also: working-storage | 01 DN1 PIC X(8). 01 DN2 PIC X(8). 01 DN3 PIC 9(4).
+name: data-name | DN3
+note: データ名 is data-name, 整数 integer; IS and CHARACTERS are drawn without an underline
+---
+TRACK-AREA [ IS ] { data-name | integer } [ CHARACTERS ]

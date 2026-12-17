@@ -1,0 +1,12 @@
+id: lr524b
+page: 524 25.5.5 LENGTH-OF-SUBSTRING 関数, (1) 一般形式
+versions: 04-70
+place: procedure
+template: COMPUTE NUM1 = {}.
+also: working-storage | 01 AL1 PIC X(20). 01 NA1 PIC N(10). 01 NUM1 PIC 9(4).
+name: argument-1 | AL1
+name: argument-2 | 1
+name: argument-3 | 7
+note: 引数 is argument; WIDTH is drawn without an underline
+---
+FUNCTION LENGTH-OF-SUBSTRING "(" argument-1 argument-2 [ argument-3 ] [ WIDTH ] ")"

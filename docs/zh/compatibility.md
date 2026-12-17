@@ -67,7 +67,7 @@
 | | 13（`FUJITSU:13`） | 用户指南 ⁹ | ◐ | ◐ | ◐ | – | ◐ [用户指南](https://resources.global.fujitsu/software/manual/b1wd-3698/01z000/b1wd-3698-01z0.pdf) |
 | NetCOBOL for .NET | | 个别子句 | ✘ | ✘ | ✘ | – | ✘ |
 | **Hitachi** | | | | | | | |
-| COBOL2002、`HITACHI`、`HITACHI64` | 未记录 ⁹ | 手册 | ✔ | ✘ | ✔ | – | ◐ 仅扩展部分：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 至 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
+| COBOL2002、`HITACHI`、`HITACHI64` | 未记录 ⁹ | 手册、拡張仕様編 04-70 的语法图 | ✔ | ✘ | ✔ | – | ◐ 仅扩展部分：[04-70](https://itpfdoc.hitachi.co.jp/manuals/3021/3021360560/H0360560.PDF)、[01-02 至 03-05](https://itpfdoc.hitachi.co.jp/manuals/3020/30203D45Q0/B03D45Q0.PDF) |
 | **HP** | | | | | | | |
 | NonStop COBOL | TNS/E | 手册 | ✔ | ✔ | ✘ | ✘ | ✔ [手册](https://support.hpe.com/hpesc/public/api/document/a00022741en_us) |
 | `TANDEM` | TNS、TNS/X | 无 | ◐ | ◐ | ✘ | ✘ | ✔ TNS/X：同一手册；✘ TNS |
@@ -93,6 +93,8 @@
 对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前因为缺书仍是“部分”。缺哪些书、各语法图改变了什么：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%，2026-12-18），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#ibm-diagrams)。
+
+《COBOL2002 言語 拡張仕様編》04-70（3021-3-605-60）的格式以同样的方式转写，由测试 `diagrams_of_hitachi` 检查。已转写：348 个中的 348 个（100%，2026-12-18），第 1 至 25 章。这本书只有扩展部分；标准部分《COBOL2002 言語 標準仕様編》只以 CD-ROM 发行，无法获得，所以它的格式不计入。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#hitachi-diagrams)。
 
 ⁴ 严格模式并不完全按各级别区分：级别改变保留字，语法中约 50 处标有级别；其余语法依照 3.0 至 11.0 的语法图。在语法图写成规格、其测试覆盖各级别的语法之前为 ◐。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
 

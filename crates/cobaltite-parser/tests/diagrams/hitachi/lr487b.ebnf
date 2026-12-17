@@ -1,0 +1,19 @@
+id: lr487b
+page: 487 25.2.1 プログラム間連絡機能の環境部, (2) 外部プログラム節（EXTERNAL-PROGRAM SECTION）
+versions: 04-70
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: SPECIAL-NAMES. STDCALL IS MN1.
+template: {} .
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: program-name-1 | SUBA
+name: literal-1 | "SUBB"
+note: プログラム名 is program-name, 呼び名 mnemonic-name associated with CDECL, STDCALL or PASCAL (syntax rule 3, p. 488); IS is drawn without an underline
+---
+EXTERNAL-PROGRAM SECTION "."
+CALL-CONVENTION "."
+{ { program-name-1 | literal-1 } [ IS ] mnemonic-name-1 } ...

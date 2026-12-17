@@ -1,0 +1,11 @@
+id: lr323a
+page: 323 16.3.1 手続き部見出し（C 言語インタフェース機能）
+versions: 04-70
+place: procedure-division
+template: {}
+also: linkage | 01 DN1 PIC X(8). 01 DN2 PIC S9(9) COMP-5. 01 DN3 PIC S9(9) COMP-5.
+note: データ名 is data-name; BY is drawn without an underline
+---
+PROCEDURE DIVISION
+[ USING { [ [ BY ] REFERENCE ] { data-name-1 } ... | [ BY ] VALUE { data-name-2 } ... } ... ]
+[ RETURNING data-name-3 ] "."

@@ -1,0 +1,17 @@
+id: lr348a
+page: 348 18.3.1 INVOKE 文（OLE2 オートメーションインタフェース機能）, (3) GETOBJ メソッドの操作
+versions: 04-70
+place: procedure
+template: {}
+also: working-storage | 01 OB1 USAGE OBJECT REFERENCE OLE. 01 OB2 USAGE OBJECT REFERENCE OLE. 01 VA1 USAGE VARIANT. 01 VA2 USAGE VARIANT. 01 ID4 PIC X(20). 01 ID5 PIC S9(9) BINARY.
+name: identifier-12 | ID4
+name: literal-7 | "Excel.Application"
+name: getobj-literal | 'GETOBJ'
+name: identifier-13 | ID4
+name: literal-8 | "A.XLS"
+name: identifier-14 | OB1
+note: 一意名 is identifier, 定数 literal; 'GETOBJ' is written as it is, drawn without an underline; BY is drawn without an underline
+---
+INVOKE { identifier-12 | literal-7 } getobj-literal
+[ USING [ BY ] VALUE { identifier-13 | literal-8 } ]
+RETURNING identifier-14 "."

@@ -1,0 +1,14 @@
+id: lr347a
+page: 347 18.3.1 INVOKE 文（OLE2 オートメーションインタフェース機能）, (2) CREATEOBJ メソッドの操作
+versions: 04-70
+place: procedure
+template: {}
+also: working-storage | 01 OB1 USAGE OBJECT REFERENCE OLE. 01 OB2 USAGE OBJECT REFERENCE OLE. 01 VA1 USAGE VARIANT. 01 VA2 USAGE VARIANT. 01 ID4 PIC X(20). 01 ID5 PIC S9(9) BINARY.
+name: identifier-10 | ID4
+name: literal-6 | "Excel.Application"
+name: createobj-literal | 'CREATEOBJ'
+name: identifier-11 | OB1
+note: 一意名 is identifier, 定数 literal; 一意名 10 and 定数 6 are the program ID of the OLE server, 'CREATEOBJ' is written as it is
+---
+INVOKE { identifier-10 | literal-6 } createobj-literal
+RETURNING identifier-11 "."

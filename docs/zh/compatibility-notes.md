@@ -84,6 +84,16 @@ RM/COBOL Language Reference Manual 第 12 版第二版（`reference/rm-cobol/rm-
 
 根据第 6 章修正的语法：命令语句之间的 `THEN`（第 251 页）；不带 `STATUS` 的 `ACCEPT ... FROM EXCEPTION`（第 252 页）；终端 I-O 的 ACCEPT 和 DISPLAY 中，`WITH` 可写在位置短语和 `MODE IS BLOCK` 之前，各短语顺序任意，ACCEPT 还可写多个项，各带自己的短语（第 255、264、265、303、308、309 页）；CALL 中 `GIVING` 或 `RETURNING` 写在 `USING` 之前（第 279 页）；DISABLE 和 ENABLE 的 KEY 短语和方式可省，也可只写 `TERMINAL`（第 298、318 页）；`ENTER` 后可写任何语言名（第 321 页）；INITIALIZE 在 `TO VALUE` 前可写多个类别（第 333 页）；INSPECT TALLYING 中的 `FIRST`（第 337 页）；`OPEN EXCLUSIVE`（第 358 页）；READ 中 `INTO` 写在 LOCK 短语之后（第 379 页）；RECEIVE 中不带 `WITH` 的 `DATA`（第 387 页）；不带 `AT END` 的 RETURN（第 391 页）；SEND 的 `FROM` 后可写字面量（第 401 页）；索引名和指针的 SET 可写多组（第 405、406 页）；`START ... KEY IS FIRST` 或 `LAST`（第 416 页）；带标识符的 `STOP`（第 424 页）；以及 WRITE 的 `BEFORE` 或 `AFTER` `TO LINE`，可带 `ON NEXT PAGE`（第 436、439 页）。既没有过程名也没有命令语句的 PERFORM 被拒绝，因为第 365 页要求二者有其一；spec 用 `known:` 写明。
 
+<a id="hitachi-diagrams"></a>
+
+## Hitachi COBOL2002：拡張仕様編和语法图
+
+《COBOL2002 言語 拡張仕様編》04-70（`reference/hitachi/3021-3-605-60.pdf`）的格式转写到 `tests/diagrams/hitachi/`，由测试 `diagrams_of_hitachi` 以方言 `HITACHI` 检查；页面有疑问时也查了较早的版本（3021-3-605-50、605-40 和 3020-3-D45-Q0）。这本书只给出扩展部分。标准格式在《COBOL2002 言語 標準仕様編》中，它只以 CD-ROM 发行，我们没有；列表把它们标为缺失，不计入。编号按 `pdfimages` 给出的每页图片；以方框文本而非图片排版的格式（第 9 章和第 22 章）是逐页对照 形式 和 一般形式 标题与图片找到的。没有下划线的词按该书的记法是可选的，除非那样不可能是本意：SET 的 `TO`、ACCEPT 的 `FROM`、`SELECT`、`SYSCSV` 以及关系运算符的 `OR`。已转写：第 1 至 25 章，348 个中的 348 个（100%，2026-12-18），以测试打印的为准；99 行是示例、插图和表格（not-syntax），5 行是標準仕様編的格式（missing），第 21 和 23 章没有自己的格式。
+
+语法从这些页面得到的修正，都只对 `HITACHI`：不带 `IS` 的功能名（`ARGUMENT-NUMBER`、`ARGUMENT-VALUE`、`ENVIRONMENT-NAME` 和 `ENVIRONMENT-VALUE`，第 190 页；`COMMAND-LINE`，第 193 页；`SYSCSV`，第 334 页；`CDECL`、`STDCALL` 和 `PASCAL`，第 487 页）；`literal [IS] mnemonic-name`，即报表 CODE 子句的字符（第 122 页）；`DYNAMIC LENGTH STRUCTURE`（第 433 页）；文件控制项中 ALTERNATE RECORD KEY 的 `FOR`（第 71 页）和 `PASSWORD`（第 490 页）；带 `FIRST` 或 `LAST` 的 START（第 80 页）；有 `TO` 而无 `FROM` 的 `RECORD VARYING`（第 56 页）；文件描述中不带 `OF` 的 `VALUE`（第 382 页）；通信描述中作为子句的 `NATIVE AREA`（第 141 页）；屏幕中单独的 `COLUMN`、`LINE` 和 `PROMPT`（第 215、219、222 页）；INITIALIZE 的一个短语中多个类别（第 48 页）；带编辑字符串的 `USING` 和 CANCEL MESSAGE 中可选的 `WITH`（第 282、286 页）；不带子句名的 CHARACTER TYPE 子句的词，以及作为注释的 `FREE`、`SHORT` 和 `SHORT-1`（第 301-302 页）；`ADDRESSED [BY]` 之前省略的数据名（第 309 页）；`OF` 可选的 `NULLIFY CURRENT OWNER` 或 `MEMBER`（第 369 页）；以及数据库条件 `CURRENT ... [IS] [NOT] ALSO CURRENT ...`、`CURRENT ... [IS] [NOT] NULL` 和 `set-view CONTAINS CURRENT ...`（第 372-373 页）。
+
+语法有意保留的，在规格中写为 `known:`：START 的关系运算符中 `OR` 仍是必需的，虽然第 80 页没有给它加下划线，因为关系运算符是標準仕様編的，而 ISO 给 `OR` 加了下划线；SQL `IN` 谓词的列表要用括号（第 165 页）；既无过程名也无无条件语句的 PERFORM 被拒绝（第 460 页，备考 (a)）。
+
 <a id="note-4"></a>
 
 ## 注 4：Micro Focus 各级别的严格模式

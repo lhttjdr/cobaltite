@@ -1,0 +1,9 @@
+id: lr491b
+page: 491 25.2.2 ファイル管理記述項, (8) FILE STATUS 句のデータ名 2 指定
+versions: 04-70
+place: file-control
+template: SELECT FN2 ASSIGN TO "F2" {}.
+also: working-storage | 01 DN1 PIC X(8). 01 DN2 PIC X(8). 01 DN3 PIC 9(4).
+note: データ名 is data-name; FILE and IS are drawn without an underline
+---
+[ FILE ] STATUS [ IS ] data-name-1 [ data-name-2 ]

@@ -1,0 +1,10 @@
+id: lr377a
+page: 377 19.2.6 手続き部（リレーショナルデータベース（XDM/RD）操作シミュレーション機能）
+versions: 04-70
+place: procedure
+template: {}.
+also: working-storage | EXEC SQL BEGIN DECLARE SECTION END-EXEC. 01 HV1 PIC X(10). EXEC SQL END DECLARE SECTION END-EXEC.
+name: sql-statement | COMMIT WORK
+note: SQL文 is sql-statement
+---
+EXEC SQL sql-statement END-EXEC

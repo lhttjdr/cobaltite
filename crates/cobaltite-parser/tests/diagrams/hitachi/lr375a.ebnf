@@ -1,0 +1,11 @@
+id: lr375a
+page: 375 19.2.1 全般規則（リレーショナルデータベース（XDM/RD）操作シミュレーション機能）, (3) 埋め込み変数
+versions: 04-70
+place: procedure
+template: EXEC SQL SELECT C1 INTO {} FROM T1 END-EXEC.
+also: working-storage | EXEC SQL BEGIN DECLARE SECTION END-EXEC. 01 HV1. 02 HV2 PIC X(10). EXEC SQL END DECLARE SECTION END-EXEC.
+name: data-name-1 | HV1
+name: data-name-2 | HV2
+note: データ名 is data-name
+---
+":" ~ data-name-1 [ ~ "." ~ data-name-2 ] ...

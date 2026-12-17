@@ -1237,6 +1237,12 @@ def specialNameStatement =
     # "Valid specifications for environment-name-2 are UPSI-0 through UPSI-7"); [MF] so is a function-name UPSI-0 to
     # UPSI-7 (HRLHLHPDF205). With IS any name is taken by cobolDevice above.
     | %only(MF IBM FLAGOSVS FLAGDOSVS ICONANS85) ((cobolDevice : upsiSwitch) mnemonicName (switchStatus)*)
+    # [HITACHI] IS not underlined after SYSCSV (17.3.1, p. 334 of 3021-3-605-60) and after the function names
+    # CDECL, STDCALL and PASCAL (25.2.1 (1), p. 487, general rule 1).
+    | %only(HITACHI) ((cobolDevice : ('SYSCSV' | 'CDECL' | 'STDCALL' | 'PASCAL')) mnemonicName)
+    # [HITACHI] DYNAMIC LENGTH STRUCTURE (22.4.2, p. 433); C-STATIC-STRUCTURE is the one physical structure
+    # name (syntax rule 1), IS is drawn without an underline.
+    | %only(HITACHI) dynamicLengthStructureIs : (DYNAMIC LENGTH 'STRUCTURE' justAName [IS] 'C-STATIC-STRUCTURE')
     )
 
   where private def switchStatus =
@@ -1653,7 +1659,7 @@ def selectStatement =
      | recordKeyClause
      | (alternateRecordKeyClause)+
      | fileStatusClause
-     | %only(MF IBM) passwordClause    # [MF] A comment, also for files without keys. [IBM] In the sequential and relative entries too (FILE-CONTROL paragraph, formats 1 and 3, pp. 139 and 141 of SC27-8713-03; the same in 4.2 to 6.3).
+     | %only(MF IBM HITACHI) passwordClause    # [HITACHI] 25.2.2 (4), p. 490 of 3021-3-605-60. [MF] A comment, also for files without keys. [IBM] In the sequential and relative entries too (FILE-CONTROL paragraph, formats 1 and 3, pp. 139 and 141 of SC27-8713-03; the same in 4.2 to 6.3).
      | documentTypeClause
      | (checkValidityClause)+
      | sortStatusClause
@@ -2709,7 +2715,8 @@ private def dataDescriptionEntry_format1 =
       # [MF] Not a reserved word which starts a clause: with the name left out, SIGN IS left out
       # (GUID-BAE7479C) or the clause PROPERTY, PUBLIC, PRIVATE or PROTECTED can come first.
       # [IBM] DATE FORMAT starts the clause of 4.2 (dateFormatClause), not an entry named DATE.
-      | (%not (('VOLATILE' .) | ('DATE' 'FORMAT') | clauseStartReserved)) dataName
+      # * Hitachi: the data name may be left out before ADDRESSED [BY] address-name (15.3.1, p. 309).
+      | (%not (('VOLATILE' .) | ('DATE' 'FORMAT') | %only(HITACHI) ('ADDRESSED' [BY] justAName) | clauseStartReserved)) dataName
       | %except(IBM ISO<2002) CURSOR       # If it is not reserved, it is a name like any other.
       | dataName: (cobolWord: ('TYPE' | 'COL')) (%at (PIC | PICTURE))
       # Words which start a clause, but not all dialects reserve them: FORMAT, SCREEN.
@@ -2904,7 +2911,8 @@ def valueOfFileId = %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
 end
 
 def valueOf = %except(ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDRPW1 STDOBS)
-    VALUE OF (
+    # [HITACHI] OF is drawn without an underline (20.3.1, p. 382 of 3021-3-605-60).
+    VALUE (OF | %only(HITACHI) (%not OF)) (
       # [RM] LABEL (VALUE OF Clause, p. 107 of the RM/COBOL Language Reference Manual).
       (IDENTIFICATION | ID | %only(RM) LABEL | justAName) [IS] (dataName | literal)
     )+
@@ -3065,7 +3073,9 @@ end
 # * Fujitsu, Hitachi: how to print it.
 def characterTypeClause =
     ( %only(HITACHI) CHARACTER TYPE [IS] (hitachiMode | hitachiShortMode)+
-    | %only(HITACHI) hitachiMode (hitachiMode | hitachiShortMode)*
+    # These words are not reserved: after the level number they are the data name, after it
+    # they are the clause (14.2.1, general rule 13, pp. 301-302 of 3021-3-605-60).
+    | %only(HITACHI) (hitachiMode | hitachiShortMode)+
     | %only(FUJITSU) fujitsuMode
     )
 
@@ -3077,7 +3087,7 @@ def characterTypeClause =
       )
   end
 
-  # These are too common as names to stand alone.
+  # * Hitachi: FREE, SHORT and SHORT-1 are for MIOS7 COBOL85, taken as comments (p. 301).
   where private def hitachiShortMode =  ('SHORT-1' | 'SHORT' | 'FREE')  end
 
   where private def fujitsuMode =
@@ -4226,7 +4236,8 @@ def databaseStatement = %only(HITACHI)
       [(%not (WITHIN | INTO)) recordView] [WITHIN setView] [INTO dataName]
     | 'GET' (%not '=') recordView [INTO dataName]
     | 'MODIFY' recordView [FROM dataName]
-    | 'NULLIFY' 'CURRENT' [currentRecord]
+    # OF is drawn without an underline here, and only here (19.1.2 (8), p. 369).
+    | 'NULLIFY' 'CURRENT' [('OWNER' | 'MEMBER') [OF] setView | currentRecord]
     | 'STORE' recordView [FROM dataName] [retaining]
     )
 
@@ -8551,6 +8562,7 @@ private def simpleCondition =
     | parenthesizedCondition
     | signCondition
     | omittedArgumentCondition
+    | databaseCondition
     | likeCondition
     | relationCondition
     | instanceCondition
@@ -8608,6 +8620,20 @@ def instanceCondition =
     ( identifier %at ([IS] [NOT] 'INSTANCE')
     | %only(MF>=22) arithmeticExpression   # [MF] any expression: instance-of-expression (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16)
     ) [IS] [%except(MF) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
+end
+
+# [HITACHI] The database conditions of the XDM/SD simulation, formats 1, 2 and 4 (19.1.2 (12), pp. 372-373
+# of 3021-3-605-60); format 3, set-view-name [IS] [NOT] EMPTY, is a class condition here.
+def databaseCondition = %only(HITACHI)
+    ( 'CURRENT' [currentRecord] [IS] [NOT] ('ALSO' 'CURRENT' [currentRecord] | NULL)
+    | justAName 'CONTAINS' 'CURRENT' [currentRecord]
+    )
+
+  where private def currentRecord =
+      ( ('OWNER' | 'MEMBER') OF justAName
+      | (%not (verb | IS | NOT | 'ALSO' | NULL | AND | OR | THEN | NEXT)) justAName
+      )
+  end
 end
 
 # [MF managed COBOL] expression-1 CONTAINS expression-2 (GUID-CF8F85BD).

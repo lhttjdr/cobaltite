@@ -1,0 +1,11 @@
+id: lr349d
+page: 349 18.3.2 SET 文（OLE2 オートメーションインタフェース機能）, 書き方 20 バリアントデータ項目の設定
+versions: 04-70
+place: procedure
+template: {}
+also: working-storage | 01 OB1 USAGE OBJECT REFERENCE OLE. 01 OB2 USAGE OBJECT REFERENCE OLE. 01 VA1 USAGE VARIANT. 01 VA2 USAGE VARIANT. 01 ID4 PIC X(20). 01 ID5 PIC S9(9) BINARY.
+name: identifier-21 | VA1
+name: identifier-22 | VA2
+note: 一意名 is identifier, 定数 literal; TO is drawn without an underline but taken as required, as in every SET format
+---
+SET identifier-21 TO identifier-22 "."

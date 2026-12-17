@@ -1,0 +1,10 @@
+id: lr343a
+page: 343 18.2.2 バリアントデータ項目（OLE2 オートメーションインタフェース機能）
+versions: 04-70
+place: working-storage
+template: {}
+name: level-number | 01
+name: data-name | VA3
+note: レベル番号 is level-number, データ名 data-name; IS is drawn without an underline
+---
+level-number data-name [ USAGE [ IS ] ] VARIANT "."

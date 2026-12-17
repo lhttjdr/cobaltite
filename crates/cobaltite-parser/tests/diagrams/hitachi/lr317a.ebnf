@@ -1,0 +1,10 @@
+id: lr317a
+page: 317 15.4.3 アドレス型関数（アドレス操作機能）
+versions: 04-70
+place: procedure
+template: COMPUTE AD1 = {}.
+also: working-storage | 01 AD1 USAGE ADDRESS. 01 ID4 PIC X(8).
+name: argument-1 | ID4
+note: 引数 is argument
+---
+FUNCTION ADDR "(" argument-1 ")"

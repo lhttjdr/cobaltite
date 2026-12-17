@@ -1,0 +1,8 @@
+id: lr321b
+page: 321 16.2.2 COMPUTATIONAL-5（C 言語インタフェース機能）
+versions: 04-70
+place: working-storage
+template: 01 X1 PIC S9(9) {}.
+note: USAGE and IS are drawn without an underline, the bracket is read as one phrase with IS optional, as everywhere else in the book
+---
+[ USAGE [ IS ] ] { COMPUTATIONAL-5 | COMP-5 }

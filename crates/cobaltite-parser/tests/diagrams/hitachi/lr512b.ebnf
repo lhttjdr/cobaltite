@@ -1,0 +1,10 @@
+id: lr512b
+page: 512 25.4.16 TRANSFORM 文
+versions: 04-70
+place: procedure
+template: {}.
+name: literal-2 | "ABC"
+name: literal-3 | "XYZ"
+note: 一意名 is identifier, 定数 literal, データ名 data-name, 整数 integer, 呼び名 mnemonic-name, ファイル名 file-name, レコード名 record-name, 無条件文 imperative-statement; CHARACTERS is drawn without an underline
+---
+TRANSFORM identifier-1 [ CHARACTERS ] FROM { identifier-2 | literal-2 } TO { identifier-3 | literal-3 }

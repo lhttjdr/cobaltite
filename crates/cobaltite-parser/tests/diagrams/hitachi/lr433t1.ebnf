@@ -1,0 +1,19 @@
+id: lr433t1
+page: 433 22.4.1 特殊名段落（動的長基本項目機能）, set as text
+versions: 04-70
+place: source
+template: IDENTIFICATION DIVISION.
+template: PROGRAM-ID. P.
+template: ENVIRONMENT DIVISION.
+template: CONFIGURATION SECTION.
+template: {}
+template: DATA DIVISION.
+template: WORKING-STORAGE SECTION.
+template: 01 DD1 PIC X DYNAMIC LENGTH DS1 LIMIT 5.
+template: PROCEDURE DIVISION.
+template: STOP RUN.
+name: dynamic-length-structure-clause | DYNAMIC LENGTH STRUCTURE DS1 IS C-STATIC-STRUCTURE
+note: DYNAMIC LENGTH STRUCTURE句 is dynamic-length-structure-clause (22.4.2)
+---
+SPECIAL-NAMES "."
+[ dynamic-length-structure-clause ] ...

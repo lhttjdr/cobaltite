@@ -1,0 +1,8 @@
+id: lr537a
+page: 537 25.6.2 COMP-X 項目, (4) データ部, heading on p. 536
+versions: 04-70
+place: working-storage
+template: 01 W1 PIC 9(4) {}.
+note: IS is drawn without an underline
+---
+[ USAGE [ IS ] ] { COMPUTATIONAL-X | COMP-X }

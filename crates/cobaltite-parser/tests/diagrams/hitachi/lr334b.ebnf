@@ -1,0 +1,9 @@
+id: lr334b
+page: 334 17.3.2 手続き部（CSV ファイル入出力機能）, ACCEPT 文
+versions: 04-70
+place: procedure
+template: {}
+also: special-names | SYSCSV IS MN1.
+note: 一意名 is identifier, 呼び名 mnemonic-name
+---
+ACCEPT identifier-1 FROM mnemonic-name-1 "."
