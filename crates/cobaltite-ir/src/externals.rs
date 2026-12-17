@@ -62,6 +62,7 @@ fn difference((p, a): (&Program, &File), (q, b): (&Program, &File)) -> Option<&'
         (keys(a) == keys(b) && are_same(number(a).as_ref(), number(b).as_ref()), "its keys"),
         (are_same(a.length.as_ref(), b.length.as_ref()), "the item with the length of its records"),
         (a.has_control_byte == b.has_control_byte && a.fits == b.fits, "the options ADV and VLR"),
+        (a.rm_file_errors == b.rm_file_errors, "the option RM-FILE-ERRORS"),
     ];
     checks.into_iter().find(|c| !c.0).map(|c| c.1)
 }

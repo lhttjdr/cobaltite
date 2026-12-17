@@ -428,7 +428,7 @@ impl Lowerer<'_> {
         let shares_record = self.shares_record(id);
         let name = name.clone();
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, fits, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -593,6 +593,9 @@ impl Lowerer<'_> {
     }
 
     pub fn close(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if self.close_window(s)? {
+            return Ok(());
+        }
         // Each with the words after it.
         let mut files: Vec<(Rc<Tree>, Vec<String>)> = Vec::new();
         for p in parts(s) {

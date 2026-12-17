@@ -2676,7 +2676,7 @@ fn oraca_of_pro_cobol() {
     let program = |oraca: &str, option: &str, procedure: &str| {
         let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC.");
         format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n{oraca}\n{option}\n\
-            01 N PIC 9.\nPROCEDURE DIVISION.\nMOVE SPACES TO ORASTXTC. MOVE 0 TO ORASTXTL ORASLNR.\n{procedure}\n")
+            01 N PIC 9 VALUE 0.\nPROCEDURE DIVISION.\nMOVE SPACES TO ORASTXTC. MOVE 0 TO ORASTXTL ORASLNR.\n{procedure}\n")
     };
     let inline = "EXEC ORACLE OPTION (ORACA=YES) END-EXEC.";
     let run = |toml: &str, source: &str, options: OracleOptions| {

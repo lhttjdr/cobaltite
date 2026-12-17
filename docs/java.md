@@ -94,6 +94,10 @@ interpreter decides what is right, and the tests compare with it.
   GLOBAL for a program which is called, and one of them changes it, then both are
   a `Cobol.Area`, and the parameter gets the place of the other one with
   `shareWith`.
+- **Parameters with zoned numbers**, alone or in a group, are a `Cobol.Area`, as the argument need not have numbers in
+  them when the program is called, and a copy `BY CONTENT` may only fill a part of them. Their bytes are read only where
+  the program reads the parameter, so a number which is not one ends the program there, by `run.invalid-zoned`, as in
+  the interpreter.
 - **Nested programs** are inner classes, with one object in the program around
   them. So they use GLOBAL data as fields, like that one does. No name is used
   twice in a source unit, apart from `run` and `closeFiles`.
@@ -275,8 +279,9 @@ interpreter decides what is right, and the tests compare with it.
   `whole(text)`. In a relative file all of the area is kept, with the length of the record.
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
   comparator which takes its part out of the text of the record. A zoned number is read as the interpreter reads it
-  (`Cobol.fromZonedAsRead`): of each character only the last four bits count, so characters which are not digits are
-  numbers too, and one whose last four bits are more than 9 ends the program. If the records
+  (`Cobol.fromZoned`), also where its characters are not digits: by the rule `run.invalid-zoned`, for GnuCOBOL by the
+  last four bits of each character, and for the others the program ends, for Micro Focus with error 163. The main
+  method of the program sets `Cobol.readsLowBits` and `Cobol.stopsWith163` by the rule. If the records
   have different lengths each keeps the spaces at its end which belong to it, but by the
   rules of GnuCOBOL (`asGnuCobol`) all are as long as the area.
 - **Storage which is looked at in several ways** is a `Cobol.Area`, which has the

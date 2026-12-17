@@ -6,7 +6,7 @@
 use cobaltite_ir::{Expression, Operand, Place};
 use cobaltite_native::cics::CicsPlace;
 use cobaltite_native::screens::{Located, ScreenMeta, ScreenNumber, ScreenStatement, TextOf};
-use cobaltite_runtime::screen::program::{Colours, Corner, Form, Input, Piece, ScreenCall, Showing, Spot, Step, What};
+use cobaltite_runtime::screen::program::{Colours, Corner, Form, Input, Piece, ScreenCall, Showing, Spot, Step, What, Window};
 use cobaltite_runtime::Figurative;
 
 use super::cics::Entry;
@@ -136,6 +136,16 @@ impl Gen<'_> {
             OnScreen::Display(all) => ScreenStatement::Display(all.iter().map(|s| e.showing(s)).collect()),
             OnScreen::Accept(form) => ScreenStatement::Accept(Box::new(e.form(form))),
             OnScreen::Call(ScreenCall::Keys { function, group }) => ScreenStatement::Call(ScreenCall::Keys { function: e.item(function), group: e.item(group) }),
+            OnScreen::Call(ScreenCall::Window(w)) => ScreenStatement::Call(ScreenCall::Window(Box::new(Window {
+                line: w.line.as_ref().map(|n| e.number(n)),
+                column: w.column.as_ref().map(|n| e.number(n)),
+                columns: w.columns.as_ref().map(|n| e.number(n)),
+                lines: w.lines.as_ref().map(|n| e.number(n)),
+                erases: w.erases,
+                is_reversed: w.is_reversed,
+                area: w.area.as_ref().map(|p| e.item(p)),
+            }))),
+            OnScreen::Call(ScreenCall::CloseWindow { area }) => ScreenStatement::Call(ScreenCall::CloseWindow { area: e.item(area) }),
         };
         if let Some(what) = e.refused {
             return self.refuse(&what);

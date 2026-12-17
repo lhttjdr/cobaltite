@@ -80,10 +80,11 @@ fn after_a_perform_only_what_may_be_unset_before_it() {
 }
 
 /// Numbers which are only used by their values: what the interpreter reads from their bytes
-/// at the start, low-values for IBM, is 0, so they are fields with it.
-const BY_VALUE: &str = "01 COUNTED PIC 9(3).
+/// at the start, low-values for IBM, is 0 for binary ones, so they are fields with it. Zoned ones
+/// are no numbers then (run.invalid-zoned).
+const BY_VALUE: &str = "01 COUNTED PIC 9(3) COMP.
 01 TABLE-ONE.
- 05 ELEMENT PIC 9(2) OCCURS 3.
+ 05 ELEMENT PIC 9(2) COMP OCCURS 3.
 01 COMPARED PIC 9(3).
 01 SHOWN PIC 9(3) VALUE 0.
 01 I PIC 9 VALUE 1.";
@@ -95,7 +96,8 @@ const BY_VALUE_USED: &str = "ADD 1 TO COUNTED. IF COUNTED > 0 MOVE COUNTED TO SH
 #[test]
 fn numbers_used_by_their_values_are_fields() {
     let packed = source("PACKED", "01 P PIC S9(3) COMP-3.\n01 SHOWN PIC S9(3) VALUE 0.", "COMPUTE SHOWN = P + 1. DISPLAY SHOWN. STOP RUN.");
-    check_groups("by-value", &[vec![source("BYVALUE", BY_VALUE, BY_VALUE_USED)], vec![packed.clone()]], &[]);
+    let zoned = source("ZONEDLOW", "01 Z PIC 9(3).\n01 SHOWN PIC 9(3) VALUE 0.", "COMPUTE SHOWN = Z + 1. DISPLAY SHOWN. STOP RUN.");
+    check_groups("by-value", &[vec![source("BYVALUE", BY_VALUE, BY_VALUE_USED)], vec![packed.clone()], vec![zoned.clone()]], &[]);
     let java = &translated_together(&[source("BYVALUE", BY_VALUE, BY_VALUE_USED)], Dialect::Ibm).unwrap()[0].source;
     assert!(java.contains("int counted") && !java.contains("countedArea"), "{java}");
     assert!(!java.contains("elementArea") && !java.contains("tableOneArea"), "{java}");
@@ -105,6 +107,9 @@ fn numbers_used_by_their_values_are_fields() {
     // is read, as in the interpreter.
     let java = &translated_together(&[packed], Dialect::Ibm).unwrap()[0].source;
     assert!(java.contains("pArea"), "{java}");
+    // So are low-values in a zoned number.
+    let java = &translated_together(&[zoned], Dialect::Ibm).unwrap()[0].source;
+    assert!(java.contains("zArea"), "{java}");
 }
 
 /// A program which starts anew has the same values again: after CANCEL, and when it is INITIAL.
@@ -113,7 +118,7 @@ fn by_value_again_after_cancel() {
     let sub = |name: &str, initial: &str| {
         format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}{initial}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
-             01 COUNTED PIC 9(3).\n01 SHOWN PIC 9(3) VALUE 0.\nPROCEDURE DIVISION.\n\
+             01 COUNTED PIC 9(3) COMP.\n01 SHOWN PIC 9(3) VALUE 0.\nPROCEDURE DIVISION.\n\
              ADD 1 TO COUNTED. MOVE COUNTED TO SHOWN. DISPLAY '{name} ' SHOWN. GOBACK.\n"
         )
     };
