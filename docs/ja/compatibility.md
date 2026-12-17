@@ -92,7 +92,7 @@
 
 Micro Focus では、文法はここにある言語リファレンスに従います。3.0 から 11.0 はすべての構文図を文法と突き合わせ、テスト `diagrams_of_micro_focus` が確かめる仕様に書き写しました。3.0 より前は、足りない本があるため「一部」のままです。どの本が足りないか、各構文図が何を変えたか：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
-IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 290（96.7%、2026-12-18）、九つの部すべてと付録。残る 10 は `no-rule` です。`NUMVAL` と `NUMVAL-F` の引数は実行時ライブラリーと照合します。方法と、文法がそこから取り入れたものは [compatibility-notes.md](compatibility-notes.md#ibm-diagrams) を参照してください。
+IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 298（99.3%、2026-12-18）、九つの部すべてと付録。残る 2 は `no-rule` です。`NUMVAL` と `NUMVAL-F` の引数、assignment-name、ファイルの環境変数の内容は実行時ライブラリーと照合します。方法と、文法がそこから取り入れたものは [compatibility-notes.md](compatibility-notes.md#ibm-diagrams) を参照してください。
 
 ⁴ 厳格モードはレベルごとに完全には分かれていません。レベルは予約語を変え、文法の約 50 か所にレベルの印があります。それ以外の構文は 3.0 から 11.0 の構文図に従います。構文図が仕様になり、そのテストが各レベルの構文を覆うまでは ◐ です。詳細：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
@@ -977,6 +977,9 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` は、`NOT OPTIONAL` でない限りファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。以前は `OPTIONAL` の付いたファイルだけが作られ、それ以外は IBM や GnuCOBOL と同じく 35 になっていました。`NOOPTIONAL-FILE` では `I-O` は 35 になります。そのときそのようなファイルの `EXTEND` は拒否します。`OPEN` はファイルが作られるとし、指令はエラーとしているからです。
 
+### IBM のファイルの環境変数
+
+ファイルは、環境変数 `DD_` と名前、または名前だけの環境変数が示す場所にあり、どちらもなければ名前そのものです。IBM ではその名前は assignment-name の外部名で、`label-` と `S-` または `AS-` の後ろの部分です（SC27-8713-03 の 142 ページ）。IBM では名前だけの変数は、パスではなく動的割り振りのオプションを持ちます（規則 `run.files.variable-contents = "allocation"`、"Assignment name for environment variable"、143-145 ページ）。QSAM ファイルと行順ファイルでは `PATH(` と絶対パスで、それがファイルになります。または `DSN(` と z/OS のデータ・セットで、144 ページと 145 ページが QSAM ファイルと VSAM ファイルについて描くオプションを伴います。ここではデータ・セットを割り振れないので `OPEN` は状態 98 を返し、オプションが正しくない場合も同じです（143 ページ）。`SORT ... USING` と `GIVING` でも同様です。オプションは図のとおりに調べ、値そのものは z/OS のものです。GnuCOBOL（cobc 3.2 の `-std=default` と `ibm`、手で測定）と Micro Focus（Server Express 4.0 SP2 の File Handling、fhname の 3.3）は値をパスとして扱い、`"path"` です。このとき `PATH(...)` は存在しないフォルダー `PATH(` の中の名前になります。インタープリター、ネイティブ・コード、Java は同じ動作をします。
 ### 実行できるもの
 
 | | 状態 |

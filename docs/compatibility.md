@@ -107,7 +107,7 @@ with the grammar and transcribed into specs which the test `diagrams_of_micro_fo
 stays "in part", as books are missing. Which books, and what each diagram changed:
 [compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams).
 
-The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 290 of 300 (96.7%, 2026-12-18), all nine parts and the appendixes; the 10 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F` are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
+The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 298 of 300 (99.3%, 2026-12-18), all nine parts and the appendixes; the 2 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F`, the assignment-names and the contents of the environment variables of files are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](compatibility-notes.md#ibm-diagrams).
 
 ⁴ Strict mode does not go by each level in full: a level changes the reserved words, and some 50 marks of
 the grammar have a level; all other syntax follows the diagrams of 3.0 to 11.0. ◐ until the diagrams are
@@ -3066,6 +3066,19 @@ an `OPTIONAL` file that was not there. This is so for sequential, line sequentia
 only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and GnuCOBOL. With `NOOPTIONAL-FILE`, `I-O` gives
 35. `EXTEND` of such a file is refused then, as `OPEN` tells that it is made and the directive that it is an error.
 
+### Environment variables of files, for IBM
+
+A file is where the environment variable `DD_` and its name says, or the one with the name alone, or else at the name
+itself; for IBM the name is the external name of the assignment-name, after `label-` and `S-` or `AS-` (p. 142 of
+SC27-8713-03). For IBM the variable with the name alone holds the options of a dynamic allocation, not a path (the
+rule `run.files.variable-contents = "allocation"`, "Assignment name for environment variable", pp. 143-145): `PATH(`
+and an absolute path for QSAM and line-sequential files, which is then the file, or `DSN(` and a data set of z/OS,
+with the options which pp. 144 and 145 draw for QSAM and for VSAM files. A data set cannot be allocated here, so
+`OPEN` gives the status 98, as it does for options which are not valid (p. 143), also for `SORT ... USING` and
+`GIVING`; the options are checked as drawn, the values themselves are those of z/OS. GnuCOBOL (cobc 3.2 with
+`-std=default` and `ibm`, measured by hand) and Micro Focus (3.3 of fhname, File Handling of Server Express 4.0 SP2)
+take the value as a path, `"path"`: `PATH(...)` is then a name in a folder `PATH(` which is not there. The
+interpreter, the native code and Java do the same.
 ### What can be executed
 
 | | State |

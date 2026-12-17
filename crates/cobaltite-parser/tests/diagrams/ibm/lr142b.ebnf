@@ -1,0 +1,7 @@
+id: lr142b
+page: 142 ASSIGN clause
+versions: 6.4
+check: assignment-name | assignment-name-1 for a VSAM sequential file, one word: label- and the organization AS-, which is needed (p. 142), before the external name; the run time takes the name after them, and AS- for a VSAM file
+note: label- is drawn as one placeholder with its hyphen; written label and a hyphen, label being UT. name is MASTER.
+---
+[ label ~ "-" ] ~ "AS-" ~ name

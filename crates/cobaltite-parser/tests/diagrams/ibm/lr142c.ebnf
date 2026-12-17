@@ -1,0 +1,7 @@
+id: lr142c
+page: 142 ASSIGN clause
+versions: 6.4
+check: assignment-name | assignment-name-1 for line-sequential, VSAM indexed or VSAM relative files, one word: label- before the external name (p. 142)
+note: label- is drawn as one placeholder with its hyphen; written label and a hyphen, label being UT. name is MASTER.
+---
+[ label ~ "-" ] ~ name

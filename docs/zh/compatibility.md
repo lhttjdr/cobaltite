@@ -92,7 +92,7 @@
 
 对 Micro Focus，语法依据这里有的语言参考：3.0 到 11.0 的全部语法图都已与语法对照，并写成由测试 `diagrams_of_micro_focus` 检查的规格；3.0 之前因为缺书仍是“部分”。缺哪些书、各语法图改变了什么：[compatibility-notes.md](compatibility-notes.md#micro-focus-diagrams)。
 
-IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 290 个（96.7%，2026-12-18），全部九个部分及附录；剩下的 10 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#ibm-diagrams)。
+IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%，2026-12-18），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](compatibility-notes.md#ibm-diagrams)。
 
 ⁴ 严格模式并不完全按各级别区分：级别改变保留字，语法中约 50 处标有级别；其余语法依照 3.0 至 11.0 的语法图。在语法图写成规格、其测试覆盖各级别的语法之前为 ◐。详情：[compatibility-notes.md](compatibility-notes.md#note-4)。
 
@@ -977,6 +977,9 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 
 使用指令 `OPTIONAL-FILE`（默认，HRCDRHCDIR4W）时，`OPEN I-O` 和 `OPEN EXTEND` 把文件当作 `OPTIONAL`，除非它是 `NOT OPTIONAL`（HRLHLHPDFA07 中的 `OPEN`）：不存在的文件会被创建，状态为 05，即 `OPTIONAL` 文件原本不存在时的状态。顺序文件、行顺序文件、相对文件和索引文件都是如此。以前只有带 `OPTIONAL` 的文件会被创建，其他文件给出 35，与 IBM 和 GnuCOBOL 相同。使用 `NOOPTIONAL-FILE` 时，`I-O` 给出 35。这时对这样的文件 `EXTEND` 会被拒绝，因为 `OPEN` 说会创建文件，而该指令说这是错误。
 
+### IBM 中文件的环境变量
+
+文件位于环境变量 `DD_` 加文件名所指之处，或者只用文件名的那个环境变量所指之处；都没有时，就用文件名本身。对 IBM，这个文件名是 assignment-name 的外部名，即 `label-` 和 `S-` 或 `AS-` 之后的部分（SC27-8713-03 第 142 页）。对 IBM，只用文件名的那个变量存放的是动态分配的选项，而不是路径（规则 `run.files.variable-contents = "allocation"`，"Assignment name for environment variable"，第 143-145 页）：QSAM 文件和行顺序文件用 `PATH(` 加绝对路径，此时文件就是它；或者用 `DSN(` 加 z/OS 的数据集，并带第 144 和 145 页为 QSAM 文件和 VSAM 文件画出的选项。这里无法分配数据集，所以 `OPEN` 给出状态 98，选项无效时也一样（第 143 页），对 `SORT ... USING` 和 `GIVING` 也是如此；选项按图检查，选项的值本身属于 z/OS。GnuCOBOL（cobc 3.2，`-std=default` 和 `ibm`，手工测量）和 Micro Focus（Server Express 4.0 SP2 File Handling 的 fhname 3.3）把这个值当作路径，即 `"path"`：这时 `PATH(...)` 是一个不存在的文件夹 `PATH(` 中的名字。解释器、原生代码和 Java 都这样做。
 ### 可以执行的内容
 
 | | 状态 |

@@ -687,6 +687,9 @@ run_rules! {
     /// is the name itself if there is none. Otherwise what is after its last
     /// hyphen is the name.
     assigns_to_items: bool = "files.assigned-name", |v| choice(v, &[("after-last-hyphen", false), ("item-or-name", true)]);
+    /// An environment variable with the name which a file is assigned to holds the options of a dynamic
+    /// allocation, PATH or DSN, as for IBM (pp. 143-145 of SC27-8713-03). Otherwise it holds the path.
+    variables_allocate: bool = "files.variable-contents", |v| choice(v, &[("path", false), ("allocation", true)]);
     /// What is before a record which can have different lengths.
     record_header: RecordHeader = "files.length-of-record", |v| choice(v, &[
         ("with-header", RecordHeader::CountsItself),
