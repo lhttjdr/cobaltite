@@ -3294,6 +3294,9 @@ final class Cobol {
             if (library instanceof FilenameOf) {
                 return FILENAME;
             }
+            if (library instanceof EventOf) {
+                return EVENT;
+            }
             if (library instanceof LibraryClass c) {
                 return c.file();
             }
@@ -3457,6 +3460,8 @@ final class Cobol {
                     return toExceptionManager(name, gives, given, arguments);
                 case FILENAME:
                     return toFilenames(name, gives, given, arguments);
+                case EVENT:
+                    return toEvents(name, gives, given, arguments);
                 case ASSOCIATION:
                     return toAssociations(null, name, gives, given, arguments);
                 case PICX:
@@ -3479,6 +3484,9 @@ final class Cobol {
             }
             if (library instanceof FilenameOf f) {
                 return toFilename(object, f, name, gives, given, givenArea, arguments);
+            }
+            if (library instanceof EventOf e) {
+                return toEvent(object, e, name, gives, given, arguments);
             }
             if (library instanceof LibraryClass c) {
                 return toLibraryClass(c.file(), name, gives, given, givenArea, arguments);
@@ -5252,6 +5260,76 @@ final class Cobol {
 
         /** The file of Filename (clflnm00). */
         static final String FILENAME = "filename";
+
+        /** [MF] An event, as `Library::Event` of cobaltite-runtime (clevnt00): the object, 0 for null, and the id. */
+        private static final class EventOf {
+            final long object;
+            long id;
+
+            EventOf(long object, long id) {
+                this.object = object;
+                this.id = id;
+            }
+        }
+
+        /** The file of event (clevnt00). */
+        static final String EVENT = "event";
+
+        /** [MF] The id of an event in an argument, PIC 9(9) COMP-5, as `event_id_in` of cobaltite-runtime (clevnt04, clevnt05). */
+        private static long eventIdIn(String method, Arg argument) {
+            Long id = wordIn(argument);
+            if (id == null || (argument.shape & SHAPE_SIGNED) != 0) {
+                throw fail("the method " + q(method) + " takes the id of an event in PIC 9(9) COMP-5, but " + argument.name + " is not described so");
+            }
+            return id;
+        }
+
+        /** [MF] A message to the class event, as `to_events` of cobaltite-runtime (clevnt01, clevnt05). */
+        private static Object toEvents(String name, int gives, String given, Arg[] arguments) {
+            if (name.equalsIgnoreCase("withObjectEventId")) {
+                if (arguments.length != 2) {
+                    throw fail("the method \"withObjectEventId\" has two parameters");
+                }
+                if (!arguments[0].isObject()) {
+                    throw fail("the method \"withObjectEventId\" takes an object reference first, but " + arguments[0].name + " is not one");
+                }
+                long id = eventIdIn(name, arguments[1]);
+                return giveObject(name, gives, given, madeLibrary(new EventOf(arguments[0].object, id), false));
+            }
+            if (name.equalsIgnoreCase("new")) {
+                throw fail("not supported: \"new\" of event, as the class library reference tells which object and id an event has only when \"withObjectEventId\" makes it (clevnt05)");
+            }
+            throw fail("not supported: the method " + q(name) + " of the class event of the class library");
+        }
+
+        /** [MF] A message to an event, as `to_event` of cobaltite-runtime (clevnt02, clevnt03, clevnt04). */
+        private static Object toEvent(Instance object, EventOf e, String name, int gives, String given, Arg[] arguments) {
+            if (name.equalsIgnoreCase("getId")) {
+                noArguments(name, arguments);
+                return giveWord(name, gives, given, e.id);
+            } else if (name.equalsIgnoreCase("setId")) {
+                if (arguments.length != 1) {
+                    throw fail("the method \"setId\" has one parameter");
+                }
+                long id = eventIdIn(name, arguments[0]);
+                givesNothing(name, gives, given);
+                e.id = id;
+                return null;
+            } else if (name.equalsIgnoreCase("getObject")) {
+                noArguments(name, arguments);
+                return giveObject(name, gives, given, e.object);
+            } else if (name.equalsIgnoreCase("finalize")) {
+                // Of Base (clbase0u).
+                noArguments(name, arguments);
+                object.isGone = true;
+                return giveObject(name, gives, given, 0);
+            } else if (name.equalsIgnoreCase("isClass")) {
+                // Of Base (clbase10).
+                noArguments(name, arguments);
+                return giveBoolean(name, gives, given, false, "PIC 99 COMP-5");
+            }
+            throw fail("not supported: the method " + q(name) + " of an event of the class library");
+        }
 
         /** [MF] The name of the Filename which an argument refers to, as `filename_of` of cobaltite-runtime. */
         private static byte[] filenameOf(String method, Arg argument) {

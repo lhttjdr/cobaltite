@@ -65,6 +65,14 @@ fn filename() {
     check("oo-filename", fixture("oo-filename-mf"));
 }
 
+/// event of the class library: "withObjectEventId" (clevnt05), "getId", "getObject" and "setId"
+/// (clevnt02, clevnt03, clevnt04), with an object and with null; and "new", which the pages leave
+/// open.
+#[test]
+fn event() {
+    check("oo-event", fixture("oo-event-mf"));
+}
+
 /// The collections of the class library: Dictionary and IdentityDictionary (cldict0u, clidic00),
 /// Association and a clone of it (7.3), Bag (clbagg0a, clbagg0b), ValueSet and IdentitySet
 /// (clvalu00, cliset00, clvalu05, clvalu0a), Array (clseqn0t) and OrderedCollection "ofValues" of
