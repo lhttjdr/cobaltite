@@ -118,6 +118,16 @@ RM/COBOL Language Reference Manual 第 12 版第二版（`reference/rm-cobol/rm-
 
 各版本的手册所述功能不同：8.0.5 有游标变量，但没有 LOB、`SQL-CONTEXT`、`SQL-ROWID` 和 ANSI 动态 SQL；8.1.5 有这些以及运行时上下文，但写明「Multithreaded applications are not supported in Pro\*COBOL」；8.1.6 增加了 `ENABLE THREADS` 和 THREADS=YES。从 11.1 起，`COMMON_PARSER=YES` 不接受 `INTO` 中不带冒号的宿主变量；这里按其默认值 `NO` 处理，除非给出 `--precompiler-option COMMON_PARSER=YES`，此时它会被拒绝。DBMS=V7 或 V8 时，没有指示变量的宿主表收到过长的文本会被拒绝，因为 8.0.5 版指南说这时出现 ORA-01406（10-6）。
 
+用 `--sql oracle:V` 时，严格模式对引入之前的版本报告以下内容（依据各版指南中嵌入式 SQL 语句的附录及其「What's New」）：
+
+- 1.8（Precompilers 1.8，附录 F）和 8.0.5（表 F-1，F-2 和 F-3）的 23 条语句相同；游标变量的 `ALLOCATE` 从 1.7 开始（Pro\*COBOL 1.8 Supplement）。
+- 8.1.5：`CALL`，`CONTEXT ALLOCATE`、`FREE` 和 `USE`，ANSI 动态 SQL 的描述符（`ALLOCATE`、`DEALLOCATE`、`GET` 和 `SET DESCRIPTOR`，以及用字面量、宿主变量或在 `SQL` 之后命名的描述符），`FREE` 和 LOB 语句（8.1.5 版指南的附录 F，F-1 至 F-4）；随没有单独指南的 8.1.3 而来的 LOB 伪类型、`SQL-ROWID`、`RETURNING` 和 `IN SYSDBA MODE`（9.2 版指南第 xl、xli 页）；`WHENEVER ... DO CALL`（第 xxxix 页）；`SQL-CONTEXT`（8.1.5 版指南 4-35）。Oracle 描述符即 COBOL 数据项，如 `USING DESCRIPTOR BIND-DSC`，8.0.5 也有（其指南 11-29）。
+- 8.1.6：`ENABLE THREADS`（9.2 版指南第 xxxviii 页）。
+- 11.1：可滚动游标，即 `SCROLL` 和 `FETCH` 的方向（11.2 版指南 5-14），以及 Db2 的数组语法，即 `INSERT` 的 `FOR :n ROWS` 和 `FETCH` 的 `ROWSET`（表 7-3，7-19）。
+- 26（23.26.1）：`SQL-VECTOR`（26 版指南 4.1.4 和 4.1.4.11）。
+
+9.0 至 23 的语句与之前相同（各版指南的附录 E）。
+
 <a id="note-19"></a>
 
 ## 注 19：OpenESQL
