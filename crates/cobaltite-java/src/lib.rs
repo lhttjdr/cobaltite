@@ -242,6 +242,7 @@ pub fn translate(models: &[&sem::Model], options: Options) -> Result<Vec<Class>,
         }
         t.find_units();
         t.find_fields();
+        objects::inherit_fields(before, t);
     }
     let errors = errors_of(&mut translators);
     if !errors.is_empty() {
@@ -424,6 +425,8 @@ struct Translator<'a> {
     method: statements::Method,
     /// [MF] The invocation of a method which INVOKE calls, in place of the object of a program.
     invoked: Option<String>,
+    /// [MF] Items of WITH DATA, which are fields of the class whose data they copy.
+    inherited: HashSet<sem::ItemId>,
 }
 
 /// The note for a PERFORM which can be executed within itself, also after a
@@ -498,6 +501,7 @@ impl<'a> Translator<'a> {
             errors: Vec::new(),
             method: Default::default(),
             invoked: None,
+            inherited: HashSet::new(),
         }
     }
 
@@ -521,11 +525,11 @@ impl<'a> Translator<'a> {
         comments::javadoc(about, "", &mut lines);
         let header = match &self.ir.unit {
             // [MF] What other classes use.
-            ir::Unit::Factory | ir::Unit::Object => format!("final class {} extends Cobol.Objects.Part {{", self.class),
-            ir::Unit::Method(_) => format!("final class {} {{", self.class),
-            _ => format!("private class {} {{", self.class),
+            ir::Unit::Factory | ir::Unit::Object => self.part_header(),
+            ir::Unit::Method(_) => vec![format!("final class {} {{", self.class)],
+            _ => vec![format!("private class {} {{", self.class)],
         };
-        lines.push(header);
+        lines.extend(header);
         lines.extend(without_gaps(body));
         lines.push("}".into());
         lines.into_iter().map(|l| if l.is_empty() { l } else { format!("    {l}") }).collect()

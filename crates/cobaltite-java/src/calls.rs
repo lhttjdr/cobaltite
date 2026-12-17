@@ -190,7 +190,9 @@ impl<'a> World<'a> {
         let one = |around: Option<usize>| {
             let is_seen = |i: &usize| around.is_none_or(|a| a == from) || self.all[*i].1.is_common;
             let has_name = |i: usize| self.names[i] == names.referenced(&name, around.is_none(), is_dynamic);
-            (0..self.all.len()).filter(|&i| self.parents[i] == around && has_name(i)).find(is_seen)
+            // [MF] A class is not a program, though it has a name.
+            let is_program = |i: &usize| matches!(self.all[*i].1.unit, ir::Unit::Program);
+            (0..self.all.len()).filter(|&i| self.parents[i] == around && has_name(i)).filter(is_program).find(is_seen)
         };
         let around = std::iter::successors(Some(from), |&i| self.parents[i]);
         around.map(Some).chain([None]).find_map(one)
@@ -230,6 +232,8 @@ impl<'a> Translator<'a> {
     /// Whether it is for other programs to call, and not one to start with.
     pub fn is_called(&self) -> bool {
         self.world.is_called(self.id) || !self.ir.parameters.is_empty() || self.ir.returning.is_some() || self.program.parent.is_some()
+            // [MF] The PROCEDURE DIVISION of a class, which `Cobol.Objects` executes.
+            || matches!(self.ir.unit, ir::Unit::Class { .. })
     }
 
     pub fn calls_others(&self) -> bool {
@@ -307,6 +311,14 @@ impl<'a> Translator<'a> {
             _ => return unsupported(s),
         };
         let Some(id) = self.world.find(self.id, called, !self.ir.calls_statically) else {
+            // [MF] The name of a class extension is that of its file, which CLASS-CONTROL gives (17.3).
+            if let Some(k) = self.extension_called(called) {
+                if !arguments.is_empty() || returning.is_some() {
+                    return self.no(self.extension_call_text(k));
+                }
+                self.method.line(format!("Cobol.Objects.register({}.KIND);", self.world.classes[k]));
+                return Ok(self.phrase(body(s, "notOnException").as_ref()));
+            }
             let name = String::from_utf8_lossy(called);
             return self.no(format!("CALL of {}, which is not among the given programs", name.trim()));
         };
@@ -495,12 +507,30 @@ impl<'a> Translator<'a> {
         if !cases.is_empty() {
             self.method.line(format!("case {cases} -> {}", fail("cannot be called here")));
         }
+        // [MF] Or a class extension, whose CALL registers its methods (17.3).
+        let extensions = if is_pointer { Vec::new() } else { self.extensions() };
         let reach = match &other {
             Some(_) => {
                 self.method.open("default ->");
+                if !extensions.is_empty() {
+                    let with_items = !call.arguments.is_empty() || call.returning.is_some();
+                    self.method.open(&format!("if (!Cobol.Objects.register({text}, {with_items}, {}))", extensions.join(", ")));
+                }
                 let reach = self.phrase(other.as_ref());
+                if !extensions.is_empty() {
+                    self.method.close("");
+                }
                 self.method.close("");
                 reach
+            }
+            None if !extensions.is_empty() => {
+                let with_items = !call.arguments.is_empty() || call.returning.is_some();
+                self.method.open("default ->");
+                self.method.open(&format!("if (!Cobol.Objects.register({text}, {with_items}, {}))", extensions.join(", ")));
+                self.method.line(fail("is not among the programs"));
+                self.method.close("");
+                self.method.close("");
+                Reach::Yes
             }
             None => {
                 self.method.line(format!("default -> {}", fail("is not among the programs")));

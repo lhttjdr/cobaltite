@@ -177,14 +177,17 @@ fn refused(source: &str) -> Vec<String> {
 #[test]
 fn refusals() {
     let path = format!("{}/../../apps/cobaltite-cli/tests/compile/oo-extensions-mf.cbl", env!("CARGO_MANIFEST_DIR"));
-    let errors = refused(&std::fs::read_to_string(path).unwrap());
-    assert!(errors.iter().any(|e| e.contains("not supported in Java: the class extension")), "{errors:?}");
-    let shared = ZOO.replacen("       IDENTIFICATION", "      $SET OOCTRL(-W)\n       IDENTIFICATION", 1).replace(
-        "       METHOD-ID. \"legs\".\n       LINKAGE SECTION.",
-        "       METHOD-ID. \"legs\".\n       WORKING-STORAGE SECTION.\n       01 W PIC 9.\n       LINKAGE SECTION.",
+    let extensions = std::fs::read_to_string(path).unwrap();
+    let own_data = extensions.replace(
+        "           Extra IS CLASS \"extra\".\n       CLASS-OBJECT.",
+        "           Extra IS CLASS \"extra\".\n       WORKING-STORAGE SECTION.\n       01 Mine PIC 9.\n       CLASS-OBJECT.",
     );
-    let errors = refused(&shared);
-    assert!(errors.iter().any(|e| e.contains("the WORKING-STORAGE of the method \"legs\", which all its invocations share")), "{errors:?}");
+    assert_ne!(own_data, extensions);
+    let errors = refused(&own_data);
+    assert!(errors.iter().any(|e| e.contains("the class WORKING-STORAGE or PROCEDURE DIVISION of the class extension EXTRA")), "{errors:?}");
+    let group = shared_data("       01 W.\n         05 W1 PIC 9.", "ADD 1 TO W1");
+    let errors = refused(&group);
+    assert!(errors.iter().any(|e| e.contains("W, a group in the WORKING-STORAGE of a method, which all its invocations share")), "{errors:?}");
     let library = ZOO.replace("INVOKE A \"speak\"", "INVOKE CharacterArray \"new\" RETURNING A")
         .replace("Dog IS CLASS \"dog\".\n       DATA", "Dog IS CLASS \"dog\"\n           CharacterArray IS CLASS \"chararry\".\n       DATA");
     let errors = refused(&library);
@@ -240,4 +243,74 @@ const FACTORIAL: &str = "       IDENTIFICATION DIVISION.
 #[test]
 fn recursion() {
     check("oo-recursion", free(FACTORIAL));
+}
+
+/// ZOO with OOCTRL(-W) and the WORKING-STORAGE of the method "legs", which it counts in.
+fn shared_data(data: &str, statement: &str) -> String {
+    ZOO.replacen("       IDENTIFICATION", "      $SET OOCTRL(-W)\n       IDENTIFICATION", 1)
+        .replace(
+            "       METHOD-ID. \"legs\".\n       LINKAGE SECTION.",
+            &format!("       METHOD-ID. \"legs\".\n       WORKING-STORAGE SECTION.\n{data}\n       LINKAGE SECTION."),
+        )
+        .replace("           MOVE Legs TO L\n", &format!("           MOVE Legs TO L\n           {statement}\n           DISPLAY \"legs \" W\n"))
+}
+
+/// The WORKING-STORAGE of a method keeps its values from one invocation to the next, also on
+/// other objects (OOCTRL(-W)).
+#[test]
+fn working_storage_of_methods() {
+    check("oo-method-data", free(&shared_data("       01 W PIC 9(3) VALUE 5.", "ADD 1 TO W")));
+}
+
+/// The PROCEDURE DIVISION of a class, once before its first message, that of the class it
+/// inherits from first.
+#[test]
+fn initialization_of_classes() {
+    check("oo-initialize", fixture("oo-initialize-mf"));
+}
+
+/// A source of the tests of `cobaltite compile` in the folder `with-data`.
+fn with_data(name: &str) -> String {
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/with-data/{name}.cbl", env!("CARGO_MANIFEST_DIR"));
+    free(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}")))
+}
+
+/// A class WITH DATA, whose methods use the data of the class it inherits from, which is in the
+/// storage of each object and of the class object.
+#[test]
+fn with_data_of_parents() {
+    let main = fixture("oo-with-data-mf")
+        .replace("    CALL \"extra\"\n", "")
+        .replace("    INVOKE A \"peek\"\n", "")
+        .replace("    Savings IS CLASS \"savings\"\n    Extra IS CLASS \"extra\".", "    Savings IS CLASS \"savings\".");
+    assert!(!main.contains("xtra"), "{main}");
+    check_groups_by("oo-with-data", &[vec![main, with_data("account"), with_data("savings")]], &[], Dialect::MicroFocus);
+}
+
+/// A class extension, whose methods a CALL of it registers, which subclasses of the class it
+/// extends inherit, with SUPER of that class; a class which does not inherit them does not
+/// understand them.
+#[test]
+fn class_extensions() {
+    check("oo-extensions", fixture("oo-extensions-mf"));
+}
+
+/// CALL of a class extension whose name is in an item, and a message to the class extension,
+/// which gets none.
+#[test]
+fn class_extension_by_item() {
+    check("oo-extension-item", fixture("oo-extension-item-mf"));
+}
+
+/// A method of a class extension invoked before a CALL registered it.
+#[test]
+fn unregistered_class_extension() {
+    check("oo-extension-unregistered", fixture("oo-extension-unregistered-mf"));
+}
+
+/// A class extension WITH DATA, whose methods use the data of the class it extends.
+#[test]
+fn class_extension_with_data() {
+    let sources = [fixture("oo-with-data-mf"), with_data("account"), with_data("savings"), with_data("extra")];
+    check_groups_by("oo-extension-with-data", &[sources.to_vec()], &[], Dialect::MicroFocus);
 }

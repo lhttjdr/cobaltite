@@ -670,7 +670,7 @@ impl<'a> Translator<'a> {
         self.spread_texts();
         let (mut fields, mut classes) = (Vec::new(), Vec::new());
         self.class_declarations(&mut fields);
-        if self.is_called() && self.program.parent.is_none() {
+        if self.is_called() && self.program.parent.is_none() && matches!(self.ir.unit, cobaltite_ir::Unit::Program) {
             let class = &self.class;
             fields.push("    /** What others call. It keeps its data from one call to the next. */".into());
             fields.push(format!("    static {class} program = new {class}();"));
@@ -684,14 +684,21 @@ impl<'a> Translator<'a> {
         let (mut local, mut local_names) = (Vec::new(), Vec::new());
         for (item, _) in self.fields.records.clone() {
             let from = fields.len();
-            if !self.fields.hidden.contains(&item) && !self.fields.locals.contains(&Definition::Item(item)) {
+            // [MF] See `objects.rs`.
+            let is_shared = self.is_shared_by_invocations(item);
+            let is_declared = !self.fields.hidden.contains(&item) && !self.fields.locals.contains(&Definition::Item(item)) && !self.inherited.contains(&item);
+            if is_declared {
                 // Who calls the program sets its parameters.
-                let access = if self.is_parameter(item) { "" } else { "private " };
+                let access = match () {
+                    _ if is_shared => "private static ",
+                    _ if self.is_parameter(item) || self.has_inherited_data() => "",
+                    _ => "private ",
+                };
                 self.declare(item, "    ", access, &mut fields, &mut classes);
             }
             let starts = std::mem::take(&mut self.fields.starts);
             if !starts.is_empty() {
-                fields.push("    {".into());
+                fields.push(if is_shared { "    static {" } else { "    {" }.into());
                 fields.extend(starts.into_iter().map(|s| format!("        {s}")));
                 fields.push("    }".into());
             }

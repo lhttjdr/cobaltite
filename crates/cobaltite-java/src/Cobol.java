@@ -2566,6 +2566,10 @@ final class Cobol {
             Part copy() {
                 throw new IllegalStateException("not supported in Java: \"copy\" of this object");
             }
+
+            /** [Of a class extension WITH DATA] The data of the class it extends, of the object. */
+            void extending(Part data) {
+            }
         }
 
         /** A class, as its translation describes it. */
@@ -2591,6 +2595,25 @@ final class Cobol {
 
             /** A new invocation of its method of this name, in lower case, for this data; null if there is none. */
             abstract Object method(Part part, String name);
+
+            /** Its PROCEDURE DIVISION, if it has one. */
+            void initialize() {
+            }
+
+            /** It inherits WITH DATA: its data are also those of its parent, in one Part. */
+            boolean withData() {
+                return false;
+            }
+
+            /** The class which it extends, if it is a class extension. */
+            Kind extended() {
+                return null;
+            }
+
+            /** The class extensions of it. */
+            java.util.List<Kind> extensions() {
+                return List.of();
+            }
         }
 
         /** "doesNotUnderstand" of a class, which is called without the arguments. */
@@ -2628,6 +2651,10 @@ final class Cobol {
 
         private static final List<Instance> all = new ArrayList<>();
         private static final java.util.Map<Kind, Long> classObjects = new java.util.HashMap<>();
+        /** The classes whose PROCEDURE DIVISION was executed, or is. */
+        private static final java.util.Set<Kind> initialized = new java.util.HashSet<>();
+        /** The class extensions which a CALL registered (17.3). */
+        private static final java.util.Set<Kind> registered = new java.util.HashSet<>();
 
         /** The instance methods of Base, and those of Behavior, as in the interpreter. */
         private static final List<String> OF_BASE = List.of(
@@ -2682,7 +2709,7 @@ final class Cobol {
             List<Kind> classes = hierarchy(kind);
             Part[] parts = new Part[classes.size()];
             for (int i = 0; i < parts.length; i++) {
-                parts[i] = classes.get(i).newInstance();
+                parts[i] = i > 0 && classes.get(i - 1).withData() ? parts[i - 1] : classes.get(i).newInstance();
             }
             return made(kind, parts, false);
         }
@@ -2696,7 +2723,7 @@ final class Cobol {
             List<Kind> classes = hierarchy(kind);
             Part[] parts = new Part[classes.size()];
             for (int i = 0; i < parts.length; i++) {
-                parts[i] = classes.get(i).newFactory();
+                parts[i] = i > 0 && classes.get(i - 1).withData() ? parts[i - 1] : classes.get(i).newFactory();
             }
             long handle = made(kind, parts, true);
             classObjects.put(kind, handle);
@@ -2741,6 +2768,10 @@ final class Cobol {
 
         /** INVOKE of a factory method of a class. */
         static Object sendToClass(Kind kind, String method, int gives, String given, Object... arguments) {
+            if (kind.extended() != null) {
+                throw fail("\"" + trimmed(method) + "\" is sent to the class extension " + kind.name
+                        + ", which gets no messages: its methods are those of " + kind.extended().name + " (17.3)");
+            }
             long target = classObject(kind);
             return find(target, all.get((int) target - 1), hierarchy(kind), trimmed(method), gives, given, arguments);
         }
@@ -2769,24 +2800,95 @@ final class Cobol {
             return null;
         }
 
-        /** The method of the first of these classes which has one of this name, in any case. */
-        private static Object methodOf(Instance object, List<Kind> classes, String name) {
+        /** CALL of a class extension registers its methods "with the OO runtime system" (17.3). */
+        static void register(Kind extension) {
+            registered.add(extension);
+        }
+
+        /** CALL of a program whose name is in an item: whether it is one of these class extensions, which it registers. */
+        static boolean register(String name, boolean withItems, Kind... extensions) {
+            String trimmed = trimmed(name);
+            for (Kind e : extensions) {
+                if (e.name.equalsIgnoreCase(trimmed)) {
+                    if (withItems) {
+                        throw fail("not supported: CALL of the class extension " + e.name
+                                + " with USING or RETURNING, as the manual tells only that the CALL registers its methods");
+                    }
+                    register(e);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
+         * The method of the first of these classes which has one of this name, in any case, itself or in a class extension
+         * of it which a CALL registered (17.3).
+         */
+        private static Object methodOf(long target, Instance object, List<Kind> classes, String name) {
             List<Kind> own = hierarchy(object.kind);
             String lower = name.toLowerCase(java.util.Locale.ROOT);
             for (int i = 0; i < classes.size(); i++) {
+                Kind kind = classes.get(i);
                 Part part = object.parts[own.size() - classes.size() + i];
-                Object found = part == null ? null : classes.get(i).method(part, lower);
-                if (found != null) {
-                    return found;
+                List<Object> found = new ArrayList<>();
+                Object m = part == null ? null : kind.method(part, lower);
+                if (m != null) {
+                    found.add(m);
+                }
+                for (Kind e : kind.extensions()) {
+                    m = registered.contains(e) ? extensionMethod(target, object, e, part, lower) : null;
+                    if (m != null) {
+                        found.add(m);
+                    }
+                }
+                if (found.size() > 1) {
+                    throw fail("not supported: \"" + name + "\" to " + kind.name
+                            + ", which it has more than once with its class extensions, as the manual does not tell which is executed");
+                }
+                if (found.size() == 1) {
+                    return found.get(0);
                 }
             }
             return null;
         }
 
+        /**
+         * A method of a class extension, which has no data of its own: an invocation of it is in a new Factory or Instance
+         * of it, for the object, with the data of the class it extends.
+         */
+        private static Object extensionMethod(long target, Instance object, Kind extension, Part data, String lower) {
+            Part part = object.isClass ? extension.newFactory() : extension.newInstance();
+            if (part == null) {
+                return null;
+            }
+            part.handle = target;
+            part.extending(data);
+            return extension.method(part, lower);
+        }
+
         private static Object find(long target, Instance object, List<Kind> classes, String name, int gives, String given, Object[] arguments) {
-            Object found = methodOf(object, classes, name);
+            // "A class is guaranteed to be loaded and initialized by the time it receives its first message" (11.4.2),
+            // the classes it inherits from first.
+            for (int i = classes.size() - 1; i >= 0; i--) {
+                if (initialized.add(classes.get(i))) {
+                    classes.get(i).initialize();
+                }
+            }
+            Object found = methodOf(target, object, classes, name);
             if (found != null) {
                 return entered(object, found);
+            }
+            // "A COBOL call statement to extension-name-1 must be executed before any of the methods in the class extension
+            // are invoked" (17.3).
+            String lower = name.toLowerCase(java.util.Locale.ROOT);
+            for (Kind k : classes) {
+                for (Kind e : k.extensions()) {
+                    if (!registered.contains(e) && extensionMethod(target, object, e, null, lower) != null) {
+                        throw fail("\"" + name + "\" is a method of the class extension " + e.name
+                                + ", which no CALL registered before it was invoked (17.3)");
+                    }
+                }
             }
             boolean isClass = object.isClass;
             String what = isClass ? "the class object of" : "an object of";
@@ -2797,7 +2899,7 @@ final class Cobol {
             if (m != null) {
                 return library(target, object, m, gives, given, arguments);
             }
-            Object own = methodOf(object, hierarchy(object.kind), "doesNotUnderstand");
+            Object own = methodOf(target, object, hierarchy(object.kind), "doesNotUnderstand");
             if (own == null) {
                 throw fail(what + " " + object.kind.name + " does not understand \"" + name + "\", so Base stops the run");
             }
@@ -2890,7 +2992,9 @@ final class Cobol {
                     noArguments(method, arguments);
                     Part[] parts = new Part[object.parts.length];
                     for (int i = 0; i < parts.length; i++) {
-                        parts[i] = object.parts[i] == null ? null : object.parts[i].copy();
+                        // A Part which several classes share, WITH DATA, is copied once.
+                        boolean isShared = i > 0 && object.parts[i] == object.parts[i - 1];
+                        parts[i] = isShared ? parts[i - 1] : object.parts[i] == null ? null : object.parts[i].copy();
                     }
                     return giveObject(method, gives, given, made(kind, parts, false));
                 case "equal":
