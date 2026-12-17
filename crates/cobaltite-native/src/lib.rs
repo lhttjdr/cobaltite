@@ -447,6 +447,10 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
     if let Err(text) = ctx.dli_ends() {
         ctx.fail(&text);
     }
+    // CSPG, at the end of the task.
+    if let Err(text) = crate::cics::cics_ends(ctx) {
+        ctx.fail(&text);
+    }
     ctx.leave_screen();
     ctx.console = None;
     if let Err(e) = ctx.out.flush().and_then(|_| ctx.errors.flush()) {

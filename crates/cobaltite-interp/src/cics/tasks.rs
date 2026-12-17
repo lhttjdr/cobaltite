@@ -3,7 +3,7 @@
 
 use cobaltite_ir::BlockId;
 
-use cobaltite_description::cics::exec::{Spools, Webs};
+use cobaltite_description::cics::exec::{Maps, Spools, Webs};
 
 use super::{Level, Tasks};
 use crate::{Machine, Result1};
@@ -17,6 +17,7 @@ impl Machine<'_> {
         }
         self.ends_web()?;
         self.no_open_report("the end of the task")?;
+        self.cspg_after_task()?;
         let Some(s) = self.next_started() else { return Ok(None) };
         let program = s.program;
         // All that the task had is gone.

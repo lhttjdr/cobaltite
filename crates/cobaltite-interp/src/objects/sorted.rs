@@ -20,7 +20,7 @@ use std::collections::VecDeque;
 use std::ops::Range;
 
 use cobaltite_ir::{Area, Argument, BlockId, Invoke, Invoked, Place, Returning};
-use cobaltite_runtime::objects::{element_in, members_for_set};
+use cobaltite_runtime::objects::{element_in, members_for_set, ORDER_KEPT};
 use cobaltite_runtime::{Decimal, Kind};
 
 use super::{raised, wrong, Call, Intrinsic, Library, Sorted, Template};
@@ -157,7 +157,7 @@ impl<'a> Machine<'a> {
             // "Raise an exception as SortedCollections should not implement this method"
             // (clsrtd05, clsrtd08).
             raised(format!("SortedCollections should not implement {name:?}"))
-        } else if ["after", "at", "before", "capacity", "clear", "first", "last", "remove", "removeAtIndex", "removeFirst", "removeLast", "size", "includes", "occurrencesOf", "isEmpty", "finalize"].iter().any(|m| is(m)) {
+        } else if ORDER_KEPT.iter().any(|m| is(m)) {
             // Those of OrderedCollection, which leave the elements in their order.
             self.to_ordered(object, invoke, arguments, name)
         } else {

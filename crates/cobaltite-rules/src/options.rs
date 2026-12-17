@@ -92,6 +92,11 @@ pub struct Settings {
     /// class object is its object storage, `Some(false)` with -W. `None` when no OOCTRL gives it,
     /// as the manuals do not agree on the default (see `object_controls`).
     pub object_working_storage: Option<bool>,
+    /// OOCTRL P of Micro Focus: +P "make[s] parameter type information available to the run-time
+    /// system", for COM, and so "the number of parameters in any method called or declared is
+    /// limited to 31, plus an optional return value" (optrbl of Server Express 4.0 SP2,
+    /// HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0). Its default is -P.
+    pub parameter_types: bool,
     /// NATIVE"EBCDIC" of Micro Focus: comparisons are in the order of EBCDIC (HRCDRHCDIR4I).
     /// CHARSET"EBCDIC" sets it at the end (HRCDRHCDIR1T), and then the data is EBCDIC and the
     /// order that of its bytes; otherwise it is not supported.
@@ -103,6 +108,8 @@ pub struct Settings {
     /// The SQL directive of Micro Focus, which is OpenESQL, as DBMAN=ODBC is its default for native code
     /// (HRDBRHSQLO0H of Visual COBOL 11.0), with what its options change. `None`: NOSQL, the default.
     pub open_esql: Option<OpenEsqlOptions>,
+    /// ERRORMAP of the SQL directive: the name of the error map of OpenESQL (GUID-E6B632EE).
+    pub error_map: Option<String>,
     /// ACCEPTREFRESH of Micro Focus (HRCDRHCDIR10): before ACCEPT of an item of the SCREEN
     /// SECTION, the items in it with USING get the value of their item, and those with TO are
     /// emptied. MS, IBM-MS and PC1 set it.
@@ -392,7 +399,8 @@ enum Effect {
     EmptyParts(bool),
     InitializePointers(bool),
     FastInit(bool),
-    ObjectWorkingStorage(bool),
+    /// OOCTRL: W, if it is given, and P, if it is given.
+    ObjectControls(Option<bool>, Option<bool>),
     DisplayOnCrt(bool),
     IdentifierLength(usize),
     NativeEbcdic(bool),
@@ -544,8 +552,10 @@ impl Settings {
             initializes_pointers: true,
             fast_init,
             object_working_storage: None,
+            parameter_types: false,
             ms: false,
             open_esql: None,
+            error_map: None,
             accept_refresh: false,
             flag: None,
             flag_as: None,
@@ -779,7 +789,10 @@ impl Settings {
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
             Effect::InitializePointers(does) => self.initializes_pointers = does,
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
-            Effect::ObjectWorkingStorage(w) => self.object_working_storage = Some(w),
+            Effect::ObjectControls(w, p) => {
+                self.object_working_storage = w.or(self.object_working_storage);
+                self.parameter_types = p.unwrap_or(self.parameter_types);
+            }
             Effect::DisplayOnCrt(is_crt) => self.displays_on_crt = is_crt,
             Effect::IdentifierLength(n) => self.identifier_length = Some(n),
             Effect::NativeEbcdic(is_ebcdic) => self.native_ebcdic = is_ebcdic,
@@ -794,10 +807,13 @@ impl Settings {
                 }
             }
             Effect::Ms(false) => self.ms = false,
-            Effect::OpenEsql(None) => self.open_esql = None,
+            Effect::OpenEsql(None) => (self.open_esql, self.error_map) = (None, None),
             Effect::OpenEsql(Some(options)) => {
                 let o = self.open_esql.get_or_insert_with(OpenEsqlOptions::default);
                 for option in options {
+                    if let SqlOption::ErrorMap(name) = &option {
+                        self.error_map = Some(name.clone());
+                    }
                     if let Err(why) = o.take(option) {
                         return Err(refused(&format!("the option {}", s.text), why));
                     }
@@ -1346,6 +1362,36 @@ pub struct OpenEsqlOptions {
     /// BKDBDBESQL08F006).
     pub ro_cursor_scrolls: Option<bool>,
     pub upd_cursor_scrolls: Option<bool>,
+    /// DATE and DATEDELIM: how a date of the database is put into a PIC X host variable, and, with
+    /// DETECTDATE, found in one which is sent (GUID-33CA5D04, GUID-E47A78EC).
+    pub date: DateFormat,
+    pub date_delimiter: Option<char>,
+    /// TIME and TIMEDELIM, as DATE and DATEDELIM (GUID-CEFF4D8D, GUID-B051F24F).
+    pub time: TimeFormat,
+    pub time_delimiter: Option<char>,
+    /// TSTAMPSEP: between the date and the time of a timestamp; a space by default (GUID-297498B4).
+    pub timestamp_separator: char,
+    /// DETECTDATE, CLIENT or PICX: a date, a time or a timestamp in a PIC X host variable which is sent is
+    /// sent as ISO 8601 has it (HRDBRHSQLO0J).
+    pub detect_date: bool,
+}
+
+/// DATE of OpenESQL: ODBC, ISO and JIS are yyyy-mm-dd, USA mm/dd/yyyy, EUR dd.mm.yyyy (GUID-33CA5D04).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum DateFormat {
+    #[default]
+    Iso,
+    Usa,
+    Eur,
+}
+
+/// TIME of OpenESQL: ODBC and JIS are hh:mm:ss, ISO and EUR hh.mm.ss, USA hh:mm AM or PM (GUID-CEFF4D8D).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum TimeFormat {
+    #[default]
+    Odbc,
+    Dots,
+    Usa,
 }
 
 impl OpenEsqlOptions {
@@ -1362,13 +1408,15 @@ impl OpenEsqlOptions {
 
 impl Default for OpenEsqlOptions {
     fn default() -> Self {
-        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, behavior_given: false, target_given: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None }
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true, check_dup_cursor: false, allow_null_char: false, cursor_case: false, picx_binding_not_default: false, ansi_behavior: false, behavior_given: false, target_given: false, def_cursor_updates: None, ro_cursor_scrolls: None, upd_cursor_scrolls: None, date: DateFormat::Iso, date_delimiter: None, time: TimeFormat::Odbc, time_delimiter: None, timestamp_separator: ' ', detect_date: false }
     }
 }
 
 /// An option of the SQL directive of Micro Focus which changes what a program gets.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SqlOption {
+    /// ERRORMAP, which `Settings::error_map` has.
+    ErrorMap(String),
     CheckSingleton(Option<bool>),
     Ansi92Entry(bool),
     CloseOnCommit(bool),
@@ -1382,6 +1430,12 @@ pub enum SqlOption {
     TargetDb(bool),
     /// A primitive directive of BEHAVIOR, which comes after it and TARGETDB.
     Primitive(Primitive),
+    Date(DateFormat),
+    DateDelimiter(char),
+    Time(TimeFormat),
+    TimeDelimiter(char),
+    TimestampSeparator(char),
+    DetectDate(bool),
     /// One which changes nothing here.
     None,
 }
@@ -1405,6 +1459,12 @@ impl OpenEsqlOptions {
                 (self.def_cursor_updates, self.ro_cursor_scrolls, self.upd_cursor_scrolls) = (None, None, None);
             }
             SqlOption::TargetDb(given) => self.target_given = given,
+            SqlOption::Date(format) => self.date = format,
+            SqlOption::DateDelimiter(c) => self.date_delimiter = Some(c),
+            SqlOption::Time(format) => self.time = format,
+            SqlOption::TimeDelimiter(c) => self.time_delimiter = Some(c),
+            SqlOption::TimestampSeparator(c) => self.timestamp_separator = c,
+            SqlOption::DetectDate(detects) => self.detect_date = detects,
             SqlOption::Primitive(_) if !(self.behavior_given && self.target_given) => {
                 return Err("as a primitive directive of BEHAVIOR only works after BEHAVIOR and TARGETDB (RHDBRHSQLO09F008, BKDBDBESQL08F002)");
             }
@@ -1422,7 +1482,7 @@ impl OpenEsqlOptions {
             SqlOption::AllowNullChar(allows) => self.allow_null_char = allows,
             SqlOption::CursorCase(cased) => self.cursor_case = cased,
             SqlOption::PicxBindingNotDefault(is) => self.picx_binding_not_default = is,
-            SqlOption::None => {}
+            SqlOption::None | SqlOption::ErrorMap(_) => {}
         }
         Ok(())
     }
@@ -1433,11 +1493,23 @@ impl OpenEsqlOptions {
 /// time change nothing here; THREAD neither, as there is one thread. The others are refused.
 fn open_esql(s: &Setting) -> Effect {
     let mut options = Vec::new();
+    let mut delimiters = std::collections::HashMap::new();
     for word in s.arguments.iter().flat_map(|a| parts(a)).filter(|w| !w.is_empty()) {
         let upper = word.to_ascii_uppercase();
         let (name, value) = match upper.split_once('=') {
             Some((name, value)) => (name.trim().to_string(), Some(value.trim().to_string())),
             None => (upper.clone(), None),
+        };
+        // Which `NAME=` of the directive as it is written this is.
+        let mut nth = || {
+            let seen = delimiters.entry(name.clone()).or_insert(0usize);
+            *seen += 1;
+            *seen
+        };
+        // One character, which may be a space, in its case as it is written.
+        let mut delimiter = || match written_delimiter(&s.text, &name, nth()) {
+            Some(c) => Ok(c),
+            None => Err("with a delimiter which is not one character (GUID-E47A78EC, GUID-B051F24F, GUID-297498B4)"),
         };
         let option = match (name.as_str(), value.as_deref()) {
             ("DBMAN", Some("ODBC")) => SqlOption::None,
@@ -1489,6 +1561,29 @@ fn open_esql(s: &Setting) -> Effect {
             ("PF_RO_CURSOR" | "PF_UPD_CURSOR", Some(_)) => SqlOption::Primitive(Primitive::Other),
             ("UPD_CONCURRENCY", Some("LOCK" | "OPTIMISTIC" | "OPTCC" | "OPTCCVAL")) => SqlOption::Primitive(Primitive::Other),
             ("IC_FH_ISOLATION" | "ISOLATION", Some("UR" | "CR" | "RR" | "SZ")) => SqlOption::Primitive(Primitive::Other),
+            // The name of the file of the map, without .emap, as it is written (GUID-E6B632EE).
+            ("ERRORMAP", Some(_)) => {
+                match written_value(&s.text, &name, nth()) {
+                    Some(map) => SqlOption::ErrorMap(map),
+                    None => return Refused("with ERRORMAP without the name of a map (GUID-E6B632EE)"),
+                }
+            }
+            ("DATE", Some("ODBC" | "ISO" | "JIS")) => SqlOption::Date(DateFormat::Iso),
+            ("DATE", Some("USA")) => SqlOption::Date(DateFormat::Usa),
+            ("DATE", Some("EUR")) => SqlOption::Date(DateFormat::Eur),
+            ("TIME", Some("ODBC" | "JIS")) => SqlOption::Time(TimeFormat::Odbc),
+            ("TIME", Some("ISO" | "EUR")) => SqlOption::Time(TimeFormat::Dots),
+            ("TIME", Some("USA")) => SqlOption::Time(TimeFormat::Usa),
+            ("DATEDELIM", Some(_)) => match delimiter() { Ok(c) => SqlOption::DateDelimiter(c), Err(why) => return Refused(why) },
+            ("TIMEDELIM", Some(_)) => match delimiter() { Ok(c) => SqlOption::TimeDelimiter(c), Err(why) => return Refused(why) },
+            ("TSTAMPSEP", Some(_)) => match delimiter() { Ok(c) => SqlOption::TimestampSeparator(c), Err(why) => return Refused(why) },
+            ("DETECTDATE", None | Some("CLIENT" | "PICX")) => SqlOption::DetectDate(true),
+            ("NODETECTDATE", None) => SqlOption::DetectDate(false),
+            // Only for SQLTYPE host variables, whose dates no longer depend on it since Visual COBOL 2.3.
+            ("DETECTDATE", Some("SQLTYPE")) => SqlOption::DetectDate(false),
+            ("DETECTDATE", Some("SERVER")) => {
+                return Refused("with DETECTDATE=SERVER, as it asks the database which host variables are for columns of dates and times (HRDBRHSQLO0J), which a description of the input does not tell")
+            }
             // It only works with TARGETDB=MSSQLSERVER, which is refused (HRDBRHSQLO07).
             ("AUTOFETCH" | "NOAUTOFETCH", None) => SqlOption::None,
             // The decimal point of the text which a number becomes for ODBC: the answers compare numbers by
@@ -1523,6 +1618,37 @@ fn open_esql(s: &Setting) -> Effect {
         options.push(option);
     }
     Effect::OpenEsql(Some(options))
+}
+
+/// What is after the `n`th `NAME=` in a directive as it is written, up to a space, a comma or a parenthesis,
+/// or in quotes.
+fn written_value(text: &str, name: &str, n: usize) -> Option<String> {
+    let upper = text.to_ascii_uppercase();
+    let key = format!("{name}=");
+    let at = upper.match_indices(&key).nth(n - 1)?.0 + key.len();
+    let rest = &text[at..];
+    let value: String = match rest.chars().next()? {
+        q @ ('\'' | '"') => rest[1..].split(q).next()?.to_string(),
+        _ => rest.chars().take_while(|c| !c.is_whitespace() && !matches!(c, ',' | ')' | '\'' | '"')).collect(),
+    };
+    (!value.is_empty()).then_some(value)
+}
+
+/// The character after the `n`th `NAME=` in a directive as it is written, alone or in quotes.
+fn written_delimiter(text: &str, name: &str, n: usize) -> Option<char> {
+    let upper = text.to_ascii_uppercase();
+    let key = format!("{name}=");
+    let at = upper.match_indices(&key).nth(n - 1)?.0 + key.len();
+    let mut chars = text[at..].chars();
+    let first = chars.next()?;
+    let c = match first {
+        '\'' | '"' => {
+            let c = chars.next()?;
+            (chars.next()? == first).then_some(c)?
+        }
+        c => c,
+    };
+    chars.next().is_none_or(|a| a.is_whitespace() || a == ')' || a == ',' || a == '"' || a == '\'').then_some(c)
 }
 
 /// Suboptions of which none may be unknown: `'DEBUG,FLAG(I)'`
@@ -2492,10 +2618,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
 /// (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0). Of the options, A (the OLE class library for
 /// ActiveX controls), L (comments in the inheritance files .cls and .ins) and Q (IN and OF in the
 /// verb signatures of method interface definitions, which are refused in any case) do not change
-/// what a program does here. F, G and P are executed with their defaults, which all pages give
+/// what a program does here. F and G are executed with their defaults, which all pages give
 /// alike: +F, by which the names of methods are folded to lower case and so have no case; -G, as
 /// class data global to instances is "not recommended" and kept "for compatibility with earlier
-/// releases"; -P, as the types of parameters are for OLE, SOM and COM. W is kept, see
+/// releases". P is kept, see `Settings::parameter_types`: the types are for COM, which a
+/// program here does not reach, but +P limits the parameters to 31. W is kept, see
 /// `Settings::object_working_storage`: its default is +W on the page of the directive of Visual
 /// COBOL, but -W in the reference of native OO COBOL of the same version (HRLHLHOOXT01), in
 /// those of Object COBOL 4.1, Net Express 3.0 to 4.0 and Server Express 2.0 (lrooxt) and in the
@@ -2505,7 +2632,7 @@ fn object_controls(options: &str) -> Effect {
     if chars.is_empty() || chars.len() % 2 != 0 {
         return Refused("as its options are each + or - and a letter");
     }
-    let mut working_storage = None;
+    let (mut working_storage, mut parameter_types) = (None, None);
     for pair in chars.chunks(2) {
         let on = match pair[0] {
             '+' => true,
@@ -2513,15 +2640,18 @@ fn object_controls(options: &str) -> Effect {
             _ => return Refused("as its options are each + or - and a letter"),
         };
         match (pair[1].to_ascii_uppercase(), on) {
-            ('A' | 'L' | 'Q', _) | ('F', true) | ('G', false) | ('P', false) => {}
+            ('A' | 'L' | 'Q', _) | ('F', true) | ('G', false) => {}
+            ('P', p) => parameter_types = Some(p),
             ('W', w) => working_storage = Some(w),
             ('F', false) => return Refused("as -F keeps the case of the names of methods, which are found in any case here"),
             ('G', true) => return Refused("as +G makes class data global to instances, which no page tells more of"),
-            ('P', true) => return Refused("as +P makes the types of parameters known for OLE, SOM and COM"),
             _ => return Refused("as the page has no such option"),
         }
     }
-    working_storage.map_or(Effect::None, Effect::ObjectWorkingStorage)
+    match (working_storage, parameter_types) {
+        (None, None) => Effect::None,
+        (w, p) => Effect::ObjectControls(w, p),
+    }
 }
 
 #[cfg(test)]
@@ -2743,10 +2873,16 @@ mod tests {
         assert_eq!(set("NOTRUNC").object_working_storage, None);
         assert_eq!(set("OOCTRL(+W)").object_working_storage, Some(true));
         assert_eq!(set("OOCTRL(+W) OOCTRL(+A-W)").object_working_storage, Some(false));
+        // P: the types of parameters for COM, and 31 parameters at most (optrbl of Server Express
+        // 4.0 SP2, HRCDRHCDIR4U).
+        assert!(!set("NOTRUNC").parameter_types);
+        assert!(set("OOCTRL(+P)").parameter_types);
+        assert!(!set("OOCTRL(+P) OOCTRL(-P)").parameter_types);
+        assert_eq!(set("OOCTRL(+P) OOCTRL(-W)").object_working_storage, Some(false));
+        assert_eq!(set("OOCTRL(+W) OOCTRL(+P)").object_working_storage, Some(true));
         for (wrong, why) in [
             ("OOCTRL(-F)", "as -F keeps the case of the names of methods, which are found in any case here"),
             ("OOCTRL(+G)", "as +G makes class data global to instances, which no page tells more of"),
-            ("OOCTRL(+P)", "as +P makes the types of parameters known for OLE, SOM and COM"),
             ("OOCTRL(+X)", "as the page has no such option"),
             ("OOCTRL(F)", "as its options are each + or - and a letter"),
         ] {

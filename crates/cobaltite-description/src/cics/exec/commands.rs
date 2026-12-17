@@ -5,7 +5,7 @@
 use cobaltite_runtime::cics::{CicsCommand, Command, Value, CONDITIONS};
 use cobaltite_runtime::Decimal;
 
-use super::{has, option, raised, wrong, Containers, Docs, Done, Executes, Spools, Storage, Store, Tasks, Terminal, Times, Webs, LONGEST};
+use super::{has, option, raised, wrong, Containers, Docs, Done, Executes, Maps, Spools, Storage, Store, Tasks, Terminal, Times, Webs, LONGEST};
 use crate::executing::Problem;
 use crate::{fits, words, Forced};
 
@@ -204,6 +204,7 @@ pub trait Commands: Executes {
             ReadTs | WriteTs | DeleteTs | ReadTd | WriteTd | DeleteTd => self.queue_command(c),
             SyncPoint => self.sync_point(c),
             Send | SendText | SendMap | SendControl | SendPage => self.sends(c),
+            PurgeMessage => self.purges_message(c),
             Receive | ReceiveMap => self.receives(c),
             Retrieve => self.retrieves(c),
             AskTime | FormatTime | Delay => self.time_command(c),
