@@ -2013,3 +2013,24 @@ fn sign_discard() {
     let d = lowered_as(&fixed("SIGNDISCARD", "01 G.\n    03 G1 PIC X(3).\n01 D PIC S9V9 VALUE -1.5.", "    MOVE D TO G DISPLAY \"[\" G \"]\"."), SourceFormat::FIXED, None);
     assert!(d.unwrap_err().iter().any(|e| e.contains("G cannot receive a number with decimals")));
 }
+
+/// DISPLAY-AT (GUID-3EEF8A6D): the colours of DISPLAY and ACCEPT with AT which tell none.
+#[test]
+fn display_at() {
+    let colours = |set: &str, procedure: &str| {
+        let text = format!("{:?}", lowered_as(&fixed(set, "01 X PIC X(2).", procedure), SourceFormat::FIXED, None).unwrap());
+        text.split("colours: ").skip(1).map(|c| c.split(", blank:").next().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    let told = colours("", "    DISPLAY X AT 0101 WITH FOREGROUND-COLOR 2 BACKGROUND-COLOR 1\n    ACCEPT X AT 0201 WITH FOREGROUND-COLOR 2 BACKGROUND-COLOR 1.");
+    assert_eq!(told.len(), 2);
+    assert_eq!(colours("DISPLAY-AT\"2 1\"", "    DISPLAY X AT 0101\n    ACCEPT X AT 0201."), told);
+    // Those which are told stay, and without AT nothing changes.
+    let other = "    DISPLAY X AT 0101 WITH FOREGROUND-COLOR 3 BACKGROUND-COLOR 4\n    ACCEPT X AT 0201 WITH FOREGROUND-COLOR 3 BACKGROUND-COLOR 4.";
+    assert_eq!(colours("DISPLAY-AT\"2 1\"", other), colours("", other));
+    assert_eq!(colours("DISPLAY-AT\"2 1\"", "    DISPLAY X UPON CRT."), colours("", "    DISPLAY X UPON CRT."));
+    assert_eq!(colours("DISPLAY-AT\"2 1\" NODISPLAY-AT", "    DISPLAY X AT 0101."), colours("", "    DISPLAY X AT 0101."));
+    let e = lowered_as(&fixed("DISPLAY-AT\"2 1\"", "01 X PIC X(2).", "    DISPLAY X AT 0101 WITH FOREGROUND-COLOR 3."), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("only one of FOREGROUND-COLOR and BACKGROUND-COLOR with DISPLAY-AT")), "{e:?}");
+    let e = lowered_as(&fixed("DISPLAY-AT\"2 16\"", "01 X PIC X(2).", "    DISPLAY X AT 0101."), SourceFormat::FIXED, None).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("as its value has to be two colours from 0 to 15")), "{e:?}");
+}

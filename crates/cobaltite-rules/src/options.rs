@@ -209,6 +209,9 @@ pub struct Settings {
     /// SIGNDISCARD of Micro Focus (GUID-FC4EC52A): MOVE of a signed numeric item of USAGE DISPLAY to a group is as
     /// to an alphanumeric item, so the sign is left out.
     pub sign_discard: bool,
+    /// DISPLAY-AT of Micro Focus (GUID-3EEF8A6D): the foreground and background colours of DISPLAY and ACCEPT with
+    /// AT which tell none.
+    pub display_at: Option<(u8, u8)>,
 }
 
 /// The compilers whose options are known here.
@@ -296,6 +299,7 @@ enum Effect {
     Osvs(bool),
     RmFileErrors(u8),
     SignDiscard(bool),
+    DisplayAt(Option<(u8, u8)>),
     /// DIALECT of Micro Focus: these directives, as after `$SET`.
     Dialect(&'static str),
     /// ACU of Micro Focus, with the directives it sets, or NOACU.
@@ -414,6 +418,7 @@ impl Settings {
             osvs: false,
             rm_file_errors: 0,
             sign_discard: false,
+            display_at: None,
         }
     }
 
@@ -624,6 +629,7 @@ impl Settings {
             Effect::Osvs(osvs) => self.osvs = osvs,
             Effect::RmFileErrors(level) => self.rm_file_errors = level,
             Effect::SignDiscard(discards) => self.sign_discard = discards,
+            Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
@@ -1736,6 +1742,11 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
         ("RMFILEERRORS", Some("2")) => Effect::RmFileErrors(2),
         ("RMFILEERRORS", None) if is_plain => Refused("as its page does not tell what it does without a number"),
         ("NORMFILEERRORS", _) if is_plain => Effect::RmFileErrors(0),
+        ("DISPLAYAT", Some(colours)) => match colours.split_whitespace().map(|c| c.parse::<u8>().ok().filter(|c| *c <= 15)).collect::<Vec<_>>()[..] {
+            [Some(fore), Some(back)] => Effect::DisplayAt(Some((fore, back))),
+            _ => Refused("as its value has to be two colours from 0 to 15"),
+        },
+        ("NODISPLAYAT", _) if is_plain => Effect::DisplayAt(None),
         ("SIGNDISCARD", _) if is_plain => Effect::SignDiscard(true),
         ("NOSIGNDISCARD", _) if is_plain => Effect::SignDiscard(false),
         ("INITBYTYPE", _) if is_plain => Effect::InitByType(true),

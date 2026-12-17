@@ -200,6 +200,9 @@ impl<'a> Lowerer<'a> {
             }
             // Items of the SCREEN SECTION have their own places, also with MS.
             let is_screen = matches!(&shown, Some(Some(n)) if self.screen_item(n)?.is_some());
+            if at.is_some() && !is_screen {
+                self.default_colours(&mut options, s)?;
+            }
             let first = if is_screen { Corner::First } else { self.first_corner() };
             let at = at.unwrap_or(if out.is_empty() { first } else { Corner::Behind });
             let pieces = match shown {
@@ -468,6 +471,19 @@ impl<'a> Lowerer<'a> {
         Ok(())
     }
 
+    /// DISPLAY-AT of Micro Focus (GUID-3EEF8A6D), for DISPLAY and ACCEPT with AT which tell no colour. With one of them
+    /// it is refused, as the page does not tell whether the other one is taken from it then.
+    fn default_colours(&self, o: &mut Options, s: &Rc<Tree>) -> Result<()> {
+        let Some((fore, back)) = self.program.settings.display_at else { return Ok(()) };
+        let colour = |c: u8| Some(Expression::Number(Decimal::new(c.into(), 0)));
+        match (&o.colours.foreground, &o.colours.background) {
+            (None, None) => (o.colours.foreground, o.colours.background) = (colour(fore), colour(back)),
+            (Some(_), Some(_)) => {}
+            _ => return error(s, "not supported: only one of FOREGROUND-COLOR and BACKGROUND-COLOR with DISPLAY-AT, as its page does not tell whether the other one is taken from it then"),
+        }
+        Ok(())
+    }
+
     fn colour(&self, n: &Rc<Tree>) -> Result<Expression> {
         refuse_short_colour(n)?;
         let what = only(n)?;
@@ -510,6 +526,9 @@ impl<'a> Lowerer<'a> {
         // It does nothing for ACCEPT.
         options.blank = None;
         let is_screen = self.screen_item(&target)?.is_some();
+        if at.is_some() && !is_screen {
+            self.default_colours(&mut options, s)?;
+        }
         let first = if is_screen { Corner::First } else { self.first_corner() };
         let pieces = match is_screen {
             true if has_options(phrase) => return error(s, "not supported: options for an item of the SCREEN SECTION in ACCEPT"),
