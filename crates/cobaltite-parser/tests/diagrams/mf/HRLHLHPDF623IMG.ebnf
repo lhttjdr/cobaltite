@@ -1,0 +1,8 @@
+id: HRLHLHPDF623IMG
+page: HRLHLHPDF60A 比較条件, 表 1 比較演算子 (より大きい)
+versions: 3.0-11.0
+place: procedure
+template: IF ID1 {} ID2 CONTINUE END-IF
+note: one cell of the table of relational operators; it is put between two operands of a relation condition.
+---
+<MF: EXCEEDS>
