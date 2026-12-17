@@ -136,6 +136,16 @@ impl<'a> Machine<'a> {
     /// Sets the FILE STATUS, and finds the declarative which is needed, if
     /// any. An error ends the program without both of them, unless it is the
     /// end of the file, or an invalid key, and that is `handled`.
+    /// UNLOCK: only the status, as there is one run unit. With `open_needed` (Micro Focus) a file which is
+    /// not open ends the run.
+    pub(crate) fn unlock(&mut self, id: FileId, open_needed: bool) -> Result1<()> {
+        if open_needed && self.home(id).connection.mode.is_none() {
+            let name = &self.programs[self.current.program].files[id].name;
+            return Err(Problem::Text(files::not_known_text("unlocking", name, files::UNLOCK_NOT_OPEN)));
+        }
+        self.done("unlocking", id, *b"00", false)
+    }
+
     pub(crate) fn done(&mut self, what: &str, id: FileId, status: Status, handled: bool) -> Result1<()> {
         let file = &self.programs[self.current.program].files[id];
         let mode = self.home(id).connection.mode;

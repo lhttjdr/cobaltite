@@ -6,8 +6,15 @@ not have it. cobc 3.2 compiles these statements, but they do nothing there, so t
 followed. The compiler of IBM does not have them, and they are refused for `--dialect IBM`. This is the
 rule `run.communication`.
 
-Micro Focus has the module only with the directive `COMS85`, which is not the default, and Visual COBOL 8.0 not any more. A
-rule file with `communication = "standard"` is for programs which need it.
+Micro Focus has the module up to level 12 (`--dialect MF:12` and lower, or `syntax = "MF:12"` in the rules): that of the
+standard of 1974 always, and with the directive `COMS85` what the standard of 1985 added to it, which the chapter of the module
+in the Language Reference - Additional Topics marks ANS85 (atcomm of Server Express 4.0 SP2, in Japanese; cyadir): `CD` for
+`I-O`, `I-O TERMINAL` of `ENABLE` and `DISABLE`, `WITH DATA` and `END-RECEIVE` of `RECEIVE`, `REPLACING LINE` of `SEND`, and
+`PURGE`. The chapter tells what the standard tells, so it is executed in the same way. Object COBOL 4.1 and Net Express 3.0
+say that Communication is supported (lrpdf1); the introductions of later versions leave it out, but Server Express 4.0 SP2,
+of level 12, still has the chapter and `COMS85`. The chapter leaves how the module works at run time to the COBOL System Reference, which no copy here has; the books of Server Express 4.0 SP2 on www.amc.rocketsoftware.co.jp (`srpubb.htm`, `srindx.htm`, `sxpubb.htm`: Run-time Configuration) and the local books of all versions (searched for COMS85, "message control system", 通信管理システム) have nothing more. So the message control system of Cobaltite stands in for it, as for the standard. From level 13 on `COMS85` is refused, as the compiler does not
+support the module (COBCH1895), and Visual COBOL 8.0 has no such directive any more. A rule file with
+`communication = "standard"` is for other programs which need it.
 
 Programs with a `CD` need a message control system (MCS), which has queues with messages. Here it is
 a part of Cobaltite, the crate `cobaltite-mcs`.

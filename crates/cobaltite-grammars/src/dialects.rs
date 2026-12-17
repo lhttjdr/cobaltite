@@ -130,6 +130,10 @@ pub struct WordDirectives {
     /// TRUNCCOPY: the names of copybooks are cut to so many characters, from 8 to 255
     /// (HRCDRHCDIR9A). It changes no words, but is set as these are, also by DIALECT.
     pub copy_names: Option<u8>,
+    /// COMS85: the syntax which the standard of 1985 added to the communication module, which
+    /// the chapter of it in the Language Reference - Additional Topics marks ANS85 (atcomm of
+    /// Server Express 4.0 SP2; cyadir).
+    pub coms85: bool,
 }
 
 /// The dialects which FLAG takes (cyadir of Object COBOL 4.1; HRCDRHCDIRB3, B5, B6 and B9 of
@@ -288,6 +292,7 @@ impl WordDirectives {
         flag_as: None,
         flag_std: None,
         copy_names: None,
+        coms85: false,
     };
 
     /// The dialect of FLAG, if its flags are errors: then the compiler does not take what that
@@ -353,6 +358,8 @@ impl WordDirectives {
                 ("NOANS85", _) => self.no_ans85 = true,
                 ("OSVS", _) => (self.osvs, self.dosvs) = (true, false),
                 ("NOOSVS", _) => self.osvs = false,
+                ("COMS85", _) => self.coms85 = true,
+                ("NOCOMS85", _) => self.coms85 = false,
                 ("DOSVS", _) => (self.osvs, self.dosvs) = (false, true),
                 ("NODOSVS", _) => self.dosvs = false,
                 ("VSC2", None) => self.vsc2 = Some(4),
@@ -486,12 +493,14 @@ const fn versioned(name: &'static str, title: &'static str, versions: &'static [
 pub const DIALECTS: &[Dialect] = &[
     versioned("IBM", "IBM Enterprise COBOL for z/OS", &["4.2", "5.1", "5.2", "6.1", "6.2", "6.3", "6.4"]),
     dialect("ILE", "IBM ILE COBOL"),
-    // The levels of its directive MFLEVEL, by the page of that directive in the manuals
-    // of Visual COBOL 4.0 to 11.0: 10 is COBOL 3.2, 11 Net Express 3.0, 12 Net Express
-    // 4.0 to 5.1, 13 that with WrapPack 2, 14 Net Express 6.0, 15 that with service
-    // pack 1, 5.1 with WrapPack 5 and Visual COBOL R1, 16 Visual COBOL R3 to 2.2, 17 and
-    // 18 its 2.2 Update 1 and 2, 19 is 3.0, 20 is 5.0, 21 is 6.0 and 22 is 8.0. There are
-    // also 23 (10.0) and 24 (11.0), but we have no list of their words.
+    // The levels of its directive LANGLEVEL, formerly MFLEVEL, by its page (HRCDRHCDIR4E of
+    // Visual COBOL 11.0; see docs/dialect-versions.md): 10 is COBOL 3.2, 11 Net Express 3.0,
+    // 12 Net Express and Server Express 4.0 to 5.1, 13 Net Express 5.1 with WrapPack 2,
+    // 14 Net Express 6.0, 15 that with service pack 1, 5.1 with WrapPack 5 and Visual COBOL
+    // R1, 16 Visual COBOL R3 and Enterprise Developer 2.0, 17 and 18 Visual COBOL and
+    // Enterprise Developer 2.2 Update 1 and 2, 19 is 3.0 and 4.0, 20 is 5.0, 21 is 6.0 and
+    // 7.0, 22 is 8.0 and 9.0. There are also 23 (10.0) and 24 (11.0), but we have no list of
+    // their words, so that they are taken as 22.
     versioned(
         "MF",
         "Micro Focus",
@@ -658,6 +667,37 @@ impl Dialect {
         let Some(text) = set_text(directive) else { return before };
         let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
         mf_comment(&text, before)
+    }
+
+    /// Takes the EXEC statements of the procedure division out of the tree where IGNOREEXEC of
+    /// Micro Focus holds, which makes them comments (GUID-BD48A3B0 of Visual COBOL 11.0); it is
+    /// off by default. As the directives from outside the source have it, then as `$SET` changes
+    /// it, which can be anywhere; the options refuse it after the start of the first program. Those in the
+    /// data division stay.
+    pub fn drop_ignored_exec(&self, tree: &Rc<Tree>) {
+        if self.name != "MF" {
+            return;
+        }
+        let mut on = self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_switch("IGNOREEXEC", t, is)));
+        self.drop_exec_within(tree, &mut on);
+    }
+
+    fn drop_exec_within(&self, tree: &Rc<Tree>, on: &mut bool) {
+        let mut i = 0;
+        while let Some(c) = tree.child(i as isize) {
+            if c.is_node_named("directive") {
+                if let Some(text) = set_text(&c) {
+                    let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
+                    *on = by_switch("IGNOREEXEC", &text, *on);
+                }
+            } else if *on && c.is_node_named("statement") && c.children().iter().any(|e| e.name().is_some_and(|n| EXEC_STATEMENTS.contains(&n))) {
+                tree.remove_child(i);
+                continue;
+            } else {
+                self.drop_exec_within(&c, on);
+            }
+            i += 1;
+        }
     }
 
     pub fn allows(&self, mark: &DialectMark) -> bool {
@@ -1436,6 +1476,30 @@ fn by_acu(directive: &str, text: &str, before: bool) -> bool {
     is
 }
 
+/// The kinds of EXEC statements, by the names of their rules.
+const EXEC_STATEMENTS: &[&str] = &["execSQLStatement", "execCICSStatement", "execDLIStatement", "execHTMLStatement", "execTextDataStatement"];
+
+/// Whether a directive which is on or off, by its name without hyphens, holds after directives
+/// with this text after `SET`, when it did or did not before. No DIALECT sets IGNOREEXEC.
+fn by_switch(directive: &str, text: &str, before: bool) -> bool {
+    let parts = set_parts(text);
+    let mut is = before;
+    for (i, part) in parts.iter().enumerate() {
+        let SetPart::Name(name) = part else { continue };
+        // The name of a constant (HRCDRHCDIR24), not a directive.
+        if i > 0 && parts[i - 1] == SetPart::Name("CONSTANT".to_string()) {
+            continue;
+        }
+        let name = name.replace('-', "");
+        if name == directive {
+            is = true;
+        } else if name.strip_prefix("NO") == Some(directive) {
+            is = false;
+        }
+    }
+    is
+}
+
 #[derive(Debug, PartialEq)]
 enum SetPart {
     /// In upper case.
@@ -1619,7 +1683,7 @@ struct Term {
 }
 
 /// The directives of Micro Focus in marks, with their levels.
-const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[])];
+const DIRECTIVES: &[(&str, &[&str])] = &[("OSVS", &[]), ("DOSVS", &[]), ("VSC2", &["1", "2", "3", "4"]), ("WINDOW1", &[]), ("PREXML", &[]), ("COMS85", &[])];
 
 #[derive(Clone, Copy)]
 enum Range {
@@ -1676,6 +1740,7 @@ impl Term {
                 "DOSVS" => d.word_directives.dosvs.then_some(0),
                 "WINDOW1" => d.word_directives.window1.then_some(0),
                 "PREXML" => d.word_directives.prexml.then_some(0),
+                "COMS85" => d.word_directives.coms85.then_some(0),
                 _ => d.word_directives.vsc2,
             };
             let number = |v: &str| v.parse::<u8>().unwrap_or(0);
@@ -1744,6 +1809,9 @@ impl std::fmt::Display for WordDirectives {
         }
         if self.dosvs {
             set.push("DOSVS".to_string());
+        }
+        if self.coms85 {
+            set.push("COMS85".to_string());
         }
         if let Some(l) = self.vsc2 {
             set.push(format!("VSC2\"{l}\""));

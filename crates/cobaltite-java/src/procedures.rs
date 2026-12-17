@@ -110,6 +110,10 @@ impl Translator<'_> {
         let mut sections: Vec<usize> = self.own_declaratives().into_iter().map(|d| d.last).collect();
         sections.sort_unstable();
         sections.dedup();
+        // Those with USE BEFORE REPORTING are performed before a group is printed.
+        for section in self.reporting_sections() {
+            self.performed.insert(self.span(section));
+        }
         for section in sections {
             self.performed.insert(self.span(section));
             let name = self.fields.top.add(&camel(&format!("{}-USE", self.program.procedures[section].name)));
@@ -511,6 +515,10 @@ impl Translator<'_> {
             out.push(format!("    private {result} {}() {{", self.units[i].method));
             out.extend(lines);
             out.push("    }".into());
+        }
+        match self.report_routines() {
+            Ok(lines) => out.extend(lines),
+            Err(e) => self.fail(e),
         }
         if self.follows_jumps {
             self.following_jumps(&mut out);

@@ -1219,12 +1219,26 @@ fn microsoft() {
     };
     let indexed = source("ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K LOCKING IS MANUAL");
     let indexed = indexed.replace("READ F WAIT", "START F LOCK WAIT KEY = K READ F NEXT RECORD WAIT");
-    for source in [source("LOCKING IS EXCLUSIVE"), indexed] {
+    // UNLOCK frees the locks of MANUAL (atamso of Server Express 4.0 SP2): only the status changes.
+    let indexed = indexed.replace("DISPLAY R CLOSE F.", "DISPLAY R UNLOCK F DISPLAY R CLOSE F.");
+    for (source, shown) in [(source("LOCKING IS EXCLUSIVE"), "AAAA\n"), (indexed.clone(), "AAAA\nAAAA\n")] {
         let mut out = Vec::new();
         run(&lowered_source(&source).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
-        assert_eq!(String::from_utf8(out).unwrap(), "AAAA\n", "{source}");
+        assert_eq!(String::from_utf8(out).unwrap(), shown, "{source}");
         let _ = std::fs::remove_file(&path);
     }
+    // The file has to be open (HRLHLHPDFC0A); otherwise it is not told what happens.
+    let closed = indexed.replace("DISPLAY R UNLOCK F DISPLAY R CLOSE F.", "CLOSE F UNLOCK F.");
+    let failed = run(&lowered_source(&closed).unwrap(), &mut Vec::new(), &mut Vec::new()).map(|_| ()).unwrap_err().to_string();
+    assert!(failed.contains("unlocking F, as it is not open"), "{failed}");
+    let _ = std::fs::remove_file(&path);
+    // Without MS too, as the page of UNLOCK is that of Micro Focus.
+    let plain = source("").replace("$SET MS\"2\"\n", "").replace("OPEN LOCKING IS EXCLUSIVE OUTPUT", "OPEN OUTPUT");
+    let plain = plain.replace("OPEN NO LOCKING I-O F MOVE 'AAAA' TO K READ F WAIT DISPLAY R", "OPEN INPUT F READ F UNLOCK F DISPLAY R");
+    let mut out = Vec::new();
+    run(&lowered_source(&plain).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "AAAA\n", "{plain}");
+    let _ = std::fs::remove_file(&path);
     let errors = lowered_source(&source("LOCKING IS MANUAL")).map(|p| p[0].to_string()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("a sequential file can only have LOCKING IS EXCLUSIVE")), "{errors:?}");
 }
@@ -1986,26 +2000,19 @@ fn alphanumeric_binaries_hold_their_bytes() {
     );
 }
 
-/// An XD of the XML syntax has no TYPEDEF, EXTERNAL, THREAD-LOCAL, VALUE or ANY LENGTH
-/// (BKDIDIXMLES004 of Visual COBOL and Enterprise Developer 3.0 to 11.0).
+/// IGNOREEXEC makes the EXEC statements of the procedure division comments (GUID-BD48A3B0).
 #[test]
-fn an_xd_has_not_all_clauses() {
-    let program = |record: &str| {
-        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
-        let source = "      $SET PREPROCESS(PREXML) ENDP\n".to_string()
-            + &lines(&format!(
-                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-                 SELECT F ASSIGN \"out.xml\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n{record}\n\
-                 WORKING-STORAGE SECTION.\n01 W PIC X VALUE 'a'.\nPROCEDURE DIVISION.\n    STOP RUN."
-            ));
-        lowered_as(&source, SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err()
+fn exec_statements_as_comments() {
+    let config = || ParserConfig { format: SourceFormat::FREE, dialect: cobaltite_parser::Dialect::from_name("MF"), ..Default::default() };
+    let source = |set: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nDISPLAY \"A\"\n\
+             EXEC CICS RETURN END-EXEC\nEXEC SQL COMMIT END-EXEC\nDISPLAY \"B\"\nSTOP RUN.\n"
+        )
     };
-    for (record, word) in [("01 R PIC X VALUE 'a'.", "VALUE"), ("01 R PIC X IS EXTERNAL.", "EXTERNAL"), ("01 R PIC X IS THREAD-LOCAL.", "THREAD-LOCAL")] {
-        let errors = program(record);
-        assert!(errors.iter().any(|e| e.contains(&format!("{word} is not for an item of an XD"))), "{errors:?}");
-    }
-    // The VALUE of the WORKING-STORAGE is not in the XD.
-    assert!(!program("01 R PIC X.").iter().any(|e| e.contains("of an XD")));
+    assert_eq!(shown(lowered_with(&source("$SET IGNOREEXEC\n"), config(), None)), "A\nB\n");
+    // Else EXEC CICS needs what it is to give.
+    assert!(shown(lowered_with(&source(""), config(), None)).starts_with("EXEC CICS is only executed with"));
 }
 
 /// SIGNDISCARD (GUID-FC4EC52A): MOVE of a signed numeric item of USAGE DISPLAY to a group is as to an alphanumeric
@@ -2042,4 +2049,26 @@ fn display_at() {
     assert!(e.iter().any(|e| e.contains("only one of FOREGROUND-COLOR and BACKGROUND-COLOR with DISPLAY-AT")), "{e:?}");
     let e = lowered_as(&fixed("DISPLAY-AT\"2 16\"", "01 X PIC X(2).", "    DISPLAY X AT 0101."), SourceFormat::FIXED, None).unwrap_err();
     assert!(e.iter().any(|e| e.contains("as its value has to be two colours from 0 to 15")), "{e:?}");
+}
+
+/// An XD of the XML syntax has no TYPEDEF, EXTERNAL, THREAD-LOCAL, VALUE or ANY LENGTH
+/// (BKDIDIXMLES004 of Visual COBOL and Enterprise Developer 3.0 to 11.0).
+#[test]
+fn an_xd_has_not_all_clauses() {
+    let program = |record: &str| {
+        let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+        let source = "      $SET PREPROCESS(PREXML) ENDP\n".to_string()
+            + &lines(&format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT F ASSIGN \"out.xml\" ORGANIZATION IS XML.\nDATA DIVISION.\nFILE SECTION.\nXD F.\n{record}\n\
+                 WORKING-STORAGE SECTION.\n01 W PIC X VALUE 'a'.\nPROCEDURE DIVISION.\n    STOP RUN."
+            ));
+        lowered_as(&source, SourceFormat::FIXED, None).map(|p| p[0].to_string()).unwrap_err()
+    };
+    for (record, word) in [("01 R PIC X VALUE 'a'.", "VALUE"), ("01 R PIC X IS EXTERNAL.", "EXTERNAL"), ("01 R PIC X IS THREAD-LOCAL.", "THREAD-LOCAL")] {
+        let errors = program(record);
+        assert!(errors.iter().any(|e| e.contains(&format!("{word} is not for an item of an XD"))), "{errors:?}");
+    }
+    // The VALUE of the WORKING-STORAGE is not in the XD.
+    assert!(!program("01 R PIC X.").iter().any(|e| e.contains("of an XD")));
 }

@@ -171,7 +171,11 @@ impl Translator<'_> {
                 _ if self.ir.rules.missing_for_update == cobaltite_ir::MissingForUpdate::Created && !file.is_not_optional => ".optionalForUpdate()",
                 _ => "",
             };
-            let pages = if file.linage.is_some() && self.ir.rules.pages_have_whole_lines { ".wholeLines()" } else { "" };
+            let pages = match () {
+                _ if file.linage.is_some() && self.ir.rules.pages_have_whole_lines => ".wholeLines()",
+                _ if file.has_reports && self.ir.rules.report_pages_are_lines() => ".reportLines()",
+                _ => "",
+            };
             let modes = if has_modes || (external.is_some() && self.ir.rules.closed_files_have_modes) { ".keepsModes()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || file.length_read.is_some() || self.is_sorted(id));
             let mut lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
@@ -345,8 +349,8 @@ impl Translator<'_> {
     /// UNLOCK, which only sets the status, as the interpreter does.
     pub fn unlock(&mut self, s: &Rc<Tree>) -> Result<()> {
         for o in self.operations(s) {
-            let Operation::Unlock { file } = *o else { return unsupported(s) };
-            self.method.line(format!("{}.unlock();", self.fields.files[file]));
+            let Operation::Unlock { file, open_needed } = *o else { return unsupported(s) };
+            self.method.line(format!("{}.unlock({open_needed});", self.fields.files[file]));
             self.set_status(file)?;
         }
         Ok(())

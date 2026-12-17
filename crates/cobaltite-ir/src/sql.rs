@@ -379,10 +379,13 @@ impl Lowerer<'_> {
         if s.is_node_named("openStatement") && self.oracle.is_none() && s.has_child("openInto") {
             return order("only Pro*COBOL has INTO in OPEN", "10-18");
         }
-        if let Some(what) = of_open_esql(&s).filter(|_| !self.open_esql) {
-            return error(&s, format!("not supported: {}, as {what} is of OpenESQL, the precompiler of Micro Focus, which needs sql = \"openesql\" (--sql openesql)", text_of(&s)));
+        if let Some(what) = of_open_esql(&s).filter(|_| self.open_esql.is_none()) {
+            return error(&s, format!("not supported: {}, as {what} is of OpenESQL, the precompiler of Micro Focus, which needs sql = \"openesql\" (--sql openesql) or its SQL directive", text_of(&s)));
         }
-        if let Some(why) = refused_in_open_esql(&s).filter(|_| self.open_esql) {
+        if self.program.settings.open_esql.is_some() && self.oracle.is_some() {
+            return error(&s, format!("not supported: {}, as the SQL directive of Micro Focus is for OpenESQL, and sql = \"oracle\" for Pro*COBOL", text_of(&s)));
+        }
+        if let Some(why) = refused_in_open_esql(&s).filter(|_| self.open_esql.is_some()) {
             return error(&s, format!("not supported: {}, {why}", text_of(&s)));
         }
         // These only tell something to the precompiler.
@@ -1585,7 +1588,7 @@ impl Lowerer<'_> {
     /// The database at which a statement is executed.
     fn statement_at(&self, s: &Rc<Tree>, action: &SqlAction) -> Result<Option<SqlText>> {
         // OpenESQL has AT after FOR as well, in the statement (埋め込み SQL 文 of Visual COBOL 11.0).
-        let own = at_of(s).or_else(|| s.child_named("atDatabase").filter(|_| self.open_esql));
+        let own = at_of(s).or_else(|| s.child_named("atDatabase").filter(|_| self.open_esql.is_some()));
         if let (Some(at), SqlAction::Open { .. } | SqlAction::Fetch { .. } | SqlAction::Close { .. }) = (&own, action) {
             return error(at, "OPEN, FETCH and CLOSE have no AT: a cursor is at the database of its DECLARE");
         }
@@ -2165,7 +2168,7 @@ impl Lowerer<'_> {
         }
         // SQLERRD(1) and SQLERRD(2) of OpenESQL are the number and the severity of an error of the
         // server (SQLCA データ構造体, HRDBRHESQL15 of Visual COBOL 11.0), which an answer does not give.
-        if self.open_esql && nothing.reads_total {
+        if self.open_esql.is_some() && nothing.reads_total {
             let text = "not supported: a program of OpenESQL which looks at SQLERRD(1) or SQLERRD(2), the number and the severity of an \
                         error of the server, as an answer of the description does not give them";
             return error(&self.program.node, text);
@@ -2200,7 +2203,7 @@ impl Lowerer<'_> {
             return Ok(SqlArea {
                 code: named("SQLCODE"),
                 count: named("SQLERRD").map(|p| occurrence(&p, 3)),
-                total: named("SQLERRD").map(|p| occurrence(&p, 2)).filter(|_| !self.open_esql),
+                total: named("SQLERRD").map(|p| occurrence(&p, 2)).filter(|_| self.open_esql.is_none()),
                 message: named("SQLERRML").zip(named("SQLERRMC")),
                 warnings: named("SQLWARN"),
                 ..nothing
@@ -2222,7 +2225,7 @@ impl Lowerer<'_> {
             code: Some(place(code, Vec::new())?),
             state: plain("SQLSTATE")?,
             count: third.map(|i| place(i, vec![Expression::Number(Decimal::new(3, 0))])).transpose()?,
-            total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?.filter(|_| !self.open_esql),
+            total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?.filter(|_| self.open_esql.is_none()),
             message: plain("SQLERRML")?.zip(plain("SQLERRMC")?),
             warnings: plain("SQLWARN")?,
             ..nothing
@@ -2305,7 +2308,7 @@ impl Lowerer<'_> {
             code: plain(if code_is { code } else { in_area("SQLCODE") })?,
             state: plain(state.filter(|_| state_is))?,
             count: third.map(|i| place(i, vec![Expression::Number(Decimal::new(3, 0))])).transpose()?,
-            total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?.filter(|_| !self.open_esql),
+            total: third.map(|i| place(i, vec![Expression::Number(Decimal::new(2, 0))])).transpose()?.filter(|_| self.open_esql.is_none()),
             message: plain(in_area("SQLERRML"))?.zip(plain(in_area("SQLERRMC"))?),
             warnings: plain(in_area("SQLWARN"))?,
             ..nothing

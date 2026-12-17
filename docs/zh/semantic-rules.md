@@ -296,7 +296,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 `MF` 所扩展的 [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml) 包含其中的 54 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。每条都注明了所在的页。其余 4 条未知，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。Fujitsu 和 Hitachi 没有这样的规则。
 
-查遍这里的所有手册（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的日文 Language Reference；Net Express 3.0、3.1 和 4.0，以及 5.0 到内部函数为止（其语句尚未下载）；Server Express 1.0、2.0 及其 Programmer's Guide、File Handling 和 Error Messages、2.2 SP1、这里已有的 4.0 页面，以及 5.0；Object COBOL 4.1 及其 Programmer's Guide，以及 UNIX 版 4.1.20；HP MPE/iX 上的 COBOL for UNIX 5.0。Net Express 6.0、Server Express 6.0、Mainframe Express 和 Enterprise Developer 2.1 仍在下载）之后，Micro Focus 仍然未知的是：
+查遍这里的所有手册（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的日文 Language Reference；Net Express 3.0、3.1 和 4.0，以及 5.0 及其语句；Server Express 1.0、2.0 及其 Programmer's Guide、File Handling 和 Error Messages、2.2 SP1、4.0 SP2 的全部（Language Reference、Programmer's Guide、File Handling、Error Messages 和指令），以及 5.0；Object COBOL 4.1 及其 Programmer's Guide，以及 UNIX 版 4.1.20；HP MPE/iX 上的 COBOL for UNIX 5.0；这里已有的 Net Express 5.1 和 6.0、Server Express 5.1 和 6.0、Enterprise Developer 2.1、REUZE Developer 6.0 以及 UNIX 版 Studio Enterprise Edition 6.0 的页面。Mainframe Express 不在这里）之后，Micro Focus 仍然未知的是：
 
 - 嵌套在另一程序中的程序是否有自己的 `SORT-RETURN`（`sort.sort-return`）。只有 `JSON-CODE` 和 `JSON-STATUS` 被说明为最外层程序中的 `GLOBAL`（HRLHLHCLANU020）。
 - 文件关闭时，针对 `INPUT`、`OUTPUT`、`I-O` 或 `EXTEND` 的声明适用于哪些文件（`files.declaratives-after-close`，HRLHLHPDFC0C），因而外层程序的声明按什么顺序查找（`files.first-declarative`）也未知，后者只对 `USE BEFORE REPORTING` 有说明（HRLHLHRWRI1C）。
@@ -333,7 +333,7 @@ display-numbers = "digits-and-sign"
 display-comp-5 = "as-described"
 ```
 
-对于用指令 `COMS85` 编译的程序，添加 `communication = "standard"`。
+到 12 级为止（`syntax = "MF:12"`）不加它也有通信模块；对需要通信模块的更高级别的程序，添加 `communication = "standard"`。
 
 `screens = "gnucobol"` 在 GC-run 中：屏幕按 cobc 3.2 所显示的那样，用 [tools/screens](../../tools/screens/README.md) 在终端中测得，参见[对它所知的内容](compatibility.md#gnucobol-的屏幕)。`GC+IBM` 和 `GC+MF` 为 `screens = "not-supported"`，因为 cobc 在 `-std=ibm` 和 `-std=mf` 下显示的内容不同，而这些没有研究过。
 

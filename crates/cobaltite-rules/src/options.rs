@@ -88,6 +88,9 @@ pub struct Settings {
     /// V2.0 (HRLHLHDMSO01 of Visual COBOL 3.0 to 11.0; lhdmso01 of Net Express 5.0). The special
     /// registers LIN and COL are declared, each `PIC S9(4) COMP` (HRLHLHDMSO01U902).
     pub ms: bool,
+    /// The SQL directive of Micro Focus, which is OpenESQL, as DBMAN=ODBC is its default for native code
+    /// (HRDBRHSQLO0H of Visual COBOL 11.0), with what its options change. `None`: NOSQL, the default.
+    pub open_esql: Option<OpenEsqlOptions>,
     /// ACCEPTREFRESH of Micro Focus (HRCDRHCDIR10): before ACCEPT of an item of the SCREEN
     /// SECTION, the items in it with USING get the value of their item, and those with TO are
     /// emptied. MS, IBM-MS and PC1 set it.
@@ -187,6 +190,10 @@ pub struct Settings {
     /// executed, in a way which is not told, so that it is refused. With NOTRACE, its default, READY
     /// TRACE and RESET TRACE do nothing (HRCDRHCDIR71).
     pub traces: bool,
+    /// IGNOREEXEC of Micro Focus: the EXEC statements of the procedure division are comments
+    /// (GUID-BD48A3B0). The parser takes them out, see `Dialect::drop_ignored_exec` in
+    /// cobaltite-grammars; here it only counts as a change.
+    pub ignores_exec: bool,
     /// REPORT-LINE of Micro Focus: how long a line of a report can be, 256 by default (HRCDRHCDIR5M).
     pub report_line: usize,
     /// RM of Micro Focus: `Some(false)` with RM, `Some(true)` with RM"ANSI", `None` with NORM, its default
@@ -315,7 +322,7 @@ fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
 /// The level of Micro Focus whose syntax the rules have, as `MF:12` (see [`Rules::with_syntax`]);
 /// `None` without one, which is the last.
 fn level_of_micro_focus(rules: &Rules) -> Option<u32> {
-    rules.syntax.as_deref()?.strip_prefix("MF:")?.parse().ok()
+    rules.level_of_micro_focus()
 }
 
 impl Family {
@@ -353,6 +360,8 @@ enum Effect {
     ClearAfterWrite(bool),
     /// MS or NOMS.
     Ms(bool),
+    /// SQL of Micro Focus with its options, which are known; or NOSQL.
+    OpenEsql(Option<Vec<SqlOption>>),
     /// ACCEPTREFRESH or NOACCEPTREFRESH.
     AcceptRefresh(bool),
     /// FLAG with its dialect, or NOFLAG.
@@ -385,6 +394,7 @@ enum Effect {
     LengthFromCatalog(bool),
     RecordWords(bool),
     Trace(bool),
+    IgnoreExec(bool),
     ReportLine(usize),
     /// RM of Micro Focus, with RM"ANSI" `Some(true)`, or NORM, `None`, with the directives they set.
     Rm(Option<bool>),
@@ -474,6 +484,7 @@ impl Settings {
             fast_init,
             object_working_storage: None,
             ms: false,
+            open_esql: None,
             accept_refresh: false,
             flag: None,
             flag_as: None,
@@ -504,6 +515,7 @@ impl Settings {
             length_from_catalog: false,
             record_words: false,
             traces: false,
+            ignores_exec: false,
             report_line: 256,
             rm: None,
             sign_before_rm: None,
@@ -694,6 +706,13 @@ impl Settings {
                 }
             }
             Effect::Ms(false) => self.ms = false,
+            Effect::OpenEsql(None) => self.open_esql = None,
+            Effect::OpenEsql(Some(options)) => {
+                let o = self.open_esql.get_or_insert_with(OpenEsqlOptions::default);
+                for option in options {
+                    o.take(option);
+                }
+            }
             Effect::AcceptRefresh(refreshes) => self.accept_refresh = refreshes,
             Effect::Flag(flag) => {
                 self.flag = flag;
@@ -740,6 +759,7 @@ impl Settings {
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
             Effect::Trace(traces) => self.traces = traces,
+            Effect::IgnoreExec(ignores) => self.ignores_exec = ignores,
             Effect::ReportLine(length) => self.report_line = length,
             Effect::SequentialLines(are_lines) => self.sequential_lines = are_lines,
             // Each as if it were by itself; where DIALECT can be is checked below. What a directive
@@ -1169,6 +1189,89 @@ fn without_no(name: &str, all: &[&str]) -> bool {
     all.contains(&name) || name.strip_prefix("NO").is_some_and(|n| all.contains(&n))
 }
 
+/// What the options of the SQL directive of Micro Focus (OpenESQL) change in what a program gets, from
+/// their pages in Visual COBOL 11.0 (HRDBRHSQLO03 and those after it).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct OpenEsqlOptions {
+    /// CHECKSINGLETON (`Some(true)`) or NOCHECKSINGLETON: what a SELECT INTO with more than one row
+    /// gives (HRDBRHSQLO0B). `None`: neither, the default.
+    pub check_singleton: Option<bool>,
+    /// ANSI92ENTRY (HRDBRHSQLO05).
+    pub ansi92_entry: bool,
+    /// CLOSE_ON_COMMIT=YES, the default: COMMIT closes the cursors which are not WITH HOLD (GUID-A6D23CA1).
+    pub close_on_commit: bool,
+    /// CLOSE_ON_ROLLBACK=YES, the default: ROLLBACK closes all cursors (GUID-773F494B).
+    pub close_on_rollback: bool,
+}
+
+impl Default for OpenEsqlOptions {
+    fn default() -> Self {
+        OpenEsqlOptions { check_singleton: None, ansi92_entry: false, close_on_commit: true, close_on_rollback: true }
+    }
+}
+
+/// An option of the SQL directive of Micro Focus which changes what a program gets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SqlOption {
+    CheckSingleton(Option<bool>),
+    Ansi92Entry(bool),
+    CloseOnCommit(bool),
+    CloseOnRollback(bool),
+    /// One which changes nothing here.
+    None,
+}
+
+impl OpenEsqlOptions {
+    fn take(&mut self, option: SqlOption) {
+        match option {
+            SqlOption::CheckSingleton(checks) => self.check_singleton = checks,
+            SqlOption::Ansi92Entry(is) => self.ansi92_entry = is,
+            SqlOption::CloseOnCommit(closes) => self.close_on_commit = closes,
+            SqlOption::CloseOnRollback(closes) => self.close_on_rollback = closes,
+            SqlOption::None => {}
+        }
+    }
+}
+
+/// The SQL directive of Micro Focus, whose options are those of OpenESQL (HRDBRHSQLO03 of Visual COBOL
+/// 11.0). Those which only trace, tune what is fetched or cached, pool connections or check at compile
+/// time change nothing here; THREAD neither, as there is one thread. The others are refused.
+fn open_esql(s: &Setting) -> Effect {
+    let mut options = Vec::new();
+    for word in s.arguments.iter().flat_map(|a| parts(a)).filter(|w| !w.is_empty()) {
+        let upper = word.to_ascii_uppercase();
+        let (name, value) = match upper.split_once('=') {
+            Some((name, value)) => (name.trim().to_string(), Some(value.trim().to_string())),
+            None => (upper.clone(), None),
+        };
+        let option = match (name.as_str(), value.as_deref()) {
+            ("DBMAN", Some("ODBC")) => SqlOption::None,
+            ("DBMAN", Some("JDBC")) => return Refused("with DBMAN=JDBC, which is for JVM COBOL (HRDBRHSQLO0H)"),
+            ("CHECKSINGLETON", None) => SqlOption::CheckSingleton(Some(true)),
+            ("NOCHECKSINGLETON", None) => SqlOption::CheckSingleton(Some(false)),
+            ("ANSI92ENTRY", None) => SqlOption::Ansi92Entry(true),
+            ("NOANSI92ENTRY", None) => SqlOption::Ansi92Entry(false),
+            ("CLOSE_ON_COMMIT", Some("YES")) => SqlOption::CloseOnCommit(true),
+            ("CLOSE_ON_COMMIT", Some("NO")) => SqlOption::CloseOnCommit(false),
+            ("CLOSE_ON_ROLLBACK", Some("YES")) => SqlOption::CloseOnRollback(true),
+            ("CLOSE_ON_ROLLBACK", Some("NO")) => SqlOption::CloseOnRollback(false),
+            // NOAUTOCOMMIT is the default (HRDBRHSQLO06).
+            ("NOAUTOCOMMIT", None) => SqlOption::None,
+            ("STMTCACHE" | "PREFETCH" | "CONNECTIONPOOL" | "ODBCTRACE" | "TRACELEVEL" | "DB" | "PASS", Some(_)) => SqlOption::None,
+            ("THREAD", Some("SHARE" | "ISOLATE")) => SqlOption::None,
+            ("CTRACE" | "NOCTRACE" | "HSFTRACE" | "NOHSFTRACE" | "SMFTRACE" | "NOSMFTRACE" | "FIPSFLAG" | "NOFIPSFLAG" | "CHECK" | "NOCHECK" | "NODB" | "NOPASS", None) => {
+                SqlOption::None
+            }
+            ("AUTOCOMMIT", None) => {
+                return Refused("with AUTOCOMMIT, as its page (HRDBRHSQLO06) does not tell whether the commit after each statement closes the cursors")
+            }
+            _ => return Refused("with an option which is not done yet (see docs/todo.md)"),
+        };
+        options.push(option);
+    }
+    Effect::OpenEsql(Some(options))
+}
+
 /// Suboptions of which none may be unknown: `'DEBUG,FLAG(I)'`
 fn only(s: &Setting, known: &[&str]) -> Effect {
     let mut words = s.arguments.iter().flat_map(|a| parts(a));
@@ -1460,10 +1563,13 @@ const RM_ANSI_SETS: &str = r#"COMP-6"1" SEQUENTIAL"RECORD" NOTRUNC OLDINDEX NOOP
 /// NOANS85 and ANS85"SYNTAX" give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express
 /// 2.0), but for the conditions which have others in ANSI'85 the manuals give these only for a missing
 /// file, 9/013 (fhmisc), and 00 for 04, 05 and 07 (emfsta of Server Express 2.0); HRLHLHASTA02 and the
-/// column of emfsta leave out 14 and 35 to 49.
+/// column of emfsta leave out 14 and 35 to 49. The same in fhscod, emfsta and fhfsta of Server Express
+/// 4.0 SP2. What else NOANS85 changes is not described either: ALPHABETIC, the order of PERFORM and moves to groups of
+/// variable length (HRCDRHCDIR18). See compatibility.md for what was searched.
 const ANS74: &str = "as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85";
 
-/// ISO2002 with any level (HRCDRHCDIR3V).
+/// ISO2002 with any level (HRCDRHCDIR3V of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2
+/// has no more). See compatibility.md for what was searched.
 const ISO2002: &str = "as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, \
     and the values which it adds to the file statuses";
 
@@ -1532,8 +1638,8 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
 /// list.
 const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
     ("NOACCEPTREFRESH", ""), ("NOACTUALPARAMS", ""), ("NOAMODE", ""), ("NOASSIGNPRINTER", ""), ("NOAUTOLOCK", ""), ("NOBS2000", ""), ("BWZSTAR", ""),
-    ("NOCALLRECOVERY", ""), ("CANCEL", ""), ("NOCMPR2", ""), ("COBOLDIR", ""), ("NOCOMP", ""), ("COMP", "BINARY"), ("COMP6", "2"),
-    ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("NODEFAULTCALLS", ""), ("DETECTLOCK", ""),
+    ("NOCALLRECOVERY", ""), ("CANCEL", ""), ("NOCMPR2", ""), ("COBOLDIR", ""), ("NODB2", ""), ("NOEXECSQLFLAG", ""), ("NOHOSTRW", ""), ("NOXMLGEN", ""), ("NOCOMP", ""), ("COMP", "BINARY"), ("COMP6", "2"),
+    ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("COPYSEARCH", "MF"), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("NODEFAULTCALLS", ""), ("DETECTLOCK", ""),
     ("NODIRECTIVESINCOMMENTS", ""), ("NOFASTCALL", ""), ("NOFASTLINK", ""), ("FASTSORT", ""), ("FCD3", ""), ("NOFCDREG", ""),
     ("FILETYPE", "0"), ("NOFIXOPT", ""), ("NOHOSTARITHMETIC", ""), ("NOHOSTCONTZERO", ""), ("NOHOSTFD", ""), ("IDXFORMAT", "0"), ("NOINITCALL", ""),
     ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
@@ -1548,8 +1654,9 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
 /// rules/MF-run.toml.
 fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     // A parameter in parentheses is the same as one in quotes, unless a page says otherwise
-    // (HRCDRHCDIR0X of Visual COBOL 11.0), but cannot have spaces (HHBUCHCOMP08).
-    if s.spaced {
+    // (HRCDRHCDIR0X of Visual COBOL 11.0), but cannot have spaces (HHBUCHCOMP08). The pages of OpenESQL
+    // give SQL with options parted by spaces in parentheses (GUID-0CF47CF6, RHDBRHSQLO09F008).
+    if s.spaced && !s.name.eq_ignore_ascii_case("SQL") {
         return Refused("as a parameter in parentheses cannot have spaces (HHBUCHCOMP08 of Visual COBOL 11.0)");
     }
     let s = &Setting { arguments: s.whole.clone(), ..s.clone() };
@@ -1590,6 +1697,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("SEG", _) if is_plain => rule("run.independent-segments", "\"initial\""),
         ("TRACE", _) if is_plain => Effect::Trace(true),
         ("NOTRACE", _) if is_plain => Effect::Trace(false),
+        ("IGNOREEXEC", _) if is_plain => Effect::IgnoreExec(true),
+        ("NOIGNOREEXEC", _) if is_plain => Effect::IgnoreExec(false),
         ("REPORTLINE", Some(length)) if length.parse::<usize>().is_ok_and(|n| n > 0) => Effect::ReportLine(length.parse().unwrap_or(256)),
         // The reserved words of these compilers, which the grammar has (WordDirectives in cobaltite-grammars);
         // their pages name nothing else but DBSPACE and DBCS"3", the defaults (HRCDRHCDIR4Y OSVS, HRCDRHCDIR8N
@@ -1723,7 +1832,9 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         },
         ("SSRANGE", Some("3")) => Refused("as a reference modification could have the length 0"),
         ("SSRANGE" | "NOSSRANGE", _) => Effect::None,
-        ("CALLFH" | "SQL", _) if is_plain => Effect::None,
+        ("CALLFH", _) if is_plain => Effect::None,
+        ("SQL", _) => open_esql(s),
+        ("NOSQL", _) if is_plain => Effect::OpenEsql(None),
         // The pages INITPTR and FASTINIT: both are on by default, and DIALECT"MF" sets FASTINIT.
         ("INITPTR", _) if is_plain => Effect::InitializePointers(true),
         ("NOINITPTR", _) if is_plain => Effect::InitializePointers(false),
@@ -1737,7 +1848,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("FDCLEAR", Some("2")) => Refused("as the manual does not tell whether the first OPEN is that of the file or of the run"),
         ("FDCLEAR", Some("3")) => Refused("as the manual does not tell which files are print files"),
         ("NOFDCLEAR", _) if is_plain => Effect::ClearAfterWrite(false),
-        ("COMS85", _) if is_plain => Refused("as the compiler does not support the communication module (COBCH1895)"),
+        // Up to level 12 it adds what the standard of 1985 added to the communication module, which
+        // the grammars mark (atcomm of Server Express 4.0 SP2, cyadir).
+        ("COMS85", _) if is_plain && given.mf_has_communication() => Effect::None,
+        ("COMS85", _) if is_plain => Refused("as the compiler does not support the communication module from level 13 on (COBCH1895)"),
         ("NOCOMS85", _) if is_plain => Effect::None,
         ("MS" | "IBMMS" | "PC1", _) => Effect::Ms(true),
         // NORM sets what RM changes back (HRCDRHCDIR5R).
@@ -1966,6 +2080,23 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // defaults (GUID-958A71F1, HRCDRHCDIRC9); COMPAT and NOPRESERVECASE are refused.
         ("XMLPARSE", Some("XMLSS")) => Effect::None,
         ("PRESERVECASE", _) if is_plain => Effect::None,
+        // Where copybooks are looked for, from the folder of the source or the current one
+        // (GUID-FBE3DF53 of Visual COBOL 11.0), is told by the paths of the project here, as for
+        // COPYPATH; nor is a name of a source given without its extension (HRCDRHCDIR4X).
+        ("COPYSEARCH", Some("MF" | "RM" | "RM-EXPANDED")) | ("OSEXT", Some(_)) => Effect::None,
+        // `-INC` and `++INCLUDE` are not read (they need LIBRARIAN and PANVALET, which are
+        // refused), so neither how a period in their names is taken (GUID-EDF17D22) nor whether
+        // they count in comment lines (GUID-5E14B067, which needs PANVALET too) matters.
+        ("INCFORMAT", Some("PC" | "MAINFRAME")) => Effect::None,
+        ("PANVALETINCLUDESINCOMMENTS" | "NOPANVALETINCLUDESINCOMMENTS", _) if is_plain => Effect::None,
+        // Only warnings, COBCH1663 and COBCH1664 (GUID-09B6A8E7).
+        ("SHOWPERFORMOVERLAP" | "NOSHOWPERFORMOVERLAP", _) if is_plain => Effect::None,
+        ("DB2", _) => Refused("as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)"),
+        ("PCOMP", _) => Refused("as no program of the user is called to precompile the source here (HRCDRHCDIRC1)"),
+        ("XMLGEN", _) => Refused("as no XML model file is written for the XML Extensions here (GUID-50F7918A)"),
+        ("HOSTRW", _) if is_plain => Refused("as files of the report writer are not written with ASA characters here, nor is FILETYPE\"11\" (GUID-AD0BD38F)"),
+        ("EXECSQLFLAG", _) => Refused("as EXEC statements are not checked as the DB2 preprocessor or coprocessor has them here (GUID-48D65E8D)"),
+        ("ACUOPT", _) => Refused("as the options of the compiler of ACUCOBOL-GT are not read here (GUID-3597A3CB)"),
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
@@ -2193,6 +2324,17 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
+        // Up to level 12 COMS85 adds to the communication module (atcomm of Server Express 4.0 SP2).
+        // Levels 13 to 19 refuse it as their lists of directives are not here; later ones by COBCH1895.
+        for (syntax, why) in [("MF:12", None), ("MF:1", None), ("MF:13", Some("levels 13 to 19")), ("MF", Some("from level 13 on (COBCH1895)"))] {
+            let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+            rules.syntax = Some(syntax.into());
+            let all = Settings::new(rules.into()).apply(&Line::Set("COMS85 NOCOMS85".into()), Place::BeforeAll);
+            match why {
+                None => assert!(all.is_empty(), "{syntax}: {all:?}"),
+                Some(why) => assert!(!all.is_empty() && all.iter().all(|r| r.contains(why)), "{syntax}: {all:?}"),
+            }
+        }
         // MS, IBM-MS and PC1 set DEFAULTBYTE"0" and ACCEPTREFRESH, which NOMS leaves.
         for text in ["MS", "MS\"2\"", "MS\"1\"", "PC1", "IBM-MS"] {
             let s = set(text);
@@ -2297,7 +2439,7 @@ mod tests {
         assert_eq!(set("FLAG\"ROCKET\"").flag, set("FLAG\"MF\"").flag);
         assert_eq!(set("NOLANGLEVEL").no_mf, set("NOMF").no_mf);
         assert!(set("NOLANGLEVEL LANGLEVEL").does_same(&plain));
-        // As with "MF": FP-ROUNDING has no such value (HRCDRHCDIR8R), and COPYSEARCH is refused.
+        // As with "MF": FP-ROUNDING and COPYSEARCH have no such value (HRCDRHCDIR8R, GUID-FBE3DF53).
         assert_eq!(set("SYNC\"8\"").rules.storage, set("MFSYNC\"8\"").rules.storage);
         for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "CHECKDIV\"ILZERO\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
@@ -2354,6 +2496,31 @@ mod tests {
         assert!(!MF_LEVELS.iter().any(|(name, _)| matches!(*name, "MF" | "MFLEVEL" | "TRUNC")));
         // What DIALECT sets is of the pages of 11.0, and is not checked by the level.
         assert_eq!(at("MF:12", "DIALECT\"ANS85\""), at("MF", "DIALECT\"ANS85\""));
+    }
+
+    /// Directives for finding sources and copybooks, for warnings, and for precompilers and files
+    /// which are not done here.
+    #[test]
+    fn micro_focus_sources_and_precompilers() {
+        let none = "COPYSEARCH\"RM-EXPANDED\" OSEXT\"cob\" INC-FORMAT\"MAINFRAME\" NOPANVALET-INCLUDES-IN-COMMENTS SHOWPERFORMOVERLAP \
+                    NODB2 NOEXECSQL-FLAG NOHOSTRW NOXMLGEN";
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set(none.into()), Place::BeforeAll), [""; 0]);
+        for (line, why) in [
+            ("DB2(DB=SAMPLE)", "DB2 LUW"),
+            ("PCOMP\"prep\"", "precompile"),
+            ("XMLGEN(WS)", "XML model"),
+            ("HOSTRW", "ASA"),
+            ("EXECSQL-FLAG\"PREPROCESSOR\"", "preprocessor or coprocessor"),
+            ("ACUOPT(-Di)", "ACUCOBOL-GT"),
+            ("INC-FORMAT\"OTHER\"", ""),
+        ] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].contains(why), "{line}: {all:?}");
+        }
+        // IGNOREEXEC, which the parser does, only before a program (see `Dialect::drop_ignored_exec`).
+        assert!(with(Dialect::MicroFocus, Line::Set("IGNOREEXEC".into())).ignores_exec);
+        assert!(refusals(Dialect::MicroFocus, Line::Set("IGNOREEXEC".into()), Place::InProgram)[0].contains("which is not before the first program"));
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set("NOIGNOREEXEC".into()), Place::InProgram), [""; 0]);
     }
 
     /// FLAGCD up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2): with FLAG,

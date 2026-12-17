@@ -38,9 +38,9 @@ pub struct Sql<P> {
     /// something else (Pro*COBOL Programmer's Guide 10.2, chapter 14).
     pub oracle: Option<cobaltite_rules::oracle::OracleOptions>,
     /// For OpenESQL of Micro Focus, which has its own outcomes of WHENEVER (HRDBRHESQL12 of
-    /// Visual COBOL 11.0).
+    /// Visual COBOL 11.0), with what the options of its SQL directive change.
     #[serde(default)]
-    pub open_esql: bool,
+    pub open_esql: Option<cobaltite_rules::options::OpenEsqlOptions>,
     /// For Pro*COBOL with DYNAMIC=ANSI: DESCRIBE INPUT | OUTPUT ... USING DESCRIPTOR, and
     /// whether it is INPUT.
     pub describes_ansi: Option<(AnsiDescriptor<P>, bool)>,
