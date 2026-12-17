@@ -4035,6 +4035,36 @@ fn micro_focus_managed_by_the_lists_of_changes() {
     taken(&method("01 T TYPE System.Type.", "SET T TO TYPE OF STRING"), "MF:17");
 }
 
+/// Managed COBOL by level, from the drawings of the expressions page (GUID-CF8F85BD) in the older
+/// versions of the managed COBOL reference: the recursive unary-expression (image GUID-461206A0)
+/// has the same bytes from Enterprise Developer 2.1 (level 16) on, and instance-of-expression of
+/// any expression (image GUID-F5B0C316) from Visual COBOL 3.0 (level 19), which the page of
+/// Enterprise Developer 2.3 does not have; AWAIT from 5.0 (level 20).
+#[test]
+fn micro_focus_managed_expressions_by_level() {
+    let by_level = |source: &str, level: u32| {
+        let from = format!("MF:{level}");
+        let before = format!("MF:{}", level - 1);
+        for dialect in [from.as_str(), "MF"] {
+            assert!(parse(source, dialect).valid, "{dialect}: {source}");
+            assert_eq!(objections(source, dialect), [""; 0], "{dialect}: {source}");
+        }
+        let r = parse(source, &before);
+        assert!(!r.valid || !r.warnings.is_empty() || !objections(source, &before).is_empty(), "{before}: {source}");
+    };
+    let method = |statements: &str| {
+        format!(
+            "CLASS-ID C1.\nMETHOD-ID M1.\nLOCAL-STORAGE SECTION.\n01 N BINARY-LONG.\nPROCEDURE DIVISION.\n{statements}\nGOBACK.\nEND METHOD.\nEND CLASS C1.\n"
+        )
+    };
+    by_level(&method("SET N TO - - N"), 16);
+    by_level(&method("IF N + 1 INSTANCE OF C1 CONTINUE END-IF"), 19);
+    // AWAIT, .NET only, came with 5.0 (level 20; Cumulative Changes of Visual COBOL for Visual Studio
+    // 10.0, p. 45): the page of 3.0 and 4.0 has neither image (GUID-A3F68AA4, GUID-BC58F069).
+    by_level(&method("SET N TO AWAIT N::M2()"), 20);
+    by_level(&method("INVOKE AWAIT N::M2()"), 20);
+}
+
 /// BASIS, DELETE and INSERT with a sequence number, which "can optionally appear in columns 1
 /// through 6, followed by a space" (pp. 685, 697 and 699 of the Enterprise COBOL 6.4 Language
 /// Reference): in fixed format that is the sequence area, and the statements are taken. The

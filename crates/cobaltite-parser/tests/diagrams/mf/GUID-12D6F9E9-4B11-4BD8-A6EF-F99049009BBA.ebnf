@@ -1,6 +1,6 @@
 id: GUID-12D6F9E9-4B11-4BD8-A6EF-F99049009BBA
 page: GUID-A70711D9-32FD-4C3E-A7FC-84676903700E コンストラクター, constructor-header
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: CLASS-ID. C1.

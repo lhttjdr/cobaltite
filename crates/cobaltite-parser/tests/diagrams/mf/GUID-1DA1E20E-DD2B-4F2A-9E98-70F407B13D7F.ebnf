@@ -6,5 +6,6 @@ template: DISPLAY {}.
 also: working-storage | 01 ID1 PIC X.
 icons: ENT MF | the line of icons of GUID-75E60AA5, a page of 9.0 alone
 note: CONTENT-OF passes an item BY CONTENT to a user-defined function whose USING takes it BY REFERENCE (GUID-75E60AA5); 10.0 and 11.0 have no such page.
+before: flagged | user-defined functions of Enterprise COBOL 6.4 came with 9.0, level 22 (Cumulative Changes 12.0, p. 37); GUID-75E60AA5 is of 9.0 alone
 ---
 FUNCTION CONTENT-OF "(" argument-1 ")"

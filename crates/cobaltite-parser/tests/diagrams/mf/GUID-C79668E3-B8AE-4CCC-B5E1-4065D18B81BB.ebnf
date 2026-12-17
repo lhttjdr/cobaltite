@@ -18,5 +18,6 @@ template: PN1 SECTION ( {} ).
 template: DISPLAY "S1".
 note: the parameter list of a parameterized section (GUID-B01D26E1). default-name is drawn, but the rules of the page call it default-value, a value which can be moved to the parameter; name_for writes a literal.
 note: the rules that a parameter with a default value comes after those without and is BY VALUE are not syntax: the sentences do not keep them.
+before: flagged | parameterized sections came with 9.0, level 22 (Cumulative Changes 12.0, p. 37)
 ---
 { [ { BY REFERENCE | BY VALUE } ] param-name AS type [ "=" default-name ] } ...

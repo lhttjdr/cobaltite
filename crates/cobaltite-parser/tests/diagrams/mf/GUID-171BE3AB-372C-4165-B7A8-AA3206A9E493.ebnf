@@ -4,5 +4,6 @@ versions: 7.0-11.0
 place: procedure
 template: {}.
 icons: ENT MF NET JVM | the line of icons before format 22
+before: flagged | format 22 of SET came with the DYNAMIC LENGTH clause in 7.0, level 21 (Cumulative Changes 12.0, p. 45); HRLHLHPDFC03 of 3.0 to 6.0 has no format 22
 ---
 <MF ENT: SET LENGTH OF identifier-21 TO { identifier-22 | integer-6 }>

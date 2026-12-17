@@ -1,6 +1,6 @@
 id: GUID-DB2BF052-107F-4BA0-AF02-65AF6B7E99C8
 page: GUID-922E9AB7-DD7B-4BF7-A26D-D66F0F86F679 インターフェイス, interface-specification
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: {}

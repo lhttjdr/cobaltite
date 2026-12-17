@@ -4,5 +4,6 @@ versions: 6.0-11.0
 place: procedure
 template: DISPLAY {}.
 icons: ENT MF | the line of icons of GUID-8FC4B55B
+before: flagged | the function came with 6.0, level 21 (Cumulative Changes 12.0, p. 50)
 ---
 FUNCTION HEX-OF "(" argument-1 ")"

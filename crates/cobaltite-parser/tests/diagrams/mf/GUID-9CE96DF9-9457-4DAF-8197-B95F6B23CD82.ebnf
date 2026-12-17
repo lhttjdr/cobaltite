@@ -4,5 +4,6 @@ versions: 6.0-11.0
 place: procedure
 template: MOVE {} TO ID1.
 icons: ENT MF | the line of icons of GUID-03D75585
+before: flagged | UTF-8 data came to native COBOL with 6.0, level 21 (Cumulative Changes 12.0, p. 51); 3.0 to 5.0 have no page of these literals
 ---
 { UX ~ quote ~ hex-string ~ quote | UX ~ apostrophe ~ hex-string ~ apostrophe }

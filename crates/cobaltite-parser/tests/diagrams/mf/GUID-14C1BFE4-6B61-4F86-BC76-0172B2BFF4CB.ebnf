@@ -16,5 +16,6 @@ template: >>END-IF
 template: STOP RUN.
 icons: ISO2002 ENT MF | the line of icons of GUID-0A232387-3620-48A8-8794-BEE6FA9D02D8
 note: the condition is that of >>IF; the template puts >>IF before it.
+before: flagged | the conditions of >>IF, which came with 5.0, level 20 (Cumulative Changes 12.0, p. 57)
 ---
 [ NOT ] boolean-literal-1

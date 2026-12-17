@@ -533,15 +533,13 @@ manual which tells what its statements do as syntax; see compatibility.md for wh
 
 Syntax diagrams as specifications: the diagrams of 3.0 to 11.0 are transcribed into the specifications of
 `crates/cobaltite-parser/tests/diagrams/`, all of them, those of strings at run time with `check:` (compatibility-notes.md). Open: the ✔ of the
-columns Syntax and Strict mode of the version table, which the coverage of these specifications in the output of the
+column Syntax of the version table, which the coverage of these specifications in the output of the
 tests is to give; until then those cells stay ◐.
 
 The cells of Micro Focus in the version table of compatibility.md which are not ✔:
 
-- Strict mode (◐ for every version, note ⁴ and compatibility-notes.md#note-4): the diagrams are specifications
-  now (628 of 628), but strict mode does not go by each level: what a later version added without a new
-  word is not reported at an earlier level. Make the tests of the diagrams check strict mode at each level the
-  page has (and that the levels before refuse it), from the versions of the specs and the lists of changes.
+- Strict mode (◐ before 3.0 and for 12.0, note ⁴): the diagrams of 3.0 to 11.0 check each level; before 3.0
+  Language References are missing, and 12.0 has release notes only. Search the other manuals for them.
 - Reserved words of 10.0 and 11.0: the English tables of docs.rocketsoftware.com (editions of November 2026) have
   `CONSTANT`, `LOC`, `UTF-8`, `BOOL`, `BYTE-LENGTH`, `CODEPAGE` and `VALIDATING` (11.0 also `CONDITION-VALUE` and
   `IGNORING`) at levels, and no `FIXED`, as 12.0 has; the Japanese ones of amc, which are taken, do not. Find out

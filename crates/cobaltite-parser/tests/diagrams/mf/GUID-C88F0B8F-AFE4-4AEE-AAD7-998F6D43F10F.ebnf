@@ -1,6 +1,6 @@
 id: GUID-C88F0B8F-AFE4-4AEE-AAD7-998F6D43F10F
 page: GUID-BB02BBDC-833B-452E-84EB-FAC6A53C387A COMPUTE 文 (JVM COBOL), arithmetic
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

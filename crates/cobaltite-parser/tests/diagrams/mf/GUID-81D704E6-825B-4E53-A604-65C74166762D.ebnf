@@ -15,6 +15,7 @@ template: {}
 template: STOP RUN.
 icons: ISO2002 ENT MF | the line of icons of GUID-6AF0F900-91C4-47B0-A8D5-43CF6CC88E40
 note: new-line is the rule of the page that >>EVALUATE, >>WHEN, >>WHEN OTHER and >>END-EVALUATE each fit on a line of their own, and that text-1 and text-2 start on a new one.
+before: flagged | >>EVALUATE came with 5.0, level 20 (Cumulative Changes 12.0, p. 57); GUID-6AF0F900 is not in 3.0 and 4.0
 ---
 ">>EVALUATE" TRUE new-line
   { ">>WHEN" constant-conditional-expression-1 new-line [ text-1 new-line ] } ...

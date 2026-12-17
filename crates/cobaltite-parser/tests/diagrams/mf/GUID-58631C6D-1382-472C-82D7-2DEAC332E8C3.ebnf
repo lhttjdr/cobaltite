@@ -1,6 +1,6 @@
 id: GUID-58631C6D-1382-472C-82D7-2DEAC332E8C3
 page: GUID-F5105610-7139-4328-90C4-7B9B32AB69DA SYNC 文 (JVM COBOL)
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

@@ -5,5 +5,6 @@ place: procedure
 template: JSON PARSE ID1 INTO ID2 CONVERTING {}
 icons: ENT MF | the line of icons of GUID-B0078DBA-1185-4A09-8A60-E9C9868569B0
 note: the general format of the page (GUID-680B224B-38F3-4997-8585-48B69C76D4C9, the same bytes since 5.0) does not use phrase-1 and has no CONVERTING; the general rules say the CONVERTING phrase names the items parsed as JSON BOOLEAN, more than one with ALSO. The template puts phrase-1 after CONVERTING.
+before: flagged | Cumulative Changes 12.0, p. 41: the CONVERTING phrase of JSON PARSE came with Visual COBOL 8.0; the page of 3.0 to 7.0 does not have the image (www.amc.rocketsoftware.co.jp/manuals/VC30 to VC70/Eclipse, 2026-12-18)
 ---
 identifier-5 [ FROM ] [ JSON ] { BOOLEAN | BOOL } using-phrase-1

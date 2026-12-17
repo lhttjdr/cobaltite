@@ -7,6 +7,11 @@ note: the page has no line of icons. text-name needs a copybook, as one of 01 W1
 known: COPY CB1 SUPPRESS | FLAG"ANS74" not flagged | SUPPRESS is OSVS VSC2 MF (the syntax rules of all formats of HRLHLHCOMP02), which FLAG"ANS74", FLAG"ANS85" and FLAG"ISO2002" report; this format draws no box
 known: COPY CB1 SUPPRESS | FLAG"ANS85" not flagged | SUPPRESS is OSVS VSC2 MF (the syntax rules of all formats of HRLHLHCOMP02), which FLAG"ANS74", FLAG"ANS85" and FLAG"ISO2002" report; this format draws no box
 known: COPY CB1 SUPPRESS | FLAG"ISO2002" not flagged | SUPPRESS is OSVS VSC2 MF (the syntax rules of all formats of HRLHLHCOMP02), which FLAG"ANS74", FLAG"ANS85" and FLAG"ISO2002" report; this format draws no box
+known: COPY CB1 | MF:19 flagged | what HRLHLHCOMP02 of 3.0 and 4.0 has in its one format (text-name, OF or IN library-name, SUPPRESS) is older than this format
+known: COPY CB1 OF LIB1 | MF:19 flagged | the same
+known: COPY CB1 IN LIB1 | MF:19 flagged | the same
+known: COPY CB1 SUPPRESS | MF:19 flagged | the same
+before: flagged | the COPY of Fujitsu came with 5.0, level 20: HRLHLHCOMP02 of Enterprise Developer 2.3, 3.0 and 4.0 has one format, without DISJOINING and JOINING, and the lists of changes do not name it
 ---
 COPY text-name [ { OF | IN } { library-name } ]
   [ SUPPRESS ]

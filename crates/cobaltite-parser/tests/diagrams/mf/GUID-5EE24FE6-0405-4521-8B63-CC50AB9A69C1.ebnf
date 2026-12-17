@@ -15,6 +15,7 @@ template: {}
 template: STOP RUN.
 icons: ISO2002 ENT MF | the line of icons of GUID-1A4F8633-96F0-435D-B0EE-99BD5F32C491
 note: AS is not underlined in the drawing, so it is taken as optional.
+before: flagged | >>DEFINE came with 5.0, level 20 (Cumulative Changes 12.0, p. 57); GUID-1A4F8633 is not in 3.0 and 4.0
 ---
 ">>DEFINE" compilation-variable-name-1
   [ AS ] { { arithmetic-expression-1 | literal-1 | PARAMETER } [ OVERRIDE ] | OFF }

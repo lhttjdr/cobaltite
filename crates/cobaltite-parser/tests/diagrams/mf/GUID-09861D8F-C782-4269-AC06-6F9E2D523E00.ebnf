@@ -1,6 +1,6 @@
 id: GUID-09861D8F-C782-4269-AC06-6F9E2D523E00
 page: GUID-71383C0A-B453-475E-8301-2297DB24B9CB UNSTRING 文 (JVM COBOL)
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

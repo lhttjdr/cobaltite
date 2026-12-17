@@ -1,8 +1,11 @@
 id: GUID-59F456BD-787C-49C8-B7C4-4140B925B043
 page: GUID-7FEC0DD3-982F-45ED-B0D8-73E4946EC6DF IF 文 (JVM COBOL)
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:19 accepted | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:20 accepted | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
+known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:21 accepted | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
 known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF:22 accepted | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
 known: IF ID1 = 1 DISPLAY "S1" OTHERWISE DISPLAY "S1" | MF accepted | OTHERWISE is reserved only with OSVS, DOSVS or VSC2"1" or "2" (HRLHLHARES01U005, not managed COBOL), and syntax which needs a word is only there where it is reserved (HRLHLHNOTN); the test sets no directive
 ---

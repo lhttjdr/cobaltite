@@ -1,6 +1,6 @@
 id: GUID-93C595A6-788A-4C5F-B242-5CC2C4E2A9B5
 page: GUID-F371F594-0BB2-45B9-8003-A61555819AB6 列挙, enum-specification
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: source
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 template: {}

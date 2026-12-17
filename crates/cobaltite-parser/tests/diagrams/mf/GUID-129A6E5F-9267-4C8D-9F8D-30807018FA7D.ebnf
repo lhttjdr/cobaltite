@@ -1,6 +1,6 @@
 id: GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D
 page: GUID-07B98262-D8D6-4C62-AFA3-566EF9BF2427 READ コレクション文 (JVM COBOL)
-versions: 8.0-11.0
+versions: 3.0-11.0
 place: procedure
 flag: none | the JVM COBOL reference draws no boxes nor icons; FLAG is checked by the diagrams of the Language Reference
 ---

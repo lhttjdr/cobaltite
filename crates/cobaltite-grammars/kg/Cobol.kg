@@ -6113,7 +6113,7 @@ end
 
 def invokeStatement = %except(GC ACU RM TANDEM ILE MF<11 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF)
     INVOKE
-    [ %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) 'AWAIT' (%not (USING | RETURNING | GIVING | '.')) ]   # [MF] an await-expression of type void (GUID-CF8F85BD)
+    [ %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) 'AWAIT' (%not (USING | RETURNING | GIVING | '.')) ]   # [MF] an await-expression of type void (GUID-CF8F85BD; 5.0, level 20: Cumulative Changes of Visual COBOL for Visual Studio 10.0, p. 45)
     # [MF] INVOKE ... AS, which sends a message to data (HRLHLHPDF922IMG, opfwin): the item
     # alone, as an identifier would take AS and the class as an object view. AS OBJECT, and the
     # object views which are no class, stay those of the identifier.
@@ -7157,7 +7157,9 @@ private def setOther =
       | %except(ICONVSC2 ICONMF ICONISO2002<22) addressOf
       # [IBM] Format 8, SET LENGTH OF, came with the DYNAMIC LENGTH clause in 6.3 (p. 446 of
       # SC27-8713-03); 6.1 and 6.2 have formats 1 to 7 alone.
-      | %except(IBM<6.3 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
+      # [MF] Format 22 of HRLHLHPDFC03, from 7.0 with the DYNAMIC LENGTH clause (Cumulative Changes
+      # 12.0, p. 45), level 21; 3.0 to 6.0 have no format 22.
+      | %except(IBM<6.3 MF<21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) lengthOf
       | %only(MF ICONNET ICONJVM) ('CONTENT' | 'SIZE') [OF] identifier   # [MF managed COBOL]
       | qualifiedDataName (%not memberStart)
       | identifier
@@ -8028,7 +8030,7 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | # [MF] An argument BY CONTENT to a user-defined function: GUID-75E60AA5 of Enterprise
           # Developer 9.0, icons ENT MF; 10.0 and 11.0 have no such page (MF<23). Enterprise COBOL
           # 6.4 has it (Chapter 41, p. 537 of SC27-8713-03).
-          %only(MF<23 IBM>=6.4 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'CONTENT-OF'
+          %only(MF<23 IBM>=6.4 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) %except(MF<22) 'CONTENT-OF'
         | 'COS'                                  # *ANS85
         | 'DATE-OF-INTEGER'                      # *ANS85
         | 'DAY-OF-INTEGER'                       # *ANS85
@@ -8242,7 +8244,9 @@ def managedExpression =
     # [MF] NAME OF, AWAIT (NET), RUN of a delegate and METHOD of a method group (GUID-CF8F85BD).
     # NAME OF a member alone is a qualified data name.
     | nameOf: %only(MF>=22) 'NAME' OF ( 'TYPE' managedTypeName [':' ++ ':' anyWord] | qualifiedWord ':' ++ ':' anyWord )
-    | await: %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) 'AWAIT' managedOperand
+    # AWAIT came with 5.0 (level 20; Cumulative Changes of Visual COBOL for Visual Studio 10.0,
+    # p. 45): the page of 3.0 and 4.0 has neither of its images (GUID-A3F68AA4, GUID-BC58F069).
+    | await: %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET) 'AWAIT' managedOperand
     | run: %only(MF>=16) 'RUN' managedOperand      # [MF] from 2.2 (level 16; Cumulative Changes 12.0, p. 92)
     # [MF] METHOD, which converts a method group to a delegate, came with 2.1 (level 16; Cumulative
     # Changes of Visual COBOL for Visual Studio 10.0, p. 88), on JVM with 2.1 Update 1 (Cumulative
@@ -8612,8 +8616,9 @@ hiding def base =
     | neg  : %except(STDNUC2) '-'
     | %except(IBM ILE TANDEM ISO<2002) bNOT : B-NOT
     ]
-    # [MF] unary-expression is recursive in the JVM COBOL reference: - - ID1 (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16)
-    ( %only(MF>=22) %at ('+' | '-' | B-NOT) base
+    # [MF] unary-expression is recursive in the managed COBOL reference: - - ID1 (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16,
+    # image GUID-461206A0, the same bytes from Enterprise Developer 2.1 (level 16) to 11.0)
+    ( %only(MF>=16) %at ('+' | '-' | B-NOT) base
     | atom
     )
 end
@@ -8752,7 +8757,9 @@ end
 # [MF managed COBOL]
 def instanceCondition =
     ( identifier %at ([IS] [NOT] 'INSTANCE')
-    | %only(MF>=22) arithmeticExpression   # [MF] any expression: instance-of-expression (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16)
+    # [MF] any expression: instance-of-expression (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16, image GUID-F5B0C316,
+    # the same bytes from Visual COBOL 3.0 (level 19) to 11.0; the page of Enterprise Developer 2.3 does not have it)
+    | %only(MF>=19) arithmeticExpression
     ) [IS] [%except(MF) (not: NOT)] (%only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) 'INSTANCE' 'OF' [FACTORY OF] typeName ['ONLY'])   # [MF] HRLHLHPDF60M
 end
 
