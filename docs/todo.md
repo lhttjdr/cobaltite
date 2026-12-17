@@ -453,7 +453,15 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
    `--dialect IBM:6.2` with `--rules` does not change it.
-2. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
+2. OpenESQL, the precompiler of Micro Focus (session koopa-rs-e2, after the CICS item). Now each statement of
+   埋め込み SQL 文 (Visual COBOL 11.0) is parsed, and the semantics know which host variables it sets, but
+   `cobaltite run` refuses what is only of OpenESQL (`of_open_esql` in `crates/cobaltite-ir/src/sql.rs`), because
+   no setting chooses it yet. That refusal is a gap of the implementation, not of the manual. To do: a mode for it,
+   chosen the way `--sql oracle` is (`--sql openesql`, or `SQL(DBMAN=ODBC)` under Micro Focus), which executes the
+   statements and clauses which the pages tell clearly, with answers from the description. Only what the pages
+   leave unclear is refused, saying so. The list of these statements is in footnote ¹⁶ of
+   [compatibility.md](compatibility.md#precompilers).
+3. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
    [compatibility.md](compatibility.md#options-in-the-source)): its dialects (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to
    `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"BS2000"`) set the directives of their pages
    and are refused by the first which is not supported. The directives of theirs which are refused, one by
@@ -528,7 +536,7 @@ Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still re
 | intrinsic, COBOLComp5, SignedCobolComp5, cobolcompx, cobolpicx, CobolPicX32, dbcspicx, PicXToObject | COBOLComp5, cobolcompx and cobolpicx and their clones by `newClass` are executed as the templates of collections "ofValues" (see compatibility.md). Waiting: `INVOKE ... AS`, which sends messages to intrinsic data (18.2.2), and with it the methods of the intrinsic classes; `new` of an intrinsic class; SignedCobolComp5, CobolPicX32, dbcspicx and PicXToObject, which are not read. |
 | CharacterArray, ByteArray, DBCSCharacterArray | Strings of any length. Of CharacterArray and ByteArray, the methods whose pages tell what they do are executed (see compatibility.md); the others wait: `new` and `withLength`, whose "contents are undefined", `withSpaceTerminator`, whose name and page disagree, `withValue`, `new`, `fromBuffer` and `withSpaceOrNullTerminator` of ByteArray, whose pages are missing in the copies of Server Express 2.0 and 1.0, the comparisons by order, as no page tells how characters are ordered (SortedCollection waits for them too), `hash` and `description`, whose values no page tells, `getValueWithSizeAtPosition` (offset from 0 or 1), `equalsIgnoreCasebyLengthValue` (broken page), growing by `growTo`, the intrinsic objects of `asPicX` and `asCOMP5Object`, and the comparisons with code pages and DBCS. DBCSCharacterArray: not read. |
 | ThreadedCallback | Callback and entryCallback are executed (see compatibility.md); ThreadedCallback needs threads. Waiting: `invoke` of an entryCallback with four to nine parameters, which its page both forbids and lists (clentr08), and `description`, whose value no page tells. |
-| Exceptionmanager, MessageFileHandler, event | Exceptions of the class library are raised with texts from message files, which are not here, and handled by registered methods. |
+| Exceptionmanager, MessageFileHandler, event | `register`, `cancel` and the exceptions which objects written in COBOL raise are executed (see compatibility.md). Missing texts: the message files, among them that of the class library with the numbers of its "approximately ninety exception conditions" (opexcu 8.1), without which its exceptions are not passed to handlers and `errorMessage`, `registermessagefile`, `querymessagefile`, `registermessagestring` and `setSystemHandler` wait; the pages of `cancel`, `errorMessage` and `getSystemHandler` which are not in the copies of Server Express 2.0; MessageFileHandler needs National Language files. |
 | DelegateManager, Dependent | Delegation and dependants, which "becomes", "setDelegate" and the signals of Base use; not read. |
 | Filename | Names of files of the system, which the file handling of Cobaltite would have to give. |
 | nilobject | The class which gets the messages to a null object reference and to `NIL` (clnill00, 10.6.1). `equal` (clnill06) and `shallowCopy` (clnill0a) are executed; `asParameter`, `copy`, `deepCopy`, `display`, `finalize`, `getAddress` and `new` (clnill02) have no page in the SX 2.0 copies, nor in archived NX 3.0/3.1/4.0, SX 4.0/5.1 or OC 4.1 references; `storingObjects` (clnill0b) does not tell what it gives back. |
@@ -538,7 +546,6 @@ codes of IBM are missing, which are in the manual of z/OS XML System Services.
 For [Micro Focus](compatibility.md#xml-of-micro-focus) no page tells what references in a document give with `XMLSS`
 in native code, nor how `XML GENERATE` writes the letters of hexadecimal bytes, an empty element, the declaration for a
 receiver which is not national, and names which start with `xml` (ED and VC 3.0 to 11.0, NX and SE read, 2026-12-17).
-The page of `XML GENERATE` of Net Express 5.0 (`lhpdfc0g.htm`), which its contents list, is missing in `reference/`.
 Never give cobc 3.2 a `SUPPRESS … WHEN` together with `TYPE … ATTRIBUTE` without a limit for the
 size of files: it can write to its temporary file without end.
 

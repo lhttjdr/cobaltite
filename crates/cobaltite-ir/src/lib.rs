@@ -60,7 +60,7 @@ pub use communication::{Communication, Direction, Ending, PathKind};
 pub use calls::{check_return_codes, check_returning, is_little, is_of_type, not_of_type, passed, system_area, Passed};
 pub use data::Datum;
 pub use lower::{join, lower, Options};
-pub use cobaltite_rules::{ByValue, Pointers, ProgramNames, Screens, Surroundings};
+pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
 pub use objects::{Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;

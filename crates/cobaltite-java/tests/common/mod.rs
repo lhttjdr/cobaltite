@@ -74,13 +74,31 @@ pub fn model_by(source: &str, dialect: Dialect) -> cobaltite_semantics::Model {
 }
 
 pub fn model_with(source: &str, options: cobaltite_semantics::Options) -> cobaltite_semantics::Model {
+    cobaltite_semantics::analyze(&parsed(source), options)
+}
+
+fn parsed(source: &str) -> std::rc::Rc<cobaltite_core::trees::Tree> {
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, executing: true, ..Default::default() }).unwrap();
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
-    cobaltite_semantics::analyze(&results.tree.unwrap(), options)
+    results.tree.unwrap()
+}
+
+/// The models of sources compiled one after the other, into whose classes which inherit or
+/// extend WITH DATA the data of the other class is copied, from a source before them.
+pub fn models_together(sources: &[String], dialect: Dialect) -> Result<Vec<cobaltite_semantics::Model>, Vec<String>> {
+    let mut trees = Vec::new();
+    let mut models = Vec::new();
+    for source in sources {
+        let tree = parsed(source);
+        cobaltite_semantics::inherited::inherit_data(&trees, &tree).map_err(|e| vec![e])?;
+        trees.push(tree.clone());
+        models.push(cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options::of(dialect)));
+    }
+    Ok(models)
 }
 
 pub fn options() -> cobaltite_java::Options {
@@ -94,14 +112,15 @@ pub fn translated(source: &str) -> Result<Class, Vec<String>> {
 }
 
 pub fn translated_together(sources: &[String], dialect: Dialect) -> Result<Vec<Class>, Vec<String>> {
-    let models: Vec<_> = sources.iter().map(|s| model_by(s, dialect)).collect();
+    let models = models_together(sources, dialect)?;
     let all: Vec<_> = models.iter().collect();
     cobaltite_java::translate(&all, options()).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 /// What the interpreter displays, and "FAILED" if the program does.
 fn interpreted(sources: &[String], dialect: Dialect, input: &str) -> String {
-    let programs = cobaltite_ir::join(sources.iter().map(|s| cobaltite_ir::lower(&model_by(s, dialect), cobaltite_ir::Options { utf8: true }).unwrap()).collect());
+    let models = models_together(sources, dialect).unwrap();
+    let programs = cobaltite_ir::join(models.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8: true }).unwrap()).collect());
     let mut out = Vec::new();
     let world = cobaltite_interp::World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let result = cobaltite_interp::run_in(&programs, world);

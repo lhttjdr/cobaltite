@@ -1,0 +1,572 @@
+//! [MF] Native OO COBOL of Micro Focus.
+//!
+//! A class is a Java class whose one object has the class WORKING-STORAGE. Its CLASS-OBJECT
+//! paragraph is the inner class `Factory`, and its OBJECT paragraph `Instance`: each object has
+//! one of those of each class of its hierarchy, as in the interpreter. A method is an inner class
+//! of these, as a program in another one is, and each invocation is a new object of it: it sees
+//! the data of the object it was invoked on, and its parameters are its own.
+//!
+//! What INVOKE invokes is found when the program runs, by `Cobol.Objects` of the runtime, which
+//! also does what the class library does. The program then calls the method as it calls a
+//! program. An object reference is a `long`: the number of its object from 1, and 0 for none.
+
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_ir as ir;
+use cobaltite_ir::{End, Invoked, Operand, Passing, Place, Returning};
+use cobaltite_runtime::{Kind, Repr};
+use cobaltite_semantics::Section;
+
+use crate::areas::assigned;
+use crate::calls::{Call, World};
+use crate::numbers::{Num, Type, PRIMARY};
+use crate::statements::Reach;
+use crate::syntax::{error, position, unsupported, Result};
+use crate::texts::quoted;
+use crate::{key, Error, Translator};
+
+impl World<'_> {
+    pub fn unit(&self, id: usize) -> &ir::Unit {
+        &self.all[id].1.unit
+    }
+
+    /// The class of the run whose file is this one.
+    pub fn class_named(&self, name: &str) -> Option<usize> {
+        (0..self.all.len()).find(|&i| matches!(self.unit(i), ir::Unit::Class { name: n, .. } if n == name))
+    }
+
+    /// The class which a method is in.
+    pub fn class_of_method(&self, method: usize) -> usize {
+        let unit = self.parents[method].expect("a method is in a factory or object definition");
+        self.parents[unit].expect("which is in a class")
+    }
+
+    /// The methods in a factory or object definition.
+    fn methods_in(&self, unit: usize) -> impl Iterator<Item = (usize, &ir::Method)> {
+        (0..self.all.len()).filter(move |&i| self.parents[i] == Some(unit)).filter_map(|i| match self.unit(i) {
+            ir::Unit::Method(m) => Some((i, m)),
+            _ => None,
+        })
+    }
+}
+
+/// What Java does not have of the classes of a run.
+pub(crate) fn unsupported_in(world: &World) -> Vec<Error> {
+    let mut errors = Vec::new();
+    let mut refuse = |node: &Rc<Tree>, text: String| errors.extend(error::<()>(node, format!("not supported in Java: {text}")).err());
+    for (i, (p, l)) in world.all.iter().enumerate() {
+        match &l.unit {
+            ir::Unit::Class { word, extends: Some(e), .. } if world.class_named(e).is_none() => {
+                refuse(&p.node, format!("the class extension {word} of {e}, which is not one of the given classes"));
+            }
+            // Its methods are those of the class it extends, which have no place for other data.
+            ir::Unit::Class { word, extends: Some(_), initializes, .. } if *initializes || p.own_items.clone().next().is_some() => {
+                refuse(&p.node, format!("the class WORKING-STORAGE or PROCEDURE DIVISION of the class extension {word}"));
+            }
+            ir::Unit::Class { word, parent, extends: None, .. } if parent != ir::BASE && world.class_named(parent).is_none() => {
+                refuse(&p.node, format!("{word}, which inherits from {parent}, which is neither Base nor one of the given classes"));
+            }
+            ir::Unit::Class { .. } => {}
+            ir::Unit::Factory | ir::Unit::Object => {
+                let methods: Vec<(usize, &ir::Method)> = world.methods_in(i).collect();
+                for (n, (j, m)) in methods.iter().enumerate() {
+                    if let Some((_, other)) = methods[..n].iter().find(|(_, o)| o.name.eq_ignore_ascii_case(&m.name)) {
+                        let text = format!("the methods {:?} and {:?} of the same paragraph, whose names differ only in case", other.name, m.name);
+                        refuse(&world.all[*j].0.node, text);
+                    }
+                }
+            }
+            ir::Unit::Method(_) | ir::Unit::Program => {}
+        }
+    }
+    errors
+}
+
+/// What is after RETURNING of INVOKE, as `Cobol.Objects` takes it for the class library.
+fn shape(to: &Place) -> &'static str {
+    let is_binary = |n: &cobaltite_runtime::Number| n.scale == 0 && matches!(n.repr, Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Wrapped { .. });
+    match &*to.kind {
+        Kind::Object => "Cobol.Objects.GIVES_OBJECT",
+        Kind::Number(n) if to.size == 1 && !n.signed && is_binary(n) => "Cobol.Objects.GIVES_BOOLEAN",
+        Kind::Number(n) if to.size == 4 && n.signed && is_binary(n) => "Cobol.Objects.GIVES_INTEGER",
+        _ => "Cobol.Objects.GIVES_OTHER",
+    }
+}
+
+impl<'a> Translator<'a> {
+    /// The `Cobol.Objects.Kind` of a class, by its file.
+    fn kind_of(&self, class: &str) -> Result<String> {
+        match self.world.class_named(class) {
+            Some(k) => Ok(format!("{}.KIND", self.world.classes[k])),
+            None => self.no(format!("{class}, a class of the class library, yet")),
+        }
+    }
+
+    /// SELF, SELFCLASS and NIL, which are not items.
+    pub(crate) fn object_register(&self, p: &Place) -> Option<String> {
+        if !matches!(&*p.kind, Kind::Object) || p.item.is_some() {
+            return None;
+        }
+        let part = || self.program.parent.map(|unit| format!("{}.this.handle", self.world.classes[unit]));
+        match p.name.as_str() {
+            "NIL" => Some("0L".into()),
+            "SELF" => part(),
+            "SELFCLASS" => part().map(|h| format!("Cobol.Objects.classOf({h})")),
+            _ => None,
+        }
+    }
+
+    /// The WORKING-STORAGE of a method, which all its invocations share (OOCTRL(-W)): a static
+    /// field of its class, as each invocation is an object of it.
+    pub(crate) fn is_shared_by_invocations(&mut self, item: cobaltite_semantics::ItemId) -> bool {
+        let i = &self.program.items[item];
+        let is_shared = matches!(self.ir.unit, ir::Unit::Method(_)) && self.program.has(item) && i.parent.is_none() && i.section == Section::WorkingStorage;
+        if is_shared && (i.is_group() || self.fields.areas.at(item).is_some()) {
+            let name = i.name.clone().unwrap_or_else(|| "FILLER".into());
+            let text = format!("not supported in Java: {name}, a group in the WORKING-STORAGE of a method, which all its invocations share");
+            self.fail(Error { position: crate::syntax::position(&i.node), text });
+        }
+        is_shared
+    }
+
+    /// Whether another class inherits the data of this CLASS-OBJECT or OBJECT paragraph WITH DATA.
+    pub(crate) fn has_inherited_data(&self) -> bool {
+        let (world, id) = (self.world, self.id);
+        let Some(class) = self.program.parent.filter(|_| matches!(self.ir.unit, ir::Unit::Factory | ir::Unit::Object)) else { return false };
+        let ir::Unit::Class { name, .. } = world.unit(class) else { return false };
+        let _ = id;
+        (0..world.all.len()).any(|k| matches!(world.unit(k), ir::Unit::Class { parent, extends, with_data: true, .. } if parent == name || extends.as_ref() == Some(name)))
+    }
+
+    pub(crate) fn invokes(&self) -> bool {
+        self.ir.blocks.iter().any(|b| matches!(b.end, End::Invoke(_)))
+    }
+
+    /// SET of an object reference, to another one or to none.
+    pub(crate) fn set_object(&mut self, to: &Place, from: Option<&Place>, class: Option<&str>) -> Result<()> {
+        let mut value = match from {
+            Some(p) => self.path(p)?,
+            None => "0L".into(),
+        };
+        // All classes of the run inherit from Base.
+        if let Some(c) = class.filter(|c| *c != ir::BASE) {
+            value = format!("Cobol.Objects.conforming({value}, {}, {})", self.kind_of(c)?, quoted(to.name.as_bytes()));
+        }
+        let code = assigned(&self.path(to)?, &value);
+        self.method.line(code + ";");
+        Ok(())
+    }
+
+    /// SET of an object reference to the class object of a class.
+    pub(crate) fn set_class(&mut self, to: &Place, class: &str) -> Result<()> {
+        let value = format!("Cobol.Objects.classObject({})", self.kind_of(class)?);
+        let code = assigned(&self.path(to)?, &value);
+        self.method.line(code + ";");
+        Ok(())
+    }
+
+    /// INVOKE: `Cobol.Objects` finds the method, and the method of the class library does it
+    /// all. The others are called here, of those which can have the name.
+    pub(crate) fn invoke(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        let ends = self.ends.get(&key(&position(s)));
+        let found = ends.into_iter().flatten().find_map(|e| match e {
+            End::Invoke(i) => Some(&**i),
+            _ => None,
+        });
+        let Some(invoke) = found else { return unsupported(s) };
+        let (Some(arguments), Some(method)) = (&invoke.cobol, &invoke.method) else { return unsupported(s) };
+        if invoke.otherwise.is_some() {
+            return self.no("INVOKE with ON EXCEPTION");
+        }
+        if arguments.iter().any(|a| matches!(a.passing, Passing::Omitted)) {
+            return self.no("INVOKE with OMITTED");
+        }
+        let (name, known) = match method {
+            Operand::Text(bytes) => (quoted(bytes), Some(String::from_utf8_lossy(bytes).trim_end_matches(' ').to_string())),
+            Operand::Item(p) if !p.kind.is_national() => (self.text(method, p.size)?.code, None),
+            _ => return self.no("the name of a method which is neither a literal nor an item of characters"),
+        };
+        let (gives, given) = match &invoke.returning {
+            Returning::Item(to) => (shape(to), quoted(to.name.as_bytes())),
+            _ => ("Cobol.Objects.GIVES_NOTHING", "null".to_string()),
+        };
+        let mut sent = vec![name, gives.to_string(), given];
+        for a in arguments {
+            sent.push(match &*a.place.kind {
+                Kind::Object => self.path(&a.place)?,
+                _ => quoted(a.place.name.as_bytes()),
+            });
+        }
+        let sent = sent.join(", ");
+        let send = match &invoke.target {
+            Invoked::Class(c) if self.world.class_named(c).is_none() => return self.no(format!("INVOKE of {c}, a class of the class library, yet")),
+            Invoked::Class(c) => format!("Cobol.Objects.sendToClass({}, {sent})", self.kind_of(c)?),
+            Invoked::Object(p) => format!("Cobol.Objects.send({}, {}, {sent})", self.path(p)?, quoted(p.name.as_bytes())),
+            Invoked::Super => {
+                // That of a class extension is the class it extends, whose methods its methods are (17.3).
+                let class = self.world.class_of_method(self.id);
+                let class = extended_class(self.world, class).unwrap_or(class);
+                let unit = self.program.parent.expect("a method is in a paragraph");
+                format!("Cobol.Objects.sendToSuper({}.this.handle, {}.KIND, {sent})", self.world.classes[unit], self.world.classes[class])
+            }
+        };
+        let found = self.method.names.add("found");
+        self.method.line(format!("Object {found} = {send};"));
+
+        let copies = self.operations(s).into_iter().filter_map(|o| match o {
+            ir::Operation::Move { from, to } => Some((&to[0], from)),
+            _ => None,
+        });
+        let addresses = self.operations(s).into_iter().filter_map(|o| match o {
+            ir::Operation::Point { to, at } if to.len() == 1 => Some((&to[0], at)),
+            _ => None,
+        });
+        let returning = match &invoke.returning {
+            Returning::Item(_) => Some(&invoke.returning),
+            _ => None,
+        };
+        let call = Call { copies: copies.collect(), addresses: addresses.collect(), arguments, returning };
+        let alone = Call { copies: Vec::new(), addresses: Vec::new(), arguments: &[], returning: None };
+        // The methods which can have the name, and "doesNotUnderstand", which gets no arguments.
+        let world = self.world;
+        let mut first = true;
+        for id in 0..world.all.len() {
+            let ir::Unit::Method(m) = world.unit(id) else { continue };
+            let is_named = known.as_ref().is_none_or(|k| m.name.eq_ignore_ascii_case(k));
+            let does_not_understand = m.name.eq_ignore_ascii_case("doesNotUnderstand");
+            if !is_named && !does_not_understand {
+                continue;
+            }
+            let class = &world.classes[id];
+            let unit = world.parents[id].expect("a method is in a paragraph");
+            let type_name = format!("{}.{}.{class}", world.classes[world.class_of_method(id)], world.classes[unit]);
+            let variable = self.method.names.add(&crate::names::camel(&world.all[id].1.name));
+            for with_arguments in [true, false] {
+                if with_arguments && !is_named || !with_arguments && !does_not_understand {
+                    continue;
+                }
+                let test = match with_arguments {
+                    true => format!("{found} instanceof {type_name} {variable}"),
+                    false => format!("{found} instanceof Cobol.Objects.NotUnderstood notUnderstood && notUnderstood.method instanceof {type_name} {variable}"),
+                };
+                self.method.line(format!("{}if ({test}) {{", if first { "" } else { "} else " }));
+                first = false;
+                self.method.indent += 1;
+                let failure = match with_arguments {
+                    true => self.cannot_call(id, &call),
+                    false if !world.all[id].1.parameters.is_empty() || world.all[id].1.returning.is_some() => {
+                        let class = &world.all[world.class_of_method(id)].1.name;
+                        Some(format!("not supported: \"doesNotUnderstand\" of {class} with parameters or RETURNING, as the manual does not tell what it gets"))
+                    }
+                    false => None,
+                };
+                match failure {
+                    Some(text) => self.method.line(format!("throw new IllegalStateException({});", quoted(text.as_bytes()))),
+                    None => {
+                        self.invoked = Some(variable.clone());
+                        let called = self.call_one(id, if with_arguments { &call } else { &alone });
+                        self.invoked = None;
+                        called?;
+                    }
+                }
+                self.method.indent -= 1;
+            }
+        }
+        // What a method of the class library gave back.
+        if let Returning::Item(to) = &invoke.returning {
+            let given = self.method.names.add("given");
+            let (class, value) = match shape(to) {
+                "Cobol.Objects.GIVES_OBJECT" => ("Long", given.clone()),
+                "Cobol.Objects.GIVES_BOOLEAN" => {
+                    let n = Num::new(format!("({given} ? 1 : 0)"), PRIMARY, Type::Int, 2, 0, false);
+                    ("Boolean", self.stored_any(n, to, false)?)
+                }
+                "Cobol.Objects.GIVES_INTEGER" => {
+                    let n = Num::new(given.clone(), PRIMARY, Type::Int, i32::MAX as u128 + 1, 0, true);
+                    ("Integer", self.stored_any(n, to, false)?)
+                }
+                _ => ("", String::new()),
+            };
+            if !class.is_empty() {
+                let code = assigned(&self.path(to)?, &value);
+                self.method.line(format!("{}if ({found} instanceof {class} {given}) {{", if first { "" } else { "} else " }));
+                self.method.line(format!("    {code};"));
+                first = false;
+            }
+        }
+        if !first {
+            self.method.line("}");
+        }
+        Ok(Reach::Yes)
+    }
+
+    /// Why a method cannot be called with what INVOKE has, as the interpreter tells it.
+    fn cannot_call(&self, id: usize, call: &Call) -> Option<String> {
+        let to = self.world.all[id].1;
+        let ir::Unit::Method(m) = &to.unit else { unreachable!("it is a method") };
+        match (call.returning, &to.returning) {
+            (Some(Returning::Item(r)), None) => return Some(format!("the method {:?} gives nothing back, but INVOKE has {} after RETURNING", m.name, r.name)),
+            (None, Some(_)) => return Some(format!("the method {:?} gives something back, but INVOKE has no RETURNING", m.name)),
+            _ => {}
+        }
+        let needed = self.needed(id);
+        if call.arguments.len() < needed {
+            return Some(format!("INVOKE of the method {:?} with {} of the {needed} items which it uses", m.name, call.arguments.len()));
+        }
+        if !self.is_as_in_header(id, call) {
+            return Some(format!("INVOKE of the method {:?} with BY VALUE or RETURNING where its header has something else", m.name));
+        }
+        None
+    }
+
+    /// The declarations of a class: its object, and its `Cobol.Objects.Kind`.
+    pub(crate) fn class_declarations(&self, out: &mut Vec<String>) {
+        let ir::Unit::Class { name, parent, word, .. } = &self.ir.unit else { return };
+        let world = self.world;
+        let class = &self.class;
+        let parent = match world.class_named(parent) {
+            Some(k) => format!("{}.KIND", world.classes[k]),
+            None => "null".into(),
+        };
+        let unit = |u: fn(&ir::Unit) -> bool| (0..world.all.len()).find(|&i| world.parents[i] == Some(self.id) && u(world.unit(i)));
+        let factory = unit(|u| matches!(u, ir::Unit::Factory));
+        let object = unit(|u| matches!(u, ir::Unit::Object));
+        out.push("    /** Its class WORKING-STORAGE, which all its objects share. */".into());
+        out.push(format!("    static final {class} program = new {class}();"));
+        out.push(String::new());
+        out.push(format!("    /** The class {word} for INVOKE, whose objects have a Factory or an Instance of it. */"));
+        let (name, word) = (quoted(name.as_bytes()), quoted(word.as_bytes()));
+        out.push(format!("    static final Cobol.Objects.Kind KIND = new Cobol.Objects.Kind({name}, {word}, {parent}) {{"));
+        for (u, what) in [(factory, "Factory"), (object, "Instance")] {
+            out.push("        @Override".into());
+            out.push(format!("        Cobol.Objects.Part new{what}() {{"));
+            match u {
+                Some(u) => out.push(format!("            return program.new {}();", world.classes[u])),
+                None => out.push("            return null;".into()),
+            }
+            out.push("        }".into());
+            out.push(String::new());
+        }
+        if let ir::Unit::Class { with_data: true, extends: None, .. } = &self.ir.unit {
+            out.push("        @Override".into());
+            out.push("        boolean withData() {".into());
+            out.push("            return true;".into());
+            out.push("        }".into());
+            out.push(String::new());
+        }
+        if let Some(k) = extended_class(world, self.id) {
+            out.push("        @Override".into());
+            out.push("        Cobol.Objects.Kind extended() {".into());
+            out.push(format!("            return {}.KIND;", world.classes[k]));
+            out.push("        }".into());
+            out.push(String::new());
+        }
+        let extensions: Vec<String> = (0..world.all.len()).filter(|&k| extended_class(world, k) == Some(self.id)).map(|k| format!("{}.KIND", world.classes[k])).collect();
+        if !extensions.is_empty() {
+            out.push("        @Override".into());
+            out.push("        java.util.List<Cobol.Objects.Kind> extensions() {".into());
+            out.push(format!("            return java.util.List.of({});", extensions.join(", ")));
+            out.push("        }".into());
+            out.push(String::new());
+        }
+        if !self.units.is_empty() {
+            out.push("        /** Its PROCEDURE DIVISION, before the first message to it or a class which inherits from it. */".into());
+            out.push("        @Override".into());
+            out.push("        void initialize() {".into());
+            out.push("            program.run();".into());
+            out.push("        }".into());
+            out.push(String::new());
+        }
+        out.push("        @Override".into());
+        out.push("        Object method(Cobol.Objects.Part part, String name) {".into());
+        for u in [factory, object].into_iter().flatten() {
+            let methods: Vec<(usize, &ir::Method)> = world.methods_in(u).collect();
+            if methods.is_empty() {
+                continue;
+            }
+            let part_class = &world.classes[u];
+            let variable = if Some(u) == factory { "factory" } else { "instance" };
+            out.push(format!("            if (part instanceof {part_class} {variable}) {{"));
+            out.push("                switch (name) {".into());
+            for (j, m) in methods {
+                out.push(format!("                    case {}:", quoted(m.name.to_lowercase().as_bytes())));
+                out.push(format!("                        return {variable}.new {}();", world.classes[j]));
+            }
+            out.push("                    default:".into());
+            out.push("                        return null;".into());
+            out.push("                }".into());
+            out.push("            }".into());
+        }
+        out.push("            return null;".into());
+        out.push("        }".into());
+        out.push("    };".into());
+        out.push(String::new());
+    }
+
+    /// For "copy" of the class library: `copyData` copies the fields of the OBJECT paragraph into
+    /// another object, those of the class whose data it inherits WITH DATA first.
+    pub(crate) fn copy_method(&self, out: &mut Vec<String>) {
+        if !matches!(self.ir.unit, ir::Unit::Object) {
+            return;
+        }
+        let p = self.program;
+        let class = &self.class;
+        let mut lines = Vec::new();
+        let mut cannot = None;
+        for (item, _) in &self.fields.records {
+            let i = &p.items[*item];
+            let Some(name) = self.fields.names.get(item).filter(|_| p.has(*item) && !self.inherited.contains(item)) else { continue };
+            let is_alone = i.children.is_empty() && i.occurs.is_none() && i.redefines.is_none() && self.fields.areas.at(*item).is_none();
+            if !is_alone || self.fields.hidden.contains(item) {
+                cannot = Some(i.name.clone().unwrap_or_else(|| "FILLER".into()));
+                break;
+            }
+            lines.push(format!("        to.{name} = {name};"));
+        }
+        let parent = self.inherits_from().map(|u| format!("{}.{}", self.world.classes[self.world.parents[u].expect("in a class")], self.world.classes[u]));
+        out.push(String::new());
+        out.push(format!("    /** Its data, as they are, into another object of {class}. */"));
+        out.push(format!("    void copyData({class} to) {{"));
+        match cannot {
+            Some(item) => {
+                let text = format!("not supported in Java: \"copy\" of an object of {}, whose data have the group or table {item}", self.world.all[p.parent.expect("in a class")].1.name);
+                out.push(format!("        throw new IllegalStateException({});", quoted(text.as_bytes())));
+            }
+            None => {
+                if parent.is_some() {
+                    out.push("        super.copyData(to);".into());
+                }
+                out.extend(lines);
+            }
+        }
+        out.push("    }".into());
+        out.push(String::new());
+        out.push("    @Override".into());
+        out.push("    Cobol.Objects.Part copy() {".into());
+        out.push(format!("        {class} copy = new {class}();"));
+        out.push("        copyData(copy);".into());
+        out.push("        return copy;".into());
+        out.push("    }".into());
+    }
+
+    /// For a CLASS-OBJECT or OBJECT paragraph of a class which inherits WITH DATA: that of the
+    /// class it inherits from.
+    pub(crate) fn inherits_from(&self) -> Option<usize> {
+        inherited_unit(self.world, self.id)
+    }
+
+    /// The header of the class of a CLASS-OBJECT or OBJECT paragraph.
+    pub(crate) fn part_header(&self) -> Vec<String> {
+        let world = self.world;
+        let class = &self.class;
+        let is_final = if self.has_inherited_data() { "" } else { "final " };
+        match self.inherits_from() {
+            Some(u) => {
+                let outer = &world.classes[world.parents[u].expect("in a class")];
+                vec![
+                    format!("{is_final}class {class} extends {outer}.{} {{", world.classes[u]),
+                    format!("    /** Its data begin with those of {outer}, WITH DATA. */"),
+                    format!("    {class}() {{"),
+                    format!("        {outer}.program.super();"),
+                    "    }".into(),
+                    String::new(),
+                ]
+            }
+            None => match extended_unit(world, self.id) {
+                Some(u) => {
+                    let outer = &world.classes[world.parents[u].expect("in a class")];
+                    let theirs = format!("{outer}.{}", world.classes[u]);
+                    vec![
+                        format!("{is_final}class {class} extends Cobol.Objects.Part {{"),
+                        format!("    /** The data of the object, of {outer}, which this class extension extends WITH DATA. */"),
+                        format!("    {theirs} extended;"),
+                        String::new(),
+                        "    @Override".into(),
+                        "    void extending(Cobol.Objects.Part data) {".into(),
+                        format!("        extended = ({theirs}) data;"),
+                        "    }".into(),
+                        String::new(),
+                    ]
+                }
+                None => vec![format!("{is_final}class {class} extends Cobol.Objects.Part {{")],
+            },
+        }
+    }
+
+    /// CALL of a class extension, by its name: it registers its methods "with the OO runtime
+    /// system" (17.3), and nothing else.
+    pub(crate) fn extension_called(&self, name: &[u8]) -> Option<usize> {
+        let name = String::from_utf8_lossy(name).trim().to_lowercase();
+        (0..self.world.all.len()).find(|&k| matches!(self.world.unit(k), ir::Unit::Class { name: n, extends: Some(_), .. } if *n == name))
+    }
+
+    /// The class extensions of the run, for a CALL whose program is in an item.
+    pub(crate) fn extensions(&self) -> Vec<String> {
+        (0..self.world.all.len()).filter(|&k| extended_class(self.world, k).is_some()).map(|k| format!("{}.KIND", self.world.classes[k])).collect()
+    }
+
+    /// Why a class extension cannot be called so, as the interpreter tells it.
+    pub(crate) fn extension_call_text(&self, k: usize) -> String {
+        let ir::Unit::Class { name, .. } = self.world.unit(k) else { unreachable!("it is a class") };
+        format!("CALL of the class extension {name} with USING or RETURNING, as the manual tells only that the CALL registers its methods")
+    }
+}
+
+/// The class which a class extends, if it is a class extension.
+fn extended_class(world: &World, class: usize) -> Option<usize> {
+    match world.unit(class) {
+        ir::Unit::Class { extends: Some(e), .. } => world.class_named(e),
+        _ => None,
+    }
+}
+
+/// For a CLASS-OBJECT or OBJECT paragraph of a class extension WITH DATA: that of the class it
+/// extends, whose data it uses.
+fn extended_unit(world: &World, unit: usize) -> Option<usize> {
+    let class = world.parents[unit]?;
+    let ir::Unit::Class { with_data: true, .. } = world.unit(class) else { return None };
+    let other = extended_class(world, class)?;
+    let kind = std::mem::discriminant(world.unit(unit));
+    (0..world.all.len()).find(|&i| world.parents[i] == Some(other) && std::mem::discriminant(world.unit(i)) == kind)
+}
+
+/// The CLASS-OBJECT or OBJECT paragraph whose data this one inherits WITH DATA.
+fn inherited_unit(world: &World, unit: usize) -> Option<usize> {
+    let class = world.parents[unit]?;
+    let ir::Unit::Class { parent, with_data: true, extends: None, .. } = world.unit(class) else { return None };
+    let other = world.class_named(parent)?;
+    let kind = std::mem::discriminant(world.unit(unit));
+    (0..world.all.len()).find(|&i| world.parents[i] == Some(other) && std::mem::discriminant(world.unit(i)) == kind)
+}
+
+/// WITH DATA: the items of a CLASS-OBJECT or OBJECT paragraph which copy those of the class it
+/// inherits from are the fields of that, which the class of this one extends. The items are in
+/// the same order, at the start of its data. Those which that class does not use are its own.
+pub(crate) fn inherit_fields(before: &[Translator], t: &mut Translator) {
+    // Those of a class extension are in the data it extends.
+    let found = inherited_unit(t.world, t.id).map(|u| (u, "")).or_else(|| extended_unit(t.world, t.id).map(|u| (u, "extended.")));
+    let Some((u, prefix)) = found else { return };
+    let (theirs, mine) = (&before[u], t.program);
+    let top = |p: &crate::nest::Program| p.own_items.clone().filter(|&i| p.items[i].parent.is_none()).collect::<Vec<_>>();
+    let (their_items, my_items) = (top(theirs.program), top(mine));
+    for (&q, &c) in their_items.iter().zip(&my_items) {
+        let Some(name) = theirs.fields.names.get(&q).cloned() else { continue };
+        let (a, b) = (&theirs.program.items[q], &mine.items[c]);
+        let is_alone = |i: &cobaltite_semantics::DataItem| i.children.is_empty() && i.occurs.is_none() && i.redefines.is_none();
+        if a.name != b.name || !is_alone(a) || !is_alone(b) || theirs.fields.areas.at(q).is_some() || t.fields.areas.at(c).is_some() {
+            let what = b.name.clone().unwrap_or_else(|| "FILLER".into());
+            t.fail(Error { position: crate::syntax::position(&b.node), text: format!("not supported in Java: {what}, a group, table or redefinition which a class inherits WITH DATA") });
+            continue;
+        }
+        t.fields.names.insert(c, format!("{prefix}{name}"));
+        t.inherited.insert(c);
+    }
+    // Its own fields have other names.
+    let own: Vec<&String> = t.fields.names.iter().filter(|(i, _)| mine.has(**i) && !t.inherited.contains(i)).map(|(_, n)| n).collect();
+    let clash = t.inherited.iter().find(|i| own.contains(&&t.fields.names[*i])).copied();
+    if let Some(c) = clash {
+        let text = format!("not supported in Java: {}, whose field has the name of one of the class it inherits WITH DATA from", t.fields.names[&c]);
+        t.fail(Error { position: crate::syntax::position(&mine.items[c].node), text });
+    }
+}

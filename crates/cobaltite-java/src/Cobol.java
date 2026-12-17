@@ -2543,4 +2543,565 @@ final class Cobol {
         }
         return array;
     }
+
+    // -- objects of Micro Focus ------------------------------------------------
+
+    /**
+     * Native OO COBOL of Micro Focus, as the interpreter has it: objects, the class object of each class, and INVOKE,
+     * which finds a method by its name when the program runs. The program then calls the method itself, with its
+     * arguments as for a CALL. An object reference is the number of its object from 1, and 0 for none, so that "hash"
+     * gives what it gives in the interpreter.
+     */
+    static final class Objects {
+
+        private Objects() {
+        }
+
+        /** The data of an object which the OBJECT or CLASS-OBJECT paragraph of one class describes. */
+        abstract static class Part {
+            /** The object it is of, SELF in its methods. */
+            long handle;
+
+            /** A copy, for "copy" of the class library. */
+            Part copy() {
+                throw new IllegalStateException("not supported in Java: \"copy\" of this object");
+            }
+
+            /** [Of a class extension WITH DATA] The data of the class it extends, of the object. */
+            void extending(Part data) {
+            }
+        }
+
+        /** A class, as its translation describes it. */
+        abstract static class Kind {
+            /** The file which CLASS-CONTROL gives, in lower case. */
+            final String name;
+            /** The name in CLASS-ID, in upper case. */
+            final String word;
+            /** The class it inherits from: null for Base. */
+            final Kind parent;
+
+            Kind(String name, String word, Kind parent) {
+                this.name = name;
+                this.word = word;
+                this.parent = parent;
+            }
+
+            /** The data of the CLASS-OBJECT paragraph, as at first: null without one. */
+            abstract Part newFactory();
+
+            /** The data of the OBJECT paragraph, as at first: null without one. */
+            abstract Part newInstance();
+
+            /** A new invocation of its method of this name, in lower case, for this data; null if there is none. */
+            abstract Object method(Part part, String name);
+
+            /** Its PROCEDURE DIVISION, if it has one. */
+            void initialize() {
+            }
+
+            /** It inherits WITH DATA: its data are also those of its parent, in one Part. */
+            boolean withData() {
+                return false;
+            }
+
+            /** The class which it extends, if it is a class extension. */
+            Kind extended() {
+                return null;
+            }
+
+            /** The class extensions of it. */
+            java.util.List<Kind> extensions() {
+                return List.of();
+            }
+        }
+
+        /** "doesNotUnderstand" of a class, which is called without the arguments. */
+        static final class NotUnderstood {
+            final Object method;
+
+            NotUnderstood(Object method) {
+                this.method = method;
+            }
+        }
+
+        /** What is after RETURNING of INVOKE, as far as the methods of the class library ask for it. */
+        static final int GIVES_NOTHING = 0;
+        static final int GIVES_OBJECT = 1;
+        /** An unsigned binary item of one byte without decimals, for true or false. */
+        static final int GIVES_BOOLEAN = 2;
+        /** A signed binary item of four bytes without decimals. */
+        static final int GIVES_INTEGER = 3;
+        static final int GIVES_OTHER = 4;
+
+        private static final class Instance {
+            final Kind kind;
+            /** Of each class of its hierarchy, its own first. */
+            final Part[] parts;
+            final boolean isClass;
+            /** "finalize" destroyed it. */
+            boolean isGone;
+
+            Instance(Kind kind, Part[] parts, boolean isClass) {
+                this.kind = kind;
+                this.parts = parts;
+                this.isClass = isClass;
+            }
+        }
+
+        private static final List<Instance> all = new ArrayList<>();
+        private static final java.util.Map<Kind, Long> classObjects = new java.util.HashMap<>();
+        /** The classes whose PROCEDURE DIVISION was executed, or is. */
+        private static final java.util.Set<Kind> initialized = new java.util.HashSet<>();
+        /** The class extensions which a CALL registered (17.3). */
+        private static final java.util.Set<Kind> registered = new java.util.HashSet<>();
+
+        /** The instance methods of Base, and those of Behavior, as in the interpreter. */
+        private static final List<String> OF_BASE = List.of(
+                "addSpy", "addSpyCallback", "basicCopy", "becomes", "class", "className", "CompatibilityError", "connect",
+                "connectTo", "containsCharacters", "containsDBCSCharacters", "copy", "copyContents", "dealloc", "deepCopy",
+                "deepfinalize", "deepfinalizeWithDepth", "defineInSocket", "description", "disconnectSignal",
+                "dispatchEvent", "display", "displayRecursion", "doEvent", "doIdleProcessing", "duplicatesNotOK",
+                "duplicatesOK", "equal", "finalize", "getSignalHandlers", "getTraceLevel", "hash", "isBitmap", "isClass",
+                "isColor", "isComp5", "isCompX", "isDBCSCharacterArray", "isDBCSEnvironment", "isDesktop", "isIcon",
+                "isInputSignal", "isMenu", "isMenubar", "isMenuParent", "isMetaClass", "isOutputSignal", "isPopUp",
+                "isPrinter", "isProcessItem", "isSequenced", "isSubMenu", "isTypeOf", "isWindow", "makeComponent", "malloc",
+                "prepareToBeSaved", "raiseExceptionWithTextCollection", "readyForApplicationStart", "reallydeepfinalize",
+                "registerBaseMessageFile", "removeDelegate", "removeSignalDependant", "removeSpy", "removeSpyCallback",
+                "setDelegate", "setEvent", "setTraceLevel", "size", "sizeInBytes", "species", "translateEvent",
+                "translateEventToSignal", "whatdidntIUnderstand");
+        /** The methods of the NilObject. */
+        private static final List<String> OF_NIL = List.of(
+                "asParameter", "copy", "deepCopy", "display", "equal", "finalize", "getAddress", "new", "shallowCopy",
+                "storingObjects");
+        private static final List<String> OF_BEHAVIOR = List.of(
+                "allClasses", "allInstances", "allmethods", "baseClass", "basicnew", "description", "getFileName",
+                "GetNumberOfObjects", "handlefromfilename", "handlefromfilenameAndClassName", "immediatesubclasses",
+                "implements", "initializeClass", "initializeClassExtension", "isClass", "isimmediatesubclass",
+                "isMetaClass", "isSubclass", "Name", "new", "newIndexedInstance", "respondsTo", "superclass");
+
+        private static RuntimeException fail(String text) {
+            return new IllegalStateException(text);
+        }
+
+        /** The class and those which it inherits from, itself first. */
+        private static List<Kind> hierarchy(Kind kind) {
+            List<Kind> out = new ArrayList<>();
+            for (Kind k = kind; k != null; k = k.parent) {
+                out.add(k);
+            }
+            return out;
+        }
+
+        private static long made(Kind kind, Part[] parts, boolean isClass) {
+            long handle = all.size() + 1;
+            for (Part p : parts) {
+                if (p != null) {
+                    p.handle = handle;
+                }
+            }
+            all.add(new Instance(kind, parts, isClass));
+            return handle;
+        }
+
+        /** A new object of a class, with the data of each OBJECT paragraph of its hierarchy as at first. */
+        private static long newObject(Kind kind) {
+            List<Kind> classes = hierarchy(kind);
+            Part[] parts = new Part[classes.size()];
+            for (int i = 0; i < parts.length; i++) {
+                parts[i] = i > 0 && classes.get(i - 1).withData() ? parts[i - 1] : classes.get(i).newInstance();
+            }
+            return made(kind, parts, false);
+        }
+
+        /** The class object of a class, made when it is first needed. */
+        static long classObject(Kind kind) {
+            Long known = classObjects.get(kind);
+            if (known != null) {
+                return known;
+            }
+            List<Kind> classes = hierarchy(kind);
+            Part[] parts = new Part[classes.size()];
+            for (int i = 0; i < parts.length; i++) {
+                parts[i] = i > 0 && classes.get(i - 1).withData() ? parts[i - 1] : classes.get(i).newFactory();
+            }
+            long handle = made(kind, parts, true);
+            classObjects.put(kind, handle);
+            return handle;
+        }
+
+        /** SELFCLASS: the class object of the class of an object. */
+        static long classOf(long object) {
+            return classObject(all.get((int) object - 1).kind);
+        }
+
+        /** SET of an object reference with a class: the object has to be of that class, or inherit from it. */
+        static long conforming(long object, Kind kind, String to) {
+            if (object != 0) {
+                Instance o = all.get((int) object - 1);
+                if (!hierarchy(o.kind).contains(kind)) {
+                    throw fail(to + " cannot refer to an object of " + o.kind.name + ", which is not " + kind.name
+                            + " and does not inherit from it");
+                }
+            }
+            return object;
+        }
+
+        /**
+         * INVOKE of a method on the object in an object reference. Gives a new invocation of the method which the
+         * program calls, a {@link NotUnderstood}, or what a method of the class library gave back: a Long for an object
+         * reference, a Boolean or an Integer. The arguments are a Long for each object reference, and the name of each
+         * other item.
+         */
+        static Object send(long target, String targetName, String method, int gives, String given, Object... arguments) {
+            String name = trimmed(method);
+            // "A null object handle is always taken to refer to the NilObject" (10.6.1).
+            if (target == 0) {
+                return toNil(name, gives, given, arguments);
+            }
+            Instance object = all.get((int) target - 1);
+            if (object.isGone) {
+                throw fail("a method is invoked on " + targetName + ", which refers to an object which \"finalize\" destroyed");
+            }
+            return find(target, object, hierarchy(object.kind), name, gives, given, arguments);
+        }
+
+        /** INVOKE of a factory method of a class. */
+        static Object sendToClass(Kind kind, String method, int gives, String given, Object... arguments) {
+            if (kind.extended() != null) {
+                throw fail("\"" + trimmed(method) + "\" is sent to the class extension " + kind.name
+                        + ", which gets no messages: its methods are those of " + kind.extended().name + " (17.3)");
+            }
+            long target = classObject(kind);
+            return find(target, all.get((int) target - 1), hierarchy(kind), trimmed(method), gives, given, arguments);
+        }
+
+        /** INVOKE SUPER in a method of a class. */
+        static Object sendToSuper(long self, Kind of, String method, int gives, String given, Object... arguments) {
+            List<Kind> classes = hierarchy(of);
+            classes.remove(0);
+            return find(self, all.get((int) self - 1), classes, trimmed(method), gives, given, arguments);
+        }
+
+        private static String trimmed(String method) {
+            int end = method.length();
+            while (end > 0 && (method.charAt(end - 1) == ' ' || method.charAt(end - 1) == '\0')) {
+                end--;
+            }
+            return method.substring(0, end);
+        }
+
+        private static String ofLibrary(List<String> all, String name) {
+            for (String m : all) {
+                if (m.equalsIgnoreCase(name)) {
+                    return m;
+                }
+            }
+            return null;
+        }
+
+        /** CALL of a class extension registers its methods "with the OO runtime system" (17.3). */
+        static void register(Kind extension) {
+            registered.add(extension);
+        }
+
+        /** CALL of a program whose name is in an item: whether it is one of these class extensions, which it registers. */
+        static boolean register(String name, boolean withItems, Kind... extensions) {
+            String trimmed = trimmed(name);
+            for (Kind e : extensions) {
+                if (e.name.equalsIgnoreCase(trimmed)) {
+                    if (withItems) {
+                        throw fail("not supported: CALL of the class extension " + e.name
+                                + " with USING or RETURNING, as the manual tells only that the CALL registers its methods");
+                    }
+                    register(e);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
+         * The method of the first of these classes which has one of this name, in any case, itself or in a class extension
+         * of it which a CALL registered (17.3).
+         */
+        private static Object methodOf(long target, Instance object, List<Kind> classes, String name) {
+            List<Kind> own = hierarchy(object.kind);
+            String lower = name.toLowerCase(java.util.Locale.ROOT);
+            for (int i = 0; i < classes.size(); i++) {
+                Kind kind = classes.get(i);
+                Part part = object.parts[own.size() - classes.size() + i];
+                List<Object> found = new ArrayList<>();
+                Object m = part == null ? null : kind.method(part, lower);
+                if (m != null) {
+                    found.add(m);
+                }
+                for (Kind e : kind.extensions()) {
+                    m = registered.contains(e) ? extensionMethod(target, object, e, part, lower) : null;
+                    if (m != null) {
+                        found.add(m);
+                    }
+                }
+                if (found.size() > 1) {
+                    throw fail("not supported: \"" + name + "\" to " + kind.name
+                            + ", which it has more than once with its class extensions, as the manual does not tell which is executed");
+                }
+                if (found.size() == 1) {
+                    return found.get(0);
+                }
+            }
+            return null;
+        }
+
+        /**
+         * A method of a class extension, which has no data of its own: an invocation of it is in a new Factory or Instance
+         * of it, for the object, with the data of the class it extends.
+         */
+        private static Object extensionMethod(long target, Instance object, Kind extension, Part data, String lower) {
+            Part part = object.isClass ? extension.newFactory() : extension.newInstance();
+            if (part == null) {
+                return null;
+            }
+            part.handle = target;
+            part.extending(data);
+            return extension.method(part, lower);
+        }
+
+        private static Object find(long target, Instance object, List<Kind> classes, String name, int gives, String given, Object[] arguments) {
+            // "A class is guaranteed to be loaded and initialized by the time it receives its first message" (11.4.2),
+            // the classes it inherits from first.
+            for (int i = classes.size() - 1; i >= 0; i--) {
+                if (initialized.add(classes.get(i))) {
+                    classes.get(i).initialize();
+                }
+            }
+            Object found = methodOf(target, object, classes, name);
+            if (found != null) {
+                return entered(object, found);
+            }
+            // "A COBOL call statement to extension-name-1 must be executed before any of the methods in the class extension
+            // are invoked" (17.3).
+            String lower = name.toLowerCase(java.util.Locale.ROOT);
+            for (Kind k : classes) {
+                for (Kind e : k.extensions()) {
+                    if (!registered.contains(e) && extensionMethod(target, object, e, null, lower) != null) {
+                        throw fail("\"" + name + "\" is a method of the class extension " + e.name
+                                + ", which no CALL registered before it was invoked (17.3)");
+                    }
+                }
+            }
+            boolean isClass = object.isClass;
+            String what = isClass ? "the class object of" : "an object of";
+            String m = isClass ? ofLibrary(OF_BEHAVIOR, name) : null;
+            if (m == null) {
+                m = ofLibrary(OF_BASE, name);
+            }
+            if (m != null) {
+                return library(target, object, m, gives, given, arguments);
+            }
+            Object own = methodOf(target, object, hierarchy(object.kind), "doesNotUnderstand");
+            if (own == null) {
+                throw fail(what + " " + object.kind.name + " does not understand \"" + name + "\", so Base stops the run");
+            }
+            if (gives != GIVES_NOTHING) {
+                throw fail("not supported: \"" + name + "\", which " + what + " " + object.kind.name
+                        + " does not understand, with " + given
+                        + " after RETURNING, as the manual does not tell what it gets after \"doesNotUnderstand\"");
+            }
+            return new NotUnderstood(entered(object, own));
+        }
+
+        /** An instance method has the class object of SELF in SELFCLASS, which is made for it. */
+        private static Object entered(Instance object, Object method) {
+            if (!object.isClass) {
+                classObject(object.kind);
+            }
+            return method;
+        }
+
+        /** A message to the NilObject. */
+        private static Object toNil(String name, int gives, String given, Object[] arguments) {
+            String method = ofLibrary(OF_NIL, name);
+            if ("equal".equals(method)) {
+                if (arguments.length != 1) {
+                    throw fail("the method \"equal\" has one parameter");
+                }
+                if (!(arguments[0] instanceof Long other)) {
+                    throw fail("the method \"equal\" compares with an object, but " + arguments[0] + " is not an object reference");
+                }
+                return giveBoolean("equal", gives, given, other == 0, "PIC 99 COMP-5");
+            }
+            if ("shallowCopy".equals(method)) {
+                if (arguments.length != 0) {
+                    throw fail("the method \"shallowCopy\" has no parameters, but INVOKE has USING");
+                }
+                return giveObject("shallowCopy", gives, given, 0);
+            }
+            if ("storingObjects".equals(method)) {
+                throw fail("not supported: \"storingObjects\" of the NilObject, as its page (clnill0b) does not tell what it gives back");
+            }
+            if (method != null) {
+                throw fail("not supported: \"" + method + "\" of the NilObject, which a null object reference refers to,"
+                        + " as its page is not in the copies of the class library reference which are left");
+            }
+            if (ofLibrary(OF_BASE, name) != null || ofLibrary(OF_BEHAVIOR, name) != null) {
+                throw fail("not supported: \"" + name + "\" to the NilObject, which a null object reference refers to,"
+                        + " as the class library reference does not tell what it does with methods of Base and Behavior");
+            }
+            throw fail("the NilObject, which a null object reference refers to, does not understand \"" + name + "\", so Base stops the run");
+        }
+
+        private static void noArguments(String method, Object[] arguments) {
+            if (arguments.length != 0) {
+                throw fail("the method \"" + method + "\" has no parameters, but INVOKE has USING");
+            }
+        }
+
+        private static void givesNothing(String method, int gives, String given) {
+            if (gives != GIVES_NOTHING) {
+                throw fail("the method \"" + method + "\" gives nothing back, but INVOKE has " + given + " after RETURNING");
+            }
+        }
+
+        /** A method of Behavior or Base. */
+        private static Object library(long target, Instance object, String method, int gives, String given, Object[] arguments) {
+            boolean isClass = object.isClass;
+            Kind kind = object.kind;
+            switch (method) {
+                case "new":
+                    noArguments(method, arguments);
+                    return giveObject(method, gives, given, newObject(kind));
+                case "finalize":
+                    if (isClass) {
+                        break;
+                    }
+                    noArguments(method, arguments);
+                    object.isGone = true;
+                    return giveObject(method, gives, given, 0);
+                case "class":
+                    if (isClass) {
+                        break;
+                    }
+                    noArguments(method, arguments);
+                    return giveObject(method, gives, given, classObject(kind));
+                case "copy":
+                case "basicCopy":
+                    if (isClass) {
+                        break;
+                    }
+                    noArguments(method, arguments);
+                    Part[] parts = new Part[object.parts.length];
+                    for (int i = 0; i < parts.length; i++) {
+                        // A Part which several classes share, WITH DATA, is copied once.
+                        boolean isShared = i > 0 && object.parts[i] == object.parts[i - 1];
+                        parts[i] = isShared ? parts[i - 1] : object.parts[i] == null ? null : object.parts[i].copy();
+                    }
+                    return giveObject(method, gives, given, made(kind, parts, false));
+                case "equal":
+                    if (arguments.length != 1) {
+                        throw fail("the method \"" + method + "\" has one parameter");
+                    }
+                    if (!(arguments[0] instanceof Long other)) {
+                        throw fail("the method \"" + method + "\" compares with an object, but " + arguments[0] + " is not an object reference");
+                    }
+                    return giveBoolean(method, gives, given, other == target, "PIC 99 COMP-5");
+                case "isClass":
+                    noArguments(method, arguments);
+                    return giveBoolean(method, gives, given, isClass, isClass ? "PIC 9 COMP-5" : "PIC 99 COMP-5");
+                case "initializeClass":
+                    if (!isClass) {
+                        break;
+                    }
+                    noArguments(method, arguments);
+                    givesNothing(method, gives, given);
+                    return null;
+                case "hash":
+                    noArguments(method, arguments);
+                    return giveInteger(method, gives, given, (int) target);
+                case "respondsTo":
+                    if (!isClass) {
+                        break;
+                    }
+                    throw fail("not supported in Java yet: \"" + method + "\", which takes a CharacterArray");
+                case "className":
+                case "description":
+                    if (isClass) {
+                        break;
+                    }
+                    noArguments(method, arguments);
+                    nameForPeople(method, kind);
+                    throw fail("not supported in Java yet: \"" + method + "\", which gives a CharacterArray");
+                case "display":
+                    if (isClass) {
+                        break;
+                    }
+                    noArguments(method, arguments);
+                    givesNothing(method, gives, given);
+                    System.out.print("an instance of the class " + nameForPeople(method, kind));
+                    return null;
+                default:
+                    break;
+            }
+            String of = isClass && OF_BEHAVIOR.contains(method) ? "Behavior" : "Base";
+            String why;
+            switch (method) {
+                case "basicnew":
+                case "Name":
+                    why = ", whose page is not in the copies of the class library reference which are left";
+                    break;
+                case "className":
+                case "display":
+                    why = ", for a class object, as the class library reference does not tell what it gives";
+                    break;
+                case "description":
+                    why = ", as the class library reference does not tell what it gives for a class object";
+                    break;
+                case "implements":
+                    why = ", as the class library reference does not tell whether the methods which an instance inherits count";
+                    break;
+                default:
+                    why = "";
+            }
+            throw fail("not supported: the method \"" + method + "\" of " + of + " of the class library" + why);
+        }
+
+        private static Boolean giveBoolean(String method, int gives, String given, boolean value, String picture) {
+            if (gives == GIVES_BOOLEAN) {
+                return value;
+            }
+            if (gives == GIVES_NOTHING) {
+                throw fail("the method \"" + method + "\" gives back " + picture + ", but INVOKE has no RETURNING");
+            }
+            throw fail("the method \"" + method + "\" gives back " + picture + ", but " + given + " is not described so");
+        }
+
+        private static Long giveObject(String method, int gives, String given, long object) {
+            if (gives == GIVES_OBJECT) {
+                return object;
+            }
+            if (gives == GIVES_NOTHING) {
+                throw fail("the method \"" + method + "\" gives back an object reference, but INVOKE has no RETURNING");
+            }
+            throw fail("the method \"" + method + "\" gives back an object reference, but " + given + " is not one");
+        }
+
+        private static Integer giveInteger(String method, int gives, String given, int value) {
+            if (gives == GIVES_INTEGER) {
+                return value;
+            }
+            if (gives == GIVES_NOTHING) {
+                throw fail("the method \"" + method + "\" gives back PIC S9(9) COMP-5, but INVOKE has no RETURNING");
+            }
+            throw fail("the method \"" + method + "\" gives back PIC S9(9) COMP-5, but " + given + " is not described so");
+        }
+
+        /** The name of a class which the class library gives people. */
+        private static String nameForPeople(String method, Kind kind) {
+            if (!kind.word.toLowerCase(java.util.Locale.ROOT).equals(kind.name)) {
+                throw fail("not supported: \"" + method + "\" of an object of " + kind.word + ", whose file is \"" + kind.name
+                        + "\": whether the class library takes the name of CLASS-ID or that of the file, the manual does not tell");
+            }
+            return kind.name;
+        }
+    }
 }

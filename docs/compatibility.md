@@ -173,6 +173,33 @@ taken here unless `--precompiler-option COMMON_PARSER=YES` is given, which refus
 a host table without indicators which gets a text too long is refused, as the guide of 8.0.5 has ORA-01406
 for it (10-6).
 
+OpenESQL, the precompiler of Micro Focus, cannot be chosen: its SQL is parsed, whatever `--sql` says.
+
+| Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
+| --- | --- | --- | --- | --- | --- | --- |
+| OpenESQL (Micro Focus) | Visual COBOL 11.0 | manual ¹⁶ | ✘ | ✘ | ✘ ¹⁶ | ✔ 埋め込み SQL 文, Japanese HTML ([reference](../reference/README.md)) |
+
+¹⁶ Each statement of 埋め込み SQL 文 (HRDBRHESQLOE01) is parsed, with the formats of its syntax and the
+examples of its pages (the test `openesql` of the parser): `EXECSP`, `QUERY ODBC`, `BEGIN TRAN`,
+`SAVE TRANSACTION`, `GET NEXT RESULT SET`, `RESET CONNECTION`, `SYNCPOINT`, `GET HDBC`, `GET HENV`,
+`BIND`, `GET` and `UNBIND CONNECTION`, `INTO` before an `INSERT`, `UPDATE` or `DELETE` with the
+`OUTPUT` of SQL Server, `FOR` before `AT`, the options of `DECLARE CURSOR`, its cursors of stored
+procedures, of `QUERY ODBC` and of `OUTPUT`, `:R = CALL` and named and directed parameters, the six
+formats of `CONNECT` with `WITH PROMPT` and `RETURNING`, `SET AUTOCOMMIT`, `CONCURRENCY`, `OPTION`,
+`SCROLLOPTION`, `TRANSACTION ISOLATION`, `TRACELEVEL` and `ERRORMAP`, `SET :H = CURRENT CONNECTION`,
+`CURRENT DATABASE` and `OPTION`, `GET CURRENT DIAGNOSTICS`, `DESCRIBE CURSOR`, `FETCH PREVIOUS`,
+`WHENEVER ... PERFORM` without `DO`, `ROLLBACK TO` without `SAVEPOINT`, `TRAN` of `COMMIT` and
+`ROLLBACK`, `INSERT` without `INTO`, and `INTO` after `FROM`, as in the example of `SET OPTION`. The
+example of `QUERY ODBC` has `TABLETYPE` where its syntax has `TYPE`; both are taken. What OpenESQL
+shares with Pro\*COBOL and Db2 is one grammar; the semantics know which host variables these statements
+set (`GET HDBC`, the result of `CALL`, `RETURNING` of `CONNECT`), and `WHENEVER ... PERFORM` performs the
+paragraph, as `DO PERFORM` does. When a program is executed, what is only of OpenESQL is refused, with the
+reason: no mode chooses OpenESQL yet, which is a gap of this implementation, not of the manual (see todo.md). Searched on the web (2026-12-17) for what the manual leaves
+open, with "OpenESQL "QUERY ODBC" TABLETYPE Micro Focus" and "Micro Focus OpenESQL "SET :host_variable"
+"OPTION" DATEDELIM embedded SQL": the results show the same example with `TABLETYPE` in the English pages of
+Visual COBOL 3.0 and 6.0 on microfocus.com; nothing was found on what `SET :H = OPTION` with a value means, nor on the character
+of `DATEDELIM` without quotes, which is not taken.
+
 ### Compilers which are not compared
 
 Some vendors do not permit that their compilers are executed to compare the results with those
@@ -1031,8 +1058,10 @@ open points (references with `XMLSS` in native code; the case of the letters of 
 declaration for a receiver which is not national, and names which start with `xml`) are in none, and Enterprise
 Developer 3.0 and 4.0 do not have the sentence on references at all. Net Express 4.0 (`lrpdfc`) and 5.0 (`lhclan`) and
 Server Express 4.0 (`lrclan`) have `XML PARSE` with the events of IBM Enterprise COBOL 3, which is `COMPAT`; Net
-Express 3.0 and 3.1, Server Express 1.0 to 5.0 and Object COBOL 4.1 have no XML statements. The contents of Net
-Express 5.0 list a page for `XML GENERATE` (`lhpdfc0g.htm`), which the copy here does not have (2026-12-17). The
+Express 3.0 and 3.1, Server Express 1.0 to 5.0 and Object COBOL 4.1 have no XML statements. Net
+Express 5.0 has `XML GENERATE` (`lhpdfc0g.htm`, fetched later) in the words of IBM Enterprise COBOL 3, without `WITH
+XML-DECLARATION`, and tells none of the four points: its only example of `hex.` is pairs of zero digits, which show no
+letters. Its conversion of floating-point items is that of the pages of Visual COBOL. The
 default `COMPAT` of Net Express (GUID-DC36414C) is not that of Visual COBOL.
 
 ### Object-oriented COBOL of IBM
@@ -1237,6 +1266,28 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   executing, as the page tells only that it destroys one "if it is not on the stack";
   `description`, whose value the pages do not tell, the methods for dependents and
   `prepareToBeSaved`. ThreadedCallback is not executed.
+- The ExceptionManager (`Exceptionmanager is class "exptnmgr"`, clexpt00): `register` stores a
+  Callback as the exception handler of an object or a class object of a class written in COBOL
+  (clexpt06, 20.2.3), and `cancel` removes it, giving back 1, or 0 if none was registered
+  (20.2.4). `raiseException` (20.2.2), which the page of Base does not list, and
+  `raiseExceptionWithTextCollection` of Base (clbase1n) call the handler registered for the
+  object, or else for its class (20.2.2), with the object, the PIC X(4) COMP-5 exception
+  number and, for the second, null or an OrderedCollection of CharacterArrays, which "is
+  optional" (clexpt06); the INVOKE then gets what the handler gives back and the program goes
+  on after it (20.2.2, 8.3). The handler gets these parameters in the order of the class page.
+  The tutorial gives the number first (8.3), and the framework chapter and the class page give
+  the object first (20.2.5, clexpt06). Refused: an exception with no handler, as the system
+  exception handler "displays the error number and message", and the message is in a message
+  file; a handler registered only for a class which the class of the object inherits from; a
+  second `register` for one object; an entryCallback as the handler; handlers for objects of the
+  class library, whose exceptions are still not handled. Texts which are missing, so these are
+  refused too: the message files, that of the class library with its "approximately ninety
+  exception conditions" (8.1) and their numbers among them, which `errorMessage`,
+  `registermessagefile`, `querymessagefile` and `registermessagestring` depend on, as their
+  offsets depend on the files registered before; `setSystemHandler`, as the system handler also
+  gets those exceptions; the pages of `cancel`, `errorMessage` and `getSystemHandler`
+  which are not in the copies of Server Express 2.0; and
+  MessageFileHandler (clmsgf00), which reads National Language files.
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
   case, -G and -P, the defaults which all pages give; A, L and Q change nothing here. W is kept:
   with +W the WORKING-STORAGE of an object or class object is its object storage, one copy for
@@ -2013,7 +2064,7 @@ only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and Gnu
 | `EXEC DLI`, `CALL 'CBLTDLI'`, `CALL 'AIBTDLI'` | ◐ only with `--input`, which has the PCBs, the databases and the messages; the [common calls and commands](dli.md#calls-and-commands) |
 | `JSON GENERATE`, `XML GENERATE` | ◐ for IBM, Micro Focus and GnuCOBOL, see [XML and JSON](#xml-and-json) |
 | `JSON PARSE`, `XML PARSE` | ◐ for IBM and Micro Focus; cobc 3.2 does not have them |
-| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback and entryCallback of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
+| Object-oriented COBOL: classes, methods, `INVOKE`, object references | ◐ for IBM, of classes written in COBOL, see [above](#object-oriented-cobol-of-ibm); for Micro Focus, of classes written in COBOL and their class extensions, with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet, COBOLComp5, cobolcompx, cobolpicx, Callback, entryCallback and ExceptionManager of the class library, by Server Express 2.0, see [above](#object-oriented-cobol-of-micro-focus) |
 | `RECURSIVE` | ✔ for IBM, but not with pointers. For Micro Focus a program with a `LOCAL-STORAGE SECTION` is recursive, and so are the programs in it; one with `RECURSIVE` and without that section is refused, as the manual tells both that it is recursive and that only a program with a `LOCAL-STORAGE SECTION` can be called again (HRLHLHPDFX02, HRLHLHPDF306) |
 
 ## Translating to Java
@@ -2045,7 +2096,7 @@ is refused with the name of the rule, such as `run.arithmetic = "limited-31"`: s
 | Pointers, `ADDRESS OF`, `SET ADDRESS OF` | ◐ a pointer is a number, the address which `cobaltite run` gives, so the same addresses are shown: `SET`, `SET UP BY` and `DOWN BY` (for Micro Focus within the record), all comparisons, `DISPLAY`, `MOVE` of a pointer, groups with pointers used as a whole, `INITIALIZE`, also `REPLACING DATA-POINTER`, `CALL` with pointers, records of the `LINKAGE SECTION` and of files, parameters whose address the program uses, which are then where the argument is, also when the program which calls only passes on its own parameter, copies `BY CONTENT` and `BY VALUE` for them, which have storage of their own until the call ends, parameters of parameterized sections, `BY REFERENCE` where the argument is and `BY CONTENT` a copy with storage of its own for each argument, `GIVING ADDRESS OF` of Micro Focus, `ALLOCATE` and `FREE`, and `SET ... TO ENTRY` with `CALL` through the pointer. Storage which is gone after `CANCEL`, or for `LOCAL-STORAGE` after the call, ends the program where its address is used, as in the interpreter. Refused: a record where a pointer says passed on to a parameter whose address is used, as Java does not know which storage it is in, and the address of a program in another one |
 | `BY VALUE`, `RETURNING` | ◐ items need the same description as the parameters. For GnuCOBOL not `RETURNING` with an item. `OMITTED` ✘ |
 | Nested programs, with `COMMON` and `GLOBAL` | ✔ |
-| Classes, methods, `INVOKE`, object references | ✘ |
+| Classes, methods, `INVOKE`, object references | ◐ for Micro Focus, of classes written in COBOL, with Base and Behavior of the class library and the NilObject, as `run` has them; a method can invoke itself; the WORKING-STORAGE of a method, which all its invocations share; the `PROCEDURE DIVISION` of a class; `WITH DATA`; class extensions, which a `CALL` registers. Not yet the other classes of the class library. Refused: a group or an area in the WORKING-STORAGE of a method, a group, table or redefinition which a class inherits `WITH DATA`, the class WORKING-STORAGE or `PROCEDURE DIVISION` of a class extension, "copy" of an object whose data has groups or tables, and two methods of one paragraph whose names differ only in case. `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it. For IBM ✘: its classes are Java classes on z/OS, and Java code for them would have to fit those, see [Translating to Java](java.md) |
 | `SEQUENTIAL` and `LINE SEQUENTIAL` files, also with several record layouts | ✔ |
 | `OPTIONAL` files | ✔ with the statuses of the interpreter, also for missing directories |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |

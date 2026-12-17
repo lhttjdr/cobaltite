@@ -12,7 +12,8 @@ impl Translator<'_> {
     /// `startLocalStorage()` sets anew for each call: the objects which it makes are kept as
     /// they are.
     pub fn frame_methods(&mut self, local: &[String], out: &mut Vec<String>) {
-        if !self.ir.is_recursive {
+        // [MF] Each invocation of a method is an object of its own.
+        if !self.ir.is_recursive || matches!(self.ir.unit, cobaltite_ir::Unit::Method(_)) {
             return;
         }
         // What is kept, and how it is given back from `f`.
