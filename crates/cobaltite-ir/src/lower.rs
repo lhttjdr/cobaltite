@@ -47,6 +47,8 @@ pub(crate) struct Lowerer<'a> {
     /// If the SQL is for OpenESQL of Micro Focus, by `sql = "openesql"` or the SQL directive in the
     /// source: what the options of that change.
     pub open_esql: Option<cobaltite_rules::options::OpenEsqlOptions>,
+    /// ERRORMAP of OpenESQL.
+    pub error_map: Option<String>,
     pub id: sem::ProgramId,
     /// The names of all programs of the source.
     pub programs_named: Vec<&'a str>,
@@ -295,6 +297,7 @@ fn program<'a>(
         program: p,
         oracle: model.pro_cobol.then_some(model.oracle),
         open_esql: p.settings.open_esql.or(model.open_esql.then(Default::default)),
+        error_map: p.settings.error_map.clone(),
         id,
         programs_named: model.programs.iter().map(|q| q.name.as_str()).collect(),
         nested_named: model.programs.iter().filter(|q| q.parent.is_some()).map(|q| q.name.as_str()).collect(),

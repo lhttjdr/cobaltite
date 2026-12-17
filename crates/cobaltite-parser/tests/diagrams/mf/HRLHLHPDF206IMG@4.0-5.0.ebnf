@@ -15,13 +15,6 @@ known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | MF:20 accepted | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"COBOL370" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"OS390" not flagged | the same
 known: SELECT FN1 ASSIGN EXTF1 PASSWORD IS DN4 | FLAG"ENTCOBOL" not flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL | FLAG"ISO2002" flagged | LOCK MODE is boxed MF and XOPEN in 3.0 to 5.0 (lrpdf206 to 209, HRLHLHPDF206 to 209IMG of 4.0); 6.0 to 11.0 box it ISO2002, MF and XOPEN, and the grammar follows them, as FLAG is not by level
-known: SELECT FN1 ASSIGN EXTF1 LOCK MODE MANUAL | FLAG"ISO2002" flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK IS MANUAL | FLAG"ISO2002" flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK AUTOMATIC | FLAG"ISO2002" flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON RECORD | FLAG"ISO2002" flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON MULTIPLE RECORD | FLAG"ISO2002" flagged | the same
-known: SELECT FN1 ASSIGN EXTF1 LOCK MANUAL WITH LOCK ON RECORDS | FLAG"ISO2002" flagged | the same
 known: SELECT FN1 ASSIGN DISK | MF:21 flagged | the rules of 6.0 to 11.0 allow what their drawing leaves out: DISK without external-file-reference, data-name-1 or literal-1 names the file of VALUE OF FILE-ID, else file-name-1 (HRLHLHPDF209, "external-file-reference、data-name-1、または literal-1 なしで DISK を使用し、FROM オプションを使用しない場合、ファイル記述内の VALUE OF FILE-ID 句で名前が指定されたディスク ファイルが指定される"), KEYBOARD, DISPLAY, PRINTER and PRINTER-1 name the console and the printers ("KEYBOARD はコンソール入力を意味する"), and the keyword is ignored only when a name follows ("…のいずれかの後に external-file-reference、data-name-1、または literal-1 が続く場合、そのキーワードは無視される"); so a device name stands alone at every level
 known: SELECT FN1 ASSIGN DISK | MF:22 flagged | the same
 known: SELECT FN1 ASSIGN DISK | MF flagged | the same

@@ -74,6 +74,9 @@ pub struct Description {
     pub sql: Vec<Answer>,
     /// For SQL statements without an answer, if they do not get anything.
     pub other_sql: Option<Ending>,
+    /// The error maps of OpenESQL which ERRORMAP names, each with its records as the .emap file has them
+    /// (SQL エラー マッピング, GUID-7736738D of Visual COBOL 11.0).
+    pub error_maps: BTreeMap<String, Vec<MapRecord>>,
     /// The files of BFILEs of Pro*COBOL, which the server has (Pro*COBOL Programmer's Guide 10.2, 13-1, 13-6).
     pub bfiles: Vec<Bfile>,
     /// The SQLCODE if there are no more rows, if the description says it.
@@ -231,11 +234,186 @@ pub struct Ending {
     pub warnings: Vec<u8>,
 }
 
+/// A record of an error map of OpenESQL: `{SC-ret-val|0},{SS-ret-val|0},[msg-substr],SC-repl-val,SS-repl-val,[msg-substr-repl-val]`
+/// (GUID-7736738D).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MapRecord {
+    /// The SQLCODE and the SQLSTATE which it is for; 0 and 00000 are for any.
+    pub code: Option<i32>,
+    pub state: Option<String>,
+    /// What the whole message has to have, in its case.
+    pub substring: Option<String>,
+    pub new_code: i32,
+    pub new_state: String,
+    pub message: MapMessage,
+}
+
+/// What a record of an error map does to the message: nothing if it is left out, spaces and a length of 0
+/// with `~`, or another one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MapMessage {
+    Kept,
+    Cleared,
+    Text(String),
+}
+
+impl MapRecord {
+    fn of(text: &str) -> Result<MapRecord, String> {
+        let fields: Vec<String> = map_fields(text)?.into_iter().map(|(f, quoted)| if quoted { f } else { f.trim().to_string() }).collect();
+        if !(5..=6).contains(&fields.len()) {
+            return Err(format!("{text:?} has {} values, but a record has 5 or 6", fields.len()));
+        }
+        let code = |f: &str| f.trim().parse::<i32>().map_err(|_| format!("{f:?} in {text:?} is not an SQLCODE"));
+        let state = |f: &str| {
+            let f = f.trim();
+            if f.chars().count() == 5 { Ok(f.to_string()) } else { Err(format!("{f:?} in {text:?} is not an SQLSTATE of 5 characters")) }
+        };
+        let (old_code, old_state) = (code(&fields[0])?, state(&fields[1])?);
+        // The page tells ~ as what the message becomes, but this one is what is looked for.
+        let substring = match fields[2].as_str() {
+            "" => None,
+            "~" => return Err(format!("~ in {text:?} is where the record has what the message has to have, and its page tells ~ only as what the message becomes (GUID-7736738D)")),
+            s => Some(s.to_string()),
+        };
+        let message = match fields.get(5).map(String::as_str) {
+            None | Some("") => MapMessage::Kept,
+            Some("~") => MapMessage::Cleared,
+            Some(m) => MapMessage::Text(m.to_string()),
+        };
+        Ok(MapRecord {
+            code: (old_code != 0).then_some(old_code),
+            state: (old_state != "00000").then_some(old_state),
+            substring,
+            new_code: code(&fields[3])?,
+            new_state: state(&fields[4])?,
+            message,
+        })
+    }
+
+    /// Whether it is for this SQLCODE, SQLSTATE and message.
+    pub fn is_for(&self, code: i32, state: Option<&str>, message: Option<&str>) -> bool {
+        self.code.is_none_or(|c| c == code)
+            && self.state.as_deref().is_none_or(|s| state == Some(s))
+            && self.substring.as_deref().is_none_or(|s| message.is_some_and(|m| m.contains(s)))
+    }
+}
+
+/// The values of a record, separated by commas, and whether each is in quotes: one in single or double
+/// quotes may have commas, and is without its quotes.
+fn map_fields(text: &str) -> Result<Vec<(String, bool)>, String> {
+    let (mut out, mut field, mut quote, mut quoted) = (Vec::new(), String::new(), None, false);
+    for c in text.chars() {
+        match (quote, c) {
+            (Some(q), c) if c == q => quote = None,
+            (Some(_), c) => field.push(c),
+            (None, '\'' | '"') if field.trim().is_empty() && !quoted => {
+                field.clear();
+                (quote, quoted) = (Some(c), true);
+            }
+            (None, ',') => out.push((std::mem::take(&mut field), std::mem::take(&mut quoted))),
+            (None, c) if quoted && c.is_whitespace() => {}
+            (None, c) if quoted => return Err(format!("{text:?} has {c:?} after a value in quotes")),
+            (None, c) => field.push(c),
+        }
+    }
+    if quote.is_some() {
+        return Err(format!("{text:?} has a quote which is not closed"));
+    }
+    out.push((field, quoted));
+    Ok(out)
+}
+
 /// A value in a row.
 #[derive(Clone, Debug)]
 pub enum Cell {
     Null,
     Value(Value),
+    /// A date, a time or a timestamp of the database, for OpenESQL, whose DATE, TIME and TSTAMPSEP tell how
+    /// it is put into a PIC X host variable: `{ date = "2026-12-17" }`, `{ time = "13:05:09" }`,
+    /// `{ timestamp = "2026-12-17 13:05:09.123456" }` (OpenESQL 日付時刻データ型の処理, GUID-E8BBD698).
+    Datetime(Datetime),
+}
+
+/// Year, month and day; hour, minute and second; the digits of the fraction of a second, as they are
+/// given, as how many there are depends on the platform (GUID-297498B4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Datetime {
+    pub date: Option<(u32, u32, u32)>,
+    pub time: Option<(u32, u32, u32)>,
+    pub fraction: Option<String>,
+}
+
+impl Datetime {
+    /// As ISO 8601 has it: yyyy-mm-dd, hh:mm:ss, or both with a space between them.
+    pub fn iso(&self) -> String {
+        let date = self.date.map(|(y, m, d)| format!("{y:04}-{m:02}-{d:02}"));
+        let time = self.time.map(|(h, m, s)| format!("{h:02}:{m:02}:{s:02}{}", self.fraction.as_ref().map_or(String::new(), |f| format!(".{f}"))));
+        [date, time].into_iter().flatten().collect::<Vec<_>>().join(" ")
+    }
+
+    /// `2026-12-17`
+    pub fn date_of(text: &str) -> Option<(u32, u32, u32)> {
+        let b = text.as_bytes();
+        if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+            return None;
+        }
+        let (y, m, d) = (number(&text[0..4])?, number(&text[5..7])?, number(&text[8..10])?);
+        ((1..=12).contains(&m) && (1..=days_in(y, m)).contains(&d)).then_some((y, m, d))
+    }
+
+    /// `13:05:09`
+    pub fn time_of(text: &str) -> Option<(u32, u32, u32)> {
+        let b = text.as_bytes();
+        if b.len() != 8 || b[2] != b':' || b[5] != b':' {
+            return None;
+        }
+        let (h, m, s) = (number(&text[0..2])?, number(&text[3..5])?, number(&text[6..8])?);
+        (h < 24 && m < 60 && s < 60).then_some((h, m, s))
+    }
+
+    fn of(key: &str, text: &str) -> Option<Datetime> {
+        let no_fraction = |date, time| Some(Datetime { date, time, fraction: None });
+        match key {
+            "date" => no_fraction(Some(Datetime::date_of(text)?), None),
+            "time" => no_fraction(None, Some(Datetime::time_of(text)?)),
+            "timestamp" => {
+                let (date, rest) = text.split_once(' ')?;
+                let (time, fraction) = match rest.split_once('.') {
+                    Some((time, f)) if !f.is_empty() && f.len() <= 9 && f.bytes().all(|c| c.is_ascii_digit()) => (time, Some(f.to_string())),
+                    Some(_) => return None,
+                    None => (rest, None),
+                };
+                Some(Datetime { date: Some(Datetime::date_of(date)?), time: Some(Datetime::time_of(time)?), fraction })
+            }
+            _ => None,
+        }
+    }
+}
+
+/// Digits only.
+pub fn number(text: &str) -> Option<u32> {
+    if text.is_empty() || !text.bytes().all(|c| c.is_ascii_digit()) { None } else { text.parse().ok() }
+}
+
+/// In the Gregorian calendar.
+pub fn days_in(year: u32, month: u32) -> u32 {
+    match month {
+        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        _ => 31,
+    }
+}
+
+/// `{ date = "2026-12-17" }` and the like: `None` if it is not one of them, an error if it is one which is wrong.
+fn datetime_cell(v: &Toml) -> Option<Result<Cell, String>> {
+    let t = v.as_inline_table().filter(|t| t.len() == 1)?;
+    let (key, value) = t.iter().next()?;
+    if !["date", "time", "timestamp"].contains(&key) {
+        return None;
+    }
+    let wrong = || format!("{key} must be a text such as {}", match key { "date" => "\"2026-12-17\"", "time" => "\"13:05:09\"", _ => "\"2026-12-17 13:05:09.123456\"" });
+    Some(value.as_str().and_then(|text| Datetime::of(key, text)).map(Cell::Datetime).ok_or_else(wrong))
 }
 
 /// `"101"`: the first one and the third one are on.
@@ -371,6 +549,7 @@ impl Description {
             calls: Vec::new(),
             sql: Vec::new(),
             other_sql: None,
+            error_maps: BTreeMap::new(),
             not_found: None,
             bfiles: Vec::new(),
         };
@@ -519,6 +698,14 @@ impl Description {
             "calls" => self.calls = tables(key, item)?.into_iter().map(|t| call(t, source)).collect::<Read<_>>()?,
             "sql" => self.sql = tables(key, item)?.into_iter().map(|t| answer(t, source)).collect::<Read<_>>()?,
             "bfiles" => self.bfiles = tables(key, item)?.into_iter().map(bfile).collect::<Read<_>>()?,
+            "error-maps" => {
+                for (name, records) in table(key, item)?.iter() {
+                    let wrong = || (format!("the error map {name} must be a list of records, such as [\"1, 21000, , -811, 21000\"]"), records.span());
+                    let all = records.as_array().ok_or_else(wrong)?;
+                    let read = all.iter().map(|r| r.as_str().ok_or_else(wrong).and_then(|t| MapRecord::of(t).map_err(|why| (format!("in the error map {name}: {why}"), records.span()))));
+                    self.error_maps.insert(name.to_string(), read.collect::<Read<_>>()?);
+                }
+            }
             "other-sql" => {
                 let (mut ending, mut has_code) = (Ending::default(), false);
                 for (key, item) in table(key, item)?.iter() {
@@ -771,7 +958,7 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
 fn with_of(item: &Item) -> Read<Vec<(String, Cell)>> {
     let one = |(name, value): (&str, &Item)| {
         let cell = value.as_value().and_then(cell_of).filter(|c| !matches!(c, Cell::Value(Value::Bytes(_))));
-        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number or {{ null = true }}"), value.span()))?;
+        let cell = cell.ok_or_else(|| (format!("{name} must be a text, a number, a date, a time, a timestamp or {{ null = true }}"), value.span()))?;
         Ok((name.trim_start_matches(':').replace(' ', "").to_uppercase(), cell))
     };
     table("with", item)?.iter().map(one).collect()
@@ -847,7 +1034,10 @@ pub fn is_string(kind: i32) -> bool {
 fn cell_of(v: &Toml) -> Option<Cell> {
     match v.as_inline_table().filter(|t| t.len() == 1 && t.contains_key("null")) {
         Some(t) => (t.get("null").and_then(Toml::as_bool) == Some(true)).then_some(Cell::Null),
-        None => value_in(v).map(Cell::Value),
+        None => match datetime_cell(v) {
+            Some(cell) => cell.ok(),
+            None => value_in(v).map(Cell::Value),
+        },
     }
 }
 
@@ -858,7 +1048,10 @@ fn rows_of(item: &Item) -> Read<Rc<[Vec<Cell>]>> {
         if let Some(t) = v.as_inline_table().filter(|t| t.len() == 1 && t.contains_key("null")) {
             return if t.get("null").and_then(Toml::as_bool) == Some(true) { Ok(Cell::Null) } else { Err(wrong(v.span())) };
         }
-        let problem = || ("a value must be a text, a number, { hex = \"00FF\" } or { null = true }".to_string(), v.span());
+        if let Some(cell) = datetime_cell(v) {
+            return cell.map_err(|why| (why, v.span()));
+        }
+        let problem = || ("a value must be a text, a number, { hex = \"00FF\" }, { date = \"2026-12-17\" }, { time = \"13:05:09\" }, { timestamp = \"2026-12-17 13:05:09.123456\" } or { null = true }".to_string(), v.span());
         value_in(v).map(Cell::Value).ok_or_else(problem)
     };
     let row = |v: &Toml| v.as_array().ok_or_else(|| wrong(v.span()))?.iter().map(cell).collect::<Read<Vec<_>>>();

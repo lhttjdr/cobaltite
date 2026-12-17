@@ -158,7 +158,7 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), shared: HashMap::new(), not_understood: Vec::new(), extensions: Vec::new(), initialized: Vec::new(), handlers: Vec::new(), sortings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
+    let mut m = Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), sortings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default() };
     m.set_switches(switches);
     m.set_debugging(debugging);
     m.started = m.time_now().ok();
@@ -177,6 +177,8 @@ pub fn run_in(programs: &[Program], world: World) -> Result<i32, Failure> {
     }
     m.main_parameters()?;
     let result = m.run();
+    // CSPG, at the end of the task, also by STOP RUN.
+    let result = result.and_then(|code| crate::description::cics::exec::Maps::cspg_after_task(&mut m).map(|_| code).map_err(|p| p.at(0, &Position::default())));
     let result = result.and_then(|code| crate::description::dli::exec::Units::dli_ends(&mut m).map(|_| code).map_err(|p| p.at(0, &Position::default())));
     let result = result.and_then(|code| m.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
     // Also after a failure, so that they have what was written before it.
@@ -321,6 +323,8 @@ struct Machine<'a> {
     extensions: Vec<usize>,
     /// [MF] The classes whose PROCEDURE DIVISION was executed, or is being executed (11.4.2).
     initialized: Vec<usize>,
+    /// [MF] The delegate of each object which "setDelegate" gave one (clbase1x).
+    delegates: HashMap<usize, usize>,
     /// [MF] The exception handlers which "register" of the ExceptionManager registered: each
     /// object or class object, with its Callback.
     handlers: Vec<(usize, usize)>,

@@ -245,6 +245,16 @@ impl<'a> Machine<'a> {
             }
             HandleCondition | IgnoreCondition | HandleAid | HandleAbend | Push | Pop => self.handle(c)?,
             Start => self.starts(c)?,
+            // The task ends, as by RETURN at link level 0, and CSPG shows the pages (dfhp320).
+            SendPage if has(c, "RELEASE") => {
+                let had = self.cics.state.message.is_some();
+                self.common_command(c)?;
+                if had && self.cics.state.paged.is_some() {
+                    let depth = self.cics.levels.first().map_or(0, |l| l.depth);
+                    self.unwind(depth);
+                    return Ok(Next::To(None));
+                }
+            }
             Assign => self.assigns(c)?,
             _ => self.common_command(c)?,
         }

@@ -41,6 +41,10 @@ pub struct Sql<P> {
     /// Visual COBOL 11.0), with what the options of its SQL directive change.
     #[serde(default)]
     pub open_esql: Option<cobaltite_rules::options::OpenEsqlOptions>,
+    /// ERRORMAP of OpenESQL: the name of the error map which changes the SQLCODE, SQLSTATE and message
+    /// which the program gets (GUID-E6B632EE, GUID-7736738D of Visual COBOL 11.0).
+    #[serde(default)]
+    pub error_map: Option<String>,
     /// For Pro*COBOL with DYNAMIC=ANSI: DESCRIBE INPUT | OUTPUT ... USING DESCRIPTOR, and
     /// whether it is INPUT.
     pub describes_ansi: Option<(AnsiDescriptor<P>, bool)>,
@@ -685,6 +689,7 @@ impl<P> Sql<P> {
             at: self.at.as_ref().map(|t| t.map(f)),
             oracle: self.oracle,
             open_esql: self.open_esql,
+            error_map: self.error_map.clone(),
             describes_ansi: self.describes_ansi.as_ref().map(|(d, is_input)| (d.map(f), *is_input)),
             using_ansi: self.using_ansi.as_ref().map(|d| d.map(f)),
             into_ansi: self.into_ansi.as_ref().map(|d| d.map(f)),

@@ -83,6 +83,167 @@ fn sorted_collection() {
     check("oo-sorted", fixture("oo-sorted-mf"));
 }
 
+/// The methods of the sequenced collections which look for elements: "firstIndexOf",
+/// "lastIndexOf" (clseqn0h, clseqn0p), "isat" (cldyar0i), "firstIndexOfIdentity", "isatIdentity"
+/// (clseqn0i, clseqn0m) and "indexOfSubCollection" (clseqn0q); "replaceAll" (clseqn0w),
+/// "addAllFirst" (clordc03), "addSubCollectionLast" (clordc0b) and "atAllPut" (clseqn01); and
+/// "addSubCollectionFirst" with a Bag, which raises an exception (clordc0a).
+#[test]
+fn sequenced_collections() {
+    check("oo-sequences", fixture("oo-sequences-mf"));
+}
+
+/// What the pages of the sequenced collections do not tell, refused as in the interpreter:
+/// indices in the other order (clseqn0h), identity of elements "ofValues" (clseqn0i), an empty
+/// subcollection (clseqn0q), and "removeFirstandFinalize" (cldyar0r).
+#[test]
+fn sequenced_collections_refused() {
+    let make = "INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nMOVE 2 TO L\n";
+    check_library("oo-sequences-range", &format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
+        INVOKE D \"add\" USING S\nINVOKE D \"add\" USING S\nMOVE 1 TO I\nINVOKE D \"firstIndexOf\" USING S L I RETURNING L"));
+    check_library("oo-sequences-identity", &format!("{make}INVOKE Array \"ofValues\" USING COBOLComp5 L RETURNING D\n\
+        INVOKE D \"atAllPut\" USING I\nINVOKE D \"firstIndexOfIdentity\" USING I L L RETURNING L"));
+    check_library("oo-sequences-empty", &format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
+        INVOKE OrderedCollection \"ofReferences\" USING I RETURNING T\nINVOKE D \"add\" USING S\nMOVE 1 TO L\n\
+        INVOKE D \"indexOfSubCollection\" USING T L RETURNING L"));
+    check_library("oo-sequences-finalize", &format!("{make}INVOKE OrderedCollection \"ofReferences\" USING I RETURNING D\n\
+        INVOKE D \"add\" USING S\nMOVE 1 TO L\nINVOKE D \"removeFirstandFinalize\" USING L"));
+}
+
+/// Instances of Association and of its clones: "key" and "keyData" (classn0k, classn0l), "getkey"
+/// and "getData" (classn0e, classn0b), "setkey" and "setData" (classn0r, classn0q), and the sizes
+/// and templates of the parts (classn0c, classn0f, classn04, classn0m, classn0d, classn0g,
+/// classn05, classn0n, classn02, classn0t).
+#[test]
+fn association_instances() {
+    check("oo-associations", fixture("oo-associations-mf"));
+}
+
+/// A Dictionary "ofAssociations", which stores instances of Association (cldict0r, opfwcl):
+/// "add" (cldict01), "at" (cldict05), "atPut" (cldict07), "associationAt" (cldict02),
+/// "includesAssociation" (cldict0p), "removeAssociation" (cldict0y), "includesKey" (cldict0j),
+/// "removeKey" (cldict0z), "size", "isEmpty", and "at" of a key which it does not have, which
+/// raises an exception (cldict05).
+#[test]
+fn dictionary_of_associations() {
+    check("oo-dictassoc", fixture("oo-dictassoc-mf"));
+}
+
+/// A program with a clone of Association of a key of three characters and data of COBOLComp5,
+/// a Dictionary "ofAssociations" of it, D, and an association in it, A, then `statements`.
+fn associations(statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Association IS CLASS \"associtn\"\n    Dictionary IS CLASS \"dictinry\"\n    \
+         IdentityDictionary IS CLASS \"idictnry\"\n    CharacterArray IS CLASS \"chararry\"\n    COBOLComp5 IS CLASS \"comp5\"\n    cobolpicx IS CLASS \"picx\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 C OBJECT REFERENCE.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 D OBJECT REFERENCE.\n\
+         01 P OBJECT REFERENCE.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+         01 N PIC S9(9) COMP-5 VALUE 3.\n01 K PIC X(3).\n01 V PIC S9(9) COMP-5.\n01 R PIC 99 COMP-5.\n01 X PIC X(6) VALUE \"banana\".\n\
+         PROCEDURE DIVISION.\n    INVOKE cobolpicx \"newClass\" USING N RETURNING T\n    SET S TO COBOLComp5\n    INVOKE Association \"newClass\" USING T S RETURNING C\n    \
+         INVOKE Dictionary \"ofAssociations\" USING C N RETURNING D\n    MOVE \"abc\" TO K\n    MOVE 42 TO V\n    INVOKE C \"keyData\" USING K V RETURNING A\n    \
+         INVOKE D \"add\" USING A\n{statements}\n    STOP RUN.\n"
+    )
+}
+
+/// An IdentityDictionary "ofAssociations", which finds "the same object reference as myKey"
+/// (clidic00), and what the pages of a Dictionary "ofAssociations" do not tell, refused as in the
+/// interpreter: another association with the key of one which it holds (cldict01, cldict0p),
+/// "removeAssociation" of one which it does not hold (cldict0y), "setkey" of one which it holds,
+/// an instance of another template (cldict0r) and "includes".
+#[test]
+fn dictionary_of_associations_as_in_the_interpreter() {
+    let other = "MOVE 1 TO V\nINVOKE C \"keyData\" USING K V RETURNING B\n";
+    let groups = [
+        associations(
+            "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING S\nINVOKE CharacterArray \"withLengthValue\" USING N X RETURNING T\n\
+             INVOKE IdentityDictionary \"ofAssociations\" USING Association N RETURNING D\nINVOKE Association \"key\" USING S RETURNING A\n\
+             INVOKE D \"add\" USING A\nINVOKE D \"includesKey\" USING T RETURNING R\nDISPLAY R\nINVOKE D \"includesKey\" USING S RETURNING R\nDISPLAY R\n\
+             INVOKE D \"at\" USING S RETURNING P\nIF P = NULL DISPLAY \"null\" END-IF\nINVOKE D \"atPut\" USING S T\nINVOKE A \"getData\" RETURNING P\n\
+             IF P = T DISPLAY \"data\" END-IF",
+        ),
+        associations(&format!("{other}INVOKE D \"add\" USING B")),
+        associations(&format!("{other}INVOKE D \"includesAssociation\" USING B RETURNING R")),
+        associations(&format!("{other}INVOKE D \"removeAssociation\" USING B")),
+        associations("MOVE \"xyz\" TO K\nINVOKE A \"setkey\" USING K"),
+        associations("INVOKE Association \"key\" USING D RETURNING B\nINVOKE D \"add\" USING B"),
+        associations("INVOKE D \"includes\" USING V RETURNING R"),
+        associations("MOVE \"xyz\" TO K\nINVOKE D \"associationAt\" USING K RETURNING B"),
+    ];
+    for (n, g) in groups.into_iter().enumerate() {
+        check(&format!("oo-dictassoc-{n}"), g);
+    }
+}
+
+/// "setDelegate" of Base, whose delegate "acts as the delegate for this object if the message is not
+/// understood" (clbase1x, cldelg00), and "removeDelegate" (clbase1r).
+#[test]
+fn delegation() {
+    check("oo-delegate", fixture("oo-delegate-mf"));
+}
+
+/// The programs of `micro_focus_delegation` of the tests of the interpreter: a delegate of a class
+/// with "doesNotUnderstand", and what the pages do not tell, refused as there.
+#[test]
+fn delegation_as_in_the_interpreter() {
+    let class = |head: &str, word: &str, file: &str, object: &str| {
+        format!("CLASS-ID. {head}.\nOBJECT SECTION.\nCLASS-CONTROL.\n    {word} IS CLASS \"{file}\"\n    Base IS CLASS \"base\".\nOBJECT.\n{object}\nEND OBJECT.\nEND CLASS {word}.\n")
+    };
+    let not_understood = "METHOD-ID. \"doesNotUnderstand\".\nPROCEDURE DIVISION.\n    DISPLAY \"clerk\"\n    EXIT METHOD.\nEND METHOD \"doesNotUnderstand\".\n";
+    let account = class("Account INHERITS FROM Base", "Account", "account", "");
+    let clerk = class("Clerk INHERITS FROM Base", "Clerk", "clerk", not_understood);
+    let program = |statements: &str| {
+        let client = format!(
+            "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Account IS CLASS \"account\"\n    Clerk IS CLASS \"clerk\".\n\
+             DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\n01 C OBJECT REFERENCE.\n\
+             PROCEDURE DIVISION.\n    INVOKE Account \"new\" RETURNING A\n    INVOKE Clerk \"new\" RETURNING C\n{statements}\n    STOP RUN.\nEND PROGRAM Shop.\n"
+        );
+        vec![client, account.clone(), clerk.clone()]
+    };
+    let groups = [
+        program("INVOKE A \"setDelegate\" USING C\nINVOKE A \"nothing\"\nDISPLAY \"on\"\nINVOKE A \"display\"\nDISPLAY \".\""),
+        program("INVOKE A \"setDelegate\" USING B"),
+        program("INVOKE C \"setDelegate\" USING A\nINVOKE C \"nothing\""),
+        program("INVOKE Account \"new\" RETURNING B\nINVOKE A \"setDelegate\" USING B\nINVOKE B \"setDelegate\" USING A\nINVOKE A \"nothing\""),
+        program("INVOKE A \"setDelegate\" USING C\nINVOKE A \"copy\" RETURNING B"),
+        program("INVOKE A \"setDelegate\" USING C\nINVOKE A \"removeDelegate\"\nINVOKE A \"nothing\""),
+    ];
+    for (n, g) in groups.into_iter().enumerate() {
+        check_groups_by(&format!("oo-delegation-{n}"), &[g], &[], Dialect::MicroFocus);
+    }
+}
+
+/// A CharacterArray or ByteArray of `text`, and `statements`.
+fn hexadecimal(class: &str, text: &str, statements: &str) -> String {
+    format!(
+        "PROGRAM-ID. Shop.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    CharacterArray IS CLASS \"chararry\"\n    ByteArray IS CLASS \"bytearry\".\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 S OBJECT REFERENCE.\n01 T OBJECT REFERENCE.\n\
+         01 N PIC S9(9) COMP-5 VALUE {}.\n01 X PIC X(9) VALUE \"{text}\".\n01 H PIC 9(9) COMP-5.\n01 R PIC 99 COMP-5.\n\
+         PROCEDURE DIVISION.\n    INVOKE {class} \"withLengthValue\" USING N X RETURNING S\n{statements}\n    STOP RUN.\n",
+        text.len()
+    )
+}
+
+/// "asHEX" (clchar04, clbyar04), which gives back PIC 9(9) COMP-5, up to 4294967295, and
+/// "isCompatible" (clchar0y, clbyar0x), and what their pages and that of "charLengthInBytes"
+/// (clchar0c) do not tell, refused as in the interpreter.
+#[test]
+fn hexadecimal_contents() {
+    let hex = "INVOKE S \"asHEX\" RETURNING H\nDISPLAY H";
+    let compatible = "INVOKE CharacterArray \"withLengthValue\" USING N X RETURNING T\nINVOKE S \"isCompatible\" USING T RETURNING R\nDISPLAY R";
+    let groups = [
+        hexadecimal("CharacterArray", "1fA0", hex),
+        hexadecimal("ByteArray", "FFFFFFFF", hex),
+        hexadecimal("CharacterArray", "12 4", hex),
+        hexadecimal("CharacterArray", "123456789", hex),
+        hexadecimal("CharacterArray", "1f", "INVOKE S \"asHEX\" RETURNING N"),
+        hexadecimal("CharacterArray", "ab", compatible),
+        hexadecimal("ByteArray", "ab", compatible),
+        hexadecimal("CharacterArray", "ab", "INVOKE S \"charLengthInBytes\" USING X RETURNING H"),
+    ];
+    for (n, g) in groups.into_iter().enumerate() {
+        check(&format!("oo-hexadecimal-{n}"), g);
+    }
+}
+
 /// "className" (clbase06) and "description" (clbase0j) of Base, "Name" (clbeha0i), "respondsTo"
 /// (clbeha0m) and "basicnew" (clbeha05) of Behavior, which give and take CharacterArrays.
 #[test]
