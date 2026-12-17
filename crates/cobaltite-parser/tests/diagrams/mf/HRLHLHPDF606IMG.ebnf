@@ -1,0 +1,10 @@
+id: HRLHLHPDF606IMG
+page: HRLHLHPDF60E USAGE POINTER または USAGE-POINTER-32 を用いたデータ項目を含む比較 (比較条件)
+versions: 3.0-11.0
+place: procedure
+template: IF {} DISPLAY "A".
+icons: VSC2 MF | the line of icons of HRLHLHPDF60E
+---
+{ ADDRESS OF identifier-1 | identifier-2 | NULL }
+{ IS [ NOT ] EQUAL TO | IS [ NOT ] "=" | <MF: { IS UNEQUAL TO | IS "<>" | EQUALS }> }
+{ ADDRESS OF identifier-3 | identifier-4 | NULL }

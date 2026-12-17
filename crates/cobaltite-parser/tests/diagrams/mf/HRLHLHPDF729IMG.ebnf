@@ -1,0 +1,8 @@
+id: HRLHLHPDF729IMG
+page: HRLHLHPDF70V MEDIAN
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF70V
+---
+FUNCTION MEDIAN "(" { argument-1 } ... ")"

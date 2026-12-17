@@ -1,0 +1,15 @@
+id: GUID-429DB6B2-8A8B-4BEF-9C15-EB79F3D08F3F
+page: HRLHLHDPF602 手続き部の見出し, format 1
+versions: 3.0-11.0
+place: procedure-division
+template: {}.
+also: special-names | CALL-CONVENTION 0 IS MN1.
+also: linkage | 01 DN1 PIC X. 01 DN2 PIC X. 01 DN4 PIC X.
+note: the box of RETURNING also has the icons RM and MVS, which no FLAG dialect has; its ENTCOBOL is ENT.
+known: PROCEDURE DIVISION RETURNING DN4 | FLAG"ISO2002" flagged | the rules of HRLHLHDPF602 on RETURNING are marked ISO2002, MF, NET and JVM
+---
+PROCEDURE DIVISION <MF: [ mnemonic-name ]>
+[ { USING | <MF: CHAINING> }
+  { <MF ISO2002: [ BY REFERENCE ]> { <MF ISO2002: [ OPTIONAL ]> data-name-1 } ...
+  | <MF ISO2002: BY VALUE data-name-2> } ... ]
+<ENT VSC2 OSVS OS390: [ RETURNING data-name-4 ]>

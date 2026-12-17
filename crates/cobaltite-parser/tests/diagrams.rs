@@ -390,6 +390,11 @@ fn name_for(name: &str, spec: &str) -> String {
         "interface-name" => format!("IF{n}"),
         "program-proto-type-name" => format!("PP{n}"),
         "typedef-name" => format!("T{n}"),
+        // The procedure division.
+        "argument" | "numeric-identifier" => format!("ID{n}"),
+        "arithmetic-expression" => format!("ID{n} + 1"),
+        "object-identifier" => format!("OB{n}"),
+        "condition" | "simple-condition" => "ID1 = 1".into(),
         // Entries, for the diagrams of the data division as a whole.
         "file-description-entry" => "FD FN1 LABEL RECORDS ARE STANDARD.".into(),
         "sort-merge-file-description-entry" => "SD SF1.".into(),
@@ -581,17 +586,18 @@ fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
     format!(
         "{flag}IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
          SOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\n{special}INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-         {fc}\n{select}\n{data}\nPROCEDURE DIVISION.\nPN1.\n{proc}\nSTOP RUN.\n",
+         {fc}\n{select}\n{data}\n{header}\nPN1.\n{proc}\nSTOP RUN.\n",
         select = spec.select,
         special = section("SPECIAL-NAMES.", "special-names"),
         fc = slot("file-control"),
         proc = slot("procedure"),
+        header = Some(slot("procedure-division")).filter(|h| !h.is_empty()).unwrap_or_else(|| "PROCEDURE DIVISION.".into()),
     )
 }
 
 /// Where a sentence can go (`place` and `also` of the head).
 const PLACES: &[&str] =
-    &["special-names", "file-control", "data-division", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure"];
+    &["special-names", "file-control", "data-division", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure-division", "procedure"];
 
 fn parse(source: &str, dialect: &str) -> ParseResults {
     let d = Some(Dialect::from_name(dialect).unwrap());

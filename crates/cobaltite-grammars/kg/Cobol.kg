@@ -3481,7 +3481,10 @@ def procedureDivision =
     end
 
     where def returning =
-        ( RETURNING | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
+        # [MF] RETURNING is boxed ENT, VSC2, OSVS and OS390 in format 1 (GUID-429DB6B2), its rules
+        # are marked ISO2002, MF, NET and JVM (HRLHLHDPF602 of Enterprise Developer 11.0).
+        ( %except(ICONENT ICONVSC2 ICONOSVS ICONOS390 ICONISO2002 ICONMF ICONNET ICONJVM) RETURNING
+        | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) YIELDING | GIVING )
         ( %except(IBM MF ISO) omitted: 'OMITTED'      # Micro Focus: HRLHLHDPF602
         | dataName [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONNET ICONJVM) AS typeName (arrayOccurs)* [attributeClause]]
         )

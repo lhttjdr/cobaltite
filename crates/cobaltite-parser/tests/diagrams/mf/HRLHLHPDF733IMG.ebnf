@@ -1,0 +1,8 @@
+id: HRLHLHPDF733IMG
+page: HRLHLHPDF70Z NATIONAL-OF
+versions: 4.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ISO2002 ENT MF | the line of icons of HRLHLHPDF70Z
+---
+FUNCTION NATIONAL-OF "(" argument-1 [ argument-2 ] ")"

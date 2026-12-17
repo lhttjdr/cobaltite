@@ -1,0 +1,8 @@
+id: HRLHLHPDF707IMG
+page: HRLHLHPDF707 CHAR-NATIONAL
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ISO2002 MF | the line of icons of HRLHLHPDF707
+---
+FUNCTION CHAR-NATIONAL "(" argument-1 ")"

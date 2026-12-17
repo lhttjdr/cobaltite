@@ -1,0 +1,8 @@
+id: HRLHLHPDF749IMG
+page: HRLHLHPDF71B SIGN
+versions: 6.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ISO2002 ENT MF | the line of icons of HRLHLHPDF71B
+---
+FUNCTION SIGN "(" argument-1 ")"

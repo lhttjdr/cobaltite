@@ -1,0 +1,8 @@
+id: HRLHLHPDF747IMG
+page: HRLHLHPDF719 REM
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF719
+---
+FUNCTION REM "(" argument-1 argument-2 ")"

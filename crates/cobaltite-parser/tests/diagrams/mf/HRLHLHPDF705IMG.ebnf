@@ -1,0 +1,8 @@
+id: HRLHLHPDF705IMG
+page: HRLHLHPDF705 ATAN
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF705
+---
+FUNCTION ATAN "(" argument-1 ")"

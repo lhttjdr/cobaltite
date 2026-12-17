@@ -1,0 +1,8 @@
+id: HRLHLHPDF745IMG
+page: HRLHLHPDF717 RANDOM
+versions: 5.0-11.0
+place: procedure
+template: DISPLAY {}.
+icons: ANS85 | the line of icons of HRLHLHPDF717
+---
+FUNCTION RANDOM [ "(" argument-1 ")" ]
