@@ -14,7 +14,7 @@ template: PN1.
 template: {}
 template: STOP RUN.
 icons: MF | the icon MF over the heading 一般形式 3 of GUID-6AF0F900-91C4-47B0-A8D5-43CF6CC88E40 (and over 書き方 3 の一般規則); the line of the page is ISO2002 ENT MF
-note: the test writes it on one line.
+note: the test writes each directive, and the text after it, on a line of its own.
 known: >>EVALUATE FALSE >>WHEN CV1 IS DEFINED >>END-EVALUATE | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
 known: >>EVALUATE FALSE >>WHEN CV1 IS DEFINED >>END-EVALUATE | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
 known: >>EVALUATE FALSE >>WHEN CV1 IS DEFINED >>END-EVALUATE | FLAG"COBOL370" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus

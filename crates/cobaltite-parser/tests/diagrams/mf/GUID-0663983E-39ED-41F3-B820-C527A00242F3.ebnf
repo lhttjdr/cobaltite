@@ -14,7 +14,7 @@ template: PN1.
 template: {}
 template: STOP RUN.
 icons: ISO2002 ENT MF | the line of icons of GUID-FA468BC8-3A5E-4D04-9909-CDC7EA625A6E
-note: the test writes it on one line.
+note: the test writes each directive, and the text after it, on a line of its own.
 known: >>IF CV1 IS DEFINED >>END-IF | FLAG"ANS74" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
 known: >>IF CV1 IS DEFINED >>END-IF | FLAG"ANS85" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus
 known: >>IF CV1 IS DEFINED >>END-IF | FLAG"COBOL370" flagged | FLAG does not reach the compiler-directing statements, which are read before the parser, though FLAG flags all syntax which the dialect does not have (HRCDRHCDIR39) and this page has only the icons drawn; open in docs/todo.md, Syntax of Micro Focus

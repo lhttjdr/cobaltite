@@ -709,7 +709,14 @@ fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
         assert!(spec.also.is_empty(), "{}: place source takes no also", spec.file);
         // `{1}`: the first word of the sentence, for an end marker such as END FACTORY or END STATIC.
         let first = sentence.split_whitespace().next().unwrap_or("");
-        let mut text = spec.template.replace("{}", sentence).replace("{1}", first);
+        // Compiler-directing statements are lines of their own: each `>>` starts one, and the
+        // text between them (`text`, written DISPLAY "Tn") is on lines of its own too.
+        let lines = if first.starts_with(">>") {
+            sentence.replace(" >>", "\n>>").replace(" DISPLAY \"T", "\nDISPLAY \"T")
+        } else {
+            sentence.to_string()
+        };
+        let mut text = spec.template.replace("{}", &lines).replace("{1}", first);
         let words: Vec<&str> = sentence.split_whitespace().collect();
         for (_, name, _) in &spec.when {
             let chosen = spec.when.iter().find(|w| &w.1 == name && words.contains(&w.0.as_str()));
