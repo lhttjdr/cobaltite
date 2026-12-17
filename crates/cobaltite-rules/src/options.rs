@@ -1532,8 +1532,8 @@ const MF_DEFAULTS: &[(&str, &str)] = &[
 /// list.
 const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
     ("NOACCEPTREFRESH", ""), ("NOACTUALPARAMS", ""), ("NOAMODE", ""), ("NOASSIGNPRINTER", ""), ("NOAUTOLOCK", ""), ("NOBS2000", ""), ("BWZSTAR", ""),
-    ("NOCALLRECOVERY", ""), ("CANCEL", ""), ("NOCMPR2", ""), ("COBOLDIR", ""), ("NOCOMP", ""), ("COMP", "BINARY"), ("COMP6", "2"),
-    ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("NODEFAULTCALLS", ""), ("DETECTLOCK", ""),
+    ("NOCALLRECOVERY", ""), ("CANCEL", ""), ("NOCMPR2", ""), ("COBOLDIR", ""), ("NODB2", ""), ("NOEXECSQLFLAG", ""), ("NOHOSTRW", ""), ("NOXMLGEN", ""), ("NOCOMP", ""), ("COMP", "BINARY"), ("COMP6", "2"),
+    ("NOCONVERTRET", ""), ("CONVSPACE", ""), ("COPYSEARCH", "MF"), ("CSI", ""), ("DATACOMPRESS", "0"), ("NODATACONTEXT", ""), ("NODEFAULTCALLS", ""), ("DETECTLOCK", ""),
     ("NODIRECTIVESINCOMMENTS", ""), ("NOFASTCALL", ""), ("NOFASTLINK", ""), ("FASTSORT", ""), ("FCD3", ""), ("NOFCDREG", ""),
     ("FILETYPE", "0"), ("NOFIXOPT", ""), ("NOHOSTARITHMETIC", ""), ("NOHOSTCONTZERO", ""), ("NOHOSTFD", ""), ("IDXFORMAT", "0"), ("NOINITCALL", ""),
     ("IOCONV", ""), ("NOISO2002", ""), ("NOIXNLSKEY", ""), ("NOIXNUMKEY", ""), ("NOJAPANESE", ""), ("KEYCHECK", ""), ("KEYCOMPRESS", "0"),
@@ -1966,6 +1966,23 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // defaults (GUID-958A71F1, HRCDRHCDIRC9); COMPAT and NOPRESERVECASE are refused.
         ("XMLPARSE", Some("XMLSS")) => Effect::None,
         ("PRESERVECASE", _) if is_plain => Effect::None,
+        // Where copybooks are looked for, from the folder of the source or the current one
+        // (GUID-FBE3DF53 of Visual COBOL 11.0), is told by the paths of the project here, as for
+        // COPYPATH; nor is a name of a source given without its extension (HRCDRHCDIR4X).
+        ("COPYSEARCH", Some("MF" | "RM" | "RM-EXPANDED")) | ("OSEXT", Some(_)) => Effect::None,
+        // `-INC` and `++INCLUDE` are not read (they need LIBRARIAN and PANVALET, which are
+        // refused), so neither how a period in their names is taken (GUID-EDF17D22) nor whether
+        // they count in comment lines (GUID-5E14B067, which needs PANVALET too) matters.
+        ("INCFORMAT", Some("PC" | "MAINFRAME")) => Effect::None,
+        ("PANVALETINCLUDESINCOMMENTS" | "NOPANVALETINCLUDESINCOMMENTS", _) if is_plain => Effect::None,
+        // Only warnings, COBCH1663 and COBCH1664 (GUID-09B6A8E7).
+        ("SHOWPERFORMOVERLAP" | "NOSHOWPERFORMOVERLAP", _) if is_plain => Effect::None,
+        ("DB2", _) => Refused("as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)"),
+        ("PCOMP", _) => Refused("as no program of the user is called to precompile the source here (HRCDRHCDIRC1)"),
+        ("XMLGEN", _) => Refused("as no XML model file is written for the XML Extensions here (GUID-50F7918A)"),
+        ("HOSTRW", _) if is_plain => Refused("as files of the report writer are not written with ASA characters here, nor is FILETYPE\"11\" (GUID-AD0BD38F)"),
+        ("EXECSQLFLAG", _) => Refused("as EXEC statements are not checked as the DB2 preprocessor or coprocessor has them here (GUID-48D65E8D)"),
+        ("ACUOPT", _) => Refused("as the options of the compiler of ACUCOBOL-GT are not read here (GUID-3597A3CB)"),
         _ if counts_elsewhere(s) || MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).any(is_default) || without_no(&name, MF_WITHOUT_EFFECT) => Effect::None,
         _ => Refused(""),
     }
@@ -2297,7 +2314,7 @@ mod tests {
         assert_eq!(set("FLAG\"ROCKET\"").flag, set("FLAG\"MF\"").flag);
         assert_eq!(set("NOLANGLEVEL").no_mf, set("NOMF").no_mf);
         assert!(set("NOLANGLEVEL LANGLEVEL").does_same(&plain));
-        // As with "MF": FP-ROUNDING has no such value (HRCDRHCDIR8R), and COPYSEARCH is refused.
+        // As with "MF": FP-ROUNDING and COPYSEARCH have no such value (HRCDRHCDIR8R, GUID-FBE3DF53).
         assert_eq!(set("SYNC\"8\"").rules.storage, set("MFSYNC\"8\"").rules.storage);
         for wrong in ["FP-ROUNDING\"ROCKET\"", "COPYSEARCH\"ROCKET\"", "CHECKDIV\"ILZERO\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
@@ -2354,6 +2371,27 @@ mod tests {
         assert!(!MF_LEVELS.iter().any(|(name, _)| matches!(*name, "MF" | "MFLEVEL" | "TRUNC")));
         // What DIALECT sets is of the pages of 11.0, and is not checked by the level.
         assert_eq!(at("MF:12", "DIALECT\"ANS85\""), at("MF", "DIALECT\"ANS85\""));
+    }
+
+    /// Directives for finding sources and copybooks, for warnings, and for precompilers and files
+    /// which are not done here.
+    #[test]
+    fn micro_focus_sources_and_precompilers() {
+        let none = "COPYSEARCH\"RM-EXPANDED\" OSEXT\"cob\" INC-FORMAT\"MAINFRAME\" NOPANVALET-INCLUDES-IN-COMMENTS SHOWPERFORMOVERLAP \
+                    NODB2 NOEXECSQL-FLAG NOHOSTRW NOXMLGEN";
+        assert_eq!(refusals(Dialect::MicroFocus, Line::Set(none.into()), Place::BeforeAll), [""; 0]);
+        for (line, why) in [
+            ("DB2(DB=SAMPLE)", "DB2 LUW"),
+            ("PCOMP\"prep\"", "precompile"),
+            ("XMLGEN(WS)", "XML model"),
+            ("HOSTRW", "ASA"),
+            ("EXECSQL-FLAG\"PREPROCESSOR\"", "preprocessor or coprocessor"),
+            ("ACUOPT(-Di)", "ACUCOBOL-GT"),
+            ("INC-FORMAT\"OTHER\"", ""),
+        ] {
+            let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
+            assert!(all.len() == 1 && all[0].contains(why), "{line}: {all:?}");
+        }
     }
 
     /// FLAGCD up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2): with FLAG,
