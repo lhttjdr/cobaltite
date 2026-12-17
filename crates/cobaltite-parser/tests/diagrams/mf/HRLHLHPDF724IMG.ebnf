@@ -1,6 +1,8 @@
 id: HRLHLHPDF724IMG
 page: HRLHLHPDF70Q LOG
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf724
+image: 4.0 | lrpdf724
 place: procedure
 template: DISPLAY {}.
 icons: ANS85 | the line of icons of HRLHLHPDF70Q

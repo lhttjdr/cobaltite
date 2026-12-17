@@ -2954,7 +2954,7 @@ fn sql_directive_of_micro_focus() {
     let failed = with("SQL(CLOSE_ON_ROLLBACK=NO ANSI92ENTRY)", &rows, &procedure).1.unwrap_err();
     assert!(failed.contains("is still open after ROLLBACK"), "{failed}");
     // What is refused, with the reason.
-    for (directive, why) in [("SQL(AUTOCOMMIT)", "AUTOCOMMIT"), ("SQL(DBMAN=JDBC)", "JVM COBOL"), ("SQL(ESQLVERSION=2.0)", "not done yet")] {
+    for (directive, why) in [("SQL(AUTOCOMMIT)", "AUTOCOMMIT"), ("SQL(DBMAN=JDBC)", "JVM COBOL"), ("SQL(ESQLVERSION=2.0)", "it sets AUTOCOMMIT"), ("SQL(NOSUCHOPTION)", "an option which OpenESQL does not have")] {
         let source = format!("$SET {directive}\n{}", source("SQL{COMMIT} DISPLAY SQLCODE.").replace(SQLCA, OPEN_ESQL_SQLCA));
         MICRO_FOCUS.with(|m| m.set(true));
         let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
@@ -3265,6 +3265,160 @@ fn options_of_open_esql_which_change_nothing_here() {
         let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
         MICRO_FOCUS.with(|m| m.set(false));
         assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
+    }
+}
+
+/// Lowers a program with a directive, for what it refuses.
+fn refused_with_directive(directive: &str, procedure: &str) -> Vec<String> {
+    let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA));
+    MICRO_FOCUS.with(|m| m.set(true));
+    let errors = lowered_with(&source, None).map(|_| ()).unwrap_err();
+    MICRO_FOCUS.with(|m| m.set(false));
+    errors
+}
+
+/// The other options of the SQL directive of OpenESQL (SQL コンパイラ指令オプション, HRDBRHSQLO03 of Visual COBOL
+/// 11.0): those which change nothing that the answers tell apart, and those refused as their pages do not tell
+/// what they change.
+/// - ACCESS and BIND (GUID-1C2B755B, GUID-ABD2838D): the statements become stored procedures of SQL Server.
+/// - ALLOWSERVERSELECT (GUID-800C6712): which SELECT statements the precompiler passes on as they are.
+/// - CONCAT and NOT (HRDBRHSQLO0C, HRDBRHSQLO0S): only the defaults, 33 and 172.
+/// - DESCRIBEDTCHAR, DESCRIBEDTREC, DESCRIBEVARCHAR49, DESCRIBEVARCHARPICX (GUID-158F8CE2, GUID-D9FDAD96,
+///   GUID-AE7E4012, GUID-56744C9F): type of columns is the SQLTYPE which DESCRIBE puts.
+/// - ESQLVERSION (HRDBRHSQLO0K): 1.0 and 3.0 have the same defaults of SET CONCURRENCY and SET SCROLLOPTION
+///   (HRDBRHESQL0V, HRDBRHESQL0Y), 3.1 longer messages; 2.0 sets AUTOCOMMIT.
+/// - GEN-CC2, GEN-CLASS-VAR, IGNORE-NESTED, JIT, PRE, OPTPER (GUID-0891C8D3, GUID-8D21CEC7, HRDBRHSQLO0O,
+///   HRDBRHSQLO16, HRDBRHSQLO0X, GUID-5F42D98C): the code which the precompiler makes.
+/// - GEN-INIT-FLAG (HRDBRHSQLO0N) and GEN-SQLCA (GUID-F3AFCCF2, HRDBRHSQLE01): refused.
+/// - IGNORESCHEMAERRORS (GUID-5F8603A6), with CHECK at compile time; INIT=PROT (HRDBRHSQLO0P); INIT refused.
+/// - JNDI, JNDIENC: only for DBMAN=JDBC (GUID-32A34C25).
+/// - MARS, PARAMARRAY, RESULTARRAY (HRDBRHSQLO17, HRDBRHSQLO0V, HRDBRHSQLO10); ODBCVER=20 (GUID-0D50DB78);
+///   OPTIMIZECURSORS=YES (GUID-9800783A); OPTION (GUID-B3314EA8); QUALFIX (GUID-A06C691A); SAVE-RETURN-CODE
+///   (GUID-9EF40673), as the statements do not change RETURN-CODE; NOSPDISPLAY (GUID-542FD1FD); TRANSACTION=LOCAL
+///   (GUID-89019343); USECURLIB (HRDBRHSQLO15); WHERECURRENT (GUID-DC52546D); XAID refused (GUID-61CB4D2C).
+#[test]
+fn other_options_of_open_esql() {
+    let toml = answer("INSERT INTO T VALUES (:NAME)", "with = { NAME = \"\" }\nsqlcode = 0");
+    let procedure = "MOVE 7 TO RETURN-CODE. MOVE SPACES TO NAME. SQL{INSERT INTO T VALUES (:NAME)} DISPLAY SQLCODE.
+        IF RETURN-CODE = 7 DISPLAY 'KEPT'. MOVE 0 TO RETURN-CODE.";
+    for directive in [
+        "SQL(ACCESS=P1 BIND=P1 DB=D)",
+        "SQL(ALLOWSERVERSELECT)",
+        "SQL(NOALLOWSERVERSELECT CONCAT=33 NOT=172)",
+        "SQL(DESCRIBEDTCHAR DESCRIBEVARCHAR49)",
+        "SQL(DESCRIBEDTREC DESCRIBEVARCHARPICX)",
+        "SQL(ESQLVERSION=1.0)",
+        "SQL(ESQLVERSION=3.0)",
+        "SQL(ESQLVERSION=3.1)",
+        "SQL(GEN-CC2 GEN-CLASS-VAR JIT NOPRE NOOPTPER)",
+        "SQL(NOGEN-CC2 NOGEN-CLASS-VAR NOJIT PRE OPTPER)",
+        "SQL(IGNORE-NESTED=P)",
+        "SQL(IGNORE-NESTED NOIGNORENESTED NOIGNORE-NESTED)",
+        "SQL(NOGEN-INIT-FLAG NOGEN-SQLCA NOGEN-HV-FROM-GROUP)",
+        "SQL(CHECK IGNORESCHEMAERRORS NOIGNORESCHEMAERRORS)",
+        "SQL(NOINIT INIT=PROT INIT=P)",
+        "SQL(MARS NOMARS PARAMARRAY NOPARAMARRAY RESULTARRAY NORESULTARRAY)",
+        "SQL(ODBCVER=20 OPTIMIZECURSORS=YES)",
+        "SQL(OPTION=IGNORESCHEMAERRORS OPTION=NOSPDISPLAY OPTION=DESCRIBEDTCHAR OPTION=DESCRIBEVARCHAR49)",
+        "SQL(QUALFIX NOQUALFIX SAVE-RETURN-CODE NOSPDISPLAY NOTESTSQLSTATE NOPICXBINARY)",
+        "SQL(TRANSACTION=LOCAL USECURLIB=YES USECURLIB=NO USECURLIB=IFNEEDED NOUSECURLIB)",
+        "SQL(WHERECURRENT NOWHERECURRENT)",
+    ] {
+        assert_eq!(with_sql_directive(directive, &toml, procedure), ("+0000000000\nKEPT\n".into(), Ok(0)), "{directive}");
+    }
+    for (directive, why) in [
+        ("SQL(CONCAT=124)", "do not tell what the character then becomes"),
+        ("SQL(NOT=94)", "do not tell what the character then becomes"),
+        ("SQL(GEN-INIT-FLAG)", "neither the picture nor the values of SQL-INIT-FLAG"),
+        ("SQL(GEN-SQLCA)", "COBES0003"),
+        ("SQL(INIT)", "connects at the start"),
+        ("SQL(INIT=S)", "connects at the start"),
+        ("SQL(JNDI=ORG.OSJAVA.SJ.SIMPLECONTEXTFACTORY)", "only for DBMAN=JDBC"),
+        ("SQL(JNDIENC=ENC)", "only for DBMAN=JDBC"),
+        ("SQL(ODBCVER=30)", "as for ODBCV3"),
+        ("SQL(ODBCVER=38)", "as for ODBCV3"),
+        ("SQL(OPTIMIZECURSORS=NO)", "what Visual COBOL did before 3.0"),
+        ("SQL(OPTION=OPTIMIZESPCURSORS)", "only names it"),
+        ("SQL(OPTION=SPDISPLAY)", "information messages of SQL Server"),
+        ("SQL(SPDISPLAY)", "information messages of SQL Server"),
+        ("SQL(OPTION=DESCRIBEVARCHARPIX)", "an option which OpenESQL does not have"),
+        ("SQL(NOSAVE-RETURN-CODE)", "what RETURN-CODE then gets"),
+        ("SQL(TRANSACTION=GLOBAL)", "distributed transaction manager"),
+        ("SQL(TRANSACTION=MIXED)", "distributed transaction manager"),
+        ("SQL(TRANSACTION=AUTO)", "as AUTOCOMMIT does"),
+        ("SQL(XAID=X1)", "Enterprise Server region"),
+    ] {
+        let errors = refused_with_directive(directive, procedure);
+        assert!(errors.iter().any(|e| e.contains(why)), "{directive}: {errors:?}");
+    }
+}
+
+/// GEN-HV-FROM-GROUP: a group of groups after INTO of FETCH or a singleton SELECT is its elementary items;
+/// without it the precompiler gives COBES0103 (GUID-244188B3 of Visual COBOL 11.0).
+#[test]
+fn gen_hv_from_group_of_open_esql() {
+    let toml = answer("SELECT A INTO :DEEP FROM T", "rows = [[\"x\"]]") + &answer("SELECT A FROM T", "rows = [[\"y\"]]");
+    let select = "SQL{SELECT A INTO :DEEP FROM T} DISPLAY D.";
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT A FROM T} SQL{OPEN C1} SQL{FETCH C1 INTO :DEEP} DISPLAY D.";
+    assert_eq!(with_sql_directive("SQL(GEN-HV-FROM-GROUP)", &toml, select), ("x\n".into(), Ok(0)));
+    assert_eq!(with_sql_directive("SQL(GEN-HV-FROM-GROUP)", &toml, fetch), ("y\n".into(), Ok(0)));
+    for directive in ["SQL", "SQL(GEN-HV-FROM-GROUP NOGEN-HV-FROM-GROUP)"] {
+        let errors = refused_with_directive(directive, select);
+        assert!(errors.iter().any(|e| e.contains("as it has groups in it")), "{directive}: {errors:?}");
+    }
+    // Only after INTO of those.
+    let errors = refused_with_directive("SQL(GEN-HV-FROM-GROUP)", "SQL{INSERT INTO T VALUES (:DEEP)}.");
+    assert!(errors.iter().any(|e| e.contains("as it has groups in it")), "{errors:?}");
+}
+
+/// TESTSQLSTATE: WHENEVER goes by the class of SQLSTATE, 01 for SQLWARNING and any but 00, 01 and 02 for
+/// SQLERROR, as its example has it; NOT FOUND, for which it has no code, is refused (GUID-299C4668 of Visual
+/// COBOL 11.0).
+#[test]
+fn testsqlstate_of_open_esql() {
+    let procedure = "SQL{WHENEVER SQLERROR GO TO E} SQL{WHENEVER SQLWARNING GO TO W} SQL{DELETE FROM T}. DISPLAY 'ON'. STOP RUN.
+        E. DISPLAY 'E'. STOP RUN. W. DISPLAY 'W'.";
+    for (body, tested, plain) in [
+        ("sqlcode = -1\nsqlstate = \"01ABC\"", "W\n", "E\n"),
+        ("sqlcode = 5\nsqlstate = \"42000\"", "E\n", "ON\n"),
+        ("sqlcode = 1\nsqlstate = \"00000\"", "ON\n", "W\n"),
+        ("sqlcode = 0", "ON\n", "ON\n"),
+        ("sqlcode = 100", "ON\n", "ON\n"),
+    ] {
+        let toml = answer("DELETE FROM T", body);
+        assert_eq!(with_sql_directive("SQL(TESTSQLSTATE)", &toml, procedure), (tested.into(), Ok(0)), "{body}");
+        assert_eq!(with_sql_directive("SQL", &toml, procedure), (plain.into(), Ok(0)), "{body}");
+    }
+    let failed = with_sql_directive("SQL(TESTSQLSTATE)", &answer("DELETE FROM T", "sqlcode = -1"), procedure).1.unwrap_err();
+    assert!(failed.contains("does not give: add"), "{failed}");
+    let not_found = "SQL{WHENEVER NOT FOUND GO TO E} SQL{DELETE FROM T}. STOP RUN. E. DISPLAY 'E'.";
+    let errors = refused_with_directive("SQL(TESTSQLSTATE)", not_found);
+    assert!(errors.iter().any(|e| e.contains("but not for NOT FOUND")), "{errors:?}");
+    let toml = answer("DELETE FROM T", "sqlcode = 100");
+    let go_on = "SQL{WHENEVER NOT FOUND CONTINUE} SQL{DELETE FROM T}. DISPLAY 'ON'.";
+    assert_eq!(with_sql_directive("SQL(TESTSQLSTATE)", &toml, go_on), ("ON\n".into(), Ok(0)));
+}
+
+/// PICXBINARY: a PIC X host variable gets the bytes of a binary column as they are; without it, the default,
+/// the page does not tell what it gets, so that is refused, but an item SQL TYPE IS BINARY gets them (GUID-4C913416
+/// of Visual COBOL 11.0).
+#[test]
+fn picxbinary_of_open_esql() {
+    let run = |directive: &str, procedure: &str| {
+        let toml = answer("SELECT A INTO :NAME FROM T", "rows = [[{ hex = \"4142434445\" }]]") + &answer("SELECT A INTO :BIN FROM T", "rows = [[{ hex = \"4142\" }]]");
+        let source = format!("$SET {directive}\n{}", source(procedure).replace(SQLCA, OPEN_ESQL_SQLCA))
+            .replace("01 DT PIC", "01 BIN USAGE IS SQL TYPE IS BINARY(2). 01 DT PIC");
+        MICRO_FOCUS.with(|m| m.set(true));
+        let out = outcome(&toml, &source);
+        MICRO_FOCUS.with(|m| m.set(false));
+        (out.0, out.1)
+    };
+    let name = "SQL{SELECT A INTO :NAME FROM T} DISPLAY NAME.";
+    assert_eq!(run("SQL(PICXBINARY)", name), ("ABCDE\n".into(), Ok(0)));
+    for directive in ["SQL", "SQL(NOPICXBINARY)"] {
+        let failed = run(directive, name).1.unwrap_err();
+        assert!(failed.contains("without PICXBINARY its page (GUID-4C913416)"), "{directive}: {failed}");
+        assert_eq!(run(directive, "SQL{SELECT A INTO :BIN FROM T} DISPLAY BIN."), ("AB\n".into(), Ok(0)), "{directive}");
     }
 }
 

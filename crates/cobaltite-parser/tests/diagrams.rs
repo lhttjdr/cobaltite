@@ -526,6 +526,9 @@ fn name_for(name: &str, spec: &str) -> String {
         "character" => format!("C{n}"),
         "hex-character-sequence" => "0041".into(),
         "DBCS-character" => "\u{30A2}".into(),
+        // The parts of a floating-point literal (HRLHLHCLAN03IMG).
+        "significand" => "1.5".into(),
+        "exponent" => "3".into(),
         // A device of RM/COBOL (GUID-1CDEB574).
         "low-volume-I-O-name" => "CONSOLE".into(),
         // The parts of a class of the OO COBOL of Micro Focus (HRLHLHOOXT01IMG to HRLHLHOOXT09IMG).

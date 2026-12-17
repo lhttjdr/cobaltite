@@ -1,6 +1,8 @@
 id: HRLHLHPDFA04IMG
 page: HRLHLHPDFA03 MULTIPLY 文, format 1
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdfa04
+image: 4.0 | lrpdfa04
 place: procedure
 template: {}.
 note: by the rules of HRLHLHPDFA03, each literal is a numeric literal. The drawing writes END-MULITPLY.

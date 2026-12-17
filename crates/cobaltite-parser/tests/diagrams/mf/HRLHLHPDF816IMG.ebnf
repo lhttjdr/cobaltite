@@ -11,6 +11,10 @@ known: COMPUTE ID1 ROUNDED EQUAL 2 + 3 | FLAG"ENTCOBOL" flagged | ROUNDED is in 
 known: COMPUTE ID1 ID1 ROUNDED EQUAL 2 + 3 | FLAG"COBOL370" flagged | ROUNDED is in the standard of 1974, and so in every dialect of FLAG; the box of MF around it is not followed (see the note)
 known: COMPUTE ID1 ID1 ROUNDED EQUAL 2 + 3 | FLAG"OS390" flagged | ROUNDED is in the standard of 1974, and so in every dialect of FLAG; the box of MF around it is not followed (see the note)
 known: COMPUTE ID1 ID1 ROUNDED EQUAL 2 + 3 | FLAG"ENTCOBOL" flagged | ROUNDED is in the standard of 1974, and so in every dialect of FLAG; the box of MF around it is not followed (see the note)
+known: COMPUTE ID1 EQUALS 2 + 3 | MF:19 flagged | lrpdf816 of 3.0 and 4.0 has EQUAL alone, an arithmetic expression alone, and ON SIZE ERROR before NOT ON SIZE ERROR; the grammar takes what 5.0 to 11.0 draw at each level
+known: COMPUTE ID1 EQUAL FUNCTION RANDOM | MF:19 flagged | the same
+known: COMPUTE ID1 EQUAL FUNCTION INTEGER(2) | MF:19 flagged | the same
+known: COMPUTE ID1 EQUAL 2 + 3 NOT SIZE ERROR DISPLAY "S2" SIZE ERROR DISPLAY "S1" | MF:19 flagged | the same
 ---
 COMPUTE { identifier-1 <MF: [ ROUNDED ]> } ...
   { <OSVS VSC2 MF: { EQUAL | EQUALS }> | "=" }

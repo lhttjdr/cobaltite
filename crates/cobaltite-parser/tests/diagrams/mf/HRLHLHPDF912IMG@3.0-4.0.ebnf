@@ -1,0 +1,11 @@
+id: HRLHLHPDF912IMG
+page: HRLHLHPDF908 GOBACK 文
+versions: 3.0-4.0
+image: 3.0 | lrpdf912
+image: 4.0 | lrpdf912
+place: procedure
+template: {}.
+icons: OSVS VSC2 MF | the line of icons of HRLHLHPDF908
+note: lrpdf912 underlines OF, which 5.0 to 11.0 do not; the identifiers are numbered as there.
+---
+GOBACK <MF: [ { GIVING | RETURNING } { identifier-1 | ADDRESS OF identifier-2 | integer-1 } ]>

@@ -475,6 +475,10 @@ no longer reserved is reported. Left out:
   - `USING` of `CLASS-ID` and `REDEFINE` of `METHOD-ID`, which 3.0 and 4.0 draw without a box under the icons
     ISO2002 and MF of their pages, are flagged under `FLAG"ISO2002"` at level 19 (`CLASSIDID2010IMG@3.0-4.0`,
     `GUID-AFDE1C5D@3.0-4.0`).
+- The picture string of an external floating-point item is taken as any picture string: `PIC 9.99E+99` and
+  `PIC +9.99E99` pass, though HRLHLHPDF401IMG (3.0 to 11.0, lrpdf401 of 3.0) requires a sign before the significand
+  and before the exponent. A rule for it would also let the diagram be transcribed (kind `no-rule` in
+  `lists/b6.tsv` now).
 - `FLAG` does not tell format 21 of `SET` (NET JVM, GUID-CAD90412), which sets a data item of .NET, from
   format 6 (identifier-5 TO identifier-6, no icons, HRLHLHPDFC12IMG): `set_format_uses` in
   `crates/cobaltite-grammars/src/dialects.rs` tells the other formats by the usages of the names, but no
@@ -522,9 +526,7 @@ them. The ✔ of the columns Syntax and Strict mode of the version table is give
 specifications in the output of the tests; until then those cells stay ◐. By the chapters of Enterprise Developer
 11.0 (628 diagrams, the same in Visual COBOL 11.0):
 
-1. The 95 diagrams under headings other than the general format (object orientation, JSON, `COPY ... JOINING`,
-   declaratives and the rest).
-2. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
+1. The 444 diagrams which only Enterprise Developer and Visual COBOL 3.0 to 10.0 have, with the version of each,
    so that the specifications also give syntax by level (see item 7 of "Versions of dialects").
 
 ## Execute more of COBOL
@@ -546,11 +548,7 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
    not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
    of `syntax` in the rules (`syntax = "MF:21"`).
-2. OpenESQL, the precompiler of Micro Focus: `sql = "openesql"` executes it (footnote ¹⁶ of
-   [compatibility.md](compatibility.md#precompilers)). Open: the options of the directive `SQL` which its last arm still
-   refuses as not done yet (`open_esql` in `crates/cobaltite-rules/src/options.rs`); none of them changes what OpenESQL
-   itself does, as far as their pages were read for ERRORMAP and the others, but each is still to be taken or refused with what its page tells.
-3. BMS mapsets: `SEND MAP`, `RECEIVE MAP`, `SEND MAP ACCUM` and `PAGING` read the macros of `cics.mapsets` (cics.md,
+2. BMS mapsets: `SEND MAP`, `RECEIVE MAP`, `SEND MAP ACCUM` and `PAGING` read the macros of `cics.mapsets` (cics.md,
    "BMS mapsets"). Open: `SET` of `SEND MAP` (APG 5.3 ch. 45, pp. 829–833), chained, routed and copied messages of CSPG,
    and
    `ASSIGN MAPLINE`, `MAPCOLUMN`, `MAPHEIGHT`, `MAPWIDTH`, which give the last map placed, as no page found says whether
@@ -608,7 +606,7 @@ Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol
 are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet and IdentitySet, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
-- The `PROCEDURE DIVISION` of a class extension, in a class extension the WORKING-STORAGE of its objects and two methods of one name, OOCTRL(-F) and (+G), the WORKING-STORAGE of an object without OOCTRL(+W) or (-W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
+- The `PROCEDURE DIVISION` of a class extension, in a class extension the WORKING-STORAGE of its objects and two methods of one name, the WORKING-STORAGE of an object without OOCTRL(+W) or (-W) and of a method without OOCTRL(-W), a "doesNotUnderstand" of a class's own with
   parameters or for an `INVOKE` with `RETURNING`, and the methods of Base and Behavior listed in compatibility.md.
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
   `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its

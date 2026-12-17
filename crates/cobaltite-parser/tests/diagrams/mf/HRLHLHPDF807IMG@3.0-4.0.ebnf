@@ -1,0 +1,51 @@
+id: HRLHLHPDF807IMG
+page: HRLHLHPDF802 ADD 文, format 2
+versions: 3.0-4.0
+image: 3.0 | lrpdf807
+image: 4.0 | lrpdf807
+place: procedure
+template: {}.
+note: lrpdf807 draws "... TO" in a box of ANS85 and OSVS, and the second operands on a line of their own: TO is what goes
+note: through the box, the form without it is that of the standard of 1985.
+known: ADD ID1 ID2 GIVING ID3 | MF:20 flagged | TO left out is the form of the standard of 1985 (lrpdf807 boxes TO ANS85 OSVS), which the grammar takes at each level; HRLHLHPDF807IMG of 5.0 to 11.0 draws TO without a box and without a way round it
+known: ADD ID1 ID2 GIVING ID3 | MF:21 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 | MF:22 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 | MF flagged | the same
+known: ADD "LIT1" ID2 GIVING ID3 | MF:20 flagged | the same
+known: ADD "LIT1" ID2 GIVING ID3 | MF:21 flagged | the same
+known: ADD "LIT1" ID2 GIVING ID3 | MF:22 flagged | the same
+known: ADD "LIT1" ID2 GIVING ID3 | MF flagged | the same
+known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF:20 flagged | the same
+known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF:21 flagged | the same
+known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF:22 flagged | the same
+known: ADD ID1 "LIT1" ID2 GIVING ID3 | MF flagged | the same
+known: ADD ID1 "LIT2" GIVING ID3 | MF:20 flagged | the same
+known: ADD ID1 "LIT2" GIVING ID3 | MF:21 flagged | the same
+known: ADD ID1 "LIT2" GIVING ID3 | MF:22 flagged | the same
+known: ADD ID1 "LIT2" GIVING ID3 | MF flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF:20 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF:21 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF:22 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ROUNDED | MF flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF:20 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF:21 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF:22 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ID3 ROUNDED | MF flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF:20 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF:21 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF:22 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 ON SIZE ERROR DISPLAY "S1" | MF flagged | the same
+known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF:20 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF:21 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF:22 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 NOT ON SIZE ERROR DISPLAY "S2" | MF flagged | the same
+known: ADD ID1 ID2 GIVING ID3 END-ADD | MF:20 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 END-ADD | MF:21 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 END-ADD | MF:22 flagged | the same
+known: ADD ID1 ID2 GIVING ID3 END-ADD | MF flagged | the same
+known: ADD ID1 TO ID2 GIVING ID3 | FLAG"ANS74" flagged | FLAG follows HRLHLHPDF807IMG of 5.0 to 11.0, where TO is not boxed
+---
+ADD { identifier-1 | literal-1 } ... <ANS85 OSVS: [ TO ]> { identifier-2 | literal-2 }
+GIVING { identifier-3 [ ROUNDED ] } ...
+[ ON SIZE ERROR imperative-statement-1 ]
+<ANS85: [ NOT ON SIZE ERROR imperative-statement-2 ] [ END-ADD ]>

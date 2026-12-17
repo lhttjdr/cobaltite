@@ -1,6 +1,8 @@
 id: HRLHLHPDF826IMG
 page: HRLHLHPDF80E DIVIDE 文, format 4
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrpdf826
+image: 4.0 | lrpdf826
 place: procedure
 template: {}.
 note: by the rules of HRLHLHPDF80E, each literal is a numeric literal.
