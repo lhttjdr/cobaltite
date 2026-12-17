@@ -454,7 +454,8 @@ fn micro_focus_base_and_behavior() {
         "000\n001\nan object of account does not understand \"initializeClass\", so Base stops the run",
     );
     mf_check("INVOKE Account \"allInstances\" RETURNING A", "not supported: the method \"allInstances\" of Behavior of the class library");
-    mf_check("INVOKE Account \"basicNew\" RETURNING A", "not supported: the method \"basicnew\" of Behavior of the class library, whose page is not in the copies of the class library reference which are left");
+    // "basicnew" and "Name" of Behavior (clbeha05, clbeha0i of the copy of Server Express 4.0 SP2).
+    mf_check("INVOKE Account \"basicNew\" RETURNING A\nINVOKE A \"deposit\" USING N\nINVOKE A \"balance\" RETURNING N\nMOVE N TO E\nDISPLAY E\nINVOKE Account \"Name\" RETURNING B\nINVOKE B \"display\"", " 0000010.00\naccount");
     mf_check("INVOKE Account \"className\" RETURNING B", "not supported: the method \"className\" of Base of the class library, for a class object, as the class library reference does not tell what it gives");
     mf_check("INVOKE A \"balance\" RETURNING N", "the NilObject, which a null object reference refers to, does not understand \"balance\", so Base stops the run");
     mf_check("INVOKE NIL \"isClass\" RETURNING N", "not supported: \"isClass\" to the NilObject, which a null object reference refers to, as the class library reference does not tell what it does with methods of Base and Behavior");
@@ -765,6 +766,11 @@ fn micro_focus_byte_array_and_strings() {
         "+0000000006\napple|\n001\n001\n000\nbanan|\n+0000000006\nban|\na.b|\n\
          not supported: \"equal\" with U, which does not refer to a CharacterArray"
     );
+    // Of ByteArray the same, by the pages of the copy of Server Express 4.0 SP2: "fromBuffer"
+    // (clbyar0m) and "withSpaceOrNullTerminator" (clbyar1h).
+    let statements = "MOVE 10 TO L\nINVOKE ByteArray \"fromBuffer\" USING L X RETURNING S\nINVOKE S \"sizeInBytes\" RETURNING L\nDISPLAY L\n\
+                      INVOKE ByteArray \"withSpaceOrNullTerminator\" USING Z RETURNING T\nINVOKE T \"display\"\nDISPLAY \"|\"";
+    assert_eq!(mf_characters(statements), "+0000000006\napple|\n");
     assert_eq!(
         mf_characters("INVOKE CharacterArray \"withLengthValue\" USING I X RETURNING S\nINVOKE S \"lessThan\" USING S RETURNING R"),
         "not supported: the method \"lessThan\" of a CharacterArray of the class library"

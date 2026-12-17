@@ -1121,15 +1121,15 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   instance of the class checkaccount" in a CharacterArray (clbase0j, 17.4.1); and `display`, which
   displays that description (clbase0m). `respondsTo` of Behavior (clbeha0m): whether the class
   object has a method of the name in a CharacterArray, of its class, one it inherits from,
-  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0.
+  Behavior or Base, in any case and without spaces at its end, as for `INVOKE`; 1 or 0. `basicnew`, "Return an instance of the receiver", as `new` (clbeha05), and `Name`, "Return the name of this class", in a CharacterArray as `className` (clbeha0i), whose pages are in the copy of Server Express 4.0 SP2.
 - Of CharacterArray, `CharacterArray is class "chararry"` (clchar00), and ByteArray, `ByteArray is
   class "bytearry"` (clbyar00), which "stores strings as objects"; both are subclasses of Array, and
   their pages say the same of these methods. To make one: `withLengthValue` and
   `withByteLengthValue`, from as many bytes of an item (clchar1f, clchar1h, clbyar1e, clbyar1g);
-  `withAll`, a copy of another of the class (clchar1d; clbyar1c of Server Express 1.0); and of
-  CharacterArray `withValue`, from a string which ends with a null (clchar1g),
-  `withSpaceOrNullTerminator` (clchar1i) and `fromBuffer`, to the last character which is not a
-  space or a null (clchar0n). `ofReferences` raises an exception (clchar15, clbyar14). Of an
+  `withAll`, a copy of another of the class (clchar1d; clbyar1c of Server Express 1.0); and
+  `withValue`, from a string which ends with a null (clchar1g, clbyar1f),
+  `withSpaceOrNullTerminator` (clchar1i, clbyar1h) and `fromBuffer`, to the last character which is not a
+  space or a null (clchar0n, clbyar0m), whose pages of ByteArray are in the copy of Server Express 4.0 SP2 (amc.rocketsoftware.co.jp/manuals/SE40SP2), not in those of 2.0 and 1.0. `ofReferences` raises an exception (clchar15, clbyar14). Of an
   instance: `display`, its characters (clchar0k); `getValue`, into an item at least as long
   (clchar0p); `getValueZ` and `asParameter`, with a null after them (clchar0r, clchar07);
   `getValueWithSize`, of at most its size (clchar0q); `setValue`, "the same number of bytes ... as
@@ -1240,7 +1240,8 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
 - The ExceptionManager (`Exceptionmanager is class "exptnmgr"`, clexpt00): `register` stores a
   Callback as the exception handler of an object or a class object of a class written in COBOL
   (clexpt06, 20.2.3), and `cancel` removes it, giving back 1, or 0 if none was registered
-  (20.2.4). `raiseException` (20.2.2), which the page of Base does not list, and
+  (20.2.4), as a PIC 99 COMP-5 item (clexpt01). `raiseException` (20.2.2), which the page of
+  Base does not list, and
   `raiseExceptionWithTextCollection` of Base (clbase1n) call the handler registered for the
   object, or else for its class (20.2.2), with the object, the PIC X(4) COMP-5 exception
   number and, for the second, null or an OrderedCollection of CharacterArrays, which "is
@@ -1253,11 +1254,11 @@ reference (nxrclr.chm) is not here. The tests are the `micro_focus_*` ones in
   second `register` for one object; an entryCallback as the handler; handlers for objects of the
   class library, whose exceptions are still not handled. Texts which are missing, so these are
   refused too: the message files, that of the class library with its "approximately ninety
-  exception conditions" (8.1) and their numbers among them, which `errorMessage`,
-  `registermessagefile`, `querymessagefile` and `registermessagestring` depend on, as their
+  exception conditions" (8.1) and their numbers among them, which `errorMessage` (it looks in
+  OOCOBOL.LNG, clexpt03), `registermessagefile`, `querymessagefile` and `registermessagestring` depend on, as their
   offsets depend on the files registered before; `setSystemHandler`, as the system handler also
-  gets those exceptions; the pages of `cancel`, `errorMessage` and `getSystemHandler`
-  which are not in the copies of Server Express 2.0; and
+  gets those exceptions; `getSystemHandler`, as its page tells only that it gives back the system
+  handler, not what object that is (clexpt04); and
   MessageFileHandler (clmsgf00), which reads National Language files.
 - OOCTRL (HRCDRHCDIR4U of Visual COBOL 8.0 and 11.0): +F, by which the names of methods have no
   case, -G and -P, the defaults which all pages give; A, L and Q change nothing here. W is kept:
@@ -1339,17 +1340,17 @@ These are refused:
 - A "doesNotUnderstand" of a class's own with parameters or `RETURNING`, or for an `INVOKE` with
   `RETURNING`, as the manual does not tell what it gets; and a message which an object of a class
   without Base has no method for.
-- The other methods of Base and Behavior: `basicnew` and `Name`, whose pages are not in the copies
-  of the reference which are left; `className`, `description` and `display` for a class object,
+- The other methods of Base and Behavior:
+  `className`, `description` and `display` for a class object,
   and for an object of a class whose CLASS-ID in lower case is not the file which CLASS-CONTROL
   gives it, as the manual does not tell which of the two names the class at run time (11.2);
   `implements`, as the reference does not tell whether the methods which an instance inherits
   count; and all others.
 - The other methods of CharacterArray and ByteArray: among them `new` and `withLength`, whose
-  "contents are undefined" (clchar14, clchar1e); `withSpaceTerminator`, whose name tells of a space
-  at the end but whose page tells of a null-terminated string (clchar1j, clbyar1i); `withValue`, `new`,
-  `fromBuffer` and `withSpaceOrNullTerminator` of ByteArray, whose pages are in neither the copy of
-  Server Express 2.0 nor that of 1.0; `compareTo`, `greaterThan`, `lessThan` and the other
+  "contents are undefined" (clchar14, clchar1e, and clbyar13 of the copy of Server Express 4.0 SP2);
+  `withSpaceTerminator`, whose name tells of a space
+  at the end but whose page tells of a null-terminated string (clchar1j, clbyar1i);
+  `compareTo`, `greaterThan`, `lessThan` and the other
   comparisons by order, as no page tells how characters are ordered; `hash`, "calculated from its
   contents" in a way the page does not tell (clchar0x); `description`, whose text the page does
   not tell (clchar0j); `getValueWithSizeAtPosition`, as the page does not tell whether its offset
