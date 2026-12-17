@@ -392,11 +392,6 @@ no longer reserved is reported. Left out:
   of the required modules nor the modules which the minimum subset lacks (Relative and Indexed I-O, Sort-Merge,
   Source Text Manipulation), which the tables of elements of ANSI X3.23-1985 give (HRCDRHCDIR3E). `FLAGSTD"H"`
   works already. Being done (mf-syntax2).
-- (mf-rules) `FLAGCD` is a directive of Object COBOL 4.1 and Server Express 1.0 to 2.2 (cyadir), that is of `MF:1` to
-  `MF:12`, but it is refused as an unknown option in every version: the options of Micro Focus
-  (`crates/cobaltite-rules/src/options.rs`) do not know the level given by `--dialect MF:n`. There it would have no
-  effect, except with the severity `S` or `E` (or none, with `FLAGAS"S"` or `"E"`) and `FLAG`, which is to be
-  refused, as the page does not tell which settings conflict.
 - Formats 2 to 4 of `COPY` (HRLHLHCOMP02 of 5.0 to 11.0): the English pages of microfocus.com, filled in by
   scripts, and the Wayback Machine, offline on 2026-12-17, are to be tried again for an icon.
 - The other books of Micro Focus 11.0 with syntax which the compiler takes are fetched (`reference/README.md`;
@@ -451,8 +446,8 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    (`OF_IBM` and `OF_MF` in `crates/cobaltite-ir/src/functions.rs`, see
    [compatibility.md](compatibility.md)). Open: the other dialects; for Micro Focus, levels 7 to 9, whose books are not here.
    Without `--strict` the parser takes the functions of all dialects, so the marks of the grammar do
-   not help there. The version is that of `syntax` in the rules (`syntax = "IBM:6.2"`, `"MF:21"`):
-   `--dialect IBM:6.2` with `--rules` does not change it.
+   not help there. The version is that of `--dialect` (`--dialect IBM:6.2`), or else
+   of `syntax` in the rules (`syntax = "MF:21"`).
 2. OpenESQL, the precompiler of Micro Focus (session koopa-rs-e2, after the CICS item). Now each statement of
    埋め込み SQL 文 (Visual COBOL 11.0) is parsed, and the semantics know which host variables it sets, but
    `cobaltite run` refuses what is only of OpenESQL (`of_open_esql` in `crates/cobaltite-ir/src/sql.rs`), because

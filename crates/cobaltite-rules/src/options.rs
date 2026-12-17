@@ -101,6 +101,10 @@ pub struct Settings {
     /// NOFLAGSTD: what is not of that subset and the optional modules it names is flagged
     /// (HRCDRHCDIR3E).
     pub flag_std: Option<char>,
+    /// FLAGCD of Micro Focus up to level 12, which flags directives in conflict with the dialect of FLAG
+    /// (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2): its severity, `Some(None)` without
+    /// one, when that of FLAGAS counts. `None`: NOFLAGCD.
+    pub flag_cd: Option<Option<char>>,
     /// ZEROLENGTHFALSE of Micro Focus: two groups of length 0, or one and a figurative
     /// constant, are not equal (HRCDRHCDIR7G). Otherwise they are.
     pub zero_length_false: bool,
@@ -204,6 +208,12 @@ enum Family {
     Standard,
 }
 
+/// The level of Micro Focus whose syntax the rules have, as `MF:12` (see [`Rules::with_syntax`]);
+/// `None` without one, which is the last.
+fn level_of_micro_focus(rules: &Rules) -> Option<u32> {
+    rules.syntax.as_deref()?.strip_prefix("MF:")?.parse().ok()
+}
+
 impl Family {
     fn of(rules: &Rules) -> Option<Family> {
         let syntax = rules.syntax.as_deref().unwrap_or_default();
@@ -247,6 +257,7 @@ enum Effect {
     FlagAs(Option<char>),
     /// FLAGSTD with its subset, or NOFLAGSTD.
     FlagStd(Option<char>),
+    FlagCd(Option<Option<char>>),
     Currency(Option<char>),
     DbcsForN(bool),
     ZeroLengthFalse(bool),
@@ -356,6 +367,7 @@ impl Settings {
             flag: None,
             flag_as: None,
             flag_std: None,
+            flag_cd: None,
             zero_length_false: false,
             rounds_after_floating: false,
             call_names_cut: None,
@@ -501,6 +513,15 @@ impl Settings {
                 let what = format!("the option {} with FLAG\"{flag}\" and FLAGAS\"{}\"", s.text, self.flag_as.unwrap_or_default());
                 Err(refused(&what, &format!("as what {flag} lacks is not known")))
             }
+            // Only flags are told which directives conflict, as the page does not list them.
+            None if self.flag.is_some() && (matches!(self.flag_cd, Some(Some('S' | 'E'))) || self.flag_cd == Some(None) && as_errors) => {
+                let severity = match self.flag_cd {
+                    Some(Some(c)) => format!("FLAGCD\"{c}\""),
+                    _ => format!("FLAGCD and FLAGAS\"{}\"", self.flag_as.unwrap_or_default()),
+                };
+                let what = format!("the option {} with FLAG\"{}\" and {severity}", s.text, self.flag.as_deref().unwrap_or_default());
+                Err(refused(&what, "as the page of FLAGCD does not list which settings conflict with a dialect"))
+            }
             // The grammars mark the optional modules, the obsolete elements and what is no part of
             // the standard, but not yet the level 2 elements of the required modules, nor the
             // modules which the minimum subset lacks.
@@ -559,6 +580,10 @@ impl Settings {
             }
             Effect::FlagStd(subset) => {
                 self.flag_std = subset;
+                self.flags_known(s)?;
+            }
+            Effect::FlagCd(severity) => {
+                self.flag_cd = severity;
                 self.flags_known(s)?;
             }
             Effect::Currency(sign) => self.currency = sign,
@@ -1358,7 +1383,7 @@ const MF_PAGE_DEFAULTS: &[(&str, &str)] = &[
 
 /// From the pages on each directive in the manual of Visual COBOL 8.0. Their names are in
 /// rules/MF-run.toml.
-fn micro_focus(s: &Setting, _: &Rules) -> Effect {
+fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     // A parameter in parentheses is the same as one in quotes, unless a page says otherwise
     // (HRCDRHCDIR0X of Visual COBOL 11.0), but cannot have spaces (HHBUCHCOMP08).
     if s.spaced {
@@ -1592,6 +1617,19 @@ fn micro_focus(s: &Setting, _: &Rules) -> Effect {
             }
         }
         ("NOFLAGSTD", _) if is_plain => Effect::FlagStd(None),
+        // FLAGCD is in the books of the directives of levels up to 12 (cyadir of Object COBOL 4.1 and
+        // Server Express 1.0 to 4.0 SP2), and in none of Visual COBOL and Enterprise Developer.
+        ("FLAGCD" | "NOFLAGCD", _) if !matches!(level_of_micro_focus(given), Some(level) if level < 19) => Refused(
+            "which none of the 430 pages of the compiler directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor the other books of Visual COBOL and Enterprise Developer here",
+        ),
+        ("FLAGCD" | "NOFLAGCD", _) if level_of_micro_focus(given).is_some_and(|level| level > 12) => Refused(
+            "as the books of the compiler directives of levels 13 to 18 (Net Express 5.1 WrapPack 2 to Visual COBOL 2.2) are not here; searched: the books of Net Express 5.0 to 6.0 and Server Express 5.0 to 6.0 here, and the Wayback Machine",
+        ),
+        ("FLAGCD", None) => Effect::FlagCd(Some(None)),
+        ("FLAGCD", Some(severity @ ("S" | "E" | "W" | "I" | "s" | "e" | "w" | "i"))) => {
+            Effect::FlagCd(Some(severity.chars().next().map(|c| c.to_ascii_uppercase())))
+        }
+        ("NOFLAGCD", _) if is_plain => Effect::FlagCd(None),
         ("ZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(true),
         ("NOZEROLENGTHFALSE", _) if is_plain => Effect::ZeroLengthFalse(false),
         // HRCDRHCDIR5S: RETURN-CODE is PIC S9(4) COMP, or S9(9) COMP. "8" is for 64 bits on UNIX.
@@ -2039,6 +2077,31 @@ mod tests {
             let all = refusals(Dialect::MicroFocus, Line::Set(line.into()), Place::BeforeAll);
             assert!(!all.iter().any(|r| r.contains("FLAGSTD")), "{line}: {all:?}");
         }
+    }
+
+    /// FLAGCD up to level 12 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2): with FLAG,
+    /// as errors it is refused, as no page lists the directives in conflict; as flags it changes nothing.
+    #[test]
+    fn micro_focus_flags_of_conflicts() {
+        let at = |level: &str, line: &str| {
+            let rules = Rules::of(Dialect::MicroFocus).with_syntax(level);
+            Settings::new(rules).apply(&Line::Set(line.into()), Place::BeforeAll)
+        };
+        for line in [r#"FLAG"VSC2" FLAGCD"S""#, r#"FLAGCD"e" FLAG"OSVS""#, r#"FLAGAS"S" FLAGCD FLAG"VSC2""#, r#"FLAG"VSC2" FLAGCD FLAGAS"E""#] {
+            let all = at("MF:12", line);
+            assert!(all.len() == 1 && all[0].ends_with("does not list which settings conflict with a dialect"), "{line}: {all:?}");
+        }
+        for line in [r#"FLAG"VSC2" FLAGCD"W""#, r#"FLAG"VSC2" FLAGCD"I""#, r#"FLAG"VSC2" FLAGCD"#, r#"FLAGCD"S""#, r#"FLAGCD"S" NOFLAGCD FLAG"VSC2""#, r#"FLAG"VSC2" FLAGCD FLAGAS"W""#] {
+            assert_eq!(at("MF:10", line), [""; 0], "{line}");
+        }
+        assert_eq!(at("MF:12", r#"FLAGCD"X""#), ["not supported: the option FLAGCD\"X\""]);
+        assert!(at("MF:15", "FLAGCD")[0].contains("levels 13 to 18 (Net Express 5.1 WrapPack 2 to Visual COBOL 2.2) are not here"));
+        for level in ["MF", "MF:19", "MF:22"] {
+            assert!(at(level, "NOFLAGCD")[0].contains("430 pages"), "{level}");
+        }
+        assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("MF:12").syntax.as_deref(), Some("MF:12"));
+        assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("IBM:6.2").syntax.as_deref(), Some("MF"));
+        assert_eq!(Rules::of(Dialect::MicroFocus).with_syntax("MF").syntax.as_deref(), Some("MF"));
     }
 
     #[test]
