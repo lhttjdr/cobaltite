@@ -1,0 +1,7 @@
+id: lr593a
+page: 593 MEAN
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION MEAN "(" { argument-1 } ... ")"

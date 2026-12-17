@@ -1,0 +1,8 @@
+id: lr661a
+page: 661 UPOS
+versions: 5.2-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 5.2 have no function UPOS
+---
+FUNCTION UPOS "(" argument-1 argument-2 ")"

@@ -1,0 +1,8 @@
+id: lr629a
+page: 629 SECONDS-FROM-FORMATTED-TIME
+versions: 6.3-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 6.3 have no function SECONDS-FROM-FORMATTED-TIME
+---
+FUNCTION SECONDS-FROM-FORMATTED-TIME "(" argument-1 argument-2 ")"

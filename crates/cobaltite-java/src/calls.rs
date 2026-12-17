@@ -139,6 +139,12 @@ impl<'a> World<'a> {
                     },
                     _ => None,
                 };
+                // [MF] "signal" of a component invokes the methods of other components.
+                if let End::Invoke(i) = &b.end {
+                    if let Some(Operand::Text(name)) = &i.method {
+                        out.calls_back |= String::from_utf8_lossy(name).trim_end_matches(' ').eq_ignore_ascii_case("signal");
+                    }
+                }
                 for class in set.chain(sent) {
                     out.calls_back |= crate::objects::CALLING_BACK.contains(&class);
                     out.sorts |= class == cobaltite_runtime::objects::SORTED;

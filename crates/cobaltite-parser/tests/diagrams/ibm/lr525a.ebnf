@@ -1,0 +1,7 @@
+id: lr525a
+page: 525 ATAN
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION ATAN "(" argument-1 ")"

@@ -1,0 +1,8 @@
+id: lr553a
+page: 553 E
+versions: 6.2-6.4
+place: procedure
+template: DISPLAY {}.
+before: flagged | the Language References before 6.2 have no function E
+---
+FUNCTION E

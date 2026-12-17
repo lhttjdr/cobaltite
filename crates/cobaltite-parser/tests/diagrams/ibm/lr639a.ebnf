@@ -1,0 +1,7 @@
+id: lr639a
+page: 639 STANDARD-DEVIATION
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION STANDARD-DEVIATION "(" { argument-1 } ... ")"

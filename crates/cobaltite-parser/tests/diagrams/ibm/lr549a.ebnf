@@ -1,0 +1,7 @@
+id: lr549a
+page: 549 DAY-TO-YYYYDDD
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION DAY-TO-YYYYDDD "(" argument-1 [ argument-2 ] ")"

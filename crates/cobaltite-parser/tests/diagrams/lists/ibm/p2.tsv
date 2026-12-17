@@ -1,0 +1,8 @@
+# Part 2. COBOL source unit structure, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03)
+# id	page	title	kind	versions
+lr84a	84	mat: COBOL source program IDENTIFICATION DIVISION. PROGRAM-ID program-	syntax	6.4
+lr85a	85	Format: sequence of COBOL source programs COBOL-source-program	syntax	6.4
+lr91a	91	mat: COBOL class definition IDENTIFICATION DIVISION. CLASS-ID . class-	syntax	6.4
+lr93a	93	at: method definition IDENTIFICATION DIVISION. METHOD-ID method-name-1	syntax	6.4
+lr95a	95	mat: COBOL user-defined function definition IDENTIFICATION DIVISION. F	syntax	6.4
+lr97a	97	mat: COBOL function prototype definition IDENTIFICATION DIVISION. FUNC	syntax	6.4

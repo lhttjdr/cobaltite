@@ -98,7 +98,7 @@ Open:
    for GnuCOBOL, versions by `NEWS` are possible for syntax, but not for reserved words.
 6. `NUMERIC SIGN` in `SPECIAL-NAMES`: cobc 3.2 takes only `TRAILING SEPARATE`, also with `-std=mf`
    (measured on 2026-12-17), but the grammar takes `LEADING`, and no `SEPARATE`, for GnuCOBOL too.
-7. Micro Focus, the gaps behind the ◐ of the version table of compatibility.md (notes ¹⁷ to ¹⁹,
+7. Micro Focus, the gaps behind the ◐ of the version table of compatibility.md (notes ⁴ to ⁶,
    audited 2026-12-17):
    - Strict mode: syntax by the level it came with, from the lists of changes of each version
      (Cumulative Changes 12.0 goes back to Server Express); today only reserved words and some
@@ -107,10 +107,10 @@ Open:
      the tables of the products of levels 1 to 9 (before Object COBOL 4.1) and 15 (Net Express 6.0
      SP1, 5.1 WrapPack 5, Visual COBOL R1; 13 and 14 take that of REUZE Developer 6.0d), and of
      Server Express 4.0 without a service pack and 5.1 (level 12; 4.0 SP1, SP2 and 5.0 have theirs), of which
-     neither amc nor the Wayback Machine has a table. The sites searched are in note ¹⁸ of compatibility.md.
+     neither amc nor the Wayback Machine has a table. The sites searched are in note ⁵ of compatibility.md.
 8. Syntax diagrams of the other dialects as specifications, the same way as those of Micro Focus (see "Syntax of
-   Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (the text
-   syntax diagrams of the Language References), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
+   Micro Focus" and `crates/cobaltite-parser/tests/diagrams/`), after Pro*COBOL and Micro Focus: IBM (begun; the
+   count is in compatibility.md), Fujitsu (COBOL文法書), Hitachi, ACUCOBOL-GT, RM/COBOL. The
    coverage of their specifications gives the ✔ of their Syntax and Strict mode cells.
 
 ## Record layouts of GnuCOBOL
@@ -584,10 +584,6 @@ Of [object-oriented COBOL of Micro Focus](compatibility.md#object-oriented-cobol
 are executed with Base, Behavior and some of CharacterArray, ByteArray, Dictionary, IdentityDictionary, Bag, Array, OrderedCollection, ValueSet, IdentitySet and Filename, by "OO Programming with Object COBOL" and the class library reference of Server
 Express 2.0; that of Visual COBOL 3.0 to 11.0 (nxrclr.chm) is not here. Still refused:
 
-- The component framework of Base (chapter 21 of "OO Programming with Object COBOL", opfwcm, and its
-  example opfwex): `makeComponent`, `defineOutSignal`, `defineInSocket`, `defineInSignal`, `connect`,
-  `connectTo`, the signals and the spies. The other methods of Base and Behavior are executed or
-  refused with their pages (see compatibility.md).
 - The other classes of the class library (the Base Class Library of the reference), which a program names in
   `CLASS-CONTROL` as `"<file>"`; a message to one ends the run as there is no class of that name. Each needs its
   methods from its pages, which are being fetched into `reference/micro-focus/server-express-2.0`:

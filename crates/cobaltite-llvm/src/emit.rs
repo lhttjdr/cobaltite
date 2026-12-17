@@ -3229,12 +3229,23 @@ impl<'a> Gen<'a> {
             false => Vec::new(),
         };
         let sorting: Vec<String> = sorters.iter().map(|_| self.label()).collect();
+        // The methods which "signal" of a component invokes, see `cobaltite_native::objects::SIGNAL_CALL`.
+        let signallers: Vec<usize> = match known.as_deref().is_none_or(|k| k.eq_ignore_ascii_case("signal")) {
+            true => (0..programs.len()).filter(|&id| matches!(programs[id].unit, Unit::Method(_)) && programs[id].rules.objects == Objects::MicroFocus).collect(),
+            false => Vec::new(),
+        };
+        let signalling: Vec<String> = signallers.iter().map(|_| self.label()).collect();
         let done = self.label();
         let mut arms: String = cases.iter().zip(&labels).map(|((n, _, _), l)| format!(" i32 {n}, label %{l}")).collect();
         arms.extend(classes.iter().zip(&initializing).map(|(k, l)| format!(" i32 {}, label %{l}", 2 * programs.len() + k)));
         arms.extend(lefts.iter().zip(&calling).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::LEFT_CALL * programs.len() + id)));
         arms.extend(sorters.iter().zip(&sorting).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::SORT_CALL * programs.len() + id)));
+        arms.extend(signallers.iter().zip(&signalling).map(|(id, l)| format!(" i32 {}, label %{l}", cobaltite_native::objects::SIGNAL_CALL * programs.len() + id)));
         self.line(format!("switch i32 {found}, label %{done} [{arms} ]"));
+        for (&id, label) in signallers.iter().zip(&signalling) {
+            self.start(label);
+            self.call_found_to(id, false, false, CallArguments::Left, Some(&Returning::Nothing), &again);
+        }
         for (&id, label) in sorters.iter().zip(&sorting) {
             self.start(label);
             self.call_found_to(id, false, false, CallArguments::Sort, Some(&Returning::Nothing), &again);

@@ -1,0 +1,7 @@
+id: lr523a
+page: 523 ASIN
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION ASIN "(" argument-1 ")"

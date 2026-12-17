@@ -1,0 +1,7 @@
+id: lr575a
+page: 575 INTEGER-OF-DATE
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION INTEGER-OF-DATE "(" argument-1 ")"

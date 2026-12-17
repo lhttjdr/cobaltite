@@ -1,0 +1,7 @@
+id: lr615a
+page: 615 ORD-MIN
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION ORD-MIN "(" { argument-1 } ... ")"

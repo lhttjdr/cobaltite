@@ -38,6 +38,8 @@ The lines before `---` give `key: value`, one per line. `#` starts a comment lin
 | `icons` | the line of icons over the page, if a whole section belongs to other dialects |
 | `flag` | `none \| why`: `FLAG` is not checked, for a page drawn without the boxes and icons of the Language Reference (the JVM COBOL reference), whose `FLAG` the diagrams of the Language Reference check; no `icons` then |
 | `known` | `sentence \| check \| why`: a check which fails on purpose, and where that is written (docs/compatibility.md, a page). There can be more than one. With the check `refused`, every level must report the sentence, as a rule of the page forbids it, and nothing else is checked. |
+| `name` | `name \| text`: what the sentences write for a name of this diagram, in place of what `name_for` gives, where the page asks for a particular kind of it, as `function-name-1 \| CURRENT-DATE` |
+| `before` | `flagged \| why`: the syntax is new in the first version of the spec, so each version of the book before it (which no other file of the diagram has) must report each sentence |
 | `note` | free text |
 
 The checks are named as the test prints them:
@@ -115,3 +117,22 @@ to be had. The lists are by chapter, so that each session transcribes its own:
 
 The test prints, for each list, how many of its diagrams are transcribed, and the total of the
 628 of 11.0 (all kinds but `not-syntax`). A spec whose image is in no list fails.
+
+## IBM Enterprise COBOL
+
+`ibm/` has the diagrams of the Language References of Enterprise COBOL for z/OS
+(`reference/ibm/enterprise-cobol-*-language-reference.pdf`) in the same format, checked by
+the test `diagrams_of_ibm`. Their diagrams are drawn as vector graphics, so they are
+transcribed from the pages as images; the text of the PDF has the words but not the lines.
+
+- The id is `lr<page>` with a letter for the diagrams of that page in order, `<page>` being the
+  printed page of the Language Reference of 6.4 (SC27-8713-03) where the diagram, or its frame,
+  begins: `lr311a` is format 1 of ADD.
+- The versions are those of the books: 4.2, 5.2, 6.1, 6.2, 6.3 and 6.4, checked as `IBM:4.2` and
+  so on. A diagram that changed gets a file per version, as for Micro Focus.
+- There is no `FLAG`, and there are no boxes or icons.
+- `lists/ibm/*.tsv` list the framed diagrams of 6.4, one list per part of the book. Their rows
+  were first found from the frames of the PDF and are checked against the pages when a part
+  is transcribed.
+
+The checks are named `IBM:6.4 accepted`, `IBM:6.1 flagged`.

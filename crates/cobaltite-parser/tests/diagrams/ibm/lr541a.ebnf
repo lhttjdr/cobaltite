@@ -1,0 +1,7 @@
+id: lr541a
+page: 541 CURRENT-DATE
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION CURRENT-DATE

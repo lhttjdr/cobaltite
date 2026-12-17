@@ -7461,8 +7461,9 @@ def function = %except(RM FLAGOSVS FLAGDOSVS ICONANS85)
         | 'CHAR'                                 # *ANS85
         | %except(IBM ILE TANDEM FUJITSU ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) 'CHAR-NATIONAL'                        # *ISO2002 *MF
         | # [MF] An argument BY CONTENT to a user-defined function: GUID-75E60AA5 of Enterprise
-          # Developer 9.0, icons ENT MF; 10.0 and 11.0 have no such page (MF<23).
-          %only(MF<23 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'CONTENT-OF'
+          # Developer 9.0, icons ENT MF; 10.0 and 11.0 have no such page (MF<23). Enterprise COBOL
+          # 6.4 has it (Chapter 41, p. 537 of SC27-8713-03).
+          %only(MF<23 IBM>=6.4 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'CONTENT-OF'
         | 'COS'                                  # *ANS85
         | 'DATE-OF-INTEGER'                      # *ANS85
         | 'DAY-OF-INTEGER'                       # *ANS85

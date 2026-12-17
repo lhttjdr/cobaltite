@@ -1,0 +1,7 @@
+id: lr543a
+page: 543 DATE-OF-INTEGER
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION DATE-OF-INTEGER "(" argument-1 ")"

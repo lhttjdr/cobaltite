@@ -11,6 +11,9 @@
 //!
 //! What the grammar does on purpose otherwise is written in the spec as `known:`, and checked
 //! to stay so. The coverage, diagrams transcribed of all, is printed.
+//!
+//! The diagrams of the Language References of IBM Enterprise COBOL are transcribed the same way
+//! into `tests/diagrams/ibm/`, with the versions of those books; they have no `FLAG`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -24,9 +27,50 @@ thread_local! {
     static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
 }
 
-/// The diagrams of Enterprise Developer 11.0: 544 of its Language Reference and 84 of the JVM
-/// COBOL reference (docs/compatibility.md).
-const ALL_DIAGRAMS: usize = 628;
+/// The books whose diagrams are transcribed: the specs of each are in `tests/diagrams/<dir>`, the
+/// lists of its diagrams by chapter in `tests/diagrams/<lists>`.
+struct Book {
+    title: &'static str,
+    dir: &'static str,
+    lists: &'static str,
+    /// The versions of the book, and the dialect of the grammar which each is.
+    versions: &'static [(&'static str, &'static str)],
+    /// The dialects of `FLAG`, and the icons each has; none for books without `FLAG`.
+    flags: &'static [(&'static str, &'static [&'static str])],
+    /// The diagrams of the newest version, all lists but `older` together.
+    all: usize,
+    /// Lists of diagrams which only older versions have, which do not count to `all`.
+    older: &'static [&'static str],
+    /// The program has `LABEL RECORDS` in its FD, as FLAG"ANS74" wants it.
+    label: bool,
+}
+
+const MICRO_FOCUS: Book = Book {
+    title: "Micro Focus",
+    dir: "mf",
+    lists: "lists",
+    versions: VERSIONS,
+    flags: FLAGS,
+    // The diagrams of Enterprise Developer 11.0: 544 of its Language Reference and 84 of the JVM
+    // COBOL reference (docs/compatibility.md).
+    all: 628,
+    older: &["old"],
+    label: true,
+};
+
+/// The Language References of Enterprise COBOL for z/OS in `reference/ibm`, and the version of
+/// the dialect `IBM` of the grammar which each is.
+const IBM: Book = Book {
+    title: "IBM Enterprise COBOL",
+    dir: "ibm",
+    lists: "lists/ibm",
+    versions: &[("4.2", "IBM:4.2"), ("5.2", "IBM:5.2"), ("6.1", "IBM:6.1"), ("6.2", "IBM:6.2"), ("6.3", "IBM:6.3"), ("6.4", "IBM:6.4")],
+    flags: &[],
+    // The framed diagrams of the Language Reference of 6.4 (lists/ibm).
+    all: 332,
+    older: &[],
+    label: false,
+};
 
 /// The versions of Visual COBOL and Enterprise Developer, and the level of Micro Focus of each
 /// (`LANGLEVEL`, HRCDRHCDIR4E of 11.0; the dialect of the grammar has levels up to 22, and
@@ -78,8 +122,8 @@ enum Element {
     Boxed(Vec<String>, bool, Box<Element>),
 }
 
-#[derive(Debug)]
 struct Spec {
+    book: &'static Book,
     file: String,
     /// The diagram, as the image of 11.0 (or of the newest version which has it) is named.
     family: String,
@@ -95,6 +139,9 @@ struct Spec {
     icons: Vec<String>,
     /// `flag: none | why`: the page draws no boxes, so FLAG is not checked.
     no_flag: bool,
+    /// `before: flagged | why`: the versions of the book before the first of the spec, which no
+    /// other file of the diagram has, report each sentence, as the syntax is new.
+    before: bool,
     /// The SELECT of the file `FN1`, if not the plain one.
     select: String,
     known: Vec<Known>,
@@ -114,7 +161,7 @@ struct Known {
     what: String,
 }
 
-fn parse_spec(file: &Path) -> Spec {
+fn parse_spec(file: &Path, book: &'static Book) -> Spec {
     let text = std::fs::read_to_string(file).unwrap();
     let name = file.file_stem().unwrap().to_string_lossy().to_string();
     let (head, body) = text.split_once("\n---").unwrap_or_else(|| panic!("{name}: no --- before the diagram"));
@@ -124,7 +171,7 @@ fn parse_spec(file: &Path) -> Spec {
         fields.entry(k.trim()).or_default().push(v.trim().to_string());
     }
     let one = |k: &str| fields.get(k).and_then(|v| v.first()).cloned().unwrap_or_else(|| panic!("{name}: no {k}"));
-    let versions = versions(&one("versions"), &name);
+    let versions = versions(&one("versions"), &name, book);
     let known = fields
         .get("known")
         .into_iter()
@@ -148,8 +195,13 @@ fn parse_spec(file: &Path) -> Spec {
     let body: String = body.lines().map(|l| l.split_once("(*").map_or(l, |(a, _)| a)).collect::<Vec<_>>().join("\n");
     let tokens = lex(&body, &name);
     let mut at = 0;
-    let diagram = alternatives(&tokens, &mut at, &name);
+    let mut diagram = alternatives(&tokens, &mut at, &name);
     assert_eq!(at, tokens.len(), "{name}: left over: {:?}", &tokens[at..]);
+    // `name: function-name-1 | RANDOM`: what the sentences write for a name of this diagram.
+    for n in fields.get("name").into_iter().flatten() {
+        let (key, text) = n.split_once('|').unwrap_or_else(|| panic!("{name}: name needs `name | text`"));
+        assert!(rename(&mut diagram, key.trim(), text.trim()), "{name}: no name {} in the diagram", key.trim());
+    }
     let images: Vec<(String, String)> = fields
         .get("image")
         .into_iter()
@@ -165,6 +217,7 @@ fn parse_spec(file: &Path) -> Spec {
     let family = name.split('@').next().unwrap().to_string();
     assert!(family == id || name.starts_with(&id), "{name}: the file is not named by its id {id}");
     Spec {
+        book,
         file: name.clone(),
         family,
         id,
@@ -182,6 +235,11 @@ fn parse_spec(file: &Path) -> Spec {
             })
             .collect(),
         icons,
+        before: fields.get("before").is_some_and(|v| {
+            let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{name}: before needs `flagged | why`"));
+            assert!(what.trim() == "flagged" && !why.trim().is_empty(), "{name}: before needs `flagged | why`");
+            true
+        }),
         no_flag: fields.get("flag").is_some_and(|v| {
             let (what, why) = v[0].split_once('|').unwrap_or_else(|| panic!("{name}: flag needs `none | why`"));
             assert!(what.trim() == "none" && !why.trim().is_empty(), "{name}: flag needs `none | why`");
@@ -204,9 +262,22 @@ fn parse_spec(file: &Path) -> Spec {
     }
 }
 
+/// Writes the text for each name `key` of the diagram; whether there was one.
+fn rename(e: &mut Element, key: &str, text: &str) -> bool {
+    match e {
+        Element::Name(n) if n == key => {
+            *e = Element::Word(text.to_string());
+            true
+        }
+        Element::Word(_) | Element::Name(_) => false,
+        Element::Sequence(v) | Element::Choice(v, _) | Element::Some(v) => v.iter_mut().fold(false, |f, x| rename(x, key, text) | f),
+        Element::Repeat(x, _) | Element::Boxed(_, _, x) => rename(x, key, text),
+    }
+}
+
 /// `5.0-11.0` or `3.0 4.0`.
-fn versions(text: &str, name: &str) -> Vec<String> {
-    let all: Vec<&str> = VERSIONS.iter().map(|v| v.0).collect();
+fn versions(text: &str, name: &str, book: &Book) -> Vec<String> {
+    let all: Vec<&str> = book.versions.iter().map(|v| v.0).collect();
     let mut out = Vec::new();
     for part in text.split([' ', ',']).filter(|p| !p.is_empty()) {
         let (a, b) = part.split_once('-').unwrap_or((part, part));
@@ -983,7 +1054,7 @@ fn program(spec: &Spec, sentence: &str, flag: Option<&str>) -> String {
             "DATA DIVISION.\nFILE SECTION.\nFD FN1{fd}.\n01 R1 PIC X.\n{fs}\n\
              WORKING-STORAGE SECTION.\n01 ID1 PIC 9.\n01 ID2 PIC 9.\n01 ID3 PIC 9.\n{ws}\n{local}{linkage}{screen}",
             // LABEL RECORDS was required in the standard of 1974, so FLAG"ANS74" reports an FD without it.
-            fd = if fd.contains("LABEL") { format!(" {fd}") } else { format!(" LABEL RECORDS ARE STANDARD {fd}") },
+            fd = if fd.contains("LABEL") || !spec.book.label { format!(" {fd}") } else { format!(" LABEL RECORDS ARE STANDARD {fd}") },
             fs = slot("file-section"),
             ws = slot("working-storage"),
             local = section("LOCAL-STORAGE SECTION.", "local-storage"),
@@ -1045,10 +1116,11 @@ fn complaints(r: &ParseResults) -> Vec<String> {
 // ---------------------------------------------------------------------------------------------
 // The test
 
-/// The lists of `tests/diagrams/lists`: each image with its kind, and the heading of the list.
-fn lists() -> Vec<(String, Vec<(String, String, String)>)> {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams/lists");
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "tsv")).collect();
+/// The lists of the book: each image with its kind, and the heading of the list.
+fn lists(book: &Book) -> Vec<(String, Vec<(String, String, String)>)> {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams").join(book.lists);
+    let Ok(entries) = std::fs::read_dir(&dir) else { return Vec::new() };
+    let mut files: Vec<PathBuf> = entries.map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "tsv")).collect();
     files.sort();
     files
         .iter()
@@ -1068,11 +1140,12 @@ fn lists() -> Vec<(String, Vec<(String, String, String)>)> {
         .collect()
 }
 
-fn specs() -> Vec<Spec> {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams/mf");
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "ebnf")).collect();
+fn specs(book: &'static Book) -> Vec<Spec> {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/diagrams").join(book.dir);
+    let Ok(entries) = std::fs::read_dir(&dir) else { return Vec::new() };
+    let mut files: Vec<PathBuf> = entries.map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "ebnf")).collect();
     files.sort();
-    files.iter().map(|f| parse_spec(f)).collect()
+    files.iter().map(|f| parse_spec(f, book)).collect()
 }
 
 /// The lines of the program which have the text of the sentence, counted from 1.
@@ -1089,7 +1162,7 @@ fn line_of(message: &str) -> Option<usize> {
 
 /// The levels of the versions of the spec.
 fn levels(spec: &Spec) -> Vec<&'static str> {
-    let mut levels: Vec<&str> = spec.versions.iter().map(|v| VERSIONS.iter().find(|x| x.0 == v).unwrap().1).collect();
+    let mut levels: Vec<&str> = spec.versions.iter().map(|v| spec.book.versions.iter().find(|x| x.0 == v).unwrap().1).collect();
     levels.dedup();
     levels
 }
@@ -1114,7 +1187,7 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
     // The levels of other versions which cannot make it report it.
     for other in family.iter().filter(|o| o.file != spec.file && !makes(&o.diagram, s, &spec.file)) {
         for v in &other.versions {
-            let level = VERSIONS.iter().find(|x| x.0 == v).unwrap().1;
+            let level = spec.book.versions.iter().find(|x| x.0 == v).unwrap().1;
             // Versions share levels (3.0 and 4.0 are 19): a level which a version that makes the
             // sentence has cannot report it.
             let made_at_level = family.iter().any(|f| makes(&f.diagram, s, &spec.file) && levels_of(f).contains(&level));
@@ -1125,10 +1198,21 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
             out.push((format!("{level} flagged"), !c.is_empty(), format!("not in {}; {}", other.file, c.join("; "))));
         }
     }
+    // The versions before the first of the spec report it, if the syntax is new.
+    if spec.before {
+        let first = spec.book.versions.iter().position(|x| x.0 == spec.versions[0]).unwrap();
+        for (v, level) in &spec.book.versions[..first] {
+            if family.iter().any(|f| f.versions.iter().any(|x| x == v)) {
+                continue;
+            }
+            let c = complaints(&parse(&program(spec, &text, None), level));
+            out.push((format!("{level} flagged"), !c.is_empty(), format!("before {}; {}", spec.versions[0], c.join("; "))));
+        }
+    }
     // FLAG reports what goes through a box with none of its icons, at the last level of the
     // versions of the spec: the boxes of 3.0 to 5.0 are not those of 6.0 to 11.0.
     let flag_level = *levels.last().unwrap();
-    for (flag, has) in FLAGS.iter().filter(|_| !spec.no_flag) {
+    for (flag, has) in spec.book.flags.iter().filter(|_| !spec.no_flag) {
         let lacks = |b: &Vec<String>| !b.iter().any(|i| has.contains(&i.as_str()));
         let expected = ways.iter().all(|way| page_icons.iter().chain(way).any(lacks));
         let source = program(spec, &text, Some(flag));
@@ -1146,7 +1230,17 @@ fn outcomes(spec: &Spec, s: &Sentence, family: &[&Spec]) -> Vec<(String, bool, S
 
 #[test]
 fn diagrams_of_micro_focus() {
-    let specs = specs();
+    check(&MICRO_FOCUS);
+}
+
+#[test]
+fn diagrams_of_ibm() {
+    check(&IBM);
+}
+
+/// Checks the specs of the book, and prints how many of its diagrams are transcribed.
+fn check(book: &'static Book) {
+    let specs = specs(book);
     let mut families: BTreeMap<&str, Vec<&Spec>> = BTreeMap::new();
     for s in &specs {
         families.entry(&s.family).or_default().push(s);
@@ -1186,34 +1280,36 @@ fn diagrams_of_micro_focus() {
         }
     }
     // The lists of the diagrams by chapter: how many of each are transcribed.
-    let lists = lists();
-    let mut of_11 = BTreeSet::new();
+    let lists = lists(book);
+    let mut newest = BTreeSet::new();
     for (name, rows) in &lists {
         let wanted: Vec<&str> = rows.iter().filter(|r| r.1 != "not-syntax" && r.1 != "missing").map(|r| r.0.as_str()).collect();
         // An image of an older version is done by the spec whose `image:` names it.
         let done = wanted.iter().filter(|id| families.contains_key(*id) || specs.iter().any(|s| s.images.iter().any(|i| i.1 == **id))).count();
         println!("  {name}: {done}/{} ({})", wanted.len(), rows.first().map_or("", |r| r.2.as_str()));
-        if name != "old" {
-            of_11.extend(wanted);
+        if !book.older.contains(&name.as_str()) {
+            newest.extend(wanted);
         }
     }
-    assert_eq!(of_11.len(), ALL_DIAGRAMS, "the lists of 11.0 and of the JVM reference");
+    let all = book.all;
+    assert_eq!(newest.len(), all, "the lists of the newest version of {}", book.title);
     for family in families.keys() {
         if !lists.iter().any(|(_, rows)| rows.iter().any(|r| r.0 == *family)) {
-            failures.push(format!("{family}: in no list of tests/diagrams/lists"));
+            failures.push(format!("{family}: in no list of tests/diagrams/{}", book.lists));
         }
     }
     for spec in &specs {
         for (v, image) in &spec.images {
             if !lists.iter().any(|(_, rows)| rows.iter().any(|r| r.0 == *image)) {
-                failures.push(format!("{}: image {image} of {v} is in no list of tests/diagrams/lists", spec.file));
+                failures.push(format!("{}: image {image} of {v} is in no list of tests/diagrams/{}", spec.file, book.lists));
             }
         }
     }
-    let transcribed = families.keys().filter(|f| of_11.contains(*f)).count();
+    let transcribed = families.keys().filter(|f| newest.contains(*f)).count();
     println!(
-        "diagrams of Micro Focus transcribed: {transcribed}/{ALL_DIAGRAMS} ({:.1}%), {} of the older versions only; {} specs, {count} sentences",
-        transcribed as f64 * 100.0 / ALL_DIAGRAMS as f64,
+        "diagrams of {} transcribed: {transcribed}/{all} ({:.1}%), {} of the older versions only; {} specs, {count} sentences",
+        book.title,
+        transcribed as f64 * 100.0 / all.max(1) as f64,
         families.len() - transcribed,
         specs.len()
     );

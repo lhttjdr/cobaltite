@@ -1,0 +1,107 @@
+# Part 6. PROCEDURE DIVISION, Enterprise COBOL for z/OS 6.4 Language Reference (SC27-8713-03)
+# id	page	title	kind	versions
+lr257a	257	mat: procedure division procedure-division-header factory-or-object-pr	syntax	6.4
+lr259a	259	Format: program procedure division header PROCEDURE DIVISION data-name	syntax	6.4
+lr259b	259	Format: factory and object procedure division header PROCEDURE DIVISIO	syntax	6.4
+lr259c	259	Format: method procedure division header PROCEDURE DIVISION USING VALU	syntax	6.4
+lr260a	260	Format: function procedure division header PROCEDURE DIVISION data-nam	syntax	6.4
+lr260b	260	Format: function prototype procedure division header PROCEDURE DIVISIO	syntax	6.4
+lr269a	269	Format identifier-1 NUMERIC IS NOT ALPHABETIC ALPHABETIC-LOWER ALPHABE	syntax	6.4
+lr271a	271	Format condition-name-1	syntax	6.4
+lr273a	273	Format 1: general relation condition operand-1 GREATER IS THAN NOT > L	syntax	6.4
+lr281a	281	Format 2: data-pointer relation condition ADDRESS OF EQUAL identifier-	syntax	6.4
+lr282a	282	Format 3: procedure-pointer and function-pointer relation condition EQ	syntax	6.4
+lr282b	282	Format 4: object-reference relation condition object-reference-identif	syntax	6.4
+lr283a	283	Format: sign condition operand-1 POSITIVE IS NOT NEGATIVE ZERO	syntax	6.4
+lr283b	283	Format condition-name	syntax	6.4
+lr284a	284	Format NOT condition-1	syntax	6.4
+lr285a	285	Format condition-1 AND OR condition-2	syntax	6.4
+lr287a	287	Format relation-condition AND OR object NOT relational-operator	syntax	6.4
+lr303a	303	r Meaning Loworder digit Meaning Implementordefined condition 0 • For 	syntax	6.4
+lr304a	304	Format: INTO and FROM phrases of input-output statements READ file-nam	syntax	6.4
+lr307a	307	Format 1: data transfer ACCEPT identifier-1 FROM mnemonic-name-1 envir	syntax	6.4
+lr309a	309	Format 2: system information transfer ACCEPT identifier-2 FROM DATE YY	syntax	6.4
+lr311a	311	Format 1: ADD statement ADD identifier-1 TO identifier-2 ROUNDED liter	syntax	6.4
+lr312a	312	Format 2: ADD statement with GIVING phrase ADD identifier-1 identifier	syntax	6.4
+lr312b	312	Format 3: ADD statement with CORRESPONDING phrase ADD CORRESPONDING id	syntax	6.4
+lr313a	313	Format ALLOCATE arithmetic-expression-1 CHARACTERS INITIALIZED data-na	syntax	6.4
+lr317a	317	Format ALTER procedure-name-1 TO procedure-name-2 PROCEED TO	syntax	6.4
+lr318a	318	mat LL identifier-1 literal-1 procedure-pointer-1 function-pointer-1 U	syntax	6.4
+lr326a	326	Format CANCEL identifier-1 literal-1	syntax	6.4
+lr327a	327	Format 1: CLOSE statement for sequential files CLOSE file-name-1 REEL 	syntax	6.4
+lr328a	328	Format 2: CLOSE statement for indexed and relative files CLOSE file-na	syntax	6.4
+lr328b	328	Format 3: CLOSE statement for line-sequential files CLOSE file-name-1 	syntax	6.4
+lr331a	331	Format COMPUTE identifier-1 = ROUNDED SIZE ERROR EQUAL imperative-stat	syntax	6.4
+lr331b	331	Format CONTINUE	syntax	6.4
+lr332a	332	Format DELETE file-name-1 RECORD INVALID imperative-statement-1 KEY NO	syntax	6.4
+lr333a	333	Format DISPLAY identifier-1 literal-1 UPON mnemonic-name-1 environment	syntax	6.4
+lr335a	335	Format 1: DIVIDE statement DIVIDE identifier-1 INTO identifier-2 ROUND	syntax	6.4
+lr336a	336	Format 2: DIVIDE statement with INTO and GIVING phrases DIVIDE identif	syntax	6.4
+lr336b	336	Format 3: DIVIDE statement with BY and GIVING phrases DIVIDE identifie	syntax	6.4
+lr337a	337	Format 4: DIVIDE statement with INTO and REMAINDER phrases DIVIDE iden	syntax	6.4
+lr337b	337	Format 5: DIVIDE statement with BY and REMAINDER phrases DIVIDE identi	syntax	6.4
+lr339a	339	Format ENTRY literal-1 . USING identifier-1 REFERENCE BY VALUE BY	syntax	6.4
+lr340a	340	mat ALUATE identifier-1 literal-1 expression-1 ALSO identifier-2 TRUE 	syntax	6.4
+lr343a	343	Format 1 paragraph-name . EXIT	syntax	6.4
+lr343b	343	Format 2 EXIT PROGRAM	syntax	6.4
+lr343c	343	Format 3 EXIT METHOD	syntax	6.4
+lr344a	344	Format 5 EXIT PERFORM CYCLE	syntax	6.4
+lr344b	344	Format 6 EXIT PARAGRAPH SECTION	syntax	6.4
+lr345a	345	Format FREE data-name-1	syntax	6.4
+lr346a	346	Format GOBACK	syntax	6.4
+lr346b	346	Format 1: unconditional GO TO statement GO procedure-name-1 TO	syntax	6.4
+lr347a	347	Format 2: conditional GO TO statement GO procedure-name-1 TO DEPENDING	syntax	6.4
+lr347b	347	Format 3: altered GO TO statement paragraph-name . GO . TO	syntax	6.4
+lr348a	348	Format IF condition-1 statement-1 THEN NEXT SENTENCE END-IF ELSE 1 sta	syntax	6.4
+lr350a	350	Format INITIALIZE identifier-1 FILLER WITH ALL VALUE TO category-name 	syntax	6.4
+lr353a	353	mat 1: INSPECT statement with TALLYING phrase NSPECT identifier-1 iden	syntax	6.4
+lr354a	354	mat 2: INSPECT statement with REPLACING phrase NSPECT identifier-1 REP	syntax	6.4
+lr354b	354	mat 3: INSPECT statement with TALLYING and REPLACING phrases NSPECT id	syntax	6.4
+lr355a	355	at 4: INSPECT statement with CONVERTING phrase SPECT identifier-1 CONV	syntax	6.4
+lr362a	362	Format INVOKE identifier-1 literal-1 class-name-1 identifier-2 SELF NE	syntax	6.4
+lr370a	370	at ON GENERATE identifier-1 COUNT FROM identifier-2 identifier-3 IN IN	syntax	6.4
+lr371a	371	when-phrase Format WHEN ZERO ZERO ZEROES OR ZEROS ZEROES SPACE ZEROS S	syntax	6.4
+lr383a	383	at ON PARSE identifier-1 INTO identifier-2 DETAIL WITH IGNORING ignori	syntax	6.4
+lr384a	384	converting-phrase-1 Format 2 identifier-8 NULL FROM JSON fig-con-1 USI	syntax	6.4
+lr396a	396	at RGE file-name-1 ASCENDING ON DESCENDING data-name-1 KEY USING SEQUE	syntax	6.4
+lr400a	400	Format 1: MOVE statement MOVE identifier-1 literal-1 TO identifier-2	syntax	6.4
+lr400b	400	Format 2: MOVE statement with CORRESPONDING phrase MOVE CORRESPONDING 	syntax	6.4
+lr406a	406	Format 1: MULTIPLY statement MULTIPLY identifier-1 BY identifier-2 ROU	syntax	6.4
+lr406b	406	Format 2: MULTIPLY statement with GIVING phrase MULTIPLY identifier-1 	syntax	6.4
+lr408a	408	Format 1: OPEN statement for sequential files OPEN INPUT file-name-1 R	syntax	6.4
+lr408b	408	Format 2: OPEN statement for indexed and relative files OPEN INPUT fil	syntax	6.4
+lr409a	409	Format 3: OPEN statement for line-sequential files OPEN INPUT file-nam	syntax	6.4
+lr413a	413	Format 1: Basic PERFORM statement PERFORM procedure-name-1 THROUGH pro	syntax	6.4
+lr417a	417	Format 2: PERFORM statement with TIMES phrase PERFORM procedure-name-1	syntax	6.4
+lr417b	417	Format 3: PERFORM statement with UNTIL phrase PERFORM procedure-name-1	syntax	6.4
+lr419a	419	mat 4: PERFORM statement with VARYING phrase ERFORM procedure-name-1 p	syntax	6.4
+lr424a	424	Format 1: READ statement for sequential retrieval READ file-name-1 NEX	syntax	6.4
+lr424b	424	Format 2: READ statement for random retrieval READ file-name-1 RECORD 	syntax	6.4
+lr429a	429	Format: RELEASE RELEASE record-name-1 FROM identifier-1	syntax	6.4
+lr431a	431	Format: RETURN statement RETURN file-name-1 RECORD END INTO identifier	syntax	6.4
+lr432a	432	Format: REWRITE statement REWRITE record-name-1 FROM INVALID identifie	syntax	6.4
+lr434a	434	at 1: SEARCH statement for serial search ARCH identifier-1 VARYING ide	syntax	6.4
+lr435a	435	at 2: SEARCH statement for binary search ARCH ALL identifier-1 WHEN EN	syntax	6.4
+lr441a	441	Format 1: SET statement for basic table handling SET index-name-1 iden	syntax	6.4
+lr442a	442	Format 2: SET statement for adjusting indexes SET index-name-3 UP BY i	syntax	6.4
+lr442b	442	Format 3: SET statement for external switches SET mnemonic-name-1 TO O	syntax	6.4
+lr443a	443	Format 4: SET statement for condition-names SET condition-name-1 TO TR	syntax	6.4
+lr443b	443	Format 5: SET statement for USAGE IS POINTER or USAGE IS POINTER-32 da	syntax	6.4
+lr445a	445	Format 6: SET statement for procedure-pointers and function-pointers S	syntax	6.4
+lr446a	446	Format 7: SET statement for object references SET object-reference-id-	syntax	6.4
+lr446b	446	Format 8: SET for length of dynamic-length elementary items SET LENGTH	syntax	6.4
+lr447a	447	at 1: SORT statement RT file-name-1 ASCENDING ON data-name-1 KEY DESCE	syntax	6.4
+lr448a	448	at 2: Table SORT statement RT data-name-2 ASCENDING ON KEY DESCENDING 	syntax	6.4
+lr455a	455	Format START file-name-1 KEY EQUAL data-name-1 IS TO = GREATER THAN > 	syntax	6.4
+lr457a	457	Format STOP RUN literal	syntax	6.4
+lr458a	458	Format STRING identifier-1 DELIMITED identifier-2 BY literal-1 literal	syntax	6.4
+lr462a	462	Format 1: SUBTRACT statement SUBTRACT identifier-1 FROM identifier-2 R	syntax	6.4
+lr463a	463	Format 2: SUBTRACT statement with GIVING phrase SUBTRACT identifier-1 	syntax	6.4
+lr463b	463	Format 3: SUBTRACT statement with CORRESPONDING phrase SUBTRACT CORRES	syntax	6.4
+lr465a	465	at STRING identifier-1 DELIMITED identifier-2 BY ALL literal-1 OR iden	syntax	6.4
+lr472a	472	mat 1: WRITE statement for sequential files WRITE record-name-1 FROM i	syntax	6.4
+lr472b	472	Format 2: WRITE statement for indexed and relative files WRITE record-	syntax	6.4
+lr473a	473	Format 3: WRITE statement for line-sequential files WRITE record-name-	syntax	6.4
+lr479a	479	at L GENERATE identifier-1 FROM COUNT identifier-2 identifier-3 IN ENC	syntax	6.4
+lr480a	480	when-phrase Format WHEN ZERO ZERO ZEROES OR ZEROS ZEROES SPACE ZEROS S	syntax	6.4
+lr489a	489	at L PARSE identifier-1 ENCODING codepage WITH RETURNING NATIONAL VALI	syntax	6.4

@@ -1,0 +1,7 @@
+id: lr679a
+page: 679 WHEN-COMPILED
+versions: 4.2-6.4
+place: procedure
+template: DISPLAY {}.
+---
+FUNCTION WHEN-COMPILED
