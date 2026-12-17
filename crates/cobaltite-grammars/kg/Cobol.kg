@@ -235,7 +235,8 @@ private def omittedComputerEntry = %except(ICONANS85 ICONOSVS) %at (%not COPY) e
 private def omittedFileControlHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at SELECT end
 private def omittedDataDivisionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (%not COPY) end
 private def omittedFileSectionHeader = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at (FD | SD) end
-private def omittedWorkingStorageSectionHeader = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %at levelNumber end
+# [MF] 5.0 to 7.0 only (GUID-CDE1F36E); 3.0 and 4.0 (lrcpro03) and 8.0 to 11.0 (HRLHLHPDF330IMG) do not box the header.
+private def omittedWorkingStorageSectionHeader = %only(MF>=20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) %except(MF>=22) %at levelNumber end
 
 private def typeStart =
     ( 'CLASS-ID' | 'INTERFACE-ID' | 'ENUM-ID' | 'DELEGATE-ID' | 'VALUETYPE-ID' | 'ATTRIBUTE-ID'
@@ -1290,7 +1291,7 @@ def literalRange =
 end
 
 def symbolicChars = %except(FLAGOSVS FLAGDOSVS FLAGVSC2<3 ICONANS85 STDNUC2)
-    SYMBOLIC [%except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) CHARACTER | CHARACTERS] ( (symbolicCharacter)+ [IS | ARE] (integerLiteral)+ )+ [IN identifier]
+    SYMBOLIC [%except(MF<20 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) CHARACTER | CHARACTERS] ( (symbolicCharacter)+ [IS | ARE] (integerLiteral)+ )+ [IN identifier]
 end
 
 def symbolicCharacter =
@@ -1331,10 +1332,12 @@ end
 
 def numericSignIs = %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
     NUMERIC SIGN [IS]
-    ( leading:  LEADING
+    # [MF] Before level 20 no LEADING and no CHARACTER: TRAILING SEPARATE (lrpdf204 and HRLHLHPDF205
+    # of 3.0) and TRAILING alone (GUID-120E9C49 of 3.0 to 11.0).
+    ( leading:  %except(MF<20) LEADING
     | trailing: TRAILING
     )
-    [separate: SEPARATE [CHARACTER]]
+    [separate: SEPARATE [%except(MF<20) CHARACTER]]
 end
 
 def callConvention = %only(MF GC FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
@@ -1349,7 +1352,7 @@ def crtStatusIs = %except(IBM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXO
     CRT STATUS [IS] dataName
 end
 
-def xmlSchemaIs = %only(IBM MF)
+def xmlSchemaIs = %only(IBM MF>=20)     # [MF] not in 3.0 and 4.0 (lrpdf204, HRLHLHPDF205)
     XML-SCHEMA identifier [IS] (dataName | literal)
 end
 
@@ -1478,10 +1481,12 @@ def selectStatement =
      | %except(MF) (collationClause)+
      | recordDelimiterClause
      | reserveClause
-     | accessModeClause
+     # [MF] Before level 21 the RELATIVE KEY phrase is a part of ACCESS MODE (lrpdf208 of 3.0,
+     # HRLHLHPDF208IMG of 4.0 and 5.0); 6.0 made it a clause of its own (HRLHLHPDF208IMG).
+     | accessModeClause [relativeKeyClause]
      | lockModeClause
      | lockingClause
-     | relativeKeyClause
+     | %except(MF<21) relativeKeyClause
      | recordKeyClause
      | (alternateRecordKeyClause)+
      | fileStatusClause
@@ -1592,9 +1597,9 @@ def organizationClause =
   where private def organization =
       [ %except(ISO<2023 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF) LINE
       | %except(IBM ILE TANDEM MF ISO) RECORD BINARY
-      | %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (RECORD | BINARY)
+      | %except(IBM ILE TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (RECORD | %except(MF<21) BINARY)   # BINARY: 6.0 (HRLHLHPDF206IMG)
       ]
-      ( SEQUENTIAL | %except(STDREL1) RELATIVE (%not KEY) | %except(STDINX1) INDEXED )
+      ( SEQUENTIAL | %except(STDREL1) RELATIVE (%not KEY) [accessWithoutRelativeKey] | %except(STDINX1) INDEXED )
   end
 end
 
@@ -1626,8 +1631,8 @@ end
 def accessModeClause =
     ACCESS [MODE] [IS]
     ( SEQUENTIAL
-    | %except(STDREL1 STDINX1) RANDOM
-    | %except(STDREL2 STDINX2) DYNAMIC
+    | %except(STDREL1 STDINX1) RANDOM [(%not RELATIVE) relativeKeyLeftOut]
+    | %except(STDREL2 STDINX2) DYNAMIC [(%not RELATIVE) relativeKeyLeftOut]
     | %except(IBM ILE TANDEM MF ISO<2002)
       ( EXCLUSIVE
       | MANUAL [lockModeWithClause]
@@ -1653,7 +1658,9 @@ def lockingClause = %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
 end
 
 def lockModeWithClause =
-    [WITH]
+    # [MF] WITH is required before level 21 (lrpdf206 to 209 of 3.0, HRLHLHPDF206IMG to 209IMG of 4.0
+    # and 5.0).
+    ( WITH | %except(MF<21) (%at (ROLLBACK | LOCK)) )
     ( %except(ICONMF) ROLLBACK
     | LOCK ON [%except(ICONISO2002) MULTIPLE] (RECORD | RECORDS)
     )
@@ -1669,11 +1676,30 @@ def relativeKeyClause = %except(STDREL1)
     )
 end
 
+# [MF] Before level 21 a relative file accessed RANDOM or DYNAMIC has its RELATIVE KEY right after
+# the access mode (lrpdf208 of 3.0, HRLHLHPDF208IMG of 4.0 and 5.0). The clauses come in any order:
+# the access mode looks ahead for the organization, and the organization for the access mode.
+private def relativeKeyLeftOut = %except(MF<21)
+    %at ((--> (relativeOrganization | .)) relativeOrganization)
+end
+
+private def accessWithoutRelativeKey = %except(MF<21)
+    %at ((--> (randomAccess | .)) randomAccess)
+end
+
+private def relativeOrganization =
+    [ORGANIZATION [IS]] RELATIVE (%not (KEY | IS | dataName))
+end
+
+private def randomAccess =
+    ACCESS [MODE] [IS] (RANDOM | DYNAMIC) (%not RELATIVE)
+end
+
 def recordKeyClause = %except(STDINX1)
     RECORD [KEY] [IS] recordKeyDefinition
         ![ passwordClause
-         | %except(IBM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] [%only(GC ACU MF) NO] DUPLICATES           # [IBM ILE COBOL]
-         | %only(MF) suppressClause                                        # [MF] HRLHLHPDF210
+         | %except(IBM ISO MF<21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) [WITH] [%only(GC ACU MF) NO] DUPLICATES   # [IBM ILE COBOL]; MF: 6.0 (GUID-7691A938)
+         | %only(MF>=21) suppressClause                                    # [MF] HRLHLHPDF210; 6.0 (GUID-7691A938)
          ]
 end
 
@@ -1681,7 +1707,7 @@ def alternateRecordKeyClause = %except(STDINX2)
     ALTERNATE [RECORD] [KEY] [IS] recordKeyDefinition
         ![ passwordClause
          | suppressClause
-         | [WITH] [%only(GC ACU MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NO] DUPLICATES
+         | [WITH] [%only(GC ACU MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) NO] DUPLICATES   # NO: MF 6.0 (GUID-7691A938)
          ]
 end
 
@@ -1707,11 +1733,13 @@ def passwordClause = %except(ILE TANDEM ISO MF OSVS DOSVS VSC2 ICONOSVS ICONVSC2
 end
 
 def suppressClause = %except(IBM TANDEM ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
-    SUPPRESS [WHEN] (zero | space | [ALL] literal)
+    # [MF] A literal without ALL: 3.0 to 5.0 (lrpdf209, HRLHLHPDF209IMG of 4.0 and 5.0); 6.0 to 11.0 draw
+    # ALL as required (GUID-7691A938), and their rules (HRLHLHPDF209) do not tell otherwise.
+    SUPPRESS [WHEN] (zero | space | ALL literal | %except(MF>=21) literal)
 end
 
 def sharingClause = %except(IBM ILE TANDEM FUJITSU ACU RM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF)
-    SHARING [WITH] ( READ ONLY  # [MF] lrpdf206 to 209 of 3.0
+    SHARING [WITH] ( %except(MF>=20) READ ONLY  # [MF] lrpdf206 to 209 of 3.0; not 4.0 and later, but level 19 is 3.0 and 4.0
                    | (ALL | NO) [OTHER]
                    )
 end
@@ -1850,7 +1878,7 @@ def dataDivision =
       # Micro Focus Cobol makes the data division header optional.
       # Cfr. [MF - Data Division]
       # [MF] Micro Focus alone (HRLHLHPDF301 of Enterprise Developer 11.0).
-      # [MF] The header of the working-storage section can be left out where it comes first:
+      # [MF] The header of the working-storage section can be left out where it comes first, at levels 20 and 21:
       # the general format of the data division of Enterprise Developer and Visual COBOL 5.0 to
       # 7.0 (GUID-CDE1F36E) boxes its brackets MF, as those of DATA DIVISION and FILE SECTION.
       # Only after the header of the division, as without it a wrong entry of a section would
@@ -2947,7 +2975,7 @@ def groupIndicateClause =
 end
 
 def groupUsageClause =
-    %except(ILE TANDEM FUJITSU ACU RM ISO<2002) GROUP-USAGE [IS] (BIT | NATIONAL | %only(MF FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'UTF-8')   # [MF] HRLHLHPDF40V
+    %except(ILE TANDEM FUJITSU ACU RM ISO<2002) GROUP-USAGE [IS] (BIT | NATIONAL | %only(MF>=21 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT ICONMF) 'UTF-8')   # [MF] HRLHLHPDF40V; 6.0 (HRLHLHPDF422IMG)
 end
 
 def highlightClause =

@@ -2896,7 +2896,17 @@ fn micro_focus_by_the_diagrams_of_3_0() {
     let file = "INPUT-OUTPUT SECTION. FILE-CONTROL.\nSELECT F ASSIGN TO 'X' SHARING WITH READ ONLY.";
     let fd = "FILE SECTION. FD F. 01 R PIC X.";
     let ws = "WORKING-STORAGE SECTION. 01 N PIC 9(4). 01 B PIC 9(4).";
-    assert_eq!(micro_focus(file, fd, "CONTINUE."), [""; 0]);
+    let at = |level: &str, environment: &str, data: &str, statements: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION.\n{environment}\n\
+             DATA DIVISION. {data}\nPROCEDURE DIVISION.\nMAIN.\n{statements}\n"
+        );
+        objections(&source, level)
+    };
+    // READ ONLY is of 3.0 alone (lrpdf206 to 209); level 19 is 3.0 and 4.0, and 20 reports it.
+    assert_eq!(at("MF:19", file, fd, "CONTINUE."), [""; 0]);
+    assert_ne!(at("MF:20", file, fd, "CONTINUE."), [""; 0]);
+    assert_ne!(micro_focus(file, fd, "CONTINUE."), [""; 0]);
     assert_eq!(micro_focus("", ws, "ADD N B GIVING N."), [""; 0]);
     assert!(parse(&program("01 N PIC 9(4). 01 B PIC 9(4).", "ADD N B GIVING N."), "MF").to_xml(false).contains("<giving>"));
     for call in ["CALL NESTED.", "CALL 'X' AS NESTED.", "CALL 'X' AS PROTO1."] {
@@ -2913,8 +2923,15 @@ fn micro_focus_by_the_diagrams_of_3_0() {
     assert_eq!(with("ISO2002", "CALL NESTED."), [""; 0]);
     assert_eq!(with("ANS85", "ADD N B GIVING N."), [""; 0]);
     // The header of the working-storage section left out where it comes first (GUID-CDE1F36E of
-    // 5.0 to 7.0); elsewhere it would hide a wrong entry of the section before.
-    assert_eq!(micro_focus("", "01 A PIC X. 01 B PIC 9.\nLINKAGE SECTION. 01 L PIC X.", "DISPLAY A B."), [""; 0]);
+    // 5.0 to 7.0, levels 20 and 21); elsewhere it would hide a wrong entry of the section before.
+    // 3.0 and 4.0 (lrcpro03) and 8.0 to 11.0 (HRLHLHPDF330IMG) do not box the header.
+    let headless = "01 A PIC X. 01 B PIC 9.\nLINKAGE SECTION. 01 L PIC X.";
+    for level in ["MF:20", "MF:21"] {
+        assert_eq!(at(level, "", headless, "DISPLAY A B."), [""; 0], "{level}");
+    }
+    for level in ["MF:19", "MF:22", "MF"] {
+        assert_ne!(at(level, "", headless, "DISPLAY A B."), [""; 0], "{level}");
+    }
     let headerless = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION.\n01 A PIC X.\nPROCEDURE DIVISION.\nDISPLAY A.\n";
     assert!(parse(headerless, "MF").to_xml(false).contains("<workingStorageSection>"));
     assert_ne!(objections(headerless, "GC"), [""; 0]);
