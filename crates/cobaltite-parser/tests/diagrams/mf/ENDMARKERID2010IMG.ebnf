@@ -24,6 +24,11 @@ when: METHOD | post | END CLASS C1.
 when: OPERATOR | post | END CLASS C1.
 note: the source around the end marker depends on its word, by `when`. Format 1 and the prototype of a program give the same words, and so do the prototype and the definition of a function.
 known: END PROGRAM PROG1 . | FLAG"ANS74" not flagged | the grammar has no END PROGRAM under FLAG"ANS74" (the standard of 1974 has no nested programs nor end markers), though the drawing does not box it
+known: END DELEGATE D1 . | MF:19 flagged | lrpdf110 of 3.0 has no STATIC, DELEGATE, ENUM, OPERATOR or VALUETYPE after END; the grammar does not mark them by level
+known: END ENUM E1 . | MF:19 flagged | the same
+known: END OPERATOR + . | MF:19 flagged | the same
+known: END STATIC . | MF:19 flagged | the same
+known: END VALUETYPE V1 . | MF:19 flagged | the same
 ---
 END { PROGRAM program-name-1
   | <ISO2002: FUNCTION function-prototype-name-1>

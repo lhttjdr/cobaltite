@@ -1,0 +1,35 @@
+id: ENDMARKERID2010IMG
+page: HRLHLHPDF102 終了見出し
+versions: 3.0
+image: 3.0 | lrpdf110
+# one box of ISO2002 and MF around all but END PROGRAM; the name after METHOD can be left out; no STATIC, DELEGATE, ENUM, OPERATOR or VALUETYPE
+place: source
+template: {pre}
+template: {}
+template: {post}
+when: PROGRAM | pre | IDENTIFICATION DIVISION.\nPROGRAM-ID. PROG1.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nOBJECT-COMPUTER. X.\nDATA DIVISION.\nPROCEDURE DIVISION.\nPN1.\nSTOP RUN.
+when: FUNCTION | pre | FUNCTION-ID. F1.\nPROCEDURE DIVISION.
+when: CLASS | pre | CLASS-ID. CLS1.
+when: FACTORY | pre | CLASS-ID. C1.\nFACTORY.
+when: OBJECT | pre | CLASS-ID. C1.\nOBJECT.
+when: METHOD | pre | CLASS-ID. C1.\nMETHOD-ID. M1.\nPROCEDURE DIVISION.
+when: INTERFACE | pre | INTERFACE-ID. IF1.
+when: FACTORY | post | END CLASS C1.
+when: OBJECT | post | END CLASS C1.
+when: METHOD | post | END CLASS C1.
+note: the source around the end marker depends on its word, by `when`. Format 1 and the prototype of a program give the same words, and so do the prototype and the definition of a function.
+known: END PROGRAM PROG1 . | FLAG"ANS74" not flagged | the grammar has no END PROGRAM under FLAG"ANS74" (the standard of 1974 has no nested programs nor end markers), though the drawing does not box it
+known: END METHOD . | MF flagged | 5.0 to 11.0 draw the name after END METHOD as required (ENDMARKERID2010IMG); the grammar takes END METHOD without it at every level
+known: END METHOD . | MF:20 flagged | the same
+known: END METHOD . | MF:21 flagged | the same
+known: END METHOD . | MF:22 flagged | the same
+---
+END { PROGRAM program-name-1
+  | <ISO2002 MF: { FUNCTION function-prototype-name-1
+    | FUNCTION user-function-name-1
+    | PROGRAM program-prototype-name-1
+    | CLASS class-name-1
+    | FACTORY
+    | OBJECT
+    | METHOD [ method-name-1 ]
+    | INTERFACE interface-name-1 }> } "."

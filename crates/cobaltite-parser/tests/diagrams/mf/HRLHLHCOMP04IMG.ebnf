@@ -1,6 +1,8 @@
 id: HRLHLHCOMP04IMG
 page: HRLHLHCOMP0K $DISPLAY 文, format 1
-versions: 5.0-11.0
+versions: 3.0-11.0
+image: 3.0 | lrcomp04
+image: 4.0 | lrcomp04
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.
