@@ -1,0 +1,13 @@
+id: lr370a
+page: 370 JSON GENERATE statement
+versions: 6.1
+before: flagged | "The new JSON GENERATE statement converts data to JSON format" (Summary of changes of the Language Reference of 6.1, Version 6 Release 1); 4.2 and 5.2 have no JSON statements
+place: procedure
+template: {}.
+also: working-storage | 01 CV1 PIC X. 88 CN1 VALUE "Y". 88 CN2 VALUE "N". 88 CN3 VALUE "M".
+# 6.1 pdf p. 350: COUNT, NAME (with OMITTED, PH23265) and SUPPRESS of identifiers only
+---
+JSON GENERATE identifier-1 FROM identifier-2 [ COUNT [ IN ] identifier-3 ]
+[ NAME [ OF ] { identifier-4 [ IS ] { literal-1 | OMITTED } } ... ]
+[ SUPPRESS { identifier-5 } ... ]
+[ [ ON ] EXCEPTION imperative-statement-1 ] [ NOT [ ON ] EXCEPTION imperative-statement-2 ] [ END-JSON ]

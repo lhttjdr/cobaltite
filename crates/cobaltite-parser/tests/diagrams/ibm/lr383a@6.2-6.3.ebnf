@@ -1,0 +1,16 @@
+id: lr383a
+page: 383 JSON PARSE statement
+versions: 6.2-6.3
+before: flagged | "The new JSON PARSE statement converts JSON text to COBOL data formats" (Summary of changes of the Language Reference of 6.2, Version 6 Release 2); 4.2, 5.2 and 6.1 have no JSON PARSE
+place: procedure
+template: {}.
+also: working-storage | 01 CV1 PIC X. 88 CN1 VALUE "Y". 88 CN2 VALUE "N". 88 CN3 VALUE "M".
+name: identifier-5 | ID7
+# 6.2 pdf p. 367 and 6.3 pdf p. 388: NAME, SUPPRESS and CONVERTING with BOOLEAN (PH28546); no IGNORING, INDICATING, ENCODING or JSON NULL
+note: identifier-5 of phrase-1 is written ID7, as identifier-7 of lr383a, which is the same item
+---
+JSON PARSE identifier-1 INTO identifier-2 [ [ WITH ] DETAIL ]
+[ NAME [ OF ] { identifier-3 [ IS ] { literal-1 | OMITTED } } ... ]
+[ SUPPRESS { identifier-4 } ... ]
+[ CONVERTING ( identifier-5 [ FROM ] [ JSON ] { BOOLEAN | BOOL } [ USING ] { condition-name-1 | condition-name-2 [ AND ] condition-name-3 | literal-2 [ AND ] literal-3 } ) [ ALSO ( identifier-5 [ FROM ] [ JSON ] { BOOLEAN | BOOL } [ USING ] { condition-name-1 | condition-name-2 [ AND ] condition-name-3 | literal-2 [ AND ] literal-3 } ) ] ... ]
+[ [ ON ] EXCEPTION imperative-statement-1 ] [ NOT [ ON ] EXCEPTION imperative-statement-2 ] [ END-JSON ]

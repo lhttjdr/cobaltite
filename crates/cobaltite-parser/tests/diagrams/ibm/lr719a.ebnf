@@ -1,6 +1,7 @@
 id: lr719a
 page: 719 defined condition
 versions: 6.2-6.4
+before: flagged | "The following new compiler directives are added to support conditional compilation as defined in the 2002 COBOL Standard": DEFINE, EVALUATE and IF (Summary of changes of the Language Reference of 6.2, New directives); 4.2 has no compiler directives, 5.2 and 6.1 have CALLINTERFACE and INLINE alone
 place: source
 template: IDENTIFICATION DIVISION.
 template: PROGRAM-ID. P.

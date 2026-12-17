@@ -1,6 +1,7 @@
 id: lr196a
 page: 196 DYNAMIC LENGTH clause
 versions: 6.3-6.4
+before: flagged | 6.1 and 6.2 draw no dynamic-length-clause in format 1 of the data description entry (6.1 pdf p. 191), nor 5.2 (pdf p. 207) or 4.2 (pdf p. 215), and have no DYNAMIC LENGTH clause
 place: working-storage
 template: 01 DN1 PIC X(10) {}.
 ---

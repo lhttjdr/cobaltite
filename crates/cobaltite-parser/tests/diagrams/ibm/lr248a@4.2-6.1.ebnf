@@ -1,0 +1,8 @@
+id: lr248a
+page: 248 VALUE clause, format 2: condition-name value
+versions: 4.2-6.1
+# 4.2 pdf p. 274, 5.2 pdf p. 261 and 6.1 pdf p. 239: no WHEN SET TO FALSE
+place: working-storage
+template: 01 DN0 PIC X. {}
+---
+88 condition-name-1 { VALUE [ IS ] | VALUES [ ARE ] } { literal-1 [ { THROUGH | THRU } literal-2 ] } ... "."

@@ -1,6 +1,7 @@
 id: lr162b
 page: 162 Chapter 18. DATA DIVISION overview, object and factory data division
-versions: 6.1-6.4
+versions: 4.2-6.4
+note: 4.2 (pdf p. 184) draws it with the same paths, and 5.2 has the text of 4.2; 6.1 to 6.3 have the box of 6.4.
 place: source
 template: IDENTIFICATION DIVISION.
 template: CLASS-ID. C1 INHERITS B1.
