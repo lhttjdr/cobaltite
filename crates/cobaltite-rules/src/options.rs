@@ -1453,10 +1453,13 @@ const RM_ANSI_SETS: &str = r#"COMP-6"1" SEQUENTIAL"RECORD" NOTRUNC OLDINDEX NOOP
 /// NOANS85 and ANS85"SYNTAX" give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express
 /// 2.0), but for the conditions which have others in ANSI'85 the manuals give these only for a missing
 /// file, 9/013 (fhmisc), and 00 for 04, 05 and 07 (emfsta of Server Express 2.0); HRLHLHASTA02 and the
-/// column of emfsta leave out 14 and 35 to 49.
+/// column of emfsta leave out 14 and 35 to 49. The same in fhscod, emfsta and fhfsta of Server Express
+/// 4.0 SP2. What else NOANS85 changes is not described either: ALPHABETIC, the order of PERFORM and moves to groups of
+/// variable length (HRCDRHCDIR18). See compatibility.md for what was searched.
 const ANS74: &str = "as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85";
 
-/// ISO2002 with any level (HRCDRHCDIR3V).
+/// ISO2002 with any level (HRCDRHCDIR3V of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2
+/// has no more). See compatibility.md for what was searched.
 const ISO2002: &str = "as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, \
     and the values which it adds to the file statuses";
 

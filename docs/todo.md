@@ -451,31 +451,9 @@ program is lowered (`crates/cobaltite-ir`). Next could be, in this order:
    several result sets in an answer; `MFSQLMESSAGETEXT`, which gets the whole message when the SQLCODE is not 0
    (SQLCA の使用); and the SQL directive options which change what statements give, such as `CHECKSINGLETON`,
    `ANSI92ENTRY`, `AUTOCOMMIT` and `CLOSE_ON_COMMIT`.
-3. `CHARSET"EBCDIC"` of Micro Focus, after its first part (see
-   [compatibility.md](compatibility.md#options-in-the-source)): its dialects (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to
-   `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"BS2000"`) set the directives of their pages
-   and are refused by the first which is not supported. The directives of theirs which are refused, one by
-   one; "the 12 of IBM" are all but BS2000. A session takes a row by writing its name there; the conclusion of each goes
-   to compatibility.md (en/zh/ja), and a row which is done leaves the table. `NOANS85` and `ISO2002` are refused on
-   purpose (see compatibility.md), so the dialects which set them stay refused unless that changes. So are
-   `INDD` and `OUTDD`, which all of the 12 of IBM set, and `COBFSTATCONV` and `HOSTFD`.
+3. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): `ACUOPT`, `ALPHA-LIT-CONT`, `BINLIT`, `COMMAND-LINE-LINKAGE`, `COPYSEARCH`, `DB2`, `DECLARE`, `EOF-1A`, `EXECSQL-FLAG`, `HOSTRW`, `IGNOREEXEC`, `INC-FORMAT`, `NULL-ESCAPE`, `OSEXT`, `PANVALET-INCLUDES-IN-COMMENTS`, `PCOMP`, `RUNTIME-ENCODING`, `SHOWPERFORMOVERLAP`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `XMLGEN` are refused as unknown, unless their default form is accepted without effect. The page of `COMMAND-LINE-LINKAGE` (GUID-5C6BEF2F) shows only by an example what the main program gets, a length `PIC 9(4) COMP` and the text, not whether the name of the program is in it nor how the arguments are separated; the page of the run-time tunable `command_line_linkage` (HRRTRHRTCF05), which it replaces, is not here and could not be fetched (2026-12-17). Those for .NET and JVM code are left out, as Cobaltite does not produce it. Values of directives which are handled, refused as no rule here does them, which a rule could do: `CHECKDIV"ACOS"`, `DEFAULTBYTE` with another value than `32` or `0`, `RECMODE"V"` and `"RMCOBOL"`, `SEQUENTIAL"ADVANCING"` and `"ANSI"` (whose page tells no more than their names), `FOLDCALLNAME"LOWER"`.
 
-   | Directive | Set by | State | Session |
-   |---|---|---|---|
-   | `ARITHMETIC"OSVS"` | OSVS, DOSVS | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
-   | `BS2000` | BS2000 | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
-   | `COBFSTATCONV` | the 12 of IBM | refused, searched on the web (compatibility.md) | mf-rules |
-   | `HOSTFD` | the 12 of IBM | refused, searched on the web (compatibility.md) | mf-rules |
-   | `INDD"SYSIN 80 R"` | the 12 of IBM | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
-   | `ISO2002` | BS2000 | refused |  |
-   | `NOANS85` | OSVS, DOSVS, VSC21, VSC22, BS2000 | refused |  |
-   | `OUTDD"SYSOUT 121 R"` | the 12 of IBM | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
-   | `PERFORMTYPE"MVS"` | MVS | refused, checked again in the older books and on the web (compatibility.md) | mf-rules |
-   | `SWITCHTYPE"3"` | BS2000 | refused, searched on the web (compatibility.md) | mf-rules |
-
-4. Compiler directives of Micro Focus with no rule here (see [compatibility.md](compatibility.md#options-in-the-source); HRCDRHCDIR01 of Visual COBOL 11.0): `ACUOPT`, `ALPHA-LIT-CONT`, `BINLIT`, `COMMAND-LINE-LINKAGE`, `COPYSEARCH`, `DB2`, `DECLARE`, `EOF-1A`, `EXECSQL-FLAG`, `HOSTRW`, `IGNOREEXEC`, `INC-FORMAT`, `NULL-ESCAPE`, `OSEXT`, `PANVALET-INCLUDES-IN-COMMENTS`, `PCOMP`, `RUNTIME-ENCODING`, `SHOWPERFORMOVERLAP`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `XMLGEN` are refused as unknown, unless their default form is accepted without effect. The page of `COMMAND-LINE-LINKAGE` (GUID-5C6BEF2F) shows only by an example what the main program gets, a length `PIC 9(4) COMP` and the text, not whether the name of the program is in it nor how the arguments are separated; the page of the run-time tunable `command_line_linkage` (HRRTRHRTCF05), which it replaces, is not here and could not be fetched (2026-12-17). Those for .NET and JVM code are left out, as Cobaltite does not produce it. Values of directives which are handled, refused as no rule here does them, which a rule could do: `CHECKDIV"ACOS"`, `DEFAULTBYTE` with another value than `32` or `0`, `RECMODE"V"` and `"RMCOBOL"`, `SEQUENTIAL"ADVANCING"` and `"ANSI"` (whose page tells no more than their names), `FOLDCALLNAME"LOWER"`.
-
-5. `COMS85` of Micro Focus at levels up to 12 (`--dialect MF:12` and below): it is refused with the reason of the compiler of Visual COBOL and Enterprise Developer (COBCH1895), but up to level 12 it is a directive (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2) which allows the syntax of the communication module. The Language Reference - Additional Topics of Server Express 4.0 SP2 is here now (`micro-focus/server-express-4.0-sp2/classic/atcomm.htm`, its chapter 2, in Japanese): the communication module could be done by these pages for these levels, or the refusal decided again. Session: open.
+4. `COMS85` of Micro Focus at levels up to 12 (`--dialect MF:12` and below): it is refused with the reason of the compiler of Visual COBOL and Enterprise Developer (COBCH1895), but up to level 12 it is a directive (cyadir of Object COBOL 4.1 and Server Express 1.0 to 4.0 SP2) which allows the syntax of the communication module. The Language Reference - Additional Topics of Server Express 4.0 SP2 is here now (`micro-focus/server-express-4.0-sp2/classic/atcomm.htm`, its chapter 2, in Japanese): the communication module could be done by these pages for these levels, or the refusal decided again. Session: open.
 
 
 National items are there only for IBM. For dialects other than IBM, GnuCOBOL and Micro Focus it has to be found out first what they do, and for DBCS items and
@@ -564,7 +542,7 @@ These [options in the source](compatibility.md#options-in-the-source) change wha
   does not describe, as that of `RETURNING` of `PROCEDURE DIVISION` and `CALL` and the values it adds to the file
   statuses, and others which are not in its lists in `options.rs`. `DIALECT` is refused with the first directive of the
   page of its dialect which is not supported (HRCDRHCDIR2P): `DIALECT"ISO2002"` for `NOANS85`, and so the dialects which set
-  `CHARSET"EBCDIC"`, see the item of it above. `DIALECT"RM"` is refused, as its page
+  `CHARSET"EBCDIC"`, which stay refused (see [compatibility.md](compatibility.md#options-in-the-source)). `DIALECT"RM"` is refused, as its page
   (GUID-FFB75D4D) sets a subset of the flags of `IBMCOMP` which it does not name, and a flag for `CALL`. `SAA1` and `SAA2`, from the lists of Server Express, set
   `COMS85` and `ODOOSVS`.
 - GnuCOBOL: `CALLFH`, `REMOVE`.

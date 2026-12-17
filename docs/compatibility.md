@@ -1865,7 +1865,17 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   are refused, as they give the file statuses of ANSI'74 (HRCDRHCDIR18; fhmisc of Server Express 2.0), which the
   manuals give for few of the conditions with other statuses in ANSI'85: 9/013 for a missing file (fhmisc), and 00
   for 04, 05 and 07 (emfsta of Server Express 2.0), but not those for 14 and 35 to 49. So is `DIALECT"ISO2002"`,
-  which sets `NOANS85`.
+  which sets `NOANS85`. `NOANS85` changes three things more which no page describes: the
+  `ALPHABETIC` test does not take lower case, `PERFORM` sets its control variables in the order of ANSI'74, and a
+  move to a group of variable length does not take its largest length (HRCDRHCDIR18; cyadir of Object COBOL 4.1 and
+  Server Express 1.0 to 4.0 SP2 the same). The directive `ISO2002`, which `DIALECT"BS2000"` sets, is refused as well:
+  its page (HRCDRHCDIR3V of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2 has only its name) names the
+  values which ISO2002 adds to the file statuses and the behaviour of `RETURNING` of `PROCEDURE DIVISION` and `CALL`
+  without describing them, and the Language Reference only marks the syntax of ISO2002. Checked again on 2026-12-17,
+  with nothing more found: the status tables of Server Express 4.0 SP2 (fhscod, emfsta, fhfsta), 1.0 and 2.0 and of
+  Object COBOL 4.1, whose column for ANSI'74 is empty for 14 and from 30 on; the chapter on VS COBOL II of Net Express
+  5.0 (lhdvsc01), which only names the codes; and the web (microfocus.com, the Rocket community), searched for
+  `NOANS85` with "ANSI'74" and "file status", and for `ISO2002` with `RETURNING` and "file status".
 - `RM` of Micro Focus (HRCDRHCDIR5R) sets `COMP-6"1"`, `DISPLAY"CRT"`, `SEQUENTIAL"LINE"`, `NOTRUNC`, `OLDINDEX`,
   `NOOPTIONAL-FILE`, `RETRYLOCK` and `ALIGN"2 FIXED"`, and signed numeric items have their sign trailing and
   separate. `RM"ANSI"` sets the same, but `SEQUENTIAL"RECORD"` and not `DISPLAY"CRT"`, and the sign is trailing and
