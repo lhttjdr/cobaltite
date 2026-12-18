@@ -140,6 +140,27 @@ fn host_variables_without_a_colon() {
     assert!(errors.iter().any(|e| e.contains("NOPE")), "{errors:?}");
 }
 
+/// Without the colon, the names of the feedback from programs in use: one with digits, and an
+/// elementary item qualified by its group, `group_item.elementary_item`, which "is allowed only
+/// in SQL statements" (4.3.2.1 "Group Items as Host Variables" of the Pro*COBOL guide, 12.2 and 23; also 10.2),
+/// in SELECT and in FETCH.
+#[test]
+fn qualified_host_variables_without_a_colon() {
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 CNT-01 PIC 9(3).\n01 TBL1. 05 APL-KOYU-AREA PIC X(4) VALUE SPACES.\n01 TBL2. 05 APL-KOYU-AREA PIC X(4) VALUE SPACES.\nPROCEDURE DIVISION.\n{procedure}\n")
+    };
+    let select = answer("SELECT COUNT(*), A INTO ... FROM T", "rows = [[3, 'ab']]");
+    let get = "SQL{SELECT COUNT(*), A INTO CNT-01, TBL1.APL-KOYU-AREA FROM T}. DISPLAY CNT-01 '/' APL-KOYU-AREA OF TBL1 '/' APL-KOYU-AREA OF TBL2 '/'.";
+    let (out, result, d) = outcome_for(&select, &program(get), true);
+    assert_eq!((out.as_str(), result), ("003/ab  /    /\n", Ok(0)));
+    assert_eq!(d.statements()[0].text, "SELECT COUNT(*), A INTO CNT-01, TBL1.APL-KOYU-AREA FROM T");
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT N, A FROM T}. SQL{OPEN C1}. SQL{FETCH C1 INTO CNT-01, TBL2.APL-KOYU-AREA}.
+        DISPLAY CNT-01 '/' APL-KOYU-AREA OF TBL1 '/' APL-KOYU-AREA OF TBL2 '/'.";
+    let (out, result, _) = outcome_for(&answer("OPEN C1", "rows = [[7, 'cd']]"), &program(fetch), true);
+    assert_eq!((out.as_str(), result), ("007/    /cd  /\n", Ok(0)));
+}
+
 #[test]
 fn one_row() {
     let get = "SQL{SELECT NAME, PRICE INTO :NAME, :PRICE:I FROM CUST WHERE N = :N}. DISPLAY NAME PRICE I SQLCODE.";
@@ -752,15 +773,21 @@ B
 }
 
 /// Comments, and so the optimizer hints of Oracle, are not in the text of a statement, and an
-/// answer is for the statement without them.
+/// answer is for the statement without them: C-style ones and ANSI ones up to the end of the
+/// line, 2.2.6 "Comments" and C.5.1.1 "Giving Hints" of the Pro*COBOL guide (12.2, 23). Comments in
+/// the statements of the description do not count either.
 #[test]
 fn hints() {
-    let toml = format!("{}{}", answer("SELECT A INTO :NAME FROM T", "rows = [['a']]"), answer("DELETE FROM T", "sqlcode = 0"));
+    let toml = format!("{}{}{}", answer("SELECT A INTO :NAME FROM T", "rows = [['a']]"), answer("DELETE /* the rows */ FROM T -- all of them", "sqlcode = 0"), answer("SELECT A INTO :NAME FROM T", "rows = [['b']]"));
     let program = "SQL{SELECT /*+ INDEX(T I1) */ A INTO :NAME FROM T}. DISPLAY NAME.
-        SQL{EXECUTE IMMEDIATE 'DELETE /*+ FULL(T) */ FROM T'}. DISPLAY SQLCODE.";
-    let d = check(&toml, program, "a    \n+0000000000\n");
+        SQL{EXECUTE IMMEDIATE 'DELETE /*+ FULL(T) */ FROM T'}. DISPLAY SQLCODE.
+        SQL{SELECT --+ FIRST_ROWS
+        A INTO :NAME -- the name
+        FROM T}. DISPLAY NAME.";
+    let d = check(&toml, program, "a    \n+0000000000\nb    \n");
     assert_eq!(d.statements()[0].text, "SELECT A INTO :NAME FROM T");
     assert_eq!(d.statements()[1].dynamic.as_deref(), Some("DELETE /*+ FULL(T) */ FROM T"));
+    assert_eq!(d.statements()[2].text, "SELECT A INTO :NAME FROM T");
 }
 
 #[test]

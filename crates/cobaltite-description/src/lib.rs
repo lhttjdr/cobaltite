@@ -449,6 +449,8 @@ pub fn words(text: &str) -> Vec<String> {
             '"' | '\'' => rest[1..].find(c).map_or(rest.len(), |i| i + 2),
             // A comment, also a hint of Oracle, is not a word: see `SqlComments` of `cobaltite_cobol`.
             '/' if rest.starts_with("/*") => rest[2..].find("*/").map_or(rest.len(), |i| i + 4),
+            // And from "--" up to the end of the line.
+            '-' if rest.starts_with("--") => rest.find('\n').unwrap_or(rest.len()),
             _ if rest.starts_with(ANYTHING) => ANYTHING.len(),
             _ if is_word(c) => rest.find(|c| !is_word(c)).unwrap_or(rest.len()),
             _ => c.len_utf8(),
@@ -457,6 +459,7 @@ pub fn words(text: &str) -> Vec<String> {
         match c {
             _ if c.is_whitespace() => {}
             '/' if word.starts_with("/*") => {}
+            '-' if word.starts_with("--") => {}
             '"' | '\'' => out.push(word.to_string()),
             _ => out.push(word.to_uppercase()),
         }

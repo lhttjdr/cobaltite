@@ -681,8 +681,10 @@ fn github_82_declare_cursor() {
     assert!(nodes(&r, "unknown").iter().all(String::is_empty));
 }
 
-/// DELETE with a name for its table: t_alias of DELETE in the SQL Language Reference of Oracle,
-/// a correlation name for Db2.
+/// DELETE with a name for its table: "The alias assigned to the table. Aliases are generally
+/// used in DELETE statements with correlated queries", E.18 "DELETE (Executable Embedded SQL)"
+/// of the Pro*COBOL guide (12.2, 23; also 10.2); t_alias of DELETE in the SQL Language Reference
+/// of Oracle, a correlation name for Db2.
 #[test]
 fn delete_with_a_name_for_the_table() {
     let r = free(&code("EXEC SQL DELETE FROM T1 A WHERE A.C = :X END-EXEC. EXEC SQL DELETE FROM T2 AS B END-EXEC.
@@ -694,7 +696,9 @@ fn delete_with_a_name_for_the_table() {
 }
 
 /// Comments of SQL, and the optimizer hints of Oracle among them, which are comments by
-/// "Comments" in its SQL Language Reference: the grammar does not see them.
+/// "Comments" in its SQL Language Reference: the grammar does not see them. A hint is "a C-style
+/// Comment immediately after the verb in a SELECT, UPDATE, or DELETE statement", C.5.1.1 "Giving
+/// Hints" of the Pro*COBOL guide (12.2, 23; "Giving Hints", p. C-4 of 10.2).
 #[test]
 fn hints_in_sql() {
     let sql = [
@@ -729,6 +733,37 @@ fn hints_in_sql() {
     // Only in SQL: a COBOL program has no such comments.
     let r = free(&code("COMPUTE A = B / C * D"));
     assert!(r.tree.unwrap().tokens().iter().all(|t| !t.has_tag(cobaltite_core::data::Tag::COMMENT)));
+}
+
+/// The four styles of comments in SQL statements, from 2.2.6 "Comments" of the Pro*COBOL guide
+/// (12.2, 23; "Comments" in chapter 2 of 10.2), with its own example: COBOL comment lines, "*>",
+/// ANSI SQL-style comments from "--" up to the end of the line, and C-style comments. A hint can
+/// be such a comment too, "--+" ("Comments" and "Hints" in the SQL Language Reference of Oracle).
+/// After END-EXEC, "--" is COBOL again: "END-EXEC. -- illegal Comment" in the guide.
+#[test]
+fn ansi_comments_in_sql() {
+    let r = fixed("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. COMMENTS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01  DEPT-NUMBER        PIC 9(4).\n       01  EMP-NAME           PIC X(10).\n       01  SALARY             PIC 9(7).\n       PROCEDURE DIVISION.\n           MOVE 12 TO DEPT-NUMBER. *> This is the software development group.\n           EXEC SQL SELECT ENAME, SAL\n      * assign column values to output host variables\n                INTO :EMP-NAME, :SALARY -- output host variables\n           /* column values assigned to output host variables */\n                FROM EMP\n                WHERE DEPTNO = :DEPT-NUMBER\n           END-EXEC.\n           EXEC SQL SELECT --+ FIRST_ROWS\n                ENAME INTO :EMP-NAME FROM EMP WHERE JOB = 'A--B' --+ not a hint\n           END-EXEC.\n           EXEC SQL DELETE --+ FULL(E) more remarks */ /*\n                FROM EMP E WHERE E.DEPTNO = :DEPT-NUMBER END-EXEC.\n           GOBACK.\n");
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    let mut texts = Vec::new();
+    fn walk(t: &Rc<Tree>, out: &mut Vec<String>) {
+        if t.is_node_named("selectStatement") || t.is_node_named("deleteStatement") {
+            out.push(t.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+        t.children().iter().for_each(|c| walk(c, out));
+    }
+    walk(r.tree.as_ref().unwrap(), &mut texts);
+    assert_eq!(texts, [
+        "SELECT ENAME, SAL INTO :EMP-NAME, :SALARY FROM EMP WHERE DEPTNO = :DEPT-NUMBER",
+        "SELECT ENAME INTO :EMP-NAME FROM EMP WHERE JOB = 'A--B'",
+        "DELETE FROM EMP E WHERE E.DEPTNO = :DEPT-NUMBER",
+    ]);
+    let tokens = r.tree.unwrap().tokens();
+    for hint in ["FIRST_ROWS", "FULL", "output"] {
+        assert!(tokens.iter().filter(|t| t.text() == hint).all(|t| t.has_tag(cobaltite_core::data::Tag::COMMENT)), "{hint}");
+    }
+    // After END-EXEC it is COBOL, where "--" is no comment.
+    let r = free(&code("EXEC SQL COMMIT END-EXEC. -- illegal Comment"));
+    assert!(r.tree.unwrap().tokens().iter().filter(|t| t.text() == "illegal").all(|t| !t.has_tag(cobaltite_core::data::Tag::COMMENT)));
 }
 
 /// Upstream's `EmbeddedSqlBalancerRegressionTest`.
