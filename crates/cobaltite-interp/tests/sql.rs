@@ -1095,6 +1095,7 @@ fn oracle_options() {
     let (out, result, _) = outcome_for("", &source(&ok), true);
     assert_eq!((out.as_str(), result), ("A\n", Ok(0)));
     refused(&option("CLOSE_ON_COMMIT=YES"), "not supported: EXEC ORACLE OPTION (CLOSE_ON_COMMIT=YES), as Pro*COBOL takes CLOSE_ON_COMMIT only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, 14-11)");
+    refused(&option("COMMON_PARSER=YES"), "not supported: EXEC ORACLE OPTION (COMMON_PARSER=YES), as Pro*COBOL takes COMMON_PARSER only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 11.1, 14-13)");
     let data = source("DISPLAY 'A'.").replace("01 C PIC", &format!("{}\n01 C PIC", option("SELECT_ERROR=NO")));
     let errors = lowered(&data).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("EXEC ORACLE OPTION (SELECT_ERROR=NO)")), "{errors:?}");

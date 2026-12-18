@@ -122,22 +122,22 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 | プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8（Precompilers 1.8） | マニュアル（一部）¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ Supplement と Programmer's Guide、HTML（[参考資料](../../reference/README.md)） |
-| | 8.0.5、8.1.5、8.1.6、8.1.7 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
-| | 9.0、9.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
-| | 10.1、10.2 | マニュアル ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
-| | 11.1、11.2 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。日本語版は 11.2 と、11.1 の 8 章 |
-| | 12.1、12.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
-| | 18、19 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
-| | 20、21 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。20 は日本語版も、21 はリリース・ノートも |
-| | 23 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、リリース・ノートも |
-| | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
+| Pro\*COBOL | 1.8（Precompilers 1.8） | マニュアル（一部）¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement と Programmer's Guide、HTML（[参考資料](../../reference/README.md)） |
+| | 8.0.5、8.1.5、8.1.6、8.1.7 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
+| | 9.0、9.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
+| | 10.1、10.2 | マニュアル ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
+| | 11.1、11.2 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。日本語版は 11.2 と、11.1 の 8 章 |
+| | 12.1、12.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
+| | 18、19 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
+| | 20、21 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。20 は日本語版も、21 はリリース・ノートも |
+| | 23 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、リリース・ノートも |
+| | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
 
 ¹⁴ 構文と実行する内容は 10.2 の Programmer's Guide に従い、文書が引くページ（G）はこの本のものです。それが不明確か何も述べていないところでは、ほかの版を読み、[input.md](input.md) と [todo.md](../todo.md) がその箇所ごとにどれを読んだかを記しています：たとえば疑似型、`WHENEVER ... DO CALL`、26 の構文図に従う `COMMIT ... RELEASE` です。Precompilers 1.8 はそうした箇所でだけ読みました。
 
-¹⁵ `--strict` のとき、`--sql oracle:V`（`cobaltite.toml` では `pro-cobol = "V"`）はバージョン V より後に加わったものを、根拠のページとともに報告します（パーサーのテスト `versions_of_pro_cobol`）：各版のガイドの埋込み SQL 文の付録と新機能の一覧が挙げる文、句、疑似型、`VAR` の `BOOLEAN`（23）、SQL99 の結合（11.1）、`REQUEST BEGIN` と `REQUEST END`（23.6）、`DECLARE TABLE` の列の Oracle の組込みデータ型（それぞれを最初に持つリリースの SQL Reference による。`MLSLABEL` は 8.0.5 まで）、そして 12.2 より前は 30 バイト、12.2 からは 128 バイトを超えるデータベース・オブジェクトの名前です。`--sql oracle` だけなら 26 です。`--sql oracle` がなければ、方言にかかわらず疑似型を報告します。◐：11.1 のガイドがデータベースに任せる SQL99 のその他の構文と、それに必要な COMMON_PARSER=YES（2-8、14-13。厳格モードはオプションを見ないため）、そしてデータベース自体のその他の SQL、たとえば 9.0 の日時リテラルや JSON の関数（プリコンパイラの構文がない）は検査しません。文法が知らない SQL は、ほかのプリコンパイラと同じく飛ばして報告します。各バージョンで加わったもの：[compatibility-notes.md](compatibility-notes.md#note-18)。
+¹⁵ `--strict` のとき、`--sql oracle:V`（`cobaltite.toml` では `pro-cobol = "V"`）はバージョン V より後に加わったものを、根拠のページとともに報告します（パーサーのテスト `versions_of_pro_cobol`）：各版のガイドの埋込み SQL 文の付録と新機能の一覧が挙げる文、句、疑似型、`VAR` の `BOOLEAN`（23）、SQL99 の結合（11.1）、`REQUEST BEGIN` と `REQUEST END`（23.6）、`DECLARE TABLE` の列の Oracle の組込みデータ型（それぞれを最初に持つリリースの SQL Reference による。`MLSLABEL` は 8.0.5 まで）、そして 12.2 より前は 30 バイト、12.2 からは 128 バイトを超えるデータベース・オブジェクトの名前です。`--sql oracle` だけなら 26 です。`--sql oracle` がなければ、方言にかかわらず疑似型を報告します。11.1 からは、COMMON_PARSER=YES（既定は NO。11.1 のガイド 2-8、14-13）がなければ結合を報告します。このオプションは `precompiler-options` と `--precompiler-option` で与えます。11.1 より前の COMMON_PARSER と、EXEC ORACLE OPTION の中の COMMON_PARSER（そこには書けない）は拒否します（テスト `options_of_pro_cobol_in_strict_mode`）。◐：11.1 のガイドがデータベースに任せる SQL99 のその他の構文と、データベース自体のその他の SQL、たとえば 9.0 の日時リテラルや JSON の関数（プリコンパイラの構文がない）は検査しません。文法が知らない SQL は、ほかのプリコンパイラと同じく飛ばして報告します。各バージョンで加わったもの：[compatibility-notes.md](compatibility-notes.md#note-18)。
 
-¹⁶ すべてのバージョンを確認しました（[input.md](input.md#名前としての-procobol-のキーワード)）：Pro\*COBOL のキーワード（付録 B か C）は名前として使っても拒否しません。それを禁じる 8.1.5 から 26 のガイド自身が、その名前のホスト変数を持っているからです。同じリリースの PL/SQL の予約語は、SQL が二重引用符なしでデータベース・オブジェクトの名前にしたとき `--strict` で報告します。Pro\*COBOL がそこで拒否するからです。式の中の列も同じですが、SYSDATE のような予約語の擬似列は除きます（SQLCHECK、10.2 のガイド 14-28。パーサーのテスト `reserved_words_of_pro_cobol`）。◐：SQLCHECK=NONE（そのとき 1.8 と 8.0.5 は拒否しない）は見えません。PL/SQL 9.0.1 の一覧は TYPE の後で切れています。
+¹⁶ すべてのバージョンを確認しました（[input.md](input.md#名前としての-procobol-のキーワード)）：Pro\*COBOL のキーワード（付録 B か C）は名前として使っても拒否しません。それを禁じる 8.1.5 から 26 のガイド自身が、その名前のホスト変数を持っているからです。同じリリースの PL/SQL の予約語は、SQL が二重引用符なしでデータベース・オブジェクトの名前にしたとき `--strict` で報告します。Pro\*COBOL がそこで拒否するからです。式の中の列も同じですが、SYSDATE のような予約語の擬似列は除きます（SQLCHECK、10.2 のガイド 14-28。パーサーのテスト `reserved_words_of_pro_cobol`）。`precompiler-options`、`--precompiler-option`、EXEC ORACLE OPTION（そこから）の SQLCHECK に従います：1.8 と 8.0.5 の SQLCHECK=NONE のときはそれらを報告せず、8.1.5 からは NONE がないので拒否します（8.0.5 のガイド 7-35、10.2 の 14-28）。PL/SQL 9.0.1 の一覧は TYPE の後で切れており、その後は 8.1.6 と 9.2 の語を使います（テスト `options_of_pro_cobol_in_strict_mode`）。
 
 ¹⁷ どのバージョンも同じです。問合せ、カーソル、ホスト表、動的 SQL、トランザクション、LOB、実行時コンテキスト、SQLCA と ORACA、[オプション](input.md#procobol-のオプション)を、記述の答え、または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロック、方法 1 から 3 の動的 SQL を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](input.md#procobol-のデータベース)）。◐：PL/SQL は答えによってだけ実行し、一部の文は[拒否します](input.md#拒否する-procobol-の文)。詳細：[compatibility-notes.md](compatibility-notes.md#note-17)。
 

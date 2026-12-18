@@ -122,22 +122,22 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 
 | 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8（Precompilers 1.8） | 手册（部分）¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ Supplement 和 Programmer's Guide，HTML（[参考资料](../../reference/README.md)） |
-| | 8.0.5、8.1.5、8.1.6 和 8.1.7 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
-| | 9.0、9.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
-| | 10.1、10.2 | 手册 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
-| | 11.1、11.2 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；日文版有 11.2，以及 11.1 的 8 章 |
-| | 12.1、12.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
-| | 18、19 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
-| | 20、21 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；20 另有日文版，21 另有发行说明 |
-| | 23 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有发行说明 |
-| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+| Pro\*COBOL | 1.8（Precompilers 1.8） | 手册（部分）¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement 和 Programmer's Guide，HTML（[参考资料](../../reference/README.md)） |
+| | 8.0.5、8.1.5、8.1.6 和 8.1.7 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
+| | 9.0、9.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
+| | 10.1、10.2 | 手册 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+| | 11.1、11.2 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；日文版有 11.2，以及 11.1 的 8 章 |
+| | 12.1、12.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 18、19 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 20、21 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；20 另有日文版，21 另有发行说明 |
+| | 23 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有发行说明 |
+| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
 
 ¹⁴ 语法和执行的内容依据 10.2 的 Programmer's Guide，文档中引用的页码（G）出自此书。在它不清楚或没有说明的地方，查阅了其他版本，[input.md](input.md) 和 [todo.md](../todo.md) 在各处写明了查过哪些：例如伪类型、`WHENEVER ... DO CALL`，以及依据 26 的语法图的 `COMMIT ... RELEASE`。Precompilers 1.8 只在这类地方查阅。
 
-¹⁵ 用 `--strict` 时，`--sql oracle:V`（`cobaltite.toml` 中为 `pro-cobol = "V"`）报告版本 V 之后才有的内容，并注明出处页码（解析器的测试 `versions_of_pro_cobol`）：各版指南中嵌入式 SQL 语句的附录和新功能列表所列的语句、子句和伪类型，`VAR` 的 `BOOLEAN`（23），SQL99 的连接（11.1），`REQUEST BEGIN` 和 `REQUEST END`（23.6），`DECLARE TABLE` 各列中 Oracle 的内置数据类型（按最早有该类型的版本的 SQL Reference；`MLSLABEL` 只到 8.0.5），以及数据库对象的名字长度：12.2 之前超过 30 字节、从 12.2 起超过 128 字节的会被报告。只写 `--sql oracle` 即为 26。没有 `--sql oracle` 时，无论哪种方言都报告伪类型。◐：不检查的有 11.1 版指南交给数据库的其余 SQL99 语法，以及它所需要的 COMMON_PARSER=YES（2-8、14-13），因为严格模式看不到选项；以及数据库本身的其余 SQL，例如 9.0 的日期时间字面量和 JSON 函数，它们没有预编译器的语法。语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。
+¹⁵ 用 `--strict` 时，`--sql oracle:V`（`cobaltite.toml` 中为 `pro-cobol = "V"`）报告版本 V 之后才有的内容，并注明出处页码（解析器的测试 `versions_of_pro_cobol`）：各版指南中嵌入式 SQL 语句的附录和新功能列表所列的语句、子句和伪类型，`VAR` 的 `BOOLEAN`（23），SQL99 的连接（11.1），`REQUEST BEGIN` 和 `REQUEST END`（23.6），`DECLARE TABLE` 各列中 Oracle 的内置数据类型（按最早有该类型的版本的 SQL Reference；`MLSLABEL` 只到 8.0.5），以及数据库对象的名字长度：12.2 之前超过 30 字节、从 12.2 起超过 128 字节的会被报告。只写 `--sql oracle` 即为 26。没有 `--sql oracle` 时，无论哪种方言都报告伪类型。从 11.1 起，没有 COMMON_PARSER=YES（默认为 NO；11.1 版指南 2-8、14-13）时会报告连接，该选项由 `precompiler-options` 和 `--precompiler-option` 给出；11.1 之前的 COMMON_PARSER 以及写在 EXEC ORACLE OPTION 中的 COMMON_PARSER（那里不能写）会被拒绝（测试 `options_of_pro_cobol_in_strict_mode`）。◐：不检查的有 11.1 版指南交给数据库的其余 SQL99 语法，以及数据库本身的其余 SQL，例如 9.0 的日期时间字面量和 JSON 函数，它们没有预编译器的语法。语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。
 
-¹⁶ 已检查所有版本（[input.md](input.md#procobol-的关键字用作名字)）：Pro\*COBOL 的关键字（附录 B 或 C）用作名字不会被拒绝，因为禁止这样做的 8.1.5 到 26 的指南自己就有这些名字的宿主变量；同一发行版的 PL/SQL 保留字，在 SQL 中不加双引号地用作数据库对象的名字时，`--strict` 会报告，因为 Pro\*COBOL 在那里拒绝它们，表达式中的列也是如此，但作为保留字的伪列（如 SYSDATE）除外（SQLCHECK，10.2 版指南 14-28；解析器的测试 `reserved_words_of_pro_cobol`）。◐：看不到 SQLCHECK=NONE（此时 1.8 和 8.0.5 不拒绝它们）；PL/SQL 9.0.1 的列表在 TYPE 之后中断。
+¹⁶ 已检查所有版本（[input.md](input.md#procobol-的关键字用作名字)）：Pro\*COBOL 的关键字（附录 B 或 C）用作名字不会被拒绝，因为禁止这样做的 8.1.5 到 26 的指南自己就有这些名字的宿主变量；同一发行版的 PL/SQL 保留字，在 SQL 中不加双引号地用作数据库对象的名字时，`--strict` 会报告，因为 Pro\*COBOL 在那里拒绝它们，表达式中的列也是如此，但作为保留字的伪列（如 SYSDATE）除外（SQLCHECK，10.2 版指南 14-28；解析器的测试 `reserved_words_of_pro_cobol`）。遵循 `precompiler-options`、`--precompiler-option` 和 EXEC ORACLE OPTION（从该处起）的 SQLCHECK：1.8 和 8.0.5 的 SQLCHECK=NONE 时不报告它们，从 8.1.5 起没有 NONE，因此拒绝（8.0.5 版指南 7-35；10.2 版 14-28）。PL/SQL 9.0.1 的列表在 TYPE 之后中断，之后采用 8.1.6 和 9.2 的词（测试 `options_of_pro_cobol_in_strict_mode`）。
 
 ¹⁷ 各版本相同：查询、游标、宿主表、动态 SQL、事务、LOB、运行时上下文、SQLCA 和 ORACA，以及[选项](input.md#procobol-的选项)，都按描述中的回答执行，或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块以及方法 1 到 3 的动态 SQL，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](input.md#procobol-的数据库)）。◐：PL/SQL 只按其回答执行，有些语句[被拒绝](input.md#被拒绝的-procobol-语句)。详情：[compatibility-notes.md](compatibility-notes.md#note-17)。
 

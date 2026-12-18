@@ -158,6 +158,9 @@ fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::
         v => v,
     });
     let dialect = dialect.with_pro_cobol(pro_cobol).map_err(ApiError::new)?;
+    // Its options from outside the sources which strict mode follows: SQLCHECK and COMMON_PARSER.
+    let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
+    let dialect = dialect.with_pro_cobol_options(&levels).map_err(ApiError::new)?;
     // OpenESQL: its keywords as names in SQL.
     let dialect = dialect.with_open_esql(settings.sql == SqlPrecompiler::OpenEsql);
     Ok(dialect)

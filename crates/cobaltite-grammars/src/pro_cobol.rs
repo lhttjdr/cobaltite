@@ -20,7 +20,8 @@
 //!   `ROWSET` and `FOR n ROWS` of FETCH, Table 7-3 on 7-19), 11.2 guide, pp. xxvii and xxviii, and
 //!   the syntax of SQL99 in SELECT, INSERT, DELETE, UPDATE and DECLARE CURSOR, with COMMON_PARSER=YES
 //!   ("SQL99 Syntax Support", 2-8, and 14-13 of the 11.1 guide), of which the guide names only the
-//!   joins: a JOIN outside PL/SQL is reported before 11.1.
+//!   joins: a JOIN outside PL/SQL is reported before 11.1, and from it without COMMON_PARSER=YES,
+//!   whose default is NO (see [`Options`]).
 //! - 12.2 takes names of database objects of up to 128 bytes, before it 30 ("Changes in This
 //!   Release" of the 12.2 guide, p. xxviii; Release Notes 12.2, p. 1). Host variables and the names
 //!   of cursors and statements "can be any length", of which the first 30 (31 for cursors) count
@@ -33,14 +34,14 @@
 //! The statements are the same in all the others (appendix E, 9.0 to 23). Not checked: what has no
 //! syntax of the precompiler, but only of the SQL of the database (the datetime types of 9.0, A-2
 //! of its guide, and JSON of 26, which "cannot" be used "directly", 4.1.3), the rest of the syntax
-//! of SQL99, which the guide leaves to the database, COMMON_PARSER, which strict mode does not see,
-//! and a BOOLEAN column of DECLARE TABLE, whose columns of the types of Oracle the grammar does not
+//! of SQL99, which the guide leaves to the database, and a BOOLEAN column of DECLARE TABLE, whose columns of the types of Oracle the grammar does not
 //! take.
 //!
 //! The pseudotypes are reported whatever the version if the precompiler is not that of Oracle.
 //!
 //! The reserved words of PL/SQL of the release of each version are reported where SQL names a
-//! database object, as Pro*COBOL refuses them there (see [`plsql_reserved`]); its keywords of appendix
+//! database object, as Pro*COBOL refuses them there, but not with SQLCHECK=NONE of 1.8 and 8.0.5
+//! (see [`plsql_reserved`] and [`Options`]); its keywords of appendix
 //! B (C before 10.1) are not, as its guides have host variables with these names (docs/input.md).
 
 use std::rc::Rc;
@@ -65,6 +66,89 @@ pub fn version(name: &str) -> Option<&'static str> {
 
 fn index(version: &str) -> usize {
     VERSIONS.iter().position(|v| *v == version).expect("is a version of Pro*COBOL")
+}
+
+/// The options of Pro*COBOL which strict mode follows, from outside the sources: its configuration
+/// file and command line, here `precompiler-options` of a cobaltite.toml and `--precompiler-option`.
+/// SQLCHECK can also be in the program, with EXEC ORACLE OPTION, from there on (14-6 of the
+/// Programmer's Guide 10.2); COMMON_PARSER only on the command line (14-13 of the guide 11.1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Options {
+    /// SQLCHECK, SYNTAX by default (7-35 of the Programmer's Guide 8.0.5; 14-28 of 10.2).
+    pub sqlcheck: SqlCheck,
+    /// COMMON_PARSER=YES; NO by default (14-13 of the Programmer's Guide 11.1).
+    pub common_parser: bool,
+}
+
+/// The levels of SQLCHECK: SEMANTICS is FULL, and SYNTAX is LIMITED; NONE is only of 1.8 and 8.0.5
+/// (7-35 of the Programmer's Guide 8.0.5: `SQLCHECK={SEMANTICS|FULL|SYNTAX|LIMITED|NONE}`; from 8.1.5
+/// on `{SEMANTICS | FULL | SYNTAX | LIMITED}`, 14-28 of the guide 10.2, the same in 8.1.5, 9.0 and 26).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum SqlCheck {
+    None,
+    Syntax,
+    Semantics,
+}
+
+impl Options {
+    /// Those of none given.
+    pub const DEFAULT: Options = Options { sqlcheck: SqlCheck::Syntax, common_parser: false };
+
+    /// Those of the options at each level, `NAME=VALUE`, the lowest level first, for a version.
+    pub fn of(levels: &[&[String]], version: &str) -> Result<Options, String> {
+        let mut options = Options::DEFAULT;
+        for option in levels.iter().flat_map(|l| l.iter()) {
+            let Some((name, value)) = option.split_once('=') else { continue };
+            let value = value.trim().to_ascii_uppercase();
+            match name.trim().to_ascii_uppercase().as_str() {
+                "SQLCHECK" => options.sqlcheck = sqlcheck(&value, version)?,
+                "COMMON_PARSER" if index(version) < index("11.1") => {
+                    return Err(format!(
+                        "Pro*COBOL {version} has no option COMMON_PARSER, which came with 11.1 (14-13 and \"SQL99 Syntax Support\", 2-8 of the Programmer's Guide 11.1)."
+                    ))
+                }
+                "COMMON_PARSER" => {
+                    options.common_parser = match value.as_str() {
+                        "YES" => true,
+                        "NO" => false,
+                        _ => return Err(format!("COMMON_PARSER={value} is not YES or NO (14-13 of the Programmer's Guide 11.1).")),
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(options)
+    }
+}
+
+/// The level of a value of SQLCHECK in a version.
+fn sqlcheck(value: &str, version: &str) -> Result<SqlCheck, String> {
+    match value {
+        "SEMANTICS" | "FULL" => Ok(SqlCheck::Semantics),
+        "SYNTAX" | "LIMITED" => Ok(SqlCheck::Syntax),
+        "NONE" if index(version) <= index("8.0.5") => Ok(SqlCheck::None),
+        "NONE" => Err(format!(
+            "SQLCHECK=NONE is not of Pro*COBOL {version}, whose SQLCHECK is SEMANTICS, FULL, SYNTAX or LIMITED from 8.1.5 on (14-28 of the Programmer's Guide 10.2); 1.8 and 8.0.5 had it (7-35 of the Programmer's Guide 8.0.5)."
+        )),
+        _ => Err(format!("SQLCHECK={value} is not SEMANTICS, FULL, SYNTAX or LIMITED (14-28 of the Programmer's Guide 10.2).")),
+    }
+}
+
+/// `EXEC ORACLE OPTION (name=value) END-EXEC` (14-5 of the Programmer's Guide 10.2): the option and
+/// its value, in upper case.
+fn oracle_option(node: &Rc<Tree>) -> Option<(String, String)> {
+    let name = node.child_named("textName").filter(|_| node.is_node_named("execTextDataStatement"))?;
+    if !name.program_text().trim().eq_ignore_ascii_case("ORACLE") {
+        return None;
+    }
+    let text: String = node.child_named("text")?.all_text().split_whitespace().collect::<String>().to_uppercase();
+    let (name, value) = text.strip_prefix("OPTION(")?.strip_suffix(')')?.split_once('=')?;
+    Some((name.to_string(), value.to_string()))
+}
+
+/// Whether the node is a join of SQL99 outside PL/SQL.
+fn is_sql99_join(node: &Rc<Tree>) -> bool {
+    node.is_node_named("tableReferenceList") && has_word(node, &["JOIN"]) && !in_plsql(node)
 }
 
 /// What came later than a version: what it is, the version, and where the manuals say so.
@@ -110,7 +194,7 @@ fn later_sql(node: &Rc<Tree>) -> Option<Later> {
         "booleanType" => later("the BOOLEAN data type", "23", "\"Boolean Data Type\", page 34 of chapter 2 of the SQL Language Reference 23ai"),
         "vectorType" => later("the VECTOR data type", "23", "\"Vector Data Type\", page 39 of chapter 2 of the SQL Language Reference 23ai"),
         // The joins of SQL99, the one feature of its syntax which the guide names; not in PL/SQL.
-        "tableReferenceList" if has_word(node, &["JOIN"]) && !in_plsql(node) => {
+        "tableReferenceList" if is_sql99_join(node) => {
             later("the joins of SQL99", "11.1", "\"SQL99 Syntax Support\", 2-8 of the Programmer's Guide 11.1")
         }
         "requestStatement" => later("REQUEST BEGIN and REQUEST END", "26", "from 23.6: \"Changes in Pro*COBOL\" and 5.10 of the Programmer's Guide 26"),
@@ -213,7 +297,7 @@ fn plsql_reserved(version: &str) -> (&'static [&'static str], &'static str) {
         "8.0.5" => (PLSQL_8_0, "appendix F of the PL/SQL User's Guide and Reference 8.0"),
         "8.1.5" => (PLSQL_8_1_5, "appendix E of the PL/SQL User's Guide and Reference 8.1.5"),
         "8.1.6" | "8.1.7" => (PLSQL_8_1_6, "appendix F of the PL/SQL User's Guide and Reference 8.1.6"),
-        // Its list ends after TYPE, in the HTML and the PDF.
+        // Its list breaks off after TYPE, and the rest is that of 8.1.6 and 9.2 (see PLSQL_9_0_1).
         "9.0" => (PLSQL_9_0_1, "appendix F of the PL/SQL User's Guide and Reference 9.0.1"),
         "9.2" | "10.1" => (PLSQL_9_2, "appendix F of the PL/SQL User's Guide and Reference 9.2 and 10.1"),
         "10.2" => (PLSQL_10_2, "Table D-1 of the PL/SQL User's Guide and Reference 10.2"),
@@ -224,15 +308,18 @@ fn plsql_reserved(version: &str) -> (&'static [&'static str], &'static str) {
 
 /// What the program has which came after `version`, or which is too long for it or reserved in
 /// it, with where it is.
-pub fn objections(tree: &Rc<Tree>, version: &str) -> Vec<(TokenRef, String)> {
+pub fn objections(tree: &Rc<Tree>, version: &str, options: Options) -> Vec<(TokenRef, String)> {
     let at = index(version);
     let (longest, of_longest) = longest_name(version);
     let (reserved, of_reserved) = plsql_reserved(version);
-    let of_sqlcheck = if index(version) <= index("8.0.5") {
-        "with SQLCHECK=SYNTAX, its default: 7-35 of the Programmer's Guide 8.0.5, chapter 6 of the Precompilers 1.8 Programmer's Guide"
-    } else {
-        "SQLCHECK, 14-28 of the Programmer's Guide 10.2"
+    let of_sqlcheck = |level: SqlCheck| match level {
+        _ if at > index("8.0.5") => "SQLCHECK, 14-28 of the Programmer's Guide 10.2",
+        SqlCheck::Semantics => "with SQLCHECK=SEMANTICS: 7-35 of the Programmer's Guide 8.0.5, chapter 6 of the Precompilers 1.8 Programmer's Guide",
+        _ => "with SQLCHECK=SYNTAX, its default: 7-35 of the Programmer's Guide 8.0.5, chapter 6 of the Precompilers 1.8 Programmer's Guide",
     };
+    // SQLCHECK of EXEC ORACLE OPTION, from where it is on: no higher than that from outside (7-35
+    // of the Programmer's Guide 8.0.5; 14-28 of 10.2). The nodes are taken in the order of the source.
+    let mut sqlcheck_now = options.sqlcheck;
     let mut out = Vec::new();
     // The node; whether it is in SQL, in a name which is not of an object, in a place of names
     // of objects, and in a block of PL/SQL.
@@ -242,6 +329,17 @@ pub fn objections(tree: &Rc<Tree>, version: &str) -> Vec<(TokenRef, String)> {
         let not_of_objects = not_of_objects || NOT_OF_OBJECTS.iter().any(|n| node.is_node_named(n));
         let in_place = in_place || NAME_PLACES.iter().any(|n| node.is_node_named(n));
         let in_plsql = in_plsql || node.is_node_named("plsqlBlockStatement");
+        if let Some((name, value)) = oracle_option(&node) {
+            match (name.as_str(), sqlcheck(&value, version)) {
+                ("SQLCHECK", Ok(level)) if level > options.sqlcheck => out.extend(node.start_token().map(|t| {
+                    (t, format!("SQLCHECK={value} in the program cannot be higher than SQLCHECK from outside it, which is lower (7-35 of the Programmer's Guide 8.0.5; 14-28 of 10.2)."))
+                })),
+                ("SQLCHECK", Ok(level)) => sqlcheck_now = level,
+                ("SQLCHECK", Err(why)) => out.extend(node.start_token().map(|t| (t, why))),
+                _ => {}
+            }
+            continue;
+        }
         if in_sql && !not_of_objects && node.is_node_named("identifier") {
             let name = name_text(&node);
             if let Some(token) = node.start_token().filter(|_| name.len() > longest) {
@@ -253,13 +351,25 @@ pub fn objections(tree: &Rc<Tree>, version: &str) -> Vec<(TokenRef, String)> {
             }
             let delimited = node.children().iter().any(|c| c.is_node_named("delimitedIdentifier"));
             let word = name.to_uppercase();
-            if in_place && !in_plsql && !delimited && reserved.contains(&word.as_str()) {
+            // With SQLCHECK=NONE of 1.8 and 8.0.5 the precompiler checks no syntax (7-35 of the guide 8.0.5).
+            if in_place && !in_plsql && !delimited && sqlcheck_now != SqlCheck::None && reserved.contains(&word.as_str()) {
                 if let Some(token) = node.start_token() {
                     let say = format!(
-                        "{word}: a reserved word of PL/SQL ({of_reserved}), which Pro*COBOL {version} does not take as a name in SQL unless it is in double quotes ({of_sqlcheck})."
+                        "{word}: a reserved word of PL/SQL ({of_reserved}), which Pro*COBOL {version} does not take as a name in SQL unless it is in double quotes ({}).",
+                        of_sqlcheck(sqlcheck_now)
                     );
                     out.push((token, say));
                 }
+            }
+            continue;
+        }
+        // From 11.1 on the joins of SQL99 need COMMON_PARSER=YES, whose default is NO.
+        if in_sql && at >= index("11.1") && !options.common_parser && is_sql99_join(&node) {
+            if let Some(token) = node.start_token() {
+                let say = format!(
+                    "Pro*COBOL {version} takes the joins of SQL99 only with COMMON_PARSER=YES, whose default is NO (14-13 and \"SQL99 Syntax Support\", 2-8 of the Programmer's Guide 11.1)."
+                );
+                out.push((token, say));
             }
             continue;
         }
@@ -444,6 +554,12 @@ const PLSQL_9_0_1: &[&str] = &[
     "SQL", "SQLCODE", "SQLERRM", "START", "STDDEV", "SUBTYPE", "SUCCESSFUL", "SUM", "SYNONYM", "SYSDATE",
     "TABLE", "THEN", "TIME", "TIMESTAMP", "TIMEZONE_REGION", "TIMEZONE_ABBR", "TIMEZONE_MINUTE", "TIMEZONE_HOUR", "TO", "TRIGGER",
     "TRUE", "TYPE",
+    // The list breaks off after TYPE, at "UI" (f_words.htm of A89856-01, its PDF, and the copy of the
+    // Wayback Machine). Up to there it is the list of 9.2 word for word, and the 21 words of 9.2 after
+    // TYPE are in the lists of 8.1.6 and 9.2 both: so they are taken here.
+    "UID", "UNION", "UNIQUE", "UPDATE", "USE", "USER", "VALIDATE", "VALUES", "VARCHAR", "VARCHAR2",
+    "VARIANCE", "VIEW", "WHEN", "WHENEVER", "WHERE", "WHILE", "WITH", "WORK", "WRITE", "YEAR",
+    "ZONE",
 ];
 
 const PLSQL_9_2: &[&str] = &[

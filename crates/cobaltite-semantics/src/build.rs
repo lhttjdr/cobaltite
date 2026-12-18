@@ -1621,7 +1621,7 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, releas
             }
             Some((name, value)) if not_inline(&name).is_some() => {
                 let page = not_inline(&name).unwrap_or_default();
-                let why = format!("not supported: EXEC ORACLE OPTION ({name}={value}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml");
+                let why = format!("not supported: EXEC ORACLE OPTION ({name}={value}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml");
                 refused.push((c, why));
             }
             Some((name, value)) => refused.push((c, format!("not supported: EXEC ORACLE OPTION ({name}={value}), as it changes what the program does"))),

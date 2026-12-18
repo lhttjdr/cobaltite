@@ -4190,7 +4190,8 @@ fn versions_of_pro_cobol() {
     // The joins of SQL99 came with 11.1 ("SQL99 Syntax Support", 2-8 of its guide), not in PL/SQL.
     one("10.2", x, "SELECT A INTO :X FROM T JOIN U ON T.K = U.K", "the joins of SQL99", "11.1");
     one("10.2", x, "DECLARE C CURSOR FOR SELECT A FROM T LEFT OUTER JOIN U ON T.K = U.K", "the joins of SQL99", "11.1");
-    none("11.1", x, "SELECT A INTO :X FROM T JOIN U ON T.K = U.K");
+    // From 11.1 on with COMMON_PARSER=YES: see options_of_pro_cobol_in_strict_mode.
+    assert!(at("11.1", x, "SELECT A INTO :X FROM T JOIN U ON T.K = U.K")[0].contains("only with COMMON_PARSER=YES"));
     none("10.2", x, "SELECT A INTO :X FROM T, U WHERE T.K = U.K");
     // BOOLEAN of VAR came with 23 ("New Features in Pro*COBOL Release 23c", 1-2, and 5.4 of its guide).
     one("21", x, "VAR X IS BOOLEAN", "BOOLEAN of VAR", "23");
@@ -4347,6 +4348,74 @@ fn reserved_words_of_pro_cobol() {
     none("26", x, "EXECUTE BEGIN UPDATE T SET MODE = 1; END;");
     let old = at("8.0.5", x, "UPDATE T SET MODE = 1");
     assert!(old.len() == 1 && old[0].contains("(with SQLCHECK=SYNTAX, its default: 7-35 of the Programmer's Guide 8.0.5"), "{old:?}");
+}
+
+/// The options of Pro*COBOL which strict mode follows, from outside the sources (`precompiler-options`,
+/// `--precompiler-option`) and, for SQLCHECK, in the program from where it is on (14-6 of the
+/// Programmer's Guide 10.2). SQLCHECK=NONE, which 1.8 and 8.0.5 have, checks no syntax, so no reserved
+/// words (`SQLCHECK={SEMANTICS|FULL|SYNTAX|LIMITED|NONE}`, 7-35 of the guide 8.0.5); from 8.1.5 on it
+/// is not a value (14-28 of 10.2, the same in 8.1.5, 9.0 and 26); in the program it cannot be higher
+/// than from outside (7-35 of 8.0.5; 14-28 of 10.2). COMMON_PARSER came with 11.1, NO by default, and
+/// the syntax of SQL99 needs YES (14-13 and "SQL99 Syntax Support", 2-8 of the guide 11.1).
+#[test]
+fn options_of_pro_cobol_in_strict_mode() {
+    let at = |version: &str, options: &[&str], statements: &str| -> Result<Vec<String>, String> {
+        let options: Vec<String> = options.iter().map(|o| o.to_string()).collect();
+        let dialect = Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap();
+        let strict = Some(dialect.with_pro_cobol_options(&[options.as_slice()])?);
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(10).", statements);
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        Ok(r.warnings.iter().map(|w| w.text.clone()).collect())
+    };
+    let mode = "EXEC SQL UPDATE T SET MODE = 1 END-EXEC.";
+    let option = |o: &str| format!("EXEC ORACLE OPTION ({o}) END-EXEC. {mode}");
+    let reserved = "MODE: a reserved word of PL/SQL";
+    let one = |found: Result<Vec<String>, String>, start: &str| {
+        let found = found.unwrap();
+        assert!(found.len() == 1 && found[0].starts_with(start), "{start}: {found:?}");
+    };
+    one(at("8.0.5", &[], mode), reserved);
+    assert_eq!(at("8.0.5", &["SQLCHECK=NONE"], mode), Ok(vec![]));
+    assert_eq!(at("1.8", &["sqlcheck=none"], mode), Ok(vec![]));
+    one(at("8.0.5", &["SQLCHECK=LIMITED"], mode), reserved);
+    let semantics = at("8.0.5", &["SQLCHECK=FULL"], mode).unwrap();
+    assert!(semantics.len() == 1 && semantics[0].contains("(with SQLCHECK=SEMANTICS: 7-35 of the Programmer's Guide 8.0.5"), "{semantics:?}");
+    // In the program, from there on, and no higher than from outside.
+    assert_eq!(at("8.0.5", &[], &option("SQLCHECK=NONE")), Ok(vec![]));
+    one(at("8.0.5", &[], &format!("{mode} {}", option("SQLCHECK=NONE"))), reserved);
+    let higher = at("8.0.5", &["SQLCHECK=NONE"], &option("SQLCHECK=SYNTAX")).unwrap();
+    assert!(higher.len() == 1 && higher[0].starts_with("SQLCHECK=SYNTAX in the program cannot be higher than SQLCHECK from outside it"), "{higher:?}");
+    // NONE is not of 8.1.5 and later.
+    assert!(at("8.1.5", &["SQLCHECK=NONE"], mode).unwrap_err().starts_with("SQLCHECK=NONE is not of Pro*COBOL 8.1.5"));
+    let inline = at("10.2", &[], &option("SQLCHECK=NONE")).unwrap();
+    assert!(inline.len() == 2 && inline.iter().any(|w| w.starts_with("SQLCHECK=NONE is not of Pro*COBOL 10.2")), "{inline:?}");
+    assert!(inline.iter().any(|w| w.starts_with(reserved)), "{inline:?}");
+    assert!(at("10.2", &["SQLCHECK=MOST"], mode).unwrap_err().starts_with("SQLCHECK=MOST is not SEMANTICS, FULL, SYNTAX or LIMITED"));
+    // COMMON_PARSER, and the joins of SQL99.
+    let join = "EXEC SQL SELECT A INTO :X FROM T JOIN U ON T.K = U.K END-EXEC.";
+    one(at("26", &[], join), "Pro*COBOL 26 takes the joins of SQL99 only with COMMON_PARSER=YES, whose default is NO (14-13");
+    one(at("11.1", &["COMMON_PARSER=NO"], join), "Pro*COBOL 11.1 takes the joins of SQL99 only with COMMON_PARSER=YES");
+    assert_eq!(at("11.1", &["COMMON_PARSER=YES"], join), Ok(vec![]));
+    assert_eq!(at("26", &["common_parser=yes"], join), Ok(vec![]));
+    assert!(at("10.2", &["COMMON_PARSER=YES"], join).unwrap_err().starts_with("Pro*COBOL 10.2 has no option COMMON_PARSER, which came with 11.1"));
+    assert!(at("26", &["COMMON_PARSER=MAYBE"], join).unwrap_err().contains("is not YES or NO"));
+}
+
+/// The list of reserved words of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference,
+/// A89856-01) breaks off after TYPE, at "UI", in its HTML, its PDF and the copy of the Wayback
+/// Machine; up to there it is that of 9.2 word for word, and the 21 words of 9.2 after TYPE, from
+/// UID to ZONE, are in the lists of 8.1.6 and 9.2 both, so they are reserved in 9.0 too.
+#[test]
+fn reserved_words_of_plsql_9_0_1_after_type() {
+    let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some("9.0")).unwrap());
+    let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+    let source = program("01 X PIC X(10).", "EXEC SQL SELECT A INTO :X FROM ZONE END-EXEC.");
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    let found: Vec<String> = r.warnings.iter().map(|w| w.text.clone()).collect();
+    let expected = "ZONE: a reserved word of PL/SQL (appendix F of the PL/SQL User's Guide and Reference 9.0.1)";
+    assert!(found.len() == 1 && found[0].starts_with(expected), "{found:?}");
 }
 
 /// OpenESQL: its keywords "cannot be used in the program for other purposes" (BKDBDBESQLS010 of

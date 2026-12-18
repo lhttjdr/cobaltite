@@ -321,12 +321,16 @@ symbols, and these are not refused.
 In SQL it is the reserved words of PL/SQL which Pro\*COBOL refuses as names: it "generates an error when
 PL/SQL reserved words are used in SQL statements", unless they are in double quotes (SQLCHECK: 14-28 of
 the Programmer's Guide 10.2, the same in 8.1.5 to 26; 7-35 of 8.0.5 and chapter 6 of the Precompilers
-1.8 Programmer's Guide with SQLCHECK=SYNTAX or SEMANTICS, SYNTAX being its default). Strict mode with
+1.8 Programmer's Guide with SQLCHECK=SYNTAX or SEMANTICS, SYNTAX being its default). With SQLCHECK=NONE
+of 1.8 and 8.0.5, in `precompiler-options`, with `--precompiler-option`, or in EXEC ORACLE OPTION from
+where it is on, they are not reported; from 8.1.5 on SQLCHECK has no NONE (14-28 of 10.2), which is
+then refused, and SQLCHECK in the program cannot be higher than from outside it (7-35 of 8.0.5). Strict mode with
 `--sql oracle` reports them with the list of the PL/SQL of the same release: appendix E or F of the
 PL/SQL User's Guide and Reference 2.3 (for 1.8), 8.0, 8.1.5, 8.1.6 (8.1.6 and 8.1.7), 9.0.1 and 9.2
 (9.2 and 10.1), and Table D-1 of 10.2, and of the PL/SQL Language Reference 11.1 and 11.2 to 26 (85
-words, the same in all of them). The list of 9.0.1 ends after TYPE, in its HTML and PDF; that of 2.3 is
-an image. They are reported where a name names a database object: a table, its schema and alias, the
+words, the same in all of them). The list of 9.0.1 breaks off after TYPE, at "UI", in its HTML, its PDF and the copy of the
+Wayback Machine; up to there it is that of 9.2 word for word, and the 21 words of 9.2 after TYPE are in
+the lists of 8.1.6 and 9.2 both, so they are taken for 9.0 too. That of 2.3 is an image. They are reported where a name names a database object: a table, its schema and alias, the
 alias of a column, and the columns of DECLARE TABLE, of the lists of INSERT and SET and of expressions;
 not the pseudocolumns and functions without arguments which are reserved words, CURRVAL, LEVEL,
 NEXTVAL, ROWID (also after a table), ROWLABEL, ROWNUM, SYSDATE, UID and USER (Tables 3-2 and 3-3 of the

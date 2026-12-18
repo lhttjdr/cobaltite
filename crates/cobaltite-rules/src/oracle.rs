@@ -162,22 +162,23 @@ pub fn memforprefetch(value: &str, release: u16) -> Result<(), String> {
 /// The micro options which [`OracleOptions`] has.
 const MICRO: [&str; 7] = ["CLOSE_ON_COMMIT", "DECLARE_SECTION", "END_OF_FETCH", "DYNAMIC", "TYPE_CODE", "UNSAFE_NULL", "VARCHAR"];
 
-/// The page of an option of [`OracleOptions`], which says that it cannot be in the program, with
-/// EXEC ORACLE OPTION. `None` for other options.
+/// The guide and page of an option of [`OracleOptions`], which say that it cannot be in the
+/// program, with EXEC ORACLE OPTION. `None` for other options.
 pub fn not_inline(name: &str) -> Option<&'static str> {
     Some(match name.to_uppercase().as_str() {
-        "CLOSE_ON_COMMIT" => "14-11",
-        "DECLARE_SECTION" => "14-13",
-        "END_OF_FETCH" | "DYNAMIC" => "14-14",
-        "MODE" => "14-22",
-        "TYPE_CODE" => "14-29",
-        "ASSUME_SQLCODE" => "14-9",
-        "DBMS" => "14-13",
-        "NESTED" => "14-23",
-        "PICX" => "14-25",
-        "UNSAFE_NULL" => "14-30",
-        "VARCHAR" => "14-31",
-        "THREADS" => "14-29",
+        "CLOSE_ON_COMMIT" => "10.2, 14-11",
+        "DECLARE_SECTION" => "10.2, 14-13",
+        "END_OF_FETCH" | "DYNAMIC" => "10.2, 14-14",
+        "MODE" => "10.2, 14-22",
+        "TYPE_CODE" => "10.2, 14-29",
+        "ASSUME_SQLCODE" => "10.2, 14-9",
+        "DBMS" => "10.2, 14-13",
+        "NESTED" => "10.2, 14-23",
+        "PICX" => "10.2, 14-25",
+        "UNSAFE_NULL" => "10.2, 14-30",
+        "VARCHAR" => "10.2, 14-31",
+        "THREADS" => "10.2, 14-29",
+        "COMMON_PARSER" => "11.1, 14-13",
         _ => return None,
     })
 }

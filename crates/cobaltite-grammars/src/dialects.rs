@@ -86,6 +86,9 @@ pub struct Dialect {
     /// [`crate::pro_cobol::VERSIONS`], [`crate::pro_cobol::LATEST`] for `--sql oracle`; `None` if the
     /// precompiler is not that of Oracle, when its pseudotypes are reported. See [`Dialect::with_pro_cobol`].
     pub pro_cobol: Option<&'static str>,
+    /// The options of Pro*COBOL from outside the sources which strict mode follows; see
+    /// [`Dialect::with_pro_cobol_options`].
+    pub pro_cobol_options: crate::pro_cobol::Options,
     /// Whether the precompiler is OpenESQL (`--sql openesql`), whose keywords strict mode reports as
     /// names in SQL; see [`crate::open_esql`] and [`Dialect::with_open_esql`].
     pub open_esql: bool,
@@ -547,11 +550,11 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, open_esql: false, platform: None }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, open_esql: false, platform: None }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, pro_cobol_options: crate::pro_cobol::Options::DEFAULT, open_esql: false, platform: None }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -1096,6 +1099,14 @@ impl Dialect {
             Some(v) => Ok(Dialect { pro_cobol: Some(v), ..self }),
             None => Err(format!("Unknown version of Pro*COBOL: {v} (use one of {}).", crate::pro_cobol::VERSIONS.join(", "))),
         }
+    }
+
+    /// With the options of Pro*COBOL from outside the sources, by levels, the lowest first: those
+    /// of a cobaltite.toml, then of the command line. Without Pro*COBOL there are none. Gives what
+    /// is wrong with them for its version (see [`crate::pro_cobol::Options::of`]).
+    pub fn with_pro_cobol_options(self, levels: &[&[String]]) -> Result<Dialect, String> {
+        let Some(version) = self.pro_cobol else { return Ok(self) };
+        Ok(Dialect { pro_cobol_options: crate::pro_cobol::Options::of(levels, version)?, ..self })
     }
 
     /// With OpenESQL as the precompiler, or not, as `--sql openesql` gives it.
@@ -1652,7 +1663,7 @@ impl Dialect {
         // Pro*COBOL: what came after its version, or is too long for it; without its precompiler,
         // its pseudotypes (see crate::pro_cobol).
         let pro_cobol = tree.map(|t| match self.pro_cobol {
-            Some(v) => crate::pro_cobol::objections(t, v),
+            Some(v) => crate::pro_cobol::objections(t, v, self.pro_cobol_options),
             None => crate::pro_cobol::pseudotypes(t),
         });
         let pro_cobol = pro_cobol.unwrap_or_default().into_iter().map(|(token, say)| (all_words.starting_with(&token), say));
