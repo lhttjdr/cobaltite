@@ -220,6 +220,13 @@ fn compare_dbcs(a: Source, b: Source, space: [u8; 2]) -> Result<Ordering, Fault>
                 fill_dbcs(&mut t, space)?;
                 Ok(t)
             }
+            // ALL with a DBCS literal (HRLHLHDBCS01S012): as long as the other, in whole characters.
+            Source::Figurative(f @ Figurative::All(t)) if !t.is_empty() && t.len() % 2 == 0 => {
+                if other % 2 != 0 {
+                    return Err(Fault::DbcsHalfSpace);
+                }
+                Ok(figurative_bytes(f, other))
+            }
             Source::Figurative(_) => Err(Fault::DbcsSpace),
             s => Ok(s.characters(other)?.into_owned()),
         }

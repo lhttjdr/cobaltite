@@ -610,7 +610,8 @@ impl Lowerer<'_> {
             return self.value_argument(node, size, s);
         }
         let is_length = self.length_of(node).is_some();
-        let value = self.value(node)?;
+        // [MF] A DBCS literal as an alphanumeric one (HRLHLHDBCS01S014): its bytes.
+        let value = self.value_or_dbcs_literal(node)?.0;
         if let Some(at) = self.as_address(&value) {
             return self.passed_pointer(node, at, by == By::Reference, s);
         }

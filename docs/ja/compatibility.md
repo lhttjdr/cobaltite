@@ -400,14 +400,14 @@ Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBC
 - `MOVE`：DBCS 項目は英数字項目、英字項目と混ぜられ、バイトはそのまま、DBCS の受け側は DBCS の空白で埋められます（HRLHLHDBCS16）。拒否されるもの：埋められることになる英数字の受け側（ページはそれも DBCS の空白で埋めるとするため）、奇数バイトの埋め、DBCS 以外の項目への DBCS 定数の転記。
 - DBCS 項目の `VALUE` は DBCS 定数か `SPACE` です（HRLHLHDBCS0X、HRLHLHDBCS01U777）。
 - 英数字項目を使える箇所には DBCS 項目を使えます（HRLHLHDBCS01S010）：`DISPLAY` はそのバイトを表示し、`INITIALIZE` は DBCS の空白で埋めます（HRLHLHDBCS14）。部分参照は DBCS 文字で数えます。
-- 英数字定数を使える箇所には DBCS 定数を使えます（HRLHLHDBCS01S014）：`DISPLAY` はそのバイトを表示します。`ALL` を付けると表意定数になり（HRLHLHDBCS01S012）、`MOVE` で実装しています。
+- 英数字定数を使える箇所には DBCS 定数を使えます（HRLHLHDBCS01S014）：`EVALUATE` では関係条件と同じく、`STOP` の後（HRLHLHDBCS18）、`CALL` の引数としてそのバイトを、表の `VALUE` で使え、`DISPLAY` はそのバイトを表示します。`ALL` を付けると表意定数になり（HRLHLHDBCS01S012）、`MOVE` と比較で使えます。`CURRENCY SIGN`、`ALPHABET`、`CLASS` には使えません（HRLHLHDBCS0P）。
 - `STRING`、`UNSTRING`、`INSPECT`：一つでも字類 DBCS の項目か定数があれば、ポインタと計数以外はすべてそうでなければならず、ポインタと計数は DBCS 文字で数えます（HRLHLHDBCS19、HRLHLHDBCS1A、HRLHLHDBCS15）。このとき `SPACE` は DBCS 定数です。`UNSTRING` の各部分は `MOVE` のように転記されます（HRLHLHDBCS10）。もう一方の字類の受け側は拒否されます。その転記には HRLHLHDBCS16 が示さない埋めが要ることがあるためです。
 - `INITIALIZE ... REPLACING DBCS`、`NATIONAL`、`NATIONAL-EDITED` は DBCS 項目に対するもので（HRLHLHDBCS14）、DBCS 項目は `MOVE` のように DBCS 定数、項目、`SPACE` を受け取ります。これらの範ちゅうを複数指定すると拒否されます。どれが優先するかをページが示さないためです。
 - DBCS 項目のレベル 88 の項目の値は DBCS 定数か `SPACE` で、DBCS 定数を持てるのはそのような項目だけです（HRLHLHDBCS0X）。
 - 比較は 2 進で、バイトによります。`PROGRAM COLLATING SEQUENCE` は関係なく、短い方の作用対象は DBCS の空白で補われます。各作用対象は DBCS 項目、集団項目、DBCS 定数、`SPACE` のいずれかです（HRLHLHDBCS0ZU902）。
 - DBCS 文字を持つ `SORT` のキーも同じように比較されます（HRLHLHPDFC04）。
 
-なお拒否されるもの：オペレーティングシステムを呼び出す字類条件 `DBCS`、`KANJI`、`JAPANESE`（HRLHLHDBCS0ZU903）、埋め方をページが示さない DBCS 項目への `ACCEPT`（HRLHLHDBCS11）、`DBCSSOSI` のもとの DBCS 定数（HRCDRHCDIR8M）、`INIT-BY-TYPE` のもとで `VALUE` を持たない DBCS 項目（そのページに挙げられていない、GUID-FC6FFD2F）、どのページも説明しない `NODBCS` と `DBCS"1"`。HRLHLHDBCS01S014 はほかの文（`EVALUATE` など）での DBCS 定数や、比較での `ALL` 付きの DBCS 定数も許しますが、これらはまだ実装しておらず拒否されます（テストは `micro_focus_dbcs.rs`）。
+なお拒否されるもの：オペレーティングシステムを呼び出す字類条件 `DBCS`、`KANJI`、`JAPANESE`（HRLHLHDBCS0ZU903）、埋め方をページが示さない DBCS 項目への `ACCEPT`（HRLHLHDBCS11）、`DBCSSOSI` のもとの DBCS 定数（HRCDRHCDIR8M）、`INIT-BY-TYPE` のもとで `VALUE` を持たない DBCS 項目（そのページに挙げられていない、GUID-FC6FFD2F）、どのページも説明しない `NODBCS` と `DBCS"1"`。DBCS 文字の `PROGRAM-ID` はほかの名前と同じように扱います（HRLHLHDBCS0L）。ページは許しているがまだ実装しておらず拒否されるもの：`CALL`、`CANCEL` での DBCS 文字のプログラム名（HRLHLHDBCS12、HRLHLHDBCS13）と `ASSIGN` でのファイル名（HRLHLHDBCS0Q）、関数の引数としての DBCS 定数、`JUSTIFIED` の DBCS 項目（HRLHLHDBCS0S）、DBCS 編集項目つまり `B` を含む `PIC G`（HRLHLHDBCS0T）（テストは `micro_focus_dbcs.rs`）。
 
 `USAGE NCHAR` または `JAPANESE` の項目は、2 バイト文字のための Micro Focus の拡張で、PICTURE の `N`、`B`、`/`、`0` がそれぞれ 2 バイトを占め、`SYNCHRONIZED` は無視されます（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHEDBC0N、HRLHLHEDBC0O）。そのため、それを持つレコードは配置され、全体として転記や書き出しができます。項目そのものは拒否されます。その文字はロケールのコードページ、つまりシフト JIS か EUC です（HRLHLHEDBC0N；Object COBOL 4.1 の National Language Support）。`MOVE` が埋め、比較が補う全角の空白はコードページで決まります（HRLHLHEDBC0T、HRLHLHEDBC0Y）。また `MOVE` は 1 バイトの文字を対応する 2 バイトの文字に変えますが、その対応表はどのマニュアルにもありません。調べたもの：Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語マニュアル、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1。
 

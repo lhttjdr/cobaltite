@@ -706,8 +706,10 @@ higher, and `XOPEN` set `DBCS"3"` (HRCDRHCDIR2I). The characters are in the code
 - The `VALUE` of a DBCS item is a DBCS literal or `SPACE` (HRLHLHDBCS0X, HRLHLHDBCS01U777).
 - A DBCS item can be where an alphanumeric item can (HRLHLHDBCS01S010): `DISPLAY` shows its bytes, and
   `INITIALIZE` fills it with DBCS spaces (HRLHLHDBCS14). Reference modification counts DBCS characters.
-- A DBCS literal can be where an alphanumeric literal can (HRLHLHDBCS01S014): `DISPLAY` shows its bytes. With
-  `ALL` it is a figurative constant (HRLHLHDBCS01S012), done in `MOVE`.
+- A DBCS literal can be where an alphanumeric literal can (HRLHLHDBCS01S014): in `EVALUATE`, as in relation
+  conditions; after `STOP` (HRLHLHDBCS18); as an argument of `CALL`, its bytes; in the `VALUE` of a table; and
+  `DISPLAY` shows its bytes. With `ALL` it is a figurative constant (HRLHLHDBCS01S012), in `MOVE` and comparisons.
+  It cannot be in `CURRENCY SIGN`, `ALPHABET` or `CLASS` (HRLHLHDBCS0P).
 - `STRING`, `UNSTRING` and `INSPECT`: if one item or literal is of class DBCS all are, but the pointers and counts,
   which count DBCS characters (HRLHLHDBCS19, HRLHLHDBCS1A, HRLHLHDBCS15); `SPACE` is then a DBCS literal. The
   pieces of `UNSTRING` are moved as by `MOVE` (HRLHLHDBCS10); a receiver of the other class is refused, as such a
@@ -724,9 +726,10 @@ higher, and `XOPEN` set `DBCS"3"` (HRCDRHCDIR2I). The characters are in the code
 Still refused: the class conditions `DBCS`, `KANJI` and `JAPANESE`, which call the operating system
 (HRLHLHDBCS0ZU903); `ACCEPT` into a DBCS item, whose padding the page does not tell (HRLHLHDBCS11); DBCS literals
 with `DBCSSOSI` (HRCDRHCDIR8M); DBCS items without a `VALUE` with `INIT-BY-TYPE`, whose page does not list them
-(GUID-FC6FFD2F); `NODBCS` and `DBCS"1"`, which no page describes. HRLHLHDBCS01S014 allows DBCS literals in the
-other statements too, such as `EVALUATE`, and `ALL` with one in comparisons; these are not done yet and are refused
-(tests in `micro_focus_dbcs.rs`).
+(GUID-FC6FFD2F); `NODBCS` and `DBCS"1"`, which no page describes. A `PROGRAM-ID` of DBCS characters is taken as other names
+are (HRLHLHDBCS0L). Not done yet, and refused, though the pages allow them: names of programs of DBCS characters
+in `CALL` and `CANCEL` (HRLHLHDBCS12, HRLHLHDBCS13) and of files in `ASSIGN` (HRLHLHDBCS0Q); DBCS literals as arguments of functions; `JUSTIFIED` DBCS
+items (HRLHLHDBCS0S); DBCS edited items, `PIC G` with `B` (HRLHLHDBCS0T) (tests in `micro_focus_dbcs.rs`).
 
 Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, take two
 bytes for each `N`, `B`, `/` and `0` of their picture, and `SYNCHRONIZED` is ignored (HRLHLHEDBC0N,

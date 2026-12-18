@@ -94,7 +94,7 @@ impl Lowerer<'_> {
     /// which set `dbcs_literals`.
     fn micro_focus_dbcs_literal(&self, n: bool, quoted: &str, text: &str, node: &Tree) -> Result<Operand> {
         if self.dbcs_literals.get().is_none() {
-            return error(node, format!("not supported: the DBCS literal {text} here, only in VALUE, MOVE, relation conditions, DISPLAY, STRING, UNSTRING, INSPECT and INITIALIZE"));
+            return error(node, format!("not supported: the DBCS literal {text} here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE and arguments of CALL"));
         }
         if let Err(why) = self.micro_focus_dbcs(n) {
             return error(node, format!("not supported: the DBCS literal {text}, {why}"));
@@ -332,7 +332,7 @@ impl Lowerer<'_> {
         }
         let allowed = |o: &Operand, literal: bool| match o {
             Operand::Item(p) => o.dbcs_space().is_some() || self.is_plain_group(p),
-            Operand::Text(_) => literal,
+            Operand::Text(_) | Operand::Figurative(Figurative::All(_)) => literal,
             Operand::Figurative(Figurative::Space) => true,
             _ => false,
         };

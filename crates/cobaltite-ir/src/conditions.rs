@@ -37,7 +37,8 @@ enum Item {
 pub(crate) enum Subject {
     Truth(bool),
     Condition(Condition),
-    Value(Value),
+    /// [MF] With whether it is a DBCS literal (HRLHLHDBCS01S014).
+    Value(Value, bool),
 }
 
 /// A value of a level 88, or the first and last one of a range.
@@ -299,13 +300,14 @@ impl Lowerer<'_> {
     pub fn subject(&self, node: &Rc<Tree>) -> Result<Subject> {
         let inner = only(node)?;
         if !inner.is_node_named("condition") {
-            return Ok(Subject::Value(self.value(&inner)?));
+            let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
+            return Ok(Subject::Value(value, is_dbcs));
         }
         match nodes(&inner).as_slice() {
             [n] if n.is_node_named("true") => Ok(Subject::Truth(true)),
             [n] if n.is_node_named("false") => Ok(Subject::Truth(false)),
             // Any name is taken for that of a condition.
-            [n] if self.is_value(n) => Ok(Subject::Value(self.value(&only(n)?)?)),
+            [n] if self.is_value(n) => Ok(Subject::Value(self.value(&only(n)?)?, false)),
             _ => Ok(Subject::Condition(self.condition(&inner)?)),
         }
     }
@@ -320,13 +322,14 @@ impl Lowerer<'_> {
             Subject::Truth(true) => Ok(c),
             Subject::Truth(false) => Ok(not(c)),
             Subject::Condition(s) => Ok(or(and(s.clone(), c.clone()), and(not(s.clone()), not(c)))),
-            Subject::Value(_) => error(node, "a condition cannot be compared with a value"),
+            Subject::Value(..) => error(node, "a condition cannot be compared with a value"),
         };
         let value = || match subject {
-            Subject::Value(s) => Ok(s.clone()),
+            Subject::Value(s, is_dbcs) => Ok((s.clone(), *is_dbcs)),
             _ => error(node, "a value cannot be compared with a condition"),
         };
-        let relation = |relation: Relation, n: &Rc<Tree>| compared(self, value()?, relation, self.value(n)?, node);
+        // [MF] DBCS literals as in relation conditions (HRLHLHDBCS01S014, HRLHLHDBCS0ZU902).
+        let relation = |relation: Relation, n: &Rc<Tree>| compared_with_literals(self, value()?, relation, self.value_or_dbcs_literal(n)?, node);
         let no_word = |n: &Rc<Tree>| parts(n).iter().all(|p| matches!(p, Part::Node(_)));
 
         match parts(node).as_slice() {
@@ -353,9 +356,9 @@ impl Lowerer<'_> {
                     _ => unsupported(n),
                 },
                 // WHEN ZERO, for example.
-                "abbreviatedSignCondition" => self.sign(value()?, n),
+                "abbreviatedSignCondition" => self.sign(value()?.0, n),
                 "relationObject" | "abbreviatedDisjunction" | "abbreviatedConjunction" | "abbreviatedNegation" => {
-                    self.condition_about(n, Some(value()?))
+                    self.condition_about(n, Some(value()?.0))
                 }
                 _ => relation(Relation::Equal, n),
             },
