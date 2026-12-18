@@ -1,0 +1,6 @@
+id: HRDBRHESQL06a
+page: HRDBRHESQL06 COMMIT
+versions: 11.0
+place: procedure
+---
+EXEC SQL [ AT db_name ] COMMIT [ WORK | TRAN | TRANSACTION ] [ RELEASE ] END-EXEC

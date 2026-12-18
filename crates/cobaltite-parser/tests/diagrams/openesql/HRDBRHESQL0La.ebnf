@@ -1,0 +1,6 @@
+id: HRDBRHESQL0La
+page: HRDBRHESQL0L OPEN
+versions: 11.0
+place: procedure
+---
+EXEC SQL OPEN cursor_name [ USING DESCRIPTOR :sqlda_struct | USING :hvar [ "," :hvar ] ... ] END-EXEC

@@ -1,0 +1,6 @@
+id: HRDBRHESQL07c
+page: HRDBRHESQL07 CONNECT, format 3
+versions: 11.0
+place: procedure
+---
+EXEC SQL CONNECT WITH PROMPT [ RETURNING output_connection ] END-EXEC

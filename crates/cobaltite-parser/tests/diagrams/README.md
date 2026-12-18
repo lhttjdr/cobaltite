@@ -165,3 +165,20 @@ transcribed; where the lists name them they are `missing` rows, and they are not
   one optional phrase.
 - `lists/hitachi/c<N>.tsv` list the images of chapter N, one row each; examples, figures and
   tables are `not-syntax` with the reason in the title.
+
+## OpenESQL
+
+`openesql/` has the railroad diagrams of the embedded SQL statements of OpenESQL in Visual
+COBOL 11.0 (HRDBRHESQL02 to HRDBRHESQL43, `reference/micro-focus/visual-cobol-11.0-ja`). The
+pages draw them as text, in `<pre class="pre codeblock railroad">`. They are checked by the test
+`diagrams_of_open_esql` at the level `MF+OpenESQL`: strict mode of Micro Focus with the embedded
+SQL of OpenESQL (`--sql openesql`). The pages have no FLAG.
+
+- The id is the page with a letter for each diagram of that page, in order: `HRDBRHESQL07b`
+  is format 2 of CONNECT.
+- `place` is `procedure` with the whole statement, `EXEC SQL` to `END-EXEC`, as drawn;
+  BEGIN and END DECLARE SECTION go in the working-storage section.
+- Host variables are `:ID1` to `:ID3`, the items of the program; the names of SQL are words
+  which no list of HRDBRHESQL14 has (`name_for`).
+- `lists/openesql/statements.tsv` lists the 46 diagrams of 37 pages. The pages without a
+  diagram (HRDBRHESQL0O, 0P, 0Q, 33, 3D, 3Y) are not in it.
