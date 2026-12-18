@@ -1,15 +1,17 @@
 //! Items and literals with national characters, in UTF-16, and with DBCS
-//! characters. Only those of IBM: cobc 3.2 puts characters of one byte into its
-//! national items, and of Micro Focus it is not known.
+//! characters. National ones only of IBM: cobc 3.2 puts characters of one byte into its
+//! national items, and of Micro Focus it is not known. DBCS ones of IBM, and of Micro Focus
+//! with the directive DBCS when the code page is known (see [`Lowerer::micro_focus_dbcs`]).
 
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_core::util::DoubleByteCode;
 use cobaltite_runtime::{national, Editing, Number, Signs, Repr, SignPlace};
 use cobaltite_semantics::{self as sem, Category, Usage};
 
 use crate::lower::Lowerer;
-use crate::operands::unquoted;
+use crate::operands::{unquoted, Value};
 use crate::syntax::{error, text_of, unsupported, Result};
 use crate::*;
 
@@ -28,7 +30,18 @@ impl Operand {
     }
 
     pub(crate) fn is_dbcs(&self) -> bool {
-        matches!(self, Operand::Item(p) if *p.kind == Kind::Dbcs)
+        matches!(self, Operand::Item(p) if matches!(*p.kind, Kind::Dbcs(_)))
+    }
+
+    /// The DBCS space of an item of Micro Focus with DBCS characters.
+    pub(crate) fn dbcs_space(&self) -> Option<[u8; 2]> {
+        match self {
+            Operand::Item(p) => match *p.kind {
+                Kind::Dbcs(space) => space,
+                _ => None,
+            },
+            _ => None,
+        }
     }
 }
 
@@ -55,10 +68,65 @@ impl Lowerer<'_> {
         error(node, format!("not supported: {what}, as they are only for IBM: {why}"))
     }
 
+    /// [MF] The DBCS space of items and literals of class DBCS, or why they are refused. They are those of
+    /// the directive DBCS (HRLHLHDBCS01), not of NCHAR or JAPANESE, which are refused. `n`: PIC N or an N
+    /// literal, which DBCS"3" allows (HRCDRHCDIR2I). The space is that of the code page with DBSPACE, X'8140' in
+    /// Shift JIS and X'A1A1' in EUC (the space B inserts, HRLHLHEDBC0N), and with NODBSPACE x"2020"
+    /// (HRCDRHCDIR2J). The code page is that of the source, as Micro Focus takes that of the locale.
+    pub(crate) fn micro_focus_dbcs(&self, n: bool) -> std::result::Result<[u8; 2], String> {
+        let settings = &self.program.settings;
+        match settings.dbcs_level()? {
+            0 => return Err("as NODBCS is in effect, and no page tells what they are then (HRCDRHCDIR2I)".into()),
+            1 => return Err("as DBCS\"1\" is that of older versions of the compiler, which no page here describes (HRCDRHCDIR2I)".into()),
+            2 if n => return Err("as PIC N and N literals of DBCS come with DBCS\"3\" (HRCDRHCDIR2I)".into()),
+            _ => {}
+        }
+        let Some(code) = DoubleByteCode::of_source() else {
+            return Err("as the code page of DBCS characters is not known: give the encoding of the source, Shift_JIS or EUC-JP".into());
+        };
+        Ok(if settings.dbcs_space { code.space() } else { [b' ', b' '] })
+    }
+
+    /// [MF] A DBCS literal, `G"..."`, or `N"..."` with NSYMBOL"DBCS" (HRCDRHCDIR8A): its bytes in the code
+    /// page of the source, each character two. Only in VALUE, MOVE and relation conditions, where the
+    /// manual tells what is done with it (HRLHLHDBCS0X, HRLHLHDBCS16, HRLHLHDBCS0ZU902).
+    fn micro_focus_dbcs_literal(&self, n: bool, quoted: &str, text: &str, node: &Tree) -> Result<Operand> {
+        if self.dbcs_literals.get().is_none() {
+            return error(node, format!("not supported: the DBCS literal {text} here, only in VALUE, MOVE and relation conditions"));
+        }
+        if let Err(why) = self.micro_focus_dbcs(n) {
+            return error(node, format!("not supported: the DBCS literal {text}, {why}"));
+        }
+        if self.program.settings.dbcs_sosi {
+            return error(node, format!("not supported: the DBCS literal {text} with DBCSSOSI, whose shift-out and shift-in characters are not taken here (HRCDRHCDIR8M)"));
+        }
+        let code = DoubleByteCode::of_source().expect("is known");
+        let Some(content) = unquoted(quoted).flatten().filter(|t| !t.is_empty()) else {
+            return error(node, format!("not supported: the literal {text}"));
+        };
+        let Some(bytes) = code.encode(&content) else {
+            return error(node, format!("{text} is not a DBCS literal, as not each of its characters has two bytes in {code:?}"));
+        };
+        self.dbcs_literals.set(Some(true));
+        Ok(Operand::Text(bytes))
+    }
+
     /// What an item has with USAGE NATIONAL or DISPLAY-1.
     pub fn national_kind(&self, item: &sem::DataItem) -> Result<Kind> {
         let name = item.name.as_deref().unwrap_or("FILLER");
         let no = |what: String| error(&item.node, format!("not supported: {name} {what}"));
+        // Of the directive DBCS: PIC G, and PIC N without USAGE NATIONAL (HRLHLHDBCS0T, HRLHLHDBCS0W).
+        if item.usage == Usage::Display1 && self.is_micro_focus() && !self.rules.is_limited() {
+            let Some(picture) = &item.picture else { return no("has no picture".into()) };
+            let space = match self.micro_focus_dbcs(picture.category == Category::National) {
+                Ok(space) => space,
+                Err(why) => return no(format!("has DBCS characters, {why}")),
+            };
+            return match picture.category {
+                Category::Dbcs | Category::National if !item.justified && !picture.text.contains('B') => Ok(Kind::Dbcs(Some(space))),
+                _ => no("has DBCS characters, and is justified or edited".into()),
+            };
+        }
         self.needs_national(&format!("{name}, and other items with USAGE NATIONAL or DISPLAY-1"), &item.node)?;
         let Some(picture) = &item.picture else { return no("has no picture".into()) };
         let comma = self.program.pictures.decimal_point_is_comma;
@@ -66,7 +134,7 @@ impl Lowerer<'_> {
         if item.usage == Usage::Display1 {
             return match picture.category {
                 // With PIC N it is the same.
-                Category::Dbcs | Category::National if !item.justified && !picture.text.contains('B') => Ok(Kind::Dbcs),
+                Category::Dbcs | Category::National if !item.justified && !picture.text.contains('B') => Ok(Kind::Dbcs(None)),
                 _ => no("has USAGE DISPLAY-1, and is justified or edited".into()),
             };
         }
@@ -114,6 +182,10 @@ impl Lowerer<'_> {
     pub fn national_literal(&self, text: &str, node: &Tree) -> Option<Result<Operand>> {
         let start = text.find(['"', '\''])?;
         let (prefix, quoted) = (text[..start].to_uppercase(), &text[start..]);
+        let n_is_dbcs = self.program.settings.n_is_dbcs == Some(true);
+        if self.is_micro_focus() && !self.rules.is_limited() && (prefix == "G" || prefix == "N" && n_is_dbcs) {
+            return Some(self.micro_focus_dbcs_literal(prefix == "N", quoted, text, node));
+        }
         match prefix.as_str() {
             "N" if self.program.settings.n_is_dbcs == Some(true) => {
                 return Some(error(node, format!("not supported: the DBCS literal {text}, which NSYMBOL(DBCS) makes it, as its code page is not known")));
@@ -187,6 +259,34 @@ impl Lowerer<'_> {
         }
     }
 
+    /// [MF] Lowers a value where a DBCS literal can be, and tells whether it is one.
+    pub(crate) fn value_or_dbcs_literal(&self, node: &Rc<Tree>) -> Result<(Value, bool)> {
+        let before = self.dbcs_literals.replace(Some(false));
+        let value = self.value(node);
+        let is_dbcs = self.dbcs_literals.replace(before) == Some(true);
+        Ok((value?, is_dbcs))
+    }
+
+    /// [MF] A comparison with an item or literal of class DBCS of the directive DBCS: each one an item of
+    /// class DBCS, a group (HRLHLHDBCS0ZU902), a DBCS literal, or SPACE, the only figurative constant
+    /// which is one (HRLHLHDBCS01U777). The bytes are compared, the shorter padded with DBCS spaces, see
+    /// `compare` in cobaltite-runtime.
+    pub(crate) fn check_micro_focus_dbcs(&self, a: &Operand, a_literal: bool, b: &Operand, b_literal: bool, node: &Tree) -> Result<()> {
+        if a.dbcs_space().is_none() && b.dbcs_space().is_none() {
+            return error(node, "not supported: comparing a DBCS literal with what is not an item of class DBCS (HRLHLHDBCS0ZU902)");
+        }
+        let allowed = |o: &Operand, literal: bool| match o {
+            Operand::Item(p) => o.dbcs_space().is_some() || self.is_plain_group(p),
+            Operand::Text(_) => literal,
+            Operand::Figurative(Figurative::Space) => true,
+            _ => false,
+        };
+        if !allowed(a, a_literal) || !allowed(b, b_literal) {
+            return error(node, "an item of class DBCS can only be compared with another, a group, a DBCS literal or SPACE (HRLHLHDBCS0ZU902, HRLHLHDBCS01U777)");
+        }
+        Ok(())
+    }
+
     /// For a comparison where one of them has DBCS characters.
     pub fn check_dbcs(&self, a: &Operand, b: &Operand, node: &Tree) -> Result<()> {
         let size = |o: &Operand| match o {
@@ -232,7 +332,7 @@ impl Lowerer<'_> {
 /// is no conversion.
 pub(crate) fn as_bytes(operand: Operand) -> Operand {
     match operand {
-        Operand::Item(p) if p.kind.is_national() || *p.kind == Kind::Dbcs => {
+        Operand::Item(p) if p.kind.is_national() || matches!(*p.kind, Kind::Dbcs(_)) => {
             Operand::Item(Place { kind: Rc::new(Kind::Text), ..p })
         }
         Operand::National(t) => Operand::Text(t),

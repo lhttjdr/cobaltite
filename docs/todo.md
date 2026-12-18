@@ -36,82 +36,27 @@ Their local patches (A), which they offer as pull requests with tests:
   4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
   and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
   other columns already follow SOURCETABSTOP.
-- A2. `--encoding` for the CLI, so that literals which are not ASCII are encoded by it, not guessed.
-- A3. `PIC N` as Shift_JIS DBCS under MF with `--encoding Shift_JIS`: padding and filling with the full-width space
-  X'8140', comparison padded with it, `N'...'` and `G'...'` literals, `VALUE N'...'`, and MOVE between alphanumeric
-  and DBCS by bytes. Their assumptions, not from a manual: X'8140' as the DBCS space of MF, and the bytewise MOVE.
-  Still refused there: ACCEPT into `PIC N`, class conditions of `PIC N`, sorting by `PIC N`, and a comparison of DBCS
-  with other classes (8 programs).
-  Second check (2026-12-19), against the LRM of Enterprise Developer 2.1 (en) and 11.0 (ja) and the directives of
-  Visual COBOL 11.0 (ja). The bytewise MOVE holds only without NCHAR. Two chapters apply, chosen by directives:
-  - NCHAR or JAPANESE (HRCDRHCDIR4J, HRCDRHCDIR8V; default NONCHAR; NCHAR and DBCS exclude each other) turns on
-    the chapter "Micro Focus Extensions for Double-Byte Character Support" (HRLHLHEDBC01). There `PIC N` is class
-    NCHAR (HRLHLHEDBC0O). MOVE from alphanumeric to NCHAR converts each single-byte character into the matching
-    double-byte one and keeps double-byte characters (HRLHLHEDBC0Y, G1). No page gives the table, and the
-    directive page adds that with NCHAR"2" each X'20' becomes one DBCS space, with NCHAR"1" each X'2020'. MOVE
-    from NCHAR to alphanumeric is bytewise, padded with SBCS spaces (G2). The DBCS space is X'8140' in Shift JIS
-    and X'A1A1' in EUC (insertion character B, HRLHLHEDBC0N). NCHAR"2" sets DBSPACE.
-  - DBCS (HRCDRHCDIR2I; DBCS"3" allows `PIC N`, `PIC G` and N literals; default DBCS"3" on Windows, NODBCS
-    on UNIX) gives the chapter "Double-Byte Character Set Support" (HRLHLHDBCS01). There `PIC N` is class DBCS,
-    with DISPLAY-1 optional (HRLHLHDBCS0T, HRLHLHDBCS0W). NSYMBOL"DBCS", the default, also makes `PIC N` without
-    USAGE DISPLAY-1, while NSYMBOL"NATIONAL" makes it national (HRCDRHCDIR8A). As an MF extension, DBCS,
-    alphanumeric and alphabetic items mix in MOVE with no conversion, padded with DBCS spaces (HRLHLHDBCS16). The
-    DBCS space is "the one the system provides" with DBSPACE (the default from MF"8" on) and X'2020' with
-    NODBSPACE (HRCDRHCDIR2J). So X'8140' holds for Shift JIS, from HRLHLHEDBC0N.
-  - Comparisons: in both chapters, binary by the bit patterns, PROGRAM COLLATING SEQUENCE ignored, and the shorter
-    operand padded with DBCS spaces (HRLHLHEDBC0T, HRLHLHDBCS0ZU902). The DBCS chapter requires each operand to be
-    a group or of class DBCS, with no MF relaxation (11.0 too), so DBCS against an elementary alphanumeric item is
-    not allowed there. The NCHAR page leaves that sentence out but says nothing else about other classes:
-    silent, and the refusal holds.
-  - SORT and MERGE keys are compared by the rules of relation conditions (HRLHLHPDFC04), so a `PIC N` key is
-    defined: bytes in binary order. The refusal (`sorting.rs`, "a key cannot have DBCS characters") is not
-    required by the manual, once the items themselves are supported.
-  - Class conditions: under NCHAR only JAPANESE, true for double-byte Japanese or half-width katakana
-    (HRLHLHEDBC0U; 2.1 adds all spaces). Under DBCS: DBCS, KANJI and JAPANESE. With CHARSET"ASCII", DBCS and KANJI
-    "use an OS call" (HRLHLHDBCS0ZU903, 11.0; in 2.1 "not supported"), and with NSYMBOL"NATIONAL" they are an
-    error. Which characters are valid is the OS's, so the refusal holds.
-  - ACCEPT (Format 1): under NCHAR, single-byte characters are not converted (HRLHLHEDBC0V); under DBCS, DBCS data
-    can be entered only into a DBCS item (HRLHLHDBCS11). Neither page says how a short line is padded, so the
-    refusal holds.
-  - Cobaltite now refuses all of these for MF, whatever the directives: `PIC N`, `PIC G`, DISPLAY-1, NCHAR and
-    JAPANESE (`national.rs` `needs_national`, `lower.rs`), and N and G literals. The reason given in
-    compatibility.md ("National and DBCS items of Micro Focus": the manuals "do not tell how they are ... compared or
-    converted from other classes") is out of date. What is really missing is the code page (that of the locale,
-    unless `--encoding` gives it), the NCHAR conversion table, and the directives the programs were compiled with.
-    Under DBCS without NCHAR, with Shift JIS given, MOVE, comparison and SORT are defined by the pages above.
-- A5. `ASSIGN TO EXTERNAL name`: how the name maps to the environment (`DD_name`, `dd_name`); the LRM only says
-  "for possible further mapping". They have no run script yet; unverified.
-  Holds, and Cobaltite differs (check of 2026-12-19, no code changed):
-  - What MF does. Server Express 4.0 SP2 mgfile.htm ("Filename Mapping", Example 1, ASSIGN TO EXTERNAL
-    DATFILE1) looks up `dd_DATFILE1`, then `DD_DATFILE1`, then `DATFILE1`. If none is set, the name itself is used.
-    The bare name is looked up only for EXTERNAL or a name starting with `$` (Method 1; Example 2, dynamic: only
-    `dd_`/`DD_`). Only the first element is mapped: the text before the first `/` (`\` on Windows), after
-    dropping a leading `$`. Its value replaces that element and the rest is kept (SX 2.0 fhname.htm 3.3, steps
-    1 to 3; NX 3.1 fhname.htm 3.3 the same with `\`). A `$` name that has a slash but no mapping loses `$first/`
-    (SX 2.0 3.3 step 3); OC 4.1 gave "file not found" instead (fhname.htm 2.3.5). Of an external-file-reference
-    with hyphens, only the part after the last hyphen counts (SX 2.0 3.2.3; VC 11.0 ja HRLHLHPDF209; VC 8.0 ja
-    BKFHFHNAMES006). Also in the manuals:
-    - `.` written as `_` in the variable name (OC 4.1 2.3);
-    - `;` lists of paths (2.3.1);
-    - pipes `<`, `>`, `|` (2.3.6);
-    - COBDATA (2.3.7; VC 4.0 ja HRENRHENVV01);
-    - Mfextmap, which is Windows only (OC 4.1 2.2.3.2; NX 3.1 3.5).
-    The 11.0 page "Filename Mapping" (VC 11.0 en xyn1742952235418, ED 11.0 ja BKFHFHNAMEU002) is in the TOC but
-    not downloaded.
-  - What Cobaltite does (`assigned_path`, cobaltite-runtime/src/files.rs:1359-1387): it looks up `DD_<whole
-    name>`, then `<whole name>`, for every kind of assignment. It never looks up `dd_`, which on UNIX misses a
-    user's `dd_X` (outside.rs folds case only on Windows). It does not map a name with `/` or `\` at all, has no
-    first-element mapping and no `$` handling. The test `variables_hold_paths_for_micro_focus` (cobaltite-interp/
-    tests/micro_focus.rs:2722) maps a static literal by the bare variable, which SX 4.0 SP2 Method 1 does not do.
-    `SELECT ... ASSIGN TO EXTERNAL name` (and `DYNAMIC`) is refused as not supported when the program is lowered
-    (cobaltite-ir/src/files.rs:502-503); only `$SET ASSIGN"EXTERNAL"` works, with the after-last-hyphen name.
+- A5. MF filename mapping: done for literals, data items and `ASSIGN TO EXTERNAL name` (compatibility.md,
+  "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
+  - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",
+    BKFHFHNAMEU002, xyn1742952235418); SX 2.0 and NX 3.1 fhname.htm 3.3 map only the first. The later manual
+    is followed; whether 11.0 changed the behaviour or only the wording is not told.
+  - `.` written as `_` in the variable name (OC 4.1 fhname.htm 2.3): not in the 11.0 page, not done.
+  - COBDATA (OC 4.1 2.3.7; VC 4.0 ja HRENRHENVV01) and Mfextmap (OC 4.1 2.2.3.2; NX 3.1 3.5): not done.
+  - The case of the word of `ASSIGN TO EXTERNAL`: taken in upper case, as the word is in the source, for
+    `dd_`; no page tells whether MF keeps the case as written.
+  - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
+    what is left, so it is refused.
+  - `ASSIGN TO DYNAMIC` is still refused when the program is lowered (cobaltite-ir/src/files.rs).
+  - The predefined constants `__windows` and `__unix` come from the computer Cobaltite runs on
+    (cobaltite-grammars/src/dialects.rs, `cfg!(windows)`), not from `platform` of the rules.
 
 Gaps they found (B):
 
 - B4. Programs refused by the front end, which the vendor's compiler accepts:
   a numeric DISPLAY item as the target of STRING; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
-  Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source.
+  Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source (fixed).
   Check of 2026-12-19, in all versions under reference/micro-focus:
   - STRING into a numeric DISPLAY item: does not hold by the manuals. Every version says identifier-3 "must
     represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause", with no
@@ -130,27 +75,14 @@ Gaps they found (B):
     parentheses only around subscripts, function arguments, reference modifiers, arithmetic expressions and
     conditions. LEVEL II COBOL (Feb 1984 pp. 3-37, 3-39) has no rule for literals in parentheses. So no version
     allows an alphanumeric identifier in parentheses, and it stays refused.
-  - NUL then X'1A' at the end of the source: a defect by the manuals (to be fixed after review; nothing changed
-    yet). EOF-1A (VC 11.0 ja GUID-F58A04C3, in the TOCs from ED/VC 5.0 ja to 12.0 en; the pages of ED 2.x to 4.0
-    and VC 3.0/4.0 hold no directives, so "from ED 2.3" cannot be checked here): 0x1A in the source is the end of
-    the file, by default EOF-1A on Windows and NOEOF-1A on UNIX. NULL-ESCAPE (GUID-4B78F3D5) applies to source
-    files: 0x00 escapes another character which cannot be printed. It replaces COBSW=-N, the N switch of line
-    sequential files (OC 4.1 fhmisc.htm 12.2.3). For those files OC 4.1 fhfile.htm 30.2.1.1 says x"1A" is "an
-    unconditional file terminator (except when preceded by a null character)". The manuals do not mention a NUL
-    at the end of a line, or NUL and X'1A' together in source; by that rule a NUL before X'1A' escapes it.
-    Cobaltite instead cuts the final X'1A' in `read_source_file` (cobaltite-core/src/util.rs, `end_of_text`)
-    before NULL-ESCAPE (cobaltite-cobol/src/sources/source_characters.rs:107-140), whatever EOF-1A is. That
-    leaves a lone NUL, which is refused as "a NUL character before the end of a line" when executing. Fix to
-    look at: keep an X'1A' that follows a NUL, so that NUL and X'1A' are one escaped character. Separately, MF
-    starts with NOEOF-1A on every platform (cobaltite-grammars/src/dialects.rs:825-835), not EOF-1A on Windows.
+  - NUL then X'1A' at the end of the source: fixed (compatibility.md, `EOF-1A`). A source of Micro Focus which
+    ends in a plain X'1A' is now refused when executing if `platform` is not set in the rules, as EOF-1A is the
+    default only on Windows.
 
 From a comparison with their own tools (C), to look at:
 
 - C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
   reverse), an incremental index by content hash, and queries (callers, callees, path, table, copy).
-- C5. Candidates for the target of a dynamic CALL: still to do are group items (the values of their elementary
-  items combined, at most 64) and tables of names (OCCURS over a REDEFINES of VALUEs). Partial candidates and
-  `find unresolved` are done (compatibility.md, "Exporting a project").
 - C6. Speed: parsing one file took 3 to 17 s, a 443 KB file over 120 s (see "Speed of parsing").
 
 ## Pro*COBOL

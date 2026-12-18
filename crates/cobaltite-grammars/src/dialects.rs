@@ -89,7 +89,8 @@ pub struct Dialect {
     /// Whether the precompiler is OpenESQL (`--sql openesql`), whose keywords strict mode reports as
     /// names in SQL; see [`crate::open_esql`] and [`Dialect::with_open_esql`].
     pub open_esql: bool,
-    /// The operating system of the programs, from the rules: see [`Dialect::with_rules`].
+    /// Where it runs, which some defaults of Micro Focus depend on (`platform` of the rules); `None` if it is not
+    /// known. See [`Dialect::with_rules`].
     pub platform: Option<Platform>,
 }
 
@@ -280,11 +281,6 @@ impl std::fmt::Display for Standard85 {
 /// The icons of HRLHLHNOTN; ROCKET is written MF.
 const ICONS: &[&str] = &["ANS85", "OSVS", "VSC2", "COB370", "OS390", "ENT", "XOPEN", "ISO2002", "MF", "NET", "JVM"];
 
-/// What `DIALECT` sets of the directives which change the words, and of FLAG, from the page of
-/// each dialect (HRCDRHCDIR2P; HRCDRHCDIRB0 to BC of Visual COBOL 11.0, and
-/// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). The page of ANS85 has NOFLAG and
-/// NOFLAGAS, which are left out as for MF (HRCDRHCDIRB7). DIALECT"MF" is apart, see
-/// [`WordDirectives::set`].
 /// The defaults of COPYEXT (HRCDRHCDIR27 of Visual COBOL 11.0).
 const WINDOWS_COPYEXT: &str = "CBL,CPY";
 const UNIX_COPYEXT: &str = ",CBL,CPY";
@@ -301,6 +297,11 @@ fn interned(text: &str) -> &'static str {
     new
 }
 
+/// What `DIALECT` sets of the directives which change the words, and of FLAG, from the page of
+/// each dialect (HRCDRHCDIR2P; HRCDRHCDIRB0 to BC of Visual COBOL 11.0, and
+/// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). The page of ANS85 has NOFLAG and
+/// NOFLAGAS, which are left out as for MF (HRCDRHCDIRB7). DIALECT"MF" is apart, see
+/// [`WordDirectives::set`].
 const DIALECT_WORDS: &[(&str, &str)] = &[
     ("ANS85", "ANS85 NOBS2000 NOENTCOBOL NOISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"),
     ("BS2000", r#"NOANS85 BS2000 NOENTCOBOL FLAG"BS2000" FLAGAS"S" ISO2002 NOMF NOXOPEN NODG NOMS NOTRUNCCOPY"#),
@@ -853,15 +854,24 @@ impl Dialect {
     }
 
     /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
-    /// (GUID-4B78F3D5), NOEOF-1A, the default on UNIX (GUID-F58A04C3), and SOURCETABSTOP"8", the default of
-    /// the command line (HRCDRHCDIRCE), as the directives from outside the source change them. Other
-    /// dialects read the characters as they are.
+    /// (GUID-4B78F3D5), EOF-1A on Windows and NOEOF-1A on UNIX, the defaults (GUID-F58A04C3), not known
+    /// if the platform is not, and SOURCETABSTOP"8", the default of the command line (HRCDRHCDIRCE), as
+    /// the directives from outside the source change them. Other dialects read the characters as they are.
     pub fn characters(&self) -> Characters {
         if self.name != "MF" {
             return Characters::default();
         }
-        let first = Characters { ends_at_1a: false, null_escapes: true, tabs: Tabs::Stops(8) };
+        let ends_at_1a = self.platform.map(|p| p == Platform::Windows);
+        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8) };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
+    }
+
+    /// Whether a Ctrl-Z after the text of a source is left for its characters to tell what it is (see
+    /// [`Dialect::characters`]): for Micro Focus, where EOF-1A tells whether it ends the source, and a NUL
+    /// before it makes it a character (NULL-ESCAPE, GUID-4B78F3D5; "except when preceded by a null
+    /// character", 30.2.1.1 of fhfile of Object COBOL 4.1). Other dialects cut it, as files of DOS end so.
+    pub fn keeps_ctrl_z(&self) -> bool {
+        self.name == "MF"
     }
 
     /// The same after this directive, when they were so before: `$SET` with EOF-1A or NULL-ESCAPE,
@@ -1825,8 +1835,8 @@ fn characters_by(text: &str, before: Characters) -> Characters {
             continue;
         }
         match (name.replace('-', "").as_str(), parts.get(i + 1)) {
-            ("EOF1A", _) => c.ends_at_1a = true,
-            ("NOEOF1A", _) => c.ends_at_1a = false,
+            ("EOF1A", _) => c.ends_at_1a = Some(true),
+            ("NOEOF1A", _) => c.ends_at_1a = Some(false),
             ("NULLESCAPE", _) => c.null_escapes = true,
             ("NONULLESCAPE", _) => c.null_escapes = false,
             // From 1 to 255; others are refused by the options.

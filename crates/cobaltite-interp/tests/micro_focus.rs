@@ -910,16 +910,18 @@ fn decimal_point_in_subscripts() {
     assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "B\n");
 }
 
-/// NODBCS, NODBCHECK and NODBSPACE change nothing: items and literals with DBCS or national
-/// characters are refused for Micro Focus in any case, as they are only for IBM.
+/// Without the platform in the rules, or the code page of the source, DBCS items and literals are
+/// refused, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the
+/// DBCS space and the bytes of literals come from the code page (HRLHLHEDBC0N); with NODBCS, as no page
+/// tells what they are then. What they do when both are known is in `micro_focus_dbcs.rs`.
 #[test]
-fn dbcs_directives_change_nothing() {
+fn dbcs_needs_the_platform_and_code_page() {
     let data = "01 N PIC N(2).\n01 G PIC G(2) USAGE DISPLAY-1.\n01 X PIC X(4).";
     for set in ["", "NODBCS", "NODBCHECK", "NODBSPACE", "NODBCS NODBCHECK NODBSPACE", "DBCS\"3\"", "DIALECT\"MF\"", "DIALECT\"ANS85\""] {
         for procedure in ["    MOVE SPACES TO N", "    MOVE SPACES TO G", "    DISPLAY N\"ab\"", "    DISPLAY G\"ab\"", "    MOVE N\"ab\" TO X"] {
             let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
-            // Items are only for IBM; the code page of literals is not known.
-            assert!(e.iter().any(|e| e.contains("only for IBM") || e.contains("DBCS literal")), "{set} / {procedure}: {e:?}");
+            let reasons = ["the rules do not tell the platform", "NODBCS is in effect", "the code page of DBCS characters is not known", "only in VALUE, MOVE"];
+            assert!(e.iter().any(|e| reasons.iter().any(|r| e.contains(r))), "{set} / {procedure}: {e:?}");
         }
     }
 }
@@ -928,7 +930,8 @@ fn dbcs_directives_change_nothing() {
 /// the national figurative constants (HRLHLHCLANU014F004), the padding of justified items with
 /// NX"0020" (HRLHLHPDF40B), and that NATIONAL"2" allows numbers and edited items with USAGE
 /// NATIONAL, "1" being the default (GUID-485FD903); but not how they are compared (HRLHLHPDF60C)
-/// or converted, and USAGE and HRLHLHCLANU950 do not agree on what PIC N is.
+/// or converted, and USAGE and HRLHLHCLANU950 do not agree on what PIC N is. PIC N without USAGE is DBCS
+/// with NSYMBOL"DBCS", the default (HRCDRHCDIR8A), see `dbcs_needs_the_platform_and_code_page`.
 #[test]
 fn national_items_are_refused() {
     let items = ["01 N PIC N(4) USAGE NATIONAL.", "01 N PIC N(4) USAGE NATIONAL JUSTIFIED.", "01 N PIC N(4).", "01 N PIC 9(4) USAGE NATIONAL."];
@@ -936,7 +939,9 @@ fn national_items_are_refused() {
         for data in items {
             for procedure in ["    MOVE SPACES TO N", "    MOVE \"AB\" TO N", "    IF N = SPACES DISPLAY \"S\" END-IF"] {
                 let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
-                assert!(e.iter().any(|e| e.contains("only for IBM")), "{set} / {data} / {procedure}: {e:?}");
+                let is_dbcs = data == "01 N PIC N(4)." && !set.starts_with("NSYMBOL\"NATIONAL");
+                let reason = if is_dbcs { "the rules do not tell the platform" } else { "only for IBM" };
+                assert!(e.iter().any(|e| e.contains(reason)), "{set} / {data} / {procedure}: {e:?}");
             }
         }
     }
@@ -2732,22 +2737,64 @@ fn compiled_as_native_code() {
     assert_eq!(at("MF:8.0"), "other\n");
 }
 
-/// Micro Focus: the environment variable with the name of a file holds its path, whatever it is (3.3 of fhname,
-/// File Handling of Server Express 4.0 SP2): the options PATH and DSN of IBM are not read, so `PATH(...)` is a
-/// name in a folder `PATH(` which is not there, and OPEN OUTPUT gives 30.
+/// Free format with the rules of Micro Focus on a platform (`platform` of the rules).
+fn lowered_on(source: &str, platform: Option<cobaltite_rules::Platform>) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = platform;
+    let rules = std::sync::Arc::new(rules);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// Micro Focus maps the name of a file by the environment variable dd_ and it, then DD_ and it, and by the name
+/// alone only for ASSIGN TO EXTERNAL or a name with $ before it ("Filename Mapping" of mgfile, Server Express 4.0
+/// SP2, Examples 1 and 2; ファイル名マッピング, BKFHFHNAMEU002 of Enterprise Developer 11.0). So a literal is not
+/// mapped by the name alone, and OPEN INPUT of the file, which is not there, gives 35. The variable holds the
+/// path, whatever it is: the options PATH and DSN of IBM are not read, so `PATH(...)` is a name in a folder `PATH(`
+/// which is not there, and OPEN OUTPUT gives 30. Of ASSIGN TO EXTERNAL only what is after the last hyphen counts
+/// (HRLHLHPDF209). Each element of the name before a separator, / on UNIX, is mapped, and the rest kept
+/// (BKFHFHNAMEU002).
 #[test]
 fn variables_hold_paths_for_micro_focus() {
-    let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-variable", std::process::id()));
-    std::env::set_var("MFVARPATH1", &path);
-    std::env::set_var("MFVARPATH2", format!("PATH({})", path.display()));
-    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+    let dir = std::env::temp_dir();
+    let pid = std::process::id();
+    let (path, external, element) =
+        (dir.join(format!("cobaltite-mf-{pid}-variable")), dir.join(format!("cobaltite-mf-{pid}-external")), format!("cobaltite-mf-{pid}-element"));
+    std::env::set_var("dd_MFVARPATH1", &path);
+    std::env::set_var("DD_MFVARPATH2", format!("PATH({})", path.display()));
+    std::env::set_var("MFVARPATH3", &path);
+    std::env::set_var("MFVARPATH4", &external);
+    std::env::set_var("dd_MFVARDIR", &dir);
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO 'MFVARPATH1' FILE STATUS S.\nSELECT G ASSIGN TO 'MFVARPATH2' FILE STATUS S.\n\
-         DATA DIVISION.\nFILE SECTION.\nFD F.\n01 A PIC X(3).\nFD G.\n01 B PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
-         PROCEDURE DIVISION.\nOPEN OUTPUT F DISPLAY S WRITE A FROM 'abc' CLOSE F OPEN OUTPUT G DISPLAY S.\n";
+         SELECT H ASSIGN TO 'MFVARPATH3' FILE STATUS S.\nSELECT E ASSIGN TO EXTERNAL UT-MFVARPATH4 FILE STATUS S.\n\
+         SELECT D ASSIGN TO 'MFVARDIR/{element}' FILE STATUS S.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD F.\n01 A PIC X(3).\nFD G.\n01 B PIC X(3).\nFD H.\n01 C PIC X(3).\nFD E.\n01 X PIC X(3).\n\
+         FD D.\n01 Y PIC X(3).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+         PROCEDURE DIVISION.\nOPEN OUTPUT F DISPLAY S WRITE A FROM 'abc' CLOSE F OPEN OUTPUT G DISPLAY S\n\
+         OPEN INPUT H DISPLAY S OPEN OUTPUT E DISPLAY S WRITE X FROM 'ext' CLOSE E\n\
+         OPEN OUTPUT D DISPLAY S WRITE Y FROM 'elt' CLOSE D.\n"
+    );
     let mut out = Vec::new();
-    run(&lowered_source(source).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
-    let content = std::fs::read(&path).ok();
-    let _ = std::fs::remove_file(&path);
-    assert_eq!(String::from_utf8(out).unwrap(), "00\n30\n");
+    run(&lowered_on(&source, Some(cobaltite_rules::Platform::Unix)).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+    let read = |p: &std::path::Path| {
+        let content = std::fs::read(p).ok();
+        let _ = std::fs::remove_file(p);
+        content
+    };
+    let (content, by_external, by_element) = (read(&path), read(&external), read(&dir.join(&element)));
+    assert_eq!(String::from_utf8(out).unwrap(), "00\n30\n35\n00\n00\n");
     assert_eq!(content.as_deref(), Some(&b"abc"[..]));
+    assert_eq!(by_external.as_deref(), Some(&b"ext"[..]));
+    assert_eq!(by_element.as_deref(), Some(&b"elt"[..]));
+    // Where the separator matters, the platform has to be known (BKFHFHNAMEU002: \ on Windows, / on UNIX).
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT D ASSIGN TO 'MFVARDIR/x' FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD D.\n01 Y PIC X(3).\n\
+         WORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\nOPEN INPUT D DISPLAY S.\n";
+    let shown = shown(lowered_on(source, None));
+    assert!(shown.contains("not supported: the file MFVARDIR/x, which is MFVARDIR/x on Windows and"), "{shown}");
 }

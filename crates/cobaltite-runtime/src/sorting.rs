@@ -41,6 +41,8 @@ pub fn order(keys: &[SortKey], a: &[u8], b: &[u8]) -> Result<Ordering, String> {
                 value(x)?.compare(value(y)?)
             }
             k if k.is_national() => compare(Source::National(x), Source::National(y), None).map_err(|f| f.to_string())?,
+            // By the bytes, whatever the collating sequence (HRLHLHDBCS0ZU902 of Micro Focus).
+            Kind::Dbcs(_) => x.cmp(y),
             // Characters as they are, also for numbers in a group.
             _ => compare(Source::Text(x), Source::Text(y), k.collation.as_deref()).map_err(|f| f.to_string())?,
         };

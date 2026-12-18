@@ -71,6 +71,11 @@ pub struct Sql<P> {
     /// cobaltite-ir).
     #[serde(default)]
     pub refused_by_database: Option<String>,
+    /// The encoding of the source, which `--encoding` gives, when it is not UTF-8: that of the
+    /// literals in storage, but not known to be that in which the database client takes the text
+    /// of host variables (for Pro*COBOL that of NLS_LANG or NLS_NCHAR, 12.2, 4-33, 4-34).
+    #[serde(default)]
+    pub encoding: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -713,6 +718,7 @@ impl<P> Sql<P> {
             context: self.context.as_ref().map(|h| h.map(f)),
             source: self.source.clone(),
             refused_by_database: self.refused_by_database.clone(),
+            encoding: self.encoding.clone(),
         }
     }
 }

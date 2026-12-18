@@ -429,6 +429,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if kind == HandleKind::Blob {
             return Ok(bytes.iter().map(|&b| b as u32).collect());
         }
+        self.only_ascii(&bytes, &buffer.name)?;
         match String::from_utf8(bytes) {
             Ok(t) => Ok(t.chars().map(|c| c as u32).collect()),
             Err(_) => wrong(format!("not supported: {}, as {} does not have characters of UTF-8", short(&s.text), buffer.name)),
@@ -748,6 +749,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 data.push(u as u8);
             } else {
                 let c = char::from_u32(u).unwrap_or(char::REPLACEMENT_CHARACTER);
+                if !c.is_ascii() {
+                    self.only_ascii(c.encode_utf8(&mut [0; 4]).as_bytes(), &buffer.name)?;
+                }
                 if data.len() + c.len_utf8() > room {
                     break;
                 }

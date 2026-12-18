@@ -308,7 +308,8 @@ impl CopyInclude {
             return false;
         }
 
-        let text = match cobaltite_core::util::read_source_file(&copybook) {
+        let cuts_ctrl_z = !self.dialect.is_some_and(|d| d.keeps_ctrl_z());
+        let text = match cobaltite_core::util::read_source_file_with(&copybook, cuts_ctrl_z) {
             Ok(text) => text,
             Err(_) => {
                 self.problems.push(format!("IOException while opening copybook {}", copybook.display()));

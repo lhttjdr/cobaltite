@@ -1269,8 +1269,12 @@ impl Ctx {
     /// Where the file is, or the status of OPEN if it cannot be found out, as `located` of the interpreter.
     fn located(&mut self, file: u32, areas: &Areas) -> Result<PathBuf, files::Status> {
         let name = self.assigned_name(areas);
-        let allocated = self.meta.files[file as usize].allocated;
-        self.described_file(&name).map_or_else(|| files::assigned_path(&name, allocated, |n| self.changed.variable(n)), Ok)
+        let mapping = self.meta.files[file as usize].mapping;
+        match self.described_file(&name).map_or_else(|| files::assigned_path(&name, mapping, |n| self.changed.variable(n)), Ok) {
+            Ok(path) => Ok(path),
+            Err(files::Unlocated::Status(status)) => Err(status),
+            Err(files::Unlocated::Refused(why)) => self.fail(&why),
+        }
     }
 
     /// Where the file is, for messages: the name it is assigned to if that cannot be found out.

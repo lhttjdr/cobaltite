@@ -68,6 +68,10 @@ pub(crate) struct Lowerer<'a> {
     pub externals: Vec<External>,
     pub based: Vec<Based>,
     pub uses_pointers: Cell<bool>,
+    /// [MF] Where a DBCS literal can be: `None` where it cannot, else whether one was lowered.
+    pub(crate) dbcs_literals: Cell<Option<bool>>,
+    /// [MF] The MOVE being lowered moves a DBCS literal.
+    pub(crate) moved_dbcs_literal: Cell<bool>,
     pub parameters: Vec<ItemId>,
     /// Those which are BY VALUE.
     pub by_value: Vec<ItemId>,
@@ -319,6 +323,8 @@ fn program<'a>(
         extents: HashMap::new(),
         based: Vec::new(),
         uses_pointers: Cell::new(false),
+        dbcs_literals: Cell::new(None),
+        moved_dbcs_literal: Cell::new(false),
         parameters: Vec::new(),
         by_value: Vec::new(),
         returning: None,
@@ -1109,6 +1115,10 @@ impl<'a> Lowerer<'a> {
             ref u if self.pointer_usage(u).is_some() => self.everywhere(i, vec![0; size]),
             _ => match self.kind_of(i) {
                 Ok(k) if k.numeric_editing().is_some() && !self.program.settings.osvs => self.everywhere(i, vec![charset::local(b' '); size]),
+                Ok(Kind::Dbcs(_)) => {
+                    let name = item.name.clone().unwrap_or_default();
+                    Err(Error { position: position(&item.node), text: format!("not supported: {name}, a DBCS item without a VALUE with INIT-BY-TYPE, as its page does not tell what such items have (GUID-FC6FFD2F)") })
+                }
                 Ok(_) => self.cleared_value(i),
                 Err(e) => Err(e),
             },
@@ -1225,7 +1235,9 @@ impl<'a> Lowerer<'a> {
             }
             _ => {}
         }
-        let literal = match (self.floating_literal(one), &*kind) {
+        // [MF] An item of class DBCS has a DBCS literal (HRLHLHDBCS0X).
+        let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_))).then_some(false));
+        let lowered = (|| -> Result<Operand> { Ok(match (self.floating_literal(one), &*kind) {
             (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
             (Some(_), _) if self.rules.is_limited() => {
                 return error(&clause, "only COMP-1 and COMP-2 can have a floating-point literal as their VALUE");
@@ -1238,7 +1250,9 @@ impl<'a> Lowerer<'a> {
                 other => other,
             },
             _ => self.literal(one)?,
-        };
+        }) })();
+        let is_dbcs_literal = self.dbcs_literals.replace(before) == Some(true);
+        let literal = lowered?;
         let mut bytes = vec![0; layout.size as usize];
         // It is not edited, nor put to the right.
         let kind = match &*kind {
@@ -1246,7 +1260,12 @@ impl<'a> Lowerer<'a> {
                 Some((*kind).clone())
             }
             Kind::Floating(_) => return error(&clause, "a number needs a numeric VALUE"),
-            Kind::Dbcs => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
+            Kind::Dbcs(None) => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
+            Kind::Dbcs(Some(_)) => match &literal {
+                Operand::Text(_) if is_dbcs_literal => Some((*kind).clone()),
+                Operand::Figurative(Figurative::Space) => Some((*kind).clone()),
+                _ => return error(&clause, "an item of class DBCS needs a DBCS literal or SPACE as its VALUE (HRLHLHDBCS0X, HRLHLHDBCS01U777)"),
+            },
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) => {
                 self.check_characters(&literal, &clause)?;
                 Some(Kind::National)
@@ -1543,7 +1562,7 @@ impl<'a> Lowerer<'a> {
         let what = match &kind {
             _ if !self.is_ebcdic() => None,
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
-            Kind::Dbcs => Some("DBCS items"),
+            Kind::Dbcs(_) => Some("DBCS items"),
             _ => None,
         };
         match what {
@@ -1921,10 +1940,13 @@ impl<'a> Lowerer<'a> {
         self.bytes_of(text, node)
     }
 
+    /// The encoding of the source, which `--encoding` gives, if it is not UTF-8.
+    pub fn source_encoding(&self) -> Option<String> {
+        (!self.utf8).then(cobaltite_core::util::source_encoding).flatten().filter(|e| !cobaltite_core::util::is_utf8(Some(e)))
+    }
+
+    /// The bytes of a literal are those which it has in the source, in its encoding.
     pub fn bytes_of(&self, text: &str, node: &Tree) -> Result<Vec<u8>> {
-        if !self.utf8 && !text.is_ascii() {
-            return error(node, "not supported: characters other than ASCII, unless the source is in UTF-8");
-        }
         if self.is_ebcdic() {
             // As the literals of the mainframe (prnals 8.11 of Server Express 2.0).
             // The source is taken to be in the code page 437 there (8.11), whose characters beyond
@@ -1934,7 +1956,18 @@ impl<'a> Lowerer<'a> {
             }
             return Ok(text.bytes().map(charset::to_ebcdic).collect());
         }
-        Ok(text.as_bytes().to_vec())
+        // Reading the source makes bytes which are no character of its encoding U+FFFD, so that
+        // the bytes of the literal are not known, as when a file in Shift_JIS is read as UTF-8.
+        let encoding = self.source_encoding();
+        if text.contains('\u{FFFD}') {
+            let name = encoding.as_deref().unwrap_or("UTF-8");
+            return error(node, format!("the literal has bytes which are no character of {name}, the encoding in which the source is read: --encoding (or `encoding` of a project) tells another one"));
+        }
+        let Some(encoding) = encoding.filter(|_| !text.is_ascii()) else { return Ok(text.as_bytes().to_vec()) };
+        match cobaltite_core::util::encode_with(text, Some(&encoding)) {
+            Ok(bytes) => Ok(bytes),
+            Err(c) => error(node, format!("not supported: the character {c} (U+{:04X}) in a literal, as more than one sequence of bytes of {encoding} is that character, or none, so that it is not known which the source has", u32::from(c))),
+        }
     }
 }
 

@@ -76,7 +76,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 语法仍是单独的选择。规则文件中的 `syntax` 指定严格模式所用的方言，而 `cobaltite.toml` 中的 `syntax` 仍会覆盖它。
 
-`platform = "windows"` 或 `"unix"` 说明编译和运行程序的操作系统，用于编译器对不同系统有不同默认值的地方，例如 Micro Focus 的 `DBCS`（HRCDRHCDIR2I）、`EOF-1A`（GUID-F58A04C3）和副本的扩展名 `COPYEXT`（HRCDRHCDIR27）。内置规则都不设置它；没有它时，依赖它的内容会被拒绝。
+`platform = "windows"` 或 `"unix"` 说明编译和运行程序的操作系统，用于编译器对不同系统有不同默认值的地方，例如 Micro Focus 的 `DBCS`（HRCDRHCDIR2I）、`EOF-1A`（GUID-F58A04C3）、文件名的分隔符 `\` 或 `/`（BKFHFHNAMEU002）和副本的扩展名 `COPYEXT`（HRCDRHCDIR27）。内置规则都不设置它；没有它时，依赖它的内容会被拒绝。
 
 ### 规则从何而来
 

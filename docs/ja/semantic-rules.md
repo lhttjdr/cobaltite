@@ -76,7 +76,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 
 構文は別の選択のままです。規則ファイルの `syntax` は厳格モードの方言を指定し、`cobaltite.toml` の `syntax` は依然としてそれより優先されます。
 
-`platform = "windows"` または `"unix"` は、プログラムをコンパイルし実行した OS を示します。コンパイラが OS ごとに異なるデフォルトを持つ場合、たとえば Micro Focus の `DBCS`（HRCDRHCDIR2I）、`EOF-1A`（GUID-F58A04C3）、コピーブックの拡張子の `COPYEXT`（HRCDRHCDIR27）に使います。組み込みの規則はこれを設定しません。これがなければ、それに依存するものは拒否されます。
+`platform = "windows"` または `"unix"` は、プログラムをコンパイルし実行した OS を示します。コンパイラが OS ごとに異なるデフォルトを持つ場合、たとえば Micro Focus の `DBCS`（HRCDRHCDIR2I）、`EOF-1A`（GUID-F58A04C3）、ファイル名の区切り文字 `\` または `/`（BKFHFHNAMEU002）、コピーブックの拡張子の `COPYEXT`（HRCDRHCDIR27）に使います。組み込みの規則はこれを設定しません。これがなければ、それに依存するものは拒否されます。
 
 ### 規則の出所
 

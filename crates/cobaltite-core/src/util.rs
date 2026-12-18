@@ -108,6 +108,56 @@ fn for_label(name: &str) -> Option<&'static encoding_rs::Encoding> {
     encoding_rs::Encoding::for_label_no_replacement(name.as_bytes())
 }
 
+/// A code set with characters of two bytes, whose space Micro Focus names: in Shift JIS X'8140',
+/// in EUC X'A1A1' (the insertion character B, HRLHLHEDBC0N).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DoubleByteCode {
+    ShiftJis,
+    Euc,
+}
+
+impl DoubleByteCode {
+    /// That of an encoding, if it is one of them.
+    pub fn of(encoding: &str) -> Option<DoubleByteCode> {
+        match for_label(encoding) {
+            Some(e) if e == encoding_rs::SHIFT_JIS => Some(DoubleByteCode::ShiftJis),
+            Some(e) if e == encoding_rs::EUC_JP => Some(DoubleByteCode::Euc),
+            _ => None,
+        }
+    }
+
+    /// That of the configured [`source_encoding`].
+    pub fn of_source() -> Option<DoubleByteCode> {
+        source_encoding().as_deref().and_then(DoubleByteCode::of)
+    }
+
+    /// The space of two bytes.
+    pub fn space(self) -> [u8; 2] {
+        match self {
+            DoubleByteCode::ShiftJis => [0x81, 0x40],
+            DoubleByteCode::Euc => [0xA1, 0xA1],
+        }
+    }
+
+    /// The bytes of the text, if each character has two.
+    pub fn encode(self, text: &str) -> Option<Vec<u8>> {
+        let e = match self {
+            DoubleByteCode::ShiftJis => encoding_rs::SHIFT_JIS,
+            DoubleByteCode::Euc => encoding_rs::EUC_JP,
+        };
+        let mut bytes = Vec::new();
+        let mut buffer = [0; 4];
+        for c in text.chars() {
+            let (one, _, wrong) = e.encode(c.encode_utf8(&mut buffer));
+            if wrong || one.len() != 2 {
+                return None;
+            }
+            bytes.extend_from_slice(&one);
+        }
+        Some(bytes)
+    }
+}
+
 /// Decodes bytes with the given encoding: UTF-8 (default, also for unknown
 /// names, mirroring Java's fallback for unsupported charsets), or anything
 /// in the WHATWG encoding standard, such as Shift_JIS, GBK, GB18030, Big5,
@@ -134,6 +184,84 @@ pub fn decode_bytes(bytes: &[u8]) -> String {
     decode_bytes_with(bytes, source_encoding().as_deref())
 }
 
+/// Whether an encoding is UTF-8, which is also what no encoding means.
+pub fn is_utf8(encoding: Option<&str>) -> bool {
+    let name = encoding.map(normalized).unwrap_or_default();
+    name.is_empty() || (!is_latin_1(&name) && !is_ascii(&name) && encoding.and_then(for_label).is_none_or(|e| e == encoding_rs::UTF_8))
+}
+
+/// Encodes a text which [`decode_bytes_with`] gave with the same encoding back into the bytes it
+/// had, such as those of a literal in the source. `Err` has the first character for which these
+/// bytes are not known: U+FFFD, which stands for bytes which were no character; one which more
+/// than one sequence of bytes of the encoding stands for, such as the NEC-selected IBM extensions
+/// of Shift_JIS (X'ED40' and X'FA5C' are both U+7E8A); and one which the encoding does not have.
+/// Four bytes of GB18030 are for characters which two bytes do not have (the WHATWG encoding
+/// standard), so that only those of two bytes are looked at.
+pub fn encode_with(text: &str, encoding: Option<&str>) -> Result<Vec<u8>, char> {
+    let name = encoding.map(normalized).unwrap_or_default();
+    if is_latin_1(&name) {
+        return text.chars().map(|c| u8::try_from(u32::from(c)).map_err(|_| c)).collect();
+    }
+    if is_ascii(&name) {
+        return text.chars().map(|c| if c.is_ascii() { Ok(c as u8) } else { Err(c) }).collect();
+    }
+    let e = match encoding.and_then(for_label) {
+        Some(e) if e != encoding_rs::UTF_8 => e,
+        _ => return Ok(text.as_bytes().to_vec()),
+    };
+    // UTF-16 is encoded as UTF-8 by encoding_rs: what is not ASCII is not known.
+    let twice = ambiguous(e);
+    let unknown = |c: &char| c == &'\u{FFFD}' || twice.contains(c) || (e.output_encoding() != e && !c.is_ascii());
+    if let Some(c) = text.chars().find(unknown) {
+        return Err(c);
+    }
+    let (bytes, _, unmappable) = e.encode(text);
+    if unmappable {
+        let mut buffer = [0; 4];
+        let c = text.chars().find(|c| e.encode(c.encode_utf8(&mut buffer)).2).unwrap_or('\u{FFFD}');
+        return Err(c);
+    }
+    Ok(bytes.into_owned())
+}
+
+/// The characters which more than one sequence of one or two bytes of the encoding decodes to, and
+/// for EUC-JP also of three bytes (JIS X 0212, which encoding_rs decodes and never encodes).
+fn ambiguous(e: &'static encoding_rs::Encoding) -> std::sync::Arc<HashSet<char>> {
+    type Found = Vec<(&'static encoding_rs::Encoding, std::sync::Arc<HashSet<char>>)>;
+    static FOUND: std::sync::Mutex<Found> = std::sync::Mutex::new(Vec::new());
+    let mut found = FOUND.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, set)) = found.iter().find(|(x, _)| *x == e) {
+        return set.clone();
+    }
+    let mut seen: HashMap<char, u32> = HashMap::new();
+    let mut count = |bytes: &[u8]| {
+        if let Some(text) = e.decode_without_bom_handling_and_without_replacement(bytes) {
+            let mut chars = text.chars();
+            if let (Some(c), None) = (chars.next(), chars.next()) {
+                *seen.entry(c).or_default() += 1;
+            }
+        }
+    };
+    for a in 0..=255u8 {
+        count(&[a]);
+    }
+    for a in 0x80..=255u8 {
+        for b in 0..=255u8 {
+            count(&[a, b]);
+        }
+    }
+    if e == encoding_rs::EUC_JP {
+        for b in 0xA1..=0xFEu8 {
+            for c in 0xA1..=0xFEu8 {
+                count(&[0x8F, b, c]);
+            }
+        }
+    }
+    let set = std::sync::Arc::new(seen.into_iter().filter(|(_, n)| *n > 1).map(|(c, _)| c).collect::<HashSet<char>>());
+    found.push((e, set.clone()));
+    set
+}
+
 /// Whether a file which is named like a program is one, and not a copybook.
 /// One which cannot be read is no copybook.
 pub fn is_program(path: impl AsRef<std::path::Path>) -> bool {
@@ -144,9 +272,16 @@ pub fn is_program(path: impl AsRef<std::path::Path>) -> bool {
 /// (`Files.getReader`). Without the mark which some editors put in front of UTF-8, as it
 /// would move the first line by a column, and without the Ctrl-Z with which files of DOS end.
 pub fn read_source_file(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+    read_source_file_with(path, true)
+}
+
+/// As [`read_source_file`], with the Ctrl-Z after the text only if `cuts_ctrl_z` is false: for Micro Focus,
+/// whose directive EOF-1A tells whether x"1A" ends the source (GUID-F58A04C3), where its characters are read.
+pub fn read_source_file_with(path: impl AsRef<std::path::Path>, cuts_ctrl_z: bool) -> std::io::Result<String> {
     let bytes = std::fs::read(path)?;
     let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
-    Ok(decode_bytes(&text[..end_of_text(text)]))
+    let end = if cuts_ctrl_z { end_of_text(text) } else { text.len() };
+    Ok(decode_bytes(&text[..end]))
 }
 
 /// Whether a file begins with the byte order mark of UTF-8, which [`read_source_file`] takes away.
@@ -170,6 +305,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn double_byte_codes() {
+        for name in ["Shift_JIS", "sjis", "cp932", "windows-31j"] {
+            assert_eq!(DoubleByteCode::of(name), Some(DoubleByteCode::ShiftJis), "{name}");
+        }
+        assert_eq!(DoubleByteCode::of("EUC-JP"), Some(DoubleByteCode::Euc));
+        assert_eq!(DoubleByteCode::of("UTF-8"), None);
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{3042}\u{3000}"), Some(vec![0x82, 0xA0, 0x81, 0x40]));
+        assert_eq!(DoubleByteCode::Euc.encode("\u{3042}"), Some(vec![0xA4, 0xA2]));
+        // Characters of one byte are no DBCS characters.
+        assert_eq!(DoubleByteCode::ShiftJis.encode("A"), None);
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{FF71}"), None);
+    }
+
+    #[test]
     fn marks_around_the_text() {
         let path = std::env::temp_dir().join(format!("cobaltite-marks-{}", std::process::id()));
         for (end, read) in [("\x1A\x1A", "\r\n"), ("\x1A\x1A\r\n", "\r\n"), ("\r\n\x1A\r\n\x1A", "\r\n\r\n"), ("\r\n", "\r\n\r\n")] {
@@ -178,6 +327,11 @@ mod tests {
             std::fs::remove_file(&path).unwrap();
             assert_eq!(text.unwrap(), format!("A\u{1A}B{read}"), "{end:?}");
         }
+        // For Micro Focus the Ctrl-Z is left, for EOF-1A and NULL-ESCAPE to tell what it is.
+        std::fs::write(&path, "A\r\n\0\x1A").unwrap();
+        let text = read_source_file_with(&path, false);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(text.unwrap(), "A\r\n\0\u{1A}");
     }
 
     #[test]
@@ -195,6 +349,30 @@ mod tests {
         assert_ne!(std::thread::spawn(|| decode_bytes(b"\xd6\xd0")).join().unwrap(), "中");
         set_thread_source_encoding(None).unwrap();
         assert_eq!(decode_bytes_with("\u{FEFF}全".as_bytes(), Some("UTF-8")), "\u{FEFF}全");
+    }
+
+    #[test]
+    fn encoding_back() {
+        // The bytes of the source again, with characters of one and two bytes.
+        let source = b"A\x82\xa0\xb1\x93\xfa\x81\x40";
+        let text = decode_bytes_with(source, Some("Shift_JIS"));
+        assert_eq!(encode_with(&text, Some("Shift_JIS")), Ok(source.to_vec()));
+        assert_eq!(encode_with(&text, Some("cp932")), Ok(source.to_vec()));
+        assert_eq!(encode_with("\u{4E2D}", Some("GBK")), Ok(b"\xd6\xd0".to_vec()));
+        assert_eq!(encode_with("a\u{e9}", Some("ISO-8859-1")), Ok(b"a\xe9".to_vec()));
+        assert_eq!(encode_with("a\u{e9}", Some("US-ASCII")), Err('\u{e9}'));
+        assert_eq!(encode_with("\u{3042}", None), Ok("\u{3042}".as_bytes().to_vec()));
+        // X'ED40' (NEC-selected IBM extension) and X'FA5C' (IBM extension) are both U+7E8A: which
+        // the source had is not known.
+        let twice = decode_bytes_with(b"\xed\x40", Some("Shift_JIS"));
+        assert_eq!(twice, decode_bytes_with(b"\xfa\x5c", Some("Shift_JIS")));
+        assert_eq!(encode_with(&twice, Some("Shift_JIS")), Err('\u{7E8A}'));
+        // Bytes which are no character.
+        assert_eq!(encode_with(&decode_bytes_with(b"\x82", Some("Shift_JIS")), Some("Shift_JIS")), Err('\u{FFFD}'));
+        // A character which the encoding does not have.
+        assert_eq!(encode_with("\u{4E2D}\u{0E01}", Some("Shift_JIS")), Err('\u{0E01}'));
+        assert!(is_utf8(None) && is_utf8(Some("utf8")) && is_utf8(Some("UTF-8")));
+        assert!(!is_utf8(Some("Shift_JIS")) && !is_utf8(Some("latin1")) && !is_utf8(Some("ascii")));
     }
 }
 

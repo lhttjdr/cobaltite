@@ -286,9 +286,9 @@ pub struct File {
     pub has_control_byte: bool,
     /// RM-FILE-ERRORS of Micro Focus: see `stops_despite_status` in cobaltite-runtime.
     pub rm_file_errors: u8,
-    /// Which options an environment variable with its name has, by the rule run.files.variable-contents of IBM;
-    /// see `assigned_path` in cobaltite-runtime. `None`: it has the path.
-    pub allocated: Option<cobaltite_runtime::files::Allocated>,
+    /// How environment variables map the name it is assigned to, by the rule run.files.variable-contents; see
+    /// `assigned_path` in cobaltite-runtime.
+    pub mapping: cobaltite_runtime::files::Mapping,
     /// For a sequential file whose records have different lengths: those of records
     /// which READ takes without telling that the length is wrong, by VLR of IBM.
     /// `None`: those which fit the area.

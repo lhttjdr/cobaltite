@@ -254,7 +254,7 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | 未定義の名前とあいまいな名前、誤ったデータ記述 | `check` | ✔ |
 | 決して実行されないコード | `check` | ✔ |
 | 決して使われない値、値を持たない項目 | `check` | ✔ |
-| プログラム間の呼び出し。`EXEC CICS LINK` と `XCTL` によるもの、および `cobaltite.toml` の `[cics.transactions]`（または `--transaction`）がトランザクションの開始するプログラムを示していれば `RETURN TRANSID` と `START` によるものも含む。コンテナと `START` のデータも扱う。データ項目による呼び出しの先は、その `VALUE`、定数の `MOVE`、および先のわかる他の項目からの `MOVE` で決まるプログラムとする。それ以外は、`ACCEPT` やパラメータなど、わからない理由を `check` が示し、その項目が受け取る定数はそれでも候補として挙げる：少なくともこれらのプログラム | 複数ファイルでの `check` | ✔ プロジェクト内で |
+| プログラム間の呼び出し。`EXEC CICS LINK` と `XCTL` によるもの、および `cobaltite.toml` の `[cics.transactions]`（または `--transaction`）がトランザクションの開始するプログラムを示していれば `RETURN TRANSID` と `START` によるものも含む。コンテナと `START` のデータも扱う。データ項目による呼び出しの先は、その `VALUE`、定数の `MOVE`、および先のわかる他の項目からの `MOVE` で決まるプログラムとする。集団項目では従属項目の値を順につなげたもの（最大 64 個）、名前の表（名前を `VALUE` に持つ項目を `REDEFINES` する表）の要素では、定数の添字ならその要素、ほかの添字ならすべての要素を候補とする。それ以外は、`ACCEPT` やパラメータなど、わからない理由を `check` が示し、その項目が受け取る定数はそれでも候補として挙げる：少なくともこれらのプログラム | 複数ファイルでの `check` | ✔ プロジェクト内で |
 | 型や長さが誤っている項目と定数 | `check` | ✔ |
 | 制御の流れ | `flow`、テキストで | ✔ 図で |
 | 項目が設定される場所と使用される場所 | `uses` | ◐ 参照。どちらかは区別しない |
@@ -270,16 +270,17 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 
 ### プロジェクトの書き出しと、その中での検索
 
-`cobaltite export --project DIR -o OUT` は、デスクトップアプリケーションと言語サーバーと同じように、同じ索引でプロジェクトの索引を作り、4 つの CSV ファイル（RFC 4180）をフォルダ `OUT` に書き出します。パスはプロジェクトからの相対パスです。
+`cobaltite export --project DIR -o OUT` は、デスクトップアプリケーションと言語サーバーと同じように、同じ索引でプロジェクトの索引を作り、5 つの CSV ファイル（RFC 4180）をフォルダ `OUT` に書き出します。パスはプロジェクトからの相対パスです。
 
 | ファイル | 列 |
 | --- | --- |
 | `calls.csv` | `file`、`line`、`caller`、`callee`、`kind`、`name`、`found`、`unknown`、`known`：呼び出しの行き先になりうるプログラムごとに 1 行。`found` はプロジェクト内のそのプログラムのファイルで、外部プログラムでは空。行き先のプログラムがわからない呼び出しについては、`callee` が空で、わからない理由が `unknown` にある 1 行。`known` は、呼び出しのプログラムがすべてわかれば `yes`、一部だけなら `partly`（その行の `unknown` に理由があり、少なくともこれらのプログラム）、一つもわからなければ `no` |
+| `call-graph.csv` | `caller`、`callee`、`calls`、`known`：ほかのプログラムを呼び出すプログラムごとに 1 行で、そこへ至る呼び出しの数も示す。そのうち一つでも完全にわかれば `known` は `yes`、呼び出し先がどの呼び出しでも候補でしかなければ `partly` |
 | `external.csv` | `program`、`caller`、`file`、`line`：プロジェクトにないプログラムへの呼び出し |
 | `missing-copybooks.csv` | `copybook`、`library`、`file`、`programs`、`copied in`、`line`：見つからなかった登録集。`file` はプログラムのファイル、`copied in` は `COPY` のあるファイル |
 | `copybooks.csv` | `copybook`、`path`、`file`、`programs`、`copied in`、`line`：見つかった各登録集がどこで、どのプログラムによって取り込まれるか |
 
-`kind` は、定数による呼び出しでは `static`、データ項目による呼び出しでは `dynamic` です。IBM の `DYNAM` のような、定数による呼び出しを動的にするコンパイラのオプションは見ません。データ項目による呼び出しのプログラムは `check` が見つけるものです：その `VALUE`、定数の `MOVE`、および先のわかる他の項目からの `MOVE` によります。項目が `ACCEPT` などほかからも値を受け取るときは、受け取る定数を候補として残し、`known` を `partly` にします。
+`kind` は、定数による呼び出しでは `static`、データ項目による呼び出しでは `dynamic` です。IBM の `DYNAM` のような、定数による呼び出しを動的にするコンパイラのオプションは見ません。データ項目による呼び出しのプログラムは `check` が見つけるものです：その `VALUE`、定数の `MOVE`、および先のわかる他の項目からの `MOVE` によります。項目が `ACCEPT` などほかからも値を受け取るときは、受け取る定数を候補として残し、`known` を `partly` にします。集団項目の値は、従属項目の値を順につなげたもので、それらの `VALUE` と `MOVE`、および集団項目自身のものから求め、最大 64 個です。それを超えると一つも示しません。名前の表、つまり従属項目が名前を `VALUE` に持つ項目を `REDEFINES` する表の要素は、その要素に当たる部分です：定数の添字なら一つの要素、ほかの添字ならすべての要素が候補です。
 
 `cobaltite find --project DIR …` は同じ索引で答え、標準出力に CSV で出します：
 
@@ -291,6 +292,7 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | `find path FROM TO` | `FROM` から `TO` への、わかっている呼び出し（一部だけわかるものは除く）の最短の連鎖：`step`、`program`、`file`、呼び出しの `line`。なければ終了コード 1 |
 | `find table NAME [OPERATION]` | `program`、`table`、`operation`、`file`、`line`：そのテーブルを使うプログラム。テーブルは完全な名前でも最後の部分でもよい（`CUSTOMER` で `SHOP.CUSTOMER` が見つかる）。`OPERATION` は `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` のいずれか |
 | `find copies COPYBOOK` | その登録集がどこで取り込まれるか。`copybooks.csv` の列で |
+| `find copybooks PROG` | 逆向き：`PROG` のファイルが取り込む登録集。見つからなかったもの（`path` が空）も含む。同じ列で |
 
 テーブルはソースの中の `EXEC SQL` だけから来ており、動的 SQL からは来ません。動的 SQL は [`cobaltite sql`](input.md#動的-sql-を見つける) だけが見つけます。文が変更するテーブルはその文の操作を持ち、文が読むテーブルは `SELECT` を持ちます。`DECLARE CURSOR` は `SELECT` として数えます。
 
@@ -385,12 +387,21 @@ GnuCOBOL ではこれらすべてが拒否されます：cobc 3.2 はその国�
 
 #### Micro Focus の国別項目と DBCS 項目
 
-Micro Focus でもこれらは理由とともに拒否されます。そのマニュアルが述べていること：
+Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBCS` のもとの DBCS 項目はサポートします（後述）。国別項目についてそのマニュアルが述べていること：
 - `USAGE NATIONAL` は UTF-16 です（6.0 以降の HRLHLHPDF40Q；HHNLCHUNIC01）。バイト順はマシンのもので、Intel では下位バイトが先です。ただし指令 `UNICODE"PORTABLE"` を指定した場合は除きます（HHNLCHUNIC03；HRCDRHCDIR8B）。これらの項目は拒否するので、`UNICODE"PORTABLE"` はここでは何も変えません。`NX"…"` はコード単位を上位バイトから与えます（HHNLCHUNIC05）。
 - `N"…"` は実行時にロケールのコードページから UTF-16 に変換されます（HHNLCHUNIC02）。既定の `NSYMBOL"DBCS"` ではこれは DBCS リテラルで、`USAGE` のない `PIC N` は DBCS です（HRCDRHCDIR8A）。
 - 国別の `SPACE` は `NX"0020"`、`HIGH-VALUE` は `NX"FFFF"`、`QUOTE` は `NX"0022"` です（HRLHLHCLANU014F004、6.0 以降）。右寄せの項目は `NX"0020"` で埋められます（HRLHLHPDF40B）。`NATIONAL"2"` は `USAGE NATIONAL` の数字項目と編集項目を許し、既定は `NATIONAL"1"` です（GUID-485FD903）。
 
-どの版も述べていないこと：国別項目をどう表示し受け取るか（HRLHLHPDF80D、HRLHLHPDF801）、どう比較するか、どの照合順序で、英数字項目とどう比較するか（HRLHLHPDF60A、HRLHLHPDF60C）、そして `MOVE` で英数字項目と数字がどう国別になるか。4.0 まではその `MOVE` は許されず、変換もありません。5.0 以降は HRLHLHPDFA02 の表がそれを許しますが、どう変換するかを述べる規則はありません。国別項目の `ZERO` と `LOW-VALUE` は示されていません。`PIC N` が何であるかについて二つのページが食い違います：USAGE（HRLHLHPDF40Q）は国別とし、HRLHLHCLANU950 は `DISPLAY-1` とします。これは `NSYMBOL` が決めます。DBCS 項目はコードページの 2 バイトの空白で埋められ比較されますが、そのコードページはわかりません。調べたのは Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語マニュアル（Programmer's Guide の Unicode のページ HHNLCHUNIC01 から 05、5.0、8.0、11.0 の指令 `NATIONAL`、`NSYMBOL`、`UNICODE`、`NCHAR`、`DBCS` を含む）、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1 です。国別リテラルと `USAGE NATIONAL` を持つのは Net Express 4.0 が最初で、それより前の版には `NATIONAL-OF`、`DISPLAY-OF`、`CHAR-NATIONAL` しかありません。国別項目どうしの転記だけなら実行できますが、プログラムはそれを表示も比較もできません。
+どの版も述べていないこと：国別項目をどう表示し受け取るか（HRLHLHPDF80D、HRLHLHPDF801）、どう比較するか、どの照合順序で、英数字項目とどう比較するか（HRLHLHPDF60A、HRLHLHPDF60C）、そして `MOVE` で英数字項目と数字がどう国別になるか。4.0 まではその `MOVE` は許されず、変換もありません。5.0 以降は HRLHLHPDFA02 の表がそれを許しますが、どう変換するかを述べる規則はありません。国別項目の `ZERO` と `LOW-VALUE` は示されていません。`PIC N` が何であるかについて二つのページが食い違います：USAGE（HRLHLHPDF40Q）は国別とし、HRLHLHCLANU950 は `DISPLAY-1` とします。これは `NSYMBOL` が決めます。調べたのは Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語マニュアル（Programmer's Guide の Unicode のページ HHNLCHUNIC01 から 05、5.0、8.0、11.0 の指令 `NATIONAL`、`NSYMBOL`、`UNICODE`、`NCHAR`、`DBCS` を含む）、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1 です。国別リテラルと `USAGE NATIONAL` を持つのは Net Express 4.0 が最初で、それより前の版には `NATIONAL-OF`、`DISPLAY-OF`、`CHAR-NATIONAL` しかありません。国別項目どうしの転記だけなら実行できますが、プログラムはそれを表示も比較もできません。
+
+指令 `DBCS` のもとでは Language Reference の章「DBCS サポート」が適用され（HRLHLHDBCS01）、その項目をサポートします：`USAGE` のない `PIC N`（既定の `NSYMBOL"DBCS"` では DBCS、HRCDRHCDIR8A）または `USAGE DISPLAY-1` の `PIC N`、`PIC G`、そして `N"…"` と `G"…"` の定数です（HRLHLHDBCS0T、HRLHLHDBCS0W）。`DBCS"3"` はそのすべてを、`DBCS"2"` は `PIC G` と G 定数だけを許します（HRCDRHCDIR2I）。水準はプログラムが与えるか、既定のもので、Windows では `DBCS"3"`、UNIX では `NODBCS` です（HRCDRHCDIR2I）。そのため規則が `platform` を示す必要があり（semantic-rules.md を参照）、示さなければこれらの項目は拒否されます。UNIX では、プログラムが `DBCS` か `NODBCS` を与えない限り拒否されます。既定の方言 `DIALECT"MF"` が `DBCS"3"` を設定し（HRCDRHCDIR2P、HRCDRHCDIRB7）、そのページと食い違うためです。`SAA`、`VSC2"2"`、`VSC2"3"`、`MF"7"` は `DBCS"2"` を、`COBOL370`、`MF"8"` 以上、`XOPEN` は `DBCS"3"` を設定します（HRCDRHCDIR2I）。文字はソースのコードページのもので、`--encoding` が Shift_JIS か EUC-JP として与えます。与えなければこれらの項目は拒否されます。`DBSPACE`（`MF"7"` より上で既定）では、DBCS の空白はシフト JIS で X'8140'、EUC で X'A1A1' です（HRLHLHEDBC0N）。`NODBSPACE` では x"2020" です（HRCDRHCDIR2J）。`DBSPACE"MIXED"` は、どの空白で埋めるかをそのページが示さないので拒否されます。
+- `MOVE`：DBCS 項目は英数字項目、英字項目と混ぜられ、バイトはそのまま、DBCS の受け側は DBCS の空白で埋められます（HRLHLHDBCS16）。拒否されるもの：埋められることになる英数字の受け側（ページはそれも DBCS の空白で埋めるとするため）、奇数バイトの埋め、DBCS 以外の項目への DBCS 定数の転記。
+- DBCS 項目の `VALUE` は DBCS 定数か `SPACE` です（HRLHLHDBCS0X、HRLHLHDBCS01U777）。
+- 英数字項目を使える箇所には DBCS 項目を使えます（HRLHLHDBCS01S010）：`DISPLAY` はそのバイトを表示し、`INITIALIZE` は DBCS の空白で埋めます（HRLHLHDBCS14）。部分参照は DBCS 文字で数えます。
+- 比較は 2 進で、バイトによります。`PROGRAM COLLATING SEQUENCE` は関係なく、短い方の作用対象は DBCS の空白で補われます。各作用対象は DBCS 項目、集団項目、DBCS 定数、`SPACE` のいずれかです（HRLHLHDBCS0ZU902）。
+- DBCS 文字を持つ `SORT` のキーも同じように比較されます（HRLHLHPDFC04）。
+
+なお拒否されるもの：オペレーティングシステムを呼び出す字類条件 `DBCS`、`KANJI`、`JAPANESE`（HRLHLHDBCS0ZU903）、埋め方をページが示さない DBCS 項目への `ACCEPT`（HRLHLHDBCS11）、`DBCSSOSI` のもとの DBCS 定数（HRCDRHCDIR8M）と、`VALUE`、`MOVE`、関係条件以外での DBCS 定数、DBCS 項目のレベル 88 の項目、`INIT-BY-TYPE` のもとで `VALUE` を持たない DBCS 項目（そのページに挙げられていない、GUID-FC6FFD2F）、DBCS 項目を使う `STRING`、`UNSTRING`、`INSPECT`、どのページも説明しない `NODBCS` と `DBCS"1"`（テストは `micro_focus_dbcs.rs`）。
 
 `USAGE NCHAR` または `JAPANESE` の項目は、2 バイト文字のための Micro Focus の拡張で、PICTURE の `N`、`B`、`/`、`0` がそれぞれ 2 バイトを占め、`SYNCHRONIZED` は無視されます（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHEDBC0N、HRLHLHEDBC0O）。そのため、それを持つレコードは配置され、全体として転記や書き出しができます。項目そのものは拒否されます。その文字はロケールのコードページ、つまりシフト JIS か EUC です（HRLHLHEDBC0N；Object COBOL 4.1 の National Language Support）。`MOVE` が埋め、比較が補う全角の空白はコードページで決まります（HRLHLHEDBC0T、HRLHLHEDBC0Y）。また `MOVE` は 1 バイトの文字を対応する 2 バイトの文字に変えますが、その対応表はどのマニュアルにもありません。調べたもの：Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語マニュアル、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1。
 
@@ -918,7 +929,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
 - Micro Focus の `COMMAND-LINE-LINKAGE`（GUID-5C6BEF2F。実行時チューナー `command_line_linkage`、HRRTRHRTCF05 より指令が優先）：実行の最初のプログラムは、コマンド ラインを唯一のパラメーターとして受け取ります。そこの例と同じく、まず `PIC 9(4) COMP` のような 2 バイトの長さ、次にテキストで、テキストはプログラム名の後の引数を空白 1 つずつで区切ったもの、つまり `ACCEPT ... FROM COMMAND-LINE` が受け取るものです。それ以上のバイトはありません。例の `PIC X(256)` が埋まるとはページに書かれていないため、テキストを越える項目は入力記述の `parm` と同じく拒否します。パラメーターのない最初のプログラムは何も受け取りません。パラメーターが複数あるとき、それが `BY VALUE` のとき、記述に `parm` か `parameters` があるとき、CICS か IMS のときは、メッセージを出して実行を終えます。ほかのプログラムから呼ばれるプログラムは、指令がないときと同じです。指令のページによると、実行単位の最上位プログラムにだけ有効だからです。Java ではパラメーターのあるプログラムを最初に実行しないため、翻訳で拒否します。ページはこのパラメーターを例でしか示していません。テキストにプログラム名が含まれるかどうか、引数をどう区切るかは書かれておらず、`ACCEPT ... FROM COMMAND-LINE` に合わせています。`command_line_linkage` のページ（HRRTRHRTCF05）はここのマニュアルになく、取得もできませんでした（2026-12-17）。
 - Micro Focus の .NET と JVM のコード用の指令（Visual COBOL 11.0 の HRCDRHCDIR01）は扱いません。Cobaltite はそのようなコードを生成しないためです。ほかの指令はすべて、ここに規則があるか、[options.rs](../../crates/cobaltite-rules/src/options.rs) の一覧によって受け付け、拒否、または効果なしになります。
 - Micro Focus の `DECLARE"1"`（GUID-7A717371。`DECLARE` 文は GUID-E7356F19）：`DECLARE` の項目は局所記憶節に置かれ、節や段落に入るたびに前の内容を保ちます。そのため `PERFORM` の後に実行前の値へ戻すことはしません。既定の `DECLARE"2"` では入るたびに新たに割り当て、値のない項目の内容はそのとき未定義です。ページによると `DECLARE"1"` はパラメーター化セクションを含むプログラムではサポートされないため、そこでは拒否します。1 と 2 以外の値も拒否します。
-- Micro Focus の `EOF-1A`（GUID-F58A04C3）：文字 x"1A" でソース ファイルが終わり、その後ろ（その行の行末を除く）は読みません。コピーファイルの中では `COPY` の後からソースを読み続けます。`NOEOF-1A` では普通の文字として扱い、ここでは UNIX と同じくこれを既定とします（Windows の既定は `EOF-1A`）。どちらでも、x"1A" で終わるファイル（x"1A" だけの行があってもよい）はそれを除いて読みます。
+- Micro Focus の `EOF-1A`（GUID-F58A04C3）：文字 x"1A" でソース ファイルが終わり、その後ろ（その行の行末を除く）は読みません。コピーファイルの中では `COPY` の後からソースを読み続けます。`NOEOF-1A` では普通の文字として扱います。どちらが既定かは、ページのとおりプラットフォームによります：Windows では `EOF-1A`、UNIX では `NOEOF-1A` です。プラットフォームは規則のもので（`platform = "windows"` または `"unix"`）、ソースを読むコンピューターではありません。わからないときは、ソースを終わらせる x"1A" のあるプログラムは実行しません。ソースがどこで終わるかがわからないためです。x"00" x"1A" は文字 x"1A" で（`NULL-ESCAPE`）、ファイルの末尾でも同じです（Object COBOL 4.1 の fhfile、30.2.1.1："except when preceded by a null character"）。そのため Micro Focus のソースは末尾の x"1A" を残して読みます。ほかの方言のソースは、x"1A" だけの行であってもそれを除いて読みます。
 - Micro Focus の `NULL-ESCAPE`（GUID-4B78F3D5、既定）：文字 x"00" は後ろの制御文字を表し、その文字をそのまま使います。そのため `EOF-1A` があっても x"00" x"1A" は文字 x"1A" です。ページには印字できない文字をエスケープするとしか書かれていないため、x"00" の後ろが印字できる文字、タブ、行末のときはサポートしません。それを含むプログラムは実行しません。`NONULL-ESCAPE` では x"00" は普通の文字で、ほかの方言と同じです。どちらの指令も（`EOF-1A` も）どこにでも書け、ソースの外からも指定できます。
 - Micro Focus の `SEQUENTIAL"ADVANCING"`（HRCDRHCDIR5X）は、編成が順編成のファイル（明記の有無を問わない）を `LINE ADVANCING FILE`（HRLHLHPDF209）と同じ行送りファイルにします。プリンター用のファイルです。形式は Net Express 3.1 の fhorgs にあるプリンター順ファイルのもので、`OPEN` は復帰文字を書き、`WRITE` は末尾の空白を除いたレコードとその後の復帰文字を書きます。改行（`PAGE` では改ページ）は `AFTER` ではレコードの前に、`BEFORE` では後に書きます。`ADVANCING` がなければ `AFTER ADVANCING 1 LINE` です（HRLHLHPDF209）。このようなファイルは "should not be opened for INPUT or I/O" とあるため `OPEN INPUT` と `I-O` は拒否し、一緒に使ったときの動作を書いたページがないため `GIVING`、`LINAGE`、`REPORT`、`NOADV` も拒否します。`SEQUENTIAL"ANSI"` は拒否します。Object COBOL 4.1、Server Express 1.0 から 4.0 SP2、Visual COBOL 11.0 の指令の本は "ANSI-conforming RECORD SEQUENTIAL" と呼ぶだけで、ここにあるファイル処理の本にもウェブ（その語句と `SEQUENTIAL"ANSI"` で検索、2026-12-17）にもそれ以上の記述はありません。
 - Micro Focus の `PROGID-COMMENT`（HRCDRHCDIR94）は、`PROGRAM-ID` を書き方 2（`AS` と属性があるもの）ではなく書き方 1（プログラム名の後に注記項目があるもの）にします（Enterprise Developer 11.0 の HRLHLHPDFX02）。したがって厳格モードでは、これがないとき（デフォルト）は注記項目を、あるときは `AS` と属性を報告します。`FLAG` はどの場合も注記項目を報告します。`ASSIGN-PRINTER`（HRCDRHCDIR1E）と `"0"` 以外の `FILETYPE`（HRCDRHCDIR37）は拒否します。ファイル名のない `ASSIGN TO PRINTER` の書き込み先も、ほかの形式のファイルも、ここでは扱わないためです。
@@ -999,7 +1010,11 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ### IBM のファイルの環境変数
 
-ファイルは、環境変数 `DD_` と名前、または名前だけの環境変数が示す場所にあり、どちらもなければ名前そのものです。IBM ではその名前は assignment-name の外部名で、`label-` と `S-` または `AS-` の後ろの部分です（SC27-8713-03 の 142 ページ）。IBM では名前だけの変数は、パスではなく動的割り振りのオプションを持ちます（規則 `run.files.variable-contents = "allocation"`、"Assignment name for environment variable"、143-145 ページ）。QSAM ファイルと行順ファイルでは `PATH(` と絶対パスで、それがファイルになります。または `DSN(` と z/OS のデータ・セットで、144 ページと 145 ページが QSAM ファイルと VSAM ファイルについて描くオプションを伴います。ここではデータ・セットを割り振れないので `OPEN` は状態 98 を返し、オプションが正しくない場合も同じです（143 ページ）。`SORT ... USING` と `GIVING` でも同様です。オプションは図のとおりに調べ、値そのものは z/OS のものです。GnuCOBOL（cobc 3.2 の `-std=default` と `ibm`、手で測定）と Micro Focus（Server Express 4.0 SP2 の File Handling、fhname の 3.3）は値をパスとして扱い、`"path"` です。RM/COBOL も同じです（RM/COBOL 12 の User's Guide の 24-25 ページと 68-70 ページ）。このとき `PATH(...)` は存在しないフォルダー `PATH(` の中の名前になります。インタープリター、ネイティブ・コード、Java は同じ動作をします。
+ファイルは、環境変数 `DD_` と名前、または名前だけの環境変数が示す場所にあり、どちらもなければ名前そのものです。IBM ではその名前は assignment-name の外部名で、`label-` と `S-` または `AS-` の後ろの部分です（SC27-8713-03 の 142 ページ）。IBM では名前だけの変数は、パスではなく動的割り振りのオプションを持ちます（規則 `run.files.variable-contents = "allocation"`、"Assignment name for environment variable"、143-145 ページ）。QSAM ファイルと行順ファイルでは `PATH(` と絶対パスで、それがファイルになります。または `DSN(` と z/OS のデータ・セットで、144 ページと 145 ページが QSAM ファイルと VSAM ファイルについて描くオプションを伴います。ここではデータ・セットを割り振れないので `OPEN` は状態 98 を返し、オプションが正しくない場合も同じです（143 ページ）。`SORT ... USING` と `GIVING` でも同様です。オプションは図のとおりに調べ、値そのものは z/OS のものです。GnuCOBOL（cobc 3.2 の `-std=default` と `ibm`、手で測定）は値をパスとして扱い、`"path"` です。RM/COBOL も同じです（RM/COBOL 12 の User's Guide の 24-25 ページと 68-70 ページ）。このとき `PATH(...)` は存在しないフォルダー `PATH(` の中の名前になります。Micro Focus も値をパスとして扱いますが、探し方が異なります（次の節）。インタープリター、ネイティブ・コード、Java は同じ動作をします。
+
+### ファイルの環境変数：Micro Focus
+
+Micro Focus は、ファイル名（定数、データ項目の内容、または `ASSIGN TO EXTERNAL` の名前）を要素ごとにマップします（規則 `run.files.variable-contents = "micro-focus"`。Enterprise Developer 11.0 の「ファイル名マッピング」BKFHFHNAMEU002、Visual COBOL 11.0 の Filename Mapping、xyn1742952235418 と同じ）。要素は区切り文字の間の部分で、区切り文字は Windows では `\`、UNIX では `/` です。各要素について、前の `$` を除き、環境変数 `dd_` と要素、次に `DD_` と要素を探し（Server Express 4.0 SP2 の mgfile の「Filename Mapping」、例 1 と例 2）、要素だけの変数は `ASSIGN TO EXTERNAL` か `$` があるときだけ探します。見つかった値が要素に代わり、なければ要素はそのままです。ただし、区切り文字を含む名前の中の `$` 付きの要素は、その区切り文字とともに除かれます。したがって `ASSIGN TO "$file1"` は `dd_file1`、次に `file1` の場所にあり、なければ `$file1` です（HHFLCHNAME06）。定数 `"F"` は変数 `F` を使いません。`ASSIGN TO EXTERNAL UT-S-MASTER` の名前は最後のハイフンの後ろ、`MASTER` です（HRLHLHPDF209、BKFHFHNAMES006）。その後ろに何もなければプログラムは実行しません。IBM のオプション `PATH(` と `DSN(` は読みません。区切り文字はプラットフォームのもので、プラットフォームは規則が示します（`platform = "windows"` または `"unix"`）。プログラムを実行するコンピューターではありません。わからないときは、両者でマップの結果が異なる名前は開かず、プログラムは理由を示して止まります。サポートせず、現れたら拒否するもの：`$$` と Fileshare サーバー、`;` を含む値（複数パス、BKFHFHNAMES009）、`<`、`>`、`|` で始まる値（パイプ、BKFHFHNAMES012）、そして区切り文字を含む名前の末尾にあり、どの変数もマップしない `$` 付きの要素です。そのとき何が残るかをページが述べていないためです。`cobaltite-interp` のテスト `variables_hold_paths_for_micro_focus` と `cobaltite-runtime` の `filename_mapping_of_micro_focus` がこれを固定します。インタープリター、ネイティブ・コード、Java は同じ動作をします。
 ### 実行できるもの
 
 | | 状態 |

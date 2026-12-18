@@ -341,7 +341,7 @@ impl CobolParser {
     /// with `COBALTITE_ENCODING` (see [`cobaltite_core::util::read_source_file`]).
     pub fn parse_file(&self, path: impl AsRef<Path>) -> std::io::Result<ParseResults> {
         let path = path.as_ref();
-        let text = cobaltite_core::util::read_source_file(path)?;
+        let text = cobaltite_core::util::read_source_file_with(path, !self.dialect.is_some_and(|d| d.keeps_ctrl_z()))?;
         Ok(self.parse_text(Some(path), &text))
     }
 

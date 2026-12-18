@@ -36,7 +36,10 @@ pub struct Parsed {
 /// Reads a source file the way Koopa does (`Files.getReader`).
 pub fn read_source(path: &str, settings: &ParserSettings) -> Result<String, ApiError> {
     cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
-    cobaltite_core::util::read_source_file(path).map_err(|e| ApiError::new(format!("{path}: {e}")))
+    // Micro Focus leaves the Ctrl-Z after the text to EOF-1A (see `Dialect::keeps_ctrl_z`). Without a syntax, as
+    // for `detect_dialect`, it is read as for the others, as it is parsed without a dialect.
+    let cuts_ctrl_z = !syntax_of(settings).is_ok_and(|d| d.keeps_ctrl_z());
+    cobaltite_core::util::read_source_file_with(path, cuts_ctrl_z).map_err(|e| ApiError::new(format!("{path}: {e}")))
 }
 
 fn has_extension(path: &str, extensions: &[String]) -> bool {

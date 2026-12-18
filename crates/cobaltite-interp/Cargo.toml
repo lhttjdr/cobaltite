@@ -15,6 +15,7 @@ cobaltite-runtime = { path = "../cobaltite-runtime" }
 toml_edit = "0.25"
 
 [dev-dependencies]
+cobaltite-core = { path = "../cobaltite-core" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-parser = { path = "../cobaltite-parser" }
 cobaltite-semantics = { path = "../cobaltite-semantics" }

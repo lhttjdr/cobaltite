@@ -683,6 +683,7 @@ name = "cobaltite-interp"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "cobaltite-core",
  "cobaltite-description",
  "cobaltite-ir",
  "cobaltite-mcs",
