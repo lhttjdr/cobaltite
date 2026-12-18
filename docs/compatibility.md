@@ -425,12 +425,13 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 ### Exporting a project, and finding in it
 
 `cobaltite export --project DIR -o OUT` indexes the project as the desktop application and the
-language server do, with the same index, and writes four CSV files (RFC 4180) to the folder `OUT`.
+language server do, with the same index, and writes five CSV files (RFC 4180) to the folder `OUT`.
 Paths are relative to the project.
 
 | File | Columns |
 | --- | --- |
 | `calls.csv` | `file`, `line`, `caller`, `callee`, `kind`, `name`, `found`, `unknown`, `known`: one row for each program a call can go to; `found` is the file of that program in the project, empty for an external program; for a call of which the programs are not known, one row with an empty `callee` and why they are not known in `unknown`; `known` is `yes` if all the programs of the call are known, `partly` if only some are, whose rows have the reason in `unknown` (at least these programs), and `no` if none are |
+| `call-graph.csv` | `caller`, `callee`, `calls`, `known`: one row for each program which calls another one, with how many calls lead there; `known` is `yes` if one of them is known in full, `partly` if the callee is only a candidate of all of them |
 | `external.csv` | `program`, `caller`, `file`, `line`: the calls to programs which are not in the project |
 | `missing-copybooks.csv` | `copybook`, `library`, `file`, `programs`, `copied in`, `line`: the copybooks which were not found; `file` is the program's file, `copied in` the file with the `COPY` |
 | `copybooks.csv` | `copybook`, `path`, `file`, `programs`, `copied in`, `line`: where each copybook which was found is copied, and by which programs |
@@ -454,6 +455,7 @@ is told. An entry of a table of names, a table in an item which `REDEFINES` one 
 | `find path FROM TO` | the shortest chain of known calls (not those which are known only in part) from `FROM` to `TO`: `step`, `program`, `file`, `line` of the call; exit code 1 if there is none |
 | `find table NAME [OPERATION]` | `program`, `table`, `operation`, `file`, `line`: the programs which use the table, by its whole name or its last part (`CUSTOMER` finds `SHOP.CUSTOMER`); `OPERATION` is `SELECT`, `INSERT`, `UPDATE`, `DELETE` or `MERGE` |
 | `find copies COPYBOOK` | where the copybook is copied, with the columns of `copybooks.csv` |
+| `find copybooks PROG` | the other way round: the copybooks which the file of `PROG` copies, also those which were not found (empty `path`), with the same columns |
 
 The tables come from the `EXEC SQL` in the source only, not from dynamic SQL, which only
 [`cobaltite sql`](input.md#finding-dynamic-sql) finds. The table a statement changes has the

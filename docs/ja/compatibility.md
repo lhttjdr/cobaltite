@@ -270,11 +270,12 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 
 ### プロジェクトの書き出しと、その中での検索
 
-`cobaltite export --project DIR -o OUT` は、デスクトップアプリケーションと言語サーバーと同じように、同じ索引でプロジェクトの索引を作り、4 つの CSV ファイル（RFC 4180）をフォルダ `OUT` に書き出します。パスはプロジェクトからの相対パスです。
+`cobaltite export --project DIR -o OUT` は、デスクトップアプリケーションと言語サーバーと同じように、同じ索引でプロジェクトの索引を作り、5 つの CSV ファイル（RFC 4180）をフォルダ `OUT` に書き出します。パスはプロジェクトからの相対パスです。
 
 | ファイル | 列 |
 | --- | --- |
 | `calls.csv` | `file`、`line`、`caller`、`callee`、`kind`、`name`、`found`、`unknown`、`known`：呼び出しの行き先になりうるプログラムごとに 1 行。`found` はプロジェクト内のそのプログラムのファイルで、外部プログラムでは空。行き先のプログラムがわからない呼び出しについては、`callee` が空で、わからない理由が `unknown` にある 1 行。`known` は、呼び出しのプログラムがすべてわかれば `yes`、一部だけなら `partly`（その行の `unknown` に理由があり、少なくともこれらのプログラム）、一つもわからなければ `no` |
+| `call-graph.csv` | `caller`、`callee`、`calls`、`known`：ほかのプログラムを呼び出すプログラムごとに 1 行で、そこへ至る呼び出しの数も示す。そのうち一つでも完全にわかれば `known` は `yes`、呼び出し先がどの呼び出しでも候補でしかなければ `partly` |
 | `external.csv` | `program`、`caller`、`file`、`line`：プロジェクトにないプログラムへの呼び出し |
 | `missing-copybooks.csv` | `copybook`、`library`、`file`、`programs`、`copied in`、`line`：見つからなかった登録集。`file` はプログラムのファイル、`copied in` は `COPY` のあるファイル |
 | `copybooks.csv` | `copybook`、`path`、`file`、`programs`、`copied in`、`line`：見つかった各登録集がどこで、どのプログラムによって取り込まれるか |
@@ -291,6 +292,7 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 | `find path FROM TO` | `FROM` から `TO` への、わかっている呼び出し（一部だけわかるものは除く）の最短の連鎖：`step`、`program`、`file`、呼び出しの `line`。なければ終了コード 1 |
 | `find table NAME [OPERATION]` | `program`、`table`、`operation`、`file`、`line`：そのテーブルを使うプログラム。テーブルは完全な名前でも最後の部分でもよい（`CUSTOMER` で `SHOP.CUSTOMER` が見つかる）。`OPERATION` は `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` のいずれか |
 | `find copies COPYBOOK` | その登録集がどこで取り込まれるか。`copybooks.csv` の列で |
+| `find copybooks PROG` | 逆向き：`PROG` のファイルが取り込む登録集。見つからなかったもの（`path` が空）も含む。同じ列で |
 
 テーブルはソースの中の `EXEC SQL` だけから来ており、動的 SQL からは来ません。動的 SQL は [`cobaltite sql`](input.md#動的-sql-を見つける) だけが見つけます。文が変更するテーブルはその文の操作を持ち、文が読むテーブルは `SELECT` を持ちます。`DECLARE CURSOR` は `SELECT` として数えます。
 

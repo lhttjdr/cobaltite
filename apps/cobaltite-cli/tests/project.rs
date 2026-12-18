@@ -77,6 +77,8 @@ fn export_and_find() {
     };
     let billing = "src/BILLING.cbl,11,BILLING,ORDERS,static,'ORDERS',src/ORDERS.cbl,,yes";
     assert_eq!(sorted(&calls), sorted(&format!("{expected}{billing}\n")));
+    // MAIN calls BILLING twice, once by an item of which BILLING is only a candidate.
+    assert_eq!(read("call-graph.csv"), "caller,callee,calls,known\nBILLING,ORDERS,1,yes\nMAIN,BILLING,2,yes\nMAIN,ORDERS,1,yes\nMAIN,PRINTER,1,yes\n");
     assert_eq!(read("external.csv"), "program,caller,file,line\nPRINTER,MAIN,src/MAIN.cbl,13\n");
     assert_eq!(read("missing-copybooks.csv"), "copybook,library,file,programs,copied in,line\nGONE,,src/TOTALS.cbl,TOTALS,src/TOTALS.cbl,5\n");
     let copybooks = read("copybooks.csv");
@@ -110,6 +112,10 @@ fn export_and_find() {
 
     let copies = find(&root, &["copies", "cust"]);
     assert_eq!(copies.lines().count(), 3, "{copies}");
+    // The other way round, also a copybook which was not found.
+    let header = "copybook,path,file,programs,copied in,line\n";
+    assert_eq!(find(&root, &["copybooks", "MAIN"]), format!("{header}CUST,copy/CUST.cpy,src/MAIN.cbl,MAIN,src/MAIN.cbl,5\n"));
+    assert_eq!(find(&root, &["copybooks", "totals"]), format!("{header}GONE,,src/TOTALS.cbl,TOTALS,src/TOTALS.cbl,5\n"));
     assert_eq!(cobaltite(&root, &["find", "callers"]).2, Some(2));
     std::fs::remove_dir_all(&root).unwrap();
 }
