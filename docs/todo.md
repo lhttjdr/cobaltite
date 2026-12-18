@@ -21,7 +21,8 @@ and the cargo feature `oracle` against Oracle XE 21c, as a check before the real
 ran to the end; one batch main reproduced the expected error message in 12 of 19 test cycles (1 differs only by B1
 below). The patches and gaps below are the users' reading: each is to be settled by the manuals (MF, Pro*COBOL,
 Oracle) before it changes anything, with a test naming the page, and refused with the manuals checked if they are
-silent. Reproductions for B1 to B3 are offered (two small tables, one NULL row).
+silent. Reproductions for B1 to B3 are offered (two small tables, one NULL row). First check (2026-12-19), against
+the code and the Pro*COBOL 12.2 guide (ja): A1, A6, B1, B2, C1 (alias, hints) hold; C1 (no colon) does not.
 
 Their local patches (A), which they offer as pull requests with tests:
 
@@ -37,19 +38,24 @@ Their local patches (A), which they offer as pull requests with tests:
 - A5. `ASSIGN TO EXTERNAL name`: how the name maps to the environment (`DD_name`, `dd_name`); the LRM only says
   "for possible further mapping". They have no run script yet; unverified.
 - A6. `PROCESS SECTION.` (a section named PROCESS) taken for the `CBL`/`PROCESS` card of IBM. In MF it is a name.
+  Holds: `def process` in Directives.kg is not restricted to IBM, and its own TODO says it is easily mistaken.
 
 Gaps they found (B):
 
 - B1. SQLERRMC stays blank for "no data found" with `[database]` and with answers: Pro*COBOL MODE=ORACLE gives
   `ORA-01403: no data found`, which programs copy into error logs. `sql/lob.rs` already sets it; the other
   `not_found` endings (`sql.rs`, `sql/variables.rs`) build an Ending without a message. Also SQLERRML.
+  Holds: the guide (12.2, error handling, SQLERRMC) says it has the text of the code in SQLCODE; `tell` in
+  sql.rs writes `ending.message`, which these endings leave empty. The text itself is from the Error Messages manual.
 - B2. A NUMBER into a `PIC X` host variable (`SELECT COUNT(1) INTO :X5`) is refused at run time. The Pro*COBOL 12.2
   guide ("Datatypes and host variables") converts NUMBER to a character string by the host variable's length,
   left-justified and padded, scientific notation when too short (123456789 into length 6 gives 1.2E08), an
   error when shorter still. Also: a NUMBER with more digits or an exponent than Decimal takes is refused (`oracle.rs`).
+  Holds: the 12.2 guide (ja), datatypes-and-host-variables, has this text and the 1.2E08 example.
 - B3. A NULL into a host variable without an indicator (ORA-01405) is refused when the program uses SQLERRM, as its
   text is not in the manual. They recall `ORA-01405: fetched column value is NULL` from the Oracle Database Error
-  Messages, unverified; SQLERRD(3) then is not known either (see #37).
+  Messages, unverified; SQLERRD(3) then is not known either (see #37). The guide names ORA-01405 (UNSAFE_NULL,
+  error handling) but not its text: the Oracle Database Error Messages manual is to be downloaded first.
 - B4. Six programs refused by the front end, which the vendor's compiler accepts:
   a numeric DISPLAY item as the target of STRING; `h'8AE9'` in VALUE of a COMP-5 item; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
@@ -63,6 +69,9 @@ From a comparison with their own tools (C), to look at:
 - C1. Oracle: DELETE with a table alias (`DELETE FROM T T1 WHERE T1.C = :X`), which `deleteStatement` lacks
   (UPDATE has it); optimizer hints `/*+ ... */` after SELECT, INSERT, UPDATE and DELETE (9 programs), also in
   subqueries; host variables without a colon (`INTO CNT-01`, 5 programs), which may depend on MODE or other options.
+  Alias and hints hold: the 12.2 guide has `alias` for DELETE ("used in DELETE for correlated queries") and
+  hints in comments for SELECT and DELETE (C.5.1). The missing colon does not: SQL statements need the colon
+  before a host variable (12.2, embedded SQL); keep refusing unless an older guide (1.8) says otherwise.
 - C2. MF `REPLACING` with pseudo-text `==(AX1090)==` and words like `DZACAG1-YMOTO-PGM` split as MF does.
 - C3. The search order of copybooks for `EXEC SQL INCLUDE` (their tool: the own include folders up three parents,
   then all copybook folders): whether ours is the same is not checked.
