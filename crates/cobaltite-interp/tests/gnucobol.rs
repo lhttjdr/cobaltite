@@ -1894,8 +1894,8 @@ fn currency_signs_for_functions() {
             let errors = lowered(&with_clause(clause, "'F5'"), dialect).map(|_| ()).unwrap_err();
             assert!(errors.iter().all(|e| e.contains(why)), "{errors:?}");
         };
-        refused("CURRENCY SIGN IS 'EUR' PICTURE SYMBOL 'E'", "PICTURE SYMBOL");
-        refused("CURRENCY 'F' CURRENCY 'G'", "more than one");
+        refused("CURRENCY SIGN IS 'EUR' PICTURE SYMBOL '@'", "PICTURE SYMBOL");
+        refused("CURRENCY 'F' CURRENCY 'H'", "more than one");
     }
 }
 

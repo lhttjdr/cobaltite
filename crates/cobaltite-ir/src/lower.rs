@@ -913,9 +913,12 @@ impl<'a> Lowerer<'a> {
                 _ => (Area::Own, self.size),
             };
             let Some(layout) = item.layout else {
-                let picture = item.node.descendant(&["pictureClause", "pictureString"]).map(|p| upper(&p));
-                let text = match picture {
-                    Some(p) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8"),
+                let string = item.node.descendant(&["pictureClause", "pictureString"]);
+                // Why its picture is not understood.
+                let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
+                let text = match (string.map(|p| upper(&p)), why) {
+                    (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8"),
+                    (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
                     _ => format!("the length of {name} is not known"),
                 };
                 self.fail(Error { position: position(&item.node), text });
