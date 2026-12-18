@@ -45,6 +45,8 @@ pub(crate) struct ConditionValue {
     pub low: Operand,
     pub high: Option<Operand>,
     pub node: Rc<Tree>,
+    /// [MF] Whether they are DBCS literals.
+    pub dbcs: bool,
 }
 
 impl Lowerer<'_> {
@@ -220,10 +222,21 @@ impl Lowerer<'_> {
 
     /// Whether the item has one of the values of a level 88.
     fn named_condition(&self, name: &Rc<Tree>, condition: (ProgramId, usize)) -> Result<Condition> {
-        let item = Value::Operand(Operand::Item(self.conditional_variable(name, condition)?));
+        let place = self.conditional_variable(name, condition)?;
+        let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_)));
+        let item = Value::Operand(Operand::Item(place));
         let mut out: Option<Condition> = None;
         for v in self.condition_values(condition)? {
-            let compare = |r, x| compared(self, item.clone(), r, Value::Operand(x), &v.node);
+            // [MF] Those of an item of class DBCS are DBCS literals, and only theirs are (HRLHLHDBCS0X);
+            // SPACE is then one (HRLHLHDBCS01U777).
+            let is_space = matches!(v.low, Operand::Figurative(Figurative::Space)) && v.high.is_none();
+            if is_dbcs && !v.dbcs && !is_space {
+                return error(&v.node, "the values of a level 88 of an item of class DBCS are DBCS literals (HRLHLHDBCS0X)");
+            }
+            if !is_dbcs && v.dbcs {
+                return error(&v.node, "a DBCS literal can only be a value of a level 88 of an item of class DBCS (HRLHLHDBCS0X)");
+            }
+            let compare = |r, x| compared_with_literals(self, (item.clone(), false), r, (Value::Operand(x), v.dbcs), &v.node);
             let test = match v.high {
                 None => compare(Relation::Equal, v.low)?,
                 Some(high) => and(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
@@ -249,10 +262,17 @@ impl Lowerer<'_> {
                 // What SET ... TO FALSE moves is not one of them.
                 Part::Word(w) if matches!(w.as_str(), "WHEN" | "SET" | "TO" | "FALSE") && !out.is_empty() => break,
                 Part::Node(node) if matches!(node.name(), Some("literal" | "cicsValue")) => {
-                    let value = if node.is_node_named("cicsValue") { there.cics_value(&node)? } else { there.literal(&node)? };
+                    // [MF] Where a DBCS literal can be (HRLHLHDBCS0X), see `named_condition`.
+                    let before = there.dbcs_literals.replace(Some(false));
+                    let value = if node.is_node_named("cicsValue") { there.cics_value(&node) } else { there.literal(&node) };
+                    let dbcs = there.dbcs_literals.replace(before) == Some(true);
+                    let value = value?;
                     match out.last_mut() {
-                        Some(last) if std::mem::take(&mut range) => last.high = Some(value),
-                        _ => out.push(ConditionValue { low: value, high: None, node }),
+                        Some(last) if std::mem::take(&mut range) => {
+                            last.high = Some(value);
+                            last.dbcs |= dbcs;
+                        }
+                        _ => out.push(ConditionValue { low: value, high: None, node, dbcs }),
                     }
                 }
                 _ => return unsupported(&clause),

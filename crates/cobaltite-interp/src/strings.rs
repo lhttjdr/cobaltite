@@ -37,7 +37,7 @@ impl Machine<'_> {
 
     pub(crate) fn string(&mut self, items: &[(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) -> Result1<()> {
         self.outcome = Outcome::Failed;
-        let national = into.kind.is_national();
+        let national = into.kind.is_wide();
         let target = self.range(into)?;
         let Some(mut s) = Stringing::start(national, target.len(), self.pointer(pointer)?) else { return Ok(()) };
         self.outcome = Outcome::Succeeded;
@@ -87,7 +87,7 @@ impl Machine<'_> {
         tally: Option<&Place>,
     ) -> Result1<()> {
         self.outcome = Outcome::Failed;
-        let national = from.kind.is_national();
+        let national = from.kind.is_wide();
         let text = self.memory[self.range(from)?].to_vec();
         let Some(mut u) = Unstringing::start(national, &text, self.pointer(pointer)?) else { return Ok(()) };
         for (d, all) in delimiters {
@@ -157,7 +157,7 @@ impl Machine<'_> {
     }
 
     fn inspecting(&self, item: &Place) -> Result1<Inspecting> {
-        Ok(Inspecting::start(&item.kind, &self.memory[self.range(item)?], item.kind.is_national())?)
+        Ok(Inspecting::start(&item.kind, &self.memory[self.range(item)?], item.kind.is_wide())?)
     }
 
     fn region(&self, i: &mut Inspecting, region: &Region) -> Result1<()> {

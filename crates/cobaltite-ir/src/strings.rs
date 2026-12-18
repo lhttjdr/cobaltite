@@ -17,7 +17,8 @@ type Part = crate::syntax::Part;
 const MOST_MOVES: usize = 100_000;
 
 /// Which categories INITIALIZE REPLACING is for, and what their items get.
-type Replacing = Vec<(String, Operand, Rc<Tree>)>;
+/// INITIALIZE ... REPLACING: the category, what its items get, and [MF] whether that is a DBCS literal.
+type Replacing = Vec<(String, Operand, Rc<Tree>, bool)>;
 
 /// For Micro Focus, the addresses which INITIALIZE ... REPLACING DATA-POINTER or
 /// PROGRAM-POINTER gives: whether they are for program pointers, and the address.
@@ -51,7 +52,7 @@ impl Lowerer<'_> {
     /// The same for INSPECT, which does not look at signs. For GnuCOBOL that is
     /// so only for the item itself: it finds the bytes of others as they are.
     fn inspected(&self, node: &Rc<Tree>) -> Result<Operand> {
-        let operand = self.characters_with_national(node)?;
+        let operand = self.text_with_dbcs(node)?;
         match &operand {
             Operand::Item(Place { name, kind, .. }) if !self.rules.is_limited() && is_signed(kind) => {
                 error(node, format!("not supported: {name} in a phrase of INSPECT, as it has a sign"))
@@ -61,7 +62,7 @@ impl Lowerer<'_> {
     }
 
     fn inspected_item(&self, node: &Rc<Tree>) -> Result<Place> {
-        match self.characters_with_national(node)? {
+        match self.text_with_dbcs(node)? {
             Operand::Item(p) => Ok(p),
             _ => unsupported(node),
         }
@@ -122,7 +123,10 @@ impl Lowerer<'_> {
                             "DATA-POINTER" | "PROGRAM-POINTER" | "FUNCTION-POINTER" | "OBJECT-REFERENCE" => {
                                 return error(&e, format!("not supported: INITIALIZE with REPLACING {}", upper(&category)));
                             }
-                            c => all.push((c.to_string(), self.operand(&node)?, node)),
+                            c => {
+                                let (operand, is_dbcs) = self.operand_or_dbcs_literal(&node)?;
+                                all.push((c.to_string(), operand, node, is_dbcs));
+                            }
                         }
                     }
                     replacing = Some(all);
@@ -330,7 +334,7 @@ impl Lowerer<'_> {
 
     /// With items after BY: a MOVE for each elementary item, as their values
     /// are only known then.
-    fn initialize_by_moves(&mut self, place: &Place, item: ItemId, replacing: &[(String, Operand, Rc<Tree>)], sets_pointers: bool, s: &Rc<Tree>) -> Result<()> {
+    fn initialize_by_moves(&mut self, place: &Place, item: ItemId, replacing: &[(String, Operand, Rc<Tree>, bool)], sets_pointers: bool, s: &Rc<Tree>) -> Result<()> {
         if place.cut.is_some() {
             return error(s, format!("not supported: INITIALIZE with an item after BY for {}, which is of variable length", place.name));
         }
@@ -343,10 +347,12 @@ impl Lowerer<'_> {
             if let Kind::Pointer(_) | Kind::Object = kind {
                 continue;
             }
-            let category = category(item, &kind);
-            let Some((_, value, node)) = replacing.iter().find(|r| r.0 == category) else { continue };
+            let Some((_, value, node, is_dbcs)) = owner.replacement(item, &kind, replacing)? else { continue };
             let to = owner.part_of(place, id, offset, kind)?;
-            self.move_to(value.clone(), vec![(to, node.clone())], s)?;
+            let before = self.moved_dbcs_literal.replace(*is_dbcs);
+            let moved = self.move_to(value.clone(), vec![(to, node.clone())], s);
+            self.moved_dbcs_literal.set(before);
+            moved?;
         }
         Ok(())
     }
@@ -398,9 +404,16 @@ impl Lowerer<'_> {
             let value = match replacing {
                 None => Operand::Figurative(zero_or_space(&kind).clone()),
                 Some(all) => {
-                    let category = category(item, &kind);
-                    let Some((_, value, node)) = all.iter().find(|r| r.0 == category) else { return Ok(out) };
-                    check_move(value, item.name.as_deref().unwrap_or("FILLER"), &kind, node)?;
+                    let Some((_, value, node, is_dbcs)) = self.replacement(item, &kind, all)? else { return Ok(out) };
+                    let name = item.name.as_deref().unwrap_or("FILLER");
+                    match &kind {
+                        // [MF] A DBCS literal or SPACE (HRLHLHDBCS16, HRLHLHDBCS01U777).
+                        Kind::Dbcs(Some(_)) if *is_dbcs || matches!(value, Operand::Figurative(Figurative::Space)) => {}
+                        Kind::Dbcs(Some(_)) => {
+                            return error(node, format!("this cannot be moved to {name}, which is of class DBCS: only a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)"));
+                        }
+                        _ => check_move(value, name, &kind, node)?,
+                    }
                     value.clone()
                 }
             };
@@ -460,12 +473,12 @@ impl Lowerer<'_> {
                     "INTO" => into = Some(self.changed(&n)?),
                     "POINTER" => pointer = Some(self.integer_item(&n)?),
                     "DELIMITED" if !waiting.is_empty() => {
-                        let delimiter = self.characters_with_national(&n)?;
+                        let delimiter = self.text_with_dbcs(&n)?;
                         items.extend(waiting.drain(..).map(|i| (i, Some(delimiter.clone()))));
                         phrase.clear();
                     }
                     _ => {
-                        waiting.push(self.characters_with_national(&n)?);
+                        waiting.push(self.text_with_dbcs(&n)?);
                         phrase.clear();
                     }
                 },
@@ -473,10 +486,14 @@ impl Lowerer<'_> {
         }
         items.extend(waiting.into_iter().map(|i| (i, None)));
         let Some(into) = into else { return unsupported(s) };
-        if !matches!(&*into.kind, Kind::Text | Kind::National) {
+        if !matches!(&*into.kind, Kind::Text | Kind::National | Kind::Dbcs(Some(_))) {
             return error(s, format!("{} cannot be the target of STRING", into.name));
         }
-        self.same_usage(into.kind.is_national(), items.iter().flat_map(|(i, d)| std::iter::once(i).chain(d)), s)?;
+        let space = dbcs_space(&into.kind);
+        self.check_dbcs_text(space, items.iter_mut().flat_map(|(i, d)| std::iter::once(i).chain(d.iter_mut())), s, "HRLHLHDBCS19")?;
+        if space.is_none() {
+            self.same_usage(into.kind.is_national(), items.iter().flat_map(|(i, d)| std::iter::once(i).chain(d)), s)?;
+        }
         self.add(Operation::String { items, into, pointer }, s);
         Ok(())
     }
@@ -505,7 +522,7 @@ impl Lowerer<'_> {
             };
             match (phrase.as_str(), into.last_mut()) {
                 ("UNSTRING", _) => from = Some(self.place(&n)?),
-                ("DELIMITED", _) => delimiters.push((self.characters_with_national(&n)?, std::mem::take(&mut all))),
+                ("DELIMITED", _) => delimiters.push((self.text_with_dbcs(&n)?, std::mem::take(&mut all))),
                 ("INTO", _) => into.push(Field { to: self.receiver(&n)?, delimiter: None, count: None }),
                 ("DELIMITER", Some(last)) => {
                     last.delimiter = Some(self.receiver(&n)?);
@@ -524,8 +541,19 @@ impl Lowerer<'_> {
         if matches!(&*from.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(s, format!("{} is a number, which UNSTRING cannot take apart", from.name));
         }
-        if matches!(*from.kind, Kind::Dbcs(_)) {
+        if matches!(*from.kind, Kind::Dbcs(None)) {
             return error(s, format!("not supported: UNSTRING of {}, which has DBCS characters", from.name));
+        }
+        let space = dbcs_space(&from.kind);
+        self.check_dbcs_text(space, delimiters.iter_mut().map(|d| &mut d.0), s, "HRLHLHDBCS1A")?;
+        // [MF] The pieces are moved as by MOVE (HRLHLHDBCS10), which would pad an alphanumeric item
+        // with DBCS spaces, or a DBCS item with half of one (HRLHLHDBCS16).
+        if let Some(p) = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter)).find(|p| dbcs_space(&p.kind).is_some() != space.is_some()) {
+            return error(s, format!("not supported: UNSTRING of {} into {}, as one is of class DBCS and the other not, and the MOVE of a piece could need padding which HRLHLHDBCS16 does not tell", from.name, p.name));
+        }
+        if space.is_some() {
+            self.add(Operation::Unstring { from, delimiters, into, pointer, tally }, s);
+            return Ok(());
         }
         let is_national = from.kind.is_national();
         self.same_usage(is_national, delimiters.iter().map(|d| &d.0), s)?;
@@ -543,7 +571,7 @@ impl Lowerer<'_> {
             Kind::Edited(_) | Kind::NationalEdited(_) => {
                 error(node, format!("not supported: UNSTRING into the edited {}", place.name))
             }
-            Kind::Dbcs(_) => error(node, format!("not supported: {} here, which has DBCS characters", place.name)),
+            Kind::Dbcs(None) => error(node, format!("not supported: {} here, which has DBCS characters", place.name)),
             Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)) || n.scale < 0 => {
                 error(node, format!("{} has to have USAGE DISPLAY here", place.name))
             }
@@ -561,27 +589,40 @@ impl Lowerer<'_> {
             match n.name().unwrap_or_default() {
                 "identifier" => {}
                 "tallyingPhrase" => {
-                    let phrases = self.tallying(&n)?;
-                    self.same_usage(item.kind.is_national(), phrases.iter().flat_map(|p| operands(&p.0)), &n)?;
+                    let mut phrases = self.tallying(&n)?;
+                    let space = dbcs_space(&item.kind);
+                    self.check_dbcs_text(space, phrases.iter_mut().flat_map(|p| operands_mut(&mut p.0)), &n, "HRLHLHDBCS15")?;
+                    if space.is_none() {
+                        self.same_usage(item.kind.is_national(), phrases.iter().flat_map(|p| operands(&p.0)), &n)?;
+                    }
                     self.add(Operation::Tally { item, phrases }, s);
                 }
                 "replacingPhrase" => {
-                    let phrases = self.replacing(&n)?;
-                    let all = phrases.iter().flat_map(|p| operands(&p.0).chain([&p.1]));
-                    self.same_usage(item.kind.is_national(), all, &n)?;
+                    let mut phrases = self.replacing(&n)?;
+                    let space = dbcs_space(&item.kind);
+                    self.check_dbcs_text(space, phrases.iter_mut().flat_map(|(p, by)| operands_mut(p).chain([by])), &n, "HRLHLHDBCS15")?;
+                    if space.is_none() {
+                        let all = phrases.iter().flat_map(|p| operands(&p.0).chain([&p.1]));
+                        self.same_usage(item.kind.is_national(), all, &n)?;
+                    }
                     self.add(Operation::Replace { item, phrases }, s);
                 }
                 "convertingPhrase" => {
                     let mut all = nodes(&n).into_iter();
                     let (Some(from), Some(to)) = (all.next(), all.next()) else { return unsupported(&n) };
-                    let (from, to) = (self.inspected(&from)?, self.inspected(&to)?);
+                    let (mut from, mut to) = (self.inspected(&from)?, self.inspected(&to)?);
                     same_size(&from, &to, &n)?;
                     let mut region = Region::default();
                     for l in all {
                         self.location(&l, &mut region)?;
                     }
-                    let all = [&from, &to].into_iter().chain(&region.before).chain(&region.after);
-                    self.same_usage(item.kind.is_national(), all, &n)?;
+                    let space = dbcs_space(&item.kind);
+                    let all = [&mut from, &mut to].into_iter().chain(region.before.iter_mut()).chain(region.after.iter_mut());
+                    self.check_dbcs_text(space, all, &n, "HRLHLHDBCS15")?;
+                    if space.is_none() {
+                        let all = [&from, &to].into_iter().chain(&region.before).chain(&region.after);
+                        self.same_usage(item.kind.is_national(), all, &n)?;
+                    }
                     self.add(Operation::Convert { item, from, to, region }, s);
                 }
                 _ => return unsupported(s),
@@ -657,6 +698,28 @@ impl Lowerer<'_> {
     }
 }
 
+impl Lowerer<'_> {
+    /// What REPLACING gives an elementary item, if it does. [MF] Those of class DBCS of the directive DBCS
+    /// are of the categories DBCS, NATIONAL and NATIONAL-EDITED (HRLHLHDBCS14); a DBCS literal is only
+    /// for them (HRLHLHDBCS16).
+    fn replacement<'r>(&self, item: &sem::DataItem, kind: &Kind, all: &'r [(String, Operand, Rc<Tree>, bool)]) -> Result<Option<&'r (String, Operand, Rc<Tree>, bool)>> {
+        let name = item.name.as_deref().unwrap_or("FILLER");
+        if let Kind::Dbcs(Some(_)) = kind {
+            let mut found = all.iter().filter(|r| matches!(r.0.as_str(), "DBCS" | "NATIONAL" | "NATIONAL-EDITED"));
+            let first = found.next();
+            if let (Some(_), Some(r)) = (first, found.next()) {
+                return error(&r.2, format!("not supported: INITIALIZE of {name} with REPLACING of more than one of DBCS, NATIONAL and NATIONAL-EDITED, as HRLHLHDBCS14 does not tell which"));
+            }
+            return Ok(first);
+        }
+        let category = category(item, kind);
+        match all.iter().find(|r| r.0 == category) {
+            Some(r) if r.3 => error(&r.2, format!("not supported: moving a DBCS literal to {name}, which is not of class DBCS, as the page does not mix them (HRLHLHDBCS16)")),
+            found => Ok(found),
+        }
+    }
+}
+
 /// The name which REPLACING has for it.
 fn category(item: &sem::DataItem, kind: &Kind) -> &'static str {
     let is_alphabetic = item.picture.as_ref().is_some_and(|p| p.category == Category::Alphabetic);
@@ -677,6 +740,18 @@ fn operands(p: &Phrase) -> impl Iterator<Item = &Operand> {
     p.pattern.iter().chain(&p.region.before).chain(&p.region.after)
 }
 
+fn operands_mut(p: &mut Phrase) -> impl Iterator<Item = &mut Operand> {
+    p.pattern.iter_mut().chain(p.region.before.iter_mut()).chain(p.region.after.iter_mut())
+}
+
+/// [MF] The DBCS space of an item of class DBCS of the directive DBCS.
+fn dbcs_space(kind: &Kind) -> Option<[u8; 2]> {
+    match kind {
+        Kind::Dbcs(space) => *space,
+        _ => None,
+    }
+}
+
 fn is_signed(kind: &Kind) -> bool {
     matches!(kind, Kind::Number(n) if n.signed)
 }
@@ -690,7 +765,7 @@ fn same_size(a: &Operand, by: &Operand, node: &Tree) -> Result<()> {
         Operand::Item(p) => match &*p.kind {
             // Without its sign.
             Kind::Number(n) => Some(n.digits as usize),
-            k => Some(p.size / if k.is_national() { 2 } else { 1 }),
+            k => Some(p.size / if k.is_wide() { 2 } else { 1 }),
         },
         Operand::Function(_) => None,
         Operand::Text(t) => Some(t.len()),

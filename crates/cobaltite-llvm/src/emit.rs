@@ -2387,7 +2387,7 @@ impl<'a> Gen<'a> {
 
     fn string(&mut self, items: &[(Operand, Option<Operand>)], into: &Place, pointer: Option<&Place>) {
         let a = self.place(into);
-        let national = into.kind.is_national();
+        let national = into.kind.is_wide();
         let p = self.counter(pointer);
         let go = self.call("i1", "cbl_string_start", &format!("ptr %ctx, i1 {national}, i64 {}, {p}", a.len));
         let (body, last, end) = (self.label(), self.label(), self.label());
@@ -2416,7 +2416,7 @@ impl<'a> Gen<'a> {
 
     fn unstring(&mut self, from: &Place, delimiters: &[(Operand, bool)], into: &[cobaltite_ir::Field], pointer: Option<&Place>, tally: Option<&Place>) {
         let a = self.place(from);
-        let national = from.kind.is_national();
+        let national = from.kind.is_wide();
         let p = self.counter(pointer);
         let go = self.call("i1", "cbl_unstring_start", &format!("ptr %ctx, i1 {national}, ptr {}, i64 {}, {p}", a.ptr, a.len));
         let (body, last, end) = (self.label(), self.label(), self.label());

@@ -706,16 +706,27 @@ higher, and `XOPEN` set `DBCS"3"` (HRCDRHCDIR2I). The characters are in the code
 - The `VALUE` of a DBCS item is a DBCS literal or `SPACE` (HRLHLHDBCS0X, HRLHLHDBCS01U777).
 - A DBCS item can be where an alphanumeric item can (HRLHLHDBCS01S010): `DISPLAY` shows its bytes, and
   `INITIALIZE` fills it with DBCS spaces (HRLHLHDBCS14). Reference modification counts DBCS characters.
+- A DBCS literal can be where an alphanumeric literal can (HRLHLHDBCS01S014): `DISPLAY` shows its bytes. With
+  `ALL` it is a figurative constant (HRLHLHDBCS01S012), done in `MOVE`.
+- `STRING`, `UNSTRING` and `INSPECT`: if one item or literal is of class DBCS all are, but the pointers and counts,
+  which count DBCS characters (HRLHLHDBCS19, HRLHLHDBCS1A, HRLHLHDBCS15); `SPACE` is then a DBCS literal. The
+  pieces of `UNSTRING` are moved as by `MOVE` (HRLHLHDBCS10); a receiver of the other class is refused, as such a
+  move could need padding which HRLHLHDBCS16 does not tell.
+- `INITIALIZE ... REPLACING DBCS`, `NATIONAL` or `NATIONAL-EDITED` is for DBCS items (HRLHLHDBCS14), which get a
+  DBCS literal, an item or `SPACE` as by `MOVE`. More than one of these categories is refused, as the page does
+  not tell which one wins.
+- The values of a level-88 item of a DBCS item are DBCS literals or `SPACE`, and only such items have DBCS
+  literals (HRLHLHDBCS0X).
 - Comparisons are binary, by the bytes, whatever the `PROGRAM COLLATING SEQUENCE`, and the shorter operand is
   padded with DBCS spaces. Each operand is a DBCS item, a group, a DBCS literal or `SPACE` (HRLHLHDBCS0ZU902).
 - `SORT` keys with DBCS characters are compared in the same way (HRLHLHPDFC04).
 
 Still refused: the class conditions `DBCS`, `KANJI` and `JAPANESE`, which call the operating system
 (HRLHLHDBCS0ZU903); `ACCEPT` into a DBCS item, whose padding the page does not tell (HRLHLHDBCS11); DBCS literals
-with `DBCSSOSI` (HRCDRHCDIR8M) and anywhere but in `VALUE`, `MOVE` and relation conditions; level-88 items of DBCS
-items; DBCS items without a `VALUE` with `INIT-BY-TYPE`, whose page does not list them (GUID-FC6FFD2F); `STRING`,
-`UNSTRING` and `INSPECT` with DBCS items; `NODBCS` and `DBCS"1"`, which no page describes (tests in
-`micro_focus_dbcs.rs`).
+with `DBCSSOSI` (HRCDRHCDIR8M); DBCS items without a `VALUE` with `INIT-BY-TYPE`, whose page does not list them
+(GUID-FC6FFD2F); `NODBCS` and `DBCS"1"`, which no page describes. HRLHLHDBCS01S014 allows DBCS literals in the
+other statements too, such as `EVALUATE`, and `ALL` with one in comparisons; these are not done yet and are refused
+(tests in `micro_focus_dbcs.rs`).
 
 Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, take two
 bytes for each `N`, `B`, `/` and `0` of their picture, and `SYNCHRONIZED` is ignored (HRLHLHEDBC0N,
