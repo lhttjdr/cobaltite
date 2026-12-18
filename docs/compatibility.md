@@ -313,6 +313,18 @@ they are taken from level 11 on; Object COBOL 4.1, level 10, has none, and below
 them (tests `null_terminated_literals` of the parser and the interpreter, and `oo-components-mf` compiled
 and in Java). For the other dialects they are refused.
 
+### Hexadecimal numeric literals of Micro Focus
+
+`H"nn"` is a number, the binary value of its hexadecimal digits: "hexadecimal binary values can be
+attributed to numeric literals by expressing literals as: H"nn" ... nn can be repeated up to 8 times, but the
+number of hexadecimal digits must be even" (HRLHLHCLANU014F002 of Visual COBOL and Enterprise Developer 3.0 to
+11.0; lrclan of Object COBOL 4.1 to Net Express 6.0). So `VALUE H"8AE9"` of a `COMP-5` item is 35561, and 2 to 16
+digits, an even number, are taken; others are refused with the page. The manuals before level 10 do not have it
+(COBOL for UNIX on MPE/iX 5.0, cobol-4.0.5 of DG/UX, Level II COBOL), so below 10 strict mode reports it. What
+`DISPLAY` shows of one the page does not tell, so that is refused. With `ACU`, `H"…"` is a character literal, as
+`X"…"` (BKRFRFSTRCRF2.1.2.2), and stays so (tests `hexadecimal_numeric_literals` of the parser and the
+interpreter, and `acu_extensions`).
+
 ### Parameterized sections of Micro Focus
 
 Visual COBOL and Enterprise Developer 9.0 have sections with parameters and a `RETURNING` item (GUID-5F718DAC,
@@ -2367,6 +2379,11 @@ not supported. What a program sets is only for itself, and for finding its files
 Options of the compiler which are in the source count for the programs they are for, also in `check`, `layout`
 and `java`: `CBL` and `PROCESS` for IBM, `$SET` for Micro Focus, and what cobc 3.2 does with these and `>>SET`
 for GnuCOBOL. They come after `--dialect`, `--rules` and the options of a project, so what the source says wins.
+A `CBL` or `PROCESS` card is taken only where IBM puts it: "before the IDENTIFICATION DIVISION header of an
+outermost program", "before any comment lines or other compiler-directing statements", one card after the other
+(PROCESS(CBL) statement, chapter 113 of the Enterprise COBOL 6.4 Language Reference, p. 686), so at the start of the
+source or after `END PROGRAM`, with blank lines between them at most. Elsewhere the words are names, as
+`PROCESS SECTION.` of a program, also of Micro Focus, which has no such card (test `where_cards_are`).
 
 For Micro Focus, directives also come from outside the source, in the order of its manual (GUID-BC811861 of Visual
 COBOL 8.0): first `cobol.dir`, in the current folder or else in `etc` of `COBDIR` (not with `NOCOBOLDIR`), then what

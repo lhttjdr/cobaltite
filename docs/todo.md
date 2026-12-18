@@ -105,8 +105,6 @@ Their local patches (A), which they offer as pull requests with tests:
     tests/micro_focus.rs:2722) maps a static literal by the bare variable, which SX 4.0 SP2 Method 1 does not do.
     `SELECT ... ASSIGN TO EXTERNAL name` (and `DYNAMIC`) is refused as not supported when the program is lowered
     (cobaltite-ir/src/files.rs:502-503); only `$SET ASSIGN"EXTERNAL"` works, with the after-last-hyphen name.
-- A6. `PROCESS SECTION.` (a section named PROCESS) taken for the `CBL`/`PROCESS` card of IBM. In MF it is a name.
-  Holds: `def process` in Directives.kg is not restricted to IBM, and its own TODO says it is easily mistaken.
 
 Gaps they found (B):
 
@@ -116,8 +114,8 @@ Gaps they found (B):
   text is not in the manual. They recall `ORA-01405: fetched column value is NULL` from the Oracle Database Error
   Messages, unverified; SQLERRD(3) then is not known either (see #37). The guide names ORA-01405 (UNSAFE_NULL,
   error handling) but not its text: the Oracle Database Error Messages manual is to be downloaded first.
-- B4. Six programs refused by the front end, which the vendor's compiler accepts:
-  a numeric DISPLAY item as the target of STRING; `h'8AE9'` in VALUE of a COMP-5 item; `(A OF REC) NOT = (B OF X)`
+- B4. Programs refused by the front end, which the vendor's compiler accepts:
+  a numeric DISPLAY item as the target of STRING; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
   Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source.
   Check of 2026-12-19, in all versions under reference/micro-focus:
