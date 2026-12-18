@@ -38,6 +38,9 @@ pub struct Call<P = Rc<Tree>> {
     pub to: Vec<String>,
     /// Why the programs it can call are not known, if they are not.
     pub unknown: Option<String>,
+    /// Programs it can call, found before what made the others unknown: at least these, if
+    /// [`Call::unknown`] is set. Not in [`Call::to`], so that nothing takes them as certain.
+    pub candidates: Vec<String>,
     /// As it is written.
     pub text: String,
     /// The name of the program.
@@ -253,6 +256,7 @@ impl Unit {
             is_transaction: c.is_transaction,
             to: c.to.clone(),
             unknown: c.unknown.clone(),
+            candidates: c.candidates.clone(),
             text: c.text.clone(),
             place: place(&c.place),
             arguments: c.arguments.as_ref().map(|a| a.iter().map(argument).collect()),
@@ -322,7 +326,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
             Some(u) => Some(arguments(model, &targets, &u, &p.settings.rules)),
         };
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, to, unknown: None, text: text_of(&name), place: name, arguments, step });
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, step });
     }
     out
 }
@@ -368,7 +372,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, to, unknown: None, text: text_of(&place), place, arguments, step })
+    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -898,14 +902,19 @@ fn unquoted(text: &str) -> Option<String> {
     Some(text.strip_prefix(quote)?.strip_suffix(quote)?.trim().to_uppercase())
 }
 
-/// For a call with an item: the programs which that can name, or why these are not
-/// known. They are known if it only gets literals, from its VALUE clause and MOVE
-/// statements, also by MOVE from another item of which that is known.
-pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) -> Vec<Result<Vec<String>, String>> {
+/// The programs which an item can name: all of them, or some and why there may be others
+/// (`Ok` with a reason), or why none can be told (`Err`).
+pub(crate) type Found = Result<(Vec<String>, Option<String>), String>;
+
+/// For a call with an item: the programs which that can name. They are known if it only
+/// gets literals, from its VALUE clause and MOVE statements, also by MOVE from another item
+/// of which that is known. Where it gets something else, the literals are kept as
+/// candidates, with the reason why there can be other programs.
+pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) -> Vec<Found> {
     let p = &model.programs[id];
     let targets = resolved(p);
     let name = |text: String| text.trim().to_uppercase();
-    let of = |call: &Call| -> Result<Vec<String>, String> {
+    let of = |call: &Call| -> Found {
         let unnamed = || format!("{} is not the name of an item", call.text);
         let target = if call.by_cics {
             let name = call.place.child_named("cobolWord").filter(|_| !call.text.contains('(')).ok_or_else(unnamed)?;
@@ -917,16 +926,17 @@ pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) ->
             }
             named(&targets, &identifier).ok_or_else(unnamed)?.1
         };
-        let mut names: Vec<String> = values(&model.programs, id, target)?.into_iter().map(name).collect();
+        let (names, why) = values(&model.programs, id, target)?;
+        let mut names: Vec<String> = names.into_iter().map(name).collect();
         if call.is_transaction {
             let program = |n: &String| options.transactions.get(n).cloned().ok_or_else(|| format!("which program the transaction {n} starts is not told"));
             names = names.iter().map(program).collect::<Result<_, _>>()?;
         }
         names.sort();
         names.dedup();
-        Ok(names)
+        Ok((names, why))
     };
-    p.calls.iter().map(|c| if c.to.is_empty() { of(c) } else { Ok(c.to.clone()) }).collect()
+    p.calls.iter().map(|c| if c.to.is_empty() { of(c) } else { Ok((c.to.clone(), None)) }).collect()
 }
 
 /// What is in a literal, as it is written.
@@ -942,16 +952,16 @@ pub(crate) fn text_in(literal: &str) -> Option<String> {
 /// The texts which something can stand for in a program. `None` if these are
 /// not all known. Needs [`Program::uses`].
 pub(crate) fn texts(programs: &[Program], id: ProgramId, of: Target) -> Option<Vec<String>> {
-    values(programs, id, of).ok()
+    values(programs, id, of).ok().filter(|(_, why)| why.is_none()).map(|(names, _)| names)
 }
 
-/// The same, or why these are not known.
-fn values(programs: &[Program], id: ProgramId, of: Target) -> Result<Vec<String>, String> {
+/// The same, or some and why there may be others, or why none are known.
+fn values(programs: &[Program], id: ProgramId, of: Target) -> Found {
     let (owner, p) = (&programs[of.program], &programs[id]);
     match of.definition {
         Definition::Constant(c) => {
             let constant = &owner.constants[c];
-            text_in(&constant.value).map(|t| vec![t]).ok_or_else(|| format!("{} is not a constant with an alphanumeric literal", constant.name))
+            text_in(&constant.value).map(|t| (vec![t], None)).ok_or_else(|| format!("{} is not a constant with an alphanumeric literal", constant.name))
         }
         Definition::Item(i) if of.program != id => Err(format!("{} is in a program around this one", owner.items[i].name.as_deref().unwrap_or("FILLER"))),
         Definition::Item(_) if !p.flow.complete || !p.gaps.is_empty() => Err("the flow of the program is not known in full".to_string()),
@@ -960,11 +970,12 @@ fn values(programs: &[Program], id: ProgramId, of: Target) -> Result<Vec<String>
     }
 }
 
-/// The values an item can have, if all are literals; else why not. `seen`: the items
-/// which are already being looked at, as items can be moved to each other.
-fn literals(p: &Program, targets: &HashMap<*const Tree, Target>, item: ItemId, seen: &mut HashSet<ItemId>) -> Result<Vec<String>, String> {
+/// The values an item can have, if all are literals; else the literals and why there can
+/// be others, or why none can be told. `seen`: the items which are already being looked at,
+/// as items can be moved to each other.
+fn literals(p: &Program, targets: &HashMap<*const Tree, Target>, item: ItemId, seen: &mut HashSet<ItemId>) -> Found {
     if !seen.insert(item) {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), None));
     }
     let x = &p.items[item];
     let name = x.name.as_deref().unwrap_or("FILLER");
@@ -978,53 +989,72 @@ fn literals(p: &Program, targets: &HashMap<*const Tree, Target>, item: ItemId, s
     if x.global || record.global || record.external {
         return Err(format!("{name} is GLOBAL or EXTERNAL, so other programs can change it"));
     }
-    let mut out: Vec<String> = match &x.value {
-        Some(v) if !matches!(v.to_uppercase().as_str(), "SPACE" | "SPACES") => {
-            vec![text_in(v).ok_or_else(|| format!("the VALUE of {name} is not an alphanumeric literal"))?]
-        }
-        _ => Vec::new(),
-    };
+    // The first reason why there can be other values; the literals are kept all the same.
+    let mut why: Option<String> = None;
+    let mut out: Vec<String> = Vec::new();
+    match &x.value {
+        Some(v) if !matches!(v.to_uppercase().as_str(), "SPACE" | "SPACES") => match text_in(v) {
+            Some(t) => out.push(t),
+            None => _ = why.get_or_insert(format!("the VALUE of {name} is not an alphanumeric literal")),
+        },
+        _ => {}
+    }
     for u in uses::of_storage(p, item) {
-        match u.access {
-            Access::Read | Access::Length => {}
+        let other = match u.access {
+            Access::Read | Access::Length => continue,
             Access::Write if u.item == item && !u.implicit => {
                 let set = || format!("{name} is set by {}", statement_of(p, u.step));
-                let Some(StepKind::Statement(s)) = u.step.map(|s| &p.flow.steps[s].kind) else { return Err(set()) };
-                let Some(m) = s.child_named("moveStatement") else { return Err(set()) };
+                let Some(StepKind::Statement(s)) = u.step.map(|s| &p.flow.steps[s].kind) else { _ = why.get_or_insert_with(set); continue };
+                let Some(m) = s.child_named("moveStatement") else { _ = why.get_or_insert_with(set); continue };
                 if let Some(literal) = m.child_named("literal") {
                     let text = text_of(&literal);
                     if !matches!(text.to_uppercase().as_str(), "SPACE" | "SPACES") {
-                        out.push(text_in(&text).ok_or_else(|| format!("{name} is given {text}, which is not an alphanumeric literal"))?);
+                        match text_in(&text) {
+                            Some(t) => out.push(t),
+                            None => _ = why.get_or_insert(format!("{name} is given {text}, which is not an alphanumeric literal")),
+                        }
                     }
                     continue;
                 }
-                let from = m.child_named("sending").and_then(|s| s.child_named("identifier")).ok_or_else(set)?;
+                let Some(from) = m.child_named("sending").and_then(|s| s.child_named("identifier")) else { _ = why.get_or_insert_with(set); continue };
                 let what = text_of(&from);
                 if first_below(&from, "subscript").is_some() || first_below(&from, "referenceModifier").is_some() {
-                    return Err(format!("{name} is given part of {what}"));
+                    _ = why.get_or_insert(format!("{name} is given part of {what}"));
+                    continue;
                 }
                 let moved = match named(targets, &from) {
                     Some((_, Target { definition: Definition::Item(i), program })) if program == u.program => literals(p, targets, i, seen),
                     Some((_, Target { definition: Definition::Constant(c), .. })) => {
-                        text_in(&p.constants[c].value).map(|t| vec![t]).ok_or_else(|| format!("{what} is not a constant with an alphanumeric literal"))
+                        text_in(&p.constants[c].value).map(|t| (vec![t], None)).ok_or_else(|| format!("{what} is not a constant with an alphanumeric literal"))
                     }
                     _ => Err(format!("{what} is not an item of this program")),
                 };
-                out.extend(moved.map_err(|why| format!("{name} is given the value of {what}, and {why}"))?);
+                let given = |reason: String| format!("{name} is given the value of {what}, and {reason}");
+                match moved {
+                    Ok((names, reason)) => {
+                        out.extend(names);
+                        if let Some(reason) = reason {
+                            _ = why.get_or_insert_with(|| given(reason));
+                        }
+                    }
+                    Err(reason) => _ = why.get_or_insert_with(|| given(reason)),
+                }
+                continue;
             }
             Access::Write | Access::Update | Access::ReadWrite if u.item != item || u.implicit => {
-                return Err(format!("{name} is set where it is not named, as with {}", p.items[u.item].name.as_deref().unwrap_or("FILLER")));
+                format!("{name} is set where it is not named, as with {}", p.items[u.item].name.as_deref().unwrap_or("FILLER"))
             }
-            Access::Any if u.argument.is_some() => return Err(format!("{name} is passed to a program, which may change it")),
-            _ => return Err(format!("{name} is set by {}", statement_of(p, u.step))),
-        }
+            Access::Any if u.argument.is_some() => format!("{name} is passed to a program, which may change it"),
+            _ => format!("{name} is set by {}", statement_of(p, u.step)),
+        };
+        why.get_or_insert(other);
     }
     // A shorter item cuts the text off.
     let size = x.layout.ok_or_else(|| format!("the size of {name} is not known"))?.size as usize;
     out.iter_mut().for_each(|n| *n = n.chars().take(size).collect::<String>().trim_end().to_string());
     out.sort();
     out.dedup();
-    Ok(out)
+    Ok((out, why))
 }
 
 /// The verb of a statement, as `ACCEPT`.

@@ -772,7 +772,8 @@ pub struct ProgramEntry {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CallEntry {
     /// The names of the programs it can be, upper case: several if it depends on
-    /// what was moved to an item. None if only known at run time.
+    /// what was moved to an item. None if only known at run time. With [`CallEntry::unknown`]
+    /// these are only some of them: at least these.
     pub programs: Vec<String>,
     /// The program as in the statement: a literal or an identifier.
     pub text: String,
