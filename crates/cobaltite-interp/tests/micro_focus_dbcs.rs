@@ -155,7 +155,8 @@ fn refusals() {
     let moved = "    MOVE SPACES TO N";
     // DBCS"3" on Windows and NODBCS on UNIX are the defaults (HRCDRHCDIR2I), but DIALECT"MF" sets
     // DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7).
-    refused(&source("", "", data, moved), None, Some(SJIS), "the rules do not tell the platform");
+    let how = format!("the rules do not tell the platform: {}", Platform::HOW_TO_SET);
+    refused(&source("", "", data, moved), None, Some(SJIS), &how);
     refused(&source("", "", data, moved), Some(Platform::Unix), Some(SJIS), "give DBCS or NODBCS in the program");
     // The code page comes from the encoding of the source.
     refused(&source("", "", data, moved), win, None, "the code page of DBCS characters is not known");
