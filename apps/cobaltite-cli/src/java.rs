@@ -45,7 +45,8 @@ pub fn translated(o: &Options, unit_test: bool) -> Result<Vec<cobaltite_java::Cl
     // `inputs` gives at least one.
     let Some((first, source)) = sources.first() else { return Err((ExitCode::from(2), false)) };
     let (rules, utf8) = (source.rules.clone(), source.utf8);
-    if let Some((other, _)) = sources.iter().find(|(_, s)| s.rules != rules || s.utf8 != utf8) {
+    // The literals of all are lowered in the encoding of the last one which was read.
+    if let Some((other, _)) = sources.iter().find(|(_, s)| s.rules != rules || s.utf8 != utf8 || (!utf8 && s.encoding != source.encoding)) {
         complain(&format!(
             "{} and {} have different settings in the project. Programs can only be translated together if they have the same dialect, rules and encoding.",
             first.display(),

@@ -139,22 +139,22 @@ impl DoubleByteCode {
         }
     }
 
-    /// The bytes of the text, if each character has two.
-    pub fn encode(self, text: &str) -> Option<Vec<u8>> {
-        let e = match self {
-            DoubleByteCode::ShiftJis => encoding_rs::SHIFT_JIS,
-            DoubleByteCode::Euc => encoding_rs::EUC_JP,
+    /// The bytes of the text, by [`encode_with`], if each character has two. `Err` has the first
+    /// character which has not, or whose bytes are not known.
+    pub fn encode(self, text: &str) -> Result<Vec<u8>, char> {
+        let name = match self {
+            DoubleByteCode::ShiftJis => encoding_rs::SHIFT_JIS.name(),
+            DoubleByteCode::Euc => encoding_rs::EUC_JP.name(),
         };
         let mut bytes = Vec::new();
         let mut buffer = [0; 4];
         for c in text.chars() {
-            let (one, _, wrong) = e.encode(c.encode_utf8(&mut buffer));
-            if wrong || one.len() != 2 {
-                return None;
+            match encode_with(c.encode_utf8(&mut buffer), Some(name)) {
+                Ok(one) if one.len() == 2 => bytes.extend_from_slice(&one),
+                _ => return Err(c),
             }
-            bytes.extend_from_slice(&one);
         }
-        Some(bytes)
+        Ok(bytes)
     }
 }
 
@@ -265,6 +265,7 @@ fn ambiguous(e: &'static encoding_rs::Encoding) -> std::sync::Arc<HashSet<char>>
 /// Whether a file which is named like a program is one, and not a copybook.
 /// One which cannot be read is no copybook.
 pub fn is_program(path: impl AsRef<std::path::Path>) -> bool {
+    crate::inputs::file(path.as_ref());
     std::fs::read(path).map_or(true, |text| text.windows(10).any(|w| w.eq_ignore_ascii_case(b"PROGRAM-ID")))
 }
 
@@ -278,6 +279,7 @@ pub fn read_source_file(path: impl AsRef<std::path::Path>) -> std::io::Result<St
 /// As [`read_source_file`], with the Ctrl-Z after the text only if `cuts_ctrl_z` is false: for Micro Focus,
 /// whose directive EOF-1A tells whether x"1A" ends the source (GUID-F58A04C3), where its characters are read.
 pub fn read_source_file_with(path: impl AsRef<std::path::Path>, cuts_ctrl_z: bool) -> std::io::Result<String> {
+    crate::inputs::file(path.as_ref());
     let bytes = std::fs::read(path)?;
     let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
     let end = if cuts_ctrl_z { end_of_text(text) } else { text.len() };
@@ -311,11 +313,15 @@ mod tests {
         }
         assert_eq!(DoubleByteCode::of("EUC-JP"), Some(DoubleByteCode::Euc));
         assert_eq!(DoubleByteCode::of("UTF-8"), None);
-        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{3042}\u{3000}"), Some(vec![0x82, 0xA0, 0x81, 0x40]));
-        assert_eq!(DoubleByteCode::Euc.encode("\u{3042}"), Some(vec![0xA4, 0xA2]));
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{3042}\u{3000}"), Ok(vec![0x82, 0xA0, 0x81, 0x40]));
+        assert_eq!(DoubleByteCode::Euc.encode("\u{3042}"), Ok(vec![0xA4, 0xA2]));
+        // One byte, and two sequences of bytes (X'ED40' and X'FA5C' are both U+7E8A).
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{3042}a"), Err('a'));
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{7E8A}"), Err('\u{7E8A}'));
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{FFFD}"), Err('\u{FFFD}'));
         // Characters of one byte are no DBCS characters.
-        assert_eq!(DoubleByteCode::ShiftJis.encode("A"), None);
-        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{FF71}"), None);
+        assert_eq!(DoubleByteCode::ShiftJis.encode("A"), Err('A'));
+        assert_eq!(DoubleByteCode::ShiftJis.encode("\u{FF71}"), Err('\u{FF71}'));
     }
 
     #[test]

@@ -195,6 +195,60 @@ impl Program {
                 }
             }
         }
+        self.dynamic_items(before);
+    }
+
+    /// [MF] The item of ASSIGN TO DYNAMIC which the program does not declare: "プログラムでデータ項目が明示的に
+    /// 宣言されていない場合は、PICTURE 句 PIC X(255) を使用して、コンパイラがデータ項目を自動的に作成します"
+    /// (ファイル名の動的割り当て, BKFHFHNAMES005 of Enterprise Developer 11.0). It is in the working-storage section,
+    /// as an item of level 77 without VALUE.
+    fn dynamic_items(&mut self, before: &[Program]) {
+        if self.settings.rules.run.variable_contents != Some(cobaltite_rules::VariableContents::MicroFocus) {
+            return;
+        }
+        for f in 0..self.files.len() {
+            let Some(assign) = self.files[f].select.as_ref().and_then(|s| first_below(s, "assignToClause")) else { continue };
+            let dynamic = assign.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"));
+            let Some(node) = assign.children_named("name").last().cloned().filter(|_| dynamic) else { continue };
+            let name = name_of(&node);
+            if !is_word(&name) || self.names.contains_key(&name) || is_global_around(self.parent, before, &name) {
+                continue;
+            }
+            let item = DataItem {
+                level: 77,
+                name: Some(name.clone()),
+                node: node.clone(),
+                name_node: Some(node),
+                parent: None,
+                children: Vec::new(),
+                section: Section::WorkingStorage,
+                file: None,
+                picture: Some(made_up("X(255)")),
+                usage: Usage::Display,
+                sign: None,
+                occurs: None,
+                redefines: None,
+                renames: None,
+                synchronized: false,
+                synchronized_itself: false,
+                utf32: false,
+                national_group: false,
+                justified: false,
+                blank_when_zero: false,
+                global: false,
+                external: false,
+                value: None,
+                value_clause: None,
+                type_of: None,
+                copy_of: None,
+                incomplete: false,
+                after_gap: false,
+                layout: None,
+            };
+            let id = self.items.len();
+            self.define(&name, Definition::Item(id));
+            self.items.push(item);
+        }
     }
 
     fn environment(&mut self, node: &Rc<Tree>) {
@@ -293,16 +347,43 @@ impl Program {
         }
     }
 
-    /// CURRENCY SIGN IS literal [WITH PICTURE SYMBOL literal]
+    /// CURRENCY SIGN IS literal-6 [WITH PICTURE SYMBOL literal-7]. literal-6 is the currency
+    /// string, and the symbol in pictures is literal-7, or else literal-6, which must then be one
+    /// character. Both are alphanumeric literals, which can be hexadecimal ones: X"24" is `$`.
+    /// What each compiler excludes, by the CURRENCY SIGN clause on p. 129-130 of the Language
+    /// Reference of Enterprise COBOL 6.4, HRLHLHPDF205 of Micro Focus, and for GnuCOBOL what
+    /// cobc 3.2 refuses with "invalid character in currency symbol" (the OpenCOBOL 1.1
+    /// Programmer's Guide only says "any single character").
     fn currency(&mut self, node: &Rc<Tree>) {
-        let clause = first_below(node, "symbol").or_else(|| first_below(node, "sign"));
-        let literal = clause.and_then(|c| first_below(&c, "literal"));
-        let symbol = literal.map(|l| text_of(&l)).and_then(|t| t.trim_matches(['"', '\'']).chars().next());
-        if let Some(c) = symbol {
-            if self.pictures.currency == pictures(&self.settings).currency {
-                self.pictures.currency.clear();
-            }
-            self.pictures.currency.push(c);
+        let Some(sign) = first_below(node, "sign").and_then(|c| first_below(&c, "literal")) else { return };
+        let symbol = first_below(node, "symbol").and_then(|c| first_below(&c, "literal"));
+        let family = self.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next().unwrap_or_default().to_string();
+        let value = match currency_literal(&text_of(&sign)) {
+            Ok(v) => v,
+            Err(why) => return self.issue(Certainty::Sure, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign))),
+        };
+        let checked = match &symbol {
+            None => currency_symbol(&value, &family, false),
+            Some(_) => currency_string(&value, &family),
+        };
+        if let Err(why) = checked {
+            return self.issue(Certainty::Sure, &sign, format!("{} cannot be the currency sign, {why}", text_of(&sign)));
+        }
+        let c = match &symbol {
+            None => value.chars().next().expect("one character"),
+            Some(l) => match currency_literal(&text_of(l)).and_then(|s| currency_symbol(&s, &family, true).map(|_| s)) {
+                Ok(s) => s.chars().next().expect("one character"),
+                Err(why) => return self.issue(Certainty::Sure, l, format!("{} cannot be a currency symbol, {why}", text_of(l))),
+            },
+        };
+        if self.pictures.currency == pictures(&self.settings).currency {
+            self.pictures.currency.clear();
+        }
+        self.pictures.currency.push(c);
+        // Editing puts in the symbol, which is only right where it is the currency string.
+        // cobc 3.2 puts in the symbol as well: "EUR" WITH PICTURE SYMBOL "@" edits 5 as " @5.00" in @@9.99.
+        if value != c.to_string() && family != "GC" {
+            self.pictures.unsupported_currency.push((c, value));
         }
     }
 
@@ -1562,7 +1643,7 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, releas
             }
             Some((name, value)) if not_inline(&name).is_some() => {
                 let page = not_inline(&name).unwrap_or_default();
-                let why = format!("not supported: EXEC ORACLE OPTION ({name}={value}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml");
+                let why = format!("not supported: EXEC ORACLE OPTION ({name}={value}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml");
                 refused.push((c, why));
             }
             Some((name, value)) => refused.push((c, format!("not supported: EXEC ORACLE OPTION ({name}={value}), as it changes what the program does"))),
@@ -1592,10 +1673,12 @@ fn oracle_conditions(tree: &Rc<Tree>, model: &mut Model) {
         } else if let Some(id) = model.programs.iter().position(|p| Rc::ptr_eq(&p.node, &c)) {
             for directive in std::mem::take(&mut before) {
                 oracle_condition(&directive, id, model, &mut undefined);
+                platform_condition(&directive, id, model);
             }
             for directive in all_below(&c, "directive") {
                 let id = program_of(&directive, model).unwrap_or(id);
                 oracle_condition(&directive, id, model, &mut undefined);
+                platform_condition(&directive, id, model);
             }
             last = Some(id);
         }
@@ -1604,6 +1687,7 @@ fn oracle_conditions(tree: &Rc<Tree>, model: &mut Model) {
     if let Some(id) = last {
         for directive in before {
             oracle_condition(&directive, id, model, &mut undefined);
+            platform_condition(&directive, id, model);
         }
     }
     for (id, node, symbols) in undefined {
@@ -1639,6 +1723,107 @@ fn oracle_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model, unde
             None => undefined.push((id, directive.clone(), vec![symbol])),
         }
     }
+}
+
+/// The characters of an alphanumeric literal of the CURRENCY SIGN clause: what is between the
+/// quotes, with double ones for single ones, or for a hexadecimal literal its bytes in the encoding
+/// of the source.
+fn currency_literal(text: &str) -> Result<String, String> {
+    let upper = text.to_ascii_uppercase();
+    // [MF] A DBCS literal cannot be the currency sign (HRLHLHDBCS0P), nor a national one.
+    if ["G\"", "G'", "N\"", "N'"].iter().any(|p| upper.starts_with(p)) {
+        return Err("as a DBCS literal cannot be one (HRLHLHDBCS0P)".into());
+    }
+    let quoted = |text: &str| {
+        let quote = text.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+        let inner = text[1..].strip_suffix(quote)?;
+        let pieces: Vec<&str> = inner.split(&format!("{quote}{quote}")).collect();
+        (!pieces.iter().any(|p| p.contains(quote))).then(|| pieces.join(&quote.to_string()))
+    };
+    let not_alphanumeric = || "as it is not an alphanumeric literal".to_string();
+    if let Some(hex) = upper.strip_prefix('X') {
+        let digits = quoted(hex).ok_or_else(not_alphanumeric)?;
+        let bytes = (0..digits.len() / 2)
+            .map(|i| u8::from_str_radix(&digits[2 * i..2 * i + 2], 16).ok())
+            .collect::<Option<Vec<u8>>>()
+            .filter(|_| digits.len() % 2 == 0 && digits.is_ascii())
+            .ok_or("as it is not a right hexadecimal literal")?;
+        let text = cobaltite_core::util::decode_bytes(&bytes);
+        if text.contains('\u{FFFD}') {
+            return Err("as its bytes are not characters in the encoding of the source".into());
+        }
+        return Ok(text);
+    }
+    quoted(text).ok_or_else(not_alphanumeric)
+}
+
+/// Why a currency symbol cannot be `value`, without PICTURE SYMBOL (literal-6), or by it
+/// (literal-7). Lower case letters are those in upper case, as for Micro Focus a currency
+/// symbol in lower case is the same as in upper case, and IBM and cobc 3.2 exclude both.
+fn currency_symbol(value: &str, family: &str, by_picture_symbol: bool) -> Result<(), String> {
+    let mut chars = value.chars();
+    let (Some(c), None) = (chars.next(), chars.next()) else {
+        let how = if by_picture_symbol { "" } else { " without PICTURE SYMBOL" };
+        return Err(format!("as it must be one character{how}"));
+    };
+    let (letters, specials, page) = match family {
+        "IBM" => ("ABCDEGNPRSUVXZ", "+-,.*/;()\"='", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
+        "GC" => ("ABCDENPRSVXZ", "+-,.*/;()\"='", "as cobc 3.2 refuses it"),
+        // C and R are allowed for MF, E, N and G are not, and L only for ANS85.
+        "MF" if by_picture_symbol => ("ABDENPSVXZG", "+-,.*/;()\"=", "HRLHLHPDF205"),
+        "MF" => ("ABDLPSVXZENG", "+-,.*/;()\"=", "HRLHLHPDF205"),
+        // Symbols of pictures for all of them.
+        _ => ("ABDENPSVXZ", "+-,.*/;()\"=", "as it is a symbol of pictures"),
+    };
+    if c.is_ascii_digit() || c == ' ' || letters.contains(c.to_ascii_uppercase()) || specials.contains(c) {
+        let page = if page.starts_with("as ") { page.to_string() } else { format!("by {page}") };
+        return Err(format!("as {c:?} cannot be one, {page}"));
+    }
+    Ok(())
+}
+
+/// Why `value` cannot be a currency string with PICTURE SYMBOL (literal-6).
+fn currency_string(value: &str, family: &str) -> Result<(), String> {
+    let (excluded, page) = match family {
+        "IBM" => ("+-.,", "the CURRENCY SIGN clause, p. 129-130 of the Language Reference of Enterprise COBOL 6.4"),
+        "MF" => ("+-,.*", "HRLHLHPDF205"),
+        "GC" => ("+-,.*", "as cobc 3.2 refuses it"),
+        _ => ("+-.,", "as all of them exclude them"),
+    };
+    let by = |why: String| if page.starts_with("as ") { format!("{why}, {page}") } else { format!("{why}, by {page}") };
+    if value.trim_matches(' ').is_empty() && family != "IBM" {
+        return Err(by("as it must have a character which is not a space".into()));
+    }
+    if value.is_empty() {
+        return Err(by("as it must have a character".into()));
+    }
+    if let Some(c) = value.chars().find(|c| c.is_ascii_digit() || excluded.contains(*c)) {
+        return Err(by(format!("as {c:?} cannot be in it")));
+    }
+    let bytes = cobaltite_core::util::encode_with(value, cobaltite_core::util::source_encoding().as_deref()).map_or(value.len(), |b| b.len());
+    if family == "MF" && bytes > 32 {
+        return Err(by("as it can only have 32 bytes".into()));
+    }
+    Ok(())
+}
+
+/// `$IF`, `$ELIF` or `$WHEN` of Micro Focus with `__windows` or `__unix`, which it defines by the platform which
+/// compiles (HRLHLHCOMP0N, HRLHLHCOMP0K of 9.0), while the platform is not known (`notKnown`, see
+/// `Dialect::not_known` in cobaltite-grammars): refused, telling how to give it.
+fn platform_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model) {
+    let Some(mf) = directive.child_named("mf") else { return };
+    if !mf.children().iter().any(|kind| kind.is_node() && kind.has_child("notKnown")) {
+        return;
+    }
+    // The $ before it is not in the tree.
+    let text = directive.all_text().split_whitespace().collect::<Vec<_>>().join(" ");
+    let text = if text.starts_with('$') { text } else { format!("${text}") };
+    let why = format!(
+        "not supported: {text}, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, \
+         HRLHLHCOMP0K), and it is not known: {}, or give --define __windows or --define __unix",
+        cobaltite_rules::Platform::HOW_TO_SET
+    );
+    model.programs[id].refused.push((directive.clone(), why));
 }
 
 /// The program which holds `directive`, if it is in one.

@@ -328,7 +328,8 @@ impl Lowerer<'_> {
             }
             "stopStatement" => match parts(&s).as_slice() {
                 [_, Part::Node(n)] if n.is_node_named("literal") => {
-                    let text = match self.operand(n)? {
+                    // [MF] Also a DBCS literal, shown as it is (HRLHLHDBCS18, HRLHLHDBCS01S014).
+                    let text = match self.operand_or_dbcs_literal(n)?.0 {
                         // As it is written.
                         Operand::Number(..) => Operand::Text(text_of(n).bytes().map(cobaltite_runtime::charset::local).collect()),
                         Operand::Figurative(Figurative::All(_) | Figurative::AllNational(_)) | Operand::National(_) => {
@@ -461,7 +462,7 @@ impl Lowerer<'_> {
                 }
                 Ok(true)
             }
-            (Kind::Dbcs(Some(_)), Operand::Text(_)) if is_literal => Ok(true),
+            (Kind::Dbcs(Some(_)), Operand::Text(_) | Operand::Figurative(Figurative::All(_))) if is_literal => Ok(true),
             (Kind::Dbcs(Some(_)), Operand::Figurative(Figurative::Space)) => Ok(true),
             (Kind::Dbcs(Some(_)), _) => error(node, format!("this cannot be moved to {}, which is of class DBCS: only an item of class DBCS, an alphanumeric or alphabetic item, a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)", place.name)),
             _ if is_literal => error(node, format!("not supported: moving a DBCS literal to {}, which is not of class DBCS, as the page does not mix them (HRLHLHDBCS16)", place.name)),
@@ -663,6 +664,11 @@ impl Lowerer<'_> {
             let first = self.condition_values(i)?.into_iter().next();
             let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
             let place = self.conditional_variable(target, i)?;
+            // [MF] A DBCS literal or SPACE to an item of class DBCS, see `named_condition`.
+            if matches!(*place.kind, Kind::Dbcs(Some(_))) && (first.dbcs || matches!(first.low, Operand::Figurative(Figurative::Space))) {
+                self.add(Operation::Move { from: first.low, to: vec![place] }, s);
+                return Ok(());
+            }
             check_move(&first.low, &place.name, &place.kind, target)?;
             if place.kind.is_national() {
                 self.check_characters(&first.low, target)?;

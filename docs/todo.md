@@ -36,20 +36,27 @@ Their local patches (A), which they offer as pull requests with tests:
   4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
   and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
   other columns already follow SOURCETABSTOP.
-- A5. MF filename mapping: done for literals, data items and `ASSIGN TO EXTERNAL name` (compatibility.md,
+- A5. MF filename mapping: done for literals, data items, `ASSIGN TO EXTERNAL name` and `ASSIGN TO DYNAMIC` (compatibility.md,
   "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
   - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",
     BKFHFHNAMEU002, xyn1742952235418); SX 2.0 and NX 3.1 fhname.htm 3.3 map only the first. The later manual
     is followed; whether 11.0 changed the behaviour or only the wording is not told.
   - `.` written as `_` in the variable name (OC 4.1 fhname.htm 2.3): not in the 11.0 page, not done.
-  - COBDATA (OC 4.1 2.3.7; VC 4.0 ja HRENRHENVV01) and Mfextmap (OC 4.1 2.2.3.2; NX 3.1 3.5): not done.
   - The case of the word of `ASSIGN TO EXTERNAL`: taken in upper case, as the word is in the source, for
     `dd_`; no page tells whether MF keeps the case as written.
   - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
     what is left, so it is refused.
-  - `ASSIGN TO DYNAMIC` is still refused when the program is lowered (cobaltite-ir/src/files.rs).
-  - The predefined constants `__windows` and `__unix` come from the computer Cobaltite runs on
-    (cobaltite-grammars/src/dialects.rs, `cfg!(windows)`), not from `platform` of the rules.
+  - COBDATA and Mfextmap: done (compatibility.md). Open: the other tuners of the COBCONFIG file are not read
+    (only `environment_mapper`); where the configuration file is when COBCONFIG is not set (11.0 silent; SX:
+    `$COBDIR/etc/cobconfig`, NX: `$COBDIR\cobopt.cfg`), so no file is read then; the mapper against the
+    environment with other values, and names matching only in another case (no page tells which wins: refused);
+    MFEXTMAP and COBDIR with several paths (refused); options such as `(printer)` after the physical name
+    (refused); the subpaths which COBDATA gives with the RM and ACU dialects (HRENRHENVV01) are not done; the
+    11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
+  - On UNIX, a name in quotes, and the value of a data item with spaces without quotes: checked once more on
+    2026-12-19 in ED 11.0 (BKFHFHNAMES002, 004, 005, HRRTRHRTCF11 `filename_quote_char`, HRCLRHCALL0A),
+    SX 4.0 SP2 cyaenv and OC 4.1: BKFHFHNAMES005 tells of quotes only on Windows, and no page tells what a value
+    with spaces is without them; both are refused. A literal with spaces is kept (BKFHFHNAMES004).
 
 Gaps they found (B):
 
@@ -81,8 +88,6 @@ Gaps they found (B):
 
 From a comparison with their own tools (C), to look at:
 
-- C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
-  reverse), an incremental index by content hash, and queries (callers, callees, path, table, copy).
 - C6. Speed: parsing one file took 3 to 17 s, a 443 KB file over 120 s (see "Speed of parsing").
 
 ## Pro*COBOL
@@ -144,17 +149,11 @@ Names of tables:
 The cells of Pro*COBOL in the version table of compatibility.md which are not ✔:
 
 35. Strict mode by version (◐, note ¹⁵), what is left: the syntax of SQL99 other than joins, which the
-    11.1 guide leaves to "all SQL99 features that are supported by Oracle database" (2-8), and
-    COMMON_PARSER=YES, which it needs from 11.1 on (14-13), as strict mode does not see the options of
-    Pro\*COBOL; and the rest of the SQL of the database itself (the column types of `DECLARE TABLE` are
+    11.1 guide leaves to "all SQL99 features that are supported by Oracle database" (2-8); and the rest of the SQL of the database itself (the column types of `DECLARE TABLE` are
     checked, note 18), as the datetime literals of 9.0 (A-2 of its guide: OCIInterval and OCIDateTime, no
     syntax of Pro\*COBOL) and the JSON of 26 (4.1.3: it "cannot" be used "directly", only as text or a
     CLOB). The length of names is not checked for a name in
     double quotes in the list of a SELECT, which the grammar does not take as a name.
-36. Reserved words (◐, note ¹⁶), what is left: SQLCHECK=NONE, with
-    which 1.8 and 8.0.5 take them (7-35 of 8.0.5), as strict mode does not see the options; and the end
-    of the list of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference, A89856-01), which stops
-    after TYPE in its HTML, its PDF and the copy of the Wayback Machine.
 37. Running (◐, note ¹⁷): PL/SQL runs by its answer only. Three statements stay refused,
     as no manual says what they do (input.md#statements-of-procobol-which-are-refused): `WHENEVER ... DO
     CALL` of a name without quotes (checked: the Programmer's Guides of 8.1.5 to 26, the Release Notes of

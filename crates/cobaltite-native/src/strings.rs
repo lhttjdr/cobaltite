@@ -179,7 +179,7 @@ pub unsafe extern "C" fn cbl_unstring_count(ctx: *mut Ctx, what: u32, kind: u32,
 pub unsafe extern "C" fn cbl_inspect_start(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64) {
     let ctx = &mut *ctx;
     let kind = &ctx.meta.kinds[kind as usize];
-    let r = Inspecting::start(kind, bytes(ptr, len), kind.is_national());
+    let r = Inspecting::start(kind, bytes(ptr, len), kind.is_wide());
     ctx.inspecting = Some(ctx.checked(r));
 }
 

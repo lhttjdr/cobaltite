@@ -36,11 +36,13 @@ fn args(name: &str) -> Vec<String> {
     text.split_whitespace().map(String::from).collect()
 }
 
-/// A description of the input which has the database.
-fn with_database(work: &Path) -> PathBuf {
+/// A description of the input which has the database, for the program `name`: with what
+/// `<name>.database` has before `[database]`, such as `environment` with NLS_LANG.
+fn with_database(work: &Path, name: &str) -> PathBuf {
     let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
-    let path = work.join("database.toml");
-    fs::write(&path, format!("format = 1\n\n[database]\nkind = \"oracle\"\ndefault = \"{at}\"\n")).unwrap();
+    let more = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.database"))).unwrap_or_default();
+    let path = work.join(format!("{name}-database.toml"));
+    fs::write(&path, format!("format = 1\n{more}\n[database]\nkind = \"oracle\"\ndefault = \"{at}\"\n")).unwrap();
     path
 }
 
@@ -49,12 +51,12 @@ fn with_database(work: &Path) -> PathBuf {
 fn with_the_database_and_with_the_answers() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
-    let database = with_database(&work);
     let options = native::options().unwrap_or_else(|why| panic!("{why}"));
     let mut wrong = Vec::new();
     let names = names();
     for name in &names {
         let source = Path::new(PROGRAMS).join(format!("{name}.cbl"));
+        let database = with_database(&work, name);
         let expected = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.out"))).unwrap_or_default();
         let run = |input: &Path| cobaltite().arg("run").arg("--input").arg(input).args(args(name)).arg(&source).current_dir(&work).output().unwrap();
         let answered = run(&Path::new(PROGRAMS).join(format!("{name}.toml")));

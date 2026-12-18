@@ -174,6 +174,7 @@ pub trait Backend: Send + Sync {
                 tables: Vec::new(),
                 names: Vec::new(),
                 between: Vec::new(),
+                read: Default::default(),
             };
             progress(IndexProgress { done: i + 1, total, entry });
         }

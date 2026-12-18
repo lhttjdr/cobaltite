@@ -2797,4 +2797,76 @@ fn variables_hold_paths_for_micro_focus() {
          WORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\nOPEN INPUT D DISPLAY S.\n";
     let shown = shown(lowered_on(source, None));
     assert!(shown.contains("not supported: the file MFVARDIR/x, which is MFVARDIR/x on Windows and"), "{shown}");
+    assert!(shown.contains(cobaltite_rules::Platform::HOW_TO_SET), "{shown}");
+}
+
+/// `__windows` and `__unix`, which Micro Focus defines by the platform which compiles (HRLHLHCOMP0N, HRLHLHCOMP0K of
+/// 9.0): when the platform is not known, a condition with them is refused, telling how to give it; with it, the
+/// branch of the platform is taken.
+#[test]
+fn platform_constants_not_known() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n\
+                  $IF __windows DEFINED\nDISPLAY 'W'\n$ELSE\nDISPLAY 'U'\n$END\nSTOP RUN.\n";
+    let on = |platform: Option<cobaltite_rules::Platform>| {
+        let dialect = cobaltite_parser::Dialect::from_name("MF").map(|d| cobaltite_parser::Dialect { platform, ..d });
+        let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() }).unwrap();
+        let results = parser.parse_string(source);
+        assert!(results.valid, "{:?}", results.errors);
+        let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+        rules.platform = platform;
+        let rules = std::sync::Arc::new(rules);
+        let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
+        cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<String>>())
+    };
+    let refused = on(None).map(|p| p[0].to_string()).unwrap_err().join("\n");
+    assert!(refused.contains("not supported: $IF __windows DEFINED, as Micro Focus defines __windows or __unix"), "{refused}");
+    assert!(refused.contains(cobaltite_rules::Platform::HOW_TO_SET), "{refused}");
+    assert_eq!(shown(on(Some(cobaltite_rules::Platform::Windows))), "W\n");
+    assert_eq!(shown(on(Some(cobaltite_rules::Platform::Unix))), "U\n");
+}
+
+/// ASSIGN TO DYNAMIC of Micro Focus: the value of the data item is the name of the file (HRLHLHPDF209;
+/// ファイル名の動的割り当て, BKFHFHNAMES005; HHFLCHNAME02), mapped as the contents of a data item, by `dd_` and `DD_`
+/// but not by the name alone ("Filename Mapping" of mgfile, Server Express 4.0 SP2, Example 2; BKFHFHNAMEU002). An
+/// item which is not declared, which the compiler makes PIC X(255) (BKFHFHNAMES005), is refused, and so is a
+/// literal (HRLHLHPDF209).
+#[test]
+fn assign_to_dynamic() {
+    let dir = std::env::temp_dir();
+    let pid = std::process::id();
+    let (direct, mapped) = (dir.join(format!("cobaltite-mf-{pid}-dynamic")), dir.join(format!("cobaltite-mf-{pid}-dynamic-mapped")));
+    std::env::set_var("dd_MFDYN1", &mapped);
+    std::env::set_var("MFDYN2", &mapped);
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO DYNAMIC WS-NAME FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 A PIC X(3).\n\
+         WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 WS-NAME PIC X(200).\nPROCEDURE DIVISION.\n\
+         MOVE '{}' TO WS-NAME OPEN OUTPUT F DISPLAY S WRITE A FROM 'abc' CLOSE F\n\
+         MOVE 'MFDYN1' TO WS-NAME OPEN OUTPUT F DISPLAY S WRITE A FROM 'map' CLOSE F\n\
+         MOVE 'MFDYN2' TO WS-NAME OPEN INPUT F DISPLAY S.\n",
+        direct.display()
+    );
+    let mut out = Vec::new();
+    run(&lowered_on(&source, Some(cobaltite_rules::Platform::Unix)).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+    let read = |p: &std::path::Path| {
+        let content = std::fs::read(p).ok();
+        let _ = std::fs::remove_file(p);
+        content
+    };
+    assert_eq!(String::from_utf8(out).unwrap(), "00\n00\n35\n");
+    assert_eq!(read(&direct).as_deref(), Some(&b"abc"[..]));
+    assert_eq!(read(&mapped).as_deref(), Some(&b"map"[..]));
+    // Not declared: the compiler makes it PIC X(255) (BKFHFHNAMES005), and the program gives it its value.
+    let made = dir.join(format!("cobaltite-mf-{pid}-dynamic-made"));
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO DYNAMIC WS-MADE FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 A PIC X(3).\n\
+         WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 999.\nPROCEDURE DIVISION.\n\
+         MOVE FUNCTION LENGTH(WS-MADE) TO L DISPLAY L MOVE '{}' TO WS-MADE OPEN OUTPUT F DISPLAY S WRITE A FROM 'new' CLOSE F.\n",
+        made.display()
+    );
+    let mut out = Vec::new();
+    run(&lowered_on(&source, Some(cobaltite_rules::Platform::Unix)).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "255\n00\n");
+    assert_eq!(read(&made).as_deref(), Some(&b"new"[..]));
 }

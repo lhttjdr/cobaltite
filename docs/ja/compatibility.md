@@ -122,22 +122,22 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 
 | プリコンパイラ | バージョン | 構文の根拠 | 厳格モード | 予約語 | 実行 | 参考資料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8（Precompilers 1.8） | マニュアル（一部）¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ Supplement と Programmer's Guide、HTML（[参考資料](../../reference/README.md)） |
-| | 8.0.5、8.1.5、8.1.6、8.1.7 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
-| | 9.0、9.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
-| | 10.1、10.2 | マニュアル ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
-| | 11.1、11.2 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。日本語版は 11.2 と、11.1 の 8 章 |
-| | 12.1、12.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
-| | 18、19 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
-| | 20、21 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。20 は日本語版も、21 はリリース・ノートも |
-| | 23 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、リリース・ノートも |
-| | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
+| Pro\*COBOL | 1.8（Precompilers 1.8） | マニュアル（一部）¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement と Programmer's Guide、HTML（[参考資料](../../reference/README.md)） |
+| | 8.0.5、8.1.5、8.1.6、8.1.7 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
+| | 9.0、9.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md) |
+| | 10.1、10.2 | マニュアル ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
+| | 11.1、11.2 ¹⁸ | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。日本語版は 11.2 と、11.1 の 8 章 |
+| | 12.1、12.2 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
+| | 18、19 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版とリリース・ノートも |
+| | 20、21 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)。20 は日本語版も、21 はリリース・ノートも |
+| | 23 | 10.2 のマニュアル。一部はこの版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、リリース・ノートも |
+| | 26 | 10.2 のマニュアル。一部はこの版とその構文図 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考資料](../../reference/README.md)、日本語版も |
 
 ¹⁴ 構文と実行する内容は 10.2 の Programmer's Guide に従い、文書が引くページ（G）はこの本のものです。それが不明確か何も述べていないところでは、ほかの版を読み、[input.md](input.md) と [todo.md](../todo.md) がその箇所ごとにどれを読んだかを記しています：たとえば疑似型、`WHENEVER ... DO CALL`、26 の構文図に従う `COMMIT ... RELEASE` です。Precompilers 1.8 はそうした箇所でだけ読みました。
 
-¹⁵ `--strict` のとき、`--sql oracle:V`（`cobaltite.toml` では `pro-cobol = "V"`）はバージョン V より後に加わったものを、根拠のページとともに報告します（パーサーのテスト `versions_of_pro_cobol`）：各版のガイドの埋込み SQL 文の付録と新機能の一覧が挙げる文、句、疑似型、`VAR` の `BOOLEAN`（23）、SQL99 の結合（11.1）、`REQUEST BEGIN` と `REQUEST END`（23.6）、`DECLARE TABLE` の列の Oracle の組込みデータ型（それぞれを最初に持つリリースの SQL Reference による。`MLSLABEL` は 8.0.5 まで）、そして 12.2 より前は 30 バイト、12.2 からは 128 バイトを超えるデータベース・オブジェクトの名前です。`--sql oracle` だけなら 26 です。`--sql oracle` がなければ、方言にかかわらず疑似型を報告します。◐：11.1 のガイドがデータベースに任せる SQL99 のその他の構文と、それに必要な COMMON_PARSER=YES（2-8、14-13。厳格モードはオプションを見ないため）、そしてデータベース自体のその他の SQL、たとえば 9.0 の日時リテラルや JSON の関数（プリコンパイラの構文がない）は検査しません。文法が知らない SQL は、ほかのプリコンパイラと同じく飛ばして報告します。各バージョンで加わったもの：[compatibility-notes.md](compatibility-notes.md#note-18)。
+¹⁵ `--strict` のとき、`--sql oracle:V`（`cobaltite.toml` では `pro-cobol = "V"`）はバージョン V より後に加わったものを、根拠のページとともに報告します（パーサーのテスト `versions_of_pro_cobol`）：各版のガイドの埋込み SQL 文の付録と新機能の一覧が挙げる文、句、疑似型、`VAR` の `BOOLEAN`（23）、SQL99 の結合（11.1）、`REQUEST BEGIN` と `REQUEST END`（23.6）、`DECLARE TABLE` の列の Oracle の組込みデータ型（それぞれを最初に持つリリースの SQL Reference による。`MLSLABEL` は 8.0.5 まで）、そして 12.2 より前は 30 バイト、12.2 からは 128 バイトを超えるデータベース・オブジェクトの名前です。`--sql oracle` だけなら 26 です。`--sql oracle` がなければ、方言にかかわらず疑似型を報告します。11.1 からは、COMMON_PARSER=YES（既定は NO。11.1 のガイド 2-8、14-13）がなければ結合を報告します。このオプションは `precompiler-options` と `--precompiler-option` で与えます。11.1 より前の COMMON_PARSER と、EXEC ORACLE OPTION の中の COMMON_PARSER（そこには書けない）は拒否します（テスト `options_of_pro_cobol_in_strict_mode`）。◐：11.1 のガイドがデータベースに任せる SQL99 のその他の構文と、データベース自体のその他の SQL、たとえば 9.0 の日時リテラルや JSON の関数（プリコンパイラの構文がない）は検査しません。文法が知らない SQL は、ほかのプリコンパイラと同じく飛ばして報告します。各バージョンで加わったもの：[compatibility-notes.md](compatibility-notes.md#note-18)。
 
-¹⁶ すべてのバージョンを確認しました（[input.md](input.md#名前としての-procobol-のキーワード)）：Pro\*COBOL のキーワード（付録 B か C）は名前として使っても拒否しません。それを禁じる 8.1.5 から 26 のガイド自身が、その名前のホスト変数を持っているからです。同じリリースの PL/SQL の予約語は、SQL が二重引用符なしでデータベース・オブジェクトの名前にしたとき `--strict` で報告します。Pro\*COBOL がそこで拒否するからです。式の中の列も同じですが、SYSDATE のような予約語の擬似列は除きます（SQLCHECK、10.2 のガイド 14-28。パーサーのテスト `reserved_words_of_pro_cobol`）。◐：SQLCHECK=NONE（そのとき 1.8 と 8.0.5 は拒否しない）は見えません。PL/SQL 9.0.1 の一覧は TYPE の後で切れています。
+¹⁶ すべてのバージョンを確認しました（[input.md](input.md#名前としての-procobol-のキーワード)）：Pro\*COBOL のキーワード（付録 B か C）は名前として使っても拒否しません。それを禁じる 8.1.5 から 26 のガイド自身が、その名前のホスト変数を持っているからです。同じリリースの PL/SQL の予約語は、SQL が二重引用符なしでデータベース・オブジェクトの名前にしたとき `--strict` で報告します。Pro\*COBOL がそこで拒否するからです。式の中の列も同じですが、SYSDATE のような予約語の擬似列は除きます（SQLCHECK、10.2 のガイド 14-28。パーサーのテスト `reserved_words_of_pro_cobol`）。`precompiler-options`、`--precompiler-option`、EXEC ORACLE OPTION（そこから）の SQLCHECK に従います：1.8 と 8.0.5 の SQLCHECK=NONE のときはそれらを報告せず、8.1.5 からは NONE がないので拒否します（8.0.5 のガイド 7-35、10.2 の 14-28）。PL/SQL 9.0.1 の一覧は TYPE の後で切れており、その後は 8.1.6 と 9.2 の語を使います（テスト `options_of_pro_cobol_in_strict_mode`）。
 
 ¹⁷ どのバージョンも同じです。問合せ、カーソル、ホスト表、動的 SQL、トランザクション、LOB、実行時コンテキスト、SQLCA と ORACA、[オプション](input.md#procobol-のオプション)を、記述の答え、または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロック、方法 1 から 3 の動的 SQL を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](input.md#procobol-のデータベース)）。◐：PL/SQL は答えによってだけ実行し、一部の文は[拒否します](input.md#拒否する-procobol-の文)。詳細：[compatibility-notes.md](compatibility-notes.md#note-17)。
 
@@ -271,6 +271,8 @@ Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメ�
 ### プロジェクトの書き出しと、その中での検索
 
 `cobaltite export --project DIR -o OUT` は、デスクトップアプリケーションと言語サーバーと同じように、同じ索引でプロジェクトの索引を作り、5 つの CSV ファイル（RFC 4180）をフォルダ `OUT` に書き出します。パスはプロジェクトからの相対パスです。
+
+`export` と `find` は索引をプロジェクトの `.cobaltite/index.json` に残します（`--index FILE` でほかの場所に、`--no-cache` で何も残さない）。そのため次の実行では、何かが変わったファイルだけを索引し直します：ファイル自身、その設定、このプログラム、またはそれを索引したときにほかに読んだもの。後者は、ファイルを読む間に記録されたものです：登録集を探すために一覧したフォルダ。これにより、見つかったものより前に来る登録集（前のフォルダや前の拡張子のもの）や、なかった登録集が現れると、索引し直します。そのようなフォルダに入ったのが登録集ではないファイルだけでも同じです。読んだファイルや探したファイル、たとえば登録集、`cobol.dir`、指令のファイル、規則のファイル。そして使った環境変数と、`COBDIR` と `COBOPT`。索引はまず隣のファイルに書いてから置き換えるので、半分だけ書かれることはありません。読めない索引や、このプログラムが書いたのではない索引は警告を出し、すべてのファイルを索引し直します。リポジトリの無視するファイルに `.cobaltite/` を加えてください。
 
 | ファイル | 列 |
 | --- | --- |
@@ -412,10 +414,14 @@ Micro Focus でも国別項目は次の理由で拒否されます。指令 `DBC
 - `MOVE`：DBCS 項目は英数字項目、英字項目と混ぜられ、バイトはそのまま、DBCS の受け側は DBCS の空白で埋められます（HRLHLHDBCS16）。拒否されるもの：埋められることになる英数字の受け側（ページはそれも DBCS の空白で埋めるとするため）、奇数バイトの埋め、DBCS 以外の項目への DBCS 定数の転記。
 - DBCS 項目の `VALUE` は DBCS 定数か `SPACE` です（HRLHLHDBCS0X、HRLHLHDBCS01U777）。
 - 英数字項目を使える箇所には DBCS 項目を使えます（HRLHLHDBCS01S010）：`DISPLAY` はそのバイトを表示し、`INITIALIZE` は DBCS の空白で埋めます（HRLHLHDBCS14）。部分参照は DBCS 文字で数えます。
+- 英数字定数を使える箇所には DBCS 定数を使えます（HRLHLHDBCS01S014）：`EVALUATE` では関係条件と同じく、`STOP` の後（HRLHLHDBCS18）、`CALL` の引数としてそのバイトを、表の `VALUE` で使え、`DISPLAY` はそのバイトを表示します。`ALL` を付けると表意定数になり（HRLHLHDBCS01S012）、`MOVE` と比較で使えます。`CURRENCY SIGN`、`ALPHABET`、`CLASS` には使えません（HRLHLHDBCS0P）。
+- `STRING`、`UNSTRING`、`INSPECT`：一つでも字類 DBCS の項目か定数があれば、ポインタと計数以外はすべてそうでなければならず、ポインタと計数は DBCS 文字で数えます（HRLHLHDBCS19、HRLHLHDBCS1A、HRLHLHDBCS15）。このとき `SPACE` は DBCS 定数です。`UNSTRING` の各部分は `MOVE` のように転記されます（HRLHLHDBCS10）。もう一方の字類の受け側は拒否されます。その転記には HRLHLHDBCS16 が示さない埋めが要ることがあるためです。
+- `INITIALIZE ... REPLACING DBCS`、`NATIONAL`、`NATIONAL-EDITED` は DBCS 項目に対するもので（HRLHLHDBCS14）、DBCS 項目は `MOVE` のように DBCS 定数、項目、`SPACE` を受け取ります。これらの範ちゅうを複数指定すると拒否されます。どれが優先するかをページが示さないためです。
+- DBCS 項目のレベル 88 の項目の値は DBCS 定数か `SPACE` で、DBCS 定数を持てるのはそのような項目だけです（HRLHLHDBCS0X）。
 - 比較は 2 進で、バイトによります。`PROGRAM COLLATING SEQUENCE` は関係なく、短い方の作用対象は DBCS の空白で補われます。各作用対象は DBCS 項目、集団項目、DBCS 定数、`SPACE` のいずれかです（HRLHLHDBCS0ZU902）。
 - DBCS 文字を持つ `SORT` のキーも同じように比較されます（HRLHLHPDFC04）。
 
-なお拒否されるもの：オペレーティングシステムを呼び出す字類条件 `DBCS`、`KANJI`、`JAPANESE`（HRLHLHDBCS0ZU903）、埋め方をページが示さない DBCS 項目への `ACCEPT`（HRLHLHDBCS11）、`DBCSSOSI` のもとの DBCS 定数（HRCDRHCDIR8M）と、`VALUE`、`MOVE`、関係条件以外での DBCS 定数、DBCS 項目のレベル 88 の項目、`INIT-BY-TYPE` のもとで `VALUE` を持たない DBCS 項目（そのページに挙げられていない、GUID-FC6FFD2F）、DBCS 項目を使う `STRING`、`UNSTRING`、`INSPECT`、どのページも説明しない `NODBCS` と `DBCS"1"`（テストは `micro_focus_dbcs.rs`）。
+なお拒否されるもの：オペレーティングシステムを呼び出す字類条件 `DBCS`、`KANJI`、`JAPANESE`（HRLHLHDBCS0ZU903）、埋め方をページが示さない DBCS 項目への `ACCEPT`（HRLHLHDBCS11）、`DBCSSOSI` のもとの DBCS 定数（HRCDRHCDIR8M）、`INIT-BY-TYPE` のもとで `VALUE` を持たない DBCS 項目（そのページに挙げられていない、GUID-FC6FFD2F）、どのページも説明しない `NODBCS` と `DBCS"1"`。DBCS 文字の `PROGRAM-ID` はほかの名前と同じように扱います（HRLHLHDBCS0L）。ページは許しているがまだ実装しておらず拒否されるもの：`CALL`、`CANCEL` での DBCS 文字のプログラム名（HRLHLHDBCS12、HRLHLHDBCS13）と `ASSIGN` でのファイル名（HRLHLHDBCS0Q）、関数の引数としての DBCS 定数、`JUSTIFIED` の DBCS 項目（HRLHLHDBCS0S）、DBCS 編集項目つまり `B` を含む `PIC G`（HRLHLHDBCS0T）（テストは `micro_focus_dbcs.rs`）。
 
 `USAGE NCHAR` または `JAPANESE` の項目は、2 バイト文字のための Micro Focus の拡張で、PICTURE の `N`、`B`、`/`、`0` がそれぞれ 2 バイトを占め、`SYNCHRONIZED` は無視されます（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHEDBC0N、HRLHLHEDBC0O）。そのため、それを持つレコードは配置され、全体として転記や書き出しができます。項目そのものは拒否されます。その文字はロケールのコードページ、つまりシフト JIS か EUC です（HRLHLHEDBC0N；Object COBOL 4.1 の National Language Support）。`MOVE` が埋め、比較が補う全角の空白はコードページで決まります（HRLHLHEDBC0T、HRLHLHEDBC0Y）。また `MOVE` は 1 バイトの文字を対応する 2 バイトの文字に変えますが、その対応表はどのマニュアルにもありません。調べたもの：Visual COBOL と Enterprise Developer 3.0 から 11.0 の日本語マニュアル、Net Express 3.0 から 4.0、Server Express 1.0 から 5.0、Object COBOL 4.1。
 
@@ -467,6 +473,8 @@ Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`synta
 編集用 PICTURE は、`ZZZPP` のようにすべての桁の後に `P` を持つことができ、桁が `9` だけであれば前に持つこともできます。その他のもの、たとえば `VPPZZ` は拒否されます。cobc 3.2 はそれから奇妙なものを作ります。そのような項目には大きすぎる数値についてはサイズエラーになります。cobc がそれを見つけるのは、`P` の数と同じだけ桁が多い場合だけです。
 
 `NUMVAL-C` は第 2 引数の通貨記号、それがなければプログラムの通貨記号を使います。その文字は大文字・小文字が同じでなければなりません。cobc 3.2 は正しい形でないほとんどのテキストからも数値を得ますが、`cobaltite run` はその場合エラーで終了します。また cobc の `TEST-NUMVAL-C` は記号の最初の文字しか認識しません。どちらにも従いません。
+
+`CURRENCY SIGN` の定数は任意の英数字定数でよく、したがって 16 進定数でもかまいません：`X"40"` は `@` で、cobc 3.2 と同じです。`PICTURE SYMBOL` がなければ 1 文字でなければならず、あれば PICTURE 句の記号は `PICTURE SYMBOL` の定数です。各コンパイラーが除く文字は拒否します：IBM は Enterprise COBOL 6.4 の Language Reference の 129–130 ページにあるこの句の規則、Micro Focus は HRLHLHPDF205 の方言 MF の規則（`C` と `R` は使え、`E`、`N`、`G` は使えず、小文字の記号は大文字のものと同じ）、GnuCOBOL は cobc 3.2 が拒否するもの（IBM と同じですが `G` と `U` は使えます）です。`PICTURE SYMBOL` の通貨文字列には数字と `+ - . ,`（Micro Focus と GnuCOBOL では `*` も）を使えず、Micro Focus では 32 バイト以下です。その文字列が記号そのものでないとき、たとえば `"EUR" WITH PICTURE SYMBOL "U"` では、IBM と Micro Focus ではその記号を持つ PICTURE を拒否します。編集は記号しか入れないためです。cobc 3.2 もそうするので、GnuCOBOL ではそれに従います（cobaltite-interp のテスト `currency_signs`）。
 
 `NUMVAL-F` と `TEST-NUMVAL-F` の引数の符号をどこに置けるかは、規則 `run.numval-f-sign` が決めます。IBM と Micro Focus は `"before"` です。それらのページは符号を数値の前にだけ描いています（SC27-8713-03 の 609 ページ、GUID-5166B535 と GUID-65449310）。そのため `1.5-` や `12CR` はそこでは数値ではなく、`TEST-NUMVAL-F` は符号の位置を返します。GnuCOBOL は `"before-or-after"` で、cobc 3.2 で実測しました（`PROBE63`、`-std=default`、`ibm`、`mf`）。指数がなければ、`NUMVAL` と同じく符号を数値の後に置くことができ、`CR` や `DB` でもかまいません。COBOL 85 規格には `NUMVAL-F` がなく、`ISO1985` は IBM と同じく `"before"` です。
 
@@ -1028,7 +1036,15 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ### ファイルの環境変数：Micro Focus
 
-Micro Focus は、ファイル名（定数、データ項目の内容、または `ASSIGN TO EXTERNAL` の名前）を要素ごとにマップします（規則 `run.files.variable-contents = "micro-focus"`。Enterprise Developer 11.0 の「ファイル名マッピング」BKFHFHNAMEU002、Visual COBOL 11.0 の Filename Mapping、xyn1742952235418 と同じ）。要素は区切り文字の間の部分で、区切り文字は Windows では `\`、UNIX では `/` です。各要素について、前の `$` を除き、環境変数 `dd_` と要素、次に `DD_` と要素を探し（Server Express 4.0 SP2 の mgfile の「Filename Mapping」、例 1 と例 2）、要素だけの変数は `ASSIGN TO EXTERNAL` か `$` があるときだけ探します。見つかった値が要素に代わり、なければ要素はそのままです。ただし、区切り文字を含む名前の中の `$` 付きの要素は、その区切り文字とともに除かれます。したがって `ASSIGN TO "$file1"` は `dd_file1`、次に `file1` の場所にあり、なければ `$file1` です（HHFLCHNAME06）。定数 `"F"` は変数 `F` を使いません。`ASSIGN TO EXTERNAL UT-S-MASTER` の名前は最後のハイフンの後ろ、`MASTER` です（HRLHLHPDF209、BKFHFHNAMES006）。その後ろに何もなければプログラムは実行しません。IBM のオプション `PATH(` と `DSN(` は読みません。区切り文字はプラットフォームのもので、プラットフォームは規則が示します（`platform = "windows"` または `"unix"`）。プログラムを実行するコンピューターではありません。わからないときは、両者でマップの結果が異なる名前は開かず、プログラムは理由を示して止まります。サポートせず、現れたら拒否するもの：`$$` と Fileshare サーバー、`;` を含む値（複数パス、BKFHFHNAMES009）、`<`、`>`、`|` で始まる値（パイプ、BKFHFHNAMES012）、そして区切り文字を含む名前の末尾にあり、どの変数もマップしない `$` 付きの要素です。そのとき何が残るかをページが述べていないためです。`cobaltite-interp` のテスト `variables_hold_paths_for_micro_focus` と `cobaltite-runtime` の `filename_mapping_of_micro_focus` がこれを固定します。インタープリター、ネイティブ・コード、Java は同じ動作をします。
+Micro Focus は、ファイル名（定数、データ項目の内容、または `ASSIGN TO EXTERNAL` の名前）を要素ごとにマップします（規則 `run.files.variable-contents = "micro-focus"`。Enterprise Developer 11.0 の「ファイル名マッピング」BKFHFHNAMEU002、Visual COBOL 11.0 の Filename Mapping、xyn1742952235418 と同じ）。要素は区切り文字の間の部分で、区切り文字は Windows では `\`、UNIX では `/` です。各要素について、前の `$` を除き、環境変数 `dd_` と要素、次に `DD_` と要素を探し（Server Express 4.0 SP2 の mgfile の「Filename Mapping」、例 1 と例 2）、要素だけの変数は `ASSIGN TO EXTERNAL` か `$` があるときだけ探します。見つかった値が要素に代わり、なければ要素はそのままです。ただし、区切り文字を含む名前の中の `$` 付きの要素は、その区切り文字とともに除かれます。したがって `ASSIGN TO "$file1"` は `dd_file1`、次に `file1` の場所にあり、なければ `$file1` です（HHFLCHNAME06）。定数 `"F"` は変数 `F` を使いません。`ASSIGN TO EXTERNAL UT-S-MASTER` の名前は最後のハイフンの後ろ、`MASTER` です（HRLHLHPDF209、BKFHFHNAMES006）。その後ろに何もなければプログラムは実行しません。IBM のオプション `PATH(` と `DSN(` は読みません。区切り文字はプラットフォームのもので、プラットフォームは規則が示します（`platform = "windows"` または `"unix"`）。プログラムを実行するコンピューターではありません。わからないときは、両者でマップの結果が異なる名前は開かず、プログラムは理由を示して止まります。サポートせず、現れたら拒否するもの：`$$` と Fileshare サーバー、`;` を含む値（複数パス、BKFHFHNAMES009）、`<`、`>`、`|` で始まる値（パイプ、BKFHFHNAMES012）、そして区切り文字を含む名前の末尾にあり、どの変数もマップしない `$` 付きの要素です。そのとき何が残るかをページが述べていないためです。Windows では空白を含む名前を引用符で囲み、引用符は名前の一部ではありません（「ファイル名の動的割り当て」BKFHFHNAMES005 の例 2）。ページは Windows についてしか述べていないので、ほかのプラットフォームとプラットフォームがわからないときは、引用符で囲んだ名前を拒否します。
+
+`ASSIGN TO DYNAMIC data-item` は、ファイルを開くときにデータ項目からファイル名を取り（HRLHLHPDF209。BKFHFHNAMES005 とその例 HHFLCHNAME02）、ほかのデータ項目の内容と同じくマップします。つまり `dd_` と `DD_` を使い、名前だけの変数は使いません。定数は指定できません（HRLHLHPDF209）。プログラムがデータ項目を宣言していないとき、Micro Focus のコンパイラは PIC X(255) のデータ項目を自動的に作り（BKFHFHNAMES005）、Cobaltite も同じようにします。作業場所節に、VALUE のないレベル 77 のデータ項目を作り、プログラムはそこへ MOVE できます。HRLHLHPDF209（Server Express 4.0 SP2 の lhpdf209、Object COBOL 4.1 の lrpdf2 も）の一文 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" は、同じページ（"the value of literal-1 or data-name-1 ... is the specified file's name"）と BKFHFHNAMES005 に反します。後の二つに従います。
+
+COBDATA はいくつかの場所を示し、区切り文字は Windows では `;`、UNIX では `:` です。上のマップの後で名前に `\` も `/` もないファイルは、これらの場所で探します（Visual COBOL 11.0 の「環境変数」HRENRHENVV01、4.0 から同じ）。そのページが述べていない点は Server Express 4.0 SP2 の COBDATA（cyaenv、付録 A）によります。空の場所はカレント ディレクトリで、ファイルを読める最初の場所を使い、どこにもないファイルは最初の場所に作ります。COBDATA が設定されているとき、`-` で始まる名前は拒否します。そのページは `dd_` も COBDATA もそれをマップしないとし、11.0 のページは述べていないためです。プラットフォームがわからないときは、場所の区切り文字がそれによるので、どの名前も拒否します。`cobaltite-interp` のテスト `variables_hold_paths_for_micro_focus`、`assign_to_dynamic`、`platform_constants_not_known`、`cobaltite-runtime` の `filename_mapping_of_micro_focus` と `cobdata`、`cobaltite-java` の `filename_mapping` と `assign_to_dynamic` がこれを固定します。インタープリター、ネイティブ・コード、Java は同じ動作をします。
+
+拡張ファイル マッパー Mfextmap（Enterprise Developer 11.0 の BKFHFHNAMEU003、BKFHFHNAMES016 から BKFHFHNAMES019、例 HHFLCHNAME04。Visual COBOL にはこれらのページはありません）は、COBCONFIG が示す実行時構成ファイルに `set environment_mapper=TRUE` があるときに読みます（HRRTRHRTCF06。デフォルトは FALSE）。そのファイルは HRRTRHRTCF01S001 のとおりに読みます。`set name=value`、`#` のコメントと空行、1 行は 80 文字までで、それ以外は COBRT079 と同じくプログラムを止めます（HRERRHRERR1T）。`mfextmap.dat` は、MFEXTMAP が設定されていればそのディレクトリで、なければカレント ディレクトリ、次に COBDIR で探します。ファイルがなければ環境変数だけを見ます。各行は割り当て名と物理名で、物理名に空白があれば引用符で囲みます。上のマップでは、その名前を環境変数として扱います。このチューナーはネイティブ COBOL だけのもの（HRRTRHRTCF06）なので、インタープリターとネイティブ・コードはマッパーを読み、Java は読みません。理由を示して拒否するもの：UNIX でのマッパー（MFEXTMAP は Windows の環境変数（HRENRHENVV01）にだけあり、UNIX の環境変数（BKCYCYAENV）にはなく、Object COBOL 4.1 も UNIX にはないとしています）、プラットフォームがわからないときのマッパー、`mfextmap.dat` と環境変数とで値が異なる名前、または大文字小文字の違いでだけ一致する名前（どちらが優先かをどのページも述べていないため）、物理名の後ろのオプション、たとえば `(printer)`（どのページも説明していないため）、構成ファイルの `setenv` と大文字小文字の異なるチューナー、読めない COBCONFIG、複数パスを持つ MFEXTMAP または COBDIR です。ファイルのほかのチューナーはまだ読みません。`cobaltite-runtime` のテスト `external_file_mapper` がこれを固定します。
+
+定数の名前は空白を保ちます。コンパイラが引用符で囲むためです（BKFHFHNAMES004）。データ項目の値が空白を含み、引用符で囲まれていないときは、ファイルを開くときに拒否します。BKFHFHNAMES005 は、Windows ではそのような名前を引用符で囲む必要があるとし、11.0 以前のどのページも、囲まないときに何になるかを述べていないためです（調べたもの：BKFHFHNAMES002、BKFHFHNAMES005、HRRTRHRTCF11 `filename_quote_char`、Server Express 4.0 SP2 の cyaenv、そして HRCLRHCALL0A。後者では名前は最初の空白で終わりますが、それはプログラム名です）。UNIX での引用符は上のとおり拒否したままです。引用符があるのは Windows の例だけで（BKFHFHNAMES005）、HRRTRHRTCF11 はプラットフォームを示していません。`cobaltite-runtime` のテスト `filename_mapping_of_micro_focus` がこれを固定します。インタープリター、ネイティブ・コード、Java は同じ動作をします。
 ### 実行できるもの
 
 | | 状態 |

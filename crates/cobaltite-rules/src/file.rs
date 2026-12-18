@@ -123,6 +123,7 @@ impl Failure {
 fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -> Result<(), Failure> {
     let (id, text, folder) = if name.to_lowercase().ends_with(".toml") {
         let path = folder.join(name);
+        cobaltite_core::inputs::file(&path);
         let path = std::fs::canonicalize(&path).map_err(|e| Failure::NotThere(format!("{}: {e}", path.display())))?;
         let id = plain(&path);
         let text = std::fs::read_to_string(&path).map_err(|e| Failure::NotThere(format!("{id}: {e}")))?;

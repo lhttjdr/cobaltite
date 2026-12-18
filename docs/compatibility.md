@@ -181,16 +181,16 @@ each row tells how far that version's programs are understood. The columns are t
 
 | Precompiler | Version | Syntax after | Strict mode | Reserved words | Running | Reference |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
-| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
-| | 10.1, 10.2 | manual ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
-| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
-| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
-| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
-| | 23 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
-| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| Pro\*COBOL | 1.8 (Precompilers 1.8) | manual, in part ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ supplement and programmer's guide, HTML ([reference](../reference/README.md)) |
+| | 8.0.5, 8.1.5, 8.1.6 and 8.1.7 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 9.0, 9.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md) |
+| | 10.1, 10.2 | manual ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
+| | 11.1, 11.2 ¹⁸ | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); in Japanese 11.2, and 8 chapters of 11.1 |
+| | 12.1, 12.2 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 18, 19 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese, with release notes |
+| | 20, 21 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md); 20 also in Japanese, 21 with release notes |
+| | 23 | manual of 10.2; this one for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), with release notes |
+| | 26 | manual of 10.2; this one and its syntax diagrams for some points ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [reference](../reference/README.md), also in Japanese |
 
 ¹⁴ The grammar and what is executed follow the Programmer's Guide of 10.2, whose pages the documents cite
 (G). Where it is unclear or silent, the other versions were read, and [input.md](input.md) and
@@ -205,10 +205,11 @@ features name, the joins of SQL99 (11.1), `BOOLEAN` of `VAR` (23), `REQUEST BEGI
 the built-in data types of Oracle in the columns of `DECLARE TABLE`, by the SQL Reference of the release
 which first has each (`MLSLABEL` only up to 8.0.5), and names of database objects longer than 30 bytes
 before 12.2, 128 from it. `--sql oracle` alone is 26.
-Without `--sql oracle` the pseudotypes are reported, whatever the dialect. ◐: not checked are the rest of
-the syntax of SQL99,
-which the guide of 11.1 leaves to the database, and COMMON_PARSER=YES, which it needs (2-8, 14-13),
-as strict mode does not see the options, and the rest of the SQL of the database itself, such as the
+Without `--sql oracle` the pseudotypes are reported, whatever the dialect. From 11.1 on a join is reported without COMMON_PARSER=YES, whose default is NO (2-8, 14-13 of the
+guide 11.1), as `precompiler-options` and `--precompiler-option` give it; COMMON_PARSER is refused before
+11.1, and in EXEC ORACLE OPTION, where it cannot be (test `options_of_pro_cobol_in_strict_mode`).
+◐: not checked are the rest of the syntax of SQL99, which the guide of 11.1 leaves to the database, and
+the rest of the SQL of the database itself, such as the
 datetime literals of 9.0 and the JSON functions, which have no syntax of the precompiler. SQL which the grammar does not know is skipped
 and reported, as for other precompilers. What came with which version:
 [compatibility-notes.md](compatibility-notes.md#note-18).
@@ -218,8 +219,11 @@ and reported, as for other precompilers. What came with which version:
 variables with these names themselves; the reserved words of PL/SQL of the same release are reported
 with `--strict` where SQL names a database object without double quotes, as Pro\*COBOL refuses them
 there, also as a column of an expression, though not the pseudocolumns which are reserved words, as
-SYSDATE (SQLCHECK, 14-28 of the guide 10.2; the test `reserved_words_of_pro_cobol` of the parser). ◐:
-SQLCHECK=NONE, with which 1.8 and 8.0.5 do not refuse them, is not seen; the list of PL/SQL 9.0.1 ends after TYPE.
+SYSDATE (SQLCHECK, 14-28 of the guide 10.2; the test `reserved_words_of_pro_cobol` of the parser). SQLCHECK of
+`precompiler-options`, `--precompiler-option` and EXEC ORACLE OPTION, from where it is on, is followed:
+with SQLCHECK=NONE of 1.8 and 8.0.5 they are not reported, and NONE is refused from 8.1.5 on, which does
+not have it (7-35 of the guide 8.0.5; 14-28 of 10.2). The list of PL/SQL 9.0.1, which breaks off after
+TYPE, has the words of 8.1.6 and 9.2 after it (test `options_of_pro_cobol_in_strict_mode`).
 
 ¹⁷ The same for each version: queries, cursors, host tables, dynamic SQL, transactions, LOBs, contexts, the
 SQLCA and ORACA and the [options](input.md#options-of-procobol) are executed with the answers of the
@@ -427,6 +431,17 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 `cobaltite export --project DIR -o OUT` indexes the project as the desktop application and the
 language server do, with the same index, and writes five CSV files (RFC 4180) to the folder `OUT`.
 Paths are relative to the project.
+
+`export` and `find` keep the index in `.cobaltite/index.json` in the project (`--index FILE` puts it elsewhere,
+`--no-cache` keeps nothing), so that the next run indexes only the files for which something changed: the file,
+its settings, this program, or what indexing it read besides it. That is what it is told while it reads the file:
+the folders it listed to find copybooks, so that a copybook which now comes before the one found, in an earlier
+folder or by an earlier extension, or one which was missing, makes it indexed again, also when only a file which
+is not the copybook came into such a folder; the files it read or looked for, such as copybooks, `cobol.dir`, files
+of directives and rule files; and the environment variables it used, and `COBDIR` and `COBOPT`. A file is written
+next to the index and then put in its place, so that it is never half written; one which cannot be read, or which
+this program did not write, gives a warning, and all files are indexed again. Add `.cobaltite/` to the ignored
+files of a repository.
 
 | File | Columns |
 | --- | --- |
@@ -717,16 +732,30 @@ higher, and `XOPEN` set `DBCS"3"` (HRCDRHCDIR2I). The characters are in the code
 - The `VALUE` of a DBCS item is a DBCS literal or `SPACE` (HRLHLHDBCS0X, HRLHLHDBCS01U777).
 - A DBCS item can be where an alphanumeric item can (HRLHLHDBCS01S010): `DISPLAY` shows its bytes, and
   `INITIALIZE` fills it with DBCS spaces (HRLHLHDBCS14). Reference modification counts DBCS characters.
+- A DBCS literal can be where an alphanumeric literal can (HRLHLHDBCS01S014): in `EVALUATE`, as in relation
+  conditions; after `STOP` (HRLHLHDBCS18); as an argument of `CALL`, its bytes; in the `VALUE` of a table; and
+  `DISPLAY` shows its bytes. With `ALL` it is a figurative constant (HRLHLHDBCS01S012), in `MOVE` and comparisons.
+  It cannot be in `CURRENCY SIGN`, `ALPHABET` or `CLASS` (HRLHLHDBCS0P).
+- `STRING`, `UNSTRING` and `INSPECT`: if one item or literal is of class DBCS all are, but the pointers and counts,
+  which count DBCS characters (HRLHLHDBCS19, HRLHLHDBCS1A, HRLHLHDBCS15); `SPACE` is then a DBCS literal. The
+  pieces of `UNSTRING` are moved as by `MOVE` (HRLHLHDBCS10); a receiver of the other class is refused, as such a
+  move could need padding which HRLHLHDBCS16 does not tell.
+- `INITIALIZE ... REPLACING DBCS`, `NATIONAL` or `NATIONAL-EDITED` is for DBCS items (HRLHLHDBCS14), which get a
+  DBCS literal, an item or `SPACE` as by `MOVE`. More than one of these categories is refused, as the page does
+  not tell which one wins.
+- The values of a level-88 item of a DBCS item are DBCS literals or `SPACE`, and only such items have DBCS
+  literals (HRLHLHDBCS0X).
 - Comparisons are binary, by the bytes, whatever the `PROGRAM COLLATING SEQUENCE`, and the shorter operand is
   padded with DBCS spaces. Each operand is a DBCS item, a group, a DBCS literal or `SPACE` (HRLHLHDBCS0ZU902).
 - `SORT` keys with DBCS characters are compared in the same way (HRLHLHPDFC04).
 
 Still refused: the class conditions `DBCS`, `KANJI` and `JAPANESE`, which call the operating system
 (HRLHLHDBCS0ZU903); `ACCEPT` into a DBCS item, whose padding the page does not tell (HRLHLHDBCS11); DBCS literals
-with `DBCSSOSI` (HRCDRHCDIR8M) and anywhere but in `VALUE`, `MOVE` and relation conditions; level-88 items of DBCS
-items; DBCS items without a `VALUE` with `INIT-BY-TYPE`, whose page does not list them (GUID-FC6FFD2F); `STRING`,
-`UNSTRING` and `INSPECT` with DBCS items; `NODBCS` and `DBCS"1"`, which no page describes (tests in
-`micro_focus_dbcs.rs`).
+with `DBCSSOSI` (HRCDRHCDIR8M); DBCS items without a `VALUE` with `INIT-BY-TYPE`, whose page does not list them
+(GUID-FC6FFD2F); `NODBCS` and `DBCS"1"`, which no page describes. A `PROGRAM-ID` of DBCS characters is taken as other names
+are (HRLHLHDBCS0L). Not done yet, and refused, though the pages allow them: names of programs of DBCS characters
+in `CALL` and `CANCEL` (HRLHLHDBCS12, HRLHLHDBCS13) and of files in `ASSIGN` (HRLHLHDBCS0Q); DBCS literals as arguments of functions; `JUSTIFIED` DBCS
+items (HRLHLHDBCS0S); DBCS edited items, `PIC G` with `B` (HRLHLHDBCS0T) (tests in `micro_focus_dbcs.rs`).
 
 Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, take two
 bytes for each `N`, `B`, `/` and `0` of their picture, and `SYNCHRONIZED` is ignored (HRLHLHEDBC0N,
@@ -885,6 +914,8 @@ more as there are `P`.
 Letters of it have to be in the same case. cobc 3.2 gets a number from most texts which do not
 have the right form, for which `cobaltite run` ends with an error, and its `TEST-NUMVAL-C` only
 knows the first character of the sign. Neither is followed.
+
+The literal of `CURRENCY SIGN` can be any alphanumeric literal, so also a hexadecimal one: `X"40"` is `@`, as it is for cobc 3.2. Without `PICTURE SYMBOL` it has to be one character, and with it the symbol is the literal of `PICTURE SYMBOL`. The characters which each compiler excludes are refused: for IBM those of the clause on p. 129-130 of the Language Reference of Enterprise COBOL 6.4, for Micro Focus those of HRLHLHPDF205 for the dialect MF (`C` and `R` are allowed, `E`, `N` and `G` are not, and a symbol in lower case is the one in upper case), for GnuCOBOL those which cobc 3.2 refuses (as IBM, but `G` and `U` are allowed). The currency string of `PICTURE SYMBOL` must not have digits or `+ - . ,` (and `*` for Micro Focus and GnuCOBOL), and for Micro Focus it has at most 32 bytes. Where that string is not the symbol, as `"EUR" WITH PICTURE SYMBOL "U"`, a picture with the symbol is refused for IBM and Micro Focus, as editing only puts in the symbol; cobc 3.2 does that too, so for GnuCOBOL it is followed (the test `currency_signs` in cobaltite-interp).
 
 Where the sign of the argument of `NUMVAL-F` and `TEST-NUMVAL-F` can be, the rule `run.numval-f-sign` decides. For IBM and Micro Focus it is `"before"`: their pages draw the sign only before the number (p. 609 of SC27-8713-03; GUID-5166B535 and GUID-65449310), so `1.5-` and `12CR` are not numbers there, and `TEST-NUMVAL-F` gives the position of the sign. For GnuCOBOL it is `"before-or-after"`, measured with cobc 3.2 (`PROBE63`, with `-std=default`, `ibm` and `mf`): without an exponent the sign can come after the number, also as `CR` or `DB`, as for `NUMVAL`. The COBOL 85 standard has no `NUMVAL-F`; `ISO1985` has `"before"`, as IBM.
 
@@ -3318,9 +3349,54 @@ the rules tell (`platform = "windows"` or `"unix"`), not the computer the progra
 name which the two would map apart is not opened and the program stops, saying why. Not supported, and refused
 when they come: `$$` and a Fileshare server, a value with `;`, which gives several paths (BKFHFHNAMES009), a value
 which begins with `<`, `>` or `|`, which is a pipe (BKFHFHNAMES012), and an element with `$` at the end of a name
-with a separator which no variable maps, as the page does not tell what is left then. The test
-`variables_hold_paths_for_micro_focus` of `cobaltite-interp` and `filename_mapping_of_micro_focus` of
-`cobaltite-runtime` pin it. The interpreter, the native code and Java do the same.
+with a separator which no variable maps, as the page does not tell what is left then. On Windows a name with
+spaces is in quotes, which are not part of it (Example 2 of ファイル名の動的割り当て, BKFHFHNAMES005); the page
+tells of them only for Windows, so elsewhere, and when the platform is not known, a name in quotes is refused.
+
+`ASSIGN TO DYNAMIC data-item` takes the name of the file from the item when the file is opened (HRLHLHPDF209;
+BKFHFHNAMES005 and its example HHFLCHNAME02), mapped as the contents of other items, so by `dd_` and `DD_` but
+not by the name alone. A literal is not allowed with it (HRLHLHPDF209). Where the program does not declare the
+item, the compiler of Micro Focus makes one, PIC X(255) (BKFHFHNAMES005), and so does Cobaltite: an item of level
+77 in the working-storage section, without VALUE, which the program can move to. The sentence of HRLHLHPDF209
+(also lhpdf209 of Server Express 4.0 SP2 and lrpdf2 of Object COBOL 4.1) "If the DYNAMIC option is used, the word
+specified for the external file-name is interpreted as external-file-reference" goes against the same page ("the
+value of literal-1 or data-name-1 ... is the specified file's name") and BKFHFHNAMES005; the latter two are followed.
+
+COBDATA gives locations, apart by `;` on Windows and by `:` on UNIX, in which a file whose name, after the
+mapping above, has no `\` or `/` is looked for (環境変数, HRENRHENVV01 of Visual COBOL 11.0, the same from 4.0
+on). What that page leaves open is from COBDATA of Server Express 4.0 SP2 (cyaenv, 付録 A): an empty location is
+the current directory, the first location in which the file can be read is taken, and a file which is in none is
+made in the first. A name which begins with `-` is refused while COBDATA is set, as that page says neither `dd_`
+nor COBDATA maps it and the pages of 11.0 do not tell; so is any name while the platform is not known, as the
+separator of the locations goes by it. The tests `variables_hold_paths_for_micro_focus`, `assign_to_dynamic` and
+`platform_constants_not_known` of `cobaltite-interp`, `filename_mapping_of_micro_focus` and `cobdata` of
+`cobaltite-runtime` and `filename_mapping` and `assign_to_dynamic` of `cobaltite-java` pin it. The interpreter,
+the native code and Java do the same.
+
+The extended file mapper, Mfextmap (BKFHFHNAMEU003 and BKFHFHNAMES016 to BKFHFHNAMES019 of Enterprise Developer
+11.0, with the example HHFLCHNAME04; Visual COBOL has no such pages), is read when the run-time configuration file
+which COBCONFIG names has `set environment_mapper=TRUE` (HRRTRHRTCF06; the default is FALSE). That file is read
+as HRRTRHRTCF01S001 tells: `set name=value`, `#` comments and blank lines, lines of at most 80 characters, and
+anything else stops the program, as COBRT079 does (HRERRHRERR1T). `mfextmap.dat` is looked for in the directory
+of MFEXTMAP when it is set, else in the current directory and then in COBDIR; without it the environment alone
+counts. Each of its lines is an assigned name and then the physical name, in quotes when it has spaces, and in the
+mapping above its names count as environment variables. The tuner is for native COBOL only (HRRTRHRTCF06), so the
+interpreter and the native code read the mapper and Java does not. Refused, saying why: the mapper on UNIX, as
+MFEXTMAP is among the environment variables of Windows (HRENRHENVV01) and not of UNIX (BKCYCYAENV), and Object
+COBOL 4.1 says it is not there on UNIX, and on a platform which is not known; a name which `mfextmap.dat` and the
+environment give with other values, or which matches only in another case, as no page tells which wins; options
+after the physical name, such as `(printer)`, which no page describes; `setenv` and a tuner written in another
+case in the configuration file; a COBCONFIG which cannot be read; and MFEXTMAP or COBDIR with several paths.
+Other tuners of the file are not read yet. The test `external_file_mapper` of `cobaltite-runtime` pins it.
+
+A literal name keeps its spaces, as the compiler puts it in quotes (BKFHFHNAMES004). The value of a data item
+with spaces in it, not in quotes, is refused when the file is opened: BKFHFHNAMES005 says that on Windows such a
+name has to be in quotes, and no page of 11.0 or before tells what it is without them (read: BKFHFHNAMES002,
+BKFHFHNAMES005, HRRTRHRTCF11 `filename_quote_char`, cyaenv of Server Express 4.0 SP2, and HRCLRHCALL0A, where a
+name ends at its first space, but that is the name of a program). Quotes on UNIX stay refused, as above: only
+the Windows example has them (BKFHFHNAMES005), and HRRTRHRTCF11 names no platform. The test
+`filename_mapping_of_micro_focus` of `cobaltite-runtime` pins it; the interpreter, the native code and Java do
+the same.
 ### What can be executed
 
 | | State |

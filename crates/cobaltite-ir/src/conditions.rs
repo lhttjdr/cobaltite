@@ -37,7 +37,8 @@ enum Item {
 pub(crate) enum Subject {
     Truth(bool),
     Condition(Condition),
-    Value(Value),
+    /// [MF] With whether it is a DBCS literal (HRLHLHDBCS01S014).
+    Value(Value, bool),
 }
 
 /// A value of a level 88, or the first and last one of a range.
@@ -45,6 +46,8 @@ pub(crate) struct ConditionValue {
     pub low: Operand,
     pub high: Option<Operand>,
     pub node: Rc<Tree>,
+    /// [MF] Whether they are DBCS literals.
+    pub dbcs: bool,
 }
 
 impl Lowerer<'_> {
@@ -220,10 +223,21 @@ impl Lowerer<'_> {
 
     /// Whether the item has one of the values of a level 88.
     fn named_condition(&self, name: &Rc<Tree>, condition: (ProgramId, usize)) -> Result<Condition> {
-        let item = Value::Operand(Operand::Item(self.conditional_variable(name, condition)?));
+        let place = self.conditional_variable(name, condition)?;
+        let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_)));
+        let item = Value::Operand(Operand::Item(place));
         let mut out: Option<Condition> = None;
         for v in self.condition_values(condition)? {
-            let compare = |r, x| compared(self, item.clone(), r, Value::Operand(x), &v.node);
+            // [MF] Those of an item of class DBCS are DBCS literals, and only theirs are (HRLHLHDBCS0X);
+            // SPACE is then one (HRLHLHDBCS01U777).
+            let is_space = matches!(v.low, Operand::Figurative(Figurative::Space)) && v.high.is_none();
+            if is_dbcs && !v.dbcs && !is_space {
+                return error(&v.node, "the values of a level 88 of an item of class DBCS are DBCS literals (HRLHLHDBCS0X)");
+            }
+            if !is_dbcs && v.dbcs {
+                return error(&v.node, "a DBCS literal can only be a value of a level 88 of an item of class DBCS (HRLHLHDBCS0X)");
+            }
+            let compare = |r, x| compared_with_literals(self, (item.clone(), false), r, (Value::Operand(x), v.dbcs), &v.node);
             let test = match v.high {
                 None => compare(Relation::Equal, v.low)?,
                 Some(high) => and(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
@@ -249,10 +263,17 @@ impl Lowerer<'_> {
                 // What SET ... TO FALSE moves is not one of them.
                 Part::Word(w) if matches!(w.as_str(), "WHEN" | "SET" | "TO" | "FALSE") && !out.is_empty() => break,
                 Part::Node(node) if matches!(node.name(), Some("literal" | "cicsValue")) => {
-                    let value = if node.is_node_named("cicsValue") { there.cics_value(&node)? } else { there.literal(&node)? };
+                    // [MF] Where a DBCS literal can be (HRLHLHDBCS0X), see `named_condition`.
+                    let before = there.dbcs_literals.replace(Some(false));
+                    let value = if node.is_node_named("cicsValue") { there.cics_value(&node) } else { there.literal(&node) };
+                    let dbcs = there.dbcs_literals.replace(before) == Some(true);
+                    let value = value?;
                     match out.last_mut() {
-                        Some(last) if std::mem::take(&mut range) => last.high = Some(value),
-                        _ => out.push(ConditionValue { low: value, high: None, node }),
+                        Some(last) if std::mem::take(&mut range) => {
+                            last.high = Some(value);
+                            last.dbcs |= dbcs;
+                        }
+                        _ => out.push(ConditionValue { low: value, high: None, node, dbcs }),
                     }
                 }
                 _ => return unsupported(&clause),
@@ -279,13 +300,14 @@ impl Lowerer<'_> {
     pub fn subject(&self, node: &Rc<Tree>) -> Result<Subject> {
         let inner = only(node)?;
         if !inner.is_node_named("condition") {
-            return Ok(Subject::Value(self.value(&inner)?));
+            let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
+            return Ok(Subject::Value(value, is_dbcs));
         }
         match nodes(&inner).as_slice() {
             [n] if n.is_node_named("true") => Ok(Subject::Truth(true)),
             [n] if n.is_node_named("false") => Ok(Subject::Truth(false)),
             // Any name is taken for that of a condition.
-            [n] if self.is_value(n) => Ok(Subject::Value(self.value(&only(n)?)?)),
+            [n] if self.is_value(n) => Ok(Subject::Value(self.value(&only(n)?)?, false)),
             _ => Ok(Subject::Condition(self.condition(&inner)?)),
         }
     }
@@ -300,13 +322,14 @@ impl Lowerer<'_> {
             Subject::Truth(true) => Ok(c),
             Subject::Truth(false) => Ok(not(c)),
             Subject::Condition(s) => Ok(or(and(s.clone(), c.clone()), and(not(s.clone()), not(c)))),
-            Subject::Value(_) => error(node, "a condition cannot be compared with a value"),
+            Subject::Value(..) => error(node, "a condition cannot be compared with a value"),
         };
         let value = || match subject {
-            Subject::Value(s) => Ok(s.clone()),
+            Subject::Value(s, is_dbcs) => Ok((s.clone(), *is_dbcs)),
             _ => error(node, "a value cannot be compared with a condition"),
         };
-        let relation = |relation: Relation, n: &Rc<Tree>| compared(self, value()?, relation, self.value(n)?, node);
+        // [MF] DBCS literals as in relation conditions (HRLHLHDBCS01S014, HRLHLHDBCS0ZU902).
+        let relation = |relation: Relation, n: &Rc<Tree>| compared_with_literals(self, value()?, relation, self.value_or_dbcs_literal(n)?, node);
         let no_word = |n: &Rc<Tree>| parts(n).iter().all(|p| matches!(p, Part::Node(_)));
 
         match parts(node).as_slice() {
@@ -333,9 +356,9 @@ impl Lowerer<'_> {
                     _ => unsupported(n),
                 },
                 // WHEN ZERO, for example.
-                "abbreviatedSignCondition" => self.sign(value()?, n),
+                "abbreviatedSignCondition" => self.sign(value()?.0, n),
                 "relationObject" | "abbreviatedDisjunction" | "abbreviatedConjunction" | "abbreviatedNegation" => {
-                    self.condition_about(n, Some(value()?))
+                    self.condition_about(n, Some(value()?.0))
                 }
                 _ => relation(Relation::Equal, n),
             },

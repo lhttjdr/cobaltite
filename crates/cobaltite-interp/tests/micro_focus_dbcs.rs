@@ -155,7 +155,8 @@ fn refusals() {
     let moved = "    MOVE SPACES TO N";
     // DBCS"3" on Windows and NODBCS on UNIX are the defaults (HRCDRHCDIR2I), but DIALECT"MF" sets
     // DBCS"3" (HRCDRHCDIR2P, HRCDRHCDIRB7).
-    refused(&source("", "", data, moved), None, Some(SJIS), "the rules do not tell the platform");
+    let how = format!("the rules do not tell the platform: {}", Platform::HOW_TO_SET);
+    refused(&source("", "", data, moved), None, Some(SJIS), &how);
     refused(&source("", "", data, moved), Some(Platform::Unix), Some(SJIS), "give DBCS or NODBCS in the program");
     // The code page comes from the encoding of the source.
     refused(&source("", "", data, moved), win, None, "the code page of DBCS characters is not known");
@@ -172,7 +173,9 @@ fn refusals() {
     // INIT-BY-TYPE does not list DBCS items (GUID-FC6FFD2F).
     refused_in("INIT-BY-TYPE", "    DISPLAY X", "GUID-FC6FFD2F");
     // DBCS literals only where the manual tells what is done with them.
-    refused_in("", "    DISPLAY N\"日\"", "only in VALUE, MOVE and relation conditions");
+    // CALL and CANCEL by a name of DBCS characters (HRLHLHDBCS12, HRLHLHDBCS13 allow it): not done.
+    refused_in("", "    CALL G\"日\"", "only in VALUE, MOVE, relation conditions");
+    refused_in("", "    INSPECT N REPLACING ALL ZERO BY SPACE", "HRLHLHDBCS01U777");
     refused_in("", "    MOVE N\"日\" TO X", "HRLHLHDBCS16");
     refused_in("", "    MOVE 1 TO N", "HRLHLHDBCS16");
     // The page pads an alphanumeric receiver with DBCS spaces, which it does not have.
@@ -180,4 +183,145 @@ fn refusals() {
     // Three bytes moved to four would need half a DBCS space.
     refused_in("", "    MOVE X3 TO N", "half a DBCS space");
     refused(&source("", "", "01 N PIC N(2) VALUE \"ab\".", "    DISPLAY \"A\""), win, Some(SJIS), "HRLHLHDBCS0X");
+}
+
+/// STRING, UNSTRING and INSPECT: if one item or literal is of class DBCS all are, but the pointers and
+/// counts, which are in DBCS characters (HRLHLHDBCS19, HRLHLHDBCS1A, HRLHLHDBCS15). A DBCS item can be
+/// where an alphanumeric one can (HRLHLHDBCS01S010), and a DBCS literal where an alphanumeric literal can
+/// (HRLHLHDBCS01S014); SPACE is a DBCS literal there (HRLHLHDBCS01U777). The pieces of UNSTRING are moved
+/// as by MOVE (HRLHLHDBCS10), padded with DBCS spaces.
+#[test]
+fn strings() {
+    let data = "01 R.\n   05 N PIC N(4).\n01 AB PIC N(2) VALUE N\"日本\".\n01 B PIC N(1) VALUE N\"あ\".\n\
+                01 P PIC 99.\n01 C PIC 99.\n01 T PIC 99 VALUE 0.\n01 U1 PIC N(2).\n01 U2 PIC N(2).";
+    let procedure = "    MOVE SPACES TO N\n    MOVE 1 TO P\n    STRING AB DELIMITED SIZE B DELIMITED SIZE\n    INTO N WITH POINTER P\n\
+                     \x20   DISPLAY R\n    DISPLAY P\n    MOVE SPACES TO N\n    STRING N\"日本あ\" DELIMITED BY N\"あ\" INTO N\n    DISPLAY R\n\
+                     \x20   MOVE N\"日あ本\" TO N\n    UNSTRING N DELIMITED BY N\"あ\"\n    INTO U1 COUNT IN C U2 TALLYING IN T\n\
+                     \x20   DISPLAY U1 U2\n    DISPLAY C T\n";
+    let inspecting = "    MOVE N\"日日本\" TO N\n    MOVE 0 TO T\n    INSPECT N TALLYING T FOR ALL N\"日\"\n    DISPLAY T\n\
+                      \x20   INSPECT N REPLACING ALL N\"日\" BY N\"あ\"\n    DISPLAY R\n    INSPECT N REPLACING ALL SPACE BY N\"本\"\n    DISPLAY R\n\
+                      \x20   INSPECT N CONVERTING N\"あ\" TO N\"日\"\n    DISPLAY R";
+    let expected = bytes(&[
+        &NICHI, &HON, &A, &SPACE, b"\n04\n",
+        &NICHI, &HON, &SPACE, &SPACE, b"\n",
+        &NICHI, &SPACE, &HON, &SPACE, b"\n01", b"02\n",
+        b"02\n",
+        &A, &A, &HON, &SPACE, b"\n",
+        &A, &A, &HON, &HON, b"\n",
+        &NICHI, &NICHI, &HON, &HON, b"\n",
+    ]);
+    assert_eq!(shown(&source("", "", data, &format!("{procedure}{inspecting}")), SJIS), expected);
+    let data = "01 N PIC N(2).\n01 X PIC X(4).\n01 T PIC 99.";
+    let refused_in = |procedure: &str, expected: &str| refused(&source("", "", data, procedure), Some(Platform::Windows), Some(SJIS), expected);
+    refused_in("    STRING \"ab\" DELIMITED SIZE INTO N", "HRLHLHDBCS19");
+    refused_in("    STRING N DELIMITED SIZE INTO X", "HRLHLHDBCS19");
+    refused_in("    INSPECT X TALLYING T FOR ALL N\"日\"", "HRLHLHDBCS15");
+    refused_in("    INSPECT N TALLYING T FOR ALL \"a\"", "HRLHLHDBCS15");
+    refused_in("    UNSTRING N DELIMITED BY \"a\" INTO N", "HRLHLHDBCS1A");
+    refused_in("    UNSTRING N DELIMITED BY N\"あ\" INTO X", "one is of class DBCS and the other not");
+    refused_in("    UNSTRING X DELIMITED BY \"a\" INTO N", "one is of class DBCS and the other not");
+}
+
+/// A level 88 of an item of class DBCS has DBCS literals, and only it has them (HRLHLHDBCS0X); SPACE is
+/// one (HRLHLHDBCS01U777). The condition compares as relation conditions do (HRLHLHDBCS0ZU902).
+#[test]
+fn level_88() {
+    let data = "01 R.\n   05 N PIC N(2).\n      88 IS-NICHI VALUE N\"日\".\n      88 IS-EMPTY VALUE SPACE.\n      88 IN-RANGE VALUE N\"あ\" THRU N\"日\".";
+    let procedure = "    MOVE N\"日\" TO N\n    IF IS-NICHI DISPLAY \"N\" END-IF\n    IF IN-RANGE DISPLAY \"R\" END-IF\n\
+                     \x20   SET IS-EMPTY TO TRUE\n    IF IS-EMPTY DISPLAY \"E\" END-IF\n    IF NOT IS-NICHI DISPLAY \"-\" END-IF\n\
+                     \x20   SET IS-NICHI TO TRUE\n    DISPLAY R";
+    assert_eq!(shown(&source("", "", data, procedure), SJIS), bytes(&[b"N\nR\nE\n-\n", &NICHI, &SPACE, b"\n"]));
+    let win = Some(Platform::Windows);
+    let program = |data: &str| source("", "", data, "    IF B DISPLAY \"B\" END-IF");
+    refused(&program("01 N PIC N(2).\n   88 B VALUE \"ab\"."), win, Some(SJIS), "HRLHLHDBCS0X");
+    refused(&program("01 X PIC X(4).\n   88 B VALUE N\"日\"."), win, Some(SJIS), "HRLHLHDBCS0X");
+}
+
+/// INITIALIZE: REPLACING DBCS, NATIONAL or NATIONAL-EDITED is for items of class DBCS (HRLHLHDBCS14),
+/// which get a DBCS literal or SPACE as by MOVE (HRLHLHDBCS16, HRLHLHDBCS01U777).
+#[test]
+fn initialize() {
+    let data = "01 G.\n   05 N PIC N(2).\n   05 X PIC X(2) VALUE \"ab\".\n01 Y PIC N(1) VALUE N\"あ\".";
+    let procedure = "    INITIALIZE G REPLACING DBCS BY N\"日\"\n    DISPLAY G\n    INITIALIZE G REPLACING NATIONAL BY N\"本\"\n    DISPLAY G\n\
+                     \x20   INITIALIZE G REPLACING NATIONAL-EDITED BY SPACE\n    DISPLAY G\n    INITIALIZE G REPLACING DBCS BY Y\n    DISPLAY G\n\
+                     \x20   INITIALIZE G\n    DISPLAY G";
+    let expected = bytes(&[
+        &NICHI, &SPACE, b"ab\n",
+        &HON, &SPACE, b"ab\n",
+        &SPACE, &SPACE, b"ab\n",
+        &A, &SPACE, b"ab\n",
+        &SPACE, &SPACE, b"  \n",
+    ]);
+    assert_eq!(shown(&source("", "", data, procedure), SJIS), expected);
+    let win = Some(Platform::Windows);
+    let refused_in = |procedure: &str, expected: &str| refused(&source("", "", data, procedure), win, Some(SJIS), expected);
+    refused_in("    INITIALIZE G REPLACING ALPHANUMERIC BY N\"日\"", "HRLHLHDBCS16");
+    refused_in("    INITIALIZE G REPLACING DBCS BY \"ab\"", "HRLHLHDBCS16");
+    refused_in("    INITIALIZE G REPLACING DBCS BY N\"日\" NATIONAL BY N\"本\"", "HRLHLHDBCS14");
+}
+
+/// A DBCS literal can be where an alphanumeric one can (HRLHLHDBCS01S014): DISPLAY shows its bytes. With
+/// ALL it is a figurative constant (HRLHLHDBCS01S012), here in MOVE.
+#[test]
+fn display_of_literals() {
+    assert_eq!(shown(&source("", "", "01 X PIC X.", "    DISPLAY N\"日\" G\"あ\""), SJIS), bytes(&[&NICHI, &A, b"\n"]));
+    let data = "01 R.\n   05 N PIC N(3).";
+    assert_eq!(shown(&source("", "", data, "    MOVE ALL N\"日あ\" TO N\n    DISPLAY R"), SJIS), bytes(&[&NICHI, &A, &NICHI, b"\n"]));
+}
+
+/// A DBCS literal can be where an alphanumeric literal can (HRLHLHDBCS01S014): in EVALUATE as in relation
+/// conditions (HRLHLHDBCS0ZU902), with ALL as a figurative constant (HRLHLHDBCS01S012), after STOP
+/// (HRLHLHDBCS18), passed BY CONTENT, and in the VALUE of a table.
+#[test]
+fn literals_where_alphanumeric_ones_go() {
+    let data = "01 N PIC N(2) VALUE N\"日\".\n01 T.\n   05 E PIC N(1) OCCURS 3 VALUE N\"本\".";
+    let procedure = "    EVALUATE N\n    WHEN N\"あ\" DISPLAY \"A\"\n    WHEN N\"日\" DISPLAY \"N\"\n    END-EVALUATE\n\
+                     \x20   EVALUATE N\"日\"\n    WHEN N DISPLAY \"S\"\n    END-EVALUATE\n\
+                     \x20   EVALUATE N\n    WHEN N\"あ\" THRU N\"日\" DISPLAY \"R\"\n    END-EVALUATE\n\
+                     \x20   MOVE ALL N\"日\" TO N\n    IF N = ALL N\"日\" DISPLAY \"L\" END-IF\n\
+                     \x20   IF N NOT = ALL N\"あ\" DISPLAY \"M\" END-IF\n    STOP G\"日\"\n    DISPLAY T";
+    let expected = bytes(&[b"N\nS\nR\nL\nM\n", &NICHI, b"\n", &HON, &HON, &HON, b"\n"]);
+    assert_eq!(shown(&source("", "", data, procedure), SJIS), expected);
+    // BY CONTENT to a program in it, whose parameter is of class DBCS (HRLHLHDBCS12).
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let calling = lines(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL \"S\" USING BY CONTENT N\"日本\"\n    STOP RUN.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC N(2).\n\
+         PROCEDURE DIVISION USING L.\n    DISPLAY L\n    GOBACK.\nEND PROGRAM S.\nEND PROGRAM T.",
+    );
+    assert_eq!(shown(&calling, SJIS), bytes(&[&NICHI, &HON, b"\n"]));
+}
+
+/// Where a DBCS literal cannot be: in CURRENCY SIGN, ALPHABET and CLASS (HRLHLHDBCS0P).
+#[test]
+fn literals_which_special_names_refuse() {
+    let win = Some(Platform::Windows);
+    let cases = [
+        ("OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS K.\nSPECIAL-NAMES.\n    ALPHABET K IS G\"日\".", "    DISPLAY X"),
+        ("SPECIAL-NAMES.\n    CLASS K IS G\"日\".", "    IF X IS K DISPLAY X END-IF"),
+        ("SPECIAL-NAMES.\n    CURRENCY SIGN IS G\"日\".", "    DISPLAY X"),
+    ];
+    for (names, procedure) in cases {
+        let environment = format!("CONFIGURATION SECTION.\n{names}");
+        refused(&source("", &environment, "01 X PIC X.", procedure), win, Some(SJIS), "HRLHLHDBCS0P");
+    }
+}
+
+/// What the pages allow, but is not done: names of programs and files of DBCS characters in CANCEL,
+/// CALL and ASSIGN (HRLHLHDBCS12, HRLHLHDBCS13, HRLHLHDBCS0Q), JUSTIFIED DBCS items (HRLHLHDBCS0S), DBCS
+/// edited items (HRLHLHDBCS0T), and DBCS literals as arguments of functions. A PROGRAM-ID of DBCS characters
+/// is no longer forbidden (HRLHLHDBCS0L), and is taken as other names are.
+#[test]
+fn not_done() {
+    let win = Some(Platform::Windows);
+    let literal = "only in VALUE, MOVE, relation conditions";
+    refused(&source("", "", "01 X PIC X.", "    CANCEL G\"日\""), win, Some(SJIS), literal);
+    refused(&source("", "", "01 X PIC X.", "    DISPLAY FUNCTION LENGTH(G\"日本\")"), win, Some(SJIS), literal);
+    let file = source("", "INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO G\"日\".", "01 X PIC X.", "    OPEN INPUT F")
+        .replace("WORKING-STORAGE SECTION.", "FILE SECTION.\n       FD F.\n       01 R PIC X.\n       WORKING-STORAGE SECTION.");
+    refused(&file, win, Some(SJIS), literal);
+    refused(&source("", "", "01 N PIC N(2) JUSTIFIED.", "    MOVE SPACE TO N"), win, Some(SJIS), "justified or edited");
+    refused(&source("", "", "01 G PIC GBG USAGE DISPLAY-1.", "    MOVE SPACE TO G"), win, Some(SJIS), "justified or edited");
+    let named = source("", "", "01 X PIC X.", "    DISPLAY \"A\"").replace("PROGRAM-ID. T.", "PROGRAM-ID. 日本.");
+    assert_eq!(shown(&named, SJIS), b"A\n");
 }

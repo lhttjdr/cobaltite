@@ -3,6 +3,7 @@
 
 mod compile;
 mod detect;
+mod index_cache;
 mod java;
 mod mcs;
 mod probe;
@@ -133,15 +134,18 @@ Commands:
                                    write it to a file.
   export -o <folder>               Write what the index of the project of
                                    --project (or of the current folder) knows
-                                   as CSV files: calls.csv, external.csv,
-                                   missing-copybooks.csv and copybooks.csv.
-                                   It is the index of the desktop application.
+                                   as CSV files: calls.csv, call-graph.csv,
+                                   external.csv, missing-copybooks.csv and
+                                   copybooks.csv. It is the index of the
+                                   desktop application.
   find callers <program>           Print as CSV the calls to a program, those
   find callees <program>           of a program, the shortest chain of calls
   find path <program> <program>    from one to another, the programs which
   find table <table> [<operation>] use a table in EXEC SQL, with SELECT,
-  find copies <copybook>           INSERT and so on, or where a copybook is
-                                   copied, in the project of --project.
+  find copies <copybook>           INSERT and so on, where a copybook is
+  find copybooks <program>         copied, the copybooks of a program, or the
+  find unresolved                  calls whose programs are not all known, in
+                                   the project of --project.
   rules                            Show the rules of --dialect or --rules: the
                                    value of each, how it is known, and the file
                                    it is from.
@@ -153,6 +157,12 @@ Options for run, ir, sql, java, compile, export and find:
                                    for some of the files. Without one, settings
                                    are found by a look at the files. Not together
                                    with the options which tell the same.
+
+Options for export and find:
+  --index <file>                   Where the index is kept between runs, so that
+                                   only what changed is indexed again; by
+                                   default .cobaltite/index.json in the project.
+  --no-cache                       Index all files, and keep nothing.
 
 Options for all commands:
   --format <format>                Source format: FIXED (default), FREE,
@@ -338,6 +348,9 @@ struct Options {
     all: bool,
     /// The folder of the project whose settings are for the sources.
     project: Option<PathBuf>,
+    /// For export and find: where the index is kept between runs, and whether it is.
+    index: Option<PathBuf>,
+    no_cache: bool,
     /// For compile: clang, the runtime, and whether only the LLVM IR is written.
     clang: Option<PathBuf>,
     native_lib: Option<PathBuf>,
@@ -385,6 +398,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         debugging: false,
         all: false,
         project: None,
+        index: None,
+        no_cache: false,
         clang: None,
         native_lib: None,
         emit_llvm: false,
@@ -518,6 +533,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--native-lib" => o.native_lib = Some(PathBuf::from(value(&mut i, a)?)),
             "--emit-llvm" => o.emit_llvm = true,
             "--project" => o.project = Some(PathBuf::from(value(&mut i, a)?)),
+            "--index" => o.index = Some(PathBuf::from(value(&mut i, a)?)),
+            "--no-cache" => o.no_cache = true,
             "--rules" => rules.extend(value(&mut i, a)?.split(',').map(|r| r.trim().to_string())),
             "--strict" => o.strict = true,
             "--directives" => directives.push(value(&mut i, a)?),
@@ -558,6 +575,8 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             return Err("--precompiler-option is only for --sql oracle.".into());
         }
         o.oracle = cobaltite_rules::oracle::OracleOptions::of(&[o.precompiler_options.as_slice()])?;
+        // SQLCHECK and COMMON_PARSER count for strict mode too (crate::pro_cobol::Options).
+        o.syntax = o.syntax.with_pro_cobol_options(&[o.precompiler_options.as_slice()])?;
         // DEFINE= of Pro*COBOL defines a symbol of its conditional precompilation (14-14).
         o.config.defines.extend(cobaltite_rules::oracle::define_symbols(&[o.precompiler_options.as_slice()]));
     }
@@ -678,6 +697,10 @@ fn start() -> ExitCode {
     };
     if o.project.is_some() && !matches!(command.as_str(), "run" | "ir" | "sql" | "java" | "compile" | "export" | "find") {
         eprintln!("--project is only for run, ir, sql, java, compile, export and find.");
+        return ExitCode::from(2);
+    }
+    if (o.index.is_some() || o.no_cache) && !matches!(command.as_str(), "export" | "find") {
+        eprintln!("--index and --no-cache are only for export and find.");
         return ExitCode::from(2);
     }
     match command.as_str() {

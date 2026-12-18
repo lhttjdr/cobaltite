@@ -1152,12 +1152,15 @@ impl Settings {
     /// [MF] The level of DBCS, 0 for NODBCS: given, or else the default of the platform, DBCS"3" on
     /// Windows (HRCDRHCDIR2I). On UNIX the page of DBCS gives NODBCS, but DIALECT"MF", the default
     /// dialect (HRCDRHCDIR2P), sets DBCS"3" (HRCDRHCDIRB7), so there it is not known. The error is why.
-    pub fn dbcs_level(&self) -> Result<u8, &'static str> {
+    pub fn dbcs_level(&self) -> Result<u8, String> {
         match (self.dbcs, self.rules.platform) {
             (Some(level), _) => Ok(level),
             (None, Some(Platform::Windows)) => Ok(3),
-            (None, Some(Platform::Unix)) => Err("as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program"),
-            (None, None) => Err("as the default of DBCS is DBCS\"3\" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform"),
+            (None, Some(Platform::Unix)) => Err(String::from("as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program")),
+            (None, None) => Err(format!(
+                "as the default of DBCS is DBCS\"3\" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform: {}",
+                Platform::HOW_TO_SET
+            )),
         }
     }
 

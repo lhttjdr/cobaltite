@@ -75,7 +75,10 @@ bytes of the items as they are, without converting them. Refused, as the bytes o
 not known: a literal with bytes which are no character of the encoding, as when a file in Shift_JIS is
 read as UTF-8 without `--encoding`; and a character which more than one sequence of bytes of the
 encoding stands for, such as the NEC-selected IBM extensions of Shift_JIS (X'ED40' and X'FA5C' are both
-U+7E8A). N and G literals and `PIC N` of Micro Focus are not changed by this. For `SOURCE-ENCODING` and
+U+7E8A). N and G literals and `PIC N` of Micro Focus are not changed by this. The text of host
+variables of Pro*COBOL is in the character set of NLS_LANG instead, see [the answers of Pro*COBOL](#the-sqlca-and-the-answers-of-procobol).
+`cobaltite java` refuses sources of one program with different encodings, as it lowers the literals
+of all in one. For `SOURCE-ENCODING` and
 `RUNTIME-ENCODING` of Micro Focus see [compatibility.md](compatibility.md).
 
 ## Keys
@@ -318,12 +321,16 @@ symbols, and these are not refused.
 In SQL it is the reserved words of PL/SQL which Pro\*COBOL refuses as names: it "generates an error when
 PL/SQL reserved words are used in SQL statements", unless they are in double quotes (SQLCHECK: 14-28 of
 the Programmer's Guide 10.2, the same in 8.1.5 to 26; 7-35 of 8.0.5 and chapter 6 of the Precompilers
-1.8 Programmer's Guide with SQLCHECK=SYNTAX or SEMANTICS, SYNTAX being its default). Strict mode with
+1.8 Programmer's Guide with SQLCHECK=SYNTAX or SEMANTICS, SYNTAX being its default). With SQLCHECK=NONE
+of 1.8 and 8.0.5, in `precompiler-options`, with `--precompiler-option`, or in EXEC ORACLE OPTION from
+where it is on, they are not reported; from 8.1.5 on SQLCHECK has no NONE (14-28 of 10.2), which is
+then refused, and SQLCHECK in the program cannot be higher than from outside it (7-35 of 8.0.5). Strict mode with
 `--sql oracle` reports them with the list of the PL/SQL of the same release: appendix E or F of the
 PL/SQL User's Guide and Reference 2.3 (for 1.8), 8.0, 8.1.5, 8.1.6 (8.1.6 and 8.1.7), 9.0.1 and 9.2
 (9.2 and 10.1), and Table D-1 of 10.2, and of the PL/SQL Language Reference 11.1 and 11.2 to 26 (85
-words, the same in all of them). The list of 9.0.1 ends after TYPE, in its HTML and PDF; that of 2.3 is
-an image. They are reported where a name names a database object: a table, its schema and alias, the
+words, the same in all of them). The list of 9.0.1 breaks off after TYPE, at "UI", in its HTML, its PDF and the copy of the
+Wayback Machine; up to there it is that of 9.2 word for word, and the 21 words of 9.2 after TYPE are in
+the lists of 8.1.6 and 9.2 both, so they are taken for 9.0 too. That of 2.3 is an image. They are reported where a name names a database object: a table, its schema and alias, the
 alias of a column, and the columns of DECLARE TABLE, of the lists of INSERT and SET and of expressions;
 not the pseudocolumns and functions without arguments which are reserved words, CURRVAL, LEVEL,
 NEXTVAL, ROWID (also after a table), ROWLABEL, ROWNUM, SYSDATE, UID and USER (Tables 3-2 and 3-3 of the
@@ -809,9 +816,33 @@ A number with more decimals than a host variable of `COMP`, `COMP-4`, `COMP-5`, 
 those decimals: "digits after the decimal point are truncated" (4-5, 4-6). For a numeric `DISPLAY` item
 the guide does not tell it, and it is refused. Numbers in `rows` and from the database can have up to 38
 digits and an exponent from -130 to 125, as Oracle's NUMBER (SQL Language Reference 23, 2-12); one
-beyond that is refused. With an encoding other than UTF-8, text of host variables which is not ASCII is
-refused, in both directions: Pro*COBOL takes it in the character set of NLS_LANG or of NLS_NCHAR (12.2,
-4.9.7, 4-33 and 4-34), which the description does not give and which need not be that of the source.
+beyond that is refused. Pro*COBOL takes the text of host variables in the character set of NLS_LANG, and
+that of `PIC N` in the one of NLS_NCHAR, or of NLS_LANG when NLS_NCHAR is not set (12.2, 4.9.7, 4-33
+and 4-34): the description gives them in `environment`, such as
+`environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }`, and `NLS_LANG = false` for one which is not
+set, which is then AMERICAN_AMERICA.US7ASCII (Database Globalization Support Guide 19 and 23, "Choosing a
+Locale with the NLS_LANG Environment Variable"). The bytes of host variables are read and written in that
+character set, whatever the encoding of the source; text which is only ASCII needs neither. The
+character sets are US7ASCII, AL32UTF8, UTF8 (characters beyond U+FFFF refused), JA16SJIS, JA16SJISTILDE,
+JA16EUC, JA16EUCTILDE and, for NLS_NCHAR, AL16UTF16; NLS_LANG must name its character set, as the
+default one of each language is not used. The Globalization Support Guide does not give the mappings of
+the Japanese sets, only that JA16SJISTILDE and JA16EUCTILDE differ from JA16SJIS and JA16EUC in the wave
+dash and the tilde (23, Table A-4); so they are those of Oracle AI Database 26ai Free 23.26.4.0.0,
+taken for every code and every character of the BMP (UTL_I18N, and SQL*Plus with NLS_LANG for some):
+JA16SJISTILDE is Shift_JIS as Windows has it, with the NEC and IBM extensions and the characters of
+users (X'F040' to X'F9FC', U+E000 to U+E757), and JA16SJIS the same with X'8160' U+301C instead of
+U+FF5E; JA16EUC has JIS X 0208, half-width katakana and JIS X 0212, with X'A1C1' U+301C (U+FF5E in
+JA16EUCTILDE), X'A1C2' U+2016 and X'A1DD' U+2212, and not the rows of NEC and IBM. A character goes
+to its code, some more to the code of one like them as Oracle does (U+FF5E and U+301C both to X'8160',
+U+2016 to X'8161', U+00A5 to X'5C', U+00C0 to X'41'), and any other to the replacement character
+X'8148' or X'A1A9'; bytes which are no character are U+FFFD. Refused: X'EAA5' to X'EAFC' of
+Shift_JIS, for some of which Oracle Free gives characters which are no mapping, and the characters
+which it puts as those (such as U+00EA); and a first byte at the end of the text or before a byte
+which cannot follow it, for which Oracle gives an error or which were not tried. `PIC N` holds UTF-16 here, so
+its character set must be AL16UTF16; another is refused. Text cut for a host variable is cut before a
+character of the client character set, and the indicator gets its length in bytes of it, as real Oracle
+does (tests/oracle/nls.cbl). For the other precompilers, text which is not ASCII is refused with an
+encoding other than UTF-8.
 
 ### Options of Pro*COBOL
 

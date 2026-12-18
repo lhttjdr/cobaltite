@@ -1,0 +1,539 @@
+//! The character set of the client of Oracle, in which Pro*COBOL takes and gives the text of host
+//! variables: that of NLS_LANG for PIC X, and that of NLS_NCHAR, or else of NLS_LANG, for PIC N
+//! (Pro*COBOL Programmer's Guide 12.2, 4.9 and 4.9.7, 4-31 to 4-34). Without NLS_LANG it is
+//! AMERICAN_AMERICA.US7ASCII (Database Globalization Support Guide 19 and 23, "Choosing a Locale
+//! with the NLS_LANG Environment Variable").
+//!
+//! JA16SJIS and JA16EUC are Shift-JIS and EUC of Japanese; JA16SJISTILDE and JA16EUCTILDE are
+//! "the same ... except for the way that the wave dash and the tilde are mapped to and from
+//! Unicode" (Globalization Support Guide 23, Table A-4). The guides do not give the mappings, so
+//! they are those of Oracle AI Database 26ai Free 23.26.4.0.0 (gvenzl/oracle-free:23-slim), taken
+//! by UTL_I18N for every code of the sets and every character of the BMP, and checked for some
+//! through SQL*Plus with NLS_LANG:
+//!
+//! - JA16SJISTILDE takes bytes as Shift_JIS of the Encoding Standard (that of Windows: the NEC
+//!   and IBM extensions, X'8160' U+FF5E, X'8161' U+2225, X'817C' U+FF0D, X'8191' U+FFE0, X'8192'
+//!   U+FFE1, X'81CA' U+FFE2, the user-defined X'F040' to X'F9FC' U+E000 to U+E757); JA16SJIS
+//!   the same, but X'8160' is U+301C.
+//! - JA16EUC has JIS X 0208 with X'A1C1' U+301C, X'A1C2' U+2016 and X'A1DD' U+2212 (U+FF5E in
+//!   JA16EUCTILDE), half-width katakana after X'8E', and JIS X 0212 after X'8F', but not the
+//!   rows of NEC (X'AD') and IBM (X'F9' to X'FC').
+//! - Bytes which are no character are U+FFFD: a lone byte (and a first byte of a row which has
+//!   none, of Shift-JIS) for itself, two bytes of a code which has none for both.
+//! - Refused: X'EAA5' to X'EAFC' of Shift-JIS, which are no character, but for some of which
+//!   Oracle gives characters which are no mapping, and the characters which it puts as those
+//!   ([`GARBLED_SJIS`]); and, as for no character set it is known, a first byte at the end of the
+//!   text, or before a byte which cannot follow it.
+//! - A character goes to its code, and some more to that of a character like them, such as
+//!   U+00A5 and U+301C to X'5C' and X'8160' of JA16SJISTILDE, and U+00C0 to X'41' (the tables
+//!   [`ONE_WAY_SJIS`] and so on); any other to the replacement character, X'8148' and X'A1A9'.
+
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+use encoding_rs::{EUC_JP, SHIFT_JIS};
+
+/// A character set of the client.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Charset {
+    UsAscii,
+    /// AL32UTF8: UTF-8.
+    Al32Utf8,
+    /// UTF8: UTF-8 with the characters beyond U+FFFF as surrogates (CESU-8), which are refused.
+    Utf8,
+    /// JA16SJIS, and JA16SJISTILDE with `tilde`.
+    ShiftJis { tilde: bool },
+    /// JA16EUC, and JA16EUCTILDE with `tilde`.
+    Euc { tilde: bool },
+    /// AL16UTF16, which only NLS_NCHAR can have (4-33).
+    Al16Utf16,
+}
+
+/// Where Oracle Free 23.26.4 shows the mappings of the Japanese sets: see the module.
+pub(crate) const ORACLE_FREE: &str = "Oracle AI Database 26ai Free 23.26.4.0.0";
+
+const REPLACEMENT_SJIS: &[u8] = b"\x81\x48";
+const REPLACEMENT_EUC: &[u8] = b"\xA1\xA9";
+
+/// The characters which Oracle Free 23.26.4 puts as the code of another one, with that code: for
+/// JA16SJIS and JA16SJISTILDE beyond the Shift_JIS of the Encoding Standard, and for JA16EUC and
+/// JA16EUCTILDE beyond the codes of their characters (U+301C is that of X'8160' and X'A1C1' of
+/// JA16SJIS and JA16EUC).
+const ONE_WAY_SJIS: &[(char, u32)] = &[
+    ('\u{00A1}', 0x21), ('\u{00A2}', 0x8191), ('\u{00A3}', 0x8192), ('\u{00A6}', 0x7C), ('\u{00A9}', 0x63), ('\u{00AA}', 0x61),
+    ('\u{00AB}', 0x81E1), ('\u{00AC}', 0x81CA), ('\u{00AD}', 0x2D), ('\u{00AE}', 0x52), ('\u{00AF}', 0x8150), ('\u{00B2}', 0x32),
+    ('\u{00B3}', 0x33), ('\u{00B5}', 0x83CA), ('\u{00B7}', 0x8145), ('\u{00B8}', 0x8143), ('\u{00B9}', 0x31), ('\u{00BA}', 0x6F),
+    ('\u{00BB}', 0x81E2), ('\u{00C0}', 0x41), ('\u{00C1}', 0x41), ('\u{00C2}', 0x41), ('\u{00C3}', 0x41), ('\u{00C4}', 0x41),
+    ('\u{00C5}', 0x41), ('\u{00C6}', 0x41), ('\u{00C7}', 0x43), ('\u{00C8}', 0x45), ('\u{00C9}', 0x45), ('\u{00CA}', 0x45),
+    ('\u{00CB}', 0x45), ('\u{00CC}', 0x49), ('\u{00CD}', 0x49), ('\u{00CE}', 0x49), ('\u{00CF}', 0x49), ('\u{00D0}', 0x44),
+    ('\u{00D1}', 0x4E), ('\u{00D2}', 0x4F), ('\u{00D3}', 0x4F), ('\u{00D4}', 0x4F), ('\u{00D5}', 0x4F), ('\u{00D6}', 0x4F),
+    ('\u{00D8}', 0x4F), ('\u{00D9}', 0x55), ('\u{00DA}', 0x55), ('\u{00DB}', 0x55), ('\u{00DC}', 0x55), ('\u{00DD}', 0x59),
+    ('\u{00DE}', 0x54), ('\u{00DF}', 0x73), ('\u{00E0}', 0x61), ('\u{00E1}', 0x61), ('\u{00E2}', 0x61), ('\u{00E3}', 0x61),
+    ('\u{00E4}', 0x61), ('\u{00E5}', 0x61), ('\u{00E6}', 0x61), ('\u{00E7}', 0x63), ('\u{00E8}', 0x65), ('\u{00E9}', 0x65),
+    ('\u{00EB}', 0x65), ('\u{00EC}', 0x69), ('\u{00ED}', 0x69), ('\u{00EE}', 0x69), ('\u{00EF}', 0x69), ('\u{00F0}', 0x64),
+    ('\u{00F1}', 0x6E), ('\u{00F2}', 0x6F), ('\u{00F3}', 0x6F), ('\u{00F4}', 0x6F), ('\u{00F5}', 0x6F), ('\u{00F6}', 0x6F),
+    ('\u{00F8}', 0x6F), ('\u{00F9}', 0x75), ('\u{00FA}', 0x75), ('\u{00FB}', 0x75), ('\u{00FC}', 0x75), ('\u{00FD}', 0x79),
+    ('\u{00FE}', 0x74), ('\u{00FF}', 0x79), ('\u{2014}', 0x815C), ('\u{2016}', 0x8161), ('\u{301C}', 0x8160), ('\u{3094}', 0x8394),
+    ('\u{4D65}', 0x8D56),
+];
+const ONE_WAY_EUC: &[(char, u32)] = &[
+    ('\u{00A2}', 0xA1F1), ('\u{00A3}', 0xA1F2), ('\u{00A5}', 0x5C), ('\u{00AC}', 0xA2CC), ('\u{0303}', 0x8FA2B7), ('\u{0304}', 0x8FA2B4),
+    ('\u{0306}', 0x8FA2AF), ('\u{0307}', 0x8FA2B2), ('\u{030A}', 0x8FA2B6), ('\u{030B}', 0x8FA2B3), ('\u{030C}', 0x8FA2B0), ('\u{030D}', 0x8FA2B8),
+    ('\u{0327}', 0x8FA2B1), ('\u{0328}', 0x8FA2B5), ('\u{0344}', 0x8FA2B9), ('\u{2014}', 0xA1BD), ('\u{2225}', 0xA1C2), ('\u{301C}', 0xA1C1),
+    ('\u{FF0D}', 0xA1DD),
+];
+
+/// The codes X'EAA5' to X'EAFC' of JA16SJIS, which are no character, for which Oracle Free 23.26.4 gives
+/// characters which are no mapping of Shift-JIS (some read as ASCII are "SJIS TO UTF2"), and the
+/// characters which it puts as some of them: both are refused.
+const GARBLED_SJIS: std::ops::RangeInclusive<u16> = 0xEAA5..=0xEAFC;
+const TO_GARBLED_SJIS: [char; 11] =
+    ['\u{00EA}', '\u{0110}', '\u{2054}', '\u{4632}', '\u{4953}', '\u{4F20}', '\u{5554}', '\u{6C78}', '\u{7332}', '\u{800F}', '\u{8083}'];
+
+impl Charset {
+    /// That of a name of Oracle.
+    pub(crate) fn of(name: &str) -> Result<Charset, String> {
+        Ok(match name.trim().to_ascii_uppercase().as_str() {
+            "US7ASCII" => Charset::UsAscii,
+            "AL32UTF8" => Charset::Al32Utf8,
+            "UTF8" => Charset::Utf8,
+            "JA16SJIS" => Charset::ShiftJis { tilde: false },
+            "JA16SJISTILDE" => Charset::ShiftJis { tilde: true },
+            "JA16EUC" => Charset::Euc { tilde: false },
+            "JA16EUCTILDE" => Charset::Euc { tilde: true },
+            "AL16UTF16" => Charset::Al16Utf16,
+            other => {
+                return Err(format!(
+                    "not supported: the character set {other}; those which are are US7ASCII, AL32UTF8, UTF8, JA16SJIS, JA16SJISTILDE, \
+                     JA16EUC, JA16EUCTILDE and, for NLS_NCHAR, AL16UTF16"
+                ))
+            }
+        })
+    }
+
+    /// That of a value of NLS_LANG, `language_territory.charset`. Without the character set it is
+    /// the default one of the language (Globalization Support Guide), which is not known here.
+    pub(crate) fn of_nls_lang(value: &str) -> Result<(String, Charset), String> {
+        let Some((_, name)) = value.rsplit_once('.').filter(|(_, n)| !n.trim().is_empty()) else {
+            return Err(format!(
+                "not supported: NLS_LANG = {value:?} without a character set, which is then the default one of the language, which is not \
+                 known here: NLS_LANG has to be language_territory.charset, such as JAPANESE_JAPAN.JA16SJIS"
+            ));
+        };
+        let charset = Charset::of(name)?;
+        if charset == Charset::Al16Utf16 {
+            return Err("NLS_LANG cannot have AL16UTF16, which is for NLS_NCHAR (Pro*COBOL Programmer's Guide 12.2, 4-31)".to_string());
+        }
+        Ok((name.trim().to_ascii_uppercase(), charset))
+    }
+
+    /// The characters of the bytes of a host variable.
+    pub(crate) fn decode(self, bytes: &[u8]) -> Result<String, String> {
+        match self {
+            Charset::ShiftJis { tilde } => return decode_sjis(tilde, bytes),
+            Charset::Euc { tilde } => return decode_euc(tilde, bytes),
+            Charset::Al16Utf16 => {
+                if bytes.len() % 2 != 0 {
+                    return Err(no(&bytes[bytes.len() - 1..]));
+                }
+                let units: Vec<u16> = bytes.chunks(2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
+                return String::from_utf16(&units).map_err(|_| "it has a surrogate without its other half".to_string());
+            }
+            _ => {}
+        }
+        let mut out = String::new();
+        let mut at = 0;
+        while at < bytes.len() {
+            let b = bytes[at];
+            if b < 0x80 {
+                out.push(b as char);
+                at += 1;
+                continue;
+            }
+            let n = match b {
+                _ if self == Charset::UsAscii => return Err(no(&bytes[at..at + 1])),
+                0xC2..=0xDF => 2,
+                0xE0..=0xEF => 3,
+                0xF0..=0xF4 if self == Charset::Al32Utf8 => 4,
+                _ => return Err(no(&bytes[at..at + 1])),
+            };
+            match bytes.get(at..at + n).and_then(|s| std::str::from_utf8(s).ok()) {
+                Some(s) => out.push_str(s),
+                None => return Err(no(&bytes[at..(at + n).min(bytes.len())])),
+            }
+            at += n;
+        }
+        Ok(out)
+    }
+
+    /// The bytes of a text in this set. `Err` has a character which it does not have (the Japanese
+    /// sets put the replacement character for those), or of JA16SJIS one which Oracle puts as bytes
+    /// which are no character.
+    pub(crate) fn encode(self, text: &str) -> Result<Vec<u8>, char> {
+        let mut out = Vec::new();
+        for c in text.chars() {
+            out.extend(self.encode_char(c)?);
+        }
+        Ok(out)
+    }
+
+    pub(crate) fn encode_char(self, c: char) -> Result<Vec<u8>, char> {
+        match self {
+            Charset::Al16Utf16 => Ok(c.encode_utf16(&mut [0; 2]).iter().flat_map(|u| u.to_be_bytes()).collect()),
+            _ if c.is_ascii() => Ok(vec![c as u8]),
+            Charset::UsAscii => Err(c),
+            Charset::Utf8 if u32::from(c) > 0xFFFF => Err(c),
+            Charset::Al32Utf8 | Charset::Utf8 => Ok(c.encode_utf8(&mut [0; 4]).as_bytes().to_vec()),
+            Charset::ShiftJis { .. } => encode_sjis(c),
+            Charset::Euc { tilde } => Ok(encode_euc(tilde, c)),
+        }
+    }
+}
+
+fn decode_sjis(tilde: bool, bytes: &[u8]) -> Result<String, String> {
+    let mut out = String::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        let b = bytes[at];
+        match b {
+            0x00..=0x7F => out.push(b as char),
+            0xA1..=0xDF => out.push(kana(b)),
+            0x80 | 0xA0 | 0xFD..=0xFF | 0x85 | 0x86 | 0xEB | 0xEC | 0xEF => out.push('\u{FFFD}'),
+            _ => {
+                let pair = match bytes.get(at + 1) {
+                    Some(&t @ (0x40..=0x7E | 0x80..=0xFC)) => [b, t],
+                    _ => return Err(not_known(&bytes[at..(at + 2).min(bytes.len())])),
+                };
+                if GARBLED_SJIS.contains(&u16::from_be_bytes(pair)) {
+                    return Err(garbled(&pair));
+                }
+                let c = match pair {
+                    [0x81, 0x60] if !tilde => Some('\u{301C}'),
+                    _ => one(SHIFT_JIS.decode_without_bom_handling_and_without_replacement(&pair).as_deref()),
+                };
+                out.push(c.unwrap_or('\u{FFFD}'));
+                at += 1;
+            }
+        }
+        at += 1;
+    }
+    Ok(out)
+}
+
+fn decode_euc(tilde: bool, bytes: &[u8]) -> Result<String, String> {
+    let mut out = String::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        let b = bytes[at];
+        let n = match b {
+            0x00..=0x7F => {
+                out.push(b as char);
+                1
+            }
+            0x8E => match bytes.get(at + 1) {
+                Some(&k @ 0xA1..=0xDF) => {
+                    out.push(kana(k));
+                    2
+                }
+                _ => return Err(not_known(&bytes[at..(at + 2).min(bytes.len())])),
+            },
+            0x8F | 0xA1..=0xFE => {
+                let n = if b == 0x8F { 3 } else { 2 };
+                let code = &bytes[at..(at + n).min(bytes.len())];
+                if code.len() < n || !code[n - 2..].iter().all(|t| (0xA1..=0xFE).contains(t)) {
+                    return Err(not_known(code));
+                }
+                out.push(euc_char(tilde, code).unwrap_or('\u{FFFD}'));
+                n
+            }
+            _ => return Err(not_known(&bytes[at..at + 1])),
+        };
+        at += n;
+    }
+    Ok(out)
+}
+
+/// The character of a code of JA16EUC of two or three bytes, if it has one.
+fn euc_char(tilde: bool, code: &[u8]) -> Option<char> {
+    match code {
+        [0xA1, 0xC1] => Some(if tilde { '\u{FF5E}' } else { '\u{301C}' }),
+        [0xA1, 0xC2] => Some('\u{2016}'),
+        [0xA1, 0xDD] => Some('\u{2212}'),
+        [0xAD | 0xF9..=0xFC, _] => None,
+        _ => one(EUC_JP.decode_without_bom_handling_and_without_replacement(code).as_deref()),
+    }
+}
+
+fn encode_sjis(c: char) -> Result<Vec<u8>, char> {
+    let code = u32::from(c);
+    if TO_GARBLED_SJIS.contains(&c) {
+        return Err(c);
+    }
+    if (0xE000..=0xE757).contains(&code) {
+        let (row, cell) = ((code - 0xE000) / 188, (code - 0xE000) % 188);
+        let trail = 0x40 + cell + u32::from(cell >= 0x3F);
+        return Ok(vec![(0xF0 + row) as u8, trail as u8]);
+    }
+    if c != '\u{80}' && c != '\u{203E}' {
+        let mut buffer = [0; 4];
+        let (bytes, _, unmappable) = SHIFT_JIS.encode(c.encode_utf8(&mut buffer));
+        if !unmappable {
+            return Ok(bytes.into_owned());
+        }
+    }
+    Ok(one_way(ONE_WAY_SJIS, c).unwrap_or_else(|| REPLACEMENT_SJIS.to_vec()))
+}
+
+fn encode_euc(tilde: bool, c: char) -> Vec<u8> {
+    static CODES: OnceLock<[HashMap<char, Vec<u8>>; 2]> = OnceLock::new();
+    let codes = &CODES.get_or_init(|| [euc_codes(false), euc_codes(true)])[usize::from(tilde)];
+    if let Some(bytes) = codes.get(&c) {
+        return bytes.clone();
+    }
+    one_way(ONE_WAY_EUC, c).unwrap_or_else(|| REPLACEMENT_EUC.to_vec())
+}
+
+/// The code of each character of JA16EUC: that of JIS X 0208 before that of JIS X 0212.
+fn euc_codes(tilde: bool) -> HashMap<char, Vec<u8>> {
+    let mut codes = HashMap::new();
+    for k in 0xA1..=0xDF {
+        codes.insert(kana(k), vec![0x8E, k]);
+    }
+    for prefix in [&[][..], &[0x8F]] {
+        for first in 0xA1..=0xFE {
+            for second in 0xA1..=0xFE {
+                let code: Vec<u8> = prefix.iter().copied().chain([first, second]).collect();
+                if let Some(c) = euc_char(tilde, &code) {
+                    codes.entry(c).or_insert(code);
+                }
+            }
+        }
+    }
+    codes
+}
+
+fn one_way(table: &[(char, u32)], c: char) -> Option<Vec<u8>> {
+    let (_, code) = table.iter().find(|(d, _)| *d == c)?;
+    Some(code.to_be_bytes().into_iter().skip_while(|b| *b == 0).collect())
+}
+
+fn kana(b: u8) -> char {
+    char::from_u32(0xFF61 + u32::from(b - 0xA1)).expect("a half-width katakana")
+}
+
+fn one(text: Option<&str>) -> Option<char> {
+    let mut chars = text?.chars();
+    chars.next().filter(|_| chars.next().is_none())
+}
+
+fn no(bytes: &[u8]) -> String {
+    format!("the bytes X'{}' are no character of it", hex(bytes))
+}
+
+fn not_known(bytes: &[u8]) -> String {
+    format!(
+        "the bytes X'{}' are no character of it, and it is not known what Oracle takes for them ({ORACLE_FREE} gives U+FFFD for other \
+         bytes which are none, but an error for a first byte at the end)",
+        hex(bytes)
+    )
+}
+
+fn garbled(bytes: &[u8]) -> String {
+    format!(
+        "not supported: the bytes X'{}', which are no character of it, and for which {ORACLE_FREE} gives characters which \
+         are no mapping of Shift-JIS (X'EAA5' to X'EAFC')",
+        hex(bytes)
+    )
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02X}")).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sjis(tilde: bool) -> Charset {
+        Charset::ShiftJis { tilde }
+    }
+    fn euc(tilde: bool) -> Charset {
+        Charset::Euc { tilde }
+    }
+    fn decoded(set: Charset, bytes: &[u8]) -> String {
+        set.decode(bytes).unwrap()
+    }
+    fn encoded(set: Charset, c: char) -> Vec<u8> {
+        set.encode_char(c).unwrap()
+    }
+
+    #[test]
+    fn character_sets_of_the_client() {
+        let sjis = Charset::of("JA16SJIS").unwrap();
+        // あ日, the half-width katakana ｱ, and ASCII.
+        assert_eq!(sjis.decode(b"A\x82\xa0\x93\xfa\xb1"), Ok("A\u{3042}\u{65E5}\u{FF71}".to_string()));
+        assert_eq!(sjis.encode("A\u{3042}\u{65E5}\u{FF71}"), Ok(b"A\x82\xa0\x93\xfa\xb1".to_vec()));
+        assert_eq!(Charset::of("ja16sjistilde"), Ok(sjis_of(true)));
+        let euc = Charset::of("JA16EUC").unwrap();
+        assert_eq!(euc.decode(b"\xa4\xa2\xc6\xfc\x8e\xb1"), Ok("\u{3042}\u{65E5}\u{FF71}".to_string()));
+        assert_eq!(euc.encode("\u{3042}\u{65E5}\u{FF71}"), Ok(b"\xa4\xa2\xc6\xfc\x8e\xb1".to_vec()));
+        assert_eq!(Charset::of("JA16EUCTILDE"), Ok(Charset::Euc { tilde: true }));
+        let utf8 = Charset::of("AL32UTF8").unwrap();
+        assert_eq!(utf8.decode("\u{3042}\u{1F600}".as_bytes()), Ok("\u{3042}\u{1F600}".to_string()));
+        assert_eq!(Charset::Utf8.encode("\u{1F600}"), Err('\u{1F600}'));
+        assert!(Charset::UsAscii.decode(b"\x82\xa0").unwrap_err().contains("X'82' are no character"));
+        assert_eq!(Charset::UsAscii.encode("\u{3042}"), Err('\u{3042}'));
+        assert_eq!(Charset::Al16Utf16.encode("A\u{3042}"), Ok(b"\x00A\x30\x42".to_vec()));
+        assert!(Charset::of("WE8EBCDIC37").unwrap_err().starts_with("not supported: the character set WE8EBCDIC37"));
+        assert_eq!(Charset::of_nls_lang("JAPANESE_JAPAN.JA16SJIS"), Ok(("JA16SJIS".to_string(), sjis_of(false))));
+        assert!(Charset::of_nls_lang("JAPANESE_JAPAN").unwrap_err().contains("without a character set"));
+        assert!(Charset::of_nls_lang("AMERICAN_AMERICA.AL16UTF16").unwrap_err().contains("for NLS_NCHAR"));
+    }
+
+    fn sjis_of(tilde: bool) -> Charset {
+        sjis(tilde)
+    }
+
+    /// The characters which other tables of Shift-JIS map differently, as Oracle Free 23.26.4
+    /// maps them (UTL_I18N for all codes, SQL*Plus with NLS_LANG for these), with the TILDE sets
+    /// differing in the wave dash only, as the Globalization Support Guide 23 tells (Table A-4).
+    #[test]
+    fn wave_dash_and_the_others_as_oracle_free_maps_them() {
+        for tilde in [false, true] {
+            let (s, e) = (sjis(tilde), euc(tilde));
+            // 〜: X'8160' and X'A1C1' are U+301C, or U+FF5E with TILDE; both go to them, but
+            // U+FF5E of JA16EUC goes to the tilde of JIS X 0212.
+            let wave = if tilde { "\u{FF5E}" } else { "\u{301C}" };
+            assert_eq!(decoded(s, b"\x81\x60"), wave);
+            assert_eq!(decoded(e, b"\xA1\xC1"), wave);
+            assert_eq!(encoded(s, '\u{301C}'), b"\x81\x60");
+            assert_eq!(encoded(s, '\u{FF5E}'), b"\x81\x60");
+            assert_eq!(encoded(e, '\u{301C}'), b"\xA1\xC1");
+            assert_eq!(encoded(e, '\u{FF5E}'), if tilde { &b"\xA1\xC1"[..] } else { b"\x8F\xA2\xB7" });
+            assert_eq!(decoded(e, b"\x8F\xA2\xB7"), "\u{FF5E}");
+            // ‖ − ¢ £ ¬ — and ＼: the code of Shift-JIS is the character of Windows, that of EUC
+            // the one of JIS (but for the signs); the other goes to the same code.
+            for (code, ours, other) in [
+                (&b"\x81\x61"[..], '\u{2225}', '\u{2016}'),
+                (b"\x81\x7C", '\u{FF0D}', '\u{2212}'),
+                (b"\x81\x91", '\u{FFE0}', '\u{00A2}'),
+                (b"\x81\x92", '\u{FFE1}', '\u{00A3}'),
+                (b"\x81\xCA", '\u{FFE2}', '\u{00AC}'),
+                (b"\x81\x5C", '\u{2015}', '\u{2014}'),
+            ] {
+                assert_eq!(decoded(s, code), ours.to_string(), "{code:X?}");
+                assert_eq!(encoded(s, ours), code);
+                assert_eq!(encoded(s, other), code);
+            }
+            for (code, ours, other) in [
+                (&b"\xA1\xC2"[..], '\u{2016}', '\u{2225}'),
+                (b"\xA1\xDD", '\u{2212}', '\u{FF0D}'),
+                (b"\xA1\xF1", '\u{FFE0}', '\u{00A2}'),
+                (b"\xA1\xF2", '\u{FFE1}', '\u{00A3}'),
+                (b"\xA2\xCC", '\u{FFE2}', '\u{00AC}'),
+                (b"\xA1\xBD", '\u{2015}', '\u{2014}'),
+            ] {
+                assert_eq!(decoded(e, code), ours.to_string(), "{code:X?}");
+                assert_eq!(encoded(e, ours), code);
+                assert_eq!(encoded(e, other), code);
+            }
+            assert_eq!(decoded(s, b"\x81\x5F"), "\u{FF3C}");
+            assert_eq!(decoded(e, b"\xA1\xC0"), "\u{FF3C}");
+            // ¥ goes to X'5C', which is the backslash; ‾ to the replacement character.
+            assert_eq!(decoded(s, b"\x5C\x7E"), "\\~");
+            assert_eq!(encoded(s, '\u{00A5}'), b"\x5C");
+            assert_eq!(encoded(e, '\u{00A5}'), b"\x5C");
+            assert_eq!(encoded(s, '\u{203E}'), b"\x81\x48");
+            assert_eq!(encoded(e, '\u{203E}'), b"\xA1\xA9");
+        }
+    }
+
+    /// The extensions of NEC and IBM, and the characters defined by users, as Oracle Free 23.26.4
+    /// maps them.
+    #[test]
+    fn extensions_and_characters_of_users_as_oracle_free_maps_them() {
+        for tilde in [false, true] {
+            let (s, e) = (sjis(tilde), euc(tilde));
+            // Shift-JIS: the row 13 of NEC (①, Ⅰ, Ⅸ, №, ≒), the NEC-selected IBM extensions
+            // (X'ED40' 纊, X'EEEF' ⅰ) and the IBM ones (X'FA5C' 纊, X'FA40' ⅰ, X'FA54' ￢); a
+            // character goes to the code of IBM, or of JIS X 0208 when it has one.
+            for (code, c) in [
+                (&b"\x87\x40"[..], '\u{2460}'),
+                (b"\x87\x54", '\u{2160}'),
+                (b"\x87\x5C", '\u{2168}'),
+                (b"\x87\x82", '\u{2116}'),
+                (b"\x87\x90", '\u{2252}'),
+                (b"\xED\x40", '\u{7E8A}'),
+                (b"\xEE\xEF", '\u{2170}'),
+                (b"\xFA\x5C", '\u{7E8A}'),
+                (b"\xFA\x40", '\u{2170}'),
+                (b"\xFA\x54", '\u{FFE2}'),
+                (b"\xFA\x55", '\u{FFE4}'),
+            ] {
+                assert_eq!(decoded(s, code), c.to_string(), "{code:X?}");
+            }
+            for (c, code) in [
+                ('\u{2460}', &b"\x87\x40"[..]),
+                ('\u{2160}', b"\x87\x54"),
+                ('\u{2116}', b"\x87\x82"),
+                ('\u{2252}', b"\x81\xE0"),
+                ('\u{2261}', b"\x81\xDF"),
+                ('\u{222B}', b"\x81\xE7"),
+                ('\u{2235}', b"\x81\xE6"),
+                ('\u{7E8A}', b"\xFA\x5C"),
+                ('\u{2170}', b"\xFA\x40"),
+                ('\u{FFE4}', b"\xFA\x55"),
+            ] {
+                assert_eq!(encoded(s, c), code, "U+{:04X}", u32::from(c));
+            }
+            // The characters of users: X'F040' to X'F9FC' are U+E000 to U+E757.
+            assert_eq!(decoded(s, b"\xF0\x40\xF0\x7E\xF0\x80\xF9\xFC"), "\u{E000}\u{E03E}\u{E03F}\u{E757}");
+            assert_eq!(encoded(s, '\u{E03F}'), b"\xF0\x80");
+            assert_eq!(encoded(s, '\u{E757}'), b"\xF9\xFC");
+            assert_eq!(encoded(s, '\u{E758}'), b"\x81\x48");
+            // EUC has none of these: X'ADA1' and X'F9A1' are no character, and ① goes to the
+            // replacement character; but 纊 and № are in JIS X 0212, ¦ too.
+            assert_eq!(decoded(e, b"\xAD\xA1\xF9\xA1\xF5\xA1"), "\u{FFFD}\u{FFFD}\u{FFFD}");
+            assert_eq!(encoded(e, '\u{2460}'), b"\xA1\xA9");
+            assert_eq!(encoded(e, '\u{E000}'), b"\xA1\xA9");
+            assert_eq!(encoded(e, '\u{7E8A}'), b"\x8F\xD4\xE3");
+            assert_eq!(encoded(e, '\u{2116}'), b"\x8F\xA2\xF1");
+            assert_eq!(encoded(e, '\u{4E28}'), b"\x8F\xB0\xA9");
+            assert_eq!(decoded(e, b"\x8F\xA2\xC3"), "\u{00A6}");
+            assert_eq!(encoded(e, '\u{00A6}'), b"\x8F\xA2\xC3");
+        }
+    }
+
+    /// What Oracle Free 23.26.4 does with what the sets do not have.
+    #[test]
+    fn what_the_japanese_sets_do_not_have() {
+        for tilde in [false, true] {
+            let (s, e) = (sjis(tilde), euc(tilde));
+            // A character goes to one like it, or to the replacement character ？.
+            assert_eq!(s.encode("\u{C0}\u{E9}\u{A9}\u{B5}"), Ok(b"Ae\x63\x83\xCA".to_vec()));
+            assert_eq!(s.encode("\u{0E01}\u{1F600}"), Ok(b"\x81\x48\x81\x48".to_vec()));
+            assert_eq!(e.encode("\u{C0}\u{0E01}"), Ok(b"\x8F\xAA\xA2\xA1\xA9".to_vec()));
+            assert_eq!(e.encode("\u{0303}"), Ok(b"\x8F\xA2\xB7".to_vec()));
+            // Bytes which are no character are U+FFFD: a lone byte, or a first byte of a row
+            // without characters, for itself, and the code of no character for both bytes.
+            assert_eq!(decoded(s, b"\x80\xA0\xFD"), "\u{FFFD}\u{FFFD}\u{FFFD}");
+            assert_eq!(decoded(s, b"\x85\x40\x86\xB1"), "\u{FFFD}@\u{FFFD}\u{FF71}");
+            assert_eq!(decoded(s, b"\x81\xAD\xFC\x80"), "\u{FFFD}\u{FFFD}");
+            assert_eq!(decoded(e, b"\xA9\xA1\x8F\xA1\xA1"), "\u{FFFD}\u{FFFD}");
+            // Where Oracle gives an error, or it is not known what it does, refused.
+            assert!(s.decode(b"A\x82").unwrap_err().contains("X'82' are no character of it, and it is not known"));
+            assert!(s.decode(b"\x82\x20").unwrap_err().contains("X'8220' are no character"));
+            assert!(e.decode(b"\xA4").unwrap_err().contains("X'A4' are no character"));
+            assert!(e.decode(b"\x8E\xE0").unwrap_err().contains("X'8EE0' are no character"));
+            assert!(e.decode(b"\x80").unwrap_err().contains("X'80' are no character"));
+            // X'EAA5' to X'EAFC', for some of which Oracle gives characters which are no mapping
+            // (X'EAA7' is U+4953), and those characters.
+            assert!(s.decode(b"\xEA\xA4").is_ok());
+            assert!(s.decode(b"\xEA\xA7").unwrap_err().contains("not supported: the bytes X'EAA7'"));
+            assert!(s.decode(b"\xEA\xFC").unwrap_err().contains("X'EAA5' to X'EAFC'"));
+            assert_eq!(s.encode("\u{4953}"), Err('\u{4953}'));
+            assert_eq!(s.encode("\u{EA}"), Err('\u{EA}'));
+            assert_eq!(e.encode("\u{EA}"), Ok(b"\x8F\xAB\xB4".to_vec()));
+        }
+    }
+}

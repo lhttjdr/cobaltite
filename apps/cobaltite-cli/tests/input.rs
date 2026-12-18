@@ -298,6 +298,38 @@ fn precompiler_options() {
     assert_eq!(project(&["--precompiler-option", "END_OF_FETCH=1403"]), (0, "      1403\n".into(), String::new()));
 }
 
+/// Strict mode follows SQLCHECK and COMMON_PARSER of Pro*COBOL from the command line and from a
+/// project: the joins of SQL99 need COMMON_PARSER=YES from 11.1 on (14-13 of the Programmer's Guide
+/// 11.1), and SQLCHECK=NONE of 8.0.5 reports no reserved words (7-35 of the guide 8.0.5).
+#[test]
+fn strict_mode_follows_precompiler_options() {
+    let p = Place::new("strict-precompiler-options");
+    p.write(
+        "p.cob",
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(5).\nPROCEDURE DIVISION.\n\
+         \x20   EXEC SQL SELECT A INTO :X FROM T JOIN U ON T.K = U.K END-EXEC.\n    EXEC SQL UPDATE T SET MODE = 1 END-EXEC.\n",
+    );
+    let check = |more: &[&str]| {
+        let (_, out, messages) = p.run(&[&["check", "--format", "FREE", "--strict"], more, &["p.cob"]].concat());
+        format!("{out}{messages}")
+    };
+    let join = "takes the joins of SQL99 only with COMMON_PARSER=YES";
+    let mode = "MODE: a reserved word of PL/SQL";
+    let all = check(&["--sql", "oracle"]);
+    assert!(all.contains(join) && all.contains(mode), "{all}");
+    let yes = check(&["--sql", "oracle", "--precompiler-option", "COMMON_PARSER=YES"]);
+    assert!(!yes.contains(join) && yes.contains(mode), "{yes}");
+    let none = check(&["--sql", "oracle:8.0.5", "--precompiler-option", "SQLCHECK=NONE"]);
+    assert!(!none.contains(mode) && none.contains("does not have the joins of SQL99, which came with 11.1"), "{none}");
+    let wrong = check(&["--sql", "oracle:10.2", "--precompiler-option", "SQLCHECK=NONE"]);
+    assert!(wrong.contains("SQLCHECK=NONE is not of Pro*COBOL 10.2"), "{wrong}");
+
+    p.write("cobaltite.toml", "[source]\nformat = \"free\"\nsql = \"oracle\"\nstrict = true\nprecompiler-options = [\"COMMON_PARSER=YES\"]\n");
+    let (_, out, messages) = p.run(&["ir", "--project", ".", "p.cob"]);
+    let project = format!("{out}{messages}");
+    assert!(!project.contains(join) && project.contains(mode), "{project}");
+}
+
 /// Pro*COBOL: the database of AT, by its name or what a host variable has, is shown after the
 /// table, apart from its name.
 #[test]

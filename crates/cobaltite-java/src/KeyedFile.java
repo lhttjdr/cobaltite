@@ -224,8 +224,8 @@ final class KeyedFile extends CobolFile {
     }
 
     @Override
-    KeyedFile mappedByMicroFocus(boolean external, Boolean windows) {
-        super.mappedByMicroFocus(external, windows);
+    KeyedFile mappedByMicroFocus(boolean external, Boolean windows, boolean item) {
+        super.mappedByMicroFocus(external, windows, item);
         return this;
     }
 

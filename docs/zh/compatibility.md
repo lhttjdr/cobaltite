@@ -122,22 +122,22 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 
 | 预编译器 | 版本 | 语法依据 | 严格模式 | 保留字 | 运行 | 参考资料 |
 | --- | --- | --- | --- | --- | --- | --- |
-| Pro\*COBOL | 1.8（Precompilers 1.8） | 手册（部分）¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ Supplement 和 Programmer's Guide，HTML（[参考资料](../../reference/README.md)） |
-| | 8.0.5、8.1.5、8.1.6 和 8.1.7 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
-| | 9.0、9.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
-| | 10.1、10.2 | 手册 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
-| | 11.1、11.2 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；日文版有 11.2，以及 11.1 的 8 章 |
-| | 12.1、12.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
-| | 18、19 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
-| | 20、21 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；20 另有日文版，21 另有发行说明 |
-| | 23 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有发行说明 |
-| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹⁴ | ◐ ¹⁵ | ◐ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+| Pro\*COBOL | 1.8（Precompilers 1.8） | 手册（部分）¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ Supplement 和 Programmer's Guide，HTML（[参考资料](../../reference/README.md)） |
+| | 8.0.5、8.1.5、8.1.6 和 8.1.7 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
+| | 9.0、9.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md) |
+| | 10.1、10.2 | 手册 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
+| | 11.1、11.2 ¹⁸ | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；日文版有 11.2，以及 11.1 的 8 章 |
+| | 12.1、12.2 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 18、19 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版和发行说明 |
+| | 20、21 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)；20 另有日文版，21 另有发行说明 |
+| | 23 | 10.2 的手册；部分内容依据本版 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有发行说明 |
+| | 26 | 10.2 的手册；部分内容依据本版及其语法图 ¹⁴ | ◐ ¹⁵ | ✔ ¹⁶ | ◐ ¹⁷ | ✔ [参考资料](../../reference/README.md)，另有日文版 |
 
 ¹⁴ 语法和执行的内容依据 10.2 的 Programmer's Guide，文档中引用的页码（G）出自此书。在它不清楚或没有说明的地方，查阅了其他版本，[input.md](input.md) 和 [todo.md](../todo.md) 在各处写明了查过哪些：例如伪类型、`WHENEVER ... DO CALL`，以及依据 26 的语法图的 `COMMIT ... RELEASE`。Precompilers 1.8 只在这类地方查阅。
 
-¹⁵ 用 `--strict` 时，`--sql oracle:V`（`cobaltite.toml` 中为 `pro-cobol = "V"`）报告版本 V 之后才有的内容，并注明出处页码（解析器的测试 `versions_of_pro_cobol`）：各版指南中嵌入式 SQL 语句的附录和新功能列表所列的语句、子句和伪类型，`VAR` 的 `BOOLEAN`（23），SQL99 的连接（11.1），`REQUEST BEGIN` 和 `REQUEST END`（23.6），`DECLARE TABLE` 各列中 Oracle 的内置数据类型（按最早有该类型的版本的 SQL Reference；`MLSLABEL` 只到 8.0.5），以及数据库对象的名字长度：12.2 之前超过 30 字节、从 12.2 起超过 128 字节的会被报告。只写 `--sql oracle` 即为 26。没有 `--sql oracle` 时，无论哪种方言都报告伪类型。◐：不检查的有 11.1 版指南交给数据库的其余 SQL99 语法，以及它所需要的 COMMON_PARSER=YES（2-8、14-13），因为严格模式看不到选项；以及数据库本身的其余 SQL，例如 9.0 的日期时间字面量和 JSON 函数，它们没有预编译器的语法。语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。
+¹⁵ 用 `--strict` 时，`--sql oracle:V`（`cobaltite.toml` 中为 `pro-cobol = "V"`）报告版本 V 之后才有的内容，并注明出处页码（解析器的测试 `versions_of_pro_cobol`）：各版指南中嵌入式 SQL 语句的附录和新功能列表所列的语句、子句和伪类型，`VAR` 的 `BOOLEAN`（23），SQL99 的连接（11.1），`REQUEST BEGIN` 和 `REQUEST END`（23.6），`DECLARE TABLE` 各列中 Oracle 的内置数据类型（按最早有该类型的版本的 SQL Reference；`MLSLABEL` 只到 8.0.5），以及数据库对象的名字长度：12.2 之前超过 30 字节、从 12.2 起超过 128 字节的会被报告。只写 `--sql oracle` 即为 26。没有 `--sql oracle` 时，无论哪种方言都报告伪类型。从 11.1 起，没有 COMMON_PARSER=YES（默认为 NO；11.1 版指南 2-8、14-13）时会报告连接，该选项由 `precompiler-options` 和 `--precompiler-option` 给出；11.1 之前的 COMMON_PARSER 以及写在 EXEC ORACLE OPTION 中的 COMMON_PARSER（那里不能写）会被拒绝（测试 `options_of_pro_cobol_in_strict_mode`）。◐：不检查的有 11.1 版指南交给数据库的其余 SQL99 语法，以及数据库本身的其余 SQL，例如 9.0 的日期时间字面量和 JSON 函数，它们没有预编译器的语法。语法不认识的 SQL 会被跳过并报告，与其他预编译器相同。各版本增加了什么：[compatibility-notes.md](compatibility-notes.md#note-18)。
 
-¹⁶ 已检查所有版本（[input.md](input.md#procobol-的关键字用作名字)）：Pro\*COBOL 的关键字（附录 B 或 C）用作名字不会被拒绝，因为禁止这样做的 8.1.5 到 26 的指南自己就有这些名字的宿主变量；同一发行版的 PL/SQL 保留字，在 SQL 中不加双引号地用作数据库对象的名字时，`--strict` 会报告，因为 Pro\*COBOL 在那里拒绝它们，表达式中的列也是如此，但作为保留字的伪列（如 SYSDATE）除外（SQLCHECK，10.2 版指南 14-28；解析器的测试 `reserved_words_of_pro_cobol`）。◐：看不到 SQLCHECK=NONE（此时 1.8 和 8.0.5 不拒绝它们）；PL/SQL 9.0.1 的列表在 TYPE 之后中断。
+¹⁶ 已检查所有版本（[input.md](input.md#procobol-的关键字用作名字)）：Pro\*COBOL 的关键字（附录 B 或 C）用作名字不会被拒绝，因为禁止这样做的 8.1.5 到 26 的指南自己就有这些名字的宿主变量；同一发行版的 PL/SQL 保留字，在 SQL 中不加双引号地用作数据库对象的名字时，`--strict` 会报告，因为 Pro\*COBOL 在那里拒绝它们，表达式中的列也是如此，但作为保留字的伪列（如 SYSDATE）除外（SQLCHECK，10.2 版指南 14-28；解析器的测试 `reserved_words_of_pro_cobol`）。遵循 `precompiler-options`、`--precompiler-option` 和 EXEC ORACLE OPTION（从该处起）的 SQLCHECK：1.8 和 8.0.5 的 SQLCHECK=NONE 时不报告它们，从 8.1.5 起没有 NONE，因此拒绝（8.0.5 版指南 7-35；10.2 版 14-28）。PL/SQL 9.0.1 的列表在 TYPE 之后中断，之后采用 8.1.6 和 9.2 的词（测试 `options_of_pro_cobol_in_strict_mode`）。
 
 ¹⁷ 各版本相同：查询、游标、宿主表、动态 SQL、事务、LOB、运行时上下文、SQLCA 和 ORACA，以及[选项](input.md#procobol-的选项)，都按描述中的回答执行，或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块以及方法 1 到 3 的动态 SQL，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](input.md#procobol-的数据库)）。◐：PL/SQL 只按其回答执行，有些语句[被拒绝](input.md#被拒绝的-procobol-语句)。详情：[compatibility-notes.md](compatibility-notes.md#note-17)。
 
@@ -271,6 +271,8 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 ### 导出项目，以及在其中查找
 
 `cobaltite export --project DIR -o OUT` 像桌面应用程序和语言服务器那样，用同一个索引为项目建立索引，并向文件夹 `OUT` 写出五个 CSV 文件（RFC 4180）。路径相对于项目。
+
+`export` 和 `find` 把索引保存在项目的 `.cobaltite/index.json` 中（`--index FILE` 放到别处，`--no-cache` 不保存），这样下次运行只重新索引有变化的文件：文件本身、它的设置、本程序，或索引它时读取的其他东西。后者是读取该文件时记录下来的：为查找拷贝簿而列出的文件夹，这样，若现在有一个拷贝簿排在找到的那个之前（在更早的文件夹中或扩展名更早），或原来缺失的拷贝簿出现了，该文件就会重新索引，即使进入这样的文件夹的只是一个不是该拷贝簿的文件也一样；读取或查找过的文件，例如拷贝簿、`cobol.dir`、指令文件和规则文件；以及用到的环境变量，还有 `COBDIR` 和 `COBOPT`。索引先写到旁边的一个文件，再换到原位，因此不会只写了一半；无法读取或不是本程序写的索引会给出警告，并重新索引所有文件。请把 `.cobaltite/` 加到仓库的忽略文件中。
 
 | 文件 | 列 |
 | --- | --- |
@@ -412,10 +414,14 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 - `MOVE`：DBCS 数据项与字母数字和字母数据项可以混用，字节保持原样，DBCS 接收项用 DBCS 空格填充（HRLHLHDBCS16）。被拒绝的：需要填充的字母数字接收项，因为页面说也用 DBCS 空格填充；奇数个字节的填充；把 DBCS 字面量移到非 DBCS 数据项。
 - DBCS 数据项的 `VALUE` 为 DBCS 字面量或 `SPACE`（HRLHLHDBCS0X、HRLHLHDBCS01U777）。
 - 能用字母数字数据项的地方就能用 DBCS 数据项（HRLHLHDBCS01S010）：`DISPLAY` 显示其字节，`INITIALIZE` 用 DBCS 空格填充（HRLHLHDBCS14）。引用修改按 DBCS 字符计数。
+- 能用字母数字字面量的地方就能用 DBCS 字面量（HRLHLHDBCS01S014）：在 `EVALUATE` 中与关系条件相同；在 `STOP` 之后（HRLHLHDBCS18）；作为 `CALL` 的参数时传递其字节；在表的 `VALUE` 中；`DISPLAY` 显示其字节。带 `ALL` 时它是表意常量（HRLHLHDBCS01S012），可用于 `MOVE` 和比较。它不能用在 `CURRENCY SIGN`、`ALPHABET` 或 `CLASS` 中（HRLHLHDBCS0P）。
+- `STRING`、`UNSTRING` 和 `INSPECT`：只要有一个数据项或字面量属于 DBCS 类，除指针和计数外全部都必须是，指针和计数按 DBCS 字符计（HRLHLHDBCS19、HRLHLHDBCS1A、HRLHLHDBCS15）；此时 `SPACE` 是 DBCS 字面量。`UNSTRING` 的各段按 `MOVE` 移动（HRLHLHDBCS10）；另一类的接收项被拒绝，因为这种移动可能需要填充，而 HRLHLHDBCS16 未作说明。
+- `INITIALIZE ... REPLACING DBCS`、`NATIONAL` 或 `NATIONAL-EDITED` 作用于 DBCS 数据项（HRLHLHDBCS14），它们按 `MOVE` 得到 DBCS 字面量、数据项或 `SPACE`。同时给出其中多个类别会被拒绝，因为页面没有说明以哪个为准。
+- DBCS 数据项的 88 层数据项的值为 DBCS 字面量或 `SPACE`，并且只有这样的数据项才有 DBCS 字面量（HRLHLHDBCS0X）。
 - 比较为二进制比较，按字节进行，不管 `PROGRAM COLLATING SEQUENCE`，较短的操作数用 DBCS 空格补齐。每个操作数为 DBCS 数据项、组项、DBCS 字面量或 `SPACE`（HRLHLHDBCS0ZU902）。
 - 带 DBCS 字符的 `SORT` 键以同样方式比较（HRLHLHPDFC04）。
 
-仍被拒绝的：类条件 `DBCS`、`KANJI` 和 `JAPANESE`，它们调用操作系统（HRLHLHDBCS0ZU903）；向 DBCS 数据项 `ACCEPT`，其填充方式页面未作说明（HRLHLHDBCS11）；带 `DBCSSOSI` 的 DBCS 字面量（HRCDRHCDIR8M），以及 `VALUE`、`MOVE` 和关系条件以外的 DBCS 字面量；DBCS 数据项的 88 层数据项；`INIT-BY-TYPE` 下没有 `VALUE` 的 DBCS 数据项，其页面未列出它们（GUID-FC6FFD2F）；带 DBCS 数据项的 `STRING`、`UNSTRING` 和 `INSPECT`；没有页面描述的 `NODBCS` 和 `DBCS"1"`（测试见 `micro_focus_dbcs.rs`）。
+仍被拒绝的：类条件 `DBCS`、`KANJI` 和 `JAPANESE`，它们调用操作系统（HRLHLHDBCS0ZU903）；向 DBCS 数据项 `ACCEPT`，其填充方式页面未作说明（HRLHLHDBCS11）；带 `DBCSSOSI` 的 DBCS 字面量（HRCDRHCDIR8M）；`INIT-BY-TYPE` 下没有 `VALUE` 的 DBCS 数据项，其页面未列出它们（GUID-FC6FFD2F）；没有页面描述的 `NODBCS` 和 `DBCS"1"`。由 DBCS 字符组成的 `PROGRAM-ID` 与其他名字一样处理（HRLHLHDBCS0L）。页面允许但尚未实现、因而被拒绝的：`CALL` 和 `CANCEL` 中由 DBCS 字符组成的程序名（HRLHLHDBCS12、HRLHLHDBCS13）以及 `ASSIGN` 中的文件名（HRLHLHDBCS0Q）；作为函数参数的 DBCS 字面量；`JUSTIFIED` 的 DBCS 数据项（HRLHLHDBCS0S）；DBCS 编辑数据项，即带 `B` 的 `PIC G`（HRLHLHDBCS0T）（测试见 `micro_focus_dbcs.rs`）。
 
 `USAGE NCHAR` 或 `JAPANESE` 的数据项是 Micro Focus 对双字节字符的扩展，图形中每个 `N`、`B`、`/` 和 `0` 占 2 个字节，`SYNCHRONIZED` 被忽略（Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的 HRLHLHEDBC0N、HRLHLHEDBC0O）。因此含有它们的记录可以布局，也可以整体移动和写出。这些数据项本身会被拒绝。它们的字符采用区域设置（locale）的代码页，即 Shift JIS 或 EUC（HRLHLHEDBC0N；Object COBOL 4.1 的 National Language Support）。代码页决定 `MOVE` 填充和比较补齐所用的双字节空格（HRLHLHEDBC0T、HRLHLHEDBC0Y）。`MOVE` 还会把单字节字符变成对应的双字节字符，但没有手册给出这张对照表。查过的手册：Visual COBOL 和 Enterprise Developer 3.0 到 11.0 的日文手册、Net Express 3.0 到 4.0、Server Express 1.0 到 5.0，以及 Object COBOL 4.1。
 
@@ -467,6 +473,8 @@ IBM 的这类数据项按其手册所述处理，未与大型机做过比较。`
 编辑型 PICTURE 可以在其所有数字之后有 `P`，例如 `ZZZPP`；如果数字都是 `9`，也可以在其前面。其他形式会被拒绝，例如 `VPPZZ`，cobc 3.2 对它会得出奇怪的结果。对于这类数据项放不下的过大的数，会产生长度溢出错误（size error），而 cobc 只有在多出的位数与 `P` 的个数一样多时才能发现。
 
 `NUMVAL-C` 采用其第二个实参中的货币符号，否则采用程序的货币符号。其中的字母必须大小写一致。对大多数格式不正确的文本，cobc 3.2 都能得出一个数，而 `cobaltite run` 会出错终止；cobc 3.2 的 `TEST-NUMVAL-C` 只认识符号的第一个字符。这两点都不予遵循。
+
+`CURRENCY SIGN` 的字面量可以是任何字母数字字面量，因此也可以是十六进制字面量：`X"40"` 就是 `@`，与 cobc 3.2 相同。没有 `PICTURE SYMBOL` 时它必须是一个字符；有它时，图像中的符号是 `PICTURE SYMBOL` 的字面量。各编译器排除的字符会被拒绝：IBM 按 Enterprise COBOL 6.4 Language Reference 第 129–130 页该子句的规定；Micro Focus 按 HRLHLHPDF205 中方言 MF 的规定（`C` 和 `R` 可以用，`E`、`N` 和 `G` 不可以，小写的符号就是其大写）；GnuCOBOL 按 cobc 3.2 所拒绝的（与 IBM 相同，但 `G` 和 `U` 可以用）。`PICTURE SYMBOL` 的货币字符串不能有数字和 `+ - . ,`（Micro Focus 和 GnuCOBOL 还有 `*`），对 Micro Focus 最多 32 字节。当该字符串不是符号本身时，例如 `"EUR" WITH PICTURE SYMBOL "U"`，对 IBM 和 Micro Focus，含该符号的图像会被拒绝，因为编辑只放入符号；cobc 3.2 也是这样做的，所以对 GnuCOBOL 照此执行（cobaltite-interp 中的测试 `currency_signs`）。
 
 `NUMVAL-F` 和 `TEST-NUMVAL-F` 实参的符号可以放在哪里，由规则 `run.numval-f-sign` 决定。IBM 和 Micro Focus 为 `"before"`：它们的页面只把符号画在数之前（SC27-8713-03 第 609 页；GUID-5166B535 和 GUID-65449310），因此 `1.5-` 和 `12CR` 在那里不是数，`TEST-NUMVAL-F` 给出符号的位置。GnuCOBOL 为 `"before-or-after"`，用 cobc 3.2 实测（`PROBE63`，`-std=default`、`ibm` 和 `mf`）：没有指数时，符号可以在数之后，也可以是 `CR` 或 `DB`，与 `NUMVAL` 相同。COBOL 85 标准没有 `NUMVAL-F`；`ISO1985` 与 IBM 一样为 `"before"`。
 
@@ -1028,7 +1036,15 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 
 ### 文件的环境变量：Micro Focus
 
-Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` 的名字）逐个元素进行映射（规则 `run.files.variable-contents = "micro-focus"`；Enterprise Developer 11.0 的「ファイル名マッピング」BKFHFHNAMEU002，与 Visual COBOL 11.0 的 Filename Mapping，xyn1742952235418 相同）。元素是分隔符之间的部分，Windows 上分隔符是 `\`，UNIX 上是 `/`。对每个元素，先去掉前面的 `$`，查找环境变量 `dd_` 加该元素，再查找 `DD_` 加该元素（Server Express 4.0 SP2 mgfile 的「Filename Mapping」，例 1 和例 2），只有在 `ASSIGN TO EXTERNAL` 或带 `$` 时才查找只用该元素的变量；找到的值替换该元素，否则保留该元素，但在含有分隔符的名字中，带 `$` 的元素连同其分隔符一起去掉。因此 `ASSIGN TO "$file1"` 位于 `dd_file1`，其次是 `file1`，否则就是 `$file1`（HHFLCHNAME06）；常量 `"F"` 不会用变量 `F`。`ASSIGN TO EXTERNAL UT-S-MASTER` 的名字是最后一个连字符之后的部分，即 `MASTER`（HRLHLHPDF209、BKFHFHNAMES006）；其后什么都没有时，程序不执行。IBM 的选项 `PATH(` 和 `DSN(` 不读取。分隔符取平台的，平台由规则给出（`platform = "windows"` 或 `"unix"`），而不是运行程序的计算机；平台未知时，两种平台映射结果不同的名字不会打开，程序停止并说明理由。不支持且出现时拒绝的有：`$$` 和 Fileshare 服务器、含 `;` 的值（多条路径，BKFHFHNAMES009）、以 `<`、`>` 或 `|` 开头的值（管道，BKFHFHNAMES012），以及在含分隔符的名字末尾、没有变量映射的带 `$` 元素，因为手册没有说明此时剩下什么。`cobaltite-interp` 的测试 `variables_hold_paths_for_micro_focus` 和 `cobaltite-runtime` 的 `filename_mapping_of_micro_focus` 固定了这些行为。解释器、原生代码和 Java 都这样做。
+Micro Focus 对文件名（常量、数据项的内容或 `ASSIGN TO EXTERNAL` 的名字）逐个元素进行映射（规则 `run.files.variable-contents = "micro-focus"`；Enterprise Developer 11.0 的「ファイル名マッピング」BKFHFHNAMEU002，与 Visual COBOL 11.0 的 Filename Mapping，xyn1742952235418 相同）。元素是分隔符之间的部分，Windows 上分隔符是 `\`，UNIX 上是 `/`。对每个元素，先去掉前面的 `$`，查找环境变量 `dd_` 加该元素，再查找 `DD_` 加该元素（Server Express 4.0 SP2 mgfile 的「Filename Mapping」，例 1 和例 2），只有在 `ASSIGN TO EXTERNAL` 或带 `$` 时才查找只用该元素的变量；找到的值替换该元素，否则保留该元素，但在含有分隔符的名字中，带 `$` 的元素连同其分隔符一起去掉。因此 `ASSIGN TO "$file1"` 位于 `dd_file1`，其次是 `file1`，否则就是 `$file1`（HHFLCHNAME06）；常量 `"F"` 不会用变量 `F`。`ASSIGN TO EXTERNAL UT-S-MASTER` 的名字是最后一个连字符之后的部分，即 `MASTER`（HRLHLHPDF209、BKFHFHNAMES006）；其后什么都没有时，程序不执行。IBM 的选项 `PATH(` 和 `DSN(` 不读取。分隔符取平台的，平台由规则给出（`platform = "windows"` 或 `"unix"`），而不是运行程序的计算机；平台未知时，两种平台映射结果不同的名字不会打开，程序停止并说明理由。不支持且出现时拒绝的有：`$$` 和 Fileshare 服务器、含 `;` 的值（多条路径，BKFHFHNAMES009）、以 `<`、`>` 或 `|` 开头的值（管道，BKFHFHNAMES012），以及在含分隔符的名字末尾、没有变量映射的带 `$` 元素，因为手册没有说明此时剩下什么。在 Windows 上，含空格的名字放在引号中，引号不是名字的一部分（「ファイル名の動的割り当て」BKFHFHNAMES005 的例 2）；该页只说 Windows 如此，所以在其他平台以及平台未知时，带引号的名字会被拒绝。
+
+`ASSIGN TO DYNAMIC data-item` 在打开文件时从数据项取文件名（HRLHLHPDF209；BKFHFHNAMES005 及其示例 HHFLCHNAME02），并像其他数据项的内容一样映射，即用 `dd_` 和 `DD_`，不用只有名字的变量。它不能带常量（HRLHLHPDF209）。程序没有声明该数据项时，Micro Focus 的编译器会自动生成一个 PIC X(255) 的数据项（BKFHFHNAMES005），Cobaltite 也这样做：在工作存储节中生成一个 77 级、不带 VALUE 的数据项，程序可以向它 MOVE。HRLHLHPDF209（以及 Server Express 4.0 SP2 的 lhpdf209、Object COBOL 4.1 的 lrpdf2）中的一句 "If the DYNAMIC option is used, the word specified for the external file-name is interpreted as external-file-reference" 与同一页（"the value of literal-1 or data-name-1 ... is the specified file's name"）和 BKFHFHNAMES005 相矛盾；这里遵循后两者。
+
+COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔；经过上述映射后名字中不含 `\` 或 `/` 的文件，在这些位置中查找（Visual COBOL 11.0 的「環境変数」HRENRHENVV01，4.0 起相同）。该页没有说明的部分取自 Server Express 4.0 SP2 的 COBDATA（cyaenv，付録 A）：空的位置表示当前目录；取第一个能读取该文件的位置；哪里都没有的文件在第一个位置创建。COBDATA 已设置时，以 `-` 开头的名字会被拒绝，因为该页说 `dd_` 和 COBDATA 都不映射它，而 11.0 的页面没有说明；平台未知时任何名字都会被拒绝，因为位置的分隔符取决于平台。`cobaltite-interp` 的测试 `variables_hold_paths_for_micro_focus`、`assign_to_dynamic` 和 `platform_constants_not_known`，`cobaltite-runtime` 的 `filename_mapping_of_micro_focus` 和 `cobdata`，以及 `cobaltite-java` 的 `filename_mapping` 和 `assign_to_dynamic` 固定了这些行为。解释器、原生代码和 Java 都这样做。
+
+扩展文件映射器 Mfextmap（Enterprise Developer 11.0 的 BKFHFHNAMEU003、BKFHFHNAMES016 至 BKFHFHNAMES019，示例 HHFLCHNAME04；Visual COBOL 没有这些页面）在 COBCONFIG 所指的运行时配置文件含有 `set environment_mapper=TRUE` 时读取（HRRTRHRTCF06；默认为 FALSE）。该文件按 HRRTRHRTCF01S001 读取：`set name=value`、`#` 注释和空行、每行最多 80 个字符，其他内容会像 COBRT079 那样使程序停止（HRERRHRERR1T）。设置了 MFEXTMAP 时在其目录中查找 `mfextmap.dat`，否则先在当前目录、再在 COBDIR 中查找；没有该文件时只看环境变量。它的每一行是一个分配名，后面是物理名，含空格时放在引号中；在上述映射中，它的名字算作环境变量。该调节项只用于原生 COBOL（HRRTRHRTCF06），所以解释器和原生代码读取映射器，Java 不读取。会被拒绝并说明理由的有：UNIX 上的映射器，因为 MFEXTMAP 只出现在 Windows 的环境变量中（HRENRHENVV01），不在 UNIX 的环境变量中（BKCYCYAENV），Object COBOL 4.1 也说 UNIX 上没有它；平台未知时的映射器；`mfextmap.dat` 和环境变量给出不同值的名字，或者只有大小写不同才匹配的名字，因为没有页面说明哪个优先；物理名后面的选项，例如 `(printer)`，没有页面说明；配置文件中的 `setenv` 和大小写不同的调节项；无法读取的 COBCONFIG；含多条路径的 MFEXTMAP 或 COBDIR。文件中的其他调节项暂不读取。`cobaltite-runtime` 的测试 `external_file_mapper` 固定了这些行为。
+
+常量名字保留其中的空格，因为编译器会给它加上引号（BKFHFHNAMES004）。数据项的值含有空格而不在引号中时，打开文件时会被拒绝：BKFHFHNAMES005 说在 Windows 上这样的名字必须放在引号中，而 11.0 及以前的页面都没有说明不加引号时是什么（查阅过：BKFHFHNAMES002、BKFHFHNAMES005、HRRTRHRTCF11 `filename_quote_char`、Server Express 4.0 SP2 的 cyaenv，以及 HRCLRHCALL0A，其中名字在第一个空格处结束，但那是程序名）。UNIX 上的引号仍如上所述被拒绝：只有 Windows 的示例有引号（BKFHFHNAMES005），HRRTRHRTCF11 没有指明平台。`cobaltite-runtime` 的测试 `filename_mapping_of_micro_focus` 固定了这些行为；解释器、原生代码和 Java 都这样做。
 ### 可以执行的内容
 
 | | 状态 |

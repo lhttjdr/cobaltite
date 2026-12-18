@@ -87,6 +87,8 @@ class CobolFile {
     /** What {@link #mappedByMicroFocus} says. */
     private boolean microFocus;
     private boolean mappedExternally;
+    /** Whether the name is the value of a data item. */
+    private boolean fromItem;
     private Boolean onWindows;
     /** What {@link #withControlByte} says. */
     private boolean hasControlByte;
@@ -1004,10 +1006,11 @@ class CobolFile {
      * By the rule run.files.variable-contents of Micro Focus, as `Mapping::MicroFocus` of cobaltite-runtime: each
      * element of the name is mapped (BKFHFHNAMEU002). `windows` is null if the platform is not known.
      */
-    CobolFile mappedByMicroFocus(boolean external, Boolean windows) {
+    CobolFile mappedByMicroFocus(boolean external, Boolean windows, boolean item) {
         microFocus = true;
         mappedExternally = external;
         onWindows = windows;
+        fromItem = item;
         return this;
     }
 
@@ -1018,17 +1021,76 @@ class CobolFile {
         return Path.of(place());
     }
 
+    /** How to tell the platform, as `Platform::HOW_TO_SET` of cobaltite-rules. */
+    /** As `SPACES_IN_ITEMS` of cobaltite-runtime. */
+    private static final String SPACES_IN_ITEMS = "the value of a data item with spaces in it, not in quotes: a literal keeps them (BKFHFHNAMES004), but"
+            + " BKFHFHNAMES005 says that such a name in a data item has to be in quotes, on Windows, and no page tells what it is"
+            + " without them (HRCLRHCALL0A, BKFHFHNAMES002)";
+    // The external file mapper is for native COBOL only (HRRTRHRTCF06), so it is not used here.
+
+    private static final String HOW_TO_SET =
+            "set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml";
+
+    /** As `with_cobdata` of cobaltite-runtime: COBDATA (HRENRHENVV01; cyaenv of Server Express 4.0 SP2). */
+    private String withCobdata(String mapped) {
+        String locations = setVariable("COBDATA");
+        if (locations == null || mapped.contains("\\") || mapped.contains("/")) {
+            return mapped;
+        }
+        String refused = "not supported: the file " + assigned + ", ";
+        if (mapped.startsWith("-")) {
+            throw new IllegalStateException(refused + "which begins with -, while COBDATA is set: the environment variables of Server Express 4.0 SP2"
+                    + " (cyaenv) say that neither dd_ nor COBDATA map such a name, and those of 11.0 (HRENRHENVV01) and BKFHFHNAMEU002 do"
+                    + " not tell");
+        }
+        if (onWindows == null) {
+            throw new IllegalStateException(refused + "as COBDATA is set, whose locations are apart by ; on Windows and by : on UNIX (HRENRHENVV01),"
+                    + " and the platform is not known: " + HOW_TO_SET);
+        }
+        String list = onWindows ? ";" : ":";
+        String separator = onWindows ? "\\" : "/";
+        String first = null;
+        for (String location : locations.split(java.util.regex.Pattern.quote(list), -1)) {
+            String candidate = location.isEmpty() ? mapped : location.endsWith(separator) ? location + mapped : location + separator + mapped;
+            if (first == null) {
+                first = candidate;
+            }
+            if (Files.isReadable(Path.of(candidate))) {
+                return candidate;
+            }
+        }
+        return first == null ? mapped : first;
+    }
+
     /** As `micro_focus_path` of cobaltite-runtime. */
     private String microFocusPlace() {
-        if (onWindows != null) {
-            return microFocusMapped(onWindows ? '\\' : '/');
+        if (fromItem && !assigned.startsWith("\"") && assigned.contains(" ")) {
+            throw new IllegalStateException("not supported: the file " + assigned + ", " + SPACES_IN_ITEMS);
         }
-        String windows = microFocusMapped('\\');
-        String unix = microFocusMapped('/');
+        if (assigned.startsWith("\"")) {
+            String inner = assigned.length() > 1 && assigned.endsWith("\"") ? assigned.substring(1, assigned.length() - 1) : null;
+            String refused = "not supported: the file " + assigned + ", ";
+            if (onWindows == null) {
+                throw new IllegalStateException(refused + "in quotes, which BKFHFHNAMES005 tells of only on Windows, and the platform is"
+                        + " not known: " + HOW_TO_SET);
+            }
+            if (!onWindows) {
+                throw new IllegalStateException(refused + "in quotes, which BKFHFHNAMES005 tells of only on Windows, and this is UNIX (nor does filename_quote_char, HRRTRHRTCF11, name a platform)");
+            }
+            if (inner == null || inner.contains("\"")) {
+                throw new IllegalStateException(refused + "whose quotes do not enclose it (BKFHFHNAMES005)");
+            }
+            return microFocusMapped(inner, '\\');
+        }
+        if (onWindows != null) {
+            return microFocusMapped(assigned, onWindows ? '\\' : '/');
+        }
+        String windows = microFocusMapped(assigned, '\\');
+        String unix = microFocusMapped(assigned, '/');
         if (!windows.equals(unix)) {
             throw new IllegalStateException("not supported: the file " + assigned + ", which is " + windows + " on Windows and " + unix
                     + " on UNIX, as the separator of the elements of its name is \\ on Windows and / on UNIX (BKFHFHNAMEU002), and the"
-                    + " platform is not known: set `platform` in the rules");
+                    + " platform is not known: " + HOW_TO_SET);
         }
         return windows;
     }
@@ -1039,12 +1101,12 @@ class CobolFile {
     }
 
     /** As `micro_focus_mapped` of cobaltite-runtime. */
-    private String microFocusMapped(char separator) {
-        String refused = "not supported: the file " + assigned + ", ";
-        if (assigned.startsWith("$$")) {
+    private String microFocusMapped(String name, char separator) {
+        String refused = "not supported: the file " + name + ", ";
+        if (name.startsWith("$$")) {
             throw new IllegalStateException(refused + "whose name tells a Fileshare server with $$ (BKFHFHNAMEU002), which is not there");
         }
-        String[] elements = assigned.split(java.util.regex.Pattern.quote(String.valueOf(separator)), -1);
+        String[] elements = name.split(java.util.regex.Pattern.quote(String.valueOf(separator)), -1);
         StringBuilder path = new StringBuilder();
         for (int i = 0; i < elements.length; i++) {
             String element = elements[i];
@@ -1091,7 +1153,7 @@ class CobolFile {
     /** As `assigned_path` of cobaltite-runtime. */
     private String place() throws NotAllocated {
         if (microFocus) {
-            return microFocusPlace();
+            return withCobdata(microFocusPlace());
         }
         if (!assigned.isEmpty() && assigned.chars().noneMatch(c -> c == '/' || c == '\\' || c == '=' || c == 0)) {
             String path = System.getenv("DD_" + assigned);
