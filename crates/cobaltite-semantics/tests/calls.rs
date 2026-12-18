@@ -112,6 +112,39 @@ fn the_programs_an_item_names() {
     assert_eq!(of("", "CALL L.").1, ["the programs which L names are not known: L is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION"]);
 }
 
+/// Where an item also gets something which is not a literal, the literals it gets are kept as candidates
+/// of the call: at least these programs, with the reason why there can be others. They are not in `to`,
+/// so the arguments are not checked against them.
+#[test]
+fn candidates_of_an_item() {
+    let of = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 W PIC X(8) VALUE 'SUB'.\n01 X PIC X(8).\nLINKAGE SECTION.\n01 L PIC X(8).\nPROCEDURE DIVISION USING L.\n{procedure}\n"
+        );
+        let m = model(&source, Dialect::default());
+        let p = &m.programs[0];
+        let c = p.calls.last().unwrap();
+        let remarks: Vec<String> = p.issues.iter().filter(|i| i.text.starts_with("the programs")).map(|i| i.text.clone()).collect();
+        (c.to.join(" "), c.candidates.join(" "), c.unknown.clone().unwrap_or_default(), remarks)
+    };
+    let partly = |procedure: &str, candidates: &str, why: &str| {
+        let name = procedure.rsplit("CALL ").next().unwrap().trim_end_matches('.');
+        let remark = format!("the programs which {name} names are not all known: {why}; it can name {}", candidates.replace(' ', ", "));
+        assert_eq!(of(procedure), (String::new(), candidates.to_string(), why.to_string(), vec![remark]), "{procedure}");
+    };
+    partly("ACCEPT W. CALL W.", "SUB", "W is set by ACCEPT");
+    partly("MOVE 'P1' TO X. ACCEPT X. MOVE 'P2' TO X. CALL X.", "P1 P2", "X is set by ACCEPT");
+    partly("MOVE 'P1' TO X. MOVE L TO X. CALL X.", "P1", "X is given the value of L, and L is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION");
+    partly("ACCEPT W. MOVE W TO X. CALL X.", "SUB", "X is given the value of W, and W is set by ACCEPT");
+    partly("MOVE 'P1' TO X. CALL 'OTHER' USING X. CALL X.", "P1", "X is passed to a program, which may change it");
+    // Without a literal there is no candidate.
+    let none = "the programs which X names are not known: X is set by ACCEPT".to_string();
+    assert_eq!(of("ACCEPT X. CALL X."), (String::new(), String::new(), "X is set by ACCEPT".to_string(), vec![none]));
+    // All known: no reason.
+    assert_eq!(of("MOVE 'P1' TO X. CALL X."), ("P1".to_string(), String::new(), String::new(), Vec::new()));
+}
+
 #[test]
 fn passed_on() {
     let of = |last: &str| {

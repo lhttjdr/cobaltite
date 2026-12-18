@@ -102,7 +102,17 @@ fn kind(c: &CallEntry) -> &'static str {
     if c.text.starts_with(['\'', '"']) { "static" } else { "dynamic" }
 }
 
-const CALLS: [&str; 8] = ["file", "line", "caller", "callee", "kind", "name", "found", "unknown"];
+/// `yes` if the programs of a call are known, `partly` if some are (at least these, `unknown` tells why there
+/// can be others), `no` if none are.
+fn known(c: &CallEntry) -> &'static str {
+    match (c.programs.is_empty(), c.unknown.is_some()) {
+        (false, false) => "yes",
+        (false, true) => "partly",
+        (true, _) => "no",
+    }
+}
+
+const CALLS: [&str; 9] = ["file", "line", "caller", "callee", "kind", "name", "found", "unknown", "known"];
 
 /// The calls, one row for each program which each can call.
 fn call_rows(index: &Index, calls: &[Call]) -> Vec<Vec<String>> {
@@ -116,12 +126,14 @@ fn call_rows(index: &Index, calls: &[Call]) -> Vec<Vec<String>> {
         if e.programs.is_empty() {
             let mut r = base("", "");
             r.push(e.unknown.clone().unwrap_or_else(|| "it is only known at run time".to_string()));
+            r.push(known(e).to_string());
             out.push(r);
         }
         for p in &e.programs {
             let found = defined.get(p).map(|files| files.iter().map(|f| index.shown(f)).collect::<Vec<_>>().join(" ")).unwrap_or_default();
             let mut r = base(p, &found);
-            r.push(String::new());
+            r.push(e.unknown.clone().unwrap_or_default());
+            r.push(known(e).to_string());
             out.push(r);
         }
     }
@@ -172,13 +184,13 @@ pub fn cmd_export(o: &Options) -> ExitCode {
 }
 
 const FIND: &str = "Use: find callers <program>, find callees <program>, find path <program> <program>, \
-find table <table> [<operation>] or find copies <copybook>, with --project <folder>.";
+find table <table> [<operation>], find copies <copybook> or find unresolved, with --project <folder>.";
 
 pub fn cmd_find(o: &Options) -> ExitCode {
     let args: Vec<String> = o.args.iter().map(|a| a.to_uppercase()).collect();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     // Checked before the index is made, which takes time.
-    if !matches!(words.as_slice(), ["CALLERS" | "CALLEES" | "COPIES", _] | ["PATH", _, _] | ["TABLE", _] | ["TABLE", _, _]) {
+    if !matches!(words.as_slice(), ["CALLERS" | "CALLEES" | "COPIES", _] | ["UNRESOLVED"] | ["PATH", _, _] | ["TABLE", _] | ["TABLE", _, _]) {
         eprintln!("{FIND}");
         return ExitCode::from(2);
     }
@@ -195,6 +207,11 @@ pub fn cmd_find(o: &Options) -> ExitCode {
         }
         ["CALLEES", program] => {
             let calls: Vec<Call> = index.calls().filter(|c| c.entry.caller == *program).collect();
+            table(&CALLS, call_rows(&index, &calls))
+        }
+        // Those of which no program is known, and those of which only some are.
+        ["UNRESOLVED"] => {
+            let calls: Vec<Call> = index.calls().filter(|c| known(c.entry) != "yes").collect();
             table(&CALLS, call_rows(&index, &calls))
         }
         ["PATH", from, to] => match path(&index, from, to) {
@@ -231,6 +248,10 @@ pub fn cmd_find(o: &Options) -> ExitCode {
 fn path(index: &Index, from: &str, to: &str) -> Option<Vec<Vec<String>>> {
     let mut edges: HashMap<&str, Vec<Call>> = HashMap::new();
     for c in index.calls() {
+        // Only calls whose programs are all known.
+        if c.entry.unknown.is_some() {
+            continue;
+        }
         edges.entry(c.entry.caller.as_str()).or_default().push(c);
     }
     let mut before: HashMap<String, (String, String, String)> = HashMap::new();
