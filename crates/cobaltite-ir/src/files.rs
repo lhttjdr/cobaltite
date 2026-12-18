@@ -471,7 +471,7 @@ impl Lowerer<'_> {
             // The separator of the elements of a name is that of the platform (BKFHFHNAMEU002).
             VariableContents::MicroFocus => {
                 let windows = self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
-                Mapping::MicroFocus { external: assigned_externally, windows }
+                Mapping::MicroFocus { external: assigned_externally, windows, item: matches!(assigned, Operand::Item(_)) }
             }
         };
         let name = name.clone();
@@ -517,7 +517,7 @@ impl Lowerer<'_> {
     /// ASSIGN TO DYNAMIC of Micro Focus has a data item, whose value is the name of the file (HRLHLHPDF209;
     /// ファイル名の動的割り当て, BKFHFHNAMES005, and its example, HHFLCHNAME02), mapped as the contents of other
     /// data items (BKFHFHNAMEU002); a literal is not allowed with it (HRLHLHPDF209). Where the program does not
-    /// declare the item, the compiler makes one, PIC X(255) (BKFHFHNAMES005), which is not done here.
+    /// declare the item, the compiler makes one, PIC X(255) (BKFHFHNAMES005), as the semantics does here.
     fn assigned(&self, clause: &Rc<Tree>) -> Result<(Operand, bool)> {
         let to = part(clause, "assignToClause")?;
         let words: Vec<String> = parts(&to)

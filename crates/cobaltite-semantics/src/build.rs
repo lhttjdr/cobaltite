@@ -195,6 +195,60 @@ impl Program {
                 }
             }
         }
+        self.dynamic_items(before);
+    }
+
+    /// [MF] The item of ASSIGN TO DYNAMIC which the program does not declare: "プログラムでデータ項目が明示的に
+    /// 宣言されていない場合は、PICTURE 句 PIC X(255) を使用して、コンパイラがデータ項目を自動的に作成します"
+    /// (ファイル名の動的割り当て, BKFHFHNAMES005 of Enterprise Developer 11.0). It is in the working-storage section,
+    /// as an item of level 77 without VALUE.
+    fn dynamic_items(&mut self, before: &[Program]) {
+        if self.settings.rules.run.variable_contents != Some(cobaltite_rules::VariableContents::MicroFocus) {
+            return;
+        }
+        for f in 0..self.files.len() {
+            let Some(assign) = self.files[f].select.as_ref().and_then(|s| first_below(s, "assignToClause")) else { continue };
+            let dynamic = assign.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"));
+            let Some(node) = assign.children_named("name").last().cloned().filter(|_| dynamic) else { continue };
+            let name = name_of(&node);
+            if !is_word(&name) || self.names.contains_key(&name) || is_global_around(self.parent, before, &name) {
+                continue;
+            }
+            let item = DataItem {
+                level: 77,
+                name: Some(name.clone()),
+                node: node.clone(),
+                name_node: Some(node),
+                parent: None,
+                children: Vec::new(),
+                section: Section::WorkingStorage,
+                file: None,
+                picture: Some(made_up("X(255)")),
+                usage: Usage::Display,
+                sign: None,
+                occurs: None,
+                redefines: None,
+                renames: None,
+                synchronized: false,
+                synchronized_itself: false,
+                utf32: false,
+                national_group: false,
+                justified: false,
+                blank_when_zero: false,
+                global: false,
+                external: false,
+                value: None,
+                value_clause: None,
+                type_of: None,
+                copy_of: None,
+                incomplete: false,
+                after_gap: false,
+                layout: None,
+            };
+            let id = self.items.len();
+            self.define(&name, Definition::Item(id));
+            self.items.push(item);
+        }
     }
 
     fn environment(&mut self, node: &Rc<Tree>) {

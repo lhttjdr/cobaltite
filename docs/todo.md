@@ -42,18 +42,21 @@ Their local patches (A), which they offer as pull requests with tests:
     BKFHFHNAMEU002, xyn1742952235418); SX 2.0 and NX 3.1 fhname.htm 3.3 map only the first. The later manual
     is followed; whether 11.0 changed the behaviour or only the wording is not told.
   - `.` written as `_` in the variable name (OC 4.1 fhname.htm 2.3): not in the 11.0 page, not done.
-  - COBDATA (OC 4.1 2.3.7; VC 4.0 ja HRENRHENVV01) and Mfextmap (OC 4.1 2.2.3.2; NX 3.1 3.5): not done.
   - The case of the word of `ASSIGN TO EXTERNAL`: taken in upper case, as the word is in the source, for
     `dd_`; no page tells whether MF keeps the case as written.
   - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
     what is left, so it is refused.
-  - `ASSIGN TO DYNAMIC` of an item which the program does not declare: the compiler makes it PIC X(255)
-    (BKFHFHNAMES005); refused here, as Cobaltite does not make items. The sentence of HRLHLHPDF209 (also SX 4.0
-    SP2 lhpdf209, OC 4.1 lrpdf2) "If the DYNAMIC option is used, the word specified for the external file-name is
-    interpreted as external-file-reference" goes against the same page ("the value of literal-1 or data-name-1 ...
-    is the specified file's name") and BKFHFHNAMES005; the latter two are followed.
-  - On UNIX, a name in quotes, and on Windows one with spaces without quotes: BKFHFHNAMES005 tells of quotes only
-    on Windows; the first is refused, the second taken as it is.
+  - COBDATA and Mfextmap: done (compatibility.md). Open: the other tuners of the COBCONFIG file are not read
+    (only `environment_mapper`); where the configuration file is when COBCONFIG is not set (11.0 silent; SX:
+    `$COBDIR/etc/cobconfig`, NX: `$COBDIR\cobopt.cfg`), so no file is read then; the mapper against the
+    environment with other values, and names matching only in another case (no page tells which wins: refused);
+    MFEXTMAP and COBDIR with several paths (refused); options such as `(printer)` after the physical name
+    (refused); the subpaths which COBDATA gives with the RM and ACU dialects (HRENRHENVV01) are not done; the
+    11.0 example of `$file1` (HHFLCHNAME06) is followed where OC 4.1 differs.
+  - On UNIX, a name in quotes, and the value of a data item with spaces without quotes: checked once more on
+    2026-12-19 in ED 11.0 (BKFHFHNAMES002, 004, 005, HRRTRHRTCF11 `filename_quote_char`, HRCLRHCALL0A),
+    SX 4.0 SP2 cyaenv and OC 4.1: BKFHFHNAMES005 tells of quotes only on Windows, and no page tells what a value
+    with spaces is without them; both are refused. A literal with spaces is kept (BKFHFHNAMES004).
 - A7. Found with A4: `MEMFORPREFETCH` (from 12.1 on) is still refused. Like PREFETCH it is for speed only (12.2,
   14-35, 14-36), 0..4294967294 in the tables of options of 12.2 and 26 (in the text of the PDF of 12.2 the last
   digit falls onto the next line, which looked like a disagreement at first). Inline as well; no default.
