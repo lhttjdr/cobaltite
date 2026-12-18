@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_rules::{built_in, Dialect, Evidence, ItemKind, Rules, Sizes, Shown, Word};
+use cobaltite_rules::{built_in, Dialect, Evidence, ItemKind, Platform, Rules, Sizes, Shown, Word};
 
 struct Folder(PathBuf);
 
@@ -60,6 +60,25 @@ fn extending() {
     assert_eq!((r.storage.address, r.storage.index, r.storage.procedure_pointer), (Some(8), None, Some(4)));
     // Later ones win.
     assert_eq!(f.load(&["our.toml", "ibm"]).unwrap().storage.signed_binary, Rules::of(Dialect::Ibm).storage.signed_binary);
+}
+
+/// `platform`, which no built-in rules have: the user's (HRCDRHCDIR2I, GUID-F58A04C3).
+#[test]
+fn platform() {
+    let f = Folder::new("platform");
+    f.write("win.toml", "format = 1\nname = 'win'\nextends = ['MF']\nplatform = 'windows'\n");
+    f.write("unix.toml", "format = 1\nname = 'unix'\nextends = ['win.toml']\nplatform = 'unix'\n");
+    f.write("none.toml", "format = 1\nname = 'none'\nextends = ['win.toml']\nplatform = 'unknown'\n");
+    f.write("bad.toml", "format = 1\nname = 'bad'\nplatform = 'dos'\n");
+    assert_eq!(f.load(&["win.toml"]).unwrap().platform, Some(Platform::Windows));
+    assert_eq!(f.load(&["unix.toml"]).unwrap().platform, Some(Platform::Unix));
+    assert_eq!(f.load(&["none.toml"]).unwrap().platform, None);
+    assert!(f.load(&["bad.toml"]).unwrap_err().contains("\"windows\", \"unix\""));
+    for (name, _) in built_in() {
+        assert_eq!(Rules::load(&[name.to_string()], Path::new("")).unwrap().platform, None, "{name}");
+    }
+    // The user's fact, so it is not among the known rules.
+    assert!(!f.load(&["win.toml"]).unwrap().known.contains_key("platform"));
 }
 
 #[test]

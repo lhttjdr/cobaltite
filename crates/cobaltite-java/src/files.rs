@@ -194,11 +194,16 @@ impl Translator<'_> {
                 Organization::Headed if file.keyed.is_none() => format!("{size}, {}", file.smallest),
                 _ => size.to_string(),
             };
-            let allocated = match file.allocated {
-                Some(cobaltite_runtime::files::Allocated::Qsam) => ".allocatedAs(CobolFile.Allocated.QSAM)",
-                Some(cobaltite_runtime::files::Allocated::LineSequential) => ".allocatedAs(CobolFile.Allocated.LINE_SEQUENTIAL)",
-                Some(cobaltite_runtime::files::Allocated::Vsam) => ".allocatedAs(CobolFile.Allocated.VSAM)",
-                None => "",
+            use cobaltite_runtime::files::{Allocated, Mapping};
+            let allocated = match file.mapping {
+                Mapping::Allocated(Allocated::Qsam) => ".allocatedAs(CobolFile.Allocated.QSAM)".to_string(),
+                Mapping::Allocated(Allocated::LineSequential) => ".allocatedAs(CobolFile.Allocated.LINE_SEQUENTIAL)".to_string(),
+                Mapping::Allocated(Allocated::Vsam) => ".allocatedAs(CobolFile.Allocated.VSAM)".to_string(),
+                Mapping::ByName => String::new(),
+                Mapping::MicroFocus { external, windows } => {
+                    let windows = windows.map_or("null".to_string(), |w| format!("Boolean.{}", if w { "TRUE" } else { "FALSE" }));
+                    format!(".mappedByMicroFocus({external}, {windows})")
+                }
             };
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };
             let made = format!(

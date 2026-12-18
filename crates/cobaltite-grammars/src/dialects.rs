@@ -41,13 +41,14 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 use std::sync::Mutex;
 
+use cobaltite_cobol::Extensions;
 use cobaltite_cobol::sources::{Characters, CompilerDirectives, ProgramArea, Tabs};
 use cobaltite_core::data::{self, tokens, Data, DialectMark, DialectUse, Tag, TokenRef};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::names::Names;
 use cobaltite_core::trees::Tree;
 pub use cobaltite_rules::directives::Directives;
-pub use cobaltite_rules::{Rules, Word};
+pub use cobaltite_rules::{Platform, Rules, Word};
 
 /// What programs are compiled to, as far as the sources can ask for it: see
 /// [`Dialect::predefined`]. Running them, as the interpreter does, counts as native code.
@@ -88,6 +89,9 @@ pub struct Dialect {
     /// Whether the precompiler is OpenESQL (`--sql openesql`), whose keywords strict mode reports as
     /// names in SQL; see [`crate::open_esql`] and [`Dialect::with_open_esql`].
     pub open_esql: bool,
+    /// Where it runs, which some defaults of Micro Focus depend on (`platform` of the rules); `None` if it is not
+    /// known. See [`Dialect::with_rules`].
+    pub platform: Option<Platform>,
 }
 
 /// The directives of Micro Focus which change its reserved words, by the table of Visual
@@ -161,6 +165,10 @@ pub struct WordDirectives {
     /// TRUNCCOPY: the names of copybooks are cut to so many characters, from 8 to 255
     /// (HRCDRHCDIR9A). It changes no words, but is set as these are, also by DIALECT.
     pub copy_names: Option<u8>,
+    /// COPYEXT: the extensions tried in turn for the name of a copybook without one, `""` for none, in
+    /// upper case and as written, with commas (HRCDRHCDIR27). `None` for its default, which is
+    /// another on Windows than on UNIX; DIALECT"RM" sets `,cbl,CBL`.
+    pub copy_extensions: Option<&'static str>,
     /// COMS85: the syntax which the standard of 1985 added to the communication module, which
     /// the chapter of it in the Language Reference - Additional Topics marks ANS85 (atcomm of
     /// Server Express 4.0 SP2; cyadir).
@@ -273,6 +281,22 @@ impl std::fmt::Display for Standard85 {
 /// The icons of HRLHLHNOTN; ROCKET is written MF.
 const ICONS: &[&str] = &["ANS85", "OSVS", "VSC2", "COB370", "OS390", "ENT", "XOPEN", "ISO2002", "MF", "NET", "JVM"];
 
+/// The defaults of COPYEXT (HRCDRHCDIR27 of Visual COBOL 11.0).
+const WINDOWS_COPYEXT: &str = "CBL,CPY";
+const UNIX_COPYEXT: &str = ",CBL,CPY";
+
+/// Text kept for as long as the program runs, once for each.
+fn interned(text: &str) -> &'static str {
+    static KEPT: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
+    let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(k) = kept.iter().find(|k| **k == text) {
+        return k;
+    }
+    let new: &'static str = Box::leak(text.to_string().into_boxed_str());
+    kept.push(new);
+    new
+}
+
 /// What `DIALECT` sets of the directives which change the words, and of FLAG, from the page of
 /// each dialect (HRCDRHCDIR2P; HRCDRHCDIRB0 to BC of Visual COBOL 11.0, and
 /// GUID-890698BF-7D91-41D2-AFF6-356B10298198 for DOSVS). The page of ANS85 has NOFLAG and
@@ -324,6 +348,7 @@ impl WordDirectives {
         flag_as: None,
         flag_std: None,
         copy_names: None,
+        copy_extensions: None,
         coms85: false,
     };
 
@@ -445,6 +470,7 @@ impl WordDirectives {
                 ("NOFLAGSTD", _) => self.flag_std = None,
                 ("TRUNCCOPY", Some(length)) => self.copy_names = length.parse().ok().filter(|l| *l >= 8).or(self.copy_names),
                 ("NOTRUNCCOPY", _) => self.copy_names = None,
+                ("COPYEXT", Some(extensions)) => self.copy_extensions = Some(interned(extensions)),
                 ("DIALECT", Some(dialect)) => {
                     self = match dialect {
                         // Its page does not have FLAG (HRCDRHCDIRB7). DIALECT"ROCKET" is its name since 11.0.
@@ -462,6 +488,11 @@ impl WordDirectives {
                             Some((_, words)) => WordDirectives { mf_level: None, ..self.set(words) },
                             None => self,
                         },
+                    };
+                    // COPYEXT is not a word directive, but each page of DIALECT sets it (HRCDRHCDIR2P),
+                    // "cbl,CPY," for MF (HRCDRHCDIRB7).
+                    if let Some(extensions) = cobaltite_rules::options::micro_focus_dialect(dialect).and_then(|all| WordDirectives::NONE.set(all).copy_extensions) {
+                        self.copy_extensions = Some(extensions);
                     }
                 }
                 _ => {}
@@ -516,11 +547,11 @@ impl WordDirectives {
 }
 
 const fn dialect(name: &'static str, title: &'static str) -> Dialect {
-    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, open_esql: false }
+    Dialect { name, title, versions: &[], version: None, words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, open_esql: false, platform: None }
 }
 
 const fn versioned(name: &'static str, title: &'static str, versions: &'static [&'static str]) -> Dialect {
-    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, open_esql: false }
+    Dialect { name, title, versions, version: Some(versions[versions.len() - 1]), words: None, list: None, word_directives: WordDirectives::NONE, outside: None, pro_cobol: None, open_esql: false, platform: None }
 }
 
 pub const DIALECTS: &[Dialect] = &[
@@ -677,19 +708,39 @@ impl Dialect {
     /// no value. The pages of 8.0 do not have them; those of 10.0 and 11.0 no longer tell of them,
     /// but no list of changes takes them away (the list of what 10.0 does not support or
     /// deprecates in that of Visual COBOL for Visual Studio 10.0 does not have them), so they stay.
-    /// The platform is the one this runs on; there is no .NET code here, so never `__dotnet`.
+    /// The platform is that of the rules, not the computer this runs on; when it is not known,
+    /// neither is defined, and a condition with them is refused (see [`Dialect::not_known`]). There
+    /// is no .NET code here, so never `__dotnet`.
     pub fn predefined(&self, target: CodeTarget) -> Vec<String> {
-        let since = self.versions.iter().position(|v| *v == "9.0");
-        let at = self.version.and_then(|v| self.versions.iter().position(|each| *each == v));
-        if self.name != "MF" || at.zip(since).is_some_and(|(at, since)| at < since) {
+        if !self.has_predefined() {
             return Vec::new();
         }
-        let platform = if cfg!(windows) { "__windows" } else { "__unix" };
+        let platform = match self.platform {
+            Some(Platform::Windows) => Some("__windows"),
+            Some(Platform::Unix) => Some("__unix"),
+            None => None,
+        };
         let code = match target {
             CodeTarget::Native => "__native",
             CodeTarget::Jvm => "__jvm",
         };
-        vec![platform.into(), code.into()]
+        platform.into_iter().chain([code]).map(String::from).collect()
+    }
+
+    /// The constants of [`Dialect::predefined`] which are not known, as the platform is not:
+    /// `__windows` and `__unix`. Those given with `--define` win.
+    pub fn not_known(&self) -> Vec<String> {
+        match self.platform {
+            None if self.has_predefined() => vec!["__windows".into(), "__unix".into()],
+            _ => Vec::new(),
+        }
+    }
+
+    /// Micro Focus from 9.0 on, or without a version.
+    fn has_predefined(&self) -> bool {
+        let since = self.versions.iter().position(|v| *v == "9.0");
+        let at = self.version.and_then(|v| self.versions.iter().position(|each| *each == v));
+        self.name == "MF" && !at.zip(since).is_some_and(|(at, since)| at < since)
     }
 
     /// The table of reserved words of this version of Micro Focus, and its title, if it is a
@@ -823,15 +874,24 @@ impl Dialect {
     }
 
     /// What some characters of a source are, before its directives: for Micro Focus NULL-ESCAPE, the default
-    /// (GUID-4B78F3D5), NOEOF-1A, the default on UNIX (GUID-F58A04C3), and SOURCETABSTOP"8", the default of
-    /// the command line (HRCDRHCDIRCE), as the directives from outside the source change them. Other
-    /// dialects read the characters as they are.
+    /// (GUID-4B78F3D5), EOF-1A on Windows and NOEOF-1A on UNIX, the defaults (GUID-F58A04C3), not known
+    /// if the platform is not, and SOURCETABSTOP"8", the default of the command line (HRCDRHCDIRCE), as
+    /// the directives from outside the source change them. Other dialects read the characters as they are.
     pub fn characters(&self) -> Characters {
         if self.name != "MF" {
             return Characters::default();
         }
-        let first = Characters { ends_at_1a: false, null_escapes: true, tabs: Tabs::Stops(8) };
+        let ends_at_1a = self.platform.map(|p| p == Platform::Windows);
+        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8) };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c)))
+    }
+
+    /// Whether a Ctrl-Z after the text of a source is left for its characters to tell what it is (see
+    /// [`Dialect::characters`]): for Micro Focus, where EOF-1A tells whether it ends the source, and a NUL
+    /// before it makes it a character (NULL-ESCAPE, GUID-4B78F3D5; "except when preceded by a null
+    /// character", 30.2.1.1 of fhfile of Object COBOL 4.1). Other dialects cut it, as files of DOS end so.
+    pub fn keeps_ctrl_z(&self) -> bool {
+        self.name == "MF"
     }
 
     /// The same after this directive, when they were so before: `$SET` with EOF-1A or NULL-ESCAPE,
@@ -1000,7 +1060,7 @@ impl Dialect {
             return Err(self.only_gnucobol("names.reserved-words"));
         }
         let list = rules.reserved_words.filter(|l| *l != "default");
-        Dialect { list, ..self }.with_words(&rules.words)
+        Dialect { list, platform: rules.platform, ..self }.with_words(&rules.words)
     }
 
     fn only_gnucobol(&self, rule: &str) -> String {
@@ -1041,6 +1101,34 @@ impl Dialect {
     /// With OpenESQL as the precompiler, or not, as `--sql openesql` gives it.
     pub fn with_open_esql(self, open_esql: bool) -> Dialect {
         Dialect { open_esql, ..self }
+    }
+
+    /// In which order COPY tries the extensions for the name of a copybook without one. Micro Focus
+    /// tries those of COPYEXT in turn, by default "cbl,CPY" on Windows and ",cbl,cpy" on UNIX
+    /// (HRCDRHCDIR27), so by the platform of the rules; if that is not known, both have to give
+    /// the same file. Others any.
+    pub fn copy_extensions(&self) -> Extensions {
+        if self.name != "MF" {
+            return Extensions::Any;
+        }
+        let list = |text: &str| text.split(',').map(|e| e.trim().to_string()).collect::<Vec<_>>();
+        match (self.word_directives.copy_extensions, self.platform) {
+            (Some(text), _) => Extensions::Only(list(text)),
+            (None, Some(Platform::Windows)) => Extensions::Only(list(WINDOWS_COPYEXT)),
+            (None, Some(Platform::Unix)) => Extensions::Only(list(UNIX_COPYEXT)),
+            (None, None) => Extensions::EitherOf { windows: list(WINDOWS_COPYEXT), unix: list(UNIX_COPYEXT) },
+        }
+    }
+
+    /// The same for `EXEC SQL INCLUDE`: Pro*COBOL tries its default extension of source files
+    /// first, "usually COB" (2.3.3.1 "Filename Extensions" of its guide, 12.2 and 23); the
+    /// INCLUDE of OpenESQL "is the same as the COBOL COPY" (HRDBRHESQL0J). Others any.
+    pub fn sql_include_extensions(&self) -> Extensions {
+        match (self.pro_cobol, self.open_esql) {
+            (Some(_), _) => Extensions::First(vec!["cob".to_string()]),
+            (None, true) => self.copy_extensions(),
+            (None, false) => Extensions::Any,
+        }
     }
 
     /// Micro Focus with the directives from outside the source, which come before those of
@@ -1767,8 +1855,8 @@ fn characters_by(text: &str, before: Characters) -> Characters {
             continue;
         }
         match (name.replace('-', "").as_str(), parts.get(i + 1)) {
-            ("EOF1A", _) => c.ends_at_1a = true,
-            ("NOEOF1A", _) => c.ends_at_1a = false,
+            ("EOF1A", _) => c.ends_at_1a = Some(true),
+            ("NOEOF1A", _) => c.ends_at_1a = Some(false),
             ("NULLESCAPE", _) => c.null_escapes = true,
             ("NONULLESCAPE", _) => c.null_escapes = false,
             // From 1 to 255; others are refused by the options.

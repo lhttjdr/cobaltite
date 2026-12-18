@@ -267,15 +267,25 @@ impl CopyInclude {
         };
 
         let file = self.current_file();
-        let mut found = self.project.locate_copybook(&text_name, library_name.as_deref(), file.as_deref());
-        if found.is_none() && self.ignores_missing_libraries {
+        // In the order of the extensions of the dialect: COPYEXT of Micro Focus.
+        let extensions = self.dialect.map_or_else(Default::default, |d| d.copy_extensions());
+        let locate = |library: Option<&str>| self.project.locate_copybook_in_order(&text_name, library, file.as_deref(), &extensions);
+        let mut found = locate(library_name.as_deref());
+        if matches!(found, Ok(None)) && self.ignores_missing_libraries {
             if let Some(library) = &library_name {
-                found = self.project.locate_copybook(&text_name, None, file.as_deref());
-                if found.is_some() {
+                found = locate(None);
+                if matches!(found, Ok(Some(_))) {
                     self.problems.push(format!("Copybook {text_name} not found in library {library}, which is ignored"));
                 }
             }
         }
+        let found = match found {
+            Ok(found) => found,
+            Err(why) => {
+                self.problems.push(format!("COPY {text_name}: {why}"));
+                return false;
+            }
+        };
         let Some(copybook) = found else {
             self.problems.push(format!(
                 "Missing copybook {} in {}",
@@ -298,7 +308,8 @@ impl CopyInclude {
             return false;
         }
 
-        let text = match cobaltite_core::util::read_source_file(&copybook) {
+        let cuts_ctrl_z = !self.dialect.is_some_and(|d| d.keeps_ctrl_z());
+        let text = match cobaltite_core::util::read_source_file_with(&copybook, cuts_ctrl_z) {
             Ok(text) => text,
             Err(_) => {
                 self.problems.push(format!("IOException while opening copybook {}", copybook.display()));

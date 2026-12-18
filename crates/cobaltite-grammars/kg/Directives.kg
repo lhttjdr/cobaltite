@@ -238,8 +238,9 @@ def ibm =
       # https://www.ibm.com/docs/en/SS6SG3_6.4.0/lr/ref/rlcdscbl.html
       [ (sequenceNumber: <1..6> @NUMBER _ (<1..6> _)*) ++ (@WHITESPACE _) ]
       # The keyword stands alone or is followed by whitespace.
-      # TODO: This can very easily be mistaken with user defined names,
-      # resticting these to before identification division would avoid this.
+      # Only where the card may stand, before the IDENTIFICATION DIVISION of an outermost program, is a
+      # line taken for one (`cards` of CompilerDirectives; PROCESS(CBL) statement, chapter 113 of the
+      # Enterprise COBOL 6.4 Language Reference, p. 686); elsewhere CBL and PROCESS are names.
       ( ((CBL | PROCESS) ++ (@WHITESPACE _)) [optionsList] [.] [unknown: _+]
       # Residue glued to the keyword is still the card's, unless its a user name.
       | ((CBL | PROCESS) ++ ((%not ('_' | (@NUMBER _))) _)) [unknown: _+]

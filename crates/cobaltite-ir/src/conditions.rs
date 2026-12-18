@@ -26,9 +26,10 @@ enum Item {
     Open,
     Close,
     Condition(Condition),
-    Subject(Value),
+    /// With whether it is a DBCS literal of Micro Focus.
+    Subject(Value, bool),
     Relation(Relation),
-    Object(Value),
+    Object(Value, bool),
 }
 
 /// What an EVALUATE is about.
@@ -44,6 +45,8 @@ pub(crate) struct ConditionValue {
     pub low: Operand,
     pub high: Option<Operand>,
     pub node: Rc<Tree>,
+    /// [MF] Whether they are DBCS literals.
+    pub dbcs: bool,
 }
 
 impl Lowerer<'_> {
@@ -54,6 +57,7 @@ impl Lowerer<'_> {
     fn condition_about(&self, node: &Rc<Tree>, subject: Option<Value>) -> Result<Condition> {
         let mut items = Vec::new();
         self.flatten(node, &mut items)?;
+        let subject = subject.map(|s| (s, false));
         let mut r = Reader { lowerer: self, node, items: items.into_iter().peekable(), subject, relation: None };
         let out = r.or()?;
         match r.items.next() {
@@ -82,7 +86,10 @@ impl Lowerer<'_> {
             }
             "true" => out.push(Item::Condition(Condition::Always(true))),
             "false" => out.push(Item::Condition(Condition::Always(false))),
-            "relationSubject" => out.push(Item::Subject(self.value(&only(node)?)?)),
+            "relationSubject" => {
+                let (value, is_dbcs) = self.value_or_dbcs_literal(&only(node)?)?;
+                out.push(Item::Subject(value, is_dbcs));
+            }
             "relop" => out.push(Item::Relation(relation(node)?)),
             "operand" => {
                 let inner = only(node)?;
@@ -93,7 +100,10 @@ impl Lowerer<'_> {
                 // It looks like an abbreviation, but the name is a condition.
                 match self.condition_name(&inner) {
                     Some(i) => out.push(Item::Condition(self.named_condition(&inner, i)?)),
-                    None => out.push(Item::Object(self.value(&inner)?)),
+                    None => {
+                        let (value, is_dbcs) = self.value_or_dbcs_literal(&inner)?;
+                        out.push(Item::Object(value, is_dbcs));
+                    }
                 }
             }
             "signCondition" => {
@@ -173,8 +183,16 @@ impl Lowerer<'_> {
             return unsupported(node);
         };
         let place = self.place(&item)?;
-        if *place.kind == Kind::Dbcs {
-            return error(node, format!("not supported: a class condition for {}, which has DBCS characters", place.name));
+        // Of Micro Focus, the class tests of DBCS items are DBCS, KANJI and JAPANESE; with CHARSET"ASCII" DBCS
+        // and KANJI ask the operating system which characters are valid, and JAPANESE only names double-byte
+        // Japanese and single-byte katakana (HRLHLHDBCS0ZU903).
+        match *place.kind {
+            Kind::Dbcs(Some(_)) => {
+                let why = "as the operating system tells which characters are valid for DBCS and KANJI, and the page does not tell which are for JAPANESE (HRLHLHDBCS0ZU903)";
+                return error(node, format!("not supported: a class condition for {}, which has DBCS characters, {why}", place.name));
+            }
+            Kind::Dbcs(None) => return error(node, format!("not supported: a class condition for {}, which has DBCS characters", place.name)),
+            _ => {}
         }
         if let Some(name) = class.child_named("name") {
             if place.kind.is_national() {
@@ -204,10 +222,21 @@ impl Lowerer<'_> {
 
     /// Whether the item has one of the values of a level 88.
     fn named_condition(&self, name: &Rc<Tree>, condition: (ProgramId, usize)) -> Result<Condition> {
-        let item = Value::Operand(Operand::Item(self.conditional_variable(name, condition)?));
+        let place = self.conditional_variable(name, condition)?;
+        let is_dbcs = matches!(*place.kind, Kind::Dbcs(Some(_)));
+        let item = Value::Operand(Operand::Item(place));
         let mut out: Option<Condition> = None;
         for v in self.condition_values(condition)? {
-            let compare = |r, x| compared(self, item.clone(), r, Value::Operand(x), &v.node);
+            // [MF] Those of an item of class DBCS are DBCS literals, and only theirs are (HRLHLHDBCS0X);
+            // SPACE is then one (HRLHLHDBCS01U777).
+            let is_space = matches!(v.low, Operand::Figurative(Figurative::Space)) && v.high.is_none();
+            if is_dbcs && !v.dbcs && !is_space {
+                return error(&v.node, "the values of a level 88 of an item of class DBCS are DBCS literals (HRLHLHDBCS0X)");
+            }
+            if !is_dbcs && v.dbcs {
+                return error(&v.node, "a DBCS literal can only be a value of a level 88 of an item of class DBCS (HRLHLHDBCS0X)");
+            }
+            let compare = |r, x| compared_with_literals(self, (item.clone(), false), r, (Value::Operand(x), v.dbcs), &v.node);
             let test = match v.high {
                 None => compare(Relation::Equal, v.low)?,
                 Some(high) => and(compare(Relation::GreaterOrEqual, v.low)?, compare(Relation::LessOrEqual, high)?),
@@ -233,10 +262,17 @@ impl Lowerer<'_> {
                 // What SET ... TO FALSE moves is not one of them.
                 Part::Word(w) if matches!(w.as_str(), "WHEN" | "SET" | "TO" | "FALSE") && !out.is_empty() => break,
                 Part::Node(node) if matches!(node.name(), Some("literal" | "cicsValue")) => {
-                    let value = if node.is_node_named("cicsValue") { there.cics_value(&node)? } else { there.literal(&node)? };
+                    // [MF] Where a DBCS literal can be (HRLHLHDBCS0X), see `named_condition`.
+                    let before = there.dbcs_literals.replace(Some(false));
+                    let value = if node.is_node_named("cicsValue") { there.cics_value(&node) } else { there.literal(&node) };
+                    let dbcs = there.dbcs_literals.replace(before) == Some(true);
+                    let value = value?;
                     match out.last_mut() {
-                        Some(last) if std::mem::take(&mut range) => last.high = Some(value),
-                        _ => out.push(ConditionValue { low: value, high: None, node }),
+                        Some(last) if std::mem::take(&mut range) => {
+                            last.high = Some(value);
+                            last.dbcs |= dbcs;
+                        }
+                        _ => out.push(ConditionValue { low: value, high: None, node, dbcs }),
                     }
                 }
                 _ => return unsupported(&clause),
@@ -334,7 +370,7 @@ struct Reader<'a, 'b> {
     node: &'a Rc<Tree>,
     items: std::iter::Peekable<std::vec::IntoIter<Item>>,
     /// Those which an abbreviation leaves out.
-    subject: Option<Value>,
+    subject: Option<(Value, bool)>,
     relation: Option<Relation>,
 }
 
@@ -368,8 +404,8 @@ impl Reader<'_, '_> {
 
     /// `negated`: a NOT was read which belongs to the operator.
     fn simple(&mut self, mut negated: bool) -> Result<Condition> {
-        if let Some(Item::Subject(s)) = self.items.next_if(|i| matches!(i, Item::Subject(_))) {
-            self.subject = Some(s);
+        if let Some(Item::Subject(s, is_dbcs)) = self.items.next_if(|i| matches!(i, Item::Subject(..))) {
+            self.subject = Some((s, is_dbcs));
             self.relation = None;
             negated = self.items.next_if(|i| matches!(i, Item::Not)).is_some();
         }
@@ -385,8 +421,8 @@ impl Reader<'_, '_> {
                     _ => unsupported(self.node),
                 }
             }
-            Some(Item::Object(object)) => match (&self.subject, self.relation) {
-                (Some(s), Some(r)) => compared(self.lowerer, s.clone(), r, object, self.node),
+            Some(Item::Object(object, b_dbcs)) => match (&self.subject, self.relation) {
+                (Some((s, a_dbcs)), Some(r)) => compared_with_literals(self.lowerer, (s.clone(), *a_dbcs), r, (object, b_dbcs), self.node),
                 _ => unsupported(self.node),
             },
             _ => unsupported(self.node),
@@ -447,12 +483,17 @@ fn with_sign(operand: Operand, node: &Rc<Tree>) -> Result<Operand> {
 /// characters are not a valid number, as the page tells only that it is like the mainframe for "a
 /// subset" of such comparisons (HRCDRHCDIR8T): what they give is not known.
 fn compared(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
+    compared_with_literals(lowerer, (a, false), relation, (b, false), node)
+}
+
+/// [`compared`], with whether each is a DBCS literal of Micro Focus.
+fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relation, (b, b_dbcs): (Value, bool), node: &Rc<Tree>) -> Result<Condition> {
     let mut checked = Vec::new();
     if lowerer.program.settings.host_num_compare {
         zoned_items(&a, &mut checked);
         zoned_items(&b, &mut checked);
     }
-    let mut c = compared_as_is(lowerer, a, relation, b, node)?;
+    let mut c = compared_as_is(lowerer, (a, a_dbcs), relation, (b, b_dbcs), node)?;
     for p in checked.into_iter().rev() {
         let text = format!("not supported: comparing {} with HOST-NUMCOMPARE, as its characters are not a valid number", p.name);
         c = and(or(Condition::Class(p, Class::Numeric), Condition::Fail(text)), c);
@@ -484,7 +525,7 @@ pub(crate) fn is_zoned(p: &Place) -> bool {
     matches!(&*p.kind, Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)))
 }
 
-fn compared_as_is(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, node: &Rc<Tree>) -> Result<Condition> {
+fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, bool), relation: Relation, (b, b_dbcs): (Value, bool), node: &Rc<Tree>) -> Result<Condition> {
     let rules = &lowerer.rules;
     let is_number = |v: &Value| match v {
         Value::Expression(_) | Value::Operand(Operand::Number(..)) => true,
@@ -532,7 +573,9 @@ fn compared_as_is(lowerer: &Lowerer, a: Value, relation: Relation, b: Value, nod
     if !lowerer.program.settings.removes_signs {
         (a, b) = (with_sign(a, node)?, with_sign(b, node)?);
     }
-    if a.is_national() || b.is_national() || a.is_dbcs() || b.is_dbcs() {
+    if a.dbcs_space().is_some() || b.dbcs_space().is_some() || a_dbcs || b_dbcs {
+        lowerer.check_micro_focus_dbcs(&a, a_dbcs, &b, b_dbcs, node)?;
+    } else if a.is_national() || b.is_national() || a.is_dbcs() || b.is_dbcs() {
         let is_group = |o: &Operand| matches!(o, Operand::Item(p) if lowerer.is_plain_group(p));
         if is_group(&a) || is_group(&b) {
             (a, b) = (as_bytes(a), as_bytes(b));

@@ -84,6 +84,10 @@ class CobolFile {
     private boolean opensDirectories;
     /** Which options of IBM the environment variable with the name has, as ssigned_path of cobaltite-runtime: null if it has the path. */
     private Allocated allocated;
+    /** What {@link #mappedByMicroFocus} says. */
+    private boolean microFocus;
+    private boolean mappedExternally;
+    private Boolean onWindows;
     /** What {@link #withControlByte} says. */
     private boolean hasControlByte;
     /** What {@link #fits} says, or -1. */
@@ -996,6 +1000,17 @@ class CobolFile {
         return this;
     }
 
+    /**
+     * By the rule run.files.variable-contents of Micro Focus, as `Mapping::MicroFocus` of cobaltite-runtime: each
+     * element of the name is mapped (BKFHFHNAMEU002). `windows` is null if the platform is not known.
+     */
+    CobolFile mappedByMicroFocus(boolean external, Boolean windows) {
+        microFocus = true;
+        mappedExternally = external;
+        onWindows = windows;
+        return this;
+    }
+
     final Path path() throws IOException {
         if (assigned.isEmpty()) {
             throw new NoSuchFileException("");
@@ -1003,8 +1018,100 @@ class CobolFile {
         return Path.of(place());
     }
 
+    /** How to tell the platform, as `Platform::HOW_TO_SET` of cobaltite-rules. */
+    private static final String HOW_TO_SET =
+            "set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml";
+
+    /** As `micro_focus_path` of cobaltite-runtime. */
+    private String microFocusPlace() {
+        if (assigned.startsWith("\"")) {
+            String inner = assigned.length() > 1 && assigned.endsWith("\"") ? assigned.substring(1, assigned.length() - 1) : null;
+            String refused = "not supported: the file " + assigned + ", ";
+            if (onWindows == null) {
+                throw new IllegalStateException(refused + "in quotes, which BKFHFHNAMES005 tells of only on Windows, and the platform is"
+                        + " not known: " + HOW_TO_SET);
+            }
+            if (!onWindows) {
+                throw new IllegalStateException(refused + "in quotes, which BKFHFHNAMES005 tells of only on Windows, and this is UNIX");
+            }
+            if (inner == null || inner.contains("\"")) {
+                throw new IllegalStateException(refused + "whose quotes do not enclose it (BKFHFHNAMES005)");
+            }
+            return microFocusMapped(inner, '\\');
+        }
+        if (onWindows != null) {
+            return microFocusMapped(assigned, onWindows ? '\\' : '/');
+        }
+        String windows = microFocusMapped(assigned, '\\');
+        String unix = microFocusMapped(assigned, '/');
+        if (!windows.equals(unix)) {
+            throw new IllegalStateException("not supported: the file " + assigned + ", which is " + windows + " on Windows and " + unix
+                    + " on UNIX, as the separator of the elements of its name is \\ on Windows and / on UNIX (BKFHFHNAMEU002), and the"
+                    + " platform is not known: " + HOW_TO_SET);
+        }
+        return windows;
+    }
+
+    private static String setVariable(String name) {
+        String value = System.getenv(name);
+        return value == null || value.isEmpty() ? null : value;
+    }
+
+    /** As `micro_focus_mapped` of cobaltite-runtime. */
+    private String microFocusMapped(String name, char separator) {
+        String refused = "not supported: the file " + name + ", ";
+        if (name.startsWith("$$")) {
+            throw new IllegalStateException(refused + "whose name tells a Fileshare server with $$ (BKFHFHNAMEU002), which is not there");
+        }
+        String[] elements = name.split(java.util.regex.Pattern.quote(String.valueOf(separator)), -1);
+        StringBuilder path = new StringBuilder();
+        for (int i = 0; i < elements.length; i++) {
+            String element = elements[i];
+            boolean isLast = i + 1 == elements.length;
+            boolean dollar = element.startsWith("$");
+            String bare = dollar ? element.substring(1) : element;
+            String value = null;
+            if (!bare.isEmpty()) {
+                value = setVariable("dd_" + bare);
+                if (value == null) {
+                    value = setVariable("DD_" + bare);
+                }
+                if (value == null && (mappedExternally || dollar)) {
+                    value = setVariable(bare);
+                }
+            }
+            String part;
+            if (value != null) {
+                if (value.contains(";")) {
+                    throw new IllegalStateException(refused + "whose environment variable for " + bare + " has several paths, " + value + " (BKFHFHNAMES009)");
+                }
+                if (value.startsWith("<") || value.startsWith(">") || value.startsWith("|")) {
+                    throw new IllegalStateException(refused + "whose environment variable for " + bare + " sets up a pipe, " + value + " (BKFHFHNAMES012)");
+                }
+                part = value;
+            } else if (dollar && elements.length > 1 && isLast) {
+                throw new IllegalStateException(refused + "whose last element " + element + " has $ and is not mapped: BKFHFHNAMEU002 leaves it out"
+                        + " \"together with the first slash\", but there is none after it");
+            } else if (dollar && elements.length > 1) {
+                part = null;
+            } else {
+                part = element;
+            }
+            if (part != null) {
+                path.append(part);
+                if (!isLast) {
+                    path.append(separator);
+                }
+            }
+        }
+        return path.toString();
+    }
+
     /** As `assigned_path` of cobaltite-runtime. */
     private String place() throws NotAllocated {
+        if (microFocus) {
+            return microFocusPlace();
+        }
         if (!assigned.isEmpty() && assigned.chars().noneMatch(c -> c == '/' || c == '\\' || c == '=' || c == 0)) {
             String path = System.getenv("DD_" + assigned);
             if (path != null && !path.isEmpty()) {

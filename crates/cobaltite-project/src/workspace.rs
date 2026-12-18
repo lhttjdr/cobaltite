@@ -153,11 +153,11 @@ impl Workspace {
         found
     }
 
-    /// The calls in some files for which it is not known which program it is.
+    /// The calls in some files for which it is not known which program it is, or not all.
     pub fn unknown_calls(&self, files: &[String]) -> Vec<(String, CallEntry)> {
         let mut out = Vec::new();
         for (file, entry) in files.iter().filter_map(|f| Some((f, self.index.get(f)?))) {
-            let unknown = entry.calls.iter().filter(|c| c.programs.is_empty());
+            let unknown = entry.calls.iter().filter(|c| c.programs.is_empty() || c.unknown.is_some());
             out.extend(unknown.map(|c| (file.clone(), c.clone())));
         }
         out

@@ -52,6 +52,16 @@ impl CobolProject for StandardCobolProject {
         locate_by_name(text_name, library_name, source_file, &self.copybook_paths)
     }
 
+    fn locate_copybook_in_order(
+        &self,
+        text_name: &str,
+        library_name: Option<&str>,
+        source_file: Option<&Path>,
+        extensions: &crate::copybooks::Extensions,
+    ) -> Result<Option<PathBuf>, String> {
+        crate::copybooks::locate_in_order(text_name, library_name, source_file, &self.copybook_paths, extensions)
+    }
+
     fn parser_for(&self, file: Option<&Path>) -> ParserKind {
         self.basic.parser_for(file)
     }

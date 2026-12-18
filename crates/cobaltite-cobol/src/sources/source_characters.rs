@@ -15,14 +15,22 @@ use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::{Data, Replaced, Tag, TokenRef};
 
 /// What the directives tell of the characters of a source.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Characters {
-    /// EOF-1A: a character x"1A" ends the source file.
-    pub ends_at_1a: bool,
+    /// EOF-1A: a character x"1A" ends the source file; `None` if it is not known, as the default depends on
+    /// the platform (GUID-F58A04C3) and it is not known either.
+    pub ends_at_1a: Option<bool>,
     /// NULL-ESCAPE: a character x"00" stands for the one after it, which is taken as it is.
     pub null_escapes: bool,
     /// SOURCETABSTOP: what a tab is.
     pub tabs: Tabs,
+}
+
+/// The characters as they are.
+impl Default for Characters {
+    fn default() -> Characters {
+        Characters { ends_at_1a: Some(false), null_escapes: false, tabs: Tabs::default() }
+    }
 }
 
 /// What a tab of a source is.
@@ -98,7 +106,7 @@ impl SourceCharacters {
                 Some(every) if t.text().contains('\t') => tokens::with_tab_stops(&t, every),
                 _ => t,
             };
-            if !characters.ends_at_1a && !characters.null_escapes {
+            if characters.ends_at_1a == Some(false) && !characters.null_escapes {
                 return Some(match characters.tabs {
                     Tabs::AsTheProject => d,
                     _ => Data::Token(tabs(t.clone())),
@@ -130,9 +138,20 @@ impl SourceCharacters {
                         i += 2;
                         continue;
                     }
-                    '\u{1A}' if characters.ends_at_1a => {
+                    '\u{1A}' if characters.ends_at_1a == Some(true) => {
                         end = Some(i);
                         break;
+                    }
+                    '\u{1A}' if characters.ends_at_1a.is_none() => {
+                        let at = t.start();
+                        let file = at.resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+                        self.problems.push(format!(
+                            "{file}line {}: not supported: a character x\"1A\", which ends the source with EOF-1A, the default \
+                             on Windows, and not with NOEOF-1A, that of UNIX (GUID-F58A04C3), when the platform is not \
+                             known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in \
+                             cobaltite.toml, or EOF-1A or NOEOF-1A",
+                            at.linenumber
+                        ));
                     }
                     _ => {}
                 }

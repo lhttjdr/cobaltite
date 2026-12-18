@@ -781,6 +781,15 @@ fn directive_warnings(line: &str, dialect: &str) -> usize {
     directive_words(line, dialect).len()
 }
 
+/// How many warnings strict mode gives for a line before the identification division.
+fn card_warnings(line: &str, dialect: &str) -> usize {
+    let source = format!("{line}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           CONTINUE.\n");
+    let strict = Some(Dialect::from_name(dialect).unwrap());
+    let config = ParserConfig { preprocessing: true, strict, dialect: strict, ..Default::default() };
+    let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+    r.warnings.len()
+}
+
 /// The words at which strict mode objects in a line as [`directive_warnings`] has it.
 fn directive_words(line: &str, dialect: &str) -> Vec<String> {
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/copybooks");
@@ -804,11 +813,14 @@ fn micro_focus_does_not_have_these_directives() {
         "       >>TURN EC-ALL CHECKING ON",
         "       >>DISPLAY 'X'",
         "       >>CALLINT DLL",
-        "       CBL APOST",
         "      *CONTROL NOSOURCE",
     ] {
         assert_ne!(directive_warnings(line, "MF"), 0, "{line}");
     }
+    // A card stands before the IDENTIFICATION DIVISION (PROCESS(CBL) statement, chapter 113 of the
+    // Enterprise COBOL 6.4 Language Reference, p. 686); in a program CBL is a word.
+    assert_ne!(card_warnings("       CBL APOST", "MF"), 0);
+    assert_eq!(card_warnings("       CBL APOST", "IBM"), 0);
     assert_eq!(directive_warnings("       >>DEFINE X AS 1", "MF"), 0);
     // Since Visual COBOL 9.0, which has the level of 8.0.
     assert_eq!(directive_warnings("       >>JAVA-CALLABLE", "MF"), 0);
@@ -3707,7 +3719,8 @@ fn text_after_the_condition_of_if_directive() {
 /// `__dotnet`, `__jvm` or `__native` for the code, for conditional compilation (the pages of $IF
 /// and $DISPLAY of Visual COBOL and Enterprise Developer 9.0, HRLHLHCOMP0N and HRLHLHCOMP0K;
 /// Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 37). Those of
-/// 8.0, also of level 22, do not have them. The platform is this one; there is no .NET code.
+/// 8.0, also of level 22, do not have them. The platform is that of the rules, `platform`, not the
+/// computer which parses; there is no .NET code.
 #[test]
 fn constants_which_micro_focus_defines() {
     use cobaltite_parser::CodeTarget;
@@ -3717,20 +3730,28 @@ fn constants_which_micro_focus_defines() {
          $IF __dotnet DEFINED\nDISPLAY \"D1\"\n$END\n$IF __windows DEFINED\nDISPLAY \"W1\"\n$END\n\
          $IF __unix DEFINED\nDISPLAY \"U1\"\n$END\n$IF __native NOT DEFINED\nDISPLAY \"X1\"\n$END",
     );
-    let shown = |dialect: &str, target: CodeTarget| {
-        let config = ParserConfig { format: SourceFormat::FREE, dialect: Dialect::from_name(dialect), target, ..Default::default() };
+    use cobaltite_grammars::dialects::Platform;
+    let shown_on = |dialect: &str, target: CodeTarget, platform: Option<Platform>| {
+        let dialect_on = Dialect::from_name(dialect).map(|d| Dialect { platform, ..d });
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: dialect_on, target, ..Default::default() };
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} with {dialect}", r.errors);
         let text = r.tree.unwrap().program_text();
         ["N1", "J1", "D1", "W1", "U1", "X1"].into_iter().filter(|w| text.contains(&format!("\"{w}\""))).collect::<Vec<_>>()
     };
-    let platform = if cfg!(windows) { "W1" } else { "U1" };
+    let shown = |dialect: &str, target: CodeTarget| shown_on(dialect, target, Some(Platform::Unix));
+    // The platform is that of the rules, not the computer which parses.
     for dialect in ["MF", "MF:9.0", "MF:22", "MF:10.0", "MF:11.0"] {
-        assert_eq!(shown(dialect, CodeTarget::Native), ["N1", platform], "{dialect}");
-        assert_eq!(shown(dialect, CodeTarget::Jvm), ["J1", platform, "X1"], "{dialect}");
+        assert_eq!(shown(dialect, CodeTarget::Native), ["N1", "U1"], "{dialect}");
+        assert_eq!(shown(dialect, CodeTarget::Jvm), ["J1", "U1", "X1"], "{dialect}");
+        assert_eq!(shown_on(dialect, CodeTarget::Native, Some(Platform::Windows)), ["N1", "W1"], "{dialect}");
+        // Not known: both branches are kept, and the semantics refuses them (the test
+        // `platform_constants_not_known` of cobaltite-interp).
+        assert_eq!(shown_on(dialect, CodeTarget::Native, None), ["N1", "W1", "U1"], "{dialect}");
     }
     for dialect in ["MF:8.0", "MF:21", "MF:12", "IBM", "GC"] {
         assert_eq!(shown(dialect, CodeTarget::Native), ["X1"], "{dialect}");
+        assert_eq!(shown_on(dialect, CodeTarget::Native, None), ["X1"], "{dialect}");
     }
     // Names given from outside are defined with them.
     let config = ParserConfig {
@@ -3741,6 +3762,15 @@ fn constants_which_micro_focus_defines() {
     };
     let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
     assert!(r.tree.unwrap().program_text().contains("\"J1\""));
+    // Without the platform, `--define __windows` tells it: the other is then not defined.
+    let config = ParserConfig {
+        format: SourceFormat::FREE,
+        dialect: Dialect::from_name("MF"),
+        defines: vec!["__windows".into()],
+        ..Default::default()
+    };
+    let text = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source).tree.unwrap().program_text();
+    assert!(text.contains("\"W1\"") && !text.contains("\"U1\""), "{text}");
 }
 
 /// A compilation group may have no source unit in ISO2002 and MF: their box is around the outer

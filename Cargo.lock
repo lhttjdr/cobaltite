@@ -800,6 +800,7 @@ dependencies = [
 name = "cobaltite-rules"
 version = "0.1.0"
 dependencies = [
+ "cobaltite-core",
  "serde",
  "toml_edit 0.25.21+spec-1.1.0",
 ]

@@ -1,6 +1,7 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+use crate::copybooks::{first_listed, Extensions};
 use crate::files::CobolFiles;
 use crate::util::{self, eq_ignore_case, extension_of, name_of, FilenameFilter};
 
@@ -88,6 +89,35 @@ pub fn locate_sql_include_file(
         }
     }
     None
+}
+
+/// As [`locate_sql_include_file`], with the extensions tried in this order for a name without
+/// one: Pro*COBOL tries its default extension first ([`Extensions::First`]), OpenESQL of Micro
+/// Focus those of COPY, as its INCLUDE "is the same as the COBOL COPY" (HRDBRHESQL0J). An error
+/// if the order is not known and matters.
+pub fn locate_sql_include_in_order(
+    text_name: &str,
+    source_file: Option<&Path>,
+    copybook_paths: Option<&[PathBuf]>,
+    extensions: &Extensions,
+) -> Result<Option<PathBuf>, String> {
+    if *extensions == Extensions::Any || !extension_of(text_name).is_empty() {
+        return Ok(locate_sql_include_file(text_name, source_file, copybook_paths));
+    }
+    let mut folders = Vec::new();
+    if let Some(source) = source_file {
+        folders.extend(util::offset_path(None, source.parent()));
+    }
+    if let Some(paths) = copybook_paths {
+        folders.extend(util::offset_paths(None, paths));
+    }
+    let only = |listed: &[String]| first_listed(&folders, text_name, listed, source_file);
+    match extensions {
+        Extensions::Any => unreachable!("see above"),
+        Extensions::First(first) => Ok(only(first)?.or_else(|| locate_sql_include_file(text_name, source_file, copybook_paths))),
+        Extensions::Only(listed) => only(listed),
+        Extensions::EitherOf { windows, unix } => crate::copybooks::either(only, windows, unix),
+    }
 }
 
 /// A file with this name, but for the case.

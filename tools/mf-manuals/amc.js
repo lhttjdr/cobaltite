@@ -60,13 +60,13 @@ async function newLayout() {
   const toc = fs.readFileSync(tocTmp, 'utf8');
   // The node of the Language Reference: the first container named so, and its <DIV> with the subtree.
   const node = process.env.MF_NODE || 'COBOL 言語リファレンス';
-  const at = toc.search(new RegExp('container_obj\\.gif[^>]*>(&nbsp;|\\s)*' + node + '\\s*<'));
+  const at = toc.search(new RegExp('container_obj\\.gif[^>]*>(<a [^>]*>)?(&nbsp;|\\s)*' + node + '\\s*<'));
   if (at < 0) { console.log(`${folder}: no node "${node}" in the contents`); process.exit(1); }
   const i = toc.indexOf('<DIV', at); let depth = 0, end = i;
   const re = /<\/?DIV\b/gi; re.lastIndex = i;
   for (let m; (m = re.exec(toc));) { depth += m[0][1] === '/' ? -1 : 1; if (depth === 0) { end = m.index; break; } }
   const pages = new Map();
-  for (const m of toc.slice(i, end).matchAll(/href="\.\/html\/([^"#?]+)"[^>]*>([^<]*)/g)) if (!pages.has(m[1])) pages.set(m[1], ent(m[2]));
+  for (const m of toc.slice(i, end).matchAll(/href="(?:\.\/)?html\/([^"#?]+)"[^>]*>([^<]*)/g)) if (!pages.has(m[1])) pages.set(m[1], ent(m[2]));
   fs.writeFileSync(out + (process.env.MF_NODE ? `toc-${node}.tsv` : 'toc.tsv'), [...pages].map(([p, t]) => `${p}\t${t}`).join('\n') + '\n');
   for (const p of pages.keys()) await get('html/', p);
   // One step further: pages and pictures which the pages of the Language Reference link to.

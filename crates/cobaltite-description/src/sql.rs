@@ -890,6 +890,23 @@ fn short(text: &str) -> String {
     if start.len() < text.len() { format!("{start}...") } else { start }
 }
 
+/// The text of ORA-01405 in the Oracle Database Error Messages of a release of Pro*COBOL (see
+/// `OracleOptions::release`), or why it is not known. The same text is in those of 8.0.5 (15-112),
+/// 8.1.5 (3-60), 8.1.6, 8.1.7, 9.0, 9.2 (3-73), 12.1 (59-44), 12.2 (68-47), 18 (72-47) and 19 (72-58);
+/// those of 10.1, 10.2, 11.1 and 11.2 do not have ORA-01405, and the manuals before and after them
+/// agree. That of 21 (72-59) has another text, which its page of error help has only for 26ai, with
+/// that of 19 for 21c. The format, with a colon after the number, is that of 12.2, 1-2.
+fn fetched_null(release: u16) -> Result<&'static str, &'static str> {
+    match release {
+        800..=1999 => Ok("ORA-01405: fetched column value is NULL"),
+        2600.. => Ok("ORA-01405: The fetched column returned a NULL value."),
+        2000..=2099 => Err("is not known: there is no Error Messages manual of 20, and those of 19 and 21 do not agree"),
+        2100..=2199 => Err("is not known: the Error Messages manual of 21 (72-59) has \"The fetched column returned a NULL value.\", its page of error help for 21c \"fetched column value is NULL\""),
+        2200..=2599 => Err("is not known: there is no Error Messages manual of 23, and that of 21 does not agree with its page of error help"),
+        _ => Err("is not known: the oldest Error Messages manual here is that of 8.0.5"),
+    }
+}
+
 /// What a statement is executed in.
 pub struct Program<'a, P> {
     /// Which source the program is of: prepared statements and cursors are of all its
@@ -2940,14 +2957,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// Pro*COBOL with UNSAFE_NULL=NO, its default, stops at a NULL for a host variable without
     /// an indicator, with ORA-01405 and SQLSTATE 22002 (Pro*COBOL Programmer's Guide 10.2, 14-30,
-    /// 7-4, 7-7). Its text is not in the manual, nor whether SQLERRD(3) counts the row of the NULL.
+    /// 7-4, 7-7), and SQLERRMC has the text of ORA-01405 of the release, see [`fetched_null`].
+    /// SQLERRD(3) is not known then: after a statement which failed it is undefined, but for an
+    /// operation on host tables, where it is the number of rows processed successfully (8-9),
+    /// which the manual does not tell of the row with the NULL.
     fn null_without_indicator(&self, s: &Sql<M::Place>) -> Done<Result2> {
         let uses = self.program.uses;
-        if uses.message || uses.count {
-            let what = if uses.message { "SQLERRM, whose text for ORA-01405 the manual does not have" } else { "SQLERRD, and whether SQLERRD(3) counts the row with the NULL is not known" };
-            return wrong(format!("not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses {what}: {}", short(&s.text)));
+        let (start, end) = ("not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses", short(&s.text));
+        if uses.count {
+            let why = "SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9)";
+            return wrong(format!("{start} {why}: {end}"));
         }
-        Ok(Result2 { ending: Ending { code: -1405, state: Some("22002".into()), ..Ending::default() }, ..Result2::default() })
+        let message = match fetched_null(s.oracle.unwrap_or_default().release) {
+            Ok(text) => Some(text.to_string()),
+            Err(why) if uses.message => return wrong(format!("{start} SQLERRM, whose text {why}: {end}")),
+            Err(_) => None,
+        };
+        Ok(Result2 { ending: Ending { code: -1405, state: Some("22002".into()), message, ..Ending::default() }, ..Result2::default() })
     }
 
     fn set_place(&mut self, p: &M::Place, value: &Value) -> Done<()> {

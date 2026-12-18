@@ -696,3 +696,57 @@ fn arguments_of_numval() {
         + "STOP RUN.";
     check("mf-numval", data, &procedure);
 }
+
+/// Filename mapping of Micro Focus (run.files.variable-contents = "micro-focus"), the same in Java as in the
+/// interpreter: `dd_` and the name, then `DD_` and it, and the name alone only for ASSIGN TO EXTERNAL, of which
+/// what is after the last hyphen counts ("Filename Mapping" of mgfile, Server Express 4.0 SP2, Examples 1 and 2;
+/// BKFHFHNAMEU002 of Enterprise Developer 11.0; HRLHLHPDF209); each element of the name before a `/`, on UNIX.
+#[test]
+fn filename_mapping() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-java-mf-{}-mapping", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("in.txt");
+    std::fs::write(&file, "abc\n").unwrap();
+    std::env::set_var("dd_MFJMAP1", &file);
+    std::env::set_var("DD_MFJMAP2", &file);
+    std::env::set_var("MFJMAP3", &file);
+    std::env::set_var("MFJMAP4", &file);
+    std::env::set_var("dd_MFJDIR", &dir);
+    let names = [("F", "'MFJMAP1'"), ("G", "'MFJMAP2'"), ("H", "'MFJMAP3'"), ("E", "EXTERNAL UT-MFJMAP4"), ("D", "'MFJDIR/in.txt'")];
+    let select = names.iter().map(|(f, to)| format!("SELECT {f} ASSIGN TO {to} ORGANIZATION LINE SEQUENTIAL FILE STATUS S.")).collect::<Vec<_>>();
+    let files = names.iter().map(|(f, _)| format!("FD {f}.\n01 R{f} PIC X(3).")).collect::<Vec<_>>();
+    let procedure = names
+        .iter()
+        .map(|(f, _)| format!("OPEN INPUT {f} DISPLAY S IF S = '00' READ {f} DISPLAY R{f} CLOSE {f} END-IF."))
+        .collect::<Vec<_>>()
+        .join(" ")
+        + " STOP RUN.";
+    let group = vec![with_files("MAPPED", &select.join("\n"), &files.join("\n"), "01 S PIC XX.", &procedure)];
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    common::with_rules(rules, || check_groups_by("mf-mapping", &[group], &[], Dialect::MicroFocus));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Where the platform is not known, the reason tells how to give it, in the words of the interpreter.
+#[test]
+fn platform_named_in_refusals() {
+    let java = include_str!("../src/CobolFile.java");
+    assert!(java.contains(&format!("\"{}\"", cobaltite_semantics::Platform::HOW_TO_SET)));
+}
+
+/// ASSIGN TO DYNAMIC: the value of the data item is the name of the file (HRLHLHPDF209; BKFHFHNAMES005,
+/// HHFLCHNAME02 of Enterprise Developer 11.0), the same in Java as in the interpreter.
+#[test]
+fn assign_to_dynamic() {
+    let select = "SELECT F ASSIGN TO DYNAMIC WS-NAME ORGANIZATION LINE SEQUENTIAL FILE STATUS S.";
+    let files = "FD F.\n01 R PIC X(5).";
+    let data = "01 S PIC XX.\n01 WS-NAME PIC X(200).";
+    let procedure = "MOVE '@/dyn.txt' TO WS-NAME OPEN OUTPUT F DISPLAY S WRITE R FROM 'dyn' CLOSE F \
+                     OPEN INPUT F READ F DISPLAY R CLOSE F \
+                     MOVE '@/none.txt' TO WS-NAME OPEN INPUT F DISPLAY S STOP RUN.";
+    let group = vec![with_files("DYN", select, files, data, procedure)];
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    common::with_rules(rules, || check_groups_by("mf-dynamic", &[group], &[], Dialect::MicroFocus));
+}

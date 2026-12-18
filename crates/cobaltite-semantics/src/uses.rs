@@ -56,10 +56,16 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         let mut unknown = Vec::new();
         for (c, to) in p.calls.iter_mut().zip(names) {
             match to {
-                Ok(to) => c.to = to,
+                Ok((to, None)) => c.to = to,
                 // Which program a transaction starts is not in the sources.
-                Err(_) if c.is_transaction => c.to.clear(),
-                Err(why) => {
+                Err(_) | Ok((_, Some(_))) if c.is_transaction => c.to.clear(),
+                Ok((candidates, Some(why))) if !candidates.is_empty() => {
+                    c.to.clear();
+                    let text = format!("the programs which {} names are not all known: {why}; it can name {}", c.text, candidates.join(", "));
+                    unknown.push((c.place.clone(), text));
+                    (c.unknown, c.candidates) = (Some(why), candidates);
+                }
+                Err(why) | Ok((_, Some(why))) => {
                     c.to.clear();
                     unknown.push((c.place.clone(), format!("the programs which {} names are not known: {why}", c.text)));
                     c.unknown = Some(why);

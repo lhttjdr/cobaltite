@@ -36,7 +36,10 @@ pub struct Parsed {
 /// Reads a source file the way Koopa does (`Files.getReader`).
 pub fn read_source(path: &str, settings: &ParserSettings) -> Result<String, ApiError> {
     cobaltite_core::util::set_thread_source_encoding(Some(&settings.encoding)).map_err(ApiError::new)?;
-    cobaltite_core::util::read_source_file(path).map_err(|e| ApiError::new(format!("{path}: {e}")))
+    // Micro Focus leaves the Ctrl-Z after the text to EOF-1A (see `Dialect::keeps_ctrl_z`). Without a syntax, as
+    // for `detect_dialect`, it is read as for the others, as it is parsed without a dialect.
+    let cuts_ctrl_z = !syntax_of(settings).is_ok_and(|d| d.keeps_ctrl_z());
+    cobaltite_core::util::read_source_file_with(path, cuts_ctrl_z).map_err(|e| ApiError::new(format!("{path}: {e}")))
 }
 
 fn has_extension(path: &str, extensions: &[String]) -> bool {
@@ -186,7 +189,11 @@ pub fn oracle(settings: &ParserSettings) -> Result<OracleOptions, ApiError> {
         };
     }
     let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
-    OracleOptions::of(&levels).map_err(ApiError::new)
+    let options = OracleOptions::of(&levels).map_err(ApiError::new)?;
+    // The release, for the texts of the messages: the latest if none is given, as for the syntax.
+    let version = if settings.pro_cobol.is_empty() { cobaltite_grammars::pro_cobol::LATEST } else { settings.pro_cobol.as_str() };
+    let release = cobaltite_rules::oracle::release_of(version).ok_or_else(|| ApiError::new(format!("{version} is not a version of Pro*COBOL")))?;
+    Ok(OracleOptions { release, ..options })
 }
 
 fn first(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {

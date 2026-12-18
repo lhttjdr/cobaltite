@@ -772,7 +772,8 @@ pub struct ProgramEntry {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CallEntry {
     /// The names of the programs it can be, upper case: several if it depends on
-    /// what was moved to an item. None if only known at run time.
+    /// what was moved to an item. None if only known at run time. With [`CallEntry::unknown`]
+    /// these are only some of them: at least these.
     pub programs: Vec<String>,
     /// The program as in the statement: a literal or an identifier.
     pub text: String,
@@ -837,6 +838,19 @@ pub struct FileIndex {
     pub names: Vec<Message>,
     /// What only shows together with other files, see [`crate::Backend::link`].
     pub between: Vec<Message>,
+    /// What indexing the file read besides the file itself.
+    #[serde(default)]
+    pub read: ReadInputs,
+}
+
+/// The folders listed to find copybooks, the files read or looked for (also those which were not
+/// there) and the environment variables used while a file was indexed (`cobaltite_core::inputs`).
+/// What was found in the file is still right while these and the file are the same.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadInputs {
+    pub folders: Vec<String>,
+    pub files: Vec<String>,
+    pub variables: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

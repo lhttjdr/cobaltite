@@ -56,6 +56,16 @@ impl CobolProject for BasicCobolProject {
         None
     }
 
+    fn locate_copybook_in_order(
+        &self,
+        _text_name: &str,
+        _library_name: Option<&str>,
+        _source_file: Option<&Path>,
+        _extensions: &crate::copybooks::Extensions,
+    ) -> Result<Option<PathBuf>, String> {
+        Ok(None)
+    }
+
     fn parser_for(&self, file: Option<&Path>) -> ParserKind {
         parser_for(file)
     }

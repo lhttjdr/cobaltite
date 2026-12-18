@@ -27,6 +27,20 @@ pub enum Precision {
     Forty,
 }
 
+/// What the environment variables with the name which a file is assigned to hold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum VariableContents {
+    /// `DD_` and the name, or else the name, has the path.
+    Path,
+    /// `DD_` and the name has the path, and the name the options of a dynamic allocation, PATH or DSN, as for
+    /// IBM (pp. 143-145 of SC27-8713-03).
+    Allocation,
+    /// Each element of the name, between the separators of paths, is mapped by `dd_` or `DD_` and it, and for
+    /// ASSIGN TO EXTERNAL and an element with $ before it by the element alone (ファイル名マッピング,
+    /// BKFHFHNAMEU002 of Enterprise Developer 11.0; mgfile of Server Express 4.0 SP2, "Filename Mapping").
+    MicroFocus,
+}
+
 /// What tells the length of a record, in files where they have different ones.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RecordHeader {
@@ -693,9 +707,12 @@ run_rules! {
     /// is the name itself if there is none. Otherwise what is after its last
     /// hyphen is the name.
     assigns_to_items: bool = "files.assigned-name", |v| choice(v, &[("after-last-hyphen", false), ("item-or-name", true)]);
-    /// An environment variable with the name which a file is assigned to holds the options of a dynamic
-    /// allocation, PATH or DSN, as for IBM (pp. 143-145 of SC27-8713-03). Otherwise it holds the path.
-    variables_allocate: bool = "files.variable-contents", |v| choice(v, &[("path", false), ("allocation", true)]);
+    /// What the environment variables with the name which a file is assigned to hold, see [`VariableContents`].
+    variable_contents: VariableContents = "files.variable-contents", |v| choice(v, &[
+        ("path", VariableContents::Path),
+        ("allocation", VariableContents::Allocation),
+        ("micro-focus", VariableContents::MicroFocus),
+    ]);
     /// What is before a record which can have different lengths.
     record_header: RecordHeader = "files.length-of-record", |v| choice(v, &[
         ("with-header", RecordHeader::CountsItself),

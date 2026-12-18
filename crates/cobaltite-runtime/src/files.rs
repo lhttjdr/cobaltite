@@ -1296,13 +1296,73 @@ mod tests {
             "C" => Some("DSN(C.D)".into()),
             _ => None,
         };
-        let qsam = Some(Allocated::Qsam);
+        let qsam = Mapping::Allocated(Allocated::Qsam);
         assert_eq!(assigned_path("A", qsam, values), Ok("/dd/a".into()));
         assert_eq!(assigned_path("B", qsam, values), Ok("/b".into()));
-        assert_eq!(assigned_path("B", None, values), Ok("PATH(/b)".into()));
-        assert_eq!(assigned_path("C", qsam, values), Err(NOT_ALLOCATED));
+        assert_eq!(assigned_path("B", Mapping::ByName, values), Ok("PATH(/b)".into()));
+        assert_eq!(assigned_path("C", qsam, values), Err(Unlocated::Status(NOT_ALLOCATED)));
         assert_eq!(assigned_path("E", qsam, values), Ok("E".into()));
         assert_eq!(assigned_path("/x/y", qsam, values), Ok("/x/y".into()));
+    }
+
+    /// The examples of ファイル名マッピング (BKFHFHNAMEU002 of Enterprise Developer 11.0, the same as Filename
+    /// Mapping, xyn1742952235418 of Visual COBOL 11.0), on UNIX and on Windows; `dd_` before `DD_` before the
+    /// name, which is only for ASSIGN TO EXTERNAL and `$` ("Filename Mapping" of mgfile, Server Express 4.0
+    /// SP2, Examples 1 and 2); `$file1` alone as it is (HHFLCHNAME06).
+    #[test]
+    fn filename_mapping_of_micro_focus() {
+        let values = |name: &str| match name {
+            "dd_dir" => Some("d2".into()),
+            "dir" => Some("d2/d4".into()),
+            "dd_dir1" => Some("d4".into()),
+            "dd_file2" => Some("d2".into()),
+            "dir2" => Some("d3".into()),
+            "dd_F" => Some("small".into()),
+            "DD_F" | "DD_G" => Some("large".into()),
+            "G" | "H" => Some("bare".into()),
+            "dd_many" => Some("a;b".into()),
+            "dd_pipe" => Some("> lp".into()),
+            _ => None,
+        };
+        let unix = Mapping::MicroFocus { external: false, windows: Some(false) };
+        let on = |name: &str, mapping| assigned_path(name, mapping, values);
+        assert_eq!(on("dir/file1", unix), Ok("d2/file1".into()));
+        assert_eq!(on("$dir/file1", unix), Ok("d2/file1".into()));
+        assert_eq!(on("dir1/dir2/file1", unix), Ok("d4/dir2/file1".into()));
+        assert_eq!(on("$dir1/$dir2/file1", unix), Ok("d4/d3/file1".into()));
+        assert_eq!(on("file2", unix), Ok("d2".into()));
+        // Each element is mapped, the last too ("続いて、この処理はファイル名の次の要素にも行われ", BKFHFHNAMEU002).
+        assert_eq!(on("dir/file2", unix), Ok("d2/d2".into()));
+        // Not mapped: as it is, but an element with $ and its separator are left out.
+        assert_eq!(on("/tmp/x", unix), Ok("/tmp/x".into()));
+        assert_eq!(on("$none/x", unix), Ok("x".into()));
+        assert_eq!(on("$file9", unix), Ok("$file9".into()));
+        assert!(matches!(on("x/$none", unix), Err(Unlocated::Refused(_))));
+        // dd_, then DD_, then the name only for EXTERNAL.
+        assert_eq!(on("F", unix), Ok("small".into()));
+        assert_eq!(on("G", unix), Ok("large".into()));
+        assert_eq!(on("H", unix), Ok("H".into()));
+        assert_eq!(on("H", Mapping::MicroFocus { external: true, windows: Some(false) }), Ok("bare".into()));
+        // On Windows the separator is \.
+        let windows = Mapping::MicroFocus { external: false, windows: Some(true) };
+        assert_eq!(on("dir\\file1", windows), Ok("d2\\file1".into()));
+        assert_eq!(on("dir/file1", windows), Ok("dir/file1".into()));
+        // Without the platform, only where both give the same.
+        let unknown = Mapping::MicroFocus { external: false, windows: None };
+        assert_eq!(on("file2", unknown), Ok("d2".into()));
+        assert_eq!(on("x/y", unknown), Ok("x/y".into()));
+        assert!(matches!(on("dir/file1", unknown), Err(Unlocated::Refused(r)) if r.contains("platform is not known") && r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
+        // Fileshare, several paths and pipes are not there.
+        assert!(matches!(on("$$server/x", unix), Err(Unlocated::Refused(r)) if r.contains("Fileshare")));
+        assert!(matches!(on("many", unix), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES009")));
+        assert!(matches!(on("pipe", unix), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES012")));
+        // On Windows a name with spaces is in quotes, which are not part of it (BKFHFHNAMES005, Example 2); the page
+        // tells of them only for Windows.
+        assert_eq!(on("\"spacey  filename.dat\"", windows), Ok("spacey  filename.dat".into()));
+        assert_eq!(on("\"dir\\x y\"", windows), Ok("d2\\x y".into()));
+        assert!(matches!(on("\"open", windows), Err(Unlocated::Refused(r)) if r.contains("do not enclose")));
+        assert!(matches!(on("\"a b\"", unix), Err(Unlocated::Refused(r)) if r.contains("this is UNIX")));
+        assert!(matches!(on("\"a b\"", unknown), Err(Unlocated::Refused(r)) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
     }
 
     /// The parts of an assignment-name of IBM (p. 142 of SC27-8713-03).
@@ -1356,20 +1416,44 @@ pub fn not_closed_text(name: &str) -> String {
 /// allocation fails, then attempting to open the file results in file status 98").
 pub const NOT_ALLOCATED: Status = *b"98";
 
-/// Where a file is: as an environment variable says, which has the name with
-/// or without `DD_` before it. If there is none it has that name itself.
-///
-/// `allocated`: by the rule run.files.variable-contents of IBM, the variable with the name alone holds the
-/// options of a dynamic allocation for such a file ([`allocation`]), and not a path. `DD_` and the name stands
-/// for the DD statement, and has a path. It is [`NOT_ALLOCATED`] if the options are not valid, or are those
-/// of a data set of z/OS, which cannot be allocated here.
+/// How the name which a file is assigned to becomes a path, by environment variables (the rule
+/// run.files.variable-contents).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Mapping {
+    /// `DD_` and the name, or else the name, has the path.
+    ByName,
+    /// IBM: `DD_` and the name stands for the DD statement and has a path; the name alone holds the options of
+    /// a dynamic allocation for such a file ([`allocation`]).
+    Allocated(Allocated),
+    /// Micro Focus, element by element (ファイル名マッピング, BKFHFHNAMEU002 of Enterprise Developer 11.0).
+    /// `external`: the file is ASSIGN TO EXTERNAL, or ASSIGN"EXTERNAL" makes it so, when an element is also
+    /// mapped by itself. `windows`: whether the separator of the elements is that of Windows, `\`, or that of
+    /// UNIX, `/`; `None` if the platform is not known.
+    MicroFocus { external: bool, windows: Option<bool> },
+}
+
+/// Why a file cannot be found: the status of OPEN, or what is not supported.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Unlocated {
+    Status(Status),
+    Refused(String),
+}
+
+/// Where a file is: as the environment variables tell by [`Mapping`]. If there are none it has that name
+/// itself. For IBM it is [`NOT_ALLOCATED`] if the options are not valid, or are those of a data set of z/OS,
+/// which cannot be allocated here.
 pub fn assigned_path(
     assigned: &str,
-    allocated: Option<Allocated>,
+    mapping: Mapping,
     value: impl Fn(&str) -> Option<std::ffi::OsString>,
-) -> Result<std::path::PathBuf, Status> {
-    let is_name = !assigned.is_empty() && !assigned.contains(['/', '\\', '=', '\0']);
+) -> Result<std::path::PathBuf, Unlocated> {
     let found = |name: &str| value(name).filter(|v| !v.is_empty());
+    let allocated = match mapping {
+        Mapping::MicroFocus { external, windows } => return micro_focus_path(assigned, external, windows, &found),
+        Mapping::ByName => None,
+        Mapping::Allocated(kind) => Some(kind),
+    };
+    let is_name = !assigned.is_empty() && !assigned.contains(['/', '\\', '=', '\0']);
     if !is_name {
         return Ok(assigned.into());
     }
@@ -1381,9 +1465,113 @@ pub fn assigned_path(
         (Some(path), None) => Ok(path.into()),
         (Some(contents), Some(kind)) => match allocation(&contents.to_string_lossy(), kind) {
             Some(Allocation::Path(path)) => Ok(path.into()),
-            Some(Allocation::DataSet(_)) | None => Err(NOT_ALLOCATED),
+            Some(Allocation::DataSet(_)) | None => Err(Unlocated::Status(NOT_ALLOCATED)),
         },
     }
+}
+
+/// The file of a name by the filename mapping of Micro Focus (BKFHFHNAMEU002 of Enterprise Developer 11.0, the
+/// same as xyn1742952235418 of Visual COBOL 11.0). Where the separator matters and the platform is not known,
+/// it is refused unless both give the same. On Windows a name with spaces is in quotes, which are not part of
+/// it (Example 2 of ファイル名の動的割り当て, BKFHFHNAMES005 of Enterprise Developer 11.0); the page tells of
+/// them only for Windows, so elsewhere a name in quotes is refused.
+fn micro_focus_path(
+    name: &str,
+    external: bool,
+    windows: Option<bool>,
+    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+) -> Result<std::path::PathBuf, Unlocated> {
+    let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
+    if let Some(quoted) = name.strip_prefix('"') {
+        return match (windows, quoted.strip_suffix('"').filter(|inner| !inner.contains('"'))) {
+            (Some(true), Some(inner)) => micro_focus_mapped(inner, '\\', external, found),
+            (Some(true), None) => refused("whose quotes do not enclose it (BKFHFHNAMES005)".into()),
+            (Some(false), _) => {
+                refused("in quotes, which BKFHFHNAMES005 tells of only on Windows, and this is UNIX".into())
+            }
+            (None, _) => refused(format!(
+                "in quotes, which BKFHFHNAMES005 tells of only on Windows, and the platform is \
+                 not known: {}",
+                cobaltite_rules::Platform::HOW_TO_SET
+            )),
+        };
+    }
+    let by = |separator| micro_focus_mapped(name, separator, external, found);
+    match windows {
+        Some(true) => by('\\'),
+        Some(false) => by('/'),
+        None => {
+            let (on_windows, on_unix) = (by('\\')?, by('/')?);
+            if on_windows != on_unix {
+                return Err(Unlocated::Refused(format!(
+                    "not supported: the file {name}, which is {} on Windows and {} on UNIX, as the separator of the \
+                     elements of its name is \\ on Windows and / on UNIX (BKFHFHNAMEU002), and the platform is not \
+                     known: {}",
+                    on_windows.display(),
+                    on_unix.display(),
+                    cobaltite_rules::Platform::HOW_TO_SET
+                )));
+            }
+            Ok(on_windows)
+        }
+    }
+}
+
+/// The steps of BKFHFHNAMEU002 for each element of the name, before each `separator`: without a `$` before it,
+/// the element is mapped by the environment variable `dd_` and it, then `DD_` and it (Example 1 of "Filename
+/// Mapping" of mgfile, Server Express 4.0 SP2), then for ASSIGN TO EXTERNAL or a `$` by the element alone. If
+/// none is set the element is as it is, but one with `$` is left out with the separator after it in a name
+/// which has one ("$file1" alone is opened as it is: 強制ファイル名マッピングの例, HHFLCHNAME06).
+fn micro_focus_mapped(
+    name: &str,
+    separator: char,
+    external: bool,
+    found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
+) -> Result<std::path::PathBuf, Unlocated> {
+    let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
+    if name.starts_with("$$") {
+        return refused("whose name tells a Fileshare server with $$ (BKFHFHNAMEU002), which is not there".into());
+    }
+    let elements: Vec<&str> = name.split(separator).collect();
+    let mut path = String::new();
+    for (i, element) in elements.iter().enumerate() {
+        let is_last = i + 1 == elements.len();
+        let (dollar, bare) = element.strip_prefix('$').map_or((false, *element), |b| (true, b));
+        let value = if bare.is_empty() {
+            None
+        } else {
+            found(&format!("dd_{bare}"))
+                .or_else(|| found(&format!("DD_{bare}")))
+                .or_else(|| (external || dollar).then(|| found(bare)).flatten())
+        };
+        let part = match value {
+            Some(v) => {
+                let v = v.to_string_lossy().into_owned();
+                if v.contains(';') {
+                    return refused(format!("whose environment variable for {bare} has several paths, {v} (BKFHFHNAMES009)"));
+                }
+                if v.starts_with(['<', '>', '|']) {
+                    return refused(format!("whose environment variable for {bare} sets up a pipe, {v} (BKFHFHNAMES012)"));
+                }
+                Some(v)
+            }
+            None if dollar && elements.len() > 1 && is_last => {
+                return refused(format!(
+                    "whose last element {element} has $ and is not mapped: BKFHFHNAMEU002 leaves it out \"together with \
+                     the first slash\", but there is none after it"
+                ));
+            }
+            None if dollar && elements.len() > 1 => None,
+            None => Some(element.to_string()),
+        };
+        if let Some(part) = part {
+            path.push_str(&part);
+            if !is_last {
+                path.push(separator);
+            }
+        }
+    }
+    Ok(path.into())
 }
 
 /// The external name in an assignment-name which is a word, for IBM: what comes after the last hyphen, as

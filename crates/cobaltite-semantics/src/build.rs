@@ -1541,13 +1541,19 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
 /// Refuses the options of [`oracle_option`] in a program, not in those in it, which change what
 /// it does. The others are for the listing, for messages, or for how fast it runs: of those which
 /// can be inline (G Table 14-2), ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS,
-/// RELEASE_CURSOR, SQLCHECK and XREF. ORACA=YES and NO are followed where the statements are lowered
-/// (G 14-24, 14-6).
+/// RELEASE_CURSOR, SQLCHECK and XREF, and PREFETCH with a value which the guides allow (see
+/// [`prefetch`](cobaltite_rules::oracle::prefetch)). ORACA=YES and NO are followed where the
+/// statements are lowered (G 14-24, 14-6).
 fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>) {
-    use cobaltite_rules::oracle::{not_inline, ONLY_HOW};
+    use cobaltite_rules::oracle::{not_inline, prefetch, ONLY_HOW};
     for c in node.children().into_iter().filter(|c| !is_unit(c)) {
         match oracle_option(&c) {
             Some((name, value)) if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && matches!(value.as_str(), "YES" | "NO")) => {}
+            Some((name, value)) if name == "PREFETCH" => {
+                if let Err(why) = prefetch(&value) {
+                    refused.push((c, format!("not supported: EXEC ORACLE OPTION (PREFETCH={value}), as {why}")));
+                }
+            }
             Some((name, value)) if not_inline(&name).is_some() => {
                 let page = not_inline(&name).unwrap_or_default();
                 let why = format!("not supported: EXEC ORACLE OPTION ({name}={value}), as Pro*COBOL takes {name} only on its command line or in a configuration file (Pro*COBOL Programmer's Guide 10.2, {page}): here --precompiler-option, or precompiler-options in a cobaltite.toml");
@@ -1580,10 +1586,12 @@ fn oracle_conditions(tree: &Rc<Tree>, model: &mut Model) {
         } else if let Some(id) = model.programs.iter().position(|p| Rc::ptr_eq(&p.node, &c)) {
             for directive in std::mem::take(&mut before) {
                 oracle_condition(&directive, id, model, &mut undefined);
+                platform_condition(&directive, id, model);
             }
             for directive in all_below(&c, "directive") {
                 let id = program_of(&directive, model).unwrap_or(id);
                 oracle_condition(&directive, id, model, &mut undefined);
+                platform_condition(&directive, id, model);
             }
             last = Some(id);
         }
@@ -1592,6 +1600,7 @@ fn oracle_conditions(tree: &Rc<Tree>, model: &mut Model) {
     if let Some(id) = last {
         for directive in before {
             oracle_condition(&directive, id, model, &mut undefined);
+            platform_condition(&directive, id, model);
         }
     }
     for (id, node, symbols) in undefined {
@@ -1627,6 +1636,25 @@ fn oracle_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model, unde
             None => undefined.push((id, directive.clone(), vec![symbol])),
         }
     }
+}
+
+/// `$IF`, `$ELIF` or `$WHEN` of Micro Focus with `__windows` or `__unix`, which it defines by the platform which
+/// compiles (HRLHLHCOMP0N, HRLHLHCOMP0K of 9.0), while the platform is not known (`notKnown`, see
+/// `Dialect::not_known` in cobaltite-grammars): refused, telling how to give it.
+fn platform_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model) {
+    let Some(mf) = directive.child_named("mf") else { return };
+    if !mf.children().iter().any(|kind| kind.is_node() && kind.has_child("notKnown")) {
+        return;
+    }
+    // The $ before it is not in the tree.
+    let text = directive.all_text().split_whitespace().collect::<Vec<_>>().join(" ");
+    let text = if text.starts_with('$') { text } else { format!("${text}") };
+    let why = format!(
+        "not supported: {text}, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, \
+         HRLHLHCOMP0K), and it is not known: {}, or give --define __windows or --define __unix",
+        cobaltite_rules::Platform::HOW_TO_SET
+    );
+    model.programs[id].refused.push((directive.clone(), why));
 }
 
 /// The program which holds `directive`, if it is in one.

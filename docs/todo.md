@@ -27,44 +27,67 @@ the code and the Pro*COBOL 12.2 guide (ja): A1, A6, B1, B2, C1 (alias, hints) ho
 Their local patches (A), which they offer as pull requests with tests:
 
 - A1. A first line with a tab is refused (`program_area.rs`). Better: honour `SOURCETABSTOP` (see the directives).
-- A3. `PIC N` as Shift_JIS DBCS under MF with `--encoding Shift_JIS`: padding and filling with the full-width space
-  X'8140', comparison padded with it, `N'...'` and `G'...'` literals, `VALUE N'...'`, and MOVE between alphanumeric
-  and DBCS by bytes. Their assumptions, not from a manual: X'8140' as the DBCS space of MF, and the bytewise MOVE.
-  Still refused there: ACCEPT into `PIC N`, class conditions of `PIC N`, sorting by `PIC N`, and a comparison of DBCS
-  with other classes (8 programs).
-- A4. `EXEC ORACLE OPTION (PREFETCH=n)` ignored instead of refused: Pro*COBOL 5.4.9 and 5.5.3 say PREFETCH only
-  saves round trips (0 to 9999, default 1). Check whether a FETCH error can come at another time with it.
-- A5. `ASSIGN TO EXTERNAL name`: how the name maps to the environment (`DD_name`, `dd_name`); the LRM only says
-  "for possible further mapping". They have no run script yet; unverified.
-- A6. `PROCESS SECTION.` (a section named PROCESS) taken for the `CBL`/`PROCESS` card of IBM. In MF it is a name.
-  Holds: `def process` in Directives.kg is not restricted to IBM, and its own TODO says it is easily mistaken.
+  Second check (2026-12-19): the manuals are silent, so the refusal stays. A control character below the space in
+  column 1 makes a comment line (HRLHLHINTR01U905, with MFCOMMENT), and a tab is X'09'. SOURCETABSTOP
+  (HRCDRHCDIRCE, the same text in Visual COBOL and Enterprise Developer 5.0 to 12.0, Japanese and English) only
+  says that tabs go to their stops, and NO-SOURCETABSTOP that a tab stays one character. No page says whether the
+  tabs are expanded before column 1 is looked at. Checked as well: Fixed Format and Free Format
+  (HRLHLHINTR01U904, U008), SOURCEFORMAT (HRCDRHCDIR63), MFCOMMENT, the compatibility guides of Server Express
+  4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
+  and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
+  other columns already follow SOURCETABSTOP.
+- A5. MF filename mapping: done for literals, data items, `ASSIGN TO EXTERNAL name` and `ASSIGN TO DYNAMIC` (compatibility.md,
+  "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
+  - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",
+    BKFHFHNAMEU002, xyn1742952235418); SX 2.0 and NX 3.1 fhname.htm 3.3 map only the first. The later manual
+    is followed; whether 11.0 changed the behaviour or only the wording is not told.
+  - `.` written as `_` in the variable name (OC 4.1 fhname.htm 2.3): not in the 11.0 page, not done.
+  - COBDATA (OC 4.1 2.3.7; VC 4.0 ja HRENRHENVV01) and Mfextmap (OC 4.1 2.2.3.2; NX 3.1 3.5): not done.
+  - The case of the word of `ASSIGN TO EXTERNAL`: taken in upper case, as the word is in the source, for
+    `dd_`; no page tells whether MF keeps the case as written.
+  - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
+    what is left, so it is refused.
+  - `ASSIGN TO DYNAMIC` of an item which the program does not declare: the compiler makes it PIC X(255)
+    (BKFHFHNAMES005); refused here, as Cobaltite does not make items. The sentence of HRLHLHPDF209 (also SX 4.0
+    SP2 lhpdf209, OC 4.1 lrpdf2) "If the DYNAMIC option is used, the word specified for the external file-name is
+    interpreted as external-file-reference" goes against the same page ("the value of literal-1 or data-name-1 ...
+    is the specified file's name") and BKFHFHNAMES005; the latter two are followed.
+  - On UNIX, a name in quotes, and on Windows one with spaces without quotes: BKFHFHNAMES005 tells of quotes only
+    on Windows; the first is refused, the second taken as it is.
+- A7. Found with A4: `MEMFORPREFETCH` (from 12.1 on) is still refused. Like PREFETCH it is for speed only (12.2,
+  14-35, 14-36), 0..4294967294 in the tables of options of 12.2 and 26 (in the text of the PDF of 12.2 the last
+  digit falls onto the next line, which looked like a disagreement at first). Inline as well; no default.
 
 Gaps they found (B):
 
-- B3. A NULL into a host variable without an indicator (ORA-01405) is refused when the program uses SQLERRM, as its
-  text is not in the manual. They recall `ORA-01405: fetched column value is NULL` from the Oracle Database Error
-  Messages, unverified; SQLERRD(3) then is not known either (see #37). The guide names ORA-01405 (UNSAFE_NULL,
-  error handling) but not its text: the Oracle Database Error Messages manual is to be downloaded first.
-- B4. Six programs refused by the front end, which the vendor's compiler accepts:
-  a numeric DISPLAY item as the target of STRING; `h'8AE9'` in VALUE of a COMP-5 item; `(A OF REC) NOT = (B OF X)`
+- B4. Programs refused by the front end, which the vendor's compiler accepts:
+  a numeric DISPLAY item as the target of STRING; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
-  Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source.
+  Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source (fixed).
+  Check of 2026-12-19, in all versions under reference/micro-focus:
+  - STRING into a numeric DISPLAY item: does not hold by the manuals. Every version says identifier-3 "must
+    represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause", with no
+    icon. Where it is: LEVEL II COBOL Feb 1984 p. 3-97 and May 1985 p. 3-113 (as identifier-7); lrpdfc.htm of
+    OC 4.1, NX 3.0 to 4.0 and SX 1.0 to 2.2; lhpdfc07.htm of NX 5.0, SX 4.0 SP1 and 5.0; HRLHLHPDFC07 of ED 2.1 en
+    and of ED/VC 3.0 to 11.0 ja; VC 11.0 en 5Zs5YF7AJpmroA3MZnRVTg and VC 12.0 en hTLo1dF188xJCHq_aJW34Q.
+    The only icons on the receiving item are [ANS85] for no reference modification, [MF][OS390] for reference
+    modification, and [MF][ENT] in VC 11/12 en for NATIONAL or UTF-8 when all three match. No icon allows a
+    numeric item, and no directive page covers this. The vendor's compiler accepting it is not in the manuals,
+    so it stays refused.
+  - `(A OF REC) NOT = (B OF X)` with alphanumeric items: does not hold. Relation Condition (HRLHLHPDF60A, from
+    ED 2.1; lrpdf6.htm and lhpdf60a.htm before it, from OC 4.1) allows "A nonnumeric literal can be enclosed in
+    parentheses" only under [OSVS][VSC2], never [MF]; the same page marks "THEN may be used instead of THAN"
+    [MF][OSVS]. An identifier in parentheses is an arithmetic expression, whose identifiers "must represent
+    either numeric elementary items or numeric literals" (HRLHLPDF603). Separators (HRLHLHCLANU904) allow
+    parentheses only around subscripts, function arguments, reference modifiers, arithmetic expressions and
+    conditions. LEVEL II COBOL (Feb 1984 pp. 3-37, 3-39) has no rule for literals in parentheses. So no version
+    allows an alphanumeric identifier in parentheses, and it stays refused.
+  - NUL then X'1A' at the end of the source: fixed (compatibility.md, `EOF-1A`). A source of Micro Focus which
+    ends in a plain X'1A' is now refused when executing if `platform` is not set in the rules, as EOF-1A is the
+    default only on Windows.
 
 From a comparison with their own tools (C), to look at:
 
-- C1. Oracle: DELETE with a table alias (`DELETE FROM T T1 WHERE T1.C = :X`), which `deleteStatement` lacks
-  (UPDATE has it); optimizer hints `/*+ ... */` after SELECT, INSERT, UPDATE and DELETE (9 programs), also in
-  subqueries; host variables without a colon (`INTO CNT-01`, 5 programs), which may depend on MODE or other options.
-  Alias and hints hold: the 12.2 guide has `alias` for DELETE ("used in DELETE for correlated queries") and
-  hints in comments for SELECT and DELETE (C.5.1). The missing colon does not: SQL statements need the colon
-  before a host variable (12.2, embedded SQL); keep refusing unless an older guide (1.8) says otherwise.
-- C2. MF `REPLACING` with pseudo-text `==(AX1090)==` and words like `DZACAG1-YMOTO-PGM` split as MF does.
-- C3. The search order of copybooks for `EXEC SQL INCLUDE` (their tool: the own include folders up three parents,
-  then all copybook folders): whether ours is the same is not checked.
-- C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
-  reverse), an incremental index by content hash, and queries (callers, callees, path, table, copy).
-- C5. Candidates for the target of a dynamic CALL (VALUE, MOVE literal TO, MOVE item TO item) and a list of
-  those not resolved.
 - C6. Speed: parsing one file took 3 to 17 s, a 443 KB file over 120 s (see "Speed of parsing").
 
 ## Pro*COBOL
@@ -88,8 +111,8 @@ Declarations and host variables:
 
 4. Done: `PIC X(n) VARYING` is a VARCHAR, also as the text of a dynamic statement.
 10. Done: NULL without an indicator gives SQLCODE -1405 and SQLSTATE 22002 and stops putting rows (G 14-30, 7-4, 7-7,
-    UNSAFE_NULL=NO). A program which uses SQLERRM or SQLERRD is refused then: the manual has neither the text of
-    ORA-01405 nor whether SQLERRD(3) counts the row with the NULL.
+    UNSAFE_NULL=NO), and SQLERRMC the text of ORA-01405 of the Error Messages of the release (input.md). A
+    program which uses SQLERRD is refused then (G 8-9), and one which uses SQLERRM with 1.8, 20, 21 or 23.
 
 Statements:
 
