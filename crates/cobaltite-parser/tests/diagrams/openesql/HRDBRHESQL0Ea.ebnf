@@ -1,0 +1,9 @@
+id: HRDBRHESQL0Ea
+page: HRDBRHESQL0E END DECLARE SECTION
+versions: 11.0
+place: working-storage
+template: EXEC SQL BEGIN DECLARE SECTION END-EXEC
+template: 01 HV1 PIC X.
+template: {}
+---
+EXEC SQL END DECLARE SECTION END-EXEC

@@ -428,6 +428,17 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 language server do, with the same index, and writes five CSV files (RFC 4180) to the folder `OUT`.
 Paths are relative to the project.
 
+`export` and `find` keep the index in `.cobaltite/index.json` in the project (`--index FILE` puts it elsewhere,
+`--no-cache` keeps nothing), so that the next run indexes only the files for which something changed: the file,
+its settings, this program, or what indexing it read besides it. That is what it is told while it reads the file:
+the folders it listed to find copybooks, so that a copybook which now comes before the one found, in an earlier
+folder or by an earlier extension, or one which was missing, makes it indexed again, also when only a file which
+is not the copybook came into such a folder; the files it read or looked for, such as copybooks, `cobol.dir`, files
+of directives and rule files; and the environment variables it used, and `COBDIR` and `COBOPT`. A file is written
+next to the index and then put in its place, so that it is never half written; one which cannot be read, or which
+this program did not write, gives a warning, and all files are indexed again. Add `.cobaltite/` to the ignored
+files of a repository.
+
 | File | Columns |
 | --- | --- |
 | `calls.csv` | `file`, `line`, `caller`, `callee`, `kind`, `name`, `found`, `unknown`, `known`: one row for each program a call can go to; `found` is the file of that program in the project, empty for an external program; for a call of which the programs are not known, one row with an empty `callee` and why they are not known in `unknown`; `known` is `yes` if all the programs of the call are known, `partly` if only some are, whose rows have the reason in `unknown` (at least these programs), and `no` if none are |
@@ -695,16 +706,27 @@ higher, and `XOPEN` set `DBCS"3"` (HRCDRHCDIR2I). The characters are in the code
 - The `VALUE` of a DBCS item is a DBCS literal or `SPACE` (HRLHLHDBCS0X, HRLHLHDBCS01U777).
 - A DBCS item can be where an alphanumeric item can (HRLHLHDBCS01S010): `DISPLAY` shows its bytes, and
   `INITIALIZE` fills it with DBCS spaces (HRLHLHDBCS14). Reference modification counts DBCS characters.
+- A DBCS literal can be where an alphanumeric literal can (HRLHLHDBCS01S014): `DISPLAY` shows its bytes. With
+  `ALL` it is a figurative constant (HRLHLHDBCS01S012), done in `MOVE`.
+- `STRING`, `UNSTRING` and `INSPECT`: if one item or literal is of class DBCS all are, but the pointers and counts,
+  which count DBCS characters (HRLHLHDBCS19, HRLHLHDBCS1A, HRLHLHDBCS15); `SPACE` is then a DBCS literal. The
+  pieces of `UNSTRING` are moved as by `MOVE` (HRLHLHDBCS10); a receiver of the other class is refused, as such a
+  move could need padding which HRLHLHDBCS16 does not tell.
+- `INITIALIZE ... REPLACING DBCS`, `NATIONAL` or `NATIONAL-EDITED` is for DBCS items (HRLHLHDBCS14), which get a
+  DBCS literal, an item or `SPACE` as by `MOVE`. More than one of these categories is refused, as the page does
+  not tell which one wins.
+- The values of a level-88 item of a DBCS item are DBCS literals or `SPACE`, and only such items have DBCS
+  literals (HRLHLHDBCS0X).
 - Comparisons are binary, by the bytes, whatever the `PROGRAM COLLATING SEQUENCE`, and the shorter operand is
   padded with DBCS spaces. Each operand is a DBCS item, a group, a DBCS literal or `SPACE` (HRLHLHDBCS0ZU902).
 - `SORT` keys with DBCS characters are compared in the same way (HRLHLHPDFC04).
 
 Still refused: the class conditions `DBCS`, `KANJI` and `JAPANESE`, which call the operating system
 (HRLHLHDBCS0ZU903); `ACCEPT` into a DBCS item, whose padding the page does not tell (HRLHLHDBCS11); DBCS literals
-with `DBCSSOSI` (HRCDRHCDIR8M) and anywhere but in `VALUE`, `MOVE` and relation conditions; level-88 items of DBCS
-items; DBCS items without a `VALUE` with `INIT-BY-TYPE`, whose page does not list them (GUID-FC6FFD2F); `STRING`,
-`UNSTRING` and `INSPECT` with DBCS items; `NODBCS` and `DBCS"1"`, which no page describes (tests in
-`micro_focus_dbcs.rs`).
+with `DBCSSOSI` (HRCDRHCDIR8M); DBCS items without a `VALUE` with `INIT-BY-TYPE`, whose page does not list them
+(GUID-FC6FFD2F); `NODBCS` and `DBCS"1"`, which no page describes. HRLHLHDBCS01S014 allows DBCS literals in the
+other statements too, such as `EVALUATE`, and `ALL` with one in comparisons; these are not done yet and are refused
+(tests in `micro_focus_dbcs.rs`).
 
 Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, take two
 bytes for each `N`, `B`, `/` and `0` of their picture, and `SYNCHRONIZED` is ignored (HRLHLHEDBC0N,
@@ -2801,7 +2823,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   cyadir of Object COBOL 4.1); the dialects of IBM set `TRUNCCOPY"8"`, the others `NOTRUNCCOPY`, the default. The
   pages do not tell whether a literal, which can have a folder and an extension, is cut, so `COPY` with a longer
   literal is refused. Object COBOL 4.1 also cuts the names of `++INCLUDE`, which is for `LIBRARIAN` and not supported.
-- `COPYEXT` gives the extensions which `COPY` tries in turn for a name without one, and only these, `""` for none (HRCDRHCDIR27 of Visual COBOL 11.0); a name with an extension is that of its file. Its default is `"cbl,CPY"` on Windows and `",cbl,cpy"` on UNIX, so it is taken from `platform` of the rules (see semantic-rules.md); without that, a copybook is refused where the two would take other files, as with `BARE` and `BARE.cpy` in one folder. Each dialect of `DIALECT` sets it: `"cbl,CPY,"` for `MF` (HRCDRHCDIRB7), `"CPY,CBL"` for those of IBM. The folders are those of before: that of the program, then those of copybooks (HHBUCHCOMP0D). Whether the next extension or the next folder comes first, neither page tells, so a copybook is refused where the two orders take other files. `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does, as it "is the same as the COBOL COPY" (HRDBRHESQL0J). Other dialects take the very name first, then any extension of copybooks.
+- `COPYEXT` gives the extensions which `COPY` tries in turn for a name without one, and only these, `""` for none (HRCDRHCDIR27 of Visual COBOL 11.0); a name with an extension is that of its file. Its default is `"cbl,CPY"` on Windows and `",cbl,cpy"` on UNIX, so it is taken from `platform` of the rules (see semantic-rules.md); without that, a copybook is refused where the two would take other files, as with `BARE` and `BARE.cpy` in one folder. Each dialect of `DIALECT` sets it: `"cbl,CPY,"` for `MF` (HRCDRHCDIRB7), `"CPY,CBL"` for those of IBM. The folders are those of before: that of the main program, also for a copybook which a copybook copies, not that of the copybook which copies it, then those of copybooks (HHBUCHCOMP0D; 6.6.1 "Search order" of the Compiler chapter of Server Express 4.0 SP2, cycomp). Whether the next extension or the next folder comes first, neither page tells, so a copybook is refused where the two orders take other files. `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does, as it "is the same as the COBOL COPY" (HRDBRHESQL0J). Other dialects take the very name first, then any extension of copybooks.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,

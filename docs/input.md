@@ -75,7 +75,10 @@ bytes of the items as they are, without converting them. Refused, as the bytes o
 not known: a literal with bytes which are no character of the encoding, as when a file in Shift_JIS is
 read as UTF-8 without `--encoding`; and a character which more than one sequence of bytes of the
 encoding stands for, such as the NEC-selected IBM extensions of Shift_JIS (X'ED40' and X'FA5C' are both
-U+7E8A). N and G literals and `PIC N` of Micro Focus are not changed by this. For `SOURCE-ENCODING` and
+U+7E8A). N and G literals and `PIC N` of Micro Focus are not changed by this. The text of host
+variables of Pro*COBOL is in the character set of NLS_LANG instead, see [the answers of Pro*COBOL](#the-sqlca-and-the-answers-of-procobol).
+`cobaltite java` refuses sources of one program with different encodings, as it lowers the literals
+of all in one. For `SOURCE-ENCODING` and
 `RUNTIME-ENCODING` of Micro Focus see [compatibility.md](compatibility.md).
 
 ## Keys
@@ -809,9 +812,24 @@ A number with more decimals than a host variable of `COMP`, `COMP-4`, `COMP-5`, 
 those decimals: "digits after the decimal point are truncated" (4-5, 4-6). For a numeric `DISPLAY` item
 the guide does not tell it, and it is refused. Numbers in `rows` and from the database can have up to 38
 digits and an exponent from -130 to 125, as Oracle's NUMBER (SQL Language Reference 23, 2-12); one
-beyond that is refused. With an encoding other than UTF-8, text of host variables which is not ASCII is
-refused, in both directions: Pro*COBOL takes it in the character set of NLS_LANG or of NLS_NCHAR (12.2,
-4.9.7, 4-33 and 4-34), which the description does not give and which need not be that of the source.
+beyond that is refused. Pro*COBOL takes the text of host variables in the character set of NLS_LANG, and
+that of `PIC N` in the one of NLS_NCHAR, or of NLS_LANG when NLS_NCHAR is not set (12.2, 4.9.7, 4-33
+and 4-34): the description gives them in `environment`, such as
+`environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }`, and `NLS_LANG = false` for one which is not
+set, which is then AMERICAN_AMERICA.US7ASCII (Database Globalization Support Guide 19 and 23, "Choosing a
+Locale with the NLS_LANG Environment Variable"). The bytes of host variables are read and written in that
+character set, whatever the encoding of the source; text which is only ASCII needs neither. The
+character sets are US7ASCII, AL32UTF8, UTF8 (characters beyond U+FFFF refused), JA16SJIS, JA16SJISTILDE,
+JA16EUC, JA16EUCTILDE and, for NLS_NCHAR, AL16UTF16; NLS_LANG must name its character set, as the
+default one of each language is not used. Refused, as the Oracle documentation does not tell to which
+character of Unicode they map: X'8160' of JA16SJIS, the wave dash, in whose mapping JA16SJISTILDE differs
+(Globalization Support Guide 23, Table A-4), and X'8161', X'817C', X'8191', X'8192' and X'81CA', which the
+mappings of Shift_JIS in use give differently, and the same characters of JA16EUC; and the extensions
+and the characters defined by users outside JIS X 0208 (and JIS X 0212 for EUC). `PIC N` holds UTF-16 here, so
+its character set must be AL16UTF16; another is refused. Text cut for a host variable is cut before a
+character of the client character set, and the indicator gets its length in bytes of it, as real Oracle
+does (tests/oracle/nls.cbl). For the other precompilers, text which is not ASCII is refused with an
+encoding other than UTF-8.
 
 ### Options of Pro*COBOL
 
@@ -842,6 +860,7 @@ any, they are those of MODE=ORACLE.
 | `NESTED` | NO: the SQLCA, ORACA and SQLDA of `EXEC SQL INCLUDE` are not GLOBAL (2-17, 14-23); see above. |
 | `ORACA` | YES: the ORACA is filled (8-17); see above. Also in `EXEC ORACLE OPTION`. |
 | `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
+| `MEMFORPREFETCH` | Nothing, as `PREFETCH`: the memory for the rows which OPEN fetches ahead, for the speed of single row fetches, no default (Programmer's Guide 12.2, 14-35, 14-36). Also in `EXEC ORACLE OPTION`. From 12.1 on, so refused for an older release (`--sql oracle:11.2`); 0 to 4294967294 (the tables of options of 12.1 to 26). |
 | `PREFETCH` | Nothing: it only saves round trips to the server, as OPEN fetches rows ahead (5-13, 14-26). Also in `EXEC ORACLE OPTION`. No guide from 8.1.5 to 26 says that an error of a later row then comes at the OPEN. The guides allow 0 to 9999; from 11.1 on the section on scrollable cursors gives 65535 (Programmer's Guide 11.1, 5-16), against the 9999 of the page of the option (14-30), so 10000 to 65535 are refused. |
 
 With UNSAFE_NULL=NO, the default, a NULL without an indicator ends the statement with SQLCODE -1405 and
@@ -856,7 +875,7 @@ NULL counts (8-9).
 
 Options which only change the listing, the messages or how fast the program runs, such as
 HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow
-together. `EXEC ORACLE OPTION` in the source can only have ORACA, PREFETCH and those which do nothing, as the
+together. `EXEC ORACLE OPTION` in the source can only have ORACA, PREFETCH, MEMFORPREFETCH and those which do nothing, as the
 manual takes the others above only from the command line or a configuration file. With MODE=ANSI14 the
 manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its Table 14-1 that
 CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the

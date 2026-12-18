@@ -14,6 +14,9 @@
 //!
 //! The diagrams of the Language References of IBM Enterprise COBOL are transcribed the same way
 //! into `tests/diagrams/ibm/`, with the versions of those books; they have no `FLAG`.
+//!
+//! The railroad diagrams of the embedded SQL of OpenESQL (HRDBRHESQL pages of Visual COBOL 11.0) are
+//! in `tests/diagrams/openesql/`, checked with strict mode of Micro Focus and `--sql openesql`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -138,6 +141,23 @@ const ACUCOBOL: Book = Book {
     flags: &[],
     // The formats of the Reference Manual of 8.1.3 (lists/acucobol).
     all: 275,
+    older: &[],
+    label: false,
+    by_level: false,
+};
+
+/// The embedded SQL of OpenESQL, the statements of its reference in Visual COBOL 11.0
+/// (HRDBRHESQL02 to HRDBRHESQL43 in `reference/micro-focus/visual-cobol-11.0-ja`), drawn as text
+/// in railroad diagrams. They are checked with strict mode of Micro Focus and `--sql openesql`
+/// (the level `MF+OpenESQL`, which [`parse`] reads); the pages have no FLAG.
+const OPEN_ESQL: Book = Book {
+    title: "OpenESQL",
+    dir: "openesql",
+    lists: "lists/openesql",
+    versions: &[("11.0", "MF+OpenESQL")],
+    flags: &[],
+    // The railroad diagrams of the statement pages of 11.0 (lists/openesql).
+    all: 46,
     older: &[],
     label: false,
     by_level: false,
@@ -714,12 +734,33 @@ impl Sentence {
 }
 
 /// What a name of the diagram is written as. Unknown names fail, so that each kind is chosen.
+/// A spec of OpenESQL, whose names are of SQL.
+fn of_open_esql(spec: &str) -> bool {
+    spec.starts_with("HRDBRHESQL")
+}
+
 fn name_for(name: &str, spec: &str) -> String {
     let (kind, n) = match name.rsplit_once('-') {
         Some((k, n)) if n.chars().all(|c| c.is_ascii_digit()) => (k, n),
         _ => (name, "1"),
     };
     match kind {
+        // OpenESQL (HRDBRHESQL02 to HRDBRHESQL43): host variables are the items of the program,
+        // `:ID1` to `:ID3`; the other names are SQL identifiers which no list of HRDBRHESQL14 has.
+        ":host_integer" | ":hvar" | ":result_hvar" | ":stmt_hvar" | ":sqlda_struct" if of_open_esql(spec) => ":ID1".into(),
+        ":ivar" if of_open_esql(spec) => ":ID2".into(),
+        "db_name" if of_open_esql(spec) => "DB1".into(),
+        "cursor_name" if of_open_esql(spec) => "C1".into(),
+        "transaction_name" if of_open_esql(spec) => "T1".into(),
+        "name" if of_open_esql(spec) => "N1".into(),
+        "table_name" if of_open_esql(spec) => "TB1".into(),
+        // CONNECT (HRDBRHESQL07): a data source, a user and a password are literals or host variables,
+        // output_connection a PIC X(n) item, input_connection a connection string.
+        "data_source" if of_open_esql(spec) => "'DS1'".into(),
+        "user" if of_open_esql(spec) => "'U1'".into(),
+        "password" if of_open_esql(spec) => "'P1'".into(),
+        "output_connection" if of_open_esql(spec) => ":ID3".into(),
+        "input_connection" if of_open_esql(spec) => "'DSN=DS1'".into(),
         "identifier" => format!("ID{n}"),
         "data-name" => format!("DN{n}"),
         "literal" | "alphanumeric-literal" | "nonnumeric-literal" => format!("\"LIT{n}\""),
@@ -1327,7 +1368,9 @@ const PLACES: &[&str] =
     &["source", "special-names", "file-control", "data-division", "file-description", "file-section", "working-storage", "local-storage", "linkage", "screen", "procedure-division", "procedure"];
 
 fn parse(source: &str, dialect: &str) -> ParseResults {
-    let d = Some(Dialect::from_name(dialect).unwrap());
+    // `MF+OpenESQL`: the level, with the embedded SQL of OpenESQL.
+    let (dialect, open_esql) = dialect.strip_suffix("+OpenESQL").map_or((dialect, false), |d| (d, true));
+    let d = Some(Dialect::from_name(dialect).unwrap().with_open_esql(open_esql));
     let config = ParserConfig { format: SourceFormat::FREE, strict: d, dialect: d, ..Default::default() };
     GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_string(source))
 }
@@ -1545,6 +1588,11 @@ fn diagrams_of_rm() {
 #[test]
 fn diagrams_of_hitachi() {
     check(&HITACHI);
+}
+
+#[test]
+fn diagrams_of_open_esql() {
+    check(&OPEN_ESQL);
 }
 
 /// Checks the specs of the book, and prints how many of its diagrams are transcribed.

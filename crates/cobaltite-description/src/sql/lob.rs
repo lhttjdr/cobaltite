@@ -429,11 +429,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if kind == HandleKind::Blob {
             return Ok(bytes.iter().map(|&b| b as u32).collect());
         }
-        self.only_ascii(&bytes, &buffer.name)?;
-        match String::from_utf8(bytes) {
-            Ok(t) => Ok(t.chars().map(|c| c as u32).collect()),
-            Err(_) => wrong(format!("not supported: {}, as {} does not have characters of UTF-8", short(&s.text), buffer.name)),
-        }
+        // In the character set of the client (Pro*COBOL Programmer's Guide 12.2, 4-33).
+        let text = self.chars(&bytes, &buffer.name)?;
+        Ok(text.chars().map(|c| c as u32).collect())
     }
 
     /// Puts what READ read into the buffer: a CLOB padded with spaces, the length of VARCHAR
@@ -749,14 +747,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 data.push(u as u8);
             } else {
                 let c = char::from_u32(u).unwrap_or(char::REPLACEMENT_CHARACTER);
-                if !c.is_ascii() {
-                    self.only_ascii(c.encode_utf8(&mut [0; 4]).as_bytes(), &buffer.name)?;
-                }
-                if data.len() + c.len_utf8() > room {
+                let b = if c.is_ascii() { vec![c as u8] } else { self.host_bytes(c.encode_utf8(&mut [0; 4]), &buffer.name)? };
+                if data.len() + b.len() > room {
                     break;
                 }
-                let mut b = [0; 4];
-                data.extend_from_slice(c.encode_utf8(&mut b).as_bytes());
+                data.extend_from_slice(&b);
             }
             taken += 1;
         }

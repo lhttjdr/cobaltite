@@ -57,9 +57,6 @@ Their local patches (A), which they offer as pull requests with tests:
     2026-12-19 in ED 11.0 (BKFHFHNAMES002, 004, 005, HRRTRHRTCF11 `filename_quote_char`, HRCLRHCALL0A),
     SX 4.0 SP2 cyaenv and OC 4.1: BKFHFHNAMES005 tells of quotes only on Windows, and no page tells what a value
     with spaces is without them; both are refused. A literal with spaces is kept (BKFHFHNAMES004).
-- A7. Found with A4: `MEMFORPREFETCH` (from 12.1 on) is still refused. Like PREFETCH it is for speed only (12.2,
-  14-35, 14-36), 0..4294967294 in the tables of options of 12.2 and 26 (in the text of the PDF of 12.2 the last
-  digit falls onto the next line, which looked like a disagreement at first). Inline as well; no default.
 
 Gaps they found (B):
 
@@ -91,8 +88,6 @@ Gaps they found (B):
 
 From a comparison with their own tools (C), to look at:
 
-- C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
-  reverse), an incremental index by content hash, and queries (callers, callees, path, table, copy).
 - C6. Speed: parsing one file took 3 to 17 s, a 443 KB file over 120 s (see "Speed of parsing").
 
 ## Pro*COBOL

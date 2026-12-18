@@ -144,6 +144,21 @@ pub fn prefetch(value: &str) -> Result<(), String> {
     }
 }
 
+/// MEMFORPREFETCH (Programmer's Guide 12.2, 14-35, 14-36), from 12.1 on: the memory for the rows
+/// which an OPEN fetches ahead. As PREFETCH it only speeds up single row fetches, inline before the
+/// OPEN as well, and has no default; so it does nothing here. `Err` is why `value` is not taken:
+/// the tables of options of the guides from 12.1 to 26 allow 0 to 4294967294 (in the text of the
+/// PDF of 12.1 to 23 the last digit is on the next line), and a release before 12.1 does not have it.
+pub fn memforprefetch(value: &str, release: u16) -> Result<(), String> {
+    if release < 1201 {
+        return Err(format!("MEMFORPREFETCH is only in Pro*COBOL from 12.1 on (Programmer's Guide 12.1, \"Support for Prefetch By Memory\"), and this is {}.{}", release / 100, release % 100));
+    }
+    match value.parse::<u32>() {
+        Ok(0..=4_294_967_294) if value.bytes().all(|b| b.is_ascii_digit()) => Ok(()),
+        _ => Err(format!("MEMFORPREFETCH={value} is not a number from 0 to 4294967294 (Programmer's Guide 12.2, 14-35, 14-36)")),
+    }
+}
+
 /// The micro options which [`OracleOptions`] has.
 const MICRO: [&str; 7] = ["CLOSE_ON_COMMIT", "DECLARE_SECTION", "END_OF_FETCH", "DYNAMIC", "TYPE_CODE", "UNSAFE_NULL", "VARCHAR"];
 
@@ -194,6 +209,16 @@ fn mode_of(value: &str) -> Option<Mode> {
 }
 
 impl OracleOptions {
+    /// These options of [`OracleOptions::of`] for this release, which refuses those it does not have.
+    pub fn for_release(self, levels: &[&[String]], release: u16) -> Result<OracleOptions, String> {
+        for (name, value) in levels.iter().flat_map(|l| l.iter()).filter_map(|o| o.split_once('=')) {
+            if name.trim().eq_ignore_ascii_case("MEMFORPREFETCH") {
+                memforprefetch(value.trim(), release)?;
+            }
+        }
+        Ok(OracleOptions { release, ..self })
+    }
+
     /// The options at each level, `NAME=VALUE`, the lowest level first: those of the
     /// configuration, then those of the command line. Of the others only those of
     /// [`ONLY_HOW`] can be there, and they do nothing.
@@ -209,6 +234,11 @@ impl OracleOptions {
                 let (name, value) = (name.trim().to_uppercase(), value.trim().to_uppercase());
                 if name == "PREFETCH" {
                     prefetch(&value)?;
+                    continue;
+                }
+                // The release is not known yet: see [`OracleOptions::for_release`].
+                if name == "MEMFORPREFETCH" {
+                    memforprefetch(&value, u16::MAX)?;
                     continue;
                 }
                 if ONLY_HOW.contains(&name.as_str()) {

@@ -100,6 +100,13 @@ pub enum Kind {
 }
 
 impl Kind {
+    /// Whether STRING, UNSTRING and INSPECT take its characters two bytes at a time: national ones,
+    /// and those of class DBCS, whose counts and pointers are in DBCS characters (HRLHLHDBCS15,
+    /// HRLHLHDBCS19, HRLHLHDBCS1A).
+    pub fn is_wide(&self) -> bool {
+        self.is_national() || matches!(self, Kind::Dbcs(_))
+    }
+
     /// Whether it has characters in UTF-16, also those of a number.
     pub fn is_national(&self) -> bool {
         match self {
