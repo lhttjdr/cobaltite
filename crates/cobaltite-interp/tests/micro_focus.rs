@@ -1298,7 +1298,7 @@ fn comp_2_as_decimal() {
 }
 
 /// The extensions of ACUCOBOL-GT which ACU allows (GUID-E09B1605): LENGTH OF a table
-/// without its subscript is the whole table, H"..." is X"...", and B#, O#, X# and H#
+/// without its subscript is the whole table, H"..." is X"..." (BKRFRFSTRCRF2.1.2.2 of ACUCOBOL-GT), and B#, O#, X# and H#
 /// write numbers. Floating-point literals, which it keeps as USAGE DOUBLE, are refused.
 #[test]
 fn acu_extensions() {
