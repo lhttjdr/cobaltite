@@ -3328,11 +3328,47 @@ tells of them only for Windows, so elsewhere, and when the platform is not known
 `ASSIGN TO DYNAMIC data-item` takes the name of the file from the item when the file is opened (HRLHLHPDF209;
 BKFHFHNAMES005 and its example HHFLCHNAME02), mapped as the contents of other items, so by `dd_` and `DD_` but
 not by the name alone. A literal is not allowed with it (HRLHLHPDF209). Where the program does not declare the
-item, the compiler of Micro Focus makes one, PIC X(255) (BKFHFHNAMES005); Cobaltite does not make items, so such a
-program is not executed and the reason says to declare it. The tests `variables_hold_paths_for_micro_focus`,
-`assign_to_dynamic` and `platform_constants_not_known` of `cobaltite-interp`, `filename_mapping_of_micro_focus` of
+item, the compiler of Micro Focus makes one, PIC X(255) (BKFHFHNAMES005), and so does Cobaltite: an item of level
+77 in the working-storage section, without VALUE, which the program can move to. The sentence of HRLHLHPDF209
+(also lhpdf209 of Server Express 4.0 SP2 and lrpdf2 of Object COBOL 4.1) "If the DYNAMIC option is used, the word
+specified for the external file-name is interpreted as external-file-reference" goes against the same page ("the
+value of literal-1 or data-name-1 ... is the specified file's name") and BKFHFHNAMES005; the latter two are followed.
+
+COBDATA gives locations, apart by `;` on Windows and by `:` on UNIX, in which a file whose name, after the
+mapping above, has no `\` or `/` is looked for (環境変数, HRENRHENVV01 of Visual COBOL 11.0, the same from 4.0
+on). What that page leaves open is from COBDATA of Server Express 4.0 SP2 (cyaenv, 付録 A): an empty location is
+the current directory, the first location in which the file can be read is taken, and a file which is in none is
+made in the first. A name which begins with `-` is refused while COBDATA is set, as that page says neither `dd_`
+nor COBDATA maps it and the pages of 11.0 do not tell; so is any name while the platform is not known, as the
+separator of the locations goes by it. The tests `variables_hold_paths_for_micro_focus`, `assign_to_dynamic` and
+`platform_constants_not_known` of `cobaltite-interp`, `filename_mapping_of_micro_focus` and `cobdata` of
 `cobaltite-runtime` and `filename_mapping` and `assign_to_dynamic` of `cobaltite-java` pin it. The interpreter,
 the native code and Java do the same.
+
+The extended file mapper, Mfextmap (BKFHFHNAMEU003 and BKFHFHNAMES016 to BKFHFHNAMES019 of Enterprise Developer
+11.0, with the example HHFLCHNAME04; Visual COBOL has no such pages), is read when the run-time configuration file
+which COBCONFIG names has `set environment_mapper=TRUE` (HRRTRHRTCF06; the default is FALSE). That file is read
+as HRRTRHRTCF01S001 tells: `set name=value`, `#` comments and blank lines, lines of at most 80 characters, and
+anything else stops the program, as COBRT079 does (HRERRHRERR1T). `mfextmap.dat` is looked for in the directory
+of MFEXTMAP when it is set, else in the current directory and then in COBDIR; without it the environment alone
+counts. Each of its lines is an assigned name and then the physical name, in quotes when it has spaces, and in the
+mapping above its names count as environment variables. The tuner is for native COBOL only (HRRTRHRTCF06), so the
+interpreter and the native code read the mapper and Java does not. Refused, saying why: the mapper on UNIX, as
+MFEXTMAP is among the environment variables of Windows (HRENRHENVV01) and not of UNIX (BKCYCYAENV), and Object
+COBOL 4.1 says it is not there on UNIX, and on a platform which is not known; a name which `mfextmap.dat` and the
+environment give with other values, or which matches only in another case, as no page tells which wins; options
+after the physical name, such as `(printer)`, which no page describes; `setenv` and a tuner written in another
+case in the configuration file; a COBCONFIG which cannot be read; and MFEXTMAP or COBDIR with several paths.
+Other tuners of the file are not read yet. The test `external_file_mapper` of `cobaltite-runtime` pins it.
+
+A literal name keeps its spaces, as the compiler puts it in quotes (BKFHFHNAMES004). The value of a data item
+with spaces in it, not in quotes, is refused when the file is opened: BKFHFHNAMES005 says that on Windows such a
+name has to be in quotes, and no page of 11.0 or before tells what it is without them (read: BKFHFHNAMES002,
+BKFHFHNAMES005, HRRTRHRTCF11 `filename_quote_char`, cyaenv of Server Express 4.0 SP2, and HRCLRHCALL0A, where a
+name ends at its first space, but that is the name of a program). Quotes on UNIX stay refused, as above: only
+the Windows example has them (BKFHFHNAMES005), and HRRTRHRTCF11 names no platform. The test
+`filename_mapping_of_micro_focus` of `cobaltite-runtime` pins it; the interpreter, the native code and Java do
+the same.
 ### What can be executed
 
 | | State |

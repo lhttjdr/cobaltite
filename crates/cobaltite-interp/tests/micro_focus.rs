@@ -2856,12 +2856,17 @@ fn assign_to_dynamic() {
     assert_eq!(String::from_utf8(out).unwrap(), "00\n00\n35\n");
     assert_eq!(read(&direct).as_deref(), Some(&b"abc"[..]));
     assert_eq!(read(&mapped).as_deref(), Some(&b"map"[..]));
-    let with = |select: &str| {
-        format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-             {select}\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 A PIC X(3).\nPROCEDURE DIVISION.\nSTOP RUN.\n"
-        )
-    };
-    let undeclared = lowered_on(&with("SELECT F ASSIGN TO DYNAMIC WS-NONE."), Some(cobaltite_rules::Platform::Unix)).unwrap_err().join("\n");
-    assert!(undeclared.contains("not supported: ASSIGN TO DYNAMIC WS-NONE, which is not declared"), "{undeclared}");
+    // Not declared: the compiler makes it PIC X(255) (BKFHFHNAMES005), and the program gives it its value.
+    let made = dir.join(format!("cobaltite-mf-{pid}-dynamic-made"));
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO DYNAMIC WS-MADE FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 A PIC X(3).\n\
+         WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 L PIC 999.\nPROCEDURE DIVISION.\n\
+         MOVE FUNCTION LENGTH(WS-MADE) TO L DISPLAY L MOVE '{}' TO WS-MADE OPEN OUTPUT F DISPLAY S WRITE A FROM 'new' CLOSE F.\n",
+        made.display()
+    );
+    let mut out = Vec::new();
+    run(&lowered_on(&source, Some(cobaltite_rules::Platform::Unix)).unwrap(), &mut out, &mut Vec::new()).map(|_| ()).unwrap();
+    assert_eq!(String::from_utf8(out).unwrap(), "255\n00\n");
+    assert_eq!(read(&made).as_deref(), Some(&b"new"[..]));
 }
