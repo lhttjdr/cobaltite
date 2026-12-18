@@ -474,6 +474,17 @@ impl Lowerer<'_> {
                 _ => error(node, format!("{text} is not a hexadecimal literal")),
             };
         }
+        // [MF] "hexadecimal binary values can be attributed to numeric literals by expressing
+        // literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal
+        // digits must be even" (HRLHLHCLANU014F002 of Visual COBOL and Enterprise Developer 3.0
+        // to 11.0; lrclan of Object COBOL 4.1 to Net Express 6.0): a number, H"8AE9" is 35561.
+        if let Some(hex) = upper.strip_prefix('H').filter(|_| is_micro_focus).and_then(unquoted).flatten() {
+            let even = hex.len() % 2 == 0 && (2..=16).contains(&hex.len());
+            return match u64::from_str_radix(&hex, 16).ok().filter(|_| even && hex.chars().all(|c| c.is_ascii_hexdigit())) {
+                Some(n) => Ok(Operand::Number(Decimal::new(n.into(), 0), n.to_string().len() as u32)),
+                None => error(node, format!("{text} is no hexadecimal numeric literal, which has 2 to 16 hexadecimal digits, an even number of them (HRLHLHCLANU014F002)")),
+            };
+        }
         if let Some(literal) = self.national_literal(text, node) {
             return literal;
         }
@@ -583,7 +594,7 @@ impl Lowerer<'_> {
             "operand" | "sending" | "numericAtom" | "identifierAtom" | "zeroAtom" => return self.value(&only(node)?),
             "identifier" | "identifier_format2" | "qualifiedDataName" | "conditionName" | "dataName"
             | "integerConstant" | "alphanumericConstant" => self.named(node)?,
-            "literal" | "literalValue" | "figurativeConstant" | "zero" | "integerLiteral" | "decimal" | "floatingPoint" | "octalLiteral" => {
+            "literal" | "literalValue" | "figurativeConstant" | "zero" | "integerLiteral" | "decimal" | "floatingPoint" | "octalLiteral" | "hexadecimal" => {
                 match self.floating_literal(node) {
                     Some(number) if !self.rules.is_limited() => {
                         self.refuses_double(node)?;

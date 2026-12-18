@@ -1181,6 +1181,10 @@ impl Lowerer<'_> {
                 if self.rules.shown == Shown::MicroFocus && (n.scale > 0 || text_of(node).starts_with(['+', '-'])) {
                     return error(node, "not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown");
                 }
+                // [MF] HRLHLHCLANU014F002 does not tell what DISPLAY shows of H"nn".
+                if !self.program.settings.acu && text_of(node).to_uppercase().starts_with("H") {
+                    return error(node, "not supported: DISPLAY of a hexadecimal numeric literal, as HRLHLHCLANU014F002 does not tell what is shown");
+                }
                 // An octal literal shows its number in decimal digits, measured with cobc 3.2.
                 // So do those of ACU in binary, octal or hexadecimal, as they become a number.
                 let is_other = text_of(node).starts_with('%') || (self.program.settings.acu && text_of(node).contains('#'));

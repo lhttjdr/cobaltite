@@ -196,6 +196,10 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 `Z"…"` は文字の後に null バイト `X"00"` が付く英数字定数で、`LENGTH OF` はそれを数えます："a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the lietral) by expressing it as: Z"string""（Server Express 5.1、Net Express 5.0 WS3 と 6.0 の lhclan。HRLHLHCLANU014F001）。それより古い Language Reference にはこの文がありませんが、Server Express 2.0 と 4.0 SP2 のマニュアルはこの定数を使っています（prenvi では C の `strlen` が `z"Hello world"` を null を含めずに数えます。opfwcm も）。そのためレベル 11 から受け付けます。レベル 10 の Object COBOL 4.1 にはなく、11 未満では厳密モードが報告します（パーサーとインタープリターのテスト `null_terminated_literals`、および `oo-components-mf` をコンパイルしたものと Java で）。ほかの方言では拒否します。
 
+### Micro Focus の 16 進数値定数
+
+`H"nn"` は数で、その 16 進数字の 2 進値です："hexadecimal binary values can be attributed to numeric literals by expressing literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal digits must be even"（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHCLANU014F002。Object COBOL 4.1 から Net Express 6.0 の lrclan）。そのため `COMP-5` 項目の `VALUE H"8AE9"` は 35561 です。2 から 16 桁で偶数個のものを受け付け、それ以外はページを示して拒否します。レベル 10 より前のマニュアルにはありません（MPE/iX 5.0 の COBOL for UNIX、DG/UX の cobol-4.0.5、Level II COBOL）。そのため 10 未満では厳密モードが報告します。`DISPLAY` が何を表示するかはページに書かれていないので、拒否します。`ACU` では `H"…"` は `X"…"` と同じく文字定数で（BKRFRFSTRCRF2.1.2.2）、そのままです（パーサーとインタープリターのテスト `hexadecimal_numeric_literals`、および `acu_extensions`）。
+
 ### Micro Focus のパラメーター化セクション
 
 Visual COBOL と Enterprise Developer 9.0 では、セクションがパラメーターと `RETURNING` 項目を持てます（GUID-5F718DAC、HRLHLHPDF601）。`PERFORM` が引数を与え（GUID-FF194F09 の書き方 4）、関数としても使えます（GUID-7241BE36）。10.0 と 11.0 には、これらのページも `PERFORM` の書き方 4 もありません。ページには MF の印があるので、ほかの方言の `FLAG` はパラメーター、引数、`RETURNING` を報告します。`check` は次を調べます：
@@ -812,7 +816,7 @@ GnuCOBOL についてはこれが cobc 3.2 の動作です。Micro Focus につ�
 
 ### ソース中のオプション
 
-ソースの中にあるコンパイラのオプションは、それが対象とするプログラムに適用されます。`check`、`layout`、`java` でも同様です：IBM では `CBL` と `PROCESS`、Micro Focus では `$SET`、GnuCOBOL ではこれらと `>>SET` に対して cobc 3.2 が行うことです。これらは `--dialect`、`--rules`、プロジェクトのオプションの後に適用されるので、ソースの指定が優先されます。
+ソースの中にあるコンパイラのオプションは、それが対象とするプログラムに適用されます。`check`、`layout`、`java` でも同様です：IBM では `CBL` と `PROCESS`、Micro Focus では `$SET`、GnuCOBOL ではこれらと `>>SET` に対して cobc 3.2 が行うことです。これらは `--dialect`、`--rules`、プロジェクトのオプションの後に適用されるので、ソースの指定が優先されます。`CBL` または `PROCESS` のカードは IBM がそれを置く場所でだけ受け付けます："before the IDENTIFICATION DIVISION header of an outermost program"、"before any comment lines or other compiler-directing statements"、カードは続けて（Enterprise COBOL 6.4 Language Reference 第 113 章 PROCESS(CBL) statement、686 ページ）。つまりソースの先頭か `END PROGRAM` の後で、間にあってよいのは空行だけです。それ以外の場所ではこれらの語は名前で、プログラムの `PROCESS SECTION.` がそうです。そのようなカードのない Micro Focus のプログラムでも同じです（テスト `where_cards_are`）。
 
 Micro Focus では、指令はソースの外からも来ます。順序はそのマニュアル（Visual COBOL 8.0 の GUID-BC811861）のとおりです：まず `cobol.dir`（現在のフォルダ、なければ `COBDIR` の `etc` にあるもの。`NOCOBOLDIR` のときは読みません）、次に `--directives` で与えたもの（例：`--directives 'IBMCOMP USE"proj"'`）または `cobaltite.toml` の `[source]` の `directives`（例：`directives = ["IBMCOMP", 'USE"proj"']`）、最後に `$SET` です。これらは Micro Focus の方言のときだけで、ほかの方言では拒否されます。プロジェクトでは、現在のフォルダはプロジェクトのフォルダです。`DIRECTIVES`、`DIR`、`USE` は、それがある所で指令ファイルを読みます：1 行に 1 つ以上の指令を書き、行頭の `&` は注釈です。ファイルは現在のフォルダ、なければ `COBDIR` で探し、名前に拡張子がなければ先に `.dir` を試します（HHBUCHCOMP09、0A）。`$COBDIR/etc/cobopt` と `COBOPT` の `-C` オプションは `cobol.dir` とこれらの間に効きます（UNIX のみ）。IDE のプロジェクトの `DIALECT` は読みません。`cob` のオプションのうち、これらのファイルにある `-C` だけを読み、その文は `$SET` の後と同じです（Visual COBOL 11.0 の HRCDRHCDIR13）：単一引用符、二重引用符、または引用符なしで書けます（Visual COBOL 11.0 の HRCDRHCDIR13、4C、50、BT、8.0 の GUID-5A026D58、Server Express 2.0 の cyadir と prprep）。`-CNOMF` のように文と続けた `-C` はどのマニュアルにもなく、読みません。そこにあるほかのオプションが何を設定するかは述べられていません（Visual COBOL と Enterprise Developer 3.0 の BKCYCYAENV、Net Express 3.0 の fhname にもありません）。
 

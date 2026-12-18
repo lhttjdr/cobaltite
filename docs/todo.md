@@ -37,8 +37,6 @@ Their local patches (A), which they offer as pull requests with tests:
   saves round trips (0 to 9999, default 1). Check whether a FETCH error can come at another time with it.
 - A5. `ASSIGN TO EXTERNAL name`: how the name maps to the environment (`DD_name`, `dd_name`); the LRM only says
   "for possible further mapping". They have no run script yet; unverified.
-- A6. `PROCESS SECTION.` (a section named PROCESS) taken for the `CBL`/`PROCESS` card of IBM. In MF it is a name.
-  Holds: `def process` in Directives.kg is not restricted to IBM, and its own TODO says it is easily mistaken.
 
 Gaps they found (B):
 
@@ -56,8 +54,8 @@ Gaps they found (B):
   text is not in the manual. They recall `ORA-01405: fetched column value is NULL` from the Oracle Database Error
   Messages, unverified; SQLERRD(3) then is not known either (see #37). The guide names ORA-01405 (UNSAFE_NULL,
   error handling) but not its text: the Oracle Database Error Messages manual is to be downloaded first.
-- B4. Six programs refused by the front end, which the vendor's compiler accepts:
-  a numeric DISPLAY item as the target of STRING; `h'8AE9'` in VALUE of a COMP-5 item; `(A OF REC) NOT = (B OF X)`
+- B4. Programs refused by the front end, which the vendor's compiler accepts:
+  a numeric DISPLAY item as the target of STRING; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
   Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source.
 - B5. Lower priority: `WHENEVER SQLERROR DO PERFORM SEC-X` with SEC-X not defined stops the run (an option to warn);
