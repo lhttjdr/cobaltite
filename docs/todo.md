@@ -157,12 +157,6 @@ Gaps they found (B):
 
 From a comparison with their own tools (C), to look at:
 
-- C1. Oracle: DELETE with a table alias (`DELETE FROM T T1 WHERE T1.C = :X`), which `deleteStatement` lacks
-  (UPDATE has it); optimizer hints `/*+ ... */` after SELECT, INSERT, UPDATE and DELETE (9 programs), also in
-  subqueries; host variables without a colon (`INTO CNT-01`, 5 programs), which may depend on MODE or other options.
-  Alias and hints hold: the 12.2 guide has `alias` for DELETE ("used in DELETE for correlated queries") and
-  hints in comments for SELECT and DELETE (C.5.1). The missing colon does not: SQL statements need the colon
-  before a host variable (12.2, embedded SQL); keep refusing unless an older guide (1.8) says otherwise.
 - C2. MF `REPLACING` with pseudo-text `==(AX1090)==` and words like `DZACAG1-YMOTO-PGM` split as MF does.
 - C3. The search order of copybooks for `EXEC SQL INCLUDE` (their tool: the own include folders up three parents,
   then all copybook folders): whether ours is the same is not checked.
