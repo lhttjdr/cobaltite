@@ -33,6 +33,9 @@ pub struct SqlInclude {
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
     problems: Vec<String>,
+    /// Whether the Ctrl-Z after the text of an included file is cut, see
+    /// [`cobaltite_core::util::read_source_file_with`].
+    cuts_ctrl_z: bool,
 }
 
 impl SqlInclude {
@@ -43,6 +46,7 @@ impl SqlInclude {
         grammars: Rc<Grammars>,
         grammar: &'static str,
         project: Rc<dyn CobolProject>,
+        cuts_ctrl_z: bool,
     ) -> SqlInclude {
         SqlInclude {
             source,
@@ -54,6 +58,7 @@ impl SqlInclude {
             handled: Vec::new(),
             dialect_uses: Vec::new(),
             problems: Vec::new(),
+            cuts_ctrl_z,
         }
     }
 
@@ -198,7 +203,7 @@ impl SqlInclude {
             return false;
         }
 
-        let text = match cobaltite_core::util::read_source_file(&include_file) {
+        let text = match cobaltite_core::util::read_source_file_with(&include_file, self.cuts_ctrl_z) {
             Ok(text) => text,
             Err(_) => {
                 self.problems.push(format!("IOException while opening SQL include file {}", include_file.display()));

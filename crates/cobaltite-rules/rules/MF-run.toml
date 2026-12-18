@@ -226,9 +226,13 @@ communication = "none"
 reports = "micro-focus"
 
 [run.files]
-# The environment variable dd_ and the name, or the name, holds the path (3.3 of fhname, File Handling of
-# Server Express 4.0 SP2).
-variable-contents = "path"
+# Each element of the name, before each separator of paths (\ on Windows, / on UNIX), is mapped by the
+# environment variable dd_ and it, then DD_ and it, and for ASSIGN TO EXTERNAL and an element with $ before
+# it also by the element alone. An element with $ which is not mapped is left out with its separator
+# (ファイル名マッピング, BKFHFHNAMEU002, and 強制ファイル名マッピングの例, HHFLCHNAME06, of Enterprise
+# Developer 11.0; Filename Mapping, xyn1742952235418, of Visual COBOL 11.0; DD_: "Filename Mapping" of
+# mgfile of Server Express 4.0 SP2).
+variable-contents = "micro-focus"
 # ASSIGN"DYNAMIC" (HRCDRHCDIR1D). But a name which is not described becomes an item of PIC X(255),
 # in which the program has to put the name of the file (BKFHFHNAMES005; cyadir, fhmisc and fhname
 # of Server Express 4.0 SP2 the same).

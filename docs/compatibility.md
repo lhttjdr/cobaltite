@@ -2954,9 +2954,14 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   supported in a program with parameterized sections, so it is refused there; another value than 1 or 2 is
   refused too.
 - `EOF-1A` of Micro Focus (GUID-F58A04C3): a character x"1A" ends the source file, and the rest of it, but for the
-  end of that line, is left out; in a copybook the source goes on after the `COPY`. `NOEOF-1A`, which is the
-  default here as it is on UNIX (on Windows `EOF-1A` is), takes it as a character as others. Either way a file
-  which ends in x"1A", perhaps on lines of their own, is read without them.
+  end of that line, is left out; in a copybook the source goes on after the `COPY`. `NOEOF-1A` takes it as a
+  character as others. Which is the default goes by the platform, as the page tells: `EOF-1A` on Windows,
+  `NOEOF-1A` on UNIX. The platform is that of the rules (`platform = "windows"` or `"unix"`), not the computer the
+  source is read on; when it is not known, a program with an x"1A" which would end the source is not executed, as
+  then it is not known where the source ends. x"00" x"1A" is a character x"1A" (`NULL-ESCAPE`), also at the end of
+  a file ("except when preceded by a null character", 30.2.1.1 of fhfile, Object COBOL 4.1), so the sources of
+  Micro Focus are read with their x"1A" at the end; those of the other dialects are read without it, also when it
+  is on lines of its own.
 - `NULL-ESCAPE` of Micro Focus (GUID-4B78F3D5), the default: a character x"00" stands for the control character
   after it, which is taken as it is, so x"00" x"1A" is a character x"1A" also with `EOF-1A`. The page only tells
   that it escapes characters which cannot be printed, so x"00" before a character which can be printed, before a
@@ -3234,9 +3239,30 @@ and an absolute path for QSAM and line-sequential files, which is then the file,
 with the options which pp. 144 and 145 draw for QSAM and for VSAM files. A data set cannot be allocated here, so
 `OPEN` gives the status 98, as it does for options which are not valid (p. 143), also for `SORT ... USING` and
 `GIVING`; the options are checked as drawn, the values themselves are those of z/OS. GnuCOBOL (cobc 3.2 with
-`-std=default` and `ibm`, measured by hand) and Micro Focus (3.3 of fhname, File Handling of Server Express 4.0 SP2)
-take the value as a path, `"path"`, and so does RM/COBOL (User's Guide of RM/COBOL 12, pp. 24-25 and 68-70): `PATH(...)` is then a name in a folder `PATH(` which is not there. The
-interpreter, the native code and Java do the same.
+`-std=default` and `ibm`, measured by hand) take the value as a path, `"path"`, and so does RM/COBOL (User's Guide
+of RM/COBOL 12, pp. 24-25 and 68-70): `PATH(...)` is then a name in a folder `PATH(` which is not there. Micro Focus
+takes it as a path too, but finds it in its own way, below. The interpreter, the native code and Java do the same.
+
+### Environment variables of files, for Micro Focus
+
+Micro Focus maps the name of a file, a literal, the contents of a data item or the name of `ASSIGN TO EXTERNAL`,
+element by element (the rule `run.files.variable-contents = "micro-focus"`; ファイル名マッピング, BKFHFHNAMEU002 of
+Enterprise Developer 11.0, the same as Filename Mapping, xyn1742952235418 of Visual COBOL 11.0). The elements are
+the parts between separators, `\` on Windows and `/` on UNIX. For each, a `$` before it is left out and the
+variable `dd_` and the element is looked for, then `DD_` and the element ("Filename Mapping" of mgfile, Server
+Express 4.0 SP2, Examples 1 and 2), and the element alone only with `ASSIGN TO EXTERNAL` or with the `$`; the value
+found takes the place of the element, which is otherwise kept, but for an element with `$` in a name with a
+separator, which is left out with its separator. So `ASSIGN TO "$file1"` is at `dd_file1`, then `file1`, or else at
+`$file1` (HHFLCHNAME06), and a literal `"F"` is not at the variable `F`. Of `ASSIGN TO EXTERNAL UT-S-MASTER` the
+name is what is after the last hyphen, `MASTER` (HRLHLHPDF209, BKFHFHNAMES006); with nothing after it the program
+is not executed. The options `PATH(` and `DSN(` of IBM are not read. The separator is that of the platform, which
+the rules tell (`platform = "windows"` or `"unix"`), not the computer the program runs on; when it is not known, a
+name which the two would map apart is not opened and the program stops, saying why. Not supported, and refused
+when they come: `$$` and a Fileshare server, a value with `;`, which gives several paths (BKFHFHNAMES009), a value
+which begins with `<`, `>` or `|`, which is a pipe (BKFHFHNAMES012), and an element with `$` at the end of a name
+with a separator which no variable maps, as the page does not tell what is left then. The test
+`variables_hold_paths_for_micro_focus` of `cobaltite-interp` and `filename_mapping_of_micro_focus` of
+`cobaltite-runtime` pin it. The interpreter, the native code and Java do the same.
 ### What can be executed
 
 | | State |

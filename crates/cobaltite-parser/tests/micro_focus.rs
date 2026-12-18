@@ -446,6 +446,20 @@ fn eof_1a() {
     for set in ["", "      $SET EOF-1A\n      $SET NOEOF-1A\n"] {
         assert!(!parse(&source(set), config("MF", SourceFormat::FIXED)).valid, "{set:?}");
     }
+    // The default is EOF-1A on Windows and NOEOF-1A on UNIX (GUID-F58A04C3), by `platform` of the rules. Without
+    // it the default is not known, so a character x"1A" is not either, unless a directive tells.
+    let on = |platform| {
+        let dialect = Some(Dialect { platform, ..Dialect::from_name("MF").unwrap() });
+        ParserConfig { format: SourceFormat::FIXED, strict: dialect, dialect, ..Default::default() }
+    };
+    let r = parse(&source(""), on(Some(cobaltite_grammars::dialects::Platform::Windows)));
+    assert_eq!(complaints(&r), Vec::<String>::new());
+    assert_eq!(count(r.tree.as_ref().unwrap(), "stopStatement"), 1);
+    assert!(!parse(&source(""), on(Some(cobaltite_grammars::dialects::Platform::Unix))).valid);
+    let r = parse(&source(""), ParserConfig { executing: true, ..on(None) });
+    let errors: Vec<String> = r.errors.iter().map(|e| e.text.clone()).collect();
+    assert!(errors.iter().any(|e| e.starts_with("line 4: not supported: a character x\"1A\", which ends the source with EOF-1A, the default on Windows")), "{errors:?}");
+    assert!(parse(&source("      $SET EOF-1A\n"), ParserConfig { executing: true, ..on(None) }).valid);
     // The end of the line comes before the next file: here the end of the copybook.
     let (entries, problems) = copied("eof-1a", "$SET EOF-1A\n01 A PIC X.\x1A 01 B PIC X.\n01 C PIC X.\n", "COPY BOOK.\n01 D PIC X.", "MF");
     assert_eq!((entries, problems), (vec!["01 A PIC X.".to_string(), "01 D PIC X.".to_string()], vec![]));
@@ -482,4 +496,26 @@ fn null_escape() {
     // Others have the characters as they are.
     let r = parse(&source.replace("STOP RUN.\0", "DISPLAY \"A\0\x01B\""), config("GC", SourceFormat::FIXED));
     assert!(r.tree.unwrap().program_text().contains("A\0\x01B"));
+}
+
+/// A file which ends with NUL and x"1A" after its last line, as programs from practice do: the NUL escapes the
+/// x"1A" (NULL-ESCAPE, GUID-4B78F3D5), as x"1A" ends a line sequential file "except when preceded by a null
+/// character" (30.2.1.1 of fhfile, Object COBOL 4.1), so the file is not cut before the NUL, which would leave it
+/// before the end of a line. The x"1A" is then in the sequence area of fixed format. Whatever the platform.
+#[test]
+fn nul_and_1a_at_the_end_of_a_file() {
+    let path = std::env::temp_dir().join(format!("cobaltite-nul-1a-{}.cbl", std::process::id()));
+    std::fs::write(&path, "       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. P.\r\n       PROCEDURE DIVISION.\r\n           STOP RUN.\r\n\0\x1A").unwrap();
+    for platform in [None, Some(cobaltite_grammars::dialects::Platform::Unix), Some(cobaltite_grammars::dialects::Platform::Windows)] {
+        let dialect = Some(Dialect { platform, ..Dialect::from_name("MF").unwrap() });
+        let config = ParserConfig { format: SourceFormat::FIXED, strict: dialect, dialect, executing: true, ..Default::default() };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(&path)).unwrap();
+        assert!(r.valid, "{platform:?}: {:?}", r.errors.iter().map(|e| e.text.clone()).collect::<Vec<_>>());
+        assert_eq!(count(r.tree.as_ref().unwrap(), "stopStatement"), 1);
+    }
+    // A Ctrl-Z alone is left to EOF-1A: it ends the file with it.
+    std::fs::write(&path, "      $SET EOF-1A\r\n       IDENTIFICATION DIVISION.\r\n       PROGRAM-ID. P.\r\n       PROCEDURE DIVISION.\r\n           STOP RUN.\x1A NOT COBOL\r\n").unwrap();
+    let r = GRAMMARS.with(|g| CobolParser::with_grammars(config("MF", SourceFormat::FIXED), g.clone()).unwrap().parse_file(&path)).unwrap();
+    std::fs::remove_file(&path).unwrap();
+    assert_eq!(complaints(&r), Vec::<String>::new());
 }

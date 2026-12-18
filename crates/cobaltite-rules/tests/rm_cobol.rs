@@ -51,7 +51,7 @@ fn run_rules_from_the_manuals() {
     assert_eq!(r.sets_varying_to_index, Some(false)); // LRM p. 398, rule 8b
     assert_eq!(r.display_has_exceptions, Some(false)); // LRM pp. 279, 301, 303, 312
     assert_eq!(r.by_value, Some(ByValue::GivingByReference)); // LRM pp. 190-191, 279, 281, 283
-    assert_eq!(r.variables_allocate, Some(false)); // UG pp. 24-25, 68-70
+    assert_eq!(r.variable_contents, Some(cobaltite_rules::VariableContents::Path)); // UG pp. 24-25, 68-70
     assert_eq!(r.surroundings, Some(Surroundings::None)); // LRM pp. 251-252, 301
     assert_eq!(r.externals_can_be_shorter, Some(false)); // LRM p. 118
     assert_eq!(r.inherits_collation, Some(true)); // LRM pp. 61-62

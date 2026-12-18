@@ -79,32 +79,20 @@ Their local patches (A), which they offer as pull requests with tests:
     converted from other classes") is out of date. What is really missing is the code page (that of the locale,
     unless `--encoding` gives it), the NCHAR conversion table, and the directives the programs were compiled with.
     Under DBCS without NCHAR, with Shift JIS given, MOVE, comparison and SORT are defined by the pages above.
-- A5. `ASSIGN TO EXTERNAL name`: how the name maps to the environment (`DD_name`, `dd_name`); the LRM only says
-  "for possible further mapping". They have no run script yet; unverified.
-  Holds, and Cobaltite differs (check of 2026-12-19, no code changed):
-  - What MF does. Server Express 4.0 SP2 mgfile.htm ("Filename Mapping", Example 1, ASSIGN TO EXTERNAL
-    DATFILE1) looks up `dd_DATFILE1`, then `DD_DATFILE1`, then `DATFILE1`. If none is set, the name itself is used.
-    The bare name is looked up only for EXTERNAL or a name starting with `$` (Method 1; Example 2, dynamic: only
-    `dd_`/`DD_`). Only the first element is mapped: the text before the first `/` (`\` on Windows), after
-    dropping a leading `$`. Its value replaces that element and the rest is kept (SX 2.0 fhname.htm 3.3, steps
-    1 to 3; NX 3.1 fhname.htm 3.3 the same with `\`). A `$` name that has a slash but no mapping loses `$first/`
-    (SX 2.0 3.3 step 3); OC 4.1 gave "file not found" instead (fhname.htm 2.3.5). Of an external-file-reference
-    with hyphens, only the part after the last hyphen counts (SX 2.0 3.2.3; VC 11.0 ja HRLHLHPDF209; VC 8.0 ja
-    BKFHFHNAMES006). Also in the manuals:
-    - `.` written as `_` in the variable name (OC 4.1 2.3);
-    - `;` lists of paths (2.3.1);
-    - pipes `<`, `>`, `|` (2.3.6);
-    - COBDATA (2.3.7; VC 4.0 ja HRENRHENVV01);
-    - Mfextmap, which is Windows only (OC 4.1 2.2.3.2; NX 3.1 3.5).
-    The 11.0 page "Filename Mapping" (VC 11.0 en xyn1742952235418, ED 11.0 ja BKFHFHNAMEU002) is in the TOC but
-    not downloaded.
-  - What Cobaltite does (`assigned_path`, cobaltite-runtime/src/files.rs:1359-1387): it looks up `DD_<whole
-    name>`, then `<whole name>`, for every kind of assignment. It never looks up `dd_`, which on UNIX misses a
-    user's `dd_X` (outside.rs folds case only on Windows). It does not map a name with `/` or `\` at all, has no
-    first-element mapping and no `$` handling. The test `variables_hold_paths_for_micro_focus` (cobaltite-interp/
-    tests/micro_focus.rs:2722) maps a static literal by the bare variable, which SX 4.0 SP2 Method 1 does not do.
-    `SELECT ... ASSIGN TO EXTERNAL name` (and `DYNAMIC`) is refused as not supported when the program is lowered
-    (cobaltite-ir/src/files.rs:502-503); only `$SET ASSIGN"EXTERNAL"` works, with the after-last-hyphen name.
+- A5. MF filename mapping: done for literals, data items and `ASSIGN TO EXTERNAL name` (compatibility.md,
+  "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
+  - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",
+    BKFHFHNAMEU002, xyn1742952235418); SX 2.0 and NX 3.1 fhname.htm 3.3 map only the first. The later manual
+    is followed; whether 11.0 changed the behaviour or only the wording is not told.
+  - `.` written as `_` in the variable name (OC 4.1 fhname.htm 2.3): not in the 11.0 page, not done.
+  - COBDATA (OC 4.1 2.3.7; VC 4.0 ja HRENRHENVV01) and Mfextmap (OC 4.1 2.2.3.2; NX 3.1 3.5): not done.
+  - The case of the word of `ASSIGN TO EXTERNAL`: taken in upper case, as the word is in the source, for
+    `dd_`; no page tells whether MF keeps the case as written.
+  - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
+    what is left, so it is refused.
+  - `ASSIGN TO DYNAMIC` is still refused when the program is lowered (cobaltite-ir/src/files.rs).
+  - The predefined constants `__windows` and `__unix` come from the computer Cobaltite runs on
+    (cobaltite-grammars/src/dialects.rs, `cfg!(windows)`), not from `platform` of the rules.
 - A7. Found with A4: `MEMFORPREFETCH` (from 12.1 on) is still refused. Like PREFETCH it is for speed only (12.2,
   14-35, 14-36), 0..4294967294 in the tables of options of 12.2 and 26 (in the text of the PDF of 12.2 the last
   digit falls onto the next line, which looked like a disagreement at first). Inline as well; no default.
@@ -114,7 +102,7 @@ Gaps they found (B):
 - B4. Programs refused by the front end, which the vendor's compiler accepts:
   a numeric DISPLAY item as the target of STRING; `(A OF REC) NOT = (B OF X)`
   with alphanumeric items in parentheses; `VALUES (:N1, :N2, ...)` with names defined in three records (how
-  Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source.
+  Pro*COBOL resolves unqualified host names); NUL followed by X'1A' (Ctrl-Z) at the end of the source (fixed).
   Check of 2026-12-19, in all versions under reference/micro-focus:
   - STRING into a numeric DISPLAY item: does not hold by the manuals. Every version says identifier-3 "must
     represent an elementary alphanumeric data item without editing symbols or the JUSTIFIED clause", with no
@@ -133,19 +121,9 @@ Gaps they found (B):
     parentheses only around subscripts, function arguments, reference modifiers, arithmetic expressions and
     conditions. LEVEL II COBOL (Feb 1984 pp. 3-37, 3-39) has no rule for literals in parentheses. So no version
     allows an alphanumeric identifier in parentheses, and it stays refused.
-  - NUL then X'1A' at the end of the source: a defect by the manuals (to be fixed after review; nothing changed
-    yet). EOF-1A (VC 11.0 ja GUID-F58A04C3, in the TOCs from ED/VC 5.0 ja to 12.0 en; the pages of ED 2.x to 4.0
-    and VC 3.0/4.0 hold no directives, so "from ED 2.3" cannot be checked here): 0x1A in the source is the end of
-    the file, by default EOF-1A on Windows and NOEOF-1A on UNIX. NULL-ESCAPE (GUID-4B78F3D5) applies to source
-    files: 0x00 escapes another character which cannot be printed. It replaces COBSW=-N, the N switch of line
-    sequential files (OC 4.1 fhmisc.htm 12.2.3). For those files OC 4.1 fhfile.htm 30.2.1.1 says x"1A" is "an
-    unconditional file terminator (except when preceded by a null character)". The manuals do not mention a NUL
-    at the end of a line, or NUL and X'1A' together in source; by that rule a NUL before X'1A' escapes it.
-    Cobaltite instead cuts the final X'1A' in `read_source_file` (cobaltite-core/src/util.rs, `end_of_text`)
-    before NULL-ESCAPE (cobaltite-cobol/src/sources/source_characters.rs:107-140), whatever EOF-1A is. That
-    leaves a lone NUL, which is refused as "a NUL character before the end of a line" when executing. Fix to
-    look at: keep an X'1A' that follows a NUL, so that NUL and X'1A' are one escaped character. Separately, MF
-    starts with NOEOF-1A on every platform (cobaltite-grammars/src/dialects.rs:825-835), not EOF-1A on Windows.
+  - NUL then X'1A' at the end of the source: fixed (compatibility.md, `EOF-1A`). A source of Micro Focus which
+    ends in a plain X'1A' is now refused when executing if `platform` is not set in the rules, as EOF-1A is the
+    default only on Windows.
 
 From a comparison with their own tools (C), to look at:
 

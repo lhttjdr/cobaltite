@@ -144,9 +144,16 @@ pub fn is_program(path: impl AsRef<std::path::Path>) -> bool {
 /// (`Files.getReader`). Without the mark which some editors put in front of UTF-8, as it
 /// would move the first line by a column, and without the Ctrl-Z with which files of DOS end.
 pub fn read_source_file(path: impl AsRef<std::path::Path>) -> std::io::Result<String> {
+    read_source_file_with(path, true)
+}
+
+/// As [`read_source_file`], with the Ctrl-Z after the text only if `cuts_ctrl_z` is false: for Micro Focus,
+/// whose directive EOF-1A tells whether x"1A" ends the source (GUID-F58A04C3), where its characters are read.
+pub fn read_source_file_with(path: impl AsRef<std::path::Path>, cuts_ctrl_z: bool) -> std::io::Result<String> {
     let bytes = std::fs::read(path)?;
     let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
-    Ok(decode_bytes(&text[..end_of_text(text)]))
+    let end = if cuts_ctrl_z { end_of_text(text) } else { text.len() };
+    Ok(decode_bytes(&text[..end]))
 }
 
 /// Whether a file begins with the byte order mark of UTF-8, which [`read_source_file`] takes away.
@@ -178,6 +185,11 @@ mod tests {
             std::fs::remove_file(&path).unwrap();
             assert_eq!(text.unwrap(), format!("A\u{1A}B{read}"), "{end:?}");
         }
+        // For Micro Focus the Ctrl-Z is left, for EOF-1A and NULL-ESCAPE to tell what it is.
+        std::fs::write(&path, "A\r\n\0\x1A").unwrap();
+        let text = read_source_file_with(&path, false);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(text.unwrap(), "A\r\n\0\u{1A}");
     }
 
     #[test]

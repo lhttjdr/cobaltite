@@ -270,7 +270,7 @@ fn entry(rules: &mut Rules, file: &str, key: &str, item: &Item) -> Result<(), Pr
     };
     let problem = |message: String| (format!("{key} {message}"), value.span());
     set(rules, key, value).map_err(problem)?;
-    if !["name", "syntax"].contains(&key) {
+    if !["name", "syntax", "platform"].contains(&key) {
         if value.as_str() == Some("unknown") {
             rules.known.remove(&known_key(key));
         } else {
@@ -293,6 +293,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
     match key {
         "name" => rules.name = text(v)?,
         "syntax" => put!(rules.syntax, text),
+        "platform" => put!(rules.platform, |v| choice(v, &[("windows", Platform::Windows), ("unix", Platform::Unix)])),
         "storage.placing" => put!(s.placing, |v| choice(v, &[("slack-before-group", Placing::SlackBeforeGroup), ("slack-in-group", Placing::SlackInGroup)])),
         "storage.after-variable-table" => put!(s.after_variable_table, |v| choice(v, &AFTER_TABLE)),
         "storage.picture-from-value" => put!(s.picture_from_value, yes_or_no),
