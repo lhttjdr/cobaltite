@@ -131,7 +131,11 @@ impl<'a> Machine<'a> {
             Some(d) => d.file(name).map_err(Problem::Text)?,
             None => None,
         };
-        Ok(described.map_or_else(|| path(name, file.allocated, |n| self.changed.variable(n)), Ok))
+        match described.map_or_else(|| path(name, file.mapping, |n| self.changed.variable(n)), Ok) {
+            Ok(path) => Ok(Ok(path)),
+            Err(cobaltite_runtime::files::Unlocated::Status(status)) => Ok(Err(status)),
+            Err(cobaltite_runtime::files::Unlocated::Refused(why)) => Err(Problem::Text(why)),
+        }
     }
 
     /// Where the file is, for messages: the name it is assigned to if that cannot be found out.

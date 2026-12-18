@@ -175,6 +175,6 @@ pub struct FileMeta {
     pub is_for_sort: bool,
     /// RM-FILE-ERRORS of Micro Focus, see `Program::rm_file_errors` in cobaltite-ir.
     pub rm_file_errors: u8,
-    /// See `File::allocated` in cobaltite-ir.
-    pub allocated: Option<cobaltite_runtime::files::Allocated>,
+    /// See `File::mapping` in cobaltite-ir.
+    pub mapping: cobaltite_runtime::files::Mapping,
 }

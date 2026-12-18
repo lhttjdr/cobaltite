@@ -3,7 +3,8 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{FirstValue, MissingForUpdate, RecordHeader, RecordLengths};
+use cobaltite_rules::{FirstValue, MissingForUpdate, RecordHeader, RecordLengths, VariableContents};
+use cobaltite_runtime::files::Mapping;
 use cobaltite_runtime::{Number, Repr};
 use cobaltite_semantics::{Definition, ItemId, Outcome, Target, Usage};
 
@@ -179,7 +180,7 @@ impl Lowerer<'_> {
         let (mut assigned, mut organization, mut status) = (None, Organization::Fixed, None);
         let (mut access, mut is_indexed, mut is_relative) = (Access::Sequential, false, false);
         let (mut number, mut keys, mut is_optional, mut is_not_optional, mut delimiter) = (None, Vec::new(), false, false, None);
-        let (mut locking, mut is_vsam_sequential) = (None, false);
+        let (mut locking, mut is_vsam_sequential, mut assigned_externally) = (None, false, false);
         for c in nodes(select) {
             match c.name().unwrap_or_default() {
                 "selectClause" => {
@@ -193,7 +194,8 @@ impl Lowerer<'_> {
                 "assignClause" => {
                     let word = upper(&c).rsplit(' ').next().unwrap_or_default().trim_matches(['\'', '"']).to_string();
                     is_vsam_sequential = cobaltite_runtime::files::is_vsam_sequential(&word);
-                    assigned = Some(self.assigned(&c)?);
+                    let (to, externally) = self.assigned(&c)?;
+                    (assigned, assigned_externally) = (Some(to), externally);
                 }
                 "organizationClause" => match upper(&c).trim_start_matches("ORGANIZATION ").trim_start_matches("IS ") {
                     "SEQUENTIAL" => {}
@@ -458,15 +460,23 @@ impl Lowerer<'_> {
         let is_for_sort = file.is_sort_file;
         let declaratives = Vec::new();
         let shares_record = self.shares_record(id);
-        // Which options of IBM an environment variable can have for it (pp. 144-145 of SC27-8713-03).
-        let allocated = self.rules.variables_allocate.then_some(match () {
-            _ if keyed.is_some() || is_vsam_sequential => cobaltite_runtime::files::Allocated::Vsam,
-            _ if organization == Organization::Lines => cobaltite_runtime::files::Allocated::LineSequential,
-            _ => cobaltite_runtime::files::Allocated::Qsam,
-        });
+        let mapping = match self.rules.variable_contents {
+            VariableContents::Path => Mapping::ByName,
+            // Which options of IBM an environment variable can have for it (pp. 144-145 of SC27-8713-03).
+            VariableContents::Allocation => Mapping::Allocated(match () {
+                _ if keyed.is_some() || is_vsam_sequential => cobaltite_runtime::files::Allocated::Vsam,
+                _ if organization == Organization::Lines => cobaltite_runtime::files::Allocated::LineSequential,
+                _ => cobaltite_runtime::files::Allocated::Qsam,
+            }),
+            // The separator of the elements of a name is that of the platform (BKFHFHNAMEU002).
+            VariableContents::MicroFocus => {
+                let windows = self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
+                Mapping::MicroFocus { external: assigned_externally, windows }
+            }
+        };
         let name = name.clone();
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, allocated, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, mapping, fits, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -497,17 +507,40 @@ impl Lowerer<'_> {
     /// after the last hyphen. For GnuCOBOL it is an item which has the name,
     /// or if there is none, the name itself. A directive before the name can
     /// change that, see [`cobaltite_semantics::Program::assigned`].
-    fn assigned(&self, clause: &Rc<Tree>) -> Result<Operand> {
+    ///
+    /// ASSIGN TO EXTERNAL of Micro Focus has a COBOL word, of which only what is after the last hyphen is
+    /// used (HRLHLHPDF209 of Visual COBOL 11.0; 外部ファイル名割り当て, BKFHFHNAMES006 of Enterprise Developer
+    /// 11.0), in upper case as other external names (HRLHLHCLANU005). With it, and with ASSIGN"EXTERNAL",
+    /// which makes a name so (HRCDRHCDIR1D), the name is also mapped by itself (BKFHFHNAMEU002): the second of
+    /// what this gives.
+    fn assigned(&self, clause: &Rc<Tree>) -> Result<(Operand, bool)> {
         let to = part(clause, "assignToClause")?;
-        if parts(&to).iter().any(|p| matches!(p, Part::Word(w) if w != "TO")) {
-            return unsupported(clause);
-        }
+        let words: Vec<String> = parts(&to)
+            .iter()
+            .filter_map(|p| match p {
+                Part::Word(w) if w != "TO" => Some(w.clone()),
+                _ => None,
+            })
+            .collect();
+        let is_external = match words.as_slice() {
+            [] => false,
+            [w] if w == "EXTERNAL" => true,
+            _ => return unsupported(clause),
+        };
         let name = only(&to)?;
         // In the characters of the program, as literals and items are (8.11.1 of prnals).
         let text = |t: &str| Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?));
+        if is_external {
+            let word = upper(&name);
+            return match (name.name().unwrap_or_default(), cobaltite_runtime::files::external_name(&word)) {
+                ("name", Some(after)) => Ok((text(after)?, true)),
+                ("name", None) => error(&name, format!("{word} has nothing after its last hyphen, which is the name (HRLHLHPDF209)")),
+                _ => unsupported(clause),
+            };
+        }
         // The directive sets it, else it is as for the program.
         let to_items = self.program.rules_of_assigned(&name).run.assigns_to_items.unwrap_or(self.rules.assigns_to_items);
-        match name.name().unwrap_or_default() {
+        let operand = match name.name().unwrap_or_default() {
             "literal" => match self.literal(&name)? {
                 Operand::Text(t) => Ok(Operand::Text(t)),
                 _ => unsupported(clause),
@@ -533,10 +566,11 @@ impl Lowerer<'_> {
                     },
                 }
             }
-            // The external name, after label- and S- or AS- (p. 142 of SC27-8713-03).
-            "name" => text(cobaltite_runtime::files::external_name(&upper(&name)).unwrap_or_default()),
+            // The external name, after label- and S- or AS- (p. 142 of SC27-8713-03), and so with ASSIGN"EXTERNAL".
+            "name" => return Ok((text(cobaltite_runtime::files::external_name(&upper(&name)).unwrap_or_default())?, true)),
             _ => unsupported(clause),
-        }
+        };
+        Ok((operand?, false))
     }
 
     // -- statements ----------------------------------------------------------
