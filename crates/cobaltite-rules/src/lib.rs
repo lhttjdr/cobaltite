@@ -28,6 +28,11 @@ pub struct Rules {
     pub name: String,
     /// The dialect whose syntax it has, as the grammars name them: `MF:12`.
     pub syntax: Option<String>,
+    /// The operating system the programs were compiled and executed on, where a compiler has other
+    /// defaults for each, as Micro Focus has for DBCS (HRCDRHCDIR2I) and EOF-1A (GUID-F58A04C3).
+    /// `None`: not known, and what depends on it is refused. No rules here tell it: it is the
+    /// user's.
+    pub platform: Option<Platform>,
     pub storage: Storage,
     /// The most characters of a user-defined word, which is wrong if longer. For Micro Focus see
     /// IDENTIFIERLEN in [`Settings`](crate::options::Settings).
@@ -212,6 +217,13 @@ pub struct Sync {
     /// For other usages with a size, unless they are in `usages`.
     pub other: Option<Alignment>,
     pub usages: BTreeMap<String, Option<Alignment>>,
+}
+
+/// An operating system, as far as compilers have other defaults for it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Platform {
+    Windows,
+    Unix,
 }
 
 /// Where slack bytes go.
