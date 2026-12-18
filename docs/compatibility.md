@@ -3241,9 +3241,18 @@ the rules tell (`platform = "windows"` or `"unix"`), not the computer the progra
 name which the two would map apart is not opened and the program stops, saying why. Not supported, and refused
 when they come: `$$` and a Fileshare server, a value with `;`, which gives several paths (BKFHFHNAMES009), a value
 which begins with `<`, `>` or `|`, which is a pipe (BKFHFHNAMES012), and an element with `$` at the end of a name
-with a separator which no variable maps, as the page does not tell what is left then. The test
-`variables_hold_paths_for_micro_focus` of `cobaltite-interp` and `filename_mapping_of_micro_focus` of
-`cobaltite-runtime` pin it. The interpreter, the native code and Java do the same.
+with a separator which no variable maps, as the page does not tell what is left then. On Windows a name with
+spaces is in quotes, which are not part of it (Example 2 of ファイル名の動的割り当て, BKFHFHNAMES005); the page
+tells of them only for Windows, so elsewhere, and when the platform is not known, a name in quotes is refused.
+
+`ASSIGN TO DYNAMIC data-item` takes the name of the file from the item when the file is opened (HRLHLHPDF209;
+BKFHFHNAMES005 and its example HHFLCHNAME02), mapped as the contents of other items, so by `dd_` and `DD_` but
+not by the name alone. A literal is not allowed with it (HRLHLHPDF209). Where the program does not declare the
+item, the compiler of Micro Focus makes one, PIC X(255) (BKFHFHNAMES005); Cobaltite does not make items, so such a
+program is not executed and the reason says to declare it. The tests `variables_hold_paths_for_micro_focus`,
+`assign_to_dynamic` and `platform_constants_not_known` of `cobaltite-interp`, `filename_mapping_of_micro_focus` of
+`cobaltite-runtime` and `filename_mapping` and `assign_to_dynamic` of `cobaltite-java` pin it. The interpreter,
+the native code and Java do the same.
 ### What can be executed
 
 | | State |

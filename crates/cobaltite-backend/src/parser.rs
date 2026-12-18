@@ -110,7 +110,8 @@ impl GrammarParser {
         )
         // As `CobolParser::with_grammars` has them.
         .with_defines(&opts.dialect.map(|d| d.predefined(opts.target)).unwrap_or_default())
-        .with_defines(&opts.defines);
+        .with_defines(&opts.defines)
+        .with_not_known(&opts.dialect.map(|d| d.not_known()).unwrap_or_default());
         let directives = match opts.dialect {
             Some(d) => d.with_formats(directives).with_character_directives(characters, move |directive, before| d.characters_after(directive, before)),
             None => directives,

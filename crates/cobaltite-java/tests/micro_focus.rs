@@ -727,3 +727,26 @@ fn filename_mapping() {
     common::with_rules(rules, || check_groups_by("mf-mapping", &[group], &[], Dialect::MicroFocus));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Where the platform is not known, the reason tells how to give it, in the words of the interpreter.
+#[test]
+fn platform_named_in_refusals() {
+    let java = include_str!("../src/CobolFile.java");
+    assert!(java.contains(&format!("\"{}\"", cobaltite_semantics::Platform::HOW_TO_SET)));
+}
+
+/// ASSIGN TO DYNAMIC: the value of the data item is the name of the file (HRLHLHPDF209; BKFHFHNAMES005,
+/// HHFLCHNAME02 of Enterprise Developer 11.0), the same in Java as in the interpreter.
+#[test]
+fn assign_to_dynamic() {
+    let select = "SELECT F ASSIGN TO DYNAMIC WS-NAME ORGANIZATION LINE SEQUENTIAL FILE STATUS S.";
+    let files = "FD F.\n01 R PIC X(5).";
+    let data = "01 S PIC XX.\n01 WS-NAME PIC X(200).";
+    let procedure = "MOVE '@/dyn.txt' TO WS-NAME OPEN OUTPUT F DISPLAY S WRITE R FROM 'dyn' CLOSE F \
+                     OPEN INPUT F READ F DISPLAY R CLOSE F \
+                     MOVE '@/none.txt' TO WS-NAME OPEN INPUT F DISPLAY S STOP RUN.";
+    let group = vec![with_files("DYN", select, files, data, procedure)];
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(cobaltite_semantics::Platform::Unix);
+    common::with_rules(rules, || check_groups_by("mf-dynamic", &[group], &[], Dialect::MicroFocus));
+}

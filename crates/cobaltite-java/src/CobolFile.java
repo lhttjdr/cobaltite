@@ -1018,17 +1018,36 @@ class CobolFile {
         return Path.of(place());
     }
 
+    /** How to tell the platform, as `Platform::HOW_TO_SET` of cobaltite-rules. */
+    private static final String HOW_TO_SET =
+            "set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml";
+
     /** As `micro_focus_path` of cobaltite-runtime. */
     private String microFocusPlace() {
-        if (onWindows != null) {
-            return microFocusMapped(onWindows ? '\\' : '/');
+        if (assigned.startsWith("\"")) {
+            String inner = assigned.length() > 1 && assigned.endsWith("\"") ? assigned.substring(1, assigned.length() - 1) : null;
+            String refused = "not supported: the file " + assigned + ", ";
+            if (onWindows == null) {
+                throw new IllegalStateException(refused + "in quotes, which BKFHFHNAMES005 tells of only on Windows, and the platform is"
+                        + " not known: " + HOW_TO_SET);
+            }
+            if (!onWindows) {
+                throw new IllegalStateException(refused + "in quotes, which BKFHFHNAMES005 tells of only on Windows, and this is UNIX");
+            }
+            if (inner == null || inner.contains("\"")) {
+                throw new IllegalStateException(refused + "whose quotes do not enclose it (BKFHFHNAMES005)");
+            }
+            return microFocusMapped(inner, '\\');
         }
-        String windows = microFocusMapped('\\');
-        String unix = microFocusMapped('/');
+        if (onWindows != null) {
+            return microFocusMapped(assigned, onWindows ? '\\' : '/');
+        }
+        String windows = microFocusMapped(assigned, '\\');
+        String unix = microFocusMapped(assigned, '/');
         if (!windows.equals(unix)) {
             throw new IllegalStateException("not supported: the file " + assigned + ", which is " + windows + " on Windows and " + unix
                     + " on UNIX, as the separator of the elements of its name is \\ on Windows and / on UNIX (BKFHFHNAMEU002), and the"
-                    + " platform is not known: set `platform` in the rules");
+                    + " platform is not known: " + HOW_TO_SET);
         }
         return windows;
     }
@@ -1039,12 +1058,12 @@ class CobolFile {
     }
 
     /** As `micro_focus_mapped` of cobaltite-runtime. */
-    private String microFocusMapped(char separator) {
-        String refused = "not supported: the file " + assigned + ", ";
-        if (assigned.startsWith("$$")) {
+    private String microFocusMapped(String name, char separator) {
+        String refused = "not supported: the file " + name + ", ";
+        if (name.startsWith("$$")) {
             throw new IllegalStateException(refused + "whose name tells a Fileshare server with $$ (BKFHFHNAMEU002), which is not there");
         }
-        String[] elements = assigned.split(java.util.regex.Pattern.quote(String.valueOf(separator)), -1);
+        String[] elements = name.split(java.util.regex.Pattern.quote(String.valueOf(separator)), -1);
         StringBuilder path = new StringBuilder();
         for (int i = 0; i < elements.length; i++) {
             String element = elements[i];

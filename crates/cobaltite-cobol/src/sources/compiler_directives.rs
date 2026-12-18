@@ -175,6 +175,15 @@ impl CompilerDirectives {
         self
     }
 
+    /// Variables which the compiler may define itself, by what is not known here (see
+    /// [`ConditionalCompilation::not_known`]); those which are defined win.
+    pub fn with_not_known(mut self, names: &[String]) -> CompilerDirectives {
+        for name in names {
+            self.conditions.not_known(name);
+        }
+        self
+    }
+
     /// The currently active source format.
     pub fn format(&self) -> SourceFormat {
         self.format

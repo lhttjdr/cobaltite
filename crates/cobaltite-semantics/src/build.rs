@@ -1580,10 +1580,12 @@ fn oracle_conditions(tree: &Rc<Tree>, model: &mut Model) {
         } else if let Some(id) = model.programs.iter().position(|p| Rc::ptr_eq(&p.node, &c)) {
             for directive in std::mem::take(&mut before) {
                 oracle_condition(&directive, id, model, &mut undefined);
+                platform_condition(&directive, id, model);
             }
             for directive in all_below(&c, "directive") {
                 let id = program_of(&directive, model).unwrap_or(id);
                 oracle_condition(&directive, id, model, &mut undefined);
+                platform_condition(&directive, id, model);
             }
             last = Some(id);
         }
@@ -1592,6 +1594,7 @@ fn oracle_conditions(tree: &Rc<Tree>, model: &mut Model) {
     if let Some(id) = last {
         for directive in before {
             oracle_condition(&directive, id, model, &mut undefined);
+            platform_condition(&directive, id, model);
         }
     }
     for (id, node, symbols) in undefined {
@@ -1627,6 +1630,25 @@ fn oracle_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model, unde
             None => undefined.push((id, directive.clone(), vec![symbol])),
         }
     }
+}
+
+/// `$IF`, `$ELIF` or `$WHEN` of Micro Focus with `__windows` or `__unix`, which it defines by the platform which
+/// compiles (HRLHLHCOMP0N, HRLHLHCOMP0K of 9.0), while the platform is not known (`notKnown`, see
+/// `Dialect::not_known` in cobaltite-grammars): refused, telling how to give it.
+fn platform_condition(directive: &Rc<Tree>, id: ProgramId, model: &mut Model) {
+    let Some(mf) = directive.child_named("mf") else { return };
+    if !mf.children().iter().any(|kind| kind.is_node() && kind.has_child("notKnown")) {
+        return;
+    }
+    // The $ before it is not in the tree.
+    let text = directive.all_text().split_whitespace().collect::<Vec<_>>().join(" ");
+    let text = if text.starts_with('$') { text } else { format!("${text}") };
+    let why = format!(
+        "not supported: {text}, as Micro Focus defines __windows or __unix by the platform which compiles (HRLHLHCOMP0N, \
+         HRLHLHCOMP0K), and it is not known: {}, or give --define __windows or --define __unix",
+        cobaltite_rules::Platform::HOW_TO_SET
+    );
+    model.programs[id].refused.push((directive.clone(), why));
 }
 
 /// The program which holds `directive`, if it is in one.

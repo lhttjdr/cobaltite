@@ -148,7 +148,8 @@ impl SourceCharacters {
                         self.problems.push(format!(
                             "{file}line {}: not supported: a character x\"1A\", which ends the source with EOF-1A, the default \
                              on Windows, and not with NOEOF-1A, that of UNIX (GUID-F58A04C3), when the platform is not \
-                             known: set `platform` in the rules, or EOF-1A or NOEOF-1A",
+                             known: set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in \
+                             cobaltite.toml, or EOF-1A or NOEOF-1A",
                             at.linenumber
                         ));
                     }

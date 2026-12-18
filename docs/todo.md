@@ -35,7 +35,7 @@ Their local patches (A), which they offer as pull requests with tests:
   with other classes (8 programs).
 - A4. `EXEC ORACLE OPTION (PREFETCH=n)` ignored instead of refused: Pro*COBOL 5.4.9 and 5.5.3 say PREFETCH only
   saves round trips (0 to 9999, default 1). Check whether a FETCH error can come at another time with it.
-- A5. MF filename mapping: done for literals, data items and `ASSIGN TO EXTERNAL name` (compatibility.md,
+- A5. MF filename mapping: done for literals, data items, `ASSIGN TO EXTERNAL name` and `ASSIGN TO DYNAMIC` (compatibility.md,
   "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
   - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",
     BKFHFHNAMEU002, xyn1742952235418); SX 2.0 and NX 3.1 fhname.htm 3.3 map only the first. The later manual
@@ -46,9 +46,13 @@ Their local patches (A), which they offer as pull requests with tests:
     `dd_`; no page tells whether MF keeps the case as written.
   - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
     what is left, so it is refused.
-  - `ASSIGN TO DYNAMIC` is still refused when the program is lowered (cobaltite-ir/src/files.rs).
-  - The predefined constants `__windows` and `__unix` come from the computer Cobaltite runs on
-    (cobaltite-grammars/src/dialects.rs, `cfg!(windows)`), not from `platform` of the rules.
+  - `ASSIGN TO DYNAMIC` of an item which the program does not declare: the compiler makes it PIC X(255)
+    (BKFHFHNAMES005); refused here, as Cobaltite does not make items. The sentence of HRLHLHPDF209 (also SX 4.0
+    SP2 lhpdf209, OC 4.1 lrpdf2) "If the DYNAMIC option is used, the word specified for the external file-name is
+    interpreted as external-file-reference" goes against the same page ("the value of literal-1 or data-name-1 ...
+    is the specified file's name") and BKFHFHNAMES005; the latter two are followed.
+  - On UNIX, a name in quotes, and on Windows one with spaces without quotes: BKFHFHNAMES005 tells of quotes only
+    on Windows; the first is refused, the second taken as it is.
 - A6. `PROCESS SECTION.` (a section named PROCESS) taken for the `CBL`/`PROCESS` card of IBM. In MF it is a name.
   Holds: `def process` in Directives.kg is not restricted to IBM, and its own TODO says it is easily mistaken.
 

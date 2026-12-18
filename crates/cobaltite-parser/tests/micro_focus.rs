@@ -444,6 +444,8 @@ fn eof_1a() {
     let r = parse(&source(""), ParserConfig { executing: true, ..on(None) });
     let errors: Vec<String> = r.errors.iter().map(|e| e.text.clone()).collect();
     assert!(errors.iter().any(|e| e.starts_with("line 4: not supported: a character x\"1A\", which ends the source with EOF-1A, the default on Windows")), "{errors:?}");
+    // It tells how to give the platform.
+    assert!(errors.iter().any(|e| e.contains(cobaltite_grammars::dialects::Platform::HOW_TO_SET)), "{errors:?}");
     assert!(parse(&source("      $SET EOF-1A\n"), ParserConfig { executing: true, ..on(None) }).valid);
     // The end of the line comes before the next file: here the end of the copybook.
     let (entries, problems) = copied("eof-1a", "$SET EOF-1A\n01 A PIC X.\x1A 01 B PIC X.\n01 C PIC X.\n", "COPY BOOK.\n01 D PIC X.", "MF");
