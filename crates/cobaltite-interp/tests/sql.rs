@@ -3890,26 +3890,51 @@ fn literals_in_the_encoding_of_the_source() {
     assert!(errors.iter().any(|e| e.contains("the literal has bytes which are no character of UTF-8, the encoding in which the source is read: --encoding")), "{errors:?}");
 }
 
-/// With an encoding other than UTF-8 the text of host variables which is not ASCII is refused, in
-/// both directions: Pro*COBOL takes it in the character set of NLS_LANG or NLS_NCHAR (Pro*COBOL
-/// Programmer's Guide 12.2, 4.9.7, 4-33 and 4-34), which the description does not give, and which
-/// need not be that of the source. ASCII is the same in all of them.
+/// Pro*COBOL takes and gives the text of PIC X host variables in the character set of NLS_LANG,
+/// and of PIC N in that of NLS_NCHAR, or of NLS_LANG without it (Pro*COBOL Programmer's Guide
+/// 12.2, 4.9.7, 4-33 and 4-34); NLS_LANG which is not set is AMERICAN_AMERICA.US7ASCII (Database
+/// Globalization Support Guide 19 and 23, "Choosing a Locale with the NLS_LANG Environment
+/// Variable"). The description gives them in `environment`. Here with the bytes of Shift_JIS.
 #[test]
-fn host_text_with_another_encoding() {
-    let why = "and the character set in which the database client takes the text of host variables is not known: for Pro*COBOL that of NLS_LANG or NLS_NCHAR (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34)";
-    let delete = answer("DELETE FROM T WHERE A = :NAME", "sqlcode = 0");
-    let sent = "MOVE X'82A0' TO NAME. SQL{DELETE FROM T WHERE A = :NAME}. DISPLAY 'SENT'.";
-    let (_, result, _) = shift_jis(|| outcome_for(&delete, &source(sent), true));
+fn host_text_in_the_character_set_of_the_client() {
+    let sjis = |bytes: &[u8]| cobaltite_core::util::decode_bytes_with(bytes, Some("Shift_JIS"));
+    let nls = |value: &str| format!("environment = {{ NLS_LANG = {value} }}\n");
+    let japanese = nls("\"JAPANESE_JAPAN.JA16SJIS\"");
+    // The bytes of あ日 in NAME are あ日 for the database.
+    let sent = format!("MOVE '{}' TO NAME. SQL{{DELETE FROM T WHERE A = :NAME}}. DISPLAY 'SENT'.", sjis(b"\x82\xa0\x93\xfa"));
+    let delete = |more: &str| format!("{more}{}", answer("DELETE FROM T WHERE A = :NAME", "with = { NAME = '\u{3042}\u{65E5}' }\nsqlcode = 0"));
+    assert_eq!(shift_jis(|| outcome_for(&delete(&japanese), &source(&sent), true)).0, "SENT\n");
+    // A row gives the bytes of JA16SJIS; too long, it is cut, and the indicator has its bytes.
+    let select = |more: &str, row: &str| format!("{more}{}", answer("SELECT A INTO :NAME:I FROM T", &format!("rows = [['{row}']]")));
+    let got = "SQL{SELECT A INTO :NAME:I FROM T}. IF NAME = X'93FA82A020' DISPLAY 'BYTES ' I END-IF.";
+    assert_eq!(shift_jis(|| outcome_for(&select(&japanese, "\u{65E5}\u{3042}"), &source(got), true)).0, "BYTES +0000\n");
+    let cut = "SQL{SELECT A INTO :NAME:I FROM T}. IF NAME = X'82A093FA20' DISPLAY 'CUT ' I END-IF.";
+    assert_eq!(shift_jis(|| outcome_for(&select(&japanese, "\u{3042}\u{65E5}\u{672C}"), &source(cut), true)).0, "CUT +0006\n");
+    // The wave dash, whose bytes the documentation does not give.
+    let (_, result, _) = shift_jis(|| outcome_for(&select(&japanese, "\u{301C}"), &source(got), true));
+    assert!(result.as_ref().unwrap_err().contains("not supported: the character \u{301C} (U+301C) for :NAME, which JA16SJIS"), "{result:?}");
+    // Without NLS_LANG in the description, and not set: US7ASCII.
+    let (_, result, _) = shift_jis(|| outcome_for(&delete(""), &source(&sent), true));
     let error = result.unwrap_err();
-    assert!(error.contains("NAME, as the source is in Shift_JIS") && error.contains(why), "{error}");
-    let ascii = "MOVE 'ab' TO NAME. SQL{DELETE FROM T WHERE A = :NAME}. DISPLAY 'SENT'.";
-    assert_eq!(shift_jis(|| outcome_for(&delete, &source(ascii), true)).0, "SENT\n");
-    let select = |row: &str| answer("SELECT A INTO :NAME FROM T", &format!("rows = [['{row}']]"));
-    let got = "SQL{SELECT A INTO :NAME FROM T}. DISPLAY NAME.";
-    let (_, result, _) = shift_jis(|| outcome_for(&select("\u{3042}"), &source(got), true));
-    let error = result.unwrap_err();
-    assert!(error.contains("NAME, as the source is in Shift_JIS") && error.contains(why), "{error}");
-    assert_eq!(shift_jis(|| outcome_for(&select("ab"), &source(got), true)).0, "ab   \n");
-    // In UTF-8 as before.
-    assert_eq!(outcome_for(&select("\u{3042}"), &source(got), true).0, "\u{3042}  \n");
+    assert!(error.starts_with("the description of the input does not tell NLS_LANG") && error.contains("AMERICAN_AMERICA.US7ASCII"), "{error}");
+    let (_, result, _) = shift_jis(|| outcome_for(&delete(&nls("false")), &source(&sent), true));
+    assert!(result.as_ref().unwrap_err().contains("NAME has a text which is not of US7ASCII, the character set of NLS_LANG: the bytes X'82' are no character of it"), "{result:?}");
+    // AL32UTF8 does not take the bytes of Shift_JIS, but those of UTF-8.
+    let utf8 = nls("\"AMERICAN_AMERICA.AL32UTF8\"");
+    let (_, result, _) = shift_jis(|| outcome_for(&delete(&utf8), &source(&sent), true));
+    assert!(result.as_ref().unwrap_err().contains("not of AL32UTF8"), "{result:?}");
+    let plain = "SQL{SELECT A INTO :NAME FROM T}. DISPLAY NAME.";
+    let one = |more: &str| format!("{more}{}", answer("SELECT A INTO :NAME FROM T", "rows = [['\u{3042}']]"));
+    assert_eq!(outcome_for(&one(&utf8), &source(plain), true).0, "\u{3042}  \n");
+    // ASCII is the same in all, also without NLS_LANG.
+    assert_eq!(shift_jis(|| outcome_for(&answer("SELECT A INTO :NAME FROM T", "rows = [['ab']]"), &source(plain), true)).0, "ab   \n");
+    // PIC N holds UTF-16 here, which is AL16UTF16.
+    let national = &format!("IDENTIFICATION DIVISION. PROGRAM-ID. P. DATA DIVISION. WORKING-STORAGE SECTION. {SQLCA} 01 K PIC N(2).
+        PROCEDURE DIVISION. EXEC SQL SELECT A INTO :K FROM T END-EXEC. IF K = N'\u{3042}' DISPLAY 'NATIONAL' END-IF. STOP RUN.");
+    let into_k = |more: &str| format!("{more}{}", answer("SELECT A INTO :K FROM T", "rows = [['\u{3042}']]"));
+    let both = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\", NLS_NCHAR = \"AL16UTF16\" }\n";
+    assert_eq!(outcome_for(&into_k(both), national, true).0, "NATIONAL\n");
+    let without = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\", NLS_NCHAR = false }\n";
+    let (_, result, _) = outcome_for(&into_k(without), national, true);
+    assert!(result.as_ref().unwrap_err().contains("not supported: the text of :K, a PIC N host variable, which holds national characters in UTF-16 here (AL16UTF16), while the character set of NLS_NCHAR, or of NLS_LANG without it, is JA16SJIS"), "{result:?}");
 }

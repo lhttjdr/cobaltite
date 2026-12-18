@@ -75,7 +75,10 @@ bytes of the items as they are, without converting them. Refused, as the bytes o
 not known: a literal with bytes which are no character of the encoding, as when a file in Shift_JIS is
 read as UTF-8 without `--encoding`; and a character which more than one sequence of bytes of the
 encoding stands for, such as the NEC-selected IBM extensions of Shift_JIS (X'ED40' and X'FA5C' are both
-U+7E8A). N and G literals and `PIC N` of Micro Focus are not changed by this. For `SOURCE-ENCODING` and
+U+7E8A). N and G literals and `PIC N` of Micro Focus are not changed by this. The text of host
+variables of Pro*COBOL is in the character set of NLS_LANG instead, see [the answers of Pro*COBOL](#the-sqlca-and-the-answers-of-procobol).
+`cobaltite java` refuses sources of one program with different encodings, as it lowers the literals
+of all in one. For `SOURCE-ENCODING` and
 `RUNTIME-ENCODING` of Micro Focus see [compatibility.md](compatibility.md).
 
 ## Keys
@@ -809,9 +812,24 @@ A number with more decimals than a host variable of `COMP`, `COMP-4`, `COMP-5`, 
 those decimals: "digits after the decimal point are truncated" (4-5, 4-6). For a numeric `DISPLAY` item
 the guide does not tell it, and it is refused. Numbers in `rows` and from the database can have up to 38
 digits and an exponent from -130 to 125, as Oracle's NUMBER (SQL Language Reference 23, 2-12); one
-beyond that is refused. With an encoding other than UTF-8, text of host variables which is not ASCII is
-refused, in both directions: Pro*COBOL takes it in the character set of NLS_LANG or of NLS_NCHAR (12.2,
-4.9.7, 4-33 and 4-34), which the description does not give and which need not be that of the source.
+beyond that is refused. Pro*COBOL takes the text of host variables in the character set of NLS_LANG, and
+that of `PIC N` in the one of NLS_NCHAR, or of NLS_LANG when NLS_NCHAR is not set (12.2, 4.9.7, 4-33
+and 4-34): the description gives them in `environment`, such as
+`environment = { NLS_LANG = "JAPANESE_JAPAN.JA16SJIS" }`, and `NLS_LANG = false` for one which is not
+set, which is then AMERICAN_AMERICA.US7ASCII (Database Globalization Support Guide 19 and 23, "Choosing a
+Locale with the NLS_LANG Environment Variable"). The bytes of host variables are read and written in that
+character set, whatever the encoding of the source; text which is only ASCII needs neither. The
+character sets are US7ASCII, AL32UTF8, UTF8 (characters beyond U+FFFF refused), JA16SJIS, JA16SJISTILDE,
+JA16EUC, JA16EUCTILDE and, for NLS_NCHAR, AL16UTF16; NLS_LANG must name its character set, as the
+default one of each language is not used. Refused, as the Oracle documentation does not tell to which
+character of Unicode they map: X'8160' of JA16SJIS, the wave dash, in whose mapping JA16SJISTILDE differs
+(Globalization Support Guide 23, Table A-4), and X'8161', X'817C', X'8191', X'8192' and X'81CA', which the
+mappings of Shift_JIS in use give differently, and the same characters of JA16EUC; and the extensions
+and the characters defined by users outside JIS X 0208 (and JIS X 0212 for EUC). `PIC N` holds UTF-16 here, so
+its character set must be AL16UTF16; another is refused. Text cut for a host variable is cut before a
+character of the client character set, and the indicator gets its length in bytes of it, as real Oracle
+does (tests/oracle/nls.cbl). For the other precompilers, text which is not ASCII is refused with an
+encoding other than UTF-8.
 
 ### Options of Pro*COBOL
 

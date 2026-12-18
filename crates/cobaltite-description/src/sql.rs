@@ -14,12 +14,13 @@ use cobaltite_rules::oracle::{Dbms, Mode, OracleOptions, Picx};
 use cobaltite_rules::options::OpenEsqlOptions;
 use cobaltite_runtime::{display_as, Decimal, Floating, Kind, Number, Signs, Repr, SignPlace, Style};
 
-use crate::given::give;
+use crate::given::{give, give_text_bytes};
 use crate::{words, Answer, Cell, Column, Description, Ending, MapMessage, Value};
 
 pub mod database;
 mod datetime;
 mod lob;
+mod nls;
 mod variables;
 #[cfg(feature = "oracle")]
 mod oracle;
@@ -946,7 +947,7 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
     let cuts_at_null = s.open_esql.is_some_and(|o| !o.allow_null_char);
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, encoding: s.encoding.clone() };
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, encoding: s.encoding.clone(), oracle: s.oracle.is_some() };
     let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -978,22 +979,126 @@ struct Executing<'a, 'b, M: Memory> {
     refuses_bytes: bool,
     /// The encoding of the source when it is not UTF-8, see [`Sql::encoding`].
     encoding: Option<String>,
+    /// For Pro*COBOL: the text of host variables is in the character set of the client, see [`nls`].
+    oracle: bool,
 }
 
+/// Where the guides tell which character set the text of host variables is in.
+const CHARSET_PAGES: &str = "Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34";
+
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
-    /// The characters of a host variable. With an encoding other than UTF-8 those which are not
-    /// ASCII are refused, as it is not known in which character set the database client takes
-    /// them: for Pro*COBOL that of NLS_LANG, or of NLS_NCHAR (Pro*COBOL Programmer's Guide 12.2,
-    /// 4.9.7, 4-33 and 4-34), which the description does not give.
-    fn chars(&self, bytes: &[u8], name: &str) -> Done<String> {
-        self.only_ascii(bytes, name)?;
-        Ok(String::from_utf8_lossy(bytes).into_owned())
+    /// The value of an environment variable of the description: `None` if it does not have it,
+    /// `Some(None)` if it is not set there.
+    fn variable(&self, name: &str) -> Option<Option<&str>> {
+        let found = self.description.environment.iter().find(|(n, _)| cobaltite_runtime::outside::is_same_variable(n, name));
+        found.map(|(_, v)| v.as_deref())
     }
 
-    /// See [`Executing::chars`]: also for a text which goes into a host variable.
+    /// The character set of the client for a host variable of PIC X, or with `national` of PIC N:
+    /// that of NLS_LANG, AMERICAN_AMERICA.US7ASCII if it is not set (Database Globalization
+    /// Support Guide 19, 23, "Choosing a Locale with the NLS_LANG Environment Variable"); for PIC N
+    /// that of NLS_NCHAR, and if it is not set that of NLS_LANG (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34). `None` if the
+    /// description does not tell it.
+    fn client_charset(&self, national: bool) -> Done<Option<(String, nls::Charset)>> {
+        if national {
+            match self.variable("NLS_NCHAR") {
+                Some(Some(v)) => return nls::Charset::of(v).map(|c| Some((v.trim().to_ascii_uppercase(), c))).map_err(Wrong::Text),
+                Some(None) => {}
+                None => return Ok(None),
+            }
+        }
+        match self.variable("NLS_LANG") {
+            Some(Some(v)) => nls::Charset::of_nls_lang(v).map(Some).map_err(Wrong::Text),
+            Some(None) => Ok(Some(("US7ASCII".to_string(), nls::Charset::UsAscii))),
+            None => Ok(None),
+        }
+    }
+
+    /// Why a text which is not ASCII cannot be taken without the character set of the client.
+    fn not_told(&self, national: bool, name: &str) -> Wrong {
+        let (variable, example) = if national { ("NLS_NCHAR", "AL16UTF16") } else { ("NLS_LANG", "JAPANESE_JAPAN.JA16SJIS") };
+        Wrong::Text(format!(
+            "the description of the input does not tell {variable}, the character set in which Pro*COBOL takes the text of host \
+             variables ({CHARSET_PAGES}), and {name} has characters other than ASCII: give it in `environment`, such as \
+             `environment = {{ {variable} = \"{example}\" }}`, or `{variable} = false` for one which is not set; NLS_LANG is then \
+             AMERICAN_AMERICA.US7ASCII (Database Globalization Support Guide 19, 23, \"Choosing a Locale with the NLS_LANG \
+             Environment Variable\"), and NLS_NCHAR that of NLS_LANG"
+        ))
+    }
+
+    /// The characters of a host variable of PIC X, from the bytes which it has in the character
+    /// set of the client. For another precompiler than Pro*COBOL, with an encoding other than
+    /// UTF-8 those which are not ASCII are refused, as the code page of its client is not known.
+    fn chars(&self, bytes: &[u8], name: &str) -> Done<String> {
+        if !self.oracle {
+            self.only_ascii(bytes, name)?;
+            return Ok(String::from_utf8_lossy(bytes).into_owned());
+        }
+        match self.client_charset(false)? {
+            Some((set, c)) => c.decode(bytes).map_err(|why| Wrong::Text(format!("{name} has a text which is not of {set}, the character set of NLS_LANG: {why}"))),
+            None if bytes.is_ascii() => Ok(String::from_utf8_lossy(bytes).into_owned()),
+            None => Err(self.not_told(false, name)),
+        }
+    }
+
+    /// The bytes of a text for a host variable of PIC X in the character set of the client, see
+    /// [`Executing::chars`].
+    fn host_bytes(&self, text: &str, name: &str) -> Done<Vec<u8>> {
+        if !self.oracle {
+            self.only_ascii(text.as_bytes(), name)?;
+            return Ok(text.as_bytes().to_vec());
+        }
+        match self.client_charset(false)? {
+            Some((set, c)) => c.encode(text).map_err(|ch| {
+                Wrong::Text(format!(
+                    "not supported: the character {ch} (U+{:04X}) for {name}, which {set}, the character set of NLS_LANG, does not have, or for \
+                     which the Oracle documentation does not tell its bytes",
+                    u32::from(ch)
+                ))
+            }),
+            None if text.is_ascii() => Ok(text.as_bytes().to_vec()),
+            None => Err(self.not_told(false, name)),
+        }
+    }
+
+    /// As much of a text as fits into `size` bytes in the character set of the client, with all
+    /// its bytes, and how many it has.
+    fn cut_text(&self, text: &str, size: usize, name: &str) -> Done<(String, usize)> {
+        let length = self.host_bytes(text, name)?.len();
+        let mut used = 0;
+        let mut cut = String::new();
+        for c in text.chars() {
+            let n = if c.is_ascii() { 1 } else { self.host_bytes(c.encode_utf8(&mut [0; 4]), name)?.len() };
+            if used + n > size {
+                break;
+            }
+            used += n;
+            cut.push(c);
+        }
+        Ok((cut, length))
+    }
+
+    /// A PIC N host variable holds national characters in UTF-16 here, which is AL16UTF16, so
+    /// that the character set of NLS_NCHAR, or of NLS_LANG, has to be that (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34).
+    fn national_charset(&self, is_ascii: bool, name: &str) -> Done<()> {
+        if !self.oracle {
+            return Ok(());
+        }
+        match self.client_charset(true)? {
+            Some((_, nls::Charset::Al16Utf16)) => Ok(()),
+            Some((set, _)) => wrong(format!(
+                "not supported: the text of {name}, a PIC N host variable, which holds national characters in UTF-16 here (AL16UTF16), \
+                 while the character set of NLS_NCHAR, or of NLS_LANG without it, is {set} ({CHARSET_PAGES})"
+            )),
+            None if is_ascii => Ok(()),
+            None => Err(self.not_told(true, name)),
+        }
+    }
+
+    /// For another precompiler than Pro*COBOL: see [`Executing::chars`].
     fn only_ascii(&self, bytes: &[u8], name: &str) -> Done<()> {
         match &self.encoding {
-            Some(e) if !bytes.is_ascii() => wrong(format!("not supported: characters other than ASCII in {name}, as the source is in {e}, and the character set in which the database client takes the text of host variables is not known: for Pro*COBOL that of NLS_LANG or NLS_NCHAR (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34)")),
+            Some(e) if !bytes.is_ascii() => wrong(format!("not supported: characters other than ASCII in {name}, as the source is in {e}, and the code page in which the database client takes the text of host variables is not known")),
             _ => Ok(()),
         }
     }
@@ -2114,7 +2219,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             HostValue::Item(p) if self.m.kind(p).is_national() => {
                 let bytes = self.m.bytes(p)?;
                 match cobaltite_runtime::characters_of_national(bytes) {
-                    Ok(text) => Ok(String::from_utf8_lossy(&text).trim_end_matches(' ').to_string()),
+                    Ok(text) => {
+                        self.national_charset(text.is_ascii(), self.m.name(p))?;
+                        Ok(String::from_utf8_lossy(&text).trim_end_matches(' ').to_string())
+                    }
                     Err(_) => wrong(format!("{} has no national characters", self.m.name(p))),
                 }
             }
@@ -2159,15 +2267,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         };
         let bytes = &bytes[..n.unwrap_or(bytes.len())];
-        self.only_ascii(bytes, self.m.name(match value { HostValue::Item(p) => p, HostValue::Varying { text, .. } => text }))?;
         let mut out = String::new();
         let mut at = 0;
         for r in unknown.iter().filter(|r| r.start < bytes.len()) {
-            out.push_str(&String::from_utf8_lossy(&bytes[at..r.start]));
+            out.push_str(&self.chars(&bytes[at..r.start], self.m.name(match value { HostValue::Item(p) => p, HostValue::Varying { text, .. } => text }))?);
             out.push(PART);
             at = r.end.min(bytes.len());
         }
-        out.push_str(&String::from_utf8_lossy(&bytes[at..]));
+        out.push_str(&self.chars(&bytes[at..], self.m.name(match value { HostValue::Item(p) => p, HostValue::Varying { text, .. } => text }))?);
         Ok(if n.is_some() { out } else { out.trim_end_matches(' ').to_string() })
     }
 
@@ -2536,19 +2643,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 return wrong(format!("not supported: bytes for {what}, which is of the external datatype {code} (Pro*COBOL Programmer's Guide 11-12)"))
                             }
                         };
-                        self.only_ascii(text.as_bytes(), &what)?;
                         let size = len as usize;
-                        let take = text.len().min(size);
-                        let take = (0..=take).rev().find(|&n| text.is_char_boundary(n)).unwrap_or(0);
-                        let tail = &text.as_bytes()[..take];
+                        // In the character set of the client.
+                        let (cut, length) = self.cut_text(&text, size, &what)?;
+                        let tail = self.host_bytes(&cut, &what)?;
+                        let (take, tail) = (tail.len(), &tail[..]);
                         let mut bytes = vec![b' '; size];
                         if right {
                             bytes[size - take..].copy_from_slice(tail);
                         } else {
                             bytes[..take].copy_from_slice(tail);
                         }
-                        if text.len() > size {
-                            truncated = Some(text.len() as i128);
+                        if length > size {
+                            truncated = Some(length as i128);
                         }
                         let p = self.m.at_number_address(at, size, Kind::Text, &what)?;
                         self.m.bytes_mut(&p)?.copy_from_slice(&bytes);
@@ -2806,7 +2913,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (HostValue::Item(_), Some(e)) if matches!(e.kind, ExternalType::String | ExternalType::CharZ) => self.m.bytes(place)?.len().saturating_sub(1),
             _ => self.m.bytes(place)?.len(),
         };
-        let length = if national { t.encode_utf16().count() } else { t.len() };
+        // Bytes in the character set of the client, but for RAW, whose bytes are not converted (4-7).
+        let as_it_is = t.is_ascii() || h.external.as_ref().is_some_and(|e| e.kind.is_raw());
+        let length = if national { t.encode_utf16().count() } else if as_it_is { t.len() } else { self.host_bytes(t, &h.name)?.len() };
         if length <= size {
             return Ok(None);
         }
@@ -2837,6 +2946,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 n += c.len_utf16();
                 n <= size
             }).collect()
+        } else if !as_it_is {
+            self.cut_text(t, size, &h.name)?.0
         } else {
             let end = (0..=size).rev().find(|&n| t.is_char_boundary(n)).unwrap_or(0);
             t[..end].to_string()
@@ -2872,6 +2983,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Puts a value into a place, with the name for messages.
     fn give(&mut self, name: String, p: &M::Place, value: &Value) -> Done<()> {
         let kind = self.m.kind(p).clone();
+        if let Value::Text(t) = value {
+            if !t.is_ascii() && !kind.is_national() && !matches!(kind, Kind::Number(_) | Kind::Floating(_) | Kind::Pointer(_)) {
+                let bytes = self.host_bytes(t, &name)?;
+                return give_text_bytes(&name, &kind, self.m.bytes_mut(p)?, &bytes, t);
+            }
+        }
         give(&name, &kind, self.m.bytes_mut(p)?, value)
     }
 
@@ -2918,8 +3035,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 HostValue::Item(p) => p,
                 HostValue::Varying { text, .. } => text,
             };
-            if !self.m.kind(place).is_national() {
-                self.only_ascii(t.as_bytes(), &h.name)?;
+            if self.m.kind(place).is_national() {
+                self.national_charset(t.is_ascii(), &h.name)?;
             }
         }
         match &h.value {
@@ -2941,7 +3058,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("in the description of the input, {} needs a text", h.name));
                 };
                 self.give(h.name.clone(), text, value)?;
-                self.set_place(length, &Value::Number(Decimal::new(t.len() as i128, 0)))
+                let n = self.host_bytes(t, &h.name)?.len();
+                self.set_place(length, &Value::Number(Decimal::new(n as i128, 0)))
             }
         }
     }
@@ -2949,12 +3067,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Puts a value into a host variable which EXEC SQL VAR gave an external datatype
     /// (Pro*COBOL Programmer's Guide 10.2, 4-34 to 4-38).
     fn set_external_host(&mut self, name: &str, p: &M::Place, e: &External, value: &Value) -> Done<()> {
-        if let Value::Text(t) = value {
-            self.only_ascii(t.as_bytes(), name)?;
-        }
+        let text_data = match value {
+            Value::Text(t) if !e.kind.is_raw() => Some(self.host_bytes(t, name)?),
+            Value::Text(t) => Some(t.as_bytes().to_vec()),
+            _ => None,
+        };
         let data_of = |value: &Value| -> Done<Vec<u8>> {
             match value {
-                Value::Text(t) => Ok(t.as_bytes().to_vec()),
+                Value::Text(_) => Ok(text_data.clone().unwrap_or_default()),
                 Value::Bytes(b) => Ok(b.clone()),
                 Value::Number(_) => wrong(format!("in the description of the input, {name} needs a text, not a number")),
             }
@@ -3031,7 +3151,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     self.m.bytes_mut(p)?.copy_from_slice(b);
                 }
                 Value::Text(t) => {
-                    let data = t.as_bytes();
+                    let data = text_data.as_deref().unwrap_or_default();
                     if data.len() > size {
                         return wrong(format!("{t:?} is too long for {name}, which has {size} bytes"));
                     }

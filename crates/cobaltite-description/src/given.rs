@@ -102,6 +102,18 @@ pub fn give(name: &str, kind: &Kind, target: &mut [u8], value: &Value) -> Result
     Ok(())
 }
 
+/// As [`give`] does with a text, with its bytes in another character set than UTF-8, such as that of
+/// the client of a database: `text` is for messages.
+pub fn give_text_bytes(name: &str, kind: &Kind, target: &mut [u8], bytes: &[u8], text: &str) -> Result<(), Wrong> {
+    let size = target.len();
+    if bytes.len() > size {
+        return wrong(format_args!("{text:?} is too long for {name}, which has {size} bytes"));
+    }
+    let kind = if *kind == Kind::RightText { kind } else { &Kind::Text };
+    move_to(kind, target, Source::Text(bytes))?;
+    Ok(())
+}
+
 // -- the first program ---------------------------------------------------------
 
 /// Checks that what a description gives the first program, `program` with the parameters
