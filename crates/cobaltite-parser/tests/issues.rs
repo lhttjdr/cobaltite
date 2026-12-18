@@ -576,6 +576,33 @@ fn extensions_of_copybooks_in_order() {
     assert_eq!(found(gc, "", "COPY BOTH."), ["01 BOTH-CPY PIC X."]);
 }
 
+/// Micro Focus looks for a copybook which a copybook copies where it looks for the others: in the
+/// folder of the main source program, then in the copybook paths, not in the folder of the
+/// copybook which copies it ("Copybook search order", HHBUCHCOMP0D of Visual COBOL 11.0; 6.6.1
+/// "Search order" of the Compiler chapter, cycomp of Server Express 4.0 SP2: "the folder of the
+/// main source program being compiled").
+#[test]
+fn nested_copybooks_from_the_folder_of_the_main_source() {
+    let dir = Folder::new("nested", &[
+        ("MAIN.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           COPY OUTER.\n       PROCEDURE DIVISION.\n           STOP RUN.\n"),
+        ("INNER.cpy", "       01 MAIN-INNER PIC X.\n"),
+    ]);
+    let sub = dir.path().join("sub");
+    std::fs::create_dir_all(&sub).unwrap();
+    std::fs::write(sub.join("OUTER.cpy"), "       01 OUTER PIC X.\n           COPY INNER.\n").unwrap();
+    std::fs::write(sub.join("INNER.cpy"), "       01 SUB-INNER PIC X.\n").unwrap();
+    let mf = cobaltite_parser::Dialect::from_name("MF").unwrap();
+    let config = ParserConfig {
+        preprocessing: true,
+        copybook_paths: vec![sub.clone()],
+        dialect: Some(Dialect { platform: Some(cobaltite_grammars::dialects::Platform::Windows), ..mf }),
+        ..Default::default()
+    };
+    let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(dir.path().join("MAIN.cbl")).unwrap());
+    assert_eq!(r.preprocessing_problems, Vec::<String>::new());
+    assert_eq!(entries(&r), ["01 OUTER PIC X.", "01 MAIN-INNER PIC X."]);
+}
+
 #[test]
 fn issue_55_exec_sql_include() {
     let dir = Folder::new("sql", &[("TAB.CPY", "01 TAB-REC PIC X.\n")]);
