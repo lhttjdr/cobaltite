@@ -152,6 +152,10 @@ impl Lowerer<'_> {
             // These do not depend on the order which is made here, or on that of the program.
             "HIGH-VALUE" | "HIGH-VALUES" => return Ok(figurative_bytes(&Figurative::HighValue, 1)),
             "LOW-VALUE" | "LOW-VALUES" => return Ok(figurative_bytes(&Figurative::LowValue, 1)),
+            // [MF] Not a DBCS literal (HRLHLHDBCS0P).
+            _ if ["G\"", "G'", "N\"", "N'"].iter().any(|p| text.starts_with(p)) && self.is_micro_focus() => {
+                return error(literal, format!("{} cannot be in an ALPHABET or CLASS clause, as a DBCS literal cannot be there (HRLHLHDBCS0P)", text_of(literal)));
+            }
             _ if !text.is_ascii() => return error(literal, "not supported: characters other than ASCII in an ALPHABET"),
             _ => {}
         }

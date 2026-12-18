@@ -295,8 +295,13 @@ impl Program {
 
     /// CURRENCY SIGN IS literal [WITH PICTURE SYMBOL literal]
     fn currency(&mut self, node: &Rc<Tree>) {
+        let is_dbcs_literal = |t: &str| ["G\"", "G'", "N\"", "N'"].iter().any(|p| t.to_uppercase().starts_with(p));
         let clause = first_below(node, "symbol").or_else(|| first_below(node, "sign"));
         let literal = clause.and_then(|c| first_below(&c, "literal"));
+        // [MF] A DBCS literal cannot be the currency sign (HRLHLHDBCS0P), nor a national one.
+        if let Some(l) = literal.as_ref().filter(|l| is_dbcs_literal(&text_of(l))) {
+            return self.issue(Certainty::Sure, l, format!("{} cannot be the currency sign, as a DBCS literal cannot be one (HRLHLHDBCS0P)", text_of(l)));
+        }
         let symbol = literal.map(|l| text_of(&l)).and_then(|t| t.trim_matches(['"', '\'']).chars().next());
         if let Some(c) = symbol {
             if self.pictures.currency == pictures(&self.settings).currency {

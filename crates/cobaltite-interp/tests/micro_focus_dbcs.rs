@@ -172,7 +172,8 @@ fn refusals() {
     // INIT-BY-TYPE does not list DBCS items (GUID-FC6FFD2F).
     refused_in("INIT-BY-TYPE", "    DISPLAY X", "GUID-FC6FFD2F");
     // DBCS literals only where the manual tells what is done with them.
-    refused_in("", "    EVALUATE N\"日\" WHEN N DISPLAY \"Y\" END-EVALUATE", "only in VALUE, MOVE, relation conditions");
+    // CALL and CANCEL by a name of DBCS characters (HRLHLHDBCS12, HRLHLHDBCS13 allow it): not done.
+    refused_in("", "    CALL G\"日\"", "only in VALUE, MOVE, relation conditions");
     refused_in("", "    INSPECT N REPLACING ALL ZERO BY SPACE", "HRLHLHDBCS01U777");
     refused_in("", "    MOVE N\"日\" TO X", "HRLHLHDBCS16");
     refused_in("", "    MOVE 1 TO N", "HRLHLHDBCS16");
@@ -265,6 +266,61 @@ fn display_of_literals() {
     assert_eq!(shown(&source("", "", "01 X PIC X.", "    DISPLAY N\"日\" G\"あ\""), SJIS), bytes(&[&NICHI, &A, b"\n"]));
     let data = "01 R.\n   05 N PIC N(3).";
     assert_eq!(shown(&source("", "", data, "    MOVE ALL N\"日あ\" TO N\n    DISPLAY R"), SJIS), bytes(&[&NICHI, &A, &NICHI, b"\n"]));
-    let compared = source("", "", data, "    IF N = ALL N\"日\" DISPLAY \"Y\" END-IF");
-    refused(&compared, Some(Platform::Windows), Some(SJIS), "HRLHLHDBCS0ZU902");
+}
+
+/// A DBCS literal can be where an alphanumeric literal can (HRLHLHDBCS01S014): in EVALUATE as in relation
+/// conditions (HRLHLHDBCS0ZU902), with ALL as a figurative constant (HRLHLHDBCS01S012), after STOP
+/// (HRLHLHDBCS18), passed BY CONTENT, and in the VALUE of a table.
+#[test]
+fn literals_where_alphanumeric_ones_go() {
+    let data = "01 N PIC N(2) VALUE N\"日\".\n01 T.\n   05 E PIC N(1) OCCURS 3 VALUE N\"本\".";
+    let procedure = "    EVALUATE N\n    WHEN N\"あ\" DISPLAY \"A\"\n    WHEN N\"日\" DISPLAY \"N\"\n    END-EVALUATE\n\
+                     \x20   EVALUATE N\"日\"\n    WHEN N DISPLAY \"S\"\n    END-EVALUATE\n\
+                     \x20   EVALUATE N\n    WHEN N\"あ\" THRU N\"日\" DISPLAY \"R\"\n    END-EVALUATE\n\
+                     \x20   MOVE ALL N\"日\" TO N\n    IF N = ALL N\"日\" DISPLAY \"L\" END-IF\n\
+                     \x20   IF N NOT = ALL N\"あ\" DISPLAY \"M\" END-IF\n    STOP G\"日\"\n    DISPLAY T";
+    let expected = bytes(&[b"N\nS\nR\nL\nM\n", &NICHI, b"\n", &HON, &HON, &HON, b"\n"]);
+    assert_eq!(shown(&source("", "", data, procedure), SJIS), expected);
+    // BY CONTENT to a program in it, whose parameter is of class DBCS (HRLHLHDBCS12).
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let calling = lines(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL \"S\" USING BY CONTENT N\"日本\"\n    STOP RUN.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC N(2).\n\
+         PROCEDURE DIVISION USING L.\n    DISPLAY L\n    GOBACK.\nEND PROGRAM S.\nEND PROGRAM T.",
+    );
+    assert_eq!(shown(&calling, SJIS), bytes(&[&NICHI, &HON, b"\n"]));
+}
+
+/// Where a DBCS literal cannot be: in CURRENCY SIGN, ALPHABET and CLASS (HRLHLHDBCS0P).
+#[test]
+fn literals_which_special_names_refuse() {
+    let win = Some(Platform::Windows);
+    let cases = [
+        ("OBJECT-COMPUTER. X PROGRAM COLLATING SEQUENCE IS K.\nSPECIAL-NAMES.\n    ALPHABET K IS G\"日\".", "    DISPLAY X"),
+        ("SPECIAL-NAMES.\n    CLASS K IS G\"日\".", "    IF X IS K DISPLAY X END-IF"),
+        ("SPECIAL-NAMES.\n    CURRENCY SIGN IS G\"日\".", "    DISPLAY X"),
+    ];
+    for (names, procedure) in cases {
+        let environment = format!("CONFIGURATION SECTION.\n{names}");
+        refused(&source("", &environment, "01 X PIC X.", procedure), win, Some(SJIS), "HRLHLHDBCS0P");
+    }
+}
+
+/// What the pages allow, but is not done: names of programs and files of DBCS characters in CANCEL,
+/// CALL and ASSIGN (HRLHLHDBCS12, HRLHLHDBCS13, HRLHLHDBCS0Q), JUSTIFIED DBCS items (HRLHLHDBCS0S), DBCS
+/// edited items (HRLHLHDBCS0T), and DBCS literals as arguments of functions. A PROGRAM-ID of DBCS characters
+/// is no longer forbidden (HRLHLHDBCS0L), and is taken as other names are.
+#[test]
+fn not_done() {
+    let win = Some(Platform::Windows);
+    let literal = "only in VALUE, MOVE, relation conditions";
+    refused(&source("", "", "01 X PIC X.", "    CANCEL G\"日\""), win, Some(SJIS), literal);
+    refused(&source("", "", "01 X PIC X.", "    DISPLAY FUNCTION LENGTH(G\"日本\")"), win, Some(SJIS), literal);
+    let file = source("", "INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO G\"日\".", "01 X PIC X.", "    OPEN INPUT F")
+        .replace("WORKING-STORAGE SECTION.", "FILE SECTION.\n       FD F.\n       01 R PIC X.\n       WORKING-STORAGE SECTION.");
+    refused(&file, win, Some(SJIS), literal);
+    refused(&source("", "", "01 N PIC N(2) JUSTIFIED.", "    MOVE SPACE TO N"), win, Some(SJIS), "justified or edited");
+    refused(&source("", "", "01 G PIC GBG USAGE DISPLAY-1.", "    MOVE SPACE TO G"), win, Some(SJIS), "justified or edited");
+    let named = source("", "", "01 X PIC X.", "    DISPLAY \"A\"").replace("PROGRAM-ID. T.", "PROGRAM-ID. 日本.");
+    assert_eq!(shown(&named, SJIS), b"A\n");
 }
