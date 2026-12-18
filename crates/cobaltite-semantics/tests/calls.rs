@@ -145,6 +145,48 @@ fn candidates_of_an_item() {
     assert_eq!(of("MOVE 'P1' TO X. CALL X."), ("P1".to_string(), String::new(), String::new(), Vec::new()));
 }
 
+/// A group as the name of the program: the values of its items one after the other, from their VALUE and MOVE
+/// statements and those of the group, at most 64. An entry of a table of names, a table in an item which
+/// REDEFINES one with the names as VALUEs: that of a literal subscript, or any of them with another one.
+#[test]
+fn groups_and_tables_of_names() {
+    let of = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 PGM.\n   05 PGM-ID PIC X(4) VALUE 'ABCD'.\n   05 PGM-NO PIC 99.\n\
+             01 NAMES-DATA.\n   05 FILLER PIC X(8) VALUE 'PGMA'.\n   05 FILLER PIC X(8) VALUE 'PGMB'.\n   05 FILLER PIC X(8) VALUE 'PGMC'.\n\
+             01 NAMES REDEFINES NAMES-DATA.\n   05 NAME PIC X(8) OCCURS 3.\n\
+             01 TAB-DATA PIC X(16) VALUE 'AAAA1111BBBB2222'.\n\
+             01 TAB REDEFINES TAB-DATA.\n   05 ENT OCCURS 2.\n      10 E-PGM PIC X(4).\n      10 E-CODE PIC X(4).\n\
+             01 PGM2.\n   05 P-PRE PIC X(2) VALUE 'ZZ'.\n   05 P-NAME PIC X(4).\n\
+             01 X PIC X(8).\n01 I PIC 9.\n01 J PIC 9.\n01 K PIC 9.\nPROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let m = model(&source, Dialect::default());
+        let c = m.programs[0].calls.last().unwrap().clone();
+        (c.to.join(" "), c.candidates.join(" "), c.unknown.unwrap_or_default())
+    };
+    let known = |procedure: &str, to: &str| assert_eq!(of(procedure), (to.to_string(), String::new(), String::new()), "{procedure}");
+    let partly = |procedure: &str, candidates: &str, why: &str| {
+        assert_eq!(of(procedure), (String::new(), candidates.to_string(), why.to_string()), "{procedure}");
+    };
+    // Groups.
+    known("MOVE '01' TO PGM-NO. MOVE 2 TO PGM-NO. CALL PGM.", "ABCD01 ABCD02");
+    known("MOVE 'XYZ' TO PGM. CALL PGM.", "ABCD XYZ");
+    partly("MOVE '01' TO PGM-NO. ACCEPT PGM-NO. CALL PGM.", "ABCD01", "PGM-NO is set by ACCEPT");
+    // 10 values of P-PRE and 9 of P-NAME are more than 64.
+    let many = (1..=9).map(|n| format!("MOVE {n} TO I. MOVE {n} TO J.")).collect::<String>();
+    partly(&format!("{many} MOVE I TO P-PRE. MOVE J TO P-NAME. CALL PGM2."), "", "PGM2 can have more than 64 values, from the values of its items");
+    // Entries of a table of names.
+    known("CALL NAME(2).", "PGMB");
+    known("MOVE NAME(3) TO X. CALL X.", "PGMC");
+    known("CALL E-PGM(2).", "BBBB");
+    partly("CALL NAME(I).", "PGMA PGMB PGMC", "the subscript of NAME(I) is not a literal");
+    partly("CALL NAME(4).", "", "4 is no subscript of NAME, which has 3 entries");
+    partly("MOVE 'PGMX' TO NAME(1). CALL NAME(2).", "PGMB", "FILLER is set where it is not named, as with NAME");
+    // Both: a group with an entry in it.
+    partly("MOVE E-PGM(I) TO P-NAME. CALL PGM2.", "ZZAAAA ZZBBBB", "P-NAME is given the value of E-PGM(I), and the subscript of E-PGM(I) is not a literal");
+}
+
 #[test]
 fn passed_on() {
     let of = |last: &str| {

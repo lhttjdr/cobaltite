@@ -75,9 +75,6 @@ From a comparison with their own tools (C), to look at:
   then all copybook folders): whether ours is the same is not checked.
 - C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
   reverse), an incremental index by content hash, and queries (callers, callees, path, table, copy).
-- C5. Candidates for the target of a dynamic CALL: still to do are group items (the values of their elementary
-  items combined, at most 64) and tables of names (OCCURS over a REDEFINES of VALUEs). Partial candidates and
-  `find unresolved` are done (compatibility.md, "Exporting a project").
 - C6. Speed: parsing one file took 3 to 17 s, a 443 KB file over 120 s (see "Speed of parsing").
 
 ## Pro*COBOL

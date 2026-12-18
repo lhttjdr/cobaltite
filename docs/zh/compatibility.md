@@ -254,7 +254,7 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 | 未定义和有歧义的名称、错误的数据描述 | `check` | ✔ |
 | 永远不会执行的代码 | `check` | ✔ |
 | 从未使用的值、没有值的数据项 | `check` | ✔ |
-| 程序间调用，包括通过 `EXEC CICS LINK` 和 `XCTL` 的调用，以及在 `cobaltite.toml` 中的 `[cics.transactions]`（或 `--transaction`）指明某事务启动哪个程序时，通过 `RETURN TRANSID` 和 `START` 的调用；包括容器和 `START` 的数据。用数据项的调用，其目标是由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序；其余的，`check` 说明为何不知道，例如 `ACCEPT` 或参数，并仍把该数据项得到的字面量列为候选：至少是这些程序 | 对多个文件使用 `check` | ✔ 在项目中 |
+| 程序间调用，包括通过 `EXEC CICS LINK` 和 `XCTL` 的调用，以及在 `cobaltite.toml` 中的 `[cics.transactions]`（或 `--transaction`）指明某事务启动哪个程序时，通过 `RETURN TRANSID` 和 `START` 的调用；包括容器和 `START` 的数据。用数据项的调用，其目标是由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序，组项也是如此，其值是各子项的值依次相连（最多 64 个），名字表的项也是如此，名字表是 `REDEFINES` 一个以名字为 `VALUE` 的数据项的表（字面量下标给出那一项，其他下标给出全部项作为候选）；其余的，`check` 说明为何不知道，例如 `ACCEPT` 或参数，并仍把该数据项得到的字面量列为候选：至少是这些程序 | 对多个文件使用 `check` | ✔ 在项目中 |
 | 类型或长度错误的数据项和常量 | `check` | ✔ |
 | 控制流 | `flow`，以文本形式 | ✔ 以图的形式 |
 | 数据项在哪里被赋值和使用 | `uses` | ◐ 引用，但不区分是哪一种 |
@@ -279,7 +279,7 @@ Visual COBOL 和 Enterprise Developer 9.0 中的节可以有参数和 `RETURNING
 | `missing-copybooks.csv` | `copybook`、`library`、`file`、`programs`、`copied in`、`line`：没有找到的拷贝簿；`file` 是程序的文件，`copied in` 是含有该 `COPY` 的文件 |
 | `copybooks.csv` | `copybook`、`path`、`file`、`programs`、`copied in`、`line`：找到的每个拷贝簿在何处被复制，以及被哪些程序复制 |
 
-用字面量的调用，`kind` 为 `static`；用数据项的调用为 `dynamic`。使用字面量的调用成为动态调用的编译器选项，例如 IBM 的 `DYNAM`，不予考虑。用数据项的调用，其目标程序就是 `check` 找到的那些：由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序。数据项还从别处得到值时（例如 `ACCEPT`），它得到的字面量仍保留为候选，`known` 为 `partly`。
+用字面量的调用，`kind` 为 `static`；用数据项的调用为 `dynamic`。使用字面量的调用成为动态调用的编译器选项，例如 IBM 的 `DYNAM`，不予考虑。用数据项的调用，其目标程序就是 `check` 找到的那些：由其 `VALUE`、字面量的 `MOVE`，以及从目标已知的其他数据项的 `MOVE` 所给出的程序。数据项还从别处得到值时（例如 `ACCEPT`），它得到的字面量仍保留为候选，`known` 为 `partly`。组项的值是其各子项的值依次相连，来自它们的 `VALUE` 和 `MOVE` 以及组项本身的，最多 64 个；超过则一个也不给出。名字表的项，即 `REDEFINES` 一个各子项以名字为 `VALUE` 的数据项的表中的项，取其中该项对应的部分：字面量下标给出一项，其他下标给出全部项作为候选。
 
 `cobaltite find --project DIR …` 用同一个索引作答，以 CSV 形式输出到标准输出：
 

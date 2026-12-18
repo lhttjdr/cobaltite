@@ -408,7 +408,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | Undefined and ambiguous names, wrong data descriptions | `check` | ✔ |
 | Code which is never executed | `check` | ✔ |
 | Values never used, items without a value | `check` | ✔ |
-| Calls between programs, also by `EXEC CICS LINK` and `XCTL`, and by `RETURN TRANSID` and `START` if `[cics.transactions]` in `cobaltite.toml` (or `--transaction`) says which program a transaction starts; with containers and the data of `START`. A call with an item goes to the programs which its `VALUE`, `MOVE` of a literal and `MOVE` from another item of which these are known give; for the others `check` tells why they are not known, such as `ACCEPT` or a parameter, and names the literals the item gets all the same, as candidates: at least these programs | `check` with several files | ✔ in projects |
+| Calls between programs, also by `EXEC CICS LINK` and `XCTL`, and by `RETURN TRANSID` and `START` if `[cics.transactions]` in `cobaltite.toml` (or `--transaction`) says which program a transaction starts; with containers and the data of `START`. A call with an item goes to the programs which its `VALUE`, `MOVE` of a literal and `MOVE` from another item of which these are known give, also for a group, whose items give values one after the other (at most 64), and an entry of a table of names, a table in an item which `REDEFINES` one with the names as `VALUE`s (that of a literal subscript, or any of them as candidates); for the others `check` tells why they are not known, such as `ACCEPT` or a parameter, and names the literals the item gets all the same, as candidates: at least these programs | `check` with several files | ✔ in projects |
 | Items and constants of the wrong type or length | `check` | ✔ |
 | Flow of control | `flow`, as text | ✔ as a diagram |
 | Where items are set and used | `uses` | ◐ references, without telling which |
@@ -439,7 +439,10 @@ Paths are relative to the project.
 compiler which make a call with a literal dynamic, such as `DYNAM` of IBM, are not looked at. The
 programs of a call with an item are those which `check` finds: its `VALUE`, `MOVE` of a literal and
 `MOVE` from another item of which these are known. Where the item also gets something else, such as by
-`ACCEPT`, the literals it gets are kept as candidates, with `partly` in `known`.
+`ACCEPT`, the literals it gets are kept as candidates, with `partly` in `known`. A group has the values of its
+items one after the other, from their `VALUE` and `MOVE` and those of the group, at most 64 of them; with more none
+is told. An entry of a table of names, a table in an item which `REDEFINES` one whose items have the names as
+`VALUE`s, has that entry's part of them: one entry for a literal subscript, all as candidates for another one.
 
 `cobaltite find --project DIR …` answers with the same index, as CSV on the standard output:
 
