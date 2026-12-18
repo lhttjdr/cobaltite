@@ -66,7 +66,6 @@ Gaps they found (B):
 
 From a comparison with their own tools (C), to look at:
 
-- C2. MF `REPLACING` with pseudo-text `==(AX1090)==` and words like `DZACAG1-YMOTO-PGM` split as MF does.
 - C3. The search order of copybooks for `EXEC SQL INCLUDE` (their tool: the own include folders up three parents,
   then all copybook folders): whether ours is the same is not checked.
 - C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
