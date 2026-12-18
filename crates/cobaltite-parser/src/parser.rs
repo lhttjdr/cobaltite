@@ -28,8 +28,12 @@ pub struct ParserConfig {
     /// Expand COPY, REPLACE and EXEC SQL INCLUDE statements.
     pub preprocessing: bool,
     /// Where to look for copybooks (after the folder of the file being
-    /// parsed). Must be folders.
+    /// parsed, or [`ParserConfig::working_folder`]). Must be folders.
     pub copybook_paths: Vec<PathBuf>,
+    /// The folder which the compiler would have as its current one, where some dialects look
+    /// for copybooks first (see [`cobaltite_cobol::FirstFolder`]); `None` for the current folder
+    /// of this process.
+    pub working_folder: Option<PathBuf>,
     /// Variables for conditional compilation, as `NAME` or `NAME=value`.
     pub defines: Vec<String>,
     /// Tab length, as a number of spaces (at least 1). The default is 8, as it
@@ -60,6 +64,7 @@ impl Default for ParserConfig {
             format: SourceFormat::FIXED,
             preprocessing: false,
             copybook_paths: Vec::new(),
+            working_folder: None,
             defines: Vec::new(),
             tab_length: 8,
             tab_stops: TabStops::new(),
@@ -292,6 +297,7 @@ impl CobolParser {
         // Those which were given come after, so that they win.
         let predefined = config.dialect.map(|d| d.predefined(config.target)).unwrap_or_default();
         project.set_defines(predefined.into_iter().chain(config.defines).collect());
+        project.set_working_folder(config.working_folder);
         for path in config.copybook_paths {
             project.add_copybook_path(path).map_err(ConfigError)?;
         }

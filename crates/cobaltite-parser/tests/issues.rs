@@ -603,6 +603,91 @@ fn nested_copybooks_from_the_folder_of_the_main_source() {
     assert_eq!(entries(&r), ["01 OUTER PIC X.", "01 MAIN-INNER PIC X."]);
 }
 
+/// From a chosen current folder of the compiler, which has a copybook of the same name as that
+/// of the folder of the program. IBM under z/OS UNIX looks in the current folder first, then in
+/// those of -I and SYSLIB ("Copy member search order" of Enterprise COBOL 6.1 and 6.2;
+/// Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and 364). GnuCOBOL looks in "the folder
+/// in which the program being compiled resides" (10.1.4 "Locating Copybooks" of its
+/// Programmer's Guide, 3.1), Micro Focus in that of the main source (HHBUCHCOMP0D), but with
+/// COPYSEARCH"RM-EXPANDED" in the current folder, and with "RM" only there (GUID-FBE3DF53).
+/// EXEC SQL INCLUDE of Pro*COBOL "searches first in the current directory" (the INCLUDE
+/// option of its guide, 8.0.5 to 26); COPY stays that of the compiler.
+#[test]
+fn copybooks_from_the_current_folder_of_the_compiler() {
+    use cobaltite_grammars::dialects::Platform;
+    let dir = Folder::new("working", &[]);
+    let (main, work, lib) = (dir.path().join("main"), dir.path().join("work"), dir.path().join("lib"));
+    for (folder, files) in [
+        (&main, &[("X.cpy", "       01 MAIN-X PIC X.\n"), ("Y.cpy", "       01 MAIN-Y PIC X.\n")][..]),
+        (&work, &[("X.cpy", "       01 WORK-X PIC X.\n")]),
+        (&lib, &[("L.cpy", "       01 LIB-L PIC X.\n")]),
+    ] {
+        std::fs::create_dir_all(folder).unwrap();
+        for (name, text) in files {
+            std::fs::write(folder.join(name), text).unwrap();
+        }
+    }
+    let run = |dialect: Dialect, set: &str, statement: &str| {
+        let program = main.join("MAIN.cbl");
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        std::fs::write(&program, format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           {statement}\n       PROCEDURE DIVISION.\n           STOP RUN.\n")).unwrap();
+        let config = ParserConfig {
+            preprocessing: true,
+            copybook_paths: vec![lib.clone()],
+            working_folder: Some(work.clone()),
+            dialect: Some(dialect),
+            ..Default::default()
+        };
+        let r = GRAMMARS.with(|g| CobolParser::with_grammars(config, g.clone()).unwrap().parse_file(&program).unwrap());
+        (entries(&r), r.preprocessing_problems)
+    };
+    let found = |dialect: Dialect, set: &str, statement: &str| {
+        let (entries, problems) = run(dialect, set, statement);
+        assert_eq!(problems, Vec::<String>::new(), "{statement}");
+        entries
+    };
+    let ibm = cobaltite_parser::Dialect::from_name("IBM").unwrap();
+    let gc = cobaltite_parser::Dialect::from_name("GC").unwrap();
+    let mf = Dialect { platform: Some(Platform::Windows), ..cobaltite_parser::Dialect::from_name("MF").unwrap() };
+    assert_eq!(found(ibm, "", "COPY X."), ["01 WORK-X PIC X."]);
+    assert_eq!(found(ibm, "", "COPY L."), ["01 LIB-L PIC X."]);
+    assert_eq!(found(gc, "", "COPY X."), ["01 MAIN-X PIC X."]);
+    assert_eq!(found(mf, "", "COPY X."), ["01 MAIN-X PIC X."]);
+    assert_eq!(found(mf, "COPYSEARCH\"MF\"", "COPY X."), ["01 MAIN-X PIC X."]);
+    assert_eq!(found(mf, "COPYSEARCH\"RM-EXPANDED\"", "COPY X."), ["01 WORK-X PIC X."]);
+    assert_eq!(found(mf, "COPYSEARCH\"RM-EXPANDED\"", "COPY L."), ["01 LIB-L PIC X."]);
+    assert_eq!(found(mf, "COPYSEARCH\"RM\"", "COPY X."), ["01 WORK-X PIC X."]);
+    let (_, problems) = run(mf, "COPYSEARCH\"RM\"", "COPY L.");
+    assert!(problems.iter().any(|p| p.starts_with("COPY L: not supported: with COPYSEARCH\"RM\"") && p.contains("GUID-FBE3DF53")), "{problems:?}");
+    // OpenESQL as COPY.
+    assert_eq!(found(mf.with_open_esql(true), "COPYSEARCH\"RM-EXPANDED\"", "EXEC SQL INCLUDE X END-EXEC."), ["01 WORK-X PIC X."]);
+    let pro_cobol = gc.with_pro_cobol(Some(cobaltite_grammars::pro_cobol::LATEST)).unwrap();
+    assert_eq!(found(pro_cobol, "", "EXEC SQL INCLUDE X END-EXEC."), ["01 WORK-X PIC X."]);
+    assert_eq!(found(pro_cobol, "", "COPY X."), ["01 MAIN-X PIC X."]);
+    assert_eq!(found(gc, "", "EXEC SQL INCLUDE X END-EXEC."), ["01 MAIN-X PIC X."]);
+
+    // Missing where only the folder of the program has it: the message tells the folders which
+    // were looked in, why the file next to the program is not taken, and how to get it.
+    let (_, problems) = run(ibm, "", "COPY Y.");
+    let [problem] = &problems[..] else { panic!("{problems:?}") };
+    let looked = format!("Missing copybook Y in null; looked in {}, {}.", work.display(), lib.display());
+    assert!(problem.starts_with(&looked), "{problem}");
+    for part in [
+        &format!("{} is next to the program, but is not taken, as IBM looks in the current folder", main.join("Y.cpy").display()),
+        "rlcdscopc",
+        "SC23-8529-01, p. 283",
+        &format!("run Cobaltite from {}, add {} to the copybook paths, or choose a dialect which looks in the folder of the program", main.display(), main.display()),
+    ] {
+        assert!(problem.contains(part), "{part} in {problem}");
+    }
+    let (_, problems) = run(pro_cobol, "", "EXEC SQL INCLUDE Y END-EXEC.");
+    assert!(problems.iter().any(|p| p.starts_with("Missing SQL include file Y; looked in") && p.contains("the INCLUDE option of its guide")), "{problems:?}");
+    let (_, problems) = run(mf, "COPYSEARCH\"RM\"", "COPY Y.");
+    assert!(problems.iter().any(|p| p.starts_with(&format!("Missing copybook Y in null; looked in {}.", work.display())) && p.contains("GUID-FBE3DF53")), "{problems:?}");
+    // Not where the dialect looks next to the program anyway.
+    assert_eq!(found(gc, "", "COPY Y."), ["01 MAIN-Y PIC X."]);
+}
+
 #[test]
 fn issue_55_exec_sql_include() {
     let dir = Folder::new("sql", &[("TAB.CPY", "01 TAB-REC PIC X.\n")]);

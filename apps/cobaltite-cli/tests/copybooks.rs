@@ -26,7 +26,12 @@ impl Drop for Folder {
 }
 
 fn run(options: &[&str], file: &Path) -> (String, String, Option<i32>) {
-    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(options).arg(file).output().unwrap();
+    run_in(&std::env::current_dir().unwrap(), options, file)
+}
+
+/// As [`run`], from this folder.
+fn run_in(folder: &Path, options: &[&str], file: &Path) -> (String, String, Option<i32>) {
+    let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(folder).args(options).arg(file).output().unwrap();
     let text = |bytes| String::from_utf8(bytes).unwrap();
     (text(out.stdout), text(out.stderr), out.status.code())
 }
@@ -72,15 +77,26 @@ fn instead_of_missing_ones() {
 fn those_of_the_project_come_first() {
     let own = "       01  SQLCA.\n           05 SQLCODE PIC S9(9) COMP.\n";
     let aid = "       01  DFHAID.\n           05 DFHENTER PIC XX.\n";
-    // Next to the program, or in a folder for copybooks.
+    // Next to the program, or in a folder for copybooks. IBM, the default, looks in the current
+    // folder first, not in that of the program ("Copy member search order", rlcdscopc), so the
+    // first is run from there.
     for place in ["src", "copy"] {
         let files = [("src/MENU.cbl", PROGRAM), (&format!("{place}/SQLCA.cpy"), own), (&format!("{place}/DFHAID.cpy"), aid)];
         let f = Folder::new(place, &files);
         let copies = f.0.join("copy");
         std::fs::create_dir_all(&copies).unwrap();
         let options = ["layout", "--preprocess", "--sql", "db2", "-I", copies.to_str().unwrap()];
-        let (layout, messages, _) = run(&options, &f.0.join("src/MENU.cbl"));
+        let (layout, messages, _) = run_in(&f.0.join(place), &options, &f.0.join("src/MENU.cbl"));
         assert_eq!(messages, "");
         assert!(layout.contains("SQLCODE") && !layout.contains("SQLERRM") && !layout.contains("DFHCLEAR"), "{place}: {layout}");
+        // From elsewhere, the built-in DFHAID is taken for that next to the program, and it says
+        // so. EXEC SQL INCLUDE of Db2 still looks next to the program.
+        if place == "src" {
+            let (layout, messages, _) = run_in(&f.0, &options, &f.0.join("src/MENU.cbl"));
+            let next = f.0.join("src").join("DFHAID.cpy");
+            assert!(messages.contains(&format!("{} is next to the program, but is not taken", next.display())), "{messages}");
+            assert!(layout.contains("SQLCODE") && layout.contains("DFHCLEAR"), "{layout}");
+            assert!(messages.contains("Copybook DFHAID: the built-in") && messages.contains("rlcdscopc"), "{messages}");
+        }
     }
 }

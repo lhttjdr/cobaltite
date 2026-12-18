@@ -99,6 +99,8 @@ pub fn options(path: &str, text: &str, settings: &ParserSettings) -> Result<Pars
         sticky_line_endings: settings.sticky_line_endings,
         preprocessing: settings.preprocessing,
         copybook_paths: copybook_paths(settings),
+        // Where the compiler would be started, as for cobol.dir.
+        working_folder: (!settings.directives_folder.is_empty()).then(|| PathBuf::from(&settings.directives_folder)),
         copybook_extensions: settings.copybook_extensions.clone(),
         strict: if settings.strict { Some(syntax_of(settings)?) } else { None },
         // Without strict mode it does not have to be known.
@@ -315,6 +317,7 @@ impl Session {
             format: opts.format,
             preprocessing: opts.preprocessing,
             copybook_paths: opts.copybook_paths,
+            working_folder: opts.working_folder,
             tab_length: opts.tab_length,
             tab_stops: opts.tab_stops,
             build_trees: true,

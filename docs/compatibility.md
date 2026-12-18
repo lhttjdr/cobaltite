@@ -511,6 +511,28 @@ gave the same trees, but took longer: only 22% of the matches at six levels were
 again, as in the others what the balancers remember or the order of the limiters is not
 the same (939 µs a line at six levels, 495 for 2,000 lines of SQL). So it is not done.
 
+### Where copybooks are looked for
+
+A copybook whose name has no folder is looked for in one folder first, then in the copybook
+paths (`-I`, or `paths` of the project), then among the built-in copybooks. Which folder comes
+first depends on the dialect:
+
+| | First folder |
+| --- | --- |
+| IBM, the default | The current folder of the compiler, not that of the program: in a project (`cobaltite.toml`) the folder of the project, as for `cobol.dir`, otherwise the folder Cobaltite runs in ("Copy member search order" of Enterprise COBOL 6.1 and 6.2, rlcdscopc; Programming Guide of 4.2, SC23-8529-01, pp. 283, 288 and 364: "1. In the current directory 2. In the paths you specify with the -I cob2 option 3. In the paths you specify in the SYSLIB environment variable") |
+| Micro Focus | The folder of the main source program, also for a copybook which a copybook copies (HHBUCHCOMP0D; 6.6.1 "Search order" of the Compiler chapter of Server Express 4.0 SP2). With `COPYSEARCH"RM-EXPANDED"` the current folder, then the copybook paths. With `COPYSEARCH"RM"`, which `DIALECT"RM"` sets, only the current folder; a copybook which only a copybook path has is refused there, as the page does not tell whether `"RM"` looks in them (GUID-FBE3DF53) |
+| GnuCOBOL | The folder of the program: "the folder in which the program being compiled resides" (10.1.4 "Locating Copybooks" of its Programmer's Guide, 3.1) |
+| The others | The folder of the program, as before |
+| `EXEC SQL INCLUDE` of Pro\*COBOL | The current folder: Pro\*COBOL "searches first in the current directory, then in the directory specified by INCLUDE" (the INCLUDE option of its guide, 8.0.5 to 26). `COPY` is that of the compiler. `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does |
+
+**With IBM, the default dialect, a copybook next to the program is found only when Cobaltite
+runs from that folder, or when the folder is one of the copybook paths.** This changed: the
+folder of the program used to come first for every dialect. Where a copybook is missing, or a
+built-in one is taken, but a file of its name is next to the program, the message names the folders which were looked in,
+tells why that file is not taken, and how to get it: run Cobaltite from that folder, add the
+folder to the copybook paths (`-I`), or choose a dialect which looks in the folder of the program
+(`--dialect`).
+
 ## Executing programs
 
 `cobaltite run` refuses a program with anything which is not supported. It follows the
@@ -2438,7 +2460,7 @@ Which directives a level of Micro Focus has is taken from its books. `LANGLEVEL`
 
 `FLAGCD`, which with `FLAG` flags the directives in conflict with that dialect, is such a directive of levels up to 12: the books of the directives of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 (cyadir) have it, and so does that of Server Express 4.0 SP2 (cyadir of its Japanese manual on the mirror of Rocket). There it changes nothing, unless it makes errors of these flags with `FLAG`: the severity `S` or `E`, or none with `FLAGAS"S"` or `"E"`. That is refused, as the page does not list which settings conflict. The contents of Visual COBOL and Enterprise Developer 5.0 to 11.0 and the 430 pages of the directives of 11.0 (HRCDRHCDIR01) do not have it, so it is refused from level 20 on and without a level. The list of the directives of Enterprise Developer 2.1 and 2.2 (HRCDRHCDIR0W) has it, those of 2.2 Update 1 to 4.0 do not: so at level 16, and at 13 to 15, which are taken to have what 12 and 16 both have, it is taken as at level 12, and at 17 to 19 it is refused.
 
-Directives which find sources and copybooks, which give warnings, or which are for precompilers and files not done here (the pages of Visual COBOL 11.0): `COPYSEARCH` with `"MF"`, `"RM"` or `"RM-EXPANDED"` and `OSEXT` have no effect, as copybooks are found by the paths of the project and sources are named whole; so have `INC-FORMAT` and `PANVALET-INCLUDES-IN-COMMENTS`, as `-INC` and `++INCLUDE` are not read (they need `LIBRARIAN` and `PANVALET`), and `SHOWPERFORMOVERLAP`, which only gives the warnings COBCH1663 and COBCH1664. `DB2` (EXEC SQL as calls of DB2 LUW), `PCOMP` (a program of the user as precompiler), `XMLGEN` (an XML model file for the XML Extensions), `HOSTRW` (files of the report writer with ASA characters), `EXECSQL-FLAG` (EXEC statements checked as the DB2 preprocessor or coprocessor has them) and `ACUOPT` (options of the compiler of ACUCOBOL-GT) are refused with that reason; their defaults `NODB2`, `NOXMLGEN`, `NOHOSTRW` and `NOEXECSQL-FLAG` are accepted.
+Directives which find sources and copybooks, which give warnings, or which are for precompilers and files not done here (the pages of Visual COBOL 11.0): `COPYSEARCH` with `"MF"`, `"RM"` or `"RM-EXPANDED"` tells in which folder copybooks are looked for first (see "Where copybooks are looked for"); `OSEXT` has no effect, as sources are named whole; so have `INC-FORMAT` and `PANVALET-INCLUDES-IN-COMMENTS`, as `-INC` and `++INCLUDE` are not read (they need `LIBRARIAN` and `PANVALET`), and `SHOWPERFORMOVERLAP`, which only gives the warnings COBCH1663 and COBCH1664. `DB2` (EXEC SQL as calls of DB2 LUW), `PCOMP` (a program of the user as precompiler), `XMLGEN` (an XML model file for the XML Extensions), `HOSTRW` (files of the report writer with ASA characters), `EXECSQL-FLAG` (EXEC statements checked as the DB2 preprocessor or coprocessor has them) and `ACUOPT` (options of the compiler of ACUCOBOL-GT) are refused with that reason; their defaults `NODB2`, `NOXMLGEN`, `NOHOSTRW` and `NOEXECSQL-FLAG` are accepted.
 
 With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GUID-BD48A3B0 of Visual COBOL 11.0): the parser takes them out of the tree, whether the directive comes from outside the source or from `$SET`, until `NOIGNOREEXEC`. Those of the data division stay. As with the other directives which count for the whole source, it is refused after the start of the first program.
 

@@ -138,8 +138,10 @@ pub struct ParserSettings {
     /// Directives of Micro Focus from outside the sources, as on its command line, after those
     /// of `cobol.dir`. Only for the dialect of Micro Focus.
     pub directives: Vec<String>,
-    /// The folder which the compiler of Micro Focus would have as the current one, where it
-    /// looks for `cobol.dir` and files of directives; empty for the current one of this process.
+    /// The folder which the compiler would have as the current one: where that of Micro Focus
+    /// looks for `cobol.dir` and files of directives, and where IBM, Pro*COBOL (EXEC SQL INCLUDE)
+    /// and COPYSEARCH"RM" of Micro Focus look for copybooks first; empty for the current one of
+    /// this process.
     pub directives_folder: String,
     /// Whose copybooks (SQLCA...) to use if the project does not have them.
     pub sql: SqlPrecompiler,

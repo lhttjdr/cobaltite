@@ -13,11 +13,18 @@ pub struct StandardCobolProject {
     basic: BasicCobolProject,
     copybook_paths: Vec<PathBuf>,
     defines: Vec<String>,
+    working_folder: Option<PathBuf>,
 }
 
 impl StandardCobolProject {
     pub fn new() -> StandardCobolProject {
         StandardCobolProject::default()
+    }
+
+    /// Sets the folder which the compiler would have as its current one; `None` for the current
+    /// folder of this process (see [`CobolProject::working_folder`]).
+    pub fn set_working_folder(&mut self, folder: Option<PathBuf>) {
+        self.working_folder = folder;
     }
 
     /// Sets the variables for conditional compilation.
@@ -57,9 +64,11 @@ impl CobolProject for StandardCobolProject {
         text_name: &str,
         library_name: Option<&str>,
         source_file: Option<&Path>,
+        first: crate::copybooks::FirstFolder,
         extensions: &crate::copybooks::Extensions,
     ) -> Result<Option<PathBuf>, String> {
-        crate::copybooks::locate_in_order(text_name, library_name, source_file, &self.copybook_paths, extensions)
+        let working = self.working_folder();
+        crate::copybooks::locate_in_order(text_name, library_name, source_file, first, working.as_deref(), &self.copybook_paths, extensions)
     }
 
     fn parser_for(&self, file: Option<&Path>) -> ParserKind {
@@ -124,5 +133,9 @@ impl CobolProject for StandardCobolProject {
 
     fn copybook_paths(&self) -> Option<&[PathBuf]> {
         Some(&self.copybook_paths)
+    }
+
+    fn working_folder(&self) -> Option<PathBuf> {
+        self.working_folder.clone().or_else(|| std::env::current_dir().ok())
     }
 }

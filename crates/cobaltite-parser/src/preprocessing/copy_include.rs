@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_cobol::sources::ReplacementData;
 use cobaltite_cobol::util::eq_ignore_case;
-use cobaltite_cobol::CobolProject;
+use cobaltite_cobol::{is_built_in, next_to_the_program, CobolProject, FirstFolder};
 use cobaltite_core::data::DialectUse;
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, Source, StackOfSources, Unseen};
@@ -233,6 +233,28 @@ impl CopyInclude {
         stack.find_source::<LineSplitter>().and_then(|s| s.file().map(|f| f.to_path_buf()))
     }
 
+    /// Where the dialect does not look next to the program but a file of the name is there: the
+    /// folders which were looked in, why that file is not taken, and how to get it.
+    fn next_to_the_program(
+        &self,
+        text_name: &str,
+        library_name: Option<&str>,
+        file: Option<&Path>,
+        first: FirstFolder,
+        extensions: &cobaltite_cobol::Extensions,
+    ) -> Option<String> {
+        if first == FirstFolder::OfSource {
+            return None;
+        }
+        let beside = self.project.locate_copybook_in_order(text_name, library_name, file, FirstFolder::OfSource, extensions).ok()??;
+        if beside.parent() != file.and_then(Path::parent) {
+            return None;
+        }
+        let working = self.project.working_folder();
+        let paths = self.project.copybook_paths().unwrap_or_default();
+        Some(next_to_the_program(&beside, first, working.as_deref(), paths, self.dialect?.working_folder_why(false)))
+    }
+
     fn handle_copy_statement(&mut self, copy: &Rc<Tree>, line: &mut Line) -> bool {
         let Some(mut text_name) = statement::all_text_of(copy, "textName") else { return false };
         // TRUNCCOPY cuts the name to its length (HRCDRHCDIR9A).
@@ -269,7 +291,9 @@ impl CopyInclude {
         let file = self.current_file();
         // In the order of the extensions of the dialect: COPYEXT of Micro Focus.
         let extensions = self.dialect.map_or_else(Default::default, |d| d.copy_extensions());
-        let locate = |library: Option<&str>| self.project.locate_copybook_in_order(&text_name, library, file.as_deref(), &extensions);
+        // The folder of the main source or the current one, by the dialect.
+        let first = self.dialect.map_or_else(Default::default, |d| d.copy_first_folder());
+        let locate = |library: Option<&str>| self.project.locate_copybook_in_order(&text_name, library, file.as_deref(), first, &extensions);
         let mut found = locate(library_name.as_deref());
         if matches!(found, Ok(None)) && self.ignores_missing_libraries {
             if let Some(library) = &library_name {
@@ -286,14 +310,18 @@ impl CopyInclude {
                 return false;
             }
         };
+        let beside = || self.next_to_the_program(&text_name, library_name.as_deref(), file.as_deref(), first, &extensions);
         let Some(copybook) = found else {
-            self.problems.push(format!(
-                "Missing copybook {} in {}",
-                text_name,
-                library_name.as_deref().unwrap_or("null")
-            ));
+            let hint = beside().unwrap_or_default();
+            self.problems.push(format!("Missing copybook {} in {}{hint}", text_name, library_name.as_deref().unwrap_or("null")));
             return false;
         };
+        // A built-in one stands in for that of the project, which the dialect does not look for there.
+        if is_built_in(&copybook) {
+            if let Some(hint) = beside() {
+                self.problems.push(format!("Copybook {text_name}: the built-in {} is taken{hint}", copybook.display()));
+            }
+        }
 
         if is_being_expanded(copy, &copybook) {
             // It would never end.

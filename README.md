@@ -253,6 +253,12 @@ at most 63 characters long, unless `--tab-length` and `--word-length` say
 otherwise. Managed COBOL usually needs `--format VARIABLE`, as its lines go on
 past column 72.
 
+`-I` adds a folder of copybooks. Which folder is looked in before these depends on the
+dialect: IBM, the default, looks in the current folder, not in that of the program, so run
+Cobaltite from the folder of the program or add it with `-I`; Micro Focus and GnuCOBOL look in
+the folder of the program. See "Where copybooks are looked for" in
+[docs/compatibility.md](docs/compatibility.md).
+
 ## Desktop application
 
 Built with [Tauri 2](https://tauri.app/); needs Node.js 20 or later.

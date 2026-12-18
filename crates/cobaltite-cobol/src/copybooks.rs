@@ -118,6 +118,17 @@ pub fn locate_by_name(
     source_file: Option<&Path>,
     copybook_paths: &[PathBuf],
 ) -> Option<PathBuf> {
+    locate_by_name_from(text_name, library_name, source_file, source_file.and_then(Path::parent), copybook_paths)
+}
+
+/// As [`locate_by_name`], with `start` in place of the folder of the source file.
+fn locate_by_name_from(
+    text_name: &str,
+    library_name: Option<&str>,
+    source_file: Option<&Path>,
+    start: Option<&Path>,
+    copybook_paths: &[PathBuf],
+) -> Option<PathBuf> {
     // Unquote the copybook and library names if needed.
     let text_name = unquote(text_name);
     let library_name = library_name.map(unquote);
@@ -128,8 +139,8 @@ pub fn locate_by_name(
 
     let exact = util::and(vec![util::exclude(source_file), Box::new(IsNamed(text_name.into()))]);
 
-    if let Some(source) = source_file {
-        let folders = util::offset_path(library_name, source.parent());
+    if start.is_some() {
+        let folders = util::offset_path(library_name, start);
         let found = [&exact, &filter].iter().find_map(|f| util::find(&folders, &***f, &util::first));
         if found.is_some() {
             return found;
@@ -169,6 +180,25 @@ impl Extensions {
     fn applies_to(&self, text_name: &str) -> bool {
         *self != Extensions::Any && cobaltite_core::util::extension(text_name).is_empty()
     }
+}
+
+/// Which folder is looked in before the copybook paths, for a name without a folder.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FirstFolder {
+    /// That of the main source program: Micro Focus ("Copybook search order", HHBUCHCOMP0D of
+    /// Visual COBOL 11.0) and GnuCOBOL (10.1.4 "Locating Copybooks" of its Programmer's Guide,
+    /// 3.1), and the others as before.
+    #[default]
+    OfSource,
+    /// The current folder of the compiler, then the copybook paths: IBM under z/OS UNIX ("Copy
+    /// member search order" of Enterprise COBOL 6.1 and 6.2; Programming Guide of 4.2, pp. 283,
+    /// 288, 364), EXEC SQL INCLUDE of Pro*COBOL (the INCLUDE option of its guide, 8.0.5 to 26),
+    /// COPYSEARCH"RM-EXPANDED" of Micro Focus (GUID-FBE3DF53).
+    Working,
+    /// Only the current folder of the compiler: COPYSEARCH"RM" of Micro Focus (GUID-FBE3DF53),
+    /// whose page does not tell whether the copybook paths come after it, as they do for
+    /// "RM-EXPANDED". So an error where only they would have the copybook.
+    OnlyWorking,
 }
 
 /// The name with the extension, if it is in the folder.
@@ -217,24 +247,78 @@ pub(crate) fn either(
     ))
 }
 
-/// As [`locate_by_name`], with the extensions tried in this order. An error if the order is
-/// not known and matters.
+/// As [`locate_by_name`], with the extensions tried in this order, and `first` before the
+/// copybook paths: the folder of the source file or `working`, the current folder of the
+/// compiler. An error if the order is not known and matters.
 pub fn locate_in_order(
     text_name: &str,
     library_name: Option<&str>,
     source_file: Option<&Path>,
+    first: FirstFolder,
+    working: Option<&Path>,
+    copybook_paths: &[PathBuf],
+    extensions: &Extensions,
+) -> Result<Option<PathBuf>, String> {
+    let from = |start: Option<&Path>, paths: &[PathBuf]| locate_from(text_name, library_name, source_file, start, paths, extensions);
+    match first {
+        FirstFolder::OfSource => from(source_file.and_then(Path::parent), copybook_paths),
+        FirstFolder::Working => from(working, copybook_paths),
+        FirstFolder::OnlyWorking => match from(working, &[])? {
+            Some(found) => Ok(Some(found)),
+            None => match from(working, copybook_paths)? {
+                Some(found) => Err(only_in_copybook_paths(working, &found)),
+                None => Ok(None),
+            },
+        },
+    }
+}
+
+/// Whether the file is one of the built-in copybooks.
+pub fn is_built_in(file: &Path) -> bool {
+    file.parent().is_some_and(cobaltite_copybooks::is_built_in)
+}
+
+/// What to add to the message of a missing copybook where a file of its name is next to the
+/// program, but `first` does not look there: the folders which were looked in, why, and how to
+/// get it.
+pub fn next_to_the_program(found: &Path, first: FirstFolder, working: Option<&Path>, paths: &[PathBuf], why: &str) -> String {
+    let mut searched: Vec<String> = working.map(|w| w.display().to_string()).into_iter().collect();
+    if first != FirstFolder::OnlyWorking {
+        searched.extend(paths.iter().map(|p| p.display().to_string()));
+    }
+    let searched = if searched.is_empty() { "no folder".to_string() } else { searched.join(", ") };
+    let folder = found.parent().map_or_else(String::new, |f| f.display().to_string());
+    format!(
+        "; looked in {searched}. {} is next to the program, but is not taken, as {why}. To take it, run Cobaltite from {folder}, add {folder} to the copybook paths, or choose a dialect which looks in the folder of the program",
+        found.display()
+    )
+}
+
+/// Why a copybook which only the copybook paths have is not taken with COPYSEARCH"RM".
+pub(crate) fn only_in_copybook_paths(working: Option<&Path>, found: &Path) -> String {
+    format!(
+        "not supported: with COPYSEARCH\"RM\" it is not in the current folder {}, only {} is, and the page does not tell whether \"RM\" looks in the copybook paths, as \"RM-EXPANDED\" does (GUID-FBE3DF53)",
+        working.map_or("(none)".to_string(), |w| w.display().to_string()),
+        found.display()
+    )
+}
+
+/// [`locate_in_order`] from `start`.
+fn locate_from(
+    text_name: &str,
+    library_name: Option<&str>,
+    source_file: Option<&Path>,
+    start: Option<&Path>,
     copybook_paths: &[PathBuf],
     extensions: &Extensions,
 ) -> Result<Option<PathBuf>, String> {
     let unquoted = unquote(text_name);
     if !extensions.applies_to(unquoted) {
-        return Ok(locate_by_name(text_name, library_name, source_file, copybook_paths));
+        return Ok(locate_by_name_from(text_name, library_name, source_file, start, copybook_paths));
     }
     let library_name = library_name.map(unquote);
     let mut folders = Vec::new();
-    if let Some(source) = source_file {
-        folders.extend(util::offset_path(library_name, source.parent()));
-    }
+    folders.extend(util::offset_path(library_name, start));
     let paths: Vec<PathBuf> = util::offset_paths(library_name, copybook_paths)
         .into_iter()
         .filter(|f| cobaltite_copybooks::is_meant(f, unquoted, source_file))
@@ -254,7 +338,7 @@ pub fn locate_in_order(
         Extensions::EitherOf { windows, unix } => either(only, windows, unix),
         Extensions::First(first) => match first_listed(&folders, unquoted, first, source_file)? {
             Some(found) => Ok(Some(found)),
-            None => Ok(locate_by_name(text_name, library_name, source_file, copybook_paths)),
+            None => Ok(locate_by_name_from(text_name, library_name, source_file, start, copybook_paths)),
         },
     }
 }
