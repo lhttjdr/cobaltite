@@ -42,16 +42,8 @@ Their local patches (A), which they offer as pull requests with tests:
 
 Gaps they found (B):
 
-- B1. SQLERRMC stays blank for "no data found" with `[database]` and with answers: Pro*COBOL MODE=ORACLE gives
-  `ORA-01403: no data found`, which programs copy into error logs. `sql/lob.rs` already sets it; the other
-  `not_found` endings (`sql.rs`, `sql/variables.rs`) build an Ending without a message. Also SQLERRML.
-  Holds: the guide (12.2, error handling, SQLERRMC) says it has the text of the code in SQLCODE; `tell` in
-  sql.rs writes `ending.message`, which these endings leave empty. The text itself is from the Error Messages manual.
-- B2. A NUMBER into a `PIC X` host variable (`SELECT COUNT(1) INTO :X5`) is refused at run time. The Pro*COBOL 12.2
-  guide ("Datatypes and host variables") converts NUMBER to a character string by the host variable's length,
-  left-justified and padded, scientific notation when too short (123456789 into length 6 gives 1.2E08), an
-  error when shorter still. Also: a NUMBER with more digits or an exponent than Decimal takes is refused (`oracle.rs`).
-  Holds: the 12.2 guide (ja), datatypes-and-host-variables, has this text and the 1.2E08 example.
+- B2 (what is left). A NUMBER with more digits or an exponent than Decimal takes is refused (`oracle.rs`). The
+  conversion of a NUMBER into a character host variable is done and documented in input.md (Pro*COBOL 12.2, 4-8).
 - B3. A NULL into a host variable without an indicator (ORA-01405) is refused when the program uses SQLERRM, as its
   text is not in the manual. They recall `ORA-01405: fetched column value is NULL` from the Oracle Database Error
   Messages, unverified; SQLERRD(3) then is not known either (see #37). The guide names ORA-01405 (UNSAFE_NULL,

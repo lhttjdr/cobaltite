@@ -204,7 +204,7 @@ indicators, dynamic SQL of methods 1 to 4 and ANSI dynamic SQL, `COMMIT`, `ROLLB
 `WHENEVER`, `CONNECT` and `AT`, the pseudotypes as host variables, `ALLOCATE` and `FREE` (also of tables),
 runtime contexts, `ENABLE THREADS`, the statements of LOBs with BFILEs from the description, cursor variables
 which a block of PL/SQL opens with the rows of its answer, the flags of `SQLWARN` (also from an answer) and a
-text cut in characters for `PIC N`, the SQLCA which MODE=ORACLE needs in the scope of each statement (GLOBAL
+text cut in characters for `PIC N`, a NUMBER as characters in a character host variable (4-8 of 12.2), the SQLCA which MODE=ORACLE needs in the scope of each statement (GLOBAL
 with NESTED=YES, EXTERNAL from `SQLCA.ANX`), the types of bytes VARCHAR, VARRAW, RAW, LONG RAW, LONG VARCHAR
 and LONG VARRAW for a `PIC X` in ANSI dynamic SQL, and the options in
 [Options of Pro\*COBOL](input.md#options-of-procobol), with ASSUME_SQLCODE, DBMS, PICX, SELECT_ERROR,
