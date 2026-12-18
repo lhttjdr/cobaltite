@@ -10,7 +10,7 @@ use std::sync::Arc;
 use toml_edit::Value;
 
 use crate::file;
-use crate::{Evidence, Known, ProgramNames, Rules};
+use crate::{Evidence, Known, Platform, ProgramNames, Rules};
 
 /// A directive which can have options.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,6 +53,15 @@ pub struct Settings {
     pub currency: Option<char>,
     /// PIC N without a USAGE is DISPLAY-1. `None`: nothing was told.
     pub n_is_dbcs: Option<bool>,
+    /// DBCS of Micro Focus: its level, 0 with NODBCS. `None` if no directive gave it, when the
+    /// default is that of the platform, see [`Settings::dbcs_level`] (HRCDRHCDIR2I).
+    pub dbcs: Option<u8>,
+    /// DBSPACE of Micro Focus: a DBCS space is the one of the system, which is that of the code set;
+    /// with NODBSPACE it is x"2020". The default from MF"8" on (HRCDRHCDIR2J).
+    pub dbcs_space: bool,
+    /// DBCSSOSI of Micro Focus: DBCS literals have shift-out and shift-in characters around them
+    /// (HRCDRHCDIR8M). NODBCSSOSI is the default.
+    pub dbcs_sosi: bool,
     /// `QUALIFY(EXTEND)` of IBM: a name with the names of all the groups which it is in, none
     /// for an item of level 01, is the one meant, even if another has these names among more.
     /// Otherwise a name must be unique by the rules of the standard of 1985, as with
@@ -654,11 +663,17 @@ impl Settings {
         let keeps_links = fast_init.then_some(false);
         // IDENTIFIERLEN"128" is the default of Micro Focus (GUID-E0DE015B).
         let identifier_length = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(128);
+        // DBSPACE is the default where MF"integer" is above 7 (HRCDRHCDIR2J), and MF without a level is
+        // the latest.
+        let dbcs_space = rules.mf_level().is_none_or(|l| l > 7);
         Settings {
             rules,
             is_initial: false,
             currency: None,
             n_is_dbcs,
+            dbcs: None,
+            dbcs_space,
+            dbcs_sosi: false,
             completes_qualifiers: false,
             is_dynamic: false,
             removes_signs: true,
@@ -1084,6 +1099,9 @@ impl Settings {
             *self = before;
             return Err(refused(&format!("the option {}", s.text), "as FOLD-CALL-NAME is not known with CASE"));
         }
+        if family == Family::MicroFocus {
+            self.take_dbcs(s);
+        }
         let is_for_all = match family {
             Family::Ibm => s.is_definition(),
             Family::MicroFocus => !ANYWHERE.contains(&s.name.replace('-', "").as_str()),
@@ -1096,6 +1114,51 @@ impl Settings {
             return Err(refused(&format!("the option {}", s.text), &format!("which is not before {what}")));
         }
         Ok(())
+    }
+
+    /// [MF] DBCS and DBSPACE, also those which other directives set "immediately": SAA, VSC2"2" and
+    /// "3" and MF"7" set DBCS"2", COBOL370 and MF above 7 DBCS"3" (HRCDRHCDIR2I); DBCS"2", SAA,
+    /// VSC2"2" and "3", COBOL370 and MF above 7 set DBSPACE (HRCDRHCDIR2I, HRCDRHCDIR2J); XOPEN"4",
+    /// which XOPEN without a level is, DBCS"3" (HRCDRHCDIR7E). The directives refused are not here.
+    fn take_dbcs(&mut self, s: &Setting) {
+        let name = s.name.replace('-', "").to_uppercase();
+        let level = s.whole.first().and_then(|a| a.parse::<u8>().ok());
+        let (dbcs, space) = match (name.as_str(), s.whole.len(), level) {
+            ("DBCS", 1, Some(2)) => (Some(2), Some(true)),
+            ("DBCS", 1, Some(n @ (1 | 3))) => (Some(n), None),
+            ("NODBCS", 0, _) => (Some(0), None),
+            ("DBSPACE", 0, _) => (None, Some(true)),
+            ("NODBSPACE", 0, _) => (None, Some(false)),
+            ("DBCSSOSI", _, _) => {
+                self.dbcs_sosi = true;
+                (None, None)
+            }
+            ("NODBCSSOSI", _, _) => {
+                self.dbcs_sosi = false;
+                (None, None)
+            }
+            // SAA at any level, as the page names no level of it, while it does of VSC2.
+            ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) => (Some(2), Some(true)),
+            ("MF" | "MFLEVEL", 1, Some(7)) => (Some(2), None),
+            ("MF" | "MFLEVEL", 1, Some(n)) if n > 7 => (Some(3), Some(true)),
+            ("COBOL370", 0, _) => (Some(3), Some(true)),
+            ("XOPEN", 0, _) | ("XOPEN", 1, Some(4)) => (Some(3), None),
+            _ => (None, None),
+        };
+        self.dbcs = dbcs.or(self.dbcs);
+        self.dbcs_space = space.unwrap_or(self.dbcs_space);
+    }
+
+    /// [MF] The level of DBCS, 0 for NODBCS: given, or else the default of the platform, DBCS"3" on
+    /// Windows (HRCDRHCDIR2I). On UNIX the page of DBCS gives NODBCS, but DIALECT"MF", the default
+    /// dialect (HRCDRHCDIR2P), sets DBCS"3" (HRCDRHCDIRB7), so there it is not known. The error is why.
+    pub fn dbcs_level(&self) -> Result<u8, &'static str> {
+        match (self.dbcs, self.rules.platform) {
+            (Some(level), _) => Ok(level),
+            (None, Some(Platform::Windows)) => Ok(3),
+            (None, Some(Platform::Unix)) => Err("as on UNIX the page of DBCS gives NODBCS as the default (HRCDRHCDIR2I), but DIALECT\"MF\", the default dialect, sets DBCS\"3\" (HRCDRHCDIR2P, HRCDRHCDIRB7): give DBCS or NODBCS in the program"),
+            (None, None) => Err("as the default of DBCS is DBCS\"3\" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the rules do not tell the platform"),
+        }
     }
 
     fn change(&mut self, changes: &[(&'static str, &'static str)], evidence: Evidence, text: &str) {
@@ -1113,8 +1176,17 @@ impl Settings {
     }
 
     /// Whether programs do the same with both.
+    /// DIALECT"MF" sets the defaults again (HRCDRHCDIR2P), among them DBCS"3" and DBSPACE (HRCDRHCDIRB7),
+    /// which are those of the default dialect, so DBCS"3" is the same as no level given. On UNIX, where the
+    /// page of DBCS disagrees (see `dbcs_level`), DIALECT"MF" in the program still gives DBCS"3", as its
+    /// page says.
     fn does_same(&self, other: &Settings) -> bool {
-        let plain = |s: &Settings| Settings { rules: Arc::new(Rules { known: Default::default(), ..Rules::clone(&s.rules) }), ..s.clone() };
+        let dbcs = |s: &Settings| if s.dbcs == Some(3) && s.dbcs_space { None } else { s.dbcs };
+        let plain = |s: &Settings| Settings {
+            rules: Arc::new(Rules { known: Default::default(), ..Rules::clone(&s.rules) }),
+            dbcs: dbcs(s),
+            ..s.clone()
+        };
         plain(self) == plain(other)
     }
 }
@@ -2373,8 +2445,7 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // The reserved words of VS COBOL II and, with "1" and "2", the syntax which its releases 1.0 and 2.0
         // lack (HRCDRHCDIR76), all in the grammar. "3" sets ANS85 at the end, which is on, as NOANS85 is refused.
         ("VSC2", None | Some("1" | "2" | "3" | "4")) => Effect::None,
-        // DBCS literals and items are refused for Micro Focus, so that how they are told and whether
-        // shift-out and shift-in surround them (HRCDRHCDIR2I, HRCDRHCDIR8M) changes nothing here.
+        // DBCS and DBCSSOSI are taken by `Settings::take_dbcs` (HRCDRHCDIR2I, HRCDRHCDIR8M).
         ("DBCS", Some("1" | "2" | "3")) | ("DBCSSOSI" | "NODBCSSOSI", _) => Effect::None,
         ("BS2000", _) if is_plain => Refused("as its page tells only that it changes certain features of the compiler, not which (HRCDRHCDIR1K)"),
         // SWITCH-TYPE"3" is for the switches TSW-n and USW-n of BS2000 COBOL, with an add-on of BS2000
@@ -2874,9 +2945,11 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("EOF1A" | "NOEOF1A" | "NULLESCAPE" | "NONULLESCAPE", _) if is_plain => Effect::None,
         // The grammars change the words, see `Dialect::set_words` in cobaltite-grammars.
         ("ADDRSV" | "ADDSYN" | "MAKESYN" | "OVERRIDE" | "REMOVE", _) => Effect::None,
-        // As DBCS items and literals are refused for Micro Focus in any case, see
-        // `needs_national` and the DBCS literals in cobaltite-ir, and its tests.
-        ("NODBCS" | "NODBCHECK" | "NODBSPACE", _) if is_plain => Effect::None,
+        // DBCS and DBSPACE are taken by `Settings::take_dbcs`. DBCS without a level is not told
+        // (HRCDRHCDIR2I).
+        ("DBCS", None) if is_plain => Refused("as its page does not tell which level DBCS without a number is (HRCDRHCDIR2I)"),
+        ("NODBCS" | "NODBCHECK" | "NODBSPACE" | "DBSPACE", _) if is_plain => Effect::None,
+        ("DBSPACE", Some("MIXED")) => Refused("as then a comparison with SPACE also takes two spaces of one byte for a DBCS space, which is not done here (HRCDRHCDIR2J)"),
         // XML GENERATE and XML PARSE are those of XMLSS and keep the case of the names, the
         // defaults (GUID-958A71F1, HRCDRHCDIRC9); COMPAT and NOPRESERVECASE are refused.
         ("XMLPARSE", Some("XMLSS")) => Effect::None,
@@ -2899,8 +2972,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         // not, as they are refused for Micro Focus in any case.
         ("BINLIT", Some("NUMERIC" | "BOOLEAN")) => Effect::None,
         // XOPEN reserves the words of X/Open, which the grammars do (`WordDirectives` in cobaltite-grammars),
-        // sets RTNCODE-SIZE"4" at once, and at level 4 DBCS"3", which counts only for DBCS items, refused for
-        // Micro Focus in any case; without a level it is XOPEN"4" (HRCDRHCDIR7E).
+        // sets RTNCODE-SIZE"4" at once, and at level 4 DBCS"3" (see `Settings::take_dbcs`); without a level it
+        // is XOPEN"4" (HRCDRHCDIR7E).
         ("XOPEN", None | Some("3" | "4")) => rule("run.return-code", "\"s9(9)-comp-5\""),
         ("XOPEN", _) => Refused("as its level is 3 or 4 (HRCDRHCDIR7E)"),
         // The grammars take its words, see `WordDirectives` in cobaltite-grammars.
@@ -2940,8 +3013,8 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
         ("INTLEVEL" | "LOCALCOUNT", _) | ("NOINTLEVEL", None) => Effect::None,
         // They only count for what is refused in any case: ++INCLUDE (PANVALET; HRCDRHCDIRCC), ASSIGN TO PRINTER
         // without a file name (HRCDRHCDIR58, 1E), several threads on SYSOUT or OUTDD (HRCDRHCDIR82), the dialects of
-        // the mainframe (GUID-D16C5A95), NLS (GUID-6508FD4C), PIC N with PIC X (HRCDRHCDIR4S; national items are
-        // refused for Micro Focus, see `needs_national` in cobaltite-ir), and AMODE (HRCDRHCDIR9F).
+        // the mainframe (GUID-D16C5A95), NLS (GUID-6508FD4C), PIC N with PIC X in STRING, UNSTRING and
+        // INSPECT (HRCDRHCDIR4S; these statements are refused for DBCS items), and AMODE (HRCDRHCDIR9F).
         ("TRUNCINC" | "PRINTEXT" | "DISPSIGN" | "NLSCURRENCYLENGTH" | "DATA", Some(_)) | ("NOTRUNCINC" | "NOPRINTEXT", None) => Effect::None,
         ("SHAREOUTDD" | "NOSHAREOUTDD" | "OLDSTRMIX" | "NOOLDSTRMIX", None) => Effect::None,
         // The internal ones which cannot be in the source (HRCDRHCDIR78 to 7A, 48), and directives in a file
@@ -3667,6 +3740,43 @@ mod tests {
         assert_eq!(at("MF:NE4.0", "FLAGCD"), at("MF:12", "FLAGCD"));
     }
 
+    /// The level of DBCS and DBSPACE, given or set by other directives "immediately" (HRCDRHCDIR2I,
+    /// HRCDRHCDIR2J, HRCDRHCDIR7E), and the default by the platform (HRCDRHCDIR2I, HRCDRHCDIR2P, HRCDRHCDIRB7).
+    #[test]
+    fn micro_focus_dbcs_levels() {
+        let set = |text: &str| set(Dialect::MicroFocus, text);
+        let of = |text: &str| { let s = set(text); (s.dbcs, s.dbcs_space) };
+        let plain = Settings::new(Rules::of(Dialect::MicroFocus));
+        assert_eq!((plain.dbcs, plain.dbcs_space), (None, true));
+        assert_eq!(of("NODBCS"), (Some(0), true));
+        assert_eq!(of("DBCS\"1\""), (Some(1), true));
+        assert_eq!(of("NODBSPACE DBCS\"2\""), (Some(2), true));
+        assert_eq!(of("DBCS\"3\" NODBSPACE"), (Some(3), false));
+        assert_eq!(of("NODBSPACE DBCS\"3\""), (Some(3), false));
+        for two in ["SAA", "VSC2\"2\"", "VSC2\"3\""] {
+            assert_eq!(of(&format!("NODBSPACE {two}")), (Some(2), true), "{two}");
+        }
+        assert_eq!(of("NODBSPACE COBOL370").0, Some(3));
+        assert_eq!(of("NODBSPACE COBOL370").1, true);
+        assert_eq!(of("XOPEN").0, Some(3));
+        assert_eq!(of("XOPEN\"4\"").0, Some(3));
+        assert!(set("DBCSSOSI").dbcs_sosi && !set("DBCSSOSI NODBCSSOSI").dbcs_sosi);
+        let on = |platform: Option<Platform>, text: &str| {
+            let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus));
+            rules.platform = platform;
+            let mut s = Settings::new(Arc::new(rules));
+            if !text.is_empty() {
+                assert_eq!(s.apply(&Line::Set(text.into()), Place::BeforeAll), [""; 0]);
+            }
+            s.dbcs_level()
+        };
+        assert_eq!(on(Some(Platform::Windows), ""), Ok(3));
+        assert!(on(Some(Platform::Unix), "").unwrap_err().contains("HRCDRHCDIRB7"));
+        assert!(on(None, "").unwrap_err().contains("do not tell the platform"));
+        assert_eq!(on(Some(Platform::Unix), "NODBCS"), Ok(0));
+        assert_eq!(on(None, "DBCS\"2\""), Ok(2));
+    }
+
     #[test]
     fn micro_focus_dialects() {
         let set = |text: &str| set(Dialect::MicroFocus, text);
@@ -3714,7 +3824,11 @@ mod tests {
         assert_eq!(norm.rules.run.cuts_binaries, plain.rules.run.cuts_binaries);
         assert_eq!(norm.rules.run.missing_for_update, Some(MissingForUpdate::Created));
         assert!(set("NORM").does_same(&plain));
-        assert!(set("SAA").does_same(&plain) && set("SAA\"1\" NOSAA").does_same(&plain));
+        // SAA sets DBCS"2" and DBSPACE "immediately" (HRCDRHCDIR2I, HRCDRHCDIR2J), and NOSAA does not set
+        // them back.
+        assert_eq!((set("SAA").dbcs, set("SAA\"1\" NOSAA").dbcs), (Some(2), Some(2)));
+        assert!(Settings { dbcs: None, ..set("SAA") }.does_same(&plain));
+        assert!(Settings { dbcs: None, ..set("SAA\"1\" NOSAA") }.does_same(&plain));
         assert_eq!(refused("DIALECT\"RM\""), [format!("not supported: the option DIALECT\"RM\", {}", MF_DIALECTS_REFUSED[0].1)]);
         // The dialects which set CHARSET"EBCDIC" are refused by the first directive of theirs which is.
         assert_eq!(refused("DIALECT\"OSVS\""), [format!("not supported: the option DIALECT\"OSVS\", as it sets NOANS85: not supported: the option NOANS85, {ANS74}")]);

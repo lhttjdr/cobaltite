@@ -524,7 +524,7 @@ impl Lowerer<'_> {
         if matches!(&*from.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(s, format!("{} is a number, which UNSTRING cannot take apart", from.name));
         }
-        if *from.kind == Kind::Dbcs {
+        if matches!(*from.kind, Kind::Dbcs(_)) {
             return error(s, format!("not supported: UNSTRING of {}, which has DBCS characters", from.name));
         }
         let is_national = from.kind.is_national();
@@ -543,7 +543,7 @@ impl Lowerer<'_> {
             Kind::Edited(_) | Kind::NationalEdited(_) => {
                 error(node, format!("not supported: UNSTRING into the edited {}", place.name))
             }
-            Kind::Dbcs => error(node, format!("not supported: {} here, which has DBCS characters", place.name)),
+            Kind::Dbcs(_) => error(node, format!("not supported: {} here, which has DBCS characters", place.name)),
             Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)) || n.scale < 0 => {
                 error(node, format!("{} has to have USAGE DISPLAY here", place.name))
             }
@@ -665,7 +665,7 @@ fn category(item: &sem::DataItem, kind: &Kind) -> &'static str {
         k if k.numeric_editing().is_some() => "NUMERIC-EDITED",
         Kind::National | Kind::RightNational => "NATIONAL",
         Kind::NationalEdited(_) => "NATIONAL-EDITED",
-        Kind::Dbcs => "DBCS",
+        Kind::Dbcs(_) => "DBCS",
         Kind::Edited(_) => "ALPHANUMERIC-EDITED",
         _ if is_alphabetic => "ALPHABETIC",
         _ => "ALPHANUMERIC",

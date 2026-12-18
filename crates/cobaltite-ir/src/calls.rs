@@ -353,7 +353,7 @@ impl Lowerer<'_> {
             // Only IBM has them.
             Kind::National | Kind::RightNational => p.size == 2 && !self.program.items[item].is_group(),
             Kind::Pointer(_) | Kind::Object => true,
-            Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs => false,
+            Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(_) => false,
         };
         if is_right {
             return Ok(p);

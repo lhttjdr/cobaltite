@@ -235,11 +235,12 @@ fn floating_key<T>(name: &Tree) -> Result<T> {
     error(name, format!("not supported: the key {}, which is in floating point", upper(name)))
 }
 
-/// Those which the manual does not permit.
+/// Those which the manual does not permit. A key of class DBCS of Micro Focus is compared as in a relation
+/// condition (HRLHLHPDFC04), by its bytes, whatever the collating sequence (HRLHLHDBCS0ZU902).
 fn check_key(kind: &Kind, node: &Rc<Tree>) -> Result<()> {
     match kind {
         Kind::Number(Number { repr: Repr::National(_), .. }) => error(node, "a key cannot be a number with USAGE NATIONAL"),
-        Kind::Dbcs => error(node, "a key cannot have DBCS characters"),
+        Kind::Dbcs(None) => error(node, "a key cannot have DBCS characters"),
         _ => Ok(()),
     }
 }

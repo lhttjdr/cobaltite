@@ -36,48 +36,6 @@ Their local patches (A), which they offer as pull requests with tests:
   4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
   and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
   other columns already follow SOURCETABSTOP.
-- A3. `PIC N` as Shift_JIS DBCS under MF with `--encoding Shift_JIS`: padding and filling with the full-width space
-  X'8140', comparison padded with it, `N'...'` and `G'...'` literals, `VALUE N'...'`, and MOVE between alphanumeric
-  and DBCS by bytes. Their assumptions, not from a manual: X'8140' as the DBCS space of MF, and the bytewise MOVE.
-  Still refused there: ACCEPT into `PIC N`, class conditions of `PIC N`, sorting by `PIC N`, and a comparison of DBCS
-  with other classes (8 programs).
-  Second check (2026-12-19), against the LRM of Enterprise Developer 2.1 (en) and 11.0 (ja) and the directives of
-  Visual COBOL 11.0 (ja). The bytewise MOVE holds only without NCHAR. Two chapters apply, chosen by directives:
-  - NCHAR or JAPANESE (HRCDRHCDIR4J, HRCDRHCDIR8V; default NONCHAR; NCHAR and DBCS exclude each other) turns on
-    the chapter "Micro Focus Extensions for Double-Byte Character Support" (HRLHLHEDBC01). There `PIC N` is class
-    NCHAR (HRLHLHEDBC0O). MOVE from alphanumeric to NCHAR converts each single-byte character into the matching
-    double-byte one and keeps double-byte characters (HRLHLHEDBC0Y, G1). No page gives the table, and the
-    directive page adds that with NCHAR"2" each X'20' becomes one DBCS space, with NCHAR"1" each X'2020'. MOVE
-    from NCHAR to alphanumeric is bytewise, padded with SBCS spaces (G2). The DBCS space is X'8140' in Shift JIS
-    and X'A1A1' in EUC (insertion character B, HRLHLHEDBC0N). NCHAR"2" sets DBSPACE.
-  - DBCS (HRCDRHCDIR2I; DBCS"3" allows `PIC N`, `PIC G` and N literals; default DBCS"3" on Windows, NODBCS
-    on UNIX) gives the chapter "Double-Byte Character Set Support" (HRLHLHDBCS01). There `PIC N` is class DBCS,
-    with DISPLAY-1 optional (HRLHLHDBCS0T, HRLHLHDBCS0W). NSYMBOL"DBCS", the default, also makes `PIC N` without
-    USAGE DISPLAY-1, while NSYMBOL"NATIONAL" makes it national (HRCDRHCDIR8A). As an MF extension, DBCS,
-    alphanumeric and alphabetic items mix in MOVE with no conversion, padded with DBCS spaces (HRLHLHDBCS16). The
-    DBCS space is "the one the system provides" with DBSPACE (the default from MF"8" on) and X'2020' with
-    NODBSPACE (HRCDRHCDIR2J). So X'8140' holds for Shift JIS, from HRLHLHEDBC0N.
-  - Comparisons: in both chapters, binary by the bit patterns, PROGRAM COLLATING SEQUENCE ignored, and the shorter
-    operand padded with DBCS spaces (HRLHLHEDBC0T, HRLHLHDBCS0ZU902). The DBCS chapter requires each operand to be
-    a group or of class DBCS, with no MF relaxation (11.0 too), so DBCS against an elementary alphanumeric item is
-    not allowed there. The NCHAR page leaves that sentence out but says nothing else about other classes:
-    silent, and the refusal holds.
-  - SORT and MERGE keys are compared by the rules of relation conditions (HRLHLHPDFC04), so a `PIC N` key is
-    defined: bytes in binary order. The refusal (`sorting.rs`, "a key cannot have DBCS characters") is not
-    required by the manual, once the items themselves are supported.
-  - Class conditions: under NCHAR only JAPANESE, true for double-byte Japanese or half-width katakana
-    (HRLHLHEDBC0U; 2.1 adds all spaces). Under DBCS: DBCS, KANJI and JAPANESE. With CHARSET"ASCII", DBCS and KANJI
-    "use an OS call" (HRLHLHDBCS0ZU903, 11.0; in 2.1 "not supported"), and with NSYMBOL"NATIONAL" they are an
-    error. Which characters are valid is the OS's, so the refusal holds.
-  - ACCEPT (Format 1): under NCHAR, single-byte characters are not converted (HRLHLHEDBC0V); under DBCS, DBCS data
-    can be entered only into a DBCS item (HRLHLHDBCS11). Neither page says how a short line is padded, so the
-    refusal holds.
-  - Cobaltite now refuses all of these for MF, whatever the directives: `PIC N`, `PIC G`, DISPLAY-1, NCHAR and
-    JAPANESE (`national.rs` `needs_national`, `lower.rs`), and N and G literals. The reason given in
-    compatibility.md ("National and DBCS items of Micro Focus": the manuals "do not tell how they are ... compared or
-    converted from other classes") is out of date. What is really missing is the code page (that of the locale,
-    unless `--encoding` gives it), the NCHAR conversion table, and the directives the programs were compiled with.
-    Under DBCS without NCHAR, with Shift JIS given, MOVE, comparison and SORT are defined by the pages above.
 - A5. MF filename mapping: done for literals, data items and `ASSIGN TO EXTERNAL name` (compatibility.md,
   "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
   - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",

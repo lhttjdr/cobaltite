@@ -651,7 +651,8 @@ characters of one byte into them in a `MOVE` from other items, but of two bytes 
 
 #### National and DBCS items of Micro Focus
 
-For Micro Focus they are refused too, with this reason. What its manuals tell:
+For Micro Focus national items are refused too, with this reason; DBCS items with the directive `DBCS` are
+supported, see below. What its manuals tell of national items:
 - `USAGE NATIONAL` is UTF-16 (HRLHLHPDF40Q from 6.0 on; HHNLCHUNIC01), in the byte order of the
   machine, which is the low byte first on Intel, unless the directive `UNICODE"PORTABLE"` is given
   (HHNLCHUNIC03; HRCDRHCDIR8B); as these items are refused, `UNICODE"PORTABLE"` changes nothing
@@ -667,14 +668,43 @@ HRLHLHPDF801), how it is compared, with which collating sequence, and with alpha
 HRLHLHPDF60C), and how alphanumeric items and numbers become national in a `MOVE`. Up to 4.0 that `MOVE` is
 not allowed, with no conversion; from 5.0 on the table of HRLHLHPDFA02 allows it, but no rule says how.
 `ZERO` and `LOW-VALUE` are not given for national items. Two pages disagree on what `PIC N` is: USAGE
-(HRLHLHPDF40Q) makes it national, HRLHLHCLANU950 makes it `DISPLAY-1`; `NSYMBOL` settles that. DBCS items
-are padded and compared with the space of two bytes of the code page, which is not known. We looked in the
+(HRLHLHPDF40Q) makes it national, HRLHLHCLANU950 makes it `DISPLAY-1`; `NSYMBOL` settles that. We looked in the
 Japanese manuals of Visual COBOL and Enterprise Developer 3.0 to 11.0, with the pages on Unicode of the
 Programmer's Guide (HHNLCHUNIC01 to 05) and the directives `NATIONAL`, `NSYMBOL`, `UNICODE`, `NCHAR` and `DBCS`
 of 5.0, 8.0 and 11.0, in Net Express 3.0 to 4.0, Server Express 1.0 to 5.0 and Object COBOL 4.1. Net Express
 4.0 is the first with national literals and `USAGE NATIONAL`; the older ones only have `NATIONAL-OF`,
 `DISPLAY-OF` and `CHAR-NATIONAL`. Moves between national items alone could be executed, but a program cannot
 show or compare them.
+
+With the directive `DBCS`, the chapter "DBCS Support" of the Language Reference applies (HRLHLHDBCS01), and
+its items are supported: `PIC N` without `USAGE`, which is DBCS with `NSYMBOL"DBCS"`, the default
+(HRCDRHCDIR8A), or with `USAGE DISPLAY-1`, `PIC G`, and `N"…"` and `G"…"` literals (HRLHLHDBCS0T, HRLHLHDBCS0W).
+`DBCS"3"` allows all of them, `DBCS"2"` only `PIC G` and G literals (HRCDRHCDIR2I). The program gives the level,
+or the default does, which is `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). So the rules must tell
+the `platform` (see semantic-rules.md); without it these items are refused. On UNIX they are refused unless the
+program gives `DBCS` or `NODBCS`, as the default dialect, `DIALECT"MF"`, sets `DBCS"3"` (HRCDRHCDIR2P,
+HRCDRHCDIRB7), against that page. `SAA`, `VSC2"2"`, `VSC2"3"` and `MF"7"` set `DBCS"2"`; `COBOL370`, `MF"8"` and
+higher, and `XOPEN` set `DBCS"3"` (HRCDRHCDIR2I). The characters are in the code page of the source, which
+`--encoding` gives, Shift_JIS or EUC-JP; without it these items are refused. With `DBSPACE`, the default above
+`MF"7"`, the DBCS space is X'8140' in Shift JIS and X'A1A1' in EUC (HRLHLHEDBC0N); with `NODBSPACE` it is x"2020"
+(HRCDRHCDIR2J). `DBSPACE"MIXED"` is refused, as its page does not tell which spaces it pads with.
+- `MOVE`: DBCS items mix with alphanumeric and alphabetic items, with the bytes as they are, and a DBCS receiver
+  is padded with DBCS spaces (HRLHLHDBCS16). Refused: an alphanumeric receiver which would be padded, as the page
+  pads it with DBCS spaces too; padding with an odd number of bytes; a DBCS literal moved to an item which is not
+  DBCS.
+- The `VALUE` of a DBCS item is a DBCS literal or `SPACE` (HRLHLHDBCS0X, HRLHLHDBCS01U777).
+- A DBCS item can be where an alphanumeric item can (HRLHLHDBCS01S010): `DISPLAY` shows its bytes, and
+  `INITIALIZE` fills it with DBCS spaces (HRLHLHDBCS14). Reference modification counts DBCS characters.
+- Comparisons are binary, by the bytes, whatever the `PROGRAM COLLATING SEQUENCE`, and the shorter operand is
+  padded with DBCS spaces. Each operand is a DBCS item, a group, a DBCS literal or `SPACE` (HRLHLHDBCS0ZU902).
+- `SORT` keys with DBCS characters are compared in the same way (HRLHLHPDFC04).
+
+Still refused: the class conditions `DBCS`, `KANJI` and `JAPANESE`, which call the operating system
+(HRLHLHDBCS0ZU903); `ACCEPT` into a DBCS item, whose padding the page does not tell (HRLHLHDBCS11); DBCS literals
+with `DBCSSOSI` (HRCDRHCDIR8M) and anywhere but in `VALUE`, `MOVE` and relation conditions; level-88 items of DBCS
+items; DBCS items without a `VALUE` with `INIT-BY-TYPE`, whose page does not list them (GUID-FC6FFD2F); `STRING`,
+`UNSTRING` and `INSPECT` with DBCS items; `NODBCS` and `DBCS"1"`, which no page describes (tests in
+`micro_focus_dbcs.rs`).
 
 Items with `USAGE NCHAR` or `JAPANESE`, the extensions of Micro Focus for characters of two bytes, take two
 bytes for each `N`, `B`, `/` and `0` of their picture, and `SYNCHRONIZED` is ignored (HRLHLHEDBC0N,
