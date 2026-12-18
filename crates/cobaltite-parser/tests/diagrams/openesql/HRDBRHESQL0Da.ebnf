@@ -1,0 +1,6 @@
+id: HRDBRHESQL0Da
+page: HRDBRHESQL0D DISCONNECT
+versions: 11.0
+place: procedure
+---
+EXEC SQL DISCONNECT { name | ALL | CURRENT | DEFAULT } END-EXEC

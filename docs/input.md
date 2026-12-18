@@ -869,6 +869,7 @@ any, they are those of MODE=ORACLE.
 | `NESTED` | NO: the SQLCA, ORACA and SQLDA of `EXEC SQL INCLUDE` are not GLOBAL (2-17, 14-23); see above. |
 | `ORACA` | YES: the ORACA is filled (8-17); see above. Also in `EXEC ORACLE OPTION`. |
 | `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
+| `MEMFORPREFETCH` | Nothing, as `PREFETCH`: the memory for the rows which OPEN fetches ahead, for the speed of single row fetches, no default (Programmer's Guide 12.2, 14-35, 14-36). Also in `EXEC ORACLE OPTION`. From 12.1 on, so refused for an older release (`--sql oracle:11.2`); 0 to 4294967294 (the tables of options of 12.1 to 26). |
 | `PREFETCH` | Nothing: it only saves round trips to the server, as OPEN fetches rows ahead (5-13, 14-26). Also in `EXEC ORACLE OPTION`. No guide from 8.1.5 to 26 says that an error of a later row then comes at the OPEN. The guides allow 0 to 9999; from 11.1 on the section on scrollable cursors gives 65535 (Programmer's Guide 11.1, 5-16), against the 9999 of the page of the option (14-30), so 10000 to 65535 are refused. |
 
 With UNSAFE_NULL=NO, the default, a NULL without an indicator ends the statement with SQLCODE -1405 and
@@ -883,7 +884,7 @@ NULL counts (8-9).
 
 Options which only change the listing, the messages or how fast the program runs, such as
 HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow
-together. `EXEC ORACLE OPTION` in the source can only have ORACA, PREFETCH and those which do nothing, as the
+together. `EXEC ORACLE OPTION` in the source can only have ORACA, PREFETCH, MEMFORPREFETCH and those which do nothing, as the
 manual takes the others above only from the command line or a configuration file. With MODE=ANSI14 the
 manual says on 3-11 and 3-12 that COMMIT and ROLLBACK close all cursors, but its Table 14-1 that
 CLOSE_ON_COMMIT is NO: such a cursor may be closed, and a FETCH of it needs an answer in the

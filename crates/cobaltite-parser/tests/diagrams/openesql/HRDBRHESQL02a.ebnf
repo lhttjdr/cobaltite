@@ -1,0 +1,10 @@
+id: HRDBRHESQL02a
+page: HRDBRHESQL02 BEGIN DECLARE SECTION
+versions: 11.0
+place: working-storage
+template: {}
+template: 01 HV1 PIC X.
+template: EXEC SQL END DECLARE SECTION END-EXEC
+note: the page puts the host variables between it and END DECLARE SECTION (HRDBRHESQL0E), in the data division
+---
+EXEC SQL BEGIN DECLARE SECTION END-EXEC

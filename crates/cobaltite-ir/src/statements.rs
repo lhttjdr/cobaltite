@@ -328,7 +328,8 @@ impl Lowerer<'_> {
             }
             "stopStatement" => match parts(&s).as_slice() {
                 [_, Part::Node(n)] if n.is_node_named("literal") => {
-                    let text = match self.operand(n)? {
+                    // [MF] Also a DBCS literal, shown as it is (HRLHLHDBCS18, HRLHLHDBCS01S014).
+                    let text = match self.operand_or_dbcs_literal(n)?.0 {
                         // As it is written.
                         Operand::Number(..) => Operand::Text(text_of(n).bytes().map(cobaltite_runtime::charset::local).collect()),
                         Operand::Figurative(Figurative::All(_) | Figurative::AllNational(_)) | Operand::National(_) => {

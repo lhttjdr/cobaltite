@@ -1,0 +1,7 @@
+id: HRDBRHESQL05a
+page: HRDBRHESQL05 CLOSE
+versions: 11.0
+place: procedure
+note: the diagram has an empty optional part after cursor_name, which the page does not explain; it is left out
+---
+EXEC SQL [ AT db_name ] CLOSE cursor_name END-EXEC

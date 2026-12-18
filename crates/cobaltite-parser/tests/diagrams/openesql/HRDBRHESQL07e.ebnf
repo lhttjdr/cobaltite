@@ -1,0 +1,6 @@
+id: HRDBRHESQL07e
+page: HRDBRHESQL07 CONNECT, format 5
+versions: 11.0
+place: procedure
+---
+EXEC SQL CONNECT DSN input_connection [ RETURNING output_connection ] END-EXEC

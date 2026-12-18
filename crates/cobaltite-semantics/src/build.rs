@@ -39,7 +39,7 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
             };
             let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned);
             p.refused.extend(options.refused());
-            oracle_options(&c, &mut p.refused);
+            oracle_options(&c, &mut p.refused, model.oracle.release);
             if parent.is_none() {
                 for t in crate::syntax::line_end_literals_past_margin(&c.tokens_after_preprocessing()) {
                     let at = c.find(&t).unwrap_or_else(|| c.clone());
@@ -195,6 +195,60 @@ impl Program {
                 }
             }
         }
+        self.dynamic_items(before);
+    }
+
+    /// [MF] The item of ASSIGN TO DYNAMIC which the program does not declare: "プログラムでデータ項目が明示的に
+    /// 宣言されていない場合は、PICTURE 句 PIC X(255) を使用して、コンパイラがデータ項目を自動的に作成します"
+    /// (ファイル名の動的割り当て, BKFHFHNAMES005 of Enterprise Developer 11.0). It is in the working-storage section,
+    /// as an item of level 77 without VALUE.
+    fn dynamic_items(&mut self, before: &[Program]) {
+        if self.settings.rules.run.variable_contents != Some(cobaltite_rules::VariableContents::MicroFocus) {
+            return;
+        }
+        for f in 0..self.files.len() {
+            let Some(assign) = self.files[f].select.as_ref().and_then(|s| first_below(s, "assignToClause")) else { continue };
+            let dynamic = assign.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"));
+            let Some(node) = assign.children_named("name").last().cloned().filter(|_| dynamic) else { continue };
+            let name = name_of(&node);
+            if !is_word(&name) || self.names.contains_key(&name) || is_global_around(self.parent, before, &name) {
+                continue;
+            }
+            let item = DataItem {
+                level: 77,
+                name: Some(name.clone()),
+                node: node.clone(),
+                name_node: Some(node),
+                parent: None,
+                children: Vec::new(),
+                section: Section::WorkingStorage,
+                file: None,
+                picture: Some(made_up("X(255)")),
+                usage: Usage::Display,
+                sign: None,
+                occurs: None,
+                redefines: None,
+                renames: None,
+                synchronized: false,
+                synchronized_itself: false,
+                utf32: false,
+                national_group: false,
+                justified: false,
+                blank_when_zero: false,
+                global: false,
+                external: false,
+                value: None,
+                value_clause: None,
+                type_of: None,
+                copy_of: None,
+                incomplete: false,
+                after_gap: false,
+                layout: None,
+            };
+            let id = self.items.len();
+            self.define(&name, Definition::Item(id));
+            self.items.push(item);
+        }
     }
 
     fn environment(&mut self, node: &Rc<Tree>) {
@@ -295,8 +349,13 @@ impl Program {
 
     /// CURRENCY SIGN IS literal [WITH PICTURE SYMBOL literal]
     fn currency(&mut self, node: &Rc<Tree>) {
+        let is_dbcs_literal = |t: &str| ["G\"", "G'", "N\"", "N'"].iter().any(|p| t.to_uppercase().starts_with(p));
         let clause = first_below(node, "symbol").or_else(|| first_below(node, "sign"));
         let literal = clause.and_then(|c| first_below(&c, "literal"));
+        // [MF] A DBCS literal cannot be the currency sign (HRLHLHDBCS0P), nor a national one.
+        if let Some(l) = literal.as_ref().filter(|l| is_dbcs_literal(&text_of(l))) {
+            return self.issue(Certainty::Sure, l, format!("{} cannot be the currency sign, as a DBCS literal cannot be one (HRLHLHDBCS0P)", text_of(l)));
+        }
         let symbol = literal.map(|l| text_of(&l)).and_then(|t| t.trim_matches(['"', '\'']).chars().next());
         if let Some(c) = symbol {
             if self.pictures.currency == pictures(&self.settings).currency {
@@ -1542,16 +1601,22 @@ pub fn oracle_option(exec: &Tree) -> Option<(String, String)> {
 /// it does. The others are for the listing, for messages, or for how fast it runs: of those which
 /// can be inline (G Table 14-2), ERRORS, HOLD_CURSOR, LTYPE, MAXLITERAL, MAXOPENCURSORS,
 /// RELEASE_CURSOR, SQLCHECK and XREF, and PREFETCH with a value which the guides allow (see
-/// [`prefetch`](cobaltite_rules::oracle::prefetch)). ORACA=YES and NO are followed where the
+/// [`prefetch`](cobaltite_rules::oracle::prefetch)), and MEMFORPREFETCH so
+/// from 12.1 on ([`memforprefetch`](cobaltite_rules::oracle::memforprefetch)). ORACA=YES and NO are followed where the
 /// statements are lowered (G 14-24, 14-6).
-fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>) {
-    use cobaltite_rules::oracle::{not_inline, prefetch, ONLY_HOW};
+fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, release: u16) {
+    use cobaltite_rules::oracle::{memforprefetch, not_inline, prefetch, ONLY_HOW};
     for c in node.children().into_iter().filter(|c| !is_unit(c)) {
         match oracle_option(&c) {
             Some((name, value)) if ONLY_HOW.contains(&name.as_str()) || (name == "ORACA" && matches!(value.as_str(), "YES" | "NO")) => {}
             Some((name, value)) if name == "PREFETCH" => {
                 if let Err(why) = prefetch(&value) {
                     refused.push((c, format!("not supported: EXEC ORACLE OPTION (PREFETCH={value}), as {why}")));
+                }
+            }
+            Some((name, value)) if name == "MEMFORPREFETCH" => {
+                if let Err(why) = memforprefetch(&value, release) {
+                    refused.push((c, format!("not supported: EXEC ORACLE OPTION (MEMFORPREFETCH={value}), as {why}")));
                 }
             }
             Some((name, value)) if not_inline(&name).is_some() => {
@@ -1564,7 +1629,7 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>) {
                 let text = c.all_text().split_whitespace().collect::<Vec<_>>().join(" ");
                 refused.push((c, format!("not supported: {text}, as only that on a line of its own is followed")));
             }
-            None => oracle_options(&c, refused),
+            None => oracle_options(&c, refused, release),
         }
     }
 }

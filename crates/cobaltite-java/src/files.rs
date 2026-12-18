@@ -200,9 +200,9 @@ impl Translator<'_> {
                 Mapping::Allocated(Allocated::LineSequential) => ".allocatedAs(CobolFile.Allocated.LINE_SEQUENTIAL)".to_string(),
                 Mapping::Allocated(Allocated::Vsam) => ".allocatedAs(CobolFile.Allocated.VSAM)".to_string(),
                 Mapping::ByName => String::new(),
-                Mapping::MicroFocus { external, windows } => {
+                Mapping::MicroFocus { external, windows, item } => {
                     let windows = windows.map_or("null".to_string(), |w| format!("Boolean.{}", if w { "TRUE" } else { "FALSE" }));
-                    format!(".mappedByMicroFocus({external}, {windows})")
+                    format!(".mappedByMicroFocus({external}, {windows}, {item})")
                 }
             };
             let class = if file.keyed.is_some() { "KeyedFile" } else { "CobolFile" };

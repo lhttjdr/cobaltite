@@ -1,0 +1,10 @@
+id: HRDBRHESQL0Ia
+page: HRDBRHESQL0I FETCH
+versions: 11.0
+place: procedure
+note: the diagram ends in `END EXEC`, which is END-EXEC in every other diagram and in the examples of the page
+---
+EXEC SQL [ FOR :host_integer ] [ AT db_name ] FETCH [ PREVIOUS | LAST | PRIOR | FIRST | NEXT ] cursor_name
+  [ USING DESCRIPTOR :sqlda_struct
+  | INTO { :hvar | :hvar ~ :ivar | :hvar [ INDICATOR ] :ivar } [ "," { :hvar | :hvar ~ :ivar | :hvar [ INDICATOR ] :ivar } ] ...
+  ] END-EXEC
