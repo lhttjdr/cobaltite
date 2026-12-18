@@ -408,8 +408,8 @@ impl Lowerer<'_> {
                     let name = item.name.as_deref().unwrap_or("FILLER");
                     match &kind {
                         // [MF] A DBCS literal or SPACE (HRLHLHDBCS16, HRLHLHDBCS01U777).
-                        Kind::Dbcs(Some(_)) if *is_dbcs || matches!(value, Operand::Figurative(Figurative::Space)) => {}
-                        Kind::Dbcs(Some(_)) => {
+                        Kind::Dbcs(Some(_), _) if *is_dbcs || matches!(value, Operand::Figurative(Figurative::Space)) => {}
+                        Kind::Dbcs(Some(_), _) => {
                             return error(node, format!("this cannot be moved to {name}, which is of class DBCS: only a DBCS literal or SPACE can (HRLHLHDBCS16, HRLHLHDBCS01U777)"));
                         }
                         _ => check_move(value, name, &kind, node)?,
@@ -486,7 +486,8 @@ impl Lowerer<'_> {
         }
         items.extend(waiting.into_iter().map(|i| (i, None)));
         let Some(into) = into else { return unsupported(s) };
-        if !matches!(&*into.kind, Kind::Text | Kind::National | Kind::Dbcs(Some(_))) {
+        // Neither edited nor JUSTIFIED.
+        if !matches!(&*into.kind, Kind::Text | Kind::National | Kind::Dbcs(Some(_), cobaltite_runtime::DbcsForm::Left)) {
             return error(s, format!("{} cannot be the target of STRING", into.name));
         }
         let space = dbcs_space(&into.kind);
@@ -541,7 +542,7 @@ impl Lowerer<'_> {
         if matches!(&*from.kind, Kind::Number(_) | Kind::Floating(_)) {
             return error(s, format!("{} is a number, which UNSTRING cannot take apart", from.name));
         }
-        if matches!(*from.kind, Kind::Dbcs(None)) {
+        if matches!(*from.kind, Kind::Dbcs(None, _)) {
             return error(s, format!("not supported: UNSTRING of {}, which has DBCS characters", from.name));
         }
         let space = dbcs_space(&from.kind);
@@ -568,10 +569,10 @@ impl Lowerer<'_> {
     fn receiver(&self, node: &Rc<Tree>) -> Result<Place> {
         let place = self.changed(node)?;
         match &*place.kind {
-            Kind::Edited(_) | Kind::NationalEdited(_) => {
+            Kind::Edited(_) | Kind::NationalEdited(_) | Kind::Dbcs(_, cobaltite_runtime::DbcsForm::Edited(_)) => {
                 error(node, format!("not supported: UNSTRING into the edited {}", place.name))
             }
-            Kind::Dbcs(None) => error(node, format!("not supported: {} here, which has DBCS characters", place.name)),
+            Kind::Dbcs(None, _) => error(node, format!("not supported: {} here, which has DBCS characters", place.name)),
             Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)) || n.scale < 0 => {
                 error(node, format!("{} has to have USAGE DISPLAY here", place.name))
             }
@@ -704,7 +705,7 @@ impl Lowerer<'_> {
     /// for them (HRLHLHDBCS16).
     fn replacement<'r>(&self, item: &sem::DataItem, kind: &Kind, all: &'r [(String, Operand, Rc<Tree>, bool)]) -> Result<Option<&'r (String, Operand, Rc<Tree>, bool)>> {
         let name = item.name.as_deref().unwrap_or("FILLER");
-        if let Kind::Dbcs(Some(_)) = kind {
+        if let Kind::Dbcs(Some(_), _) = kind {
             let mut found = all.iter().filter(|r| matches!(r.0.as_str(), "DBCS" | "NATIONAL" | "NATIONAL-EDITED"));
             let first = found.next();
             if let (Some(_), Some(r)) = (first, found.next()) {
@@ -728,7 +729,7 @@ fn category(item: &sem::DataItem, kind: &Kind) -> &'static str {
         k if k.numeric_editing().is_some() => "NUMERIC-EDITED",
         Kind::National | Kind::RightNational => "NATIONAL",
         Kind::NationalEdited(_) => "NATIONAL-EDITED",
-        Kind::Dbcs(_) => "DBCS",
+        Kind::Dbcs(..) => "DBCS",
         Kind::Edited(_) => "ALPHANUMERIC-EDITED",
         _ if is_alphabetic => "ALPHABETIC",
         _ => "ALPHANUMERIC",
@@ -747,7 +748,7 @@ fn operands_mut(p: &mut Phrase) -> impl Iterator<Item = &mut Operand> {
 /// [MF] The DBCS space of an item of class DBCS of the directive DBCS.
 fn dbcs_space(kind: &Kind) -> Option<[u8; 2]> {
     match kind {
-        Kind::Dbcs(space) => *space,
+        Kind::Dbcs(space, _) => *space,
         _ => None,
     }
 }

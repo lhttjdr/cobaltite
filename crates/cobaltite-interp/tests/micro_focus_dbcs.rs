@@ -173,8 +173,6 @@ fn refusals() {
     // INIT-BY-TYPE does not list DBCS items (GUID-FC6FFD2F).
     refused_in("INIT-BY-TYPE", "    DISPLAY X", "GUID-FC6FFD2F");
     // DBCS literals only where the manual tells what is done with them.
-    // CALL and CANCEL by a name of DBCS characters (HRLHLHDBCS12, HRLHLHDBCS13 allow it): not done.
-    refused_in("", "    CALL G\"日\"", "only in VALUE, MOVE, relation conditions");
     refused_in("", "    INSPECT N REPLACING ALL ZERO BY SPACE", "HRLHLHDBCS01U777");
     refused_in("", "    MOVE N\"日\" TO X", "HRLHLHDBCS16");
     refused_in("", "    MOVE 1 TO N", "HRLHLHDBCS16");
@@ -307,21 +305,94 @@ fn literals_which_special_names_refuse() {
     }
 }
 
-/// What the pages allow, but is not done: names of programs and files of DBCS characters in CANCEL,
-/// CALL and ASSIGN (HRLHLHDBCS12, HRLHLHDBCS13, HRLHLHDBCS0Q), JUSTIFIED DBCS items (HRLHLHDBCS0S), DBCS
-/// edited items (HRLHLHDBCS0T), and DBCS literals as arguments of functions. A PROGRAM-ID of DBCS characters
-/// is no longer forbidden (HRLHLHDBCS0L), and is taken as other names are.
+/// JUSTIFIED applies to DBCS items too (HRLHLHDBCS0S): what is moved is put on the right, padded with
+/// DBCS spaces on the left, and cut on the left, as for an alphanumeric item. A VALUE is not justified.
 #[test]
-fn not_done() {
+fn justified() {
+    let data = "01 N PIC N(3) JUSTIFIED.\n01 G PIC G(2) USAGE DISPLAY-1 JUST RIGHT VALUE G\"日\".";
+    let procedure = "    DISPLAY G\n    MOVE N\"日\" TO N\n    DISPLAY N\n    MOVE N\"日あ本日\" TO N\n    DISPLAY N\n\
+                     \x20   MOVE G\"あ\" TO G\n    DISPLAY G";
+    let expected = bytes(&[&NICHI, &SPACE, b"\n", &SPACE, &SPACE, &NICHI, b"\n", &A, &HON, &NICHI, b"\n", &SPACE, &A, b"\n"]);
+    assert_eq!(shown(&source("", "", data, procedure), SJIS), expected);
+    // STRING needs a receiving item which is not justified.
+    let string = source("", "", "01 N PIC N(3) JUSTIFIED.", "    STRING N\"日\" DELIMITED SIZE INTO N");
+    refused(&string, Some(Platform::Windows), Some(SJIS), "cannot be the target of STRING");
+}
+
+/// DBCS-edited items: G and B in any order, B a DBCS space put in by simple insertion, and each a
+/// character of two bytes (HRLHLHDBCS0T). Edited items are not justified, and N cannot be with B, nor
+/// anything but G, B and N in the picture of a DBCS item.
+#[test]
+fn edited() {
+    let data = "01 E PIC GBG USAGE DISPLAY-1.\n01 F PIC G(2)BG USAGE DISPLAY-1 VALUE G\"日あ本日\".";
+    let procedure = "    DISPLAY F\n    MOVE G\"日本\" TO E\n    DISPLAY E\n    MOVE G\"あ\" TO E\n    DISPLAY E\n\
+                     \x20   MOVE G\"日本あ\" TO F\n    DISPLAY F\n    MOVE SPACE TO E\n    DISPLAY E\n    MOVE ALL G\"本\" TO E\n    DISPLAY E";
+    let expected = bytes(&[
+        &NICHI, &A, &HON, &NICHI, b"\n", // The VALUE as it is.
+        &NICHI, &SPACE, &HON, b"\n",
+        &A, &SPACE, &SPACE, b"\n",
+        &NICHI, &HON, &SPACE, &A, b"\n",
+        &SPACE, &SPACE, &SPACE, b"\n",
+        &HON, &SPACE, &HON, b"\n",
+    ]);
+    assert_eq!(shown(&source("", "", data, procedure), SJIS), expected);
     let win = Some(Platform::Windows);
-    let literal = "only in VALUE, MOVE, relation conditions";
-    refused(&source("", "", "01 X PIC X.", "    CANCEL G\"日\""), win, Some(SJIS), literal);
-    refused(&source("", "", "01 X PIC X.", "    DISPLAY FUNCTION LENGTH(G\"日本\")"), win, Some(SJIS), literal);
-    let file = source("", "INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO G\"日\".", "01 X PIC X.", "    OPEN INPUT F")
-        .replace("WORKING-STORAGE SECTION.", "FILE SECTION.\n       FD F.\n       01 R PIC X.\n       WORKING-STORAGE SECTION.");
-    refused(&file, win, Some(SJIS), literal);
-    refused(&source("", "", "01 N PIC N(2) JUSTIFIED.", "    MOVE SPACE TO N"), win, Some(SJIS), "justified or edited");
-    refused(&source("", "", "01 G PIC GBG USAGE DISPLAY-1.", "    MOVE SPACE TO G"), win, Some(SJIS), "justified or edited");
+    refused(&source("", "", "01 E PIC GBG USAGE DISPLAY-1 JUSTIFIED.", "    MOVE SPACE TO E"), win, Some(SJIS), "is edited, and cannot be JUSTIFIED");
+    refused(&source("", "", "01 E PIC NBN USAGE DISPLAY-1.", "    MOVE SPACE TO E"), win, Some(SJIS), "B with N, which only G can have (HRLHLHDBCS0T)");
+    refused(&source("", "", "01 E PIC GX USAGE DISPLAY-1.", "    MOVE SPACE TO E"), win, Some(SJIS), "can only have G, B and N (HRLHLHDBCS0T)");
+    let unstring = source("", "", "01 E PIC GBG USAGE DISPLAY-1.\n01 G PIC G(2) USAGE DISPLAY-1.", "    UNSTRING G INTO E");
+    refused(&unstring, win, Some(SJIS), "UNSTRING into the edited E");
+}
+
+/// A DBCS literal is the name of a program in CALL and CANCEL, as MF no longer forbids it, nor names of
+/// programs of DBCS characters (HRLHLHDBCS12, HRLHLHDBCS13, and HRLHLHDBCS0L for the PROGRAM-ID). That
+/// of an item of class DBCS is not taken, as the page does not tell whether its DBCS spaces at the end
+/// belong to the name.
+#[test]
+fn names_of_programs() {
+    let lines = |text: &str| text.lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let calling = lines(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    CALL G\"日本\"\n    CALL \"日本\"\n\
+         \x20   CANCEL G\"日本\"\n    DISPLAY \"A\"\n    STOP RUN.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. 日本.\nPROCEDURE DIVISION.\n    DISPLAY \"B\"\n    GOBACK.\nEND PROGRAM 日本.\nEND PROGRAM T.",
+    );
+    assert_eq!(shown(&calling, SJIS), b"B\nB\nA\n");
     let named = source("", "", "01 X PIC X.", "    DISPLAY \"A\"").replace("PROGRAM-ID. T.", "PROGRAM-ID. 日本.");
     assert_eq!(shown(&named, SJIS), b"A\n");
+    let item = source("", "", "01 G PIC G(2) USAGE DISPLAY-1 VALUE G\"日本\".", "    CALL G");
+    refused(&item, Some(Platform::Windows), Some(SJIS), "which is of class DBCS, as HRLHLHDBCS12 does not tell");
+}
+
+/// ASSIGN can have a DBCS literal, as MF no longer forbids it (HRLHLHDBCS0Q): the name of the file is
+/// that of its characters, as with an alphanumeric literal of them.
+#[test]
+fn names_of_files() {
+    let file = |to: &str| {
+        source("", &format!("INPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO {to}."), "01 X PIC X.", "    DISPLAY \"A\"")
+            .replace("WORKING-STORAGE SECTION.", "FILE SECTION.\n       FD F.\n       01 R PIC X.\n       WORKING-STORAGE SECTION.")
+    };
+    let assigned = |to: &str| {
+        let programs = lowered(&file(to), Some(Platform::Windows), Some(SJIS)).unwrap();
+        match &programs[0].files[0].assigned {
+            cobaltite_ir::Operand::Text(t) => t.clone(),
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(assigned("G\"日本\""), assigned("\"日本\""));
+    // Not the bytes of the DBCS literal in Shift JIS, but those of its characters, here in UTF-8.
+    assert_eq!(assigned("G\"日本\""), "日本".as_bytes());
+    assert_ne!(assigned("G\"日本\""), bytes(&[&NICHI, &HON]));
+}
+
+/// LENGTH and BYTE-LENGTH of a DBCS literal (HRLHLHDBCS01S014) or item: in bytes, as for items of any
+/// class but national (HRLHLHPDF70O). Other functions do not take DBCS literals, as their pages do not tell
+/// whether they take the characters by one byte or by two, as REVERSE and UPPER-CASE would have to.
+#[test]
+fn lengths() {
+    let data = "01 G PIC G(3) USAGE DISPLAY-1.\n01 L PIC 99.";
+    let procedure = "    MOVE FUNCTION LENGTH(G\"日本\") TO L\n    DISPLAY L\n    MOVE FUNCTION LENGTH(G) TO L\n    DISPLAY L\n\
+                     \x20   MOVE FUNCTION BYTE-LENGTH(G\"日\") TO L\n    DISPLAY L";
+    assert_eq!(shown(&source("", "", data, procedure), SJIS), b"04\n06\n02\n");
+    let reverse = source("", "", "01 X PIC X(4).", "    MOVE FUNCTION REVERSE(G\"日本\") TO X");
+    refused(&reverse, Some(Platform::Windows), Some(SJIS), "only in VALUE, MOVE, relation conditions");
 }

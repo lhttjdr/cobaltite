@@ -388,7 +388,7 @@ fn has_valid_scaling(all: &[char], point: char, is_repeated: &dyn Fn(char) -> bo
 }
 
 /// `Z(3)9` as `ZZZ9`.
-fn expanded(picture: &str) -> Result<Vec<char>, String> {
+pub fn expanded(picture: &str) -> Result<Vec<char>, String> {
     let mut out: Vec<char> = Vec::new();
     let mut rest = picture.chars();
     while let Some(c) = rest.next() {

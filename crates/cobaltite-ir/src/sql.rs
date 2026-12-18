@@ -1998,7 +1998,7 @@ impl Lowerer<'_> {
         let (length, text) = (place(length)?, place(text)?);
         match (&*length.kind, &*text.kind) {
             (Kind::Number(n), Kind::Text) if n.scale == 0 => Ok(Some(HostValue::Varying { length, text })),
-            (Kind::Number(_), k) if k.is_national() || matches!(k, Kind::Dbcs(_)) => {
+            (Kind::Number(_), k) if k.is_national() || matches!(k, Kind::Dbcs(..)) => {
                 error(name, format!("not supported: {}, as a VARCHAR of PIC N or PIC G (Pro*COBOL Programmer's Guide 10.2, 4-21)", text_of(name)))
             }
             _ => unsupported(name),

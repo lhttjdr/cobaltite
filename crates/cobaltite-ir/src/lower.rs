@@ -9,7 +9,7 @@ use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
 use cobaltite_runtime::charset::{self, Charset};
-use cobaltite_runtime::{move_to, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
+use cobaltite_runtime::{move_to, DbcsForm, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
 use cobaltite_semantics as sem;
 use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, SqlPseudo, Target, Usage};
 
@@ -1118,7 +1118,7 @@ impl<'a> Lowerer<'a> {
             ref u if self.pointer_usage(u).is_some() => self.everywhere(i, vec![0; size]),
             _ => match self.kind_of(i) {
                 Ok(k) if k.numeric_editing().is_some() && !self.program.settings.osvs => self.everywhere(i, vec![charset::local(b' '); size]),
-                Ok(Kind::Dbcs(_)) => {
+                Ok(Kind::Dbcs(..)) => {
                     let name = item.name.clone().unwrap_or_default();
                     Err(Error { position: position(&item.node), text: format!("not supported: {name}, a DBCS item without a VALUE with INIT-BY-TYPE, as its page does not tell what such items have (GUID-FC6FFD2F)") })
                 }
@@ -1239,7 +1239,7 @@ impl<'a> Lowerer<'a> {
             _ => {}
         }
         // [MF] An item of class DBCS has a DBCS literal (HRLHLHDBCS0X).
-        let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_))).then_some(false));
+        let before = self.dbcs_literals.replace(matches!(*kind, Kind::Dbcs(Some(_), _)).then_some(false));
         let lowered = (|| -> Result<Operand> { Ok(match (self.floating_literal(one), &*kind) {
             (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
             (Some(_), _) if self.rules.is_limited() => {
@@ -1263,10 +1263,11 @@ impl<'a> Lowerer<'a> {
                 Some((*kind).clone())
             }
             Kind::Floating(_) => return error(&clause, "a number needs a numeric VALUE"),
-            Kind::Dbcs(None) => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
-            Kind::Dbcs(Some(_)) => match &literal {
-                Operand::Text(_) if is_dbcs_literal => Some((*kind).clone()),
-                Operand::Figurative(Figurative::Space) => Some((*kind).clone()),
+            Kind::Dbcs(None, _) => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
+            // Not edited, nor put to the right.
+            Kind::Dbcs(Some(space), _) => match &literal {
+                Operand::Text(_) if is_dbcs_literal => Some(Kind::Dbcs(Some(*space), DbcsForm::Left)),
+                Operand::Figurative(Figurative::Space) => Some(Kind::Dbcs(Some(*space), DbcsForm::Left)),
                 _ => return error(&clause, "an item of class DBCS needs a DBCS literal or SPACE as its VALUE (HRLHLHDBCS0X, HRLHLHDBCS01U777)"),
             },
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) => {
@@ -1565,7 +1566,7 @@ impl<'a> Lowerer<'a> {
         let what = match &kind {
             _ if !self.is_ebcdic() => None,
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
-            Kind::Dbcs(_) => Some("DBCS items"),
+            Kind::Dbcs(..) => Some("DBCS items"),
             _ => None,
         };
         match what {

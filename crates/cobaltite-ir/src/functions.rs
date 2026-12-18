@@ -391,6 +391,15 @@ impl Lowerer<'_> {
     }
 
     fn function(&self, node: &Rc<Tree>) -> Result<Value> {
+        // [MF] Where the statement can have a DBCS literal, an argument cannot, but of LENGTH and
+        // BYTE-LENGTH, see below.
+        let before = self.dbcs_literals.replace(None);
+        let value = self.function_with_arguments(node);
+        self.dbcs_literals.set(before);
+        value
+    }
+
+    fn function_with_arguments(&self, node: &Rc<Tree>) -> Result<Value> {
         let (mut name, mut arguments, mut side) = (String::new(), Vec::new(), None);
         for p in parts(&*part(node, "function")?) {
             match p {
@@ -634,14 +643,23 @@ impl Lowerer<'_> {
                 return Ok(self.known_length(n));
             }
             let operand = match name.as_str() {
-                "LENGTH" | "BYTE-LENGTH" => self.measured(&arguments[0])?,
+                // [MF] Also a DBCS literal (HRLHLHDBCS01S014), whose length is that of an alphanumeric
+                // one, in bytes, as for an item of any class but national (HRLHLHPDF70O).
+                "LENGTH" | "BYTE-LENGTH" => {
+                    let before = self.dbcs_literals.replace(Some(false));
+                    let measured = self.measured(&arguments[0]);
+                    self.dbcs_literals.set(before);
+                    measured?
+                }
                 _ if name.contains("NUMVAL") => self.narrow_characters(&arguments[0])?,
                 _ => self.characters(&arguments[0])?,
             };
             let form = |integer, decimals| Form { integer, decimals };
             let (function, form) = match name.as_str() {
                 "LENGTH" | "BYTE-LENGTH" => {
-                    if name == "LENGTH" && operand.is_dbcs() {
+                    // For IBM "an elementary data item of any class except DBCS" (p. 583 of the Language
+                    // Reference of Enterprise COBOL 6.4); for Micro Focus one of any class (HRLHLHPDF70O).
+                    if name == "LENGTH" && operand.is_dbcs() && operand.dbcs_space().is_none() {
                         return error(node, "LENGTH cannot have DBCS characters as its argument");
                     }
                     let length = if name == "LENGTH" && operand.is_national() {
@@ -1127,10 +1145,10 @@ impl Lowerer<'_> {
         // Of Micro Focus: "DBCS data can be entered only if identifier is of class DBCS" (HRLHLHDBCS11), but no
         // page tells what a shorter line is padded with.
         match *to.kind {
-            Kind::Dbcs(Some(_)) => {
+            Kind::Dbcs(Some(_), _) => {
                 return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters, as no page tells what a shorter line is padded with (HRLHLHDBCS11)", to.name));
             }
-            Kind::Dbcs(None) => return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters", to.name)),
+            Kind::Dbcs(None, _) => return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters", to.name)),
             _ => {}
         }
         if to.kind.is_national() && matches!(from, Input::Line | Input::Records) {

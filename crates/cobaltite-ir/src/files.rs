@@ -564,7 +564,8 @@ impl Lowerer<'_> {
         // The directive sets it, else it is as for the program.
         let to_items = self.program.rules_of_assigned(&name).run.assigns_to_items.unwrap_or(self.rules.assigns_to_items);
         let operand = match name.name().unwrap_or_default() {
-            "literal" => match self.literal(&name)? {
+            // [MF] Also a DBCS literal, as its characters (HRLHLHDBCS0Q).
+            "literal" => match self.name_with_dbcs(&name, || self.literal(&name))? {
                 Operand::Text(t) => Ok(Operand::Text(t)),
                 _ => unsupported(clause),
             },
