@@ -4,10 +4,64 @@ use std::collections::VecDeque;
 use std::fmt;
 use std::rc::Rc;
 
-use cobaltite_cobol::sources::{locate_sql_include_file, ReplacementData, Replacing, ReplacingPhrase};
-use cobaltite_cobol::{CobolProject, CopybookPaths, Copybooks, ParserKind, StandardCobolProject};
+use cobaltite_cobol::sources::{locate_sql_include_file, locate_sql_include_in_order, ReplacementData, Replacing, ReplacingPhrase};
+use cobaltite_cobol::{locate_in_order, CobolProject, CopybookPaths, Copybooks, Extensions, ParserKind, StandardCobolProject};
 use cobaltite_core::sources::{ListSource, Source};
 use cobaltite_core::{Data, Position, Token};
+
+/// The order of the extensions for a name without one. Micro Focus tries those of COPYEXT in
+/// turn, and only these (HRCDRHCDIR27 of Visual COBOL 11.0): by default "cbl,CPY" on Windows and
+/// ",cbl,cpy" on UNIX, which have to give the same file if the platform is not known. A name
+/// with an extension is that of its file. Pro*COBOL tries its default extension first, "usually
+/// COB" (2.3.3.1 "Filename Extensions" of its guide, 12.2 and 23), in each folder in the order
+/// of 2.3.3.2 "Search Paths".
+#[test]
+fn extensions_in_order() {
+    let root = std::env::temp_dir().join(format!("cobaltite-cobol-order-{}", std::process::id()));
+    let (src, lib) = (root.join("src"), root.join("lib"));
+    std::fs::create_dir_all(&src).unwrap();
+    std::fs::create_dir_all(&lib).unwrap();
+    let prog = src.join("PROG.cbl");
+    for (folder, name) in [(&src, "PROG.cbl"), (&lib, "BOTH.cpy"), (&lib, "BOTH.cbl"), (&lib, "BARE"), (&lib, "BARE.cpy"), (&lib, "ALONE"), (&lib, "OTHER.cob"), (&lib, "INC.cbl"), (&lib, "INC.cob"), (&src, "INC.cpy")] {
+        std::fs::write(folder.join(name), "").unwrap();
+    }
+    let paths = [lib.clone()];
+    let list = |l: &[&str]| l.iter().map(|e| e.to_string()).collect::<Vec<_>>();
+    let (windows, unix) = (Extensions::Only(list(&["CBL", "CPY"])), Extensions::Only(list(&["", "CBL", "CPY"])));
+    let locate = |name: &str, e: &Extensions| locate_in_order(name, None, Some(&prog), &paths, e);
+    assert_eq!(locate("BOTH", &windows), Ok(Some(lib.join("BOTH.cbl"))));
+    assert_eq!(locate("BARE", &windows), Ok(Some(lib.join("BARE.cpy"))));
+    assert_eq!(locate("BARE", &unix), Ok(Some(lib.join("BARE"))));
+    assert_eq!(locate("ALONE", &windows), Ok(None));
+    assert_eq!(locate("OTHER", &unix), Ok(None));
+    assert_eq!(locate("OTHER.cob", &windows), Ok(Some(lib.join("OTHER.cob"))));
+    assert_eq!(locate("BARE", &Extensions::Only(list(&["CPY", ""]))), Ok(Some(lib.join("BARE.cpy"))));
+    // The platform is not known: only where it matters.
+    let either = Extensions::EitherOf { windows: list(&["CBL", "CPY"]), unix: list(&["", "CBL", "CPY"]) };
+    assert_eq!(locate("BOTH", &either), Ok(Some(lib.join("BOTH.cbl"))));
+    let why = locate("BARE", &either).unwrap_err();
+    assert!(why.contains("the platform is not known") && why.contains("BARE.cpy on Windows"), "{why}");
+    assert!(locate("ALONE", &either).unwrap_err().contains("none on Windows"));
+    // As before, which takes the extension of copybooks.
+    assert_eq!(locate("BOTH", &Extensions::Any), Ok(Some(lib.join("BOTH.cpy"))));
+
+    // EXEC SQL INCLUDE: the folder of the program first, then the copybook folders; Pro*COBOL
+    // its default extension first in all of them, then any.
+    let include = |name: &str, e: &Extensions| locate_sql_include_in_order(name, Some(&prog), Some(&paths), e);
+    let pro_cobol = Extensions::First(list(&["cob"]));
+    assert_eq!(include("INC", &Extensions::Any), Ok(Some(src.join("INC.cpy"))));
+    assert_eq!(include("INC", &pro_cobol), Ok(Some(lib.join("INC.cob"))));
+    assert_eq!(include("BOTH", &pro_cobol), include("BOTH", &Extensions::Any));
+    // INC.cpy in the first folder, INC.cbl, the first extension, in the second: which comes
+    // first the manuals do not tell.
+    let why = include("INC", &windows).unwrap_err();
+    assert!(why.contains("INC.cpy and ") && why.contains("INC.cbl are both candidates"), "{why}");
+    assert!(locate("INC", &windows).unwrap_err().contains("HHBUCHCOMP0D"));
+    assert_eq!(locate("INC", &Extensions::Only(list(&["CPY"]))), Ok(Some(src.join("INC.cpy"))));
+    assert!(include("BARE", &either).is_err());
+
+    let _ = std::fs::remove_dir_all(&root);
+}
 
 #[test]
 fn copybook_lookup() {

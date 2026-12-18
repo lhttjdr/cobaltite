@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::trees::Tree;
-use cobaltite_parser::{CobolParser, ParseResults, ParserConfig, SourceFormat};
+use cobaltite_parser::{CobolParser, Dialect, Directives, ParseResults, ParserConfig, SourceFormat};
 
 thread_local! {
     static GRAMMARS: Rc<Grammars> = Rc::new(cobaltite_grammars::build_grammars().0);
@@ -506,6 +506,74 @@ fn micro_focus_replaces_parts_of_words_between_separators() {
     assert_eq!(complaints(&r), Vec::<String>::new());
     assert_eq!(r.preprocessing_problems, Vec::<String>::new());
     assert_eq!(entries(&r), feedback);
+}
+
+/// The order of the extensions of a copybook named without one, in the preprocessing. Micro
+/// Focus tries those of COPYEXT in turn (HRCDRHCDIR27 of Visual COBOL 11.0): by default
+/// "cbl,CPY" on Windows and ",cbl,cpy" on UNIX, the platform of the rules; if that is not known,
+/// both have to give the same file. COPYEXT can be set from outside, by `$SET`, and by DIALECT,
+/// "cbl,CPY," for MF (HRCDRHCDIRB7). The INCLUDE of OpenESQL "is the same as the COBOL COPY"
+/// (HRDBRHESQL0J); Pro*COBOL tries its default extension first, "usually COB" (2.3.3.1
+/// "Filename Extensions" of its guide, 12.2 and 23).
+#[test]
+fn extensions_of_copybooks_in_order() {
+    use cobaltite_grammars::dialects::Platform;
+    let dir = Folder::new("copyext", &[
+        ("BOTH.cpy", "       01 BOTH-CPY PIC X.\n"),
+        ("BOTH.cbl", "       01 BOTH-CBL PIC X.\n"),
+        ("BARE", "       01 BARE-NONE PIC X.\n"),
+        ("BARE.cpy", "       01 BARE-CPY PIC X.\n"),
+        ("INC.cbl", "       01 INC-CBL PIC X.\n"),
+        ("INC.cob", "       01 INC-COB PIC X.\n"),
+        ("ONLY.cob", "       01 ONLY-COB PIC X.\n"),
+    ]);
+    let mf = cobaltite_parser::Dialect::from_name("MF").unwrap();
+    let on = |platform: Option<Platform>| Dialect { platform, ..mf };
+    let run = |dialect: Dialect, set: &str, statement: &str| {
+        let config = ParserConfig {
+            preprocessing: true,
+            copybook_paths: vec![dir.path().to_path_buf()],
+            dialect: Some(dialect),
+            ..Default::default()
+        };
+        let set = if set.is_empty() { String::new() } else { format!("      $SET {set}\n") };
+        let r = parse(&format!("{set}       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n           {statement}\n       PROCEDURE DIVISION.\n           STOP RUN.\n"), config);
+        (entries(&r), r.preprocessing_problems)
+    };
+    let found = |dialect: Dialect, set: &str, statement: &str| {
+        let (entries, problems) = run(dialect, set, statement);
+        assert_eq!(problems, Vec::<String>::new(), "{statement}");
+        entries
+    };
+    let windows = on(Some(Platform::Windows));
+    let unix = on(Some(Platform::Unix));
+    assert_eq!(found(windows, "", "COPY BOTH."), ["01 BOTH-CBL PIC X."]);
+    assert_eq!(found(windows, "", "COPY BARE."), ["01 BARE-CPY PIC X."]);
+    assert_eq!(found(unix, "", "COPY BARE."), ["01 BARE-NONE PIC X."]);
+    assert_eq!(found(unix, "COPYEXT\"CPY\"", "COPY BOTH."), ["01 BOTH-CPY PIC X."]);
+    // A name with an extension is that of its file.
+    assert_eq!(found(windows, "", "COPY 'BOTH.cpy'."), ["01 BOTH-CPY PIC X."]);
+    // Only the extensions of COPYEXT.
+    let (_, problems) = run(windows, "", "COPY ONLY.");
+    assert!(problems.iter().any(|p| p.contains("Missing copybook ONLY")), "{problems:?}");
+    assert_eq!(found(windows, "COPYEXT\"cob\"", "COPY ONLY."), ["01 ONLY-COB PIC X."]);
+    // The platform is not known: it matters for BARE, not for BOTH. COPYEXT or DIALECT tells.
+    let unknown = on(None);
+    assert_eq!(found(unknown, "", "COPY BOTH."), ["01 BOTH-CBL PIC X."]);
+    let (_, problems) = run(unknown, "", "COPY BARE.");
+    assert!(problems.iter().any(|p| p.starts_with("COPY BARE: the platform is not known")), "{problems:?}");
+    assert_eq!(found(unknown, "DIALECT\"MF\"", "COPY BARE."), ["01 BARE-CPY PIC X."]);
+    let outside = Directives { outside: vec!["COPYEXT\"\"".to_string()], ..Default::default() };
+    assert_eq!(found(unknown.with_outside(&outside).unwrap(), "", "COPY BARE."), ["01 BARE-NONE PIC X."]);
+    // EXEC SQL INCLUDE: OpenESQL as COPY, Pro*COBOL .cob first, others as before.
+    assert_eq!(found(windows.with_open_esql(true), "", "EXEC SQL INCLUDE BARE END-EXEC."), ["01 BARE-CPY PIC X."]);
+    assert_eq!(found(windows, "", "EXEC SQL INCLUDE BARE END-EXEC."), ["01 BARE-NONE PIC X."]);
+    let gc = cobaltite_parser::Dialect::from_name("GC").unwrap();
+    assert_eq!(found(gc, "", "EXEC SQL INCLUDE INC END-EXEC."), ["01 INC-CBL PIC X."]);
+    let pro_cobol = gc.with_pro_cobol(Some(cobaltite_grammars::pro_cobol::LATEST)).unwrap();
+    assert_eq!(found(pro_cobol, "", "EXEC SQL INCLUDE INC END-EXEC."), ["01 INC-COB PIC X."]);
+    // Other dialects as before.
+    assert_eq!(found(gc, "", "COPY BOTH."), ["01 BOTH-CPY PIC X."]);
 }
 
 #[test]

@@ -28,6 +28,16 @@ pub trait CobolProject {
     fn locate_copybook(&self, text_name: &str, library_name: Option<&str>, source_file: Option<&Path>)
         -> Option<PathBuf>;
 
+    /// As `locate_copybook`, with the extensions tried in this order for a name without one; an
+    /// error if the order is not known and matters.
+    fn locate_copybook_in_order(
+        &self,
+        text_name: &str,
+        library_name: Option<&str>,
+        source_file: Option<&Path>,
+        extensions: &crate::copybooks::Extensions,
+    ) -> Result<Option<PathBuf>, String>;
+
     /// Which grammar rule should be used to parse the file ?
     fn parser_for(&self, file: Option<&Path>) -> ParserKind;
 

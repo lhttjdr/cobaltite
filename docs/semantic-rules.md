@@ -108,8 +108,8 @@ Syntax remains a separate choice. `syntax` in a rule file names the dialect for 
 mode, and `syntax` in `cobaltite.toml` still overrides it.
 
 `platform = "windows"` or `"unix"` tells the operating system the programs were compiled and
-executed on, where a compiler has other defaults for each, as Micro Focus has for `DBCS` (HRCDRHCDIR2I)
-and `EOF-1A` (GUID-F58A04C3). No built-in rules set it: without it, what depends on it is refused.
+executed on, where a compiler has other defaults for each, as Micro Focus has for `DBCS` (HRCDRHCDIR2I),
+`EOF-1A` (GUID-F58A04C3) and `COPYEXT` (HRCDRHCDIR27), the extensions of copybooks. No built-in rules set it: without it, what depends on it is refused.
 
 ### Where a rule comes from
 

@@ -66,8 +66,6 @@ Gaps they found (B):
 
 From a comparison with their own tools (C), to look at:
 
-- C3. The search order of copybooks for `EXEC SQL INCLUDE` (their tool: the own include folders up three parents,
-  then all copybook folders): whether ours is the same is not checked.
 - C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
   reverse), an incremental index by content hash, and queries (callers, callees, path, table, copy).
 - C5. Candidates for the target of a dynamic CALL (VALUE, MOVE literal TO, MOVE item TO item) and a list of

@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::rc::Rc;
 
-use cobaltite_cobol::sources::locate_sql_include_file;
+use cobaltite_cobol::sources::locate_sql_include_in_order;
 use cobaltite_cobol::util::eq_ignore_case;
 use cobaltite_cobol::CobolProject;
 use cobaltite_core::data::DialectUse;
@@ -13,6 +13,7 @@ use cobaltite_core::grammar::Grammars;
 use cobaltite_core::sources::{line_endings, AsReplacing, LineSplitter, ListSource, Source, StackOfSources, Unseen};
 use cobaltite_core::trees::Tree;
 use cobaltite_core::{Data, Tag};
+use cobaltite_grammars::dialects::{as_directive, Dialect};
 
 use super::copy_include::{is_being_expanded, replaced};
 use super::statement::{self, Line};
@@ -33,6 +34,8 @@ pub struct SqlInclude {
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
     problems: Vec<String>,
+    /// Which tells in which order the extensions are tried, with the directives so far.
+    dialect: Option<Dialect>,
 }
 
 impl SqlInclude {
@@ -54,7 +57,12 @@ impl SqlInclude {
             handled: Vec::new(),
             dialect_uses: Vec::new(),
             problems: Vec::new(),
+            dialect: None,
         }
+    }
+
+    pub fn with_dialect(self, dialect: Option<Dialect>) -> SqlInclude {
+        SqlInclude { dialect, ..self }
     }
 
     /// All EXEC SQL INCLUDE statements which got handled, in syntax tree
@@ -118,6 +126,12 @@ impl SqlInclude {
                 can_start_exec_here = is_blank;
             }
             let d = line.pop_front().unwrap();
+            // COPYEXT, which changes the order of the extensions after it.
+            if let (Data::Tree(t), Some(dialect)) = (&d, self.dialect) {
+                if let Some(directive) = as_directive(t).filter(|_| dialect.name == "MF") {
+                    self.dialect = Some(dialect.with_directives([directive]));
+                }
+            }
             self.pending.push_back(d);
         }
     }
@@ -187,8 +201,15 @@ impl SqlInclude {
         let text_name = statement::unquote(&text_name).to_string();
 
         let file = self.current_file();
-        let Some(include_file) = locate_sql_include_file(&text_name, file.as_deref(), self.project.copybook_paths())
-        else {
+        let extensions = self.dialect.map_or_else(Default::default, |d| d.sql_include_extensions());
+        let include_file = match locate_sql_include_in_order(&text_name, file.as_deref(), self.project.copybook_paths(), &extensions) {
+            Ok(found) => found,
+            Err(why) => {
+                self.problems.push(format!("EXEC SQL INCLUDE {text_name}: {why}"));
+                return false;
+            }
+        };
+        let Some(include_file) = include_file else {
             self.problems.push(format!("Missing SQL include file {}", text_name));
             return false;
         };
