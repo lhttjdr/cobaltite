@@ -784,6 +784,7 @@ impl Lowerer<'_> {
                 context: runtime_context,
                 source,
                 refused_by_database,
+                encoding: self.source_encoding(),
             })),
             exec,
         );

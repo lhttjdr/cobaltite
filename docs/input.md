@@ -66,6 +66,18 @@ one which is not set is written as `false`: `environment = { "SEC-ENV" = false }
 
 Files which the program writes are written. `DISPLAY` is not changed by the description, except for the screen.
 
+## The encoding of the source
+
+`--encoding Shift_JIS` (or `encoding` of a project, or `COBALTITE_ENCODING`) tells the encoding in
+which the sources and copybooks are read; UTF-8 is the default. An alphanumeric literal has the bytes
+which it has in the source, also in VALUE, MOVE and comparisons, and `DISPLAY` and the files give the
+bytes of the items as they are, without converting them. Refused, as the bytes of the source are then
+not known: a literal with bytes which are no character of the encoding, as when a file in Shift_JIS is
+read as UTF-8 without `--encoding`; and a character which more than one sequence of bytes of the
+encoding stands for, such as the NEC-selected IBM extensions of Shift_JIS (X'ED40' and X'FA5C' are both
+U+7E8A). N and G literals and `PIC N` of Micro Focus are not changed by this. For `SOURCE-ENCODING` and
+`RUNTIME-ENCODING` of Micro Focus see [compatibility.md](compatibility.md).
+
 ## Keys
 
 `keys` has what is typed for each `ACCEPT` on the screen, which `--dialect MF`
@@ -797,7 +809,9 @@ A number with more decimals than a host variable of `COMP`, `COMP-4`, `COMP-5`, 
 those decimals: "digits after the decimal point are truncated" (4-5, 4-6). For a numeric `DISPLAY` item
 the guide does not tell it, and it is refused. Numbers in `rows` and from the database can have up to 38
 digits and an exponent from -130 to 125, as Oracle's NUMBER (SQL Language Reference 23, 2-12); one
-beyond that is refused.
+beyond that is refused. With an encoding other than UTF-8, text of host variables which is not ASCII is
+refused, in both directions: Pro*COBOL takes it in the character set of NLS_LANG or of NLS_NCHAR (12.2,
+4.9.7, 4-33 and 4-34), which the description does not give and which need not be that of the source.
 
 ### Options of Pro*COBOL
 

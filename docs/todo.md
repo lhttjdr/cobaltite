@@ -27,7 +27,6 @@ the code and the Pro*COBOL 12.2 guide (ja): A1, A6, B1, B2, C1 (alias, hints) ho
 Their local patches (A), which they offer as pull requests with tests:
 
 - A1. A first line with a tab is refused (`program_area.rs`). Better: honour `SOURCETABSTOP` (see the directives).
-- A2. `--encoding` for the CLI, so that literals which are not ASCII are encoded by it, not guessed.
 - A3. `PIC N` as Shift_JIS DBCS under MF with `--encoding Shift_JIS`: padding and filling with the full-width space
   X'8140', comparison padded with it, `N'...'` and `G'...'` literals, `VALUE N'...'`, and MOVE between alphanumeric
   and DBCS by bytes. Their assumptions, not from a manual: X'8140' as the DBCS space of MF, and the bytewise MOVE.

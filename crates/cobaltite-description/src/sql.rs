@@ -929,7 +929,7 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
     let cuts_at_null = s.open_esql.is_some_and(|o| !o.allow_null_char);
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes };
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, truncated: false, parsed: None, cuts_at_null, detects_dates, refuses_bytes, encoding: s.encoding.clone() };
     let result = x.in_context(s).and_then(|()| x.oraca(s));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -959,9 +959,28 @@ struct Executing<'a, 'b, M: Memory> {
     /// OpenESQL without PICXBINARY: a PIC X host variable which is not SQL TYPE IS BINARY gets no bytes of a
     /// binary column, as the page does not tell what it gets then (GUID-4C913416).
     refuses_bytes: bool,
+    /// The encoding of the source when it is not UTF-8, see [`Sql::encoding`].
+    encoding: Option<String>,
 }
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
+    /// The characters of a host variable. With an encoding other than UTF-8 those which are not
+    /// ASCII are refused, as it is not known in which character set the database client takes
+    /// them: for Pro*COBOL that of NLS_LANG, or of NLS_NCHAR (Pro*COBOL Programmer's Guide 12.2,
+    /// 4.9.7, 4-33 and 4-34), which the description does not give.
+    fn chars(&self, bytes: &[u8], name: &str) -> Done<String> {
+        self.only_ascii(bytes, name)?;
+        Ok(String::from_utf8_lossy(bytes).into_owned())
+    }
+
+    /// See [`Executing::chars`]: also for a text which goes into a host variable.
+    fn only_ascii(&self, bytes: &[u8], name: &str) -> Done<()> {
+        match &self.encoding {
+            Some(e) if !bytes.is_ascii() => wrong(format!("not supported: characters other than ASCII in {name}, as the source is in {e}, and the character set in which the database client takes the text of host variables is not known: for Pro*COBOL that of NLS_LANG or NLS_NCHAR (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34)")),
+            _ => Ok(()),
+        }
+    }
+
     /// In the runtime context of Pro*COBOL which CONTEXT USE gives, if there is one.
     fn in_context(&mut self, s: &Sql<M::Place>) -> Done<()> {
         let Some(h) = &s.context else { return self.sql(s) };
@@ -1980,13 +1999,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let text = match e.kind {
                 // CHARF does not strip trailing blanks on input (G 4-23); STRING and CHARZ are
                 // terminated by LOW-VALUE (4-7).
-                ExternalType::Char | ExternalType::CharF | ExternalType::Long => String::from_utf8_lossy(data).into_owned(),
+                ExternalType::Char | ExternalType::CharF | ExternalType::Long => self.chars(data, name())?,
                 ExternalType::Varchar2 | ExternalType::Varchar | ExternalType::LongVarchar => {
-                    String::from_utf8_lossy(data).trim_end_matches(' ').to_string()
+                    self.chars(data, name())?.trim_end_matches(' ').to_string()
                 }
                 ExternalType::String | ExternalType::CharZ => {
                     let end = data.iter().position(|&b| b == 0).unwrap_or(data.len());
-                    let text = String::from_utf8_lossy(&data[..end]).into_owned();
+                    let text = self.chars(&data[..end], name())?;
                     if e.kind == ExternalType::String { text.trim_end_matches(' ').to_string() } else { text }
                 }
                 ExternalType::Raw
@@ -1996,7 +2015,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // The manuals tell nothing of its bytes: "you can assume nothing about its
                 // contents" (G 10.2, 4-7); 8.0.5 says that its size is system-specific (4-14).
                 | ExternalType::Rowid => String::from_utf8_lossy(data).into_owned(),
-                _ => String::from_utf8_lossy(data).trim_end_matches(' ').to_string(),
+                _ => self.chars(data, name())?.trim_end_matches(' ').to_string(),
             };
             return Ok(Some(text));
         }
@@ -2015,7 +2034,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 Kind::Text | Kind::RightText if self.cuts_at_null || self.detects_dates.is_some() => {
                     let bytes = self.m.bytes(p)?;
                     let end = bytes.iter().position(|&b| b == 0).filter(|_| self.cuts_at_null).unwrap_or(bytes.len());
-                    let text = String::from_utf8_lossy(&bytes[..end]).trim_end_matches(' ').to_string();
+                    let text = self.chars(&bytes[..end], self.m.name(p))?.trim_end_matches(' ').to_string();
                     Ok(Some(self.detects_dates.and_then(|o| datetime::detected(&text, &o)).unwrap_or(text)))
                 }
                 _ => self.host_text(&h.value).map(Some),
@@ -2084,14 +2103,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             HostValue::Item(p) => {
                 let bytes = self.m.bytes(p)?;
-                Ok(String::from_utf8_lossy(bytes).trim_end_matches(' ').to_string())
+                Ok(self.chars(bytes, self.m.name(p))?.trim_end_matches(' ').to_string())
             }
             HostValue::Varying { length, text } => {
                 let n = self.number(length)?;
                 let bytes = self.m.bytes(text)?;
                 let n = n.to_integer().and_then(|n| usize::try_from(n).ok()).filter(|&n| n <= bytes.len());
                 match n {
-                    Some(n) => Ok(String::from_utf8_lossy(&bytes[..n]).into_owned()),
+                    Some(n) => self.chars(&bytes[..n], self.m.name(text)),
                     None => wrong(format!("the length of {} is not from 0 to {}", self.m.name(text), bytes.len())),
                 }
             }
@@ -2123,6 +2142,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
         };
         let bytes = &bytes[..n.unwrap_or(bytes.len())];
+        self.only_ascii(bytes, self.m.name(match value { HostValue::Item(p) => p, HostValue::Varying { text, .. } => text }))?;
         let mut out = String::new();
         let mut at = 0;
         for r in unknown.iter().filter(|r| r.start < bytes.len()) {
@@ -2499,6 +2519,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                                 return wrong(format!("not supported: bytes for {what}, which is of the external datatype {code} (Pro*COBOL Programmer's Guide 11-12)"))
                             }
                         };
+                        self.only_ascii(text.as_bytes(), &what)?;
                         let size = len as usize;
                         let take = text.len().min(size);
                         let take = (0..=take).rev().find(|&n| text.is_char_boundary(n)).unwrap_or(0);
@@ -2866,6 +2887,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     }
 
     fn set_host(&mut self, h: &Host<M::Place>, value: &Value) -> Done<()> {
+        if let Value::Text(t) = value {
+            let place = match &h.value {
+                HostValue::Item(p) => p,
+                HostValue::Varying { text, .. } => text,
+            };
+            if !self.m.kind(place).is_national() {
+                self.only_ascii(t.as_bytes(), &h.name)?;
+            }
+        }
         match &h.value {
             HostValue::Item(p) => {
                 if let Some(e) = &h.external {
@@ -2893,6 +2923,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Puts a value into a host variable which EXEC SQL VAR gave an external datatype
     /// (Pro*COBOL Programmer's Guide 10.2, 4-34 to 4-38).
     fn set_external_host(&mut self, name: &str, p: &M::Place, e: &External, value: &Value) -> Done<()> {
+        if let Value::Text(t) = value {
+            self.only_ascii(t.as_bytes(), name)?;
+        }
         let data_of = |value: &Value| -> Done<Vec<u8>> {
             match value {
                 Value::Text(t) => Ok(t.as_bytes().to_vec()),

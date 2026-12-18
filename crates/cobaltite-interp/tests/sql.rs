@@ -30,11 +30,23 @@ fn lowered_with(source: &str, oracle: Option<OracleOptions>) -> Result<Vec<cobal
     rules.run.shown = Some(cobaltite_rules::Shown::Readable);
     let rules: std::sync::Arc<cobaltite_semantics::Rules> = rules.into();
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), cobaltite_semantics::Options { rules: rules.clone(), pro_cobol: oracle.is_some(), open_esql: OPEN_ESQL.with(|o| o.get()), oracle: oracle.unwrap_or_default(), ..Default::default() });
-    let options = cobaltite_ir::Options { utf8: true };
+    let options = cobaltite_ir::Options { utf8: !SHIFT_JIS.with(|s| s.get()) };
     cobaltite_ir::lower(&model, options).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
+/// `f` with the source in Shift_JIS, as `--encoding Shift_JIS` has it.
+fn shift_jis<T>(f: impl FnOnce() -> T) -> T {
+    cobaltite_core::util::set_thread_source_encoding(Some("Shift_JIS")).unwrap();
+    SHIFT_JIS.with(|s| s.set(true));
+    let out = f();
+    SHIFT_JIS.with(|s| s.set(false));
+    cobaltite_core::util::set_thread_source_encoding(None).unwrap();
+    out
+}
+
 thread_local! {
+    /// The source is in Shift_JIS, see [`shift_jis`].
+    static SHIFT_JIS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The SQL is for OpenESQL, see [`open_esql`].
     static OPEN_ESQL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The rules are those of Micro Focus, so that its directives are read.
@@ -3756,4 +3768,55 @@ fn rows_processed_after_statements_without_rows_a_reading_the_manuals_do_not_tel
 #[test]
 fn rows_processed_after_a_failure_and_a_definition_stay() {
     assert_eq!(rows_processed_after(&["COMMIT WORK", "CREATE TABLE U (A NUMBER)"]), "    7\n    7\n");
+}
+
+/// With `--encoding Shift_JIS` a literal has the bytes which it has in the source, in VALUE, MOVE
+/// and comparisons; a character which more than one sequence of bytes is (X'ED40' and X'FA5C' are
+/// both U+7E8A), or bytes which are no character, are refused, as which bytes the source has is
+/// not known. Without it the source is in UTF-8.
+#[test]
+fn literals_in_the_encoding_of_the_source() {
+    let sjis = |bytes: &[u8]| cobaltite_core::util::decode_bytes_with(bytes, Some("Shift_JIS"));
+    // あ日 and the half-width katakana ｱ.
+    let literal = sjis(b"\x82\xa0\x93\xfa\xb1");
+    let text = format!(
+        "IDENTIFICATION DIVISION. PROGRAM-ID. P. DATA DIVISION. WORKING-STORAGE SECTION. 01 W PIC X(6) VALUE '{literal}'. 01 X PIC X(5).
+        PROCEDURE DIVISION. IF W = X'82A093FAB120' DISPLAY 'VALUE' END-IF.
+        MOVE '{literal}' TO X. IF X = X'82A093FAB1' DISPLAY 'MOVE' END-IF. IF X = '{literal}' DISPLAY 'COMPARED' END-IF. STOP RUN."
+    );
+    let (out, result, _) = shift_jis(|| outcome("", &text));
+    assert_eq!((out.as_str(), result), ("VALUE\nMOVE\nCOMPARED\n", Ok(0)));
+    let twice = source(&format!("MOVE '{}' TO NAME.", sjis(b"\xed\x40")));
+    let errors = shift_jis(|| lowered(&twice)).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: the character \u{7E8A} (U+7E8A) in a literal")), "{errors:?}");
+    let broken = source(&format!("MOVE '{}' TO NAME.", sjis(b"A\x82")));
+    let errors = shift_jis(|| lowered(&broken)).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the literal has bytes which are no character of Shift_JIS, the encoding in which the source is read")), "{errors:?}");
+    // A file in Shift_JIS read as UTF-8.
+    let errors = lowered(&broken).map(|p| p.len()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("the literal has bytes which are no character of UTF-8, the encoding in which the source is read: --encoding")), "{errors:?}");
+}
+
+/// With an encoding other than UTF-8 the text of host variables which is not ASCII is refused, in
+/// both directions: Pro*COBOL takes it in the character set of NLS_LANG or NLS_NCHAR (Pro*COBOL
+/// Programmer's Guide 12.2, 4.9.7, 4-33 and 4-34), which the description does not give, and which
+/// need not be that of the source. ASCII is the same in all of them.
+#[test]
+fn host_text_with_another_encoding() {
+    let why = "and the character set in which the database client takes the text of host variables is not known: for Pro*COBOL that of NLS_LANG or NLS_NCHAR (Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34)";
+    let delete = answer("DELETE FROM T WHERE A = :NAME", "sqlcode = 0");
+    let sent = "MOVE X'82A0' TO NAME. SQL{DELETE FROM T WHERE A = :NAME}. DISPLAY 'SENT'.";
+    let (_, result, _) = shift_jis(|| outcome_for(&delete, &source(sent), true));
+    let error = result.unwrap_err();
+    assert!(error.contains("NAME, as the source is in Shift_JIS") && error.contains(why), "{error}");
+    let ascii = "MOVE 'ab' TO NAME. SQL{DELETE FROM T WHERE A = :NAME}. DISPLAY 'SENT'.";
+    assert_eq!(shift_jis(|| outcome_for(&delete, &source(ascii), true)).0, "SENT\n");
+    let select = |row: &str| answer("SELECT A INTO :NAME FROM T", &format!("rows = [['{row}']]"));
+    let got = "SQL{SELECT A INTO :NAME FROM T}. DISPLAY NAME.";
+    let (_, result, _) = shift_jis(|| outcome_for(&select("\u{3042}"), &source(got), true));
+    let error = result.unwrap_err();
+    assert!(error.contains("NAME, as the source is in Shift_JIS") && error.contains(why), "{error}");
+    assert_eq!(shift_jis(|| outcome_for(&select("ab"), &source(got), true)).0, "ab   \n");
+    // In UTF-8 as before.
+    assert_eq!(outcome_for(&select("\u{3042}"), &source(got), true).0, "\u{3042}  \n");
 }
