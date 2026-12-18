@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_core::util::DoubleByteCode;
-use cobaltite_runtime::{national, Editing, Number, Signs, Repr, SignPlace};
+use cobaltite_runtime::{expanded_picture, national, DbcsForm, Editing, Number, Signs, Repr, SignPlace};
 use cobaltite_semantics::{self as sem, Category, Usage};
 
 use crate::lower::Lowerer;
@@ -30,14 +30,14 @@ impl Operand {
     }
 
     pub(crate) fn is_dbcs(&self) -> bool {
-        matches!(self, Operand::Item(p) if matches!(*p.kind, Kind::Dbcs(_)))
+        matches!(self, Operand::Item(p) if matches!(*p.kind, Kind::Dbcs(..)))
     }
 
     /// The DBCS space of an item of Micro Focus with DBCS characters.
     pub(crate) fn dbcs_space(&self) -> Option<[u8; 2]> {
         match self {
             Operand::Item(p) => match *p.kind {
-                Kind::Dbcs(space) => space,
+                Kind::Dbcs(space, _) => space,
                 _ => None,
             },
             _ => None,
@@ -94,7 +94,7 @@ impl Lowerer<'_> {
     /// which set `dbcs_literals`.
     fn micro_focus_dbcs_literal(&self, n: bool, quoted: &str, text: &str, node: &Tree) -> Result<Operand> {
         if self.dbcs_literals.get().is_none() {
-            return error(node, format!("not supported: the DBCS literal {text} here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE and arguments of CALL"));
+            return error(node, format!("not supported: the DBCS literal {text} here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH"));
         }
         if let Err(why) = self.micro_focus_dbcs(n) {
             return error(node, format!("not supported: the DBCS literal {text}, {why}"));
@@ -127,9 +127,20 @@ impl Lowerer<'_> {
                 Ok(space) => space,
                 Err(why) => return no(format!("has DBCS characters, {why}")),
             };
+            // JUSTIFIED (HRLHLHDBCS0S), and G with B (HRLHLHDBCS0T), which has no N: "G" and "B" in any
+            // order make a DBCS-edited item, while only G, or N for MF, make a DBCS one.
+            let symbols = expanded_picture(&picture.text).unwrap_or_default();
+            let is_edited = symbols.contains(&'B');
             return match picture.category {
-                Category::Dbcs | Category::National if !item.justified && !picture.text.contains('B') => Ok(Kind::Dbcs(Some(space))),
-                _ => no("has DBCS characters, and is justified or edited".into()),
+                _ if symbols.iter().any(|c| !matches!(c, 'G' | 'N' | 'B')) => {
+                    no(format!("has DBCS characters, and {} in its picture, which can only have G, B and N (HRLHLHDBCS0T)", picture.text))
+                }
+                _ if is_edited && symbols.contains(&'N') => no("has DBCS characters, and B with N, which only G can have (HRLHLHDBCS0T)".into()),
+                _ if is_edited && item.justified => error(&item.node, format!("{name} is edited, and cannot be JUSTIFIED")),
+                _ if is_edited => Ok(Kind::Dbcs(Some(space), DbcsForm::Edited(symbols.iter().map(|&c| c == 'B').collect()))),
+                Category::Dbcs | Category::National if item.justified => Ok(Kind::Dbcs(Some(space), DbcsForm::Right)),
+                Category::Dbcs | Category::National => Ok(Kind::Dbcs(Some(space), DbcsForm::Left)),
+                _ => no("has DBCS characters, and a picture which is not of them".into()),
             };
         }
         self.needs_national(&format!("{name}, and other items with USAGE NATIONAL or DISPLAY-1"), &item.node)?;
@@ -139,7 +150,7 @@ impl Lowerer<'_> {
         if item.usage == Usage::Display1 {
             return match picture.category {
                 // With PIC N it is the same.
-                Category::Dbcs | Category::National if !item.justified && !picture.text.contains('B') => Ok(Kind::Dbcs(None)),
+                Category::Dbcs | Category::National if !item.justified && !picture.text.contains('B') => Ok(Kind::Dbcs(None, DbcsForm::Left)),
                 _ => no("has USAGE DISPLAY-1, and is justified or edited".into()),
             };
         }
@@ -268,6 +279,19 @@ impl Lowerer<'_> {
         }
     }
 
+    /// [MF] The name of a program or a file which `lower` gives, where a DBCS literal can be one: it is the
+    /// name of its characters, as an alphanumeric literal of them is (HRLHLHDBCS12, HRLHLHDBCS13,
+    /// HRLHLHDBCS0Q).
+    pub(crate) fn name_with_dbcs(&self, node: &Rc<Tree>, lower: impl FnOnce() -> Result<Operand>) -> Result<Operand> {
+        let before = self.dbcs_literals.replace(Some(false));
+        let name = lower();
+        let is_dbcs = self.dbcs_literals.replace(before) == Some(true);
+        match name? {
+            Operand::Text(bytes) if is_dbcs => Ok(Operand::Text(self.alphanumeric_bytes_of(&cobaltite_core::util::decode_bytes(&bytes), node)?)),
+            name => Ok(name),
+        }
+    }
+
     /// [MF] Lowers an operand where a DBCS literal can be, and tells whether it is one.
     pub(crate) fn operand_or_dbcs_literal(&self, node: &Rc<Tree>) -> Result<(Operand, bool)> {
         let before = self.dbcs_literals.replace(Some(false));
@@ -387,7 +411,7 @@ impl Lowerer<'_> {
 /// is no conversion.
 pub(crate) fn as_bytes(operand: Operand) -> Operand {
     match operand {
-        Operand::Item(p) if p.kind.is_national() || matches!(*p.kind, Kind::Dbcs(_)) => {
+        Operand::Item(p) if p.kind.is_national() || matches!(*p.kind, Kind::Dbcs(..)) => {
             Operand::Item(Place { kind: Rc::new(Kind::Text), ..p })
         }
         Operand::National(t) => Operand::Text(t),
