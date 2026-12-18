@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// A project with copybooks, calls with a literal and with items, and EXEC SQL.
-fn project() -> PathBuf {
-    let root = std::env::temp_dir().join(format!("cobaltite-project-{}", std::process::id()));
+fn project(name: &str) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("cobaltite-project-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let write = |name: &str, text: &str| {
         let file = root.join(name);
@@ -57,7 +57,7 @@ fn find(root: &Path, args: &[&str]) -> String {
 
 #[test]
 fn export_and_find() {
-    let root = project();
+    let root = project("export");
     let to = root.join("out");
     let (_, errors, code) = cobaltite(&root, &["export", "-o", to.to_str().unwrap()]);
     assert_eq!(code, Some(0), "{errors}");
@@ -77,6 +77,8 @@ fn export_and_find() {
     };
     let billing = "src/BILLING.cbl,11,BILLING,ORDERS,static,'ORDERS',src/ORDERS.cbl,,yes";
     assert_eq!(sorted(&calls), sorted(&format!("{expected}{billing}\n")));
+    // MAIN calls BILLING twice, once by an item of which BILLING is only a candidate.
+    assert_eq!(read("call-graph.csv"), "caller,callee,calls,known\nBILLING,ORDERS,1,yes\nMAIN,BILLING,2,yes\nMAIN,ORDERS,1,yes\nMAIN,PRINTER,1,yes\n");
     assert_eq!(read("external.csv"), "program,caller,file,line\nPRINTER,MAIN,src/MAIN.cbl,13\n");
     assert_eq!(read("missing-copybooks.csv"), "copybook,library,file,programs,copied in,line\nGONE,,src/TOTALS.cbl,TOTALS,src/TOTALS.cbl,5\n");
     let copybooks = read("copybooks.csv");
@@ -110,6 +112,74 @@ fn export_and_find() {
 
     let copies = find(&root, &["copies", "cust"]);
     assert_eq!(copies.lines().count(), 3, "{copies}");
+    // The other way round, also a copybook which was not found.
+    let header = "copybook,path,file,programs,copied in,line\n";
+    assert_eq!(find(&root, &["copybooks", "MAIN"]), format!("{header}CUST,copy/CUST.cpy,src/MAIN.cbl,MAIN,src/MAIN.cbl,5\n"));
+    assert_eq!(find(&root, &["copybooks", "totals"]), format!("{header}GONE,,src/TOTALS.cbl,TOTALS,src/TOTALS.cbl,5\n"));
     assert_eq!(cobaltite(&root, &["find", "callers"]).2, Some(2));
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// The runs so far, and the files (by name) which the last one indexed again, from what `export` and
+/// `find` keep in `.cobaltite/index.json`.
+fn indexed_again(root: &Path) -> Vec<String> {
+    let kept: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join(".cobaltite/index.json")).unwrap()).unwrap();
+    let runs = kept["runs"].as_u64().unwrap();
+    let files = kept["files"].as_object().unwrap();
+    let mut again: Vec<String> = files
+        .iter()
+        .filter(|(_, f)| f["indexed_in"].as_u64() == Some(runs))
+        .map(|(name, _)| Path::new(name).file_name().unwrap().to_string_lossy().into_owned())
+        .collect();
+    again.sort();
+    again
+}
+
+/// The index is kept between runs, and a file is indexed again only if something which it
+/// depends on changed: itself, a copybook it copies, a copybook which now comes before the one
+/// it found or one which was missing, its settings. What cannot be read is indexed again.
+#[test]
+fn index_kept_between_runs() {
+    let root = project("kept");
+    let all = ["BILLING.cbl", "MAIN.cbl", "ORDERS.cbl", "TOTALS.cbl"];
+    let callers = find(&root, &["callers", "ORDERS"]);
+    assert_eq!(indexed_again(&root), all);
+    // Nothing changed.
+    assert_eq!(find(&root, &["callers", "ORDERS"]), callers);
+    assert_eq!(indexed_again(&root), Vec::<String>::new());
+    // A copybook changed: the files which copy it.
+    std::fs::write(root.join("copy/CUST.cpy"), "01 CUST-REC.\n   05 CUST-ID PIC 9(4).\n   05 CUST-NAME PIC X(30).\n").unwrap();
+    find(&root, &["callers", "ORDERS"]);
+    assert_eq!(indexed_again(&root), ["BILLING.cbl", "MAIN.cbl"]);
+    // One which comes first, next to the sources: those which looked there.
+    std::fs::write(root.join("src/CUST.cpy"), "01 CUST-REC.\n   05 CUST-ID PIC 9(4).\n   05 CUST-NAME PIC X(20).\n").unwrap();
+    let copies = find(&root, &["copies", "CUST"]);
+    assert_eq!(indexed_again(&root), ["BILLING.cbl", "MAIN.cbl", "TOTALS.cbl"]);
+    assert!(copies.contains("CUST,src/CUST.cpy,src/MAIN.cbl") && !copies.contains("copy/CUST.cpy"), "{copies}");
+    // One which was missing is there now. BILLING looked in that folder for SQLCA, which could have been
+    // the new file, so it is indexed again too; MAIN found CUST before it got there.
+    std::fs::write(root.join("copy/GONE.cpy"), "01 GONE-REC PIC X.\n").unwrap();
+    assert!(find(&root, &["copybooks", "TOTALS"]).contains("GONE,copy/GONE.cpy"));
+    assert_eq!(indexed_again(&root), ["BILLING.cbl", "TOTALS.cbl"]);
+    // The settings changed: all.
+    let toml = std::fs::read_to_string(root.join("cobaltite.toml")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), toml.replace("sql = \"oracle\"\n", "sql = \"oracle\"\nstrict = true\n")).unwrap();
+    find(&root, &["callers", "ORDERS"]);
+    assert_eq!(indexed_again(&root), all);
+    // A cache which is not one: a warning, and all again, with the same answer.
+    std::fs::write(root.join(".cobaltite/index.json"), "{ not json").unwrap();
+    let (out, errors, code) = cobaltite(&root, &["find", "callers", "ORDERS"]);
+    assert_eq!((out.as_str(), code), (callers.as_str(), Some(0)));
+    assert!(errors.contains("not an index which this program wrote; all files are indexed again."), "{errors}");
+    assert_eq!(indexed_again(&root), all);
+    // Elsewhere, or not at all.
+    let elsewhere = root.join("kept.json");
+    let (_, errors, code) = cobaltite(&root, &["find", "callers", "ORDERS", "--index", elsewhere.to_str().unwrap()]);
+    assert_eq!(code, Some(0), "{errors}");
+    assert!(elsewhere.is_file());
+    let none = root.join("none.json");
+    let (_, errors, code) = cobaltite(&root, &["find", "callers", "ORDERS", "--no-cache", "--index", none.to_str().unwrap()]);
+    assert_eq!(code, Some(0), "{errors}");
+    assert!(!none.exists());
     std::fs::remove_dir_all(&root).unwrap();
 }

@@ -146,6 +146,119 @@ pub fn locate_by_name(
     })
 }
 
+/// In which order the extensions are tried for the name of a copybook which has none. A name
+/// with an extension is that of its file, in any case.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Extensions {
+    /// The very name first, then any extension of copybooks, as [`locate_by_name`] does.
+    #[default]
+    Any,
+    /// These first in each folder, in this order, then as with `Any`: the default extension of
+    /// source files of Pro*COBOL, "usually COB" (2.3.3.1 "Filename Extensions" of its guide,
+    /// 12.2 and 23), which leaves the default to the system.
+    First(Vec<String>),
+    /// Only these, in this order, `""` for none: COPYEXT of Micro Focus (HRCDRHCDIR27).
+    Only(Vec<String>),
+    /// COPYEXT of Micro Focus by default where the platform is not known: those of Windows and
+    /// of UNIX, which have to give the same file.
+    EitherOf { windows: Vec<String>, unix: Vec<String> },
+}
+
+impl Extensions {
+    /// Whether this name is looked for in the order: it has no extension.
+    fn applies_to(&self, text_name: &str) -> bool {
+        *self != Extensions::Any && cobaltite_core::util::extension(text_name).is_empty()
+    }
+}
+
+/// The name with the extension, if it is in the folder.
+fn named(folder: &Path, text_name: &str, extension: &str, source_file: Option<&Path>) -> Option<PathBuf> {
+    let name = if extension.is_empty() { text_name.to_string() } else { format!("{text_name}.{extension}") };
+    let filter = util::and(vec![util::exclude(source_file), Box::new(IsNamed(name))]);
+    util::find(std::slice::from_ref(&folder.to_path_buf()), &*filter, &util::first)
+}
+
+/// The first file of the name with one of the extensions in the folders. Whether the next
+/// extension or the next folder comes first, the manuals do not tell: COPYEXT tries the
+/// extensions "in turn" (HRCDRHCDIR27 of Visual COBOL 11.0; cyadir of Server Express 2.0), and
+/// "Copybook search order" gives the folders (HHBUCHCOMP0D), neither with the other. So an error
+/// where the two give other files.
+pub(crate) fn first_listed(folders: &[PathBuf], text_name: &str, extensions: &[String], source_file: Option<&Path>) -> Result<Option<PathBuf>, String> {
+    let by_folder = folders.iter().find_map(|f| extensions.iter().find_map(|e| named(f, text_name, e, source_file)));
+    let by_extension = extensions.iter().find_map(|e| folders.iter().find_map(|f| named(f, text_name, e, source_file)));
+    if by_folder == by_extension {
+        return Ok(by_folder);
+    }
+    Err(format!(
+        "not supported: {} and {} are both candidates, as the manuals do not tell whether Micro Focus tries the next extension of COPYEXT or the next folder first (HRCDRHCDIR27, HHBUCHCOMP0D)",
+        shown(&by_folder),
+        shown(&by_extension)
+    ))
+}
+
+fn shown(found: &Option<PathBuf>) -> String {
+    found.as_ref().map_or("none".to_string(), |f| f.display().to_string())
+}
+
+/// The file which both platforms take, or why there is none.
+pub(crate) fn either(
+    found: impl Fn(&[String]) -> Result<Option<PathBuf>, String>,
+    windows: &[String],
+    unix: &[String],
+) -> Result<Option<PathBuf>, String> {
+    let (on_windows, on_unix) = (found(windows)?, found(unix)?);
+    if on_windows == on_unix {
+        return Ok(on_windows);
+    }
+    Err(format!(
+        "the platform is not known (platform in the rules), and by the default of COPYEXT (HRCDRHCDIR27) Micro Focus takes {} on Windows and {} on UNIX",
+        shown(&on_windows),
+        shown(&on_unix)
+    ))
+}
+
+/// As [`locate_by_name`], with the extensions tried in this order. An error if the order is
+/// not known and matters.
+pub fn locate_in_order(
+    text_name: &str,
+    library_name: Option<&str>,
+    source_file: Option<&Path>,
+    copybook_paths: &[PathBuf],
+    extensions: &Extensions,
+) -> Result<Option<PathBuf>, String> {
+    let unquoted = unquote(text_name);
+    if !extensions.applies_to(unquoted) {
+        return Ok(locate_by_name(text_name, library_name, source_file, copybook_paths));
+    }
+    let library_name = library_name.map(unquote);
+    let mut folders = Vec::new();
+    if let Some(source) = source_file {
+        folders.extend(util::offset_path(library_name, source.parent()));
+    }
+    let paths: Vec<PathBuf> = util::offset_paths(library_name, copybook_paths)
+        .into_iter()
+        .filter(|f| cobaltite_copybooks::is_meant(f, unquoted, source_file))
+        .collect();
+    folders.extend(paths.iter().cloned());
+    // Ours stand for those which come with the compiler, whatever the extensions are.
+    let built_in: Box<dyn FilenameFilter> = Box::new(IsBuiltInNamed(unquoted.into()));
+    let only = |extensions: &[String]| -> Result<Option<PathBuf>, String> {
+        Ok(match first_listed(&folders, unquoted, extensions, source_file)? {
+            Some(found) => Some(found),
+            None => util::find(&paths, &*built_in, &util::first),
+        })
+    };
+    match extensions {
+        Extensions::Any => unreachable!("see applies_to"),
+        Extensions::Only(listed) => only(listed),
+        Extensions::EitherOf { windows, unix } => either(only, windows, unix),
+        Extensions::First(first) => match first_listed(&folders, unquoted, first, source_file)? {
+            Some(found) => Ok(Some(found)),
+            None => Ok(locate_by_name(text_name, library_name, source_file, copybook_paths)),
+        },
+    }
+}
+
 /// Looks for copybooks by name, first next to the source file, then in each
 /// copybook path (`koopa.cobol.copybooks.DefaultCopybookLocator`).
 #[derive(Clone, Copy, Debug, Default)]

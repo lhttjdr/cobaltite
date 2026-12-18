@@ -54,7 +54,8 @@ pub fn cobol_tokens(
     // Compiler directives, source format and source listing statements.
     let directives =
         CompilerDirectives::new(Box::new(read), project.default_format(), directive_parser(grammars.clone()))
-            .with_defines(project.defines());
+            .with_defines(project.defines())
+            .with_not_known(&dialect.map(|d| d.not_known()).unwrap_or_default());
     let directives = match dialect {
         Some(d) => d.with_formats(directives).with_character_directives(characters, move |directive, before| d.characters_after(directive, before)),
         None => directives,
@@ -101,7 +102,7 @@ pub fn cobol_tokens(
         .ignoring_missing_libraries(ignores_libraries)
         .with_dialect(dialect);
     let cuts_ctrl_z = !dialect.is_some_and(|d| d.keeps_ctrl_z());
-    let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone(), cuts_ctrl_z);
+    let sql = SqlInclude::new(Box::new(copy), grammars.clone(), grammar, project.clone(), cuts_ctrl_z).with_dialect(dialect);
     // After the copybooks, which can have SQL as well.
     let continuations = ContinuationOfLines::new(Box::new(SqlComments::new(Box::new(sql))));
     let replaced = replacing(Box::new(continuations));

@@ -2312,7 +2312,7 @@ const ODOOSVS: &str = "as no manual tells which changes of the object of OCCURS 
 /// programs end with here in any case. From the alphabetical list of the directives of Visual COBOL
 /// 8.0 (HRCDRHCDIR0W). Here and below without the hyphens, as the lists there do not agree on them.
 const MF_WITHOUT_EFFECT: &[&str] = &[
-    "ALIGN", "ANIM", "BELL", "BOUND", "BOUNDOPT", "BRIEF", "CHANGEMESSAGE", "CHECK", "CHECKNUM", "COBIDY", "COLLECTION", "CONFIRM", "COPYEXT",
+    "ALIGN", "ANIM", "BELL", "BOUND", "BOUNDOPT", "BRIEF", "CHANGEMESSAGE", "CHECK", "CHECKNUM", "COBIDY", "COLLECTION", "CONFIRM",
     "COPYLBR", "COPYLIST", "COPYLISTCOMMENT", "COPYPATH", "DATAMAP", "DATE", "ECHO", "ECHOALL", "ERRFORMAT", "ERRLIST", "ERRQ",
     "FLAGEUC", "FLAGMIG", "FLAGQ", "FLAGSINEDIT", "FOLDCOPYNAME", "FORM", "GNT", "HIDEMESSAGE", "IDYSRCPATH", "IMPLICITSCOPE",
     "INFORETURN", "INT", "LINECOUNT", "LINKCHECK", "LIST", "LISTPATH", "LISTWIDTH", "LITLINK", "LW", "MAXERROR", "MOVELENCHECK", "OBJ", "OPT",
@@ -2773,6 +2773,10 @@ fn micro_focus(s: &Setting, given: &Rules) -> Effect {
             _ => Refused(""),
         },
         ("NOTRUNCCALLNAME", _) if is_plain => Effect::CallNamesCut(None),
+        // HRCDRHCDIR27: the extensions tried in turn for a copybook named without one, up to 25 of up to
+        // 10 characters, which the parser does, see `copy_extensions` in cobaltite-grammars.
+        ("COPYEXT", Some(list)) if list.split(',').count() <= 25 && list.split(',').all(|e| e.trim().len() <= 10) => Effect::None,
+        ("COPYEXT", _) => Refused(""),
         ("DPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(true),
         ("NODPCINSUBSCRIPT", _) if is_plain => Effect::CommaInSubscripts(false),
         // The grammars take its words away, see WordDirectives in cobaltite-grammars.
@@ -3808,6 +3812,11 @@ mod tests {
         assert!(Settings { displays_on_crt: false, ..set("RM NORM") }.does_same(&plain));
         assert!(set("RM\"ANSI\" NORM").does_same(&plain));
         assert_eq!(refused("RM\"BEEP\"").len(), 1);
+        // COPYEXT counts in the parser, up to 25 extensions of up to 10 characters (HRCDRHCDIR27).
+        assert!(set("COPYEXT\"cbl,CPY,\"").does_same(&plain) && set("COPYEXT(CPY)").does_same(&plain));
+        assert_eq!(refused("COPYEXT\"ABCDEFGHIJK\"").len(), 1);
+        assert_eq!(refused(&format!("COPYEXT\"{}\"", ["A"; 26].join(","))).len(), 1);
+        assert_eq!(refused(&format!("COPYEXT\"{}\"", ["A"; 25].join(","))).len(), 0);
         assert_eq!(refused("ISO2002\"1\"").len(), 1);
         // NORM sets TRUNC"ANSI" and OPTIONAL-FILE again (HRCDRHCDIR5R), but not in the list of
         // DIALECT"ANS85", which has NOOPTIONAL-FILE before it.

@@ -226,6 +226,13 @@ pub enum Platform {
     Unix,
 }
 
+impl Platform {
+    /// How to tell the platform, at the end of the reasons of what is refused without it. The interpreter, the
+    /// parser and Java have the same text, which their tests check.
+    pub const HOW_TO_SET: &'static str =
+        "set `platform = 'windows'` or `'unix'` in a rule file, given by `--rules` or by `rules = [...]` in cobaltite.toml";
+}
+
 /// Where slack bytes go.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Placing {

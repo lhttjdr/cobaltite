@@ -265,6 +265,7 @@ fn ambiguous(e: &'static encoding_rs::Encoding) -> std::sync::Arc<HashSet<char>>
 /// Whether a file which is named like a program is one, and not a copybook.
 /// One which cannot be read is no copybook.
 pub fn is_program(path: impl AsRef<std::path::Path>) -> bool {
+    crate::inputs::file(path.as_ref());
     std::fs::read(path).map_or(true, |text| text.windows(10).any(|w| w.eq_ignore_ascii_case(b"PROGRAM-ID")))
 }
 
@@ -278,6 +279,7 @@ pub fn read_source_file(path: impl AsRef<std::path::Path>) -> std::io::Result<St
 /// As [`read_source_file`], with the Ctrl-Z after the text only if `cuts_ctrl_z` is false: for Micro Focus,
 /// whose directive EOF-1A tells whether x"1A" ends the source (GUID-F58A04C3), where its characters are read.
 pub fn read_source_file_with(path: impl AsRef<std::path::Path>, cuts_ctrl_z: bool) -> std::io::Result<String> {
+    crate::inputs::file(path.as_ref());
     let bytes = std::fs::read(path)?;
     let text = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
     let end = if cuts_ctrl_z { end_of_text(text) } else { text.len() };

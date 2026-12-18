@@ -36,7 +36,7 @@ Their local patches (A), which they offer as pull requests with tests:
   4.0 SP2 (cgrmsc: "change any tab characters to spaces before submitting"; cgdgsc) and of COBOL for UNIX 5.0,
   and Object COBOL 4.1, Net Express 3.0 to 5.1 and Server Express, where TAB is only a reserved word. Tabs in
   other columns already follow SOURCETABSTOP.
-- A5. MF filename mapping: done for literals, data items and `ASSIGN TO EXTERNAL name` (compatibility.md,
+- A5. MF filename mapping: done for literals, data items, `ASSIGN TO EXTERNAL name` and `ASSIGN TO DYNAMIC` (compatibility.md,
   "Environment variables of files, for Micro Focus"). Still open, as checked on 2026-12-19:
   - Every element is mapped, as the 11.0 page says ("This procedure is then repeated for the next element",
     BKFHFHNAMEU002, xyn1742952235418); SX 2.0 and NX 3.1 fhname.htm 3.3 map only the first. The later manual
@@ -47,9 +47,13 @@ Their local patches (A), which they offer as pull requests with tests:
     `dd_`; no page tells whether MF keeps the case as written.
   - An element with `$` at the end of a name with a separator, which no variable maps: the page does not tell
     what is left, so it is refused.
-  - `ASSIGN TO DYNAMIC` is still refused when the program is lowered (cobaltite-ir/src/files.rs).
-  - The predefined constants `__windows` and `__unix` come from the computer Cobaltite runs on
-    (cobaltite-grammars/src/dialects.rs, `cfg!(windows)`), not from `platform` of the rules.
+  - `ASSIGN TO DYNAMIC` of an item which the program does not declare: the compiler makes it PIC X(255)
+    (BKFHFHNAMES005); refused here, as Cobaltite does not make items. The sentence of HRLHLHPDF209 (also SX 4.0
+    SP2 lhpdf209, OC 4.1 lrpdf2) "If the DYNAMIC option is used, the word specified for the external file-name is
+    interpreted as external-file-reference" goes against the same page ("the value of literal-1 or data-name-1 ...
+    is the specified file's name") and BKFHFHNAMES005; the latter two are followed.
+  - On UNIX, a name in quotes, and on Windows one with spaces without quotes: BKFHFHNAMES005 tells of quotes only
+    on Windows; the first is refused, the second taken as it is.
 - A7. Found with A4: `MEMFORPREFETCH` (from 12.1 on) is still refused. Like PREFETCH it is for speed only (12.2,
   14-35, 14-36), 0..4294967294 in the tables of options of 12.2 and 26 (in the text of the PDF of 12.2 the last
   digit falls onto the next line, which looked like a disagreement at first). Inline as well; no default.
@@ -84,13 +88,6 @@ Gaps they found (B):
 
 From a comparison with their own tools (C), to look at:
 
-- C3. The search order of copybooks for `EXEC SQL INCLUDE` (their tool: the own include folders up three parents,
-  then all copybook folders): whether ours is the same is not checked.
-- C4. CLI output of a whole repository as CSV (calls, call graph, externals, missing copybooks, copybook uses and
-  reverse), an incremental index by content hash, and queries (callers, callees, path, table, copy).
-- C5. Candidates for the target of a dynamic CALL: still to do are group items (the values of their elementary
-  items combined, at most 64) and tables of names (OCCURS over a REDEFINES of VALUEs). Partial candidates and
-  `find unresolved` are done (compatibility.md, "Exporting a project").
 - C6. Speed: parsing one file took 3 to 17 s, a 443 KB file over 120 s (see "Speed of parsing").
 
 ## Pro*COBOL

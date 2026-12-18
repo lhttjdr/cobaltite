@@ -52,6 +52,7 @@ impl Directives {
             }
         }
         let cobol_dir = [Some(current.join("cobol.dir")), cobdir.map(|d| d.join("etc").join("cobol.dir"))];
+        cobol_dir.iter().flatten().for_each(|f| cobaltite_core::inputs::file(f));
         if let Some(file) = cobol_dir.into_iter().flatten().filter(|_| reads_cobol_dir).find(|f| f.is_file()) {
             let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
             out.outside.push(out.expand(&file_text(&text))?);
@@ -59,7 +60,7 @@ impl Directives {
         // After `cobol.dir` and before the lines: the directives which the options of `cob` in
         // `$COBDIR/etc/cobopt` and in `COBOPT` give (GUID-BC811861), on UNIX alone.
         if cfg!(unix) {
-            let file = cobdir.map(|d| d.join("etc").join("cobopt")).filter(|f| f.is_file());
+            let file = cobdir.map(|d| d.join("etc").join("cobopt")).inspect(|f| cobaltite_core::inputs::file(f)).filter(|f| f.is_file());
             let text = file.map(|f| std::fs::read_to_string(&f).map_err(|e| format!("{}: {e}", f.display()))).transpose()?;
             for directive in text.as_deref().into_iter().chain(cobopt).flat_map(directives_of_cob) {
                 out.outside.push(out.expand(&directive)?);
@@ -104,16 +105,24 @@ impl Directives {
     /// as `$mydirs`.
     fn find(&self, name: &str) -> Option<PathBuf> {
         let name = match name.strip_prefix('$') {
-            Some(variable) => std::env::var(variable).ok()?,
+            Some(variable) => {
+                cobaltite_core::inputs::variable(variable);
+                std::env::var(variable).ok()?
+            }
             None => name.to_string(),
         };
         let path = Path::new(&name);
         let tried: Vec<PathBuf> = if path.extension().is_none() { vec![path.with_extension("dir"), path.to_path_buf()] } else { vec![path.to_path_buf()] };
         tried.iter().find_map(|t| {
+            // Each place looked at, also those where it is not: it can come there.
+            let is_file = |f: &PathBuf| {
+                cobaltite_core::inputs::file(f);
+                f.is_file()
+            };
             if t.is_absolute() {
-                return t.is_file().then(|| t.clone());
+                return is_file(t).then(|| t.clone());
             }
-            self.folders.iter().map(|f| f.join(t)).find(|f| f.is_file())
+            self.folders.iter().map(|f| f.join(t)).find(is_file)
         })
     }
 }

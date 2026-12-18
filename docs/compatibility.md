@@ -408,7 +408,7 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 | Undefined and ambiguous names, wrong data descriptions | `check` | ✔ |
 | Code which is never executed | `check` | ✔ |
 | Values never used, items without a value | `check` | ✔ |
-| Calls between programs, also by `EXEC CICS LINK` and `XCTL`, and by `RETURN TRANSID` and `START` if `[cics.transactions]` in `cobaltite.toml` (or `--transaction`) says which program a transaction starts; with containers and the data of `START`. A call with an item goes to the programs which its `VALUE`, `MOVE` of a literal and `MOVE` from another item of which these are known give; for the others `check` tells why they are not known, such as `ACCEPT` or a parameter, and names the literals the item gets all the same, as candidates: at least these programs | `check` with several files | ✔ in projects |
+| Calls between programs, also by `EXEC CICS LINK` and `XCTL`, and by `RETURN TRANSID` and `START` if `[cics.transactions]` in `cobaltite.toml` (or `--transaction`) says which program a transaction starts; with containers and the data of `START`. A call with an item goes to the programs which its `VALUE`, `MOVE` of a literal and `MOVE` from another item of which these are known give, also for a group, whose items give values one after the other (at most 64), and an entry of a table of names, a table in an item which `REDEFINES` one with the names as `VALUE`s (that of a literal subscript, or any of them as candidates); for the others `check` tells why they are not known, such as `ACCEPT` or a parameter, and names the literals the item gets all the same, as candidates: at least these programs | `check` with several files | ✔ in projects |
 | Items and constants of the wrong type or length | `check` | ✔ |
 | Flow of control | `flow`, as text | ✔ as a diagram |
 | Where items are set and used | `uses` | ◐ references, without telling which |
@@ -425,12 +425,24 @@ Not told, and not checked: which constants can be passed `BY REFERENCE`, and poi
 ### Exporting a project, and finding in it
 
 `cobaltite export --project DIR -o OUT` indexes the project as the desktop application and the
-language server do, with the same index, and writes four CSV files (RFC 4180) to the folder `OUT`.
+language server do, with the same index, and writes five CSV files (RFC 4180) to the folder `OUT`.
 Paths are relative to the project.
+
+`export` and `find` keep the index in `.cobaltite/index.json` in the project (`--index FILE` puts it elsewhere,
+`--no-cache` keeps nothing), so that the next run indexes only the files for which something changed: the file,
+its settings, this program, or what indexing it read besides it. That is what it is told while it reads the file:
+the folders it listed to find copybooks, so that a copybook which now comes before the one found, in an earlier
+folder or by an earlier extension, or one which was missing, makes it indexed again, also when only a file which
+is not the copybook came into such a folder; the files it read or looked for, such as copybooks, `cobol.dir`, files
+of directives and rule files; and the environment variables it used, and `COBDIR` and `COBOPT`. A file is written
+next to the index and then put in its place, so that it is never half written; one which cannot be read, or which
+this program did not write, gives a warning, and all files are indexed again. Add `.cobaltite/` to the ignored
+files of a repository.
 
 | File | Columns |
 | --- | --- |
 | `calls.csv` | `file`, `line`, `caller`, `callee`, `kind`, `name`, `found`, `unknown`, `known`: one row for each program a call can go to; `found` is the file of that program in the project, empty for an external program; for a call of which the programs are not known, one row with an empty `callee` and why they are not known in `unknown`; `known` is `yes` if all the programs of the call are known, `partly` if only some are, whose rows have the reason in `unknown` (at least these programs), and `no` if none are |
+| `call-graph.csv` | `caller`, `callee`, `calls`, `known`: one row for each program which calls another one, with how many calls lead there; `known` is `yes` if one of them is known in full, `partly` if the callee is only a candidate of all of them |
 | `external.csv` | `program`, `caller`, `file`, `line`: the calls to programs which are not in the project |
 | `missing-copybooks.csv` | `copybook`, `library`, `file`, `programs`, `copied in`, `line`: the copybooks which were not found; `file` is the program's file, `copied in` the file with the `COPY` |
 | `copybooks.csv` | `copybook`, `path`, `file`, `programs`, `copied in`, `line`: where each copybook which was found is copied, and by which programs |
@@ -439,7 +451,10 @@ Paths are relative to the project.
 compiler which make a call with a literal dynamic, such as `DYNAM` of IBM, are not looked at. The
 programs of a call with an item are those which `check` finds: its `VALUE`, `MOVE` of a literal and
 `MOVE` from another item of which these are known. Where the item also gets something else, such as by
-`ACCEPT`, the literals it gets are kept as candidates, with `partly` in `known`.
+`ACCEPT`, the literals it gets are kept as candidates, with `partly` in `known`. A group has the values of its
+items one after the other, from their `VALUE` and `MOVE` and those of the group, at most 64 of them; with more none
+is told. An entry of a table of names, a table in an item which `REDEFINES` one whose items have the names as
+`VALUE`s, has that entry's part of them: one entry for a literal subscript, all as candidates for another one.
 
 `cobaltite find --project DIR …` answers with the same index, as CSV on the standard output:
 
@@ -451,6 +466,7 @@ programs of a call with an item are those which `check` finds: its `VALUE`, `MOV
 | `find path FROM TO` | the shortest chain of known calls (not those which are known only in part) from `FROM` to `TO`: `step`, `program`, `file`, `line` of the call; exit code 1 if there is none |
 | `find table NAME [OPERATION]` | `program`, `table`, `operation`, `file`, `line`: the programs which use the table, by its whole name or its last part (`CUSTOMER` finds `SHOP.CUSTOMER`); `OPERATION` is `SELECT`, `INSERT`, `UPDATE`, `DELETE` or `MERGE` |
 | `find copies COPYBOOK` | where the copybook is copied, with the columns of `copybooks.csv` |
+| `find copybooks PROG` | the other way round: the copybooks which the file of `PROG` copies, also those which were not found (empty `path`), with the same columns |
 
 The tables come from the `EXEC SQL` in the source only, not from dynamic SQL, which only
 [`cobaltite sql`](input.md#finding-dynamic-sql) finds. The table a statement changes has the
@@ -465,7 +481,7 @@ statement's operation, the tables it reads have `SELECT`; `DECLARE CURSOR` count
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
 | `COPY` with `PREFIXING`, `SUFFIXING` and `JOINING` | ◐ by the manual of Micro Focus (HRLHLHCOMP02 of Visual COBOL 11.0), not compared with the compiler. `PREFIXING` and `SUFFIXING` put their words before and after the names after a level number but `FILLER`, after `REDEFINES` but in an entry of level 01, the names and qualifiers after `RENAMES`, and in `OCCURS` the index names and the names and qualifiers after `KEY IS`; other references to these names are not changed. A copybook with `ADDRESS` in it is left out, as the page also names address names, which it does not explain (the English page of Visual COBOL 7.0, kept by the Wayback Machine on 2024-11-11, says "address name" too). The formats have no dialect icon there either, so they are taken where `PREFIXING`, `SUFFIXING`, `JOINING` and `DISJOINING` are reserved: from `MF"13"` with the products whose table has them (3.0 to 11.0, HRLHLHARES01U005), not with 2.3 or earlier, `NOMF` or `DIALECT"OSVS"`; elsewhere the copybook is left out, with a problem (tests `copy_prefixing`, `copy_joining_names` and `copy_formats_need_their_words` in `crates/cobaltite-parser/tests/micro_focus.rs`). `JOINING w AS PREFIX` without `DISJOINING` puts `w-` before the names after a level number and after `REDEFINES` but in an entry of level 01, and `AS SUFFIX` `-w` after them; for Fujitsu only for its descriptors of `XMDLIB` and `XFDLIB`, also in level 01 (NetCOBOL V11.1 Language Reference). With `DISJOINING` it replaces the parts of words up to or from a hyphen. Elsewhere the copybook is left out, with a problem |
 | Conditional precompilation of Pro\*COBOL: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` | ◐ each on a line of its own, as a directive; one over more lines refuses the program, as does any of them where the precompiler is not that of Oracle (`--sql oracle`). A symbol is defined by `EXEC ORACLE DEFINE` or by `-D`, as by `DEFINE=` of the precompiler. Pro\*COBOL defines some symbols itself where it is installed, of which its manual names CMS, MVS, UNIX and VMS: unless defined, these refuse the program. Any other symbol counts as not defined, and a remark names those which did (G 2-18) |
-| `EXEC SQL` | ◐ common statements; the rest is skipped. Comments `/* ... */`, also the hints of Oracle, are comments, as in its SQL Language Reference: not in the text of a statement; so is `--` up to the end of the line, also a hint `--+`, as 2.2.6 "Comments" of the Pro\*COBOL guide (12.2, 23) has it, but after `END-EXEC`, where it is COBOL. `DELETE` takes a name for its table (`DELETE FROM T A WHERE A.C = :X`), the alias of E.18 "DELETE (Executable Embedded SQL)" of that guide. With `sql = "oracle"` (`--sql oracle`), a name without a colon in the `INTO` of `SELECT` and `FETCH` is a host variable if it is an item, also an item qualified by its group as `GROUP.ITEM` (4.3.2.1 "Group Items as Host Variables" of the guide), as Pro\*COBOL takes it: its FIPS flagger lists this as an extension of Oracle, in all its manuals from Precompilers 1.8 to 26ai (FIPS option). From 11.1 on, its unified parser (`COMMON_PARSER=YES`) does not take it, and with that option (`--precompiler-option COMMON_PARSER=YES`, see input.md) it is refused; the default is `NO`. Not for other precompilers. The copybook of `EXEC SQL INCLUDE` is looked for in the order of the INCLUDE option in the manual of Pro\*COBOL: in the folder of the program, which stands for the current directory of the precompiler, then in the folders of copybooks in their order, and last in the built-in copybooks, for its folder of standard files |
+| `EXEC SQL` | ◐ common statements; the rest is skipped. Comments `/* ... */`, also the hints of Oracle, are comments, as in its SQL Language Reference: not in the text of a statement; so is `--` up to the end of the line, also a hint `--+`, as 2.2.6 "Comments" of the Pro\*COBOL guide (12.2, 23) has it, but after `END-EXEC`, where it is COBOL. `DELETE` takes a name for its table (`DELETE FROM T A WHERE A.C = :X`), the alias of E.18 "DELETE (Executable Embedded SQL)" of that guide. With `sql = "oracle"` (`--sql oracle`), a name without a colon in the `INTO` of `SELECT` and `FETCH` is a host variable if it is an item, also an item qualified by its group as `GROUP.ITEM` (4.3.2.1 "Group Items as Host Variables" of the guide), as Pro\*COBOL takes it: its FIPS flagger lists this as an extension of Oracle, in all its manuals from Precompilers 1.8 to 26ai (FIPS option). From 11.1 on, its unified parser (`COMMON_PARSER=YES`) does not take it, and with that option (`--precompiler-option COMMON_PARSER=YES`, see input.md) it is refused; the default is `NO`. Not for other precompilers. The copybook of `EXEC SQL INCLUDE` is looked for in the order of the INCLUDE option in the manual of Pro\*COBOL: in the folder of the program, which stands for the current directory of the precompiler, then in the folders of copybooks in their order, and last in the built-in copybooks, for its folder of standard files; in them `.cob` first, its default extension of source files, "usually COB" (2.3.3.1 "Filename Extensions" of its guide, 12.2 and 23), then any extension |
 | `EXEC CICS` | ✔ commands and their options; EIB fields |
 | `EXEC DLI` | ✔ |
 | `CALL 'CBLTDLI'` | ◐ for the flow of data a call like any other; executed with `--input`, see [dli.md](dli.md) |
@@ -2465,7 +2481,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
 | | Change what programs do |
 | --- | --- |
 | IBM | `ADV`, `APOST`, `ARITH`, `CURRENCY`, `DEFINE`, `DISPSIGN`, `DYNAM`, `INITIAL`, `INTDATE`, `LP`, `NSYMBOL`, `PGMNAME`, `QUALIFY`, `QUOTE`, `SSRANGE`, `TRUNC`, `VLR`, `ZWB` |
-| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALPHA-LIT-CONT`, `ALPHASTART`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`, `COMMAND-LINE-LINKAGE`, `COMP-1`, `COMP-2`, `COMP-5`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DECLARE`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EOF-1A`, `EXITPROGRAM`, `EXTINDEX` (up to level 12), `FASTINIT`, `FCDCAT`, `FDCLEAR`, `FCDALIGN`, `FILESHARE`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `GNTLITLINKSTD`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `IGNOREEXEC`, `INIT-BY-TYPE`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `NULL-ESCAPE`, `ODOSLIDE`, `OLDBLANKLINE`, `OLDINDEX`, `OLDNEXTSENTENCE`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`, `PERFORM-TYPE`, `PROTOTYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RESTRICT-GOTO`, `RETRYLOCK`, `RM`, `RM-FILE-ERRORS`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `RUNTIME-ENCODING`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCALLNAME` (up to level 12), `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `WRITELOCK`, `WRITETHROUGH`, `XOPEN`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
+| Micro Focus | `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALPHA-LIT-CONT`, `ALPHASTART`, `ALTCOMMENT`, `APOST`, `AREACHECK`, `ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`, `COMMAND-LINE-LINKAGE`, `COMP-1`, `COMP-2`, `COMP-5`, `COPYEXT`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`, `DECLARE`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`, `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EOF-1A`, `EXITPROGRAM`, `EXTINDEX` (up to level 12), `FASTINIT`, `FCDCAT`, `FDCLEAR`, `FCDALIGN`, `FILESHARE`, `FOLD-CALL-NAME`, `FP-ROUNDING`, `GNTLITLINKSTD`, `HOST-NUMCOMPARE`, `HOST-NUMMOVE`, `HOSTCONTZERO`, `IBMCOMP`, `IDENTIFIERLEN`, `IGNOREEXEC`, `INIT-BY-TYPE`, `INITPTR`, `INTDATE`, `LANGLEVEL`, `LOCALSOURCEFORMAT`, `MAINFRAME-FLOATING-POINT`, `MAPNAME`, `METHODDEFAULT`, `MF`, `MFCOMMENT`, `MFSYNC`, `MS`, `MVS`, `NATIVE`, `NORM`, `NSYMBOL`, `NULL-ESCAPE`, `ODOSLIDE`, `OLDBLANKLINE`, `OLDINDEX`, `OLDNEXTSENTENCE`, `OOCTRL`, `OPTIONAL-FILE`, `OS390`, `OSVS`, `P64`, `PERFORM-TYPE`, `PROTOTYPE`, `QUOTE`, `RDW`, `RECMODE`, `REMAINDER`, `REPORT-LINE`, `RESTRICT-GOTO`, `RETRYLOCK`, `RM`, `RM-FILE-ERRORS`, `RTNCODE-SIZE`, `RTNCODE-TYPE`, `RUNTIME-ENCODING`, `SAA`, `SEG`, `SEQUENTIAL`, `SIGN`, `SIGNDISCARD`, `SORTTYPE`, `SOURCE-ENCODING`, `SOURCETABSTOP`, `STICKY-LINKAGE`, `STICKY-PERFORM`, `SYNC`, `SYSPUNCH`, `TRACE`, `TRUNC`, `TRUNCALLNAME` (up to level 12), `TRUNCCALLNAME`, `TRUNCCOPY`, `VSC2`, `WRITELOCK`, `WRITETHROUGH`, `XOPEN`, `ZEROLENGTHFALSE`, `ZWB`, and their forms with `NO` |
 | GnuCOBOL | `ASSIGN` with `DYNAMIC` or `EXTERNAL`, `ODOSLIDE` |
 
 - **No effect** have those which are for the listing, the messages, the speed or the way programs are linked, such as
@@ -2810,6 +2826,7 @@ With `FLAG"VSC2"`, the level of `VSC2` counts (HRCDRHCDIR76; cyadir of Object CO
   cyadir of Object COBOL 4.1); the dialects of IBM set `TRUNCCOPY"8"`, the others `NOTRUNCCOPY`, the default. The
   pages do not tell whether a literal, which can have a folder and an extension, is cut, so `COPY` with a longer
   literal is refused. Object COBOL 4.1 also cuts the names of `++INCLUDE`, which is for `LIBRARIAN` and not supported.
+- `COPYEXT` gives the extensions which `COPY` tries in turn for a name without one, and only these, `""` for none (HRCDRHCDIR27 of Visual COBOL 11.0); a name with an extension is that of its file. Its default is `"cbl,CPY"` on Windows and `",cbl,cpy"` on UNIX, so it is taken from `platform` of the rules (see semantic-rules.md); without that, a copybook is refused where the two would take other files, as with `BARE` and `BARE.cpy` in one folder. Each dialect of `DIALECT` sets it: `"cbl,CPY,"` for `MF` (HRCDRHCDIRB7), `"CPY,CBL"` for those of IBM. The folders are those of before: that of the program, then those of copybooks (HHBUCHCOMP0D). Whether the next extension or the next folder comes first, neither page tells, so a copybook is refused where the two orders take other files. `EXEC SQL INCLUDE` of OpenESQL looks as `COPY` does, as it "is the same as the COBOL COPY" (HRDBRHESQL0J). Other dialects take the very name first, then any extension of copybooks.
 - `SAA` of Micro Focus (HRCDRHCDIR97) reserves the words which the table of reserved words gives to its level
   (HRLHLHARES01U005), such as `FORMAT` and `TRANSACTION`; without a level it is `SAA"2"`. What else it sets,
   `DBSPACE` and `DBCS"2"`, only counts for DBCS items, which are refused. `NORM` sets `COMP-6"2"`,
@@ -3304,9 +3321,18 @@ the rules tell (`platform = "windows"` or `"unix"`), not the computer the progra
 name which the two would map apart is not opened and the program stops, saying why. Not supported, and refused
 when they come: `$$` and a Fileshare server, a value with `;`, which gives several paths (BKFHFHNAMES009), a value
 which begins with `<`, `>` or `|`, which is a pipe (BKFHFHNAMES012), and an element with `$` at the end of a name
-with a separator which no variable maps, as the page does not tell what is left then. The test
-`variables_hold_paths_for_micro_focus` of `cobaltite-interp` and `filename_mapping_of_micro_focus` of
-`cobaltite-runtime` pin it. The interpreter, the native code and Java do the same.
+with a separator which no variable maps, as the page does not tell what is left then. On Windows a name with
+spaces is in quotes, which are not part of it (Example 2 of ファイル名の動的割り当て, BKFHFHNAMES005); the page
+tells of them only for Windows, so elsewhere, and when the platform is not known, a name in quotes is refused.
+
+`ASSIGN TO DYNAMIC data-item` takes the name of the file from the item when the file is opened (HRLHLHPDF209;
+BKFHFHNAMES005 and its example HHFLCHNAME02), mapped as the contents of other items, so by `dd_` and `DD_` but
+not by the name alone. A literal is not allowed with it (HRLHLHPDF209). Where the program does not declare the
+item, the compiler of Micro Focus makes one, PIC X(255) (BKFHFHNAMES005); Cobaltite does not make items, so such a
+program is not executed and the reason says to declare it. The tests `variables_hold_paths_for_micro_focus`,
+`assign_to_dynamic` and `platform_constants_not_known` of `cobaltite-interp`, `filename_mapping_of_micro_focus` of
+`cobaltite-runtime` and `filename_mapping` and `assign_to_dynamic` of `cobaltite-java` pin it. The interpreter,
+the native code and Java do the same.
 ### What can be executed
 
 | | State |

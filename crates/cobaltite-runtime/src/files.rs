@@ -1351,11 +1351,18 @@ mod tests {
         let unknown = Mapping::MicroFocus { external: false, windows: None };
         assert_eq!(on("file2", unknown), Ok("d2".into()));
         assert_eq!(on("x/y", unknown), Ok("x/y".into()));
-        assert!(matches!(on("dir/file1", unknown), Err(Unlocated::Refused(r)) if r.contains("platform is not known")));
+        assert!(matches!(on("dir/file1", unknown), Err(Unlocated::Refused(r)) if r.contains("platform is not known") && r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
         // Fileshare, several paths and pipes are not there.
         assert!(matches!(on("$$server/x", unix), Err(Unlocated::Refused(r)) if r.contains("Fileshare")));
         assert!(matches!(on("many", unix), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES009")));
         assert!(matches!(on("pipe", unix), Err(Unlocated::Refused(r)) if r.contains("BKFHFHNAMES012")));
+        // On Windows a name with spaces is in quotes, which are not part of it (BKFHFHNAMES005, Example 2); the page
+        // tells of them only for Windows.
+        assert_eq!(on("\"spacey  filename.dat\"", windows), Ok("spacey  filename.dat".into()));
+        assert_eq!(on("\"dir\\x y\"", windows), Ok("d2\\x y".into()));
+        assert!(matches!(on("\"open", windows), Err(Unlocated::Refused(r)) if r.contains("do not enclose")));
+        assert!(matches!(on("\"a b\"", unix), Err(Unlocated::Refused(r)) if r.contains("this is UNIX")));
+        assert!(matches!(on("\"a b\"", unknown), Err(Unlocated::Refused(r)) if r.ends_with(cobaltite_rules::Platform::HOW_TO_SET)));
     }
 
     /// The parts of an assignment-name of IBM (p. 142 of SC27-8713-03).
@@ -1465,13 +1472,30 @@ pub fn assigned_path(
 
 /// The file of a name by the filename mapping of Micro Focus (BKFHFHNAMEU002 of Enterprise Developer 11.0, the
 /// same as xyn1742952235418 of Visual COBOL 11.0). Where the separator matters and the platform is not known,
-/// it is refused unless both give the same.
+/// it is refused unless both give the same. On Windows a name with spaces is in quotes, which are not part of
+/// it (Example 2 of ファイル名の動的割り当て, BKFHFHNAMES005 of Enterprise Developer 11.0); the page tells of
+/// them only for Windows, so elsewhere a name in quotes is refused.
 fn micro_focus_path(
     name: &str,
     external: bool,
     windows: Option<bool>,
     found: &dyn Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Result<std::path::PathBuf, Unlocated> {
+    let refused = |why: String| Err(Unlocated::Refused(format!("not supported: the file {name}, {why}")));
+    if let Some(quoted) = name.strip_prefix('"') {
+        return match (windows, quoted.strip_suffix('"').filter(|inner| !inner.contains('"'))) {
+            (Some(true), Some(inner)) => micro_focus_mapped(inner, '\\', external, found),
+            (Some(true), None) => refused("whose quotes do not enclose it (BKFHFHNAMES005)".into()),
+            (Some(false), _) => {
+                refused("in quotes, which BKFHFHNAMES005 tells of only on Windows, and this is UNIX".into())
+            }
+            (None, _) => refused(format!(
+                "in quotes, which BKFHFHNAMES005 tells of only on Windows, and the platform is \
+                 not known: {}",
+                cobaltite_rules::Platform::HOW_TO_SET
+            )),
+        };
+    }
     let by = |separator| micro_focus_mapped(name, separator, external, found);
     match windows {
         Some(true) => by('\\'),
@@ -1482,9 +1506,10 @@ fn micro_focus_path(
                 return Err(Unlocated::Refused(format!(
                     "not supported: the file {name}, which is {} on Windows and {} on UNIX, as the separator of the \
                      elements of its name is \\ on Windows and / on UNIX (BKFHFHNAMEU002), and the platform is not \
-                     known: set `platform` in the rules",
+                     known: {}",
                     on_windows.display(),
-                    on_unix.display()
+                    on_unix.display(),
+                    cobaltite_rules::Platform::HOW_TO_SET
                 )));
             }
             Ok(on_windows)

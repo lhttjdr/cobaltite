@@ -921,10 +921,23 @@ pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) ->
             *targets.get(&Rc::as_ptr(&name)).ok_or_else(unnamed)?
         } else {
             let identifier = call.place.child_named("identifier").ok_or_else(unnamed)?;
-            if first_below(&identifier, "subscript").is_some() || first_below(&identifier, "referenceModifier").is_some() {
+            if first_below(&identifier, "referenceModifier").is_some() {
                 return Err(format!("{} is part of an item", call.text));
             }
-            named(&targets, &identifier).ok_or_else(unnamed)?.1
+            let target = named(&targets, &identifier).ok_or_else(unnamed)?.1;
+            // An entry of a table of names.
+            if first_below(&identifier, "subscript").is_some() {
+                let Definition::Item(i) = target.definition else { return Err(unnamed()) };
+                let p = &model.programs[id];
+                if target.program != id {
+                    return Err(format!("{} is in a program around this one", call.text));
+                }
+                if !p.flow.complete || !p.gaps.is_empty() {
+                    return Err("the flow of the program is not known in full".to_string());
+                }
+                return names_of(table_values(p, &targets, &identifier, i, &mut HashSet::new()));
+            }
+            target
         };
         let (names, why) = values(&model.programs, id, target)?;
         let mut names: Vec<String> = names.into_iter().map(name).collect();
@@ -961,19 +974,41 @@ fn values(programs: &[Program], id: ProgramId, of: Target) -> Found {
     match of.definition {
         Definition::Constant(c) => {
             let constant = &owner.constants[c];
-            text_in(&constant.value).map(|t| (vec![t], None)).ok_or_else(|| format!("{} is not a constant with an alphanumeric literal", constant.name))
+            names_of(text_in(&constant.value).map(|t| (vec![t], None)).ok_or_else(|| format!("{} is not a constant with an alphanumeric literal", constant.name)))
         }
         Definition::Item(i) if of.program != id => Err(format!("{} is in a program around this one", owner.items[i].name.as_deref().unwrap_or("FILLER"))),
         Definition::Item(_) if !p.flow.complete || !p.gaps.is_empty() => Err("the flow of the program is not known in full".to_string()),
-        Definition::Item(i) => literals(p, &resolved(p), i, &mut HashSet::new()),
+        Definition::Item(i) => names_of(item_values(p, &resolved(p), i, &mut HashSet::new())),
         _ => Err("it is not an item".to_string()),
     }
 }
 
-/// The values an item can have, if all are literals; else the literals and why there can
-/// be others, or why none can be told. `seen`: the items which are already being looked at,
-/// as items can be moved to each other.
-fn literals(p: &Program, targets: &HashMap<*const Tree, Target>, item: ItemId, seen: &mut HashSet<ItemId>) -> Found {
+/// The values of the items of a group, or the entries of a table, are combined into at most
+/// this many; with more, none is told.
+const MOST: usize = 64;
+
+/// The names which values give: without trailing spaces, none empty.
+fn names_of(found: Found) -> Found {
+    let (values, why) = found?;
+    let mut names: Vec<String> = values.iter().map(|v| v.trim_end().to_string()).filter(|v| !v.is_empty()).collect();
+    names.sort();
+    names.dedup();
+    Ok((names, why))
+}
+
+/// Keeps the first reason.
+fn first(why: &mut Option<String>, reason: impl FnOnce() -> String) {
+    if why.is_none() {
+        *why = Some(reason());
+    }
+}
+
+/// The values an item can have, each as wide as the item: all of them, if they only come
+/// from literals; else those and why there can be others, or why none can be told. A group
+/// has the values of its items one after the other, which come from their VALUE and MOVE
+/// statements, also of the group or of one in it. `seen`: the items which are already being
+/// looked at, as items can be moved to each other.
+fn item_values(p: &Program, targets: &HashMap<*const Tree, Target>, item: ItemId, seen: &mut HashSet<ItemId>) -> Found {
     if !seen.insert(item) {
         return Ok((Vec::new(), None));
     }
@@ -983,78 +1018,257 @@ fn literals(p: &Program, targets: &HashMap<*const Tree, Target>, item: ItemId, s
     if !matches!(x.section, Section::WorkingStorage | Section::LocalStorage) {
         return Err(format!("{name} is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION"));
     }
-    if x.is_group() {
-        return Err(format!("{name} is a group"));
-    }
     if x.global || record.global || record.external {
         return Err(format!("{name} is GLOBAL or EXTERNAL, so other programs can change it"));
     }
-    // The first reason why there can be other values; the literals are kept all the same.
+    let leaves = leaves_of(p, item)?;
+    let (mut values, mut why) = (vec![String::new()], None);
+    for leaf in leaves {
+        let (own, reason) = leaf_values(p, targets, leaf, item, seen)?;
+        if let Some(reason) = reason {
+            first(&mut why, || reason);
+        }
+        values = values.iter().flat_map(|v| own.iter().map(move |o| format!("{v}{o}"))).collect();
+        values.sort();
+        values.dedup();
+        if values.len() > MOST {
+            return Err(format!("{name} can have more than {MOST} values, from the values of its items"));
+        }
+    }
+    Ok((values, why))
+}
+
+/// The elementary items of a group which fill it, one after the other, or the item itself.
+/// Those which redefine others share their storage, and are not taken.
+fn leaves_of(p: &Program, item: ItemId) -> Result<Vec<ItemId>, String> {
+    let x = &p.items[item];
+    let name = x.name.as_deref().unwrap_or("FILLER");
+    let layout = x.layout.ok_or_else(|| format!("the size of {name} is not known"))?;
+    if layout.moves {
+        return Err(format!("the place of {name} depends on an OCCURS DEPENDING ON"));
+    }
+    if !x.is_group() {
+        return Ok(vec![item]);
+    }
+    let mut out = Vec::new();
+    let mut todo: Vec<ItemId> = x.children.iter().rev().copied().collect();
+    while let Some(c) = todo.pop() {
+        let child = &p.items[c];
+        if child.redefines.is_some() || child.renames.is_some() || child.level == 66 {
+            continue;
+        }
+        if child.occurs.is_some() {
+            return Err(format!("{name} has a table in it, {}", child.name.as_deref().unwrap_or("FILLER")));
+        }
+        if child.is_group() {
+            todo.extend(child.children.iter().rev().copied());
+        } else {
+            out.push(c);
+        }
+    }
+    // Each one right after the one before, without slack bytes.
+    let mut at = layout.offset;
+    for &l in &out {
+        let Some(own) = p.items[l].layout.filter(|own| own.offset == at) else {
+            return Err(format!("the items of {name} do not fill it one after the other"));
+        };
+        at += own.size;
+    }
+    if at != layout.offset + layout.size {
+        return Err(format!("the items of {name} do not fill it one after the other"));
+    }
+    Ok(out)
+}
+
+/// How a value is put into an elementary item.
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    /// Characters from the left, with spaces after them.
+    Text,
+    /// An unsigned integer of USAGE DISPLAY: digits from the right, with zeros before them.
+    Digits,
+}
+
+/// The values of an elementary item in `top`, which is the item itself or a group around it,
+/// each as wide as the item.
+fn leaf_values(p: &Program, targets: &HashMap<*const Tree, Target>, leaf: ItemId, top: ItemId, seen: &mut HashSet<ItemId>) -> Found {
+    let x = &p.items[leaf];
+    let name = x.name.as_deref().unwrap_or("FILLER");
+    let size = x.layout.ok_or_else(|| format!("the size of {name} is not known"))?.size as usize;
+    let kind = match &x.picture {
+        Some(pic) if x.usage == Usage::Display && matches!(pic.category, Category::Alphanumeric | Category::Alphabetic) && !x.justified => Kind::Text,
+        Some(pic) if x.usage == Usage::Display && pic.category == Category::Numeric && !pic.signed && pic.scale == 0 => Kind::Digits,
+        _ => return Err(format!("{name} is no alphanumeric item without JUSTIFIED, nor an unsigned integer of USAGE DISPLAY")),
+    };
+    // The item and the groups around it, up to the one whose values are wanted.
+    let mut chain = vec![leaf];
+    while let Some(&last) = chain.last().filter(|&&l| l != top) {
+        let Some(parent) = p.items[last].parent else { break };
+        chain.push(parent);
+    }
+    // What a value as wide as `at` puts into the item.
+    let slice = |text: &str, at: ItemId| -> Option<String> {
+        let a = p.items[at].layout?;
+        let start = (x.layout?.offset - a.offset) as usize;
+        let mut whole: String = text.chars().take(a.size as usize).collect();
+        whole.extend(std::iter::repeat_n(' ', (a.size as usize).saturating_sub(whole.chars().count())));
+        Some(whole.chars().skip(start).take(size).collect())
+    };
+    // A text into the item itself.
+    let fit = |text: &str| -> Option<String> {
+        match kind {
+            Kind::Text => {
+                let mut t: String = text.chars().take(size).collect();
+                t.extend(std::iter::repeat_n(' ', size.saturating_sub(t.chars().count())));
+                Some(t)
+            }
+            Kind::Digits => {
+                let digits = text.trim_end();
+                if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+                    return None;
+                }
+                let cut = &digits[digits.len().saturating_sub(size)..];
+                Some(format!("{cut:0>size$}"))
+            }
+        }
+    };
+    // A literal, or a figurative constant, put into `at`.
+    let literal = |text: &str, at: ItemId| -> Option<String> {
+        let upper = text.trim().to_uppercase();
+        let at_size = p.items[at].layout.map_or(0, |l| l.size as usize);
+        let whole = match upper.as_str() {
+            "SPACE" | "SPACES" => " ".repeat(at_size),
+            "ZERO" | "ZEROS" | "ZEROES" if at == leaf && kind == Kind::Digits => return Some("0".repeat(size)),
+            _ => match text_in(text.trim()) {
+                Some(t) if t.is_ascii() => t,
+                // A number, into an integer item.
+                _ if at == leaf && kind == Kind::Digits && !upper.is_empty() && upper.bytes().all(|b| b.is_ascii_digit()) => return fit(&upper),
+                _ => return None,
+            },
+        };
+        if at == leaf { fit(&whole) } else { slice(&whole, at) }
+    };
     let mut why: Option<String> = None;
     let mut out: Vec<String> = Vec::new();
-    match &x.value {
-        Some(v) if !matches!(v.to_uppercase().as_str(), "SPACE" | "SPACES") => match text_in(v) {
-            Some(t) => out.push(t),
-            None => _ = why.get_or_insert(format!("the VALUE of {name} is not an alphanumeric literal")),
-        },
-        _ => {}
+    for &a in &chain {
+        if let Some(v) = &p.items[a].value {
+            match literal(v, a) {
+                Some(t) => out.push(t),
+                None => first(&mut why, || format!("the VALUE of {} is not an alphanumeric literal", p.items[a].name.as_deref().unwrap_or("FILLER"))),
+            }
+        }
     }
-    for u in uses::of_storage(p, item) {
+    for u in uses::of_storage(p, leaf) {
         let other = match u.access {
             Access::Read | Access::Length => continue,
-            Access::Write if u.item == item && !u.implicit => {
-                let set = || format!("{name} is set by {}", statement_of(p, u.step));
-                let Some(StepKind::Statement(s)) = u.step.map(|s| &p.flow.steps[s].kind) else { _ = why.get_or_insert_with(set); continue };
-                let Some(m) = s.child_named("moveStatement") else { _ = why.get_or_insert_with(set); continue };
-                if let Some(literal) = m.child_named("literal") {
-                    let text = text_of(&literal);
-                    if !matches!(text.to_uppercase().as_str(), "SPACE" | "SPACES") {
-                        match text_in(&text) {
-                            Some(t) => out.push(t),
-                            None => _ = why.get_or_insert(format!("{name} is given {text}, which is not an alphanumeric literal")),
-                        }
+            Access::Write if chain.contains(&u.item) && !u.implicit => {
+                let at = u.item;
+                let target = p.items[at].name.as_deref().unwrap_or("FILLER");
+                let set = || format!("{target} is set by {}", statement_of(p, u.step));
+                let Some(StepKind::Statement(s)) = u.step.map(|s| &p.flow.steps[s].kind) else { first(&mut why, set); continue };
+                let Some(m) = s.child_named("moveStatement") else { first(&mut why, set); continue };
+                if let Some(l) = m.child_named("literal") {
+                    let text = text_of(&l);
+                    match literal(&text, at) {
+                        Some(t) => out.push(t),
+                        None => first(&mut why, || format!("{target} is given {text}, which is not an alphanumeric literal")),
                     }
                     continue;
                 }
-                let Some(from) = m.child_named("sending").and_then(|s| s.child_named("identifier")) else { _ = why.get_or_insert_with(set); continue };
+                let Some(from) = m.child_named("sending").and_then(|s| s.child_named("identifier")) else { first(&mut why, set); continue };
                 let what = text_of(&from);
-                if first_below(&from, "subscript").is_some() || first_below(&from, "referenceModifier").is_some() {
-                    _ = why.get_or_insert(format!("{name} is given part of {what}"));
+                if first_below(&from, "referenceModifier").is_some() {
+                    first(&mut why, || format!("{target} is given part of {what}"));
                     continue;
                 }
                 let moved = match named(targets, &from) {
-                    Some((_, Target { definition: Definition::Item(i), program })) if program == u.program => literals(p, targets, i, seen),
+                    Some((_, Target { definition: Definition::Item(i), program })) if program == u.program => match first_below(&from, "subscript") {
+                        Some(_) => table_values(p, targets, &from, i, seen),
+                        None => item_values(p, targets, i, seen),
+                    },
                     Some((_, Target { definition: Definition::Constant(c), .. })) => {
                         text_in(&p.constants[c].value).map(|t| (vec![t], None)).ok_or_else(|| format!("{what} is not a constant with an alphanumeric literal"))
                     }
                     _ => Err(format!("{what} is not an item of this program")),
                 };
-                let given = |reason: String| format!("{name} is given the value of {what}, and {reason}");
+                let given = |reason: String| format!("{target} is given the value of {what}, and {reason}");
                 match moved {
-                    Ok((names, reason)) => {
-                        out.extend(names);
+                    Ok((values, reason)) => {
+                        for v in values {
+                            match if at == leaf { fit(&v) } else { slice(&v, at) } {
+                                Some(t) => out.push(t),
+                                None => first(&mut why, || given(format!("{} is not an unsigned integer", v.trim_end()))),
+                            }
+                        }
                         if let Some(reason) = reason {
-                            _ = why.get_or_insert_with(|| given(reason));
+                            first(&mut why, || given(reason));
                         }
                     }
-                    Err(reason) => _ = why.get_or_insert_with(|| given(reason)),
+                    Err(reason) => first(&mut why, || given(reason)),
                 }
                 continue;
             }
-            Access::Write | Access::Update | Access::ReadWrite if u.item != item || u.implicit => {
+            Access::Write | Access::Update | Access::ReadWrite if !chain.contains(&u.item) || u.implicit => {
                 format!("{name} is set where it is not named, as with {}", p.items[u.item].name.as_deref().unwrap_or("FILLER"))
             }
             Access::Any if u.argument.is_some() => format!("{name} is passed to a program, which may change it"),
             _ => format!("{name} is set by {}", statement_of(p, u.step)),
         };
-        why.get_or_insert(other);
+        first(&mut why, || other);
     }
-    // A shorter item cuts the text off.
-    let size = x.layout.ok_or_else(|| format!("the size of {name} is not known"))?.size as usize;
-    out.iter_mut().for_each(|n| *n = n.chars().take(size).collect::<String>().trim_end().to_string());
     out.sort();
     out.dedup();
     Ok((out, why))
+}
+
+/// The values of an entry of a table of names: a table in an item which REDEFINES another
+/// one, whose values give those of the entries. A literal subscript is that entry; another
+/// one can be any entry, so all are candidates.
+fn table_values(p: &Program, targets: &HashMap<*const Tree, Target>, identifier: &Rc<Tree>, item: ItemId, seen: &mut HashSet<ItemId>) -> Found {
+    let text = text_of(identifier);
+    let x = &p.items[item];
+    let name = x.name.as_deref().unwrap_or("FILLER");
+    let up: Vec<ItemId> = std::iter::successors(Some(item), |&i| p.items[i].parent).collect();
+    let tables: Vec<ItemId> = up.iter().copied().filter(|&i| p.items[i].occurs.is_some()).collect();
+    let [table] = tables[..] else { return Err(format!("{name} is not in a table of one dimension")) };
+    let t = &p.items[table];
+    if t.occurs.as_ref().is_some_and(|o| o.variable) {
+        return Err(format!("{name} is in a table with OCCURS DEPENDING ON"));
+    }
+    let Some(over) = up.iter().copied().find(|&i| p.items[i].redefines.is_some()).filter(|&r| up.iter().position(|&i| i == r) >= up.iter().position(|&i| i == table)) else {
+        return Err(format!("{name} is in a table which does not REDEFINE items with its values"));
+    };
+    let under = p.items[over].redefines.unwrap();
+    let (Some(own), Some(entry), Some(base)) = (x.layout, t.layout, p.items[under].layout) else { return Err(format!("the size of {name} is not known")) };
+    let count = entry.occurrences as usize;
+    let subscripts = all_below(identifier, "subscript");
+    let (entries, mut why): (Vec<usize>, Option<String>) = match &subscripts[..] {
+        [s] if text_of(s).trim().bytes().all(|b| b.is_ascii_digit()) => {
+            let k: usize = text_of(s).trim().parse().map_err(|_| format!("{text} has no subscript which is known"))?;
+            if k == 0 || k > count {
+                return Err(format!("{k} is no subscript of {name}, which has {count} entries"));
+            }
+            (vec![k], None)
+        }
+        _ => ((1..=count).collect(), Some(format!("the subscript of {text} is not a literal"))),
+    };
+    let (whole, reason) = item_values(p, targets, under, seen)?;
+    if let Some(reason) = reason {
+        first(&mut why, || reason);
+    }
+    let mut values = Vec::new();
+    for w in &whole {
+        for &k in &entries {
+            let start = (own.offset + (k as u64 - 1) * entry.size - base.offset) as usize;
+            values.push(w.chars().skip(start).take(own.size as usize).collect::<String>());
+        }
+    }
+    values.sort();
+    values.dedup();
+    if values.len() > MOST {
+        return Err(format!("{text} can have more than {MOST} values"));
+    }
+    Ok((values, why))
 }
 
 /// The verb of a statement, as `ACCEPT`.
