@@ -4403,6 +4403,31 @@ fn options_of_pro_cobol_in_strict_mode() {
     assert!(at("26", &["COMMON_PARSER=MAYBE"], join).unwrap_err().contains("is not YES or NO"));
 }
 
+/// In SQL Pro*COBOL takes quotation marks for names, and apostrophes for strings ("Delimiters",
+/// 2-10 of the Programmer's Guide 10.2): a name in quotation marks where the grammar has a string,
+/// as in the list of a SELECT, is checked for the 30 bytes before 12.2 and the 128 from it, as other
+/// names; not a string in apostrophes, nor the subprogram of WHENEVER ... DO CALL (8-13).
+#[test]
+fn names_in_quotation_marks_of_pro_cobol() {
+    let at = |version: &str, sql: &str| -> Vec<String> {
+        let strict = Some(Dialect::from_name("MF").unwrap().with_pro_cobol(Some(version)).unwrap());
+        let config = ParserConfig { format: SourceFormat::FREE, strict, ..Default::default() };
+        let source = program("01 X PIC X(40).", &format!("EXEC SQL {sql} END-EXEC."));
+        let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
+        assert!(r.valid, "{:?} in {}", r.errors, source);
+        r.warnings.iter().map(|w| w.text.clone()).collect()
+    };
+    let long = "A_COLUMN_WITH_A_NAME_OF_31_BYTE";
+    assert_eq!(long.len(), 31);
+    let found = at("12.1", &format!("SELECT \"{long}\" INTO :X FROM T"));
+    let expected = format!("Pro*COBOL 12.1 takes names of database objects of up to 30 bytes, and {long} has 31 (");
+    assert!(found.len() == 1 && found[0].starts_with(&expected), "{found:?}");
+    assert_eq!(at("12.2", &format!("SELECT \"{long}\" INTO :X FROM T")), Vec::<String>::new());
+    assert_eq!(at("12.1", &format!("SELECT A INTO :X FROM T WHERE B = '{long}'")), Vec::<String>::new());
+    assert_eq!(at("12.1", &format!("SELECT \"{}\" INTO :X FROM T", &long[..30])), Vec::<String>::new());
+    assert_eq!(at("12.1", &format!("WHENEVER SQLERROR DO CALL \"{long}\"")), Vec::<String>::new());
+}
+
 /// The list of reserved words of PL/SQL 9.0.1 (appendix F of its User's Guide and Reference,
 /// A89856-01) breaks off after TYPE, at "UI", in its HTML, its PDF and the copy of the Wayback
 /// Machine; up to there it is that of 9.2 word for word, and the 21 words of 9.2 after TYPE, from

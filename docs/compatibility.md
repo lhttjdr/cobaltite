@@ -204,7 +204,9 @@ clauses and pseudotypes which the appendix of embedded SQL statements of each gu
 features name, the joins of SQL99 (11.1), `BOOLEAN` of `VAR` (23), `REQUEST BEGIN` and `REQUEST END` (23.6),
 the built-in data types of Oracle in the columns of `DECLARE TABLE`, by the SQL Reference of the release
 which first has each (`MLSLABEL` only up to 8.0.5), and names of database objects longer than 30 bytes
-before 12.2, 128 from it. `--sql oracle` alone is 26.
+before 12.2, 128 from it, also one in quotation marks where the grammar takes a string, as in the list of a
+SELECT ("Delimiters", 2-10 of the guide 10.2; not the subprogram of `WHENEVER ... DO CALL`, 8-13; test
+`names_in_quotation_marks_of_pro_cobol`). `--sql oracle` alone is 26.
 Without `--sql oracle` the pseudotypes are reported, whatever the dialect. From 11.1 on a join is reported without COMMON_PARSER=YES, whose default is NO (2-8, 14-13 of the
 guide 11.1), as `precompiler-options` and `--precompiler-option` give it; COMMON_PARSER is refused before
 11.1, and in EXEC ORACLE OPTION, where it cannot be (test `options_of_pro_cobol_in_strict_mode`).
