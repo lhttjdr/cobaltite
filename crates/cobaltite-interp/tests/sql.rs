@@ -1207,6 +1207,55 @@ fn defaults_of_pro_cobol() {
     assert!(why.contains("ORA-01405, and the program uses SQLERRM"), "{why}");
 }
 
+/// Pro*COBOL: SQLERRMC "holds the message text for the error code stored in SQLCODE", and
+/// SQLERRML its length (Pro*COBOL Programmer's Guide 12.2, 8-9; the same in 8.0.5 and 26), also
+/// for +1403, or +100 with MODE=ANSI, "no data found" (8-13), which is "ORA-01403: no data found"
+/// (Oracle Database Error Messages 8.0.5, 15-111; 11.2, 3-39; 12.2, 68-47; 21, 72-59; in the form of
+/// "Message Format", 12.2, 1-2): after SELECT INTO without a row and after the last
+/// FETCH. A message which the answer gives is kept.
+#[test]
+fn message_of_no_data_found() {
+    let oracle = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let show = "DISPLAY SQLCODE SQLERRML '|' SQLERRMC(1:SQLERRML) '|'.";
+    let none = answer("SELECT NAME ...", "rows = []");
+    let expected = "+0000001403+00024|ORA-01403: no data found|\n";
+    assert_eq!(oracle(&none, &format!("SQL{{SELECT NAME INTO :NAME FROM CUST}}. {show}")), ok(expected));
+    let open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("OPEN C1", "rows = [['A']]"));
+    let fetch = "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST}. SQL{OPEN C1}. SQL{FETCH C1 INTO :NAME}. SQL{FETCH C1 INTO :NAME}.";
+    assert_eq!(oracle(&open, &format!("{fetch} {show}")), ok(expected));
+    let own = answer("SELECT NAME ...", "sqlcode = 1403\nmessage = \"ORA-01403: no rows\"");
+    assert_eq!(oracle(&own, &format!("SQL{{SELECT NAME INTO :NAME FROM CUST}}. {show}")), ok("+0000001403+00018|ORA-01403: no rows|\n"));
+}
+
+/// Pro*COBOL: a NUMBER into a character host variable is converted to its characters: "The length
+/// of the character host variable determines precision. If the host variable is too short for the
+/// number, scientific notation is used" (Pro*COBOL Programmer's Guide 12.2, 4-8; the same in the
+/// Precompilers 1.8 guide and the guides of 8.0.5 to 26), blank-padded (4-8); a PIC X item is CHARF
+/// (4-4) and VARCHAR has the same conversions as VARCHAR2 (Table 4-9 on 4-36). What the guides do not
+/// show is refused.
+#[test]
+fn numbers_into_character_host_variables() {
+    let oracle = |toml: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(toml, &source(procedure), true);
+        (out, result)
+    };
+    let ok = |out: &str| (out.to_string(), Ok(0));
+    let count = answer("SELECT COUNT(1) ...", "rows = [[3]]");
+    assert_eq!(oracle(&count, "SQL{SELECT COUNT(1) INTO :NAME FROM CUST}. DISPLAY '[' NAME ']' SQLCODE."), ok("[3    ]+0000000000\n"));
+    let negative = answer("SELECT N ...", "rows = [[-1234]]");
+    assert_eq!(oracle(&negative, "SQL{SELECT N INTO :NAME FROM CUST}. DISPLAY '[' NAME ']'."), ok("[-1234]\n"));
+    let long = answer("SELECT N ...", "rows = [[123456789]]");
+    assert_eq!(oracle(&long, "SQL{SELECT N INTO :Q FROM CUST}. DISPLAY '[' Q(1:10) ']'."), ok("[123456789 ]\n"));
+    // Too short even for the form of the example, 1.2E08 in 6 characters.
+    let why = oracle(&long, "SQL{SELECT N INTO :NAME FROM CUST}.").1.unwrap_err();
+    assert!(why.contains("not supported: the number 123456789 of the description of the input into :NAME, which has room for 5 characters"), "{why}");
+    assert!(why.contains("d.dEdd") && why.contains("12.2, 4-8"), "{why}");
+}
+
 /// Pro*COBOL: RETURNING of INSERT, UPDATE and DELETE gives a row back into its host variables,
 /// as SELECT INTO does; without a row the statement is NOT FOUND (G 5-7, E-23, E-40, E-64, 7-6).
 #[test]

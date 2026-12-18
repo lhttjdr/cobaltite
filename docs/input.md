@@ -366,6 +366,11 @@ buffer is invalid), and its SQL function code of Table 8-8 in SQLFC (0 for CONNE
 FETCH, ROLLBACK and RELEASE). Both work in the interpreter and in compiled programs. The
 Programmer's Guide of 8.0.5 to 26 gives no format of the message beyond that of SQLERRMC; the
 message is what `message` of the description has.
+Without a `message`, a statement which ends with "no data found", SQLCODE +1403 or +100 with
+MODE=ANSI, gets `ORA-01403: no data found` in SQLERRMC and its length in SQLERRML, as SQLERRMC holds
+"the message text for the error code stored in SQLCODE" (Programmer's Guide 12.2, 8-9, 8-13;
+the same in 8.0.5 and 26), with answers and with `[database]`; the text is that of Oracle Database
+Error Messages 8.0.5 (15-111), 11.2 (3-39), 12.2 (68-47) and 21 (72-59), the same in all of them.
 
 A text of dynamic SQL which begins with `BEGIN` or `DECLARE` is a block of PL/SQL: in `PREPARE`
 and `EXECUTE ... USING`, all host variables are in USING, and the answer gives the output ones
@@ -771,6 +776,13 @@ length in the indicator; for `PIC N` and `PIC G` both count in characters (4-30)
 large for its host variable is an error of Oracle, SQLSTATE 22003 with ORA-01438 or ORA-01455 (4-31,
 Table 8-4 on 8-24), which the guide does not tell apart: the answer has to give it as `sqlcode` and
 `sqlstate`, and a row with such a number is refused. What `PIC N` sends are its characters.
+A number for a character host variable (`PIC X`, `VARCHAR`, and CHAR, CHARF, LONG, LONG VARCHAR,
+VARCHAR and VARCHAR2 of `EXEC SQL VAR`) becomes its characters, left-justified and blank-padded, and
+if they do not fit, scientific notation as in the guide's example, 123456789 in 6 characters as
+`1.2E08` (4-8 of 12.2; the same from the Precompilers 1.8 guide to 26). What the guides do not show
+is refused: whether a number between -1 and 1 has a 0 before its point, whether the digits left out
+are rounded or cut where that makes a difference, an exponent of three digits, a host variable
+shorter than the form `d.dEdd` of the example, and CHARZ and STRING, whose terminator may count.
 
 ### Options of Pro*COBOL
 
