@@ -51,11 +51,15 @@ pub struct PictureSettings {
     /// significand of 1 to 16 nines with one decimal point, `E`, a sign and `99`. GnuCOBOL and ISO 2002 allow
     /// other forms, as `9(3)E+99`.
     pub floating_form: bool,
+    /// Currency symbols of PICTURE SYMBOL with the currency string which they stand for, where
+    /// that is not the symbol itself. Editing only puts in the symbol, so pictures with them are
+    /// refused.
+    pub unsupported_currency: Vec<(char, String)>,
 }
 
 impl Default for PictureSettings {
     fn default() -> PictureSettings {
-        PictureSettings { decimal_point_is_comma: false, currency: vec!['$', '\\', '¥'], numeric_sign: None, floating_form: false }
+        PictureSettings { decimal_point_is_comma: false, currency: vec!['$', '\\', '¥'], numeric_sign: None, floating_form: false, unsupported_currency: Vec::new() }
     }
 }
 
@@ -66,6 +70,11 @@ impl Picture {
     pub fn parse(text: &str, settings: &PictureSettings) -> Result<Picture, String> {
         let text: String = text.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_uppercase();
         let currency = |c: char| settings.currency.iter().any(|s| s.to_ascii_uppercase() == c);
+        if let Some((symbol, value)) = settings.unsupported_currency.iter().find(|(s, _)| text.contains(s.to_ascii_uppercase())) {
+            return Err(format!(
+                "not supported: the picture {text}, as its currency symbol {symbol} stands for {value:?} by PICTURE SYMBOL, and editing only puts in the symbol"
+            ));
+        }
         let (point, comma) = if settings.decimal_point_is_comma { (',', '.') } else { ('.', ',') };
 
         // (symbol, repetitions). CR and DB become the symbols 'C' and 'D'.
