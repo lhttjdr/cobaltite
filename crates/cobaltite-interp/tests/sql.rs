@@ -1203,8 +1203,42 @@ fn defaults_of_pro_cobol() {
     // NULL without an indicator, with UNSAFE_NULL=NO (14-30).
     let null = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
     assert_eq!(oracle(&null, get), ok("-000000140522002\n"));
-    let why = oracle(&null, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRMC.").1.unwrap_err();
-    assert!(why.contains("ORA-01405, and the program uses SQLERRM"), "{why}");
+    // SQLERRMC and SQLERRD then: see `null_without_indicator`.
+}
+
+/// Pro*COBOL: a NULL without an indicator ends with ORA-01405 (Programmer's Guide 10.2, 14-30, 7-4),
+/// and SQLERRMC has its text in the Oracle Database Error Messages of the release: "fetched column
+/// value is NULL" in those of 8.0.5 (15-112) to 19 (72-58), also for 10.1 to 11.2, whose manuals do
+/// not have it, as those before and after them agree; "The fetched column returned a NULL value." in
+/// the error help of 26ai. That of 21 (72-59) does not agree with its error help for 21c, and there
+/// are none of 1.8, 20 and 23. SQLERRD(3) is not known then (8-9). The format is that of 12.2, 1-2.
+#[test]
+fn null_without_indicator() {
+    let null = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
+    let at = |release: u16, procedure: &str| {
+        let (out, result, _) = outcome_with(&null, &source(procedure), Some(OracleOptions { release, ..OracleOptions::default() }));
+        (out, result)
+    };
+    let message = "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE SQLSTATE SQLERRML '[' SQLERRMC ']'.";
+    let shown = |text: &str| (format!("-000000140522002+{:05}[{text:70}]\n", text.len()), Ok(0));
+    let old = "ORA-01405: fetched column value is NULL";
+    for release in [800, 801, 900, 902, 1001, 1002, 1101, 1102, 1201, 1202, 1800, 1900] {
+        assert_eq!(at(release, message), shown(old), "{release}");
+    }
+    assert_eq!(at(2600, message), shown("ORA-01405: The fetched column returned a NULL value."));
+    assert_eq!(at(OracleOptions::default().release, message), at(2600, message));
+    let why = |release: u16| at(release, message).1.unwrap_err();
+    assert!(why(2100).contains("SQLERRM, whose text is not known: the Error Messages manual of 21 (72-59) has"), "{}", why(2100));
+    assert!(why(2000).contains("there is no Error Messages manual of 20"), "{}", why(2000));
+    assert!(why(2300).contains("there is no Error Messages manual of 23"), "{}", why(2300));
+    assert!(why(108).contains("the oldest Error Messages manual here is that of 8.0.5"), "{}", why(108));
+    // Without SQLERRM in the program the release does not matter.
+    let plain = "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE.";
+    assert_eq!(at(2100, plain), ("-0000001405\n".to_string(), Ok(0)));
+    let count = at(1202, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3).").1.unwrap_err();
+    assert!(count.contains("whose third element is undefined after a statement which failed") && count.contains("8-9"), "{count}");
+    let release = cobaltite_rules::oracle::release_of;
+    assert_eq!([release("8.0.5"), release("12.2"), release("26"), release("1.8"), release("x")], [Some(800), Some(1202), Some(2600), Some(108), None]);
 }
 
 /// Pro*COBOL: RETURNING of INSERT, UPDATE and DELETE gives a row back into its host variables,

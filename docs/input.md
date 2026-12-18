@@ -803,6 +803,16 @@ any, they are those of MODE=ORACLE.
 | `THREADS` | YES: `ENABLE THREADS` is allowed, and each executable statement must be after a `CONTEXT USE` of a runtime context (12-5, 14-29). Not a micro option of MODE; the default is NO. |
 | `PREFETCH` | Nothing: it only saves round trips to the server, as OPEN fetches rows ahead (5-13, 14-26). Also in `EXEC ORACLE OPTION`. No guide from 8.1.5 to 26 says that an error of a later row then comes at the OPEN. The guides allow 0 to 9999; from 11.1 on the section on scrollable cursors gives 65535 (Programmer's Guide 11.1, 5-16), against the 9999 of the page of the option (14-30), so 10000 to 65535 are refused. |
 
+With UNSAFE_NULL=NO, the default, a NULL without an indicator ends the statement with SQLCODE -1405 and
+SQLSTATE 22002 (14-30, 7-4, 7-7). SQLERRMC then has the text of ORA-01405 in the Oracle Database Error Messages
+of the release of `pro-cobol`: `ORA-01405: fetched column value is NULL` for 8.0.5 to 19 (8.0.5, 15-112; 19,
+72-58; the manuals of 10.1 to 11.2 do not have it, and those before and after them agree), `ORA-01405: The
+fetched column returned a NULL value.` for 26 (its page of error help). With 1.8, 20, 21 and 23 a program which
+uses SQLERRM is refused then: there is no such manual of 1.8, 20 and 23 here, and that of 21 (72-59) does not
+agree with its page of error help for 21c. A program which uses SQLERRD is refused as well, as SQLERRD(3) is
+undefined after a statement which failed, and for host tables the manual does not tell whether the row with the
+NULL counts (8-9).
+
 Options which only change the listing, the messages or how fast the program runs, such as
 HOLD_CURSOR, do nothing; any other option is refused, as are values which the manual does not allow
 together. `EXEC ORACLE OPTION` in the source can only have ORACA, PREFETCH and those which do nothing, as the

@@ -186,7 +186,11 @@ pub fn oracle(settings: &ParserSettings) -> Result<OracleOptions, ApiError> {
         };
     }
     let levels: Vec<&[String]> = settings.precompiler_options.iter().map(Vec::as_slice).collect();
-    OracleOptions::of(&levels).map_err(ApiError::new)
+    let options = OracleOptions::of(&levels).map_err(ApiError::new)?;
+    // The release, for the texts of the messages: the latest if none is given, as for the syntax.
+    let version = if settings.pro_cobol.is_empty() { cobaltite_grammars::pro_cobol::LATEST } else { settings.pro_cobol.as_str() };
+    let release = cobaltite_rules::oracle::release_of(version).ok_or_else(|| ApiError::new(format!("{version} is not a version of Pro*COBOL")))?;
+    Ok(OracleOptions { release, ..options })
 }
 
 fn first(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {

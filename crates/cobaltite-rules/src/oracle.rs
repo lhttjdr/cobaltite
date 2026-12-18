@@ -70,6 +70,10 @@ pub struct OracleOptions {
     /// ORACA=YES (14-24, 8-17 to 8-21): the ORACA is filled after the statements. Inline it holds
     /// for the statements after it in the source (14-6).
     pub oraca: bool,
+    /// The release of Pro*COBOL (`--sql oracle:V`, `pro-cobol`), as major * 100 + minor: 1202 for
+    /// 12.2, 2600 for 26, see [`release_of`]. The texts of the messages of Oracle are by the Error
+    /// Messages manual of the release.
+    pub release: u16,
 }
 
 impl Default for OracleOptions {
@@ -91,8 +95,18 @@ impl Default for OracleOptions {
             nested: true,
             threads: false,
             oraca: false,
+            release: 2600,
         }
     }
+}
+
+/// A version of Pro*COBOL, such as 8.0.5, 12.2 or 26, as [`OracleOptions::release`] has it; `None` if
+/// it is not one.
+pub fn release_of(version: &str) -> Option<u16> {
+    let mut parts = version.split('.');
+    let major: u16 = parts.next()?.parse().ok()?;
+    let minor: u16 = parts.next().map_or(Some(0), |m| m.parse().ok())?;
+    (major < 100 && minor < 100).then_some(major * 100 + minor)
 }
 
 /// The symbols which DEFINE= gives for conditional precompilation, in upper case (14-14).
@@ -282,6 +296,7 @@ impl OracleOptions {
             nested: plain_yes_no("NESTED", true)?,
             threads: yes_no("THREADS")?,
             oraca: plain_yes_no("ORACA", false)?,
+            release: 2600,
         };
         if out.unsafe_null && mode != Mode::Oracle {
             return Err("UNSAFE_NULL=YES is allowed only with MODE=ORACLE (14-30)".into());
