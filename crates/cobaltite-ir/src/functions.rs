@@ -1124,8 +1124,14 @@ impl Lowerer<'_> {
             _ => return unsupported(s),
         };
         let to = self.changed(target)?;
-        if *to.kind == Kind::Dbcs {
-            return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters", to.name));
+        // Of Micro Focus: "DBCS data can be entered only if identifier is of class DBCS" (HRLHLHDBCS11), but no
+        // page tells what a shorter line is padded with.
+        match *to.kind {
+            Kind::Dbcs(Some(_)) => {
+                return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters, as no page tells what a shorter line is padded with (HRLHLHDBCS11)", to.name));
+            }
+            Kind::Dbcs(None) => return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters", to.name)),
+            _ => {}
         }
         if to.kind.is_national() && matches!(from, Input::Line | Input::Records) {
             return self.accept_national(to, from, s);

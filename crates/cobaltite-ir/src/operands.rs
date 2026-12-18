@@ -118,8 +118,11 @@ impl Lowerer<'_> {
             self.needs_pointers(&name.node)?;
         }
         if let Some(m) = name.modifier {
-            let is_dbcs = *place.kind == Kind::Dbcs;
-            let is_wide = is_dbcs || place.kind.is_national();
+            let dbcs = match *place.kind {
+                Kind::Dbcs(space) => Some(space),
+                _ => None,
+            };
+            let is_wide = dbcs.is_some() || place.kind.is_national();
             if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)))
                 || matches!(&*place.kind, Kind::Pointer(_))
                 || is_floating(&place)
@@ -127,7 +130,11 @@ impl Lowerer<'_> {
                 return error(&m, format!("{} has no characters to take a part of", place.name));
             }
             place.part = Some(Box::new(crate::Part { width: if is_wide { 2 } else { 1 }, ..self.modifier(&m)? }));
-            place.kind = Rc::new(if is_dbcs { Kind::Dbcs } else if is_wide { Kind::National } else { Kind::Text });
+            place.kind = Rc::new(match dbcs {
+                Some(space) => Kind::Dbcs(space),
+                None if is_wide => Kind::National,
+                None => Kind::Text,
+            });
         }
         Ok(place)
     }

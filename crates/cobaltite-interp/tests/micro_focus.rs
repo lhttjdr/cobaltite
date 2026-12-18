@@ -910,16 +910,18 @@ fn decimal_point_in_subscripts() {
     assert_eq!(shown(Ok(lowered_as(&source, SourceFormat::FIXED, None).unwrap())), "B\n");
 }
 
-/// NODBCS, NODBCHECK and NODBSPACE change nothing: items and literals with DBCS or national
-/// characters are refused for Micro Focus in any case, as they are only for IBM.
+/// Without the platform in the rules, or the code page of the source, DBCS items and literals are
+/// refused, as the default of DBCS is DBCS"3" on Windows and NODBCS on UNIX (HRCDRHCDIR2I), and the
+/// DBCS space and the bytes of literals come from the code page (HRLHLHEDBC0N); with NODBCS, as no page
+/// tells what they are then. What they do when both are known is in `micro_focus_dbcs.rs`.
 #[test]
-fn dbcs_directives_change_nothing() {
+fn dbcs_needs_the_platform_and_code_page() {
     let data = "01 N PIC N(2).\n01 G PIC G(2) USAGE DISPLAY-1.\n01 X PIC X(4).";
     for set in ["", "NODBCS", "NODBCHECK", "NODBSPACE", "NODBCS NODBCHECK NODBSPACE", "DBCS\"3\"", "DIALECT\"MF\"", "DIALECT\"ANS85\""] {
         for procedure in ["    MOVE SPACES TO N", "    MOVE SPACES TO G", "    DISPLAY N\"ab\"", "    DISPLAY G\"ab\"", "    MOVE N\"ab\" TO X"] {
             let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
-            // Items are only for IBM; the code page of literals is not known.
-            assert!(e.iter().any(|e| e.contains("only for IBM") || e.contains("DBCS literal")), "{set} / {procedure}: {e:?}");
+            let reasons = ["the rules do not tell the platform", "NODBCS is in effect", "the code page of DBCS characters is not known", "only in VALUE, MOVE"];
+            assert!(e.iter().any(|e| reasons.iter().any(|r| e.contains(r))), "{set} / {procedure}: {e:?}");
         }
     }
 }
@@ -928,7 +930,8 @@ fn dbcs_directives_change_nothing() {
 /// the national figurative constants (HRLHLHCLANU014F004), the padding of justified items with
 /// NX"0020" (HRLHLHPDF40B), and that NATIONAL"2" allows numbers and edited items with USAGE
 /// NATIONAL, "1" being the default (GUID-485FD903); but not how they are compared (HRLHLHPDF60C)
-/// or converted, and USAGE and HRLHLHCLANU950 do not agree on what PIC N is.
+/// or converted, and USAGE and HRLHLHCLANU950 do not agree on what PIC N is. PIC N without USAGE is DBCS
+/// with NSYMBOL"DBCS", the default (HRCDRHCDIR8A), see `dbcs_needs_the_platform_and_code_page`.
 #[test]
 fn national_items_are_refused() {
     let items = ["01 N PIC N(4) USAGE NATIONAL.", "01 N PIC N(4) USAGE NATIONAL JUSTIFIED.", "01 N PIC N(4).", "01 N PIC 9(4) USAGE NATIONAL."];
@@ -936,7 +939,9 @@ fn national_items_are_refused() {
         for data in items {
             for procedure in ["    MOVE SPACES TO N", "    MOVE \"AB\" TO N", "    IF N = SPACES DISPLAY \"S\" END-IF"] {
                 let e = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap_err();
-                assert!(e.iter().any(|e| e.contains("only for IBM")), "{set} / {data} / {procedure}: {e:?}");
+                let is_dbcs = data == "01 N PIC N(4)." && !set.starts_with("NSYMBOL\"NATIONAL");
+                let reason = if is_dbcs { "the rules do not tell the platform" } else { "only for IBM" };
+                assert!(e.iter().any(|e| e.contains(reason)), "{set} / {data} / {procedure}: {e:?}");
             }
         }
     }
