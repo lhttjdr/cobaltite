@@ -5,7 +5,7 @@
 //! Java did not look at this; it parsed the text of all branches. That fails
 //! when these hold things like alternative headers or documentation.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::data::{Data, NodeName};
@@ -43,12 +43,32 @@ pub struct ConditionalCompilation {
     /// `$SET DEFINE name value` of Micro Focus gives such a parameter (GUID-57C303C9 of Visual COBOL 11.0).
     parameters_by_set: bool,
     blocks: Vec<Block>,
+    /// Those which the compiler defines itself, or not, by what is not known here: a condition with one of
+    /// them is marked `notKnown`, so that the semantics refuses the program.
+    not_known: HashSet<String>,
 }
 
 impl ConditionalCompilation {
     /// Defines a variable, as the command line of a compiler would.
     pub fn define(&mut self, name: &str, value: Value) {
         self.variables.insert(name.to_uppercase(), value);
+    }
+
+    /// A variable which the compiler may define itself, by what is not known here; when one of them is defined,
+    /// they are all known.
+    pub fn not_known(&mut self, name: &str) {
+        self.not_known.insert(name.to_uppercase());
+    }
+
+    /// Whether the condition of `node` has a variable which is not known, which it is then marked with.
+    fn has_not_known(&self, node: &Rc<Tree>, text: &str) -> bool {
+        // They are one choice, as `__windows` and `__unix`: when one is defined, the others are known not to be.
+        let given = self.not_known.iter().any(|n| self.variables.contains_key(n));
+        let has = !given && words(text).iter().any(|w| self.not_known.contains(&w.to_uppercase()));
+        if has {
+            node.add_child(Tree::new(Data::Start(NodeName::new(node.namespace().unwrap_or_default(), "notKnown"))));
+        }
+        has
     }
 
     /// A parameter, which counts when `>>DEFINE name AS PARAMETER` asks for it; `parameters_by_set`:
@@ -250,6 +270,9 @@ impl ConditionalCompilation {
 
     fn condition_of(&self, node: &Rc<Tree>) -> Option<bool> {
         let text = node.child_named("condition")?.all_text();
+        if self.has_not_known(node, &text) {
+            return None;
+        }
         Condition::new(self, &text).holds()
     }
 
@@ -258,6 +281,10 @@ impl ConditionalCompilation {
             return Some(true);
         }
         let text = node.child_named("condition")?.all_text();
+        let subject_text = self.blocks.last().and_then(|b| b.subject.clone()).unwrap_or_default();
+        if self.has_not_known(node, &format!("{subject_text} {text}")) {
+            return None;
+        }
         let Some(subject) = self.blocks.last().and_then(|b| b.subject.as_ref()) else {
             let negated = self.blocks.last().is_some_and(|b| b.negated);
             return Condition::new(self, &text).holds().map(|holds| holds != negated);

@@ -3719,7 +3719,8 @@ fn text_after_the_condition_of_if_directive() {
 /// `__dotnet`, `__jvm` or `__native` for the code, for conditional compilation (the pages of $IF
 /// and $DISPLAY of Visual COBOL and Enterprise Developer 9.0, HRLHLHCOMP0N and HRLHLHCOMP0K;
 /// Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 37). Those of
-/// 8.0, also of level 22, do not have them. The platform is this one; there is no .NET code.
+/// 8.0, also of level 22, do not have them. The platform is that of the rules, `platform`, not the
+/// computer which parses; there is no .NET code.
 #[test]
 fn constants_which_micro_focus_defines() {
     use cobaltite_parser::CodeTarget;
@@ -3729,20 +3730,28 @@ fn constants_which_micro_focus_defines() {
          $IF __dotnet DEFINED\nDISPLAY \"D1\"\n$END\n$IF __windows DEFINED\nDISPLAY \"W1\"\n$END\n\
          $IF __unix DEFINED\nDISPLAY \"U1\"\n$END\n$IF __native NOT DEFINED\nDISPLAY \"X1\"\n$END",
     );
-    let shown = |dialect: &str, target: CodeTarget| {
-        let config = ParserConfig { format: SourceFormat::FREE, dialect: Dialect::from_name(dialect), target, ..Default::default() };
+    use cobaltite_grammars::dialects::Platform;
+    let shown_on = |dialect: &str, target: CodeTarget, platform: Option<Platform>| {
+        let dialect_on = Dialect::from_name(dialect).map(|d| Dialect { platform, ..d });
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: dialect_on, target, ..Default::default() };
         let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
         assert!(r.valid, "{:?} with {dialect}", r.errors);
         let text = r.tree.unwrap().program_text();
         ["N1", "J1", "D1", "W1", "U1", "X1"].into_iter().filter(|w| text.contains(&format!("\"{w}\""))).collect::<Vec<_>>()
     };
-    let platform = if cfg!(windows) { "W1" } else { "U1" };
+    let shown = |dialect: &str, target: CodeTarget| shown_on(dialect, target, Some(Platform::Unix));
+    // The platform is that of the rules, not the computer which parses.
     for dialect in ["MF", "MF:9.0", "MF:22", "MF:10.0", "MF:11.0"] {
-        assert_eq!(shown(dialect, CodeTarget::Native), ["N1", platform], "{dialect}");
-        assert_eq!(shown(dialect, CodeTarget::Jvm), ["J1", platform, "X1"], "{dialect}");
+        assert_eq!(shown(dialect, CodeTarget::Native), ["N1", "U1"], "{dialect}");
+        assert_eq!(shown(dialect, CodeTarget::Jvm), ["J1", "U1", "X1"], "{dialect}");
+        assert_eq!(shown_on(dialect, CodeTarget::Native, Some(Platform::Windows)), ["N1", "W1"], "{dialect}");
+        // Not known: both branches are kept, and the semantics refuses them (the test
+        // `platform_constants_not_known` of cobaltite-interp).
+        assert_eq!(shown_on(dialect, CodeTarget::Native, None), ["N1", "W1", "U1"], "{dialect}");
     }
     for dialect in ["MF:8.0", "MF:21", "MF:12", "IBM", "GC"] {
         assert_eq!(shown(dialect, CodeTarget::Native), ["X1"], "{dialect}");
+        assert_eq!(shown_on(dialect, CodeTarget::Native, None), ["X1"], "{dialect}");
     }
     // Names given from outside are defined with them.
     let config = ParserConfig {
@@ -3753,6 +3762,15 @@ fn constants_which_micro_focus_defines() {
     };
     let r = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source);
     assert!(r.tree.unwrap().program_text().contains("\"J1\""));
+    // Without the platform, `--define __windows` tells it: the other is then not defined.
+    let config = ParserConfig {
+        format: SourceFormat::FREE,
+        dialect: Dialect::from_name("MF"),
+        defines: vec!["__windows".into()],
+        ..Default::default()
+    };
+    let text = CobolParser::with_grammars(config, GRAMMARS.with(Rc::clone)).unwrap().parse_string(&source).tree.unwrap().program_text();
+    assert!(text.contains("\"W1\"") && !text.contains("\"U1\""), "{text}");
 }
 
 /// A compilation group may have no source unit in ISO2002 and MF: their box is around the outer

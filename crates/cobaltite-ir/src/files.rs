@@ -513,6 +513,11 @@ impl Lowerer<'_> {
     /// 11.0), in upper case as other external names (HRLHLHCLANU005). With it, and with ASSIGN"EXTERNAL",
     /// which makes a name so (HRCDRHCDIR1D), the name is also mapped by itself (BKFHFHNAMEU002): the second of
     /// what this gives.
+    ///
+    /// ASSIGN TO DYNAMIC of Micro Focus has a data item, whose value is the name of the file (HRLHLHPDF209;
+    /// ファイル名の動的割り当て, BKFHFHNAMES005, and its example, HHFLCHNAME02), mapped as the contents of other
+    /// data items (BKFHFHNAMEU002); a literal is not allowed with it (HRLHLHPDF209). Where the program does not
+    /// declare the item, the compiler makes one, PIC X(255) (BKFHFHNAMES005), which is not done here.
     fn assigned(&self, clause: &Rc<Tree>) -> Result<(Operand, bool)> {
         let to = part(clause, "assignToClause")?;
         let words: Vec<String> = parts(&to)
@@ -522,12 +527,30 @@ impl Lowerer<'_> {
                 _ => None,
             })
             .collect();
-        let is_external = match words.as_slice() {
-            [] => false,
-            [w] if w == "EXTERNAL" => true,
+        let micro_focus = self.rules.variable_contents == VariableContents::MicroFocus;
+        let (is_external, is_dynamic) = match words.as_slice() {
+            [] => (false, false),
+            [w] if w == "EXTERNAL" => (true, false),
+            [w] if w == "DYNAMIC" && micro_focus => (false, true),
             _ => return unsupported(clause),
         };
         let name = only(&to)?;
+        if is_dynamic {
+            let word = upper(&name);
+            return match name.name().unwrap_or_default() {
+                "name" => match self.assigned_item(&name, &word)? {
+                    Some(item) => Ok((item, false)),
+                    None => error(
+                        &name,
+                        format!(
+                            "not supported: ASSIGN TO DYNAMIC {word}, which is not declared: the compiler of Micro Focus \
+                             makes it PIC X(255) (BKFHFHNAMES005); declare it"
+                        ),
+                    ),
+                },
+                _ => error(&name, "ASSIGN TO DYNAMIC has a data item, not a literal (HRLHLHPDF209)".to_string()),
+            };
+        }
         // In the characters of the program, as literals and items are (8.11.1 of prnals).
         let text = |t: &str| Ok(Operand::Text(self.alphanumeric_bytes_of(t, &name)?));
         if is_external {
@@ -545,32 +568,38 @@ impl Lowerer<'_> {
                 Operand::Text(t) => Ok(Operand::Text(t)),
                 _ => unsupported(clause),
             },
-            "name" if to_items => {
-                let word = upper(&name);
-                let items = &self.program.items;
-                let mut found = (0..items.len()).filter(|&i| items[i].name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(&word)));
-                let own = match (found.next(), found.next()) {
-                    (Some(_), Some(_)) => return error(&name, format!("{word} is ambiguous")),
-                    (found, _) => found.map(|i| Target { program: self.id, definition: Definition::Item(i) }),
-                };
-                // It can be GLOBAL in a program around this one.
-                let outer = match self.outcome(&name) {
-                    Some(&Outcome::Resolved(t)) if t.program != self.id => Some(t),
-                    _ => None,
-                };
-                match own.or(outer) {
-                    None => text(&text_of(&name)),
-                    item => match self.place_in(item, &name, Vec::new())? {
-                        p if matches!(&*p.kind, Kind::Text) => Ok(Operand::Item(p)),
-                        _ => unsupported(clause),
-                    },
-                }
-            }
+            "name" if to_items => match self.assigned_item(&name, &upper(&name))? {
+                Some(item) => Ok(item),
+                None => text(&text_of(&name)),
+            },
             // The external name, after label- and S- or AS- (p. 142 of SC27-8713-03), and so with ASSIGN"EXTERNAL".
             "name" => return Ok((text(cobaltite_runtime::files::external_name(&upper(&name)).unwrap_or_default())?, true)),
             _ => unsupported(clause),
         };
         Ok((operand?, false))
+    }
+
+    /// The item named `word` which a file is assigned to, of this program or GLOBAL in one around it; `None` if
+    /// there is none.
+    fn assigned_item(&self, name: &Rc<Tree>, word: &str) -> Result<Option<Operand>> {
+        let items = &self.program.items;
+        let mut found = (0..items.len()).filter(|&i| items[i].name.as_deref().is_some_and(|n| n.eq_ignore_ascii_case(word)));
+        let own = match (found.next(), found.next()) {
+            (Some(_), Some(_)) => return error(name, format!("{word} is ambiguous")),
+            (found, _) => found.map(|i| Target { program: self.id, definition: Definition::Item(i) }),
+        };
+        // It can be GLOBAL in a program around this one.
+        let outer = match self.outcome(name) {
+            Some(&Outcome::Resolved(t)) if t.program != self.id => Some(t),
+            _ => None,
+        };
+        match own.or(outer) {
+            None => Ok(None),
+            item => match self.place_in(item, name, Vec::new())? {
+                p if matches!(&*p.kind, Kind::Text) => Ok(Some(Operand::Item(p))),
+                _ => error(name, format!("not supported: a file assigned to {word}, which is not alphanumeric")),
+            },
+        }
     }
 
     // -- statements ----------------------------------------------------------

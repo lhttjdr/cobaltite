@@ -708,19 +708,39 @@ impl Dialect {
     /// no value. The pages of 8.0 do not have them; those of 10.0 and 11.0 no longer tell of them,
     /// but no list of changes takes them away (the list of what 10.0 does not support or
     /// deprecates in that of Visual COBOL for Visual Studio 10.0 does not have them), so they stay.
-    /// The platform is the one this runs on; there is no .NET code here, so never `__dotnet`.
+    /// The platform is that of the rules, not the computer this runs on; when it is not known,
+    /// neither is defined, and a condition with them is refused (see [`Dialect::not_known`]). There
+    /// is no .NET code here, so never `__dotnet`.
     pub fn predefined(&self, target: CodeTarget) -> Vec<String> {
-        let since = self.versions.iter().position(|v| *v == "9.0");
-        let at = self.version.and_then(|v| self.versions.iter().position(|each| *each == v));
-        if self.name != "MF" || at.zip(since).is_some_and(|(at, since)| at < since) {
+        if !self.has_predefined() {
             return Vec::new();
         }
-        let platform = if cfg!(windows) { "__windows" } else { "__unix" };
+        let platform = match self.platform {
+            Some(Platform::Windows) => Some("__windows"),
+            Some(Platform::Unix) => Some("__unix"),
+            None => None,
+        };
         let code = match target {
             CodeTarget::Native => "__native",
             CodeTarget::Jvm => "__jvm",
         };
-        vec![platform.into(), code.into()]
+        platform.into_iter().chain([code]).map(String::from).collect()
+    }
+
+    /// The constants of [`Dialect::predefined`] which are not known, as the platform is not:
+    /// `__windows` and `__unix`. Those given with `--define` win.
+    pub fn not_known(&self) -> Vec<String> {
+        match self.platform {
+            None if self.has_predefined() => vec!["__windows".into(), "__unix".into()],
+            _ => Vec::new(),
+        }
+    }
+
+    /// Micro Focus from 9.0 on, or without a version.
+    fn has_predefined(&self) -> bool {
+        let since = self.versions.iter().position(|v| *v == "9.0");
+        let at = self.version.and_then(|v| self.versions.iter().position(|each| *each == v));
+        self.name == "MF" && !at.zip(since).is_some_and(|(at, since)| at < since)
     }
 
     /// The table of reserved words of this version of Micro Focus, and its title, if it is a
